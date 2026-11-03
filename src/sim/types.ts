@@ -3,7 +3,7 @@ export type Pounds = number;
 
 export type InstrumentKind = 'bond' | 'railway' | 'bank' | 'commodity';
 
-/** Static description of something the player can trade. */
+/** Static description of something that can be traded. */
 export interface InstrumentDef {
   id: string;
   name: string;
@@ -18,6 +18,12 @@ export interface InstrumentDef {
   volatility: number;
   /** How strongly the price is pulled back toward its fundamental value each month (0..1). */
   meanReversion: number;
+  /** Units in public hands. Buying a large share of this moves the price. */
+  float: number;
+  /** Units other traders have sold short. Only instruments with shorts can be cornered. */
+  shortInterest?: number;
+  /** One line of flavour shown on the market card. */
+  blurb?: string;
 }
 
 /** The part of an instrument that changes during play. */
@@ -27,6 +33,16 @@ export interface MarketState {
   fundamental: Pounds;
   /** Price history, oldest first, one entry per month. */
   history: Pounds[];
+  float: number;
+  shortInterest: number;
+  /** One-off push to next month's price from rumours, as a log change. */
+  rumourPush: number;
+}
+
+export interface Rumour {
+  /** Months before the event that the rumour appears. */
+  monthsBefore: number;
+  text: string;
 }
 
 /** A dated, scripted historical event. */
@@ -39,6 +55,21 @@ export interface ScenarioEvent {
   fundamentalShocks?: Record<string, number>;
   /** Shifts market-wide sentiment, -1 (panic) .. +1 (mania). */
   sentimentShift?: number;
+  /** A true rumour that appears ahead of the event. */
+  rumour?: Rumour;
+  /** A rival removed from play by this event, who dumps their holdings. */
+  rivalExit?: string;
+}
+
+export interface RivalDef {
+  id: string;
+  name: string;
+  title: string;
+  startingCash: Pounds;
+  /** The instrument this rival favours and defends. */
+  favourite: string;
+  /** Instruments this rival never touches. */
+  avoids: string[];
 }
 
 export interface ScenarioDef {
@@ -52,6 +83,9 @@ export interface ScenarioDef {
   startingCash: Pounds;
   instruments: InstrumentDef[];
   events: ScenarioEvent[];
+  rivals: RivalDef[];
+  /** False rumours drawn at random. `{name}` is replaced by an instrument name. */
+  falseRumours: { text: string; direction: 1 | -1 }[];
 }
 
 export interface Holding {
@@ -60,17 +94,78 @@ export interface Holding {
   costBasis: Pounds;
 }
 
+export type NewsKind = 'event' | 'rumour' | 'report' | 'scandal';
+
+export interface NewsItem {
+  year: number;
+  month: number;
+  kind: NewsKind;
+  headline: string;
+  /** For rumours: whether it is true. Hidden from the player. */
+  isTrue?: boolean;
+  /** For rumours, when the player has an agent: the agent's opinion (right 80% of the time). */
+  agentView?: 'credible' | 'doubtful';
+}
+
+export interface RivalState {
+  id: string;
+  cash: Pounds;
+  holdings: Record<string, number>;
+  active: boolean;
+  /** Whether the rival has already used their defence against a corner. */
+  counteredCorner: boolean;
+}
+
+export type VentureStage = 'seeking-act' | 'rejected' | 'floated' | 'building' | 'complete' | 'abandoned';
+
+/** The player's own railway promotion. */
+export interface Venture {
+  stage: VentureStage;
+  name: string;
+  instrumentId: string;
+  /** Months until the current stage resolves. */
+  monthsLeft: number;
+  founderShares: number;
+}
+
+export interface CornerState {
+  instrumentId: string;
+  /** The rumour mill has caught on; shorts have covered. */
+  exposed: boolean;
+  sprung: boolean;
+}
+
+export interface Reputation {
+  /** Who will lend to you and dine with you, 0..100. */
+  respectability: number;
+  /** Who fears you, and who is watching you, 0..100. */
+  notoriety: number;
+}
+
 export interface GameState {
   scenarioId: string;
   year: number;
   month: number;
   cash: Pounds;
   holdings: Record<string, Holding>;
+  /** Instruments created during play, such as the player's own railway. */
+  extraInstruments: InstrumentDef[];
   markets: Record<string, MarketState>;
   /** Market-wide mood, -1 (panic) .. +1 (mania). Decays toward 0. */
   sentiment: number;
-  /** Headlines published this turn, newest first. */
-  news: string[];
+  /** This month's news, newest first. */
+  news: NewsItem[];
+  /** Every story printed so far, newest first. */
+  gazette: NewsItem[];
+  rivals: RivalState[];
+  venture: Venture | null;
+  corner: CornerState | null;
+  /** A court award against the player, collected next month. */
+  pendingFine: Pounds;
+  hasAgent: boolean;
+  reputation: Reputation;
+  /** Net worth at the end of each month, for the ledger chart. */
+  worthHistory: Pounds[];
   rngState: number;
   finished: boolean;
 }
@@ -78,4 +173,8 @@ export interface GameState {
 export type Action =
   | { type: 'buy'; instrumentId: string; units: number }
   | { type: 'sell'; instrumentId: string; units: number }
+  | { type: 'promote' }
+  | { type: 'build' }
+  | { type: 'springCorner' }
+  | { type: 'toggleAgent' }
   | { type: 'endTurn' };

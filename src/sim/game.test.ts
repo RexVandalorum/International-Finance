@@ -1,12 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { COMMISSION, netWorth, newGame, step } from './game';
-import type { GameState } from './types';
+import {
+  CORNER,
+  COMMISSION,
+  PROMOTION,
+  canSpringCorner,
+  finalScore,
+  netWorth,
+  newGame,
+  quote,
+  step,
+} from './game';
+import type { Action, GameState } from './types';
 
 const SCENARIO = 'london-1844';
 
-function playMonths(state: GameState, n: number): GameState {
-  for (let i = 0; i < n; i++) state = step(state, { type: 'endTurn' });
+function play(state: GameState, months: number): GameState {
+  for (let i = 0; i < months; i++) state = step(state, { type: 'endTurn' });
   return state;
+}
+
+function apply(state: GameState, ...actions: Action[]): GameState {
+  return actions.reduce(step, state);
+}
+
+/** A game with extra cash, for testing schemes that need deep pockets. */
+function richGame(seed: number, cash = 200_000): GameState {
+  return { ...newGame(SCENARIO, seed), cash };
 }
 
 describe('new game', () => {
@@ -16,13 +35,28 @@ describe('new game', () => {
     expect(g.holdings).toEqual({});
     expect(netWorth(g)).toBe(10_000);
   });
+
+  it('gives George Hudson a starting stake in the Midland', () => {
+    const hudson = newGame(SCENARIO, 1).rivals[0]!;
+    expect(hudson.holdings.midland).toBe(5_000);
+  });
 });
 
 describe('trading', () => {
-  it('buys at market price plus commission', () => {
-    const g = step(newGame(SCENARIO, 1), { type: 'buy', instrumentId: 'consols', units: 10 });
+  it('buys at the impact-adjusted price plus commission', () => {
+    const g0 = newGame(SCENARIO, 1);
+    const avg = quote(g0.markets.consols!, 10);
+    const g = step(g0, { type: 'buy', instrumentId: 'consols', units: 10 });
     expect(g.holdings.consols?.units).toBe(10);
-    expect(g.cash).toBeCloseTo(10_000 - 10 * 99 * (1 + COMMISSION));
+    expect(g.cash).toBeCloseTo(10_000 - 10 * avg * (1 + COMMISSION));
+  });
+
+  it('moves the price more for a large order in a thin market', () => {
+    const g0 = newGame(SCENARIO, 1);
+    const small = step(g0, { type: 'buy', instrumentId: 'consols', units: 50 });
+    const thin = step(g0, { type: 'buy', instrumentId: 'fenland', units: 300 });
+    expect(small.markets.consols!.price).toBeCloseTo(99, 1);
+    expect(thin.markets.fenland!.price).toBeGreaterThan(20 * 1.04);
   });
 
   it('refuses a purchase the player cannot afford', () => {
@@ -36,49 +70,165 @@ describe('trading', () => {
   });
 
   it('removes a holding once it is fully sold', () => {
-    let g = step(newGame(SCENARIO, 1), { type: 'buy', instrumentId: 'midland', units: 5 });
-    g = step(g, { type: 'sell', instrumentId: 'midland', units: 5 });
+    const g = apply(newGame(SCENARIO, 1), { type: 'buy', instrumentId: 'midland', units: 5 }, { type: 'sell', instrumentId: 'midland', units: 5 });
     expect(g.holdings.midland).toBeUndefined();
+  });
+
+  it('never mutates the state it is given', () => {
+    const g0 = newGame(SCENARIO, 1);
+    const snapshot = structuredClone(g0);
+    apply(g0, { type: 'buy', instrumentId: 'midland', units: 5 }, { type: 'promote' }, { type: 'endTurn' });
+    expect(g0).toEqual(snapshot);
   });
 });
 
 describe('turns', () => {
   it('is deterministic for the same seed', () => {
-    expect(playMonths(newGame(SCENARIO, 42), 24)).toEqual(playMonths(newGame(SCENARIO, 42), 24));
+    expect(play(newGame(SCENARIO, 42), 24)).toEqual(play(newGame(SCENARIO, 42), 24));
   });
 
   it('differs for different seeds', () => {
-    const a = playMonths(newGame(SCENARIO, 1), 12);
-    const b = playMonths(newGame(SCENARIO, 2), 12);
+    const a = play(newGame(SCENARIO, 1), 12);
+    const b = play(newGame(SCENARIO, 2), 12);
     expect(a.markets.midland?.price).not.toBe(b.markets.midland?.price);
   });
 
   it('pays monthly coupons on consols', () => {
-    let g = step(newGame(SCENARIO, 1), { type: 'buy', instrumentId: 'consols', units: 10 });
-    const before = g.cash;
-    g = step(g, { type: 'endTurn' });
-    expect(g.cash).toBeCloseTo(before + (10 * 3) / 12);
+    const g = step(newGame(SCENARIO, 1), { type: 'buy', instrumentId: 'consols', units: 10 });
+    expect(step(g, { type: 'endTurn' }).cash).toBeCloseTo(g.cash + (10 * 3) / 12);
   });
 
   it('publishes the crash headline in October 1847', () => {
-    const g = playMonths(newGame(SCENARIO, 1), 45);
+    const g = play(newGame(SCENARIO, 1), 45);
     expect([g.year, g.month]).toEqual([1847, 10]);
-    expect(g.news.join(' ')).toMatch(/Commercial crisis/);
+    expect(g.news.map((n) => n.headline).join(' ')).toMatch(/Commercial crisis/);
+  });
+
+  it('prints a true rumour two months before the crash', () => {
+    const g = play(newGame(SCENARIO, 1), 43);
+    const rumour = g.news.find((n) => n.kind === 'rumour' && n.isTrue);
+    expect(rumour?.headline).toMatch(/Lombard Street/);
   });
 
   it('railway shares fall on average through the 1847 crash', () => {
-    const seeds = Array.from({ length: 50 }, (_, i) => i + 1);
-    const falls = seeds.filter((seed) => {
-      const before = playMonths(newGame(SCENARIO, seed), 44).markets['great-western']!.price;
-      const after = playMonths(newGame(SCENARIO, seed), 50).markets['great-western']!.price;
+    const falls = Array.from({ length: 50 }, (_, i) => i + 1).filter((seed) => {
+      const before = play(newGame(SCENARIO, seed), 44).markets['great-western']!.price;
+      const after = play(newGame(SCENARIO, seed), 50).markets['great-western']!.price;
       return after < before;
     });
     expect(falls.length).toBeGreaterThan(40);
   });
 
+  it('removes Hudson from play when he is exposed in April 1849', () => {
+    const g = play(newGame(SCENARIO, 1), 63);
+    expect([g.year, g.month]).toEqual([1849, 4]);
+    expect(g.rivals[0]!.active).toBe(false);
+    expect(g.rivals[0]!.holdings).toEqual({});
+  });
+
   it('ends after December 1850 and ignores further actions', () => {
-    const g = playMonths(newGame(SCENARIO, 1), 84);
+    const g = play(newGame(SCENARIO, 1), 84);
     expect(g.finished).toBe(true);
     expect(step(g, { type: 'endTurn' })).toBe(g);
+    expect(finalScore(g).title).toBeTruthy();
+  });
+});
+
+describe('newspaper and agent', () => {
+  it('prints false rumours some months', () => {
+    let g = newGame(SCENARIO, 3);
+    let falseRumours = 0;
+    for (let i = 0; i < 40; i++) {
+      g = step(g, { type: 'endTurn' });
+      falseRumours += g.news.filter((n) => n.kind === 'rumour' && n.isTrue === false).length;
+    }
+    expect(falseRumours).toBeGreaterThan(5);
+  });
+
+  it('charges the agent fee and adds an opinion to rumours', () => {
+    let g = step(newGame(SCENARIO, 3), { type: 'toggleAgent' });
+    const before = g.cash;
+    g = step(g, { type: 'endTurn' });
+    expect(g.cash).toBeCloseTo(before - 25);
+    g = play(g, 40);
+    expect(g.gazette.filter((n) => n.kind === 'rumour' && n.year >= 1844 && n.agentView).length).toBeGreaterThan(0);
+  });
+});
+
+describe('railway promotion', () => {
+  it('costs money and takes months to win an Act', () => {
+    const g = step(newGame(SCENARIO, 1), { type: 'promote' });
+    expect(g.cash).toBe(10_000 - PROMOTION.cost);
+    expect(g.venture?.stage).toBe('seeking-act');
+    expect(step(g, { type: 'promote' })).toBe(g);
+  });
+
+  it('floats the line with founder shares, or is rejected', () => {
+    const outcomes = new Set<string>();
+    for (let seed = 1; seed <= 30; seed++) {
+      const g = play(step(play(newGame(SCENARIO, seed), 10), { type: 'promote' }), PROMOTION.actMonths);
+      outcomes.add(g.venture!.stage);
+      if (g.venture!.stage === 'floated') {
+        expect(g.holdings[PROMOTION.instrumentId]?.units).toBe(PROMOTION.founderShares);
+        expect(g.markets[PROMOTION.instrumentId]).toBeDefined();
+      }
+    }
+    expect(outcomes.has('floated')).toBe(true);
+  });
+
+  it('pays a dividend once built, and collapses if never built', () => {
+    const floated = (seed: number) => {
+      let g = { ...play(newGame(SCENARIO, seed), 10), cash: 20_000 };
+      g = play(step(g, { type: 'promote' }), PROMOTION.actMonths);
+      return g.venture?.stage === 'floated' ? g : null;
+    };
+    const seed = Array.from({ length: 30 }, (_, i) => i + 1).find((s) => floated(s));
+    const g = floated(seed!)!;
+
+    const built = play(step(g, { type: 'build' }), PROMOTION.buildMonths);
+    expect(built.venture?.stage).toBe('complete');
+    expect(built.extraInstruments[0]!.annualIncome).toBeGreaterThan(0);
+
+    const dumped = play(step(g, { type: 'sell', instrumentId: PROMOTION.instrumentId, units: PROMOTION.founderShares }), PROMOTION.decideMonths);
+    expect(dumped.venture?.stage).toBe('abandoned');
+    expect(dumped.reputation.notoriety).toBeGreaterThanOrEqual(10);
+  });
+});
+
+describe('cornering the Fenland Junction', () => {
+  it('starts watching once the player holds a quarter of the float', () => {
+    const g = play(step(richGame(1), { type: 'buy', instrumentId: 'fenland', units: 900 }), 1);
+    expect(g.corner?.instrumentId).toBe('fenland');
+  });
+
+  it('can be sprung at 60% ownership and pays the squeeze price', () => {
+    const g = step(richGame(1), { type: 'buy', instrumentId: 'fenland', units: 2_000 });
+    expect(canSpringCorner({ ...g, corner: { instrumentId: 'fenland', exposed: false, sprung: false } })).toBe(true);
+    const ready = { ...g, corner: { instrumentId: 'fenland', exposed: false, sprung: false } };
+    const sprung = step(ready, { type: 'springCorner' });
+    expect(sprung.corner?.sprung).toBe(true);
+    expect(sprung.markets.fenland!.shortInterest).toBe(0);
+    expect(sprung.holdings.fenland!.units).toBe(2_000 - 1_200);
+    expect(sprung.cash).toBeGreaterThan(ready.cash + 1_200 * ready.markets.fenland!.price);
+    expect(sprung.reputation.notoriety).toBeGreaterThanOrEqual(25);
+  });
+
+  it('is sometimes exposed or broken while the player accumulates', () => {
+    const outcomes = new Set<string>();
+    for (let seed = 1; seed <= 40; seed++) {
+      const g = play(step(richGame(seed), { type: 'buy', instrumentId: 'fenland', units: 1_500 }), 6);
+      if (g.corner?.exposed) outcomes.add('exposed');
+      if (g.rivals[0]!.counteredCorner) outcomes.add('watered');
+      if (g.corner && !g.corner.exposed && !g.rivals[0]!.counteredCorner) outcomes.add('undetected');
+    }
+    expect(outcomes.has('exposed')).toBe(true);
+    expect(outcomes.has('undetected')).toBe(true);
+  });
+
+  it('cannot be sprung below the threshold', () => {
+    const g = step(richGame(1), { type: 'buy', instrumentId: 'fenland', units: 1_000 });
+    const ready = { ...g, corner: { instrumentId: 'fenland', exposed: false, sprung: false } };
+    expect(CORNER.springShare).toBeGreaterThan(1_000 / 3_000);
+    expect(step(ready, { type: 'springCorner' })).toBe(ready);
   });
 });
