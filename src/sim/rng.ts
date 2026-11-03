@@ -22,3 +22,33 @@ export function nextGaussian(state: number): [value: number, nextState: number] 
   const value = Math.sqrt(-2 * Math.log(u1 || Number.MIN_VALUE)) * Math.cos(2 * Math.PI * u2);
   return [value, s2];
 }
+
+/**
+ * A mutable wrapper for use inside a single turn. Create it from the game
+ * state's rngState, draw from it, then write `rng.state` back.
+ */
+export class Rng {
+  constructor(public state: number) {}
+
+  next(): number {
+    const [value, state] = nextRandom(this.state);
+    this.state = state;
+    return value;
+  }
+
+  gaussian(): number {
+    const [value, state] = nextGaussian(this.state);
+    this.state = state;
+    return value;
+  }
+
+  chance(p: number): boolean {
+    return this.next() < p;
+  }
+
+  pick<T>(items: readonly T[]): T {
+    const item = items.at(Math.floor(this.next() * items.length));
+    if (item === undefined) throw new Error('pick from empty list');
+    return item;
+  }
+}

@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react';
-import { getScenario, netWorth, newGame, step } from '../sim/game';
-import type { Action, GameState, InstrumentDef } from '../sim/types';
+import { finalScore, getScenario, netWorth, newGame, step } from '../sim/game';
+import type { Action, GameState } from '../sim/types';
 import { formatDate, formatPounds } from './format';
+import { GazetteTab } from './GazetteTab';
+import { MarketTab } from './MarketTab';
+import { Sparkline } from './Sparkline';
+import { VenturesTab } from './VenturesTab';
 
 const SCENARIO_ID = 'london-1844';
-const SAVE_KEY = 'international-finance:save';
-const LOT_SIZES = [1, 10, 100];
+const SAVE_KEY = 'international-finance:save:v2';
+
+type Tab = 'market' | 'ventures' | 'gazette';
 
 function loadSave(): GameState | null {
   try {
@@ -30,54 +35,46 @@ function freshGame(): GameState {
 
 export function App() {
   const [game, setGame] = useState<GameState>(() => loadSave() ?? freshGame());
-  const [lot, setLot] = useState(10);
+  const [tab, setTab] = useState<Tab>('market');
   const scenario = getScenario(game.scenarioId);
 
   useEffect(() => writeSave(game), [game]);
 
   const act = (action: Action) => setGame((g) => step(g, action));
-  const worth = netWorth(game);
+  const restart = () => {
+    setGame(freshGame());
+    setTab('market');
+  };
 
   return (
     <div className="page">
       <header className="masthead">
         <p className="kicker">{scenario.city} · {scenario.name}</p>
         <h1>The Financier's Gazette</h1>
-        <p className="dateline">{formatDate(game.year, game.month)}</p>
+        <p className="dateline">{game.finished ? 'The game is over' : formatDate(game.year, game.month)}</p>
       </header>
 
-      <section className="news" aria-label="News">
-        {game.news.length > 0 ? (
-          game.news.map((headline) => <p key={headline} className="headline">{headline}</p>)
-        ) : (
-          <p className="quiet">No news of note in the City this month.</p>
-        )}
-      </section>
-
       <section className="ledger" aria-label="Your ledger">
-        <div><span className="label">Cash</span><strong>{formatPounds(game.cash)}</strong></div>
-        <div><span className="label">Net worth</span><strong>{formatPounds(worth)}</strong></div>
+        <div><span className="label">Cash</span><strong className={game.cash < 0 ? 'down' : ''}>{formatPounds(game.cash)}</strong></div>
+        <div><span className="label">Net worth</span><strong>{formatPounds(netWorth(game))}</strong></div>
+        <div><span className="label">Respectability</span><strong>{Math.round(game.reputation.respectability)}</strong></div>
+        <div><span className="label">Notoriety</span><strong>{Math.round(game.reputation.notoriety)}</strong></div>
       </section>
 
-      <div className="lots" role="group" aria-label="Trade size">
-        <span className="label">Trade in lots of</span>
-        {LOT_SIZES.map((n) => (
-          <button key={n} className={n === lot ? 'chip active' : 'chip'} onClick={() => setLot(n)}>{n}</button>
-        ))}
-      </div>
+      <nav className="tabs" aria-label="Sections">
+        <button className={tab === 'market' ? 'tab active' : 'tab'} onClick={() => setTab('market')}>Exchange</button>
+        <button className={tab === 'ventures' ? 'tab active' : 'tab'} onClick={() => setTab('ventures')}>Ventures</button>
+        <button className={tab === 'gazette' ? 'tab active' : 'tab'} onClick={() => setTab('gazette')}>Gazette</button>
+      </nav>
 
-      <section className="market" aria-label="Market">
-        {scenario.instruments.map((inst) => (
-          <InstrumentCard key={inst.id} inst={inst} game={game} lot={lot} act={act} />
-        ))}
-      </section>
+      {game.finished && <EndCard game={game} restart={restart} />}
+      {tab === 'market' && <MarketTab game={game} act={act} />}
+      {tab === 'ventures' && <VenturesTab game={game} act={act} />}
+      {tab === 'gazette' && <GazetteTab game={game} />}
 
       <footer className="actions">
         {game.finished ? (
-          <>
-            <p className="headline">The game is over. You finished with {formatPounds(worth)}.</p>
-            <button className="primary" onClick={() => setGame(freshGame())}>Start a new game</button>
-          </>
+          <button className="primary" onClick={restart}>Start a new game</button>
         ) : (
           <button className="primary" onClick={() => act({ type: 'endTurn' })}>End the month</button>
         )}
@@ -86,29 +83,16 @@ export function App() {
   );
 }
 
-function InstrumentCard({ inst, game, lot, act }: { inst: InstrumentDef; game: GameState; lot: number; act: (a: Action) => void }) {
-  const market = game.markets[inst.id]!;
-  const held = game.holdings[inst.id];
-  const prev = market.history.at(-2) ?? market.price;
-  const change = market.price - prev;
-  const direction = change > 0 ? 'up' : change < 0 ? 'down' : 'flat';
-
+function EndCard({ game, restart }: { game: GameState; restart: () => void }) {
+  const score = finalScore(game);
   return (
-    <article className="card">
-      <div className="card-head">
-        <h2>{inst.name}</h2>
-        <span className={`price ${direction}`}>
-          {formatPounds(market.price)} <small>{inst.unit}</small>
-        </span>
-      </div>
-      <p className="quiet">
-        {held ? `You hold ${held.units.toLocaleString('en-GB')}, worth ${formatPounds(held.units * market.price)}` : 'You hold none'}
-        {inst.annualIncome > 0 && ` · pays ${formatPounds(inst.annualIncome)} a year`}
-      </p>
-      <div className="card-actions">
-        <button disabled={game.finished} onClick={() => act({ type: 'buy', instrumentId: inst.id, units: lot })}>Buy {lot}</button>
-        <button disabled={game.finished || !held} onClick={() => act({ type: 'sell', instrumentId: inst.id, units: Math.min(lot, held?.units ?? 0) })}>Sell {lot}</button>
-      </div>
-    </article>
+    <section className="card end-card" aria-label="Final result">
+      <p className="label">December 1850 · Final reckoning</p>
+      <h2>{score.title}</h2>
+      <p className="big">{formatPounds(score.worth)}</p>
+      <Sparkline values={game.worthHistory} width={300} height={60} label="Net worth over the game" />
+      <p className="quiet">You began with {formatPounds(game.worthHistory[0] ?? 0)} in January 1844.</p>
+      <button className="secondary" onClick={restart}>Play again</button>
+    </section>
   );
 }
