@@ -51,7 +51,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Columns */
 .layout {
   display: grid; gap: 20px;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
   padding: 20px 24px 40px;
   max-width: 1800px; margin: 0 auto;
 }
@@ -129,3 +129,24 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .end-card h2 { font-size: 1.4rem; margin: 4px 0; }
 .end-card .big { font-size: 2.2rem; margin: 4px 0; font-weight: bold; }
 .end-card .secondary { max-width: 240px; }
+
+/* Sector groups, badges */
+.market-table .group-row th { padding-top: 14px; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent); border-bottom: 1px solid var(--ink); }
+.market-table tbody tr.group-row:hover { background: transparent; }
+.country { font-size: 0.82rem; color: var(--ink-soft); white-space: nowrap; }
+.badge { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid var(--accent); border-radius: 3px; color: var(--accent); font-size: 0.68rem; font-weight: normal; text-transform: uppercase; letter-spacing: 0.06em; vertical-align: 1px; }
+
+/* Lower row: mood and fortune */
+.lower-row { display: grid; gap: 20px; align-items: start; grid-template-columns: minmax(280px, 1fr) minmax(0, 1.6fr); }
+.lower-row > * { min-width: 0; }
+@media (max-width: 1300px) { .lower-row { grid-template-columns: minmax(0, 1fr); } }
+.mood-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.mood-groups .label { margin: 8px 0 4px; }
+.mood-groups > div > .label:first-child { margin-top: 0; }
+.mood-row { display: grid; grid-template-columns: 8.5em minmax(60px, 1fr) 5.5em; align-items: center; gap: 8px; font-size: 0.82rem; padding: 2px 0; }
+.mood-bar { position: relative; height: 8px; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); }
+.mood-bar::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--ink-soft); }
+.mood-fill { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.mood-fill.pos { background: var(--up); }
+.mood-fill.neg { background: var(--down); }
+.mood-word { font-size: 0.75rem; text-align: right; }

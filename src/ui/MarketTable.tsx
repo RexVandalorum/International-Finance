@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { instrumentsOf, ownership, quote } from '../sim/game';
+import { SECTORS, currentIncome, instrumentsOf, ownership, quote } from '../sim/game';
 import type { Action, GameState, InstrumentDef } from '../sim/types';
+import { REGION_LABEL, SECTOR_LABEL } from './labels';
 import { formatPounds } from './format';
 import { Sparkline } from './Sparkline';
 
@@ -25,6 +26,7 @@ export function MarketTable({ game, act }: { game: GameState; act: (a: Action) =
           <thead>
             <tr>
               <th scope="col">Instrument</th>
+              <th scope="col">Country</th>
               <th scope="col" className="num">Price</th>
               <th scope="col" className="num">1 mo</th>
               <th scope="col" className="num">12 mo</th>
@@ -38,9 +40,16 @@ export function MarketTable({ game, act }: { game: GameState; act: (a: Action) =
             </tr>
           </thead>
           <tbody>
-            {instrumentsOf(game).map((inst) => (
-              <Row key={inst.id} inst={inst} game={game} lot={lot} act={act} />
-            ))}
+            {SECTORS.map((sector) => {
+              const group = instrumentsOf(game).filter((i) => i.sector === sector);
+              if (group.length === 0) return null;
+              return [
+                <tr key={sector} className="group-row">
+                  <th colSpan={12} scope="rowgroup">{SECTOR_LABEL[sector]}</th>
+                </tr>,
+                ...group.map((inst) => <Row key={inst.id} inst={inst} game={game} lot={lot} act={act} />),
+              ];
+            })}
           </tbody>
         </table>
       </div>
@@ -67,18 +76,23 @@ function Row({ inst, game, lot, act }: { inst: InstrumentDef; game: GameState; l
   const share = ownership(game, inst.id);
   const value = held ? held.units * m.price : 0;
   const gain = held ? value - held.costBasis : 0;
-  const yieldPct = inst.annualIncome > 0 ? (inst.annualIncome / m.price) * 100 : null;
+  const income = currentIncome(game, inst);
+  const yieldPct = income > 0 ? (income / m.price) * 100 : null;
 
   return (
     <tr>
       <th scope="row" className="inst">
-        <span className="inst-name">{inst.name}</span>
+        <span className="inst-name">
+          {inst.name}
+          {m.defaulted && <span className="badge">In default</span>}
+        </span>
         <span className="inst-meta" title={inst.blurb}>{inst.unit}</span>
       </th>
+      <td className="country">{REGION_LABEL[inst.region]}</td>
       <td className="num strong">{formatPounds(m.price)}</td>
       <td className="num"><Change value={pct(m.price, m.history.at(-2))} /></td>
       <td className="num"><Change value={pct(m.price, m.history.at(-13))} /></td>
-      <td><Sparkline values={m.history.slice(-36)} width={110} height={30} label={`${inst.name} price, last three years`} /></td>
+      <td><Sparkline values={m.history.slice(-36)} width={96} height={30} label={`${inst.name} price, last three years`} /></td>
       <td className="num">{yieldPct === null ? <span className="quiet">–</span> : `${yieldPct.toFixed(1)}%`}</td>
       <td className="num">{m.shortInterest > 0 ? m.shortInterest.toLocaleString('en-GB') : <span className="quiet">–</span>}</td>
       <td className="num">
