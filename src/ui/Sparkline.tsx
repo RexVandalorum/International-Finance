@@ -21,8 +21,8 @@ export function Sparkline({ values, width = 120, height = 32, label }: Props) {
     .join(' ');
   const rising = (values.at(-1) ?? 0) >= (values[0] ?? 0);
   return (
-    <svg className="sparkline" width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label}>
-      <polyline points={points} fill="none" stroke={rising ? 'var(--up)' : 'var(--down)'} strokeWidth="1.5" strokeLinejoin="round" />
+    <svg className="sparkline" width={width} height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={label}>
+      <polyline points={points} fill="none" stroke={rising ? 'var(--up)' : 'var(--down)'} strokeWidth="1.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }

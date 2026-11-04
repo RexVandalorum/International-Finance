@@ -8,7 +8,7 @@ The design document lives in the project's shared docs. This repository holds th
 
 - **TypeScript + React**, built with **Vite**.
 - **Vitest** for tests.
-- Later, the same web build will be packaged with **Capacitor** (iOS and Android) and **Tauri** (Windows and Mac, including Steam).
+- The game targets PC first. The web build will be packaged with **Tauri** as a desktop app (Windows and Mac, including Steam). A simplified mobile interface may come later on the same simulation core.
 
 ## Layout
 
