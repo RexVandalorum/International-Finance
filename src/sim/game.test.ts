@@ -10,6 +10,7 @@ import {
   quote,
   step,
 } from './game';
+import { london1844 } from './scenarios/london1844';
 import type { Action, GameState } from './types';
 
 const SCENARIO = 'london-1844';
@@ -230,5 +231,57 @@ describe('cornering the Fenland Junction', () => {
     const ready = { ...g, corner: { instrumentId: 'fenland', exposed: false, sprung: false } };
     expect(CORNER.springShare).toBeGreaterThan(1_000 / 3_000);
     expect(step(ready, { type: 'springCorner' })).toBe(ready);
+  });
+});
+
+describe('the wider market', () => {
+  it('lists foreign bonds, shipping, insurance and new commodities', () => {
+    const ids = Object.keys(newGame(SCENARIO, 1).markets);
+    for (const id of ['french-rentes', 'spanish-actives', 'pennsylvania-5', 'p-and-o', 'alliance', 'cotton', 'iron']) {
+      expect(ids).toContain(id);
+    }
+  });
+
+  it('pays nothing on Pennsylvania stock until it resumes in February 1845', () => {
+    let g = step(newGame(SCENARIO, 1), { type: 'buy', instrumentId: 'pennsylvania-5', units: 10 });
+    const before = g.cash;
+    g = step(g, { type: 'endTurn' });
+    expect(g.cash).toBeCloseTo(before);
+    g = play(g, 12);
+    expect([g.year, g.month]).toEqual([1845, 2]);
+    expect(g.markets['pennsylvania-5']!.defaulted).toBe(false);
+    const cash = g.cash;
+    expect(step(g, { type: 'endTurn' }).cash).toBeCloseTo(cash + (10 * 5) / 12);
+  });
+
+  it('hits French rentes far harder than consols in the 1848 revolution', () => {
+    const before = play(newGame(SCENARIO, 1), 48);
+    const after = play(newGame(SCENARIO, 1), 51);
+    const rentes = after.markets['french-rentes']!.price / before.markets['french-rentes']!.price;
+    const consols = after.markets.consols!.price / before.markets.consols!.price;
+    expect(rentes).toBeLessThan(0.85);
+    expect(consols).toBeGreaterThan(0.95);
+  });
+
+  it('lets regional moods fade over time', () => {
+    const g = play(newGame(SCENARIO, 1), 50);
+    expect(g.moods.france).toBeLessThan(0);
+    expect(Math.abs(play(g, 12).moods.france)).toBeLessThan(Math.abs(g.moods.france));
+  });
+
+  it('sometimes sees Spain resume payment over the game', () => {
+    const resumed = Array.from({ length: 30 }, (_, i) => i + 1).filter((seed) => {
+      let g = newGame(SCENARIO, seed);
+      for (let i = 0; i < 84 && g.markets['spanish-actives']!.defaulted; i++) g = step(g, { type: 'endTurn' });
+      return !g.markets['spanish-actives']!.defaulted;
+    });
+    expect(resumed.length).toBeGreaterThan(5);
+    expect(resumed.length).toBeLessThan(30);
+  });
+
+  it('keeps Hudson to railway shares', () => {
+    const g = play(newGame(SCENARIO, 1), 30);
+    const sectors = new Set(Object.keys(g.rivals[0]!.holdings).map((id) => london1844.instruments.find((i) => i.id === id)?.sector));
+    expect([...sectors]).toEqual(['railway']);
   });
 });

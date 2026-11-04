@@ -4,12 +4,13 @@ import type { Action, GameState } from '../sim/types';
 import { formatDate, formatPounds } from './format';
 import { GazetteTab } from './GazetteTab';
 import { MarketTable } from './MarketTable';
+import { MoodPanel } from './MoodPanel';
 import { NewsList } from './NewsList';
 import { Sparkline } from './Sparkline';
 import { VenturesTab } from './VenturesTab';
 
 const SCENARIO_ID = 'london-1844';
-const SAVE_KEY = 'international-finance:save:v2';
+const SAVE_KEY = 'international-finance:save:v3';
 
 function loadSave(): GameState | null {
   try {
@@ -68,6 +69,8 @@ export function App() {
         <div className="main-col">
           {game.finished && <EndCard game={game} restart={restart} />}
           <MarketTable game={game} act={act} />
+          <div className="lower-row">
+          <MoodPanel game={game} />
           <section className="panel fortune" aria-labelledby="fortune-title">
             <div className="panel-head">
               <h2 id="fortune-title">Your fortune</h2>
@@ -75,6 +78,7 @@ export function App() {
             </div>
             <Sparkline values={game.worthHistory} width={900} height={120} label="Your net worth by month" />
           </section>
+          </div>
         </div>
 
         <aside className="side-col">
