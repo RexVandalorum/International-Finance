@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { SECTORS, currentIncome, instrumentsOf, ownership, quote } from '../sim/game';
 import type { Action, GameState, InstrumentDef } from '../sim/types';
 import { REGION_LABEL, SECTOR_LABEL } from './labels';
+import { DetailPanel } from './DetailPanel';
 import { formatPounds } from './format';
 import { Sparkline } from './Sparkline';
 
@@ -10,6 +11,14 @@ const LOT_SIZES = [1, 10, 50, 100, 500, 1000];
 /** The Exchange: every instrument on one screen, with trading in place. */
 export function MarketTable({ game, act }: { game: GameState; act: (a: Action) => void }) {
   const [lot, setLot] = useState(10);
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const toggle = (id: string) =>
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   return (
     <section className="panel exchange" aria-labelledby="exchange-title">
       <div className="panel-head">
@@ -47,7 +56,16 @@ export function MarketTable({ game, act }: { game: GameState; act: (a: Action) =
                 <tr key={sector} className="group-row">
                   <th colSpan={12} scope="rowgroup">{SECTOR_LABEL[sector]}</th>
                 </tr>,
-                ...group.map((inst) => <Row key={inst.id} inst={inst} game={game} lot={lot} act={act} />),
+                ...group.map((inst) => (
+                  <Fragment key={inst.id}>
+                    <Row inst={inst} game={game} lot={lot} act={act} expanded={open.has(inst.id)} toggle={() => toggle(inst.id)} />
+                    {open.has(inst.id) && (
+                      <tr className="detail-row">
+                        <td colSpan={12}><DetailPanel inst={inst} game={game} /></td>
+                      </tr>
+                    )}
+                  </Fragment>
+                )),
               ];
             })}
           </tbody>
@@ -68,7 +86,16 @@ function Change({ value }: { value: number | null }) {
   return <span className={cls}>{value > 0 ? '+' : ''}{(value * 100).toFixed(1)}%</span>;
 }
 
-function Row({ inst, game, lot, act }: { inst: InstrumentDef; game: GameState; lot: number; act: (a: Action) => void }) {
+interface RowProps {
+  inst: InstrumentDef;
+  game: GameState;
+  lot: number;
+  act: (a: Action) => void;
+  expanded: boolean;
+  toggle: () => void;
+}
+
+function Row({ inst, game, lot, act, expanded, toggle }: RowProps) {
   const m = game.markets[inst.id]!;
   const held = game.holdings[inst.id];
   const sellUnits = Math.min(lot, held?.units ?? 0);
@@ -80,12 +107,15 @@ function Row({ inst, game, lot, act }: { inst: InstrumentDef; game: GameState; l
   const yieldPct = income > 0 ? (income / m.price) * 100 : null;
 
   return (
-    <tr>
+    <tr className={expanded ? 'expanded' : ''}>
       <th scope="row" className="inst">
-        <span className="inst-name">
-          {inst.name}
-          {m.defaulted && <span className="badge">In default</span>}
-        </span>
+        <button className="inst-toggle" aria-expanded={expanded} onClick={toggle} title={expanded ? 'Hide details' : 'Show accounts and details'}>
+          <span className="caret" aria-hidden="true">{expanded ? '▾' : '▸'}</span>
+          <span className="inst-name">
+            {inst.name}
+            {m.defaulted && <span className="badge">In default</span>}
+          </span>
+        </button>
         <span className="inst-meta" title={inst.blurb}>{inst.unit}</span>
       </th>
       <td className="country">{REGION_LABEL[inst.region]}</td>

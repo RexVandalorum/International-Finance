@@ -7,6 +7,54 @@ export type Sector = 'government' | 'railway' | 'banking' | 'shipping' | 'insura
 /** Where an instrument's fortunes are decided. Each region has its own market mood. */
 export type Region = 'britain' | 'france' | 'spain' | 'russia' | 'usa';
 
+/** A joint-stock company's capital structure and operating economics. */
+export interface CompanyProfile {
+  /** Nominal value of one share. */
+  par: Pounds;
+  /** Debentures and loans outstanding. */
+  debt: Pounds;
+  /** Annual interest rate on that debt. */
+  debtRate: number;
+  /** Working expenses as a share of revenue. */
+  opRatio: number;
+  /**
+   * Share of reported earnings paid out as dividend. Above 1 means paying
+   * dividends out of capital. Opening true earnings are worked back from the
+   * opening dividend: dividend / (payout x (1 + cooked)).
+   */
+  payout: number;
+  /** Reported earnings are inflated by this share until the books are exposed. */
+  cooked?: number;
+  /** What the revenue line is called in this trade, e.g. "Traffic receipts". */
+  revenueLabel: string;
+  /** What the expenses line is called, e.g. "Working expenses". */
+  expenseLabel: string;
+  /** Physical facts an investor would know, e.g. { 'Route miles open': '112' }. */
+  facts: Record<string, string>;
+}
+
+/** A borrowing government's finances, for bonds. */
+export interface BondProfile {
+  /** Nominal value of this loan outstanding. */
+  nominal: Pounds;
+  /** The government's annual revenue, in pounds. */
+  revenue: Pounds;
+  /** When or whether the principal is repaid. */
+  redemption: string;
+  /** Default and payment record. */
+  record: string;
+}
+
+/** Supply and demand facts, for commodities. */
+export interface CommodityProfile {
+  /** Stocks in warehouses at the opening price. */
+  stocks0: number;
+  stockUnit: string;
+  /** Typical monthly consumption, in the same unit. */
+  monthlyUse: number;
+  source: string;
+}
+
 /** Static description of something that can be traded. */
 export interface InstrumentDef {
   id: string;
@@ -35,6 +83,24 @@ export interface InstrumentDef {
   defaultRisk?: number;
   /** Monthly chance of resuming payment once in default, when its region's mood is not poor. */
   resumeChance?: number;
+  company?: CompanyProfile;
+  bond?: BondProfile;
+  commodity?: CommodityProfile;
+}
+
+/** A company's published half-yearly accounts. All money figures are for the half year. */
+export interface HalfYearReport {
+  year: number;
+  /** 1 = January to June, 2 = July to December. */
+  half: 1 | 2;
+  revenue: Pounds;
+  expenses: Pounds;
+  interest: Pounds;
+  netEarnings: Pounds;
+  /** Net earnings per share, for the half year. */
+  eps: Pounds;
+  /** Dividend declared per share, for the half year. */
+  dividend: Pounds;
 }
 
 /** The part of an instrument that changes during play. */
@@ -50,6 +116,14 @@ export interface MarketState {
   rumourPush: number;
   /** Has suspended interest or dividend payments. */
   defaulted: boolean;
+  /** Current annual dividend or coupon per unit. */
+  dividend: Pounds;
+  /** Published accounts, oldest first. */
+  reports: HalfYearReport[];
+  /** Monthly operating receipts as published in the weekly returns, oldest first. */
+  receipts: Pounds[];
+  /** The published accounts are being inflated. */
+  cooked: boolean;
 }
 
 export interface Rumour {
@@ -76,6 +150,8 @@ export interface ScenarioEvent {
   defaults?: string[];
   /** Instruments that resume payment. */
   resumes?: string[];
+  /** Companies whose cooked accounts are exposed and restated. */
+  exposes?: string[];
   /** A true rumour that appears ahead of the event. */
   rumour?: Rumour;
   /** A rival removed from play by this event, who dumps their holdings. */

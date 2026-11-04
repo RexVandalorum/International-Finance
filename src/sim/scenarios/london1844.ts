@@ -42,6 +42,41 @@ const commodities: InstrumentDef[] = [
   { id: 'iron', name: 'Pig Iron', sector: 'commodity', region: 'britain', unit: 'per ton', startPrice: 4.5, annualIncome: 0, volatility: 0.05, meanReversion: 0.18, float: 200_000, blurb: 'Every mile of railway needs a hundred tons of it.' },
 ];
 
+/**
+ * What an investor could look up about each instrument: capital, debt,
+ * working costs and physical facts for companies; a government's finances
+ * for bonds; warehouse stocks for commodities. Figures are approximate
+ * period-appropriate placeholders.
+ */
+const RAIL = { revenueLabel: 'Traffic receipts', expenseLabel: 'Working expenses' };
+const SHIP = { revenueLabel: 'Freight and passage money', expenseLabel: 'Running costs and repairs' };
+const profiles: Record<string, Partial<InstrumentDef>> = {
+  consols: { bond: { nominal: 370_000_000, revenue: 52_000_000, redemption: 'Irredeemable; Parliament may repay at par', record: 'Never missed a payment' } },
+  'french-rentes': { bond: { nominal: 180_000_000, revenue: 52_000_000, redemption: 'Perpetual', record: 'Paid since the Restoration of 1815' } },
+  'russian-5': { bond: { nominal: 60_000_000, revenue: 22_000_000, redemption: 'Sinking fund of 1% a year', record: 'Paid without fail' } },
+  'spanish-actives': { bond: { nominal: 95_000_000, revenue: 12_000_000, redemption: 'None while in default', record: 'In default since 1836; repeated broken promises' } },
+  'pennsylvania-5': { bond: { nominal: 8_000_000, revenue: 600_000, redemption: 'Redeemable from 1850 to 1870', record: 'Suspended interest in 1842' } },
+  'us-6': { bond: { nominal: 5_000_000, revenue: 6_000_000, redemption: 'Redeemable in 1862', record: 'The federal government has always paid' } },
+
+  'london-birmingham': { company: { ...RAIL, par: 100, debt: 1_500_000, debtRate: 0.045, opRatio: 0.42, payout: 0.92, facts: { 'Route miles open': '112', Engineer: 'Robert Stephenson', Chairman: 'George Carr Glyn' } } },
+  'great-western': { company: { ...RAIL, par: 100, debt: 2_500_000, debtRate: 0.045, opRatio: 0.45, payout: 0.93, facts: { 'Route miles open': '220', Gauge: 'Broad (7 ft 1/4 in)', Engineer: 'Isambard Kingdom Brunel' } } },
+  midland: { company: { ...RAIL, par: 100, debt: 3_000_000, debtRate: 0.05, opRatio: 0.48, payout: 1.1, cooked: 0.25, facts: { 'Route miles open': '320', Chairman: 'George Hudson', Headquarters: 'Derby' } } },
+  'york-north-midland': { company: { ...RAIL, par: 50, debt: 1_000_000, debtRate: 0.05, opRatio: 0.47, payout: 1.15, cooked: 0.3, facts: { 'Route miles open': '140', Chairman: 'George Hudson', Headquarters: 'York' } } },
+  'eastern-counties': { company: { ...RAIL, par: 20, debt: 2_000_000, debtRate: 0.05, opRatio: 0.6, payout: 0.95, cooked: 0.15, facts: { 'Route miles open': '120', Chairman: 'Henry Bosanquet', Headquarters: 'Shoreditch' } } },
+  'south-eastern': { company: { ...RAIL, par: 50, debt: 1_200_000, debtRate: 0.045, opRatio: 0.5, payout: 0.9, facts: { 'Route miles open': '90', Termini: 'London Bridge and Dover', 'Channel steamers': '6' } } },
+  fenland: { company: { ...RAIL, par: 25, debt: 20_000, debtRate: 0.05, opRatio: 0.55, payout: 0.9, facts: { 'Route miles open': '14', Traffic: 'Corn, coal and market-day passengers' } } },
+
+  'lw-bank': { company: { revenueLabel: 'Interest and commissions', expenseLabel: 'Interest to depositors and costs', par: 100, debt: 0, debtRate: 0, opRatio: 0.55, payout: 0.88, facts: { Deposits: '£3,200,000', 'Paid up per share': '£20 of £100', Branches: '6 in London' } } },
+  'p-and-o': { company: { ...SHIP, par: 50, debt: 200_000, debtRate: 0.05, opRatio: 0.7, payout: 0.9, facts: { Fleet: '14 steamers', 'Admiralty mail subsidy': '£160,000 a year', Routes: 'Southampton, Gibraltar, Alexandria, Calcutta' } } },
+  'general-steam': { company: { ...SHIP, par: 20, debt: 100_000, debtRate: 0.05, opRatio: 0.72, payout: 0.9, facts: { Fleet: '30 steamers', Routes: 'Thames to Hamburg, Rotterdam, Ostend and the coast' } } },
+  alliance: { company: { revenueLabel: 'Premiums and investment income', expenseLabel: 'Claims and costs', par: 100, debt: 0, debtRate: 0, opRatio: 0.8, payout: 0.87, facts: { 'Paid up per share': '£11 of £100', Business: 'Fire and life', Founders: 'N. M. Rothschild and Moses Montefiore' } } },
+
+  wheat: { commodity: { stocks0: 2_500_000, stockUnit: 'quarters', monthlyUse: 1_300_000, source: 'English harvest, with imports from the Baltic' } },
+  cotton: { commodity: { stocks0: 900_000, stockUnit: 'bales', monthlyUse: 110_000, source: 'New Orleans, Mobile and Charleston via Liverpool' } },
+  sugar: { commodity: { stocks0: 1_200_000, stockUnit: 'cwt', monthlyUse: 400_000, source: 'Jamaica, Barbados and Mauritius' } },
+  iron: { commodity: { stocks0: 400_000, stockUnit: 'tons', monthlyUse: 140_000, source: 'Staffordshire, South Wales and Scotland' } },
+};
+
 export const london1844: ScenarioDef = {
   id: 'london-1844',
   name: 'Railway Mania',
@@ -51,7 +86,7 @@ export const london1844: ScenarioDef = {
   endYear: 1850,
   endMonth: 12,
   startingCash: 10_000,
-  instruments: [...government, ...railways, ...companies, ...commodities],
+  instruments: [...government, ...railways, ...companies, ...commodities].map((i) => ({ ...i, ...profiles[i.id] })),
   rivals: [
     { id: 'hudson', name: 'George Hudson', title: 'the Railway King', startingCash: 250_000, favourite: 'midland', sectors: ['railway'] },
   ],
@@ -101,7 +136,7 @@ export const london1844: ScenarioDef = {
     {
       year: 1849, month: 4, headline: "Shareholders' inquiries expose George Hudson's accounts; the Railway King resigns",
       fundamentalShocks: { midland: 0.7, 'york-north-midland': 0.55, 'eastern-counties': 0.8 }, sentimentShift: -0.15, moodShifts: { railway: -0.3 },
-      rivalExit: 'hudson',
+      rivalExit: 'hudson', exposes: ['midland', 'york-north-midland', 'eastern-counties'],
       rumour: { monthsBefore: 2, text: 'A York shareholder is asking awkward questions about Mr Hudson’s dividends' },
     },
     { year: 1850, month: 3, headline: 'Railway traffic receipts climb; the lines that survived begin to pay', sectorShocks: { railway: 1.1 }, fundamentalShocks: { iron: 1.1 }, moodShifts: { railway: 0.2 } },
