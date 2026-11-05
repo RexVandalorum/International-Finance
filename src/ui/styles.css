@@ -10,6 +10,10 @@
   --accent: #7a1f1f;
   --up: #2f5d2a;
   --down: #8a2323;
+  --land: #f1e7d0;
+  --water: #dfe4da;
+  --water-line: #a9b8b0;
+  --shore: #6f8a86;
   --font-display: Georgia, 'Times New Roman', serif;
   --font-body: Georgia, 'Times New Roman', serif;
   color-scheme: light;
@@ -177,3 +181,50 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .accounts tbody th { font-weight: normal; }
 .small { font-size: 0.76rem; margin: 6px 0 0; }
 .detail-block .sparkline { width: 100%; height: 60px; margin-bottom: 8px; }
+
+/* Scenario switch */
+.scenario-bar { display: flex; align-items: center; gap: 10px; padding: 6px 24px; background: var(--paper-deep); border-bottom: 1px solid var(--rule); }
+
+/* Railroad empire: map, detail panel, route finder */
+.map-panel { padding-bottom: 10px; }
+.rail-map { display: block; width: 100%; height: auto; border: 1px solid var(--ink); background: var(--land); }
+.rail-map .segment { cursor: pointer; }
+.rail-map .segment:hover polyline:not(.hit) { filter: brightness(1.25); }
+.rail-map .city { cursor: pointer; }
+.rail-map .city:focus-visible { outline: none; }
+.rail-map .city:focus-visible circle:nth-child(2) { stroke: var(--accent); stroke-width: 3; }
+.city-label { font-size: 12px; fill: var(--ink); paint-order: stroke; stroke: var(--land); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+.city-label.big { font-size: 14px; font-weight: bold; letter-spacing: 0.04em; text-transform: uppercase; }
+.city.selected .city-label { fill: var(--accent); }
+.water-label { font-size: 12px; font-style: italic; fill: var(--shore); letter-spacing: 0.12em; pointer-events: none; }
+.map-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; font-size: 0.8rem; }
+.map-key li { display: inline-flex; align-items: center; }
+.key-broad { display: inline-block; width: 22px; height: 5px; margin-right: 6px; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.swatch { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; flex: none; }
+
+.link { padding: 0; border: none; background: none; color: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 2px; }
+.link:hover { color: var(--accent); text-decoration-color: currentColor; }
+
+.rail-detail h2 { font-size: 1.25rem; margin: 2px 0 6px; }
+.rail-detail h3, .route-finder h3 { margin: 14px 0 6px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-soft); }
+.rail-detail p { margin: 6px 0; line-height: 1.4; font-size: 0.92rem; }
+.small { font-size: 0.8rem; }
+.facts { display: grid; gap: 0; margin: 10px 0; }
+.facts div { display: grid; grid-template-columns: 9.5em 1fr; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--rule); font-size: 0.88rem; }
+.facts dt { color: var(--ink-soft); }
+.facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 0.88rem; }
+ul.plain li { line-height: 1.35; }
+
+.route-finder h2 { margin-bottom: 4px; }
+.route-pickers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+.route-pickers label { display: grid; gap: 3px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
+.route-pickers select { font: inherit; font-size: 0.9rem; text-transform: none; letter-spacing: 0; padding: 4px; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 3px; }
+.legs { margin: 8px 0; padding-left: 1.3em; display: grid; gap: 5px; font-size: 0.88rem; }
+.route-finder p { font-size: 0.9rem; margin: 6px 0; }
+
+.rail-table tbody tr.selected { background: var(--paper-row); box-shadow: inset 3px 0 0 var(--accent); }
+.rail-table .group-row .swatch { vertical-align: 0; }
+.route-cell { white-space: normal; max-width: 340px; }
+.barons li { display: flex; align-items: baseline; flex-wrap: wrap; }
+.barons li .quiet { margin-left: 0.3em; }
