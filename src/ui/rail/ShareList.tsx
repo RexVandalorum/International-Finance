@@ -1,3 +1,4 @@
+import { publicShares } from '../../sim/rail/control';
 import { useState } from 'react';
 import { routeMiles, type Network } from '../../sim/rail/network';
 import { buyCost, earningsPerShare, operatingRatio, trailing, type RailAction, type RailGameState } from '../../sim/rail/railGame';
@@ -5,7 +6,7 @@ import type { Railroad } from '../../sim/rail/types';
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { Sparkline } from '../Sparkline';
 import { Swatch } from './RailDetail';
-import { INDEPENDENT_COLOR, type Selection } from './selection';
+import { INDEPENDENT_COLOR, PLAYER_COLOR, type Selection } from './selection';
 
 const LOT_SIZES = [10, 100, 500, 1000, 5000, 10000];
 
@@ -20,12 +21,16 @@ interface Props {
 /** Every railroad's shares and working results, grouped by who controls the line. */
 export function ShareList({ network, game, act, selection, onSelect }: Props) {
   const [lot, setLot] = useState(100);
+  const ctl = (id: string) => game.companies[id]!.controller;
   const groups: { title: string; color: string; lines: Railroad[] }[] = [];
+  const mine = network.scenario.railroads.filter((r) => ctl(r.id) === 'player');
+  if (mine.length) groups.push({ title: 'Your lines', color: PLAYER_COLOR, lines: mine });
   for (const b of network.scenario.barons) {
-    const lines = network.scenario.railroads.filter((r) => r.baron === b.id);
+    const lines = network.scenario.railroads.filter((r) => ctl(r.id) === b.id);
     if (lines.length) groups.push({ title: b.name, color: b.color, lines });
   }
-  groups.push({ title: 'Independent boards', color: INDEPENDENT_COLOR, lines: network.scenario.railroads.filter((r) => !r.baron) });
+  const boards = network.scenario.railroads.filter((r) => ctl(r.id) === 'board');
+  if (boards.length) groups.push({ title: 'Independent boards', color: INDEPENDENT_COLOR, lines: boards });
 
   return (
     <section className="panel" aria-labelledby="roads-title">
@@ -65,7 +70,7 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
                 const change = prev ? (c.price - prev) / prev : 0;
                 const held = game.holdings[r.id] ?? 0;
                 const selected = selection?.kind === 'railroad' && selection.id === r.id;
-                const canBuy = !game.finished && buyCost(c, lot) <= game.cash;
+                const canBuy = !game.finished && buyCost(c, lot) <= game.cash && lot <= publicShares(game, r.id);
                 const yieldPct = c.price > 0 ? c.dividend / c.price : 0;
                 return (
                   <tr key={r.id} className={selected ? 'selected' : ''}>

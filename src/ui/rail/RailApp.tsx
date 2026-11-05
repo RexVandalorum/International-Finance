@@ -6,10 +6,11 @@ import { Sparkline } from '../Sparkline';
 import { RailDetail, Swatch } from './RailDetail';
 import { RailMap, type MapMode } from './RailMap';
 import { ShareList } from './ShareList';
-import { baronColor, INDEPENDENT_COLOR, type Selection } from './selection';
+import { controlledBy, PLAYER } from '../../sim/rail/control';
+import { baronColor, INDEPENDENT_COLOR, PLAYER_COLOR, type Controllers, type Selection } from './selection';
 
 const SCENARIO_ID = 'trunk-lines-1865';
-const SAVE_KEY = 'international-finance:rail:v1';
+const SAVE_KEY = 'international-finance:rail:v2';
 const { network } = networkFor(SCENARIO_ID);
 
 function loadSave(): RailGameState | null {
@@ -45,6 +46,9 @@ export function RailApp() {
   useEffect(() => writeSave(game), [game]);
   const act = (a: RailAction) => setGame((g) => railStep(g, a));
   const worth = railNetWorth(game);
+  const controllers: Controllers = useMemo(() => Object.fromEntries(Object.entries(game.companies).map(([id, c]) => [id, c.controller])), [game.companies]);
+  const myLines = controlledBy(game, PLAYER);
+  const myMiles = myLines.reduce((s, id) => s + routeMiles(network.railroads.get(id)!), 0);
   const start = game.worthHistory[0] ?? scenario.startingCash;
 
   return (
@@ -60,6 +64,7 @@ export function RailApp() {
         </div>
         <dl className="stats">
           <div><dt>Cash</dt><dd>{formatDollars(game.cash)}</dd></div>
+          <div><dt>Miles you control</dt><dd>{myMiles.toLocaleString('en-US')}</dd></div>
           <div><dt>Net worth</dt><dd className={worth < start ? 'down' : ''}>{formatDollars(worth)}</dd></div>
           <div><dt>Business</dt><dd>{game.economy > 1.04 ? 'Brisk' : game.economy < 0.96 ? 'Slack' : 'Steady'}</dd></div>
         </dl>
@@ -80,7 +85,7 @@ export function RailApp() {
                 <button className={mapMode === 'traffic' ? 'active' : ''} onClick={() => setMapMode('traffic')}>Traffic</button>
               </div>
             </div>
-            <RailMap network={network} selection={selection} route={route} onSelect={setSelection} mode={mapMode} density={game.density} />
+            <RailMap network={network} selection={selection} route={route} onSelect={setSelection} mode={mapMode} density={game.density} controllers={controllers} />
             {mapMode === 'control' ? <MapKey /> : <p className="quiet small map-note">Line width shows the tons and passengers each stretch carried last month. Through freight shifts to the boats from April to November.</p>}
           </section>
           <ShareList network={network} game={game} act={act} selection={selection} onSelect={setSelection} />
@@ -117,7 +122,7 @@ export function RailApp() {
               )}
             </div>
           </section>
-          <RailDetail network={network} game={game} selection={selection} onSelect={setSelection} />
+          <RailDetail network={network} game={game} selection={selection} onSelect={setSelection} act={act} />
           <section className="panel route-finder" aria-labelledby="route-title">
             <h2 id="route-title">Ship a carload</h2>
             <p className="quiet small">The cheapest way through, counting each change of company and each break of gauge.</p>
@@ -132,7 +137,7 @@ export function RailApp() {
                     const rr = network.railroads.get(leg.railroad)!;
                     return (
                       <li key={i}>
-                        <Swatch color={baronColor(network, rr.baron)} />
+                        <Swatch color={baronColor(network, controllers[rr.id])} />
                         <button className="link" onClick={() => setSelection({ kind: 'railroad', id: rr.id })}>{rr.short}</button>
                         <span className="quiet"> {network.cities.get(leg.from)!.name} to {network.cities.get(leg.to)!.name}, {leg.miles} miles</span>
                         {route.gaugeBreaks.includes(leg.from) && <span className="badge">reload for gauge</span>}
@@ -153,7 +158,7 @@ export function RailApp() {
             <h2 id="barons-title">The barons</h2>
             <ul className="plain barons">
               {scenario.barons.map((b) => {
-                const lines = scenario.railroads.filter((r) => r.baron === b.id);
+                const lines = scenario.railroads.filter((r) => controllers[r.id] === b.id);
                 return (
                   <li key={b.id}>
                     <Swatch color={b.color} />
@@ -186,13 +191,14 @@ function MapKey() {
       {network.scenario.barons.filter((b) => !b.arrives).map((b) => (
         <li key={b.id}><Swatch color={b.color} />{b.name.split(' ').slice(-1)[0]}</li>
       ))}
+      <li><Swatch color={PLAYER_COLOR} />You</li>
       <li><Swatch color={INDEPENDENT_COLOR} />Independent</li>
       <li><span className="key-broad" aria-hidden="true" />Non-standard gauge</li>
     </ul>
   );
 }
 
-const NEWS_LABEL: Record<RailNews['kind'], string> = { season: 'The season', dividend: 'Dividends', market: 'Trade', report: 'Notes' };
+const NEWS_LABEL: Record<RailNews['kind'], string> = { season: 'The season', dividend: 'Dividends', market: 'Trade', report: 'Notes', control: 'The boardroom' };
 
 function RailNewsList({ items }: { items: RailNews[] }) {
   if (!items.length) return <p className="quiet">Nothing of note on the lines this month.</p>;

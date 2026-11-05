@@ -243,3 +243,18 @@ table.accounts { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
 table.accounts th, table.accounts td { padding: 4px 4px; border-bottom: 1px solid var(--rule); text-align: left; }
 table.accounts th { font-weight: normal; color: var(--ink-soft); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; }
 table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Control of a railroad */
+.stake-bar, .vote-bar { position: relative; display: flex; height: 14px; border: 1px solid var(--ink); border-radius: 2px; overflow: hidden; background: var(--paper); margin: 4px 0 8px; }
+.stake-bar span, .vote-bar span { display: block; height: 100%; }
+.vote-bar { height: 18px; }
+.vote-mid { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+.vote-legend { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 6px; }
+.stake-list { margin-bottom: 4px; }
+.control-actions { display: grid; gap: 6px; margin-top: 6px; }
+.control-actions .secondary { margin-top: 0; }
+.control-actions p { margin: 2px 0; }
+.president { margin-top: 6px; }
+.desk-row { display: grid; grid-template-columns: 7em 1fr; gap: 8px; align-items: center; font-size: 0.88rem; margin-top: 8px; }
+.desk-row select { font: inherit; font-size: 0.85rem; padding: 3px; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 3px; min-width: 0; }
+.president p { margin: 4px 0 0; }

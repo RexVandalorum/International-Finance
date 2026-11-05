@@ -36,33 +36,33 @@ const cities: City[] = [
 ];
 
 const barons: Baron[] = [
-  { id: 'vanderbilt', name: 'Cornelius Vanderbilt', born: 1794, color: '#1d3f6e', blurb: 'The Commodore. Made his fortune in steamboats and is now buying railroads. Holds the Hudson River and the Harlem, and wants the Central.' },
-  { id: 'richmond', name: 'Dean Richmond', born: 1804, color: '#5a7fa6', blurb: 'President of the New York Central and the leader of its Buffalo and Albany directors. In poor health.' },
-  { id: 'drew', name: 'Daniel Drew', born: 1797, color: '#7a1f1f', blurb: 'A former cattle drover who treats the Erie as his private trading account. The most feared bear on Wall Street.' },
-  { id: 'thomson', name: 'J. Edgar Thomson', born: 1808, color: '#2f5d2a', blurb: 'President of the Pennsylvania Railroad, an engineer who builds a well-run line. His vice president Tom Scott does the politics.' },
-  { id: 'garrett', name: 'John W. Garrett', born: 1820, color: '#9a6412', blurb: 'President of the Baltimore and Ohio. Kept it running for the Union through the war and means to push it west.' },
-  { id: 'lockwood', name: 'LeGrand Lockwood', born: 1820, color: '#5b3a6e', blurb: 'A Wall Street banker with the controlling interest in the Michigan Southern. Lives large and borrows heavily.' },
-  { id: 'forbes', name: 'John Murray Forbes', born: 1813, color: '#2b6e6a', blurb: 'A Boston merchant who backs the Michigan Central with careful New England money.' },
-  { id: 'gould', name: 'Jay Gould', born: 1836, arrives: 1867, color: '#3a3a3a', blurb: 'A young speculator who will join the Erie board. Quiet, patient and ruthless.' },
-  { id: 'fisk', name: 'James Fisk', born: 1834, arrives: 1867, color: '#3a3a3a', blurb: 'Jubilee Jim, a showman and stock operator who will join Gould on the Erie.' },
+  { id: 'vanderbilt', cash: 12_000_000, name: 'Cornelius Vanderbilt', born: 1794, color: '#1d3f6e', blurb: 'The Commodore. Made his fortune in steamboats and is now buying railroads. Holds the Hudson River and the Harlem, and wants the Central.' },
+  { id: 'richmond', cash: 1_500_000, name: 'Dean Richmond', born: 1804, color: '#5a7fa6', blurb: 'President of the New York Central and the leader of its Buffalo and Albany directors. In poor health.' },
+  { id: 'drew', cash: 3_000_000, name: 'Daniel Drew', born: 1797, color: '#7a1f1f', blurb: 'A former cattle drover who treats the Erie as his private trading account. The most feared bear on Wall Street.' },
+  { id: 'thomson', cash: 5_000_000, name: 'J. Edgar Thomson', born: 1808, color: '#2f5d2a', blurb: 'President of the Pennsylvania Railroad, an engineer who builds a well-run line. His vice president Tom Scott does the politics.' },
+  { id: 'garrett', cash: 3_000_000, name: 'John W. Garrett', born: 1820, color: '#9a6412', blurb: 'President of the Baltimore and Ohio. Kept it running for the Union through the war and means to push it west.' },
+  { id: 'lockwood', cash: 2_000_000, name: 'LeGrand Lockwood', born: 1820, color: '#5b3a6e', blurb: 'A Wall Street banker with the controlling interest in the Michigan Southern. Lives large and borrows heavily.' },
+  { id: 'forbes', cash: 3_000_000, name: 'John Murray Forbes', born: 1813, color: '#2b6e6a', blurb: 'A Boston merchant who backs the Michigan Central with careful New England money.' },
+  { id: 'gould', cash: 500_000, name: 'Jay Gould', born: 1836, arrives: 1867, color: '#3a3a3a', blurb: 'A young speculator who will join the Erie board. Quiet, patient and ruthless.' },
+  { id: 'fisk', cash: 300_000, name: 'James Fisk', born: 1834, arrives: 1867, color: '#3a3a3a', blurb: 'Jubilee Jim, a showman and stock operator who will join Gould on the Erie.' },
 ];
 
 const railroads: Railroad[] = [
   {
     id: 'hudson-river', name: 'Hudson River Railroad', short: 'Hudson River', gauge: 'standard', chartered: 1846,
-    control: 'Cornelius Vanderbilt, president since 1864', baron: 'vanderbilt', stock: 7.0 * M, bonds: 6.4 * M,
+    control: 'Cornelius Vanderbilt, president since 1864', baron: 'vanderbilt', stock: 7.0 * M, bonds: 6.4 * M, insiders: 0.38, condition: 0.75,
     segments: [{ from: 'new-york', to: 'albany', miles: 144, double: true }],
     blurb: 'Runs up the east bank of the Hudson. Its only rival for winter traffic is the Harlem, since the river freezes.',
   },
   {
     id: 'harlem', name: 'New York and Harlem Railroad', short: 'Harlem', gauge: 'standard', chartered: 1831,
-    control: 'Cornelius Vanderbilt, after cornering its stock in 1863 and 1864', baron: 'vanderbilt', stock: 6.0 * M, bonds: 5.5 * M,
+    control: 'Cornelius Vanderbilt, after cornering its stock in 1863 and 1864', baron: 'vanderbilt', stock: 6.0 * M, bonds: 5.5 * M, insiders: 0.45, condition: 0.65,
     segments: [{ from: 'new-york', to: 'albany', miles: 153 }],
     blurb: 'Runs inland from New York to meet the Albany roads. Owns the only rail entrance to Manhattan below the Harlem River.',
   },
   {
     id: 'ny-central', name: 'New York Central Railroad', short: 'NY Central', gauge: 'standard', chartered: 1853,
-    control: 'Dean Richmond and the Buffalo and Albany directors', baron: 'richmond', stock: 24.6 * M, bonds: 14.5 * M, costFactor: 0.95, localFactor: 2,
+    control: 'Dean Richmond and the Buffalo and Albany directors', baron: 'richmond', stock: 24.6 * M, bonds: 14.5 * M, insiders: 0.14, condition: 0.75, costFactor: 0.95, localFactor: 2,
     segments: [
       { from: 'albany', to: 'syracuse', miles: 148, double: true },
       { from: 'syracuse', to: 'rochester', miles: 81, double: true },
@@ -72,7 +72,7 @@ const railroads: Railroad[] = [
   },
   {
     id: 'erie', name: 'Erie Railway', short: 'Erie', gauge: 'broad', chartered: 1832,
-    control: 'A board led by Robert Berdell, with Daniel Drew as treasurer and chief speculator', baron: 'drew', stock: 24.9 * M, bonds: 19.8 * M, costFactor: 1.2, localFactor: 1.4,
+    control: 'A board led by Robert Berdell, with Daniel Drew as treasurer and chief speculator', baron: 'drew', stock: 24.9 * M, bonds: 19.8 * M, insiders: 0.1, condition: 0.5, costFactor: 1.2, localFactor: 1.4,
     segments: [
       { from: 'new-york', to: 'binghamton', miles: 215 },
       { from: 'binghamton', to: 'elmira', miles: 57 },
@@ -84,7 +84,7 @@ const railroads: Railroad[] = [
   },
   {
     id: 'buffalo-state-line', name: 'Buffalo and State Line Railroad', short: 'Buffalo & State Line', gauge: 'standard', chartered: 1849,
-    control: 'A board friendly to the New York Central', stock: 4.0 * M, bonds: 1.8 * M,
+    control: 'A board friendly to the New York Central', stock: 4.0 * M, bonds: 1.8 * M, insiders: 0.12,
     segments: [
       { from: 'buffalo', to: 'dunkirk', miles: 40 },
       { from: 'dunkirk', to: 'erie', miles: 48 },
@@ -93,19 +93,19 @@ const railroads: Railroad[] = [
   },
   {
     id: 'cpa', name: 'Cleveland, Painesville and Ashtabula Railroad', short: 'Cleveland & Erie', gauge: 'standard', chartered: 1848,
-    control: 'Cleveland directors', stock: 5.0 * M, bonds: 1.5 * M,
+    control: 'Cleveland directors', stock: 5.0 * M, bonds: 1.5 * M, insiders: 0.12,
     segments: [{ from: 'erie', to: 'cleveland', miles: 95 }],
     blurb: 'A short, rich lake shore road that pays large dividends on the through traffic it carries.',
   },
   {
     id: 'cleveland-toledo', name: 'Cleveland and Toledo Railroad', short: 'Cleveland & Toledo', gauge: 'standard', chartered: 1853,
-    control: 'Cleveland and New York shareholders', stock: 5.0 * M, bonds: 2.5 * M,
+    control: 'Cleveland and New York shareholders', stock: 5.0 * M, bonds: 2.5 * M, insiders: 0.1,
     segments: [{ from: 'cleveland', to: 'toledo', miles: 113 }],
     blurb: 'Carries the lake shore route on from Cleveland to Toledo.',
   },
   {
     id: 'michigan-southern', name: 'Michigan Southern and Northern Indiana Railroad', short: 'Michigan Southern', gauge: 'standard', chartered: 1855,
-    control: 'LeGrand Lockwood holds the controlling interest', baron: 'lockwood', stock: 9.0 * M, bonds: 9.5 * M,
+    control: 'LeGrand Lockwood holds the controlling interest', baron: 'lockwood', stock: 9.0 * M, bonds: 9.5 * M, insiders: 0.25, condition: 0.65,
     segments: [
       { from: 'toledo', to: 'chicago', miles: 243 },
       { from: 'toledo', to: 'detroit', miles: 62 },
@@ -114,19 +114,19 @@ const railroads: Railroad[] = [
   },
   {
     id: 'michigan-central', name: 'Michigan Central Railroad', short: 'Michigan Central', gauge: 'standard', chartered: 1846,
-    control: 'Boston investors led by John Murray Forbes', baron: 'forbes', stock: 8.5 * M, bonds: 6.0 * M,
+    control: 'Boston investors led by John Murray Forbes', baron: 'forbes', stock: 8.5 * M, bonds: 6.0 * M, insiders: 0.28, condition: 0.75,
     segments: [{ from: 'detroit', to: 'chicago', miles: 284 }],
     blurb: 'Bought from the state of Michigan in 1846 and run on conservative Boston lines. Meets the Great Western of Canada at Detroit.',
   },
   {
     id: 'great-western-canada', name: 'Great Western Railway of Canada', short: 'Great Western', gauge: 'provincial', chartered: 1845,
-    control: 'British shareholders, through a board in London', stock: 20.0 * M, bonds: 8.0 * M,
+    control: 'British shareholders, through a board in London', stock: 20.0 * M, bonds: 8.0 * M, insiders: 0.15, condition: 0.6,
     segments: [{ from: 'buffalo', to: 'detroit', miles: 229, via: [[-79.06, 43.11], [-79.87, 43.25], [-80.6, 43.15], [-81.25, 42.98], [-82.18, 42.4], [-83.0, 42.31]] }],
     blurb: 'A short cut across Canada West from the Niagara bridge to Windsor, on the five-and-a-half-foot Canadian gauge.',
   },
   {
     id: 'pennsylvania', name: 'Pennsylvania Railroad', short: 'Pennsylvania', gauge: 'standard', chartered: 1846,
-    control: 'J. Edgar Thomson, president, with Tom Scott as vice president', baron: 'thomson', stock: 26.0 * M, bonds: 18.0 * M, costFactor: 0.9,
+    control: 'J. Edgar Thomson, president, with Tom Scott as vice president', baron: 'thomson', stock: 26.0 * M, bonds: 18.0 * M, insiders: 0.18, condition: 0.85, costFactor: 0.9,
     segments: [
       { from: 'philadelphia', to: 'harrisburg', miles: 105, double: true },
       { from: 'harrisburg', to: 'pittsburgh', miles: 249, double: true },
@@ -135,7 +135,7 @@ const railroads: Railroad[] = [
   },
   {
     id: 'fort-wayne', name: 'Pittsburgh, Fort Wayne and Chicago Railway', short: 'Fort Wayne', gauge: 'standard', chartered: 1856,
-    control: 'George W. Cass and a board of New York and Pittsburgh men', stock: 11.5 * M, bonds: 15.0 * M,
+    control: 'George W. Cass and a board of New York and Pittsburgh men', stock: 11.5 * M, bonds: 15.0 * M, insiders: 0.1, condition: 0.65,
     segments: [
       { from: 'pittsburgh', to: 'fort-wayne', miles: 320 },
       { from: 'fort-wayne', to: 'chicago', miles: 148 },
@@ -144,7 +144,7 @@ const railroads: Railroad[] = [
   },
   {
     id: 'baltimore-ohio', name: 'Baltimore and Ohio Railroad', short: 'B&O', gauge: 'standard', chartered: 1827,
-    control: 'John W. Garrett, president, with the city of Baltimore and the state of Maryland as large shareholders', baron: 'garrett', stock: 14.0 * M, bonds: 10.0 * M,
+    control: 'John W. Garrett, president, with the city of Baltimore and the state of Maryland as large shareholders', baron: 'garrett', stock: 14.0 * M, bonds: 10.0 * M, insiders: 0.4, condition: 0.55,
     segments: [
       { from: 'baltimore', to: 'cumberland', miles: 178 },
       { from: 'cumberland', to: 'wheeling', miles: 201 },
@@ -154,13 +154,13 @@ const railroads: Railroad[] = [
   },
   {
     id: 'central-ohio', name: 'Central Ohio Railroad', short: 'Central Ohio', gauge: 'standard', chartered: 1847,
-    control: 'An Ohio board, much in debt and courted by the B&O', stock: 2.6 * M, bonds: 2.9 * M,
+    control: 'An Ohio board, much in debt and courted by the B&O', stock: 2.6 * M, bonds: 2.9 * M, insiders: 0.1, condition: 0.55,
     segments: [{ from: 'wheeling', to: 'columbus', miles: 137 }],
     blurb: 'Carries the B&O\'s traffic from the Ohio River to Columbus. Too weak to stand alone for long.',
   },
   {
     id: 'northern-central', name: 'Northern Central Railway', short: 'Northern Central', gauge: 'standard', chartered: 1854,
-    control: 'Pennsylvania Railroad interests, with Simon Cameron on the board', baron: 'thomson', stock: 5.0 * M, bonds: 5.5 * M,
+    control: 'Pennsylvania Railroad interests, with Simon Cameron on the board', baron: 'thomson', stock: 5.0 * M, bonds: 5.5 * M, insiders: 0.35,
     segments: [
       { from: 'baltimore', to: 'harrisburg', miles: 85 },
       { from: 'harrisburg', to: 'elmira', miles: 180 },
@@ -169,61 +169,61 @@ const railroads: Railroad[] = [
   },
   {
     id: 'camden-amboy', name: 'Camden and Amboy Railroad', short: 'Camden & Amboy', gauge: 'standard', chartered: 1830,
-    control: 'The Stevens family, under a monopoly granted by New Jersey', stock: 9.0 * M, bonds: 10.0 * M, rateIndex: 1.15,
+    control: 'The Stevens family, under a monopoly granted by New Jersey', stock: 9.0 * M, bonds: 10.0 * M, insiders: 0.3, condition: 0.75, rateIndex: 1.15,
     segments: [{ from: 'philadelphia', to: 'new-york', miles: 90, double: true }],
     blurb: 'Holds a legal monopoly of rail traffic across New Jersey between New York and Philadelphia, and charges for it.',
   },
   {
     id: 'pwb', name: 'Philadelphia, Wilmington and Baltimore Railroad', short: 'Phila. & Baltimore', gauge: 'standard', chartered: 1836,
-    control: 'Boston and Philadelphia shareholders', stock: 7.5 * M, bonds: 2.0 * M,
+    control: 'Boston and Philadelphia shareholders', stock: 7.5 * M, bonds: 2.0 * M, insiders: 0.12, condition: 0.75,
     segments: [{ from: 'philadelphia', to: 'baltimore', miles: 98, double: true }],
     blurb: 'The link between the North and Washington, busy and profitable after carrying the armies through the war.',
   },
   {
     id: 'cleveland-pittsburgh', name: 'Cleveland and Pittsburgh Railroad', short: 'Cleveland & Pitts.', gauge: 'standard', chartered: 1836,
-    control: 'Cleveland and Pittsburgh directors', stock: 5.5 * M, bonds: 4.0 * M,
+    control: 'Cleveland and Pittsburgh directors', stock: 5.5 * M, bonds: 4.0 * M, insiders: 0.1,
     segments: [{ from: 'cleveland', to: 'pittsburgh', miles: 150 }],
     blurb: 'Brings lake ore and grain to Pittsburgh, and coal back to the lake.',
   },
   {
     id: 'ccc', name: 'Cleveland, Columbus and Cincinnati Railroad', short: 'Cleveland & Columbus', gauge: 'standard', chartered: 1845,
-    control: 'Cleveland directors', stock: 5.0 * M, bonds: 0.8 * M,
+    control: 'Cleveland directors', stock: 5.0 * M, bonds: 0.8 * M, insiders: 0.12,
     segments: [{ from: 'cleveland', to: 'columbus', miles: 138 }],
     blurb: 'A cheaply built, lightly bonded road that pays a steady dividend.',
   },
   {
     id: 'little-miami', name: 'Little Miami Railroad', short: 'Little Miami', gauge: 'standard', chartered: 1836,
-    control: 'Cincinnati directors', stock: 3.6 * M, bonds: 1.4 * M,
+    control: 'Cincinnati directors', stock: 3.6 * M, bonds: 1.4 * M, insiders: 0.12,
     segments: [{ from: 'columbus', to: 'cincinnati', miles: 120 }],
     blurb: 'Joins Cincinnati to Columbus with the Columbus and Xenia.',
   },
   {
     id: 'columbus-indianapolis', name: 'Columbus and Indianapolis Central Railway', short: 'Columbus & Indianapolis', gauge: 'standard', chartered: 1864,
-    control: 'A local board', stock: 4.5 * M, bonds: 5.0 * M,
+    control: 'A local board', stock: 4.5 * M, bonds: 5.0 * M, insiders: 0.08, condition: 0.6,
     segments: [{ from: 'columbus', to: 'indianapolis', miles: 188 }],
     blurb: 'A new combination of Ohio and Indiana lines heading west from Columbus.',
   },
   {
     id: 'indianapolis-cincinnati', name: 'Indianapolis and Cincinnati Railroad', short: 'Indianapolis & Cincinnati', gauge: 'standard', chartered: 1853,
-    control: 'A local board', stock: 1.9 * M, bonds: 2.0 * M,
+    control: 'A local board', stock: 1.9 * M, bonds: 2.0 * M, insiders: 0.1,
     segments: [{ from: 'cincinnati', to: 'indianapolis', miles: 110 }],
     blurb: 'Joins Cincinnati to the Indiana capital.',
   },
   {
     id: 'terre-haute-alton', name: 'Terre Haute, Alton and St. Louis Railroad', short: 'Terre Haute & St. Louis', gauge: 'standard', chartered: 1854,
-    control: 'A board of eastern bondholders', stock: 4.0 * M, bonds: 6.0 * M,
+    control: 'A board of eastern bondholders', stock: 4.0 * M, bonds: 6.0 * M, insiders: 0.08,
     segments: [{ from: 'indianapolis', to: 'st-louis', miles: 262 }],
     blurb: 'With the Terre Haute and Richmond, the through route from Indianapolis to the Mississippi.',
   },
   {
     id: 'ohio-mississippi', name: 'Ohio and Mississippi Railroad', short: 'Ohio & Mississippi', gauge: 'broad', chartered: 1848,
-    control: 'Bondholders in New York and London, after years in receivership', stock: 20.0 * M, bonds: 12.0 * M,
+    control: 'Bondholders in New York and London, after years in receivership', stock: 20.0 * M, bonds: 12.0 * M, insiders: 0.06, condition: 0.5,
     segments: [{ from: 'cincinnati', to: 'st-louis', miles: 340 }],
     blurb: 'Built on the six-foot gauge to match the Erie. A direct line to St. Louis that has never paid its way.',
   },
   {
     id: 'chicago-alton', name: 'Chicago and Alton Railroad', short: 'Chicago & Alton', gauge: 'standard', chartered: 1847,
-    control: 'Timothy Blackstone and a Chicago board', stock: 6.0 * M, bonds: 6.0 * M,
+    control: 'Timothy Blackstone and a Chicago board', stock: 6.0 * M, bonds: 6.0 * M, insiders: 0.15,
     segments: [{ from: 'chicago', to: 'st-louis', miles: 280 }],
     blurb: 'The straight line across the Illinois prairie between Chicago and St. Louis.',
   },
