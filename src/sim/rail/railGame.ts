@@ -12,6 +12,7 @@ import { buildNetwork, doubleTrackMiles, routeMiles, type Network } from './netw
 import { rivalMeetings, rivalsMonth, type Pool, type Raid } from './rivals';
 import { applyDarkArt, charterOddsPenalty, COOK_FACTOR, notorietyPremium, reckoning, rivalTricks, type DarkArt } from './darkArts';
 import { accidents, strikeEffect, timeline, WAGE_CUT_SAVING } from './events';
+import { aidFor, applyPolitics, charterMoodBonus, newLegislatures, owned, politicsMonth, rateCap, TARIFF_FACTOR, type Legislature, type Tariff } from './politics';
 import {
   candidates, constructionFactor, executivesMonth, overrule, POST_LABEL, POST_LEVERS, POSTS, runningCostFactor, safetyUpkeep, serviceFactor, SEVERANCE, treasurerDiscount,
   type Executive, type Lever, type Post, type RollingStock, type Safety,
@@ -188,7 +189,7 @@ export interface CompanyState {
 }
 
 export interface RailNews {
-  kind: 'season' | 'dividend' | 'market' | 'report' | 'control' | 'building' | 'finance' | 'rivals' | 'pool' | 'event' | 'scandal';
+  kind: 'season' | 'dividend' | 'market' | 'report' | 'control' | 'building' | 'finance' | 'rivals' | 'pool' | 'event' | 'scandal' | 'politics';
   text: string;
 }
 
@@ -221,6 +222,10 @@ export interface RailGameState {
   built: BuiltSegment[];
   /** Your construction company, once organized. */
   shell?: Shell;
+  /** The state legislatures and Congress. */
+  legislatures: Record<string, Legislature>;
+  /** The duty on railroad iron. */
+  tariff: Tariff;
   /** Companies you have founded. */
   founded: Railroad[];
   /** Counter for project and company ids. */
@@ -250,6 +255,9 @@ export type RailAction =
   | { type: 'setPayout'; railroad: string; payout: number }
   | { type: 'charter'; railroad: string; from: string; to: string; spec?: BuildSpec }
   | { type: 'organizeShell'; name: string }
+  | { type: 'lobby'; legislature: string }
+  | { type: 'buyLegislature'; legislature: string }
+  | { type: 'lobbyTariff' }
   | { type: 'setStock'; railroad: string; stock: RollingStock }
   | { type: 'setSafety'; railroad: string; safety: Safety }
   | { type: 'hire'; railroad: string; post: Post; candidate: number }
@@ -579,6 +587,11 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
       c.condition = (c.condition * oldMiles + built * p.miles) / (oldMiles + p.miles);
       state.built.push({ railroad: p.railroad, from: p.from, to: p.to, miles: p.miles, ...(spec.double ? { double: true } : {}), ...(spec.rail === 'steel' ? { rail: 'steel' as const } : {}), ...(spec.towns ? { towns: true } : {}) });
       news.push({ kind: 'building', text: `The ${rr.name} opens its line from ${name(p.from)} to ${name(p.to)}, ${p.miles} miles. The first trains run next month.` });
+      const aid = aidFor(state, p.from, p.to, p.miles);
+      if (aid > 0) {
+        c.treasury += aid;
+        if (mine) news.push({ kind: 'politics', text: `The towns along the new ${rr.short} line vote $${aid.toLocaleString('en-US')} in aid bonds, payable to the company.` });
+      }
     } else {
       keep.push(p);
     }
@@ -592,7 +605,9 @@ function charterOdds(state: RailGameState, p: Project): number {
   const mine = (p.owner ?? PLAYER) === PLAYER;
   if (p.bribed === 'pass') return p.contested ? 0.6 : 1;
   if (p.bribed === 'block') return 0.3; // the builder can still outbid you
-  let odds = CHARTER_ODDS;
+  // A legislature you own passes your charters and sits on everyone else's.
+  if (owned(state, p.from)) return mine ? (p.contested ? 0.6 : 1) : 0.15;
+  let odds = CHARTER_ODDS + charterMoodBonus(state, p.from);
   if (p.contested) odds *= 0.3;
   if (mine) odds -= charterOddsPenalty(state);
   return Math.max(0.05, odds);
@@ -667,6 +682,8 @@ export function newRailGame(scenarioId: string, seed: number): RailGameState {
     finished: false,
     projects: [],
     built: [],
+    legislatures: newLegislatures(),
+    tariff: 'war',
     founded: [],
     nextId: 1,
     pools: [],
@@ -783,7 +800,7 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       if (!canManage(state, action.railroad)) return state;
       const next = structuredClone(state);
       const nc = next.companies[action.railroad]!;
-      if (action.type === 'setRates') nc.rateIndex = Math.min(RATE_RANGE.max, Math.max(RATE_RANGE.min, action.index));
+      if (action.type === 'setRates') nc.rateIndex = Math.min(RATE_RANGE.max, rateCap(state, action.railroad), Math.max(RATE_RANGE.min, action.index));
       if (action.type === 'setMaintenance') nc.maintenance = action.policy;
       if (action.type === 'setPayout') nc.payout = Math.min(1, Math.max(0, action.payout));
       noteOverrule(next, action.railroad, action.type === 'setRates' ? 'rates' : action.type === 'setMaintenance' ? 'maintenance' : 'payout');
@@ -838,10 +855,20 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       if (spec.contractor === 'shell' && !shellActive(state)) return state;
       if (spec.payment === 'stock' && state.companies[action.railroad]!.shares === 0) return state;
       const s0 = survey(network, action.from, action.to, spec, state.year)!;
-      const s = { ...s0, cost: Math.round((s0.cost * constructionFactor(state.companies[action.railroad]!)) / 1000) * 1000 };
+      const s = { ...s0, cost: Math.round((s0.cost * constructionFactor(state.companies[action.railroad]!) * TARIFF_FACTOR[state.tariff ?? 'war']) / 1000) * 1000 };
       const next = structuredClone(state);
       next.companies[action.railroad]!.treasury -= CHARTER_COST;
       next.projects.push({ id: `p${next.nextId++}`, railroad: action.railroad, owner: PLAYER, from: action.from, to: action.to, miles: s.miles, cost: s.cost, spent: 0, stage: 'charter', monthsLeft: CHARTER_MONTHS, spec });
+      return next;
+    }
+    case 'lobby':
+    case 'buyLegislature':
+    case 'lobbyTariff': {
+      const next = structuredClone(state);
+      const rng = new Rng(next.rngState);
+      const ok = applyPolitics(next, action.type === 'lobby' ? 'lobby' : action.type === 'buyLegislature' ? 'buy' : 'tariff', action.type === 'lobbyTariff' ? '' : action.legislature, rng);
+      if (!ok) return state;
+      next.rngState = rng.state;
       return next;
     }
     case 'organizeShell': {
@@ -972,6 +999,7 @@ function endTurn(state: RailGameState): RailGameState {
   const rng = new Rng(next.rngState);
   const news: RailNews[] = [];
   executivesMonth(next, Object.fromEntries(worldOf(next).scenario.railroads.map((r) => [r.id, r.short])), next.news);
+  politicsMonth(next, next.news);
   operate(next, rng);
   timeline(next, news);
   accidents(next, rng, news);

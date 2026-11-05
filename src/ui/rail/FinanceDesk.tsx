@@ -6,6 +6,7 @@ import {
 } from '../../sim/rail/building';
 import type { Network } from '../../sim/rail/network';
 import { DARK_ARTS, darkArtProblem } from '../../sim/rail/darkArts';
+import { charterMoodBonus, effectiveMood, moodWord, stateOf } from '../../sim/rail/politics';
 import { CLAWBACK, CONGRESS_COST, congressProblem, exposureWord, SHELL_BAN_YEARS, SHELL_COST, shellActive, shellProblem } from '../../sim/rail/shell';
 import {
   bondTerms, buildingLeft, floatingDebt, foundingProblem, receivershipLimit, type RailAction, type RailGameState,
@@ -172,7 +173,7 @@ export function BuildDesk({ network, game, railroad, act }: Props) {
         Apply for a charter ({formatDollars(CHARTER_COST)})
       </button>
       <p className="quiet small">
-        The legislature votes after {CHARTER_MONTHS} months and passes about {Math.round(CHARTER_ODDS * 4)} charters in 4. {served.size > 0 ? 'A new line must start from a city the railroad reaches (marked ·).' : 'A new company can start anywhere.'}
+        The legislature votes after {CHARTER_MONTHS} months.{from ? ` The ${stateOf(game, from)} legislature is ${moodWord(effectiveMood(game, stateOf(game, from)))}; it passes about ${Math.round(Math.min(1, Math.max(0.05, CHARTER_ODDS + charterMoodBonus(game, from))) * 10)} charters in 10.` : ''} {served.size > 0 ? 'A new line must start from a city the railroad reaches (marked ·).' : 'A new company can start anywhere.'}
       </p>
     </div>
   );

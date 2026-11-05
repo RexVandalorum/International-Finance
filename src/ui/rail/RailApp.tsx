@@ -6,6 +6,7 @@ import { Sparkline } from '../Sparkline';
 import { RailDetail, Swatch } from './RailDetail';
 import { RailMap, type MapMode } from './RailMap';
 import { FoundCompany, ShellPanel } from './FinanceDesk';
+import { LegislaturesPanel } from './LegislaturesPanel';
 import { PoolsPanel } from './PoolsPanel';
 import { charterOddsPenalty, loyaltyPenalty, notorietyPremium, notorietyWord } from '../../sim/rail/darkArts';
 import { baronActive, baronActivity } from '../../sim/rail/rivals';
@@ -14,7 +15,7 @@ import { controlledBy, PLAYER } from '../../sim/rail/control';
 import { baronColor, INDEPENDENT_COLOR, PLAYER_COLOR, type Controllers, type Selection } from './selection';
 
 const SCENARIO_ID = 'trunk-lines-1865';
-const SAVE_KEY = 'international-finance:rail:v5';
+const SAVE_KEY = 'international-finance:rail:v6';
 const VIEW_KEY = 'international-finance:rail:drawer';
 /** The network as the game opens: its cities and barons don't change. */
 const { network: baseNetwork } = networkFor(SCENARIO_ID);
@@ -236,6 +237,7 @@ function PoliticsDrawer({ network, game, act, controllers, onSelect }: { network
         <div className="progress notoriety-bar" role="img" aria-label={`Notoriety ${Math.round(game.notoriety)} out of 100`}><span style={{ width: `${game.notoriety}%` }} /></div>
         <p className="quiet small">{effects.length ? `For now, ${effects.join('; ')}.` : 'Your name is good on Wall Street and in the legislatures.'} It fades slowly if you keep your hands clean.</p>
       </section>
+      <LegislaturesPanel game={game} act={act} />
       <PoolsPanel network={network} game={game} act={act} onSelect={onSelect} />
       <section className="panel">
         <h2>The barons</h2>
@@ -381,7 +383,7 @@ function MapKey({ game }: { game: RailGameState }) {
   );
 }
 
-const NEWS_LABEL: Record<RailNews['kind'], string> = { season: 'The season', dividend: 'Dividends', market: 'Trade', report: 'Notes', control: 'The boardroom', building: 'Construction', finance: 'The money market', rivals: 'The barons', pool: 'Pools', event: 'The country', scandal: 'Scandal' };
+const NEWS_LABEL: Record<RailNews['kind'], string> = { season: 'The season', dividend: 'Dividends', market: 'Trade', report: 'Notes', control: 'The boardroom', building: 'Construction', finance: 'The money market', rivals: 'The barons', pool: 'Pools', event: 'The country', scandal: 'Scandal', politics: 'Politics' };
 
 function RailNewsList({ items }: { items: RailNews[] }) {
   if (!items.length) return <p className="quiet">Nothing of note on the lines this month.</p>;
