@@ -7,13 +7,14 @@ import { RailDetail, Swatch } from './RailDetail';
 import { RailMap, type MapMode } from './RailMap';
 import { FoundCompany } from './FinanceDesk';
 import { PoolsPanel } from './PoolsPanel';
+import { notorietyWord } from '../../sim/rail/darkArts';
 import { baronActive, baronActivity } from '../../sim/rail/rivals';
 import { ShareList } from './ShareList';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import { baronColor, INDEPENDENT_COLOR, PLAYER_COLOR, type Controllers, type Selection } from './selection';
 
 const SCENARIO_ID = 'trunk-lines-1865';
-const SAVE_KEY = 'international-finance:rail:v4';
+const SAVE_KEY = 'international-finance:rail:v5';
 /** The network as the game opens: its cities and barons don't change. */
 const { network: baseNetwork } = networkFor(SCENARIO_ID);
 
@@ -71,7 +72,8 @@ export function RailApp() {
           <div><dt>Cash</dt><dd>{formatDollars(game.cash)}</dd></div>
           <div><dt>Miles you control</dt><dd>{myMiles.toLocaleString('en-US')}</dd></div>
           <div><dt>Net worth</dt><dd className={worth < start ? 'down' : ''}>{formatDollars(worth)}</dd></div>
-          <div><dt>Business</dt><dd>{game.economy > 1.04 ? 'Brisk' : game.economy < 0.96 ? 'Slack' : 'Steady'}</dd></div>
+          <div><dt>Notoriety</dt><dd className={game.notoriety >= 50 ? 'down' : ''} title={`${Math.round(game.notoriety)} out of 100`}>{notorietyWord(game.notoriety)}</dd></div>
+          <div><dt>Business</dt><dd>{game.economy > 1.04 ? 'Brisk' : game.economy < 0.88 ? 'Depression' : game.economy < 0.96 ? 'Slack' : 'Steady'}</dd></div>
         </dl>
         {game.finished ? (
           <button className="primary" onClick={() => setGame(freshGame())}>Start a new game</button>
@@ -208,7 +210,7 @@ function MapKey({ game }: { game: RailGameState }) {
   );
 }
 
-const NEWS_LABEL: Record<RailNews['kind'], string> = { season: 'The season', dividend: 'Dividends', market: 'Trade', report: 'Notes', control: 'The boardroom', building: 'Construction', finance: 'The money market', rivals: 'The barons', pool: 'Pools' };
+const NEWS_LABEL: Record<RailNews['kind'], string> = { season: 'The season', dividend: 'Dividends', market: 'Trade', report: 'Notes', control: 'The boardroom', building: 'Construction', finance: 'The money market', rivals: 'The barons', pool: 'Pools', event: 'The country', scandal: 'Scandal' };
 
 function RailNewsList({ items }: { items: RailNews[] }) {
   if (!items.length) return <p className="quiet">Nothing of note on the lines this month.</p>;

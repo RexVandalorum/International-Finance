@@ -83,8 +83,14 @@ export interface Baron {
   blurb: string;
   /** How the baron plays the game. */
   aims?: BaronAims;
-  /** The year the baron leaves the game, by death or retirement. */
+  /** The year the baron leaves the game, by death, ruin or retirement. */
   leaves?: number;
+  /** The month they leave, 1 to 12. Defaults to August. */
+  leavesMonth?: number;
+  /** Who inherits their lines, stakes and money. */
+  heir?: string;
+  /** Enters the game only as someone's heir, with no arrival notice of their own. */
+  heirOf?: string;
   /** What the papers say when they go. */
   leavesText?: string;
   /** A line the baron takes over from another in a given year, if it is still theirs. */

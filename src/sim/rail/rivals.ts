@@ -105,7 +105,7 @@ export function competitors(state: RailGameState, id: string): { id: string; wei
 
 export function baronActive(state: RailGameState, b: Baron): boolean {
   if (b.arrives && state.year < b.arrives) return false;
-  if (b.leaves && (state.year > b.leaves || (state.year === b.leaves && state.month > 8))) return false;
+  if (b.leaves && (state.year > b.leaves || (state.year === b.leaves && state.month > (b.leavesMonth ?? 8)))) return false;
   return true;
 }
 
@@ -133,19 +133,23 @@ export function rivalsMonth(state: RailGameState, rng: Rng, news: RailNews[], bu
 /** Barons who arrive, leave, or take over a line on the historical calendar. */
 function comingsAndGoings(state: RailGameState, scenario: RailScenario, news: RailNews[]): void {
   for (const b of scenario.barons) {
-    if (b.arrives === state.year && state.month === 1) {
+    if (b.arrives === state.year && state.month === 1 && !b.heirOf) {
       news.push({ kind: 'rivals', text: `${b.name} arrives on Wall Street. ${b.aims?.summary ?? ''}`.trim() });
     }
-    if (b.leaves === state.year && state.month === 8) {
+    if (b.leaves === state.year && state.month === (b.leavesMonth ?? 8)) {
+      // Lines, stakes and money pass to the heir, or to the sitting boards.
+      const to = b.heir ?? BOARD;
       for (const c of Object.values(state.companies)) {
-        if (c.controller === b.id) c.controller = BOARD;
+        if (c.controller === b.id) c.controller = to;
         const held = c.stakes[b.id];
         if (held) {
           delete c.stakes[b.id];
-          c.stakes[BOARD] = (c.stakes[BOARD] ?? 0) + held;
+          c.stakes[to] = (c.stakes[to] ?? 0) + held;
         }
       }
+      if (b.heir) state.baronCash[b.heir] = (state.baronCash[b.heir] ?? 0) + (state.baronCash[b.id] ?? 0);
       state.baronCash[b.id] = 0;
+      for (const p of state.projects) if (p.owner === b.id) p.owner = to;
       delete state.raids[b.id];
       news.push({ kind: 'rivals', text: b.leavesText ?? `${b.name} leaves the game.` });
     }
@@ -307,6 +311,7 @@ function raid(state: RailGameState, scenario: RailScenario, rng: Rng, news: Rail
       delete state.raids[b.id];
       continue;
     }
+    if (c.injunction && c.injunction.months > 0 && c.injunction.against === b.id) continue;
     const held = c.stakes[b.id] ?? 0;
     const n = Math.floor(Math.min(c.shares * 0.02, publicShares(state, r.target) * 0.4, cash / (c.price * 1.05)));
     if (n < 10) {
@@ -382,7 +387,7 @@ function build(state: RailGameState, scenario: RailScenario, rng: Rng, news: Rai
       const s = survey(network, from, to)!;
       // Only when the bankers would carry most of it.
       const t = trailing(c.results);
-      const offer = bondOffer({ operatingIncome: t.gross - t.expenses, bondInterest: c.bondInterest, amount: s.cost * 0.7, market: state.market, buildingLeft: s.cost, constructionBonds: 0 });
+      const offer = bondOffer({ operatingIncome: t.gross - t.expenses, bondInterest: c.bondInterest, amount: s.cost * 0.7, market: state.market, buildingLeft: s.cost, constructionBonds: 0, crunch: state.creditCrunch > 0 });
       if (!offer && c.treasury < s.cost * 0.5) continue;
       c.treasury -= CHARTER_COST;
       state.projects.push({ id: `p${state.nextId++}`, railroad: rid, owner: b.id, from, to, miles: s.miles, cost: s.cost, spent: 0, stage: 'charter', monthsLeft: CHARTER_MONTHS });
@@ -401,7 +406,7 @@ function finance(state: RailGameState): void {
     const t = trailing(c.results);
     let amount = Math.ceil((-c.treasury + Math.min(left, 1_000_000)) / 100_000) * 100_000;
     while (amount >= 100_000) {
-      const offer = bondOffer({ operatingIncome: t.gross - t.expenses, bondInterest: c.bondInterest, amount, market: state.market, buildingLeft: left, constructionBonds: c.constructionBonds });
+      const offer = bondOffer({ operatingIncome: t.gross - t.expenses, bondInterest: c.bondInterest, amount, market: state.market, buildingLeft: left, constructionBonds: c.constructionBonds, crunch: state.creditCrunch > 0 });
       if (offer) {
         c.treasury += amount * (1 - BOND_COMMISSION);
         c.bonds += amount;
@@ -422,7 +427,8 @@ function finance(state: RailGameState): void {
 export function rivalMeetings(state: RailGameState, scenario: RailScenario, news: RailNews[]): void {
   for (const [id, c] of Object.entries(state.companies)) {
     if (c.meetingMonth !== state.month || c.controller === PLAYER || c.challenge || c.receivership > 0) continue;
-    const [raider, stake] = Object.entries(c.stakes).filter(([k]) => k !== c.controller && k !== BOARD).sort((a, b) => b[1] - a[1])[0] ?? [];
+    const enjoined = c.injunction && c.injunction.months > 0 ? c.injunction.against : null;
+    const [raider, stake] = Object.entries(c.stakes).filter(([k]) => k !== c.controller && k !== BOARD && k !== enjoined).sort((a, b) => b[1] - a[1])[0] ?? [];
     if (!raider || !stake || stake < c.shares * 0.1) continue;
     const loyalty = MANAGEMENT_LOYALTY - (poorResults(c) ? POOR_RESULTS_PENALTY : 0);
     const pub = publicShares(state, id) * PUBLIC_TURNOUT;

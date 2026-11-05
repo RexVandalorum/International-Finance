@@ -278,3 +278,11 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .pool-actions { display: flex; gap: 8px; margin-top: 6px; }
 .pool-actions button { flex: 1; }
 .rates-line { margin: 6px 0; }
+
+/* The back room */
+.back-room { margin-top: 12px; border: 1px dashed var(--rule); border-radius: 3px; padding: 6px 10px; }
+.back-room summary { cursor: pointer; font-variant: small-caps; letter-spacing: 0.06em; color: var(--ink-soft); }
+.back-room .art { margin-top: 8px; }
+.back-room .art button { width: 100%; }
+.back-room .art p { margin: 3px 0 0; }
+.strike { margin-top: 6px; }

@@ -1,5 +1,6 @@
 import type { CompanyState, RailGameState, RailNews } from './railGame';
 import type { RailScenario } from './types';
+import { barred, loyaltyPenalty } from './darkArts';
 
 // Who runs each railroad. Shares carry votes; the board is elected at each
 // company's annual meeting. The controlling baron (or the sitting board) votes
@@ -79,17 +80,21 @@ export interface VoteCount {
 /** How a meeting held today would go. */
 export function countVotes(state: RailGameState, id: string): VoteCount {
   const c = state.companies[id]!;
-  const mine = state.holdings[id] ?? 0;
+  const ban = barred(c);
+  // A court order keeps the enjoined holder's shares out of the vote.
+  const mine = ban === PLAYER ? 0 : state.holdings[id] ?? 0;
   const publicVotes = publicShares(state, id) * PUBLIC_TURNOUT;
   let loyalty = MANAGEMENT_LOYALTY - (poorResults(c) ? POOR_RESULTS_PENALTY : 0);
-  const block = blockHeld(c);
+  const block = blockHeld(c) - (ban && ban !== PLAYER ? c.stakes[ban] ?? 0 : 0);
   if (c.controller === PLAYER) {
-    // You are the management; the old insiders vote against you.
+    // You are the management; the old insiders vote against you. A notorious president loses the public.
+    loyalty -= loyaltyPenalty(state);
     const management = mine + publicVotes * loyalty;
     const challenger = block + publicVotes * (1 - loyalty);
     return { management, challenger, winner: challenger > management ? 'challenger' : 'management', loyalty, publicVotes, playerChallenging: false };
   }
   if (c.canvassed) loyalty -= CANVASS_SWING;
+  loyalty += loyaltyPenalty(state);
   loyalty = Math.max(0.1, Math.min(0.95, loyalty));
   const management = block + publicVotes * loyalty;
   const challenger = c.challenge ? mine + publicVotes * (1 - loyalty) : mine;
