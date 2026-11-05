@@ -47,6 +47,8 @@ export const REORGANISATION_RATE = 0.06;
 export interface Project {
   id: string;
   railroad: string;
+  /** Who started it: 'player' or a baron. Work stops if they lose the line. Defaults to you. */
+  owner?: string;
   from: string;
   to: string;
   miles: number;

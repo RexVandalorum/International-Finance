@@ -3,6 +3,7 @@ import { citiesServed, doubleTrackMiles, neighbours, railroadsAt, routeMiles, ty
 import type { RevenueSource } from '../../sim/rail/operations';
 import { earningsPerShare, MONTH_NAMES, PAR, operatingRatio, trailing, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { ControlPanel } from './ControlPanel';
+import { baronActivity, poolOf, relativeRate } from '../../sim/rail/rivals';
 import { FREIGHT_LABEL, VOLUME_SCALE } from '../../sim/rail/traffic';
 import type { Freight } from '../../sim/rail/types';
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
@@ -93,10 +94,17 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
         <p className="label">Born {baron.born}{baron.arrives ? ` · enters the game in ${baron.arrives}` : ''}</p>
         <h2><Swatch color={baron.color} />{baron.name}</h2>
         <p>{baron.blurb}</p>
+        {baron.aims && <p className="small"><strong>Aims.</strong> {baron.aims.summary}</p>}
+        {baronActivity(game, baron.id).length > 0 && (
+          <>
+            <h3>Now</h3>
+            <ul className="plain">{baronActivity(game, baron.id).map((t) => <li key={t}>{t}</li>)}</ul>
+          </>
+        )}
         <Facts rows={[
           ['Railroads controlled', String(lines.length)],
           ['Miles controlled', lines.reduce((s, r) => s + routeMiles(r), 0).toLocaleString('en-US')],
-          ['Capital controlled', formatDollars(lines.reduce((s, r) => s + r.stock + r.bonds, 0))],
+          ['Capital controlled', formatDollars(lines.reduce((s, r) => s + game.companies[r.id]!.shares * PAR + game.companies[r.id]!.bonds, 0))],
           ['Ready money', formatDollars(game.baronCash[baron.id] ?? 0)],
         ]} />
         {lines.length > 0 && (
@@ -125,6 +133,7 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
       <h2><Swatch color={baronColor(network, controller)} />{rr.name}</h2>
       <p>{rr.blurb}</p>
       <ControlPanel network={network} game={game} railroad={rr.id} act={act} />
+      <RatesLine game={game} railroad={rr.id} network={network} />
       <Operations company={game.companies[rr.id]!} network={network} onSelect={onSelect} />
       <h3>The company</h3>
       <Facts rows={[
@@ -237,6 +246,18 @@ function Operations({ company: c, network, onSelect }: { company: CompanyState; 
         </table>
       </div>
     </>
+  );
+}
+
+function RatesLine({ game, railroad, network }: { game: RailGameState; railroad: string; network: Network }) {
+  const rel = relativeRate(game, railroad);
+  const pool = poolOf(game, railroad);
+  const others = pool?.members.filter((m) => m !== railroad).map((m) => network.railroads.get(m)!.short);
+  return (
+    <p className="small rates-line">
+      Rates at <strong>{Math.round(rel * 100)}%</strong> of the standard tariff
+      {pool ? `, pooled with the ${others!.join(', ')}` : rel < 0.9 ? ', in a rate war' : ''}.
+    </p>
   );
 }
 

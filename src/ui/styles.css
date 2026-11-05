@@ -270,3 +270,11 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .desk-row input { font: inherit; font-size: 0.85rem; padding: 3px 5px; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 3px; min-width: 0; }
 .receiver { border-left: 3px solid currentColor; padding-left: 8px; }
 .project-line { pointer-events: none; }
+
+/* Rivals */
+.baron-doing { display: block; margin: 2px 0 6px 18px; color: var(--ink-soft); }
+.pool-card { border-top: 1px solid var(--rule); padding: 8px 0; }
+.pool-card:first-of-type { border-top: 0; }
+.pool-actions { display: flex; gap: 8px; margin-top: 6px; }
+.pool-actions button { flex: 1; }
+.rates-line { margin: 6px 0; }

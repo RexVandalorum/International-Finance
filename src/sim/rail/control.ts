@@ -159,16 +159,19 @@ export function holdMeetings(state: RailGameState, scenario: RailScenario, news:
   }
 }
 
-/** Barons buy shares when you build a stake in one of their lines. Mutates the state. */
+/** Barons buy shares when you or a rival build a stake in one of their lines. Mutates the state. */
 export function defendLines(state: RailGameState, scenario: RailScenario, news: RailNews[], buy: (id: string, shares: number) => number): void {
   for (const rr of scenario.railroads) {
     const c = state.companies[rr.id]!;
     const baron = c.controller;
-    if (!baron || baron === PLAYER || baron === BOARD) continue;
+    if (!baron || baron === PLAYER || baron === BOARD || c.receivership > 0) continue;
+    // The biggest outside holder: you, or another baron.
+    const rival = Object.entries(c.stakes).filter(([k]) => k !== baron && k !== BOARD).sort((a, b) => b[1] - a[1])[0];
     const mine = state.holdings[rr.id] ?? 0;
-    if (mine < c.shares * DEFENSE_TRIGGER) continue;
+    const threat = Math.max(mine, rival?.[1] ?? 0);
+    if (threat < c.shares * DEFENSE_TRIGGER) continue;
     const held = c.stakes[baron] ?? 0;
-    const wanted = mine + c.shares * 0.05 - held;
+    const wanted = threat + c.shares * 0.05 - held;
     if (wanted <= 0) continue;
     const cash = state.baronCash[baron] ?? 0;
     const shares = Math.floor(Math.min(wanted, c.shares * DEFENSE_PACE, publicShares(state, rr.id) * 0.5, cash / (c.price * 1.05)));
@@ -178,7 +181,8 @@ export function defendLines(state: RailGameState, scenario: RailScenario, news: 
     c.stakes[baron] = held + shares;
     if (!c.defending) {
       c.defending = true;
-      news.push({ kind: 'control', text: `${controllerName(scenario, baron)} is buying ${rr.short} shares to hold off your raid.` });
+      const against = mine >= (rival?.[1] ?? 0) ? 'your raid' : `${controllerName(scenario, rival![0])}`;
+      news.push({ kind: 'control', text: `${controllerName(scenario, baron)} is buying ${rr.short} shares to hold off ${against}.` });
     }
   }
 }

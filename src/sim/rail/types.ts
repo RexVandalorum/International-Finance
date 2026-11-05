@@ -81,6 +81,32 @@ export interface Baron {
   /** Ready money for defending and buying shares, in dollars. */
   cash?: number;
   blurb: string;
+  /** How the baron plays the game. */
+  aims?: BaronAims;
+  /** The year the baron leaves the game, by death or retirement. */
+  leaves?: number;
+  /** What the papers say when they go. */
+  leavesText?: string;
+  /** A line the baron takes over from another in a given year, if it is still theirs. */
+  takesOver?: { railroad: string; from: string; year: number; month: number; text: string };
+}
+
+/** A rival's temperament, each from 0 to 1. */
+export interface BaronAims {
+  /** Starts rate wars and answers cuts hard. */
+  aggression: number;
+  /** Buys into other lines to take them over. */
+  raiding: number;
+  /** Builds new track. */
+  building: number;
+  /** Agrees to pools that hold rates up. */
+  pooling: number;
+  /** Lines the baron most wants, in order. */
+  targets?: string[];
+  /** Lines the baron means to build, in order: railroad, from, to. */
+  plans?: [string, string, string][];
+  /** One sentence on what the baron is after, for the player. */
+  summary: string;
 }
 
 export interface RailScenario {
