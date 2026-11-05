@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { Network } from '../../sim/rail/network';
 import type { City, Route } from '../../sim/rail/types';
 import { BOUNDS, LABELS, LAKES, RIVERS, SEAS } from './geography';
-import { baronColor, type Selection } from './selection';
+import { baronColor, type Controllers, type Selection } from './selection';
 
 const WIDTH = 1100;
 const MID_LAT = (BOUNDS.north + BOUNDS.south) / 2;
@@ -27,6 +27,7 @@ interface Props {
   mode?: MapMode;
   /** Tons and passengers over each stretch last month, keyed railroad|from~to. */
   density?: Record<string, number>;
+  controllers?: Controllers;
 }
 
 /** Line width for a month's traffic: 100,000 tons is about 9px. */
@@ -44,7 +45,8 @@ interface DrawnSegment {
 }
 
 /** A period railroad map of the network: water, track coloured by who controls it, and cities. */
-export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {} }: Props) {
+export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers }: Props) {
+  const ctl = (id: string) => controllers?.[id] ?? network.railroads.get(id)?.baron;
   const segments = useMemo(() => layoutSegments(network), [network]);
   const routeKeys = useMemo(() => {
     const keys = new Set<string>();
@@ -57,9 +59,9 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
   const focusRailroads = useMemo(() => {
     if (!selection) return null;
     if (selection.kind === 'railroad') return new Set([selection.id]);
-    if (selection.kind === 'baron') return new Set(network.scenario.railroads.filter((r) => r.baron === selection.id).map((r) => r.id));
+    if (selection.kind === 'baron') return new Set(network.scenario.railroads.filter((r) => ctl(r.id) === selection.id).map((r) => r.id));
     return new Set((network.edges.get(selection.id) ?? []).map((e) => e.railroad.id));
-  }, [selection, network]);
+  }, [selection, network, controllers]);
 
   const dim = (railroad: string) => (route ? !routeKeysHas(routeKeys, railroad) : focusRailroads ? !focusRailroads.has(railroad) : false);
 
@@ -85,7 +87,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
 
       <g className="track">
         {segments.map((s) => {
-          const color = baronColor(network, s.baron);
+          const color = baronColor(network, ctl(s.railroad));
           const faded = dim(s.railroad);
           const selected = selection?.kind === 'railroad' && selection.id === s.railroad;
           const onRoute = routeKeys.has(s.key);

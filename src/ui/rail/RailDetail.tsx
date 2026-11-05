@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { citiesServed, doubleTrackMiles, neighbours, railroadsAt, routeMiles, type Network } from '../../sim/rail/network';
 import type { RevenueSource } from '../../sim/rail/operations';
-import { earningsPerShare, MONTH_NAMES, operatingRatio, trailing, type CompanyState, type RailGameState } from '../../sim/rail/railGame';
+import { earningsPerShare, MONTH_NAMES, operatingRatio, trailing, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { ControlPanel } from './ControlPanel';
 import { FREIGHT_LABEL, VOLUME_SCALE } from '../../sim/rail/traffic';
 import type { Freight } from '../../sim/rail/types';
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
@@ -13,13 +14,15 @@ interface Props {
   game: RailGameState;
   selection: Selection;
   onSelect: (s: Selection) => void;
+  act: (a: RailAction) => void;
 }
 
 const SOURCE_LABEL: Record<RevenueSource, string> = { ...FREIGHT_LABEL, local: 'Local traffic' };
 const SOURCES: RevenueSource[] = ['passengers', 'grain', 'livestock', 'coal', 'merchandise', 'local'];
 
 /** The side panel for whatever is picked on the map. */
-export function RailDetail({ network, game, selection, onSelect }: Props) {
+export function RailDetail({ network, game, selection, onSelect, act }: Props) {
+  const ctl = (id: string) => game.companies[id]?.controller;
   if (!selection) {
     return (
       <section className="panel rail-detail" aria-label="Details">
@@ -66,7 +69,7 @@ export function RailDetail({ network, game, selection, onSelect }: Props) {
         <h3>Railroads serving {city.name}</h3>
         <ul className="plain">
           {lines.map((r) => (
-            <li key={r.id}><Swatch color={baronColor(network, r.baron)} />{link({ kind: 'railroad', id: r.id }, r.name)}</li>
+            <li key={r.id}><Swatch color={baronColor(network, ctl(r.id))} />{link({ kind: 'railroad', id: r.id }, r.name)}</li>
           ))}
         </ul>
         <h3>Next stations</h3>
@@ -84,7 +87,7 @@ export function RailDetail({ network, game, selection, onSelect }: Props) {
 
   if (selection.kind === 'baron') {
     const baron = network.scenario.barons.find((b) => b.id === selection.id)!;
-    const lines = network.scenario.railroads.filter((r) => r.baron === baron.id);
+    const lines = network.scenario.railroads.filter((r) => ctl(r.id) === baron.id);
     return (
       <section className="panel rail-detail" aria-label={`${baron.name} details`}>
         <p className="label">Born {baron.born}{baron.arrives ? ` · enters the game in ${baron.arrives}` : ''}</p>
@@ -94,6 +97,7 @@ export function RailDetail({ network, game, selection, onSelect }: Props) {
           ['Railroads controlled', String(lines.length)],
           ['Miles controlled', lines.reduce((s, r) => s + routeMiles(r), 0).toLocaleString('en-US')],
           ['Capital controlled', formatDollars(lines.reduce((s, r) => s + r.stock + r.bonds, 0))],
+          ['Ready money', formatDollars(game.baronCash[baron.id] ?? 0)],
         ]} />
         {lines.length > 0 && (
           <ul className="plain">
@@ -106,7 +110,8 @@ export function RailDetail({ network, game, selection, onSelect }: Props) {
 
   const rr = network.railroads.get(selection.id)!;
   const miles = routeMiles(rr);
-  const baron = network.scenario.barons.find((b) => b.id === rr.baron);
+  const controller = ctl(rr.id);
+  const baron = network.scenario.barons.find((b) => b.id === controller);
   const served = citiesServed(rr);
   const connections = served
     .map((cityId) => ({ cityId, others: railroadsAt(network, cityId).filter((o) => o.id !== rr.id) }))
@@ -115,13 +120,14 @@ export function RailDetail({ network, game, selection, onSelect }: Props) {
   return (
     <section className="panel rail-detail" aria-label={`${rr.name} details`}>
       <p className="label">Chartered {rr.chartered}</p>
-      <h2><Swatch color={baronColor(network, rr.baron)} />{rr.name}</h2>
+      <h2><Swatch color={baronColor(network, controller)} />{rr.name}</h2>
       <p>{rr.blurb}</p>
+      <ControlPanel network={network} game={game} railroad={rr.id} act={act} />
       <Operations company={game.companies[rr.id]!} network={network} onSelect={onSelect} />
       <h3>The company</h3>
       <Facts rows={[
-        ['Controlled by', baron ? link({ kind: 'baron', id: baron.id }, baron.name) : 'An independent board'],
-        ['In practice', rr.control],
+        ['Controlled by', controller === 'player' ? 'You' : baron ? link({ kind: 'baron', id: baron.id }, baron.name) : 'An independent board'],
+        ['In 1865', rr.control],
         ['Route', served.map((id) => network.cities.get(id)!.name).join(', ')],
         ['Miles of road', miles.toLocaleString('en-US')],
         ['Double track', `${doubleTrackMiles(rr).toLocaleString('en-US')} miles`],

@@ -96,11 +96,17 @@ export interface OperateInput {
   noise: Record<Freight, number>;
   /** Wages, coal and iron against 1865 prices. */
   costLevel: number;
+  /** Extra running cost for each railroad, from the state of its track. */
+  costMultiplier?: Record<string, number>;
+  /** Track upkeep spending for each railroad against the usual. */
+  upkeepMultiplier?: Record<string, number>;
 }
 
 /** One month of operations across the whole network. */
 export function operateMonth(input: OperateInput): MonthTraffic {
   const { network, flows, rates, year, month, years, economy, noise, costLevel } = input;
+  const costMult = (id: string) => input.costMultiplier?.[id] ?? 1;
+  const upkeepMult = (id: string) => input.upkeepMultiplier?.[id] ?? 1;
   const results: Record<string, MonthResult> = {};
   const carried: Record<string, Map<string, CarriedFlow>> = {};
   const density: Record<string, number> = {};
@@ -130,7 +136,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
         const index = rates[rr.id] ?? rr.rateIndex ?? 1;
         const revenue = (v * leg.miles * BASE_RATE[f] * index * taper) / 100;
         res.revenue[f] += revenue;
-        res.runningCost += (v * leg.miles * BASE_COST[f] * (rr.costFactor ?? 1) * costTaper * costLevel) / 100;
+        res.runningCost += (v * leg.miles * BASE_COST[f] * (rr.costFactor ?? 1) * costMult(rr.id) * costTaper * costLevel) / 100;
         if (f === 'passengers') res.passengerMiles += v * leg.miles;
         else res.tonMiles += v * leg.miles;
         for (let i = 1; i < leg.cities.length; i++) {
@@ -152,8 +158,8 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     const miles = routeMiles(rr);
     const avgGrowth = citiesServed(rr).reduce((s, id) => s + growth(id), 0) / citiesServed(rr).length;
     res.revenue.local = (miles * localRevenuePerMile(network, rr) * economy * avgGrowth) / 12;
-    res.runningCost += res.revenue.local * LOCAL_COST_RATIO * (rr.costFactor ?? 1) * costLevel;
-    res.upkeep = (rr.segments.reduce((s, seg) => s + seg.miles * (UPKEEP_PER_MILE + (seg.double ? UPKEEP_DOUBLE : 0)), 0) * costLevel) / 12;
+    res.runningCost += res.revenue.local * LOCAL_COST_RATIO * (rr.costFactor ?? 1) * costMult(rr.id) * costLevel;
+    res.upkeep = (rr.segments.reduce((s, seg) => s + seg.miles * (UPKEEP_PER_MILE + (seg.double ? UPKEEP_DOUBLE : 0)), 0) * costLevel * upkeepMult(rr.id)) / 12;
     res.gross = FREIGHTS.reduce((s, f) => s + res.revenue[f], 0) + res.revenue.local;
     res.expenses = res.runningCost + res.upkeep;
     res.interest = (rr.bonds * BOND_INTEREST) / 12;

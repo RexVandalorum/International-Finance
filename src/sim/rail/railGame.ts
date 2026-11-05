@@ -1,4 +1,8 @@
 import { Rng } from '../rng';
+import {
+  BOARD, canCanvass, canStand, canTakeControl, canvassCost, conditionCost, controllerName, defendLines, holdMeetings,
+  nextCondition, PLAYER, publicShares, STAND_COST, UPKEEP_FOR, type Maintenance,
+} from './control';
 import { buildNetwork, type Network } from './network';
 import { operateMonth, type CarriedFlow, type MonthResult } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
@@ -69,10 +73,27 @@ export interface CompanyState {
   accounts: HalfYearAccount[];
   rateIndex: number;
   topFlows: CarriedFlow[];
+  /** Who holds the chair: 'player', a baron's id, or 'board'. */
+  controller: string;
+  /** Blocks held by barons and sitting boards, in shares. */
+  stakes: Record<string, number>;
+  /** State of the track and equipment, 0 worn out to 1 first class. */
+  condition: number;
+  maintenance: Maintenance;
+  /** Share of net earnings paid as dividends. */
+  payout: number;
+  /** Month of the annual meeting, 1 to 12. */
+  meetingMonth: number;
+  /** You have a slate of directors standing at the next meeting. */
+  challenge: boolean;
+  /** You have canvassed the shareholders for the next meeting. */
+  canvassed: boolean;
+  /** The baron has started buying to fend you off. */
+  defending?: boolean;
 }
 
 export interface RailNews {
-  kind: 'season' | 'dividend' | 'market' | 'report';
+  kind: 'season' | 'dividend' | 'market' | 'report' | 'control';
   text: string;
 }
 
@@ -91,6 +112,8 @@ export interface RailGameState {
   /** Wages, coal and iron against 1865 prices. */
   costLevel: number;
   companies: Record<string, CompanyState>;
+  /** Each baron's ready money for buying shares. */
+  baronCash: Record<string, number>;
   /** Tons over each stretch of track last month, keyed railroad|from~to. */
   density: Record<string, number>;
   news: RailNews[];
@@ -102,7 +125,16 @@ export interface RailGameState {
 export type RailAction =
   | { type: 'buy'; railroad: string; shares: number }
   | { type: 'sell'; railroad: string; shares: number }
+  | { type: 'stand'; railroad: string }
+  | { type: 'canvass'; railroad: string }
+  | { type: 'takeControl'; railroad: string }
+  | { type: 'setRates'; railroad: string; index: number }
+  | { type: 'setMaintenance'; railroad: string; policy: Maintenance }
+  | { type: 'setPayout'; railroad: string; payout: number }
   | { type: 'endTurn' };
+
+/** Lowest and highest rates a president can set, against the regional standard. */
+export const RATE_RANGE = { min: 0.6, max: 1.4 };
 
 export const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -178,12 +210,15 @@ function operate(state: RailGameState, rng: Rng): void {
     economy: state.economy,
     noise: noise(rng),
     costLevel: state.costLevel,
+    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition)])),
+    upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, UPKEEP_FOR[c.maintenance]])),
   });
   for (const [id, result] of Object.entries(traffic.results)) {
     const c = state.companies[id]!;
     c.results.push(roundResult(result));
     if (c.results.length > HISTORY) c.results.splice(0, c.results.length - HISTORY);
     c.topFlows = traffic.topFlows[id] ?? [];
+    c.condition = nextCondition(c.condition, c.maintenance);
   }
   state.density = Object.fromEntries(Object.entries(traffic.density).map(([k, v]) => [k, Math.round(v)]));
 }
@@ -214,7 +249,7 @@ function closeHalf(state: RailGameState, news: RailNews[]): void {
     const c = state.companies[rr.id]!;
     const t = trailing(c.results, 6);
     const eps = t.net / c.shares;
-    const dividend = Math.max(0, Math.floor((eps * PAYOUT) * 2) / 2);
+    const dividend = Math.max(0, Math.floor(eps * c.payout * 2) / 2);
     c.accounts.push({ year: state.year, half, gross: t.gross, expenses: t.expenses, interest: t.interest, net: t.net, earningsPerShare: eps, dividend });
     const before = c.dividend;
     c.dividend = dividend * 2;
@@ -266,6 +301,7 @@ function advance(state: RailGameState): void {
 export function newRailGame(scenarioId: string, seed: number): RailGameState {
   const scenario = getRailScenario(scenarioId);
   const state: RailGameState = {
+    baronCash: Object.fromEntries(scenario.barons.map((b) => [b.id, b.cash ?? 0])),
     scenarioId,
     seed,
     year: scenario.startYear - 1,
@@ -283,9 +319,19 @@ export function newRailGame(scenarioId: string, seed: number): RailGameState {
     worthHistory: [],
     finished: false,
   };
-  for (const rr of scenario.railroads) {
+  scenario.railroads.forEach((rr, i) => {
+    const shares = Math.round(rr.stock / PAR);
+    const holder = rr.baron ?? BOARD;
     state.companies[rr.id] = {
-      shares: Math.round(rr.stock / PAR),
+      controller: holder,
+      stakes: { [holder]: Math.round(shares * (rr.insiders ?? 0.1)) },
+      condition: rr.condition ?? 0.7,
+      maintenance: 'normal',
+      payout: PAYOUT,
+      meetingMonth: ((i * 5) % 12) + 1,
+      challenge: false,
+      canvassed: false,
+      shares,
       price: PAR,
       priceHistory: [],
       dividend: 0,
@@ -294,7 +340,7 @@ export function newRailGame(scenarioId: string, seed: number): RailGameState {
       rateIndex: rr.rateIndex ?? 1,
       topFlows: [],
     };
-  }
+  });
   // Run the year before the game so every company has a record to judge it by.
   const rng = new Rng(state.rngState);
   for (let m = 1; m <= 12; m++) {
@@ -320,7 +366,7 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
     case 'buy': {
       const c = state.companies[action.railroad];
       const n = Math.floor(action.shares);
-      if (!c || n <= 0) return state;
+      if (!c || n <= 0 || n > publicShares(state, action.railroad)) return state;
       const cost = buyCost(c, n);
       if (cost > state.cash) return state;
       const next = structuredClone(state);
@@ -342,6 +388,44 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       next.companies[action.railroad]!.price = Math.round(fillPrice(c, n, 'sell') * 8) / 8;
       return next;
     }
+    case 'stand': {
+      if (!canStand(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      next.cash -= STAND_COST;
+      next.companies[action.railroad]!.challenge = true;
+      return next;
+    }
+    case 'canvass': {
+      if (!canCanvass(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      next.cash -= canvassCost(state, action.railroad);
+      next.companies[action.railroad]!.canvassed = true;
+      return next;
+    }
+    case 'takeControl': {
+      if (!canTakeControl(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      const c = next.companies[action.railroad]!;
+      const scenario = getRailScenario(state.scenarioId);
+      const rr = scenario.railroads.find((r) => r.id === action.railroad)!;
+      next.news.push({ kind: 'control', text: `With a majority of the shares you call a special meeting of the ${rr.name} and take the chair from ${controllerName(scenario, c.controller)}.` });
+      c.controller = PLAYER;
+      c.challenge = false;
+      c.canvassed = false;
+      return next;
+    }
+    case 'setRates':
+    case 'setMaintenance':
+    case 'setPayout': {
+      const c = state.companies[action.railroad];
+      if (!c || c.controller !== PLAYER || state.finished) return state;
+      const next = structuredClone(state);
+      const nc = next.companies[action.railroad]!;
+      if (action.type === 'setRates') nc.rateIndex = Math.min(RATE_RANGE.max, Math.max(RATE_RANGE.min, action.index));
+      if (action.type === 'setMaintenance') nc.maintenance = action.policy;
+      if (action.type === 'setPayout') nc.payout = Math.min(1, Math.max(0, action.payout));
+      return next;
+    }
     case 'endTurn':
       return endTurn(state);
   }
@@ -353,7 +437,15 @@ function endTurn(state: RailGameState): RailGameState {
   const news: RailNews[] = [];
   operate(next, rng);
   if (next.month === 6 || next.month === 12) closeHalf(next, news);
+  const scenario0 = getRailScenario(next.scenarioId);
+  defendLines(next, scenario0, news, (id, shares) => {
+    const c = next.companies[id]!;
+    const cost = fillPrice(c, shares, 'buy') * shares;
+    c.price = Math.round(fillPrice(c, shares, 'buy') * 8) / 8;
+    return cost;
+  });
   movePrices(next, rng);
+  holdMeetings(next, scenario0, news);
   moveConditions(next, rng, news);
 
   const scenario = getRailScenario(next.scenarioId);

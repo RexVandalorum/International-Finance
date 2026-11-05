@@ -60,6 +60,10 @@ export interface Railroad {
   costFactor?: number;
   /** Local business along the line against what its cities alone suggest, for lines through many small towns. */
   localFactor?: number;
+  /** Share of the stock held by the controlling baron, or by the board when there is none. */
+  insiders?: number;
+  /** State of the track and equipment in 1865, from 0 (worn out) to 1 (first class). Defaults to 0.7. */
+  condition?: number;
   segments: Segment[];
   blurb: string;
 }
@@ -72,6 +76,8 @@ export interface Baron {
   arrives?: number;
   /** Ink colour for this baron's lines on the map. */
   color: string;
+  /** Ready money for defending and buying shares, in dollars. */
+  cash?: number;
   blurb: string;
 }
 
