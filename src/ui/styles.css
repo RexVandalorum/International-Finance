@@ -388,3 +388,16 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .terrain-label { font-size: 11px; font-style: italic; fill: var(--hill); letter-spacing: 0.3em; text-transform: uppercase; pointer-events: none; }
 .place-label { font-size: 8.5px; font-style: italic; fill: var(--ink); opacity: 0.6; pointer-events: none; }
 .tick-label { font-size: 8px; fill: var(--ink); opacity: 0.7; pointer-events: none; }
+
+/* Banking houses */
+.bank-table { margin: 6px 0 8px; }
+.bank-table td { vertical-align: top; }
+.bank-table tr.declined td { opacity: 0.7; }
+.bank-table td .small { font-size: 11px; }
+.bank-table th { text-align: left; }
+.bank-list { list-style: none; margin: 6px 0 8px; padding: 0; }
+.bank-list li { padding: 8px 0; border-bottom: 1px solid var(--rule); }
+.bank-list li.declined { opacity: 0.65; }
+.bank-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.finance .bank-head button.secondary { flex: none; margin-top: 0; width: auto; padding: 4px 10px; white-space: nowrap; }
+.bank-terms { margin-top: 3px; }

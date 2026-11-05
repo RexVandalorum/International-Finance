@@ -20,6 +20,7 @@ import {
 import { CONGRESS_COST, congressProblem, SHELL_COST, shellActive, shellMonth, shellProblem, takeMargin, type Shell } from './shell';
 import { BOND_INTEREST, operateMonth, type CarriedFlow, type MonthResult } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
+import { bankById, bankOffer, BANKS, type BankOffer, type BondIssue } from './banks';
 import { buildFlows, FREIGHTS, waterOpen, type Flow, type Rates } from './traffic';
 import type { Freight, Railroad, RailScenario } from './types';
 
@@ -174,6 +175,8 @@ export interface CompanyState {
   bondInterest: number;
   /** Construction bonds sold against lines still being built. */
   constructionBonds: number;
+  /** Bonds sold through a banking house, with their maturities and sinking funds. */
+  issues?: BondIssue[];
   /** Spent on new track since 1865. */
   invested: number;
   /** Months left in the hands of a receiver; 0 when the company is solvent. */
@@ -284,7 +287,7 @@ export type RailAction =
   | { type: 'handBack'; railroad: string; lever: Lever }
   | { type: 'shellCongress' }
   | { type: 'halt'; project: string }
-  | { type: 'issueBonds'; railroad: string; amount: number }
+  | { type: 'issueBonds'; railroad: string; amount: number; bank?: string }
   | { type: 'issueStock'; railroad: string; shares: number }
   | { type: 'found'; name: string; capital: number }
   | { type: 'joinPool'; pool: string; railroad: string }
@@ -352,10 +355,21 @@ export function buildingLeft(state: RailGameState, railroad: string): number {
 
 /** The terms on which a company could sell bonds today. */
 export function bondTerms(state: RailGameState, railroad: string, amount: number): BondOffer | null {
+  const inputs = bondInputs(state, railroad, amount);
+  return inputs ? bondOffer(inputs) : null;
+}
+
+/** What each banking house would offer for this issue; null where a house won't take it. */
+export function bankOffers(state: RailGameState, railroad: string, amount: number): { bank: (typeof BANKS)[number]; offer: BankOffer | null }[] {
+  const inputs = bondInputs(state, railroad, amount);
+  return BANKS.map((bank) => ({ bank, offer: inputs ? bankOffer(bank, inputs, state.year, state.month) : null }));
+}
+
+function bondInputs(state: RailGameState, railroad: string, amount: number): Parameters<typeof bondOffer>[0] | null {
   const c = state.companies[railroad];
   if (!c) return null;
   const t = trailing(c.results);
-  return bondOffer({
+  return ({
     operatingIncome: t.gross - t.expenses,
     bondInterest: c.bondInterest,
     amount,
@@ -365,6 +379,43 @@ export function bondTerms(state: RailGameState, railroad: string, amount: number
     crunch: state.creditCrunch > 0,
     premium: c.controller === PLAYER ? notorietyPremium(state) - treasurerDiscount(c) : 0,
   });
+}
+
+/** Sinking-fund payments each month, and principal repaid or refunded when an issue falls due. */
+function bondsMonth(state: RailGameState, news: RailNews[]): void {
+  const world = worldOf(state);
+  for (const [id, c] of Object.entries(state.companies)) {
+    if (!c.issues?.length) continue;
+    const mine = c.controller === PLAYER;
+    const short = world.network.railroads.get(id)?.short ?? id;
+    const retire = (issue: BondIssue, amount: number) => {
+      const a = Math.min(amount, issue.amount, c.bonds);
+      c.treasury -= a;
+      c.bonds -= a;
+      c.bondInterest = Math.max(0, c.bondInterest - a * issue.rate);
+      c.constructionBonds = Math.min(c.constructionBonds, c.bonds);
+      issue.amount -= a;
+    };
+    for (const issue of c.issues) {
+      if (issue.sinking > 0) retire(issue, Math.round((issue.amount * issue.sinking) / 12));
+      if (issue.amount <= 0 || state.year !== issue.year || state.month !== issue.month) continue;
+      const bank = bankById(issue.bank);
+      const due = Math.min(issue.amount, c.bonds);
+      // The house offers to refund the issue at today's terms; failing that, the road pays in cash.
+      const inputs = bondInputs(state, id, 0);
+      const offer = bank && inputs ? bankOffer(bank, { ...inputs, amount: due, bondInterest: c.bondInterest - due * issue.rate }, state.year, state.month) : null;
+      if (offer) {
+        c.bondInterest += due * (offer.rate - issue.rate);
+        c.treasury -= due * offer.commission;
+        Object.assign(issue, { rate: offer.rate, year: state.year + offer.term, sinking: offer.sinking });
+        if (mine) news.push({ kind: 'finance', text: `${bank!.name} refunds $${Math.round(due).toLocaleString('en-US')} of ${short} bonds falling due, in new bonds at ${(offer.rate * 100).toFixed(1)}% to ${issue.year}.` });
+      } else {
+        retire(issue, due);
+        if (mine) news.push({ kind: 'finance', text: `$${Math.round(due).toLocaleString('en-US')} of ${short} bonds fall due and ${bank?.name ?? 'the bankers'} will not refund them. The road pays the principal out of the treasury.` });
+      }
+    }
+    c.issues = c.issues.filter((i) => i.amount > 0);
+  }
 }
 
 /** Whether you run this line and can make its decisions. */
@@ -952,14 +1003,18 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
     case 'issueBonds': {
       if (!canManage(state, action.railroad)) return state;
       const amount = Math.round(action.amount);
-      const offer = bondTerms(state, action.railroad, amount);
+      const bank = action.bank ? bankById(action.bank) : undefined;
+      if (action.bank && !bank) return state;
+      const inputs = bondInputs(state, action.railroad, amount);
+      const offer = bank ? (inputs ? bankOffer(bank, inputs, state.year, state.month) : null) : bondTerms(state, action.railroad, amount);
       if (!offer) return state;
       const next = structuredClone(state);
       const c = next.companies[action.railroad]!;
-      c.treasury += amount * (1 - BOND_COMMISSION);
+      c.treasury += amount * (1 - (bank ? bank.commission : BOND_COMMISSION));
       c.bonds += amount;
       c.bondInterest += amount * offer.rate;
       if (offer.security === 'construction') c.constructionBonds += amount;
+      if (bank) (c.issues ??= []).push({ bank: bank.id, amount, rate: offer.rate, year: state.year + bank.term, month: state.month, sinking: bank.sinking });
       return next;
     }
     case 'issueStock': {
@@ -1060,6 +1115,7 @@ function endTurn(state: RailGameState): RailGameState {
   timeline(next, news);
   accidents(next, rng, news);
   buildLines(next, rng, news);
+  bondsMonth(next, news);
   if (next.month === 6 || next.month === 12) closeHalf(next, news);
   checkSolvency(next, news);
   const scenario0 = worldOf(next).scenario;
