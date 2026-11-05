@@ -55,11 +55,13 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
         <Facts rows={[
           ['Population, 1860', city.population.toLocaleString('en-US')],
           ['Port', city.port ? { sea: 'Seaport', lake: 'Lake port', river: 'River port' }[city.port] : 'None'],
-          ['Railroads', String(lines.length)],
+          ['Railroads', lines.length ? String(lines.length) : 'None yet: a place to build to'],
+          ...(city.industry ? [['Industry', { oil: 'Oil wells', coal: 'Coal mines', iron: 'Iron works', lumber: 'Sawmills', salt: 'Salt works', stockyards: 'Stockyards and packing houses' }[city.industry]] as [string, string]] : []),
+          ...(city.water ? [['Boats', { lakes: 'Lake steamers in the open season', canal: 'Canal boats in the open season', river: 'River boats', ohio: 'Ohio and Mississippi steamboats' }[city.water]] as [string, string]] : []),
         ]} />
         {city.ships && (
           <>
-            <h3>Sends by rail each year</h3>
+            <h3>{lines.length ? 'Sends by rail each year' : 'Would send by rail each year'}</h3>
             <ul className="plain">
               {(Object.entries(city.ships) as [Freight, number][]).map(([f, v]) => (
                 <li key={f}>{FREIGHT_LABEL[f]}<span className="quiet"> · about {Math.round(v * VOLUME_SCALE[f]).toLocaleString('en-US')} thousand {f === 'passengers' ? 'passengers' : 'tons'}</span></li>
@@ -67,6 +69,10 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
             </ul>
           </>
         )}
+        {lines.length === 0 ? (
+          <p className="quiet small">No railroad reaches {city.name} yet. Charter a line to it from the build panel of a railroad you run, or from a company of your own.</p>
+        ) : (
+          <>
         <h3>Railroads serving {city.name}</h3>
         <ul className="plain">
           {lines.map((r) => (
@@ -82,6 +88,8 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
             </li>
           ))}
         </ul>
+          </>
+        )}
       </section>
     );
   }

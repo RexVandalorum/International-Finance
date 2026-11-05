@@ -38,9 +38,10 @@ describe('trunk line scenario data', () => {
     }
   });
 
-  it('connects every city to New York', () => {
+  it('connects every city to New York, and leaves the small towns for building to', () => {
     for (const c of trunkLines1865.cities) {
-      expect(findRoute(net, 'new-york', c.id), c.name).not.toBeNull();
+      if (c.town) expect(findRoute(net, 'new-york', c.id), c.name).toBeNull();
+      else expect(findRoute(net, 'new-york', c.id), c.name).not.toBeNull();
     }
   });
 

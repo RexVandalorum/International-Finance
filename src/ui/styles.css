@@ -364,3 +364,6 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .legislature p { margin: 2px 0; }
 .legislature p:empty { display: none; }
 .legislatures h3 { margin-top: 12px; }
+.city-label.town { font-size: 10px; font-style: italic; }
+.industry-label { font-size: 8.5px; font-style: italic; font-weight: normal; fill: var(--accent); letter-spacing: 0.02em; }
+.river-label { font-size: 9px; font-style: italic; fill: var(--shore); letter-spacing: 0.08em; pointer-events: none; }

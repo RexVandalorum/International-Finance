@@ -9,6 +9,8 @@ export type Gauge = 'standard' | 'broad' | 'provincial';
 /** What moves on the railroads. Passengers are counted in trips, freight in tons. */
 export type Freight = 'grain' | 'livestock' | 'coal' | 'merchandise' | 'passengers';
 
+export type Industry = 'oil' | 'coal' | 'iron' | 'lumber' | 'salt' | 'stockyards';
+
 export interface City {
   id: string;
   name: string;
@@ -30,6 +32,12 @@ export interface City {
   water?: 'lakes' | 'canal' | 'river' | 'ohio';
   /** In the Alleghenies or the Southern Tier hills, where track costs more to build. */
   hilly?: boolean;
+  /** The works that make its freight. */
+  industry?: Industry;
+  /** A small town no railroad reaches yet in 1865: a place to build to. */
+  town?: boolean;
+  /** On the far bank of a river from the East: new track from the East must bridge it. */
+  farBank?: string;
 }
 
 /** A stretch of track between two cities on one railroad. */
