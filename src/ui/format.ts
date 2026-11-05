@@ -22,3 +22,17 @@ export function formatCompact(n: number): string {
 export function formatPct(fraction: number, digits = 1): string {
   return `${(fraction * 100).toFixed(digits)}%`;
 }
+
+export function formatDollars(n: number): string {
+  const s = Math.round(Math.abs(n)).toLocaleString('en-US');
+  return `${n < 0 ? '−' : ''}$${s}`;
+}
+
+/** Large dollar sums in the style of a railroad manual: $24.6m, $850k. */
+export function formatDollarsCompact(n: number): string {
+  const a = Math.abs(n);
+  const sign = n < 0 ? '−' : '';
+  if (a >= 1_000_000) return `${sign}$${(a / 1_000_000).toFixed(1)}m`;
+  if (a >= 10_000) return `${sign}$${Math.round(a / 1000)}k`;
+  return `${sign}$${Math.round(a).toLocaleString('en-US')}`;
+}
