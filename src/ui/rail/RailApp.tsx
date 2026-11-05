@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { findRoute, routeMiles } from '../../sim/rail/network';
-import { navigationOpen, networkFor, newRailGame, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
+import { MONTH_NAMES, navigationOpen, networkFor, newRailGame, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { formatDate, formatDollars } from '../format';
 import { Sparkline } from '../Sparkline';
 import { RailDetail, Swatch } from './RailDetail';
 import { RailMap, type MapMode } from './RailMap';
 import { FoundCompany } from './FinanceDesk';
 import { PoolsPanel } from './PoolsPanel';
-import { notorietyWord } from '../../sim/rail/darkArts';
+import { charterOddsPenalty, loyaltyPenalty, notorietyPremium, notorietyWord } from '../../sim/rail/darkArts';
 import { baronActive, baronActivity } from '../../sim/rail/rivals';
 import { ShareList } from './ShareList';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
@@ -15,8 +15,18 @@ import { baronColor, INDEPENDENT_COLOR, PLAYER_COLOR, type Controllers, type Sel
 
 const SCENARIO_ID = 'trunk-lines-1865';
 const SAVE_KEY = 'international-finance:rail:v5';
+const VIEW_KEY = 'international-finance:rail:drawer';
 /** The network as the game opens: its cities and barons don't change. */
 const { network: baseNetwork } = networkFor(SCENARIO_ID);
+
+type Drawer = 'railroads' | 'construction' | 'politics' | 'markets' | 'gazette';
+const DRAWERS: { id: Drawer; label: string }[] = [
+  { id: 'railroads', label: 'Railroads' },
+  { id: 'construction', label: 'Construction' },
+  { id: 'politics', label: 'Politics' },
+  { id: 'markets', label: 'Markets' },
+  { id: 'gazette', label: 'Gazette' },
+];
 
 function loadSave(): RailGameState | null {
   try {
@@ -35,30 +45,67 @@ function writeSave(state: RailGameState) {
   }
 }
 
+function loadDrawer(): Drawer | null {
+  try {
+    const v = localStorage.getItem(VIEW_KEY);
+    if (v === 'none') return null;
+    return DRAWERS.some((d) => d.id === v) ? (v as Drawer) : 'gazette';
+  } catch {
+    return 'gazette';
+  }
+}
+
 const freshGame = () => newRailGame(SCENARIO_ID, Math.floor(Math.random() * 2 ** 32));
 
-/** The railroad empire desk: the network, the share list and the month's news. */
+/** The railroad empire: the map fills the screen, with drawers for everything else. */
 export function RailApp() {
   const [game, setGame] = useState<RailGameState>(() => loadSave() ?? freshGame());
   const { network } = worldOf(game);
   const scenario = network.scenario;
   const [selection, setSelection] = useState<Selection>(null);
+  const [drawer, setDrawer] = useState<Drawer | null>(loadDrawer);
   const [mapMode, setMapMode] = useState<MapMode>('control');
-  const [newsView, setNewsView] = useState<'month' | 'archive'>('month');
   const [routeFrom, setRouteFrom] = useState('');
   const [routeTo, setRouteTo] = useState('');
   const route = useMemo(() => (routeFrom && routeTo ? findRoute(network, routeFrom, routeTo) : null), [network, routeFrom, routeTo]);
+  const [seenNews, setSeenNews] = useState(-1);
 
   useEffect(() => writeSave(game), [game]);
+  useEffect(() => {
+    try {
+      localStorage.setItem(VIEW_KEY, drawer ?? 'none');
+    } catch {
+      // Only a convenience.
+    }
+  }, [drawer]);
+  const turn = game.worthHistory.length;
+  useEffect(() => {
+    if (drawer === 'gazette') setSeenNews(turn);
+  }, [drawer, turn]);
+
   const act = (a: RailAction) => setGame((g) => railStep(g, a));
   const worth = railNetWorth(game);
   const controllers: Controllers = useMemo(() => Object.fromEntries(Object.entries(game.companies).map(([id, c]) => [id, c.controller])), [game.companies]);
-  const myLines = controlledBy(game, PLAYER);
-  const myMiles = myLines.reduce((s, id) => s + routeMiles(network.railroads.get(id)!), 0);
+  const myMiles = controlledBy(game, PLAYER).reduce((s, id) => s + routeMiles(network.railroads.get(id)!), 0);
   const start = game.worthHistory[0] ?? scenario.startingCash;
+  const unread = drawer !== 'gazette' && seenNews !== turn ? game.news.length : 0;
+  const select = (s: Selection) => setSelection(s);
+
+  const content: Record<Drawer, () => ReactNode> = {
+    railroads: () => <ShareList network={network} game={game} act={act} selection={selection} onSelect={select} />,
+    construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} />,
+    politics: () => <PoliticsDrawer network={network} game={game} act={act} controllers={controllers} onSelect={select} />,
+    markets: () => (
+      <MarketsDrawer game={game} worth={worth} routePicker={
+        <RouteFinder network={network} controllers={controllers} route={route} routeFrom={routeFrom} routeTo={routeTo}
+          setRouteFrom={setRouteFrom} setRouteTo={setRouteTo} onSelect={select} />
+      } />
+    ),
+    gazette: () => <Gazette game={game} />,
+  };
 
   return (
-    <div className="desk">
+    <div className="desk map-first">
       <header className="topbar">
         <div className="brand">
           <h1>The Railroad Gazette</h1>
@@ -73,7 +120,7 @@ export function RailApp() {
           <div><dt>Miles you control</dt><dd>{myMiles.toLocaleString('en-US')}</dd></div>
           <div><dt>Net worth</dt><dd className={worth < start ? 'down' : ''}>{formatDollars(worth)}</dd></div>
           <div><dt>Notoriety</dt><dd className={game.notoriety >= 50 ? 'down' : ''} title={`${Math.round(game.notoriety)} out of 100`}>{notorietyWord(game.notoriety)}</dd></div>
-          <div><dt>Business</dt><dd>{game.economy > 1.04 ? 'Brisk' : game.economy < 0.88 ? 'Depression' : game.economy < 0.96 ? 'Slack' : 'Steady'}</dd></div>
+          <div><dt>Business</dt><dd>{businessWord(game)}</dd></div>
         </dl>
         {game.finished ? (
           <button className="primary" onClick={() => setGame(freshGame())}>Start a new game</button>
@@ -82,108 +129,230 @@ export function RailApp() {
         )}
       </header>
 
-      <main className="layout">
-        <div className="main-col">
-          <section className="panel map-panel" aria-labelledby="map-title">
-            <div className="panel-head">
-              <h2 id="map-title">{mapMode === 'control' ? 'Who controls the lines' : `Traffic, ${formatDate(lastMonth(game).year, lastMonth(game).month)}`}</h2>
-              <div className="segmented" role="group" aria-label="Map view">
-                <button className={mapMode === 'control' ? 'active' : ''} onClick={() => setMapMode('control')}>Control</button>
-                <button className={mapMode === 'traffic' ? 'active' : ''} onClick={() => setMapMode('traffic')}>Traffic</button>
-              </div>
-            </div>
-            <RailMap network={network} selection={selection} route={route} onSelect={setSelection} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} />
-            {mapMode === 'control' ? <MapKey game={game} /> : <p className="quiet small map-note">Line width shows the tons and passengers each stretch carried last month. Through freight shifts to the boats from April to November.</p>}
-          </section>
-          <ShareList network={network} game={game} act={act} selection={selection} onSelect={setSelection} />
-          <section className="panel fortune" aria-labelledby="fortune-title">
-            <div className="panel-head">
-              <h2 id="fortune-title">Your fortune</h2>
-              <span className="quiet">Net worth at the end of each month since January {scenario.startYear}</span>
-            </div>
-            <Sparkline values={game.worthHistory} width={900} height={120} label="Your net worth by month" />
-          </section>
-        </div>
+      <div className={`stage${drawer ? ' with-drawer' : ''}${drawer === 'railroads' ? ' wide-drawer' : ''}${selection ? ' with-detail' : ''}`}>
+        <nav className="drawer-tabs" aria-label="Drawers">
+          {DRAWERS.map((d) => (
+            <button key={d.id} className={drawer === d.id ? 'active' : ''} aria-pressed={drawer === d.id} onClick={() => setDrawer(drawer === d.id ? null : d.id)}>
+              {d.label}
+              {d.id === 'gazette' && unread > 0 && <span className="badge-count" aria-label={`${unread} new`}>{unread}</span>}
+            </button>
+          ))}
+        </nav>
 
-        <aside className="side-col">
-          <section className="panel news" aria-labelledby="news-title">
-            <div className="panel-head">
-              <h2 id="news-title">{newsView === 'month' ? 'This month' : 'Back issues'}</h2>
-              <div className="segmented" role="group" aria-label="News view">
-                <button className={newsView === 'month' ? 'active' : ''} onClick={() => setNewsView('month')}>This month</button>
-                <button className={newsView === 'archive' ? 'active' : ''} onClick={() => setNewsView('archive')}>Back issues</button>
-              </div>
+        {drawer && (
+          <aside className="drawer" aria-label={DRAWERS.find((d) => d.id === drawer)!.label}>
+            <button className="close" aria-label="Close drawer" onClick={() => setDrawer(null)}>×</button>
+            {content[drawer]()}
+          </aside>
+        )}
+
+        <main className="map-stage">
+          <RailMap fill network={network} selection={selection} route={route} onSelect={select} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} />
+          <div className="map-chrome top">
+            <div className="segmented" role="group" aria-label="Map view">
+              <button className={mapMode === 'control' ? 'active' : ''} onClick={() => setMapMode('control')}>Who controls</button>
+              <button className={mapMode === 'traffic' ? 'active' : ''} onClick={() => setMapMode('traffic')}>Traffic</button>
             </div>
-            <div className="news-scroll">
-              {newsView === 'month' ? (
-                <RailNewsList items={game.news} />
-              ) : game.archive.length === 0 ? (
-                <p className="quiet">No back issues yet.</p>
-              ) : (
-                game.archive.map((issue) => (
-                  <div key={`${issue.year}-${issue.month}`} className="gazette-month">
-                    <h3>{formatDate(issue.year, issue.month)}</h3>
-                    <RailNewsList items={issue.items} />
-                  </div>
-                ))
-              )}
-            </div>
-          </section>
-          <RailDetail network={network} game={game} selection={selection} onSelect={setSelection} act={act} />
-          <PoolsPanel network={network} game={game} act={act} onSelect={setSelection} />
-          <FoundCompany game={game} act={act} onFounded={(id) => setSelection({ kind: 'railroad', id })} />
-          <section className="panel route-finder" aria-labelledby="route-title">
-            <h2 id="route-title">Ship a carload</h2>
-            <p className="quiet small">The cheapest way through, counting each change of company and each break of gauge.</p>
-            <div className="route-pickers">
-              <label>From <CitySelect value={routeFrom} onChange={setRouteFrom} /></label>
-              <label>To <CitySelect value={routeTo} onChange={setRouteTo} /></label>
-            </div>
-            {route && route.legs.length > 0 && (
-              <>
-                <ol className="legs">
-                  {route.legs.map((leg, i) => {
-                    const rr = network.railroads.get(leg.railroad)!;
-                    return (
-                      <li key={i}>
-                        <Swatch color={baronColor(network, controllers[rr.id])} />
-                        <button className="link" onClick={() => setSelection({ kind: 'railroad', id: rr.id })}>{rr.short}</button>
-                        <span className="quiet"> {network.cities.get(leg.from)!.name} to {network.cities.get(leg.to)!.name}, {leg.miles} miles</span>
-                        {route.gaugeBreaks.includes(leg.from) && <span className="badge">reload for gauge</span>}
-                      </li>
-                    );
-                  })}
-                </ol>
-                <p><strong>{route.miles.toLocaleString('en-US')} miles</strong> on {route.legs.length} {route.legs.length === 1 ? 'railroad' : 'railroads'}
-                  {route.gaugeBreaks.length > 0 && `, with ${route.gaugeBreaks.length} break${route.gaugeBreaks.length > 1 ? 's' : ''} of gauge`}.</p>
-              </>
-            )}
-            {routeFrom && routeTo && !route && <p className="quiet">No track joins those cities yet.</p>}
-            {(routeFrom || routeTo) && (
-              <button className="secondary" onClick={() => { setRouteFrom(''); setRouteTo(''); }}>Clear route</button>
-            )}
-          </section>
-          <section className="panel" aria-labelledby="barons-title">
-            <h2 id="barons-title">The barons</h2>
-            <ul className="plain barons">
-              {scenario.barons.map((b) => {
-                const lines = scenario.railroads.filter((r) => controllers[r.id] === b.id);
-                const away = (b.arrives && game.year < b.arrives) ? `arrives ${b.arrives}` : b.leaves && (game.year > b.leaves || (game.year === b.leaves && game.month > 8)) ? 'gone' : null;
-                const doing = away ? [] : baronActivity(game, b.id);
-                return (
-                  <li key={b.id}>
-                    <Swatch color={b.color} />
-                    <button className="link" onClick={() => setSelection({ kind: 'baron', id: b.id })}>{b.name}</button>
-                    <span className="quiet"> · {away ?? `${lines.reduce((s, r) => s + routeMiles(r), 0).toLocaleString('en-US')} miles`}</span>
-                    {doing.length > 0 && <span className="baron-doing small">{doing.join('. ')}.</span>}
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        </aside>
-      </main>
+          </div>
+          <div className="map-chrome bottom">
+            {mapMode === 'control' ? <MapKey game={game} /> : <p className="quiet small map-note">Line width is last month's tons and passengers. Through freight goes to the boats from April to November.</p>}
+          </div>
+        </main>
+
+        {selection && (
+          <aside className="detail-pane" aria-label="Details">
+            <button className="close" aria-label="Close details" onClick={() => setSelection(null)}>×</button>
+            <RailDetail network={network} game={game} selection={selection} onSelect={select} act={act} />
+          </aside>
+        )}
+      </div>
     </div>
+  );
+}
+
+function businessWord(game: RailGameState): string {
+  if (game.economy > 1.04) return 'Brisk';
+  if (game.economy < 0.88) return 'Depression';
+  if (game.economy < 0.96) return 'Slack';
+  return 'Steady';
+}
+
+function ConstructionDrawer({ network, game, act, onSelect }: { network: ReturnType<typeof worldOf>['network']; game: RailGameState; act: (a: RailAction) => void; onSelect: (s: Selection) => void }) {
+  const mine = controlledBy(game, PLAYER);
+  const city = (id: string) => network.cities.get(id)!.name;
+  const sorted = [...game.projects].sort((a, b) => Number((b.owner ?? PLAYER) === PLAYER) - Number((a.owner ?? PLAYER) === PLAYER));
+  return (
+    <>
+      <section className="panel">
+        <h2>Lines under way</h2>
+        {sorted.length === 0 ? <p className="quiet small">No one is building yet.</p> : (
+          <ul className="plain projects">
+            {sorted.map((p) => {
+              const rr = network.railroads.get(p.railroad)!;
+              return (
+                <li key={p.id}>
+                  <Swatch color={baronColor(network, p.owner ?? PLAYER)} />
+                  <button className="link" onClick={() => onSelect({ kind: 'railroad', id: p.railroad })}>{rr.short}</button>
+                  <span className="quiet">: {city(p.from)} to {city(p.to)}, {p.miles} miles, </span>
+                  <span className={p.stalled ? 'down' : 'quiet'}>{p.stage === 'charter' ? `before the legislature, vote in ${p.monthsLeft} month${p.monthsLeft === 1 ? '' : 's'}` : p.stalled ? 'stopped for want of money' : `${Math.round((p.spent / p.cost) * 100)}% built`}</span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+      <section className="panel">
+        <h2>Your railroads</h2>
+        {mine.length === 0 ? (
+          <p className="quiet small">You run no railroad yet. Buy control of one from the Railroads drawer, or charter your own below.</p>
+        ) : (
+          <>
+            <p className="quiet small">Survey and charter new track from a railroad's own panel.</p>
+            <ul className="plain">
+              {mine.map((id) => <li key={id}><button className="link" onClick={() => onSelect({ kind: 'railroad', id })}>{network.railroads.get(id)!.name}</button><span className="quiet"> · {routeMiles(network.railroads.get(id)!)} miles</span></li>)}
+            </ul>
+          </>
+        )}
+      </section>
+      <FoundCompany game={game} act={act} onFounded={(id) => onSelect({ kind: 'railroad', id })} />
+    </>
+  );
+}
+
+function PoliticsDrawer({ network, game, act, controllers, onSelect }: { network: ReturnType<typeof worldOf>['network']; game: RailGameState; act: (a: RailAction) => void; controllers: Controllers; onSelect: (s: Selection) => void }) {
+  const scenario = network.scenario;
+  const effects = [
+    notorietyPremium(game) > 0 && `bond buyers want ${Math.round(notorietyPremium(game) * 100)}% more interest`,
+    charterOddsPenalty(game) > 0 && 'legislators shy away from your charters unless paid',
+    loyaltyPenalty(game) > 0 && 'shareholders trust you less at meetings',
+    game.notoriety > 60 && 'investigators are taking an interest',
+  ].filter(Boolean) as string[];
+  return (
+    <>
+      <section className="panel">
+        <h2>Your reputation</h2>
+        <p><strong>{notorietyWord(game.notoriety)}</strong><span className="quiet"> · {Math.round(game.notoriety)} out of 100</span></p>
+        <div className="progress notoriety-bar" role="img" aria-label={`Notoriety ${Math.round(game.notoriety)} out of 100`}><span style={{ width: `${game.notoriety}%` }} /></div>
+        <p className="quiet small">{effects.length ? `For now, ${effects.join('; ')}.` : 'Your name is good on Wall Street and in the legislatures.'} It fades slowly if you keep your hands clean.</p>
+      </section>
+      <PoolsPanel network={network} game={game} act={act} onSelect={onSelect} />
+      <section className="panel">
+        <h2>The barons</h2>
+        <ul className="plain barons">
+          {scenario.barons.map((b) => {
+            const lines = scenario.railroads.filter((r) => controllers[r.id] === b.id);
+            const active = baronActive(game, b);
+            const away = active ? null : b.arrives && game.year < b.arrives ? `arrives ${b.arrives}` : 'gone';
+            const doing = active ? baronActivity(game, b.id) : [];
+            return (
+              <li key={b.id}>
+                <Swatch color={b.color} />
+                <button className="link" onClick={() => onSelect({ kind: 'baron', id: b.id })}>{b.name}</button>
+                <span className="quiet"> · {away ?? `${lines.reduce((s, r) => s + routeMiles(r), 0).toLocaleString('en-US')} miles`}</span>
+                {doing.length > 0 && <span className="baron-doing small">{doing.join('. ')}.</span>}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </>
+  );
+}
+
+function MarketsDrawer({ game, worth, routePicker }: { game: RailGameState; worth: number; routePicker: ReactNode }) {
+  const mood = game.market > 1.08 ? 'Buoyant' : game.market < 0.85 ? 'Fearful' : game.market < 0.95 ? 'Nervous' : 'Steady';
+  return (
+    <>
+      <section className="panel">
+        <h2>Conditions</h2>
+        <dl className="facts">
+          <div><dt>Business</dt><dd>{businessWord(game)}</dd></div>
+          <div><dt>The stock market</dt><dd>{mood}</dd></div>
+          <div><dt>The bond market</dt><dd>{game.creditCrunch > 0 ? `Shut to all but the strongest, for about ${game.creditCrunch} more months` : 'Open'}</dd></div>
+          <div><dt>Navigation</dt><dd>{navigationOpen(game) ? 'Boats running' : 'Closed by ice'}</dd></div>
+        </dl>
+      </section>
+      <section className="panel fortune">
+        <h2>Your fortune</h2>
+        <p className="quiet small">{formatDollars(worth)} now. Net worth at the end of each month since {MONTH_NAMES[0]} {worldOf(game).scenario.startYear}.</p>
+        <Sparkline values={game.worthHistory} width={360} height={90} label="Your net worth by month" />
+      </section>
+      {routePicker}
+    </>
+  );
+}
+
+function Gazette({ game }: { game: RailGameState }) {
+  const [view, setView] = useState<'month' | 'archive'>('month');
+  return (
+    <section className="panel news">
+      <div className="panel-head">
+        <h2>{view === 'month' ? 'This month' : 'Back issues'}</h2>
+        <div className="segmented" role="group" aria-label="News view">
+          <button className={view === 'month' ? 'active' : ''} onClick={() => setView('month')}>This month</button>
+          <button className={view === 'archive' ? 'active' : ''} onClick={() => setView('archive')}>Back issues</button>
+        </div>
+      </div>
+      {view === 'month' ? (
+        <RailNewsList items={game.news} />
+      ) : game.archive.length === 0 ? (
+        <p className="quiet">No back issues yet.</p>
+      ) : (
+        game.archive.map((issue) => (
+          <div key={`${issue.year}-${issue.month}`} className="gazette-month">
+            <h3>{formatDate(issue.year, issue.month)}</h3>
+            <RailNewsList items={issue.items} />
+          </div>
+        ))
+      )}
+    </section>
+  );
+}
+
+interface RouteFinderProps {
+  network: ReturnType<typeof worldOf>['network'];
+  controllers: Controllers;
+  route: ReturnType<typeof findRoute>;
+  routeFrom: string;
+  routeTo: string;
+  setRouteFrom: (v: string) => void;
+  setRouteTo: (v: string) => void;
+  onSelect: (s: Selection) => void;
+}
+
+function RouteFinder({ network, controllers, route, routeFrom, routeTo, setRouteFrom, setRouteTo, onSelect }: RouteFinderProps) {
+  return (
+    <section className="panel route-finder">
+      <h2>Ship a carload</h2>
+      <p className="quiet small">The cheapest way through, counting each change of company and each break of gauge. The route lights up on the map.</p>
+      <div className="route-pickers">
+        <label>From <CitySelect value={routeFrom} onChange={setRouteFrom} /></label>
+        <label>To <CitySelect value={routeTo} onChange={setRouteTo} /></label>
+      </div>
+      {route && route.legs.length > 0 && (
+        <>
+          <ol className="legs">
+            {route.legs.map((leg, i) => {
+              const rr = network.railroads.get(leg.railroad)!;
+              return (
+                <li key={i}>
+                  <Swatch color={baronColor(network, controllers[rr.id])} />
+                  <button className="link" onClick={() => onSelect({ kind: 'railroad', id: rr.id })}>{rr.short}</button>
+                  <span className="quiet"> {network.cities.get(leg.from)!.name} to {network.cities.get(leg.to)!.name}, {leg.miles} miles</span>
+                  {route.gaugeBreaks.includes(leg.from) && <span className="badge">reload for gauge</span>}
+                </li>
+              );
+            })}
+          </ol>
+          <p><strong>{route.miles.toLocaleString('en-US')} miles</strong> on {route.legs.length} {route.legs.length === 1 ? 'railroad' : 'railroads'}
+            {route.gaugeBreaks.length > 0 && `, with ${route.gaugeBreaks.length} break${route.gaugeBreaks.length > 1 ? 's' : ''} of gauge`}.</p>
+        </>
+      )}
+      {routeFrom && routeTo && !route && <p className="quiet">No track joins those cities yet.</p>}
+      {(routeFrom || routeTo) && (
+        <button className="secondary" onClick={() => { setRouteFrom(''); setRouteTo(''); }}>Clear route</button>
+      )}
+    </section>
   );
 }
 
@@ -198,9 +367,10 @@ function CitySelect({ value, onChange }: { value: string; onChange: (v: string) 
 }
 
 function MapKey({ game }: { game: RailGameState }) {
+  const { scenario } = worldOf(game);
   return (
     <ul className="map-key" aria-label="Map key">
-      {baseNetwork.scenario.barons.filter((b) => baronActive(game, b) && Object.values(game.companies).some((c) => c.controller === b.id)).map((b) => (
+      {scenario.barons.filter((b) => baronActive(game, b) && Object.values(game.companies).some((c) => c.controller === b.id)).map((b) => (
         <li key={b.id}><Swatch color={b.color} />{b.name.split(' ').slice(-1)[0]}</li>
       ))}
       <li><Swatch color={PLAYER_COLOR} />You</li>
@@ -224,10 +394,4 @@ function RailNewsList({ items }: { items: RailNews[] }) {
       ))}
     </ul>
   );
-}
-
-/** The month the latest results belong to. */
-function lastMonth(game: RailGameState): { year: number; month: number } {
-  const r = Object.values(game.companies)[0]?.results.at(-1);
-  return r ? { year: r.year, month: r.month } : { year: game.year, month: game.month };
 }
