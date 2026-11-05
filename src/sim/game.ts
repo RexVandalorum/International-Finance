@@ -1,3 +1,4 @@
+import { publishReport, recordReceipts, seedHistory } from './accounts';
 import { Rng } from './rng';
 import { london1844 } from './scenarios/london1844';
 import type {
@@ -95,7 +96,9 @@ export function instrumentsOf(state: GameState): InstrumentDef[] {
 
 /** What the instrument pays a year right now: nothing while in default. */
 export function currentIncome(state: GameState, inst: InstrumentDef): number {
-  return state.markets[inst.id]?.defaulted ? 0 : inst.annualIncome;
+  const m = state.markets[inst.id];
+  if (!m || m.defaulted) return 0;
+  return m.dividend;
 }
 
 export function rivalDef(state: GameState, id: string): RivalDef {
@@ -186,6 +189,10 @@ export function newGame(scenarioId: string, seed: number): GameState {
       shortInterest: inst.shortInterest ?? 0,
       rumourPush: 0,
       defaulted: inst.startsDefaulted ?? false,
+      dividend: inst.annualIncome,
+      reports: [],
+      receipts: [],
+      cooked: (inst.company?.cooked ?? 0) > 0,
     };
   }
   const rivals: RivalState[] = scenario.rivals.map((r) => ({
@@ -218,6 +225,7 @@ export function newGame(scenarioId: string, seed: number): GameState {
     finished: false,
   };
   const rng = new Rng(state.rngState);
+  for (const inst of scenario.instruments) seedHistory(inst, state.markets[inst.id]!, scenario.startYear, rng);
   publishMonth(state, scenario, rng);
   state.rngState = rng.state;
   return state;
@@ -372,6 +380,19 @@ function advanceMonth(state: GameState): GameState {
     m.history.push(m.price);
   }
 
+  // Companies publish receipts every month and accounts every half year.
+  for (const inst of instruments) {
+    const m = s.markets[inst.id]!;
+    recordReceipts(inst, m, rng);
+    if (s.month === 6 || s.month === 12) {
+      const { before, after } = publishReport(inst, m, s.year, s.month === 6 ? 1 : 2, rng);
+      if (before > 0 && Math.abs(after - before) / before >= 0.1) {
+        const money = (n: number) => `£${n.toFixed(2)}`;
+        publish(s, 'report', `${inst.name} ${after > before ? 'raises' : after === 0 ? 'passes' : 'cuts'} its dividend${after > 0 ? ` from ${money(before)} to ${money(after)} a share a year` : ''}`);
+      }
+    }
+  }
+
   ventureTurn(s, rng);
   cornerTurn(s, rng);
   defaultTurn(s, rng);
@@ -412,6 +433,10 @@ function publishMonth(s: GameState, scenario: ScenarioDef, rng: Rng) {
     }
     for (const id of event.defaults ?? []) setDefaulted(s, id, true, false);
     for (const id of event.resumes ?? []) setDefaulted(s, id, false, false);
+    for (const id of event.exposes ?? []) {
+      const m = s.markets[id];
+      if (m) m.cooked = false;
+    }
     s.sentiment = clamp(s.sentiment + (event.sentimentShift ?? 0), -1, 1);
     if (event.rivalExit) {
       const rival = s.rivals.find((r) => r.id === event.rivalExit);
@@ -503,7 +528,7 @@ function ventureTurn(s: GameState, rng: Rng) {
       id: v.instrumentId, name: v.name, sector: 'railway', region: 'britain', unit: 'per share', startPrice: price, annualIncome: 0,
       volatility: 0.06, meanReversion: 0.15, float: PROMOTION.float, blurb: 'Your own line. You hold the founder’s shares.',
     });
-    s.markets[v.instrumentId] = { price, fundamental: PROMOTION.par * 0.7, history: [price], float: PROMOTION.float, shortInterest: 0, rumourPush: 0, defaulted: false };
+    s.markets[v.instrumentId] = { price, fundamental: PROMOTION.par * 0.7, history: [price], float: PROMOTION.float, shortInterest: 0, rumourPush: 0, defaulted: false, dividend: 0, reports: [], receipts: [], cooked: false };
     s.holdings[v.instrumentId] = { units: v.founderShares, costBasis: 0 };
     v.stage = 'floated';
     v.monthsLeft = PROMOTION.decideMonths;
@@ -522,6 +547,7 @@ function ventureTurn(s: GameState, rng: Rng) {
     s.markets[v.instrumentId]!.fundamental = 13;
     const def = s.extraInstruments.find((i) => i.id === v.instrumentId);
     if (def) def.annualIncome = 0.6;
+    s.markets[v.instrumentId]!.dividend = 0.6;
     s.reputation.respectability += 10;
     publish(s, 'report', `The first train runs on the ${v.name}; a dividend of 6% is declared`);
   }

@@ -10,6 +10,7 @@ import {
   quote,
   step,
 } from './game';
+import { bondFigures, commodityFigures, companyFigures } from './accounts';
 import { london1844 } from './scenarios/london1844';
 import type { Action, GameState } from './types';
 
@@ -283,5 +284,68 @@ describe('the wider market', () => {
     const g = play(newGame(SCENARIO, 1), 30);
     const sectors = new Set(Object.keys(g.rivals[0]!.holdings).map((id) => london1844.instruments.find((i) => i.id === id)?.sector));
     expect([...sectors]).toEqual(['railway']);
+  });
+});
+
+describe('investor information', () => {
+  const def = (id: string) => london1844.instruments.find((i) => i.id === id)!;
+
+  it('opens with two half-years of accounts and a year of receipts for every company', () => {
+    const g = newGame(SCENARIO, 1);
+    for (const inst of london1844.instruments.filter((i) => i.company)) {
+      expect(g.markets[inst.id]!.reports.map((r) => [r.year, r.half])).toEqual([[1843, 1], [1843, 2]]);
+      expect(g.markets[inst.id]!.receipts).toHaveLength(12);
+      expect(g.markets[inst.id]!.dividend).toBe(inst.annualIncome);
+    }
+  });
+
+  it('publishes accounts at the end of June and December and sets the dividend from them', () => {
+    const g = play(newGame(SCENARIO, 1), 6);
+    const m = g.markets['great-western']!;
+    expect(m.reports.at(-1)).toMatchObject({ year: 1844, half: 1 });
+    expect(m.dividend).toBeCloseTo(m.reports.at(-1)!.dividend * 2);
+    const r = m.reports.at(-1)!;
+    expect(r.revenue - r.expenses - r.interest).toBeCloseTo(r.netEarnings, -1);
+  });
+
+  it("inflates Hudson's published earnings above what the traffic returns support, until 1849", () => {
+    const g = play(newGame(SCENARIO, 1), 24);
+    const m = g.markets.midland!;
+    const reportedRevenue = m.reports.slice(-2).reduce((a, r) => a + r.revenue, 0);
+    const receipts = m.receipts.slice(-12).reduce((a, b) => a + b, 0);
+    expect(reportedRevenue / receipts).toBeGreaterThan(1.1);
+    const later = play(newGame(SCENARIO, 1), 72);
+    expect(later.markets.midland!.cooked).toBe(false);
+    expect(later.markets['great-western']!.cooked).toBe(false);
+  });
+
+  it('cuts railway dividends after the 1847 crash', () => {
+    const before = play(newGame(SCENARIO, 1), 42).markets['great-western']!.dividend;
+    const after = play(newGame(SCENARIO, 1), 54).markets['great-western']!.dividend;
+    expect(after).toBeLessThan(before);
+  });
+
+  it('works out yields, spreads and debt service for bonds', () => {
+    const g = newGame(SCENARIO, 1);
+    const f = bondFigures(g, def('french-rentes'), g.markets['french-rentes']!)!;
+    expect(f.currentYield).toBeCloseTo(3 / 82);
+    expect(f.spreadOverConsols).toBeGreaterThan(0);
+    expect(f.debtService).toBeCloseTo((180_000_000 * 0.03) / 52_000_000);
+  });
+
+  it('shows thinner warehouse stocks when a commodity is dear', () => {
+    const g = newGame(SCENARIO, 1);
+    const m = g.markets.wheat!;
+    const cheap = commodityFigures(def('wheat'), m)!.stocks;
+    const dear = commodityFigures(def('wheat'), { ...m, price: m.price * 1.5 })!.stocks;
+    expect(dear).toBeLessThan(cheap);
+  });
+
+  it('gives P/E, cover and market value for companies', () => {
+    const g = newGame(SCENARIO, 1);
+    const f = companyFigures(def('london-birmingham'), g.markets['london-birmingham']!)!;
+    expect(f.marketCap).toBe(40_000 * 105);
+    expect(f.priceEarnings).toBeGreaterThan(5);
+    expect(f.dividendCover).toBeGreaterThan(0.9);
   });
 });

@@ -10,7 +10,7 @@ import { Sparkline } from './Sparkline';
 import { VenturesTab } from './VenturesTab';
 
 const SCENARIO_ID = 'london-1844';
-const SAVE_KEY = 'international-finance:save:v3';
+const SAVE_KEY = 'international-finance:save:v4';
 
 function loadSave(): GameState | null {
   try {

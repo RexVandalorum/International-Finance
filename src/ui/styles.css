@@ -150,3 +150,30 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .mood-fill.pos { background: var(--up); }
 .mood-fill.neg { background: var(--down); }
 .mood-word { font-size: 0.75rem; text-align: right; }
+
+/* Expandable rows */
+.inst-toggle { display: flex; align-items: baseline; gap: 6px; padding: 0; border: none; background: none; color: var(--ink); text-align: left; font: inherit; }
+.inst-toggle:hover .inst-name { text-decoration: underline; text-underline-offset: 3px; }
+.caret { display: inline-block; width: 0.9em; color: var(--accent); font-size: 0.85rem; }
+.inst .inst-meta { padding-left: calc(0.9em + 6px); }
+.market-table tr.expanded { background: var(--paper-row); }
+.market-table tr.expanded th, .market-table tr.expanded td { border-bottom-color: transparent; }
+.detail-row > td { padding: 4px 8px 16px; background: var(--paper-row); border-bottom: 2px solid var(--ink); }
+.detail { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.detail-block { min-width: 0; padding: 12px 14px; background: var(--paper); border: 1px solid var(--rule); border-radius: 3px; }
+.detail-block.wide { grid-column: span 2; }
+.detail-block.full { grid-column: 1 / -1; }
+@media (max-width: 1300px) { .detail-block.wide { grid-column: 1 / -1; } }
+.detail-block h3 { margin: 0 0 8px; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent); }
+.facts { margin: 0; display: grid; gap: 4px; }
+.facts div { display: flex; justify-content: space-between; gap: 12px; font-size: 0.84rem; border-bottom: 1px dotted var(--rule); padding-bottom: 3px; }
+.facts dt { color: var(--ink-soft); }
+.facts dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.accounts { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.accounts th, .accounts td { padding: 4px 6px; border-bottom: 1px solid var(--rule); text-align: left; white-space: nowrap; }
+.accounts thead th { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); font-weight: normal; }
+.accounts .num { text-align: right; font-variant-numeric: tabular-nums; }
+.accounts tbody th { font-weight: normal; }
+.small { font-size: 0.76rem; margin: 6px 0 0; }
+.detail-block .sparkline { width: 100%; height: 60px; margin-bottom: 8px; }
