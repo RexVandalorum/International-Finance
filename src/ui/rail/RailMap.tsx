@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef, useState, type PointerEvent, type WheelEvent } from 'react';
 import type { Network } from '../../sim/rail/network';
 import type { City, Route } from '../../sim/rail/types';
 import { BOUNDS, LABELS, LAKES, RIVERS, SEAS } from './geography';
@@ -30,6 +30,21 @@ interface Props {
   controllers?: Controllers;
   /** Lines being chartered or built, drawn as dashes. */
   projects?: { id: string; owner?: string; from: string; to: string; stage: 'charter' | 'building'; spent: number; cost: number }[];
+  /** Fill the container, with zoom and pan. */
+  fill?: boolean;
+}
+
+interface View { x: number; y: number; w: number; h: number }
+const FULL: View = { x: 0, y: 0, w: WIDTH, h: HEIGHT };
+const MIN_ZOOM_W = WIDTH / 6;
+
+/** Keep the view over the map, no smaller than a sixth of it and no bigger than twice. */
+function clampView(v: View): View {
+  const w = Math.min(WIDTH * 2, Math.max(MIN_ZOOM_W, v.w));
+  const h = (w / v.w) * v.h;
+  const x = Math.min(WIDTH - w * 0.25, Math.max(-w * 0.75, v.x));
+  const y = Math.min(HEIGHT - h * 0.25, Math.max(-h * 0.75, v.y));
+  return { x, y, w, h };
 }
 
 /** Line width for a month's traffic: 100,000 tons is about 9px. */
@@ -47,7 +62,52 @@ interface DrawnSegment {
 }
 
 /** A period railroad map of the network: water, track coloured by who controls it, and cities. */
-export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [] }: Props) {
+export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false }: Props) {
+  const [view, setView] = useState<View>(FULL);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const drag = useRef<{ x: number; y: number; view: View; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
+
+  /** A screen point in map units, allowing for letterboxing. */
+  const toMap = (clientX: number, clientY: number, v: View) => {
+    const r = svgRef.current!.getBoundingClientRect();
+    const scale = Math.max(v.w / r.width, v.h / r.height);
+    const ox = (r.width * scale - v.w) / 2;
+    const oy = (r.height * scale - v.h) / 2;
+    return { x: v.x - ox + (clientX - r.left) * scale, y: v.y - oy + (clientY - r.top) * scale, scale };
+  };
+  const zoomAt = (factor: number, cx?: number, cy?: number) => {
+    setView((v) => {
+      const r = svgRef.current?.getBoundingClientRect();
+      const p = cx !== undefined && cy !== undefined && r ? toMap(cx, cy, v) : { x: v.x + v.w / 2, y: v.y + v.h / 2 };
+      const w = Math.min(WIDTH * 2, Math.max(MIN_ZOOM_W, v.w * factor));
+      const k = w / v.w;
+      return clampView({ x: p.x - (p.x - v.x) * k, y: p.y - (p.y - v.y) * k, w, h: v.h * k });
+    });
+  };
+  const onWheel = (e: WheelEvent<SVGSVGElement>) => {
+    if (!fill) return;
+    zoomAt(e.deltaY > 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY);
+  };
+  const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
+    if (!fill || e.button !== 0) return;
+    drag.current = { x: e.clientX, y: e.clientY, view, moved: false };
+  };
+  const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    if (!d.moved && Math.hypot(dx, dy) < 5) return;
+    if (!d.moved) svgRef.current?.setPointerCapture(e.pointerId);
+    d.moved = true;
+    const { scale } = toMap(e.clientX, e.clientY, d.view);
+    setView(clampView({ ...d.view, x: d.view.x - dx * scale, y: d.view.y - dy * scale }));
+  };
+  const onPointerUp = () => {
+    suppressClick.current = !!drag.current?.moved;
+    drag.current = null;
+  };
   const ctl = (id: string) => controllers?.[id] ?? network.railroads.get(id)?.baron;
   const segments = useMemo(() => layoutSegments(network), [network]);
   const routeKeys = useMemo(() => {
@@ -68,7 +128,27 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
   const dim = (railroad: string) => (route ? !routeKeysHas(routeKeys, railroad) : focusRailroads ? !focusRailroads.has(railroad) : false);
 
   return (
-    <svg className="rail-map" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="group" aria-label="Map of the railroads between New York and Chicago">
+    <div className={fill ? 'rail-map-wrap fill' : 'rail-map-wrap'}>
+    <svg
+      ref={svgRef}
+      className={`rail-map${fill ? ' fill' : ''}`}
+      viewBox={fill ? `${view.x} ${view.y} ${view.w} ${view.h}` : `0 0 ${WIDTH} ${HEIGHT}`}
+      preserveAspectRatio="xMidYMid meet"
+      role="group"
+      aria-label="Map of the railroads between New York and Chicago"
+      onWheel={onWheel}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+      onClickCapture={(e) => {
+        if (suppressClick.current) {
+          e.stopPropagation();
+          e.preventDefault();
+          suppressClick.current = false;
+        }
+      }}
+    >
       <defs>
         <pattern id="water-hatch" width="6" height="6" patternUnits="userSpaceOnUse">
           <rect width="6" height="6" fill="var(--water)" />
@@ -160,6 +240,14 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
         })}
       </g>
     </svg>
+    {fill && (
+      <div className="zoom" role="group" aria-label="Zoom">
+        <button aria-label="Zoom in" onClick={() => zoomAt(1 / 1.4)}>+</button>
+        <button aria-label="Zoom out" onClick={() => zoomAt(1.4)}>−</button>
+        <button aria-label="Show the whole map" onClick={() => setView(FULL)}>⤢</button>
+      </div>
+    )}
+    </div>
   );
 }
 

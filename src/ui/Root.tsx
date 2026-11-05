@@ -25,7 +25,7 @@ export function Root() {
     }
   };
   return (
-    <>
+    <div className={`root ${scenario}`}>
       <nav className="scenario-bar" aria-label="Scenario">
         <span className="label">Scenario</span>
         <div className="segmented">
@@ -34,6 +34,6 @@ export function Root() {
         </div>
       </nav>
       {scenario === 'trunk-lines' ? <RailApp /> : <App />}
-    </>
+    </div>
   );
 }
