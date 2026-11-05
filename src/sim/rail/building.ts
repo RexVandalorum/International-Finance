@@ -1,4 +1,5 @@
 import type { Network } from './network';
+import { RIVERS, riversCrossed } from './rivers';
 import type { City, Railroad } from './types';
 
 // Building new track and paying for it. A president surveys a route, buys a
@@ -168,6 +169,19 @@ export interface Survey {
   cost: number;
   months: number;
   hilly: boolean;
+  /** Rivers the line must bridge. */
+  bridges: string[];
+}
+
+/** Rivers a new line between two cities must bridge, with what each bridge costs. */
+export function bridgesFor(a: City, b: City): { name: string; cost: number }[] {
+  const crossed = riversCrossed([a.lon, a.lat], [b.lon, b.lat]).map((r) => ({ name: r.name, cost: r.bridge }));
+  // A city on the far bank needs a bridge from anywhere east of it.
+  for (const [far, near] of [[a, b], [b, a]] as const) {
+    const river = far.farBank ? RIVERS.find((r) => r.name === far.farBank) : undefined;
+    if (river && near.lon > far.lon && !crossed.some((c) => c.name === river.name)) crossed.push({ name: river.name, cost: river.bridge });
+  }
+  return crossed;
 }
 
 function haversineMiles(a: City, b: City): number {
@@ -191,8 +205,10 @@ export function survey(network: Network, from: string, to: string, spec: BuildSp
   const perMile = COST_PER_MILE * (1 + ((HILL_FACTOR - 1) * hillEnds * k.hills) / 2) * QUALITY[spec.quality].cost
     * (spec.double ? 1 + DOUBLE_EXTRA : 1) * (spec.rail === 'steel' ? 1 + steelPremium(year) : 1);
   const markup = spec.contractor === 'shell' ? SHELL_MARKUPS[spec.markup ?? ''] ?? 1 : 1;
-  const cost = Math.round((miles * perMile * k.price * markup * PAYMENT_PREMIUM[spec.payment]) / 1000) * 1000;
-  return { miles, cost, months: Math.ceil(miles / buildPace(spec)), hilly };
+  const bridges = bridgesFor(a, b);
+  const bridgeCost = bridges.reduce((s, x) => s + x.cost, 0) * (spec.double ? 1.3 : 1);
+  const cost = Math.round(((miles * perMile + bridgeCost) * k.price * markup * PAYMENT_PREMIUM[spec.payment]) / 1000) * 1000;
+  return { miles, cost, months: Math.ceil(miles / buildPace(spec)), hilly, bridges: bridges.map((x) => x.name) };
 }
 
 const samePair = (a1: string, b1: string, a2: string, b2: string) => (a1 === a2 && b1 === b2) || (a1 === b2 && b1 === a2);

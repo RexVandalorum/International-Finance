@@ -5,6 +5,16 @@ import { BOUNDS, LABELS, LAKES, RIVERS, SEAS } from './geography';
 import { baronColor, type Controllers, type Selection } from './selection';
 
 const WIDTH = 1100;
+
+/** Where the river names sit, as [longitude, latitude, rotation]. */
+const RIVER_LABELS: Record<string, [number, number, number]> = {
+  'Ohio River': [-83.2, 38.5, 0],
+  'Mississippi River': [-90.95, 39.3, -70],
+  'Hudson River': [-74.15, 41.35, -80],
+  'Susquehanna River': [-76.72, 41.0, -70],
+};
+
+const INDUSTRY_LABEL: Record<string, string> = { oil: 'oil wells', coal: 'coal', iron: 'iron works', lumber: 'lumber', salt: 'salt works', stockyards: 'stockyards' };
 const MID_LAT = (BOUNDS.north + BOUNDS.south) / 2;
 const X_SCALE = Math.cos((MID_LAT * Math.PI) / 180);
 const K = WIDTH / ((BOUNDS.east - BOUNDS.west) * X_SCALE);
@@ -162,6 +172,10 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       {RIVERS.map((r) => (
         <path key={r.name} d={path(r.points, false)} fill="none" stroke="var(--shore)" strokeWidth={r.name === 'Erie Canal' ? 1 : 1.6} strokeDasharray={r.name === 'Erie Canal' ? '5 3' : undefined} opacity="0.8" />
       ))}
+      {Object.entries(RIVER_LABELS).map(([name, [lon, lat, rotate]]) => {
+        const [x, y] = project(lon, lat);
+        return <text key={name} x={x} y={y} className="river-label" textAnchor="middle" transform={`rotate(${rotate} ${x} ${y})`}>{name}</text>;
+      })}
       {[...SEAS, ...LAKES].filter((w) => w.label).map((w) => {
         const [x, y] = project(...w.label!);
         return <text key={w.name} x={x} y={y} className="water-label" textAnchor="middle">{w.name}</text>;
@@ -216,7 +230,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       <g className="cities">
         {network.scenario.cities.map((c) => {
           const [x, y] = project(c.lon, c.lat);
-          const r = 2.8 + Math.sqrt(c.population) / 170;
+          const r = c.town ? 2.4 : 2.8 + Math.sqrt(c.population) / 170;
           const label = LABELS[c.id] ?? { dx: 8, dy: 4, anchor: 'start' as const };
           const selected = selection?.kind === 'city' && selection.id === c.id;
           const onRoute = route && (route.from === c.id || route.to === c.id);
@@ -234,7 +248,10 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
               <circle cx={x} cy={y} r={Math.max(r + 6, 10)} fill="transparent" />
               <circle cx={x} cy={y} r={r} fill={selected || onRoute ? 'var(--accent)' : 'var(--paper)'} stroke="var(--ink)" strokeWidth="1.5" />
               {c.population > 150_000 && <circle cx={x} cy={y} r={r * 0.4} fill="var(--ink)" />}
-              <text x={x + label.dx} y={y + label.dy} textAnchor={label.anchor} className={`city-label${c.population > 100_000 ? ' big' : ''}`}>{c.name}</text>
+              <text x={x + label.dx} y={y + label.dy} textAnchor={label.anchor} className={`city-label${c.population > 100_000 ? ' big' : ''}${c.town ? ' town' : ''}`}>
+                {c.name}
+                {c.industry && <tspan className="industry-label"> {INDUSTRY_LABEL[c.industry]}</tspan>}
+              </text>
             </g>
           );
         })}

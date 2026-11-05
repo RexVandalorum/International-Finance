@@ -166,7 +166,7 @@ export function BuildDesk({ network, game, railroad, act }: Props) {
       {problem && (from && to) && <p className="small down">{problem}</p>}
       {s && (
         <p className="small">
-          The surveyors make it <strong>{s.miles} miles</strong>{s.hilly ? ' through hill country' : ''}. {spec.contractor === 'shell' ? game.shell!.name : contractorById(spec.contractor).name} bid <strong>{formatDollars(s.cost)}</strong> and {s.months} months, at {Math.round(buildPace(spec))} miles a month.
+          The surveyors make it <strong>{s.miles} miles</strong>{s.hilly ? ' through hill country' : ''}{s.bridges.length ? `, with a bridge over the ${s.bridges.join(' and the ')}` : ''}. {spec.contractor === 'shell' ? game.shell!.name : contractorById(spec.contractor).name} bid <strong>{formatDollars(s.cost)}</strong> and {s.months} months, at {Math.round(buildPace(spec))} miles a month.
         </p>
       )}
       <button className="secondary" disabled={!s} onClick={() => { act({ type: 'charter', railroad, from, to, spec }); setFrom(''); setTo(''); }}>
