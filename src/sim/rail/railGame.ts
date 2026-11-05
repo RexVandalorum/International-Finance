@@ -3,11 +3,16 @@ import {
   BOARD, canCanvass, canStand, canTakeControl, canvassCost, conditionCost, controllerName, defendLines, holdMeetings,
   nextCondition, PLAYER, publicShares, STAND_COST, UPKEEP_FOR, type Maintenance,
 } from './control';
+import {
+  BOND_COMMISSION, bondOffer, BUILD_PACE, CHARTER_COST, CONTRACTOR_CREDIT, CHARTER_MONTHS, CHARTER_ODDS, FLOATING_RATE, MAX_STOCK_ISSUE,
+  MIN_FOUNDING_CAPITAL, RECEIVERSHIP_LIMIT, RECEIVERSHIP_MONTHS, REORGANISATION_RATE, STOCK_ISSUE_DISCOUNT, survey,
+  surveyProblem, type BondOffer, type Project,
+} from './building';
 import { buildNetwork, type Network } from './network';
-import { operateMonth, type CarriedFlow, type MonthResult } from './operations';
+import { BOND_INTEREST, operateMonth, type CarriedFlow, type MonthResult } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { buildFlows, FREIGHTS, waterOpen, type Flow, type Rates } from './traffic';
-import type { Freight, RailScenario } from './types';
+import type { Freight, Railroad, RailScenario } from './types';
 
 // The railroad empire game loop: a month of operations on every line, then
 // half-yearly accounts and dividends, then share prices. Pure and
@@ -38,17 +43,60 @@ export function getRailScenario(id: string): RailScenario {
   return s;
 }
 
-// The network and its flows are fixed until building arrives in a later
-// step, so they are worked out once per scenario and kept out of the save.
-const cache = new Map<string, { network: Network; flows: Flow[] }>();
-export function networkFor(scenarioId: string): { network: Network; flows: Flow[] } {
-  let entry = cache.get(scenarioId);
-  if (!entry) {
-    const network = buildNetwork(getRailScenario(scenarioId));
-    entry = { network, flows: buildFlows(network) };
-    cache.set(scenarioId, entry);
+/** A stretch of new track, laid during the game. */
+export interface BuiltSegment {
+  railroad: string;
+  from: string;
+  to: string;
+  miles: number;
+}
+
+/** What the world looks like now: the scenario plus companies founded and track laid since. */
+export interface World {
+  scenario: RailScenario;
+  network: Network;
+  flows: Flow[];
+}
+
+// The network and its traffic flows change only when a company is founded or
+// a line opens, so they are worked out once for each shape of the network and
+// kept out of the save. Flows name railroads by id, so a new company with no
+// track yet shares the flows of the network it joins.
+const worlds = new Map<string, World>();
+const flowCache = new Map<string, Flow[]>();
+const remember = <T,>(m: Map<string, T>, k: string, v: T) => {
+  if (m.size >= 8) m.delete(m.keys().next().value!);
+  m.set(k, v);
+};
+
+export function worldOf(state: { scenarioId: string; founded?: Railroad[]; built?: BuiltSegment[] }): World {
+  const founded = state.founded ?? [];
+  const built = state.built ?? [];
+  const trackKey = `${state.scenarioId}|${built.map((b) => `${b.railroad}:${b.from}-${b.to}`).join(',')}`;
+  const key = `${trackKey}|${founded.map((r) => `${r.id}:${r.name}`).join(',')}`;
+  let world = worlds.get(key);
+  if (!world) {
+    const base = getRailScenario(state.scenarioId);
+    const railroads = [...base.railroads, ...founded].map((rr) => {
+      const extra = built.filter((b) => b.railroad === rr.id);
+      return extra.length ? { ...rr, segments: [...rr.segments, ...extra.map((b) => ({ from: b.from, to: b.to, miles: b.miles }))] } : rr;
+    });
+    const scenario = founded.length || built.length ? { ...base, railroads } : base;
+    const network = buildNetwork(scenario);
+    let flows = flowCache.get(trackKey);
+    if (!flows) {
+      flows = buildFlows(network);
+      remember(flowCache, trackKey, flows);
+    }
+    world = { scenario, network, flows };
+    remember(worlds, key, world);
   }
-  return entry;
+  return world;
+}
+
+/** The network as the scenario starts. */
+export function networkFor(scenarioId: string): World {
+  return worldOf({ scenarioId });
 }
 
 export interface HalfYearAccount {
@@ -90,10 +138,24 @@ export interface CompanyState {
   canvassed: boolean;
   /** The baron has started buying to fend you off. */
   defending?: boolean;
+  /** Cash in hand; below zero it is floating debt, borrowed short at a stiff rate. */
+  treasury: number;
+  /** Bonded debt outstanding, in dollars. */
+  bonds: number;
+  /** Interest on the bonds, dollars a year. */
+  bondInterest: number;
+  /** Construction bonds sold against lines still being built. */
+  constructionBonds: number;
+  /** Spent on new track since 1865. */
+  invested: number;
+  /** Months left in the hands of a receiver; 0 when the company is solvent. */
+  receivership: number;
+  /** A company you founded during the game. */
+  founded?: boolean;
 }
 
 export interface RailNews {
-  kind: 'season' | 'dividend' | 'market' | 'report' | 'control';
+  kind: 'season' | 'dividend' | 'market' | 'report' | 'control' | 'building' | 'finance';
   text: string;
 }
 
@@ -120,6 +182,14 @@ export interface RailGameState {
   archive: { year: number; month: number; items: RailNews[] }[];
   worthHistory: number[];
   finished: boolean;
+  /** Lines being chartered or built. */
+  projects: Project[];
+  /** Track opened since the game began. */
+  built: BuiltSegment[];
+  /** Companies you have founded. */
+  founded: Railroad[];
+  /** Counter for project and company ids. */
+  nextId: number;
 }
 
 export type RailAction =
@@ -131,6 +201,11 @@ export type RailAction =
   | { type: 'setRates'; railroad: string; index: number }
   | { type: 'setMaintenance'; railroad: string; policy: Maintenance }
   | { type: 'setPayout'; railroad: string; payout: number }
+  | { type: 'charter'; railroad: string; from: string; to: string }
+  | { type: 'halt'; project: string }
+  | { type: 'issueBonds'; railroad: string; amount: number }
+  | { type: 'issueStock'; railroad: string; shares: number }
+  | { type: 'found'; name: string; capital: number }
   | { type: 'endTurn' };
 
 /** Lowest and highest rates a president can set, against the regional standard. */
@@ -159,7 +234,67 @@ export function earningsPerShare(company: CompanyState): number {
 
 export function fairPrice(company: CompanyState, market: number): number {
   const eps = earningsPerShare(company);
-  return Math.max(3, (Math.max(eps, 0) / EARNINGS_YIELD + SPECULATIVE_PREMIUM) * market);
+  const fair = Math.max(3, (Math.max(eps, 0) / EARNINGS_YIELD + SPECULATIVE_PREMIUM) * market);
+  // A new company with little traffic yet trades on what it owns.
+  return company.founded ? Math.max(fair, bookValue(company) * 0.8 * market) : fair;
+}
+
+/** Track built and cash in hand, less debts, a share: for companies founded in the game. */
+export function bookValue(company: CompanyState): number {
+  return Math.max(0, (company.invested + company.treasury - company.bonds) / company.shares);
+}
+
+/** Floating debt: what the company owes beyond its cash. */
+export function floatingDebt(company: CompanyState): number {
+  return Math.max(0, -company.treasury);
+}
+
+/** Floating debt beyond which the company goes to a receiver. */
+export function receivershipLimit(company: CompanyState): number {
+  return RECEIVERSHIP_LIMIT * (company.bonds + company.shares * PAR);
+}
+
+/** Construction still to pay for on a company's lines. */
+export function buildingLeft(state: RailGameState, railroad: string): number {
+  return state.projects.filter((p) => p.railroad === railroad).reduce((s, p) => s + p.cost - p.spent, 0);
+}
+
+/** The terms on which a company could sell bonds today. */
+export function bondTerms(state: RailGameState, railroad: string, amount: number): BondOffer | null {
+  const c = state.companies[railroad];
+  if (!c) return null;
+  const t = trailing(c.results);
+  return bondOffer({
+    operatingIncome: t.gross - t.expenses,
+    bondInterest: c.bondInterest,
+    amount,
+    market: state.market,
+    buildingLeft: buildingLeft(state, railroad),
+    constructionBonds: c.constructionBonds,
+  });
+}
+
+/** Whether you run this line and can make its decisions. */
+export function canManage(state: RailGameState, railroad: string): boolean {
+  const c = state.companies[railroad];
+  return !!c && c.controller === PLAYER && c.receivership === 0 && !state.finished;
+}
+
+/** Why you can't found a company with this capital and name, or null if you can. */
+export function foundingProblem(state: RailGameState, name: string, capital: number): string | null {
+  if (state.finished) return 'The game is over.';
+  if (!name.trim()) return 'Give the company a name.';
+  if (capital < MIN_FOUNDING_CAPITAL) return `A charter needs at least $${MIN_FOUNDING_CAPITAL.toLocaleString('en-US')} of capital.`;
+  if (capital > state.cash) return 'You do not have that much cash.';
+  const lower = name.trim().toLowerCase();
+  if (worldOf(state).scenario.railroads.some((r) => r.name.toLowerCase() === lower)) return 'A railroad of that name already exists.';
+  return null;
+}
+
+/** Shortened name for the map key: drops the trailing "Railroad". */
+export function shortName(name: string): string {
+  const s = name.trim().replace(/\s+(Rail ?Road|Railway|R\.R\.|RR)$/i, '');
+  return s.length > 22 ? `${s.slice(0, 21)}…` : s;
 }
 
 export function railNetWorth(state: RailGameState): number {
@@ -198,8 +333,7 @@ function noise(rng: Rng): Record<Freight, number> {
 
 /** Runs one month of operations and records the results on each company. */
 function operate(state: RailGameState, rng: Rng): void {
-  const scenario = getRailScenario(state.scenarioId);
-  const { network, flows } = networkFor(state.scenarioId);
+  const { scenario, network, flows } = worldOf(state);
   const traffic = operateMonth({
     network,
     flows,
@@ -212,10 +346,13 @@ function operate(state: RailGameState, rng: Rng): void {
     costLevel: state.costLevel,
     costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition)])),
     upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, UPKEEP_FOR[c.maintenance]])),
+    interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (c.bondInterest + floatingDebt(c) * FLOATING_RATE) / 12])),
   });
   for (const [id, result] of Object.entries(traffic.results)) {
     const c = state.companies[id]!;
-    c.results.push(roundResult(result));
+    const rounded = roundResult(result);
+    c.results.push(rounded);
+    c.treasury += rounded.net;
     if (c.results.length > HISTORY) c.results.splice(0, c.results.length - HISTORY);
     c.topFlows = traffic.topFlows[id] ?? [];
     c.condition = nextCondition(c.condition, c.maintenance);
@@ -244,12 +381,15 @@ function roundResult(r: MonthResult): MonthResult {
 /** After June and December: publish the half-year's accounts and declare a dividend. */
 function closeHalf(state: RailGameState, news: RailNews[]): void {
   const half: 1 | 2 = state.month === 6 ? 1 : 2;
-  const scenario = getRailScenario(state.scenarioId);
+  const { scenario } = worldOf(state);
   for (const rr of scenario.railroads) {
     const c = state.companies[rr.id]!;
     const t = trailing(c.results, 6);
     const eps = t.net / c.shares;
-    const dividend = Math.max(0, Math.floor(eps * c.payout * 2) / 2);
+    let dividend = c.receivership > 0 ? 0 : Math.max(0, Math.floor(eps * c.payout * 2) / 2);
+    // A careful board pays only what it has in the bank. You may borrow to pay.
+    if (c.controller !== PLAYER) dividend = Math.min(dividend, Math.max(0, Math.floor((c.treasury / c.shares) * 2) / 2));
+    c.treasury -= dividend * c.shares;
     c.accounts.push({ year: state.year, half, gross: t.gross, expenses: t.expenses, interest: t.interest, net: t.net, earningsPerShare: eps, dividend });
     const before = c.dividend;
     c.dividend = dividend * 2;
@@ -280,6 +420,87 @@ function moveConditions(state: RailGameState, rng: Rng, news: RailNews[]): void 
   if (state.worthHistory.length > 0) {
     if (before >= 0.95 && state.economy < 0.95) news.push({ kind: 'market', text: 'Trade is slackening. Freight offerings are down along the trunk lines.' });
     if (before <= 1.05 && state.economy > 1.05) news.push({ kind: 'market', text: 'Business is brisk. The freight houses are full and the roads short of cars.' });
+  }
+}
+
+/** A month of chartering and construction. */
+function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
+  const { network } = worldOf(state);
+  const name = (id: string) => network.cities.get(id)!.name;
+  const keep: Project[] = [];
+  for (const p of state.projects) {
+    const c = state.companies[p.railroad]!;
+    const rr = network.railroads.get(p.railroad)!;
+    if (c.controller !== PLAYER || c.receivership > 0) {
+      news.push({ kind: 'building', text: `Work stops on the ${rr.short} line from ${name(p.from)} to ${name(p.to)}. The new management has no use for it.` });
+      continue;
+    }
+    if (p.stage === 'charter') {
+      p.monthsLeft -= 1;
+      if (p.monthsLeft > 0) {
+        keep.push(p);
+      } else if (rng.chance(CHARTER_ODDS)) {
+        p.stage = 'building';
+        news.push({ kind: 'building', text: `The legislature grants the ${rr.name} a charter from ${name(p.from)} to ${name(p.to)}. Survey crews and graders go out.` });
+        keep.push(p);
+      } else {
+        news.push({ kind: 'building', text: `The legislature turns down the ${rr.short} charter from ${name(p.from)} to ${name(p.to)}. The rival interests had the votes.` });
+      }
+      continue;
+    }
+    const spend = Math.min(p.cost - p.spent, Math.round((p.cost * BUILD_PACE) / p.miles));
+    // Contractors give a company credit, but not without end.
+    if (spend - c.treasury > receivershipLimit(c) * CONTRACTOR_CREDIT) {
+      if (!p.stalled) news.push({ kind: 'building', text: `Work stops on the ${rr.short} line from ${name(p.from)} to ${name(p.to)}. The contractors want paying before they lay another mile.` });
+      p.stalled = true;
+      keep.push(p);
+      continue;
+    }
+    if (p.stalled) news.push({ kind: 'building', text: `The contractors are back at work on the ${rr.short} line to ${name(p.to)}.` });
+    p.stalled = false;
+    p.spent += spend;
+    c.treasury -= spend;
+    c.invested += spend;
+    if (p.spent >= p.cost) {
+      state.built.push({ railroad: p.railroad, from: p.from, to: p.to, miles: p.miles });
+      news.push({ kind: 'building', text: `The ${rr.name} opens its line from ${name(p.from)} to ${name(p.to)}, ${p.miles} miles. The first trains run next month.` });
+    } else {
+      keep.push(p);
+    }
+  }
+  state.projects = keep;
+  for (const c of Object.values(state.companies)) if (c.constructionBonds && !keep.some((p) => state.companies[p.railroad] === c)) c.constructionBonds = 0;
+}
+
+/** Lines that can't carry their floating debt go to a receiver, and come out reorganised. */
+function checkSolvency(state: RailGameState, news: RailNews[]): void {
+  const { scenario } = worldOf(state);
+  for (const rr of scenario.railroads) {
+    const c = state.companies[rr.id]!;
+    if (c.receivership > 0) {
+      c.receivership -= 1;
+      if (c.receivership > 0) continue;
+      const debt = floatingDebt(c);
+      c.bonds += debt;
+      c.bondInterest += debt * REORGANISATION_RATE;
+      c.treasury = Math.max(0, c.treasury);
+      c.payout = PAYOUT;
+      const biggest = Object.entries(c.stakes).sort((a, b) => b[1] - a[1])[0];
+      c.controller = biggest && biggest[1] > 0 ? biggest[0] : BOARD;
+      news.push({ kind: 'finance', text: `The ${rr.name} comes out of receivership. ${debt > 0 ? `Its floating debt of $${Math.round(debt).toLocaleString('en-US')} is funded in new bonds at ${Math.round(REORGANISATION_RATE * 100)}%, and ` : ''}${controllerName(scenario, c.controller)} takes the chair.` });
+      continue;
+    }
+    if (floatingDebt(c) <= receivershipLimit(c)) continue;
+    const wasMine = c.controller === PLAYER;
+    c.receivership = RECEIVERSHIP_MONTHS;
+    c.controller = BOARD;
+    c.payout = 0;
+    c.maintenance = 'normal';
+    c.challenge = false;
+    c.canvassed = false;
+    c.price = Math.max(2, Math.round(c.price * 0.4 * 8) / 8);
+    state.projects = state.projects.filter((p) => p.railroad !== rr.id);
+    news.push({ kind: 'finance', text: `The ${rr.name} cannot meet its floating debt of $${Math.round(floatingDebt(c)).toLocaleString('en-US')}. Its creditors go to court and a receiver takes over the line${wasMine ? ' from you' : ''}. The shares collapse.` });
   }
 }
 
@@ -318,6 +539,10 @@ export function newRailGame(scenarioId: string, seed: number): RailGameState {
     archive: [],
     worthHistory: [],
     finished: false,
+    projects: [],
+    built: [],
+    founded: [],
+    nextId: 1,
   };
   scenario.railroads.forEach((rr, i) => {
     const shares = Math.round(rr.stock / PAR);
@@ -339,6 +564,12 @@ export function newRailGame(scenarioId: string, seed: number): RailGameState {
       accounts: [],
       rateIndex: rr.rateIndex ?? 1,
       topFlows: [],
+      treasury: Math.round(rr.stock * 0.03),
+      bonds: rr.bonds,
+      bondInterest: rr.bonds * BOND_INTEREST,
+      constructionBonds: 0,
+      invested: 0,
+      receivership: 0,
     };
   });
   // Run the year before the game so every company has a record to judge it by.
@@ -406,7 +637,7 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       if (!canTakeControl(state, action.railroad)) return state;
       const next = structuredClone(state);
       const c = next.companies[action.railroad]!;
-      const scenario = getRailScenario(state.scenarioId);
+      const { scenario } = worldOf(state);
       const rr = scenario.railroads.find((r) => r.id === action.railroad)!;
       next.news.push({ kind: 'control', text: `With a majority of the shares you call a special meeting of the ${rr.name} and take the chair from ${controllerName(scenario, c.controller)}.` });
       c.controller = PLAYER;
@@ -417,13 +648,80 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
     case 'setRates':
     case 'setMaintenance':
     case 'setPayout': {
-      const c = state.companies[action.railroad];
-      if (!c || c.controller !== PLAYER || state.finished) return state;
+      if (!canManage(state, action.railroad)) return state;
       const next = structuredClone(state);
       const nc = next.companies[action.railroad]!;
       if (action.type === 'setRates') nc.rateIndex = Math.min(RATE_RANGE.max, Math.max(RATE_RANGE.min, action.index));
       if (action.type === 'setMaintenance') nc.maintenance = action.policy;
       if (action.type === 'setPayout') nc.payout = Math.min(1, Math.max(0, action.payout));
+      return next;
+    }
+    case 'charter': {
+      if (!canManage(state, action.railroad)) return state;
+      const { network } = worldOf(state);
+      const rr = network.railroads.get(action.railroad)!;
+      if (surveyProblem(network, rr, state.projects, action.from, action.to)) return state;
+      const s = survey(network, action.from, action.to)!;
+      const next = structuredClone(state);
+      next.companies[action.railroad]!.treasury -= CHARTER_COST;
+      next.projects.push({ id: `p${next.nextId++}`, railroad: action.railroad, from: action.from, to: action.to, miles: s.miles, cost: s.cost, spent: 0, stage: 'charter', monthsLeft: CHARTER_MONTHS });
+      return next;
+    }
+    case 'halt': {
+      const p = state.projects.find((x) => x.id === action.project);
+      if (!p || !canManage(state, p.railroad)) return state;
+      const next = structuredClone(state);
+      next.projects = next.projects.filter((x) => x.id !== action.project);
+      if (!next.projects.some((x) => x.railroad === p.railroad)) next.companies[p.railroad]!.constructionBonds = 0;
+      return next;
+    }
+    case 'issueBonds': {
+      if (!canManage(state, action.railroad)) return state;
+      const amount = Math.round(action.amount);
+      const offer = bondTerms(state, action.railroad, amount);
+      if (!offer) return state;
+      const next = structuredClone(state);
+      const c = next.companies[action.railroad]!;
+      c.treasury += amount * (1 - BOND_COMMISSION);
+      c.bonds += amount;
+      c.bondInterest += amount * offer.rate;
+      if (offer.security === 'construction') c.constructionBonds += amount;
+      return next;
+    }
+    case 'issueStock': {
+      if (!canManage(state, action.railroad)) return state;
+      const c0 = state.companies[action.railroad]!;
+      const n = Math.floor(action.shares);
+      if (n <= 0 || n > c0.shares * MAX_STOCK_ISSUE || c0.price < 10) return state;
+      const next = structuredClone(state);
+      const c = next.companies[action.railroad]!;
+      c.treasury += n * c.price * STOCK_ISSUE_DISCOUNT;
+      // The new shares go to the public; the extra supply weighs on the price.
+      c.price = Math.max(2, Math.round(c.price * (1 - (0.25 * n) / c.shares) * 8) / 8);
+      c.shares += n;
+      return next;
+    }
+    case 'found': {
+      const capital = Math.floor(action.capital / PAR) * PAR;
+      if (foundingProblem(state, action.name, capital)) return state;
+      const next = structuredClone(state);
+      const id = `own-${next.nextId++}`;
+      const name = action.name.trim().slice(0, 48);
+      const base = getRailScenario(state.scenarioId);
+      next.founded.push({
+        id, name, short: shortName(name), gauge: 'standard', chartered: state.year, control: 'Founded by you', stock: capital, bonds: 0,
+        insiders: 0, condition: 1, segments: [], blurb: `A company you chartered in ${MONTH_NAMES[state.month - 1]} ${state.year}, with $${capital.toLocaleString('en-US')} of your own money.`,
+      });
+      const shares = capital / PAR;
+      next.cash -= capital;
+      next.holdings[id] = shares;
+      next.companies[id] = {
+        shares, price: PAR, priceHistory: [PAR], dividend: 0, results: [], accounts: [],
+        rateIndex: Math.pow(YEARLY_RATE_DRIFT, state.year - base.startYear), topFlows: [],
+        controller: PLAYER, stakes: {}, condition: 1, maintenance: 'normal', payout: 0, meetingMonth: state.month,
+        challenge: false, canvassed: false, treasury: capital, bonds: 0, bondInterest: 0, constructionBonds: 0, invested: 0, receivership: 0, founded: true,
+      };
+      next.news.push({ kind: 'building', text: `You charter the ${name} with $${capital.toLocaleString('en-US')} of capital. It has no track yet: apply for a charter for its first line.` });
       return next;
     }
     case 'endTurn':
@@ -436,8 +734,10 @@ function endTurn(state: RailGameState): RailGameState {
   const rng = new Rng(next.rngState);
   const news: RailNews[] = [];
   operate(next, rng);
+  buildLines(next, rng, news);
   if (next.month === 6 || next.month === 12) closeHalf(next, news);
-  const scenario0 = getRailScenario(next.scenarioId);
+  checkSolvency(next, news);
+  const scenario0 = worldOf(next).scenario;
   defendLines(next, scenario0, news, (id, shares) => {
     const c = next.companies[id]!;
     const cost = fillPrice(c, shares, 'buy') * shares;

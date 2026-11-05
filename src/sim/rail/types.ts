@@ -28,6 +28,8 @@ export interface City {
   west?: boolean;
   /** Reached by boat in open season: the lakes, the Erie Canal, the Hudson, or the Ohio and Mississippi. */
   water?: 'lakes' | 'canal' | 'river' | 'ohio';
+  /** In the Alleghenies or the Southern Tier hills, where track costs more to build. */
+  hilly?: boolean;
 }
 
 /** A stretch of track between two cities on one railroad. */

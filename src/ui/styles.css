@@ -258,3 +258,15 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .desk-row { display: grid; grid-template-columns: 7em 1fr; gap: 8px; align-items: center; font-size: 0.88rem; margin-top: 8px; }
 .desk-row select { font: inherit; font-size: 0.85rem; padding: 3px; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 3px; min-width: 0; }
 .president p { margin: 4px 0 0; }
+
+/* Building and finance */
+.finance, .build { margin-top: 10px; }
+.finance .facts { margin-bottom: 4px; }
+.finance button.secondary, .build button.secondary, .found button.secondary { width: 100%; margin-top: 6px; }
+.projects li { margin-bottom: 8px; }
+.project-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.progress { height: 8px; border: 1px solid var(--ink); border-radius: 2px; background: var(--paper); overflow: hidden; margin: 4px 0 2px; }
+.progress span { display: block; height: 100%; background: #c2410c; }
+.desk-row input { font: inherit; font-size: 0.85rem; padding: 3px 5px; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 3px; min-width: 0; }
+.receiver { border-left: 3px solid currentColor; padding-left: 8px; }
+.project-line { pointer-events: none; }

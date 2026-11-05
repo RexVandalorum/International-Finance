@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { citiesServed, doubleTrackMiles, neighbours, railroadsAt, routeMiles, type Network } from '../../sim/rail/network';
 import type { RevenueSource } from '../../sim/rail/operations';
-import { earningsPerShare, MONTH_NAMES, operatingRatio, trailing, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { earningsPerShare, MONTH_NAMES, PAR, operatingRatio, trailing, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { ControlPanel } from './ControlPanel';
 import { FREIGHT_LABEL, VOLUME_SCALE } from '../../sim/rail/traffic';
 import type { Freight } from '../../sim/rail/types';
@@ -31,8 +31,8 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
         <Facts rows={[
           ['Railroads', String(network.scenario.railroads.length)],
           ['Miles of track', network.scenario.railroads.reduce((s, r) => s + routeMiles(r), 0).toLocaleString('en-US')],
-          ['Capital in stock', formatDollars(network.scenario.railroads.reduce((s, r) => s + r.stock, 0))],
-          ['Capital in bonds', formatDollars(network.scenario.railroads.reduce((s, r) => s + r.bonds, 0))],
+          ['Capital in stock', formatDollars(network.scenario.railroads.reduce((s, r) => s + game.companies[r.id]!.shares * PAR, 0))],
+          ['Capital in bonds', formatDollars(network.scenario.railroads.reduce((s, r) => s + game.companies[r.id]!.bonds, 0))],
         ]} />
         <p className="quiet small">{network.scenario.sourceNote}</p>
       </section>
@@ -108,7 +108,9 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
     );
   }
 
-  const rr = network.railroads.get(selection.id)!;
+  const rr = network.railroads.get(selection.id);
+  if (!rr) return null;
+  const company = game.companies[rr.id]!;
   const miles = routeMiles(rr);
   const controller = ctl(rr.id);
   const baron = network.scenario.barons.find((b) => b.id === controller);
@@ -132,11 +134,13 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
         ['Miles of road', miles.toLocaleString('en-US')],
         ['Double track', `${doubleTrackMiles(rr).toLocaleString('en-US')} miles`],
         ['Gauge', GAUGE_LABEL[rr.gauge]],
-        ['Capital stock', formatDollars(rr.stock)],
-        ['Bonded debt', formatDollars(rr.bonds)],
-        ['Capital per mile', formatDollars((rr.stock + rr.bonds) / miles)],
+        ['Capital stock', formatDollars(company.shares * PAR)],
+        ['Bonded debt', formatDollars(company.bonds)],
+        [company.treasury < 0 ? 'Floating debt' : 'Cash in the treasury', <span className={company.treasury < 0 ? 'down' : ''}>{formatDollars(Math.abs(company.treasury))}</span>],
+        ['Capital per mile', miles > 0 ? formatDollars((company.shares * PAR + company.bonds) / miles) : 'No track yet'],
       ]} />
       <h3>Track</h3>
+      {rr.segments.length === 0 && <p className="quiet small">None laid yet.</p>}
       <ul className="plain">
         {rr.segments.map((s) => (
           <li key={`${s.from}-${s.to}`}>

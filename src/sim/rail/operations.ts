@@ -100,6 +100,8 @@ export interface OperateInput {
   costMultiplier?: Record<string, number>;
   /** Track upkeep spending for each railroad against the usual. */
   upkeepMultiplier?: Record<string, number>;
+  /** Interest owed this month by each railroad, when it differs from 7% on its bonds. */
+  interest?: Record<string, number>;
 }
 
 /** One month of operations across the whole network. */
@@ -156,13 +158,14 @@ export function operateMonth(input: OperateInput): MonthTraffic {
   for (const rr of network.scenario.railroads) {
     const res = results[rr.id]!;
     const miles = routeMiles(rr);
-    const avgGrowth = citiesServed(rr).reduce((s, id) => s + growth(id), 0) / citiesServed(rr).length;
+    const served = citiesServed(rr);
+    const avgGrowth = served.length ? served.reduce((s, id) => s + growth(id), 0) / served.length : 1;
     res.revenue.local = (miles * localRevenuePerMile(network, rr) * economy * avgGrowth) / 12;
     res.runningCost += res.revenue.local * LOCAL_COST_RATIO * (rr.costFactor ?? 1) * costMult(rr.id) * costLevel;
     res.upkeep = (rr.segments.reduce((s, seg) => s + seg.miles * (UPKEEP_PER_MILE + (seg.double ? UPKEEP_DOUBLE : 0)), 0) * costLevel * upkeepMult(rr.id)) / 12;
     res.gross = FREIGHTS.reduce((s, f) => s + res.revenue[f], 0) + res.revenue.local;
     res.expenses = res.runningCost + res.upkeep;
-    res.interest = (rr.bonds * BOND_INTEREST) / 12;
+    res.interest = input.interest?.[rr.id] ?? (rr.bonds * BOND_INTEREST) / 12;
     res.net = res.gross - res.expenses - res.interest;
     topFlows[rr.id] = [...carried[rr.id]!.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 6);
   }

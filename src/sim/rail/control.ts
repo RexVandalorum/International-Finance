@@ -98,7 +98,7 @@ export function countVotes(state: RailGameState, id: string): VoteCount {
 
 export function canStand(state: RailGameState, id: string): boolean {
   const c = state.companies[id];
-  if (!c || c.controller === PLAYER || c.challenge || state.finished) return false;
+  if (!c || c.controller === PLAYER || c.challenge || c.receivership > 0 || state.finished) return false;
   return (state.holdings[id] ?? 0) >= c.shares * MIN_STAKE_TO_STAND && state.cash >= STAND_COST;
 }
 
@@ -113,7 +113,7 @@ export function canCanvass(state: RailGameState, id: string): boolean {
 
 export function canTakeControl(state: RailGameState, id: string): boolean {
   const c = state.companies[id];
-  return !!c && c.controller !== PLAYER && !state.finished && (state.holdings[id] ?? 0) > c.shares / 2;
+  return !!c && c.controller !== PLAYER && c.receivership === 0 && !state.finished && (state.holdings[id] ?? 0) > c.shares / 2;
 }
 
 /** Name of whoever controls a line, for the news. */
@@ -132,7 +132,8 @@ export function controlledBy(state: RailGameState, who: string): string[] {
 export function holdMeetings(state: RailGameState, scenario: RailScenario, news: RailNews[]): void {
   for (const rr of scenario.railroads) {
     const c = state.companies[rr.id]!;
-    if (c.meetingMonth !== state.month) continue;
+    // A receiver answers to the court, not the shareholders.
+    if (c.meetingMonth !== state.month || c.receivership > 0) continue;
     const votes = countVotes(state, rr.id);
     if (c.controller === PLAYER) {
       if (votes.winner === 'challenger') {

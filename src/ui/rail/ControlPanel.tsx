@@ -5,6 +5,7 @@ import {
 import type { Network } from '../../sim/rail/network';
 import { MONTH_NAMES, RATE_RANGE, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { formatDollars, formatPct } from '../format';
+import { BuildDesk, FinanceDesk } from './FinanceDesk';
 import { baronColor, PLAYER_COLOR } from './selection';
 
 interface Props {
@@ -80,8 +81,14 @@ export function ControlPanel({ network, game, railroad, act }: Props) {
         <span>{challengerName}{!isMine && !c.challenge ? ' (no slate yet)' : ''}: {Math.round(votes.challenger).toLocaleString('en-US')}</span>
       </p>
 
-      {isMine ? (
-        <PresidentDesk game={game} railroad={railroad} act={act} />
+      {c.receivership > 0 ? (
+        <p className="small down receiver">In the hands of a receiver for {c.receivership} more month{c.receivership === 1 ? '' : 's'}. No dividends, no meetings, and no deals until the court reorganises the company.</p>
+      ) : isMine ? (
+        <>
+          <PresidentDesk game={game} railroad={railroad} act={act} />
+          <FinanceDesk network={network} game={game} railroad={railroad} act={act} />
+          <BuildDesk network={network} game={game} railroad={railroad} act={act} />
+        </>
       ) : (
         <div className="control-actions">
           {canTakeControl(game, railroad) && (

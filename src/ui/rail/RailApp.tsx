@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { findRoute, routeMiles } from '../../sim/rail/network';
-import { navigationOpen, networkFor, newRailGame, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
+import { navigationOpen, networkFor, newRailGame, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { formatDate, formatDollars } from '../format';
 import { Sparkline } from '../Sparkline';
 import { RailDetail, Swatch } from './RailDetail';
 import { RailMap, type MapMode } from './RailMap';
+import { FoundCompany } from './FinanceDesk';
 import { ShareList } from './ShareList';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import { baronColor, INDEPENDENT_COLOR, PLAYER_COLOR, type Controllers, type Selection } from './selection';
 
 const SCENARIO_ID = 'trunk-lines-1865';
-const SAVE_KEY = 'international-finance:rail:v2';
-const { network } = networkFor(SCENARIO_ID);
+const SAVE_KEY = 'international-finance:rail:v3';
+/** The network as the game opens: its cities and barons don't change. */
+const { network: baseNetwork } = networkFor(SCENARIO_ID);
 
 function loadSave(): RailGameState | null {
   try {
@@ -34,14 +36,15 @@ const freshGame = () => newRailGame(SCENARIO_ID, Math.floor(Math.random() * 2 **
 
 /** The railroad empire desk: the network, the share list and the month's news. */
 export function RailApp() {
-  const scenario = network.scenario;
   const [game, setGame] = useState<RailGameState>(() => loadSave() ?? freshGame());
+  const { network } = worldOf(game);
+  const scenario = network.scenario;
   const [selection, setSelection] = useState<Selection>(null);
   const [mapMode, setMapMode] = useState<MapMode>('control');
   const [newsView, setNewsView] = useState<'month' | 'archive'>('month');
   const [routeFrom, setRouteFrom] = useState('');
   const [routeTo, setRouteTo] = useState('');
-  const route = useMemo(() => (routeFrom && routeTo ? findRoute(network, routeFrom, routeTo) : null), [routeFrom, routeTo]);
+  const route = useMemo(() => (routeFrom && routeTo ? findRoute(network, routeFrom, routeTo) : null), [network, routeFrom, routeTo]);
 
   useEffect(() => writeSave(game), [game]);
   const act = (a: RailAction) => setGame((g) => railStep(g, a));
@@ -85,7 +88,7 @@ export function RailApp() {
                 <button className={mapMode === 'traffic' ? 'active' : ''} onClick={() => setMapMode('traffic')}>Traffic</button>
               </div>
             </div>
-            <RailMap network={network} selection={selection} route={route} onSelect={setSelection} mode={mapMode} density={game.density} controllers={controllers} />
+            <RailMap network={network} selection={selection} route={route} onSelect={setSelection} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} />
             {mapMode === 'control' ? <MapKey /> : <p className="quiet small map-note">Line width shows the tons and passengers each stretch carried last month. Through freight shifts to the boats from April to November.</p>}
           </section>
           <ShareList network={network} game={game} act={act} selection={selection} onSelect={setSelection} />
@@ -123,6 +126,7 @@ export function RailApp() {
             </div>
           </section>
           <RailDetail network={network} game={game} selection={selection} onSelect={setSelection} act={act} />
+          <FoundCompany game={game} act={act} onFounded={(id) => setSelection({ kind: 'railroad', id })} />
           <section className="panel route-finder" aria-labelledby="route-title">
             <h2 id="route-title">Ship a carload</h2>
             <p className="quiet small">The cheapest way through, counting each change of company and each break of gauge.</p>
@@ -176,7 +180,7 @@ export function RailApp() {
 }
 
 function CitySelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const sorted = [...network.scenario.cities].sort((a, b) => a.name.localeCompare(b.name));
+  const sorted = [...baseNetwork.scenario.cities].sort((a, b) => a.name.localeCompare(b.name));
   return (
     <select value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="">Choose a city</option>
@@ -188,7 +192,7 @@ function CitySelect({ value, onChange }: { value: string; onChange: (v: string) 
 function MapKey() {
   return (
     <ul className="map-key" aria-label="Map key">
-      {network.scenario.barons.filter((b) => !b.arrives).map((b) => (
+      {baseNetwork.scenario.barons.filter((b) => !b.arrives).map((b) => (
         <li key={b.id}><Swatch color={b.color} />{b.name.split(' ').slice(-1)[0]}</li>
       ))}
       <li><Swatch color={PLAYER_COLOR} />You</li>
@@ -198,7 +202,7 @@ function MapKey() {
   );
 }
 
-const NEWS_LABEL: Record<RailNews['kind'], string> = { season: 'The season', dividend: 'Dividends', market: 'Trade', report: 'Notes', control: 'The boardroom' };
+const NEWS_LABEL: Record<RailNews['kind'], string> = { season: 'The season', dividend: 'Dividends', market: 'Trade', report: 'Notes', control: 'The boardroom', building: 'Construction', finance: 'The money market' };
 
 function RailNewsList({ items }: { items: RailNews[] }) {
   if (!items.length) return <p className="quiet">Nothing of note on the lines this month.</p>;
