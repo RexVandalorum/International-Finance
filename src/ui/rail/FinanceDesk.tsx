@@ -1,5 +1,9 @@
 import { useState } from 'react';
-import { BOND_COMMISSION, CHARTER_COST, CHARTER_MONTHS, CHARTER_ODDS, CONTRACTOR_CREDIT, MAX_STOCK_ISSUE, MIN_FOUNDING_CAPITAL, STOCK_ISSUE_DISCOUNT, survey, surveyProblem } from '../../sim/rail/building';
+import {
+  BOND_COMMISSION, buildPace, CHARTER_COST, CHARTER_MONTHS, CHARTER_ODDS, CONTRACTOR_BOND_RATE, CONTRACTOR_CREDIT, CONTRACTOR_STOCK_PRICE, contractorById,
+  CONTRACTORS, DEFAULT_SPEC, MAX_STOCK_ISSUE, MIN_FOUNDING_CAPITAL, PAYMENT_PREMIUM, QUALITY, specProblem, STEEL_YEAR, steelPremium, STOCK_ISSUE_DISCOUNT,
+  survey, surveyProblem, type BuildQuality, type BuildSpec, type Contractor, type Payment, type Project,
+} from '../../sim/rail/building';
 import type { Network } from '../../sim/rail/network';
 import { DARK_ARTS, darkArtProblem } from '../../sim/rail/darkArts';
 import {
@@ -85,9 +89,12 @@ export function BuildDesk({ network, game, railroad, act }: Props) {
   const c = game.companies[railroad]!;
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [spec, setSpec] = useState<BuildSpec>(DEFAULT_SPEC);
   const projects = game.projects.filter((p) => p.railroad === railroad);
-  const problem = from || to ? surveyProblem(network, rr, game.projects, from, to) : null;
-  const s = from && to && !problem ? survey(network, from, to) : null;
+  const problem = (from || to ? surveyProblem(network, rr, game.projects, from, to) : null)
+    ?? specProblem(spec, game.year)
+    ?? (spec.payment === 'stock' && c.shares === 0 ? 'The company has no shares to pay in.' : null);
+  const s = from && to && !problem ? survey(network, from, to, spec, game.year) : null;
   const served = new Set(rr.segments.flatMap((seg) => [seg.from, seg.to]));
   const cities = [...network.scenario.cities].sort((a, b) => a.name.localeCompare(b.name));
   const name = (id: string) => network.cities.get(id)!.name;
@@ -105,6 +112,7 @@ export function BuildDesk({ network, game, railroad, act }: Props) {
                 <span>{name(p.from)} to {name(p.to)}<span className="quiet">, {p.miles} miles</span></span>
                 <button className="link small" onClick={() => act({ type: 'halt', project: p.id })}>{p.stage === 'charter' ? 'Withdraw' : 'Halt work'}</button>
               </div>
+              <ProjectNote p={p} />
               {p.stage === 'charter' ? (
                 <>
                   <p className="quiet small">
@@ -135,7 +143,7 @@ export function BuildDesk({ network, game, railroad, act }: Props) {
       )}
       {left > 0 && (
         <p className="small">
-          Still to pay for: {formatDollars(left)}. The contractors will carry you to about {formatDollars(credit)} of floating debt and then stop.
+          Still to pay for: {formatDollars(left)}.{projects.some((p) => (p.spec?.payment ?? 'cash') === 'cash') ? ` Contractors paid in cash will carry you to about ${formatDollars(credit)} of floating debt and then stop.` : ' The contractors are taking paper, so they ask no credit.'}
         </p>
       )}
       <div className="route-pickers">
@@ -152,19 +160,101 @@ export function BuildDesk({ network, game, railroad, act }: Props) {
           </select>
         </label>
       </div>
+      <ContractForm spec={spec} setSpec={setSpec} year={game.year} />
       {problem && (from && to) && <p className="small down">{problem}</p>}
       {s && (
         <p className="small">
-          The surveyors make it <strong>{s.miles} miles</strong>{s.hilly ? ' through hill country' : ''}, costing about <strong>{formatDollars(s.cost)}</strong> and {s.months} months to build at 10 miles a month.
+          The surveyors make it <strong>{s.miles} miles</strong>{s.hilly ? ' through hill country' : ''}. {contractorById(spec.contractor).name} bid <strong>{formatDollars(s.cost)}</strong> and {s.months} months, at {Math.round(buildPace(spec))} miles a month.
         </p>
       )}
-      <button className="secondary" disabled={!s} onClick={() => { act({ type: 'charter', railroad, from, to }); setFrom(''); setTo(''); }}>
+      <button className="secondary" disabled={!s} onClick={() => { act({ type: 'charter', railroad, from, to, spec }); setFrom(''); setTo(''); }}>
         Apply for a charter ({formatDollars(CHARTER_COST)})
       </button>
       <p className="quiet small">
         The legislature votes after {CHARTER_MONTHS} months and passes about {Math.round(CHARTER_ODDS * 4)} charters in 4. {served.size > 0 ? 'A new line must start from a city the railroad reaches (marked ·).' : 'A new company can start anywhere.'}
       </p>
     </div>
+  );
+}
+
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+function honestyWord(h: number): string {
+  if (h >= 0.9) return 'honest as the day';
+  if (h >= 0.8) return 'straight enough';
+  if (h >= 0.6) return 'keeps its own books';
+  return 'pads every bill';
+}
+
+function contractorTerms(k: Contractor): string {
+  const price = k.price === 1 ? 'usual prices' : k.price > 1 ? `${pct(k.price - 1)} dearer` : `${pct(1 - k.price)} cheaper`;
+  const pace = `${Math.round(10 * k.pace)} miles a month`;
+  const hills = k.hills < 1 ? ', half the hill premium' : k.hills > 1 ? ', slow in the hills' : '';
+  return `${price}, ${pace}${hills}, ${honestyWord(k.honesty)}`;
+}
+
+/** How a project is being built, in a few words. */
+export function specSummary(spec: BuildSpec | undefined): string {
+  const s = spec ?? DEFAULT_SPEC;
+  const parts = [contractorById(s.contractor).name, QUALITY[s.quality].label.toLowerCase()];
+  if (s.double) parts.push('double track');
+  parts.push(s.rail === 'steel' ? 'steel rails' : 'iron rails');
+  if (s.towns) parts.push('through the towns');
+  if (s.payment !== 'cash') parts.push(`paid in ${s.payment}`);
+  return parts.join(', ');
+}
+
+/** Contractor, payment and standard for a new line. */
+function ContractForm({ spec, setSpec, year }: { spec: BuildSpec; setSpec: (s: BuildSpec) => void; year: number }) {
+  const k = contractorById(spec.contractor);
+  const set = <K extends keyof BuildSpec>(key: K, v: BuildSpec[K]) => setSpec({ ...spec, [key]: v });
+  const steel = year >= STEEL_YEAR;
+  return (
+    <fieldset className="contract">
+      <legend>The contract</legend>
+      <label className="span">Contractor
+        <select value={spec.contractor} onChange={(e) => set('contractor', e.target.value)}>
+          {CONTRACTORS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+      </label>
+      <p className="quiet small span">{k.blurb} <em>{contractorTerms(k)}.</em></p>
+      <label className="span">Paid in
+        <select value={spec.payment} onChange={(e) => set('payment', e.target.value as Payment)}>
+          <option value="cash">Cash from the treasury</option>
+          <option value="bonds">Bonds at par, {pct(CONTRACTOR_BOND_RATE)} interest (+{pct(PAYMENT_PREMIUM.bonds - 1)})</option>
+          <option value="stock">New stock at {pct(CONTRACTOR_STOCK_PRICE)} of market (+{pct(PAYMENT_PREMIUM.stock - 1)})</option>
+        </select>
+      </label>
+      <label>Standard
+        <select value={spec.quality} onChange={(e) => set('quality', e.target.value as BuildQuality)}>
+          {(Object.keys(QUALITY) as BuildQuality[]).map((q) => <option key={q} value={q}>{QUALITY[q].label}</option>)}
+        </select>
+      </label>
+      <label>Rails
+        <select value={spec.rail} onChange={(e) => set('rail', e.target.value as BuildSpec['rail'])}>
+          <option value="iron">Iron</option>
+          <option value="steel" disabled={!steel}>{steel ? `Bessemer steel (+${pct(steelPremium(year))})` : `Bessemer steel (from ${STEEL_YEAR})`}</option>
+        </select>
+      </label>
+      <p className="quiet small span">{QUALITY[spec.quality].text}</p>
+      <div className="checks span">
+        <label><input type="checkbox" checked={spec.double} onChange={(e) => set('double', e.target.checked)} /> Double track</label>
+        <label><input type="checkbox" checked={spec.towns} onChange={(e) => set('towns', e.target.checked)} /> Through the towns</label>
+      </div>
+      <p className="quiet small span">
+        {spec.rail === 'steel' ? 'Steel rails outlast iron three times over and cut track upkeep. ' : ''}
+        {spec.double ? 'A second track costs more and is slower to lay, but trains no longer wait on sidings. ' : ''}
+        {spec.towns ? 'Bending through the towns adds miles but brings in local business. ' : ''}
+      </p>
+    </fieldset>
+  );
+}
+
+function ProjectNote({ p }: { p: Project }) {
+  return (
+    <p className="quiet small">
+      {specSummary(p.spec)}.{p.padded ? <span className="down"> Extras billed so far: {formatDollars(p.padded)}.</span> : null}
+    </p>
   );
 }
 
