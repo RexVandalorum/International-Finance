@@ -273,6 +273,11 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .contract .checks { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.85rem; }
 .contract .checks label { display: flex; gap: 6px; align-items: center; }
 .shell button.secondary { width: 100%; margin-top: 6px; }
+.holder { margin: -2px 0 2px; color: var(--accent); font-style: italic; }
+.executives .post { padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.executives .post p { margin: 2px 0 0; }
+.executives summary { cursor: pointer; }
+.candidates li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 4px 0; }
 .project-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .progress { height: 8px; border: 1px solid var(--ink); border-radius: 2px; background: var(--paper); overflow: hidden; margin: 4px 0 2px; }
 .progress span { display: block; height: 100%; background: #c2410c; }
@@ -354,3 +359,8 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
   .with-detail .zoom { right: 14px; }
   .map-chrome .map-key { font-size: 0.7rem; }
 }
+
+.legislature { padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.legislature p { margin: 2px 0; }
+.legislature p:empty { display: none; }
+.legislatures h3 { margin-top: 12px; }

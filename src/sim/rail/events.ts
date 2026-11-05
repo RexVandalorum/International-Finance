@@ -1,5 +1,6 @@
 import type { Rng } from '../rng';
 import { PLAYER } from './control';
+import { wreckFactor } from './executives';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 
 // The world outside the boardroom: the 1865–1880 timeline of panics, fires
@@ -80,6 +81,14 @@ const TIMELINE: TimelineEvent[] = [
     },
   },
   {
+    id: 'tariff-cut', year: 1872, month: 6,
+    run: (s, news) => {
+      if (s.tariff === 'reduced') return;
+      s.tariff = 'reduced';
+      news.push({ kind: 'politics', text: 'Congress cuts the tariff by a tenth, iron included. New track costs a little less.' });
+    },
+  },
+  {
     id: 'credit-mobilier', year: 1872, month: 9,
     run: (s, news) => {
       s.market *= 0.95;
@@ -102,6 +111,14 @@ const TIMELINE: TimelineEvent[] = [
     run: (s, news) => {
       for (const c of Object.values(s.companies)) if (c.controller !== PLAYER) c.wages = 'cut';
       news.push({ kind: 'event', text: 'The trunk lines cut wages by a tenth to meet the depression. The brakemen and firemen grumble, but there are men waiting for every job.' });
+    },
+  },
+  {
+    id: 'tariff-restored', year: 1875, month: 3,
+    run: (s, news) => {
+      if (s.tariff === 'war') return;
+      s.tariff = 'war';
+      news.push({ kind: 'politics', text: 'With the Treasury short of revenue in the depression, Congress restores the duties it cut in 1872. Iron is dear again.' });
     },
   },
   {
@@ -159,7 +176,7 @@ export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): voi
       c.strike = 2 + Math.floor(rng.next() * 3);
       news.push({ kind: 'event', text: `The men strike on your ${rr.short} over the wage cut. Trains are stopped all along the line.` });
     }
-    if (rr.segments.length && rng.chance(wreckChance(c.condition))) {
+    if (rr.segments.length && rng.chance(wreckChance(c.condition) * wreckFactor(c))) {
       const cost = Math.round((50_000 + rng.next() * 100_000) / 1000) * 1000;
       c.treasury -= cost;
       const seg = rr.segments[Math.floor(rng.next() * rr.segments.length)]!;

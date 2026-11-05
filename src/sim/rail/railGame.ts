@@ -12,6 +12,11 @@ import { buildNetwork, doubleTrackMiles, routeMiles, type Network } from './netw
 import { rivalMeetings, rivalsMonth, type Pool, type Raid } from './rivals';
 import { applyDarkArt, charterOddsPenalty, COOK_FACTOR, notorietyPremium, reckoning, rivalTricks, type DarkArt } from './darkArts';
 import { accidents, strikeEffect, timeline, WAGE_CUT_SAVING } from './events';
+import { aidFor, applyPolitics, charterMoodBonus, newLegislatures, owned, politicsMonth, rateCap, TARIFF_FACTOR, type Legislature, type Tariff } from './politics';
+import {
+  candidates, constructionFactor, executivesMonth, overrule, POST_LABEL, POST_LEVERS, POSTS, runningCostFactor, safetyUpkeep, serviceFactor, SEVERANCE, treasurerDiscount,
+  type Executive, type Lever, type Post, type RollingStock, type Safety,
+} from './executives';
 import { CONGRESS_COST, congressProblem, SHELL_COST, shellActive, shellMonth, shellProblem, takeMargin, type Shell } from './shell';
 import { BOND_INTEREST, operateMonth, type CarriedFlow, type MonthResult } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
@@ -167,6 +172,14 @@ export interface CompanyState {
   cooked?: number;
   /** Wages against the going rate. */
   wages?: 'standard' | 'cut';
+  /** Cars and engines on hand. Normal when missing. */
+  stock?: RollingStock;
+  /** Brakes and signals. Standard when missing. */
+  safety?: Safety;
+  /** Executives you have hired, by post. */
+  execs?: Partial<Record<Post, Executive>>;
+  /** Levers you have taken back from the executive who holds them. */
+  overrides?: Lever[];
   /** Months left of a strike that stops the trains. */
   strike?: number;
   /** A court order barring someone's shares from voting or buying. */
@@ -176,7 +189,7 @@ export interface CompanyState {
 }
 
 export interface RailNews {
-  kind: 'season' | 'dividend' | 'market' | 'report' | 'control' | 'building' | 'finance' | 'rivals' | 'pool' | 'event' | 'scandal';
+  kind: 'season' | 'dividend' | 'market' | 'report' | 'control' | 'building' | 'finance' | 'rivals' | 'pool' | 'event' | 'scandal' | 'politics';
   text: string;
 }
 
@@ -209,6 +222,10 @@ export interface RailGameState {
   built: BuiltSegment[];
   /** Your construction company, once organized. */
   shell?: Shell;
+  /** The state legislatures and Congress. */
+  legislatures: Record<string, Legislature>;
+  /** The duty on railroad iron. */
+  tariff: Tariff;
   /** Companies you have founded. */
   founded: Railroad[];
   /** Counter for project and company ids. */
@@ -238,6 +255,14 @@ export type RailAction =
   | { type: 'setPayout'; railroad: string; payout: number }
   | { type: 'charter'; railroad: string; from: string; to: string; spec?: BuildSpec }
   | { type: 'organizeShell'; name: string }
+  | { type: 'lobby'; legislature: string }
+  | { type: 'buyLegislature'; legislature: string }
+  | { type: 'lobbyTariff' }
+  | { type: 'setStock'; railroad: string; stock: RollingStock }
+  | { type: 'setSafety'; railroad: string; safety: Safety }
+  | { type: 'hire'; railroad: string; post: Post; candidate: number }
+  | { type: 'fire'; railroad: string; post: Post }
+  | { type: 'handBack'; railroad: string; lever: Lever }
   | { type: 'shellCongress' }
   | { type: 'halt'; project: string }
   | { type: 'issueBonds'; railroad: string; amount: number }
@@ -319,7 +344,7 @@ export function bondTerms(state: RailGameState, railroad: string, amount: number
     buildingLeft: buildingLeft(state, railroad),
     constructionBonds: c.constructionBonds,
     crunch: state.creditCrunch > 0,
-    premium: c.controller === PLAYER ? notorietyPremium(state) : 0,
+    premium: c.controller === PLAYER ? notorietyPremium(state) - treasurerDiscount(c) : 0,
   });
 }
 
@@ -393,9 +418,10 @@ function operate(state: RailGameState, rng: Rng): void {
     economy: state.economy,
     noise: noise(rng),
     costLevel: state.costLevel,
-    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * (c.wages === 'cut' ? 1 - WAGE_CUT_SAVING : 1) * doubleTrackSaving(network.railroads.get(id)!)])),
+    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * (c.wages === 'cut' ? 1 - WAGE_CUT_SAVING : 1) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c)])),
     disruption: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, strikeEffect(c.strike)])),
-    upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, UPKEEP_FOR[c.maintenance]])),
+    service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c)])),
+    upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, UPKEEP_FOR[c.maintenance] * safetyUpkeep(c)])),
     interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (c.bondInterest + floatingDebt(c) * FLOATING_RATE) / 12])),
   });
   for (const [id, result] of Object.entries(traffic.results)) {
@@ -480,6 +506,12 @@ function moveConditions(state: RailGameState, rng: Rng, news: RailNews[]): void 
   }
 }
 
+/** You set a lever an executive holds: they may resign over it. */
+function noteOverrule(next: RailGameState, railroad: string, lever: Lever): void {
+  const quit = overrule(next.companies[railroad]!, lever);
+  if (quit) next.news.push({ kind: 'control', text: `${quit} resigns from the ${worldOf(next).network.railroads.get(railroad)!.short}. You have overruled once too often.` });
+}
+
 /** Double track saves running costs: no waiting on sidings for trains the other way. */
 export const DOUBLE_SAVING = 0.06;
 function doubleTrackSaving(rr: Railroad): number {
@@ -555,6 +587,11 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
       c.condition = (c.condition * oldMiles + built * p.miles) / (oldMiles + p.miles);
       state.built.push({ railroad: p.railroad, from: p.from, to: p.to, miles: p.miles, ...(spec.double ? { double: true } : {}), ...(spec.rail === 'steel' ? { rail: 'steel' as const } : {}), ...(spec.towns ? { towns: true } : {}) });
       news.push({ kind: 'building', text: `The ${rr.name} opens its line from ${name(p.from)} to ${name(p.to)}, ${p.miles} miles. The first trains run next month.` });
+      const aid = aidFor(state, p.from, p.to, p.miles);
+      if (aid > 0) {
+        c.treasury += aid;
+        if (mine) news.push({ kind: 'politics', text: `The towns along the new ${rr.short} line vote $${aid.toLocaleString('en-US')} in aid bonds, payable to the company.` });
+      }
     } else {
       keep.push(p);
     }
@@ -568,7 +605,9 @@ function charterOdds(state: RailGameState, p: Project): number {
   const mine = (p.owner ?? PLAYER) === PLAYER;
   if (p.bribed === 'pass') return p.contested ? 0.6 : 1;
   if (p.bribed === 'block') return 0.3; // the builder can still outbid you
-  let odds = CHARTER_ODDS;
+  // A legislature you own passes your charters and sits on everyone else's.
+  if (owned(state, p.from)) return mine ? (p.contested ? 0.6 : 1) : 0.15;
+  let odds = CHARTER_ODDS + charterMoodBonus(state, p.from);
   if (p.contested) odds *= 0.3;
   if (mine) odds -= charterOddsPenalty(state);
   return Math.max(0.05, odds);
@@ -643,6 +682,8 @@ export function newRailGame(scenarioId: string, seed: number): RailGameState {
     finished: false,
     projects: [],
     built: [],
+    legislatures: newLegislatures(),
+    tariff: 'war',
     founded: [],
     nextId: 1,
     pools: [],
@@ -759,9 +800,49 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       if (!canManage(state, action.railroad)) return state;
       const next = structuredClone(state);
       const nc = next.companies[action.railroad]!;
-      if (action.type === 'setRates') nc.rateIndex = Math.min(RATE_RANGE.max, Math.max(RATE_RANGE.min, action.index));
+      if (action.type === 'setRates') nc.rateIndex = Math.min(RATE_RANGE.max, rateCap(state, action.railroad), Math.max(RATE_RANGE.min, action.index));
       if (action.type === 'setMaintenance') nc.maintenance = action.policy;
       if (action.type === 'setPayout') nc.payout = Math.min(1, Math.max(0, action.payout));
+      noteOverrule(next, action.railroad, action.type === 'setRates' ? 'rates' : action.type === 'setMaintenance' ? 'maintenance' : 'payout');
+      return next;
+    }
+    case 'setStock':
+    case 'setSafety': {
+      if (!canManage(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      const nc = next.companies[action.railroad]!;
+      if (action.type === 'setStock') nc.stock = action.stock;
+      else nc.safety = action.safety;
+      noteOverrule(next, action.railroad, action.type === 'setStock' ? 'stock' : 'safety');
+      return next;
+    }
+    case 'hire': {
+      if (!canManage(state, action.railroad) || !POSTS.includes(action.post)) return state;
+      const e = candidates(state, action.railroad, action.post)[action.candidate];
+      if (!e || state.companies[action.railroad]!.execs?.[action.post]) return state;
+      const next = structuredClone(state);
+      const nc = next.companies[action.railroad]!;
+      nc.execs = { ...nc.execs, [action.post]: e };
+      nc.overrides = (nc.overrides ?? []).filter((l) => !POST_LEVERS[action.post].includes(l));
+      next.news.push({ kind: 'control', text: `${e.name} takes office as ${POST_LABEL[action.post].toLowerCase()} of the ${worldOf(state).network.railroads.get(action.railroad)!.short}, at $${e.salary.toLocaleString('en-US')} a year.` });
+      return next;
+    }
+    case 'fire': {
+      const e = state.companies[action.railroad]?.execs?.[action.post];
+      if (!e || !canManage(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      const nc = next.companies[action.railroad]!;
+      nc.treasury -= e.salary * SEVERANCE;
+      delete nc.execs![action.post];
+      nc.overrides = (nc.overrides ?? []).filter((l) => !POST_LEVERS[action.post].includes(l));
+      return next;
+    }
+    case 'handBack': {
+      const c = state.companies[action.railroad];
+      if (!c || !canManage(state, action.railroad) || !(c.overrides ?? []).includes(action.lever)) return state;
+      const next = structuredClone(state);
+      const nc = next.companies[action.railroad]!;
+      nc.overrides = nc.overrides!.filter((l) => l !== action.lever);
       return next;
     }
     case 'charter': {
@@ -773,10 +854,21 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       if (specProblem(spec, state.year)) return state;
       if (spec.contractor === 'shell' && !shellActive(state)) return state;
       if (spec.payment === 'stock' && state.companies[action.railroad]!.shares === 0) return state;
-      const s = survey(network, action.from, action.to, spec, state.year)!;
+      const s0 = survey(network, action.from, action.to, spec, state.year)!;
+      const s = { ...s0, cost: Math.round((s0.cost * constructionFactor(state.companies[action.railroad]!) * TARIFF_FACTOR[state.tariff ?? 'war']) / 1000) * 1000 };
       const next = structuredClone(state);
       next.companies[action.railroad]!.treasury -= CHARTER_COST;
       next.projects.push({ id: `p${next.nextId++}`, railroad: action.railroad, owner: PLAYER, from: action.from, to: action.to, miles: s.miles, cost: s.cost, spent: 0, stage: 'charter', monthsLeft: CHARTER_MONTHS, spec });
+      return next;
+    }
+    case 'lobby':
+    case 'buyLegislature':
+    case 'lobbyTariff': {
+      const next = structuredClone(state);
+      const rng = new Rng(next.rngState);
+      const ok = applyPolitics(next, action.type === 'lobby' ? 'lobby' : action.type === 'buyLegislature' ? 'buy' : 'tariff', action.type === 'lobbyTariff' ? '' : action.legislature, rng);
+      if (!ok) return state;
+      next.rngState = rng.state;
       return next;
     }
     case 'organizeShell': {
@@ -877,6 +969,7 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       const next = structuredClone(state);
       const c = next.companies[action.railroad]!;
       c.wages = action.wages;
+      noteOverrule(next, action.railroad, 'wages');
       if (action.wages === 'standard' && c.strike) {
         c.strike = 0;
         next.news.push({ kind: 'event', text: `You restore the old wages on the ${worldOf(state).network.railroads.get(action.railroad)!.short} and the men go back to work.` });
@@ -905,6 +998,8 @@ function endTurn(state: RailGameState): RailGameState {
   const next = structuredClone(state);
   const rng = new Rng(next.rngState);
   const news: RailNews[] = [];
+  executivesMonth(next, Object.fromEntries(worldOf(next).scenario.railroads.map((r) => [r.id, r.short])), next.news);
+  politicsMonth(next, next.news);
   operate(next, rng);
   timeline(next, news);
   accidents(next, rng, news);
