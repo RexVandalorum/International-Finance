@@ -272,6 +272,7 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .contract .span:empty { display: none; }
 .contract .checks { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.85rem; }
 .contract .checks label { display: flex; gap: 6px; align-items: center; }
+.shell button.secondary { width: 100%; margin-top: 6px; }
 .project-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .progress { height: 8px; border: 1px solid var(--ink); border-radius: 2px; background: var(--paper); overflow: hidden; margin: 4px 0 2px; }
 .progress span { display: block; height: 100%; background: #c2410c; }
