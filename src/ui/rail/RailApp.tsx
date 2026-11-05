@@ -5,7 +5,7 @@ import { formatDate, formatDollars } from '../format';
 import { Sparkline } from '../Sparkline';
 import { RailDetail, Swatch } from './RailDetail';
 import { RailMap, type MapMode } from './RailMap';
-import { FoundCompany } from './FinanceDesk';
+import { FoundCompany, ShellPanel } from './FinanceDesk';
 import { PoolsPanel } from './PoolsPanel';
 import { charterOddsPenalty, loyaltyPenalty, notorietyPremium, notorietyWord } from '../../sim/rail/darkArts';
 import { baronActive, baronActivity } from '../../sim/rail/rivals';
@@ -215,6 +215,7 @@ function ConstructionDrawer({ network, game, act, onSelect }: { network: ReturnT
         )}
       </section>
       <FoundCompany game={game} act={act} onFounded={(id) => onSelect({ kind: 'railroad', id })} />
+      <ShellPanel game={game} act={act} />
     </>
   );
 }

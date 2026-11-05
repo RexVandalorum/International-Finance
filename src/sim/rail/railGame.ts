@@ -12,6 +12,7 @@ import { buildNetwork, doubleTrackMiles, routeMiles, type Network } from './netw
 import { rivalMeetings, rivalsMonth, type Pool, type Raid } from './rivals';
 import { applyDarkArt, charterOddsPenalty, COOK_FACTOR, notorietyPremium, reckoning, rivalTricks, type DarkArt } from './darkArts';
 import { accidents, strikeEffect, timeline, WAGE_CUT_SAVING } from './events';
+import { CONGRESS_COST, congressProblem, SHELL_COST, shellActive, shellMonth, shellProblem, takeMargin, type Shell } from './shell';
 import { BOND_INTEREST, operateMonth, type CarriedFlow, type MonthResult } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { buildFlows, FREIGHTS, waterOpen, type Flow, type Rates } from './traffic';
@@ -206,6 +207,8 @@ export interface RailGameState {
   projects: Project[];
   /** Track opened since the game began. */
   built: BuiltSegment[];
+  /** Your construction company, once organized. */
+  shell?: Shell;
   /** Companies you have founded. */
   founded: Railroad[];
   /** Counter for project and company ids. */
@@ -234,6 +237,8 @@ export type RailAction =
   | { type: 'setMaintenance'; railroad: string; policy: Maintenance }
   | { type: 'setPayout'; railroad: string; payout: number }
   | { type: 'charter'; railroad: string; from: string; to: string; spec?: BuildSpec }
+  | { type: 'organizeShell'; name: string }
+  | { type: 'shellCongress' }
   | { type: 'halt'; project: string }
   | { type: 'issueBonds'; railroad: string; amount: number }
   | { type: 'issueStock'; railroad: string; shares: number }
@@ -541,6 +546,7 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
     p.stalled = false;
     p.spent += spend;
     payContractor(c, spec.payment, spend);
+    if (spec.contractor === 'shell' && mine) takeMargin(state, p, spend);
     c.invested += spend;
     if (p.spent >= p.cost) {
       // The new track joins the line in the state it was built to.
@@ -765,11 +771,26 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       if (surveyProblem(network, rr, state.projects, action.from, action.to)) return state;
       const spec = { ...DEFAULT_SPEC, ...action.spec };
       if (specProblem(spec, state.year)) return state;
+      if (spec.contractor === 'shell' && !shellActive(state)) return state;
       if (spec.payment === 'stock' && state.companies[action.railroad]!.shares === 0) return state;
       const s = survey(network, action.from, action.to, spec, state.year)!;
       const next = structuredClone(state);
       next.companies[action.railroad]!.treasury -= CHARTER_COST;
       next.projects.push({ id: `p${next.nextId++}`, railroad: action.railroad, owner: PLAYER, from: action.from, to: action.to, miles: s.miles, cost: s.cost, spent: 0, stage: 'charter', monthsLeft: CHARTER_MONTHS, spec });
+      return next;
+    }
+    case 'organizeShell': {
+      if (shellProblem(state, action.name)) return state;
+      const next = structuredClone(state);
+      next.cash -= SHELL_COST;
+      next.shell = { name: action.name.trim().slice(0, 48), founded: state.year, profits: 0, skimmed: {}, exposure: 0, congress: false };
+      return next;
+    }
+    case 'shellCongress': {
+      if (congressProblem(state)) return state;
+      const next = structuredClone(state);
+      next.cash -= CONGRESS_COST;
+      next.shell!.congress = true;
       return next;
     }
     case 'halt': {
@@ -904,6 +925,7 @@ function endTurn(state: RailGameState): RailGameState {
   holdMeetings(next, scenario0, news);
   rivalMeetings(next, worldOf(next).scenario, news);
   reckoning(next, rng, news);
+  shellMonth(next, rng, news);
   moveConditions(next, rng, news);
 
   const scenario = getRailScenario(next.scenarioId);

@@ -93,7 +93,13 @@ export const CONTRACTORS: Contractor[] = [
   { id: 'bascom', name: 'Bascom, Tuttle and Company', blurb: 'The lowest bid in every county. Their bills have a way of growing, and their ties of shrinking.', price: 0.85, pace: 0.9, honesty: 0.35, hills: 1.1 },
 ];
 
-export const contractorById = (id: string | undefined): Contractor => CONTRACTORS.find((c) => c.id === id) ?? CONTRACTORS[0]!;
+/** Your own construction company: it sublets the work at cost and keeps the markup for you. */
+export const SHELL_CONTRACTOR: Contractor = { id: 'shell', name: 'Your construction company', blurb: 'It sublets the work to honest gangs at cost and sends you the difference.', price: 1, pace: 1, honesty: 1, hills: 1 };
+
+export const contractorById = (id: string | undefined): Contractor => (id === 'shell' ? SHELL_CONTRACTOR : CONTRACTORS.find((c) => c.id === id) ?? CONTRACTORS[0]!);
+
+/** Your company's markup on a contract, from its name. */
+export const SHELL_MARKUPS: Record<string, number> = { modest: 1.15, fat: 1.4, outrageous: 1.8 };
 
 /** How the line is to be built, and by whom. */
 export interface BuildSpec {
@@ -104,6 +110,8 @@ export interface BuildSpec {
   quality: BuildQuality;
   /** Bend the line through the towns along the way. */
   towns: boolean;
+  /** Your own company's markup, when it holds the contract. */
+  markup?: string;
 }
 
 export const DEFAULT_SPEC: BuildSpec = { contractor: 'local', payment: 'cash', double: false, rail: 'iron', quality: 'standard', towns: false };
@@ -117,7 +125,7 @@ export function steelPremium(year: number): number {
 
 /** Why this way of building can't be had, or null. */
 export function specProblem(spec: BuildSpec, year: number): string | null {
-  if (!CONTRACTORS.some((c) => c.id === spec.contractor)) return 'Unknown contractor.';
+  if (spec.contractor === 'shell' ? !(spec.markup && spec.markup in SHELL_MARKUPS) : !CONTRACTORS.some((c) => c.id === spec.contractor)) return 'Unknown contractor.';
   if (!(spec.payment in PAYMENT_PREMIUM)) return 'Unknown payment.';
   if (!(spec.quality in QUALITY)) return 'Unknown standard.';
   if (spec.rail === 'steel' && year < STEEL_YEAR) return `No American mill rolls Bessemer steel rails until ${STEEL_YEAR}.`;
@@ -182,7 +190,8 @@ export function survey(network: Network, from: string, to: string, spec: BuildSp
   const hilly = hillEnds > 0;
   const perMile = COST_PER_MILE * (1 + ((HILL_FACTOR - 1) * hillEnds * k.hills) / 2) * QUALITY[spec.quality].cost
     * (spec.double ? 1 + DOUBLE_EXTRA : 1) * (spec.rail === 'steel' ? 1 + steelPremium(year) : 1);
-  const cost = Math.round((miles * perMile * k.price * PAYMENT_PREMIUM[spec.payment]) / 1000) * 1000;
+  const markup = spec.contractor === 'shell' ? SHELL_MARKUPS[spec.markup ?? ''] ?? 1 : 1;
+  const cost = Math.round((miles * perMile * k.price * markup * PAYMENT_PREMIUM[spec.payment]) / 1000) * 1000;
   return { miles, cost, months: Math.ceil(miles / buildPace(spec)), hilly };
 }
 

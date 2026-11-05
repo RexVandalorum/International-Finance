@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import {
   BOND_COMMISSION, buildPace, CHARTER_COST, CHARTER_MONTHS, CHARTER_ODDS, CONTRACTOR_BOND_RATE, CONTRACTOR_CREDIT, CONTRACTOR_STOCK_PRICE, contractorById,
-  CONTRACTORS, DEFAULT_SPEC, MAX_STOCK_ISSUE, MIN_FOUNDING_CAPITAL, PAYMENT_PREMIUM, QUALITY, specProblem, STEEL_YEAR, steelPremium, STOCK_ISSUE_DISCOUNT,
+  CONTRACTORS, DEFAULT_SPEC, SHELL_CONTRACTOR, SHELL_MARKUPS, MAX_STOCK_ISSUE, MIN_FOUNDING_CAPITAL, PAYMENT_PREMIUM, QUALITY, specProblem, STEEL_YEAR, steelPremium, STOCK_ISSUE_DISCOUNT,
   survey, surveyProblem, type BuildQuality, type BuildSpec, type Contractor, type Payment, type Project,
 } from '../../sim/rail/building';
 import type { Network } from '../../sim/rail/network';
 import { DARK_ARTS, darkArtProblem } from '../../sim/rail/darkArts';
+import { CLAWBACK, CONGRESS_COST, congressProblem, exposureWord, SHELL_BAN_YEARS, SHELL_COST, shellActive, shellProblem } from '../../sim/rail/shell';
 import {
   bondTerms, buildingLeft, floatingDebt, foundingProblem, receivershipLimit, type RailAction, type RailGameState,
 } from '../../sim/rail/railGame';
@@ -160,11 +161,11 @@ export function BuildDesk({ network, game, railroad, act }: Props) {
           </select>
         </label>
       </div>
-      <ContractForm spec={spec} setSpec={setSpec} year={game.year} />
+      <ContractForm spec={spec.contractor === 'shell' && !shellActive(game) ? DEFAULT_SPEC : spec} setSpec={setSpec} year={game.year} shellName={shellActive(game) ? game.shell!.name : undefined} />
       {problem && (from && to) && <p className="small down">{problem}</p>}
       {s && (
         <p className="small">
-          The surveyors make it <strong>{s.miles} miles</strong>{s.hilly ? ' through hill country' : ''}. {contractorById(spec.contractor).name} bid <strong>{formatDollars(s.cost)}</strong> and {s.months} months, at {Math.round(buildPace(spec))} miles a month.
+          The surveyors make it <strong>{s.miles} miles</strong>{s.hilly ? ' through hill country' : ''}. {spec.contractor === 'shell' ? game.shell!.name : contractorById(spec.contractor).name} bid <strong>{formatDollars(s.cost)}</strong> and {s.months} months, at {Math.round(buildPace(spec))} miles a month.
         </p>
       )}
       <button className="secondary" disabled={!s} onClick={() => { act({ type: 'charter', railroad, from, to, spec }); setFrom(''); setTo(''); }}>
@@ -196,7 +197,7 @@ function contractorTerms(k: Contractor): string {
 /** How a project is being built, in a few words. */
 export function specSummary(spec: BuildSpec | undefined): string {
   const s = spec ?? DEFAULT_SPEC;
-  const parts = [contractorById(s.contractor).name, QUALITY[s.quality].label.toLowerCase()];
+  const parts = [s.contractor === 'shell' ? `your company at a ${s.markup} markup` : contractorById(s.contractor).name, QUALITY[s.quality].label.toLowerCase()];
   if (s.double) parts.push('double track');
   parts.push(s.rail === 'steel' ? 'steel rails' : 'iron rails');
   if (s.towns) parts.push('through the towns');
@@ -205,7 +206,7 @@ export function specSummary(spec: BuildSpec | undefined): string {
 }
 
 /** Contractor, payment and standard for a new line. */
-function ContractForm({ spec, setSpec, year }: { spec: BuildSpec; setSpec: (s: BuildSpec) => void; year: number }) {
+function ContractForm({ spec, setSpec, year, shellName }: { spec: BuildSpec; setSpec: (s: BuildSpec) => void; year: number; shellName?: string }) {
   const k = contractorById(spec.contractor);
   const set = <K extends keyof BuildSpec>(key: K, v: BuildSpec[K]) => setSpec({ ...spec, [key]: v });
   const steel = year >= STEEL_YEAR;
@@ -213,11 +214,23 @@ function ContractForm({ spec, setSpec, year }: { spec: BuildSpec; setSpec: (s: B
     <fieldset className="contract">
       <legend>The contract</legend>
       <label className="span">Contractor
-        <select value={spec.contractor} onChange={(e) => set('contractor', e.target.value)}>
+        <select value={spec.contractor} onChange={(e) => setSpec({ ...spec, contractor: e.target.value, markup: e.target.value === 'shell' ? spec.markup ?? 'fat' : undefined })}>
           {CONTRACTORS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {shellName && <option value={SHELL_CONTRACTOR.id}>{shellName} (yours)</option>}
         </select>
       </label>
-      <p className="quiet small span">{k.blurb} <em>{contractorTerms(k)}.</em></p>
+      {spec.contractor === 'shell' ? (
+        <>
+          <label className="span">Markup
+            <select value={spec.markup} onChange={(e) => set('markup', e.target.value)}>
+              {Object.entries(SHELL_MARKUPS).map(([m, x]) => <option key={m} value={m}>{m[0]!.toUpperCase() + m.slice(1)}: bill {pct(x)} of cost, keep {pct(1 - 1 / x)}</option>)}
+            </select>
+          </label>
+          <p className="quiet small span">{SHELL_CONTRACTOR.blurb} The railroad pays the bill, and the bigger the margin, the faster the talk spreads.</p>
+        </>
+      ) : (
+        <p className="quiet small span">{k.blurb} <em>{contractorTerms(k)}.</em></p>
+      )}
       <label className="span">Paid in
         <select value={spec.payment} onChange={(e) => set('payment', e.target.value as Payment)}>
           <option value="cash">Cash from the treasury</option>
@@ -255,6 +268,61 @@ function ProjectNote({ p }: { p: Project }) {
     <p className="quiet small">
       {specSummary(p.spec)}.{p.padded ? <span className="down"> Extras billed so far: {formatDollars(p.padded)}.</span> : null}
     </p>
+  );
+}
+
+/** Your own construction company, after Crédit Mobilier. */
+export function ShellPanel({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
+  const [name, setName] = useState('');
+  const s = game.shell;
+  const problem = shellProblem(game, name);
+  if (game.finished && !s) return null;
+  return (
+    <section className="panel shell" aria-labelledby="shell-title">
+      <h2 id="shell-title">{s && !s.exposed ? s.name : 'A construction company'}</h2>
+      {s && !s.exposed ? (
+        <>
+          <p className="small">
+            Organized {s.founded}. It has paid you <strong>{formatDollars(s.profits)}</strong> so far.
+            {s.congress ? ' Shares are placed with friends in Congress.' : ''}
+          </p>
+          <p className={`small ${s.exposure >= 4 ? 'down' : 'quiet'}`}>{exposureWord(s.exposure)}</p>
+          <p className="quiet small">Award it contracts from a railroad's build panel. Choose it as the contractor and set the markup.</p>
+          {!s.congress && (
+            <>
+              <button className="secondary" disabled={!!congressProblem(game)} onClick={() => act({ type: 'shellCongress' })}>
+                Place shares where they will do most good ({formatDollars(CONGRESS_COST)})
+              </button>
+              <p className="quiet small">Congressmen who own a piece of it will keep the story quiet for longer. If it breaks anyway, their names make it the scandal of the age.</p>
+            </>
+          )}
+        </>
+      ) : (
+        <>
+          {s?.exposed ? (
+            <p className="small">
+              {s.name} is finished. {s.inquiry ? `The committee reports in ${s.inquiry} month${s.inquiry === 1 ? '' : 's'}, and will want about ${formatDollars(s.profits * CLAWBACK)} back.` : `It paid you ${formatDollars(s.profits)} before the papers got it.`}
+            </p>
+          ) : (
+            <p className="quiet small">
+              Organize a construction company that you own outright. The railroads you run award it their contracts at a markup, and the margin comes to you instead of their shareholders. If a newspaper gets the books, the shares fall, Congress investigates and you pay back half.
+            </p>
+          )}
+          {(!s?.closedYear || game.year >= s.closedYear + SHELL_BAN_YEARS) && (
+            <>
+              <label className="desk-row">
+                <span>Name</span>
+                <input value={name} maxLength={48} placeholder="Crédit Mobilier of America" onChange={(e) => setName(e.target.value)} />
+              </label>
+              <button className="secondary" disabled={!!problem} onClick={() => { act({ type: 'organizeShell', name }); setName(''); }}>
+                Organize it ({formatDollars(SHELL_COST)})
+              </button>
+              {problem && name && <p className="small down">{problem}</p>}
+            </>
+          )}
+        </>
+      )}
+    </section>
   );
 }
 
