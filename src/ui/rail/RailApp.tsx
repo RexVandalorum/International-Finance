@@ -6,12 +6,14 @@ import { Sparkline } from '../Sparkline';
 import { RailDetail, Swatch } from './RailDetail';
 import { RailMap, type MapMode } from './RailMap';
 import { FoundCompany } from './FinanceDesk';
+import { PoolsPanel } from './PoolsPanel';
+import { baronActive, baronActivity } from '../../sim/rail/rivals';
 import { ShareList } from './ShareList';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import { baronColor, INDEPENDENT_COLOR, PLAYER_COLOR, type Controllers, type Selection } from './selection';
 
 const SCENARIO_ID = 'trunk-lines-1865';
-const SAVE_KEY = 'international-finance:rail:v3';
+const SAVE_KEY = 'international-finance:rail:v4';
 /** The network as the game opens: its cities and barons don't change. */
 const { network: baseNetwork } = networkFor(SCENARIO_ID);
 
@@ -89,7 +91,7 @@ export function RailApp() {
               </div>
             </div>
             <RailMap network={network} selection={selection} route={route} onSelect={setSelection} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} />
-            {mapMode === 'control' ? <MapKey /> : <p className="quiet small map-note">Line width shows the tons and passengers each stretch carried last month. Through freight shifts to the boats from April to November.</p>}
+            {mapMode === 'control' ? <MapKey game={game} /> : <p className="quiet small map-note">Line width shows the tons and passengers each stretch carried last month. Through freight shifts to the boats from April to November.</p>}
           </section>
           <ShareList network={network} game={game} act={act} selection={selection} onSelect={setSelection} />
           <section className="panel fortune" aria-labelledby="fortune-title">
@@ -126,6 +128,7 @@ export function RailApp() {
             </div>
           </section>
           <RailDetail network={network} game={game} selection={selection} onSelect={setSelection} act={act} />
+          <PoolsPanel network={network} game={game} act={act} onSelect={setSelection} />
           <FoundCompany game={game} act={act} onFounded={(id) => setSelection({ kind: 'railroad', id })} />
           <section className="panel route-finder" aria-labelledby="route-title">
             <h2 id="route-title">Ship a carload</h2>
@@ -163,11 +166,14 @@ export function RailApp() {
             <ul className="plain barons">
               {scenario.barons.map((b) => {
                 const lines = scenario.railroads.filter((r) => controllers[r.id] === b.id);
+                const away = (b.arrives && game.year < b.arrives) ? `arrives ${b.arrives}` : b.leaves && (game.year > b.leaves || (game.year === b.leaves && game.month > 8)) ? 'gone' : null;
+                const doing = away ? [] : baronActivity(game, b.id);
                 return (
                   <li key={b.id}>
                     <Swatch color={b.color} />
                     <button className="link" onClick={() => setSelection({ kind: 'baron', id: b.id })}>{b.name}</button>
-                    <span className="quiet"> · {b.arrives ? `arrives ${b.arrives}` : `${lines.reduce((s, r) => s + routeMiles(r), 0)} miles`}</span>
+                    <span className="quiet"> · {away ?? `${lines.reduce((s, r) => s + routeMiles(r), 0).toLocaleString('en-US')} miles`}</span>
+                    {doing.length > 0 && <span className="baron-doing small">{doing.join('. ')}.</span>}
                   </li>
                 );
               })}
@@ -189,10 +195,10 @@ function CitySelect({ value, onChange }: { value: string; onChange: (v: string) 
   );
 }
 
-function MapKey() {
+function MapKey({ game }: { game: RailGameState }) {
   return (
     <ul className="map-key" aria-label="Map key">
-      {baseNetwork.scenario.barons.filter((b) => !b.arrives).map((b) => (
+      {baseNetwork.scenario.barons.filter((b) => baronActive(game, b) && Object.values(game.companies).some((c) => c.controller === b.id)).map((b) => (
         <li key={b.id}><Swatch color={b.color} />{b.name.split(' ').slice(-1)[0]}</li>
       ))}
       <li><Swatch color={PLAYER_COLOR} />You</li>
@@ -202,7 +208,7 @@ function MapKey() {
   );
 }
 
-const NEWS_LABEL: Record<RailNews['kind'], string> = { season: 'The season', dividend: 'Dividends', market: 'Trade', report: 'Notes', control: 'The boardroom', building: 'Construction', finance: 'The money market' };
+const NEWS_LABEL: Record<RailNews['kind'], string> = { season: 'The season', dividend: 'Dividends', market: 'Trade', report: 'Notes', control: 'The boardroom', building: 'Construction', finance: 'The money market', rivals: 'The barons', pool: 'Pools' };
 
 function RailNewsList({ items }: { items: RailNews[] }) {
   if (!items.length) return <p className="quiet">Nothing of note on the lines this month.</p>;

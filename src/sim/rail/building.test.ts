@@ -21,7 +21,7 @@ function withCompany(seed = 1): { game: RailGameState; id: string } {
 /** Charter a line and run until the legislature passes it (seeds where it fails are skipped). */
 function chartered(game: RailGameState, id: string, from: string, to: string): RailGameState | null {
   const g = run(railStep(game, { type: 'charter', railroad: id, from, to }), 2);
-  return g.projects.some((p) => p.stage === 'building') ? g : null;
+  return g.projects.some((p) => p.railroad === id && p.stage === 'building') ? g : null;
 }
 
 describe('surveying', () => {
@@ -85,18 +85,18 @@ describe('building a line', () => {
       const passed = chartered(game, id, 'toledo', 'detroit');
       if (!passed) continue;
       found = true;
-      const p = passed.projects[0]!;
+      const p = passed.projects.find((x) => x.railroad === id)!;
       expect(passed.companies[id]!.treasury).toBeLessThanOrEqual(800_000 - CHARTER_COST);
       // The capital alone won't pay for it: the contractors stop when the money runs out.
       const stalled = run(passed, Math.ceil(p.miles / 10) + 1);
-      expect(stalled.projects[0]!.stalled).toBe(true);
+      expect(stalled.projects.find((x) => x.railroad === id)!.stalled).toBe(true);
       expect(stalled.companies[id]!.receivership).toBe(0);
       // Construction bonds carry it through.
       const g = railStep(passed, { type: 'issueBonds', railroad: id, amount: Math.floor((p.cost * 0.8) / 1000) * 1000 });
       expect(g.companies[id]!.bonds).toBeGreaterThan(0);
       const done = run(g, Math.ceil(p.miles / 10) + 1);
-      expect(done.projects).toHaveLength(0);
-      expect(done.built).toEqual([{ railroad: id, from: 'toledo', to: 'detroit', miles: p.miles }]);
+      expect(done.projects.filter((x) => x.railroad === id)).toHaveLength(0);
+      expect(done.built.filter((b) => b.railroad === id)).toEqual([{ railroad: id, from: 'toledo', to: 'detroit', miles: p.miles }]);
       const c = done.companies[id]!;
       expect(c.invested).toBe(p.cost);
       const { network } = worldOf(done);

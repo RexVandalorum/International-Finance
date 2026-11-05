@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { Network } from '../../sim/rail/network';
 import type { City, Route } from '../../sim/rail/types';
 import { BOUNDS, LABELS, LAKES, RIVERS, SEAS } from './geography';
-import { baronColor, PLAYER_COLOR, type Controllers, type Selection } from './selection';
+import { baronColor, type Controllers, type Selection } from './selection';
 
 const WIDTH = 1100;
 const MID_LAT = (BOUNDS.north + BOUNDS.south) / 2;
@@ -29,7 +29,7 @@ interface Props {
   density?: Record<string, number>;
   controllers?: Controllers;
   /** Lines being chartered or built, drawn as dashes. */
-  projects?: { id: string; from: string; to: string; stage: 'charter' | 'building'; spent: number; cost: number }[];
+  projects?: { id: string; owner?: string; from: string; to: string; stage: 'charter' | 'building'; spent: number; cost: number }[];
 }
 
 /** Line width for a month's traffic: 100,000 tons is about 9px. */
@@ -122,11 +122,12 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
           const [ax, ay] = project(a.lon, a.lat);
           const [bx, by] = project(b.lon, b.lat);
           const done = p.stage === 'building' ? p.spent / p.cost : 0;
+          const ink = baronColor(network, p.owner ?? 'player');
           return (
             <g key={p.id} className="project-line">
               <title>{p.stage === 'charter' ? 'Awaiting a charter' : `Under construction, ${Math.round(done * 100)}% done`}</title>
-              <line x1={ax} y1={ay} x2={bx} y2={by} stroke={PLAYER_COLOR} strokeWidth="2" strokeDasharray="5 4" opacity={p.stage === 'charter' ? 0.45 : 0.8} />
-              {done > 0 && <line x1={ax} y1={ay} x2={ax + (bx - ax) * done} y2={ay + (by - ay) * done} stroke={PLAYER_COLOR} strokeWidth="3" />}
+              <line x1={ax} y1={ay} x2={bx} y2={by} stroke={ink} strokeWidth="2" strokeDasharray="5 4" opacity={p.stage === 'charter' ? 0.45 : 0.8} />
+              {done > 0 && <line x1={ax} y1={ay} x2={ax + (bx - ax) * done} y2={ay + (by - ay) * done} stroke={ink} strokeWidth="3" />}
             </g>
           );
         })}

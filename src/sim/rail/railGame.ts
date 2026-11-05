@@ -9,6 +9,7 @@ import {
   surveyProblem, type BondOffer, type Project,
 } from './building';
 import { buildNetwork, type Network } from './network';
+import { rivalMeetings, rivalsMonth, type Pool, type Raid } from './rivals';
 import { BOND_INTEREST, operateMonth, type CarriedFlow, type MonthResult } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { buildFlows, FREIGHTS, waterOpen, type Flow, type Rates } from './traffic';
@@ -152,10 +153,14 @@ export interface CompanyState {
   receivership: number;
   /** A company you founded during the game. */
   founded?: boolean;
+  /** Months its rates have been well below the standard tariff. */
+  warMonths?: number;
+  /** Months a baron who started a rate war will hold the cut. */
+  warHold?: number;
 }
 
 export interface RailNews {
-  kind: 'season' | 'dividend' | 'market' | 'report' | 'control' | 'building' | 'finance';
+  kind: 'season' | 'dividend' | 'market' | 'report' | 'control' | 'building' | 'finance' | 'rivals' | 'pool';
   text: string;
 }
 
@@ -190,6 +195,10 @@ export interface RailGameState {
   founded: Railroad[];
   /** Counter for project and company ids. */
   nextId: number;
+  /** Pools holding rates up between rival lines. */
+  pools: Pool[];
+  /** Barons buying into lines, keyed by baron. */
+  raids: Record<string, Raid>;
 }
 
 export type RailAction =
@@ -206,6 +215,9 @@ export type RailAction =
   | { type: 'issueBonds'; railroad: string; amount: number }
   | { type: 'issueStock'; railroad: string; shares: number }
   | { type: 'found'; name: string; capital: number }
+  | { type: 'joinPool'; pool: string; railroad: string }
+  | { type: 'declinePool'; pool: string; railroad: string }
+  | { type: 'leavePool'; railroad: string }
   | { type: 'endTurn' };
 
 /** Lowest and highest rates a president can set, against the regional standard. */
@@ -395,6 +407,8 @@ function closeHalf(state: RailGameState, news: RailNews[]): void {
     c.dividend = dividend * 2;
     const held = state.holdings[rr.id] ?? 0;
     if (held > 0 && dividend > 0) state.cash += held * dividend;
+    // The barons live on their dividends too.
+    for (const [who, n] of Object.entries(c.stakes)) if (who !== BOARD && dividend > 0) state.baronCash[who] = (state.baronCash[who] ?? 0) + n * dividend;
     if (state.worthHistory.length > 0 && before > 0 && Math.abs(c.dividend - before) / before >= 0.25) {
       news.push({ kind: 'dividend', text: `The ${rr.name} ${c.dividend > before ? 'raises' : 'cuts'} its dividend to $${c.dividend.toFixed(2)} a share a year, from $${before.toFixed(2)}.` });
     } else if (state.worthHistory.length > 0 && before > 0 && c.dividend === 0) {
@@ -431,8 +445,8 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
   for (const p of state.projects) {
     const c = state.companies[p.railroad]!;
     const rr = network.railroads.get(p.railroad)!;
-    if (c.controller !== PLAYER || c.receivership > 0) {
-      news.push({ kind: 'building', text: `Work stops on the ${rr.short} line from ${name(p.from)} to ${name(p.to)}. The new management has no use for it.` });
+    if (c.controller !== (p.owner ?? PLAYER) || c.receivership > 0) {
+      if ((p.owner ?? PLAYER) === PLAYER) news.push({ kind: 'building', text: `Work stops on the ${rr.short} line from ${name(p.from)} to ${name(p.to)}. The new management has no use for it.` });
       continue;
     }
     if (p.stage === 'charter') {
@@ -543,6 +557,8 @@ export function newRailGame(scenarioId: string, seed: number): RailGameState {
     built: [],
     founded: [],
     nextId: 1,
+    pools: [],
+    raids: {},
   };
   scenario.railroads.forEach((rr, i) => {
     const shares = Math.round(rr.stock / PAR);
@@ -664,7 +680,7 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       const s = survey(network, action.from, action.to)!;
       const next = structuredClone(state);
       next.companies[action.railroad]!.treasury -= CHARTER_COST;
-      next.projects.push({ id: `p${next.nextId++}`, railroad: action.railroad, from: action.from, to: action.to, miles: s.miles, cost: s.cost, spent: 0, stage: 'charter', monthsLeft: CHARTER_MONTHS });
+      next.projects.push({ id: `p${next.nextId++}`, railroad: action.railroad, owner: PLAYER, from: action.from, to: action.to, miles: s.miles, cost: s.cost, spent: 0, stage: 'charter', monthsLeft: CHARTER_MONTHS });
       return next;
     }
     case 'halt': {
@@ -724,6 +740,28 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       next.news.push({ kind: 'building', text: `You charter the ${name} with $${capital.toLocaleString('en-US')} of capital. It has no track yet: apply for a charter for its first line.` });
       return next;
     }
+    case 'joinPool':
+    case 'declinePool': {
+      const pool = state.pools.find((p) => p.id === action.pool);
+      if (!pool || !pool.invited.includes(action.railroad) || !canManage(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      const np = next.pools.find((p) => p.id === action.pool)!;
+      np.invited = np.invited.filter((id) => id !== action.railroad);
+      if (action.type === 'joinPool') {
+        np.members.push(action.railroad);
+        const rr = worldOf(state).network.railroads.get(action.railroad)!;
+        next.companies[action.railroad]!.rateIndex = (rr.rateIndex ?? 1) * Math.pow(YEARLY_RATE_DRIFT, Math.max(0, state.year - worldOf(state).scenario.startYear));
+        next.news.push({ kind: 'pool', text: `Your ${rr.short} joins the pool and charges the standard tariff. Cutting below it will break the pool.` });
+      }
+      return next;
+    }
+    case 'leavePool': {
+      if (!canManage(state, action.railroad) || !state.pools.some((p) => p.members.includes(action.railroad))) return state;
+      const next = structuredClone(state);
+      for (const p of next.pools) p.members = p.members.filter((id) => id !== action.railroad);
+      next.pools = next.pools.filter((p) => p.members.length >= 2);
+      return next;
+    }
     case 'endTurn':
       return endTurn(state);
   }
@@ -738,14 +776,17 @@ function endTurn(state: RailGameState): RailGameState {
   if (next.month === 6 || next.month === 12) closeHalf(next, news);
   checkSolvency(next, news);
   const scenario0 = worldOf(next).scenario;
-  defendLines(next, scenario0, news, (id, shares) => {
+  const baronBuys = (id: string, shares: number) => {
     const c = next.companies[id]!;
     const cost = fillPrice(c, shares, 'buy') * shares;
     c.price = Math.round(fillPrice(c, shares, 'buy') * 8) / 8;
     return cost;
-  });
+  };
+  rivalsMonth(next, rng, news, baronBuys);
+  defendLines(next, scenario0, news, baronBuys);
   movePrices(next, rng);
   holdMeetings(next, scenario0, news);
+  rivalMeetings(next, worldOf(next).scenario, news);
   moveConditions(next, rng, news);
 
   const scenario = getRailScenario(next.scenarioId);

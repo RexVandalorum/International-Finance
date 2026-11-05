@@ -1,0 +1,460 @@
+import type { Rng } from '../rng';
+import { CHARTER_COST, CHARTER_MONTHS, survey, surveyProblem } from './building';
+import { BOARD, blockHeld, controllerName, PLAYER, poorResults, PUBLIC_TURNOUT, MANAGEMENT_LOYALTY, POOR_RESULTS_PENALTY, publicShares } from './control';
+import type { Network } from './network';
+import { BOND_COMMISSION, bondOffer } from './building';
+import { shareRoutes, type Flow } from './traffic';
+import type { Baron, BaronAims, RailScenario } from './types';
+import { buildingLeft, RATE_RANGE, trailing, worldOf, YEARLY_RATE_DRIFT, type CompanyState, type RailGameState, type RailNews } from './railGame';
+
+// The rival barons. Each month every baron still in the game looks after
+// their lines: answering rate cuts, starting rate wars, buying into other
+// roads, building track, and agreeing to pools that hold rates up. Their
+// temperaments come from the scenario, so Vanderbilt fights and buys while
+// Forbes would rather pool.
+
+/** A pool: lines that agree to hold rates at the standard tariff instead of fighting. */
+export interface Pool {
+  id: string;
+  members: string[];
+  /** Your lines asked to join. */
+  invited: string[];
+  formed: { year: number; month: number };
+}
+
+/** A baron buying into a line to take it over. */
+export interface Raid {
+  target: string;
+  /** Months since the raid began. */
+  months: number;
+  /** The last tenth of the stock reported in the news, for lines you care about. */
+  reported: number;
+}
+
+/** A rival's stance when they have no aims written down: an independent board. */
+const BOARD_AIMS: BaronAims = { aggression: 0.25, raiding: 0, building: 0, pooling: 0.6, summary: '' };
+
+/** Lines whose rates sit below this share of their standard are fighting. */
+const WAR_LEVEL = 0.9;
+/** A line counts as undercut when a competitor charges this much less, against each one's standard. */
+const UNDERCUT = 0.93;
+/** Competition worth noticing: the share of a line's traffic another line could take. */
+const COMPETES = 0.25;
+
+/** The tariff a line charges in normal times, after the yearly drift. */
+export function standardRate(state: RailGameState, id: string): number {
+  const rr = worldOf(state).network.railroads.get(id);
+  const years = state.year - worldOf(state).scenario.startYear;
+  return (rr?.rateIndex ?? 1) * Math.pow(YEARLY_RATE_DRIFT, Math.max(0, years));
+}
+
+/** A line's rates against its standard: 0.85 means 15% under. */
+export function relativeRate(state: RailGameState, id: string): number {
+  return state.companies[id]!.rateIndex / standardRate(state, id);
+}
+
+const competitionCache = new WeakMap<Flow[], Map<string, Map<string, number>>>();
+
+/**
+ * How much of each railroad's traffic another railroad could take from it.
+ * For every flow, the routes are shared out at standard rates; a line on one
+ * route is contested by each line on another route that carries a real share
+ * of the same flow. The weight is the share of the first line's own
+ * ton-miles at stake.
+ */
+export function competition(network: Network, flows: Flow[]): Map<string, Map<string, number>> {
+  let out = competitionCache.get(flows);
+  if (out) return out;
+  out = new Map();
+  const contested = new Map<string, Map<string, number>>();
+  const total = new Map<string, number>();
+  for (const f of flows) {
+    const options = shareRoutes(network, f.routes, f.freight, {});
+    const sets = options.map((o) => new Set(o.route.legs.map((l) => l.railroad)));
+    options.forEach((o, i) => {
+      const w = f.volume * o.route.miles * o.share;
+      for (const a of sets[i]!) total.set(a, (total.get(a) ?? 0) + w);
+      options.forEach((o2, j) => {
+        if (i === j || o2.share < 0.1) return;
+        for (const a of sets[i]!) {
+          for (const b of sets[j]!) {
+            if (sets[i]!.has(b) || sets[j]!.has(a)) continue;
+            if (!contested.has(a)) contested.set(a, new Map());
+            contested.get(a)!.set(b, (contested.get(a)!.get(b) ?? 0) + w);
+          }
+        }
+      });
+    });
+  }
+  for (const [a, m] of contested) {
+    const row = new Map<string, number>();
+    for (const [b, w] of m) row.set(b, w / Math.max(1, total.get(a) ?? 1));
+    out.set(a, row);
+  }
+  competitionCache.set(flows, out);
+  return out;
+}
+
+/** Lines that compete with this one, strongest first. */
+export function competitors(state: RailGameState, id: string): { id: string; weight: number }[] {
+  const { network, flows } = worldOf(state);
+  const m = competition(network, flows).get(id);
+  if (!m) return [];
+  return [...m.entries()].filter(([, w]) => w >= COMPETES).map(([cid, weight]) => ({ id: cid, weight })).sort((a, b) => b.weight - a.weight);
+}
+
+export function baronActive(state: RailGameState, b: Baron): boolean {
+  if (b.arrives && state.year < b.arrives) return false;
+  if (b.leaves && (state.year > b.leaves || (state.year === b.leaves && state.month > 8))) return false;
+  return true;
+}
+
+function aimsOf(scenario: RailScenario, controller: string): BaronAims {
+  return scenario.barons.find((b) => b.id === controller)?.aims ?? BOARD_AIMS;
+}
+
+export function poolOf(state: RailGameState, id: string): Pool | undefined {
+  return state.pools.find((p) => p.members.includes(id));
+}
+
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+/** A month of the rivals' moves. Mutates the state. */
+export function rivalsMonth(state: RailGameState, rng: Rng, news: RailNews[], buy: (id: string, shares: number) => number): void {
+  const { scenario } = worldOf(state);
+  comingsAndGoings(state, scenario, news);
+  setRates(state, scenario, rng, news);
+  managePools(state, scenario, rng, news);
+  raid(state, scenario, rng, news, buy);
+  build(state, scenario, rng, news);
+  finance(state);
+}
+
+/** Barons who arrive, leave, or take over a line on the historical calendar. */
+function comingsAndGoings(state: RailGameState, scenario: RailScenario, news: RailNews[]): void {
+  for (const b of scenario.barons) {
+    if (b.arrives === state.year && state.month === 1) {
+      news.push({ kind: 'rivals', text: `${b.name} arrives on Wall Street. ${b.aims?.summary ?? ''}`.trim() });
+    }
+    if (b.leaves === state.year && state.month === 8) {
+      for (const c of Object.values(state.companies)) {
+        if (c.controller === b.id) c.controller = BOARD;
+        const held = c.stakes[b.id];
+        if (held) {
+          delete c.stakes[b.id];
+          c.stakes[BOARD] = (c.stakes[BOARD] ?? 0) + held;
+        }
+      }
+      state.baronCash[b.id] = 0;
+      delete state.raids[b.id];
+      news.push({ kind: 'rivals', text: b.leavesText ?? `${b.name} leaves the game.` });
+    }
+    const t = b.takesOver;
+    if (t && t.year === state.year && t.month === state.month) {
+      const c = state.companies[t.railroad];
+      if (c && c.controller === t.from) {
+        c.controller = b.id;
+        const held = c.stakes[t.from] ?? 0;
+        delete c.stakes[t.from];
+        c.stakes[b.id] = (c.stakes[b.id] ?? 0) + held;
+        news.push({ kind: 'rivals', text: t.text });
+      }
+    }
+  }
+}
+
+/** Answer rate cuts, start rate wars, and drift back to the standard tariff in peacetime. */
+function setRates(state: RailGameState, scenario: RailScenario, rng: Rng, news: RailNews[]): void {
+  const name = (id: string) => worldOf(state).network.railroads.get(id)!.short;
+  // Rate wars begin with a baron's choice.
+  for (const b of scenario.barons) {
+    if (!b.aims || !baronActive(state, b) || !rng.chance(b.aims.aggression * 0.025)) continue;
+    const lines = Object.keys(state.companies).filter((id) => state.companies[id]!.controller === b.id && !poolOf(state, id));
+    const fights = lines.flatMap((id) => competitors(state, id).filter((k) => state.companies[k.id]!.controller !== b.id).map((k) => ({ id, foe: k.id, w: k.weight })));
+    const pick = fights.sort((x, y) => y.w - x.w)[0];
+    if (!pick) continue;
+    const c = state.companies[pick.id]!;
+    const rel = relativeRate(state, pick.id);
+    if (rel < 0.95) continue;
+    c.rateIndex = Math.max(RATE_RANGE.min, standardRate(state, pick.id) * 0.82);
+    // The aggressor holds the cut for months, whatever the others do.
+    c.warHold = 6 + Math.round(b.aims.aggression * 8);
+    news.push({ kind: 'rivals', text: `${b.name} opens a rate war: the ${name(pick.id)} cuts its rates 18% to take traffic from the ${name(pick.foe)}.` });
+  }
+
+  for (const [id, c] of Object.entries(state.companies)) {
+    if (c.controller === PLAYER || c.receivership > 0) continue;
+    const rel = relativeRate(state, id);
+    c.warMonths = rel < WAR_LEVEL ? (c.warMonths ?? 0) + 1 : 0;
+    if (poolOf(state, id)) {
+      // Pooled lines hold the standard tariff.
+      c.rateIndex = standardRate(state, id);
+      c.warHold = 0;
+      continue;
+    }
+    const aims = aimsOf(scenario, c.controller);
+    const holding = (c.warHold ?? 0) > 0;
+    if (holding) c.warHold! -= 1;
+    const under = competitors(state, id)
+      .filter((k) => state.companies[k.id]!.controller !== c.controller)
+      .map((k) => ({ id: k.id, rel: relativeRate(state, k.id) }))
+      .filter((k) => k.rel < rel * UNDERCUT)
+      .sort((a, b) => a.rel - b.rel)[0];
+    if (under) {
+      if (!rng.chance(0.1 + aims.aggression * 0.4)) continue;
+      const floor = Math.max(RATE_RANGE.min, standardRate(state, id) * 0.6);
+      // Most lines meet a cut part way; a fighter goes below it.
+      const answer = aims.aggression >= 0.7 ? under.rel - 0.03 : under.rel + 0.04;
+      const match = Math.max(floor, standardRate(state, id) * answer);
+      if (match >= c.rateIndex) continue;
+      c.rateIndex = match;
+      const who = state.companies[under.id]!.controller === PLAYER ? 'your' : 'the';
+      // Report a line joining a war, and every answer to your own cuts.
+      if (who === 'your' || (c.controller !== BOARD && (c.warMonths ?? 0) <= 1)) {
+        news.push({ kind: 'rivals', text: `The ${name(id)} answers ${who} ${name(under.id)}'s rates, cutting to ${pct(relativeRate(state, id))} of its standard tariff.` });
+      }
+    } else if (rel < 1 && !holding) {
+      c.rateIndex = Math.min(standardRate(state, id), c.rateIndex * 1.03);
+    } else if ((c.warMonths ?? 0) > 12) {
+      // A long war wears everyone out.
+      c.rateIndex = Math.min(standardRate(state, id), c.rateIndex * 1.01);
+    }
+  }
+}
+
+/** Fighting lines agree to pool; pools break when someone cheats or tires of them. */
+function managePools(state: RailGameState, scenario: RailScenario, rng: Rng, news: RailNews[]): void {
+  const name = (id: string) => worldOf(state).network.railroads.get(id)!.short;
+  const list = (ids: string[]) => ids.map((id) => `the ${name(id)}`).join(ids.length > 2 ? ', ' : ' and ').replace(/, (the [^,]+)$/, ' and $1');
+
+  // Breaking.
+  for (const pool of [...state.pools]) {
+    let breaker: string | null = null;
+    let why = '';
+    for (const id of pool.members) {
+      if (relativeRate(state, id) < 0.97) {
+        breaker = id;
+        why = `The ${name(id)} cuts its rates behind the others' backs`;
+        break;
+      }
+    }
+    if (!breaker) {
+      const outsider = pool.members
+        .flatMap((id) => competitors(state, id).filter((k) => !pool.members.includes(k.id) && relativeRate(state, k.id) < 0.92 && k.weight > 0.15))
+        .sort((a, b) => b.weight - a.weight)[0];
+      if (outsider && rng.chance(0.2)) {
+        breaker = outsider.id;
+        why = `The ${name(outsider.id)}, outside the pool, takes so much traffic at its low rates that the pool can't hold`;
+      }
+    }
+    if (!breaker) {
+      const restless = Math.max(...pool.members.map((id) => aimsOf(scenario, state.companies[id]!.controller).aggression));
+      if (rng.chance(0.01 + restless * 0.025)) {
+        breaker = pool.members[0]!;
+        why = 'The members quarrel over the division of traffic';
+      }
+    }
+    if (breaker) {
+      state.pools = state.pools.filter((p) => p !== pool);
+      for (const id of pool.members) state.companies[id]!.warMonths = 0;
+      news.push({ kind: 'pool', text: `The pool between ${list(pool.members)} breaks up. ${why}.` });
+    }
+  }
+
+  // Forming.
+  for (const [id, c] of Object.entries(state.companies)) {
+    if (c.controller === PLAYER || poolOf(state, id) || (c.warMonths ?? 0) < 4) continue;
+    const foe = competitors(state, id).find((k) => {
+      const kc = state.companies[k.id]!;
+      return kc.controller !== PLAYER && kc.controller !== c.controller && !poolOf(state, k.id) && (kc.warMonths ?? 0) >= 3;
+    });
+    if (!foe) continue;
+    const willing = (aimsOf(scenario, c.controller).pooling + aimsOf(scenario, state.companies[foe.id]!.controller).pooling) / 2;
+    if (!rng.chance(willing * 0.35)) continue;
+    const members = [id, foe.id];
+    // A pool takes in at most two more of the lines fighting over the same traffic.
+    for (const k of [...competitors(state, id), ...competitors(state, foe.id)].sort((x, y) => y.weight - x.weight)) {
+      const kc = state.companies[k.id]!;
+      if (members.length >= 4) break;
+      if (members.includes(k.id) || poolOf(state, k.id) || kc.controller === PLAYER) continue;
+      if ((kc.warMonths ?? 0) >= 2 && k.weight > 0.2) members.push(k.id);
+    }
+    const invited = [...new Set([...competitors(state, id), ...competitors(state, foe.id)].map((k) => k.id))]
+      .filter((k) => state.companies[k]!.controller === PLAYER && !poolOf(state, k));
+    for (const m of members) state.companies[m]!.rateIndex = standardRate(state, m);
+    state.pools.push({ id: `pool${state.nextId++}`, members, invited, formed: { year: state.year, month: state.month } });
+    news.push({ kind: 'pool', text: `${list(members).replace(/^t/, 'T')} form a pool and put their rates back to the standard tariff.${invited.length ? ` They invite your ${invited.map(name).join(' and ')} to join.` : ''}` });
+  }
+}
+
+/** Barons buy into lines they want, and take the chair when they have the votes. */
+function raid(state: RailGameState, scenario: RailScenario, rng: Rng, news: RailNews[], buy: (id: string, shares: number) => number): void {
+  const { network } = worldOf(state);
+  const name = (id: string) => network.railroads.get(id)!.short;
+  for (const b of scenario.barons) {
+    if (!b.aims || !baronActive(state, b) || b.aims.raiding <= 0) continue;
+    let r = state.raids[b.id];
+    const cash = state.baronCash[b.id] ?? 0;
+    if (!r) {
+      if (cash < 500_000 || !rng.chance(b.aims.raiding * 0.08)) continue;
+      const target = chooseTarget(state, b, network);
+      if (!target) continue;
+      r = state.raids[b.id] = { target, months: 0, reported: 0 };
+    }
+    const c = state.companies[r.target]!;
+    r.months += 1;
+    if (c.controller === b.id || c.receivership > 0 || r.months > 48) {
+      delete state.raids[b.id];
+      continue;
+    }
+    const held = c.stakes[b.id] ?? 0;
+    const n = Math.floor(Math.min(c.shares * 0.02, publicShares(state, r.target) * 0.4, cash / (c.price * 1.05)));
+    if (n < 10) {
+      if (cash < c.price * 500) delete state.raids[b.id];
+      continue;
+    }
+    const cost = buy(r.target, n);
+    state.baronCash[b.id] = cash - cost;
+    c.stakes[b.id] = held + n;
+    const share = (held + n) / c.shares;
+    const yours = c.controller === PLAYER || (state.holdings[r.target] ?? 0) > 0;
+    const tenth = Math.floor(share * 10);
+    if (r.months === 1 && !yours) {
+      news.push({ kind: 'rivals', text: `${b.name} is buying ${name(r.target)} shares.` });
+    } else if (yours && tenth > r.reported) {
+      news.push({ kind: 'rivals', text: `${b.name} now holds ${pct(share)} of the ${name(r.target)}${c.controller === PLAYER ? ' and is gathering votes against you' : ''}.` });
+    }
+    r.reported = Math.max(r.reported, tenth);
+    if (held + n > c.shares / 2 && c.controller !== PLAYER) {
+      news.push({ kind: 'rivals', text: `${b.name} has a majority of the ${name(r.target)} and takes the chair from ${controllerName(scenario, c.controller)}.` });
+      c.controller = b.id;
+      c.challenge = false;
+      c.canvassed = false;
+      delete state.raids[b.id];
+    } else if (held + n > c.shares / 2) {
+      news.push({ kind: 'control', text: `${b.name} has a majority of your ${name(r.target)}, calls a special meeting and takes the chair.` });
+      c.controller = b.id;
+      c.payout = 0.75;
+      c.maintenance = 'normal';
+      delete state.raids[b.id];
+    }
+  }
+}
+
+function chooseTarget(state: RailGameState, b: Baron, network: Network): string | null {
+  const mine = Object.keys(state.companies).filter((id) => state.companies[id]!.controller === b.id);
+  const reach = new Set(mine.flatMap((id) => network.railroads.get(id)!.segments.flatMap((s) => [s.from, s.to])));
+  const busy = new Set(Object.entries(state.raids).filter(([k]) => k !== b.id).map(([, r]) => r.target));
+  const cash = state.baronCash[b.id] ?? 0;
+  let best: { id: string; score: number } | null = null;
+  for (const [id, c] of Object.entries(state.companies)) {
+    if (c.controller === b.id || c.receivership > 0 || busy.has(id)) continue;
+    const rr = network.railroads.get(id)!;
+    const preferred = b.aims!.targets?.indexOf(id) ?? -1;
+    const connects = rr.segments.some((s) => reach.has(s.from) || reach.has(s.to));
+    if (preferred < 0 && !connects) continue;
+    const need = Math.max(0, c.shares * 0.4 - (c.stakes[b.id] ?? 0)) * c.price;
+    if (need > cash * 1.5 || need <= 0) continue;
+    const net = trailing(c.results).net;
+    let score = Math.max(0, net) / Math.max(need, 1);
+    if (preferred >= 0) score += 1 - preferred * 0.1;
+    // Your lines tempt a raider when you hold little of them.
+    if (c.controller === PLAYER) score += 0.3 * (1 - Math.min(1, (state.holdings[id] ?? 0) / (c.shares * 0.5)));
+    // The big barons leave each other alone unless the line is on their list.
+    if (c.controller !== BOARD && c.controller !== PLAYER && preferred < 0) score *= 0.3;
+    if (!best || score > best.score) best = { id, score };
+  }
+  return best && best.score > 0.02 ? best.id : null;
+}
+
+/** Builder barons start the lines on their plans, one at a time. */
+function build(state: RailGameState, scenario: RailScenario, rng: Rng, news: RailNews[]): void {
+  if (state.month !== 3) return;
+  const { network } = worldOf(state);
+  for (const b of scenario.barons) {
+    if (!b.aims?.plans || !baronActive(state, b) || !rng.chance(b.aims.building)) continue;
+    if (state.projects.some((p) => p.owner === b.id)) continue;
+    for (const [rid, from, to] of b.aims.plans) {
+      const c = state.companies[rid];
+      const rr = network.railroads.get(rid);
+      if (!c || !rr || c.controller !== b.id || c.receivership > 0) continue;
+      if (surveyProblem(network, rr, state.projects, from, to)) continue;
+      const s = survey(network, from, to)!;
+      // Only when the bankers would carry most of it.
+      const t = trailing(c.results);
+      const offer = bondOffer({ operatingIncome: t.gross - t.expenses, bondInterest: c.bondInterest, amount: s.cost * 0.7, market: state.market, buildingLeft: s.cost, constructionBonds: 0 });
+      if (!offer && c.treasury < s.cost * 0.5) continue;
+      c.treasury -= CHARTER_COST;
+      state.projects.push({ id: `p${state.nextId++}`, railroad: rid, owner: b.id, from, to, miles: s.miles, cost: s.cost, spent: 0, stage: 'charter', monthsLeft: CHARTER_MONTHS });
+      news.push({ kind: 'building', text: `${b.name}'s ${rr.short} applies for a charter to build from ${network.cities.get(from)!.name} to ${network.cities.get(to)!.name}, ${s.miles} miles.` });
+      break;
+    }
+  }
+}
+
+/** Rival lines building track sell bonds to keep out of floating debt. */
+function finance(state: RailGameState): void {
+  for (const [id, c] of Object.entries(state.companies)) {
+    if (c.controller === PLAYER || c.receivership > 0 || c.treasury >= 0) continue;
+    const left = buildingLeft(state, id);
+    if (left <= 0) continue;
+    const t = trailing(c.results);
+    let amount = Math.ceil((-c.treasury + Math.min(left, 1_000_000)) / 100_000) * 100_000;
+    while (amount >= 100_000) {
+      const offer = bondOffer({ operatingIncome: t.gross - t.expenses, bondInterest: c.bondInterest, amount, market: state.market, buildingLeft: left, constructionBonds: c.constructionBonds });
+      if (offer) {
+        c.treasury += amount * (1 - BOND_COMMISSION);
+        c.bonds += amount;
+        c.bondInterest += amount * offer.rate;
+        if (offer.security === 'construction') c.constructionBonds += amount;
+        break;
+      }
+      amount = Math.floor(amount / 200_000) * 100_000;
+    }
+  }
+}
+
+/**
+ * At a line's annual meeting, a baron with a big enough block can vote out
+ * the management. You are handled in control.ts; this is baron against
+ * board or baron against baron. Mutates the state.
+ */
+export function rivalMeetings(state: RailGameState, scenario: RailScenario, news: RailNews[]): void {
+  for (const [id, c] of Object.entries(state.companies)) {
+    if (c.meetingMonth !== state.month || c.controller === PLAYER || c.challenge || c.receivership > 0) continue;
+    const [raider, stake] = Object.entries(c.stakes).filter(([k]) => k !== c.controller && k !== BOARD).sort((a, b) => b[1] - a[1])[0] ?? [];
+    if (!raider || !stake || stake < c.shares * 0.1) continue;
+    const loyalty = MANAGEMENT_LOYALTY - (poorResults(c) ? POOR_RESULTS_PENALTY : 0);
+    const pub = publicShares(state, id) * PUBLIC_TURNOUT;
+    const management = blockHeld(c) - stake + pub * loyalty;
+    const challenger = stake + pub * (1 - loyalty);
+    if (challenger <= management) continue;
+    const rr = worldOf(state).network.railroads.get(id)!;
+    news.push({ kind: 'rivals', text: `${controllerName(scenario, raider).replace(/^./, (m) => m.toUpperCase())} wins the ${rr.name} annual meeting and takes the chair from ${controllerName(scenario, c.controller)}.` });
+    c.controller = raider;
+  }
+}
+
+/** What a baron is up to, for the barons panel. */
+export function baronActivity(state: RailGameState, baronId: string): string[] {
+  const { network } = worldOf(state);
+  const name = (id: string) => network.railroads.get(id)!.short;
+  const out: string[] = [];
+  const r = state.raids[baronId];
+  if (r) {
+    const c = state.companies[r.target]!;
+    out.push(`Buying ${name(r.target)} shares: holds ${pct((c.stakes[baronId] ?? 0) / c.shares)}`);
+  }
+  for (const p of state.projects.filter((x) => x.owner === baronId)) {
+    out.push(`${p.stage === 'charter' ? 'Seeking a charter' : 'Building'}: ${network.cities.get(p.from)!.name} to ${network.cities.get(p.to)!.name}`);
+  }
+  for (const [id, c] of Object.entries(state.companies)) {
+    if (c.controller !== baronId) continue;
+    const pool = poolOf(state, id);
+    if (pool) out.push(`${name(id)} in a pool`);
+    else if (relativeRate(state, id) < WAR_LEVEL) out.push(`${name(id)} cutting rates, ${pct(relativeRate(state, id))} of standard`);
+  }
+  return out;
+}
+
+export type { CompanyState };
