@@ -6,7 +6,7 @@ import {
 import {
   BOND_COMMISSION, bondOffer, buildPace, CHARTER_COST, CONTRACTOR_BOND_RATE, CONTRACTOR_STOCK_PRICE, contractorById, DEFAULT_SPEC, QUALITY, specProblem, CONTRACTOR_CREDIT, CHARTER_MONTHS, CHARTER_ODDS, FLOATING_RATE, MAX_STOCK_ISSUE,
   MIN_FOUNDING_CAPITAL, RECEIVERSHIP_LIMIT, RECEIVERSHIP_MONTHS, REORGANISATION_RATE, STOCK_ISSUE_DISCOUNT, survey,
-  surveyProblem, type BondOffer, type BuildSpec, type Payment, type Project,
+  surveyProblem, STEEL_YEAR, upgradeCost, type BondOffer, type BuildSpec, type Payment, type Project, type Upgrade,
 } from './building';
 import { buildNetwork, doubleTrackMiles, routeMiles, type Network } from './network';
 import { rivalMeetings, rivalsMonth, type Pool, type Raid } from './rivals';
@@ -63,6 +63,14 @@ export interface BuiltSegment {
   towns?: boolean;
 }
 
+export interface TrackUpgrade {
+  railroad: string;
+  from: string;
+  to: string;
+  double?: boolean;
+  rail?: 'steel';
+}
+
 /** What the world looks like now: the scenario plus companies founded and track laid since. */
 export interface World {
   scenario: RailScenario;
@@ -81,19 +89,27 @@ const remember = <T,>(m: Map<string, T>, k: string, v: T) => {
   m.set(k, v);
 };
 
-export function worldOf(state: { scenarioId: string; founded?: Railroad[]; built?: BuiltSegment[] }): World {
+export function worldOf(state: { scenarioId: string; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[] }): World {
   const founded = state.founded ?? [];
   const built = state.built ?? [];
+  const upgrades = state.upgrades ?? [];
   const trackKey = `${state.scenarioId}|${built.map((b) => `${b.railroad}:${b.from}-${b.to}`).join(',')}`;
-  const key = `${trackKey}|${founded.map((r) => `${r.id}:${r.name}`).join(',')}`;
+  const key = `${trackKey}|${founded.map((r) => `${r.id}:${r.name}`).join(',')}|${upgrades.map((u) => `${u.railroad}:${u.from}-${u.to}:${u.double ? 'd' : ''}${u.rail ?? ''}`).join(',')}`;
   let world = worlds.get(key);
   if (!world) {
     const base = getRailScenario(state.scenarioId);
     const railroads = [...base.railroads, ...founded].map((rr) => {
       const extra = built.filter((b) => b.railroad === rr.id);
-      return extra.length ? { ...rr, segments: [...rr.segments, ...extra.map(({ railroad: _, ...seg }) => seg)] } : rr;
+      const ups = upgrades.filter((u) => u.railroad === rr.id);
+      if (!extra.length && !ups.length) return rr;
+      const segments = [...rr.segments, ...extra.map(({ railroad: _, ...seg }) => seg)].map((seg) => {
+        const mine = ups.filter((u) => (u.from === seg.from && u.to === seg.to) || (u.from === seg.to && u.to === seg.from));
+        if (!mine.length) return seg;
+        return { ...seg, ...(mine.some((u) => u.double) ? { double: true } : {}), ...(mine.some((u) => u.rail) ? { rail: 'steel' as const } : {}) };
+      });
+      return { ...rr, segments };
     });
-    const scenario = founded.length || built.length ? { ...base, railroads } : base;
+    const scenario = founded.length || built.length || upgrades.length ? { ...base, railroads } : base;
     const network = buildNetwork(scenario);
     let flows = flowCache.get(trackKey);
     if (!flows) {
@@ -220,6 +236,8 @@ export interface RailGameState {
   projects: Project[];
   /** Track opened since the game began. */
   built: BuiltSegment[];
+  /** Second tracks and steel laid on existing lines. */
+  upgrades?: TrackUpgrade[];
   /** Your construction company, once organized. */
   shell?: Shell;
   /** The state legislatures and Congress. */
@@ -255,6 +273,7 @@ export type RailAction =
   | { type: 'setPayout'; railroad: string; payout: number }
   | { type: 'charter'; railroad: string; from: string; to: string; spec?: BuildSpec }
   | { type: 'organizeShell'; name: string }
+  | { type: 'upgrade'; railroad: string; from: string; to: string; kind: Upgrade }
   | { type: 'lobby'; legislature: string }
   | { type: 'buyLegislature'; legislature: string }
   | { type: 'lobbyTariff' }
@@ -512,6 +531,27 @@ function noteOverrule(next: RailGameState, railroad: string, lever: Lever): void
   if (quit) next.news.push({ kind: 'control', text: `${quit} resigns from the ${worldOf(next).network.railroads.get(railroad)!.short}. You have overruled once too often.` });
 }
 
+/** What a second track or steel relay would cost on one stretch, after the engineer and the tariff. */
+export function upgradeQuote(state: RailGameState, railroad: string, from: string, to: string, kind: Upgrade): number {
+  const { network } = worldOf(state);
+  const seg = network.railroads.get(railroad)?.segments.find((s) => (s.from === from && s.to === to) || (s.from === to && s.to === from));
+  if (!seg) return 0;
+  const hilly = !!(network.cities.get(seg.from)?.hilly && network.cities.get(seg.to)?.hilly);
+  const c = state.companies[railroad]!;
+  return Math.round((upgradeCost(seg.miles, kind, state.year, hilly) * constructionFactor(c) * TARIFF_FACTOR[state.tariff ?? 'war']) / 1000) * 1000;
+}
+
+/** Why this stretch can't be upgraded this way, or null. */
+export function upgradeProblem(state: RailGameState, railroad: string, from: string, to: string, kind: Upgrade): string | null {
+  const seg = worldOf(state).network.railroads.get(railroad)?.segments.find((s) => (s.from === from && s.to === to) || (s.from === to && s.to === from));
+  if (!seg) return 'No such stretch of track.';
+  if (kind === 'double' && seg.double) return 'Already double track.';
+  if (kind === 'steel' && seg.rail === 'steel') return 'Already laid with steel.';
+  if (kind === 'steel' && state.year < STEEL_YEAR) return `No American mill rolls steel rails until ${STEEL_YEAR}.`;
+  if (state.projects.some((p) => p.railroad === railroad && p.upgrade === kind && ((p.from === from && p.to === to) || (p.from === to && p.to === from)))) return 'The work is already under way.';
+  return null;
+}
+
 /** Double track saves running costs: no waiting on sidings for trains the other way. */
 export const DOUBLE_SAVING = 0.06;
 function doubleTrackSaving(rr: Railroad): number {
@@ -580,7 +620,15 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
     payContractor(c, spec.payment, spend);
     if (spec.contractor === 'shell' && mine) takeMargin(state, p, spend);
     c.invested += spend;
-    if (p.spent >= p.cost) {
+    if (p.spent >= p.cost && p.upgrade) {
+      (state.upgrades ??= []).push({ railroad: p.railroad, from: p.from, to: p.to, ...(p.upgrade === 'double' ? { double: true } : { rail: 'steel' as const }) });
+      if (p.upgrade === 'steel') {
+        // New steel puts that stretch in first-class order.
+        const all = routeMiles(rr);
+        if (all > 0) c.condition = (c.condition * (all - p.miles) + 0.95 * p.miles) / all;
+      }
+      if (mine) news.push({ kind: 'building', text: p.upgrade === 'double' ? `The second track opens on the ${rr.short} from ${name(p.from)} to ${name(p.to)}. Trains no longer wait on the sidings.` : `The ${rr.short} finishes relaying ${name(p.from)} to ${name(p.to)} with Bessemer steel.` });
+    } else if (p.spent >= p.cost) {
       // The new track joins the line in the state it was built to.
       const oldMiles = routeMiles(rr);
       const built = Math.max(0.2, QUALITY[spec.quality].condition - (1 - contractor.honesty) * 0.2);
@@ -869,6 +917,14 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       const ok = applyPolitics(next, action.type === 'lobby' ? 'lobby' : action.type === 'buyLegislature' ? 'buy' : 'tariff', action.type === 'lobbyTariff' ? '' : action.legislature, rng);
       if (!ok) return state;
       next.rngState = rng.state;
+      return next;
+    }
+    case 'upgrade': {
+      if (!canManage(state, action.railroad) || upgradeProblem(state, action.railroad, action.from, action.to, action.kind)) return state;
+      const next = structuredClone(state);
+      const seg = worldOf(state).network.railroads.get(action.railroad)!.segments.find((s) => (s.from === action.from && s.to === action.to) || (s.from === action.to && s.to === action.from))!;
+      const cost = upgradeQuote(state, action.railroad, action.from, action.to, action.kind);
+      next.projects.push({ id: `p${next.nextId++}`, railroad: action.railroad, owner: PLAYER, from: seg.from, to: seg.to, miles: seg.miles, cost, spent: 0, stage: 'building', monthsLeft: 0, spec: { ...DEFAULT_SPEC, double: action.kind === 'double' }, upgrade: action.kind });
       return next;
     }
     case 'organizeShell': {

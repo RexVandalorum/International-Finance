@@ -1,14 +1,30 @@
-import { publicShares } from '../../sim/rail/control';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
+import { controllerName, publicShares } from '../../sim/rail/control';
 import { routeMiles, type Network } from '../../sim/rail/network';
-import { buyCost, earningsPerShare, operatingRatio, trailing, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { buyCost, earningsPerShare, floatingDebt, operatingRatio, trailing, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { FREIGHT_LABEL } from '../../sim/rail/traffic';
 import type { Railroad } from '../../sim/rail/types';
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { Sparkline } from '../Sparkline';
 import { Swatch } from './RailDetail';
-import { INDEPENDENT_COLOR, PLAYER_COLOR, type Selection } from './selection';
+import { baronColor, INDEPENDENT_COLOR, PLAYER_COLOR, type Selection } from './selection';
 
 const LOT_SIZES = [10, 100, 500, 1000, 5000, 10000];
+const PREFS_KEY = 'international-finance:rail:share-list';
+
+type SortKey = 'owner' | 'name' | 'miles' | 'price' | 'change' | 'earnings' | 'ratio' | 'eps' | 'dividend' | 'held' | 'value';
+
+interface Prefs { key: SortKey; desc: boolean; heldFirst: boolean }
+
+function loadPrefs(): Prefs {
+  try {
+    const p = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '') as Prefs;
+    if (p && typeof p.key === 'string') return p;
+  } catch {
+    // No saved preference; fall through to the default.
+  }
+  return { key: 'owner', desc: false, heldFirst: false };
+}
 
 interface Props {
   network: Network;
@@ -18,24 +34,97 @@ interface Props {
   onSelect: (s: Selection) => void;
 }
 
-/** Every railroad's shares and working results, grouped by who controls the line. */
+/** Every railroad's shares and working results: sortable, with a summary under each row. */
 export function ShareList({ network, game, act, selection, onSelect }: Props) {
   const [lot, setLot] = useState(100);
+  const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const setPrefs = (p: Prefs) => {
+    setPrefsState(p);
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify(p));
+    } catch {
+      // Storage unavailable: the choice lasts for this visit.
+    }
+  };
   const ctl = (id: string) => game.companies[id]!.controller;
-  const groups: { title: string; color: string; lines: Railroad[] }[] = [];
-  const mine = network.scenario.railroads.filter((r) => ctl(r.id) === 'player');
-  if (mine.length) groups.push({ title: 'Your lines', color: PLAYER_COLOR, lines: mine });
-  for (const b of network.scenario.barons) {
-    const lines = network.scenario.railroads.filter((r) => ctl(r.id) === b.id);
-    if (lines.length) groups.push({ title: b.name, color: b.color, lines });
-  }
-  const boards = network.scenario.railroads.filter((r) => ctl(r.id) === 'board');
-  if (boards.length) groups.push({ title: 'Independent boards', color: INDEPENDENT_COLOR, lines: boards });
+  const held = (id: string) => game.holdings[id] ?? 0;
+  const change = (id: string) => {
+    const h = game.companies[id]!.priceHistory;
+    const prev = h.length > 1 ? h[h.length - 2]! : game.companies[id]!.price;
+    return prev ? (game.companies[id]!.price - prev) / prev : 0;
+  };
+  const ownerOrder = (id: string) => {
+    const c = ctl(id);
+    if (c === 'player') return -1;
+    const i = network.scenario.barons.findIndex((b) => b.id === c);
+    return i >= 0 ? i : 999;
+  };
+  const value = (r: Railroad): number | string => {
+    const c = game.companies[r.id]!;
+    switch (prefs.key) {
+      case 'owner': return ownerOrder(r.id);
+      case 'name': return r.short;
+      case 'miles': return routeMiles(r);
+      case 'price': return c.price;
+      case 'change': return change(r.id);
+      case 'earnings': return trailing(c.results).gross;
+      case 'ratio': return operatingRatio(c.results);
+      case 'eps': return earningsPerShare(c);
+      case 'dividend': return c.dividend;
+      case 'held': return held(r.id);
+      case 'value': return held(r.id) * c.price;
+    }
+  };
+  const rows = [...network.scenario.railroads].sort((a, b) => {
+    if (prefs.heldFirst) {
+      const d = Number(held(b.id) > 0) - Number(held(a.id) > 0);
+      if (d) return d;
+    }
+    const va = value(a);
+    const vb = value(b);
+    const d = typeof va === 'string' ? va.localeCompare(vb as string) : va - (vb as number);
+    return prefs.desc ? -d : d;
+  });
 
+  const groupOf = (id: string) => {
+    if (prefs.heldFirst && held(id) > 0) return { title: 'Roads you hold', color: PLAYER_COLOR };
+    if (prefs.key !== 'owner') return null;
+    const c = ctl(id);
+    if (c === 'player') return { title: 'Your lines', color: PLAYER_COLOR };
+    const b = network.scenario.barons.find((x) => x.id === c);
+    return b ? { title: b.name, color: b.color } : { title: 'Independent boards', color: INDEPENDENT_COLOR };
+  };
+
+  const header = (key: SortKey, label: string, num = true) => {
+    const active = prefs.key === key;
+    return (
+      <th scope="col" className={num ? 'num' : ''} aria-sort={active ? (prefs.desc ? 'descending' : 'ascending') : 'none'}>
+        <button
+          className={`sort${active ? ' active' : ''}`}
+          onClick={() => setPrefs({ ...prefs, key, desc: active ? !prefs.desc : num && key !== 'ratio' && key !== 'owner' })}
+        >
+          {label}{active ? (prefs.desc ? ' ▾' : ' ▴') : ''}
+        </button>
+      </th>
+    );
+  };
+
+  const toggle = (id: string) => setOpen((s) => {
+    const n = new Set(s);
+    if (n.has(id)) n.delete(id);
+    else n.add(id);
+    return n;
+  });
+
+  let lastGroup = '';
   return (
     <section className="panel" aria-labelledby="roads-title">
       <div className="panel-head">
         <h2 id="roads-title">The share list</h2>
+        <label className="check small">
+          <input type="checkbox" checked={prefs.heldFirst} onChange={(e) => setPrefs({ ...prefs, heldFirst: e.target.checked })} /> Roads I hold at the top
+        </label>
         <div className="lots" role="group" aria-label="Trade size">
           <span className="label">Lot size</span>
           {LOT_SIZES.map((n) => (
@@ -47,57 +136,118 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
         <table className="market-table rail-table">
           <thead>
             <tr>
-              <th scope="col">Railroad</th>
-              <th scope="col" className="num">Price</th>
-              <th scope="col" className="num">1 mo</th>
+              <th scope="col" aria-sort={prefs.key === 'name' ? (prefs.desc ? 'descending' : 'ascending') : 'none'}>
+                <button
+                  className={`sort${prefs.key === 'name' || prefs.key === 'owner' ? ' active' : ''}`}
+                  title="Group by owner, then A to Z, then Z to A"
+                  onClick={() => setPrefs(prefs.key === 'owner' ? { ...prefs, key: 'name', desc: false } : prefs.key === 'name' && !prefs.desc ? { ...prefs, key: 'name', desc: true } : { ...prefs, key: 'owner', desc: false })}
+                >
+                  {prefs.key === 'owner' ? 'Railroad, by owner' : prefs.key === 'name' ? `Railroad ${prefs.desc ? '▾' : '▴'}` : 'Railroad'}
+                </button>
+              </th>
+              {header('price', 'Price')}
+              {header('change', '1 mo')}
               <th scope="col">Last 3 years</th>
-              <th scope="col" className="num">Earnings, 12 mo</th>
-              <th scope="col" className="num">Op. ratio</th>
-              <th scope="col" className="num">Net a share</th>
-              <th scope="col" className="num">Dividend</th>
-              <th scope="col" className="num">You hold</th>
-              <th scope="col" className="num">Value</th>
+              {header('earnings', 'Earnings, 12 mo')}
+              {header('ratio', 'Op. ratio')}
+              {header('eps', 'Net a share')}
+              {header('dividend', 'Dividend')}
+              {header('held', 'You hold')}
+              {header('value', 'Value')}
               <th scope="col"><span className="sr-only">Trade</span></th>
             </tr>
           </thead>
           <tbody>
-            {groups.map((g) => [
-              <tr key={g.title} className="group-row"><th colSpan={11} scope="rowgroup"><Swatch color={g.color} />{g.title}</th></tr>,
-              ...g.lines.map((r) => {
-                const c = game.companies[r.id]!;
-                const hist = c.priceHistory;
-                const prev = hist.length > 1 ? hist[hist.length - 2]! : c.price;
-                const change = prev ? (c.price - prev) / prev : 0;
-                const held = game.holdings[r.id] ?? 0;
-                const selected = selection?.kind === 'railroad' && selection.id === r.id;
-                const canBuy = !game.finished && buyCost(c, lot) <= game.cash && lot <= publicShares(game, r.id);
-                const yieldPct = c.price > 0 ? c.dividend / c.price : 0;
-                return (
-                  <tr key={r.id} className={selected ? 'selected' : ''}>
+            {rows.map((r) => {
+              const c = game.companies[r.id]!;
+              const hist = c.priceHistory;
+              const ch = change(r.id);
+              const h = held(r.id);
+              const selected = selection?.kind === 'railroad' && selection.id === r.id;
+              const canBuy = !game.finished && buyCost(c, lot) <= game.cash && lot <= publicShares(game, r.id);
+              const yieldPct = c.price > 0 ? c.dividend / c.price : 0;
+              const g = groupOf(r.id);
+              const groupRow = g && g.title !== lastGroup ? (
+                <tr key={`g-${g.title}`} className="group-row"><th colSpan={11} scope="rowgroup"><Swatch color={g.color} />{g.title}</th></tr>
+              ) : null;
+              if (g) lastGroup = g.title;
+              const isOpen = open.has(r.id);
+              return (
+                <Fragment key={r.id}>
+                  {groupRow}
+                  <tr className={`${selected ? 'selected' : ''}${isOpen ? ' expanded' : ''}`}>
                     <td className="inst">
+                      <button className="expander" aria-expanded={isOpen} aria-label={`${isOpen ? 'Hide' : 'Show'} more on the ${r.short}`} onClick={() => toggle(r.id)}>{isOpen ? '▾' : '▸'}</button>
+                      {!g && <Swatch color={baronColor(network, ctl(r.id))} />}
                       <button className="link inst-name" onClick={() => onSelect({ kind: 'railroad', id: r.id })}>{r.short}</button>
                       <span className="inst-meta">{routeMiles(r)} miles · {c.shares.toLocaleString('en-US')} shares</span>
                     </td>
                     <td className="num strong">${c.price.toFixed(2)}</td>
-                    <td className={`num ${change > 0.0001 ? 'up' : change < -0.0001 ? 'down' : 'quiet'}`}>{hist.length > 1 ? `${change >= 0 ? '+' : ''}${formatPct(change)}` : '–'}</td>
+                    <td className={`num ${ch > 0.0001 ? 'up' : ch < -0.0001 ? 'down' : 'quiet'}`}>{hist.length > 1 ? `${ch >= 0 ? '+' : ''}${formatPct(ch)}` : '–'}</td>
                     <td><Sparkline values={hist} width={96} height={30} label={`${r.short} share price`} /></td>
                     <td className="num">{formatDollarsCompact(trailing(c.results).gross)}</td>
                     <td className="num">{formatPct(operatingRatio(c.results), 0)}</td>
                     <td className={`num ${earningsPerShare(c) < 0 ? 'down' : ''}`}>${earningsPerShare(c).toFixed(2)}</td>
                     <td className="num">{c.dividend > 0 ? <>${c.dividend.toFixed(2)}<span className="sub">{formatPct(yieldPct)}</span></> : <span className="quiet">None</span>}</td>
-                    <td className="num">{held ? held.toLocaleString('en-US') : '–'}</td>
-                    <td className="num">{held ? formatDollars(held * c.price) : '–'}</td>
+                    <td className="num">{h ? h.toLocaleString('en-US') : '–'}</td>
+                    <td className="num">{h ? formatDollars(h * c.price) : '–'}</td>
                     <td className="trade">
                       <button disabled={!canBuy} onClick={() => act({ type: 'buy', railroad: r.id, shares: lot })} aria-label={`Buy ${lot} ${r.short}`}>Buy</button>
-                      <button disabled={game.finished || held === 0} onClick={() => act({ type: 'sell', railroad: r.id, shares: Math.min(lot, held) })} aria-label={`Sell ${Math.min(lot, held) || lot} ${r.short}`}>Sell</button>
+                      <button disabled={game.finished || h === 0} onClick={() => act({ type: 'sell', railroad: r.id, shares: Math.min(lot, h) })} aria-label={`Sell ${Math.min(lot, h) || lot} ${r.short}`}>Sell</button>
                     </td>
                   </tr>
-                );
-              }),
-            ])}
+                  {isOpen && (
+                    <tr className="row-detail">
+                      <td colSpan={11}><RowSummary network={network} game={game} railroad={r} onOpen={() => onSelect({ kind: 'railroad', id: r.id })} /></td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
           </tbody>
         </table>
       </div>
     </section>
+  );
+}
+
+/** A few lines on a road, under its row: who runs it, its money, its traffic. */
+function RowSummary({ network, game, railroad, onOpen }: { network: Network; game: RailGameState; railroad: Railroad; onOpen: () => void }) {
+  const c = game.companies[railroad.id]!;
+  const t = trailing(c.results);
+  const holders = Object.entries(c.stakes).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const mine = game.holdings[railroad.id] ?? 0;
+  const debt = floatingDebt(c);
+  return (
+    <div className="row-summary">
+      <div>
+        <h4>Who runs it</h4>
+        <p>{controllerName(network.scenario, c.controller)}{c.receivership > 0 ? ', in receivership' : ''}.</p>
+        <p className="quiet">
+          {holders.map(([k, n]) => `${controllerName(network.scenario, k)} ${formatPct(n / c.shares, 0)}`).join(', ')}
+          {mine ? `${holders.length ? ', ' : ''}you ${formatPct(mine / c.shares, 1)}` : ''}
+        </p>
+        <p className="quiet">Annual meeting in {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][c.meetingMonth - 1]}.</p>
+      </div>
+      <div>
+        <h4>Money, last 12 months</h4>
+        <p>Earned {formatDollarsCompact(t.gross)}, spent {formatDollarsCompact(t.expenses)}, interest {formatDollarsCompact(t.interest)}.</p>
+        <p className={t.net < 0 ? 'down' : 'quiet'}>Net {formatDollarsCompact(t.net)}. Bonds {formatDollarsCompact(c.bonds)}{debt > 0 ? `, floating debt ${formatDollarsCompact(debt)}` : `, cash ${formatDollarsCompact(c.treasury)}`}.</p>
+        <p className="quiet">Track {Math.round(c.condition * 100)} out of 100, rates at {Math.round(c.rateIndex * 100)}% of the tariff.</p>
+      </div>
+      <div>
+        <h4>Biggest traffic</h4>
+        {c.topFlows.length ? (
+          <ul className="plain">
+            {c.topFlows.slice(0, 3).map((f) => (
+              <li key={`${f.from}>${f.to}>${f.freight}`}>{FREIGHT_LABEL[f.freight]}, {network.cities.get(f.from)!.name} to {network.cities.get(f.to)!.name} <span className="quiet">{formatDollarsCompact(f.revenue)} a month</span></li>
+            ))}
+          </ul>
+        ) : <p className="quiet">No through traffic yet.</p>}
+      </div>
+      <div className="row-summary-open">
+        <button className="secondary" onClick={onOpen}>Open the full report</button>
+      </div>
+    </div>
   );
 }

@@ -162,6 +162,26 @@ export interface Project {
   spec?: BuildSpec;
   /** Extras the contractor has added to the bill. */
   padded?: number;
+  /** Work on track the line already has, rather than a new line. */
+  upgrade?: Upgrade;
+}
+
+export type Upgrade = 'double' | 'steel';
+
+/** Steel rails against iron, by price a ton: twice as dear in 1867, about 1.37 times by 1880. */
+export function steelRatio(year: number): number {
+  const t = Math.min(1, Math.max(0, (year - STEEL_YEAR) / (1880 - STEEL_YEAR)));
+  return 2 - 0.63 * t;
+}
+
+/** Iron taken up is sold for scrap at this share of what new rail costs. */
+const IRON_SCRAP = 0.3;
+
+/** What it costs to lay a second track, or relay a line with steel, on this many miles. */
+export function upgradeCost(miles: number, kind: Upgrade, year: number, hilly = false): number {
+  const base = miles * COST_PER_MILE * (hilly ? HILL_FACTOR : 1);
+  const cost = kind === 'double' ? base * DOUBLE_EXTRA : base * RAIL_SHARE * (steelRatio(year) - IRON_SCRAP);
+  return Math.round(cost / 1000) * 1000;
 }
 
 export interface Survey {
