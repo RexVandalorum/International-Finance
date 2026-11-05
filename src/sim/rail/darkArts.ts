@@ -1,6 +1,7 @@
 import type { Rng } from '../rng';
 import { BOARD, controllerName, PLAYER } from './control';
 import { baronActive, competitors, relativeRate } from './rivals';
+import { counselFactor } from './executives';
 import { canManage, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 
 // The dark arts of the Gilded Age: watering stock, printing shares into a
@@ -231,7 +232,7 @@ export function reckoning(state: RailGameState, rng: Rng, news: RailNews[]): voi
   }
   state.notoriety = Math.max(0, state.notoriety - 0.5);
   if (state.notoriety > 60 && rng.chance((state.notoriety - 60) / 300)) {
-    const fine = Math.max(50_000, Math.round(state.cash * 0.1));
+    const fine = Math.round(Math.max(50_000, state.cash * 0.1) * counselFactor(state));
     state.cash -= fine;
     state.notoriety = Math.max(0, state.notoriety - 25);
     for (const c of Object.values(state.companies)) if (c.controller === PLAYER && c.cooked) c.cooked = 0;

@@ -8,6 +8,10 @@ import { formatDollars, formatPct } from '../format';
 import { BuildDesk, FinanceDesk } from './FinanceDesk';
 import { BackRoom } from './BackRoom';
 import { DARK_ARTS } from '../../sim/rail/darkArts';
+import {
+  candidates, leverHolder, POST_DUTY, POST_LABEL, POSTS, SAFETY, SEVERANCE, STOCK, temperText,
+  type Lever, type Post, type RollingStock, type Safety,
+} from '../../sim/rail/executives';
 import { baronColor, PLAYER_COLOR } from './selection';
 
 interface Props {
@@ -88,6 +92,7 @@ export function ControlPanel({ network, game, railroad, act }: Props) {
       ) : isMine ? (
         <>
           <PresidentDesk game={game} railroad={railroad} act={act} />
+          <Executives game={game} railroad={railroad} act={act} />
           <FinanceDesk network={network} game={game} railroad={railroad} act={act} />
           <BuildDesk network={network} game={game} railroad={railroad} act={act} />
           <BackRoom network={network} game={game} railroad={railroad} act={act} />
@@ -120,6 +125,74 @@ export function ControlPanel({ network, game, railroad, act }: Props) {
   );
 }
 
+/** Who sets this lever: you, or the executive who holds it, with a way to take it back or hand it back. */
+function Holder({ game, railroad, lever, act }: { game: RailGameState; railroad: string; lever: Lever; act: (a: RailAction) => void }) {
+  const c = game.companies[railroad]!;
+  const holder = leverHolder(c, lever);
+  if (holder) return <p className="holder small">Set by {holder.name}. Change it to overrule them.</p>;
+  if ((c.overrides ?? []).includes(lever)) {
+    return (
+      <p className="holder small">
+        You have overruled your executive here.{' '}
+        <button className="link small" onClick={() => act({ type: 'handBack', railroad, lever })}>Hand it back</button>
+      </p>
+    );
+  }
+  return null;
+}
+
+/** Hire and fire the men who run the line. */
+function Executives({ game, railroad, act }: { game: RailGameState; railroad: string; act: (a: RailAction) => void }) {
+  const c = game.companies[railroad]!;
+  return (
+    <div className="executives">
+      <h3>Officers</h3>
+      <p className="quiet small">You run every post yourself until you hire someone. An officer runs their post's levers by their own lights and adds what they are good at. Overrule one too often and they resign.</p>
+      <ul className="plain">
+        {POSTS.map((post) => <PostRow key={post} game={game} railroad={railroad} post={post} act={act} />)}
+      </ul>
+      {c.execs && Object.keys(c.execs).length > 0 && (
+        <p className="quiet small">Salaries: {formatDollars(Object.values(c.execs).reduce((s, e) => s + e.salary, 0))} a year, paid by the company.</p>
+      )}
+    </div>
+  );
+}
+
+const skillWord = (s: number) => (s >= 0.8 ? 'first rate' : s >= 0.6 ? 'able' : s >= 0.45 ? 'middling' : 'green');
+const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
+
+function PostRow({ game, railroad, post, act }: { game: RailGameState; railroad: string; post: Post; act: (a: RailAction) => void }) {
+  const c = game.companies[railroad]!;
+  const e = c.execs?.[post];
+  if (e) {
+    return (
+      <li className="post">
+        <div className="project-head">
+          <span><strong>{POST_LABEL[post]}:</strong> {e.name}</span>
+          <button className="link small" onClick={() => act({ type: 'fire', railroad, post })}>Dismiss ({formatDollars(e.salary * SEVERANCE)})</button>
+        </div>
+        <p className="quiet small">{cap(skillWord(e.skill))}, {formatDollars(e.salary)} a year. {temperText(post, e.temper)} {e.patience <= 1 ? <span className="down">Close to resigning.</span> : null}</p>
+      </li>
+    );
+  }
+  return (
+    <li className="post">
+      <details>
+        <summary><strong>{POST_LABEL[post]}:</strong> <span className="quiet">you</span></summary>
+        <p className="quiet small">{POST_DUTY[post]}</p>
+        <ul className="plain candidates">
+          {candidates(game, railroad, post).map((k, i) => (
+            <li key={i}>
+              <span className="small">{k.name}, {skillWord(k.skill)}, {formatDollars(k.salary)} a year. <span className="quiet">{temperText(post, k.temper)}</span></span>
+              <button className="link small" onClick={() => act({ type: 'hire', railroad, post, candidate: i })}>Hire</button>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </li>
+  );
+}
+
 function PresidentDesk({ game, railroad, act }: { game: RailGameState; railroad: string; act: (a: RailAction) => void }) {
   const c = game.companies[railroad]!;
   const rateSteps: number[] = [];
@@ -127,13 +200,14 @@ function PresidentDesk({ game, railroad, act }: { game: RailGameState; railroad:
   const nearest = rateSteps.reduce((a, b) => (Math.abs(b - c.rateIndex) < Math.abs(a - c.rateIndex) ? b : a));
   return (
     <div className="president">
-      <h3>The president's desk</h3>
+      <h3>Running the line</h3>
       <label className="desk-row">
         <span>Rates</span>
         <select value={nearest} onChange={(e) => act({ type: 'setRates', railroad, index: Number(e.target.value) })}>
           {rateSteps.map((r) => <option key={r} value={r}>{Math.round(r * 100)}% of the standard tariff</option>)}
         </select>
       </label>
+      <Holder game={game} railroad={railroad} lever="rates" act={act} />
       <p className="quiet small">Lower rates win traffic from competing routes; higher rates earn more on what you keep. Rates across the country drift down about 3% a year.</p>
       <label className="desk-row">
         <span>Maintenance</span>
@@ -141,6 +215,7 @@ function PresidentDesk({ game, railroad, act }: { game: RailGameState; railroad:
           {(Object.keys(MAINTENANCE_LABEL) as Maintenance[]).map((m) => <option key={m} value={m}>{MAINTENANCE_LABEL[m]}</option>)}
         </select>
       </label>
+      <Holder game={game} railroad={railroad} lever="maintenance" act={act} />
       <p className="quiet small">Track and engines: {conditionWord(c.condition)} ({Math.round(c.condition * 100)} out of 100). Worn track costs more to run.</p>
       <label className="desk-row">
         <span>Dividend</span>
@@ -148,6 +223,7 @@ function PresidentDesk({ game, railroad, act }: { game: RailGameState; railroad:
           {[0, 0.25, 0.5, 0.75, 1].map((p) => <option key={p} value={p}>{p === 0 ? 'Pass the dividend' : `Pay out ${p * 100}% of earnings`}</option>)}
         </select>
       </label>
+      <Holder game={game} railroad={railroad} lever="payout" act={act} />
       <p className="quiet small">Declared after June and December. A passed dividend lowers the share price and the public's loyalty at the next meeting.</p>
       <label className="desk-row">
         <span>Wages</span>
@@ -156,6 +232,7 @@ function PresidentDesk({ game, railroad, act }: { game: RailGameState; railroad:
           <option value="cut">Cut wages a tenth: 8% off running costs</option>
         </select>
       </label>
+      <Holder game={game} railroad={railroad} lever="wages" act={act} />
       {(c.strike ?? 0) > 0 ? (
         <div className="strike">
           <p className="small down"><strong>The men are on strike.</strong> Trains run at a third of normal until it ends.</p>
@@ -167,6 +244,22 @@ function PresidentDesk({ game, railroad, act }: { game: RailGameState; railroad:
       ) : (
         <p className="quiet small">Cut wages and the men may strike, more often in hard times.</p>
       )}
+      <label className="desk-row">
+        <span>Rolling stock</span>
+        <select value={c.stock ?? 'normal'} onChange={(e) => act({ type: 'setStock', railroad, stock: e.target.value as RollingStock })}>
+          {(Object.keys(STOCK) as RollingStock[]).map((k) => <option key={k} value={k}>{STOCK[k].label}</option>)}
+        </select>
+      </label>
+      <Holder game={game} railroad={railroad} lever="stock" act={act} />
+      <p className="quiet small">Short of cars, shippers go elsewhere (7% less revenue, 5% lower costs). Plenty of cars wins 5% more for 7% more in running costs.</p>
+      <label className="desk-row">
+        <span>Safety</span>
+        <select value={c.safety ?? 'standard'} onChange={(e) => act({ type: 'setSafety', railroad, safety: e.target.value as Safety })}>
+          {(Object.keys(SAFETY) as Safety[]).map((k) => <option key={k} value={k}>{SAFETY[k].label}</option>)}
+        </select>
+      </label>
+      <Holder game={game} railroad={railroad} lever="safety" act={act} />
+      <p className="quiet small">Wrecks come on worn track. Air brakes and signals cut them by more than half for 10% more upkeep; hand brakes make them more likely.</p>
     </div>
   );
 }

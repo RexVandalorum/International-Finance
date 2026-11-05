@@ -107,6 +107,8 @@ export interface OperateInput {
   interest?: Record<string, number>;
   /** Share of a normal month each railroad works, below 1 during a strike. */
   disruption?: Record<string, number>;
+  /** Revenue against the usual for each railroad, from its management and rolling stock. */
+  service?: Record<string, number>;
 }
 
 /** One month of operations across the whole network. */
@@ -173,6 +175,8 @@ export function operateMonth(input: OperateInput): MonthTraffic {
       for (const k of Object.keys(res.revenue) as RevenueSource[]) res.revenue[k] *= d;
       res.runningCost *= d;
     }
+    const sv = input.service?.[rr.id] ?? 1;
+    if (sv !== 1) for (const k of Object.keys(res.revenue) as RevenueSource[]) res.revenue[k] *= sv;
     res.gross = FREIGHTS.reduce((s, f) => s + res.revenue[f], 0) + res.revenue.local;
     res.expenses = res.runningCost + res.upkeep;
     res.interest = input.interest?.[rr.id] ?? (rr.bonds * BOND_INTEREST) / 12;

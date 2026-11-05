@@ -1,5 +1,6 @@
 import type { Rng } from '../rng';
 import { PLAYER } from './control';
+import { wreckFactor } from './executives';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 
 // The world outside the boardroom: the 1865–1880 timeline of panics, fires
@@ -159,7 +160,7 @@ export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): voi
       c.strike = 2 + Math.floor(rng.next() * 3);
       news.push({ kind: 'event', text: `The men strike on your ${rr.short} over the wage cut. Trains are stopped all along the line.` });
     }
-    if (rr.segments.length && rng.chance(wreckChance(c.condition))) {
+    if (rr.segments.length && rng.chance(wreckChance(c.condition) * wreckFactor(c))) {
       const cost = Math.round((50_000 + rng.next() * 100_000) / 1000) * 1000;
       c.treasury -= cost;
       const seg = rr.segments[Math.floor(rng.next() * rr.segments.length)]!;

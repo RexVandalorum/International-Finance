@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import { candidates, leverHolder, PATIENCE, SAFETY, STOCK } from './executives';
+import { bondTerms, newRailGame, railStep, type RailGameState } from './railGame';
+import { PLAYER } from './control';
+
+const SCENARIO = 'trunk-lines-1865';
+
+function run(state: RailGameState, turns: number): RailGameState {
+  let s = state;
+  for (let i = 0; i < turns && !s.finished; i++) s = railStep(s, { type: 'endTurn' });
+  return s;
+}
+
+/** A game where you run the Harlem. */
+function running(seed = 4): RailGameState {
+  const g = newRailGame(SCENARIO, seed);
+  g.companies['harlem']!.controller = PLAYER;
+  return g;
+}
+
+/** Hire the candidate for a post with the given temper, if this year's list has one. */
+function hireTemper(g: RailGameState, post: 'president' | 'superintendent' | 'engineer', temper: string): RailGameState | null {
+  for (let year = 0; year < 6; year++) {
+    const s = { ...g, year: g.year + year };
+    const i = candidates(s, 'harlem', post).findIndex((c) => c.temper === temper);
+    if (i >= 0) return { ...railStep(s, { type: 'hire', railroad: 'harlem', post, candidate: i }), year: g.year };
+  }
+  return null;
+}
+
+describe('executives and levers', () => {
+  it('offers the same three candidates all year', () => {
+    const g = running();
+    expect(candidates(g, 'harlem', 'president')).toEqual(candidates(g, 'harlem', 'president'));
+    expect(candidates(g, 'harlem', 'president')).toHaveLength(3);
+  });
+
+  it('leaves every lever to you until you hire someone', () => {
+    const g = running();
+    expect(leverHolder(g.companies['harlem']!, 'rates')).toBeNull();
+    const after = run(railStep(g, { type: 'setRates', railroad: 'harlem', index: 1.2 }), 1);
+    expect(after.companies['harlem']!.rateIndex).toBe(1.2);
+  });
+
+  it('lets an executive run their levers by their temper', () => {
+    const g = hireTemper(running(), 'president', 'gouger');
+    expect(g).not.toBeNull();
+    const c = run(g!, 1).companies['harlem']!;
+    expect(c.rateIndex).toBe(1.15);
+    expect(c.execs!.president!.name).toBeTruthy();
+  });
+
+  it('pays executives from the treasury', () => {
+    const g = running();
+    const hired = railStep(g, { type: 'hire', railroad: 'harlem', post: 'treasurer', candidate: 0 });
+    const salary = hired.companies['harlem']!.execs!.treasurer!.salary;
+    const a = run(g, 1).companies['harlem']!.treasury;
+    const b = run(hired, 1).companies['harlem']!.treasury;
+    expect(a - b).toBeCloseTo(salary / 12, 0);
+  });
+
+  it('lets you overrule, and they resign if you keep at it', () => {
+    let g = hireTemper(running(), 'engineer', 'skimper')!;
+    g = railStep(g, { type: 'setMaintenance', railroad: 'harlem', policy: 'improve' });
+    expect(leverHolder(g.companies['harlem']!, 'maintenance')).toBeNull();
+    expect(run(g, 1).companies['harlem']!.maintenance).toBe('improve');
+    // Hand it back and they take over again.
+    g = railStep(g, { type: 'handBack', railroad: 'harlem', lever: 'maintenance' });
+    expect(run(g, 1).companies['harlem']!.maintenance).toBe('defer');
+    for (let i = 0; i < PATIENCE; i++) {
+      g = railStep(g, { type: 'setSafety', railroad: 'harlem', safety: 'thorough' });
+      g = railStep(g, { type: 'handBack', railroad: 'harlem', lever: 'safety' });
+    }
+    expect(g.companies['harlem']!.execs?.engineer).toBeUndefined();
+    expect(g.news.some((n) => n.text.includes('resigns'))).toBe(true);
+  });
+
+  it('leaves when you lose the line', () => {
+    let g = railStep(running(), { type: 'hire', railroad: 'harlem', post: 'counsel', candidate: 0 });
+    g.companies['harlem']!.controller = 'vanderbilt';
+    expect(run(g, 1).companies['harlem']!.execs?.counsel).toBeUndefined();
+  });
+
+  it('makes rolling stock and safety matter', () => {
+    expect(STOCK.ample.revenue).toBeGreaterThan(STOCK.short.revenue);
+    expect(SAFETY.thorough.wreck).toBeLessThan(SAFETY.cheap.wreck);
+    const g = running();
+    const short = run(railStep(g, { type: 'setStock', railroad: 'harlem', stock: 'short' }), 1).companies['harlem']!.results.at(-1)!;
+    const ample = run(railStep(g, { type: 'setStock', railroad: 'harlem', stock: 'ample' }), 1).companies['harlem']!.results.at(-1)!;
+    expect(ample.gross).toBeGreaterThan(short.gross);
+  });
+
+  it('gives cheaper bonds with a treasurer', () => {
+    const g = running();
+    const hired = railStep(g, { type: 'hire', railroad: 'harlem', post: 'treasurer', candidate: 0 });
+    const before = bondTerms(g, 'harlem', 200_000);
+    const after = bondTerms(hired, 'harlem', 200_000);
+    if (before && after) expect(after.rate).toBeLessThan(before.rate);
+  });
+});

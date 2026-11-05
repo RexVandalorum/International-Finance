@@ -1,5 +1,6 @@
 import type { Rng } from '../rng';
 import { DEFAULT_SPEC, SHELL_MARKUPS, type Project } from './building';
+import { counselFactor } from './executives';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 
 // A construction company of your own, after Crédit Mobilier. The railroads
@@ -126,7 +127,7 @@ export function shellMonth(state: RailGameState, rng: Rng, news: RailNews[]): vo
       s.inquiry -= 1;
       if (s.inquiry === 0) {
         const total = Object.values(s.skimmed).reduce((a, b) => a + b, 0);
-        const owed = Math.round(s.profits * CLAWBACK);
+        const owed = Math.round(s.profits * CLAWBACK * counselFactor(state));
         const paid = Math.min(owed, Math.max(0, state.cash));
         state.cash -= paid;
         for (const [id, amount] of Object.entries(s.skimmed)) {
