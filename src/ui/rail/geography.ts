@@ -106,6 +106,7 @@ export const LABELS: Record<string, { dx: number; dy: number; anchor: 'start' | 
   pittsburgh: { dx: 9, dy: 4, anchor: 'start' },
   baltimore: { dx: -11, dy: 5, anchor: 'end' },
   wheeling: { dx: 8, dy: 5, anchor: 'start' },
+  cumberland: { dx: 0, dy: 16, anchor: 'middle' },
   columbus: { dx: 0, dy: 16, anchor: 'middle' },
   cincinnati: { dx: 0, dy: 19, anchor: 'middle' },
   indianapolis: { dx: 0, dy: 17, anchor: 'middle' },

@@ -1,0 +1,164 @@
+import { citiesServed, routeMiles, type Network } from './network';
+import { BASE_COST, BASE_RATE, FREIGHTS, SEASON, shareRoutes, WATER_SHARE, waterOpen, type Flow, type Rates } from './traffic';
+import type { Freight, Railroad } from './types';
+
+// Turns a month of traffic into each railroad's earnings and costs.
+
+/** Yearly growth of traffic from a city: the West fills up fast. */
+export const GROWTH = { west: 0.07, east: 0.035 };
+/** Interest on bonded debt, a year. */
+export const BOND_INTEREST = 0.07;
+/** Track upkeep in dollars per mile a year, with extra for a second track. */
+export const UPKEEP_PER_MILE = 900;
+export const UPKEEP_DOUBLE = 500;
+/** Local traffic between the small towns along a line, in dollars per mile a year. */
+const LOCAL_BASE = 3500;
+const LOCAL_PER_ROOT_POP = 14;
+/** Share of local revenue eaten by running costs on a typical line. */
+const LOCAL_COST_RATIO = 0.62;
+
+export type RevenueSource = Freight | 'local';
+
+export interface MonthResult {
+  year: number;
+  month: number;
+  revenue: Record<RevenueSource, number>;
+  gross: number;
+  runningCost: number;
+  upkeep: number;
+  expenses: number;
+  interest: number;
+  /** Net earnings after interest. */
+  net: number;
+  /** Through freight carried, in ton-miles. */
+  tonMiles: number;
+  passengerMiles: number;
+}
+
+export interface CarriedFlow {
+  from: string;
+  to: string;
+  freight: Freight;
+  /** Tons (or passengers) carried this month. */
+  volume: number;
+  revenue: number;
+}
+
+export interface MonthTraffic {
+  results: Record<string, MonthResult>;
+  /** The largest flows each railroad carried, for its detail panel. */
+  topFlows: Record<string, CarriedFlow[]>;
+  /** Tons (and passengers) over each segment this month, keyed railroad|from~to. */
+  density: Record<string, number>;
+}
+
+export function growthFactor(west: boolean | undefined, years: number): number {
+  return Math.pow(1 + (west ? GROWTH.west : GROWTH.east), years);
+}
+
+/**
+ * Long hauls are charged less per mile than short ones, as on the real
+ * through-rate tariffs. Each company on a route takes its miles' share of the
+ * tapered through rate.
+ */
+export function haulTaper(routeMiles: number): number {
+  return Math.min(1, Math.pow(150 / Math.max(routeMiles, 150), 0.3));
+}
+
+const pairKey = (a: string, b: string) => (a < b ? `${a}~${b}` : `${b}~${a}`);
+
+export function densityKey(railroad: string, a: string, b: string): string {
+  return `${railroad}|${pairKey(a, b)}`;
+}
+
+function emptyRevenue(): Record<RevenueSource, number> {
+  return { grain: 0, livestock: 0, coal: 0, merchandise: 0, passengers: 0, local: 0 };
+}
+
+/** Local revenue a year: denser where the line serves bigger cities. */
+export function localRevenuePerMile(network: Network, rr: Railroad): number {
+  // A big terminal city adds less local business than its size suggests.
+  const served = citiesServed(rr).reduce((s, id) => s + Math.min(network.cities.get(id)!.population, 250_000), 0);
+  return (LOCAL_BASE + LOCAL_PER_ROOT_POP * Math.sqrt(served)) * (rr.localFactor ?? 1);
+}
+
+export interface OperateInput {
+  network: Network;
+  flows: Flow[];
+  rates: Rates;
+  year: number;
+  month: number;
+  /** Years since the scenario began, for growth. */
+  years: number;
+  /** Business conditions: 1 is normal, 0.8 is a slump. */
+  economy: number;
+  /** Month-to-month wobble in each freight, around 1. */
+  noise: Record<Freight, number>;
+  /** Wages, coal and iron against 1865 prices. */
+  costLevel: number;
+}
+
+/** One month of operations across the whole network. */
+export function operateMonth(input: OperateInput): MonthTraffic {
+  const { network, flows, rates, year, month, years, economy, noise, costLevel } = input;
+  const results: Record<string, MonthResult> = {};
+  const carried: Record<string, Map<string, CarriedFlow>> = {};
+  const density: Record<string, number> = {};
+  for (const rr of network.scenario.railroads) {
+    results[rr.id] = { year, month, revenue: emptyRevenue(), gross: 0, runningCost: 0, upkeep: 0, expenses: 0, interest: 0, net: 0, tonMiles: 0, passengerMiles: 0 };
+    carried[rr.id] = new Map();
+  }
+  const open = waterOpen(month);
+  const growthCache = new Map<string, number>();
+  const growth = (cityId: string) => {
+    if (!growthCache.has(cityId)) growthCache.set(cityId, growthFactor(network.cities.get(cityId)!.west, years));
+    return growthCache.get(cityId)!;
+  };
+
+  for (const flow of flows) {
+    const f = flow.freight;
+    let volume = (flow.volume * 1000 * SEASON[f][month - 1]! * economy * noise[f] * Math.sqrt(growth(flow.from) * growth(flow.to))) / 12;
+    if (flow.water && open) volume *= 1 - WATER_SHARE[f];
+    if (volume <= 0) continue;
+    for (const option of shareRoutes(network, flow.routes, f, rates)) {
+      const v = volume * option.share;
+      const taper = haulTaper(option.route.miles);
+      const costTaper = Math.sqrt(taper);
+      for (const leg of option.route.legs) {
+        const rr = network.railroads.get(leg.railroad)!;
+        const res = results[rr.id]!;
+        const index = rates[rr.id] ?? rr.rateIndex ?? 1;
+        const revenue = (v * leg.miles * BASE_RATE[f] * index * taper) / 100;
+        res.revenue[f] += revenue;
+        res.runningCost += (v * leg.miles * BASE_COST[f] * (rr.costFactor ?? 1) * costTaper * costLevel) / 100;
+        if (f === 'passengers') res.passengerMiles += v * leg.miles;
+        else res.tonMiles += v * leg.miles;
+        for (let i = 1; i < leg.cities.length; i++) {
+          const k = densityKey(rr.id, leg.cities[i - 1]!, leg.cities[i]!);
+          density[k] = (density[k] ?? 0) + v;
+        }
+        const ck = `${flow.from}>${flow.to}>${f}`;
+        const c = carried[rr.id]!.get(ck) ?? { from: flow.from, to: flow.to, freight: f, volume: 0, revenue: 0 };
+        c.volume += v;
+        c.revenue += revenue;
+        carried[rr.id]!.set(ck, c);
+      }
+    }
+  }
+
+  const topFlows: Record<string, CarriedFlow[]> = {};
+  for (const rr of network.scenario.railroads) {
+    const res = results[rr.id]!;
+    const miles = routeMiles(rr);
+    const avgGrowth = citiesServed(rr).reduce((s, id) => s + growth(id), 0) / citiesServed(rr).length;
+    res.revenue.local = (miles * localRevenuePerMile(network, rr) * economy * avgGrowth) / 12;
+    res.runningCost += res.revenue.local * LOCAL_COST_RATIO * (rr.costFactor ?? 1) * costLevel;
+    res.upkeep = (rr.segments.reduce((s, seg) => s + seg.miles * (UPKEEP_PER_MILE + (seg.double ? UPKEEP_DOUBLE : 0)), 0) * costLevel) / 12;
+    res.gross = FREIGHTS.reduce((s, f) => s + res.revenue[f], 0) + res.revenue.local;
+    res.expenses = res.runningCost + res.upkeep;
+    res.interest = (rr.bonds * BOND_INTEREST) / 12;
+    res.net = res.gross - res.expenses - res.interest;
+    topFlows[rr.id] = [...carried[rr.id]!.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 6);
+  }
+  return { results, topFlows, density };
+}

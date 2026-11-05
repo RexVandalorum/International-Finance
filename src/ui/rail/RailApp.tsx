@@ -1,22 +1,51 @@
-import { useMemo, useState } from 'react';
-import { buildNetwork, citiesServed, findRoute, routeMiles } from '../../sim/rail/network';
-import { trunkLines1865 } from '../../sim/rail/scenarios/trunkLines1865';
-import type { Railroad } from '../../sim/rail/types';
-import { formatDate, formatDollars, formatDollarsCompact } from '../format';
+import { useEffect, useMemo, useState } from 'react';
+import { findRoute, routeMiles } from '../../sim/rail/network';
+import { navigationOpen, networkFor, newRailGame, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
+import { formatDate, formatDollars } from '../format';
+import { Sparkline } from '../Sparkline';
 import { RailDetail, Swatch } from './RailDetail';
-import { RailMap } from './RailMap';
-import { baronColor, GAUGE_LABEL, INDEPENDENT_COLOR, type Selection } from './selection';
+import { RailMap, type MapMode } from './RailMap';
+import { ShareList } from './ShareList';
+import { baronColor, INDEPENDENT_COLOR, type Selection } from './selection';
 
-const network = buildNetwork(trunkLines1865);
+const SCENARIO_ID = 'trunk-lines-1865';
+const SAVE_KEY = 'international-finance:rail:v1';
+const { network } = networkFor(SCENARIO_ID);
 
-/** The railroad empire desk. Step 1: the network as it stood in January 1865. */
+function loadSave(): RailGameState | null {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    return raw ? (JSON.parse(raw) as RailGameState) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSave(state: RailGameState) {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+  } catch {
+    // Storage can be unavailable; the game still plays.
+  }
+}
+
+const freshGame = () => newRailGame(SCENARIO_ID, Math.floor(Math.random() * 2 ** 32));
+
+/** The railroad empire desk: the network, the share list and the month's news. */
 export function RailApp() {
   const scenario = network.scenario;
+  const [game, setGame] = useState<RailGameState>(() => loadSave() ?? freshGame());
   const [selection, setSelection] = useState<Selection>(null);
+  const [mapMode, setMapMode] = useState<MapMode>('control');
+  const [newsView, setNewsView] = useState<'month' | 'archive'>('month');
   const [routeFrom, setRouteFrom] = useState('');
   const [routeTo, setRouteTo] = useState('');
   const route = useMemo(() => (routeFrom && routeTo ? findRoute(network, routeFrom, routeTo) : null), [routeFrom, routeTo]);
-  const totalMiles = scenario.railroads.reduce((s, r) => s + routeMiles(r), 0);
+
+  useEffect(() => writeSave(game), [game]);
+  const act = (a: RailAction) => setGame((g) => railStep(g, a));
+  const worth = railNetWorth(game);
+  const start = game.worthHistory[0] ?? scenario.startingCash;
 
   return (
     <div className="desk">
@@ -25,29 +54,70 @@ export function RailApp() {
           <h1>The Railroad Gazette</h1>
           <p className="kicker">{scenario.region} · {scenario.name}</p>
         </div>
-        <p className="dateline">{formatDate(scenario.startYear, 1)}</p>
+        <div className="dateline-wrap">
+          <p className="dateline">{game.finished ? 'The game is over' : formatDate(game.year, game.month)}</p>
+          {!game.finished && <p className="quiet small season">{navigationOpen(game) ? 'Boats running on the lakes and canal' : 'Canal and Hudson closed by ice'}</p>}
+        </div>
         <dl className="stats">
-          <div><dt>Cash</dt><dd>{formatDollars(scenario.startingCash)}</dd></div>
-          <div><dt>Miles you control</dt><dd>0</dd></div>
-          <div><dt>Railroads on the map</dt><dd>{scenario.railroads.length}</dd></div>
-          <div><dt>Miles of track</dt><dd>{totalMiles.toLocaleString('en-US')}</dd></div>
+          <div><dt>Cash</dt><dd>{formatDollars(game.cash)}</dd></div>
+          <div><dt>Net worth</dt><dd className={worth < start ? 'down' : ''}>{formatDollars(worth)}</dd></div>
+          <div><dt>Business</dt><dd>{game.economy > 1.04 ? 'Brisk' : game.economy < 0.96 ? 'Slack' : 'Steady'}</dd></div>
         </dl>
+        {game.finished ? (
+          <button className="primary" onClick={() => setGame(freshGame())}>Start a new game</button>
+        ) : (
+          <button className="primary" onClick={() => act({ type: 'endTurn' })}>End the month</button>
+        )}
       </header>
 
       <main className="layout">
         <div className="main-col">
           <section className="panel map-panel" aria-labelledby="map-title">
             <div className="panel-head">
-              <h2 id="map-title">The trunk lines, January 1865</h2>
-              <MapKey />
+              <h2 id="map-title">{mapMode === 'control' ? 'Who controls the lines' : `Traffic, ${formatDate(lastMonth(game).year, lastMonth(game).month)}`}</h2>
+              <div className="segmented" role="group" aria-label="Map view">
+                <button className={mapMode === 'control' ? 'active' : ''} onClick={() => setMapMode('control')}>Control</button>
+                <button className={mapMode === 'traffic' ? 'active' : ''} onClick={() => setMapMode('traffic')}>Traffic</button>
+              </div>
             </div>
-            <RailMap network={network} selection={selection} route={route} onSelect={setSelection} />
+            <RailMap network={network} selection={selection} route={route} onSelect={setSelection} mode={mapMode} density={game.density} />
+            {mapMode === 'control' ? <MapKey /> : <p className="quiet small map-note">Line width shows the tons and passengers each stretch carried last month. Through freight shifts to the boats from April to November.</p>}
           </section>
-          <RailroadTable selection={selection} onSelect={setSelection} />
+          <ShareList network={network} game={game} act={act} selection={selection} onSelect={setSelection} />
+          <section className="panel fortune" aria-labelledby="fortune-title">
+            <div className="panel-head">
+              <h2 id="fortune-title">Your fortune</h2>
+              <span className="quiet">Net worth at the end of each month since January {scenario.startYear}</span>
+            </div>
+            <Sparkline values={game.worthHistory} width={900} height={120} label="Your net worth by month" />
+          </section>
         </div>
 
         <aside className="side-col">
-          <RailDetail network={network} selection={selection} onSelect={setSelection} />
+          <section className="panel news" aria-labelledby="news-title">
+            <div className="panel-head">
+              <h2 id="news-title">{newsView === 'month' ? 'This month' : 'Back issues'}</h2>
+              <div className="segmented" role="group" aria-label="News view">
+                <button className={newsView === 'month' ? 'active' : ''} onClick={() => setNewsView('month')}>This month</button>
+                <button className={newsView === 'archive' ? 'active' : ''} onClick={() => setNewsView('archive')}>Back issues</button>
+              </div>
+            </div>
+            <div className="news-scroll">
+              {newsView === 'month' ? (
+                <RailNewsList items={game.news} />
+              ) : game.archive.length === 0 ? (
+                <p className="quiet">No back issues yet.</p>
+              ) : (
+                game.archive.map((issue) => (
+                  <div key={`${issue.year}-${issue.month}`} className="gazette-month">
+                    <h3>{formatDate(issue.year, issue.month)}</h3>
+                    <RailNewsList items={issue.items} />
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+          <RailDetail network={network} game={game} selection={selection} onSelect={setSelection} />
           <section className="panel route-finder" aria-labelledby="route-title">
             <h2 id="route-title">Ship a carload</h2>
             <p className="quiet small">The cheapest way through, counting each change of company and each break of gauge.</p>
@@ -122,67 +192,24 @@ function MapKey() {
   );
 }
 
-function RailroadTable({ selection, onSelect }: { selection: Selection; onSelect: (s: Selection) => void }) {
-  const groups: { title: string; color: string; lines: Railroad[] }[] = [];
-  for (const b of network.scenario.barons) {
-    const lines = network.scenario.railroads.filter((r) => r.baron === b.id);
-    if (lines.length) groups.push({ title: b.name, color: b.color, lines });
-  }
-  groups.push({ title: 'Independent boards', color: INDEPENDENT_COLOR, lines: network.scenario.railroads.filter((r) => !r.baron) });
+const NEWS_LABEL: Record<RailNews['kind'], string> = { season: 'The season', dividend: 'Dividends', market: 'Trade', report: 'Notes' };
 
+function RailNewsList({ items }: { items: RailNews[] }) {
+  if (!items.length) return <p className="quiet">Nothing of note on the lines this month.</p>;
   return (
-    <section className="panel" aria-labelledby="roads-title">
-      <div className="panel-head">
-        <h2 id="roads-title">The railroads</h2>
-        <span className="quiet">Grouped by who controls them. Capital is approximate.</span>
-      </div>
-      <div className="table-scroll">
-        <table className="market-table rail-table">
-          <thead>
-            <tr>
-              <th>Railroad</th>
-              <th>Route</th>
-              <th className="num">Miles</th>
-              <th>Gauge</th>
-              <th className="num">Stock</th>
-              <th className="num">Bonds</th>
-              <th className="num">Capital per mile</th>
-            </tr>
-          </thead>
-          <tbody>
-            {groups.map((g) => (
-              <GroupRows key={g.title} group={g} selection={selection} onSelect={onSelect} />
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <ul className="news-list">
+      {items.map((n, i) => (
+        <li key={i} className="news-item">
+          <span className="news-kind">{NEWS_LABEL[n.kind]}</span>
+          <span className="news-text">{n.text}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
-function GroupRows({ group, selection, onSelect }: { group: { title: string; color: string; lines: Railroad[] }; selection: Selection; onSelect: (s: Selection) => void }) {
-  return (
-    <>
-      <tr className="group-row"><th colSpan={7}><Swatch color={group.color} />{group.title}</th></tr>
-      {group.lines.map((r) => {
-        const miles = routeMiles(r);
-        const served = citiesServed(r).map((id) => network.cities.get(id)!.name);
-        const selected = selection?.kind === 'railroad' && selection.id === r.id;
-        return (
-          <tr key={r.id} className={selected ? 'selected' : ''}>
-            <td>
-              <button className="link inst-name" onClick={() => onSelect({ kind: 'railroad', id: r.id })}>{r.name}</button>
-              <span className="inst-meta">Chartered {r.chartered}</span>
-            </td>
-            <td className="country route-cell">{served.join(', ')}</td>
-            <td className="num">{miles}</td>
-            <td className="country">{GAUGE_LABEL[r.gauge]!.split(',')[0]}</td>
-            <td className="num">{formatDollarsCompact(r.stock)}</td>
-            <td className="num">{formatDollarsCompact(r.bonds)}</td>
-            <td className="num">{formatDollarsCompact((r.stock + r.bonds) / miles)}</td>
-          </tr>
-        );
-      })}
-    </>
-  );
+/** The month the latest results belong to. */
+function lastMonth(game: RailGameState): { year: number; month: number } {
+  const r = Object.values(game.companies)[0]?.results.at(-1);
+  return r ? { year: r.year, month: r.month } : { year: game.year, month: game.month };
 }

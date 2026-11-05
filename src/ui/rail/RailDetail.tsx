@@ -1,16 +1,25 @@
 import type { ReactNode } from 'react';
 import { citiesServed, doubleTrackMiles, neighbours, railroadsAt, routeMiles, type Network } from '../../sim/rail/network';
-import { formatDollars } from '../format';
+import type { RevenueSource } from '../../sim/rail/operations';
+import { earningsPerShare, MONTH_NAMES, operatingRatio, trailing, type CompanyState, type RailGameState } from '../../sim/rail/railGame';
+import { FREIGHT_LABEL, VOLUME_SCALE } from '../../sim/rail/traffic';
+import type { Freight } from '../../sim/rail/types';
+import { formatDollars, formatDollarsCompact, formatPct } from '../format';
+import { Sparkline } from '../Sparkline';
 import { baronColor, GAUGE_LABEL, type Selection } from './selection';
 
 interface Props {
   network: Network;
+  game: RailGameState;
   selection: Selection;
   onSelect: (s: Selection) => void;
 }
 
+const SOURCE_LABEL: Record<RevenueSource, string> = { ...FREIGHT_LABEL, local: 'Local traffic' };
+const SOURCES: RevenueSource[] = ['passengers', 'grain', 'livestock', 'coal', 'merchandise', 'local'];
+
 /** The side panel for whatever is picked on the map. */
-export function RailDetail({ network, selection, onSelect }: Props) {
+export function RailDetail({ network, game, selection, onSelect }: Props) {
   if (!selection) {
     return (
       <section className="panel rail-detail" aria-label="Details">
@@ -44,6 +53,16 @@ export function RailDetail({ network, selection, onSelect }: Props) {
           ['Port', city.port ? { sea: 'Seaport', lake: 'Lake port', river: 'River port' }[city.port] : 'None'],
           ['Railroads', String(lines.length)],
         ]} />
+        {city.ships && (
+          <>
+            <h3>Sends by rail each year</h3>
+            <ul className="plain">
+              {(Object.entries(city.ships) as [Freight, number][]).map(([f, v]) => (
+                <li key={f}>{FREIGHT_LABEL[f]}<span className="quiet"> · about {Math.round(v * VOLUME_SCALE[f]).toLocaleString('en-US')} thousand {f === 'passengers' ? 'passengers' : 'tons'}</span></li>
+              ))}
+            </ul>
+          </>
+        )}
         <h3>Railroads serving {city.name}</h3>
         <ul className="plain">
           {lines.map((r) => (
@@ -98,6 +117,8 @@ export function RailDetail({ network, selection, onSelect }: Props) {
       <p className="label">Chartered {rr.chartered}</p>
       <h2><Swatch color={baronColor(network, rr.baron)} />{rr.name}</h2>
       <p>{rr.blurb}</p>
+      <Operations company={game.companies[rr.id]!} network={network} onSelect={onSelect} />
+      <h3>The company</h3>
       <Facts rows={[
         ['Controlled by', baron ? link({ kind: 'baron', id: baron.id }, baron.name) : 'An independent board'],
         ['In practice', rr.control],
@@ -138,6 +159,74 @@ export function RailDetail({ network, selection, onSelect }: Props) {
         </>
       )}
     </section>
+  );
+}
+
+function Operations({ company: c, network, onSelect }: { company: CompanyState; network: Network; onSelect: (s: Selection) => void }) {
+  const t = trailing(c.results);
+  const mix = SOURCES.map((k) => ({ k, v: c.results.slice(-12).reduce((s, r) => s + r.revenue[k], 0) }));
+  const mixTotal = mix.reduce((s, m) => s + m.v, 0) || 1;
+  const last = c.results.at(-1);
+  return (
+    <>
+      <h3>Last 12 months</h3>
+      <Facts rows={[
+        ['Gross earnings', formatDollars(t.gross)],
+        ['Working expenses', formatDollars(t.expenses)],
+        ['Operating ratio', formatPct(operatingRatio(c.results))],
+        ['Bond interest', formatDollars(t.interest)],
+        ['Net earnings', <span className={t.net < 0 ? 'down' : ''}>{formatDollars(t.net)}</span>],
+        ['Net a share', `$${earningsPerShare(c).toFixed(2)}`],
+        ['Dividend', c.dividend > 0 ? `$${c.dividend.toFixed(2)} a year, ${formatPct(c.dividend / c.price)} at $${c.price.toFixed(2)}` : 'None'],
+        ['Market value', formatDollars(c.shares * c.price)],
+      ]} />
+      <h3>Where the money comes from</h3>
+      <ul className="plain mix">
+        {mix.filter((m) => m.v > 0).map((m) => (
+          <li key={m.k}>
+            <span className="mix-label">{SOURCE_LABEL[m.k]}</span>
+            <span className="mix-bar"><span style={{ width: `${(m.v / mixTotal) * 100}%` }} /></span>
+            <span className="mix-value">{formatDollarsCompact(m.v)}</span>
+          </li>
+        ))}
+      </ul>
+      <h3>Gross earnings by month</h3>
+      <Sparkline values={c.results.map((r) => r.gross)} width={300} height={48} label="Gross earnings by month" />
+      {last && <p className="quiet small">{MONTH_NAMES[last.month - 1]} {last.year}: {formatDollars(last.gross)} gross, {formatDollars(last.net)} net.</p>}
+      {c.topFlows.length > 0 && (
+        <>
+          <h3>Biggest traffic last month</h3>
+          <ul className="plain">
+            {c.topFlows.slice(0, 5).map((f) => (
+              <li key={`${f.from}-${f.to}-${f.freight}`}>
+                <button className="link" onClick={() => onSelect({ kind: 'city', id: f.from })}>{network.cities.get(f.from)!.name}</button> to{' '}
+                <button className="link" onClick={() => onSelect({ kind: 'city', id: f.to })}>{network.cities.get(f.to)!.name}</button>
+                <span className="quiet"> · {FREIGHT_LABEL[f.freight].toLowerCase()}, {Math.round(f.volume).toLocaleString('en-US')} {f.freight === 'passengers' ? 'passengers' : 'tons'}, {formatDollarsCompact(f.revenue)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <h3>Half-yearly accounts</h3>
+      <div className="table-scroll">
+        <table className="accounts">
+          <thead>
+            <tr><th>Half</th><th className="num">Gross</th><th className="num">Net</th><th className="num">A share</th><th className="num">Dividend</th></tr>
+          </thead>
+          <tbody>
+            {[...c.accounts].reverse().slice(0, 8).map((a) => (
+              <tr key={`${a.year}-${a.half}`}>
+                <td>{a.half === 1 ? 'Jan–Jun' : 'Jul–Dec'} {a.year}</td>
+                <td className="num">{formatDollarsCompact(a.gross)}</td>
+                <td className={`num ${a.net < 0 ? 'down' : ''}`}>{formatDollarsCompact(a.net)}</td>
+                <td className="num">${a.earningsPerShare.toFixed(2)}</td>
+                <td className="num">${a.dividend.toFixed(2)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 

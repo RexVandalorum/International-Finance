@@ -74,9 +74,9 @@ export function neighbours(network: Network, cityId: string): { city: string; ra
 /**
  * The cheapest way to ship between two cities. Cost is miles, plus a penalty
  * each time freight changes company and a larger one at a break of gauge.
- * Returns null when no track joins them.
+ * Returns null when no track joins them. Railroads in `exclude` are not used.
  */
-export function findRoute(network: Network, from: string, to: string): Route | null {
+export function findRoute(network: Network, from: string, to: string, exclude?: ReadonlySet<string>): Route | null {
   if (!network.cities.has(from) || !network.cities.has(to)) return null;
   if (from === to) return { from, to, miles: 0, legs: [], gaugeBreaks: [], interchanges: [] };
 
@@ -97,6 +97,7 @@ export function findRoute(network: Network, from: string, to: string): Route | n
 
     const arrivedOn = current.railroad ? network.railroads.get(current.railroad)! : null;
     for (const edge of network.edges.get(current.city) ?? []) {
+      if (exclude?.has(edge.railroad.id)) continue;
       let cost = current.cost + edge.segment.miles;
       if (arrivedOn && arrivedOn.id !== edge.railroad.id) {
         cost += INTERCHANGE_PENALTY;

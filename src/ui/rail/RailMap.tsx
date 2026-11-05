@@ -17,11 +17,21 @@ export function project(lon: number, lat: number): [number, number] {
 const path = (pts: [number, number][], close: boolean) =>
   pts.map(([lon, lat], i) => `${i ? 'L' : 'M'}${project(lon, lat).map((n) => n.toFixed(1)).join(',')}`).join('') + (close ? 'Z' : '');
 
+export type MapMode = 'control' | 'traffic';
+
 interface Props {
   network: Network;
   selection: Selection;
   route: Route | null;
   onSelect: (s: Selection) => void;
+  mode?: MapMode;
+  /** Tons and passengers over each stretch last month, keyed railroad|from~to. */
+  density?: Record<string, number>;
+}
+
+/** Line width for a month's traffic: 100,000 tons is about 9px. */
+export function trafficWidth(tons: number): number {
+  return 1 + Math.sqrt(Math.max(tons, 0) / 1000) * 0.8;
 }
 
 interface DrawnSegment {
@@ -34,7 +44,7 @@ interface DrawnSegment {
 }
 
 /** A period railroad map of the network: water, track coloured by who controls it, and cities. */
-export function RailMap({ network, selection, route, onSelect }: Props) {
+export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {} }: Props) {
   const segments = useMemo(() => layoutSegments(network), [network]);
   const routeKeys = useMemo(() => {
     const keys = new Set<string>();
@@ -82,9 +92,11 @@ export function RailMap({ network, selection, route, onSelect }: Props) {
           const name = network.railroads.get(s.railroad)!.name;
           return (
             <g key={s.key} opacity={faded ? 0.18 : 1} className="segment" onClick={(e) => { e.stopPropagation(); onSelect({ kind: 'railroad', id: s.railroad }); }}>
-              <title>{name}</title>
+              <title>{mode === 'traffic' ? `${name}: ${Math.round(density[s.key] ?? 0).toLocaleString('en-US')} tons and passengers last month` : name}</title>
               {onRoute && <polyline points={s.points} fill="none" strokeLinejoin="round" stroke="var(--accent)" strokeWidth="9" strokeLinecap="round" opacity="0.35" />}
-              {s.gauge !== 'standard' ? (
+              {mode === 'traffic' ? (
+                <polyline points={s.points} fill="none" strokeLinejoin="round" strokeLinecap="round" stroke={color} strokeWidth={trafficWidth(density[s.key] ?? 0) + (selected ? 2 : 0)} opacity="0.85" />
+              ) : s.gauge !== 'standard' ? (
                 <>
                   <polyline points={s.points} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={selected ? 6.5 : 5} />
                   <polyline points={s.points} fill="none" strokeLinejoin="round" stroke="var(--land)" strokeWidth={selected ? 2.5 : 1.8} />
@@ -92,7 +104,7 @@ export function RailMap({ network, selection, route, onSelect }: Props) {
               ) : (
                 <polyline points={s.points} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={selected ? 4.5 : s.double ? 3.2 : 2.4} />
               )}
-              <polyline points={s.points} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={selected ? 9 : 7} strokeDasharray="1.2 7" />
+              {mode === 'control' && <polyline points={s.points} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={selected ? 9 : 7} strokeDasharray="1.2 7" />}
               <polyline points={s.points} fill="none" strokeLinejoin="round" stroke="transparent" strokeWidth="14" className="hit" />
             </g>
           );
