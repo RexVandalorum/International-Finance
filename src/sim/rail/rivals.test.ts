@@ -33,9 +33,9 @@ describe('rate wars', () => {
   it('answers your rate cuts', () => {
     let answered = false;
     for (let seed = 1; seed <= 4 && !answered; seed++) {
-      const g = railStep(running('harlem', seed), { type: 'setRates', railroad: 'harlem', index: 0.7 });
+      const g = railStep(running('hudson-river', seed), { type: 'setRates', railroad: 'hudson-river', index: 0.7 });
       const later = run(g, 4);
-      answered = relativeRate(later, 'hudson-river') < 0.97;
+      answered = relativeRate(later, 'harlem') < 0.97;
     }
     expect(answered).toBe(true);
   });

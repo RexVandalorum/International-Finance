@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BOND_COMMISSION, CHARTER_COST, CHARTER_MONTHS, CHARTER_ODDS, CONTRACTOR_CREDIT, MAX_STOCK_ISSUE, MIN_FOUNDING_CAPITAL, STOCK_ISSUE_DISCOUNT, survey, surveyProblem } from '../../sim/rail/building';
 import type { Network } from '../../sim/rail/network';
+import { DARK_ARTS, darkArtProblem } from '../../sim/rail/darkArts';
 import {
   bondTerms, buildingLeft, floatingDebt, foundingProblem, receivershipLimit, type RailAction, type RailGameState,
 } from '../../sim/rail/railGame';
@@ -105,7 +106,18 @@ export function BuildDesk({ network, game, railroad, act }: Props) {
                 <button className="link small" onClick={() => act({ type: 'halt', project: p.id })}>{p.stage === 'charter' ? 'Withdraw' : 'Halt work'}</button>
               </div>
               {p.stage === 'charter' ? (
-                <p className="quiet small">Before the legislature. The vote comes in {p.monthsLeft} month{p.monthsLeft === 1 ? '' : 's'}.</p>
+                <>
+                  <p className="quiet small">
+                    Before the legislature. The vote comes in {p.monthsLeft} month{p.monthsLeft === 1 ? '' : 's'}.
+                    {p.contested ? ' A rival\'s lobbyists are working against it.' : ''}
+                    {p.bribed === 'pass' ? ' The votes have been bought.' : ''}
+                  </p>
+                  {!p.bribed && (
+                    <button className="link small" disabled={!!darkArtProblem(game, { type: 'bribe', project: p.id })} onClick={() => act({ type: 'bribe', project: p.id })}>
+                      Buy the votes ({formatDollars(DARK_ARTS.bribePass.cash)}, notoriety +{DARK_ARTS.bribePass.notoriety})
+                    </button>
+                  )}
+                </>
               ) : (
                 <>
                   <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((p.spent / p.cost) * 100)}>

@@ -6,6 +6,8 @@ import type { Network } from '../../sim/rail/network';
 import { MONTH_NAMES, RATE_RANGE, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { formatDollars, formatPct } from '../format';
 import { BuildDesk, FinanceDesk } from './FinanceDesk';
+import { BackRoom } from './BackRoom';
+import { DARK_ARTS } from '../../sim/rail/darkArts';
 import { baronColor, PLAYER_COLOR } from './selection';
 
 interface Props {
@@ -88,6 +90,7 @@ export function ControlPanel({ network, game, railroad, act }: Props) {
           <PresidentDesk game={game} railroad={railroad} act={act} />
           <FinanceDesk network={network} game={game} railroad={railroad} act={act} />
           <BuildDesk network={network} game={game} railroad={railroad} act={act} />
+          <BackRoom network={network} game={game} railroad={railroad} act={act} />
         </>
       ) : (
         <div className="control-actions">
@@ -110,6 +113,7 @@ export function ControlPanel({ network, game, railroad, act }: Props) {
             </button>
           )}
           {c.defending && <p className="small down">{holderName(network, c.controller)} is buying shares to keep control.</p>}
+          <BackRoom network={network} game={game} railroad={railroad} act={act} />
         </div>
       )}
     </div>
@@ -145,6 +149,24 @@ function PresidentDesk({ game, railroad, act }: { game: RailGameState; railroad:
         </select>
       </label>
       <p className="quiet small">Declared after June and December. A passed dividend lowers the share price and the public's loyalty at the next meeting.</p>
+      <label className="desk-row">
+        <span>Wages</span>
+        <select value={c.wages ?? 'standard'} onChange={(e) => act({ type: 'setWages', railroad, wages: e.target.value as 'standard' | 'cut' })}>
+          <option value="standard">The going rate</option>
+          <option value="cut">Cut wages a tenth: 8% off running costs</option>
+        </select>
+      </label>
+      {(c.strike ?? 0) > 0 ? (
+        <div className="strike">
+          <p className="small down"><strong>The men are on strike.</strong> Trains run at a third of normal until it ends.</p>
+          <div className="pool-actions">
+            <button className="secondary danger" disabled={game.cash < DARK_ARTS.breakStrike.cash} onClick={() => act({ type: 'breakStrike', railroad })}>Send in Pinkertons ({formatDollars(DARK_ARTS.breakStrike.cash)}, notoriety +{DARK_ARTS.breakStrike.notoriety})</button>
+            <button className="secondary" onClick={() => act({ type: 'setWages', railroad, wages: 'standard' })}>Restore the wages</button>
+          </div>
+        </div>
+      ) : (
+        <p className="quiet small">Cut wages and the men may strike, more often in hard times.</p>
+      )}
     </div>
   );
 }

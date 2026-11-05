@@ -59,6 +59,10 @@ export interface Project {
   monthsLeft: number;
   /** The contractors have stopped for want of money. */
   stalled?: boolean;
+  /** Someone has paid the legislature to pass or refuse the charter. */
+  bribed?: 'pass' | 'block';
+  /** A baron's lobbyists are working against it; false once checked and left alone. */
+  contested?: boolean;
 }
 
 export interface Survey {
@@ -120,14 +124,22 @@ export interface BondOffer {
  * line with thin earnings can still sell construction bonds secured on the
  * track it is laying, at a higher rate.
  */
-export function bondOffer(opts: { operatingIncome: number; bondInterest: number; amount: number; market: number; buildingLeft: number; constructionBonds: number }): BondOffer | null {
+export function bondOffer(opts: {
+  operatingIncome: number; bondInterest: number; amount: number; market: number; buildingLeft: number; constructionBonds: number;
+  /** After a panic: lenders want more cover and won't fund construction. */
+  crunch?: boolean;
+  /** Extra interest a notorious borrower pays. */
+  premium?: number;
+}): BondOffer | null {
   const { operatingIncome, bondInterest, amount, market, buildingLeft } = opts;
   if (amount <= 0) return null;
-  const premium = market < 0.95 ? 0.01 : 0;
+  const premium = (market < 0.95 ? 0.01 : 0) + (opts.premium ?? 0);
+  const tighten = opts.crunch ? 1.5 : 1;
   for (const [rate, cover] of [[0.06, 2.5], [0.07, 1.8], [0.08, 1.3]] as const) {
     const r = rate + premium;
-    if (operatingIncome > 0 && operatingIncome / (bondInterest + amount * r) >= cover) return { rate: r, security: 'earnings' };
+    if (operatingIncome > 0 && operatingIncome / (bondInterest + amount * r) >= cover * tighten) return { rate: r, security: 'earnings' };
   }
+  if (opts.crunch) return null;
   if (buildingLeft > 0 && opts.constructionBonds + amount <= buildingLeft * CONSTRUCTION_BOND_SHARE + Math.max(0, operatingIncome) * 5) {
     return { rate: 0.09 + premium, security: 'construction' };
   }

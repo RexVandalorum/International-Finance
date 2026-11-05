@@ -10,6 +10,8 @@ import {
 } from './building';
 import { buildNetwork, type Network } from './network';
 import { rivalMeetings, rivalsMonth, type Pool, type Raid } from './rivals';
+import { applyDarkArt, charterOddsPenalty, COOK_FACTOR, notorietyPremium, reckoning, rivalTricks, type DarkArt } from './darkArts';
+import { accidents, strikeEffect, timeline, WAGE_CUT_SAVING } from './events';
 import { BOND_INTEREST, operateMonth, type CarriedFlow, type MonthResult } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { buildFlows, FREIGHTS, waterOpen, type Flow, type Rates } from './traffic';
@@ -157,10 +159,20 @@ export interface CompanyState {
   warMonths?: number;
   /** Months a baron who started a rate war will hold the cut. */
   warHold?: number;
+  /** Months left with earnings overstated in the published accounts. */
+  cooked?: number;
+  /** Wages against the going rate. */
+  wages?: 'standard' | 'cut';
+  /** Months left of a strike that stops the trains. */
+  strike?: number;
+  /** A court order barring someone's shares from voting or buying. */
+  injunction?: { against: string; months: number; byPlayer?: boolean };
+  /** The last year the management printed shares against you. */
+  printedYear?: number;
 }
 
 export interface RailNews {
-  kind: 'season' | 'dividend' | 'market' | 'report' | 'control' | 'building' | 'finance' | 'rivals' | 'pool';
+  kind: 'season' | 'dividend' | 'market' | 'report' | 'control' | 'building' | 'finance' | 'rivals' | 'pool' | 'event' | 'scandal';
   text: string;
 }
 
@@ -199,6 +211,14 @@ export interface RailGameState {
   pools: Pool[];
   /** Barons buying into lines, keyed by baron. */
   raids: Record<string, Raid>;
+  /** Your reputation for sharp dealing, 0 to 100. */
+  notoriety: number;
+  /** A long swing in business and the market, after a panic or a boom. */
+  trend: { economy: number; market: number; months: number } | null;
+  /** Months the bond market stays shut after a panic. */
+  creditCrunch: number;
+  /** Historical events already fired. */
+  events: string[];
 }
 
 export type RailAction =
@@ -218,6 +238,8 @@ export type RailAction =
   | { type: 'joinPool'; pool: string; railroad: string }
   | { type: 'declinePool'; pool: string; railroad: string }
   | { type: 'leavePool'; railroad: string }
+  | { type: 'setWages'; railroad: string; wages: 'standard' | 'cut' }
+  | DarkArt
   | { type: 'endTurn' };
 
 /** Lowest and highest rates a president can set, against the regional standard. */
@@ -240,8 +262,13 @@ export function operatingRatio(results: MonthResult[], months = 12): number {
   return t.gross > 0 ? t.expenses / t.gross : 0;
 }
 
+/** Earnings a share as published: cooked books overstate them. */
 export function earningsPerShare(company: CompanyState): number {
-  return trailing(company.results).net / company.shares;
+  return (trailing(company.results).net / company.shares) * cookFactor(company);
+}
+
+export function cookFactor(company: CompanyState): number {
+  return (company.cooked ?? 0) > 0 ? COOK_FACTOR : 1;
 }
 
 export function fairPrice(company: CompanyState, market: number): number {
@@ -283,6 +310,8 @@ export function bondTerms(state: RailGameState, railroad: string, amount: number
     market: state.market,
     buildingLeft: buildingLeft(state, railroad),
     constructionBonds: c.constructionBonds,
+    crunch: state.creditCrunch > 0,
+    premium: c.controller === PLAYER ? notorietyPremium(state) : 0,
   });
 }
 
@@ -356,7 +385,8 @@ function operate(state: RailGameState, rng: Rng): void {
     economy: state.economy,
     noise: noise(rng),
     costLevel: state.costLevel,
-    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition)])),
+    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * (c.wages === 'cut' ? 1 - WAGE_CUT_SAVING : 1)])),
+    disruption: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, strikeEffect(c.strike)])),
     upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, UPKEEP_FOR[c.maintenance]])),
     interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (c.bondInterest + floatingDebt(c) * FLOATING_RATE) / 12])),
   });
@@ -397,7 +427,7 @@ function closeHalf(state: RailGameState, news: RailNews[]): void {
   for (const rr of scenario.railroads) {
     const c = state.companies[rr.id]!;
     const t = trailing(c.results, 6);
-    const eps = t.net / c.shares;
+    const eps = (t.net / c.shares) * cookFactor(c);
     let dividend = c.receivership > 0 ? 0 : Math.max(0, Math.floor(eps * c.payout * 2) / 2);
     // A careful board pays only what it has in the bank. You may borrow to pay.
     if (c.controller !== PLAYER) dividend = Math.min(dividend, Math.max(0, Math.floor((c.treasury / c.shares) * 2) / 2));
@@ -429,8 +459,13 @@ function movePrices(state: RailGameState, rng: Rng): void {
 
 function moveConditions(state: RailGameState, rng: Rng, news: RailNews[]): void {
   const before = state.economy;
-  state.economy = Math.min(1.15, Math.max(0.8, 1 + 0.9 * (state.economy - 1) + 0.015 * rng.gaussian()));
-  state.market = Math.min(1.3, Math.max(0.7, 1 + 0.85 * (state.market - 1) + 0.03 * rng.gaussian()));
+  // Conditions drift back to normal, or toward a boom or slump after a big event.
+  const e = state.trend?.economy ?? 1;
+  const m = state.trend?.market ?? 1;
+  state.economy = Math.min(1.15, Math.max(0.8, e + 0.9 * (state.economy - e) + 0.015 * rng.gaussian()));
+  state.market = Math.min(1.3, Math.max(0.6, m + 0.85 * (state.market - m) + 0.03 * rng.gaussian()));
+  if (state.trend && --state.trend.months <= 0) state.trend = null;
+  if (state.creditCrunch > 0) state.creditCrunch -= 1;
   if (state.worthHistory.length > 0) {
     if (before >= 0.95 && state.economy < 0.95) news.push({ kind: 'market', text: 'Trade is slackening. Freight offerings are down along the trunk lines.' });
     if (before <= 1.05 && state.economy > 1.05) news.push({ kind: 'market', text: 'Business is brisk. The freight houses are full and the roads short of cars.' });
@@ -453,7 +488,7 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
       p.monthsLeft -= 1;
       if (p.monthsLeft > 0) {
         keep.push(p);
-      } else if (rng.chance(CHARTER_ODDS)) {
+      } else if (rng.chance(charterOdds(state, p))) {
         p.stage = 'building';
         news.push({ kind: 'building', text: `The legislature grants the ${rr.name} a charter from ${name(p.from)} to ${name(p.to)}. Survey crews and graders go out.` });
         keep.push(p);
@@ -484,6 +519,17 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
   }
   state.projects = keep;
   for (const c of Object.values(state.companies)) if (c.constructionBonds && !keep.some((p) => state.companies[p.railroad] === c)) c.constructionBonds = 0;
+}
+
+/** Chance the legislature passes a charter, after bribes, lobbying and your reputation. */
+function charterOdds(state: RailGameState, p: Project): number {
+  const mine = (p.owner ?? PLAYER) === PLAYER;
+  if (p.bribed === 'pass') return p.contested ? 0.6 : 1;
+  if (p.bribed === 'block') return 0.3; // the builder can still outbid you
+  let odds = CHARTER_ODDS;
+  if (p.contested) odds *= 0.3;
+  if (mine) odds -= charterOddsPenalty(state);
+  return Math.max(0.05, odds);
 }
 
 /** Lines that can't carry their floating debt go to a receiver, and come out reorganised. */
@@ -559,6 +605,10 @@ export function newRailGame(scenarioId: string, seed: number): RailGameState {
     nextId: 1,
     pools: [],
     raids: {},
+    notoriety: 0,
+    trend: null,
+    creditCrunch: 0,
+    events: [],
   };
   scenario.railroads.forEach((rr, i) => {
     const shares = Math.round(rr.stock / PAR);
@@ -762,6 +812,30 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       next.pools = next.pools.filter((p) => p.members.length >= 2);
       return next;
     }
+    case 'setWages': {
+      if (!canManage(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      const c = next.companies[action.railroad]!;
+      c.wages = action.wages;
+      if (action.wages === 'standard' && c.strike) {
+        c.strike = 0;
+        next.news.push({ kind: 'event', text: `You restore the old wages on the ${worldOf(state).network.railroads.get(action.railroad)!.short} and the men go back to work.` });
+      }
+      return next;
+    }
+    case 'waterStock':
+    case 'printShares':
+    case 'cookBooks':
+    case 'bribe':
+    case 'injunction':
+    case 'breakStrike':
+    case 'sabotage': {
+      const next = structuredClone(state);
+      const rng = new Rng(next.rngState);
+      if (!applyDarkArt(next, action, rng)) return state;
+      next.rngState = rng.state;
+      return next;
+    }
     case 'endTurn':
       return endTurn(state);
   }
@@ -772,6 +846,8 @@ function endTurn(state: RailGameState): RailGameState {
   const rng = new Rng(next.rngState);
   const news: RailNews[] = [];
   operate(next, rng);
+  timeline(next, news);
+  accidents(next, rng, news);
   buildLines(next, rng, news);
   if (next.month === 6 || next.month === 12) closeHalf(next, news);
   checkSolvency(next, news);
@@ -783,10 +859,12 @@ function endTurn(state: RailGameState): RailGameState {
     return cost;
   };
   rivalsMonth(next, rng, news, baronBuys);
+  rivalTricks(next, rng, news);
   defendLines(next, scenario0, news, baronBuys);
   movePrices(next, rng);
   holdMeetings(next, scenario0, news);
   rivalMeetings(next, worldOf(next).scenario, news);
+  reckoning(next, rng, news);
   moveConditions(next, rng, news);
 
   const scenario = getRailScenario(next.scenarioId);

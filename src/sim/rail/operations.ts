@@ -102,6 +102,8 @@ export interface OperateInput {
   upkeepMultiplier?: Record<string, number>;
   /** Interest owed this month by each railroad, when it differs from 7% on its bonds. */
   interest?: Record<string, number>;
+  /** Share of a normal month each railroad works, below 1 during a strike. */
+  disruption?: Record<string, number>;
 }
 
 /** One month of operations across the whole network. */
@@ -163,6 +165,11 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     res.revenue.local = (miles * localRevenuePerMile(network, rr) * economy * avgGrowth) / 12;
     res.runningCost += res.revenue.local * LOCAL_COST_RATIO * (rr.costFactor ?? 1) * costMult(rr.id) * costLevel;
     res.upkeep = (rr.segments.reduce((s, seg) => s + seg.miles * (UPKEEP_PER_MILE + (seg.double ? UPKEEP_DOUBLE : 0)), 0) * costLevel * upkeepMult(rr.id)) / 12;
+    const d = input.disruption?.[rr.id] ?? 1;
+    if (d !== 1) {
+      for (const k of Object.keys(res.revenue) as RevenueSource[]) res.revenue[k] *= d;
+      res.runningCost *= d;
+    }
     res.gross = FREIGHTS.reduce((s, f) => s + res.revenue[f], 0) + res.revenue.local;
     res.expenses = res.runningCost + res.upkeep;
     res.interest = input.interest?.[rr.id] ?? (rr.bonds * BOND_INTEREST) / 12;
