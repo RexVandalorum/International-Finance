@@ -264,6 +264,14 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .finance .facts { margin-bottom: 4px; }
 .finance button.secondary, .build button.secondary, .found button.secondary { width: 100%; margin-top: 6px; }
 .projects li { margin-bottom: 8px; }
+.contract { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 8px 0; padding: 8px 10px 4px; border: 1px solid var(--rule); border-radius: 3px; }
+.contract legend { padding: 0 4px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
+.contract > label { display: grid; gap: 3px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
+.contract select { font: inherit; font-size: 0.85rem; text-transform: none; letter-spacing: 0; padding: 4px; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 3px; min-width: 0; }
+.contract .span { grid-column: 1 / -1; margin: 0; }
+.contract .span:empty { display: none; }
+.contract .checks { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.85rem; }
+.contract .checks label { display: flex; gap: 6px; align-items: center; }
 .project-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .progress { height: 8px; border: 1px solid var(--ink); border-radius: 2px; background: var(--paper); overflow: hidden; margin: 4px 0 2px; }
 .progress span { display: block; height: 100%; background: #c2410c; }

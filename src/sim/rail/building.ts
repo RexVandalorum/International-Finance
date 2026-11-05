@@ -44,6 +44,92 @@ export const MIN_FOUNDING_CAPITAL = 100_000;
 /** Reorganised floating debt becomes bonds at this rate. */
 export const REORGANISATION_RATE = 0.06;
 
+/** Steel rails are rolled in America from this year. */
+export const STEEL_YEAR = 1867;
+/** Rails are about this share of what a mile of railroad costs. */
+const RAIL_SHARE = 0.25;
+/** A second track costs this much more than the first: the grading is shared. */
+export const DOUBLE_EXTRA = 0.6;
+/** Laying two tracks slows the gangs by this factor. */
+const DOUBLE_PACE = 1 / 1.3;
+/** Running through the towns: longer, but richer in local business. */
+export const TOWNS_MILES = 1.12;
+export const TOWNS_LOCAL = 1.4;
+/** Contractors charge more when paid in paper: bonds at par, or stock at a discount. */
+export const PAYMENT_PREMIUM = { cash: 1, bonds: 1.06, stock: 1.12 } as const;
+/** Contractors' bonds pay this interest. */
+export const CONTRACTOR_BOND_RATE = 0.08;
+/** Contractors take stock at this share of the market price. */
+export const CONTRACTOR_STOCK_PRICE = 0.75;
+
+export type Payment = keyof typeof PAYMENT_PREMIUM;
+export type RailKind = 'iron' | 'steel';
+export type BuildQuality = 'cheap' | 'standard' | 'first-class';
+
+export const QUALITY: Record<BuildQuality, { label: string; cost: number; condition: number; text: string }> = {
+  cheap: { label: 'Cheap and quick', cost: 0.75, condition: 0.45, text: 'Light rail on unballasted dirt, with wooden trestles. It wears out fast and wrecks trains.' },
+  standard: { label: 'Standard', cost: 1, condition: 0.7, text: 'The usual American road: sound enough, with work left for later.' },
+  'first-class': { label: 'First class', cost: 1.3, condition: 0.92, text: 'Stone ballast, heavy rail and iron bridges, built to the English standard.' },
+};
+
+export interface Contractor {
+  id: string;
+  name: string;
+  blurb: string;
+  /** Price against the usual. */
+  price: number;
+  /** Speed against the usual 10 miles a month. */
+  pace: number;
+  /** 1 sends honest bills and lays what was paid for; lower pads both. */
+  honesty: number;
+  /** Multiplies the hill country premium: below 1 for mountain men. */
+  hills: number;
+}
+
+export const CONTRACTORS: Contractor[] = [
+  { id: 'local', name: 'Local contractors', blurb: 'Whoever the division engineer can hire along the route. Fair prices and steady work.', price: 1, pace: 1, honesty: 0.85, hills: 1 },
+  { id: 'casement', name: 'Casement Brothers', blurb: 'Jack and Dan Casement drill their gangs like an army and lay track faster than anyone alive. Flat country suits them best.', price: 1.08, pace: 1.5, honesty: 0.95, hills: 1.15 },
+  { id: 'crocker', name: 'Crocker and Company', blurb: 'Charles Crocker\'s men blast through mountains that stop other contractors. They are not cheap, and they keep their own books.', price: 1.15, pace: 1.1, honesty: 0.7, hills: 0.5 },
+  { id: 'bascom', name: 'Bascom, Tuttle and Company', blurb: 'The lowest bid in every county. Their bills have a way of growing, and their ties of shrinking.', price: 0.85, pace: 0.9, honesty: 0.35, hills: 1.1 },
+];
+
+export const contractorById = (id: string | undefined): Contractor => CONTRACTORS.find((c) => c.id === id) ?? CONTRACTORS[0]!;
+
+/** How the line is to be built, and by whom. */
+export interface BuildSpec {
+  contractor: string;
+  payment: Payment;
+  double: boolean;
+  rail: RailKind;
+  quality: BuildQuality;
+  /** Bend the line through the towns along the way. */
+  towns: boolean;
+}
+
+export const DEFAULT_SPEC: BuildSpec = { contractor: 'local', payment: 'cash', double: false, rail: 'iron', quality: 'standard', towns: false };
+
+/** Steel against iron rails, as extra on the whole cost of a line: dear at first, then cheaper every year. */
+export function steelPremium(year: number): number {
+  // Steel rails cost twice iron in 1867 and about 1.37 times by 1880.
+  const t = Math.min(1, Math.max(0, (year - STEEL_YEAR) / (1880 - STEEL_YEAR)));
+  return RAIL_SHARE * (2 - 0.63 * t - 1);
+}
+
+/** Why this way of building can't be had, or null. */
+export function specProblem(spec: BuildSpec, year: number): string | null {
+  if (!CONTRACTORS.some((c) => c.id === spec.contractor)) return 'Unknown contractor.';
+  if (!(spec.payment in PAYMENT_PREMIUM)) return 'Unknown payment.';
+  if (!(spec.quality in QUALITY)) return 'Unknown standard.';
+  if (spec.rail === 'steel' && year < STEEL_YEAR) return `No American mill rolls Bessemer steel rails until ${STEEL_YEAR}.`;
+  return null;
+}
+
+/** Miles laid in a month under this spec. */
+export function buildPace(spec: BuildSpec | undefined): number {
+  const s = spec ?? DEFAULT_SPEC;
+  return BUILD_PACE * contractorById(s.contractor).pace * (s.double ? DOUBLE_PACE : 1);
+}
+
 export interface Project {
   id: string;
   railroad: string;
@@ -63,6 +149,10 @@ export interface Project {
   bribed?: 'pass' | 'block';
   /** A baron's lobbyists are working against it; false once checked and left alone. */
   contested?: boolean;
+  /** How it is being built; the usual way when missing. */
+  spec?: BuildSpec;
+  /** Extras the contractor has added to the bill. */
+  padded?: number;
 }
 
 export interface Survey {
@@ -81,16 +171,19 @@ function haversineMiles(a: City, b: City): number {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-export function survey(network: Network, from: string, to: string): Survey | null {
+export function survey(network: Network, from: string, to: string, spec: BuildSpec = DEFAULT_SPEC, year = 1865): Survey | null {
   const a = network.cities.get(from);
   const b = network.cities.get(to);
   if (!a || !b || a.id === b.id) return null;
-  const miles = Math.round(haversineMiles(a, b) * ROUTE_FACTOR);
+  const k = contractorById(spec.contractor);
+  const miles = Math.round(haversineMiles(a, b) * ROUTE_FACTOR * (spec.towns ? TOWNS_MILES : 1));
   // Hill country at both ends costs the full premium; at one end, half of it.
   const hillEnds = (a.hilly ? 1 : 0) + (b.hilly ? 1 : 0);
   const hilly = hillEnds > 0;
-  const cost = Math.round((miles * COST_PER_MILE * (1 + ((HILL_FACTOR - 1) * hillEnds) / 2)) / 1000) * 1000;
-  return { miles, cost, months: Math.ceil(miles / BUILD_PACE), hilly };
+  const perMile = COST_PER_MILE * (1 + ((HILL_FACTOR - 1) * hillEnds * k.hills) / 2) * QUALITY[spec.quality].cost
+    * (spec.double ? 1 + DOUBLE_EXTRA : 1) * (spec.rail === 'steel' ? 1 + steelPremium(year) : 1);
+  const cost = Math.round((miles * perMile * k.price * PAYMENT_PREMIUM[spec.payment]) / 1000) * 1000;
+  return { miles, cost, months: Math.ceil(miles / buildPace(spec)), hilly };
 }
 
 const samePair = (a1: string, b1: string, a2: string, b2: string) => (a1 === a2 && b1 === b2) || (a1 === b2 && b1 === a2);

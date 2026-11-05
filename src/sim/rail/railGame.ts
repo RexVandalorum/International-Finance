@@ -4,11 +4,11 @@ import {
   nextCondition, PLAYER, publicShares, STAND_COST, UPKEEP_FOR, type Maintenance,
 } from './control';
 import {
-  BOND_COMMISSION, bondOffer, BUILD_PACE, CHARTER_COST, CONTRACTOR_CREDIT, CHARTER_MONTHS, CHARTER_ODDS, FLOATING_RATE, MAX_STOCK_ISSUE,
+  BOND_COMMISSION, bondOffer, buildPace, CHARTER_COST, CONTRACTOR_BOND_RATE, CONTRACTOR_STOCK_PRICE, contractorById, DEFAULT_SPEC, QUALITY, specProblem, CONTRACTOR_CREDIT, CHARTER_MONTHS, CHARTER_ODDS, FLOATING_RATE, MAX_STOCK_ISSUE,
   MIN_FOUNDING_CAPITAL, RECEIVERSHIP_LIMIT, RECEIVERSHIP_MONTHS, REORGANISATION_RATE, STOCK_ISSUE_DISCOUNT, survey,
-  surveyProblem, type BondOffer, type Project,
+  surveyProblem, type BondOffer, type BuildSpec, type Payment, type Project,
 } from './building';
-import { buildNetwork, type Network } from './network';
+import { buildNetwork, doubleTrackMiles, routeMiles, type Network } from './network';
 import { rivalMeetings, rivalsMonth, type Pool, type Raid } from './rivals';
 import { applyDarkArt, charterOddsPenalty, COOK_FACTOR, notorietyPremium, reckoning, rivalTricks, type DarkArt } from './darkArts';
 import { accidents, strikeEffect, timeline, WAGE_CUT_SAVING } from './events';
@@ -52,6 +52,9 @@ export interface BuiltSegment {
   from: string;
   to: string;
   miles: number;
+  double?: boolean;
+  rail?: 'iron' | 'steel';
+  towns?: boolean;
 }
 
 /** What the world looks like now: the scenario plus companies founded and track laid since. */
@@ -82,7 +85,7 @@ export function worldOf(state: { scenarioId: string; founded?: Railroad[]; built
     const base = getRailScenario(state.scenarioId);
     const railroads = [...base.railroads, ...founded].map((rr) => {
       const extra = built.filter((b) => b.railroad === rr.id);
-      return extra.length ? { ...rr, segments: [...rr.segments, ...extra.map((b) => ({ from: b.from, to: b.to, miles: b.miles }))] } : rr;
+      return extra.length ? { ...rr, segments: [...rr.segments, ...extra.map(({ railroad: _, ...seg }) => seg)] } : rr;
     });
     const scenario = founded.length || built.length ? { ...base, railroads } : base;
     const network = buildNetwork(scenario);
@@ -230,7 +233,7 @@ export type RailAction =
   | { type: 'setRates'; railroad: string; index: number }
   | { type: 'setMaintenance'; railroad: string; policy: Maintenance }
   | { type: 'setPayout'; railroad: string; payout: number }
-  | { type: 'charter'; railroad: string; from: string; to: string }
+  | { type: 'charter'; railroad: string; from: string; to: string; spec?: BuildSpec }
   | { type: 'halt'; project: string }
   | { type: 'issueBonds'; railroad: string; amount: number }
   | { type: 'issueStock'; railroad: string; shares: number }
@@ -385,7 +388,7 @@ function operate(state: RailGameState, rng: Rng): void {
     economy: state.economy,
     noise: noise(rng),
     costLevel: state.costLevel,
-    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * (c.wages === 'cut' ? 1 - WAGE_CUT_SAVING : 1)])),
+    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * (c.wages === 'cut' ? 1 - WAGE_CUT_SAVING : 1) * doubleTrackSaving(network.railroads.get(id)!)])),
     disruption: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, strikeEffect(c.strike)])),
     upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, UPKEEP_FOR[c.maintenance]])),
     interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (c.bondInterest + floatingDebt(c) * FLOATING_RATE) / 12])),
@@ -472,6 +475,25 @@ function moveConditions(state: RailGameState, rng: Rng, news: RailNews[]): void 
   }
 }
 
+/** Double track saves running costs: no waiting on sidings for trains the other way. */
+export const DOUBLE_SAVING = 0.06;
+function doubleTrackSaving(rr: Railroad): number {
+  const miles = routeMiles(rr);
+  return miles ? 1 - (DOUBLE_SAVING * doubleTrackMiles(rr)) / miles : 1;
+}
+
+/** Pay the contractors for a month's work: cash, bonds at par, or new stock at a discount. */
+function payContractor(c: CompanyState, payment: Payment, spend: number): void {
+  if (payment === 'bonds') {
+    c.bonds += spend;
+    c.bondInterest += spend * CONTRACTOR_BOND_RATE;
+  } else if (payment === 'stock') {
+    c.shares += Math.round(spend / (c.price * CONTRACTOR_STOCK_PRICE));
+  } else {
+    c.treasury -= spend;
+  }
+}
+
 /** A month of chartering and construction. */
 function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
   const { network } = worldOf(state);
@@ -497,9 +519,19 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
       }
       continue;
     }
-    const spend = Math.min(p.cost - p.spent, Math.round((p.cost * BUILD_PACE) / p.miles));
-    // Contractors give a company credit, but not without end.
-    if (spend - c.treasury > receivershipLimit(c) * CONTRACTOR_CREDIT) {
+    const spec = p.spec ?? DEFAULT_SPEC;
+    const contractor = contractorById(spec.contractor);
+    const mine = (p.owner ?? PLAYER) === PLAYER;
+    // A crooked contractor finds extras the survey never mentioned.
+    if (p.spent > 0 && rng.chance((1 - contractor.honesty) * 0.2)) {
+      const extra = Math.round((p.cost * (0.03 + rng.next() * 0.05)) / 1000) * 1000;
+      p.cost += extra;
+      p.padded = (p.padded ?? 0) + extra;
+      if (mine) news.push({ kind: 'building', text: `${contractor.name} send in a bill for extras on the ${rr.short} line to ${name(p.to)}: rock cuts, culverts and fill the survey never mentioned. It adds $${extra.toLocaleString('en-US')}.` });
+    }
+    const spend = Math.min(p.cost - p.spent, Math.round((p.cost * buildPace(spec)) / p.miles));
+    // Contractors give a company credit, but not without end. Paid in paper, they ask no credit.
+    if (spec.payment === 'cash' && spend - c.treasury > receivershipLimit(c) * CONTRACTOR_CREDIT) {
       if (!p.stalled) news.push({ kind: 'building', text: `Work stops on the ${rr.short} line from ${name(p.from)} to ${name(p.to)}. The contractors want paying before they lay another mile.` });
       p.stalled = true;
       keep.push(p);
@@ -508,10 +540,14 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
     if (p.stalled) news.push({ kind: 'building', text: `The contractors are back at work on the ${rr.short} line to ${name(p.to)}.` });
     p.stalled = false;
     p.spent += spend;
-    c.treasury -= spend;
+    payContractor(c, spec.payment, spend);
     c.invested += spend;
     if (p.spent >= p.cost) {
-      state.built.push({ railroad: p.railroad, from: p.from, to: p.to, miles: p.miles });
+      // The new track joins the line in the state it was built to.
+      const oldMiles = routeMiles(rr);
+      const built = Math.max(0.2, QUALITY[spec.quality].condition - (1 - contractor.honesty) * 0.2);
+      c.condition = (c.condition * oldMiles + built * p.miles) / (oldMiles + p.miles);
+      state.built.push({ railroad: p.railroad, from: p.from, to: p.to, miles: p.miles, ...(spec.double ? { double: true } : {}), ...(spec.rail === 'steel' ? { rail: 'steel' as const } : {}), ...(spec.towns ? { towns: true } : {}) });
       news.push({ kind: 'building', text: `The ${rr.name} opens its line from ${name(p.from)} to ${name(p.to)}, ${p.miles} miles. The first trains run next month.` });
     } else {
       keep.push(p);
@@ -727,10 +763,13 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       const { network } = worldOf(state);
       const rr = network.railroads.get(action.railroad)!;
       if (surveyProblem(network, rr, state.projects, action.from, action.to)) return state;
-      const s = survey(network, action.from, action.to)!;
+      const spec = { ...DEFAULT_SPEC, ...action.spec };
+      if (specProblem(spec, state.year)) return state;
+      if (spec.payment === 'stock' && state.companies[action.railroad]!.shares === 0) return state;
+      const s = survey(network, action.from, action.to, spec, state.year)!;
       const next = structuredClone(state);
       next.companies[action.railroad]!.treasury -= CHARTER_COST;
-      next.projects.push({ id: `p${next.nextId++}`, railroad: action.railroad, owner: PLAYER, from: action.from, to: action.to, miles: s.miles, cost: s.cost, spent: 0, stage: 'charter', monthsLeft: CHARTER_MONTHS });
+      next.projects.push({ id: `p${next.nextId++}`, railroad: action.railroad, owner: PLAYER, from: action.from, to: action.to, miles: s.miles, cost: s.cost, spent: 0, stage: 'charter', monthsLeft: CHARTER_MONTHS, spec });
       return next;
     }
     case 'halt': {

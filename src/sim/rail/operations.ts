@@ -1,5 +1,6 @@
-import { citiesServed, routeMiles, type Network } from './network';
+import { citiesServed, type Network } from './network';
 import { BASE_COST, BASE_RATE, FREIGHTS, SEASON, shareRoutes, WATER_SHARE, waterOpen, type Flow, type Rates } from './traffic';
+import { TOWNS_LOCAL } from './building';
 import type { Freight, Railroad } from './types';
 
 // Turns a month of traffic into each railroad's earnings and costs.
@@ -11,6 +12,8 @@ export const BOND_INTEREST = 0.07;
 /** Track upkeep in dollars per mile a year, with extra for a second track. */
 export const UPKEEP_PER_MILE = 900;
 export const UPKEEP_DOUBLE = 500;
+/** Steel rails last three times as long as iron, so renewals cost far less. */
+export const STEEL_UPKEEP = 0.6;
 /** Local traffic between the small towns along a line, in dollars per mile a year. */
 const LOCAL_BASE = 3500;
 const LOCAL_PER_ROOT_POP = 14;
@@ -159,12 +162,12 @@ export function operateMonth(input: OperateInput): MonthTraffic {
   const topFlows: Record<string, CarriedFlow[]> = {};
   for (const rr of network.scenario.railroads) {
     const res = results[rr.id]!;
-    const miles = routeMiles(rr);
     const served = citiesServed(rr);
     const avgGrowth = served.length ? served.reduce((s, id) => s + growth(id), 0) / served.length : 1;
-    res.revenue.local = (miles * localRevenuePerMile(network, rr) * economy * avgGrowth) / 12;
+    const localMiles = rr.segments.reduce((s, seg) => s + seg.miles * (seg.towns ? TOWNS_LOCAL : 1), 0);
+    res.revenue.local = (localMiles * localRevenuePerMile(network, rr) * economy * avgGrowth) / 12;
     res.runningCost += res.revenue.local * LOCAL_COST_RATIO * (rr.costFactor ?? 1) * costMult(rr.id) * costLevel;
-    res.upkeep = (rr.segments.reduce((s, seg) => s + seg.miles * (UPKEEP_PER_MILE + (seg.double ? UPKEEP_DOUBLE : 0)), 0) * costLevel * upkeepMult(rr.id)) / 12;
+    res.upkeep = (rr.segments.reduce((s, seg) => s + seg.miles * (UPKEEP_PER_MILE + (seg.double ? UPKEEP_DOUBLE : 0)) * (seg.rail === 'steel' ? STEEL_UPKEEP : 1), 0) * costLevel * upkeepMult(rr.id)) / 12;
     const d = input.disruption?.[rr.id] ?? 1;
     if (d !== 1) {
       for (const k of Object.keys(res.revenue) as RevenueSource[]) res.revenue[k] *= d;

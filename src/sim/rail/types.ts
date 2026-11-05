@@ -38,6 +38,10 @@ export interface Segment {
   to: string;
   miles: number;
   double?: boolean;
+  /** Steel rails wear far longer than iron. Iron when missing. */
+  rail?: 'iron' | 'steel';
+  /** Bent through the towns along the way, for more local business. */
+  towns?: boolean;
   /** Points the track bends through on the map, as [longitude, latitude]. */
   via?: [number, number][];
 }
