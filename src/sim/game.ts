@@ -7,9 +7,11 @@ import type {
   MarketState,
   NewsItem,
   NewsKind,
+  Region,
   RivalDef,
   RivalState,
   ScenarioDef,
+  Sector,
 } from './types';
 
 export const scenarios: Record<string, ScenarioDef> = {
@@ -26,13 +28,24 @@ export const COMMISSION = 0.005;
 export const MARKET_IMPACT = 0.5;
 /** How much of the market's mood carries over to the next month. */
 const SENTIMENT_DECAY = 0.85;
-/** How strongly sentiment moves each kind of asset per month. */
-const SENTIMENT_SENSITIVITY: Record<InstrumentDef['kind'], number> = {
-  bond: 0.003,
-  bank: 0.015,
-  railway: 0.04,
-  commodity: 0.005,
+/** How strongly market-wide sentiment moves each sector per month. */
+const SENTIMENT_SENSITIVITY: Record<Sector, number> = {
+  government: 0.002,
+  banking: 0.006,
+  railway: 0.016,
+  shipping: 0.008,
+  insurance: 0.004,
+  commodity: 0.003,
 };
+/** How strongly a region's or sector's own mood moves its prices per month. */
+const MOOD_WEIGHT = 0.015;
+/** A defaulted bond's fundamental value falls to this share. */
+const DEFAULT_HAIRCUT = 0.4;
+/** A bond that resumes payment recovers by this multiple. */
+const RESUMPTION_BOOST = 1.8;
+
+export const REGIONS: Region[] = ['britain', 'france', 'spain', 'russia', 'usa'];
+export const SECTORS: Sector[] = ['government', 'railway', 'banking', 'shipping', 'insurance', 'commodity'];
 
 export const AGENT_MONTHLY_FEE = 25;
 const AGENT_ACCURACY = 0.8;
@@ -78,6 +91,11 @@ export function getScenario(id: string): ScenarioDef {
 
 export function instrumentsOf(state: GameState): InstrumentDef[] {
   return [...getScenario(state.scenarioId).instruments, ...state.extraInstruments];
+}
+
+/** What the instrument pays a year right now: nothing while in default. */
+export function currentIncome(state: GameState, inst: InstrumentDef): number {
+  return state.markets[inst.id]?.defaulted ? 0 : inst.annualIncome;
 }
 
 export function rivalDef(state: GameState, id: string): RivalDef {
@@ -167,6 +185,7 @@ export function newGame(scenarioId: string, seed: number): GameState {
       float: inst.float,
       shortInterest: inst.shortInterest ?? 0,
       rumourPush: 0,
+      defaulted: inst.startsDefaulted ?? false,
     };
   }
   const rivals: RivalState[] = scenario.rivals.map((r) => ({
@@ -185,6 +204,7 @@ export function newGame(scenarioId: string, seed: number): GameState {
     extraInstruments: [],
     markets,
     sentiment: 0,
+    moods: Object.fromEntries([...REGIONS, ...SECTORS].map((k) => [k, 0])) as GameState['moods'],
     news: [],
     gazette: [],
     rivals,
@@ -334,7 +354,7 @@ function advanceMonth(state: GameState): GameState {
   if (s.hasAgent) s.cash -= AGENT_MONTHLY_FEE;
   for (const inst of instruments) {
     const held = s.holdings[inst.id];
-    if (held) s.cash += (held.units * inst.annualIncome) / 12;
+    if (held) s.cash += (held.units * currentIncome(s, inst)) / 12;
   }
 
   // Rivals trade, then every price moves.
@@ -343,7 +363,8 @@ function advanceMonth(state: GameState): GameState {
     const m = s.markets[inst.id]!;
     const logChange =
       inst.meanReversion * Math.log(m.fundamental / m.price) +
-      SENTIMENT_SENSITIVITY[inst.kind] * s.sentiment * 10 +
+      SENTIMENT_SENSITIVITY[inst.sector] * s.sentiment * 10 +
+      MOOD_WEIGHT * (s.moods[inst.region] + s.moods[inst.sector]) +
       inst.volatility * rng.gaussian() +
       m.rumourPush;
     m.price = round2(Math.max(0.05, m.price * Math.exp(logChange)));
@@ -353,6 +374,7 @@ function advanceMonth(state: GameState): GameState {
 
   ventureTurn(s, rng);
   cornerTurn(s, rng);
+  defaultTurn(s, rng);
 
   s.month += 1;
   if (s.month > 12) {
@@ -360,6 +382,7 @@ function advanceMonth(state: GameState): GameState {
     s.year += 1;
   }
   s.sentiment *= SENTIMENT_DECAY;
+  for (const key of Object.keys(s.moods) as (Region | Sector)[]) s.moods[key] *= SENTIMENT_DECAY;
   s.finished = s.year > scenario.endYear || (s.year === scenario.endYear && s.month > scenario.endMonth);
   if (!s.finished) publishMonth(s, scenario, rng);
 
@@ -378,6 +401,17 @@ function publishMonth(s: GameState, scenario: ScenarioDef, rng: Rng) {
       const m = s.markets[id];
       if (m) m.fundamental *= factor;
     }
+    for (const [sector, factor] of Object.entries(event.sectorShocks ?? {})) {
+      for (const inst of instrumentsOf(s)) {
+        if (inst.sector === sector) s.markets[inst.id]!.fundamental *= factor;
+      }
+    }
+    for (const [key, shift] of Object.entries(event.moodShifts ?? {})) {
+      const k = key as Region | Sector;
+      s.moods[k] = clamp(s.moods[k] + shift, -1, 1);
+    }
+    for (const id of event.defaults ?? []) setDefaulted(s, id, true, false);
+    for (const id of event.resumes ?? []) setDefaulted(s, id, false, false);
     s.sentiment = clamp(s.sentiment + (event.sentimentShift ?? 0), -1, 1);
     if (event.rivalExit) {
       const rival = s.rivals.find((r) => r.id === event.rivalExit);
@@ -402,7 +436,7 @@ function publishMonth(s: GameState, scenario: ScenarioDef, rng: Rng) {
   }
 
   if (rng.chance(FALSE_RUMOUR_CHANCE)) {
-    const targets = instrumentsOf(s).filter((i) => i.kind === 'railway' || i.kind === 'bank');
+    const targets = instrumentsOf(s).filter((i) => ['railway', 'banking', 'shipping', 'insurance'].includes(i.sector));
     const target = rng.pick(targets);
     const template = rng.pick(scenario.falseRumours);
     printRumour(s, rng, template.text.replace('{name}', target.name), false);
@@ -427,7 +461,7 @@ function rivalTurn(s: GameState, rival: RivalState, rng: Rng) {
   if (!rival.active) return;
   const def = rivalDef(s, rival.id);
   for (const inst of instrumentsOf(s)) {
-    if (def.avoids.includes(inst.id) || inst.id === s.corner?.instrumentId) continue;
+    if (!def.sectors.includes(inst.sector) || inst.id === s.corner?.instrumentId) continue;
     const m = s.markets[inst.id]!;
     const held = rival.holdings[inst.id] ?? 0;
     let units = 0;
@@ -466,10 +500,10 @@ function ventureTurn(s: GameState, rng: Rng) {
     }
     const price = round2(clamp(PROMOTION.par * (1 + 1.5 * s.sentiment), PROMOTION.par * 0.6, PROMOTION.par * 2.5));
     s.extraInstruments.push({
-      id: v.instrumentId, name: v.name, kind: 'railway', unit: 'per share', startPrice: price, annualIncome: 0,
+      id: v.instrumentId, name: v.name, sector: 'railway', region: 'britain', unit: 'per share', startPrice: price, annualIncome: 0,
       volatility: 0.06, meanReversion: 0.15, float: PROMOTION.float, blurb: 'Your own line. You hold the founder’s shares.',
     });
-    s.markets[v.instrumentId] = { price, fundamental: PROMOTION.par * 0.7, history: [price], float: PROMOTION.float, shortInterest: 0, rumourPush: 0 };
+    s.markets[v.instrumentId] = { price, fundamental: PROMOTION.par * 0.7, history: [price], float: PROMOTION.float, shortInterest: 0, rumourPush: 0, defaulted: false };
     s.holdings[v.instrumentId] = { units: v.founderShares, costBasis: 0 };
     v.stage = 'floated';
     v.monthsLeft = PROMOTION.decideMonths;
@@ -530,6 +564,34 @@ function cornerTurn(s: GameState, rng: Rng) {
     m.shortInterest = 0;
     s.reputation.notoriety += 10;
     publish(s, 'scandal', `Your buying of ${name} is the talk of the Exchange; the bears scramble to cover`);
+  }
+}
+
+/**
+ * Governments in poor odour may suspend interest; those in default may
+ * resume once their region recovers.
+ */
+function defaultTurn(s: GameState, rng: Rng) {
+  for (const inst of instrumentsOf(s)) {
+    const m = s.markets[inst.id]!;
+    const mood = s.moods[inst.region];
+    if (!m.defaulted && inst.defaultRisk) {
+      if (rng.chance(inst.defaultRisk * (1 + 4 * Math.max(0, -mood)))) setDefaulted(s, inst.id, true, true);
+    } else if (m.defaulted && inst.resumeChance && mood >= -0.1) {
+      if (rng.chance(inst.resumeChance)) setDefaulted(s, inst.id, false, true);
+    }
+  }
+}
+
+/** Put an instrument into default or out of it, adjusting its value. */
+function setDefaulted(s: GameState, id: string, on: boolean, announce: boolean) {
+  const m = s.markets[id];
+  const inst = instrumentsOf(s).find((i) => i.id === id);
+  if (!m || !inst || m.defaulted === on) return;
+  m.defaulted = on;
+  m.fundamental *= on ? DEFAULT_HAIRCUT : RESUMPTION_BOOST;
+  if (announce) {
+    publish(s, on ? 'scandal' : 'event', on ? `${inst.name}: interest payments are suspended` : `${inst.name}: payment of interest is to resume`);
   }
 }
 

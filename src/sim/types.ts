@@ -1,13 +1,18 @@
 /** Money is held in pounds as a plain number in the prototype. */
 export type Pounds = number;
 
-export type InstrumentKind = 'bond' | 'railway' | 'bank' | 'commodity';
+/** What an instrument is. Each sector has its own market mood. */
+export type Sector = 'government' | 'railway' | 'banking' | 'shipping' | 'insurance' | 'commodity';
+
+/** Where an instrument's fortunes are decided. Each region has its own market mood. */
+export type Region = 'britain' | 'france' | 'spain' | 'russia' | 'usa';
 
 /** Static description of something that can be traded. */
 export interface InstrumentDef {
   id: string;
   name: string;
-  kind: InstrumentKind;
+  sector: Sector;
+  region: Region;
   /** Price unit shown to the player, e.g. "per £100 stock" or "per quarter". */
   unit: string;
   /** Opening market price. */
@@ -24,6 +29,12 @@ export interface InstrumentDef {
   shortInterest?: number;
   /** One line of flavour shown on the market card. */
   blurb?: string;
+  /** Starts the game in default, paying nothing. */
+  startsDefaulted?: boolean;
+  /** Base monthly chance of suspending interest; rises when its region's mood is poor. */
+  defaultRisk?: number;
+  /** Monthly chance of resuming payment once in default, when its region's mood is not poor. */
+  resumeChance?: number;
 }
 
 /** The part of an instrument that changes during play. */
@@ -37,6 +48,8 @@ export interface MarketState {
   shortInterest: number;
   /** One-off push to next month's price from rumours, as a log change. */
   rumourPush: number;
+  /** Has suspended interest or dividend payments. */
+  defaulted: boolean;
 }
 
 export interface Rumour {
@@ -55,6 +68,14 @@ export interface ScenarioEvent {
   fundamentalShocks?: Record<string, number>;
   /** Shifts market-wide sentiment, -1 (panic) .. +1 (mania). */
   sentimentShift?: number;
+  /** Multiplies the fundamental value of every instrument in a sector, e.g. { railway: 0.7 }. */
+  sectorShocks?: Partial<Record<Sector, number>>;
+  /** Shifts the mood of regions and sectors, e.g. { france: -0.8, railway: 0.3 }. */
+  moodShifts?: Partial<Record<Region | Sector, number>>;
+  /** Instruments that suspend payment. */
+  defaults?: string[];
+  /** Instruments that resume payment. */
+  resumes?: string[];
   /** A true rumour that appears ahead of the event. */
   rumour?: Rumour;
   /** A rival removed from play by this event, who dumps their holdings. */
@@ -68,8 +89,8 @@ export interface RivalDef {
   startingCash: Pounds;
   /** The instrument this rival favours and defends. */
   favourite: string;
-  /** Instruments this rival never touches. */
-  avoids: string[];
+  /** The only sectors this rival trades in. */
+  sectors: Sector[];
 }
 
 export interface ScenarioDef {
@@ -153,6 +174,8 @@ export interface GameState {
   markets: Record<string, MarketState>;
   /** Market-wide mood, -1 (panic) .. +1 (mania). Decays toward 0. */
   sentiment: number;
+  /** Mood of each region and sector, -1 .. +1. Decays toward 0. */
+  moods: Record<Region | Sector, number>;
   /** This month's news, newest first. */
   news: NewsItem[];
   /** Every story printed so far, newest first. */
