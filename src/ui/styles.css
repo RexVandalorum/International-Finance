@@ -228,3 +228,18 @@ ul.plain li { line-height: 1.35; }
 .route-cell { white-space: normal; max-width: 340px; }
 .barons li { display: flex; align-items: baseline; flex-wrap: wrap; }
 .barons li .quiet { margin-left: 0.3em; }
+
+/* Railroad operations */
+.dateline-wrap { display: grid; gap: 2px; justify-items: start; }
+.season { margin: 0; }
+.map-note { margin: 8px 0 0; }
+.map-panel .map-key { margin-top: 8px; }
+.mix li { display: grid; grid-template-columns: 8.5em minmax(40px, 1fr) 4.5em; gap: 8px; align-items: center; }
+.mix-bar { height: 10px; background: var(--paper); border: 1px solid var(--rule); border-radius: 2px; overflow: hidden; }
+.mix-bar span { display: block; height: 100%; background: var(--ink-soft); }
+.mix-value { text-align: right; font-variant-numeric: tabular-nums; }
+.rail-detail svg.sparkline { width: 100%; }
+table.accounts { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+table.accounts th, table.accounts td { padding: 4px 4px; border-bottom: 1px solid var(--rule); text-align: left; }
+table.accounts th { font-weight: normal; color: var(--ink-soft); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; }
+table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }

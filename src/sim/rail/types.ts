@@ -6,6 +6,9 @@
  *  unloaded and reloaded where they meet. */
 export type Gauge = 'standard' | 'broad' | 'provincial';
 
+/** What moves on the railroads. Passengers are counted in trips, freight in tons. */
+export type Freight = 'grain' | 'livestock' | 'coal' | 'merchandise' | 'passengers';
+
 export interface City {
   id: string;
   name: string;
@@ -17,6 +20,14 @@ export interface City {
   /** A seaport or lake port where freight can move to ships. */
   port?: 'sea' | 'lake' | 'river';
   note?: string;
+  /** Freight the city sends out each year, in thousands of tons. */
+  ships?: Partial<Record<Freight, number>>;
+  /** How strongly the city draws each kind of freight, beyond its size. */
+  draws?: Partial<Record<Freight, number>>;
+  /** Western cities grow faster. */
+  west?: boolean;
+  /** Reached by boat in open season: the lakes, the Erie Canal, the Hudson, or the Ohio and Mississippi. */
+  water?: 'lakes' | 'canal' | 'river' | 'ohio';
 }
 
 /** A stretch of track between two cities on one railroad. */
@@ -43,6 +54,12 @@ export interface Railroad {
   /** Approximate capital in dollars. */
   stock: number;
   bonds: number;
+  /** Charges against the regional standard: 1.4 means 40% dearer. */
+  rateIndex?: number;
+  /** Running costs against a typical line: steep or badly kept lines cost more. */
+  costFactor?: number;
+  /** Local business along the line against what its cities alone suggest, for lines through many small towns. */
+  localFactor?: number;
   segments: Segment[];
   blurb: string;
 }

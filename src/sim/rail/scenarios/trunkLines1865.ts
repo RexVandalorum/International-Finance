@@ -8,30 +8,31 @@ import type { Baron, City, Railroad, RailScenario } from '../types';
 const M = 1_000_000;
 
 const cities: City[] = [
-  { id: 'new-york', name: 'New York', state: 'New York', lat: 40.71, lon: -74.01, population: 1_080_000, port: 'sea', note: 'With Brooklyn and Jersey City. The prize every trunk line fights to reach.' },
-  { id: 'albany', name: 'Albany', state: 'New York', lat: 42.65, lon: -73.75, population: 62_000, port: 'river', note: 'Where the Hudson meets the Central. Whoever holds the bridge here holds the through traffic.' },
-  { id: 'syracuse', name: 'Syracuse', state: 'New York', lat: 43.05, lon: -76.15, population: 28_000, note: 'Salt works and the Erie Canal.' },
-  { id: 'rochester', name: 'Rochester', state: 'New York', lat: 43.16, lon: -77.61, population: 48_000, note: 'Flour mills on the Genesee.' },
-  { id: 'buffalo', name: 'Buffalo', state: 'New York', lat: 42.89, lon: -78.88, population: 81_000, port: 'lake', note: 'The lake port where western grain meets the eastern railroads and the canal.' },
-  { id: 'binghamton', name: 'Binghamton', state: 'New York', lat: 42.1, lon: -75.91, population: 8_000 },
-  { id: 'elmira', name: 'Elmira', state: 'New York', lat: 42.09, lon: -76.81, population: 9_000, note: 'Coal from Pennsylvania comes north here.' },
-  { id: 'hornellsville', name: 'Hornellsville', state: 'New York', lat: 42.33, lon: -77.66, population: 3_000, note: 'An Erie junction town, where the line splits for Buffalo and Dunkirk.' },
-  { id: 'dunkirk', name: 'Dunkirk', state: 'New York', lat: 42.48, lon: -79.33, population: 5_000, port: 'lake', note: 'The Erie\'s original lake terminus.' },
-  { id: 'erie', name: 'Erie', state: 'Pennsylvania', lat: 42.13, lon: -80.09, population: 9_000, port: 'lake', note: 'Famous for the gauge war of 1853, when townspeople tore up track to keep the break of gauge in town.' },
-  { id: 'cleveland', name: 'Cleveland', state: 'Ohio', lat: 41.5, lon: -81.69, population: 43_000, port: 'lake', note: 'Oil refining is just starting here.' },
-  { id: 'toledo', name: 'Toledo', state: 'Ohio', lat: 41.65, lon: -83.54, population: 14_000, port: 'lake' },
-  { id: 'detroit', name: 'Detroit', state: 'Michigan', lat: 42.33, lon: -83.05, population: 46_000, port: 'lake', note: 'A ferry crosses to Windsor and the Great Western of Canada.' },
-  { id: 'chicago', name: 'Chicago', state: 'Illinois', lat: 41.88, lon: -87.63, population: 112_000, port: 'lake', note: 'The fastest-growing city in the country, and the gateway to western grain and cattle.' },
-  { id: 'fort-wayne', name: 'Fort Wayne', state: 'Indiana', lat: 41.08, lon: -85.14, population: 10_000 },
-  { id: 'philadelphia', name: 'Philadelphia', state: 'Pennsylvania', lat: 39.95, lon: -75.17, population: 565_000, port: 'sea', note: 'Home of the Pennsylvania Railroad and the largest manufacturing city in the country.' },
-  { id: 'harrisburg', name: 'Harrisburg', state: 'Pennsylvania', lat: 40.27, lon: -76.88, population: 13_000 },
-  { id: 'pittsburgh', name: 'Pittsburgh', state: 'Pennsylvania', lat: 40.44, lon: -80.0, population: 78_000, port: 'river', note: 'With Allegheny. Iron, glass and coal, at the head of the Ohio.' },
-  { id: 'baltimore', name: 'Baltimore', state: 'Maryland', lat: 39.29, lon: -76.61, population: 212_000, port: 'sea', note: 'Home of the Baltimore and Ohio, the oldest railroad in the country.' },
-  { id: 'wheeling', name: 'Wheeling', state: 'West Virginia', lat: 40.06, lon: -80.72, population: 14_000, port: 'river' },
-  { id: 'columbus', name: 'Columbus', state: 'Ohio', lat: 39.96, lon: -83.0, population: 18_500 },
-  { id: 'cincinnati', name: 'Cincinnati', state: 'Ohio', lat: 39.1, lon: -84.51, population: 161_000, port: 'river', note: 'Porkopolis, the meat-packing capital of the West.' },
-  { id: 'indianapolis', name: 'Indianapolis', state: 'Indiana', lat: 39.77, lon: -86.16, population: 18_600 },
-  { id: 'st-louis', name: 'St. Louis', state: 'Missouri', lat: 38.63, lon: -90.2, population: 161_000, port: 'river', note: 'The river city that hopes to beat Chicago to the western trade. No bridge crosses the Mississippi yet.' },
+  { id: 'new-york', name: 'New York', state: 'New York', lat: 40.71, lon: -74.01, population: 1_080_000, port: 'sea', note: 'With Brooklyn and Jersey City. The prize every trunk line fights to reach.', ships: { merchandise: 900, passengers: 2600 }, draws: { grain: 6, livestock: 5, coal: 3 }, water: 'river' },
+  { id: 'albany', name: 'Albany', state: 'New York', lat: 42.65, lon: -73.75, population: 62_000, port: 'river', note: 'Where the Hudson meets the Central, and the gateway to Boston and New England. Whoever holds the bridge here holds the through traffic.', ships: { merchandise: 60, passengers: 250 }, draws: { grain: 4, livestock: 3, merchandise: 1.5 }, water: 'canal' },
+  { id: 'syracuse', name: 'Syracuse', state: 'New York', lat: 43.05, lon: -76.15, population: 28_000, note: 'Salt works and the Erie Canal.', ships: { merchandise: 40, passengers: 120 }, water: 'canal' },
+  { id: 'rochester', name: 'Rochester', state: 'New York', lat: 43.16, lon: -77.61, population: 48_000, note: 'Flour mills on the Genesee.', ships: { merchandise: 70, passengers: 180 }, draws: { grain: 1.0 }, water: 'canal' },
+  { id: 'buffalo', name: 'Buffalo', state: 'New York', lat: 42.89, lon: -78.88, population: 81_000, port: 'lake', note: 'The lake port where western grain meets the eastern railroads and the canal.', ships: { merchandise: 80, passengers: 300 }, draws: { grain: 0.6, coal: 0.8 }, water: 'lakes' },
+  { id: 'binghamton', name: 'Binghamton', state: 'New York', lat: 42.1, lon: -75.91, population: 8_000, note: 'Anthracite from the Scranton mines reaches the Erie here.', ships: { coal: 700, passengers: 50 } },
+  { id: 'elmira', name: 'Elmira', state: 'New York', lat: 42.09, lon: -76.81, population: 9_000, note: 'Coal from Pennsylvania comes north here.', ships: { coal: 500, passengers: 50 } },
+  { id: 'hornellsville', name: 'Hornellsville', state: 'New York', lat: 42.33, lon: -77.66, population: 3_000, note: 'An Erie junction town, where the line splits for Buffalo and Dunkirk.', ships: { passengers: 20 } },
+  { id: 'dunkirk', name: 'Dunkirk', state: 'New York', lat: 42.48, lon: -79.33, population: 5_000, port: 'lake', note: 'The Erie\'s original lake terminus.', ships: { passengers: 25 }, water: 'lakes' },
+  { id: 'erie', name: 'Erie', state: 'Pennsylvania', lat: 42.13, lon: -80.09, population: 9_000, port: 'lake', note: 'Famous for the gauge war of 1853, when townspeople tore up track to keep the break of gauge in town.', ships: { merchandise: 30, passengers: 60 }, draws: { coal: 0.4 }, water: 'lakes' },
+  { id: 'cleveland', name: 'Cleveland', state: 'Ohio', lat: 41.5, lon: -81.69, population: 43_000, port: 'lake', note: 'Oil refining is just starting here.', ships: { merchandise: 90, grain: 80, passengers: 200 }, draws: { coal: 0.8 }, water: 'lakes' },
+  { id: 'toledo', name: 'Toledo', state: 'Ohio', lat: 41.65, lon: -83.54, population: 14_000, port: 'lake', ships: { grain: 420, passengers: 70 }, west: true, water: 'lakes' },
+  { id: 'detroit', name: 'Detroit', state: 'Michigan', lat: 42.33, lon: -83.05, population: 46_000, port: 'lake', note: 'A ferry crosses to Windsor and the Great Western of Canada.', ships: { grain: 160, merchandise: 40, passengers: 180 }, west: true, water: 'lakes' },
+  { id: 'chicago', name: 'Chicago', state: 'Illinois', lat: 41.88, lon: -87.63, population: 112_000, port: 'lake', note: 'The fastest-growing city in the country, and the gateway to western grain and cattle.', ships: { grain: 1400, livestock: 330, merchandise: 90, passengers: 450 }, draws: { coal: 0.6, merchandise: 2 }, west: true, water: 'lakes' },
+  { id: 'fort-wayne', name: 'Fort Wayne', state: 'Indiana', lat: 41.08, lon: -85.14, population: 10_000, ships: { grain: 110, livestock: 30, passengers: 50 }, west: true },
+  { id: 'philadelphia', name: 'Philadelphia', state: 'Pennsylvania', lat: 39.95, lon: -75.17, population: 565_000, port: 'sea', note: 'Home of the Pennsylvania Railroad and the largest manufacturing city in the country.', ships: { merchandise: 650, passengers: 1500 }, draws: { grain: 2, livestock: 2.5, coal: 2 } },
+  { id: 'harrisburg', name: 'Harrisburg', state: 'Pennsylvania', lat: 40.27, lon: -76.88, population: 13_000, ships: { coal: 700, merchandise: 30, passengers: 70 } },
+  { id: 'pittsburgh', name: 'Pittsburgh', state: 'Pennsylvania', lat: 40.44, lon: -80.0, population: 78_000, port: 'river', note: 'With Allegheny. Iron, glass and coal, at the head of the Ohio.', ships: { coal: 900, merchandise: 300, passengers: 300 }, draws: { livestock: 0.4 }, water: 'ohio' },
+  { id: 'baltimore', name: 'Baltimore', state: 'Maryland', lat: 39.29, lon: -76.61, population: 212_000, port: 'sea', note: 'Home of the Baltimore and Ohio, the oldest railroad in the country.', ships: { merchandise: 260, passengers: 600 }, draws: { grain: 2, livestock: 1.2, coal: 1.5 } },
+  { id: 'cumberland', name: 'Cumberland', state: 'Maryland', lat: 39.65, lon: -78.76, population: 7_300, note: 'Coal from the Cumberland field goes east from here to Baltimore by the B&O.', ships: { coal: 900, passengers: 30 } },
+  { id: 'wheeling', name: 'Wheeling', state: 'West Virginia', lat: 40.06, lon: -80.72, population: 14_000, port: 'river', ships: { coal: 350, passengers: 60 }, water: 'ohio' },
+  { id: 'columbus', name: 'Columbus', state: 'Ohio', lat: 39.96, lon: -83.0, population: 18_500, ships: { grain: 120, livestock: 20, passengers: 100 }, west: true },
+  { id: 'cincinnati', name: 'Cincinnati', state: 'Ohio', lat: 39.1, lon: -84.51, population: 161_000, port: 'river', note: 'Porkopolis, the meat-packing capital of the West.', ships: { grain: 160, livestock: 140, merchandise: 160, passengers: 500 }, west: true, water: 'ohio' },
+  { id: 'indianapolis', name: 'Indianapolis', state: 'Indiana', lat: 39.77, lon: -86.16, population: 18_600, ships: { grain: 170, livestock: 60, passengers: 90 }, west: true },
+  { id: 'st-louis', name: 'St. Louis', state: 'Missouri', lat: 38.63, lon: -90.2, population: 161_000, port: 'river', note: 'The river city that hopes to beat Chicago to the western trade. No bridge crosses the Mississippi yet.', ships: { grain: 380, livestock: 110, merchandise: 60, passengers: 450 }, west: true, water: 'ohio' },
 ];
 
 const barons: Baron[] = [
@@ -61,7 +62,7 @@ const railroads: Railroad[] = [
   },
   {
     id: 'ny-central', name: 'New York Central Railroad', short: 'NY Central', gauge: 'standard', chartered: 1853,
-    control: 'Dean Richmond and the Buffalo and Albany directors', baron: 'richmond', stock: 24.6 * M, bonds: 14.5 * M,
+    control: 'Dean Richmond and the Buffalo and Albany directors', baron: 'richmond', stock: 24.6 * M, bonds: 14.5 * M, costFactor: 0.95, localFactor: 2,
     segments: [
       { from: 'albany', to: 'syracuse', miles: 148, double: true },
       { from: 'syracuse', to: 'rochester', miles: 81, double: true },
@@ -71,7 +72,7 @@ const railroads: Railroad[] = [
   },
   {
     id: 'erie', name: 'Erie Railway', short: 'Erie', gauge: 'broad', chartered: 1832,
-    control: 'A board led by Robert Berdell, with Daniel Drew as treasurer and chief speculator', baron: 'drew', stock: 24.9 * M, bonds: 19.8 * M,
+    control: 'A board led by Robert Berdell, with Daniel Drew as treasurer and chief speculator', baron: 'drew', stock: 24.9 * M, bonds: 19.8 * M, costFactor: 1.2, localFactor: 1.4,
     segments: [
       { from: 'new-york', to: 'binghamton', miles: 215 },
       { from: 'binghamton', to: 'elmira', miles: 57 },
@@ -125,7 +126,7 @@ const railroads: Railroad[] = [
   },
   {
     id: 'pennsylvania', name: 'Pennsylvania Railroad', short: 'Pennsylvania', gauge: 'standard', chartered: 1846,
-    control: 'J. Edgar Thomson, president, with Tom Scott as vice president', baron: 'thomson', stock: 20.5 * M, bonds: 13.0 * M,
+    control: 'J. Edgar Thomson, president, with Tom Scott as vice president', baron: 'thomson', stock: 26.0 * M, bonds: 18.0 * M, costFactor: 0.9,
     segments: [
       { from: 'philadelphia', to: 'harrisburg', miles: 105, double: true },
       { from: 'harrisburg', to: 'pittsburgh', miles: 249, double: true },
@@ -144,7 +145,11 @@ const railroads: Railroad[] = [
   {
     id: 'baltimore-ohio', name: 'Baltimore and Ohio Railroad', short: 'B&O', gauge: 'standard', chartered: 1827,
     control: 'John W. Garrett, president, with the city of Baltimore and the state of Maryland as large shareholders', baron: 'garrett', stock: 14.0 * M, bonds: 10.0 * M,
-    segments: [{ from: 'baltimore', to: 'wheeling', miles: 379 }],
+    segments: [
+      { from: 'baltimore', to: 'cumberland', miles: 178 },
+      { from: 'cumberland', to: 'wheeling', miles: 201 },
+    ],
+    costFactor: 1.1,
     blurb: 'The first common carrier railroad in America. Fought over all through the war and now rebuilding its bridges.',
   },
   {
@@ -164,7 +169,7 @@ const railroads: Railroad[] = [
   },
   {
     id: 'camden-amboy', name: 'Camden and Amboy Railroad', short: 'Camden & Amboy', gauge: 'standard', chartered: 1830,
-    control: 'The Stevens family, under a monopoly granted by New Jersey', stock: 9.0 * M, bonds: 10.0 * M,
+    control: 'The Stevens family, under a monopoly granted by New Jersey', stock: 9.0 * M, bonds: 10.0 * M, rateIndex: 1.15,
     segments: [{ from: 'philadelphia', to: 'new-york', miles: 90, double: true }],
     blurb: 'Holds a legal monopoly of rail traffic across New Jersey between New York and Philadelphia, and charges for it.',
   },
