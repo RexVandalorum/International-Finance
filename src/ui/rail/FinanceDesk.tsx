@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  BOND_COMMISSION, buildPace, CHARTER_COST, CHARTER_MONTHS, CHARTER_ODDS, CONTRACTOR_BOND_RATE, CONTRACTOR_CREDIT, CONTRACTOR_STOCK_PRICE, contractorById,
+  buildPace, CHARTER_COST, CHARTER_MONTHS, CHARTER_ODDS, CONTRACTOR_BOND_RATE, CONTRACTOR_CREDIT, CONTRACTOR_STOCK_PRICE, contractorById,
   CONTRACTORS, DEFAULT_SPEC, SHELL_CONTRACTOR, SHELL_MARKUPS, MAX_STOCK_ISSUE, MIN_FOUNDING_CAPITAL, PAYMENT_PREMIUM, QUALITY, specProblem, STEEL_YEAR, steelPremium, STOCK_ISSUE_DISCOUNT,
   survey, surveyProblem, type BuildQuality, type BuildSpec, type Contractor, type Payment, type Project,
 } from '../../sim/rail/building';
@@ -9,12 +9,21 @@ import { DARK_ARTS, darkArtProblem } from '../../sim/rail/darkArts';
 import { charterMoodBonus, effectiveMood, moodWord, stateOf } from '../../sim/rail/politics';
 import { CLAWBACK, CONGRESS_COST, congressProblem, exposureWord, SHELL_BAN_YEARS, SHELL_COST, shellActive, shellProblem } from '../../sim/rail/shell';
 import {
-  bondTerms, buildingLeft, floatingDebt, foundingProblem, receivershipLimit, type RailAction, type RailGameState,
+  bankOffers, buildingLeft, floatingDebt, foundingProblem, receivershipLimit, type RailAction, type RailGameState,
 } from '../../sim/rail/railGame';
+import { bankById } from '../../sim/rail/banks';
 import { formatDollars, formatPct } from '../format';
 
 const BOND_SIZES = [100_000, 250_000, 500_000, 1_000_000, 1_500_000, 2_000_000, 3_000_000, 5_000_000];
 const STOCK_SHARES = [0.05, 0.1, MAX_STOCK_ISSUE];
+const MONTHS = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
+
+function bankClosedReason(id: string, year: number, month: number): string {
+  if (id === 'kuhn' && (year < 1867 || (year === 1867 && month < 2))) return 'Not yet in business. Opens in New York in 1867.';
+  if (id === 'cooke' && (year > 1873 || (year === 1873 && month > 8))) return 'Failed in the panic of 1873.';
+  return 'Will not take this issue on the road\'s present earnings.';
+}
+
 const CAPITALS = [250_000, 500_000, 750_000, 1_000_000, 2_000_000, 5_000_000];
 
 interface Props {
@@ -29,7 +38,8 @@ export function FinanceDesk({ game, railroad, act }: Props) {
   const c = game.companies[railroad]!;
   const [bondSize, setBondSize] = useState(1_000_000);
   const [stockShare, setStockShare] = useState(0.1);
-  const offer = bondTerms(game, railroad, bondSize);
+  const offers = bankOffers(game, railroad, bondSize);
+  const anyOffer = offers.some((o) => o.offer);
   const floating = floatingDebt(c);
   const limit = receivershipLimit(c);
   const newShares = Math.floor(c.shares * stockShare);
@@ -51,24 +61,52 @@ export function FinanceDesk({ game, railroad, act }: Props) {
         <p className="quiet small">Earnings come into the treasury each month; dividends and construction go out. Spending past what is in hand runs up floating debt at 10%.</p>
       )}
 
+      {(c.issues?.length ?? 0) > 0 && (
+        <>
+          <h3>Bonds outstanding</h3>
+          <table className="rail-table bank-table">
+            <thead><tr><th>House</th><th className="num">Amount</th><th className="num">Rate</th><th className="num">Falls due</th></tr></thead>
+            <tbody>
+              {c.issues!.map((i, n) => (
+                <tr key={n}>
+                  <td>{bankById(i.bank)?.name ?? i.bank}{i.sinking > 0 ? <span className="quiet small"> · sinking fund {formatPct(i.sinking, 1)} a year</span> : null}</td>
+                  <td className="num">{formatDollars(i.amount)}</td>
+                  <td className="num">{formatPct(i.rate, 1)}</td>
+                  <td className="num">{MONTHS[i.month - 1]} {i.year}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+
+      <h3>Sell bonds</h3>
       <label className="desk-row">
         <span>Bond issue</span>
         <select value={bondSize} onChange={(e) => setBondSize(Number(e.target.value))}>
-          {BOND_SIZES.map((n) => {
-            const o = bondTerms(game, railroad, n);
-            return <option key={n} value={n}>{formatDollars(n)}{o ? `, ${formatPct(o.rate, 0)}` : ', no buyers'}</option>;
-          })}
+          {BOND_SIZES.map((n) => <option key={n} value={n}>{formatDollars(n)}</option>)}
         </select>
       </label>
-      <button className="secondary" disabled={!offer} onClick={() => act({ type: 'issueBonds', railroad, amount: bondSize })}>
-        {offer ? `Sell ${formatDollars(bondSize)} of ${offer.security === 'construction' ? 'construction ' : ''}bonds at ${formatPct(offer.rate, 0)}` : 'No buyers for bonds of that size'}
-      </button>
+      <ul className="bank-list">
+        {offers.map(({ bank, offer }) => (
+          <li key={bank.id} className={offer ? '' : 'declined'}>
+            <div className="bank-head">
+              <div><strong>{bank.name}</strong> <span className="quiet small">{bank.city}</span></div>
+              {offer && <button className="secondary" onClick={() => act({ type: 'issueBonds', railroad, amount: bondSize, bank: bank.id })}>Sell at {formatPct(offer.rate, 1)}</button>}
+            </div>
+            <div className="quiet small">{bank.blurb}</div>
+            <div className="small bank-terms">
+              {offer
+                ? `${offer.security === 'construction' ? 'Construction bonds. ' : ''}You get ${formatDollars(bondSize * (1 - offer.commission))} after a ${formatPct(offer.commission, 1)} commission. Due in ${offer.term} years${offer.sinking > 0 ? `, with ${formatPct(offer.sinking, 1)} retired each year through a sinking fund` : ''}.`
+                : bankClosedReason(bank.id, game.year, game.month)}
+            </div>
+          </li>
+        ))}
+      </ul>
       <p className="quiet small">
-        {offer?.security === 'construction'
-          ? 'Secured on the line being built. The bankers keep a commission of ' + formatPct(BOND_COMMISSION, 0) + '.'
-          : offer
-            ? `Secured on earnings. The bankers keep ${formatPct(BOND_COMMISSION, 0)}.`
-            : 'Bankers lend on earnings that cover the interest, or on a line under construction.'}
+        {anyOffer
+          ? 'Lower rates cost less each year, but watch the commission and the term. When bonds fall due the house refunds them at the going rate if it still likes the road; if not, the principal comes out of the treasury. A sinking fund retires part of the debt every month.'
+          : 'No house will take bonds of that size. Bankers lend on earnings that cover the interest, or on a line under construction.'}
       </p>
 
       <label className="desk-row">
