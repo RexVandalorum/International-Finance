@@ -2,6 +2,7 @@ import type { Rng } from '../rng';
 import { DEFAULT_SPEC, SHELL_MARKUPS, type Project } from './building';
 import { counselFactor } from './executives';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
+import { offence, statesOf } from './legal';
 
 // A construction company of your own, after Crédit Mobilier. The railroads
 // you run award it their contracts at a markup, and the margin comes to you.
@@ -167,6 +168,10 @@ export function shellMonth(state: RailGameState, rng: Rng, news: RailNews[]): vo
   }
   if (rng.chance(exposeChance(state))) {
     expose(state, news);
+    const s2 = state.shell!;
+    for (const [id, amount] of Object.entries(s2.skimmed)) {
+      offence(state, rng, news, { states: statesOf(state, id), severity: 0.2 + ((s2.worst ?? 1.2) - 1), cause: `the ${s2.name} contracts`, suit: { railroad: id, damages: amount * 0.5 } });
+    }
     return;
   }
   s.exposure *= 0.995;

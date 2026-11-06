@@ -3,6 +3,7 @@ import { findRoute, routeMiles } from '../../sim/rail/network';
 import { MONTH_NAMES, navigationOpen, networkFor, newRailGame, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { formatDate, formatDollars } from '../format';
 import { ClockControls, urgentNews, useClock } from './Clock';
+import { GUARDS_MONTHLY, quashCost, quashProblem, shotChance } from '../../sim/rail/legal';
 import { LOBBY_TIERS, LOBBYIST_NAME, type LobbyTier } from '../../sim/rail/charters';
 import { Sparkline } from '../Sparkline';
 import { RailDetail, Swatch } from './RailDetail';
@@ -261,6 +262,7 @@ function PoliticsDrawer({ network, game, act, controllers, onSelect }: { network
         <div className="progress notoriety-bar" role="img" aria-label={`Notoriety ${Math.round(game.notoriety)} out of 100`}><span style={{ width: `${game.notoriety}%` }} /></div>
         <p className="quiet small">{effects.length ? `For now, ${effects.join('; ')}.` : 'Your name is good on Wall Street and in the legislatures.'} It fades slowly if you keep your hands clean.</p>
       </section>
+      <LegalPanel network={network} game={game} act={act} />
       <LobbyistPanel game={game} act={act} />
       <LegislaturesPanel game={game} act={act} />
       <PoolsPanel network={network} game={game} act={act} onSelect={onSelect} />
@@ -446,6 +448,43 @@ function LobbyistPanel({ game, act }: { game: RailGameState; act: (a: RailAction
         {game.lobbyist
           ? `${LOBBY_TIERS[game.lobbyist].risk ? `About ${Math.round(LOBBY_TIERS[game.lobbyist].risk * 100)} months in 100 someone is caught.` : 'Dinners and cigars: nothing anyone could object to.'} ${pending ? `Working ${pending} charter${pending === 1 ? '' : 's'} now.` : 'No charters pending; he is paid to wait.'}`
           : 'You can also work the officials on each charter yourself, from the railroad\'s Upgrades tab.'}
+      </p>
+    </section>
+  );
+}
+
+/** Lawsuits, warrants, and the men who might come for you. */
+function LegalPanel({ network, game, act }: { network: ReturnType<typeof worldOf>['network']; game: RailGameState; act: (a: RailAction) => void }) {
+  const l = game.legal;
+  const risk = shotChance(game);
+  return (
+    <section className="panel legal">
+      <h2>The law</h2>
+      {!l?.warrants.length && !l?.suits.length && <p className="quiet small">No suits and no warrants. When a scheme comes out, shareholders sue, and a prosecutor may swear out a warrant in any state where your friends cannot protect you, sooner where a rival owns the judges.</p>}
+      {(l?.warrants.length ?? 0) > 0 && (
+        <ul className="plain warrants">
+          {l!.warrants.map((w) => (
+            <li key={w.state}>
+              <div><strong>Warrant in {w.state}</strong> <span className="quiet small">for {w.cause}, lapses in {w.months} months</span></div>
+              <p className="quiet small">You cannot lobby, buy the legislature or call on officials there, and your charters in {w.state} suffer.</p>
+              <button className="link small" disabled={!!quashProblem(game, w.state)} onClick={() => act({ type: 'quashWarrant', state: w.state })}>Have a judge quash it ({formatDollars(quashCost(w.state))}, notoriety +5)</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {(l?.suits.length ?? 0) > 0 && (
+        <ul className="plain suits">
+          {l!.suits.map((s, i) => (
+            <li key={i}><strong>{network.railroads.get(s.railroad)?.short ?? s.railroad} shareholders</strong> <span className="quiet small">sue for {formatDollars(s.damages)} over {s.cause}; trial in {s.months} month{s.months === 1 ? '' : 's'}</span></li>
+          ))}
+        </ul>
+      )}
+      <label className="check small">
+        <input type="checkbox" checked={!!l?.guards} onChange={(e) => act({ type: 'hireGuards', on: e.target.checked })} />
+        Keep Pinkerton men at your side ({formatDollars(GUARDS_MONTHLY)} a month)
+      </label>
+      <p className={`small ${risk > 0.004 ? 'down' : 'quiet'}`}>
+        {risk === 0 ? 'Nobody hates you enough to do anything about it.' : `You have made enemies. Jim Fisk was shot on a hotel staircase; there is about a ${(risk * 1200).toFixed(0)} in 100 chance a year one of them shoots you dead, and the game ends.`}
       </p>
     </section>
   );

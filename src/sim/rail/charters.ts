@@ -4,6 +4,7 @@ import { PLAYER } from './control';
 import { charterOddsPenalty } from './darkArts';
 import { effectiveMood, LEGISLATURES } from './politics';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
+import { offence, warrantIn } from './legal';
 
 // Charters by state. A railroad chartered in a state may build anywhere in
 // it; crossing into a new state takes that state's charter. A charter takes
@@ -91,6 +92,7 @@ export function charterSupport(state: RailGameState, p: Project): number {
   if (p.contested) s -= 0.35;
   s += (p.support ?? 0) - (p.opposition ?? 0);
   if (mine) s -= charterOddsPenalty(state);
+  if (mine && states.some((st) => warrantIn(state, st))) s -= 0.3;
   return s;
 }
 
@@ -157,12 +159,13 @@ export function officialProblem(state: RailGameState, projectId: string, officia
   if (!p || !o || (p.owner ?? PLAYER) !== PLAYER || p.stage !== 'charter') return 'No charter before that legislature.';
   if (!(p.states ?? []).includes(o.state)) return 'That official has no say in this charter.';
   if ((p.worked ?? []).includes(o.id)) return 'You have already seen to this one.';
+  if (warrantIn(state, o.state)) return `There is a warrant for your arrest in ${o.state}.`;
   if (state.cash < moveCost(o, move)) return 'You do not have the cash.';
   return null;
 }
 
 /** Make a move on an official. Mutates the state; the caller checks officialProblem first. */
-export function workOfficial(state: RailGameState, projectId: string, officialId: string, move: OfficialMove, news: RailNews[]): void {
+export function workOfficial(state: RailGameState, projectId: string, officialId: string, move: OfficialMove, news: RailNews[], rng?: Rng): void {
   const p = state.projects.find((x) => x.id === projectId)!;
   const o = OFFICIALS.find((x) => x.id === officialId)!;
   const who = `${OFFICE_TITLE[o.office]} ${o.name}`;
@@ -175,6 +178,7 @@ export function workOfficial(state: RailGameState, projectId: string, officialId
     if (effect < 0) {
       state.notoriety = Math.min(100, state.notoriety + EXPOSED_NOTORIETY);
       news.push({ kind: 'scandal', text: `${who} of ${o.state} refuses your envelope and reads the offer into the record. The papers have it by morning.` });
+      if (rng) offence(state, rng, news, { states: [o.state], severity: 0.6, cause: 'attempted bribery' });
     } else {
       state.notoriety = Math.min(100, state.notoriety + BRIBE_NOTORIETY);
       news.push({ kind: 'politics', text: `${who} of ${o.state} pockets the money and promises his friends.` });
@@ -216,5 +220,6 @@ export function lobbyistMonth(state: RailGameState, rng: Rng, news: RailNews[]):
     const p = pending[0]!;
     p.support = (p.support ?? 0) - 0.2;
     news.push({ kind: 'scandal', text: `A committee clerk talks: ${LOBBYIST_NAME} has been paying legislators' hotel bills on your account. The opposition makes a speech of it.` });
+    offence(state, rng, news, { states: p.states ?? [], severity: 0.2, cause: 'corrupting the legislature' });
   }
 }

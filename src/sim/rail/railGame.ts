@@ -20,6 +20,7 @@ import {
 import { CONGRESS_COST, congressProblem, SHELL_COST, shellActive, shellMonth, shellProblem, takeMargin, type Shell } from './shell';
 import { BOND_INTEREST, operateMonth, type CarriedFlow, type MonthResult } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
+import { legalMonth, quash, quashProblem, type LegalState } from './legal';
 import { chartersNeeded, grantCharters, lobbyistMonth, officialProblem, voteCharter, workOfficial, type LobbyTier, type OfficialMove } from './charters';
 import { bankById, bankOffer, BANKS, type BankOffer, type BondIssue } from './banks';
 import { buildFlows, FREIGHTS, waterOpen, type Flow, type Rates } from './traffic';
@@ -250,6 +251,10 @@ export interface RailGameState {
   charters?: Record<string, string[]>;
   /** Your lobbyist's budget, if you keep one. */
   lobbyist?: LobbyTier;
+  /** Lawsuits and warrants against you. */
+  legal?: LegalState;
+  /** Shot by an enemy: the game ended with your death. */
+  shot?: boolean;
   /** The duty on railroad iron. */
   tariff: Tariff;
   /** Companies you have founded. */
@@ -297,6 +302,8 @@ export type RailAction =
   | { type: 'found'; name: string; capital: number; home?: string }
   | { type: 'workOfficial'; project: string; official: string; move: OfficialMove }
   | { type: 'hireLobbyist'; tier: LobbyTier | null }
+  | { type: 'quashWarrant'; state: string }
+  | { type: 'hireGuards'; on: boolean }
   | { type: 'joinPool'; pool: string; railroad: string }
   | { type: 'declinePool'; pool: string; railroad: string }
   | { type: 'leavePool'; railroad: string }
@@ -972,7 +979,21 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
     case 'workOfficial': {
       if (officialProblem(state, action.project, action.official, action.move)) return state;
       const next = structuredClone(state);
-      workOfficial(next, action.project, action.official, action.move, next.news);
+      const rng = new Rng(next.rngState);
+      workOfficial(next, action.project, action.official, action.move, next.news, rng);
+      next.rngState = rng.state;
+      return next;
+    }
+    case 'quashWarrant': {
+      if (quashProblem(state, action.state)) return state;
+      const next = structuredClone(state);
+      quash(next, action.state, next.news);
+      return next;
+    }
+    case 'hireGuards': {
+      if (!!state.legal?.guards === action.on) return state;
+      const next = structuredClone(state);
+      (next.legal ??= { suits: [], warrants: [] }).guards = action.on;
       return next;
     }
     case 'hireLobbyist': {
@@ -1155,11 +1176,12 @@ function endTurn(state: RailGameState): RailGameState {
   holdMeetings(next, scenario0, news);
   rivalMeetings(next, worldOf(next).scenario, news);
   reckoning(next, rng, news);
+  legalMonth(next, rng, news);
   shellMonth(next, rng, news);
   moveConditions(next, rng, news);
 
   const scenario = getRailScenario(next.scenarioId);
-  if (next.year === scenario.endYear && next.month === 12) {
+  if (next.shot || (next.year === scenario.endYear && next.month === 12)) {
     next.finished = true;
   } else {
     advance(next);

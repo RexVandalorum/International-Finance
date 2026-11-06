@@ -129,6 +129,7 @@ export function politicsProblem(state: RailGameState, kind: 'lobby' | 'buy' | 't
   if (!info || !l) return 'Unknown legislature.';
   if (l.bought > 0) return 'You already own this session.';
   if (kind === 'lobby' && l.lobbied > 0) return 'Your lobbyists are already on retainer.';
+  if (state.legal?.warrants.some((w) => w.state === name)) return `There is a warrant for your arrest in ${name}.`;
   if (state.cash < (kind === 'lobby' ? lobbyCost(name) : info.price)) return 'You do not have the cash.';
   return null;
 }
