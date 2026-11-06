@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { findRoute, routeMiles } from '../../sim/rail/network';
 import { MONTH_NAMES, navigationOpen, networkFor, newRailGame, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { formatDate, formatDollars } from '../format';
@@ -14,6 +14,8 @@ import { PoolsPanel } from './PoolsPanel';
 import { charterOddsPenalty, loyaltyPenalty, notorietyPremium, notorietyWord } from '../../sim/rail/darkArts';
 import { baronActive, baronActivity } from '../../sim/rail/rivals';
 import { ShareList } from './ShareList';
+import { HirePrompt } from './HirePrompt';
+import { alertCount, alertItems, loadAlertPrefs, saveAlertPrefs, triggerOn, TRIGGERS, type AlertPrefs, type Drawer } from './alerts';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import { baronColor, INDEPENDENT_COLOR, PLAYER_COLOR, type Controllers, type Selection } from './selection';
 
@@ -23,7 +25,6 @@ const VIEW_KEY = 'international-finance:rail:drawer';
 /** The network as the game opens: its cities and barons don't change. */
 const { network: baseNetwork } = networkFor(SCENARIO_ID);
 
-type Drawer = 'railroads' | 'construction' | 'politics' | 'markets' | 'gazette';
 const DRAWERS: { id: Drawer; label: string }[] = [
   { id: 'railroads', label: 'Railroads' },
   { id: 'construction', label: 'Construction' },
@@ -72,7 +73,9 @@ export function RailApp() {
   const [routeFrom, setRouteFrom] = useState('');
   const [routeTo, setRouteTo] = useState('');
   const route = useMemo(() => (routeFrom && routeTo ? findRoute(network, routeFrom, routeTo) : null), [network, routeFrom, routeTo]);
-  const [seenNews, setSeenNews] = useState(-1);
+  const [seen, setSeen] = useState<Partial<Record<Drawer, number>>>({});
+  const [alertPrefs, setAlertPrefs] = useState<AlertPrefs>(loadAlertPrefs);
+  const setAlert = (id: string, on: boolean) => setAlertPrefs((p) => { const next = { ...p, [id]: on }; saveAlertPrefs(next); return next; });
   const [pick, setPick] = useState<BuildPick>(NO_PICK);
 
   useEffect(() => writeSave(game), [game]);
@@ -84,8 +87,13 @@ export function RailApp() {
     }
   }, [drawer]);
   const turn = game.worthHistory.length;
+  // What raised a tab's bubble, kept at the top of the tab when you open it.
+  const [fresh, setFresh] = useState<{ drawer: Drawer; turn: number; items: RailNews[] } | null>(null);
   useEffect(() => {
-    if (drawer === 'gazette') setSeenNews(turn);
+    if (!drawer || seen[drawer] === turn) return;
+    const items = drawer === 'gazette' ? [] : alertItems(game.news, drawer, alertPrefs);
+    setFresh(items.length ? { drawer, turn, items } : null);
+    setSeen((s) => ({ ...s, [drawer]: turn }));
   }, [drawer, turn]);
 
   const act = (a: RailAction) => setGame((g) => railStep(g, a));
@@ -105,10 +113,29 @@ export function RailApp() {
   }, [clock.speed]);
   const worth = railNetWorth(game);
   const controllers: Controllers = useMemo(() => Object.fromEntries(Object.entries(game.companies).map(([id, c]) => [id, c.controller])), [game.companies]);
+  // A road newly won: offer to fill its offices.
+  const [toStaff, setToStaff] = useState<string[]>([]);
+  const mineNow = controlledBy(game, PLAYER).filter((id) => game.companies[id]!.receivership === 0 && !game.founded?.some((f) => f.id === id));
+  const known = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const prev = known.current;
+    known.current = new Set(mineNow);
+    if (!prev) return;
+    const won = mineNow.filter((id) => !prev.has(id) && Object.keys(game.companies[id]!.execs ?? {}).length < 5);
+    if (won.length) {
+      setToStaff((q) => [...q, ...won.filter((id) => !q.includes(id))]);
+      clock.pause();
+    }
+  }, [mineNow.join(',')]);
+  const staffing = toStaff.find((id) => game.companies[id]?.controller === PLAYER);
   const myMiles = controlledBy(game, PLAYER).reduce((s, id) => s + routeMiles(network.railroads.get(id)!), 0);
   const start = game.worthHistory[0] ?? scenario.startingCash;
-  const unread = drawer !== 'gazette' && seenNews !== turn ? game.news.length : 0;
+  const bubble = (d: Drawer) => (drawer !== d && seen[d] !== turn ? alertCount(game.news, d, alertPrefs) : 0);
   const select = (s: Selection) => setSelection(s);
+  // A road bought by another of yours is gone: its panel goes with it.
+  useEffect(() => {
+    if (selection?.kind === 'railroad' && !network.railroads.has(selection.id)) setSelection(null);
+  }, [network, selection]);
   const road = buildRoad(game, pick);
   const picking = drawer === 'construction' && picksCities(pick, road);
   const onMapSelect = (s: Selection) => {
@@ -154,6 +181,20 @@ export function RailApp() {
           <ClockControls clock={clock} onEndMonth={endMonth} />
         )}
       </header>
+      <nav className="drawer-tabs" aria-label="Drawers">
+        {DRAWERS.map((d) => {
+          const n = bubble(d.id);
+          return (
+            <button key={d.id} className={drawer === d.id ? 'active' : ''} aria-pressed={drawer === d.id} onClick={() => setDrawer(drawer === d.id ? null : d.id)}>
+              {d.label}
+              {n > 0 && <span className="badge-count" aria-label={`${n} new`}>{n}</span>}
+            </button>
+          );
+        })}
+      </nav>
+      {staffing && (
+        <HirePrompt key={staffing} game={game} railroad={staffing} name={network.railroads.get(staffing)!.name} act={act} onDone={() => setToStaff((q) => q.filter((id) => id !== staffing))} />
+      )}
       {halted && (
         <div className="halt-notice" role="status">
           <span><strong>Paused.</strong> {halted.text}</span>
@@ -163,18 +204,23 @@ export function RailApp() {
       )}
 
       <div className={`stage${drawer ? ' with-drawer' : ''}${drawer === 'railroads' ? ' wide-drawer' : ''}${selection ? ' with-detail' : ''}`}>
-        <nav className="drawer-tabs" aria-label="Drawers">
-          {DRAWERS.map((d) => (
-            <button key={d.id} className={drawer === d.id ? 'active' : ''} aria-pressed={drawer === d.id} onClick={() => setDrawer(drawer === d.id ? null : d.id)}>
-              {d.label}
-              {d.id === 'gazette' && unread > 0 && <span className="badge-count" aria-label={`${unread} new`}>{unread}</span>}
-            </button>
-          ))}
-        </nav>
 
         {drawer && (
           <aside className="drawer" aria-label={DRAWERS.find((d) => d.id === drawer)!.label}>
             <button className="close" aria-label="Close drawer" onClick={() => setDrawer(null)}>×</button>
+            <AlertMenu drawer={drawer} prefs={alertPrefs} setAlert={setAlert} />
+            {fresh?.drawer === drawer && fresh.turn === turn && (
+              <section className="alert-fresh" aria-label="New this month">
+                <div className="alert-fresh-head">
+                  <span className="badge-count static">{fresh.items.length}</span>
+                  <strong>New this month</strong>
+                  <button className="link" onClick={() => setFresh(null)}>Dismiss</button>
+                </div>
+                <ul className="plain">
+                  {fresh.items.map((n, i) => <li key={i}>{n.text}</li>)}
+                </ul>
+              </section>
+            )}
             {content[drawer]()}
           </aside>
         )}
@@ -192,7 +238,7 @@ export function RailApp() {
           </div>
         </main>
 
-        {selection && (
+        {selection && !(selection.kind === 'railroad' && !network.railroads.has(selection.id)) && (
           <aside className="detail-pane" aria-label="Details">
             <button className="close" aria-label="Close details" onClick={() => setSelection(null)}>×</button>
             <RailDetail network={network} game={game} selection={selection} onSelect={select} act={act} />
@@ -200,6 +246,25 @@ export function RailApp() {
         )}
       </div>
     </div>
+  );
+}
+
+/** Which news puts a red bubble on this tab. */
+function AlertMenu({ drawer, prefs, setAlert }: { drawer: Drawer; prefs: AlertPrefs; setAlert: (id: string, on: boolean) => void }) {
+  const triggers = TRIGGERS.filter((t) => t.drawer === drawer);
+  return (
+    <details className="alert-menu">
+      <summary>Alerts</summary>
+      <div className="alert-pop">
+        <p className="quiet small">Put a red bubble on this tab for:</p>
+        {triggers.map((t) => (
+          <label key={t.id} className="check">
+            <input type="checkbox" checked={triggerOn(prefs, t)} onChange={(e) => setAlert(t.id, e.target.checked)} />
+            {t.label}
+          </label>
+        ))}
+      </div>
+    </details>
   );
 }
 
@@ -411,7 +476,7 @@ function LobbyistPanel({ game, act }: { game: RailGameState; act: (a: RailAction
       <p className="small">
         {game.lobbyist
           ? `${LOBBY_TIERS[game.lobbyist].risk ? `About ${Math.round(LOBBY_TIERS[game.lobbyist].risk * 100)} months in 100 someone is caught.` : 'Dinners and cigars: nothing anyone could object to.'} ${pending ? `Working ${pending} charter${pending === 1 ? '' : 's'} now.` : 'No charters pending; he is paid to wait.'}`
-          : 'You can also work the officials on each charter yourself, from the railroad\'s Upgrades tab.'}
+          : 'You can also work the officials on each charter yourself, from the Construction drawer.'}
       </p>
     </section>
   );

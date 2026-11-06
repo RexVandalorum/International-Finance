@@ -1,4 +1,6 @@
-import { CONTRACTOR_CREDIT } from './building';
+import { placeKind } from './towns';
+import { CONTRACTOR_CREDIT, SHELL_MARKUPS } from './building';
+import { takeMarginOn } from './shell';
 import { citiesServed } from './network';
 import type { RevenueSource } from './operations';
 import { receivershipLimit, worldOf, type RailGameState, type RailNews } from './railGame';
@@ -52,15 +54,17 @@ export interface WorkOrder extends Facility {
   cost: number;
   spent: number;
   stalled?: boolean;
+  /** Your own construction company holds the contract, at this markup. */
+  markup?: string;
 }
 
 /** Why a kind of work can't go in a city at all, whoever builds it. */
 export function siteProblem(city: City, kind: WorkKind): string | null {
-  if (kind === 'station' && city.population < 20_000) return 'Too small a place for a union station.';
+  if (kind === 'station' && placeKind(city) !== 'city') return 'Union stations are for cities.';
   if (kind === 'yard' && city.population < 8_000) return 'Too small a place for yards and shops.';
   if (kind === 'elevator' && !(city.port === 'lake' || city.port === 'river' || (city.ships?.grain ?? 0) > 0 || (city.draws?.grain ?? 0) > 0)) return 'No grain trade here to speak of.';
   if (kind === 'docks' && !city.port) return 'Not on navigable water.';
-  if (kind === 'mills' && city.population < 10_000 && !city.industry) return 'Too small a place to draw industry.';
+  if (kind === 'mills' && placeKind(city) !== 'city' && !city.industry) return 'Mills go to the cities, or to towns with an industry of their own.';
   return null;
 }
 
@@ -146,9 +150,9 @@ export function workProblem(state: RailGameState, railroad: string, city: string
 }
 
 /** Order a work. Mutates the state; the caller checks workProblem first. */
-export function orderWork(state: RailGameState, railroad: string, city: string, kind: WorkKind, news: RailNews[]): void {
-  const cost = workCost(state, railroad, city, kind);
-  (state.works ??= []).push({ id: `w${state.nextId++}`, railroad, city, kind, cost, spent: 0 });
+export function orderWork(state: RailGameState, railroad: string, city: string, kind: WorkKind, news: RailNews[], markup?: string): void {
+  const cost = Math.round(workCost(state, railroad, city, kind) * (markup ? SHELL_MARKUPS[markup]! : 1));
+  (state.works ??= []).push({ id: `w${state.nextId++}`, railroad, city, kind, cost, spent: 0, ...(markup ? { markup } : {}) });
   const { network } = worldOf(state);
   news.push({ kind: 'building', text: `The ${network.railroads.get(railroad)!.short} lets contracts for ${WORKS[kind].label.toLowerCase()} at ${network.cities.get(city)!.name}: $${cost.toLocaleString('en-US')}, ${WORKS[kind].months} months.` });
 }
@@ -178,6 +182,7 @@ export function worksMonth(state: RailGameState, news: RailNews[]): void {
     w.spent += spend;
     c.treasury -= spend;
     c.invested += spend;
+    if (w.markup) takeMarginOn(state, w.railroad, w.markup, spend);
     if (w.spent >= w.cost) {
       (state.facilities ??= []).push({ railroad: w.railroad, city: w.city, kind: w.kind });
       news.push({ kind: 'building', text: `The ${rr.short} opens its ${label} at ${where}.` });

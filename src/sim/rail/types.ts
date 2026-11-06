@@ -52,6 +52,8 @@ export interface Segment {
   towns?: boolean;
   /** Points the track bends through on the map, as [longitude, latitude]. */
   via?: [number, number][];
+  /** Towns the line stops at on the way, by name. */
+  stops?: string[];
 }
 
 export interface Railroad {

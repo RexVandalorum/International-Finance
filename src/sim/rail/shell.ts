@@ -110,13 +110,18 @@ export function congressProblem(state: RailGameState): string | null {
 
 /** Your company's margin on a month's work: paid to you. Mutates the state. */
 export function takeMargin(state: RailGameState, p: Project, spend: number): void {
+  takeMarginOn(state, p.railroad, p.spec?.markup, spend);
+}
+
+/** Your company's margin on any contract it holds for a railroad: track, works or a change of gauge. Mutates the state. */
+export function takeMarginOn(state: RailGameState, railroad: string, markupName: string | undefined, spend: number): void {
   const s = state.shell;
   if (!s || s.exposed) return;
-  const markup = markupOf(p.spec?.markup);
+  const markup = markupOf(markupName);
   const margin = Math.round(spend * (1 - 1 / markup));
   state.cash += margin;
   s.profits += margin;
-  s.skimmed[p.railroad] = (s.skimmed[p.railroad] ?? 0) + margin;
+  s.skimmed[railroad] = (s.skimmed[railroad] ?? 0) + margin;
   s.exposure += (margin / 100_000) * heatOf(markup);
   s.worst = Math.max(s.worst ?? 1, markup);
 }
@@ -137,6 +142,11 @@ function expose(state: RailGameState, news: RailNews[]): void {
     if (p.spec?.contractor !== 'shell') continue;
     p.cost = Math.round(p.spent + (p.cost - p.spent) / markupOf(p.spec.markup));
     p.spec = { ...p.spec, contractor: DEFAULT_SPEC.contractor, markup: undefined };
+  }
+  for (const w of [...(state.works ?? []), ...(state.regauges ?? [])]) {
+    if (!w.markup) continue;
+    w.cost = Math.round(w.spent + (w.cost - w.spent) / markupOf(w.markup));
+    delete w.markup;
   }
   const lines = Object.keys(s.skimmed).map((id) => network.railroads.get(id)?.short).filter(Boolean).join(', ');
   news.push({

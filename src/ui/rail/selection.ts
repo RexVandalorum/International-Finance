@@ -6,9 +6,9 @@ export type Selection = { kind: 'city' | 'railroad' | 'baron'; id: string } | nu
 export type Controllers = Record<string, string>;
 
 /** Lines with no baron behind them are drawn in sepia. */
-export const INDEPENDENT_COLOR = '#7b6a55';
+export const INDEPENDENT_COLOR = '#6b5843';
 /** Your lines are drawn in vermilion. */
-export const PLAYER_COLOR = '#c2410c';
+export const PLAYER_COLOR = '#e0420b';
 
 export function baronColor(network: Network, baronId?: string): string {
   if (baronId === 'player') return PLAYER_COLOR;

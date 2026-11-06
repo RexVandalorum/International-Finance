@@ -1,3 +1,4 @@
+import { placeKind } from '../../sim/rail/towns';
 import { facilitiesOf, WORKS } from '../../sim/rail/works';
 import { useState, type ReactNode } from 'react';
 import { bridgesFor, type Upgrade } from '../../sim/rail/building';
@@ -12,6 +13,8 @@ import type { Freight } from '../../sim/rail/types';
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { Sparkline } from '../Sparkline';
 import { baronColor, GAUGE_LABEL, type Selection } from './selection';
+import { MergerDesk } from './CorporateDesk';
+import { SHELL_MARKUPS } from '../../sim/rail/building';
 
 interface Props {
   network: Network;
@@ -53,11 +56,12 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
     const lines = railroadsAt(network, city.id);
     return (
       <section className="panel rail-detail" aria-label={`${city.name} details`}>
-        <p className="label">{city.state}</p>
+        <p className="label">{placeKind(city) === 'city' ? 'City' : 'Town'}, {city.state}</p>
         <h2>{city.name}</h2>
         {city.note && <p>{city.note}</p>}
         <Facts rows={[
           ['Population, 1860', city.population.toLocaleString('en-US')],
+          ['Kind of place', placeKind(city) === 'city' ? 'A city: industry, banks and the merchandise trade' : city.industry ? 'A town, with its own industry' : 'A town: some mills and shops, and the farm trade'],
           ['Port', city.port ? { sea: 'Seaport', lake: 'Lake port', river: 'River port' }[city.port] : 'None'],
           ['Railroads', lines.length ? String(lines.length) : 'None yet: a place to build to'],
           ...(city.industry ? [['Industry', { oil: 'Oil wells', coal: 'Coal mines', iron: 'Iron works', lumber: 'Sawmills', salt: 'Salt works', stockyards: 'Stockyards and packing houses' }[city.industry]] as [string, string]] : []),
@@ -147,6 +151,7 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
     { id: 'cargo', label: 'Cargo' },
     { id: 'divisions', label: 'Divisions' },
     ...(isMine ? [{ id: 'upgrades' as const, label: 'Upgrades' }] : []),
+    ...(isMine ? [{ id: 'merge' as const, label: 'Buy a road' }] : []),
     { id: 'infrastructure', label: 'Infrastructure' },
   ];
   const active = tabs.some((t) => t.id === tab) ? tab : 'overview';
@@ -204,7 +209,7 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
                 <tr key={`${s.from}-${s.to}`}>
                   <td>{link({ kind: 'city', id: s.from }, network.cities.get(s.from)!.name)} to {link({ kind: 'city', id: s.to }, network.cities.get(s.to)!.name)}</td>
                   <td className="num">{s.miles}</td>
-                  <td>{s.double ? 'Double' : 'Single'}, {s.rail === 'steel' ? 'steel' : 'iron'}{s.towns ? ', via towns' : ''}</td>
+                  <td>{s.double ? 'Double' : 'Single'}, {s.rail === 'steel' ? 'steel' : 'iron'}{s.stops?.length ? `, ${s.stops.length} stop${s.stops.length === 1 ? '' : 's'}` : s.towns ? ', via towns' : ''}</td>
                   <td className="num">{Math.round(game.density[densityKey(rr.id, s.from, s.to)] ?? 0).toLocaleString('en-US')}</td>
                 </tr>
               ))}
@@ -233,15 +238,17 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
         </>
       )}
       {active === 'upgrades' && <><LineUpgrades network={network} game={game} railroad={rr.id} act={act} /><p className="quiet small">New track, stations and other works are built from the Construction drawer.</p></>}
+      {active === 'merge' && <MergerDesk network={network} game={game} railroad={rr.id} act={act} />}
       {active === 'infrastructure' && <Infrastructure network={network} game={game} railroad={rr.id} onSelect={onSelect} />}
     </section>
   );
 }
 
-type RailTab = 'overview' | 'management' | 'finances' | 'cargo' | 'divisions' | 'upgrades' | 'infrastructure';
+type RailTab = 'overview' | 'management' | 'finances' | 'cargo' | 'divisions' | 'upgrades' | 'merge' | 'infrastructure';
 
 /** Second tracks and steel for the stretches the line has. */
-export function LineUpgrades({ network, game, railroad, act }: { network: Network; game: RailGameState; railroad: string; act: (a: RailAction) => void }) {
+export function LineUpgrades({ network, game, railroad, act, markup = '' }: { network: Network; game: RailGameState; railroad: string; act: (a: RailAction) => void; markup?: string }) {
+  const factor = markup ? SHELL_MARKUPS[markup]! : 1;
   const rr = network.railroads.get(railroad)!;
   const city = (id: string) => network.cities.get(id)!.name;
   return (
@@ -261,8 +268,8 @@ export function LineUpgrades({ network, game, railroad, act }: { network: Networ
                   const done = (k === 'double' && s.double) || (k === 'steel' && s.rail === 'steel');
                   if (done) return null;
                   return (
-                    <button key={k} className="link small" disabled={!!problem} title={problem ?? undefined} onClick={() => act({ type: 'upgrade', railroad, from: s.from, to: s.to, kind: k })}>
-                      {k === 'double' ? 'Lay a second track' : 'Relay with steel'} ({formatDollars(upgradeQuote(game, railroad, s.from, s.to, k))})
+                    <button key={k} className="link small" disabled={!!problem} title={problem ?? undefined} onClick={() => act({ type: 'upgrade', railroad, from: s.from, to: s.to, kind: k, ...(markup ? { markup } : {}) })}>
+                      {k === 'double' ? 'Lay a second track' : 'Relay with steel'} ({formatDollars(Math.round(upgradeQuote(game, railroad, s.from, s.to, k) * factor))})
                       {problem && problem.includes('under way') ? ' · under way' : ''}
                     </button>
                   );

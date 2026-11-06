@@ -1,6 +1,7 @@
 import { citiesServed, type Network } from './network';
 import { BASE_COST, BASE_RATE, FREIGHTS, SEASON, shareRoutes, WATER_SHARE, waterOpen, type Flow, type Rates } from './traffic';
 import { TOWNS_LOCAL } from './building';
+import { townsLocal } from './towns';
 import type { Freight, Railroad } from './types';
 
 // Turns a month of traffic into each railroad's earnings and costs.
@@ -137,6 +138,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     let volume = (flow.volume * 1000 * SEASON[f][month - 1]! * economy * noise[f] * Math.sqrt(growth(flow.from) * growth(flow.to))) / 12;
     if (flow.water && open) volume *= 1 - WATER_SHARE[f];
     if (volume <= 0) continue;
+    const ck = `${flow.from}>${flow.to}>${f}`;
     for (const option of shareRoutes(network, flow.routes, f, rates)) {
       const v = volume * option.share;
       const taper = haulTaper(option.route.miles);
@@ -154,7 +156,6 @@ export function operateMonth(input: OperateInput): MonthTraffic {
           const k = densityKey(rr.id, leg.cities[i - 1]!, leg.cities[i]!);
           density[k] = (density[k] ?? 0) + v;
         }
-        const ck = `${flow.from}>${flow.to}>${f}`;
         const c = carried[rr.id]!.get(ck) ?? { from: flow.from, to: flow.to, freight: f, volume: 0, revenue: 0 };
         c.volume += v;
         c.revenue += revenue;
@@ -169,7 +170,8 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     const served = citiesServed(rr);
     const avgGrowth = served.length ? served.reduce((s, id) => s + growth(id), 0) / served.length : 1;
     const localMiles = rr.segments.reduce((s, seg) => s + seg.miles * (seg.towns ? TOWNS_LOCAL : 1), 0);
-    res.revenue.local = (localMiles * localRevenuePerMile(network, rr) * economy * avgGrowth) / 12;
+    const towns = rr.segments.reduce((s, seg) => s + townsLocal(seg.stops, years), 0);
+    res.revenue.local = ((localMiles * localRevenuePerMile(network, rr) * avgGrowth + towns) * economy) / 12;
     res.runningCost += res.revenue.local * LOCAL_COST_RATIO * (rr.costFactor ?? 1) * costMult(rr.id) * costLevel;
     res.upkeep = (rr.segments.reduce((s, seg) => s + seg.miles * (UPKEEP_PER_MILE + (seg.double ? UPKEEP_DOUBLE : 0)) * (seg.rail === 'steel' ? STEEL_UPKEEP : 1), 0) * costLevel * upkeepMult(rr.id)) / 12;
     const d = input.disruption?.[rr.id] ?? 1;

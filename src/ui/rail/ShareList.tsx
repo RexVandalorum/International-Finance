@@ -11,6 +11,23 @@ import { baronColor, INDEPENDENT_COLOR, PLAYER_COLOR, type Selection } from './s
 
 const LOT_SIZES = [10, 100, 500, 1000, 5000, 10000];
 const PREFS_KEY = 'international-finance:rail:share-list';
+const FOLDED_KEY = 'international-finance:rail:share-list-folded';
+
+function loadFolded(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(FOLDED_KEY) ?? '[]') as string[]);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveFolded(f: Set<string>): void {
+  try {
+    localStorage.setItem(FOLDED_KEY, JSON.stringify([...f]));
+  } catch {
+    // Lasts for this visit.
+  }
+}
 
 type SortKey = 'owner' | 'name' | 'miles' | 'price' | 'change' | 'earnings' | 'ratio' | 'eps' | 'dividend' | 'held' | 'value';
 
@@ -39,6 +56,17 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
   const [lot, setLot] = useState(100);
   const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);
   const [open, setOpen] = useState<Set<string>>(new Set());
+  const [folded, setFoldedState] = useState<Set<string>>(loadFolded);
+  const setFolded = (f: Set<string>) => {
+    setFoldedState(f);
+    saveFolded(f);
+  };
+  const fold = (title: string) => {
+    const n = new Set(folded);
+    if (n.has(title)) n.delete(title);
+    else n.add(title);
+    setFolded(n);
+  };
   const setPrefs = (p: Prefs) => {
     setPrefsState(p);
     try {
@@ -81,6 +109,12 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
       const d = Number(held(b.id) > 0) - Number(held(a.id) > 0);
       if (d) return d;
     }
+    // Every road stays under its owner; the chosen column sorts within.
+    if (!(prefs.heldFirst && held(a.id) > 0)) {
+      const o = ownerOrder(a.id) - ownerOrder(b.id);
+      if (o) return o;
+    }
+    if (prefs.key === 'owner') return a.short.localeCompare(b.short);
     const va = value(a);
     const vb = value(b);
     const d = typeof va === 'string' ? va.localeCompare(vb as string) : va - (vb as number);
@@ -89,7 +123,6 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
 
   const groupOf = (id: string) => {
     if (prefs.heldFirst && held(id) > 0) return { title: 'Roads you hold', color: PLAYER_COLOR };
-    if (prefs.key !== 'owner') return null;
     const c = ctl(id);
     if (c === 'player') return { title: 'Your lines', color: PLAYER_COLOR };
     const b = network.scenario.barons.find((x) => x.id === c);
@@ -117,6 +150,16 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
     return n;
   });
 
+  const groupStats = new Map<string, { roads: number; miles: number }>();
+  for (const r of rows) {
+    const g = groupOf(r.id);
+    if (!g) continue;
+    const st = groupStats.get(g.title) ?? { roads: 0, miles: 0 };
+    st.roads += 1;
+    st.miles += routeMiles(r);
+    groupStats.set(g.title, st);
+  }
+  const allFolded = groupStats.size > 0 && [...groupStats.keys()].every((t) => folded.has(t));
   let lastGroup = '';
   return (
     <section className="panel" aria-labelledby="roads-title">
@@ -131,6 +174,11 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
             <button key={n} className={n === lot ? 'chip active' : 'chip'} onClick={() => setLot(n)}>{n.toLocaleString('en-US')}</button>
           ))}
         </div>
+        {groupStats.size > 0 && (
+          <button className="link small" onClick={() => setFolded(allFolded ? new Set() : new Set(groupStats.keys()))}>
+            {allFolded ? 'Open every owner' : 'Fold every owner'}
+          </button>
+        )}
       </div>
       <div className="table-scroll">
         <table className="market-table rail-table">
@@ -167,10 +215,20 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
               const canBuy = !game.finished && buyCost(c, lot) <= game.cash && lot <= publicShares(game, r.id);
               const yieldPct = c.price > 0 ? c.dividend / c.price : 0;
               const g = groupOf(r.id);
+              const isFolded = !!g && folded.has(g.title);
+              const st = g ? groupStats.get(g.title) : undefined;
               const groupRow = g && g.title !== lastGroup ? (
-                <tr key={`g-${g.title}`} className="group-row"><th colSpan={11} scope="rowgroup"><Swatch color={g.color} />{g.title}</th></tr>
+                <tr key={`g-${g.title}`} className="group-row">
+                  <th colSpan={11} scope="rowgroup">
+                    <button className="group-toggle" aria-expanded={!isFolded} onClick={() => fold(g.title)}>
+                      <span className="caret">{isFolded ? '▸' : '▾'}</span><Swatch color={g.color} />{g.title}
+                      <span className="quiet small"> · {st?.roads} road{st?.roads === 1 ? '' : 's'}, {st?.miles.toLocaleString('en-US')} miles</span>
+                    </button>
+                  </th>
+                </tr>
               ) : null;
               if (g) lastGroup = g.title;
+              if (isFolded) return <Fragment key={r.id}>{groupRow}</Fragment>;
               const isOpen = open.has(r.id);
               return (
                 <Fragment key={r.id}>
@@ -178,7 +236,7 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
                   <tr className={`${selected ? 'selected' : ''}${isOpen ? ' expanded' : ''}`}>
                     <td className="inst">
                       <button className="expander" aria-expanded={isOpen} aria-label={`${isOpen ? 'Hide' : 'Show'} more on the ${r.short}`} onClick={() => toggle(r.id)}>{isOpen ? '▾' : '▸'}</button>
-                      {!g && <Swatch color={baronColor(network, ctl(r.id))} />}
+                      {g?.title === 'Roads you hold' && <Swatch color={baronColor(network, ctl(r.id))} />}
                       <button className="link inst-name" onClick={() => onSelect({ kind: 'railroad', id: r.id })}>{r.short}</button>
                       <span className="inst-meta">{routeMiles(r)} miles · {c.shares.toLocaleString('en-US')} shares</span>
                     </td>
@@ -211,43 +269,83 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
   );
 }
 
-/** A few lines on a road, under its row: who runs it, its money, its traffic. */
+/** A road's figures under its row, laid out like a ledger. */
 function RowSummary({ network, game, railroad, onOpen }: { network: Network; game: RailGameState; railroad: Railroad; onOpen: () => void }) {
   const c = game.companies[railroad.id]!;
   const t = trailing(c.results);
   const holders = Object.entries(c.stakes).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
   const mine = game.holdings[railroad.id] ?? 0;
   const debt = floatingDebt(c);
+  const miles = routeMiles(railroad);
+  const double = railroad.segments.filter((s) => s.double).reduce((n, s) => n + s.miles, 0);
+  const steel = railroad.segments.filter((s) => s.rail === 'steel').reduce((n, s) => n + s.miles, 0);
+  const pct = (n: number) => formatPct(n / c.shares, 1);
   return (
-    <div className="row-summary">
-      <div>
-        <h4>Who runs it</h4>
-        <p>{controllerName(network.scenario, c.controller)}{c.receivership > 0 ? ', in receivership' : ''}.</p>
-        <p className="quiet">
-          {holders.map(([k, n]) => `${controllerName(network.scenario, k)} ${formatPct(n / c.shares, 0)}`).join(', ')}
-          {mine ? `${holders.length ? ', ' : ''}you ${formatPct(mine / c.shares, 1)}` : ''}
-        </p>
-        <p className="quiet">Annual meeting in {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][c.meetingMonth - 1]}.</p>
-      </div>
-      <div>
-        <h4>Money, last 12 months</h4>
-        <p>Earned {formatDollarsCompact(t.gross)}, spent {formatDollarsCompact(t.expenses)}, interest {formatDollarsCompact(t.interest)}.</p>
-        <p className={t.net < 0 ? 'down' : 'quiet'}>Net {formatDollarsCompact(t.net)}. Bonds {formatDollarsCompact(c.bonds)}{debt > 0 ? `, floating debt ${formatDollarsCompact(debt)}` : `, cash ${formatDollarsCompact(c.treasury)}`}.</p>
-        <p className="quiet">Track {Math.round(c.condition * 100)} out of 100, rates at {Math.round(c.rateIndex * 100)}% of the tariff.</p>
-      </div>
-      <div>
-        <h4>Biggest traffic</h4>
+    <div className="row-summary ledger">
+      <Ledger title="Ownership" rows={[
+        ['Controlled by', controllerName(network.scenario, c.controller) + (c.receivership > 0 ? ' (receiver)' : '')],
+        ...holders.map(([k, n]): LedgerRow => [controllerName(network.scenario, k), pct(n)]),
+        ['You', mine ? pct(mine) : '–'],
+        ['The public', pct(publicShares(game, railroad.id))],
+        ['Annual meeting', MONTHS[c.meetingMonth - 1]!],
+      ]} />
+      <Ledger title="Last 12 months" rows={[
+        ['Gross earnings', formatDollarsCompact(t.gross)],
+        ['Working expenses', formatDollarsCompact(t.expenses)],
+        ['Interest', formatDollarsCompact(t.interest)],
+        ['Net', formatDollarsCompact(t.net), t.net < 0],
+        ['Operating ratio', formatPct(operatingRatio(c.results), 0)],
+      ]} />
+      <Ledger title="Capital" rows={[
+        ['Shares', c.shares.toLocaleString('en-US')],
+        ['Bonds', formatDollarsCompact(c.bonds)],
+        ['Bond interest a year', formatDollarsCompact(c.bondInterest)],
+        [debt > 0 ? 'Floating debt' : 'Cash', formatDollarsCompact(debt > 0 ? debt : c.treasury), debt > 0],
+        ['Dividend', c.dividend > 0 ? `$${c.dividend.toFixed(2)}` : 'None'],
+      ]} />
+      <Ledger title="The road" rows={[
+        ['Miles', miles.toLocaleString('en-US')],
+        ['Double track', `${double.toLocaleString('en-US')} mi`],
+        ['Steel rail', `${steel.toLocaleString('en-US')} mi`],
+        ['Track and engines', `${Math.round(c.condition * 100)} / 100`],
+        ['Rates', `${Math.round(c.rateIndex * 100)}% of tariff`],
+      ]} />
+      <div className="ledger-block wide">
+        <h4>Biggest traffic, a month</h4>
         {c.topFlows.length ? (
-          <ul className="plain">
-            {c.topFlows.slice(0, 3).map((f) => (
-              <li key={`${f.from}>${f.to}>${f.freight}`}>{FREIGHT_LABEL[f.freight]}, {network.cities.get(f.from)!.name} to {network.cities.get(f.to)!.name} <span className="quiet">{formatDollarsCompact(f.revenue)} a month</span></li>
-            ))}
-          </ul>
+          <table className="kv">
+            <tbody>
+              {c.topFlows.slice(0, 5).map((f) => (
+                <tr key={`${f.from}>${f.to}>${f.freight}`}>
+                  <th scope="row">{FREIGHT_LABEL[f.freight]}</th>
+                  <td>{network.cities.get(f.from)!.name} to {network.cities.get(f.to)!.name}</td>
+                  <td className="num">{formatDollarsCompact(f.revenue)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         ) : <p className="quiet">No through traffic yet.</p>}
-      </div>
-      <div className="row-summary-open">
         <button className="secondary" onClick={onOpen}>Open the full report</button>
       </div>
+    </div>
+  );
+}
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+type LedgerRow = [string, string] | [string, string, boolean];
+
+function Ledger({ title, rows }: { title: string; rows: LedgerRow[] }) {
+  return (
+    <div className="ledger-block">
+      <h4>{title}</h4>
+      <table className="kv">
+        <tbody>
+          {rows.map(([k, v, bad]) => (
+            <tr key={k}><th scope="row">{k}</th><td className={`num${bad ? ' down' : ''}`}>{v}</td></tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

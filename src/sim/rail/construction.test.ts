@@ -1,3 +1,4 @@
+import { townsOnRoute } from './towns';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SPEC, PAYMENT_PREMIUM, QUALITY, specProblem, steelPremium, survey, type BuildSpec } from './building';
 import { newRailGame, railStep, upgradeProblem, upgradeQuote, worldOf, type RailGameState } from './railGame';
@@ -30,8 +31,11 @@ describe('contractors and construction choices', () => {
     expect(survey(network, 'cleveland', 'columbus', spec({ double: true }))!.cost).toBeGreaterThan(base.cost * 1.5);
     expect(survey(network, 'cleveland', 'columbus', spec({ quality: 'cheap' }))!.cost).toBeCloseTo(base.cost * QUALITY.cheap.cost, -4);
     expect(survey(network, 'cleveland', 'columbus', spec({ payment: 'stock' }))!.cost).toBeCloseTo(base.cost * PAYMENT_PREMIUM.stock, -4);
-    const towns = survey(network, 'cleveland', 'columbus', spec({ towns: true }))!;
-    expect(towns.miles).toBeGreaterThan(base.miles);
+    const direct = survey(network, 'albany', 'syracuse')!;
+    const towns = survey(network, 'albany', 'syracuse', spec({ stops: 'villages' }))!;
+    expect(towns.towns.stops.length).toBeGreaterThan(0);
+    expect(towns.miles).toBeGreaterThan(direct.miles);
+    expect(towns.cost).toBeGreaterThan(direct.cost);
   });
 
   it('makes steel dear at first and cheaper every year', () => {
@@ -88,12 +92,12 @@ describe('contractors and construction choices', () => {
   });
 
   it('records the options on the track, and steel costs less to keep up', () => {
-    const b = building({ rail: 'iron', double: true, towns: true, payment: 'bonds', contractor: 'casement' });
+    const b = building({ rail: 'iron', double: true, stops: 'villages', payment: 'bonds', contractor: 'casement' });
     expect(b).not.toBeNull();
     const g = run(b!.game, 14);
     const seg = g.built.find((x) => x.railroad === b!.id)!;
     expect(seg.double).toBe(true);
-    expect(seg.towns).toBe(true);
+    expect(seg.stops?.length ?? 0).toBe(townsOnRoute(network, seg.from, seg.to, 'villages').length);
     const rr = worldOf(g).network.railroads.get(b!.id)!;
     const withSteel = { ...rr, segments: rr.segments.map((s) => ({ ...s, rail: 'steel' as const })) };
     const month = (r: typeof rr) => {

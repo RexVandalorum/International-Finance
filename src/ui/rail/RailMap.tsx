@@ -1,3 +1,4 @@
+import { placeKind } from '../../sim/rail/towns';
 import { useMemo, useRef, useState, type PointerEvent, type WheelEvent } from 'react';
 import type { Network } from '../../sim/rail/network';
 import type { City, Route } from '../../sim/rail/types';
@@ -70,7 +71,8 @@ interface DrawnSegment {
   baron?: string;
   gauge: string;
   double: boolean;
-  points: string;
+  /** A smooth path through the cities and towns on the way. */
+  d: string;
 }
 
 /** A period railroad map of the network: water, track coloured by who controls it, and cities. */
@@ -223,26 +225,26 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       <g className="track">
         {segments.map((s) => {
           const color = baronColor(network, ctl(s.railroad));
-          const faded = dim(s.railroad);
+          // While you pick a route the other roads stay readable: they are where you connect.
+          const faded = dim(s.railroad) ? (pick && !route ? 0.6 : 0.25) : 1;
           const selected = selection?.kind === 'railroad' && selection.id === s.railroad;
           const onRoute = routeKeys.has(s.key);
           const name = network.railroads.get(s.railroad)!.name;
           return (
-            <g key={s.key} opacity={faded ? 0.18 : 1} className="segment" onClick={(e) => { e.stopPropagation(); onSelect({ kind: 'railroad', id: s.railroad }); }}>
+            <g key={s.key} opacity={faded} className="segment" onClick={(e) => { e.stopPropagation(); onSelect({ kind: 'railroad', id: s.railroad }); }}>
               <title>{mode === 'traffic' ? `${name}: ${Math.round(density[s.key] ?? 0).toLocaleString('en-US')} tons and passengers last month` : name}</title>
-              {onRoute && <polyline points={s.points} fill="none" strokeLinejoin="round" stroke="var(--accent)" strokeWidth="9" strokeLinecap="round" opacity="0.35" />}
+              {onRoute && <path d={s.d} fill="none" strokeLinejoin="round" stroke="var(--accent)" strokeWidth="9" strokeLinecap="round" opacity="0.35" />}
               {mode === 'traffic' ? (
-                <polyline points={s.points} fill="none" strokeLinejoin="round" strokeLinecap="round" stroke={color} strokeWidth={trafficWidth(density[s.key] ?? 0) + (selected ? 2 : 0)} opacity="0.85" />
+                <path d={s.d} fill="none" strokeLinejoin="round" strokeLinecap="round" stroke={color} strokeWidth={trafficWidth(density[s.key] ?? 0) + (selected ? 2 : 0)} opacity="0.85" />
               ) : s.gauge !== 'standard' ? (
                 <>
-                  <polyline points={s.points} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={selected ? 6.5 : 5} />
-                  <polyline points={s.points} fill="none" strokeLinejoin="round" stroke="var(--land)" strokeWidth={selected ? 2.5 : 1.8} />
+                  <path d={s.d} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={selected ? 7.5 : 6} />
+                  <path d={s.d} fill="none" strokeLinejoin="round" stroke="var(--land)" strokeWidth={selected ? 2.5 : 2} />
                 </>
               ) : (
-                <polyline points={s.points} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={selected ? 4.5 : s.double ? 3.2 : 2.4} />
+                <path d={s.d} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={selected ? 5 : s.double ? 4 : 3} />
               )}
-              {mode === 'control' && <polyline points={s.points} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={selected ? 9 : 7} strokeDasharray="1.2 7" />}
-              <polyline points={s.points} fill="none" strokeLinejoin="round" stroke="transparent" strokeWidth="14" className="hit" />
+              <path d={s.d} fill="none" strokeLinejoin="round" stroke="transparent" strokeWidth="14" className="hit" />
             </g>
           );
         })}
@@ -279,7 +281,8 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       <g className="cities">
         {network.scenario.cities.map((c) => {
           const [x, y] = project(c.lon, c.lat);
-          const r = c.town ? 2.4 : 2.8 + Math.sqrt(c.population) / 170;
+          const town = placeKind(c) === 'town';
+          const r = town ? 2.4 : 2.8 + Math.sqrt(c.population) / 170;
           const label = LABELS[c.id] ?? { dx: 8, dy: 4, anchor: 'start' as const };
           const selected = selection?.kind === 'city' && selection.id === c.id;
           const onRoute = route && (route.from === c.id || route.to === c.id);
@@ -298,7 +301,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
               <circle cx={x} cy={y} r={Math.max(r + 6, 10)} fill="transparent" />
               <circle cx={x} cy={y} r={r} fill={selected || onRoute ? 'var(--accent)' : 'var(--paper)'} stroke="var(--ink)" strokeWidth="1.5" />
               {c.population > 150_000 && <circle cx={x} cy={y} r={r * 0.4} fill="var(--ink)" />}
-              <text x={x + label.dx} y={y + label.dy} textAnchor={label.anchor} className={`city-label${c.population > 100_000 ? ' big' : ''}${c.town ? ' town' : ''}`}>
+              <text x={x + label.dx} y={y + label.dy} textAnchor={label.anchor} className={`city-label${c.population > 100_000 ? ' big' : ''}${town ? ' town' : ''}`}>
                 {c.name}
                 {c.industry && <tspan className="industry-label"> {INDUSTRY_LABEL[c.industry]}</tspan>}
               </text>
@@ -385,6 +388,23 @@ function townsOnTheWay(ax: number, ay: number, bx: number, by: number, places: S
     .map(({ p }) => [p.x, p.y]);
 }
 
+/** A curve through the points, Catmull-Rom style, so track bends instead of zigzagging. */
+export function smoothPath(pts: [number, number][]): string {
+  const f = (n: number) => n.toFixed(1);
+  if (pts.length < 3) return pts.map(([x, y], i) => `${i ? 'L' : 'M'}${f(x)},${f(y)}`).join('');
+  let d = `M${f(pts[0]![0])},${f(pts[0]![1])}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)]!;
+    const p1 = pts[i]!;
+    const p2 = pts[i + 1]!;
+    const p3 = pts[Math.min(pts.length - 1, i + 2)]!;
+    const c1: [number, number] = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2: [number, number] = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += `C${f(c1[0])},${f(c1[1])} ${f(c2[0])},${f(c2[1])} ${f(p2[0])},${f(p2[1])}`;
+  }
+  return d;
+}
+
 /** Track between cities, through the towns on the way, with lines that share a corridor drawn side by side. */
 function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] {
   const byPair = new Map<string, { railroad: string; baron?: string; gauge: string; double: boolean; from: string; to: string; via?: [number, number][] }[]>();
@@ -417,7 +437,7 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
       ];
       out.push({
         key: `${s.railroad}|${k}`, railroad: s.railroad, baron: s.baron, gauge: s.gauge, double: s.double,
-        points: pts.map(([x, y]) => `${(x + nx * off).toFixed(1)},${(y + ny * off).toFixed(1)}`).join(' '),
+        d: smoothPath(pts.map(([x, y]) => [x + nx * off, y + ny * off])),
       });
     });
   }

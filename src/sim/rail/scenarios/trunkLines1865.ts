@@ -1,4 +1,4 @@
-import type { Baron, City, Railroad, RailScenario } from '../types';
+import type { Baron, City, Railroad, RailScenario, Segment } from '../types';
 
 // The trunk line wars: New York to Chicago, 1865 to 1880.
 // Mileages are close to the period figures. Populations are rounded from the
@@ -46,23 +46,55 @@ const cities: City[] = [
   { id: 'lafayette', town: true, name: 'Lafayette', state: 'Indiana', lat: 40.42, lon: -86.88, population: 9_400, note: 'On the Wabash and Erie Canal.', ships: { grain: 110, livestock: 20, passengers: 30 }, west: true },
   { id: 'springfield', town: true, name: 'Springfield', state: 'Illinois', lat: 39.8, lon: -89.65, population: 9_300, note: 'Lincoln\'s town, in the corn country.', ships: { grain: 130, livestock: 30, passengers: 40 }, west: true },
   { id: 'peoria', town: true, name: 'Peoria', state: 'Illinois', lat: 40.69, lon: -89.59, population: 14_000, note: 'Distilleries and grain on the Illinois River.', ships: { grain: 160, livestock: 30, passengers: 40 }, west: true },
+  // Towns on the map in 1865: some on a line already, most waiting for one.
+  { id: 'utica', town: true, name: 'Utica', state: 'New York', lat: 43.1, lon: -75.23, population: 22_500, note: 'Woollen mills and the Mohawk valley dairies.', ships: { merchandise: 40, livestock: 20, passengers: 40 } },
+  { id: 'schenectady', town: true, name: 'Schenectady', state: 'New York', lat: 42.81, lon: -73.94, population: 9_600, note: 'Locomotive works and broom-corn on the Mohawk flats.', ships: { merchandise: 30, passengers: 30 } },
+  { id: 'poughkeepsie', town: true, name: 'Poughkeepsie', state: 'New York', lat: 41.7, lon: -73.92, population: 14_700, port: 'river', note: 'A Hudson river town of breweries and carriage shops.', ships: { merchandise: 25, passengers: 35 }, water: 'river' },
+  { id: 'ithaca', town: true, hilly: true, name: 'Ithaca', state: 'New York', lat: 42.44, lon: -76.5, population: 6_800, note: 'At the head of Cayuga Lake. Ezra Cornell is founding a university here.', ships: { grain: 30, passengers: 20 } },
+  { id: 'auburn', town: true, name: 'Auburn', state: 'New York', lat: 42.93, lon: -76.56, population: 10_000, note: 'The state prison and the reaper works.', ships: { merchandise: 30, grain: 30, passengers: 25 } },
+  { id: 'lockport', town: true, name: 'Lockport', state: 'New York', lat: 43.17, lon: -78.69, population: 13_500, note: 'Flour mills on the Erie Canal locks.', ships: { grain: 40, merchandise: 20, passengers: 25 } },
+  { id: 'lancaster', town: true, name: 'Lancaster', state: 'Pennsylvania', lat: 40.04, lon: -76.31, population: 17_600, note: 'The richest farm county in the country.', ships: { grain: 80, livestock: 30, passengers: 35 } },
+  { id: 'reading', town: true, industry: 'iron', name: 'Reading', state: 'Pennsylvania', lat: 40.34, lon: -75.93, population: 23_200, note: 'Iron furnaces on the Schuylkill, and the Reading Railroad\'s coal trade.', ships: { merchandise: 60, coal: 200, passengers: 35 }, draws: { coal: 0.5 } },
+  { id: 'altoona', town: true, industry: 'iron', hilly: true, name: 'Altoona', state: 'Pennsylvania', lat: 40.52, lon: -78.4, population: 3_600, note: 'The Pennsylvania Railroad\'s shops, at the foot of the Horseshoe Curve.', ships: { merchandise: 20, passengers: 20 }, draws: { coal: 0.4 } },
+  { id: 'johnstown', town: true, industry: 'iron', hilly: true, name: 'Johnstown', state: 'Pennsylvania', lat: 40.33, lon: -78.92, population: 4_200, note: 'The Cambria Iron Works, rolling rails for half the country.', ships: { merchandise: 60, passengers: 15 }, draws: { coal: 0.6 } },
+  { id: 'meadville', town: true, name: 'Meadville', state: 'Pennsylvania', lat: 41.64, lon: -80.15, population: 3_800, note: 'Close to the oil regions, and filling with oil men.', ships: { grain: 20, passengers: 20 } },
+  { id: 'wilkes-barre', town: true, industry: 'coal', hilly: true, name: 'Wilkes-Barre', state: 'Pennsylvania', lat: 41.25, lon: -75.88, population: 4_300, note: 'Anthracite from the Wyoming valley.', ships: { coal: 600, passengers: 20 } },
+  { id: 'steubenville', town: true, industry: 'coal', name: 'Steubenville', state: 'Ohio', lat: 40.36, lon: -80.63, population: 6_200, port: 'river', note: 'Coal and woollen mills on the upper Ohio.', ships: { coal: 200, merchandise: 20, passengers: 15 }, water: 'ohio' },
+  { id: 'zanesville', town: true, name: 'Zanesville', state: 'Ohio', lat: 39.94, lon: -82.01, population: 9_200, note: 'Potteries and flour mills on the Muskingum.', ships: { merchandise: 30, grain: 40, passengers: 20 } },
+  { id: 'dayton', town: true, name: 'Dayton', state: 'Ohio', lat: 39.76, lon: -84.19, population: 20_100, note: 'Car works, paper mills and the Miami canal.', ships: { merchandise: 50, grain: 60, livestock: 20, passengers: 40 }, west: true },
+  { id: 'mansfield', town: true, name: 'Mansfield', state: 'Ohio', lat: 40.76, lon: -82.52, population: 4_600, ships: { grain: 50, livestock: 15, passengers: 15 } },
+  { id: 'lima', town: true, name: 'Lima', state: 'Ohio', lat: 40.74, lon: -84.1, population: 2_700, ships: { grain: 40, livestock: 10, passengers: 10 }, west: true },
+  { id: 'chillicothe', town: true, name: 'Chillicothe', state: 'Ohio', lat: 39.33, lon: -82.98, population: 7_600, note: 'Ohio\'s first capital, in the Scioto corn and hog country.', ships: { grain: 50, livestock: 30, passengers: 15 } },
+  { id: 'terre-haute', town: true, industry: 'coal', name: 'Terre Haute', state: 'Indiana', lat: 39.47, lon: -87.41, population: 8_600, note: 'Block coal and distilleries on the Wabash.', ships: { coal: 150, grain: 60, passengers: 20 }, west: true },
+  { id: 'evansville', town: true, name: 'Evansville', state: 'Indiana', lat: 37.97, lon: -87.57, population: 11_500, port: 'river', note: 'The Ohio river trade with the South.', ships: { grain: 60, merchandise: 25, passengers: 20 }, west: true, water: 'ohio' },
+  { id: 'richmond-in', town: true, name: 'Richmond', state: 'Indiana', lat: 39.83, lon: -84.89, population: 6_600, note: 'A Quaker town on the National Road.', ships: { grain: 50, livestock: 20, passengers: 15 }, west: true },
+  { id: 'south-bend', town: true, name: 'South Bend', state: 'Indiana', lat: 41.68, lon: -86.25, population: 3_800, note: 'The Studebaker brothers build wagons here.', ships: { merchandise: 20, grain: 40, passengers: 15 }, west: true },
+  { id: 'vincennes', town: true, name: 'Vincennes', state: 'Indiana', lat: 38.68, lon: -87.53, population: 3_900, ships: { grain: 50, livestock: 10, passengers: 10 }, west: true },
+  { id: 'joliet', town: true, name: 'Joliet', state: 'Illinois', lat: 41.53, lon: -88.08, population: 7_100, note: 'Limestone quarries and the state prison, on the canal to Chicago.', ships: { merchandise: 30, grain: 30, passengers: 15 }, west: true },
+  { id: 'bloomington', town: true, name: 'Bloomington', state: 'Illinois', lat: 40.48, lon: -88.99, population: 7_000, note: 'Corn and cattle on the open prairie.', ships: { grain: 120, livestock: 40, passengers: 15 }, west: true },
+  { id: 'galesburg', town: true, name: 'Galesburg', state: 'Illinois', lat: 40.95, lon: -90.37, population: 4_900, ships: { grain: 100, livestock: 30, passengers: 10 }, west: true },
+  { id: 'jackson', town: true, name: 'Jackson', state: 'Michigan', lat: 42.25, lon: -84.4, population: 4_800, note: 'The state prison and the Michigan Central\'s shops.', ships: { grain: 40, passengers: 15 }, west: true },
+  { id: 'ann-arbor', town: true, name: 'Ann Arbor', state: 'Michigan', lat: 42.28, lon: -83.74, population: 5_100, note: 'The state university.', ships: { grain: 40, passengers: 20 }, west: true },
+  { id: 'frederick', town: true, name: 'Frederick', state: 'Maryland', lat: 39.41, lon: -77.41, population: 8_100, note: 'Wheat country on the B&O\'s road west.', ships: { grain: 60, livestock: 15, passengers: 15 } },
+  { id: 'hagerstown', town: true, hilly: true, name: 'Hagerstown', state: 'Maryland', lat: 39.64, lon: -77.72, population: 4_100, ships: { grain: 50, livestock: 15, passengers: 10 } },
+  { id: 'parkersburg', town: true, industry: 'oil', name: 'Parkersburg', state: 'West Virginia', lat: 39.27, lon: -81.56, population: 2_500, port: 'river', note: 'Oil from Burning Springs, floated down the Little Kanawha.', ships: { merchandise: 80, passengers: 10 }, water: 'ohio' },
 ];
 
 const barons: Baron[] = [
-  { id: 'vanderbilt', leaves: 1877, leavesMonth: 1, heir: 'wh-vanderbilt', leavesText: 'Cornelius Vanderbilt dies at 82, the richest man in America. His son William takes over the New York Central lines.', aims: { aggression: 0.8, raiding: 0.9, building: 0.1, pooling: 0.5, targets: ['ny-central', 'buffalo-state-line', 'cpa', 'cleveland-toledo', 'michigan-southern', 'michigan-central'], summary: 'Wants one company from New York to Chicago, and will buy it a road at a time. Answers a rate cut with a deeper one.' }, cash: 12_000_000, name: 'Cornelius Vanderbilt', born: 1794, color: '#1d3f6e', blurb: 'The Commodore. Made his fortune in steamboats and is now buying railroads. Holds the Hudson River and the Harlem, and wants the Central.' },
-  { id: 'richmond', aims: { aggression: 0.3, raiding: 0, building: 0, pooling: 0.7, summary: 'Holds the Central together and keeps its traffic flowing to the Hudson boats.' }, leaves: 1866, leavesMonth: 8, leavesText: 'Dean Richmond dies at Samuel Tilden\'s house in New York. The Central\'s directors are left without a leader.', cash: 1_500_000, name: 'Dean Richmond', born: 1804, color: '#5a7fa6', blurb: 'President of the New York Central and the leader of its Buffalo and Albany directors. In poor health.' },
-  { id: 'drew', leaves: 1876, leavesMonth: 3, leavesText: 'Daniel Drew files for bankruptcy. His speculations have finally caught up with him.', aims: { aggression: 0.5, raiding: 0.1, building: 0, pooling: 0.4, summary: 'Runs the Erie for his own speculations. Cares more about its share price than its trains.' }, cash: 3_000_000, name: 'Daniel Drew', born: 1797, color: '#7a1f1f', blurb: 'A former cattle drover who treats the Erie as his private trading account. The most feared bear on Wall Street.' },
-  { id: 'thomson', leaves: 1874, leavesMonth: 5, heir: 'scott', leavesText: 'J. Edgar Thomson dies in Philadelphia. Tom Scott becomes president of the Pennsylvania.', aims: { aggression: 0.4, raiding: 0.6, building: 0.8, pooling: 0.7, targets: ['fort-wayne', 'cleveland-pittsburgh', 'columbus-indianapolis', 'camden-amboy'], plans: [['pennsylvania', 'pittsburgh', 'columbus'], ['pennsylvania', 'pittsburgh', 'wheeling']], summary: 'Means to carry the Pennsylvania to Chicago and St. Louis on lines it owns or leases, and to reach New York.' }, cash: 5_000_000, name: 'J. Edgar Thomson', born: 1808, color: '#2f5d2a', blurb: 'President of the Pennsylvania Railroad, an engineer who builds a well-run line. His vice president Tom Scott does the politics.' },
-  { id: 'garrett', aims: { aggression: 0.6, raiding: 0.5, building: 0.8, pooling: 0.3, targets: ['central-ohio', 'columbus-indianapolis'], plans: [['baltimore-ohio', 'cumberland', 'pittsburgh'], ['central-ohio', 'columbus', 'fort-wayne'], ['central-ohio', 'fort-wayne', 'chicago']], summary: 'Pushes the B&O west to Chicago and into Pittsburgh, and fights anyone who cuts into Baltimore\'s trade.' }, cash: 3_000_000, name: 'John W. Garrett', born: 1820, color: '#9a6412', blurb: 'President of the Baltimore and Ohio. Kept it running for the Union through the war and means to push it west.' },
-  { id: 'lockwood', leaves: 1869, leavesMonth: 10, leavesText: 'LeGrand Lockwood is ruined in the gold panic and has to give up his railroad stocks.', aims: { aggression: 0.3, raiding: 0.1, building: 0, pooling: 0.6, summary: 'Holds the Michigan Southern on borrowed money and needs its dividends.' }, cash: 2_000_000, name: 'LeGrand Lockwood', born: 1820, color: '#5b3a6e', blurb: 'A Wall Street banker with the controlling interest in the Michigan Southern. Lives large and borrows heavily.' },
-  { id: 'forbes', aims: { aggression: 0.2, raiding: 0.2, building: 0.3, pooling: 0.9, plans: [['michigan-central', 'detroit', 'toledo']], summary: 'Runs the Michigan Central carefully and would rather pool than fight.' }, cash: 3_000_000, name: 'John Murray Forbes', born: 1813, color: '#2b6e6a', blurb: 'A Boston merchant who backs the Michigan Central with careful New England money.' },
-  { id: 'gould', aims: { aggression: 0.9, raiding: 0.8, building: 0.4, pooling: 0.2, targets: ['erie', 'ohio-mississippi', 'cleveland-toledo'], plans: [['erie', 'dunkirk', 'cleveland']], summary: 'Takes the Erie and uses it to make war on everyone else. Breaks pools when it suits him.' }, takesOver: { railroad: 'erie', from: 'drew', year: 1868, month: 10, text: 'Jay Gould and James Fisk take the Erie from Daniel Drew, who is squeezed out of the stock he used to run.' }, cash: 500_000, name: 'Jay Gould', born: 1836, arrives: 1867, color: '#3a3a3a', blurb: 'A young speculator who will join the Erie board. Quiet, patient and ruthless.' },
-  { id: 'fisk', leaves: 1872, leavesMonth: 1, heir: 'gould', leavesText: 'James Fisk is shot dead by Edward Stokes on the stairs of the Grand Central Hotel, over the actress Josie Mansfield.', aims: { aggression: 0.5, raiding: 0, building: 0, pooling: 0.2, summary: 'Gould\'s partner and showman. Works the press and the Erie\'s opera house offices.' }, cash: 300_000, name: 'James Fisk', born: 1834, arrives: 1867, color: '#3a3a3a', blurb: 'Jubilee Jim, a showman and stock operator who will join Gould on the Erie.' },
-  { id: 'scott', heirOf: 'thomson', arrives: 1874, cash: 1_000_000, name: 'Thomas A. Scott', born: 1823, color: '#2f5d2a', blurb: 'The Pennsylvania\'s political fixer, now its president. Overreaches with the Texas and Pacific.', aims: { aggression: 0.6, raiding: 0.6, building: 0.6, pooling: 0.6, targets: ['fort-wayne', 'cleveland-pittsburgh', 'columbus-indianapolis'], plans: [['pennsylvania', 'pittsburgh', 'wheeling']], summary: 'Carries on Thomson\'s plans with more politics and less caution.' } },
-  { id: 'wh-vanderbilt', heirOf: 'vanderbilt', arrives: 1877, cash: 2_000_000, name: 'William H. Vanderbilt', born: 1821, color: '#1d3f6e', blurb: 'The Commodore\'s son, long thought a dullard, who turns out to run railroads well.', aims: { aggression: 0.5, raiding: 0.6, building: 0.2, pooling: 0.8, targets: ['michigan-central', 'cleveland-toledo', 'michigan-southern'], summary: 'Holds his father\'s empire together and prefers pools to wars.' } },
+  { id: 'vanderbilt', leaves: 1877, leavesMonth: 1, heir: 'wh-vanderbilt', leavesText: 'Cornelius Vanderbilt dies at 82, the richest man in America. His son William takes over the New York Central lines.', aims: { aggression: 0.8, raiding: 0.9, building: 0.1, pooling: 0.5, targets: ['ny-central', 'buffalo-state-line', 'cpa', 'cleveland-toledo', 'michigan-southern', 'michigan-central'], summary: 'Wants one company from New York to Chicago, and will buy it a road at a time. Answers a rate cut with a deeper one.' }, cash: 12_000_000, name: 'Cornelius Vanderbilt', born: 1794, color: '#1747a6', blurb: 'The Commodore. Made his fortune in steamboats and is now buying railroads. Holds the Hudson River and the Harlem, and wants the Central.' },
+  { id: 'richmond', aims: { aggression: 0.3, raiding: 0, building: 0, pooling: 0.7, summary: 'Holds the Central together and keeps its traffic flowing to the Hudson boats.' }, leaves: 1866, leavesMonth: 8, leavesText: 'Dean Richmond dies at Samuel Tilden\'s house in New York. The Central\'s directors are left without a leader.', cash: 1_500_000, name: 'Dean Richmond', born: 1804, color: '#2f8fd8', blurb: 'President of the New York Central and the leader of its Buffalo and Albany directors. In poor health.' },
+  { id: 'drew', leaves: 1876, leavesMonth: 3, leavesText: 'Daniel Drew files for bankruptcy. His speculations have finally caught up with him.', aims: { aggression: 0.5, raiding: 0.1, building: 0, pooling: 0.4, summary: 'Runs the Erie for his own speculations. Cares more about its share price than its trains.' }, cash: 3_000_000, name: 'Daniel Drew', born: 1797, color: '#8c1d4a', blurb: 'A former cattle drover who treats the Erie as his private trading account. The most feared bear on Wall Street.' },
+  { id: 'thomson', leaves: 1874, leavesMonth: 5, heir: 'scott', leavesText: 'J. Edgar Thomson dies in Philadelphia. Tom Scott becomes president of the Pennsylvania.', aims: { aggression: 0.4, raiding: 0.6, building: 0.8, pooling: 0.7, targets: ['fort-wayne', 'cleveland-pittsburgh', 'columbus-indianapolis', 'camden-amboy'], plans: [['pennsylvania', 'pittsburgh', 'columbus'], ['pennsylvania', 'pittsburgh', 'wheeling']], summary: 'Means to carry the Pennsylvania to Chicago and St. Louis on lines it owns or leases, and to reach New York.' }, cash: 5_000_000, name: 'J. Edgar Thomson', born: 1808, color: '#21862f', blurb: 'President of the Pennsylvania Railroad, an engineer who builds a well-run line. His vice president Tom Scott does the politics.' },
+  { id: 'garrett', aims: { aggression: 0.6, raiding: 0.5, building: 0.8, pooling: 0.3, targets: ['central-ohio', 'columbus-indianapolis'], plans: [['baltimore-ohio', 'cumberland', 'pittsburgh'], ['central-ohio', 'columbus', 'fort-wayne'], ['central-ohio', 'fort-wayne', 'chicago']], summary: 'Pushes the B&O west to Chicago and into Pittsburgh, and fights anyone who cuts into Baltimore\'s trade.' }, cash: 3_000_000, name: 'John W. Garrett', born: 1820, color: '#d08a00', blurb: 'President of the Baltimore and Ohio. Kept it running for the Union through the war and means to push it west.' },
+  { id: 'lockwood', leaves: 1869, leavesMonth: 10, leavesText: 'LeGrand Lockwood is ruined in the gold panic and has to give up his railroad stocks.', aims: { aggression: 0.3, raiding: 0.1, building: 0, pooling: 0.6, summary: 'Holds the Michigan Southern on borrowed money and needs its dividends.' }, cash: 2_000_000, name: 'LeGrand Lockwood', born: 1820, color: '#7a3db0', blurb: 'A Wall Street banker with the controlling interest in the Michigan Southern. Lives large and borrows heavily.' },
+  { id: 'forbes', aims: { aggression: 0.2, raiding: 0.2, building: 0.3, pooling: 0.9, plans: [['michigan-central', 'detroit', 'toledo']], summary: 'Runs the Michigan Central carefully and would rather pool than fight.' }, cash: 3_000_000, name: 'John Murray Forbes', born: 1813, color: '#0b8f8a', blurb: 'A Boston merchant who backs the Michigan Central with careful New England money.' },
+  { id: 'gould', aims: { aggression: 0.9, raiding: 0.8, building: 0.4, pooling: 0.2, targets: ['erie', 'ohio-mississippi', 'cleveland-toledo'], plans: [['erie', 'dunkirk', 'cleveland']], summary: 'Takes the Erie and uses it to make war on everyone else. Breaks pools when it suits him.' }, takesOver: { railroad: 'erie', from: 'drew', year: 1868, month: 10, text: 'Jay Gould and James Fisk take the Erie from Daniel Drew, who is squeezed out of the stock he used to run.' }, cash: 500_000, name: 'Jay Gould', born: 1836, arrives: 1867, color: '#232323', blurb: 'A young speculator who will join the Erie board. Quiet, patient and ruthless.' },
+  { id: 'fisk', leaves: 1872, leavesMonth: 1, heir: 'gould', leavesText: 'James Fisk is shot dead by Edward Stokes on the stairs of the Grand Central Hotel, over the actress Josie Mansfield.', aims: { aggression: 0.5, raiding: 0, building: 0, pooling: 0.2, summary: 'Gould\'s partner and showman. Works the press and the Erie\'s opera house offices.' }, cash: 300_000, name: 'James Fisk', born: 1834, arrives: 1867, color: '#232323', blurb: 'Jubilee Jim, a showman and stock operator who will join Gould on the Erie.' },
+  { id: 'scott', heirOf: 'thomson', arrives: 1874, cash: 1_000_000, name: 'Thomas A. Scott', born: 1823, color: '#21862f', blurb: 'The Pennsylvania\'s political fixer, now its president. Overreaches with the Texas and Pacific.', aims: { aggression: 0.6, raiding: 0.6, building: 0.6, pooling: 0.6, targets: ['fort-wayne', 'cleveland-pittsburgh', 'columbus-indianapolis'], plans: [['pennsylvania', 'pittsburgh', 'wheeling']], summary: 'Carries on Thomson\'s plans with more politics and less caution.' } },
+  { id: 'wh-vanderbilt', heirOf: 'vanderbilt', arrives: 1877, cash: 2_000_000, name: 'William H. Vanderbilt', born: 1821, color: '#1747a6', blurb: 'The Commodore\'s son, long thought a dullard, who turns out to run railroads well.', aims: { aggression: 0.5, raiding: 0.6, building: 0.2, pooling: 0.8, targets: ['michigan-central', 'cleveland-toledo', 'michigan-southern'], summary: 'Holds his father\'s empire together and prefers pools to wars.' } },
 ];
 
-const railroads: Railroad[] = [
+const lines1865: Railroad[] = [
   {
     id: 'hudson-river', name: 'Hudson River Railroad', short: 'Hudson River', gauge: 'standard', chartered: 1846,
     control: 'Cornelius Vanderbilt, president since 1864', baron: 'vanderbilt', stock: 7.0 * M, bonds: 6.4 * M, insiders: 0.38, condition: 0.75,
@@ -243,6 +275,71 @@ const railroads: Railroad[] = [
     blurb: 'The straight line across the Illinois prairie between Chicago and St. Louis.',
   },
 ];
+
+/** Miles on a flat map, close enough at these latitudes. */
+function flatMiles(a: [number, number], b: [number, number]): number {
+  const k = Math.cos(((a[1] + b[1]) / 2) * (Math.PI / 180));
+  return Math.hypot((a[0] - b[0]) * 69 * k, (a[1] - b[1]) * 69);
+}
+
+/**
+ * The towns a line of 1865 already runs through become stations on it: the
+ * segment is broken at each one, with the miles shared out along the way.
+ */
+/** Towns the old lines bent to reach, too far off a straight line to find. */
+const BENT_THROUGH: Record<string, string[]> = {
+  'albany-syracuse': ['schenectady', 'utica'],
+  'philadelphia-harrisburg': ['lancaster'],
+  'harrisburg-pittsburgh': ['altoona', 'johnstown'],
+  'chicago-st-louis': ['joliet', 'bloomington'],
+  'harrisburg-elmira': ['williamsport'],
+};
+
+function throughTowns(seg: Segment): Segment[] {
+  const bent = BENT_THROUGH[`${seg.from}-${seg.to}`] ?? [];
+  const at = (id: string) => cities.find((c) => c.id === id)!;
+  const pts: [number, number][] = [[at(seg.from).lon, at(seg.from).lat], ...(seg.via ?? []), [at(seg.to).lon, at(seg.to).lat]];
+  const lens = pts.slice(1).map((p, i) => flatMiles(pts[i]!, p));
+  const total = lens.reduce((s, l) => s + l, 0);
+  const hits: { id: string; along: number; leg: number }[] = [];
+  for (const c of cities) {
+    if (!c.town || c.id === seg.from || c.id === seg.to) continue;
+    const forced = bent.includes(c.id);
+    const p: [number, number] = [c.lon, c.lat];
+    let best = { d: Infinity, along: 0, leg: 0 };
+    let run = 0;
+    for (let i = 0; i < lens.length; i++) {
+      const a = pts[i]!, b = pts[i + 1]!;
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+      const d = flatMiles(p, [a[0] + dx * t, a[1] + dy * t]);
+      if (d < best.d) best = { d, along: run + lens[i]! * t, leg: i };
+      run += lens[i]!;
+    }
+    const f = best.along / total;
+    if ((forced || best.d <= 7) && f > 0.05 && f < 0.95) hits.push({ id: c.id, along: best.along, leg: best.leg });
+  }
+  if (!hits.length) return [seg];
+  hits.sort((x, y) => x.along - y.along);
+  const piece = (from: string, to: string, miles: number, via: [number, number][]): Segment => {
+    const out: Segment = { ...seg, from, to, miles };
+    if (via.length) out.via = via;
+    else delete out.via;
+    return out;
+  };
+  const out: Segment[] = [];
+  let from = seg.from, fromAlong = 0, fromLeg = 0, milesLeft = seg.miles;
+  for (const h of hits) {
+    const miles = Math.max(1, Math.round((seg.miles * (h.along - fromAlong)) / total));
+    out.push(piece(from, h.id, miles, (seg.via ?? []).slice(fromLeg, h.leg)));
+    milesLeft -= miles;
+    from = h.id; fromAlong = h.along; fromLeg = h.leg;
+  }
+  out.push(piece(from, seg.to, Math.max(1, milesLeft), (seg.via ?? []).slice(fromLeg)));
+  return out;
+}
+
+const railroads: Railroad[] = lines1865.map((r) => ({ ...r, segments: r.segments.flatMap(throughTowns) }));
 
 export const trunkLines1865: RailScenario = {
   id: 'trunk-lines-1865',
