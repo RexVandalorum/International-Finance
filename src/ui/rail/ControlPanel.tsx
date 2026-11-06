@@ -42,7 +42,22 @@ function conditionWord(c: number): string {
 }
 
 /** Who owns the line, how a vote would go, and what you can do about it. */
-export function ControlPanel({ network, game, railroad, act }: Props) {
+export type ControlPart = 'ownership' | 'management' | 'finance' | 'build';
+
+export function ControlPanel({ network, game, railroad, act, part = 'ownership' }: Props & { part?: ControlPart }) {
+  const c0 = game.companies[railroad]!;
+  if (part !== 'ownership') {
+    if (c0.controller !== PLAYER || c0.receivership > 0) return null;
+    if (part === 'management') return (
+      <div className="control">
+        <PresidentDesk game={game} railroad={railroad} act={act} />
+        <Executives game={game} railroad={railroad} act={act} />
+        <BackRoom network={network} game={game} railroad={railroad} act={act} />
+      </div>
+    );
+    if (part === 'finance') return <div className="control"><FinanceDesk network={network} game={game} railroad={railroad} act={act} /></div>;
+    return <div className="control"><BuildDesk network={network} game={game} railroad={railroad} act={act} /></div>;
+  }
   const c = game.companies[railroad]!;
   const mine = game.holdings[railroad] ?? 0;
   const pub = publicShares(game, railroad);
@@ -90,13 +105,7 @@ export function ControlPanel({ network, game, railroad, act }: Props) {
       {c.receivership > 0 ? (
         <p className="small down receiver">In the hands of a receiver for {c.receivership} more month{c.receivership === 1 ? '' : 's'}. No dividends, no meetings, and no deals until the court reorganises the company.</p>
       ) : isMine ? (
-        <>
-          <PresidentDesk game={game} railroad={railroad} act={act} />
-          <Executives game={game} railroad={railroad} act={act} />
-          <FinanceDesk network={network} game={game} railroad={railroad} act={act} />
-          <BuildDesk network={network} game={game} railroad={railroad} act={act} />
-          <BackRoom network={network} game={game} railroad={railroad} act={act} />
-        </>
+        <p className="quiet small">You hold the chair. Run the line from the Management tab, raise money under Finances, and build under Upgrades.</p>
       ) : (
         <div className="control-actions">
           {canTakeControl(game, railroad) && (

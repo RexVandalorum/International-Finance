@@ -1,7 +1,9 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { bridgesFor, type Upgrade } from '../../sim/rail/building';
+import { densityKey } from '../../sim/rail/operations';
 import { citiesServed, doubleTrackMiles, neighbours, railroadsAt, routeMiles, type Network } from '../../sim/rail/network';
 import type { RevenueSource } from '../../sim/rail/operations';
-import { earningsPerShare, MONTH_NAMES, PAR, operatingRatio, trailing, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { earningsPerShare, MONTH_NAMES, PAR, operatingRatio, trailing, upgradeProblem, upgradeQuote, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { ControlPanel } from './ControlPanel';
 import { baronActivity, poolOf, relativeRate } from '../../sim/rail/rivals';
 import { FREIGHT_LABEL, VOLUME_SCALE } from '../../sim/rail/traffic';
@@ -24,6 +26,7 @@ const SOURCES: RevenueSource[] = ['passengers', 'grain', 'livestock', 'coal', 'm
 /** The side panel for whatever is picked on the map. */
 export function RailDetail({ network, game, selection, onSelect, act }: Props) {
   const ctl = (id: string) => game.companies[id]?.controller;
+  const [tab, setTab] = useState<RailTab>('overview');
   if (!selection) {
     return (
       <section className="panel rail-detail" aria-label="Details">
@@ -135,64 +138,189 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
     .map((cityId) => ({ cityId, others: railroadsAt(network, cityId).filter((o) => o.id !== rr.id) }))
     .filter((c) => c.others.length);
 
+  const isMine = controller === 'player' && company.receivership === 0;
+  const tabs: { id: RailTab; label: string }[] = [
+    { id: 'overview', label: 'Overview' },
+    ...(isMine ? [{ id: 'management' as const, label: 'Management' }] : []),
+    { id: 'finances', label: 'Finances' },
+    { id: 'cargo', label: 'Cargo' },
+    { id: 'divisions', label: 'Divisions' },
+    ...(isMine ? [{ id: 'upgrades' as const, label: 'Upgrades' }] : []),
+    { id: 'infrastructure', label: 'Infrastructure' },
+  ];
+  const active = tabs.some((t) => t.id === tab) ? tab : 'overview';
+  const t12 = trailing(company.results);
+
   return (
     <section className="panel rail-detail" aria-label={`${rr.name} details`}>
       <p className="label">Chartered {rr.chartered}</p>
       <h2><Swatch color={baronColor(network, controller)} />{rr.name}</h2>
-      <p>{rr.blurb}</p>
-      <ControlPanel network={network} game={game} railroad={rr.id} act={act} />
-      <RatesLine game={game} railroad={rr.id} network={network} />
-      <Operations company={game.companies[rr.id]!} network={network} onSelect={onSelect} />
-      <h3>The company</h3>
-      <Facts rows={[
-        ['Controlled by', controller === 'player' ? 'You' : baron ? link({ kind: 'baron', id: baron.id }, baron.name) : 'An independent board'],
-        ['In 1865', rr.control],
-        ['Route', served.map((id) => network.cities.get(id)!.name).join(', ')],
-        ['Miles of road', miles.toLocaleString('en-US')],
-        ['Double track', `${doubleTrackMiles(rr).toLocaleString('en-US')} miles`],
-        ['Gauge', GAUGE_LABEL[rr.gauge]],
-        ['Capital stock', formatDollars(company.shares * PAR)],
-        ['Bonded debt', formatDollars(company.bonds)],
-        [company.treasury < 0 ? 'Floating debt' : 'Cash in the treasury', <span className={company.treasury < 0 ? 'down' : ''}>{formatDollars(Math.abs(company.treasury))}</span>],
-        ['Capital per mile', miles > 0 ? formatDollars((company.shares * PAR + company.bonds) / miles) : 'No track yet'],
-      ]} />
-      <h3>Track</h3>
-      {rr.segments.length === 0 && <p className="quiet small">None laid yet.</p>}
-      <ul className="plain">
-        {rr.segments.map((s) => (
-          <li key={`${s.from}-${s.to}`}>
-            {link({ kind: 'city', id: s.from }, network.cities.get(s.from)!.name)} to {link({ kind: 'city', id: s.to }, network.cities.get(s.to)!.name)}
-            <span className="quiet"> · {s.miles} miles{s.double ? ', double track' : ''}</span>
-          </li>
+      <nav className="detail-tabs" role="tablist" aria-label="Railroad report">
+        {tabs.map((t) => (
+          <button key={t.id} role="tab" aria-selected={active === t.id} className={active === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>{t.label}</button>
         ))}
-      </ul>
-      {connections.length > 0 && (
+      </nav>
+      {active === 'overview' && (
         <>
-          <h3>Meets other lines at</h3>
-          <ul className="plain">
-            {connections.map(({ cityId, others }) => (
-              <li key={cityId}>
-                <strong>{network.cities.get(cityId)!.name}:</strong>{' '}
-                {others.map((o, i) => (
-                  <span key={o.id}>
-                    {i > 0 && ', '}
-                    {link({ kind: 'railroad', id: o.id }, o.short)}
-                    {o.gauge !== rr.gauge && <span className="badge">break of gauge</span>}
-                  </span>
-                ))}
-              </li>
-            ))}
-          </ul>
+          <p>{rr.blurb}</p>
+          <Facts rows={[
+            ['Controlled by', controller === 'player' ? 'You' : baron ? link({ kind: 'baron', id: baron.id }, baron.name) : 'An independent board'],
+            ['Route', served.map((id) => network.cities.get(id)!.name).join(', ') || 'No track yet'],
+            ['Miles of road', `${miles.toLocaleString('en-US')}, ${doubleTrackMiles(rr).toLocaleString('en-US')} double`],
+            ['Earnings, 12 months', `${formatDollars(t12.gross)} gross, ${formatDollars(t12.net)} net`],
+            ['Share price', `$${company.price.toFixed(2)}, ${company.dividend > 0 ? `paying $${company.dividend.toFixed(2)}` : 'no dividend'}`],
+            ['Track and engines', `${Math.round(company.condition * 100)} out of 100`],
+          ]} />
+          <RatesLine game={game} railroad={rr.id} network={network} />
+          <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="ownership" />
         </>
       )}
+      {active === 'management' && <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="management" />}
+      {active === 'finances' && (
+        <>
+          <Finances company={company} />
+          <h3>Capital</h3>
+          <Facts rows={[
+            ['Capital stock', formatDollars(company.shares * PAR)],
+            ['Bonded debt', formatDollars(company.bonds)],
+            ['Bond interest', `${formatDollars(company.bondInterest)} a year`],
+            [company.treasury < 0 ? 'Floating debt' : 'Cash in the treasury', <span className={company.treasury < 0 ? 'down' : ''}>{formatDollars(Math.abs(company.treasury))}</span>],
+            ['Capital per mile', miles > 0 ? formatDollars((company.shares * PAR + company.bonds) / miles) : 'No track yet'],
+            ['Spent on new track', formatDollars(company.invested)],
+          ]} />
+          <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="finance" />
+        </>
+      )}
+      {active === 'cargo' && <Cargo company={company} network={network} onSelect={onSelect} />}
+      {active === 'divisions' && (
+        <>
+          <p className="quiet small">Each stretch of the road between stations, with the traffic it carried last month.</p>
+          {rr.segments.length === 0 && <p className="quiet small">No track laid yet.</p>}
+          <table className="accounts divisions">
+            <thead><tr><th>Division</th><th className="num">Miles</th><th>Track</th><th className="num">Last month</th></tr></thead>
+            <tbody>
+              {rr.segments.map((s) => (
+                <tr key={`${s.from}-${s.to}`}>
+                  <td>{link({ kind: 'city', id: s.from }, network.cities.get(s.from)!.name)} to {link({ kind: 'city', id: s.to }, network.cities.get(s.to)!.name)}</td>
+                  <td className="num">{s.miles}</td>
+                  <td>{s.double ? 'Double' : 'Single'}, {s.rail === 'steel' ? 'steel' : 'iron'}{s.towns ? ', via towns' : ''}</td>
+                  <td className="num">{Math.round(game.density[densityKey(rr.id, s.from, s.to)] ?? 0).toLocaleString('en-US')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="quiet small">Traffic is tons of freight and passengers over the stretch. Gauge: {GAUGE_LABEL[rr.gauge]}.</p>
+          {connections.length > 0 && (
+            <>
+              <h3>Meets other lines at</h3>
+              <ul className="plain">
+                {connections.map(({ cityId, others }) => (
+                  <li key={cityId}>
+                    <strong>{network.cities.get(cityId)!.name}:</strong>{' '}
+                    {others.map((o, i) => (
+                      <span key={o.id}>
+                        {i > 0 && ', '}
+                        {link({ kind: 'railroad', id: o.id }, o.short)}
+                        {o.gauge !== rr.gauge && <span className="badge">break of gauge</span>}
+                      </span>
+                    ))}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </>
+      )}
+      {active === 'upgrades' && <Upgrades network={network} game={game} railroad={rr.id} act={act} />}
+      {active === 'infrastructure' && <Infrastructure network={network} railroad={rr.id} onSelect={onSelect} />}
     </section>
   );
 }
 
-function Operations({ company: c, network, onSelect }: { company: CompanyState; network: Network; onSelect: (s: Selection) => void }) {
+type RailTab = 'overview' | 'management' | 'finances' | 'cargo' | 'divisions' | 'upgrades' | 'infrastructure';
+
+/** Second tracks and steel for the stretches the line has, and new lines. */
+function Upgrades({ network, game, railroad, act }: { network: Network; game: RailGameState; railroad: string; act: (a: RailAction) => void }) {
+  const rr = network.railroads.get(railroad)!;
+  const city = (id: string) => network.cities.get(id)!.name;
+  return (
+    <>
+      <h3>Improve the line</h3>
+      <p className="quiet small">A second track saves running costs and wrecks less often. Steel rails last three times as long as iron and cut upkeep by 40%. The work is paid from the treasury as it goes.</p>
+      {rr.segments.length === 0 && <p className="quiet small">No track to improve yet.</p>}
+      <ul className="plain upgrades">
+        {rr.segments.map((s) => {
+          const kinds: Upgrade[] = ['double', 'steel'];
+          return (
+            <li key={`${s.from}-${s.to}`}>
+              <div><strong>{city(s.from)} to {city(s.to)}</strong><span className="quiet"> · {s.miles} miles, {s.double ? 'double' : 'single'}, {s.rail === 'steel' ? 'steel' : 'iron'}</span></div>
+              <div className="pool-actions">
+                {kinds.map((k) => {
+                  const problem = upgradeProblem(game, railroad, s.from, s.to, k);
+                  const done = (k === 'double' && s.double) || (k === 'steel' && s.rail === 'steel');
+                  if (done) return null;
+                  return (
+                    <button key={k} className="link small" disabled={!!problem} title={problem ?? undefined} onClick={() => act({ type: 'upgrade', railroad, from: s.from, to: s.to, kind: k })}>
+                      {k === 'double' ? 'Lay a second track' : 'Relay with steel'} ({formatDollars(upgradeQuote(game, railroad, s.from, s.to, k))})
+                      {problem && problem.includes('under way') ? ' · under way' : ''}
+                    </button>
+                  );
+                })}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <ControlPanel network={network} game={game} railroad={railroad} act={act} part="build" />
+    </>
+  );
+}
+
+const INDUSTRY_WORKS: Record<string, string> = { oil: 'oil wells', coal: 'coal mines', iron: 'iron works', lumber: 'sawmills', salt: 'salt works', stockyards: 'stockyards' };
+
+/** Yards, shops, bridges and wharves along the line. */
+function Infrastructure({ network, railroad, onSelect }: { network: Network; railroad: string; onSelect: (s: Selection) => void }) {
+  const rr = network.railroads.get(railroad)!;
+  const served = citiesServed(rr);
+  const degree = (id: string) => rr.segments.filter((s) => s.from === id || s.to === id).length;
+  const items: { city: string; what: string }[] = [];
+  for (const id of served) {
+    const c = network.cities.get(id)!;
+    const ends = degree(id) === 1;
+    const junction = railroadsAt(network, id).length >= 3;
+    if (ends || c.population >= 60_000) items.push({ city: id, what: c.population >= 60_000 ? 'Terminal, freight yard and engine shops' : 'Freight yard and engine house' });
+    else if (junction) items.push({ city: id, what: 'Junction with interchange tracks' });
+    if (c.port === 'lake') items.push({ city: id, what: 'Grain elevators and lake docks' });
+    if (c.port === 'sea') items.push({ city: id, what: 'Piers and ferry slips' });
+    if (c.port === 'river') items.push({ city: id, what: 'River wharves' });
+    if (c.industry) items.push({ city: id, what: `Sidings to the ${INDUSTRY_WORKS[c.industry]}` });
+  }
+  const bridges = rr.segments.flatMap((s) => bridgesFor(network.cities.get(s.from)!, network.cities.get(s.to)!).map((b) => ({ s, b })));
+  return (
+    <>
+      <h3>Yards, shops and stations</h3>
+      {items.length === 0 ? <p className="quiet small">Nothing built yet.</p> : (
+        <ul className="plain">
+          {items.map((i, n) => (
+            <li key={n}><button className="link" onClick={() => onSelect({ kind: 'city', id: i.city })}>{network.cities.get(i.city)!.name}</button><span className="quiet"> · {i.what}</span></li>
+          ))}
+        </ul>
+      )}
+      <h3>Bridges</h3>
+      {bridges.length === 0 ? <p className="quiet small">The line crosses no major river.</p> : (
+        <ul className="plain">
+          {bridges.map(({ s, b }) => (
+            <li key={`${s.from}-${s.to}-${b.name}`}>Over the {b.name}<span className="quiet">, between {network.cities.get(s.from)!.name} and {network.cities.get(s.to)!.name}</span></li>
+          ))}
+        </ul>
+      )}
+      <p className="quiet small">{doubleTrackMiles(rr).toLocaleString('en-US')} of {routeMiles(rr).toLocaleString('en-US')} miles are double track; {rr.segments.filter((s) => s.rail === 'steel').reduce((a, s) => a + s.miles, 0).toLocaleString('en-US')} miles are laid with steel.</p>
+    </>
+  );
+}
+
+function Finances({ company: c }: { company: CompanyState }) {
   const t = trailing(c.results);
-  const mix = SOURCES.map((k) => ({ k, v: c.results.slice(-12).reduce((s, r) => s + r.revenue[k], 0) }));
-  const mixTotal = mix.reduce((s, m) => s + m.v, 0) || 1;
   const last = c.results.at(-1);
   return (
     <>
@@ -207,33 +335,9 @@ function Operations({ company: c, network, onSelect }: { company: CompanyState; 
         ['Dividend', c.dividend > 0 ? `$${c.dividend.toFixed(2)} a year, ${formatPct(c.dividend / c.price)} at $${c.price.toFixed(2)}` : 'None'],
         ['Market value', formatDollars(c.shares * c.price)],
       ]} />
-      <h3>Where the money comes from</h3>
-      <ul className="plain mix">
-        {mix.filter((m) => m.v > 0).map((m) => (
-          <li key={m.k}>
-            <span className="mix-label">{SOURCE_LABEL[m.k]}</span>
-            <span className="mix-bar"><span style={{ width: `${(m.v / mixTotal) * 100}%` }} /></span>
-            <span className="mix-value">{formatDollarsCompact(m.v)}</span>
-          </li>
-        ))}
-      </ul>
       <h3>Gross earnings by month</h3>
       <Sparkline values={c.results.map((r) => r.gross)} width={300} height={48} label="Gross earnings by month" />
       {last && <p className="quiet small">{MONTH_NAMES[last.month - 1]} {last.year}: {formatDollars(last.gross)} gross, {formatDollars(last.net)} net.</p>}
-      {c.topFlows.length > 0 && (
-        <>
-          <h3>Biggest traffic last month</h3>
-          <ul className="plain">
-            {c.topFlows.slice(0, 5).map((f) => (
-              <li key={`${f.from}-${f.to}-${f.freight}`}>
-                <button className="link" onClick={() => onSelect({ kind: 'city', id: f.from })}>{network.cities.get(f.from)!.name}</button> to{' '}
-                <button className="link" onClick={() => onSelect({ kind: 'city', id: f.to })}>{network.cities.get(f.to)!.name}</button>
-                <span className="quiet"> · {FREIGHT_LABEL[f.freight].toLowerCase()}, {Math.round(f.volume).toLocaleString('en-US')} {f.freight === 'passengers' ? 'passengers' : 'tons'}, {formatDollarsCompact(f.revenue)}</span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
       <h3>Half-yearly accounts</h3>
       <div className="table-scroll">
         <table className="accounts">
@@ -253,6 +357,46 @@ function Operations({ company: c, network, onSelect }: { company: CompanyState; 
           </tbody>
         </table>
       </div>
+    </>
+  );
+}
+
+function Cargo({ company: c, network, onSelect }: { company: CompanyState; network: Network; onSelect: (s: Selection) => void }) {
+  const mix = SOURCES.map((k) => ({ k, v: c.results.slice(-12).reduce((s, r) => s + r.revenue[k], 0) }));
+  const mixTotal = mix.reduce((s, m) => s + m.v, 0) || 1;
+  const year = c.results.slice(-12);
+  const tonMiles = year.reduce((s, r) => s + r.tonMiles, 0);
+  const paxMiles = year.reduce((s, r) => s + r.passengerMiles, 0);
+  return (
+    <>
+      <h3>Where the money comes from</h3>
+      <ul className="plain mix">
+        {mix.filter((m) => m.v > 0).map((m) => (
+          <li key={m.k}>
+            <span className="mix-label">{SOURCE_LABEL[m.k]}</span>
+            <span className="mix-bar"><span style={{ width: `${(m.v / mixTotal) * 100}%` }} /></span>
+            <span className="mix-value">{formatDollarsCompact(m.v)}</span>
+          </li>
+        ))}
+      </ul>
+      <Facts rows={[
+        ['Through freight, 12 months', `${Math.round(tonMiles / 1e6).toLocaleString('en-US')} million ton-miles`],
+        ['Passengers, 12 months', `${Math.round(paxMiles / 1e6).toLocaleString('en-US')} million passenger-miles`],
+      ]} />
+      {c.topFlows.length > 0 ? (
+        <>
+          <h3>Biggest traffic last month</h3>
+          <ul className="plain">
+            {c.topFlows.map((f) => (
+              <li key={`${f.from}-${f.to}-${f.freight}`}>
+                <button className="link" onClick={() => onSelect({ kind: 'city', id: f.from })}>{network.cities.get(f.from)!.name}</button> to{' '}
+                <button className="link" onClick={() => onSelect({ kind: 'city', id: f.to })}>{network.cities.get(f.to)!.name}</button>
+                <span className="quiet"> · {FREIGHT_LABEL[f.freight].toLowerCase()}, {Math.round(f.volume).toLocaleString('en-US')} {f.freight === 'passengers' ? 'passengers' : 'tons'}, {formatDollarsCompact(f.revenue)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : <p className="quiet small">No through traffic yet.</p>}
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type PointerEvent, type WheelEvent } from 'react';
 import type { Network } from '../../sim/rail/network';
 import type { City, Route } from '../../sim/rail/types';
-import { BOUNDS, LABELS, LAKES, RIVERS, SEAS } from './geography';
+import { BOUNDS, LABELS, LAKES, MINOR_RIVERS, MOUNTAINS, PLACES, PRAIRIE, RIVERS, SEAS, WOODS } from './geography';
 import { baronColor, type Controllers, type Selection } from './selection';
 
 const WIDTH = 1100;
@@ -120,6 +120,13 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
   };
   const ctl = (id: string) => controllers?.[id] ?? network.railroads.get(id)?.baron;
   const segments = useMemo(() => layoutSegments(network), [network]);
+  const places = useMemo(() => {
+    const stations = [...network.cities.values()].map((c) => project(c.lon, c.lat));
+    return PLACES.map((p) => {
+      const [x, y] = project(...p.at);
+      return { name: p.name, x, y };
+    }).filter((p) => stations.every(([x, y]) => Math.hypot(x - p.x, y - p.y) > 22));
+  }, [network]);
   const routeKeys = useMemo(() => {
     const keys = new Set<string>();
     for (const leg of route?.legs ?? []) {
@@ -164,13 +171,36 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
           <rect width="6" height="6" fill="var(--water)" />
           <path d="M0 3H6" stroke="var(--water-line)" strokeWidth="0.7" />
         </pattern>
+        <clipPath id="map-clip"><rect width={WIDTH} height={HEIGHT} /></clipPath>
+        <pattern id="hill-hatch" width="9" height="7" patternUnits="userSpaceOnUse">
+          <path d="M1 6 L4.5 2 L8 6" fill="none" stroke="var(--hill)" strokeWidth="0.8" />
+        </pattern>
+        <pattern id="wood-dots" width="8" height="8" patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r="1.1" fill="var(--woods)" />
+          <circle cx="6" cy="6" r="1.1" fill="var(--woods)" />
+        </pattern>
       </defs>
+      <g clipPath="url(#map-clip)">
       <rect width={WIDTH} height={HEIGHT} fill="var(--land)" onClick={() => onSelect(null)} />
+      <g className="terrain" pointerEvents="none">
+        <path d={path(PRAIRIE, true)} fill="var(--prairie)" />
+        <path d={path(WOODS, true)} fill="url(#wood-dots)" />
+        {MOUNTAINS.map((mt) => <path key={mt.name} d={path(mt.points, true)} fill="url(#hill-hatch)" />)}
+        {MOUNTAINS.filter((mt) => mt.label).map((mt) => {
+          const [x, y] = project(...mt.label!);
+          return <text key={mt.name} x={x} y={y} className="terrain-label" textAnchor="middle" transform={mt.name === 'Adirondacks' ? undefined : `rotate(-28 ${x} ${y})`}>{mt.name}</text>;
+        })}
+        {(() => { const [x, y] = project(-89.6, 42.6); return <text x={x} y={y} className="terrain-label">Prairie</text>; })()}
+        {(() => { const [x, y] = project(-85.2, 44.0); return <text x={x} y={y} className="terrain-label" textAnchor="middle">Pine Woods</text>; })()}
+      </g>
       {[...SEAS, ...LAKES].map((w) => (
         <path key={w.name} d={path(w.points, true)} fill="url(#water-hatch)" stroke="var(--shore)" strokeWidth="1" />
       ))}
       {RIVERS.map((r) => (
         <path key={r.name} d={path(r.points, false)} fill="none" stroke="var(--shore)" strokeWidth={r.name === 'Erie Canal' ? 1 : 1.6} strokeDasharray={r.name === 'Erie Canal' ? '5 3' : undefined} opacity="0.8" />
+      ))}
+      {MINOR_RIVERS.map((r) => (
+        <path key={r.name} d={path(r.points, false)} fill="none" stroke="var(--shore)" strokeWidth="0.9" opacity="0.65" pointerEvents="none" />
       ))}
       {Object.entries(RIVER_LABELS).map(([name, [lon, lat, rotate]]) => {
         const [x, y] = project(lon, lat);
@@ -180,6 +210,15 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
         const [x, y] = project(...w.label!);
         return <text key={w.name} x={x} y={y} className="water-label" textAnchor="middle">{w.name}</text>;
       })}
+
+      <g className="places" pointerEvents="none">
+        {places.map((p) => (
+          <g key={p.name}>
+            <circle cx={p.x} cy={p.y} r="1.6" fill="var(--ink)" opacity="0.6" />
+            <text x={p.x + 4} y={p.y + 3} className="place-label">{p.name}</text>
+          </g>
+        ))}
+      </g>
 
       <g className="track">
         {segments.map((s) => {
@@ -256,6 +295,13 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
           );
         })}
       </g>
+      </g>
+      <g className="map-border" pointerEvents="none">
+        <rect x="1.5" y="1.5" width={WIDTH - 3} height={HEIGHT - 3} fill="none" stroke="var(--ink)" strokeWidth="3" />
+        <rect x="7" y="7" width={WIDTH - 14} height={HEIGHT - 14} fill="none" stroke="var(--ink)" strokeWidth="0.8" />
+        {ticks.map((t) => <line key={t.key} x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} stroke="var(--ink)" strokeWidth="0.8" />)}
+        {ticks.filter((t) => t.label).map((t) => <text key={`l${t.key}`} x={t.lx} y={t.ly} className="tick-label" textAnchor="middle">{t.label}</text>)}
+      </g>
     </svg>
     {fill && (
       <div className="zoom" role="group" aria-label="Zoom">
@@ -311,3 +357,21 @@ function layoutSegments(network: Network): DrawnSegment[] {
   }
   return out;
 }
+
+/** Graticule ticks along the frame, every degree, labelled every second one. */
+const ticks = (() => {
+  const out: { key: string; x1: number; y1: number; x2: number; y2: number; label?: string; lx: number; ly: number }[] = [];
+  for (let lon = Math.ceil(BOUNDS.west); lon <= BOUNDS.east; lon++) {
+    const [x] = project(lon, BOUNDS.north);
+    const label = lon % 2 === 0 ? `${-lon}°` : undefined;
+    out.push({ key: `n${lon}`, x1: x, y1: 1.5, x2: x, y2: 7, label, lx: x, ly: 18 });
+    out.push({ key: `s${lon}`, x1: x, y1: HEIGHT - 7, x2: x, y2: HEIGHT - 1.5, lx: x, ly: 0 });
+  }
+  for (let lat = Math.ceil(BOUNDS.south); lat <= BOUNDS.north; lat++) {
+    const [, y] = project(BOUNDS.west, lat);
+    const label = `${lat}°`;
+    out.push({ key: `w${lat}`, x1: 1.5, y1: y, x2: 7, y2: y, label, lx: 20, ly: y + 3 });
+    out.push({ key: `e${lat}`, x1: WIDTH - 7, y1: y, x2: WIDTH - 1.5, y2: y, lx: 0, ly: 0 });
+  }
+  return out;
+})();

@@ -68,6 +68,55 @@ export const SEAS: { name: string; points: Pt[]; label?: Pt }[] = [
 
 export { RIVERS } from '../../sim/rail/rivers';
 
+/** Country you have to climb: the Alleghenies and the Adirondacks. */
+export const MOUNTAINS: { name: string; points: Pt[]; label?: Pt }[] = [
+  {
+    name: 'Allegheny Mountains',
+    label: [-78.3, 40.95],
+    points: [
+      [-74.3, 42.4], [-75.5, 42.6], [-77.5, 42.45], [-79.0, 42.1], [-79.9, 41.6], [-80.4, 40.6], [-80.6, 39.8], [-81.2, 39.0],
+      [-82.0, 38.2], [-80.8, 37.8], [-79.4, 38.4], [-78.6, 39.2], [-77.6, 39.7], [-76.6, 40.4], [-75.6, 40.8], [-74.8, 41.3], [-74.0, 41.8],
+    ],
+  },
+  { name: 'Adirondacks', label: [-74.6, 43.85], points: [[-73.6, 43.5], [-74.2, 44.4], [-75.4, 44.4], [-75.6, 43.7], [-74.8, 43.2], [-73.9, 43.2]] },
+];
+
+/** The open prairie west of the Wabash, and the pine woods of northern Michigan. */
+export const PRAIRIE: Pt[] = [[-91, 44.4], [-87.9, 44.4], [-87.6, 41.7], [-86.6, 41.4], [-86.2, 40.5], [-86.9, 39.4], [-88, 38.6], [-90, 37.8], [-91, 37.8]];
+export const WOODS: Pt[] = [[-86.3, 44.4], [-82.6, 44.4], [-82.9, 43.6], [-84.5, 43.4], [-86.3, 43.6]];
+
+/** Smaller rivers, drawn for the look of the map; they cost nothing to bridge. */
+export const MINOR_RIVERS: { name: string; points: Pt[] }[] = [
+  { name: 'Allegheny', points: [[-80.0, 40.44], [-79.6, 40.9], [-79.4, 41.4], [-79.1, 41.85], [-78.7, 42.1]] },
+  { name: 'Monongahela', points: [[-80.0, 40.44], [-79.9, 40.1], [-79.95, 39.63]] },
+  { name: 'Delaware', points: [[-75.55, 39.4], [-75.17, 39.95], [-74.75, 40.22], [-75.05, 40.6], [-75.1, 41.0], [-74.8, 41.35], [-75.1, 41.9], [-75.3, 42.2]] },
+  { name: 'Potomac', points: [[-77.0, 38.4], [-77.05, 38.9], [-77.5, 39.2], [-77.8, 39.5], [-78.4, 39.6], [-78.76, 39.65], [-79.2, 39.4]] },
+  { name: 'Mohawk', points: [[-73.75, 42.75], [-74.2, 42.85], [-74.9, 43.0], [-75.25, 43.1]] },
+  { name: 'Genesee', points: [[-77.61, 43.25], [-77.75, 42.8], [-77.9, 42.3], [-78.0, 42.0]] },
+  { name: 'Wabash', points: [[-84.8, 40.6], [-85.5, 40.8], [-86.88, 40.42], [-87.4, 39.47], [-87.55, 38.7], [-88.0, 37.9]] },
+  { name: 'Illinois', points: [[-88.1, 41.4], [-89.0, 41.3], [-89.59, 40.69], [-90.2, 40.2], [-90.6, 39.3], [-90.2, 38.97]] },
+  { name: 'Maumee', points: [[-85.14, 41.08], [-84.4, 41.25], [-83.54, 41.65]] },
+  { name: 'Scioto', points: [[-83.0, 40.4], [-83.0, 39.96], [-82.95, 39.3], [-83.0, 38.75]] },
+  { name: 'Muskingum', points: [[-81.9, 40.3], [-82.0, 39.95], [-81.6, 39.5], [-81.45, 39.4]] },
+  { name: 'Miami', points: [[-84.2, 40.3], [-84.19, 39.76], [-84.5, 39.4], [-84.8, 39.1]] },
+];
+
+/** Towns on the map that are not stations in the game: for the look of a period map. */
+export const PLACES: { name: string; at: Pt }[] = [
+  { name: 'Washington', at: [-77.04, 38.9] }, { name: 'Utica', at: [-75.23, 43.1] }, { name: 'Schenectady', at: [-73.94, 42.81] },
+  { name: 'Poughkeepsie', at: [-73.92, 41.7] }, { name: 'Newark', at: [-74.17, 40.73] }, { name: 'Trenton', at: [-74.76, 40.22] },
+  { name: 'Wilmington', at: [-75.55, 39.74] }, { name: 'Lancaster', at: [-76.31, 40.04] }, { name: 'Reading', at: [-75.93, 40.34] },
+  { name: 'Altoona', at: [-78.4, 40.52] }, { name: 'Johnstown', at: [-78.92, 40.33] }, { name: 'Steubenville', at: [-80.63, 40.36] },
+  { name: 'Zanesville', at: [-82.01, 39.94] }, { name: 'Dayton', at: [-84.19, 39.76] }, { name: 'Mansfield', at: [-82.52, 40.76] },
+  { name: 'Lima', at: [-84.1, 40.74] }, { name: 'Terre Haute', at: [-87.41, 39.47] }, { name: 'Evansville', at: [-87.57, 37.97] },
+  { name: 'Louisville', at: [-85.76, 38.25] }, { name: 'Richmond', at: [-84.89, 39.83] }, { name: 'South Bend', at: [-86.25, 41.68] },
+  { name: 'Joliet', at: [-88.08, 41.53] }, { name: 'Bloomington', at: [-88.99, 40.48] }, { name: 'Jackson', at: [-84.4, 42.25] },
+  { name: 'Ann Arbor', at: [-83.74, 42.28] }, { name: 'Ithaca', at: [-76.5, 42.44] }, { name: 'Auburn', at: [-76.56, 42.93] },
+  { name: 'Lockport', at: [-78.69, 43.17] }, { name: 'Meadville', at: [-80.15, 41.64] }, { name: 'Wilkes-Barre', at: [-75.88, 41.25] },
+  { name: 'Frederick', at: [-77.41, 39.41] }, { name: 'Hagerstown', at: [-77.72, 39.64] }, { name: 'Parkersburg', at: [-81.56, 39.27] },
+  { name: 'Chillicothe', at: [-82.98, 39.33] }, { name: 'Vincennes', at: [-87.53, 38.68] }, { name: 'Galesburg', at: [-90.37, 40.95] },
+];
+
 /** Where each city's name sits relative to its dot. */
 export const LABELS: Record<string, { dx: number; dy: number; anchor: 'start' | 'middle' | 'end' }> = {
   'new-york': { dx: -10, dy: 18, anchor: 'end' },

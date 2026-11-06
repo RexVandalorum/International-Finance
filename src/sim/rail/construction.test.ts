@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SPEC, PAYMENT_PREMIUM, QUALITY, specProblem, steelPremium, survey, type BuildSpec } from './building';
-import { newRailGame, railStep, worldOf, type RailGameState } from './railGame';
+import { newRailGame, railStep, upgradeProblem, upgradeQuote, worldOf, type RailGameState } from './railGame';
 import { operateMonth } from './operations';
 
 const SCENARIO = 'trunk-lines-1865';
@@ -102,5 +102,29 @@ describe('contractors and construction choices', () => {
       return operateMonth({ network: net, flows: [], rates: {}, year: 1870, month: 6, years: 5, economy: 1, noise: { grain: 1, livestock: 1, coal: 1, merchandise: 1, passengers: 1 }, costLevel: 1 }).results[r.id]!;
     };
     expect(month(withSteel).upkeep).toBeLessThan(month(rr).upkeep);
+  });
+});
+
+describe('upgrading track the line already has', () => {
+  it('lays a second track on an existing stretch', () => {
+    let g = newRailGame(SCENARIO, 5);
+    g.companies['harlem']!.controller = 'player';
+    g.companies['harlem']!.treasury = 5_000_000;
+    g.companies['harlem']!.stakes = {};
+    g.holdings['harlem'] = Math.round(g.companies['harlem']!.shares * 0.6);
+    const seg = worldOf(g).network.railroads.get('harlem')!.segments[0]!;
+    expect(seg.double).toBeFalsy();
+    expect(upgradeQuote(g, 'harlem', seg.from, seg.to, 'double')).toBeGreaterThan(0);
+    g = railStep(g, { type: 'upgrade', railroad: 'harlem', from: seg.from, to: seg.to, kind: 'double' });
+    expect(upgradeProblem(g, 'harlem', seg.from, seg.to, 'double')).toMatch(/under way/);
+    g = run(g, 24);
+    const after = worldOf(g).network.railroads.get('harlem')!.segments.find((s) => s.from === seg.from && s.to === seg.to)!;
+    expect(after.double).toBe(true);
+  });
+
+  it('waits for steel until 1867', () => {
+    const g = newRailGame(SCENARIO, 5);
+    const seg = worldOf(g).network.railroads.get('harlem')!.segments[0]!;
+    expect(upgradeProblem(g, 'harlem', seg.from, seg.to, 'steel')).toMatch(/1867/);
   });
 });
