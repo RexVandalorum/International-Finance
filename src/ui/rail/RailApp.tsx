@@ -8,7 +8,7 @@ import { LOBBY_TIERS, LOBBYIST_NAME, type LobbyTier } from '../../sim/rail/chart
 import { Sparkline } from '../Sparkline';
 import { RailDetail, Swatch } from './RailDetail';
 import { RailMap, type MapMode } from './RailMap';
-import { FoundCompany, ShellPanel } from './FinanceDesk';
+import { buildRoad, ConstructionDrawer, NO_PICK, pickCity, picksCities, type BuildPick } from './ConstructionMenu';
 import { LegislaturesPanel } from './LegislaturesPanel';
 import { PoolsPanel } from './PoolsPanel';
 import { charterOddsPenalty, loyaltyPenalty, notorietyPremium, notorietyWord } from '../../sim/rail/darkArts';
@@ -73,6 +73,7 @@ export function RailApp() {
   const [routeTo, setRouteTo] = useState('');
   const route = useMemo(() => (routeFrom && routeTo ? findRoute(network, routeFrom, routeTo) : null), [network, routeFrom, routeTo]);
   const [seenNews, setSeenNews] = useState(-1);
+  const [pick, setPick] = useState<BuildPick>(NO_PICK);
 
   useEffect(() => writeSave(game), [game]);
   useEffect(() => {
@@ -108,10 +109,16 @@ export function RailApp() {
   const start = game.worthHistory[0] ?? scenario.startingCash;
   const unread = drawer !== 'gazette' && seenNews !== turn ? game.news.length : 0;
   const select = (s: Selection) => setSelection(s);
+  const road = buildRoad(game, pick);
+  const picking = drawer === 'construction' && picksCities(pick, road);
+  const onMapSelect = (s: Selection) => {
+    if (picking && s?.kind === 'city') setPick(pickCity({ ...pick, road }, s.id));
+    else select(s);
+  };
 
   const content: Record<Drawer, () => ReactNode> = {
     railroads: () => <ShareList network={network} game={game} act={act} selection={selection} onSelect={select} />,
-    construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} />,
+    construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} pick={pick} setPick={setPick} />,
     politics: () => <PoliticsDrawer network={network} game={game} act={act} controllers={controllers} onSelect={select} />,
     markets: () => (
       <MarketsDrawer game={game} worth={worth} routePicker={
@@ -173,7 +180,7 @@ export function RailApp() {
         )}
 
         <main className="map-stage">
-          <RailMap fill network={network} selection={selection} route={route} onSelect={select} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} />
+          <RailMap fill network={network} selection={selection} route={route} onSelect={onMapSelect} pick={picking ? { road, from: pick.tab === 'track' ? pick.from : pick.city, to: pick.tab === 'track' ? pick.to : '' } : undefined} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} />
           <div className="map-chrome top">
             <div className="segmented" role="group" aria-label="Map view">
               <button className={mapMode === 'control' ? 'active' : ''} onClick={() => setMapMode('control')}>Who controls</button>
@@ -201,49 +208,6 @@ function businessWord(game: RailGameState): string {
   if (game.economy < 0.88) return 'Depression';
   if (game.economy < 0.96) return 'Slack';
   return 'Steady';
-}
-
-function ConstructionDrawer({ network, game, act, onSelect }: { network: ReturnType<typeof worldOf>['network']; game: RailGameState; act: (a: RailAction) => void; onSelect: (s: Selection) => void }) {
-  const mine = controlledBy(game, PLAYER);
-  const city = (id: string) => network.cities.get(id)!.name;
-  const sorted = [...game.projects].sort((a, b) => Number((b.owner ?? PLAYER) === PLAYER) - Number((a.owner ?? PLAYER) === PLAYER));
-  return (
-    <>
-      <section className="panel">
-        <h2>Lines under way</h2>
-        {sorted.length === 0 ? <p className="quiet small">No one is building yet.</p> : (
-          <ul className="plain projects">
-            {sorted.map((p) => {
-              const rr = network.railroads.get(p.railroad)!;
-              return (
-                <li key={p.id}>
-                  <Swatch color={baronColor(network, p.owner ?? PLAYER)} />
-                  <button className="link" onClick={() => onSelect({ kind: 'railroad', id: p.railroad })}>{rr.short}</button>
-                  <span className="quiet">: {city(p.from)} to {city(p.to)}, {p.miles} miles, </span>
-                  <span className={p.stalled ? 'down' : 'quiet'}>{p.stage === 'charter' ? `before the legislature, vote in ${p.monthsLeft} month${p.monthsLeft === 1 ? '' : 's'}` : p.stalled ? 'stopped for want of money' : `${Math.round((p.spent / p.cost) * 100)}% built`}</span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-      <section className="panel">
-        <h2>Your railroads</h2>
-        {mine.length === 0 ? (
-          <p className="quiet small">You run no railroad yet. Buy control of one from the Railroads drawer, or charter your own below.</p>
-        ) : (
-          <>
-            <p className="quiet small">Survey and charter new track from a railroad's own panel.</p>
-            <ul className="plain">
-              {mine.map((id) => <li key={id}><button className="link" onClick={() => onSelect({ kind: 'railroad', id })}>{network.railroads.get(id)!.name}</button><span className="quiet"> · {routeMiles(network.railroads.get(id)!)} miles</span></li>)}
-            </ul>
-          </>
-        )}
-      </section>
-      <FoundCompany game={game} act={act} onFounded={(id) => onSelect({ kind: 'railroad', id })} />
-      <ShellPanel game={game} act={act} />
-    </>
-  );
 }
 
 function PoliticsDrawer({ network, game, act, controllers, onSelect }: { network: ReturnType<typeof worldOf>['network']; game: RailGameState; act: (a: RailAction) => void; controllers: Controllers; onSelect: (s: Selection) => void }) {

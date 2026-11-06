@@ -131,12 +131,10 @@ export function FinanceDesk({ game, railroad, act }: Props) {
   );
 }
 
-/** Surveying, chartering and building new track. */
-export function BuildDesk({ network, game, railroad, act }: Props) {
+/** Surveying, chartering and building new track. The two ends are picked on the map. */
+export function BuildDesk({ network, game, railroad, act, from, to, clear }: Props & { from: string; to: string; clear: () => void }) {
   const rr = network.railroads.get(railroad)!;
   const c = game.companies[railroad]!;
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
   const [spec, setSpec] = useState<BuildSpec>(DEFAULT_SPEC);
   const projects = game.projects.filter((p) => p.railroad === railroad);
   const problem = (from || to ? surveyProblem(network, rr, game.projects, from, to) : null)
@@ -146,7 +144,6 @@ export function BuildDesk({ network, game, railroad, act }: Props) {
   const served = new Set(rr.segments.flatMap((seg) => [seg.from, seg.to]));
   const needed = from && to ? chartersNeeded(game, railroad, from, to) : [];
   const chartered = [...charteredStates(game, railroad)].sort();
-  const cities = [...network.scenario.cities].sort((a, b) => a.name.localeCompare(b.name));
   const name = (id: string) => network.cities.get(id)!.name;
   const left = buildingLeft(game, railroad);
   const credit = receivershipLimit(c) * CONTRACTOR_CREDIT;
@@ -214,19 +211,13 @@ export function BuildDesk({ network, game, railroad, act }: Props) {
           Still to pay for: {formatDollars(left)}.{projects.some((p) => (p.spec?.payment ?? 'cash') === 'cash') ? ` Contractors paid in cash will carry you to about ${formatDollars(credit)} of floating debt and then stop.` : ' The contractors are taking paper, so they ask no credit.'}
         </p>
       )}
-      <div className="route-pickers">
-        <label>From
-          <select value={from} onChange={(e) => setFrom(e.target.value)}>
-            <option value="">Choose a city</option>
-            {cities.map((city) => <option key={city.id} value={city.id}>{city.name}{served.has(city.id) ? ' ·' : ''}</option>)}
-          </select>
-        </label>
-        <label>To
-          <select value={to} onChange={(e) => setTo(e.target.value)}>
-            <option value="">Choose a city</option>
-            {cities.map((city) => <option key={city.id} value={city.id}>{city.name}{served.has(city.id) ? ' ·' : ''}</option>)}
-          </select>
-        </label>
+      <div className="map-pick" aria-live="polite">
+        <p className="small">
+          {!from ? <>Click a city on the map to start the line{served.size > 0 ? ', one the road already reaches' : ''}.</>
+            : !to ? <>From <strong>{name(from)}</strong>. Now click the city at the other end.</>
+            : <>From <strong>{name(from)}</strong> to <strong>{name(to)}</strong>.</>}
+        </p>
+        {from && <button className="link small" onClick={clear}>Clear</button>}
       </div>
       <ContractForm spec={spec.contractor === 'shell' && !shellActive(game) ? DEFAULT_SPEC : spec} setSpec={setSpec} year={game.year} shellName={shellActive(game) ? game.shell!.name : undefined} />
       {problem && (from && to) && <p className="small down">{problem}</p>}
@@ -235,13 +226,13 @@ export function BuildDesk({ network, game, railroad, act }: Props) {
           The surveyors make it <strong>{s.miles} miles</strong>{s.hilly ? ' through hill country' : ''}{s.bridges.length ? `, with a bridge over the ${s.bridges.join(' and the ')}` : ''}. {spec.contractor === 'shell' ? game.shell!.name : contractorById(spec.contractor).name} bid <strong>{formatDollars(s.cost)}</strong> and {s.months} months, at {Math.round(buildPace(spec))} miles a month.
         </p>
       )}
-      <button className="secondary" disabled={!s} onClick={() => { act({ type: 'charter', railroad, from, to, spec }); setFrom(''); setTo(''); }}>
+      <button className="secondary" disabled={!s} onClick={() => { act({ type: 'charter', railroad, from, to, spec }); clear(); }}>
         {needed.length ? `Apply for a charter in ${needed.join(' and ')} (${formatDollars(CHARTER_COST * needed.length)})` : 'Start building'}
       </button>
       <p className="quiet small">
         Chartered in {chartered.length ? chartered.join(', ') : 'no state yet'}. A line inside those states starts at once; one that crosses into a new state waits {CHARTER_MONTHS} months for that legislature.
         {needed.length ? ` The ${needed.map((st) => `${st} legislature is ${moodWord(effectiveMood(game, st))}`).join(' and the ')}. Rivals may fight it; a weak case is held for hearings and passed with costly conditions, and only a bought opposition kills one.` : ''}
-        {' '}{served.size > 0 ? 'A new line must start from a city the railroad reaches (marked ·).' : 'A new company can start anywhere.'}
+        {' '}{served.size > 0 ? 'A new line must start from a city the railroad reaches.' : 'A new company can start anywhere.'}
       </p>
     </div>
   );
@@ -405,7 +396,7 @@ export function FoundCompany({ game, act, onFounded }: { game: RailGameState; ac
   return (
     <section className="panel found" aria-labelledby="found-title">
       <h2 id="found-title">Charter a new railroad</h2>
-      <p className="quiet small">Put up the capital yourself and own every share. The company starts with no track: survey its first line from the railroad's own panel.</p>
+      <p className="quiet small">Put up the capital yourself and own every share. The company starts with no track: lay its first line from the Construction drawer.</p>
       <label className="desk-row">
         <span>Name</span>
         <input value={name} maxLength={48} placeholder="Lake Erie and Western Railroad" onChange={(e) => setName(e.target.value)} />
