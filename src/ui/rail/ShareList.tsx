@@ -162,7 +162,7 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
   const allFolded = groupStats.size > 0 && [...groupStats.keys()].every((t) => folded.has(t));
   let lastGroup = '';
   return (
-    <section className="panel" aria-labelledby="roads-title">
+    <section className="panel share-panel" aria-labelledby="roads-title">
       <div className="panel-head">
         <h2 id="roads-title">The share list</h2>
         <label className="check small">
@@ -176,11 +176,11 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
         </div>
         {groupStats.size > 0 && (
           <button className="link small" onClick={() => setFolded(allFolded ? new Set() : new Set(groupStats.keys()))}>
-            {allFolded ? 'Open every owner' : 'Fold every owner'}
+            {allFolded ? 'Expand Ownership View' : 'Collapse Ownership View'}
           </button>
         )}
       </div>
-      <div className="table-scroll">
+      <div className="table-scroll share-scroll">
         <table className="market-table rail-table">
           <thead>
             <tr>

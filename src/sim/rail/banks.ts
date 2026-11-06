@@ -103,3 +103,58 @@ export interface BondIssue {
   month: number;
   sinking: number;
 }
+
+/** Paid over par to call bonds in before they fall due. */
+export const RETIRE_PREMIUM = 0.05;
+
+/** One line of a road's bonded debt, for its ledger. */
+export interface BondLine {
+  /** Index into the company's issues, or -1 for bonds with no issue on record. */
+  index: number;
+  underwriter: string;
+  amount: number;
+  rate: number;
+  /** Year and month due, when known. */
+  due?: { year: number; month: number };
+  sinking: number;
+}
+
+/**
+ * Every issue on record, then the rest of the debt: the road's older
+ * mortgages and any bonds paid to contractors, at what's left of the interest.
+ */
+export function bondLedger(c: { bonds: number; bondInterest: number; issues?: BondIssue[] }): BondLine[] {
+  const lines: BondLine[] = (c.issues ?? []).map((i, index) => ({
+    index, underwriter: bankById(i.bank)?.name ?? i.bank, amount: i.amount, rate: i.rate, due: { year: i.year, month: i.month }, sinking: i.sinking,
+  }));
+  const onRecord = lines.reduce((s, l) => s + l.amount, 0);
+  const rest = Math.max(0, c.bonds - onRecord);
+  if (rest >= 1) {
+    const interest = Math.max(0, c.bondInterest - lines.reduce((s, l) => s + l.amount * l.rate, 0));
+    lines.push({ index: -1, underwriter: 'Older mortgages and contractors’ bonds', amount: rest, rate: interest / rest, sinking: 0 });
+  }
+  return lines;
+}
+
+/** Why these bonds can't be called in now, or null. */
+export function retireProblem(c: { bonds: number; bondInterest: number; issues?: BondIssue[]; treasury: number }, index: number, amount: number): string | null {
+  const line = bondLedger(c).find((l) => l.index === index);
+  if (!line) return 'No such bonds.';
+  if (!(amount > 0) || amount > line.amount + 0.5) return 'More than is outstanding.';
+  if (c.treasury < amount * (1 + RETIRE_PREMIUM)) return 'Not enough in the treasury.';
+  return null;
+}
+
+/** Call bonds in at the premium, from the treasury. Mutates the company; the caller checks retireProblem first. */
+export function retireBonds(c: { bonds: number; bondInterest: number; issues?: BondIssue[]; treasury: number; constructionBonds: number }, index: number, amount: number): void {
+  const line = bondLedger(c).find((l) => l.index === index)!;
+  const a = Math.min(amount, line.amount);
+  c.treasury -= a * (1 + RETIRE_PREMIUM);
+  c.bonds -= a;
+  c.bondInterest = Math.max(0, c.bondInterest - a * line.rate);
+  c.constructionBonds = Math.min(c.constructionBonds, c.bonds);
+  if (index >= 0) {
+    c.issues![index]!.amount -= a;
+    c.issues = c.issues!.filter((i) => i.amount > 0.5);
+  }
+}

@@ -15,6 +15,9 @@ import { charterOddsPenalty, loyaltyPenalty, notorietyPremium, notorietyWord } f
 import { baronActive, baronActivity } from '../../sim/rail/rivals';
 import { ShareList } from './ShareList';
 import { HirePrompt } from './HirePrompt';
+import { Biographies, GameMenu } from './GameMenu';
+import { EventPicture, loadPicturesOn, markPictured, picturedTurn, savePicturesOn, type Picture } from './EventPicture';
+import { sceneFor } from './PixelScenes';
 import { alertCount, alertItems, loadAlertPrefs, saveAlertPrefs, triggerOn, TRIGGERS, type AlertPrefs, type Drawer } from './alerts';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import { baronColor, INDEPENDENT_COLOR, PLAYER_COLOR, type Controllers, type Selection } from './selection';
@@ -111,6 +114,24 @@ export function RailApp() {
   useEffect(() => {
     if (clock.speed > 0) setHalted(null);
   }, [clock.speed]);
+  // Pictures for the month's biggest news, once each.
+  const [picturesOn, setPicturesOnState] = useState(loadPicturesOn);
+  const setPicturesOn = (on: boolean) => { setPicturesOnState(on); savePicturesOn(on); };
+  const [pictures, setPictures] = useState<Picture[]>([]);
+  useEffect(() => {
+    if (!picturesOn || turn <= picturedTurn()) return;
+    markPictured(turn);
+    const mine = controlledBy(game, PLAYER).flatMap((id) => { const r = network.railroads.get(id); return r ? [r.name, r.short] : []; });
+    const found: Picture[] = [];
+    for (const n of game.news) {
+      const scene = sceneFor(n.text, n.kind, mine.some((name) => n.text.includes(name)) || /\byour\b/i.test(n.text));
+      if (scene && !found.some((f) => f.scene === scene)) found.push({ scene, text: n.text });
+    }
+    if (found.length) {
+      clock.pause();
+      setPictures(found.slice(0, 3));
+    }
+  }, [turn]);
   const worth = railNetWorth(game);
   const controllers: Controllers = useMemo(() => Object.fromEntries(Object.entries(game.companies).map(([id, c]) => [id, c.controller])), [game.companies]);
   // A road newly won: offer to fill its offices.
@@ -132,6 +153,17 @@ export function RailApp() {
   const start = game.worthHistory[0] ?? scenario.startingCash;
   const bubble = (d: Drawer) => (drawer !== d && seen[d] !== turn ? alertCount(game.news, d, alertPrefs) : 0);
   const select = (s: Selection) => setSelection(s);
+  const [bios, setBios] = useState(false);
+  /** A new or loaded game: forget the old one's selection and the roads it had won. */
+  const replaceGame = (g: RailGameState) => {
+    known.current = null;
+    markPictured(g.worthHistory.length);
+    setPictures([]);
+    setToStaff([]);
+    setSelection(null);
+    setHalted(null);
+    setGame(g);
+  };
   // A road bought by another of yours is gone: its panel goes with it.
   useEffect(() => {
     if (selection?.kind === 'railroad' && !network.railroads.has(selection.id)) setSelection(null);
@@ -181,6 +213,8 @@ export function RailApp() {
           <ClockControls clock={clock} onEndMonth={endMonth} />
         )}
       </header>
+      <div className="tab-row">
+      <GameMenu game={game} onNew={() => replaceGame(freshGame())} onLoad={replaceGame} onBiographies={() => setBios(true)} />
       <nav className="drawer-tabs" aria-label="Drawers">
         {DRAWERS.map((d) => {
           const n = bubble(d.id);
@@ -192,6 +226,9 @@ export function RailApp() {
           );
         })}
       </nav>
+      </div>
+      {pictures.length > 0 && <EventPicture pictures={pictures} onNext={() => setPictures((q) => q.slice(1))} picturesOn={picturesOn} setPicturesOn={setPicturesOn} />}
+      {bios && <Biographies network={network} onClose={() => setBios(false)} />}
       {staffing && (
         <HirePrompt key={staffing} game={game} railroad={staffing} name={network.railroads.get(staffing)!.name} act={act} onDone={() => setToStaff((q) => q.filter((id) => id !== staffing))} />
       )}

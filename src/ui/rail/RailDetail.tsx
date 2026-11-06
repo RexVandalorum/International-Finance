@@ -14,6 +14,7 @@ import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { Sparkline } from '../Sparkline';
 import { baronColor, GAUGE_LABEL, type Selection } from './selection';
 import { MergerDesk } from './CorporateDesk';
+import { BondLedger } from './BondLedger';
 import { SHELL_MARKUPS } from '../../sim/rail/building';
 
 interface Props {
@@ -194,6 +195,7 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
             ['Capital per mile', miles > 0 ? formatDollars((company.shares * PAR + company.bonds) / miles) : 'No track yet'],
             ['Spent on new track', formatDollars(company.invested)],
           ]} />
+          <BondLedger railroad={rr.id} company={company} mine={isMine} act={act} />
           <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="finance" />
         </>
       )}
