@@ -462,3 +462,19 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .work-list li p { margin: 2px 0; }
 .rail-map.picking .city { cursor: crosshair; }
 .work-list .pool-actions button { white-space: nowrap; }
+
+/* Railroads tab: owners fold away, and an open row reads like a ledger. */
+.group-toggle { display: inline-flex; align-items: center; gap: 4px; padding: 0; background: none; border: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.group-toggle .caret { width: 1em; color: var(--ink-soft); }
+.group-toggle .quiet { text-transform: none; letter-spacing: 0; font-weight: normal; }
+.row-summary.ledger { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); align-items: start; }
+.ledger-block.wide { grid-column: span 2; display: grid; gap: 8px; justify-items: start; }
+.kv { width: 100%; border-collapse: collapse; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.kv th, .kv td { padding: 2px 6px; border-bottom: 1px solid var(--rule); text-align: left; font-weight: normal; }
+.kv th { color: var(--ink-soft); }
+.kv td.num { text-align: right; }
+.kv tr:nth-child(even) { background: rgba(36, 28, 20, 0.035); }
+.market-table .kv th, .market-table .kv td { padding: 3px 6px; height: auto; font-size: 0.82rem; background: none; text-transform: none; letter-spacing: 0; }
+.market-table .kv tr:nth-child(even) th, .market-table .kv tr:nth-child(even) td { background: rgba(36, 28, 20, 0.035); }
+.market-table .kv th { color: var(--ink-soft); font-weight: normal; }
+.ledger-block.wide button.secondary { width: auto; padding: 4px 14px; }
