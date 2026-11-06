@@ -54,8 +54,19 @@ export const OFFICIALS: Official[] = people.flatMap(([state, ...offices]) =>
   })),
 );
 
-export function officialsOf(stateName: string): Official[] {
-  return OFFICIALS.filter((o) => o.state === stateName);
+/** The officials now in office in a state, after any elections. */
+export function officialsOf(stateName: string, state?: RailGameState): Official[] {
+  return OFFICIALS.filter((o) => o.state === stateName).map((o) => officialNow(o, state));
+}
+
+function officialNow(o: Official, state?: RailGameState): Official {
+  const now = state?.officeholders?.[o.id];
+  return now ? { ...o, ...now } : o;
+}
+
+export function officialById(state: RailGameState, id: string): Official | undefined {
+  const o = OFFICIALS.find((x) => x.id === id);
+  return o ? officialNow(o, state) : undefined;
 }
 
 export function officialPrice(o: Official): number {
@@ -155,7 +166,7 @@ export function moveCost(o: Official, move: OfficialMove): number {
 
 export function officialProblem(state: RailGameState, projectId: string, officialId: string, move: OfficialMove): string | null {
   const p = state.projects.find((x) => x.id === projectId);
-  const o = OFFICIALS.find((x) => x.id === officialId);
+  const o = officialById(state, officialId);
   if (!p || !o || (p.owner ?? PLAYER) !== PLAYER || p.stage !== 'charter') return 'No charter before that legislature.';
   if (!(p.states ?? []).includes(o.state)) return 'That official has no say in this charter.';
   if ((p.worked ?? []).includes(o.id)) return 'You have already seen to this one.';
@@ -167,7 +178,7 @@ export function officialProblem(state: RailGameState, projectId: string, officia
 /** Make a move on an official. Mutates the state; the caller checks officialProblem first. */
 export function workOfficial(state: RailGameState, projectId: string, officialId: string, move: OfficialMove, news: RailNews[], rng?: Rng): void {
   const p = state.projects.find((x) => x.id === projectId)!;
-  const o = OFFICIALS.find((x) => x.id === officialId)!;
+  const o = officialById(state, officialId)!;
   const who = `${OFFICE_TITLE[o.office]} ${o.name}`;
   state.cash -= moveCost(o, move);
   (p.worked ??= []).push(o.id);
