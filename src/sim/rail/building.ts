@@ -165,6 +165,8 @@ export interface Project {
   stalled?: boolean;
   /** Someone has paid the legislature to pass or refuse the charter. */
   bribed?: 'pass' | 'block';
+  /** States where your lobbyist bought votes against this rival charter. */
+  blocked?: string[];
   /** A baron's lobbyists are working against it; false once checked and left alone. */
   contested?: boolean;
   /** States whose charters this line is waiting on. */

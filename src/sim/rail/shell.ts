@@ -17,8 +17,10 @@ export const SHELL_COST = 50_000;
 export const CONGRESS_COST = 100_000;
 /** What your company charges the railroad against what the work really costs. */
 export const MARKUPS = SHELL_MARKUPS;
-/** Years before you can organize another after an exposé. */
-export const SHELL_BAN_YEARS = 3;
+/** Each earlier exposé makes the next company this much hotter, and the reckoning this much harsher. */
+export const REPEAT_SEVERITY = 0.5;
+/** Each earlier exposé adds this share of the profits to what the committee takes back, as fines. */
+export const REPEAT_CLAWBACK = 0.25;
 /** Months the committee sits before it reports. */
 export const INQUIRY_MONTHS = 6;
 /** Share of the profits the committee makes you pay back to the railroads. */
@@ -43,6 +45,28 @@ export interface Shell {
   closedYear?: number;
   /** Months until the committee reports. */
   inquiry?: number;
+  /** Companies of yours exposed before this one was organized. */
+  strikes?: number;
+}
+
+/** Companies of yours the papers have already exposed. */
+export function strikesOf(state: RailGameState): number {
+  return (state.pastShells?.length ?? 0) + (state.shell?.exposed ? 1 : 0);
+}
+
+/** How much hotter a company runs for its owner's record: 1 for a first offender. */
+export function severityOf(s: Shell): number {
+  return 1 + REPEAT_SEVERITY * (s.strikes ?? 0);
+}
+
+/** A second company needs a straw man in front, and lawyers who charge for their nerve. */
+export function shellCost(state: RailGameState): number {
+  return SHELL_COST * (1 + strikesOf(state));
+}
+
+/** What the committee will take back from this company, as a share of its profits. */
+export function clawbackShare(s: Shell): number {
+  return clawbackFor(s.worst ?? 1.2) + REPEAT_CLAWBACK * (s.strikes ?? 0);
 }
 
 export function shellActive(state: RailGameState): boolean {
@@ -89,15 +113,14 @@ export function exposeChance(state: RailGameState): number {
   const running = state.projects.filter((p) => p.spec?.contractor === 'shell' && p.stage === 'building').map((p) => markupOf(p.spec?.markup));
   const audit = running.length ? auditChance(Math.max(...running)) : 0;
   const base = s.exposure * 0.004 + (s.exposure > 1 ? state.notoriety * 0.0003 : 0) + audit;
-  return Math.min(0.3, base * (s.congress ? 0.5 : 1));
+  return Math.min(0.3, base * (s.congress ? 0.5 : 1) * severityOf(s));
 }
 
 export function shellProblem(state: RailGameState, name: string): string | null {
   const s = state.shell;
   if (s && !s.exposed) return 'You already own a construction company.';
-  if (s?.closedYear && state.year < s.closedYear + SHELL_BAN_YEARS) return `After the last scandal no lawyer will touch it until ${s.closedYear + SHELL_BAN_YEARS}.`;
   if (!name.trim()) return 'Give it a name.';
-  if (state.cash < SHELL_COST) return 'You do not have the cash.';
+  if (state.cash < shellCost(state)) return 'You do not have the cash.';
   return null;
 }
 
@@ -122,7 +145,7 @@ export function takeMarginOn(state: RailGameState, railroad: string, markupName:
   state.cash += margin;
   s.profits += margin;
   s.skimmed[railroad] = (s.skimmed[railroad] ?? 0) + margin;
-  s.exposure += (margin / 100_000) * heatOf(markup);
+  s.exposure += (margin / 100_000) * heatOf(markup) * severityOf(s);
   s.worst = Math.max(s.worst ?? 1, markup);
 }
 
@@ -132,7 +155,7 @@ function expose(state: RailGameState, news: RailNews[]): void {
   s.exposed = true;
   s.closedYear = state.year;
   s.inquiry = INQUIRY_MONTHS;
-  state.notoriety = Math.min(100, state.notoriety + 15 + Math.round(((s.worst ?? 1.2) - 1) * 50) + (s.congress ? 15 : 0));
+  state.notoriety = Math.min(100, state.notoriety + Math.round((15 + ((s.worst ?? 1.2) - 1) * 50 + (s.congress ? 15 : 0)) * severityOf(s)));
   for (const id of Object.keys(s.skimmed)) {
     const c = state.companies[id];
     if (c) c.price = Math.max(2, Math.round(c.price * 0.8 * 8) / 8);
@@ -151,38 +174,44 @@ function expose(state: RailGameState, news: RailNews[]): void {
   const lines = Object.keys(s.skimmed).map((id) => network.railroads.get(id)?.short).filter(Boolean).join(', ');
   news.push({
     kind: 'scandal',
-    text: `The Sun prints the books of ${s.name} and names you as its owner. You have taken $${Math.round(s.profits).toLocaleString('en-US')} out of the ${lines || 'railroads you run'} through padded construction contracts. ${s.congress ? 'Worse, it names the congressmen who took shares, and the House orders an inquiry. ' : 'Congress orders an inquiry. '}The shares fall and the shareholders want their money back.`,
+    text: `The Sun prints the books of ${s.name} and names you as its owner${s.strikes ? `, behind a straw man. It is the ${s.strikes === 1 ? 'second' : s.strikes === 2 ? 'third' : 'latest'} such company of yours, and the editors are merciless` : ''}. You have taken $${Math.round(s.profits).toLocaleString('en-US')} out of the ${lines || 'railroads you run'} through padded construction contracts. ${s.congress ? 'Worse, it names the congressmen who took shares, and the House orders an inquiry. ' : 'Congress orders an inquiry. '}The shares fall and the shareholders want their money back.`,
   });
 }
 
 /** The talk grows or fades; the story may break; the committee reports. Mutates the state. */
 export function shellMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
+  for (const old of state.pastShells ?? []) inquiryMonth(state, old, news);
   const s = state.shell;
   if (!s) return;
   if (s.exposed) {
-    if (s.inquiry && s.inquiry > 0) {
-      s.inquiry -= 1;
-      if (s.inquiry === 0) {
-        const total = Object.values(s.skimmed).reduce((a, b) => a + b, 0);
-        const owed = Math.round(s.profits * clawbackFor(s.worst ?? 1.2) * counselFactor(state));
-        const paid = Math.min(owed, Math.max(0, state.cash));
-        state.cash -= paid;
-        for (const [id, amount] of Object.entries(s.skimmed)) {
-          const c = state.companies[id];
-          if (c && total > 0) c.treasury += (paid * amount) / total;
-        }
-        news.push({ kind: 'scandal', text: `The committee reports on ${s.name}. ${s.congress ? 'Two congressmen are censured and ' : ''}You are ordered to repay $${owed.toLocaleString('en-US')} to the railroads${paid < owed ? `, and hand over the $${paid.toLocaleString('en-US')} you have` : ''}. No one goes to prison.` });
-      }
-    }
+    inquiryMonth(state, s, news);
     return;
   }
   if (rng.chance(exposeChance(state))) {
     expose(state, news);
     const s2 = state.shell!;
     for (const [id, amount] of Object.entries(s2.skimmed)) {
-      offence(state, rng, news, { states: statesOf(state, id), severity: 0.2 + ((s2.worst ?? 1.2) - 1), cause: `the ${s2.name} contracts`, suit: { railroad: id, damages: amount * 0.5 } });
+      offence(state, rng, news, { states: statesOf(state, id), severity: 0.2 + ((s2.worst ?? 1.2) - 1) + 0.2 * (s2.strikes ?? 0), cause: `the ${s2.name} contracts`, suit: { railroad: id, damages: amount * 0.5 * severityOf(s2) } });
     }
     return;
   }
   s.exposure *= 0.995;
+}
+
+/** The committee sits on an exposed company, and in time reports. Mutates the state. */
+function inquiryMonth(state: RailGameState, s: Shell, news: RailNews[]): void {
+  if (s.inquiry && s.inquiry > 0) {
+    s.inquiry -= 1;
+    if (s.inquiry === 0) {
+      const total = Object.values(s.skimmed).reduce((a, b) => a + b, 0);
+      const owed = Math.round(s.profits * clawbackShare(s) * counselFactor(state));
+      const paid = Math.min(owed, Math.max(0, state.cash));
+      state.cash -= paid;
+      for (const [id, amount] of Object.entries(s.skimmed)) {
+        const c = state.companies[id];
+        if (c && total > 0) c.treasury += (paid * amount) / total;
+      }
+      news.push({ kind: 'scandal', text: `The committee reports on ${s.name}. ${s.congress ? 'Two congressmen are censured and ' : ''}You are ordered to repay $${owed.toLocaleString('en-US')} to the railroads${paid < owed ? `, and hand over the $${paid.toLocaleString('en-US')} you have` : ''}. ${s.strikes ? 'The fines are heavier for a man who has done it before. ' : ''}No one goes to prison.` });
+    }
+  }
 }

@@ -213,8 +213,97 @@ export const LOBBY_TIERS: Record<LobbyTier, { label: string; monthly: number; li
 
 export const LOBBYIST_NAME = 'Sam Ward';
 
-/** The lobbyist spends his budget, lifts your pending charters, and now and then is caught at it. Mutates the state. */
+/** How hard the lobbyist works a state: the share of his budget it gets. */
+export type LobbyPriority = 'high' | 'normal' | 'low';
+export const PRIORITY_WEIGHT: Record<LobbyPriority, number> = { high: 3, normal: 2, low: 1 };
+export const PRIORITY_LABEL: Record<LobbyPriority, string> = { high: 'First call', normal: 'Steady', low: 'When he can' };
+
+export interface LobbyTarget {
+  state: string;
+  priority: LobbyPriority;
+}
+
+/** Special errands, paid for up front and carried out the next month. */
+export type LobbyOrderKind = 'blockCharter' | 'buyJudges' | 'stallGranger';
+
+export interface LobbyOrder {
+  kind: LobbyOrderKind;
+  state: string;
+  /** For blockCharter: the rival's charter. */
+  project?: string;
+  /** The odds he had when he took the money. */
+  odds: number;
+}
+
+export const ORDERS: Record<LobbyOrderKind, { label: string; share: number; exposure: number; notoriety: number }> = {
+  blockCharter: { label: 'Buy votes against a rival charter', share: 0.5, exposure: 0.15, notoriety: 8 },
+  buyJudges: { label: 'Buy the judges', share: 0.6, exposure: 0.2, notoriety: 10 },
+  stallGranger: { label: 'Keep a Granger law off the floor', share: 0.4, exposure: 0.12, notoriety: 6 },
+};
+
+/** Odds an errand comes off, by the lobbyist's budget: a well-paid man has better friends. */
+export const ORDER_ODDS: Record<LobbyTier, number> = { modest: 0.55, generous: 0.7, lavish: 0.85 };
+export const JUDGE_MONTHS = 24;
+export const STALL_MONTHS = 12;
+/** A charter the lobbyist bought votes against loses this much support. */
+export const BLOCK_OPPOSITION = 0.6;
+
+/** The states he works, and how hard: what you set, or else the states your pending charters need. */
+export function lobbyTargets(state: RailGameState): LobbyTarget[] {
+  if (state.lobbyPlan) return state.lobbyPlan.filter((t) => LEGISLATURES[t.state]);
+  const pending = state.projects.filter((p) => (p.owner ?? PLAYER) === PLAYER && p.stage === 'charter');
+  return [...new Set(pending.flatMap((p) => p.states ?? []))].map((s) => ({ state: s, priority: 'normal' as const }));
+}
+
+/** Each target's share of the budget, from 0 to 1. */
+export function lobbyShares(state: RailGameState): Map<string, number> {
+  const targets = lobbyTargets(state).filter((t) => !warrantIn(state, t.state));
+  const total = targets.reduce((s, t) => s + PRIORITY_WEIGHT[t.priority], 0);
+  return new Map(targets.map((t) => [t.state, total ? PRIORITY_WEIGHT[t.priority] / total : 0]));
+}
+
+/** How much a month of his money lifts a state's mood. Big legislatures cost more to move. */
+export function moodLift(tier: LobbyTier, share: number, stateName: string): number {
+  return LOBBY_TIERS[tier].lift * share * 0.5 * (60_000 / (LEGISLATURES[stateName]?.price ?? 60_000));
+}
+
+export function orderCost(o: { kind: LobbyOrderKind; state: string }): number {
+  return Math.round(((LEGISLATURES[o.state]?.price ?? 50_000) * ORDERS[o.kind].share) / 1000) * 1000;
+}
+
+export function orderProblem(state: RailGameState, o: { kind: LobbyOrderKind; state: string; project?: string }): string | null {
+  if (!state.lobbyist) return `Put ${LOBBYIST_NAME} on a budget first.`;
+  const info = LEGISLATURES[o.state];
+  if (!info || o.state === 'Congress') return 'Choose a state.';
+  if (warrantIn(state, o.state)) return `There is a warrant for your arrest in ${o.state}.`;
+  if ((state.lobbyOrders ?? []).some((x) => x.kind === o.kind && x.state === o.state && x.project === o.project)) return 'He is already on it.';
+  if (o.kind === 'blockCharter') {
+    const p = state.projects.find((x) => x.id === o.project);
+    if (!p || p.stage !== 'charter' || (p.owner ?? PLAYER) === PLAYER) return 'Choose a rival charter before the legislature.';
+    if (!(p.states ?? []).includes(o.state)) return 'That legislature has no say in it.';
+    if (p.bribed === 'block' || (p.blocked ?? []).includes(o.state)) return 'The votes are already bought.';
+  }
+  if (o.kind === 'buyJudges' && (state.judges?.[o.state] ?? 0) > 0) return `The ${o.state} bench is already yours.`;
+  if (o.kind === 'stallGranger') {
+    if (!info.granger) return 'There is no Granger movement there.';
+    if (state.legislatures?.[o.state]?.granger) return 'The Granger law has passed; only a friendlier legislature can repeal it.';
+    if ((state.legislatures?.[o.state]?.stalled ?? 0) > 0) return 'The bill is already buried in committee.';
+  }
+  if (state.cash < orderCost(o)) return `It takes ${formatMoney(orderCost(o))}.`;
+  return null;
+}
+
+const formatMoney = (n: number) => `$${n.toLocaleString('en-US')}`;
+
+/** Give him an errand: the money goes now, the work next month. Mutates the state; the caller checks orderProblem first. */
+export function placeOrder(state: RailGameState, o: { kind: LobbyOrderKind; state: string; project?: string }): void {
+  state.cash -= orderCost(o);
+  (state.lobbyOrders ??= []).push({ ...o, odds: ORDER_ODDS[state.lobbyist!] });
+}
+
+/** The lobbyist spends his budget across the states you gave him, runs his errands, and now and then is caught at it. Mutates the state. */
 export function lobbyistMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
+  runOrders(state, rng, news);
   const tier = state.lobbyist;
   if (!tier) return;
   const t = LOBBY_TIERS[tier];
@@ -224,13 +313,84 @@ export function lobbyistMonth(state: RailGameState, rng: Rng, news: RailNews[]):
     return;
   }
   state.cash -= t.monthly;
-  const pending = state.projects.filter((p) => (p.owner ?? PLAYER) === PLAYER && p.stage === 'charter');
-  for (const p of pending) p.support = (p.support ?? 0) + t.lift;
-  if (pending.length && t.risk > 0 && rng.chance(t.risk)) {
-    state.notoriety = Math.min(100, state.notoriety + (tier === 'lavish' ? 10 : 5));
-    const p = pending[0]!;
-    p.support = (p.support ?? 0) - 0.2;
-    news.push({ kind: 'scandal', text: `A committee clerk talks: ${LOBBYIST_NAME} has been paying legislators' hotel bills on your account. The opposition makes a speech of it.` });
-    offence(state, rng, news, { states: p.states ?? [], severity: 0.2, cause: 'corrupting the legislature' });
+  const shares = lobbyShares(state);
+  for (const [st, w] of shares) {
+    const l = state.legislatures?.[st];
+    if (l) l.mood = Math.min(1, l.mood + moodLift(tier, w, st));
   }
+  const pending = state.projects.filter((p) => (p.owner ?? PLAYER) === PLAYER && p.stage === 'charter');
+  for (const p of pending) {
+    const w = (p.states ?? []).reduce((s, st) => s + (shares.get(st) ?? 0), 0);
+    p.support = (p.support ?? 0) + t.lift * Math.min(1, w);
+  }
+  if (shares.size && t.risk > 0 && rng.chance(t.risk)) {
+    let r = rng.next();
+    let caught = [...shares.keys()][0]!;
+    for (const [st, w] of shares) {
+      caught = st;
+      if ((r -= w) <= 0) break;
+    }
+    state.notoriety = Math.min(100, state.notoriety + (tier === 'lavish' ? 10 : 5));
+    const l = state.legislatures?.[caught];
+    if (l) l.mood = Math.max(-1, l.mood - 0.15);
+    for (const p of pending) if ((p.states ?? []).includes(caught)) p.support = (p.support ?? 0) - 0.2;
+    news.push({ kind: 'scandal', text: `A committee clerk in ${caught} talks: ${LOBBYIST_NAME} has been paying legislators' hotel bills on your account. The opposition makes a speech of it.` });
+    offence(state, rng, news, { states: [caught], severity: 0.2, cause: 'corrupting the legislature' });
+  }
+}
+
+function runOrders(state: RailGameState, rng: Rng, news: RailNews[]): void {
+  const orders = state.lobbyOrders ?? [];
+  if (!orders.length) return;
+  state.lobbyOrders = [];
+  const { network } = worldOf(state);
+  for (const o of orders) {
+    const spec = ORDERS[o.kind];
+    const ok = rng.chance(o.odds);
+    if (o.kind === 'blockCharter') {
+      const p = state.projects.find((x) => x.id === o.project);
+      if (!p || p.stage !== 'charter') {
+        news.push({ kind: 'politics', text: `The charter ${LOBBYIST_NAME} was to fight is already decided. He keeps the money for next time, he says.` });
+      } else {
+        const rr = network.railroads.get(p.railroad);
+        if (ok) {
+          p.opposition = (p.opposition ?? 0) + BLOCK_OPPOSITION;
+          (p.blocked ??= []).push(o.state);
+          news.push({ kind: 'politics', text: `${LOBBYIST_NAME} has the votes in ${o.state}: the ${rr?.short ?? 'rival'} charter will find the committee room cold.` });
+        } else {
+          news.push({ kind: 'politics', text: `${LOBBYIST_NAME} could not buy enough of the ${o.state} members to stop the ${rr?.short ?? 'rival'} charter. Someone outbid him.` });
+        }
+      }
+    } else if (o.kind === 'buyJudges') {
+      if (ok) {
+        (state.judges ??= {})[o.state] = JUDGE_MONTHS;
+        news.push({ kind: 'politics', text: `The ${o.state} bench is friendly now. Warrants there will be hard to swear out against you, and suits easier to win, for two years.` });
+      } else {
+        news.push({ kind: 'politics', text: `The ${o.state} judges take ${LOBBYIST_NAME}'s dinners but not his envelopes.` });
+      }
+    } else {
+      const l = state.legislatures?.[o.state];
+      if (ok && l) {
+        l.stalled = STALL_MONTHS;
+        news.push({ kind: 'politics', text: `The Granger bill in ${o.state} goes to a committee that never meets. It is safe for a year.` });
+      } else {
+        news.push({ kind: 'politics', text: `The Grange men in ${o.state} will not be bought. ${LOBBYIST_NAME} comes back with nothing.` });
+      }
+    }
+    if (rng.chance(spec.exposure)) {
+      state.notoriety = Math.min(100, state.notoriety + spec.notoriety);
+      news.push({ kind: 'scandal', text: `The papers have it: ${LOBBYIST_NAME}, acting for you, ${o.kind === 'buyJudges' ? 'has been buying judges' : o.kind === 'stallGranger' ? 'paid members to bury the Granger bill' : 'paid members to vote down a rival charter'} in ${o.state}.` });
+      offence(state, rng, news, { states: [o.state], severity: o.kind === 'buyJudges' ? 0.5 : 0.35, cause: o.kind === 'buyJudges' ? 'corrupting the courts' : 'corrupting the legislature' });
+      if (o.kind === 'buyJudges' && state.judges?.[o.state]) delete state.judges[o.state];
+    }
+  }
+}
+
+/** The bought judges serve out their time. Mutates the state. */
+export function judgesMonth(state: RailGameState): void {
+  for (const [st, m] of Object.entries(state.judges ?? {})) {
+    if (m <= 1) delete state.judges![st];
+    else state.judges![st] = m - 1;
+  }
+  for (const l of Object.values(state.legislatures ?? {})) if ((l.stalled ?? 0) > 0) l.stalled! -= 1;
 }

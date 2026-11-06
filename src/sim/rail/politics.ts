@@ -42,6 +42,8 @@ export interface Legislature {
   bought: number;
   /** A Granger law caps railroad rates in the state. */
   granger?: boolean;
+  /** Months your lobbyist keeps a Granger bill buried in committee. */
+  stalled?: number;
 }
 
 /** Lobbyists on retainer for a year cost this share of the price. */
@@ -150,7 +152,7 @@ export function politicsMonth(state: RailGameState, news: RailNews[]): void {
     }
     if (state.month === 1 && info.granger && state.year >= info.granger) {
       const m = effectiveMood(state, name);
-      if (!l.granger && m < 0) {
+      if (!l.granger && m < 0 && !(l.stalled ?? 0)) {
         l.granger = true;
         news.push({ kind: 'politics', text: `${info.name} passes a Granger law. The farmers' Grange has its way: railroad rates in ${name} are fixed by a commission, and no road may charge more than ${Math.round(GRANGER_CAP * 100)}% of the tariff.` });
       } else if (l.granger && m > 0.3) {

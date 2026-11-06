@@ -97,7 +97,12 @@ describe('your own construction company', () => {
       g = run(g, INQUIRY_MONTHS);
       expect(g.shell!.inquiry).toBe(0);
       if (profits > 0 && cash > profits) expect(g.companies[s.id]!.treasury).toBeGreaterThan(treasury - 1);
-      expect(railStep(g, { type: 'organizeShell', name: 'Again' })).toBe(g);
+      g.cash = Math.max(g.cash, 1_000_000);
+      const again = railStep(g, { type: 'organizeShell', name: 'Again' });
+      expect(again.shell!.name).toBe('Again');
+      expect(again.shell!.strikes).toBe(1);
+      expect(again.pastShells).toHaveLength(1);
+      expect(again.cash).toBe(g.cash - 2 * SHELL_COST);
     }
     expect(exposedOnce).toBe(true);
   });

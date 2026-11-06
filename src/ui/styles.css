@@ -331,6 +331,8 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .drawer, .detail-pane { position: absolute; top: 0; bottom: 0; z-index: 3; overflow-y: auto; background: var(--paper); box-shadow: 0 0 0 1px var(--ink), 4px 0 18px rgba(36, 28, 20, 0.18); padding: 14px 16px 30px; display: grid; gap: 14px; align-content: start; }
 .drawer { left: 0; width: min(420px, 100vw); }
 .wide-drawer .drawer { width: min(1180px, 100vw); }
+/* Beside an open road panel the share list narrows and scrolls sideways, so its Buy and Sell buttons stay in reach. */
+.wide-drawer.with-detail .drawer { width: min(1180px, calc(100vw - 400px)); }
 /* The share list keeps its head and column titles in place while the roads scroll under them. */
 .wide-drawer .drawer { display: flex; flex-direction: column; overflow: hidden; }
 .wide-drawer .drawer > .share-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -561,3 +563,15 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .pixel-frame { border: 3px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 2px; margin: 10px 0 12px; background: var(--ink); }
 .pixel-scene { display: block; width: 100%; height: auto; image-rendering: pixelated; }
 .event-picture .modal-actions { justify-content: space-between; flex-wrap: wrap; }
+.picture-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.picture-buttons .secondary { width: auto; margin-top: 0; padding: 8px 16px; }
+
+.road-links { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 12px 0 4px; padding-top: 8px; border-top: 1px solid var(--rule, #ccc); }
+.road-links .label { width: 100%; }
+
+.legislature.flash { animation: flash-row 1.6s ease-out; }
+@keyframes flash-row { 0%, 30% { background: color-mix(in srgb, var(--accent) 22%, transparent); } 100% { background: transparent; } }
+.lobby-targets li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 3px 0; }
+.lobby-targets select, .lobby-order select { max-width: 100%; }
+.lobby-order { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+.charter-item { padding: 6px 0; border-bottom: 1px solid var(--rule); }

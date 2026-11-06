@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { controllerName, publicShares } from '../../sim/rail/control';
 import { routeMiles, type Network } from '../../sim/rail/network';
 import { buyCost, earningsPerShare, floatingDebt, operatingRatio, trailing, type RailAction, type RailGameState } from '../../sim/rail/railGame';
@@ -77,6 +77,8 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
   };
   const ctl = (id: string) => game.companies[id]!.controller;
   const held = (id: string) => game.holdings[id] ?? 0;
+  const scroller = useRef<HTMLDivElement>(null);
+  const picked = selection?.kind === 'railroad' ? selection.id : '';
   const change = (id: string) => {
     const h = game.companies[id]!.priceHistory;
     const prev = h.length > 1 ? h[h.length - 2]! : game.companies[id]!.price;
@@ -104,13 +106,13 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
       case 'value': return held(r.id) * c.price;
     }
   };
+  // Your own lines first, then the roads you hold shares in, then everyone else's under their owners.
+  const tier = (id: string) => (ctl(id) === 'player' ? 0 : held(id) > 0 ? 1 : 2);
   const rows = [...network.scenario.railroads].sort((a, b) => {
-    if (prefs.heldFirst) {
-      const d = Number(held(b.id) > 0) - Number(held(a.id) > 0);
-      if (d) return d;
-    }
-    // Every road stays under its owner; the chosen column sorts within.
-    if (!(prefs.heldFirst && held(a.id) > 0)) {
+    const t = tier(a.id) - tier(b.id);
+    if (t) return t;
+    // Every other road stays under its owner; the chosen column sorts within.
+    if (tier(a.id) === 2) {
       const o = ownerOrder(a.id) - ownerOrder(b.id);
       if (o) return o;
     }
@@ -122,9 +124,9 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
   });
 
   const groupOf = (id: string) => {
-    if (prefs.heldFirst && held(id) > 0) return { title: 'Roads you hold', color: PLAYER_COLOR };
     const c = ctl(id);
     if (c === 'player') return { title: 'Your lines', color: PLAYER_COLOR };
+    if (held(id) > 0) return { title: 'Roads you hold shares in', color: PLAYER_COLOR };
     const b = network.scenario.barons.find((x) => x.id === c);
     return b ? { title: b.name, color: b.color } : { title: 'Independent boards', color: INDEPENDENT_COLOR };
   };
@@ -159,15 +161,24 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
     st.miles += routeMiles(r);
     groupStats.set(g.title, st);
   }
+  // The road picked on the map: open its owner's group and bring its row into view.
+  useEffect(() => {
+    if (!picked || !network.railroads.has(picked)) return;
+    const g = groupOf(picked).title;
+    if (folded.has(g)) {
+      const n = new Set(folded);
+      n.delete(g);
+      setFoldedState(n);
+    }
+    requestAnimationFrame(() => scroller.current?.querySelector(`[data-road="${picked}"] .trade`)?.scrollIntoView({ block: 'center', inline: 'nearest' }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [picked]);
   const allFolded = groupStats.size > 0 && [...groupStats.keys()].every((t) => folded.has(t));
   let lastGroup = '';
   return (
     <section className="panel share-panel" aria-labelledby="roads-title">
       <div className="panel-head">
         <h2 id="roads-title">The share list</h2>
-        <label className="check small">
-          <input type="checkbox" checked={prefs.heldFirst} onChange={(e) => setPrefs({ ...prefs, heldFirst: e.target.checked })} /> Roads I hold at the top
-        </label>
         <div className="lots" role="group" aria-label="Trade size">
           <span className="label">Lot size</span>
           {LOT_SIZES.map((n) => (
@@ -180,7 +191,7 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
           </button>
         )}
       </div>
-      <div className="table-scroll share-scroll">
+      <div className="table-scroll share-scroll" ref={scroller}>
         <table className="market-table rail-table">
           <thead>
             <tr>
@@ -233,10 +244,10 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
               return (
                 <Fragment key={r.id}>
                   {groupRow}
-                  <tr className={`${selected ? 'selected' : ''}${isOpen ? ' expanded' : ''}`}>
+                  <tr data-road={r.id} className={`${selected ? 'selected' : ''}${isOpen ? ' expanded' : ''}`}>
                     <td className="inst">
                       <button className="expander" aria-expanded={isOpen} aria-label={`${isOpen ? 'Hide' : 'Show'} more on the ${r.short}`} onClick={() => toggle(r.id)}>{isOpen ? '▾' : '▸'}</button>
-                      {g?.title === 'Roads you hold' && <Swatch color={baronColor(network, ctl(r.id))} />}
+                      {g?.title === 'Roads you hold shares in' && <Swatch color={baronColor(network, ctl(r.id))} />}
                       <button className="link inst-name" onClick={() => onSelect({ kind: 'railroad', id: r.id })}>{r.short}</button>
                       <span className="inst-meta">{routeMiles(r)} miles · {c.shares.toLocaleString('en-US')} shares</span>
                     </td>

@@ -4,6 +4,7 @@ import {
 } from '../../sim/rail/politics';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
+import { legislatureAnchor } from './LobbyPanel';
 
 /** The state houses and Congress: their moods, and what it costs to change them. */
 export function LegislaturesPanel({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
@@ -21,7 +22,7 @@ export function LegislaturesPanel({ game, act }: { game: RailGameState; act: (a:
           if (!l) return null;
           const mood = effectiveMood(game, name);
           return (
-            <li key={name} className="legislature">
+            <li key={name} id={legislatureAnchor(name)} className="legislature">
               <div className="project-head">
                 <span><strong>{name}</strong> <span className={mood < 0 ? 'down' : 'quiet'}>· {moodWord(mood)}</span></span>
                 <span className="quiet small">{info.aid ? `aid ${formatDollars(info.aid)} a mile` : ''}</span>

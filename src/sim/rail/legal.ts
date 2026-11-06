@@ -54,12 +54,13 @@ export function statesOf(state: RailGameState, railroad: string): string[] {
 
 /** How far your friends in a state can protect you, from 0 to 1. */
 export function pullIn(state: RailGameState, stateName: string): number {
-  if ((state.legislatures?.[stateName]?.bought ?? 0) > 0) return 1;
+  if ((state.legislatures?.[stateName]?.bought ?? 0) > 0 || (state.judges?.[stateName] ?? 0) > 0) return 1;
   return ((effectiveMood(state, stateName) + 1) / 2) * 0.6;
 }
 
 /** A rival baron runs lines in the state and keeps its judges. */
 export function rivalJudges(state: RailGameState, stateName: string): boolean {
+  if ((state.judges?.[stateName] ?? 0) > 0) return false;
   const { scenario, network } = worldOf(state);
   return Object.entries(state.companies).some(([id, c]) => {
     const b = scenario.barons.find((x) => x.id === c.controller);

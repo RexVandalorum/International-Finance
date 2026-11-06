@@ -16,6 +16,8 @@ import { baronColor, GAUGE_LABEL, type Selection } from './selection';
 import { MergerDesk } from './CorporateDesk';
 import { BondLedger } from './BondLedger';
 import { SHELL_MARKUPS } from '../../sim/rail/building';
+import type { Drawer } from './alerts';
+import type { BuildTab } from './ConstructionMenu';
 
 interface Props {
   network: Network;
@@ -23,13 +25,15 @@ interface Props {
   selection: Selection;
   onSelect: (s: Selection) => void;
   act: (a: RailAction) => void;
+  /** Open one of the drawers on the left at this road. */
+  goTo?: (drawer: Drawer, road: string, tab?: BuildTab) => void;
 }
 
 const SOURCE_LABEL: Record<RevenueSource, string> = { ...FREIGHT_LABEL, local: 'Local traffic' };
 const SOURCES: RevenueSource[] = ['passengers', 'grain', 'livestock', 'coal', 'merchandise', 'local'];
 
 /** The side panel for whatever is picked on the map. */
-export function RailDetail({ network, game, selection, onSelect, act }: Props) {
+export function RailDetail({ network, game, selection, onSelect, act, goTo }: Props) {
   const ctl = (id: string) => game.companies[id]?.controller;
   const [tab, setTab] = useState<RailTab>('overview');
   if (!selection) {
@@ -180,6 +184,19 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
           ]} />
           <RatesLine game={game} railroad={rr.id} network={network} />
           <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="ownership" />
+          {goTo && (
+            <nav className="road-links" aria-label={`Go to the ${rr.short} elsewhere`}>
+              <span className="label">Go to</span>
+              <button className="link" onClick={() => goTo('railroads', rr.id)}>Buy or sell shares</button>
+              {isMine && <button className="link" onClick={() => goTo('construction', rr.id, 'track')}>Build track</button>}
+              {isMine && <button className="link" onClick={() => goTo('construction', rr.id, 'upgrades')}>Line upgrades</button>}
+              {isMine && <button className="link" onClick={() => goTo('construction', rr.id, 'works')}>Infrastructure</button>}
+              {isMine && <button className="link" onClick={() => goTo('construction', rr.id, 'gauge')}>Gauge</button>}
+              <button className="link" onClick={() => goTo('politics', rr.id)}>Politics</button>
+              <button className="link" onClick={() => goTo('markets', rr.id)}>Markets</button>
+              <button className="link" onClick={() => goTo('gazette', rr.id)}>Gazette</button>
+            </nav>
+          )}
         </>
       )}
       {active === 'management' && <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="management" />}

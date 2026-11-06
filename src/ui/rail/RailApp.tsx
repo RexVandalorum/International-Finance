@@ -4,7 +4,7 @@ import { MONTH_NAMES, navigationOpen, networkFor, newRailGame, worldOf, railNetW
 import { formatDate, formatDollars } from '../format';
 import { ClockControls, urgentNews, useClock } from './Clock';
 import { GUARDS_MONTHLY, quashCost, quashProblem, shotChance } from '../../sim/rail/legal';
-import { LOBBY_TIERS, LOBBYIST_NAME, type LobbyTier } from '../../sim/rail/charters';
+import { ChartersPanel, LobbyPanel } from './LobbyPanel';
 import { Sparkline } from '../Sparkline';
 import { RailDetail, Swatch } from './RailDetail';
 import { RailMap, type MapMode } from './RailMap';
@@ -118,6 +118,8 @@ export function RailApp() {
   const [picturesOn, setPicturesOnState] = useState(loadPicturesOn);
   const setPicturesOn = (on: boolean) => { setPicturesOnState(on); savePicturesOn(on); };
   const [pictures, setPictures] = useState<Picture[]>([]);
+  /** The speed the clock ran at before a picture stopped it, to carry on at. */
+  const [resumeSpeed, setResumeSpeed] = useState(0);
   useEffect(() => {
     if (!picturesOn || turn <= picturedTurn()) return;
     markPictured(turn);
@@ -128,6 +130,7 @@ export function RailApp() {
       if (scene && !found.some((f) => f.scene === scene)) found.push({ scene, text: n.text });
     }
     if (found.length) {
+      setResumeSpeed(clock.speed);
       clock.pause();
       setPictures(found.slice(0, 3));
     }
@@ -227,7 +230,7 @@ export function RailApp() {
         })}
       </nav>
       </div>
-      {pictures.length > 0 && <EventPicture pictures={pictures} onNext={() => setPictures((q) => q.slice(1))} picturesOn={picturesOn} setPicturesOn={setPicturesOn} />}
+      {pictures.length > 0 && <EventPicture pictures={pictures} onNext={() => setPictures((q) => q.slice(1))} resumeSpeed={resumeSpeed} onResume={() => { setPictures([]); clock.play(resumeSpeed as typeof clock.speed); }} picturesOn={picturesOn} setPicturesOn={setPicturesOn} />}
       {bios && <Biographies network={network} onClose={() => setBios(false)} />}
       {staffing && (
         <HirePrompt key={staffing} game={game} railroad={staffing} name={network.railroads.get(staffing)!.name} act={act} onDone={() => setToStaff((q) => q.filter((id) => id !== staffing))} />
@@ -263,7 +266,7 @@ export function RailApp() {
         )}
 
         <main className="map-stage">
-          <RailMap fill network={network} selection={selection} route={route} onSelect={onMapSelect} pick={picking ? { road, from: pick.tab === 'track' ? pick.from : pick.city, to: pick.tab === 'track' ? pick.to : '' } : undefined} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} />
+          <RailMap fill network={network} selection={selection} route={route} onSelect={onMapSelect} pick={picking ? { road, from: pick.tab === 'track' ? pick.from : pick.city, to: pick.tab === 'track' ? pick.to : '' } : undefined} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} midMonth={clock.day > 15} />
           <div className="map-chrome top">
             <div className="segmented" role="group" aria-label="Map view">
               <button className={mapMode === 'control' ? 'active' : ''} onClick={() => setMapMode('control')}>Who controls</button>
@@ -278,7 +281,7 @@ export function RailApp() {
         {selection && !(selection.kind === 'railroad' && !network.railroads.has(selection.id)) && (
           <aside className="detail-pane" aria-label="Details">
             <button className="close" aria-label="Close details" onClick={() => setSelection(null)}>×</button>
-            <RailDetail network={network} game={game} selection={selection} onSelect={select} act={act} />
+            <RailDetail network={network} game={game} selection={selection} onSelect={select} act={act} goTo={(d, r, tab) => { if (d === 'construction') setPick({ ...NO_PICK, road: r, tab: tab ?? 'track' }); setDrawer(d); }} />
           </aside>
         )}
       </div>
@@ -329,7 +332,8 @@ function PoliticsDrawer({ network, game, act, controllers, onSelect }: { network
         <p className="quiet small">{effects.length ? `For now, ${effects.join('; ')}.` : 'Your name is good on Wall Street and in the legislatures.'} It fades slowly if you keep your hands clean.</p>
       </section>
       <LegalPanel network={network} game={game} act={act} />
-      <LobbyistPanel game={game} act={act} />
+      <ChartersPanel network={network} game={game} act={act} onSelect={onSelect} />
+      <LobbyPanel network={network} game={game} act={act} />
       <LegislaturesPanel game={game} act={act} />
       <PoolsPanel network={network} game={game} act={act} onSelect={onSelect} />
       <section className="panel">
@@ -476,7 +480,7 @@ function MapKey({ game }: { game: RailGameState }) {
   );
 }
 
-const NEWS_LABEL: Record<RailNews['kind'], string> = { season: 'The season', dividend: 'Dividends', market: 'Trade', report: 'Notes', control: 'The boardroom', building: 'Construction', finance: 'The money market', rivals: 'The barons', pool: 'Pools', event: 'The country', scandal: 'Scandal', politics: 'Politics' };
+const NEWS_LABEL: Record<RailNews['kind'], string> = { season: 'The season', dividend: 'Dividends', market: 'Trade', report: 'Notes', control: 'The boardroom', building: 'Construction', finance: 'The money market', rivals: 'The barons', pool: 'Pools', event: 'The country', scandal: 'Scandal', politics: 'Politics', advice: 'From your officers' };
 
 function RailNewsList({ items }: { items: RailNews[] }) {
   if (!items.length) return <p className="quiet">Nothing of note on the lines this month.</p>;
@@ -492,32 +496,6 @@ function RailNewsList({ items }: { items: RailNews[] }) {
   );
 }
 
-/** A lobbyist on a monthly budget who works every charter you have before a legislature. */
-function LobbyistPanel({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
-  const pending = game.projects.filter((p) => (p.owner ?? PLAYER) === PLAYER && p.stage === 'charter').length;
-  return (
-    <section className="panel lobbyist">
-      <h2>Your lobbyist</h2>
-      <p className="quiet small">
-        {LOBBYIST_NAME} knows every committee room from Albany to Springfield. Give him a budget and he works all your charters each month without being asked.
-        {' '}The more he spends, the more he moves votes, and the likelier a clerk talks.
-      </p>
-      <div className="tier-buttons" role="radiogroup" aria-label="Lobbyist budget">
-        <button role="radio" aria-checked={!game.lobbyist} className={!game.lobbyist ? 'active' : ''} onClick={() => act({ type: 'hireLobbyist', tier: null })}>None</button>
-        {(Object.keys(LOBBY_TIERS) as LobbyTier[]).map((t) => (
-          <button key={t} role="radio" aria-checked={game.lobbyist === t} className={game.lobbyist === t ? 'active' : ''} onClick={() => act({ type: 'hireLobbyist', tier: t })}>
-            {LOBBY_TIERS[t].label}<span className="small">{formatDollars(LOBBY_TIERS[t].monthly)} a month</span>
-          </button>
-        ))}
-      </div>
-      <p className="small">
-        {game.lobbyist
-          ? `${LOBBY_TIERS[game.lobbyist].risk ? `About ${Math.round(LOBBY_TIERS[game.lobbyist].risk * 100)} months in 100 someone is caught.` : 'Dinners and cigars: nothing anyone could object to.'} ${pending ? `Working ${pending} charter${pending === 1 ? '' : 's'} now.` : 'No charters pending; he is paid to wait.'}`
-          : 'You can also work the officials on each charter yourself, from the Construction drawer.'}
-      </p>
-    </section>
-  );
-}
 
 /** Lawsuits, warrants, and the men who might come for you. */
 function LegalPanel({ network, game, act }: { network: ReturnType<typeof worldOf>['network']; game: RailGameState; act: (a: RailAction) => void }) {

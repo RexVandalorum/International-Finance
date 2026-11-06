@@ -8,7 +8,7 @@ import {
 import type { Network } from '../../sim/rail/network';
 import { DARK_ARTS, darkArtProblem } from '../../sim/rail/darkArts';
 import { effectiveMood, moodWord } from '../../sim/rail/politics';
-import { CLAWBACK, CONGRESS_COST, congressProblem, exposureWord, SHELL_BAN_YEARS, SHELL_COST, shellActive, shellProblem } from '../../sim/rail/shell';
+import { clawbackShare, CONGRESS_COST, congressProblem, exposureWord, REPEAT_SEVERITY, shellActive, shellCost, shellProblem, strikesOf } from '../../sim/rail/shell';
 import {
   bankOffers, buildingLeft, floatingDebt, foundingProblem, receivershipLimit, type RailAction, type RailGameState,
 } from '../../sim/rail/railGame';
@@ -393,21 +393,26 @@ export function ShellPanel({ game, act }: { game: RailGameState; act: (a: RailAc
         <>
           {s?.exposed ? (
             <p className="small">
-              {s.name} is finished. {s.inquiry ? `The committee reports in ${s.inquiry} month${s.inquiry === 1 ? '' : 's'}, and will want about ${formatDollars(s.profits * CLAWBACK)} back.` : `It paid you ${formatDollars(s.profits)} before the papers got it.`}
+              {s.name} is finished. {s.inquiry ? `The committee reports in ${s.inquiry} month${s.inquiry === 1 ? '' : 's'}, and will want about ${formatDollars(s.profits * clawbackShare(s))} back.` : `It paid you ${formatDollars(s.profits)} before the papers got it.`}
             </p>
           ) : (
             <p className="quiet small">
               Organize a construction company that you own outright. The railroads you run award it their contracts at a markup, and the margin comes to you instead of their shareholders. If a newspaper gets the books, the shares fall, Congress investigates and you pay back half or more, depending on how greedy you were.
             </p>
           )}
-          {(!s?.closedYear || game.year >= s.closedYear + SHELL_BAN_YEARS) && (
+          {strikesOf(game) > 0 && (
+            <p className="small down">
+              You can organize another behind a straw man, but the papers know your methods now. A new company would draw talk {Math.round(REPEAT_SEVERITY * strikesOf(game) * 100)}% faster, and if it is found out the scandal, the suits and the committee's fines will all be heavier.
+            </p>
+          )}
+          {(
             <>
               <label className="desk-row">
                 <span>Name</span>
                 <input value={name} maxLength={48} placeholder="Crédit Mobilier of America" onChange={(e) => setName(e.target.value)} />
               </label>
               <button className="secondary" disabled={!!problem} onClick={() => { act({ type: 'organizeShell', name }); setName(''); }}>
-                Organize it ({formatDollars(SHELL_COST)})
+                Organize it ({formatDollars(shellCost(game))})
               </button>
               {problem && name && <p className="small down">{problem}</p>}
             </>

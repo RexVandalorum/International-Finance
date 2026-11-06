@@ -17,14 +17,15 @@ import {
   candidates, constructionFactor, executivesMonth, refreshSelf, takePost, takePostProblem, overrule, POST_LABEL, POST_LEVERS, POSTS, runningCostFactor, safetyUpkeep, serviceFactor, SEVERANCE, treasurerDiscount,
   type Executive, type Lever, type Post, type RollingStock, type Safety,
 } from './executives';
-import { CONGRESS_COST, congressProblem, SHELL_COST, shellActive, shellMonth, shellProblem, takeMargin, type Shell } from './shell';
+import { CONGRESS_COST, congressProblem, shellActive, shellCost, strikesOf, shellMonth, shellProblem, takeMargin, type Shell } from './shell';
 import { BOND_INTEREST, operateMonth, type CarriedFlow, type MonthResult } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { campaign, CAMPAIGN_TIERS, campaignProblem, electionsMonth, type Officeholders } from './elections';
 import { AID_PAID, AID_PER_PERSON, townsOnRoute, type Town } from './towns';
 import { orderWork, workProblem, worksBoost, worksCostFactor, worksMonth, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
 import { legalMonth, quash, quashProblem, type LegalState } from './legal';
-import { chartersNeeded, grantCharters, lobbyistMonth, officialProblem, voteCharter, workOfficial, type LobbyTier, type OfficialMove } from './charters';
+import { adviceMonth } from './advice';
+import { chartersNeeded, grantCharters, judgesMonth, lobbyistMonth, officialProblem, orderProblem, placeOrder, voteCharter, workOfficial, type LobbyOrder, type LobbyOrderKind, type LobbyTarget, type LobbyTier, type OfficialMove } from './charters';
 import { bankById, bankOffer, BANKS, RETIRE_PREMIUM, retireBonds, retireProblem, type BankOffer, type BondIssue } from './banks';
 import { buildFlows, FREIGHTS, waterOpen, type Flow, type Rates } from './traffic';
 import type { Freight, Gauge, Railroad, RailScenario } from './types';
@@ -223,8 +224,12 @@ export interface CompanyState {
 }
 
 export interface RailNews {
-  kind: 'season' | 'dividend' | 'market' | 'report' | 'control' | 'building' | 'finance' | 'rivals' | 'pool' | 'event' | 'scandal' | 'politics';
+  kind: 'season' | 'dividend' | 'market' | 'report' | 'control' | 'building' | 'finance' | 'rivals' | 'pool' | 'event' | 'scandal' | 'politics' | 'advice';
   text: string;
+  /** Advice: the drawer where you would act on it. */
+  tab?: 'railroads' | 'construction' | 'politics' | 'markets';
+  /** The road the item is about. */
+  railroad?: string;
 }
 
 export interface RailGameState {
@@ -270,12 +275,22 @@ export interface RailGameState {
   facilities?: Facility[];
   /** Your construction company, once organized. */
   shell?: Shell;
+  /** When each officer last wrote, and each piece of advice was last given, as year * 12 + month. */
+  advised?: Record<string, number>;
+  /** Your construction companies the papers exposed before the present one. */
+  pastShells?: Shell[];
   /** The state legislatures and Congress. */
   legislatures: Record<string, Legislature>;
   /** States each railroad holds a charter in, beyond those it already runs in. */
   charters?: Record<string, string[]>;
   /** Your lobbyist's budget, if you keep one. */
   lobbyist?: LobbyTier;
+  /** The states he works and how hard. Unset, he works the states your charters need. */
+  lobbyPlan?: LobbyTarget[];
+  /** Errands paid for and not yet run. */
+  lobbyOrders?: LobbyOrder[];
+  /** States whose judges you own, and for how many more months. */
+  judges?: Record<string, number>;
   /** Lawsuits and warrants against you. */
   legal?: LegalState;
   /** Shot by an enemy: the game ended with your death. */
@@ -337,6 +352,8 @@ export type RailAction =
   | { type: 'found'; name: string; capital: number; home?: string }
   | { type: 'workOfficial'; project: string; official: string; move: OfficialMove }
   | { type: 'hireLobbyist'; tier: LobbyTier | null }
+  | { type: 'lobbyPlan'; plan: LobbyTarget[] | null }
+  | { type: 'lobbyOrder'; kind: LobbyOrderKind; state: string; project?: string }
   | { type: 'quashWarrant'; state: string }
   | { type: 'hireGuards'; on: boolean }
   | { type: 'campaign'; legislature: string; share: number }
@@ -1069,6 +1086,19 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       (next.legal ??= { suits: [], warrants: [] }).guards = action.on;
       return next;
     }
+    case 'lobbyPlan': {
+      const next = structuredClone(state);
+      if (action.plan) next.lobbyPlan = action.plan.filter((t, i, a) => a.findIndex((x) => x.state === t.state) === i);
+      else delete next.lobbyPlan;
+      return next;
+    }
+    case 'lobbyOrder': {
+      const o = { kind: action.kind, state: action.state, ...(action.project ? { project: action.project } : {}) };
+      if (orderProblem(state, o)) return state;
+      const next = structuredClone(state);
+      placeOrder(next, o);
+      return next;
+    }
     case 'hireLobbyist': {
       if (action.tier === (state.lobbyist ?? null)) return state;
       const next = structuredClone(state);
@@ -1131,8 +1161,10 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
     case 'organizeShell': {
       if (shellProblem(state, action.name)) return state;
       const next = structuredClone(state);
-      next.cash -= SHELL_COST;
-      next.shell = { name: action.name.trim().slice(0, 48), founded: state.year, profits: 0, skimmed: {}, exposure: 0, congress: false };
+      const strikes = strikesOf(state);
+      next.cash -= shellCost(state);
+      if (next.shell) (next.pastShells ??= []).push(next.shell);
+      next.shell = { name: action.name.trim().slice(0, 48), founded: state.year, profits: 0, skimmed: {}, exposure: 0, congress: false, ...(strikes ? { strikes } : {}) };
       return next;
     }
     case 'shellCongress': {
@@ -1261,12 +1293,14 @@ function endTurn(state: RailGameState): RailGameState {
   const rng = new Rng(next.rngState);
   const news: RailNews[] = [];
   executivesMonth(next, Object.fromEntries(worldOf(next).scenario.railroads.map((r) => [r.id, r.short])), next.news);
+  adviceMonth(next, next.news);
   politicsMonth(next, next.news);
   electionsMonth(next, rng, news);
   operate(next, rng);
   timeline(next, news);
   accidents(next, rng, news);
   lobbyistMonth(next, rng, news);
+  judgesMonth(next);
   buildLines(next, rng, news);
   worksMonth(next, news);
   regaugeMonth(next, news);
