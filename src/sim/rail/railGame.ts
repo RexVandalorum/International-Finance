@@ -14,7 +14,7 @@ import { applyDarkArt, COOK_FACTOR, notorietyPremium, reckoning, rivalTricks, ty
 import { accidents, strikeEffect, timeline, WAGE_CUT_SAVING } from './events';
 import { aidFor, applyPolitics, LEGISLATURES, newLegislatures, politicsMonth, rateCap, TARIFF_FACTOR, type Legislature, type Tariff } from './politics';
 import {
-  candidates, constructionFactor, executivesMonth, overrule, POST_LABEL, POST_LEVERS, POSTS, runningCostFactor, safetyUpkeep, serviceFactor, SEVERANCE, treasurerDiscount,
+  candidates, constructionFactor, executivesMonth, refreshSelf, takePost, takePostProblem, overrule, POST_LABEL, POST_LEVERS, POSTS, runningCostFactor, safetyUpkeep, serviceFactor, SEVERANCE, treasurerDiscount,
   type Executive, type Lever, type Post, type RollingStock, type Safety,
 } from './executives';
 import { CONGRESS_COST, congressProblem, SHELL_COST, shellActive, shellMonth, shellProblem, takeMargin, type Shell } from './shell';
@@ -222,6 +222,8 @@ export interface RailNews {
 export interface RailGameState {
   scenarioId: string;
   seed: number;
+  /** Months you have held each kind of post yourself. */
+  experience?: Partial<Record<Post, number>>;
   year: number;
   month: number;
   rngState: number;
@@ -308,6 +310,7 @@ export type RailAction =
   | { type: 'setStock'; railroad: string; stock: RollingStock }
   | { type: 'setSafety'; railroad: string; safety: Safety }
   | { type: 'hire'; railroad: string; post: Post; candidate: number }
+  | { type: 'takePost'; railroad: string; post: Post }
   | { type: 'fire'; railroad: string; post: Post }
   | { type: 'handBack'; railroad: string; lever: Lever }
   | { type: 'shellCongress' }
@@ -982,9 +985,17 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       if (!e || !canManage(state, action.railroad)) return state;
       const next = structuredClone(state);
       const nc = next.companies[action.railroad]!;
-      nc.treasury -= e.salary * SEVERANCE;
+      if (!e.self) nc.treasury -= e.salary * SEVERANCE;
       delete nc.execs![action.post];
       nc.overrides = (nc.overrides ?? []).filter((l) => !POST_LEVERS[action.post].includes(l));
+      if (e.self) refreshSelf(next);
+      return next;
+    }
+    case 'takePost': {
+      if (takePostProblem(state, action.railroad, action.post)) return state;
+      const next = structuredClone(state);
+      takePost(next, action.railroad, action.post);
+      next.news.push({ kind: 'control', text: `You name yourself ${POST_LABEL[action.post].toLowerCase()} of the ${worldOf(state).network.railroads.get(action.railroad)!.short}.` });
       return next;
     }
     case 'handBack': {

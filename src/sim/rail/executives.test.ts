@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { candidates, leverHolder, PATIENCE, SAFETY, STOCK } from './executives';
+import { attention, candidates, learnedSkill, leverHolder, MAX_POSTS, PATIENCE, POSTS, postsHeld, SAFETY, SELF_FULL, STOCK, takePostProblem, type Post } from './executives';
 import { bondTerms, newRailGame, railStep, type RailGameState } from './railGame';
 import { PLAYER } from './control';
 
@@ -96,5 +96,59 @@ describe('executives and levers', () => {
     const before = bondTerms(g, 'harlem', 200_000);
     const after = bondTerms(hired, 'harlem', 200_000);
     if (before && after) expect(after.rate).toBeLessThan(before.rate);
+  });
+});
+
+const ID = 'harlem';
+const mine = () => {
+  const g = running();
+  g.holdings[ID] = Math.ceil(g.companies[ID]!.shares * 0.6);
+  return g;
+};
+const take = (g: RailGameState, post: Post, railroad = ID) => railStep(g, { type: 'takePost', railroad, post });
+
+describe('taking a post yourself', () => {
+  it('pays you the salary from the treasury and leaves the levers to you', () => {
+    const g = take(mine(), 'president');
+    const c = g.companies[ID]!;
+    expect(c.execs?.president?.self).toBe(true);
+    expect(leverHolder(c, 'rates')).toBeNull();
+    const before = g.cash;
+    const after = railStep(g, { type: 'setRates', railroad: ID, index: 1.1 });
+    expect(after.companies[ID]!.execs?.president).toBeDefined();
+    const ran = run(after, 1);
+    expect(ran.cash).toBeGreaterThan(before);
+    expect(ran.companies[ID]!.rateIndex).toBeCloseTo(1.1);
+  });
+
+  it('gets better with months in the job', () => {
+    const g = take(mine(), 'superintendent');
+    const start = g.companies[ID]!.execs!.superintendent!.skill;
+    const later = run(g, 24);
+    expect(later.experience?.superintendent).toBe(24);
+    expect(later.companies[ID]!.execs!.superintendent!.skill).toBeGreaterThan(start);
+    expect(learnedSkill(later, 'superintendent')).toBeLessThanOrEqual(0.85);
+  });
+
+  it('spreads thin past three posts and stops at six', () => {
+    let g = mine();
+    for (const p of POSTS) g = take(g, p);
+    expect(postsHeld(g)).toHaveLength(5);
+    expect(attention(5)).toBeCloseTo(SELF_FULL / 5);
+    expect(g.companies[ID]!.execs!.president!.skill).toBeLessThan(learnedSkill(g, 'president'));
+    const other = Object.keys(g.companies).find((id) => id !== ID)!;
+    g = structuredClone(g);
+    g.companies[other]!.controller = PLAYER;
+    g = take(g, 'president', other);
+    expect(postsHeld(g)).toHaveLength(MAX_POSTS);
+    expect(takePostProblem(g, other, 'engineer')).toMatch(/Give one up/);
+  });
+
+  it('steps down without severance, and blocks hiring while you hold the post', () => {
+    const g = take(mine(), 'engineer');
+    expect(railStep(g, { type: 'hire', railroad: ID, post: 'engineer', candidate: 0 })).toBe(g);
+    const down = railStep(g, { type: 'fire', railroad: ID, post: 'engineer' });
+    expect(down.companies[ID]!.execs?.engineer).toBeUndefined();
+    expect(down.companies[ID]!.treasury).toBe(g.companies[ID]!.treasury);
   });
 });
