@@ -109,6 +109,12 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
       const d = Number(held(b.id) > 0) - Number(held(a.id) > 0);
       if (d) return d;
     }
+    // Every road stays under its owner; the chosen column sorts within.
+    if (!(prefs.heldFirst && held(a.id) > 0)) {
+      const o = ownerOrder(a.id) - ownerOrder(b.id);
+      if (o) return o;
+    }
+    if (prefs.key === 'owner') return a.short.localeCompare(b.short);
     const va = value(a);
     const vb = value(b);
     const d = typeof va === 'string' ? va.localeCompare(vb as string) : va - (vb as number);
@@ -117,7 +123,6 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
 
   const groupOf = (id: string) => {
     if (prefs.heldFirst && held(id) > 0) return { title: 'Roads you hold', color: PLAYER_COLOR };
-    if (prefs.key !== 'owner') return null;
     const c = ctl(id);
     if (c === 'player') return { title: 'Your lines', color: PLAYER_COLOR };
     const b = network.scenario.barons.find((x) => x.id === c);
@@ -231,7 +236,7 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
                   <tr className={`${selected ? 'selected' : ''}${isOpen ? ' expanded' : ''}`}>
                     <td className="inst">
                       <button className="expander" aria-expanded={isOpen} aria-label={`${isOpen ? 'Hide' : 'Show'} more on the ${r.short}`} onClick={() => toggle(r.id)}>{isOpen ? '▾' : '▸'}</button>
-                      {!g && <Swatch color={baronColor(network, ctl(r.id))} />}
+                      {g?.title === 'Roads you hold' && <Swatch color={baronColor(network, ctl(r.id))} />}
                       <button className="link inst-name" onClick={() => onSelect({ kind: 'railroad', id: r.id })}>{r.short}</button>
                       <span className="inst-meta">{routeMiles(r)} miles · {c.shares.toLocaleString('en-US')} shares</span>
                     </td>
