@@ -9,7 +9,7 @@ import { BuildDesk, FinanceDesk } from './FinanceDesk';
 import { BackRoom } from './BackRoom';
 import { DARK_ARTS } from '../../sim/rail/darkArts';
 import {
-  candidates, leverHolder, POST_DUTY, POST_LABEL, POSTS, SAFETY, SEVERANCE, STOCK, temperText,
+  attention, candidates, learnedSkill, leverHolder, MAX_POSTS, POST_DUTY, POST_LABEL, POSTS, postsHeld, SAFETY, SELF_FULL, SELF_SALARY, SEVERANCE, STOCK, takePostProblem, temperText,
   type Lever, type Post, type RollingStock, type Safety,
 } from '../../sim/rail/executives';
 import { baronColor, PLAYER_COLOR } from './selection';
@@ -156,13 +156,14 @@ function Executives({ game, railroad, act }: { game: RailGameState; railroad: st
   return (
     <div className="executives">
       <h3>Officers</h3>
-      <p className="quiet small">You run every post yourself until you hire someone. An officer runs their post's levers by their own lights and adds what they are good at. Overrule one too often and they resign.</p>
+      <p className="quiet small">A vacant post's levers are yours to set, but no one brings any skill to it. Hire an officer and he runs the levers by his own lights and adds what he is good at; overrule him too often and he resigns. Or take the post yourself: you draw the salary, keep the levers, and get better at the job with every month in it.</p>
       <ul className="plain">
         {POSTS.map((post) => <PostRow key={post} game={game} railroad={railroad} post={post} act={act} />)}
       </ul>
       {c.execs && Object.keys(c.execs).length > 0 && (
         <p className="quiet small">Salaries: {formatDollars(Object.values(c.execs).reduce((s, e) => s + e.salary, 0))} a year, paid by the company.</p>
       )}
+      <SelfNote game={game} />
     </div>
   );
 }
@@ -170,9 +171,33 @@ function Executives({ game, railroad, act }: { game: RailGameState; railroad: st
 const skillWord = (s: number) => (s >= 0.8 ? 'first rate' : s >= 0.6 ? 'able' : s >= 0.45 ? 'middling' : 'green');
 const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 
+function SelfNote({ game }: { game: RailGameState }) {
+  const held = postsHeld(game).length;
+  if (held === 0) return null;
+  const a = attention(held);
+  return (
+    <p className="small">
+      You hold {held} post{held === 1 ? '' : 's'} across your roads{held >= MAX_POSTS ? ', as many as you can' : ''}.
+      {a < 1 ? <span className="down"> Your attention is spread thin: you bring {Math.round(a * 100)}% of your skill to each.</span> : held === SELF_FULL ? ' One more and your attention starts to spread thin.' : ''}
+    </p>
+  );
+}
+
 function PostRow({ game, railroad, post, act }: { game: RailGameState; railroad: string; post: Post; act: (a: RailAction) => void }) {
   const c = game.companies[railroad]!;
   const e = c.execs?.[post];
+  if (e?.self) {
+    const learned = learnedSkill(game, post);
+    return (
+      <li className="post">
+        <div className="project-head">
+          <span><strong>{POST_LABEL[post]}:</strong> you</span>
+          <button className="link small" onClick={() => act({ type: 'fire', railroad, post })}>Step down</button>
+        </div>
+        <p className="quiet small">{cap(skillWord(e.skill))}{skillWord(e.skill) !== skillWord(learned) ? ` (${skillWord(learned)} with your full attention)` : ''}, drawing {formatDollars(e.salary)} a year. {(game.experience?.[post] ?? 0)} months in the job.</p>
+      </li>
+    );
+  }
   if (e) {
     return (
       <li className="post">
@@ -187,8 +212,12 @@ function PostRow({ game, railroad, post, act }: { game: RailGameState; railroad:
   return (
     <li className="post">
       <details>
-        <summary><strong>{POST_LABEL[post]}:</strong> <span className="quiet">you</span></summary>
+        <summary><strong>{POST_LABEL[post]}:</strong> <span className="quiet">vacant</span></summary>
         <p className="quiet small">{POST_DUTY[post]}</p>
+        <div className="pool-actions">
+          <button className="link small" disabled={!!takePostProblem(game, railroad, post)} title={takePostProblem(game, railroad, post) ?? undefined} onClick={() => act({ type: 'takePost', railroad, post })}>Take it yourself</button>
+          <span className="quiet small">{formatDollars(SELF_SALARY[post])} a year; you would start {skillWord(learnedSkill(game, post) * attention(postsHeld(game).length + 1))}</span>
+        </div>
         <ul className="plain candidates">
           {candidates(game, railroad, post).map((k, i) => (
             <li key={i}>

@@ -79,9 +79,69 @@ export interface Executive {
   /** Overrules they will take before resigning. */
   patience: number;
   hired: number;
+  /** You hold the post yourself. */
+  self?: boolean;
 }
 
 export const PATIENCE = 3;
+
+// Taking a post yourself. You set its levers as you always could, but now you
+// draw the salary and add what you have learned: a green hand at first, better
+// with every month in the job. You can hold only so many posts before your
+// attention is spread thin.
+
+export const SELF_NAME = 'You';
+/** Posts you can hold before your attention spreads thin. */
+export const SELF_FULL = 3;
+/** Most posts you can hold at once, across all your roads. */
+export const MAX_POSTS = 6;
+export const SELF_SALARY: Record<Post, number> = { president: 10_000, superintendent: 6_000, engineer: 6_000, treasurer: 5_000, counsel: 5_000 };
+/** Months in a post to learn it fully. */
+const LEARNING_MONTHS = 60;
+
+/** Your own skill at a post, from the months you have held it anywhere. */
+export function learnedSkill(state: RailGameState, post: Post): number {
+  return 0.35 + 0.5 * Math.min(1, (state.experience?.[post] ?? 0) / LEARNING_MONTHS);
+}
+
+export function postsHeld(state: RailGameState): { railroad: string; post: Post }[] {
+  const out: { railroad: string; post: Post }[] = [];
+  for (const [railroad, c] of Object.entries(state.companies)) {
+    if (c.controller !== PLAYER) continue;
+    for (const e of Object.values(c.execs ?? {})) if (e?.self) out.push({ railroad, post: e.post });
+  }
+  return out;
+}
+
+/** How much of your skill you bring to each post, with this many held. */
+export function attention(held: number): number {
+  return held <= SELF_FULL ? 1 : SELF_FULL / held;
+}
+
+/** Bring every post you hold up to date with what you know and how thin you are spread. Mutates the state. */
+export function refreshSelf(state: RailGameState): void {
+  const held = postsHeld(state);
+  const a = attention(held.length);
+  for (const { railroad, post } of held) state.companies[railroad]!.execs![post]!.skill = Math.round(learnedSkill(state, post) * a * 100) / 100;
+}
+
+export function takePostProblem(state: RailGameState, railroad: string, post: Post): string | null {
+  const c = state.companies[railroad];
+  if (!c || c.controller !== PLAYER || c.receivership > 0 || !POSTS.includes(post)) return 'You do not run this road.';
+  const e = c.execs?.[post];
+  if (e?.self) return 'You hold it already.';
+  if (e) return `${e.name} holds the post. Dismiss him first.`;
+  if (postsHeld(state).length >= MAX_POSTS) return `You hold ${MAX_POSTS} posts already. Give one up first.`;
+  return null;
+}
+
+/** Name yourself to a post. Mutates the state; the caller checks takePostProblem first. */
+export function takePost(state: RailGameState, railroad: string, post: Post): void {
+  const c = state.companies[railroad]!;
+  c.execs = { ...c.execs, [post]: { name: SELF_NAME, post, temper: 'self', skill: 0, salary: SELF_SALARY[post], patience: PATIENCE, hired: state.year, self: true } };
+  c.overrides = (c.overrides ?? []).filter((l) => !POST_LEVERS[post].includes(l));
+  refreshSelf(state);
+}
 /** A fired executive is paid this share of a year's salary. */
 export const SEVERANCE = 0.5;
 
@@ -133,7 +193,7 @@ export function postFor(lever: Lever): Post {
 /** Who runs a lever now: the executive's name, or null if you do. */
 export function leverHolder(c: CompanyState, lever: Lever): Executive | null {
   const e = executive(c, postFor(lever));
-  return e && !(c.overrides ?? []).includes(lever) ? e : null;
+  return e && !e.self && !(c.overrides ?? []).includes(lever) ? e : null;
 }
 
 const skillOf = (c: CompanyState, post: Post) => executive(c, post)?.skill ?? 0;
@@ -182,7 +242,7 @@ export function counselFactor(state: RailGameState): number {
 /** You have set a lever yourself: if someone holds it, they take it badly. Mutates the company. Returns their name if they resign. */
 export function overrule(c: CompanyState, lever: Lever): string | null {
   const e = executive(c, postFor(lever));
-  if (!e) return null;
+  if (!e || e.self) return null;
   const overrides = c.overrides ?? [];
   if (overrides.includes(lever)) return null;
   c.overrides = [...overrides, lever];
@@ -204,7 +264,8 @@ export function executivesMonth(state: RailGameState, names: Record<string, stri
     }
     for (const e of Object.values(c.execs)) {
       c.treasury -= e.salary / 12;
-      if (state.month === 1) e.patience = Math.min(PATIENCE, e.patience + 1);
+      if (e.self) state.cash += e.salary / 12;
+      else if (state.month === 1) e.patience = Math.min(PATIENCE, e.patience + 1);
     }
     const run = (lever: Lever) => !!leverHolder(c, lever);
     const pres = c.execs.president;
@@ -234,4 +295,7 @@ export function executivesMonth(state: RailGameState, names: Record<string, stri
       if (run('safety')) c.safety = t.safety;
     }
   }
+  const kinds = new Set(postsHeld(state).map((h) => h.post));
+  for (const post of kinds) (state.experience ??= {})[post] = (state.experience?.[post] ?? 0) + 1;
+  refreshSelf(state);
 }
