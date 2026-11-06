@@ -443,3 +443,5 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 
 .state-label { font-size: 10px; letter-spacing: 0.35em; text-transform: uppercase; fill: var(--ink); opacity: 0.35; pointer-events: none; }
 .place-label { paint-order: stroke; stroke: var(--land); stroke-width: 2px; stroke-linejoin: round; }
+.legal .warrants li, .legal .suits li { padding: 5px 0; border-top: 1px dotted var(--rule); }
+.legal .check { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
