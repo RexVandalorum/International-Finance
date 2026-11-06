@@ -29,6 +29,9 @@ export const TRIGGERS: AlertTrigger[] = [
   { id: 'market', drawer: 'markets', label: 'Stock market moves', on: true, test: (n) => n.kind === 'market' },
   { id: 'finance', drawer: 'markets', label: 'Bond issues and bankers', on: false, test: (n) => n.kind === 'finance' },
   { id: 'season', drawer: 'markets', label: 'Ice and the shipping season', on: false, test: (n) => n.kind === 'season' },
+  { id: 'advice-railroads', drawer: 'railroads', label: 'Advice from your officers', on: true, test: (n) => n.kind === 'advice' && n.tab === 'railroads' },
+  { id: 'advice-construction', drawer: 'construction', label: 'Advice from your engineers and superintendents', on: true, test: (n) => n.kind === 'advice' && n.tab === 'construction' },
+  { id: 'advice-politics', drawer: 'politics', label: 'Advice from counsel', on: true, test: (n) => n.kind === 'advice' && n.tab === 'politics' },
   { id: 'news', drawer: 'gazette', label: 'Any news at all', on: true, test: () => true },
 ];
 

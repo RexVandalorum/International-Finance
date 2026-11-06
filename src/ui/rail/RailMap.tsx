@@ -1,4 +1,5 @@
 import { placeKind } from '../../sim/rail/towns';
+import { buildPace, type BuildSpec } from '../../sim/rail/building';
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent } from 'react';
 import type { Network } from '../../sim/rail/network';
 import type { City, Route } from '../../sim/rail/types';
@@ -40,7 +41,9 @@ interface Props {
   density?: Record<string, number>;
   controllers?: Controllers;
   /** Lines being chartered or built, drawn as dashes. */
-  projects?: { id: string; owner?: string; from: string; to: string; stage: 'charter' | 'building'; spent: number; cost: number }[];
+  projects?: { id: string; owner?: string; from: string; to: string; stage: 'charter' | 'building'; spent: number; cost: number; miles: number; spec?: BuildSpec }[];
+  /** Past the middle of the month: draw half a month more of each line's progress. */
+  midMonth?: boolean;
   /** Fill the container, with zoom and pan. */
   fill?: boolean;
   /** Picking cities for the construction drawer: the road, and the cities picked so far. */
@@ -82,7 +85,7 @@ interface DrawnSegment {
 }
 
 /** A period railroad map of the network: water, track coloured by who controls it, and cities. */
-export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false, pick }: Props) {
+export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false, pick, midMonth = false }: Props) {
   const [view, setView] = useState<View>(FULL);
   const svgRef = useRef<SVGSVGElement>(null);
   // The screen's shape, so the view can match it and fill it with map.
@@ -278,7 +281,8 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
           const b = network.cities.get(p.to)!;
           const [ax, ay] = project(a.lon, a.lat);
           const [bx, by] = project(b.lon, b.lat);
-          const done = p.stage === 'building' ? p.spent / p.cost : 0;
+          const pace = (p.cost * buildPace(p.spec)) / p.miles;
+          const done = p.stage === 'building' ? Math.min(1, (p.spent + (midMonth ? pace / 2 : 0)) / p.cost) : 0;
           const ink = baronColor(network, p.owner ?? 'player');
           return (
             <g key={p.id} className="project-line">
@@ -411,19 +415,52 @@ function townsOnTheWay(ax: number, ay: number, bx: number, by: number, places: S
 }
 
 /** A curve through the points, Catmull-Rom style, so track bends instead of zigzagging. */
-export function smoothPath(pts: [number, number][]): string {
+export function smoothPath(raw: [number, number][]): string {
   const f = (n: number) => n.toFixed(1);
-  if (pts.length < 3) return pts.map(([x, y], i) => `${i ? 'L' : 'M'}${f(x)},${f(y)}`).join('');
-  let d = `M${f(pts[0]![0])},${f(pts[0]![1])}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[Math.max(0, i - 1)]!;
-    const p1 = pts[i]!;
-    const p2 = pts[i + 1]!;
-    const p3 = pts[Math.min(pts.length - 1, i + 2)]!;
-    const c1: [number, number] = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-    const c2: [number, number] = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
-    d += `C${f(c1[0])},${f(c1[1])} ${f(c2[0])},${f(c2[1])} ${f(p2[0])},${f(p2[1])}`;
+  // Drop any point the line would have to double back or kink to reach:
+  // a railroad bends gently, so a town well off the run of the line is passed by.
+  const pts = [...raw];
+  for (let changed = true; changed && pts.length > 2; ) {
+    changed = false;
+    let worst = -1;
+    let worstTurn = MAX_TURN;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const t = turnAt(pts[i - 1]!, pts[i]!, pts[i + 1]!);
+      if (t > worstTurn) {
+        worstTurn = t;
+        worst = i;
+      }
+    }
+    if (worst > 0) {
+      pts.splice(worst, 1);
+      changed = true;
+    }
   }
+  // Round what's left with corner cutting, keeping the ends on their stations.
+  let line = pts;
+  for (let k = 0; k < 3 && line.length > 2; k++) {
+    const next: [number, number][] = [line[0]!];
+    for (let i = 0; i < line.length - 1; i++) {
+      const [x0, y0] = line[i]!;
+      const [x1, y1] = line[i + 1]!;
+      if (i > 0) next.push([x0 * 0.75 + x1 * 0.25, y0 * 0.75 + y1 * 0.25]);
+      if (i < line.length - 2) next.push([x0 * 0.25 + x1 * 0.75, y0 * 0.25 + y1 * 0.75]);
+    }
+    next.push(line.at(-1)!);
+    line = next;
+  }
+  return line.map(([x, y], i) => `${i ? 'L' : 'M'}${f(x)},${f(y)}`).join('');
+}
+
+/** The sharpest turn a line may make at a town on the way, in radians. */
+const MAX_TURN = 0.75;
+
+/** How far the direction changes at b, going from a through b to c. */
+function turnAt(a: [number, number], b: [number, number], c: [number, number]): number {
+  const d1 = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  const d2 = Math.atan2(c[1] - b[1], c[0] - b[0]);
+  let d = Math.abs(d2 - d1);
+  if (d > Math.PI) d = 2 * Math.PI - d;
   return d;
 }
 

@@ -104,7 +104,7 @@ export function useClock(opts: { year: number; month: number; finished: boolean;
     };
   });
 
-  return { speed, day: Math.min(day, days), days, play, toggle, pause: () => setSpeed(0), autoPause, setAutoPause };
+  return { speed, lastSpeed, day: Math.min(day, days), days, play, toggle, pause: () => setSpeed(0), autoPause, setAutoPause };
 }
 
 export type ClockState = ReturnType<typeof useClock>;
