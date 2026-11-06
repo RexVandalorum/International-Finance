@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type PointerEvent, type WheelEvent } from 'react';
 import type { Network } from '../../sim/rail/network';
 import type { City, Route } from '../../sim/rail/types';
-import { BOUNDS, LABELS, LAKES, MINOR_RIVERS, MOUNTAINS, PLACES, PRAIRIE, RIVERS, SEAS, WOODS } from './geography';
+import { BOUNDS, LABELS, LAKES, MINOR_RIVERS, MOUNTAINS, PLACES, PRAIRIE, RIVERS, SEAS, STATE_LINES, STATE_NAMES, VILLAGES, WOODS } from './geography';
 import { baronColor, type Controllers, type Selection } from './selection';
 
 const WIDTH = 1100;
@@ -119,14 +119,12 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
     drag.current = null;
   };
   const ctl = (id: string) => controllers?.[id] ?? network.railroads.get(id)?.baron;
-  const segments = useMemo(() => layoutSegments(network), [network]);
-  const places = useMemo(() => {
-    const stations = [...network.cities.values()].map((c) => project(c.lon, c.lat));
-    return PLACES.map((p) => {
-      const [x, y] = project(...p.at);
-      return { name: p.name, x, y };
-    }).filter((p) => stations.every(([x, y]) => Math.hypot(x - p.x, y - p.y) > 22));
-  }, [network]);
+  const segments = useMemo(() => layoutSegments(network, smallPlaces(network)), [network]);
+  const places = useMemo(() => smallPlaces(network), [network]);
+  // Towns show at one zoom in, villages further in.
+  const zoom = fill ? WIDTH / view.w : 1;
+  const shown = places.filter((p) => zoom >= (p.tier === 1 ? 1.35 : 2.4));
+  const ink = Math.min(1, 1.6 / zoom);
   const routeKeys = useMemo(() => {
     const keys = new Set<string>();
     for (const leg of route?.legs ?? []) {
@@ -211,13 +209,12 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
         return <text key={w.name} x={x} y={y} className="water-label" textAnchor="middle">{w.name}</text>;
       })}
 
-      <g className="places" pointerEvents="none">
-        {places.map((p) => (
-          <g key={p.name}>
-            <circle cx={p.x} cy={p.y} r="1.6" fill="var(--ink)" opacity="0.6" />
-            <text x={p.x + 4} y={p.y + 3} className="place-label">{p.name}</text>
-          </g>
-        ))}
+      <g className="state-lines" pointerEvents="none">
+        {STATE_LINES.map((l, i) => <path key={i} d={path(l, false)} fill="none" stroke="var(--ink)" strokeWidth="0.9" strokeDasharray="6 2 1.5 2" opacity="0.45" />)}
+        {STATE_NAMES.map((s) => {
+          const [x, y] = project(...s.at);
+          return <text key={s.name} x={x} y={y} className="state-label" textAnchor="middle">{s.name}</text>;
+        })}
       </g>
 
       <g className="track">
@@ -266,6 +263,14 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
         })}
       </g>
 
+      <g className="places" pointerEvents="none">
+        {shown.map((p) => (
+          <g key={`${p.name}${p.x}`}>
+            <circle cx={p.x} cy={p.y} r={(p.tier === 1 ? 1.6 : 1.1) * ink} fill="var(--ink)" opacity="0.6" />
+            <text x={p.x + 3.5 * ink} y={p.y + 2.5 * ink} className="place-label" style={{ fontSize: `${(p.tier === 1 ? 8.5 : 7) * ink}px` }}>{p.name}</text>
+          </g>
+        ))}
+      </g>
       <g className="cities">
         {network.scenario.cities.map((c) => {
           const [x, y] = project(c.lon, c.lat);
@@ -278,6 +283,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
             <g
               key={c.id}
               className={`city${selected ? ' selected' : ''}`}
+              transform={ink < 1 ? `translate(${x} ${y}) scale(${ink}) translate(${-x} ${-y})` : undefined}
               role="button"
               tabIndex={0}
               aria-label={`${c.name}, ${c.state}`}
@@ -321,8 +327,45 @@ function routeKeysHas(keys: Set<string>, railroad: string) {
 
 const pairKey = (a: string, b: string) => (a < b ? `${a}~${b}` : `${b}~${a}`);
 
-/** Straight track between cities, with lines that share a corridor drawn side by side. */
-function layoutSegments(network: Network): DrawnSegment[] {
+interface SmallPlace { name: string; x: number; y: number; tier: 1 | 2 }
+
+/** Towns and villages that are not stations, kept clear of the stations themselves. */
+function smallPlaces(network: Network): SmallPlace[] {
+  const stations = [...network.cities.values()].map((c) => project(c.lon, c.lat));
+  const all = [...PLACES.map((p) => ({ ...p, tier: 1 as const })), ...VILLAGES.map((p) => ({ ...p, tier: 2 as const }))];
+  const out: SmallPlace[] = [];
+  for (const p of all) {
+    const [x, y] = project(...p.at);
+    if (stations.some(([sx, sy]) => Math.hypot(sx - x, sy - y) < 10)) continue;
+    if (out.some((o) => Math.hypot(o.x - x, o.y - y) < 4)) continue;
+    out.push({ name: p.name, x, y, tier: p.tier });
+  }
+  return out;
+}
+
+/** Towns close enough to the straight line between two stations that the track would run through them, in order. */
+function townsOnTheWay(ax: number, ay: number, bx: number, by: number, places: SmallPlace[]): [number, number][] {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len2 = dx * dx + dy * dy;
+  const len = Math.sqrt(len2);
+  if (len < 30) return [];
+  const limit = Math.min(12, Math.max(5, len * 0.07));
+  return places
+    .map((p) => {
+      const t = ((p.x - ax) * dx + (p.y - ay) * dy) / len2;
+      const d = Math.abs((p.x - ax) * dy - (p.y - ay) * dx) / len;
+      return { p, t, d };
+    })
+    .filter(({ t, d }) => t > 0.06 && t < 0.94 && d < limit)
+    .sort((a, b) => a.t - b.t)
+    .filter((c, i, arr) => i === 0 || c.t - arr[i - 1]!.t > 0.05)
+    .slice(0, 8)
+    .map(({ p }) => [p.x, p.y]);
+}
+
+/** Track between cities, through the towns on the way, with lines that share a corridor drawn side by side. */
+function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] {
   const byPair = new Map<string, { railroad: string; baron?: string; gauge: string; double: boolean; from: string; to: string; via?: [number, number][] }[]>();
   for (const r of network.scenario.railroads) {
     for (const s of r.segments) {
@@ -344,10 +387,12 @@ function layoutSegments(network: Network): DrawnSegment[] {
       const off = (i - (list.length - 1) / 2) * 7;
       const start = network.cities.get(s.from)!;
       const end = network.cities.get(s.to)!;
+      const [sx, sy] = project(start.lon, start.lat);
+      const [ex, ey] = project(end.lon, end.lat);
       const pts: [number, number][] = [
-        project(start.lon, start.lat),
-        ...(s.via ?? []).map(([lon, lat]) => project(lon, lat)),
-        project(end.lon, end.lat),
+        [sx, sy],
+        ...(s.via?.length ? s.via.map(([lon, lat]) => project(lon, lat)) : townsOnTheWay(sx, sy, ex, ey, places)),
+        [ex, ey],
       ];
       out.push({
         key: `${s.railroad}|${k}`, railroad: s.railroad, baron: s.baron, gauge: s.gauge, double: s.double,

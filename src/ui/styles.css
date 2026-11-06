@@ -440,3 +440,6 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .tier-buttons button:last-child { border-right: 0; }
 .tier-buttons button .small { font-size: 10px; opacity: 0.75; }
 .tier-buttons button.active { background: var(--ink); color: var(--paper); }
+
+.state-label { font-size: 10px; letter-spacing: 0.35em; text-transform: uppercase; fill: var(--ink); opacity: 0.35; pointer-events: none; }
+.place-label { paint-order: stroke; stroke: var(--land); stroke-width: 2px; stroke-linejoin: round; }
