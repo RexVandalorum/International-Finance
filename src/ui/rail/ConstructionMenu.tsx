@@ -1,13 +1,17 @@
+import { useState } from 'react';
 import { citiesServed, routeMiles, type Network } from '../../sim/rail/network';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { facilitiesOf, siteProblem, WORK_KINDS, WORKS, workCost, worksGain, workProblem } from '../../sim/rail/works';
 import { formatDollars } from '../format';
+import { SHELL_MARKUPS } from '../../sim/rail/building';
+import { shellActive } from '../../sim/rail/shell';
 import { BuildDesk, FoundCompany, ShellPanel } from './FinanceDesk';
 import { LineUpgrades, Swatch } from './RailDetail';
 import { baronColor, type Selection } from './selection';
+import { GaugeDesk, ShellChoice } from './CorporateDesk';
 
-export type BuildTab = 'track' | 'upgrades' | 'works';
+export type BuildTab = 'track' | 'upgrades' | 'works' | 'gauge';
 
 /** What the construction drawer is working on: the road, the tab, and the cities picked on the map. */
 export interface BuildPick {
@@ -24,6 +28,7 @@ const TABS: { id: BuildTab; label: string }[] = [
   { id: 'track', label: 'Build track' },
   { id: 'upgrades', label: 'Line upgrades' },
   { id: 'works', label: 'Infrastructure' },
+  { id: 'gauge', label: 'Gauge' },
 ];
 
 /** The road the drawer works on: the one picked if you still run it, or else your first. */
@@ -58,6 +63,8 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
   const mine = controlledBy(game, PLAYER).filter((id) => game.companies[id]!.receivership === 0);
   const road = buildRoad(game, pick);
   const city = (id: string) => network.cities.get(id)!.name;
+  const [markup, setMarkup] = useState('');
+  const shellMarkup = shellActive(game) ? markup : '';
   const sorted = [...game.projects].sort((a, b) => Number((b.owner ?? PLAYER) === PLAYER) - Number((a.owner ?? PLAYER) === PLAYER));
   return (
     <>
@@ -85,8 +92,10 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
           {pick.tab === 'track' && (
             <BuildDesk network={network} game={game} railroad={road} act={act} from={pick.from} to={pick.to} clear={() => setPick({ ...pick, road, from: '', to: '' })} />
           )}
-          {pick.tab === 'upgrades' && <LineUpgrades network={network} game={game} railroad={road} act={act} />}
-          {pick.tab === 'works' && <WorksDesk network={network} game={game} railroad={road} act={act} city={pick.city} setCity={(c) => setPick({ ...pick, road, city: c })} />}
+          {pick.tab !== 'track' && <ShellChoice game={game} markup={shellMarkup} setMarkup={setMarkup} />}
+          {pick.tab === 'upgrades' && <LineUpgrades network={network} game={game} railroad={road} act={act} markup={shellMarkup} />}
+          {pick.tab === 'works' && <WorksDesk network={network} game={game} railroad={road} act={act} markup={shellMarkup} city={pick.city} setCity={(c) => setPick({ ...pick, road, city: c })} />}
+          {pick.tab === 'gauge' && <GaugeDesk network={network} game={game} railroad={road} act={act} markup={shellMarkup} />}
         </section>
       )}
       <section className="panel">
@@ -114,7 +123,8 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
 }
 
 /** Stations, yards, elevators and the rest, city by city along the road. */
-function WorksDesk({ network, game, railroad, act, city, setCity }: { network: Network; game: RailGameState; railroad: string; act: (a: RailAction) => void; city: string; setCity: (c: string) => void }) {
+function WorksDesk({ network, game, railroad, act, markup, city, setCity }: { network: Network; game: RailGameState; railroad: string; act: (a: RailAction) => void; markup: string; city: string; setCity: (c: string) => void }) {
+  const factor = markup ? SHELL_MARKUPS[markup]! : 1;
   const rr = network.railroads.get(railroad)!;
   const served = citiesServed(rr).sort((a, b) => network.cities.get(b)!.population - network.cities.get(a)!.population);
   const here = served.includes(city) ? city : '';
@@ -145,8 +155,8 @@ function WorksDesk({ network, game, railroad, act, city, setCity }: { network: N
                 <p className="quiet small">{WORKS[k].blurb}</p>
                 {!done && !going && (
                   <div className="pool-actions">
-                    <button className="link small" disabled={!!problem} title={problem ?? undefined} onClick={() => act({ type: 'orderWork', railroad, city: here, kind: k })}>
-                      Build it ({formatDollars(workCost(game, railroad, here, k))}, {WORKS[k].months} months)
+                    <button className="link small" disabled={!!problem} title={problem ?? undefined} onClick={() => act({ type: 'orderWork', railroad, city: here, kind: k, ...(markup ? { markup } : {}) })}>
+                      Build it ({formatDollars(Math.round(workCost(game, railroad, here, k) * factor))}, {WORKS[k].months} months)
                     </button>
                     <span className="quiet small">{problem ?? (gain > 0 ? `worth about ${formatDollars(Math.round(gain / 1000) * 1000)} a year${WORKS[k].saving ? ' in savings' : ''}` : 'little business yet to judge by')}</span>
                   </div>

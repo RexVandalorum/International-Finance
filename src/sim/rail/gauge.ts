@@ -1,0 +1,89 @@
+import { CONTRACTOR_CREDIT, SHELL_MARKUPS } from './building';
+import { routeMiles } from './network';
+import { canManage, receivershipLimit, worldOf, type RailGameState, type RailNews } from './railGame';
+import { shellActive, takeMarginOn } from './shell';
+import type { Gauge } from './types';
+
+// Changing gauge: new ties where the rail moves, every car and engine
+// trucked or rebuilt, and on the day itself the whole road shifts one rail.
+// After it, the road swaps cars with every line of the new gauge.
+
+export const REGAUGE_PER_MILE = 3_000;
+export const REGAUGE_MONTHS = 6;
+
+export interface Regauge {
+  id: string;
+  railroad: string;
+  gauge: Gauge;
+  cost: number;
+  spent: number;
+  /** Your own construction company holds the contract, at this markup. */
+  markup?: string;
+  stalled?: boolean;
+}
+
+export const GAUGE_NAME: Record<Gauge, string> = { standard: 'standard gauge', broad: 'the six-foot gauge', provincial: 'the Canadian gauge' };
+
+/** A road's gauge now, after any change. */
+export function gaugeOf(state: RailGameState, railroad: string): Gauge | undefined {
+  return worldOf(state).network.railroads.get(railroad)?.gauge;
+}
+
+/** What it costs to change the whole road over, before any markup. */
+export function regaugeQuote(state: RailGameState, railroad: string): number {
+  const rr = worldOf(state).network.railroads.get(railroad);
+  if (!rr) return 0;
+  return Math.round((routeMiles(rr) * REGAUGE_PER_MILE * state.costLevel) / 1000) * 1000;
+}
+
+export function regaugeProblem(state: RailGameState, railroad: string, gauge: Gauge, markup?: string): string | null {
+  if (!canManage(state, railroad)) return 'You do not run this road.';
+  const rr = worldOf(state).network.railroads.get(railroad);
+  if (!rr || !(gauge in GAUGE_NAME)) return 'No such gauge.';
+  if (rr.gauge === gauge) return `Already ${GAUGE_NAME[gauge]}.`;
+  if (!rr.segments.length) return 'There is no track to change.';
+  if (state.regauges?.some((r) => r.railroad === railroad)) return 'The change is already under way.';
+  if (markup !== undefined && (!shellActive(state) || !(markup in SHELL_MARKUPS))) return 'Your construction company cannot take the contract.';
+  return null;
+}
+
+/** Let the contract. Mutates the state; the caller checks regaugeProblem first. */
+export function orderRegauge(state: RailGameState, railroad: string, gauge: Gauge, markup: string | undefined, news: RailNews[]): void {
+  const cost = Math.round(regaugeQuote(state, railroad) * (markup ? SHELL_MARKUPS[markup]! : 1));
+  (state.regauges ??= []).push({ id: `g${state.nextId++}`, railroad, gauge, cost, spent: 0, ...(markup ? { markup } : {}) });
+  const rr = worldOf(state).network.railroads.get(railroad)!;
+  news.push({ kind: 'building', text: `The ${rr.short} lets contracts to change over to ${GAUGE_NAME[gauge]}: $${cost.toLocaleString('en-US')}, ${REGAUGE_MONTHS} months of preparation before the day the rails are moved.` });
+}
+
+/** A month of preparation; on the last, the road changes over. Mutates the state. */
+export function regaugeMonth(state: RailGameState, news: RailNews[]): void {
+  if (!state.regauges?.length) return;
+  const { network } = worldOf(state);
+  const keep: Regauge[] = [];
+  for (const r of state.regauges) {
+    const c = state.companies[r.railroad];
+    const rr = network.railroads.get(r.railroad);
+    if (!c || !rr) continue;
+    if (c.controller !== 'player' || c.receivership > 0) {
+      news.push({ kind: 'building', text: `The ${rr.short} gives up its change of gauge. The new management has no use for it.` });
+      continue;
+    }
+    const spend = Math.min(r.cost - r.spent, Math.ceil(r.cost / REGAUGE_MONTHS));
+    if (spend - c.treasury > receivershipLimit(c) * CONTRACTOR_CREDIT) {
+      if (!r.stalled) news.push({ kind: 'building', text: `Work stops on the ${rr.short}'s change of gauge. The contractors want paying.` });
+      r.stalled = true;
+      keep.push(r);
+      continue;
+    }
+    r.stalled = false;
+    r.spent += spend;
+    c.treasury -= spend;
+    c.invested += spend;
+    if (r.markup) takeMarginOn(state, r.railroad, r.markup, spend);
+    if (r.spent >= r.cost) {
+      state.gauges = { ...state.gauges, [r.railroad]: r.gauge };
+      news.push({ kind: 'building', text: `Gangs all along the ${rr.short} move one rail in a single day. The road now runs on ${GAUGE_NAME[r.gauge]}, and its cars go through to every line of that gauge.` });
+    } else keep.push(r);
+  }
+  state.regauges = keep;
+}

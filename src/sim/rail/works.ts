@@ -1,5 +1,6 @@
 import { placeKind } from './towns';
-import { CONTRACTOR_CREDIT } from './building';
+import { CONTRACTOR_CREDIT, SHELL_MARKUPS } from './building';
+import { takeMarginOn } from './shell';
 import { citiesServed } from './network';
 import type { RevenueSource } from './operations';
 import { receivershipLimit, worldOf, type RailGameState, type RailNews } from './railGame';
@@ -53,6 +54,8 @@ export interface WorkOrder extends Facility {
   cost: number;
   spent: number;
   stalled?: boolean;
+  /** Your own construction company holds the contract, at this markup. */
+  markup?: string;
 }
 
 /** Why a kind of work can't go in a city at all, whoever builds it. */
@@ -147,9 +150,9 @@ export function workProblem(state: RailGameState, railroad: string, city: string
 }
 
 /** Order a work. Mutates the state; the caller checks workProblem first. */
-export function orderWork(state: RailGameState, railroad: string, city: string, kind: WorkKind, news: RailNews[]): void {
-  const cost = workCost(state, railroad, city, kind);
-  (state.works ??= []).push({ id: `w${state.nextId++}`, railroad, city, kind, cost, spent: 0 });
+export function orderWork(state: RailGameState, railroad: string, city: string, kind: WorkKind, news: RailNews[], markup?: string): void {
+  const cost = Math.round(workCost(state, railroad, city, kind) * (markup ? SHELL_MARKUPS[markup]! : 1));
+  (state.works ??= []).push({ id: `w${state.nextId++}`, railroad, city, kind, cost, spent: 0, ...(markup ? { markup } : {}) });
   const { network } = worldOf(state);
   news.push({ kind: 'building', text: `The ${network.railroads.get(railroad)!.short} lets contracts for ${WORKS[kind].label.toLowerCase()} at ${network.cities.get(city)!.name}: $${cost.toLocaleString('en-US')}, ${WORKS[kind].months} months.` });
 }
@@ -179,6 +182,7 @@ export function worksMonth(state: RailGameState, news: RailNews[]): void {
     w.spent += spend;
     c.treasury -= spend;
     c.invested += spend;
+    if (w.markup) takeMarginOn(state, w.railroad, w.markup, spend);
     if (w.spent >= w.cost) {
       (state.facilities ??= []).push({ railroad: w.railroad, city: w.city, kind: w.kind });
       news.push({ kind: 'building', text: `The ${rr.short} opens its ${label} at ${where}.` });

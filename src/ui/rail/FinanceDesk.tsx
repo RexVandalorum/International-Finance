@@ -18,7 +18,7 @@ import { LEGISLATURES } from '../../sim/rail/politics';
 import { formatDollars, formatPct } from '../format';
 
 const BOND_SIZES = [100_000, 250_000, 500_000, 1_000_000, 1_500_000, 2_000_000, 3_000_000, 5_000_000];
-const MARKUP_RISK: Record<string, string> = {
+export const MARKUP_RISK: Record<string, string> = {
   '5': 'hardly anyone notices',
   '10': 'some talk in time',
   '20': 'the press gallery will hear',
@@ -379,7 +379,7 @@ export function ShellPanel({ game, act }: { game: RailGameState; act: (a: RailAc
             {s.congress ? ' Shares are placed with friends in Congress.' : ''}
           </p>
           <p className={`small ${s.exposure >= 4 ? 'down' : 'quiet'}`}>{exposureWord(s.exposure)}</p>
-          <p className="quiet small">Award it contracts from a railroad's build panel. Choose it as the contractor and set the markup.</p>
+          <p className="quiet small">Award it any contract in the Construction drawer: new track (choose it as the contractor), or second tracks, steel, stations and other works, and changes of gauge (choose it under "Contracts go to").</p>
           {!s.congress && (
             <>
               <button className="secondary" disabled={!!congressProblem(game)} onClick={() => act({ type: 'shellCongress' })}>

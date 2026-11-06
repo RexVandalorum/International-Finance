@@ -51,6 +51,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .stats dd { margin: 0; font-size: 1.15rem; font-weight: bold; font-variant-numeric: tabular-nums; }
 .primary { min-height: 44px; padding: 0 28px; background: var(--accent); color: var(--paper); border: none; border-radius: 4px; font-size: 1rem; letter-spacing: 0.04em; }
 .primary:hover { filter: brightness(1.1); }
+.primary:disabled { opacity: 0.45; cursor: not-allowed; filter: none; }
 
 /* Columns */
 .layout {
@@ -189,7 +190,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .map-panel { padding-bottom: 10px; }
 .rail-map { display: block; width: 100%; height: auto; border: 1px solid var(--ink); background: var(--land); }
 .rail-map .segment { cursor: pointer; }
-.rail-map .segment:hover polyline:not(.hit) { filter: brightness(1.25); }
+.rail-map .segment:hover path:not(.hit) { filter: brightness(1.2) saturate(1.2); }
 .rail-map .city { cursor: pointer; }
 .rail-map .city:focus-visible { outline: none; }
 .rail-map .city:focus-visible circle:nth-child(2) { stroke: var(--accent); stroke-width: 3; }
@@ -314,6 +315,11 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .drawer-tabs button:hover { color: var(--ink); }
 .drawer-tabs button.active { color: var(--ink); border-bottom-color: var(--accent); background: var(--paper-deep); font-weight: bold; }
 .badge-count { position: absolute; top: 2px; right: 0; min-width: 18px; padding: 1px 5px; border-radius: 9px; background: #b3261e; color: #fff; font-size: 0.68rem; font-weight: bold; text-align: center; letter-spacing: 0; line-height: 1.4; }
+.badge-count.static { position: static; display: inline-block; }
+.alert-fresh { border: 1px solid #b3261e; border-left-width: 4px; border-radius: 3px; padding: 8px 12px; background: var(--paper-deep); display: grid; gap: 6px; font-size: 0.9rem; margin-top: 34px; }
+.alert-fresh-head { display: flex; align-items: center; gap: 8px; }
+.alert-fresh-head .link { margin-left: auto; }
+.alert-fresh ul { display: grid; gap: 4px; margin: 0; }
 .alert-menu { position: sticky; top: 0; justify-self: start; margin: -6px 0 -30px; z-index: 2; font-size: 0.8rem; }
 .alert-menu summary { cursor: pointer; color: var(--ink-soft); list-style: none; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper); }
 .alert-menu summary::-webkit-details-marker { display: none; }
@@ -348,7 +354,7 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .notoriety-bar span { background: var(--down); }
 .drawer .market-table { font-size: 0.85rem; }
 .drawer > .close + .panel, .detail-pane > .close + * { padding-right: 40px; }
-.drawer > .alert-menu + .panel, .drawer > .alert-menu + section { padding-top: 34px; }
+.drawer > .alert-menu + .panel, .drawer > .alert-menu + section:not(.alert-fresh) { padding-top: 34px; }
 
 @media (max-width: 760px) {
   .map-first .topbar { gap: 8px 14px; padding: 8px 12px; }
@@ -453,7 +459,7 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 
 /* The construction drawer. */
 .construction .road-pick { display: grid; gap: 3px; margin: 6px 0 10px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
-.construction .road-pick select { font: inherit; font-size: 0.9rem; text-transform: none; letter-spacing: 0; padding: 4px; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 3px; }
+.construction .road-pick select { min-width: 0; max-width: 100%; width: 100%; font: inherit; font-size: 0.9rem; text-transform: none; letter-spacing: 0; padding: 4px; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 3px; }
 .map-pick { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 8px 0; padding: 6px 10px; border: 1px dashed var(--accent); border-radius: 3px; }
 .map-pick p { margin: 0; }
 .city-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }

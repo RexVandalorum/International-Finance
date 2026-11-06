@@ -57,8 +57,13 @@ export function triggerOn(prefs: AlertPrefs, t: AlertTrigger): boolean {
   return prefs[t.id] ?? t.on;
 }
 
+/** This month's items a tab would alert you to. */
+export function alertItems(news: RailNews[], drawer: Drawer, prefs: AlertPrefs): RailNews[] {
+  const triggers = TRIGGERS.filter((t) => t.drawer === drawer && triggerOn(prefs, t));
+  return news.filter((n) => triggers.some((t) => t.test(n)));
+}
+
 /** How many of this month's items a tab would alert you to. */
 export function alertCount(news: RailNews[], drawer: Drawer, prefs: AlertPrefs): number {
-  const triggers = TRIGGERS.filter((t) => t.drawer === drawer && triggerOn(prefs, t));
-  return news.filter((n) => triggers.some((t) => t.test(n))).length;
+  return alertItems(news, drawer, prefs).length;
 }

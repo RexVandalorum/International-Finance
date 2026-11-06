@@ -6,7 +6,7 @@ import {
 import {
   BOND_COMMISSION, bondOffer, buildPace, CHARTER_COST, CONTRACTOR_BOND_RATE, CONTRACTOR_STOCK_PRICE, contractorById, DEFAULT_SPEC, QUALITY, stopLevel, specProblem, CONTRACTOR_CREDIT, CHARTER_MONTHS, FLOATING_RATE, MAX_STOCK_ISSUE,
   MIN_FOUNDING_CAPITAL, RECEIVERSHIP_LIMIT, RECEIVERSHIP_MONTHS, REORGANISATION_RATE, STOCK_ISSUE_DISCOUNT, survey,
-  surveyProblem, STEEL_YEAR, upgradeCost, type BondOffer, type BuildSpec, type Payment, type Project, type Upgrade,
+  SHELL_MARKUPS, surveyProblem, STEEL_YEAR, upgradeCost, type BondOffer, type BuildSpec, type Payment, type Project, type Upgrade,
 } from './building';
 import { buildNetwork, doubleTrackMiles, routeMiles, type Network } from './network';
 import { rivalMeetings, rivalsMonth, type Pool, type Raid } from './rivals';
@@ -27,7 +27,9 @@ import { legalMonth, quash, quashProblem, type LegalState } from './legal';
 import { chartersNeeded, grantCharters, lobbyistMonth, officialProblem, voteCharter, workOfficial, type LobbyTier, type OfficialMove } from './charters';
 import { bankById, bankOffer, BANKS, type BankOffer, type BondIssue } from './banks';
 import { buildFlows, FREIGHTS, waterOpen, type Flow, type Rates } from './traffic';
-import type { Freight, Railroad, RailScenario } from './types';
+import type { Freight, Gauge, Railroad, RailScenario } from './types';
+import { orderRegauge, regaugeMonth, regaugeProblem, type Regauge } from './gauge';
+import { absorb, mergerProblem, type MergerPayment } from './merger';
 
 // The railroad empire game loop: a month of operations on every line, then
 // half-yearly accounts and dividends, then share prices. Pure and
@@ -97,27 +99,33 @@ const remember = <T,>(m: Map<string, T>, k: string, v: T) => {
   m.set(k, v);
 };
 
-export function worldOf(state: { scenarioId: string; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[] }): World {
+export function worldOf(state: { scenarioId: string; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge> }): World {
   const founded = state.founded ?? [];
   const built = state.built ?? [];
   const upgrades = state.upgrades ?? [];
-  const trackKey = `${state.scenarioId}|${built.map((b) => `${b.railroad}:${b.from}-${b.to}${b.stops?.length ? `/${b.stops.join('/')}` : ''}`).join(',')}`;
+  const merged = state.merged ?? {};
+  const gauges = state.gauges ?? {};
+  const shapeKey = `${Object.entries(merged).map(([k, v]) => `${k}>${v}`).join(',')}|${Object.entries(gauges).map(([k, v]) => `${k}=${v}`).join(',')}`;
+  const trackKey = `${state.scenarioId}|${shapeKey}|${built.map((b) => `${b.railroad}:${b.from}-${b.to}${b.stops?.length ? `/${b.stops.join('/')}` : ''}`).join(',')}`;
   const key = `${trackKey}|${founded.map((r) => `${r.id}:${r.name}`).join(',')}|${upgrades.map((u) => `${u.railroad}:${u.from}-${u.to}:${u.double ? 'd' : ''}${u.rail ?? ''}`).join(',')}`;
   let world = worlds.get(key);
   if (!world) {
     const base = getRailScenario(state.scenarioId);
-    const railroads = [...base.railroads, ...founded].map((rr) => {
+    const all = [...base.railroads, ...founded];
+    const railroads = all.filter((rr) => !merged[rr.id]).map((rr) => {
       const extra = built.filter((b) => b.railroad === rr.id);
       const ups = upgrades.filter((u) => u.railroad === rr.id);
-      if (!extra.length && !ups.length) return rr;
-      const segments = [...rr.segments, ...extra.map(({ railroad: _, ...seg }) => seg)].map((seg) => {
+      const bought = all.filter((x) => merged[x.id] === rr.id).flatMap((x) => x.segments);
+      const gauge = gauges[rr.id] ?? rr.gauge;
+      if (!extra.length && !ups.length && !bought.length && gauge === rr.gauge) return rr;
+      const segments = [...rr.segments, ...bought, ...extra.map(({ railroad: _, ...seg }) => seg)].map((seg) => {
         const mine = ups.filter((u) => (u.from === seg.from && u.to === seg.to) || (u.from === seg.to && u.to === seg.from));
         if (!mine.length) return seg;
         return { ...seg, ...(mine.some((u) => u.double) ? { double: true } : {}), ...(mine.some((u) => u.rail) ? { rail: 'steel' as const } : {}) };
       });
-      return { ...rr, segments };
+      return { ...rr, gauge, segments };
     });
-    const scenario = founded.length || built.length || upgrades.length ? { ...base, railroads } : base;
+    const scenario = founded.length || built.length || upgrades.length || shapeKey !== '|' ? { ...base, railroads } : base;
     const network = buildNetwork(scenario);
     let flows = flowCache.get(trackKey);
     if (!flows) {
@@ -250,6 +258,12 @@ export interface RailGameState {
   built: BuiltSegment[];
   /** Second tracks and steel laid on existing lines. */
   upgrades?: TrackUpgrade[];
+  /** Roads you have folded into others: target to buyer. */
+  merged?: Record<string, string>;
+  /** Roads that have changed gauge. */
+  gauges?: Record<string, Gauge>;
+  /** Changes of gauge under way. */
+  regauges?: Regauge[];
   /** Stations, yards and other works under way. */
   works?: WorkOrder[];
   /** Stations, yards and other works finished. */
@@ -301,8 +315,10 @@ export type RailAction =
   | { type: 'setPayout'; railroad: string; payout: number }
   | { type: 'charter'; railroad: string; from: string; to: string; spec?: BuildSpec }
   | { type: 'organizeShell'; name: string }
-  | { type: 'upgrade'; railroad: string; from: string; to: string; kind: Upgrade }
-  | { type: 'orderWork'; railroad: string; city: string; kind: WorkKind }
+  | { type: 'upgrade'; railroad: string; from: string; to: string; kind: Upgrade; markup?: string }
+  | { type: 'orderWork'; railroad: string; city: string; kind: WorkKind; markup?: string }
+  | { type: 'regauge'; railroad: string; gauge: Gauge; markup?: string }
+  | { type: 'absorb'; buyer: string; target: string; payment: MergerPayment }
   | { type: 'cancelWork'; id: string }
   | { type: 'lobby'; legislature: string }
   | { type: 'buyLegislature'; legislature: string }
@@ -1072,14 +1088,30 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       if (!canManage(state, action.railroad) || upgradeProblem(state, action.railroad, action.from, action.to, action.kind)) return state;
       const next = structuredClone(state);
       const seg = worldOf(state).network.railroads.get(action.railroad)!.segments.find((s) => (s.from === action.from && s.to === action.to) || (s.from === action.to && s.to === action.from))!;
-      const cost = upgradeQuote(state, action.railroad, action.from, action.to, action.kind);
-      next.projects.push({ id: `p${next.nextId++}`, railroad: action.railroad, owner: PLAYER, from: seg.from, to: seg.to, miles: seg.miles, cost, spent: 0, stage: 'building', monthsLeft: 0, spec: { ...DEFAULT_SPEC, double: action.kind === 'double' }, upgrade: action.kind });
+      const shell = action.markup !== undefined;
+      if (shell && (!shellActive(state) || !(action.markup! in SHELL_MARKUPS))) return state;
+      const cost = Math.round(upgradeQuote(state, action.railroad, action.from, action.to, action.kind) * (shell ? SHELL_MARKUPS[action.markup!]! : 1));
+      const spec: BuildSpec = { ...DEFAULT_SPEC, double: action.kind === 'double', ...(shell ? { contractor: 'shell', markup: action.markup } : {}) };
+      next.projects.push({ id: `p${next.nextId++}`, railroad: action.railroad, owner: PLAYER, from: seg.from, to: seg.to, miles: seg.miles, cost, spent: 0, stage: 'building', monthsLeft: 0, spec, upgrade: action.kind });
       return next;
     }
     case 'orderWork': {
       if (!canManage(state, action.railroad) || workProblem(state, action.railroad, action.city, action.kind)) return state;
+      if (action.markup !== undefined && (!shellActive(state) || !(action.markup in SHELL_MARKUPS))) return state;
       const next = structuredClone(state);
-      orderWork(next, action.railroad, action.city, action.kind, next.news);
+      orderWork(next, action.railroad, action.city, action.kind, next.news, action.markup);
+      return next;
+    }
+    case 'regauge': {
+      if (regaugeProblem(state, action.railroad, action.gauge, action.markup)) return state;
+      const next = structuredClone(state);
+      orderRegauge(next, action.railroad, action.gauge, action.markup, next.news);
+      return next;
+    }
+    case 'absorb': {
+      if (mergerProblem(state, action.buyer, action.target, action.payment)) return state;
+      const next = structuredClone(state);
+      absorb(next, action.buyer, action.target, action.payment, next.news);
       return next;
     }
     case 'cancelWork': {
@@ -1229,6 +1261,7 @@ function endTurn(state: RailGameState): RailGameState {
   lobbyistMonth(next, rng, news);
   buildLines(next, rng, news);
   worksMonth(next, news);
+  regaugeMonth(next, news);
   bondsMonth(next, news);
   if (next.month === 6 || next.month === 12) closeHalf(next, news);
   checkSolvency(next, news);
