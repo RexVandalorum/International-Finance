@@ -25,7 +25,7 @@ import { AID_PAID, AID_PER_PERSON, townsOnRoute, type Town } from './towns';
 import { orderWork, workProblem, worksBoost, worksCostFactor, worksMonth, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
 import { legalMonth, quash, quashProblem, type LegalState } from './legal';
 import { chartersNeeded, grantCharters, lobbyistMonth, officialProblem, voteCharter, workOfficial, type LobbyTier, type OfficialMove } from './charters';
-import { bankById, bankOffer, BANKS, type BankOffer, type BondIssue } from './banks';
+import { bankById, bankOffer, BANKS, RETIRE_PREMIUM, retireBonds, retireProblem, type BankOffer, type BondIssue } from './banks';
 import { buildFlows, FREIGHTS, waterOpen, type Flow, type Rates } from './traffic';
 import type { Freight, Gauge, Railroad, RailScenario } from './types';
 import { orderRegauge, regaugeMonth, regaugeProblem, type Regauge } from './gauge';
@@ -319,6 +319,7 @@ export type RailAction =
   | { type: 'orderWork'; railroad: string; city: string; kind: WorkKind; markup?: string }
   | { type: 'regauge'; railroad: string; gauge: Gauge; markup?: string }
   | { type: 'absorb'; buyer: string; target: string; payment: MergerPayment }
+  | { type: 'retireBonds'; railroad: string; issue: number; amount: number }
   | { type: 'cancelWork'; id: string }
   | { type: 'lobby'; legislature: string }
   | { type: 'buyLegislature'; legislature: string }
@@ -1106,6 +1107,13 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       if (regaugeProblem(state, action.railroad, action.gauge, action.markup)) return state;
       const next = structuredClone(state);
       orderRegauge(next, action.railroad, action.gauge, action.markup, next.news);
+      return next;
+    }
+    case 'retireBonds': {
+      if (!canManage(state, action.railroad) || retireProblem(state.companies[action.railroad]!, action.issue, action.amount)) return state;
+      const next = structuredClone(state);
+      retireBonds(next.companies[action.railroad]!, action.issue, action.amount);
+      next.news.push({ kind: 'finance', text: `The ${worldOf(next).network.railroads.get(action.railroad)!.short} calls in $${Math.round(action.amount).toLocaleString('en-US')} of its bonds at ${Math.round(RETIRE_PREMIUM * 100)}% over par.` });
       return next;
     }
     case 'absorb': {

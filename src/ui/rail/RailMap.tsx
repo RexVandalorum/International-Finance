@@ -1,5 +1,5 @@
 import { placeKind } from '../../sim/rail/towns';
-import { useMemo, useRef, useState, type PointerEvent, type WheelEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent } from 'react';
 import type { Network } from '../../sim/rail/network';
 import type { City, Route } from '../../sim/rail/types';
 import { BOUNDS, LABELS, LAKES, MINOR_RIVERS, MOUNTAINS, PLACES, PRAIRIE, RIVERS, SEAS, STATE_LINES, STATE_NAMES, VILLAGES, WOODS } from './geography';
@@ -51,13 +51,19 @@ interface View { x: number; y: number; w: number; h: number }
 const FULL: View = { x: 0, y: 0, w: WIDTH, h: HEIGHT };
 const MIN_ZOOM_W = WIDTH / 6;
 
-/** Keep the view over the map, no smaller than a sixth of it and no bigger than twice. */
-function clampView(v: View): View {
-  const w = Math.min(WIDTH * 2, Math.max(MIN_ZOOM_W, v.w));
-  const h = (w / v.w) * v.h;
-  const x = Math.min(WIDTH - w * 0.25, Math.max(-w * 0.75, v.x));
-  const y = Math.min(HEIGHT - h * 0.25, Math.max(-h * 0.75, v.y));
-  return { x, y, w, h };
+/**
+ * Keep the view on the map: at most the whole map, and never panned past its
+ * border. Along a side where the whole map fits, it stays centred.
+ */
+function clampView(v: View, aspect: number): View {
+  const maxW = Math.max(WIDTH, HEIGHT * aspect);
+  const w = Math.min(maxW, Math.max(MIN_ZOOM_W, v.w));
+  const h = w / aspect;
+  const cx = v.x + v.w / 2;
+  const cy = v.y + v.h / 2;
+  const fit = (start: number, centre: number, size: number, full: number, same: boolean) =>
+    size >= full ? (full - size) / 2 : Math.min(full - size, Math.max(0, same ? start : centre - size / 2));
+  return { x: fit(v.x, cx, w, WIDTH, w === v.w), y: fit(v.y, cy, h, HEIGHT, w === v.w && h === v.h), w, h };
 }
 
 /** Line width for a month's traffic: 100,000 tons is about 9px. */
@@ -79,6 +85,22 @@ interface DrawnSegment {
 export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false, pick }: Props) {
   const [view, setView] = useState<View>(FULL);
   const svgRef = useRef<SVGSVGElement>(null);
+  // The screen's shape, so the view can match it and fill it with map.
+  const aspect = useRef(WIDTH / HEIGHT);
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!fill || !el) return;
+    const fit = () => {
+      const r = el.getBoundingClientRect();
+      if (r.width < 10 || r.height < 10) return;
+      aspect.current = r.width / r.height;
+      setView((v) => clampView(v, aspect.current));
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [fill]);
   const drag = useRef<{ x: number; y: number; view: View; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
 
@@ -94,9 +116,9 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
     setView((v) => {
       const r = svgRef.current?.getBoundingClientRect();
       const p = cx !== undefined && cy !== undefined && r ? toMap(cx, cy, v) : { x: v.x + v.w / 2, y: v.y + v.h / 2 };
-      const w = Math.min(WIDTH * 2, Math.max(MIN_ZOOM_W, v.w * factor));
+      const w = Math.min(Math.max(WIDTH, HEIGHT * aspect.current), Math.max(MIN_ZOOM_W, v.w * factor));
       const k = w / v.w;
-      return clampView({ x: p.x - (p.x - v.x) * k, y: p.y - (p.y - v.y) * k, w, h: v.h * k });
+      return clampView({ x: p.x - (p.x - v.x) * k, y: p.y - (p.y - v.y) * k, w, h: v.h * k }, aspect.current);
     });
   };
   const onWheel = (e: WheelEvent<SVGSVGElement>) => {
@@ -116,7 +138,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
     if (!d.moved) svgRef.current?.setPointerCapture(e.pointerId);
     d.moved = true;
     const { scale } = toMap(e.clientX, e.clientY, d.view);
-    setView(clampView({ ...d.view, x: d.view.x - dx * scale, y: d.view.y - dy * scale }));
+    setView(clampView({ ...d.view, x: d.view.x - dx * scale, y: d.view.y - dy * scale }, aspect.current));
   };
   const onPointerUp = () => {
     suppressClick.current = !!drag.current?.moved;
@@ -321,7 +343,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       <div className="zoom" role="group" aria-label="Zoom">
         <button aria-label="Zoom in" onClick={() => zoomAt(1 / 1.4)}>+</button>
         <button aria-label="Zoom out" onClick={() => zoomAt(1.4)}>−</button>
-        <button aria-label="Show the whole map" onClick={() => setView(FULL)}>⤢</button>
+        <button aria-label="Show the whole map" onClick={() => setView(clampView({ ...FULL, w: WIDTH * 2, h: HEIGHT * 2, x: -WIDTH / 2, y: -HEIGHT / 2 }, aspect.current))}>⤢</button>
       </div>
     )}
     </div>
