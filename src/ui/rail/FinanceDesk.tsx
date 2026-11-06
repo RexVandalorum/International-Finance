@@ -1,7 +1,8 @@
+import { CHARACTER_WORD, TOWN_LOCAL_PER_PERSON, type StopLevel, type StopsSurvey } from '../../sim/rail/towns';
 import { useState } from 'react';
 import {
   buildPace, CHARTER_COST, CHARTER_MONTHS, CONTRACTOR_BOND_RATE, CONTRACTOR_CREDIT, CONTRACTOR_STOCK_PRICE, contractorById,
-  CONTRACTORS, DEFAULT_SPEC, SHELL_CONTRACTOR, SHELL_MARKUPS, MAX_STOCK_ISSUE, MIN_FOUNDING_CAPITAL, PAYMENT_PREMIUM, QUALITY, specProblem, STEEL_YEAR, steelPremium, STOCK_ISSUE_DISCOUNT,
+  CONTRACTORS, DEFAULT_SPEC, SHELL_CONTRACTOR, SHELL_MARKUPS, MAX_STOCK_ISSUE, MIN_FOUNDING_CAPITAL, PAYMENT_PREMIUM, QUALITY, specProblem, STEEL_YEAR, steelPremium, stopLevel, STOCK_ISSUE_DISCOUNT,
   survey, surveyProblem, type BuildQuality, type BuildSpec, type Contractor, type Payment, type Project,
 } from '../../sim/rail/building';
 import type { Network } from '../../sim/rail/network';
@@ -221,6 +222,8 @@ export function BuildDesk({ network, game, railroad, act, from, to, clear }: Pro
       </div>
       <ContractForm spec={spec.contractor === 'shell' && !shellActive(game) ? DEFAULT_SPEC : spec} setSpec={setSpec} year={game.year} shellName={shellActive(game) ? game.shell!.name : undefined} />
       {problem && (from && to) && <p className="small down">{problem}</p>}
+      {s && s.towns.stops.length > 0 && <TownStops survey={s.towns} />}
+      {s && stopLevel(spec) !== 'direct' && s.towns.stops.length === 0 && <p className="quiet small">No towns lie near enough to the route to stop at.</p>}
       {s && (
         <p className="small">
           The surveyors make it <strong>{s.miles} miles</strong>{s.hilly ? ' through hill country' : ''}{s.bridges.length ? `, with a bridge over the ${s.bridges.join(' and the ')}` : ''}. {spec.contractor === 'shell' ? game.shell!.name : contractorById(spec.contractor).name} bid <strong>{formatDollars(s.cost)}</strong> and {s.months} months, at {Math.round(buildPace(spec))} miles a month.
@@ -260,7 +263,8 @@ export function specSummary(spec: BuildSpec | undefined): string {
   const parts = [s.contractor === 'shell' ? `your company at a ${s.markup} markup` : contractorById(s.contractor).name, QUALITY[s.quality].label.toLowerCase()];
   if (s.double) parts.push('double track');
   parts.push(s.rail === 'steel' ? 'steel rails' : 'iron rails');
-  if (s.towns) parts.push('through the towns');
+  if (stopLevel(s) === 'towns') parts.push('stopping at the towns');
+  if (stopLevel(s) === 'all') parts.push('stopping at the towns and villages');
   if (s.payment !== 'cash') parts.push(`paid in ${s.payment}`);
   return parts.join(', ');
 }
@@ -312,14 +316,43 @@ function ContractForm({ spec, setSpec, year, shellName }: { spec: BuildSpec; set
       <p className="quiet small span">{QUALITY[spec.quality].text}</p>
       <div className="checks span">
         <label><input type="checkbox" checked={spec.double} onChange={(e) => set('double', e.target.checked)} /> Double track</label>
-        <label><input type="checkbox" checked={spec.towns} onChange={(e) => set('towns', e.target.checked)} /> Through the towns</label>
       </div>
+      <label className="span">Stops on the way
+        <select value={stopLevel(spec)} onChange={(e) => setSpec({ ...spec, towns: false, stops: e.target.value as StopLevel })}>
+          <option value="direct">None: the straightest line</option>
+          <option value="towns">At the towns</option>
+          <option value="all">At the towns and villages</option>
+        </select>
+      </label>
       <p className="quiet small span">
         {spec.rail === 'steel' ? 'Steel rails outlast iron three times over and cut track upkeep. ' : ''}
         {spec.double ? 'A second track costs more and is slower to lay, but trains no longer wait on sidings. ' : ''}
-        {spec.towns ? 'Bending through the towns adds miles but brings in local business. ' : ''}
+        {stopLevel(spec) !== 'direct' ? 'Each stop bends the line, adds miles and a depot, and slows the through trains; in return the town\'s people ship with you, more as the town grows. Booster towns vote aid bonds, though not all of them pay. ' : ''}
       </p>
     </fieldset>
+  );
+}
+
+function TownStops({ survey }: { survey: StopsSurvey }) {
+  return (
+    <div className="town-stops">
+      <table className="kv">
+        <thead><tr><th scope="col">Stop</th><th scope="col" className="num">People</th><th scope="col">The town</th></tr></thead>
+        <tbody>
+          {survey.stops.map(({ town }) => (
+            <tr key={town.name}>
+              <th scope="row">{town.name}{town.tier === 2 ? <span className="quiet"> (village)</span> : null}</th>
+              <td className="num">{town.population.toLocaleString('en-US')}</td>
+              <td className={town.character === 'grasping' || town.character === 'fading' ? 'down' : town.character === 'booster' || town.character === 'growing' ? 'up' : ''}>{CHARACTER_WORD[town.character]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="small">
+        The stops add <strong>{survey.extraMiles} miles</strong> and {formatDollars(survey.extraCost)} in depots and right of way, and bring {survey.people.toLocaleString('en-US')} people onto the line, worth about {formatDollars(Math.round((survey.people * TOWN_LOCAL_PER_PERSON) / 1000) * 1000)} a year in local business to start.
+        {survey.aidPromised > 0 ? <> The boosters promise <strong>{formatDollars(survey.aidPromised)}</strong> in aid bonds when the line opens.</> : null}
+      </p>
+    </div>
   );
 }
 

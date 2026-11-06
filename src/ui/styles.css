@@ -489,3 +489,7 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .hire-post p { margin: 4px 0 0; }
 .modal-actions { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
 .modal-actions .secondary { width: auto; margin-top: 0; padding: 8px 18px; }
+
+.town-stops { display: grid; gap: 6px; margin: 6px 0; }
+.town-stops .kv thead th { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); }
+.town-stops p { margin: 0; }

@@ -1,3 +1,4 @@
+import { stopsSurvey, type StopLevel, type StopsSurvey } from './towns';
 import type { Network } from './network';
 import { RIVERS, riversCrossed } from './rivers';
 import type { City, Railroad } from './types';
@@ -110,13 +111,20 @@ export interface BuildSpec {
   double: boolean;
   rail: RailKind;
   quality: BuildQuality;
-  /** Bend the line through the towns along the way. */
+  /** Old saves: bend the line through the towns along the way. */
   towns: boolean;
+  /** Where the line stops between its ends: nowhere, at the towns, or at the villages too. */
+  stops?: StopLevel;
   /** Your own company's markup, when it holds the contract. */
   markup?: string;
 }
 
-export const DEFAULT_SPEC: BuildSpec = { contractor: 'local', payment: 'cash', double: false, rail: 'iron', quality: 'standard', towns: false };
+export const DEFAULT_SPEC: BuildSpec = { contractor: 'local', payment: 'cash', double: false, rail: 'iron', quality: 'standard', towns: false, stops: 'direct' };
+
+/** Where a line stops, reading old saves that only said "through the towns". */
+export function stopLevel(spec: BuildSpec | undefined): StopLevel {
+  return spec?.stops ?? (spec?.towns ? 'towns' : 'direct');
+}
 
 /** Steel against iron rails, as extra on the whole cost of a line: dear at first, then cheaper every year. */
 export function steelPremium(year: number): number {
@@ -201,6 +209,8 @@ export interface Survey {
   hilly: boolean;
   /** Rivers the line must bridge. */
   bridges: string[];
+  /** The towns it stops at, and what they add. */
+  towns: StopsSurvey;
 }
 
 /** Rivers a new line between two cities must bridge, with what each bridge costs. */
@@ -228,7 +238,8 @@ export function survey(network: Network, from: string, to: string, spec: BuildSp
   const b = network.cities.get(to);
   if (!a || !b || a.id === b.id) return null;
   const k = contractorById(spec.contractor);
-  const miles = Math.round(haversineMiles(a, b) * ROUTE_FACTOR * (spec.towns ? TOWNS_MILES : 1));
+  const towns = stopsSurvey(network, from, to, stopLevel(spec));
+  const miles = Math.round(haversineMiles(a, b) * ROUTE_FACTOR) + towns.extraMiles;
   // Hill country at both ends costs the full premium; at one end, half of it.
   const hillEnds = (a.hilly ? 1 : 0) + (b.hilly ? 1 : 0);
   const hilly = hillEnds > 0;
@@ -237,8 +248,8 @@ export function survey(network: Network, from: string, to: string, spec: BuildSp
   const markup = spec.contractor === 'shell' ? SHELL_MARKUPS[spec.markup ?? ''] ?? 1 : 1;
   const bridges = bridgesFor(a, b);
   const bridgeCost = bridges.reduce((s, x) => s + x.cost, 0) * (spec.double ? 1.3 : 1);
-  const cost = Math.round(((miles * perMile + bridgeCost) * k.price * markup * PAYMENT_PREMIUM[spec.payment]) / 1000) * 1000;
-  return { miles, cost, months: Math.ceil(miles / buildPace(spec)), hilly, bridges: bridges.map((x) => x.name) };
+  const cost = Math.round(((miles * perMile + bridgeCost + towns.extraCost) * k.price * markup * PAYMENT_PREMIUM[spec.payment]) / 1000) * 1000;
+  return { miles, cost, months: Math.ceil(miles / buildPace(spec)), hilly, bridges: bridges.map((x) => x.name), towns };
 }
 
 const samePair = (a1: string, b1: string, a2: string, b2: string) => (a1 === a2 && b1 === b2) || (a1 === b2 && b1 === a2);

@@ -4,7 +4,7 @@ import {
   nextCondition, PLAYER, publicShares, STAND_COST, UPKEEP_FOR, type Maintenance,
 } from './control';
 import {
-  BOND_COMMISSION, bondOffer, buildPace, CHARTER_COST, CONTRACTOR_BOND_RATE, CONTRACTOR_STOCK_PRICE, contractorById, DEFAULT_SPEC, QUALITY, specProblem, CONTRACTOR_CREDIT, CHARTER_MONTHS, FLOATING_RATE, MAX_STOCK_ISSUE,
+  BOND_COMMISSION, bondOffer, buildPace, CHARTER_COST, CONTRACTOR_BOND_RATE, CONTRACTOR_STOCK_PRICE, contractorById, DEFAULT_SPEC, QUALITY, stopLevel, specProblem, CONTRACTOR_CREDIT, CHARTER_MONTHS, FLOATING_RATE, MAX_STOCK_ISSUE,
   MIN_FOUNDING_CAPITAL, RECEIVERSHIP_LIMIT, RECEIVERSHIP_MONTHS, REORGANISATION_RATE, STOCK_ISSUE_DISCOUNT, survey,
   surveyProblem, STEEL_YEAR, upgradeCost, type BondOffer, type BuildSpec, type Payment, type Project, type Upgrade,
 } from './building';
@@ -21,6 +21,7 @@ import { CONGRESS_COST, congressProblem, SHELL_COST, shellActive, shellMonth, sh
 import { BOND_INTEREST, operateMonth, type CarriedFlow, type MonthResult } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { campaign, CAMPAIGN_TIERS, campaignProblem, electionsMonth, type Officeholders } from './elections';
+import { AID_PAID, AID_PER_PERSON, townsOnRoute, type Town } from './towns';
 import { orderWork, workProblem, worksBoost, worksCostFactor, worksMonth, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
 import { legalMonth, quash, quashProblem, type LegalState } from './legal';
 import { chartersNeeded, grantCharters, lobbyistMonth, officialProblem, voteCharter, workOfficial, type LobbyTier, type OfficialMove } from './charters';
@@ -66,6 +67,8 @@ export interface BuiltSegment {
   double?: boolean;
   rail?: 'iron' | 'steel';
   towns?: boolean;
+  stops?: string[];
+  via?: [number, number][];
 }
 
 export interface TrackUpgrade {
@@ -98,7 +101,7 @@ export function worldOf(state: { scenarioId: string; founded?: Railroad[]; built
   const founded = state.founded ?? [];
   const built = state.built ?? [];
   const upgrades = state.upgrades ?? [];
-  const trackKey = `${state.scenarioId}|${built.map((b) => `${b.railroad}:${b.from}-${b.to}`).join(',')}`;
+  const trackKey = `${state.scenarioId}|${built.map((b) => `${b.railroad}:${b.from}-${b.to}${b.stops?.length ? `/${b.stops.join('/')}` : ''}`).join(',')}`;
   const key = `${trackKey}|${founded.map((r) => `${r.id}:${r.name}`).join(',')}|${upgrades.map((u) => `${u.railroad}:${u.from}-${u.to}:${u.double ? 'd' : ''}${u.rail ?? ''}`).join(',')}`;
   let world = worlds.get(key);
   if (!world) {
@@ -650,6 +653,21 @@ function payContractor(c: CompanyState, payment: Payment, spend: number): void {
   }
 }
 
+/** Booster towns pay the aid bonds they voted, or some of them think better of it. Mutates the state. */
+function townAid(state: RailGameState, rng: Rng, news: RailNews[], towns: Town[], short: string, mine: boolean): void {
+  const boosters = towns.filter((t) => t.character === 'booster');
+  if (!boosters.length) return;
+  const paid: Town[] = [];
+  const reneged: Town[] = [];
+  for (const t of boosters) (rng.chance(state.economy < 0.95 ? AID_PAID - 0.2 : AID_PAID) ? paid : reneged).push(t);
+  const c = state.companies[state.built[state.built.length - 1]!.railroad]!;
+  const amount = Math.round(paid.reduce((s, t) => s + t.population * AID_PER_PERSON, 0) / 1000) * 1000;
+  c.treasury += amount;
+  if (!mine) return;
+  if (amount > 0) news.push({ kind: 'politics', text: `${paid.map((t) => t.name).join(', ')} pay${paid.length === 1 ? 's' : ''} the $${amount.toLocaleString('en-US')} in aid bonds voted for the ${short} depot${paid.length === 1 ? '' : 's'}.` });
+  if (reneged.length) news.push({ kind: 'politics', text: `${reneged.map((t) => t.name).join(' and ')} repudiate${reneged.length === 1 ? 's' : ''} the aid bonds voted for the ${short}. The courts will take years over it.` });
+}
+
 /** A month of chartering and construction. */
 function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
   const { network } = worldOf(state);
@@ -723,7 +741,14 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
       const oldMiles = routeMiles(rr);
       const built = Math.max(0.2, QUALITY[spec.quality].condition - (1 - contractor.honesty) * 0.2);
       c.condition = (c.condition * oldMiles + built * p.miles) / (oldMiles + p.miles);
-      state.built.push({ railroad: p.railroad, from: p.from, to: p.to, miles: p.miles, ...(spec.double ? { double: true } : {}), ...(spec.rail === 'steel' ? { rail: 'steel' as const } : {}), ...(spec.towns ? { towns: true } : {}) });
+      const level = stopLevel(spec);
+      const onTheWay = level === 'direct' ? [] : townsOnRoute(network, p.from, p.to, level).map((x) => x.town);
+      state.built.push({
+        railroad: p.railroad, from: p.from, to: p.to, miles: p.miles, ...(spec.double ? { double: true } : {}), ...(spec.rail === 'steel' ? { rail: 'steel' as const } : {}),
+        ...(spec.towns && !spec.stops ? { towns: true } : {}),
+        ...(onTheWay.length ? { stops: onTheWay.map((x) => x.name), via: onTheWay.map((x) => x.at) } : {}),
+      });
+      townAid(state, rng, news, onTheWay, rr.short, mine);
       news.push({ kind: 'building', text: `The ${rr.name} opens its line from ${name(p.from)} to ${name(p.to)}, ${p.miles} miles. The first trains run next month.` });
       const aid = aidFor(state, p.from, p.to, p.miles);
       if (aid > 0) {

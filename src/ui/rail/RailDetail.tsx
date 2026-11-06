@@ -204,7 +204,7 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
                 <tr key={`${s.from}-${s.to}`}>
                   <td>{link({ kind: 'city', id: s.from }, network.cities.get(s.from)!.name)} to {link({ kind: 'city', id: s.to }, network.cities.get(s.to)!.name)}</td>
                   <td className="num">{s.miles}</td>
-                  <td>{s.double ? 'Double' : 'Single'}, {s.rail === 'steel' ? 'steel' : 'iron'}{s.towns ? ', via towns' : ''}</td>
+                  <td>{s.double ? 'Double' : 'Single'}, {s.rail === 'steel' ? 'steel' : 'iron'}{s.stops?.length ? `, ${s.stops.length} stop${s.stops.length === 1 ? '' : 's'}` : s.towns ? ', via towns' : ''}</td>
                   <td className="num">{Math.round(game.density[densityKey(rr.id, s.from, s.to)] ?? 0).toLocaleString('en-US')}</td>
                 </tr>
               ))}
