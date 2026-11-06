@@ -34,6 +34,8 @@ export interface Shell {
   exposure: number;
   /** Shares have been placed with congressmen. */
   congress: boolean;
+  /** Highest markup ever billed: it sets how hard the committee comes down. */
+  worst?: number;
   /** The story is out and the company is finished. */
   exposed?: boolean;
   /** Year it was exposed. */
@@ -46,8 +48,28 @@ export function shellActive(state: RailGameState): boolean {
   return !!state.shell && !state.shell.exposed;
 }
 
+/** Markups from older saves. */
+const LEGACY_MARKUPS: Record<string, number> = { modest: 1.15, fat: 1.4, outrageous: 1.8 };
+
 export function markupOf(name: string | undefined): number {
-  return MARKUPS[name ?? ''] ?? 1;
+  return MARKUPS[name ?? ''] ?? LEGACY_MARKUPS[name ?? ''] ?? 1;
+}
+
+/** Talk each $100,000 of margin raises: a little skim goes unnoticed, a fat one is the talk of the press gallery. */
+export function heatOf(markup: number): number {
+  const pct = Math.round((markup - 1) * 100);
+  return pct <= 5 ? 0.3 : pct <= 10 ? 1 : pct <= 20 ? 3 : 7;
+}
+
+/** Monthly chance an engineer or auditor spots the padding while contracts run, by markup. */
+export function auditChance(markup: number): number {
+  const pct = Math.round((markup - 1) * 100);
+  return pct <= 5 ? 0.002 : pct <= 10 ? 0.006 : pct <= 20 ? 0.015 : 0.035;
+}
+
+/** Share of the profits the committee makes you repay, by the worst markup you charged. */
+export function clawbackFor(worst: number): number {
+  return worst <= 1.1 ? CLAWBACK : worst <= 1.2 ? 0.75 : 1;
 }
 
 /** How much talk there is, in words. */
@@ -62,7 +84,10 @@ export function exposureWord(exposure: number): string {
 export function exposeChance(state: RailGameState): number {
   const s = state.shell;
   if (!s || s.exposed) return 0;
-  const base = s.exposure * 0.004 + (s.exposure > 1 ? state.notoriety * 0.0003 : 0);
+  // Talk builds up across contracts and fades slowly; padding on work still running can be spotted any month.
+  const running = state.projects.filter((p) => p.spec?.contractor === 'shell' && p.stage === 'building').map((p) => markupOf(p.spec?.markup));
+  const audit = running.length ? auditChance(Math.max(...running)) : 0;
+  const base = s.exposure * 0.004 + (s.exposure > 1 ? state.notoriety * 0.0003 : 0) + audit;
   return Math.min(0.3, base * (s.congress ? 0.5 : 1));
 }
 
@@ -91,7 +116,8 @@ export function takeMargin(state: RailGameState, p: Project, spend: number): voi
   state.cash += margin;
   s.profits += margin;
   s.skimmed[p.railroad] = (s.skimmed[p.railroad] ?? 0) + margin;
-  s.exposure += (margin / 100_000) * (markup - 1);
+  s.exposure += (margin / 100_000) * heatOf(markup);
+  s.worst = Math.max(s.worst ?? 1, markup);
 }
 
 function expose(state: RailGameState, news: RailNews[]): void {
@@ -100,7 +126,7 @@ function expose(state: RailGameState, news: RailNews[]): void {
   s.exposed = true;
   s.closedYear = state.year;
   s.inquiry = INQUIRY_MONTHS;
-  state.notoriety = Math.min(100, state.notoriety + 20 + (s.congress ? 15 : 0));
+  state.notoriety = Math.min(100, state.notoriety + 15 + Math.round(((s.worst ?? 1.2) - 1) * 50) + (s.congress ? 15 : 0));
   for (const id of Object.keys(s.skimmed)) {
     const c = state.companies[id];
     if (c) c.price = Math.max(2, Math.round(c.price * 0.8 * 8) / 8);
@@ -127,7 +153,7 @@ export function shellMonth(state: RailGameState, rng: Rng, news: RailNews[]): vo
       s.inquiry -= 1;
       if (s.inquiry === 0) {
         const total = Object.values(s.skimmed).reduce((a, b) => a + b, 0);
-        const owed = Math.round(s.profits * CLAWBACK * counselFactor(state));
+        const owed = Math.round(s.profits * clawbackFor(s.worst ?? 1.2) * counselFactor(state));
         const paid = Math.min(owed, Math.max(0, state.cash));
         state.cash -= paid;
         for (const [id, amount] of Object.entries(s.skimmed)) {
@@ -143,5 +169,5 @@ export function shellMonth(state: RailGameState, rng: Rng, news: RailNews[]): vo
     expose(state, news);
     return;
   }
-  s.exposure *= 0.97;
+  s.exposure *= 0.995;
 }
