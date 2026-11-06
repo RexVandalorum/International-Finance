@@ -9,7 +9,7 @@ export type Speed = 0 | 1 | 2 | 4;
 export const SPEEDS: Speed[] = [1, 2, 4];
 
 /** Milliseconds a day takes at 1×: a month in about twelve seconds. */
-const DAY_MS = 400;
+const DAY_MS = 600;
 const PREFS_KEY = 'international-finance:rail:clock';
 
 export function daysIn(year: number, month: number): number {
