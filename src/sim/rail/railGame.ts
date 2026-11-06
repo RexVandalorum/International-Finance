@@ -20,7 +20,7 @@ import {
 import { CONGRESS_COST, congressProblem, SHELL_COST, shellActive, shellMonth, shellProblem, takeMargin, type Shell } from './shell';
 import { BOND_INTEREST, operateMonth, type CarriedFlow, type MonthResult } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
-import { orderWork, workProblem, worksBoost, worksCostFactor, worksMonth, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
+import { campaign, CAMPAIGN_TIERS, campaignProblem, electionsMonth, type Officeholders } from './elections';
 import { legalMonth, quash, quashProblem, type LegalState } from './legal';
 import { chartersNeeded, grantCharters, lobbyistMonth, officialProblem, voteCharter, workOfficial, type LobbyTier, type OfficialMove } from './charters';
 import { bankById, bankOffer, BANKS, type BankOffer, type BondIssue } from './banks';
@@ -260,6 +260,10 @@ export interface RailGameState {
   legal?: LegalState;
   /** Shot by an enemy: the game ended with your death. */
   shot?: boolean;
+  /** Campaign money given ahead of the next election, by legislature. */
+  campaigns?: Record<string, number>;
+  /** Officials elected since the game began, by office. */
+  officeholders?: Officeholders;
   /** The duty on railroad iron. */
   tariff: Tariff;
   /** Companies you have founded. */
@@ -311,6 +315,7 @@ export type RailAction =
   | { type: 'hireLobbyist'; tier: LobbyTier | null }
   | { type: 'quashWarrant'; state: string }
   | { type: 'hireGuards'; on: boolean }
+  | { type: 'campaign'; legislature: string; share: number }
   | { type: 'joinPool'; pool: string; railroad: string }
   | { type: 'declinePool'; pool: string; railroad: string }
   | { type: 'leavePool'; railroad: string }
@@ -998,6 +1003,12 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       quash(next, action.state, next.news);
       return next;
     }
+    case 'campaign': {
+      if (!(CAMPAIGN_TIERS as readonly number[]).includes(action.share) || campaignProblem(state, action.legislature, action.share)) return state;
+      const next = structuredClone(state);
+      campaign(next, action.legislature, action.share, next.news);
+      return next;
+    }
     case 'hireGuards': {
       if (!!state.legal?.guards === action.on) return state;
       const next = structuredClone(state);
@@ -1174,6 +1185,7 @@ function endTurn(state: RailGameState): RailGameState {
   const news: RailNews[] = [];
   executivesMonth(next, Object.fromEntries(worldOf(next).scenario.railroads.map((r) => [r.id, r.short])), next.news);
   politicsMonth(next, next.news);
+  electionsMonth(next, rng, news);
   operate(next, rng);
   timeline(next, news);
   accidents(next, rng, news);
