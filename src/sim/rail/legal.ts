@@ -1,3 +1,4 @@
+import { shotTrait } from './traits';
 import type { Rng } from '../rng';
 import { charteredStates } from './charters';
 import { PLAYER } from './control';
@@ -106,7 +107,7 @@ export function offence(
 export function shotChance(state: RailGameState): number {
   if (state.notoriety < 60) return 0;
   const base = ((state.notoriety - 60) / 40) * 0.006 + (state.legal?.warrants.length ?? 0) * 0.001;
-  return state.legal?.guards ? base / 3 : base;
+  return (state.legal?.guards ? base / 3 : base) * shotTrait(state);
 }
 
 /** Suits come to trial, warrants lapse, the guards are paid, and an enemy may be waiting. Mutates the state. */

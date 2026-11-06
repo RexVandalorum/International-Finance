@@ -7,6 +7,8 @@ import type { Railroad } from '../../sim/rail/types';
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { Sparkline } from '../Sparkline';
 import { Swatch } from './RailDetail';
+import { marginDownTrait } from '../../sim/rail/traits';
+import { callRate, MARGIN_MAINT, marginBuy, marginEquity, marginLoan } from '../../sim/rail/margin';
 import { baronColor, INDEPENDENT_COLOR, PLAYER_COLOR, type Selection } from './selection';
 
 const LOT_SIZES = [10, 100, 500, 1000, 5000, 10000];
@@ -54,6 +56,8 @@ interface Props {
 /** Every railroad's shares and working results: sortable, with a summary under each row. */
 export function ShareList({ network, game, act, selection, onSelect }: Props) {
   const [lot, setLot] = useState(100);
+  const [onMargin, setOnMargin] = useState(false);
+  const loan = marginLoan(game);
   const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [folded, setFoldedState] = useState<Set<string>>(loadFolded);
@@ -185,12 +189,23 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
             <button key={n} className={n === lot ? 'chip active' : 'chip'} onClick={() => setLot(n)}>{n.toLocaleString('en-US')}</button>
           ))}
         </div>
+        <label className="check small margin-toggle" title={`Put up ${Math.round(marginDownTrait(game) * 100)}% and borrow the rest from your broker`}>
+          <input type="checkbox" checked={onMargin} onChange={(e) => setOnMargin(e.target.checked)} /> Buy on margin
+        </label>
         {groupStats.size > 0 && (
           <button className="link small" onClick={() => setFolded(allFolded ? new Set() : new Set(groupStats.keys()))}>
             {allFolded ? 'Expand Ownership View' : 'Collapse Ownership View'}
           </button>
         )}
       </div>
+      {(onMargin || loan > 0) && (
+        <p className={`small broker${marginEquity(game) < MARGIN_MAINT * 1.5 ? ' down' : ''}`}>
+          {loan > 0
+            ? <>You owe your broker <strong>{formatDollars(loan)}</strong> at {Math.round(callRate(game) * 100)}% call money. Your equity is {Math.round(marginEquity(game) * 100)}% of your shares' value; below {Math.round(MARGIN_MAINT * 100)}% he calls for more, and sells you out if you can't pay. Sales go to him first.{' '}
+                <button className="link small" disabled={game.cash <= 0} onClick={() => act({ type: 'repayMargin', amount: loan })}>Pay {formatDollars(Math.min(loan, Math.max(0, game.cash)))} down</button></>
+            : <>On margin you put up {Math.round(marginDownTrait(game) * 100)}% and your broker lends the rest at {Math.round(callRate(game) * 100)}% a year, against all your shares. If prices fall until your equity is under {Math.round(MARGIN_MAINT * 100)}%, he calls for more money or sells you out.</>}
+        </p>
+      )}
       <div className="table-scroll share-scroll" ref={scroller}>
         <table className="market-table rail-table">
           <thead>
@@ -223,7 +238,7 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
               const ch = change(r.id);
               const h = held(r.id);
               const selected = selection?.kind === 'railroad' && selection.id === r.id;
-              const canBuy = !game.finished && buyCost(c, lot) <= game.cash && lot <= publicShares(game, r.id);
+              const canBuy = !game.finished && lot <= publicShares(game, r.id) && (onMargin ? typeof marginBuy(game, r.id, buyCost(c, lot)) !== 'string' : buyCost(c, lot) <= game.cash);
               const yieldPct = c.price > 0 ? c.dividend / c.price : 0;
               const g = groupOf(r.id);
               const isFolded = !!g && folded.has(g.title);
@@ -261,7 +276,7 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
                     <td className="num">{h ? h.toLocaleString('en-US') : '–'}</td>
                     <td className="num">{h ? formatDollars(h * c.price) : '–'}</td>
                     <td className="trade">
-                      <button disabled={!canBuy} onClick={() => act({ type: 'buy', railroad: r.id, shares: lot })} aria-label={`Buy ${lot} ${r.short}`}>Buy</button>
+                      <button disabled={!canBuy} onClick={() => act({ type: 'buy', railroad: r.id, shares: lot, ...(onMargin ? { margin: true } : {}) })} aria-label={`Buy ${lot} ${r.short}${onMargin ? ' on margin' : ''}`}>{onMargin ? 'Buy on margin' : 'Buy'}</button>
                       <button disabled={game.finished || h === 0} onClick={() => act({ type: 'sell', railroad: r.id, shares: Math.min(lot, h) })} aria-label={`Sell ${Math.min(lot, h) || lot} ${r.short}`}>Sell</button>
                     </td>
                   </tr>

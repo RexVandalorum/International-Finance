@@ -105,6 +105,7 @@ export function competitors(state: RailGameState, id: string): { id: string; wei
 }
 
 export function baronActive(state: RailGameState, b: Baron): boolean {
+  if (state.playingAs === b.id) return false;
   if (b.arrives && state.year < b.arrives) return false;
   if (b.leaves && (state.year > b.leaves || (state.year === b.leaves && state.month > (b.leavesMonth ?? 8)))) return false;
   return true;
@@ -134,6 +135,7 @@ export function rivalsMonth(state: RailGameState, rng: Rng, news: RailNews[], bu
 /** Barons who arrive, leave, or take over a line on the historical calendar. */
 function comingsAndGoings(state: RailGameState, scenario: RailScenario, news: RailNews[]): void {
   for (const b of scenario.barons) {
+    if (state.playingAs === b.id) continue;
     if (b.arrives === state.year && state.month === 1 && !b.heirOf) {
       news.push({ kind: 'rivals', text: `${b.name} arrives on Wall Street. ${b.aims?.summary ?? ''}`.trim() });
     }

@@ -1,0 +1,206 @@
+import type { Rng } from '../rng';
+import type { RailGameState, RailNews } from './railGame';
+import { showmanCost } from './traits';
+
+// Your private life. A house in the right city, a cottage at Newport, a
+// yacht, a box at the opera: they cost money to buy and to keep, and they buy
+// standing in society, which bankers, shareholders and legislators notice.
+// A good marriage brings money or connections; children follow.
+
+export type ItemId = 'mansion' | 'newport' | 'yacht' | 'railcar' | 'art' | 'opera' | 'trotters' | 'church' | 'university';
+
+export interface Item {
+  label: string;
+  blurb: string;
+  cost: number;
+  /** Dollars a month to keep up. */
+  upkeep: number;
+  /** Social standing it brings, while you own it. */
+  standing: number;
+  /** Share of the cost it would fetch if sold: 0 for gifts. */
+  resale: number;
+  /** Notoriety it washes away when given. */
+  absolves?: number;
+}
+
+export const ITEMS: Record<ItemId, Item> = {
+  mansion: { label: 'A mansion', blurb: 'Brownstone and marble on the best street in town, with a ballroom for two hundred.', cost: 400_000, upkeep: 3_000, standing: 20, resale: 0.6 },
+  newport: { label: 'A summer cottage at Newport', blurb: 'Forty rooms on the cliffs. Society spends July and August there, and so must you.', cost: 250_000, upkeep: 2_000, standing: 15, resale: 0.6 },
+  yacht: { label: 'A steam yacht', blurb: 'Teak decks and a crew of twenty, for the races and for entertaining senators.', cost: 150_000, upkeep: 1_500, standing: 10, resale: 0.5 },
+  railcar: { label: 'A private railroad car', blurb: 'Walnut panelling, a parlour and a cook. You arrive everywhere rested.', cost: 30_000, upkeep: 300, standing: 5, resale: 0.5 },
+  art: { label: 'Old Masters for the gallery', blurb: 'Paintings bought in Paris and London. They hold their value.', cost: 100_000, upkeep: 0, standing: 8, resale: 1 },
+  opera: { label: 'A box at the Academy of Music', blurb: 'Where the old families can see you, and you them.', cost: 20_000, upkeep: 500, standing: 6, resale: 0 },
+  trotters: { label: 'A stable of trotting horses', blurb: 'The Commodore races his trotters up Harlem Lane. So can you.', cost: 60_000, upkeep: 800, standing: 7, resale: 0.5 },
+  church: { label: 'Build a church', blurb: 'A brownstone church with your name on the cornerstone. The pious forgive a great deal.', cost: 100_000, upkeep: 0, standing: 5, resale: 0, absolves: 6 },
+  university: { label: 'Endow a university', blurb: 'A university that bears your name for ever, as Vanderbilt, Cornell and Drew did.', cost: 1_000_000, upkeep: 0, standing: 25, resale: 0, absolves: 15 },
+};
+
+export const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
+
+/** A gift to charity, at most once a year. */
+export const CHARITY = { cost: 50_000, absolves: 4, standing: 3 };
+/** What it costs to move house to another city. */
+export const MOVE_COST = 25_000;
+
+export type Match = 'heiress' | 'banker' | 'political' | 'love';
+
+export const MATCHES: Record<Match, { label: string; blurb: string }> = {
+  heiress: { label: 'An heiress', blurb: 'Her father settles $300,000 on the marriage.' },
+  banker: { label: "A banker's daughter", blurb: 'Her family\'s bank sells your roads\' bonds a quarter-point cheaper.' },
+  political: { label: "A senator's daughter", blurb: 'Her father\'s friends in the legislatures look kindly on your charters.' },
+  love: { label: 'A love match', blurb: 'No money and no connections, but a happy home: a steadier name, and notoriety fades faster.' },
+};
+
+export const DOWRY = 300_000;
+const BRIDES = ['Margaret Livingston', 'Caroline Schermerhorn', 'Louisa Biddle', 'Eleanor Carroll', 'Harriet Lenox', 'Julia Rhinelander', 'Augusta Stuyvesant', 'Clara Jerome'];
+const SONS = ['Cornelius', 'William', 'George', 'Frederick', 'Edward', 'Henry', 'Charles', 'Robert'];
+const DAUGHTERS = ['Florence', 'Emily', 'Margaret', 'Eliza', 'Louisa', 'Alice', 'Helen', 'Anna'];
+
+export interface Personal {
+  /** City you live in. */
+  home: string;
+  /** Standing in society, 0 to 100. */
+  standing: number;
+  owned: Partial<Record<ItemId, true>>;
+  spouse?: { name: string; match: Match };
+  children: { name: string; born: number }[];
+  /** Standing that comes with an old name, whatever you own. */
+  base?: number;
+  /** Year of your last gift to charity. */
+  charityYear?: number;
+}
+
+export function itemProblem(state: RailGameState, id: ItemId): string | null {
+  const p = state.personal;
+  if (!p) return 'Not in this game.';
+  if (p.owned[id]) return id === 'church' || id === 'university' ? 'Already given.' : 'You already own one.';
+  if (state.cash < ITEMS[id].cost) return 'You do not have the cash.';
+  return null;
+}
+
+/** Buy or give. Mutates the state; the caller checks itemProblem first. */
+export function buyItem(state: RailGameState, id: ItemId, cityName: string): void {
+  const item = ITEMS[id];
+  const p = state.personal!;
+  state.cash -= item.cost;
+  p.owned[id] = true;
+  p.standing = Math.min(100, p.standing + item.standing / 2);
+  if (item.absolves) state.notoriety = Math.max(0, state.notoriety - item.absolves);
+  const text: Record<ItemId, string> = {
+    mansion: `You build a mansion in ${cityName}. The housewarming ball is the talk of the season.`,
+    newport: 'You buy a cottage at Newport. The old families leave their cards.',
+    yacht: 'Your steam yacht is launched to a salute of guns.',
+    railcar: 'The Pullman works delivers your private car.',
+    art: 'Your agents bring home a Rembrandt and two Titians.',
+    opera: 'You take a box at the Academy of Music.',
+    trotters: 'You buy a stable of the fastest trotters in the state.',
+    church: 'The cornerstone of your church is laid. The preacher calls you a Christian gentleman.',
+    university: 'You endow a university in your own name. The papers that called you a robber now call you a benefactor.',
+  };
+  state.news.push({ kind: 'report', text: text[id] });
+}
+
+/** Sell something you own. Mutates the state. */
+export function sellItem(state: RailGameState, id: ItemId): void {
+  const p = state.personal;
+  if (!p?.owned[id] || ITEMS[id].resale <= 0) return;
+  delete p.owned[id];
+  state.cash += ITEMS[id].cost * ITEMS[id].resale;
+  p.standing = Math.max(0, p.standing - ITEMS[id].standing / 2);
+}
+
+export function charityProblem(state: RailGameState): string | null {
+  if (!state.personal) return 'Not in this game.';
+  if (state.personal.charityYear === state.year) return 'You have given this year.';
+  if (state.cash < CHARITY.cost) return 'You do not have the cash.';
+  return null;
+}
+
+export function giveCharity(state: RailGameState): void {
+  const p = state.personal!;
+  state.cash -= CHARITY.cost;
+  p.charityYear = state.year;
+  p.standing = Math.min(100, p.standing + CHARITY.standing);
+  state.notoriety = Math.max(0, state.notoriety - CHARITY.absolves);
+}
+
+export function marryProblem(state: RailGameState): string | null {
+  if (!state.personal) return 'Not in this game.';
+  if (state.personal.spouse) return 'You are already married.';
+  return null;
+}
+
+export function marry(state: RailGameState, match: Match, rng: Rng): void {
+  const p = state.personal!;
+  const name = BRIDES[Math.floor(rng.next() * BRIDES.length)]!;
+  p.spouse = { name, match };
+  if (match === 'heiress') state.cash += DOWRY;
+  p.standing = Math.min(100, p.standing + 5);
+  state.news.push({ kind: 'report', text: `You marry ${name} at Grace Church. ${MATCHES[match].blurb}` });
+}
+
+/** Where your standing settles: what you own, your family, less your bad name. */
+export function standingTarget(state: RailGameState): number {
+  const p = state.personal;
+  if (!p) return 0;
+  const owned = (Object.keys(p.owned) as ItemId[]).reduce((s, id) => s + ITEMS[id].standing, 0);
+  return Math.max(0, Math.min(100, (p.base ?? 0) + owned + (p.spouse ? 5 : 0) + Math.min(10, p.children.length * 2) - state.notoriety / 2));
+}
+
+export function upkeep(state: RailGameState): number {
+  const p = state.personal;
+  if (!p) return 0;
+  return (Object.keys(p.owned) as ItemId[]).reduce((s, id) => s + ITEMS[id].upkeep, 0) + showmanCost(state);
+}
+
+/** What your houses, yacht and pictures would fetch. */
+export function possessionsValue(state: RailGameState): number {
+  const p = state.personal;
+  if (!p) return 0;
+  return (Object.keys(p.owned) as ItemId[]).reduce((s, id) => s + ITEMS[id].cost * ITEMS[id].resale, 0);
+}
+
+/** Upkeep is paid, standing drifts, and children are born. Mutates the state. */
+export function personalMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
+  const p = state.personal;
+  if (!p) return;
+  const bill = upkeep(state);
+  if (bill > 0 && state.cash < bill) {
+    // Sell the dearest thing that will fetch something.
+    const sell = (Object.keys(p.owned) as ItemId[]).filter((id) => ITEMS[id].resale > 0).sort((a, b) => ITEMS[b].upkeep - ITEMS[a].upkeep)[0];
+    if (sell) {
+      sellItem(state, sell);
+      news.push({ kind: 'report', text: `Short of cash for the household, you sell ${ITEMS[sell].label.toLowerCase().replace(/^an? /, 'your ')}. Society notices.` });
+    }
+  }
+  state.cash -= bill;
+  p.standing += (standingTarget(state) - p.standing) * 0.08;
+  if (p.spouse && p.children.length < 8 && rng.chance(0.025)) {
+    const son = rng.chance(0.5);
+    const list = son ? SONS : DAUGHTERS;
+    const name = list[Math.floor(rng.next() * list.length)]!;
+    p.children.push({ name, born: state.year });
+    news.push({ kind: 'report', text: `${p.spouse.name} gives birth to a ${son ? 'son' : 'daughter'}, ${name}.` });
+  }
+}
+
+/** Standing's pull with bankers: added to your roads' bond rate. */
+export function standingBond(state: RailGameState): number {
+  const s = state.personal?.standing ?? 0;
+  return -(s / 100) * 0.005 - (state.personal?.spouse?.match === 'banker' ? 0.0025 : 0);
+}
+
+/** Standing's pull in the legislatures: added to your charters' support. */
+export function standingCharter(state: RailGameState): number {
+  return ((state.personal?.standing ?? 0) / 100) * 0.1 + (state.personal?.spouse?.match === 'political' ? 0.1 : 0);
+}
+
+/** Standing's pull with shareholders at meetings. */
+export function standingLoyalty(state: RailGameState): number {
+  return (state.personal?.standing ?? 0) >= 50 ? 0.03 : 0;
+}
+
+/** A love match steadies your name. */
+export function standingFade(state: RailGameState): number {
+  return state.personal?.spouse?.match === 'love' ? 1.25 : 1;
+}

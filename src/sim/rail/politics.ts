@@ -144,6 +144,8 @@ export function politicsMonth(state: RailGameState, news: RailNews[]): void {
     let target = info.base;
     if (info.granger && state.year >= info.granger) target -= 0.5;
     if (state.creditCrunch > 0) target -= 0.15;
+    // A legislature is kinder to a magnate who lives in the state.
+    if (state.personal && worldOf(state).network.cities.get(state.personal.home)?.state === name) target += 0.1;
     l.mood += (target - l.mood) * 0.05;
     if (l.lobbied > 0) l.lobbied -= 1;
     if (l.bought > 0) {

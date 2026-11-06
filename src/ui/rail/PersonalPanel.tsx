@@ -1,0 +1,110 @@
+import {
+  CHARITY, charityProblem, ITEM_IDS, ITEMS, itemProblem, MATCHES, MOVE_COST, possessionsValue, standingTarget, upkeep, type Match,
+} from '../../sim/rail/personal';
+import type { Network } from '../../sim/rail/network';
+import type { RailAction, RailGameState } from '../../sim/rail/railGame';
+import { TRAITS } from '../../sim/rail/traits';
+import { formatDollars } from '../format';
+import { Portrait } from './Portrait';
+import { DEFAULT_PORTRAIT } from '../../sim/rail/player';
+
+function standingWord(s: number): string {
+  if (s >= 70) return 'At the top of society';
+  if (s >= 45) return 'Received everywhere';
+  if (s >= 25) return 'Respectable';
+  if (s >= 10) return 'New money';
+  return 'Unknown to society';
+}
+
+/** You, your family, your houses and your amusements. */
+export function PersonalPanel({ network, game, act }: { network: Network; game: RailGameState; act: (a: RailAction) => void }) {
+  const me = game.player;
+  const p = game.personal;
+  if (!me || !p) return <section className="panel"><p className="quiet">This game was started before private lives were kept. Start a new game from the Game menu to have one.</p></section>;
+  const homes = [...network.cities.values()].filter((c) => c.population >= 40_000).sort((a, b) => b.population - a.population);
+  const homeCity = network.cities.get(p.home);
+  const age = game.year - me.born;
+  const matches = Object.keys(MATCHES) as Match[];
+  return (
+    <>
+      <section className="panel personal">
+        <div className="me">
+          <Portrait p={me.portrait ?? DEFAULT_PORTRAIT} size={84} label={me.name} />
+          <div>
+            <h2>{me.name}</h2>
+            <p className="small quiet">Born {me.born}, aged {age}. Lives in {homeCity?.name ?? p.home}.</p>
+            <p className="small"><strong>{standingWord(p.standing)}</strong> <span className="quiet">· standing {Math.round(p.standing)} out of 100, heading for {Math.round(standingTarget(game))}</span></p>
+          </div>
+        </div>
+        {me.traits.length > 0 && (
+          <ul className="plain small">
+            {me.traits.map((t) => <li key={t}><strong>{TRAITS[t].label}.</strong> {TRAITS[t].good} <span className="down">{TRAITS[t].bad}</span></li>)}
+          </ul>
+        )}
+        <p className="quiet small">Standing in society makes bankers lend cheaper, legislators listen and shareholders trust you. Houses and amusements raise it; a bad name pulls it down.</p>
+      </section>
+
+      <section className="panel">
+        <h2>Family</h2>
+        {p.spouse ? (
+          <p className="small">Married to <strong>{p.spouse.name}</strong>{p.spouse.match !== 'love' || game.playingAs ? '' : ', for love'}. {game.playingAs ? '' : MATCHES[p.spouse.match].blurb}</p>
+        ) : (
+          <>
+            <p className="small">You are a bachelor. Society has views on whom you should marry.</p>
+            <ul className="plain">
+              {matches.map((m) => (
+                <li key={m} className="item-row">
+                  <span><strong>{MATCHES[m].label}.</strong> <span className="small quiet">{MATCHES[m].blurb}</span></span>
+                  <button className="link small" onClick={() => act({ type: 'marry', match: m })}>Propose</button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {p.children.length > 0
+          ? <p className="small">Children: {p.children.map((c) => `${c.name} (${game.year - c.born < 1 ? 'an infant' : game.year - c.born})`).join(', ')}.</p>
+          : p.spouse && <p className="small quiet">No children yet.</p>}
+      </section>
+
+      <section className="panel">
+        <h2>Home</h2>
+        <p className="small">You live in {homeCity?.name}. The {homeCity?.state} legislature is a little kinder to a magnate who lives in the state.</p>
+        <label className="desk-row">
+          <span>Move to</span>
+          <select value={p.home} onChange={(e) => act({ type: 'moveHome', city: e.target.value })} disabled={game.cash < MOVE_COST}>
+            {homes.map((c) => <option key={c.id} value={c.id}>{c.name}, {c.state}</option>)}
+          </select>
+        </label>
+        <p className="quiet small">Moving costs {formatDollars(MOVE_COST)}.</p>
+      </section>
+
+      <section className="panel">
+        <h2>Spending your own money</h2>
+        <p className="small">Upkeep {formatDollars(upkeep(game))} a month. What you own would fetch about {formatDollars(possessionsValue(game))}, and counts in your net worth.</p>
+        <ul className="plain items">
+          {ITEM_IDS.map((id) => {
+            const it = ITEMS[id];
+            const owned = !!p.owned[id];
+            const problem = itemProblem(game, id);
+            const gift = it.resale === 0 && !it.upkeep;
+            return (
+              <li key={id} className="item-row">
+                <span>
+                  <strong>{id === 'mansion' ? `A mansion in ${homeCity?.name}` : it.label}</strong>{' '}
+                  <span className="small quiet">{it.blurb} {formatDollars(it.cost)}{it.upkeep ? `, ${formatDollars(it.upkeep)} a month` : ''}; standing +{it.standing}{it.absolves ? `, notoriety -${it.absolves}` : ''}.</span>
+                </span>
+                {owned
+                  ? (it.resale > 0 ? <button className="link small" onClick={() => act({ type: 'sellItem', item: id })}>Sell ({formatDollars(it.cost * it.resale)})</button> : <span className="small quiet">{gift ? 'Given' : 'Yours'}</span>)
+                  : <button className="link small" disabled={!!problem} title={problem ?? undefined} onClick={() => act({ type: 'buyItem', item: id })}>{gift ? 'Give' : 'Buy'}</button>}
+              </li>
+            );
+          })}
+          <li className="item-row">
+            <span><strong>Give to charity</strong> <span className="small quiet">Hospitals, orphanages and the Y.M.C.A. {formatDollars(CHARITY.cost)}, once a year; standing +{CHARITY.standing}, notoriety -{CHARITY.absolves}.</span></span>
+            <button className="link small" disabled={!!charityProblem(game)} title={charityProblem(game) ?? undefined} onClick={() => act({ type: 'charity' })}>Give</button>
+          </li>
+        </ul>
+      </section>
+    </>
+  );
+}

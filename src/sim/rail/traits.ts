@@ -1,0 +1,80 @@
+import type { RailGameState } from './railGame';
+import { standingBond, standingCharter, standingFade, standingLoyalty } from './personal';
+
+// What kind of man the baron is. Every trait gives something and costs
+// something, and the barons of history each have two. You get the two of the
+// baron you play, or pick your own.
+
+export type TraitId = 'builder' | 'pennyPincher' | 'speculator' | 'ruthless' | 'politician' | 'upright' | 'banker' | 'showman';
+
+export interface Trait {
+  id: TraitId;
+  label: string;
+  /** What it gives. */
+  good: string;
+  /** What it costs. */
+  bad: string;
+}
+
+export const TRAITS: Record<TraitId, Trait> = {
+  builder: { id: 'builder', label: 'Builder', good: 'New track and line upgrades cost 10% less.', bad: 'Likes things built grandly: running costs on your roads 3% higher.' },
+  pennyPincher: { id: 'pennyPincher', label: 'Penny-pincher', good: 'Running costs on your roads 5% lower.', bad: 'The men hate you: strikes on your roads twice as likely.' },
+  speculator: { id: 'speculator', label: 'Speculator', good: 'Your broker lends on a tenth down instead of a fifth.', bad: 'Shareholders trust a stock-jobber less at the annual meetings.' },
+  ruthless: { id: 'ruthless', label: 'Ruthless', good: 'The back room costs you a third less in cash.', bad: 'You make enemies: half again as likely to be shot.' },
+  politician: { id: 'politician', label: 'Friend of the legislature', good: 'Your lobbyist moves half again as many votes, and your charters start with friends.', bad: 'The reform papers watch you: notoriety fades half as fast.' },
+  upright: { id: 'upright', label: 'Upright', good: 'Notoriety fades twice as fast, and shareholders trust you at meetings.', bad: 'Dirty work sits badly: the back room raises half again as much notoriety.' },
+  banker: { id: 'banker', label: 'Friend of the bankers', good: 'Your roads sell bonds half a point cheaper.', bad: 'Your bankers know your affairs: a bad name costs you twice as much in the bond market.' },
+  showman: { id: 'showman', label: 'Showman', good: 'The public loves a show: its votes lean your way at annual meetings.', bad: 'Champagne, the opera and the theatre cost you $2,000 a month.' },
+};
+
+export const TRAIT_IDS = Object.keys(TRAITS) as TraitId[];
+/** Traits you may pick for a baron of your own. */
+export const MAX_TRAITS = 2;
+
+/** The historical barons' traits. */
+export const BARON_TRAITS: Record<string, TraitId[]> = {
+  vanderbilt: ['pennyPincher', 'ruthless'],
+  richmond: ['politician', 'upright'],
+  drew: ['speculator', 'ruthless'],
+  thomson: ['builder', 'upright'],
+  garrett: ['politician', 'builder'],
+  lockwood: ['speculator', 'banker'],
+  forbes: ['banker', 'upright'],
+  gould: ['speculator', 'ruthless'],
+  fisk: ['showman', 'speculator'],
+  scott: ['politician', 'builder'],
+  'wh-vanderbilt': ['pennyPincher', 'banker'],
+};
+
+export function hasTrait(state: RailGameState, t: TraitId): boolean {
+  return !!state.player?.traits.includes(t);
+}
+
+/** Multiplier on the cost of new track and upgrades. */
+export const buildCostTrait = (s: RailGameState) => (hasTrait(s, 'builder') ? 0.9 : 1);
+/** Multiplier on running costs for your roads. */
+export const runningTrait = (s: RailGameState) => (hasTrait(s, 'builder') ? 1.03 : 1) * (hasTrait(s, 'pennyPincher') ? 0.95 : 1);
+/** Multiplier on the chance of a strike on your roads. */
+export const strikeTrait = (s: RailGameState) => (hasTrait(s, 'pennyPincher') ? 2 : 1);
+/** Shareholder loyalty at meetings: added to the share of the public voting with you. */
+export const loyaltyTrait = (s: RailGameState) => standingLoyalty(s) + (hasTrait(s, 'upright') ? 0.05 : 0) + (hasTrait(s, 'showman') ? 0.05 : 0) - (hasTrait(s, 'speculator') ? 0.05 : 0);
+/** Multiplier on the cash cost of the back room. */
+export const darkCashTrait = (s: RailGameState) => (hasTrait(s, 'ruthless') ? 2 / 3 : 1);
+/** Multiplier on the notoriety the back room raises. */
+export const darkNotorietyTrait = (s: RailGameState) => (hasTrait(s, 'upright') ? 1.5 : 1);
+/** Multiplier on the chance someone shoots you. */
+export const shotTrait = (s: RailGameState) => (hasTrait(s, 'ruthless') ? 1.5 : 1);
+/** Multiplier on your lobbyist's effect. */
+export const lobbyTrait = (s: RailGameState) => (hasTrait(s, 'politician') ? 1.5 : 1);
+/** Support your charters start with. */
+export const charterTrait = (s: RailGameState) => (hasTrait(s, 'politician') ? 0.15 : 0) + standingCharter(s);
+/** Multiplier on how fast notoriety fades. */
+export const fadeTrait = (s: RailGameState) => standingFade(s) * (hasTrait(s, 'upright') ? 2 : 1) * (hasTrait(s, 'politician') ? 0.5 : 1);
+/** Change in your roads' bond rate, before notoriety. */
+export const bondTrait = (s: RailGameState) => (hasTrait(s, 'banker') ? -0.005 : 0) + standingBond(s);
+/** Multiplier on the bond premium for a bad name. */
+export const premiumTrait = (s: RailGameState) => (hasTrait(s, 'banker') ? 2 : 1);
+/** Share of the price you put up when buying on margin. */
+export const marginDownTrait = (s: RailGameState) => (hasTrait(s, 'speculator') ? 0.1 : 0.2);
+/** Monthly cost of your amusements. */
+export const showmanCost = (s: RailGameState) => (hasTrait(s, 'showman') ? 2_000 : 0);
