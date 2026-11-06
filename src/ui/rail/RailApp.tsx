@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { findRoute, routeMiles } from '../../sim/rail/network';
 import { MONTH_NAMES, navigationOpen, networkFor, newRailGame, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { formatDate, formatDollars } from '../format';
+import { ClockControls, urgentNews, useClock } from './Clock';
 import { Sparkline } from '../Sparkline';
 import { RailDetail, Swatch } from './RailDetail';
 import { RailMap, type MapMode } from './RailMap';
@@ -85,6 +86,20 @@ export function RailApp() {
   }, [drawer, turn]);
 
   const act = (a: RailAction) => setGame((g) => railStep(g, a));
+  const endMonth = () => setGame((g) => (g.finished ? g : railStep(g, { type: 'endTurn' })));
+  const clock = useClock({ year: game.year, month: game.month, finished: game.finished, onMonthEnd: endMonth });
+  const [halted, setHalted] = useState<RailNews | null>(null);
+  useEffect(() => {
+    const big = urgentNews(game.news);
+    if (clock.speed > 0 && clock.autoPause && big) {
+      clock.pause();
+      setHalted(big);
+    }
+    // Only when a month settles.
+  }, [turn]);
+  useEffect(() => {
+    if (clock.speed > 0) setHalted(null);
+  }, [clock.speed]);
   const worth = railNetWorth(game);
   const controllers: Controllers = useMemo(() => Object.fromEntries(Object.entries(game.companies).map(([id, c]) => [id, c.controller])), [game.companies]);
   const myMiles = controlledBy(game, PLAYER).reduce((s, id) => s + routeMiles(network.railroads.get(id)!), 0);
@@ -113,7 +128,8 @@ export function RailApp() {
           <p className="kicker">{scenario.region} · {scenario.name}</p>
         </div>
         <div className="dateline-wrap">
-          <p className="dateline">{game.finished ? 'The game is over' : formatDate(game.year, game.month)}</p>
+          <p className="dateline">{game.finished ? 'The game is over' : `${clock.day} ${formatDate(game.year, game.month)}`}</p>
+          {!game.finished && <div className="month-progress" aria-hidden="true"><span style={{ width: `${(100 * (clock.day - 1)) / clock.days}%` }} /></div>}
           {!game.finished && <p className="quiet small season">{navigationOpen(game) ? 'Boats running on the lakes and canal' : 'Canal and Hudson closed by ice'}</p>}
         </div>
         <dl className="stats">
@@ -126,9 +142,16 @@ export function RailApp() {
         {game.finished ? (
           <button className="primary" onClick={() => setGame(freshGame())}>Start a new game</button>
         ) : (
-          <button className="primary" onClick={() => act({ type: 'endTurn' })}>End the month</button>
+          <ClockControls clock={clock} onEndMonth={endMonth} />
         )}
       </header>
+      {halted && (
+        <div className="halt-notice" role="status">
+          <span><strong>Paused.</strong> {halted.text}</span>
+          <button className="secondary" onClick={() => clock.toggle()}>Resume</button>
+          <button className="close" aria-label="Dismiss" onClick={() => setHalted(null)}>×</button>
+        </div>
+      )}
 
       <div className={`stage${drawer ? ' with-drawer' : ''}${drawer === 'railroads' ? ' wide-drawer' : ''}${selection ? ' with-detail' : ''}`}>
         <nav className="drawer-tabs" aria-label="Drawers">
