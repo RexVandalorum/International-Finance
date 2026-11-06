@@ -1,17 +1,19 @@
 import { useState } from 'react';
 import {
-  buildPace, CHARTER_COST, CHARTER_MONTHS, CHARTER_ODDS, CONTRACTOR_BOND_RATE, CONTRACTOR_CREDIT, CONTRACTOR_STOCK_PRICE, contractorById,
+  buildPace, CHARTER_COST, CHARTER_MONTHS, CONTRACTOR_BOND_RATE, CONTRACTOR_CREDIT, CONTRACTOR_STOCK_PRICE, contractorById,
   CONTRACTORS, DEFAULT_SPEC, SHELL_CONTRACTOR, SHELL_MARKUPS, MAX_STOCK_ISSUE, MIN_FOUNDING_CAPITAL, PAYMENT_PREMIUM, QUALITY, specProblem, STEEL_YEAR, steelPremium, STOCK_ISSUE_DISCOUNT,
   survey, surveyProblem, type BuildQuality, type BuildSpec, type Contractor, type Payment, type Project,
 } from '../../sim/rail/building';
 import type { Network } from '../../sim/rail/network';
 import { DARK_ARTS, darkArtProblem } from '../../sim/rail/darkArts';
-import { charterMoodBonus, effectiveMood, moodWord, stateOf } from '../../sim/rail/politics';
+import { effectiveMood, moodWord } from '../../sim/rail/politics';
 import { CLAWBACK, CONGRESS_COST, congressProblem, exposureWord, SHELL_BAN_YEARS, SHELL_COST, shellActive, shellProblem } from '../../sim/rail/shell';
 import {
   bankOffers, buildingLeft, floatingDebt, foundingProblem, receivershipLimit, type RailAction, type RailGameState,
 } from '../../sim/rail/railGame';
 import { bankById } from '../../sim/rail/banks';
+import { charteredStates, chartersNeeded, charterSupport, MOVE_LABEL, moveCost, OFFICE_TITLE, officialProblem, officialsOf, supportWord, type OfficialMove } from '../../sim/rail/charters';
+import { LEGISLATURES } from '../../sim/rail/politics';
 import { formatDollars, formatPct } from '../format';
 
 const BOND_SIZES = [100_000, 250_000, 500_000, 1_000_000, 1_500_000, 2_000_000, 3_000_000, 5_000_000];
@@ -136,6 +138,8 @@ export function BuildDesk({ network, game, railroad, act }: Props) {
     ?? (spec.payment === 'stock' && c.shares === 0 ? 'The company has no shares to pay in.' : null);
   const s = from && to && !problem ? survey(network, from, to, spec, game.year) : null;
   const served = new Set(rr.segments.flatMap((seg) => [seg.from, seg.to]));
+  const needed = from && to ? chartersNeeded(game, railroad, from, to) : [];
+  const chartered = [...charteredStates(game, railroad)].sort();
   const cities = [...network.scenario.cities].sort((a, b) => a.name.localeCompare(b.name));
   const name = (id: string) => network.cities.get(id)!.name;
   const left = buildingLeft(game, railroad);
@@ -156,10 +160,28 @@ export function BuildDesk({ network, game, railroad, act }: Props) {
               {p.stage === 'charter' ? (
                 <>
                   <p className="quiet small">
-                    Before the legislature. The vote comes in {p.monthsLeft} month{p.monthsLeft === 1 ? '' : 's'}.
+                    Before the {(p.states ?? []).join(' and ')} legislature{(p.states?.length ?? 0) > 1 ? 's' : ''}{p.delayed ? ', held over for hearings' : ''}. The vote comes in {p.monthsLeft} month{p.monthsLeft === 1 ? '' : 's'}.
                     {p.contested ? ' A rival\'s lobbyists are working against it.' : ''}
                     {p.bribed === 'pass' ? ' The votes have been bought.' : ''}
                   </p>
+                  <p className="small">The charter is <strong>{supportWord(charterSupport(game, p))}</strong>.</p>
+                  <ul className="plain officials">
+                    {(p.states ?? []).flatMap((st) => officialsOf(st)).map((o) => (
+                      <li key={o.id}>
+                        <div><strong>{o.name}</strong> <span className="quiet small">{OFFICE_TITLE[o.office]}, {o.state} · {o.temper}</span></div>
+                        {(p.worked ?? []).includes(o.id) ? <span className="quiet small">Seen to.</span> : (
+                          <div className="moves">
+                            {(['lobby', 'cajole', 'bribe'] as OfficialMove[]).map((m) => (
+                              <button key={m} className="link small" disabled={!!officialProblem(game, p.id, o.id, m)} onClick={() => act({ type: 'workOfficial', project: p.id, official: o.id, move: m })}
+                                title={m === 'cajole' ? 'Promise a depot in his district: free, but adds 3% to the line' : m === 'bribe' ? 'Big effect on the venal; a principled man will expose you' : 'Make the case in person'}>
+                                {MOVE_LABEL[m]}{moveCost(o, m) ? ` ${formatDollars(moveCost(o, m))}` : ''}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
                   {!p.bribed && (
                     <button className="link small" disabled={!!darkArtProblem(game, { type: 'bribe', project: p.id })} onClick={() => act({ type: 'bribe', project: p.id })}>
                       Buy the votes ({formatDollars(DARK_ARTS.bribePass.cash)}, notoriety +{DARK_ARTS.bribePass.notoriety})
@@ -208,10 +230,12 @@ export function BuildDesk({ network, game, railroad, act }: Props) {
         </p>
       )}
       <button className="secondary" disabled={!s} onClick={() => { act({ type: 'charter', railroad, from, to, spec }); setFrom(''); setTo(''); }}>
-        Apply for a charter ({formatDollars(CHARTER_COST)})
+        {needed.length ? `Apply for a charter in ${needed.join(' and ')} (${formatDollars(CHARTER_COST * needed.length)})` : 'Start building'}
       </button>
       <p className="quiet small">
-        The legislature votes after {CHARTER_MONTHS} months.{from ? ` The ${stateOf(game, from)} legislature is ${moodWord(effectiveMood(game, stateOf(game, from)))}; it passes about ${Math.round(Math.min(1, Math.max(0.05, CHARTER_ODDS + charterMoodBonus(game, from))) * 10)} charters in 10.` : ''} {served.size > 0 ? 'A new line must start from a city the railroad reaches (marked ·).' : 'A new company can start anywhere.'}
+        Chartered in {chartered.length ? chartered.join(', ') : 'no state yet'}. A line inside those states starts at once; one that crosses into a new state waits {CHARTER_MONTHS} months for that legislature.
+        {needed.length ? ` The ${needed.map((st) => `${st} legislature is ${moodWord(effectiveMood(game, st))}`).join(' and the ')}. Rivals may fight it; a weak case is held for hearings and passed with costly conditions, and only a bought opposition kills one.` : ''}
+        {' '}{served.size > 0 ? 'A new line must start from a city the railroad reaches (marked ·).' : 'A new company can start anywhere.'}
       </p>
     </div>
   );
@@ -369,6 +393,7 @@ export function ShellPanel({ game, act }: { game: RailGameState; act: (a: RailAc
 export function FoundCompany({ game, act, onFounded }: { game: RailGameState; act: (a: RailAction) => void; onFounded: (id: string) => void }) {
   const [name, setName] = useState('');
   const [capital, setCapital] = useState(500_000);
+  const [home, setHome] = useState('Ohio');
   const problem = foundingProblem(game, name, capital);
   if (game.finished) return null;
   return (
@@ -385,11 +410,17 @@ export function FoundCompany({ game, act, onFounded }: { game: RailGameState; ac
           {CAPITALS.map((n) => <option key={n} value={n}>{formatDollars(n)}</option>)}
         </select>
       </label>
+      <label className="desk-row">
+        <span>Chartered in</span>
+        <select value={home} onChange={(e) => setHome(e.target.value)}>
+          {Object.keys(LEGISLATURES).filter((s) => s !== 'Congress').map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
+      </label>
       <button
         className="secondary"
         disabled={!!problem}
         onClick={() => {
-          act({ type: 'found', name, capital });
+          act({ type: 'found', name, capital, home });
           onFounded(`own-${game.nextId}`);
           setName('');
         }}

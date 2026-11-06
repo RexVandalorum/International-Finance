@@ -430,3 +430,13 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
   .clock { width: auto; margin-left: auto; }
   .map-first .clock .primary { margin-left: 0; }
 }
+
+/* Charters, officials and the lobbyist */
+.officials { margin: 4px 0 6px; }
+.officials li { padding: 5px 0; border-top: 1px dotted var(--rule); }
+.officials .moves { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 2px; }
+.tier-buttons { display: flex; border: 1px solid var(--ink); border-radius: 3px; overflow: hidden; margin: 6px 0; }
+.tier-buttons button { flex: 1; background: var(--paper); color: var(--ink); border: 0; border-right: 1px solid var(--rule); padding: 6px 4px; cursor: pointer; display: grid; gap: 2px; }
+.tier-buttons button:last-child { border-right: 0; }
+.tier-buttons button .small { font-size: 10px; opacity: 0.75; }
+.tier-buttons button.active { background: var(--ink); color: var(--paper); }
