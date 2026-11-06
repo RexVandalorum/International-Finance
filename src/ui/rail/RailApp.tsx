@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { findRoute, routeMiles } from '../../sim/rail/network';
 import { MONTH_NAMES, navigationOpen, networkFor, newRailGame, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { formatDate, formatDollars } from '../format';
@@ -14,6 +14,7 @@ import { PoolsPanel } from './PoolsPanel';
 import { charterOddsPenalty, loyaltyPenalty, notorietyPremium, notorietyWord } from '../../sim/rail/darkArts';
 import { baronActive, baronActivity } from '../../sim/rail/rivals';
 import { ShareList } from './ShareList';
+import { HirePrompt } from './HirePrompt';
 import { alertCount, loadAlertPrefs, saveAlertPrefs, triggerOn, TRIGGERS, type AlertPrefs, type Drawer } from './alerts';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import { baronColor, INDEPENDENT_COLOR, PLAYER_COLOR, type Controllers, type Selection } from './selection';
@@ -107,6 +108,21 @@ export function RailApp() {
   }, [clock.speed]);
   const worth = railNetWorth(game);
   const controllers: Controllers = useMemo(() => Object.fromEntries(Object.entries(game.companies).map(([id, c]) => [id, c.controller])), [game.companies]);
+  // A road newly won: offer to fill its offices.
+  const [toStaff, setToStaff] = useState<string[]>([]);
+  const mineNow = controlledBy(game, PLAYER).filter((id) => game.companies[id]!.receivership === 0 && !game.founded?.some((f) => f.id === id));
+  const known = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const prev = known.current;
+    known.current = new Set(mineNow);
+    if (!prev) return;
+    const won = mineNow.filter((id) => !prev.has(id) && Object.keys(game.companies[id]!.execs ?? {}).length < 5);
+    if (won.length) {
+      setToStaff((q) => [...q, ...won.filter((id) => !q.includes(id))]);
+      clock.pause();
+    }
+  }, [mineNow.join(',')]);
+  const staffing = toStaff.find((id) => game.companies[id]?.controller === PLAYER);
   const myMiles = controlledBy(game, PLAYER).reduce((s, id) => s + routeMiles(network.railroads.get(id)!), 0);
   const start = game.worthHistory[0] ?? scenario.startingCash;
   const bubble = (d: Drawer) => (drawer !== d && seen[d] !== turn ? alertCount(game.news, d, alertPrefs) : 0);
@@ -167,6 +183,9 @@ export function RailApp() {
           );
         })}
       </nav>
+      {staffing && (
+        <HirePrompt key={staffing} game={game} railroad={staffing} name={network.railroads.get(staffing)!.name} act={act} onDone={() => setToStaff((q) => q.filter((id) => id !== staffing))} />
+      )}
       {halted && (
         <div className="halt-notice" role="status">
           <span><strong>Paused.</strong> {halted.text}</span>
