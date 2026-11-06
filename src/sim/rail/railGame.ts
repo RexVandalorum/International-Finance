@@ -21,6 +21,7 @@ import { CONGRESS_COST, congressProblem, SHELL_COST, shellActive, shellMonth, sh
 import { BOND_INTEREST, operateMonth, type CarriedFlow, type MonthResult } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { campaign, CAMPAIGN_TIERS, campaignProblem, electionsMonth, type Officeholders } from './elections';
+import { orderWork, workProblem, worksBoost, worksCostFactor, worksMonth, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
 import { legalMonth, quash, quashProblem, type LegalState } from './legal';
 import { chartersNeeded, grantCharters, lobbyistMonth, officialProblem, voteCharter, workOfficial, type LobbyTier, type OfficialMove } from './charters';
 import { bankById, bankOffer, BANKS, type BankOffer, type BondIssue } from './banks';
