@@ -1,0 +1,183 @@
+import { citiesServed, routeMiles, type Network } from '../../sim/rail/network';
+import { controlledBy, PLAYER } from '../../sim/rail/control';
+import type { RailAction, RailGameState } from '../../sim/rail/railGame';
+import { facilitiesOf, siteProblem, WORK_KINDS, WORKS, workCost, worksGain, workProblem } from '../../sim/rail/works';
+import { formatDollars } from '../format';
+import { BuildDesk, FoundCompany, ShellPanel } from './FinanceDesk';
+import { LineUpgrades, Swatch } from './RailDetail';
+import { baronColor, type Selection } from './selection';
+
+export type BuildTab = 'track' | 'upgrades' | 'works';
+
+/** What the construction drawer is working on: the road, the tab, and the cities picked on the map. */
+export interface BuildPick {
+  road: string;
+  tab: BuildTab;
+  from: string;
+  to: string;
+  city: string;
+}
+
+export const NO_PICK: BuildPick = { road: '', tab: 'track', from: '', to: '', city: '' };
+
+const TABS: { id: BuildTab; label: string }[] = [
+  { id: 'track', label: 'Build track' },
+  { id: 'upgrades', label: 'Line upgrades' },
+  { id: 'works', label: 'Infrastructure' },
+];
+
+/** The road the drawer works on: the one picked if you still run it, or else your first. */
+export function buildRoad(game: RailGameState, pick: BuildPick): string {
+  const mine = controlledBy(game, PLAYER).filter((id) => game.companies[id]!.receivership === 0);
+  return mine.includes(pick.road) ? pick.road : mine[0] ?? '';
+}
+
+/** Whether a click on a city should pick it for the drawer instead of opening it. */
+export function picksCities(pick: BuildPick, road: string): boolean {
+  return !!road && (pick.tab === 'track' || pick.tab === 'works');
+}
+
+/** A click on a city while picking: the first sets the start, the second the end, a third starts over. */
+export function pickCity(pick: BuildPick, city: string): BuildPick {
+  if (pick.tab === 'works') return { ...pick, city };
+  if (!pick.from || pick.to) return { ...pick, from: city, to: '' };
+  if (city === pick.from) return { ...pick, from: '' };
+  return { ...pick, to: city };
+}
+
+interface Props {
+  network: Network;
+  game: RailGameState;
+  act: (a: RailAction) => void;
+  onSelect: (s: Selection) => void;
+  pick: BuildPick;
+  setPick: (p: BuildPick) => void;
+}
+
+export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick }: Props) {
+  const mine = controlledBy(game, PLAYER).filter((id) => game.companies[id]!.receivership === 0);
+  const road = buildRoad(game, pick);
+  const city = (id: string) => network.cities.get(id)!.name;
+  const sorted = [...game.projects].sort((a, b) => Number((b.owner ?? PLAYER) === PLAYER) - Number((a.owner ?? PLAYER) === PLAYER));
+  return (
+    <>
+      {mine.length === 0 ? (
+        <section className="panel">
+          <h2>Construction</h2>
+          <p className="quiet small">You run no railroad yet. Buy control of one from the Railroads drawer, or charter your own below.</p>
+        </section>
+      ) : (
+        <section className="panel construction">
+          <div className="panel-head">
+            <h2>Construction</h2>
+            <button className="link small" onClick={() => onSelect({ kind: 'railroad', id: road })}>Open the road</button>
+          </div>
+          <label className="road-pick">Railroad
+            <select value={road} onChange={(e) => setPick({ ...pick, road: e.target.value, from: '', to: '', city: '' })}>
+              {mine.map((id) => <option key={id} value={id}>{network.railroads.get(id)!.name} · {routeMiles(network.railroads.get(id)!)} miles</option>)}
+            </select>
+          </label>
+          <nav className="detail-tabs" role="tablist" aria-label="Build options">
+            {TABS.map((t) => (
+              <button key={t.id} role="tab" aria-selected={pick.tab === t.id} className={pick.tab === t.id ? 'active' : ''} onClick={() => setPick({ ...pick, road, tab: t.id })}>{t.label}</button>
+            ))}
+          </nav>
+          {pick.tab === 'track' && (
+            <BuildDesk network={network} game={game} railroad={road} act={act} from={pick.from} to={pick.to} clear={() => setPick({ ...pick, road, from: '', to: '' })} />
+          )}
+          {pick.tab === 'upgrades' && <LineUpgrades network={network} game={game} railroad={road} act={act} />}
+          {pick.tab === 'works' && <WorksDesk network={network} game={game} railroad={road} act={act} city={pick.city} setCity={(c) => setPick({ ...pick, road, city: c })} />}
+        </section>
+      )}
+      <section className="panel">
+        <h2>Lines under way</h2>
+        {sorted.length === 0 ? <p className="quiet small">No one is building yet.</p> : (
+          <ul className="plain projects">
+            {sorted.map((p) => {
+              const rr = network.railroads.get(p.railroad)!;
+              return (
+                <li key={p.id}>
+                  <Swatch color={baronColor(network, p.owner ?? PLAYER)} />
+                  <button className="link" onClick={() => onSelect({ kind: 'railroad', id: p.railroad })}>{rr.short}</button>
+                  <span className="quiet">: {city(p.from)} to {city(p.to)}, {p.miles} miles, </span>
+                  <span className={p.stalled ? 'down' : 'quiet'}>{p.stage === 'charter' ? `before the legislature, vote in ${p.monthsLeft} month${p.monthsLeft === 1 ? '' : 's'}` : p.stalled ? 'stopped for want of money' : `${Math.round((p.spent / p.cost) * 100)}% built`}</span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+      <FoundCompany game={game} act={act} onFounded={(id) => { setPick({ ...pick, road: id, tab: 'track', from: '', to: '' }); onSelect({ kind: 'railroad', id }); }} />
+      <ShellPanel game={game} act={act} />
+    </>
+  );
+}
+
+/** Stations, yards, elevators and the rest, city by city along the road. */
+function WorksDesk({ network, game, railroad, act, city, setCity }: { network: Network; game: RailGameState; railroad: string; act: (a: RailAction) => void; city: string; setCity: (c: string) => void }) {
+  const rr = network.railroads.get(railroad)!;
+  const served = citiesServed(rr).sort((a, b) => network.cities.get(b)!.population - network.cities.get(a)!.population);
+  const here = served.includes(city) ? city : '';
+  const under = (game.works ?? []).filter((w) => w.railroad === railroad);
+  const built = facilitiesOf(game, railroad);
+  const name = (id: string) => network.cities.get(id)!.name;
+  if (served.length === 0) return <p className="quiet small">Lay some track first: works go in the cities the road reaches.</p>;
+  return (
+    <div className="works">
+      <p className="quiet small">Build in the cities the road reaches. Click one on the map, or pick it here. A work does most for a road where that city is a big share of its business, and the builders are paid from the treasury as they go.</p>
+      <div className="city-chips" role="group" aria-label="Cities on the road">
+        {served.map((id) => (
+          <button key={id} className={`chip${id === here ? ' active' : ''}`} aria-pressed={id === here} onClick={() => setCity(id)}>
+            {name(id)}{built.some((f) => f.city === id) ? ' ·' : ''}
+          </button>
+        ))}
+      </div>
+      {here && (
+        <ul className="plain work-list">
+          {WORK_KINDS.filter((k) => !siteProblem(network.cities.get(here)!, k)).map((k) => {
+            const problem = workProblem(game, railroad, here, k);
+            const done = built.some((f) => f.city === here && f.kind === k);
+            const going = under.find((w) => w.city === here && w.kind === k);
+            const gain = worksGain(game, railroad, here, k);
+            return (
+              <li key={k}>
+                <div><strong>{WORKS[k].label}</strong>{done && <span className="quiet small"> · built</span>}{going && <span className="quiet small"> · under way</span>}</div>
+                <p className="quiet small">{WORKS[k].blurb}</p>
+                {!done && !going && (
+                  <div className="pool-actions">
+                    <button className="link small" disabled={!!problem} title={problem ?? undefined} onClick={() => act({ type: 'orderWork', railroad, city: here, kind: k })}>
+                      Build it ({formatDollars(workCost(game, railroad, here, k))}, {WORKS[k].months} months)
+                    </button>
+                    <span className="quiet small">{problem ?? (gain > 0 ? `worth about ${formatDollars(Math.round(gain / 1000) * 1000)} a year${WORKS[k].saving ? ' in savings' : ''}` : 'little business yet to judge by')}</span>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {under.length > 0 && (
+        <>
+          <h3>Under way</h3>
+          <ul className="plain projects">
+            {under.map((w) => (
+              <li key={w.id}>
+                <div className="project-head">
+                  <span>{WORKS[w.kind].label} at {name(w.city)}</span>
+                  <button className="link small" onClick={() => act({ type: 'cancelWork', id: w.id })}>Halt work</button>
+                </div>
+                <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((w.spent / w.cost) * 100)}>
+                  <span style={{ width: `${(w.spent / w.cost) * 100}%` }} />
+                </div>
+                <p className={`small ${w.stalled ? 'down' : 'quiet'}`}>{w.stalled ? 'Stopped: the builders want paying. ' : ''}{formatDollars(w.spent)} of {formatDollars(w.cost)}.</p>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {built.length > 0 && (
+        <p className="quiet small">Built: {built.map((f) => `${WORKS[f.kind].label.toLowerCase()} at ${name(f.city)}`).join('; ')}.</p>
+      )}
+    </div>
+  );
+}

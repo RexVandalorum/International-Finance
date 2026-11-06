@@ -1,0 +1,187 @@
+import { CONTRACTOR_CREDIT } from './building';
+import { citiesServed } from './network';
+import type { RevenueSource } from './operations';
+import { receivershipLimit, worldOf, type RailGameState, type RailNews } from './railGame';
+import type { Network } from './network';
+import type { City, Railroad } from './types';
+
+// Works along a line: stations, yards, elevators, docks, mills and housing.
+// Each is built in one city the railroad reaches, paid from the treasury over
+// a few months, and kept by the railroad whoever runs it after. A work in a
+// big city on a small road does more for it than the same work on a trunk line
+// that serves a dozen cities. The price is set by the business it will bring,
+// so most works pay for themselves in three to five years.
+
+export type WorkKind = 'station' | 'yard' | 'elevator' | 'docks' | 'mills' | 'housing';
+
+export interface WorkInfo {
+  label: string;
+  blurb: string;
+  months: number;
+  /** Smallest price, for a work on a road with little business yet. */
+  floor: number;
+  /** Revenue gained, by source, in a city that is all the road serves. */
+  boost?: Partial<Record<RevenueSource, number>>;
+  /** Running cost saved across the whole road. */
+  saving?: number;
+  /** Years of the gain the price works out to. */
+  payback: number;
+  /** At most this many of the kind on one road. */
+  max?: number;
+}
+
+export const WORKS: Record<WorkKind, WorkInfo> = {
+  station: { label: 'Union station', blurb: 'A grand depot with a train shed draws passengers and the express trade.', months: 8, floor: 40_000, boost: { passengers: 0.2, local: 0.12 }, payback: 4.5 },
+  yard: { label: 'Rail yard and shops', blurb: 'Room to sort cars and repair engines: lower running costs and track kept in better order.', months: 6, floor: 60_000, saving: 0.03, payback: 3.5, max: 3 },
+  elevator: { label: 'Grain elevators', blurb: 'Steam elevators load a car in minutes. Grain shippers come to the road that has them.', months: 5, floor: 40_000, boost: { grain: 0.25 }, payback: 4 },
+  docks: { label: 'Docks and wharves', blurb: 'Your own piers, so cargo moves straight from ship to car.', months: 7, floor: 50_000, boost: { merchandise: 0.15, coal: 0.15 }, payback: 4 },
+  mills: { label: 'Mills and factories', blurb: 'Land and cheap rates for a rolling mill or a factory on your sidings. Industry brings freight.', months: 10, floor: 60_000, boost: { merchandise: 0.1, local: 0.12, coal: 0.05 }, payback: 5 },
+  housing: { label: 'Worker housing', blurb: 'Company cottages near the shops. The men stay on, work steadier, and are slower to strike.', months: 4, floor: 30_000, saving: 0.01, payback: 3, max: 2 },
+};
+
+export const WORK_KINDS = Object.keys(WORKS) as WorkKind[];
+
+export interface Facility {
+  railroad: string;
+  city: string;
+  kind: WorkKind;
+}
+
+export interface WorkOrder extends Facility {
+  id: string;
+  cost: number;
+  spent: number;
+  stalled?: boolean;
+}
+
+/** Why a kind of work can't go in a city at all, whoever builds it. */
+export function siteProblem(city: City, kind: WorkKind): string | null {
+  if (kind === 'station' && city.population < 20_000) return 'Too small a place for a union station.';
+  if (kind === 'yard' && city.population < 8_000) return 'Too small a place for yards and shops.';
+  if (kind === 'elevator' && !(city.port === 'lake' || city.port === 'river' || (city.ships?.grain ?? 0) > 0 || (city.draws?.grain ?? 0) > 0)) return 'No grain trade here to speak of.';
+  if (kind === 'docks' && !city.port) return 'Not on navigable water.';
+  if (kind === 'mills' && city.population < 10_000 && !city.industry) return 'Too small a place to draw industry.';
+  return null;
+}
+
+/** A city's weight among those the road serves: its share of their people, big cities capped. */
+export function cityWeight(network: Network, rr: Railroad, cityId: string): number {
+  const size = (id: string) => Math.min(network.cities.get(id)?.population ?? 0, 250_000);
+  const served = citiesServed(rr);
+  const total = served.reduce((s, id) => s + size(id), 0);
+  return total > 0 ? size(cityId) / total : 0;
+}
+
+/** Facilities a road has, finished. */
+export function facilitiesOf(state: RailGameState, railroad: string): Facility[] {
+  return (state.facilities ?? []).filter((f) => f.railroad === railroad);
+}
+
+const CAP = 0.3;
+
+/** Revenue against the usual for each source, from the works the road has. */
+export function worksBoost(state: RailGameState, network: Network, railroad: string): Partial<Record<RevenueSource, number>> {
+  const rr = network.railroads.get(railroad);
+  const out: Partial<Record<RevenueSource, number>> = {};
+  if (!rr) return out;
+  for (const f of facilitiesOf(state, railroad)) {
+    const w = cityWeight(network, rr, f.city);
+    for (const [src, b] of Object.entries(WORKS[f.kind].boost ?? {}) as [RevenueSource, number][]) out[src] = Math.min(CAP, (out[src] ?? 0) + b * w);
+  }
+  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, 1 + v]));
+}
+
+/** Running cost against the usual, from yards and housing. */
+export function worksCostFactor(state: RailGameState, railroad: string): number {
+  let s = 0;
+  for (const f of facilitiesOf(state, railroad)) s += WORKS[f.kind].saving ?? 0;
+  return 1 - Math.min(0.12, s);
+}
+
+/** Yards keep the track in better order: extra condition a month. */
+export function yardCare(state: RailGameState, railroad: string): number {
+  return facilitiesOf(state, railroad).filter((f) => f.kind === 'yard').length * 0.0015;
+}
+
+/** Strikes are less likely where the men have company housing. */
+export function strikeFactor(state: RailGameState, railroad: string): number {
+  return 0.5 ** facilitiesOf(state, railroad).filter((f) => f.kind === 'housing').length;
+}
+
+/** What a work in this city would add to the road's revenue or save it, a year. */
+export function worksGain(state: RailGameState, railroad: string, city: string, kind: WorkKind): number {
+  const { network } = worldOf(state);
+  const rr = network.railroads.get(railroad);
+  const c = state.companies[railroad];
+  if (!rr || !c) return 0;
+  const info = WORKS[kind];
+  const recent = c.results.slice(-12);
+  const scale = recent.length ? 12 / recent.length : 0;
+  if (info.saving) return recent.reduce((s, r) => s + r.runningCost, 0) * scale * info.saving;
+  const w = cityWeight(network, rr, city);
+  let gain = 0;
+  for (const [src, b] of Object.entries(info.boost ?? {}) as [RevenueSource, number][]) gain += recent.reduce((s, r) => s + r.revenue[src], 0) * scale * b * w;
+  return gain;
+}
+
+export function workCost(state: RailGameState, railroad: string, city: string, kind: WorkKind): number {
+  const info = WORKS[kind];
+  const cost = Math.max(info.floor, worksGain(state, railroad, city, kind) * info.payback) * state.costLevel;
+  return Math.round(cost / 1000) * 1000;
+}
+
+export function workProblem(state: RailGameState, railroad: string, city: string, kind: WorkKind): string | null {
+  const { network } = worldOf(state);
+  const rr = network.railroads.get(railroad);
+  const c = network.cities.get(city);
+  if (!rr || !c || !WORKS[kind]) return 'No such place.';
+  if (!citiesServed(rr).includes(city)) return 'The road does not reach that city.';
+  const site = siteProblem(c, kind);
+  if (site) return site;
+  const all = [...facilitiesOf(state, railroad), ...(state.works ?? []).filter((w) => w.railroad === railroad)];
+  if (all.some((f) => f.city === city && f.kind === kind)) return (state.works ?? []).some((w) => w.railroad === railroad && w.city === city && w.kind === kind) ? 'Already under way.' : 'Already built.';
+  const max = WORKS[kind].max;
+  if (max && all.filter((f) => f.kind === kind).length >= max) return `A road needs no more than ${max} of these.`;
+  return null;
+}
+
+/** Order a work. Mutates the state; the caller checks workProblem first. */
+export function orderWork(state: RailGameState, railroad: string, city: string, kind: WorkKind, news: RailNews[]): void {
+  const cost = workCost(state, railroad, city, kind);
+  (state.works ??= []).push({ id: `w${state.nextId++}`, railroad, city, kind, cost, spent: 0 });
+  const { network } = worldOf(state);
+  news.push({ kind: 'building', text: `The ${network.railroads.get(railroad)!.short} lets contracts for ${WORKS[kind].label.toLowerCase()} at ${network.cities.get(city)!.name}: $${cost.toLocaleString('en-US')}, ${WORKS[kind].months} months.` });
+}
+
+/** A month of work on the works. Mutates the state. */
+export function worksMonth(state: RailGameState, news: RailNews[]): void {
+  if (!state.works?.length) return;
+  const { network } = worldOf(state);
+  const keep: WorkOrder[] = [];
+  for (const w of state.works) {
+    const c = state.companies[w.railroad]!;
+    const rr = network.railroads.get(w.railroad)!;
+    const where = network.cities.get(w.city)!.name;
+    const label = WORKS[w.kind].label.toLowerCase();
+    if (c.controller !== 'player' || c.receivership > 0) {
+      news.push({ kind: 'building', text: `Work stops on the ${rr.short}'s ${label} at ${where}. The new management has no use for it.` });
+      continue;
+    }
+    const spend = Math.min(w.cost - w.spent, Math.ceil(w.cost / WORKS[w.kind].months));
+    if (spend - c.treasury > receivershipLimit(c) * CONTRACTOR_CREDIT) {
+      if (!w.stalled) news.push({ kind: 'building', text: `Work stops on the ${rr.short}'s ${label} at ${where}. The builders want paying.` });
+      w.stalled = true;
+      keep.push(w);
+      continue;
+    }
+    w.stalled = false;
+    w.spent += spend;
+    c.treasury -= spend;
+    c.invested += spend;
+    if (w.spent >= w.cost) {
+      (state.facilities ??= []).push({ railroad: w.railroad, city: w.city, kind: w.kind });
+      news.push({ kind: 'building', text: `The ${rr.short} opens its ${label} at ${where}.` });
+    } else keep.push(w);
+  }
+  state.works = keep;
+}

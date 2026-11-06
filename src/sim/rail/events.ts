@@ -1,3 +1,4 @@
+import { strikeFactor } from './works';
 import type { Rng } from '../rng';
 import { PLAYER } from './control';
 import { wreckFactor } from './executives';
@@ -172,7 +173,7 @@ export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): voi
     if (c.strike && c.strike > 0) {
       c.strike -= 1;
       if (c.strike === 0 && c.controller === PLAYER) news.push({ kind: 'event', text: `The strike on your ${rr.short} peters out and the men drift back to work.` });
-    } else if (c.controller === PLAYER && c.wages === 'cut' && rr.segments.length && rng.chance(strikeChance(state))) {
+    } else if (c.controller === PLAYER && c.wages === 'cut' && rr.segments.length && rng.chance(strikeChance(state) * strikeFactor(state, id))) {
       c.strike = 2 + Math.floor(rng.next() * 3);
       news.push({ kind: 'event', text: `The men strike on your ${rr.short} over the wage cut. Trains are stopped all along the line.` });
     }

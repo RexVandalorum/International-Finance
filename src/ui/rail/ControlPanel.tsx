@@ -5,7 +5,7 @@ import {
 import type { Network } from '../../sim/rail/network';
 import { MONTH_NAMES, RATE_RANGE, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { formatDollars, formatPct } from '../format';
-import { BuildDesk, FinanceDesk } from './FinanceDesk';
+import { FinanceDesk } from './FinanceDesk';
 import { BackRoom } from './BackRoom';
 import { DARK_ARTS } from '../../sim/rail/darkArts';
 import {
@@ -42,7 +42,7 @@ function conditionWord(c: number): string {
 }
 
 /** Who owns the line, how a vote would go, and what you can do about it. */
-export type ControlPart = 'ownership' | 'management' | 'finance' | 'build';
+export type ControlPart = 'ownership' | 'management' | 'finance';
 
 export function ControlPanel({ network, game, railroad, act, part = 'ownership' }: Props & { part?: ControlPart }) {
   const c0 = game.companies[railroad]!;
@@ -55,8 +55,7 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership' 
         <BackRoom network={network} game={game} railroad={railroad} act={act} />
       </div>
     );
-    if (part === 'finance') return <div className="control"><FinanceDesk network={network} game={game} railroad={railroad} act={act} /></div>;
-    return <div className="control"><BuildDesk network={network} game={game} railroad={railroad} act={act} /></div>;
+    return <div className="control"><FinanceDesk network={network} game={game} railroad={railroad} act={act} /></div>;
   }
   const c = game.companies[railroad]!;
   const mine = game.holdings[railroad] ?? 0;
@@ -105,7 +104,7 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership' 
       {c.receivership > 0 ? (
         <p className="small down receiver">In the hands of a receiver for {c.receivership} more month{c.receivership === 1 ? '' : 's'}. No dividends, no meetings, and no deals until the court reorganises the company.</p>
       ) : isMine ? (
-        <p className="quiet small">You hold the chair. Run the line from the Management tab, raise money under Finances, and build under Upgrades.</p>
+        <p className="quiet small">You hold the chair. Run the line from the Management tab, raise money under Finances, and build from the Construction drawer.</p>
       ) : (
         <div className="control-actions">
           {canTakeControl(game, railroad) && (

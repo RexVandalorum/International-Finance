@@ -42,6 +42,8 @@ interface Props {
   projects?: { id: string; owner?: string; from: string; to: string; stage: 'charter' | 'building'; spent: number; cost: number }[];
   /** Fill the container, with zoom and pan. */
   fill?: boolean;
+  /** Picking cities for the construction drawer: the road, and the cities picked so far. */
+  pick?: { road: string; from: string; to: string };
 }
 
 interface View { x: number; y: number; w: number; h: number }
@@ -72,7 +74,7 @@ interface DrawnSegment {
 }
 
 /** A period railroad map of the network: water, track coloured by who controls it, and cities. */
-export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false }: Props) {
+export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false, pick }: Props) {
   const [view, setView] = useState<View>(FULL);
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<{ x: number; y: number; view: View; moved: boolean } | null>(null);
@@ -134,11 +136,12 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
   }, [route]);
 
   const focusRailroads = useMemo(() => {
+    if (pick) return new Set([pick.road]);
     if (!selection) return null;
     if (selection.kind === 'railroad') return new Set([selection.id]);
     if (selection.kind === 'baron') return new Set(network.scenario.railroads.filter((r) => ctl(r.id) === selection.id).map((r) => r.id));
     return new Set((network.edges.get(selection.id) ?? []).map((e) => e.railroad.id));
-  }, [selection, network, controllers]);
+  }, [selection, network, controllers, pick?.road]);
 
   const dim = (railroad: string) => (route ? !routeKeysHas(routeKeys, railroad) : focusRailroads ? !focusRailroads.has(railroad) : false);
 
@@ -146,7 +149,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
     <div className={fill ? 'rail-map-wrap fill' : 'rail-map-wrap'}>
     <svg
       ref={svgRef}
-      className={`rail-map${fill ? ' fill' : ''}`}
+      className={`rail-map${fill ? ' fill' : ''}${pick ? ' picking' : ''}`}
       viewBox={fill ? `${view.x} ${view.y} ${view.w} ${view.h}` : `0 0 ${WIDTH} ${HEIGHT}`}
       preserveAspectRatio="xMidYMid meet"
       role="group"
@@ -263,6 +266,8 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
         })}
       </g>
 
+      {pick && <PickMarks network={network} from={pick.from} to={pick.to} ink={ink} />}
+
       <g className="places" pointerEvents="none">
         {shown.map((p) => (
           <g key={`${p.name}${p.x}`}>
@@ -317,6 +322,22 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       </div>
     )}
     </div>
+  );
+}
+
+/** The cities picked for a new line or a work, and a dashed line between the two ends. */
+function PickMarks({ network, from, to, ink }: { network: Network; from: string; to: string; ink: number }) {
+  const a = from ? network.cities.get(from) : undefined;
+  const b = to ? network.cities.get(to) : undefined;
+  if (!a) return null;
+  const [ax, ay] = project(a.lon, a.lat);
+  const [bx, by] = b ? project(b.lon, b.lat) : [ax, ay];
+  return (
+    <g className="pick-marks" pointerEvents="none">
+      {b && <line x1={ax} y1={ay} x2={bx} y2={by} stroke="var(--accent)" strokeWidth={3 * ink} strokeDasharray={`${7 * ink} ${5 * ink}`} />}
+      <circle cx={ax} cy={ay} r={11 * ink} fill="none" stroke="var(--accent)" strokeWidth={2.5 * ink} />
+      {b && <circle cx={bx} cy={by} r={11 * ink} fill="none" stroke="var(--accent)" strokeWidth={2.5 * ink} strokeDasharray={`${4 * ink} ${3 * ink}`} />}
+    </g>
   );
 }
 
