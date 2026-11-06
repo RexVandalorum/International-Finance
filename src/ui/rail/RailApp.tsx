@@ -3,6 +3,7 @@ import { findRoute, routeMiles } from '../../sim/rail/network';
 import { MONTH_NAMES, navigationOpen, networkFor, newRailGame, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { formatDate, formatDollars } from '../format';
 import { ClockControls, urgentNews, useClock } from './Clock';
+import { LOBBY_TIERS, LOBBYIST_NAME, type LobbyTier } from '../../sim/rail/charters';
 import { Sparkline } from '../Sparkline';
 import { RailDetail, Swatch } from './RailDetail';
 import { RailMap, type MapMode } from './RailMap';
@@ -260,6 +261,7 @@ function PoliticsDrawer({ network, game, act, controllers, onSelect }: { network
         <div className="progress notoriety-bar" role="img" aria-label={`Notoriety ${Math.round(game.notoriety)} out of 100`}><span style={{ width: `${game.notoriety}%` }} /></div>
         <p className="quiet small">{effects.length ? `For now, ${effects.join('; ')}.` : 'Your name is good on Wall Street and in the legislatures.'} It fades slowly if you keep your hands clean.</p>
       </section>
+      <LobbyistPanel game={game} act={act} />
       <LegislaturesPanel game={game} act={act} />
       <PoolsPanel network={network} game={game} act={act} onSelect={onSelect} />
       <section className="panel">
@@ -419,5 +421,32 @@ function RailNewsList({ items }: { items: RailNews[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** A lobbyist on a monthly budget who works every charter you have before a legislature. */
+function LobbyistPanel({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
+  const pending = game.projects.filter((p) => (p.owner ?? PLAYER) === PLAYER && p.stage === 'charter').length;
+  return (
+    <section className="panel lobbyist">
+      <h2>Your lobbyist</h2>
+      <p className="quiet small">
+        {LOBBYIST_NAME} knows every committee room from Albany to Springfield. Give him a budget and he works all your charters each month without being asked.
+        {' '}The more he spends, the more he moves votes, and the likelier a clerk talks.
+      </p>
+      <div className="tier-buttons" role="radiogroup" aria-label="Lobbyist budget">
+        <button role="radio" aria-checked={!game.lobbyist} className={!game.lobbyist ? 'active' : ''} onClick={() => act({ type: 'hireLobbyist', tier: null })}>None</button>
+        {(Object.keys(LOBBY_TIERS) as LobbyTier[]).map((t) => (
+          <button key={t} role="radio" aria-checked={game.lobbyist === t} className={game.lobbyist === t ? 'active' : ''} onClick={() => act({ type: 'hireLobbyist', tier: t })}>
+            {LOBBY_TIERS[t].label}<span className="small">{formatDollars(LOBBY_TIERS[t].monthly)} a month</span>
+          </button>
+        ))}
+      </div>
+      <p className="small">
+        {game.lobbyist
+          ? `${LOBBY_TIERS[game.lobbyist].risk ? `About ${Math.round(LOBBY_TIERS[game.lobbyist].risk * 100)} months in 100 someone is caught.` : 'Dinners and cigars: nothing anyone could object to.'} ${pending ? `Working ${pending} charter${pending === 1 ? '' : 's'} now.` : 'No charters pending; he is paid to wait.'}`
+          : 'You can also work the officials on each charter yourself, from the railroad\'s Upgrades tab.'}
+      </p>
+    </section>
   );
 }

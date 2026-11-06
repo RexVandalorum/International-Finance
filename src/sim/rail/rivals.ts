@@ -3,6 +3,7 @@ import { CHARTER_COST, CHARTER_MONTHS, survey, surveyProblem } from './building'
 import { BOARD, blockHeld, controllerName, PLAYER, poorResults, PUBLIC_TURNOUT, MANAGEMENT_LOYALTY, POOR_RESULTS_PENALTY, publicShares } from './control';
 import type { Network } from './network';
 import { BOND_COMMISSION, bondOffer } from './building';
+import { chartersNeeded } from './charters';
 import { shareRoutes, type Flow } from './traffic';
 import type { Baron, BaronAims, RailScenario } from './types';
 import { buildingLeft, RATE_RANGE, trailing, worldOf, YEARLY_RATE_DRIFT, type CompanyState, type RailGameState, type RailNews } from './railGame';
@@ -390,7 +391,8 @@ function build(state: RailGameState, scenario: RailScenario, rng: Rng, news: Rai
       const offer = bondOffer({ operatingIncome: t.gross - t.expenses, bondInterest: c.bondInterest, amount: s.cost * 0.7, market: state.market, buildingLeft: s.cost, constructionBonds: 0, crunch: state.creditCrunch > 0 });
       if (!offer && c.treasury < s.cost * 0.5) continue;
       c.treasury -= CHARTER_COST;
-      state.projects.push({ id: `p${state.nextId++}`, railroad: rid, owner: b.id, from, to, miles: s.miles, cost: s.cost, spent: 0, stage: 'charter', monthsLeft: CHARTER_MONTHS });
+      const states = chartersNeeded(state, rid, from, to);
+      state.projects.push({ id: `p${state.nextId++}`, railroad: rid, owner: b.id, from, to, miles: s.miles, cost: s.cost, spent: 0, stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, ...(states.length ? { states } : {}) });
       news.push({ kind: 'building', text: `${b.name}'s ${rr.short} applies for a charter to build from ${network.cities.get(from)!.name} to ${network.cities.get(to)!.name}, ${s.miles} miles.` });
       break;
     }

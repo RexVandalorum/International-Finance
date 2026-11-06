@@ -158,6 +158,15 @@ export interface Project {
   bribed?: 'pass' | 'block';
   /** A baron's lobbyists are working against it; false once checked and left alone. */
   contested?: boolean;
+  /** States whose charters this line is waiting on. */
+  states?: string[];
+  /** Support won from officials and lobbyists, and opposition raised by rivals. */
+  support?: number;
+  opposition?: number;
+  /** Officials already worked on for this charter. */
+  worked?: string[];
+  /** Held over once for hearings. */
+  delayed?: boolean;
   /** How it is being built; the usual way when missing. */
   spec?: BuildSpec;
   /** Extras the contractor has added to the bill. */

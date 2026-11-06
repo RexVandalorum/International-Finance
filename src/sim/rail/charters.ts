@@ -1,0 +1,220 @@
+import type { Rng } from '../rng';
+import type { Project } from './building';
+import { PLAYER } from './control';
+import { charterOddsPenalty } from './darkArts';
+import { effectiveMood, LEGISLATURES } from './politics';
+import { worldOf, type RailGameState, type RailNews } from './railGame';
+
+// Charters by state. A railroad chartered in a state may build anywhere in
+// it; crossing into a new state takes that state's charter. A charter takes
+// a few months, during which rivals fight it and you work the officials, or
+// pay a lobbyist to. Charters are seldom refused outright: a weak case is
+// held over for hearings, then passed with costly conditions.
+
+export type Temper = 'venal' | 'ambitious' | 'principled';
+export type Office = 'governor' | 'speaker' | 'chairman';
+
+export interface Official {
+  id: string;
+  state: string;
+  office: Office;
+  name: string;
+  temper: Temper;
+}
+
+export const OFFICE_TITLE: Record<Office, string> = {
+  governor: 'Governor',
+  speaker: 'Speaker of the House',
+  chairman: 'Chairman, Railroad Committee',
+};
+
+/** Share of the legislature's price each office asks for a bribe. */
+const OFFICE_PRICE: Record<Office, number> = { governor: 0.6, speaker: 0.4, chairman: 0.25 };
+
+const people: [string, [string, Temper], [string, Temper], [string, Temper]][] = [
+  ['New York', ['Ezra Whitcomb', 'ambitious'], ['Horace Van Wyck', 'venal'], ['Silas Burrell', 'venal']],
+  ['Pennsylvania', ['Josiah Hartley Moore', 'ambitious'], ['Amos Kittredge', 'venal'], ['Daniel Rupp', 'ambitious']],
+  ['Maryland', ['Thomas Calvert Hale', 'principled'], ['Ambrose Ridgely', 'ambitious'], ['Peregrine Lusby', 'venal']],
+  ['West Virginia', ['Nathaniel Boggess', 'principled'], ['Jesse Vandal', 'venal'], ['Lemuel Hite', 'ambitious']],
+  ['Ohio', ['Rutherford Glenn', 'principled'], ['Cyrus Hambleton', 'ambitious'], ['Erastus Pugh', 'venal']],
+  ['Indiana', ['Oliver Pratt', 'ambitious'], ['Lucius Barbour', 'venal'], ['Wendell Shanks', 'venal']],
+  ['Michigan', ['Henry Crane', 'principled'], ['Zachariah Ferris', 'ambitious'], ['Bela Cole', 'venal']],
+  ['Illinois', ['Richard Ashby', 'ambitious'], ['Augustus Prentiss', 'venal'], ['Elihu Tandy', 'principled']],
+  ['Missouri', ['Thomas Fenwick', 'ambitious'], ['Absalom Cheatham', 'venal'], ['Calvin Mudd', 'venal']],
+];
+
+export const OFFICIALS: Official[] = people.flatMap(([state, ...offices]) =>
+  (['governor', 'speaker', 'chairman'] as const).map((office, i) => ({
+    id: `${state.toLowerCase().replace(/\s+/g, '-')}-${office}`,
+    state,
+    office,
+    name: offices[i]![0],
+    temper: offices[i]![1],
+  })),
+);
+
+export function officialsOf(stateName: string): Official[] {
+  return OFFICIALS.filter((o) => o.state === stateName);
+}
+
+export function officialPrice(o: Official): number {
+  return Math.round(((LEGISLATURES[o.state]?.price ?? 50_000) * OFFICE_PRICE[o.office]) / 1000) * 1000;
+}
+
+/** States where a railroad may build: those it holds charters in, and those it already runs in. */
+export function charteredStates(state: RailGameState, railroad: string): Set<string> {
+  const { network } = worldOf(state);
+  const rr = network.railroads.get(railroad);
+  const out = new Set(state.charters?.[railroad] ?? []);
+  for (const s of rr?.segments ?? []) for (const c of [s.from, s.to]) out.add(network.cities.get(c)?.state ?? '');
+  out.delete('');
+  return out;
+}
+
+/** States a line from one city to another would need new charters in. */
+export function chartersNeeded(state: RailGameState, railroad: string, from: string, to: string): string[] {
+  const { network } = worldOf(state);
+  const have = charteredStates(state, railroad);
+  const want = [...new Set([from, to].map((c) => network.cities.get(c)?.state ?? ''))].filter(Boolean);
+  return want.filter((s) => !have.has(s));
+}
+
+/** How the charter stands before the legislature: above 0 it passes. */
+export function charterSupport(state: RailGameState, p: Project): number {
+  const mine = (p.owner ?? PLAYER) === PLAYER;
+  const states = p.states?.length ? p.states : [];
+  let s = 0.3;
+  for (const st of states) s += (effectiveMood(state, st) * 0.3) / states.length;
+  if (states.some((st) => (state.legislatures?.[st]?.bought ?? 0) > 0)) s += mine ? 1 : -1;
+  if (p.bribed === 'pass') s += 0.8;
+  if (p.bribed === 'block') s -= 0.9;
+  if (p.contested) s -= 0.35;
+  s += (p.support ?? 0) - (p.opposition ?? 0);
+  if (mine) s -= charterOddsPenalty(state);
+  return s;
+}
+
+export function supportWord(s: number): string {
+  if (s >= 0.6) return 'sure to pass';
+  if (s >= 0.2) return 'likely to pass';
+  if (s >= 0) return 'close';
+  if (s >= -0.35) return 'in trouble: expect hearings and conditions';
+  return 'facing defeat';
+}
+
+export type CharterOutcome = 'granted' | 'conditions' | 'delayed' | 'denied';
+
+/** The legislature votes. Mutates the project: a delay adds months, conditions add cost. */
+export function voteCharter(state: RailGameState, p: Project, rng: Rng): CharterOutcome {
+  const s = charterSupport(state, p) + (rng.next() - 0.5) * 0.3;
+  if (s >= 0) return 'granted';
+  if (!p.delayed) {
+    p.delayed = true;
+    p.monthsLeft = 2;
+    return 'delayed';
+  }
+  if (s >= -0.35) {
+    p.cost += Math.round((p.cost * Math.min(0.25, 0.1 - s * 0.4)) / 1000) * 1000;
+    return 'conditions';
+  }
+  return 'denied';
+}
+
+/** Grant the charters a project was waiting on. */
+export function grantCharters(state: RailGameState, p: Project): void {
+  if (!p.states?.length) return;
+  const list = ((state.charters ??= {})[p.railroad] ??= []);
+  for (const s of p.states) if (!list.includes(s)) list.push(s);
+}
+
+// Working the officials yourself.
+
+export type OfficialMove = 'lobby' | 'cajole' | 'bribe';
+
+export const MOVE_LABEL: Record<OfficialMove, string> = { lobby: 'Lobby', cajole: 'Cajole', bribe: 'Bribe' };
+
+/** What a move does on each temper: support gained, or lost if negative. */
+const MOVE_EFFECT: Record<OfficialMove, Record<Temper, number>> = {
+  lobby: { venal: 0.1, ambitious: 0.15, principled: 0.15 },
+  cajole: { venal: 0.1, ambitious: 0.25, principled: 0.05 },
+  bribe: { venal: 0.45, ambitious: 0.3, principled: -0.2 },
+};
+
+export const BRIBE_NOTORIETY = 4;
+export const EXPOSED_NOTORIETY = 10;
+/** Cajoling promises a depot or a spur in the official's district: it adds this share to the cost of the line. */
+export const CAJOLE_COST = 0.03;
+
+export function moveCost(o: Official, move: OfficialMove): number {
+  if (move === 'bribe') return officialPrice(o);
+  if (move === 'lobby') return Math.round((officialPrice(o) * 0.25) / 1000) * 1000;
+  return 0;
+}
+
+export function officialProblem(state: RailGameState, projectId: string, officialId: string, move: OfficialMove): string | null {
+  const p = state.projects.find((x) => x.id === projectId);
+  const o = OFFICIALS.find((x) => x.id === officialId);
+  if (!p || !o || (p.owner ?? PLAYER) !== PLAYER || p.stage !== 'charter') return 'No charter before that legislature.';
+  if (!(p.states ?? []).includes(o.state)) return 'That official has no say in this charter.';
+  if ((p.worked ?? []).includes(o.id)) return 'You have already seen to this one.';
+  if (state.cash < moveCost(o, move)) return 'You do not have the cash.';
+  return null;
+}
+
+/** Make a move on an official. Mutates the state; the caller checks officialProblem first. */
+export function workOfficial(state: RailGameState, projectId: string, officialId: string, move: OfficialMove, news: RailNews[]): void {
+  const p = state.projects.find((x) => x.id === projectId)!;
+  const o = OFFICIALS.find((x) => x.id === officialId)!;
+  const who = `${OFFICE_TITLE[o.office]} ${o.name}`;
+  state.cash -= moveCost(o, move);
+  (p.worked ??= []).push(o.id);
+  const effect = MOVE_EFFECT[move][o.temper];
+  p.support = (p.support ?? 0) + effect;
+  if (move === 'cajole') p.cost += Math.round((p.cost * CAJOLE_COST) / 1000) * 1000;
+  if (move === 'bribe') {
+    if (effect < 0) {
+      state.notoriety = Math.min(100, state.notoriety + EXPOSED_NOTORIETY);
+      news.push({ kind: 'scandal', text: `${who} of ${o.state} refuses your envelope and reads the offer into the record. The papers have it by morning.` });
+    } else {
+      state.notoriety = Math.min(100, state.notoriety + BRIBE_NOTORIETY);
+      news.push({ kind: 'politics', text: `${who} of ${o.state} pockets the money and promises his friends.` });
+    }
+  } else if (move === 'cajole') {
+    news.push({ kind: 'politics', text: `${who} of ${o.state} will help, once the line promises a depot in his district.` });
+  } else {
+    news.push({ kind: 'politics', text: `You call on ${who} of ${o.state} and make the case for the line.` });
+  }
+}
+
+// A lobbyist on a budget works every charter you have pending.
+
+export type LobbyTier = 'modest' | 'generous' | 'lavish';
+
+export const LOBBY_TIERS: Record<LobbyTier, { label: string; monthly: number; lift: number; risk: number }> = {
+  modest: { label: 'Modest', monthly: 3_000, lift: 0.04, risk: 0 },
+  generous: { label: 'Generous', monthly: 8_000, lift: 0.09, risk: 0.02 },
+  lavish: { label: 'Lavish', monthly: 20_000, lift: 0.18, risk: 0.06 },
+};
+
+export const LOBBYIST_NAME = 'Sam Ward';
+
+/** The lobbyist spends his budget, lifts your pending charters, and now and then is caught at it. Mutates the state. */
+export function lobbyistMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
+  const tier = state.lobbyist;
+  if (!tier) return;
+  const t = LOBBY_TIERS[tier];
+  if (state.cash < t.monthly) {
+    state.lobbyist = undefined;
+    news.push({ kind: 'politics', text: `${LOBBYIST_NAME} goes unpaid and takes his dinners elsewhere.` });
+    return;
+  }
+  state.cash -= t.monthly;
+  const pending = state.projects.filter((p) => (p.owner ?? PLAYER) === PLAYER && p.stage === 'charter');
+  for (const p of pending) p.support = (p.support ?? 0) + t.lift;
+  if (pending.length && t.risk > 0 && rng.chance(t.risk)) {
+    state.notoriety = Math.min(100, state.notoriety + (tier === 'lavish' ? 10 : 5));
+    const p = pending[0]!;
+    p.support = (p.support ?? 0) - 0.2;
+    news.push({ kind: 'scandal', text: `A committee clerk talks: ${LOBBYIST_NAME} has been paying legislators' hotel bills on your account. The opposition makes a speech of it.` });
+  }
+}

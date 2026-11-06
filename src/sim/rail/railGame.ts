@@ -4,15 +4,15 @@ import {
   nextCondition, PLAYER, publicShares, STAND_COST, UPKEEP_FOR, type Maintenance,
 } from './control';
 import {
-  BOND_COMMISSION, bondOffer, buildPace, CHARTER_COST, CONTRACTOR_BOND_RATE, CONTRACTOR_STOCK_PRICE, contractorById, DEFAULT_SPEC, QUALITY, specProblem, CONTRACTOR_CREDIT, CHARTER_MONTHS, CHARTER_ODDS, FLOATING_RATE, MAX_STOCK_ISSUE,
+  BOND_COMMISSION, bondOffer, buildPace, CHARTER_COST, CONTRACTOR_BOND_RATE, CONTRACTOR_STOCK_PRICE, contractorById, DEFAULT_SPEC, QUALITY, specProblem, CONTRACTOR_CREDIT, CHARTER_MONTHS, FLOATING_RATE, MAX_STOCK_ISSUE,
   MIN_FOUNDING_CAPITAL, RECEIVERSHIP_LIMIT, RECEIVERSHIP_MONTHS, REORGANISATION_RATE, STOCK_ISSUE_DISCOUNT, survey,
   surveyProblem, STEEL_YEAR, upgradeCost, type BondOffer, type BuildSpec, type Payment, type Project, type Upgrade,
 } from './building';
 import { buildNetwork, doubleTrackMiles, routeMiles, type Network } from './network';
 import { rivalMeetings, rivalsMonth, type Pool, type Raid } from './rivals';
-import { applyDarkArt, charterOddsPenalty, COOK_FACTOR, notorietyPremium, reckoning, rivalTricks, type DarkArt } from './darkArts';
+import { applyDarkArt, COOK_FACTOR, notorietyPremium, reckoning, rivalTricks, type DarkArt } from './darkArts';
 import { accidents, strikeEffect, timeline, WAGE_CUT_SAVING } from './events';
-import { aidFor, applyPolitics, charterMoodBonus, newLegislatures, owned, politicsMonth, rateCap, TARIFF_FACTOR, type Legislature, type Tariff } from './politics';
+import { aidFor, applyPolitics, LEGISLATURES, newLegislatures, politicsMonth, rateCap, TARIFF_FACTOR, type Legislature, type Tariff } from './politics';
 import {
   candidates, constructionFactor, executivesMonth, overrule, POST_LABEL, POST_LEVERS, POSTS, runningCostFactor, safetyUpkeep, serviceFactor, SEVERANCE, treasurerDiscount,
   type Executive, type Lever, type Post, type RollingStock, type Safety,
@@ -20,6 +20,7 @@ import {
 import { CONGRESS_COST, congressProblem, SHELL_COST, shellActive, shellMonth, shellProblem, takeMargin, type Shell } from './shell';
 import { BOND_INTEREST, operateMonth, type CarriedFlow, type MonthResult } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
+import { chartersNeeded, grantCharters, lobbyistMonth, officialProblem, voteCharter, workOfficial, type LobbyTier, type OfficialMove } from './charters';
 import { bankById, bankOffer, BANKS, type BankOffer, type BondIssue } from './banks';
 import { buildFlows, FREIGHTS, waterOpen, type Flow, type Rates } from './traffic';
 import type { Freight, Railroad, RailScenario } from './types';
@@ -245,6 +246,10 @@ export interface RailGameState {
   shell?: Shell;
   /** The state legislatures and Congress. */
   legislatures: Record<string, Legislature>;
+  /** States each railroad holds a charter in, beyond those it already runs in. */
+  charters?: Record<string, string[]>;
+  /** Your lobbyist's budget, if you keep one. */
+  lobbyist?: LobbyTier;
   /** The duty on railroad iron. */
   tariff: Tariff;
   /** Companies you have founded. */
@@ -289,7 +294,9 @@ export type RailAction =
   | { type: 'halt'; project: string }
   | { type: 'issueBonds'; railroad: string; amount: number; bank?: string }
   | { type: 'issueStock'; railroad: string; shares: number }
-  | { type: 'found'; name: string; capital: number }
+  | { type: 'found'; name: string; capital: number; home?: string }
+  | { type: 'workOfficial'; project: string; official: string; move: OfficialMove }
+  | { type: 'hireLobbyist'; tier: LobbyTier | null }
   | { type: 'joinPool'; pool: string; railroad: string }
   | { type: 'declinePool'; pool: string; railroad: string }
   | { type: 'leavePool'; railroad: string }
@@ -638,12 +645,23 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
       p.monthsLeft -= 1;
       if (p.monthsLeft > 0) {
         keep.push(p);
-      } else if (rng.chance(charterOdds(state, p))) {
-        p.stage = 'building';
-        news.push({ kind: 'building', text: `The legislature grants the ${rr.name} a charter from ${name(p.from)} to ${name(p.to)}. Survey crews and graders go out.` });
-        keep.push(p);
       } else {
-        news.push({ kind: 'building', text: `The legislature turns down the ${rr.short} charter from ${name(p.from)} to ${name(p.to)}. The rival interests had the votes.` });
+        const where = p.states?.length ? p.states.join(' and ') : 'the state';
+        const mine = (p.owner ?? PLAYER) === PLAYER;
+        const outcome = voteCharter(state, p, rng);
+        if (outcome === 'granted' || outcome === 'conditions') {
+          grantCharters(state, p);
+          p.stage = 'building';
+          news.push({ kind: 'building', text: outcome === 'granted'
+            ? `${where} grants the ${rr.name} a charter for its line from ${name(p.from)} to ${name(p.to)}. Survey crews and graders go out.`
+            : `${where} passes the ${rr.short} charter from ${name(p.from)} to ${name(p.to)}, but with conditions: a depot in every county seat and a tax on gross earnings. The line will cost $${p.cost.toLocaleString('en-US')}.` });
+          keep.push(p);
+        } else if (outcome === 'delayed') {
+          if (mine) news.push({ kind: 'politics', text: `The committee holds the ${rr.short} charter over for hearings. There are two more months to work the officials.` });
+          keep.push(p);
+        } else {
+          news.push({ kind: 'building', text: `${where} turns down the ${rr.short} charter from ${name(p.from)} to ${name(p.to)}. The rival interests had the votes.` });
+        }
       }
       continue;
     }
@@ -697,19 +715,6 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
   }
   state.projects = keep;
   for (const c of Object.values(state.companies)) if (c.constructionBonds && !keep.some((p) => state.companies[p.railroad] === c)) c.constructionBonds = 0;
-}
-
-/** Chance the legislature passes a charter, after bribes, lobbying and your reputation. */
-function charterOdds(state: RailGameState, p: Project): number {
-  const mine = (p.owner ?? PLAYER) === PLAYER;
-  if (p.bribed === 'pass') return p.contested ? 0.6 : 1;
-  if (p.bribed === 'block') return 0.3; // the builder can still outbid you
-  // A legislature you own passes your charters and sits on everyone else's.
-  if (owned(state, p.from)) return mine ? (p.contested ? 0.6 : 1) : 0.15;
-  let odds = CHARTER_ODDS + charterMoodBonus(state, p.from);
-  if (p.contested) odds *= 0.3;
-  if (mine) odds -= charterOddsPenalty(state);
-  return Math.max(0.05, odds);
 }
 
 /** Lines that can't carry their floating debt go to a receiver, and come out reorganised. */
@@ -956,8 +961,24 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       const s0 = survey(network, action.from, action.to, spec, state.year)!;
       const s = { ...s0, cost: Math.round((s0.cost * constructionFactor(state.companies[action.railroad]!) * TARIFF_FACTOR[state.tariff ?? 'war']) / 1000) * 1000 };
       const next = structuredClone(state);
-      next.companies[action.railroad]!.treasury -= CHARTER_COST;
-      next.projects.push({ id: `p${next.nextId++}`, railroad: action.railroad, owner: PLAYER, from: action.from, to: action.to, miles: s.miles, cost: s.cost, spent: 0, stage: 'charter', monthsLeft: CHARTER_MONTHS, spec });
+      const states = chartersNeeded(state, action.railroad, action.from, action.to);
+      next.companies[action.railroad]!.treasury -= CHARTER_COST * states.length;
+      next.projects.push({
+        id: `p${next.nextId++}`, railroad: action.railroad, owner: PLAYER, from: action.from, to: action.to, miles: s.miles, cost: s.cost, spent: 0,
+        stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, spec, ...(states.length ? { states } : {}),
+      });
+      return next;
+    }
+    case 'workOfficial': {
+      if (officialProblem(state, action.project, action.official, action.move)) return state;
+      const next = structuredClone(state);
+      workOfficial(next, action.project, action.official, action.move, next.news);
+      return next;
+    }
+    case 'hireLobbyist': {
+      if (action.tier === (state.lobbyist ?? null)) return state;
+      const next = structuredClone(state);
+      next.lobbyist = action.tier ?? undefined;
       return next;
     }
     case 'lobby':
@@ -1050,7 +1071,8 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
         controller: PLAYER, stakes: {}, condition: 1, maintenance: 'normal', payout: 0, meetingMonth: state.month,
         challenge: false, canvassed: false, treasury: capital, bonds: 0, bondInterest: 0, constructionBonds: 0, invested: 0, receivership: 0, founded: true,
       };
-      next.news.push({ kind: 'building', text: `You charter the ${name} with $${capital.toLocaleString('en-US')} of capital. It has no track yet: apply for a charter for its first line.` });
+      if (action.home && LEGISLATURES[action.home] && action.home !== 'Congress') (next.charters ??= {})[id] = [action.home];
+      next.news.push({ kind: 'building', text: `You charter the ${name}${action.home ? ` in ${action.home}` : ''} with $${capital.toLocaleString('en-US')} of capital. It has no track yet: apply for a charter for its first line.` });
       return next;
     }
     case 'joinPool':
@@ -1114,6 +1136,7 @@ function endTurn(state: RailGameState): RailGameState {
   operate(next, rng);
   timeline(next, news);
   accidents(next, rng, news);
+  lobbyistMonth(next, rng, news);
   buildLines(next, rng, news);
   bondsMonth(next, news);
   if (next.month === 6 || next.month === 12) closeHalf(next, news);
