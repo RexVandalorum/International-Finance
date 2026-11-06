@@ -1,3 +1,6 @@
+import { buyItem, charityProblem, giveCharity, itemProblem, marry, marryProblem, MOVE_COST, personalMonth, possessionsValue, sellItem, type ItemId, type Match, type Personal } from './personal';
+import { applyPlayer, type NewGameOptions, type PlayerProfile } from './player';
+import { bondTrait, buildCostTrait, premiumTrait, runningTrait } from './traits';
 import { Rng } from '../rng';
 import {
   BOARD, canCanvass, canStand, canTakeControl, canvassCost, conditionCost, controllerName, defendLines, holdMeetings,
@@ -25,6 +28,7 @@ import { AID_PAID, AID_PER_PERSON, townsOnRoute, type Town } from './towns';
 import { orderWork, workProblem, worksBoost, worksCostFactor, worksMonth, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
 import { legalMonth, quash, quashProblem, type LegalState } from './legal';
 import { adviceMonth } from './advice';
+import { marginBuy, marginLoan, marginMonth, repayFromSale, repayMargin } from './margin';
 import { chartersNeeded, grantCharters, judgesMonth, lobbyistMonth, officialProblem, orderProblem, placeOrder, voteCharter, workOfficial, type LobbyOrder, type LobbyOrderKind, type LobbyTarget, type LobbyTier, type OfficialMove } from './charters';
 import { bankById, bankOffer, BANKS, RETIRE_PREMIUM, retireBonds, retireProblem, type BankOffer, type BondIssue } from './banks';
 import { buildFlows, FREIGHTS, waterOpen, type Flow, type Rates } from './traffic';
@@ -315,12 +319,26 @@ export interface RailGameState {
   trend: { economy: number; market: number; months: number } | null;
   /** Months the bond market stays shut after a panic. */
   creditCrunch: number;
+  /** Who you are. */
+  player?: PlayerProfile;
+  /** The baron of history you play, who no longer plays against you. */
+  playingAs?: string;
+  /** Your home, family and possessions. */
+  personal?: Personal;
+  /** What you owe your broker for shares bought on margin. */
+  marginLoan?: number;
   /** Historical events already fired. */
   events: string[];
 }
 
 export type RailAction =
-  | { type: 'buy'; railroad: string; shares: number }
+  | { type: 'buy'; railroad: string; shares: number; margin?: boolean }
+  | { type: 'repayMargin'; amount: number }
+  | { type: 'buyItem'; item: ItemId }
+  | { type: 'sellItem'; item: ItemId }
+  | { type: 'charity' }
+  | { type: 'marry'; match: Match }
+  | { type: 'moveHome'; city: string }
   | { type: 'sell'; railroad: string; shares: number }
   | { type: 'stand'; railroad: string }
   | { type: 'canvass'; railroad: string }
@@ -444,7 +462,7 @@ function bondInputs(state: RailGameState, railroad: string, amount: number): Par
     buildingLeft: buildingLeft(state, railroad),
     constructionBonds: c.constructionBonds,
     crunch: state.creditCrunch > 0,
-    premium: c.controller === PLAYER ? notorietyPremium(state) - treasurerDiscount(c) : 0,
+    premium: c.controller === PLAYER ? notorietyPremium(state) * premiumTrait(state) + bondTrait(state) - treasurerDiscount(c) : 0,
   });
 }
 
@@ -509,7 +527,7 @@ export function shortName(name: string): string {
 }
 
 export function railNetWorth(state: RailGameState): number {
-  let worth = state.cash;
+  let worth = state.cash - (state.marginLoan ?? 0) + possessionsValue(state);
   for (const [id, n] of Object.entries(state.holdings)) worth += n * (state.companies[id]?.price ?? 0);
   return worth;
 }
@@ -555,7 +573,7 @@ function operate(state: RailGameState, rng: Rng): void {
     economy: state.economy,
     noise: noise(rng),
     costLevel: state.costLevel,
-    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * (c.wages === 'cut' ? 1 - WAGE_CUT_SAVING : 1) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id)])),
+    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * (c.wages === 'cut' ? 1 - WAGE_CUT_SAVING : 1) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * (c.controller === PLAYER ? runningTrait(state) : 1)])),
     disruption: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, strikeEffect(c.strike)])),
     service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c)])),
     boost: state.facilities?.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, worksBoost(state, network, id)])) : undefined,
@@ -657,7 +675,7 @@ export function upgradeQuote(state: RailGameState, railroad: string, from: strin
   if (!seg) return 0;
   const hilly = !!(network.cities.get(seg.from)?.hilly && network.cities.get(seg.to)?.hilly);
   const c = state.companies[railroad]!;
-  return Math.round((upgradeCost(seg.miles, kind, state.year, hilly) * constructionFactor(c) * TARIFF_FACTOR[state.tariff ?? 'war']) / 1000) * 1000;
+  return Math.round((upgradeCost(seg.miles, kind, state.year, hilly) * constructionFactor(c) * (c.controller === PLAYER ? buildCostTrait(state) : 1) * TARIFF_FACTOR[state.tariff ?? 'war']) / 1000) * 1000;
 }
 
 /** Why this stretch can't be upgraded this way, or null. */
@@ -847,7 +865,7 @@ function advance(state: RailGameState): void {
   }
 }
 
-export function newRailGame(scenarioId: string, seed: number): RailGameState {
+export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOptions): RailGameState {
   const scenario = getRailScenario(scenarioId);
   const state: RailGameState = {
     baronCash: Object.fromEntries(scenario.barons.map((b) => [b.id, b.cash ?? 0])),
@@ -923,6 +941,11 @@ export function newRailGame(scenarioId: string, seed: number): RailGameState {
   state.month = 1;
   state.rngState = rng.state;
   state.news = [{ kind: 'report', text: `January ${scenario.startYear}. The war is ending and the railroads are worn out from carrying it. ${scenario.railroads.length} companies work the lines between New York and Chicago. You have $${scenario.startingCash.toLocaleString('en-US')} and no railroad.` }];
+  applyPlayer(state, scenario.barons, opts ?? {});
+  if (state.playingAs) {
+    const mine = Object.entries(state.companies).filter(([, c]) => c.controller === PLAYER).map(([id]) => scenario.railroads.find((r) => r.id === id)?.short ?? id);
+    state.news = [{ kind: 'report', text: `January ${scenario.startYear}. The war is ending and the railroads are worn out from carrying it. You are ${state.player!.name}, with $${Math.round(state.cash).toLocaleString('en-US')} in ready money${mine.length ? ` and the ${mine.join(' and the ')} in your hands` : ''}. History need not go the way it did.` }];
+  }
   state.worthHistory = [railNetWorth(state)];
   return state;
 }
@@ -935,9 +958,11 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       const n = Math.floor(action.shares);
       if (!c || n <= 0 || n > publicShares(state, action.railroad)) return state;
       const cost = buyCost(c, n);
-      if (cost > state.cash) return state;
+      const terms = action.margin ? marginBuy(state, action.railroad, cost) : cost > state.cash ? 'short' : { cash: cost, loan: 0 };
+      if (typeof terms === 'string') return state;
       const next = structuredClone(state);
-      next.cash -= cost;
+      next.cash -= terms.cash;
+      if (terms.loan > 0) next.marginLoan = marginLoan(next) + terms.loan;
       next.holdings[action.railroad] = (next.holdings[action.railroad] ?? 0) + n;
       const nc = next.companies[action.railroad]!;
       nc.price = Math.round(fillPrice(c, n, 'buy') * 8) / 8;
@@ -949,10 +974,50 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       const n = Math.min(Math.floor(action.shares), held);
       if (!c || n <= 0) return state;
       const next = structuredClone(state);
-      next.cash += sellProceeds(c, n);
+      next.cash += repayFromSale(next, sellProceeds(c, n));
       next.holdings[action.railroad] = held - n;
       if (next.holdings[action.railroad] === 0) delete next.holdings[action.railroad];
       next.companies[action.railroad]!.price = Math.round(fillPrice(c, n, 'sell') * 8) / 8;
+      return next;
+    }
+    case 'buyItem': {
+      if (itemProblem(state, action.item)) return state;
+      const next = structuredClone(state);
+      buyItem(next, action.item, worldOf(next).network.cities.get(next.personal!.home)?.name ?? 'town');
+      return next;
+    }
+    case 'sellItem': {
+      if (!state.personal?.owned[action.item]) return state;
+      const next = structuredClone(state);
+      sellItem(next, action.item);
+      return next;
+    }
+    case 'charity': {
+      if (charityProblem(state)) return state;
+      const next = structuredClone(state);
+      giveCharity(next);
+      return next;
+    }
+    case 'marry': {
+      if (marryProblem(state)) return state;
+      const next = structuredClone(state);
+      const rng = new Rng(next.rngState);
+      marry(next, action.match, rng);
+      next.rngState = rng.state;
+      return next;
+    }
+    case 'moveHome': {
+      const p = state.personal;
+      if (!p || p.home === action.city || state.cash < MOVE_COST || !worldOf(state).network.cities.has(action.city)) return state;
+      const next = structuredClone(state);
+      next.cash -= MOVE_COST;
+      next.personal!.home = action.city;
+      return next;
+    }
+    case 'repayMargin': {
+      if (marginLoan(state) <= 0 || state.cash <= 0) return state;
+      const next = structuredClone(state);
+      repayMargin(next, action.amount);
       return next;
     }
     case 'stand': {
@@ -1050,7 +1115,7 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       if (spec.contractor === 'shell' && !shellActive(state)) return state;
       if (spec.payment === 'stock' && state.companies[action.railroad]!.shares === 0) return state;
       const s0 = survey(network, action.from, action.to, spec, state.year)!;
-      const s = { ...s0, cost: Math.round((s0.cost * constructionFactor(state.companies[action.railroad]!) * TARIFF_FACTOR[state.tariff ?? 'war']) / 1000) * 1000 };
+      const s = { ...s0, cost: Math.round((s0.cost * constructionFactor(state.companies[action.railroad]!) * buildCostTrait(state) * TARIFF_FACTOR[state.tariff ?? 'war']) / 1000) * 1000 };
       const next = structuredClone(state);
       const states = chartersNeeded(state, action.railroad, action.from, action.to);
       next.companies[action.railroad]!.treasury -= CHARTER_COST * states.length;
@@ -1318,6 +1383,8 @@ function endTurn(state: RailGameState): RailGameState {
   rivalTricks(next, rng, news);
   defendLines(next, scenario0, news, baronBuys);
   movePrices(next, rng);
+  marginMonth(next, news);
+  personalMonth(next, rng, news);
   holdMeetings(next, scenario0, news);
   rivalMeetings(next, worldOf(next).scenario, news);
   reckoning(next, rng, news);

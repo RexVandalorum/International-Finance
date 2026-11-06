@@ -1,3 +1,4 @@
+import { charterTrait, lobbyTrait } from './traits';
 import type { Rng } from '../rng';
 import type { Project } from './building';
 import { PLAYER } from './control';
@@ -102,7 +103,7 @@ export function charterSupport(state: RailGameState, p: Project): number {
   if (p.bribed === 'block') s -= 0.9;
   if (p.contested) s -= 0.35;
   s += (p.support ?? 0) - (p.opposition ?? 0);
-  if (mine) s -= charterOddsPenalty(state);
+  if (mine) s -= charterOddsPenalty(state) - charterTrait(state);
   if (mine && states.some((st) => warrantIn(state, st))) s -= 0.3;
   return s;
 }
@@ -316,12 +317,12 @@ export function lobbyistMonth(state: RailGameState, rng: Rng, news: RailNews[]):
   const shares = lobbyShares(state);
   for (const [st, w] of shares) {
     const l = state.legislatures?.[st];
-    if (l) l.mood = Math.min(1, l.mood + moodLift(tier, w, st));
+    if (l) l.mood = Math.min(1, l.mood + moodLift(tier, w, st) * lobbyTrait(state));
   }
   const pending = state.projects.filter((p) => (p.owner ?? PLAYER) === PLAYER && p.stage === 'charter');
   for (const p of pending) {
     const w = (p.states ?? []).reduce((s, st) => s + (shares.get(st) ?? 0), 0);
-    p.support = (p.support ?? 0) + t.lift * Math.min(1, w);
+    p.support = (p.support ?? 0) + t.lift * Math.min(1, w) * lobbyTrait(state);
   }
   if (shares.size && t.risk > 0 && rng.chance(t.risk)) {
     let r = rng.next();

@@ -1,0 +1,113 @@
+import { PLAYER } from './control';
+import type { RailGameState } from './railGame';
+import { BARON_TRAITS, MAX_TRAITS, TRAIT_IDS, type TraitId } from './traits';
+import type { Baron } from './types';
+
+// Who you are: one of the barons of history, taking over his roads, his
+// shares and his fortune, or a man of your own making with the traits you
+// choose and a face to go with them.
+
+export type Hair = 'bald' | 'short' | 'parted' | 'wild';
+export type HairColor = 'black' | 'brown' | 'red' | 'grey' | 'white';
+export type Whiskers = 'none' | 'mustache' | 'muttonchops' | 'full' | 'goatee' | 'chincurtain';
+export type Hat = 'none' | 'top' | 'bowler';
+export type Collar = 'cravat' | 'bowtie';
+
+export interface Portrait {
+  face: 0 | 1 | 2;
+  skin: 0 | 1 | 2;
+  hair: Hair;
+  hairColor: HairColor;
+  whiskers: Whiskers;
+  hat: Hat;
+  collar: Collar;
+}
+
+export const HAIRS: Hair[] = ['bald', 'short', 'parted', 'wild'];
+export const HAIR_COLORS: HairColor[] = ['black', 'brown', 'red', 'grey', 'white'];
+export const WHISKERS: Whiskers[] = ['none', 'mustache', 'muttonchops', 'full', 'goatee', 'chincurtain'];
+export const HATS: Hat[] = ['none', 'top', 'bowler'];
+export const COLLARS: Collar[] = ['cravat', 'bowtie'];
+
+export const DEFAULT_PORTRAIT: Portrait = { face: 1, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'muttonchops', hat: 'none', collar: 'cravat' };
+
+/** Likenesses of the barons, as near as the kit allows. */
+export const BARON_PORTRAITS: Record<string, Portrait> = {
+  vanderbilt: { face: 1, skin: 0, hair: 'wild', hairColor: 'white', whiskers: 'muttonchops', hat: 'none', collar: 'cravat' },
+  richmond: { face: 2, skin: 0, hair: 'short', hairColor: 'grey', whiskers: 'chincurtain', hat: 'none', collar: 'cravat' },
+  drew: { face: 0, skin: 1, hair: 'short', hairColor: 'grey', whiskers: 'none', hat: 'top', collar: 'cravat' },
+  thomson: { face: 2, skin: 0, hair: 'parted', hairColor: 'grey', whiskers: 'chincurtain', hat: 'none', collar: 'cravat' },
+  garrett: { face: 2, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'chincurtain', hat: 'none', collar: 'bowtie' },
+  lockwood: { face: 1, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'full', hat: 'none', collar: 'cravat' },
+  forbes: { face: 0, skin: 1, hair: 'short', hairColor: 'grey', whiskers: 'muttonchops', hat: 'none', collar: 'cravat' },
+  gould: { face: 0, skin: 0, hair: 'short', hairColor: 'black', whiskers: 'full', hat: 'none', collar: 'bowtie' },
+  fisk: { face: 2, skin: 1, hair: 'parted', hairColor: 'brown', whiskers: 'mustache', hat: 'none', collar: 'bowtie' },
+  scott: { face: 1, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'mustache', hat: 'none', collar: 'cravat' },
+  'wh-vanderbilt': { face: 2, skin: 0, hair: 'short', hairColor: 'grey', whiskers: 'muttonchops', hat: 'none', collar: 'cravat' },
+};
+
+/** Wives and children of the barons you can play, where the record is clear. */
+export const BARON_FAMILIES: Record<string, { spouse?: string; children: { name: string; born: number }[] }> = {
+  vanderbilt: { spouse: 'Sophia Johnson Vanderbilt', children: [{ name: 'Phebe Jane', born: 1814 }, { name: 'William Henry', born: 1821 }, { name: 'Cornelius Jeremiah', born: 1830 }] },
+  richmond: { spouse: 'Mary Elizabeth Mead', children: [] },
+  drew: { spouse: 'Roxanna Mead', children: [] },
+  thomson: { spouse: 'Lavinia Frances Smith', children: [] },
+  garrett: { spouse: 'Rachel Ann Harrison', children: [{ name: 'Robert', born: 1847 }, { name: 'T. Harrison', born: 1849 }, { name: 'Mary Elizabeth', born: 1854 }] },
+  lockwood: { children: [] },
+  forbes: { spouse: 'Sarah Swain Hathaway', children: [{ name: 'William Hathaway', born: 1840 }] },
+};
+
+/** Where each baron lived. */
+export const BARON_HOMES: Record<string, string> = {
+  vanderbilt: 'new-york', richmond: 'buffalo', drew: 'new-york', thomson: 'philadelphia', garrett: 'baltimore', lockwood: 'new-york', forbes: 'new-york',
+};
+
+export interface PlayerProfile {
+  name: string;
+  born: number;
+  /** The baron of history you play, if any. */
+  baron?: string;
+  traits: TraitId[];
+  portrait: Portrait;
+}
+
+export interface NewGameOptions {
+  /** Play as this baron, with his roads, shares and money. */
+  baron?: string;
+  name?: string;
+  born?: number;
+  traits?: TraitId[];
+  portrait?: Portrait;
+  /** City you live in. */
+  home?: string;
+}
+
+/** Barons you can play: those at work when the game opens. */
+export function playableBarons(barons: Baron[]): Baron[] {
+  return barons.filter((b) => !b.arrives && !b.heirOf && BARON_TRAITS[b.id]);
+}
+
+/** Set up who you are. Mutates a fresh game. */
+export function applyPlayer(state: RailGameState, barons: Baron[], opts: NewGameOptions): void {
+  const b = opts.baron ? playableBarons(barons).find((x) => x.id === opts.baron) : undefined;
+  if (b) {
+    state.playingAs = b.id;
+    for (const [id, c] of Object.entries(state.companies)) {
+      if (c.controller === b.id) c.controller = PLAYER;
+      const held = c.stakes[b.id];
+      if (held) {
+        delete c.stakes[b.id];
+        state.holdings[id] = (state.holdings[id] ?? 0) + held;
+      }
+    }
+    state.cash += state.baronCash[b.id] ?? 0;
+    state.baronCash[b.id] = 0;
+    state.player = { name: b.name, born: b.born, baron: b.id, traits: BARON_TRAITS[b.id] ?? [], portrait: BARON_PORTRAITS[b.id] ?? DEFAULT_PORTRAIT };
+    const fam = BARON_FAMILIES[b.id];
+    state.personal = { home: BARON_HOMES[b.id] ?? 'new-york', standing: 30, base: 25, owned: {}, children: fam?.children ?? [], ...(fam?.spouse ? { spouse: { name: fam.spouse, match: 'love' as const } } : {}) };
+    return;
+  }
+  const traits = [...new Set(opts.traits ?? [])].filter((t) => TRAIT_IDS.includes(t)).slice(0, MAX_TRAITS);
+  state.player = { name: opts.name?.trim().slice(0, 40) || 'You', born: opts.born ?? 1830, traits, portrait: opts.portrait ?? DEFAULT_PORTRAIT };
+  state.personal = { home: opts.home ?? 'new-york', standing: 0, owned: {}, children: [] };
+}

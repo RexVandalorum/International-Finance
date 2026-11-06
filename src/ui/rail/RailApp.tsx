@@ -16,6 +16,8 @@ import { baronActive, baronActivity } from '../../sim/rail/rivals';
 import { ShareList } from './ShareList';
 import { HirePrompt } from './HirePrompt';
 import { Biographies, GameMenu } from './GameMenu';
+import { NewGame } from './NewGame';
+import { PersonalPanel } from './PersonalPanel';
 import { EventPicture, loadPicturesOn, markPictured, picturedTurn, savePicturesOn, type Picture } from './EventPicture';
 import { sceneFor } from './PixelScenes';
 import { alertCount, alertItems, loadAlertPrefs, saveAlertPrefs, triggerOn, TRIGGERS, type AlertPrefs, type Drawer } from './alerts';
@@ -33,6 +35,7 @@ const DRAWERS: { id: Drawer; label: string }[] = [
   { id: 'construction', label: 'Construction' },
   { id: 'politics', label: 'Politics' },
   { id: 'markets', label: 'Markets' },
+  { id: 'personal', label: 'Private life' },
   { id: 'gazette', label: 'Gazette' },
 ];
 
@@ -67,6 +70,7 @@ const freshGame = () => newRailGame(SCENARIO_ID, Math.floor(Math.random() * 2 **
 
 /** The railroad empire: the map fills the screen, with drawers for everything else. */
 export function RailApp() {
+  const [hadSave] = useState(() => !!loadSave());
   const [game, setGame] = useState<RailGameState>(() => loadSave() ?? freshGame());
   const { network } = worldOf(game);
   const scenario = network.scenario;
@@ -157,6 +161,8 @@ export function RailApp() {
   const bubble = (d: Drawer) => (drawer !== d && seen[d] !== turn ? alertCount(game.news, d, alertPrefs) : 0);
   const select = (s: Selection) => setSelection(s);
   const [bios, setBios] = useState(false);
+  /** Choosing who to play: at the first visit, or from the Game menu. */
+  const [setup, setSetup] = useState<'first' | 'menu' | null>(() => (hadSave ? null : 'first'));
   /** A new or loaded game: forget the old one's selection and the roads it had won. */
   const replaceGame = (g: RailGameState) => {
     known.current = null;
@@ -188,6 +194,7 @@ export function RailApp() {
           setRouteFrom={setRouteFrom} setRouteTo={setRouteTo} onSelect={select} />
       } />
     ),
+    personal: () => <PersonalPanel network={network} game={game} act={act} />,
     gazette: () => <Gazette game={game} />,
   };
 
@@ -211,13 +218,13 @@ export function RailApp() {
           <div><dt>Business</dt><dd>{businessWord(game)}</dd></div>
         </dl>
         {game.finished ? (
-          <button className="primary" onClick={() => setGame(freshGame())}>Start a new game</button>
+          <button className="primary" onClick={() => setSetup('menu')}>Start a new game</button>
         ) : (
           <ClockControls clock={clock} onEndMonth={endMonth} />
         )}
       </header>
       <div className="tab-row">
-      <GameMenu game={game} onNew={() => replaceGame(freshGame())} onLoad={replaceGame} onBiographies={() => setBios(true)} />
+      <GameMenu game={game} onNew={() => setSetup('menu')} onLoad={replaceGame} onBiographies={() => setBios(true)} />
       <nav className="drawer-tabs" aria-label="Drawers">
         {DRAWERS.map((d) => {
           const n = bubble(d.id);
@@ -232,6 +239,10 @@ export function RailApp() {
       </div>
       {pictures.length > 0 && <EventPicture pictures={pictures} onNext={() => setPictures((q) => q.slice(1))} resumeSpeed={resumeSpeed} onResume={() => { setPictures([]); clock.play(resumeSpeed as typeof clock.speed); }} picturesOn={picturesOn} setPicturesOn={setPicturesOn} />}
       {bios && <Biographies network={network} onClose={() => setBios(false)} />}
+      {setup && (
+        <NewGame scenario={baseNetwork.scenario} onCancel={setup === 'menu' ? () => setSetup(null) : undefined}
+          onStart={(o) => { replaceGame(newRailGame(SCENARIO_ID, Math.floor(Math.random() * 2 ** 32), o)); setSetup(null); }} />
+      )}
       {staffing && (
         <HirePrompt key={staffing} game={game} railroad={staffing} name={network.railroads.get(staffing)!.name} act={act} onDone={() => setToStaff((q) => q.filter((id) => id !== staffing))} />
       )}
@@ -339,7 +350,7 @@ function PoliticsDrawer({ network, game, act, controllers, onSelect }: { network
       <section className="panel">
         <h2>The barons</h2>
         <ul className="plain barons">
-          {scenario.barons.map((b) => {
+          {scenario.barons.filter((b) => b.id !== game.playingAs).map((b) => {
             const lines = scenario.railroads.filter((r) => controllers[r.id] === b.id);
             const active = baronActive(game, b);
             const away = active ? null : b.arrives && game.year < b.arrives ? `arrives ${b.arrives}` : 'gone';

@@ -1,3 +1,4 @@
+import { loyaltyTrait } from './traits';
 import type { CompanyState, RailGameState, RailNews } from './railGame';
 import type { RailScenario } from './types';
 import { barred, loyaltyPenalty } from './darkArts';
@@ -88,13 +89,13 @@ export function countVotes(state: RailGameState, id: string): VoteCount {
   const block = blockHeld(c) - (ban && ban !== PLAYER ? c.stakes[ban] ?? 0 : 0);
   if (c.controller === PLAYER) {
     // You are the management; the old insiders vote against you. A notorious president loses the public.
-    loyalty -= loyaltyPenalty(state);
+    loyalty -= loyaltyPenalty(state) - loyaltyTrait(state);
     const management = mine + publicVotes * loyalty;
     const challenger = block + publicVotes * (1 - loyalty);
     return { management, challenger, winner: challenger > management ? 'challenger' : 'management', loyalty, publicVotes, playerChallenging: false };
   }
   if (c.canvassed) loyalty -= CANVASS_SWING;
-  loyalty += loyaltyPenalty(state);
+  loyalty += loyaltyPenalty(state) - (c.challenge ? loyaltyTrait(state) : 0);
   loyalty = Math.max(0.1, Math.min(0.95, loyalty));
   const management = block + publicVotes * loyalty;
   const challenger = c.challenge ? mine + publicVotes * (1 - loyalty) : mine;

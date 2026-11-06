@@ -1,3 +1,4 @@
+import { darkCashTrait, darkNotorietyTrait, fadeTrait } from './traits';
 import type { Rng } from '../rng';
 import { BOARD, controllerName, PLAYER } from './control';
 import { baronActive, competitors, relativeRate } from './rivals';
@@ -56,6 +57,11 @@ export function notorietyPremium(state: RailGameState): number {
   return state.notoriety >= 70 ? 0.02 : state.notoriety >= 40 ? 0.01 : 0;
 }
 
+/** What an art costs you in cash, after your traits. */
+export function darkArtCash(state: RailGameState, k: keyof typeof DARK_ARTS): number {
+  return Math.round((DARK_ARTS[k].cash * darkCashTrait(state)) / 1000) * 1000;
+}
+
 /** Legislators shy away from a notorious name unless paid. */
 export function charterOddsPenalty(state: RailGameState): number {
   return state.notoriety >= 50 ? 0.2 : 0;
@@ -86,7 +92,7 @@ export function injunctionTarget(state: RailGameState, id: string): string | nul
 /** Why an art can't be used now, or null if it can. */
 export function darkArtProblem(state: RailGameState, a: DarkArt): string | null {
   if (state.finished) return 'The game is over.';
-  const costOf = (k: keyof typeof DARK_ARTS) => (state.cash < DARK_ARTS[k].cash ? `You need $${DARK_ARTS[k].cash.toLocaleString('en-US')} in cash.` : null);
+  const costOf = (k: keyof typeof DARK_ARTS) => (state.cash < darkArtCash(state, k) ? `You need $${darkArtCash(state, k).toLocaleString('en-US')} in cash.` : null);
   switch (a.type) {
     case 'waterStock': {
       if (!canManage(state, a.railroad)) return 'You must run the line.';
@@ -134,8 +140,8 @@ const name = (state: RailGameState, id: string) => worldOf(state).network.railro
 export function applyDarkArt(next: RailGameState, a: DarkArt, rng: Rng): boolean {
   if (darkArtProblem(next, a)) return false;
   const raise = (k: keyof typeof DARK_ARTS) => {
-    next.cash -= DARK_ARTS[k].cash;
-    next.notoriety = Math.min(100, next.notoriety + DARK_ARTS[k].notoriety);
+    next.cash -= darkArtCash(next, k);
+    next.notoriety = Math.min(100, next.notoriety + DARK_ARTS[k].notoriety * darkNotorietyTrait(next));
   };
   switch (a.type) {
     case 'waterStock': {
@@ -235,7 +241,7 @@ export function reckoning(state: RailGameState, rng: Rng, news: RailNews[]): voi
       if (c.injunction.months === 0) delete c.injunction;
     }
   }
-  state.notoriety = Math.max(0, state.notoriety - 0.5);
+  state.notoriety = Math.max(0, state.notoriety - 0.5 * fadeTrait(state));
   if (state.notoriety > 60 && rng.chance((state.notoriety - 60) / 300)) {
     const fine = Math.round(Math.max(50_000, state.cash * 0.1) * counselFactor(state));
     state.cash -= fine;

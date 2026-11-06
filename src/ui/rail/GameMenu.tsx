@@ -1,3 +1,7 @@
+import { BARON_PORTRAITS } from '../../sim/rail/player';
+import { BARON_TRAITS } from '../../sim/rail/traits';
+import { Portrait } from './Portrait';
+import { TraitChips } from './NewGame';
 import { useRef, useState } from 'react';
 import type { Network } from '../../sim/rail/network';
 import { MONTH_NAMES, railNetWorth, type RailGameState } from '../../sim/rail/railGame';
@@ -110,7 +114,7 @@ export function GameMenu({ game, onNew, onLoad, onBiographies }: { game: RailGam
                 <h2 id="game-modal-title">Start a new game?</h2>
                 <p>The game in progress, at {when(game)}, will be lost unless you save it first.</p>
                 <div className="modal-actions">
-                  <button className="primary" onClick={() => { onNew(); setPanel(null); }}>Start over in 1865</button>
+                  <button className="primary" onClick={() => { onNew(); setPanel(null); }}>Choose who to play</button>
                   <button className="secondary" onClick={() => open('save')}>Save it first</button>
                 </div>
               </>
@@ -187,10 +191,11 @@ export function Biographies({ network, onClose }: { network: Network; onClose: (
           <article className="bio">
             <div className="bio-head">
               <figure className="bio-photo">
-                {bio.photo ? <img src={bio.photo} alt={`Photograph of ${baron?.name}`} /> : <div className="bio-photo-empty" aria-label="Photograph to come">{initials}</div>}
+                {bio.photo ? <img src={bio.photo} alt={`Photograph of ${baron?.name}`} /> : BARON_PORTRAITS[pick] ? <Portrait p={BARON_PORTRAITS[pick]!} size={110} label={`Likeness of ${baron?.name}`} /> : <div className="bio-photo-empty" aria-label="Photograph to come">{initials}</div>}
               </figure>
               <div>
                 <h3>{baron?.name}</h3>
+                {BARON_TRAITS[pick] && <TraitChips traits={BARON_TRAITS[pick]!} />}
                 <p className="small"><strong>Born</strong> {bio.born}</p>
                 <p className="small"><strong>Died</strong> {bio.died}</p>
                 <p className="small"><strong>Railroads</strong> {bio.roads.join(', ')}</p>

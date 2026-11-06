@@ -3,7 +3,7 @@ import type { RailNews } from '../../sim/rail/railGame';
 // Red bubbles on the tabs. Each tab has a few kinds of news it can alert you
 // to; you choose which, and the choice is kept in this browser.
 
-export type Drawer = 'railroads' | 'construction' | 'politics' | 'markets' | 'gazette';
+export type Drawer = 'railroads' | 'construction' | 'politics' | 'markets' | 'personal' | 'gazette';
 
 export interface AlertTrigger {
   id: string;

@@ -1,0 +1,133 @@
+import { useState } from 'react';
+import {
+  BARON_PORTRAITS, COLLARS, DEFAULT_PORTRAIT, HAIR_COLORS, HAIRS, HATS, playableBarons, WHISKERS,
+  type NewGameOptions, type Portrait as P,
+} from '../../sim/rail/player';
+import { routeMiles } from '../../sim/rail/network';
+import { BARON_TRAITS, MAX_TRAITS, TRAIT_IDS, TRAITS, type TraitId } from '../../sim/rail/traits';
+import type { RailScenario } from '../../sim/rail/types';
+import { formatDollars } from '../format';
+import { Portrait } from './Portrait';
+
+const WORDS: Record<string, string> = {
+  bald: 'Bald', short: 'Cropped', parted: 'Side parting', wild: 'Unruly', black: 'Black', brown: 'Brown', red: 'Red', grey: 'Grey', white: 'White',
+  none: 'None', mustache: 'Moustache', muttonchops: 'Mutton chops', full: 'Full beard', goatee: 'Goatee', chincurtain: 'Chin curtain',
+  top: 'Top hat', bowler: 'Bowler', cravat: 'Cravat', bowtie: 'Bow tie',
+};
+
+export function TraitChips({ traits }: { traits: TraitId[] }) {
+  return (
+    <span className="trait-chips">
+      {traits.map((t) => <span key={t} className="trait-chip" title={`${TRAITS[t].good} ${TRAITS[t].bad}`}>{TRAITS[t].label}</span>)}
+    </span>
+  );
+}
+
+/** Choose who to play: a baron of history, or one of your own making. */
+export function NewGame({ scenario, onStart, onCancel }: { scenario: RailScenario; onStart: (o: NewGameOptions) => void; onCancel?: () => void }) {
+  const [mode, setMode] = useState<'baron' | 'own'>('baron');
+  const barons = playableBarons(scenario.barons);
+  const [pick, setPick] = useState(barons[0]?.id ?? '');
+  const [name, setName] = useState('');
+  const [born, setBorn] = useState(1830);
+  const homes = scenario.cities.filter((c) => c.population >= 40_000).sort((a, b) => b.population - a.population);
+  const [home, setHome] = useState(homes[0]?.id ?? '');
+  const [traits, setTraits] = useState<TraitId[]>([]);
+  const [face, setFace] = useState<P>(DEFAULT_PORTRAIT);
+  const toggle = (t: TraitId) => setTraits(traits.includes(t) ? traits.filter((x) => x !== t) : traits.length < MAX_TRAITS ? [...traits, t] : traits);
+  const part = <K extends keyof P>(key: K, values: readonly P[K][], label: string) => (
+    <label className="desk-row">
+      <span>{label}</span>
+      <select value={String(face[key])} onChange={(e) => setFace({ ...face, [key]: values.find((v) => String(v) === e.target.value)! })}>
+        {values.map((v) => <option key={String(v)} value={String(v)}>{WORDS[String(v)] ?? (key === 'face' ? ['Lean', 'Square', 'Broad'][v as number] : ['Fair', 'Ruddy', 'Weathered'][v as number])}</option>)}
+      </select>
+    </label>
+  );
+  const chosen = barons.find((b) => b.id === pick);
+  return (
+    <div className="modal-back" role="presentation">
+      <div className="modal new-game" role="dialog" aria-modal="true" aria-labelledby="new-game-title">
+        <h2 id="new-game-title">{scenario.name}</h2>
+        <p className="quiet small">{scenario.startYear} to {scenario.endYear}. Who are you?</p>
+        <div className="segmented" role="tablist">
+          <button role="tab" aria-selected={mode === 'baron'} className={mode === 'baron' ? 'active' : ''} onClick={() => setMode('baron')}>Play a baron of history</button>
+          <button role="tab" aria-selected={mode === 'own'} className={mode === 'own' ? 'active' : ''} onClick={() => setMode('own')}>Make your own</button>
+        </div>
+        {mode === 'baron' ? (
+          <>
+            <ul className="plain baron-cards" role="radiogroup" aria-label="Barons">
+              {barons.map((b) => {
+                const roads = scenario.railroads.filter((r) => r.baron === b.id);
+                return (
+                  <li key={b.id}>
+                    <button role="radio" aria-checked={pick === b.id} className={`baron-card${pick === b.id ? ' active' : ''}`} onClick={() => setPick(b.id)}>
+                      <Portrait p={BARON_PORTRAITS[b.id] ?? DEFAULT_PORTRAIT} size={56} label={b.name} />
+                      <span className="baron-card-text">
+                        <strong>{b.name}</strong>
+                        <span className="small quiet">{formatDollars(b.cash ?? 0)} · {roads.length ? `${roads.map((r) => r.short).join(', ')}, ${roads.reduce((s, r) => s + routeMiles(r), 0)} miles` : 'no roads'}</span>
+                        <TraitChips traits={BARON_TRAITS[b.id] ?? []} />
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {chosen && (
+              <div className="baron-pick small">
+                <p>{chosen.blurb}</p>
+                <ul className="plain">
+                  {(BARON_TRAITS[chosen.id] ?? []).map((t) => <li key={t}><strong>{TRAITS[t].label}.</strong> {TRAITS[t].good} <span className="down">{TRAITS[t].bad}</span></li>)}
+                </ul>
+                <p className="quiet">You take over his roads, his shares and his fortune. He no longer plays against you, and history need not go the way it did.</p>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="make-own">
+            <div className="portrait-builder">
+              <Portrait p={face} size={120} label="Your portrait" />
+              <div>
+                {part('face', [0, 1, 2] as const, 'Face')}
+                {part('skin', [0, 1, 2] as const, 'Complexion')}
+                {part('hair', HAIRS, 'Hair')}
+                {part('hairColor', HAIR_COLORS, 'Colour')}
+                {part('whiskers', WHISKERS, 'Whiskers')}
+                {part('hat', HATS, 'Hat')}
+                {part('collar', COLLARS, 'Neckwear')}
+              </div>
+            </div>
+            <label className="desk-row"><span>Name</span><input value={name} maxLength={40} placeholder="Josiah Q. Harkness" onChange={(e) => setName(e.target.value)} /></label>
+            <label className="desk-row"><span>Born</span>
+              <select value={born} onChange={(e) => setBorn(Number(e.target.value))}>
+                {Array.from({ length: 31 }, (_, i) => 1815 + i).map((y) => <option key={y} value={y}>{y}</option>)}
+              </select>
+            </label>
+            <label className="desk-row"><span>Home</span>
+              <select value={home} onChange={(e) => setHome(e.target.value)}>
+                {homes.map((c) => <option key={c.id} value={c.id}>{c.name}, {c.state}</option>)}
+              </select>
+            </label>
+            <p className="small">Pick up to {MAX_TRAITS} traits ({traits.length} chosen). Each gives something and costs something.</p>
+            <ul className="plain trait-list">
+              {TRAIT_IDS.map((t) => (
+                <li key={t}>
+                  <label className="check small">
+                    <input type="checkbox" checked={traits.includes(t)} disabled={!traits.includes(t) && traits.length >= MAX_TRAITS} onChange={() => toggle(t)} />
+                    <span><strong>{TRAITS[t].label}.</strong> {TRAITS[t].good} <span className="down">{TRAITS[t].bad}</span></span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+            <p className="quiet small">You start with {formatDollars(scenario.startingCash)}, no railroad and no wife. Living in a state makes its legislature a little kinder.</p>
+          </div>
+        )}
+        <div className="modal-actions">
+          {onCancel && <button className="secondary" onClick={onCancel}>Cancel</button>}
+          <button className="primary" autoFocus onClick={() => onStart(mode === 'baron' ? { baron: pick } : { name, born, home, traits, portrait: face })}>
+            {mode === 'baron' ? `Play as ${chosen?.name ?? 'him'}` : 'Begin'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
