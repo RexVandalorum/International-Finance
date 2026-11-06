@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { candidates, POST_DUTY, POST_LABEL, POSTS, temperText, type Post } from '../../sim/rail/executives';
+import { candidates, MAX_POSTS, POST_DUTY, POST_LABEL, POSTS, postsHeld, SELF_SALARY, temperText, type Post } from '../../sim/rail/executives';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
 
@@ -13,15 +13,17 @@ export function HirePrompt({ game, railroad, name, act, onDone }: { game: RailGa
     const list = candidates(game, railroad, post);
     return list.reduce((b, k, i) => (k.skill > list[b]!.skill ? i : b), 0);
   };
-  const [choice, setChoice] = useState<Partial<Record<Post, number>>>(() => Object.fromEntries(open.map((p) => [p, best(p)])));
+  const [choice, setChoice] = useState<Partial<Record<Post, number | 'self'>>>(() => Object.fromEntries(open.map((p) => [p, best(p)])));
   const salaries = open.reduce((s, p) => {
     const i = choice[p];
-    return s + (i === undefined ? 0 : candidates(game, railroad, p)[i]!.salary);
+    return s + (i === undefined ? 0 : i === 'self' ? SELF_SALARY[p] : candidates(game, railroad, p)[i]!.salary);
   }, 0);
+  const selfRoom = postsHeld(game).length + Object.values(choice).filter((v) => v === 'self').length < MAX_POSTS;
   const hire = () => {
     for (const p of open) {
       const i = choice[p];
-      if (i !== undefined) act({ type: 'hire', railroad, post: p, candidate: i });
+      if (i === 'self') act({ type: 'takePost', railroad, post: p });
+      else if (i !== undefined) act({ type: 'hire', railroad, post: p, candidate: i });
     }
     onDone();
   };
@@ -29,20 +31,21 @@ export function HirePrompt({ game, railroad, name, act, onDone }: { game: RailGa
     <div className="modal-back" role="presentation">
       <div className="modal hire-prompt" role="dialog" aria-modal="true" aria-labelledby="hire-title">
         <h2 id="hire-title">The {name} is yours</h2>
-        <p className="small">Running every office yourself soon gets cumbersome. Choose officers for the posts now; each runs his own levers and adds what he is good at. Leave a post vacant to keep it in your own hands.</p>
+        <p className="small">Running every office yourself soon gets cumbersome. Choose officers for the posts now; each runs his own levers and adds what he is good at. Take a post yourself to draw its salary and learn the job, or leave it vacant to set its levers without anyone's help.</p>
         <ul className="plain">
           {open.map((post) => (
             <li key={post} className="hire-post">
               <label>
                 <strong>{POST_LABEL[post]}</strong>
-                <select value={choice[post] ?? ''} onChange={(e) => setChoice({ ...choice, [post]: e.target.value === '' ? undefined : Number(e.target.value) })}>
-                  <option value="">Leave vacant, run it myself</option>
+                <select value={choice[post] ?? ''} onChange={(e) => setChoice({ ...choice, [post]: e.target.value === '' ? undefined : e.target.value === 'self' ? 'self' : Number(e.target.value) })}>
+                  <option value="">Leave vacant</option>
+                  <option value="self" disabled={!selfRoom && choice[post] !== 'self'}>Take it myself, drawing {formatDollars(SELF_SALARY[post])} a year</option>
                   {candidates(game, railroad, post).map((k, i) => (
                     <option key={i} value={i}>{k.name}, {skillWord(k.skill)}, {formatDollars(k.salary)} a year</option>
                   ))}
                 </select>
               </label>
-              <p className="quiet small">{choice[post] !== undefined ? temperText(post, candidates(game, railroad, post)[choice[post]!]!.temper) : POST_DUTY[post]}</p>
+              <p className="quiet small">{typeof choice[post] === 'number' ? temperText(post, candidates(game, railroad, post)[choice[post] as number]!.temper) : POST_DUTY[post]}</p>
             </li>
           ))}
         </ul>
