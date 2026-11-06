@@ -138,6 +138,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     let volume = (flow.volume * 1000 * SEASON[f][month - 1]! * economy * noise[f] * Math.sqrt(growth(flow.from) * growth(flow.to))) / 12;
     if (flow.water && open) volume *= 1 - WATER_SHARE[f];
     if (volume <= 0) continue;
+    const ck = `${flow.from}>${flow.to}>${f}`;
     for (const option of shareRoutes(network, flow.routes, f, rates)) {
       const v = volume * option.share;
       const taper = haulTaper(option.route.miles);
@@ -155,7 +156,6 @@ export function operateMonth(input: OperateInput): MonthTraffic {
           const k = densityKey(rr.id, leg.cities[i - 1]!, leg.cities[i]!);
           density[k] = (density[k] ?? 0) + v;
         }
-        const ck = `${flow.from}>${flow.to}>${f}`;
         const c = carried[rr.id]!.get(ck) ?? { from: flow.from, to: flow.to, freight: f, volume: 0, revenue: 0 };
         c.volume += v;
         c.revenue += revenue;

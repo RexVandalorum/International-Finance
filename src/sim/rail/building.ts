@@ -1,4 +1,4 @@
-import { stopsSurvey, type StopLevel, type StopsSurvey } from './towns';
+import { normalizeStops, stopsSurvey, type StopLevel, type StopsSurvey } from './towns';
 import type { Network } from './network';
 import { RIVERS, riversCrossed } from './rivers';
 import type { City, Railroad } from './types';
@@ -123,7 +123,7 @@ export const DEFAULT_SPEC: BuildSpec = { contractor: 'local', payment: 'cash', d
 
 /** Where a line stops, reading old saves that only said "through the towns". */
 export function stopLevel(spec: BuildSpec | undefined): StopLevel {
-  return spec?.stops ?? (spec?.towns ? 'towns' : 'direct');
+  return normalizeStops(spec?.stops ?? (spec?.towns ? 'villages' : 'direct'));
 }
 
 /** Steel against iron rails, as extra on the whole cost of a line: dear at first, then cheaper every year. */

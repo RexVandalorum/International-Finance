@@ -79,42 +79,13 @@ export function neighbours(network: Network, cityId: string): { city: string; ra
 export function findRoute(network: Network, from: string, to: string, exclude?: ReadonlySet<string>): Route | null {
   if (!network.cities.has(from) || !network.cities.has(to)) return null;
   if (from === to) return { from, to, miles: 0, legs: [], gaugeBreaks: [], interchanges: [] };
-
-  // State = (city, railroad arrived on). Small graph, so a simple scan for the
-  // cheapest open state is plenty fast.
-  type State = { city: string; railroad: string | null; cost: number; miles: number; prev: State | null; via: Edge | null };
-  const key = (city: string, railroad: string | null) => `${city}|${railroad ?? ''}`;
-  const best = new Map<string, number>();
-  const open: State[] = [{ city: from, railroad: null, cost: 0, miles: 0, prev: null, via: null }];
-  best.set(key(from, null), 0);
-
-  while (open.length) {
-    let i = 0;
-    for (let j = 1; j < open.length; j++) if (open[j]!.cost < open[i]!.cost) i = j;
-    const current = open.splice(i, 1)[0]!;
-    if (current.city === to) return buildRoute(network, current);
-    if ((best.get(key(current.city, current.railroad)) ?? Infinity) < current.cost) continue;
-
-    const arrivedOn = current.railroad ? network.railroads.get(current.railroad)! : null;
-    for (const edge of network.edges.get(current.city) ?? []) {
-      if (exclude?.has(edge.railroad.id)) continue;
-      let cost = current.cost + edge.segment.miles;
-      if (arrivedOn && arrivedOn.id !== edge.railroad.id) {
-        cost += INTERCHANGE_PENALTY;
-        if (arrivedOn.gauge !== edge.railroad.gauge) cost += GAUGE_BREAK_PENALTY;
-      }
-      const k = key(edge.to, edge.railroad.id);
-      if (cost < (best.get(k) ?? Infinity)) {
-        best.set(k, cost);
-        open.push({ city: edge.to, railroad: edge.railroad.id, cost, miles: current.miles + edge.segment.miles, prev: current, via: edge });
-      }
-    }
-  }
-  return null;
-
-  function buildRoute(net: Network, end: State): Route {
+  // A place no track reaches has no route, and searching for one costs the whole map.
+  if (!network.edges.get(from)?.length || !network.edges.get(to)?.length) return null;
+  const end = routeTree(network, from, exclude).get(to);
+  return end ? buildRoute(network, end) : null;
+  function buildRoute(net: Network, end: RouteState): Route {
     const steps: { from: string; edge: Edge }[] = [];
-    for (let s: State | null = end; s?.prev && s.via; s = s.prev) steps.unshift({ from: s.prev.city, edge: s.via });
+    for (let s: RouteState | null = end; s?.prev && s.via; s = s.prev) steps.unshift({ from: s.prev.city, edge: s.via });
     const legs: RouteLeg[] = [];
     const gaugeBreaks: string[] = [];
     const interchanges: string[] = [];
@@ -134,4 +105,48 @@ export function findRoute(network: Network, from: string, to: string, exclude?: 
     }
     return { from, to, miles: end.miles, legs, gaugeBreaks, interchanges };
   }
+}
+
+type RouteState = { city: string; railroad: string | null; cost: number; miles: number; prev: RouteState | null; via: Edge | null };
+const routeTrees = new WeakMap<Network, Map<string, Map<string, RouteState>>>();
+
+/**
+ * Every city's cheapest arrival from one origin, found once and kept for the
+ * network. State = (city, railroad arrived on); the first time a city is
+ * taken off the open list is its cheapest way in.
+ */
+function routeTree(network: Network, from: string, exclude?: ReadonlySet<string>): Map<string, RouteState> {
+  let trees = routeTrees.get(network);
+  if (!trees) routeTrees.set(network, (trees = new Map()));
+  const treeKey = `${from}|${exclude ? [...exclude].sort().join(',') : ''}`;
+  const cached = trees.get(treeKey);
+  if (cached) return cached;
+  const key = (city: string, railroad: string | null) => `${city}|${railroad ?? ''}`;
+  const best = new Map<string, number>();
+  const reached = new Map<string, RouteState>();
+  const open: RouteState[] = [{ city: from, railroad: null, cost: 0, miles: 0, prev: null, via: null }];
+  best.set(key(from, null), 0);
+  while (open.length) {
+    let i = 0;
+    for (let j = 1; j < open.length; j++) if (open[j]!.cost < open[i]!.cost) i = j;
+    const current = open.splice(i, 1)[0]!;
+    if (!reached.has(current.city)) reached.set(current.city, current);
+    if ((best.get(key(current.city, current.railroad)) ?? Infinity) < current.cost) continue;
+    const arrivedOn = current.railroad ? network.railroads.get(current.railroad)! : null;
+    for (const edge of network.edges.get(current.city) ?? []) {
+      if (exclude?.has(edge.railroad.id)) continue;
+      let cost = current.cost + edge.segment.miles;
+      if (arrivedOn && arrivedOn.id !== edge.railroad.id) {
+        cost += INTERCHANGE_PENALTY;
+        if (arrivedOn.gauge !== edge.railroad.gauge) cost += GAUGE_BREAK_PENALTY;
+      }
+      const k = key(edge.to, edge.railroad.id);
+      if (cost < (best.get(k) ?? Infinity)) {
+        best.set(k, cost);
+        open.push({ city: edge.to, railroad: edge.railroad.id, cost, miles: current.miles + edge.segment.miles, prev: current, via: edge });
+      }
+    }
+  }
+  trees.set(treeKey, reached);
+  return reached;
 }

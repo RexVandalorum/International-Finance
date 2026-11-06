@@ -1,3 +1,4 @@
+import { placeKind } from '../../sim/rail/towns';
 import { useMemo, useRef, useState, type PointerEvent, type WheelEvent } from 'react';
 import type { Network } from '../../sim/rail/network';
 import type { City, Route } from '../../sim/rail/types';
@@ -279,7 +280,8 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       <g className="cities">
         {network.scenario.cities.map((c) => {
           const [x, y] = project(c.lon, c.lat);
-          const r = c.town ? 2.4 : 2.8 + Math.sqrt(c.population) / 170;
+          const town = placeKind(c) === 'town';
+          const r = town ? 2.4 : 2.8 + Math.sqrt(c.population) / 170;
           const label = LABELS[c.id] ?? { dx: 8, dy: 4, anchor: 'start' as const };
           const selected = selection?.kind === 'city' && selection.id === c.id;
           const onRoute = route && (route.from === c.id || route.to === c.id);
@@ -298,7 +300,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
               <circle cx={x} cy={y} r={Math.max(r + 6, 10)} fill="transparent" />
               <circle cx={x} cy={y} r={r} fill={selected || onRoute ? 'var(--accent)' : 'var(--paper)'} stroke="var(--ink)" strokeWidth="1.5" />
               {c.population > 150_000 && <circle cx={x} cy={y} r={r * 0.4} fill="var(--ink)" />}
-              <text x={x + label.dx} y={y + label.dy} textAnchor={label.anchor} className={`city-label${c.population > 100_000 ? ' big' : ''}${c.town ? ' town' : ''}`}>
+              <text x={x + label.dx} y={y + label.dy} textAnchor={label.anchor} className={`city-label${c.population > 100_000 ? ' big' : ''}${town ? ' town' : ''}`}>
                 {c.name}
                 {c.industry && <tspan className="industry-label"> {INDUSTRY_LABEL[c.industry]}</tspan>}
               </text>

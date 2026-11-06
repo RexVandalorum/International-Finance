@@ -163,6 +163,9 @@ export function shareRoutes(network: Network, routes: Route[], freight: Freight,
   return routes.map((route, i) => ({ route, share: weights[i]! / total })).filter((o) => o.share > 0.005);
 }
 
+/** The smallest flow worth tracing over the map, in thousands a year. */
+const MIN_FLOW = 0.2;
+
 /** The year's flows across the network at the given rates. */
 export function buildFlows(network: Network): Flow[] {
   const cities = network.scenario.cities;
@@ -181,15 +184,19 @@ export function buildFlows(network: Network): Flow[] {
       const targets: { city: City; weight: number; routes: Route[] }[] = [];
       for (const dest of cities) {
         if (dest.id === origin.id) continue;
+        const pull = draw(dest, freight);
+        if (pull <= 0) continue;
         const routes = routesFor(origin.id, dest.id);
         if (!routes.length) continue;
-        const w = draw(dest, freight) * Math.pow(Math.max(routes[0]!.miles, 40), -DISTANCE_DECAY);
+        const w = pull * Math.pow(Math.max(routes[0]!.miles, 40), -DISTANCE_DECAY);
         if (w > 0) targets.push({ city: dest, weight: w, routes });
       }
+      // Trickles too small to matter are left out, and their share goes to the rest.
       const total = targets.reduce((s, t) => s + t.weight, 0);
-      for (const t of targets) {
-        const volume = (supply * t.weight) / total;
-        if (volume < 0.05) continue;
+      const kept = targets.filter((t) => (supply * t.weight) / total >= MIN_FLOW);
+      const keptTotal = kept.reduce((s, t) => s + t.weight, 0);
+      for (const t of kept) {
+        const volume = (supply * t.weight) / keptTotal;
         flows.push({
           from: origin.id,
           to: t.city.id,

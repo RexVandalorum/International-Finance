@@ -1,3 +1,4 @@
+import { placeKind } from './towns';
 import { CONTRACTOR_CREDIT } from './building';
 import { citiesServed } from './network';
 import type { RevenueSource } from './operations';
@@ -56,11 +57,11 @@ export interface WorkOrder extends Facility {
 
 /** Why a kind of work can't go in a city at all, whoever builds it. */
 export function siteProblem(city: City, kind: WorkKind): string | null {
-  if (kind === 'station' && city.population < 20_000) return 'Too small a place for a union station.';
+  if (kind === 'station' && placeKind(city) !== 'city') return 'Union stations are for cities.';
   if (kind === 'yard' && city.population < 8_000) return 'Too small a place for yards and shops.';
   if (kind === 'elevator' && !(city.port === 'lake' || city.port === 'river' || (city.ships?.grain ?? 0) > 0 || (city.draws?.grain ?? 0) > 0)) return 'No grain trade here to speak of.';
   if (kind === 'docks' && !city.port) return 'Not on navigable water.';
-  if (kind === 'mills' && city.population < 10_000 && !city.industry) return 'Too small a place to draw industry.';
+  if (kind === 'mills' && placeKind(city) !== 'city' && !city.industry) return 'Mills go to the cities, or to towns with an industry of their own.';
   return null;
 }
 

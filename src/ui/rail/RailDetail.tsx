@@ -1,3 +1,4 @@
+import { placeKind } from '../../sim/rail/towns';
 import { facilitiesOf, WORKS } from '../../sim/rail/works';
 import { useState, type ReactNode } from 'react';
 import { bridgesFor, type Upgrade } from '../../sim/rail/building';
@@ -53,11 +54,12 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
     const lines = railroadsAt(network, city.id);
     return (
       <section className="panel rail-detail" aria-label={`${city.name} details`}>
-        <p className="label">{city.state}</p>
+        <p className="label">{placeKind(city) === 'city' ? 'City' : 'Town'}, {city.state}</p>
         <h2>{city.name}</h2>
         {city.note && <p>{city.note}</p>}
         <Facts rows={[
           ['Population, 1860', city.population.toLocaleString('en-US')],
+          ['Kind of place', placeKind(city) === 'city' ? 'A city: industry, banks and the merchandise trade' : city.industry ? 'A town, with its own industry' : 'A town: some mills and shops, and the farm trade'],
           ['Port', city.port ? { sea: 'Seaport', lake: 'Lake port', river: 'River port' }[city.port] : 'None'],
           ['Railroads', lines.length ? String(lines.length) : 'None yet: a place to build to'],
           ...(city.industry ? [['Industry', { oil: 'Oil wells', coal: 'Coal mines', iron: 'Iron works', lumber: 'Sawmills', salt: 'Salt works', stockyards: 'Stockyards and packing houses' }[city.industry]] as [string, string]] : []),

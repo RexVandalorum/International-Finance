@@ -1,28 +1,23 @@
 import type { Network } from './network';
+import { trunkLines1865 } from './scenarios/trunkLines1865';
+import type { City } from './types';
 
-// The towns and villages between the cities. They are not stations of their
-// own, but a line can be bent to stop at them: more miles and more cost, local
-// business that grows or shrinks with the town, and sometimes aid bonds voted
-// by the citizens. Towns have characters. A booster town votes aid, though not
-// every promise is kept; a grasping one holds out for a high price for its
-// right of way; a fading one loses people every year.
+// Places come in three sizes. Cities have the people, the industry and the
+// money. Towns are mid-sized, with some industry and the farm trade; they are
+// stations a railroad can build to. Villages are small and live by farming or
+// mining, or by the oil or lumber of their region. They are not stations, but
+// a line can be bent to stop at them: more miles and more cost, local business
+// that grows or shrinks with the village, and sometimes aid bonds voted by the
+// citizens. A booster village votes aid, though not every promise is kept; a
+// grasping one holds out for a high price for its right of way; a fading one
+// loses people every year.
 
 type Pt = [number, number];
 
-/** Towns on the map that are not stations in the game: for the look of a period map. */
+/** Places on the map outside the game's states: drawn for the look of a period map, never built to. */
 export const PLACES: { name: string; at: Pt }[] = [
-  { name: 'Washington', at: [-77.04, 38.9] }, { name: 'Utica', at: [-75.23, 43.1] }, { name: 'Schenectady', at: [-73.94, 42.81] },
-  { name: 'Poughkeepsie', at: [-73.92, 41.7] }, { name: 'Newark', at: [-74.17, 40.73] }, { name: 'Trenton', at: [-74.76, 40.22] },
-  { name: 'Wilmington', at: [-75.55, 39.74] }, { name: 'Lancaster', at: [-76.31, 40.04] }, { name: 'Reading', at: [-75.93, 40.34] },
-  { name: 'Altoona', at: [-78.4, 40.52] }, { name: 'Johnstown', at: [-78.92, 40.33] }, { name: 'Steubenville', at: [-80.63, 40.36] },
-  { name: 'Zanesville', at: [-82.01, 39.94] }, { name: 'Dayton', at: [-84.19, 39.76] }, { name: 'Mansfield', at: [-82.52, 40.76] },
-  { name: 'Lima', at: [-84.1, 40.74] }, { name: 'Terre Haute', at: [-87.41, 39.47] }, { name: 'Evansville', at: [-87.57, 37.97] },
-  { name: 'Louisville', at: [-85.76, 38.25] }, { name: 'Richmond', at: [-84.89, 39.83] }, { name: 'South Bend', at: [-86.25, 41.68] },
-  { name: 'Joliet', at: [-88.08, 41.53] }, { name: 'Bloomington', at: [-88.99, 40.48] }, { name: 'Jackson', at: [-84.4, 42.25] },
-  { name: 'Ann Arbor', at: [-83.74, 42.28] }, { name: 'Ithaca', at: [-76.5, 42.44] }, { name: 'Auburn', at: [-76.56, 42.93] },
-  { name: 'Lockport', at: [-78.69, 43.17] }, { name: 'Meadville', at: [-80.15, 41.64] }, { name: 'Wilkes-Barre', at: [-75.88, 41.25] },
-  { name: 'Frederick', at: [-77.41, 39.41] }, { name: 'Hagerstown', at: [-77.72, 39.64] }, { name: 'Parkersburg', at: [-81.56, 39.27] },
-  { name: 'Chillicothe', at: [-82.98, 39.33] }, { name: 'Vincennes', at: [-87.53, 38.68] }, { name: 'Galesburg', at: [-90.37, 40.95] },
+  { name: 'Washington', at: [-77.04, 38.9] }, { name: 'Newark', at: [-74.17, 40.73] }, { name: 'Trenton', at: [-74.76, 40.22] },
+  { name: 'Wilmington', at: [-75.55, 39.74] }, { name: 'Louisville', at: [-85.76, 38.25] },
 ];
 
 /** Villages and small towns, shown only when zoomed well in. Track is drawn through those on its way. */
@@ -173,21 +168,37 @@ export const CHARACTER_WORD: Record<TownCharacter, string> = {
 /** Growth a year, by character. */
 const GROWTH: Record<TownCharacter, number> = { booster: 0.03, growing: 0.055, steady: 0.02, grasping: 0.02, fading: -0.015 };
 
-/** Known 1860 populations for the bigger places; the rest are estimated. */
-const KNOWN: Record<string, number> = {
-  Washington: 61_000, Louisville: 68_000, Newark: 72_000, Dayton: 20_000, Utica: 22_000, Reading: 23_000, Trenton: 17_000,
-  Wilmington: 21_000, Lancaster: 17_000, Evansville: 11_000, Poughkeepsie: 14_000, Schenectady: 9_600, 'Terre Haute': 8_600,
-};
+/** Cities have this many people or more; smaller stations are towns. */
+export const CITY_SIZE = 20_000;
 
-export type StopLevel = 'direct' | 'towns' | 'all';
+export type PlaceKind = 'city' | 'town';
+
+/** A station is a city or a town by its size. */
+export function placeKind(c: Pick<City, 'population'>): PlaceKind {
+  return c.population >= CITY_SIZE ? 'city' : 'town';
+}
+
+/** How a village lives: farming, unless its region digs coal, pumps oil or cuts timber. */
+export type VillageTrade = 'farming' | 'mining' | 'oil' | 'lumber';
+
+export const TRADE_WORD: Record<VillageTrade, string> = { farming: 'farming', mining: 'coal and iron mining', oil: 'oil wells', lumber: 'timber' };
+
+/** Local business a resident brings each year, by trade, in dollars. */
+export const TRADE_LOCAL: Record<VillageTrade, number> = { farming: 12, mining: 18, oil: 24, lumber: 14 };
+
+export type StopLevel = 'direct' | 'villages';
+
+/** Old saves and specs that named towns or all stops mean the villages now. */
+export function normalizeStops(level: string | undefined): StopLevel {
+  return level && level !== 'direct' ? 'villages' : 'direct';
+}
 
 export interface Town {
   name: string;
   at: Pt;
-  /** 1 a town, 2 a village. */
-  tier: 1 | 2;
   population: number;
   character: TownCharacter;
+  trade: VillageTrade;
 }
 
 function hash(s: string): number {
@@ -205,22 +216,6 @@ function character(name: string): TownCharacter {
   return 'fading';
 }
 
-export const TOWNS: Town[] = [
-  ...PLACES.map((p) => ({ ...p, tier: 1 as const, population: KNOWN[p.name] ?? Math.round((5_000 + hash(p.name) * 15_000) / 100) * 100, character: character(p.name) })),
-  ...VILLAGES.map((p) => ({ ...p, tier: 2 as const, population: Math.round((800 + hash(p.name) * 3_200) / 50) * 50, character: character(p.name) })),
-];
-
-const BY_NAME = new Map(TOWNS.map((t) => [t.name, t]));
-
-export function townByName(name: string): Town | undefined {
-  return BY_NAME.get(name);
-}
-
-/** A town's people after some years of growth or decline. */
-export function townPopulation(t: Town, years: number): number {
-  return t.population * (1 + GROWTH[t.character]) ** Math.max(0, years);
-}
-
 const MILES_PER_DEG = 69;
 
 /** Flat miles east and north, good enough at this scale. */
@@ -228,9 +223,41 @@ function toMiles([lon, lat]: Pt, lat0: number): [number, number] {
   return [lon * Math.cos((lat0 * Math.PI) / 180) * MILES_PER_DEG, lat * MILES_PER_DEG];
 }
 
-/** Towns a line between two cities could stop at, in order, with how far each lies off the straight line. */
-export function townsOnRoute(network: Network, from: string, to: string, level: StopLevel): { town: Town; off: number }[] {
-  if (level === 'direct') return [];
+/** The trade of the nearest industrial station within reach sets a village's living. */
+function tradeOf(at: Pt): VillageTrade {
+  let best: { d: number; trade: VillageTrade } | null = null;
+  for (const c of trunkLines1865.cities) {
+    const trade: VillageTrade | null = c.industry === 'coal' || c.industry === 'iron' ? 'mining' : c.industry === 'oil' ? 'oil' : c.industry === 'lumber' ? 'lumber' : null;
+    if (!trade) continue;
+    const [x, y] = toMiles(at, at[1]);
+    const [cx, cy] = toMiles([c.lon, c.lat], at[1]);
+    const d = Math.hypot(cx - x, cy - y);
+    if (d < 45 && (!best || d < best.d)) best = { d, trade };
+  }
+  return best?.trade ?? 'farming';
+}
+
+export const TOWNS: Town[] = VILLAGES.map((p) => ({
+  ...p,
+  population: Math.round((800 + hash(p.name) * 3_200) / 50) * 50,
+  character: character(p.name),
+  trade: tradeOf(p.at),
+}));
+
+const BY_NAME = new Map(TOWNS.map((t) => [t.name, t]));
+
+export function townByName(name: string): Town | undefined {
+  return BY_NAME.get(name);
+}
+
+/** A village's people after some years of growth or decline. */
+export function townPopulation(t: Town, years: number): number {
+  return t.population * (1 + GROWTH[t.character]) ** Math.max(0, years);
+}
+
+/** Villages a line between two stations could stop at, in order, with how far each lies off the straight line. */
+export function townsOnRoute(network: Network, from: string, to: string, level: StopLevel | string): { town: Town; off: number }[] {
+  if (normalizeStops(level) === 'direct') return [];
   const a = network.cities.get(from);
   const b = network.cities.get(to);
   if (!a || !b) return [];
@@ -242,33 +269,30 @@ export function townsOnRoute(network: Network, from: string, to: string, level: 
   const len2 = dx * dx + dy * dy;
   const len = Math.sqrt(len2);
   if (len < 15) return [];
-  const limit = Math.min(18, Math.max(6, len * 0.1));
-  const cities = [...network.cities.values()].map((c) => toMiles([c.lon, c.lat], lat0));
+  const limit = Math.min(15, Math.max(5, len * 0.08));
+  const stations = [...network.cities.values()].map((c) => toMiles([c.lon, c.lat], lat0));
   return TOWNS
-    .filter((t) => level === 'all' || t.tier === 1)
     .map((town) => {
       const [x, y] = toMiles(town.at, lat0);
       const t = ((x - ax) * dx + (y - ay) * dy) / len2;
       const off = Math.abs((x - ax) * dy - (y - ay) * dx) / len;
-      const nearCity = cities.some(([cx, cy]) => Math.hypot(cx - x, cy - y) < 8);
-      return { town, t, off, nearCity };
+      const nearStation = stations.some(([cx, cy]) => Math.hypot(cx - x, cy - y) < 8);
+      return { town, t, off, nearStation };
     })
-    .filter(({ t, off, nearCity }) => t > 0.04 && t < 0.96 && off < limit && !nearCity)
+    .filter(({ t, off, nearStation }) => t > 0.04 && t < 0.96 && off < limit && !nearStation)
     .sort((p, q) => p.t - q.t)
     .slice(0, 10)
     .map(({ town, off }) => ({ town, off }));
 }
 
-/** Depot and right of way at each stop. */
-export const DEPOT_COST: Record<1 | 2, number> = { 1: 18_000, 2: 5_000 };
-/** What a grasping town adds for its right of way. */
-export const GRASPING_COST: Record<1 | 2, number> = { 1: 30_000, 2: 9_000 };
-/** Aid bonds a booster town promises, a resident. */
+/** Depot and right of way at each village. */
+export const DEPOT_COST = 5_000;
+/** What a grasping village adds for its right of way. */
+export const GRASPING_COST = 9_000;
+/** Aid bonds a booster village promises, a resident. */
 export const AID_PER_PERSON = 6;
-/** Chance a booster town pays what it promised. */
+/** Chance a booster village pays what it promised. */
 export const AID_PAID = 0.7;
-/** Local business a resident of a town on the line brings each year, in dollars. */
-export const TOWN_LOCAL_PER_PERSON = 12;
 
 export interface StopsSurvey {
   stops: { town: Town; off: number }[];
@@ -276,27 +300,30 @@ export interface StopsSurvey {
   extraMiles: number;
   /** Depots and right of way, before the contractor's terms. */
   extraCost: number;
-  /** Aid bonds promised by booster towns, if they keep their word. */
+  /** Aid bonds promised by booster villages, if they keep their word. */
   aidPromised: number;
   /** People at the stops when the line is surveyed. */
   people: number;
+  /** Local business a year from the stops, to start. */
+  business: number;
 }
 
-export function stopsSurvey(network: Network, from: string, to: string, level: StopLevel): StopsSurvey {
+export function stopsSurvey(network: Network, from: string, to: string, level: StopLevel | string): StopsSurvey {
   const stops = townsOnRoute(network, from, to, level);
   const extraMiles = Math.round(stops.reduce((s, x) => s + x.off * 0.9 + 1, 0));
-  const extraCost = stops.reduce((s, { town }) => s + DEPOT_COST[town.tier] + (town.character === 'grasping' ? GRASPING_COST[town.tier] : 0), 0);
+  const extraCost = stops.reduce((s, { town }) => s + DEPOT_COST + (town.character === 'grasping' ? GRASPING_COST : 0), 0);
   const aidPromised = Math.round(stops.reduce((s, { town }) => s + (town.character === 'booster' ? town.population * AID_PER_PERSON : 0), 0) / 1000) * 1000;
   const people = stops.reduce((s, { town }) => s + town.population, 0);
-  return { stops, extraMiles, extraCost, aidPromised, people };
+  const business = stops.reduce((s, { town }) => s + town.population * TRADE_LOCAL[town.trade], 0);
+  return { stops, extraMiles, extraCost, aidPromised, people, business };
 }
 
-/** Local business a year from the towns a segment stops at. */
+/** Local business a year from the villages a segment stops at. */
 export function townsLocal(stops: string[] | undefined, years: number): number {
   let s = 0;
   for (const name of stops ?? []) {
     const t = townByName(name);
-    if (t) s += townPopulation(t, years) * TOWN_LOCAL_PER_PERSON;
+    if (t) s += townPopulation(t, years) * TRADE_LOCAL[t.trade];
   }
   return s;
 }
