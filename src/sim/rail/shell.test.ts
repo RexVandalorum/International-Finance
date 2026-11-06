@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SPEC, survey } from './building';
 import { newRailGame, railStep, worldOf, type RailGameState } from './railGame';
-import { CONGRESS_COST, exposeChance, INQUIRY_MONTHS, SHELL_COST } from './shell';
+import { auditChance, clawbackFor, CONGRESS_COST, exposeChance, heatOf, INQUIRY_MONTHS, SHELL_COST } from './shell';
 
 const SCENARIO = 'trunk-lines-1865';
 
@@ -35,16 +35,16 @@ describe('your own construction company', () => {
     let g = railStep(newRailGame(SCENARIO, 1), { type: 'found', name: 'Lake Erie & Western Railroad', capital: 600_000 });
     const id = g.founded[0]!.id;
     const before = g;
-    g = railStep(g, { type: 'charter', railroad: id, from: 'toledo', to: 'detroit', spec: { ...DEFAULT_SPEC, contractor: 'shell', markup: 'fat' } });
+    g = railStep(g, { type: 'charter', railroad: id, from: 'toledo', to: 'detroit', spec: { ...DEFAULT_SPEC, contractor: 'shell', markup: '20' } });
     expect(g).toBe(before);
   });
 
   it('marks up the contract and pays you the margin', () => {
     const { network } = worldOf({ scenarioId: SCENARIO });
     const honest = survey(network, 'toledo', 'detroit')!;
-    const fat = survey(network, 'toledo', 'detroit', { ...DEFAULT_SPEC, contractor: 'shell', markup: 'fat' })!;
-    expect(fat.cost).toBeCloseTo(honest.cost * 1.4, -4);
-    const s = skimming('fat');
+    const fat = survey(network, 'toledo', 'detroit', { ...DEFAULT_SPEC, contractor: 'shell', markup: '20' })!;
+    expect(fat.cost).toBeCloseTo(honest.cost * 1.2, -4);
+    const s = skimming('20');
     expect(s).not.toBeNull();
     const cash = s!.game.cash;
     const g = run(s!.game, 2);
@@ -54,15 +54,21 @@ describe('your own construction company', () => {
   });
 
   it('draws more talk the more it takes', () => {
-    const modest = skimming('modest');
-    const outrageous = skimming('outrageous');
+    const modest = skimming('5');
+    const outrageous = skimming('35');
     const a = run(modest!.game, 3).shell!;
     const b = run(outrageous!.game, 3).shell!;
     if (!a.exposed && !b.exposed) expect(b.exposure).toBeGreaterThan(a.exposure * 3);
   });
 
+  it('comes down harder the more you took', () => {
+    expect(clawbackFor(1.05)).toBeLessThan(clawbackFor(1.35));
+    expect(auditChance(1.05)).toBeLessThan(auditChance(1.2));
+    expect(heatOf(1.35)).toBeGreaterThan(heatOf(1.1) * 5);
+  });
+
   it('keeps quiet longer with congressmen on the books', () => {
-    const s = skimming('outrageous')!;
+    const s = skimming('35')!;
     const g = run(s.game, 3);
     if (g.shell!.exposed) return;
     const bought = railStep(g, { type: 'shellCongress' });
@@ -73,7 +79,7 @@ describe('your own construction company', () => {
   it('breaks as a scandal, and the committee claws the money back', () => {
     let exposedOnce = false;
     for (let seed = 1; seed <= 8 && !exposedOnce; seed++) {
-      const s = skimming('outrageous', seed);
+      const s = skimming('35', seed);
       if (!s) continue;
       let g = s.game;
       g.shell!.exposure = 200; // the Sun has the books

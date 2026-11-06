@@ -17,6 +17,12 @@ import { LEGISLATURES } from '../../sim/rail/politics';
 import { formatDollars, formatPct } from '../format';
 
 const BOND_SIZES = [100_000, 250_000, 500_000, 1_000_000, 1_500_000, 2_000_000, 3_000_000, 5_000_000];
+const MARKUP_RISK: Record<string, string> = {
+  '5': 'hardly anyone notices',
+  '10': 'some talk in time',
+  '20': 'the press gallery will hear',
+  '35': 'a scandal waiting to happen',
+};
 const STOCK_SHARES = [0.05, 0.1, MAX_STOCK_ISSUE];
 const MONTHS = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
 
@@ -277,7 +283,7 @@ function ContractForm({ spec, setSpec, year, shellName }: { spec: BuildSpec; set
     <fieldset className="contract">
       <legend>The contract</legend>
       <label className="span">Contractor
-        <select value={spec.contractor} onChange={(e) => setSpec({ ...spec, contractor: e.target.value, markup: e.target.value === 'shell' ? spec.markup ?? 'fat' : undefined })}>
+        <select value={spec.contractor} onChange={(e) => setSpec({ ...spec, contractor: e.target.value, markup: e.target.value === 'shell' ? spec.markup ?? '10' : undefined })}>
           {CONTRACTORS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           {shellName && <option value={SHELL_CONTRACTOR.id}>{shellName} (yours)</option>}
         </select>
@@ -286,10 +292,10 @@ function ContractForm({ spec, setSpec, year, shellName }: { spec: BuildSpec; set
         <>
           <label className="span">Markup
             <select value={spec.markup} onChange={(e) => set('markup', e.target.value)}>
-              {Object.entries(SHELL_MARKUPS).map(([m, x]) => <option key={m} value={m}>{m[0]!.toUpperCase() + m.slice(1)}: bill {pct(x)} of cost, keep {pct(1 - 1 / x)}</option>)}
+              {Object.entries(SHELL_MARKUPS).map(([m, x]) => <option key={m} value={m}>{m}% over cost: keep {pct(1 - 1 / x)}, {MARKUP_RISK[m] ?? ''}</option>)}
             </select>
           </label>
-          <p className="quiet small span">{SHELL_CONTRACTOR.blurb} The railroad pays the bill, and the bigger the margin, the faster the talk spreads.</p>
+          <p className="quiet small span">{SHELL_CONTRACTOR.blurb} The railroad pays the bill. The talk builds up across every contract and fades only slowly, and while the work runs an engineer may spot the padding. If it comes out, the committee makes you repay half of a modest skim and all of a greedy one.</p>
         </>
       ) : (
         <p className="quiet small span">{k.blurb} <em>{contractorTerms(k)}.</em></p>
@@ -368,7 +374,7 @@ export function ShellPanel({ game, act }: { game: RailGameState; act: (a: RailAc
             </p>
           ) : (
             <p className="quiet small">
-              Organize a construction company that you own outright. The railroads you run award it their contracts at a markup, and the margin comes to you instead of their shareholders. If a newspaper gets the books, the shares fall, Congress investigates and you pay back half.
+              Organize a construction company that you own outright. The railroads you run award it their contracts at a markup, and the margin comes to you instead of their shareholders. If a newspaper gets the books, the shares fall, Congress investigates and you pay back half or more, depending on how greedy you were.
             </p>
           )}
           {(!s?.closedYear || game.year >= s.closedYear + SHELL_BAN_YEARS) && (

@@ -100,7 +100,8 @@ export const SHELL_CONTRACTOR: Contractor = { id: 'shell', name: 'Your construct
 export const contractorById = (id: string | undefined): Contractor => (id === 'shell' ? SHELL_CONTRACTOR : CONTRACTORS.find((c) => c.id === id) ?? CONTRACTORS[0]!);
 
 /** Your company's markup on a contract, from its name. */
-export const SHELL_MARKUPS: Record<string, number> = { modest: 1.15, fat: 1.4, outrageous: 1.8 };
+/** Markups your construction company can bill at, by percent over cost. */
+export const SHELL_MARKUPS: Record<string, number> = { '5': 1.05, '10': 1.1, '20': 1.2, '35': 1.35 };
 
 /** How the line is to be built, and by whom. */
 export interface BuildSpec {
