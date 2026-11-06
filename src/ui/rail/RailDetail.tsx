@@ -1,3 +1,4 @@
+import { facilitiesOf, WORKS } from '../../sim/rail/works';
 import { useState, type ReactNode } from 'react';
 import { bridgesFor, type Upgrade } from '../../sim/rail/building';
 import { densityKey } from '../../sim/rail/operations';
@@ -231,16 +232,16 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
           )}
         </>
       )}
-      {active === 'upgrades' && <Upgrades network={network} game={game} railroad={rr.id} act={act} />}
-      {active === 'infrastructure' && <Infrastructure network={network} railroad={rr.id} onSelect={onSelect} />}
+      {active === 'upgrades' && <><LineUpgrades network={network} game={game} railroad={rr.id} act={act} /><p className="quiet small">New track, stations and other works are built from the Construction drawer.</p></>}
+      {active === 'infrastructure' && <Infrastructure network={network} game={game} railroad={rr.id} onSelect={onSelect} />}
     </section>
   );
 }
 
 type RailTab = 'overview' | 'management' | 'finances' | 'cargo' | 'divisions' | 'upgrades' | 'infrastructure';
 
-/** Second tracks and steel for the stretches the line has, and new lines. */
-function Upgrades({ network, game, railroad, act }: { network: Network; game: RailGameState; railroad: string; act: (a: RailAction) => void }) {
+/** Second tracks and steel for the stretches the line has. */
+export function LineUpgrades({ network, game, railroad, act }: { network: Network; game: RailGameState; railroad: string; act: (a: RailAction) => void }) {
   const rr = network.railroads.get(railroad)!;
   const city = (id: string) => network.cities.get(id)!.name;
   return (
@@ -271,7 +272,6 @@ function Upgrades({ network, game, railroad, act }: { network: Network; game: Ra
           );
         })}
       </ul>
-      <ControlPanel network={network} game={game} railroad={railroad} act={act} part="build" />
     </>
   );
 }
@@ -279,7 +279,8 @@ function Upgrades({ network, game, railroad, act }: { network: Network; game: Ra
 const INDUSTRY_WORKS: Record<string, string> = { oil: 'oil wells', coal: 'coal mines', iron: 'iron works', lumber: 'sawmills', salt: 'salt works', stockyards: 'stockyards' };
 
 /** Yards, shops, bridges and wharves along the line. */
-function Infrastructure({ network, railroad, onSelect }: { network: Network; railroad: string; onSelect: (s: Selection) => void }) {
+function Infrastructure({ network, game, railroad, onSelect }: { network: Network; game: RailGameState; railroad: string; onSelect: (s: Selection) => void }) {
+  const built = facilitiesOf(game, railroad);
   const rr = network.railroads.get(railroad)!;
   const served = citiesServed(rr);
   const degree = (id: string) => rr.segments.filter((s) => s.from === id || s.to === id).length;
@@ -298,6 +299,16 @@ function Infrastructure({ network, railroad, onSelect }: { network: Network; rai
   const bridges = rr.segments.flatMap((s) => bridgesFor(network.cities.get(s.from)!, network.cities.get(s.to)!).map((b) => ({ s, b })));
   return (
     <>
+      {built.length > 0 && (
+        <>
+          <h3>Works built by the company</h3>
+          <ul className="plain">
+            {built.map((f) => (
+              <li key={`${f.city}-${f.kind}`}><button className="link" onClick={() => onSelect({ kind: 'city', id: f.city })}>{network.cities.get(f.city)!.name}</button><span className="quiet"> · {WORKS[f.kind].label}</span></li>
+            ))}
+          </ul>
+        </>
+      )}
       <h3>Yards, shops and stations</h3>
       {items.length === 0 ? <p className="quiet small">Nothing built yet.</p> : (
         <ul className="plain">

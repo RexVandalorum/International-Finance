@@ -445,3 +445,15 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .place-label { paint-order: stroke; stroke: var(--land); stroke-width: 2px; stroke-linejoin: round; }
 .legal .warrants li, .legal .suits li { padding: 5px 0; border-top: 1px dotted var(--rule); }
 .legal .check { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
+
+/* The construction drawer. */
+.construction .road-pick { display: grid; gap: 3px; margin: 6px 0 10px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
+.construction .road-pick select { font: inherit; font-size: 0.9rem; text-transform: none; letter-spacing: 0; padding: 4px; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 3px; }
+.map-pick { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 8px 0; padding: 6px 10px; border: 1px dashed var(--accent); border-radius: 3px; }
+.map-pick p { margin: 0; }
+.city-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+.city-chips .chip { font-size: 0.82rem; min-height: 26px; }
+.work-list li { padding: 6px 0; border-top: 1px solid var(--rule); }
+.work-list li p { margin: 2px 0; }
+.rail-map.picking .city { cursor: crosshair; }
+.work-list .pool-actions button { white-space: nowrap; }

@@ -20,6 +20,7 @@ import {
 import { CONGRESS_COST, congressProblem, SHELL_COST, shellActive, shellMonth, shellProblem, takeMargin, type Shell } from './shell';
 import { BOND_INTEREST, operateMonth, type CarriedFlow, type MonthResult } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
+import { orderWork, workProblem, worksBoost, worksCostFactor, worksMonth, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
 import { legalMonth, quash, quashProblem, type LegalState } from './legal';
 import { chartersNeeded, grantCharters, lobbyistMonth, officialProblem, voteCharter, workOfficial, type LobbyTier, type OfficialMove } from './charters';
 import { bankById, bankOffer, BANKS, type BankOffer, type BondIssue } from './banks';
@@ -243,6 +244,10 @@ export interface RailGameState {
   built: BuiltSegment[];
   /** Second tracks and steel laid on existing lines. */
   upgrades?: TrackUpgrade[];
+  /** Stations, yards and other works under way. */
+  works?: WorkOrder[];
+  /** Stations, yards and other works finished. */
+  facilities?: Facility[];
   /** Your construction company, once organized. */
   shell?: Shell;
   /** The state legislatures and Congress. */
@@ -287,6 +292,8 @@ export type RailAction =
   | { type: 'charter'; railroad: string; from: string; to: string; spec?: BuildSpec }
   | { type: 'organizeShell'; name: string }
   | { type: 'upgrade'; railroad: string; from: string; to: string; kind: Upgrade }
+  | { type: 'orderWork'; railroad: string; city: string; kind: WorkKind }
+  | { type: 'cancelWork'; id: string }
   | { type: 'lobby'; legislature: string }
   | { type: 'buyLegislature'; legislature: string }
   | { type: 'lobbyTariff' }
@@ -502,9 +509,10 @@ function operate(state: RailGameState, rng: Rng): void {
     economy: state.economy,
     noise: noise(rng),
     costLevel: state.costLevel,
-    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * (c.wages === 'cut' ? 1 - WAGE_CUT_SAVING : 1) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c)])),
+    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * (c.wages === 'cut' ? 1 - WAGE_CUT_SAVING : 1) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id)])),
     disruption: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, strikeEffect(c.strike)])),
     service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c)])),
+    boost: state.facilities?.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, worksBoost(state, network, id)])) : undefined,
     upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, UPKEEP_FOR[c.maintenance] * safetyUpkeep(c)])),
     interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (c.bondInterest + floatingDebt(c) * FLOATING_RATE) / 12])),
   });
@@ -515,7 +523,7 @@ function operate(state: RailGameState, rng: Rng): void {
     c.treasury += rounded.net;
     if (c.results.length > HISTORY) c.results.splice(0, c.results.length - HISTORY);
     c.topFlows = traffic.topFlows[id] ?? [];
-    c.condition = nextCondition(c.condition, c.maintenance);
+    c.condition = Math.min(1, nextCondition(c.condition, c.maintenance) + yardCare(state, id));
   }
   state.density = Object.fromEntries(Object.entries(traffic.density).map(([k, v]) => [k, Math.round(v)]));
 }
@@ -1020,6 +1028,18 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       next.projects.push({ id: `p${next.nextId++}`, railroad: action.railroad, owner: PLAYER, from: seg.from, to: seg.to, miles: seg.miles, cost, spent: 0, stage: 'building', monthsLeft: 0, spec: { ...DEFAULT_SPEC, double: action.kind === 'double' }, upgrade: action.kind });
       return next;
     }
+    case 'orderWork': {
+      if (!canManage(state, action.railroad) || workProblem(state, action.railroad, action.city, action.kind)) return state;
+      const next = structuredClone(state);
+      orderWork(next, action.railroad, action.city, action.kind, next.news);
+      return next;
+    }
+    case 'cancelWork': {
+      if (!state.works?.some((w) => w.id === action.id)) return state;
+      const next = structuredClone(state);
+      next.works = next.works!.filter((w) => w.id !== action.id);
+      return next;
+    }
     case 'organizeShell': {
       if (shellProblem(state, action.name)) return state;
       const next = structuredClone(state);
@@ -1159,6 +1179,7 @@ function endTurn(state: RailGameState): RailGameState {
   accidents(next, rng, news);
   lobbyistMonth(next, rng, news);
   buildLines(next, rng, news);
+  worksMonth(next, news);
   bondsMonth(next, news);
   if (next.month === 6 || next.month === 12) closeHalf(next, news);
   checkSolvency(next, news);
