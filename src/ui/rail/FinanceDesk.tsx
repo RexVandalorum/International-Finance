@@ -172,7 +172,7 @@ export function BuildDesk({ network, game, railroad, act }: Props) {
                   </p>
                   <p className="small">The charter is <strong>{supportWord(charterSupport(game, p))}</strong>.</p>
                   <ul className="plain officials">
-                    {(p.states ?? []).flatMap((st) => officialsOf(st)).map((o) => (
+                    {(p.states ?? []).flatMap((st) => officialsOf(st, game)).map((o) => (
                       <li key={o.id}>
                         <div><strong>{o.name}</strong> <span className="quiet small">{OFFICE_TITLE[o.office]}, {o.state} · {o.temper}</span></div>
                         {(p.worked ?? []).includes(o.id) ? <span className="quiet small">Seen to.</span> : (
