@@ -55,11 +55,12 @@ const FULL: View = { x: 0, y: 0, w: WIDTH, h: HEIGHT };
 const MIN_ZOOM_W = WIDTH / 6;
 
 /**
- * Keep the view on the map: at most the whole map, and never panned past its
- * border. Along a side where the whole map fits, it stays centred.
+ * Keep the view on the map: never wider or taller than the map, and never
+ * panned past its border, so the map always fills the screen.
  */
 function clampView(v: View, aspect: number): View {
-  const maxW = Math.max(WIDTH, HEIGHT * aspect);
+  // Zoomed all the way out the map fills the screen edge to edge: no paper beyond its border.
+  const maxW = Math.min(WIDTH, HEIGHT * aspect);
   const w = Math.min(maxW, Math.max(MIN_ZOOM_W, v.w));
   const h = w / aspect;
   const cx = v.x + v.w / 2;
@@ -347,7 +348,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       <div className="zoom" role="group" aria-label="Zoom">
         <button aria-label="Zoom in" onClick={() => zoomAt(1 / 1.4)}>+</button>
         <button aria-label="Zoom out" onClick={() => zoomAt(1.4)}>−</button>
-        <button aria-label="Show the whole map" onClick={() => setView(clampView({ ...FULL, w: WIDTH * 2, h: HEIGHT * 2, x: -WIDTH / 2, y: -HEIGHT / 2 }, aspect.current))}>⤢</button>
+        <button aria-label="Zoom all the way out" onClick={() => setView(clampView({ ...FULL, w: WIDTH * 2, h: HEIGHT * 2, x: -WIDTH / 2, y: -HEIGHT / 2 }, aspect.current))}>⤢</button>
       </div>
     )}
     </div>

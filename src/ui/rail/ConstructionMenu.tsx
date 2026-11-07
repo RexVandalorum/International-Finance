@@ -65,9 +65,58 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
   const city = (id: string) => network.cities.get(id)!.name;
   const [markup, setMarkup] = useState('');
   const shellMarkup = shellActive(game) ? markup : '';
-  const sorted = [...game.projects].sort((a, b) => Number((b.owner ?? PLAYER) === PLAYER) - Number((a.owner ?? PLAYER) === PLAYER));
+  const yours = (id: string) => game.companies[id]?.controller === PLAYER;
+  const others = game.projects.filter((p) => (p.owner ?? PLAYER) !== PLAYER);
+  const ownLines = game.projects.filter((p) => (p.owner ?? PLAYER) === PLAYER);
+  const ownWorks = (game.works ?? []).filter((w) => yours(w.railroad));
+  const ownGauges = (game.regauges ?? []).filter((r) => yours(r.railroad));
+  const short = (id: string) => network.railroads.get(id)?.short ?? id;
+  const pct = (spent: number, cost: number) => Math.round((spent / Math.max(1, cost)) * 100);
+  const bar = (spent: number, cost: number) => (
+    <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct(spent, cost)}><span style={{ width: `${pct(spent, cost)}%` }} /></div>
+  );
+  const anyOwn = ownLines.length + ownWorks.length + ownGauges.length > 0;
   return (
     <>
+      {anyOwn && (
+        <section className="panel own-works">
+          <h2>Your roads are building</h2>
+          <ul className="plain projects">
+            {ownLines.map((p) => (
+              <li key={p.id}>
+                <div className="project-head">
+                  <span>
+                    <button className="link" onClick={() => onSelect({ kind: 'railroad', id: p.railroad })}>{short(p.railroad)}</button>
+                    {': '}{p.upgrade === 'double' ? 'second track' : p.upgrade === 'steel' ? 'steel rail' : 'new line'}, {city(p.from)} to {city(p.to)}
+                  </span>
+                  <span className={`small ${p.stalled ? 'down' : 'quiet'}`}>
+                    {p.stage === 'charter' ? `vote in ${p.monthsLeft} mo` : p.stalled ? 'stopped: no money' : `${pct(p.spent, p.cost)}%`}
+                  </span>
+                </div>
+                {p.stage === 'building' && bar(p.spent, p.cost)}
+              </li>
+            ))}
+            {ownWorks.map((w) => (
+              <li key={w.id}>
+                <div className="project-head">
+                  <span><button className="link" onClick={() => onSelect({ kind: 'railroad', id: w.railroad })}>{short(w.railroad)}</button>: {WORKS[w.kind].label.toLowerCase()} at {city(w.city)}</span>
+                  <span className="small quiet">{pct(w.spent, w.cost)}%</span>
+                </div>
+                {bar(w.spent, w.cost)}
+              </li>
+            ))}
+            {ownGauges.map((r) => (
+              <li key={r.id}>
+                <div className="project-head">
+                  <span><button className="link" onClick={() => onSelect({ kind: 'railroad', id: r.railroad })}>{short(r.railroad)}</button>: changing the gauge</span>
+                  <span className="small quiet">{pct(r.spent, r.cost)}%</span>
+                </div>
+                {bar(r.spent, r.cost)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {mine.length === 0 ? (
         <section className="panel">
           <h2>Construction</h2>
@@ -99,10 +148,10 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
         </section>
       )}
       <section className="panel">
-        <h2>Lines under way</h2>
-        {sorted.length === 0 ? <p className="quiet small">No one is building yet.</p> : (
+        <h2>Rivals' lines under way</h2>
+        {others.length === 0 ? <p className="quiet small">No rival is building yet.</p> : (
           <ul className="plain projects">
-            {sorted.map((p) => {
+            {others.map((p) => {
               const rr = network.railroads.get(p.railroad)!;
               return (
                 <li key={p.id}>

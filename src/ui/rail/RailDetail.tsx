@@ -171,6 +171,12 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
           <button key={t.id} role="tab" aria-selected={active === t.id} className={active === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>{t.label}</button>
         ))}
       </nav>
+      {goTo && (
+        <nav className="road-links" aria-label={`Go to the ${rr.short} elsewhere`}>
+          <button className="mini" onClick={() => goTo('railroads', rr.id)}>Buy or sell shares</button>
+          {isMine && <button className="mini" onClick={() => goTo('construction', rr.id, 'track')}>Construction</button>}
+        </nav>
+      )}
       {active === 'overview' && (
         <>
           <p>{rr.blurb}</p>
@@ -178,31 +184,18 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
             ['Controlled by', controller === 'player' ? 'You' : baron ? link({ kind: 'baron', id: baron.id }, baron.name) : 'An independent board'],
             ['Route', served.map((id) => network.cities.get(id)!.name).join(', ') || 'No track yet'],
             ['Miles of road', `${miles.toLocaleString('en-US')}, ${doubleTrackMiles(rr).toLocaleString('en-US')} double`],
+            [company.treasury < 0 ? 'Floating debt' : 'Cash in the treasury', <span className={company.treasury < 0 ? 'down' : ''}>{formatDollars(Math.abs(company.treasury))}</span>],
             ['Earnings, 12 months', `${formatDollars(t12.gross)} gross, ${formatDollars(t12.net)} net`],
             ['Share price', `$${company.price.toFixed(2)}, ${company.dividend > 0 ? `paying $${company.dividend.toFixed(2)}` : 'no dividend'}`],
             ['Track and engines', `${Math.round(company.condition * 100)} out of 100`],
           ]} />
           <RatesLine game={game} railroad={rr.id} network={network} />
           <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="ownership" />
-          {goTo && (
-            <nav className="road-links" aria-label={`Go to the ${rr.short} elsewhere`}>
-              <span className="label">Go to</span>
-              <button className="link" onClick={() => goTo('railroads', rr.id)}>Buy or sell shares</button>
-              {isMine && <button className="link" onClick={() => goTo('construction', rr.id, 'track')}>Build track</button>}
-              {isMine && <button className="link" onClick={() => goTo('construction', rr.id, 'upgrades')}>Line upgrades</button>}
-              {isMine && <button className="link" onClick={() => goTo('construction', rr.id, 'works')}>Infrastructure</button>}
-              {isMine && <button className="link" onClick={() => goTo('construction', rr.id, 'gauge')}>Gauge</button>}
-              <button className="link" onClick={() => goTo('politics', rr.id)}>Politics</button>
-              <button className="link" onClick={() => goTo('markets', rr.id)}>Markets</button>
-              <button className="link" onClick={() => goTo('gazette', rr.id)}>Gazette</button>
-            </nav>
-          )}
         </>
       )}
       {active === 'management' && <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="management" />}
       {active === 'finances' && (
         <>
-          <Finances company={company} />
           <h3>Capital</h3>
           <Facts rows={[
             ['Capital stock', formatDollars(company.shares * PAR)],
@@ -212,6 +205,7 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
             ['Capital per mile', miles > 0 ? formatDollars((company.shares * PAR + company.bonds) / miles) : 'No track yet'],
             ['Spent on new track', formatDollars(company.invested)],
           ]} />
+          <Finances company={company} />
           <BondLedger railroad={rr.id} company={company} mine={isMine} act={act} />
           <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="finance" />
         </>

@@ -66,6 +66,9 @@ function loadDrawer(): Drawer | null {
   }
 }
 
+/** A phone-width screen, where the drawer covers the map and can be closed. */
+const narrow = () => typeof window !== 'undefined' && window.matchMedia?.('(max-width: 760px)').matches;
+
 const freshGame = () => newRailGame(SCENARIO_ID, Math.floor(Math.random() * 2 ** 32));
 
 /** The railroad empire: the map fills the screen, with drawers for everything else. */
@@ -75,7 +78,8 @@ export function RailApp() {
   const { network } = worldOf(game);
   const scenario = network.scenario;
   const [selection, setSelection] = useState<Selection>(null);
-  const [drawer, setDrawer] = useState<Drawer | null>(loadDrawer);
+  // A drawer is always open beside the map; only on a phone can it be put away.
+  const [drawer, setDrawer] = useState<Drawer | null>(() => loadDrawer() ?? 'gazette');
   const [mapMode, setMapMode] = useState<MapMode>('control');
   const [routeFrom, setRouteFrom] = useState('');
   const [routeTo, setRouteTo] = useState('');
@@ -229,7 +233,7 @@ export function RailApp() {
         {DRAWERS.map((d) => {
           const n = bubble(d.id);
           return (
-            <button key={d.id} className={drawer === d.id ? 'active' : ''} aria-pressed={drawer === d.id} onClick={() => setDrawer(drawer === d.id ? null : d.id)}>
+            <button key={d.id} className={drawer === d.id ? 'active' : ''} aria-pressed={drawer === d.id} onClick={() => setDrawer(drawer === d.id && narrow() ? null : d.id)}>
               {d.label}
               {n > 0 && <span className="badge-count" aria-label={`${n} new`}>{n}</span>}
             </button>

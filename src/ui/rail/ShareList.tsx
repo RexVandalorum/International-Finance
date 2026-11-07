@@ -12,6 +12,17 @@ import { callRate, MARGIN_MAINT, marginBuy, marginEquity, marginLoan } from '../
 import { baronColor, INDEPENDENT_COLOR, PLAYER_COLOR, type Selection } from './selection';
 
 const LOT_SIZES = [10, 100, 500, 1000, 5000, 10000];
+const LOT_KEY = 'international-finance:rail:lot';
+
+/** The lot size last used, kept in this browser. */
+function loadLot(): number {
+  try {
+    const n = Number(localStorage.getItem(LOT_KEY));
+    return LOT_SIZES.includes(n) ? n : 100;
+  } catch {
+    return 100;
+  }
+}
 const PREFS_KEY = 'international-finance:rail:share-list';
 const FOLDED_KEY = 'international-finance:rail:share-list-folded';
 
@@ -55,7 +66,15 @@ interface Props {
 
 /** Every railroad's shares and working results: sortable, with a summary under each row. */
 export function ShareList({ network, game, act, selection, onSelect }: Props) {
-  const [lot, setLot] = useState(100);
+  const [lot, setLotState] = useState(loadLot);
+  const setLot = (n: number) => {
+    setLotState(n);
+    try {
+      localStorage.setItem(LOT_KEY, String(n));
+    } catch {
+      // Only a convenience.
+    }
+  };
   const [onMargin, setOnMargin] = useState(false);
   const loan = marginLoan(game);
   const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);

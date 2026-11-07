@@ -356,14 +356,15 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .map-chrome.top { top: 12px; justify-content: center; }
 .map-chrome.bottom { bottom: 12px; }
 .map-chrome .map-key, .map-chrome .map-note { background: rgba(243, 234, 216, 0.92); border: 1px solid var(--rule); border-radius: 3px; padding: 6px 10px; margin: 0; }
-.with-drawer .map-chrome.bottom { left: calc(min(420px, 100vw) + 16px); }
-.wide-drawer .map-chrome.bottom { left: 16px; }
+/* The drawer always sits beside the map, which fills the rest. The wide share list lies over the map. */
+.with-drawer .map-stage { margin-left: min(420px, 100vw); }
+.drawer > .close { display: none; }
 .zoom { position: absolute; right: 14px; bottom: 56px; display: grid; gap: 4px; z-index: 2; }
 .with-detail .zoom { right: calc(min(400px, 100vw) + 14px); }
 .zoom button { width: 34px; height: 34px; border: 1px solid var(--ink); border-radius: 3px; background: var(--paper); font-size: 1.1rem; line-height: 1; }
 .notoriety-bar span { background: var(--down); }
 .drawer .market-table { font-size: 0.85rem; }
-.drawer > .close + .panel, .detail-pane > .close + * { padding-right: 40px; }
+.detail-pane > .close + * { padding-right: 40px; }
 .drawer > .alert-menu + .panel, .drawer > .alert-menu + section:not(.alert-fresh) { padding-top: 34px; }
 
 @media (max-width: 760px) {
@@ -376,7 +377,8 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
   .drawer-tabs { justify-content: space-around; padding: 0; gap: 0; }
   .drawer-tabs button { padding: 10px 6px 8px; font-size: 0.78rem; letter-spacing: 0.04em; }
   .drawer, .wide-drawer .drawer, .detail-pane { left: 0; right: 0; width: 100%; }
-  .with-drawer .map-chrome.bottom { left: 16px; }
+  .with-drawer .map-stage { margin-left: 0; }
+  .drawer > .close { display: block; }
   .with-detail .zoom { right: 14px; }
   .map-chrome .map-key { font-size: 0.7rem; }
 }
@@ -566,8 +568,9 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .picture-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
 .picture-buttons .secondary { width: auto; margin-top: 0; padding: 8px 16px; }
 
-.road-links { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 12px 0 4px; padding-top: 8px; border-top: 1px solid var(--rule, #ccc); }
-.road-links .label { width: 100%; }
+.road-links { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 4px; }
+.road-links .mini { font: inherit; font-size: 0.78rem; padding: 3px 9px; border: 1px solid var(--ink); border-radius: 3px; background: var(--paper); color: var(--ink); cursor: pointer; }
+.road-links .mini:hover { background: var(--ink); color: var(--paper); }
 
 .legislature.flash { animation: flash-row 1.6s ease-out; }
 @keyframes flash-row { 0%, 30% { background: color-mix(in srgb, var(--accent) 22%, transparent); } 100% { background: transparent; } }
