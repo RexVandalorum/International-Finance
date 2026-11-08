@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { findRoute, routeMiles } from '../../sim/rail/network';
 import { MONTH_NAMES, navigationOpen, networkFor, newRailGame, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { formatDate, formatDollars } from '../format';
@@ -18,6 +18,7 @@ import { HirePrompt } from './HirePrompt';
 import { Biographies, GameMenu } from './GameMenu';
 import { NewGame } from './NewGame';
 import { PersonalPanel } from './PersonalPanel';
+import { ResizeHandle, usePanelWidth } from './PanelResize';
 import { EventPicture, loadPicturesOn, markPictured, picturedTurn, savePicturesOn, type Picture } from './EventPicture';
 import { sceneFor } from './PixelScenes';
 import { alertCount, alertItems, loadAlertPrefs, saveAlertPrefs, triggerOn, TRIGGERS, type AlertPrefs, type Drawer } from './alerts';
@@ -66,6 +67,9 @@ function loadDrawer(): Drawer | null {
   }
 }
 
+/** A phone-width screen, where the drawer covers the map and can be closed. */
+const narrow = () => typeof window !== 'undefined' && window.matchMedia?.('(max-width: 760px)').matches;
+
 const freshGame = () => newRailGame(SCENARIO_ID, Math.floor(Math.random() * 2 ** 32));
 
 /** The railroad empire: the map fills the screen, with drawers for everything else. */
@@ -75,7 +79,16 @@ export function RailApp() {
   const { network } = worldOf(game);
   const scenario = network.scenario;
   const [selection, setSelection] = useState<Selection>(null);
-  const [drawer, setDrawer] = useState<Drawer | null>(loadDrawer);
+  // A drawer is always open beside the map; only on a phone can it be put away.
+  const [drawer, setDrawer] = useState<Drawer | null>(() => loadDrawer() ?? 'gazette');
+  // The panels' widths, dragged by their inner edges and kept in this browser.
+  const [drawerW, setDrawerW] = usePanelWidth('international-finance:rail:drawer-w', 420);
+  const [wideW, setWideW] = usePanelWidth('international-finance:rail:wide-w', 1180);
+  const [detailW, setDetailW] = usePanelWidth('international-finance:rail:detail-w', 400);
+  // Leave the map at least a strip of screen between the two panels.
+  const room = (other: number) => (typeof window === 'undefined' ? 1600 : window.innerWidth) - other - 300;
+  const fitDrawer = (w: number) => setDrawerW(Math.min(w, room(selection ? detailW : 0)));
+  const fitDetail = (w: number) => setDetailW(Math.min(w, room(drawer && drawer !== 'railroads' ? drawerW : 0)));
   const [mapMode, setMapMode] = useState<MapMode>('control');
   const [routeFrom, setRouteFrom] = useState('');
   const [routeTo, setRouteTo] = useState('');
@@ -198,6 +211,7 @@ export function RailApp() {
     gazette: () => <Gazette game={game} />,
   };
 
+  const showDetail = !!selection && !(selection.kind === 'railroad' && !network.railroads.has(selection.id));
   return (
     <div className="desk map-first">
       <header className="topbar">
@@ -229,7 +243,7 @@ export function RailApp() {
         {DRAWERS.map((d) => {
           const n = bubble(d.id);
           return (
-            <button key={d.id} className={drawer === d.id ? 'active' : ''} aria-pressed={drawer === d.id} onClick={() => setDrawer(drawer === d.id ? null : d.id)}>
+            <button key={d.id} className={drawer === d.id ? 'active' : ''} aria-pressed={drawer === d.id} onClick={() => setDrawer(drawer === d.id && narrow() ? null : d.id)}>
               {d.label}
               {n > 0 && <span className="badge-count" aria-label={`${n} new`}>{n}</span>}
             </button>
@@ -254,7 +268,10 @@ export function RailApp() {
         </div>
       )}
 
-      <div className={`stage${drawer ? ' with-drawer' : ''}${drawer === 'railroads' ? ' wide-drawer' : ''}${selection ? ' with-detail' : ''}`}>
+      <div
+        className={`stage${drawer ? ' with-drawer' : ''}${drawer === 'railroads' ? ' wide-drawer' : ''}${showDetail ? ' with-detail' : ''}`}
+        style={{ '--drawer-w': `${drawerW}px`, '--wide-w': `${wideW}px`, '--detail-w': `${detailW}px` } as CSSProperties}
+      >
 
         {drawer && (
           <aside className="drawer" aria-label={DRAWERS.find((d) => d.id === drawer)!.label}>
@@ -275,6 +292,9 @@ export function RailApp() {
             {content[drawer]()}
           </aside>
         )}
+        {drawer && (drawer === 'railroads'
+          ? <ResizeHandle side="left" width={wideW} setWidth={setWideW} label="Drag to widen or narrow the share list" reset={1180} />
+          : <ResizeHandle side="left" width={drawerW} setWidth={fitDrawer} label="Drag to widen or narrow the drawer" reset={420} />)}
 
         <main className="map-stage">
           <RailMap fill network={network} selection={selection} route={route} onSelect={onMapSelect} pick={picking ? { road, from: pick.tab === 'track' ? pick.from : pick.city, to: pick.tab === 'track' ? pick.to : '' } : undefined} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} midMonth={clock.day > 15} />
@@ -289,7 +309,8 @@ export function RailApp() {
           </div>
         </main>
 
-        {selection && !(selection.kind === 'railroad' && !network.railroads.has(selection.id)) && (
+        {showDetail && <ResizeHandle side="right" width={detailW} setWidth={fitDetail} label="Drag to widen or narrow the details" reset={400} />}
+        {showDetail && (
           <aside className="detail-pane" aria-label="Details">
             <button className="close" aria-label="Close details" onClick={() => setSelection(null)}>×</button>
             <RailDetail network={network} game={game} selection={selection} onSelect={select} act={act} goTo={(d, r, tab) => { if (d === 'construction') setPick({ ...NO_PICK, road: r, tab: tab ?? 'track' }); setDrawer(d); }} />
