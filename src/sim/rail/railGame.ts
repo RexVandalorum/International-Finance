@@ -38,7 +38,7 @@ import { absorb, mergerProblem, type MergerPayment } from './merger';
 
 // The railroad empire game loop: a month of operations on every line, then
 // half-yearly accounts and dividends, then share prices. Pure and
-// deterministic like the London simulation: the RNG state lives in the game.
+// deterministic: the RNG state lives in the game.
 
 export const PAR = 100;
 export const COMMISSION = 0.005;
