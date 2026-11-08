@@ -329,10 +329,10 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .alert-pop p { margin: 0; }
 .alert-pop .check { display: flex; gap: 8px; align-items: flex-start; font-size: 0.85rem; }
 .drawer, .detail-pane { position: absolute; top: 0; bottom: 0; z-index: 3; overflow-y: auto; background: var(--paper); box-shadow: 0 0 0 1px var(--ink), 4px 0 18px rgba(36, 28, 20, 0.18); padding: 14px 16px 30px; display: grid; gap: 14px; align-content: start; }
-.drawer { left: 0; width: min(420px, 100vw); }
-.wide-drawer .drawer { width: min(1180px, 100vw); }
+.drawer { left: 0; width: min(var(--drawer-w, 420px), 100vw); }
+.wide-drawer .drawer { width: min(var(--wide-w, 1180px), 100vw); }
 /* Beside an open road panel the share list narrows and scrolls sideways, so its Buy and Sell buttons stay in reach. */
-.wide-drawer.with-detail .drawer { width: min(1180px, calc(100vw - 400px)); }
+.wide-drawer.with-detail .drawer { width: min(var(--wide-w, 1180px), calc(100vw - var(--detail-w, 400px))); }
 /* The share list keeps its head and column titles in place while the roads scroll under them. */
 .wide-drawer .drawer { display: flex; flex-direction: column; overflow: hidden; }
 .wide-drawer .drawer > .share-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -343,7 +343,7 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .wide-drawer .drawer > .alert-menu { align-self: flex-start; }
 .wide-drawer .drawer > * { flex-shrink: 0; }
 .wide-drawer .drawer > .share-panel { flex-shrink: 1; }
-.detail-pane { right: 0; width: min(400px, 100vw); box-shadow: 0 0 0 1px var(--ink), -4px 0 18px rgba(36, 28, 20, 0.18); }
+.detail-pane { right: 0; width: min(var(--detail-w, 400px), 100vw); box-shadow: 0 0 0 1px var(--ink), -4px 0 18px rgba(36, 28, 20, 0.18); }
 .drawer .panel, .detail-pane .panel { border: none; background: none; padding: 0; border-radius: 0; }
 .drawer .panel + .panel { border-top: 1px solid var(--rule); padding-top: 14px; }
 .drawer > .close, .detail-pane > .close { position: sticky; top: 0; justify-self: end; margin: -6px -6px -34px 0; width: 32px; height: 32px; border: 1px solid var(--rule); border-radius: 50%; background: var(--paper); font-size: 1.2rem; line-height: 1; z-index: 1; }
@@ -354,13 +354,23 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .map-chrome { position: absolute; left: 16px; right: 16px; z-index: 2; pointer-events: none; display: flex; }
 .map-chrome > * { pointer-events: auto; }
 .map-chrome.top { top: 12px; justify-content: center; }
-.map-chrome.bottom { bottom: 12px; }
+.map-chrome.bottom { bottom: 12px; right: 62px; }
 .map-chrome .map-key, .map-chrome .map-note { background: rgba(243, 234, 216, 0.92); border: 1px solid var(--rule); border-radius: 3px; padding: 6px 10px; margin: 0; }
-/* The drawer always sits beside the map, which fills the rest. The wide share list lies over the map. */
-.with-drawer .map-stage { margin-left: min(420px, 100vw); }
+/* The drawer and the details sit beside the map, which fills the space between. The wide share list lies over the map. */
+.with-drawer .map-stage { margin-left: var(--drawer-w, 420px); }
+.with-detail .map-stage { margin-right: var(--detail-w, 400px); }
+/* The grips on the panels' inner edges. */
+.resize-handle { position: absolute; top: 0; bottom: 0; width: 10px; z-index: 5; cursor: col-resize; touch-action: none; }
+.resize-handle.left { left: calc(var(--drawer-w, 420px) - 5px); }
+.wide-drawer .resize-handle.left { left: calc(min(var(--wide-w, 1180px), 100vw - var(--detail-w, 400px)) - 5px); }
+.resize-handle.right { right: calc(var(--detail-w, 400px) - 5px); }
+.resize-handle::after { content: ''; position: absolute; top: 50%; left: 3px; width: 4px; height: 44px; margin-top: -22px; border-left: 1px solid var(--ink-soft); border-right: 1px solid var(--ink-soft); opacity: 0.5; }
+.resize-handle:hover::after, .resize-handle:focus-visible::after, body.resizing .resize-handle::after { opacity: 1; }
+.resize-handle:hover, .resize-handle:focus-visible { background: rgba(36, 28, 20, 0.08); outline: none; }
+body.resizing { cursor: col-resize; user-select: none; }
+body.resizing .rail-map { pointer-events: none; }
 .drawer > .close { display: none; }
-.zoom { position: absolute; right: 14px; bottom: 56px; display: grid; gap: 4px; z-index: 2; }
-.with-detail .zoom { right: calc(min(400px, 100vw) + 14px); }
+.zoom { position: absolute; right: 14px; bottom: 56px; display: grid; gap: 4px; z-index: 3; }
 .zoom button { width: 34px; height: 34px; border: 1px solid var(--ink); border-radius: 3px; background: var(--paper); font-size: 1.1rem; line-height: 1; }
 .notoriety-bar span { background: var(--down); }
 .drawer .market-table { font-size: 0.85rem; }
@@ -377,9 +387,9 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
   .drawer-tabs { justify-content: space-around; padding: 0; gap: 0; }
   .drawer-tabs button { padding: 10px 6px 8px; font-size: 0.78rem; letter-spacing: 0.04em; }
   .drawer, .wide-drawer .drawer, .detail-pane { left: 0; right: 0; width: 100%; }
-  .with-drawer .map-stage { margin-left: 0; }
+  .with-drawer .map-stage, .with-detail .map-stage { margin-left: 0; margin-right: 0; }
+  .resize-handle { display: none; }
   .drawer > .close { display: block; }
-  .with-detail .zoom { right: 14px; }
   .map-chrome .map-key { font-size: 0.7rem; }
 }
 

@@ -1,6 +1,6 @@
 import { placeKind } from '../../sim/rail/towns';
 import { buildPace, type BuildSpec } from '../../sim/rail/building';
-import { useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent, type KeyboardEvent } from 'react';
 import type { Network } from '../../sim/rail/network';
 import type { City, Route } from '../../sim/rail/types';
 import { BOUNDS, LABELS, LAKES, MINOR_RIVERS, MOUNTAINS, PLACES, PRAIRIE, RIVERS, SEAS, STATE_LINES, STATE_NAMES, VILLAGES, WOODS } from './geography';
@@ -59,8 +59,8 @@ const MIN_ZOOM_W = WIDTH / 6;
  * panned past its border, so the map always fills the screen.
  */
 function clampView(v: View, aspect: number): View {
-  // Zoomed all the way out the map fills the screen edge to edge: no paper beyond its border.
-  const maxW = Math.min(WIDTH, HEIGHT * aspect);
+  // Zoomed all the way out the whole map shows, however narrow the space for it.
+  const maxW = Math.max(WIDTH, HEIGHT * aspect);
   const w = Math.min(maxW, Math.max(MIN_ZOOM_W, v.w));
   const h = w / aspect;
   const cx = v.x + v.w / 2;
@@ -127,7 +127,33 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
   };
   const onWheel = (e: WheelEvent<SVGSVGElement>) => {
     if (!fill) return;
-    zoomAt(e.deltaY > 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY);
+    // A pinch, or a mouse wheel's big notches, zooms. Two fingers on a trackpad pan.
+    const notch = e.deltaMode !== 0 || (e.deltaX === 0 && Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY));
+    if (e.ctrlKey || (notch && !e.shiftKey)) {
+      zoomAt(e.deltaY > 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY);
+      return;
+    }
+    const dx = e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX;
+    const dy = e.shiftKey && e.deltaX === 0 ? 0 : e.deltaY;
+    panBy(dx, dy);
+  };
+  /** Move the view by a distance in screen pixels. */
+  const panBy = (dx: number, dy: number) => {
+    const r = svgRef.current?.getBoundingClientRect();
+    if (!r) return;
+    setView((v) => {
+      const scale = Math.max(v.w / r.width, v.h / r.height);
+      return clampView({ ...v, x: v.x + dx * scale, y: v.y + dy * scale }, aspect.current);
+    });
+  };
+  const onKeyDown = (e: KeyboardEvent<SVGSVGElement>) => {
+    if (!fill) return;
+    const step = e.shiftKey ? 240 : 80;
+    const moves: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    const mv = moves[e.key];
+    if (mv) { e.preventDefault(); panBy(mv[0], mv[1]); }
+    else if (e.key === '+' || e.key === '=') zoomAt(1 / 1.3);
+    else if (e.key === '-') zoomAt(1.3);
   };
   const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
     if (!fill || e.button !== 0) return;
@@ -183,6 +209,8 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       role="group"
       aria-label="Map of the railroads between New York and Chicago"
       onWheel={onWheel}
+      onKeyDown={onKeyDown}
+      tabIndex={fill ? 0 : undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
