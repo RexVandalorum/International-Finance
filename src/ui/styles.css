@@ -424,7 +424,9 @@ body.resizing .rail-map { pointer-events: none; }
 
 .state-label { font-size: 10px; letter-spacing: 0.35em; text-transform: uppercase; fill: var(--ink); opacity: 0.35; pointer-events: none; }
 .place-label { paint-order: stroke; stroke: var(--land); stroke-width: 2px; stroke-linejoin: round; }
-.legal .warrants li, .legal .suits li { padding: 5px 0; border-top: 1px dotted var(--rule); }
+.legal .warrants li, .legal .suits li, .legal .judgments li { padding: 5px 0; border-top: 1px dotted var(--rule); }
+.legal .judgments li.contempt { border-left: 3px solid var(--down); padding-left: 8px; }
+.legal .judgments p { margin: 4px 0; }
 .legal .check { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
 
 /* The construction drawer. */
@@ -532,8 +534,31 @@ body.resizing .rail-map { pointer-events: none; }
 
 .legislature.flash { animation: flash-row 1.6s ease-out; }
 @keyframes flash-row { 0%, 30% { background: color-mix(in srgb, var(--accent) 22%, transparent); } 100% { background: transparent; } }
-.lobby-targets li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 3px 0; }
-.lobby-targets select, .lobby-order select { max-width: 100%; }
+.lobby-order select { max-width: 100%; }
+.focus-buttons { display: grid; gap: 6px; margin: 6px 0; }
+.focus-buttons button { display: grid; gap: 2px; text-align: left; padding: 7px 10px; background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-radius: 3px; cursor: pointer; }
+.focus-buttons button .small { opacity: 0.8; }
+.focus-buttons button.active { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.lobby-states > li { padding: 8px 0; border-top: 1px dotted var(--rule); }
+.lobby-states p { margin: 4px 0 0; }
+.influence { display: grid; grid-template-columns: minmax(80px, 1fr) auto; gap: 8px; align-items: center; }
+.influence .progress { position: relative; margin: 0; }
+.influence .progress span { background: var(--accent); }
+.influence .progress i { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--ink-soft); opacity: 0.5; }
+.gains { margin: 4px 0 0; }
+.gains li { padding: 1px 0 1px 12px; position: relative; }
+.gains li::before { content: '✓'; position: absolute; left: 0; color: var(--up); font-size: 0.8em; }
+.gain-key { margin-top: 8px; }
+.gain-key li { padding: 2px 0; }
+.federal .bill { padding: 10px 0; border-top: 1px dotted var(--rule); }
+.federal .bill p { margin: 4px 0; }
+.bill-meter { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.bill-meter .track { position: relative; height: 10px; border: 1px solid var(--ink); border-radius: 2px; background: var(--paper); }
+.bill-meter .track::after { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--ink); }
+.bill-meter .track span { position: absolute; top: 0; bottom: 0; }
+.bill-meter .track span.for { background: var(--up); }
+.bill-meter .track span.against { background: var(--down); }
+.bill-side { margin: 6px 0 2px; }
 .lobby-order { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
 .charter-item { padding: 6px 0; border-bottom: 1px solid var(--rule); }
 
@@ -558,3 +583,19 @@ body.resizing .rail-map { pointer-events: none; }
 .broker { margin: 6px 0; }
 @media (max-width: 560px) { .portrait-builder { grid-template-columns: 1fr; } .baron-cards { grid-template-columns: 1fr; } }
 .new-game .segmented { margin: 8px 0 4px; }
+
+/* The summing up at the end of a scenario. */
+.end-game { width: min(680px, 100%); }
+.end-game h2 { font-size: 1.5rem; }
+.end-game h3 { margin: 16px 0 6px; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent); }
+.exploits { display: grid; gap: 0; margin: 0; }
+.exploits > div { display: grid; grid-template-columns: 11em 1fr; gap: 10px; padding: 4px 0; border-bottom: 1px dotted var(--rule); }
+.exploits dt { color: var(--ink-soft); }
+.exploits dd { margin: 0; }
+.standings { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.standings th, .standings td { padding: 4px 6px; border-bottom: 1px solid var(--rule); text-align: left; }
+.standings .num { text-align: right; font-variant-numeric: tabular-nums; }
+.standings tr.you td { font-weight: bold; background: var(--paper-deep); }
+.end-buttons { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.end-buttons button { white-space: nowrap; width: auto; margin: 0; padding: 8px 14px; }
+@media (max-width: 560px) { .exploits > div { grid-template-columns: 1fr; gap: 0; } }

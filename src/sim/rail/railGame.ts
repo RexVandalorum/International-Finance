@@ -26,10 +26,12 @@ import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { campaign, CAMPAIGN_TIERS, campaignProblem, electionsMonth, type Officeholders } from './elections';
 import { AID_PAID, AID_PER_PERSON, townsOnRoute, type Town } from './towns';
 import { orderWork, workProblem, worksBoost, worksCostFactor, worksMonth, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
-import { legalMonth, quash, quashProblem, type LegalState } from './legal';
+import { federalBondDiscount, federalCostFactor, federalMonth, federalMove, federalProblem, MOVES, type BillId, type FederalMove, type FederalState } from './federal';
+import { FOCUS, gainsMonth, lobbyFocus, rightOfWayFactor, type GainKind, type LobbyFocus } from './lobbying';
+import { legalMonth, payJudgment, payProblem, quash, quashProblem, refuseJudgment, type LegalState } from './legal';
 import { adviceMonth } from './advice';
 import { marginBuy, marginLoan, marginMonth, repayFromSale, repayMargin } from './margin';
-import { chartersNeeded, grantCharters, judgesMonth, lobbyistMonth, officialProblem, orderProblem, placeOrder, voteCharter, workOfficial, type LobbyOrder, type LobbyOrderKind, type LobbyTarget, type LobbyTier, type OfficialMove } from './charters';
+import { chartersNeeded, grantCharters, judgesMonth, lobbyistMonth, officialProblem, orderProblem, placeOrder, voteCharter, workOfficial, type LobbyOrder, type LobbyOrderKind, type LobbyTier, type OfficialMove } from './charters';
 import { bankById, bankOffer, BANKS, RETIRE_PREMIUM, retireBonds, retireProblem, type BankOffer, type BondIssue } from './banks';
 import { buildFlows, FREIGHTS, waterOpen, type Flow, type Rates } from './traffic';
 import type { Freight, Gauge, Railroad, RailScenario } from './types';
@@ -261,6 +263,8 @@ export interface RailGameState {
   archive: { year: number; month: number; items: RailNews[] }[];
   worthHistory: number[];
   finished: boolean;
+  /** You chose to play on past the scenario's end. */
+  continued?: boolean;
   /** Lines being chartered or built. */
   projects: Project[];
   /** Track opened since the game began. */
@@ -289,14 +293,22 @@ export interface RailGameState {
   charters?: Record<string, string[]>;
   /** Your lobbyist's budget, if you keep one. */
   lobbyist?: LobbyTier;
-  /** The states he works and how hard. Unset, he works the states your charters need. */
-  lobbyPlan?: LobbyTarget[];
+  /** Where he concentrates. Unset, on your states and every state with a charter pending. */
+  lobbyFocus?: LobbyFocus;
+  /** His friends in each state, built by the money he spends there. */
+  lobbyInfluence?: Record<string, number>;
+  /** What he has brought off in each state, and for how many more months. */
+  lobbyGains?: Record<string, Partial<Record<GainKind, number>>>;
+  /** States that granted you land lately, and months before they will again. */
+  landGrants?: Record<string, number>;
   /** Errands paid for and not yet run. */
   lobbyOrders?: LobbyOrder[];
   /** States whose judges you own, and for how many more months. */
   judges?: Record<string, number>;
   /** Lawsuits and warrants against you. */
   legal?: LegalState;
+  /** Bills before Congress, and the laws passed. */
+  federal?: FederalState;
   /** Shot by an enemy: the game ended with your death. */
   shot?: boolean;
   /** Campaign money given ahead of the next election, by legislature. */
@@ -354,9 +366,9 @@ export type RailAction =
   | { type: 'absorb'; buyer: string; target: string; payment: MergerPayment }
   | { type: 'retireBonds'; railroad: string; issue: number; amount: number }
   | { type: 'cancelWork'; id: string }
-  | { type: 'lobby'; legislature: string }
   | { type: 'buyLegislature'; legislature: string }
-  | { type: 'lobbyTariff' }
+  /** Push a bill in Congress: side 1 for it, -1 against. */
+  | { type: 'federal'; bill: BillId; move: FederalMove; side: 1 | -1 }
   | { type: 'setStock'; railroad: string; stock: RollingStock }
   | { type: 'setSafety'; railroad: string; safety: Safety }
   | { type: 'hire'; railroad: string; post: Post; candidate: number }
@@ -370,10 +382,15 @@ export type RailAction =
   | { type: 'found'; name: string; capital: number; home?: string }
   | { type: 'workOfficial'; project: string; official: string; move: OfficialMove }
   | { type: 'hireLobbyist'; tier: LobbyTier | null }
-  | { type: 'lobbyPlan'; plan: LobbyTarget[] | null }
+  | { type: 'lobbyFocus'; focus: LobbyFocus }
   | { type: 'lobbyOrder'; kind: LobbyOrderKind; state: string; project?: string }
   | { type: 'quashWarrant'; state: string }
+  /** Pay damages a court ordered; `sell` sells shares and possessions to raise what cash won't cover. */
+  | { type: 'payJudgment'; index: number; sell?: boolean }
+  | { type: 'refuseJudgment'; index: number }
   | { type: 'hireGuards'; on: boolean }
+  /** Keep playing after the scenario ends. */
+  | { type: 'playOn' }
   | { type: 'campaign'; legislature: string; share: number }
   | { type: 'joinPool'; pool: string; railroad: string }
   | { type: 'declinePool'; pool: string; railroad: string }
@@ -462,7 +479,7 @@ function bondInputs(state: RailGameState, railroad: string, amount: number): Par
     buildingLeft: buildingLeft(state, railroad),
     constructionBonds: c.constructionBonds,
     crunch: state.creditCrunch > 0,
-    premium: c.controller === PLAYER ? notorietyPremium(state) * premiumTrait(state) + bondTrait(state) - treasurerDiscount(c) : 0,
+    premium: c.controller === PLAYER ? notorietyPremium(state) * premiumTrait(state) + bondTrait(state) - treasurerDiscount(c) - federalBondDiscount(state) : 0,
   });
 }
 
@@ -573,7 +590,7 @@ function operate(state: RailGameState, rng: Rng): void {
     economy: state.economy,
     noise: noise(rng),
     costLevel: state.costLevel,
-    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * (c.wages === 'cut' ? 1 - WAGE_CUT_SAVING : 1) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * (c.controller === PLAYER ? runningTrait(state) : 1)])),
+    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * (c.wages === 'cut' ? 1 - WAGE_CUT_SAVING : 1) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * (c.controller === PLAYER ? runningTrait(state) : 1)])),
     disruption: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, strikeEffect(c.strike)])),
     service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c)])),
     boost: state.facilities?.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, worksBoost(state, network, id)])) : undefined,
@@ -805,7 +822,7 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
       });
       townAid(state, rng, news, onTheWay, rr.short, mine);
       news.push({ kind: 'building', text: `The ${rr.name} opens its line from ${name(p.from)} to ${name(p.to)}, ${p.miles} miles. The first trains run next month.` });
-      const aid = aidFor(state, p.from, p.to, p.miles);
+      const aid = aidFor(state, p.from, p.to, p.miles, mine);
       if (aid > 0) {
         c.treasury += aid;
         if (mine) news.push({ kind: 'politics', text: `The towns along the new ${rr.short} line vote $${aid.toLocaleString('en-US')} in aid bonds, payable to the company.` });
@@ -951,7 +968,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
 }
 
 export function railStep(state: RailGameState, action: RailAction): RailGameState {
-  if (state.finished) return state;
+  if (state.finished && action.type !== 'playOn') return state;
   switch (action.type) {
     case 'buy': {
       const c = state.companies[action.railroad];
@@ -1115,7 +1132,8 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       if (spec.contractor === 'shell' && !shellActive(state)) return state;
       if (spec.payment === 'stock' && state.companies[action.railroad]!.shares === 0) return state;
       const s0 = survey(network, action.from, action.to, spec, state.year)!;
-      const s = { ...s0, cost: Math.round((s0.cost * constructionFactor(state.companies[action.railroad]!) * buildCostTrait(state) * TARIFF_FACTOR[state.tariff ?? 'war']) / 1000) * 1000 };
+      const ends = [action.from, action.to].map((c) => network.cities.get(c)?.state ?? '');
+      const s = { ...s0, cost: Math.round((s0.cost * constructionFactor(state.companies[action.railroad]!) * buildCostTrait(state) * rightOfWayFactor(state, ends) * TARIFF_FACTOR[state.tariff ?? 'war']) / 1000) * 1000 };
       const next = structuredClone(state);
       const states = chartersNeeded(state, action.railroad, action.from, action.to);
       next.companies[action.railroad]!.treasury -= CHARTER_COST * states.length;
@@ -1145,17 +1163,37 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       campaign(next, action.legislature, action.share, next.news);
       return next;
     }
+    case 'playOn': {
+      if (!state.finished || state.shot) return state;
+      const next = structuredClone(state);
+      next.finished = false;
+      next.continued = true;
+      advance(next);
+      next.news = [{ kind: 'report', text: `You are not done yet. The ${next.year} season opens with you still at your desk.` }, ...seasonNews(next.month)];
+      return next;
+    }
+    case 'payJudgment': {
+      if (payProblem(state, action.index, !!action.sell)) return state;
+      const next = structuredClone(state);
+      payJudgment(next, action.index, !!action.sell, next.news);
+      return next;
+    }
+    case 'refuseJudgment': {
+      const j = state.legal?.judgments?.[action.index];
+      if (!j || j.contempt) return state;
+      const next = structuredClone(state);
+      refuseJudgment(next, action.index, next.news);
+      return next;
+    }
     case 'hireGuards': {
       if (!!state.legal?.guards === action.on) return state;
       const next = structuredClone(state);
       (next.legal ??= { suits: [], warrants: [] }).guards = action.on;
       return next;
     }
-    case 'lobbyPlan': {
-      const next = structuredClone(state);
-      if (action.plan) next.lobbyPlan = action.plan.filter((t, i, a) => a.findIndex((x) => x.state === t.state) === i);
-      else delete next.lobbyPlan;
-      return next;
+    case 'lobbyFocus': {
+      if (!(action.focus in FOCUS) || lobbyFocus(state) === action.focus) return state;
+      return { ...state, lobbyFocus: action.focus };
     }
     case 'lobbyOrder': {
       const o = { kind: action.kind, state: action.state, ...(action.project ? { project: action.project } : {}) };
@@ -1170,13 +1208,16 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       next.lobbyist = action.tier ?? undefined;
       return next;
     }
-    case 'lobby':
-    case 'buyLegislature':
-    case 'lobbyTariff': {
+    case 'buyLegislature': {
+      const next = structuredClone(state);
+      if (!applyPolitics(next, 'buy', action.legislature)) return state;
+      return next;
+    }
+    case 'federal': {
+      if ((action.side !== 1 && action.side !== -1) || !(action.move in MOVES) || federalProblem(state, action.bill, action.move)) return state;
       const next = structuredClone(state);
       const rng = new Rng(next.rngState);
-      const ok = applyPolitics(next, action.type === 'lobby' ? 'lobby' : action.type === 'buyLegislature' ? 'buy' : 'tariff', action.type === 'lobbyTariff' ? '' : action.legislature, rng);
-      if (!ok) return state;
+      federalMove(next, action.bill, action.move, action.side, rng, next.news);
       next.rngState = rng.state;
       return next;
     }
@@ -1360,11 +1401,13 @@ function endTurn(state: RailGameState): RailGameState {
   executivesMonth(next, Object.fromEntries(worldOf(next).scenario.railroads.map((r) => [r.id, r.short])), next.news);
   adviceMonth(next, next.news);
   politicsMonth(next, next.news);
+  federalMonth(next, rng, news);
   electionsMonth(next, rng, news);
   operate(next, rng);
   timeline(next, news);
   accidents(next, rng, news);
   lobbyistMonth(next, rng, news);
+  gainsMonth(next);
   judgesMonth(next);
   buildLines(next, rng, news);
   worksMonth(next, news);
@@ -1393,7 +1436,7 @@ function endTurn(state: RailGameState): RailGameState {
   moveConditions(next, rng, news);
 
   const scenario = getRailScenario(next.scenarioId);
-  if (next.shot || (next.year === scenario.endYear && next.month === 12)) {
+  if (next.shot || (!next.continued && next.year === scenario.endYear && next.month === 12)) {
     next.finished = true;
   } else {
     advance(next);

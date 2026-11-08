@@ -5,7 +5,9 @@ import { PLAYER } from './control';
 import { counselFactor } from './executives';
 import { effectiveMood, LEGISLATURES } from './politics';
 import { baronActive } from './rivals';
-import { worldOf, type RailGameState, type RailNews } from './railGame';
+import { fillPrice, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
+import { repayFromSale } from './margin';
+import { ITEMS, type ItemId } from './personal';
 
 // When a scheme comes out, the law follows. Shareholders sue for what they
 // lost; a prosecutor swears out a warrant in any state where you broke the
@@ -19,6 +21,20 @@ export interface Suit {
   damages: number;
   months: number;
   cause: string;
+  /** The state whose court hears it. */
+  state: string;
+}
+
+/** Damages a court has ordered you to pay. */
+export interface Judgment {
+  railroad: string;
+  amount: number;
+  state: string;
+  cause: string;
+  /** Months left to pay before you are in contempt. */
+  months: number;
+  /** You refused, or let the time run out. */
+  contempt?: boolean;
 }
 
 export interface Warrant {
@@ -26,11 +42,16 @@ export interface Warrant {
   cause: string;
   /** Months until it lapses on its own. */
   months: number;
+  /** A bench warrant for contempt: it stands until you pay. */
+  contempt?: boolean;
 }
 
 export interface LegalState {
   suits: Suit[];
   warrants: Warrant[];
+  judgments?: Judgment[];
+  /** Times you have been arrested. */
+  arrests?: number;
   /** Pinkerton men at your side. */
   guards?: boolean;
 }
@@ -39,6 +60,14 @@ export const SUIT_MONTHS = 6;
 export const WARRANT_MONTHS = 24;
 export const GUARDS_MONTHLY = 1_500;
 export const QUASH_NOTORIETY = 5;
+/** Months the court gives you to pay damages. */
+export const PAY_MONTHS = 3;
+/** What purging contempt costs on top of the damages. */
+export const CONTEMPT_FINE = 0.25;
+export const CONTEMPT_NOTORIETY = 6;
+/** Monthly chance the sheriff takes you while you are in contempt. */
+export const ARREST_CHANCE = 0.12;
+export const ARREST_NOTORIETY = 10;
 
 function legal(state: RailGameState): LegalState {
   return (state.legal ??= { suits: [], warrants: [] });
@@ -89,9 +118,10 @@ export function offence(
 ): void {
   const l = legal(state);
   if (o.suit && o.suit.damages > 0) {
-    l.suits.push({ railroad: o.suit.railroad, damages: Math.round(o.suit.damages / 1000) * 1000, months: SUIT_MONTHS, cause: o.cause });
+    const venue = suitVenue(state, [...o.states, ...statesOf(state, o.suit.railroad)]);
+    l.suits.push({ railroad: o.suit.railroad, damages: Math.round(o.suit.damages / 1000) * 1000, months: SUIT_MONTHS, cause: o.cause, state: venue });
     const short = worldOf(state).network.railroads.get(o.suit.railroad)?.short ?? o.suit.railroad;
-    news.push({ kind: 'scandal', text: `${short} shareholders sue you for $${(Math.round(o.suit.damages / 1000) * 1000).toLocaleString('en-US')} over ${o.cause}. The case comes up in ${SUIT_MONTHS} months.` });
+    news.push({ kind: 'scandal', text: `${short} shareholders sue you in the ${venue} courts for $${(Math.round(o.suit.damages / 1000) * 1000).toLocaleString('en-US')} over ${o.cause}. The case comes up in ${SUIT_MONTHS} months.` });
   }
   for (const st of new Set(o.states)) {
     if (warrantIn(state, st) || !rng.chance(warrantChance(state, st, o.severity))) continue;
@@ -101,6 +131,127 @@ export function offence(
       text: `A ${st} judge${rivalJudges(state, st) ? ', said to dine with your rivals,' : ''} issues a warrant for your arrest over ${o.cause}. You cannot set foot in the state until it is quashed.`,
     });
   }
+}
+
+/** Where shareholders file: the court in the road's states where your friends count for least. */
+export function suitVenue(state: RailGameState, states: string[]): string {
+  const courts = [...new Set(states)].filter((s) => LEGISLATURES[s] && s !== 'Congress');
+  if (!courts.length) return 'New York';
+  return courts.reduce((a, b) => (pullIn(state, b) < pullIn(state, a) ? b : a));
+}
+
+/** Chance you win a suit in its court. */
+export function suitWinChance(state: RailGameState, s: Suit): number {
+  const pull = pullIn(state, s.state);
+  return Math.min(0.9, 0.2 + (1 - counselFactor(state)) * 0.8 + (pull >= 1 ? 0.35 : pull * 0.25));
+}
+
+/** What it takes to settle a judgment now: in contempt, the fine as well. */
+export function judgmentDue(j: Judgment): number {
+  return Math.round(j.amount * (j.contempt ? 1 + CONTEMPT_FINE : 1));
+}
+
+/** What your shares and possessions would fetch if sold now. */
+export function saleableAssets(state: RailGameState): number {
+  const shares = Object.entries(state.holdings).reduce((s, [id, n]) => s + (state.companies[id] ? sellProceeds(state.companies[id]!, n) : 0), 0);
+  const owned = Object.keys(state.personal?.owned ?? {}) as ItemId[];
+  return shares - (state.marginLoan ?? 0) + owned.reduce((s, id) => s + ITEMS[id].cost * ITEMS[id].resale, 0);
+}
+
+/**
+ * Sell shares, biggest holding first, then possessions, until your cash
+ * reaches `need`. Returns what was sold. Mutates the state.
+ */
+export function sellAssets(state: RailGameState, need: number): string[] {
+  const { network } = worldOf(state);
+  const sold: string[] = [];
+  for (let guard = 0; guard < 300 && state.cash < need; guard++) {
+    const entries = Object.entries(state.holdings).filter(([id, n]) => n > 0 && state.companies[id]);
+    if (!entries.length) break;
+    const [id, held] = entries.sort((a, b) => b[1] * state.companies[b[0]]!.price - a[1] * state.companies[a[0]]!.price)[0]!;
+    const c = state.companies[id]!;
+    const lot = Math.min(held, Math.max(100, Math.ceil((need - state.cash) / Math.max(1, c.price) / 50) * 10));
+    const proceeds = sellProceeds(c, lot);
+    c.price = Math.max(2, Math.round(fillPrice(c, lot, 'sell') * 8) / 8);
+    state.holdings[id] = held - lot;
+    if (state.holdings[id] === 0) delete state.holdings[id];
+    state.cash += repayFromSale(state, proceeds);
+    const name = `${network.railroads.get(id)?.short ?? id} shares`;
+    if (!sold.includes(name)) sold.push(name);
+  }
+  const p = state.personal;
+  if (p) {
+    const items = (Object.keys(p.owned) as ItemId[]).filter((id) => ITEMS[id].resale > 0).sort((a, b) => ITEMS[b].cost * ITEMS[b].resale - ITEMS[a].cost * ITEMS[a].resale);
+    for (const id of items) {
+      if (state.cash >= need) break;
+      delete p.owned[id];
+      state.cash += ITEMS[id].cost * ITEMS[id].resale;
+      p.standing = Math.max(0, p.standing - ITEMS[id].standing / 2);
+      sold.push(ITEMS[id].label.replace(/^(A|An) /, 'the ').toLowerCase());
+    }
+  }
+  return sold;
+}
+
+/** Problems with paying a judgment, or null. */
+export function payProblem(state: RailGameState, index: number, sell: boolean): string | null {
+  const j = state.legal?.judgments?.[index];
+  if (!j) return 'There is no such judgment.';
+  const due = judgmentDue(j);
+  if (!sell && state.cash < due) return `You need ${formatMoney(due)} in cash. Sell shares or possessions first.`;
+  if (sell && state.cash + saleableAssets(state) < due) return 'Everything you own would not cover it.';
+  return null;
+}
+
+const formatMoney = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+
+/** Pay a judgment, selling what it takes if `sell`, and purge any contempt. Mutates the state. */
+export function payJudgment(state: RailGameState, index: number, sell: boolean, news: RailNews[]): void {
+  const l = state.legal!;
+  const j = l.judgments![index]!;
+  const due = judgmentDue(j);
+  const sold = sell && state.cash < due ? sellAssets(state, due) : [];
+  state.cash -= due;
+  const c = state.companies[j.railroad];
+  if (c) c.treasury += j.amount;
+  l.judgments!.splice(index, 1);
+  const short = worldOf(state).network.railroads.get(j.railroad)?.short ?? j.railroad;
+  if (j.contempt) l.warrants = l.warrants.filter((w) => !(w.contempt && w.state === j.state && !l.judgments!.some((x) => x.contempt && x.state === j.state)));
+  news.push({
+    kind: 'scandal',
+    text: `${sold.length ? `You sell ${sold.join(', ')} and ` : 'You '}pay the ${short} shareholders ${formatMoney(due)}${j.contempt ? ', with the fine,' : ''} as the ${j.state} court ordered.${j.contempt ? ' The judge lifts the contempt order.' : ''}`,
+  });
+}
+
+/** Refuse to pay: the court holds you in contempt and a bench warrant goes out. Mutates the state. */
+export function refuseJudgment(state: RailGameState, index: number, news: RailNews[]): void {
+  const j = state.legal?.judgments?.[index];
+  if (!j || j.contempt) return;
+  contempt(state, j, news, `You refuse to pay the ${j.state} judgment.`);
+}
+
+function contempt(state: RailGameState, j: Judgment, news: RailNews[], lead: string): void {
+  const l = legal(state);
+  j.contempt = true;
+  state.notoriety = Math.min(100, state.notoriety + CONTEMPT_NOTORIETY);
+  if (!l.warrants.some((w) => w.state === j.state && w.contempt)) {
+    l.warrants = l.warrants.filter((w) => w.state !== j.state);
+    l.warrants.push({ state: j.state, cause: 'contempt of court', months: 0, contempt: true });
+  }
+  news.push({ kind: 'scandal', text: `${lead} The judge holds you in contempt and issues a bench warrant: the ${j.state} sheriff may arrest you any day until you pay ${formatMoney(judgmentDue(j))}, the damages and a fine.` });
+}
+
+/** Monthly chance the sheriff arrests you for contempt. */
+export function arrestChance(state: RailGameState): number {
+  const courts = new Set((state.legal?.judgments ?? []).filter((j) => j.contempt).map((j) => j.state));
+  if (!courts.size) return 0;
+  const homeState = state.personal ? worldOf(state).network.cities.get(state.personal.home)?.state : undefined;
+  let p = 0;
+  for (const st of courts) {
+    const friends = (state.judges?.[st] ?? 0) > 0 ? 0.4 : 1;
+    p = 1 - (1 - p) * (1 - ARREST_CHANCE * friends * (st === homeState ? 2 : 1));
+  }
+  return Math.min(0.6, p);
 }
 
 /** Monthly chance an enemy shoots you, as Edward Stokes shot Jim Fisk. */
@@ -119,24 +270,32 @@ export function legalMonth(state: RailGameState, rng: Rng, news: RailNews[]): vo
     s.months -= 1;
     if (s.months > 0) continue;
     const short = network.railroads.get(s.railroad)?.short ?? s.railroad;
-    const friendly = statesOf(state, s.railroad).some((st) => pullIn(state, st) >= 1);
-    const win = Math.min(0.9, 0.25 + (1 - counselFactor(state)) * 0.8 + (friendly ? 0.35 : 0));
-    if (rng.chance(win)) {
-      news.push({ kind: 'scandal', text: `The court throws out the ${short} shareholders' suit. Your lawyers earn their fees.` });
+    s.state ??= suitVenue(state, statesOf(state, s.railroad));
+    if (rng.chance(suitWinChance(state, s))) {
+      news.push({ kind: 'scandal', text: `The ${s.state} court throws out the ${short} shareholders' suit. Your lawyers earn their fees.` });
     } else {
-      const paid = Math.min(s.damages, Math.max(0, state.cash));
-      state.cash -= paid;
-      const c = state.companies[s.railroad];
-      if (c) c.treasury += paid;
-      news.push({ kind: 'scandal', text: `The jury finds for the ${short} shareholders. You pay $${paid.toLocaleString('en-US')}${paid < s.damages ? ', all you have,' : ''} in damages.` });
+      (l.judgments ??= []).push({ railroad: s.railroad, amount: s.damages, state: s.state, cause: s.cause, months: PAY_MONTHS });
+      news.push({
+        kind: 'scandal',
+        text: `The ${s.state} jury finds for the ${short} shareholders: ${formatMoney(s.damages)} in damages. The court gives you ${PAY_MONTHS} months to pay${state.cash < s.damages ? ', and you will have to sell something to do it' : ''}.`,
+      });
     }
   }
   l.suits = l.suits.filter((s) => s.months > 0);
+  for (const j of l.judgments ?? []) {
+    if (j.contempt) continue;
+    j.months -= 1;
+    if (j.months > 0) continue;
+    const short = network.railroads.get(j.railroad)?.short ?? j.railroad;
+    contempt(state, j, news, `The time the ${j.state} court gave you to pay the ${short} shareholders has run out.`);
+  }
+  if (rng.chance(arrestChance(state))) arrest(state, news);
   for (const w of l.warrants) {
+    if (w.contempt) continue;
     w.months -= 1;
     if (w.months === 0) news.push({ kind: 'politics', text: `The ${w.state} warrant lapses. You can go back to the capitol.` });
   }
-  l.warrants = l.warrants.filter((w) => w.months > 0);
+  l.warrants = l.warrants.filter((w) => w.contempt || w.months > 0);
   if (l.guards) {
     if (state.cash >= GUARDS_MONTHLY) state.cash -= GUARDS_MONTHLY;
     else l.guards = false;
@@ -148,9 +307,38 @@ export function legalMonth(state: RailGameState, rng: Rng, news: RailNews[]): vo
   }
 }
 
+/**
+ * The sheriff takes you. A night in Ludlow Street Jail, as Boss Tweed knew it;
+ * the court's receiver sells what it must to pay every judgment you defied,
+ * with the fines. Mutates the state.
+ */
+function arrest(state: RailGameState, news: RailNews[]): void {
+  const l = legal(state);
+  const defied = (l.judgments ?? []).filter((j) => j.contempt);
+  const due = defied.reduce((s, j) => s + judgmentDue(j), 0);
+  const sold = state.cash < due ? sellAssets(state, due) : [];
+  const paid = Math.min(due, Math.max(0, state.cash));
+  state.cash -= paid;
+  for (const j of defied) {
+    const c = state.companies[j.railroad];
+    if (c) c.treasury += Math.round(j.amount * (paid / Math.max(1, due)));
+  }
+  l.judgments = (l.judgments ?? []).filter((j) => !j.contempt);
+  l.warrants = l.warrants.filter((w) => !w.contempt);
+  l.arrests = (l.arrests ?? 0) + 1;
+  state.notoriety = Math.min(100, state.notoriety + ARREST_NOTORIETY);
+  if (state.personal) state.personal.standing = Math.max(0, state.personal.standing - 15);
+  const states = [...new Set(defied.map((j) => j.state))].join(' and ');
+  news.push({
+    kind: 'scandal',
+    text: `The ${states} sheriff arrests you for contempt of court in front of your office. You spend a week in jail while the court's receiver ${sold.length ? `sells ${sold.join(', ')} and ` : ''}collects ${formatMoney(paid)}${paid < due ? ', all there is,' : ''} for the judgment and the fine. Every paper in the country has the story.`,
+  });
+}
+
 /** Problems with quashing a warrant, or null. */
 export function quashProblem(state: RailGameState, stateName: string): string | null {
   if (!warrantIn(state, stateName)) return 'There is no warrant there.';
+  if (warrantIn(state, stateName)?.contempt) return 'Only paying the judgment purges contempt.';
   if (state.cash < quashCost(stateName)) return 'You do not have the cash.';
   return null;
 }
