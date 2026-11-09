@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../rng';
-import { charteredStates, chartersNeeded, charterSupport, LOBBY_TIERS, officialsOf, voteCharter } from './charters';
+import { charteredStates, chartersNeeded, charterSupport, officialsOf, voteCharter } from './charters';
+import { BUDGETS, LOBBYISTS } from './lobbyist';
 import { newRailGame, railStep, type RailGameState } from './railGame';
 
 const SCENARIO = 'trunk-lines-1865';
@@ -80,12 +81,13 @@ describe('charters by state', () => {
   it('keeps a lobbyist on budget who lifts every pending charter', () => {
     const { g, id } = founded('Ohio');
     let next = railStep(g, { type: 'charter', railroad: id, from: 'toledo', to: 'detroit' });
-    next = railStep(next, { type: 'hireLobbyist', tier: 'generous' });
+    next = railStep(next, { type: 'hireLobbyist', id: 'weed' });
+    next = railStep(next, { type: 'lobbyBudget', tier: 'generous' });
     const cash = next.cash;
     const after = run(next, 1);
-    expect(after.cash).toBeLessThanOrEqual(cash - LOBBY_TIERS.generous.monthly + 1);
+    expect(after.cash).toBeLessThanOrEqual(cash - BUDGETS.generous.monthly - LOBBYISTS.weed.salary + 1);
     const p = after.projects.find((x) => x.railroad === id);
     if (p?.stage === 'charter') expect(p.support ?? 0).toBeGreaterThan(0);
-    expect(railStep(after, { type: 'hireLobbyist', tier: null }).lobbyist).toBeUndefined();
+    expect(railStep(after, { type: 'hireLobbyist', id: null }).lobbyHire).toBeUndefined();
   });
 });

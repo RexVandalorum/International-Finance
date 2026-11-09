@@ -535,21 +535,40 @@ body.resizing .rail-map { pointer-events: none; }
 .legislature.flash { animation: flash-row 1.6s ease-out; }
 @keyframes flash-row { 0%, 30% { background: color-mix(in srgb, var(--accent) 22%, transparent); } 100% { background: transparent; } }
 .lobby-order select { max-width: 100%; }
-.focus-buttons { display: grid; gap: 6px; margin: 6px 0; }
-.focus-buttons button { display: grid; gap: 2px; text-align: left; padding: 7px 10px; background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-radius: 3px; cursor: pointer; }
-.focus-buttons button .small { opacity: 0.8; }
-.focus-buttons button.active { border-color: var(--ink); background: var(--ink); color: var(--paper); }
-.lobby-states > li { padding: 8px 0; border-top: 1px dotted var(--rule); }
-.lobby-states p { margin: 4px 0 0; }
-.influence { display: grid; grid-template-columns: minmax(80px, 1fr) auto; gap: 8px; align-items: center; }
-.influence .progress { position: relative; margin: 0; }
-.influence .progress span { background: var(--accent); }
-.influence .progress i { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--ink-soft); opacity: 0.5; }
-.gains { margin: 4px 0 0; }
-.gains li { padding: 1px 0 1px 12px; position: relative; }
-.gains li::before { content: '✓'; position: absolute; left: 0; color: var(--up); font-size: 0.8em; }
-.gain-key { margin-top: 8px; }
-.gain-key li { padding: 2px 0; }
+.lobbyist-roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; margin: 6px 0; }
+.lobbyist-roster button { display: grid; gap: 3px; align-content: start; text-align: left; padding: 8px 10px; background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-radius: 3px; cursor: pointer; }
+.lobbyist-roster button:hover { border-color: var(--ink); }
+.lobbyist-roster button.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.lobbyist-roster .who .small { opacity: 0.75; font-style: italic; }
+.lobbyist-roster .pay { font-weight: bold; }
+.lobbyist-roster .blurb { opacity: 0.85; }
+.lobbyist-roster .skills { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; font-size: 10.5px; letter-spacing: 0.02em; }
+.lobbyist-roster .network { opacity: 0.75; }
+.tier-buttons.five button { padding: 6px 2px; }
+.tier-buttons button:disabled { opacity: 0.45; cursor: default; }
+.tier-buttons.presets button { font-size: 0.85rem; padding: 8px 4px; }
+.body-checks { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 8px 0; }
+.body-checks .check { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px 3px 5px; border: 1px solid var(--rule); border-radius: 3px; font-size: 0.85rem; cursor: pointer; position: relative; }
+.body-checks .check.on { border-color: var(--ink); background: var(--paper-deep); }
+.body-checks .friends { display: inline-block; width: 28px; height: 5px; border: 1px solid var(--ink-soft); border-radius: 2px; overflow: hidden; }
+.body-checks .friends span { display: block; height: 100%; background: var(--accent); }
+.lobby-results h4 { margin: 8px 0 4px; font-size: 0.8rem; }
+.lobby-results li { padding: 2px 0; }
+.special-projects { scroll-margin-top: 12px; }
+.project-kinds { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 4px; }
+.project-kinds button { padding: 4px 8px; font-size: 0.8rem; background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-radius: 3px; cursor: pointer; }
+.project-kinds button.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.project-kinds button.unavailable { opacity: 0.55; }
+.lobby-order .secondary.small, .lobby-order .primary.small { width: auto; margin: 0; padding: 5px 12px; font-size: 0.85rem; }
+.lobby-order .secondary.active { background: var(--accent); color: var(--paper); }
+.under-way { margin-top: 6px; }
+.debates ul li + li { border-top: 1px dotted var(--rule); }
+.debates .debate { display: grid; grid-template-columns: 7.5em 1fr auto; gap: 8px; align-items: baseline; width: 100%; padding: 6px 2px; background: none; border: 0; text-align: left; color: var(--ink); cursor: pointer; font: inherit; }
+.debates .debate:hover { background: var(--paper-deep); }
+.debates .debate .body { font-weight: bold; font-size: 0.85rem; }
+.debates .tag { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; padding: 1px 5px; border: 1px solid var(--rule); border-radius: 2px; white-space: nowrap; }
+.debates .tag.mine { border-color: var(--up); color: var(--up); }
+.debates .tag.bill { border-color: var(--accent); color: var(--accent); }
 .federal .bill { padding: 10px 0; border-top: 1px dotted var(--rule); }
 .federal .bill p { margin: 4px 0; }
 .bill-meter { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; }
