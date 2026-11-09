@@ -4,7 +4,7 @@ import { MONTH_NAMES, navigationOpen, networkFor, newRailGame, worldOf, railNetW
 import { formatDate, formatDollars } from '../format';
 import { ClockControls, urgentNews, useClock } from './Clock';
 import { arrestChance, CONTEMPT_FINE, GUARDS_MONTHLY, judgmentDue, payProblem, quashCost, quashProblem, saleableAssets, shotChance, suitWinChance } from '../../sim/rail/legal';
-import { ChartersPanel, LobbyPanel } from './LobbyPanel';
+import { DebatesPanel, LobbyPanel, NO_FORM, type ProjectForm } from './LobbyPanel';
 import { Sparkline } from '../Sparkline';
 import { RailDetail, Swatch } from './RailDetail';
 import { RailMap, type MapMode } from './RailMap';
@@ -98,6 +98,9 @@ export function RailApp() {
   const [alertPrefs, setAlertPrefs] = useState<AlertPrefs>(loadAlertPrefs);
   const setAlert = (id: string, on: boolean) => setAlertPrefs((p) => { const next = { ...p, [id]: on }; saveAlertPrefs(next); return next; });
   const [pick, setPick] = useState<BuildPick>(NO_PICK);
+  /** The lobbyist's special-projects form, and whether a map click picks its state. */
+  const [lobbyForm, setLobbyForm] = useState<ProjectForm>(NO_FORM);
+  const [lobbyPicking, setLobbyPicking] = useState(false);
 
   useEffect(() => writeSave(game), [game]);
   useEffect(() => {
@@ -197,14 +200,19 @@ export function RailApp() {
   const road = buildRoad(game, pick);
   const picking = drawer === 'construction' && picksCities(pick, road);
   const onMapSelect = (s: Selection) => {
-    if (picking && s?.kind === 'city') setPick(pickCity({ ...pick, road }, s.id));
+    if (lobbyPicking && s?.kind === 'city') {
+      const st = network.cities.get(s.id)?.state;
+      if (st) setLobbyForm({ ...lobbyForm, body: st, project: undefined, focus: Date.now() });
+      setLobbyPicking(false);
+      setDrawer('politics');
+    } else if (picking && s?.kind === 'city') setPick(pickCity({ ...pick, road }, s.id));
     else select(s);
   };
 
   const content: Record<Drawer, () => ReactNode> = {
     railroads: () => <ShareList network={network} game={game} act={act} selection={selection} onSelect={select} />,
     construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} pick={pick} setPick={setPick} />,
-    politics: () => <PoliticsDrawer network={network} game={game} act={act} controllers={controllers} onSelect={select} />,
+    politics: () => <PoliticsDrawer network={network} game={game} act={act} controllers={controllers} onSelect={select} form={lobbyForm} setForm={setLobbyForm} picking={lobbyPicking} onPickMap={() => setLobbyPicking(!lobbyPicking)} />,
     markets: () => (
       <MarketsDrawer game={game} worth={worth} routePicker={
         <RouteFinder network={network} controllers={controllers} route={route} routeFrom={routeFrom} routeTo={routeTo}
@@ -360,7 +368,10 @@ function businessWord(game: RailGameState): string {
   return 'Steady';
 }
 
-function PoliticsDrawer({ network, game, act, controllers, onSelect }: { network: ReturnType<typeof worldOf>['network']; game: RailGameState; act: (a: RailAction) => void; controllers: Controllers; onSelect: (s: Selection) => void }) {
+function PoliticsDrawer({ network, game, act, controllers, onSelect, form, setForm, picking, onPickMap }: {
+  network: ReturnType<typeof worldOf>['network']; game: RailGameState; act: (a: RailAction) => void; controllers: Controllers; onSelect: (s: Selection) => void;
+  form: ProjectForm; setForm: (f: ProjectForm) => void; picking: boolean; onPickMap: () => void;
+}) {
   const scenario = network.scenario;
   const effects = [
     notorietyPremium(game) > 0 && `bond buyers want ${Math.round(notorietyPremium(game) * 100)}% more interest`,
@@ -370,6 +381,7 @@ function PoliticsDrawer({ network, game, act, controllers, onSelect }: { network
   ].filter(Boolean) as string[];
   return (
     <>
+      <DebatesPanel game={game} onOpen={setForm} />
       <section className="panel">
         <h2>Your reputation</h2>
         <p><strong>{notorietyWord(game.notoriety)}</strong><span className="quiet"> · {Math.round(game.notoriety)} out of 100</span></p>
@@ -377,8 +389,7 @@ function PoliticsDrawer({ network, game, act, controllers, onSelect }: { network
         <p className="quiet small">{effects.length ? `For now, ${effects.join('; ')}.` : 'Your name is good on Wall Street and in the legislatures.'} It fades slowly if you keep your hands clean.</p>
       </section>
       <LegalPanel network={network} game={game} act={act} />
-      <ChartersPanel network={network} game={game} act={act} onSelect={onSelect} />
-      <LobbyPanel network={network} game={game} act={act} />
+      <LobbyPanel network={network} game={game} act={act} form={form} setForm={setForm} picking={picking} onPickMap={onPickMap} />
       <LegislaturesPanel game={game} act={act} />
       <PoolsPanel network={network} game={game} act={act} onSelect={onSelect} />
       <section className="panel">

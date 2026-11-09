@@ -50,9 +50,11 @@ export function Portrait({ p, size = 96, label }: { p: P; size?: number; label?:
       {p.whiskers === 'full' && <path d={`M${cx - w} 54 Q${cx - w + 2} 92 ${cx} 94 Q${cx + w - 2} 92 ${cx + w} 54 Q${cx + w - 6} 74 ${cx} 73 Q${cx - w + 6} 74 ${cx - w} 54 Z`} fill={hair} />}
       {p.whiskers === 'goatee' && <path d={`M${cx - 5} 74 Q${cx} 88 ${cx + 5} 74 Z`} fill={hair} />}
       {p.whiskers === 'chincurtain' && <path d={`M${cx - w} 54 Q${cx - w + 3} 90 ${cx} 92 Q${cx + w - 3} 90 ${cx + w} 54 Q${cx + w - 4} 78 ${cx} 76 Q${cx - w + 4} 78 ${cx - w} 54 Z`} fill={hair} />}
-      {/* Hat */}
-      {p.hat === 'top' && <path d={`M${cx - w - 8} 33 L${cx + w + 8} 33 L${cx + w + 6} 29 L${cx + w - 2} 29 L${cx + w - 4} 2 L${cx - w + 4} 2 L${cx - w + 2} 29 L${cx - w - 6} 29 Z`} fill="#16110e" />}
-      {p.hat === 'bowler' && <path d={`M${cx - w - 7} 36 Q${cx} 31 ${cx + w + 7} 36 L${cx + w + 5} 32 L${cx + w - 2} 31 Q${cx + w - 2} 12 ${cx} 12 Q${cx - w + 2} 12 ${cx - w + 2} 31 L${cx - w - 5} 32 Z`} fill="#16110e" />}
+      {/* Hat, set down on the head to the brows' line */}
+      <g transform="translate(0 7)">
+        {p.hat === 'top' && <path d={`M${cx - w - 8} 33 L${cx + w + 8} 33 L${cx + w + 6} 29 L${cx + w - 2} 29 L${cx + w - 4} 2 L${cx - w + 4} 2 L${cx - w + 2} 29 L${cx - w - 6} 29 Z`} fill="#16110e" />}
+        {p.hat === 'bowler' && <path d={`M${cx - w - 7} 36 Q${cx} 31 ${cx + w + 7} 36 L${cx + w + 5} 32 L${cx + w - 2} 31 Q${cx + w - 2} 12 ${cx} 12 Q${cx - w + 2} 12 ${cx - w + 2} 31 L${cx - w - 5} 32 Z`} fill="#16110e" />}
+      </g>
       <rect x="0" y="0" width="100" height="120" rx="6" fill="#7a5a32" opacity="0.12" />
     </svg>
   );

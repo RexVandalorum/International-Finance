@@ -27,11 +27,12 @@ import { campaign, CAMPAIGN_TIERS, campaignProblem, electionsMonth, type Officeh
 import { AID_PAID, AID_PER_PERSON, townsOnRoute, type Town } from './towns';
 import { orderWork, workProblem, worksBoost, worksCostFactor, worksMonth, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
 import { federalBondDiscount, federalCostFactor, federalMonth, federalMove, federalProblem, MOVES, type BillId, type FederalMove, type FederalState } from './federal';
-import { FOCUS, gainsMonth, lobbyFocus, rightOfWayFactor, type GainKind, type LobbyFocus } from './lobbying';
+import { gainsMonth, rightOfWayFactor, type GainKind } from './lobbying';
+import { BUDGETS, bodies, isTarget, LOBBYISTS, lobbyistMonth, placeProject, PRESETS, projectProblem, setPreset, type BudgetTier, type LobbyistId, type LobbyPreset, type ProjectOrder } from './lobbyist';
 import { legalMonth, payJudgment, payProblem, quash, quashProblem, refuseJudgment, type LegalState } from './legal';
 import { adviceMonth } from './advice';
 import { marginBuy, marginLoan, marginMonth, repayFromSale, repayMargin } from './margin';
-import { chartersNeeded, grantCharters, judgesMonth, lobbyistMonth, officialProblem, orderProblem, placeOrder, voteCharter, workOfficial, type LobbyOrder, type LobbyOrderKind, type LobbyTier, type OfficialMove } from './charters';
+import { chartersNeeded, grantCharters, judgesMonth, officialProblem, voteCharter, workOfficial, type OfficialMove } from './charters';
 import { bankById, bankOffer, BANKS, RETIRE_PREMIUM, retireBonds, retireProblem, type BankOffer, type BondIssue } from './banks';
 import { buildFlows, FREIGHTS, waterOpen, type Flow, type Rates } from './traffic';
 import type { Freight, Gauge, Railroad, RailScenario } from './types';
@@ -291,10 +292,14 @@ export interface RailGameState {
   legislatures: Record<string, Legislature>;
   /** States each railroad holds a charter in, beyond those it already runs in. */
   charters?: Record<string, string[]>;
-  /** Your lobbyist's budget, if you keep one. */
-  lobbyist?: LobbyTier;
-  /** Where he concentrates. Unset, on your states and every state with a charter pending. */
-  lobbyFocus?: LobbyFocus;
+  /** The lobbyist you have hired, if any. */
+  lobbyHire?: LobbyistId;
+  /** His monthly budget, on top of his salary. */
+  lobbyBudget?: BudgetTier;
+  /** Broad selections of where he works. */
+  lobbyPresets?: LobbyPreset[];
+  /** Capitols you ticked or unticked by hand, overriding the presets. */
+  lobbyManual?: Record<string, boolean>;
   /** His friends in each state, built by the money he spends there. */
   lobbyInfluence?: Record<string, number>;
   /** What he has brought off in each state, and for how many more months. */
@@ -302,7 +307,7 @@ export interface RailGameState {
   /** States that granted you land lately, and months before they will again. */
   landGrants?: Record<string, number>;
   /** Errands paid for and not yet run. */
-  lobbyOrders?: LobbyOrder[];
+  lobbyOrders?: ProjectOrder[];
   /** States whose judges you own, and for how many more months. */
   judges?: Record<string, number>;
   /** Lawsuits and warrants against you. */
@@ -381,9 +386,11 @@ export type RailAction =
   | { type: 'issueStock'; railroad: string; shares: number }
   | { type: 'found'; name: string; capital: number; home?: string }
   | { type: 'workOfficial'; project: string; official: string; move: OfficialMove }
-  | { type: 'hireLobbyist'; tier: LobbyTier | null }
-  | { type: 'lobbyFocus'; focus: LobbyFocus }
-  | { type: 'lobbyOrder'; kind: LobbyOrderKind; state: string; project?: string }
+  | { type: 'hireLobbyist'; id: LobbyistId | null }
+  | { type: 'lobbyBudget'; tier: BudgetTier }
+  | { type: 'lobbyPreset'; preset: LobbyPreset; on: boolean }
+  | { type: 'lobbyTarget'; body: string; on: boolean }
+  | ({ type: 'lobbyOrder' } & Omit<ProjectOrder, 'odds'>)
   | { type: 'quashWarrant'; state: string }
   /** Pay damages a court ordered; `sell` sells shares and possessions to raise what cash won't cover. */
   | { type: 'payJudgment'; index: number; sell?: boolean }
@@ -1191,21 +1198,40 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       (next.legal ??= { suits: [], warrants: [] }).guards = action.on;
       return next;
     }
-    case 'lobbyFocus': {
-      if (!(action.focus in FOCUS) || lobbyFocus(state) === action.focus) return state;
-      return { ...state, lobbyFocus: action.focus };
+    case 'lobbyBudget': {
+      if (!(action.tier in BUDGETS) || !state.lobbyHire || (state.lobbyBudget ?? 'none') === action.tier) return state;
+      return { ...state, lobbyBudget: action.tier };
+    }
+    case 'lobbyPreset': {
+      if (!(action.preset in PRESETS) || (state.lobbyPresets ?? []).includes(action.preset) === action.on) return state;
+      const next = structuredClone(state);
+      setPreset(next, action.preset, action.on);
+      return next;
+    }
+    case 'lobbyTarget': {
+      if (!bodies().includes(action.body) || isTarget(state, action.body) === action.on) return state;
+      return { ...state, lobbyManual: { ...state.lobbyManual, [action.body]: action.on } };
     }
     case 'lobbyOrder': {
-      const o = { kind: action.kind, state: action.state, ...(action.project ? { project: action.project } : {}) };
-      if (orderProblem(state, o)) return state;
+      const o: ProjectOrder = { kind: action.kind, state: action.state, ...(action.project ? { project: action.project } : {}), ...(action.bill ? { bill: action.bill } : {}), ...(action.side ? { side: action.side } : {}) };
+      if (projectProblem(state, o)) return state;
       const next = structuredClone(state);
-      placeOrder(next, o);
+      placeProject(next, o);
       return next;
     }
     case 'hireLobbyist': {
-      if (action.tier === (state.lobbyist ?? null)) return state;
+      if (action.id !== null && !(action.id in LOBBYISTS)) return state;
+      if (action.id === (state.lobbyHire ?? null)) return state;
       const next = structuredClone(state);
-      next.lobbyist = action.tier ?? undefined;
+      if (action.id) {
+        const fresh = !next.lobbyHire;
+        next.lobbyHire = action.id;
+        if (fresh && !next.lobbyPresets && !next.lobbyManual) next.lobbyPresets = ['chartered', 'pending'];
+        next.lobbyBudget ??= 'modest';
+      } else {
+        delete next.lobbyHire;
+        next.lobbyBudget = 'none';
+      }
       return next;
     }
     case 'buyLegislature': {

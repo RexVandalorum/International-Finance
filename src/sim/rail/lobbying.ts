@@ -1,25 +1,14 @@
-import type { Rng } from '../rng';
-import { charteredStates, LOBBY_TIERS, LOBBYIST_NAME, type LobbyTier } from './charters';
+import { charteredStates } from './charters';
+import { lobbyistName } from './lobbyist';
 import { PLAYER } from './control';
-import { offence } from './legal';
-import { CONGRESS, LEGISLATURES } from './politics';
+import { LEGISLATURES } from './politics';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
-import { lobbyTrait } from './traits';
 
 // The lobbyist works on his own. You tell him where to concentrate; he
 // spreads your money across those states, and the more he spends in a state
 // the more friends he has there. Friends get things done without your
 // hearing about it until it is done: kinder laws, friendlier judges, a bond
 // issue voted, a rival's charter lost in committee.
-
-/** Where he concentrates. */
-export type LobbyFocus = 'chartered' | 'considered' | 'neighbors';
-
-export const FOCUS: Record<LobbyFocus, { label: string; blurb: string }> = {
-  chartered: { label: 'Only where I hold charters', blurb: 'Every dollar goes to the states your roads already run in. The deepest friendships, in the fewest places.' },
-  considered: { label: 'Charters held and charters pending', blurb: 'Your states, and every state with a charter before its legislature, yours or a rival\'s.' },
-  neighbors: { label: 'Neighbors, to prepare for expansion', blurb: 'The states next door to yours, where you will want charters later. Friends made early come cheaper.' },
-};
 
 /** States that share a border, for expansion. */
 export const NEIGHBORS: Record<string, string[]> = {
@@ -84,40 +73,9 @@ export function playerStates(state: RailGameState): Set<string> {
   return out;
 }
 
-export function lobbyFocus(state: RailGameState): LobbyFocus {
-  return state.lobbyFocus ?? 'considered';
-}
-
-/** The states he works under a focus. */
-export function focusStates(state: RailGameState, focus: LobbyFocus = lobbyFocus(state)): string[] {
-  const mine = playerStates(state);
-  let out: Set<string>;
-  if (focus === 'chartered') out = mine;
-  else if (focus === 'considered') out = new Set([...mine, ...state.projects.filter((p) => p.stage === 'charter').flatMap((p) => p.states ?? [])]);
-  else out = new Set([...mine].flatMap((s) => NEIGHBORS[s] ?? []).filter((s) => !mine.has(s)));
-  return [...out].filter((s) => LEGISLATURES[s] && s !== CONGRESS).sort();
-}
-
-/** Each state's share of his budget: bigger legislatures take more money to move. */
-export function lobbyShares(state: RailGameState): Map<string, number> {
-  const states = focusStates(state);
-  const total = states.reduce((s, st) => s + LEGISLATURES[st]!.price, 0);
-  return new Map(states.map((st) => [st, total ? LEGISLATURES[st]!.price / total : 0]));
-}
-
-/** Dollars a month he spends in a state. */
-export function lobbySpend(state: RailGameState, stateName: string): number {
-  return state.lobbyist ? Math.round(LOBBY_TIERS[state.lobbyist].monthly * (lobbyShares(state).get(stateName) ?? 0)) : 0;
-}
-
 /** His friends in a state: 0 is none, 1 is a good many, 2 and up is the state house. */
 export function influence(state: RailGameState, stateName: string): number {
   return state.lobbyInfluence?.[stateName] ?? 0;
-}
-
-/** Where influence settles at the present spending. */
-export function steadyInfluence(state: RailGameState, stateName: string): number {
-  return ((lobbySpend(state, stateName) / (LEGISLATURES[stateName]?.price ?? 60_000)) * lobbyTrait(state)) / (1 - INFLUENCE_KEEP);
 }
 
 /** Months left on a gain in a state, or 0. */
@@ -194,40 +152,40 @@ export function gainNow(state: RailGameState, stateName: string, kind: GainKind)
   return left > 0 ? `${left} more months` : null;
 }
 
-function bringOff(state: RailGameState, st: string, kind: GainKind, news: RailNews[]): void {
+export function bringOff(state: RailGameState, st: string, kind: GainKind, news: RailNews[]): void {
   const spec = GAINS[kind];
   const gains = ((state.lobbyGains ??= {})[st] ??= {});
   const { network } = worldOf(state);
   switch (kind) {
     case 'press':
-      news.push({ kind: 'politics', text: `${LOBBYIST_NAME} has been dining with the ${st} editors. Their papers have found other things to write about than you.` });
+      news.push({ kind: 'politics', text: `${lobbyistName(state)} has been dining with the ${st} editors. Their papers have found other things to write about than you.` });
       break;
     case 'aidBonds':
-      news.push({ kind: 'politics', text: `On ${LOBBYIST_NAME}'s advice the ${st} legislature lets the towns vote bigger bonds for new railroads. Your next lines there will be well paid for.` });
+      news.push({ kind: 'politics', text: `On ${lobbyistName(state)}'s advice the ${st} legislature lets the towns vote bigger bonds for new railroads. Your next lines there will be well paid for.` });
       break;
     case 'taxRelief':
-      news.push({ kind: 'politics', text: `The ${st} legislature abates the tax on railroad property for a year. ${LOBBYIST_NAME} sends you the bill for the oysters.` });
+      news.push({ kind: 'politics', text: `The ${st} legislature abates the tax on railroad property for a year. ${lobbyistName(state)} sends you the bill for the oysters.` });
       break;
     case 'rivalDelay':
-      news.push({ kind: 'politics', text: `${LOBBYIST_NAME} has friends on the ${st} railroad committee now. Your rivals' charters there will find it slow going.` });
+      news.push({ kind: 'politics', text: `${lobbyistName(state)} has friends on the ${st} railroad committee now. Your rivals' charters there will find it slow going.` });
       break;
     case 'rightOfWay':
-      news.push({ kind: 'politics', text: `${st} passes a right-of-way act ${LOBBYIST_NAME} had a hand in drafting. Farmers who will not sell can be made to, and new track there comes cheaper.` });
+      news.push({ kind: 'politics', text: `${st} passes a right-of-way act ${lobbyistName(state)} had a hand in drafting. Farmers who will not sell can be made to, and new track there comes cheaper.` });
       break;
     case 'granger': {
       const l = state.legislatures?.[st];
       if (l) l.stalled = spec.months;
-      news.push({ kind: 'politics', text: `The Granger bill in ${st} goes to a committee ${LOBBYIST_NAME} has seen to. It will not come out this year.` });
+      news.push({ kind: 'politics', text: `The Granger bill in ${st} goes to a committee ${lobbyistName(state)} has seen to. It will not come out this year.` });
       return;
     }
     case 'judges':
       (state.judges ??= {})[st] = spec.months;
-      news.push({ kind: 'politics', text: `Two ${st} judges ${LOBBYIST_NAME} helped onto the bench owe you their places. The courts there are friendlier.` });
+      news.push({ kind: 'politics', text: `Two ${st} judges ${lobbyistName(state)} helped onto the bench owe you their places. The courts there are friendlier.` });
       return;
     case 'prosecutor': {
       const w = state.legal!.warrants.find((x) => x.state === st && !x.contempt);
       state.legal!.warrants = state.legal!.warrants.filter((x) => x !== w);
-      news.push({ kind: 'politics', text: `The ${st} prosecutor lets your warrant${w ? ` for ${w.cause}` : ''} drop. ${LOBBYIST_NAME} says only that the man has ambitions.` });
+      news.push({ kind: 'politics', text: `The ${st} prosecutor lets your warrant${w ? ` for ${w.cause}` : ''} drop. ${lobbyistName(state)} says only that the man has ambitions.` });
       return;
     }
     case 'landGrant': {
@@ -242,49 +200,6 @@ function bringOff(state: RailGameState, st: string, kind: GainKind, news: RailNe
       return;
   }
   gains[kind] = spec.months;
-}
-
-/**
- * A month of the lobbyist's own work: his money builds friends in the states
- * of his focus, friends lift the legislature and your charters, and enough of
- * them bring off something bigger. Mutates the state.
- */
-export function lobbyWork(state: RailGameState, tier: LobbyTier, rng: Rng, news: RailNews[]): void {
-  const t = LOBBY_TIERS[tier];
-  const shares = lobbyShares(state);
-  const inf = (state.lobbyInfluence ??= {});
-  // Friends drift away where the money stops.
-  for (const st of Object.keys(inf)) {
-    inf[st] = inf[st]! * INFLUENCE_KEEP;
-    if (inf[st]! < 0.005) delete inf[st];
-  }
-  const pending = state.projects.filter((p) => (p.owner ?? PLAYER) === PLAYER && p.stage === 'charter');
-  for (const [st, w] of shares) {
-    const price = LEGISLATURES[st]!.price;
-    inf[st] = (inf[st] ?? 0) + ((t.monthly * w) / price) * lobbyTrait(state);
-    const l = state.legislatures?.[st];
-    if (l) l.mood = Math.min(1, l.mood + Math.min(0.06, inf[st]! * 0.02 * (60_000 / price)));
-    for (const p of pending) if ((p.states ?? []).includes(st)) p.support = (p.support ?? 0) + (t.lift * Math.min(1, inf[st]!)) / Math.max(1, (p.states ?? []).length);
-    // Something bigger: the cheapest thing he has the friends for and has not yet done.
-    const open = GAIN_ORDER.filter((k) => GAINS[k].needs > 0 && GAINS[k].needs <= inf[st]! && !hasGain(state, st, k) && gainApplies(state, st, k));
-    if (open.length && rng.chance(GAIN_ODDS * Math.min(2, inf[st]! / GAINS[open[0]!].needs))) bringOff(state, st, open[0]!, news);
-  }
-  // The money also has to go somewhere a clerk can see it.
-  if (shares.size && t.risk > 0 && rng.chance(t.risk)) {
-    let r = rng.next();
-    let caught = [...shares.keys()][0]!;
-    for (const [st, w] of shares) {
-      caught = st;
-      if ((r -= w) <= 0) break;
-    }
-    state.notoriety = Math.min(100, state.notoriety + (tier === 'lavish' ? 10 : 5));
-    const l = state.legislatures?.[caught];
-    if (l) l.mood = Math.max(-1, l.mood - 0.15);
-    if (inf[caught]) inf[caught] = inf[caught]! * 0.5;
-    for (const p of pending) if ((p.states ?? []).includes(caught)) p.support = (p.support ?? 0) - 0.2;
-    news.push({ kind: 'scandal', text: `A committee clerk in ${caught} talks: ${LOBBYIST_NAME} has been paying legislators' hotel bills on your account. The opposition makes a speech of it, and some of his friends there go quiet.` });
-    offence(state, rng, news, { states: [caught], severity: 0.2, cause: 'corrupting the legislature' });
-  }
 }
 
 /** Standing gains do their work and run down. Runs whether or not he is still paid. Mutates the state. */

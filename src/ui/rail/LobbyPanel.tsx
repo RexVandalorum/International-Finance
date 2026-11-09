@@ -1,22 +1,15 @@
-import { useState } from 'react';
-import {
-  charterSupport, LOBBY_TIERS, LOBBYIST_NAME, ORDER_ODDS, orderCost, orderProblem, ORDERS, supportWord, type LobbyOrderKind, type LobbyTier,
-} from '../../sim/rail/charters';
-import {
-  FOCUS, focusStates, GAIN_ORDER, gainApplies, gainNow, GAINS, influence, lobbyFocus, lobbySpend, steadyInfluence, type LobbyFocus,
-} from '../../sim/rail/lobbying';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PLAYER } from '../../sim/rail/control';
-import { darkArtProblem, DARK_ARTS } from '../../sim/rail/darkArts';
+import { BILLS, type BillId } from '../../sim/rail/federal';
+import { GAIN_ORDER, gainNow, GAINS, influence } from '../../sim/rail/lobbying';
+import {
+  BUDGET_ORDER, BUDGETS, bodies, budgetOf, debates, hired, isTarget, LOBBYIST_ORDER, LOBBYISTS, lobbyCost, lobbyistName, lobbySpend, PRESET_ORDER,
+  PRESETS, presetBodies, projectCost, projectOdds, projectProblem, PROJECTS, projectsFor, type ProjectKind,
+} from '../../sim/rail/lobbyist';
 import type { Network } from '../../sim/rail/network';
-import { CONGRESS, LEGISLATURES } from '../../sim/rail/politics';
+import { CONGRESS } from '../../sim/rail/politics';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
-import { Swatch } from './RailDetail';
-import { baronColor, type Selection } from './selection';
-
-const STATES = Object.keys(LEGISLATURES).filter((s) => s !== CONGRESS);
-const FOCUSES = Object.keys(FOCUS) as LobbyFocus[];
-const KINDS: LobbyOrderKind[] = ['blockCharter', 'buyJudges', 'stallGranger'];
 
 export const legislatureAnchor = (state: string) => `legis-${state.toLowerCase().replace(/\s+/g, '-')}`;
 
@@ -30,203 +23,209 @@ export function showLegislature(state: string): void {
   el.classList.add('flash');
 }
 
-function StateLink({ state }: { state: string }) {
-  return <button className="link" onClick={() => showLegislature(state)}>{state}</button>;
+/** What the special-projects form is set to: a body, a project, and what it acts on. */
+export interface ProjectForm {
+  body: string;
+  kind: ProjectKind;
+  project?: string;
+  bill?: BillId;
+  side?: 1 | -1;
+  /** Bumped to scroll the form into view. */
+  focus?: number;
 }
 
-/** How many friends he has in a state, in words. */
-function friendsWord(i: number): string {
-  if (i < 0.05) return 'No friends yet';
-  if (i < 0.3) return 'A few friends';
-  if (i < 0.7) return 'Friends on the committees';
-  if (i < 1.2) return 'A good many friends';
-  if (i < 2) return 'The state house listens';
-  return 'He all but runs the state house';
-}
+export const NO_FORM: ProjectForm = { body: '', kind: 'buyJudges' };
 
-/** Your lobbyist: a budget, where he concentrates, and what he brings off in each state on his own. */
-export function LobbyPanel({ network, game, act }: { network: Network; game: RailGameState; act: (a: RailAction) => void }) {
-  const tier = game.lobbyist;
-  const focus = lobbyFocus(game);
-  const worked = focusStates(game);
-  // Every state he works now, or still has friends or results in.
-  const shown = STATES.filter((s) => worked.includes(s) || influence(game, s) > 0.02 || GAIN_ORDER.some((k) => GAINS[k].needs > 0 && gainNow(game, s, k)));
-
-  const [kind, setKind] = useState<LobbyOrderKind>('blockCharter');
-  const firstRival = game.projects.find((p) => p.stage === 'charter' && (p.owner ?? PLAYER) !== PLAYER && p.states?.length);
-  const [where, setWhere] = useState(firstRival?.states?.[0] ?? STATES[0]!);
-  const rivalCharters = game.projects.filter((p) => p.stage === 'charter' && (p.owner ?? PLAYER) !== PLAYER && (p.states ?? []).includes(where));
-  const [project, setProject] = useState('');
-  const pickedProject = rivalCharters.some((p) => p.id === project) ? project : rivalCharters[0]?.id ?? '';
-  const order = { kind, state: where, ...(kind === 'blockCharter' && pickedProject ? { project: pickedProject } : {}) };
-  const problem = orderProblem(game, order);
-  const name = (id: string) => network.cities.get(id)?.name ?? id;
-
+/** The charters and laws before the legislatures and Congress, each opening its special project. */
+export function DebatesPanel({ game, onOpen }: { game: RailGameState; onOpen: (f: ProjectForm) => void }) {
+  const list = debates(game);
   return (
-    <section className="panel lobbyist">
-      <h2>Your lobbyist</h2>
-      <p className="quiet small">
-        {LOBBYIST_NAME} knows every committee room from Albany to Springfield. He works on his own: tell him where to concentrate, and he spreads your money across
-        those states by the size of each legislature. The more he spends in a state, the more friends he makes there, and friends get things done.
-      </p>
-      <div className="tier-buttons" role="radiogroup" aria-label="Lobbyist budget">
-        <button role="radio" aria-checked={!tier} className={!tier ? 'active' : ''} onClick={() => act({ type: 'hireLobbyist', tier: null })}>None</button>
-        {(Object.keys(LOBBY_TIERS) as LobbyTier[]).map((t) => (
-          <button key={t} role="radio" aria-checked={tier === t} className={tier === t ? 'active' : ''} onClick={() => act({ type: 'hireLobbyist', tier: t })}>
-            {LOBBY_TIERS[t].label}<span className="small">{formatDollars(LOBBY_TIERS[t].monthly)} a month</span>
-          </button>
+    <section className="panel debates" aria-labelledby="debates-title">
+      <h2 id="debates-title">Before the legislatures</h2>
+      {list.length === 0 && <p className="quiet small">No charter or law that matters to you is up for debate.</p>}
+      <ul className="plain">
+        {list.map((d, i) => (
+          <li key={i}>
+            <button className="debate" onClick={() => onOpen({ body: d.body, kind: d.project, ...(d.projectId ? { project: d.projectId } : {}), ...(d.bill ? { bill: d.bill, side: BILLS[d.bill].good ? 1 : -1 } : {}), focus: Date.now() })}>
+              <span className="body">{d.body}</span>
+              <span className="what"><strong>{d.title}</strong> <span className="quiet small">{d.detail}</span></span>
+              <span className={`tag ${d.kind}${d.mine ? ' mine' : ''}`}>{d.kind === 'charter' ? (d.mine ? 'your charter' : 'rival charter') : d.kind === 'granger' ? 'rate law' : 'bill'}</span>
+            </button>
+          </li>
         ))}
-      </div>
-      {tier && <p className="small">{LOBBY_TIERS[tier].risk ? `About ${Math.round(LOBBY_TIERS[tier].risk * 100)} months in 100 someone is caught.` : 'Dinners and cigars: nothing anyone could object to.'}</p>}
-
-      <h3>Where he concentrates</h3>
-      <div className="focus-buttons" role="radiogroup" aria-label="Lobbyist focus">
-        {FOCUSES.map((f) => (
-          <button key={f} role="radio" aria-checked={focus === f} className={focus === f ? 'active' : ''} onClick={() => act({ type: 'lobbyFocus', focus: f })}>
-            <strong>{FOCUS[f].label}</strong>
-            <span className="small">{FOCUS[f].blurb}</span>
-          </button>
-        ))}
-      </div>
-      <p className="quiet small">
-        {worked.length ? `${worked.length === 1 ? 'One state' : `${worked.length} states`}: ${worked.join(', ')}.` : 'No states fit that order just now.'}
-        {worked.length > 3 ? ' Spread this thin, he makes friends slowly everywhere.' : ''}
-      </p>
-
-      <h3>What he is doing, state by state</h3>
-      {shown.length === 0 && <p className="quiet small">{tier ? 'Nothing yet.' : 'Hire him to start.'}</p>}
-      <ul className="plain lobby-states">
-        {shown.map((st) => {
-          const inf = influence(game, st);
-          const spend = lobbySpend(game, st);
-          const done = GAIN_ORDER.map((k) => ({ k, now: gainNow(game, st, k) })).filter((x) => x.now);
-          const next = GAIN_ORDER.find((k) => GAINS[k].needs > inf && gainApplies(game, st, k) && !gainNow(game, st, k));
-          const steady = steadyInfluence(game, st);
-          return (
-            <li key={st} className="lobby-state">
-              <div className="project-head">
-                <StateLink state={st} />
-                <span className="quiet small">{spend ? `${formatDollars(spend)} a month` : 'not working it now'}</span>
-              </div>
-              <div className="influence" title={`Influence ${inf.toFixed(2)}`}>
-                <div className="progress" role="meter" aria-label={`Friends in ${st}`} aria-valuemin={0} aria-valuemax={2} aria-valuenow={Math.round(inf * 100) / 100}>
-                  <span style={{ width: `${Math.min(100, (inf / 2) * 100)}%` }} />
-                  {GAIN_ORDER.filter((k) => GAINS[k].needs > 0 && GAINS[k].needs <= 2).map((k) => <i key={k} style={{ left: `${(GAINS[k].needs / 2) * 100}%` }} />)}
-                </div>
-                <span className="small">{friendsWord(inf)}</span>
-              </div>
-              {done.length > 0 ? (
-                <ul className="plain gains">
-                  {done.map(({ k, now }) => <li key={k} className="small" title={GAINS[k].effect}><strong>{GAINS[k].label}.</strong> <span className="quiet">{now}</span></li>)}
-                </ul>
-              ) : <p className="quiet small">Nothing to show yet.</p>}
-              {next && (
-                <p className="quiet small">
-                  Next, with more friends: <span title={GAINS[next].effect}>{GAINS[next].label.toLowerCase()}</span>.
-                  {spend > 0 && steady < GAINS[next].needs ? ' At this spending he will never have enough there.' : ''}
-                </p>
-              )}
-            </li>
-          );
-        })}
       </ul>
-      <details className="small gain-key">
-        <summary>Everything he can bring off</summary>
-        <ul className="plain">
-          {GAIN_ORDER.map((k) => <li key={k}><strong>{GAINS[k].label}</strong>{GAINS[k].needs ? ` (needs ${friendsWord(GAINS[k].needs).toLowerCase()})` : ''}: {GAINS[k].effect}</li>)}
-        </ul>
-      </details>
-
-      <h3>Special instructions</h3>
-      <p className="quiet small">Paid for now, done next month, and riskier than dinners. A better-paid lobbyist has better friends: {tier ? `${Math.round(ORDER_ODDS[tier] * 100)} in 100 come off at his present budget` : 'hire him first'}.</p>
-      <div className="lobby-order">
-        <select aria-label="Instruction" value={kind} onChange={(e) => setKind(e.target.value as LobbyOrderKind)}>
-          {KINDS.map((k) => <option key={k} value={k}>{ORDERS[k].label}</option>)}
-        </select>
-        <select aria-label="State" value={where} onChange={(e) => setWhere(e.target.value)}>
-          {STATES.map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
-        {kind === 'blockCharter' && (
-          rivalCharters.length ? (
-            <select aria-label="Charter" value={pickedProject} onChange={(e) => setProject(e.target.value)}>
-              {rivalCharters.map((p) => <option key={p.id} value={p.id}>{network.railroads.get(p.railroad)?.short}: {name(p.from)} to {name(p.to)}</option>)}
-            </select>
-          ) : <span className="quiet small">No rival charter is before {where}.</span>
-        )}
-        <button className="secondary" disabled={!!problem} title={problem ?? undefined} onClick={() => act({ type: 'lobbyOrder', ...order })}>
-          Do it ({formatDollars(orderCost(order))})
-        </button>
-        {problem && <span className="quiet small">{problem}</span>}
-      </div>
-      <p className="quiet small">
-        {kind === 'blockCharter' && 'He buys enough members to turn the vote against the charter.'}
-        {kind === 'buyJudges' && 'For two years no warrant can be sworn out against you there, and your shareholders lose their suits.'}
-        {kind === 'stallGranger' && 'The Granger bill stays in committee for a year, however the farmers feel.'}
-        {` If it comes out, notoriety +${ORDERS[kind].notoriety} and maybe a warrant.`}
-      </p>
-      {(game.lobbyOrders?.length ?? 0) > 0 && (
-        <ul className="plain small">
-          {game.lobbyOrders!.map((o, i) => <li key={i}>Under way: {ORDERS[o.kind].label.toLowerCase()} in {o.state}.</li>)}
-        </ul>
-      )}
-      {Object.keys(game.judges ?? {}).length > 0 && (
-        <p className="small">Your judges: {Object.entries(game.judges!).map(([s, m]) => `${s} for ${m} more months`).join('; ')}.</p>
-      )}
     </section>
   );
 }
 
-/** Every charter before a legislature, yours and your rivals', with ways to help or hinder it. */
-export function ChartersPanel({ network, game, act, onSelect }: { network: Network; game: RailGameState; act: (a: RailAction) => void; onSelect: (s: Selection) => void }) {
-  const pending = game.projects.filter((p) => p.stage === 'charter');
+/** Your lobbyist: who, his budget, where he works, and the errands you pay him for. */
+export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picking }: {
+  network: Network; game: RailGameState; act: (a: RailAction) => void;
+  form: ProjectForm; setForm: (f: ProjectForm) => void; onPickMap: () => void; picking: boolean;
+}) {
+  const l = hired(game);
+  const tier = budgetOf(game);
+  const presets = game.lobbyPresets ?? [];
+  const who = lobbyistName(game);
   const name = (id: string) => network.cities.get(id)?.name ?? id;
-  const worked = focusStates(game);
+
+  // Once a man is hired, show only him until you ask to see the others.
+  const [choosing, setChoosing] = useState(false);
+  const projectsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (form.focus) projectsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [form.focus]);
+
+  const body = form.body || bodies()[0]!;
+  const kinds = projectsFor(body);
+  const kind = kinds.includes(form.kind) ? form.kind : kinds[0]!;
+  const spec = PROJECTS[kind];
+  const charters = game.projects.filter((p) => p.stage === 'charter' && (p.states ?? []).includes(body) && (spec.needs === 'ownCharter' ? (p.owner ?? PLAYER) === PLAYER : (p.owner ?? PLAYER) !== PLAYER));
+  const project = spec.needs === 'ownCharter' || spec.needs === 'rivalCharter' ? (charters.some((p) => p.id === form.project) ? form.project : charters[0]?.id) : undefined;
+  const bills = game.federal?.bills ?? [];
+  const bill = spec.needs === 'bill' ? (bills.some((b) => b.id === form.bill) ? form.bill : bills[0]?.id) : undefined;
+  const side = form.side ?? (bill && !BILLS[bill].good ? -1 : 1);
+  const order = { kind, state: body, ...(project ? { project } : {}), ...(bill ? { bill, side } : {}) };
+  const problem = projectProblem(game, order);
+  const set = (f: Partial<ProjectForm>) => setForm({ ...form, body, kind, ...f, focus: undefined });
+
   return (
-    <section className="panel charters" aria-labelledby="charters-title">
-      <h2 id="charters-title">Charters up for a vote</h2>
-      {pending.length === 0 && <p className="quiet small">No charter is before any legislature.</p>}
-      <ul className="plain">
-        {pending.map((p) => {
-          const rr = network.railroads.get(p.railroad);
-          const mine = (p.owner ?? PLAYER) === PLAYER;
-          const baron = network.scenario.barons.find((b) => b.id === p.owner);
-          const s = charterSupport(game, p);
+    <section className="panel lobbyist">
+      <h2>Your lobbyist</h2>
+      {!l && <p className="quiet small">Hire a man to work the capitols for you. His salary is his own; his budget is what he spends on the members.</p>}
+      <div className="lobbyist-roster" role="radiogroup" aria-label="Hire a lobbyist">
+        {LOBBYIST_ORDER.filter((id) => !l || choosing || id === game.lobbyHire).map((id) => {
+          const x = LOBBYISTS[id];
+          const on = game.lobbyHire === id;
           return (
-            <li key={p.id} className="charter-item">
-              <div className="project-head">
-                <span>
-                  <Swatch color={baronColor(network, p.owner ?? 'player')} />
-                  <button className="link" onClick={() => onSelect({ kind: 'railroad', id: p.railroad })}>{rr?.short ?? p.railroad}</button>
-                  {' '}{name(p.from)} to {name(p.to)}
-                </span>
-                <span className="quiet small">{mine ? 'yours' : baron?.name ?? 'a rival'}</span>
-              </div>
-              <p className="small">
-                Before {(p.states ?? []).map((st, i) => <span key={st}>{i ? ', ' : ''}<StateLink state={st} /></span>)}.
-                {' '}Vote in {p.monthsLeft} month{p.monthsLeft === 1 ? '' : 's'}: <span className={(mine ? s < 0 : s >= 0) ? 'down' : ''}>{supportWord(s)}</span>.
-                {p.blocked?.length ? ` Your lobbyist has bought votes against it in ${p.blocked.join(', ')}.` : ''}
-              </p>
-              <div className="pool-actions">
-                {mine && (p.states ?? []).some((st) => !worked.includes(st)) && (
-                  <button className="link small" onClick={() => act({ type: 'lobbyFocus', focus: 'considered' })}>Have your lobbyist work the charter states</button>
-                )}
-                {mine && game.lobbyist && (p.states ?? []).every((st) => worked.includes(st)) && <span className="quiet small">{LOBBYIST_NAME} is working the votes.</span>}
-                {!mine && (p.states ?? []).map((st) => (
-                    <button key={st} className="link small" disabled={!!orderProblem(game, { kind: 'blockCharter', state: st, project: p.id })} title={orderProblem(game, { kind: 'blockCharter', state: st, project: p.id }) ?? undefined}
-                        onClick={() => act({ type: 'lobbyOrder', kind: 'blockCharter', state: st, project: p.id })}>
-                        Lobby against it in {st} ({formatDollars(orderCost({ kind: 'blockCharter', state: st }))})
-                      </button>
-                ))}
-                {!mine && (
-                  <button className="link small danger" disabled={!!darkArtProblem(game, { type: 'bribe', project: p.id })} onClick={() => act({ type: 'bribe', project: p.id })}>
-                    Bribe them to vote it down ({formatDollars(DARK_ARTS.bribeBlock.cash)}, notoriety +{DARK_ARTS.bribeBlock.notoriety})
-                  </button>
-                )}
-              </div>
-            </li>
+            <button key={id} role="radio" aria-checked={on} className={on ? 'active' : ''} onClick={() => { if (!on) { act({ type: 'hireLobbyist', id }); setChoosing(false); } }}>
+              <span className="who"><strong>{x.name}</strong> <span className="small">{x.title}</span></span>
+              <span className="pay small">{formatDollars(x.salary)} a month</span>
+              <span className="small blurb">{x.blurb}</span>
+              <span className="skills small">
+                <span title="How far his money goes in the state houses">State houses {stars(x.reach)}</span>
+                <span title="How far his money goes in Congress">Congress {stars(x.congress)}</span>
+                <span title="Odds on special projects">Fixer {stars(x.fixer)}</span>
+                <span title="How seldom he is caught">Discretion {stars(1.8 - x.exposure + 0.2)}</span>
+              </span>
+              <span className="small network">{x.agents} agents{x.network.length ? `, strongest in ${x.network.join(', ')}` : ', no favorite capitol'}</span>
+            </button>
           );
         })}
-      </ul>
+      </div>
+      {l && <p className="small">{l.name} costs {formatDollars(lobbyCost(game))} a month: {formatDollars(l.salary)} salary and {formatDollars(BUDGETS[tier].monthly)} to spend. <button className="link small" onClick={() => setChoosing(!choosing)}>{choosing ? 'Keep him' : 'See other lobbyists'}</button> · <button className="link small" onClick={() => act({ type: 'hireLobbyist', id: null })}>Let him go</button></p>}
+
+      <h3>Monthly spending</h3>
+      <div className="tier-buttons five" role="radiogroup" aria-label="Lobbyist budget">
+        {BUDGET_ORDER.map((t) => (
+          <button key={t} role="radio" aria-checked={tier === t} disabled={!l} className={tier === t ? 'active' : ''} onClick={() => act({ type: 'lobbyBudget', tier: t })}>
+            {BUDGETS[t].label}<span className="small">{BUDGETS[t].monthly ? `${formatDollars(BUDGETS[t].monthly)} a month` : '$0'}</span>
+          </button>
+        ))}
+      </div>
+      <p className="quiet small">Special projects are paid for separately. {BUDGETS[tier].risk ? `At this spending, about ${Math.round(BUDGETS[tier].risk * (l?.exposure ?? 1) * 100)} months in 100 someone talks.` : 'Dinners and cigars: nothing anyone could object to.'}</p>
+
+      <h3>Where he works</h3>
+      <p className="small">{who} will focus his actions on the following state and national governments:</p>
+      <div className="tier-buttons presets" role="group" aria-label="Broad selections">
+        {PRESET_ORDER.map((p) => {
+          const on = presets.includes(p);
+          return (
+            <button key={p} aria-pressed={on} className={on ? 'active' : ''} title={`${PRESETS[p].blurb}: ${presetBodies(game, p).join(', ') || 'none just now'}`} onClick={() => act({ type: 'lobbyPreset', preset: p, on: !on })}>
+              {PRESETS[p].label}
+            </button>
+          );
+        })}
+      </div>
+      <div className="body-checks">
+        {bodies().map((b) => {
+          const on = isTarget(game, b);
+          const spend = lobbySpend(game, b);
+          const inf = influence(game, b);
+          return (
+            <label key={b} className={`check${on ? ' on' : ''}`} title={on && spend ? `${formatDollars(spend)} a month` : undefined}>
+              <input type="checkbox" checked={on} onChange={(e) => act({ type: 'lobbyTarget', body: b, on: e.target.checked })} />
+              <span>{b}</span>
+              {inf > 0.02 && <span className="friends" aria-label={`Friends: ${Math.round(inf * 50)}%`}><span style={{ width: `${Math.min(100, inf * 50)}%` }} /></span>}
+            </label>
+          );
+        })}
+      </div>
+      <Results game={game} />
+
+      <div ref={projectsRef} className="special-projects">
+        <h3>Special projects</h3>
+        <p className="quiet small">Paid for now and done next month, on top of his budget. {l ? `${l.name}'s odds depend on his skill, his budget and his friends there.` : 'Hire a lobbyist first.'}</p>
+        <div className="lobby-order">
+          <select aria-label="Where" value={body} onChange={(e) => set({ body: e.target.value, project: undefined })}>
+            {bodies().map((b) => <option key={b} value={b}>{b}</option>)}
+          </select>
+          <button className={`secondary small${picking ? ' active' : ''}`} onClick={onPickMap}>{picking ? 'Click a city on the map…' : 'Pick on the map'}</button>
+        </div>
+        <div className="project-kinds" role="radiogroup" aria-label="Project">
+          {kinds.map((k) => {
+            const p = projectProblem(game, { kind: k, state: body, ...(k === kind ? order : {}) });
+            return (
+              <button key={k} role="radio" aria-checked={k === kind} className={`${k === kind ? 'active' : ''}${p && k !== kind ? ' unavailable' : ''}`} onClick={() => set({ kind: k, project: undefined })}>
+                {PROJECTS[k].label}
+              </button>
+            );
+          })}
+        </div>
+        <p className="small">{spec.blurb}</p>
+        {(spec.needs === 'ownCharter' || spec.needs === 'rivalCharter') && (
+          charters.length ? (
+            <select aria-label="Charter" value={project} onChange={(e) => set({ project: e.target.value })}>
+              {charters.map((p) => <option key={p.id} value={p.id}>{network.railroads.get(p.railroad)?.short}: {name(p.from)} to {name(p.to)}</option>)}
+            </select>
+          ) : <p className="quiet small">No {spec.needs === 'ownCharter' ? 'charter of yours' : 'rival charter'} is before {body}.</p>
+        )}
+        {spec.needs === 'bill' && (
+          bills.length ? (
+            <div className="lobby-order">
+              <select aria-label="Bill" value={bill} onChange={(e) => set({ bill: e.target.value as BillId, side: undefined })}>
+                {bills.map((b) => <option key={b.id} value={b.id}>{BILLS[b.id].title}</option>)}
+              </select>
+              <div className="segmented" role="radiogroup" aria-label="Which way">
+                <button role="radio" aria-checked={side === 1} className={side === 1 ? 'active' : ''} onClick={() => set({ side: 1 })}>For it</button>
+                <button role="radio" aria-checked={side === -1} className={side === -1 ? 'active' : ''} onClick={() => set({ side: -1 })}>Against it</button>
+              </div>
+            </div>
+          ) : <p className="quiet small">No bill is before Congress.</p>
+        )}
+        <div className="lobby-order">
+          <button className="primary small" disabled={!!problem} onClick={() => act({ type: 'lobbyOrder', ...order })}>
+            Do it ({formatDollars(projectCost(order))})
+          </button>
+          <span className="quiet small">{problem ?? `${Math.round(projectOdds(game, order) * 100)} in 100 it comes off. If it comes out, notoriety +${spec.notoriety} and maybe a warrant.`}</span>
+        </div>
+        {(game.lobbyOrders?.length ?? 0) > 0 && (
+          <ul className="plain small under-way">
+            {game.lobbyOrders!.map((o, i) => <li key={i}>Under way: {PROJECTS[o.kind]?.label.toLowerCase()} in {o.state}{o.bill ? ` (${BILLS[o.bill].title.toLowerCase()})` : ''}.</li>)}
+          </ul>
+        )}
+      </div>
     </section>
+  );
+}
+
+function stars(x: number): string {
+  const n = Math.max(1, Math.min(5, Math.round((x - 0.3) * 3)));
+  return '●'.repeat(n) + '○'.repeat(5 - n);
+}
+
+/** What his friends have brought off, a line a state. */
+function Results({ game }: { game: RailGameState }) {
+  const rows = bodies().filter((b) => b !== CONGRESS).map((b) => ({ b, done: GAIN_ORDER.filter((k) => GAINS[k].needs > 0).map((k) => ({ k, now: gainNow(game, b, k) })).filter((x) => x.now) })).filter((r) => r.done.length);
+  if (!rows.length) return null;
+  return (
+    <div className="lobby-results">
+      <h4>What his friends have done</h4>
+      <ul className="plain small">
+        {rows.map((r) => (
+          <li key={r.b}><strong>{r.b}:</strong> {r.done.map((d) => <span key={d.k} title={GAINS[d.k].effect}>{GAINS[d.k].label.toLowerCase()} ({d.now})</span>).reduce<ReactNode[]>((a, x, i) => (i ? [...a, '; ', x] : [x]), [])}</li>
+        ))}
+      </ul>
+    </div>
   );
 }

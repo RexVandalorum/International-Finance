@@ -3,7 +3,7 @@ import { Rng } from '../rng';
 import { exploits, playerRank, standings } from './ending';
 import { BILLS, federalMonth, federalProblem, MOVES } from './federal';
 import { arrestChance, judgmentDue, legalMonth, offence, payProblem, CONTEMPT_FINE, PAY_MONTHS } from './legal';
-import { focusStates, GAINS, gainsMonth, influence, lobbyWork, NEIGHBORS, playerStates, rightOfWayFactor } from './lobbying';
+import { rightOfWayFactor } from './lobbying';
 import { newRailGame, railStep, type RailGameState, type RailNews } from './railGame';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { PLAYER } from './control';
@@ -88,42 +88,7 @@ describe('lawsuits', () => {
   });
 });
 
-describe('the lobbyist on his own', () => {
-  it('has three focus orders over the right states', () => {
-    const g = game();
-    const mine = playerStates(g);
-    expect(mine.size).toBeGreaterThan(0);
-    expect(focusStates(g, 'chartered').every((s) => mine.has(s))).toBe(true);
-    const neighbors = focusStates(g, 'neighbors');
-    expect(neighbors.every((s) => !mine.has(s) && [...mine].some((m) => NEIGHBORS[m]?.includes(s)))).toBe(true);
-    expect(focusStates(g, 'considered').length).toBeGreaterThanOrEqual(focusStates(g, 'chartered').length);
-    const f = railStep(g, { type: 'lobbyFocus', focus: 'neighbors' });
-    expect(focusStates(f)).toEqual(neighbors);
-  });
-
-  it('can bring off at least eight kinds of thing', () => {
-    expect(Object.keys(GAINS).length).toBeGreaterThanOrEqual(8);
-  });
-
-  it('builds friends where he spends, and more of them where he concentrates', () => {
-    const run = (focus: 'chartered' | 'considered') => {
-      let g = railStep(game(), { type: 'hireLobbyist', tier: 'lavish' });
-      g = railStep(g, { type: 'lobbyFocus', focus });
-      const rng = new Rng(3);
-      for (let i = 0; i < 24; i++) {
-        lobbyWork(g, 'lavish', rng, []);
-        gainsMonth(g);
-      }
-      return g;
-    };
-    const narrow = run('chartered');
-    const st = focusStates(narrow)[0]!;
-    expect(influence(narrow, st)).toBeGreaterThan(0.1);
-    // Two years of lavish spending brings off something beyond warming the house.
-    const anything = Object.values(narrow.lobbyGains ?? {}).some((g) => Object.keys(g).length > 0) || Object.keys(narrow.judges ?? {}).length > 0 || Object.keys(narrow.landGrants ?? {}).length > 0;
-    expect(anything).toBe(true);
-  });
-
+describe('the laws a lobbyist can win', () => {
   it('a right-of-way act cuts the cost of new track', () => {
     const g = game();
     g.lobbyGains = { Ohio: { rightOfWay: 5 } };
