@@ -1,4 +1,5 @@
-import { charterTrait, lobbyTrait } from './traits';
+import { charterTrait } from './traits';
+import { lobbyWork } from './lobbying';
 import type { Rng } from '../rng';
 import type { Project } from './building';
 import { PLAYER } from './control';
@@ -214,16 +215,6 @@ export const LOBBY_TIERS: Record<LobbyTier, { label: string; monthly: number; li
 
 export const LOBBYIST_NAME = 'Sam Ward';
 
-/** How hard the lobbyist works a state: the share of his budget it gets. */
-export type LobbyPriority = 'high' | 'normal' | 'low';
-export const PRIORITY_WEIGHT: Record<LobbyPriority, number> = { high: 3, normal: 2, low: 1 };
-export const PRIORITY_LABEL: Record<LobbyPriority, string> = { high: 'First call', normal: 'Steady', low: 'When he can' };
-
-export interface LobbyTarget {
-  state: string;
-  priority: LobbyPriority;
-}
-
 /** Special errands, paid for up front and carried out the next month. */
 export type LobbyOrderKind = 'blockCharter' | 'buyJudges' | 'stallGranger';
 
@@ -248,25 +239,6 @@ export const JUDGE_MONTHS = 24;
 export const STALL_MONTHS = 12;
 /** A charter the lobbyist bought votes against loses this much support. */
 export const BLOCK_OPPOSITION = 0.6;
-
-/** The states he works, and how hard: what you set, or else the states your pending charters need. */
-export function lobbyTargets(state: RailGameState): LobbyTarget[] {
-  if (state.lobbyPlan) return state.lobbyPlan.filter((t) => LEGISLATURES[t.state]);
-  const pending = state.projects.filter((p) => (p.owner ?? PLAYER) === PLAYER && p.stage === 'charter');
-  return [...new Set(pending.flatMap((p) => p.states ?? []))].map((s) => ({ state: s, priority: 'normal' as const }));
-}
-
-/** Each target's share of the budget, from 0 to 1. */
-export function lobbyShares(state: RailGameState): Map<string, number> {
-  const targets = lobbyTargets(state).filter((t) => !warrantIn(state, t.state));
-  const total = targets.reduce((s, t) => s + PRIORITY_WEIGHT[t.priority], 0);
-  return new Map(targets.map((t) => [t.state, total ? PRIORITY_WEIGHT[t.priority] / total : 0]));
-}
-
-/** How much a month of his money lifts a state's mood. Big legislatures cost more to move. */
-export function moodLift(tier: LobbyTier, share: number, stateName: string): number {
-  return LOBBY_TIERS[tier].lift * share * 0.5 * (60_000 / (LEGISLATURES[stateName]?.price ?? 60_000));
-}
 
 export function orderCost(o: { kind: LobbyOrderKind; state: string }): number {
   return Math.round(((LEGISLATURES[o.state]?.price ?? 50_000) * ORDERS[o.kind].share) / 1000) * 1000;
@@ -302,7 +274,7 @@ export function placeOrder(state: RailGameState, o: { kind: LobbyOrderKind; stat
   (state.lobbyOrders ??= []).push({ ...o, odds: ORDER_ODDS[state.lobbyist!] });
 }
 
-/** The lobbyist spends his budget across the states you gave him, runs his errands, and now and then is caught at it. Mutates the state. */
+/** The lobbyist is paid, works the states of his focus, and runs his errands. Mutates the state. */
 export function lobbyistMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
   runOrders(state, rng, news);
   const tier = state.lobbyist;
@@ -314,30 +286,7 @@ export function lobbyistMonth(state: RailGameState, rng: Rng, news: RailNews[]):
     return;
   }
   state.cash -= t.monthly;
-  const shares = lobbyShares(state);
-  for (const [st, w] of shares) {
-    const l = state.legislatures?.[st];
-    if (l) l.mood = Math.min(1, l.mood + moodLift(tier, w, st) * lobbyTrait(state));
-  }
-  const pending = state.projects.filter((p) => (p.owner ?? PLAYER) === PLAYER && p.stage === 'charter');
-  for (const p of pending) {
-    const w = (p.states ?? []).reduce((s, st) => s + (shares.get(st) ?? 0), 0);
-    p.support = (p.support ?? 0) + t.lift * Math.min(1, w) * lobbyTrait(state);
-  }
-  if (shares.size && t.risk > 0 && rng.chance(t.risk)) {
-    let r = rng.next();
-    let caught = [...shares.keys()][0]!;
-    for (const [st, w] of shares) {
-      caught = st;
-      if ((r -= w) <= 0) break;
-    }
-    state.notoriety = Math.min(100, state.notoriety + (tier === 'lavish' ? 10 : 5));
-    const l = state.legislatures?.[caught];
-    if (l) l.mood = Math.max(-1, l.mood - 0.15);
-    for (const p of pending) if ((p.states ?? []).includes(caught)) p.support = (p.support ?? 0) - 0.2;
-    news.push({ kind: 'scandal', text: `A committee clerk in ${caught} talks: ${LOBBYIST_NAME} has been paying legislators' hotel bills on your account. The opposition makes a speech of it.` });
-    offence(state, rng, news, { states: [caught], severity: 0.2, cause: 'corrupting the legislature' });
-  }
+  lobbyWork(state, tier, rng, news);
 }
 
 function runOrders(state: RailGameState, rng: Rng, news: RailNews[]): void {

@@ -1,0 +1,92 @@
+import { controlledBy, PLAYER } from './control';
+import { BILL_ORDER, BILLS, passed } from './federal';
+import { routeMiles } from './network';
+import { ITEMS, type ItemId } from './personal';
+import { railNetWorth, worldOf, type RailGameState } from './railGame';
+import { baronActive } from './rivals';
+
+// When the scenario's last month is out, the papers sum up your career and
+// set it against the other barons'. You may play on if you like.
+
+export interface Standing {
+  id: string;
+  name: string;
+  worth: number;
+  miles: number;
+  roads: number;
+  player: boolean;
+  /** Left the game before the end: dead, retired or ruined. */
+  gone?: boolean;
+}
+
+/** A baron's fortune: ready money and his shares at the market. */
+export function baronWorth(state: RailGameState, baronId: string): number {
+  let worth = state.baronCash[baronId] ?? 0;
+  for (const c of Object.values(state.companies)) worth += (c.stakes?.[baronId] ?? 0) * c.price;
+  return Math.round(worth);
+}
+
+/** Everyone in the game, richest first. */
+export function standings(state: RailGameState): Standing[] {
+  const { network, scenario } = worldOf(state);
+  const miles = (who: string) => controlledBy(state, who).reduce((s, id) => s + routeMiles(network.railroads.get(id)!), 0);
+  const out: Standing[] = [
+    { id: PLAYER, name: state.player?.name ?? 'You', worth: Math.round(railNetWorth(state)), miles: miles(PLAYER), roads: controlledBy(state, PLAYER).length, player: true },
+  ];
+  for (const b of scenario.barons) {
+    if (b.id === state.playingAs) continue;
+    if (b.arrives && state.year < b.arrives) continue;
+    out.push({ id: b.id, name: b.name, worth: baronWorth(state, b.id), miles: miles(b.id), roads: controlledBy(state, b.id).length, player: false, ...(baronActive(state, b) ? {} : { gone: true }) });
+  }
+  return out.sort((a, b) => b.worth - a.worth);
+}
+
+/** Your place among the barons, from 1. */
+export function playerRank(state: RailGameState): number {
+  return standings(state).findIndex((s) => s.player) + 1;
+}
+
+/** The lines of your career, for the summing up. */
+export function exploits(state: RailGameState): { label: string; value: string }[] {
+  const { network, scenario } = worldOf(state);
+  const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+  const start = state.worthHistory[0] ?? scenario.startingCash;
+  const now = railNetWorth(state);
+  const peak = Math.max(now, ...state.worthHistory);
+  const mine = controlledBy(state, PLAYER);
+  const miles = mine.reduce((s, id) => s + routeMiles(network.railroads.get(id)!), 0);
+  const invested = mine.reduce((s, id) => s + (state.companies[id]?.invested ?? 0), 0);
+  const p = state.personal;
+  const owned = Object.keys(p?.owned ?? {}) as ItemId[];
+  const laws = BILL_ORDER.filter((id) => passed(state, id));
+  const out: { label: string; value: string }[] = [
+    { label: 'Fortune', value: `${money(now)}, from ${money(start)}${now >= start ? ` (${(now / Math.max(1, start)).toFixed(1)} times over)` : ''}` },
+    { label: 'At its height', value: money(peak) },
+    { label: 'Railroads you control', value: mine.length ? `${mine.map((id) => network.railroads.get(id)?.short ?? id).join(', ')}: ${miles.toLocaleString('en-US')} miles` : 'None' },
+    { label: 'Spent on new track', value: money(invested) },
+    { label: 'Name in the papers', value: state.notoriety >= 60 ? 'Infamous' : state.notoriety >= 30 ? 'Notorious' : state.notoriety >= 10 ? 'Talked about' : 'Respected' },
+  ];
+  if (p) out.push({ label: 'Society', value: `Standing ${Math.round(p.standing)} of 100${p.spouse ? `, married to ${p.spouse.name}` : ''}${p.children.length ? `, ${p.children.length} child${p.children.length === 1 ? '' : 'ren'}` : ''}` });
+  if (owned.length) out.push({ label: 'Possessions', value: owned.map((id) => ITEMS[id].label.replace(/^(A|An) /, '').toLowerCase()).join(', ') });
+  const legal = state.legal;
+  const troubles = [
+    legal?.arrests ? `arrested ${legal.arrests === 1 ? 'once' : `${legal.arrests} times`}` : '',
+    (state.pastShells?.length ?? 0) > 0 ? `${state.pastShells!.length} construction compan${state.pastShells!.length === 1 ? 'y' : 'ies'} exposed` : '',
+    legal?.warrants.length ? `${legal.warrants.length} warrant${legal.warrants.length === 1 ? '' : 's'} still out` : '',
+    legal?.judgments?.length ? `${legal.judgments.length} judgment${legal.judgments.length === 1 ? '' : 's'} unpaid` : '',
+  ].filter(Boolean);
+  out.push({ label: 'With the law', value: troubles.length ? troubles.join('; ') : 'Never troubled' });
+  if (laws.length) out.push({ label: 'Acts of Congress', value: laws.map((id) => BILLS[id].title.toLowerCase()).join('; ') });
+  return out;
+}
+
+/** The headline the papers give your career. */
+export function verdict(state: RailGameState): string {
+  if (state.shot) return 'Shot dead by a man he ruined';
+  const rank = playerRank(state);
+  const n = standings(state).length;
+  if (rank === 1) return 'The greatest railroad baron of the age';
+  if (rank <= 3) return 'One of the great railroad fortunes';
+  if (rank <= Math.ceil(n / 2)) return 'A rich man, if not the richest';
+  return 'Outplayed by sharper men';
+}

@@ -3,7 +3,7 @@ import { findRoute, routeMiles } from '../../sim/rail/network';
 import { MONTH_NAMES, navigationOpen, networkFor, newRailGame, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { formatDate, formatDollars } from '../format';
 import { ClockControls, urgentNews, useClock } from './Clock';
-import { GUARDS_MONTHLY, quashCost, quashProblem, shotChance } from '../../sim/rail/legal';
+import { arrestChance, CONTEMPT_FINE, GUARDS_MONTHLY, judgmentDue, payProblem, quashCost, quashProblem, saleableAssets, shotChance, suitWinChance } from '../../sim/rail/legal';
 import { ChartersPanel, LobbyPanel } from './LobbyPanel';
 import { Sparkline } from '../Sparkline';
 import { RailDetail, Swatch } from './RailDetail';
@@ -17,6 +17,7 @@ import { ShareList } from './ShareList';
 import { HirePrompt } from './HirePrompt';
 import { Biographies, GameMenu } from './GameMenu';
 import { NewGame } from './NewGame';
+import { EndGame } from './EndGame';
 import { PersonalPanel } from './PersonalPanel';
 import { ResizeHandle, usePanelWidth } from './PanelResize';
 import { EventPicture, loadPicturesOn, markPictured, picturedTurn, savePicturesOn, type Picture } from './EventPicture';
@@ -174,6 +175,9 @@ export function RailApp() {
   const bubble = (d: Drawer) => (drawer !== d && seen[d] !== turn ? alertCount(game.news, d, alertPrefs) : 0);
   const select = (s: Selection) => setSelection(s);
   const [bios, setBios] = useState(false);
+  /** The summing up, shown once when the scenario ends and again on request. */
+  const [endShown, setEndShown] = useState<number | null>(null);
+  const ending = game.finished && endShown !== game.worthHistory.length;
   /** Choosing who to play: at the first visit, or from the Game menu. */
   const [setup, setSetup] = useState<'first' | 'menu' | null>(() => (hadSave ? null : 'first'));
   /** A new or loaded game: forget the old one's selection and the roads it had won. */
@@ -232,7 +236,10 @@ export function RailApp() {
           <div><dt>Business</dt><dd>{businessWord(game)}</dd></div>
         </dl>
         {game.finished ? (
-          <button className="primary" onClick={() => setSetup('menu')}>Start a new game</button>
+          <div className="end-buttons">
+            <button className="secondary" onClick={() => setEndShown(null)}>The summing up</button>
+            <button className="primary" onClick={() => setSetup('menu')}>Start a new game</button>
+          </div>
         ) : (
           <ClockControls clock={clock} onEndMonth={endMonth} />
         )}
@@ -253,6 +260,12 @@ export function RailApp() {
       </div>
       {pictures.length > 0 && <EventPicture pictures={pictures} onNext={() => setPictures((q) => q.slice(1))} resumeSpeed={resumeSpeed} onResume={() => { setPictures([]); clock.play(resumeSpeed as typeof clock.speed); }} picturesOn={picturesOn} setPicturesOn={setPicturesOn} />}
       {bios && <Biographies network={network} onClose={() => setBios(false)} />}
+      {ending && !setup && (
+        <EndGame network={network} game={game}
+          onPlayOn={() => { setEndShown(null); setGame((g) => railStep(g, { type: 'playOn' })); }}
+          onNew={() => { setEndShown(game.worthHistory.length); setSetup('menu'); }}
+          onClose={() => setEndShown(game.worthHistory.length)} />
+      )}
       {setup && (
         <NewGame scenario={baseNetwork.scenario} onCancel={setup === 'menu' ? () => setSetup(null) : undefined}
           onStart={(o) => { replaceGame(newRailGame(SCENARIO_ID, Math.floor(Math.random() * 2 ** 32), o)); setSetup(null); }} />
@@ -536,14 +549,51 @@ function LegalPanel({ network, game, act }: { network: ReturnType<typeof worldOf
   return (
     <section className="panel legal">
       <h2>The law</h2>
-      {!l?.warrants.length && !l?.suits.length && <p className="quiet small">No suits and no warrants. When a scheme comes out, shareholders sue, and a prosecutor may swear out a warrant in any state where your friends cannot protect you, sooner where a rival owns the judges.</p>}
+      {(l?.judgments?.length ?? 0) > 0 && (
+        <ul className="plain judgments">
+          {l!.judgments!.map((j, i) => {
+            const short = network.railroads.get(j.railroad)?.short ?? j.railroad;
+            const due = judgmentDue(j);
+            const short_ = game.cash < due;
+            return (
+              <li key={i} className={j.contempt ? 'contempt' : ''}>
+                <div>
+                  <strong>{j.contempt ? 'In contempt' : 'Judgment'} in {j.state}</strong>{' '}
+                  <span className="quiet small">
+                    {short} shareholders, {formatDollars(due)}{j.contempt ? ` with a ${Math.round(CONTEMPT_FINE * 100)}% fine` : ''} for {j.cause}
+                    {j.contempt ? '' : `; ${j.months} month${j.months === 1 ? '' : 's'} left to pay`}
+                  </span>
+                </div>
+                <p className={`small ${j.contempt ? 'down' : 'quiet'}`}>
+                  {j.contempt
+                    ? `A bench warrant is out. Each month there is about a ${Math.round(arrestChance(game) * 100)} in 100 chance the sheriff arrests you, and the court sells what it must.`
+                    : short_
+                      ? `You have ${formatDollars(Math.max(0, game.cash))} in cash. Sell shares or possessions to raise the rest, or the court holds you in contempt.`
+                      : 'Pay before the time runs out, or the court holds you in contempt.'}
+                </p>
+                <div className="pool-actions">
+                  {!short_ && <button className="secondary" onClick={() => act({ type: 'payJudgment', index: i })}>Pay {formatDollars(due)}</button>}
+                  {short_ && (
+                    <button className="secondary" disabled={!!payProblem(game, i, true)} title={payProblem(game, i, true) ?? undefined} onClick={() => act({ type: 'payJudgment', index: i, sell: true })}>
+                      Sell assets and pay {formatDollars(due)}
+                    </button>
+                  )}
+                  {!j.contempt && <button className="link small danger" onClick={() => act({ type: 'refuseJudgment', index: i })}>Refuse to pay</button>}
+                </div>
+                {short_ && saleableAssets(game) + game.cash < due && <p className="small down">Everything you own would not cover it.</p>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {!l?.warrants.length && !l?.suits.length && !l?.judgments?.length && <p className="quiet small">No suits and no warrants. When a scheme comes out, shareholders sue, and a prosecutor may swear out a warrant in any state where your friends cannot protect you, sooner where a rival owns the judges.</p>}
       {(l?.warrants.length ?? 0) > 0 && (
         <ul className="plain warrants">
           {l!.warrants.map((w) => (
             <li key={w.state}>
-              <div><strong>Warrant in {w.state}</strong> <span className="quiet small">for {w.cause}, lapses in {w.months} months</span></div>
+              <div><strong>Warrant in {w.state}</strong> <span className="quiet small">for {w.cause}{w.contempt ? ', until you pay' : `, lapses in ${w.months} months`}</span></div>
               <p className="quiet small">You cannot lobby, buy the legislature or call on officials there, and your charters in {w.state} suffer.</p>
-              <button className="link small" disabled={!!quashProblem(game, w.state)} onClick={() => act({ type: 'quashWarrant', state: w.state })}>Have a judge quash it ({formatDollars(quashCost(w.state))}, notoriety +5)</button>
+              {!w.contempt && <button className="link small" disabled={!!quashProblem(game, w.state)} onClick={() => act({ type: 'quashWarrant', state: w.state })}>Have a judge quash it ({formatDollars(quashCost(w.state))}, notoriety +5)</button>}
             </li>
           ))}
         </ul>
@@ -551,7 +601,7 @@ function LegalPanel({ network, game, act }: { network: ReturnType<typeof worldOf
       {(l?.suits.length ?? 0) > 0 && (
         <ul className="plain suits">
           {l!.suits.map((s, i) => (
-            <li key={i}><strong>{network.railroads.get(s.railroad)?.short ?? s.railroad} shareholders</strong> <span className="quiet small">sue for {formatDollars(s.damages)} over {s.cause}; trial in {s.months} month{s.months === 1 ? '' : 's'}</span></li>
+            <li key={i}><strong>{network.railroads.get(s.railroad)?.short ?? s.railroad} shareholders</strong> <span className="quiet small">sue in the {s.state ?? 'New York'} courts for {formatDollars(s.damages)} over {s.cause}; trial in {s.months} month{s.months === 1 ? '' : 's'}, about {Math.round(suitWinChance(game, { ...s, state: s.state ?? 'New York' }) * 100)} in 100 you win</span></li>
           ))}
         </ul>
       )}

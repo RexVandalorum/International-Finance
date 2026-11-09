@@ -37,7 +37,7 @@ describe('the law', () => {
   it('keeps you out of a state with a warrant until it is quashed', () => {
     let g = newRailGame(SCENARIO, 3);
     g.legal = { suits: [], warrants: [{ state: 'Ohio', cause: 'test', months: 24 }] };
-    expect(railStep(g, { type: 'lobby', legislature: 'Ohio' })).toBe(g);
+    expect(railStep(g, { type: 'buyLegislature', legislature: 'Ohio' })).toBe(g);
     g.cash = 1_000_000;
     g = railStep(g, { type: 'quashWarrant', state: 'Ohio' });
     expect(warrantIn(g, 'Ohio')).toBeUndefined();
@@ -46,7 +46,7 @@ describe('the law', () => {
 
   it('brings suits to trial', () => {
     const g = newRailGame(SCENARIO, 3);
-    g.legal = { suits: [{ railroad: 'erie', damages: 100_000, months: 1, cause: 'test' }], warrants: [] };
+    g.legal = { suits: [{ railroad: 'erie', damages: 100_000, months: 1, cause: 'test', state: 'New York' }], warrants: [] };
     const after = run(g, 1);
     expect(after.legal!.suits).toHaveLength(0);
     expect(after.news.concat(after.archive[0]?.items ?? []).some((n) => /suit|jury/.test(n.text))).toBe(true);

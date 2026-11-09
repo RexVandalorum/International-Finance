@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER } from './control';
-import { aidFor, effectiveMood, GRANGER_CAP, LEGISLATURES, lobbyCost, LOBBY_LIFT, rateCap } from './politics';
+import { aidFor, effectiveMood, GRANGER_CAP, LEGISLATURES, rateCap } from './politics';
 import { newRailGame, railStep, type RailGameState } from './railGame';
 
 const SCENARIO = 'trunk-lines-1865';
@@ -16,14 +16,6 @@ describe('legislatures and Congress', () => {
     const g = newRailGame(SCENARIO, 1);
     expect(effectiveMood(g, 'Pennsylvania')).toBeCloseTo(LEGISLATURES['Pennsylvania']!.base);
     expect(g.tariff).toBe('war');
-  });
-
-  it('lifts the mood with lobbyists on retainer, for a price', () => {
-    const g = newRailGame(SCENARIO, 1);
-    const l = railStep(g, { type: 'lobby', legislature: 'Ohio' });
-    expect(l.cash).toBe(g.cash - lobbyCost('Ohio'));
-    expect(effectiveMood(l, 'Ohio')).toBeCloseTo(effectiveMood(g, 'Ohio') + LOBBY_LIFT);
-    expect(railStep(l, { type: 'lobby', legislature: 'Ohio' })).toBe(l);
   });
 
   it('sells a whole session, and the notoriety that goes with it', () => {
@@ -67,10 +59,4 @@ describe('legislatures and Congress', () => {
     expect(set.companies[chicago!]!.rateIndex).toBe(GRANGER_CAP);
   });
 
-  it('can lobby Congress over the iron tariff', () => {
-    const g = newRailGame(SCENARIO, 1);
-    const l = railStep(g, { type: 'lobbyTariff' });
-    expect(l.cash).toBeLessThan(g.cash);
-    expect(['war', 'reduced']).toContain(l.tariff);
-  });
 });

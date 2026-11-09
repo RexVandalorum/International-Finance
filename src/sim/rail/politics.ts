@@ -1,4 +1,5 @@
-import type { Rng } from '../rng';
+import { federalRateCap } from './federal';
+import { AID_BOOST, AID_FLOOR, hasGain } from './lobbying';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 
 // The state legislatures and Congress. Each has a price and a mood toward
@@ -46,10 +47,6 @@ export interface Legislature {
   stalled?: number;
 }
 
-/** Lobbyists on retainer for a year cost this share of the price. */
-export const LOBBY_SHARE = 0.25;
-export const LOBBY_MONTHS = 12;
-export const LOBBY_LIFT = 0.4;
 export const SESSION_MONTHS = 12;
 export const BUY_NOTORIETY = 8;
 /** A Granger law holds rates to this share of the tariff. */
@@ -57,8 +54,6 @@ export const GRANGER_CAP = 0.9;
 /** The war tariff on iron, against a reduced one, in what track costs. */
 export const TARIFF_FACTOR = { war: 1, reduced: 0.93 } as const;
 export type Tariff = keyof typeof TARIFF_FACTOR;
-export const TARIFF_LOBBY_COST = 150_000;
-export const TARIFF_LOBBY_ODDS = 0.5;
 
 export function newLegislatures(): Record<string, Legislature> {
   return Object.fromEntries(Object.entries(LEGISLATURES).map(([k, v]) => [k, { mood: v.base, lobbied: 0, bought: 0 }]));
@@ -69,7 +64,7 @@ export function effectiveMood(state: RailGameState, name: string): number {
   const l = state.legislatures?.[name];
   if (!l) return 0;
   if (l.bought > 0) return 1;
-  return Math.max(-1, Math.min(1, l.mood + (l.lobbied > 0 ? LOBBY_LIFT : 0)));
+  return Math.max(-1, Math.min(1, l.mood));
 }
 
 export function moodWord(m: number): string {
@@ -104,35 +99,29 @@ export function grangerStates(state: RailGameState, railroad: string): string[] 
 
 /** Highest rate a railroad may charge under the laws where it runs. */
 export function rateCap(state: RailGameState, railroad: string): number {
-  return grangerStates(state, railroad).length ? GRANGER_CAP : Infinity;
+  return Math.min(grangerStates(state, railroad).length ? GRANGER_CAP : Infinity, federalRateCap(state));
 }
 
 /** Aid bonds the towns vote for a new line, in dollars, or 0. */
-export function aidFor(state: RailGameState, from: string, to: string, miles: number): number {
+export function aidFor(state: RailGameState, from: string, to: string, miles: number, mine = false): number {
   if (state.creditCrunch > 0) return 0;
   const best = [stateOf(state, from), stateOf(state, to)]
-    .map((s) => (LEGISLATURES[s]?.aid && effectiveMood(state, s) >= 0 ? LEGISLATURES[s]!.aid! : 0))
+    .map((s) => {
+      const base = LEGISLATURES[s]?.aid && effectiveMood(state, s) >= 0 ? LEGISLATURES[s]!.aid! : 0;
+      // Your lobbyist's bond issue: more where the towns vote aid, some where they did not.
+      return mine && hasGain(state, s, 'aidBonds') ? Math.max(base * AID_BOOST, AID_FLOOR) : base;
+    })
     .reduce((a, b) => Math.max(a, b), 0);
   return Math.round((best * miles) / 1000) * 1000;
 }
 
-export function lobbyCost(name: string): number {
-  return Math.round((LEGISLATURES[name]?.price ?? 0) * LOBBY_SHARE);
-}
-
-export function politicsProblem(state: RailGameState, kind: 'lobby' | 'buy' | 'tariff', name: string): string | null {
+export function politicsProblem(state: RailGameState, kind: 'buy', name: string): string | null {
   const info = LEGISLATURES[name];
   const l = state.legislatures?.[name];
-  if (kind === 'tariff') {
-    if (state.tariff === 'reduced') return 'The tariff is already reduced.';
-    if (state.cash < TARIFF_LOBBY_COST) return 'You do not have the cash.';
-    return null;
-  }
-  if (!info || !l) return 'Unknown legislature.';
+  if (!info || !l || kind !== 'buy') return 'Unknown legislature.';
   if (l.bought > 0) return 'You already own this session.';
-  if (kind === 'lobby' && l.lobbied > 0) return 'Your lobbyists are already on retainer.';
   if (state.legal?.warrants.some((w) => w.state === name)) return `There is a warrant for your arrest in ${name}.`;
-  if (state.cash < (kind === 'lobby' ? lobbyCost(name) : info.price)) return 'You do not have the cash.';
+  if (state.cash < info.price) return 'You do not have the cash.';
   return null;
 }
 
@@ -170,26 +159,12 @@ export function politicsMonth(state: RailGameState, news: RailNews[]): void {
   }
 }
 
-/** Lobby, buy a session, or work on the tariff. Mutates the state; returns false if refused. */
-export function applyPolitics(next: RailGameState, kind: 'lobby' | 'buy' | 'tariff', name: string, rng: Rng): boolean {
+/** Buy a session. Mutates the state; returns false if refused. */
+export function applyPolitics(next: RailGameState, kind: 'buy', name: string): boolean {
   if (politicsProblem(next, kind, name)) return false;
-  if (kind === 'tariff') {
-    next.cash -= TARIFF_LOBBY_COST;
-    next.notoriety = Math.min(100, next.notoriety + 4);
-    if (rng.chance(TARIFF_LOBBY_ODDS)) {
-      next.tariff = 'reduced';
-      next.news.push({ kind: 'politics', text: 'Congress cuts the duty on railroad iron. Rails and spikes from Britain come in cheaper, and new track costs less.' });
-    } else {
-      next.news.push({ kind: 'politics', text: 'The Pennsylvania ironmasters outbid you in Washington. The duty on railroad iron stands.' });
-    }
-    return true;
-  }
   const info = LEGISLATURES[name]!;
   const l = next.legislatures[name]!;
-  if (kind === 'lobby') {
-    next.cash -= lobbyCost(name);
-    l.lobbied = LOBBY_MONTHS;
-  } else {
+  {
     next.cash -= info.price;
     l.bought = SESSION_MONTHS;
     next.notoriety = Math.min(100, next.notoriety + BUY_NOTORIETY);

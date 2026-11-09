@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../rng';
 import { adviceMonth, ADVICE_SKILL, BUSY_DENSITY } from './advice';
-import { JUDGE_MONTHS, LOBBY_TIERS, lobbyistMonth, lobbyShares, orderCost, orderProblem } from './charters';
+import { JUDGE_MONTHS, LOBBY_TIERS, lobbyistMonth, orderCost, orderProblem } from './charters';
+import { lobbyShares } from './lobbying';
+import { PLAYER } from './control';
 import { pullIn } from './legal';
 import { densityKey } from './operations';
 import { newRailGame, railStep, worldOf, type RailGameState, type RailNews } from './railGame';
@@ -17,19 +19,18 @@ function rich(): RailGameState {
 }
 
 describe('the lobbyist', () => {
-  it('splits his budget by priority, and lifts the states he works', () => {
-    let g = railStep(rich(), { type: 'hireLobbyist', tier: 'lavish' });
-    g = railStep(g, { type: 'lobbyPlan', plan: [{ state: 'Ohio', priority: 'high' }, { state: 'Indiana', priority: 'low' }] });
+  it('splits his budget by the size of each legislature, and lifts the states he works', () => {
+    const r = rich();
+    r.companies.erie!.controller = PLAYER;
+    const g = railStep(r, { type: 'hireLobbyist', tier: 'lavish' });
     const shares = lobbyShares(g);
-    expect(shares.get('Ohio')).toBeCloseTo(0.75);
-    expect(shares.get('Indiana')).toBeCloseTo(0.25);
+    expect(shares.size).toBeGreaterThan(0);
+    expect([...shares.values()].reduce((a, b) => a + b, 0)).toBeCloseTo(1);
     const next = structuredClone(g);
     const news: RailNews[] = [];
     lobbyistMonth(next, new Rng(1), news);
     expect(next.cash).toBeLessThanOrEqual(g.cash - LOBBY_TIERS.lavish.monthly);
-    const lift = (st: string) => next.legislatures![st]!.mood - g.legislatures![st]!.mood;
-    expect(lift('Ohio')).toBeGreaterThan(lift('Indiana'));
-    expect(lift('Indiana')).toBeGreaterThan(0);
+    for (const st of shares.keys()) expect(next.legislatures![st]!.mood).toBeGreaterThan(g.legislatures![st]!.mood);
   });
 
   it('runs errands: buying the judges protects you in that state', () => {
