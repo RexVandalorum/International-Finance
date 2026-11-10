@@ -110,6 +110,77 @@ export function findRoute(network: Network, from: string, to: string, exclude?: 
 type RouteState = { city: string; railroad: string | null; cost: number; miles: number; prev: RouteState | null; via: Edge | null };
 const routeTrees = new WeakMap<Network, Map<string, Map<string, RouteState>>>();
 
+/** The network with its cities and roads numbered, so the route search can keep its books in plain arrays. */
+interface NetworkIndex {
+  city: Map<string, number>;
+  road: Map<string, number>;
+  roads: Railroad[];
+  /** Edges leaving each numbered city: far city, road number, miles, and the edge itself. */
+  out: { to: number; road: number; miles: number; edge: Edge }[][];
+}
+const indexes = new WeakMap<Network, NetworkIndex>();
+
+function indexOf(network: Network): NetworkIndex {
+  let ix = indexes.get(network);
+  if (ix) return ix;
+  const ids = [...network.cities.keys()];
+  const city = new Map(ids.map((id, i) => [id, i]));
+  const roads = [...network.railroads.values()];
+  const road = new Map(roads.map((r, i) => [r.id, i]));
+  const out = ids.map((id) => (network.edges.get(id) ?? []).map((edge) => ({ to: city.get(edge.to)!, road: road.get(edge.railroad.id)!, miles: edge.segment.miles, edge })));
+  ix = { city, road, roads, out };
+  indexes.set(network, ix);
+  return ix;
+}
+
+/** A binary heap of numbers ordered by a cost array, ties going to the one pushed first. */
+class Heap {
+  private items: number[] = [];
+  private order: number[] = [];
+  private seq = 0;
+  constructor(private cost: (n: number) => number) {}
+  get size(): number {
+    return this.items.length;
+  }
+  private less(i: number, j: number): boolean {
+    const a = this.cost(this.items[i]!), b = this.cost(this.items[j]!);
+    return a < b || (a === b && this.order[i]! < this.order[j]!);
+  }
+  private swap(i: number, j: number): void {
+    [this.items[i], this.items[j]] = [this.items[j]!, this.items[i]!];
+    [this.order[i], this.order[j]] = [this.order[j]!, this.order[i]!];
+  }
+  push(n: number): void {
+    this.items.push(n);
+    this.order.push(this.seq++);
+    for (let i = this.items.length - 1; i > 0; ) {
+      const p = (i - 1) >> 1;
+      if (!this.less(i, p)) break;
+      this.swap(i, p);
+      i = p;
+    }
+  }
+  pop(): number {
+    const top = this.items[0]!;
+    const last = this.items.pop()!;
+    const lastOrder = this.order.pop()!;
+    if (this.items.length) {
+      this.items[0] = last;
+      this.order[0] = lastOrder;
+      for (let i = 0; ; ) {
+        const l = 2 * i + 1, r = l + 1;
+        let m = i;
+        if (l < this.items.length && this.less(l, m)) m = l;
+        if (r < this.items.length && this.less(r, m)) m = r;
+        if (m === i) break;
+        this.swap(i, m);
+        i = m;
+      }
+    }
+    return top;
+  }
+}
+
 /**
  * Every city's cheapest arrival from one origin, found once and kept for the
  * network. State = (city, railroad arrived on); the first time a city is
@@ -121,61 +192,81 @@ function routeTree(network: Network, from: string, exclude?: ReadonlySet<string>
   const treeKey = `${from}|${exclude ? [...exclude].sort().join(',') : ''}`;
   const cached = trees.get(treeKey);
   if (cached) return cached;
-  const key = (city: string, railroad: string | null) => `${city}|${railroad ?? ''}`;
-  const best = new Map<string, number>();
+  const ix = indexOf(network);
+  const roadsN = ix.roads.length + 1;
+  // A state is a city and the road arrived on (0 for none), numbered city * roadsN + road + 1.
+  const best = new Float64Array(ix.out.length * roadsN).fill(Infinity);
+  const states: RouteState[] = [];
+  const heap = new Heap((n) => states[n]!.cost);
+  const done = new Uint8Array(ix.out.length);
+  const barred = new Uint8Array(ix.roads.length);
+  for (const id of exclude ?? []) {
+    const r = ix.road.get(id);
+    if (r !== undefined) barred[r] = 1;
+  }
   const reached = new Map<string, RouteState>();
-  // A binary heap on cost, ties going to the state found first.
-  type Entry = { s: RouteState; n: number };
-  const heap: Entry[] = [];
-  let seq = 0;
-  const less = (a: Entry, b: Entry) => a.s.cost < b.s.cost || (a.s.cost === b.s.cost && a.n < b.n);
-  const push = (s: RouteState) => {
-    heap.push({ s, n: seq++ });
-    for (let i = heap.length - 1; i > 0; ) {
-      const p = (i - 1) >> 1;
-      if (!less(heap[i]!, heap[p]!)) break;
-      [heap[i], heap[p]] = [heap[p]!, heap[i]!];
-      i = p;
+  const origin = ix.city.get(from)!;
+  states.push({ city: from, railroad: null, cost: 0, miles: 0, prev: null, via: null });
+  best[origin * roadsN] = 0;
+  heap.push(0);
+  const roadNum: number[] = [-1];
+  while (heap.size) {
+    const n = heap.pop();
+    const current = states[n]!;
+    const here = ix.city.get(current.city)!;
+    const on = roadNum[n]!;
+    if (!done[here]) {
+      done[here] = 1;
+      reached.set(current.city, current);
     }
-  };
-  const pop = (): RouteState => {
-    const top = heap[0]!;
-    const last = heap.pop()!;
-    if (heap.length) {
-      heap[0] = last;
-      for (let i = 0; ; ) {
-        const l = 2 * i + 1, r = l + 1;
-        let m = i;
-        if (l < heap.length && less(heap[l]!, heap[m]!)) m = l;
-        if (r < heap.length && less(heap[r]!, heap[m]!)) m = r;
-        if (m === i) break;
-        [heap[i], heap[m]] = [heap[m]!, heap[i]!];
-        i = m;
-      }
-    }
-    return top.s;
-  };
-  push({ city: from, railroad: null, cost: 0, miles: 0, prev: null, via: null });
-  best.set(key(from, null), 0);
-  while (heap.length) {
-    const current = pop();
-    if (!reached.has(current.city)) reached.set(current.city, current);
-    if ((best.get(key(current.city, current.railroad)) ?? Infinity) < current.cost) continue;
-    const arrivedOn = current.railroad ? network.railroads.get(current.railroad)! : null;
-    for (const edge of network.edges.get(current.city) ?? []) {
-      if (exclude?.has(edge.railroad.id)) continue;
-      let cost = current.cost + edge.segment.miles;
-      if (arrivedOn && arrivedOn.id !== edge.railroad.id) {
+    if (best[here * roadsN + on + 1]! < current.cost) continue;
+    const arrivedOn = on >= 0 ? ix.roads[on]! : null;
+    for (const e of ix.out[here]!) {
+      if (barred[e.road]) continue;
+      let cost = current.cost + e.miles;
+      if (arrivedOn && on !== e.road) {
         cost += INTERCHANGE_PENALTY;
-        if (arrivedOn.gauge !== edge.railroad.gauge) cost += GAUGE_BREAK_PENALTY;
+        if (arrivedOn.gauge !== e.edge.railroad.gauge) cost += GAUGE_BREAK_PENALTY;
       }
-      const k = key(edge.to, edge.railroad.id);
-      if (cost < (best.get(k) ?? Infinity)) {
-        best.set(k, cost);
-        push({ city: edge.to, railroad: edge.railroad.id, cost, miles: current.miles + edge.segment.miles, prev: current, via: edge });
+      const k = e.to * roadsN + e.road + 1;
+      if (cost < best[k]!) {
+        best[k] = cost;
+        roadNum.push(e.road);
+        states.push({ city: e.edge.to, railroad: e.edge.railroad.id, cost, miles: current.miles + e.miles, prev: current, via: e.edge });
+        heap.push(states.length - 1);
       }
     }
   }
   trees.set(treeKey, reached);
   return reached;
+}
+
+/** Shortest distance in miles from one city to every other, ignoring changes of company. Unreached cities are Infinity. */
+export function milesFrom(network: Network, from: string): Float64Array {
+  const ix = indexOf(network);
+  const dist = new Float64Array(ix.out.length).fill(Infinity);
+  const start = ix.city.get(from);
+  if (start === undefined) return dist;
+  dist[start] = 0;
+  const heap = new Heap((n) => dist[n]!);
+  heap.push(start);
+  const done = new Uint8Array(ix.out.length);
+  while (heap.size) {
+    const here = heap.pop();
+    if (done[here]) continue;
+    done[here] = 1;
+    for (const e of ix.out[here]!) {
+      const d = dist[here]! + e.miles;
+      if (d < dist[e.to]!) {
+        dist[e.to] = d;
+        heap.push(e.to);
+      }
+    }
+  }
+  return dist;
+}
+
+/** A city's number in the network's index, for reading the arrays milesFrom returns. */
+export function cityNumber(network: Network, id: string): number | undefined {
+  return indexOf(network).city.get(id);
 }

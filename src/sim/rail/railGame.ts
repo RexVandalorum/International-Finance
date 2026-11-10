@@ -34,7 +34,7 @@ import { adviceMonth } from './advice';
 import { marginBuy, marginLoan, marginMonth, repayFromSale, repayMargin } from './margin';
 import { chartersNeeded, grantCharters, judgesMonth, officialProblem, voteCharter, workOfficial, type OfficialMove } from './charters';
 import { bankById, bankOffer, BANKS, RETIRE_PREMIUM, retireBonds, retireProblem, type BankOffer, type BondIssue } from './banks';
-import { buildFlows, FREIGHTS, waterOpen, type Flow, type Rates } from './traffic';
+import { FREIGHTS, planFlows, routesStillGood, waterOpen, type Flow, type Rates, type RouteBook } from './traffic';
 import type { Freight, Gauge, Railroad, RailScenario } from './types';
 import { orderRegauge, regaugeMonth, regaugeProblem, type Regauge } from './gauge';
 import { absorb, mergerProblem, type MergerPayment } from './merger';
@@ -101,7 +101,14 @@ export interface World {
 // kept out of the save. Flows name railroads by id, so a new company with no
 // track yet shares the flows of the network it joins.
 const worlds = new Map<string, World>();
-const flowCache = new Map<string, Flow[]>();
+/** Flows for each shape of the track, with the routes behind them and the track they were found on. */
+interface FlowPlan {
+  flows: Flow[];
+  book: RouteBook;
+  base: string;
+  built: BuiltSegment[];
+}
+const flowCache = new Map<string, FlowPlan>();
 const remember = <T,>(m: Map<string, T>, k: string, v: T) => {
   if (m.size >= 8) m.delete(m.keys().next().value!);
   m.set(k, v);
@@ -135,11 +142,21 @@ export function worldOf(state: { scenarioId: string; founded?: Railroad[]; built
     });
     const scenario = founded.length || built.length || upgrades.length || shapeKey !== '|' ? { ...base, railroads } : base;
     const network = buildNetwork(scenario);
-    let flows = flowCache.get(trackKey);
-    if (!flows) {
-      flows = buildFlows(network);
-      remember(flowCache, trackKey, flows);
+    let plan = flowCache.get(trackKey);
+    if (!plan) {
+      // New track only adds to the map: start from the routes of the last shape it grew from.
+      const base = `${state.scenarioId}|${shapeKey}`;
+      const sameKey = (a: BuiltSegment, b: BuiltSegment) => a.railroad === b.railroad && a.from === b.from && a.to === b.to;
+      let older: FlowPlan | undefined;
+      for (const p of flowCache.values()) {
+        if (p.base === base && p.built.length < built.length && p.built.every((b, i) => sameKey(b, built[i]!)) && (!older || p.built.length > older.built.length)) older = p;
+      }
+      const known = older ? routesStillGood(older.book, network, built.slice(older.built.length)) : undefined;
+      const { flows, book } = planFlows(network, known);
+      plan = { flows, book, base, built };
+      remember(flowCache, trackKey, plan);
     }
+    const flows = plan.flows;
     world = { scenario, network, flows };
     remember(worlds, key, world);
   }

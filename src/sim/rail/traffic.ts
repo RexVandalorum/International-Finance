@@ -1,4 +1,4 @@
-import { findRoute, type Network } from './network';
+import { cityNumber, findRoute, GAUGE_BREAK_PENALTY, INTERCHANGE_PENALTY, milesFrom, type Network } from './network';
 import type { City, Freight, Route } from './types';
 
 // How freight and passengers move across the network.
@@ -166,14 +166,59 @@ export function shareRoutes(network: Network, routes: Route[], freight: Freight,
 /** The smallest flow worth tracing over the map, in thousands a year. */
 const MIN_FLOW = 0.2;
 
-/** The year's flows across the network at the given rates. */
-export function buildFlows(network: Network): Flow[] {
+/** The routes found between each pair of cities, keyed "from>to". */
+export type RouteBook = Map<string, Route[]>;
+
+/**
+ * Which of an older network's routes still stand once new track opens. A pair
+ * keeps its routes unless a path over the new track could displace one of them
+ * or join them as an alternate. Most pairs on a big map are nowhere near a new
+ * branch line, so most routes carry over.
+ */
+export function routesStillGood(book: RouteBook, network: Network, added: { from: string; to: string; miles: number }[]): RouteBook {
+  const near = new Map<string, Float64Array>();
+  const from = (id: string) => {
+    let d = near.get(id);
+    if (!d) near.set(id, (d = milesFrom(network, id)));
+    return d;
+  };
+  const kept: RouteBook = new Map();
+  for (const [k, routes] of book) {
+    const [a, b] = k.split('>') as [string, string];
+    const ia = cityNumber(network, a), ib = cityNumber(network, b);
+    if (ia === undefined || ib === undefined) continue;
+    // A route over the new track matters only if it could beat one of the routes found, or be
+    // let in as an alternate (under 1.6 times the best route's miles). Either needs it shorter
+    // than the dearest route kept or that 1.6 times, and it is at least as long as its miles.
+    const cost = (r: Route) => r.miles + r.interchanges.length * INTERCHANGE_PENALTY + r.gaugeBreaks.length * GAUGE_BREAK_PENALTY;
+    const limit = routes.length ? Math.max(1.6 * routes[0]!.miles, ...routes.map(cost)) + 1 : Infinity;
+    let touched = false;
+    for (const s of added) {
+      const du = from(s.from), dv = from(s.to);
+      const through = Math.min(du[ia]! + s.miles + dv[ib]!, dv[ia]! + s.miles + du[ib]!);
+      if (through <= limit) {
+        touched = true;
+        break;
+      }
+    }
+    if (!touched) kept.set(k, routes);
+  }
+  return kept;
+}
+
+/** The year's flows across the network, reusing any routes already known to stand. */
+export function buildFlows(network: Network, known?: RouteBook): Flow[] {
+  return planFlows(network, known).flows;
+}
+
+export function planFlows(network: Network, known?: RouteBook): { flows: Flow[]; book: RouteBook } {
   const cities = network.scenario.cities;
-  const routeCache = new Map<string, Route[]>();
+  const routeCache: RouteBook = new Map();
   const routesFor = (a: string, b: string) => {
     const k = `${a}>${b}`;
-    if (!routeCache.has(k)) routeCache.set(k, candidateRoutes(network, a, b));
-    return routeCache.get(k)!;
+    let r = routeCache.get(k);
+    if (!r) routeCache.set(k, (r = known?.get(k) ?? candidateRoutes(network, a, b)));
+    return r;
   };
 
   const flows: Flow[] = [];
@@ -208,5 +253,5 @@ export function buildFlows(network: Network): Flow[] {
       }
     }
   }
-  return flows;
+  return { flows, book: routeCache };
 }
