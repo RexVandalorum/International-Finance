@@ -78,17 +78,20 @@ describe('your own construction company', () => {
 
   it('breaks as a scandal, and the committee claws the money back', () => {
     let exposedOnce = false;
-    for (let seed = 1; seed <= 8 && !exposedOnce; seed++) {
+    for (let seed = 1; seed <= 20 && !exposedOnce; seed++) {
       const s = skimming('35', seed);
       if (!s) continue;
       let g = s.game;
+      if (g.shell!.exposed) continue;
       g.shell!.exposure = 200; // the Sun has the books
       const notoriety = g.notoriety;
       const price = g.companies[s.id]!.price;
       g = run(g, 1);
       if (!g.shell!.exposed) continue;
       exposedOnce = true;
-      expect(g.notoriety).toBeGreaterThan(notoriety + 15);
+      // An investigation the same month can take 25 back off.
+      const investigated = g.news.some((n) => /investigates your dealings/.test(n.text));
+      expect(g.notoriety + (investigated ? 25 : 0)).toBeGreaterThan(notoriety + 15);
       expect(g.companies[s.id]!.price).toBeLessThan(price);
       expect(g.projects.filter((p) => p.railroad === s.id).every((p) => p.spec?.contractor !== 'shell')).toBe(true);
       const treasury = g.companies[s.id]!.treasury;

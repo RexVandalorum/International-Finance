@@ -82,7 +82,7 @@ describe('routes', () => {
 
   it('lists the railroads into Chicago', () => {
     const ids = railroadsAt(net, 'chicago').map((r) => r.id).sort();
-    expect(ids).toEqual(['chicago-alton', 'fort-wayne', 'michigan-central', 'michigan-southern']);
+    expect(ids).toEqual(['chicago-alton', 'chicago-milwaukee', 'chicago-north-western', 'fort-wayne', 'michigan-central', 'michigan-southern']);
   });
 
   it('returns a zero route to the same city and null for unknown cities', () => {

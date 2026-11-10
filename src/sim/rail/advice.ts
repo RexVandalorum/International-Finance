@@ -3,7 +3,7 @@ import { PLAYER } from './control';
 import type { Executive, Post } from './executives';
 import { quashCost } from './legal';
 import { citiesServed } from './network';
-import { densityKey } from './operations';
+import { densityKey, SINGLE_CAPACITY } from './operations';
 import { upgradeProblem, upgradeQuote, worldOf, type RailGameState, type RailNews } from './railGame';
 import { WORK_KINDS, WORKS, workCost, worksGain, workProblem } from './works';
 
@@ -18,8 +18,8 @@ export const ADVICE_SKILL = 0.6;
 /** Months before an officer writes again, and before the same advice is repeated. */
 export const ADVICE_GAP = 4;
 export const ADVICE_REPEAT = 12;
-/** Tons and passengers a month over a stretch that make a second track worth having. */
-export const BUSY_DENSITY = 60_000;
+/** Tons and passengers a month over a stretch that make a second track worth having: most of what a single track carries. */
+export const BUSY_DENSITY = 0.8 * SINGLE_CAPACITY;
 /** A bond issue at this rate or more is worth calling in when the treasury is flush. */
 export const DEAR_RATE = 0.07;
 
@@ -48,7 +48,7 @@ function engineerAdvice(state: RailGameState, id: string, e: Executive): Advice[
     out.push({
       key: `${id}:double:${s.from}-${s.to}`,
       tab: 'construction',
-      text: `${e.name}, chief engineer of the ${rr.short}, writes that ${Math.round(d / 1000).toLocaleString('en-US')} thousand tons and passengers a month now crowd the single track from ${name(s.from)} to ${name(s.to)}. Trains wait on the sidings. He recommends a second track, about ${money(upgradeQuote(state, id, s.from, s.to, 'double'))}.`,
+      text: `${e.name}, chief engineer of the ${rr.short}, writes that ${Math.round(d / 1000).toLocaleString('en-US')} thousand tons and passengers a month now crowd the single track from ${name(s.from)} to ${name(s.to)}. ${d > SINGLE_CAPACITY ? 'Trains wait hours on the sidings, shippers are going elsewhere, and he fears a collision.' : 'Before long the trains will be waiting on the sidings.'} He recommends a second track, about ${money(upgradeQuote(state, id, s.from, s.to, 'double'))}.`,
     });
   }
   if (c.condition < 0.6 && c.maintenance !== 'improve') {

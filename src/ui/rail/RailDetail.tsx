@@ -2,7 +2,15 @@ import { placeKind } from '../../sim/rail/towns';
 import { facilitiesOf, WORKS } from '../../sim/rail/works';
 import { useState, type ReactNode } from 'react';
 import { bridgesFor, type Upgrade } from '../../sim/rail/building';
-import { densityKey } from '../../sim/rail/operations';
+import { delayAt, densityKey, roadDelay, segmentLoad } from '../../sim/rail/operations';
+
+/** A division's load as a short phrase, for the tables. */
+function loadWord(load: number): string {
+  const pct = `${Math.round(load * 100)}%`;
+  if (load >= 1) return `${pct}, trains ${Math.round(delayAt(load) * 100)}% late`;
+  if (load >= 0.85) return `${pct}, nearly full`;
+  return pct;
+}
 import { citiesServed, doubleTrackMiles, neighbours, railroadsAt, routeMiles, type Network } from '../../sim/rail/network';
 import type { RevenueSource } from '../../sim/rail/operations';
 import { earningsPerShare, MONTH_NAMES, PAR, operatingRatio, trailing, upgradeProblem, upgradeQuote, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
@@ -39,7 +47,7 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
   if (!selection) {
     return (
       <section className="panel rail-detail" aria-label="Details">
-        <h2>The network in 1865</h2>
+        <h2>The Network in 1865</h2>
         <p className="quiet">Pick a city or a line on the map, or a railroad in the table, to see who runs it and what it is worth.</p>
         <Facts rows={[
           ['Railroads', String(network.scenario.railroads.length)],
@@ -74,7 +82,7 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
         ]} />
         {city.ships && (
           <>
-            <h3>{lines.length ? 'Sends by rail each year' : 'Would send by rail each year'}</h3>
+            <h3>{lines.length ? 'Sends by Rail Each Year' : 'Would Send by Rail Each Year'}</h3>
             <ul className="plain">
               {(Object.entries(city.ships) as [Freight, number][]).map(([f, v]) => (
                 <li key={f}>{FREIGHT_LABEL[f]}<span className="quiet"> · about {Math.round(v * VOLUME_SCALE[f]).toLocaleString('en-US')} thousand {f === 'passengers' ? 'passengers' : 'tons'}</span></li>
@@ -86,13 +94,13 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
           <p className="quiet small">No railroad reaches {city.name} yet. Charter a line to it from the build panel of a railroad you run, or from a company of your own.</p>
         ) : (
           <>
-        <h3>Railroads serving {city.name}</h3>
+        <h3>Railroads Serving {city.name}</h3>
         <ul className="plain">
           {lines.map((r) => (
             <li key={r.id}><Swatch color={baronColor(network, ctl(r.id))} />{link({ kind: 'railroad', id: r.id }, r.name)}</li>
           ))}
         </ul>
-        <h3>Next stations</h3>
+        <h3>Next Stations</h3>
         <ul className="plain">
           {neighbours(network, city.id).map((n) => (
             <li key={n.city}>
@@ -213,10 +221,10 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
       {active === 'cargo' && <Cargo company={company} network={network} onSelect={onSelect} />}
       {active === 'divisions' && (
         <>
-          <p className="quiet small">Each stretch of the road between stations, with the traffic it carried last month.</p>
+          <p className="quiet small">Each stretch of the road between stations, with the traffic it carried last month and how full its track is. A single track carries about 150,000 tons and passengers a month before trains wait on the sidings; a double track three times that.{roadDelay(game.density, rr) > 0 ? ` Crowding makes the road's trains ${Math.round(roadDelay(game.density, rr) * 100)}% late on average, which costs it traffic and running expenses.` : ''}</p>
           {rr.segments.length === 0 && <p className="quiet small">No track laid yet.</p>}
           <table className="accounts divisions">
-            <thead><tr><th>Division</th><th className="num">Miles</th><th>Track</th><th className="num">Last month</th></tr></thead>
+            <thead><tr><th>Division</th><th className="num">Miles</th><th>Track</th><th className="num">Last month</th><th className="num">Full</th></tr></thead>
             <tbody>
               {rr.segments.map((s) => (
                 <tr key={`${s.from}-${s.to}`}>
@@ -224,6 +232,7 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
                   <td className="num">{s.miles}</td>
                   <td>{s.double ? 'Double' : 'Single'}, {s.rail === 'steel' ? 'steel' : 'iron'}{s.stops?.length ? `, ${s.stops.length} stop${s.stops.length === 1 ? '' : 's'}` : s.towns ? ', via towns' : ''}</td>
                   <td className="num">{Math.round(game.density[densityKey(rr.id, s.from, s.to)] ?? 0).toLocaleString('en-US')}</td>
+                  <td className={`num${segmentLoad(game.density, rr.id, s) >= 1 ? ' down' : ''}`}>{Math.round(segmentLoad(game.density, rr.id, s) * 100)}%</td>
                 </tr>
               ))}
             </tbody>
@@ -231,7 +240,7 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
           <p className="quiet small">Traffic is tons of freight and passengers over the stretch. Gauge: {GAUGE_LABEL[rr.gauge]}.</p>
           {connections.length > 0 && (
             <>
-              <h3>Meets other lines at</h3>
+              <h3>Meets Other Lines At</h3>
               <ul className="plain">
                 {connections.map(({ cityId, others }) => (
                   <li key={cityId}>
@@ -266,15 +275,15 @@ export function LineUpgrades({ network, game, railroad, act, markup = '' }: { ne
   const city = (id: string) => network.cities.get(id)!.name;
   return (
     <>
-      <h3>Improve the line</h3>
-      <p className="quiet small">A second track saves running costs and wrecks less often. Steel rails last three times as long as iron and cut upkeep by 40%. The work is paid from the treasury as it goes.</p>
+      <h3>Improve the Line</h3>
+      <p className="quiet small">A single track fills up at about 150,000 tons and passengers a month. Past that, trains wait on the sidings: freight runs late and shippers go elsewhere, running costs climb, and missed meets bring head-on collisions. A second track triples what a division carries. Steel rails last three times as long as iron and cut upkeep by 40%. The work is paid from the treasury as it goes.</p>
       {rr.segments.length === 0 && <p className="quiet small">No track to improve yet.</p>}
       <ul className="plain upgrades">
         {rr.segments.map((s) => {
           const kinds: Upgrade[] = ['double', 'steel'];
           return (
             <li key={`${s.from}-${s.to}`}>
-              <div><strong>{city(s.from)} to {city(s.to)}</strong><span className="quiet"> · {s.miles} miles, {s.double ? 'double' : 'single'}, {s.rail === 'steel' ? 'steel' : 'iron'}</span></div>
+              <div><strong>{city(s.from)} to {city(s.to)}</strong><span className="quiet"> · {s.miles} miles, {s.double ? 'double' : 'single'}, {s.rail === 'steel' ? 'steel' : 'iron'}, </span><span className={segmentLoad(game.density, railroad, s) >= 1 ? 'down' : 'quiet'}>load {loadWord(segmentLoad(game.density, railroad, s))}</span></div>
               <div className="pool-actions">
                 {kinds.map((k) => {
                   const problem = upgradeProblem(game, railroad, s.from, s.to, k);
@@ -321,7 +330,7 @@ function Infrastructure({ network, game, railroad, onSelect }: { network: Networ
     <>
       {built.length > 0 && (
         <>
-          <h3>Works built by the company</h3>
+          <h3>Works Built by the Company</h3>
           <ul className="plain">
             {built.map((f) => (
               <li key={`${f.city}-${f.kind}`}><button className="link" onClick={() => onSelect({ kind: 'city', id: f.city })}>{network.cities.get(f.city)!.name}</button><span className="quiet"> · {WORKS[f.kind].label}</span></li>
@@ -329,7 +338,7 @@ function Infrastructure({ network, game, railroad, onSelect }: { network: Networ
           </ul>
         </>
       )}
-      <h3>Yards, shops and stations</h3>
+      <h3>Yards, Shops and Stations</h3>
       {items.length === 0 ? <p className="quiet small">Nothing built yet.</p> : (
         <ul className="plain">
           {items.map((i, n) => (
@@ -355,7 +364,7 @@ function Finances({ company: c }: { company: CompanyState }) {
   const last = c.results.at(-1);
   return (
     <>
-      <h3>Last 12 months</h3>
+      <h3>Last 12 Months</h3>
       <Facts rows={[
         ['Gross earnings', formatDollars(t.gross)],
         ['Working expenses', formatDollars(t.expenses)],
@@ -366,10 +375,10 @@ function Finances({ company: c }: { company: CompanyState }) {
         ['Dividend', c.dividend > 0 ? `$${c.dividend.toFixed(2)} a year, ${formatPct(c.dividend / c.price)} at $${c.price.toFixed(2)}` : 'None'],
         ['Market value', formatDollars(c.shares * c.price)],
       ]} />
-      <h3>Gross earnings by month</h3>
+      <h3>Gross Earnings by Month</h3>
       <Sparkline values={c.results.map((r) => r.gross)} width={300} height={48} label="Gross earnings by month" />
       {last && <p className="quiet small">{MONTH_NAMES[last.month - 1]} {last.year}: {formatDollars(last.gross)} gross, {formatDollars(last.net)} net.</p>}
-      <h3>Half-yearly accounts</h3>
+      <h3>Half-Yearly Accounts</h3>
       <div className="table-scroll">
         <table className="accounts">
           <thead>
@@ -400,7 +409,7 @@ function Cargo({ company: c, network, onSelect }: { company: CompanyState; netwo
   const paxMiles = year.reduce((s, r) => s + r.passengerMiles, 0);
   return (
     <>
-      <h3>Where the money comes from</h3>
+      <h3>Where the Money Comes From</h3>
       <ul className="plain mix">
         {mix.filter((m) => m.v > 0).map((m) => (
           <li key={m.k}>
@@ -416,7 +425,7 @@ function Cargo({ company: c, network, onSelect }: { company: CompanyState; netwo
       ]} />
       {c.topFlows.length > 0 ? (
         <>
-          <h3>Biggest traffic last month</h3>
+          <h3>Biggest Traffic Last Month</h3>
           <ul className="plain">
             {c.topFlows.map((f) => (
               <li key={`${f.from}-${f.to}-${f.freight}`}>

@@ -23,13 +23,13 @@ export function EndGame({ network, game, onPlayOn, onNew, onClose }: { network: 
             ? `${name} is dead. The estate is valued at ${formatDollars(table.find((s) => s.player)!.worth)}, ${ORDINAL[rank - 1] ?? `number ${rank}`} among the barons of the day.`
             : `${name} finishes ${ORDINAL[rank - 1] ?? `number ${rank}`} of ${table.length} among the railroad barons, with a fortune of ${formatDollars(table.find((s) => s.player)!.worth)}.`}
         </p>
-        <h3>The career</h3>
+        <h3>The Career</h3>
         <dl className="exploits">
           {exploits(game).map((e) => (
             <div key={e.label}><dt>{e.label}</dt><dd>{e.value}</dd></div>
           ))}
         </dl>
-        <h3>The barons</h3>
+        <h3>The Barons</h3>
         <table className="standings">
           <thead>
             <tr><th scope="col">#</th><th scope="col">Baron</th><th scope="col" className="num">Fortune</th><th scope="col" className="num">Roads</th><th scope="col" className="num">Miles</th></tr>

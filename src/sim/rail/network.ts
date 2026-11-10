@@ -124,12 +124,41 @@ function routeTree(network: Network, from: string, exclude?: ReadonlySet<string>
   const key = (city: string, railroad: string | null) => `${city}|${railroad ?? ''}`;
   const best = new Map<string, number>();
   const reached = new Map<string, RouteState>();
-  const open: RouteState[] = [{ city: from, railroad: null, cost: 0, miles: 0, prev: null, via: null }];
+  // A binary heap on cost, ties going to the state found first.
+  type Entry = { s: RouteState; n: number };
+  const heap: Entry[] = [];
+  let seq = 0;
+  const less = (a: Entry, b: Entry) => a.s.cost < b.s.cost || (a.s.cost === b.s.cost && a.n < b.n);
+  const push = (s: RouteState) => {
+    heap.push({ s, n: seq++ });
+    for (let i = heap.length - 1; i > 0; ) {
+      const p = (i - 1) >> 1;
+      if (!less(heap[i]!, heap[p]!)) break;
+      [heap[i], heap[p]] = [heap[p]!, heap[i]!];
+      i = p;
+    }
+  };
+  const pop = (): RouteState => {
+    const top = heap[0]!;
+    const last = heap.pop()!;
+    if (heap.length) {
+      heap[0] = last;
+      for (let i = 0; ; ) {
+        const l = 2 * i + 1, r = l + 1;
+        let m = i;
+        if (l < heap.length && less(heap[l]!, heap[m]!)) m = l;
+        if (r < heap.length && less(heap[r]!, heap[m]!)) m = r;
+        if (m === i) break;
+        [heap[i], heap[m]] = [heap[m]!, heap[i]!];
+        i = m;
+      }
+    }
+    return top.s;
+  };
+  push({ city: from, railroad: null, cost: 0, miles: 0, prev: null, via: null });
   best.set(key(from, null), 0);
-  while (open.length) {
-    let i = 0;
-    for (let j = 1; j < open.length; j++) if (open[j]!.cost < open[i]!.cost) i = j;
-    const current = open.splice(i, 1)[0]!;
+  while (heap.length) {
+    const current = pop();
     if (!reached.has(current.city)) reached.set(current.city, current);
     if ((best.get(key(current.city, current.railroad)) ?? Infinity) < current.cost) continue;
     const arrivedOn = current.railroad ? network.railroads.get(current.railroad)! : null;
@@ -143,7 +172,7 @@ function routeTree(network: Network, from: string, exclude?: ReadonlySet<string>
       const k = key(edge.to, edge.railroad.id);
       if (cost < (best.get(k) ?? Infinity)) {
         best.set(k, cost);
-        open.push({ city: edge.to, railroad: edge.railroad.id, cost, miles: current.miles + edge.segment.miles, prev: current, via: edge });
+        push({ city: edge.to, railroad: edge.railroad.id, cost, miles: current.miles + edge.segment.miles, prev: current, via: edge });
       }
     }
   }

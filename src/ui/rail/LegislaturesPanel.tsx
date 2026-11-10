@@ -12,7 +12,7 @@ export function LegislaturesPanel({ game, act }: { game: RailGameState; act: (a:
   const next = nextElection(game);
   return (
     <section className="panel legislatures" aria-labelledby="legislatures-title">
-      <h2 id="legislatures-title">The legislatures</h2>
+      <h2 id="legislatures-title">The Legislatures</h2>
       <p className="small"><strong>Next election: November {next.year}</strong>: legislatures and Congress{next.governor ? ', and governors' : ''}{next.president ? ', and the President' : ''}. Money given to friendly candidates before then moves the new legislature's mood; members bought in the old session go home. A notorious name brings out the reformers.</p>
       <p className="quiet small">A friendly legislature passes charters and, in the West, its towns vote aid bonds for new track. In the Granger states a hostile one caps rates at {Math.round(GRANGER_CAP * 100)}% of the tariff. Your lobbyist lifts the mood where he works. Buying the session passes your charters and blocks your rivals', at a price in notoriety.</p>
       <ul className="plain">
@@ -119,7 +119,7 @@ function FederalBills({ game, act }: { game: RailGameState; act: (a: RailAction)
         })}
       </ul>
       {(f?.senators ?? 0) > 0 && <p className="small">A senator is on your retainer for {f!.senators} more months: he leans every bill your way.</p>}
-      <h3>Federal law</h3>
+      <h3>Federal Law</h3>
       {laws.length === 0 ? <p className="quiet small">Nothing passed yet. The duty on railroad iron is at the war rate.</p> : (
         <ul className="plain small">
           {laws.map((id) => <li key={id}><strong>{BILLS[id].title}.</strong> {BILLS[id].ifPassed}</li>)}

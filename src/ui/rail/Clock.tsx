@@ -124,10 +124,6 @@ export function ClockControls({ clock, onEndMonth }: { clock: ClockState; onEndM
         ))}
       </div>
       <button className="primary end-month" onClick={onEndMonth} title="Settle the month now">End the month</button>
-      <label className="clock-auto small">
-        <input type="checkbox" checked={clock.autoPause} onChange={(e) => clock.setAutoPause(e.target.checked)} />
-        Pause for big news
-      </label>
     </div>
   );
 }

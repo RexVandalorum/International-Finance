@@ -111,7 +111,7 @@ export function GameMenu({ game, onNew, onLoad, onBiographies }: { game: RailGam
             <button className="close" aria-label="Close" onClick={() => setPanel(null)}>×</button>
             {panel === 'new' && (
               <>
-                <h2 id="game-modal-title">Start a new game?</h2>
+                <h2 id="game-modal-title">Start a New Game?</h2>
                 <p>The game in progress, at {when(game)}, will be lost unless you save it first.</p>
                 <div className="modal-actions">
                   <button className="primary" onClick={() => { onNew(); setPanel(null); }}>Choose who to play</button>
@@ -121,7 +121,7 @@ export function GameMenu({ game, onNew, onLoad, onBiographies }: { game: RailGam
             )}
             {panel === 'save' && (
               <>
-                <h2 id="game-modal-title">Save the game</h2>
+                <h2 id="game-modal-title">Save the Game</h2>
                 <p className="small quiet">The game also saves itself in this browser after every month. Saves made here are kept separately, up to {MAX_SAVES}, so you can go back to them.</p>
                 <label className="field">Name
                   <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
@@ -135,7 +135,7 @@ export function GameMenu({ game, onNew, onLoad, onBiographies }: { game: RailGam
             )}
             {panel === 'load' && (
               <>
-                <h2 id="game-modal-title">Load a saved game</h2>
+                <h2 id="game-modal-title">Load a Saved Game</h2>
                 {saves.length === 0 ? <p className="quiet small">No saved games in this browser yet.</p> : (
                   <ul className="plain save-list">
                     {saves.map((s) => (
@@ -176,7 +176,7 @@ export function Biographies({ network, onClose }: { network: Network; onClose: (
     <div className="modal-back" role="presentation" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal bio-modal" role="dialog" aria-modal="true" aria-labelledby="bio-title">
         <button className="close" aria-label="Close" onClick={onClose}>×</button>
-        <h2 id="bio-title">The barons</h2>
+        <h2 id="bio-title">The Barons</h2>
         <div className="bio-layout">
           <nav className="bio-index" aria-label="Barons">
             {BIOGRAPHIES.map((b) => {

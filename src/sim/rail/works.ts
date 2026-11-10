@@ -3,6 +3,7 @@ import { CONTRACTOR_CREDIT, SHELL_MARKUPS } from './building';
 import { takeMarginOn } from './shell';
 import { citiesServed } from './network';
 import type { RevenueSource } from './operations';
+import type { Rng } from '../rng';
 import { receivershipLimit, worldOf, type RailGameState, type RailNews } from './railGame';
 import type { Network } from './network';
 import type { City, Railroad } from './types';
@@ -56,6 +57,8 @@ export interface WorkOrder extends Facility {
   stalled?: boolean;
   /** Your own construction company holds the contract, at this markup. */
   markup?: string;
+  /** Who ordered it, when not you. */
+  owner?: string;
 }
 
 /** Why a kind of work can't go in a city at all, whoever builds it. */
@@ -167,7 +170,7 @@ export function worksMonth(state: RailGameState, news: RailNews[]): void {
     const rr = network.railroads.get(w.railroad)!;
     const where = network.cities.get(w.city)!.name;
     const label = WORKS[w.kind].label.toLowerCase();
-    if (c.controller !== 'player' || c.receivership > 0) {
+    if (c.controller !== (w.owner ?? 'player') || c.receivership > 0) {
       news.push({ kind: 'building', text: `Work stops on the ${rr.short}'s ${label} at ${where}. The new management has no use for it.` });
       continue;
     }
@@ -189,4 +192,26 @@ export function worksMonth(state: RailGameState, news: RailNews[]): void {
     } else keep.push(w);
   }
   state.works = keep;
+}
+
+/** How often a rival management with money to spare orders a work, a month. */
+const RIVAL_WORK_CHANCE = 0.03;
+
+/** Rival managements put up stations, yards and elevators of their own. Mutates the state. */
+export function rivalWorks(state: RailGameState, rng: Rng, news: RailNews[]): void {
+  const { network } = worldOf(state);
+  for (const [id, c] of Object.entries(state.companies)) {
+    if (c.controller === 'player' || c.receivership > 0) continue;
+    if ((state.works ?? []).some((w) => w.railroad === id)) continue;
+    if (rng.next() > RIVAL_WORK_CHANCE) continue;
+    const rr = network.railroads.get(id);
+    if (!rr) continue;
+    const cities = citiesServed(rr);
+    const city = cities[Math.floor(rng.next() * cities.length)];
+    const kind = WORK_KINDS[Math.floor(rng.next() * WORK_KINDS.length)]!;
+    if (!city || workProblem(state, id, city, kind)) continue;
+    if (c.treasury < workCost(state, id, city, kind) * 2) continue;
+    orderWork(state, id, city, kind, news);
+    state.works!.at(-1)!.owner = c.controller;
+  }
 }

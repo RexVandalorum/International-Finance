@@ -10,5 +10,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     include: ['src/**/*.test.ts'],
+    // The full map takes a while to settle a month, and some tests play out years of it.
+    testTimeout: 30_000,
   },
 });

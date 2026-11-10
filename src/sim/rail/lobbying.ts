@@ -12,15 +12,25 @@ import { worldOf, type RailGameState, type RailNews } from './railGame';
 
 /** States that share a border, for expansion. */
 export const NEIGHBORS: Record<string, string[]> = {
-  'New York': ['Pennsylvania'],
+  'New York': ['Pennsylvania', 'Vermont', 'Massachusetts', 'Connecticut', 'Canada'],
   Pennsylvania: ['New York', 'Maryland', 'West Virginia', 'Ohio'],
-  Maryland: ['Pennsylvania', 'West Virginia'],
-  'West Virginia': ['Pennsylvania', 'Maryland', 'Ohio'],
-  Ohio: ['Pennsylvania', 'West Virginia', 'Indiana', 'Michigan'],
-  Indiana: ['Ohio', 'Michigan', 'Illinois'],
-  Michigan: ['Ohio', 'Indiana'],
-  Illinois: ['Indiana', 'Missouri'],
-  Missouri: ['Illinois'],
+  Maryland: ['Pennsylvania', 'West Virginia', 'Virginia'],
+  'West Virginia': ['Pennsylvania', 'Maryland', 'Ohio', 'Virginia', 'Kentucky'],
+  Ohio: ['Pennsylvania', 'West Virginia', 'Indiana', 'Michigan', 'Kentucky'],
+  Indiana: ['Ohio', 'Michigan', 'Illinois', 'Kentucky'],
+  Michigan: ['Ohio', 'Indiana', 'Wisconsin', 'Canada'],
+  Illinois: ['Indiana', 'Missouri', 'Wisconsin', 'Kentucky'],
+  Missouri: ['Illinois', 'Kentucky'],
+  Massachusetts: ['New York', 'Connecticut', 'Rhode Island', 'Vermont', 'New Hampshire'],
+  Connecticut: ['New York', 'Massachusetts', 'Rhode Island'],
+  'Rhode Island': ['Connecticut', 'Massachusetts'],
+  'New Hampshire': ['Massachusetts', 'Vermont', 'Maine', 'Canada'],
+  Maine: ['New Hampshire', 'Canada'],
+  Vermont: ['New York', 'Massachusetts', 'New Hampshire', 'Canada'],
+  Virginia: ['Maryland', 'West Virginia', 'Kentucky'],
+  Kentucky: ['Ohio', 'Indiana', 'Illinois', 'Missouri', 'West Virginia', 'Virginia'],
+  Wisconsin: ['Illinois', 'Michigan'],
+  Canada: ['New York', 'Michigan', 'Vermont', 'New Hampshire', 'Maine'],
 };
 
 /** What he can bring off in a state on his own. */
