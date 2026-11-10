@@ -1,3 +1,4 @@
+import type { Difficulty } from './difficulty';
 import { PLAYER } from './control';
 import type { RailGameState } from './railGame';
 import { BARON_TRAITS, MAX_TRAITS, TRAIT_IDS, type TraitId } from './traits';
@@ -80,6 +81,8 @@ export interface NewGameOptions {
   portrait?: Portrait;
   /** City you live in. */
   home?: string;
+  /** How hard the game plays. */
+  difficulty?: Difficulty;
 }
 
 /** Barons you can play: those at work when the game opens. */

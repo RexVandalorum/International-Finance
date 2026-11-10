@@ -1,4 +1,5 @@
 import { PLAYER } from '../../sim/rail/control';
+import { Help, IconButton } from './Icons';
 import type { Network } from '../../sim/rail/network';
 import { MONTH_NAMES, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import type { Selection } from './selection';
@@ -18,7 +19,7 @@ export function PoolsPanel({ network, game, act, onSelect }: Props) {
   const join = (ids: string[]) => ids.map((id, i) => <span key={id}>{i > 0 && (i === ids.length - 1 ? ' and ' : ', ')}{link(id)}</span>);
   return (
     <section className="panel pools" aria-labelledby="pools-title">
-      <h2 id="pools-title">Pools</h2>
+      <h2 id="pools-title">Pools<Help topic="pools" /></h2>
       <p className="quiet small">Lines that have agreed to stop fighting and charge the standard tariff. A member who cuts its rates breaks the pool.</p>
       {game.pools.map((p) => {
         const mine = p.members.filter((id) => game.companies[id]!.controller === PLAYER);
@@ -29,8 +30,8 @@ export function PoolsPanel({ network, game, act, onSelect }: Props) {
               <div key={id}>
                 <p className="small"><strong>Your {name(id)} is invited to join.</strong> It would charge the standard tariff and stop the members cutting against it.</p>
                 <div className="pool-actions">
-                  <button className="secondary" disabled={game.finished} onClick={() => act({ type: 'joinPool', pool: p.id, railroad: id })}>Join</button>
-                  <button className="secondary" disabled={game.finished} onClick={() => act({ type: 'declinePool', pool: p.id, railroad: id })}>Refuse</button>
+                  <IconButton icon="join" text="Join" disabled={game.finished} label={`Join the pool with the ${name(id)}`} tip="Join: charge the pool's tariff and share the traffic" onClick={() => act({ type: 'joinPool', pool: p.id, railroad: id })} />
+                  <IconButton icon="refuse" text="Refuse" disabled={game.finished} label="Refuse the pool" tip="Refuse: stay free to cut rates, and be cut against" onClick={() => act({ type: 'declinePool', pool: p.id, railroad: id })} />
                 </div>
               </div>
             ))}

@@ -254,7 +254,7 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 /* Map-first screen: the map fills the stage; drawers and details float over it. */
 .root.trunk-lines { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 .map-first { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-.map-first .topbar { position: relative; padding: 8px 20px; gap: 14px 18px; }
+.map-first .topbar { position: relative; z-index: 7; padding: 8px 20px; gap: 14px 18px; }
 .map-first .brand h1 { font-size: 1.25rem; }
 .map-first .stats { gap: 16px; }
 .map-first .stats dd { font-size: 1rem; }
@@ -302,7 +302,8 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .rail-map.fill:active { cursor: grabbing; }
 .map-chrome { position: absolute; left: 16px; right: 16px; z-index: 2; pointer-events: none; display: flex; }
 .map-chrome > * { pointer-events: auto; }
-.map-chrome.top { top: 12px; justify-content: center; }
+.map-chrome.top { top: 12px; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.map-chrome .segmented { background: rgba(243, 234, 216, 0.92); }
 .map-chrome.bottom { bottom: 12px; right: 62px; }
 .map-chrome .map-key, .map-chrome .map-note { background: rgba(243, 234, 216, 0.92); border: 1px solid var(--rule); border-radius: 3px; padding: 6px 10px; margin: 0; }
 /* The drawer and the details sit beside the map, which fills the space between. The wide share list lies over the map. */
@@ -365,7 +366,12 @@ body.resizing .rail-map { pointer-events: none; }
 .upgrades li { padding: 6px 0; border-bottom: 1px solid var(--rule); }
 
 /* Terrain, minor places and the map frame */
-:root { --prairie: rgba(196, 170, 92, 0.22); --hill: rgba(110, 84, 52, 0.42); --woods: rgba(70, 104, 64, 0.35); }
+:root { --prairie: rgba(196, 170, 92, 0.22); --hill: rgba(110, 84, 52, 0.42); --woods: rgba(70, 104, 64, 0.35);
+  --prairie-fill: rgba(205, 182, 96, 0.3); --grass: rgba(128, 122, 58, 0.45); --woods-fill: rgba(92, 128, 78, 0.22);
+  --mountain-fill: rgba(150, 112, 78, 0.3); --foothill: rgba(170, 136, 98, 0.16); }
+.terrain .foothills { fill: var(--foothill); stroke: var(--foothill); stroke-width: 22; stroke-linejoin: round; }
+.terrain .prairie-edge { fill: none; stroke: rgba(205, 182, 96, 0.14); stroke-width: 26; stroke-linejoin: round; }
+.terrain .woods-edge { fill: none; stroke: rgba(92, 128, 78, 0.12); stroke-width: 18; stroke-linejoin: round; }
 .terrain-label { font-size: 11px; font-style: italic; fill: var(--hill); letter-spacing: 0.3em; text-transform: uppercase; pointer-events: none; }
 .place-label { font-size: 8.5px; font-style: italic; fill: var(--ink); opacity: 0.6; pointer-events: none; }
 .tick-label { font-size: 8px; fill: var(--ink); opacity: 0.7; pointer-events: none; }
@@ -651,3 +657,32 @@ body.resizing .rail-map { pointer-events: none; }
 .news-list.log .news-item { padding-left: 8px; border-left: 2px solid transparent; }
 .news-list.log .news-item.yours { border-left-color: var(--accent); }
 .news-kind time { color: var(--ink); margin-right: 8px; letter-spacing: 0.04em; }
+
+/* Icons, tooltips and help notes */
+.icon { display: block; flex: none; }
+.icon-button { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; border: 1px solid var(--rule); border-radius: 3px; background: var(--paper); color: var(--ink); font-size: 0.8rem; line-height: 1; cursor: pointer; }
+.icon-button:hover:not([aria-disabled]) { border-color: var(--ink); background: var(--paper-deep); }
+.icon-button[aria-disabled] { opacity: 0.4; cursor: not-allowed; }
+.icon-button.buy { color: #2f6b34; }
+.icon-button.sell { color: var(--accent); }
+.icon-button.quiet-btn { border-color: transparent; background: none; }
+.icon-button.under-way { border-style: dashed; }
+.icon-row { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.tooltip { position: fixed; z-index: 100; transform: translate(-50%, -100%); max-width: 240px; padding: 5px 8px; background: var(--ink); color: var(--paper); font-size: 0.78rem; line-height: 1.3; border-radius: 3px; pointer-events: none; box-shadow: 0 3px 10px rgba(36, 28, 20, 0.25); text-align: center; }
+.tooltip.below { transform: translate(-50%, 0); }
+.help-mark { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-left: 6px; padding: 0; border: 1px solid var(--ink-soft); border-radius: 50%; background: var(--paper); color: var(--ink-soft); font: bold 0.68rem/1 Georgia, serif; vertical-align: 2px; cursor: pointer; letter-spacing: 0; text-transform: none; }
+.help-mark:hover, .help-mark[aria-expanded="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.help-pop { position: fixed; z-index: 90; width: 320px; max-width: calc(100vw - 16px); padding: 10px 12px 12px; background: var(--paper); border: 1px solid var(--ink); border-radius: 3px; box-shadow: 0 8px 24px rgba(36, 28, 20, 0.3); font-size: 0.86rem; line-height: 1.4; letter-spacing: 0; text-transform: none; font-weight: normal; text-align: left; }
+.help-pop-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.help-pop-head .close { border: none; background: none; font-size: 1.1rem; line-height: 1; padding: 0 2px; cursor: pointer; }
+.help-pop p { margin: 0 0 6px; }
+.help-history { color: var(--ink-soft); font-style: italic; margin-bottom: 0 !important; }
+.help-history .label { font-style: normal; margin-right: 4px; }
+.improve-col { margin-top: 3px; }
+.improve-col .icon-row { flex-wrap: nowrap; }
+.improve-col .icon-button { padding: 2px 5px; }
+.accounts.divisions { font-size: 0.85rem; }
+.difficulty { border: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; }
+.difficulty p { margin: 0; }
+.difficulty .segmented { justify-self: start; }
+.game-menu-note { margin: 0; padding: 8px 14px 10px; border-top: 1px solid var(--rule); max-width: 230px; }

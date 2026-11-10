@@ -1,0 +1,148 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { HELP, type HelpEntry, type HelpTopic } from './help';
+
+// Small drawn icons for the game's actions, a tooltip that follows any
+// element with a data-tip, and the question-mark help pop-ups.
+
+/** Each icon is drawn on a 16 by 16 grid in the current text color. */
+const PATHS: Record<string, ReactNode> = {
+  buy: <><circle cx="8" cy="8" r="6.2" /><path d="M8 4.8v6.4M4.8 8h6.4" /></>,
+  sell: <><circle cx="8" cy="8" r="6.2" /><path d="M4.8 8h6.4" /></>,
+  margin: <><circle cx="8" cy="8" r="6.2" /><path d="M8 4.8v6.4M4.8 8h6.4" /><path d="M2 14L14 2" /></>,
+  double: <><path d="M3 1.5v13M7 1.5v13M9 1.5v13M13 1.5v13" /><path d="M2 4h6M2 8h6M2 12h6M8 4h6M8 8h6M8 12h6" strokeWidth="1" /></>,
+  steel: <><path d="M4 3h8M4 13h8M8 3v10" strokeWidth="2" /><path d="M5.5 5.5h5M5.5 10.5h5" strokeWidth="1" /></>,
+  build: <><path d="M2 14l7-7" strokeWidth="1.8" /><path d="M7 3.5c2-2 5.5-1.6 7 .5-2-.4-3.5.4-4.5 1.5L8.5 7 7 5.5z" /></>,
+  works: <><path d="M2 14V7l4 2.5V7l4 2.5V4h4v10z" /><path d="M11.5 4V2" /></>,
+  charter: <><path d="M4 2h7l2 2v10H4z" /><path d="M6 6h5M6 8.5h5M6 11h3" strokeWidth="1" /></>,
+  bribe: <><path d="M2 4.5h12v8H2z" /><path d="M2 4.5l6 4.5 6-4.5" /></>,
+  lobby: <><path d="M2 14h12M3 12h10M2.5 6h11L8 2.5z" /><path d="M4.5 6.5v5M8 6.5v5M11.5 6.5v5" /></>,
+  pay: <><circle cx="8" cy="8" r="6.2" /><path d="M10 5.5c-.5-.7-1.2-1-2-1-1.2 0-2 .6-2 1.5 0 2.2 4 1.3 4 3.6 0 .9-.9 1.6-2 1.6-.9 0-1.7-.4-2.1-1.1M8 3.2v1.3M8 11.2v1.6" strokeWidth="1.2" /></>,
+  refuse: <><circle cx="8" cy="8" r="6.2" /><path d="M3.6 3.6l8.8 8.8" /></>,
+  hire: <><circle cx="6.5" cy="5" r="2.5" /><path d="M1.5 14c0-3 2.2-4.8 5-4.8s5 1.8 5 4.8M13 5v4M11 7h4" /></>,
+  fire: <><circle cx="6.5" cy="5" r="2.5" /><path d="M1.5 14c0-3 2.2-4.8 5-4.8s5 1.8 5 4.8M11 7h4" /></>,
+  meeting: <><path d="M3 9l5-5 2 2-5 5z" /><path d="M8.5 7.5L14 13M2 14h6" /></>,
+  bonds: <><path d="M2 3.5h12v9H2z" /><circle cx="8" cy="8" r="2.2" /><path d="M4 5.5v0M12 10.5v0" strokeWidth="2" /></>,
+  repay: <><path d="M2 3.5h12v9H2z" /><path d="M5 8l2 2 4-4" /></>,
+  law: <><path d="M8 2v12M4 14h8M3 5h10" /><path d="M3 5l-2 4h4zM13 5l-2 4h4z" strokeWidth="1" /></>,
+  route: <><circle cx="3.5" cy="12.5" r="1.8" /><circle cx="12.5" cy="3.5" r="1.8" /><path d="M5 11c3-1 1-5 3.5-6S11 5 11 5" strokeDasharray="1.6 1.4" /></>,
+  map: <><path d="M8 14.5S3 9.5 3 6.2a5 5 0 0 1 10 0c0 3.3-5 8.3-5 8.3z" /><circle cx="8" cy="6.2" r="1.8" /></>,
+  open: <><path d="M6 3l5 5-5 5" /></>,
+  halt: <><path d="M5.2 1.8h5.6l3.4 3.4v5.6l-3.4 3.4H5.2l-3.4-3.4V5.2z" /><path d="M5.5 8h5" /></>,
+  join: <><circle cx="5.5" cy="8" r="3.5" /><circle cx="10.5" cy="8" r="3.5" /></>,
+  gauge: <><path d="M3 2v12M13 2v12" /><path d="M1 5h14M1 11h14" strokeWidth="1" /><path d="M6 8h4M6 8l1.5-1.5M6 8l1.5 1.5M10 8L8.5 6.5M10 8l-1.5 1.5" strokeWidth="1" /></>,
+};
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
+  return (
+    <svg className="icon" width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {PATHS[name]}
+    </svg>
+  );
+}
+
+/**
+ * A button that shows an icon, and a short label only where one helps; the tooltip says what it does.
+ * A disabled one stays hoverable so its tooltip can say why.
+ */
+export function IconButton({ icon, label, tip, onClick, disabled, className = '', text }: {
+  icon: IconName; label: string; tip?: string; onClick: () => void; disabled?: boolean; className?: string; text?: string;
+}) {
+  return (
+    <button type="button" className={`icon-button ${className}`} aria-label={label} data-tip={tip ?? label} aria-disabled={disabled || undefined} onClick={() => !disabled && onClick()}>
+      <Icon name={icon} />
+      {text && <span>{text}</span>}
+    </button>
+  );
+}
+
+/**
+ * One tooltip for the whole page. Anything with a data-tip shows it after a
+ * moment's hover or on keyboard focus, placed above the element and kept on
+ * screen. Panels that scroll or clip cannot cut it off.
+ */
+export function TooltipLayer() {
+  const [tip, setTip] = useState<{ text: string; x: number; y: number; below: boolean } | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    const find = (t: EventTarget | null) => (t instanceof Element ? t.closest('[data-tip]') : null);
+    const show = (el: Element) => {
+      const text = el.getAttribute('data-tip');
+      if (!text) return;
+      const r = el.getBoundingClientRect();
+      const below = r.top < 60;
+      setTip({ text, x: Math.min(Math.max(r.left + r.width / 2, 130), window.innerWidth - 130), y: below ? r.bottom + 8 : r.top - 8, below });
+    };
+    const over = (e: Event) => {
+      const el = find(e.target);
+      window.clearTimeout(timer.current);
+      if (!el) return setTip(null);
+      timer.current = window.setTimeout(() => show(el), e.type === 'focusin' ? 0 : 350);
+    };
+    const hide = () => {
+      window.clearTimeout(timer.current);
+      setTip(null);
+    };
+    document.addEventListener('mouseover', over);
+    document.addEventListener('focusin', over);
+    document.addEventListener('focusout', hide);
+    document.addEventListener('mousedown', hide);
+    document.addEventListener('scroll', hide, true);
+    return () => {
+      document.removeEventListener('mouseover', over);
+      document.removeEventListener('focusin', over);
+      document.removeEventListener('focusout', hide);
+      document.removeEventListener('mousedown', hide);
+      document.removeEventListener('scroll', hide, true);
+    };
+  }, []);
+  if (!tip) return null;
+  return createPortal(
+    <div className={`tooltip${tip.below ? ' below' : ''}`} role="tooltip" style={{ left: tip.x, top: tip.y }}>{tip.text}</div>,
+    document.body,
+  );
+}
+
+/** A small question mark that opens a note on what something means in the game, and in its history. */
+export function Help({ topic }: { topic: HelpTopic }) {
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
+  const entry: HelpEntry = HELP[topic];
+  useEffect(() => {
+    if (!at) return;
+    const away = (e: MouseEvent) => {
+      if (!pop.current?.contains(e.target as Node) && !button.current?.contains(e.target as Node)) setAt(null);
+    };
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setAt(null);
+    document.addEventListener('mousedown', away);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('mousedown', away);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [at]);
+  const open = () => {
+    const r = button.current!.getBoundingClientRect();
+    const w = 320;
+    setAt(at ? null : { x: Math.min(Math.max(8, r.left - 20), window.innerWidth - w - 8), y: Math.min(r.bottom + 6, window.innerHeight - 220) });
+  };
+  return (
+    <>
+      <button ref={button} type="button" className="help-mark" aria-label={`About ${entry.title}`} aria-expanded={!!at} data-tip={`About ${entry.title.toLowerCase()}`} onClick={open}>?</button>
+      {at && createPortal(
+        <div ref={pop} className="help-pop" role="dialog" aria-label={entry.title} style={{ left: at.x, top: at.y }}>
+          <div className="help-pop-head">
+            <strong>{entry.title}</strong>
+            <button type="button" className="close" aria-label="Close" onClick={() => setAt(null)}>×</button>
+          </div>
+          <p>{entry.game}</p>
+          {entry.history && <p className="help-history"><span className="label">In history</span> {entry.history}</p>}
+        </div>,
+        document.body,
+      )}
+    </>
+  );
+}

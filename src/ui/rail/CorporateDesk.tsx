@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Help } from './Icons';
 import { SHELL_MARKUPS } from '../../sim/rail/building';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import { GAUGE_NAME, REGAUGE_MONTHS, regaugeProblem, regaugeQuote } from '../../sim/rail/gauge';
@@ -86,7 +87,8 @@ export function MergerDesk({ network, game, railroad, act }: { network: Network;
   const mineBefore = (game.holdings[railroad] ?? 0) / b.shares;
   return (
     <div className="works">
-      <p className="quiet small">The {rr.short} buys out every shareholder of another road you run, at {pct(MERGER_PREMIUM)} over the market. It takes the track, the treasury and the bonds, and the other company ceases to exist. Paying in cash comes out of the {rr.short}'s treasury and pays you for your own shares too, which the papers will notice. Paying in shares prints new {rr.short} stock and dilutes your hold on it.</p>
+      <h3>Buy a Road<Help topic="merger" /></h3>
+      <p className="quiet small">The {rr.short} buys out every shareholder of another road you run, at {pct(MERGER_PREMIUM)} over the market. It takes the track, the treasury and the bonds, and the other company ceases to exist. Paying in cash comes out of the {rr.short}'s treasury and pays you for your own shares too, which the papers will notice. Paying in shares prints new {rr.short} stock and dilutes your hold on it. Where both roads run between the same two cities, the map keeps one line and the second road's rails become its second track.</p>
       <div className="contract">
         <label>Road to buy
           <select value={pick} onChange={(e) => setTarget(e.target.value)}>

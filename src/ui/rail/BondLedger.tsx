@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Help } from './Icons';
 import { bankById, bondLedger, RETIRE_PREMIUM, retireProblem } from '../../sim/rail/banks';
 import { MONTH_NAMES, type CompanyState, type RailAction } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
@@ -13,7 +14,7 @@ export function BondLedger({ railroad, company: c, mine, act }: { railroad: stri
   if (lines.length === 0) return <><h3>Bonds</h3><p className="quiet small">The road owes no bonds.</p></>;
   return (
     <>
-      <h3>Bonds</h3>
+      <h3>Bonds<Help topic="bonds" /></h3>
       <ul className="plain bond-ledger">
         {lines.map((l) => {
           const bank = l.index >= 0 ? bankById(c.issues![l.index]!.bank) : undefined;

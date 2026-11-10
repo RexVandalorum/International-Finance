@@ -1,3 +1,4 @@
+import { legalChance } from './difficulty';
 import { darkCashTrait, darkNotorietyTrait, fadeTrait } from './traits';
 import type { Rng } from '../rng';
 import { BOARD, controllerName, PLAYER } from './control';
@@ -153,7 +154,7 @@ export function applyDarkArt(next: RailGameState, a: DarkArt, rng: Rng): boolean
       c.shares += n;
       next.holdings[a.railroad] = (next.holdings[a.railroad] ?? 0) + n;
       raise('waterStock');
-      if (rng.chance(0.5)) offence(next, rng, next.news, { states: statesOf(next, a.railroad), severity: 0.15, cause: 'watered stock', suit: { railroad: a.railroad, damages: c0Value(next, a.railroad) * 0.05 } });
+      if (rng.chance(legalChance(next, 0.5))) offence(next, rng, next.news, { states: statesOf(next, a.railroad), severity: 0.15, cause: 'watered stock', suit: { railroad: a.railroad, damages: c0Value(next, a.railroad) * 0.05 } });
       next.news.push({ kind: 'scandal', text: `You vote yourself ${n.toLocaleString('en-US')} new ${name(next, a.railroad)} shares at $${WATER_PRICE} each, "for construction". The other holders are diluted and Wall Street calls it watered stock.` });
       return true;
     }
@@ -165,7 +166,7 @@ export function applyDarkArt(next: RailGameState, a: DarkArt, rng: Rng): boolean
       c.price = Math.max(2, Math.round(c.price * (1 - (0.35 * n) / c.shares) * 8) / 8);
       c.shares += n;
       raise('printShares');
-      if (rng.chance(0.5)) offence(next, rng, next.news, { states: statesOf(next, a.railroad), severity: 0.15, cause: 'printing shares', suit: { railroad: a.railroad, damages: c0Value(next, a.railroad) * 0.05 } });
+      if (rng.chance(legalChance(next, 0.5))) offence(next, rng, next.news, { states: statesOf(next, a.railroad), severity: 0.15, cause: 'printing shares', suit: { railroad: a.railroad, damages: c0Value(next, a.railroad) * 0.05 } });
       next.news.push({ kind: 'scandal', text: `The ${name(next, a.railroad)} prints ${n.toLocaleString('en-US')} new shares through convertible bonds and dumps them on the market for $${Math.round(proceeds).toLocaleString('en-US')}. Anyone buying for control now needs a quarter more stock.` });
       return true;
     }
@@ -205,7 +206,7 @@ export function applyDarkArt(next: RailGameState, a: DarkArt, rng: Rng): boolean
       c.condition = Math.max(0.2, c.condition - 0.12);
       c.treasury -= 100_000;
       raise('sabotage');
-      const exposed = rng.chance(0.25);
+      const exposed = rng.chance(legalChance(next, 0.25));
       next.news.push({ kind: 'scandal', text: `A bridge gives way under a freight on the ${name(next, a.railroad)}. Repairs will cost the company $100,000.${exposed ? ' One of your men talks in a saloon, and the papers have the story.' : ''}` });
       if (exposed) {
         next.notoriety = Math.min(100, next.notoriety + 20);
@@ -220,7 +221,7 @@ export function applyDarkArt(next: RailGameState, a: DarkArt, rng: Rng): boolean
 export function reckoning(state: RailGameState, rng: Rng, news: RailNews[]): void {
   for (const [id, c] of Object.entries(state.companies)) {
     if (c.cooked && c.cooked > 0) {
-      if (rng.chance(COOK_EXPOSURE)) {
+      if (rng.chance(legalChance(state, COOK_EXPOSURE))) {
         c.cooked = 0;
         c.price = Math.max(2, Math.round(c.price * 0.6 * 8) / 8);
         state.notoriety = Math.min(100, state.notoriety + 20);

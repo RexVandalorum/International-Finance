@@ -1,3 +1,5 @@
+import { PLAYER } from './control';
+import { difficultyOf } from './difficulty';
 import { placeKind } from './towns';
 import { CONTRACTOR_CREDIT, SHELL_MARKUPS } from './building';
 import { takeMarginOn } from './shell';
@@ -133,7 +135,7 @@ export function worksGain(state: RailGameState, railroad: string, city: string, 
 
 export function workCost(state: RailGameState, railroad: string, city: string, kind: WorkKind): number {
   const info = WORKS[kind];
-  const cost = Math.max(info.floor, worksGain(state, railroad, city, kind) * info.payback) * state.costLevel;
+  const cost = Math.max(info.floor, worksGain(state, railroad, city, kind) * info.payback) * state.costLevel * (state.companies[railroad]?.controller === PLAYER ? difficultyOf(state).build : 1);
   return Math.round(cost / 1000) * 1000;
 }
 

@@ -1,0 +1,175 @@
+// The notes behind the question marks: what a thing means in the game, and
+// what it was in the railroad world of 1865 to 1880.
+
+export interface HelpEntry {
+  title: string;
+  game: string;
+  history?: string;
+}
+
+export const HELP = {
+  shares: {
+    title: 'The share list',
+    game: 'Every railroad on the map, with its share price, dividend and who controls it. Buy shares to earn dividends and, with enough, to win the vote at its annual meeting. Prices move each day with earnings, rumor and your own buying and selling.',
+    history: 'Railroad shares were the heart of the New York Stock Exchange after the Civil War. Erie, New York Central and Pacific Mail traded so wildly that newspapers printed their prices on the front page.',
+  },
+  margin: {
+    title: 'Buying on margin',
+    game: 'You put up part of the price and your broker lends the rest against the shares. It multiplies gains and losses alike. If the price falls far enough the broker calls the loan and sells you out.',
+    history: 'Margin buying through call loans made the panics of 1869 and 1873 far worse: falling prices forced sales, which pushed prices lower still.',
+  },
+  notoriety: {
+    title: 'Notoriety',
+    game: 'How much the public and the courts know of your dealings. Bribes, watered stock and corners raise it; time and good works lower it. High notoriety brings lawsuits, investigations and hostile legislatures.',
+    history: 'Jay Gould and Jim Fisk were household names for their raids on the Erie, and the Crédit Mobilier scandal of 1872 ended several political careers.',
+  },
+  gazette: {
+    title: 'The Gazette',
+    game: 'The day-by-day news of the game: building, wrecks, lawsuits, prices and what your rivals are up to. Filter it by kind, and choose which news pauses the clock.',
+    history: 'Financial papers like the Commercial and Financial Chronicle, founded in 1865, carried railroad earnings and gossip to every broker in the country.',
+  },
+  treasury: {
+    title: 'The treasury',
+    game: "A railroad's own cash, kept apart from your personal fortune. It pays for building, upkeep, interest and dividends. A road that cannot meet its interest goes into receivership.",
+  },
+  bonds: {
+    title: 'Bonds',
+    game: 'A railroad borrows by selling bonds that pay a fixed interest each half-year. Bonds raise money for building without selling control, but missed interest puts the road into the hands of a receiver.',
+    history: 'Most American railroads were built on bonds sold in London, Amsterdam and Frankfurt. When European buyers lost faith in 1873, construction across the country stopped almost overnight.',
+  },
+  newTrack: {
+    title: 'New track',
+    game: 'Survey and build a line between two cities. The cost depends on the miles, the ground and the rivers crossed. Track opens in sections as the work goes, and a new connection can pull traffic from a rival.',
+    history: 'Roads raced to reach new cities first; a line to Chicago or the coal fields could make a company, and a parallel line built only to force a buyout was called a blackmail road.',
+  },
+  construction: {
+    title: 'Construction',
+    game: 'All the work under way on your roads and your rivals: new lines, second tracks, steel and works. Each project is paid from the treasury month by month until it opens.',
+  },
+  improve: {
+    title: 'Improving the line',
+    game: 'A second track triples what a division can carry and ends the waits on the sidings. Steel rails last three times as long as iron and cut upkeep. Both are paid from the treasury as the work goes.',
+    history: 'Bessemer steel rails cost twice as much as iron in 1867 but fell below iron by 1883. The Pennsylvania and New York Central were among the first to double-track their main lines.',
+  },
+  divisions: {
+    title: 'Divisions',
+    game: 'Each stretch of the road between stations, with its track, the traffic it carried last month, and how full it is. A division past full makes trains late, which costs traffic and raises running costs and the risk of collisions.',
+    history: 'Single-track roads ran by timetable and telegraph orders; a missed meet at a siding caused many of the worst wrecks of the era.',
+  },
+  gauge: {
+    title: 'Gauge',
+    game: 'The width between the rails. Where two roads of different gauge meet, freight must be moved from car to car, which costs time and money and drives shippers away.',
+    history: 'The Erie was built to six feet and many Southern roads to five. Most of the country converted to standard gauge by 1886; the South changed over 11,500 miles in two days.',
+  },
+  works: {
+    title: 'Works',
+    game: 'Yards, shops, elevators, docks and sidings to mines and mills. Works raise the traffic a city sends by rail and cut the road\'s costs there.',
+  },
+  infrastructure: {
+    title: 'Infrastructure',
+    game: 'The yards, shops, bridges and wharves along the line, both those that come with the track and the works the company has built.',
+  },
+  charter: {
+    title: 'A new railroad',
+    game: 'Charter a company of your own, sell its shares and bonds, and build from nothing. A state legislature must grant the charter, and your notoriety and lobbying help decide whether it does.',
+    history: 'Each railroad needed a charter from a state legislature, and charters were bought and sold. Pennsylvania passed a general railroad law only in 1868.',
+  },
+  shell: {
+    title: 'Construction companies',
+    game: 'A company you own that builds the road at a markup and pockets the difference. It enriches you at the railroad\'s expense and raises your notoriety, and exposure brings lawsuits.',
+    history: 'The Crédit Mobilier built the Union Pacific at enormous profit to its insiders, who bribed congressmen with its shares. The scandal broke in 1872.',
+  },
+  merger: {
+    title: 'Buying a road',
+    game: 'Lease or buy another railroad and run it as part of yours. Its track, traffic and debts join your road\'s, and parallel lines between the same cities are merged into one.',
+    history: 'Vanderbilt joined the New York Central and the Hudson River Railroad in 1869, making one line from New York to Buffalo.',
+  },
+  ownership: {
+    title: 'Who owns it',
+    game: 'The holders of the road\'s shares. Whoever votes the most shares at the annual meeting chooses the board, and the board chooses the officers.',
+  },
+  annualMeeting: {
+    title: 'The annual meeting',
+    game: 'Once a year the shareholders elect the board. Bring enough shares and proxies and the road is yours. Rivals buy and borrow votes too.',
+    history: 'Proxy fights and rival boards were common; in the Erie War of 1868 two boards met in two states, each with its own judge\'s order.',
+  },
+  officers: {
+    title: 'Officers',
+    game: 'The president, superintendent and others who run the road. Good officers cut costs and wrecks; poor ones waste the treasury. You can hire and dismiss them on roads you control.',
+  },
+  running: {
+    title: 'Running the line',
+    game: 'Set the road\'s rates, dividend and spending on upkeep. Higher rates earn more per ton but drive traffic to rivals and to the canals.',
+  },
+  capital: {
+    title: 'Capital',
+    game: 'The shares and bonds the road has issued, and what they are worth. Watered stock, shares issued for nothing, dilutes the holders and raises your notoriety.',
+    history: 'Daniel Drew printed new Erie shares faster than Vanderbilt could buy them in 1868, a trick the papers called watering the stock.',
+  },
+  pools: {
+    title: 'Pools',
+    game: 'Agreements among rival roads to share traffic or hold rates. A pool ends rate wars and raises earnings, but members cheat and pools break.',
+    history: 'The trunk lines formed pools on Chicago and New York traffic through the 1870s. The Interstate Commerce Act of 1887 made pooling illegal.',
+  },
+  lobbyist: {
+    title: 'Your lobbyist',
+    game: 'A man in the capitals who makes friends for your roads. Spend on him each month and point him at a legislature; his friends vote your way on charters, rates and laws.',
+    history: 'Lobbyists like Sam Ward entertained legislators lavishly in Washington, and railroads kept men on retainer in every state capital.',
+  },
+  debates: {
+    title: 'Before the legislatures',
+    game: 'Bills now under debate that touch the railroads. Lobby for or against them; the vote comes on its day, and the law that passes changes the game for every road.',
+  },
+  legislatures: {
+    title: 'The legislatures',
+    game: 'The state legislatures and Congress, with how friendly each is to the railroads. Friendly ones grant charters and kill hostile bills; hostile ones pass rate laws and open investigations.',
+    history: 'The Granger movement of farmers won railroad rate laws in Illinois, Iowa, Minnesota and Wisconsin between 1871 and 1874.',
+  },
+  congress: {
+    title: 'Congress',
+    game: 'The national legislature, which can pass laws that bind every road on the map.',
+    history: 'Congress gave land grants to the Pacific railroads in the 1860s and investigated the Crédit Mobilier in 1873.',
+  },
+  law: {
+    title: 'The law',
+    game: 'Lawsuits against you and your roads, and the court judgments that follow. Pay to settle, or fight and risk a larger judgment. High notoriety brings more suits.',
+    history: 'Courts were weapons in the railroad wars; in 1868 judges in New York issued rival injunctions for Vanderbilt and for the Erie ring.',
+  },
+  fortune: {
+    title: 'Your fortune',
+    game: 'Your own cash, shares and debts, kept apart from any railroad\'s treasury. It is the measure of your career at the end of the game.',
+  },
+  conditions: {
+    title: 'Conditions',
+    game: 'The state of trade, the money market and the harvest. Good times raise traffic and share prices; a panic sends both down.',
+    history: 'The Panic of 1873, set off by the failure of Jay Cooke & Company, began a depression that lasted until 1879.',
+  },
+  barons: {
+    title: 'The barons',
+    game: 'The other capitalists in the game. Each controls roads and buys, builds and fights to grow them. Their wealth is the measure you are judged against.',
+  },
+  ship: {
+    title: 'Shipping a carload',
+    game: 'Send a car from one city to another to see the route, the railroads it uses and what it costs. It shows where interchanges and gauge breaks slow the traffic.',
+  },
+  family: {
+    title: 'Family',
+    game: 'Your household. A good marriage raises your standing in society, which makes bankers lend cheaper, legislators listen and shareholders trust you.',
+  },
+  home: {
+    title: 'Home',
+    game: 'The city you live in. The legislature of your home state is a little kinder to a magnate who lives there.',
+    history: 'Railroad fortunes built the mansions of Fifth Avenue and later the summer cottages of Newport.',
+  },
+  spending: {
+    title: 'Spending your own money',
+    game: 'Houses, amusements and charity from your own fortune. They raise your standing in society, and charity lowers notoriety.',
+    history: 'Vanderbilt gave a million dollars to found Vanderbilt University in 1873, partly to mend his reputation.',
+  },
+  construction_rivals: {
+    title: 'Rival construction',
+    game: 'Lines your rivals are building. A rival line that will parallel yours or reach a city first is a threat worth watching.',
+  },
+} satisfies Record<string, HelpEntry>;
+
+export type HelpTopic = keyof typeof HELP;

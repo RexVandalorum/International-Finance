@@ -1,4 +1,5 @@
 import { placeKind } from '../../sim/rail/towns';
+import { Help, IconButton } from './Icons';
 import { facilitiesOf, WORKS } from '../../sim/rail/works';
 import { useState, type ReactNode } from 'react';
 import { bridgesFor, type Upgrade } from '../../sim/rail/building';
@@ -17,7 +18,7 @@ import { earningsPerShare, MONTH_NAMES, PAR, operatingRatio, trailing, upgradePr
 import { ControlPanel } from './ControlPanel';
 import { baronActivity, poolOf, relativeRate } from '../../sim/rail/rivals';
 import { FREIGHT_LABEL, VOLUME_SCALE } from '../../sim/rail/traffic';
-import type { Freight } from '../../sim/rail/types';
+import type { Freight, Segment } from '../../sim/rail/types';
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { Sparkline } from '../Sparkline';
 import { baronColor, GAUGE_LABEL, type Selection } from './selection';
@@ -204,7 +205,7 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
       {active === 'management' && <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="management" />}
       {active === 'finances' && (
         <>
-          <h3>Capital</h3>
+          <h3>Capital<Help topic="capital" /></h3>
           <Facts rows={[
             ['Capital stock', formatDollars(company.shares * PAR)],
             ['Bonded debt', formatDollars(company.bonds)],
@@ -221,6 +222,7 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
       {active === 'cargo' && <Cargo company={company} network={network} onSelect={onSelect} />}
       {active === 'divisions' && (
         <>
+          <h3>Divisions<Help topic="divisions" /></h3>
           <p className="quiet small">Each stretch of the road between stations, with the traffic it carried last month and how full its track is. A single track carries about 150,000 tons and passengers a month before trains wait on the sidings; a double track three times that.{roadDelay(game.density, rr) > 0 ? ` Crowding makes the road's trains ${Math.round(roadDelay(game.density, rr) * 100)}% late on average, which costs it traffic and running expenses.` : ''}</p>
           {rr.segments.length === 0 && <p className="quiet small">No track laid yet.</p>}
           <table className="accounts divisions">
@@ -230,7 +232,7 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
                 <tr key={`${s.from}-${s.to}`}>
                   <td>{link({ kind: 'city', id: s.from }, network.cities.get(s.from)!.name)} to {link({ kind: 'city', id: s.to }, network.cities.get(s.to)!.name)}</td>
                   <td className="num">{s.miles}</td>
-                  <td>{s.double ? 'Double' : 'Single'}, {s.rail === 'steel' ? 'steel' : 'iron'}{s.stops?.length ? `, ${s.stops.length} stop${s.stops.length === 1 ? '' : 's'}` : s.towns ? ', via towns' : ''}</td>
+                  <td>{s.double ? 'Double' : 'Single'}, {s.rail === 'steel' ? 'steel' : 'iron'}{s.stops?.length ? `, ${s.stops.length} stop${s.stops.length === 1 ? '' : 's'}` : s.towns ? ', via towns' : ''}{isMine && <div className="improve-col"><UpgradeButtons game={game} railroad={rr.id} s={s} act={act} /></div>}</td>
                   <td className="num">{Math.round(game.density[densityKey(rr.id, s.from, s.to)] ?? 0).toLocaleString('en-US')}</td>
                   <td className={`num${segmentLoad(game.density, rr.id, s) >= 1 ? ' down' : ''}`}>{Math.round(segmentLoad(game.density, rr.id, s) * 100)}%</td>
                 </tr>
@@ -275,33 +277,43 @@ export function LineUpgrades({ network, game, railroad, act, markup = '' }: { ne
   const city = (id: string) => network.cities.get(id)!.name;
   return (
     <>
-      <h3>Improve the Line</h3>
+      <h3>Improve the Line<Help topic="improve" /></h3>
       <p className="quiet small">A single track fills up at about 150,000 tons and passengers a month. Past that, trains wait on the sidings: freight runs late and shippers go elsewhere, running costs climb, and missed meets bring head-on collisions. A second track triples what a division carries. Steel rails last three times as long as iron and cut upkeep by 40%. The work is paid from the treasury as it goes.</p>
       {rr.segments.length === 0 && <p className="quiet small">No track to improve yet.</p>}
       <ul className="plain upgrades">
         {rr.segments.map((s) => {
-          const kinds: Upgrade[] = ['double', 'steel'];
           return (
             <li key={`${s.from}-${s.to}`}>
               <div><strong>{city(s.from)} to {city(s.to)}</strong><span className="quiet"> · {s.miles} miles, {s.double ? 'double' : 'single'}, {s.rail === 'steel' ? 'steel' : 'iron'}, </span><span className={segmentLoad(game.density, railroad, s) >= 1 ? 'down' : 'quiet'}>load {loadWord(segmentLoad(game.density, railroad, s))}</span></div>
-              <div className="pool-actions">
-                {kinds.map((k) => {
-                  const problem = upgradeProblem(game, railroad, s.from, s.to, k);
-                  const done = (k === 'double' && s.double) || (k === 'steel' && s.rail === 'steel');
-                  if (done) return null;
-                  return (
-                    <button key={k} className="link small" disabled={!!problem} title={problem ?? undefined} onClick={() => act({ type: 'upgrade', railroad, from: s.from, to: s.to, kind: k, ...(markup ? { markup } : {}) })}>
-                      {k === 'double' ? 'Lay a second track' : 'Relay with steel'} ({formatDollars(Math.round(upgradeQuote(game, railroad, s.from, s.to, k) * factor))})
-                      {problem && problem.includes('under way') ? ' · under way' : ''}
-                    </button>
-                  );
-                })}
-              </div>
+              <div className="pool-actions"><UpgradeButtons game={game} railroad={railroad} s={s} act={act} markup={markup} factor={factor} withCost /></div>
             </li>
           );
         })}
       </ul>
     </>
+  );
+}
+
+/** The second-track and steel buttons for one division, each with its cost in the tooltip. */
+function UpgradeButtons({ game, railroad, s, act, markup = '', factor = 1, withCost = false }: { game: RailGameState; railroad: string; s: Segment; act: (a: RailAction) => void; markup?: string; factor?: number; withCost?: boolean }) {
+  const kinds: Upgrade[] = ['double', 'steel'];
+  return (
+    <span className="icon-row">
+      {kinds.map((k) => {
+        const done = (k === 'double' && s.double) || (k === 'steel' && s.rail === 'steel');
+        if (done) return null;
+        const problem = upgradeProblem(game, railroad, s.from, s.to, k);
+        const going = !!problem && problem.includes('under way');
+        const cost = formatDollars(Math.round(upgradeQuote(game, railroad, s.from, s.to, k) * factor));
+        const what = k === 'double' ? 'Lay a second track' : 'Relay with steel rails';
+        const why = k === 'double' ? 'triples what the division carries' : 'lasts three times as long and cuts upkeep';
+        return (
+          <IconButton key={k} icon={k === 'double' ? 'double' : 'steel'} className={going ? 'under-way' : ''} disabled={!!problem} label={`${what}, ${cost}`}
+            tip={going ? `${what}: under way` : problem ?? `${what}: ${cost}, ${why}`} text={withCost ? `${k === 'double' ? 'Second track' : 'Steel'} ${cost}` : undefined}
+            onClick={() => act({ type: 'upgrade', railroad, from: s.from, to: s.to, kind: k, ...(markup ? { markup } : {}) })} />
+        );
+      })}
+    </span>
   );
 }
 
@@ -330,7 +342,7 @@ function Infrastructure({ network, game, railroad, onSelect }: { network: Networ
     <>
       {built.length > 0 && (
         <>
-          <h3>Works Built by the Company</h3>
+          <h3>Works Built by the Company<Help topic="works" /></h3>
           <ul className="plain">
             {built.map((f) => (
               <li key={`${f.city}-${f.kind}`}><button className="link" onClick={() => onSelect({ kind: 'city', id: f.city })}>{network.cities.get(f.city)!.name}</button><span className="quiet"> · {WORKS[f.kind].label}</span></li>
@@ -338,7 +350,7 @@ function Infrastructure({ network, game, railroad, onSelect }: { network: Networ
           </ul>
         </>
       )}
-      <h3>Yards, Shops and Stations</h3>
+      <h3>Yards, Shops and Stations<Help topic="infrastructure" /></h3>
       {items.length === 0 ? <p className="quiet small">Nothing built yet.</p> : (
         <ul className="plain">
           {items.map((i, n) => (

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Help } from './Icons';
 import { CAMPAIGN_TIERS, campaignCost, campaignLift, campaignProblem, nextElection } from '../../sim/rail/elections';
 import { BILL_ORDER, BILLS, federalProblem, MOVES, movePush, passed, type FederalMove } from '../../sim/rail/federal';
 import { BUY_NOTORIETY, CONGRESS, effectiveMood, GRANGER_CAP, LEGISLATURES, moodWord, politicsProblem } from '../../sim/rail/politics';
@@ -12,7 +13,7 @@ export function LegislaturesPanel({ game, act }: { game: RailGameState; act: (a:
   const next = nextElection(game);
   return (
     <section className="panel legislatures" aria-labelledby="legislatures-title">
-      <h2 id="legislatures-title">The Legislatures</h2>
+      <h2 id="legislatures-title">The Legislatures<Help topic="legislatures" /></h2>
       <p className="small"><strong>Next election: November {next.year}</strong>: legislatures and Congress{next.governor ? ', and governors' : ''}{next.president ? ', and the President' : ''}. Money given to friendly candidates before then moves the new legislature's mood; members bought in the old session go home. A notorious name brings out the reformers.</p>
       <p className="quiet small">A friendly legislature passes charters and, in the West, its towns vote aid bonds for new track. In the Granger states a hostile one caps rates at {Math.round(GRANGER_CAP * 100)}% of the tariff. Your lobbyist lifts the mood where he works. Buying the session passes your charters and blocks your rivals', at a price in notoriety.</p>
       <ul className="plain">
@@ -51,7 +52,7 @@ export function LegislaturesPanel({ game, act }: { game: RailGameState; act: (a:
           );
         })}
       </ul>
-      <h3>Congress</h3>
+      <h3>Congress<Help topic="congress" /></h3>
       <p className="small">Congress is <strong>{moodWord(effectiveMood(game, CONGRESS))}</strong> toward the railroads.</p>
       <div className="pool-actions campaign">
         <span className="quiet small">Campaign:</span>

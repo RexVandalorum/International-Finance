@@ -30,7 +30,64 @@ export function project(lon: number, lat: number): [number, number] {
 const path = (pts: [number, number][], close: boolean) =>
   pts.map(([lon, lat], i) => `${i ? 'L' : 'M'}${project(lon, lat).map((n) => n.toFixed(1)).join(',')}`).join('') + (close ? 'Z' : '');
 
+/** Corner cutting, three times over, for a closed outline: hills and woods have no corners. */
+function roundOutline(pts: [number, number][]): string {
+  let line = pts.map(([lon, lat]) => project(lon, lat));
+  for (let k = 0; k < 3; k++) {
+    const next: [number, number][] = [];
+    for (let i = 0; i < line.length; i++) {
+      const [x0, y0] = line[i]!;
+      const [x1, y1] = line[(i + 1) % line.length]!;
+      next.push([x0 * 0.75 + x1 * 0.25, y0 * 0.75 + y1 * 0.25], [x0 * 0.25 + x1 * 0.75, y0 * 0.25 + y1 * 0.75]);
+    }
+    line = next;
+  }
+  return line.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('') + 'Z';
+}
+
+/**
+ * A river as it runs on the ground: each reach gets a gentle bend either
+ * side of the straight line, then the corners are cut away. The bends are the
+ * same every time, so the map never shifts.
+ */
+function riverPath(pts: [number, number][]): string {
+  const p = pts.map(([lon, lat]) => project(lon, lat));
+  const bent: [number, number][] = [p[0]!];
+  for (let i = 0; i < p.length - 1; i++) {
+    const [x0, y0] = p[i]!;
+    const [x1, y1] = p[i + 1]!;
+    const len = Math.hypot(x1 - x0, y1 - y0) || 1;
+    const nx = -(y1 - y0) / len, ny = (x1 - x0) / len;
+    const swing = Math.min(len * 0.09, 5) * (i % 2 ? 1 : -1);
+    bent.push([x0 + (x1 - x0) / 3 + nx * swing, y0 + (y1 - y0) / 3 + ny * swing]);
+    bent.push([x0 + (2 * (x1 - x0)) / 3 - nx * swing * 0.7, y0 + (2 * (y1 - y0)) / 3 - ny * swing * 0.7]);
+    bent.push([x1, y1]);
+  }
+  let line = bent;
+  for (let k = 0; k < 3; k++) {
+    const next: [number, number][] = [line[0]!];
+    for (let i = 0; i < line.length - 1; i++) {
+      const [x0, y0] = line[i]!;
+      const [x1, y1] = line[i + 1]!;
+      next.push([x0 * 0.75 + x1 * 0.25, y0 * 0.75 + y1 * 0.25], [x0 * 0.25 + x1 * 0.75, y0 * 0.25 + y1 * 0.75]);
+    }
+    next.push(line.at(-1)!);
+    line = next;
+  }
+  return line.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
+}
+
+const OUTLINES = {
+  prairie: roundOutline(PRAIRIE),
+  woods: roundOutline(WOODS),
+  mountains: MOUNTAINS.map((m) => ({ name: m.name, d: roundOutline(m.points) })),
+};
+const RIVER_PATHS = RIVERS.map((r) => ({ name: r.name, canal: r.bridge === 0 && r.name.includes('Canal'), d: r.name.includes('Canal') ? path(r.points, false) : riverPath(r.points) }));
+const MINOR_RIVER_PATHS = MINOR_RIVERS.map((r) => ({ name: r.name, d: riverPath(r.points) }));
+
 export type MapMode = 'control' | 'traffic';
+/** Which roads the map draws: all of them, only yours, or only your rivals'. */
+export type MapRoads = 'all' | 'mine' | 'rivals';
 
 interface Props {
   network: Network;
@@ -45,6 +102,10 @@ interface Props {
   projects?: { id: string; owner?: string; from: string; to: string; stage: 'charter' | 'building'; spent: number; cost: number; miles: number; spec?: BuildSpec }[];
   /** Past the middle of the month: draw half a month more of each line's progress. */
   midMonth?: boolean;
+  /** Which roads to draw. */
+  roads?: MapRoads;
+  /** Color the mountains, foothills, prairie and woods. */
+  terrainColor?: boolean;
   /** Fill the container, with zoom and pan. */
   fill?: boolean;
   /** Picking cities for the construction drawer: the road, and the cities picked so far. */
@@ -87,7 +148,7 @@ interface DrawnSegment {
 }
 
 /** A period railroad map of the network: water, track coloured by who controls it, and cities. */
-export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false, pick, midMonth = false }: Props) {
+export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false, pick, midMonth = false, roads = 'all', terrainColor = true }: Props) {
   const [view, setView] = useState<View>(FULL);
   const svgRef = useRef<SVGSVGElement>(null);
   // The screen's shape, so the view can match it and fill it with map.
@@ -233,6 +294,9 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
         <pattern id="hill-hatch" width="9" height="7" patternUnits="userSpaceOnUse">
           <path d="M1 6 L4.5 2 L8 6" fill="none" stroke="var(--hill)" strokeWidth="0.8" />
         </pattern>
+        <pattern id="grass-tufts" width="14" height="11" patternUnits="userSpaceOnUse">
+          <path d="M3 8l-1-3M3 8l1-3.4M3 8l2.2-2.4M10 3l-1-2.4M10 3l1-2.6" fill="none" stroke="var(--grass)" strokeWidth="0.7" strokeLinecap="round" />
+        </pattern>
         <pattern id="wood-dots" width="8" height="8" patternUnits="userSpaceOnUse">
           <circle cx="2" cy="2" r="1.1" fill="var(--woods)" />
           <circle cx="6" cy="6" r="1.1" fill="var(--woods)" />
@@ -240,10 +304,20 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       </defs>
       <g clipPath="url(#map-clip)">
       <rect width={WIDTH} height={HEIGHT} fill="var(--land)" onClick={() => onSelect(null)} />
-      <g className="terrain" pointerEvents="none">
-        <path d={path(PRAIRIE, true)} fill="var(--prairie)" />
-        <path d={path(WOODS, true)} fill="url(#wood-dots)" />
-        {MOUNTAINS.map((mt) => <path key={mt.name} d={path(mt.points, true)} fill="url(#hill-hatch)" />)}
+      <g className={`terrain${terrainColor ? ' colored' : ''}`} pointerEvents="none">
+        {terrainColor && (
+          <>
+            <path d={OUTLINES.prairie} className="prairie-edge" />
+            <path d={OUTLINES.woods} className="woods-edge" />
+            {OUTLINES.mountains.map((mt) => <path key={mt.name} d={mt.d} className="foothills" />)}
+          </>
+        )}
+        <path d={OUTLINES.prairie} fill={terrainColor ? 'var(--prairie-fill)' : 'var(--prairie)'} />
+        {terrainColor && <path d={OUTLINES.prairie} fill="url(#grass-tufts)" />}
+        {terrainColor && <path d={OUTLINES.woods} fill="var(--woods-fill)" />}
+        <path d={OUTLINES.woods} fill="url(#wood-dots)" />
+        {terrainColor && OUTLINES.mountains.map((mt) => <path key={mt.name} d={mt.d} fill="var(--mountain-fill)" />)}
+        {OUTLINES.mountains.map((mt) => <path key={mt.name} d={mt.d} fill="url(#hill-hatch)" />)}
         {MOUNTAINS.filter((mt) => mt.label).map((mt) => {
           const [x, y] = project(...mt.label!);
           return <text key={mt.name} x={x} y={y} className="terrain-label" textAnchor="middle" transform={mt.name === 'Adirondacks' ? undefined : `rotate(-28 ${x} ${y})`}>{mt.name}</text>;
@@ -254,11 +328,11 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       {[...SEAS, ...LAKES].map((w) => (
         <path key={w.name} d={path(w.points, true)} fill="url(#water-hatch)" stroke="var(--shore)" strokeWidth="1" />
       ))}
-      {RIVERS.map((r) => (
-        <path key={r.name} d={path(r.points, false)} fill="none" stroke="var(--shore)" strokeWidth={r.name === 'Erie Canal' ? 1 : 1.6} strokeDasharray={r.name === 'Erie Canal' ? '5 3' : undefined} opacity="0.8" />
+      {RIVER_PATHS.map((r) => (
+        <path key={r.name} d={r.d} fill="none" stroke="var(--shore)" strokeWidth={r.canal ? 1 : 1.7} strokeDasharray={r.canal ? '5 3' : undefined} strokeLinecap="round" strokeLinejoin="round" opacity="0.8" />
       ))}
-      {MINOR_RIVERS.map((r) => (
-        <path key={r.name} d={path(r.points, false)} fill="none" stroke="var(--shore)" strokeWidth="0.9" opacity="0.65" pointerEvents="none" />
+      {MINOR_RIVER_PATHS.map((r) => (
+        <path key={r.name} d={r.d} fill="none" stroke="var(--shore)" strokeWidth="0.9" strokeLinecap="round" strokeLinejoin="round" opacity="0.65" pointerEvents="none" />
       ))}
       {Object.entries(RIVER_LABELS).map(([name, [lon, lat, rotate]]) => {
         const [x, y] = project(lon, lat);
@@ -278,7 +352,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       </g>
 
       <g className="track">
-        {segments.map((s) => {
+        {segments.filter((s) => roads === 'all' || (ctl(s.railroad) === 'player') === (roads === 'mine')).map((s) => {
           const color = baronColor(network, ctl(s.railroad));
           // While you pick a route the other roads stay readable: they are where you connect.
           const faded = dim(s.railroad) ? (pick && !route ? 0.6 : 0.25) : 1;
@@ -511,8 +585,12 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
     const [ax, ay] = project(a.lon, a.lat);
     const [bx, by] = project(b.lon, b.lat);
     const len = Math.hypot(bx - ax, by - ay) || 1;
-    const nx = -(by - ay) / len;
-    const ny = (bx - ax) / len;
+    // Measure the side from a direction every stretch agrees on (eastward, or
+    // southward for a line that runs more north and south), so a road keeps
+    // its side of a shared corridor from one station to the next.
+    const flip = Math.abs(bx - ax) >= Math.abs(by - ay) ? bx < ax : by < ay;
+    const nx = (flip ? 1 : -1) * (by - ay) / len;
+    const ny = (flip ? -1 : 1) * (bx - ax) / len;
     list.forEach((s, i) => {
       const off = (i - (list.length - 1) / 2) * 7;
       const start = network.cities.get(s.from)!;

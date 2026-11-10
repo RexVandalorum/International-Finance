@@ -1,3 +1,4 @@
+import { Help } from './Icons';
 import {
   CHARITY, charityProblem, ITEM_IDS, ITEMS, itemProblem, MATCHES, MOVE_COST, possessionsValue, standingTarget, upkeep, type Match,
 } from '../../sim/rail/personal';
@@ -45,7 +46,7 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
       </section>
 
       <section className="panel">
-        <h2>Family</h2>
+        <h2>Family<Help topic="family" /></h2>
         {p.spouse ? (
           <p className="small">Married to <strong>{p.spouse.name}</strong>{p.spouse.match !== 'love' || game.playingAs ? '' : ', for love'}. {game.playingAs ? '' : MATCHES[p.spouse.match].blurb}</p>
         ) : (
@@ -67,7 +68,7 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
       </section>
 
       <section className="panel">
-        <h2>Home</h2>
+        <h2>Home<Help topic="home" /></h2>
         <p className="small">You live in {homeCity?.name}. The {homeCity?.state} legislature is a little kinder to a magnate who lives in the state.</p>
         <label className="desk-row">
           <span>Move to</span>
@@ -79,7 +80,7 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
       </section>
 
       <section className="panel">
-        <h2>Spending Your Own Money</h2>
+        <h2>Spending Your Own Money<Help topic="spending" /></h2>
         <p className="small">Upkeep {formatDollars(upkeep(game))} a month. What you own would fetch about {formatDollars(possessionsValue(game))}, and counts in your net worth.</p>
         <ul className="plain items">
           {ITEM_IDS.map((id) => {

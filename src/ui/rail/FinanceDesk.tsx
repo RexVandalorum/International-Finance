@@ -1,4 +1,5 @@
 import { CHARACTER_WORD, TRADE_WORD, type StopLevel, type StopsSurvey } from '../../sim/rail/towns';
+import { Help, IconButton } from './Icons';
 import { useState } from 'react';
 import {
   buildPace, CHARTER_COST, CHARTER_MONTHS, CONTRACTOR_BOND_RATE, CONTRACTOR_CREDIT, CONTRACTOR_STOCK_PRICE, contractorById,
@@ -56,7 +57,7 @@ export function FinanceDesk({ game, railroad, act }: Props) {
 
   return (
     <div className="finance">
-      <h3>The Treasury</h3>
+      <h3>The Treasury<Help topic="treasury" /></h3>
       <dl className="facts">
         <div><dt>{floating > 0 ? 'Floating debt' : 'Cash in hand'}</dt><dd className={floating > 0 ? 'down' : ''}>{formatDollars(floating > 0 ? floating : c.treasury)}</dd></div>
         <div><dt>Bonded debt</dt><dd>{formatDollars(c.bonds)}</dd></div>
@@ -72,7 +73,7 @@ export function FinanceDesk({ game, railroad, act }: Props) {
 
       {(c.issues?.length ?? 0) > 0 && (
         <>
-          <h3>Bonds Outstanding</h3>
+          <h3>Bonds Outstanding<Help topic="bonds" /></h3>
           <table className="rail-table bank-table">
             <thead><tr><th>House</th><th className="num">Amount</th><th className="num">Rate</th><th className="num">Falls due</th></tr></thead>
             <tbody>
@@ -89,7 +90,7 @@ export function FinanceDesk({ game, railroad, act }: Props) {
         </>
       )}
 
-      <h3>Sell Bonds</h3>
+      <h3>Sell Bonds<Help topic="bonds" /></h3>
       <label className="desk-row">
         <span>Bond issue</span>
         <select value={bondSize} onChange={(e) => setBondSize(Number(e.target.value))}>
@@ -101,7 +102,7 @@ export function FinanceDesk({ game, railroad, act }: Props) {
           <li key={bank.id} className={offer ? '' : 'declined'}>
             <div className="bank-head">
               <div><strong>{bank.name}</strong> <span className="quiet small">{bank.city}</span></div>
-              {offer && <button className="secondary" onClick={() => act({ type: 'issueBonds', railroad, amount: bondSize, bank: bank.id })}>Sell at {formatPct(offer.rate, 1)}</button>}
+              {offer && <IconButton icon="bonds" label={`Sell bonds through ${bank.name} at ${formatPct(offer.rate, 1)}`} text={formatPct(offer.rate, 1)} tip={`Sell ${formatDollars(bondSize)} of bonds through ${bank.name} at ${formatPct(offer.rate, 1)} a year`} onClick={() => act({ type: 'issueBonds', railroad, amount: bondSize, bank: bank.id })} />}
             </div>
             <div className="quiet small">{bank.blurb}</div>
             <div className="small bank-terms">
@@ -151,14 +152,14 @@ export function BuildDesk({ network, game, railroad, act, from, to, clear }: Pro
 
   return (
     <div className="build">
-      <h3>New Track</h3>
+      <h3>New Track<Help topic="newTrack" /></h3>
       {projects.length > 0 && (
         <ul className="plain projects">
           {projects.map((p) => (
             <li key={p.id}>
               <div className="project-head">
                 <span>{name(p.from)} to {name(p.to)}<span className="quiet">, {p.miles} miles</span></span>
-                <button className="link small" onClick={() => act({ type: 'halt', project: p.id })}>{p.stage === 'charter' ? 'Withdraw' : 'Halt work'}</button>
+                <IconButton icon="halt" className="quiet-btn" label={p.stage === 'charter' ? 'Withdraw the charter' : 'Halt work'} tip={p.stage === 'charter' ? 'Withdraw the charter bill' : 'Halt work; track already laid stays, the rest is not built'} onClick={() => act({ type: 'halt', project: p.id })} />
               </div>
               <ProjectNote p={p} />
               {p.stage === 'charter' ? (
@@ -187,9 +188,9 @@ export function BuildDesk({ network, game, railroad, act, from, to, clear }: Pro
                     ))}
                   </ul>
                   {!p.bribed && (
-                    <button className="link small" disabled={!!darkArtProblem(game, { type: 'bribe', project: p.id })} onClick={() => act({ type: 'bribe', project: p.id })}>
-                      Buy the votes ({formatDollars(DARK_ARTS.bribePass.cash)}, notoriety +{DARK_ARTS.bribePass.notoriety})
-                    </button>
+                    <IconButton icon="bribe" className="danger" disabled={!!darkArtProblem(game, { type: 'bribe', project: p.id })} label="Buy the votes" text={`Buy the votes ${formatDollars(DARK_ARTS.bribePass.cash)}`}
+                      tip={darkArtProblem(game, { type: 'bribe', project: p.id }) ?? `Pay ${formatDollars(DARK_ARTS.bribePass.cash)} to pass the charter; notoriety +${DARK_ARTS.bribePass.notoriety}`}
+                      onClick={() => act({ type: 'bribe', project: p.id })} />
                   )}
                 </>
               ) : (
@@ -371,7 +372,7 @@ export function ShellPanel({ game, act }: { game: RailGameState; act: (a: RailAc
   if (game.finished && !s) return null;
   return (
     <section className="panel shell" aria-labelledby="shell-title">
-      <h2 id="shell-title">{s && !s.exposed ? s.name : 'A Construction Company'}</h2>
+      <h2 id="shell-title">{s && !s.exposed ? s.name : 'A Construction Company'}<Help topic="shell" /></h2>
       {s && !s.exposed ? (
         <>
           <p className="small">
@@ -432,7 +433,7 @@ export function FoundCompany({ game, act, onFounded }: { game: RailGameState; ac
   if (game.finished) return null;
   return (
     <section className="panel found" aria-labelledby="found-title">
-      <h2 id="found-title">Charter a New Railroad</h2>
+      <h2 id="found-title">Charter a New Railroad<Help topic="charter" /></h2>
       <p className="quiet small">Put up the capital yourself and own every share. The company starts with no track: lay its first line from the Construction drawer.</p>
       <label className="desk-row">
         <span>Name</span>
