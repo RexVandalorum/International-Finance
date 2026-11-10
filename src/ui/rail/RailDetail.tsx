@@ -52,9 +52,9 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
         <p className="quiet">Pick a city or a line on the map, or a railroad in the table, to see who runs it and what it is worth.</p>
         <Facts rows={[
           ['Railroads', String(network.scenario.railroads.length)],
-          ['Miles of track', network.scenario.railroads.reduce((s, r) => s + routeMiles(r), 0).toLocaleString('en-US')],
-          ['Capital in stock', formatDollars(network.scenario.railroads.reduce((s, r) => s + game.companies[r.id]!.shares * PAR, 0))],
-          ['Capital in bonds', formatDollars(network.scenario.railroads.reduce((s, r) => s + game.companies[r.id]!.bonds, 0))],
+          ['Miles of Track', network.scenario.railroads.reduce((s, r) => s + routeMiles(r), 0).toLocaleString('en-US')],
+          ['Capital in Stock', formatDollars(network.scenario.railroads.reduce((s, r) => s + game.companies[r.id]!.shares * PAR, 0))],
+          ['Capital in Bonds', formatDollars(network.scenario.railroads.reduce((s, r) => s + game.companies[r.id]!.bonds, 0))],
         ]} />
         <p className="quiet small">{network.scenario.sourceNote}</p>
       </section>
@@ -75,9 +75,9 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
         {city.note && <p>{city.note}</p>}
         <Facts rows={[
           ['Population, 1860', city.population.toLocaleString('en-US')],
-          ['Kind of place', placeKind(city) === 'city' ? 'A city: industry, banks and the merchandise trade' : city.industry ? 'A town, with its own industry' : 'A town: some mills and shops, and the farm trade'],
+          ['Kind of place', placeKind(city) === 'city' ? 'A city with industry, banks and the merchandise trade' : city.industry ? 'A town, with its own industry' : 'A town: some mills and shops, and the farm trade'],
           ['Port', city.port ? { sea: 'Seaport', lake: 'Lake port', river: 'River port' }[city.port] : 'None'],
-          ['Railroads', lines.length ? String(lines.length) : 'None yet: a place to build to'],
+          ['Railroads', lines.length ? String(lines.length) : 'No railroads serve this area'],
           ...(city.industry ? [['Industry', { oil: 'Oil wells', coal: 'Coal mines', iron: 'Iron works', lumber: 'Sawmills', salt: 'Salt works', stockyards: 'Stockyards and packing houses' }[city.industry]] as [string, string]] : []),
           ...(city.water ? [['Boats', { lakes: 'Lake steamers in the open season', canal: 'Canal boats in the open season', river: 'River boats', ohio: 'Ohio and Mississippi steamboats' }[city.water]] as [string, string]] : []),
         ]} />
@@ -132,10 +132,10 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
           </>
         )}
         <Facts rows={[
-          ['Railroads controlled', String(lines.length)],
-          ['Miles controlled', lines.reduce((s, r) => s + routeMiles(r), 0).toLocaleString('en-US')],
-          ['Capital controlled', formatDollars(lines.reduce((s, r) => s + game.companies[r.id]!.shares * PAR + game.companies[r.id]!.bonds, 0))],
-          ['Ready money', formatDollars(game.baronCash[baron.id] ?? 0)],
+          ['Railroads Controlled', String(lines.length)],
+          ['Miles Controlled', lines.reduce((s, r) => s + routeMiles(r), 0).toLocaleString('en-US')],
+          ['Capital Controlled', formatDollars(lines.reduce((s, r) => s + game.companies[r.id]!.shares * PAR + game.companies[r.id]!.bonds, 0))],
+          ['Ready Money', formatDollars(game.baronCash[baron.id] ?? 0)],
         ]} />
         {lines.length > 0 && (
           <ul className="plain">
@@ -190,13 +190,13 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
         <>
           <p>{rr.blurb}</p>
           <Facts rows={[
-            ['Controlled by', controller === 'player' ? 'You' : baron ? link({ kind: 'baron', id: baron.id }, baron.name) : 'An independent board'],
+            ['Controlled by', controller === 'player' ? 'You' : baron ? link({ kind: 'baron', id: baron.id }, baron.name) : 'An Independent Board'],
             ['Route', served.map((id) => network.cities.get(id)!.name).join(', ') || 'No track yet'],
-            ['Miles of road', `${miles.toLocaleString('en-US')}, ${doubleTrackMiles(rr).toLocaleString('en-US')} double`],
+            ['Miles of Road', `${miles.toLocaleString('en-US')}, ${doubleTrackMiles(rr).toLocaleString('en-US')} double`],
             [company.treasury < 0 ? 'Floating debt' : 'Cash in the treasury', <span className={company.treasury < 0 ? 'down' : ''}>{formatDollars(Math.abs(company.treasury))}</span>],
             ['Earnings, 12 months', `${formatDollars(t12.gross)} gross, ${formatDollars(t12.net)} net`],
-            ['Share price', `$${company.price.toFixed(2)}, ${company.dividend > 0 ? `paying $${company.dividend.toFixed(2)}` : 'no dividend'}`],
-            ['Track and engines', `${Math.round(company.condition * 100)} out of 100`],
+            ['Share Price', `$${company.price.toFixed(2)}, ${company.dividend > 0 ? `paying $${company.dividend.toFixed(2)}` : 'No Dividend'}`],
+            ['Track and Engines', `${Math.round(company.condition * 100)} out of 100`],
           ]} />
           <RatesLine game={game} railroad={rr.id} network={network} />
           <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="ownership" />
@@ -207,9 +207,9 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
         <>
           <h3>Capital<Help topic="capital" /></h3>
           <Facts rows={[
-            ['Capital stock', formatDollars(company.shares * PAR)],
-            ['Bonded debt', formatDollars(company.bonds)],
-            ['Bond interest', `${formatDollars(company.bondInterest)} a year`],
+            ['Capital Stock', formatDollars(company.shares * PAR)],
+            ['Bonded Debt', formatDollars(company.bonds)],
+            ['Bond Interest', `${formatDollars(company.bondInterest)} per year`],
             [company.treasury < 0 ? 'Floating debt' : 'Cash in the treasury', <span className={company.treasury < 0 ? 'down' : ''}>{formatDollars(Math.abs(company.treasury))}</span>],
             ['Capital per mile', miles > 0 ? formatDollars((company.shares * PAR + company.bonds) / miles) : 'No track yet'],
             ['Spent on new track', formatDollars(company.invested)],
