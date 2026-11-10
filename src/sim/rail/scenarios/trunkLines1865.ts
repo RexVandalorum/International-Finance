@@ -78,6 +78,45 @@ const cities: City[] = [
   { id: 'frederick', town: true, name: 'Frederick', state: 'Maryland', lat: 39.41, lon: -77.41, population: 8_100, note: 'Wheat country on the B&O\'s road west.', ships: { grain: 60, livestock: 15, passengers: 15 } },
   { id: 'hagerstown', town: true, hilly: true, name: 'Hagerstown', state: 'Maryland', lat: 39.64, lon: -77.72, population: 4_100, ships: { grain: 50, livestock: 15, passengers: 10 } },
   { id: 'parkersburg', town: true, industry: 'oil', name: 'Parkersburg', state: 'West Virginia', lat: 39.27, lon: -81.56, population: 2_500, port: 'river', note: 'Oil from Burning Springs, floated down the Little Kanawha.', ships: { merchandise: 80, passengers: 10 }, water: 'ohio' },
+  // New England, and the roads into Boston.
+  { id: 'boston', name: 'Boston', state: 'Massachusetts', lat: 42.36, lon: -71.06, population: 178_000, port: 'sea', note: 'The money behind half the western roads, and a port that wants the western grain trade for itself.', ships: { merchandise: 650, passengers: 1800 }, draws: { grain: 4, livestock: 3, coal: 1 } },
+  { id: 'providence', name: 'Providence', state: 'Rhode Island', lat: 41.82, lon: -71.41, population: 51_000, port: 'sea', note: 'Jewelry, cotton mills and the Sound steamers to New York.', ships: { merchandise: 180, passengers: 250 }, draws: { coal: 1 } },
+  { id: 'new-haven', name: 'New Haven', state: 'Connecticut', lat: 41.31, lon: -72.93, population: 39_000, port: 'sea', note: 'Carriage works, clocks and Yale College.', ships: { merchandise: 70, passengers: 120 } },
+  { id: 'hartford', name: 'Hartford', state: 'Connecticut', lat: 41.76, lon: -72.68, population: 29_000, note: 'The insurance companies and Colt\'s armory.', ships: { merchandise: 70, passengers: 90 } },
+  { id: 'portland', name: 'Portland', state: 'Maine', lat: 43.66, lon: -70.26, population: 26_000, port: 'sea', note: 'Canada\'s winter port: when the St. Lawrence freezes, the Grand Trunk brings the grain here.', ships: { merchandise: 100, passengers: 120 }, draws: { grain: 1.2 } },
+  { id: 'worcester', town: true, name: 'Worcester', state: 'Massachusetts', lat: 42.26, lon: -71.8, population: 25_000, note: 'Wire mills and machine shops in the middle of the state.', ships: { merchandise: 80, passengers: 60 } },
+  { id: 'springfield-ma', town: true, name: 'Springfield', state: 'Massachusetts', lat: 42.1, lon: -72.59, population: 15_200, note: 'The national armory, and the crossing of the Connecticut.', ships: { merchandise: 50, passengers: 60 } },
+  { id: 'pittsfield', town: true, hilly: true, name: 'Pittsfield', state: 'Massachusetts', lat: 42.45, lon: -73.25, population: 8_000, note: 'Woollen and paper mills in the Berkshires.', ships: { merchandise: 30, passengers: 15 } },
+  { id: 'lowell', town: true, name: 'Lowell', state: 'Massachusetts', lat: 42.64, lon: -71.32, population: 36_800, note: 'The mill city on the Merrimack, the biggest cotton works in the country.', ships: { merchandise: 140, passengers: 50 }, draws: { coal: 0.5 } },
+  { id: 'concord-nh', town: true, name: 'Concord', state: 'New Hampshire', lat: 43.21, lon: -71.54, population: 10_900, note: 'The state capital, where the Concord coaches are built.', ships: { merchandise: 25, passengers: 25 } },
+  { id: 'bridgeport', town: true, name: 'Bridgeport', state: 'Connecticut', lat: 41.18, lon: -73.19, population: 13_300, port: 'sea', note: 'Sewing machines, carriages and P. T. Barnum.', ships: { merchandise: 50, passengers: 35 } },
+  { id: 'new-london', town: true, name: 'New London', state: 'Connecticut', lat: 41.36, lon: -72.1, population: 10_100, port: 'sea', note: 'A whaling port, where the Thames ferry breaks the shore line.', ships: { merchandise: 20, passengers: 35 } },
+  { id: 'burlington-vt', town: true, name: 'Burlington', state: 'Vermont', lat: 44.48, lon: -73.21, population: 7_700, port: 'lake', note: 'Lumber from Canada comes down Lake Champlain to the planing mills here.', ships: { merchandise: 50, passengers: 15 } },
+  // Canada.
+  { id: 'montreal', name: 'Montreal', state: 'Canada', lat: 45.5, lon: -73.57, population: 90_000, port: 'sea', note: 'Head of ocean navigation on the St. Lawrence, and home of the Grand Trunk.', ships: { merchandise: 260, grain: 120, passengers: 350 }, draws: { grain: 2, coal: 0.6 }, water: 'lakes' },
+  { id: 'toronto', name: 'Toronto', state: 'Canada', lat: 43.65, lon: -79.38, population: 45_000, port: 'lake', note: 'The capital of Canada West, and its wholesale and banking town.', ships: { merchandise: 110, grain: 90, passengers: 180 }, water: 'lakes' },
+  { id: 'hamilton', town: true, name: 'Hamilton', state: 'Canada', lat: 43.25, lon: -79.87, population: 19_000, port: 'lake', note: 'The Great Western\'s shops, at the head of Lake Ontario.', ships: { merchandise: 50, grain: 50, passengers: 50 }, water: 'lakes' },
+  { id: 'london-on', town: true, name: 'London', state: 'Canada', lat: 42.98, lon: -81.25, population: 11_500, note: 'The market town of the western peninsula\'s wheat country.', ships: { grain: 80, passengers: 30 } },
+  { id: 'kingston', town: true, name: 'Kingston', state: 'Canada', lat: 44.23, lon: -76.48, population: 13_700, port: 'lake', note: 'The old garrison town where Lake Ontario empties into the St. Lawrence.', ships: { merchandise: 30, passengers: 35 }, water: 'lakes' },
+  { id: 'sarnia', town: true, name: 'Sarnia', state: 'Canada', lat: 42.97, lon: -82.4, population: 2_500, port: 'lake', note: 'Grand Trunk cars cross the St. Clair River here by ferry to Port Huron.', ships: { grain: 30, merchandise: 20, passengers: 10 }, water: 'lakes' },
+  // Virginia, wrecked by the war.
+  { id: 'richmond-va', industry: 'iron', name: 'Richmond', state: 'Virginia', lat: 37.54, lon: -77.44, population: 38_000, port: 'river', note: 'The fallen Confederate capital. Half the business district burned in April; the Tredegar works survived.', ships: { merchandise: 140, coal: 60, passengers: 150 }, draws: { grain: 0.8 } },
+  { id: 'norfolk', town: true, name: 'Norfolk', state: 'Virginia', lat: 36.85, lon: -76.29, population: 14_600, port: 'sea', note: 'A deep harbor on Hampton Roads, with dreams of shipping the western trade.', ships: { merchandise: 50, passengers: 40 }, draws: { grain: 0.4, coal: 0.5 } },
+  { id: 'petersburg', town: true, name: 'Petersburg', state: 'Virginia', lat: 37.23, lon: -77.4, population: 18_300, note: 'Tobacco factories and cotton mills, battered by ten months of siege.', ships: { merchandise: 60, passengers: 30 } },
+  { id: 'lynchburg', town: true, hilly: true, name: 'Lynchburg', state: 'Virginia', lat: 37.41, lon: -79.14, population: 6_900, note: 'The tobacco market of the Piedmont, on the James.', ships: { merchandise: 60, passengers: 20 } },
+  { id: 'charlottesville', town: true, name: 'Charlottesville', state: 'Virginia', lat: 38.03, lon: -78.48, population: 3_000, note: 'Mr. Jefferson\'s university, where the Virginia Central crosses the Orange and Alexandria.', ships: { grain: 30, passengers: 15 } },
+  { id: 'staunton', town: true, hilly: true, name: 'Staunton', state: 'Virginia', lat: 38.15, lon: -79.07, population: 4_000, note: 'The Shenandoah Valley\'s wheat and cattle market.', ships: { grain: 50, livestock: 20, passengers: 10 } },
+  { id: 'fredericksburg', town: true, name: 'Fredericksburg', state: 'Virginia', lat: 38.3, lon: -77.46, population: 5_000, note: 'Shelled to ruins in the war, on the Rappahannock.', ships: { grain: 30, passengers: 15 } },
+  { id: 'alexandria', town: true, name: 'Alexandria', state: 'Virginia', lat: 38.8, lon: -77.05, population: 12_700, port: 'river', note: 'Across the Potomac from Washington. The B&O\'s Washington branch reaches it over the Long Bridge, built for the army\'s trains.', ships: { merchandise: 40, passengers: 50 } },
+  // West Virginia and Kentucky.
+  { id: 'grafton', town: true, hilly: true, name: 'Grafton', state: 'West Virginia', lat: 39.34, lon: -80.02, population: 1_500, note: 'The B&O junction where the Parkersburg branch leaves the main line to Wheeling.', ships: { coal: 80, passengers: 10 } },
+  { id: 'charleston-wv', town: true, industry: 'salt', hilly: true, name: 'Charleston', state: 'West Virginia', lat: 38.35, lon: -81.63, population: 1_500, port: 'river', note: 'The Kanawha salt works, on top of the richest coal in the country. No railroad yet.', ships: { coal: 120, merchandise: 30, passengers: 10 } },
+  { id: 'louisville', farBank: 'Ohio River', name: 'Louisville', state: 'Kentucky', lat: 38.25, lon: -85.76, population: 68_000, port: 'river', note: 'At the Falls of the Ohio: tobacco, whiskey, pork, and the gateway to the South.', ships: { merchandise: 180, livestock: 70, grain: 80, passengers: 250 }, draws: { coal: 0.6 }, west: true, water: 'ohio' },
+  { id: 'lexington-ky', town: true, name: 'Lexington', state: 'Kentucky', lat: 38.05, lon: -84.5, population: 9_500, note: 'Horses, hemp and the Bluegrass.', ships: { livestock: 50, grain: 50, passengers: 25 }, west: true },
+  // Wisconsin and western Michigan.
+  { id: 'milwaukee', name: 'Milwaukee', state: 'Wisconsin', lat: 43.04, lon: -87.91, population: 45_000, port: 'lake', note: 'The greatest wheat port in the world, they say in Milwaukee, and they may be right.', ships: { grain: 700, merchandise: 60, passengers: 140 }, draws: { coal: 0.4 }, west: true, water: 'lakes' },
+  { id: 'madison', town: true, name: 'Madison', state: 'Wisconsin', lat: 43.07, lon: -89.4, population: 6_600, note: 'The state capital, between the lakes.', ships: { grain: 80, livestock: 15, passengers: 20 }, west: true },
+  { id: 'grand-rapids', town: true, industry: 'lumber', name: 'Grand Rapids', state: 'Michigan', lat: 42.96, lon: -85.67, population: 8_100, note: 'Sawmills and furniture factories on the Grand River.', ships: { merchandise: 60, passengers: 20 }, west: true },
 ];
 
 const barons: Baron[] = [
@@ -168,8 +207,13 @@ const lines1865: Railroad[] = [
   {
     id: 'great-western-canada', name: 'Great Western Railway of Canada', short: 'Great Western', gauge: 'provincial', chartered: 1845,
     control: 'British shareholders, through a board in London', stock: 20.0 * M, bonds: 8.0 * M, insiders: 0.15, condition: 0.6,
-    segments: [{ from: 'buffalo', to: 'detroit', miles: 229, via: [[-79.06, 43.11], [-79.87, 43.25], [-80.6, 43.15], [-81.25, 42.98], [-82.18, 42.4], [-83.0, 42.31]] }],
-    blurb: 'A short cut across Canada West from the Niagara bridge to Windsor, on the five-and-a-half-foot Canadian gauge.',
+    segments: [
+      { from: 'buffalo', to: 'hamilton', miles: 50, via: [[-79.06, 43.11], [-79.5, 43.2]] },
+      { from: 'hamilton', to: 'london-on', miles: 76, via: [[-80.26, 43.14], [-80.75, 43.13]] },
+      { from: 'london-on', to: 'detroit', miles: 110, via: [[-81.7, 42.75], [-82.18, 42.4], [-83.0, 42.31]] },
+      { from: 'hamilton', to: 'toronto', miles: 39 },
+    ],
+    blurb: 'A short cut across Canada West from the Niagara bridge to Windsor, on the five-and-a-half-foot Canadian gauge, with a branch to Toronto.',
   },
   {
     id: 'pennsylvania', name: 'Pennsylvania Railroad', short: 'Pennsylvania', gauge: 'standard', chartered: 1846,
@@ -194,7 +238,10 @@ const lines1865: Railroad[] = [
     control: 'John W. Garrett, president, with the city of Baltimore and the state of Maryland as large shareholders', baron: 'garrett', stock: 14.0 * M, bonds: 10.0 * M, insiders: 0.4, condition: 0.55,
     segments: [
       { from: 'baltimore', to: 'cumberland', miles: 178 },
-      { from: 'cumberland', to: 'wheeling', miles: 201 },
+      { from: 'cumberland', to: 'grafton', miles: 101, via: [[-79.2, 39.45], [-79.65, 39.4]] },
+      { from: 'grafton', to: 'wheeling', miles: 100, via: [[-80.15, 39.6], [-80.5, 39.85]] },
+      { from: 'grafton', to: 'parkersburg', miles: 104, via: [[-80.34, 39.28], [-80.9, 39.25]] },
+      { from: 'baltimore', to: 'alexandria', miles: 46, via: [[-76.72, 39.22], [-77.04, 38.9]] },
     ],
     costFactor: 1.1,
     blurb: 'The first common carrier railroad in America. Fought over all through the war and now rebuilding its bridges.',
@@ -216,7 +263,7 @@ const lines1865: Railroad[] = [
   },
   {
     id: 'camden-amboy', name: 'Camden and Amboy Railroad', short: 'Camden & Amboy', gauge: 'standard', chartered: 1830,
-    control: 'The Stevens family, under a monopoly granted by New Jersey', stock: 9.0 * M, bonds: 10.0 * M, insiders: 0.3, condition: 0.75, rateIndex: 1.15,
+    control: 'The Stevens family, under a monopoly granted by New Jersey', stock: 11.0 * M, bonds: 10.0 * M, insiders: 0.3, condition: 0.75, rateIndex: 1.15,
     segments: [{ from: 'philadelphia', to: 'new-york', miles: 90, double: true }],
     blurb: 'Holds a legal monopoly of rail traffic across New Jersey between New York and Philadelphia, and charges for it.',
   },
@@ -273,6 +320,170 @@ const lines1865: Railroad[] = [
     control: 'Timothy Blackstone and a Chicago board', stock: 6.0 * M, bonds: 6.0 * M, insiders: 0.15,
     segments: [{ from: 'chicago', to: 'st-louis', miles: 280 }],
     blurb: 'The straight line across the Illinois prairie between Chicago and St. Louis.',
+  },
+  // New England. Boston money built these roads; most of them pay steady dividends and want no part of a war.
+  {
+    id: 'boston-worcester', name: 'Boston and Worcester Railroad', short: 'Boston & Worcester', gauge: 'standard', chartered: 1831,
+    control: 'A conservative Boston board', stock: 4.5 * M, bonds: 0.6 * M, insiders: 0.1, condition: 0.8,
+    segments: [{ from: 'boston', to: 'worcester', miles: 44, double: true }],
+    blurb: 'The first leg of the Boston road to the West. Talks of joining the Western are in their second decade.',
+  },
+  {
+    id: 'western-ma', name: 'Western Railroad', short: 'Western', gauge: 'standard', chartered: 1833,
+    control: 'Chester Chapin and the Springfield directors', stock: 6.0 * M, bonds: 4.5 * M, insiders: 0.12, condition: 0.75,
+    segments: [
+      { from: 'worcester', to: 'springfield-ma', miles: 54 },
+      { from: 'springfield-ma', to: 'pittsfield', miles: 51, via: [[-72.95, 42.2]] },
+      { from: 'pittsfield', to: 'albany', miles: 51, via: [[-73.45, 42.55]] },
+    ],
+    blurb: 'Climbs the Berkshires to give Boston its own line to the Hudson at Albany, and so to the West.',
+  },
+  {
+    id: 'ny-new-haven', name: 'New York and New Haven Railroad', short: 'New Haven', gauge: 'standard', chartered: 1844,
+    control: 'New York and Connecticut shareholders', stock: 6.0 * M, bonds: 2.0 * M, insiders: 0.1, condition: 0.75,
+    segments: [{ from: 'new-york', to: 'new-haven', miles: 76, via: [[-73.8, 40.9], [-73.5, 41.05]] }],
+    blurb: 'Runs along the Sound into New York over the Harlem\'s tracks, and pays the Harlem for the privilege.',
+  },
+  {
+    id: 'hartford-new-haven', name: 'Hartford and New Haven Railroad', short: 'Hartford & New Haven', gauge: 'standard', chartered: 1833,
+    control: 'Hartford directors', stock: 3.0 * M, bonds: 0.9 * M, insiders: 0.12, condition: 0.8,
+    segments: [
+      { from: 'new-haven', to: 'hartford', miles: 36 },
+      { from: 'hartford', to: 'springfield-ma', miles: 26 },
+    ],
+    blurb: 'Up the Connecticut valley to meet the Western at Springfield. A small, rich road.',
+  },
+  {
+    id: 'boston-providence', name: 'Boston and Providence Railroad', short: 'Boston & Providence', gauge: 'standard', chartered: 1831,
+    control: 'Boston directors', stock: 3.6 * M, bonds: 0.5 * M, insiders: 0.1, condition: 0.8,
+    segments: [{ from: 'boston', to: 'providence', miles: 44, double: true }],
+    blurb: 'Carries the Boston passengers for the Sound steamers to New York.',
+  },
+  {
+    id: 'shore-line', name: 'Shore Line Railway', short: 'Shore Line', gauge: 'standard', chartered: 1848,
+    control: 'A Connecticut and Rhode Island board', stock: 2.5 * M, bonds: 2.0 * M, insiders: 0.08, condition: 0.6,
+    segments: [
+      { from: 'new-haven', to: 'new-london', miles: 50 },
+      { from: 'new-london', to: 'providence', miles: 62, via: [[-71.85, 41.4], [-71.5, 41.6]] },
+    ],
+    blurb: 'The coast route from New Haven to Providence, broken by a ferry over the Thames at New London.',
+  },
+  {
+    id: 'boston-maine', name: 'Boston and Maine Railroad', short: 'Boston & Maine', gauge: 'standard', chartered: 1835,
+    control: 'Boston and Lawrence shareholders', stock: 4.5 * M, bonds: 1.0 * M, insiders: 0.1, condition: 0.75,
+    segments: [{ from: 'boston', to: 'portland', miles: 115, via: [[-71.16, 42.7], [-70.87, 43.2], [-70.45, 43.5]] }],
+    blurb: 'Through the mill towns of the Merrimack and up the coast to Portland.',
+  },
+  {
+    id: 'boston-lowell', name: 'Boston and Lowell Railroad', short: 'Boston & Lowell', gauge: 'standard', chartered: 1830,
+    control: 'The Lowell mill owners', stock: 2.2 * M, bonds: 0.5 * M, insiders: 0.2, condition: 0.8,
+    segments: [
+      { from: 'boston', to: 'lowell', miles: 26 },
+      { from: 'lowell', to: 'concord-nh', miles: 46, via: [[-71.47, 42.77], [-71.46, 43.0]] },
+    ],
+    blurb: 'Built for the cotton mills, with the roads on to Nashua and Concord leased in.',
+  },
+  {
+    id: 'housatonic', name: 'Housatonic Railroad', short: 'Housatonic', gauge: 'standard', chartered: 1836,
+    control: 'Bridgeport directors', stock: 2.0 * M, bonds: 0.6 * M, insiders: 0.12, condition: 0.65,
+    segments: [{ from: 'bridgeport', to: 'pittsfield', miles: 110, via: [[-73.4, 41.45], [-73.4, 41.9], [-73.3, 42.2]] }],
+    blurb: 'Up the Housatonic valley from the Sound to the Berkshires, carrying iron ore, marble and summer visitors.',
+  },
+  // Canada.
+  {
+    id: 'grand-trunk', name: 'Grand Trunk Railway of Canada', short: 'Grand Trunk', gauge: 'provincial', chartered: 1852,
+    control: 'British shareholders through a London board, and always short of money', stock: 30.0 * M, bonds: 25.0 * M, insiders: 0.08, condition: 0.55, costFactor: 1.05,
+    segments: [
+      { from: 'portland', to: 'montreal', miles: 297, via: [[-70.75, 44.1], [-71.2, 44.4], [-71.88, 44.81], [-71.89, 45.4], [-72.96, 45.63]] },
+      { from: 'montreal', to: 'kingston', miles: 172, via: [[-74.73, 45.02], [-75.68, 44.59]] },
+      { from: 'kingston', to: 'toronto', miles: 161, via: [[-77.38, 44.16], [-78.17, 43.96], [-78.9, 43.88]] },
+      { from: 'toronto', to: 'sarnia', miles: 168, via: [[-80.25, 43.55], [-80.98, 43.37], [-81.7, 43.1]] },
+      { from: 'sarnia', to: 'detroit', miles: 62, via: [[-82.42, 42.97], [-82.9, 42.6]] },
+    ],
+    blurb: 'The longest railroad in the world when it opened, from the Atlantic at Portland to the St. Clair River. Badly built, heavily bonded, and never out of trouble.',
+  },
+  // Virginia. The war left the roads in ruins and their stock nearly worthless.
+  {
+    id: 'rfp', name: 'Richmond, Fredericksburg and Potomac Railroad', short: 'RF&P', gauge: 'standard', chartered: 1834,
+    control: 'Richmond directors, with the state as a shareholder', stock: 1.5 * M, bonds: 0.8 * M, insiders: 0.15, condition: 0.35,
+    segments: [{ from: 'richmond-va', to: 'fredericksburg', miles: 61 }],
+    blurb: 'Points at Washington and stops short of it. Steamers from Aquia Creek do the rest.',
+  },
+  {
+    id: 'virginia-central', name: 'Virginia Central Railroad', short: 'Virginia Central', gauge: 'standard', chartered: 1836,
+    control: 'Williams C. Wickham and a Richmond board', stock: 2.5 * M, bonds: 2.0 * M, insiders: 0.1, condition: 0.3,
+    segments: [
+      { from: 'richmond-va', to: 'charlottesville', miles: 97, via: [[-77.8, 37.75], [-78.19, 38.14]] },
+      { from: 'charlottesville', to: 'staunton', miles: 39 },
+    ],
+    blurb: 'Lee\'s supply line, fought over for four years. Its directors dream of the Ohio River.',
+  },
+  {
+    id: 'orange-alexandria', name: 'Orange and Alexandria Railroad', short: 'Orange & Alexandria', gauge: 'standard', chartered: 1848,
+    control: 'John S. Barbour, president, and a Virginia board', stock: 2.0 * M, bonds: 1.5 * M, insiders: 0.12, condition: 0.3,
+    segments: [
+      { from: 'alexandria', to: 'charlottesville', miles: 88, via: [[-77.47, 38.75], [-78.0, 38.47], [-78.19, 38.14]] },
+      { from: 'charlottesville', to: 'lynchburg', miles: 60 },
+    ],
+    blurb: 'Rebuilt by the Union army as it went and wrecked by the Confederates as they left. Runs from the Potomac to the James.',
+  },
+  {
+    id: 'south-side', name: 'South Side Railroad', short: 'South Side', gauge: 'standard', chartered: 1846,
+    control: 'Petersburg directors', stock: 1.8 * M, bonds: 1.5 * M, insiders: 0.1, condition: 0.3,
+    segments: [
+      { from: 'richmond-va', to: 'petersburg', miles: 22 },
+      { from: 'petersburg', to: 'lynchburg', miles: 123, via: [[-78.39, 37.3]] },
+    ],
+    blurb: 'Lee\'s last line out of Petersburg. With the Richmond and Petersburg it joins the James River towns.',
+  },
+  {
+    id: 'norfolk-petersburg', name: 'Norfolk and Petersburg Railroad', short: 'Norfolk & Petersburg', gauge: 'standard', chartered: 1851,
+    control: 'William Mahone, its builder, home from the war a general', stock: 1.2 * M, bonds: 1.2 * M, insiders: 0.25, condition: 0.35,
+    segments: [{ from: 'petersburg', to: 'norfolk', miles: 81, via: [[-76.58, 36.73]] }],
+    blurb: 'Fifty-two miles of dead-straight track across the Dismal Swamp, laid on a corduroy of logs.',
+  },
+  // Kentucky, Wisconsin and western Michigan.
+  {
+    id: 'jeffersonville', name: 'Jeffersonville Railroad', short: 'Jeffersonville', gauge: 'standard', chartered: 1848,
+    control: 'Indiana directors', stock: 2.0 * M, bonds: 1.0 * M, insiders: 0.1, condition: 0.6,
+    segments: [{ from: 'indianapolis', to: 'louisville', miles: 110, via: [[-85.9, 39.2], [-85.74, 38.3]] }],
+    blurb: 'From Indianapolis to the Ohio opposite Louisville. Freight crosses by ferry; there is no bridge at the Falls.',
+  },
+  {
+    id: 'louisville-lexington', name: 'Louisville and Lexington Railroad', short: 'Louisville & Lexington', gauge: 'standard', chartered: 1847,
+    control: 'Louisville directors', stock: 2.5 * M, bonds: 1.0 * M, insiders: 0.1, condition: 0.5,
+    segments: [{ from: 'louisville', to: 'lexington-ky', miles: 94, via: [[-84.87, 38.2]] }],
+    blurb: 'Through Frankfort to the Bluegrass. Raided again and again by Morgan\'s cavalry.',
+  },
+  {
+    id: 'kentucky-central', name: 'Kentucky Central Railroad', short: 'Kentucky Central', gauge: 'standard', chartered: 1847,
+    control: 'Cincinnati and Covington men', stock: 2.0 * M, bonds: 1.5 * M, insiders: 0.1, condition: 0.45,
+    segments: [{ from: 'cincinnati', to: 'lexington-ky', miles: 99, via: [[-84.5, 39.0], [-84.3, 38.4]] }],
+    blurb: 'From Covington, across the river from Cincinnati, south to Lexington.',
+  },
+  {
+    id: 'chicago-milwaukee', name: 'Chicago and Milwaukee Railway', short: 'Chicago & Milwaukee', gauge: 'standard', chartered: 1851,
+    control: 'A Chicago board, courted by the North Western', stock: 2.0 * M, bonds: 1.5 * M, insiders: 0.1, condition: 0.7,
+    segments: [{ from: 'chicago', to: 'milwaukee', miles: 85, via: [[-87.82, 42.58], [-87.78, 42.73]] }],
+    blurb: 'Along the lake shore between the two wheat ports.',
+  },
+  {
+    id: 'chicago-north-western', name: 'Chicago and North Western Railway', short: 'North Western', gauge: 'standard', chartered: 1859,
+    control: 'William B. Ogden, Chicago\'s first mayor, and New York money', stock: 12.0 * M, bonds: 12.0 * M, insiders: 0.12, condition: 0.7,
+    segments: [{ from: 'chicago', to: 'madison', miles: 140, via: [[-88.6, 42.2], [-89.02, 42.68]] }],
+    blurb: 'Swallowing the Galena and Chicago Union and pushing north and west into the Wisconsin wheat and the pineries.',
+  },
+  {
+    id: 'milwaukee-prairie', name: 'Milwaukee and Prairie du Chien Railway', short: 'Milwaukee & Prairie', gauge: 'standard', chartered: 1861,
+    control: 'Eastern bondholders, with Alexander Mitchell of Milwaukee angling for it', stock: 4.0 * M, bonds: 4.0 * M, insiders: 0.08, condition: 0.65,
+    segments: [{ from: 'milwaukee', to: 'madison', miles: 95, via: [[-88.23, 43.01], [-88.72, 43.19]] }],
+    blurb: 'Carries the wheat of southern Wisconsin to the Milwaukee elevators, and runs on west to the Mississippi.',
+  },
+  {
+    id: 'detroit-milwaukee', name: 'Detroit and Milwaukee Railway', short: 'Detroit & Milwaukee', gauge: 'standard', chartered: 1855,
+    control: 'The Great Western of Canada, its chief creditor', stock: 2.5 * M, bonds: 5.0 * M, insiders: 0.1, condition: 0.55,
+    segments: [{ from: 'detroit', to: 'grand-rapids', miles: 158, via: [[-83.29, 42.64], [-84.4, 42.95]] }],
+    blurb: 'Across Michigan to Grand Haven and the Milwaukee boats. Never out of debt.',
   },
 ];
 

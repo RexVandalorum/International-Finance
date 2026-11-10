@@ -1,8 +1,8 @@
 import { citiesServed, type Network } from './network';
-import { BASE_COST, BASE_RATE, FREIGHTS, SEASON, shareRoutes, WATER_SHARE, waterOpen, type Flow, type Rates } from './traffic';
+import { BASE_COST, BASE_RATE, FREIGHTS, SEASON, shareRoutes, WATER_SHARE, waterOpen, type Flow, type Rates, type RouteOption } from './traffic';
 import { TOWNS_LOCAL } from './building';
 import { townsLocal } from './towns';
-import type { Freight, Railroad } from './types';
+import type { Freight, Railroad, Route, RouteLeg } from './types';
 
 // Turns a month of traffic into each railroad's earnings and costs.
 
@@ -71,6 +71,27 @@ export function haulTaper(routeMiles: number): number {
 
 const pairKey = (a: string, b: string) => (a < b ? `${a}~${b}` : `${b}~${a}`);
 
+/** Each leg's density keys, worked out once. */
+const legKeys = new WeakMap<RouteLeg, string[]>();
+function keysOf(leg: RouteLeg): string[] {
+  let keys = legKeys.get(leg);
+  if (!keys) {
+    keys = [];
+    for (let i = 1; i < leg.cities.length; i++) keys.push(densityKey(leg.railroad, leg.cities[i - 1]!, leg.cities[i]!));
+    legKeys.set(leg, keys);
+  }
+  return keys;
+}
+
+/** A flow's split across its routes, kept while the rates stay the same. */
+let shareCache: { rates: string; byRoutes: WeakMap<Route[], Partial<Record<Freight, RouteOption[]>>> } = { rates: '', byRoutes: new WeakMap() };
+function sharesFor(network: Network, routes: Route[], freight: Freight, rates: Rates, ratesKey: string): RouteOption[] {
+  if (shareCache.rates !== ratesKey) shareCache = { rates: ratesKey, byRoutes: new WeakMap() };
+  let byFreight = shareCache.byRoutes.get(routes);
+  if (!byFreight) shareCache.byRoutes.set(routes, (byFreight = {}));
+  return (byFreight[freight] ??= shareRoutes(network, routes, freight, rates));
+}
+
 export function densityKey(railroad: string, a: string, b: string): string {
   return `${railroad}|${pairKey(a, b)}`;
 }
@@ -127,6 +148,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     carried[rr.id] = new Map();
   }
   const open = waterOpen(month);
+  const ratesKey = `${network.scenario.railroads.length}|${Object.entries(rates).map(([k, v]) => `${k}:${v}`).join(',')}`;
   const growthCache = new Map<string, number>();
   const growth = (cityId: string) => {
     if (!growthCache.has(cityId)) growthCache.set(cityId, growthFactor(network.cities.get(cityId)!.west, years));
@@ -139,7 +161,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     if (flow.water && open) volume *= 1 - WATER_SHARE[f];
     if (volume <= 0) continue;
     const ck = `${flow.from}>${flow.to}>${f}`;
-    for (const option of shareRoutes(network, flow.routes, f, rates)) {
+    for (const option of sharesFor(network, flow.routes, f, rates, ratesKey)) {
       const v = volume * option.share;
       const taper = haulTaper(option.route.miles);
       const costTaper = Math.sqrt(taper);
@@ -152,10 +174,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
         res.runningCost += (v * leg.miles * BASE_COST[f] * (rr.costFactor ?? 1) * costMult(rr.id) * costTaper * costLevel) / 100;
         if (f === 'passengers') res.passengerMiles += v * leg.miles;
         else res.tonMiles += v * leg.miles;
-        for (let i = 1; i < leg.cities.length; i++) {
-          const k = densityKey(rr.id, leg.cities[i - 1]!, leg.cities[i]!);
-          density[k] = (density[k] ?? 0) + v;
-        }
+        for (const k of keysOf(leg)) density[k] = (density[k] ?? 0) + v;
         const c = carried[rr.id]!.get(ck) ?? { from: flow.from, to: flow.to, freight: f, volume: 0, revenue: 0 };
         c.volume += v;
         c.revenue += revenue;

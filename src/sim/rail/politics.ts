@@ -32,6 +32,16 @@ export const LEGISLATURES: Record<string, LegislatureInfo> = {
   Michigan: { name: 'The Michigan legislature', price: 40_000, base: 0.2, aid: 3000 },
   Illinois: { name: 'The Illinois general assembly', price: 60_000, base: 0.2, aid: 4000, granger: 1871 },
   Missouri: { name: 'The Missouri general assembly', price: 40_000, base: 0.3, aid: 3000, granger: 1874 },
+  Massachusetts: { name: 'The Massachusetts General Court', price: 80_000, base: 0, granger: 1869 },
+  Connecticut: { name: 'The Connecticut general assembly', price: 50_000, base: 0.1 },
+  'Rhode Island': { name: 'The Rhode Island general assembly', price: 30_000, base: 0.2 },
+  'New Hampshire': { name: 'The New Hampshire general court', price: 25_000, base: 0.2 },
+  Maine: { name: 'The Maine legislature', price: 25_000, base: 0.3, aid: 2000 },
+  Vermont: { name: 'The Vermont general assembly', price: 20_000, base: 0.3, aid: 2000 },
+  Virginia: { name: 'The Virginia general assembly', price: 40_000, base: 0.4, aid: 2000 },
+  Kentucky: { name: 'The Kentucky general assembly', price: 40_000, base: 0.3, aid: 3000 },
+  Wisconsin: { name: 'The Wisconsin legislature', price: 40_000, base: 0.3, aid: 4000, granger: 1874 },
+  Canada: { name: 'The Parliament of Canada', price: 100_000, base: 0.4, aid: 3000 },
   [CONGRESS]: { name: 'Congress', price: 250_000, base: 0.3 },
 };
 

@@ -43,6 +43,16 @@ const people: [string, [string, Temper], [string, Temper], [string, Temper]][] =
   ['Michigan', ['Henry Crane', 'principled'], ['Zachariah Ferris', 'ambitious'], ['Bela Cole', 'venal']],
   ['Illinois', ['Richard Ashby', 'ambitious'], ['Augustus Prentiss', 'venal'], ['Elihu Tandy', 'principled']],
   ['Missouri', ['Thomas Fenwick', 'ambitious'], ['Absalom Cheatham', 'venal'], ['Calvin Mudd', 'venal']],
+  ['Massachusetts', ['Josiah Endicott', 'principled'], ['Caleb Thayer', 'ambitious'], ['Ebenezer Loring', 'principled']],
+  ['Connecticut', ['Hezekiah Trumbull', 'ambitious'], ['Asa Wadsworth', 'venal'], ['Gideon Hale', 'principled']],
+  ['Rhode Island', ['Nehemiah Arnold', 'ambitious'], ['Stukely Brown', 'venal'], ['Obadiah Greene', 'venal']],
+  ['New Hampshire', ['Jeremiah Batchelder', 'principled'], ['Moses Hoyt', 'ambitious'], ['Ichabod Sanborn', 'venal']],
+  ['Maine', ['Hannibal Coburn', 'principled'], ['Reuel Chadbourne', 'ambitious'], ['Lot Pillsbury', 'venal']],
+  ['Vermont', ['Erastus Page', 'principled'], ['Hiland Smalley', 'ambitious'], ['Zadock Thrall', 'venal']],
+  ['Virginia', ['Francis Lewis', 'ambitious'], ['Beverley Carrington', 'venal'], ['Littleton Ruffin', 'ambitious']],
+  ['Kentucky', ['Thomas Clay', 'ambitious'], ['Lazarus Hardin', 'venal'], ['Garrett Shelby', 'venal']],
+  ['Wisconsin', ['Lucius Hall', 'principled'], ['Halbert Paine', 'ambitious'], ['Ole Thorsen', 'venal']],
+  ['Canada', ['Sir Narcisse Bédard', 'ambitious'], ['Hector Lafleur', 'venal'], ['Alexander Ross', 'ambitious']],
 ];
 
 export const OFFICIALS: Official[] = people.flatMap(([state, ...offices]) =>

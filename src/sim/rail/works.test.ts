@@ -42,7 +42,7 @@ describe('works along the line', () => {
     const { g, id, big } = yours();
     expect(workProblem(g, id, big, 'station')).toBeNull();
     let s = railStep(g, { type: 'orderWork', railroad: id, city: big, kind: 'station' });
-    expect(s.works!.filter((w) => w.railroad === id)).toHaveLength(1);
+    expect(s.works!.filter((w) => w.railroad === id && !w.owner)).toHaveLength(1);
     expect(workProblem(s, id, big, 'station')).toMatch(/under way/);
     s = run(s, WORKS.station.months + 1);
     expect((s.works ?? []).filter((w) => w.railroad === id)).toHaveLength(0);

@@ -625,9 +625,13 @@ body.resizing .rail-map { pointer-events: none; }
 /* The share list, condensed: tighter rows, thin column rules, and a frame round the roads you run or hold. */
 .rail-table th, .rail-table td { padding: 4px 6px; }
 .rail-table tbody td + td, .rail-table thead th + th { border-left: 1px solid var(--rule); }
-.rail-table .inst-meta { display: block; font-size: 0.72rem; line-height: 1.1; }
+.rail-table .inst { white-space: nowrap; }
+.rail-table .inst-name { display: inline; }
+.rail-table .inst .inst-meta { display: inline; margin-left: 6px; padding-left: 0; font-size: 0.72rem; line-height: 1.1; }
 .rail-table .strong { font-size: 0.92rem; }
-.rail-table .trade button { padding: 3px 8px; }
+.rail-table td.trade { display: table-cell; white-space: nowrap; }
+.rail-table .trade button { padding: 1px 8px; min-height: 22px; min-width: 44px; font-size: 0.8rem; }
+.rail-table .trade button + button { margin-left: 4px; }
 .rail-table tr.owned td { border-top: 2px solid var(--accent); border-bottom: 2px solid var(--accent); background: rgba(194, 65, 12, 0.05); }
 .rail-table tr.owned td:first-child { border-left: 2px solid var(--accent); }
 .rail-table tr.owned td:last-child { border-right: 2px solid var(--accent); }

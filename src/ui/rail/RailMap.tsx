@@ -6,7 +6,7 @@ import type { City, Route } from '../../sim/rail/types';
 import { BOUNDS, LABELS, LAKES, MINOR_RIVERS, MOUNTAINS, PLACES, PRAIRIE, RIVERS, SEAS, STATE_LINES, STATE_NAMES, VILLAGES, WOODS } from './geography';
 import { baronColor, type Controllers, type Selection } from './selection';
 
-const WIDTH = 1100;
+const WIDTH = 1300;
 
 /** Where the river names sit, as [longitude, latitude, rotation]. */
 const RIVER_LABELS: Record<string, [number, number, number]> = {
@@ -14,6 +14,7 @@ const RIVER_LABELS: Record<string, [number, number, number]> = {
   'Mississippi River': [-90.95, 39.3, -70],
   'Hudson River': [-74.15, 41.35, -80],
   'Susquehanna River': [-76.72, 41.0, -70],
+  'St. Lawrence River': [-75.2, 44.95, -32],
 };
 
 const INDUSTRY_LABEL: Record<string, string> = { oil: 'oil wells', coal: 'coal', iron: 'iron works', lumber: 'lumber', salt: 'salt works', stockyards: 'stockyards' };
