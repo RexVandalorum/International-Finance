@@ -1,3 +1,4 @@
+import { difficultyOf, type Difficulty } from './difficulty';
 import { buyItem, charityProblem, giveCharity, itemProblem, marry, marryProblem, MOVE_COST, personalMonth, possessionsValue, sellItem, type ItemId, type Match, type Personal } from './personal';
 import { applyPlayer, type NewGameOptions, type PlayerProfile } from './player';
 import { bondTrait, buildCostTrait, premiumTrait, runningTrait } from './traits';
@@ -35,7 +36,7 @@ import { marginBuy, marginLoan, marginMonth, repayFromSale, repayMargin } from '
 import { chartersNeeded, grantCharters, judgesMonth, officialProblem, voteCharter, workOfficial, type OfficialMove } from './charters';
 import { bankById, bankOffer, BANKS, RETIRE_PREMIUM, retireBonds, retireProblem, type BankOffer, type BondIssue } from './banks';
 import { FREIGHTS, planFlows, routesStillGood, waterOpen, type Flow, type Rates, type RouteBook } from './traffic';
-import type { Freight, Gauge, Railroad, RailScenario } from './types';
+import type { Freight, Gauge, Railroad, RailScenario, Segment } from './types';
 import { orderRegauge, regaugeMonth, regaugeProblem, type Regauge } from './gauge';
 import { absorb, mergerProblem, type MergerPayment } from './merger';
 
@@ -133,7 +134,7 @@ export function worldOf(state: { scenarioId: string; founded?: Railroad[]; built
       const bought = all.filter((x) => merged[x.id] === rr.id).flatMap((x) => x.segments);
       const gauge = gauges[rr.id] ?? rr.gauge;
       if (!extra.length && !ups.length && !bought.length && gauge === rr.gauge) return rr;
-      const segments = [...rr.segments, ...bought, ...extra.map(({ railroad: _, ...seg }) => seg)].map((seg) => {
+      const segments = oneLinePerPair([...rr.segments, ...bought, ...extra.map(({ railroad: _, ...seg }) => seg)]).map((seg) => {
         const mine = ups.filter((u) => (u.from === seg.from && u.to === seg.to) || (u.from === seg.to && u.to === seg.from));
         if (!mine.length) return seg;
         return { ...seg, ...(mine.some((u) => u.double) ? { double: true } : {}), ...(mine.some((u) => u.rail) ? { rail: 'steel' as const } : {}) };
@@ -161,6 +162,30 @@ export function worldOf(state: { scenarioId: string; founded?: Railroad[]; built
     remember(worlds, key, world);
   }
   return world;
+}
+
+/**
+ * A road that buys another with track between the same two cities keeps one
+ * line there. The shorter is kept, and the second road's rails work as its
+ * second track.
+ */
+export function oneLinePerPair(segments: Segment[]): Segment[] {
+  const at = new Map<string, number>();
+  const out: Segment[] = [];
+  for (const seg of segments) {
+    const k = seg.from < seg.to ? `${seg.from}~${seg.to}` : `${seg.to}~${seg.from}`;
+    const i = at.get(k);
+    if (i === undefined) {
+      at.set(k, out.length);
+      out.push(seg);
+      continue;
+    }
+    const old = out[i]!;
+    const { rail: _, ...keep } = seg.miles < old.miles ? seg : old;
+    // Steel only where both roads had laid it; otherwise the iron sets the pace.
+    out[i] = { ...keep, double: true, ...(old.rail === 'steel' && seg.rail === 'steel' ? { rail: 'steel' as const } : {}) };
+  }
+  return out;
 }
 
 /** The network as the scenario starts. */
@@ -375,6 +400,8 @@ export interface RailGameState {
   player?: PlayerProfile;
   /** The baron of history you play, who no longer plays against you. */
   playingAs?: string;
+  /** How hard the game plays; missing in games from before there were levels, which play as Executive. */
+  difficulty?: Difficulty;
   /** Your home, family and possessions. */
   personal?: Personal;
   /** What you owe your broker for shares bought on margin. */
@@ -641,9 +668,10 @@ function operate(state: RailGameState, rng: Rng): void {
     upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, UPKEEP_FOR[c.maintenance] * safetyUpkeep(c)])),
     interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (c.bondInterest + floatingDebt(c) * FLOATING_RATE) / 12])),
   });
+  const level = difficultyOf(state).revenue;
   for (const [id, result] of Object.entries(traffic.results)) {
     const c = state.companies[id]!;
-    const rounded = roundResult(result);
+    const rounded = roundResult(c.controller === PLAYER && level !== 1 ? scaleRevenue(result, level) : result);
     c.results.push(rounded);
     c.treasury += rounded.net;
     if (c.results.length > HISTORY) c.results.splice(0, c.results.length - HISTORY);
@@ -651,6 +679,14 @@ function operate(state: RailGameState, rng: Rng): void {
     c.condition = Math.min(1, nextCondition(c.condition, c.maintenance) + yardCare(state, id));
   }
   state.density = Object.fromEntries(Object.entries(traffic.density).map(([k, v]) => [k, Math.round(v)]));
+}
+
+/** A month's earnings with the revenue scaled, as the difficulty level asks; the shortfall comes off the net. */
+function scaleRevenue(r: MonthResult, k: number): MonthResult {
+  const revenue = { ...r.revenue };
+  for (const f of Object.keys(revenue) as (keyof typeof revenue)[]) revenue[f] *= k;
+  const lost = r.gross * (1 - k);
+  return { ...r, revenue, gross: r.gross - lost, net: r.net - lost };
 }
 
 /** Whole dollars keep the save small. */
@@ -1026,6 +1062,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
   state.rngState = rng.state;
   state.news = [{ kind: 'report', text: `January ${scenario.startYear}. The war is ending and the railroads are worn out from carrying it. ${scenario.railroads.length} companies work the lines between New York and Chicago. You have $${scenario.startingCash.toLocaleString('en-US')} and no railroad.` }];
   applyPlayer(state, scenario.barons, opts ?? {});
+  state.difficulty = opts?.difficulty ?? 'executive';
   if (state.playingAs) {
     const mine = Object.entries(state.companies).filter(([, c]) => c.controller === PLAYER).map(([id]) => scenario.railroads.find((r) => r.id === id)?.short ?? id);
     state.news = [{ kind: 'report', text: `January ${scenario.startYear}. The war is ending and the railroads are worn out from carrying it. You are ${state.player!.name}, with $${Math.round(state.cash).toLocaleString('en-US')} in ready money${mine.length ? ` and the ${mine.join(' and the ')} in your hands` : ''}. History need not go the way it did.` }];

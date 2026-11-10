@@ -1,3 +1,4 @@
+import { difficultyOf } from './difficulty';
 import type { RailGameState } from './railGame';
 import { standingBond, standingCharter, standingFade, standingLoyalty } from './personal';
 
@@ -50,8 +51,8 @@ export function hasTrait(state: RailGameState, t: TraitId): boolean {
   return !!state.player?.traits.includes(t);
 }
 
-/** Multiplier on the cost of new track and upgrades. */
-export const buildCostTrait = (s: RailGameState) => (hasTrait(s, 'builder') ? 0.9 : 1);
+/** Multiplier on the cost of new track and upgrades, with the difficulty level's. */
+export const buildCostTrait = (s: RailGameState) => (hasTrait(s, 'builder') ? 0.9 : 1) * difficultyOf(s).build;
 /** Multiplier on running costs for your roads. */
 export const runningTrait = (s: RailGameState) => (hasTrait(s, 'builder') ? 1.03 : 1) * (hasTrait(s, 'pennyPincher') ? 0.95 : 1);
 /** Multiplier on the chance of a strike on your roads. */

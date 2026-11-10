@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { Help, IconButton } from './Icons';
 import { controllerName, publicShares } from '../../sim/rail/control';
 import { routeMiles, type Network } from '../../sim/rail/network';
 import { buyCost, earningsPerShare, floatingDebt, operatingRatio, trailing, type RailAction, type RailGameState } from '../../sim/rail/railGame';
@@ -201,7 +202,7 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
   return (
     <section className="panel share-panel" aria-labelledby="roads-title">
       <div className="panel-head">
-        <h2 id="roads-title">The Share List</h2>
+        <h2 id="roads-title">The Share List<Help topic="shares" /></h2>
         <div className="lots" role="group" aria-label="Trade size">
           <span className="label">Lot size</span>
           {LOT_SIZES.map((n) => (
@@ -288,8 +289,14 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
                     <td className="num">{h ? h.toLocaleString('en-US') : '–'}</td>
                     <td className="num">{h ? formatDollars(h * c.price) : '–'}</td>
                     <td className="trade">
-                      <button disabled={!canBuy} onClick={() => act({ type: 'buy', railroad: r.id, shares: lot, ...(onMargin ? { margin: true } : {}) })} aria-label={`Buy ${lot} ${r.short}${onMargin ? ' on margin' : ''}`}>{onMargin ? 'Buy on margin' : 'Buy'}</button>
-                      <button disabled={game.finished || h === 0} onClick={() => act({ type: 'sell', railroad: r.id, shares: Math.min(lot, h) })} aria-label={`Sell ${Math.min(lot, h) || lot} ${r.short}`}>Sell</button>
+                      <span className="icon-row">
+                        <IconButton icon={onMargin ? 'margin' : 'buy'} className="buy" disabled={!canBuy} label={`Buy ${lot} ${r.short}${onMargin ? ' on margin' : ''}`}
+                          tip={canBuy ? `Buy ${lot.toLocaleString('en-US')} shares for about ${formatDollars(lot * c.price)}${onMargin ? ', the broker lending part' : ''}` : `Not enough cash for ${lot.toLocaleString('en-US')} shares`}
+                          onClick={() => act({ type: 'buy', railroad: r.id, shares: lot, ...(onMargin ? { margin: true } : {}) })} />
+                        <IconButton icon="sell" className="sell" disabled={game.finished || h === 0} label={`Sell ${Math.min(lot, h) || lot} ${r.short}`}
+                          tip={h ? `Sell ${Math.min(lot, h).toLocaleString('en-US')} shares for about ${formatDollars(Math.min(lot, h) * c.price)}` : 'You hold no shares to sell'}
+                          onClick={() => act({ type: 'sell', railroad: r.id, shares: Math.min(lot, h) })} />
+                      </span>
                     </td>
                   </tr>
                   {isOpen && (

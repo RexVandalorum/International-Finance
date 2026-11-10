@@ -1,3 +1,4 @@
+import { Help, IconButton } from './Icons';
 import {
   BOARD, canCanvass, canStand, canTakeControl, canvassCost, countVotes, MIN_STAKE_TO_STAND, PLAYER, publicShares, STAND_COST,
   type Maintenance,
@@ -74,7 +75,7 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership' 
 
   return (
     <div className="control">
-      <h3>Who Owns It</h3>
+      <h3>Who Owns It<Help topic="ownership" /></h3>
       <div className="stake-bar" role="img" aria-label="Shareholdings">
         {rows.filter(([, n]) => n > 0).map(([name, n, color]) => (
           <span key={name} style={{ width: `${(n / c.shares) * 100}%`, background: color }} title={`${name}: ${formatPct(n / c.shares)}`} />
@@ -86,7 +87,7 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership' 
         ))}
       </ul>
 
-      <h3>The Annual Meeting</h3>
+      <h3>The Annual Meeting<Help topic="annualMeeting" /></h3>
       <p className="small">
         {MONTH_NAMES[c.meetingMonth - 1]}{meetingIn === 0 ? ', at the end of this month' : `, in ${meetingIn} month${meetingIn === 1 ? '' : 's'}`}.
         {' '}About {formatPct(votes.loyalty, 0)} of the public's votes would go to the management.
@@ -154,7 +155,7 @@ function Executives({ game, railroad, act }: { game: RailGameState; railroad: st
   const c = game.companies[railroad]!;
   return (
     <div className="executives">
-      <h3>Officers</h3>
+      <h3>Officers<Help topic="officers" /></h3>
       <p className="quiet small">A vacant post's levers are yours to set, but no one brings any skill to it. Hire an officer and he runs the levers by his own lights and adds what he is good at; overrule him too often and he resigns. Or take the post yourself: you draw the salary, keep the levers, and get better at the job with every month in it.</p>
       <ul className="plain">
         {POSTS.map((post) => <PostRow key={post} game={game} railroad={railroad} post={post} act={act} />)}
@@ -202,7 +203,7 @@ function PostRow({ game, railroad, post, act }: { game: RailGameState; railroad:
       <li className="post">
         <div className="project-head">
           <span><strong>{POST_LABEL[post]}:</strong> {e.name}</span>
-          <button className="link small" onClick={() => act({ type: 'fire', railroad, post })}>Dismiss ({formatDollars(e.salary * SEVERANCE)})</button>
+          <IconButton icon="fire" className="quiet-btn" label={`Dismiss ${e.name}`} tip={`Dismiss him, paying ${formatDollars(e.salary * SEVERANCE)} severance`} onClick={() => act({ type: 'fire', railroad, post })} />
         </div>
         <p className="quiet small">{cap(skillWord(e.skill))}, {formatDollars(e.salary)} a year. {temperText(post, e.temper)} {e.patience <= 1 ? <span className="down">Close to resigning.</span> : null}</p>
       </li>
@@ -221,7 +222,7 @@ function PostRow({ game, railroad, post, act }: { game: RailGameState; railroad:
           {candidates(game, railroad, post).map((k, i) => (
             <li key={i}>
               <span className="small">{k.name}, {skillWord(k.skill)}, {formatDollars(k.salary)} a year. <span className="quiet">{temperText(post, k.temper)}</span></span>
-              <button className="link small" onClick={() => act({ type: 'hire', railroad, post, candidate: i })}>Hire</button>
+              <IconButton icon="hire" label={`Hire ${k.name}`} tip={`Hire him at ${formatDollars(k.salary)} a year`} onClick={() => act({ type: 'hire', railroad, post, candidate: i })} />
             </li>
           ))}
         </ul>
@@ -237,7 +238,7 @@ function PresidentDesk({ game, railroad, act }: { game: RailGameState; railroad:
   const nearest = rateSteps.reduce((a, b) => (Math.abs(b - c.rateIndex) < Math.abs(a - c.rateIndex) ? b : a));
   return (
     <div className="president">
-      <h3>Running the Line</h3>
+      <h3>Running the Line<Help topic="running" /></h3>
       <label className="desk-row">
         <span>Rates</span>
         <select value={nearest} onChange={(e) => act({ type: 'setRates', railroad, index: Number(e.target.value) })}>

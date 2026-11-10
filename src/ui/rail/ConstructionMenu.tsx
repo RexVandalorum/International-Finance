@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Help, IconButton } from './Icons';
 import { citiesServed, routeMiles, type Network } from '../../sim/rail/network';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
@@ -119,13 +120,13 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
       )}
       {mine.length === 0 ? (
         <section className="panel">
-          <h2>Construction</h2>
+          <h2>Construction<Help topic="construction" /></h2>
           <p className="quiet small">You run no railroad yet. Buy control of one from the Railroads drawer, or charter your own below.</p>
         </section>
       ) : (
         <section className="panel construction">
           <div className="panel-head">
-            <h2>Construction</h2>
+            <h2>Construction<Help topic="construction" /></h2>
             <button className="link small" onClick={() => onSelect({ kind: 'railroad', id: road })}>Open the road</button>
           </div>
           <label className="road-pick">Railroad
@@ -148,7 +149,7 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
         </section>
       )}
       <section className="panel">
-        <h2>Rivals' Lines Under Way</h2>
+        <h2>Rivals' Lines Under Way<Help topic="construction_rivals" /></h2>
         {others.length === 0 ? <p className="quiet small">No rival is building yet.</p> : (
           <ul className="plain projects">
             {others.map((p) => {
@@ -204,9 +205,9 @@ function WorksDesk({ network, game, railroad, act, markup, city, setCity }: { ne
                 <p className="quiet small">{WORKS[k].blurb}</p>
                 {!done && !going && (
                   <div className="pool-actions">
-                    <button className="link small" disabled={!!problem} title={problem ?? undefined} onClick={() => act({ type: 'orderWork', railroad, city: here, kind: k, ...(markup ? { markup } : {}) })}>
-                      Build it ({formatDollars(Math.round(workCost(game, railroad, here, k) * factor))}, {WORKS[k].months} months)
-                    </button>
+                    <IconButton icon="build" disabled={!!problem} label={`Build the ${WORKS[k].label.toLowerCase()}`} text={formatDollars(Math.round(workCost(game, railroad, here, k) * factor))}
+                      tip={problem ?? `Build it: ${formatDollars(Math.round(workCost(game, railroad, here, k) * factor))}, ${WORKS[k].months} months, paid from the treasury`}
+                      onClick={() => act({ type: 'orderWork', railroad, city: here, kind: k, ...(markup ? { markup } : {}) })} />
                     <span className="quiet small">{problem ?? (gain > 0 ? `worth about ${formatDollars(Math.round(gain / 1000) * 1000)} a year${WORKS[k].saving ? ' in savings' : ''}` : 'little business yet to judge by')}</span>
                   </div>
                 )}
@@ -223,7 +224,7 @@ function WorksDesk({ network, game, railroad, act, markup, city, setCity }: { ne
               <li key={w.id}>
                 <div className="project-head">
                   <span>{WORKS[w.kind].label} at {name(w.city)}</span>
-                  <button className="link small" onClick={() => act({ type: 'cancelWork', id: w.id })}>Halt work</button>
+                  <IconButton icon="halt" className="quiet-btn" label="Halt work" tip="Halt work; what is spent is lost" onClick={() => act({ type: 'cancelWork', id: w.id })} />
                 </div>
                 <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((w.spent / w.cost) * 100)}>
                   <span style={{ width: `${(w.spent / w.cost) * 100}%` }} />

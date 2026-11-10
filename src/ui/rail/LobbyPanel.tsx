@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Help } from './Icons';
 import { PLAYER } from '../../sim/rail/control';
 import { BILLS, type BillId } from '../../sim/rail/federal';
 import { GAIN_ORDER, gainNow, GAINS, influence } from '../../sim/rail/lobbying';
@@ -41,7 +42,7 @@ export function DebatesPanel({ game, onOpen }: { game: RailGameState; onOpen: (f
   const list = debates(game);
   return (
     <section className="panel debates" aria-labelledby="debates-title">
-      <h2 id="debates-title">Before the Legislatures</h2>
+      <h2 id="debates-title">Before the Legislatures<Help topic="debates" /></h2>
       {list.length === 0 && <p className="quiet small">No charter or law that matters to you is up for debate.</p>}
       <ul className="plain">
         {list.map((d, i) => (
@@ -91,7 +92,7 @@ export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picki
 
   return (
     <section className="panel lobbyist">
-      <h2>Your Lobbyist</h2>
+      <h2>Your Lobbyist<Help topic="lobbyist" /></h2>
       {!l && <p className="quiet small">Hire a man to work the capitols for you. His salary is his own; his budget is what he spends on the members.</p>}
       <div className="lobbyist-roster" role="radiogroup" aria-label="Hire a lobbyist">
         {LOBBYIST_ORDER.filter((id) => !l || choosing || id === game.lobbyHire).map((id) => {

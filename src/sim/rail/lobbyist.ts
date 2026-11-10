@@ -1,3 +1,4 @@
+import { legalChance } from './difficulty';
 import type { Rng } from '../rng';
 import { PLAYER } from './control';
 import { BILLS, type BillId } from './federal';
@@ -191,7 +192,7 @@ function lobbyWork(state: RailGameState, l: Lobbyist, rng: Rng, news: RailNews[]
     const open = GAIN_ORDER.filter((k) => GAINS[k].needs > 0 && GAINS[k].needs <= inf[b]! && !hasGain(state, b, k) && gainApplies(state, b, k));
     if (open.length && rng.chance(0.15 * Math.min(2, inf[b]! / GAINS[open[0]!].needs))) bringOff(state, b, open[0]!, news);
   }
-  if (shares.size && tier.risk > 0 && rng.chance(tier.risk * l.exposure)) {
+  if (shares.size && tier.risk > 0 && rng.chance(legalChance(state, tier.risk * l.exposure))) {
     let r = rng.next();
     let caught = [...shares.keys()][0]!;
     for (const [b, w] of shares) {
@@ -426,7 +427,7 @@ function runProjects(state: RailGameState, rng: Rng, news: RailNews[]): void {
     }
     if (ok && done) news.push({ kind: 'politics', text: done });
     if (!ok && failed) news.push({ kind: 'politics', text: failed });
-    if (rng.chance(spec.exposure * (hired(state)?.exposure ?? 1))) {
+    if (rng.chance(legalChance(state, spec.exposure * (hired(state)?.exposure ?? 1)))) {
       state.notoriety = Math.min(100, state.notoriety + spec.notoriety);
       news.push({ kind: 'scandal', text: `The papers have it: you paid ${who} to ${spec.label.toLowerCase()} ${o.state === CONGRESS ? 'in Washington' : `in ${o.state}`}.` });
       offence(state, rng, news, { states: o.state === CONGRESS ? [] : [o.state], severity: o.kind === 'buyJudges' ? 0.5 : 0.35, cause: o.kind === 'buyJudges' ? 'corrupting the courts' : o.state === CONGRESS ? 'bribing Congress' : 'corrupting the legislature' });

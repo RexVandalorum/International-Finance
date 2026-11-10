@@ -4,6 +4,7 @@ import {
   type NewGameOptions, type Portrait as P,
 } from '../../sim/rail/player';
 import { routeMiles } from '../../sim/rail/network';
+import { DIFFICULTIES, DIFFICULTY_ORDER, type Difficulty } from '../../sim/rail/difficulty';
 import { BARON_TRAITS, MAX_TRAITS, TRAIT_IDS, TRAITS, type TraitId } from '../../sim/rail/traits';
 import type { RailScenario } from '../../sim/rail/types';
 import { formatDollars } from '../format';
@@ -14,6 +15,9 @@ const WORDS: Record<string, string> = {
   none: 'None', mustache: 'Moustache', muttonchops: 'Mutton chops', full: 'Full beard', goatee: 'Goatee', chincurtain: 'Chin curtain',
   top: 'Top hat', bowler: 'Bowler', cravat: 'Cravat', bowtie: 'Bow tie',
 };
+
+/** A multiplier as the change it makes, for the difficulty tooltips. */
+const pct = (k: number) => (k === 1 ? 'as standard' : `${k > 1 ? '+' : '−'}${Math.round(Math.abs(k - 1) * 100)}%`);
 
 export function TraitChips({ traits }: { traits: TraitId[] }) {
   return (
@@ -26,6 +30,7 @@ export function TraitChips({ traits }: { traits: TraitId[] }) {
 /** Choose who to play: a baron of history, or one of your own making. */
 export function NewGame({ scenario, onStart, onCancel }: { scenario: RailScenario; onStart: (o: NewGameOptions) => void; onCancel?: () => void }) {
   const [mode, setMode] = useState<'baron' | 'own'>('baron');
+  const [difficulty, setDifficulty] = useState<Difficulty>('executive');
   const barons = playableBarons(scenario.barons);
   const [pick, setPick] = useState(barons[0]?.id ?? '');
   const [name, setName] = useState('');
@@ -121,9 +126,21 @@ export function NewGame({ scenario, onStart, onCancel }: { scenario: RailScenari
             <p className="quiet small">You start with {formatDollars(scenario.startingCash)}, no railroad and no wife. Living in a state makes its legislature a little kinder.</p>
           </div>
         )}
+        <fieldset className="difficulty">
+          <legend className="label">Difficulty</legend>
+          <div className="segmented" role="radiogroup" aria-label="Difficulty">
+            {DIFFICULTY_ORDER.map((d) => (
+              <button key={d} type="button" role="radio" aria-checked={difficulty === d} className={difficulty === d ? 'active' : ''} onClick={() => setDifficulty(d)}
+                data-tip={`Earnings ${pct(DIFFICULTIES[d].revenue)}, building ${pct(DIFFICULTIES[d].build)}, risk of exposure and suits ${pct(DIFFICULTIES[d].legal)}`}>
+                {DIFFICULTIES[d].label}
+              </button>
+            ))}
+          </div>
+          <p className="quiet small">{DIFFICULTIES[difficulty].blurb}</p>
+        </fieldset>
         <div className="modal-actions">
           {onCancel && <button className="secondary" onClick={onCancel}>Cancel</button>}
-          <button className="primary" autoFocus onClick={() => onStart(mode === 'baron' ? { baron: pick } : { name, born, home, traits, portrait: face })}>
+          <button className="primary" autoFocus onClick={() => onStart(mode === 'baron' ? { baron: pick, difficulty } : { name, born, home, traits, portrait: face, difficulty })}>
             {mode === 'baron' ? `Play as ${chosen?.name ?? 'him'}` : 'Begin'}
           </button>
         </div>

@@ -1,3 +1,4 @@
+import { difficultyOf } from './difficulty';
 import type { Rng } from '../rng';
 import { DEFAULT_SPEC, SHELL_MARKUPS, type Project } from './building';
 import { counselFactor } from './executives';
@@ -113,7 +114,7 @@ export function exposeChance(state: RailGameState): number {
   const running = state.projects.filter((p) => p.spec?.contractor === 'shell' && p.stage === 'building').map((p) => markupOf(p.spec?.markup));
   const audit = running.length ? auditChance(Math.max(...running)) : 0;
   const base = s.exposure * 0.004 + (s.exposure > 1 ? state.notoriety * 0.0003 : 0) + audit;
-  return Math.min(0.3, base * (s.congress ? 0.5 : 1) * severityOf(s));
+  return Math.min(0.3, base * (s.congress ? 0.5 : 1) * severityOf(s) * difficultyOf(state).legal);
 }
 
 export function shellProblem(state: RailGameState, name: string): string | null {

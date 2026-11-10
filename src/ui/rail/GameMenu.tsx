@@ -1,6 +1,7 @@
 import { BARON_PORTRAITS } from '../../sim/rail/player';
 import { BARON_TRAITS } from '../../sim/rail/traits';
 import { Portrait } from './Portrait';
+import { difficultyOf } from '../../sim/rail/difficulty';
 import { TraitChips } from './NewGame';
 import { useRef, useState } from 'react';
 import type { Network } from '../../sim/rail/network';
@@ -103,6 +104,7 @@ export function GameMenu({ game, onNew, onLoad, onBiographies }: { game: RailGam
           <button role="menuitem" onClick={() => open('save')}>Save the game</button>
           <button role="menuitem" onClick={() => open('load')}>Load a saved game</button>
           <button role="menuitem" onClick={() => { close(); onBiographies(); }}>Biographies of the barons</button>
+          <p className="game-menu-note small quiet">Playing as {difficultyOf(game).label}. {difficultyOf(game).blurb}</p>
         </div>
       </details>
       {panel && (

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Help } from './Icons';
 import { PLAYER } from '../../sim/rail/control';
 import { MONTH_NAMES, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import type { Network } from '../../sim/rail/network';
@@ -139,7 +140,7 @@ export function Gazette({ game, network, day, prefs }: { game: RailGameState; ne
   return (
     <section className="panel news gazette-log">
       <div className="panel-head">
-        <h2>The Day's News</h2>
+        <h2>The Day's News<Help topic="gazette" /></h2>
         <div className="segmented" role="group" aria-label="Whose news">
           <button className={side === 'all' ? 'active' : ''} onClick={() => setSide('all')}>All</button>
           <button className={side === 'yours' ? 'active' : ''} onClick={() => setSide('yours')}>Yours</button>
