@@ -2,7 +2,7 @@ import { citiesServed, type Network } from './network';
 import { BASE_COST, BASE_RATE, FREIGHTS, SEASON, shareRoutes, WATER_SHARE, waterOpen, type Flow, type Rates, type RouteOption } from './traffic';
 import { TOWNS_LOCAL } from './building';
 import { townsLocal } from './towns';
-import type { Freight, Railroad, Route, RouteLeg } from './types';
+import type { Freight, Railroad, Route, RouteLeg, Segment } from './types';
 
 // Turns a month of traffic into each railroad's earnings and costs.
 
@@ -71,6 +71,53 @@ export function haulTaper(routeMiles: number): number {
 
 const pairKey = (a: string, b: string) => (a < b ? `${a}~${b}` : `${b}~${a}`);
 
+// Track capacity. A single track works trains both ways through passing
+// sidings; past a point the trains queue for the sidings, freight is late and
+// shippers go elsewhere. A second track roughly triples what a division can
+// carry and ends the meets that cause head-on collisions.
+
+/** Tons and passengers a month a single-track division carries before trains start waiting. */
+export const SINGLE_CAPACITY = 150_000;
+/** The same for double track. */
+export const DOUBLE_CAPACITY = 450_000;
+/** Load, against capacity, where delays begin. */
+const DELAY_FROM = 0.85;
+/** How fast delays grow past that, and the most they reach. */
+const DELAY_SLOPE = 1.5;
+const DELAY_MAX = 0.6;
+
+/** A division's traffic against what its track can carry. */
+export function segmentLoad(density: Record<string, number>, railroad: string, seg: Segment): number {
+  return (density[densityKey(railroad, seg.from, seg.to)] ?? 0) / (seg.double ? DOUBLE_CAPACITY : SINGLE_CAPACITY);
+}
+
+/** How much slower trains run over a division at this load: 0 is on time, 0.6 the worst. */
+export function delayAt(load: number): number {
+  return Math.min(DELAY_MAX, Math.max(0, load - DELAY_FROM) * DELAY_SLOPE);
+}
+
+/** A road's delays, mile-weighted over its divisions, to the nearest 2%. */
+export function roadDelay(density: Record<string, number>, rr: Railroad): number {
+  let miles = 0;
+  let late = 0;
+  for (const s of rr.segments) {
+    miles += s.miles;
+    late += s.miles * delayAt(segmentLoad(density, rr.id, s));
+  }
+  return miles ? Math.round((late / miles) * 50) / 50 : 0;
+}
+
+/** Share of a road's miles where trains are over capacity, for collisions. */
+export function overloadShare(density: Record<string, number>, rr: Railroad): number {
+  let miles = 0;
+  let over = 0;
+  for (const s of rr.segments) {
+    miles += s.miles;
+    if (!s.double) over += s.miles * Math.min(1, Math.max(0, segmentLoad(density, rr.id, s) - 1));
+  }
+  return miles ? over / miles : 0;
+}
+
 /** Each leg's density keys, worked out once. */
 const legKeys = new WeakMap<RouteLeg, string[]>();
 function keysOf(leg: RouteLeg): string[] {
@@ -133,6 +180,8 @@ export interface OperateInput {
   service?: Record<string, number>;
   /** Revenue against the usual by source for each railroad, from its stations, elevators and other works. */
   boost?: Record<string, Partial<Record<RevenueSource, number>>>;
+  /** How late each railroad's trains run on crowded track; shippers count it as a dearer rate. */
+  delay?: Record<string, number>;
 }
 
 /** One month of operations across the whole network. */
@@ -148,7 +197,12 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     carried[rr.id] = new Map();
   }
   const open = waterOpen(month);
-  const ratesKey = `${network.scenario.railroads.length}|${Object.entries(rates).map(([k, v]) => `${k}:${v}`).join(',')}`;
+  // Shippers choose routes by price and by how late the trains run.
+  const routeRates: Rates = { ...rates };
+  for (const [id, d] of Object.entries(input.delay ?? {})) {
+    if (d > 0) routeRates[id] = (rates[id] ?? network.railroads.get(id)?.rateIndex ?? 1) * (1 + d);
+  }
+  const ratesKey = `${network.scenario.railroads.length}|${Object.entries(routeRates).map(([k, v]) => `${k}:${v}`).join(',')}`;
   const growthCache = new Map<string, number>();
   const growth = (cityId: string) => {
     if (!growthCache.has(cityId)) growthCache.set(cityId, growthFactor(network.cities.get(cityId)!.west, years));
@@ -161,7 +215,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     if (flow.water && open) volume *= 1 - WATER_SHARE[f];
     if (volume <= 0) continue;
     const ck = `${flow.from}>${flow.to}>${f}`;
-    for (const option of sharesFor(network, flow.routes, f, rates, ratesKey)) {
+    for (const option of sharesFor(network, flow.routes, f, routeRates, ratesKey)) {
       const v = volume * option.share;
       const taper = haulTaper(option.route.miles);
       const costTaper = Math.sqrt(taper);

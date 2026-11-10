@@ -21,7 +21,7 @@ import {
   type Executive, type Lever, type Post, type RollingStock, type Safety,
 } from './executives';
 import { CONGRESS_COST, congressProblem, shellActive, shellCost, strikesOf, shellMonth, shellProblem, takeMargin, type Shell } from './shell';
-import { BOND_INTEREST, operateMonth, type CarriedFlow, type MonthResult } from './operations';
+import { BOND_INTEREST, operateMonth, roadDelay, segmentLoad, type CarriedFlow, type MonthResult } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { campaign, CAMPAIGN_TIERS, campaignProblem, electionsMonth, type Officeholders } from './elections';
 import { AID_PAID, AID_PER_PERSON, townsOnRoute, type Town } from './towns';
@@ -604,6 +604,8 @@ function noise(rng: Rng): Record<Freight, number> {
 /** Runs one month of operations and records the results on each company. */
 function operate(state: RailGameState, rng: Rng): void {
   const { scenario, network, flows } = worldOf(state);
+  // Last month's traffic decides how crowded each road's single track is now.
+  const delay = Object.fromEntries(Object.keys(state.companies).map((id) => [id, network.railroads.has(id) ? roadDelay(state.density, network.railroads.get(id)!) : 0]));
   const traffic = operateMonth({
     network,
     flows,
@@ -614,7 +616,8 @@ function operate(state: RailGameState, rng: Rng): void {
     economy: state.economy,
     noise: noise(rng),
     costLevel: state.costLevel,
-    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * (c.wages === 'cut' ? 1 - WAGE_CUT_SAVING : 1) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * (c.controller === PLAYER ? runningTrait(state) : 1)])),
+    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * (c.wages === 'cut' ? 1 - WAGE_CUT_SAVING : 1) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0))])),
+    delay,
     disruption: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, strikeEffect(c.strike)])),
     service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c)])),
     boost: state.facilities?.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, worksBoost(state, network, id)])) : undefined,
@@ -730,6 +733,29 @@ export function upgradeProblem(state: RailGameState, railroad: string, from: str
   return null;
 }
 
+/** Monthly chance a rival management lays a second track where its single track is full. */
+export const RIVAL_DOUBLE_CHANCE = 0.2;
+
+/** Other managements double their busiest single track once it is full and they can pay for it. Mutates the state. */
+export function rivalDoubling(state: RailGameState, rng: Rng, news: RailNews[]): void {
+  const { network } = worldOf(state);
+  for (const [id, c] of Object.entries(state.companies)) {
+    const rr = network.railroads.get(id);
+    if (!rr || c.controller === PLAYER || c.receivership > 0) continue;
+    if (state.projects.some((p) => p.railroad === id && p.upgrade)) continue;
+    const full = rr.segments.filter((s) => !s.double && segmentLoad(state.density, id, s) >= 0.95 && !upgradeProblem(state, id, s.from, s.to, 'double'));
+    const seg = full.sort((a, b) => segmentLoad(state.density, id, b) - segmentLoad(state.density, id, a))[0];
+    if (!seg || !rng.chance(RIVAL_DOUBLE_CHANCE)) continue;
+    const cost = upgradeQuote(state, id, seg.from, seg.to, 'double');
+    if (c.treasury < cost * 0.6) continue;
+    state.projects.push({ id: `p${state.nextId++}`, railroad: id, owner: c.controller, from: seg.from, to: seg.to, miles: seg.miles, cost, spent: 0, stage: 'building', monthsLeft: 0, spec: { ...DEFAULT_SPEC, double: true }, upgrade: 'double' });
+    const name = (x: string) => network.cities.get(x)!.name;
+    news.push({ kind: 'building', railroad: id, text: `The ${rr.short} lets contracts for a second track from ${name(seg.from)} to ${name(seg.to)}, ${seg.miles} miles: $${cost.toLocaleString('en-US')}. Its single track is full.` });
+  }
+}
+
+/** Running cost added for each unit of delay: crews and engines idle on the sidings. */
+const DELAY_COST = 0.5;
 /** Double track saves running costs: no waiting on sidings for trains the other way. */
 export const DOUBLE_SAVING = 0.06;
 function doubleTrackSaving(rr: Railroad): number {
@@ -1455,6 +1481,7 @@ function endTurn(state: RailGameState): RailGameState {
   buildLines(next, rng, news);
   worksMonth(next, news);
   rivalWorks(next, rng, news);
+  rivalDoubling(next, rng, news);
   regaugeMonth(next, news);
   bondsMonth(next, news);
   if (next.month === 6 || next.month === 12) closeHalf(next, news);

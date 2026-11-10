@@ -1,3 +1,4 @@
+import { densityKey, overloadShare } from './operations';
 import { strikeTrait } from './traits';
 import { strikeFactor } from './works';
 import type { Rng } from '../rng';
@@ -156,6 +157,9 @@ export function timeline(state: RailGameState, news: RailNews[]): void {
   }
 }
 
+/** Monthly chance of a collision on a road whose single track is entirely over capacity. */
+export const COLLISION_CHANCE = 0.15;
+
 /** Monthly chance of a wreck on a line in this condition. */
 export function wreckChance(condition: number): number {
   return Math.max(0, 0.55 - condition) * 0.08;
@@ -178,7 +182,16 @@ export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): voi
       c.strike = 2 + Math.floor(rng.next() * 3);
       news.push({ kind: 'event', text: `The men strike on your ${rr.short} over the wage cut. Trains are stopped all along the line.` });
     }
-    if (rr.segments.length && rng.chance(wreckChance(c.condition) * wreckFactor(c))) {
+    // Too many trains on one track make for missed meets and head-on collisions.
+    if (rr.segments.length && rng.chance(COLLISION_CHANCE * overloadShare(state.density, rr) * wreckFactor(c))) {
+      const cost = Math.round((80_000 + rng.next() * 120_000) / 1000) * 1000;
+      c.treasury -= cost;
+      const load = (s: { from: string; to: string }) => state.density[densityKey(id, s.from, s.to)] ?? 0;
+      const crowded = rr.segments.filter((s) => !s.double).sort((a, b) => load(b) - load(a))[0] ?? rr.segments[0]!;
+      const yours = c.controller === PLAYER ? 'your ' : 'the ';
+      news.push({ kind: 'event', railroad: id, text: `A head-on collision on ${yours}${rr.short} between ${network.cities.get(crowded.from)!.name} and ${network.cities.get(crowded.to)!.name}: two trains met on the single track where a meet order went astray. Damages cost $${cost.toLocaleString('en-US')}.` });
+      if (c.controller === PLAYER) state.notoriety = Math.min(100, state.notoriety + 3);
+    } else if (rr.segments.length && rng.chance(wreckChance(c.condition) * wreckFactor(c))) {
       const cost = Math.round((50_000 + rng.next() * 100_000) / 1000) * 1000;
       c.treasury -= cost;
       const seg = rr.segments[Math.floor(rng.next() * rr.segments.length)]!;
