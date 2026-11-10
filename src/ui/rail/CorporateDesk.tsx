@@ -18,14 +18,23 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 export function ShellChoice({ game, markup, setMarkup }: { game: RailGameState; markup: string; setMarkup: (m: string) => void }) {
   if (!shellActive(game)) return null;
   return (
-    <label className="road-pick">Contracts go to
-      <select value={markup} onChange={(e) => setMarkup(e.target.value)}>
-        <option value="">Ordinary builders, at cost</option>
-        {Object.entries(SHELL_MARKUPS).map(([m, x]) => (
-          <option key={m} value={m}>{game.shell!.name}, {m}% over cost: keep {pct(1 - 1 / x)}, {MARKUP_RISK[m] ?? ''}</option>
-        ))}
-      </select>
-    </label>
+    <>
+      <label className="road-pick">Contracts go to
+        <select value={markup ? 'shell' : ''} onChange={(e) => setMarkup(e.target.value === 'shell' ? '5' : '')}>
+          <option value="">Ordinary builders, at cost</option>
+          <option value="shell">{game.shell!.name}</option>
+        </select>
+      </label>
+      {markup && (
+        <label className="road-pick">Markup
+          <select value={markup} onChange={(e) => setMarkup(e.target.value)}>
+            {Object.entries(SHELL_MARKUPS).map(([m, x]) => (
+              <option key={m} value={m}>{m}% over cost: keep {pct(1 - 1 / x)}, {MARKUP_RISK[m] ?? ''}</option>
+            ))}
+          </select>
+        </label>
+      )}
+    </>
   );
 }
 

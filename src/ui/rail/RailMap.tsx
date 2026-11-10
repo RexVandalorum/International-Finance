@@ -17,7 +17,29 @@ const RIVER_LABELS: Record<string, [number, number, number]> = {
   'St. Lawrence River': [-75.2, 44.95, -32],
 };
 
-const INDUSTRY_LABEL: Record<string, string> = { oil: 'oil wells', coal: 'coal', iron: 'iron works', lumber: 'lumber', salt: 'salt works', stockyards: 'stockyards' };
+type Resource = 'oil' | 'coal' | 'iron' | 'lumber' | 'salt' | 'stockyards' | 'grain' | 'livestock';
+const RESOURCE_LABEL: Record<Resource, string> = { oil: 'Oil wells', coal: 'Coal mines', iron: 'Iron works', lumber: 'Lumber', salt: 'Salt works', stockyards: 'Stockyards', grain: 'Grain', livestock: 'Livestock' };
+const RESOURCE_COLOR: Record<Resource, string> = { oil: '#3a3226', coal: '#2b2b2b', iron: '#8a4b2a', lumber: '#4f6b3a', salt: '#6c7f8c', stockyards: '#7a5634', grain: '#a8862c', livestock: '#7a5634' };
+/** Each resource drawn on a 10 by 10 grid centered on 0,0. */
+const RESOURCE_GLYPH: Record<Resource, string> = {
+  oil: 'M0-4.5L-3 4.5M0-4.5L3 4.5M-2 1.5h4M-1.2-1.5h2.4M-3.5 4.5h7',
+  coal: 'M-4 2.5l1.5-4 3-1.5 3 2 .5 3.5-3 1.5z',
+  iron: 'M-4.5-2h9l-2 2h-1.5v2.5h2.5v2h-7v-2h2.5V0H-3z',
+  lumber: 'M0-5l-4 6h2.2l-2.2 3h8l-2.2-3H4zM0 4v1.5',
+  salt: 'M-3-3h6v6h-6zM-3-3l3-1.6 3 1.6',
+  stockyards: 'M-4.5-3.5c1 2 2.5 2 3 1.5h3c.5.5 2 .5 3-1.5M-1.5-2v4.5l1.5 1.5 1.5-1.5V-2',
+  grain: 'M0 5V-4.5M0-1l-2.2-2M0-1l2.2-2M0 1.6l-2.2-2M0 1.6l2.2-2M0-3.5l-1.6-1.6M0-3.5l1.6-1.6',
+  livestock: 'M-4.5-3.5c1 2 2.5 2 3 1.5h3c.5.5 2 .5 3-1.5M-1.5-2v4.5l1.5 1.5 1.5-1.5V-2',
+};
+
+/** What a city is known for: its works, and grain or livestock where it ships a lot of either. */
+function resourcesOf(c: City): Resource[] {
+  const out: Resource[] = [];
+  if (c.industry) out.push(c.industry);
+  if ((c.ships?.grain ?? 0) >= 100) out.push('grain');
+  if ((c.ships?.livestock ?? 0) >= 60 && c.industry !== 'stockyards') out.push('livestock');
+  return out;
+}
 const MID_LAT = (BOUNDS.north + BOUNDS.south) / 2;
 const X_SCALE = Math.cos((MID_LAT * Math.PI) / 180);
 const K = WIDTH / ((BOUNDS.east - BOUNDS.west) * X_SCALE);
@@ -104,7 +126,9 @@ interface Props {
   midMonth?: boolean;
   /** Which roads to draw. */
   roads?: MapRoads;
-  /** Color the mountains, foothills, prairie and woods. */
+  /** Mark each city's industries and its grain and livestock with icons. */
+  resources?: boolean;
+  /** Color the mountains, prairie and woods. */
   terrainColor?: boolean;
   /** Fill the container, with zoom and pan. */
   fill?: boolean;
@@ -148,7 +172,7 @@ interface DrawnSegment {
 }
 
 /** A period railroad map of the network: water, track coloured by who controls it, and cities. */
-export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false, pick, midMonth = false, roads = 'all', terrainColor = true }: Props) {
+export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false, pick, midMonth = false, roads = 'all', terrainColor = true, resources = true }: Props) {
   const [view, setView] = useState<View>(FULL);
   const svgRef = useRef<SVGSVGElement>(null);
   // The screen's shape, so the view can match it and fill it with map.
@@ -305,13 +329,6 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       <g clipPath="url(#map-clip)">
       <rect width={WIDTH} height={HEIGHT} fill="var(--land)" onClick={() => onSelect(null)} />
       <g className={`terrain${terrainColor ? ' colored' : ''}`} pointerEvents="none">
-        {terrainColor && (
-          <>
-            <path d={OUTLINES.prairie} className="prairie-edge" />
-            <path d={OUTLINES.woods} className="woods-edge" />
-            {OUTLINES.mountains.map((mt) => <path key={mt.name} d={mt.d} className="foothills" />)}
-          </>
-        )}
         <path d={OUTLINES.prairie} fill={terrainColor ? 'var(--prairie-fill)' : 'var(--prairie)'} />
         {terrainColor && <path d={OUTLINES.prairie} fill="url(#grass-tufts)" />}
         {terrainColor && <path d={OUTLINES.woods} fill="var(--woods-fill)" />}
@@ -433,8 +450,14 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
               {c.population > 150_000 && <circle cx={x} cy={y} r={r * 0.4} fill="var(--ink)" />}
               <text x={x + label.dx} y={y + label.dy} textAnchor={label.anchor} className={`city-label${c.population > 100_000 ? ' big' : ''}${town ? ' town' : ''}`}>
                 {c.name}
-                {c.industry && <tspan className="industry-label"> {INDUSTRY_LABEL[c.industry]}</tspan>}
               </text>
+              {resources && resourcesOf(c).map((k, i) => (
+                <g key={k} className="resource" transform={label.anchor === 'middle' ? `translate(${x + (i - (resourcesOf(c).length - 1) / 2) * 13} ${y + (label.dy < 0 ? r + 9 : -r - 9)})` : `translate(${x + (label.anchor === 'end' ? 1 : -1) * (r + 9 + i * 13)} ${y})`}>
+                  <title>{`${c.name}: ${RESOURCE_LABEL[k].toLowerCase()}`}</title>
+                  <circle r="6" fill="var(--paper)" stroke={RESOURCE_COLOR[k]} strokeWidth="1" />
+                  <path d={RESOURCE_GLYPH[k]} transform="scale(0.85)" fill={k === 'coal' || k === 'salt' ? RESOURCE_COLOR[k] : 'none'} fillOpacity={k === 'salt' ? 0.25 : 1} stroke={RESOURCE_COLOR[k]} strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
+                </g>
+              ))}
             </g>
           );
         })}
