@@ -4,10 +4,10 @@ import { citiesServed, routeMiles, type Network } from '../../sim/rail/network';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { facilitiesOf, siteProblem, WORK_KINDS, WORKS, workCost, worksGain, workProblem } from '../../sim/rail/works';
-import { formatDollars } from '../format';
+import { formatDollars, formatDollarsCompact } from '../format';
 import { SHELL_MARKUPS } from '../../sim/rail/building';
 import { shellActive } from '../../sim/rail/shell';
-import { BuildDesk, FoundCompany, ShellPanel } from './FinanceDesk';
+import { BuildDesk, ShellPanel } from './FinanceDesk';
 import { LineUpgrades, Swatch } from './RailDetail';
 import { baronColor, type Selection } from './selection';
 import { GaugeDesk, ShellChoice } from './CorporateDesk';
@@ -82,46 +82,43 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
       {anyOwn && (
         <section className="panel own-works">
           <h2>Your Roads Are Building</h2>
-          <ul className="plain projects">
-            {ownLines.map((p) => (
-              <li key={p.id}>
-                <div className="project-head">
-                  <span>
-                    <button className="link" onClick={() => onSelect({ kind: 'railroad', id: p.railroad })}>{short(p.railroad)}</button>
-                    {': '}{p.upgrade === 'double' ? 'second track' : p.upgrade === 'steel' ? 'steel rail' : 'new line'}, {city(p.from)} to {city(p.to)}
-                  </span>
-                  <span className={`small ${p.stalled ? 'down' : 'quiet'}`}>
-                    {p.stage === 'charter' ? `vote in ${p.monthsLeft} mo` : p.stalled ? 'stopped: no money' : `${pct(p.spent, p.cost)}%`}
-                  </span>
-                </div>
-                {p.stage === 'building' && bar(p.spent, p.cost)}
-              </li>
-            ))}
-            {ownWorks.map((w) => (
-              <li key={w.id}>
-                <div className="project-head">
-                  <span><button className="link" onClick={() => onSelect({ kind: 'railroad', id: w.railroad })}>{short(w.railroad)}</button>: {WORKS[w.kind].label.toLowerCase()} at {city(w.city)}</span>
-                  <span className="small quiet">{pct(w.spent, w.cost)}%</span>
-                </div>
-                {bar(w.spent, w.cost)}
-              </li>
-            ))}
-            {ownGauges.map((r) => (
-              <li key={r.id}>
-                <div className="project-head">
-                  <span><button className="link" onClick={() => onSelect({ kind: 'railroad', id: r.railroad })}>{short(r.railroad)}</button>: changing the gauge</span>
-                  <span className="small quiet">{pct(r.spent, r.cost)}%</span>
-                </div>
-                {bar(r.spent, r.cost)}
-              </li>
-            ))}
-          </ul>
+          <table className="accounts project-table">
+            <thead><tr><th>Road</th><th>Work</th><th className="num">Cost</th><th className="progress-col">Progress</th></tr></thead>
+            <tbody>
+              {ownLines.map((p) => (
+                <tr key={p.id}>
+                  <td><button className="link" onClick={() => onSelect({ kind: 'railroad', id: p.railroad })}>{short(p.railroad)}</button></td>
+                  <td>{p.upgrade === 'double' ? 'Second track' : p.upgrade === 'steel' ? 'Steel rail' : 'New line'}, {city(p.from)} to {city(p.to)}<span className="quiet">, {p.miles} mi</span></td>
+                  <td className="num">{formatDollarsCompact(p.cost)}</td>
+                  <td className={`progress-col${p.stalled ? ' down' : ''}`}>
+                    {p.stage === 'charter' ? <span className="small quiet">vote in {p.monthsLeft} mo</span> : p.stalled ? <span className="small">stopped: no money</span> : <>{bar(p.spent, p.cost)}<span className="small quiet">{pct(p.spent, p.cost)}%</span></>}
+                  </td>
+                </tr>
+              ))}
+              {ownWorks.map((w) => (
+                <tr key={w.id}>
+                  <td><button className="link" onClick={() => onSelect({ kind: 'railroad', id: w.railroad })}>{short(w.railroad)}</button></td>
+                  <td>{WORKS[w.kind].label} at {city(w.city)}</td>
+                  <td className="num">{formatDollarsCompact(w.cost)}</td>
+                  <td className="progress-col">{bar(w.spent, w.cost)}<span className="small quiet">{pct(w.spent, w.cost)}%</span></td>
+                </tr>
+              ))}
+              {ownGauges.map((r) => (
+                <tr key={r.id}>
+                  <td><button className="link" onClick={() => onSelect({ kind: 'railroad', id: r.railroad })}>{short(r.railroad)}</button></td>
+                  <td>Changing the gauge</td>
+                  <td className="num">{formatDollarsCompact(r.cost)}</td>
+                  <td className="progress-col">{bar(r.spent, r.cost)}<span className="small quiet">{pct(r.spent, r.cost)}%</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </section>
       )}
       {mine.length === 0 ? (
         <section className="panel">
           <h2>Construction<Help topic="construction" /></h2>
-          <p className="quiet small">You run no railroad yet. Buy control of one from the Railroads drawer, or charter your own below.</p>
+          <p className="quiet small">You run no railroad yet. Buy control of one from the Railroads drawer, or charter your own there.</p>
         </section>
       ) : (
         <section className="panel construction">
@@ -151,22 +148,24 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
       <section className="panel">
         <h2>Rivals' Lines Under Way<Help topic="construction_rivals" /></h2>
         {others.length === 0 ? <p className="quiet small">No rival is building yet.</p> : (
-          <ul className="plain projects">
-            {others.map((p) => {
-              const rr = network.railroads.get(p.railroad)!;
-              return (
-                <li key={p.id}>
-                  <Swatch color={baronColor(network, p.owner ?? PLAYER)} />
-                  <button className="link" onClick={() => onSelect({ kind: 'railroad', id: p.railroad })}>{rr.short}</button>
-                  <span className="quiet">: {city(p.from)} to {city(p.to)}, {p.miles} miles, </span>
-                  <span className={p.stalled ? 'down' : 'quiet'}>{p.stage === 'charter' ? `before the legislature, vote in ${p.monthsLeft} month${p.monthsLeft === 1 ? '' : 's'}` : p.stalled ? 'stopped for want of money' : `${Math.round((p.spent / p.cost) * 100)}% built`}</span>
-                </li>
-              );
-            })}
-          </ul>
+          <table className="accounts project-table">
+            <thead><tr><th>Road</th><th>Line</th><th className="num">Miles</th><th className="progress-col">State</th></tr></thead>
+            <tbody>
+              {others.map((p) => {
+                const rr = network.railroads.get(p.railroad)!;
+                return (
+                  <tr key={p.id}>
+                    <td><Swatch color={baronColor(network, p.owner ?? PLAYER)} /><button className="link" onClick={() => onSelect({ kind: 'railroad', id: p.railroad })}>{rr.short}</button></td>
+                    <td>{p.upgrade === 'double' ? 'Second track, ' : p.upgrade === 'steel' ? 'Steel, ' : ''}{city(p.from)} to {city(p.to)}</td>
+                    <td className="num">{p.miles}</td>
+                    <td className={`progress-col small${p.stalled ? ' down' : ' quiet'}`}>{p.stage === 'charter' ? `vote in ${p.monthsLeft} mo` : p.stalled ? 'stopped, no money' : `${Math.round((p.spent / p.cost) * 100)}% built`}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         )}
       </section>
-      <FoundCompany game={game} act={act} onFounded={(id) => { setPick({ ...pick, road: id, tab: 'track', from: '', to: '' }); onSelect({ kind: 'railroad', id }); }} />
       <ShellPanel game={game} act={act} />
     </>
   );

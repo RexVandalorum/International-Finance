@@ -36,12 +36,12 @@ const VIEW_KEY = 'international-finance:rail:drawer';
 const { network: baseNetwork } = networkFor(SCENARIO_ID);
 
 const DRAWERS: { id: Drawer; label: string }[] = [
+  { id: 'gazette', label: 'Gazette' },
   { id: 'railroads', label: 'Railroads' },
   { id: 'construction', label: 'Construction' },
   { id: 'politics', label: 'Politics' },
   { id: 'markets', label: 'Markets' },
   { id: 'personal', label: 'Private life' },
-  { id: 'gazette', label: 'Gazette' },
 ];
 
 function loadSave(): RailGameState | null {
@@ -85,6 +85,7 @@ export function RailApp() {
   const fitDetail = (w: number) => setDetailW(Math.min(w, room(drawer && drawer !== 'railroads' ? drawerW : 0)));
   const [mapMode, setMapMode] = useState<MapMode>('control');
   const [mapRoads, setMapRoads] = useState<MapRoads>('all');
+  const [resources, setResources] = useState(true);
   const [terrainColor, setTerrainColor] = useState(() => {
     try {
       return localStorage.getItem(TERRAIN_KEY) !== 'off';
@@ -357,7 +358,7 @@ export function RailApp() {
           : <ResizeHandle side="left" width={drawerW} setWidth={fitDrawer} label="Drag to widen or narrow the drawer" reset={420} />)}
 
         <main className="map-stage">
-          <RailMap fill network={network} selection={selection} route={route} onSelect={onMapSelect} pick={picking ? { road, from: pick.tab === 'track' ? pick.from : pick.city, to: pick.tab === 'track' ? pick.to : '' } : undefined} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} midMonth={clock.day > 15} roads={mapRoads} terrainColor={terrainColor} />
+          <RailMap fill network={network} selection={selection} route={route} onSelect={onMapSelect} pick={picking ? { road, from: pick.tab === 'track' ? pick.from : pick.city, to: pick.tab === 'track' ? pick.to : '' } : undefined} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} midMonth={clock.day > 15} roads={mapRoads} terrainColor={terrainColor} resources={resources} />
           <div className="map-chrome top">
             <div className="segmented" role="group" aria-label="Map view">
               <button className={mapMode === 'control' ? 'active' : ''} onClick={() => setMapMode('control')}>Who controls</button>
@@ -372,7 +373,8 @@ export function RailApp() {
               ))}
             </div>
             <div className="segmented" role="group" aria-label="Terrain">
-              <button className={terrainColor ? 'active' : ''} aria-pressed={terrainColor} onClick={() => setTerrainColor(!terrainColor)} data-tip="Color the mountains, foothills, prairie and woods">Terrain</button>
+              <button className={terrainColor ? 'active' : ''} aria-pressed={terrainColor} onClick={() => setTerrainColor(!terrainColor)} data-tip="Color the mountains, prairie and woods">Terrain</button>
+              <button className={resources ? 'active' : ''} aria-pressed={resources} onClick={() => setResources(!resources)} data-tip="Mark each city's mines, works, grain and livestock">Resources</button>
             </div>
           </div>
           <div className="map-chrome bottom">

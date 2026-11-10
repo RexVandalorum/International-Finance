@@ -3,7 +3,7 @@ import { Help, IconButton } from './Icons';
 import { useState } from 'react';
 import {
   buildPace, CHARTER_COST, CHARTER_MONTHS, CONTRACTOR_BOND_RATE, CONTRACTOR_CREDIT, CONTRACTOR_STOCK_PRICE, contractorById,
-  CONTRACTORS, DEFAULT_SPEC, SHELL_CONTRACTOR, SHELL_MARKUPS, MAX_STOCK_ISSUE, MIN_FOUNDING_CAPITAL, PAYMENT_PREMIUM, QUALITY, specProblem, STEEL_YEAR, steelPremium, stopLevel, STOCK_ISSUE_DISCOUNT,
+  CONTRACTORS, DEFAULT_SPEC, SHELL_CONTRACTOR, SHELL_MARKUPS, MAX_STOCK_ISSUE, PAYMENT_PREMIUM, QUALITY, specProblem, STEEL_YEAR, steelPremium, stopLevel, STOCK_ISSUE_DISCOUNT,
   survey, surveyProblem, type BuildQuality, type BuildSpec, type Contractor, type Payment, type Project,
 } from '../../sim/rail/building';
 import type { Network } from '../../sim/rail/network';
@@ -11,14 +11,13 @@ import { DARK_ARTS, darkArtProblem } from '../../sim/rail/darkArts';
 import { effectiveMood, moodWord } from '../../sim/rail/politics';
 import { clawbackShare, CONGRESS_COST, congressProblem, exposureWord, REPEAT_SEVERITY, shellActive, shellCost, shellProblem, strikesOf } from '../../sim/rail/shell';
 import {
-  bankOffers, buildingLeft, floatingDebt, foundingProblem, receivershipLimit, type RailAction, type RailGameState,
+  bankOffers, buildingLeft, floatingDebt, receivershipLimit, type RailAction, type RailGameState,
 } from '../../sim/rail/railGame';
 import { bankById } from '../../sim/rail/banks';
 import { charteredStates, chartersNeeded, charterSupport, MOVE_LABEL, moveCost, OFFICE_TITLE, officialProblem, officialsOf, supportWord, type OfficialMove } from '../../sim/rail/charters';
-import { LEGISLATURES } from '../../sim/rail/politics';
 import { formatDollars, formatPct } from '../format';
 
-const BOND_SIZES = [100_000, 250_000, 500_000, 1_000_000, 1_500_000, 2_000_000, 3_000_000, 5_000_000];
+export const BOND_SIZES = [100_000, 250_000, 500_000, 1_000_000, 1_500_000, 2_000_000, 3_000_000, 5_000_000];
 export const MARKUP_RISK: Record<string, string> = {
   '5': 'hardly anyone notices',
   '10': 'some talk in time',
@@ -28,13 +27,13 @@ export const MARKUP_RISK: Record<string, string> = {
 const STOCK_SHARES = [0.05, 0.1, MAX_STOCK_ISSUE];
 const MONTHS = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
 
-function bankClosedReason(id: string, year: number, month: number): string {
+export function bankClosedReason(id: string, year: number, month: number): string {
   if (id === 'kuhn' && (year < 1867 || (year === 1867 && month < 2))) return 'Not yet in business. Opens in New York in 1867.';
   if (id === 'cooke' && (year > 1873 || (year === 1873 && month > 8))) return 'Failed in the panic of 1873.';
   return 'Will not take this issue on the road\'s present earnings.';
 }
 
-const CAPITALS = [250_000, 500_000, 750_000, 1_000_000, 2_000_000, 5_000_000];
+export const CAPITALS = [250_000, 500_000, 750_000, 1_000_000, 2_000_000, 5_000_000];
 
 interface Props {
   network: Network;
@@ -270,7 +269,7 @@ export function specSummary(spec: BuildSpec | undefined): string {
 }
 
 /** Contractor, payment and standard for a new line. */
-function ContractForm({ spec, setSpec, year, shellName }: { spec: BuildSpec; setSpec: (s: BuildSpec) => void; year: number; shellName?: string }) {
+export function ContractForm({ spec, setSpec, year, shellName }: { spec: BuildSpec; setSpec: (s: BuildSpec) => void; year: number; shellName?: string }) {
   const k = contractorById(spec.contractor);
   const set = <K extends keyof BuildSpec>(key: K, v: BuildSpec[K]) => setSpec({ ...spec, [key]: v });
   const steel = year >= STEEL_YEAR;
@@ -278,7 +277,7 @@ function ContractForm({ spec, setSpec, year, shellName }: { spec: BuildSpec; set
     <fieldset className="contract">
       <legend>The contract</legend>
       <label className="span">Contractor
-        <select value={spec.contractor} onChange={(e) => setSpec({ ...spec, contractor: e.target.value, markup: e.target.value === 'shell' ? spec.markup ?? '10' : undefined })}>
+        <select value={spec.contractor} onChange={(e) => setSpec({ ...spec, contractor: e.target.value, markup: e.target.value === 'shell' ? spec.markup ?? '5' : undefined })}>
           {CONTRACTORS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           {shellName && <option value={SHELL_CONTRACTOR.id}>{shellName} (yours)</option>}
         </select>
@@ -424,46 +423,3 @@ export function ShellPanel({ game, act }: { game: RailGameState; act: (a: RailAc
   );
 }
 
-/** Start a railroad of your own. */
-export function FoundCompany({ game, act, onFounded }: { game: RailGameState; act: (a: RailAction) => void; onFounded: (id: string) => void }) {
-  const [name, setName] = useState('');
-  const [capital, setCapital] = useState(500_000);
-  const [home, setHome] = useState('Ohio');
-  const problem = foundingProblem(game, name, capital);
-  if (game.finished) return null;
-  return (
-    <section className="panel found" aria-labelledby="found-title">
-      <h2 id="found-title">Charter a New Railroad<Help topic="charter" /></h2>
-      <p className="quiet small">Put up the capital yourself and own every share. The company starts with no track: lay its first line from the Construction drawer.</p>
-      <label className="desk-row">
-        <span>Name</span>
-        <input value={name} maxLength={48} placeholder="Lake Erie and Western Railroad" onChange={(e) => setName(e.target.value)} />
-      </label>
-      <label className="desk-row">
-        <span>Capital</span>
-        <select value={capital} onChange={(e) => setCapital(Number(e.target.value))}>
-          {CAPITALS.map((n) => <option key={n} value={n}>{formatDollars(n)}</option>)}
-        </select>
-      </label>
-      <label className="desk-row">
-        <span>Chartered in</span>
-        <select value={home} onChange={(e) => setHome(e.target.value)}>
-          {Object.keys(LEGISLATURES).filter((s) => s !== 'Congress').map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
-      </label>
-      <button
-        className="secondary"
-        disabled={!!problem}
-        onClick={() => {
-          act({ type: 'found', name, capital, home });
-          onFounded(`own-${game.nextId}`);
-          setName('');
-        }}
-      >
-        Found the company
-      </button>
-      {problem && name && <p className="small down">{problem}</p>}
-      {!name && <p className="quiet small">At least {formatDollars(MIN_FOUNDING_CAPITAL)} of capital.</p>}
-    </section>
-  );
-}

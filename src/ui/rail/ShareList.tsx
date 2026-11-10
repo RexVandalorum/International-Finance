@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { CharterModal } from './CharterModal';
 import { Help, IconButton } from './Icons';
 import { controllerName, publicShares } from '../../sim/rail/control';
 import { routeMiles, type Network } from '../../sim/rail/network';
@@ -77,6 +78,7 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
     }
   };
   const [onMargin, setOnMargin] = useState(false);
+  const [chartering, setChartering] = useState(false);
   const loan = marginLoan(game);
   const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -201,8 +203,10 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
   let lastGroup = '';
   return (
     <section className="panel share-panel" aria-labelledby="roads-title">
+      {chartering && <CharterModal game={game} act={act} onClose={() => setChartering(false)} onFounded={(id) => onSelect({ kind: 'railroad', id })} />}
       <div className="panel-head">
         <h2 id="roads-title">The Share List<Help topic="shares" /></h2>
+        {!game.finished && <IconButton icon="charter" text="Charter a new railroad" label="Charter a new railroad" tip="Found a company of your own: shares, bonds and its first line" onClick={() => setChartering(true)} />}
         <div className="lots" role="group" aria-label="Trade size">
           <span className="label">Lot size</span>
           {LOT_SIZES.map((n) => (
@@ -241,8 +245,6 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
               </th>
               {header('price', 'Price')}
               {header('change', '1 mo')}
-              <th scope="col">Last 3 years</th>
-              {header('earnings', 'Earnings')}
               {header('held', 'You hold')}
               {header('value', 'Value')}
               <th scope="col"><span className="sr-only">Trade</span></th>
@@ -261,7 +263,7 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
               const st = g ? groupStats.get(g.title) : undefined;
               const groupRow = g && g.title !== lastGroup ? (
                 <tr key={`g-${g.title}`} className="group-row">
-                  <th colSpan={8} scope="rowgroup">
+                  <th colSpan={6} scope="rowgroup">
                     <button className="group-toggle" aria-expanded={!isFolded} onClick={() => fold(g.title)}>
                       <span className="caret">{isFolded ? '▸' : '▾'}</span><Swatch color={g.color} />{g.title}
                       <span className="quiet small"> · {st?.roads} road{st?.roads === 1 ? '' : 's'}, {st?.miles.toLocaleString('en-US')} miles</span>
@@ -280,14 +282,11 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
                       <button className="expander" aria-expanded={isOpen} aria-label={`${isOpen ? 'Hide' : 'Show'} more on the ${r.short}`} onClick={() => toggle(r.id)}>{isOpen ? '▾' : '▸'}</button>
                       {g?.title === 'Roads you hold shares in' && <Swatch color={baronColor(network, ctl(r.id))} />}
                       <button className="link inst-name" onClick={() => onSelect({ kind: 'railroad', id: r.id })}>{r.short}</button>
-                      <span className="inst-meta">{routeMiles(r)} miles · {c.shares.toLocaleString('en-US')} shares</span>
                     </td>
                     <td className="num strong">${c.price.toFixed(2)}</td>
                     <td className={`num ${ch > 0.0001 ? 'up' : ch < -0.0001 ? 'down' : 'quiet'}`}>{hist.length > 1 ? `${ch >= 0 ? '+' : ''}${formatPct(ch)}` : '–'}</td>
-                    <td><Sparkline values={hist} width={72} height={20} label={`${r.short} share price`} /></td>
-                    <td className="num">{formatDollarsCompact(trailing(c.results).gross)}</td>
                     <td className="num">{h ? h.toLocaleString('en-US') : '–'}</td>
-                    <td className="num">{h ? formatDollars(h * c.price) : '–'}</td>
+                    <td className="num">{h ? (h * c.price >= 1_000_000 ? formatDollarsCompact(h * c.price) : formatDollars(h * c.price)) : '–'}</td>
                     <td className="trade">
                       <span className="icon-row">
                         <IconButton icon={onMargin ? 'margin' : 'buy'} className="buy" disabled={!canBuy} label={`Buy ${lot} ${r.short}${onMargin ? ' on margin' : ''}`}
@@ -301,7 +300,7 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
                   </tr>
                   {isOpen && (
                     <tr className="row-detail">
-                      <td colSpan={8}><RowSummary network={network} game={game} railroad={r} onOpen={() => onSelect({ kind: 'railroad', id: r.id })} /></td>
+                      <td colSpan={6}><RowSummary network={network} game={game} railroad={r} onOpen={() => onSelect({ kind: 'railroad', id: r.id })} /></td>
                     </tr>
                   )}
                 </Fragment>
@@ -348,6 +347,11 @@ function RowSummary({ network, game, railroad, onOpen }: { network: Network; gam
         [debt > 0 ? 'Floating debt' : 'Cash', formatDollarsCompact(debt > 0 ? debt : c.treasury), debt > 0],
         ['Dividend', c.dividend > 0 ? `$${c.dividend.toFixed(2)}` : 'None'],
       ]} />
+      <div className="ledger-block">
+        <h4>Share Price, Last 3 Years</h4>
+        <Sparkline values={c.priceHistory} width={180} height={44} label={`${railroad.short} share price`} />
+        <p className="small quiet">{c.shares.toLocaleString('en-US')} shares · earnings {formatDollarsCompact(t.gross)} a year</p>
+      </div>
       <Ledger title="The road" rows={[
         ['Miles', miles.toLocaleString('en-US')],
         ['Double track', `${double.toLocaleString('en-US')} mi`],

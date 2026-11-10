@@ -446,7 +446,15 @@ export type RailAction =
   | { type: 'halt'; project: string }
   | { type: 'issueBonds'; railroad: string; amount: number; bank?: string }
   | { type: 'issueStock'; railroad: string; shares: number }
-  | { type: 'found'; name: string; capital: number; home?: string }
+  | {
+      type: 'found'; name: string; capital: number; home?: string;
+      /** Shares offered to the public at par, beyond your own subscription. */
+      publicShares?: number;
+      /** Bonds to sell through a banking house as the company opens. */
+      bonds?: { amount: number; bank: string };
+      /** The first line, filed for at once. */
+      route?: { from: string; to: string; spec?: BuildSpec };
+    }
   | { type: 'workOfficial'; project: string; official: string; move: OfficialMove }
   | { type: 'hireLobbyist'; id: LobbyistId | null }
   | { type: 'lobbyBudget'; tier: BudgetTier }
@@ -595,11 +603,22 @@ export function canManage(state: RailGameState, railroad: string): boolean {
 }
 
 /** Why you can't found a company with this capital and name, or null if you can. */
-export function foundingProblem(state: RailGameState, name: string, capital: number): string | null {
+/** The public may subscribe for up to this many shares for each one you take yourself. */
+export const PUBLIC_SUBSCRIPTION_MAX = 3;
+/** What the brokers keep for placing the public's subscriptions. */
+export const SUBSCRIPTION_COMMISSION = 0.05;
+
+/** What the public's subscription puts in the treasury: par, less the brokers' commission, and less again for a notorious promoter. */
+export function subscriptionProceeds(state: RailGameState, shares: number): number {
+  return Math.round(shares * PAR * (1 - SUBSCRIPTION_COMMISSION) * (1 - Math.min(0.3, state.notoriety / 250)));
+}
+
+export function foundingProblem(state: RailGameState, name: string, capital: number, publicShares = 0): string | null {
   if (state.finished) return 'The game is over.';
   if (!name.trim()) return 'Give the company a name.';
   if (capital < MIN_FOUNDING_CAPITAL) return `A charter needs at least $${MIN_FOUNDING_CAPITAL.toLocaleString('en-US')} of capital.`;
   if (capital > state.cash) return 'You do not have that much cash.';
+  if (publicShares < 0 || publicShares > (capital / PAR) * PUBLIC_SUBSCRIPTION_MAX) return `The public will take at most ${PUBLIC_SUBSCRIPTION_MAX} shares for each one you subscribe.`;
   const lower = name.trim().toLowerCase();
   if (worldOf(state).scenario.railroads.some((r) => r.name.toLowerCase() === lower)) return 'A railroad of that name already exists.';
   return null;
@@ -1443,7 +1462,8 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
     }
     case 'found': {
       const capital = Math.floor(action.capital / PAR) * PAR;
-      if (foundingProblem(state, action.name, capital)) return state;
+      const offered = Math.max(0, Math.floor(action.publicShares ?? 0));
+      if (foundingProblem(state, action.name, capital, offered)) return state;
       const next = structuredClone(state);
       const id = `own-${next.nextId++}`;
       const name = action.name.trim().slice(0, 48);
@@ -1452,18 +1472,25 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
         id, name, short: shortName(name), gauge: 'standard', chartered: state.year, control: 'Founded by you', stock: capital, bonds: 0,
         insiders: 0, condition: 1, segments: [], blurb: `A company you chartered in ${MONTH_NAMES[state.month - 1]} ${state.year}, with $${capital.toLocaleString('en-US')} of your own money.`,
       });
-      const shares = capital / PAR;
+      const mine = capital / PAR;
+      const shares = mine + offered;
+      const raised = subscriptionProceeds(state, offered);
       next.cash -= capital;
-      next.holdings[id] = shares;
+      next.holdings[id] = mine;
       next.companies[id] = {
         shares, price: PAR, priceHistory: [PAR], dividend: 0, results: [], accounts: [],
         rateIndex: Math.pow(YEARLY_RATE_DRIFT, state.year - base.startYear), topFlows: [],
         controller: PLAYER, stakes: {}, condition: 1, maintenance: 'normal', payout: 0, meetingMonth: state.month,
-        challenge: false, canvassed: false, treasury: capital, bonds: 0, bondInterest: 0, constructionBonds: 0, invested: 0, receivership: 0, founded: true,
+        challenge: false, canvassed: false, treasury: capital + raised, bonds: 0, bondInterest: 0, constructionBonds: 0, invested: 0, receivership: 0, founded: true,
       };
+      next.founded.at(-1)!.stock = shares * PAR;
       if (action.home && LEGISLATURES[action.home] && action.home !== 'Congress') (next.charters ??= {})[id] = [action.home];
-      next.news.push({ kind: 'building', text: `You charter the ${name}${action.home ? ` in ${action.home}` : ''} with $${capital.toLocaleString('en-US')} of capital. It has no track yet: apply for a charter for its first line.` });
-      return next;
+      next.news.push({ kind: 'building', text: `You charter the ${name}${action.home ? ` in ${action.home}` : ''} with $${capital.toLocaleString('en-US')} of your own money${offered ? `, and the public subscribes for ${offered.toLocaleString('en-US')} shares, bringing in $${raised.toLocaleString('en-US')}` : ''}.${action.route ? '' : ' It has no track yet: apply for a charter for its first line.'}` });
+      let done = next;
+      // The line first: bankers lend on a line under construction.
+      if (action.route) done = railStep(done, { type: 'charter', railroad: id, from: action.route.from, to: action.route.to, ...(action.route.spec ? { spec: action.route.spec } : {}) });
+      if (action.bonds && action.bonds.amount > 0) done = railStep(done, { type: 'issueBonds', railroad: id, amount: action.bonds.amount, bank: action.bonds.bank });
+      return done;
     }
     case 'joinPool':
     case 'declinePool': {
