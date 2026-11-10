@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { findRoute, routeMiles } from '../../sim/rail/network';
 import { MONTH_NAMES, navigationOpen, networkFor, newRailGame, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { formatDate, formatDollars } from '../format';
-import { ClockControls, urgentNews, useClock } from './Clock';
+import { ClockControls, useClock } from './Clock';
+import { arrived, Gazette, GazetteOptions, pausesFor, shown, stampToday, useGazettePrefs } from './Gazette';
 import { arrestChance, CONTEMPT_FINE, GUARDS_MONTHLY, judgmentDue, payProblem, quashCost, quashProblem, saleableAssets, shotChance, suitWinChance } from '../../sim/rail/legal';
 import { DebatesPanel, LobbyPanel, NO_FORM, type ProjectForm } from './LobbyPanel';
 import { Sparkline } from '../Sparkline';
@@ -58,16 +59,6 @@ function writeSave(state: RailGameState) {
   }
 }
 
-function loadDrawer(): Drawer | null {
-  try {
-    const v = localStorage.getItem(VIEW_KEY);
-    if (v === 'none') return null;
-    return DRAWERS.some((d) => d.id === v) ? (v as Drawer) : 'gazette';
-  } catch {
-    return 'gazette';
-  }
-}
-
 /** A phone-width screen, where the drawer covers the map and can be closed. */
 const narrow = () => typeof window !== 'undefined' && window.matchMedia?.('(max-width: 760px)').matches;
 
@@ -81,7 +72,7 @@ export function RailApp() {
   const scenario = network.scenario;
   const [selection, setSelection] = useState<Selection>(null);
   // A drawer is always open beside the map; only on a phone can it be put away.
-  const [drawer, setDrawer] = useState<Drawer | null>(() => loadDrawer() ?? 'gazette');
+  const [drawer, setDrawer] = useState<Drawer | null>('gazette');
   // The panels' widths, dragged by their inner edges and kept in this browser.
   const [drawerW, setDrawerW] = usePanelWidth('international-finance:rail:drawer-w', 420);
   const [wideW, setWideW] = usePanelWidth('international-finance:rail:wide-w', 1180);
@@ -120,42 +111,57 @@ export function RailApp() {
     setSeen((s) => ({ ...s, [drawer]: turn }));
   }, [drawer, turn]);
 
-  const act = (a: RailAction) => setGame((g) => railStep(g, a));
+  const act = (a: RailAction) => setGame((g) => stampToday(railStep(g, a), clock.day));
   const endMonth = () => setGame((g) => (g.finished ? g : railStep(g, { type: 'endTurn' })));
   const clock = useClock({ year: game.year, month: game.month, finished: game.finished, onMonthEnd: endMonth });
   const [halted, setHalted] = useState<RailNews | null>(null);
-  useEffect(() => {
-    const big = urgentNews(game.news);
-    if (clock.speed > 0 && clock.autoPause && big) {
-      clock.pause();
-      setHalted(big);
-    }
-    // Only when a month settles.
-  }, [turn]);
-  useEffect(() => {
-    if (clock.speed > 0) setHalted(null);
-  }, [clock.speed]);
-  // Pictures for the month's biggest news, once each.
+  const [gazettePrefs, setGazettePrefs] = useGazettePrefs();
+  // Pictures for the biggest news, once each.
   const [picturesOn, setPicturesOnState] = useState(loadPicturesOn);
   const setPicturesOn = (on: boolean) => { setPicturesOnState(on); savePicturesOn(on); };
   const [pictures, setPictures] = useState<Picture[]>([]);
   /** The speed the clock ran at before a picture stopped it, to carry on at. */
   const [resumeSpeed, setResumeSpeed] = useState(0);
+  // Each day, look over what has just come over the wire: a picture for the biggest of it,
+  // and a stop of the clock if the Gazette's options ask for one.
+  const wire = useRef({ turn, day: 0, scenes: new Set<string>() });
   useEffect(() => {
-    if (!picturesOn || turn <= picturedTurn()) return;
-    markPictured(turn);
-    const mine = controlledBy(game, PLAYER).flatMap((id) => { const r = network.railroads.get(id); return r ? [r.name, r.short] : []; });
-    const found: Picture[] = [];
-    for (const n of game.news) {
-      const scene = sceneFor(n.text, n.kind, mine.some((name) => n.text.includes(name)) || /\byour\b/i.test(n.text));
-      if (scene && !found.some((f) => f.scene === scene)) found.push({ scene, text: n.text });
+    const newMonth = wire.current.turn !== turn;
+    if (newMonth) wire.current = { turn, day: 0, scenes: new Set() };
+    const today = newMonth ? 1 : clock.day;
+    const from = wire.current.day;
+    if (today <= from) return;
+    wire.current.day = today;
+    const fresh = arrived(game.news, today).filter((n) => (n.day ?? 1) > from);
+    const stamp = turn * 100 + today;
+    if (picturesOn && stamp > picturedTurn()) {
+      markPictured(stamp);
+      const mine = controlledBy(game, PLAYER).flatMap((id) => { const r = network.railroads.get(id); return r ? [r.name, r.short] : []; });
+      const found: Picture[] = [];
+      for (const n of fresh) {
+        const scene = sceneFor(n.text, n.kind, mine.some((name) => n.text.includes(name)) || /\byour\b/i.test(n.text));
+        if (scene && !wire.current.scenes.has(scene)) {
+          wire.current.scenes.add(scene);
+          found.push({ scene, text: n.text });
+        }
+      }
+      if (found.length) {
+        setResumeSpeed(clock.speed);
+        clock.pause();
+        setPictures((q) => [...q, ...found].slice(0, 3));
+        return;
+      }
     }
-    if (found.length) {
-      setResumeSpeed(clock.speed);
+    if (clock.speed === 0) return;
+    const hit = fresh.find((n) => shown(n, gazettePrefs, game, network) && pausesFor(n, gazettePrefs, clock.autoPause));
+    if (hit) {
       clock.pause();
-      setPictures(found.slice(0, 3));
+      setHalted(hit);
     }
-  }, [turn]);
+  }, [turn, clock.day]);
+  useEffect(() => {
+    if (clock.speed > 0) setHalted(null);
+  }, [clock.speed]);
   const worth = railNetWorth(game);
   const controllers: Controllers = useMemo(() => Object.fromEntries(Object.entries(game.companies).map(([id, c]) => [id, c.controller])), [game.companies]);
   // A road newly won: offer to fill its offices.
@@ -220,13 +226,14 @@ export function RailApp() {
       } />
     ),
     personal: () => <PersonalPanel network={network} game={game} act={act} />,
-    gazette: () => <Gazette game={game} />,
+    gazette: () => <Gazette game={game} network={network} day={clock.day} prefs={gazettePrefs} />,
   };
 
   const showDetail = !!selection && !(selection.kind === 'railroad' && !network.railroads.has(selection.id));
   return (
     <div className="desk map-first">
       <header className="topbar">
+        <GameMenu game={game} onNew={() => setSetup('menu')} onLoad={replaceGame} onBiographies={() => setBios(true)} />
         <div className="brand">
           <h1>The Railroad Gazette</h1>
           <p className="kicker">{scenario.region} · {scenario.name}</p>
@@ -240,7 +247,11 @@ export function RailApp() {
           <div><dt>Cash</dt><dd>{formatDollars(game.cash)}</dd></div>
           <div><dt>Miles you control</dt><dd>{myMiles.toLocaleString('en-US')}</dd></div>
           <div><dt>Net worth</dt><dd className={worth < start ? 'down' : ''}>{formatDollars(worth)}</dd></div>
-          <div><dt>Notoriety</dt><dd className={game.notoriety >= 50 ? 'down' : ''} title={`${Math.round(game.notoriety)} out of 100`}>{notorietyWord(game.notoriety)}</dd></div>
+          <div className="notoriety-stat" title={notorietyEffects(game)}>
+            <dt>Notoriety</dt>
+            <dd className={game.notoriety >= 50 ? 'down' : ''}>{notorietyWord(game.notoriety)} <span className="small">{Math.round(game.notoriety)}</span></dd>
+            <div className="progress notoriety-bar" role="img" aria-label={`Notoriety ${Math.round(game.notoriety)} out of 100`}><span style={{ width: `${game.notoriety}%` }} /></div>
+          </div>
           <div><dt>Business</dt><dd>{businessWord(game)}</dd></div>
         </dl>
         {game.finished ? (
@@ -253,7 +264,6 @@ export function RailApp() {
         )}
       </header>
       <div className="tab-row">
-      <GameMenu game={game} onNew={() => setSetup('menu')} onLoad={replaceGame} onBiographies={() => setBios(true)} />
       <nav className="drawer-tabs" aria-label="Drawers">
         {DRAWERS.map((d) => {
           const n = bubble(d.id);
@@ -297,7 +307,12 @@ export function RailApp() {
         {drawer && (
           <aside className="drawer" aria-label={DRAWERS.find((d) => d.id === drawer)!.label}>
             <button className="close" aria-label="Close drawer" onClick={() => setDrawer(null)}>×</button>
-            <AlertMenu drawer={drawer} prefs={alertPrefs} setAlert={setAlert} />
+            {drawer === 'gazette' ? (
+              <GazetteOptions prefs={gazettePrefs} setPrefs={setGazettePrefs} bigNews={clock.autoPause} setBigNews={clock.setAutoPause}
+                bubble={triggerOn(alertPrefs, TRIGGERS.find((t) => t.id === 'news')!)} setBubble={(on) => setAlert('news', on)} />
+            ) : (
+              <AlertMenu drawer={drawer} prefs={alertPrefs} setAlert={setAlert} />
+            )}
             {fresh?.drawer === drawer && fresh.turn === turn && (
               <section className="alert-fresh" aria-label="New this month">
                 <div className="alert-fresh-head">
@@ -373,27 +388,15 @@ function PoliticsDrawer({ network, game, act, controllers, onSelect, form, setFo
   form: ProjectForm; setForm: (f: ProjectForm) => void; picking: boolean; onPickMap: () => void;
 }) {
   const scenario = network.scenario;
-  const effects = [
-    notorietyPremium(game) > 0 && `bond buyers want ${Math.round(notorietyPremium(game) * 100)}% more interest`,
-    charterOddsPenalty(game) > 0 && 'legislators shy away from your charters unless paid',
-    loyaltyPenalty(game) > 0 && 'shareholders trust you less at meetings',
-    game.notoriety > 60 && 'investigators are taking an interest',
-  ].filter(Boolean) as string[];
   return (
     <>
       <DebatesPanel game={game} onOpen={setForm} />
-      <section className="panel">
-        <h2>Your reputation</h2>
-        <p><strong>{notorietyWord(game.notoriety)}</strong><span className="quiet"> · {Math.round(game.notoriety)} out of 100</span></p>
-        <div className="progress notoriety-bar" role="img" aria-label={`Notoriety ${Math.round(game.notoriety)} out of 100`}><span style={{ width: `${game.notoriety}%` }} /></div>
-        <p className="quiet small">{effects.length ? `For now, ${effects.join('; ')}.` : 'Your name is good on Wall Street and in the legislatures.'} It fades slowly if you keep your hands clean.</p>
-      </section>
       <LegalPanel network={network} game={game} act={act} />
       <LobbyPanel network={network} game={game} act={act} form={form} setForm={setForm} picking={picking} onPickMap={onPickMap} />
       <LegislaturesPanel game={game} act={act} />
       <PoolsPanel network={network} game={game} act={act} onSelect={onSelect} />
       <section className="panel">
-        <h2>The barons</h2>
+        <h2>The Barons</h2>
         <ul className="plain barons">
           {scenario.barons.filter((b) => b.id !== game.playingAs).map((b) => {
             const lines = scenario.railroads.filter((r) => controllers[r.id] === b.id);
@@ -429,39 +432,12 @@ function MarketsDrawer({ game, worth, routePicker }: { game: RailGameState; wort
         </dl>
       </section>
       <section className="panel fortune">
-        <h2>Your fortune</h2>
+        <h2>Your Fortune</h2>
         <p className="quiet small">{formatDollars(worth)} now. Net worth at the end of each month since {MONTH_NAMES[0]} {worldOf(game).scenario.startYear}.</p>
         <Sparkline values={game.worthHistory} width={360} height={90} label="Your net worth by month" />
       </section>
       {routePicker}
     </>
-  );
-}
-
-function Gazette({ game }: { game: RailGameState }) {
-  const [view, setView] = useState<'month' | 'archive'>('month');
-  return (
-    <section className="panel news">
-      <div className="panel-head">
-        <h2>{view === 'month' ? 'This month' : 'Back issues'}</h2>
-        <div className="segmented" role="group" aria-label="News view">
-          <button className={view === 'month' ? 'active' : ''} onClick={() => setView('month')}>This month</button>
-          <button className={view === 'archive' ? 'active' : ''} onClick={() => setView('archive')}>Back issues</button>
-        </div>
-      </div>
-      {view === 'month' ? (
-        <RailNewsList items={game.news} />
-      ) : game.archive.length === 0 ? (
-        <p className="quiet">No back issues yet.</p>
-      ) : (
-        game.archive.map((issue) => (
-          <div key={`${issue.year}-${issue.month}`} className="gazette-month">
-            <h3>{formatDate(issue.year, issue.month)}</h3>
-            <RailNewsList items={issue.items} />
-          </div>
-        ))
-      )}
-    </section>
   );
 }
 
@@ -479,7 +455,7 @@ interface RouteFinderProps {
 function RouteFinder({ network, controllers, route, routeFrom, routeTo, setRouteFrom, setRouteTo, onSelect }: RouteFinderProps) {
   return (
     <section className="panel route-finder">
-      <h2>Ship a carload</h2>
+      <h2>Ship a Carload</h2>
       <p className="quiet small">The cheapest way through, counting each change of company and each break of gauge. The route lights up on the map.</p>
       <div className="route-pickers">
         <label>From <CitySelect value={routeFrom} onChange={setRouteFrom} /></label>
@@ -536,22 +512,18 @@ function MapKey({ game }: { game: RailGameState }) {
   );
 }
 
-const NEWS_LABEL: Record<RailNews['kind'], string> = { season: 'The season', dividend: 'Dividends', market: 'Trade', report: 'Notes', control: 'The boardroom', building: 'Construction', finance: 'The money market', rivals: 'The barons', pool: 'Pools', event: 'The country', scandal: 'Scandal', politics: 'Politics', advice: 'From your officers' };
 
-function RailNewsList({ items }: { items: RailNews[] }) {
-  if (!items.length) return <p className="quiet">Nothing of note on the lines this month.</p>;
-  return (
-    <ul className="news-list">
-      {items.map((n, i) => (
-        <li key={i} className="news-item">
-          <span className="news-kind">{NEWS_LABEL[n.kind]}</span>
-          <span className="news-text">{n.text}</span>
-        </li>
-      ))}
-    </ul>
-  );
+
+/** What your notoriety is costing you, for the header's tooltip. */
+function notorietyEffects(game: RailGameState): string {
+  const effects = [
+    notorietyPremium(game) > 0 && `bond buyers want ${Math.round(notorietyPremium(game) * 100)}% more interest`,
+    charterOddsPenalty(game) > 0 && 'legislators shy away from your charters unless paid',
+    loyaltyPenalty(game) > 0 && 'shareholders trust you less at meetings',
+    game.notoriety > 60 && 'investigators are taking an interest',
+  ].filter(Boolean) as string[];
+  return `${Math.round(game.notoriety)} out of 100. ${effects.length ? `For now, ${effects.join('; ')}.` : 'Your name is good on Wall Street and in the legislatures.'} It fades slowly if you keep your hands clean.`;
 }
-
 
 /** Lawsuits, warrants, and the men who might come for you. */
 function LegalPanel({ network, game, act }: { network: ReturnType<typeof worldOf>['network']; game: RailGameState; act: (a: RailAction) => void }) {
@@ -559,7 +531,7 @@ function LegalPanel({ network, game, act }: { network: ReturnType<typeof worldOf
   const risk = shotChance(game);
   return (
     <section className="panel legal">
-      <h2>The law</h2>
+      <h2>The Law</h2>
       {(l?.judgments?.length ?? 0) > 0 && (
         <ul className="plain judgments">
           {l!.judgments!.map((j, i) => {

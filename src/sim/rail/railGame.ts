@@ -25,7 +25,7 @@ import { BOND_INTEREST, operateMonth, type CarriedFlow, type MonthResult } from 
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { campaign, CAMPAIGN_TIERS, campaignProblem, electionsMonth, type Officeholders } from './elections';
 import { AID_PAID, AID_PER_PERSON, townsOnRoute, type Town } from './towns';
-import { orderWork, workProblem, worksBoost, worksCostFactor, worksMonth, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
+import { orderWork, rivalWorks, workProblem, worksBoost, worksCostFactor, worksMonth, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
 import { federalBondDiscount, federalCostFactor, federalMonth, federalMove, federalProblem, MOVES, type BillId, type FederalMove, type FederalState } from './federal';
 import { gainsMonth, rightOfWayFactor, type GainKind } from './lobbying';
 import { BUDGETS, bodies, isTarget, LOBBYISTS, lobbyistMonth, placeProject, PRESETS, projectProblem, setPreset, type BudgetTier, type LobbyistId, type LobbyPreset, type ProjectOrder } from './lobbyist';
@@ -237,6 +237,24 @@ export interface RailNews {
   tab?: 'railroads' | 'construction' | 'politics' | 'markets';
   /** The road the item is about. */
   railroad?: string;
+  /** Day of the month it comes over the wire. */
+  day?: number;
+}
+
+/** A fixed day of the month for each item, so the month's news comes in a little at a time. */
+export function stampDays(news: RailNews[], year: number, month: number, seed: number): RailNews[] {
+  const days = new Date(year, month, 0).getDate();
+  const day = (n: RailNews, i: number) => {
+    if (n.kind === 'season' || n.kind === 'report') return 1;
+    let h = (seed ^ (year * 12 + month) * 2654435761 ^ i * 40503) >>> 0;
+    for (let k = 0; k < n.text.length; k++) h = Math.imul(h ^ n.text.charCodeAt(k), 16777619) >>> 0;
+    return 2 + (h % (days - 1));
+  };
+  return news
+    .map((n, i) => ({ ...n, day: n.day ?? day(n, i) }))
+    .map((n, i) => [n, i] as const)
+    .sort((a, b) => a[0].day - b[0].day || a[1] - b[1])
+    .map(([n]) => n);
 }
 
 export interface RailGameState {
@@ -495,7 +513,6 @@ function bondsMonth(state: RailGameState, news: RailNews[]): void {
   const world = worldOf(state);
   for (const [id, c] of Object.entries(state.companies)) {
     if (!c.issues?.length) continue;
-    const mine = c.controller === PLAYER;
     const short = world.network.railroads.get(id)?.short ?? id;
     const retire = (issue: BondIssue, amount: number) => {
       const a = Math.min(amount, issue.amount, c.bonds);
@@ -517,10 +534,10 @@ function bondsMonth(state: RailGameState, news: RailNews[]): void {
         c.bondInterest += due * (offer.rate - issue.rate);
         c.treasury -= due * offer.commission;
         Object.assign(issue, { rate: offer.rate, year: state.year + offer.term, sinking: offer.sinking });
-        if (mine) news.push({ kind: 'finance', text: `${bank!.name} refunds $${Math.round(due).toLocaleString('en-US')} of ${short} bonds falling due, in new bonds at ${(offer.rate * 100).toFixed(1)}% to ${issue.year}.` });
+        news.push({ kind: 'finance', text: `${bank!.name} refunds $${Math.round(due).toLocaleString('en-US')} of ${short} bonds falling due, in new bonds at ${(offer.rate * 100).toFixed(1)}% to ${issue.year}.` });
       } else {
         retire(issue, due);
-        if (mine) news.push({ kind: 'finance', text: `$${Math.round(due).toLocaleString('en-US')} of ${short} bonds fall due and ${bank?.name ?? 'the bankers'} will not refund them. The road pays the principal out of the treasury.` });
+        news.push({ kind: 'finance', text: `$${Math.round(due).toLocaleString('en-US')} of ${short} bonds fall due and ${bank?.name ?? 'the bankers'} will not refund them. The road pays the principal out of the treasury.` });
       }
     }
     c.issues = c.issues.filter((i) => i.amount > 0);
@@ -775,7 +792,7 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
             : `${where} passes the ${rr.short} charter from ${name(p.from)} to ${name(p.to)}, but with conditions: a depot in every county seat and a tax on gross earnings. The line will cost $${p.cost.toLocaleString('en-US')}.` });
           keep.push(p);
         } else if (outcome === 'delayed') {
-          if (mine) news.push({ kind: 'politics', text: `The committee holds the ${rr.short} charter over for hearings. There are two more months to work the officials.` });
+          news.push({ kind: 'politics', text: `The committee holds the ${rr.short} charter over for hearings. ${mine ? 'There are two more months to work the officials.' : 'It will be decided in two months.'}` });
           keep.push(p);
         } else {
           news.push({ kind: 'building', text: `${where} turns down the ${rr.short} charter from ${name(p.from)} to ${name(p.to)}. The rival interests had the votes.` });
@@ -791,7 +808,7 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
       const extra = Math.round((p.cost * (0.03 + rng.next() * 0.05)) / 1000) * 1000;
       p.cost += extra;
       p.padded = (p.padded ?? 0) + extra;
-      if (mine) news.push({ kind: 'building', text: `${contractor.name} send in a bill for extras on the ${rr.short} line to ${name(p.to)}: rock cuts, culverts and fill the survey never mentioned. It adds $${extra.toLocaleString('en-US')}.` });
+      news.push({ kind: 'building', text: `${contractor.name} send in a bill for extras on the ${rr.short} line to ${name(p.to)}: rock cuts, culverts and fill the survey never mentioned. It adds $${extra.toLocaleString('en-US')}.` });
     }
     const spend = Math.min(p.cost - p.spent, Math.round((p.cost * buildPace(spec)) / p.miles));
     // Contractors give a company credit, but not without end. Paid in paper, they ask no credit.
@@ -814,7 +831,7 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
         const all = routeMiles(rr);
         if (all > 0) c.condition = (c.condition * (all - p.miles) + 0.95 * p.miles) / all;
       }
-      if (mine) news.push({ kind: 'building', text: p.upgrade === 'double' ? `The second track opens on the ${rr.short} from ${name(p.from)} to ${name(p.to)}. Trains no longer wait on the sidings.` : `The ${rr.short} finishes relaying ${name(p.from)} to ${name(p.to)} with Bessemer steel.` });
+      news.push({ kind: 'building', text: p.upgrade === 'double' ? `The second track opens on the ${rr.short} from ${name(p.from)} to ${name(p.to)}. Trains no longer wait on the sidings.` : `The ${rr.short} finishes relaying ${name(p.from)} to ${name(p.to)} with Bessemer steel.` });
     } else if (p.spent >= p.cost) {
       // The new track joins the line in the state it was built to.
       const oldMiles = routeMiles(rr);
@@ -832,7 +849,7 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
       const aid = aidFor(state, p.from, p.to, p.miles, mine);
       if (aid > 0) {
         c.treasury += aid;
-        if (mine) news.push({ kind: 'politics', text: `The towns along the new ${rr.short} line vote $${aid.toLocaleString('en-US')} in aid bonds, payable to the company.` });
+        news.push({ kind: 'politics', text: `The towns along the new ${rr.short} line vote $${aid.toLocaleString('en-US')} in aid bonds, payable to the company.` });
       }
     } else {
       keep.push(p);
@@ -1424,9 +1441,9 @@ function endTurn(state: RailGameState): RailGameState {
   const next = structuredClone(state);
   const rng = new Rng(next.rngState);
   const news: RailNews[] = [];
-  executivesMonth(next, Object.fromEntries(worldOf(next).scenario.railroads.map((r) => [r.id, r.short])), next.news);
-  adviceMonth(next, next.news);
-  politicsMonth(next, next.news);
+  executivesMonth(next, Object.fromEntries(worldOf(next).scenario.railroads.map((r) => [r.id, r.short])), news);
+  adviceMonth(next, news);
+  politicsMonth(next, news);
   federalMonth(next, rng, news);
   electionsMonth(next, rng, news);
   operate(next, rng);
@@ -1437,6 +1454,7 @@ function endTurn(state: RailGameState): RailGameState {
   judgesMonth(next);
   buildLines(next, rng, news);
   worksMonth(next, news);
+  rivalWorks(next, rng, news);
   regaugeMonth(next, news);
   bondsMonth(next, news);
   if (next.month === 6 || next.month === 12) closeHalf(next, news);
@@ -1474,7 +1492,7 @@ function endTurn(state: RailGameState): RailGameState {
   }
   next.archive.unshift({ year: state.year, month: state.month, items: state.news });
   if (next.archive.length > 36) next.archive.length = 36;
-  next.news = news;
+  next.news = stampDays(news, next.year, next.month, next.seed);
   next.worthHistory.push(railNetWorth(next));
   next.rngState = rng.state;
   return next;

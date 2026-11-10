@@ -80,7 +80,7 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
     <>
       {anyOwn && (
         <section className="panel own-works">
-          <h2>Your roads are building</h2>
+          <h2>Your Roads Are Building</h2>
           <ul className="plain projects">
             {ownLines.map((p) => (
               <li key={p.id}>
@@ -148,7 +148,7 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
         </section>
       )}
       <section className="panel">
-        <h2>Rivals' lines under way</h2>
+        <h2>Rivals' Lines Under Way</h2>
         {others.length === 0 ? <p className="quiet small">No rival is building yet.</p> : (
           <ul className="plain projects">
             {others.map((p) => {
@@ -217,7 +217,7 @@ function WorksDesk({ network, game, railroad, act, markup, city, setCity }: { ne
       )}
       {under.length > 0 && (
         <>
-          <h3>Under way</h3>
+          <h3>Under Way</h3>
           <ul className="plain projects">
             {under.map((w) => (
               <li key={w.id}>

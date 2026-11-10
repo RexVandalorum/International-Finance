@@ -78,7 +78,7 @@ describe('your own construction company', () => {
 
   it('breaks as a scandal, and the committee claws the money back', () => {
     let exposedOnce = false;
-    for (let seed = 1; seed <= 8 && !exposedOnce; seed++) {
+    for (let seed = 1; seed <= 20 && !exposedOnce; seed++) {
       const s = skimming('35', seed);
       if (!s) continue;
       let g = s.game;

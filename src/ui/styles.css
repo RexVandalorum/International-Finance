@@ -390,7 +390,6 @@ body.resizing .rail-map { pointer-events: none; }
 .clock-buttons button:last-child { border-right: 0; }
 .clock-buttons button.active { background: var(--ink); color: var(--paper); }
 .clock .end-month { grid-row: span 2; }
-.clock-auto { display: flex; align-items: center; gap: 5px; color: var(--ink); opacity: 0.75; white-space: nowrap; }
 .month-progress { height: 3px; background: var(--rule); margin-top: 3px; border-radius: 2px; overflow: hidden; }
 .month-progress span { display: block; height: 100%; background: var(--accent); transition: width 0.2s linear; }
 .halt-notice { display: flex; align-items: center; gap: 12px; padding: 8px 20px; background: var(--paper-deep); border-bottom: 1px solid var(--ink); font-size: 14px; }
@@ -402,7 +401,6 @@ body.resizing .rail-map { pointer-events: none; }
 }
 .clock { grid-template-columns: auto auto; }
 .clock .end-month { grid-row: auto; min-height: 32px; padding: 0 14px; font-size: 0.9rem; }
-.clock-auto { grid-column: 1 / -1; font-size: 0.75rem; }
 .clock-buttons button { padding: 7px 8px; }
 .halt-notice span { flex: 1 1 auto; min-width: 0; }
 .halt-notice button.secondary { flex: none; width: auto; padding: 4px 14px; }
@@ -472,8 +470,9 @@ body.resizing .rail-map { pointer-events: none; }
 .town-stops .kv thead th { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); }
 .town-stops p { margin: 0; }
 
-.tab-row { display: flex; align-items: stretch; flex: none; background: var(--paper); border-bottom: 1px solid var(--ink); padding-left: 12px; position: relative; z-index: 6; }
-.tab-row .drawer-tabs { flex: 1; border-bottom: none; padding-left: 8px; }
+.tab-row { display: flex; align-items: stretch; flex: none; background: var(--paper); border-bottom: 1px solid var(--ink); position: relative; z-index: 6; }
+.tab-row .drawer-tabs { flex: 1; border-bottom: none; padding-left: 0; }
+.topbar .game-menu { align-self: flex-start; margin: -4px 0 0 -12px; }
 .tab-row .game-menu summary { padding: 4px 10px; font-size: 0.85rem; letter-spacing: 0.06em; }
 .bond-ledger { display: grid; gap: 12px; }
 .bond-ledger li { border: 1px solid var(--rule); border-radius: 3px; padding: 8px 10px; }
@@ -618,3 +617,33 @@ body.resizing .rail-map { pointer-events: none; }
 .end-buttons { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .end-buttons button { white-space: nowrap; width: auto; margin: 0; padding: 8px 14px; }
 @media (max-width: 560px) { .exploits > div { grid-template-columns: 1fr; gap: 0; } }
+
+/* Notoriety in the header: the word, the score and a bar. */
+.notoriety-stat dd .small { font-size: 0.75rem; font-weight: normal; color: var(--ink-soft); }
+.notoriety-stat .notoriety-bar { height: 4px; margin: 1px 0 0; width: 100%; min-width: 70px; }
+
+/* The share list, condensed: tighter rows, thin column rules, and a frame round the roads you run or hold. */
+.rail-table th, .rail-table td { padding: 4px 6px; }
+.rail-table tbody td + td, .rail-table thead th + th { border-left: 1px solid var(--rule); }
+.rail-table .inst-meta { display: block; font-size: 0.72rem; line-height: 1.1; }
+.rail-table .strong { font-size: 0.92rem; }
+.rail-table .trade button { padding: 3px 8px; }
+.rail-table tr.owned td { border-top: 2px solid var(--accent); border-bottom: 2px solid var(--accent); background: rgba(194, 65, 12, 0.05); }
+.rail-table tr.owned td:first-child { border-left: 2px solid var(--accent); }
+.rail-table tr.owned td:last-child { border-right: 2px solid var(--accent); }
+.rail-table tr.held td { border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); }
+.rail-table tr.held td:first-child { border-left: 1.5px solid var(--ink); }
+.rail-table tr.held td:last-child { border-right: 1.5px solid var(--ink); }
+
+/* The Gazette log and its options. */
+.gazette-pop { width: 320px; max-height: 70vh; overflow-y: auto; }
+.gazette-kinds { border-collapse: collapse; font-size: 0.8rem; width: 100%; }
+.gazette-kinds th, .gazette-kinds td { padding: 2px 4px; border-bottom: 1px solid var(--rule); }
+.gazette-kinds thead th { font-weight: normal; color: var(--ink-soft); text-align: center; }
+.gazette-kinds thead th:first-child, .gazette-kinds tbody th { text-align: left; font-weight: normal; }
+.gazette-kinds td { text-align: center; }
+.gazette-log .gazette-month h3 { margin: 6px 0 6px; font-size: 0.95rem; border-bottom: 1px solid var(--rule); padding-bottom: 2px; }
+.news-list.log { gap: 7px; }
+.news-list.log .news-item { padding-left: 8px; border-left: 2px solid transparent; }
+.news-list.log .news-item.yours { border-left-color: var(--accent); }
+.news-kind time { color: var(--ink); margin-right: 8px; letter-spacing: 0.04em; }

@@ -30,7 +30,7 @@ export function HirePrompt({ game, railroad, name, act, onDone }: { game: RailGa
   return (
     <div className="modal-back" role="presentation">
       <div className="modal hire-prompt" role="dialog" aria-modal="true" aria-labelledby="hire-title">
-        <h2 id="hire-title">The {name} is yours</h2>
+        <h2 id="hire-title">The {name} Is Yours</h2>
         <p className="small">Running every office yourself soon gets cumbersome. Choose officers for the posts now; each runs his own levers and adds what he is good at. Take a post yourself to draw its salary and learn the job, or leave it vacant to set its levers without anyone's help.</p>
         <ul className="plain">
           {open.map((post) => (

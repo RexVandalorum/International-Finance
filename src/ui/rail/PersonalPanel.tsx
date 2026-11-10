@@ -79,7 +79,7 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
       </section>
 
       <section className="panel">
-        <h2>Spending your own money</h2>
+        <h2>Spending Your Own Money</h2>
         <p className="small">Upkeep {formatDollars(upkeep(game))} a month. What you own would fetch about {formatDollars(possessionsValue(game))}, and counts in your net worth.</p>
         <ul className="plain items">
           {ITEM_IDS.map((id) => {

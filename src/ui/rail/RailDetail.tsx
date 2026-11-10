@@ -39,7 +39,7 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
   if (!selection) {
     return (
       <section className="panel rail-detail" aria-label="Details">
-        <h2>The network in 1865</h2>
+        <h2>The Network in 1865</h2>
         <p className="quiet">Pick a city or a line on the map, or a railroad in the table, to see who runs it and what it is worth.</p>
         <Facts rows={[
           ['Railroads', String(network.scenario.railroads.length)],
@@ -74,7 +74,7 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
         ]} />
         {city.ships && (
           <>
-            <h3>{lines.length ? 'Sends by rail each year' : 'Would send by rail each year'}</h3>
+            <h3>{lines.length ? 'Sends by Rail Each Year' : 'Would Send by Rail Each Year'}</h3>
             <ul className="plain">
               {(Object.entries(city.ships) as [Freight, number][]).map(([f, v]) => (
                 <li key={f}>{FREIGHT_LABEL[f]}<span className="quiet"> · about {Math.round(v * VOLUME_SCALE[f]).toLocaleString('en-US')} thousand {f === 'passengers' ? 'passengers' : 'tons'}</span></li>
@@ -86,13 +86,13 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
           <p className="quiet small">No railroad reaches {city.name} yet. Charter a line to it from the build panel of a railroad you run, or from a company of your own.</p>
         ) : (
           <>
-        <h3>Railroads serving {city.name}</h3>
+        <h3>Railroads Serving {city.name}</h3>
         <ul className="plain">
           {lines.map((r) => (
             <li key={r.id}><Swatch color={baronColor(network, ctl(r.id))} />{link({ kind: 'railroad', id: r.id }, r.name)}</li>
           ))}
         </ul>
-        <h3>Next stations</h3>
+        <h3>Next Stations</h3>
         <ul className="plain">
           {neighbours(network, city.id).map((n) => (
             <li key={n.city}>
@@ -231,7 +231,7 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
           <p className="quiet small">Traffic is tons of freight and passengers over the stretch. Gauge: {GAUGE_LABEL[rr.gauge]}.</p>
           {connections.length > 0 && (
             <>
-              <h3>Meets other lines at</h3>
+              <h3>Meets Other Lines At</h3>
               <ul className="plain">
                 {connections.map(({ cityId, others }) => (
                   <li key={cityId}>
@@ -266,7 +266,7 @@ export function LineUpgrades({ network, game, railroad, act, markup = '' }: { ne
   const city = (id: string) => network.cities.get(id)!.name;
   return (
     <>
-      <h3>Improve the line</h3>
+      <h3>Improve the Line</h3>
       <p className="quiet small">A second track saves running costs and wrecks less often. Steel rails last three times as long as iron and cut upkeep by 40%. The work is paid from the treasury as it goes.</p>
       {rr.segments.length === 0 && <p className="quiet small">No track to improve yet.</p>}
       <ul className="plain upgrades">
@@ -321,7 +321,7 @@ function Infrastructure({ network, game, railroad, onSelect }: { network: Networ
     <>
       {built.length > 0 && (
         <>
-          <h3>Works built by the company</h3>
+          <h3>Works Built by the Company</h3>
           <ul className="plain">
             {built.map((f) => (
               <li key={`${f.city}-${f.kind}`}><button className="link" onClick={() => onSelect({ kind: 'city', id: f.city })}>{network.cities.get(f.city)!.name}</button><span className="quiet"> · {WORKS[f.kind].label}</span></li>
@@ -329,7 +329,7 @@ function Infrastructure({ network, game, railroad, onSelect }: { network: Networ
           </ul>
         </>
       )}
-      <h3>Yards, shops and stations</h3>
+      <h3>Yards, Shops and Stations</h3>
       {items.length === 0 ? <p className="quiet small">Nothing built yet.</p> : (
         <ul className="plain">
           {items.map((i, n) => (
@@ -355,7 +355,7 @@ function Finances({ company: c }: { company: CompanyState }) {
   const last = c.results.at(-1);
   return (
     <>
-      <h3>Last 12 months</h3>
+      <h3>Last 12 Months</h3>
       <Facts rows={[
         ['Gross earnings', formatDollars(t.gross)],
         ['Working expenses', formatDollars(t.expenses)],
@@ -366,10 +366,10 @@ function Finances({ company: c }: { company: CompanyState }) {
         ['Dividend', c.dividend > 0 ? `$${c.dividend.toFixed(2)} a year, ${formatPct(c.dividend / c.price)} at $${c.price.toFixed(2)}` : 'None'],
         ['Market value', formatDollars(c.shares * c.price)],
       ]} />
-      <h3>Gross earnings by month</h3>
+      <h3>Gross Earnings by Month</h3>
       <Sparkline values={c.results.map((r) => r.gross)} width={300} height={48} label="Gross earnings by month" />
       {last && <p className="quiet small">{MONTH_NAMES[last.month - 1]} {last.year}: {formatDollars(last.gross)} gross, {formatDollars(last.net)} net.</p>}
-      <h3>Half-yearly accounts</h3>
+      <h3>Half-Yearly Accounts</h3>
       <div className="table-scroll">
         <table className="accounts">
           <thead>
@@ -400,7 +400,7 @@ function Cargo({ company: c, network, onSelect }: { company: CompanyState; netwo
   const paxMiles = year.reduce((s, r) => s + r.passengerMiles, 0);
   return (
     <>
-      <h3>Where the money comes from</h3>
+      <h3>Where the Money Comes From</h3>
       <ul className="plain mix">
         {mix.filter((m) => m.v > 0).map((m) => (
           <li key={m.k}>
@@ -416,7 +416,7 @@ function Cargo({ company: c, network, onSelect }: { company: CompanyState; netwo
       ]} />
       {c.topFlows.length > 0 ? (
         <>
-          <h3>Biggest traffic last month</h3>
+          <h3>Biggest Traffic Last Month</h3>
           <ul className="plain">
             {c.topFlows.map((f) => (
               <li key={`${f.from}-${f.to}-${f.freight}`}>

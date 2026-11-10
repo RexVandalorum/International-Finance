@@ -74,7 +74,7 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership' 
 
   return (
     <div className="control">
-      <h3>Who owns it</h3>
+      <h3>Who Owns It</h3>
       <div className="stake-bar" role="img" aria-label="Shareholdings">
         {rows.filter(([, n]) => n > 0).map(([name, n, color]) => (
           <span key={name} style={{ width: `${(n / c.shares) * 100}%`, background: color }} title={`${name}: ${formatPct(n / c.shares)}`} />
@@ -86,7 +86,7 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership' 
         ))}
       </ul>
 
-      <h3>The annual meeting</h3>
+      <h3>The Annual Meeting</h3>
       <p className="small">
         {MONTH_NAMES[c.meetingMonth - 1]}{meetingIn === 0 ? ', at the end of this month' : `, in ${meetingIn} month${meetingIn === 1 ? '' : 's'}`}.
         {' '}About {formatPct(votes.loyalty, 0)} of the public's votes would go to the management.
@@ -237,7 +237,7 @@ function PresidentDesk({ game, railroad, act }: { game: RailGameState; railroad:
   const nearest = rateSteps.reduce((a, b) => (Math.abs(b - c.rateIndex) < Math.abs(a - c.rateIndex) ? b : a));
   return (
     <div className="president">
-      <h3>Running the line</h3>
+      <h3>Running the Line</h3>
       <label className="desk-row">
         <span>Rates</span>
         <select value={nearest} onChange={(e) => act({ type: 'setRates', railroad, index: Number(e.target.value) })}>

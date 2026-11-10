@@ -56,7 +56,7 @@ export function FinanceDesk({ game, railroad, act }: Props) {
 
   return (
     <div className="finance">
-      <h3>The treasury</h3>
+      <h3>The Treasury</h3>
       <dl className="facts">
         <div><dt>{floating > 0 ? 'Floating debt' : 'Cash in hand'}</dt><dd className={floating > 0 ? 'down' : ''}>{formatDollars(floating > 0 ? floating : c.treasury)}</dd></div>
         <div><dt>Bonded debt</dt><dd>{formatDollars(c.bonds)}</dd></div>
@@ -72,7 +72,7 @@ export function FinanceDesk({ game, railroad, act }: Props) {
 
       {(c.issues?.length ?? 0) > 0 && (
         <>
-          <h3>Bonds outstanding</h3>
+          <h3>Bonds Outstanding</h3>
           <table className="rail-table bank-table">
             <thead><tr><th>House</th><th className="num">Amount</th><th className="num">Rate</th><th className="num">Falls due</th></tr></thead>
             <tbody>
@@ -89,7 +89,7 @@ export function FinanceDesk({ game, railroad, act }: Props) {
         </>
       )}
 
-      <h3>Sell bonds</h3>
+      <h3>Sell Bonds</h3>
       <label className="desk-row">
         <span>Bond issue</span>
         <select value={bondSize} onChange={(e) => setBondSize(Number(e.target.value))}>
@@ -151,7 +151,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, clear }: Pro
 
   return (
     <div className="build">
-      <h3>New track</h3>
+      <h3>New Track</h3>
       {projects.length > 0 && (
         <ul className="plain projects">
           {projects.map((p) => (
@@ -371,7 +371,7 @@ export function ShellPanel({ game, act }: { game: RailGameState; act: (a: RailAc
   if (game.finished && !s) return null;
   return (
     <section className="panel shell" aria-labelledby="shell-title">
-      <h2 id="shell-title">{s && !s.exposed ? s.name : 'A construction company'}</h2>
+      <h2 id="shell-title">{s && !s.exposed ? s.name : 'A Construction Company'}</h2>
       {s && !s.exposed ? (
         <>
           <p className="small">
@@ -432,7 +432,7 @@ export function FoundCompany({ game, act, onFounded }: { game: RailGameState; ac
   if (game.finished) return null;
   return (
     <section className="panel found" aria-labelledby="found-title">
-      <h2 id="found-title">Charter a new railroad</h2>
+      <h2 id="found-title">Charter a New Railroad</h2>
       <p className="quiet small">Put up the capital yourself and own every share. The company starts with no track: lay its first line from the Construction drawer.</p>
       <label className="desk-row">
         <span>Name</span>

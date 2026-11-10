@@ -201,7 +201,7 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
   return (
     <section className="panel share-panel" aria-labelledby="roads-title">
       <div className="panel-head">
-        <h2 id="roads-title">The share list</h2>
+        <h2 id="roads-title">The Share List</h2>
         <div className="lots" role="group" aria-label="Trade size">
           <span className="label">Lot size</span>
           {LOT_SIZES.map((n) => (
@@ -241,10 +241,7 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
               {header('price', 'Price')}
               {header('change', '1 mo')}
               <th scope="col">Last 3 years</th>
-              {header('earnings', 'Earnings, 12 mo')}
-              {header('ratio', 'Op. ratio')}
-              {header('eps', 'Net a share')}
-              {header('dividend', 'Dividend')}
+              {header('earnings', 'Earnings')}
               {header('held', 'You hold')}
               {header('value', 'Value')}
               <th scope="col"><span className="sr-only">Trade</span></th>
@@ -258,13 +255,12 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
               const h = held(r.id);
               const selected = selection?.kind === 'railroad' && selection.id === r.id;
               const canBuy = !game.finished && lot <= publicShares(game, r.id) && (onMargin ? typeof marginBuy(game, r.id, buyCost(c, lot)) !== 'string' : buyCost(c, lot) <= game.cash);
-              const yieldPct = c.price > 0 ? c.dividend / c.price : 0;
               const g = groupOf(r.id);
               const isFolded = !!g && folded.has(g.title);
               const st = g ? groupStats.get(g.title) : undefined;
               const groupRow = g && g.title !== lastGroup ? (
                 <tr key={`g-${g.title}`} className="group-row">
-                  <th colSpan={11} scope="rowgroup">
+                  <th colSpan={8} scope="rowgroup">
                     <button className="group-toggle" aria-expanded={!isFolded} onClick={() => fold(g.title)}>
                       <span className="caret">{isFolded ? '▸' : '▾'}</span><Swatch color={g.color} />{g.title}
                       <span className="quiet small"> · {st?.roads} road{st?.roads === 1 ? '' : 's'}, {st?.miles.toLocaleString('en-US')} miles</span>
@@ -278,7 +274,7 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
               return (
                 <Fragment key={r.id}>
                   {groupRow}
-                  <tr data-road={r.id} className={`${selected ? 'selected' : ''}${isOpen ? ' expanded' : ''}`}>
+                  <tr data-road={r.id} className={`${selected ? 'selected' : ''}${isOpen ? ' expanded' : ''}${ctl(r.id) === 'player' ? ' owned' : h ? ' held' : ''}`}>
                     <td className="inst">
                       <button className="expander" aria-expanded={isOpen} aria-label={`${isOpen ? 'Hide' : 'Show'} more on the ${r.short}`} onClick={() => toggle(r.id)}>{isOpen ? '▾' : '▸'}</button>
                       {g?.title === 'Roads you hold shares in' && <Swatch color={baronColor(network, ctl(r.id))} />}
@@ -287,11 +283,8 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
                     </td>
                     <td className="num strong">${c.price.toFixed(2)}</td>
                     <td className={`num ${ch > 0.0001 ? 'up' : ch < -0.0001 ? 'down' : 'quiet'}`}>{hist.length > 1 ? `${ch >= 0 ? '+' : ''}${formatPct(ch)}` : '–'}</td>
-                    <td><Sparkline values={hist} width={96} height={30} label={`${r.short} share price`} /></td>
+                    <td><Sparkline values={hist} width={72} height={20} label={`${r.short} share price`} /></td>
                     <td className="num">{formatDollarsCompact(trailing(c.results).gross)}</td>
-                    <td className="num">{formatPct(operatingRatio(c.results), 0)}</td>
-                    <td className={`num ${earningsPerShare(c) < 0 ? 'down' : ''}`}>${earningsPerShare(c).toFixed(2)}</td>
-                    <td className="num">{c.dividend > 0 ? <>${c.dividend.toFixed(2)}<span className="sub">{formatPct(yieldPct)}</span></> : <span className="quiet">None</span>}</td>
                     <td className="num">{h ? h.toLocaleString('en-US') : '–'}</td>
                     <td className="num">{h ? formatDollars(h * c.price) : '–'}</td>
                     <td className="trade">
@@ -301,7 +294,7 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
                   </tr>
                   {isOpen && (
                     <tr className="row-detail">
-                      <td colSpan={11}><RowSummary network={network} game={game} railroad={r} onOpen={() => onSelect({ kind: 'railroad', id: r.id })} /></td>
+                      <td colSpan={8}><RowSummary network={network} game={game} railroad={r} onOpen={() => onSelect({ kind: 'railroad', id: r.id })} /></td>
                     </tr>
                   )}
                 </Fragment>
@@ -356,7 +349,7 @@ function RowSummary({ network, game, railroad, onOpen }: { network: Network; gam
         ['Rates', `${Math.round(c.rateIndex * 100)}% of tariff`],
       ]} />
       <div className="ledger-block wide">
-        <h4>Biggest traffic, a month</h4>
+        <h4>Biggest Traffic, a Month</h4>
         {c.topFlows.length ? (
           <table className="kv">
             <tbody>
