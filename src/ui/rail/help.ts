@@ -150,6 +150,11 @@ export const HELP = {
     title: 'Your fortune',
     game: 'Your own cash, shares and debts, kept apart from any railroad\'s treasury. It is the measure of your career at the end of the game.',
   },
+  backgrounds: {
+    title: 'Where your money came from',
+    game: 'A baron of your own making starts as an heir, an agent for other men\'s capital, a clerk who saved, a war contractor or a speculator. Each start has its own money, an advantage and a catch. Capital that belongs to backers counts against your fortune, takes its return every quarter, and is called home if you miss two payments or, for the London house, if your name gets too black. You can pay your backers off in full at any time and be your own man.',
+    history: 'Much of the money in American railroads was other people\'s. English and Dutch houses bought the bonds, Boston syndicates such as the Forbes group backed the Western roads, and more than one great operator began as a clerk, a drover or an army contractor.',
+  },
   conditions: {
     title: 'Conditions',
     game: 'The state of trade, the money market and the harvest. Good times raise traffic and share prices, but they also stretch the money market: call money grows dearer, gold goes out, a bank or two shuts, and if the boom runs on it ends in a panic. The Money Market news prints each warning once, so a careful reader can be in cash before the break. The crop reports of June and August say roughly what the harvest will be, and September tells the truth: the grain trade runs heavy or light on it for a year. In a slump the barons open rate wars sooner, and a road that cannot earn its interest is sold under foreclosure, which waters its stock and lightens its debt.',

@@ -1,6 +1,7 @@
 import type { Rng } from '../rng';
 import type { RailGameState, RailNews } from './railGame';
 import { showmanCost } from './traits';
+import { householdBackground } from './backgrounds';
 
 // Your private life. A house in the right city, a cottage at Newport, a
 // yacht, a box at the opera: they cost money to buy and to keep, and they buy
@@ -150,7 +151,7 @@ export function standingTarget(state: RailGameState): number {
 export function upkeep(state: RailGameState): number {
   const p = state.personal;
   if (!p) return 0;
-  return (Object.keys(p.owned) as ItemId[]).reduce((s, id) => s + ITEMS[id].upkeep, 0) + showmanCost(state);
+  return ((Object.keys(p.owned) as ItemId[]).reduce((s, id) => s + ITEMS[id].upkeep, 0) + showmanCost(state)) * householdBackground(state);
 }
 
 /** What your houses, yacht and pictures would fetch. */

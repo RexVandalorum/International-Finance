@@ -1,5 +1,6 @@
 import { hash } from './executives';
 import { baronActive } from './rivals';
+import type { BackgroundId } from './backgrounds';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 
 // How you pass your evenings. Most months something of your private life gets
@@ -21,6 +22,10 @@ interface Entry {
   married?: boolean;
   cash?: number;
   standing?: number;
+  /** Only for a man who started this way. */
+  background?: BackgroundId;
+  /** Only while other men's capital is in your hands. */
+  backed?: boolean;
 }
 
 /** What each baron is like of an evening. `$` is his name as his friends say it. */
@@ -90,12 +95,34 @@ const ALONE: Entry[] = [
   { text: 'Your wife gave a dinner for twenty-four. You were told who sat beside you and what not to say to her.', married: true, standing: 0.3 },
   { text: 'Took the family to church, and then to drive in the Park, in that order, as your wife requires.', married: true },
   { text: 'Dined at the club, played billiards until two, and was let in by the night porter.', married: false, cash: -60 },
+  { text: 'Took tea with your mother, who asked after your health, your prospects, and what exactly a railroad pool is.', background: 'heir' },
+  { text: 'Your cousin, who sits on four boards and understands none of them, gave you his views on Erie over luncheon.', background: 'heir' },
+  { text: 'Spent a morning with the family lawyer over the trust. He has served three generations and approves of none of them.', background: 'heir' },
+  { text: 'Summered with the family at Newport, in the house your grandfather built when it was a fishing village.', background: 'heir', months: [7, 8], standing: 0.4 },
+  { text: 'Dined with the four backers at the Union Club. Each took you aside afterward to ask what the others had said.', background: 'consortium', backed: true },
+  { text: 'One of the backers called at the office unannounced and asked to see the books. You showed him the tidy ones.', background: 'consortium', backed: true },
+  { text: 'Wrote the quarterly letter to the syndicate. Four pages, of which the last line is the only one they will read.', background: 'consortium', backed: true },
+  { text: 'Called on your old employer in Pearl Street. He still has your stool, and a new boy on it.', background: 'clerk' },
+  { text: 'The banker who first trusted you stood you a chop at Sutherland\'s and told you what the Clearing House is saying.', background: 'clerk', standing: 0.2 },
+  { text: 'Passed your old rival from the counting-house in Wall Street. He is still at forty dollars a month, and looked at your coat.', background: 'clerk' },
+  { text: 'Went over a road\'s freight accounts line by line on a Sunday, for pleasure, and found the leak before supper.', background: 'clerk' },
+  { text: 'Wrote the fortnightly letter to London by the Cunard mail. They want safe bonds, and news of anything that is not.', background: 'foreign', backed: true },
+  { text: 'Dined with the New York partner of the London house. He admires the country and would not lend it a shilling unsecured.', background: 'foreign', backed: true },
+  { text: 'A London director is over to see the property. You showed him the best forty miles from a private car.', background: 'foreign', backed: true, cash: -400 },
+  { text: 'A quartermaster you knew in the war called at the office. He wanted nothing, he said, and stayed an hour.', background: 'profiteer' },
+  { text: 'Dined at Willard\'s with a senator who remembers the blanket contract fondly, having had a share in it.', background: 'profiteer', cash: -200 },
+  { text: 'An illustrated weekly has drawn you again as a vulture in a silk hat, perched on an army wagon.', background: 'profiteer' },
+  { text: 'Spent the evening in the gold room gallery for old times\' sake. The noise is the same, and the faces are new.', background: 'speculator' },
+  { text: 'A man you ruined in sixty-four cut you dead on Broad Street. His broker bowed.', background: 'speculator' },
+  { text: 'Your broker stood you oysters at Fulton Market and told you who is short of what.', background: 'speculator' },
 ];
 
 const fits = (e: Entry, state: RailGameState) =>
   (!e.months || e.months.includes(state.month))
   && (!e.needs || !!state.personal?.owned[e.needs as keyof NonNullable<RailGameState['personal']>['owned']])
-  && (e.married === undefined || e.married === !!state.personal?.spouse);
+  && (e.married === undefined || e.married === !!state.personal?.spouse)
+  && (!e.background || e.background === state.player?.background)
+  && (!e.backed || !!state.backers);
 
 /** The month's entry in your diary, if there is one. Mutates the state. */
 export function socialMonth(state: RailGameState, news: RailNews[]): void {

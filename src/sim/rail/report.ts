@@ -65,6 +65,8 @@ export interface Report {
   possessions: number;
   marginLoan: number;
   personalLoan: number;
+  /** Capital in your hands that belongs to your backers. */
+  backers: number;
   worth: number;
   worthBefore: number;
   household: number;
@@ -120,7 +122,7 @@ export function buildReport(state: RailGameState, months: number): Report {
   const diary = past.flatMap((m) => m.items.filter((x) => x.kind === 'personal').map((x) => ({ year: m.year, month: m.month, day: x.day, text: x.text })));
   return {
     months: n, from: { year: first.year, month: first.month }, to: { year: last.year, month: last.month },
-    cash: state.cash, shares: holdingsValue(state), possessions: possessionsValue(state), marginLoan: state.marginLoan ?? 0, personalLoan: state.personalLoan ?? 0,
+    cash: state.cash, shares: holdingsValue(state), possessions: possessionsValue(state), marginLoan: state.marginLoan ?? 0, personalLoan: state.personalLoan ?? 0, backers: state.backers?.capital ?? 0,
     worth: railNetWorth(state), worthBefore: state.worthHistory.at(-1 - n) ?? state.worthHistory[0] ?? railNetWorth(state),
     household: upkeep(state) * n,
     dividends: Object.entries(state.holdings).reduce((s, [id, k]) => s + k * (state.companies[id]?.dividend ?? 0), 0),

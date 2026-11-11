@@ -139,6 +139,7 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect }: { game
                 <tr><th scope="row">Houses and possessions</th><td className="num">{formatDollars(r.possessions)}</td></tr>
                 {r.marginLoan > 0 && <tr><th scope="row">Owed to your broker</th><td className="num down">−{formatDollars(r.marginLoan)}</td></tr>}
                 {r.personalLoan > 0 && <tr><th scope="row">Owed to your banker</th><td className="num down">−{formatDollars(r.personalLoan)}</td></tr>}
+                {r.backers > 0 && <tr><th scope="row">Your backers' capital</th><td className="num down">−{formatDollars(r.backers)}</td></tr>}
                 <tr className="total"><th scope="row">Net worth</th><td className="num">{money(r.worth)}</td></tr>
                 <tr><th scope="row">Change over the {period.toLowerCase()}</th><td className={`num ${gain >= 0 ? 'up' : 'down'}`}>{gain >= 0 ? '+' : '−'}{formatDollars(Math.abs(gain))} {r.worthBefore ? `(${pct(r.worth, r.worthBefore)})` : ''}</td></tr>
               </tbody>

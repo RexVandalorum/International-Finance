@@ -1,6 +1,7 @@
 import { difficultyOf } from './difficulty';
 import type { RailGameState } from './railGame';
 import { standingBond, standingCharter, standingFade, standingLoyalty } from './personal';
+import { bondBackground, lobbyBackground, runningBackground } from './backgrounds';
 
 // What kind of man the baron is. Every trait gives something and costs
 // something, and the barons of history each have two. You get the two of the
@@ -54,7 +55,7 @@ export function hasTrait(state: RailGameState, t: TraitId): boolean {
 /** Multiplier on the cost of new track and upgrades, with the difficulty level's. */
 export const buildCostTrait = (s: RailGameState) => (hasTrait(s, 'builder') ? 0.9 : 1) * difficultyOf(s).build;
 /** Multiplier on running costs for your roads. */
-export const runningTrait = (s: RailGameState) => (hasTrait(s, 'builder') ? 1.03 : 1) * (hasTrait(s, 'pennyPincher') ? 0.95 : 1);
+export const runningTrait = (s: RailGameState) => (hasTrait(s, 'builder') ? 1.03 : 1) * (hasTrait(s, 'pennyPincher') ? 0.95 : 1) * runningBackground(s);
 /** Multiplier on the chance of a strike on your roads. */
 export const strikeTrait = (s: RailGameState) => (hasTrait(s, 'pennyPincher') ? 2 : 1);
 /** Shareholder loyalty at meetings: added to the share of the public voting with you. */
@@ -66,13 +67,13 @@ export const darkNotorietyTrait = (s: RailGameState) => (hasTrait(s, 'upright') 
 /** Multiplier on the chance someone shoots you. */
 export const shotTrait = (s: RailGameState) => (hasTrait(s, 'ruthless') ? 1.5 : 1);
 /** Multiplier on your lobbyist's effect. */
-export const lobbyTrait = (s: RailGameState) => (hasTrait(s, 'politician') ? 1.5 : 1);
+export const lobbyTrait = (s: RailGameState) => (hasTrait(s, 'politician') ? 1.5 : 1) * lobbyBackground(s);
 /** Support your charters start with. */
 export const charterTrait = (s: RailGameState) => (hasTrait(s, 'politician') ? 0.15 : 0) + standingCharter(s);
 /** Multiplier on how fast notoriety fades. */
 export const fadeTrait = (s: RailGameState) => standingFade(s) * (hasTrait(s, 'upright') ? 2 : 1) * (hasTrait(s, 'politician') ? 0.5 : 1);
 /** Change in your roads' bond rate, before notoriety. */
-export const bondTrait = (s: RailGameState) => (hasTrait(s, 'banker') ? -0.005 : 0) + standingBond(s);
+export const bondTrait = (s: RailGameState) => (hasTrait(s, 'banker') ? -0.005 : 0) + standingBond(s) + bondBackground(s);
 /** Multiplier on the bond premium for a bad name. */
 export const premiumTrait = (s: RailGameState) => (hasTrait(s, 'banker') ? 2 : 1);
 /** Share of the price you put up when buying on margin. */

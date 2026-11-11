@@ -1,8 +1,9 @@
+import { creditProblem, loanLimitBackground, loanRateBackground, uncalledDebt } from './backgrounds';
 import { strainPremium } from './cycle';
 import { sellAssets } from './legal';
 import { holdingsValue, marginLoan } from './margin';
 import { possessionsValue } from './personal';
-import type { RailGameState, RailNews } from './railGame';
+import { railNetWorth, type RailGameState, type RailNews } from './railGame';
 
 // A loan on your own note. A banker lends against what you own: your shares,
 // less what your broker has already lent on them, and your houses, yacht and
@@ -31,12 +32,12 @@ export function collateral(state: RailGameState): { shares: number; goods: numbe
 /** The most he will have out to you at once. */
 export function loanLimit(state: RailGameState): number {
   const c = collateral(state);
-  return Math.floor((c.shares * LOAN_ON_SHARES + c.goods * LOAN_ON_GOODS) / LOAN_STEP) * LOAN_STEP;
+  return Math.floor(((c.shares * LOAN_ON_SHARES + c.goods * LOAN_ON_GOODS) * loanLimitBackground(state)) / LOAN_STEP) * LOAN_STEP;
 }
 
 /** Interest a year: dearer for the notorious, when money is tight, and dearest in a crunch. */
 export function loanRate(state: RailGameState): number {
-  return LOAN_RATE + (state.notoriety / 100) * 0.06 + (state.creditCrunch > 0 ? 0.06 : strainPremium(state));
+  return LOAN_RATE + (state.notoriety / 100) * 0.06 + (state.creditCrunch > 0 ? 0.06 : strainPremium(state)) + loanRateBackground(state);
 }
 
 /** What more you could borrow today. */
@@ -48,6 +49,8 @@ export function loanProblem(state: RailGameState, amount: number): string | null
   if (state.finished) return 'The game is over.';
   if (!(amount > 0)) return 'Name a sum.';
   if (state.legal?.judgments?.some((j) => j.contempt)) return 'No banker lends to a man in contempt of court.';
+  const unknown = creditProblem(state, railNetWorth(state));
+  if (unknown) return unknown;
   if (amount > loanRoom(state) + 0.5) return loanRoom(state) > 0 ? `Your banker will lend $${loanRoom(state).toLocaleString('en-US')} more on what you own, and no further.` : 'Your banker will lend no more on what you own.';
   return null;
 }
@@ -73,7 +76,8 @@ export function loanMonth(state: RailGameState, news: RailNews[]): void {
   const interest = (loan * loanRate(state)) / 12;
   if (state.cash >= interest) state.cash -= interest;
   else state.personalLoan = loan + interest;
-  const limit = loanLimit(state);
+  // A debt no banker holds is not his to call.
+  const limit = loanLimit(state) + uncalledDebt(state);
   if (personalLoan(state) <= limit * LOAN_CALL + 1) return;
 
   const call = personalLoan(state) - limit;
@@ -85,11 +89,11 @@ export function loanMonth(state: RailGameState, news: RailNews[]): void {
   // Selling shrinks the security too, so he keeps selling until the loan fits what is left, or nothing is left.
   const sold: string[] = [];
   for (let guard = 0; guard < 12; guard++) {
-    const over = personalLoan(state) - loanLimit(state);
+    const over = personalLoan(state) - loanLimit(state) - uncalledDebt(state);
     if (over <= 1) break;
     const got = sellAssets(state, state.cash + over);
     for (const s of got) if (!sold.includes(s)) sold.push(s);
-    repayLoan(state, Math.max(0, personalLoan(state) - loanLimit(state)));
+    repayLoan(state, Math.max(0, personalLoan(state) - loanLimit(state) - uncalledDebt(state)));
     if (!got.length) break;
   }
   news.push({
