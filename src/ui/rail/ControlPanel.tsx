@@ -14,7 +14,7 @@ import {
   attention, candidates, learnedSkill, leverHolder, MAX_POSTS, POST_DUTY, POST_LABEL, POSTS, postsHeld, SAFETY, SELF_FULL, SELF_SALARY, SEVERANCE, STOCK, takePostProblem, temperText,
   type Lever, type Post, type RollingStock, type Safety,
 } from '../../sim/rail/executives';
-import { baronColor, PLAYER_COLOR } from './selection';
+import { baronColor, PLAYER_COLOR, type Selection } from './selection';
 
 interface Props {
   network: Network;
@@ -46,7 +46,7 @@ function conditionWord(c: number): string {
 /** Who owns the line, how a vote would go, and what you can do about it. */
 export type ControlPart = 'ownership' | 'management' | 'finance';
 
-export function ControlPanel({ network, game, railroad, act, part = 'ownership' }: Props & { part?: ControlPart }) {
+export function ControlPanel({ network, game, railroad, act, part = 'ownership', onSelect }: Props & { part?: ControlPart; onSelect?: (s: Selection) => void }) {
   const c0 = game.companies[railroad]!;
   if (part !== 'ownership') {
     if (c0.controller !== PLAYER || c0.receivership > 0) return null;
@@ -103,7 +103,7 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership' 
         <span>{challengerName}{!isMine && !c.challenge ? ' (no slate yet)' : ''}: {Math.round(votes.challenger).toLocaleString('en-US')}</span>
       </p>
 
-      <BoardRoom network={network} game={game} railroad={railroad} act={act} />
+      <BoardRoom network={network} game={game} railroad={railroad} act={act} onSelect={onSelect} />
 
       {c.receivership > 0 ? (
         <p className="small down receiver">In the hands of a receiver for {c.receivership} more month{c.receivership === 1 ? '' : 's'}. No dividends, no meetings, and no deals until the court reorganises the company.</p>

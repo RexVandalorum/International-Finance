@@ -328,7 +328,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       </defs>
       <g clipPath="url(#map-clip)">
       <rect width={WIDTH} height={HEIGHT} fill="var(--land)" onClick={() => onSelect(null)} />
-      <g className={`terrain${terrainColor ? ' colored' : ''}`} pointerEvents="none">
+      {terrainColor && <g className="terrain colored" pointerEvents="none">
         <path d={OUTLINES.prairie} fill={terrainColor ? 'var(--prairie-fill)' : 'var(--prairie)'} />
         {terrainColor && <path d={OUTLINES.prairie} fill="url(#grass-tufts)" />}
         {terrainColor && <path d={OUTLINES.woods} fill="var(--woods-fill)" />}
@@ -341,7 +341,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
         })}
         {(() => { const [x, y] = project(-89.6, 42.6); return <text x={x} y={y} className="terrain-label">Prairie</text>; })()}
         {(() => { const [x, y] = project(-85.2, 44.0); return <text x={x} y={y} className="terrain-label" textAnchor="middle">Pine Woods</text>; })()}
-      </g>
+      </g>}
       {[...SEAS, ...LAKES].map((w) => (
         <path key={w.name} d={path(w.points, true)} fill="url(#water-hatch)" stroke="var(--shore)" strokeWidth="1" />
       ))}

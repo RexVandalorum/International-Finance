@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Help } from './Icons';
 import {
-  BOARD_SEATS, BOARD_STAKE, boardOpen, mergeTargets, mergerChance, motionChance, motionDone, motionProblem, MOTIONS, onBoard, retireOffer, seatsFor, SLATE_COST, slateProblem, specialDividend, yourSeats,
+  BOARD_SEATS, BOARD_STAKE, boardOpen, mergeTargets, mergerChance, motionChance, motionDone, motionProblem, MOTIONS, SPLIT_PRICE, onBoard, retireOffer, seatsFor, SLATE_COST, slateProblem, specialDividend, yourSeats,
   type Motion,
 } from '../../sim/rail/board';
 import { PLAYER } from '../../sim/rail/control';
 import { mergerTerms } from '../../sim/rail/merger';
+import { useMeetingCalls } from './meetingCalls';
+import type { Selection } from './selection';
 import type { Network } from '../../sim/rail/network';
 import { MONTH_NAMES, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { formatDollars, formatPct } from '../format';
@@ -13,7 +15,8 @@ import { formatDollars, formatPct } from '../format';
 const chanceWord = (p: number) => (p >= 1 ? 'Certain to carry' : p >= 0.6 ? 'Likely to carry' : p >= 0.35 ? 'An even chance' : p > 0.1 ? 'Unlikely to carry' : 'Almost no chance');
 
 /** The directors, and what you can lay before them when they sit. */
-export function BoardRoom({ network, game, railroad, act }: { network: Network; game: RailGameState; railroad: string; act: (a: RailAction) => void }) {
+export function BoardRoom({ network, game, railroad, act, onSelect, meeting = false }: { network: Network; game: RailGameState; railroad: string; act: (a: RailAction) => void; onSelect?: (s: Selection) => void; meeting?: boolean }) {
+  const [calls, setCalls] = useMeetingCalls();
   const c = game.companies[railroad]!;
   const rr = network.railroads.get(railroad)!;
   const targets = mergeTargets(game, railroad);
@@ -29,6 +32,7 @@ export function BoardRoom({ network, game, railroad, act }: { network: Network; 
     retireDebt: (() => { const o = retireOffer(c); return o ? `${formatDollars(o.amount)} of the ${(o.rate * 100).toFixed(1)}% bonds, saving ${formatDollars(o.amount * o.rate)} a year.` : ''; })(),
     repudiate: c.bonds >= 10_000 ? `${formatDollars(c.bonds / 2)} struck off, ${formatDollars(c.bondInterest / 2)} a year saved.` : '',
     dividend: specialDividend(c) >= 5_000 ? `${formatDollars(specialDividend(c))} in all, ${formatDollars(specialDividend(c) * mine)} of it to you.` : '',
+    split: c.price >= SPLIT_PRICE ? `${(c.shares * 2).toLocaleString('en-US')} shares at about $${(c.price / 2).toFixed(2)}${(game.holdings[railroad] ?? 0) > 0 ? `, ${((game.holdings[railroad] ?? 0) * 2).toLocaleString('en-US')} of them yours` : ''}.` : `The shares sell at $${c.price.toFixed(2)} now.`,
     merge: '',
   };
   return (
@@ -44,7 +48,7 @@ export function BoardRoom({ network, game, railroad, act }: { network: Network; 
       {!onBoard(game, railroad) ? (
         <p className="quiet small">With {formatPct(BOARD_STAKE, 0)} of the stock, {Math.ceil(c.shares * BOARD_STAKE).toLocaleString('en-US')} shares, you may put up directors of your own and lay motions before the board when it sits.</p>
       ) : !open ? (
-        <p className="quiet small">When it sits you may put your own men up against the sitting directors and move to retire or repudiate the debt, pay a special dividend, or offer for a connecting road.</p>
+        <p className="quiet small">When it sits you may put your own men up against the sitting directors and move to retire or repudiate the debt, pay a special dividend, split the stock, or offer for a connecting road.</p>
       ) : (
         <div className="control-actions">
           <button className="secondary" disabled={!!slateProblem(game, railroad)} data-tip={slateProblem(game, railroad) ?? `A vote today would seat ${seatsFor(game, railroad)} of your men`} onClick={() => act({ type: 'boardSlate', railroad })}>
@@ -71,6 +75,7 @@ export function BoardRoom({ network, game, railroad, act }: { network: Network; 
                           {targets.map((id) => <option key={id} value={id}>{network.railroads.get(id)?.name ?? id}</option>)}
                         </select>
                       </label>
+                      {onSelect && target && <p className="small"><button className="link road-link" onClick={() => onSelect({ kind: 'railroad', id: target })}>Open the {network.railroads.get(target)?.short}</button></p>}
                       {terms && <p className="quiet small">{terms.ratio.toFixed(2)} {rr.short} shares for each of theirs, {terms.newShares.toLocaleString('en-US')} new shares in all. You would hold {formatPct(terms.yourStakeAfter, 0)} of the joined road. Their board: {chanceWord(mergerChance(game, railroad, target)).toLowerCase()}.</p>}
                     </>
                   ) : <p className="quiet small">No solvent road of this gauge connects with the {rr.short}.</p>)}
@@ -80,6 +85,9 @@ export function BoardRoom({ network, game, railroad, act }: { network: Network; 
             })}
           </ul>
         </div>
+      )}
+      {onBoard(game, railroad) && !meeting && (
+        <label className="check small"><input type="checkbox" checked={calls} onChange={(e) => setCalls(e.target.checked)} /> Call me to the annual meeting when it sits</label>
       )}
     </div>
   );

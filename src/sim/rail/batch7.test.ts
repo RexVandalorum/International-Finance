@@ -81,6 +81,9 @@ describe('a private life', () => {
     expect(g.cash).toBe(cash - ITEMS.mansion.cost);
     expect(possessionsValue(g)).toBe(ITEMS.mansion.cost * ITEMS.mansion.resale);
     expect(railStep(g, { type: 'buyItem', item: 'mansion' })).toBe(g);
+    // A man received everywhere: her family does not refuse him.
+    g = structuredClone(g);
+    g.personal!.standing = 100;
     g = railStep(g, { type: 'marry', match: 'heiress' });
     expect(g.personal!.spouse).toBeDefined();
     expect(g.cash).toBe(cash - ITEMS.mansion.cost + 300_000);

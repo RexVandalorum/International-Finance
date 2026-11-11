@@ -67,6 +67,8 @@ export interface Personal {
   children: { name: string; born: number }[];
   /** Standing that comes with an old name, whatever you own. */
   base?: number;
+  /** When a family last refused your suit. */
+  refused?: { year: number; month: number };
   /** Year of your last gift to charity. */
   charityYear?: number;
 }
@@ -125,10 +127,51 @@ export function giveCharity(state: RailGameState): void {
   state.notoriety = Math.max(0, state.notoriety - CHARITY.absolves);
 }
 
-export function marryProblem(state: RailGameState): string | null {
-  if (!state.personal) return 'Not in this game.';
-  if (state.personal.spouse) return 'You are already married.';
+/** Months a refused suitor must wait before any good family will hear him again. */
+export const REFUSAL_MONTHS = 6;
+
+/** What a family looks for in a son-in-law, beyond the usual. */
+const FASTIDIOUS: Record<Match, number> = { heiress: 0.1, political: 0.05, banker: 0, love: 0 };
+
+/** How likely her family is to accept you: your standing in society, your fortune, and your name. */
+export function suitChance(state: RailGameState, match: Match, worth: number): number {
+  if (match === 'love') return 1;
+  const standing = (state.personal?.standing ?? 0) / 100;
+  const wealth = Math.min(1, Math.max(0, worth) / 2_000_000);
+  return Math.min(0.95, Math.max(0.02, -0.15 + 0.9 * standing + 0.5 * wealth - state.notoriety / 150 - FASTIDIOUS[match]));
+}
+
+function monthsSince(state: RailGameState, at: { year: number; month: number }): number {
+  return (state.year - at.year) * 12 + state.month - at.month;
+}
+
+export function marryProblem(state: RailGameState, match?: Match): string | null {
+  const p = state.personal;
+  if (!p) return 'Not in this game.';
+  if (p.spouse) return 'You are already married.';
+  if (match && match !== 'love' && p.refused && monthsSince(state, p.refused) < REFUSAL_MONTHS) {
+    const wait = REFUSAL_MONTHS - monthsSince(state, p.refused);
+    return `You were refused, and it is talked of. No good family will hear you for ${wait} more month${wait === 1 ? '' : 's'}.`;
+  }
   return null;
+}
+
+/** What a prospective father-in-law can see of your fortune. */
+export function suitWorth(state: RailGameState): number {
+  return state.cash + possessionsValue(state) + Object.entries(state.holdings).reduce((s, [id, n]) => s + n * (state.companies[id]?.price ?? 0), 0) - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) - (state.backers?.capital ?? 0);
+}
+
+/** Ask for her hand. Her family may say no. Mutates the state. */
+export function propose(state: RailGameState, match: Match, rng: Rng): void {
+  const p = state.personal!;
+  if (rng.next() < suitChance(state, match, suitWorth(state))) {
+    marry(state, match, rng);
+    return;
+  }
+  p.refused = { year: state.year, month: state.month };
+  p.standing = Math.max(0, p.standing - 2);
+  const who = match === 'heiress' ? 'The heiress\'s father' : match === 'banker' ? 'The banker' : 'The senator';
+  state.news.push({ kind: 'personal', text: `${who} hears your suit and declines it. ${p.standing < 25 ? 'His daughter does not marry into a family nobody has met.' : state.notoriety >= 30 ? 'He reads the papers.' : 'He had hoped for a larger fortune.'} The story is all over the clubs by Friday.` });
 }
 
 export function marry(state: RailGameState, match: Match, rng: Rng): void {

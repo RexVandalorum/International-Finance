@@ -3,10 +3,10 @@ import { socialMonth } from './social';
 import type { Sandbox } from './sandbox';
 import { backersCapital, backgroundMonth, BACKGROUNDS, buyOut, buyOutProblem, tradeEdge, type Backers } from './backgrounds';
 import { cycleMonth, grainTrade, type Cycle } from './cycle';
-import { callBoards, inDisgrace, motionProblem, putMotion, runSlate, seatDirectors, slateProblem, type Motion } from './board';
+import { boardOpen, callBoards, delegateBoard, inDisgrace, motionDone, motionProblem, putMotion, runSlate, seatDirectors, slateProblem, type Motion } from './board';
 import { loanMonth, loanProblem, repayLoan, takeLoan } from './loans';
 import { difficultyOf, type Difficulty } from './difficulty';
-import { buyItem, charityProblem, giveCharity, itemProblem, marry, marryProblem, MOVE_COST, personalMonth, possessionsValue, sellItem, type ItemId, type Match, type Personal } from './personal';
+import { buyItem, charityProblem, giveCharity, itemProblem, marryProblem, propose, MOVE_COST, personalMonth, possessionsValue, sellItem, type ItemId, type Match, type Personal } from './personal';
 import { applyPlayer, type NewGameOptions, type PlayerProfile } from './player';
 import { bondTrait, buildCostTrait, premiumTrait, runningTrait } from './traits';
 import { Rng } from '../rng';
@@ -462,6 +462,7 @@ export type RailAction =
   | { type: 'repayLoan'; amount: number }
   | { type: 'boardSlate'; railroad: string }
   | { type: 'boardMotion'; railroad: string; motion: Motion; target?: string }
+  | { type: 'boardDelegate'; railroad: string }
   | { type: 'setMaintenance'; railroad: string; policy: Maintenance }
   | { type: 'setPayout'; railroad: string; payout: number }
   | { type: 'charter'; railroad: string; from: string; to: string; spec?: BuildSpec }
@@ -1082,6 +1083,10 @@ function advance(state: RailGameState): void {
   }
 }
 
+function roadShort(state: RailGameState, id: string): string {
+  return worldOf(state).network.railroads.get(id)?.short ?? id;
+}
+
 /** The last year of play, or null for a game with no end. */
 export function endYearOf(state: RailGameState): number | null {
   return state.sandbox ? state.sandbox.endYear : getRailScenario(state.scenarioId).endYear;
@@ -1244,10 +1249,10 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       return next;
     }
     case 'marry': {
-      if (marryProblem(state)) return state;
+      if (marryProblem(state, action.match)) return state;
       const next = structuredClone(state);
       const rng = new Rng(next.rngState);
-      marry(next, action.match, rng);
+      propose(next, action.match, rng);
       next.rngState = rng.state;
       return next;
     }
@@ -1550,6 +1555,7 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       c.bondInterest += amount * offer.rate;
       if (offer.security === 'construction') c.constructionBonds += amount;
       if (bank) (c.issues ??= []).push({ bank: bank.id, amount, rate: offer.rate, year: state.year + bank.term, month: state.month, sinking: bank.sinking });
+      next.news.push({ kind: 'finance', railroad: action.railroad, text: `The ${roadShort(next, action.railroad)} sells $${amount.toLocaleString('en-US')} of bonds at ${(offer.rate * 100).toFixed(1)}%${bank ? ` through ${bank.name}` : ''}${offer.security === 'construction' ? ', secured on the line now building' : ''}.` });
       return next;
     }
     case 'issueStock': {
@@ -1561,8 +1567,10 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       const c = next.companies[action.railroad]!;
       c.treasury += n * c.price * STOCK_ISSUE_DISCOUNT;
       // The new shares go to the public; the extra supply weighs on the price.
+      const raised = n * c.price * STOCK_ISSUE_DISCOUNT;
       c.price = Math.max(2, Math.round(c.price * (1 - (0.25 * n) / c.shares) * 8) / 8);
       c.shares += n;
+      next.news.push({ kind: 'finance', railroad: action.railroad, text: `The ${roadShort(next, action.railroad)} issues ${n.toLocaleString('en-US')} new shares to the public and takes in $${Math.round(raised).toLocaleString('en-US')}. There are now ${c.shares.toLocaleString('en-US')} shares outstanding.` });
       return next;
     }
     case 'found': {
@@ -1662,6 +1670,12 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       if (slateProblem(state, action.railroad)) return state;
       const next = structuredClone(state);
       runSlate(next, action.railroad, next.news);
+      return next;
+    }
+    case 'boardDelegate': {
+      if (!boardOpen(state, action.railroad) || motionDone(state, action.railroad, 'delegated')) return state;
+      const next = structuredClone(state);
+      delegateBoard(next, action.railroad, next.news);
       return next;
     }
     case 'boardMotion': {

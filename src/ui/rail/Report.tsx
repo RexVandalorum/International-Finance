@@ -67,6 +67,7 @@ function Books({ r, period }: { r: RoadReport; period: string }) {
 
 function Road({ r, period, onOpen, link }: { r: RoadReport; period: string; onOpen: () => void; link: (text: string) => ReactNode }) {
   const move = r.price - r.priceBefore;
+  const multiYear = new Set(r.actions.flatMap((g) => g.items.map((x) => x.year))).size > 1;
   return (
     <section className="report-road">
       <h3><button className="link road-link" data-tip="Open this railroad's window" onClick={onOpen}>{r.name}</button> <span className="quiet small">{r.miles.toLocaleString('en-US')} miles{r.strike ? ' · the men are on strike' : ''}</span></h3>
@@ -82,7 +83,7 @@ function Road({ r, period, onOpen, link }: { r: RoadReport; period: string; onOp
         </div>
         <div>
           <h4>Construction</h4>
-          {r.building.length === 0 && r.buildingNews.length === 0 && <p className="quiet small">Nothing building, and nothing opened.</p>}
+          {r.building.length === 0 && !r.actions.some((g) => g.id === 'building') && <p className="quiet small">Nothing building, and nothing opened.</p>}
           {r.building.length > 0 && (
             <ul className="plain report-works">
               {r.building.map((b, i) => (
@@ -96,7 +97,6 @@ function Road({ r, period, onOpen, link }: { r: RoadReport; period: string; onOp
               ))}
             </ul>
           )}
-          {r.buildingNews.length > 0 && <ul className="report-notes small">{r.buildingNews.slice(-6).map((t, i) => <li key={i}>{link(t)}</li>)}</ul>}
           <h4>The Shares</h4>
           <dl className="facts">
             <div><dt>Price</dt><dd>{eighths(r.price)} <span className={move > 0 ? 'up' : move < 0 ? 'down' : 'quiet'}>{Math.abs(move) < 0.0625 ? 'unchanged' : `${move > 0 ? 'up' : 'down'} ${eighths(Math.abs(move))} (${pct(r.price, r.priceBefore)})`}</span></dd></div>
@@ -106,6 +106,19 @@ function Road({ r, period, onOpen, link }: { r: RoadReport; period: string; onOp
           </dl>
         </div>
       </div>
+      <h4>What the Road Did</h4>
+      {r.actions.length === 0 ? <p className="quiet small">Nothing to record this {period.toLowerCase()}.</p> : (
+        <div className="report-doings">
+          {r.actions.map((g) => (
+            <details key={g.id}>
+              <summary>{g.label} <span className="count">{g.items.length}</span></summary>
+              <ul className="report-done small">
+                {g.items.map((x, i) => <li key={i}><time>{x.day ? `${x.day} ` : ''}{MONTH_NAMES[x.month - 1]!.slice(0, 3)}{multiYear ? ` ${x.year}` : ''}</time><span>{link(x.text)}</span></li>)}
+              </ul>
+            </details>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

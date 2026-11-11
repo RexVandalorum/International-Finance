@@ -24,6 +24,9 @@ import { charterOddsPenalty, loyaltyPenalty, notorietyPremium, notorietyWord } f
 import { baronActive, baronActivity } from '../../sim/rail/rivals';
 import { ShareList } from './ShareList';
 import { HirePrompt } from './HirePrompt';
+import { MeetingModal } from './MeetingModal';
+import { useMeetingCalls } from './meetingCalls';
+import { boardOpen } from '../../sim/rail/board';
 import { RoadText } from './RoadText';
 import { Biographies, GameMenu } from './GameMenu';
 import { NewGame } from './NewGame';
@@ -180,6 +183,19 @@ export function RailApp() {
   useEffect(() => {
     if (staffing) clock.pause();
   }, [staffing]);
+  // The annual meetings of the month call you in, one after another, once the report and any new officers are dealt with.
+  const [meetingCalls] = useMeetingCalls();
+  const [meetings, setMeetings] = useState<string[]>([]);
+  const metTurn = useRef(turn);
+  useEffect(() => {
+    if (metTurn.current === turn) return;
+    metTurn.current = turn;
+    setMeetings(meetingCalls ? Object.keys(game.companies).filter((id) => boardOpen(game, id)) : []);
+  }, [turn]);
+  const meeting = !report && !staffing ? meetings.find((id) => boardOpen(game, id)) : undefined;
+  useEffect(() => {
+    if (meeting) clock.pause();
+  }, [meeting]);
   const myMiles = controlledBy(game, PLAYER).reduce((s, id) => s + routeMiles(network.railroads.get(id)!), 0);
   const start = game.worthHistory[0] ?? scenario.startingCash;
   const bubble = (d: Drawer) => (drawer !== d && seen[d] !== turn ? alertCount(arrived(game.news, clock.day), d, alertPrefs) : 0);
@@ -196,6 +212,8 @@ export function RailApp() {
     reported.current = g.worthHistory.length;
     setReport(false);
     setToStaff([]);
+    setMeetings([]);
+    metTurn.current = g.worthHistory.length;
     setSelection(null);
     setGame(g);
   };
@@ -291,6 +309,9 @@ export function RailApp() {
         <NewGame scenario={baseNetwork.scenario} onCancel={setup === 'menu' ? () => setSetup(null) : undefined}
           onStart={(o) => { replaceGame(newRailGame(SCENARIO_ID, Math.floor(Math.random() * 2 ** 32), o)); setSetup(null); }} />
       )}
+      {meeting && !setup && !ending && (
+        <MeetingModal key={meeting} network={network} game={game} railroad={meeting} act={act} onSelect={select} waiting={meetings.filter((id) => id !== meeting && boardOpen(game, id)).length} onDone={() => setMeetings((q) => q.filter((id) => id !== meeting))} />
+      )}
       {staffing && !report && (
         <HirePrompt key={staffing} game={game} railroad={staffing} name={network.railroads.get(staffing)!.name} act={act} onDone={() => setToStaff((q) => q.filter((s) => s.id !== staffing))} />
       )}
@@ -344,7 +365,7 @@ export function RailApp() {
               ))}
             </div>
             <div className="segmented" role="group" aria-label="Terrain">
-              <button className={terrainColor ? 'active' : ''} aria-pressed={terrainColor} onClick={() => setTerrainColor(!terrainColor)} data-tip="Color the mountains, prairie and woods">Terrain</button>
+              <button className={terrainColor ? 'active' : ''} aria-pressed={terrainColor} onClick={() => setTerrainColor(!terrainColor)} data-tip="Show the mountains, prairie and woods">Terrain</button>
               <button className={resources ? 'active' : ''} aria-pressed={resources} onClick={() => setResources(!resources)} data-tip="Mark each city's mines, works, grain and livestock">Resources</button>
               <button className={legend ? 'active' : ''} aria-pressed={legend} onClick={() => setLegend(!legend)} data-tip="Show which color belongs to which baron">Legend</button>
             </div>
