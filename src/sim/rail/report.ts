@@ -2,7 +2,7 @@ import { PLAYER } from './control';
 import { holdingsValue } from './margin';
 import { routeMiles } from './network';
 import { possessionsValue, upkeep } from './personal';
-import { railNetWorth, worldOf, type RailGameState } from './railGame';
+import { railNetWorth, worldOf, type RailGameState, type RailNews } from './railGame';
 import { WORKS } from './works';
 
 // The report laid on your desk at the end of a month, a quarter or a year:
@@ -44,7 +44,8 @@ export interface RoadReport {
   condition: number;
   strike: boolean;
   building: { what: string; spent: number; cost: number; stalled: boolean; waiting: boolean }[];
-  buildingNews: string[];
+  /** Everything the road did or had done to it in the period, by kind. */
+  actions: { id: string; label: string; items: { year: number; month: number; day?: number; text: string }[] }[];
   price: number;
   priceBefore: number;
   high: number;
@@ -77,6 +78,16 @@ export interface Report {
   others: { id: string; short: string; yours: number; shares: number; price: number; priceBefore: number }[];
 }
 
+/** How a road's doings are sorted in the report. */
+export const REPORT_GROUPS: { id: string; label: string; kinds: RailNews['kind'][] }[] = [
+  { id: 'building', label: 'Construction', kinds: ['building'] },
+  { id: 'money', label: 'Shares, bonds and dividends', kinds: ['finance', 'dividend'] },
+  { id: 'board', label: 'The boardroom', kinds: ['control'] },
+  { id: 'rivals', label: 'Rates, pools and rivals', kinds: ['rivals', 'pool', 'market'] },
+  { id: 'trouble', label: 'Wrecks, strikes and scandal', kinds: ['event', 'scandal'] },
+  { id: 'politics', label: 'Charters and politics', kinds: ['politics'] },
+];
+
 function sums(rows: { gross: number; expenses: number; interest: number; net: number }[]): Sums {
   return rows.reduce((s, r) => ({ gross: s.gross + r.gross, expenses: s.expenses + r.expenses, interest: s.interest + r.interest, net: s.net + r.net }), { gross: 0, expenses: 0, interest: 0, net: 0 });
 }
@@ -108,13 +119,17 @@ export function buildReport(state: RailGameState, months: number): Report {
       })),
       ...(state.works ?? []).filter((w) => w.railroad === id).map((w) => ({ what: `${WORKS[w.kind].label} at ${name(w.city)}`, spent: w.spent, cost: w.cost, stalled: !!w.stalled, waiting: false })),
     ];
-    const buildingNews = past.flatMap((m) => m.items).filter((x) => x.kind === 'building' && (x.railroad === id || x.text.includes(rr.short) || x.text.includes(rr.name))).map((x) => x.text);
+    const about = (x: RailNews) => x.railroad === id || x.text.includes(rr.name) || x.text.includes(`the ${rr.short}`) || x.text.includes(`The ${rr.short}`) || x.text.includes(`our ${rr.short}`);
+    const actions: RoadReport['actions'] = REPORT_GROUPS.map((g) => ({
+      id: g.id, label: g.label,
+      items: [...past].reverse().flatMap((m) => m.items.filter((x) => g.kinds.includes(x.kind) && about(x)).map((x) => ({ year: m.year, month: m.month, day: x.day, text: x.text }))),
+    })).filter((g) => g.items.length > 0);
     roads.push({
       id, name: rr.name, short: rr.short, miles: routeMiles(rr),
       now: sums(c.results.slice(-n)),
       before: c.results.length >= 2 * n ? sums(c.results.slice(-2 * n, -n)) : null,
       treasury: c.treasury, bonds: c.bonds, bondInterest: c.bondInterest, dividend: c.dividend, condition: c.condition, strike: (c.strike ?? 0) > 0,
-      building, buildingNews,
+      building, actions,
       price: c.price, priceBefore, high: Math.max(c.price, ...span), low: Math.min(c.price, ...span),
       yours, shares: c.shares, income: yours * c.dividend,
     });

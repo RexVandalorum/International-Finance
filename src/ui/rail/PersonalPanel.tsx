@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Help } from './Icons';
 import { collateral, LOAN_CALL, LOAN_STEP, loanLimit, loanProblem, loanRate, loanRoom, personalLoan } from '../../sim/rail/loans';
 import {
-  CHARITY, charityProblem, ITEM_IDS, ITEMS, itemProblem, MATCHES, MOVE_COST, possessionsValue, standingTarget, upkeep, type Match,
+  CHARITY, charityProblem, ITEM_IDS, ITEMS, itemProblem, MATCHES, marryProblem, suitChance, suitWorth, MOVE_COST, possessionsValue, standingTarget, upkeep, type Match,
 } from '../../sim/rail/personal';
 import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
@@ -21,6 +21,8 @@ function standingWord(s: number): string {
 }
 
 /** You, your family, your houses and your amusements. */
+const suitWord = (p: number) => (p >= 0.8 ? 'Her family would be glad of you.' : p >= 0.6 ? 'Her family is likely to accept.' : p >= 0.4 ? 'It could go either way.' : p >= 0.2 ? 'Her family is likely to refuse you.' : 'Her family would not hear of it.');
+
 export function PersonalPanel({ network, game, act }: { network: Network; game: RailGameState; act: (a: RailAction) => void }) {
   const me = game.player;
   const p = game.personal;
@@ -29,6 +31,7 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
   const homeCity = network.cities.get(p.home);
   const age = game.year - me.born;
   const matches = Object.keys(MATCHES) as Match[];
+  const worth = suitWorth(game);
   return (
     <>
       <section className="panel personal">
@@ -61,8 +64,8 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
             <ul className="plain">
               {matches.map((m) => (
                 <li key={m} className="item-row">
-                  <span><strong>{MATCHES[m].label}.</strong> <span className="small quiet">{MATCHES[m].blurb}</span></span>
-                  <button className="link small" onClick={() => act({ type: 'marry', match: m })}>Propose</button>
+                  <span><strong>{MATCHES[m].label}.</strong> <span className="small quiet">{MATCHES[m].blurb}</span>{m !== 'love' && <span className={`small suit ${suitChance(game, m, worth) < 0.4 ? 'down' : 'quiet'}`}> {suitWord(suitChance(game, m, worth))}</span>}</span>
+                  <button className="link small" disabled={!!marryProblem(game, m)} data-tip={marryProblem(game, m) ?? (m === 'love' ? 'She will have you as you are' : 'Her family weighs your standing in society, your fortune and your name in the papers')} onClick={() => act({ type: 'marry', match: m })}>Propose</button>
                 </li>
               ))}
             </ul>

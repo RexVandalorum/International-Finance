@@ -106,7 +106,7 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
           {neighbours(network, city.id).map((n) => (
             <li key={n.city}>
               {link({ kind: 'city', id: n.city }, network.cities.get(n.city)!.name)}
-              <span className="quiet"> · {n.miles} miles by {n.railroads.map((id) => network.railroads.get(id)!.short).join(' or ')}</span>
+              <span className="quiet"> · {n.miles} miles by {n.railroads.map((id, i) => <span key={id}>{i > 0 && ' or '}{link({ kind: 'railroad', id }, network.railroads.get(id)!.short)}</span>)}</span>
             </li>
           ))}
         </ul>
@@ -198,11 +198,11 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
             ['Share Price', `$${company.price.toFixed(2)}, ${company.dividend > 0 ? `paying $${company.dividend.toFixed(2)}` : 'No Dividend'}`],
             ['Track and Engines', `${Math.round(company.condition * 100)} out of 100`],
           ]} />
-          <RatesLine game={game} railroad={rr.id} network={network} />
-          <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="ownership" />
+          <RatesLine game={game} railroad={rr.id} network={network} onSelect={onSelect} />
+          <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="ownership" onSelect={onSelect} />
         </>
       )}
-      {active === 'management' && <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="management" />}
+      {active === 'management' && <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="management" onSelect={onSelect} />}
       {active === 'finances' && (
         <>
           <h3>Capital<Help topic="capital" /></h3>
@@ -453,14 +453,14 @@ function Cargo({ company: c, network, onSelect }: { company: CompanyState; netwo
   );
 }
 
-function RatesLine({ game, railroad, network }: { game: RailGameState; railroad: string; network: Network }) {
+function RatesLine({ game, railroad, network, onSelect }: { game: RailGameState; railroad: string; network: Network; onSelect: (s: Selection) => void }) {
   const rel = relativeRate(game, railroad);
   const pool = poolOf(game, railroad);
-  const others = pool?.members.filter((m) => m !== railroad).map((m) => network.railroads.get(m)!.short);
+  const others = pool?.members.filter((m) => m !== railroad) ?? [];
   return (
     <p className="small rates-line">
       Rates at <strong>{Math.round(rel * 100)}%</strong> of the standard tariff
-      {pool ? `, pooled with the ${others!.join(', ')}` : rel < 0.9 ? ', in a rate war' : ''}.
+      {pool ? <>, pooled with the {others.map((m, i) => <span key={m}>{i > 0 && ', '}<button className="link road-link" onClick={() => onSelect({ kind: 'railroad', id: m })}>{network.railroads.get(m)!.short}</button></span>)}</> : rel < 0.9 ? ', in a rate war' : ''}.
     </p>
   );
 }

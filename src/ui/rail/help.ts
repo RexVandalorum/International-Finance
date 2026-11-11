@@ -100,7 +100,7 @@ export const HELP = {
   },
   board: {
     title: 'The board of directors',
-    game: 'Each board has nine seats and sits once a year, in the month of the annual meeting. If you run the road or hold 5% of it, you can put up your own directors and move to retire debt, repudiate it, pay a special dividend, or offer for a connecting road. With five seats your motions carry; with fewer, they may be voted down.',
+    game: 'Each board has nine seats and sits once a year, in the month of the annual meeting. If you run the road or hold 5% of it, you can put up your own directors and move to retire debt, repudiate it, pay a special dividend, split the stock, or offer for a connecting road. With five seats your motions carry; with fewer, they may be voted down. A split gives two shares for one once the price is $120 or better: the price halves and a little more, and the papers call it water. You are called to each meeting when it sits and may decide each matter or leave it to your men, who stand for the seats they can win, call in dear bonds and split a high stock, and never repudiate or merge.',
     history: 'Cumulative voting, which lets a minority concentrate its votes on a few directors, spread through state law from Illinois in 1870.',
   },
   loans: {
@@ -174,7 +174,7 @@ export const HELP = {
   },
   family: {
     title: 'Family',
-    game: 'Your household. A good marriage raises your standing in society, which makes bankers lend cheaper, legislators listen and shareholders trust you.',
+    game: 'Your household. A good marriage raises your standing in society, which makes bankers lend cheaper, legislators listen and shareholders trust you. A good family may refuse you: it weighs your standing, your fortune and what the papers say of you, and the heiress\'s family is the hardest to please. A refusal costs a little standing and closes those doors for six months. A marriage for love is never refused.',
   },
   home: {
     title: 'Home',

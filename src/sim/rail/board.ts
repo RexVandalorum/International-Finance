@@ -26,12 +26,16 @@ export const REPUDIATION_CUT = 0.5;
 export const REPUDIATION_YEARS = 6;
 export const REPUDIATION_NOTORIETY = 12;
 
-export type Motion = 'retireDebt' | 'repudiate' | 'dividend' | 'merge';
+export type Motion = 'retireDebt' | 'repudiate' | 'dividend' | 'split' | 'merge';
+
+/** A share must sell this high before the board will split it. */
+export const SPLIT_PRICE = 120;
 
 export const MOTIONS: Record<Motion, { label: string; blurb: string }> = {
   retireDebt: { label: 'Retire debt', blurb: 'Call in the dearest bonds with the cash the treasury can spare, at a 5% premium.' },
   repudiate: { label: 'Repudiate debt', blurb: 'Refuse to pay half the bonds. The interest falls at once, the bondholders sue, and no house sells the road\'s bonds for six years.' },
   dividend: { label: 'Special dividend', blurb: 'Pay out a quarter of the treasury\'s spare cash to the shareholders, you among them.' },
+  split: { label: 'Split the stock', blurb: 'Give every holder two shares for one. The price halves and small buyers can afford it again, the road\'s nominal capital doubles, and the papers call it water.' },
   merge: { label: 'Offer a merger', blurb: 'Offer this road\'s shares for a connecting road of the same gauge, at 15% over the market. The other board must accept.' },
 };
 
@@ -86,7 +90,7 @@ function mark(c: CompanyState, year: number, what: string): void {
 }
 
 /** Whether a motion, or the slate, has been put this year. */
-export function motionDone(state: RailGameState, id: string, what: Motion | 'slate'): boolean {
+export function motionDone(state: RailGameState, id: string, what: Motion | 'slate' | 'delegated'): boolean {
   const c = state.companies[id];
   return !!c && done(c, state.year, what);
 }
@@ -217,7 +221,7 @@ export function motionChance(state: RailGameState, id: string, motion: Motion): 
   const seats = yourSeats(state, id);
   if (seats >= 5) return 1;
   if (seats < 1) return 0;
-  const lean = motion === 'retireDebt' ? 0.25 : motion === 'dividend' ? 0.15 : motion === 'merge' ? 0.1 : c.treasury < 0 || poorResults(c) ? 0.05 : -0.15;
+  const lean = motion === 'retireDebt' ? 0.25 : motion === 'dividend' ? 0.15 : motion === 'split' ? 0.2 : motion === 'merge' ? 0.1 : c.treasury < 0 || poorResults(c) ? 0.05 : -0.15;
   return Math.max(0, Math.min(0.9, (seats / BOARD_SEATS) * 1.2 + lean));
 }
 
@@ -238,6 +242,8 @@ export function motionProblem(state: RailGameState, id: string, motion: Motion, 
     if (c.repudiated) return 'The road has repudiated its bonds once already.';
   } else if (motion === 'dividend') {
     if (specialDividend(c) < 5_000) return 'The treasury has no cash to spare for it.';
+  } else if (motion === 'split') {
+    if (c.price < SPLIT_PRICE) return `The shares must sell at $${SPLIT_PRICE} or better before a split is worth the printing.`;
   } else if (motion === 'merge') {
     if (!target) return 'Name the road to offer for.';
     if (!mergeTargets(state, id).includes(target)) return 'The offer must be for a solvent, connecting road of the same gauge.';
@@ -255,7 +261,7 @@ export function putMotion(state: RailGameState, id: string, motion: Motion, targ
   const the = yours ? 'your' : 'the';
   const luck = (what: string) => hash(`${state.seed}|${id}|${state.year}|board|${what}`);
   if (luck(motion) >= motionChance(state, id, motion)) {
-    news.push({ kind: 'control', railroad: id, text: `Your men move to ${motion === 'retireDebt' ? 'call in bonds' : motion === 'repudiate' ? 'repudiate the bonds' : motion === 'dividend' ? 'pay a special dividend' : 'offer for a connecting road'} at the ${rr.short} board. The other directors vote it down.` });
+    news.push({ kind: 'control', railroad: id, text: `Your men move to ${motion === 'retireDebt' ? 'call in bonds' : motion === 'repudiate' ? 'repudiate the bonds' : motion === 'dividend' ? 'pay a special dividend' : motion === 'split' ? 'split the stock' : 'offer for a connecting road'} at the ${rr.short} board. The other directors vote it down.` });
     return;
   }
   if (motion === 'retireDebt') {
@@ -270,6 +276,11 @@ export function putMotion(state: RailGameState, id: string, motion: Motion, targ
     state.cash += toYou;
     for (const [who, n] of Object.entries(c.stakes)) if (scenario.barons.some((b) => b.id === who)) state.baronCash[who] = (state.baronCash[who] ?? 0) + n * per;
     news.push({ kind: 'dividend', railroad: id, text: `The board of ${the} ${rr.short} votes a special dividend of $${per.toFixed(2)} a share, ${money(total)} in all.${toYou >= 1 ? ` ${money(toYou)} of it comes to you.` : ''}` });
+  } else if (motion === 'split') {
+    const before = c.price;
+    splitShares(state, id);
+    if (yours) state.notoriety = Math.min(100, state.notoriety + SPLIT_NOTORIETY);
+    news.push({ kind: 'finance', railroad: id, text: `The board of ${the} ${rr.short} splits the stock two for one. There are now ${c.shares.toLocaleString('en-US')} shares, quoted at $${c.price.toFixed(2)} against $${before.toFixed(2)} before.${(state.holdings[id] ?? 0) > 0 ? ` You hold ${(state.holdings[id] ?? 0).toLocaleString('en-US')} of them.` : ''} The Herald asks what stands behind the new certificates.` });
   } else if (motion === 'repudiate') {
     const struck = Math.round((c.bonds * REPUDIATION_CUT) / 1000) * 1000;
     const keep = 1 - struck / c.bonds;
@@ -301,6 +312,60 @@ export function putMotion(state: RailGameState, id: string, motion: Motion, targ
     // Men who sat on the old board come over with their shares.
     const cc = state.companies[id]!;
     if (cc.controller !== PLAYER && (state.holdings[id] ?? 0) > cc.shares / 2) cc.controller = PLAYER;
+  }
+}
+
+/** What a split adds to your name for watering stock. */
+export const SPLIT_NOTORIETY = 2;
+/** A cheaper share finds more buyers: the lift a split gives the price over plain halving. */
+export const SPLIT_LIFT = 1.03;
+
+/** Two shares for one, for every holder. Mutates the state. */
+export function splitShares(state: RailGameState, id: string): void {
+  const c = state.companies[id]!;
+  c.shares *= 2;
+  c.price = Math.max(2, Math.round((c.price / 2) * SPLIT_LIFT * 8) / 8);
+  c.priceHistory = c.priceHistory.map((p) => p / 2);
+  c.dividend /= 2;
+  for (const who of Object.keys(c.stakes)) c.stakes[who]! *= 2;
+  if (state.holdings[id]) state.holdings[id]! *= 2;
+}
+
+/** What your men would do at this meeting if you left it to them. */
+export function delegatePlan(state: RailGameState, id: string): (Motion | 'slate')[] {
+  const c = state.companies[id];
+  if (!c || !boardOpen(state, id) || done(c, state.year, 'delegated')) return [];
+  const plan: (Motion | 'slate')[] = [];
+  const seats = yourSeats(state, id);
+  if (!slateProblem(state, id) && seatsFor(state, id) > (c.controller === PLAYER ? c.directors ?? 0 : seats)) plan.push('slate');
+  const willSit = seats >= 1 || plan.includes('slate');
+  if (!willSit) return plan;
+  const ok = (m: Motion) => {
+    const why = motionProblem(state, id, m);
+    return !why || (why.startsWith('You have no director') && plan.includes('slate'));
+  };
+  if (ok('retireDebt')) plan.push('retireDebt');
+  if (ok('split')) plan.push('split');
+  // Cash goes to the bondholders first; a dividend only when there are no bonds worth calling.
+  if (!plan.includes('retireDebt') && ok('dividend') && (state.holdings[id] ?? 0) / c.shares >= 0.2) plan.push('dividend');
+  return plan;
+}
+
+/** Leave the meeting to your men: they stand for the seats they can win and move what is plainly sound. Mutates the state. */
+export function delegateBoard(state: RailGameState, id: string, news: RailNews[]): void {
+  const c = state.companies[id]!;
+  const rr = worldOf(state).network.railroads.get(id)!;
+  const plan = delegatePlan(state, id);
+  mark(c, state.year, 'delegated');
+  if (!plan.length) {
+    news.push({ kind: 'control', railroad: id, text: `You leave the ${rr.short} meeting to your men. They find nothing that needs a vote, and the board adjourns.` });
+    return;
+  }
+  news.push({ kind: 'control', railroad: id, text: `You leave the ${rr.short} meeting to your men, with instructions to do what is plainly sound and nothing rash.` });
+  for (const step of plan) {
+    if (step === 'slate') {
+      if (!slateProblem(state, id)) runSlate(state, id, news);
+    } else if (!motionProblem(state, id, step)) putMotion(state, id, step, undefined, news);
   }
 }
 

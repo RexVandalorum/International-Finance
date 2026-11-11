@@ -802,3 +802,24 @@ fieldset.sandbox .desk-row { margin-top: 6px; }
 .ticker .road-link { color: inherit; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
 .ticker .road-link:hover { color: inherit; text-decoration-color: currentColor; }
 .report-road h3 .road-link { text-decoration-color: var(--ink-soft); }
+
+/* The report's record of what each road did, by kind, each list opening on a click. */
+.report-doings { display: grid; gap: 4px; margin-top: 4px; }
+.report-doings details { border-top: 1px solid var(--rule); padding: 5px 0; }
+.report-doings summary { cursor: pointer; font-variant: small-caps; letter-spacing: 0.05em; }
+.report-doings .count { margin-left: 6px; padding: 0 7px; border: 1px solid var(--rule); border-radius: 9px; font-size: 0.72rem; font-variant: normal; color: var(--ink-soft); }
+.report-done { margin: 6px 0 4px; padding: 0; list-style: none; display: grid; gap: 6px; }
+.report-done li { display: grid; grid-template-columns: 4.6em 1fr; gap: 8px; }
+.report-done time { font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); padding-top: 2px; }
+.report-road > h4 { margin-top: 14px; }
+/* The annual meeting. */
+.modal.meeting { width: min(640px, 100%); }
+.modal.meeting .label { margin: 0; }
+.modal.meeting .minutes { margin: 8px 0; padding: 8px 12px; border: 1px solid var(--rule); background: var(--paper-deep); }
+.modal.meeting .minutes h3 { margin: 0 0 4px; }
+.modal.meeting .minutes ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.modal.meeting .delegate-plan { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--rule); }
+.modal-actions .check, .boardroom > .check { display: flex; gap: 6px; align-items: center; }
+.modal-actions .check { margin-left: auto; }
+.boardroom > .check { margin-top: 8px; color: var(--ink-soft); }
+.suit { display: block; }
