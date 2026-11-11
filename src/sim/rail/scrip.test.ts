@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER } from './control';
-import { earningsPerShare, newRailGame, railNetWorth, type RailGameState } from './railGame';
+import { earningsPerShare, fairPrice, newRailGame, NO_DIVIDEND_DISCOUNT, railNetWorth, railStep, trailing, type RailGameState } from './railGame';
 import { DIVIDEND_CAP, SCRIP_EPS, scripHalf, scripRatio, stockDividend } from './scrip';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 
@@ -60,5 +60,28 @@ describe('stock dividends', () => {
     expect(m.shares).toBe(before.shares);
     expect(mine.notoriety).toBeGreaterThan(before.notoriety);
     expect(said.some((x) => /ten per cent/.test(x.text))).toBe(true);
+  });
+});
+
+describe('weak roads', () => {
+  it('a share that pays nothing is marked down against one that pays', () => {
+    const g = fresh();
+    const c = structuredClone(g.companies.pennsylvania!);
+    const paying = fairPrice(c, 1);
+    c.dividend = 0;
+    expect(fairPrice(c, 1)).toBeCloseTo(paying * NO_DIVIDEND_DISCOUNT, 5);
+  });
+
+  it('boards whose bondholders take most of the earnings pass the dividend', () => {
+    let g = fresh();
+    for (let m = 0; m < 12; m++) g = railStep(g, { type: 'endTurn' });
+    const boards = Object.values(g.companies).filter((c) => c.controller !== PLAYER && c.receivership === 0);
+    const cover = (c: (typeof boards)[number]) => { const t = trailing(c.results, 6); return t.interest > 0 ? (t.net + t.interest) / t.interest : 99; };
+    const thin = boards.filter((c) => cover(c) < 1.5);
+    expect(thin.length).toBeGreaterThan(3);
+    for (const c of thin) expect(c.dividend).toBe(0);
+    const passing = boards.filter((c) => c.dividend === 0).length / boards.length;
+    expect(passing).toBeGreaterThan(0.12);
+    expect(passing).toBeLessThan(0.45);
   });
 });

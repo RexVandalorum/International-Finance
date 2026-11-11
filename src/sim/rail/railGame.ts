@@ -62,6 +62,14 @@ export const MARKET_IMPACT = 0.5;
 export const FLOAT_SHARE = 0.4;
 /** Share of net earnings paid out as dividends. */
 export const PAYOUT = 0.75;
+/** Earnings before interest, as a multiple of the interest, under which a board passes its dividend. */
+export const THIN_COVER = 1.75;
+/** Under this it pays half. */
+export const SLIM_COVER = 2.5;
+/** In a panic or a slump boards want this much more cover before they pay. */
+export const HARD_TIMES_COVER = 0.5;
+/** What the market takes off a share that pays no dividend. */
+export const NO_DIVIDEND_DISCOUNT = 0.75;
 /** What investors want to earn on a railroad share: price is about EPS / this, plus a speculative premium. */
 export const EARNINGS_YIELD = 0.1;
 export const SPECULATIVE_PREMIUM = 12;
@@ -560,7 +568,9 @@ export function cookFactor(company: CompanyState): number {
 
 export function fairPrice(company: CompanyState, market: number): number {
   const eps = earningsPerShare(company);
-  const fair = Math.max(3, (Math.max(eps, 0) / EARNINGS_YIELD + SPECULATIVE_PREMIUM) * market);
+  // A share that pays nothing is worth less to the men who buy for income, whatever it earns.
+  const passed = company.dividend <= 0 && company.accounts.length > 0 && !company.founded ? NO_DIVIDEND_DISCOUNT : 1;
+  const fair = Math.max(3, (Math.max(eps, 0) / EARNINGS_YIELD + SPECULATIVE_PREMIUM) * market * passed);
   // A new company with little traffic yet trades on what it owns.
   return company.founded ? Math.max(fair, bookValue(company) * 0.8 * market) : fair;
 }
@@ -800,7 +810,14 @@ function closeHalf(state: RailGameState, news: RailNews[]): void {
     const eps = (t.net / c.shares) * cookFactor(c);
     let dividend = c.receivership > 0 ? 0 : Math.max(0, Math.floor(eps * c.payout * 2) / 2);
     // A careful board pays only what it has in the bank. You may borrow to pay.
-    if (c.controller !== PLAYER) dividend = Math.min(dividend, Math.max(0, Math.floor((c.treasury / c.shares) * 2) / 2));
+    if (c.controller !== PLAYER) {
+      dividend = Math.min(dividend, Math.max(0, Math.floor((c.treasury / c.shares) * 2) / 2));
+      // And a road whose bondholders take most of what it earns pays its shareholders little or nothing, the more so in hard times.
+      const cover = t.interest > 0 ? (t.net + t.interest) / t.interest : 99;
+      const tight = state.creditCrunch > 0 || state.economy < 0.96 ? HARD_TIMES_COVER : 0;
+      if (cover < THIN_COVER + tight) dividend = 0;
+      else if (cover < SLIM_COVER + tight) dividend = Math.floor(dividend) / 2;
+    }
     c.treasury -= dividend * c.shares;
     c.accounts.push({ year: state.year, half, gross: t.gross, expenses: t.expenses, interest: t.interest, net: t.net, earningsPerShare: eps, dividend });
     const before = c.dividend;
