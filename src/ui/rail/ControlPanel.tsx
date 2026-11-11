@@ -255,7 +255,7 @@ function PresidentDesk({ game, railroad, act }: { game: RailGameState; railroad:
         </select>
       </label>
       <Holder game={game} railroad={railroad} lever="rates" act={act} />
-      <p className="quiet small">Lower rates win traffic from competing routes; higher rates earn more on what you keep. Rates across the country drift down about 3% a year.</p>
+      <p className="quiet small">Lower rates win traffic from competing routes; higher rates earn more on what you keep. Rates across the country drift down about 3% a year, and costs a little more slowly, so margins narrow.</p>
       <label className="desk-row">
         <span>Maintenance</span>
         <select value={c.maintenance} onChange={(e) => act({ type: 'setMaintenance', railroad, policy: e.target.value as Maintenance })}>

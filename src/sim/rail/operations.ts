@@ -20,6 +20,15 @@ const LOCAL_BASE = 3500;
 const LOCAL_PER_ROOT_POP = 14;
 /** Share of local revenue eaten by running costs on a typical line. */
 const LOCAL_COST_RATIO = 0.62;
+/** A new line's country takes years to fill up: the share of its local business it has on opening, and the years to the rest. */
+export const NEW_LINE_LOCAL = 0.3;
+export const NEW_LINE_YEARS = 6;
+
+/** How much of its eventual local business a stretch of track has by now. */
+export function settled(seg: Segment, now: number): number {
+  if (seg.opened === undefined) return 1;
+  return Math.min(1, NEW_LINE_LOCAL + ((1 - NEW_LINE_LOCAL) * Math.max(0, now - seg.opened)) / NEW_LINE_YEARS);
+}
 
 export type RevenueSource = Freight | 'local';
 
@@ -168,6 +177,8 @@ export interface OperateInput {
   noise: Record<Freight, number>;
   /** Wages, coal and iron against 1865 prices. */
   costLevel: number;
+  /** The general level of tariffs against 1865, for local business. 1 when missing. */
+  rateLevel?: number;
   /** Extra running cost for each railroad, from the state of its track. */
   costMultiplier?: Record<string, number>;
   /** Track upkeep spending for each railroad against the usual. */
@@ -197,6 +208,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     carried[rr.id] = new Map();
   }
   const open = waterOpen(month);
+  const now = year + (month - 1) / 12;
   // Shippers choose routes by price and by how late the trains run.
   const routeRates: Rates = { ...rates };
   for (const [id, d] of Object.entries(input.delay ?? {})) {
@@ -242,10 +254,11 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     const res = results[rr.id]!;
     const served = citiesServed(rr);
     const avgGrowth = served.length ? served.reduce((s, id) => s + growth(id), 0) / served.length : 1;
-    const localMiles = rr.segments.reduce((s, seg) => s + seg.miles * (seg.towns ? TOWNS_LOCAL : 1), 0);
+    const localMiles = rr.segments.reduce((s, seg) => s + seg.miles * (seg.towns ? TOWNS_LOCAL : 1) * settled(seg, now), 0);
     const towns = rr.segments.reduce((s, seg) => s + townsLocal(seg.stops, years), 0);
-    res.revenue.local = ((localMiles * localRevenuePerMile(network, rr) * avgGrowth + towns) * economy) / 12;
-    res.runningCost += res.revenue.local * LOCAL_COST_RATIO * (rr.costFactor ?? 1) * costMult(rr.id) * costLevel;
+    res.revenue.local = ((localMiles * localRevenuePerMile(network, rr) * avgGrowth + towns) * economy * (input.rateLevel ?? 1)) / 12;
+    // The work of carrying it costs what it costs, whatever the tariff has fallen to.
+    res.runningCost += (res.revenue.local / (input.rateLevel ?? 1)) * LOCAL_COST_RATIO * (rr.costFactor ?? 1) * costMult(rr.id) * costLevel;
     res.upkeep = (rr.segments.reduce((s, seg) => s + seg.miles * (UPKEEP_PER_MILE + (seg.double ? UPKEEP_DOUBLE : 0)) * (seg.rail === 'steel' ? STEEL_UPKEEP : 1), 0) * costLevel * upkeepMult(rr.id)) / 12;
     const d = input.disruption?.[rr.id] ?? 1;
     if (d !== 1) {

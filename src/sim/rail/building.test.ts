@@ -96,7 +96,7 @@ describe('building a line', () => {
       expect(g.companies[id]!.bonds).toBeGreaterThan(0);
       const done = run(g, Math.ceil(p.miles / 10) + 1);
       expect(done.projects.filter((x) => x.railroad === id)).toHaveLength(0);
-      expect(done.built.filter((b) => b.railroad === id)).toEqual([{ railroad: id, from: 'toledo', to: 'detroit', miles: p.miles }]);
+      expect(done.built.filter((b) => b.railroad === id)).toMatchObject([{ railroad: id, from: 'toledo', to: 'detroit', miles: p.miles }]);
       const c = done.companies[id]!;
       expect(c.invested).toBe(p.cost);
       const { network } = worldOf(done);

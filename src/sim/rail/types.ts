@@ -54,6 +54,8 @@ export interface Segment {
   via?: [number, number][];
   /** Towns the line stops at on the way, by name. */
   stops?: string[];
+  /** When the track opened, as a year with the month as a fraction; long established when missing. */
+  opened?: number;
 }
 
 export interface Railroad {

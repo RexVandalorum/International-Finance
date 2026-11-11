@@ -39,7 +39,7 @@ export const HELP = {
   },
   newTrack: {
     title: 'New track',
-    game: 'Survey and build a line between two cities. The cost depends on the miles, the ground and the rivers crossed. Track opens in sections as the work goes, and a new connection can pull traffic from a rival.',
+    game: 'Survey and build a line between two cities. The cost depends on the miles, the ground and the rivers crossed. Track opens in sections as the work goes, and a new connection can pull traffic from a rival. A new line opens with about a third of its local business and takes six years to gain the rest, as the country along it fills up.',
     history: 'Roads raced to reach new cities first; a line to Chicago or the coal fields could make a company, and a parallel line built only to force a buyout was called a blackmail road.',
   },
   construction: {

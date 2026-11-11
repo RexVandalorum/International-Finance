@@ -243,7 +243,6 @@ const lines1865: Railroad[] = [
       { from: 'grafton', to: 'parkersburg', miles: 104, via: [[-80.34, 39.28], [-80.9, 39.25]] },
       { from: 'baltimore', to: 'alexandria', miles: 46, via: [[-76.72, 39.22], [-77.04, 38.9]] },
     ],
-    costFactor: 1.1,
     blurb: 'The first common carrier railroad in America. Fought over all through the war and now rebuilding its bridges.',
   },
   {
@@ -469,13 +468,13 @@ const lines1865: Railroad[] = [
   },
   {
     id: 'chicago-north-western', name: 'Chicago and North Western Railway', short: 'North Western', gauge: 'standard', chartered: 1859,
-    control: 'William B. Ogden, Chicago\'s first mayor, and New York money', stock: 12.0 * M, bonds: 12.0 * M, insiders: 0.12, condition: 0.7,
+    control: 'William B. Ogden, Chicago\'s first mayor, and New York money', stock: 6.0 * M, bonds: 4.5 * M, insiders: 0.12, condition: 0.7,
     segments: [{ from: 'chicago', to: 'madison', miles: 140, via: [[-88.6, 42.2], [-89.02, 42.68]] }],
     blurb: 'Swallowing the Galena and Chicago Union and pushing north and west into the Wisconsin wheat and the pineries.',
   },
   {
     id: 'milwaukee-prairie', name: 'Milwaukee and Prairie du Chien Railway', short: 'Milwaukee & Prairie', gauge: 'standard', chartered: 1861,
-    control: 'Eastern bondholders, with Alexander Mitchell of Milwaukee angling for it', stock: 4.0 * M, bonds: 4.0 * M, insiders: 0.08, condition: 0.65,
+    control: 'Eastern bondholders, with Alexander Mitchell of Milwaukee angling for it', stock: 2.6 * M, bonds: 2.2 * M, insiders: 0.08, condition: 0.65,
     segments: [{ from: 'milwaukee', to: 'madison', miles: 95, via: [[-88.23, 43.01], [-88.72, 43.19]] }],
     blurb: 'Carries the wheat of southern Wisconsin to the Milwaukee elevators, and runs on west to the Mississippi.',
   },
