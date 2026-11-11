@@ -19,7 +19,7 @@ const RIVER_LABELS: Record<string, [number, number, number]> = {
 
 type Resource = 'oil' | 'coal' | 'iron' | 'lumber' | 'salt' | 'stockyards' | 'grain' | 'livestock';
 const RESOURCE_LABEL: Record<Resource, string> = { oil: 'Oil wells', coal: 'Coal mines', iron: 'Iron works', lumber: 'Lumber', salt: 'Salt works', stockyards: 'Stockyards', grain: 'Grain', livestock: 'Livestock' };
-const RESOURCE_COLOR: Record<Resource, string> = { oil: '#3a3226', coal: '#2b2b2b', iron: '#8a4b2a', lumber: '#4f6b3a', salt: '#6c7f8c', stockyards: '#7a5634', grain: '#a8862c', livestock: '#7a5634' };
+const RESOURCE_COLOR: Record<Resource, string> = { oil: '#1f1a14', coal: '#3b3b3b', iron: '#c2501e', lumber: '#2f8a3a', salt: '#2f86b8', stockyards: '#9a5a22', grain: '#d39a12', livestock: '#9a5a22' };
 /** Each resource drawn on a 10 by 10 grid centered on 0,0. */
 const RESOURCE_GLYPH: Record<Resource, string> = {
   oil: 'M0-4.5L-3 4.5M0-4.5L3 4.5M-2 1.5h4M-1.2-1.5h2.4M-3.5 4.5h7',
@@ -452,10 +452,10 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
                 {c.name}
               </text>
               {resources && resourcesOf(c).map((k, i) => (
-                <g key={k} className="resource" transform={label.anchor === 'middle' ? `translate(${x + (i - (resourcesOf(c).length - 1) / 2) * 13} ${y + (label.dy < 0 ? r + 9 : -r - 9)})` : `translate(${x + (label.anchor === 'end' ? 1 : -1) * (r + 9 + i * 13)} ${y})`}>
+                <g key={k} className="resource" transform={label.anchor === 'middle' ? `translate(${x + (i - (resourcesOf(c).length - 1) / 2) * 15} ${y + (label.dy < 0 ? r + 9 : -r - 9)})` : `translate(${x + (label.anchor === 'end' ? 1 : -1) * (r + 10 + i * 15)} ${y})`}>
                   <title>{`${c.name}: ${RESOURCE_LABEL[k].toLowerCase()}`}</title>
-                  <circle r="6" fill="var(--paper)" stroke={RESOURCE_COLOR[k]} strokeWidth="1" />
-                  <path d={RESOURCE_GLYPH[k]} transform="scale(0.85)" fill={k === 'coal' || k === 'salt' ? RESOURCE_COLOR[k] : 'none'} fillOpacity={k === 'salt' ? 0.25 : 1} stroke={RESOURCE_COLOR[k]} strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
+                  <circle r="7" fill={RESOURCE_COLOR[k]} stroke="#fff" strokeWidth="1.2" />
+                  <path d={RESOURCE_GLYPH[k]} transform="scale(0.9)" fill={k === 'coal' ? '#fff' : 'none'} stroke="#fff" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
                 </g>
               ))}
             </g>

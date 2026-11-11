@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import type { Network } from '../../sim/rail/network';
+import { FloatWindow } from './FloatWindow';
 import { Help, IconButton, TooltipLayer } from './Icons';
 import { findRoute, routeMiles } from '../../sim/rail/network';
 import { MONTH_NAMES, navigationOpen, networkFor, newRailGame, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
@@ -78,14 +80,12 @@ export function RailApp() {
   // The panels' widths, dragged by their inner edges and kept in this browser.
   const [drawerW, setDrawerW] = usePanelWidth('international-finance:rail:drawer-w', 420);
   const [wideW, setWideW] = usePanelWidth('international-finance:rail:wide-w', 1180);
-  const [detailW, setDetailW] = usePanelWidth('international-finance:rail:detail-w', 400);
   // Leave the map at least a strip of screen between the two panels.
-  const room = (other: number) => (typeof window === 'undefined' ? 1600 : window.innerWidth) - other - 300;
-  const fitDrawer = (w: number) => setDrawerW(Math.min(w, room(selection ? detailW : 0)));
-  const fitDetail = (w: number) => setDetailW(Math.min(w, room(drawer && drawer !== 'railroads' ? drawerW : 0)));
+  const fitDrawer = (w: number) => setDrawerW(Math.min(w, (typeof window === 'undefined' ? 1600 : window.innerWidth) - 300));
   const [mapMode, setMapMode] = useState<MapMode>('control');
   const [mapRoads, setMapRoads] = useState<MapRoads>('all');
   const [resources, setResources] = useState(true);
+  const [legend, setLegend] = useState(true);
   const [terrainColor, setTerrainColor] = useState(() => {
     try {
       return localStorage.getItem(TERRAIN_KEY) !== 'off';
@@ -266,7 +266,7 @@ export function RailApp() {
         <div className="dateline-wrap">
           <p className="dateline">{game.finished ? 'The game is over' : `${clock.day} ${formatDate(game.year, game.month)}`}</p>
           {!game.finished && <div className="month-progress" aria-hidden="true"><span style={{ width: `${(100 * (clock.day - 1)) / clock.days}%` }} /></div>}
-          {!game.finished && <p className="quiet small season">{navigationOpen(game) ? 'Boats running on the lakes and canal' : 'Canal and Hudson closed by ice'}</p>}
+          {!game.finished && <p className="quiet small season">{navigationOpen(game) ? 'Lakes and canal open to boats' : 'Canal and Hudson closed by ice'}</p>}
         </div>
         <dl className="stats">
           <div><dt>Cash</dt><dd>{formatDollars(game.cash)}</dd></div>
@@ -325,8 +325,8 @@ export function RailApp() {
       )}
 
       <div
-        className={`stage${drawer ? ' with-drawer' : ''}${drawer === 'railroads' ? ' wide-drawer' : ''}${showDetail ? ' with-detail' : ''}`}
-        style={{ '--drawer-w': `${drawerW}px`, '--wide-w': `${wideW}px`, '--detail-w': `${detailW}px` } as CSSProperties}
+        className={`stage${drawer ? ' with-drawer' : ''}${drawer === 'railroads' ? ' wide-drawer' : ''}`}
+        style={{ '--drawer-w': `${drawerW}px`, '--wide-w': `${wideW}px` } as CSSProperties}
       >
 
         {drawer && (
@@ -375,19 +375,18 @@ export function RailApp() {
             <div className="segmented" role="group" aria-label="Terrain">
               <button className={terrainColor ? 'active' : ''} aria-pressed={terrainColor} onClick={() => setTerrainColor(!terrainColor)} data-tip="Color the mountains, prairie and woods">Terrain</button>
               <button className={resources ? 'active' : ''} aria-pressed={resources} onClick={() => setResources(!resources)} data-tip="Mark each city's mines, works, grain and livestock">Resources</button>
+              <button className={legend ? 'active' : ''} aria-pressed={legend} onClick={() => setLegend(!legend)} data-tip="Show which color belongs to which baron">Legend</button>
             </div>
           </div>
           <div className="map-chrome bottom">
-            {mapMode === 'control' ? <MapKey game={game} /> : <p className="quiet small map-note">Line width is last month's tons and passengers. Through freight goes to the boats from April to November.</p>}
+            {mapMode === 'control' ? (legend && <MapKey game={game} />) : <p className="quiet small map-note">Line width is last month's tons and passengers. Through freight goes to the boats from April to November.</p>}
           </div>
         </main>
 
-        {showDetail && <ResizeHandle side="right" width={detailW} setWidth={fitDetail} label="Drag to widen or narrow the details" reset={400} />}
         {showDetail && (
-          <aside className="detail-pane" aria-label="Details">
-            <button className="close" aria-label="Close details" onClick={() => setSelection(null)}>×</button>
+          <FloatWindow title={selectionTitle(network, selection)} onClose={() => setSelection(null)}>
             <RailDetail network={network} game={game} selection={selection} onSelect={select} act={act} goTo={(d, r, tab) => { if (d === 'construction') setPick({ ...NO_PICK, road: r, tab: tab ?? 'track' }); setDrawer(d); }} />
-          </aside>
+          </FloatWindow>
         )}
       </div>
     </div>
@@ -533,6 +532,14 @@ function CitySelect({ value, onChange }: { value: string; onChange: (v: string) 
       {sorted.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
     </select>
   );
+}
+
+/** What the floating window is about, for its title bar. */
+function selectionTitle(network: Network, s: Selection): string {
+  if (!s) return '';
+  if (s.kind === 'railroad') return network.railroads.get(s.id)?.name ?? 'Railroad';
+  if (s.kind === 'city') return network.cities.get(s.id)?.name ?? 'City';
+  return network.scenario.barons.find((b) => b.id === s.id)?.name ?? 'Baron';
 }
 
 function MapKey({ game }: { game: RailGameState }) {

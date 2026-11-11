@@ -3,7 +3,7 @@ import { strikeTrait } from './traits';
 import { strikeFactor } from './works';
 import type { Rng } from '../rng';
 import { PLAYER } from './control';
-import { wreckFactor } from './executives';
+import { hash, wagePressure, wreckFactor } from './executives';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 
 // The world outside the boardroom: the 1865–1880 timeline of panics, fires
@@ -178,7 +178,7 @@ export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): voi
     if (c.strike && c.strike > 0) {
       c.strike -= 1;
       if (c.strike === 0 && c.controller === PLAYER) news.push({ kind: 'event', text: `The strike on your ${rr.short} peters out and the men drift back to work.` });
-    } else if (c.controller === PLAYER && c.wages === 'cut' && rr.segments.length && rng.chance(strikeChance(state) * strikeFactor(state, id) * strikeTrait(state))) {
+    } else if (c.controller === PLAYER && wagePressure(c) > 0 && rr.segments.length && rng.chance(strikeChance(state) * strikeFactor(state, id) * strikeTrait(state) * wagePressure(c))) {
       c.strike = 2 + Math.floor(rng.next() * 3);
       news.push({ kind: 'event', text: `The men strike on your ${rr.short} over the wage cut. Trains are stopped all along the line.` });
     }
@@ -199,9 +199,17 @@ export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): voi
       const yours = c.controller === PLAYER ? 'your ' : 'the ';
       news.push({ kind: 'event', text: `A wreck on ${yours}${rr.short} near ${where}: rotten ties spread the rails under an express. Damages and repairs cost $${cost.toLocaleString('en-US')}.` });
       if (c.controller === PLAYER) state.notoriety = Math.min(100, state.notoriety + 3);
+      // Men killed on a road that skimps on safety do not go quietly back to work.
+      if (c.controller === PLAYER && wreckFactor(c) >= 1.25 && !(c.strike ?? 0) && hash(`${state.seed}|${id}|${state.year}|${state.month}|walkout`) < INJURY_STRIKE) {
+        c.strike = 1 + Math.floor(hash(`${state.seed}|${id}|${state.year}|${state.month}|walkout-len`) * 2);
+        news.push({ kind: 'event', railroad: id, text: `The trainmen of your ${rr.short} walk out over the men killed near ${where}. They say the road will not pay for brakes or watchmen, and they will not run it until it does.` });
+      }
     }
   }
 }
+
+/** Chance the men walk out after a wreck on a road that skimps on safety. */
+export const INJURY_STRIKE = 0.35;
 
 /** How a strike cuts a line's working this month: 1 is a normal month. */
 export function strikeEffect(strike: number | undefined): number {

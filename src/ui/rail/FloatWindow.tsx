@@ -1,0 +1,78 @@
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+
+// A window that floats over the map: dragged by its title bar, rolled up to
+// the bar alone, resized from its corner. It never changes the map's size.
+
+const KEY = 'international-finance:rail:window';
+
+interface Place {
+  x: number;
+  y: number;
+  min: boolean;
+}
+
+function load(): Place | null {
+  try {
+    const p = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Place | null;
+    return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? { x: p.x, y: p.y, min: !!p.min } : null;
+  } catch {
+    return null;
+  }
+}
+
+export function FloatWindow({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const box = useRef<HTMLElement>(null);
+  const [place, setPlace] = useState<Place>(() => load() ?? { x: -1, y: 12, min: false });
+  const drag = useRef<{ dx: number; dy: number } | null>(null);
+
+  /** Keep the title bar where it can be reached, whatever the screen or the stage has become. */
+  const fit = (p: Place): Place => {
+    const el = box.current;
+    const stage = el?.offsetParent as HTMLElement | null;
+    if (!el || !stage) return p;
+    const maxX = Math.max(0, stage.clientWidth - 120);
+    const maxY = Math.max(0, stage.clientHeight - 40);
+    const x = p.x < 0 ? Math.max(0, stage.clientWidth - el.offsetWidth - 12) : Math.min(maxX, Math.max(80 - el.offsetWidth, p.x));
+    return { ...p, x, y: Math.min(maxY, Math.max(0, p.y)) };
+  };
+
+  useEffect(() => {
+    setPlace((p) => fit(p));
+    const again = () => setPlace((p) => fit(p));
+    window.addEventListener('resize', again);
+    return () => window.removeEventListener('resize', again);
+  }, []);
+  useEffect(() => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(place));
+    } catch {
+      // Only a convenience.
+    }
+  }, [place]);
+
+  const down = (e: PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const x = place.x < 0 ? (box.current?.offsetLeft ?? 0) : place.x;
+    drag.current = { dx: e.clientX - x, dy: e.clientY - place.y };
+  };
+  const move = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (d) setPlace((p) => fit({ ...p, x: e.clientX - d.dx, y: e.clientY - d.dy }));
+  };
+  const up = () => {
+    drag.current = null;
+  };
+
+  return (
+    <aside ref={box} className={`float-window${place.min ? ' minimized' : ''}`} aria-label={title} style={{ ...(place.x < 0 ? { right: 12 } : { left: place.x }), top: place.y, maxHeight: `calc(100% - ${place.y + 8}px)` }}>
+      <div className="float-bar" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDoubleClick={() => setPlace((p) => ({ ...p, min: !p.min }))}>
+        <span className="float-title">{title}</span>
+        <button type="button" aria-label={place.min ? 'Restore the window' : 'Minimize the window'} data-tip={place.min ? 'Restore' : 'Minimize'} onClick={() => setPlace((p) => ({ ...p, min: !p.min }))}>{place.min ? '▢' : '–'}</button>
+        <button type="button" aria-label="Close the window" data-tip="Close" onClick={onClose}>×</button>
+      </div>
+      {!place.min && <div className="float-body">{children}</div>}
+    </aside>
+  );
+}

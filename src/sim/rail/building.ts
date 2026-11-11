@@ -153,6 +153,8 @@ export interface Project {
   railroad: string;
   /** Who started it: 'player' or a baron. Work stops if they lose the line. Defaults to you. */
   owner?: string;
+  /** A town along the line has already voted it aid at the president's asking. */
+  townAid?: boolean;
   from: string;
   to: string;
   miles: number;

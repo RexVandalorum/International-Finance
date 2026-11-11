@@ -1,3 +1,6 @@
+import { officersMonth } from './officers';
+import { callBoards, inDisgrace, motionProblem, putMotion, runSlate, seatDirectors, slateProblem, type Motion } from './board';
+import { loanMonth, loanProblem, repayLoan, takeLoan } from './loans';
 import { difficultyOf, type Difficulty } from './difficulty';
 import { buyItem, charityProblem, giveCharity, itemProblem, marry, marryProblem, MOVE_COST, personalMonth, possessionsValue, sellItem, type ItemId, type Match, type Personal } from './personal';
 import { applyPlayer, type NewGameOptions, type PlayerProfile } from './player';
@@ -5,7 +8,7 @@ import { bondTrait, buildCostTrait, premiumTrait, runningTrait } from './traits'
 import { Rng } from '../rng';
 import {
   BOARD, canCanvass, canStand, canTakeControl, canvassCost, conditionCost, controllerName, defendLines, holdMeetings,
-  nextCondition, PLAYER, publicShares, STAND_COST, UPKEEP_FOR, type Maintenance,
+  PLAYER, publicShares, STAND_COST, type Maintenance,
 } from './control';
 import {
   BOND_COMMISSION, bondOffer, buildPace, CHARTER_COST, CONTRACTOR_BOND_RATE, CONTRACTOR_STOCK_PRICE, contractorById, DEFAULT_SPEC, QUALITY, stopLevel, specProblem, CONTRACTOR_CREDIT, CHARTER_MONTHS, FLOATING_RATE, MAX_STOCK_ISSUE,
@@ -15,10 +18,10 @@ import {
 import { buildNetwork, doubleTrackMiles, routeMiles, type Network } from './network';
 import { rivalMeetings, rivalsMonth, type Pool, type Raid } from './rivals';
 import { applyDarkArt, COOK_FACTOR, notorietyPremium, reckoning, rivalTricks, type DarkArt } from './darkArts';
-import { accidents, strikeEffect, timeline, WAGE_CUT_SAVING } from './events';
+import { accidents, strikeEffect, timeline } from './events';
 import { aidFor, applyPolitics, LEGISLATURES, newLegislatures, politicsMonth, rateCap, TARIFF_FACTOR, type Legislature, type Tariff } from './politics';
 import {
-  candidates, constructionFactor, executivesMonth, refreshSelf, takePost, takePostProblem, overrule, POST_LABEL, POST_LEVERS, POSTS, runningCostFactor, safetyUpkeep, serviceFactor, SEVERANCE, treasurerDiscount,
+  candidates, constructionFactor, executivesMonth, refreshSelf, takePost, takePostProblem, overrule, POST_LABEL, POST_LEVERS, POSTS, runningCostFactor, safetyUpkeep, serviceFactor, stepCondition, upkeepFactor, wageCostFactor, SEVERANCE, treasurerDiscount,
   type Executive, type Lever, type Post, type RollingStock, type Safety,
 } from './executives';
 import { CONGRESS_COST, congressProblem, shellActive, shellCost, strikesOf, shellMonth, shellProblem, takeMargin, type Shell } from './shell';
@@ -266,6 +269,19 @@ export interface CompanyState {
   overrides?: Lever[];
   /** Months left of a strike that stops the trains. */
   strike?: number;
+  /** Wages against the going rate, -0.2 to 0.2, while a superintendent sets them. */
+  wageLevel?: number;
+  /** Upkeep and safety budgets against the usual, -0.2 to 0.2, while a chief engineer sets them. */
+  upkeepLevel?: number;
+  safetyLevel?: number;
+  /** Months running with the treasury in the red. */
+  redMonths?: number;
+  /** Seats your men hold on the board, of BOARD_SEATS. */
+  directors?: number;
+  /** Motions you have put to this year's board meeting. */
+  motions?: { year: number; done: string[] };
+  /** The year the road repudiated its bonds: no house will touch it for years after. */
+  repudiated?: number;
   /** A court order barring someone's shares from voting or buying. */
   injunction?: { against: string; months: number; byPlayer?: boolean };
   /** The last year the management printed shares against you. */
@@ -406,6 +422,8 @@ export interface RailGameState {
   personal?: Personal;
   /** What you owe your broker for shares bought on margin. */
   marginLoan?: number;
+  /** What you owe your banker, borrowed against your shares and possessions. */
+  personalLoan?: number;
   /** Historical events already fired. */
   events: string[];
 }
@@ -423,6 +441,10 @@ export type RailAction =
   | { type: 'canvass'; railroad: string }
   | { type: 'takeControl'; railroad: string }
   | { type: 'setRates'; railroad: string; index: number }
+  | { type: 'takeLoan'; amount: number }
+  | { type: 'repayLoan'; amount: number }
+  | { type: 'boardSlate'; railroad: string }
+  | { type: 'boardMotion'; railroad: string; motion: Motion; target?: string }
   | { type: 'setMaintenance'; railroad: string; policy: Maintenance }
   | { type: 'setPayout'; railroad: string; payout: number }
   | { type: 'charter'; railroad: string; from: string; to: string; spec?: BuildSpec }
@@ -546,7 +568,7 @@ export function bankOffers(state: RailGameState, railroad: string, amount: numbe
 
 function bondInputs(state: RailGameState, railroad: string, amount: number): Parameters<typeof bondOffer>[0] | null {
   const c = state.companies[railroad];
-  if (!c) return null;
+  if (!c || inDisgrace(c, state.year)) return null;
   const t = trailing(c.results);
   return ({
     operatingIncome: t.gross - t.expenses,
@@ -631,7 +653,7 @@ export function shortName(name: string): string {
 }
 
 export function railNetWorth(state: RailGameState): number {
-  let worth = state.cash - (state.marginLoan ?? 0) + possessionsValue(state);
+  let worth = state.cash - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) + possessionsValue(state);
   for (const [id, n] of Object.entries(state.holdings)) worth += n * (state.companies[id]?.price ?? 0);
   return worth;
 }
@@ -679,12 +701,12 @@ function operate(state: RailGameState, rng: Rng): void {
     economy: state.economy,
     noise: noise(rng),
     costLevel: state.costLevel,
-    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * (c.wages === 'cut' ? 1 - WAGE_CUT_SAVING : 1) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0))])),
+    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * wageCostFactor(c) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0))])),
     delay,
     disruption: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, strikeEffect(c.strike)])),
     service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c)])),
     boost: state.facilities?.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, worksBoost(state, network, id)])) : undefined,
-    upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, UPKEEP_FOR[c.maintenance] * safetyUpkeep(c)])),
+    upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, upkeepFactor(c) * safetyUpkeep(c)])),
     interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (c.bondInterest + floatingDebt(c) * FLOATING_RATE) / 12])),
   });
   const level = difficultyOf(state).revenue;
@@ -695,7 +717,7 @@ function operate(state: RailGameState, rng: Rng): void {
     c.treasury += rounded.net;
     if (c.results.length > HISTORY) c.results.splice(0, c.results.length - HISTORY);
     c.topFlows = traffic.topFlows[id] ?? [];
-    c.condition = Math.min(1, nextCondition(c.condition, c.maintenance) + yardCare(state, id));
+    c.condition = Math.min(1, stepCondition(c) + yardCare(state, id));
   }
   state.density = Object.fromEntries(Object.entries(traffic.density).map(([k, v]) => [k, Math.round(v)]));
 }
@@ -1539,6 +1561,26 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       next.rngState = rng.state;
       return next;
     }
+    case 'takeLoan':
+    case 'repayLoan': {
+      if (action.type === 'takeLoan' ? loanProblem(state, action.amount) : !(action.amount > 0) || !(state.personalLoan ?? 0) || state.cash <= 0) return state;
+      const next = structuredClone(state);
+      if (action.type === 'takeLoan') takeLoan(next, action.amount);
+      else repayLoan(next, action.amount);
+      return next;
+    }
+    case 'boardSlate': {
+      if (slateProblem(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      runSlate(next, action.railroad, next.news);
+      return next;
+    }
+    case 'boardMotion': {
+      if (motionProblem(state, action.railroad, action.motion, action.target)) return state;
+      const next = structuredClone(state);
+      putMotion(next, action.railroad, action.motion, action.target, next.news);
+      return next;
+    }
     case 'endTurn':
       return endTurn(state);
   }
@@ -1548,7 +1590,12 @@ function endTurn(state: RailGameState): RailGameState {
   const next = structuredClone(state);
   const rng = new Rng(next.rngState);
   const news: RailNews[] = [];
-  executivesMonth(next, Object.fromEntries(worldOf(next).scenario.railroads.map((r) => [r.id, r.short])), news);
+  {
+    const { network: net0 } = worldOf(next);
+    const delays = Object.fromEntries(Object.keys(next.companies).map((id) => [id, net0.railroads.has(id) ? roadDelay(next.density, net0.railroads.get(id)!) : 0]));
+    executivesMonth(next, Object.fromEntries(worldOf(next).scenario.railroads.map((r) => [r.id, r.short])), news, delays);
+  }
+  officersMonth(next, news);
   adviceMonth(next, news);
   politicsMonth(next, news);
   federalMonth(next, rng, news);
@@ -1579,8 +1626,10 @@ function endTurn(state: RailGameState): RailGameState {
   defendLines(next, scenario0, news, baronBuys);
   movePrices(next, rng);
   marginMonth(next, news);
+  loanMonth(next, news);
   personalMonth(next, rng, news);
   holdMeetings(next, scenario0, news);
+  seatDirectors(next, scenario0, news);
   rivalMeetings(next, worldOf(next).scenario, news);
   reckoning(next, rng, news);
   legalMonth(next, rng, news);
@@ -1593,6 +1642,7 @@ function endTurn(state: RailGameState): RailGameState {
   } else {
     advance(next);
     news.unshift(...seasonNews(next.month));
+    callBoards(next, news);
     if (next.month === 1) {
       for (const c of Object.values(next.companies)) c.rateIndex *= YEARLY_RATE_DRIFT;
       next.costLevel *= YEARLY_COST_DRIFT;
