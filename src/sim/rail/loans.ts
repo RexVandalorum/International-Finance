@@ -1,3 +1,4 @@
+import { strainPremium } from './cycle';
 import { sellAssets } from './legal';
 import { holdingsValue, marginLoan } from './margin';
 import { possessionsValue } from './personal';
@@ -33,9 +34,9 @@ export function loanLimit(state: RailGameState): number {
   return Math.floor((c.shares * LOAN_ON_SHARES + c.goods * LOAN_ON_GOODS) / LOAN_STEP) * LOAN_STEP;
 }
 
-/** Interest a year: dearer for the notorious and in a crunch. */
+/** Interest a year: dearer for the notorious, when money is tight, and dearest in a crunch. */
 export function loanRate(state: RailGameState): number {
-  return LOAN_RATE + (state.notoriety / 100) * 0.06 + (state.creditCrunch > 0 ? 0.06 : 0);
+  return LOAN_RATE + (state.notoriety / 100) * 0.06 + (state.creditCrunch > 0 ? 0.06 : strainPremium(state));
 }
 
 /** What more you could borrow today. */

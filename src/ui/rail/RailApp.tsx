@@ -7,6 +7,8 @@ import { FloatWindow } from './FloatWindow';
 import { Help, IconButton, TooltipLayer } from './Icons';
 import { findRoute, routeMiles } from '../../sim/rail/network';
 import { MONTH_NAMES, navigationOpen, networkFor, newRailGame, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
+import { callRate } from '../../sim/rail/margin';
+import { grainWord, moneyWord } from '../../sim/rail/cycle';
 import { formatDate, formatDollars } from '../format';
 import { ClockControls, useClock } from './Clock';
 import { arrived, Gazette, GazetteOptions, stampToday, useGazettePrefs } from './Gazette';
@@ -424,6 +426,8 @@ function MarketsDrawer({ game, worth, routePicker }: { game: RailGameState; wort
         <dl className="facts">
           <div><dt>Business</dt><dd>{businessWord(game)}</dd></div>
           <div><dt>The stock market</dt><dd>{mood}</dd></div>
+          <div><dt>Money</dt><dd>{moneyWord(game)}, call loans at {Math.round(callRate(game) * 100)}%</dd></div>
+          <div><dt>The grain trade</dt><dd>{grainWord(game)}</dd></div>
           <div><dt>The bond market</dt><dd>{game.creditCrunch > 0 ? `Shut to all but the strongest, for about ${game.creditCrunch} more months` : 'Open'}</dd></div>
           <div><dt>Navigation</dt><dd>{navigationOpen(game) ? 'Boats running' : 'Closed by ice'}</dd></div>
         </dl>

@@ -106,6 +106,7 @@ const TIMELINE: TimelineEvent[] = [
       s.economy = Math.max(0.72, s.economy - 0.08);
       s.creditCrunch = 18;
       trend(s, 0.8, 0.8, 60);
+      if (s.cycle) Object.assign(s.cycle, { strain: 0.05, warned: -1 });
       news.push({ kind: 'event', text: 'Panic. Jay Cooke and Company closes its doors over the Northern Pacific\'s bonds, and the Stock Exchange shuts for ten days. Banks call their loans, and the bond market is closed to all but the strongest roads.' });
     },
   },

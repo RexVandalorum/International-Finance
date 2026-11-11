@@ -1,3 +1,4 @@
+import { strainPremium } from './cycle';
 import { marginDownTrait } from './traits';
 import { sellProceeds, fillPrice, worldOf, type RailGameState, type RailNews } from './railGame';
 
@@ -32,7 +33,7 @@ export function marginEquity(state: RailGameState): number {
 }
 
 export function callRate(state: RailGameState): number {
-  return state.creditCrunch > 0 ? CRUNCH_RATE : CALL_RATE;
+  return state.creditCrunch > 0 ? CRUNCH_RATE : CALL_RATE + strainPremium(state);
 }
 
 /** Cash and loan for a margin purchase of this many shares at this cost, or a reason it can't be done. */
