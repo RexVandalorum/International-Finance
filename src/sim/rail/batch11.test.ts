@@ -3,6 +3,7 @@ import { Rng } from '../rng';
 import { PLAYER } from './control';
 import { findRoute } from './network';
 import { LEGISLATURES } from './politics';
+import { FEDERAL_DISTRICT } from './charters';
 import { newRailGame, railStep, rivalDoubling, stampDays, worldOf, type RailNews } from './railGame';
 import { delayAt, densityKey, operateMonth, overloadShare, roadDelay, segmentLoad, SINGLE_CAPACITY } from './operations';
 import type { Railroad } from './types';
@@ -71,7 +72,7 @@ describe('the wider map', () => {
   });
 
   it('has a legislature for every state on it', () => {
-    for (const c of trunkLines1865.cities) expect(LEGISLATURES[c.state], c.state).toBeTruthy();
+    for (const c of trunkLines1865.cities) if (c.state !== FEDERAL_DISTRICT) expect(LEGISLATURES[c.state], c.state).toBeTruthy();
   });
 });
 

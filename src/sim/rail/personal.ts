@@ -97,7 +97,7 @@ export function buyItem(state: RailGameState, id: ItemId, cityName: string): voi
     church: 'The cornerstone of your church is laid. The preacher calls you a Christian gentleman.',
     university: 'You endow a university in your own name. The papers that called you a robber now call you a benefactor.',
   };
-  state.news.push({ kind: 'report', text: text[id] });
+  state.news.push({ kind: 'personal', text: text[id] });
 }
 
 /** Sell something you own. Mutates the state. */
@@ -136,7 +136,7 @@ export function marry(state: RailGameState, match: Match, rng: Rng): void {
   p.spouse = { name, match };
   if (match === 'heiress') state.cash += DOWRY;
   p.standing = Math.min(100, p.standing + 5);
-  state.news.push({ kind: 'report', text: `You marry ${name} at Grace Church. ${MATCHES[match].blurb}` });
+  state.news.push({ kind: 'personal', text: `You marry ${name} at Grace Church. ${MATCHES[match].blurb}` });
 }
 
 /** Where your standing settles: what you own, your family, less your bad name. */
@@ -170,7 +170,7 @@ export function personalMonth(state: RailGameState, rng: Rng, news: RailNews[]):
     const sell = (Object.keys(p.owned) as ItemId[]).filter((id) => ITEMS[id].resale > 0).sort((a, b) => ITEMS[b].upkeep - ITEMS[a].upkeep)[0];
     if (sell) {
       sellItem(state, sell);
-      news.push({ kind: 'report', text: `Short of cash for the household, you sell ${ITEMS[sell].label.toLowerCase().replace(/^an? /, 'your ')}. Society notices.` });
+      news.push({ kind: 'personal', text: `Short of cash for the household, you sell ${ITEMS[sell].label.toLowerCase().replace(/^an? /, 'your ')}. Society notices.` });
     }
   }
   state.cash -= bill;
@@ -180,7 +180,7 @@ export function personalMonth(state: RailGameState, rng: Rng, news: RailNews[]):
     const list = son ? SONS : DAUGHTERS;
     const name = list[Math.floor(rng.next() * list.length)]!;
     p.children.push({ name, born: state.year });
-    news.push({ kind: 'report', text: `${p.spouse.name} gives birth to a ${son ? 'son' : 'daughter'}, ${name}.` });
+    news.push({ kind: 'personal', text: `${p.spouse.name} gives birth to a ${son ? 'son' : 'daughter'}, ${name}.` });
   }
 }
 

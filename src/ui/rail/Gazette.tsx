@@ -4,41 +4,38 @@ import { PLAYER } from '../../sim/rail/control';
 import { MONTH_NAMES, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import type { Network } from '../../sim/rail/network';
 import { formatDate } from '../format';
-import { urgentNews } from './Clock';
 
 // The Gazette is the log of the game: everything any road or baron does, a
 // day at a time. The month's news is settled all at once but comes over the
 // wire on its own day, so the log fills in as the clock runs. Its options say
-// what to leave out and what to stop the clock for.
+// what to leave out.
 
 type Kind = RailNews['kind'];
 
 export const NEWS_LABEL: Record<Kind, string> = {
   season: 'The season', dividend: 'Dividends', market: 'Trade', report: 'Notes', control: 'The boardroom', building: 'Construction', finance: 'The money market',
-  rivals: 'The barons', pool: 'Pools', event: 'The country', scandal: 'Scandal', politics: 'Politics', advice: 'From your officers',
+  rivals: 'The barons', pool: 'Pools', event: 'The country', scandal: 'Scandal', politics: 'Politics', advice: 'From your officers', personal: 'Private life',
 };
 
 /** Kinds in the order the options list them. */
-const KINDS: Kind[] = ['control', 'rivals', 'building', 'finance', 'dividend', 'politics', 'pool', 'event', 'scandal', 'market', 'season', 'advice', 'report'];
+const KINDS: Kind[] = ['control', 'rivals', 'building', 'finance', 'dividend', 'politics', 'pool', 'event', 'scandal', 'market', 'season', 'advice', 'personal', 'report'];
 
 export type Side = 'yours' | 'others';
 
 export interface GazettePrefs {
   /** Kinds left out of the log, for your affairs and for everyone else's. */
   hide: Record<Side, Kind[]>;
-  /** Kinds that stop the clock when they come in. */
-  pause: Kind[];
 }
 
 const PREFS_KEY = 'international-finance:rail:gazette';
-const DEFAULT_PREFS: GazettePrefs = { hide: { yours: [], others: [] }, pause: ['control', 'scandal'] };
+const DEFAULT_PREFS: GazettePrefs = { hide: { yours: [], others: [] } };
 
 function loadPrefs(): GazettePrefs {
   try {
     const raw = localStorage.getItem(PREFS_KEY);
     if (!raw) return DEFAULT_PREFS;
     const p = JSON.parse(raw) as Partial<GazettePrefs>;
-    return { hide: { yours: p.hide?.yours ?? [], others: p.hide?.others ?? [] }, pause: p.pause ?? DEFAULT_PREFS.pause };
+    return { hide: { yours: p.hide?.yours ?? [], others: p.hide?.others ?? [] } };
   } catch {
     return DEFAULT_PREFS;
   }
@@ -61,7 +58,7 @@ export function useGazettePrefs() {
 export function sideOf(n: RailNews, game: RailGameState, network: Network): Side {
   const mine = Object.entries(game.companies).filter(([, c]) => c.controller === PLAYER).map(([id]) => id);
   if (n.railroad) return mine.includes(n.railroad) ? 'yours' : 'others';
-  if (n.kind === 'advice' || /\b(you|your|yours|yourself)\b/i.test(n.text)) return 'yours';
+  if (n.kind === 'advice' || n.kind === 'personal' || /\b(you|your|yours|yourself)\b/i.test(n.text)) return 'yours';
   return mine.some((id) => {
     const rr = network.railroads.get(id);
     return !!rr && (n.text.includes(`${rr.short} `) || n.text.includes(`${rr.short}'`) || n.text.includes(`${rr.short}.`) || n.text.includes(rr.name));
@@ -70,11 +67,6 @@ export function sideOf(n: RailNews, game: RailGameState, network: Network): Side
 
 export function shown(n: RailNews, prefs: GazettePrefs, game: RailGameState, network: Network): boolean {
   return !prefs.hide[sideOf(n, game, network)].includes(n.kind);
-}
-
-/** Whether this item should stop the clock. */
-export function pausesFor(n: RailNews, prefs: GazettePrefs, bigNews: boolean): boolean {
-  return prefs.pause.includes(n.kind) || (bigNews && urgentNews([n]) !== null);
 }
 
 /** Give a day to anything that happened just now, at your desk. */
@@ -90,22 +82,17 @@ export function arrived(news: RailNews[], day: number): RailNews[] {
 
 const toggle = <T,>(list: T[], item: T, on: boolean): T[] => (on ? [...new Set([...list, item])] : list.filter((x) => x !== item));
 
-export function GazetteOptions({ prefs, setPrefs, bigNews, setBigNews, bubble, setBubble }: {
-  prefs: GazettePrefs; setPrefs: (p: GazettePrefs) => void; bigNews: boolean; setBigNews: (on: boolean) => void; bubble: boolean; setBubble: (on: boolean) => void;
+export function GazetteOptions({ prefs, setPrefs, bubble, setBubble }: {
+  prefs: GazettePrefs; setPrefs: (p: GazettePrefs) => void; bubble: boolean; setBubble: (on: boolean) => void;
 }) {
   const setHide = (side: Side, k: Kind, show: boolean) => setPrefs({ ...prefs, hide: { ...prefs.hide, [side]: toggle(prefs.hide[side], k, !show) } });
   return (
     <details className="alert-menu gazette-options">
       <summary>Options</summary>
       <div className="alert-pop gazette-pop">
-        <p className="quiet small">Pause the game for big news, and for any kind ticked under Pause below.</p>
-        <label className="check">
-          <input type="checkbox" checked={bigNews} onChange={(e) => setBigNews(e.target.checked)} />
-          Big news: strikes, raids, wrecks, rate wars, takeovers and charter votes
-        </label>
         <table className="gazette-kinds">
           <thead>
-            <tr><th scope="col">News</th><th scope="col">Yours</th><th scope="col">Others'</th><th scope="col">Pause</th></tr>
+            <tr><th scope="col">News</th><th scope="col">Yours</th><th scope="col">Others'</th></tr>
           </thead>
           <tbody>
             {KINDS.map((k) => (
@@ -113,7 +100,6 @@ export function GazetteOptions({ prefs, setPrefs, bigNews, setBigNews, bubble, s
                 <th scope="row">{NEWS_LABEL[k]}</th>
                 <td><input type="checkbox" aria-label={`Show ${NEWS_LABEL[k]} about you`} checked={!prefs.hide.yours.includes(k)} onChange={(e) => setHide('yours', k, e.target.checked)} /></td>
                 <td><input type="checkbox" aria-label={`Show ${NEWS_LABEL[k]} about others`} checked={!prefs.hide.others.includes(k)} onChange={(e) => setHide('others', k, e.target.checked)} /></td>
-                <td><input type="checkbox" aria-label={`Pause for ${NEWS_LABEL[k]}`} checked={prefs.pause.includes(k)} onChange={(e) => setPrefs({ ...prefs, pause: toggle(prefs.pause, k, e.target.checked) })} /></td>
               </tr>
             ))}
           </tbody>

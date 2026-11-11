@@ -63,7 +63,7 @@ export const HELP = {
   },
   works: {
     title: 'Works',
-    game: 'Yards, shops, elevators, docks and sidings to mines and mills. Works raise the traffic a city sends by rail and cut the road\'s costs there.',
+    game: 'Yards, shops, elevators, docks and sidings to mines and mills. Works raise the traffic a city sends by rail and cut the road\'s costs there. Some need what the country gives: a colliery wants coal, a furnace iron, a sawmill timber, tanks oil, a salt works salt, and stock pens cattle.',
   },
   infrastructure: {
     title: 'Infrastructure',

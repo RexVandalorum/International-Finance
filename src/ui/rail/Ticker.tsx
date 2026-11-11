@@ -1,0 +1,196 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { PLAYER } from '../../sim/rail/control';
+import { callRate } from '../../sim/rail/margin';
+import type { Network } from '../../sim/rail/network';
+import { navigationOpen, type RailGameState, type RailNews } from '../../sim/rail/railGame';
+import { urgentNews } from './Clock';
+import { arrived, NEWS_LABEL, sideOf } from './Gazette';
+
+// The tape across the top of the screen. One item at a time slides in from
+// the right, stops long enough to be read, and slides out. News comes first,
+// the day it arrives; between times the tape runs share prices and the state
+// of the money market. What goes on it is the player's choice.
+
+export type TickerTopic = 'yours' | 'big' | 'barons' | 'politics' | 'money' | 'building' | 'personal' | 'held' | 'quotes' | 'market';
+
+export const TICKER_TOPICS: { id: TickerTopic; label: string; group: 'News' | 'Prices' }[] = [
+  { id: 'yours', label: 'Your own roads and affairs', group: 'News' },
+  { id: 'big', label: 'Panics, strikes, wrecks and scandals', group: 'News' },
+  { id: 'barons', label: 'The other barons and the boardrooms', group: 'News' },
+  { id: 'politics', label: 'Legislatures and Congress', group: 'News' },
+  { id: 'money', label: 'Dividends, bonds and bankers', group: 'News' },
+  { id: 'building', label: 'Lines opened and works finished', group: 'News' },
+  { id: 'personal', label: 'Your private life', group: 'News' },
+  { id: 'held', label: 'Prices of shares you hold', group: 'Prices' },
+  { id: 'quotes', label: 'Prices of every listed road', group: 'Prices' },
+  { id: 'market', label: 'Call money, trade and navigation', group: 'Prices' },
+];
+
+export interface TickerPrefs {
+  on: boolean;
+  topics: TickerTopic[];
+}
+
+const KEY = 'international-finance:rail:ticker';
+const DEFAULT: TickerPrefs = { on: true, topics: ['yours', 'big', 'barons', 'personal', 'held', 'market'] };
+
+function load(): TickerPrefs {
+  try {
+    const p = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<TickerPrefs> | null;
+    if (!p) return DEFAULT;
+    return { on: p.on !== false, topics: (p.topics ?? DEFAULT.topics).filter((t) => TICKER_TOPICS.some((x) => x.id === t)) };
+  } catch {
+    return DEFAULT;
+  }
+}
+
+export function useTickerPrefs() {
+  const [prefs, setState] = useState(load);
+  const set = (p: TickerPrefs) => {
+    setState(p);
+    try {
+      localStorage.setItem(KEY, JSON.stringify(p));
+    } catch {
+      // Only a convenience.
+    }
+  };
+  return [prefs, set] as const;
+}
+
+/** Which topic a piece of news goes out under, or null if it is too small for the tape. */
+export function topicOf(n: RailNews, game: RailGameState, network: Network): TickerTopic | null {
+  if (n.kind === 'personal') return 'personal';
+  if (n.kind === 'season' || n.kind === 'report') return null;
+  if (sideOf(n, game, network) === 'yours') return 'yours';
+  if (n.kind === 'event' || n.kind === 'scandal' || (n.kind !== 'building' && n.kind !== 'control' && n.kind !== 'rivals' && urgentNews([n]))) return 'big';
+  if (n.kind === 'rivals' || n.kind === 'control' || n.kind === 'pool') return 'barons';
+  if (n.kind === 'politics') return 'politics';
+  if (n.kind === 'dividend' || n.kind === 'finance' || n.kind === 'market') return 'money';
+  if (n.kind === 'building') return /opens|finishes|second track/i.test(n.text) ? 'building' : null;
+  return null;
+}
+
+/** A price as the tape prints it, in eighths. */
+export function eighths(price: number): string {
+  const whole = Math.floor(price + 1e-9);
+  const e = Math.round((price - whole) * 8);
+  if (e === 8) return String(whole + 1);
+  const frac = ['', '⅛', '¼', '⅜', '½', '⅝', '¾', '⅞'][e]!;
+  return whole === 0 && frac ? frac : `${whole}${frac}`;
+}
+
+interface Item {
+  key: string;
+  label: string;
+  text: string;
+  tone?: 'up' | 'down' | 'hot';
+}
+
+function quoteItems(game: RailGameState, network: Network, topics: TickerTopic[]): Item[] {
+  const all = topics.includes('quotes');
+  if (!all && !topics.includes('held')) return [];
+  const rows = Object.entries(game.companies)
+    .filter(([id]) => network.railroads.has(id) && (all || (game.holdings[id] ?? 0) > 0 || game.companies[id]!.controller === PLAYER))
+    .map(([id, c]) => {
+      const before = c.priceHistory.at(-2) ?? c.price;
+      const move = c.price - before;
+      const sign = Math.abs(move) < 0.0625 ? 'unch.' : `${move > 0 ? '+' : '−'}${eighths(Math.abs(move))}`;
+      return { move, text: `${network.railroads.get(id)!.short} ${eighths(c.price)} ${sign}` };
+    })
+    .sort((a, b) => Math.abs(b.move) - Math.abs(a.move));
+  const out: Item[] = [];
+  for (let i = 0; i < rows.length && out.length < 6; i += 4) {
+    const lot = rows.slice(i, i + 4);
+    const net = lot.reduce((s, r) => s + r.move, 0);
+    out.push({ key: `q${i}`, label: 'The Stock Exchange', text: lot.map((r) => r.text).join('   ·   '), tone: net > 0.1 ? 'up' : net < -0.1 ? 'down' : undefined });
+  }
+  return out;
+}
+
+function marketItems(game: RailGameState, topics: TickerTopic[]): Item[] {
+  if (!topics.includes('market')) return [];
+  const trade = game.economy > 1.05 ? 'brisk' : game.economy < 0.85 ? 'very dull' : game.economy < 0.95 ? 'dull' : 'steady';
+  const mood = game.market > 1.08 ? 'buoyant' : game.market < 0.85 ? 'panicky' : game.market < 0.95 ? 'weak' : 'steady';
+  return [{
+    key: 'm', label: 'The Money Market',
+    text: `Call money ${Math.round(callRate(game) * 100)} per cent${game.creditCrunch > 0 ? ', and scarce at that' : ''}   ·   Trade ${trade}   ·   Shares ${mood}   ·   ${navigationOpen(game) ? 'Boats running on the lakes and canal' : 'Navigation closed by ice'}`,
+    tone: game.creditCrunch > 0 ? 'hot' : undefined,
+  }];
+}
+
+/** How long one item is on the tape, in seconds: longer for longer news. */
+const passSeconds = (text: string) => Math.min(13, 5 + text.length / 28);
+
+export function Ticker({ game, network, day, prefs, setPrefs }: { game: RailGameState; network: Network; day: number; prefs: TickerPrefs; setPrefs: (p: TickerPrefs) => void }) {
+  const turn = game.worthHistory.length;
+  const news = useMemo(() => {
+    const out: Item[] = [];
+    (game.finished ? game.news : arrived(game.news, day)).forEach((n, i) => {
+      const topic = topicOf(n, game, network);
+      if (!topic || !prefs.topics.includes(topic)) return;
+      out.push({ key: `n${turn}-${i}`, label: NEWS_LABEL[n.kind], text: n.text, tone: n.kind === 'scandal' || n.kind === 'event' ? 'hot' : undefined });
+    });
+    return out;
+  }, [game.news, day, prefs.topics, turn]);
+  const filler = useMemo(() => [...quoteItems(game, network, prefs.topics), ...marketItems(game, prefs.topics)], [game.companies, game.holdings, prefs.topics, turn]);
+
+  // News is run once, in the order it came; the prices fill the gaps.
+  const told = useRef(new Set<string>());
+  const round = useRef(0);
+  const [now, setNow] = useState<Item | null>(null);
+  const [pass, setPass] = useState(0);
+  const next = () => {
+    const fresh = news.find((n) => !told.current.has(n.key));
+    if (fresh) told.current.add(fresh.key);
+    const item = fresh ?? (filler.length ? filler[round.current++ % filler.length]! : null);
+    setNow(item);
+    setPass((p) => p + 1);
+  };
+  useEffect(() => {
+    if (told.current.size > 400) told.current = new Set(news.map((n) => n.key));
+    if (!prefs.on) setNow(null);
+    else if (!now) next();
+  }, [news, filler, prefs.on]);
+  // An item slides in to the left edge and stops; one too long for the window then runs on to its end before it leaves.
+  const win = useRef<HTMLDivElement>(null);
+  const item = useRef<HTMLParagraphElement>(null);
+  const [run, setRun] = useState({ from: 1200, over: 0, out: 1200 });
+  useLayoutEffect(() => {
+    const w = win.current?.clientWidth ?? 0;
+    const full = item.current?.scrollWidth ?? 0;
+    if (w && full) setRun({ from: w, over: Math.max(0, full - w + 16), out: full });
+  }, [pass]);
+
+  const [open, setOpen] = useState(false);
+  const toggle = (t: TickerTopic, on: boolean) => setPrefs({ ...prefs, topics: on ? [...new Set([...prefs.topics, t])] : prefs.topics.filter((x) => x !== t) });
+  return (
+    <div className={`ticker${prefs.on ? '' : ' off'}`} role="region" aria-label="Ticker">
+      <span className="ticker-cap" aria-hidden="true">The Tape</span>
+      <div className="ticker-window" ref={win}>
+        {prefs.on && now && (
+          <p key={pass} ref={item} className={`ticker-item${now.tone ? ` ${now.tone}` : ''}`} onAnimationEnd={next}
+            style={{ animationDuration: `${passSeconds(now.text)}s`, '--from': `${run.from}px`, '--over': `${-run.over}px`, '--out': `${-run.out}px` } as CSSProperties}>
+            <span className="ticker-label">{now.label}</span>
+            <span className="ticker-text">{now.text}</span>
+          </p>
+        )}
+        {prefs.on && !now && <p className="ticker-idle">Nothing over the wire.</p>}
+      </div>
+      <button type="button" className="ticker-gear" aria-expanded={open} aria-label="Choose what the ticker shows" data-tip="Choose what the tape shows" onClick={() => setOpen(!open)}>☰</button>
+      {open && (
+        <div className="ticker-pop" role="dialog" aria-label="Ticker options">
+          <label className="check"><input type="checkbox" checked={prefs.on} onChange={(e) => setPrefs({ ...prefs, on: e.target.checked })} /> Run the tape</label>
+          {(['News', 'Prices'] as const).map((g) => (
+            <fieldset key={g} disabled={!prefs.on}>
+              <legend>{g}</legend>
+              {TICKER_TOPICS.filter((t) => t.group === g).map((t) => (
+                <label key={t.id} className="check"><input type="checkbox" checked={prefs.topics.includes(t.id)} onChange={(e) => toggle(t.id, e.target.checked)} /> {t.label}</label>
+              ))}
+            </fieldset>
+          ))}
+          <button type="button" className="link small" onClick={() => setOpen(false)}>Done</button>
+        </div>
+      )}
+    </div>
+  );
+}

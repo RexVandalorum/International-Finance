@@ -1,4 +1,5 @@
 import { officersMonth } from './officers';
+import { socialMonth } from './social';
 import { callBoards, inDisgrace, motionProblem, putMotion, runSlate, seatDirectors, slateProblem, type Motion } from './board';
 import { loanMonth, loanProblem, repayLoan, takeLoan } from './loans';
 import { difficultyOf, type Difficulty } from './difficulty';
@@ -291,7 +292,7 @@ export interface CompanyState {
 }
 
 export interface RailNews {
-  kind: 'season' | 'dividend' | 'market' | 'report' | 'control' | 'building' | 'finance' | 'rivals' | 'pool' | 'event' | 'scandal' | 'politics' | 'advice';
+  kind: 'season' | 'dividend' | 'market' | 'report' | 'control' | 'building' | 'finance' | 'rivals' | 'pool' | 'event' | 'scandal' | 'politics' | 'advice' | 'personal';
   text: string;
   /** Advice: the drawer where you would act on it. */
   tab?: 'railroads' | 'construction' | 'politics' | 'markets';
@@ -1632,6 +1633,7 @@ function endTurn(state: RailGameState): RailGameState {
   marginMonth(next, news);
   loanMonth(next, news);
   personalMonth(next, rng, news);
+  socialMonth(next, news);
   holdMeetings(next, scenario0, news);
   seatDirectors(next, scenario0, news);
   rivalMeetings(next, worldOf(next).scenario, news);

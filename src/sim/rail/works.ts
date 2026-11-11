@@ -8,7 +8,7 @@ import type { RevenueSource } from './operations';
 import type { Rng } from '../rng';
 import { receivershipLimit, worldOf, type RailGameState, type RailNews } from './railGame';
 import type { Network } from './network';
-import type { City, Railroad } from './types';
+import type { City, Industry, Railroad } from './types';
 
 // Works along a line: stations, yards, elevators, docks, mills and housing.
 // Each is built in one city the railroad reaches, paid from the treasury over
@@ -17,7 +17,7 @@ import type { City, Railroad } from './types';
 // that serves a dozen cities. The price is set by the business it will bring,
 // so most works pay for themselves in three to five years.
 
-export type WorkKind = 'station' | 'yard' | 'elevator' | 'docks' | 'mills' | 'housing';
+export type WorkKind = 'station' | 'yard' | 'elevator' | 'docks' | 'mills' | 'housing' | 'colliery' | 'furnace' | 'sawmill' | 'oiltanks' | 'saltworks' | 'stockpens';
 
 export interface WorkInfo {
   label: string;
@@ -33,6 +33,8 @@ export interface WorkInfo {
   payback: number;
   /** At most this many of the kind on one road. */
   max?: number;
+  /** Only where the country yields this. */
+  needs?: Industry;
 }
 
 export const WORKS: Record<WorkKind, WorkInfo> = {
@@ -41,10 +43,25 @@ export const WORKS: Record<WorkKind, WorkInfo> = {
   elevator: { label: 'Grain elevators', blurb: 'Steam elevators load a car in minutes. Grain shippers come to the road that has them.', months: 5, floor: 40_000, boost: { grain: 0.25 }, payback: 4 },
   docks: { label: 'Docks and wharves', blurb: 'Your own piers, so cargo moves straight from ship to car.', months: 7, floor: 50_000, boost: { merchandise: 0.15, coal: 0.15 }, payback: 4 },
   mills: { label: 'Mills and factories', blurb: 'Land and cheap rates for a rolling mill or a factory on your sidings. Industry brings freight.', months: 10, floor: 60_000, boost: { merchandise: 0.1, local: 0.12, coal: 0.05 }, payback: 5 },
+  colliery: { label: 'Coal mine and breaker', needs: 'coal', blurb: 'Sink a shaft of the company\'s own and put up a breaker beside the track. Every ton it raises rides your cars, and your engines burn it at cost.', months: 9, floor: 70_000, boost: { coal: 0.35 }, saving: 0.01, payback: 4.5 },
+  furnace: { label: 'Blast furnace and rail mill', needs: 'iron', blurb: 'A furnace on your sidings takes ore and coke in and sends pig iron and rails out, all of it over your line.', months: 12, floor: 90_000, boost: { merchandise: 0.18, coal: 0.12 }, payback: 5 },
+  sawmill: { label: 'Lumber mill and yards', needs: 'lumber', blurb: 'Steam saws and drying yards at the railhead. The pineries ship boards by the trainload, and your tie contractor is next door.', months: 5, floor: 35_000, boost: { merchandise: 0.15, local: 0.1 }, payback: 4 },
+  oiltanks: { label: 'Oil tanks and loading racks', needs: 'oil', blurb: 'Iron storage tanks and a rack to fill tank cars. The refiners ship by the road that can take their oil the day it is pumped.', months: 6, floor: 50_000, boost: { merchandise: 0.25 }, payback: 3.5 },
+  saltworks: { label: 'Salt works', needs: 'salt', blurb: 'Evaporating blocks and a cooperage on your own ground. Salt goes west by the carload to every packing house.', months: 6, floor: 35_000, boost: { merchandise: 0.12, local: 0.06 }, payback: 4 },
+  stockpens: { label: 'Stock pens and packing house', needs: 'stockyards', blurb: 'Pens, chutes and a packing house on the line. Drovers bring their cattle to the road that can feed, water and sell them.', months: 7, floor: 50_000, boost: { livestock: 0.35 }, payback: 4 },
   housing: { label: 'Worker housing', blurb: 'Company cottages near the shops. The men stay on, work steadier, and are slower to strike.', months: 4, floor: 30_000, saving: 0.01, payback: 3, max: 2 },
 };
 
 export const WORK_KINDS = Object.keys(WORKS) as WorkKind[];
+
+const NO_RESOURCE: Record<Industry, string> = {
+  coal: 'There is no coal under this country.',
+  iron: 'No ore or iron trade here.',
+  lumber: 'No timber here worth a mill.',
+  oil: 'No oil hereabouts.',
+  salt: 'No brine wells here.',
+  stockyards: 'No cattle market here.',
+};
 
 export interface Facility {
   railroad: string;
@@ -65,6 +82,8 @@ export interface WorkOrder extends Facility {
 
 /** Why a kind of work can't go in a city at all, whoever builds it. */
 export function siteProblem(city: City, kind: WorkKind): string | null {
+  const needs = WORKS[kind].needs;
+  if (needs) return city.industry === needs ? null : NO_RESOURCE[needs];
   if (kind === 'station' && placeKind(city) !== 'city') return 'Union stations are for cities.';
   if (kind === 'yard' && city.population < 8_000) return 'Too small a place for yards and shops.';
   if (kind === 'elevator' && !(city.port === 'lake' || city.port === 'river' || (city.ships?.grain ?? 0) > 0 || (city.draws?.grain ?? 0) > 0)) return 'No grain trade here to speak of.';
@@ -103,7 +122,7 @@ export function worksBoost(state: RailGameState, network: Network, railroad: str
 /** Running cost against the usual, from yards and housing. */
 export function worksCostFactor(state: RailGameState, railroad: string): number {
   let s = 0;
-  for (const f of facilitiesOf(state, railroad)) s += WORKS[f.kind].saving ?? 0;
+  for (const f of facilitiesOf(state, railroad)) s += WORKS[f.kind]?.saving ?? 0;
   return 1 - Math.min(0.12, s);
 }
 

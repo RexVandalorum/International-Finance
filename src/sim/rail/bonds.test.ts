@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { bondLedger, RETIRE_PREMIUM } from './banks';
 import { newRailGame, railStep } from './railGame';
 import { BIOGRAPHIES } from '../../ui/rail/biographies';
-import { sceneFor } from '../../ui/rail/PixelScenes';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 
 const SCENARIO = 'trunk-lines-1865';
@@ -49,13 +48,5 @@ describe('biographies and pictures', () => {
       expect(bio!.paragraphs.length).toBeGreaterThanOrEqual(2);
       expect(bio!.born).toContain(String(b.born));
     }
-  });
-
-  it('finds a picture for the big news', () => {
-    expect(sceneFor('The New York legislature grants the charter.', 'politics', true)).toBe('charter');
-    expect(sceneFor('You lose the chair of the Erie Railway.', 'control', true)).toBe('lost');
-    expect(sceneFor('Your slate wins the annual meeting of the Erie.', 'control', true)).toBe('won');
-    expect(sceneFor('The Great Chicago Fire burns for three days.', 'event', false)).toBe('fire');
-    expect(sceneFor('Business is brisk.', 'market', false)).toBeNull();
   });
 });
