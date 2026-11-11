@@ -26,6 +26,8 @@ import { ShareList } from './ShareList';
 import { HirePrompt } from './HirePrompt';
 import type { Speed } from './Clock';
 import { PressPanel } from './PressPanel';
+import { assignKey, DIGITS, hotkeysNow, useHotkeys, type KeyTarget } from './hotkeys';
+import { pickShareView, shareViewName } from './shareColumns';
 import { ShortfallModal } from './ShortfallModal';
 import { MeetingModal } from './MeetingModal';
 import { useMeetingCalls } from './meetingCalls';
@@ -59,7 +61,7 @@ const DRAWERS: { id: Drawer; label: string; key: string }[] = [
 /** The keys, as the list of them shows. */
 const SHORTCUTS: [string, string][] = [
   ['Space', 'Stop or start the clock'],
-  ['1  2  3', 'Slow, fast, fastest'],
+  ['↑  ↓', 'Faster, slower; slower than slow stops the clock'],
   ['E', 'End the month'],
   ['G', 'Gazette'],
   ['R', 'Railroads'],
@@ -72,9 +74,13 @@ const SHORTCUTS: [string, string][] = [
   ['T', 'Terrain on or off'],
   ['Esc', 'Close the report, this list or the open window'],
   ['?', 'This list'],
+  ['1 to 0', 'Yours to set: a railroad\'s window or a view of the share list'],
+  ['Shift 1 to 0', 'Give that number to the railroad whose window is open'],
 ];
 
-function Shortcuts({ onClose }: { onClose: () => void }) {
+function Shortcuts({ onClose, name }: { onClose: () => void; name: (t: KeyTarget) => string | undefined }) {
+  const mine = useHotkeys();
+  const set = DIGITS.filter((d) => mine[d] && name(mine[d]!));
   return (
     <div className="modal-back" role="presentation" onClick={onClose}>
       <div className="modal shortcuts" role="dialog" aria-modal="true" aria-labelledby="keys-title" onClick={(e) => e.stopPropagation()}>
@@ -82,7 +88,17 @@ function Shortcuts({ onClose }: { onClose: () => void }) {
         <dl>
           {SHORTCUTS.map(([k, what]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{what}</dd></div>)}
         </dl>
-        <p className="quiet small">The keys do nothing while you are typing in a box.</p>
+        {set.length > 0 && (
+          <>
+            <h3>Your Number Keys</h3>
+            <dl>
+              {set.map((d) => (
+                <div key={d}><dt><kbd>{d}</kbd></dt><dd>{mine[d]!.kind === 'view' ? 'Share list: ' : ''}{name(mine[d]!)} <button className="link small" onClick={() => assignKey(d, null)}>Clear</button></dd></div>
+              ))}
+            </dl>
+          </>
+        )}
+        <p className="quiet small">Set a number key from a railroad's window or from a view's editor in the share list. The keys do nothing while you are typing in a box.</p>
         <div className="modal-actions"><button className="primary" onClick={onClose}>Close</button></div>
       </div>
     </div>
@@ -313,6 +329,18 @@ export function RailApp() {
     }
     // A dialog that wants an answer takes no other keys.
     if (setup || ending || meeting || staffing || keys || (game.shortfall && billsLater !== turn)) return;
+    const digit = /^Digit\d$/.test(e.code) ? e.code.slice(5) : '';
+    if (digit && !report) {
+      if (e.shiftKey) {
+        if (selection?.kind === 'railroad') assignKey(digit, { kind: 'railroad', id: selection.id });
+      } else {
+        const t = hotkeysNow()[digit];
+        if (t?.kind === 'railroad' && network.railroads.has(t.id)) select({ kind: 'railroad', id: t.id });
+        else if (t?.kind === 'view' && pickShareView(t.id)) setDrawer('railroads');
+      }
+      e.preventDefault();
+      return;
+    }
     if (k === 'q' && !game.finished) {
       if (!report) clock.pause();
       setReport(!report);
@@ -420,7 +448,7 @@ export function RailApp() {
       {game.shortfall && billsLater !== turn && !report && !meeting && !staffing && !setup && !ending && (
         <ShortfallModal network={network} game={game} act={act} onLater={() => setBillsLater(turn)} />
       )}
-      {keys && <Shortcuts onClose={() => setKeys(false)} />}
+      {keys && <Shortcuts onClose={() => setKeys(false)} name={(t) => (t.kind === 'railroad' ? network.railroads.get(t.id)?.name : shareViewName(t.id))} />}
       {staffing && !report && (
         <HirePrompt key={staffing} game={game} railroad={staffing} name={network.railroads.get(staffing)!.name} act={act} onDone={() => setToStaff((q) => q.filter((s) => s.id !== staffing))} />
       )}

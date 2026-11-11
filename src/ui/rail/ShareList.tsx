@@ -12,6 +12,8 @@ import { Swatch } from './RailDetail';
 import { marginDownTrait } from '../../sim/rail/traits';
 import { callRate, MARGIN_MAINT, marginBuy, marginEquity, marginLoan } from '../../sim/rail/margin';
 import { baronColor, INDEPENDENT_COLOR, PLAYER_COLOR, type Selection } from './selection';
+import { assignKey, hotkeysNow, keyOf, useHotkeys } from './hotkeys';
+import { KeyPicker } from './KeyPicker';
 import { col, COL_GROUPS, COLS, MAX_VIEWS, STANDARD, useShareViews, type ColId, type View } from './shareColumns';
 
 const LOT_SIZES = [10, 100, 500, 1000, 5000, 10000];
@@ -76,6 +78,7 @@ interface Props {
 /** Every railroad's shares and working results: sortable, with a summary under each row. */
 export function ShareList({ network, game, act, selection, onSelect, onCover }: Props) {
   const shareViews = useShareViews();
+  const hotkeys = useHotkeys();
   const view = shareViews.view;
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -90,9 +93,10 @@ export function ShareList({ network, game, act, selection, onSelect, onCover }: 
   useEffect(() => () => onCover?.(false, false), []);
   const pickView = (id: string) => {
     shareViews.pick(id);
-    setExpanded(false);
     setEditing(false);
   };
+  // Another view, by a click or by its number key, starts collapsed.
+  useEffect(() => setExpanded(false), [view.id]);
   const [lot, setLotState] = useState(loadLot);
   const setLot = (n: number) => {
     setLotState(n);
@@ -246,7 +250,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover }: 
       <div className="view-bar" role="group" aria-label="Views of the list">
         <span className="label">View</span>
         {[STANDARD, ...shareViews.views].map((v) => (
-          <button key={v.id} className={v.id === view.id ? 'chip active' : 'chip'} aria-pressed={v.id === view.id} onClick={() => pickView(v.id)}>{v.name}</button>
+          <button key={v.id} className={v.id === view.id ? 'chip active' : 'chip'} aria-pressed={v.id === view.id} onClick={() => pickView(v.id)}>{v.name}{keyOf(hotkeys, { kind: 'view', id: v.id }) && <kbd>{keyOf(hotkeys, { kind: 'view', id: v.id })}</kbd>}</button>
         ))}
         {shareViews.views.length < MAX_VIEWS && (
           <button className="link small" data-tip="Make a view of your own: choose its columns, and whether it expands" onClick={() => { shareViews.add(); setExpanded(false); setEditing(true); }}>+ New view</button>
@@ -368,7 +372,8 @@ function ViewEditor({ view, change, remove }: { view: View; change: (v: View) =>
       <div className="view-editor-head">
         <label className="small">Name <input type="text" value={view.name} maxLength={24} onChange={(e) => change({ ...view, name: e.target.value })} /></label>
         <label className="check small"><input type="checkbox" checked={view.expandable} onChange={(e) => change({ ...view, expandable: e.target.checked })} /> Expandable: a second set of columns behind an Expand button</label>
-        <button className="link small down" onClick={remove}>Delete this view</button>
+        <KeyPicker target={{ kind: 'view', id: view.id }} />
+        <button className="link small down" onClick={() => { assignKey(keyOf(hotkeysNow(), { kind: 'view', id: view.id }), null); remove(); }}>Delete this view</button>
       </div>
       {picker('cols', 'Always shown', 'The columns are shown in the order you tick them.')}
       {view.expandable && (

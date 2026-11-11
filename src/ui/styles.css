@@ -899,3 +899,10 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 .divisions .div-improve .icon-button { min-width: 26px; min-height: 22px; width: 26px; height: 22px; padding: 0; }
 .divisions .div-improve .icon-button svg { width: 14px; height: 14px; }
 .divisions .div-name { white-space: nowrap; }
+
+/* The player's own number keys. */
+.view-bar .chip kbd { margin-left: 6px; font-size: 0.68rem; padding: 0 4px; color: var(--ink); }
+.key-picker select { font: inherit; font-size: 0.8rem; padding: 1px 2px; background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-radius: 3px; }
+.road-links .key-picker { margin-left: auto; color: var(--ink-soft); }
+.modal.shortcuts h3 { margin: 10px 0 2px; }
+.road-links .key-picker { order: 9; }

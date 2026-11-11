@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 import { controllerName, publicShares } from '../../sim/rail/control';
 import { routeMiles, type Network } from '../../sim/rail/network';
 import { earningsPerShare, floatingDebt, operatingRatio, trailing, type CompanyState, type RailGameState } from '../../sim/rail/railGame';
@@ -127,20 +127,39 @@ function load(): Store {
   return { views: [], active: STANDARD.id };
 }
 
+let store = load();
+const listeners = new Set<() => void>();
+
+function save(s: Store): void {
+  store = s;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(s));
+  } catch {
+    // Lasts for this visit.
+  }
+  for (const l of listeners) l();
+}
+
+function subscribe(l: () => void): () => void {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
+
+/** Show a view by its id, from anywhere: the number keys use it. False if there is no such view. */
+export function pickShareView(id: string): boolean {
+  if (id !== STANDARD.id && !store.views.some((v) => v.id === id)) return false;
+  save({ ...store, active: id });
+  return true;
+}
+
+export const shareViewName = (id: string): string | undefined => (id === STANDARD.id ? STANDARD.name : store.views.find((v) => v.id === id)?.name);
+
 /** The player's views of the share list, kept in this browser. */
 export function useShareViews() {
-  const [store, setStore] = useState<Store>(load);
-  const save = (s: Store) => {
-    setStore(s);
-    try {
-      localStorage.setItem(KEY, JSON.stringify(s));
-    } catch {
-      // Lasts for this visit.
-    }
-  };
-  const view = store.views.find((v) => v.id === store.active) ?? STANDARD;
+  const s = useSyncExternalStore(subscribe, () => store);
+  const view = s.views.find((v) => v.id === s.active) ?? STANDARD;
   return {
-    views: store.views,
+    views: s.views,
     view,
     pick: (id: string) => save({ ...store, active: id }),
     add: () => {

@@ -16,6 +16,7 @@ import { citiesServed, doubleTrackMiles, neighbours, railroadsAt, routeMiles, ty
 import type { RevenueSource } from '../../sim/rail/operations';
 import { earningsPerShare, MONTH_NAMES, PAR, operatingRatio, trailing, upgradeProblem, upgradeQuote, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { ControlPanel } from './ControlPanel';
+import { KeyPicker } from './KeyPicker';
 import { baronActivity, poolOf, relativeRate } from '../../sim/rail/rivals';
 import { FREIGHT_LABEL, VOLUME_SCALE } from '../../sim/rail/traffic';
 import type { Freight, Segment } from '../../sim/rail/types';
@@ -182,6 +183,7 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
       </nav>
       {goTo && (
         <nav className="road-links" aria-label={`Go to the ${rr.short} elsewhere`}>
+          <KeyPicker target={{ kind: 'railroad', id: rr.id }} />
           <button className="mini" onClick={() => goTo('railroads', rr.id)}>Buy or sell shares</button>
           {isMine && <button className="mini" onClick={() => goTo('construction', rr.id, 'track')}>Construction</button>}
         </nav>
