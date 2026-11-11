@@ -1,5 +1,6 @@
 import { officersMonth } from './officers';
 import { socialMonth } from './social';
+import type { Sandbox } from './sandbox';
 import { backersCapital, backgroundMonth, BACKGROUNDS, buyOut, buyOutProblem, tradeEdge, type Backers } from './backgrounds';
 import { cycleMonth, grainTrade, type Cycle } from './cycle';
 import { callBoards, inDisgrace, motionProblem, putMotion, runSlate, seatDirectors, slateProblem, type Motion } from './board';
@@ -421,6 +422,8 @@ export interface RailGameState {
   creditCrunch: number;
   /** The money market's strain and the state of the crops. */
   cycle?: Cycle;
+  /** The rules of a sandbox game. */
+  sandbox?: Sandbox;
   /** Capital in your hands that belongs to other men. */
   backers?: Backers;
   /** What your family or backers have already said to you. */
@@ -1079,9 +1082,19 @@ function advance(state: RailGameState): void {
   }
 }
 
+/** The last year of play, or null for a game with no end. */
+export function endYearOf(state: RailGameState): number | null {
+  return state.sandbox ? state.sandbox.endYear : getRailScenario(state.scenarioId).endYear;
+}
+
+/** The January the player came to the Street. */
+export function startYearOf(state: RailGameState): number {
+  return state.sandbox?.startYear ?? getRailScenario(state.scenarioId).startYear;
+}
+
 export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOptions): RailGameState {
   const scenario = getRailScenario(scenarioId);
-  const state: RailGameState = {
+  let state: RailGameState = {
     baronCash: Object.fromEntries(scenario.barons.map((b) => [b.id, b.cash ?? 0])),
     scenarioId,
     seed,
@@ -1154,11 +1167,26 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
   state.year = scenario.startYear;
   state.month = 1;
   state.rngState = rng.state;
+  const sb = opts?.sandbox;
+  if (sb) {
+    // Only a man of your own making can arrive late: a baron of history is at his desk from the first.
+    const startYear = opts?.baron ? scenario.startYear : Math.min(scenario.endYear - 1, Math.max(scenario.startYear, Math.floor(sb.startYear ?? scenario.startYear)));
+    const endYear = sb.endYear === null ? null : Math.max(startYear + 1, Math.floor(sb.endYear ?? scenario.endYear));
+    state.sandbox = { startYear, history: sb.history !== false, endYear };
+    state.news = [];
+    // The barons play the years before you arrive.
+    while (state.year < startYear) state = railStep(state, { type: 'endTurn' });
+  }
+  const late = state.year > scenario.startYear;
+  const opening = late ? `January ${state.year}. The barons have had ${state.year - scenario.startYear} years' start on you.` : `January ${scenario.startYear}. The war is ending and the railroads are worn out from carrying it.`;
   state.news = [{ kind: 'report', text: `January ${scenario.startYear}. The war is ending and the railroads are worn out from carrying it. ${scenario.railroads.length} companies work the lines between New York and Chicago. You have $${scenario.startingCash.toLocaleString('en-US')} and no railroad.` }];
   applyPlayer(state, scenario.barons, opts ?? {});
   state.difficulty = opts?.difficulty ?? 'executive';
+  if (sb?.cash !== undefined && sb.cash > 0) state.cash = Math.floor(sb.cash);
   const bg = state.player?.background ? BACKGROUNDS[state.player.background] : null;
-  if (bg) state.news = [{ kind: 'report', text: `January ${scenario.startYear}. The war is ending and the railroads are worn out from carrying it. ${scenario.railroads.length} companies work the lines between New York and Chicago. You are ${state.player!.name}, ${bg.label.toLowerCase()}, with $${Math.round(state.cash).toLocaleString('en-US')} in hand${bg.backed ? `, of which $${bg.backed.toLocaleString('en-US')} belongs to ${bg.backers}` : ''}, and no railroad.` }];
+  if (late && !bg) state.news = [{ kind: 'report', text: `${opening} ${Object.keys(state.companies).length} companies work the lines between New York and Chicago. You have $${Math.round(state.cash).toLocaleString('en-US')} and no railroad.` }];
+  else if (sb?.cash && !bg && !state.playingAs) state.news = [{ kind: 'report', text: `${opening} ${scenario.railroads.length} companies work the lines between New York and Chicago. You have $${Math.round(state.cash).toLocaleString('en-US')} and no railroad.` }];
+  if (bg) state.news = [{ kind: 'report', text: `${opening} ${Object.keys(state.companies).length} companies work the lines between New York and Chicago. You are ${state.player!.name === 'You' ? '' : `${state.player!.name}, `}${/^[aeiou]/i.test(bg.label) ? 'an' : 'a'} ${bg.label.toLowerCase()}, with $${Math.round(state.cash).toLocaleString('en-US')} in hand${bg.backed ? `, of which $${bg.backed.toLocaleString('en-US')} belongs to ${bg.backers}` : ''}, and no railroad.` }];
   if (state.playingAs) {
     const mine = Object.entries(state.companies).filter(([, c]) => c.controller === PLAYER).map(([id]) => scenario.railroads.find((r) => r.id === id)?.short ?? id);
     state.news = [{ kind: 'report', text: `January ${scenario.startYear}. The war is ending and the railroads are worn out from carrying it. You are ${state.player!.name}, with $${Math.round(state.cash).toLocaleString('en-US')} in ready money${mine.length ? ` and the ${mine.join(' and the ')} in your hands` : ''}. History need not go the way it did.` }];
@@ -1700,8 +1728,7 @@ function endTurn(state: RailGameState): RailGameState {
   cycleMonth(next, news);
   moveConditions(next, rng, news);
 
-  const scenario = getRailScenario(next.scenarioId);
-  if (next.shot || (!next.continued && next.year === scenario.endYear && next.month === 12)) {
+  if (next.shot || (!next.continued && next.year === endYearOf(next) && next.month === 12)) {
     next.finished = true;
   } else {
     advance(next);

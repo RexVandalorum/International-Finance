@@ -150,6 +150,10 @@ export const HELP = {
     title: 'Your fortune',
     game: 'Your own cash, shares and debts, kept apart from any railroad\'s treasury. It is the measure of your career at the end of the game.',
   },
+  sandbox: {
+    title: 'Sandbox',
+    game: 'Tick the sandbox box when starting a game to set your own rules on the same map. A man of your own making can arrive two, four or six years after the war, when the barons have had a start; the news of those years is in the Gazette when you come. You can bring any of four sums in place of your usual money, play with or without the events of history, and run to 1880, to a later year, or with no end at all.',
+  },
   backgrounds: {
     title: 'Where your money came from',
     game: 'A baron of your own making starts as an heir, an agent for other men\'s capital, a clerk who saved, a war contractor or a speculator. Each start has its own money, an advantage and a catch. Capital that belongs to backers counts against your fortune, takes its return every quarter, and is called home if you miss two payments or, for the London house, if your name gets too black. You can pay your backers off in full at any time and be your own man.',
