@@ -7,6 +7,7 @@ import {
 import { PLAYER } from '../../sim/rail/control';
 import { mergerTerms } from '../../sim/rail/merger';
 import { useMeetingCalls } from './meetingCalls';
+import { NamePicker } from './CorporateDesk';
 import type { Selection } from './selection';
 import type { Network } from '../../sim/rail/network';
 import { MONTH_NAMES, type RailAction, type RailGameState } from '../../sim/rail/railGame';
@@ -21,6 +22,7 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
   const rr = network.railroads.get(railroad)!;
   const targets = mergeTargets(game, railroad);
   const [pick, setPick] = useState('');
+  const [newName, setNewName] = useState('');
   const target = targets.includes(pick) ? pick : targets[0] ?? '';
   if (c.receivership > 0) return null;
   const seats = yourSeats(game, railroad);
@@ -64,7 +66,7 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
                 <li key={m}>
                   <div className="project-head">
                     <strong>{MOTIONS[m].label}</strong>
-                    <button className="secondary" disabled={!!why} data-tip={why ?? chanceWord(motionChance(game, railroad, m))} onClick={() => act({ type: 'boardMotion', railroad, motion: m, ...(m === 'merge' ? { target } : {}) })}>{put ? 'Voted on' : 'Move it'}</button>
+                    <button className="secondary" disabled={!!why} data-tip={why ?? chanceWord(motionChance(game, railroad, m))} onClick={() => act({ type: 'boardMotion', railroad, motion: m, ...(m === 'merge' ? { target, ...(newName.trim() && c.controller === PLAYER ? { name: newName } : {}) } : {}) })}>{put ? 'Voted on' : 'Move it'}</button>
                   </div>
                   <p className="quiet small">{MOTIONS[m].blurb} {!put && detail[m]}</p>
                   {m === 'merge' && !put && (targets.length ? (
@@ -76,6 +78,7 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
                         </select>
                       </label>
                       {onSelect && target && <p className="small"><button className="link road-link" onClick={() => onSelect({ kind: 'railroad', id: target })}>Open the {network.railroads.get(target)?.short}</button></p>}
+                      {c.controller === PLAYER && target && <NamePicker game={game} buyer={railroad} target={target} keep={rr.name} name={newName} setName={setNewName} />}
                       {terms && <p className="quiet small">{terms.ratio.toFixed(2)} {rr.short} shares for each of theirs, {terms.newShares.toLocaleString('en-US')} new shares in all. You would hold {formatPct(terms.yourStakeAfter, 0)} of the joined road. Their board: {chanceWord(mergerChance(game, railroad, target)).toLowerCase()}.</p>}
                     </>
                   ) : <p className="quiet small">No solvent road of this gauge connects with the {rr.short}.</p>)}

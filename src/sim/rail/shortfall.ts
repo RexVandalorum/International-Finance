@@ -1,0 +1,117 @@
+import { sellAssets } from './legal';
+import { LOAN_STEP, loanProblem, takeLoan } from './loans';
+import { repayFromSale } from './margin';
+import { ITEMS, sellItem, upkeep, type ItemId } from './personal';
+import { fillPrice, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
+
+// When the household bills come due and there is no cash for them. Your
+// banker first advances a year's expenses on your note, if he will lend. If
+// he will not, you must choose what to sell, and the town watches you do it:
+// a house on the market costs you standing, and shares sold to pay the
+// butcher tell the Street you are pressed. Leave the bills a month and the
+// tradesmen go to law and sell you up themselves.
+
+export interface Shortfall {
+  /** The month's bills left unpaid. */
+  due: number;
+  /** A year's household expenses, the sum worth raising. */
+  year: number;
+}
+
+/** What selling shares to pay the household knocks off their price, over the sale itself. */
+export const PRESSED_PRICE = 0.03;
+/** Standing lost when the tradesmen have to sue. */
+export const SUED_STANDING = 5;
+
+const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+
+/** Whether you own anything that would fetch money. */
+export function saleable(state: RailGameState): boolean {
+  const p = state.personal;
+  return Object.entries(state.holdings).some(([id, n]) => n > 0 && state.companies[id]) || (!!p && (Object.keys(p.owned) as ItemId[]).some((id) => ITEMS[id].resale > 0));
+}
+
+/** Before the household's month: find the money, or put the question to you. Mutates the state. */
+export function meetHousehold(state: RailGameState, news: RailNews[]): void {
+  const p = state.personal;
+  if (!p || state.finished) return;
+  const bill = upkeep(state);
+  if (state.shortfall) {
+    // You let the bills lie a month. The tradesmen sue, and the sheriff sells what he finds.
+    const owed = state.shortfall.due + bill;
+    const sold = state.cash < owed ? sellAssets(state, owed) : [];
+    state.cash -= state.shortfall.due;
+    delete state.shortfall;
+    p.standing = Math.max(0, p.standing - SUED_STANDING);
+    news.push({ kind: 'personal', text: `Your tradesmen, a month unpaid, go to law.${sold.length ? ` The sheriff sells ${sold.join(', ')} to satisfy them.` : ''} It is in every paper.` });
+    return;
+  }
+  if (bill <= 0 || state.cash >= bill) return;
+  const year = Math.ceil((bill * 12) / LOAN_STEP) * LOAN_STEP;
+  if (!loanProblem(state, year)) {
+    takeLoan(state, year);
+    news.push({ kind: 'personal', text: `Short of ready money for the household, you sign a note at your banker's for ${money(year)}, a year's expenses.` });
+    return;
+  }
+  // Nothing to sell: the bills simply run up, as they always did.
+  if (!saleable(state)) return;
+  state.shortfall = { due: bill, year: bill * 12 };
+  news.push({ kind: 'personal', text: `The household bills come to ${money(bill)} and you have not the cash. Your banker will not lend a year's expenses on what you own. Something must be sold.` });
+}
+
+export interface Sale {
+  items?: ItemId[];
+  shares?: Record<string, number>;
+}
+
+/** What a sale would bring in, before it is made. */
+export function saleProceeds(state: RailGameState, sale: Sale): number {
+  let got = 0;
+  for (const id of sale.items ?? []) if (state.personal?.owned[id]) got += ITEMS[id].cost * ITEMS[id].resale;
+  for (const [id, n] of Object.entries(sale.shares ?? {})) {
+    const c = state.companies[id];
+    const lot = Math.min(Math.floor(n), state.holdings[id] ?? 0);
+    if (c && lot > 0) got += sellProceeds(c, lot);
+  }
+  return got;
+}
+
+export function coverProblem(state: RailGameState, sale: Sale): string | null {
+  const s = state.shortfall;
+  if (!s) return 'No bills are waiting.';
+  if (state.cash + saleProceeds(state, sale) < s.due) return `That would not meet the ${money(s.due)} that is due.`;
+  return null;
+}
+
+/** Sell what you chose and pay the bills. Mutates the state; the caller checks coverProblem first. */
+export function coverShortfall(state: RailGameState, sale: Sale, news: RailNews[]): void {
+  const s = state.shortfall!;
+  const p = state.personal;
+  const { network } = worldOf(state);
+  const goods: string[] = [];
+  for (const id of sale.items ?? []) {
+    if (!p?.owned[id] || ITEMS[id].resale <= 0) continue;
+    sellItem(state, id);
+    goods.push(ITEMS[id].label.replace(/^(A|An) /, 'the ').toLowerCase());
+  }
+  const roads: string[] = [];
+  for (const [id, n] of Object.entries(sale.shares ?? {})) {
+    const c = state.companies[id];
+    const held = state.holdings[id] ?? 0;
+    const lot = Math.min(Math.floor(n), held);
+    if (!c || lot <= 0) continue;
+    state.cash += repayFromSale(state, sellProceeds(c, lot));
+    // The Street knows why you are selling, and marks the shares down for it.
+    c.price = Math.max(2, Math.round(fillPrice(c, lot, 'sell') * (1 - PRESSED_PRICE) * 8) / 8);
+    state.holdings[id] = held - lot;
+    if (state.holdings[id] === 0) delete state.holdings[id];
+    roads.push(network.railroads.get(id)?.short ?? id);
+  }
+  state.cash -= s.due;
+  delete state.shortfall;
+  if (goods.length) news.push({ kind: 'personal', text: `To meet the household bills you sell ${goods.join(', ')}. Society notices, and says so.` });
+  if (roads.length) {
+    if (p) p.standing = Math.max(0, p.standing - 1);
+    news.push({ kind: 'market', text: `The Street hears you are selling ${roads.join(', ')} shares to pay your household bills. Investors mark them down, and your rivals take note that you are pressed.` });
+  }
+}

@@ -252,7 +252,7 @@ export function motionProblem(state: RailGameState, id: string, motion: Motion, 
 }
 
 /** Lay a motion before the board. Mutates the state; the caller checks motionProblem first. */
-export function putMotion(state: RailGameState, id: string, motion: Motion, target: string | undefined, news: RailNews[]): void {
+export function putMotion(state: RailGameState, id: string, motion: Motion, target: string | undefined, news: RailNews[], name?: string): void {
   const { network, scenario } = worldOf(state);
   const c = state.companies[id]!;
   const rr = network.railroads.get(id)!;
@@ -308,7 +308,7 @@ export function putMotion(state: RailGameState, id: string, motion: Motion, targ
       news.push({ kind: 'control', railroad: id, text: `The board of ${the} ${rr.short} offers ${terms.ratio.toFixed(2)} of its shares for each share of the ${z.name}. The ${z.short} board ${t.controller === BOARD ? 'declines the offer' : 'will not hear of it'}.` });
       return;
     }
-    absorb(state, id, target!, 'shares', news);
+    absorb(state, id, target!, 'shares', news, name);
     // Men who sat on the old board come over with their shares.
     const cc = state.companies[id]!;
     if (cc.controller !== PLAYER && (state.holdings[id] ?? 0) > cc.shares / 2) cc.controller = PLAYER;

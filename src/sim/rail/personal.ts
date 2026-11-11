@@ -209,15 +209,8 @@ export function personalMonth(state: RailGameState, rng: Rng, news: RailNews[]):
   const p = state.personal;
   if (!p) return;
   const bill = upkeep(state);
-  if (bill > 0 && state.cash < bill) {
-    // Sell the dearest thing that will fetch something.
-    const sell = (Object.keys(p.owned) as ItemId[]).filter((id) => ITEMS[id].resale > 0).sort((a, b) => ITEMS[b].upkeep - ITEMS[a].upkeep)[0];
-    if (sell) {
-      sellItem(state, sell);
-      news.push({ kind: 'personal', text: `Short of cash for the household, you sell ${ITEMS[sell].label.toLowerCase().replace(/^an? /, 'your ')}. Society notices.` });
-    }
-  }
-  state.cash -= bill;
+  // Bills you have not the cash for wait on your choice of what to sell.
+  if (!state.shortfall) state.cash -= bill;
   p.standing += (standingTarget(state) - p.standing) * 0.08;
   if (p.spouse && p.children.length < 8 && rng.chance(0.025)) {
     const son = rng.chance(0.5);

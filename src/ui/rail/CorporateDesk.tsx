@@ -3,7 +3,7 @@ import { Help } from './Icons';
 import { SHELL_MARKUPS } from '../../sim/rail/building';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import { GAUGE_NAME, REGAUGE_MONTHS, regaugeProblem, regaugeQuote } from '../../sim/rail/gauge';
-import { MERGER_PREMIUM, mergerProblem, mergerTerms, type MergerPayment } from '../../sim/rail/merger';
+import { MERGER_PREMIUM, mergerProblem, mergerTerms, type MergerPayment, mergerNames, nameProblem, shortName } from '../../sim/rail/merger';
 import { routeMiles, type Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { shellActive } from '../../sim/rail/shell';
@@ -85,6 +85,7 @@ export function MergerDesk({ network, game, railroad, act }: { network: Network;
   const others = controlledBy(game, PLAYER).filter((id) => id !== railroad && game.companies[id]!.receivership === 0);
   const [target, setTarget] = useState(() => others.find((id) => !mergerProblem(game, railroad, id, 'shares')) ?? others[0] ?? '');
   const [payment, setPayment] = useState<MergerPayment>('shares');
+  const [name, setName] = useState('');
   const rr = network.railroads.get(railroad)!;
   const pick = others.includes(target) ? target : others[0] ?? '';
   if (!pick) return <p className="quiet small">You run no other road for the {rr.short} to buy. Win control of another and you can fold it into this one.</p>;
@@ -94,6 +95,7 @@ export function MergerDesk({ network, game, railroad, act }: { network: Network;
   const b = game.companies[railroad]!;
   const t = game.companies[pick]!;
   const mineBefore = (game.holdings[railroad] ?? 0) / b.shares;
+  const nameWhy = name.trim() ? nameProblem(game, railroad, name) : null;
   return (
     <div className="works">
       <h3>Buy a Road<Help topic="merger" /></h3>
@@ -132,10 +134,33 @@ export function MergerDesk({ network, game, railroad, act }: { network: Network;
         </tbody>
       </table>
       {payment === 'shares' && terms.yourStakeAfter < 0.5 && mineBefore >= 0.5 && <p className="down small">You would no longer hold a majority of the {rr.short}.</p>}
+      <NamePicker game={game} buyer={railroad} target={pick} keep={rr.name} name={name} setName={setName} />
       <div className="pool-actions">
-        <button className="primary" disabled={!!problem} title={problem ?? undefined} onClick={() => act({ type: 'absorb', buyer: railroad, target: pick, payment })}>Buy the {z.short}</button>
+        <button className="primary" disabled={!!problem || !!nameWhy} title={problem ?? nameWhy ?? undefined} onClick={() => { act({ type: 'absorb', buyer: railroad, target: pick, payment, ...(name.trim() ? { name } : {}) }); setName(''); }}>Buy the {z.short}</button>
       </div>
       {problem && <p className="quiet small">{problem}</p>}
     </div>
+  );
+}
+
+/** The joined road keeps its name, takes one of up to three made from the two, or one of your own. */
+export function NamePicker({ game, buyer, target, keep, name, setName }: { game: RailGameState; buyer: string; target: string; keep: string; name: string; setName: (n: string) => void }) {
+  const ideas = mergerNames(game, buyer, target);
+  const own = !!name.trim() && !ideas.includes(name);
+  const why = name.trim() ? nameProblem(game, buyer, name) : null;
+  return (
+    <fieldset className="name-picker">
+      <legend>The joined road's name</legend>
+      <label className="check small"><input type="radio" name={`name-${buyer}`} checked={!name.trim()} onChange={() => setName('')} /> Keep {keep}</label>
+      {ideas.map((n) => (
+        <label key={n} className="check small"><input type="radio" name={`name-${buyer}`} checked={name === n} onChange={() => setName(n)} /> {n}</label>
+      ))}
+      <label className="check small own-name">
+        <input type="radio" name={`name-${buyer}`} checked={own} onChange={() => setName(own ? name : ' ')} />
+        <span>A name of your own</span>
+        <input type="text" maxLength={60} value={own ? name : ''} placeholder="Atlantic and Great Western Railroad" onFocus={() => { if (!own) setName(' '); }} onChange={(e) => setName(e.target.value || ' ')} />
+      </label>
+      {name.trim() && <p className={`small ${why ? 'down' : 'quiet'}`}>{why ?? `On the map and the tape it will read "${shortName(name)}".`}</p>}
+    </fieldset>
   );
 }

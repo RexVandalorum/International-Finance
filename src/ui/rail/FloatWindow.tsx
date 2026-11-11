@@ -20,9 +20,16 @@ function load(): Place | null {
   }
 }
 
-export function FloatWindow({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+/** The last wake any window answered, so a new window knows whether it was asked for. */
+let seenWake = 0;
+
+export function FloatWindow({ title, onClose, children, wake = 0 }: { title: string; onClose: () => void; children: ReactNode; /** Changes whenever something asks to see the window, which unrolls it. */ wake?: number }) {
   const box = useRef<HTMLElement>(null);
-  const [place, setPlace] = useState<Place>(() => load() ?? { x: -1, y: 12, min: false });
+  // A window opened by a click on a name opens unrolled, however the last one was left.
+  const [place, setPlace] = useState<Place>(() => {
+    const p = load() ?? { x: -1, y: 12, min: false };
+    return wake !== seenWake ? { ...p, min: false } : p;
+  });
   const drag = useRef<{ dx: number; dy: number } | null>(null);
 
   /** Keep the title bar where it can be reached, whatever the screen or the stage has become. */
@@ -42,6 +49,13 @@ export function FloatWindow({ title, onClose, children }: { title: string; onClo
     window.addEventListener('resize', again);
     return () => window.removeEventListener('resize', again);
   }, []);
+  const woken = useRef(wake);
+  useEffect(() => {
+    seenWake = wake;
+    if (woken.current === wake) return;
+    woken.current = wake;
+    setPlace((p) => (p.min ? { ...p, min: false } : p));
+  }, [wake]);
   useEffect(() => {
     try {
       localStorage.setItem(KEY, JSON.stringify(place));

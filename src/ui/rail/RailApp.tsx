@@ -24,6 +24,9 @@ import { charterOddsPenalty, loyaltyPenalty, notorietyPremium, notorietyWord } f
 import { baronActive, baronActivity } from '../../sim/rail/rivals';
 import { ShareList } from './ShareList';
 import { HirePrompt } from './HirePrompt';
+import type { Speed } from './Clock';
+import { PressPanel } from './PressPanel';
+import { ShortfallModal } from './ShortfallModal';
 import { MeetingModal } from './MeetingModal';
 import { useMeetingCalls } from './meetingCalls';
 import { boardOpen } from '../../sim/rail/board';
@@ -44,14 +47,47 @@ const VIEW_KEY = 'international-finance:rail:drawer';
 /** The network as the game opens: its cities and barons don't change. */
 const { network: baseNetwork } = networkFor(SCENARIO_ID);
 
-const DRAWERS: { id: Drawer; label: string }[] = [
-  { id: 'gazette', label: 'Gazette' },
-  { id: 'railroads', label: 'Railroads' },
-  { id: 'construction', label: 'Construction' },
-  { id: 'politics', label: 'Politics' },
-  { id: 'markets', label: 'Markets' },
-  { id: 'personal', label: 'Private life' },
+const DRAWERS: { id: Drawer; label: string; key: string }[] = [
+  { id: 'gazette', label: 'Gazette', key: 'g' },
+  { id: 'railroads', label: 'Railroads', key: 'r' },
+  { id: 'construction', label: 'Construction', key: 'c' },
+  { id: 'politics', label: 'Politics', key: 'p' },
+  { id: 'markets', label: 'Markets', key: 'm' },
+  { id: 'personal', label: 'Private life', key: 'l' },
 ];
+
+/** The keys, as the list of them shows. */
+const SHORTCUTS: [string, string][] = [
+  ['Space', 'Stop or start the clock'],
+  ['1  2  3', 'Slow, fast, fastest'],
+  ['E', 'End the month'],
+  ['G', 'Gazette'],
+  ['R', 'Railroads'],
+  ['C', 'Construction'],
+  ['P', 'Politics'],
+  ['M', 'Markets'],
+  ['L', 'Private life'],
+  ['Q', 'The report'],
+  ['W', 'Roll the open window up or down'],
+  ['T', 'Terrain on or off'],
+  ['Esc', 'Close the report, this list or the open window'],
+  ['?', 'This list'],
+];
+
+function Shortcuts({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="modal-back" role="presentation" onClick={onClose}>
+      <div className="modal shortcuts" role="dialog" aria-modal="true" aria-labelledby="keys-title" onClick={(e) => e.stopPropagation()}>
+        <h2 id="keys-title">Keyboard Shortcuts</h2>
+        <dl>
+          {SHORTCUTS.map(([k, what]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{what}</dd></div>)}
+        </dl>
+        <p className="quiet small">The keys do nothing while you are typing in a box.</p>
+        <div className="modal-actions"><button className="primary" onClick={onClose}>Close</button></div>
+      </div>
+    </div>
+  );
+}
 
 function loadSave(): RailGameState | null {
   try {
@@ -199,7 +235,29 @@ export function RailApp() {
   const myMiles = controlledBy(game, PLAYER).reduce((s, id) => s + routeMiles(network.railroads.get(id)!), 0);
   const start = game.worthHistory[0] ?? scenario.startingCash;
   const bubble = (d: Drawer) => (drawer !== d && seen[d] !== turn ? alertCount(arrived(game.news, clock.day), d, alertPrefs) : 0);
-  const select = (s: Selection) => setSelection(s);
+  // A name clicked anywhere opens its window, and unrolls the window if it was rolled up.
+  const [wake, setWake] = useState(0);
+  const select = (s: Selection) => {
+    setSelection(s);
+    if (s) setWake((n) => n + 1);
+  };
+  // The share list may cover the whole screen, and stop the clock while it does.
+  const [cover, setCover] = useState(false);
+  const stoppedFor = useRef<Speed | null>(null);
+  const onCover = (on: boolean, pause: boolean) => {
+    setCover(on);
+    if (on && pause) {
+      if (clock.speed) {
+        stoppedFor.current = clock.speed;
+        clock.pause();
+      }
+    } else if (stoppedFor.current) {
+      clock.play(stoppedFor.current);
+      stoppedFor.current = null;
+    }
+  };
+  const [keys, setKeys] = useState(false);
+  const [billsLater, setBillsLater] = useState(-1);
   const [bios, setBios] = useState(false);
   /** The summing up, shown once when the scenario ends and again on request. */
   const [endShown, setEndShown] = useState<number | null>(null);
@@ -233,8 +291,54 @@ export function RailApp() {
     else select(s);
   };
 
+  // Keys for the drawers and the buttons used most. The clock keeps its own: space and 1 to 3.
+  const keyed = useRef<(e: KeyboardEvent) => void>(() => {});
+  keyed.current = (e) => {
+    const t = e.target;
+    if (t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(t.tagName))) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    const k = e.key.toLowerCase();
+    if (k === 'escape') {
+      if (keys) setKeys(false);
+      else if (report) setReport(false);
+      else if (selection) setSelection(null);
+      else return;
+      e.preventDefault();
+      return;
+    }
+    if (k === '?' || (k === '/' && e.shiftKey)) {
+      setKeys((v) => !v);
+      e.preventDefault();
+      return;
+    }
+    // A dialog that wants an answer takes no other keys.
+    if (setup || ending || meeting || staffing || keys || (game.shortfall && billsLater !== turn)) return;
+    if (k === 'q' && !game.finished) {
+      if (!report) clock.pause();
+      setReport(!report);
+    } else if (report) {
+      return;
+    } else if (k === 'e' && !game.finished) {
+      endMonth();
+    } else if (k === 't') {
+      setTerrainColor((v) => !v);
+    } else if (k === 'w' && selection) {
+      document.querySelector<HTMLButtonElement>('.float-bar button')?.click();
+    } else {
+      const d = DRAWERS.find((x) => x.key === k);
+      if (!d) return;
+      setDrawer(d.id);
+    }
+    e.preventDefault();
+  };
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => keyed.current(e);
+    window.addEventListener('keydown', down);
+    return () => window.removeEventListener('keydown', down);
+  }, []);
+
   const content: Record<Drawer, () => ReactNode> = {
-    railroads: () => <ShareList network={network} game={game} act={act} selection={selection} onSelect={select} />,
+    railroads: () => <ShareList network={network} game={game} act={act} selection={selection} onSelect={select} onCover={onCover} />,
     construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} pick={pick} setPick={setPick} />,
     politics: () => <PoliticsDrawer network={network} game={game} act={act} controllers={controllers} onSelect={select} form={lobbyForm} setForm={setLobbyForm} picking={lobbyPicking} onPickMap={() => setLobbyPicking(!lobbyPicking)} />,
     markets: () => (
@@ -288,13 +392,14 @@ export function RailApp() {
         {DRAWERS.map((d) => {
           const n = bubble(d.id);
           return (
-            <button key={d.id} className={drawer === d.id ? 'active' : ''} aria-pressed={drawer === d.id} onClick={() => setDrawer(drawer === d.id && narrow() ? null : d.id)}>
+            <button key={d.id} className={drawer === d.id ? 'active' : ''} aria-pressed={drawer === d.id} aria-keyshortcuts={d.key} onClick={() => setDrawer(drawer === d.id && narrow() ? null : d.id)}>
               {d.label}
               {n > 0 && <span className="badge-count" aria-label={`${n} new`}>{n}</span>}
             </button>
           );
         })}
       </nav>
+      <button className="keys-open" aria-label="Keyboard shortcuts" data-tip="Keyboard shortcuts (?)" onClick={() => setKeys(true)}>Keys</button>
       {!game.finished && <button className="report-open" onClick={() => { clock.pause(); setReport(true); }} data-tip="Your own account and each road you run, over the last period">{REPORT_LABEL[reportEvery]} report</button>}
       </div>
       {report && !setup && !ending && <ReportModal game={game} every={reportEvery} setEvery={setReportEvery} onClose={() => setReport(false)} onSelect={select} />}
@@ -312,12 +417,16 @@ export function RailApp() {
       {meeting && !setup && !ending && (
         <MeetingModal key={meeting} network={network} game={game} railroad={meeting} act={act} onSelect={select} waiting={meetings.filter((id) => id !== meeting && boardOpen(game, id)).length} onDone={() => setMeetings((q) => q.filter((id) => id !== meeting))} />
       )}
+      {game.shortfall && billsLater !== turn && !report && !meeting && !staffing && !setup && !ending && (
+        <ShortfallModal network={network} game={game} act={act} onLater={() => setBillsLater(turn)} />
+      )}
+      {keys && <Shortcuts onClose={() => setKeys(false)} />}
       {staffing && !report && (
         <HirePrompt key={staffing} game={game} railroad={staffing} name={network.railroads.get(staffing)!.name} act={act} onDone={() => setToStaff((q) => q.filter((s) => s.id !== staffing))} />
       )}
 
       <div
-        className={`stage${drawer ? ' with-drawer' : ''}${drawer === 'railroads' ? ' wide-drawer' : ''}`}
+        className={`stage${drawer ? ' with-drawer' : ''}${drawer === 'railroads' ? ' wide-drawer' : ''}${cover && drawer === 'railroads' ? ' cover-drawer' : ''}`}
         style={{ '--drawer-w': `${drawerW}px`, '--wide-w': `${wideW}px` } as CSSProperties}
       >
 
@@ -376,7 +485,7 @@ export function RailApp() {
         </main>
 
         {showDetail && (
-          <FloatWindow title={selectionTitle(network, selection)} onClose={() => setSelection(null)}>
+          <FloatWindow title={selectionTitle(network, selection)} onClose={() => setSelection(null)} wake={wake}>
             <RailDetail network={network} game={game} selection={selection} onSelect={select} act={act} goTo={(d, r, tab) => { if (d === 'construction') setPick({ ...NO_PICK, road: r, tab: tab ?? 'track' }); setDrawer(d); }} />
           </FloatWindow>
         )}
@@ -423,6 +532,7 @@ function PoliticsDrawer({ network, game, act, controllers, onSelect, form, setFo
       <LobbyPanel network={network} game={game} act={act} form={form} setForm={setForm} picking={picking} onPickMap={onPickMap} />
       <LegislaturesPanel game={game} act={act} />
       <PoolsPanel network={network} game={game} act={act} onSelect={onSelect} />
+      <PressPanel network={network} game={game} act={act} onSelect={onSelect} />
       <section className="panel">
         <h2>The Barons<Help topic="barons" /></h2>
         <ul className="plain barons">
