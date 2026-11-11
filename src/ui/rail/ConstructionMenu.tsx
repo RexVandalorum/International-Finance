@@ -124,7 +124,7 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
         <section className="panel construction">
           <div className="panel-head">
             <h2>Construction<Help topic="construction" /></h2>
-            <button className="link small" onClick={() => onSelect({ kind: 'railroad', id: road })}>Open the road</button>
+            <button className="link small road-link" data-tip="Open this railroad's window" onClick={() => onSelect({ kind: 'railroad', id: road })}>{network.railroads.get(road)?.name ?? 'Open the road'}</button>
           </div>
           <label className="road-pick">Railroad
             <select value={road} onChange={(e) => setPick({ ...pick, road: e.target.value, from: '', to: '', city: '' })}>

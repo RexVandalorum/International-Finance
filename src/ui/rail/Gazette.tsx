@@ -4,6 +4,8 @@ import { PLAYER } from '../../sim/rail/control';
 import { MONTH_NAMES, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import type { Network } from '../../sim/rail/network';
 import { formatDate } from '../format';
+import { RoadText } from './RoadText';
+import type { Selection } from './selection';
 
 // The Gazette is the log of the game: everything any road or baron does, a
 // day at a time. The month's news is settled all at once but comes over the
@@ -115,7 +117,7 @@ export function GazetteOptions({ prefs, setPrefs, bubble, setBubble }: {
 }
 
 /** The log: this month so far, then the months before it. */
-export function Gazette({ game, network, day, prefs }: { game: RailGameState; network: Network; day: number; prefs: GazettePrefs }) {
+export function Gazette({ game, network, day, prefs, onSelect }: { game: RailGameState; network: Network; day: number; prefs: GazettePrefs; onSelect?: (s: Selection) => void }) {
   const [side, setSide] = useState<'all' | Side>('all');
   const keep = (n: RailNews) => shown(n, prefs, game, network) && (side === 'all' || sideOf(n, game, network) === side);
   const months = [
@@ -147,7 +149,7 @@ export function Gazette({ game, network, day, prefs }: { game: RailGameState; ne
                     {n.day ? <time>{n.day} {MONTH_NAMES[m.month - 1]!.slice(0, 3)}</time> : null}
                     {NEWS_LABEL[n.kind]}
                   </span>
-                  <span className="news-text">{n.text}</span>
+                  <span className="news-text"><RoadText text={n.text} network={network} onSelect={onSelect} /></span>
                 </li>
               ))}
             </ol>

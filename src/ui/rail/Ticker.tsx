@@ -6,6 +6,8 @@ import type { Network } from '../../sim/rail/network';
 import { navigationOpen, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { urgentNews } from './Clock';
 import { arrived, NEWS_LABEL, sideOf } from './Gazette';
+import { RoadText } from './RoadText';
+import type { Selection } from './selection';
 
 // The tape across the top of the screen. One item at a time slides in from
 // the right, stops long enough to be read, and slides out. News comes first,
@@ -30,7 +32,22 @@ export const TICKER_TOPICS: { id: TickerTopic; label: string; group: 'News' | 'P
 export interface TickerPrefs {
   on: boolean;
   topics: TickerTopic[];
+  /** Colours of the tape and its lettering; the usual ink and paper when missing. */
+  bg?: string;
+  fg?: string;
 }
+
+/** Ready-made colours for the tape. */
+export const TICKER_COLORS: { label: string; bg: string; fg: string }[] = [
+  { label: 'Ink', bg: '#241c14', fg: '#f3ead8' },
+  { label: 'Ticker paper', bg: '#f6f0df', fg: '#241c14' },
+  { label: 'Green baize', bg: '#1f3d2b', fg: '#f1e7c6' },
+  { label: 'Oxblood', bg: '#5a1616', fg: '#f6e3c8' },
+  { label: 'Slate', bg: '#27323a', fg: '#e6edf0' },
+  { label: 'Gaslight', bg: '#14110c', fg: '#f2c94c' },
+];
+
+const HEX = /^#[0-9a-f]{6}$/i;
 
 const KEY = 'international-finance:rail:ticker';
 const DEFAULT: TickerPrefs = { on: true, topics: ['yours', 'big', 'barons', 'personal', 'held', 'market'] };
@@ -39,7 +56,7 @@ function load(): TickerPrefs {
   try {
     const p = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<TickerPrefs> | null;
     if (!p) return DEFAULT;
-    return { on: p.on !== false, topics: (p.topics ?? DEFAULT.topics).filter((t) => TICKER_TOPICS.some((x) => x.id === t)) };
+    return { on: p.on !== false, topics: (p.topics ?? DEFAULT.topics).filter((t) => TICKER_TOPICS.some((x) => x.id === t)), ...(p.bg && HEX.test(p.bg) ? { bg: p.bg } : {}), ...(p.fg && HEX.test(p.fg) ? { fg: p.fg } : {}) };
   } catch {
     return DEFAULT;
   }
@@ -122,7 +139,7 @@ function marketItems(game: RailGameState, topics: TickerTopic[]): Item[] {
 /** How long one item is on the tape, in seconds: longer for longer news. */
 const passSeconds = (text: string) => Math.min(13, 5 + text.length / 28);
 
-export function Ticker({ game, network, day, prefs, setPrefs }: { game: RailGameState; network: Network; day: number; prefs: TickerPrefs; setPrefs: (p: TickerPrefs) => void }) {
+export function Ticker({ game, network, day, prefs, setPrefs, onSelect }: { game: RailGameState; network: Network; day: number; prefs: TickerPrefs; setPrefs: (p: TickerPrefs) => void; onSelect?: (s: Selection) => void }) {
   const turn = game.worthHistory.length;
   const news = useMemo(() => {
     const out: Item[] = [];
@@ -165,14 +182,14 @@ export function Ticker({ game, network, day, prefs, setPrefs }: { game: RailGame
   const [open, setOpen] = useState(false);
   const toggle = (t: TickerTopic, on: boolean) => setPrefs({ ...prefs, topics: on ? [...new Set([...prefs.topics, t])] : prefs.topics.filter((x) => x !== t) });
   return (
-    <div className={`ticker${prefs.on ? '' : ' off'}`} role="region" aria-label="Ticker">
+    <div className={`ticker${prefs.on ? '' : ' off'}`} role="region" aria-label="Ticker" style={{ ...(prefs.bg ? { '--ticker-bg': prefs.bg } : {}), ...(prefs.fg ? { '--ticker-fg': prefs.fg } : {}) } as CSSProperties}>
       <span className="ticker-cap" aria-hidden="true">The Tape</span>
       <div className="ticker-window" ref={win}>
         {prefs.on && now && (
           <p key={pass} ref={item} className={`ticker-item${now.tone ? ` ${now.tone}` : ''}`} onAnimationEnd={next}
             style={{ animationDuration: `${passSeconds(now.text)}s`, '--from': `${run.from}px`, '--over': `${-run.over}px`, '--out': `${-run.out}px` } as CSSProperties}>
             <span className="ticker-label">{now.label}</span>
-            <span className="ticker-text">{now.text}</span>
+            <span className="ticker-text"><RoadText text={now.text} network={network} onSelect={onSelect} /></span>
           </p>
         )}
         {prefs.on && !now && <p className="ticker-idle">Nothing over the wire.</p>}
@@ -189,6 +206,17 @@ export function Ticker({ game, network, day, prefs, setPrefs }: { game: RailGame
               ))}
             </fieldset>
           ))}
+          <fieldset>
+            <legend>Colours</legend>
+            <div className="ticker-swatches" role="group" aria-label="Ready-made colours">
+              {TICKER_COLORS.map((c) => (
+                <button key={c.label} type="button" className="ticker-swatch" aria-label={c.label} data-tip={c.label} aria-pressed={(prefs.bg ?? TICKER_COLORS[0]!.bg) === c.bg && (prefs.fg ?? TICKER_COLORS[0]!.fg) === c.fg}
+                  style={{ background: c.bg, color: c.fg }} onClick={() => setPrefs({ ...prefs, bg: c.bg, fg: c.fg })}>Aa</button>
+              ))}
+            </div>
+            <label className="ticker-color">Background <input type="color" value={prefs.bg ?? TICKER_COLORS[0]!.bg} onChange={(e) => setPrefs({ ...prefs, bg: e.target.value })} /></label>
+            <label className="ticker-color">Lettering <input type="color" value={prefs.fg ?? TICKER_COLORS[0]!.fg} onChange={(e) => setPrefs({ ...prefs, fg: e.target.value })} /></label>
+          </fieldset>
           <button type="button" className="link small" onClick={() => setOpen(false)}>Done</button>
         </div>
       )}

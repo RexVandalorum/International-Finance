@@ -24,6 +24,7 @@ import { charterOddsPenalty, loyaltyPenalty, notorietyPremium, notorietyWord } f
 import { baronActive, baronActivity } from '../../sim/rail/rivals';
 import { ShareList } from './ShareList';
 import { HirePrompt } from './HirePrompt';
+import { RoadText } from './RoadText';
 import { Biographies, GameMenu } from './GameMenu';
 import { NewGame } from './NewGame';
 import { EndGame } from './EndGame';
@@ -172,8 +173,8 @@ export function RailApp() {
   // waits for the day the news of it comes in, unless the clock is stopped and that day would never come.
   const newsDay = (id: string) => {
     const rr = network.railroads.get(id);
-    const n = game.news.find((x) => x.kind === 'control' && (x.railroad === id || (!!rr && (x.text.includes(rr.name) || x.text.includes(rr.short)))));
-    return n?.day ?? 1;
+    const days = game.news.filter((x) => x.kind === 'control' && (x.railroad === id || (!!rr && (x.text.includes(rr.name) || x.text.includes(rr.short))))).map((x) => x.day ?? 1);
+    return days.length ? Math.min(...days) : 1;
   };
   const staffing = toStaff.find((s) => game.companies[s.id]?.controller === PLAYER && (!s.settled || clock.speed === 0 || newsDay(s.id) <= clock.day))?.id;
   useEffect(() => {
@@ -225,14 +226,14 @@ export function RailApp() {
       } />
     ),
     personal: () => <PersonalPanel network={network} game={game} act={act} />,
-    gazette: () => <Gazette game={game} network={network} day={clock.day} prefs={gazettePrefs} />,
+    gazette: () => <Gazette game={game} network={network} day={clock.day} prefs={gazettePrefs} onSelect={select} />,
   };
 
   const showDetail = !!selection && !(selection.kind === 'railroad' && !network.railroads.has(selection.id));
   return (
     <div className="desk map-first">
       <TooltipLayer />
-      <Ticker game={game} network={network} day={clock.day} prefs={tickerPrefs} setPrefs={setTickerPrefs} />
+      <Ticker game={game} network={network} day={clock.day} prefs={tickerPrefs} setPrefs={setTickerPrefs} onSelect={select} />
       <header className="topbar">
         <GameMenu game={game} onNew={() => setSetup('menu')} onLoad={replaceGame} onBiographies={() => setBios(true)} />
         <div className="brand">
@@ -316,7 +317,7 @@ export function RailApp() {
                   <button className="link" onClick={() => setFresh(null)}>Dismiss</button>
                 </div>
                 <ul className="plain">
-                  {fresh.items.map((n, i) => <li key={i}>{n.text}</li>)}
+                  {fresh.items.map((n, i) => <li key={i}><RoadText text={n.text} network={network} onSelect={select} /></li>)}
                 </ul>
               </section>
             )}
