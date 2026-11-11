@@ -10,6 +10,7 @@ import { TRAITS } from '../../sim/rail/traits';
 import { formatDollars } from '../format';
 import { Portrait } from './Portrait';
 import { DEFAULT_PORTRAIT } from '../../sim/rail/player';
+import { backersDue, backgroundOf, buyOutProblem, MISSED_LIMIT } from '../../sim/rail/backgrounds';
 
 function standingWord(s: number): string {
   if (s >= 70) return 'At the top of society';
@@ -47,6 +48,7 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
         <p className="quiet small">Standing in society makes bankers lend cheaper, legislators listen and shareholders trust you. Houses and amusements raise it; a bad name pulls it down.</p>
       </section>
 
+      <BackgroundDesk game={game} act={act} />
       <LoanDesk game={game} act={act} />
 
       <section className="panel">
@@ -115,6 +117,34 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
 }
 
 /** Borrowing on your own note, against your shares and possessions. */
+/** Where your money came from, and whom you answer to for it. */
+function BackgroundDesk({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
+  const bg = backgroundOf(game);
+  if (!bg) return null;
+  const b = game.backers;
+  const problem = buyOutProblem(game);
+  const flags = game.backgroundFlags ?? {};
+  return (
+    <section className="panel background-desk">
+      <h2>{bg.label}<Help topic="backgrounds" /></h2>
+      <p className="small">{bg.edge} <span className="down">{bg.catch}</span></p>
+      <p className="small quiet">{bg.cast}</p>
+      {bg.id === 'heir' && <p className="small">{flags.disowned ? 'The family has closed its doors to you.' : flags.cutOff ? 'The trust pays you nothing while your name is in the papers.' : 'The family trust pays you $4,000 a month.'}</p>}
+      {b ? (
+        <>
+          <dl className="facts">
+            <div><dt>Their capital in your hands</dt><dd>{formatDollars(b.capital)}</dd></div>
+            <div><dt>Due each quarter</dt><dd>{formatDollars(backersDue(game))}, at {Math.round(b.rate * 100)}% a year</dd></div>
+            <div><dt>Payments missed</dt><dd className={b.missed ? 'down' : ''}>{b.missed} of the {MISSED_LIMIT} they will bear</dd></div>
+          </dl>
+          <button className="secondary" disabled={!!problem} data-tip={problem ?? 'Return every dollar of their capital and answer to no one'} onClick={() => act({ type: 'buyOutBackers' })}>Pay them off, {formatDollars(b.capital)}</button>
+          {problem && <p className="small quiet">{problem}</p>}
+        </>
+      ) : bg.backed ? <p className="small">You have returned their capital, and answer to no one.</p> : null}
+    </section>
+  );
+}
+
 function LoanDesk({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
   const loan = personalLoan(game);
   const room = loanRoom(game);

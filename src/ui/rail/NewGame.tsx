@@ -6,6 +6,7 @@ import {
 import { routeMiles } from '../../sim/rail/network';
 import { DIFFICULTIES, DIFFICULTY_ORDER, type Difficulty } from '../../sim/rail/difficulty';
 import { BARON_TRAITS, MAX_TRAITS, TRAIT_IDS, TRAITS, type TraitId } from '../../sim/rail/traits';
+import { BACKGROUND_IDS, BACKGROUNDS, type BackgroundId } from '../../sim/rail/backgrounds';
 import type { RailScenario } from '../../sim/rail/types';
 import { formatDollars } from '../format';
 import { Portrait } from './Portrait';
@@ -38,6 +39,7 @@ export function NewGame({ scenario, onStart, onCancel }: { scenario: RailScenari
   const homes = scenario.cities.filter((c) => c.population >= 40_000).sort((a, b) => b.population - a.population);
   const [home, setHome] = useState(homes[0]?.id ?? '');
   const [traits, setTraits] = useState<TraitId[]>([]);
+  const [background, setBackground] = useState<BackgroundId>('heir');
   const [face, setFace] = useState<P>(DEFAULT_PORTRAIT);
   const toggle = (t: TraitId) => setTraits(traits.includes(t) ? traits.filter((x) => x !== t) : traits.length < MAX_TRAITS ? [...traits, t] : traits);
   const part = <K extends keyof P>(key: K, values: readonly P[K][], label: string) => (
@@ -112,6 +114,22 @@ export function NewGame({ scenario, onStart, onCancel }: { scenario: RailScenari
                 {homes.map((c) => <option key={c.id} value={c.id}>{c.name}, {c.state}</option>)}
               </select>
             </label>
+            <p className="small">Where did your money come from?</p>
+            <ul className="plain background-cards" role="radiogroup" aria-label="Background">
+              {BACKGROUND_IDS.map((id) => (
+                <li key={id}>
+                  <button type="button" role="radio" aria-checked={background === id} className={`background-card${background === id ? ' active' : ''}`} onClick={() => setBackground(id)}>
+                    <strong>{BACKGROUNDS[id].label}</strong>
+                    <span className="small quiet">{formatDollars(BACKGROUNDS[id].cash)}{BACKGROUNDS[id].backed ? ', mostly not yours' : ''}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="baron-pick small">
+              <p>{BACKGROUNDS[background].money}</p>
+              <p>{BACKGROUNDS[background].edge} <span className="down">{BACKGROUNDS[background].catch}</span></p>
+              <p className="quiet">With you from the first month: {BACKGROUNDS[background].cast.replace(/^./, (c) => c.toLowerCase())}</p>
+            </div>
             <p className="small">Pick up to {MAX_TRAITS} traits ({traits.length} chosen). Each gives something and costs something.</p>
             <ul className="plain trait-list">
               {TRAIT_IDS.map((t) => (
@@ -123,7 +141,7 @@ export function NewGame({ scenario, onStart, onCancel }: { scenario: RailScenari
                 </li>
               ))}
             </ul>
-            <p className="quiet small">You start with {formatDollars(scenario.startingCash)}, no railroad and no wife. Living in a state makes its legislature a little kinder.</p>
+            <p className="quiet small">You start with no railroad and no wife. Living in a state makes its legislature a little kinder.</p>
           </div>
         )}
         <fieldset className="difficulty">
@@ -140,7 +158,7 @@ export function NewGame({ scenario, onStart, onCancel }: { scenario: RailScenari
         </fieldset>
         <div className="modal-actions">
           {onCancel && <button className="secondary" onClick={onCancel}>Cancel</button>}
-          <button className="primary" autoFocus onClick={() => onStart(mode === 'baron' ? { baron: pick, difficulty } : { name, born, home, traits, portrait: face, difficulty })}>
+          <button className="primary" autoFocus onClick={() => onStart(mode === 'baron' ? { baron: pick, difficulty } : { name, born, home, traits, portrait: face, background, difficulty })}>
             {mode === 'baron' ? `Play as ${chosen?.name ?? 'him'}` : 'Begin'}
           </button>
         </div>

@@ -1,5 +1,6 @@
 import { legalChance } from './difficulty';
 import { darkCashTrait, darkNotorietyTrait, fadeTrait } from './traits';
+import { notorietyFloor } from './backgrounds';
 import type { Rng } from '../rng';
 import { BOARD, controllerName, PLAYER } from './control';
 import { baronActive, competitors, relativeRate } from './rivals';
@@ -242,7 +243,7 @@ export function reckoning(state: RailGameState, rng: Rng, news: RailNews[]): voi
       if (c.injunction.months === 0) delete c.injunction;
     }
   }
-  state.notoriety = Math.max(0, state.notoriety - 0.5 * fadeTrait(state));
+  state.notoriety = Math.max(Math.min(state.notoriety, notorietyFloor(state)), state.notoriety - 0.5 * fadeTrait(state));
   if (state.notoriety > 60 && rng.chance((state.notoriety - 60) / 300)) {
     const fine = Math.round(Math.max(50_000, state.cash * 0.1) * counselFactor(state));
     state.cash -= fine;

@@ -3,6 +3,7 @@ import { PLAYER } from './control';
 import type { RailGameState } from './railGame';
 import { BARON_TRAITS, MAX_TRAITS, TRAIT_IDS, type TraitId } from './traits';
 import type { Baron } from './types';
+import { applyBackground, BACKGROUND_IDS, type BackgroundId } from './backgrounds';
 
 // Who you are: one of the barons of history, taking over his roads, his
 // shares and his fortune, or a man of your own making with the traits you
@@ -70,6 +71,8 @@ export interface PlayerProfile {
   baron?: string;
   traits: TraitId[];
   portrait: Portrait;
+  /** Where your money came from, for a baron of your own making. */
+  background?: BackgroundId;
 }
 
 export interface NewGameOptions {
@@ -79,6 +82,8 @@ export interface NewGameOptions {
   born?: number;
   traits?: TraitId[];
   portrait?: Portrait;
+  /** Where your money came from. */
+  background?: BackgroundId;
   /** City you live in. */
   home?: string;
   /** How hard the game plays. */
@@ -113,4 +118,5 @@ export function applyPlayer(state: RailGameState, barons: Baron[], opts: NewGame
   const traits = [...new Set(opts.traits ?? [])].filter((t) => TRAIT_IDS.includes(t)).slice(0, MAX_TRAITS);
   state.player = { name: opts.name?.trim().slice(0, 40) || 'You', born: opts.born ?? 1830, traits, portrait: opts.portrait ?? DEFAULT_PORTRAIT };
   state.personal = { home: opts.home ?? 'new-york', standing: 0, owned: {}, children: [] };
+  if (opts.background && BACKGROUND_IDS.includes(opts.background)) applyBackground(state, opts.background);
 }

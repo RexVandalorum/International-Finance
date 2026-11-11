@@ -1,5 +1,6 @@
 import { officersMonth } from './officers';
 import { socialMonth } from './social';
+import { backersCapital, backgroundMonth, BACKGROUNDS, buyOut, buyOutProblem, tradeEdge, type Backers } from './backgrounds';
 import { cycleMonth, grainTrade, type Cycle } from './cycle';
 import { callBoards, inDisgrace, motionProblem, putMotion, runSlate, seatDirectors, slateProblem, type Motion } from './board';
 import { loanMonth, loanProblem, repayLoan, takeLoan } from './loans';
@@ -420,6 +421,10 @@ export interface RailGameState {
   creditCrunch: number;
   /** The money market's strain and the state of the crops. */
   cycle?: Cycle;
+  /** Capital in your hands that belongs to other men. */
+  backers?: Backers;
+  /** What your family or backers have already said to you. */
+  backgroundFlags?: Record<string, boolean>;
   /** Who you are. */
   player?: PlayerProfile;
   /** The baron of history you play, who no longer plays against you. */
@@ -450,6 +455,7 @@ export type RailAction =
   | { type: 'takeControl'; railroad: string }
   | { type: 'setRates'; railroad: string; index: number }
   | { type: 'takeLoan'; amount: number }
+  | { type: 'buyOutBackers' }
   | { type: 'repayLoan'; amount: number }
   | { type: 'boardSlate'; railroad: string }
   | { type: 'boardMotion'; railroad: string; motion: Motion; target?: string }
@@ -661,7 +667,7 @@ export function shortName(name: string): string {
 }
 
 export function railNetWorth(state: RailGameState): number {
-  let worth = state.cash - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) + possessionsValue(state);
+  let worth = state.cash - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) - backersCapital(state) + possessionsValue(state);
   for (const [id, n] of Object.entries(state.holdings)) worth += n * (state.companies[id]?.price ?? 0);
   return worth;
 }
@@ -1151,6 +1157,8 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
   state.news = [{ kind: 'report', text: `January ${scenario.startYear}. The war is ending and the railroads are worn out from carrying it. ${scenario.railroads.length} companies work the lines between New York and Chicago. You have $${scenario.startingCash.toLocaleString('en-US')} and no railroad.` }];
   applyPlayer(state, scenario.barons, opts ?? {});
   state.difficulty = opts?.difficulty ?? 'executive';
+  const bg = state.player?.background ? BACKGROUNDS[state.player.background] : null;
+  if (bg) state.news = [{ kind: 'report', text: `January ${scenario.startYear}. The war is ending and the railroads are worn out from carrying it. ${scenario.railroads.length} companies work the lines between New York and Chicago. You are ${state.player!.name}, ${bg.label.toLowerCase()}, with $${Math.round(state.cash).toLocaleString('en-US')} in hand${bg.backed ? `, of which $${bg.backed.toLocaleString('en-US')} belongs to ${bg.backers}` : ''}, and no railroad.` }];
   if (state.playingAs) {
     const mine = Object.entries(state.companies).filter(([, c]) => c.controller === PLAYER).map(([id]) => scenario.railroads.find((r) => r.id === id)?.short ?? id);
     state.news = [{ kind: 'report', text: `January ${scenario.startYear}. The war is ending and the railroads are worn out from carrying it. You are ${state.player!.name}, with $${Math.round(state.cash).toLocaleString('en-US')} in ready money${mine.length ? ` and the ${mine.join(' and the ')} in your hands` : ''}. History need not go the way it did.` }];
@@ -1166,7 +1174,7 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       const c = state.companies[action.railroad];
       const n = Math.floor(action.shares);
       if (!c || n <= 0 || n > publicShares(state, action.railroad)) return state;
-      const cost = buyCost(c, n);
+      const cost = buyCost(c, n) * (1 - tradeEdge(state));
       const terms = action.margin ? marginBuy(state, action.railroad, cost) : cost > state.cash ? 'short' : { cash: cost, loan: 0 };
       if (typeof terms === 'string') return state;
       const next = structuredClone(state);
@@ -1183,7 +1191,7 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       const n = Math.min(Math.floor(action.shares), held);
       if (!c || n <= 0) return state;
       const next = structuredClone(state);
-      next.cash += repayFromSale(next, sellProceeds(c, n));
+      next.cash += repayFromSale(next, sellProceeds(c, n) * (1 + tradeEdge(state)));
       next.holdings[action.railroad] = held - n;
       if (next.holdings[action.railroad] === 0) delete next.holdings[action.railroad];
       next.companies[action.railroad]!.price = Math.round(fillPrice(c, n, 'sell') * 8) / 8;
@@ -1608,6 +1616,12 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       next.rngState = rng.state;
       return next;
     }
+    case 'buyOutBackers': {
+      if (buyOutProblem(state)) return state;
+      const next = structuredClone(state);
+      buyOut(next, next.news);
+      return next;
+    }
     case 'takeLoan':
     case 'repayLoan': {
       if (action.type === 'takeLoan' ? loanProblem(state, action.amount) : !(action.amount > 0) || !(state.personalLoan ?? 0) || state.cash <= 0) return state;
@@ -1676,6 +1690,7 @@ function endTurn(state: RailGameState): RailGameState {
   loanMonth(next, news);
   personalMonth(next, rng, news);
   socialMonth(next, news);
+  backgroundMonth(next, news);
   holdMeetings(next, scenario0, news);
   seatDirectors(next, scenario0, news);
   rivalMeetings(next, worldOf(next).scenario, news);
