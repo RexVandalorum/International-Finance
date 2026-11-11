@@ -6,7 +6,7 @@ import type { Network } from '../../sim/rail/network';
 import { FloatWindow } from './FloatWindow';
 import { Help, IconButton, TooltipLayer } from './Icons';
 import { findRoute, routeMiles } from '../../sim/rail/network';
-import { MONTH_NAMES, navigationOpen, networkFor, newRailGame, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
+import { MONTH_NAMES, navigationOpen, networkFor, newRailGame, startYearOf, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { callRate } from '../../sim/rail/margin';
 import { grainWord, moneyWord } from '../../sim/rail/cycle';
 import { formatDate, formatDollars } from '../format';
@@ -24,6 +24,7 @@ import { charterOddsPenalty, loyaltyPenalty, notorietyPremium, notorietyWord } f
 import { baronActive, baronActivity } from '../../sim/rail/rivals';
 import { ShareList } from './ShareList';
 import { HirePrompt } from './HirePrompt';
+import { RoadText } from './RoadText';
 import { Biographies, GameMenu } from './GameMenu';
 import { NewGame } from './NewGame';
 import { EndGame } from './EndGame';
@@ -152,7 +153,8 @@ export function RailApp() {
   const worth = railNetWorth(game);
   const controllers: Controllers = useMemo(() => Object.fromEntries(Object.entries(game.companies).map(([id, c]) => [id, c.controller])), [game.companies]);
   // A road newly won: offer to fill its offices.
-  const [toStaff, setToStaff] = useState<string[]>([]);
+  const [toStaff, setToStaff] = useState<{ id: string; settled: boolean }[]>([]);
+  const staffTurn = useRef(turn);
   const mineNow = controlledBy(game, PLAYER).filter((id) => game.companies[id]!.receivership === 0 && !game.founded?.some((f) => f.id === id));
   const known = useRef<Set<string> | null>(null);
   useEffect(() => {
@@ -160,15 +162,21 @@ export function RailApp() {
     known.current = new Set(mineNow);
     if (!prev) return;
     const won = mineNow.filter((id) => !prev.has(id) && Object.keys(game.companies[id]!.execs ?? {}).length < 5);
-    if (won.length) setToStaff((q) => [...q, ...won.filter((id) => !q.includes(id))]);
+    // Won at the month's settlement, or just now by something you did at your desk.
+    const settled = staffTurn.current !== turn;
+    if (won.length) setToStaff((q) => [...q, ...won.filter((id) => !q.some((s) => s.id === id)).map((id) => ({ id, settled }))]);
   }, [mineNow.join(',')]);
-  // A road won at the month's settlement is offered for staffing on the day the news of it comes in.
+  useEffect(() => {
+    staffTurn.current = turn;
+  }, [turn]);
+  // A road you take at your desk is offered for staffing at once. One won at the month's settlement
+  // waits for the day the news of it comes in, unless the clock is stopped and that day would never come.
   const newsDay = (id: string) => {
     const rr = network.railroads.get(id);
-    const n = game.news.find((x) => (x.kind === 'control' || x.kind === 'rivals') && (x.railroad === id || (!!rr && (x.text.includes(rr.name) || x.text.includes(rr.short)))));
-    return n?.day ?? 1;
+    const days = game.news.filter((x) => x.kind === 'control' && (x.railroad === id || (!!rr && (x.text.includes(rr.name) || x.text.includes(rr.short))))).map((x) => x.day ?? 1);
+    return days.length ? Math.min(...days) : 1;
   };
-  const staffing = toStaff.find((id) => game.companies[id]?.controller === PLAYER && newsDay(id) <= clock.day);
+  const staffing = toStaff.find((s) => game.companies[s.id]?.controller === PLAYER && (!s.settled || clock.speed === 0 || newsDay(s.id) <= clock.day))?.id;
   useEffect(() => {
     if (staffing) clock.pause();
   }, [staffing]);
@@ -218,14 +226,14 @@ export function RailApp() {
       } />
     ),
     personal: () => <PersonalPanel network={network} game={game} act={act} />,
-    gazette: () => <Gazette game={game} network={network} day={clock.day} prefs={gazettePrefs} />,
+    gazette: () => <Gazette game={game} network={network} day={clock.day} prefs={gazettePrefs} onSelect={select} />,
   };
 
   const showDetail = !!selection && !(selection.kind === 'railroad' && !network.railroads.has(selection.id));
   return (
     <div className="desk map-first">
       <TooltipLayer />
-      <Ticker game={game} network={network} day={clock.day} prefs={tickerPrefs} setPrefs={setTickerPrefs} />
+      <Ticker game={game} network={network} day={clock.day} prefs={tickerPrefs} setPrefs={setTickerPrefs} onSelect={select} />
       <header className="topbar">
         <GameMenu game={game} onNew={() => setSetup('menu')} onLoad={replaceGame} onBiographies={() => setBios(true)} />
         <div className="brand">
@@ -283,8 +291,8 @@ export function RailApp() {
         <NewGame scenario={baseNetwork.scenario} onCancel={setup === 'menu' ? () => setSetup(null) : undefined}
           onStart={(o) => { replaceGame(newRailGame(SCENARIO_ID, Math.floor(Math.random() * 2 ** 32), o)); setSetup(null); }} />
       )}
-      {staffing && (
-        <HirePrompt key={staffing} game={game} railroad={staffing} name={network.railroads.get(staffing)!.name} act={act} onDone={() => setToStaff((q) => q.filter((id) => id !== staffing))} />
+      {staffing && !report && (
+        <HirePrompt key={staffing} game={game} railroad={staffing} name={network.railroads.get(staffing)!.name} act={act} onDone={() => setToStaff((q) => q.filter((s) => s.id !== staffing))} />
       )}
 
       <div
@@ -309,7 +317,7 @@ export function RailApp() {
                   <button className="link" onClick={() => setFresh(null)}>Dismiss</button>
                 </div>
                 <ul className="plain">
-                  {fresh.items.map((n, i) => <li key={i}>{n.text}</li>)}
+                  {fresh.items.map((n, i) => <li key={i}><RoadText text={n.text} network={network} onSelect={select} /></li>)}
                 </ul>
               </section>
             )}
@@ -434,7 +442,7 @@ function MarketsDrawer({ game, worth, routePicker }: { game: RailGameState; wort
       </section>
       <section className="panel fortune">
         <h2>Your Fortune<Help topic="fortune" /></h2>
-        <p className="quiet small">{formatDollars(worth)} now. Net worth at the end of each month since {MONTH_NAMES[0]} {worldOf(game).scenario.startYear}.</p>
+        <p className="quiet small">{formatDollars(worth)} now. Net worth at the end of each month since {MONTH_NAMES[0]} {startYearOf(game)}.</p>
         <Sparkline values={game.worthHistory} width={360} height={90} label="Your net worth by month" />
       </section>
       {routePicker}

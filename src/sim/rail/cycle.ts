@@ -1,3 +1,4 @@
+import { PLAYER } from './control';
 import { hash } from './executives';
 import type { RailGameState, RailNews } from './railGame';
 
@@ -154,7 +155,9 @@ function panic(state: RailGameState, c: Cycle, news: RailNews[]): void {
   state.trend = { economy: 0.94 - 0.1 * depth, market: 0.93 - 0.1 * depth, months: Math.round(10 + 26 * depth) };
   c.strain = 0.1;
   c.warned = -1;
-  news.push({ kind: 'event', text: `Panic in Wall Street. ${house[0]!.toUpperCase()}${house.slice(1)} cannot meet its engagements and closes its doors, and the run spreads to every house that lent on railroad paper. Call money is not to be had at any price, and the bond market is shut to all but the strongest roads.` });
+  // With the freight gone, the other roads cut wages to meet their interest, as they did in 1874.
+  for (const co of Object.values(state.companies)) if (co.controller !== PLAYER) co.wages = 'cut';
+  news.push({ kind: 'event', text: `Panic in Wall Street. ${house[0]!.toUpperCase()}${house.slice(1)} cannot meet its engagements and closes its doors, and the run spreads to every house that lent on railroad paper. Call money is not to be had at any price, the bond market is shut to all but the strongest roads, and the trunk lines cut wages by a tenth to meet their interest.` });
 }
 
 interface Shock {

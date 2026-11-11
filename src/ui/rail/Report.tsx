@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { MONTH_NAMES, type RailGameState } from '../../sim/rail/railGame';
 import { buildReport, REPORT_LABEL, REPORT_MONTHS, type ReportEvery, type RoadReport, type Sums } from '../../sim/rail/report';
 import { formatDollars } from '../format';
 import { eighths } from './Ticker';
 import type { Selection } from './selection';
+import { RoadText } from './RoadText';
+import { worldOf } from '../../sim/rail/railGame';
 
 const KEY = 'international-finance:rail:report';
 const EVERY: ReportEvery[] = ['monthly', 'quarterly', 'yearly'];
@@ -63,11 +65,11 @@ function Books({ r, period }: { r: RoadReport; period: string }) {
   );
 }
 
-function Road({ r, period, onOpen }: { r: RoadReport; period: string; onOpen: () => void }) {
+function Road({ r, period, onOpen, link }: { r: RoadReport; period: string; onOpen: () => void; link: (text: string) => ReactNode }) {
   const move = r.price - r.priceBefore;
   return (
     <section className="report-road">
-      <h3><button className="link" onClick={onOpen}>{r.name}</button> <span className="quiet small">{r.miles.toLocaleString('en-US')} miles{r.strike ? ' · the men are on strike' : ''}</span></h3>
+      <h3><button className="link road-link" data-tip="Open this railroad's window" onClick={onOpen}>{r.name}</button> <span className="quiet small">{r.miles.toLocaleString('en-US')} miles{r.strike ? ' · the men are on strike' : ''}</span></h3>
       <div className="report-cols">
         <div>
           <h4>Finances</h4>
@@ -94,7 +96,7 @@ function Road({ r, period, onOpen }: { r: RoadReport; period: string; onOpen: ()
               ))}
             </ul>
           )}
-          {r.buildingNews.length > 0 && <ul className="report-notes small">{r.buildingNews.slice(-6).map((t, i) => <li key={i}>{t}</li>)}</ul>}
+          {r.buildingNews.length > 0 && <ul className="report-notes small">{r.buildingNews.slice(-6).map((t, i) => <li key={i}>{link(t)}</li>)}</ul>}
           <h4>The Shares</h4>
           <dl className="facts">
             <div><dt>Price</dt><dd>{eighths(r.price)} <span className={move > 0 ? 'up' : move < 0 ? 'down' : 'quiet'}>{Math.abs(move) < 0.0625 ? 'unchanged' : `${move > 0 ? 'up' : 'down'} ${eighths(Math.abs(move))} (${pct(r.price, r.priceBefore)})`}</span></dd></div>
@@ -116,6 +118,8 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect }: { game
     ? `${MONTH_NAMES[r.to.month - 1]} ${r.to.year}`
     : `${MONTH_NAMES[r.from.month - 1]}${r.from.year === r.to.year ? '' : ` ${r.from.year}`} to ${MONTH_NAMES[r.to.month - 1]} ${r.to.year}`;
   const gain = r.worth - r.worthBefore;
+  const { network } = worldOf(game);
+  const link = (text: string) => <RoadText text={text} network={network} onSelect={(s) => { onSelect(s); onClose(); }} />;
   return (
     <div className="modal-back" role="dialog" aria-modal="true" aria-label={`${REPORT_LABEL[every]} report`}>
       <div className="modal report">
@@ -165,14 +169,14 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect }: { game
             <h3>Private Life</h3>
             {r.diary.length === 0 ? <p className="quiet small">Nothing worth writing down. You were at the office.</p> : (
               <ul className="report-diary">
-                {r.diary.map((d, i) => <li key={i}><time>{d.day ? `${d.day} ` : ''}{MONTH_NAMES[d.month - 1]!.slice(0, 3)}</time>{d.text}</li>)}
+                {r.diary.map((d, i) => <li key={i}><time>{d.day ? `${d.day} ` : ''}{MONTH_NAMES[d.month - 1]!.slice(0, 3)}</time>{link(d.text)}</li>)}
               </ul>
             )}
           </div>
         </section>
 
         {r.roads.length === 0 ? <p className="quiet">You run no railroad at present.</p> : r.roads.map((road) => (
-          <Road key={road.id} r={road} period={period} onOpen={() => { onSelect({ kind: 'railroad', id: road.id }); onClose(); }} />
+          <Road key={road.id} r={road} period={period} link={link} onOpen={() => { onSelect({ kind: 'railroad', id: road.id }); onClose(); }} />
         ))}
 
         <div className="modal-actions report-actions">

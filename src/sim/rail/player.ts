@@ -3,6 +3,7 @@ import { PLAYER } from './control';
 import type { RailGameState } from './railGame';
 import { BARON_TRAITS, MAX_TRAITS, TRAIT_IDS, type TraitId } from './traits';
 import type { Baron } from './types';
+import type { SandboxOptions } from './sandbox';
 import { applyBackground, BACKGROUND_IDS, type BackgroundId } from './backgrounds';
 
 // Who you are: one of the barons of history, taking over his roads, his
@@ -88,6 +89,8 @@ export interface NewGameOptions {
   home?: string;
   /** How hard the game plays. */
   difficulty?: Difficulty;
+  /** Rules of your own choosing, in place of the scenario's. */
+  sandbox?: SandboxOptions;
 }
 
 /** Barons you can play: those at work when the game opens. */

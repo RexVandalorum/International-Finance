@@ -150,6 +150,8 @@ const TIMELINE: TimelineEvent[] = [
 /** Fire this month's historical events. */
 export function timeline(state: RailGameState, news: RailNews[]): void {
   if (worldOf(state).scenario.id !== 'trunk-lines-1865') return;
+  // A sandbox may be played without the events of history.
+  if (state.sandbox && !state.sandbox.history) return;
   for (const e of TIMELINE) {
     if (e.year === state.year && e.month === state.month && !state.events.includes(e.id)) {
       state.events.push(e.id);

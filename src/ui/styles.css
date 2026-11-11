@@ -723,18 +723,18 @@ body.resizing .rail-map { pointer-events: none; }
 .loan-desk .pool-actions { margin-bottom: 6px; }
 
 /* The tape across the top */
-.ticker { position: relative; z-index: 8; display: flex; align-items: stretch; height: 30px; background: var(--ink); color: var(--paper); font-size: 0.86rem; border-bottom: 1px solid var(--ink); }
-.ticker-cap { flex: none; display: grid; place-items: center; padding: 0 12px; font-size: 0.66rem; letter-spacing: 0.18em; text-transform: uppercase; border-right: 1px solid rgba(243, 234, 216, 0.3); }
+.ticker { position: relative; z-index: 8; display: flex; align-items: stretch; height: 30px; background: var(--ticker-bg, var(--ink)); color: var(--ticker-fg, var(--paper)); font-size: 0.86rem; border-bottom: 1px solid var(--ink); }
+.ticker-cap { flex: none; display: grid; place-items: center; padding: 0 12px; font-size: 0.66rem; letter-spacing: 0.18em; text-transform: uppercase; border-right: 1px solid color-mix(in srgb, currentColor 30%, transparent); }
 .ticker-window { position: relative; flex: 1; min-width: 0; overflow: hidden; }
 .ticker-item { position: absolute; left: 10px; top: 0; margin: 0; height: 100%; display: flex; align-items: center; gap: 10px; width: max-content; white-space: nowrap; animation: ticker-pass 8s linear both; }
-.ticker-label { font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; padding: 1px 7px; border: 1px solid rgba(243, 234, 216, 0.5); border-radius: 2px; }
+.ticker-label { font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; padding: 1px 7px; border: 1px solid color-mix(in srgb, currentColor 50%, transparent); border-radius: 2px; }
 .ticker-item.hot .ticker-label { background: var(--accent); border-color: var(--accent); color: #fff; }
-.ticker-item.up .ticker-label { border-color: #9fd3a0; color: #c5ecc6; }
-.ticker-item.down .ticker-label { border-color: #f0a79b; color: #f6c8bf; }
+.ticker-item.up .ticker-label { border-color: color-mix(in srgb, #3f9a45 60%, currentColor); color: color-mix(in srgb, #3f9a45 55%, currentColor); }
+.ticker-item.down .ticker-label { border-color: color-mix(in srgb, #d2493a 60%, currentColor); color: color-mix(in srgb, #d2493a 55%, currentColor); }
 .ticker-idle { margin: 0; padding: 0 12px; line-height: 30px; opacity: 0.6; font-style: italic; }
 .ticker.off .ticker-window::after { content: 'The tape is stopped.'; position: absolute; left: 12px; line-height: 30px; opacity: 0.5; font-style: italic; }
-.ticker-gear { flex: none; width: 34px; border: 0; border-left: 1px solid rgba(243, 234, 216, 0.3); background: none; color: var(--paper); cursor: pointer; font-size: 0.95rem; }
-.ticker-gear:hover, .ticker-gear[aria-expanded='true'] { background: var(--paper); color: var(--ink); }
+.ticker-gear { flex: none; width: 34px; border: 0; border-left: 1px solid color-mix(in srgb, currentColor 30%, transparent); background: none; color: inherit; cursor: pointer; font-size: 0.95rem; }
+.ticker-gear:hover, .ticker-gear[aria-expanded='true'] { background: var(--ticker-fg, var(--paper)); color: var(--ticker-bg, var(--ink)); }
 .ticker-pop { position: absolute; right: 6px; top: 34px; z-index: 30; width: min(340px, calc(100vw - 12px)); padding: 12px 14px; display: grid; gap: 8px; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 3px; box-shadow: 0 10px 30px rgba(36, 28, 20, 0.35); }
 .ticker-pop fieldset { margin: 0; padding: 6px 0 0; border: 0; border-top: 1px solid var(--rule); display: grid; gap: 4px; }
 .ticker-pop legend { padding: 0 6px 0 0; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
@@ -787,3 +787,18 @@ body.resizing .rail-map { pointer-events: none; }
 .background-card.active { border-color: var(--ink, #2a2118); box-shadow: inset 0 0 0 1px var(--ink, #2a2118); }
 .background-desk button { margin-top: 6px; }
 @media (max-width: 640px) { .background-cards { grid-template-columns: repeat(2, 1fr); } }
+
+/* Sandbox rules */
+fieldset.sandbox { border: 0; border-top: 1px solid var(--rule); margin: 10px 0 0; padding: 8px 0 0; }
+fieldset.sandbox .desk-row { margin-top: 6px; }
+
+/* Ticker colours, and railroad names as links */
+.ticker-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.ticker-swatch { width: 38px; height: 26px; border: 1px solid var(--rule); border-radius: 3px; cursor: pointer; font: inherit; font-size: 0.8rem; }
+.ticker-swatch[aria-pressed='true'] { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ticker-color { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.86rem; }
+.ticker-color input { width: 44px; height: 24px; padding: 0; border: 1px solid var(--rule); background: none; cursor: pointer; }
+.road-link { cursor: pointer; font: inherit; }
+.ticker .road-link { color: inherit; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+.ticker .road-link:hover { color: inherit; text-decoration-color: currentColor; }
+.report-road h3 .road-link { text-decoration-color: var(--ink-soft); }

@@ -7,6 +7,7 @@ import { routeMiles } from '../../sim/rail/network';
 import { DIFFICULTIES, DIFFICULTY_ORDER, type Difficulty } from '../../sim/rail/difficulty';
 import { BARON_TRAITS, MAX_TRAITS, TRAIT_IDS, TRAITS, type TraitId } from '../../sim/rail/traits';
 import { BACKGROUND_IDS, BACKGROUNDS, type BackgroundId } from '../../sim/rail/backgrounds';
+import { LATE_ENDS, LATE_STARTS, SANDBOX_FUNDS, type SandboxOptions } from '../../sim/rail/sandbox';
 import type { RailScenario } from '../../sim/rail/types';
 import { formatDollars } from '../format';
 import { Portrait } from './Portrait';
@@ -40,6 +41,21 @@ export function NewGame({ scenario, onStart, onCancel }: { scenario: RailScenari
   const [home, setHome] = useState(homes[0]?.id ?? '');
   const [traits, setTraits] = useState<TraitId[]>([]);
   const [background, setBackground] = useState<BackgroundId>('heir');
+  const [sandbox, setSandbox] = useState(false);
+  const [arrive, setArrive] = useState(scenario.startYear);
+  const [funds, setFunds] = useState(0);
+  const [history, setHistory] = useState(true);
+  const [ends, setEnds] = useState<number | null>(scenario.endYear);
+  const [busy, setBusy] = useState(false);
+  const rules: SandboxOptions | undefined = sandbox ? { startYear: mode === 'own' ? arrive : scenario.startYear, cash: funds || undefined, history, endYear: ends } : undefined;
+  const late = sandbox && mode === 'own' && arrive > scenario.startYear;
+  const begin = () => {
+    const o: NewGameOptions = mode === 'baron' ? { baron: pick, difficulty, sandbox: rules } : { name, born, home, traits, portrait: face, background, difficulty, sandbox: rules };
+    if (!late) return onStart(o);
+    // Playing out the years before you arrive takes a few seconds, so say so first.
+    setBusy(true);
+    setTimeout(() => onStart(o), 30);
+  };
   const [face, setFace] = useState<P>(DEFAULT_PORTRAIT);
   const toggle = (t: TraitId) => setTraits(traits.includes(t) ? traits.filter((x) => x !== t) : traits.length < MAX_TRAITS ? [...traits, t] : traits);
   const part = <K extends keyof P>(key: K, values: readonly P[K][], label: string) => (
@@ -156,10 +172,45 @@ export function NewGame({ scenario, onStart, onCancel }: { scenario: RailScenari
           </div>
           <p className="quiet small">{DIFFICULTIES[difficulty].blurb}</p>
         </fieldset>
+        <fieldset className="sandbox">
+          <legend className="label">Sandbox</legend>
+          <label className="check small">
+            <input type="checkbox" checked={sandbox} onChange={(e) => setSandbox(e.target.checked)} />
+            <span>Set my own rules for this game</span>
+          </label>
+          {sandbox && (
+            <>
+              <label className="desk-row"><span>Arrive in</span>
+                <select value={mode === 'own' ? arrive : scenario.startYear} disabled={mode !== 'own'} onChange={(e) => setArrive(Number(e.target.value))}>
+                  {LATE_STARTS.map((n) => <option key={n} value={scenario.startYear + n}>January {scenario.startYear + n}{n ? `, ${n} years behind the barons` : ', with the barons'}</option>)}
+                </select>
+              </label>
+              <label className="desk-row"><span>Ready money</span>
+                <select value={funds} onChange={(e) => setFunds(Number(e.target.value))}>
+                  <option value={0}>{mode === 'baron' ? 'What he had' : 'What your background gives'}</option>
+                  {SANDBOX_FUNDS.map((n) => <option key={n} value={n}>{formatDollars(n)}</option>)}
+                </select>
+              </label>
+              <label className="desk-row"><span>History</span>
+                <select value={history ? 'on' : 'off'} onChange={(e) => setHistory(e.target.value === 'on')}>
+                  <option value="on">The panics, fires and strikes of history, on their dates</option>
+                  <option value="off">No history: only what the market and the weather bring</option>
+                </select>
+              </label>
+              <label className="desk-row"><span>Play until</span>
+                <select value={ends === null ? 'never' : String(ends)} onChange={(e) => setEnds(e.target.value === 'never' ? null : Number(e.target.value))}>
+                  {LATE_ENDS.map((n) => <option key={n} value={scenario.endYear + n}>December {scenario.endYear + n}</option>)}
+                  <option value="never">No end</option>
+                </select>
+              </label>
+              <p className="quiet small">{mode !== 'own' ? 'A baron of history is at his desk from the first; make your own man to arrive late. ' : late ? 'The barons play out the years before you arrive, which takes a few seconds. ' : ''}With history off there is no Panic of 1873, but a boom can still end in one of its own making.</p>
+            </>
+          )}
+        </fieldset>
         <div className="modal-actions">
           {onCancel && <button className="secondary" onClick={onCancel}>Cancel</button>}
-          <button className="primary" autoFocus onClick={() => onStart(mode === 'baron' ? { baron: pick, difficulty } : { name, born, home, traits, portrait: face, background, difficulty })}>
-            {mode === 'baron' ? `Play as ${chosen?.name ?? 'him'}` : 'Begin'}
+          <button className="primary" autoFocus disabled={busy} onClick={begin}>
+            {busy ? 'The barons are at work…' : mode === 'baron' ? `Play as ${chosen?.name ?? 'him'}` : 'Begin'}
           </button>
         </div>
       </div>
