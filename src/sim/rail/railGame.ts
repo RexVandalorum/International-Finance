@@ -62,7 +62,7 @@ export const SPECULATIVE_PREMIUM = 12;
 const HISTORY = 36;
 /** Each January, competition and cheaper working wear rates down and costs fall with postwar prices. */
 export const YEARLY_RATE_DRIFT = 0.97;
-export const YEARLY_COST_DRIFT = 0.98;
+export const YEARLY_COST_DRIFT = 0.978;
 
 const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865 };
 
@@ -83,6 +83,8 @@ export interface BuiltSegment {
   towns?: boolean;
   stops?: string[];
   via?: [number, number][];
+  /** When it opened, as a year with the month as a fraction. */
+  opened?: number;
 }
 
 export interface TrackUpgrade {
@@ -701,6 +703,7 @@ function operate(state: RailGameState, rng: Rng): void {
     economy: state.economy,
     noise: noise(rng),
     costLevel: state.costLevel,
+    rateLevel: Math.pow(YEARLY_RATE_DRIFT, Math.max(0, state.year - scenario.startYear)),
     costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * wageCostFactor(c) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0))])),
     delay,
     disruption: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, strikeEffect(c.strike)])),
@@ -790,7 +793,7 @@ function moveConditions(state: RailGameState, rng: Rng, news: RailNews[]): void 
   // Conditions drift back to normal, or toward a boom or slump after a big event.
   const e = state.trend?.economy ?? 1;
   const m = state.trend?.market ?? 1;
-  state.economy = Math.min(1.15, Math.max(0.8, e + 0.9 * (state.economy - e) + 0.015 * rng.gaussian()));
+  state.economy = Math.min(1.15, Math.max(0.72, e + 0.9 * (state.economy - e) + 0.015 * rng.gaussian()));
   state.market = Math.min(1.3, Math.max(0.6, m + 0.85 * (state.market - m) + 0.03 * rng.gaussian()));
   if (state.trend && --state.trend.months <= 0) state.trend = null;
   if (state.creditCrunch > 0) state.creditCrunch -= 1;
@@ -963,6 +966,7 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
         railroad: p.railroad, from: p.from, to: p.to, miles: p.miles, ...(spec.double ? { double: true } : {}), ...(spec.rail === 'steel' ? { rail: 'steel' as const } : {}),
         ...(spec.towns && !spec.stops ? { towns: true } : {}),
         ...(onTheWay.length ? { stops: onTheWay.map((x) => x.name), via: onTheWay.map((x) => x.at) } : {}),
+        opened: state.year + (state.month - 1) / 12,
       });
       townAid(state, rng, news, onTheWay, rr.short, mine);
       news.push({ kind: 'building', text: `The ${rr.name} opens its line from ${name(p.from)} to ${name(p.to)}, ${p.miles} miles. The first trains run next month.` });

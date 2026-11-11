@@ -103,9 +103,9 @@ const TIMELINE: TimelineEvent[] = [
     id: 'panic-1873', year: 1873, month: 9,
     run: (s, news) => {
       s.market *= 0.7;
-      s.economy = Math.max(0.8, s.economy - 0.06);
+      s.economy = Math.max(0.72, s.economy - 0.08);
       s.creditCrunch = 18;
-      trend(s, 0.85, 0.8, 48);
+      trend(s, 0.8, 0.8, 60);
       news.push({ kind: 'event', text: 'Panic. Jay Cooke and Company closes its doors over the Northern Pacific\'s bonds, and the Stock Exchange shuts for ten days. Banks call their loans, and the bond market is closed to all but the strongest roads.' });
     },
   },
