@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { PLAYER } from '../../sim/rail/control';
 import { callRate } from '../../sim/rail/margin';
+import { grainWord, moneyWord, PANIC_STRAIN, strain } from '../../sim/rail/cycle';
 import type { Network } from '../../sim/rail/network';
 import { navigationOpen, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { urgentNews } from './Clock';
@@ -113,8 +114,8 @@ function marketItems(game: RailGameState, topics: TickerTopic[]): Item[] {
   const mood = game.market > 1.08 ? 'buoyant' : game.market < 0.85 ? 'panicky' : game.market < 0.95 ? 'weak' : 'steady';
   return [{
     key: 'm', label: 'The Money Market',
-    text: `Call money ${Math.round(callRate(game) * 100)} per cent${game.creditCrunch > 0 ? ', and scarce at that' : ''}   ·   Trade ${trade}   ·   Shares ${mood}   ·   ${navigationOpen(game) ? 'Boats running on the lakes and canal' : 'Navigation closed by ice'}`,
-    tone: game.creditCrunch > 0 ? 'hot' : undefined,
+    text: `Call money ${Math.round(callRate(game) * 100)} per cent${game.creditCrunch > 0 ? ', and scarce at that' : `, ${moneyWord(game).toLowerCase()}`}   ·   Trade ${trade}   ·   Grain ${grainWord(game).toLowerCase()}   ·   Shares ${mood}   ·   ${navigationOpen(game) ? 'Boats running on the lakes and canal' : 'Navigation closed by ice'}`,
+    tone: game.creditCrunch > 0 || strain(game) >= PANIC_STRAIN ? 'hot' : undefined,
   }];
 }
 

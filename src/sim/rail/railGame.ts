@@ -1,5 +1,6 @@
 import { officersMonth } from './officers';
 import { socialMonth } from './social';
+import { cycleMonth, grainTrade, type Cycle } from './cycle';
 import { callBoards, inDisgrace, motionProblem, putMotion, runSlate, seatDirectors, slateProblem, type Motion } from './board';
 import { loanMonth, loanProblem, repayLoan, takeLoan } from './loans';
 import { difficultyOf, type Difficulty } from './difficulty';
@@ -252,6 +253,8 @@ export interface CompanyState {
   invested: number;
   /** Months left in the hands of a receiver; 0 when the company is solvent. */
   receivership: number;
+  /** The Street has been told this road is borrowing to meet its coupons. */
+  distress?: boolean;
   /** A company you founded during the game. */
   founded?: boolean;
   /** Months its rates have been well below the standard tariff. */
@@ -415,6 +418,8 @@ export interface RailGameState {
   trend: { economy: number; market: number; months: number } | null;
   /** Months the bond market stays shut after a panic. */
   creditCrunch: number;
+  /** The money market's strain and the state of the crops. */
+  cycle?: Cycle;
   /** Who you are. */
   player?: PlayerProfile;
   /** The baron of history you play, who no longer plays against you. */
@@ -689,6 +694,16 @@ function noise(rng: Rng): Record<Freight, number> {
   return out;
 }
 
+/** The crop sets how much grain there is to carry. */
+function grainNoise(n: Record<Freight, number>, grain: number): Record<Freight, number> {
+  return grain === 1 ? n : { ...n, grain: n.grain * grain };
+}
+
+/** Bondholders take this share of their claim in new stock when a road is sold under foreclosure. */
+export const FORECLOSURE_CUT = 0.35;
+/** A road is in distress when its floating debt passes this share of what would break it. */
+export const DISTRESS = 0.6;
+
 /** Runs one month of operations and records the results on each company. */
 function operate(state: RailGameState, rng: Rng): void {
   const { scenario, network, flows } = worldOf(state);
@@ -702,7 +717,7 @@ function operate(state: RailGameState, rng: Rng): void {
     month: state.month,
     years: state.year - scenario.startYear + (state.month - 1) / 12,
     economy: state.economy,
-    noise: noise(rng),
+    noise: grainNoise(noise(rng), grainTrade(state)),
     costLevel: state.costLevel,
     rateLevel: Math.pow(YEARLY_RATE_DRIFT, Math.max(0, state.year - scenario.startYear)),
     costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * wageCostFactor(c) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0))])),
@@ -997,12 +1012,39 @@ function checkSolvency(state: RailGameState, news: RailNews[]): void {
       c.bondInterest += debt * REORGANISATION_RATE;
       c.treasury = Math.max(0, c.treasury);
       c.payout = PAYOUT;
+      c.distress = false;
+      const year = trailing(c.results, 12);
+      if (year.gross - year.expenses < c.bondInterest) {
+        // The road cannot earn its interest even now, so it is sold under foreclosure:
+        // the bondholders give up part of their claim and take new stock for it.
+        const cut = c.bonds * FORECLOSURE_CUT;
+        const issued = Math.round(c.shares * FORECLOSURE_CUT);
+        c.bonds -= cut;
+        c.bondInterest *= 1 - FORECLOSURE_CUT;
+        c.constructionBonds = Math.min(c.constructionBonds, c.bonds);
+        for (const issue of c.issues ?? []) issue.amount *= 1 - FORECLOSURE_CUT;
+        c.price = Math.max(2, Math.round((c.price * c.shares) / (c.shares + issued) * 8) / 8);
+        c.shares += issued;
+        const top = Object.entries(c.stakes).sort((a, b) => b[1] - a[1])[0];
+        const mine = state.holdings[rr.id] ?? 0;
+        c.controller = top && top[1] > c.shares * 0.2 && top[1] >= mine ? top[0] : mine > c.shares * 0.2 ? PLAYER : BOARD;
+        news.push({ kind: 'finance', text: `The ${rr.name} is sold under foreclosure at the courthouse door. It could not earn its interest, so the bondholders write off $${Math.round(cut).toLocaleString('en-US')} of their claim and take ${issued.toLocaleString('en-US')} new shares for it. The old stock is watered by a third, the fixed charges are lighter, and ${c.controller === PLAYER ? 'you take the chair' : `${controllerName(scenario, c.controller)} takes the chair`}.` });
+        continue;
+      }
       const biggest = Object.entries(c.stakes).sort((a, b) => b[1] - a[1])[0];
       c.controller = biggest && biggest[1] > 0 ? biggest[0] : BOARD;
       news.push({ kind: 'finance', text: `The ${rr.name} comes out of receivership. ${debt > 0 ? `Its floating debt of $${Math.round(debt).toLocaleString('en-US')} is funded in new bonds at ${Math.round(REORGANISATION_RATE * 100)}%, and ` : ''}${controllerName(scenario, c.controller)} takes the chair.` });
       continue;
     }
-    if (floatingDebt(c) <= receivershipLimit(c)) continue;
+    if (floatingDebt(c) <= receivershipLimit(c)) {
+      // The Street hears of a road in trouble before the court does.
+      const share = floatingDebt(c) / receivershipLimit(c);
+      if (share > DISTRESS && !c.distress) {
+        c.distress = true;
+        news.push({ kind: 'finance', railroad: rr.id, text: `The ${rr.name} is said to be borrowing at two per cent a month to meet its coupons. Its floating debt stands at $${Math.round(floatingDebt(c)).toLocaleString('en-US')}, and the Street is asking how long it can go on.` });
+      } else if (share < DISTRESS / 2) c.distress = false;
+      continue;
+    }
     const wasMine = c.controller === PLAYER;
     c.receivership = RECEIVERSHIP_MONTHS;
     c.controller = BOARD;
@@ -1640,6 +1682,7 @@ function endTurn(state: RailGameState): RailGameState {
   reckoning(next, rng, news);
   legalMonth(next, rng, news);
   shellMonth(next, rng, news);
+  cycleMonth(next, news);
   moveConditions(next, rng, news);
 
   const scenario = getRailScenario(next.scenarioId);

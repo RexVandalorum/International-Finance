@@ -1,0 +1,244 @@
+import { hash } from './executives';
+import type { RailGameState, RailNews } from './railGame';
+
+// The business cycle. Good times breed their own end: when trade is brisk,
+// shares are high and every promoter is laying track on borrowed money, the
+// money market tightens month by month until something gives. The strain
+// shows before it breaks, in dearer call money, gold going out to London, a
+// country bank shutting its doors, and the papers counting the new mileage.
+// A man who reads the signs can be in cash when the panic comes.
+//
+// The harvest is the other great chance of the year. The crop reports of
+// June and August say roughly what is coming, September tells the truth, and
+// the grain trade runs heavy or light on it until the next crop.
+//
+// Everything here is drawn from the seed and the date, so it disturbs no
+// other chance in the game.
+
+export interface Cycle {
+  /** How stretched the money market is, 0 to 1. */
+  strain: number;
+  /** The highest warning the papers have printed in this boom, as an index into SIGNALS. */
+  warned: number;
+  /** The grain trade against a usual year, from the last crop and what Europe wants of it. */
+  grain: number;
+  /** The crop now in the ground, against a usual one. */
+  crop?: number;
+  /** Europe's need of American grain this year, against the usual. */
+  abroad?: number;
+  /** Shocks that have already struck, so none comes twice. */
+  shocks?: string[];
+}
+
+/** Strain at which a panic becomes possible. */
+export const PANIC_STRAIN = 0.6;
+/** Monthly chance of a panic for each point of strain above that. */
+export const PANIC_CHANCE = 0.3;
+/** What strain adds to call money at its worst, a year. */
+export const STRAIN_RATE = 0.06;
+/** Chance in a year of a shock nobody could have seen coming. */
+export const SHOCK_CHANCE = 0.09;
+
+export function cycleOf(state: RailGameState): Cycle {
+  return state.cycle ?? { strain: 0, warned: -1, grain: 1 };
+}
+
+export function strain(state: RailGameState): number {
+  return cycleOf(state).strain;
+}
+
+/** The grain trade against a usual year. */
+export function grainTrade(state: RailGameState): number {
+  return cycleOf(state).grain;
+}
+
+/** What a stretched money market adds to the price of borrowed money, a year. */
+export function strainPremium(state: RailGameState): number {
+  return Math.round(strain(state) * STRAIN_RATE * 200) / 200;
+}
+
+/** A bell curve from the seed, so the same year always has the same crop. */
+function bell(key: string): number {
+  const u = Math.max(1e-9, hash(`${key}|u`));
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * hash(`${key}|v`));
+}
+
+const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
+
+/** The year's crop, against a usual one. */
+export function cropOf(seed: number, year: number): number {
+  return clamp(1 + 0.13 * bell(`${seed}|crop|${year}`), 0.7, 1.3);
+}
+
+/** Europe's need of American grain: high when its own harvest fails. */
+export function abroadOf(seed: number, year: number): number {
+  return clamp(1 + 0.09 * bell(`${seed}|abroad|${year}`), 0.85, 1.25);
+}
+
+export function cropWord(crop: number): string {
+  return crop >= 1.15 ? 'a bumper crop' : crop >= 1.05 ? 'a good crop' : crop > 0.95 ? 'a fair crop' : crop > 0.85 ? 'a short crop' : 'a failure';
+}
+
+/** How the grain trade stands, for the tape and the conditions panel. */
+export function grainWord(state: RailGameState): string {
+  const g = grainTrade(state);
+  return g >= 1.15 ? 'Very heavy' : g >= 1.05 ? 'Heavy' : g > 0.95 ? 'Usual' : g > 0.85 ? 'Light' : 'Very light';
+}
+
+/** How the money market stands. */
+export function moneyWord(state: RailGameState): string {
+  if (state.creditCrunch > 0) return 'Not to be had';
+  const s = strain(state);
+  return s >= 0.8 ? 'Stringent' : s >= PANIC_STRAIN ? 'Tight' : s >= 0.35 ? 'Firm' : 'Easy';
+}
+
+/** The months whose close brings each crop report: the news is read at the opening of the next. */
+const JUNE_REPORT = 5;
+const AUGUST_REPORT = 7;
+const HARVEST_HOME = 8;
+
+function harvest(state: RailGameState, c: Cycle, news: RailNews[]): void {
+  const year = state.year;
+  if (state.month === JUNE_REPORT) {
+    c.crop = cropOf(state.seed, year);
+    c.abroad = abroadOf(state.seed, year);
+    // The June report is a guess from the look of the fields.
+    const guess = c.crop + 0.07 * bell(`${state.seed}|june|${year}`);
+    news.push({
+      kind: 'market',
+      text: guess >= 1.08 ? 'Crop reports from Illinois and Iowa are the best in years. The wheat stands thick, and the corn is ahead of the season.'
+        : guess > 0.94 ? 'The Agricultural Bureau\'s June report finds the wheat in fair condition across the West, neither better nor worse than usual.'
+        : 'The June crop reports are poor. There is rust in the Illinois wheat, the chinch bug is in the corn, and the West wants rain.',
+    });
+  }
+  if (state.month === AUGUST_REPORT && c.crop !== undefined && c.abroad !== undefined) {
+    // By August the threshers are at work and the guess is a close one.
+    const guess = c.crop + 0.03 * bell(`${state.seed}|august|${year}`);
+    news.push({ kind: 'market', text: `Threshing returns from the West point to ${cropWord(guess)} of wheat.${c.abroad >= 1.1 ? ' Mark Lane reports the English harvest ruined by rain, and Liverpool is bidding for every cargo America can send.' : c.abroad <= 0.93 ? ' England and France have full barns of their own this year, and the export houses expect little.' : ''}` });
+  }
+  if (state.month === HARVEST_HOME && c.crop !== undefined) {
+    const before = c.grain;
+    c.grain = clamp(c.crop * (c.abroad ?? 1), 0.65, 1.4);
+    // Farmers with money to spend buy goods, and the reverse.
+    state.economy = clamp(state.economy + (c.crop - 1) * 0.12, 0.72, 1.15);
+    const word = cropWord(c.crop);
+    news.push({
+      kind: 'market',
+      text: c.grain >= 1.1 ? `The harvest is in, ${word}${(c.abroad ?? 1) >= 1.1 ? ', and Europe is short' : ''}. The elevators at Chicago and Milwaukee are full, and the roads east will want every car they own until the spring.`
+        : c.grain > 0.92 ? `The harvest is in, ${word}. The grain trade will be about what it was${Math.abs(c.grain - before) > 0.12 ? ', which is a change from last year' : ''}.`
+        : `The harvest is in, ${word}${(c.abroad ?? 1) <= 0.93 ? ', and Europe does not want it' : ''}. Grain cars will stand empty this winter, and the country merchants will be slow to pay.`,
+    });
+    delete c.crop;
+    delete c.abroad;
+  }
+}
+
+/** What the papers print as the money market tightens, each once in a boom. */
+const SIGNALS: { at: number; text: (state: RailGameState, rate: number) => string }[] = [
+  { at: 0.3, text: (_s, rate) => `Money is in good demand. Call loans are made at ${rate} per cent, and the banks are lending freely on railroad shares.` },
+  { at: 0.45, text: () => 'Gold is going out. The Liverpool steamers took two millions in specie this week, and the bank statement shows reserves lower than a year ago.' },
+  { at: 0.58, text: (_s, rate) => `Money is tight at ${rate} per cent. The Chronicle counts the miles of new road built on bonds this year and asks who is to ride on them.` },
+  { at: 0.7, text: () => 'A country bank in Ohio shuts its doors, and a trust company in New York is said to be carrying more railroad paper than it can sell. The Clearing House sees no cause for alarm.' },
+  { at: 0.85, text: (_s, rate) => `Call money touches ${rate} per cent. Foreign houses are sending American bonds home, two brokers have failed to meet their contracts, and prudent men are selling.` },
+];
+
+const FAILED = ['Fisk and Hatch', 'Henry Clews and Company', 'the Union Trust Company', 'Kenyon, Cox and Company', 'the Ohio Life and Trust', 'Howes and Macy', 'the Bank of the Commonwealth'];
+
+/** A panic born of the boom itself. Mutates the state. */
+function panic(state: RailGameState, c: Cycle, news: RailNews[]): void {
+  const depth = clamp(c.strain, PANIC_STRAIN, 1);
+  const house = FAILED[Math.floor(hash(`${state.seed}|failed|${state.year}|${state.month}`) * FAILED.length)]!;
+  state.market *= 0.86 - 0.14 * depth;
+  state.economy = Math.max(0.72, state.economy - 0.03 - 0.05 * depth);
+  state.creditCrunch = Math.max(state.creditCrunch, Math.round(6 + 10 * depth));
+  state.trend = { economy: 0.94 - 0.1 * depth, market: 0.93 - 0.1 * depth, months: Math.round(10 + 26 * depth) };
+  c.strain = 0.1;
+  c.warned = -1;
+  news.push({ kind: 'event', text: `Panic in Wall Street. ${house[0]!.toUpperCase()}${house.slice(1)} cannot meet its engagements and closes its doors, and the run spreads to every house that lent on railroad paper. Call money is not to be had at any price, and the bond market is shut to all but the strongest roads.` });
+}
+
+interface Shock {
+  id: string;
+  run: (state: RailGameState, c: Cycle, news: RailNews[]) => void;
+}
+
+/** Things no reading of the money article would have told you. */
+const SHOCKS: Shock[] = [
+  {
+    id: 'epizootic',
+    run: (s, _c, news) => {
+      s.economy = Math.max(0.72, s.economy - 0.05);
+      news.push({ kind: 'event', text: 'The horse distemper has reached the seaboard. Nine horses in ten are down in New York and Philadelphia, the street cars have stopped, and freight piles up at every depot for want of teams to cart it away.' });
+    },
+  },
+  {
+    id: 'war-scare',
+    run: (s, c, news) => {
+      s.market *= 0.91;
+      c.strain = clamp(c.strain + 0.08, 0, 1);
+      news.push({ kind: 'event', text: 'A war scare. The cable from London reports the Continental powers arming, consols fall, and foreign holders throw American railroad bonds on the market.' });
+    },
+  },
+  {
+    id: 'defalcation',
+    run: (s, c, news) => {
+      s.market *= 0.93;
+      c.strain = clamp(c.strain + 0.1, 0, 1);
+      news.push({ kind: 'event', text: 'The cashier of a great New York bank is found to have lent its funds on worthless certificates and is gone to Canada. Depositors crowd the doors of banks that had nothing to do with it.' });
+    },
+  },
+  {
+    id: 'foreign-money',
+    run: (s, c, news) => {
+      s.market *= 1.07;
+      c.strain = clamp(c.strain - 0.12, 0, 1);
+      news.push({ kind: 'event', text: 'Money is cheap in London and Frankfort, and the foreign bankers are buyers of American railroad bonds again. Gold comes in by every steamer.' });
+    },
+  },
+  {
+    id: 'grasshoppers',
+    run: (_s, c, news) => {
+      c.grain = clamp(c.grain * 0.85, 0.65, 1.4);
+      news.push({ kind: 'event', text: 'Locusts have come down on the prairies west of the Mississippi in clouds that darken the sun. They have eaten the standing crop to the ground, and the grain trade will be the poorer for it.' });
+    },
+  },
+];
+
+/** One month of the money market and the crops. Mutates the state. */
+export function cycleMonth(state: RailGameState, news: RailNews[]): void {
+  if (state.finished) return;
+  const c = (state.cycle ??= { strain: 0, warned: -1, grain: 1 });
+  harvest(state, c, news);
+
+  // A shock, if this is the year and the month for one.
+  const year = `${state.seed}|shock|${state.year}`;
+  if (hash(year) < SHOCK_CHANCE && state.month === 1 + Math.floor(hash(`${year}|month`) * 12)) {
+    const fresh = SHOCKS.filter((s) => !c.shocks?.includes(s.id) && (s.id !== 'grasshoppers' || (state.month >= 5 && state.month <= 7)));
+    const shock = fresh[Math.floor(hash(`${year}|which`) * fresh.length)];
+    if (shock) {
+      (c.shocks ??= []).push(shock.id);
+      shock.run(state, c, news);
+    }
+  }
+
+  // Good trade, high shares and building on credit all stretch the money market. Hard times slacken it.
+  const building = Math.min(0.012, state.projects.length * 0.003);
+  const slack = state.creditCrunch > 0 ? -0.05 : 0;
+  c.strain = clamp(c.strain + 0.3 * (state.economy - 0.99) + 0.12 * (state.market - 1) + building - 0.008 + slack, 0, 1);
+
+  if (state.creditCrunch > 0 || (state.trend && state.trend.economy < 0.95)) {
+    c.warned = -1;
+    return;
+  }
+  const rate = Math.round((0.07 + strainPremium(state)) * 100);
+  const next = SIGNALS[c.warned + 1];
+  if (next && c.strain >= next.at) {
+    c.warned += 1;
+    news.push({ kind: 'finance', text: next.text(state, rate) });
+  } else if (c.warned >= 0 && c.strain < SIGNALS[c.warned]!.at - 0.15) {
+    // The strain has passed, and the same warnings can come round again.
+    c.warned -= 1;
+    if (c.warned < 0) news.push({ kind: 'finance', text: 'Money is easy again. The banks have more than they can lend, and good paper passes at low rates.' });
+  }
+  if (c.strain > PANIC_STRAIN && hash(`${state.seed}|panic|${state.year}|${state.month}`) < (c.strain - PANIC_STRAIN) * PANIC_CHANCE) panic(state, c, news);
+}

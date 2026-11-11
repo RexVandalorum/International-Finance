@@ -46,7 +46,9 @@ describe('the balance of earnings', () => {
       expect(y.ret).toBeGreaterThan(0.03);
       expect(y.ret).toBeLessThan(0.11);
     }
-    expect(yearly[1876]!.gross).toBeLessThan(yearly[1872]!.gross);
+    // One good harvest can lift a single year, so the slump is judged over three.
+    const mean = (...ys: number[]) => ys.reduce((t, y) => t + yearly[y]!.gross, 0) / ys.length;
+    expect(mean(1875, 1876, 1877)).toBeLessThan(mean(1870, 1871, 1872));
     expect(yearly[1879]!.gross).toBeLessThan(yearly[1865]!.gross * 1.4);
   }, 120_000);
 });

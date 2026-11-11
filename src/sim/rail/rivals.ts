@@ -170,12 +170,18 @@ function comingsAndGoings(state: RailGameState, scenario: RailScenario, news: Ra
   }
 }
 
+/** Business below this is a slump. */
+export const SLUMP = 0.9;
+/** How much readier the barons are to open a rate war in a slump. */
+export const SLUMP_WARS = 2.4;
+
 /** Answer rate cuts, start rate wars, and drift back to the standard tariff in peacetime. */
 function setRates(state: RailGameState, scenario: RailScenario, rng: Rng, news: RailNews[]): void {
   const name = (id: string) => worldOf(state).network.railroads.get(id)!.short;
-  // Rate wars begin with a baron's choice.
+  // Rate wars begin with a baron's choice, and sooner when there is not freight enough to go round.
+  const hunger = state.economy < SLUMP ? SLUMP_WARS : state.economy < 0.96 ? (1 + SLUMP_WARS) / 2 : 1;
   for (const b of scenario.barons) {
-    if (!b.aims || !baronActive(state, b) || !rng.chance(b.aims.aggression * 0.025)) continue;
+    if (!b.aims || !baronActive(state, b) || !rng.chance(b.aims.aggression * 0.025 * hunger)) continue;
     const lines = Object.keys(state.companies).filter((id) => state.companies[id]!.controller === b.id && !poolOf(state, id));
     const fights = lines.flatMap((id) => competitors(state, id).filter((k) => state.companies[k.id]!.controller !== b.id).map((k) => ({ id, foe: k.id, w: k.weight })));
     const pick = fights.sort((x, y) => y.w - x.w)[0];
