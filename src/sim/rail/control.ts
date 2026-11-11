@@ -2,6 +2,7 @@ import { loyaltyTrait } from './traits';
 import type { CompanyState, RailGameState, RailNews } from './railGame';
 import type { RailScenario } from './types';
 import { barred, loyaltyPenalty } from './darkArts';
+import { smearPenalty } from './press';
 
 // Who runs each railroad. Shares carry votes; the board is elected at each
 // company's annual meeting. The controlling baron (or the sitting board) votes
@@ -95,6 +96,7 @@ export function countVotes(state: RailGameState, id: string): VoteCount {
     return { management, challenger, winner: challenger > management ? 'challenger' : 'management', loyalty, publicVotes, playerChallenging: false };
   }
   if (c.canvassed) loyalty -= CANVASS_SWING;
+  loyalty -= smearPenalty(state, c.controller);
   loyalty += loyaltyPenalty(state) - (c.challenge ? loyaltyTrait(state) : 0);
   loyalty = Math.max(0.1, Math.min(0.95, loyalty));
   const management = block + publicVotes * loyalty;

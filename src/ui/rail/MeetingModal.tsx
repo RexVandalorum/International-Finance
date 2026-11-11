@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { BOARD_SEATS, delegatePlan, MOTIONS, motionDone, seatsFor, yourSeats } from '../../sim/rail/board';
 import { PLAYER } from '../../sim/rail/control';
 import type { Network } from '../../sim/rail/network';
-import { MONTH_NAMES, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { earningsPerShare, MONTH_NAMES, operatingRatio, trailing, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { formatDollars, formatPct } from '../format';
 import { BoardRoom } from './BoardRoom';
 import { useMeetingCalls } from './meetingCalls';
 import { RoadText } from './RoadText';
@@ -26,6 +27,8 @@ export function MeetingModal({ network, game, railroad, act, onDone, onSelect, w
   const [from] = useState(game.news.length);
   const minutes = game.news.slice(from).filter((x) => x.railroad === railroad);
   const plan = delegatePlan(game, railroad);
+  const t = trailing(c.results);
+  const before = c.results.length >= 24 ? trailing(c.results.slice(0, -12)) : null;
   const delegated = motionDone(game, railroad, 'delegated');
   const mine = c.controller === PLAYER;
   const stake = Math.round(((game.holdings[railroad] ?? 0) / c.shares) * 100);
@@ -51,6 +54,33 @@ export function MeetingModal({ network, game, railroad, act, onDone, onSelect, w
             </ul>
           </div>
         )}
+        <details className="meeting-books">
+          <summary>The road's finances</summary>
+          <div className="meeting-ledgers">
+            <table className="kv">
+              <caption>Last 12 months{before ? ', and the 12 before' : ''}</caption>
+              <tbody>
+                <tr><th scope="row">Gross earnings</th><td className="num">{formatDollars(t.gross)}</td>{before && <td className="num quiet">{formatDollars(before.gross)}</td>}</tr>
+                <tr><th scope="row">Working expenses</th><td className="num">{formatDollars(t.expenses)}</td>{before && <td className="num quiet">{formatDollars(before.expenses)}</td>}</tr>
+                <tr><th scope="row">Interest</th><td className="num">{formatDollars(t.interest)}</td>{before && <td className="num quiet">{formatDollars(before.interest)}</td>}</tr>
+                <tr><th scope="row">Net earnings</th><td className={`num${t.net < 0 ? ' down' : ''}`}><strong>{formatDollars(t.net)}</strong></td>{before && <td className="num quiet">{formatDollars(before.net)}</td>}</tr>
+                <tr><th scope="row">Operating ratio</th><td className="num">{formatPct(operatingRatio(c.results), 0)}</td>{before && <td />}</tr>
+                <tr><th scope="row">Earned a share</th><td className="num">${earningsPerShare(c).toFixed(2)}</td>{before && <td />}</tr>
+              </tbody>
+            </table>
+            <table className="kv">
+              <caption>As it stands</caption>
+              <tbody>
+                <tr><th scope="row">{c.treasury < 0 ? 'Floating debt' : 'Cash in the treasury'}</th><td className={`num${c.treasury < 0 ? ' down' : ''}`}>{formatDollars(Math.abs(c.treasury))}</td></tr>
+                <tr><th scope="row">Bonded debt</th><td className="num">{formatDollars(c.bonds)}</td></tr>
+                <tr><th scope="row">Bond interest a year</th><td className="num">{formatDollars(c.bondInterest)}</td></tr>
+                <tr><th scope="row">Shares</th><td className="num">{c.shares.toLocaleString('en-US')} at ${c.price.toFixed(2)}</td></tr>
+                <tr><th scope="row">Dividend</th><td className="num">{c.dividend > 0 ? `$${c.dividend.toFixed(2)} a share, ${formatPct(c.dividend / Math.max(1, c.price), 1)}` : 'None'}</td></tr>
+                <tr><th scope="row">Track and engines</th><td className="num">{Math.round(c.condition * 100)} out of 100</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
         <BoardRoom network={network} game={game} railroad={railroad} act={act} onSelect={open} meeting />
         {!delegated && (
           <p className="small delegate-plan">

@@ -16,6 +16,7 @@ import { citiesServed, doubleTrackMiles, neighbours, railroadsAt, routeMiles, ty
 import type { RevenueSource } from '../../sim/rail/operations';
 import { earningsPerShare, MONTH_NAMES, PAR, operatingRatio, trailing, upgradeProblem, upgradeQuote, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { ControlPanel } from './ControlPanel';
+import { KeyPicker } from './KeyPicker';
 import { baronActivity, poolOf, relativeRate } from '../../sim/rail/rivals';
 import { FREIGHT_LABEL, VOLUME_SCALE } from '../../sim/rail/traffic';
 import type { Freight, Segment } from '../../sim/rail/types';
@@ -182,6 +183,7 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
       </nav>
       {goTo && (
         <nav className="road-links" aria-label={`Go to the ${rr.short} elsewhere`}>
+          <KeyPicker target={{ kind: 'railroad', id: rr.id }} />
           <button className="mini" onClick={() => goTo('railroads', rr.id)}>Buy or sell shares</button>
           {isMine && <button className="mini" onClick={() => goTo('construction', rr.id, 'track')}>Construction</button>}
         </nav>
@@ -223,23 +225,24 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
       {active === 'divisions' && (
         <>
           <h3>Divisions<Help topic="divisions" /></h3>
-          <p className="quiet small">Each stretch of the road between stations, with the traffic it carried last month and how full its track is. A single track carries about 150,000 tons and passengers a month before trains wait on the sidings; a double track three times that.{roadDelay(game.density, rr) > 0 ? ` Crowding makes the road's trains ${Math.round(roadDelay(game.density, rr) * 100)}% late on average, which costs it traffic and running expenses.` : ''}</p>
+          {roadDelay(game.density, rr) > 0 && <p className="down small">Crowding makes the road's trains {Math.round(roadDelay(game.density, rr) * 100)}% late on average, which costs it traffic and running expenses.</p>}
           {rr.segments.length === 0 && <p className="quiet small">No track laid yet.</p>}
           <table className="accounts divisions">
-            <thead><tr><th>Division</th><th className="num">Miles</th><th>Track</th><th className="num">Last month</th><th className="num">Full</th></tr></thead>
+            <thead><tr><th>Division</th><th className="num" data-tip="Miles">Mi</th><th data-tip="Single or double track, iron or steel rails, and the stops between">Track</th><th className="num" data-tip="Tons and passengers carried last month">Traffic</th><th className="num" data-tip="How full the track is. A single track carries about 150,000 a month, a double track three times that">Full</th>{isMine && <th><span className="sr-only">Improve</span></th>}</tr></thead>
             <tbody>
               {rr.segments.map((s) => (
                 <tr key={`${s.from}-${s.to}`}>
-                  <td>{link({ kind: 'city', id: s.from }, network.cities.get(s.from)!.name)} to {link({ kind: 'city', id: s.to }, network.cities.get(s.to)!.name)}</td>
+                  <td className="div-name">{link({ kind: 'city', id: s.from }, network.cities.get(s.from)!.name)} – {link({ kind: 'city', id: s.to }, network.cities.get(s.to)!.name)}</td>
                   <td className="num">{s.miles}</td>
-                  <td>{s.double ? 'Double' : 'Single'}, {s.rail === 'steel' ? 'steel' : 'iron'}{s.stops?.length ? `, ${s.stops.length} stop${s.stops.length === 1 ? '' : 's'}` : s.towns ? ', via towns' : ''}{isMine && <div className="improve-col"><UpgradeButtons game={game} railroad={rr.id} s={s} act={act} /></div>}</td>
-                  <td className="num">{Math.round(game.density[densityKey(rr.id, s.from, s.to)] ?? 0).toLocaleString('en-US')}</td>
-                  <td className={`num${segmentLoad(game.density, rr.id, s) >= 1 ? ' down' : ''}`}>{Math.round(segmentLoad(game.density, rr.id, s) * 100)}%</td>
+                  <td className="div-track" data-tip={`${s.double ? 'Double' : 'Single'} track, ${s.rail === 'steel' ? 'steel' : 'iron'} rails${s.stops?.length ? `, ${s.stops.length} stop${s.stops.length === 1 ? '' : 's'} between` : s.towns ? ', by way of the towns' : ''}`}>{s.double ? 'Dbl' : 'Sgl'} · {s.rail === 'steel' ? 'steel' : 'iron'}{s.stops?.length ? ` · ${s.stops.length}` : ''}</td>
+                  <td className="num">{kilo(game.density[densityKey(rr.id, s.from, s.to)] ?? 0)}</td>
+                  <td className={`num div-load${segmentLoad(game.density, rr.id, s) >= 1 ? ' down' : ''}`}><span className="load-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, segmentLoad(game.density, rr.id, s) * 100)}%` }} /></span>{Math.round(segmentLoad(game.density, rr.id, s) * 100)}%</td>
+                  {isMine && <td className="div-improve"><UpgradeButtons game={game} railroad={rr.id} s={s} act={act} /></td>}
                 </tr>
               ))}
             </tbody>
           </table>
-          <p className="quiet small">Traffic is tons of freight and passengers over the stretch. Gauge: {GAUGE_LABEL[rr.gauge]}.</p>
+          <p className="quiet small">Gauge: {GAUGE_LABEL[rr.gauge]}.</p>
           {connections.length > 0 && (
             <>
               <h3>Meets Other Lines At</h3>
@@ -267,6 +270,9 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
     </section>
   );
 }
+
+/** Traffic in thousands, to keep the column narrow. */
+const kilo = (n: number) => (n >= 10_000 ? `${Math.round(n / 1000)}k` : Math.round(n).toLocaleString('en-US'));
 
 type RailTab = 'overview' | 'management' | 'finances' | 'cargo' | 'divisions' | 'upgrades' | 'merge' | 'infrastructure';
 

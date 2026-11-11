@@ -823,3 +823,86 @@ fieldset.sandbox .desk-row { margin-top: 6px; }
 .modal-actions .check { margin-left: auto; }
 .boardroom > .check { margin-top: 8px; color: var(--ink-soft); }
 .suit { display: block; }
+
+/* The share list's views: the buttons that pick one, and the editor that makes one. */
+.view-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.view-bar .label { margin-right: 2px; }
+.view-bar .chip { min-height: 26px; font-size: 0.82rem; }
+.view-bar .expand-view { width: auto; margin: 0 0 0 auto; padding: 3px 12px; font-size: 0.82rem; }
+.view-editor { margin-bottom: 10px; padding: 10px 12px; border: 1px solid var(--rule); background: var(--paper-deep); display: grid; gap: 8px; max-height: 46vh; overflow-y: auto; }
+.view-editor-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.view-editor-head input[type='text'] { width: 12em; margin-left: 6px; }
+.view-editor-head .down { margin-left: auto; }
+.col-picker { border: none; border-top: 1px solid var(--rule); margin: 0; padding: 6px 0 0; }
+.col-picker legend { padding: 0 8px 0 0; font-variant: small-caps; letter-spacing: 0.05em; }
+.col-picker p { margin: 0 0 4px; }
+.col-group { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; padding: 2px 0; }
+.col-group .label { min-width: 7.5em; }
+.col-group .check { display: inline-flex; align-items: center; gap: 5px; }
+.rail-table.many-cols th, .rail-table.many-cols td { white-space: nowrap; }
+.rail-table.many-cols thead th:first-child, .rail-table.many-cols tbody td.inst { position: sticky; left: 0; z-index: 1; background: var(--paper); }
+.rail-table.many-cols thead th:first-child { z-index: 3; }
+.rail-table.many-cols tr.selected td.inst { background: var(--paper-row); }
+.rail-table td svg { vertical-align: middle; }
+/* Expanded over the whole screen: the drawer takes the stage and the map waits behind it. */
+.cover-drawer .drawer { width: 100vw; max-width: none; }
+.cover-drawer .resize-handle { display: none; }
+
+/* Keyboard shortcuts. */
+.keys-open { margin-left: auto; margin-right: 8px; padding: 4px 10px; border: 1px solid var(--rule); border-radius: 3px; background: var(--paper); font-size: 0.8rem; color: var(--ink-soft); }
+.keys-open + .report-open { margin-left: 0; }
+.modal.shortcuts { width: min(420px, 100%); }
+.modal.shortcuts dl { margin: 8px 0; display: grid; gap: 4px; }
+.modal.shortcuts dl > div { display: grid; grid-template-columns: 6.5em 1fr; align-items: baseline; }
+.modal.shortcuts dt, .modal.shortcuts dd { margin: 0; }
+kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 2px; border-radius: 3px; background: var(--paper-deep); font-family: inherit; font-size: 0.8rem; white-space: pre; }
+
+/* The press. */
+.press .stories li { padding: 8px 0; border-top: 1px solid var(--rule); }
+.press .stories .secondary { width: auto; margin: 0; padding: 4px 12px; white-space: nowrap; }
+.press .running { margin: 0 0 8px; padding: 6px 10px; background: var(--paper-deep); border: 1px solid var(--rule); }
+
+/* Bills you cannot meet. */
+.modal.shortfall { width: min(620px, 100%); }
+.modal.shortfall .label { margin: 0; }
+.modal.shortfall h3 { margin: 10px 0 4px; }
+.sale-list li { padding: 4px 0; border-top: 1px solid var(--rule); }
+.sale-list .check { display: flex; gap: 8px; align-items: flex-start; }
+.sale-shares { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sale-lot { display: inline-flex; align-items: center; gap: 8px; }
+.sale-lot input { width: 6.5em; text-align: right; }
+
+/* The annual meeting's books, and a name for a joined road. */
+.meeting-books { margin: 8px 0; padding: 6px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.meeting-books summary { cursor: pointer; font-variant: small-caps; letter-spacing: 0.05em; }
+.meeting-ledgers { display: grid; grid-template-columns: 1.3fr 1fr; gap: 6px 22px; margin-top: 6px; font-size: 0.86rem; }
+.meeting-ledgers caption { text-align: left; font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); padding-bottom: 2px; }
+.meeting-ledgers table { width: 100%; }
+@media (max-width: 620px) { .meeting-ledgers { grid-template-columns: 1fr; } }
+.name-picker { margin: 8px 0; padding: 6px 10px; border: 1px solid var(--rule); display: grid; gap: 3px; }
+.name-picker legend { padding: 0 6px; font-size: 0.8rem; color: var(--ink-soft); }
+.name-picker .check { display: flex; align-items: center; gap: 6px; }
+.name-picker .own-name input[type='text'] { flex: 1; min-width: 8em; }
+.name-picker p { margin: 2px 0 0; }
+
+/* Divisions, one tight line each. */
+.divisions th, .divisions td, table.accounts.divisions th, table.accounts.divisions td { padding: 2px 3px; line-height: 1.25; }
+.divisions .div-name { white-space: normal; }
+.divisions .div-track { white-space: nowrap; color: var(--ink-soft); }
+.divisions .div-load { white-space: nowrap; }
+.divisions .load-bar { display: inline-block; width: 22px; height: 5px; margin-right: 5px; vertical-align: 1px; background: var(--rule); }
+.divisions .load-bar span { display: block; height: 100%; background: var(--ink-soft); }
+.divisions .down .load-bar span { background: #b3261e; }
+.divisions .div-improve { padding: 1px 0 1px 4px; white-space: nowrap; }
+.divisions .div-improve .icon-row { gap: 2px; }
+.divisions .div-improve .icon-row { display: inline-flex; flex-wrap: nowrap; }
+.divisions .div-improve .icon-button { min-width: 26px; min-height: 22px; width: 26px; height: 22px; padding: 0; }
+.divisions .div-improve .icon-button svg { width: 14px; height: 14px; }
+.divisions .div-name { white-space: nowrap; }
+
+/* The player's own number keys. */
+.view-bar .chip kbd { margin-left: 6px; font-size: 0.68rem; padding: 0 4px; color: var(--ink); }
+.key-picker select { font: inherit; font-size: 0.8rem; padding: 1px 2px; background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-radius: 3px; }
+.road-links .key-picker { margin-left: auto; color: var(--ink-soft); }
+.modal.shortcuts h3 { margin: 10px 0 2px; }
+.road-links .key-picker { order: 9; }

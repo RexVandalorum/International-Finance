@@ -1,4 +1,6 @@
 import { officersMonth } from './officers';
+import { pressBoost, pressMonth, runStory, storyProblem, type Press, type Story } from './press';
+import { coverProblem, coverShortfall, meetHousehold, type Shortfall } from './shortfall';
 import { socialMonth } from './social';
 import type { Sandbox } from './sandbox';
 import { backersCapital, backgroundMonth, BACKGROUNDS, buyOut, buyOutProblem, tradeEdge, type Backers } from './backgrounds';
@@ -29,7 +31,7 @@ import {
   type Executive, type Lever, type Post, type RollingStock, type Safety,
 } from './executives';
 import { CONGRESS_COST, congressProblem, shellActive, shellCost, strikesOf, shellMonth, shellProblem, takeMargin, type Shell } from './shell';
-import { BOND_INTEREST, operateMonth, roadDelay, segmentLoad, type CarriedFlow, type MonthResult } from './operations';
+import { BOND_INTEREST, operateMonth, roadDelay, segmentLoad, type CarriedFlow, type MonthResult, type RevenueSource } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { campaign, CAMPAIGN_TIERS, campaignProblem, electionsMonth, type Officeholders } from './elections';
 import { AID_PAID, AID_PER_PERSON, townsOnRoute, type Town } from './towns';
@@ -124,20 +126,22 @@ const remember = <T,>(m: Map<string, T>, k: string, v: T) => {
   m.set(k, v);
 };
 
-export function worldOf(state: { scenarioId: string; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge> }): World {
+export function worldOf(state: { scenarioId: string; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }> }): World {
   const founded = state.founded ?? [];
   const built = state.built ?? [];
   const upgrades = state.upgrades ?? [];
   const merged = state.merged ?? {};
   const gauges = state.gauges ?? {};
-  const shapeKey = `${Object.entries(merged).map(([k, v]) => `${k}>${v}`).join(',')}|${Object.entries(gauges).map(([k, v]) => `${k}=${v}`).join(',')}`;
+  const renamed = state.renamed ?? {};
+  const shapeKey = `${Object.entries(merged).map(([k, v]) => `${k}>${v}`).join(',')}|${Object.entries(gauges).map(([k, v]) => `${k}=${v}`).join(',')}${Object.keys(renamed).length ? `|${Object.entries(renamed).map(([k, v]) => `${k}:${v.name}`).join(',')}` : ''}`;
   const trackKey = `${state.scenarioId}|${shapeKey}|${built.map((b) => `${b.railroad}:${b.from}-${b.to}${b.stops?.length ? `/${b.stops.join('/')}` : ''}`).join(',')}`;
   const key = `${trackKey}|${founded.map((r) => `${r.id}:${r.name}`).join(',')}|${upgrades.map((u) => `${u.railroad}:${u.from}-${u.to}:${u.double ? 'd' : ''}${u.rail ?? ''}`).join(',')}`;
   let world = worlds.get(key);
   if (!world) {
     const base = getRailScenario(state.scenarioId);
     const all = [...base.railroads, ...founded];
-    const railroads = all.filter((rr) => !merged[rr.id]).map((rr) => {
+    const railroads = all.filter((rr) => !merged[rr.id]).map((rr0) => {
+      const rr = renamed[rr0.id] ? { ...rr0, ...renamed[rr0.id]! } : rr0;
       const extra = built.filter((b) => b.railroad === rr.id);
       const ups = upgrades.filter((u) => u.railroad === rr.id);
       const bought = all.filter((x) => merged[x.id] === rr.id).flatMap((x) => x.segments);
@@ -408,6 +412,12 @@ export interface RailGameState {
   tariff: Tariff;
   /** Companies you have founded. */
   founded: Railroad[];
+  /** Roads that took a new name at a merger. */
+  renamed?: Record<string, { name: string; short: string }>;
+  /** What your newspaper man has running. */
+  press?: Press;
+  /** Household bills you have not the cash for, waiting on your choice of what to sell. */
+  shortfall?: Shortfall;
   /** Counter for project and company ids. */
   nextId: number;
   /** Pools holding rates up between rival lines. */
@@ -461,7 +471,9 @@ export type RailAction =
   | { type: 'buyOutBackers' }
   | { type: 'repayLoan'; amount: number }
   | { type: 'boardSlate'; railroad: string }
-  | { type: 'boardMotion'; railroad: string; motion: Motion; target?: string }
+  | { type: 'boardMotion'; railroad: string; motion: Motion; target?: string; name?: string }
+  | { type: 'story'; story: Story; target?: string }
+  | { type: 'coverShortfall'; items?: ItemId[]; shares?: Record<string, number> }
   | { type: 'boardDelegate'; railroad: string }
   | { type: 'setMaintenance'; railroad: string; policy: Maintenance }
   | { type: 'setPayout'; railroad: string; payout: number }
@@ -470,7 +482,7 @@ export type RailAction =
   | { type: 'upgrade'; railroad: string; from: string; to: string; kind: Upgrade; markup?: string }
   | { type: 'orderWork'; railroad: string; city: string; kind: WorkKind; markup?: string }
   | { type: 'regauge'; railroad: string; gauge: Gauge; markup?: string }
-  | { type: 'absorb'; buyer: string; target: string; payment: MergerPayment }
+  | { type: 'absorb'; buyer: string; target: string; payment: MergerPayment; name?: string }
   | { type: 'retireBonds'; railroad: string; issue: number; amount: number }
   | { type: 'cancelWork'; id: string }
   | { type: 'buyLegislature'; legislature: string }
@@ -734,7 +746,7 @@ function operate(state: RailGameState, rng: Rng): void {
     delay,
     disruption: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, strikeEffect(c.strike)])),
     service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c)])),
-    boost: state.facilities?.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, worksBoost(state, network, id)])) : undefined,
+    boost: state.facilities?.length || state.press?.booms?.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, boomed(worksBoost(state, network, id), pressBoost(state, id))])) : undefined,
     upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, upkeepFactor(c) * safetyUpkeep(c)])),
     interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (c.bondInterest + floatingDebt(c) * FLOATING_RATE) / 12])),
   });
@@ -802,6 +814,14 @@ function closeHalf(state: RailGameState, news: RailNews[]): void {
       news.push({ kind: 'dividend', text: `The ${rr.name} passes its dividend.` });
     }
   }
+}
+
+/** A newspaper boom lifts every kind of traffic on the road, on top of what its works bring. */
+function boomed(boost: Partial<Record<RevenueSource, number>>, lift: number): Partial<Record<RevenueSource, number>> {
+  if (lift === 1) return boost;
+  const out: Partial<Record<RevenueSource, number>> = {};
+  for (const k of [...FREIGHTS, 'local'] as RevenueSource[]) out[k] = (boost[k] ?? 1) * lift;
+  return out;
 }
 
 function movePrices(state: RailGameState, rng: Rng): void {
@@ -1507,7 +1527,7 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
     case 'absorb': {
       if (mergerProblem(state, action.buyer, action.target, action.payment)) return state;
       const next = structuredClone(state);
-      absorb(next, action.buyer, action.target, action.payment, next.news);
+      absorb(next, action.buyer, action.target, action.payment, next.news, action.name);
       return next;
     }
     case 'cancelWork': {
@@ -1681,7 +1701,21 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
     case 'boardMotion': {
       if (motionProblem(state, action.railroad, action.motion, action.target)) return state;
       const next = structuredClone(state);
-      putMotion(next, action.railroad, action.motion, action.target, next.news);
+      putMotion(next, action.railroad, action.motion, action.target, next.news, action.name);
+      return next;
+    }
+    case 'story': {
+      if (storyProblem(state, action.story, action.target)) return state;
+      const next = structuredClone(state);
+      const rng = new Rng(next.rngState);
+      runStory(next, action.story, action.target, rng, next.news);
+      next.rngState = rng.state;
+      return next;
+    }
+    case 'coverShortfall': {
+      if (coverProblem(state, action)) return state;
+      const next = structuredClone(state);
+      coverShortfall(next, action, next.news);
       return next;
     }
     case 'endTurn':
@@ -1730,7 +1764,9 @@ function endTurn(state: RailGameState): RailGameState {
   movePrices(next, rng);
   marginMonth(next, news);
   loanMonth(next, news);
+  meetHousehold(next, news);
   personalMonth(next, rng, news);
+  pressMonth(next, news);
   socialMonth(next, news);
   backgroundMonth(next, news);
   holdMeetings(next, scenario0, news);

@@ -3,7 +3,7 @@ import { CharterModal } from './CharterModal';
 import { Help, IconButton } from './Icons';
 import { controllerName, publicShares } from '../../sim/rail/control';
 import { routeMiles, type Network } from '../../sim/rail/network';
-import { buyCost, earningsPerShare, floatingDebt, operatingRatio, trailing, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { buyCost, floatingDebt, operatingRatio, trailing, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { FREIGHT_LABEL } from '../../sim/rail/traffic';
 import type { Railroad } from '../../sim/rail/types';
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
@@ -12,6 +12,9 @@ import { Swatch } from './RailDetail';
 import { marginDownTrait } from '../../sim/rail/traits';
 import { callRate, MARGIN_MAINT, marginBuy, marginEquity, marginLoan } from '../../sim/rail/margin';
 import { baronColor, INDEPENDENT_COLOR, PLAYER_COLOR, type Selection } from './selection';
+import { assignKey, hotkeysNow, keyOf, useHotkeys } from './hotkeys';
+import { KeyPicker } from './KeyPicker';
+import { col, COL_GROUPS, COLS, MAX_VIEWS, STANDARD, useShareViews, type ColId, type View } from './shareColumns';
 
 const LOT_SIZES = [10, 100, 500, 1000, 5000, 10000];
 const LOT_KEY = 'international-finance:rail:lot';
@@ -44,14 +47,18 @@ function saveFolded(f: Set<string>): void {
   }
 }
 
-type SortKey = 'owner' | 'name' | 'miles' | 'price' | 'change' | 'earnings' | 'ratio' | 'eps' | 'dividend' | 'held' | 'value';
+/** Sorted by owner, by name, or by any column. A column named 'owner' sorts on who runs the road. */
+type SortKey = 'owner' | 'name' | `col:${ColId}`;
 
 interface Prefs { key: SortKey; desc: boolean; heldFirst: boolean }
 
 function loadPrefs(): Prefs {
   try {
     const p = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '') as Prefs;
-    if (p && typeof p.key === 'string') return p;
+    // Sorts kept from before the columns could be chosen named the column bare.
+    const old = p && typeof p.key === 'string' ? (p.key as string).replace(/^earnings$/, 'gross') : '';
+    if (old === 'owner' || old === 'name') return p;
+    if (old.replace(/^col:/, '') in COLS) return { ...p, key: `col:${old.replace(/^col:/, '')}` as SortKey };
   } catch {
     // No saved preference; fall through to the default.
   }
@@ -64,10 +71,32 @@ interface Props {
   act: (a: RailAction) => void;
   selection: Selection;
   onSelect: (s: Selection) => void;
+  /** The list asks to cover the whole screen, and perhaps to stop the clock while it does. */
+  onCover?: (cover: boolean, pause: boolean) => void;
 }
 
 /** Every railroad's shares and working results: sortable, with a summary under each row. */
-export function ShareList({ network, game, act, selection, onSelect }: Props) {
+export function ShareList({ network, game, act, selection, onSelect, onCover }: Props) {
+  const shareViews = useShareViews();
+  const hotkeys = useHotkeys();
+  const view = shareViews.view;
+  const [expanded, setExpanded] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const wide = view.expandable && expanded;
+  const shown: ColId[] = wide ? [...view.cols, ...view.more.filter((id) => !view.cols.includes(id))] : view.cols;
+  const covering = wide && view.cover;
+  useEffect(() => {
+    onCover?.(covering, covering && view.pause);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [covering, view.pause]);
+  // Leaving the drawer gives the screen back.
+  useEffect(() => () => onCover?.(false, false), []);
+  const pickView = (id: string) => {
+    shareViews.pick(id);
+    setEditing(false);
+  };
+  // Another view, by a click or by its number key, starts collapsed.
+  useEffect(() => setExpanded(false), [view.id]);
   const [lot, setLotState] = useState(loadLot);
   const setLot = (n: number) => {
     setLotState(n);
@@ -105,11 +134,6 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
   const held = (id: string) => game.holdings[id] ?? 0;
   const scroller = useRef<HTMLDivElement>(null);
   const picked = selection?.kind === 'railroad' ? selection.id : '';
-  const change = (id: string) => {
-    const h = game.companies[id]!.priceHistory;
-    const prev = h.length > 1 ? h[h.length - 2]! : game.companies[id]!.price;
-    return prev ? (game.companies[id]!.price - prev) / prev : 0;
-  };
   const ownerOrder = (id: string) => {
     const c = ctl(id);
     if (c === 'player') return -1;
@@ -118,19 +142,9 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
   };
   const value = (r: Railroad): number | string => {
     const c = game.companies[r.id]!;
-    switch (prefs.key) {
-      case 'owner': return ownerOrder(r.id);
-      case 'name': return r.short;
-      case 'miles': return routeMiles(r);
-      case 'price': return c.price;
-      case 'change': return change(r.id);
-      case 'earnings': return trailing(c.results).gross;
-      case 'ratio': return operatingRatio(c.results);
-      case 'eps': return earningsPerShare(c);
-      case 'dividend': return c.dividend;
-      case 'held': return held(r.id);
-      case 'value': return held(r.id) * c.price;
-    }
+    if (prefs.key === 'owner') return ownerOrder(r.id);
+    if (prefs.key === 'name') return r.short;
+    return col(prefs.key.slice(4) as ColId).value({ game, network, r, c });
   };
   // Your own lines first, then the roads you hold shares in, then everyone else's under their owners.
   const tier = (id: string) => (ctl(id) === 'player' ? 0 : held(id) > 0 ? 1 : 2);
@@ -157,15 +171,18 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
     return b ? { title: b.name, color: b.color } : { title: 'Independent boards', color: INDEPENDENT_COLOR };
   };
 
-  const header = (key: SortKey, label: string, num = true) => {
+  const header = (id: ColId) => {
+    const k = col(id);
+    const key: SortKey = `col:${id}`;
     const active = prefs.key === key;
     return (
-      <th scope="col" className={num ? 'num' : ''} aria-sort={active ? (prefs.desc ? 'descending' : 'ascending') : 'none'}>
+      <th key={id} scope="col" className={k.text ? '' : 'num'} aria-sort={active ? (prefs.desc ? 'descending' : 'ascending') : 'none'}>
         <button
           className={`sort${active ? ' active' : ''}`}
-          onClick={() => setPrefs({ ...prefs, key, desc: active ? !prefs.desc : num && key !== 'ratio' && key !== 'owner' })}
+          data-tip={k.tip}
+          onClick={() => setPrefs({ ...prefs, key, desc: active ? !prefs.desc : !k.text && !k.lowFirst })}
         >
-          {label}{active ? (prefs.desc ? ' ▾' : ' ▴') : ''}
+          {k.label}{active ? (prefs.desc ? ' ▾' : ' ▴') : ''}
         </button>
       </th>
     );
@@ -230,8 +247,24 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
             : <>On margin you put up {Math.round(marginDownTrait(game) * 100)}% and your broker lends the rest at {Math.round(callRate(game) * 100)}% a year, against all your shares. If prices fall until your equity is under {Math.round(MARGIN_MAINT * 100)}%, he calls for more money or sells you out.</>}
         </p>
       )}
+      <div className="view-bar" role="group" aria-label="Views of the list">
+        <span className="label">View</span>
+        {[STANDARD, ...shareViews.views].map((v) => (
+          <button key={v.id} className={v.id === view.id ? 'chip active' : 'chip'} aria-pressed={v.id === view.id} onClick={() => pickView(v.id)}>{v.name}{keyOf(hotkeys, { kind: 'view', id: v.id }) && <kbd>{keyOf(hotkeys, { kind: 'view', id: v.id })}</kbd>}</button>
+        ))}
+        {shareViews.views.length < MAX_VIEWS && (
+          <button className="link small" data-tip="Make a view of your own: choose its columns, and whether it expands" onClick={() => { shareViews.add(); setExpanded(false); setEditing(true); }}>+ New view</button>
+        )}
+        {view.id !== STANDARD.id && <button className="link small" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? 'Done' : 'Edit this view'}</button>}
+        {view.expandable && (
+          <button className="secondary expand-view" aria-pressed={expanded} data-tip={expanded ? 'Back to the columns always shown' : view.cover ? `Show every column, over the whole screen${view.pause ? ', with the clock stopped' : ''}` : 'Show every column; scroll sideways to see them'} onClick={() => setExpanded(!expanded)}>
+            {expanded ? '◂ Collapse' : 'Expand ▸'}
+          </button>
+        )}
+      </div>
+      {editing && view.id !== STANDARD.id && <ViewEditor view={view} change={shareViews.change} remove={() => { shareViews.remove(view.id); setEditing(false); setExpanded(false); }} />}
       <div className="table-scroll share-scroll" ref={scroller}>
-        <table className="market-table rail-table">
+        <table className={`market-table rail-table${shown.length > 5 ? ' many-cols' : ''}`}>
           <thead>
             <tr>
               <th scope="col" aria-sort={prefs.key === 'name' ? (prefs.desc ? 'descending' : 'ascending') : 'none'}>
@@ -243,19 +276,15 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
                   {prefs.key === 'owner' ? 'Railroad, by owner' : prefs.key === 'name' ? `Railroad ${prefs.desc ? '▾' : '▴'}` : 'Railroad'}
                 </button>
               </th>
-              {header('price', 'Price')}
-              {header('change', '1 mo')}
-              {header('held', 'You hold')}
-              {header('value', 'Value')}
+              {shown.map(header)}
               <th scope="col"><span className="sr-only">Trade</span></th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => {
               const c = game.companies[r.id]!;
-              const hist = c.priceHistory;
-              const ch = change(r.id);
               const h = held(r.id);
+              const x = { game, network, r, c };
               const selected = selection?.kind === 'railroad' && selection.id === r.id;
               const canBuy = !game.finished && lot <= publicShares(game, r.id) && (onMargin ? typeof marginBuy(game, r.id, buyCost(c, lot)) !== 'string' : buyCost(c, lot) <= game.cash);
               const g = groupOf(r.id);
@@ -263,7 +292,7 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
               const st = g ? groupStats.get(g.title) : undefined;
               const groupRow = g && g.title !== lastGroup ? (
                 <tr key={`g-${g.title}`} className="group-row">
-                  <th colSpan={6} scope="rowgroup">
+                  <th colSpan={shown.length + 2} scope="rowgroup">
                     <button className="group-toggle" aria-expanded={!isFolded} onClick={() => fold(g.title)}>
                       <span className="caret">{isFolded ? '▸' : '▾'}</span><Swatch color={g.color} />{g.title}
                       <span className="quiet small"> · {st?.roads} road{st?.roads === 1 ? '' : 's'}, {st?.miles.toLocaleString('en-US')} miles</span>
@@ -283,10 +312,10 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
                       {g?.title === 'Roads you hold shares in' && <Swatch color={baronColor(network, ctl(r.id))} />}
                       <button className="link inst-name" onClick={() => onSelect({ kind: 'railroad', id: r.id })}>{r.short}</button>
                     </td>
-                    <td className="num strong">${c.price.toFixed(2)}</td>
-                    <td className={`num ${ch > 0.0001 ? 'up' : ch < -0.0001 ? 'down' : 'quiet'}`}>{hist.length > 1 ? `${ch >= 0 ? '+' : ''}${formatPct(ch)}` : '–'}</td>
-                    <td className="num">{h ? h.toLocaleString('en-US') : '–'}</td>
-                    <td className="num">{h ? (h * c.price >= 1_000_000 ? formatDollarsCompact(h * c.price) : formatDollars(h * c.price)) : '–'}</td>
+                    {shown.map((id) => {
+                      const k = col(id);
+                      return <td key={id} className={`${k.text ? '' : 'num '}${k.cls?.(x) ?? ''}`}>{k.show(x)}</td>;
+                    })}
                     <td className="trade">
                       <span className="icon-row">
                         <IconButton icon={onMargin ? 'margin' : 'buy'} className="buy" disabled={!canBuy} label={`Buy ${lot} ${r.short}${onMargin ? ' on margin' : ''}`}
@@ -300,7 +329,7 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
                   </tr>
                   {isOpen && (
                     <tr className="row-detail">
-                      <td colSpan={6}><RowSummary network={network} game={game} railroad={r} onOpen={() => onSelect({ kind: 'railroad', id: r.id })} /></td>
+                      <td colSpan={shown.length + 2}><RowSummary network={network} game={game} railroad={r} onOpen={() => onSelect({ kind: 'railroad', id: r.id })} /></td>
                     </tr>
                   )}
                 </Fragment>
@@ -310,6 +339,57 @@ export function ShareList({ network, game, act, selection, onSelect }: Props) {
         </table>
       </div>
     </section>
+  );
+}
+
+/** Name a view, choose its columns, and say how it expands. */
+function ViewEditor({ view, change, remove }: { view: View; change: (v: View) => void; remove: () => void }) {
+  const flip = (list: 'cols' | 'more', id: ColId) => {
+    const has = view[list].includes(id);
+    change({ ...view, [list]: has ? view[list].filter((x) => x !== id) : [...view[list], id] });
+  };
+  const picker = (list: 'cols' | 'more', title: string, note: string) => (
+    <fieldset className="col-picker">
+      <legend>{title}</legend>
+      <p className="quiet small">{note}</p>
+      {COL_GROUPS.map((g) => (
+        <div key={g.label} className="col-group">
+          <span className="label">{g.label}</span>
+          {g.ids.map((id) => {
+            const taken = list === 'more' && view.cols.includes(id);
+            return (
+              <label key={id} className={`check small${taken ? ' quiet' : ''}`} data-tip={taken ? 'Always shown already' : col(id).tip}>
+                <input type="checkbox" disabled={taken} checked={taken || view[list].includes(id)} onChange={() => flip(list, id)} /> {col(id).label}
+              </label>
+            );
+          })}
+        </div>
+      ))}
+    </fieldset>
+  );
+  return (
+    <div className="view-editor">
+      <div className="view-editor-head">
+        <label className="small">Name <input type="text" value={view.name} maxLength={24} onChange={(e) => change({ ...view, name: e.target.value })} /></label>
+        <label className="check small"><input type="checkbox" checked={view.expandable} onChange={(e) => change({ ...view, expandable: e.target.checked })} /> Expandable: a second set of columns behind an Expand button</label>
+        <KeyPicker target={{ kind: 'view', id: view.id }} />
+        <button className="link small down" onClick={() => { assignKey(keyOf(hotkeysNow(), { kind: 'view', id: view.id }), null); remove(); }}>Delete this view</button>
+      </div>
+      {picker('cols', 'Always shown', 'The columns are shown in the order you tick them.')}
+      {view.expandable && (
+        <>
+          {picker('more', 'Shown when expanded', 'Added to the right of the columns always shown.')}
+          <fieldset className="col-picker">
+            <legend>When expanded</legend>
+            <div className="col-group">
+              <label className="check small"><input type="radio" name={`cover-${view.id}`} checked={!view.cover} onChange={() => change({ ...view, cover: false })} /> Stay beside the map and scroll sideways</label>
+              <label className="check small"><input type="radio" name={`cover-${view.id}`} checked={view.cover} onChange={() => change({ ...view, cover: true })} /> Cover the whole screen</label>
+              <label className={`check small${view.cover ? '' : ' quiet'}`}><input type="checkbox" disabled={!view.cover} checked={view.cover && view.pause} onChange={(e) => change({ ...view, pause: e.target.checked })} /> Stop the clock while it covers the screen</label>
+            </div>
+          </fieldset>
+        </>
+      )}
+    </div>
   );
 }
 

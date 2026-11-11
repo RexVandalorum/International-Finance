@@ -55,7 +55,61 @@ export function mergerProblem(state: RailGameState, buyer: string, target: strin
 }
 
 /** The buyer takes the target over. Mutates the state; the caller checks mergerProblem first. */
-export function absorb(state: RailGameState, buyer: string, target: string, payment: MergerPayment, news: RailNews[]): void {
+/** The short form of a company's name, for the map key and tight places. */
+export function shortName(name: string): string {
+  const bare = name.trim().replace(/,? (Rail ?road|Railway|Rail Road|Company|Line)( Company)?$/i, '').trim();
+  if (bare.length <= 22) return bare;
+  const amp = bare.replace(/ and /g, ' & ');
+  if (amp.length <= 22) return amp;
+  return bare.split(/\s+/).map((w) => (/^and$/i.test(w) ? '&' : /^[A-Za-z]/.test(w) ? w[0]!.toUpperCase() : '')).join('');
+}
+
+export function nameProblem(state: RailGameState, railroad: string, name: string): string | null {
+  const n = name.trim().replace(/\s+/g, ' ');
+  if (n.length < 4) return 'A company wants a longer name than that.';
+  if (n.length > 60) return 'No engine has a tender long enough to paint that on.';
+  if (!/^[A-Za-z0-9 .,&'-]+$/.test(n)) return 'Plain letters, please.';
+  const { network } = worldOf(state);
+  for (const rr of network.railroads.values()) if (rr.id !== railroad && (rr.name.toLowerCase() === n.toLowerCase() || rr.short.toLowerCase() === shortName(n).toLowerCase())) return 'Another road has that name.';
+  return null;
+}
+
+/** Up to three names the joined road might take, made from the two it was. */
+export function mergerNames(state: RailGameState, buyer: string, target: string): string[] {
+  const { network } = worldOf(state);
+  const a = network.railroads.get(buyer);
+  const z = network.railroads.get(target);
+  if (!a || !z) return [];
+  const out: string[] = [];
+  const add = (n: string) => {
+    if (n !== a.name && !out.includes(n) && !nameProblem(state, buyer, n)) out.push(n);
+  };
+  add(`${a.short} and ${z.short} Railroad`);
+  // The two ends of the joined road, as far apart as its rails reach.
+  const ids = [...new Set([...a.segments, ...z.segments].flatMap((s) => [s.from, s.to]))];
+  let far: [string, string, number] | null = null;
+  for (let i = 0; i < ids.length; i++) {
+    for (let j = i + 1; j < ids.length; j++) {
+      const p = network.cities.get(ids[i]!);
+      const q = network.cities.get(ids[j]!);
+      if (!p || !q) continue;
+      const d = Math.hypot((p.lon - q.lon) * 0.76, p.lat - q.lat);
+      if (!far || d > far[2]) far = p.lon > q.lon ? [p.name, q.name, d] : [q.name, p.name, d];
+    }
+  }
+  if (far) add(`${far[0]} and ${far[1]} Railway`);
+  add(`${a.short} Consolidated Railroad`);
+  add(`${z.short} and ${a.short} Railway`);
+  return out.slice(0, 3);
+}
+
+/** Paint a new name on the engines. Mutates the state; the caller checks nameProblem first. */
+export function renameRoad(state: RailGameState, railroad: string, name: string): void {
+  const n = name.trim().replace(/\s+/g, ' ');
+  state.renamed = { ...state.renamed, [railroad]: { name: n, short: shortName(n) } };
+}
+
+export function absorb(state: RailGameState, buyer: string, target: string, payment: MergerPayment, news: RailNews[], name?: string): void {
   const { network, scenario } = worldOf(state);
   const a = network.railroads.get(buyer)!;
   const z = network.railroads.get(target)!;
@@ -115,11 +169,17 @@ export function absorb(state: RailGameState, buyer: string, target: string, paym
   for (const [k, r] of Object.entries(state.raids)) if (r.target === target) delete state.raids[k];
   delete state.holdings[target];
   delete state.companies[target];
+  if (state.renamed?.[target]) {
+    const { [target]: _gone, ...rest } = state.renamed;
+    state.renamed = rest;
+  }
+  const taken = name && b.controller === 'player' && !nameProblem(state, buyer, name) ? name.trim().replace(/\s+/g, ' ') : '';
+  if (taken) renameRoad(state, buyer, taken);
 
   news.push({
     kind: 'control',
-    text: payment === 'cash'
+    text: `${payment === 'cash'
       ? `The ${a.name} buys the ${z.name} for $${terms.price.toLocaleString('en-US')} in cash, $${terms.perShare.toFixed(2)} a share.${terms.toYou ? ` $${terms.toYou.toLocaleString('en-US')} of it comes to you for your own shares.` : ''} Its ${milesZ.toLocaleString('en-US')} miles are now the ${a.short}'s.`
-      : `The ${a.name} takes over the ${z.name}, giving ${terms.ratio.toFixed(2)} of its shares for each ${z.short} share. ${terms.newShares.toLocaleString('en-US')} new shares are printed, and its ${milesZ.toLocaleString('en-US')} miles are now the ${a.short}'s.`,
+      : `The ${a.name} takes over the ${z.name}, giving ${terms.ratio.toFixed(2)} of its shares for each ${z.short} share. ${terms.newShares.toLocaleString('en-US')} new shares are printed, and its ${milesZ.toLocaleString('en-US')} miles are now the ${a.short}'s.`}${taken ? ` The joined road takes the name ${taken}.` : ''}`,
   });
 }

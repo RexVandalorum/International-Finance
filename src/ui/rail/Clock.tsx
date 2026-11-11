@@ -80,7 +80,7 @@ export function useClock(opts: { year: number; month: number; finished: boolean;
     }
   };
 
-  // Space pauses and resumes; 1, 2 and 3 pick a speed. Not while typing.
+  // Space pauses and resumes; the up and down arrows change the speed. Not while typing.
   useEffect(() => {
     const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(t.tagName));
     const down = (e: KeyboardEvent) => {
@@ -88,8 +88,12 @@ export function useClock(opts: { year: number; month: number; finished: boolean;
       if (e.code === 'Space') {
         e.preventDefault();
         if (!e.repeat) toggle();
-      } else if (e.key === '1' || e.key === '2' || e.key === '3') {
-        play(SPEEDS[Number(e.key) - 1]!);
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        // Up is faster, down is slower, and slower than slow is stopped.
+        e.preventDefault();
+        const ladder: Speed[] = [0, ...SPEEDS];
+        const at = ladder.indexOf(speed) + (e.key === 'ArrowUp' ? 1 : -1);
+        play(ladder[Math.max(0, Math.min(ladder.length - 1, at))]!);
       }
     };
     // Stop the space bar also pressing whichever button has focus.

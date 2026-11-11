@@ -79,9 +79,14 @@ export const HELP = {
     game: 'A company you own that builds the road at a markup and pockets the difference. It enriches you at the railroad\'s expense and raises your notoriety, and exposure brings lawsuits.',
     history: 'The Crédit Mobilier built the Union Pacific at enormous profit to its insiders, who bribed congressmen with its shares. The scandal broke in 1872.',
   },
+  press: {
+    title: 'The press',
+    game: 'A newspaper man in your pay runs one story a month for a fee. A flattering profile raises your standing and takes a little off your notoriety. A campaign against a rival cools the public on his management at his roads\' meetings for a year and marks their shares down. A boom lifts a road\'s traffic by up to a tenth for eight months, most at first, and its shares give some back when it ends. A rumour that a road is short of money breaks its shares by about an eighth at once. Each story has a chance, from one in ten to one in four, of being traced to you, which costs notoriety and standing.',
+    history: 'Jay Gould bought the New York World, and promoters of western roads paid for letters from settlers who had never seen the land. Rumours of refused paper were a standard weapon of the bears.',
+  },
   merger: {
     title: 'Buying a road',
-    game: 'Lease or buy another railroad and run it as part of yours. Its track, traffic and debts join your road\'s, and parallel lines between the same cities are merged into one.',
+    game: 'Lease or buy another railroad and run it as part of yours. Its track, traffic and debts join your road\'s, and parallel lines between the same cities are merged into one. If you run the buying road you may give the joined road a new name: one of up to three made from the two, or one of your own.',
     history: 'Vanderbilt joined the New York Central and the Hudson River Railroad in 1869, making one line from New York to Buffalo.',
   },
   ownership: {
@@ -174,7 +179,7 @@ export const HELP = {
   },
   family: {
     title: 'Family',
-    game: 'Your household. A good marriage raises your standing in society, which makes bankers lend cheaper, legislators listen and shareholders trust you. A good family may refuse you: it weighs your standing, your fortune and what the papers say of you, and the heiress\'s family is the hardest to please. A refusal costs a little standing and closes those doors for six months. A marriage for love is never refused.',
+    game: 'Your household. A good marriage raises your standing in society, which makes bankers lend cheaper, legislators listen and shareholders trust you. A good family may refuse you: it weighs your standing, your fortune and what the papers say of you, and the heiress\'s family is the hardest to please. A refusal costs a little standing and closes those doors for six months. A marriage for love is never refused. If you have not the cash for the household, your banker advances a year\'s expenses on your note. If he will not lend, you choose what to sell: possessions cost standing, and shares sold under pressure are marked down by the Street. Bills left a month bring the tradesmen to law, and the sheriff chooses for you.',
   },
   home: {
     title: 'Home',
