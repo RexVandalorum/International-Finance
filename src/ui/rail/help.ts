@@ -95,7 +95,18 @@ export const HELP = {
   },
   officers: {
     title: 'Officers',
-    game: 'The president, superintendent and others who run the road. Good officers cut costs and wrecks; poor ones waste the treasury. You can hire and dismiss them on roads you control.',
+    game: 'The president moves rates and wins aid from towns on a new line. The superintendent sets wages and the chief engineer the upkeep and safety budgets, each within 20% of the usual; too little brings strikes and wrecks. The treasurer sells bonds after three months in the red, and may rob the safe. Counsel heads off small claims and whittles down large suits, better with a lobbyist.',
+    history: 'Towns and counties voted millions in bonds to bring a railroad through, and treasurers with the keys to the safe absconded often enough to be a stock figure in the papers.',
+  },
+  board: {
+    title: 'The board of directors',
+    game: 'Each board has nine seats and sits once a year, in the month of the annual meeting. If you run the road or hold 5% of it, you can put up your own directors and move to retire debt, repudiate it, pay a special dividend, or offer for a connecting road. With five seats your motions carry; with fewer, they may be voted down.',
+    history: 'Cumulative voting, which lets a minority concentrate its votes on a few directors, spread through state law from Illinois in 1870.',
+  },
+  loans: {
+    title: 'Personal loans',
+    game: 'Your banker lends on your own note against your shares and possessions. Interest comes out of your cash each month. If your security falls too far below the loan, he calls it and sells what you own.',
+    history: 'Speculators of the day routinely pledged their stock for loans; when prices broke in 1873 the banks sold the collateral and ruined many of them.',
   },
   running: {
     title: 'Running the line',

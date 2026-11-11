@@ -1,0 +1,310 @@
+import { retireBonds, bondLedger, RETIRE_PREMIUM } from './banks';
+import { blockHeld, countVotes, poorResults, PLAYER, BOARD } from './control';
+import { barred } from './darkArts';
+import { hash } from './executives';
+import { SUIT_MONTHS, suitVenue, statesOf } from './legal';
+import { absorb, mergerTerms } from './merger';
+import { baronActive } from './rivals';
+import { MONTH_NAMES, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
+import type { RailScenario } from './types';
+
+// The board of directors. Every road's board sits once a year, in the month
+// of its annual meeting. Where you run the road, or hold a twentieth of its
+// stock, you may put up your own men for its nine seats and lay the large
+// questions before it: calling in the bonds, refusing to pay them, a special
+// dividend, or an offer for a connecting road. With a majority of the seats
+// the board does as you ask. With a few, your men must talk the rest round.
+
+export const BOARD_SEATS = 9;
+/** The share of a road's stock that gets you into its board meeting. */
+export const BOARD_STAKE = 0.05;
+/** What it costs you to put up a slate and solicit proxies for it. */
+export const SLATE_COST = 5_000;
+/** Bonds struck off when a road repudiates. */
+export const REPUDIATION_CUT = 0.5;
+/** Years no banking house will sell a repudiating road's bonds. */
+export const REPUDIATION_YEARS = 6;
+export const REPUDIATION_NOTORIETY = 12;
+
+export type Motion = 'retireDebt' | 'repudiate' | 'dividend' | 'merge';
+
+export const MOTIONS: Record<Motion, { label: string; blurb: string }> = {
+  retireDebt: { label: 'Retire debt', blurb: 'Call in the dearest bonds with the cash the treasury can spare, at a 5% premium.' },
+  repudiate: { label: 'Repudiate debt', blurb: 'Refuse to pay half the bonds. The interest falls at once, the bondholders sue, and no house sells the road\'s bonds for six years.' },
+  dividend: { label: 'Special dividend', blurb: 'Pay out a quarter of the treasury\'s spare cash to the shareholders, you among them.' },
+  merge: { label: 'Offer a merger', blurb: 'Offer this road\'s shares for a connecting road of the same gauge, at 15% over the market. The other board must accept.' },
+};
+
+const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+
+function stake(state: RailGameState, id: string): number {
+  const c = state.companies[id];
+  return c ? (state.holdings[id] ?? 0) / c.shares : 0;
+}
+
+/** Whether you have a place at this road's board at all. */
+export function onBoard(state: RailGameState, id: string): boolean {
+  const c = state.companies[id];
+  return !!c && c.receivership === 0 && (c.controller === PLAYER || stake(state, id) >= BOARD_STAKE);
+}
+
+/** Whether this road's board is sitting this month and will hear you. */
+export function boardOpen(state: RailGameState, id: string): boolean {
+  const c = state.companies[id];
+  return !!c && !state.finished && onBoard(state, id) && c.meetingMonth === state.month;
+}
+
+/** Seats a vote held today would give your men. Directors are chosen by cumulative voting, so a minority gets its share. */
+export function seatsFor(state: RailGameState, id: string): number {
+  const c = state.companies[id]!;
+  const v = countVotes(state, id);
+  if (c.controller === PLAYER) {
+    const share = v.management / Math.max(1, v.management + v.challenger);
+    return Math.max(5, Math.min(BOARD_SEATS, Math.round(BOARD_SEATS * share)));
+  }
+  const mine = barred(c) === PLAYER ? 0 : state.holdings[id] ?? 0;
+  const votes = mine + v.publicVotes * (1 - v.loyalty);
+  const share = votes / Math.max(1, mine + blockHeld(c) + v.publicVotes);
+  return Math.max(0, Math.min(4, Math.round(BOARD_SEATS * share)));
+}
+
+/** Seats your men hold now. */
+export function yourSeats(state: RailGameState, id: string): number {
+  const c = state.companies[id];
+  if (!c || !onBoard(state, id)) return 0;
+  if (c.controller === PLAYER) return Math.max(5, c.directors ?? seatsFor(state, id));
+  return Math.min(4, c.directors ?? 0);
+}
+
+function done(c: CompanyState, year: number, what: string): boolean {
+  return c.motions?.year === year && c.motions.done.includes(what);
+}
+
+function mark(c: CompanyState, year: number, what: string): void {
+  if (c.motions?.year !== year) c.motions = { year, done: [] };
+  c.motions.done.push(what);
+}
+
+/** Whether a motion, or the slate, has been put this year. */
+export function motionDone(state: RailGameState, id: string, what: Motion | 'slate'): boolean {
+  const c = state.companies[id];
+  return !!c && done(c, state.year, what);
+}
+
+/** Word that the boards you sit on, or may sit on, meet this month. Mutates the news. */
+export function callBoards(state: RailGameState, news: RailNews[]): void {
+  const { network } = worldOf(state);
+  for (const [id, c] of Object.entries(state.companies)) {
+    if (!boardOpen(state, id)) continue;
+    const rr = network.railroads.get(id);
+    if (!rr) continue;
+    news.push({
+      kind: 'advice', tab: 'railroads', railroad: id,
+      text: c.controller === PLAYER
+        ? `The board of your ${rr.short} sits this month. Your men hold ${yourSeats(state, id)} of its ${BOARD_SEATS} seats. Put up your slate and lay your motions before it adjourns.`
+        : `The board of the ${rr.short} sits this month, and your ${Math.round(stake(state, id) * 100)}% of its stock entitles you to be heard. Put up directors of your own and lay your motions before it adjourns.`,
+    });
+  }
+}
+
+/** After the annual meeting, the seats are what the vote and your stake allow. Mutates the state. */
+export function seatDirectors(state: RailGameState, scenario: RailScenario, news: RailNews[]): void {
+  for (const rr of scenario.railroads) {
+    const c = state.companies[rr.id];
+    if (!c || c.meetingMonth !== state.month) continue;
+    if (!onBoard(state, rr.id)) {
+      if (c.directors) news.push({ kind: 'control', railroad: rr.id, text: `Your men leave the board of the ${rr.short}. You no longer hold stock enough to keep them there.` });
+      delete c.directors;
+      continue;
+    }
+    const can = seatsFor(state, rr.id);
+    if (c.controller === PLAYER) c.directors = Math.max(5, c.directors ?? can);
+    else if (c.directors) {
+      const kept = Math.min(c.directors, 4, Math.max(can, 1));
+      if (kept < c.directors) news.push({ kind: 'control', railroad: rr.id, text: `Your men now hold ${kept} of the ${BOARD_SEATS} seats on the ${rr.short} board.` });
+      c.directors = kept;
+    }
+  }
+}
+
+export function slateProblem(state: RailGameState, id: string): string | null {
+  const c = state.companies[id];
+  const rr = worldOf(state).network.railroads.get(id);
+  if (!c || !rr) return 'No such road.';
+  if (c.receivership > 0) return 'A receiver answers to the court, not to a board.';
+  if (!onBoard(state, id)) return `You need ${Math.round(BOARD_STAKE * 100)}% of the stock to put up directors.`;
+  if (c.meetingMonth !== state.month) return `The ${rr.short} board sits in ${MONTH_NAMES[c.meetingMonth - 1]}.`;
+  if (done(c, state.year, 'slate')) return 'Your slate has been voted on this year.';
+  if (barred(c) === PLAYER) return 'A court order keeps your shares out of the vote.';
+  if (state.cash < SLATE_COST) return `Soliciting proxies costs ${money(SLATE_COST)}.`;
+  return null;
+}
+
+/** Put your own men up against the sitting directors. Mutates the state; the caller checks slateProblem first. */
+export function runSlate(state: RailGameState, id: string, news: RailNews[]): void {
+  const c = state.companies[id]!;
+  const rr = worldOf(state).network.railroads.get(id)!;
+  state.cash -= SLATE_COST;
+  mark(c, state.year, 'slate');
+  const before = yourSeats(state, id);
+  if (c.controller === PLAYER) {
+    c.directors = seatsFor(state, id);
+    news.push({ kind: 'control', railroad: id, text: `You put your own men up for the ${rr.short} board. They take ${c.directors} of the ${BOARD_SEATS} seats${c.directors > before ? `, ${c.directors - before} of them from the old interest` : ''}.` });
+    return;
+  }
+  // Standing for seats is also standing for the chair, settled when the meeting closes.
+  const hadSlate = c.challenge;
+  c.challenge = true;
+  const won = seatsFor(state, id);
+  c.directors = Math.max(won, Math.min(before, 4));
+  const chair = countVotes(state, id).winner === 'challenger';
+  news.push({
+    kind: 'control', railroad: id,
+    text: won > 0
+      ? `Your slate goes before the ${rr.short} meeting and the cumulative vote seats ${won} of your men among the ${BOARD_SEATS} directors.${chair ? ' On these numbers the chair is yours when the meeting closes.' : hadSlate ? '' : ' The chair itself is voted on when the meeting closes.'}`
+      : `Your slate goes before the ${rr.short} meeting and wins no seat. The management holds every one of the ${BOARD_SEATS}.`,
+  });
+}
+
+/** Cash a road could part with and still meet its interest. */
+export function spareCash(c: CompanyState): number {
+  return Math.max(0, c.treasury - Math.max(50_000, c.bondInterest / 2));
+}
+
+/** Bonds the board would call in: the dearest line, with half the spare cash. */
+export function retireOffer(c: CompanyState): { index: number; amount: number; rate: number } | null {
+  const line = bondLedger(c).sort((a, b) => b.rate - a.rate)[0];
+  if (!line) return null;
+  const amount = Math.floor(Math.min(line.amount, (spareCash(c) * 0.5) / (1 + RETIRE_PREMIUM)) / 10_000) * 10_000;
+  return amount >= 10_000 ? { index: line.index, amount, rate: line.rate } : null;
+}
+
+export function specialDividend(c: CompanyState): number {
+  return Math.floor((spareCash(c) * 0.25) / 1000) * 1000;
+}
+
+/** Roads this one could offer for: joined to it at some city, of its gauge, solvent, and not the same road. */
+export function mergeTargets(state: RailGameState, id: string): string[] {
+  const { network } = worldOf(state);
+  const a = network.railroads.get(id);
+  if (!a) return [];
+  const mine = new Set(a.segments.flatMap((s) => [s.from, s.to]));
+  return [...network.railroads.values()]
+    .filter((z) => z.id !== id && z.gauge === a.gauge && state.companies[z.id] && state.companies[z.id]!.receivership === 0)
+    .filter((z) => z.segments.some((s) => mine.has(s.from) || mine.has(s.to)))
+    .filter((z) => !state.projects.some((p) => p.railroad === z.id && p.stage === 'charter'))
+    .map((z) => z.id);
+}
+
+/** How likely the other road's board is to take the offer. */
+export function mergerChance(state: RailGameState, buyer: string, target: string): number {
+  const t = state.companies[target];
+  if (!t) return 0;
+  if (t.controller === PLAYER) return 1;
+  const { scenario } = worldOf(state);
+  const baron = scenario.barons.find((b) => b.id === t.controller);
+  // A baron does not sell his road; a plain board listens to the price and to its largest shareholder.
+  const base = t.controller === BOARD || !baron || !baronActive(state, baron) ? 0.3 : 0.04;
+  const mine = stake(state, target);
+  const bigger = (state.companies[buyer]?.shares ?? 0) * (state.companies[buyer]?.price ?? 0) > t.shares * t.price ? 0.1 : -0.1;
+  return Math.max(0, Math.min(0.95, base + (poorResults(t) ? 0.2 : 0) + mine * 1.5 + bigger));
+}
+
+/** How likely this board is to carry your motion. */
+export function motionChance(state: RailGameState, id: string, motion: Motion): number {
+  const c = state.companies[id];
+  if (!c) return 0;
+  const seats = yourSeats(state, id);
+  if (seats >= 5) return 1;
+  if (seats < 1) return 0;
+  const lean = motion === 'retireDebt' ? 0.25 : motion === 'dividend' ? 0.15 : motion === 'merge' ? 0.1 : c.treasury < 0 || poorResults(c) ? 0.05 : -0.15;
+  return Math.max(0, Math.min(0.9, (seats / BOARD_SEATS) * 1.2 + lean));
+}
+
+export function motionProblem(state: RailGameState, id: string, motion: Motion, target?: string): string | null {
+  const c = state.companies[id];
+  const rr = worldOf(state).network.railroads.get(id);
+  if (!c || !rr) return 'No such road.';
+  if (c.receivership > 0) return 'A receiver answers to the court, not to a board.';
+  if (!onBoard(state, id)) return `You need ${Math.round(BOARD_STAKE * 100)}% of the stock to be heard.`;
+  if (c.meetingMonth !== state.month) return `The ${rr.short} board sits in ${MONTH_NAMES[c.meetingMonth - 1]}.`;
+  if (yourSeats(state, id) < 1) return 'You have no director on this board. Put up your slate first.';
+  if (done(c, state.year, motion)) return 'The board has voted on this already this year.';
+  if (motion === 'retireDebt') {
+    if (c.bonds < 10_000) return 'The road has no bonds to call in.';
+    if (!retireOffer(c)) return 'The treasury has no cash to spare for it.';
+  } else if (motion === 'repudiate') {
+    if (c.bonds < 10_000) return 'The road has no bonds to repudiate.';
+    if (c.repudiated) return 'The road has repudiated its bonds once already.';
+  } else if (motion === 'dividend') {
+    if (specialDividend(c) < 5_000) return 'The treasury has no cash to spare for it.';
+  } else if (motion === 'merge') {
+    if (!target) return 'Name the road to offer for.';
+    if (!mergeTargets(state, id).includes(target)) return 'The offer must be for a solvent, connecting road of the same gauge.';
+  } else return 'Unknown motion.';
+  return null;
+}
+
+/** Lay a motion before the board. Mutates the state; the caller checks motionProblem first. */
+export function putMotion(state: RailGameState, id: string, motion: Motion, target: string | undefined, news: RailNews[]): void {
+  const { network, scenario } = worldOf(state);
+  const c = state.companies[id]!;
+  const rr = network.railroads.get(id)!;
+  mark(c, state.year, motion);
+  const yours = c.controller === PLAYER;
+  const the = yours ? 'your' : 'the';
+  const luck = (what: string) => hash(`${state.seed}|${id}|${state.year}|board|${what}`);
+  if (luck(motion) >= motionChance(state, id, motion)) {
+    news.push({ kind: 'control', railroad: id, text: `Your men move to ${motion === 'retireDebt' ? 'call in bonds' : motion === 'repudiate' ? 'repudiate the bonds' : motion === 'dividend' ? 'pay a special dividend' : 'offer for a connecting road'} at the ${rr.short} board. The other directors vote it down.` });
+    return;
+  }
+  if (motion === 'retireDebt') {
+    const offer = retireOffer(c)!;
+    retireBonds(c, offer.index, offer.amount);
+    news.push({ kind: 'finance', railroad: id, text: `The board of ${the} ${rr.short} votes to call in ${money(offer.amount)} of its ${(offer.rate * 100).toFixed(1)}% bonds, saving ${money(offer.amount * offer.rate)} a year in interest.` });
+  } else if (motion === 'dividend') {
+    const total = specialDividend(c);
+    c.treasury -= total;
+    const per = total / c.shares;
+    const toYou = per * (state.holdings[id] ?? 0);
+    state.cash += toYou;
+    for (const [who, n] of Object.entries(c.stakes)) if (scenario.barons.some((b) => b.id === who)) state.baronCash[who] = (state.baronCash[who] ?? 0) + n * per;
+    news.push({ kind: 'dividend', railroad: id, text: `The board of ${the} ${rr.short} votes a special dividend of $${per.toFixed(2)} a share, ${money(total)} in all.${toYou >= 1 ? ` ${money(toYou)} of it comes to you.` : ''}` });
+  } else if (motion === 'repudiate') {
+    const struck = Math.round((c.bonds * REPUDIATION_CUT) / 1000) * 1000;
+    const keep = 1 - struck / c.bonds;
+    c.bonds -= struck;
+    c.bondInterest *= keep;
+    c.constructionBonds *= keep;
+    for (const i of c.issues ?? []) i.amount *= keep;
+    c.repudiated = state.year;
+    c.price = Math.max(2, Math.round(c.price * 0.88 * 8) / 8);
+    state.notoriety = Math.min(100, state.notoriety + (yours ? REPUDIATION_NOTORIETY : REPUDIATION_NOTORIETY / 2));
+    let suit = '';
+    if (yours) {
+      state.legal ??= { suits: [], warrants: [] };
+      const damages = Math.round((struck * 0.3) / 1000) * 1000;
+      const venue = suitVenue(state, statesOf(state, id));
+      state.legal.suits.push({ railroad: id, damages, months: SUIT_MONTHS, cause: `the repudiation of the ${rr.short}'s bonds`, state: venue });
+      suit = ` The bondholders' committee sues you in the ${venue} courts for ${money(damages)}.`;
+    }
+    news.push({ kind: 'scandal', railroad: id, text: `The board of ${the} ${rr.short} repudiates ${money(struck)} of its bonds, declaring them issued without authority. The interest falls by half and the shares fall with the road's name. No banking house will sell its bonds for ${REPUDIATION_YEARS} years.${suit}` });
+  } else {
+    const z = network.railroads.get(target!)!;
+    const t = state.companies[target!]!;
+    const terms = mergerTerms(state, id, target!)!;
+    if (luck(`merge-${target}`) >= mergerChance(state, id, target!)) {
+      news.push({ kind: 'control', railroad: id, text: `The board of ${the} ${rr.short} offers ${terms.ratio.toFixed(2)} of its shares for each share of the ${z.name}. The ${z.short} board ${t.controller === BOARD ? 'declines the offer' : 'will not hear of it'}.` });
+      return;
+    }
+    absorb(state, id, target!, 'shares', news);
+    // Men who sat on the old board come over with their shares.
+    const cc = state.companies[id]!;
+    if (cc.controller !== PLAYER && (state.holdings[id] ?? 0) > cc.shares / 2) cc.controller = PLAYER;
+  }
+}
+
+/** Whether a road's name is still too bad for any house to sell its bonds. */
+export function inDisgrace(c: CompanyState, year: number): boolean {
+  return c.repudiated !== undefined && year - c.repudiated < REPUDIATION_YEARS;
+}

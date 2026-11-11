@@ -1,0 +1,86 @@
+import { useState } from 'react';
+import { Help } from './Icons';
+import {
+  BOARD_SEATS, BOARD_STAKE, boardOpen, mergeTargets, mergerChance, motionChance, motionDone, motionProblem, MOTIONS, onBoard, retireOffer, seatsFor, SLATE_COST, slateProblem, specialDividend, yourSeats,
+  type Motion,
+} from '../../sim/rail/board';
+import { PLAYER } from '../../sim/rail/control';
+import { mergerTerms } from '../../sim/rail/merger';
+import type { Network } from '../../sim/rail/network';
+import { MONTH_NAMES, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { formatDollars, formatPct } from '../format';
+
+const chanceWord = (p: number) => (p >= 1 ? 'Certain to carry' : p >= 0.6 ? 'Likely to carry' : p >= 0.35 ? 'An even chance' : p > 0.1 ? 'Unlikely to carry' : 'Almost no chance');
+
+/** The directors, and what you can lay before them when they sit. */
+export function BoardRoom({ network, game, railroad, act }: { network: Network; game: RailGameState; railroad: string; act: (a: RailAction) => void }) {
+  const c = game.companies[railroad]!;
+  const rr = network.railroads.get(railroad)!;
+  const targets = mergeTargets(game, railroad);
+  const [pick, setPick] = useState('');
+  const target = targets.includes(pick) ? pick : targets[0] ?? '';
+  if (c.receivership > 0) return null;
+  const seats = yourSeats(game, railroad);
+  const open = boardOpen(game, railroad);
+  const wait = (c.meetingMonth - game.month + 12) % 12;
+  const mine = (game.holdings[railroad] ?? 0) / c.shares;
+  const others = BOARD_SEATS - seats;
+  const detail: Record<Motion, string> = {
+    retireDebt: (() => { const o = retireOffer(c); return o ? `${formatDollars(o.amount)} of the ${(o.rate * 100).toFixed(1)}% bonds, saving ${formatDollars(o.amount * o.rate)} a year.` : ''; })(),
+    repudiate: c.bonds >= 10_000 ? `${formatDollars(c.bonds / 2)} struck off, ${formatDollars(c.bondInterest / 2)} a year saved.` : '',
+    dividend: specialDividend(c) >= 5_000 ? `${formatDollars(specialDividend(c))} in all, ${formatDollars(specialDividend(c) * mine)} of it to you.` : '',
+    merge: '',
+  };
+  return (
+    <div className="boardroom">
+      <h3>The Board of Directors<Help topic="board" /></h3>
+      <div className="seats" role="img" aria-label={`Your men hold ${seats} of ${BOARD_SEATS} seats`}>
+        {Array.from({ length: BOARD_SEATS }, (_, i) => <span key={i} className={i < seats ? 'seat yours' : 'seat'} />)}
+      </div>
+      <p className="small">
+        Your men hold <strong>{seats}</strong> of the {BOARD_SEATS} seats{others > 0 ? `; ${c.controller === PLAYER ? 'the old interest' : 'the management'} holds ${others}` : ''}.
+        {' '}The board sits in {MONTH_NAMES[c.meetingMonth - 1]}{open ? ', and is sitting now' : wait === 0 ? '' : `, ${wait} month${wait === 1 ? '' : 's'} from now`}.
+      </p>
+      {!onBoard(game, railroad) ? (
+        <p className="quiet small">With {formatPct(BOARD_STAKE, 0)} of the stock, {Math.ceil(c.shares * BOARD_STAKE).toLocaleString('en-US')} shares, you may put up directors of your own and lay motions before the board when it sits.</p>
+      ) : !open ? (
+        <p className="quiet small">When it sits you may put your own men up against the sitting directors and move to retire or repudiate the debt, pay a special dividend, or offer for a connecting road.</p>
+      ) : (
+        <div className="control-actions">
+          <button className="secondary" disabled={!!slateProblem(game, railroad)} data-tip={slateProblem(game, railroad) ?? `A vote today would seat ${seatsFor(game, railroad)} of your men`} onClick={() => act({ type: 'boardSlate', railroad })}>
+            {motionDone(game, railroad, 'slate') ? 'Your slate has been voted on' : `Put up your own directors (${formatDollars(SLATE_COST)})`}
+          </button>
+          {c.controller !== PLAYER && !motionDone(game, railroad, 'slate') && <p className="quiet small">Directors are chosen by cumulative voting, so a minority gets its share of the seats, up to four. Standing for seats also puts your slate up for the chair.</p>}
+          <ul className="plain motions">
+            {(Object.keys(MOTIONS) as Motion[]).map((m) => {
+              const why = motionProblem(game, railroad, m, m === 'merge' ? target : undefined);
+              const put = motionDone(game, railroad, m);
+              const terms = m === 'merge' && target ? mergerTerms(game, railroad, target) : null;
+              return (
+                <li key={m}>
+                  <div className="project-head">
+                    <strong>{MOTIONS[m].label}</strong>
+                    <button className="secondary" disabled={!!why} data-tip={why ?? chanceWord(motionChance(game, railroad, m))} onClick={() => act({ type: 'boardMotion', railroad, motion: m, ...(m === 'merge' ? { target } : {}) })}>{put ? 'Voted on' : 'Move it'}</button>
+                  </div>
+                  <p className="quiet small">{MOTIONS[m].blurb} {!put && detail[m]}</p>
+                  {m === 'merge' && !put && (targets.length ? (
+                    <>
+                      <label className="desk-row">
+                        <span>Offer for</span>
+                        <select value={target} onChange={(e) => setPick(e.target.value)}>
+                          {targets.map((id) => <option key={id} value={id}>{network.railroads.get(id)?.name ?? id}</option>)}
+                        </select>
+                      </label>
+                      {terms && <p className="quiet small">{terms.ratio.toFixed(2)} {rr.short} shares for each of theirs, {terms.newShares.toLocaleString('en-US')} new shares in all. You would hold {formatPct(terms.yourStakeAfter, 0)} of the joined road. Their board: {chanceWord(mergerChance(game, railroad, target)).toLowerCase()}.</p>}
+                    </>
+                  ) : <p className="quiet small">No solvent road of this gauge connects with the {rr.short}.</p>)}
+                  {!put && !why && seats < 5 && <p className="small">{chanceWord(motionChance(game, railroad, m))} with {seats} of {BOARD_SEATS} seats.</p>}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}

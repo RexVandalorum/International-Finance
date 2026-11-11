@@ -1,4 +1,5 @@
 import { Help, IconButton } from './Icons';
+import { BoardRoom } from './BoardRoom';
 import {
   BOARD, canCanvass, canStand, canTakeControl, canvassCost, countVotes, MIN_STAKE_TO_STAND, PLAYER, publicShares, STAND_COST,
   type Maintenance,
@@ -102,6 +103,8 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership' 
         <span>{challengerName}{!isMine && !c.challenge ? ' (no slate yet)' : ''}: {Math.round(votes.challenger).toLocaleString('en-US')}</span>
       </p>
 
+      <BoardRoom network={network} game={game} railroad={railroad} act={act} />
+
       {c.receivership > 0 ? (
         <p className="small down receiver">In the hands of a receiver for {c.receivership} more month{c.receivership === 1 ? '' : 's'}. No dividends, no meetings, and no deals until the court reorganises the company.</p>
       ) : isMine ? (
@@ -138,7 +141,13 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership' 
 function Holder({ game, railroad, lever, act }: { game: RailGameState; railroad: string; lever: Lever; act: (a: RailAction) => void }) {
   const c = game.companies[railroad]!;
   const holder = leverHolder(c, lever);
-  if (holder) return <p className="holder small">Set by {holder.name}. Change it to overrule them.</p>;
+  if (holder) {
+    const pct = (x: number, of: string) => (Math.abs(x) < 0.005 ? `at ${of}` : `${Math.round(Math.abs(x) * 100)}% ${x > 0 ? 'over' : 'under'} ${of}`);
+    const level = lever === 'wages' ? `He pays ${pct(c.wageLevel ?? 0, 'the going rate')}.`
+      : lever === 'maintenance' ? `He spends ${pct(c.upkeepLevel ?? 0, 'what holds the road as it is')}.`
+      : lever === 'safety' ? `He spends ${pct(c.safetyLevel ?? 0, 'the usual')} on it.` : '';
+    return <p className="holder small">Set by {holder.name}. {level} Change it to overrule them.</p>;
+  }
   if ((c.overrides ?? []).includes(lever)) {
     return (
       <p className="holder small">
@@ -254,7 +263,7 @@ function PresidentDesk({ game, railroad, act }: { game: RailGameState; railroad:
         </select>
       </label>
       <Holder game={game} railroad={railroad} lever="maintenance" act={act} />
-      <p className="quiet small">Track and engines: {conditionWord(c.condition)} ({Math.round(c.condition * 100)} out of 100). Worn track costs more to run.</p>
+      <p className="quiet small">Track and engines: {conditionWord(c.condition)} ({Math.round(c.condition * 100)} out of 100). Worn track costs more to run. A chief engineer spends from 20% under to 20% over what holds the road as it is.</p>
       <label className="desk-row">
         <span>Dividend</span>
         <select value={c.payout} onChange={(e) => act({ type: 'setPayout', railroad, payout: Number(e.target.value) })}>
@@ -280,7 +289,7 @@ function PresidentDesk({ game, railroad, act }: { game: RailGameState; railroad:
           </div>
         </div>
       ) : (
-        <p className="quiet small">Cut wages and the men may strike, more often in hard times.</p>
+        <p className="quiet small">Cut wages and the men may strike, more often in hard times. A general superintendent sets them anywhere from 20% under the going rate to 20% over.</p>
       )}
       <label className="desk-row">
         <span>Rolling stock</span>
@@ -297,7 +306,7 @@ function PresidentDesk({ game, railroad, act }: { game: RailGameState; railroad:
         </select>
       </label>
       <Holder game={game} railroad={railroad} lever="safety" act={act} />
-      <p className="quiet small">Wrecks come on worn track. Air brakes and signals cut them by more than half for 10% more upkeep; hand brakes make them more likely.</p>
+      <p className="quiet small">Wrecks come on worn track. Air brakes and signals cut them by more than half for 10% more upkeep; hand brakes make them more likely. A chief engineer who skimps on safety brings more wrecks, and the men may walk out over the injured.</p>
     </div>
   );
 }

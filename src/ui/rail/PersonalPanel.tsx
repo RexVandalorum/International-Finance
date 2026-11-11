@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Help } from './Icons';
+import { collateral, LOAN_CALL, LOAN_STEP, loanLimit, loanProblem, loanRate, loanRoom, personalLoan } from '../../sim/rail/loans';
 import {
   CHARITY, charityProblem, ITEM_IDS, ITEMS, itemProblem, MATCHES, MOVE_COST, possessionsValue, standingTarget, upkeep, type Match,
 } from '../../sim/rail/personal';
@@ -44,6 +46,8 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
         )}
         <p className="quiet small">Standing in society makes bankers lend cheaper, legislators listen and shareholders trust you. Houses and amusements raise it; a bad name pulls it down.</p>
       </section>
+
+      <LoanDesk game={game} act={act} />
 
       <section className="panel">
         <h2>Family<Help topic="family" /></h2>
@@ -107,5 +111,41 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
         </ul>
       </section>
     </>
+  );
+}
+
+/** Borrowing on your own note, against your shares and possessions. */
+function LoanDesk({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
+  const loan = personalLoan(game);
+  const room = loanRoom(game);
+  const limit = loanLimit(game);
+  const sec = collateral(game);
+  const [want, setWant] = useState(0);
+  const amount = Math.min(room, want || Math.min(room, 100_000));
+  const steps = [...new Set([25_000, 50_000, 100_000, 250_000, 500_000, 1_000_000, 2_500_000].filter((n) => n < room).concat(room))].filter((n) => n >= LOAN_STEP);
+  const pay = Math.min(loan, Math.max(0, game.cash));
+  return (
+    <section className="panel loan-desk">
+      <h2>Your Banker<Help topic="loans" /></h2>
+      <dl className="facts">
+        <div><dt>Shares, less your broker's loan</dt><dd>{formatDollars(sec.shares)}</dd></div>
+        <div><dt>Houses and possessions</dt><dd>{formatDollars(sec.goods)}</dd></div>
+        <div><dt>He will lend up to</dt><dd>{formatDollars(limit)}</dd></div>
+        <div><dt>You owe him</dt><dd className={loan > limit ? 'down' : ''}>{formatDollars(loan)}{loan > 0 ? `, costing ${formatDollars((loan * loanRate(game)) / 12)} a month` : ''}</dd></div>
+      </dl>
+      {steps.length > 0 ? (
+        <label className="desk-row">
+          <span>Borrow</span>
+          <select value={amount} onChange={(e) => setWant(Number(e.target.value))}>
+            {steps.map((n) => <option key={n} value={n}>{formatDollars(n)}{n === room ? ', all he will lend' : ''}</option>)}
+          </select>
+        </label>
+      ) : <p className="quiet small">{loanProblem(game, LOAN_STEP) ?? 'Your banker will lend no more on what you own.'}</p>}
+      <div className="pool-actions">
+        <button className="secondary" disabled={steps.length === 0 || !!loanProblem(game, amount)} data-tip={loanProblem(game, amount) ?? `At ${(loanRate(game) * 100).toFixed(1)}% a year`} onClick={() => act({ type: 'takeLoan', amount })}>Borrow at {(loanRate(game) * 100).toFixed(1)}%</button>
+        <button className="secondary" disabled={pay < 1} onClick={() => act({ type: 'repayLoan', amount: pay })}>{loan > 0 ? `Pay ${formatDollars(pay)} back` : 'Nothing owed'}</button>
+      </div>
+      <p className="quiet small">He lends half the value of your shares and six-tenths of your possessions, and charges more to a notorious man and when money is tight. If your security shrinks until the loan is {Math.round((LOAN_CALL - 1) * 100)}% over what he would lend, he calls the difference and sells your shares and houses to get it.</p>
+    </section>
   );
 }
