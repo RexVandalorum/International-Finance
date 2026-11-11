@@ -16,7 +16,7 @@ type Pt = [number, number];
 
 /** Places on the map outside the game's states: drawn for the look of a period map, never built to. */
 export const PLACES: { name: string; at: Pt }[] = [
-  { name: 'Washington', at: [-77.04, 38.9] }, { name: 'Newark', at: [-74.17, 40.73] }, { name: 'Trenton', at: [-74.76, 40.22] },
+  { name: 'Newark', at: [-74.17, 40.73] }, { name: 'Trenton', at: [-74.76, 40.22] },
   { name: 'Wilmington', at: [-75.55, 39.74] }, { name: 'Ottawa', at: [-75.7, 45.42] }, { name: 'Quebec', at: [-71.21, 46.81] },
 ];
 

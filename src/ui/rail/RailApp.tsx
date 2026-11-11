@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Ticker, useTickerPrefs } from './Ticker';
+import { ReportModal, useReportEvery } from './Report';
+import { REPORT_LABEL, reportDue } from '../../sim/rail/report';
 import type { Network } from '../../sim/rail/network';
 import { FloatWindow } from './FloatWindow';
 import { Help, IconButton, TooltipLayer } from './Icons';
@@ -6,7 +9,7 @@ import { findRoute, routeMiles } from '../../sim/rail/network';
 import { MONTH_NAMES, navigationOpen, networkFor, newRailGame, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { formatDate, formatDollars } from '../format';
 import { ClockControls, useClock } from './Clock';
-import { arrived, Gazette, GazetteOptions, pausesFor, shown, stampToday, useGazettePrefs } from './Gazette';
+import { arrived, Gazette, GazetteOptions, stampToday, useGazettePrefs } from './Gazette';
 import { arrestChance, CONTEMPT_FINE, GUARDS_MONTHLY, judgmentDue, payProblem, quashCost, quashProblem, saleableAssets, shotChance, suitWinChance } from '../../sim/rail/legal';
 import { DebatesPanel, LobbyPanel, NO_FORM, type ProjectForm } from './LobbyPanel';
 import { Sparkline } from '../Sparkline';
@@ -24,8 +27,6 @@ import { NewGame } from './NewGame';
 import { EndGame } from './EndGame';
 import { PersonalPanel } from './PersonalPanel';
 import { ResizeHandle, usePanelWidth } from './PanelResize';
-import { EventPicture, loadPicturesOn, markPictured, picturedTurn, savePicturesOn, type Picture } from './EventPicture';
-import { sceneFor } from './PixelScenes';
 import { alertCount, alertItems, loadAlertPrefs, saveAlertPrefs, triggerOn, TRIGGERS, type AlertPrefs, type Drawer } from './alerts';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import { baronColor, INDEPENDENT_COLOR, PLAYER_COLOR, type Controllers, type Selection } from './selection';
@@ -132,54 +133,20 @@ export function RailApp() {
   const act = (a: RailAction) => setGame((g) => stampToday(railStep(g, a), clock.day));
   const endMonth = () => setGame((g) => (g.finished ? g : railStep(g, { type: 'endTurn' })));
   const clock = useClock({ year: game.year, month: game.month, finished: game.finished, onMonthEnd: endMonth });
-  const [halted, setHalted] = useState<RailNews | null>(null);
   const [gazettePrefs, setGazettePrefs] = useGazettePrefs();
-  // Pictures for the biggest news, once each.
-  const [picturesOn, setPicturesOnState] = useState(loadPicturesOn);
-  const setPicturesOn = (on: boolean) => { setPicturesOnState(on); savePicturesOn(on); };
-  const [pictures, setPictures] = useState<Picture[]>([]);
-  /** The speed the clock ran at before a picture stopped it, to carry on at. */
-  const [resumeSpeed, setResumeSpeed] = useState(0);
-  // Each day, look over what has just come over the wire: a picture for the biggest of it,
-  // and a stop of the clock if the Gazette's options ask for one.
-  const wire = useRef({ turn, day: 0, scenes: new Set<string>() });
+  const [tickerPrefs, setTickerPrefs] = useTickerPrefs();
+  // The report comes at the turn of the month, quarter or year, and stops the clock.
+  const [reportEvery, setReportEvery] = useReportEvery();
+  const [report, setReport] = useState(false);
+  const reported = useRef(turn);
   useEffect(() => {
-    const newMonth = wire.current.turn !== turn;
-    if (newMonth) wire.current = { turn, day: 0, scenes: new Set() };
-    const today = newMonth ? 1 : clock.day;
-    const from = wire.current.day;
-    if (today <= from) return;
-    wire.current.day = today;
-    const fresh = arrived(game.news, today).filter((n) => (n.day ?? 1) > from);
-    const stamp = turn * 100 + today;
-    if (picturesOn && stamp > picturedTurn()) {
-      markPictured(stamp);
-      const mine = controlledBy(game, PLAYER).flatMap((id) => { const r = network.railroads.get(id); return r ? [r.name, r.short] : []; });
-      const found: Picture[] = [];
-      for (const n of fresh) {
-        const scene = sceneFor(n.text, n.kind, mine.some((name) => n.text.includes(name)) || /\byour\b/i.test(n.text));
-        if (scene && !wire.current.scenes.has(scene)) {
-          wire.current.scenes.add(scene);
-          found.push({ scene, text: n.text });
-        }
-      }
-      if (found.length) {
-        setResumeSpeed(clock.speed);
-        clock.pause();
-        setPictures((q) => [...q, ...found].slice(0, 3));
-        return;
-      }
-    }
-    if (clock.speed === 0) return;
-    const hit = fresh.find((n) => shown(n, gazettePrefs, game, network) && pausesFor(n, gazettePrefs, clock.autoPause));
-    if (hit) {
+    if (reported.current === turn) return;
+    reported.current = turn;
+    if (reportDue(game, reportEvery)) {
       clock.pause();
-      setHalted(hit);
+      setReport(true);
     }
-  }, [turn, clock.day]);
-  useEffect(() => {
-    if (clock.speed > 0) setHalted(null);
-  }, [clock.speed]);
+  }, [turn]);
   const worth = railNetWorth(game);
   const controllers: Controllers = useMemo(() => Object.fromEntries(Object.entries(game.companies).map(([id, c]) => [id, c.controller])), [game.companies]);
   // A road newly won: offer to fill its offices.
@@ -216,11 +183,10 @@ export function RailApp() {
   /** A new or loaded game: forget the old one's selection and the roads it had won. */
   const replaceGame = (g: RailGameState) => {
     known.current = null;
-    markPictured(g.worthHistory.length);
-    setPictures([]);
+    reported.current = g.worthHistory.length;
+    setReport(false);
     setToStaff([]);
     setSelection(null);
-    setHalted(null);
     setGame(g);
   };
   // A road bought by another of yours is gone: its panel goes with it.
@@ -257,6 +223,7 @@ export function RailApp() {
   return (
     <div className="desk map-first">
       <TooltipLayer />
+      <Ticker game={game} network={network} day={clock.day} prefs={tickerPrefs} setPrefs={setTickerPrefs} />
       <header className="topbar">
         <GameMenu game={game} onNew={() => setSetup('menu')} onLoad={replaceGame} onBiographies={() => setBios(true)} />
         <div className="brand">
@@ -300,8 +267,9 @@ export function RailApp() {
           );
         })}
       </nav>
+      {!game.finished && <button className="report-open" onClick={() => { clock.pause(); setReport(true); }} data-tip="Your own account and each road you run, over the last period">{REPORT_LABEL[reportEvery]} report</button>}
       </div>
-      {pictures.length > 0 && <EventPicture pictures={pictures} onNext={() => setPictures((q) => q.slice(1))} resumeSpeed={resumeSpeed} onResume={() => { setPictures([]); clock.play(resumeSpeed as typeof clock.speed); }} picturesOn={picturesOn} setPicturesOn={setPicturesOn} />}
+      {report && !setup && !ending && <ReportModal game={game} every={reportEvery} setEvery={setReportEvery} onClose={() => setReport(false)} onSelect={select} />}
       {bios && <Biographies network={network} onClose={() => setBios(false)} />}
       {ending && !setup && (
         <EndGame network={network} game={game}
@@ -316,13 +284,6 @@ export function RailApp() {
       {staffing && (
         <HirePrompt key={staffing} game={game} railroad={staffing} name={network.railroads.get(staffing)!.name} act={act} onDone={() => setToStaff((q) => q.filter((id) => id !== staffing))} />
       )}
-      {halted && (
-        <div className="halt-notice" role="status">
-          <span><strong>Paused.</strong> {halted.text}</span>
-          <button className="secondary" onClick={() => clock.toggle()}>Resume</button>
-          <button className="close" aria-label="Dismiss" onClick={() => setHalted(null)}>×</button>
-        </div>
-      )}
 
       <div
         className={`stage${drawer ? ' with-drawer' : ''}${drawer === 'railroads' ? ' wide-drawer' : ''}`}
@@ -333,7 +294,7 @@ export function RailApp() {
           <aside className="drawer" aria-label={DRAWERS.find((d) => d.id === drawer)!.label}>
             <button className="close" aria-label="Close drawer" onClick={() => setDrawer(null)}>×</button>
             {drawer === 'gazette' ? (
-              <GazetteOptions prefs={gazettePrefs} setPrefs={setGazettePrefs} bigNews={clock.autoPause} setBigNews={clock.setAutoPause}
+              <GazetteOptions prefs={gazettePrefs} setPrefs={setGazettePrefs}
                 bubble={triggerOn(alertPrefs, TRIGGERS.find((t) => t.id === 'news')!)} setBubble={(on) => setAlert('news', on)} />
             ) : (
               <AlertMenu drawer={drawer} prefs={alertPrefs} setAlert={setAlert} />

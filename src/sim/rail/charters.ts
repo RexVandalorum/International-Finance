@@ -84,6 +84,9 @@ export function officialPrice(o: Official): number {
   return Math.round(((LEGISLATURES[o.state]?.price ?? 50_000) * OFFICE_PRICE[o.office]) / 1000) * 1000;
 }
 
+/** The capital has no legislature of its own: Congress governs it, and a road needs no state charter to enter. */
+export const FEDERAL_DISTRICT = 'District of Columbia';
+
 /** States where a railroad may build: those it holds charters in, and those it already runs in. */
 export function charteredStates(state: RailGameState, railroad: string): Set<string> {
   const { network } = worldOf(state);
@@ -91,6 +94,7 @@ export function charteredStates(state: RailGameState, railroad: string): Set<str
   const out = new Set(state.charters?.[railroad] ?? []);
   for (const s of rr?.segments ?? []) for (const c of [s.from, s.to]) out.add(network.cities.get(c)?.state ?? '');
   out.delete('');
+  out.delete(FEDERAL_DISTRICT);
   return out;
 }
 
@@ -98,7 +102,7 @@ export function charteredStates(state: RailGameState, railroad: string): Set<str
 export function chartersNeeded(state: RailGameState, railroad: string, from: string, to: string): string[] {
   const { network } = worldOf(state);
   const have = charteredStates(state, railroad);
-  const want = [...new Set([from, to].map((c) => network.cities.get(c)?.state ?? ''))].filter(Boolean);
+  const want = [...new Set([from, to].map((c) => network.cities.get(c)?.state ?? ''))].filter((s) => s && s !== FEDERAL_DISTRICT);
   return want.filter((s) => !have.has(s));
 }
 

@@ -73,7 +73,7 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
 
       <section className="panel">
         <h2>Home<Help topic="home" /></h2>
-        <p className="small">You live in {homeCity?.name}. The {homeCity?.state} legislature is a little kinder to a magnate who lives in the state.</p>
+        <p className="small">You live in {homeCity?.name}. {homeCity?.state === 'District of Columbia' ? 'Congress sits at your door, though no state legislature counts you as its own.' : `The ${homeCity?.state} legislature is a little kinder to a magnate who lives in the state.`}</p>
         <label className="desk-row">
           <span>Move to</span>
           <select value={p.home} onChange={(e) => act({ type: 'moveHome', city: e.target.value })} disabled={game.cash < MOVE_COST}>

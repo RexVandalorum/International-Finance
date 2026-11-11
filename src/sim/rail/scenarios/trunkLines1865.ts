@@ -107,7 +107,7 @@ const cities: City[] = [
   { id: 'charlottesville', town: true, name: 'Charlottesville', state: 'Virginia', lat: 38.03, lon: -78.48, population: 3_000, note: 'Mr. Jefferson\'s university, where the Virginia Central crosses the Orange and Alexandria.', ships: { grain: 30, passengers: 15 } },
   { id: 'staunton', town: true, hilly: true, name: 'Staunton', state: 'Virginia', lat: 38.15, lon: -79.07, population: 4_000, note: 'The Shenandoah Valley\'s wheat and cattle market.', ships: { grain: 50, livestock: 20, passengers: 10 } },
   { id: 'fredericksburg', town: true, name: 'Fredericksburg', state: 'Virginia', lat: 38.3, lon: -77.46, population: 5_000, note: 'Shelled to ruins in the war, on the Rappahannock.', ships: { grain: 30, passengers: 15 } },
-  { id: 'alexandria', town: true, name: 'Alexandria', state: 'Virginia', lat: 38.8, lon: -77.05, population: 12_700, port: 'river', note: 'Across the Potomac from Washington. The B&O\'s Washington branch reaches it over the Long Bridge, built for the army\'s trains.', ships: { merchandise: 40, passengers: 50 } },
+  { id: 'alexandria', name: 'Washington, D.C.', state: 'District of Columbia', lat: 38.89, lon: -77.03, population: 109_000, port: 'river', note: 'The capital, with Georgetown and Alexandria across the Potomac. It makes little but laws, and every railroad president has business there. The B&O\'s Washington branch is the only line in from the north.', ships: { merchandise: 70, passengers: 420 } },
   // West Virginia and Kentucky.
   { id: 'grafton', town: true, hilly: true, name: 'Grafton', state: 'West Virginia', lat: 39.34, lon: -80.02, population: 1_500, note: 'The B&O junction where the Parkersburg branch leaves the main line to Wheeling.', ships: { coal: 80, passengers: 10 } },
   { id: 'charleston-wv', town: true, industry: 'salt', hilly: true, name: 'Charleston', state: 'West Virginia', lat: 38.35, lon: -81.63, population: 1_500, port: 'river', note: 'The Kanawha salt works, on top of the richest coal in the country. No railroad yet.', ships: { coal: 120, merchandise: 30, passengers: 10 } },
@@ -241,7 +241,7 @@ const lines1865: Railroad[] = [
       { from: 'cumberland', to: 'grafton', miles: 101, via: [[-79.2, 39.45], [-79.65, 39.4]] },
       { from: 'grafton', to: 'wheeling', miles: 100, via: [[-80.15, 39.6], [-80.5, 39.85]] },
       { from: 'grafton', to: 'parkersburg', miles: 104, via: [[-80.34, 39.28], [-80.9, 39.25]] },
-      { from: 'baltimore', to: 'alexandria', miles: 46, via: [[-76.72, 39.22], [-77.04, 38.9]] },
+      { from: 'baltimore', to: 'alexandria', miles: 40, via: [[-76.72, 39.22]] },
     ],
     blurb: 'The first common carrier railroad in America. Fought over all through the war and now rebuilding its bridges.',
   },

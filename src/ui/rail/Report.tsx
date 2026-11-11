@@ -1,0 +1,184 @@
+import { useState } from 'react';
+import { MONTH_NAMES, type RailGameState } from '../../sim/rail/railGame';
+import { buildReport, REPORT_LABEL, REPORT_MONTHS, type ReportEvery, type RoadReport, type Sums } from '../../sim/rail/report';
+import { formatDollars } from '../format';
+import { eighths } from './Ticker';
+import type { Selection } from './selection';
+
+const KEY = 'international-finance:rail:report';
+const EVERY: ReportEvery[] = ['monthly', 'quarterly', 'yearly'];
+
+export function useReportEvery() {
+  const [every, setState] = useState<ReportEvery>(() => {
+    try {
+      const v = localStorage.getItem(KEY) as ReportEvery | null;
+      return v && EVERY.includes(v) ? v : 'quarterly';
+    } catch {
+      return 'quarterly';
+    }
+  });
+  const set = (v: ReportEvery) => {
+    setState(v);
+    try {
+      localStorage.setItem(KEY, v);
+    } catch {
+      // Only a convenience.
+    }
+  };
+  return [every, set] as const;
+}
+
+const pct = (now: number, before: number) => (before ? `${now >= before ? '+' : '−'}${Math.abs(((now - before) / Math.abs(before)) * 100).toFixed(1)}%` : '');
+const tone = (now: number, before: number) => (now > before ? 'up' : now < before ? 'down' : '');
+const money = (n: number) => (n < 0 ? `−${formatDollars(-n)}` : formatDollars(n));
+
+function Change({ now, before, good = 'up' }: { now: number; before: number | undefined; good?: 'up' | 'down' }) {
+  if (before === undefined || !before) return <td className="num quiet">–</td>;
+  const t = tone(now, before);
+  return <td className={`num ${t === '' ? '' : (t === good ? 'up' : 'down')}`}>{pct(now, before)}</td>;
+}
+
+function Books({ r, period }: { r: RoadReport; period: string }) {
+  const rows: [string, keyof Sums, 'up' | 'down'][] = [['Gross earnings', 'gross', 'up'], ['Working expenses', 'expenses', 'down'], ['Interest', 'interest', 'down'], ['Net earnings', 'net', 'up']];
+  return (
+    <table className="report-table">
+      <thead><tr><th scope="col">Earnings</th><th scope="col" className="num">{period}</th><th scope="col" className="num">The {period.toLowerCase()} before</th><th scope="col" className="num">Change</th></tr></thead>
+      <tbody>
+        {rows.map(([label, k, good]) => (
+          <tr key={k} className={k === 'net' ? 'total' : ''}>
+            <th scope="row">{label}</th>
+            <td className={`num${r.now[k] < 0 ? ' down' : ''}`}>{money(r.now[k])}</td>
+            <td className="num">{r.before ? money(r.before[k]) : '–'}</td>
+            <Change now={r.now[k]} before={r.before?.[k]} good={good} />
+          </tr>
+        ))}
+        <tr>
+          <th scope="row">Expenses to gross</th>
+          <td className="num">{r.now.gross > 0 ? `${Math.round((r.now.expenses / r.now.gross) * 100)}%` : '–'}</td>
+          <td className="num">{r.before && r.before.gross > 0 ? `${Math.round((r.before.expenses / r.before.gross) * 100)}%` : '–'}</td>
+          <td />
+        </tr>
+      </tbody>
+    </table>
+  );
+}
+
+function Road({ r, period, onOpen }: { r: RoadReport; period: string; onOpen: () => void }) {
+  const move = r.price - r.priceBefore;
+  return (
+    <section className="report-road">
+      <h3><button className="link" onClick={onOpen}>{r.name}</button> <span className="quiet small">{r.miles.toLocaleString('en-US')} miles{r.strike ? ' · the men are on strike' : ''}</span></h3>
+      <div className="report-cols">
+        <div>
+          <h4>Finances</h4>
+          <Books r={r} period={period} />
+          <dl className="facts">
+            <div><dt>{r.treasury < 0 ? 'Floating debt' : 'Cash in the treasury'}</dt><dd className={r.treasury < 0 ? 'down' : ''}>{formatDollars(Math.abs(r.treasury))}</dd></div>
+            <div><dt>Bonded debt</dt><dd>{formatDollars(r.bonds)}, costing {formatDollars(r.bondInterest)} a year</dd></div>
+            <div><dt>Track and engines</dt><dd>{Math.round(r.condition * 100)} out of 100</dd></div>
+          </dl>
+        </div>
+        <div>
+          <h4>Construction</h4>
+          {r.building.length === 0 && r.buildingNews.length === 0 && <p className="quiet small">Nothing building, and nothing opened.</p>}
+          {r.building.length > 0 && (
+            <ul className="plain report-works">
+              {r.building.map((b, i) => (
+                <li key={i}>
+                  <span>{b.what}</span>
+                  <span className={`quiet small${b.stalled ? ' down' : ''}`}>
+                    {b.waiting ? 'Waiting on its charter' : `${formatDollars(b.spent)} of ${formatDollars(b.cost)} spent${b.stalled ? ', and stopped for want of money' : ''}`}
+                  </span>
+                  {!b.waiting && <div className="progress" role="img" aria-label={`${Math.round((b.spent / Math.max(1, b.cost)) * 100)}% built`}><span style={{ width: `${Math.min(100, (b.spent / Math.max(1, b.cost)) * 100)}%` }} /></div>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {r.buildingNews.length > 0 && <ul className="report-notes small">{r.buildingNews.slice(-6).map((t, i) => <li key={i}>{t}</li>)}</ul>}
+          <h4>The Shares</h4>
+          <dl className="facts">
+            <div><dt>Price</dt><dd>{eighths(r.price)} <span className={move > 0 ? 'up' : move < 0 ? 'down' : 'quiet'}>{Math.abs(move) < 0.0625 ? 'unchanged' : `${move > 0 ? 'up' : 'down'} ${eighths(Math.abs(move))} (${pct(r.price, r.priceBefore)})`}</span></dd></div>
+            <div><dt>Range</dt><dd>{eighths(r.low)} to {eighths(r.high)}</dd></div>
+            <div><dt>Dividend</dt><dd>{r.dividend > 0 ? `$${r.dividend.toFixed(2)} a share a year, ${((r.dividend / Math.max(1, r.price)) * 100).toFixed(1)}% on the price` : 'None'}</dd></div>
+            <div><dt>Your holding</dt><dd>{r.yours.toLocaleString('en-US')} shares, {Math.round((r.yours / r.shares) * 100)}%, worth {formatDollars(r.yours * r.price)}{r.income > 0 ? `, bringing ${formatDollars(r.income)} a year` : ''}</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** The report on your desk. The clock is stopped while you read it. */
+export function ReportModal({ game, every, setEvery, onClose, onSelect }: { game: RailGameState; every: ReportEvery; setEvery: (e: ReportEvery) => void; onClose: () => void; onSelect: (s: Selection) => void }) {
+  const r = buildReport(game, REPORT_MONTHS[every]);
+  const period = every === 'monthly' ? 'Month' : every === 'quarterly' ? 'Quarter' : 'Year';
+  const span = r.from.year === r.to.year && r.from.month === r.to.month
+    ? `${MONTH_NAMES[r.to.month - 1]} ${r.to.year}`
+    : `${MONTH_NAMES[r.from.month - 1]}${r.from.year === r.to.year ? '' : ` ${r.from.year}`} to ${MONTH_NAMES[r.to.month - 1]} ${r.to.year}`;
+  const gain = r.worth - r.worthBefore;
+  return (
+    <div className="modal-back" role="dialog" aria-modal="true" aria-label={`${REPORT_LABEL[every]} report`}>
+      <div className="modal report">
+        <header className="report-head">
+          <div>
+            <p className="label">{REPORT_LABEL[every]} report</p>
+            <h2>{span}</h2>
+          </div>
+          <div className="segmented" role="group" aria-label="How often the report comes">
+            {EVERY.map((e) => <button key={e} className={every === e ? 'active' : ''} aria-pressed={every === e} onClick={() => setEvery(e)}>{REPORT_LABEL[e]}</button>)}
+          </div>
+        </header>
+
+        <section className="report-you">
+          <div>
+            <h3>Your Own Account</h3>
+            <table className="report-table">
+              <tbody>
+                <tr><th scope="row">Cash</th><td className="num">{money(r.cash)}</td></tr>
+                <tr><th scope="row">Shares at the market</th><td className="num">{formatDollars(r.shares)}</td></tr>
+                <tr><th scope="row">Houses and possessions</th><td className="num">{formatDollars(r.possessions)}</td></tr>
+                {r.marginLoan > 0 && <tr><th scope="row">Owed to your broker</th><td className="num down">−{formatDollars(r.marginLoan)}</td></tr>}
+                {r.personalLoan > 0 && <tr><th scope="row">Owed to your banker</th><td className="num down">−{formatDollars(r.personalLoan)}</td></tr>}
+                <tr className="total"><th scope="row">Net worth</th><td className="num">{money(r.worth)}</td></tr>
+                <tr><th scope="row">Change over the {period.toLowerCase()}</th><td className={`num ${gain >= 0 ? 'up' : 'down'}`}>{gain >= 0 ? '+' : '−'}{formatDollars(Math.abs(gain))} {r.worthBefore ? `(${pct(r.worth, r.worthBefore)})` : ''}</td></tr>
+              </tbody>
+            </table>
+            <p className="quiet small">The household cost about {formatDollars(r.household)} over the {period.toLowerCase()}. Your shares bring in {formatDollars(r.dividends)} a year at present dividends.</p>
+            {r.others.length > 0 && (
+              <table className="report-table">
+                <thead><tr><th scope="col">Other holdings</th><th scope="col" className="num">Shares</th><th scope="col" className="num">Price</th><th scope="col" className="num">Change</th></tr></thead>
+                <tbody>
+                  {r.others.map((o) => (
+                    <tr key={o.id}>
+                      <th scope="row"><button className="link" onClick={() => { onSelect({ kind: 'railroad', id: o.id }); onClose(); }}>{o.short}</button></th>
+                      <td className="num">{o.yours.toLocaleString('en-US')}</td>
+                      <td className="num">{eighths(o.price)}</td>
+                      <Change now={o.price} before={o.priceBefore} />
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+          <div>
+            <h3>Private Life</h3>
+            {r.diary.length === 0 ? <p className="quiet small">Nothing worth writing down. You were at the office.</p> : (
+              <ul className="report-diary">
+                {r.diary.map((d, i) => <li key={i}><time>{d.day ? `${d.day} ` : ''}{MONTH_NAMES[d.month - 1]!.slice(0, 3)}</time>{d.text}</li>)}
+              </ul>
+            )}
+          </div>
+        </section>
+
+        {r.roads.length === 0 ? <p className="quiet">You run no railroad at present.</p> : r.roads.map((road) => (
+          <Road key={road.id} r={road} period={period} onOpen={() => { onSelect({ kind: 'railroad', id: road.id }); onClose(); }} />
+        ))}
+
+        <div className="modal-actions report-actions">
+          <button className="primary" autoFocus onClick={onClose}>Back to work</button>
+          <span className="quiet small">The clock is stopped while you read. The next report comes {every === 'monthly' ? 'next month' : every === 'quarterly' ? 'next quarter' : 'in January'}.</span>
+        </div>
+      </div>
+    </div>
+  );
+}

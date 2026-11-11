@@ -106,6 +106,8 @@ describe('railroad game', () => {
   it('publishes half-yearly accounts and pays dividends on shares held', () => {
     let g = newRailGame(SCENARIO, 5);
     g = railStep(g, { type: 'buy', railroad: 'pennsylvania', shares: 500 });
+    // No private life, so no evening at the faro table muddies the cash.
+    g = { ...g, personal: undefined };
     const cashBefore = g.cash;
     g = run(g, 6); // January to June, closing the half after June
     const c = g.companies['pennsylvania']!;
