@@ -70,7 +70,7 @@ describe('control of a railroad', () => {
 
   it('takes the chair at once with a majority of the shares', () => {
     let g = rich(4);
-    g = railStep(g, { type: 'buy', railroad: 'little-miami', shares: 19_000 });
+    g = railStep(g, { type: 'buy', railroad: 'little-miami', shares: Math.ceil(g.companies['little-miami']!.shares * 0.53) });
     expect(g.holdings['little-miami']).toBeGreaterThan(g.companies['little-miami']!.shares / 2);
     g = railStep(g, { type: 'takeControl', railroad: 'little-miami' });
     expect(g.companies['little-miami']!.controller).toBe(PLAYER);
@@ -88,7 +88,7 @@ describe('control of a railroad', () => {
   it('lets the president set rates, upkeep and dividends, and only the president', () => {
     let g = rich(6);
     expect(railStep(g, { type: 'setRates', railroad: 'little-miami', index: 0.8 })).toBe(g);
-    g = railStep(g, { type: 'buy', railroad: 'little-miami', shares: 19_000 });
+    g = railStep(g, { type: 'buy', railroad: 'little-miami', shares: Math.ceil(g.companies['little-miami']!.shares * 0.53) });
     g = railStep(g, { type: 'takeControl', railroad: 'little-miami' });
     g = railStep(g, { type: 'setRates', railroad: 'little-miami', index: 0.1 });
     expect(g.companies['little-miami']!.rateIndex).toBe(0.6);

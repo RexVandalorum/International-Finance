@@ -1,4 +1,5 @@
 import { officersMonth } from './officers';
+import { capitaliseAtStart, scripHalf } from './scrip';
 import { pressBoost, pressMonth, runStory, storyProblem, type Press, type Story } from './press';
 import { coverProblem, coverShortfall, meetHousehold, type Shortfall } from './shortfall';
 import { socialMonth } from './social';
@@ -1189,6 +1190,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
     c.price = Math.round(fairPrice(c, 1) * 8) / 8;
     c.priceHistory = [c.price];
   }
+  capitaliseAtStart(state);
   state.year = scenario.startYear;
   state.month = 1;
   state.rngState = rng.state;
@@ -1749,7 +1751,10 @@ function endTurn(state: RailGameState): RailGameState {
   rivalDoubling(next, rng, news);
   regaugeMonth(next, news);
   bondsMonth(next, news);
-  if (next.month === 6 || next.month === 12) closeHalf(next, news);
+  if (next.month === 6 || next.month === 12) {
+    closeHalf(next, news);
+    scripHalf(next, news);
+  }
   checkSolvency(next, news);
   const scenario0 = worldOf(next).scenario;
   const baronBuys = (id: string, shares: number) => {
