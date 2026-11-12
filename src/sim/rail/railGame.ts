@@ -49,6 +49,7 @@ import { FREIGHTS, planFlows, routesStillGood, waterOpen, type Flow, type Rates,
 import type { Freight, Gauge, Railroad, RailScenario, Segment } from './types';
 import { orderRegauge, regaugeMonth, regaugeProblem, type Regauge } from './gauge';
 import { absorb, mergerProblem, type MergerMix, type MergerPayment } from './merger';
+import { assetProblem, exchangeMonth, exchangeWorth, tradeAsset, type Exchange } from './exchange';
 
 // The railroad empire game loop: a month of operations on every line, then
 // half-yearly accounts and dividends, then share prices. Pure and
@@ -455,6 +456,8 @@ export interface RailGameState {
   cycle?: Cycle;
   /** The rules of a sandbox game. */
   sandbox?: Sandbox;
+  /** Government bonds, other stocks and commodities: their prices and what you hold. */
+  exchange?: Exchange;
   /** Capital in your hands that belongs to other men. */
   backers?: Backers;
   /** What your family or backers have already said to you. */
@@ -503,6 +506,7 @@ export type RailAction =
   | { type: 'upgrade'; railroad: string; from: string; to: string; kind: Upgrade; markup?: string }
   | { type: 'orderWork'; railroad: string; city: string; kind: WorkKind; markup?: string }
   | { type: 'regauge'; railroad: string; gauge: Gauge; markup?: string }
+  | { type: 'tradeAsset'; id: string; lots: number }
   | { type: 'absorb'; buyer: string; target: string; payment: MergerPayment | MergerMix; name?: string }
   | { type: 'retireBonds'; railroad: string; issue: number; amount: number }
   | { type: 'cancelWork'; id: string }
@@ -708,7 +712,7 @@ export function shortName(name: string): string {
 export function railNetWorth(state: RailGameState): number {
   let worth = state.cash - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) - backersCapital(state) + possessionsValue(state);
   for (const [id, n] of Object.entries(state.holdings)) worth += n * (state.companies[id]?.price ?? 0);
-  return worth;
+  return worth + exchangeWorth(state);
 }
 
 /** Price per share a trade would fill at, after its own impact. */
@@ -1595,6 +1599,12 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       next.news.push({ kind: 'finance', text: `The ${worldOf(next).network.railroads.get(action.railroad)!.short} calls in $${Math.round(action.amount).toLocaleString('en-US')} of its bonds at ${Math.round(RETIRE_PREMIUM * 100)}% over par.` });
       return next;
     }
+    case 'tradeAsset': {
+      if (state.finished || assetProblem(state, action.id, action.lots)) return state;
+      const next = structuredClone(state);
+      tradeAsset(next, action.id, action.lots, next.news);
+      return next;
+    }
     case 'absorb': {
       if (mergerProblem(state, action.buyer, action.target, action.payment)) return state;
       const next = structuredClone(state);
@@ -1836,6 +1846,7 @@ function endTurn(state: RailGameState): RailGameState {
   rivalTricks(next, rng, news);
   defendLines(next, scenario0, news, baronBuys);
   movePrices(next, rng);
+  exchangeMonth(next, news);
   marginMonth(next, news);
   loanMonth(next, news);
   meetHousehold(next, news);

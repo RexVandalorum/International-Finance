@@ -36,6 +36,7 @@ import { boardOpen } from '../../sim/rail/board';
 import { RoadText } from './RoadText';
 import { Biographies, GameMenu } from './GameMenu';
 import { TitleScreen } from './TitleScreen';
+import { ExchangePanel } from './ExchangePanel';
 import { EndGame } from './EndGame';
 import { PersonalPanel } from './PersonalPanel';
 import { ResizeHandle, usePanelWidth } from './PanelResize';
@@ -371,7 +372,7 @@ export function RailApp() {
     construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} pick={pick} setPick={setPick} />,
     politics: () => <PoliticsDrawer network={network} game={game} act={act} onSelect={select} form={lobbyForm} setForm={setLobbyForm} picking={lobbyPicking} onPickMap={() => setLobbyPicking(!lobbyPicking)} />,
     markets: () => (
-      <MarketsDrawer game={game} worth={worth} routePicker={
+      <MarketsDrawer game={game} act={act} worth={worth} routePicker={
         <RouteFinder network={network} controllers={controllers} route={route} routeFrom={routeFrom} routeTo={routeTo}
           setRouteFrom={setRouteFrom} setRouteTo={setRouteTo} onSelect={select} />
       } />
@@ -570,7 +571,7 @@ function PoliticsDrawer({ network, game, act, onSelect, form, setForm, picking, 
   );
 }
 
-function MarketsDrawer({ game, worth, routePicker }: { game: RailGameState; worth: number; routePicker: ReactNode }) {
+function MarketsDrawer({ game, act, worth, routePicker }: { game: RailGameState; act: (a: RailAction) => void; worth: number; routePicker: ReactNode }) {
   const mood = game.market > 1.08 ? 'Buoyant' : game.market < 0.85 ? 'Fearful' : game.market < 0.95 ? 'Nervous' : 'Steady';
   return (
     <>
@@ -585,6 +586,7 @@ function MarketsDrawer({ game, worth, routePicker }: { game: RailGameState; wort
           <div><dt>Navigation</dt><dd>{navigationOpen(game) ? 'Boats running' : 'Closed by ice'}</dd></div>
         </dl>
       </section>
+      <ExchangePanel game={game} act={act} />
       <section className="panel fortune">
         <h2>Your Fortune<Help topic="fortune" /></h2>
         <p className="quiet small">{formatDollars(worth)} now. Net worth at the end of each month since {MONTH_NAMES[0]} {startYearOf(game)}.</p>
