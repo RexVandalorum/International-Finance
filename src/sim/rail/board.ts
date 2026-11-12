@@ -140,15 +140,21 @@ export function slateProblem(state: RailGameState, id: string): string | null {
   if (c.meetingMonth !== state.month) return `The ${rr.short} board sits in ${MONTH_NAMES[c.meetingMonth - 1]}.`;
   if (done(c, state.year, 'slate')) return 'Your slate has been voted on this year.';
   if (barred(c) === PLAYER) return 'A court order keeps your shares out of the vote.';
-  if (state.cash < SLATE_COST) return `Soliciting proxies costs ${money(SLATE_COST)}.`;
+  if (state.cash < slateCost(state, id)) return `Soliciting proxies costs ${money(SLATE_COST)}.`;
   return null;
+}
+
+/** What the vote on your directors costs now: nothing when you put up your slate earlier in the year. */
+export function slateCost(state: RailGameState, id: string): number {
+  const c = state.companies[id];
+  return c && c.controller !== PLAYER && c.challenge ? 0 : SLATE_COST;
 }
 
 /** Put your own men up against the sitting directors. Mutates the state; the caller checks slateProblem first. */
 export function runSlate(state: RailGameState, id: string, news: RailNews[]): void {
   const c = state.companies[id]!;
   const rr = worldOf(state).network.railroads.get(id)!;
-  state.cash -= SLATE_COST;
+  state.cash -= slateCost(state, id);
   mark(c, state.year, 'slate');
   const before = yourSeats(state, id);
   if (c.controller === PLAYER) {
@@ -165,7 +171,7 @@ export function runSlate(state: RailGameState, id: string, news: RailNews[]): vo
   news.push({
     kind: 'control', railroad: id,
     text: won > 0
-      ? `Your slate goes before the ${rr.short} meeting and the cumulative vote seats ${won} of your men among the ${BOARD_SEATS} directors.${chair ? ' On these numbers the chair is yours when the meeting closes.' : hadSlate ? '' : ' The chair itself is voted on when the meeting closes.'}`
+      ? `${hadSlate ? 'The slate you put up earlier in the year' : 'Your slate'} goes before the ${rr.short} meeting and the cumulative vote seats ${won} of your men among the ${BOARD_SEATS} directors.${chair ? ' On these numbers the chair is yours when the meeting closes.' : hadSlate ? '' : ' The chair itself is voted on when the meeting closes.'}`
       : `Your slate goes before the ${rr.short} meeting and wins no seat. The management holds every one of the ${BOARD_SEATS}.`,
   });
 }

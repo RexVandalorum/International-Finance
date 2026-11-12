@@ -1,6 +1,6 @@
 import type { Network } from '../../sim/rail/network';
 
-export type Selection = { kind: 'city' | 'railroad' | 'baron'; id: string } | null;
+export type Selection = { kind: 'city' | 'railroad' | 'baron' | 'state'; id: string } | null;
 
 /** Who controls each line now, keyed by railroad. */
 export type Controllers = Record<string, string>;

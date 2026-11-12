@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { Help } from './Icons';
 import { PLAYER } from '../../sim/rail/control';
+import { standings } from '../../sim/rail/ending';
+import { baronActivity } from '../../sim/rail/rivals';
 import { MONTH_NAMES, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import type { Network } from '../../sim/rail/network';
 import { formatDate } from '../format';
 import { RoadText } from './RoadText';
-import type { Selection } from './selection';
+import { baronColor, PLAYER_COLOR, type Selection } from './selection';
+import { formatDollarsCompact } from '../format';
 
 // The Gazette is the log of the game: everything any road or baron does, a
 // day at a time. The month's news is settled all at once but comes over the
@@ -116,8 +119,66 @@ export function GazetteOptions({ prefs, setPrefs, bubble, setBubble }: {
   );
 }
 
+/** The Gazette's two pages: the news, and how the barons stand. */
+export function Gazette(props: { game: RailGameState; network: Network; day: number; prefs: GazettePrefs; onSelect?: (s: Selection) => void }) {
+  const [page, setPage] = useState<'news' | 'barons'>('news');
+  return (
+    <>
+      <div className="segmented gazette-tabs" role="tablist" aria-label="Gazette pages">
+        <button role="tab" aria-selected={page === 'news'} className={page === 'news' ? 'active' : ''} onClick={() => setPage('news')}>The news</button>
+        <button role="tab" aria-selected={page === 'barons'} className={page === 'barons' ? 'active' : ''} onClick={() => setPage('barons')}>The barons</button>
+      </div>
+      {page === 'news' ? <NewsLog {...props} /> : <BaronsPage game={props.game} network={props.network} onSelect={props.onSelect} />}
+    </>
+  );
+}
+
+/** A fortune as the papers guess it: two figures and no more. */
+export function estimate(n: number): number {
+  if (n <= 0) return 0;
+  const unit = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1);
+  return Math.round(n / unit) * unit;
+}
+
+/** Everyone in the game by fortune, with what each runs and what he is about. */
+function BaronsPage({ game, network, onSelect }: { game: RailGameState; network: Network; onSelect?: (s: Selection) => void }) {
+  const list = standings(game);
+  const top = Math.max(1, ...list.map((s) => s.worth));
+  const coming = network.scenario.barons.filter((b) => b.id !== game.playingAs && b.arrives && game.year < b.arrives);
+  return (
+    <section className="panel barons-page">
+      <div className="panel-head"><h2>The Barons<Help topic="barons" /></h2></div>
+      <p className="quiet small">What Wall Street believes each man is worth, counting his ready money and his shares at today's prices, and what he controls. Your own figure is exact.</p>
+      <table className="standings">
+        <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col" className="num">Worth</th><th scope="col" className="num">Roads</th><th scope="col" className="num">Miles</th></tr></thead>
+        <tbody>
+          {list.map((s, i) => {
+            const doing = s.player || s.gone ? [] : baronActivity(game, s.id);
+            const color = s.player ? PLAYER_COLOR : baronColor(network, s.id);
+            return (
+              <tr key={s.id} className={s.player ? 'you' : s.gone ? 'gone' : ''}>
+                <td>{i + 1}</td>
+                <td>
+                  {s.player ? <strong>{s.name} (you)</strong> : <button className="link" onClick={() => onSelect?.({ kind: 'baron', id: s.id })}>{s.name}</button>}
+                  {s.gone && <span className="quiet small"> · gone from the Street</span>}
+                  <span className="worth-bar" style={{ width: `${Math.max(2, (100 * Math.max(0, s.worth)) / top)}%`, background: color }} />
+                  {doing.length > 0 && <span className="doing quiet small">{doing.join('. ')}.</span>}
+                </td>
+                <td className="num">{s.player ? formatDollarsCompact(s.worth) : `about ${formatDollarsCompact(estimate(s.worth))}`}</td>
+                <td className="num">{s.roads}</td>
+                <td className="num">{s.miles.toLocaleString('en-US')}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {coming.length > 0 && <p className="quiet small">Not yet on the Street: {coming.map((b) => `${b.name} (${b.arrives})`).join(', ')}.</p>}
+    </section>
+  );
+}
+
 /** The log: this month so far, then the months before it. */
-export function Gazette({ game, network, day, prefs, onSelect }: { game: RailGameState; network: Network; day: number; prefs: GazettePrefs; onSelect?: (s: Selection) => void }) {
+function NewsLog({ game, network, day, prefs, onSelect }: { game: RailGameState; network: Network; day: number; prefs: GazettePrefs; onSelect?: (s: Selection) => void }) {
   const [side, setSide] = useState<'all' | Side>('all');
   const keep = (n: RailNews) => shown(n, prefs, game, network) && (side === 'all' || sideOf(n, game, network) === side);
   const months = [

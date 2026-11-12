@@ -1,0 +1,146 @@
+import type { ReactNode } from 'react';
+import { OFFICE_TITLE, officialsOf } from '../../sim/rail/charters';
+import { CAMPAIGN_TIERS, campaignCost, campaignLift, campaignProblem, nextElection, PRESIDENTS } from '../../sim/rail/elections';
+import { BILLS } from '../../sim/rail/federal';
+import { GAIN_ORDER, gainLeft, GAINS, influence } from '../../sim/rail/lobbying';
+import { debates, hired, isTarget, lobbySpend } from '../../sim/rail/lobbyist';
+import type { Network } from '../../sim/rail/network';
+import { BUY_NOTORIETY, CONGRESS, effectiveMood, GRANGER_CAP, LEGISLATURES, moodWord, politicsProblem } from '../../sim/rail/politics';
+import type { RailAction, RailGameState } from '../../sim/rail/railGame';
+import { milesInAll, partyControl, peopleIn, roadsIn, STATE_FACTS } from '../../sim/rail/states';
+import { formatDollars } from '../format';
+import { FederalBills, influenceWord } from './LegislaturesPanel';
+import type { ProjectForm } from './LobbyPanel';
+import { Swatch } from './RailDetail';
+import { baronColor, type Controllers, type Selection } from './selection';
+
+const HOLD = { narrow: 'by a few seats', fair: 'by a fair majority', safe: 'by a wide majority' } as const;
+
+/** A state, or Congress, in full: its people, who runs it, what is before it and what your money can do there. */
+export function StateDetail({ network, game, name, act, onSelect, controllers, onProject }: {
+  network: Network; game: RailGameState; name: string; act: (a: RailAction) => void; onSelect: (s: Selection) => void;
+  controllers: Controllers; onProject: (f: ProjectForm) => void;
+}) {
+  const info = LEGISLATURES[name];
+  const l = game.legislatures?.[name];
+  const facts = STATE_FACTS[name];
+  if (!info || !l) return <section className="panel rail-detail"><p className="quiet">Nothing is known of {name}.</p></section>;
+  const federal = name === CONGRESS;
+  const mood = effectiveMood(game, name);
+  const inf = influence(game, name);
+  const party = partyControl(game, name);
+  const next = nextElection(game);
+  const up = debates(game).filter((d) => d.body === name);
+  const officials = federal ? [] : officialsOf(name, game);
+  const roads = federal ? [] : roadsIn(game, name);
+  const cities = federal ? [] : [...network.cities.values()].filter((c) => c.state === name).sort((a, b) => b.population - a.population);
+  const gains = GAIN_ORDER.filter((k) => gainLeft(game, name, k) > 0);
+  const warrant = game.legal?.warrants.find((w) => w.state === name);
+  const suits = (game.legal?.suits ?? []).filter((s) => (s.state ?? 'New York') === name);
+  const lobbyist = hired(game);
+  const working = isTarget(game, name);
+  const president = [1880, 1876, 1872, 1868].find((y) => game.year > y);
+  const rows: [string, ReactNode][] = [
+    ['Party in control', party ? `${party.party}${federal || name === 'Canada' ? '' : `, ${HOLD[party.hold]}`}, since ${party.since}` : 'Not known'],
+    ...(federal ? [['President', president ? PRESIDENTS[president]!.name : 'Andrew Johnson'] as [string, ReactNode]] : []),
+    ['Toward the railroads', <span className={mood < -0.2 ? 'down' : ''}>{moodWord(mood)}</span>],
+    ['Your influence', <span className="influence-row"><span className="influence"><span style={{ width: `${Math.min(100, inf * 50)}%` }} /></span> {influenceWord(inf)}</span>],
+    ['Next election', `November ${next.year}`],
+  ];
+  const people: [string, ReactNode][] = facts ? [
+    [`People, about ${game.year}`, peopleIn(name, game.year).toLocaleString('en-US')],
+    ['Born abroad', `about ${facts.foreign} in 100`],
+    ['Living in towns', `about ${facts.towns} in 100`],
+    ['Lives by', facts.trades],
+    ['Railroad', federal ? `${milesInAll(game).toLocaleString('en-US')} miles in the game` : `${roads.reduce((s, r) => s + r.miles, 0).toLocaleString('en-US')} miles on ${roads.length} road${roads.length === 1 ? '' : 's'}`],
+    ...(info.aid ? [['Town aid for new track', mood >= 0 ? `${formatDollars(info.aid)} a mile` : `${formatDollars(info.aid)} a mile, withheld while the legislature is against you`] as [string, ReactNode]] : []),
+  ] : [];
+  return (
+    <section className="panel rail-detail state-detail" aria-label={`${name} details`}>
+      <p className="label">{federal ? 'The national legislature' : info.name}</p>
+      <h2>{federal ? 'Congress' : name}</h2>
+      <dl className="facts">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      {l.bought > 0 && <p className="small">You have bought this session, for {l.bought} more month{l.bought === 1 ? '' : 's'}: your charters pass and your rivals' do not.</p>}
+      {l.granger ? <p className="small down">A Granger law holds rates here to {Math.round(GRANGER_CAP * 100)}% of the tariff.</p>
+        : info.granger && game.year < info.granger ? <p className="small quiet">The Grange is organizing among the farmers; expect a rate bill from {info.granger}.</p> : null}
+      {warrant && <p className="small down">There is a warrant for your arrest here, for {warrant.cause}. You cannot lobby, campaign or buy the session until it is lifted.</p>}
+      {suits.length > 0 && <p className="small">{suits.length === 1 ? 'A suit against you is' : `${suits.length} suits against you are`} before the courts here.</p>}
+
+      <h3>The People</h3>
+      <dl className="facts">{people.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+
+      <h3>Coming Up</h3>
+      {up.length === 0 ? <p className="quiet small">No charter or law that matters to you is before {federal ? 'Congress' : 'the legislature'}.</p> : (
+        <ul className="plain coming-list">
+          {up.map((d, i) => (
+            <li key={i}>
+              <strong>{d.title}</strong> <span className="quiet small">{d.detail}</span>{' '}
+              <button className="link small" onClick={() => onProject({ body: d.body, kind: d.project, ...(d.projectId ? { project: d.projectId } : {}), ...(d.bill ? { bill: d.bill, side: BILLS[d.bill].good ? 1 : -1 } : {}), focus: Date.now() })}>Put your lobbyist on it</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {federal && <FederalBills game={game} act={act} />}
+
+      {officials.length > 0 && (
+        <>
+          <h3>In Office</h3>
+          <ul className="plain">
+            {officials.map((o) => <li key={o.id}><strong>{o.name}</strong> <span className="quiet small">{OFFICE_TITLE[o.office]}, {o.temper}</span></li>)}
+          </ul>
+        </>
+      )}
+
+      <h3>Your Money</h3>
+      <label className="check small">
+        <input type="checkbox" checked={working} onChange={(e) => act({ type: 'lobbyTarget', body: name, on: e.target.checked })} />
+        {lobbyist ? `${lobbyist.name} works here` : 'Your lobbyist works here, once you hire one'}{working && lobbySpend(game, name) ? ` (${formatDollars(lobbySpend(game, name))} a month)` : ''}
+      </label>
+      {gains.length > 0 && (
+        <ul className="plain small">
+          {gains.map((k) => <li key={k}><strong>{GAINS[k].label}</strong> <span className="quiet">for {gainLeft(game, name, k)} more month{gainLeft(game, name, k) === 1 ? '' : 's'}</span></li>)}
+        </ul>
+      )}
+      <div className="pool-actions campaign">
+        <span className="quiet small">Give to friendly candidates:</span>
+        {CAMPAIGN_TIERS.map((t) => (
+          <button key={t} className="link small" disabled={!!campaignProblem(game, name, t)} title={campaignProblem(game, name, t) ?? undefined} onClick={() => act({ type: 'campaign', legislature: name, share: t })}>
+            {formatDollars(campaignCost(name, t))}
+          </button>
+        ))}
+      </div>
+      {(game.campaigns?.[name] ?? 0) > 0 && <p className="small">Given {formatDollars(game.campaigns![name]!)} so far, worth about +{Math.round(campaignLift(game, name) * 100)} in mood after the election.</p>}
+      {!federal && l.bought === 0 && (
+        <div className="pool-actions">
+          <button className="link small danger" disabled={!!politicsProblem(game, 'buy', name)} title={politicsProblem(game, 'buy', name) ?? undefined} onClick={() => act({ type: 'buyLegislature', legislature: name })}>
+            Buy the session ({formatDollars(info.price)}, notoriety +{BUY_NOTORIETY})
+          </button>
+        </div>
+      )}
+
+      {roads.length > 0 && (
+        <>
+          <h3>Railroads</h3>
+          <ul className="plain state-roads">
+            {roads.map((r) => (
+              <li key={r.id}>
+                <Swatch color={baronColor(network, controllers[r.id])} />
+                <button className="link" onClick={() => onSelect({ kind: 'railroad', id: r.id })}>{network.railroads.get(r.id)!.name}</button>
+                <span className="quiet small"> {r.miles.toLocaleString('en-US')} miles here</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {cities.length > 0 && (
+        <>
+          <h3>Cities and Towns</h3>
+          <p className="small city-links">
+            {cities.map((c, i) => <span key={c.id}>{i > 0 && ', '}<button className="link" onClick={() => onSelect({ kind: 'city', id: c.id })}>{c.name}</button></span>)}
+          </p>
+        </>
+      )}
+      <p className="quiet small">The people are counted from the censuses of 1860, 1870 and 1880. The party in control is settled at each election and is for your information: what moves a charter is the legislature's temper toward the railroads.</p>
+    </section>
+  );
+}

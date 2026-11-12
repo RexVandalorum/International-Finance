@@ -91,6 +91,7 @@ export function countVotes(state: RailGameState, id: string): VoteCount {
   if (c.controller === PLAYER) {
     // You are the management; the old insiders vote against you. A notorious president loses the public.
     loyalty -= loyaltyPenalty(state) - loyaltyTrait(state);
+    if (c.canvassed) loyalty = Math.min(0.95, loyalty + CANVASS_SWING);
     const management = mine + publicVotes * loyalty;
     const challenger = block + publicVotes * (1 - loyalty);
     return { management, challenger, winner: challenger > management ? 'challenger' : 'management', loyalty, publicVotes, playerChallenging: false };
@@ -110,13 +111,19 @@ export function canStand(state: RailGameState, id: string): boolean {
   return (state.holdings[id] ?? 0) >= c.shares * MIN_STAKE_TO_STAND && state.cash >= STAND_COST;
 }
 
+/** The stake a board will hear: the same as the one that lets you put up directors. */
+const HEARD_STAKE = 0.05;
+
 export function canvassCost(state: RailGameState, id: string): number {
   return Math.round(publicShares(state, id) * CANVASS_COST_PER_SHARE);
 }
 
 export function canCanvass(state: RailGameState, id: string): boolean {
   const c = state.companies[id];
-  return !!c && !!c.challenge && !c.canvassed && !state.finished && state.cash >= canvassCost(state, id);
+  if (!c || c.canvassed || state.finished || c.receivership > 0 || state.cash < canvassCost(state, id)) return false;
+  // With a slate standing, at any time; otherwise while the meeting sits, by anyone the board will hear.
+  const heard = c.controller === PLAYER || (state.holdings[id] ?? 0) >= c.shares * HEARD_STAKE;
+  return !!c.challenge || (c.meetingMonth === state.month && heard);
 }
 
 export function canTakeControl(state: RailGameState, id: string): boolean {
@@ -151,8 +158,10 @@ export function holdMeetings(state: RailGameState, scenario: RailScenario, news:
         c.maintenance = 'normal';
         news.push({ kind: 'control', text: `You lose the chair of the ${rr.name}. The old interest, led by ${controllerName(scenario, biggest)}, outvotes you at the annual meeting.` });
       }
+      c.canvassed = false;
       continue;
     }
+    if (!c.challenge) c.canvassed = false;
     if (c.challenge) {
       if (votes.winner === 'challenger') {
         const before = controllerName(scenario, c.controller);

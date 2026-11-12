@@ -105,7 +105,7 @@ export const HELP = {
   },
   board: {
     title: 'The board of directors',
-    game: 'Each board has nine seats and sits once a year, in the month of the annual meeting. If you run the road or hold 5% of it, you can put up your own directors and move to retire debt, repudiate it, pay a special dividend, split the stock, or offer for a connecting road. With five seats your motions carry; with fewer, they may be voted down. A split gives two shares for one once the price is $120 or better: the price halves and a little more, and the papers call it water. A board you do not run pays a stock dividend on its own when a share earns $14 or more, so the best roads stay near par. On a road you run, a cash dividend over $10 a share adds to your notoriety each half year until you split the stock or pay out less. You are called to each meeting when it sits and may decide each matter or leave it to your men, who stand for the seats they can win, call in dear bonds and split a high stock, and never repudiate or merge.',
+    game: 'Each board has nine seats and sits once a year, in the month of the annual meeting. If you run the road or hold 5% of it, you can put up your own directors and move to retire debt, repudiate it, pay a special dividend, split the stock, or offer for a connecting road. With five seats your motions carry; with fewer, they may be voted down. A split gives two shares for one once the price is $120 or better: the price halves and a little more, and the papers call it water. A board you do not run pays a stock dividend on its own when a share earns $14 or more, so the best roads stay near par. On a road you run, a cash dividend over $10 a share adds to your notoriety each half year until you split the stock or pay out less. A slate you put up earlier in the year is before the meeting already and costs nothing more to bring to the vote. While the board sits you may also canvass the shareholders for proxies, which brings more of the public to your side for the seats and the chair. You are called to each meeting when it sits and may decide each matter or leave it to your men, who stand for the seats they can win, call in dear bonds and split a high stock, and never repudiate or merge.',
     history: 'Cumulative voting, which lets a minority concentrate its votes on a few directors, spread through state law from Illinois in 1870.',
   },
   loans: {
@@ -138,7 +138,7 @@ export const HELP = {
   },
   legislatures: {
     title: 'The legislatures',
-    game: 'The state legislatures and Congress, with how friendly each is to the railroads. Friendly ones grant charters and kill hostile bills; hostile ones pass rate laws and open investigations.',
+    game: 'One box for Congress and each state: how friendly it is to the railroads, a line for your influence there, and any charter or law coming up. Click a box for its people, its party in control, its officials, the roads that run there, and the campaign gifts and sessions your money can buy. Friendly legislatures grant charters and kill hostile bills; hostile ones pass rate laws and open investigations.',
     history: 'The Granger movement of farmers won railroad rate laws in Illinois, Iowa, Minnesota and Wisconsin between 1871 and 1874.',
   },
   congress: {
@@ -171,7 +171,7 @@ export const HELP = {
   },
   barons: {
     title: 'The barons',
-    game: 'The other capitalists in the game. Each controls roads and buys, builds and fights to grow them. Their wealth is the measure you are judged against.',
+    game: 'The other capitalists in the game, ranked by what the Street believes each is worth, with the roads and miles he controls and what he is about just now. Their wealth is the measure you are judged against. Click a name for the man himself.',
   },
   ship: {
     title: 'Shipping a carload',

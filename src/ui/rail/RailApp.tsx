@@ -19,9 +19,10 @@ import { RailDetail, Swatch } from './RailDetail';
 import { RailMap, type MapMode, type MapRoads } from './RailMap';
 import { buildRoad, ConstructionDrawer, NO_PICK, pickCity, picksCities, type BuildPick } from './ConstructionMenu';
 import { LegislaturesPanel } from './LegislaturesPanel';
+import { StateDetail } from './StateDetail';
 import { PoolsPanel } from './PoolsPanel';
 import { charterOddsPenalty, loyaltyPenalty, notorietyPremium, notorietyWord } from '../../sim/rail/darkArts';
-import { baronActive, baronActivity } from '../../sim/rail/rivals';
+import { baronActive } from '../../sim/rail/rivals';
 import { ShareList } from './ShareList';
 import { HirePrompt } from './HirePrompt';
 import type { Speed } from './Clock';
@@ -368,7 +369,7 @@ export function RailApp() {
   const content: Record<Drawer, () => ReactNode> = {
     railroads: () => <ShareList network={network} game={game} act={act} selection={selection} onSelect={select} onCover={onCover} />,
     construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} pick={pick} setPick={setPick} />,
-    politics: () => <PoliticsDrawer network={network} game={game} act={act} controllers={controllers} onSelect={select} form={lobbyForm} setForm={setLobbyForm} picking={lobbyPicking} onPickMap={() => setLobbyPicking(!lobbyPicking)} />,
+    politics: () => <PoliticsDrawer network={network} game={game} act={act} onSelect={select} form={lobbyForm} setForm={setLobbyForm} picking={lobbyPicking} onPickMap={() => setLobbyPicking(!lobbyPicking)} />,
     markets: () => (
       <MarketsDrawer game={game} worth={worth} routePicker={
         <RouteFinder network={network} controllers={controllers} route={route} routeFrom={routeFrom} routeTo={routeTo}
@@ -383,7 +384,6 @@ export function RailApp() {
   return (
     <div className="desk map-first">
       <TooltipLayer />
-      <Ticker game={game} network={network} day={clock.day} prefs={tickerPrefs} setPrefs={setTickerPrefs} onSelect={select} />
       <header className="topbar">
         <GameMenu game={game} onNew={() => setSetup('menu')} onLoad={replaceGame} onBiographies={() => setBios(true)} />
         <div className="brand">
@@ -415,6 +415,7 @@ export function RailApp() {
           <ClockControls clock={clock} onEndMonth={endMonth} />
         )}
       </header>
+      <Ticker game={game} network={network} day={clock.day} prefs={tickerPrefs} setPrefs={setTickerPrefs} onSelect={select} />
       <div className="tab-row">
       <nav className="drawer-tabs" aria-label="Drawers">
         {DRAWERS.map((d) => {
@@ -514,7 +515,10 @@ export function RailApp() {
 
         {showDetail && (
           <FloatWindow title={selectionTitle(network, selection)} onClose={() => setSelection(null)} wake={wake}>
-            <RailDetail network={network} game={game} selection={selection} onSelect={select} act={act} goTo={(d, r, tab) => { if (d === 'construction') setPick({ ...NO_PICK, road: r, tab: tab ?? 'track' }); setDrawer(d); }} />
+            {selection?.kind === 'state' ? (
+              <StateDetail network={network} game={game} name={selection.id} act={act} onSelect={select} controllers={controllers}
+                onProject={(f) => { setLobbyForm(f); setDrawer('politics'); }} />
+            ) : <RailDetail network={network} game={game} selection={selection} onSelect={select} act={act} goTo={(d, r, tab) => { if (d === 'construction') setPick({ ...NO_PICK, road: r, tab: tab ?? 'track' }); setDrawer(d); }} />}
           </FloatWindow>
         )}
       </div>
@@ -548,38 +552,18 @@ function businessWord(game: RailGameState): string {
   return 'Steady';
 }
 
-function PoliticsDrawer({ network, game, act, controllers, onSelect, form, setForm, picking, onPickMap }: {
-  network: ReturnType<typeof worldOf>['network']; game: RailGameState; act: (a: RailAction) => void; controllers: Controllers; onSelect: (s: Selection) => void;
+function PoliticsDrawer({ network, game, act, onSelect, form, setForm, picking, onPickMap }: {
+  network: ReturnType<typeof worldOf>['network']; game: RailGameState; act: (a: RailAction) => void; onSelect: (s: Selection) => void;
   form: ProjectForm; setForm: (f: ProjectForm) => void; picking: boolean; onPickMap: () => void;
 }) {
-  const scenario = network.scenario;
   return (
     <>
       <DebatesPanel game={game} onOpen={setForm} />
       <LegalPanel network={network} game={game} act={act} />
       <LobbyPanel network={network} game={game} act={act} form={form} setForm={setForm} picking={picking} onPickMap={onPickMap} />
-      <LegislaturesPanel game={game} act={act} />
+      <LegislaturesPanel game={game} onSelect={onSelect} />
       <PoolsPanel network={network} game={game} act={act} onSelect={onSelect} />
       <PressPanel network={network} game={game} act={act} onSelect={onSelect} />
-      <section className="panel">
-        <h2>The Barons<Help topic="barons" /></h2>
-        <ul className="plain barons">
-          {scenario.barons.filter((b) => b.id !== game.playingAs).map((b) => {
-            const lines = scenario.railroads.filter((r) => controllers[r.id] === b.id);
-            const active = baronActive(game, b);
-            const away = active ? null : b.arrives && game.year < b.arrives ? `arrives ${b.arrives}` : 'gone';
-            const doing = active ? baronActivity(game, b.id) : [];
-            return (
-              <li key={b.id}>
-                <Swatch color={b.color} />
-                <button className="link" onClick={() => onSelect({ kind: 'baron', id: b.id })}>{b.name}</button>
-                <span className="quiet"> · {away ?? `${lines.reduce((s, r) => s + routeMiles(r), 0).toLocaleString('en-US')} miles`}</span>
-                {doing.length > 0 && <span className="baron-doing small">{doing.join('. ')}.</span>}
-              </li>
-            );
-          })}
-        </ul>
-      </section>
     </>
   );
 }
@@ -671,6 +655,7 @@ function selectionTitle(network: Network, s: Selection): string {
   if (!s) return '';
   if (s.kind === 'railroad') return network.railroads.get(s.id)?.name ?? 'Railroad';
   if (s.kind === 'city') return network.cities.get(s.id)?.name ?? 'City';
+  if (s.kind === 'state') return s.id;
   return network.scenario.barons.find((b) => b.id === s.id)?.name ?? 'Baron';
 }
 

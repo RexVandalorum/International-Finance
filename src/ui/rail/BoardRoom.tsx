@@ -4,7 +4,7 @@ import {
   BOARD_SEATS, BOARD_STAKE, boardOpen, mergeTargets, mergerChance, motionChance, motionDone, motionProblem, MOTIONS, SPLIT_PRICE, onBoard, retireOffer, seatsFor, SLATE_COST, slateProblem, specialDividend, yourSeats,
   type Motion,
 } from '../../sim/rail/board';
-import { PLAYER } from '../../sim/rail/control';
+import { canCanvass, canvassCost, PLAYER } from '../../sim/rail/control';
 import { mergerTerms } from '../../sim/rail/merger';
 import { useMeetingCalls } from './meetingCalls';
 import { NamePicker } from './CorporateDesk';
@@ -30,6 +30,7 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
   const wait = (c.meetingMonth - game.month + 12) % 12;
   const mine = (game.holdings[railroad] ?? 0) / c.shares;
   const others = BOARD_SEATS - seats;
+  const stood = c.controller !== PLAYER && !!c.challenge;
   const detail: Record<Motion, string> = {
     retireDebt: (() => { const o = retireOffer(c); return o ? `${formatDollars(o.amount)} of the ${(o.rate * 100).toFixed(1)}% bonds, saving ${formatDollars(o.amount * o.rate)} a year.` : ''; })(),
     repudiate: c.bonds >= 10_000 ? `${formatDollars(c.bonds / 2)} struck off, ${formatDollars(c.bondInterest / 2)} a year saved.` : '',
@@ -53,10 +54,17 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
         <p className="quiet small">When it sits you may put your own men up against the sitting directors and move to retire or repudiate the debt, pay a special dividend, split the stock, or offer for a connecting road.</p>
       ) : (
         <div className="control-actions">
+          {stood && !motionDone(game, railroad, 'slate') && <p className="small standing-slate">The slate of directors you put up earlier in the year is before this meeting, and is paid for. Call the vote to seat your men; the chair is settled when the meeting closes.</p>}
           <button className="secondary" disabled={!!slateProblem(game, railroad)} data-tip={slateProblem(game, railroad) ?? `A vote today would seat ${seatsFor(game, railroad)} of your men`} onClick={() => act({ type: 'boardSlate', railroad })}>
-            {motionDone(game, railroad, 'slate') ? 'Your slate has been voted on' : `Put up your own directors (${formatDollars(SLATE_COST)})`}
+            {motionDone(game, railroad, 'slate') ? 'Your slate has been voted on' : stood ? 'Call the vote on your slate' : `Put up your own directors (${formatDollars(SLATE_COST)})`}
           </button>
-          {c.controller !== PLAYER && !motionDone(game, railroad, 'slate') && <p className="quiet small">Directors are chosen by cumulative voting, so a minority gets its share of the seats, up to four. Standing for seats also puts your slate up for the chair.</p>}
+          {c.canvassed ? <p className="small">Your agents have canvassed the shareholders for their proxies.</p> : (
+            <button className="secondary" disabled={!canCanvass(game, railroad)} data-tip={canCanvass(game, railroad) ? (c.controller === PLAYER ? 'More of the public votes with you, for seats and for the chair' : 'More of the public votes for your men, for seats and for the chair') : game.cash < canvassCost(game, railroad) ? 'You do not have the cash' : undefined} onClick={() => act({ type: 'canvass', railroad })}>
+              Canvass the shareholders for proxies ({formatDollars(canvassCost(game, railroad))})
+            </button>
+          )}
+          {!c.canvassed && !motionDone(game, railroad, 'slate') && <p className="quiet small">Canvass before the vote on your directors and the proxies count toward the seats as well as the chair.</p>}
+          {c.controller !== PLAYER && !stood && !motionDone(game, railroad, 'slate') && <p className="quiet small">Directors are chosen by cumulative voting, so a minority gets its share of the seats, up to four. Standing for seats also puts your slate up for the chair.</p>}
           <ul className="plain motions">
             {(Object.keys(MOTIONS) as Motion[]).map((m) => {
               const why = motionProblem(game, railroad, m, m === 'merge' ? target : undefined);
