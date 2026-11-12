@@ -1,3 +1,4 @@
+import { mergerChance } from './board';
 import { describe, expect, it } from 'vitest';
 import { findRoute, routeMiles } from './network';
 import { REGAUGE_MONTHS, regaugeProblem } from './gauge';
@@ -52,7 +53,7 @@ describe('one of your roads buys another', () => {
 
   it('pays you cash for your own shares when it pays in cash', () => {
     const g = running(['ny-central', 'hudson-river']);
-    const terms = mergerTerms(g, 'ny-central', 'hudson-river')!;
+    const terms = mergerTerms(g, 'ny-central', 'hudson-river', 'cash')!;
     const next = railStep(g, { type: 'absorb', buyer: 'ny-central', target: 'hudson-river', payment: 'cash' });
     expect(next.cash).toBe(g.cash + terms.toYou);
     expect(next.companies['ny-central']!.treasury).toBeCloseTo(g.companies['ny-central']!.treasury - terms.price + g.companies['hudson-river']!.treasury, -1);
@@ -66,6 +67,55 @@ describe('one of your roads buys another', () => {
     expect(mergerProblem(erie, 'ny-central', 'erie', 'shares')).toMatch(/gauge/);
     g.companies['ny-central']!.treasury = 0;
     expect(mergerProblem(g, 'ny-central', 'hudson-river', 'cash')).toMatch(/cash/);
+  });
+});
+
+describe('a merger paid in a mixture', () => {
+  const MIX = { cash: 0.3, bonds: 0.2, stock: 0.5 };
+
+  it('splits the price three ways', () => {
+    const g = running(['ny-central', 'hudson-river']);
+    const terms = mergerTerms(g, 'ny-central', 'hudson-river', MIX)!;
+    const all = mergerTerms(g, 'ny-central', 'hudson-river', 'shares')!;
+    expect(terms.cash + terms.bondCash + terms.stockValue).toBe(terms.price);
+    expect(terms.cash).toBeCloseTo(terms.price * 0.3, -1);
+    expect(terms.bondFace).toBeGreaterThanOrEqual(terms.bondCash);
+    expect(terms.newShares).toBeCloseTo(all.newShares / 2, -1);
+    // A mix that does not add to one is brought to it.
+    expect(mergerTerms(g, 'ny-central', 'hudson-river', { cash: 3, bonds: 2, stock: 5 })!.cash).toBe(terms.cash);
+  });
+
+  it('pays out of the treasury, sells bonds and prints shares, each for its part', () => {
+    const g = running(['ny-central', 'hudson-river']);
+    g.companies['ny-central']!.treasury = 20_000_000;
+    const b = g.companies['ny-central']!;
+    const t = g.companies['hudson-river']!;
+    const terms = mergerTerms(g, 'ny-central', 'hudson-river', MIX)!;
+    expect(terms.bondRate).not.toBeNull();
+    const next = railStep(g, { type: 'absorb', buyer: 'ny-central', target: 'hudson-river', payment: MIX });
+    const n = next.companies['ny-central']!;
+    expect(next.companies['hudson-river']).toBeUndefined();
+    expect(n.shares).toBe(b.shares + terms.newShares);
+    expect(n.bonds).toBe(b.bonds + t.bonds + terms.bondFace);
+    expect(n.bondInterest).toBeCloseTo(b.bondInterest + t.bondInterest + terms.bondFace * terms.bondRate!, 0);
+    // The bonds are rounded up to the thousand, so a little of the proceeds is left over.
+    expect(Math.abs(n.treasury - (b.treasury + t.treasury - terms.cash))).toBeLessThan(1000);
+    expect(next.cash).toBe(g.cash + terms.toYou);
+    expect(terms.toYou).toBeGreaterThan(0);
+  });
+
+  it('is refused when the treasury cannot find its part in cash', () => {
+    const g = running(['ny-central', 'hudson-river']);
+    g.companies['ny-central']!.treasury = 0;
+    expect(mergerProblem(g, 'ny-central', 'hudson-river', MIX)).toMatch(/cash/);
+    expect(mergerProblem(g, 'ny-central', 'hudson-river', { cash: 0, bonds: 0, stock: 1 })).toBeNull();
+  });
+
+  it('persuades another board better than paper alone', () => {
+    const g = running(['ny-central']);
+    const paper = mergerChance(g, 'ny-central', 'harlem');
+    expect(mergerChance(g, 'ny-central', 'harlem', { cash: 1, bonds: 0, stock: 0 })).toBeGreaterThan(paper);
+    expect(mergerChance(g, 'ny-central', 'harlem', { cash: 0, bonds: 1, stock: 0 })).toBeGreaterThan(paper);
   });
 });
 

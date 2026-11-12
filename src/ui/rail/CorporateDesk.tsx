@@ -3,11 +3,12 @@ import { Help } from './Icons';
 import { SHELL_MARKUPS } from '../../sim/rail/building';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import { GAUGE_NAME, REGAUGE_MONTHS, regaugeProblem, regaugeQuote } from '../../sim/rail/gauge';
-import { MERGER_PREMIUM, mergerProblem, mergerTerms, type MergerPayment, mergerNames, nameProblem, shortName } from '../../sim/rail/merger';
+import { MERGER_PREMIUM, mergerProblem, mergerTerms, ALL_STOCK, type MergerMix, mergerNames, nameProblem, shortName } from '../../sim/rail/merger';
 import { routeMiles, type Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { shellActive } from '../../sim/rail/shell';
 import type { Gauge } from '../../sim/rail/types';
+import { MixPicker } from './MergerMix';
 import { formatDollars } from '../format';
 import { MARKUP_RISK } from './FinanceDesk';
 import { GAUGE_LABEL } from './selection';
@@ -84,13 +85,14 @@ export function GaugeDesk({ network, game, railroad, act, markup }: { network: N
 export function MergerDesk({ network, game, railroad, act }: { network: Network; game: RailGameState; railroad: string; act: (a: RailAction) => void }) {
   const others = controlledBy(game, PLAYER).filter((id) => id !== railroad && game.companies[id]!.receivership === 0);
   const [target, setTarget] = useState(() => others.find((id) => !mergerProblem(game, railroad, id, 'shares')) ?? others[0] ?? '');
-  const [payment, setPayment] = useState<MergerPayment>('shares');
+  const [payment, setPayment] = useState<MergerMix>(ALL_STOCK);
+  const [ticked, setTicked] = useState({ cash: false, bonds: false, stock: true });
   const [name, setName] = useState('');
   const rr = network.railroads.get(railroad)!;
   const pick = others.includes(target) ? target : others[0] ?? '';
   if (!pick) return <p className="quiet small">You run no other road for the {rr.short} to buy. Win control of another and you can fold it into this one.</p>;
   const z = network.railroads.get(pick)!;
-  const terms = mergerTerms(game, railroad, pick)!;
+  const terms = mergerTerms(game, railroad, pick, payment)!;
   const problem = mergerProblem(game, railroad, pick, payment);
   const b = game.companies[railroad]!;
   const t = game.companies[pick]!;
@@ -99,17 +101,11 @@ export function MergerDesk({ network, game, railroad, act }: { network: Network;
   return (
     <div className="works">
       <h3>Buy a Road<Help topic="merger" /></h3>
-      <p className="quiet small">The {rr.short} buys out every shareholder of another road you run, at {pct(MERGER_PREMIUM)} over the market. It takes the track, the treasury and the bonds, and the other company ceases to exist. Paying in cash comes out of the {rr.short}'s treasury and pays you for your own shares too, which the papers will notice. Paying in shares prints new {rr.short} stock and dilutes your hold on it. Where both roads run between the same two cities, the map keeps one line and the second road's rails become its second track.</p>
+      <p className="quiet small">The {rr.short} buys out every shareholder of another road you run, at {pct(MERGER_PREMIUM)} over the market. It takes the track, the treasury and the bonds, and the other company ceases to exist. Pay in treasury cash, the proceeds of a bond issue, the {rr.short}'s own shares, or any mixture. Money paid out pays you for your own shares too, which the papers will notice. Paying in shares prints new {rr.short} stock and dilutes your hold on it. Where both roads run between the same two cities, the map keeps one line and the second road's rails become its second track.</p>
       <div className="contract">
         <label>Road to buy
           <select value={pick} onChange={(e) => setTarget(e.target.value)}>
             {others.map((id) => <option key={id} value={id}>{network.railroads.get(id)!.name} · {routeMiles(network.railroads.get(id)!)} miles</option>)}
-          </select>
-        </label>
-        <label>Pay in
-          <select value={payment} onChange={(e) => setPayment(e.target.value as MergerPayment)}>
-            <option value="shares">{rr.short} shares</option>
-            <option value="cash">Cash from the treasury</option>
           </select>
         </label>
       </div>
@@ -117,23 +113,14 @@ export function MergerDesk({ network, game, railroad, act }: { network: Network;
         <tbody>
           <tr><th>{z.short} shares</th><td>{t.shares.toLocaleString('en-US')} at ${t.price.toFixed(2)}, offered ${terms.perShare.toFixed(2)}</td></tr>
           <tr><th>Price</th><td>{formatDollars(terms.price)}</td></tr>
-          {payment === 'cash' ? (
-            <>
-              <tr><th>{rr.short} treasury</th><td>{formatDollars(b.treasury)}</td></tr>
-              <tr><th>Paid to you</th><td>{formatDollars(terms.toYou)}</td></tr>
-            </>
-          ) : (
-            <>
-              <tr><th>Exchange</th><td>{terms.ratio.toFixed(2)} {rr.short} shares for each {z.short} share</td></tr>
-              <tr><th>New shares</th><td>{terms.newShares.toLocaleString('en-US')}</td></tr>
-              <tr><th>Your hold on the {rr.short}</th><td>{pct(mineBefore)} now, {pct(terms.yourStakeAfter)} after</td></tr>
-            </>
-          )}
+          {terms.toYou > 0 && <tr><th>Paid to you</th><td>{formatDollars(terms.toYou)}</td></tr>}
+          {terms.newShares > 0 && <tr><th>Your hold on the {rr.short}</th><td>{pct(mineBefore)} now, {pct(terms.yourStakeAfter)} after</td></tr>}
           <tr><th>Debts taken on</th><td>{formatDollars(t.bonds)} in bonds</td></tr>
           <tr><th>Track gained</th><td>{routeMiles(z).toLocaleString('en-US')} miles</td></tr>
         </tbody>
       </table>
-      {payment === 'shares' && terms.yourStakeAfter < 0.5 && mineBefore >= 0.5 && <p className="down small">You would no longer hold a majority of the {rr.short}.</p>}
+      <MixPicker mix={payment} setMix={setPayment} ticked={ticked} setTicked={setTicked} terms={terms} buyerShort={rr.short} treasury={b.treasury} />
+      {terms.newShares > 0 && terms.yourStakeAfter < 0.5 && mineBefore >= 0.5 && <p className="down small">You would no longer hold a majority of the {rr.short}.</p>}
       <NamePicker game={game} buyer={railroad} target={pick} keep={rr.name} name={name} setName={setName} />
       <div className="pool-actions">
         <button className="primary" disabled={!!problem || !!nameWhy} title={problem ?? nameWhy ?? undefined} onClick={() => { act({ type: 'absorb', buyer: railroad, target: pick, payment, ...(name.trim() ? { name } : {}) }); setName(''); }}>Buy the {z.short}</button>

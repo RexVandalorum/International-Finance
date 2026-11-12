@@ -3,7 +3,7 @@ import { blockHeld, countVotes, poorResults, PLAYER, BOARD } from './control';
 import { barred } from './darkArts';
 import { hash } from './executives';
 import { SUIT_MONTHS, suitVenue, statesOf } from './legal';
-import { absorb, mergerTerms } from './merger';
+import { absorb, mergerTerms, mixOf, mixProblem, mixWords, type MergerMix } from './merger';
 import { baronActive } from './rivals';
 import { MONTH_NAMES, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import type { RailScenario } from './types';
@@ -36,7 +36,7 @@ export const MOTIONS: Record<Motion, { label: string; blurb: string }> = {
   repudiate: { label: 'Repudiate debt', blurb: 'Refuse to pay half the bonds. The interest falls at once, the bondholders sue, and no house sells the road\'s bonds for six years.' },
   dividend: { label: 'Special dividend', blurb: 'Pay out a quarter of the treasury\'s spare cash to the shareholders, you among them.' },
   split: { label: 'Split the stock', blurb: 'Give every holder two shares for one. The price halves and small buyers can afford it again, the road\'s nominal capital doubles, and the papers call it water.' },
-  merge: { label: 'Offer a merger', blurb: 'Offer this road\'s shares for a connecting road of the same gauge, at 15% over the market. The other board must accept.' },
+  merge: { label: 'Offer a merger', blurb: 'Offer for a connecting road of the same gauge, at 15% over the market, in treasury cash, the proceeds of a bond issue, this road\'s shares, or a mixture. The other board must accept, and likes money better than paper.' },
 };
 
 const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
@@ -207,7 +207,7 @@ export function mergeTargets(state: RailGameState, id: string): string[] {
 }
 
 /** How likely the other road's board is to take the offer. */
-export function mergerChance(state: RailGameState, buyer: string, target: string): number {
+export function mergerChance(state: RailGameState, buyer: string, target: string, mix?: MergerMix): number {
   const t = state.companies[target];
   if (!t) return 0;
   if (t.controller === PLAYER) return 1;
@@ -217,7 +217,10 @@ export function mergerChance(state: RailGameState, buyer: string, target: string
   const base = t.controller === BOARD || !baron || !baronActive(state, baron) ? 0.3 : 0.04;
   const mine = stake(state, target);
   const bigger = (state.companies[buyer]?.shares ?? 0) * (state.companies[buyer]?.price ?? 0) > t.shares * t.price ? 0.1 : -0.1;
-  return Math.max(0, Math.min(0.95, base + (poorResults(t) ? 0.2 : 0) + mine * 1.5 + bigger));
+  // Money in hand persuades a board more than paper does.
+  const m = mixOf(mix);
+  const sweet = m.cash * 0.2 + m.bonds * 0.12;
+  return Math.max(0, Math.min(0.95, base + (poorResults(t) ? 0.2 : 0) + mine * 1.5 + bigger + sweet));
 }
 
 /** How likely this board is to carry your motion. */
@@ -231,7 +234,7 @@ export function motionChance(state: RailGameState, id: string, motion: Motion): 
   return Math.max(0, Math.min(0.9, (seats / BOARD_SEATS) * 1.2 + lean));
 }
 
-export function motionProblem(state: RailGameState, id: string, motion: Motion, target?: string): string | null {
+export function motionProblem(state: RailGameState, id: string, motion: Motion, target?: string, mix?: MergerMix): string | null {
   const c = state.companies[id];
   const rr = worldOf(state).network.railroads.get(id);
   if (!c || !rr) return 'No such road.';
@@ -253,12 +256,14 @@ export function motionProblem(state: RailGameState, id: string, motion: Motion, 
   } else if (motion === 'merge') {
     if (!target) return 'Name the road to offer for.';
     if (!mergeTargets(state, id).includes(target)) return 'The offer must be for a solvent, connecting road of the same gauge.';
+    const pay = mixProblem(state, id, target, mix);
+    if (pay) return pay;
   } else return 'Unknown motion.';
   return null;
 }
 
 /** Lay a motion before the board. Mutates the state; the caller checks motionProblem first. */
-export function putMotion(state: RailGameState, id: string, motion: Motion, target: string | undefined, news: RailNews[], name?: string): void {
+export function putMotion(state: RailGameState, id: string, motion: Motion, target: string | undefined, news: RailNews[], name?: string, mix?: MergerMix): void {
   const { network, scenario } = worldOf(state);
   const c = state.companies[id]!;
   const rr = network.railroads.get(id)!;
@@ -309,12 +314,12 @@ export function putMotion(state: RailGameState, id: string, motion: Motion, targ
   } else {
     const z = network.railroads.get(target!)!;
     const t = state.companies[target!]!;
-    const terms = mergerTerms(state, id, target!)!;
-    if (luck(`merge-${target}`) >= mergerChance(state, id, target!)) {
-      news.push({ kind: 'control', railroad: id, text: `The board of ${the} ${rr.short} offers ${terms.ratio.toFixed(2)} of its shares for each share of the ${z.name}. The ${z.short} board ${t.controller === BOARD ? 'declines the offer' : 'will not hear of it'}.` });
+    const terms = mergerTerms(state, id, target!, mix)!;
+    if (luck(`merge-${target}`) >= mergerChance(state, id, target!, mix)) {
+      news.push({ kind: 'control', railroad: id, text: `The board of ${the} ${rr.short} offers $${terms.perShare.toFixed(2)} a share for the ${z.name}, ${mixWords(terms, rr.short)}. The ${z.short} board ${t.controller === BOARD ? 'declines the offer' : 'will not hear of it'}.` });
       return;
     }
-    absorb(state, id, target!, 'shares', news, name);
+    absorb(state, id, target!, mixOf(mix), news, name);
     // Men who sat on the old board come over with their shares.
     const cc = state.companies[id]!;
     if (cc.controller !== PLAYER && (state.holdings[id] ?? 0) > cc.shares / 2) cc.controller = PLAYER;

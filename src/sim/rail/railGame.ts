@@ -3,7 +3,7 @@ import { capitaliseAtStart, scripHalf } from './scrip';
 import { pressBoost, pressMonth, runStory, storyProblem, type Press, type Story } from './press';
 import { coverProblem, coverShortfall, meetHousehold, type Shortfall } from './shortfall';
 import { socialMonth } from './social';
-import type { Sandbox } from './sandbox';
+import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATES, type Sandbox } from './sandbox';
 import { backersCapital, backgroundMonth, BACKGROUNDS, buyOut, buyOutProblem, tradeEdge, type Backers } from './backgrounds';
 import { cycleMonth, grainTrade, type Cycle } from './cycle';
 import { boardOpen, callBoards, delegateBoard, inDisgrace, motionDone, motionProblem, putMotion, runSlate, seatDirectors, slateProblem, type Motion } from './board';
@@ -48,7 +48,7 @@ import { bankById, bankOffer, BANKS, RETIRE_PREMIUM, retireBonds, retireProblem,
 import { FREIGHTS, planFlows, routesStillGood, waterOpen, type Flow, type Rates, type RouteBook } from './traffic';
 import type { Freight, Gauge, Railroad, RailScenario, Segment } from './types';
 import { orderRegauge, regaugeMonth, regaugeProblem, type Regauge } from './gauge';
-import { absorb, mergerProblem, type MergerPayment } from './merger';
+import { absorb, mergerProblem, type MergerMix, type MergerPayment } from './merger';
 
 // The railroad empire game loop: a month of operations on every line, then
 // half-yearly accounts and dividends, then share prices. Pure and
@@ -135,21 +135,25 @@ const remember = <T,>(m: Map<string, T>, k: string, v: T) => {
   m.set(k, v);
 };
 
-export function worldOf(state: { scenarioId: string; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }> }): World {
+export function worldOf(state: { scenarioId: string; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }>; sandbox?: Sandbox }): World {
   const founded = state.founded ?? [];
+  const closed = state.sandbox?.closed ?? [];
+  const absent = state.sandbox?.absent ?? [];
+  const shift = state.sandbox?.shift ?? 0;
+  const sandKey = closed.length || absent.length || shift ? `|sb:${shift}:${closed.join(',')}:${absent.join(',')}` : '';
   const built = state.built ?? [];
   const upgrades = state.upgrades ?? [];
   const merged = state.merged ?? {};
   const gauges = state.gauges ?? {};
   const renamed = state.renamed ?? {};
-  const shapeKey = `${Object.entries(merged).map(([k, v]) => `${k}>${v}`).join(',')}|${Object.entries(gauges).map(([k, v]) => `${k}=${v}`).join(',')}${Object.keys(renamed).length ? `|${Object.entries(renamed).map(([k, v]) => `${k}:${v.name}`).join(',')}` : ''}`;
+  const shapeKey = `${Object.entries(merged).map(([k, v]) => `${k}>${v}`).join(',')}|${Object.entries(gauges).map(([k, v]) => `${k}=${v}`).join(',')}${Object.keys(renamed).length ? `|${Object.entries(renamed).map(([k, v]) => `${k}:${v.name}`).join(',')}` : ''}${sandKey}`;
   const trackKey = `${state.scenarioId}|${shapeKey}|${built.map((b) => `${b.railroad}:${b.from}-${b.to}${b.stops?.length ? `/${b.stops.join('/')}` : ''}`).join(',')}`;
   const key = `${trackKey}|${founded.map((r) => `${r.id}:${r.name}`).join(',')}|${upgrades.map((u) => `${u.railroad}:${u.from}-${u.to}:${u.double ? 'd' : ''}${u.rail ?? ''}`).join(',')}`;
   let world = worlds.get(key);
   if (!world) {
     const base = getRailScenario(state.scenarioId);
     const all = [...base.railroads, ...founded];
-    const railroads = all.filter((rr) => !merged[rr.id]).map((rr0) => {
+    const railroads = all.filter((rr) => !merged[rr.id] && !closed.includes(rr.id)).map((rr0) => {
       const rr = renamed[rr0.id] ? { ...rr0, ...renamed[rr0.id]! } : rr0;
       const extra = built.filter((b) => b.railroad === rr.id);
       const ups = upgrades.filter((u) => u.railroad === rr.id);
@@ -163,7 +167,15 @@ export function worldOf(state: { scenarioId: string; founded?: Railroad[]; built
       });
       return { ...rr, gauge, segments };
     });
-    const scenario = founded.length || built.length || upgrades.length || shapeKey !== '|' ? { ...base, railroads } : base;
+    // A sandbox may leave barons out and move the calendar: the men who remain come and go as many years later.
+    const barons = absent.length || shift
+      ? base.barons.filter((b) => !absent.includes(b.id)).map((b) => (shift ? {
+        ...b, born: b.born + shift,
+        ...(b.arrives ? { arrives: b.arrives + shift } : {}), ...(b.leaves ? { leaves: b.leaves + shift } : {}),
+        ...(b.takesOver ? { takesOver: { ...b.takesOver, year: b.takesOver.year + shift } } : {}),
+      } : b))
+      : base.barons;
+    const scenario = founded.length || built.length || upgrades.length || shapeKey !== '|' ? { ...base, railroads, barons, ...(shift ? { startYear: base.startYear + shift, endYear: base.endYear + shift } : {}) } : base;
     const network = buildNetwork(scenario);
     let plan = flowCache.get(trackKey);
     if (!plan) {
@@ -480,7 +492,7 @@ export type RailAction =
   | { type: 'buyOutBackers' }
   | { type: 'repayLoan'; amount: number }
   | { type: 'boardSlate'; railroad: string }
-  | { type: 'boardMotion'; railroad: string; motion: Motion; target?: string; name?: string }
+  | { type: 'boardMotion'; railroad: string; motion: Motion; target?: string; name?: string; mix?: MergerMix }
   | { type: 'story'; story: Story; target?: string }
   | { type: 'coverShortfall'; items?: ItemId[]; shares?: Record<string, number> }
   | { type: 'boardDelegate'; railroad: string }
@@ -491,7 +503,7 @@ export type RailAction =
   | { type: 'upgrade'; railroad: string; from: string; to: string; kind: Upgrade; markup?: string }
   | { type: 'orderWork'; railroad: string; city: string; kind: WorkKind; markup?: string }
   | { type: 'regauge'; railroad: string; gauge: Gauge; markup?: string }
-  | { type: 'absorb'; buyer: string; target: string; payment: MergerPayment; name?: string }
+  | { type: 'absorb'; buyer: string; target: string; payment: MergerPayment | MergerMix; name?: string }
   | { type: 'retireBonds'; railroad: string; issue: number; amount: number }
   | { type: 'cancelWork'; id: string }
   | { type: 'buyLegislature'; legislature: string }
@@ -845,7 +857,7 @@ function boomed(boost: Partial<Record<RevenueSource, number>>, lift: number): Pa
 function movePrices(state: RailGameState, rng: Rng): void {
   for (const c of Object.values(state.companies)) {
     const fair = fairPrice(c, state.market);
-    const next = c.price + 0.25 * (fair - c.price) + c.price * 0.025 * rng.gaussian();
+    const next = c.price + 0.25 * (fair - c.price) + c.price * 0.025 * (state.sandbox?.volatility ?? 1) * rng.gaussian();
     c.price = Math.max(2, Math.round(next * 8) / 8);
     c.priceHistory.push(c.price);
     if (c.priceHistory.length > HISTORY) c.priceHistory.splice(0, c.priceHistory.length - HISTORY);
@@ -858,7 +870,7 @@ function moveConditions(state: RailGameState, rng: Rng, news: RailNews[]): void 
   const e = state.trend?.economy ?? 1;
   const m = state.trend?.market ?? 1;
   state.economy = Math.min(1.15, Math.max(0.72, e + 0.9 * (state.economy - e) + 0.015 * rng.gaussian()));
-  state.market = Math.min(1.3, Math.max(0.6, m + 0.85 * (state.market - m) + 0.03 * rng.gaussian()));
+  state.market = Math.min(1.3, Math.max(0.6, m + 0.85 * (state.market - m) + 0.03 * (state.sandbox?.volatility ?? 1) * rng.gaussian()));
   if (state.trend && --state.trend.months <= 0) state.trend = null;
   if (state.creditCrunch > 0) state.creditCrunch -= 1;
   if (state.worthHistory.length > 0) {
@@ -1135,12 +1147,44 @@ export function startYearOf(state: RailGameState): number {
   return state.sandbox?.startYear ?? getRailScenario(state.scenarioId).startYear;
 }
 
+/** The roads and barons a sandbox leaves out, and how far it moves the calendar. */
+function sandboxWorld(scenario: RailScenario, opts?: NewGameOptions): Pick<Sandbox, 'shift' | 'closed' | 'absent' | 'volatility'> {
+  const sb = opts?.sandbox;
+  if (!sb) return {};
+  const out: Pick<Sandbox, 'shift' | 'closed' | 'absent' | 'volatility'> = {};
+  if (sb.calendar !== undefined) {
+    const shift = Math.min(CALENDAR_LAST, Math.max(CALENDAR_FIRST, Math.floor(sb.calendar))) - scenario.startYear;
+    if (shift) out.shift = shift;
+  }
+  if (sb.rivals !== undefined) {
+    // Heirs come and go with the men they follow.
+    const chiefs = scenario.barons.filter((b) => !b.heirOf && b.id !== opts?.baron);
+    const out_ = new Set(chiefs.slice(Math.max(0, Math.floor(sb.rivals))).map((b) => b.id));
+    for (const b of scenario.barons) if (b.heirOf && out_.has(b.heirOf)) out_.add(b.id);
+    if (out_.size) out.absent = [...out_];
+  }
+  if (sb.roads !== undefined && sb.roads < scenario.railroads.length) {
+    const keep = Math.max(2, Math.floor(sb.roads));
+    const byLength = [...scenario.railroads].sort((a, b) => (opts?.baron && (b.baron === opts.baron ? 1 : 0) - (a.baron === opts.baron ? 1 : 0)) || routeMiles(b) - routeMiles(a));
+    const closed = byLength.slice(keep).map((r) => r.id);
+    if (closed.length) out.closed = closed;
+  }
+  if (sb.volatility !== undefined && sb.volatility !== 1) out.volatility = Math.min(4, Math.max(0.25, sb.volatility));
+  return out;
+}
+
 export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOptions): RailGameState {
-  const scenario = getRailScenario(scenarioId);
+  const base = getRailScenario(scenarioId);
+  const rules = sandboxWorld(base, opts);
+  const world = Object.keys(rules).length ? { startYear: base.startYear, history: true, endYear: base.endYear, ...rules } : undefined;
+  // The scenario as this game has it: fewer roads and barons, perhaps, and another calendar.
+  const scenario = { ...worldOf({ scenarioId, sandbox: world }).scenario, startYear: base.startYear + (rules.shift ?? 0), endYear: base.endYear + (rules.shift ?? 0) };
+  const climate = CLIMATES[opts?.sandbox?.economy ?? 'steady'] ?? CLIMATES.steady;
   let state: RailGameState = {
     baronCash: Object.fromEntries(scenario.barons.map((b) => [b.id, b.cash ?? 0])),
     scenarioId,
     seed,
+    ...(world ? { sandbox: world } : {}),
     year: scenario.startYear - 1,
     month: 1,
     rngState: seed >>> 0,
@@ -1170,7 +1214,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
   };
   scenario.railroads.forEach((rr, i) => {
     const shares = Math.round(rr.stock / PAR);
-    const holder = rr.baron ?? BOARD;
+    const holder = rr.baron && scenario.barons.some((b) => b.id === rr.baron) ? rr.baron : BOARD;
     state.companies[rr.id] = {
       controller: holder,
       stakes: { [holder]: Math.round(shares * (rr.insiders ?? 0.1)) },
@@ -1216,14 +1260,22 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
     // Only a man of your own making can arrive late: a baron of history is at his desk from the first.
     const startYear = opts?.baron ? scenario.startYear : Math.min(scenario.endYear - 1, Math.max(scenario.startYear, Math.floor(sb.startYear ?? scenario.startYear)));
     const endYear = sb.endYear === null ? null : Math.max(startYear + 1, Math.floor(sb.endYear ?? scenario.endYear));
-    state.sandbox = { startYear, history: sb.history !== false, endYear };
+    // The dated events of history belong to the scenario's own years.
+    state.sandbox = { ...rules, startYear, history: sb.history !== false && !rules.shift, endYear };
+    state.economy = climate.economy;
+    state.market = climate.market;
+    if (climate !== CLIMATES.steady) for (const c of Object.values(state.companies)) {
+      c.price = Math.max(2, Math.round(fairPrice(c, state.market) * 8) / 8);
+      c.priceHistory = [c.price];
+    }
     state.news = [];
     // The barons play the years before you arrive.
     while (state.year < startYear) state = railStep(state, { type: 'endTurn' });
   }
+  const scene = rules.shift ? 'The calendar is your own, and the roads are as the scenario found them.' : 'The war is ending and the railroads are worn out from carrying it.';
   const late = state.year > scenario.startYear;
-  const opening = late ? `January ${state.year}. The barons have had ${state.year - scenario.startYear} years' start on you.` : `January ${scenario.startYear}. The war is ending and the railroads are worn out from carrying it.`;
-  state.news = [{ kind: 'report', text: `January ${scenario.startYear}. The war is ending and the railroads are worn out from carrying it. ${scenario.railroads.length} companies work the lines between New York and Chicago. You have $${scenario.startingCash.toLocaleString('en-US')} and no railroad.` }];
+  const opening = late ? `January ${state.year}. The barons have had ${state.year - scenario.startYear} years' start on you.` : `January ${scenario.startYear}. ${scene}`;
+  state.news = [{ kind: 'report', text: `January ${scenario.startYear}. ${scene} ${scenario.railroads.length} companies work the lines between New York and Chicago. You have $${scenario.startingCash.toLocaleString('en-US')} and no railroad.` }];
   applyPlayer(state, scenario.barons, opts ?? {});
   state.difficulty = opts?.difficulty ?? 'executive';
   if (sb?.cash !== undefined && sb.cash > 0) state.cash = Math.floor(sb.cash);
@@ -1233,7 +1285,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
   if (bg) state.news = [{ kind: 'report', text: `${opening} ${Object.keys(state.companies).length} companies work the lines between New York and Chicago. You are ${state.player!.name === 'You' ? '' : `${state.player!.name}, `}${/^[aeiou]/i.test(bg.label) ? 'an' : 'a'} ${bg.label.toLowerCase()}, with $${Math.round(state.cash).toLocaleString('en-US')} in hand${bg.backed ? `, of which $${bg.backed.toLocaleString('en-US')} belongs to ${bg.backers}` : ''}, and no railroad.` }];
   if (state.playingAs) {
     const mine = Object.entries(state.companies).filter(([, c]) => c.controller === PLAYER).map(([id]) => scenario.railroads.find((r) => r.id === id)?.short ?? id);
-    state.news = [{ kind: 'report', text: `January ${scenario.startYear}. The war is ending and the railroads are worn out from carrying it. You are ${state.player!.name}, with $${Math.round(state.cash).toLocaleString('en-US')} in ready money${mine.length ? ` and the ${mine.join(' and the ')} in your hands` : ''}. History need not go the way it did.` }];
+    state.news = [{ kind: 'report', text: `January ${scenario.startYear}. ${scene} You are ${state.player!.name}, with $${Math.round(state.cash).toLocaleString('en-US')} in ready money${mine.length ? ` and the ${mine.join(' and the ')} in your hands` : ''}. History need not go the way it did.` }];
   }
   state.worthHistory = [railNetWorth(state)];
   return state;
@@ -1718,9 +1770,9 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       return next;
     }
     case 'boardMotion': {
-      if (motionProblem(state, action.railroad, action.motion, action.target)) return state;
+      if (motionProblem(state, action.railroad, action.motion, action.target, action.mix)) return state;
       const next = structuredClone(state);
-      putMotion(next, action.railroad, action.motion, action.target, next.news, action.name);
+      putMotion(next, action.railroad, action.motion, action.target, next.news, action.name, action.mix);
       return next;
     }
     case 'story': {

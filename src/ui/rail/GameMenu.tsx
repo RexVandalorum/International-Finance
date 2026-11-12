@@ -1,14 +1,10 @@
-import { BARON_PORTRAITS } from '../../sim/rail/player';
-import { BARON_TRAITS } from '../../sim/rail/traits';
-import { Portrait } from './Portrait';
 import { difficultyOf } from '../../sim/rail/difficulty';
-import { TraitChips } from './NewGame';
 import { useRef, useState } from 'react';
 import type { Network } from '../../sim/rail/network';
+import type { RailScenario } from '../../sim/rail/types';
+import { HistoryPages } from './History';
 import { MONTH_NAMES, railNetWorth, type RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
-import { BIOGRAPHIES } from './biographies';
-import { baronColor } from './selection';
 
 // The game menu: start over, keep a copy of the game, or read about the rivals.
 
@@ -24,7 +20,7 @@ interface SavedGame {
   state: RailGameState;
 }
 
-function loadSaves(): SavedGame[] {
+export function loadSaves(): SavedGame[] {
   try {
     const raw = localStorage.getItem(SAVES_KEY);
     return raw ? (JSON.parse(raw) as SavedGame[]) : [];
@@ -44,7 +40,7 @@ function storeSaves(saves: SavedGame[]): boolean {
 
 const when = (g: { year: number; month: number }) => `${MONTH_NAMES[g.month - 1]} ${g.year}`;
 
-export function GameMenu({ game, onNew, onLoad, onBiographies }: { game: RailGameState; onNew: () => void; onLoad: (g: RailGameState) => void; onBiographies: () => void }) {
+export function GameMenu({ game, onNew, onLoad, onBiographies, onMain }: { game: RailGameState; onNew: () => void; onLoad: (g: RailGameState) => void; onBiographies: () => void; onMain: () => void }) {
   const [panel, setPanel] = useState<'save' | 'load' | 'new' | null>(null);
   const [saves, setSaves] = useState<SavedGame[]>(loadSaves);
   const [name, setName] = useState('');
@@ -103,7 +99,8 @@ export function GameMenu({ game, onNew, onLoad, onBiographies }: { game: RailGam
           <button role="menuitem" onClick={() => open('new')}>Start a new game</button>
           <button role="menuitem" onClick={() => open('save')}>Save the game</button>
           <button role="menuitem" onClick={() => open('load')}>Load a saved game</button>
-          <button role="menuitem" onClick={() => { close(); onBiographies(); }}>Biographies of the barons</button>
+          <button role="menuitem" onClick={() => { close(); onBiographies(); }}>History: biographies and railroads</button>
+          <button role="menuitem" onClick={() => { close(); onMain(); }}>Main menu</button>
           <p className="game-menu-note small quiet">Playing as {difficultyOf(game).label}. {difficultyOf(game).blurb}</p>
         </div>
       </details>
@@ -116,7 +113,7 @@ export function GameMenu({ game, onNew, onLoad, onBiographies }: { game: RailGam
                 <h2 id="game-modal-title">Start a New Game?</h2>
                 <p>The game in progress, at {when(game)}, will be lost unless you save it first.</p>
                 <div className="modal-actions">
-                  <button className="primary" onClick={() => { onNew(); setPanel(null); }}>Choose who to play</button>
+                  <button className="primary" onClick={() => { onNew(); setPanel(null); }}>Choose a new game</button>
                   <button className="secondary" onClick={() => open('save')}>Save it first</button>
                 </div>
               </>
@@ -168,48 +165,14 @@ export function GameMenu({ game, onNew, onLoad, onBiographies }: { game: RailGam
   );
 }
 
-/** The rivals' lives: dates, roads, deeds and scandals, with room for a photograph. */
-export function Biographies({ network, onClose }: { network: Network; onClose: () => void }) {
-  const [pick, setPick] = useState(BIOGRAPHIES[0]!.id);
-  const bio = BIOGRAPHIES.find((b) => b.id === pick)!;
-  const baron = network.scenario.barons.find((b) => b.id === pick);
-  const initials = (baron?.name ?? '').split(' ').filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).join('');
+/** The History pages, opened from a game in progress. */
+export function Biographies({ network, scenario, onClose }: { network: Network; scenario: RailScenario; onClose: () => void }) {
   return (
     <div className="modal-back" role="presentation" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal bio-modal" role="dialog" aria-modal="true" aria-labelledby="bio-title">
         <button className="close" aria-label="Close" onClick={onClose}>×</button>
-        <h2 id="bio-title">The Barons</h2>
-        <div className="bio-layout">
-          <nav className="bio-index" aria-label="Barons">
-            {BIOGRAPHIES.map((b) => {
-              const who = network.scenario.barons.find((x) => x.id === b.id);
-              return (
-                <button key={b.id} className={b.id === pick ? 'active' : ''} aria-current={b.id === pick} onClick={() => setPick(b.id)}>
-                  <span className="swatch" style={{ background: baronColor(network, b.id) }} />{who?.name ?? b.id}
-                </button>
-              );
-            })}
-          </nav>
-          <article className="bio">
-            <div className="bio-head">
-              <figure className="bio-photo">
-                {bio.photo ? <img src={bio.photo} alt={`Photograph of ${baron?.name}`} /> : BARON_PORTRAITS[pick] ? <Portrait p={BARON_PORTRAITS[pick]!} size={110} label={`Likeness of ${baron?.name}`} /> : <div className="bio-photo-empty" aria-label="Photograph to come">{initials}</div>}
-              </figure>
-              <div>
-                <h3>{baron?.name}</h3>
-                {BARON_TRAITS[pick] && <TraitChips traits={BARON_TRAITS[pick]!} />}
-                <p className="small"><strong>Born</strong> {bio.born}</p>
-                <p className="small"><strong>Died</strong> {bio.died}</p>
-                <p className="small"><strong>Railroads</strong> {bio.roads.join(', ')}</p>
-              </div>
-            </div>
-            {bio.paragraphs.map((p, i) => <p key={i}>{p}</p>)}
-            <h4>Accomplishments</h4>
-            <ul>{bio.accomplishments.map((a, i) => <li key={i}>{a}</li>)}</ul>
-            <h4>Scandals</h4>
-            <ul>{bio.scandals.map((a, i) => <li key={i}>{a}</li>)}</ul>
-          </article>
-        </div>
+        <h2 id="bio-title">History</h2>
+        <HistoryPages network={network} scenario={scenario} />
       </div>
     </div>
   );
