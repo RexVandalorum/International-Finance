@@ -348,6 +348,33 @@ function ViewEditor({ view, change, remove }: { view: View; change: (v: View) =>
     const has = view[list].includes(id);
     change({ ...view, [list]: has ? view[list].filter((x) => x !== id) : [...view[list], id] });
   };
+  const order = (list: 'cols' | 'more') => {
+    const ids = list === 'more' ? view.more.filter((id) => !view.cols.includes(id)) : view.cols;
+    if (ids.length < 2) return null;
+    return (
+      <ol className="col-order" aria-label="Order of the columns, left to right">
+        {ids.map((id, i) => (
+          <li key={id}>
+            <button aria-label={`Move ${col(id).label} left`} data-tip="Move left" disabled={i === 0} onClick={() => moveAmong(list, ids, id, -1)}>◂</button>
+            <span>{col(id).label}</span>
+            <button aria-label={`Move ${col(id).label} right`} data-tip="Move right" disabled={i === ids.length - 1} onClick={() => moveAmong(list, ids, id, 1)}>▸</button>
+          </li>
+        ))}
+      </ol>
+    );
+  };
+  /** Swap a column with its shown neighbour, stepping over any hidden because they are always shown. */
+  const moveAmong = (list: 'cols' | 'more', shown: ColId[], id: ColId, by: -1 | 1) => {
+    const other = shown[shown.indexOf(id) + by];
+    if (!other) return;
+    const steps = view[list].indexOf(other) - view[list].indexOf(id);
+    let v = view[list];
+    const at = v.indexOf(id);
+    v = [...v];
+    v.splice(at, 1);
+    v.splice(at + steps, 0, id);
+    change({ ...view, [list]: v });
+  };
   const picker = (list: 'cols' | 'more', title: string, note: string) => (
     <fieldset className="col-picker">
       <legend>{title}</legend>
@@ -365,6 +392,7 @@ function ViewEditor({ view, change, remove }: { view: View; change: (v: View) =>
           })}
         </div>
       ))}
+      {order(list)}
     </fieldset>
   );
   return (
@@ -375,7 +403,7 @@ function ViewEditor({ view, change, remove }: { view: View; change: (v: View) =>
         <KeyPicker target={{ kind: 'view', id: view.id }} />
         <button className="link small down" onClick={() => { assignKey(keyOf(hotkeysNow(), { kind: 'view', id: view.id }), null); remove(); }}>Delete this view</button>
       </div>
-      {picker('cols', 'Always shown', 'The columns are shown in the order you tick them.')}
+      {picker('cols', 'Always shown', 'Tick the columns you want, then move them left and right in the row below.')}
       {view.expandable && (
         <>
           {picker('more', 'Shown when expanded', 'Added to the right of the columns always shown.')}
