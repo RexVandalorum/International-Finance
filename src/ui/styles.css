@@ -1008,3 +1008,23 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 @media (max-width: 760px) {
   .title-choice, .scenario-layout { grid-template-columns: 1fr; }
 }
+
+/* The Exchange */
+.exchange table { width: 100%; border-collapse: collapse; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.exchange th, .exchange td { font-weight: normal; padding: 3px 5px; border-bottom: 1px solid var(--rule); text-align: left; white-space: nowrap; }
+.exchange thead th { color: var(--ink-soft); font-weight: normal; font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.exchange td.num, .exchange th.num { text-align: right; }
+.exchange tr.kind th { padding-top: 10px; font-variant: small-caps; letter-spacing: 0.05em; color: var(--ink); border-bottom: 1px solid var(--ink-soft); }
+.exchange tr.open td { border-bottom: none; }
+.exchange tr.desk td { background: var(--paper-deep); padding: 8px 10px; white-space: normal; }
+.exchange tr.held th { font-weight: bold; }
+.exchange .name { background: none; border: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.exchange .name:hover { text-decoration: underline; }
+.exchange .desk-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+.exchange .desk-row input[type=number] { width: 5.5em; }
+.exchange .up { color: var(--up); }
+.exchange .scroll { overflow-x: auto; }
+.exchange .desk-row button { width: auto; margin: 0; }
+.exchange .desk-chart { margin-top: 6px; }
+.exchange tr.desk td > div { margin-top: 3px; }
+.exchange .desk-row button.secondary { min-height: 0; padding: 2px 10px; }
