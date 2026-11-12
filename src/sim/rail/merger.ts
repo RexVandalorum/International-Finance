@@ -1,9 +1,11 @@
 import { routeMiles } from './network';
-import { canManage, worldOf, type RailGameState, type RailNews } from './railGame';
+import { BOND_COMMISSION } from './building';
+import { bondTerms, canManage, worldOf, type RailGameState, type RailNews } from './railGame';
 
 // One of your roads buys another of yours outright. The buyer pays the
-// target's shareholders a premium over the market, in cash from its treasury
-// or in its own new shares, takes over the track, the bonds and the bank
+// target's shareholders a premium over the market, in cash from its treasury,
+// in money raised on a new issue of its bonds, in its own new shares, or in
+// any mixture of the three, takes over the track, the bonds and the bank
 // balance, and the target ceases to exist. Paying yourself cash for your own
 // shares out of a company you run is legal, and the papers notice it.
 
@@ -11,35 +13,85 @@ export const MERGER_PREMIUM = 0.15;
 
 export type MergerPayment = 'cash' | 'shares';
 
+/** How the price is made up: shares of it paid in treasury cash, from a new bond issue, and in the buyer's stock. They add to 1. */
+export interface MergerMix {
+  cash: number;
+  bonds: number;
+  stock: number;
+}
+
+export const ALL_STOCK: MergerMix = { cash: 0, bonds: 0, stock: 1 };
+export const ALL_CASH: MergerMix = { cash: 1, bonds: 0, stock: 0 };
+
+/** A mix with nothing below zero and the three adding to 1; all stock when nothing is named. */
+export function mixOf(m: MergerPayment | MergerMix | undefined): MergerMix {
+  if (!m || m === 'shares') return ALL_STOCK;
+  if (m === 'cash') return ALL_CASH;
+  const c = Math.max(0, Number(m.cash) || 0);
+  const b = Math.max(0, Number(m.bonds) || 0);
+  const k = Math.max(0, Number(m.stock) || 0);
+  const sum = c + b + k;
+  return sum > 0 ? { cash: c / sum, bonds: b / sum, stock: k / sum } : ALL_STOCK;
+}
+
 export interface MergerTerms {
-  /** Paid for each of the target's shares, in dollars or (for shares) dollars' worth. */
+  /** Paid for each of the target's shares, in dollars or dollars' worth. */
   perShare: number;
   /** The whole price. */
   price: number;
-  /** What comes to you for the shares you hold. */
+  mix: MergerMix;
+  /** Paid out of the buyer's treasury. */
+  cash: number;
+  /** Raised by selling the buyer's bonds, and paid over. */
+  bondCash: number;
+  /** The face of the bonds sold to raise it, with the bankers' commission on top. */
+  bondFace: number;
+  /** The rate those bonds would bear, or null when no house will take them. */
+  bondRate: number | null;
+  /** Dollars' worth paid in the buyer's stock. */
+  stockValue: number;
+  /** Money that comes to you for the shares you hold. */
   toYou: number;
-  /** New shares of the buyer for each share of the target, when paid in stock. */
+  /** New shares of the buyer for each share of the target. */
   ratio: number;
-  /** New shares the buyer prints, when paid in stock. */
+  /** New shares the buyer prints. */
   newShares: number;
-  /** Your share of the buyer's stock after the deal, when paid in stock. */
+  /** Your share of the buyer's stock after the deal. */
   yourStakeAfter: number;
 }
 
-export function mergerTerms(state: RailGameState, buyer: string, target: string): MergerTerms | null {
+export function mergerTerms(state: RailGameState, buyer: string, target: string, payment?: MergerPayment | MergerMix): MergerTerms | null {
   const b = state.companies[buyer];
   const t = state.companies[target];
   if (!b || !t) return null;
+  const mix = mixOf(payment);
   const perShare = Math.round(t.price * (1 + MERGER_PREMIUM) * 100) / 100;
   const price = Math.round(perShare * t.shares);
   const mine = state.holdings[target] ?? 0;
-  const ratio = perShare / Math.max(b.price, 1);
+  const cash = Math.round(price * mix.cash);
+  const bondCash = Math.round(price * mix.bonds);
+  const bondFace = bondCash > 0 ? Math.ceil(bondCash / (1 - BOND_COMMISSION) / 1000) * 1000 : 0;
+  const bondRate = bondFace > 0 ? bondTerms(state, buyer, bondFace)?.rate ?? null : null;
+  const ratio = (perShare * mix.stock) / Math.max(b.price, 1);
   const newShares = Math.round(t.shares * ratio);
   const yourAfter = (state.holdings[buyer] ?? 0) + Math.round(mine * ratio);
-  return { perShare, price, toYou: Math.round(mine * perShare), ratio, newShares, yourStakeAfter: yourAfter / (b.shares + newShares) };
+  return {
+    perShare, price, mix, cash, bondCash, bondFace, bondRate, stockValue: price - cash - bondCash,
+    toYou: Math.round(mine * perShare * (mix.cash + mix.bonds)), ratio, newShares, yourStakeAfter: yourAfter / (b.shares + newShares),
+  };
 }
 
-export function mergerProblem(state: RailGameState, buyer: string, target: string, payment: MergerPayment): string | null {
+/** Why the buyer cannot pay this way, or null. */
+export function mixProblem(state: RailGameState, buyer: string, target: string, payment?: MergerPayment | MergerMix): string | null {
+  const terms = mergerTerms(state, buyer, target, payment);
+  const short = worldOf(state).network.railroads.get(buyer)?.short ?? buyer;
+  if (!terms) return 'No such road.';
+  if (terms.cash > 0 && state.companies[buyer]!.treasury < terms.cash) return `The ${short} has not the cash. It would need $${terms.cash.toLocaleString('en-US')} in its treasury.`;
+  if (terms.bondFace > 0 && terms.bondRate === null) return `No banking house will take $${terms.bondFace.toLocaleString('en-US')} of the ${short}'s bonds just now.`;
+  return null;
+}
+
+export function mergerProblem(state: RailGameState, buyer: string, target: string, payment: MergerPayment | MergerMix): string | null {
   if (buyer === target) return 'A road cannot buy itself.';
   if (!canManage(state, buyer) || !canManage(state, target)) return 'You must run both roads.';
   const { network } = worldOf(state);
@@ -47,11 +99,18 @@ export function mergerProblem(state: RailGameState, buyer: string, target: strin
   const z = network.railroads.get(target);
   if (!a || !z) return 'No such road.';
   if (a.gauge !== z.gauge) return 'The two roads are of different gauges. Change one of them first.';
-  if (state.projects.some((p) => p.railroad === target && p.stage === 'charter')) return 'Wait until the target\'s charters are voted on.';
-  const terms = mergerTerms(state, buyer, target)!;
-  if (payment === 'cash' && state.companies[buyer]!.treasury < terms.price) return `The ${a.short} has not the cash. It would need $${terms.price.toLocaleString('en-US')} in its treasury.`;
-  if (payment !== 'cash' && payment !== 'shares') return 'Unknown payment.';
-  return null;
+  if (state.projects.some((p) => p.railroad === target && p.stage === 'charter')) return "Wait until the target's charters are voted on.";
+  return mixProblem(state, buyer, target, payment);
+}
+
+/** How the price is made up, in words. */
+export function mixWords(terms: MergerTerms, buyerShort: string): string {
+  const parts: string[] = [];
+  const pct = (n: number) => `${Math.round(n * 100)}%`;
+  if (terms.cash > 0) parts.push(`${pct(terms.mix.cash)} in cash from its treasury`);
+  if (terms.bondFace > 0) parts.push(`${pct(terms.mix.bonds)} from $${terms.bondFace.toLocaleString('en-US')} of new bonds${terms.bondRate ? ` at ${(terms.bondRate * 100).toFixed(1)}%` : ''}`);
+  if (terms.newShares > 0) parts.push(`${pct(terms.mix.stock)} in ${terms.newShares.toLocaleString('en-US')} new ${buyerShort} shares`);
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0] ?? '';
 }
 
 /** The buyer takes the target over. Mutates the state; the caller checks mergerProblem first. */
@@ -109,24 +168,36 @@ export function renameRoad(state: RailGameState, railroad: string, name: string)
   state.renamed = { ...state.renamed, [railroad]: { name: n, short: shortName(n) } };
 }
 
-export function absorb(state: RailGameState, buyer: string, target: string, payment: MergerPayment, news: RailNews[], name?: string): void {
+export function absorb(state: RailGameState, buyer: string, target: string, payment: MergerPayment | MergerMix, news: RailNews[], name?: string): void {
   const { network, scenario } = worldOf(state);
   const a = network.railroads.get(buyer)!;
   const z = network.railroads.get(target)!;
   const b = state.companies[buyer]!;
   const t = state.companies[target]!;
-  const terms = mergerTerms(state, buyer, target)!;
+  const terms = mergerTerms(state, buyer, target, payment)!;
   const mine = state.holdings[target] ?? 0;
+  const how = mixWords(terms, a.short);
 
-  if (payment === 'cash') {
-    b.treasury -= terms.price;
+  // Money first: out of the treasury, and from bonds sold for the purpose.
+  const money = terms.perShare * (terms.mix.cash + terms.mix.bonds);
+  if (money > 0) {
+    b.treasury -= terms.cash;
+    if (terms.bondFace > 0) {
+      const offer = bondTerms(state, buyer, terms.bondFace);
+      b.bonds += terms.bondFace;
+      b.bondInterest += terms.bondFace * (offer?.rate ?? 0.08);
+      if (offer?.security === 'construction') b.constructionBonds += terms.bondFace;
+      b.treasury += terms.bondFace * (1 - BOND_COMMISSION) - terms.bondCash;
+    }
     state.cash += terms.toYou;
     for (const [who, n] of Object.entries(t.stakes)) {
-      if (scenario.barons.some((x) => x.id === who)) state.baronCash[who] = (state.baronCash[who] ?? 0) + n * terms.perShare;
+      if (scenario.barons.some((x) => x.id === who)) state.baronCash[who] = (state.baronCash[who] ?? 0) + n * money;
     }
     // A road buying out its own president at a premium is noticed.
-    if (terms.toYou > 100_000) state.notoriety = Math.min(100, state.notoriety + Math.min(10, 2 + Math.round(terms.toYou / 500_000)));
-  } else {
+    if (b.controller === 'player' && terms.toYou > 100_000) state.notoriety = Math.min(100, state.notoriety + Math.min(10, 2 + Math.round(terms.toYou / 500_000)));
+  }
+  // Then paper.
+  if (terms.newShares > 0) {
     b.shares += terms.newShares;
     if (mine) state.holdings[buyer] = (state.holdings[buyer] ?? 0) + Math.round(mine * terms.ratio);
     for (const [who, n] of Object.entries(t.stakes)) b.stakes[who] = (b.stakes[who] ?? 0) + Math.round(n * terms.ratio);
@@ -178,8 +249,6 @@ export function absorb(state: RailGameState, buyer: string, target: string, paym
 
   news.push({
     kind: 'control',
-    text: `${payment === 'cash'
-      ? `The ${a.name} buys the ${z.name} for $${terms.price.toLocaleString('en-US')} in cash, $${terms.perShare.toFixed(2)} a share.${terms.toYou ? ` $${terms.toYou.toLocaleString('en-US')} of it comes to you for your own shares.` : ''} Its ${milesZ.toLocaleString('en-US')} miles are now the ${a.short}'s.`
-      : `The ${a.name} takes over the ${z.name}, giving ${terms.ratio.toFixed(2)} of its shares for each ${z.short} share. ${terms.newShares.toLocaleString('en-US')} new shares are printed, and its ${milesZ.toLocaleString('en-US')} miles are now the ${a.short}'s.`}${taken ? ` The joined road takes the name ${taken}.` : ''}`,
+    text: `The ${a.name} takes over the ${z.name} for $${terms.price.toLocaleString('en-US')}, $${terms.perShare.toFixed(2)} a share: ${how}.${terms.toYou ? ` $${terms.toYou.toLocaleString('en-US')} in money comes to you for your own shares.` : ''} Its ${milesZ.toLocaleString('en-US')} miles are now the ${a.short}'s${taken ? `, and the joined road takes the name ${taken}` : ''}.`,
   });
 }

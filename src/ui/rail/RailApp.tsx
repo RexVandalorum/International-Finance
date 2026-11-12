@@ -35,7 +35,7 @@ import { useMeetingCalls } from './meetingCalls';
 import { boardOpen } from '../../sim/rail/board';
 import { RoadText } from './RoadText';
 import { Biographies, GameMenu } from './GameMenu';
-import { NewGame } from './NewGame';
+import { TitleScreen } from './TitleScreen';
 import { EndGame } from './EndGame';
 import { PersonalPanel } from './PersonalPanel';
 import { ResizeHandle, usePanelWidth } from './PanelResize';
@@ -280,7 +280,7 @@ export function RailApp() {
   const [endShown, setEndShown] = useState<number | null>(null);
   const ending = game.finished && endShown !== game.worthHistory.length;
   /** Choosing who to play: at the first visit, or from the Game menu. */
-  const [setup, setSetup] = useState<'first' | 'menu' | null>(() => (hadSave ? null : 'first'));
+  const [setup, setSetup] = useState<'first' | 'menu' | 'main' | null>('first');
   /** A new or loaded game: forget the old one's selection and the roads it had won. */
   const replaceGame = (g: RailGameState) => {
     known.current = null;
@@ -385,7 +385,7 @@ export function RailApp() {
     <div className="desk map-first">
       <TooltipLayer />
       <header className="topbar">
-        <GameMenu game={game} onNew={() => setSetup('menu')} onLoad={replaceGame} onBiographies={() => setBios(true)} />
+        <GameMenu game={game} onNew={() => setSetup('menu')} onLoad={replaceGame} onBiographies={() => setBios(true)} onMain={() => { clock.pause(); setSetup('main'); }} />
         <div className="brand">
           <h1>The Railroad Gazette</h1>
           <p className="kicker">{scenario.region} · {scenario.name}</p>
@@ -432,7 +432,7 @@ export function RailApp() {
       {!game.finished && <button className="report-open" onClick={() => { clock.pause(); setReport(true); }} data-tip="Your own account and each road you run, over the last period">{REPORT_LABEL[reportEvery]} report</button>}
       </div>
       {report && !setup && !ending && <ReportModal game={game} every={reportEvery} setEvery={setReportEvery} onClose={() => setReport(false)} onSelect={select} />}
-      {bios && <Biographies network={network} onClose={() => setBios(false)} />}
+      {bios && <Biographies network={network} scenario={baseNetwork.scenario} onClose={() => setBios(false)} />}
       {ending && !setup && (
         <EndGame network={network} game={game}
           onPlayOn={() => { setEndShown(null); setGame((g) => railStep(g, { type: 'playOn' })); }}
@@ -440,8 +440,10 @@ export function RailApp() {
           onClose={() => setEndShown(game.worthHistory.length)} />
       )}
       {setup && (
-        <NewGame scenario={baseNetwork.scenario} onCancel={setup === 'menu' ? () => setSetup(null) : undefined}
-          onStart={(o) => { replaceGame(newRailGame(SCENARIO_ID, Math.floor(Math.random() * 2 ** 32), o)); setSetup(null); }} />
+        <TitleScreen scenarios={[baseNetwork.scenario]} start={setup === 'menu' ? 'new' : 'home'} canContinue={hadSave || setup !== 'first'} current={game}
+          onContinue={() => setSetup(null)} onCancel={setup === 'first' ? undefined : () => setSetup(null)}
+          onLoad={(g) => { replaceGame(g); setSetup(null); }}
+          onStart={(id, o) => { replaceGame(newRailGame(id, Math.floor(Math.random() * 2 ** 32), o)); setSetup(null); }} />
       )}
       {meeting && !setup && !ending && (
         <MeetingModal key={meeting} network={network} game={game} railroad={meeting} act={act} onSelect={select} waiting={meetings.filter((id) => id !== meeting && boardOpen(game, id)).length} onDone={() => setMeetings((q) => q.filter((id) => id !== meeting))} />

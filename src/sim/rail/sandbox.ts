@@ -12,13 +12,52 @@ export interface SandboxOptions {
   history?: boolean;
   /** The last year of play; null for a game with no end. */
   endYear?: number | null;
+  /** The year the calendar opens on, in place of the scenario's own. The map and the companies are the scenario's. */
+  calendar?: number;
+  /** How many rival barons take the field. The rest never come to the Street, and their roads answer to their boards. */
+  rivals?: number;
+  /** How many of the scenario's railroads exist when the game opens: the longest, and any you run. */
+  roads?: number;
+  /** The state of business when the game opens. */
+  economy?: Climate;
+  /** How hard share prices and the market are thrown about: 1 is as the scenario has it. */
+  volatility?: number;
 }
+
+export type Climate = 'boom' | 'steady' | 'slack' | 'depression';
+
+/** Business and the stock market when a game opens in each climate. */
+export const CLIMATES: Record<Climate, { label: string; economy: number; market: number; blurb: string }> = {
+  boom: { label: 'Boom', economy: 1.1, market: 1.15, blurb: 'Trade is brisk and shares are dear. Money is easy to raise and easy to lose.' },
+  steady: { label: 'Steady', economy: 1, market: 1, blurb: 'Business as usual.' },
+  slack: { label: 'Slack', economy: 0.93, market: 0.9, blurb: 'Trade is dull and buyers are wary.' },
+  depression: { label: 'Depression', economy: 0.82, market: 0.72, blurb: 'Hard times: traffic is thin, shares are cheap and weak roads are close to the receiver.' },
+};
+export const CLIMATE_ORDER: Climate[] = ['boom', 'steady', 'slack', 'depression'];
+
+export const VOLATILITIES: { value: number; label: string }[] = [
+  { value: 0.5, label: 'Calm' },
+  { value: 1, label: 'As it was' },
+  { value: 1.75, label: 'Wild' },
+  { value: 2.5, label: 'A gambling hell' },
+];
+
+/** The first and last years a sandbox calendar may open on. */
+export const CALENDAR_FIRST = 1830;
+export const CALENDAR_LAST = 1930;
 
 /** The rules a sandbox game was started with, kept on the game. */
 export interface Sandbox {
   startYear: number;
   history: boolean;
   endYear: number | null;
+  /** Years the calendar stands ahead of the scenario's own (behind, when below zero). */
+  shift?: number;
+  /** Railroads of the scenario that do not exist in this game. */
+  closed?: string[];
+  /** Barons of the scenario who take no part. */
+  absent?: string[];
+  volatility?: number;
 }
 
 /** Years after the scenario opens that you may arrive. */

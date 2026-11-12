@@ -1,0 +1,140 @@
+import { useMemo, useState } from 'react';
+import { buildNetwork, type Network } from '../../sim/rail/network';
+import { BARON_PORTRAITS } from '../../sim/rail/player';
+import { BARON_TRAITS } from '../../sim/rail/traits';
+import type { RailScenario, Segment } from '../../sim/rail/types';
+import { BIOGRAPHIES, type Biography } from './biographies';
+import { FIGURES, RAIL_HISTORIES, type RailHistory } from './history';
+import { TraitChips } from './NewGame';
+import { Portrait } from './Portrait';
+import { RailMap } from './RailMap';
+import { baronColor } from './selection';
+
+// History: the men, and the roads. The same pages serve the opening menu and
+// the Game menu.
+
+type Life = Biography & { name: string; role?: string; inGame: boolean };
+
+/** Lives of the barons in the game and of other railroad men, each with a place for a photograph. */
+export function BiographyPages({ network }: { network: Network }) {
+  const lives: Life[] = useMemo(() => [
+    ...BIOGRAPHIES.map((b) => ({ ...b, name: network.scenario.barons.find((x) => x.id === b.id)?.name ?? b.id, inGame: true })),
+    ...FIGURES.map((f) => ({ ...f, inGame: false })),
+  ], [network]);
+  const [pick, setPick] = useState(lives[0]!.id);
+  const bio = lives.find((b) => b.id === pick) ?? lives[0]!;
+  const initials = bio.name.split(' ').filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).join('');
+  const index = (list: Life[]) => list.map((b) => (
+    <button key={b.id} className={b.id === pick ? 'active' : ''} aria-current={b.id === pick} onClick={() => setPick(b.id)}>
+      <span className="swatch" style={{ background: b.inGame ? baronColor(network, b.id) : 'var(--ink-soft)' }} />{b.name}
+    </button>
+  ));
+  return (
+    <div className="bio-layout">
+      <nav className="bio-index" aria-label="Biographies">
+        <p className="label">In the game</p>
+        {index(lives.filter((b) => b.inGame))}
+        <p className="label">Others of the age</p>
+        {index(lives.filter((b) => !b.inGame))}
+      </nav>
+      <article className="bio">
+        <div className="bio-head">
+          <figure className="bio-photo">
+            {bio.photo ? <img src={bio.photo} alt={`Photograph of ${bio.name}`} /> : BARON_PORTRAITS[pick] ? <Portrait p={BARON_PORTRAITS[pick]!} size={110} label={`Likeness of ${bio.name}`} /> : <div className="bio-photo-empty" aria-label="Photograph to come">{initials}</div>}
+          </figure>
+          <div>
+            <h3>{bio.name}</h3>
+            {bio.role && <p className="small quiet">{bio.role}</p>}
+            {BARON_TRAITS[pick] && <TraitChips traits={BARON_TRAITS[pick]!} />}
+            <p className="small"><strong>Born</strong> {bio.born}</p>
+            <p className="small"><strong>Died</strong> {bio.died}</p>
+            <p className="small"><strong>Railroads</strong> {bio.roads.join(', ')}</p>
+          </div>
+        </div>
+        {bio.paragraphs.map((p, i) => <p key={i}>{p}</p>)}
+        <h4>Accomplishments</h4>
+        <ul>{bio.accomplishments.map((a, i) => <li key={i}>{a}</li>)}</ul>
+        <h4>Scandals</h4>
+        <ul>{bio.scandals.map((a, i) => <li key={i}>{a}</li>)}</ul>
+      </article>
+    </div>
+  );
+}
+
+/** Rail miles between two cities, near enough: the great circle and a tenth more for the country in between. */
+function milesBetween(scenario: RailScenario, a: string, b: string): number {
+  const p = scenario.cities.find((c) => c.id === a);
+  const q = scenario.cities.find((c) => c.id === b);
+  if (!p || !q) return 0;
+  const rad = Math.PI / 180;
+  const h = Math.sin(((q.lat - p.lat) * rad) / 2) ** 2 + Math.cos(p.lat * rad) * Math.cos(q.lat * rad) * Math.sin(((q.lon - p.lon) * rad) / 2) ** 2;
+  return Math.round(3959 * 2 * Math.asin(Math.sqrt(h)) * 1.12);
+}
+
+/** The map with one road on it, as far as it reached at a date. */
+function eraNetwork(scenario: RailScenario, road: RailHistory, links: [string, string][]): { network: Network; miles: number } {
+  const seen = new Set<string>();
+  const segments: Segment[] = [];
+  for (const [from, to] of links) {
+    const key = [from, to].sort().join('~');
+    if (seen.has(key) || !scenario.cities.some((c) => c.id === from) || !scenario.cities.some((c) => c.id === to)) continue;
+    seen.add(key);
+    segments.push({ from, to, miles: milesBetween(scenario, from, to) });
+  }
+  const network = buildNetwork({
+    ...scenario,
+    railroads: [{ id: road.id, name: road.name, short: road.name, gauge: 'standard', chartered: 0, control: '', stock: 0, bonds: 0, segments, blurb: '' }],
+  });
+  return { network, miles: segments.reduce((s, x) => s + x.miles, 0) };
+}
+
+/** Short histories of the great roads, each with its route at several dates. */
+export function RailroadPages({ scenario }: { scenario: RailScenario }) {
+  const [pick, setPick] = useState(RAIL_HISTORIES[0]!.id);
+  const road = RAIL_HISTORIES.find((r) => r.id === pick) ?? RAIL_HISTORIES[0]!;
+  const [at, setAt] = useState(0);
+  const era = road.eras[Math.min(at, road.eras.length - 1)]!;
+  const { network, miles } = useMemo(() => eraNetwork(scenario, road, era.links), [scenario, road, era]);
+  return (
+    <div className="bio-layout">
+      <nav className="bio-index" aria-label="Railroads">
+        {RAIL_HISTORIES.map((r) => (
+          <button key={r.id} className={r.id === pick ? 'active' : ''} aria-current={r.id === pick} onClick={() => { setPick(r.id); setAt(0); }}>
+            {r.name}
+          </button>
+        ))}
+      </nav>
+      <article className="bio rail-history">
+        <h3>{road.name}</h3>
+        <p className="small"><strong>Began</strong> {road.began}</p>
+        <p className="small"><strong>Its men</strong> {road.people.join(', ')}</p>
+        <div className="era-tabs segmented" role="tablist" aria-label="The road at a date">
+          {road.eras.map((e, i) => <button key={e.year} role="tab" aria-selected={i === at} className={i === at ? 'active' : ''} onClick={() => setAt(i)}>{e.year}</button>)}
+        </div>
+        <figure className="era-map">
+          <RailMap key={`${road.id}-${era.year}`} network={network} selection={null} route={null} onSelect={() => {}} controllers={{ [road.id]: 'player' }} resources={false} />
+          <figcaption className="small"><strong>{era.year}: {era.title}.</strong> {era.note} About {miles.toLocaleString('en-US')} miles on this map, drawn city to city.</figcaption>
+        </figure>
+        {road.paragraphs.map((p, i) => <p key={i}>{p}</p>)}
+        <h4>Milestones</h4>
+        <dl className="milestones">
+          {road.milestones.map(([y, t]) => <div key={y + t}><dt>{y}</dt><dd>{t}</dd></div>)}
+        </dl>
+      </article>
+    </div>
+  );
+}
+
+/** Both sets of pages, with a switch between them. */
+export function HistoryPages({ network, scenario }: { network: Network; scenario: RailScenario }) {
+  const [page, setPage] = useState<'lives' | 'roads'>('lives');
+  return (
+    <div className="history-pages">
+      <div className="segmented" role="tablist" aria-label="History">
+        <button role="tab" aria-selected={page === 'lives'} className={page === 'lives' ? 'active' : ''} onClick={() => setPage('lives')}>Biographies</button>
+        <button role="tab" aria-selected={page === 'roads'} className={page === 'roads' ? 'active' : ''} onClick={() => setPage('roads')}>Railroads</button>
+      </div>
+      {page === 'lives' ? <BiographyPages network={network} /> : <RailroadPages scenario={scenario} />}
+    </div>
+  );
+}
