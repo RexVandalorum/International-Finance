@@ -1,4 +1,4 @@
-import type { RailGameState, RailNews } from './railGame';
+import { recordDeal, type RailGameState, type RailNews } from './railGame';
 
 // The wider market: what a man on Wall Street could buy besides railroad
 // shares. Government bonds, the stocks of the telegraph, express, steamship,
@@ -75,7 +75,16 @@ export interface Exchange {
   held: Record<string, number>;
   /** What you paid for what you hold, for the profit column. */
   cost: Record<string, number>;
+  /** Weeks of this month the commodity pits have already traded. */
+  week?: number;
 }
+
+/** Weeks in a month, for the commodity pits. */
+export const WEEKS = 4;
+/** Commodities are priced every week; everything else at the month's end. */
+export const weekly = (i: Instrument) => i.kind === 'commodity';
+/** The week of the month a day falls in, counting from nothing. */
+export const weekOf = (day: number) => Math.min(WEEKS - 1, Math.floor((day - 1) / 7));
 
 export function instrument(id: string): Instrument | undefined {
   return INSTRUMENTS.find((i) => i.id === id);
@@ -105,8 +114,8 @@ export function trueValue(state: RailGameState, i: Instrument): number {
 }
 
 /** A number near a standard normal, fixed for this game, month and instrument, so the railroads' own dice are not disturbed. */
-function chance(state: RailGameState, id: string): number {
-  let h = (state.seed ^ ((state.year * 12 + state.month) * 2654435761)) >>> 0;
+function chance(state: RailGameState, id: string, week = 0): number {
+  let h = (state.seed ^ ((state.year * 12 + state.month) * 2654435761) ^ (week * 40503)) >>> 0;
   for (let k = 0; k < id.length; k++) h = Math.imul(h ^ id.charCodeAt(k), 16777619) >>> 0;
   let sum = 0;
   for (let k = 0; k < 4; k++) {
@@ -175,6 +184,7 @@ export function tradeAsset(state: RailGameState, id: string, lots: number, news:
   if (lots > 0) x.cost[id] = (x.cost[id] ?? 0) + sum;
   else x.cost[id] = held > 0 ? (x.cost[id] ?? 0) * ((held + lots) / held) : 0;
   state.cash -= sum;
+  recordDeal(state, { side: lots > 0 ? 'buy' : 'sell', id, qty: Math.abs(lots), amount: Math.abs(sum), exchange: true });
   x.held[id] = held + lots;
   if (x.held[id] === 0) {
     delete x.held[id];
@@ -207,15 +217,36 @@ const SHOCKS: { year: number; month: number; id?: string; kind?: AssetKind; by: 
   { year: 1879, month: 1, id: 'gold', by: 0, text: 'The Treasury pays its notes in coin. Gold stands at par and the Gold Room has nothing left to deal in.' },
 ];
 
+/** One week's trading in the commodity pits: a quarter of a month's pull toward value, and half its noise. */
+function weekStep(state: RailGameState, x: Exchange, i: Instrument, week: number): number {
+  const value = trueValue(state, i);
+  const p = x.prices[i.id] ?? value;
+  const wild = state.sandbox?.volatility ?? 1;
+  return Math.max(i.base * 0.02, tick(i, p + 0.085 * (value - p) + p * (i.vol / 2) * wild * chance(state, i.id, week + 1)));
+}
+
+/** Bring the pits up to a week of the month (0 to 3). Mutates the state; does nothing if they are there already. */
+export function exchangeWeek(state: RailGameState, week: number): void {
+  const done = state.exchange?.week ?? 0;
+  if (week <= done) return;
+  const x = (state.exchange = structuredClone(exchangeOf(state)));
+  for (let w = done; w < Math.min(week, WEEKS - 1); w++) {
+    for (const i of INSTRUMENTS) if (weekly(i)) x.prices[i.id] = weekStep(state, x, i, w);
+  }
+  x.week = Math.min(week, WEEKS - 1);
+}
+
 /** A month on the exchange: prices move, shocks land, and in June and December the coupons and dividends are paid. Mutates the state. */
 export function exchangeMonth(state: RailGameState, news: RailNews[]): void {
   const x = (state.exchange = structuredClone(exchangeOf(state)));
   const wild = state.sandbox?.volatility ?? 1;
   const history = (!state.sandbox || state.sandbox.history) && !(state.sandbox?.shift ?? 0);
+  for (const i of INSTRUMENTS) if (weekly(i)) for (let w = x.week ?? 0; w < WEEKS - 1; w++) x.prices[i.id] = weekStep(state, x, i, w);
+  x.week = 0;
   for (const i of INSTRUMENTS) {
     const value = trueValue(state, i);
     const p = x.prices[i.id] ?? value;
-    let next = p + 0.3 * (value - p) + p * i.vol * wild * chance(state, i.id);
+    let next = weekly(i) ? weekStep(state, x, i, WEEKS - 1) : p + 0.3 * (value - p) + p * i.vol * wild * chance(state, i.id);
     if (history) for (const s of SHOCKS) {
       if (s.year !== state.year || s.month !== state.month || (s.id ? s.id !== i.id : s.kind !== i.kind)) continue;
       next *= 1 + s.by;

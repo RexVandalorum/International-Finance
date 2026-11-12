@@ -5,8 +5,10 @@ import type { RailNews } from '../../sim/rail/railGame';
 // month and settles the month when it runs out; every action works whether
 // the clock is running or paused.
 
-export type Speed = 0 | 1 | 2 | 4;
-export const SPEEDS: Speed[] = [1, 2, 4];
+export type Speed = 0 | 0.5 | 1 | 2 | 4;
+/** Slowest first, each twice the one before. */
+export const SPEEDS: Speed[] = [0.5, 1, 2, 4];
+const speedName = (s: Speed) => (s === 0.5 ? '½×' : `${s}×`);
 
 /** Milliseconds a day takes at 1×: a month in about twelve seconds. */
 const DAY_MS = 600;
@@ -113,7 +115,7 @@ export function useClock(opts: { year: number; month: number; finished: boolean;
 
 export type ClockState = ReturnType<typeof useClock>;
 
-/** Pause, the three speeds, and a button to settle the month at once. */
+/** Pause, the four speeds, and a button to settle the month at once. */
 export function ClockControls({ clock, onEndMonth }: { clock: ClockState; onEndMonth: () => void }) {
   return (
     <div className="clock" role="group" aria-label="Clock">
@@ -122,7 +124,7 @@ export function ClockControls({ clock, onEndMonth }: { clock: ClockState; onEndM
           ❚❚
         </button>
         {SPEEDS.map((s, i) => (
-          <button key={s} className={clock.speed === s ? 'active' : ''} aria-pressed={clock.speed === s} onClick={() => clock.play(s)} title={`${s}× speed (${i + 1})`} aria-label={`${s}× speed`}>
+          <button key={s} className={clock.speed === s ? 'active' : ''} aria-pressed={clock.speed === s} onClick={() => clock.play(s)} title={`${speedName(s)} speed`} aria-label={`${speedName(s)} speed`}>
             {'▶'.repeat(i + 1)}
           </button>
         ))}

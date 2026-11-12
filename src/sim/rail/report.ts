@@ -1,5 +1,7 @@
 import { PLAYER } from './control';
-import { holdingsValue } from './margin';
+import { callRate, holdingsValue } from './margin';
+import { loanRate } from './loans';
+import { assetIncome, exchangeOf, exchangeWorth, instrument } from './exchange';
 import { routeMiles } from './network';
 import { possessionsValue, upkeep } from './personal';
 import { railNetWorth, worldOf, type RailGameState, type RailNews } from './railGame';
@@ -73,6 +75,14 @@ export interface Report {
   household: number;
   dividends: number;
   diary: { year: number; month: number; day?: number; text: string }[];
+  /** What you hold on the Exchange, at the quoted prices. */
+  exchange: number;
+  /** Your own buying and selling over the period, oldest first. */
+  dealings: { year: number; month: number; side: 'buy' | 'sell'; name: string; qty: string; amount: number; margin: boolean; railroad?: string }[];
+  /** Everything you hold, one line each, for the detailed accounts. */
+  positions: { name: string; qty: string; value: number; income: number; cost?: number; railroad?: string }[];
+  /** A year's income and charges at present rates. */
+  yearly: { label: string; amount: number }[];
   roads: RoadReport[];
   /** Roads you hold shares in but do not run. */
   others: { id: string; short: string; yours: number; shares: number; price: number; priceBefore: number }[];
@@ -134,6 +144,38 @@ export function buildReport(state: RailGameState, months: number): Report {
       yours, shares: c.shares, income: yours * c.dividend,
     });
   }
+  const start = first.year * 12 + first.month;
+  const dealings: Report['dealings'] = (state.ledger ?? [])
+    .filter((d) => d.year * 12 + d.month >= start)
+    .map((d) => {
+      const i = d.exchange ? instrument(d.id) : undefined;
+      const rr = d.exchange ? undefined : network.railroads.get(d.id);
+      return {
+        year: d.year, month: d.month, side: d.side, amount: d.amount, margin: !!d.margin,
+        name: i?.short ?? rr?.short ?? d.id,
+        qty: i ? `${d.qty.toLocaleString('en-US')} ${d.qty === 1 ? 'lot' : 'lots'}` : `${d.qty.toLocaleString('en-US')} shares`,
+        ...(rr ? { railroad: rr.id } : {}),
+      };
+    });
+  const x = exchangeOf(state);
+  const positions: Report['positions'] = [
+    ...Object.entries(state.holdings).filter(([, k]) => k > 0).map(([id, k]) => {
+      const c = state.companies[id]!;
+      return { name: network.railroads.get(id)?.short ?? id, qty: `${k.toLocaleString('en-US')} shares`, value: k * c.price, income: k * c.dividend, railroad: id };
+    }),
+    ...Object.entries(x.held).map(([id, lots]) => {
+      const i = instrument(id)!;
+      return { name: i.short, qty: `${lots.toLocaleString('en-US')} ${lots === 1 ? 'lot' : 'lots'}`, value: lots * i.lot * (x.prices[id] ?? 0), income: lots * i.lot * (i.income ?? 0), cost: x.cost[id] ?? 0 };
+    }),
+  ].sort((a, b) => b.value - a.value);
+  const shareDividends = Object.entries(state.holdings).reduce((s, [id, k]) => s + k * (state.companies[id]?.dividend ?? 0), 0);
+  const yearly: Report['yearly'] = [
+    { label: 'Dividends on railroad shares', amount: shareDividends },
+    { label: 'Coupons and dividends on the Exchange', amount: assetIncome(state) },
+    ...(upkeep(state) > 0 ? [{ label: 'The household', amount: -upkeep(state) * 12 }] : []),
+    ...((state.marginLoan ?? 0) > 0 ? [{ label: 'Interest to your broker', amount: -(state.marginLoan ?? 0) * callRate(state) }] : []),
+    ...((state.personalLoan ?? 0) > 0 ? [{ label: 'Interest to your banker', amount: -(state.personalLoan ?? 0) * loanRate(state) }] : []),
+  ];
   const diary = past.flatMap((m) => m.items.filter((x) => x.kind === 'personal').map((x) => ({ year: m.year, month: m.month, day: x.day, text: x.text })));
   return {
     months: n, from: { year: first.year, month: first.month }, to: { year: last.year, month: last.month },
@@ -141,6 +183,7 @@ export function buildReport(state: RailGameState, months: number): Report {
     worth: railNetWorth(state), worthBefore: state.worthHistory.at(-1 - n) ?? state.worthHistory[0] ?? railNetWorth(state),
     household: upkeep(state) * n,
     dividends: Object.entries(state.holdings).reduce((s, [id, k]) => s + k * (state.companies[id]?.dividend ?? 0), 0),
+    exchange: exchangeWorth(state), dealings, positions, yearly,
     diary: diary.sort((a, b) => a.year * 12 + a.month - (b.year * 12 + b.month) || (a.day ?? 0) - (b.day ?? 0)), roads, others,
   };
 }

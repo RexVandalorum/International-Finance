@@ -30,17 +30,19 @@ export type Side = 'yours' | 'others';
 export interface GazettePrefs {
   /** Kinds left out of the log, for your affairs and for everyone else's. */
   hide: Record<Side, Kind[]>;
+  /** Kinds that stop the clock on the day they come in, if they are shown. */
+  pause: Kind[];
 }
 
 const PREFS_KEY = 'international-finance:rail:gazette';
-const DEFAULT_PREFS: GazettePrefs = { hide: { yours: [], others: [] } };
+const DEFAULT_PREFS: GazettePrefs = { hide: { yours: [], others: [] }, pause: [] };
 
 function loadPrefs(): GazettePrefs {
   try {
     const raw = localStorage.getItem(PREFS_KEY);
     if (!raw) return DEFAULT_PREFS;
     const p = JSON.parse(raw) as Partial<GazettePrefs>;
-    return { hide: { yours: p.hide?.yours ?? [], others: p.hide?.others ?? [] } };
+    return { hide: { yours: p.hide?.yours ?? [], others: p.hide?.others ?? [] }, pause: Array.isArray(p.pause) ? p.pause : [] };
   } catch {
     return DEFAULT_PREFS;
   }
@@ -74,6 +76,12 @@ export function shown(n: RailNews, prefs: GazettePrefs, game: RailGameState, net
   return !prefs.hide[sideOf(n, game, network)].includes(n.kind);
 }
 
+/** The first item coming in on this day that the options say to stop the clock for, or null. */
+export function pauseFor(news: RailNews[], day: number, prefs: GazettePrefs, game: RailGameState, network: Network): RailNews | null {
+  if (!prefs.pause.length) return null;
+  return news.find((n) => (n.day ?? 1) === day && prefs.pause.includes(n.kind) && shown(n, prefs, game, network)) ?? null;
+}
+
 /** Give a day to anything that happened just now, at your desk. */
 export function stampToday(g: RailGameState, day: number): RailGameState {
   if (g.news.every((n) => n.day)) return g;
@@ -97,7 +105,7 @@ export function GazetteOptions({ prefs, setPrefs, bubble, setBubble }: {
       <div className="alert-pop gazette-pop">
         <table className="gazette-kinds">
           <thead>
-            <tr><th scope="col">News</th><th scope="col">Yours</th><th scope="col">Others'</th></tr>
+            <tr><th scope="col">News</th><th scope="col">Yours</th><th scope="col">Others'</th><th scope="col" data-tip="Stop the clock when this kind of news comes in">Pause</th></tr>
           </thead>
           <tbody>
             {KINDS.map((k) => (
@@ -105,6 +113,7 @@ export function GazetteOptions({ prefs, setPrefs, bubble, setBubble }: {
                 <th scope="row">{NEWS_LABEL[k]}</th>
                 <td><input type="checkbox" aria-label={`Show ${NEWS_LABEL[k]} about you`} checked={!prefs.hide.yours.includes(k)} onChange={(e) => setHide('yours', k, e.target.checked)} /></td>
                 <td><input type="checkbox" aria-label={`Show ${NEWS_LABEL[k]} about others`} checked={!prefs.hide.others.includes(k)} onChange={(e) => setHide('others', k, e.target.checked)} /></td>
+                <td className="pause-col"><input type="checkbox" aria-label={`Pause the game for ${NEWS_LABEL[k]}`} checked={prefs.pause.includes(k)} onChange={(e) => setPrefs({ ...prefs, pause: toggle(prefs.pause, k, e.target.checked) })} /></td>
               </tr>
             ))}
           </tbody>
@@ -113,7 +122,7 @@ export function GazetteOptions({ prefs, setPrefs, bubble, setBubble }: {
           <input type="checkbox" checked={bubble} onChange={(e) => setBubble(e.target.checked)} />
           A red bubble on the Gazette tab when news comes in
         </label>
-        <p className="quiet small">Untick a box to leave that kind of news out of the log: a rival's new grain elevator, say, under Construction for others.</p>
+        <p className="quiet small">Untick a box to leave that kind of news out of the log: a rival's new grain elevator, say, under Construction for others. Tick Pause to stop the clock on the day that kind of news comes in.</p>
       </div>
     </details>
   );

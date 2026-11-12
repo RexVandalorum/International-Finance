@@ -30,6 +30,14 @@ const PATHS: Record<string, ReactNode> = {
   open: <><path d="M6 3l5 5-5 5" /></>,
   halt: <><path d="M5.2 1.8h5.6l3.4 3.4v5.6l-3.4 3.4H5.2l-3.4-3.4V5.2z" /><path d="M5.5 8h5" /></>,
   join: <><circle cx="5.5" cy="8" r="3.5" /><circle cx="10.5" cy="8" r="3.5" /></>,
+  control: <><path d="M3.5 14.5V2" /><path d="M3.5 2.5h9l-2 3 2 3h-9" /></>,
+  traffic: <><path d="M2 4h12" strokeWidth="0.8" /><path d="M2 8h12" strokeWidth="1.8" /><path d="M2 12.5h12" strokeWidth="3" /></>,
+  allRoads: <><circle cx="3" cy="3" r="1.4" /><circle cx="13" cy="4" r="1.4" /><circle cx="4" cy="13" r="1.4" /><circle cx="12.5" cy="12.5" r="1.4" /><path d="M4.4 3.2l7.2.6M3.3 4.4l.6 7.2M5.4 12.9l5.7-.3M12.9 5.4l-.3 5.7M4 4l7.5 7.5" strokeWidth="1" /></>,
+  yours: <><circle cx="8" cy="5" r="2.6" /><path d="M2.5 14.5c0-3.2 2.4-5 5.5-5s5.5 1.8 5.5 5" /></>,
+  rivals: <><circle cx="5" cy="5.5" r="2.2" /><circle cx="11" cy="5.5" r="2.2" /><path d="M1 14c0-2.6 1.8-4.2 4-4.2s4 1.6 4 4.2M7 14c0-2.6 1.8-4.2 4-4.2s4 1.6 4 4.2" /></>,
+  terrain: <><path d="M1 13.5l4.5-8 3 5 2-3 4.5 6z" /><path d="M4.2 8l1.3-.8 1.3.8" strokeWidth="1" /></>,
+  resources: <><path d="M2.5 13.5l7-7" strokeWidth="1.8" /><path d="M6.5 3.5c3-1.5 6-.5 7.5 2-2.5-1-4.5-.5-6 1z" /></>,
+  legend: <><path d="M2.5 3.5h2v2h-2zM2.5 7h2v2h-2zM2.5 10.5h2v2h-2z" /><path d="M7 4.5h6.5M7 8h6.5M7 11.5h6.5" strokeWidth="1.2" /></>,
   gauge: <><path d="M3 2v12M13 2v12" /><path d="M1 5h14M1 11h14" strokeWidth="1" /><path d="M6 8h4M6 8l1.5-1.5M6 8l1.5 1.5M10 8L8.5 6.5M10 8l-1.5 1.5" strokeWidth="1" /></>,
 };
 

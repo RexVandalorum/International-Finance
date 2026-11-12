@@ -137,7 +137,8 @@ function marketItems(game: RailGameState, topics: TickerTopic[]): Item[] {
 }
 
 /** How long one item is on the tape, in seconds: longer for longer news. */
-const passSeconds = (text: string) => Math.min(13, 5 + text.length / 28);
+/** Seconds an item takes to cross: slow enough to read as it moves. */
+const passSeconds = (text: string) => Math.min(26, 10 + text.length / 14);
 
 export function Ticker({ game, network, day, prefs, setPrefs, onSelect }: { game: RailGameState; network: Network; day: number; prefs: TickerPrefs; setPrefs: (p: TickerPrefs) => void; onSelect?: (s: Selection) => void }) {
   const turn = game.worthHistory.length;
