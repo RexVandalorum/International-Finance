@@ -698,7 +698,7 @@ body.resizing .rail-map { pointer-events: none; }
 .project-table .progress-col .progress { width: 40px; margin-right: 4px; }
 
 /* The floating window over the map */
-.float-window { position: absolute; z-index: 4; width: 440px; max-width: calc(100% - 16px); display: flex; flex-direction: column; background: var(--paper); border: 1px solid var(--ink); border-radius: 4px; box-shadow: 0 10px 30px rgba(36, 28, 20, 0.35); resize: both; overflow: hidden; height: min(640px, calc(100% - 24px)); min-width: 300px; min-height: 34px; }
+.float-window { position: absolute; z-index: 6; width: 440px; max-width: calc(100% - 16px); display: flex; flex-direction: column; background: var(--paper); border: 1px solid var(--ink); border-radius: 4px; box-shadow: 0 10px 30px rgba(36, 28, 20, 0.35); resize: both; overflow: hidden; height: min(640px, calc(100% - 24px)); min-width: 300px; min-height: 34px; }
 .float-window.minimized { height: auto !important; resize: none; width: 300px !important; }
 .float-bar { display: flex; align-items: center; gap: 4px; padding: 5px 6px 5px 12px; background: var(--ink); color: var(--paper); cursor: move; user-select: none; touch-action: none; flex: none; }
 .float-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.88rem; letter-spacing: 0.04em; }
@@ -1050,3 +1050,16 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 .report-table.dealings td, .report-table.dealings th { padding-top: 1px; padding-bottom: 1px; }
 
 .charter-map { position: relative; height: 340px; border: 1px solid var(--ink); border-radius: 3px; overflow: hidden; margin: 6px 0 10px; }
+
+/* Batch 21: officers, each with his choices */
+.officers details.officer { border-bottom: 1px solid var(--rule); padding: 6px 0; }
+.officers details.officer > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; list-style-position: inside; }
+.officers details.officer > summary strong { min-width: 11.5em; }
+.officers .officer-body { padding: 6px 0 4px 16px; }
+.officers .holding { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; margin-bottom: 6px; }
+.officers .holding.vacant { display: block; }
+.officers .choice { margin: 6px 0; }
+.officers .choice .desk-row .value { font-size: 0.9rem; }
+.officers .choice .holder, .officers .choice p { margin: 2px 0 0; }
+details.report-doings { display: block; border-top: 1px solid var(--rule); padding: 5px 0; }
+.repay-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }

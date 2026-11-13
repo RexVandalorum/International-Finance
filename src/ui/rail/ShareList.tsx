@@ -324,6 +324,9 @@ export function ShareList({ network, game, act, selection, onSelect, onCover }: 
                         <IconButton icon="sell" className="sell" disabled={game.finished || h === 0} label={`Sell ${Math.min(lot, h) || lot} ${r.short}`}
                           tip={h ? `Sell ${Math.min(lot, h).toLocaleString('en-US')} shares for about ${formatDollars(Math.min(lot, h) * c.price)}` : 'You hold no shares to sell'}
                           onClick={() => act({ type: 'sell', railroad: r.id, shares: Math.min(lot, h) })} />
+                        <IconButton icon="sellAll" className="sell" disabled={game.finished || h === 0} label={`Sell all ${r.short}`}
+                          tip={h ? `Sell all ${h.toLocaleString('en-US')} shares at once, for about ${formatDollars(h * c.price)} before the market moves` : 'You hold no shares to sell'}
+                          onClick={() => act({ type: 'sell', railroad: r.id, shares: h })} />
                       </span>
                     </td>
                   </tr>

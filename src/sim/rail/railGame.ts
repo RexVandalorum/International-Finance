@@ -28,7 +28,7 @@ import { applyDarkArt, COOK_FACTOR, notorietyPremium, reckoning, rivalTricks, ty
 import { accidents, strikeEffect, timeline } from './events';
 import { aidFor, applyPolitics, LEGISLATURES, newLegislatures, politicsMonth, rateCap, TARIFF_FACTOR, type Legislature, type Tariff } from './politics';
 import {
-  candidates, constructionFactor, executivesMonth, refreshSelf, takePost, takePostProblem, overrule, POST_LABEL, POST_LEVERS, POSTS, runningCostFactor, safetyUpkeep, serviceFactor, stepCondition, upkeepFactor, wageCostFactor, SEVERANCE, treasurerDiscount,
+  candidates, constructionFactor, executivesMonth, leverValueOk, workforceMonth, refreshSelf, setLeverValue, takePost, takePostProblem, overrule, POST_LABEL, POST_LEVERS, POSTS, runningCostFactor, safetyUpkeep, serviceFactor, stepCondition, upkeepFactor, wageCostFactor, SEVERANCE, treasurerDiscount,
   type Executive, type Lever, type Post, type RollingStock, type Safety,
 } from './executives';
 import { CONGRESS_COST, congressProblem, shellActive, shellCost, strikesOf, shellMonth, shellProblem, takeMargin, type Shell } from './shell';
@@ -49,7 +49,7 @@ import { FREIGHTS, planFlows, routesStillGood, waterOpen, type Flow, type Rates,
 import type { Freight, Gauge, Railroad, RailScenario, Segment } from './types';
 import { orderRegauge, regaugeMonth, regaugeProblem, type Regauge } from './gauge';
 import { absorb, mergerProblem, type MergerMix, type MergerPayment } from './merger';
-import { assetProblem, exchangeMonth, exchangeWeek, exchangeWorth, tradeAsset, type Exchange } from './exchange';
+import { assetProblem, exchangeMonth, exchangeWeek, exchangeWorth, RAIL_WEEK_PULL, tradeAsset, type Exchange } from './exchange';
 
 // The railroad empire game loop: a month of operations on every line, then
 // half-yearly accounts and dividends, then share prices. Pure and
@@ -303,11 +303,24 @@ export interface CompanyState {
   overrides?: Lever[];
   /** Months left of a strike that stops the trains. */
   strike?: number;
-  /** Wages against the going rate, -0.2 to 0.2, while a superintendent sets them. */
+  /** Wages against the going rate, -0.2 to 0.2 in steps of 0.05. */
   wageLevel?: number;
-  /** Upkeep and safety budgets against the usual, -0.2 to 0.2, while a chief engineer sets them. */
+  /** Upkeep against what holds the road as it is, -0.5 to 0.5 in steps of 0.1. Missing: the old policy in maintenance. */
   upkeepLevel?: number;
+  /** Safety budget against the usual, while a chief engineer sets it. */
   safetyLevel?: number;
+  /** Working conditions, -2 (slave driver) to 2 (hero of the working man). */
+  conditions?: number;
+  /** How the men feel about the road, 0 to 1. */
+  morale?: number;
+  /** The dividend as a yearly rate on par, declared by halves. Missing: a share of earnings, as payout says. */
+  parRate?: number;
+  /** What the president spends drumming up business: 0 none to 3 lavish. */
+  business?: number;
+  /** Whether the president canvasses the towns for aid bonds. On when missing. */
+  aid?: boolean;
+  /** The legal budget: -1 lean, 0 the usual, 1 ample. */
+  legal?: number;
   /** Months running with the treasury in the red. */
   redMonths?: number;
   /** Seats your men hold on the board, of BOARD_SEATS. */
@@ -525,7 +538,10 @@ export type RailAction =
   | { type: 'boardDelegate'; railroad: string }
   | { type: 'setMaintenance'; railroad: string; policy: Maintenance }
   | { type: 'setPayout'; railroad: string; payout: number }
-  | { type: 'charter'; railroad: string; from: string; to: string; spec?: BuildSpec }
+  /** Set one of an officer's levers to a number: see LEVER_VALUES. */
+  | { type: 'setLever'; railroad: string; lever: Lever; value: number }
+  | { type: 'charter'; railroad: string; from: string; to: string; spec?: BuildSpec; hold?: boolean }
+  | { type: 'startProject'; project: string }
   | { type: 'organizeShell'; name: string }
   | { type: 'upgrade'; railroad: string; from: string; to: string; kind: Upgrade; markup?: string }
   | { type: 'orderWork'; railroad: string; city: string; kind: WorkKind; markup?: string }
@@ -556,7 +572,7 @@ export type RailAction =
       /** Bonds to sell through a banking house as the company opens. */
       bonds?: { amount: number; bank: string };
       /** The first line, filed for at once. */
-      route?: { from: string; to: string; spec?: BuildSpec };
+      route?: { from: string; to: string; spec?: BuildSpec; hold?: boolean };
     }
   | { type: 'workOfficial'; project: string; official: string; move: OfficialMove }
   | { type: 'hireLobbyist'; id: LobbyistId | null }
@@ -580,7 +596,7 @@ export type RailAction =
   | { type: 'endTurn' };
 
 /** Lowest and highest rates a president can set, against the regional standard. */
-export const RATE_RANGE = { min: 0.6, max: 1.4 };
+export const RATE_RANGE = { min: 0.5, max: 1.5 };
 
 export const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -798,7 +814,7 @@ function operate(state: RailGameState, rng: Rng): void {
     costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * wageCostFactor(c) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0))])),
     delay,
     disruption: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, strikeEffect(c.strike)])),
-    service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c)])),
+    service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c, state.month)])),
     boost: state.facilities?.length || state.press?.booms?.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, boomed(worksBoost(state, network, id), pressBoost(state, id))])) : undefined,
     upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, upkeepFactor(c) * safetyUpkeep(c)])),
     interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (c.bondInterest + floatingDebt(c) * FLOATING_RATE) / 12])),
@@ -850,7 +866,7 @@ function closeHalf(state: RailGameState, news: RailNews[]): void {
     const c = state.companies[rr.id]!;
     const t = trailing(c.results, 6);
     const eps = (t.net / c.shares) * cookFactor(c);
-    let dividend = c.receivership > 0 ? 0 : Math.max(0, Math.floor(eps * c.payout * 2) / 2);
+    let dividend = c.receivership > 0 ? 0 : c.controller === PLAYER && c.parRate !== undefined ? Math.round(PAR * c.parRate * 50) / 100 : Math.max(0, Math.floor(eps * c.payout * 2) / 2);
     // A careful board pays only what it has in the bank. You may borrow to pay.
     if (c.controller !== PLAYER) {
       dividend = Math.min(dividend, Math.max(0, Math.floor((c.treasury / c.shares) * 2) / 2));
@@ -885,9 +901,13 @@ function boomed(boost: Partial<Record<RevenueSource, number>>, lift: number): Pa
 }
 
 function movePrices(state: RailGameState, rng: Rng): void {
+  // Weeks already traded on the exchange this month have done part of the month's moving.
+  const weeks = state.exchange?.week ?? 0;
+  const pull = 0.25 - RAIL_WEEK_PULL * weeks;
+  const noise = 0.025 * Math.sqrt(1 - 0.25 * weeks);
   for (const c of Object.values(state.companies)) {
     const fair = fairPrice(c, state.market);
-    const next = c.price + 0.25 * (fair - c.price) + c.price * 0.025 * (state.sandbox?.volatility ?? 1) * rng.gaussian();
+    const next = c.price + pull * (fair - c.price) + c.price * noise * (state.sandbox?.volatility ?? 1) * rng.gaussian();
     c.price = Math.max(2, Math.round(next * 8) / 8);
     c.priceHistory.push(c.price);
     if (c.priceHistory.length > HISTORY) c.priceHistory.splice(0, c.priceHistory.length - HISTORY);
@@ -1017,7 +1037,7 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
           grantCharters(state, p);
           p.stage = 'building';
           news.push({ kind: 'building', text: outcome === 'granted'
-            ? `${where} grants the ${rr.name} a charter for its line from ${name(p.from)} to ${name(p.to)}. Survey crews and graders go out.`
+            ? `${where} grants the ${rr.name} a charter for its line from ${name(p.from)} to ${name(p.to)}.${p.held ? ' The contracts are not yet let: work waits on your word.' : ' Survey crews and graders go out.'}`
             : `${where} passes the ${rr.short} charter from ${name(p.from)} to ${name(p.to)}, but with conditions: a depot in every county seat and a tax on gross earnings. The line will cost $${p.cost.toLocaleString('en-US')}.` });
           keep.push(p);
         } else if (outcome === 'delayed') {
@@ -1027,6 +1047,11 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
           news.push({ kind: 'building', text: `${where} turns down the ${rr.short} charter from ${name(p.from)} to ${name(p.to)}. The rival interests had the votes.` });
         }
       }
+      continue;
+    }
+    // A charter on paper: nothing is spent until the company lets the contracts.
+    if (p.held) {
+      keep.push(p);
       continue;
     }
     const spec = p.spec ?? DEFAULT_SPEC;
@@ -1432,6 +1457,16 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       noteOverrule(next, action.railroad, action.type === 'setRates' ? 'rates' : action.type === 'setMaintenance' ? 'maintenance' : 'payout');
       return next;
     }
+    case 'setLever': {
+      if (!canManage(state, action.railroad) || !leverValueOk(action.lever, action.value)) return state;
+      // No one tells a hired president how much to spend on business.
+      const pres = state.companies[action.railroad]!.execs?.president;
+      if (action.lever === 'business' && pres && !pres.self) return state;
+      const next = structuredClone(state);
+      setLeverValue(next, action.railroad, action.lever, action.value);
+      noteOverrule(next, action.railroad, action.lever);
+      return next;
+    }
     case 'setStock':
     case 'setSafety': {
       if (!canManage(state, action.railroad)) return state;
@@ -1496,8 +1531,15 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       next.companies[action.railroad]!.treasury -= CHARTER_COST * states.length;
       next.projects.push({
         id: `p${next.nextId++}`, railroad: action.railroad, owner: PLAYER, from: action.from, to: action.to, miles: s.miles, cost: s.cost, spent: 0,
-        stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, spec, ...(states.length ? { states } : {}),
+        stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, spec, ...(states.length ? { states } : {}), ...(action.hold ? { held: true } : {}),
       });
+      return next;
+    }
+    case 'startProject': {
+      const p = state.projects.find((q) => q.id === action.project);
+      if (!p?.held || !canManage(state, p.railroad)) return state;
+      const next = structuredClone(state);
+      delete next.projects.find((q) => q.id === action.project)!.held;
       return next;
     }
     case 'workOfficial': {
@@ -1737,7 +1779,7 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       next.news.push({ kind: 'building', text: `You charter the ${name}${action.home ? ` in ${action.home}` : ''} with $${capital.toLocaleString('en-US')} of your own money${offered ? `, and the public subscribes for ${offered.toLocaleString('en-US')} shares, bringing in $${raised.toLocaleString('en-US')}` : ''}.${action.route ? '' : ' It has no track yet: apply for a charter for its first line.'}` });
       let done = next;
       // The line first: bankers lend on a line under construction.
-      if (action.route) done = railStep(done, { type: 'charter', railroad: id, from: action.route.from, to: action.route.to, ...(action.route.spec ? { spec: action.route.spec } : {}) });
+      if (action.route) done = railStep(done, { type: 'charter', railroad: id, from: action.route.from, to: action.route.to, ...(action.route.spec ? { spec: action.route.spec } : {}), ...(action.route.hold ? { hold: true } : {}) });
       if (action.bonds && action.bonds.amount > 0) done = railStep(done, { type: 'issueBonds', railroad: id, amount: action.bonds.amount, bank: action.bonds.bank });
       return done;
     }
@@ -1849,6 +1891,7 @@ function endTurn(state: RailGameState): RailGameState {
     executivesMonth(next, Object.fromEntries(worldOf(next).scenario.railroads.map((r) => [r.id, r.short])), news, delays);
   }
   officersMonth(next, news);
+  workforceMonth(next, Object.fromEntries(worldOf(next).scenario.railroads.map((r) => [r.id, r.short])), news);
   adviceMonth(next, news);
   politicsMonth(next, news);
   federalMonth(next, rng, news);

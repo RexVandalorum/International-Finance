@@ -156,7 +156,6 @@ function LoanDesk({ game, act }: { game: RailGameState; act: (a: RailAction) => 
   const [want, setWant] = useState(0);
   const amount = Math.min(room, want || Math.min(room, 100_000));
   const steps = [...new Set([25_000, 50_000, 100_000, 250_000, 500_000, 1_000_000, 2_500_000].filter((n) => n < room).concat(room))].filter((n) => n >= LOAN_STEP);
-  const pay = Math.min(loan, Math.max(0, game.cash));
   return (
     <section className="panel loan-desk">
       <h2>Your Banker<Help topic="loans" /></h2>
@@ -176,8 +175,16 @@ function LoanDesk({ game, act }: { game: RailGameState; act: (a: RailAction) => 
       ) : <p className="quiet small">{loanProblem(game, LOAN_STEP) ?? 'Your banker will lend no more on what you own.'}</p>}
       <div className="pool-actions">
         <button className="secondary" disabled={steps.length === 0 || !!loanProblem(game, amount)} data-tip={loanProblem(game, amount) ?? `At ${(loanRate(game) * 100).toFixed(1)}% a year`} onClick={() => act({ type: 'takeLoan', amount })}>Borrow at {(loanRate(game) * 100).toFixed(1)}%</button>
-        <button className="secondary" disabled={pay < 1} onClick={() => act({ type: 'repayLoan', amount: pay })}>{loan > 0 ? `Pay ${formatDollars(pay)} back` : 'Nothing owed'}</button>
       </div>
+      {loan > 0 ? (
+        <div className="repay-row" role="group" aria-label="Pay back part of the loan">
+          <span className="label">Pay back</span>
+          {[0.1, 0.2, 0.35, 0.5, 0.75, 1].map((f) => {
+            const sum = Math.round(loan * f);
+            return <button key={f} className="chip" disabled={sum > game.cash || sum < 1} data-tip={sum > game.cash ? `${formatDollars(sum)}: more than your cash` : `${formatDollars(sum)} of the ${formatDollars(loan)} you owe`} onClick={() => act({ type: 'repayLoan', amount: sum })}>{Math.round(f * 100)}%</button>;
+          })}
+        </div>
+      ) : <p className="quiet small">You owe him nothing.</p>}
       <p className="quiet small">He lends half the value of your shares and six-tenths of your possessions, and charges more to a notorious man and when money is tight. If your security shrinks until the loan is {Math.round((LOAN_CALL - 1) * 100)}% over what he would lend, he calls the difference and sells your shares and houses to get it.</p>
     </section>
   );

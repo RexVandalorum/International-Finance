@@ -1,6 +1,6 @@
-import { retireBonds } from './banks';
 import { PLAYER } from './control';
-import { counselWorth, executive, hash } from './executives';
+import { businessCost, counselWorth, executive, hash, legalCost, legalRisk, presidentTrait, wreckFactor } from './executives';
+import { routeMiles } from './network';
 import { bankOffers, floatingDebt, railStep, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 
 // What the officers do off their own bat each month, beyond setting their
@@ -55,18 +55,53 @@ export function officersMonth(state: RailGameState, news: RailNews[]): void {
     const rr = network.railroads.get(id);
     if (!rr) continue;
 
-    // The president and the towns.
+    // Business drummed up where you set it yourself; a hired president pays his own way in executivesMonth.
     const pres = executive(c, 'president');
-    if (pres && state.creditCrunch <= 0) {
+    if (!pres || pres.self) {
+      const spent = businessCost(c);
+      if (spent > 0) c.treasury -= spent;
+    }
+
+    // The president and the towns: he travels at the road's cost, and does not always come home with bonds.
+    if (pres && c.aid !== false && state.creditCrunch <= 0) {
+      const trait = pres.self ? undefined : presidentTrait(pres).trait;
+      const odds = pres.skill * 0.2 * (trait === 'politician' ? 1.5 : trait === 'showman' ? 1.2 : 1);
       for (const p of state.projects) {
-        if (p.railroad !== id || p.stage !== 'building' || p.upgrade || p.townAid) continue;
-        if (luck(state, id, `aid-${p.id}`) >= pres.skill * 0.2) continue;
+        if (p.railroad !== id || p.stage !== 'building' || p.held || p.upgrade || p.townAid) continue;
         const town = network.cities.get(p.to) ?? network.cities.get(p.from);
         if (!town) continue;
+        // Travel, dinners and the local paper.
+        c.treasury -= 1_500;
+        if (luck(state, id, `aid-${p.id}`) >= odds) continue;
         const aid = townAid(town.population);
         c.treasury += aid;
         p.townAid = true;
         news.push({ kind: 'building', railroad: id, text: `${pres.self ? 'You go' : `${pres.name} goes`} before the town meeting at ${town.name}, and it votes ${money(aid)} in bonds to bring the ${rr.short} there. The money goes into the treasury.` });
+      }
+    }
+
+    // The legal budget: retainers paid, or the risk of running foul of the law.
+    c.treasury -= legalCost(c, routeMiles(rr));
+    if ((c.legal ?? 0) < 0 && rr.segments.length && luck(state, id, 'compliance') < 0.03) {
+      const fine = Math.round((5_000 + luck(state, id, 'compliance-fine') * 20_000) / 500) * 500;
+      c.treasury -= fine;
+      news.push({ kind: 'politics', railroad: id, text: `With no lawyer watching the statutes, your ${rr.short} runs foul of a state law on fencing and crossings and is fined ${money(fine)}.` });
+    }
+
+    // Other officers with their hands in the till, and a treasurer who may catch them.
+    for (const post of ['superintendent', 'engineer'] as const) {
+      const e = executive(c, post);
+      if (!e || e.self || c.treasury < 30_000) continue;
+      const crooked = e.temper === 'hard-driver' || e.temper === 'skimper' ? 1 : 0.4;
+      if (luck(state, id, `pad-${post}`) >= 0.006 * crooked * (1.2 - e.skill)) continue;
+      const taken = Math.round((5_000 + luck(state, id, `pad-${post}-size`) * 25_000) / 500) * 500;
+      const tre = executive(c, 'treasurer');
+      const eye = tre ? (tre.self ? tre.skill : tre.skill * (tre.temper === 'cautious' ? 1 : 0.6)) : 0;
+      if (luck(state, id, `caught-${post}`) < eye) {
+        delete c.execs![post];
+        news.push({ kind: 'scandal', railroad: id, text: `${tre!.self ? 'Going over the books, you find' : `${tre!.name}, going over the books, finds`} that ${e.name} has been padding the ${post === 'engineer' ? 'repair' : 'payroll'} accounts of your ${rr.short}. The ${money(taken)} is recovered and he is dismissed.` });
+      } else {
+        c.treasury -= taken;
       }
     }
 
@@ -87,8 +122,11 @@ export function officersMonth(state: RailGameState, news: RailNews[]): void {
           const after = railStep(state, { type: 'issueBonds', railroad: id, amount: need, bank: best.bank.id });
           const nc = after.companies[id]!;
           Object.assign(c, { treasury: nc.treasury, bonds: nc.bonds, bondInterest: nc.bondInterest, constructionBonds: nc.constructionBonds, issues: nc.issues });
+          // Short-term notes: due in three years, to be paid off or renewed when times are better.
+          const note = c.issues?.at(-1);
+          if (note) note.year = state.year + 3;
           delete c.redMonths;
-          news.push({ kind: 'finance', railroad: id, text: `${tre.name} has had the ${rr.short} in the red for ${RED_MONTHS} months and goes to the bankers: ${money(need)} of bonds through ${best.bank.name} at ${(best.offer!.rate * 100).toFixed(1)}%.` });
+          news.push({ kind: 'finance', railroad: id, text: `${tre.name} has had the ${rr.short} in the red for ${RED_MONTHS} months and goes to the bankers: ${money(need)} of three-year notes through ${best.bank.name} at ${(best.offer!.rate * 100).toFixed(1)}%.` });
         } else if (c.redMonths === RED_MONTHS + 1) {
           news.push({ kind: 'finance', railroad: id, text: `${tre.name} tries to sell bonds to clear the ${rr.short}'s floating debt, but no house will take them on its earnings.` });
         }
@@ -99,20 +137,19 @@ export function officersMonth(state: RailGameState, news: RailNews[]): void {
         const issue = c.issues[i]!;
         const amount = Math.floor(Math.min(issue.amount, (c.treasury - reserve) / 2.1) / 10_000) * 10_000;
         if (issue.rate >= 0.07 && amount >= 50_000) {
-          retireBonds(c, i, amount);
-          news.push({ kind: 'finance', railroad: id, text: `${tre.name} calls in ${money(amount)} of the ${rr.short}'s ${(issue.rate * 100).toFixed(1)}% bonds from the cash in hand, saving ${money(amount * issue.rate)} a year in interest.` });
+          news.push({ kind: 'advice', tab: 'railroads', railroad: id, text: `${tre.name} recommends calling in ${money(amount)} of the ${rr.short}'s ${(issue.rate * 100).toFixed(1)}% bonds from the cash in hand, which would save ${money(amount * issue.rate)} a year in interest. The bond ledger is under the road's Finances.` });
         }
       }
     }
 
     // Counsel and the small claims.
-    if (rr.segments.length && luck(state, id, 'claim') < CLAIM_CHANCE) {
+    if (rr.segments.length && luck(state, id, 'claim') < CLAIM_CHANCE * Math.max(0.5, wreckFactor(c)) * legalRisk(c)) {
       const worth = counselWorth(state, c);
       const who = CLAIMS[Math.floor(luck(state, id, 'claimant') * CLAIMS.length)]!;
       const asked = Math.round((3_000 + luck(state, id, 'claim-size') * 22_000) / 500) * 500;
       const law = executive(c, 'counsel');
       if (law && luck(state, id, 'claim-headed-off') < worth * 1.2) continue;
-      const paid = Math.round((asked * (1 - worth * 0.8)) / 100) * 100;
+      const paid = Math.round((asked * (1 - worth * 0.8) * Math.min(1.3, legalRisk(c))) / 100) * 100;
       c.treasury -= paid;
       news.push({
         kind: 'event', railroad: id,

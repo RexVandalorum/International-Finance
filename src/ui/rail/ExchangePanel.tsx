@@ -253,7 +253,7 @@ function Desk({ game, act, i, lots, setLots }: { game: RailGameState; act: (a: R
         <label>Lots <input type="number" min={1} step={1} value={lots} onChange={(e) => setLots(Number(e.target.value))} /></label>
         <button disabled={!!buyWhy} title={buyWhy ?? undefined} onClick={() => act({ type: 'tradeAsset', id: i.id, lots: n })}>Buy for {formatDollars(buyAt * n * i.lot)}</button>
         <button className="secondary" disabled={!!sellWhy} title={sellWhy ?? undefined} onClick={() => act({ type: 'tradeAsset', id: i.id, lots: -n })}>Sell for {formatDollars(sellAt * n * i.lot)}</button>
-        {mine > 0 && mine !== n && <button className="link" onClick={() => setLots(mine)}>all {mine}</button>}
+        <button className="secondary" disabled={mine === 0 || !!assetProblem(game, i.id, -mine)} onClick={() => act({ type: 'tradeAsset', id: i.id, lots: -mine })}>Sell all{mine > 0 ? ` ${mine} for ${formatDollars(assetFill(game, i.id, -mine) * mine * i.lot)}` : ''}</button>
       </div>
       {buyWhy && sellWhy && <div className="quiet small">{buyWhy}</div>}
     </>

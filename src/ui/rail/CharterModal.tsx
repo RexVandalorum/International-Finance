@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CHARTER_COST, CHARTER_MONTHS, DEFAULT_SPEC, specProblem, survey, surveyProblem, type BuildSpec } from '../../sim/rail/building';
 import { chartersNeeded } from '../../sim/rail/charters';
 import { LEGISLATURES } from '../../sim/rail/politics';
@@ -30,6 +31,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [spec, setSpec] = useState<BuildSpec>(DEFAULT_SPEC);
+  const [buildNow, setBuildNow] = useState(true);
 
   const mine = Math.floor(capital / PAR);
   const publicShares = Math.floor(mine * multiple);
@@ -68,13 +70,14 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
     act({
       type: 'found', name, capital, home, publicShares,
       ...(offer ? { bonds: { amount: bondSize, bank } } : {}),
-      ...(s ? { route: { from, to, spec } } : {}),
+      ...(s ? { route: { from, to, spec, ...(buildNow ? {} : { hold: true }) } } : {}),
     });
     onFounded(id);
     onClose();
   };
 
-  return (
+  // On the body, so the drawer's resize handle and the menu bar cannot show through or over it.
+  return createPortal(
     <div className="modal-back" role="presentation" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal charter-modal" role="dialog" aria-modal="true" aria-labelledby="charter-title">
         <button className="close" aria-label="Close" onClick={onClose}>×</button>
@@ -150,8 +153,14 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
               {s && (
                 <p className="small">
                   <strong>{s.miles} miles</strong>{s.hilly ? ' through hill country' : ''}{s.bridges.length ? `, bridging the ${s.bridges.join(' and the ')}` : ''}: bid at <strong>{formatDollars(s.cost)}</strong> and {s.months} months.
-                  {needed.length ? ` It needs a charter from the ${needed.join(' and ')} legislature${needed.length > 1 ? 's' : ''}: ${formatDollars(CHARTER_COST * needed.length)}, and the vote comes in ${CHARTER_MONTHS} months.` : ' Building starts at once.'}
+                  {needed.length ? ` It needs a charter from the ${needed.join(' and ')} legislature${needed.length > 1 ? 's' : ''}: ${formatDollars(CHARTER_COST * needed.length)}, and the vote comes in ${CHARTER_MONTHS} months.` : buildNow ? ' Building starts at once.' : ''}
                 </p>
+              )}
+              {s && (
+                <label className="check small">
+                  <input type="checkbox" checked={buildNow} onChange={(e) => setBuildNow(e.target.checked)} />
+                  <span>Begin construction right away{needed.length ? ' once the charter passes' : ''}. Leave this unticked to hold the line as a charter on paper; you can let the contracts later from the Construction drawer.</span>
+                </label>
               )}
             </>
           )}
@@ -173,6 +182,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
           <button className="primary" disabled={!!problem} onClick={found}>Found the {name.trim() ? name.trim() : 'company'}</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

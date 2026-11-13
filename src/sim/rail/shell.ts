@@ -111,7 +111,7 @@ export function exposeChance(state: RailGameState): number {
   const s = state.shell;
   if (!s || s.exposed) return 0;
   // Talk builds up across contracts and fades slowly; padding on work still running can be spotted any month.
-  const running = state.projects.filter((p) => p.spec?.contractor === 'shell' && p.stage === 'building').map((p) => markupOf(p.spec?.markup));
+  const running = state.projects.filter((p) => p.spec?.contractor === 'shell' && p.stage === 'building' && !p.held).map((p) => markupOf(p.spec?.markup));
   const audit = running.length ? auditChance(Math.max(...running)) : 0;
   const base = s.exposure * 0.004 + (s.exposure > 1 ? state.notoriety * 0.0003 : 0) + audit;
   return Math.min(0.3, base * (s.congress ? 0.5 : 1) * severityOf(s) * difficultyOf(state).legal);
