@@ -1,5 +1,5 @@
 import { retireBonds, bondLedger, RETIRE_PREMIUM } from './banks';
-import { blockHeld, countVotes, poorResults, PLAYER, BOARD } from './control';
+import { blockHeld, controllerName, countVotes, poorResults, PLAYER, BOARD } from './control';
 import { barred } from './darkArts';
 import { hash } from './executives';
 import { SUIT_MONTHS, suitVenue, statesOf } from './legal';
@@ -167,11 +167,20 @@ export function runSlate(state: RailGameState, id: string, news: RailNews[]): vo
   c.challenge = true;
   const won = seatsFor(state, id);
   c.directors = Math.max(won, Math.min(before, 4));
-  const chair = countVotes(state, id).winner === 'challenger';
+  const votes = countVotes(state, id);
+  // A slate that carries the meeting, or a majority of the seats, takes the chair there and then.
+  if (votes.winner === 'challenger' || won > BOARD_SEATS / 2) {
+    const before = controllerName(worldOf(state).scenario, c.controller);
+    c.controller = PLAYER;
+    c.challenge = false;
+    c.directors = Math.max(won, Math.floor(BOARD_SEATS / 2) + 1);
+    news.push({ kind: 'control', railroad: id, text: `${hadSlate ? 'The slate you put up earlier in the year' : 'Your slate'} carries the ${rr.short} meeting, ${Math.round(votes.challenger).toLocaleString('en-US')} votes to ${Math.round(votes.management).toLocaleString('en-US')}, and seats ${c.directors} of your men among the ${BOARD_SEATS} directors. You take the president's chair from ${before} at once.` });
+    return;
+  }
   news.push({
     kind: 'control', railroad: id,
     text: won > 0
-      ? `${hadSlate ? 'The slate you put up earlier in the year' : 'Your slate'} goes before the ${rr.short} meeting and the cumulative vote seats ${won} of your men among the ${BOARD_SEATS} directors.${chair ? ' On these numbers the chair is yours when the meeting closes.' : hadSlate ? '' : ' The chair itself is voted on when the meeting closes.'}`
+      ? `${hadSlate ? 'The slate you put up earlier in the year' : 'Your slate'} goes before the ${rr.short} meeting and the cumulative vote seats ${won} of your men among the ${BOARD_SEATS} directors, short of a majority. The management keeps the chair unless the vote turns before the meeting closes.`
       : `Your slate goes before the ${rr.short} meeting and wins no seat. The management holds every one of the ${BOARD_SEATS}.`,
   });
 }

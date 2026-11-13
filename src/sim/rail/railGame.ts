@@ -49,7 +49,7 @@ import { FREIGHTS, planFlows, routesStillGood, waterOpen, type Flow, type Rates,
 import type { Freight, Gauge, Railroad, RailScenario, Segment } from './types';
 import { orderRegauge, regaugeMonth, regaugeProblem, type Regauge } from './gauge';
 import { absorb, mergerProblem, type MergerMix, type MergerPayment } from './merger';
-import { assetProblem, exchangeMonth, exchangeWorth, tradeAsset, type Exchange } from './exchange';
+import { assetProblem, exchangeMonth, exchangeWeek, exchangeWorth, tradeAsset, type Exchange } from './exchange';
 
 // The railroad empire game loop: a month of operations on every line, then
 // half-yearly accounts and dividends, then share prices. Pure and
@@ -322,6 +322,28 @@ export interface CompanyState {
   printedYear?: number;
 }
 
+/** One of your own trades. */
+export interface Deal {
+  year: number;
+  month: number;
+  side: 'buy' | 'sell';
+  /** A railroad's id, or an instrument's on the Exchange. */
+  id: string;
+  /** Shares, or lots on the Exchange. */
+  qty: number;
+  /** Dollars paid or received. */
+  amount: number;
+  exchange?: boolean;
+  margin?: boolean;
+}
+
+/** Keep a trade in your ledger. Mutates the state. */
+export function recordDeal(state: RailGameState, d: Omit<Deal, 'year' | 'month'>): void {
+  const ledger = (state.ledger ??= []);
+  ledger.push({ year: state.year, month: state.month, ...d });
+  if (ledger.length > 300) ledger.splice(0, ledger.length - 300);
+}
+
 export interface RailNews {
   kind: 'season' | 'dividend' | 'market' | 'report' | 'control' | 'building' | 'finance' | 'rivals' | 'pool' | 'event' | 'scandal' | 'politics' | 'advice' | 'personal';
   text: string;
@@ -458,6 +480,8 @@ export interface RailGameState {
   sandbox?: Sandbox;
   /** Government bonds, other stocks and commodities: their prices and what you hold. */
   exchange?: Exchange;
+  /** Your own buying and selling, newest last, for the report. */
+  ledger?: Deal[];
   /** Capital in your hands that belongs to other men. */
   backers?: Backers;
   /** What your family or backers have already said to you. */
@@ -507,6 +531,8 @@ export type RailAction =
   | { type: 'orderWork'; railroad: string; city: string; kind: WorkKind; markup?: string }
   | { type: 'regauge'; railroad: string; gauge: Gauge; markup?: string }
   | { type: 'tradeAsset'; id: string; lots: number }
+  /** The commodity pits trade up to this week of the month (0 to 3). */
+  | { type: 'exchangeWeek'; week: number }
   | { type: 'absorb'; buyer: string; target: string; payment: MergerPayment | MergerMix; name?: string }
   | { type: 'retireBonds'; railroad: string; issue: number; amount: number }
   | { type: 'cancelWork'; id: string }
@@ -1309,6 +1335,7 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       next.cash -= terms.cash;
       if (terms.loan > 0) next.marginLoan = marginLoan(next) + terms.loan;
       next.holdings[action.railroad] = (next.holdings[action.railroad] ?? 0) + n;
+      recordDeal(next, { side: 'buy', id: action.railroad, qty: n, amount: cost, ...(terms.loan > 0 ? { margin: true } : {}) });
       const nc = next.companies[action.railroad]!;
       nc.price = Math.round(fillPrice(c, n, 'buy') * 8) / 8;
       return next;
@@ -1319,7 +1346,9 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       const n = Math.min(Math.floor(action.shares), held);
       if (!c || n <= 0) return state;
       const next = structuredClone(state);
-      next.cash += repayFromSale(next, sellProceeds(c, n) * (1 + tradeEdge(state)));
+      const proceeds = sellProceeds(c, n) * (1 + tradeEdge(state));
+      next.cash += repayFromSale(next, proceeds);
+      recordDeal(next, { side: 'sell', id: action.railroad, qty: n, amount: proceeds });
       next.holdings[action.railroad] = held - n;
       if (next.holdings[action.railroad] === 0) delete next.holdings[action.railroad];
       next.companies[action.railroad]!.price = Math.round(fillPrice(c, n, 'sell') * 8) / 8;
@@ -1597,6 +1626,12 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       const next = structuredClone(state);
       retireBonds(next.companies[action.railroad]!, action.issue, action.amount);
       next.news.push({ kind: 'finance', text: `The ${worldOf(next).network.railroads.get(action.railroad)!.short} calls in $${Math.round(action.amount).toLocaleString('en-US')} of its bonds at ${Math.round(RETIRE_PREMIUM * 100)}% over par.` });
+      return next;
+    }
+    case 'exchangeWeek': {
+      if (state.finished || action.week <= (state.exchange?.week ?? 0)) return state;
+      const next = structuredClone(state);
+      exchangeWeek(next, action.week);
       return next;
     }
     case 'tradeAsset': {

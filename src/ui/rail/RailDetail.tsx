@@ -23,7 +23,6 @@ import type { Freight, Segment } from '../../sim/rail/types';
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { Sparkline } from '../Sparkline';
 import { baronColor, GAUGE_LABEL, type Selection } from './selection';
-import { MergerDesk } from './CorporateDesk';
 import { BondLedger } from './BondLedger';
 import { SHELL_MARKUPS } from '../../sim/rail/building';
 import type { Drawer } from './alerts';
@@ -166,7 +165,6 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
     { id: 'cargo', label: 'Cargo' },
     { id: 'divisions', label: 'Divisions' },
     ...(isMine ? [{ id: 'upgrades' as const, label: 'Upgrades' }] : []),
-    ...(isMine ? [{ id: 'merge' as const, label: 'Buy a road' }] : []),
     { id: 'infrastructure', label: 'Infrastructure' },
   ];
   const active = tabs.some((t) => t.id === tab) ? tab : 'overview';
@@ -236,7 +234,7 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
                   <td className="num">{s.miles}</td>
                   <td className="div-track" data-tip={`${s.double ? 'Double' : 'Single'} track, ${s.rail === 'steel' ? 'steel' : 'iron'} rails${s.stops?.length ? `, ${s.stops.length} stop${s.stops.length === 1 ? '' : 's'} between` : s.towns ? ', by way of the towns' : ''}`}>{s.double ? 'Dbl' : 'Sgl'} · {s.rail === 'steel' ? 'steel' : 'iron'}{s.stops?.length ? ` · ${s.stops.length}` : ''}</td>
                   <td className="num">{kilo(game.density[densityKey(rr.id, s.from, s.to)] ?? 0)}</td>
-                  <td className={`num div-load${segmentLoad(game.density, rr.id, s) >= 1 ? ' down' : ''}`}><span className="load-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, segmentLoad(game.density, rr.id, s) * 100)}%` }} /></span>{Math.round(segmentLoad(game.density, rr.id, s) * 100)}%</td>
+                  <td className={`num div-load${segmentLoad(game.density, rr.id, s) >= 1 ? ' down' : ''}`}>{Math.round(segmentLoad(game.density, rr.id, s) * 100)}%</td>
                   {isMine && <td className="div-improve"><UpgradeButtons game={game} railroad={rr.id} s={s} act={act} /></td>}
                 </tr>
               ))}
@@ -265,7 +263,6 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
         </>
       )}
       {active === 'upgrades' && <><LineUpgrades network={network} game={game} railroad={rr.id} act={act} /><p className="quiet small">New track, stations and other works are built from the Construction drawer.</p></>}
-      {active === 'merge' && <MergerDesk network={network} game={game} railroad={rr.id} act={act} />}
       {active === 'infrastructure' && <Infrastructure network={network} game={game} railroad={rr.id} onSelect={onSelect} />}
     </section>
   );
@@ -274,7 +271,7 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
 /** Traffic in thousands, to keep the column narrow. */
 const kilo = (n: number) => (n >= 10_000 ? `${Math.round(n / 1000)}k` : Math.round(n).toLocaleString('en-US'));
 
-type RailTab = 'overview' | 'management' | 'finances' | 'cargo' | 'divisions' | 'upgrades' | 'merge' | 'infrastructure';
+type RailTab = 'overview' | 'management' | 'finances' | 'cargo' | 'divisions' | 'upgrades' | 'infrastructure';
 
 /** Second tracks and steel for the stretches the line has. */
 export function LineUpgrades({ network, game, railroad, act, markup = '' }: { network: Network; game: RailGameState; railroad: string; act: (a: RailAction) => void; markup?: string }) {

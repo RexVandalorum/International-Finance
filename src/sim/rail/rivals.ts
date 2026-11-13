@@ -96,12 +96,37 @@ export function competition(network: Network, flows: Flow[]): Map<string, Map<st
   return out;
 }
 
-/** Lines that compete with this one, strongest first. */
+const stopsCache = new WeakMap<Network, Map<string, Set<string>>>();
+
+/** The cities each line serves. */
+function stopsOf(network: Network): Map<string, Set<string>> {
+  let out = stopsCache.get(network);
+  if (out) return out;
+  out = new Map();
+  for (const r of network.railroads.values()) out.set(r.id, new Set(r.segments.flatMap((s) => [s.from, s.to])));
+  stopsCache.set(network, out);
+  return out;
+}
+
+/** Whether two lines meet in a city, which is where they can fight over rates. */
+export function shareACity(network: Network, a: string, b: string): boolean {
+  const stops = stopsOf(network);
+  const sa = stops.get(a);
+  const sb = stops.get(b);
+  if (!sa || !sb) return false;
+  for (const c of sa) if (sb.has(c)) return true;
+  return false;
+}
+
+/** Lines that compete with this one, strongest first. Only lines that meet it in a city count: a road elsewhere on a rival through route does not cut rates against it. */
 export function competitors(state: RailGameState, id: string): { id: string; weight: number }[] {
   const { network, flows } = worldOf(state);
   const m = competition(network, flows).get(id);
   if (!m) return [];
-  return [...m.entries()].filter(([, w]) => w >= COMPETES).map(([cid, weight]) => ({ id: cid, weight })).sort((a, b) => b.weight - a.weight);
+  return [...m.entries()]
+    .filter(([cid, w]) => w >= COMPETES && shareACity(network, id, cid))
+    .map(([cid, weight]) => ({ id: cid, weight }))
+    .sort((a, b) => b.weight - a.weight);
 }
 
 export function baronActive(state: RailGameState, b: Baron): boolean {

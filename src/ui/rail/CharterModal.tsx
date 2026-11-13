@@ -9,6 +9,7 @@ import { shellActive } from '../../sim/rail/shell';
 import { formatDollars, formatPct } from '../format';
 import { BOND_SIZES, bankClosedReason, CAPITALS, ContractForm } from './FinanceDesk';
 import { Help } from './Icons';
+import { RailMap } from './RailMap';
 
 /** How many shares the public is asked to take, as a multiple of yours. */
 const PUBLIC_MULTIPLES = [0, 0.5, 1, 2, PUBLIC_SUBSCRIPTION_MAX];
@@ -43,7 +44,14 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
   );
   const founded = base !== game;
   const network = worldOf(base).network;
-  const cities = useMemo(() => [...network.cities.values()].sort((a, b) => a.name.localeCompare(b.name)), [network]);
+  const controllers = useMemo(() => Object.fromEntries(Object.entries(base.companies).map(([k, c]) => [k, c.controller])), [base.companies]);
+  /** A click on the map: the first city, then the second; a third starts again. */
+  const choose = (city: string) => {
+    if (!from || (from && to)) {
+      setFrom(city);
+      setTo('');
+    } else if (city !== from) setTo(city);
+  };
   const rr = network.railroads.get(id);
   const routeProblem = founded && rr && from && to ? surveyProblem(network, rr, base.projects, from, to) ?? specProblem(spec, game.year) : null;
   const s = founded && from && to && !routeProblem ? survey(network, from, to, spec, game.year) : null;
@@ -129,19 +137,11 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
 
         <fieldset className="charter-part">
           <legend>The first line</legend>
-          <div className="route-pick">
-            <label>From
-              <select value={from} onChange={(e) => setFrom(e.target.value)}>
-                <option value="">Choose a city</option>
-                {cities.map((c) => <option key={c.id} value={c.id}>{c.name}, {c.state}</option>)}
-              </select>
-            </label>
-            <label>To
-              <select value={to} onChange={(e) => setTo(e.target.value)}>
-                <option value="">Choose a city</option>
-                {cities.filter((c) => c.id !== from).map((c) => <option key={c.id} value={c.id}>{c.name}, {c.state}</option>)}
-              </select>
-            </label>
+          <p className="small">{!from ? 'Click the city where the line begins.' : !to ? <>From <strong>{network.cities.get(from)?.name}</strong>. Now click the city where it ends.</> : <>From <strong>{network.cities.get(from)?.name}</strong> to <strong>{network.cities.get(to)?.name}</strong>. Click another city to start again.</>}
+            {from && <> <button className="link small" onClick={() => { setFrom(''); setTo(''); }}>Clear</button></>}</p>
+          <div className="charter-map">
+            <RailMap fill network={network} selection={null} route={null} controllers={controllers} resources={false} pick={{ road: id, from, to }}
+              onSelect={(sel) => { if (sel?.kind === 'city') choose(sel.id); }} />
           </div>
           {from && to && (
             <>
@@ -155,7 +155,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
               )}
             </>
           )}
-          {!from && <p className="small quiet">Optional. You can also lay the first line later from the Construction drawer.</p>}
+          <p className="small quiet">Optional. You can also lay the first line later from the Construction drawer. Scroll to zoom and drag to move about.</p>
         </fieldset>
 
         <div className="charter-sum">

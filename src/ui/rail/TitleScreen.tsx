@@ -211,7 +211,10 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, o
         {page === 'scenario' && (
           <>
             {back('new')}
-            <h2>Choose a Scenario</h2>
+            <div className="scenario-head">
+              <h2>Choose a Scenario</h2>
+              <button className="primary" onClick={() => setPage('who')}>Play {scenario.name}</button>
+            </div>
             <div className="scenario-layout">
               <ul className="plain scenario-list" role="radiogroup" aria-label="Scenarios">
                 {scenarios.map((s) => (
@@ -232,9 +235,6 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, o
                 ))}
               </ul>
               <ScenarioFacts scenario={scenario} />
-            </div>
-            <div className="modal-actions">
-              <button className="primary" onClick={() => setPage('who')}>Play {scenario.name}</button>
             </div>
           </>
         )}

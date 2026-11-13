@@ -1028,3 +1028,25 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 .exchange .desk-chart { margin-top: 6px; }
 .exchange tr.desk td > div { margin-top: 3px; }
 .exchange .desk-row button.secondary { min-height: 0; padding: 2px 10px; }
+
+/* Batch 20 */
+.scenario-head { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.scenario-head h2 { margin: 0; }
+.scenario-head .primary { width: auto; margin: 0; }
+.rail-table .trade button { min-width: 33px; padding: 1px 4px; justify-content: center; }
+
+/* Map controls: a column of icons on the right, above the zoom. */
+.map-tools { position: absolute; right: 14px; top: 12px; z-index: 3; display: grid; gap: 8px; }
+.map-tools .tool-group { display: grid; border: 1px solid var(--ink); border-radius: 3px; overflow: hidden; background: rgba(243, 234, 216, 0.95); }
+.map-tools button { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-bottom: 1px solid var(--rule); background: none; color: var(--ink); cursor: pointer; padding: 0; }
+.map-tools button:last-child { border-bottom: 0; }
+.map-tools button:hover { background: var(--paper-deep); }
+.map-tools button.active { background: var(--ink); color: var(--paper); }
+
+.report-detail { margin: 14px 0; border: 1px solid var(--rule); border-radius: 3px; padding: 8px 12px; }
+.report-detail summary { cursor: pointer; font-weight: bold; }
+.report-detail-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; margin-top: 8px; }
+.report-detail h4 { margin: 4px 0 6px; }
+.report-table.dealings td, .report-table.dealings th { padding-top: 1px; padding-bottom: 1px; }
+
+.charter-map { position: relative; height: 340px; border: 1px solid var(--ink); border-radius: 3px; overflow: hidden; margin: 6px 0 10px; }

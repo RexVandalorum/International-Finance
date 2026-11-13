@@ -4,14 +4,15 @@ import { ReportModal, useReportEvery } from './Report';
 import { REPORT_LABEL, reportDue } from '../../sim/rail/report';
 import type { Network } from '../../sim/rail/network';
 import { FloatWindow } from './FloatWindow';
-import { Help, IconButton, TooltipLayer } from './Icons';
+import { Help, Icon, IconButton, TooltipLayer, type IconName } from './Icons';
 import { findRoute, routeMiles } from '../../sim/rail/network';
 import { MONTH_NAMES, navigationOpen, networkFor, newRailGame, startYearOf, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { callRate } from '../../sim/rail/margin';
 import { grainWord, moneyWord } from '../../sim/rail/cycle';
 import { formatDate, formatDollars } from '../format';
 import { ClockControls, useClock } from './Clock';
-import { arrived, Gazette, GazetteOptions, stampToday, useGazettePrefs } from './Gazette';
+import { arrived, Gazette, GazetteOptions, pauseFor, stampToday, useGazettePrefs } from './Gazette';
+import { weekOf } from '../../sim/rail/exchange';
 import { arrestChance, CONTEMPT_FINE, GUARDS_MONTHLY, judgmentDue, payProblem, quashCost, quashProblem, saleableAssets, shotChance, suitWinChance } from '../../sim/rail/legal';
 import { DebatesPanel, LobbyPanel, NO_FORM, type ProjectForm } from './LobbyPanel';
 import { Sparkline } from '../Sparkline';
@@ -207,6 +208,22 @@ export function RailApp() {
       setReport(true);
     }
   }, [turn]);
+  // News of a kind the Gazette's options pause for stops the clock on the day it comes in, once.
+  const pausedOn = useRef('');
+  useEffect(() => {
+    if (!clock.speed) return;
+    const at = `${turn}:${clock.day}`;
+    if (pausedOn.current === at) return;
+    if (pauseFor(game.news, clock.day, gazettePrefs, game, network)) {
+      pausedOn.current = at;
+      clock.pause();
+    }
+  }, [clock.day, turn]);
+  // The commodity pits trade every week.
+  useEffect(() => {
+    const week = weekOf(clock.day);
+    if (week > (game.exchange?.week ?? 0)) act({ type: 'exchangeWeek', week });
+  }, [clock.day]);
   const worth = railNetWorth(game);
   const controllers: Controllers = useMemo(() => Object.fromEntries(Object.entries(game.companies).map(([id, c]) => [id, c.controller])), [game.companies]);
   // A road newly won: offer to fill its offices.
@@ -492,23 +509,20 @@ export function RailApp() {
 
         <main className="map-stage">
           <RailMap fill network={network} selection={selection} route={route} onSelect={onMapSelect} pick={picking ? { road, from: pick.tab === 'track' ? pick.from : pick.city, to: pick.tab === 'track' ? pick.to : '' } : undefined} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} midMonth={clock.day > 15} roads={mapRoads} terrainColor={terrainColor} resources={resources} />
-          <div className="map-chrome top">
-            <div className="segmented" role="group" aria-label="Map view">
-              <button className={mapMode === 'control' ? 'active' : ''} onClick={() => setMapMode('control')}>Who controls</button>
-              <button className={mapMode === 'traffic' ? 'active' : ''} onClick={() => setMapMode('traffic')}>Traffic</button>
+          <div className="map-tools" role="toolbar" aria-label="Map controls" aria-orientation="vertical">
+            <div className="tool-group" role="group" aria-label="Map view">
+              <MapTool icon="control" on={mapMode === 'control'} label="Who controls" tip="Color each road by who controls it" onClick={() => setMapMode('control')} />
+              <MapTool icon="traffic" on={mapMode === 'traffic'} label="Traffic" tip="Draw each road as wide as its traffic" onClick={() => setMapMode('traffic')} />
             </div>
-            <div className="segmented" role="group" aria-label="Roads shown">
-              {(['all', 'mine', 'rivals'] as const).map((r) => (
-                <button key={r} className={mapRoads === r ? 'active' : ''} aria-pressed={mapRoads === r} onClick={() => setMapRoads(r)}
-                  data-tip={r === 'all' ? 'Show every road' : r === 'mine' ? 'Show only the roads you control' : "Show only your rivals' roads"}>
-                  {r === 'all' ? 'All roads' : r === 'mine' ? 'Yours' : 'Rivals'}
-                </button>
-              ))}
+            <div className="tool-group" role="group" aria-label="Roads shown">
+              <MapTool icon="allRoads" on={mapRoads === 'all'} label="All roads" tip="Show every road" onClick={() => setMapRoads('all')} />
+              <MapTool icon="yours" on={mapRoads === 'mine'} label="Your roads" tip="Show only the roads you control" onClick={() => setMapRoads('mine')} />
+              <MapTool icon="rivals" on={mapRoads === 'rivals'} label="Rivals' roads" tip="Show only your rivals' roads" onClick={() => setMapRoads('rivals')} />
             </div>
-            <div className="segmented" role="group" aria-label="Terrain">
-              <button className={terrainColor ? 'active' : ''} aria-pressed={terrainColor} onClick={() => setTerrainColor(!terrainColor)} data-tip="Show the mountains, prairie and woods">Terrain</button>
-              <button className={resources ? 'active' : ''} aria-pressed={resources} onClick={() => setResources(!resources)} data-tip="Mark each city's mines, works, grain and livestock">Resources</button>
-              <button className={legend ? 'active' : ''} aria-pressed={legend} onClick={() => setLegend(!legend)} data-tip="Show which color belongs to which baron">Legend</button>
+            <div className="tool-group" role="group" aria-label="Layers">
+              <MapTool icon="terrain" on={terrainColor} label="Terrain" tip="Show the mountains, prairie and woods" onClick={() => setTerrainColor(!terrainColor)} />
+              <MapTool icon="resources" on={resources} label="Resources" tip="Mark each city's mines, works, grain and livestock" onClick={() => setResources(!resources)} />
+              <MapTool icon="legend" on={legend} label="Legend" tip="Show which color belongs to which baron" onClick={() => setLegend(!legend)} />
             </div>
           </div>
           <div className="map-chrome bottom">
@@ -526,6 +540,15 @@ export function RailApp() {
         )}
       </div>
     </div>
+  );
+}
+
+/** One of the map's controls: an icon, its name in the tooltip. */
+function MapTool({ icon, on, label, tip, onClick }: { icon: IconName; on: boolean; label: string; tip: string; onClick: () => void }) {
+  return (
+    <button type="button" className={on ? 'active' : ''} aria-pressed={on} aria-label={label} data-tip={`${label}: ${tip.charAt(0).toLowerCase()}${tip.slice(1)}`} onClick={onClick}>
+      <Icon name={icon} size={18} />
+    </button>
   );
 }
 

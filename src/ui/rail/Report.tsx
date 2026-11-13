@@ -153,6 +153,7 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect }: { game
               <tbody>
                 <tr><th scope="row">Cash</th><td className="num">{money(r.cash)}</td></tr>
                 <tr><th scope="row">Shares at the market</th><td className="num">{formatDollars(r.shares)}</td></tr>
+                {r.exchange > 0 && <tr><th scope="row">On the Exchange</th><td className="num">{formatDollars(r.exchange)}</td></tr>}
                 <tr><th scope="row">Houses and possessions</th><td className="num">{formatDollars(r.possessions)}</td></tr>
                 {r.marginLoan > 0 && <tr><th scope="row">Owed to your broker</th><td className="num down">−{formatDollars(r.marginLoan)}</td></tr>}
                 {r.personalLoan > 0 && <tr><th scope="row">Owed to your banker</th><td className="num down">−{formatDollars(r.personalLoan)}</td></tr>}
@@ -179,6 +180,27 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect }: { game
             )}
           </div>
           <div>
+            <h3>Your Dealings</h3>
+            {r.dealings.length === 0 ? <p className="quiet small">You neither bought nor sold on the market this {period.toLowerCase()}.</p> : (
+              <>
+                <p className="small">
+                  Bought {formatDollars(r.dealings.filter((d) => d.side === 'buy').reduce((s, d) => s + d.amount, 0))}, sold {formatDollars(r.dealings.filter((d) => d.side === 'sell').reduce((s, d) => s + d.amount, 0))}, in {r.dealings.length} {r.dealings.length === 1 ? 'trade' : 'trades'}.
+                </p>
+                <table className="report-table dealings">
+                  <tbody>
+                    {r.dealings.map((d, i) => (
+                      <tr key={i}>
+                        <td className="quiet">{MONTH_NAMES[d.month - 1]!.slice(0, 3)}</td>
+                        <td className={d.side === 'buy' ? 'up' : 'down'}>{d.side === 'buy' ? 'Bought' : 'Sold'}</td>
+                        <th scope="row">{d.railroad ? <button className="link" onClick={() => { onSelect({ kind: 'railroad', id: d.railroad! }); onClose(); }}>{d.name}</button> : d.name}</th>
+                        <td className="num">{d.qty}{d.margin ? ', margin' : ''}</td>
+                        <td className="num">{formatDollars(d.amount)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            )}
             <h3>Private Life</h3>
             {r.diary.length === 0 ? <p className="quiet small">Nothing worth writing down. You were at the office.</p> : (
               <ul className="report-diary">
@@ -187,6 +209,41 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect }: { game
             )}
           </div>
         </section>
+
+        <details className="report-detail">
+          <summary>Detailed accounts</summary>
+          <div className="report-detail-body">
+            <div>
+              <h4>Everything you hold</h4>
+              {r.positions.length === 0 ? <p className="quiet small">Nothing but cash and your possessions.</p> : (
+                <table className="report-table">
+                  <thead><tr><th scope="col">Holding</th><th scope="col" className="num">Amount</th><th scope="col" className="num">Value</th><th scope="col" className="num">Pays a year</th><th scope="col" className="num">On cost</th></tr></thead>
+                  <tbody>
+                    {r.positions.map((p) => (
+                      <tr key={p.name}>
+                        <th scope="row">{p.name}</th>
+                        <td className="num">{p.qty}</td>
+                        <td className="num">{formatDollars(p.value)}</td>
+                        <td className="num">{p.income ? formatDollars(p.income) : '—'}</td>
+                        <td className={`num ${p.cost === undefined ? 'quiet' : p.value >= p.cost ? 'up' : 'down'}`}>{p.cost === undefined ? '' : pct(p.value, p.cost)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+            <div>
+              <h4>A year at present rates</h4>
+              <table className="report-table">
+                <tbody>
+                  {r.yearly.map((y) => <tr key={y.label}><th scope="row">{y.label}</th><td className={`num${y.amount < 0 ? ' down' : ''}`}>{money(y.amount)}</td></tr>)}
+                  <tr className="total"><th scope="row">Left over</th><td className="num">{money(r.yearly.reduce((s, y) => s + y.amount, 0))}</td></tr>
+                </tbody>
+              </table>
+              <p className="quiet small">Income your money earns and what your life costs, before anything you make or lose on prices.</p>
+            </div>
+          </div>
+        </details>
 
         {r.roads.length === 0 ? <p className="quiet">You run no railroad at present.</p> : r.roads.map((road) => (
           <Road key={road.id} r={road} period={period} link={link} onOpen={() => { onSelect({ kind: 'railroad', id: road.id }); onClose(); }} />
