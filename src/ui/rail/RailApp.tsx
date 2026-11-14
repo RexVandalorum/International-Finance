@@ -12,7 +12,8 @@ import { grainWord, moneyWord } from '../../sim/rail/cycle';
 import { formatDate, formatDollars } from '../format';
 import { ClockControls, useClock } from './Clock';
 import { arrived, Gazette, GazetteOptions, pauseFor, stampToday, useGazettePrefs } from './Gazette';
-import { weekOf } from '../../sim/rail/exchange';
+import { exchangeOf, weekOf } from '../../sim/rail/exchange';
+import { businessWord, MarketDetail, moodWord, TOPIC_LABEL, type MarketTopic } from './MarketDetail';
 import { arrestChance, CONTEMPT_FINE, GUARDS_MONTHLY, judgmentDue, payProblem, quashCost, quashProblem, saleableAssets, shotChance, suitWinChance } from '../../sim/rail/legal';
 import { DebatesPanel, LobbyPanel, NO_FORM, type ProjectForm } from './LobbyPanel';
 import { RailDetail, Swatch } from './RailDetail';
@@ -37,6 +38,7 @@ import { RoadText } from './RoadText';
 import { Biographies, GameMenu } from './GameMenu';
 import { TitleScreen } from './TitleScreen';
 import { ExchangePanel } from './ExchangePanel';
+import { BrokerPanel } from './BrokerPanel';
 import { EndGame } from './EndGame';
 import { PersonalPanel } from './PersonalPanel';
 import { ResizeHandle, usePanelWidth } from './PanelResize';
@@ -295,6 +297,9 @@ export function RailApp() {
   const ending = game.finished && endShown !== game.worthHistory.length;
   /** Choosing who to play: at the first visit, or from the Game menu. */
   const [setup, setSetup] = useState<'first' | 'menu' | 'main' | null>('first');
+  // A market opened from the Conditions boxes, in a window of its own.
+  const [marketTopic, setMarketTopic] = useState<MarketTopic | null>(null);
+  const [marketWake, setMarketWake] = useState(0);
   // Years the barons play before you arrive, while they are being played.
   const [warming, setWarming] = useState(0);
   /** A new or loaded game: forget the old one's selection and the roads it had won. */
@@ -387,7 +392,7 @@ export function RailApp() {
     construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} pick={pick} setPick={setPick} />,
     politics: () => <PoliticsDrawer network={network} game={game} act={act} onSelect={select} form={lobbyForm} setForm={setLobbyForm} picking={lobbyPicking} onPickMap={() => setLobbyPicking(!lobbyPicking)} />,
     markets: () => (
-      <MarketsDrawer game={game} act={act} />
+      <MarketsDrawer game={game} act={act} topic={marketTopic} onTopic={(t) => { setMarketTopic(marketTopic === t ? null : t); setMarketWake((w) => w + 1); }} />
     ),
     personal: () => <PersonalPanel network={network} game={game} act={act} />,
     gazette: () => <Gazette game={game} network={network} day={clock.day} prefs={gazettePrefs} onSelect={select} />,
@@ -538,6 +543,11 @@ export function RailApp() {
           </div>
         </main>
 
+        {marketTopic && (
+          <FloatWindow title={TOPIC_LABEL[marketTopic]} onClose={() => setMarketTopic(null)} wake={marketWake} storeKey="market" start={{ x: 40, y: 40 }}>
+            <MarketDetail game={game} topic={marketTopic} />
+          </FloatWindow>
+        )}
         {showDetail && (
           <FloatWindow title={selectionTitle(network, selection)} onClose={() => setSelection(null)} wake={wake}>
             {selection?.kind === 'state' ? (
@@ -579,13 +589,6 @@ function AlertMenu({ drawer, prefs, setAlert }: { drawer: Drawer; prefs: AlertPr
   );
 }
 
-function businessWord(game: RailGameState): string {
-  if (game.economy > 1.04) return 'Brisk';
-  if (game.economy < 0.88) return 'Depression';
-  if (game.economy < 0.96) return 'Slack';
-  return 'Steady';
-}
-
 function PoliticsDrawer({ network, game, act, onSelect, form, setForm, picking, onPickMap }: {
   network: ReturnType<typeof worldOf>['network']; game: RailGameState; act: (a: RailAction) => void; onSelect: (s: Selection) => void;
   form: ProjectForm; setForm: (f: ProjectForm) => void; picking: boolean; onPickMap: () => void;
@@ -602,22 +605,33 @@ function PoliticsDrawer({ network, game, act, onSelect, form, setForm, picking, 
   );
 }
 
-function MarketsDrawer({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
-  const mood = game.market > 1.08 ? 'Buoyant' : game.market < 0.85 ? 'Fearful' : game.market < 0.95 ? 'Nervous' : 'Steady';
+function MarketsDrawer({ game, act, onTopic, topic }: { game: RailGameState; act: (a: RailAction) => void; onTopic: (t: MarketTopic) => void; topic: MarketTopic | null }) {
+  const iron = exchangeOf(game).history['pig-iron'] ?? [];
+  const ironMove = iron.length > 1 ? iron[iron.length - 1]! / iron[iron.length - 2]! - 1 : 0;
+  const boxes: { id: MarketTopic; status: string }[] = [
+    { id: 'business', status: businessWord(game) },
+    { id: 'stocks', status: moodWord(game) },
+    { id: 'money', status: `${moneyWord(game)}, call at ${Math.round(callRate(game) * 100)}%` },
+    { id: 'agriculture', status: `Grain trade ${grainWord(game).toLowerCase()}` },
+    { id: 'metals', status: `Iron ${ironMove > 0.01 ? 'rising' : ironMove < -0.01 ? 'falling' : 'steady'}` },
+    { id: 'bonds', status: game.creditCrunch > 0 ? `Shut, about ${game.creditCrunch} more months` : 'Open' },
+    { id: 'navigation', status: navigationOpen(game) ? 'Boats running' : 'Closed by ice' },
+  ];
   return (
     <>
       <section className="panel">
         <h2>Conditions<Help topic="conditions" /></h2>
-        <dl className="facts">
-          <div><dt>Business</dt><dd>{businessWord(game)}</dd></div>
-          <div><dt>The stock market</dt><dd>{mood}</dd></div>
-          <div><dt>Money</dt><dd>{moneyWord(game)}, call loans at {Math.round(callRate(game) * 100)}%</dd></div>
-          <div><dt>The grain trade</dt><dd>{grainWord(game)}</dd></div>
-          <div><dt>The bond market</dt><dd>{game.creditCrunch > 0 ? `Shut to all but the strongest, for about ${game.creditCrunch} more months` : 'Open'}</dd></div>
-          <div><dt>Navigation</dt><dd>{navigationOpen(game) ? 'Boats running' : 'Closed by ice'}</dd></div>
-        </dl>
+        <div className="condition-boxes">
+          {boxes.map((b) => (
+            <button key={b.id} className={`condition-box${topic === b.id ? ' active' : ''}`} aria-pressed={topic === b.id} onClick={() => onTopic(b.id)} data-tip={`Open ${TOPIC_LABEL[b.id].toLowerCase()} in its own window`}>
+              <span className="label">{TOPIC_LABEL[b.id]}</span>
+              <strong>{b.status}</strong>
+            </button>
+          ))}
+        </div>
       </section>
       <ExchangePanel game={game} act={act} />
+      <BrokerPanel game={game} act={act} />
     </>
   );
 }

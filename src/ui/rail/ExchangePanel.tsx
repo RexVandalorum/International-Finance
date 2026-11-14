@@ -1,5 +1,5 @@
 import { Fragment, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { assetFill, assetIncome, assetProblem, exchangeOf, exchangeWorth, fundamentals, INSTRUMENTS, KIND_LABEL, KIND_ORDER, lotWords, quote, weekly, type Exchange, type Fundamentals, type Instrument } from '../../sim/rail/exchange';
+import { assetFill, assetIncome, assetProblem, exchangeOf, exchangeWorth, defaulted, fundamentals, GROUPS, INSTRUMENTS, listed, lotWords, quote, weekly, type Exchange, type Fundamentals, type Instrument } from '../../sim/rail/exchange';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars, formatDollarsCompact } from '../format';
 import { Sparkline } from '../Sparkline';
@@ -14,6 +14,8 @@ interface Ctx {
   price: number;
   lots: number;
   f: Fundamentals;
+  /** It has stopped paying. */
+  dead: boolean;
 }
 
 interface Col {
@@ -46,7 +48,7 @@ const COLS = {
   month: { label: 'Month', tip: 'The price against the last month-end', show: (c) => signed(back(c, 1)), cls: (c) => moved(back(c, 1)) },
   year: { label: '12 mo', tip: 'The price against a year ago', show: (c) => signed(back(c, 12)), cls: (c) => moved(back(c, 12)) },
   chart: { label: 'Chart', tip: 'Month-end prices over two years', show: ({ i, x }) => <Sparkline values={x.history[i.id] ?? []} width={72} height={18} label={`${i.short} price by month`} /> },
-  pays: { label: 'Pays', tip: 'What it pays in a year, against its price', show: ({ i, price }) => (i.income ? `${((i.income / price) * 100).toFixed(1)}%` : '—'), cls: ({ i }) => (i.income ? '' : 'quiet') },
+  pays: { label: 'Pays', tip: 'What it pays in a year, against its price', show: ({ i, price, dead }) => (dead ? 'In default' : i.income ? `${((i.income / price) * 100).toFixed(1)}%` : '—'), cls: ({ i, dead }) => (dead ? 'down' : i.income ? '' : 'quiet') },
   lot: { label: 'A lot', tip: 'What one lot costs at the price', show: ({ i, price }) => formatDollars(i.lot * price) },
   depth: { label: 'Depth', tip: 'Lots that move the price one per cent: the bigger, the more you can deal without moving it', show: ({ i }) => i.depth.toLocaleString('en-US') },
   held: { label: 'Lots', tip: 'Lots you hold', show: ({ lots }) => (lots ? lots.toLocaleString('en-US') : none) },
@@ -60,7 +62,7 @@ const COLS = {
   debt: { label: 'Debt', tip: 'The company\'s bonded debt (stocks only)', show: ({ f }) => (f.debt !== undefined ? (f.debt ? formatDollarsCompact(f.debt) : 'None') : dash), cls: ({ f }) => (f.debt !== undefined ? '' : 'quiet') },
   cap: { label: 'Mkt value', tip: 'All the company\'s shares at the price (stocks only)', show: ({ f }) => (f.cap ? formatDollarsCompact(f.cap) : dash), cls: ({ f }) => (f.cap ? '' : 'quiet') },
   volume: { label: 'Volume', tip: 'Units dealt on the Street this month, by everyone: shares, bonds, bushels or barrels', show: ({ f }) => units(f.volume) },
-  income: { label: 'Income', tip: 'What your holding pays you in a year', show: ({ i, lots }) => (lots && i.income ? formatDollars(lots * i.lot * i.income) : none) },
+  income: { label: 'Income', tip: 'What your holding pays you in a year', show: ({ i, lots, dead }) => (lots && i.income && !dead ? formatDollars(lots * i.lot * i.income) : none) },
 } satisfies Record<string, Col>;
 
 export type ExColId = keyof typeof COLS;
@@ -141,6 +143,16 @@ export function ExchangePanel({ game, act }: { game: RailGameState; act: (a: Rai
   const cost = Object.values(x.cost).reduce((s, c) => s + c, 0);
   const income = assetIncome(game);
   const span = view.cols.length + 2;
+  const [folded, setFolded] = useState<string[]>(loadFolded);
+  const fold = (id: string) => {
+    const next = folded.includes(id) ? folded.filter((g) => g !== id) : [...folded, id];
+    setFolded(next);
+    try {
+      localStorage.setItem(FOLD_KEY, JSON.stringify(next));
+    } catch {
+      // Lasts for this visit.
+    }
+  };
   const [lot, setLot] = useState(1);
   return (
     <section className="panel exchange">
@@ -172,11 +184,18 @@ export function ExchangePanel({ game, act }: { game: RailGameState; act: (a: Rai
             </tr>
           </thead>
           <tbody>
-            {KIND_ORDER.map((kind) => (
-              <Fragment key={kind}>
-                <tr className="kind"><th scope="colgroup" colSpan={span}>{KIND_LABEL[kind]}</th></tr>
-                {INSTRUMENTS.filter((i) => i.kind === kind).map((i) => {
-                  const c: Ctx = { i, x, price: x.prices[i.id] ?? i.base, lots: x.held[i.id] ?? 0, f: fundamentals(game, i) };
+            {GROUPS.map((g) => {
+              const items = INSTRUMENTS.filter((i) => g.has(i) && (listed(game, i) || (x.held[i.id] ?? 0) > 0));
+              if (!items.length) return null;
+              const shut = folded.includes(g.id);
+              const mine = items.filter((i) => (x.held[i.id] ?? 0) > 0).length;
+              return (
+              <Fragment key={g.id}>
+                <tr className="kind"><th scope="colgroup" colSpan={span}>
+                  <button className="group-toggle" aria-expanded={!shut} onClick={() => fold(g.id)}>{shut ? '▸' : '▾'} {g.label} <span className="quiet small">{items.length}{mine ? `, ${mine} held` : ''}</span></button>
+                </th></tr>
+                {!shut && items.map((i) => {
+                  const c: Ctx = { i, x, price: x.prices[i.id] ?? i.base, lots: x.held[i.id] ?? 0, f: fundamentals(game, i), dead: defaulted(game, i) };
                   const isOpen = open === i.id;
                   return (
                     <Fragment key={i.id}>
@@ -190,7 +209,8 @@ export function ExchangePanel({ game, act }: { game: RailGameState; act: (a: Rai
                   );
                 })}
               </Fragment>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -199,6 +219,17 @@ export function ExchangePanel({ game, act }: { game: RailGameState; act: (a: Rai
 }
 
 const EX_LOTS = [1, 5, 10, 25, 100];
+const FOLD_KEY = 'international-finance:rail:exchange-folded';
+
+/** The groups you have rolled up, kept between visits. */
+function loadFolded(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(FOLD_KEY) ?? '[]') as unknown;
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
 
 /** Buy, sell, and sell all, as on the share list. */
 function TradeButtons({ game, act, i, lot }: { game: RailGameState; act: (a: RailAction) => void; i: Instrument; lot: number }) {

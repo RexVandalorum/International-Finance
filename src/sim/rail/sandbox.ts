@@ -16,8 +16,10 @@ export interface SandboxOptions {
   calendar?: number;
   /** How many rival barons take the field. The rest never come to the Street, and their roads answer to their boards. */
   rivals?: number;
-  /** How many of the scenario's railroads exist when the game opens: the longest, and any you run. */
+  /** How many of the scenario's railroads exist when the game opens: a random draw, and any you run. */
   roads?: number;
+  /** Exactly which of the scenario's railroads exist, when the setup screen has drawn them. */
+  roadIds?: string[];
   /** The state of business when the game opens. */
   economy?: Climate;
   /** How hard share prices and the market are thrown about: 1 is as the scenario has it. */
@@ -37,7 +39,7 @@ export const CLIMATE_ORDER: Climate[] = ['boom', 'steady', 'slack', 'depression'
 
 export const VOLATILITIES: { value: number; label: string }[] = [
   { value: 0.5, label: 'Calm' },
-  { value: 1, label: 'As it was' },
+  { value: 1, label: 'Historical' },
   { value: 1.75, label: 'Wild' },
   { value: 2.5, label: 'A gambling hell' },
 ];

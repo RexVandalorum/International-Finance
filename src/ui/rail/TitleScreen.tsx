@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { buildNetwork, routeMiles } from '../../sim/rail/network';
 import type { NewGameOptions } from '../../sim/rail/player';
-import { MONTH_NAMES, type RailGameState } from '../../sim/rail/railGame';
+import { drawRoads, MONTH_NAMES, type RailGameState } from '../../sim/rail/railGame';
 import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATE_ORDER, CLIMATES, LATE_STARTS, SANDBOX_FUNDS, VOLATILITIES, type Climate, type SandboxOptions } from '../../sim/rail/sandbox';
 import type { RailScenario } from '../../sim/rail/types';
 import { formatDollars } from '../format';
@@ -24,27 +24,52 @@ const TO_COME = [
   { name: 'The Grand Campaign', region: 'North America', years: '1830 to 1930' },
 ];
 
-function ScenarioFacts({ scenario }: { scenario: RailScenario }) {
-  const network = useMemo(() => buildNetwork(scenario), [scenario]);
-  const miles = scenario.railroads.reduce((s, r) => s + routeMiles(r), 0);
-  const first = scenario.barons.filter((b) => !b.arrives && !b.heirOf);
-  const later = scenario.barons.filter((b) => b.arrives && !b.heirOf);
+/** A sandbox as set: the rules from the menus, and the years the barons play before you. */
+interface SandboxPlan {
+  rules: SandboxOptions;
+  head: number;
+}
+
+function ScenarioFacts({ scenario, plan, onPlay }: { scenario: RailScenario; plan?: SandboxPlan; onPlay?: () => void }) {
+  // In a sandbox, only the roads that will exist are on the map: none at all on an empty one.
+  const ids = plan ? new Set(plan.rules.roadIds ?? scenario.railroads.map((r) => r.id)) : null;
+  const roads = ids ? scenario.railroads.filter((r) => ids.has(r.id)) : scenario.railroads;
+  const network = useMemo(() => buildNetwork({ ...scenario, railroads: roads }), [scenario, roads.map((r) => r.id).join(',')]);
+  const miles = roads.reduce((s, r) => s + routeMiles(r), 0);
+  const chiefs = scenario.barons.filter((b) => !b.heirOf);
+  const playing = plan && plan.rules.rivals !== undefined ? chiefs.slice(0, plan.rules.rivals) : chiefs;
+  const first = playing.filter((b) => !b.arrives);
+  const later = playing.filter((b) => b.arrives);
+  const calendar = plan?.rules.calendar ?? scenario.startYear;
+  const arrive = calendar + (plan?.head ?? 0);
+  const end = plan ? (plan.rules.endYear === null ? null : plan.rules.endYear ?? arrive + (scenario.endYear - scenario.startYear)) : scenario.endYear;
+  const shift = calendar - scenario.startYear;
+  const vol = VOLATILITIES.find((v) => v.value === (plan?.rules.volatility ?? 1));
   return (
     <div className="scenario-facts">
       <figure className="scenario-map">
-        <RailMap network={network} selection={null} route={null} onSelect={() => {}} controllers={Object.fromEntries(scenario.railroads.map((r) => [r.id, r.baron ?? 'board']))} resources={false} />
+        <RailMap network={network} selection={null} route={null} onSelect={() => {}} controllers={Object.fromEntries(roads.map((r) => [r.id, r.baron ?? 'board']))} resources={false} />
       </figure>
-      <h3>{scenario.name}</h3>
-      <p className="quiet small">{scenario.region}</p>
+      <div className="facts-head">
+        <div>
+          <h3>{scenario.name}</h3>
+          <p className="quiet small">{scenario.region}</p>
+        </div>
+        {onPlay && <button className="primary" onClick={onPlay}>Who are you? ▸</button>}
+      </div>
       <dl className="facts">
-        <div><dt>The years</dt><dd>January {scenario.startYear} to December {scenario.endYear}</dd></div>
-        <div><dt>Railroads</dt><dd>{scenario.railroads.length} companies, {miles.toLocaleString('en-US')} miles</dd></div>
+        <div><dt>The years</dt><dd>January {arrive} to {end === null ? 'no end' : `December ${end}`}</dd></div>
+        {plan && plan.head > 0 && <div><dt>Baron head start</dt><dd>The barons play from {calendar}, {plan.head} years before you</dd></div>}
+        <div><dt>Railroads</dt><dd>{roads.length ? `${roads.length} ${roads.length === 1 ? 'company' : 'companies'}, ${miles.toLocaleString('en-US')} miles` : 'None: an empty map, for others and you to build on'}</dd></div>
         <div><dt>Cities</dt><dd>{scenario.cities.length}</dd></div>
-        <div><dt>At the table</dt><dd>{first.map((b) => b.name).join(', ')}</dd></div>
-        {later.length > 0 && <div><dt>Coming later</dt><dd>{later.map((b) => `${b.name} (${b.arrives})`).join(', ')}</dd></div>}
-        <div><dt>Your own man starts with</dt><dd>{formatDollars(scenario.startingCash)}, or what his background gives</dd></div>
+        <div><dt>At the table</dt><dd>{first.length ? first.map((b) => b.name).join(', ') : 'No rival barons'}</dd></div>
+        {later.length > 0 && <div><dt>Coming later</dt><dd>{later.map((b) => `${b.name} (${b.arrives! + shift})`).join(', ')}</dd></div>}
+        {plan && <div><dt>Business</dt><dd>{CLIMATES[plan.rules.economy ?? 'steady'].label}</dd></div>}
+        {plan && <div><dt>The market</dt><dd>{vol?.label ?? 'Historical'}</dd></div>}
+        {plan && <div><dt>History</dt><dd>{shift || plan.rules.history === false ? 'Left out: only the market and the weather' : 'The panics, fires and strikes, on their dates'}</dd></div>}
+        <div><dt>Starting money</dt><dd>{plan?.rules.cash ? formatDollars(plan.rules.cash) : `${formatDollars(scenario.startingCash)}, or what your background gives`}</dd></div>
       </dl>
-      <p className="quiet small">{scenario.sourceNote}</p>
+      {!plan && <p className="quiet small">{scenario.sourceNote}</p>}
     </div>
   );
 }
@@ -59,6 +84,8 @@ function SandboxSetup({ scenarios, scenarioId, setScenarioId, rules, setRules, h
   const span = scenario.endYear - scenario.startYear;
   const moved = calendar !== scenario.startYear;
   const set = (patch: Partial<SandboxOptions>) => setRules({ ...rules, ...patch });
+  // Which roads exist is drawn here, so the map beside it shows exactly the roads you will find.
+  const draw = (n: number) => set(n >= scenario.railroads.length ? { roads: n, roadIds: undefined } : { roads: n, roadIds: drawRoads(scenario, n, Math.floor(Math.random() * 2 ** 32)) });
   const arrive = calendar + head;
   const ends = rules.endYear === null ? 'never' : String((rules.endYear ?? arrive + span) - arrive);
   return (
@@ -83,8 +110,9 @@ function SandboxSetup({ scenarios, scenarioId, setScenarioId, rules, setRules, h
       </label>
       <label className="desk-row"><span>Railroads</span>
         <span className="range-row">
-          <input type="range" min={0} max={scenario.railroads.length} step={1} value={rules.roads ?? scenario.railroads.length} aria-label="Number of railroads at the start" onChange={(e) => set({ roads: Number(e.target.value) })} />
-          <strong>{(rules.roads ?? scenario.railroads.length) === scenario.railroads.length ? `All ${scenario.railroads.length}` : rules.roads === 0 ? 'None: an empty map' : rules.roads === 1 ? 'The longest' : `The ${rules.roads} longest`}</strong>
+          <input type="range" min={0} max={scenario.railroads.length} step={1} value={rules.roads ?? scenario.railroads.length} aria-label="Number of railroads at the start" onChange={(e) => draw(Number(e.target.value))} />
+          <strong>{(rules.roads ?? scenario.railroads.length) === scenario.railroads.length ? `All ${scenario.railroads.length}` : rules.roads === 0 ? 'None: an empty map' : `${rules.roads}, drawn at random`}</strong>
+          {(rules.roads ?? 0) > 0 && (rules.roads ?? 0) < scenario.railroads.length && <button type="button" className="link small" onClick={() => draw(rules.roads ?? 0)}>Draw again</button>}
         </span>
       </label>
       <label className="desk-row"><span>Business</span>
@@ -94,16 +122,16 @@ function SandboxSetup({ scenarios, scenarioId, setScenarioId, rules, setRules, h
       </label>
       <label className="desk-row"><span>The market</span>
         <select value={rules.volatility ?? 1} onChange={(e) => set({ volatility: Number(e.target.value) })}>
-          {VOLATILITIES.map((v) => <option key={v.value} value={v.value}>{v.label}{v.value === 1 ? '' : `: prices move ${v.value < 1 ? 'half' : `${v.value} times`} as hard`}</option>)}
+          {VOLATILITIES.map((v) => <option key={v.value} value={v.value}>{v.label}{v.value === 1 ? ': prices move as they did' : `: prices move ${v.value < 1 ? 'half' : `${v.value} times`} as hard`}</option>)}
         </select>
       </label>
-      <label className="desk-row"><span>Ready money</span>
+      <label className="desk-row"><span>Starting money</span>
         <select value={rules.cash ?? 0} onChange={(e) => set({ cash: Number(e.target.value) || undefined })}>
           <option value={0}>What your man would have</option>
           {SANDBOX_FUNDS.map((n) => <option key={n} value={n}>{formatDollars(n)}</option>)}
         </select>
       </label>
-      <label className="desk-row"><span>Head start</span>
+      <label className="desk-row"><span>Baron head start</span>
         <select value={head} onChange={(e) => { const n = Number(e.target.value); setHead(n); if (typeof rules.endYear === 'number') set({ endYear: rules.endYear + n - head }); }}>
           {LATE_STARTS.map((n) => <option key={n} value={n}>{n ? `The barons play ${n} years before you arrive` : 'None: you start with the barons'}</option>)}
         </select>
@@ -144,7 +172,7 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, o
   const [scenarioId, setScenarioId] = useState(scenarios[0]!.id);
   const [sandbox, setSandbox] = useState(false);
   // A sandbox opens on an empty map unless you ask for the roads.
-  const [rules, setRules] = useState<SandboxOptions>({ roads: 0 });
+  const [rules, setRules] = useState<SandboxOptions>({ roads: 0, roadIds: [] });
   const [head, setHead] = useState(0);
   const [note, setNote] = useState('');
   const file = useRef<HTMLInputElement>(null);
@@ -215,18 +243,16 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, o
         {page === 'scenario' && (
           <>
             {back('new')}
-            <div className="scenario-head">
-              <h2>Choose a Scenario</h2>
-              <button className="primary" onClick={() => setPage('who')}>Play {scenario.name}</button>
-            </div>
+            <h2>Choose a Scenario</h2>
             <div className="scenario-layout">
               <ul className="plain scenario-list" role="radiogroup" aria-label="Scenarios">
                 {scenarios.map((s) => (
-                  <li key={s.id}>
+                  <li key={s.id} className={`scenario-row${s.id === scenarioId ? ' active' : ''}`}>
                     <button role="radio" aria-checked={s.id === scenarioId} className={`scenario-item${s.id === scenarioId ? ' active' : ''}`} onClick={() => setScenarioId(s.id)}>
                       <strong>{s.name}</strong>
                       <span className="small">{s.region}, {s.startYear} to {s.endYear}</span>
                     </button>
+                    <button className="primary scenario-play" aria-label={`Play ${s.name}`} onClick={() => { setScenarioId(s.id); setPage('who'); }}>Play</button>
                   </li>
                 ))}
                 {TO_COME.map((s) => (
@@ -248,11 +274,8 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, o
             {back('new')}
             <h2>Sandbox</h2>
             <div className="scenario-layout">
-              <SandboxSetup scenarios={scenarios} scenarioId={scenarioId} setScenarioId={setScenarioId} rules={rules} setRules={setRules} head={head} setHead={setHead} />
-              <ScenarioFacts scenario={scenario} />
-            </div>
-            <div className="modal-actions">
-              <button className="primary" onClick={() => setPage('who')}>Next: who are you?</button>
+              <SandboxSetup scenarios={scenarios} scenarioId={scenarioId} setScenarioId={(id) => { setScenarioId(id); const sc = scenarios.find((x) => x.id === id) ?? scenario; setRules({ ...rules, roadIds: rules.roads === undefined || rules.roads >= sc.railroads.length ? undefined : drawRoads(sc, rules.roads, Math.floor(Math.random() * 2 ** 32)) }); }} rules={rules} setRules={setRules} head={head} setHead={setHead} />
+              <ScenarioFacts scenario={scenario} plan={{ rules, head }} onPlay={() => setPage('who')} />
             </div>
           </>
         )}

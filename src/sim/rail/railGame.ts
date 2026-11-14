@@ -50,6 +50,7 @@ import type { Freight, Gauge, Railroad, RailScenario, Segment } from './types';
 import { orderRegauge, regaugeMonth, regaugeProblem, type Regauge } from './gauge';
 import { absorb, mergerProblem, type MergerMix, type MergerPayment } from './merger';
 import { promotersMonth } from './promoters';
+import { cancelOrder, lapseOrders, orderProblem, placeOrder, runOrders, type StandingOrder } from './orders';
 import { assetProblem, exchangeMonth, exchangeWeek, exchangeWorth, RAIL_WEEK_PULL, tradeAsset, type Exchange } from './exchange';
 
 // The railroad empire game loop: a month of operations on every line, then
@@ -498,6 +499,8 @@ export interface RailGameState {
   exchange?: Exchange;
   /** Your own buying and selling, newest last, for the report. */
   ledger?: Deal[];
+  /** Orders left with your broker to fill when the price comes to them. */
+  orders?: StandingOrder[];
   /** Capital in your hands that belongs to other men. */
   backers?: Backers;
   /** What your family or backers have already said to you. */
@@ -552,6 +555,8 @@ export type RailAction =
   | { type: 'tradeAsset'; id: string; lots: number }
   /** The commodity pits trade up to this week of the month (0 to 3). */
   | { type: 'exchangeWeek'; week: number }
+  | { type: 'placeOrder'; order: Omit<StandingOrder, 'id' | 'placed' | 'mark' | 'armed'> }
+  | { type: 'cancelOrder'; id: string }
   | { type: 'absorb'; buyer: string; target: string; payment: MergerPayment | MergerMix; name?: string }
   | { type: 'retireBonds'; railroad: string; issue: number; amount: number }
   | { type: 'cancelWork'; id: string }
@@ -1210,8 +1215,20 @@ function companiesAtWork(n: number): string {
   return n === 0 ? 'No railroad yet runs between New York and Chicago: the map is open.' : n === 1 ? 'One company works the lines between New York and Chicago.' : `${n} companies work the lines between New York and Chicago.`;
 }
 
+/** A random draw of a scenario's railroads, the same for the same seed. */
+export function drawRoads(scenario: RailScenario, n: number, seed: number): string[] {
+  const ids = scenario.railroads.map((r) => r.id);
+  let h = seed >>> 0 || 1;
+  for (let i = ids.length - 1; i > 0; i--) {
+    h = (Math.imul(h ^ (h >>> 15), 2246822519) + 0x9e3779b9) >>> 0;
+    const j = h % (i + 1);
+    [ids[i], ids[j]] = [ids[j]!, ids[i]!];
+  }
+  return ids.slice(0, Math.max(0, n));
+}
+
 /** The roads and barons a sandbox leaves out, and how far it moves the calendar. */
-function sandboxWorld(scenario: RailScenario, opts?: NewGameOptions): Pick<Sandbox, 'shift' | 'closed' | 'absent' | 'volatility'> {
+function sandboxWorld(scenario: RailScenario, opts: NewGameOptions | undefined, seed: number): Pick<Sandbox, 'shift' | 'closed' | 'absent' | 'volatility'> {
   const sb = opts?.sandbox;
   if (!sb) return {};
   const out: Pick<Sandbox, 'shift' | 'closed' | 'absent' | 'volatility'> = {};
@@ -1226,12 +1243,11 @@ function sandboxWorld(scenario: RailScenario, opts?: NewGameOptions): Pick<Sandb
     for (const b of scenario.barons) if (b.heirOf && out_.has(b.heirOf)) out_.add(b.id);
     if (out_.size) out.absent = [...out_];
   }
-  if (sb.roads !== undefined && sb.roads < scenario.railroads.length) {
-    // The roads of the baron you play are always there; past them, the longest, down to none at all.
-    const own = opts?.baron ? scenario.railroads.filter((r) => r.baron === opts.baron).length : 0;
-    const keep = Math.max(own, Math.floor(sb.roads));
-    const byLength = [...scenario.railroads].sort((a, b) => (opts?.baron && (b.baron === opts.baron ? 1 : 0) - (a.baron === opts.baron ? 1 : 0)) || routeMiles(b) - routeMiles(a));
-    const closed = byLength.slice(keep).map((r) => r.id);
+  if (sb.roadIds || (sb.roads !== undefined && sb.roads < scenario.railroads.length)) {
+    // The roads of the baron you play are always there; past them, the roads drawn, down to none at all.
+    const keep = new Set(sb.roadIds ?? drawRoads(scenario, Math.floor(sb.roads ?? 0), seed));
+    for (const r of scenario.railroads) if (opts?.baron && r.baron === opts.baron) keep.add(r.id);
+    const closed = scenario.railroads.filter((r) => !keep.has(r.id)).map((r) => r.id);
     if (closed.length) out.closed = closed;
   }
   if (sb.volatility !== undefined && sb.volatility !== 1) out.volatility = Math.min(4, Math.max(0.25, sb.volatility));
@@ -1240,7 +1256,7 @@ function sandboxWorld(scenario: RailScenario, opts?: NewGameOptions): Pick<Sandb
 
 export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOptions): RailGameState {
   const base = getRailScenario(scenarioId);
-  const rules = sandboxWorld(base, opts);
+  const rules = sandboxWorld(base, opts, seed);
   const world = Object.keys(rules).length ? { startYear: base.startYear, history: true, endYear: base.endYear, ...rules } : undefined;
   // The scenario as this game has it: fewer roads and barons, perhaps, and another calendar.
   const scenario = { ...worldOf({ scenarioId, sandbox: world }).scenario, startYear: base.startYear + (rules.shift ?? 0), endYear: base.endYear + (rules.shift ?? 0) };
@@ -1366,6 +1382,12 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       if (!c || n <= 0 || n > publicShares(state, action.railroad)) return state;
       const cost = buyCost(c, n) * (1 - tradeEdge(state));
       const terms = action.margin ? marginBuy(state, action.railroad, cost) : cost > state.cash ? 'short' : { cash: cost, loan: 0 };
+      if (!action.margin) {
+        if (terms === 'short') return state;
+        const next = structuredClone(state);
+        buyShares(next, action.railroad, n);
+        return next;
+      }
       if (typeof terms === 'string') return state;
       const next = structuredClone(state);
       next.cash -= terms.cash;
@@ -1382,12 +1404,7 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       const n = Math.min(Math.floor(action.shares), held);
       if (!c || n <= 0) return state;
       const next = structuredClone(state);
-      const proceeds = sellProceeds(c, n) * (1 + tradeEdge(state));
-      next.cash += repayFromSale(next, proceeds);
-      recordDeal(next, { side: 'sell', id: action.railroad, qty: n, amount: proceeds });
-      next.holdings[action.railroad] = held - n;
-      if (next.holdings[action.railroad] === 0) delete next.holdings[action.railroad];
-      next.companies[action.railroad]!.price = Math.round(fillPrice(c, n, 'sell') * 8) / 8;
+      sellShares(next, action.railroad, n);
       return next;
     }
     case 'buyItem': {
@@ -1685,6 +1702,20 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       if (state.finished || action.week <= (state.exchange?.week ?? 0)) return state;
       const next = structuredClone(state);
       exchangeWeek(next, action.week);
+      // The broker looks at his book at the new prices.
+      runOrders(next, next.news);
+      return next;
+    }
+    case 'placeOrder': {
+      if (orderProblem(state, action.order)) return state;
+      const next = structuredClone(state);
+      placeOrder(next, action.order);
+      return next;
+    }
+    case 'cancelOrder': {
+      if (!state.orders?.some((o) => o.id === action.id)) return state;
+      const next = structuredClone(state);
+      cancelOrder(next, action.id);
       return next;
     }
     case 'tradeAsset': {
@@ -1892,6 +1923,39 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
   }
 }
 
+/** What buying shares would cost you, the edge your trait gives included. */
+export function sharesCost(state: RailGameState, railroad: string, n: number): number {
+  return buyCost(state.companies[railroad]!, n) * (1 - tradeEdge(state));
+}
+
+/** Buy shares for cash. Mutates the state; false, and nothing done, if you have not the cash or the shares are not to be had. */
+export function buyShares(state: RailGameState, railroad: string, n: number): boolean {
+  const c = state.companies[railroad];
+  if (!c || n <= 0 || n > publicShares(state, railroad)) return false;
+  const cost = sharesCost(state, railroad, n);
+  if (cost > state.cash) return false;
+  state.cash -= cost;
+  state.holdings[railroad] = (state.holdings[railroad] ?? 0) + n;
+  recordDeal(state, { side: 'buy', id: railroad, qty: n, amount: cost });
+  c.price = Math.round(fillPrice(c, n, 'buy') * 8) / 8;
+  return true;
+}
+
+/** Sell shares you hold. Mutates the state; returns what they fetched. */
+export function sellShares(state: RailGameState, railroad: string, n: number): number {
+  const c = state.companies[railroad]!;
+  const held = state.holdings[railroad] ?? 0;
+  const k = Math.min(n, held);
+  if (k <= 0) return 0;
+  const proceeds = sellProceeds(c, k) * (1 + tradeEdge(state));
+  state.cash += repayFromSale(state, proceeds);
+  recordDeal(state, { side: 'sell', id: railroad, qty: k, amount: proceeds });
+  state.holdings[railroad] = held - k;
+  if (state.holdings[railroad] === 0) delete state.holdings[railroad];
+  c.price = Math.round(fillPrice(c, k, 'sell') * 8) / 8;
+  return proceeds;
+}
+
 function endTurn(state: RailGameState): RailGameState {
   const next = structuredClone(state);
   const rng = new Rng(next.rngState);
@@ -1937,6 +2001,8 @@ function endTurn(state: RailGameState): RailGameState {
   defendLines(next, scenario0, news, baronBuys);
   movePrices(next, rng);
   exchangeMonth(next, news);
+  runOrders(next, news);
+  lapseOrders(next, news);
   marginMonth(next, news);
   meetHousehold(next, news);
   personalMonth(next, rng, news);
