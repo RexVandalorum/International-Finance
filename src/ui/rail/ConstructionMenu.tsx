@@ -91,7 +91,7 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
                   <td>{p.upgrade === 'double' ? 'Second track' : p.upgrade === 'steel' ? 'Steel rail' : 'New line'}, {city(p.from)} to {city(p.to)}<span className="quiet">, {p.miles} mi</span></td>
                   <td className="num">{formatDollarsCompact(p.cost)}</td>
                   <td className={`progress-col${p.stalled ? ' down' : ''}`}>
-                    {p.stage === 'charter' ? <span className="small quiet">vote in {p.monthsLeft} mo</span> : p.stalled ? <span className="small">stopped: no money</span> : <>{bar(p.spent, p.cost)}<span className="small quiet">{pct(p.spent, p.cost)}%</span></>}
+                    {p.stage === 'charter' ? <span className="small quiet">vote in {p.monthsLeft} mo{p.held ? ', then held' : ''}</span> : p.held ? <button className="secondary small" onClick={() => act({ type: 'startProject', project: p.id })}>Begin construction</button> : p.stalled ? <span className="small">stopped: no money</span> : <>{bar(p.spent, p.cost)}<span className="small quiet">{pct(p.spent, p.cost)}%</span></>}
                   </td>
                 </tr>
               ))}
@@ -158,7 +158,7 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
                     <td><Swatch color={baronColor(network, p.owner ?? PLAYER)} /><button className="link" onClick={() => onSelect({ kind: 'railroad', id: p.railroad })}>{rr.short}</button></td>
                     <td>{p.upgrade === 'double' ? 'Second track, ' : p.upgrade === 'steel' ? 'Steel, ' : ''}{city(p.from)} to {city(p.to)}</td>
                     <td className="num">{p.miles}</td>
-                    <td className={`progress-col small${p.stalled ? ' down' : ' quiet'}`}>{p.stage === 'charter' ? `vote in ${p.monthsLeft} mo` : p.stalled ? 'stopped, no money' : `${Math.round((p.spent / p.cost) * 100)}% built`}</td>
+                    <td className={`progress-col small${p.stalled ? ' down' : ' quiet'}`}>{p.stage === 'charter' ? `vote in ${p.monthsLeft} mo` : p.held ? 'chartered, not building' : p.stalled ? 'stopped, no money' : `${Math.round((p.spent / p.cost) * 100)}% built`}</td>
                   </tr>
                 );
               })}

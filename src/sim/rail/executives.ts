@@ -1,6 +1,7 @@
 import { nextCondition, PLAYER, UPKEEP_FOR, type Maintenance } from './control';
 import { rateCap } from './politics';
-import type { CompanyState, RailGameState, RailNews } from './railGame';
+import { PAR, RATE_RANGE, trailing, type CompanyState, type RailGameState, type RailNews } from './railGame';
+import type { TraitId } from './traits';
 
 // The men who run a railroad for you. You set every lever yourself until you
 // hire someone for a post; then they run that post's levers by their own
@@ -9,7 +10,7 @@ import type { CompanyState, RailGameState, RailNews } from './railGame';
 // they resign.
 
 export type Post = 'president' | 'superintendent' | 'engineer' | 'treasurer' | 'counsel';
-export type Lever = 'rates' | 'payout' | 'wages' | 'stock' | 'maintenance' | 'safety';
+export type Lever = 'rates' | 'payout' | 'business' | 'aid' | 'wages' | 'conditions' | 'stock' | 'maintenance' | 'safety' | 'legal';
 export type RollingStock = 'short' | 'normal' | 'ample';
 export type Safety = 'cheap' | 'standard' | 'thorough';
 
@@ -18,15 +19,56 @@ export const POST_LABEL: Record<Post, string> = {
   president: 'President', superintendent: 'General superintendent', engineer: 'Chief engineer', treasurer: 'Treasurer', counsel: 'General counsel',
 };
 export const POST_LEVERS: Record<Post, Lever[]> = {
-  president: ['rates', 'payout'], superintendent: ['wages', 'stock'], engineer: ['maintenance', 'safety'], treasurer: [], counsel: [],
+  president: ['rates', 'payout', 'business', 'aid'], superintendent: ['wages', 'conditions', 'stock'], engineer: ['maintenance', 'safety'], treasurer: [], counsel: ['legal'],
 };
 export const POST_DUTY: Record<Post, string> = {
-  president: 'Moves rates with the traffic and the times, sets the dividend, and talks the towns along a new line into voting it aid.',
-  superintendent: 'Runs the trains. Sets wages anywhere from a fifth under the going rate to a fifth over, by his temper and the times, and keeps the cars. Push the men too far and they strike.',
-  engineer: 'Sets what is spent on the track and on safety, from a fifth under what holds the road as it is to a fifth over. Skimp on safety and there are wrecks, and the men walk out over the killed.',
-  treasurer: 'Deals with the bankers, sells bonds when the treasury has been in the red three months, and calls in dear debt when there is money. He also holds the keys to the safe.',
-  counsel: 'Heads off small suits and settles small claims, whittles down the big ones, and softens fines. Works best with a lobbyist in the capitals.',
+  president: 'Sets the rates and the dividend, travels the line drumming up business, and talks the towns along a new line into voting it aid bonds. What he spends on business is his own affair: no one tells a president no, short of firing him.',
+  superintendent: 'Runs the trains. Sets wages from a fifth under the going rate to a fifth over, sets the working conditions, and keeps the cars and engines. An able man has cars where the traffic will be; a poor one misses the harvest.',
+  engineer: 'Sets what is spent on the track and engines, from half what holds them as they are to half as much again, and on safety. Skimp on safety and there are wrecks and injured men, and the suits that follow.',
+  treasurer: 'Deals with the bankers. Borrows short when the treasury has been in the red three months, at rates that depend on how good he is, and tells you when there is money to call in dear bonds. He holds the keys to the safe: an honest, able man catches other officers with their hands in it, and a sharp one may help himself.',
+  counsel: 'Heads off small suits, settles small claims, whittles down the big ones and softens fines, within the legal budget. Works best with a lobbyist in the capitals.',
 };
+
+/** The values a player may set each numeric lever to. */
+export const LEVER_VALUES: Partial<Record<Lever, number[]>> = {
+  rates: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5],
+  payout: [0, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.12],
+  business: [0, 1, 2, 3],
+  aid: [0, 1],
+  wages: [-0.2, -0.15, -0.1, -0.05, 0, 0.05, 0.1, 0.15, 0.2],
+  conditions: [-2, -1, 0, 1, 2],
+  maintenance: [-0.5, -0.4, -0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3, 0.4, 0.5],
+  legal: [-1, 0, 1],
+};
+
+export const CONDITIONS_LABEL: Record<number, string> = { [-2]: 'Slave driver', [-1]: 'Hard', 0: 'Fair', 1: 'Decent', 2: 'Hero of the working man' };
+/** Running costs at each level of working conditions. */
+const CONDITIONS_COST: Record<number, number> = { [-2]: 0.93, [-1]: 0.965, 0: 1, 1: 1.05, 2: 1.12 };
+export const BUSINESS_LABEL: Record<number, string> = { 0: 'Nothing beyond the timetable', 1: 'Calls on the shippers', 2: 'Agents in every town', 3: 'Excursions, bands and banquets' };
+/** What drumming up business costs a month, before the road's size. */
+const BUSINESS_BASE = [0, 1500, 4000, 9000];
+export const LEGAL_LABEL: Record<number, string> = { [-1]: 'Lean: settle what we must', 0: 'The usual retainers', 1: 'Ample: the best firms in every state' };
+
+/** Whether a value is one the lever takes. */
+export function leverValueOk(lever: Lever, value: number): boolean {
+  const vals = LEVER_VALUES[lever];
+  return !!vals && vals.some((v) => Math.abs(v - value) < 1e-9);
+}
+
+/** Set a numeric lever. Mutates the state; the caller checks leverValueOk. */
+export function setLeverValue(state: RailGameState, railroad: string, lever: Lever, value: number): void {
+  const c = state.companies[railroad]!;
+  if (lever === 'rates') c.rateIndex = Math.min(RATE_RANGE.max, Math.max(RATE_RANGE.min, value));
+  else if (lever === 'payout') c.parRate = value;
+  else if (lever === 'business') c.business = value;
+  else if (lever === 'aid') c.aid = value > 0;
+  else if (lever === 'wages') {
+    c.wageLevel = value;
+    c.wages = 'standard';
+  } else if (lever === 'conditions') c.conditions = value;
+  else if (lever === 'maintenance') c.upkeepLevel = value;
+  else if (lever === 'legal') c.legal = value;
+}
 
 /** The widest an officer moves wages, upkeep or safety from the usual. */
 export const LEVEL_RANGE = 0.2;
@@ -87,7 +129,19 @@ export interface Executive {
   hired: number;
   /** You hold the post yourself. */
   self?: boolean;
+  /** A president's trait, which sets how he spends on business and how he does with the towns. */
+  trait?: TraitId;
 }
+
+/** Traits a president may bring, and what each spends drumming up business (0 to 3). */
+export const PRESIDENT_TRAITS: { trait?: TraitId; business: number; text: string }[] = [
+  { trait: 'pennyPincher', business: 0, text: 'A penny-pincher: spends nothing on drumming up business.' },
+  { business: 1, text: 'Calls on the shippers himself.' },
+  { trait: 'politician', business: 1, text: 'A politician: does well with the town meetings.' },
+  { trait: 'builder', business: 2, text: 'A builder: keeps agents in every town, and spends to do it.' },
+  { trait: 'showman', business: 3, text: 'A showman: excursions, bands and banquets, at a great cost.' },
+];
+export const presidentTrait = (e: Executive) => PRESIDENT_TRAITS.find((t) => t.trait === e.trait) ?? PRESIDENT_TRAITS[1]!;
 
 export const PATIENCE = 3;
 
@@ -188,6 +242,7 @@ export function candidates(state: RailGameState, railroad: string, post: Post): 
       salary: Math.round((4000 + skill * 20000) / 500) * 500,
       patience: PATIENCE,
       hired: state.year,
+      ...(post === 'president' ? (() => { const t = PRESIDENT_TRAITS[Math.floor(hash(key + 'trait') * PRESIDENT_TRAITS.length)]!; return t.trait ? { trait: t.trait } : {}; })() : {}),
     };
   });
 }
@@ -204,21 +259,25 @@ export function postFor(lever: Lever): Post {
 /** Who runs a lever now: the executive's name, or null if you do. */
 export function leverHolder(c: CompanyState, lever: Lever): Executive | null {
   const e = executive(c, postFor(lever));
+  if (e && !e.self && lever === 'business') return e;
   return e && !e.self && !(c.overrides ?? []).includes(lever) ? e : null;
 }
+
+/** Levers you cannot take from the officer who holds them. */
+export const OVERRULE_BARRED: Lever[] = ['business'];
 
 const skillOf = (c: CompanyState, post: Post) => executive(c, post)?.skill ?? 0;
 
 const clampLevel = (x: number) => Math.round(Math.max(-LEVEL_RANGE, Math.min(LEVEL_RANGE, x)) * 100) / 100;
 
 /** Wages against the going rate where a superintendent sets them, or undefined where you do. */
-export function wageLevel(c: CompanyState): number | undefined {
-  return leverHolder(c, 'wages') ? c.wageLevel ?? 0 : undefined;
+export function wageLevel(c: CompanyState): number {
+  return c.wageLevel ?? (c.wages === 'cut' ? -LEVEL_RANGE : 0);
 }
 
 /** Upkeep spending against what holds the road as it is, where a chief engineer sets it. */
 export function upkeepLevel(c: CompanyState): number | undefined {
-  return leverHolder(c, 'maintenance') ? c.upkeepLevel ?? 0 : undefined;
+  return c.controller === PLAYER || leverHolder(c, 'maintenance') ? c.upkeepLevel : undefined;
 }
 
 /** Safety spending against the usual, where a chief engineer sets it. */
@@ -228,16 +287,70 @@ export function safetyLevel(c: CompanyState): number | undefined {
 
 /** Running costs from the wage bill: your own cut saves 8%; an officer's level moves the wage share of the costs. */
 export function wageCostFactor(c: CompanyState): number {
-  const level = wageLevel(c);
-  if (level !== undefined) return 1 + WAGE_SHARE * level;
-  return c.wages === 'cut' ? 1 - WAGE_SHARE * LEVEL_RANGE : 1;
+  return 1 + WAGE_SHARE * wageLevel(c);
 }
 
-/** How hard the men are pressed, 0 to 1: the chance of a strike scales with it. */
+/** The men's temper when nothing has been done to them. */
+export const MORALE_START = 0.6;
+/** Below this the men are restless, and may strike. */
+export const UNREST = 0.45;
+
+/** How hard the men are pressed, 0 to 1: the chance of a strike scales with it. A wage cut presses at once; bad conditions through their temper. */
 export function wagePressure(c: CompanyState): number {
   const level = wageLevel(c);
-  if (level !== undefined) return level < -0.02 ? Math.min(1, -level / LEVEL_RANGE) : 0;
-  return c.wages === 'cut' ? 1 : 0;
+  const cut = level < -0.02 ? Math.min(1, -level / LEVEL_RANGE) : 0;
+  const unrest = Math.max(0, (UNREST - (c.morale ?? MORALE_START)) / UNREST);
+  return Math.min(1, Math.max(cut, unrest));
+}
+
+/** Where the men's temper is heading, from wages, conditions and the superintendent. */
+export function moraleTarget(c: CompanyState): number {
+  const sup = executive(c, 'superintendent');
+  const temper = sup && !sup.self ? (sup.temper === 'hard-driver' ? -0.05 : sup.temper === 'lavish' ? 0.05 : 0) : 0;
+  return Math.max(0, Math.min(1, MORALE_START + wageLevel(c) * 1.5 + (c.conditions ?? 0) * 0.12 + temper));
+}
+
+/** Running costs from working conditions and how willingly the men work. */
+export function workforceCost(c: CompanyState): number {
+  return (CONDITIONS_COST[c.conditions ?? 0] ?? 1) * (1 + (MORALE_START - (c.morale ?? MORALE_START)) * 0.1);
+}
+
+/** A month in the men's temper: it sinks fast and rises slowly. Sabotage when they are bitter, and too few hands when they are worse. Mutates the state. */
+export function workforceMonth(state: RailGameState, names: Record<string, string>, news: RailNews[]): void {
+  for (const [id, c] of Object.entries(state.companies)) {
+    if (c.controller !== PLAYER) {
+      delete c.morale;
+      continue;
+    }
+    const m = c.morale ?? MORALE_START;
+    const target = moraleTarget(c);
+    c.morale = Math.round((m + (target - m) * (target < m ? 0.35 : 0.08)) * 1000) / 1000;
+    if (c.morale < 0.2 && hash(`${state.seed}|${id}|${state.year}|${state.month}|sabotage`) < 0.04) {
+      const cost = Math.round((10_000 + hash(`${state.seed}|${id}|${state.year}|${state.month}|sabotage-cost`) * 30_000) / 1000) * 1000;
+      c.treasury -= cost;
+      c.condition = Math.max(0.2, c.condition - 0.02);
+      news.push({ kind: 'event', railroad: id, text: `Someone has pulled spikes and fouled switches on your ${names[id] ?? id}. The men say nothing. Repairs cost $${cost.toLocaleString('en-US')}.` });
+    }
+  }
+}
+
+/** Short of hands: men will not hire on to a road with that name. */
+export function handsFactor(c: CompanyState): number {
+  return (c.morale ?? MORALE_START) < 0.15 ? 0.95 : 1;
+}
+
+/** What drumming up business costs the road a month. */
+export function businessCost(c: CompanyState): number {
+  const level = businessLevel(c);
+  const gross = c.results.at(-1)?.gross ?? 0;
+  return level > 0 ? BUSINESS_BASE[level]! + gross * 0.01 * level : 0;
+}
+
+/** How hard the road is drumming up business, 0 to 3: the president's own way if one is hired, otherwise yours. */
+export function businessLevel(c: CompanyState): number {
+  const e = executive(c, 'president');
+  if (e && !e.self) return presidentTrait(e).business;
+  return c.business ?? 0;
 }
 
 /** What is spent on the track, against ordinary upkeep. */
@@ -250,7 +363,8 @@ export function upkeepFactor(c: CompanyState): number {
 export function stepCondition(c: CompanyState): number {
   const level = upkeepLevel(c);
   if (level === undefined) return nextCondition(c.condition, c.maintenance);
-  return Math.max(0.2, Math.min(1, c.condition + level * 0.05));
+  // Above what holds the road it improves, faster the more is spent; below, it wears, and badly at half.
+  return Math.max(0.2, Math.min(1, c.condition + level * (level > 0 ? 0.04 : 0.05)));
 }
 
 /** What the president asks for carrying freight, against the standard tariff of the year. */
@@ -267,14 +381,20 @@ function presidentRate(state: RailGameState, id: string, c: CompanyState, pres: 
   return Math.round(r * 100) / 100;
 }
 
-/** Running costs against the usual, from the superintendent and rolling stock. */
+/** Running costs against the usual, from the superintendent, rolling stock and the men. */
 export function runningCostFactor(c: CompanyState): number {
-  return (1 - skillOf(c, 'superintendent') * 0.05) * STOCK[c.stock ?? 'normal'].cost;
+  return (1 - skillOf(c, 'superintendent') * 0.05) * STOCK[c.stock ?? 'normal'].cost * (c.controller === PLAYER ? workforceCost(c) : 1);
 }
 
-/** Revenue against the usual, from the president and rolling stock. */
-export function serviceFactor(c: CompanyState): number {
-  return (1 + skillOf(c, 'president') * 0.03) * STOCK[c.stock ?? 'normal'].revenue;
+/** The busy months, when the crops move and cars are short everywhere. */
+const PEAK = [9, 10, 11];
+
+/** Revenue against the usual, from the president, rolling stock, business and the men. An able superintendent has cars where the traffic is; a poor one misses it, and more so in the busy months. */
+export function serviceFactor(c: CompanyState, month = 1): number {
+  const sup = skillOf(c, 'superintendent');
+  const placed = (sup - 0.45) * 0.06 * (PEAK.includes(month) ? 1.6 : 1);
+  const business = 1 + businessLevel(c) * 0.012 * (0.5 + skillOf(c, 'president'));
+  return (1 + skillOf(c, 'president') * 0.03) * (STOCK[c.stock ?? 'normal'].revenue + (c.controller === PLAYER ? placed : 0)) * business * (c.controller === PLAYER ? handsFactor(c) : 1);
 }
 
 /** Track upkeep against the usual, from safety. */
@@ -296,7 +416,8 @@ export function constructionFactor(c: CompanyState): number {
 /** Off the bond rate, with a good treasurer. */
 export function treasurerDiscount(c: CompanyState): number {
   const e = executive(c, 'treasurer');
-  return e ? e.skill * (e.temper === 'sharp' ? 0.012 : 0.008) : 0;
+  // A good man shaves the rate; a poor or green one pays well over the odds.
+  return e ? (e.skill - 0.5) * (e.temper === 'sharp' ? 0.05 : 0.04) : 0;
 }
 
 /** Counsel does more with a lobbyist's friends on the bench and in the capitals. */
@@ -305,7 +426,20 @@ export const LOBBYIST_HELP = 1.25;
 /** How much one road's counsel is worth, 0 to about 0.7. */
 export function counselWorth(state: RailGameState, c: CompanyState): number {
   const e = executive(c, 'counsel');
-  return e ? Math.min(0.75, e.skill * (e.temper === 'fixer' ? 0.6 : 0.45) * (state.lobbyHire ? LOBBYIST_HELP : 1)) : 0;
+  const budget = 1 + (c.legal ?? 0) * 0.3;
+  return e ? Math.min(0.85, e.skill * (e.temper === 'fixer' ? 0.6 : 0.45) * (state.lobbyHire ? LOBBYIST_HELP : 1) * budget) : 0;
+}
+
+/** What the legal budget costs a month: retainers by the size of the road. */
+export function legalCost(c: CompanyState, miles: number): number {
+  const level = c.legal ?? 0;
+  if (level < 0) return 0;
+  return Math.round((1_000 + miles * 6) * (level > 0 ? 2.5 : 1));
+}
+
+/** How the legal budget moves the odds against you: a lean budget loses more and pays more. */
+export function legalRisk(c: CompanyState): number {
+  return (c.legal ?? 0) < 0 ? 1.5 : (c.legal ?? 0) > 0 ? 0.8 : 1;
 }
 
 /** Fines and settlements against you are cut by your best counsel. */
@@ -321,7 +455,7 @@ export function counselFactor(state: RailGameState): number {
 /** You have set a lever yourself: if someone holds it, they take it badly. Mutates the company. Returns their name if they resign. */
 export function overrule(c: CompanyState, lever: Lever): string | null {
   const e = executive(c, postFor(lever));
-  if (!e || e.self) return null;
+  if (!e || e.self || lever === 'business') return null;
   const overrides = c.overrides ?? [];
   if (overrides.includes(lever)) return null;
   c.overrides = [...overrides, lever];
@@ -348,11 +482,20 @@ export function executivesMonth(state: RailGameState, names: Record<string, stri
     }
     const run = (lever: Lever) => !!leverHolder(c, lever);
     const pres = c.execs.president;
+    if (pres && !pres.self) {
+      const spent = businessCost(c);
+      if (spent > 0) c.treasury -= spent;
+    }
     if (pres) {
       const t = TEMPERS.president[pres.temper as keyof typeof TEMPERS.president];
       if (run('rates')) c.rateIndex = Math.min(rateCap(state, id), presidentRate(state, id, c, pres, t.rates, delays[id] ?? 0));
       // No one pays a dividend out of borrowed money for long.
-      if (run('payout')) c.payout = c.treasury < 0 ? 0 : t.payout;
+      if (run('payout')) {
+        c.payout = c.treasury < 0 ? 0 : t.payout;
+        // He declares a rate on par that the half-year's earnings will bear, in whole per cents.
+        const eps = (trailing(c.results, 12).net / c.shares) * t.payout;
+        c.parRate = c.treasury < 0 ? 0 : Math.max(0, Math.min(0.12, Math.floor((eps / PAR) * 100) / 100));
+      }
     }
     const sup = c.execs.superintendent;
     if (sup) {
@@ -372,8 +515,9 @@ export function executivesMonth(state: RailGameState, names: Record<string, stri
           }
         }
         c.wages = 'standard';
-        c.wageLevel = clampLevel(level);
+        c.wageLevel = Math.round(clampLevel(level) * 20) / 20;
       }
+      if (run('conditions')) c.conditions = sup.temper === 'hard-driver' ? (sup.skill < 0.5 ? -2 : -1) : sup.temper === 'lavish' ? 1 : 0;
       if (run('stock')) c.stock = t.stock;
     }
     const eng = c.execs.engineer;
@@ -386,7 +530,7 @@ export function executivesMonth(state: RailGameState, names: Record<string, stri
         if (c.treasury < 0) level -= 0.1;
         if (c.condition < 0.5 && eng.temper !== 'skimper') level += 0.1;
         if (c.condition >= 0.98) level = Math.min(level, 0);
-        c.upkeepLevel = clampLevel(level);
+        c.upkeepLevel = Math.round(Math.max(-0.5, Math.min(0.5, level)) * 10) / 10;
       }
       if (run('safety')) {
         c.safety = t.safety;

@@ -163,6 +163,8 @@ export interface Project {
   stage: 'charter' | 'building';
   /** Months until the legislature votes, while chartering. */
   monthsLeft: number;
+  /** Chartered and surveyed, but the company has not let the contracts: no work until you start it. */
+  held?: boolean;
   /** The contractors have stopped for want of money. */
   stalled?: boolean;
   /** Someone has paid the legislature to pass or refuse the charter. */

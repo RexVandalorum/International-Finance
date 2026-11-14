@@ -1,4 +1,4 @@
-import { recordDeal, type RailGameState, type RailNews } from './railGame';
+import { fairPrice, recordDeal, type RailGameState, type RailNews } from './railGame';
 
 // The wider market: what a man on Wall Street could buy besides railroad
 // shares. Government bonds, the stocks of the telegraph, express, steamship,
@@ -225,6 +225,9 @@ function weekStep(state: RailGameState, x: Exchange, i: Instrument, week: number
   return Math.max(i.base * 0.02, tick(i, p + 0.085 * (value - p) + p * (i.vol / 2) * wild * chance(state, i.id, week + 1)));
 }
 
+/** How far a railroad share moves toward its fair price in a week's trading. */
+export const RAIL_WEEK_PULL = 0.07;
+
 /** Bring the pits up to a week of the month (0 to 3). Mutates the state; does nothing if they are there already. */
 export function exchangeWeek(state: RailGameState, week: number): void {
   const done = state.exchange?.week ?? 0;
@@ -232,6 +235,11 @@ export function exchangeWeek(state: RailGameState, week: number): void {
   const x = (state.exchange = structuredClone(exchangeOf(state)));
   for (let w = done; w < Math.min(week, WEEKS - 1); w++) {
     for (const i of INSTRUMENTS) if (weekly(i)) x.prices[i.id] = weekStep(state, x, i, w);
+    // Railroad shares trade through the month too; the month's close still sets the chart.
+    for (const [id, c] of Object.entries(state.companies)) {
+      const p = c.price + RAIL_WEEK_PULL * (fairPrice(c, state.market) - c.price) + c.price * 0.0125 * (state.sandbox?.volatility ?? 1) * chance(state, `rr-${id}`, w + 1);
+      c.price = Math.max(2, Math.round(p * 8) / 8);
+    }
   }
   x.week = Math.min(week, WEEKS - 1);
 }

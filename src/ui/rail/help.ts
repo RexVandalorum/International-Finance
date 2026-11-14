@@ -100,7 +100,7 @@ export const HELP = {
   },
   officers: {
     title: 'Officers',
-    game: 'The president moves rates and wins aid from towns on a new line. The superintendent sets wages and the chief engineer the upkeep and safety budgets, each within 20% of the usual; too little brings strikes and wrecks. The treasurer sells bonds after three months in the red, and may rob the safe. Counsel heads off small claims and whittles down large suits, better with a lobbyist.',
+    game: 'Each post has its own choices, under its name. A vacant post\'s choices are yours, with no skill behind them. Hire an officer and he makes them by his own lights and adds what he is good at; overrule him too often and he resigns. Or take the post yourself: you draw the salary and learn the job month by month. The president sets rates, the dividend on par, and how much is spent drumming up business, which only firing him will change. The superintendent sets wages, working conditions and the rolling stock; the men\'s temper sinks fast and mends slowly. The chief engineer sets upkeep from 50% to 150% and safety. The treasurer borrows on short notes when the till is empty, advises calling in dear bonds, and may rob the safe or catch others robbing it. Counsel works within the legal budget.',
     history: 'Towns and counties voted millions in bonds to bring a railroad through, and treasurers with the keys to the safe absconded often enough to be a stock figure in the papers.',
   },
   board: {

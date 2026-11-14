@@ -5,8 +5,8 @@ import { REPORT_LABEL, reportDue } from '../../sim/rail/report';
 import type { Network } from '../../sim/rail/network';
 import { FloatWindow } from './FloatWindow';
 import { Help, Icon, IconButton, TooltipLayer, type IconName } from './Icons';
-import { findRoute, routeMiles } from '../../sim/rail/network';
-import { MONTH_NAMES, navigationOpen, networkFor, newRailGame, startYearOf, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
+import { routeMiles } from '../../sim/rail/network';
+import { navigationOpen, networkFor, newRailGame, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { callRate } from '../../sim/rail/margin';
 import { grainWord, moneyWord } from '../../sim/rail/cycle';
 import { formatDate, formatDollars } from '../format';
@@ -15,7 +15,6 @@ import { arrived, Gazette, GazetteOptions, pauseFor, stampToday, useGazettePrefs
 import { weekOf } from '../../sim/rail/exchange';
 import { arrestChance, CONTEMPT_FINE, GUARDS_MONTHLY, judgmentDue, payProblem, quashCost, quashProblem, saleableAssets, shotChance, suitWinChance } from '../../sim/rail/legal';
 import { DebatesPanel, LobbyPanel, NO_FORM, type ProjectForm } from './LobbyPanel';
-import { Sparkline } from '../Sparkline';
 import { RailDetail, Swatch } from './RailDetail';
 import { RailMap, type MapMode, type MapRoads } from './RailMap';
 import { buildRoad, ConstructionDrawer, NO_PICK, pickCity, picksCities, type BuildPick } from './ConstructionMenu';
@@ -43,7 +42,7 @@ import { PersonalPanel } from './PersonalPanel';
 import { ResizeHandle, usePanelWidth } from './PanelResize';
 import { alertCount, alertItems, loadAlertPrefs, saveAlertPrefs, triggerOn, TRIGGERS, type AlertPrefs, type Drawer } from './alerts';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
-import { baronColor, INDEPENDENT_COLOR, PLAYER_COLOR, type Controllers, type Selection } from './selection';
+import { INDEPENDENT_COLOR, PLAYER_COLOR, type Controllers, type Selection } from './selection';
 
 const SCENARIO_ID = 'trunk-lines-1865';
 const SAVE_KEY = 'international-finance:rail:v6';
@@ -162,9 +161,6 @@ export function RailApp() {
       // Only a convenience.
     }
   }, [terrainColor]);
-  const [routeFrom, setRouteFrom] = useState('');
-  const [routeTo, setRouteTo] = useState('');
-  const route = useMemo(() => (routeFrom && routeTo ? findRoute(network, routeFrom, routeTo) : null), [network, routeFrom, routeTo]);
   const [seen, setSeen] = useState<Partial<Record<Drawer, number>>>({});
   const [alertPrefs, setAlertPrefs] = useState<AlertPrefs>(loadAlertPrefs);
   const setAlert = (id: string, on: boolean) => setAlertPrefs((p) => { const next = { ...p, [id]: on }; saveAlertPrefs(next); return next; });
@@ -226,10 +222,10 @@ export function RailApp() {
   }, [clock.day]);
   const worth = railNetWorth(game);
   const controllers: Controllers = useMemo(() => Object.fromEntries(Object.entries(game.companies).map(([id, c]) => [id, c.controller])), [game.companies]);
-  // A road newly won: offer to fill its offices.
+  // A road newly won or founded: offer to fill its offices.
   const [toStaff, setToStaff] = useState<{ id: string; settled: boolean }[]>([]);
   const staffTurn = useRef(turn);
-  const mineNow = controlledBy(game, PLAYER).filter((id) => game.companies[id]!.receivership === 0 && !game.founded?.some((f) => f.id === id));
+  const mineNow = controlledBy(game, PLAYER).filter((id) => game.companies[id]!.receivership === 0);
   const known = useRef<Set<string> | null>(null);
   useEffect(() => {
     const prev = known.current;
@@ -389,10 +385,7 @@ export function RailApp() {
     construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} pick={pick} setPick={setPick} />,
     politics: () => <PoliticsDrawer network={network} game={game} act={act} onSelect={select} form={lobbyForm} setForm={setLobbyForm} picking={lobbyPicking} onPickMap={() => setLobbyPicking(!lobbyPicking)} />,
     markets: () => (
-      <MarketsDrawer game={game} act={act} worth={worth} routePicker={
-        <RouteFinder network={network} controllers={controllers} route={route} routeFrom={routeFrom} routeTo={routeTo}
-          setRouteFrom={setRouteFrom} setRouteTo={setRouteTo} onSelect={select} />
-      } />
+      <MarketsDrawer game={game} act={act} />
     ),
     personal: () => <PersonalPanel network={network} game={game} act={act} />,
     gazette: () => <Gazette game={game} network={network} day={clock.day} prefs={gazettePrefs} onSelect={select} />,
@@ -508,7 +501,7 @@ export function RailApp() {
           : <ResizeHandle side="left" width={drawerW} setWidth={fitDrawer} label="Drag to widen or narrow the drawer" reset={420} />)}
 
         <main className="map-stage">
-          <RailMap fill network={network} selection={selection} route={route} onSelect={onMapSelect} pick={picking ? { road, from: pick.tab === 'track' ? pick.from : pick.city, to: pick.tab === 'track' ? pick.to : '' } : undefined} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} midMonth={clock.day > 15} roads={mapRoads} terrainColor={terrainColor} resources={resources} />
+          <RailMap fill network={network} selection={selection} route={null} onSelect={onMapSelect} pick={picking ? { road, from: pick.tab === 'track' ? pick.from : pick.city, to: pick.tab === 'track' ? pick.to : '' } : undefined} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} midMonth={clock.day > 15} roads={mapRoads} terrainColor={terrainColor} resources={resources} />
           <div className="map-tools" role="toolbar" aria-label="Map controls" aria-orientation="vertical">
             <div className="tool-group" role="group" aria-label="Map view">
               <MapTool icon="control" on={mapMode === 'control'} label="Who controls" tip="Color each road by who controls it" onClick={() => setMapMode('control')} />
@@ -594,7 +587,7 @@ function PoliticsDrawer({ network, game, act, onSelect, form, setForm, picking, 
   );
 }
 
-function MarketsDrawer({ game, act, worth, routePicker }: { game: RailGameState; act: (a: RailAction) => void; worth: number; routePicker: ReactNode }) {
+function MarketsDrawer({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
   const mood = game.market > 1.08 ? 'Buoyant' : game.market < 0.85 ? 'Fearful' : game.market < 0.95 ? 'Nervous' : 'Steady';
   return (
     <>
@@ -610,70 +603,7 @@ function MarketsDrawer({ game, act, worth, routePicker }: { game: RailGameState;
         </dl>
       </section>
       <ExchangePanel game={game} act={act} />
-      <section className="panel fortune">
-        <h2>Your Fortune<Help topic="fortune" /></h2>
-        <p className="quiet small">{formatDollars(worth)} now. Net worth at the end of each month since {MONTH_NAMES[0]} {startYearOf(game)}.</p>
-        <Sparkline values={game.worthHistory} width={360} height={90} label="Your net worth by month" />
-      </section>
-      {routePicker}
     </>
-  );
-}
-
-interface RouteFinderProps {
-  network: ReturnType<typeof worldOf>['network'];
-  controllers: Controllers;
-  route: ReturnType<typeof findRoute>;
-  routeFrom: string;
-  routeTo: string;
-  setRouteFrom: (v: string) => void;
-  setRouteTo: (v: string) => void;
-  onSelect: (s: Selection) => void;
-}
-
-function RouteFinder({ network, controllers, route, routeFrom, routeTo, setRouteFrom, setRouteTo, onSelect }: RouteFinderProps) {
-  return (
-    <section className="panel route-finder">
-      <h2>Ship a Carload<Help topic="ship" /></h2>
-      <p className="quiet small">The cheapest way through, counting each change of company and each break of gauge. The route lights up on the map.</p>
-      <div className="route-pickers">
-        <label>From <CitySelect value={routeFrom} onChange={setRouteFrom} /></label>
-        <label>To <CitySelect value={routeTo} onChange={setRouteTo} /></label>
-      </div>
-      {route && route.legs.length > 0 && (
-        <>
-          <ol className="legs">
-            {route.legs.map((leg, i) => {
-              const rr = network.railroads.get(leg.railroad)!;
-              return (
-                <li key={i}>
-                  <Swatch color={baronColor(network, controllers[rr.id])} />
-                  <button className="link" onClick={() => onSelect({ kind: 'railroad', id: rr.id })}>{rr.short}</button>
-                  <span className="quiet"> {network.cities.get(leg.from)!.name} to {network.cities.get(leg.to)!.name}, {leg.miles} miles</span>
-                  {route.gaugeBreaks.includes(leg.from) && <span className="badge">reload for gauge</span>}
-                </li>
-              );
-            })}
-          </ol>
-          <p><strong>{route.miles.toLocaleString('en-US')} miles</strong> on {route.legs.length} {route.legs.length === 1 ? 'railroad' : 'railroads'}
-            {route.gaugeBreaks.length > 0 && `, with ${route.gaugeBreaks.length} break${route.gaugeBreaks.length > 1 ? 's' : ''} of gauge`}.</p>
-        </>
-      )}
-      {routeFrom && routeTo && !route && <p className="quiet">No track joins those cities yet.</p>}
-      {(routeFrom || routeTo) && (
-        <button className="secondary" onClick={() => { setRouteFrom(''); setRouteTo(''); }}>Clear route</button>
-      )}
-    </section>
-  );
-}
-
-function CitySelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const sorted = [...baseNetwork.scenario.cities].sort((a, b) => a.name.localeCompare(b.name));
-  return (
-    <select value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="">Choose a city</option>
-      {sorted.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-    </select>
   );
 }
 

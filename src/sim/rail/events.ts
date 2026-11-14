@@ -3,7 +3,7 @@ import { strikeTrait } from './traits';
 import { strikeFactor } from './works';
 import type { Rng } from '../rng';
 import { PLAYER } from './control';
-import { hash, wagePressure, wreckFactor } from './executives';
+import { hash, wageLevel, wagePressure, wreckFactor } from './executives';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 
 // The world outside the boardroom: the 1865–1880 timeline of panics, fires
@@ -183,7 +183,7 @@ export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): voi
       if (c.strike === 0 && c.controller === PLAYER) news.push({ kind: 'event', text: `The strike on your ${rr.short} peters out and the men drift back to work.` });
     } else if (c.controller === PLAYER && wagePressure(c) > 0 && rr.segments.length && rng.chance(strikeChance(state) * strikeFactor(state, id) * strikeTrait(state) * wagePressure(c))) {
       c.strike = 2 + Math.floor(rng.next() * 3);
-      news.push({ kind: 'event', text: `The men strike on your ${rr.short} over the wage cut. Trains are stopped all along the line.` });
+      news.push({ kind: 'event', text: `The men strike on your ${rr.short} over ${wageLevel(c) < -0.02 ? 'the wage cut' : 'the way they are worked'}. Trains are stopped all along the line.` });
     }
     // Too many trains on one track make for missed meets and head-on collisions.
     if (rr.segments.length && rng.chance(COLLISION_CHANCE * overloadShare(state.density, rr) * wreckFactor(c))) {

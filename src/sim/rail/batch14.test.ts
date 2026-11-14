@@ -20,7 +20,7 @@ describe('officers', () => {
   it('lets a superintendent move the wage bill and the men\'s temper with it', () => {
     const g = start();
     const c = g.companies[mine(g)]!;
-    expect(wageLevel(c)).toBeUndefined();
+    expect(wageLevel(c)).toBe(0);
     c.execs = { superintendent: officer('superintendent', 'hard-driver') };
     c.wageLevel = -0.2;
     expect(wageCostFactor(c)).toBeCloseTo(0.92);
@@ -46,7 +46,8 @@ describe('officers', () => {
     for (let i = 0; i < 12; i++) {
       g = railStep(g, { type: 'endTurn' });
       const c = g.companies[id]!;
-      for (const v of [c.wageLevel ?? 0, c.upkeepLevel ?? 0, c.safetyLevel ?? 0]) expect(Math.abs(v)).toBeLessThanOrEqual(0.2);
+      for (const v of [c.wageLevel ?? 0, c.safetyLevel ?? 0]) expect(Math.abs(v)).toBeLessThanOrEqual(0.2);
+      expect(Math.abs(c.upkeepLevel ?? 0)).toBeLessThanOrEqual(0.5);
     }
     expect(g.companies[id]!.wageLevel).toBeLessThan(0);
     expect(g.companies[id]!.upkeepLevel).toBeGreaterThan(0);

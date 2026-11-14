@@ -91,7 +91,7 @@ describe('control of a railroad', () => {
     g = railStep(g, { type: 'buy', railroad: 'little-miami', shares: Math.ceil(g.companies['little-miami']!.shares * 0.53) });
     g = railStep(g, { type: 'takeControl', railroad: 'little-miami' });
     g = railStep(g, { type: 'setRates', railroad: 'little-miami', index: 0.1 });
-    expect(g.companies['little-miami']!.rateIndex).toBe(0.6);
+    expect(g.companies['little-miami']!.rateIndex).toBe(0.5);
     g = railStep(g, { type: 'setMaintenance', railroad: 'little-miami', policy: 'defer' });
     g = railStep(g, { type: 'setPayout', railroad: 'little-miami', payout: 0 });
     const condition = g.companies['little-miami']!.condition;

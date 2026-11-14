@@ -9,6 +9,7 @@ import { HELP, type HelpEntry, type HelpTopic } from './help';
 const PATHS: Record<string, ReactNode> = {
   buy: <><circle cx="8" cy="8" r="6.2" /><path d="M8 4.8v6.4M4.8 8h6.4" /></>,
   sell: <><circle cx="8" cy="8" r="6.2" /><path d="M4.8 8h6.4" /></>,
+  sellAll: <><circle cx="8" cy="8" r="6.2" /><path d="M4.8 6.5h6.4M4.8 9.5h6.4" /></>,
   margin: <><circle cx="8" cy="8" r="6.2" /><path d="M8 4.8v6.4M4.8 8h6.4" /><path d="M2 14L14 2" /></>,
   double: <><path d="M3 1.5v13M7 1.5v13M9 1.5v13M13 1.5v13" /><path d="M2 4h6M2 8h6M2 12h6M8 4h6M8 8h6M8 12h6" strokeWidth="1" /></>,
   steel: <><path d="M4 3h8M4 13h8M8 3v10" strokeWidth="2" /><path d="M5.5 5.5h5M5.5 10.5h5" strokeWidth="1" /></>,
