@@ -1,7 +1,7 @@
 import { PLAYER } from './control';
 import { businessCost, counselWorth, executive, hash, legalCost, legalRisk, presidentTrait, wreckFactor } from './executives';
 import { routeMiles } from './network';
-import { bankOffers, floatingDebt, railStep, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
+import { bankOffers, floatingDebt, railStep, trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 
 // What the officers do off their own bat each month, beyond setting their
 // levers: the president works the towns along a new line for aid, the
@@ -31,6 +31,13 @@ const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 /** A number from 0 to 1 that depends only on the game, the road, the month and what is asked. */
 function luck(state: RailGameState, id: string, what: string): number {
   return hash(`${state.seed}|${id}|${state.year}|${state.month}|${what}`);
+}
+
+/** The road is losing money fast enough to empty the treasury within two months. */
+function draining(c: CompanyState): boolean {
+  if (c.treasury <= 0 || c.results.length < 3) return false;
+  const loss = -trailing(c.results, 3).net / 3;
+  return loss > 0 && c.treasury < loss * 2;
 }
 
 /** Aid a town votes for a line the president asks it to back. */
@@ -114,9 +121,12 @@ export function officersMonth(state: RailGameState, news: RailNews[]): void {
         delete c.execs!.treasurer;
         c.price = Math.max(2, Math.round(c.price * 0.95 * 8) / 8);
         news.push({ kind: 'scandal', railroad: id, text: `${tre.name}, treasurer of your ${rr.short}, is gone, and ${money(taken)} of the company's money with him. He was last seen boarding a steamer for Montreal. The post is vacant.` });
-      } else if ((c.redMonths ?? 0) > RED_MONTHS) {
-        // Enough to clear the floating debt and leave a little in the till.
-        const need = Math.ceil((floatingDebt(c) * 1.15 + 50_000) / 100_000) * 100_000;
+      } else if ((c.redMonths ?? 0) > RED_MONTHS || draining(c)) {
+        // Enough to clear the floating debt and leave a little in the till; or, with the till draining, six months' losses.
+        const early = (c.redMonths ?? 0) <= RED_MONTHS;
+        const need = early
+          ? Math.ceil((-trailing(c.results, 3).net * 2 + 50_000) / 100_000) * 100_000
+          : Math.ceil((floatingDebt(c) * 1.15 + 50_000) / 100_000) * 100_000;
         const best = bankOffers(state, id, need).filter((o) => o.offer).sort((a, b) => a.offer!.rate - b.offer!.rate)[0];
         if (best) {
           const after = railStep(state, { type: 'issueBonds', railroad: id, amount: need, bank: best.bank.id });
@@ -126,7 +136,7 @@ export function officersMonth(state: RailGameState, news: RailNews[]): void {
           const note = c.issues?.at(-1);
           if (note) note.year = state.year + 3;
           delete c.redMonths;
-          news.push({ kind: 'finance', railroad: id, text: `${tre.name} has had the ${rr.short} in the red for ${RED_MONTHS} months and goes to the bankers: ${money(need)} of three-year notes through ${best.bank.name} at ${(best.offer!.rate * 100).toFixed(1)}%.` });
+          news.push({ kind: 'finance', railroad: id, text: `${tre.name} ${early ? `sees the ${rr.short}'s cash running out within two months and goes to the bankers before it does` : `has had the ${rr.short} in the red for ${RED_MONTHS} months and goes to the bankers`}: ${money(need)} of three-year notes through ${best.bank.name} at ${(best.offer!.rate * 100).toFixed(1)}%.` });
         } else if (c.redMonths === RED_MONTHS + 1) {
           news.push({ kind: 'finance', railroad: id, text: `${tre.name} tries to sell bonds to clear the ${rr.short}'s floating debt, but no house will take them on its earnings.` });
         }

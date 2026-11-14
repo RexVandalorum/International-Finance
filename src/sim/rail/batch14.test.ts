@@ -42,7 +42,8 @@ describe('officers', () => {
   it('keeps every officer level within a fifth of the usual over a year', () => {
     let g = start();
     const id = mine(g);
-    g.companies[id]!.execs = { superintendent: officer('superintendent', 'hard-driver'), engineer: officer('engineer', 'perfectionist') };
+    // A dull hard-driver: an able one relents when the men are near striking.
+    g.companies[id]!.execs = { superintendent: officer('superintendent', 'hard-driver', 0.55), engineer: officer('engineer', 'perfectionist') };
     for (let i = 0; i < 12; i++) {
       g = railStep(g, { type: 'endTurn' });
       const c = g.companies[id]!;

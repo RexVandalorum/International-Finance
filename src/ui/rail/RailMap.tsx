@@ -130,6 +130,8 @@ interface Props {
   resources?: boolean;
   /** Color the mountains, prairie and woods. */
   terrainColor?: boolean;
+  /** A railroad to centre the view on and fit to, whenever it changes. */
+  centerOn?: string;
   /** Fill the container, with zoom and pan. */
   fill?: boolean;
   /** Picking cities for the construction drawer: the road, and the cities picked so far. */
@@ -172,7 +174,7 @@ interface DrawnSegment {
 }
 
 /** A period railroad map of the network: water, track coloured by who controls it, and cities. */
-export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false, pick, midMonth = false, roads = 'all', terrainColor = true, resources = true }: Props) {
+export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false, pick, midMonth = false, roads = 'all', terrainColor = true, resources = true, centerOn }: Props) {
   const [view, setView] = useState<View>(FULL);
   const svgRef = useRef<SVGSVGElement>(null);
   // The screen's shape, so the view can match it and fill it with map.
@@ -191,6 +193,18 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
     ro.observe(el);
     return () => ro.disconnect();
   }, [fill]);
+  // Bring a road into view: fit its cities, with a margin, and keep the screen's shape.
+  useEffect(() => {
+    const rr = centerOn ? network.railroads.get(centerOn) : undefined;
+    if (!rr || !rr.segments.length) return;
+    const pts = [...new Set(rr.segments.flatMap((s) => [s.from, s.to]))].map((id) => network.cities.get(id)).filter((c) => !!c).map((c) => project(c!.lon, c!.lat));
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const w = Math.max((x1 - x0) * 1.4, ((y1 - y0) * 1.4) * aspect.current, MIN_ZOOM_W);
+    const h = w / aspect.current;
+    setView(clampView({ x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - h / 2, w, h }, aspect.current));
+  }, [centerOn, network]);
   const drag = useRef<{ x: number; y: number; view: View; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
 

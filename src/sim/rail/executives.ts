@@ -466,6 +466,19 @@ export function overrule(c: CompanyState, lever: Lever): string | null {
   return e.name;
 }
 
+/** How many months the treasury would carry the road's running costs and interest at the last quarter's rate. */
+export function cashMonths(c: CompanyState): number {
+  const t = trailing(c.results, 3);
+  const months = Math.max(1, Math.min(3, c.results.length));
+  const outgo = (t.expenses + t.interest) / months;
+  return c.treasury / Math.max(5_000, outgo);
+}
+
+/** How much the track and engines lost last month, from 0 (held) up. */
+export function wearRate(c: CompanyState): number {
+  return c.conditionWas === undefined ? 0 : Math.max(0, c.conditionWas - c.condition);
+}
+
 /** Executives run their levers, collect their pay, and leave a line you no longer control. Mutates the state. */
 export function executivesMonth(state: RailGameState, names: Record<string, string>, news: RailNews[], delays: Record<string, number> = {}): void {
   for (const [id, c] of Object.entries(state.companies)) {
@@ -494,7 +507,14 @@ export function executivesMonth(state: RailGameState, names: Record<string, stri
         c.payout = c.treasury < 0 ? 0 : t.payout;
         // He declares a rate on par that the half-year's earnings will bear, in whole per cents.
         const eps = (trailing(c.results, 12).net / c.shares) * t.payout;
-        c.parRate = c.treasury < 0 ? 0 : Math.max(0, Math.min(0.12, Math.floor((eps / PAR) * 100) / 100));
+        let rate = c.treasury < 0 ? 0 : Math.max(0, Math.min(0.12, Math.floor((eps / PAR) * 100) / 100));
+        // And he will not empty the till for it: thin cash halves it, a bare till passes it,
+        // and the half-year's payment never takes more than half the cash in hand.
+        const months = cashMonths(c);
+        if (months < 1) rate = 0;
+        else if (months < 3) rate = Math.floor(rate * 50) / 100;
+        const fits = c.treasury > 0 && c.shares > 0 ? Math.floor(((c.treasury * 0.5) / c.shares / (PAR / 2)) * 100) / 100 : 0;
+        c.parRate = Math.max(0, Math.min(rate, fits));
       }
     }
     const sup = c.execs.superintendent;
@@ -514,10 +534,23 @@ export function executivesMonth(state: RailGameState, names: Record<string, stri
             news.push({ kind: 'event', text: `${sup.name} restores the old wages on the ${names[id] ?? id} and the men go back to work.` });
           }
         }
+        // He watches the men: near the point of striking, any but a dull hard-driver pays more to keep them.
+        const morale = c.morale ?? MORALE_START;
+        const restless = morale < UNREST + 0.1;
+        if (restless && !(sup.temper === 'hard-driver' && sup.skill < 0.6)) level = Math.max(level + 0.05, morale < UNREST ? 0.05 : 0);
+        // And short of cash, he trims the pay of contented men.
+        else if (!restless && cashMonths(c) < 2) level -= 0.05;
         c.wages = 'standard';
         c.wageLevel = Math.round(clampLevel(level) * 20) / 20;
       }
-      if (run('conditions')) c.conditions = sup.temper === 'hard-driver' ? (sup.skill < 0.5 ? -2 : -1) : sup.temper === 'lavish' ? 1 : 0;
+      if (run('conditions')) {
+        let cond = sup.temper === 'hard-driver' ? (sup.skill < 0.5 ? -2 : -1) : sup.temper === 'lavish' ? 1 : 0;
+        // A capable man eases off when the men are near breaking.
+        const morale = c.morale ?? MORALE_START;
+        if (morale < UNREST + 0.1 && sup.skill >= 0.5) cond = Math.min(2, cond + 1);
+        if (morale < UNREST && sup.skill >= 0.7) cond = Math.max(cond, 0);
+        c.conditions = cond;
+      }
       if (run('stock')) c.stock = t.stock;
     }
     const eng = c.execs.engineer;
@@ -526,18 +559,29 @@ export function executivesMonth(state: RailGameState, names: Record<string, stri
       if (run('maintenance')) {
         c.maintenance = (c.treasury < 0 && t.maintenance === 'improve' ? 'normal' : t.maintenance) as Maintenance;
         let level = BUDGET_TEMPER[eng.temper] ?? 0;
-        // No money, spend less; a road falling to pieces, spend more, unless he is a skimper by nature.
-        if (c.treasury < 0) level -= 0.1;
-        if (c.condition < 0.5 && eng.temper !== 'skimper') level += 0.1;
-        if (c.condition >= 0.98) level = Math.min(level, 0);
+        // He spends by what is in the till: a bare one cuts deep, a thin one a little, a full one lets him catch up.
+        const months = cashMonths(c);
+        if (months < 0) level -= 0.3;
+        else if (months < 1) level -= 0.2;
+        else if (months < 3) level -= 0.1;
+        else if (months > 9 && c.condition < 0.9) level += 0.1;
+        // A road falling to pieces, or wearing out fast, gets more, unless he is a skimper by nature; a road in good order, less.
+        if (eng.temper !== 'skimper') {
+          if (c.condition < 0.5) level += 0.2;
+          else if (c.condition < 0.7) level += 0.1;
+          if (wearRate(c) > 0.01 && months >= 1) level += 0.1;
+        }
+        if (c.condition >= 0.95) level = Math.min(level, 0);
+        if (c.condition >= 0.98) level = Math.min(level, -0.1);
         c.upkeepLevel = Math.round(Math.max(-0.5, Math.min(0.5, level)) * 10) / 10;
       }
       if (run('safety')) {
         c.safety = t.safety;
-        c.safetyLevel = clampLevel((BUDGET_TEMPER[eng.temper] ?? 0) - (c.treasury < 0 && eng.temper !== 'perfectionist' ? 0.05 : 0));
+        c.safetyLevel = clampLevel((BUDGET_TEMPER[eng.temper] ?? 0) - (cashMonths(c) < 1 && eng.temper !== 'perfectionist' ? 0.05 : 0));
       }
     }
   }
+  for (const c of Object.values(state.companies)) if (c.controller === PLAYER) c.conditionWas = c.condition;
   const kinds = new Set(postsHeld(state).map((h) => h.post));
   for (const post of kinds) (state.experience ??= {})[post] = (state.experience?.[post] ?? 0) + 1;
   refreshSelf(state);

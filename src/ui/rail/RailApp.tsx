@@ -295,6 +295,8 @@ export function RailApp() {
   const ending = game.finished && endShown !== game.worthHistory.length;
   /** Choosing who to play: at the first visit, or from the Game menu. */
   const [setup, setSetup] = useState<'first' | 'menu' | 'main' | null>('first');
+  // Years the barons play before you arrive, while they are being played.
+  const [warming, setWarming] = useState(0);
   /** A new or loaded game: forget the old one's selection and the roads it had won. */
   const replaceGame = (g: RailGameState) => {
     known.current = null;
@@ -454,7 +456,20 @@ export function RailApp() {
         <TitleScreen scenarios={[baseNetwork.scenario]} start={setup === 'menu' ? 'new' : 'home'} canContinue={hadSave || setup !== 'first'} current={game}
           onContinue={() => setSetup(null)} onCancel={setup === 'first' ? undefined : () => setSetup(null)}
           onLoad={(g) => { replaceGame(g); setSetup(null); }}
-          onStart={(id, o) => { replaceGame(newRailGame(id, Math.floor(Math.random() * 2 ** 32), o)); setSetup(null); }} />
+          onStart={(id, o) => {
+            const start = () => { replaceGame(newRailGame(id, Math.floor(Math.random() * 2 ** 32), o)); setSetup(null); setWarming(0); };
+            const years = (o.sandbox?.startYear ?? 0) - (o.sandbox?.calendar ?? o.sandbox?.startYear ?? 0);
+            // A long head start takes a while to play out: say so before the page goes quiet.
+            if (years >= 2) {
+              setWarming(years);
+              setTimeout(start, 60);
+            } else start();
+          }} />
+      )}
+      {warming > 0 && (
+        <div className="modal-back" role="status">
+          <div className="modal"><h2>The Barons Are at Work</h2><p>{warming} years pass on the Street before you arrive. This takes a few moments.</p></div>
+        </div>
       )}
       {meeting && !setup && !ending && (
         <MeetingModal key={meeting} network={network} game={game} railroad={meeting} act={act} onSelect={select} waiting={meetings.filter((id) => id !== meeting && boardOpen(game, id)).length} onDone={() => setMeetings((q) => q.filter((id) => id !== meeting))} />

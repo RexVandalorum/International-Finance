@@ -13,6 +13,7 @@ import type { Network } from '../../sim/rail/network';
 import { MONTH_NAMES, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { formatDollars, formatPct } from '../format';
 import { MixPicker, RoadBooks } from './MergerMix';
+import { RailMap } from './RailMap';
 
 const chanceWord = (p: number) => (p >= 1 ? 'Certain to carry' : p >= 0.6 ? 'Likely to carry' : p >= 0.35 ? 'An even chance' : p > 0.1 ? 'Unlikely to carry' : 'Almost no chance');
 
@@ -88,6 +89,12 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
                           {targets.map((id) => <option key={id} value={id}>{network.railroads.get(id)?.name ?? id}</option>)}
                         </select>
                       </label>
+                      {target && (
+                        <div className="charter-map merge-map">
+                          <RailMap fill network={network} selection={{ kind: 'railroad', id: target }} route={null} centerOn={target} resources={false}
+                            controllers={Object.fromEntries(Object.entries(game.companies).map(([id, k]) => [id, k.controller]))} onSelect={() => {}} />
+                        </div>
+                      )}
                       {target && game.companies[target] && (
                         <details className="meeting-books their-books">
                           <summary>The {network.railroads.get(target)?.short}'s finances</summary>

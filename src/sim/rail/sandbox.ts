@@ -61,7 +61,7 @@ export interface Sandbox {
 }
 
 /** Years after the scenario opens that you may arrive. */
-export const LATE_STARTS = [0, 2, 4, 6];
+export const LATE_STARTS = [0, 2, 5, 10, 15, 20];
 export const SANDBOX_FUNDS = [250_000, 1_000_000, 5_000_000, 20_000_000];
 /** Years after the scenario's own end that a game may run to. */
 export const LATE_ENDS = [0, 10, 20];

@@ -1,9 +1,9 @@
 import { Fragment, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { assetFill, assetIncome, assetProblem, exchangeOf, exchangeWorth, INSTRUMENTS, KIND_LABEL, KIND_ORDER, lotWords, quote, weekly, type Exchange, type Instrument } from '../../sim/rail/exchange';
+import { assetFill, assetIncome, assetProblem, exchangeOf, exchangeWorth, fundamentals, INSTRUMENTS, KIND_LABEL, KIND_ORDER, lotWords, quote, weekly, type Exchange, type Fundamentals, type Instrument } from '../../sim/rail/exchange';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
-import { formatDollars } from '../format';
+import { formatDollars, formatDollarsCompact } from '../format';
 import { Sparkline } from '../Sparkline';
-import { Help } from './Icons';
+import { Help, IconButton } from './Icons';
 
 // The Exchange's columns and the player's own views of them, kept like the
 // railroad list's: a standard view, and up to eight of the player's making.
@@ -13,6 +13,7 @@ interface Ctx {
   x: Exchange;
   price: number;
   lots: number;
+  f: Fundamentals;
 }
 
 interface Col {
@@ -37,6 +38,8 @@ const gainPct = (c: Ctx) => {
   return cost > 0 ? gain(c) / cost : 0;
 };
 const none = '';
+const dash = '—';
+const units = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}k` : n.toLocaleString('en-US'));
 
 const COLS = {
   price: { label: 'Price', tip: 'The last quotation', show: ({ i, price }) => quote(i, price), cls: () => 'strong' },
@@ -51,6 +54,12 @@ const COLS = {
   cost: { label: 'Cost', tip: 'What you paid for what you hold', show: (c) => (c.lots ? formatDollars(c.x.cost[c.i.id] ?? 0) : none) },
   gain: { label: 'Gain', tip: 'What your position has gained or lost, in dollars', show: (c) => (c.lots ? `${Math.abs(gain(c)) < 0.5 ? '' : gain(c) < 0 ? '−' : '+'}${formatDollars(Math.abs(gain(c)))}` : none), cls: (c) => (c.lots ? moved(gain(c) / Math.max(1, c.x.cost[c.i.id] ?? 1)) : '') },
   gainPct: { label: 'Gain %', tip: 'What your position has gained or lost, against what you paid', show: (c) => (c.lots ? signed(gainPct(c)) : none), cls: (c) => (c.lots ? moved(gainPct(c)) : '') },
+  revenue: { label: 'Revenue', tip: 'What the company takes in a year (stocks only)', show: ({ f }) => (f.revenue ? formatDollarsCompact(f.revenue) : dash), cls: ({ f }) => (f.revenue ? '' : 'quiet') },
+  eps: { label: 'EPS', tip: 'Earnings a share over the last year (stocks only)', show: ({ f }) => (f.eps !== undefined ? `$${f.eps.toFixed(2)}` : dash), cls: ({ f }) => (f.eps !== undefined ? '' : 'quiet') },
+  pe: { label: 'P/E', tip: 'The price over a year\'s earnings: the higher, the dearer the stock for what it earns', show: ({ f }) => (f.pe ? f.pe.toFixed(1) : dash), cls: ({ f }) => (f.pe ? '' : 'quiet') },
+  debt: { label: 'Debt', tip: 'The company\'s bonded debt (stocks only)', show: ({ f }) => (f.debt !== undefined ? (f.debt ? formatDollarsCompact(f.debt) : 'None') : dash), cls: ({ f }) => (f.debt !== undefined ? '' : 'quiet') },
+  cap: { label: 'Mkt value', tip: 'All the company\'s shares at the price (stocks only)', show: ({ f }) => (f.cap ? formatDollarsCompact(f.cap) : dash), cls: ({ f }) => (f.cap ? '' : 'quiet') },
+  volume: { label: 'Volume', tip: 'Units dealt on the Street this month, by everyone: shares, bonds, bushels or barrels', show: ({ f }) => units(f.volume) },
   income: { label: 'Income', tip: 'What your holding pays you in a year', show: ({ i, lots }) => (lots && i.income ? formatDollars(lots * i.lot * i.income) : none) },
 } satisfies Record<string, Col>;
 
@@ -113,7 +122,7 @@ function useExchangeViews() {
     pick: (id: string) => save({ ...store, active: id }),
     add: () => {
       const id = `x${Date.now().toString(36)}`;
-      save({ views: [...store.views, { id, name: `View ${store.views.length + 1}`, cols: ['price', 'month', 'year', 'chart', 'held', 'value', 'gain', 'gainPct'] }], active: id });
+      save({ views: [...store.views, { id, name: `View ${store.views.length + 1}`, cols: ['price', 'month', 'year', 'pe', 'volume', 'held', 'value', 'gain', 'gainPct'] }], active: id });
     },
     change: (v: ExView) => save({ ...store, views: store.views.map((x) => (x.id === v.id ? v : x)) }),
     remove: (id: string) => save({ views: store.views.filter((x) => x.id !== id), active: EX_STANDARD.id }),
@@ -131,7 +140,8 @@ export function ExchangePanel({ game, act }: { game: RailGameState; act: (a: Rai
   const held = exchangeWorth(game);
   const cost = Object.values(x.cost).reduce((s, c) => s + c, 0);
   const income = assetIncome(game);
-  const span = view.cols.length + 1;
+  const span = view.cols.length + 2;
+  const [lot, setLot] = useState(1);
   return (
     <section className="panel exchange">
       <h2>The Exchange<Help topic="exchange" /></h2>
@@ -139,6 +149,10 @@ export function ExchangePanel({ game, act }: { game: RailGameState; act: (a: Rai
         {held > 0 ? <>You hold {formatDollars(held)} here, <span className={held < cost ? 'down' : 'up'}>{signed(cost > 0 ? held / cost - 1 : 0)}</span> on what you paid{income > 0 ? `, paying ${formatDollars(income)} a year` : ''}. </> : ''}
         Commodities are priced every week, the rest at the month's end. Click a name to deal in it.
       </p>
+      <div className="lots" role="group" aria-label="Lots to a trade">
+        <span className="label">Lots a trade</span>
+        {EX_LOTS.map((n) => <button key={n} className={n === lot ? 'chip active' : 'chip'} onClick={() => setLot(n)}>{n}</button>)}
+      </div>
       <div className="view-bar" role="group" aria-label="Views of the Exchange">
         <span className="label">View</span>
         {[EX_STANDARD, ...views.views].map((v) => (
@@ -154,6 +168,7 @@ export function ExchangePanel({ game, act }: { game: RailGameState; act: (a: Rai
             <tr>
               <th scope="col">Name</th>
               {view.cols.map((id) => <th key={id} scope="col" className={id === 'chart' ? '' : 'num'} data-tip={col(id).tip}>{col(id).label}</th>)}
+              <th scope="col" className="trade-head">Trade</th>
             </tr>
           </thead>
           <tbody>
@@ -161,13 +176,14 @@ export function ExchangePanel({ game, act }: { game: RailGameState; act: (a: Rai
               <Fragment key={kind}>
                 <tr className="kind"><th scope="colgroup" colSpan={span}>{KIND_LABEL[kind]}</th></tr>
                 {INSTRUMENTS.filter((i) => i.kind === kind).map((i) => {
-                  const c: Ctx = { i, x, price: x.prices[i.id] ?? i.base, lots: x.held[i.id] ?? 0 };
+                  const c: Ctx = { i, x, price: x.prices[i.id] ?? i.base, lots: x.held[i.id] ?? 0, f: fundamentals(game, i) };
                   const isOpen = open === i.id;
                   return (
                     <Fragment key={i.id}>
                       <tr className={`${isOpen ? 'open' : ''}${c.lots > 0 ? ' held' : ''}`}>
                         <th scope="row"><button className="name" aria-expanded={isOpen} onClick={() => { setOpen(isOpen ? null : i.id); setLots(1); }}>{i.short}</button></th>
                         {view.cols.map((id) => <td key={id} className={`${id === 'chart' ? '' : 'num'} ${col(id).cls?.(c) ?? ''}`}>{col(id).show(c)}</td>)}
+                        <td className="trade"><TradeButtons game={game} act={act} i={i} lot={lot} /></td>
                       </tr>
                       {isOpen && <tr className="desk"><td colSpan={span}><Desk game={game} act={act} i={i} lots={lots} setLots={setLots} /></td></tr>}
                     </Fragment>
@@ -179,6 +195,29 @@ export function ExchangePanel({ game, act }: { game: RailGameState; act: (a: Rai
         </table>
       </div>
     </section>
+  );
+}
+
+const EX_LOTS = [1, 5, 10, 25, 100];
+
+/** Buy, sell, and sell all, as on the share list. */
+function TradeButtons({ game, act, i, lot }: { game: RailGameState; act: (a: RailAction) => void; i: Instrument; lot: number }) {
+  const mine = exchangeOf(game).held[i.id] ?? 0;
+  const sellN = Math.min(lot, mine);
+  const buyWhy = assetProblem(game, i.id, lot);
+  const lots = (n: number) => `${n} ${n === 1 ? 'lot' : 'lots'}`;
+  return (
+    <span className="icon-row">
+      <IconButton icon="buy" className="buy" disabled={!!buyWhy} label={`Buy ${lots(lot)} of ${i.short}`}
+        tip={buyWhy ?? `Buy ${lots(lot)} for about ${formatDollars(assetFill(game, i.id, lot) * lot * i.lot)}`}
+        onClick={() => act({ type: 'tradeAsset', id: i.id, lots: lot })} />
+      <IconButton icon="sell" className="sell" disabled={game.finished || mine === 0} label={`Sell ${lots(sellN || lot)} of ${i.short}`}
+        tip={mine ? `Sell ${lots(sellN)} for about ${formatDollars(assetFill(game, i.id, -sellN) * sellN * i.lot)}` : 'You hold none to sell'}
+        onClick={() => act({ type: 'tradeAsset', id: i.id, lots: -sellN })} />
+      <IconButton icon="sellAll" className="sell" disabled={game.finished || mine === 0} label={`Sell all ${i.short}`}
+        tip={mine ? `Sell all ${lots(mine)} for about ${formatDollars(assetFill(game, i.id, -mine) * mine * i.lot)}` : 'You hold none to sell'}
+        onClick={() => act({ type: 'tradeAsset', id: i.id, lots: -mine })} />
+    </span>
   );
 }
 
@@ -234,6 +273,7 @@ function Desk({ game, act, i, lots, setLots }: { game: RailGameState; act: (a: R
   const buyWhy = assetProblem(game, i.id, n);
   const sellWhy = assetProblem(game, i.id, -n);
   const gained = mine * i.lot * price - cost;
+  const f = fundamentals(game, i);
   return (
     <>
       <strong>{i.name}</strong>
@@ -248,6 +288,15 @@ function Desk({ game, act, i, lots, setLots }: { game: RailGameState; act: (a: R
           <span className={gained < 0 ? 'down' : 'up'}>{gained < 0 ? 'a loss' : 'a gain'} of {formatDollars(Math.abs(gained))}, {signed(cost > 0 ? gained / cost : 0)}</span>.
         </div>
       )}
+      <dl className="desk-facts small">
+        {f.revenue !== undefined && <div><dt>Revenue</dt><dd>{formatDollarsCompact(f.revenue)} a year</dd></div>}
+        {f.eps !== undefined && <div><dt>Earnings</dt><dd>${f.eps.toFixed(2)} a share</dd></div>}
+        {f.eps !== undefined && <div><dt>P/E</dt><dd>{f.pe ? f.pe.toFixed(1) : 'no earnings to speak of'}</dd></div>}
+        {f.debt !== undefined && <div><dt>Bonded debt</dt><dd>{f.debt ? formatDollarsCompact(f.debt) : 'None'}</dd></div>}
+        {f.cap !== undefined && <div><dt>Market value</dt><dd>{formatDollarsCompact(f.cap)}</dd></div>}
+        {i.income ? <div><dt>Yield</dt><dd>{((i.income / price) * 100).toFixed(1)}% at the price</dd></div> : null}
+        <div><dt>Dealt this month</dt><dd>{units(f.volume)} {i.unit === 'share' ? 'shares' : `× ${i.unit}`}</dd></div>
+      </dl>
       <div className="desk-chart"><Sparkline values={x.history[i.id] ?? []} width={300} height={44} label={`${i.short} price by month, two years`} /></div>
       <div className="desk-row">
         <label>Lots <input type="number" min={1} step={1} value={lots} onChange={(e) => setLots(Number(e.target.value))} /></label>

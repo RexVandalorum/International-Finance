@@ -93,7 +93,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
               <div className="baron-pick small">
                 <p>{chosen.blurb}</p>
                 <ul className="plain">
-                  {(BARON_TRAITS[chosen.id] ?? []).map((t) => <li key={t}><strong>{TRAITS[t].label}.</strong> {TRAITS[t].good} <span className="down">{TRAITS[t].bad}</span></li>)}
+                  {(BARON_TRAITS[chosen.id] ?? []).map((t) => <li key={t} className="pro-con"><strong>{TRAITS[t].label}</strong><span className="up">{TRAITS[t].good}</span><span className="down">{TRAITS[t].bad}</span></li>)}
                 </ul>
                 <p className="quiet">You take over his roads, his shares and his fortune. He no longer plays against you, and history need not go the way it did.</p>
               </div>
@@ -136,8 +136,8 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
               ))}
             </ul>
             <div className="baron-pick small">
-              <p>{BACKGROUNDS[background].money}</p>
-              <p>{BACKGROUNDS[background].edge} <span className="down">{BACKGROUNDS[background].catch}</span></p>
+              <p><strong>{BACKGROUNDS[background].money}</strong></p>
+              <p className="pro-con"><span className="up">{BACKGROUNDS[background].edge}</span><span className="down">{BACKGROUNDS[background].catch}</span></p>
               <p className="quiet">With you from the first month: {BACKGROUNDS[background].cast.replace(/^./, (c) => c.toLowerCase())}</p>
             </div>
             <p className="small">Pick up to {MAX_TRAITS} traits ({traits.length} chosen). Each gives something and costs something.</p>
@@ -146,7 +146,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
                 <li key={t}>
                   <label className="check small">
                     <input type="checkbox" checked={traits.includes(t)} disabled={!traits.includes(t) && traits.length >= MAX_TRAITS} onChange={() => toggle(t)} />
-                    <span><strong>{TRAITS[t].label}.</strong> {TRAITS[t].good} <span className="down">{TRAITS[t].bad}</span></span>
+                    <span className="pro-con"><strong>{TRAITS[t].label}</strong><span className="up">{TRAITS[t].good}</span><span className="down">{TRAITS[t].bad}</span></span>
                   </label>
                 </li>
               ))}
