@@ -57,7 +57,7 @@ export function blockHeld(c: CompanyState): number {
 /** Shares neither you nor an insider holds. */
 export function publicShares(state: RailGameState, id: string): number {
   const c = state.companies[id]!;
-  return Math.max(0, c.shares - blockHeld(c) - (state.holdings[id] ?? 0));
+  return Math.max(0, c.shares - blockHeld(c) - (state.holdings[id] ?? 0) - (state.shell && !state.shell.exposed ? state.shell.stock?.[id] ?? 0 : 0));
 }
 
 export function poorResults(c: CompanyState): boolean {

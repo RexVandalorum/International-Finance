@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { OrderForm } from './Orders';
 import { CharterModal } from './CharterModal';
 import { Help, IconButton } from './Icons';
 import { controllerName, publicShares } from '../../sim/rail/control';
@@ -332,7 +333,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover }: 
                   </tr>
                   {isOpen && (
                     <tr className="row-detail">
-                      <td colSpan={shown.length + 2}><RowSummary network={network} game={game} railroad={r} onOpen={() => onSelect({ kind: 'railroad', id: r.id })} /></td>
+                      <td colSpan={shown.length + 2}><RowSummary network={network} game={game} railroad={r} onOpen={() => onSelect({ kind: 'railroad', id: r.id })} /><OrderForm game={game} act={act} market="rail" asset={r.id} /></td>
                     </tr>
                   )}
                 </Fragment>

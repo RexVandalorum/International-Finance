@@ -24,7 +24,8 @@ import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { Sparkline } from '../Sparkline';
 import { baronColor, GAUGE_LABEL, type Selection } from './selection';
 import { BondLedger } from './BondLedger';
-import { SHELL_MARKUPS } from '../../sim/rail/building';
+import { termsFactor, type ContractTerms } from '../../sim/rail/building';
+import { termsAction } from './ContractTerms';
 import type { Drawer } from './alerts';
 import type { BuildTab } from './ConstructionMenu';
 
@@ -274,8 +275,7 @@ const kilo = (n: number) => (n >= 10_000 ? `${Math.round(n / 1000)}k` : Math.rou
 type RailTab = 'overview' | 'management' | 'finances' | 'cargo' | 'divisions' | 'upgrades' | 'infrastructure';
 
 /** Second tracks and steel for the stretches the line has. */
-export function LineUpgrades({ network, game, railroad, act, markup = '' }: { network: Network; game: RailGameState; railroad: string; act: (a: RailAction) => void; markup?: string }) {
-  const factor = markup ? SHELL_MARKUPS[markup]! : 1;
+export function LineUpgrades({ network, game, railroad, act, terms }: { network: Network; game: RailGameState; railroad: string; act: (a: RailAction) => void; terms?: ContractTerms }) {
   const rr = network.railroads.get(railroad)!;
   const city = (id: string) => network.cities.get(id)!.name;
   return (
@@ -288,7 +288,7 @@ export function LineUpgrades({ network, game, railroad, act, markup = '' }: { ne
           return (
             <li key={`${s.from}-${s.to}`}>
               <div><strong>{city(s.from)} to {city(s.to)}</strong><span className="quiet"> · {s.miles} miles, {s.double ? 'double' : 'single'}, {s.rail === 'steel' ? 'steel' : 'iron'}, </span><span className={segmentLoad(game.density, railroad, s) >= 1 ? 'down' : 'quiet'}>load {loadWord(segmentLoad(game.density, railroad, s))}</span></div>
-              <div className="pool-actions"><UpgradeButtons game={game} railroad={railroad} s={s} act={act} markup={markup} factor={factor} withCost /></div>
+              <div className="pool-actions"><UpgradeButtons game={game} railroad={railroad} s={s} act={act} terms={terms} withCost /></div>
             </li>
           );
         })}
@@ -298,7 +298,9 @@ export function LineUpgrades({ network, game, railroad, act, markup = '' }: { ne
 }
 
 /** The second-track and steel buttons for one division, each with its cost in the tooltip. */
-function UpgradeButtons({ game, railroad, s, act, markup = '', factor = 1, withCost = false }: { game: RailGameState; railroad: string; s: Segment; act: (a: RailAction) => void; markup?: string; factor?: number; withCost?: boolean }) {
+function UpgradeButtons({ game, railroad, s, act, terms, withCost = false }: { game: RailGameState; railroad: string; s: Segment; act: (a: RailAction) => void; terms?: ContractTerms; withCost?: boolean }) {
+  const factor = termsFactor(terms);
+  const how = terms ? termsAction(terms) : {};
   const kinds: Upgrade[] = ['double', 'steel'];
   return (
     <span className="icon-row">
@@ -307,13 +309,13 @@ function UpgradeButtons({ game, railroad, s, act, markup = '', factor = 1, withC
         if (done) return null;
         const problem = upgradeProblem(game, railroad, s.from, s.to, k);
         const going = !!problem && problem.includes('under way');
-        const cost = formatDollars(Math.round(upgradeQuote(game, railroad, s.from, s.to, k) * factor));
+        const cost = formatDollars(Math.round((upgradeQuote(game, railroad, s.from, s.to, k) * factor) / 1000) * 1000);
         const what = k === 'double' ? 'Lay a second track' : 'Relay with steel rails';
         const why = k === 'double' ? 'triples what the division carries' : 'lasts three times as long and cuts upkeep';
         return (
           <IconButton key={k} icon={k === 'double' ? 'double' : 'steel'} className={going ? 'under-way' : ''} disabled={!!problem} label={`${what}, ${cost}`}
             tip={going ? `${what}: under way` : problem ?? `${what}: ${cost}, ${why}`} text={withCost ? `${k === 'double' ? 'Second track' : 'Steel'} ${cost}` : undefined}
-            onClick={() => act({ type: 'upgrade', railroad, from: s.from, to: s.to, kind: k, ...(markup ? { markup } : {}) })} />
+            onClick={() => act({ type: 'upgrade', railroad, from: s.from, to: s.to, kind: k, ...how })} />
         );
       })}
     </span>

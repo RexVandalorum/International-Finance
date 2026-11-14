@@ -1113,3 +1113,48 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .broker-go button.primary { width: auto; margin: 0; }
 .broker-form .seg { display: inline-flex; gap: 4px; margin-right: 8px; }
 .broker-orders td, .broker-orders th { font-size: 0.82rem; }
+
+/* Batch 24: contracts, the construction company, orders and your broker */
+.contract.terms { grid-template-columns: 1fr; }
+.contract .contract-who { display: grid; gap: 6px; }
+.contract-who .road-pick, .contract.terms .road-pick { display: grid; gap: 3px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
+.contract-who select, .contract.terms select { font: inherit; font-size: 0.85rem; text-transform: none; letter-spacing: 0; padding: 4px; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 3px; min-width: 0; }
+.contract .mix-picker { margin: 4px 0; }
+.shell-block { border-top: 1px solid var(--rule); margin-top: 10px; padding-top: 6px; }
+.shell-block h3 { margin: 2px 0 4px; }
+.shell-officers > li { padding: 6px 0; border-bottom: 1px dotted var(--rule); }
+.officer-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.officer-acts { margin-left: auto; display: inline-flex; gap: 10px; }
+.shell-pool { margin: 6px 0 2px 10px; display: grid; gap: 8px; }
+.shell-pool button { margin-top: 3px; }
+.shell-holdings td.trade { white-space: nowrap; text-align: right; }
+.order-form { border-top: 1px dashed var(--rule); margin-top: 10px; padding-top: 8px; display: grid; gap: 6px; }
+.order-head { display: flex; align-items: center; gap: 4px; font-size: 0.9rem; }
+.order-grid { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 0.85rem; }
+.order-grid label { display: inline-flex; gap: 5px; align-items: center; }
+.order-grid select, .order-grid input[type=number] { font: inherit; font-size: 0.85rem; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 3px; padding: 2px 5px; }
+.order-grid input[type=number] { width: 6.5em; }
+.order-grid .seg { display: inline-flex; gap: 4px; }
+.order-go { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.order-go button { width: auto; margin: 0; white-space: nowrap; }
+.broker-houses { display: grid; gap: 6px; margin: 8px 0; }
+.broker-houses > li { border: 1px solid var(--rule); border-radius: 3px; padding: 6px 8px; }
+.broker-houses > li.picked { border-color: var(--ink); background: rgba(122, 31, 31, 0.05); }
+.broker-house { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; cursor: pointer; }
+.broker-house input { margin-top: 4px; }
+.broker-house .block { display: block; margin-top: 2px; }
+.broker-traits { margin: 4px 0 0; display: grid; gap: 2px; }
+.risk-slider { display: grid; gap: 3px; }
+.risk-slider input[type=range] { width: 100%; accent-color: var(--accent); }
+.risk-stops { display: grid; grid-template-columns: repeat(5, 1fr); font-size: 0.7rem; color: var(--ink-soft); text-align: center; }
+.risk-stops span:first-child { text-align: left; }
+.risk-stops span:last-child { text-align: right; }
+.risk-stops .on { color: var(--ink); font-weight: 600; }
+.risk-slider p { margin: 0; }
+.broker-mix { display: flex; margin: 6px 0 2px; }
+.broker-mix span { display: block; height: 100%; }
+.broker-mix .k-government { background: var(--up); }
+.broker-mix .k-corporate { background: var(--ink-soft); }
+.broker-mix .k-stock { background: var(--accent); }
+.broker-mix .k-commodity { background: #b8862b; }
+.broker-go button, .shell-pool button { width: auto; margin: 0; }

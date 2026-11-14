@@ -39,6 +39,7 @@ import { Biographies, GameMenu } from './GameMenu';
 import { TitleScreen } from './TitleScreen';
 import { ExchangePanel } from './ExchangePanel';
 import { BrokerPanel } from './BrokerPanel';
+import { StandingOrders } from './Orders';
 import { EndGame } from './EndGame';
 import { PersonalPanel } from './PersonalPanel';
 import { ResizeHandle, usePanelWidth } from './PanelResize';
@@ -630,8 +631,9 @@ function MarketsDrawer({ game, act, onTopic, topic }: { game: RailGameState; act
           ))}
         </div>
       </section>
-      <ExchangePanel game={game} act={act} />
       <BrokerPanel game={game} act={act} />
+      <ExchangePanel game={game} act={act} />
+      <StandingOrders game={game} act={act} />
     </>
   );
 }
