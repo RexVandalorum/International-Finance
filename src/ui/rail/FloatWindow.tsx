@@ -11,9 +11,9 @@ interface Place {
   min: boolean;
 }
 
-function load(): Place | null {
+function load(key: string): Place | null {
   try {
-    const p = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Place | null;
+    const p = JSON.parse(localStorage.getItem(key) ?? 'null') as Place | null;
     return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? { x: p.x, y: p.y, min: !!p.min } : null;
   } catch {
     return null;
@@ -23,11 +23,20 @@ function load(): Place | null {
 /** The last wake any window answered, so a new window knows whether it was asked for. */
 let seenWake = 0;
 
-export function FloatWindow({ title, onClose, children, wake = 0 }: { title: string; onClose: () => void; children: ReactNode; /** Changes whenever something asks to see the window, which unrolls it. */ wake?: number }) {
+export function FloatWindow({ title, onClose, children, wake = 0, storeKey, start }: {
+  title: string; onClose: () => void; children: ReactNode;
+  /** Changes whenever something asks to see the window, which unrolls it. */
+  wake?: number;
+  /** For a second kind of window: where it was left is kept apart from the road window's. */
+  storeKey?: string;
+  /** Where it first opens, if not at the right. */
+  start?: { x: number; y: number };
+}) {
+  const key = storeKey ? `${KEY}:${storeKey}` : KEY;
   const box = useRef<HTMLElement>(null);
   // A window opened by a click on a name opens unrolled, however the last one was left.
   const [place, setPlace] = useState<Place>(() => {
-    const p = load() ?? { x: -1, y: 12, min: false };
+    const p = load(key) ?? { x: start?.x ?? -1, y: start?.y ?? 12, min: false };
     return wake !== seenWake ? { ...p, min: false } : p;
   });
   const drag = useRef<{ dx: number; dy: number } | null>(null);
@@ -58,7 +67,7 @@ export function FloatWindow({ title, onClose, children, wake = 0 }: { title: str
   }, [wake]);
   useEffect(() => {
     try {
-      localStorage.setItem(KEY, JSON.stringify(place));
+      localStorage.setItem(key, JSON.stringify(place));
     } catch {
       // Only a convenience.
     }
@@ -80,7 +89,7 @@ export function FloatWindow({ title, onClose, children, wake = 0 }: { title: str
   };
 
   return (
-    <aside ref={box} className={`float-window${place.min ? ' minimized' : ''}`} aria-label={title} style={{ ...(place.x < 0 ? { right: 12 } : { left: place.x }), top: place.y, maxHeight: `calc(100% - ${place.y + 8}px)` }}>
+    <aside ref={box} className={`float-window${storeKey ? ` float-${storeKey}` : ''}${place.min ? ' minimized' : ''}`} aria-label={title} style={{ ...(place.x < 0 ? { right: 12 } : { left: place.x }), top: place.y, maxHeight: `calc(100% - ${place.y + 8}px)` }}>
       <div className="float-bar" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDoubleClick={() => setPlace((p) => ({ ...p, min: !p.min }))}>
         <span className="float-title">{title}</span>
         <button type="button" aria-label={place.min ? 'Restore the window' : 'Minimize the window'} data-tip={place.min ? 'Restore' : 'Minimize'} onClick={() => setPlace((p) => ({ ...p, min: !p.min }))}>{place.min ? '▢' : '–'}</button>

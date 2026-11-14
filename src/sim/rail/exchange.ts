@@ -1,3 +1,4 @@
+import { harvestPriceFactor } from './economy';
 import { fairPrice, recordDeal, type RailGameState, type RailNews } from './railGame';
 
 // The wider market: what a man on Wall Street could buy besides railroad
@@ -13,7 +14,9 @@ import { fairPrice, recordDeal, type RailGameState, type RailNews } from './rail
 // greenbacks from the war premium to resumption in 1879, cotton and oil from
 // their war prices down, wheat with the harvests. They want checking.
 
-export type AssetKind = 'government' | 'stock' | 'commodity';
+export type AssetKind = 'government' | 'corporate' | 'stock' | 'commodity';
+/** What a commodity is: grown, dug, or drawn from the ground. */
+export type Sector = 'agriculture' | 'metals' | 'energy';
 
 export interface Instrument {
   id: string;
@@ -41,6 +44,12 @@ export interface Instrument {
   /** Lots that move the price one per cent. */
   depth: number;
   blurb: string;
+  /** For a commodity, the pit it trades in. */
+  sector?: Sector;
+  /** The year, by the scenario's clock, it was first dealt in. */
+  from?: number;
+  /** The year, by the scenario's clock, it stopped paying: a default. */
+  defaults?: number;
   /** A company's books, for the stocks: shares out, earnings a share and bonded debt when the scenario opens, and its margin on revenue. */
   books?: { shares: number; eps: number; debt: number; margin: number };
 }
@@ -50,6 +59,17 @@ export const INSTRUMENTS: Instrument[] = [
   { id: 'us-1040', name: 'United States 5% Ten-Forties', short: 'US 10-40s', kind: 'government', unit: '$100 bond', lot: 10, base: 97, path: [[1865, 97], [1869, 106], [1873, 110], [1880, 108]], income: 5, vol: 0.008, market: 0.1, depth: 3000, blurb: 'A longer loan at a lower rate, redeemable after ten years.' },
   { id: 'consols', name: 'British 3% Consols', short: 'Consols', kind: 'government', unit: '£100 stock, in dollars', lot: 10, base: 440, path: [[1865, 440], [1870, 455], [1875, 460], [1880, 480]], income: 14.6, vol: 0.006, depth: 6000, blurb: 'The debt of England, bought through London. It moves little and pays without fail.' },
   { id: 'virginia', name: 'Virginia State 6% Bonds', short: 'Virginia 6s', kind: 'government', unit: '$100 bond', lot: 10, base: 48, path: [[1865, 48], [1868, 56], [1871, 64], [1874, 40], [1880, 32]], income: 3, vol: 0.035, market: 0.3, depth: 600, blurb: 'The debt of a beaten state, paid when it can be. Cheap, and deserves to be.' },
+  { id: 'us-81', name: 'United States 6% Bonds of 1881', short: 'US 6s of 1881', kind: 'government', unit: '$100 bond', lot: 10, base: 106, path: [[1865, 106], [1869, 117], [1873, 117], [1877, 112], [1880, 104]], income: 6, vol: 0.008, market: 0.1, depth: 3000, blurb: 'The war loans of 1861 and 1863, due in 1881. A favourite of trustees and savings banks.' },
+  { id: 'missouri', name: 'Missouri State 6% Bonds', short: 'Missouri 6s', kind: 'government', unit: '$100 bond', lot: 10, base: 70, path: [[1865, 70], [1868, 90], [1873, 95], [1877, 102], [1880, 105]], income: 6, vol: 0.02, market: 0.2, depth: 700, blurb: 'A border state that kept paying through the war, and is trusted for it.' },
+  { id: 'tennessee', name: 'Tennessee State 6% Bonds', short: 'Tennessee 6s', kind: 'government', unit: '$100 bond', lot: 10, base: 72, path: [[1865, 72], [1868, 66], [1870, 60], [1873, 76], [1875, 45], [1880, 35]], income: 3, vol: 0.04, market: 0.3, depth: 500, blurb: 'Sold to build railroads the state now cannot pay for. The coupons come late, and then not at all.', defaults: 1875 },
+  { id: 'georgia', name: 'Georgia State 7% Bonds', short: 'Georgia 7s', kind: 'government', unit: '$100 bond', lot: 10, base: 78, path: [[1865, 78], [1868, 88], [1872, 85], [1876, 102], [1880, 108]], income: 7, vol: 0.025, market: 0.2, depth: 500, blurb: 'The state repudiates the carpetbag issues and pays these. Knowing which is which is the trade.' },
+
+  { id: 'cp-6', name: 'Central Pacific 6% First Mortgage Gold Bonds', short: 'Central Pac. 6s', kind: 'corporate', unit: '$100 bond', lot: 10, base: 92, path: [[1865, 92], [1869, 98], [1873, 95], [1876, 106], [1880, 113]], income: 6, vol: 0.015, market: 0.3, depth: 800, blurb: 'Secured on the line over the Sierra. The four Sacramento merchants who own it pay in gold.' },
+  { id: 'up-6', name: 'Union Pacific 6% First Mortgage Bonds', short: 'Union Pac. 6s', kind: 'corporate', unit: '$100 bond', lot: 10, base: 95, from: 1867, path: [[1867, 95], [1869, 86], [1872, 90], [1874, 95], [1877, 105], [1880, 113]], income: 6, vol: 0.02, market: 0.4, depth: 700, blurb: 'Ahead of the government\'s own loan on the Pacific road. The Crédit Mobilier scandal shakes them; the line holds.' },
+  { id: 'np-73', name: 'Northern Pacific 7-3/10% Gold Bonds', short: 'Northern Pac. 7.3s', kind: 'corporate', unit: '$100 bond', lot: 10, base: 100, from: 1870, path: [[1870, 100], [1872, 98], [1873.6, 92], [1873.8, 50], [1874, 15], [1876, 12], [1878, 25], [1880, 30]], income: 7.3, vol: 0.03, market: 0.6, depth: 500, blurb: 'Jay Cooke\'s great issue, sold to clerks and parsons by the thousand. A road from Lake Superior to Puget Sound, mostly on paper.', defaults: 1874 },
+  { id: 'mkt-7', name: 'Missouri, Kansas & Texas 7% Gold Bonds', short: 'Katy 7s', kind: 'corporate', unit: '$100 bond', lot: 10, base: 85, from: 1871, path: [[1871, 85], [1873, 70], [1874, 40], [1876, 35], [1878, 45], [1880, 70]], income: 7, vol: 0.04, market: 0.6, depth: 300, blurb: 'Sold in Holland and New England on a road racing for the Indian Territory. It stops paying in the panic.', defaults: 1874.5 },
+  { id: 'ac-8', name: 'Alabama & Chattanooga 8% Endorsed Bonds', short: 'Ala. & Chatt. 8s', kind: 'corporate', unit: '$100 bond', lot: 10, base: 90, from: 1869, path: [[1869, 90], [1870, 85], [1871, 50], [1872, 25], [1875, 15], [1880, 10]], income: 8, vol: 0.05, market: 0.4, depth: 200, blurb: 'Endorsed by the State of Alabama, which is to say by the men the road bought in Montgomery.', defaults: 1871.5 },
+  { id: 'wu-7', name: 'Western Union 7% Bonds', short: 'W. Union 7s', kind: 'corporate', unit: '$100 bond', lot: 10, base: 95, path: [[1865, 95], [1870, 100], [1875, 105], [1880, 112]], income: 7, vol: 0.012, market: 0.3, depth: 400, blurb: 'The telegraph company\'s own debt, paid as regularly as its wires carry the prices.' },
 
   { id: 'western-union', name: 'Western Union Telegraph', short: 'Western Union', kind: 'stock', unit: 'share', lot: 100, base: 62, drift: 0.035, income: 4, vol: 0.045, market: 0.9, trade: 0.4, depth: 300, blurb: 'The wires, nearly all of them after 1866. A favourite of the bears, and later of Mr. Gould.', books: { shares: 410_000, eps: 5.6, debt: 3_500_000, margin: 0.3 } },
   { id: 'pacific-mail', name: 'Pacific Mail Steamship', short: 'Pacific Mail', kind: 'stock', unit: 'share', lot: 100, base: 190, path: [[1865, 190], [1867, 140], [1869, 85], [1872, 70], [1875, 38], [1880, 45]], income: 5, vol: 0.075, market: 1.1, trade: 0.5, depth: 200, blurb: 'Steamers to Panama and on to San Francisco and the East. The Pacific railroad is coming for its trade.', books: { shares: 200_000, eps: 9, debt: 0, margin: 0.18 } },
@@ -58,16 +78,49 @@ export const INSTRUMENTS: Instrument[] = [
   { id: 'canton', name: 'Canton Company of Baltimore', short: 'Canton', kind: 'stock', unit: 'share', lot: 100, base: 42, drift: 0.02, income: 0, vol: 0.07, market: 1.2, trade: 0.3, depth: 100, blurb: 'Wharves and vacant lots in Baltimore. It has never paid a dividend and is traded for nothing else.', books: { shares: 50_000, eps: 0.6, debt: 400_000, margin: 0.4 } },
   { id: 'quicksilver', name: 'Quicksilver Mining', short: 'Quicksilver', kind: 'stock', unit: 'share', lot: 100, base: 52, path: [[1865, 52], [1868, 25], [1872, 40], [1876, 18], [1880, 14]], income: 0, vol: 0.09, market: 1, depth: 90, blurb: 'The New Almaden mine in California. A lawsuit with a mine attached.', books: { shares: 100_000, eps: 1.2, debt: 1_000_000, margin: 0.2 } },
   { id: 'bank-commerce', name: 'National Bank of Commerce', short: 'Bank of Commerce', kind: 'stock', unit: 'share', lot: 100, base: 108, drift: 0.015, income: 8, vol: 0.02, market: 0.4, trade: 0.3, depth: 80, blurb: 'The largest bank in New York. Dull, and meant to be.', books: { shares: 100_000, eps: 11, debt: 0, margin: 0.45 } },
+  { id: 'union-pacific', name: 'Union Pacific Railroad', short: 'Union Pacific', kind: 'stock', unit: 'share', lot: 100, base: 40, from: 1869, path: [[1869, 40], [1870, 30], [1872, 35], [1873, 25], [1875, 75], [1877, 65], [1879, 80], [1880, 90]], income: 2, vol: 0.07, market: 1.1, trade: 0.5, depth: 250, blurb: 'The eastern half of the Pacific road, off the map to the west. Mr. Gould buys in when it is cheap.', books: { shares: 367_000, eps: 3, debt: 54_000_000, margin: 0.4 } },
+  { id: 'wells-fargo', name: 'Wells, Fargo and Company', short: 'Wells Fargo', kind: 'stock', unit: 'share', lot: 100, base: 95, path: [[1865, 95], [1868, 70], [1870, 30], [1873, 80], [1877, 90], [1880, 110]], income: 6, vol: 0.06, market: 0.8, trade: 0.4, depth: 120, blurb: 'Express and banking for the gold country. The Central Pacific\'s own express company nearly breaks it in 1869.', books: { shares: 50_000, eps: 9, debt: 0, margin: 0.2 } },
+  { id: 'us-express', name: 'United States Express', short: 'U.S. Express', kind: 'stock', unit: 'share', lot: 100, base: 70, path: [[1865, 70], [1870, 45], [1875, 50], [1880, 55]], income: 4, vol: 0.035, market: 0.6, trade: 0.5, depth: 100, blurb: 'The Erie\'s express, and the Erie\'s fortunes with it.', books: { shares: 70_000, eps: 5.5, debt: 0, margin: 0.18 } },
+  { id: 'pullman', name: 'Pullman\'s Palace Car Company', short: 'Pullman', kind: 'stock', unit: 'share', lot: 100, base: 100, from: 1867, path: [[1867, 100], [1870, 110], [1873, 120], [1877, 105], [1880, 130]], income: 8, vol: 0.03, market: 0.6, trade: 0.5, depth: 80, blurb: 'Sleeping cars, leased to the roads by the night. Mr. Pullman owns the cars and the roads rent the comfort.', books: { shares: 50_000, eps: 12, debt: 0, margin: 0.35 } },
+  { id: 'consolidation-coal', name: 'Consolidation Coal of Maryland', short: 'Consolidation Coal', kind: 'stock', unit: 'share', lot: 100, base: 60, path: [[1865, 60], [1868, 40], [1872, 50], [1876, 30], [1880, 32]], income: 3, vol: 0.05, market: 0.8, trade: 0.8, depth: 90, blurb: 'Cumberland coal for the Baltimore and Ohio\'s engines and the steamers at Baltimore.', books: { shares: 100_000, eps: 3, debt: 2_000_000, margin: 0.2 } },
+  { id: 'mariposa', name: 'Mariposa Land and Mining', short: 'Mariposa', kind: 'stock', unit: 'share', lot: 100, base: 18, path: [[1865, 18], [1867, 10], [1870, 6], [1875, 3], [1880, 2]], income: 0, vol: 0.12, market: 1.2, depth: 150, blurb: 'Frémont\'s California estate and its gold mines, floated in New York on great promises. The mines do not keep them.', books: { shares: 100_000, eps: 0.1, debt: 1_000_000, margin: 0.1 } },
 
-  { id: 'gold', name: 'Gold, in the Gold Room', short: 'Gold', kind: 'commodity', unit: '$100 in gold coin', lot: 100, base: 200, path: [[1865, 200], [1866, 141], [1867, 138], [1869, 133], [1871, 112], [1873, 114], [1876, 111], [1878, 101], [1879, 100], [1880, 100]], vol: 0.03, depth: 800, blurb: 'What a hundred dollars in coin costs in greenbacks. It rises on every Union doubt and falls as the country nears paying its notes in specie.' },
-  { id: 'wheat', name: 'Wheat, No. 2 spring at Chicago', short: 'Wheat', kind: 'commodity', unit: 'bushel', lot: 5000, base: 1.4, path: [[1865, 1.4], [1867, 2.0], [1869, 1.05], [1872, 1.2], [1874, 0.95], [1877, 1.25], [1880, 1.0]], vol: 0.06, trade: 0.3, depth: 250, blurb: 'The staple of the western roads. It follows the harvest here and the hunger of Europe.' },
-  { id: 'cotton', name: 'Cotton, middling uplands', short: 'Cotton', kind: 'commodity', unit: 'pound', lot: 50000, base: 0.68, path: [[1865, 0.68], [1866, 0.43], [1868, 0.25], [1870, 0.22], [1873, 0.18], [1876, 0.12], [1880, 0.115]], vol: 0.05, trade: 0.4, depth: 150, blurb: 'A hundred bales to the lot. The war price is going, and the South is planting again.' },
-  { id: 'petroleum', name: 'Petroleum, crude at the wells', short: 'Petroleum', kind: 'commodity', unit: 'barrel', lot: 1000, base: 6.5, path: [[1865, 6.5], [1867, 2.4], [1869, 5.6], [1871, 4.3], [1873, 1.8], [1876, 2.5], [1878, 1.2], [1880, 0.95]], vol: 0.1, trade: 0.3, depth: 120, blurb: 'Oil Creek, in Pennsylvania. Every new field breaks the price, and one Cleveland refiner is buying the rest.' },
-  { id: 'pork', name: 'Mess pork at Chicago', short: 'Pork', kind: 'commodity', unit: 'barrel', lot: 250, base: 30, path: [[1865, 30], [1867, 21], [1870, 26], [1873, 15], [1876, 19], [1879, 10], [1880, 13]], vol: 0.06, trade: 0.4, depth: 200, blurb: 'The packers\' staple and the favourite of the corner-makers in the provision pit.' },
+  { id: 'gold', name: 'Gold, in the Gold Room', short: 'Gold', kind: 'commodity', sector: 'metals', unit: '$100 in gold coin', lot: 100, base: 200, path: [[1865, 200], [1866, 141], [1867, 138], [1869, 133], [1871, 112], [1873, 114], [1876, 111], [1878, 101], [1879, 100], [1880, 100]], vol: 0.03, depth: 800, blurb: 'What a hundred dollars in coin costs in greenbacks. It rises on every Union doubt and falls as the country nears paying its notes in specie.' },
+  { id: 'wheat', name: 'Wheat, No. 2 spring at Chicago', short: 'Wheat', kind: 'commodity', sector: 'agriculture', unit: 'bushel', lot: 5000, base: 1.4, path: [[1865, 1.4], [1867, 2.0], [1869, 1.05], [1872, 1.2], [1874, 0.95], [1877, 1.25], [1880, 1.0]], vol: 0.06, trade: 0.3, depth: 250, blurb: 'The staple of the western roads. It follows the harvest here and the hunger of Europe.' },
+  { id: 'cotton', name: 'Cotton, middling uplands', short: 'Cotton', kind: 'commodity', sector: 'agriculture', unit: 'pound', lot: 50000, base: 0.68, path: [[1865, 0.68], [1866, 0.43], [1868, 0.25], [1870, 0.22], [1873, 0.18], [1876, 0.12], [1880, 0.115]], vol: 0.05, trade: 0.4, depth: 150, blurb: 'A hundred bales to the lot. The war price is going, and the South is planting again.' },
+  { id: 'petroleum', name: 'Petroleum, crude at the wells', short: 'Petroleum', kind: 'commodity', sector: 'energy', unit: 'barrel', lot: 1000, base: 6.5, path: [[1865, 6.5], [1867, 2.4], [1869, 5.6], [1871, 4.3], [1873, 1.8], [1876, 2.5], [1878, 1.2], [1880, 0.95]], vol: 0.1, trade: 0.3, depth: 120, blurb: 'Oil Creek, in Pennsylvania. Every new field breaks the price, and one Cleveland refiner is buying the rest.' },
+  { id: 'pork', name: 'Mess pork at Chicago', short: 'Pork', kind: 'commodity', sector: 'agriculture', unit: 'barrel', lot: 250, base: 30, path: [[1865, 30], [1867, 21], [1870, 26], [1873, 15], [1876, 19], [1879, 10], [1880, 13]], vol: 0.06, trade: 0.4, depth: 200, blurb: 'The packers\' staple and the favourite of the corner-makers in the provision pit.' },
+  { id: 'corn', name: 'Corn, No. 2 mixed at Chicago', short: 'Corn', kind: 'commodity', sector: 'agriculture', unit: 'bushel', lot: 5000, base: 0.85, path: [[1865, 0.85], [1867, 1.0], [1869, 0.7], [1872, 0.35], [1874, 0.6], [1876, 0.45], [1878, 0.35], [1880, 0.38]], vol: 0.07, trade: 0.3, depth: 300, blurb: 'Fed to hogs, shipped to Liverpool, burned for fuel in the bad years on the prairie. The biggest crop in the country.' },
+  { id: 'oats', name: 'Oats, No. 2 at Chicago', short: 'Oats', kind: 'commodity', sector: 'agriculture', unit: 'bushel', lot: 5000, base: 0.5, path: [[1865, 0.5], [1867, 0.6], [1870, 0.4], [1872, 0.25], [1874, 0.45], [1877, 0.3], [1880, 0.3]], vol: 0.06, trade: 0.2, depth: 150, blurb: 'Feed for the horses that still pull every cart in every city.' },
+  { id: 'coffee', name: 'Coffee, Rio fair at New York', short: 'Coffee', kind: 'commodity', sector: 'agriculture', unit: 'pound', lot: 25000, base: 0.24, path: [[1865, 0.24], [1870, 0.15], [1873, 0.22], [1874, 0.24], [1877, 0.2], [1880, 0.15]], vol: 0.05, trade: 0.3, depth: 150, blurb: 'Imported from Brazil by the shipload. Every cargo that comes in early breaks the price.' },
+  { id: 'sugar', name: 'Sugar, fair refining at New York', short: 'Sugar', kind: 'commodity', sector: 'agriculture', unit: 'pound', lot: 50000, base: 0.12, path: [[1865, 0.12], [1870, 0.1], [1875, 0.08], [1880, 0.075]], vol: 0.04, trade: 0.3, depth: 200, blurb: 'Raw sugar from Cuba and Louisiana, for the refiners of Brooklyn.' },
+  { id: 'copper', name: 'Copper, Lake Superior ingot', short: 'Copper', kind: 'commodity', sector: 'metals', unit: 'pound', lot: 10000, base: 0.35, path: [[1865, 0.35], [1867, 0.25], [1870, 0.21], [1872, 0.35], [1873, 0.27], [1876, 0.22], [1878, 0.16], [1880, 0.2]], vol: 0.05, trade: 0.5, depth: 120, blurb: 'From the Calumet and Hecla and the Michigan peninsula. Wire for the telegraph and sheathing for ships.' },
+  { id: 'pig-iron', name: 'Pig iron, No. 1 foundry at Philadelphia', short: 'Pig iron', kind: 'commodity', sector: 'metals', unit: 'ton', lot: 100, base: 46, path: [[1865, 46], [1866, 46], [1868, 39], [1870, 33], [1872, 48], [1873, 42], [1876, 22], [1878, 17], [1880, 28]], vol: 0.05, trade: 0.8, depth: 150, blurb: 'The furnaces of the Lehigh and the Schuylkill. It rises when the roads are building and falls when they stop.' },
 ];
 
-export const KIND_LABEL: Record<AssetKind, string> = { government: 'Government bonds', stock: 'Other stocks', commodity: 'Commodities' };
-export const KIND_ORDER: AssetKind[] = ['government', 'stock', 'commodity'];
+export const KIND_LABEL: Record<AssetKind, string> = { government: 'Government bonds', corporate: 'Corporate bonds', stock: 'Other stocks', commodity: 'Commodities' };
+export const KIND_ORDER: AssetKind[] = ['government', 'corporate', 'stock', 'commodity'];
+export const SECTOR_LABEL: Record<Sector, string> = { agriculture: 'Agriculture', metals: 'Metals', energy: 'Energy' };
+
+/** The Exchange's groups, as the list shows them: each kind, with the commodity pits by sector. */
+export const GROUPS: { id: string; label: string; has: (i: Instrument) => boolean }[] = [
+  { id: 'government', label: KIND_LABEL.government, has: (i) => i.kind === 'government' },
+  { id: 'corporate', label: KIND_LABEL.corporate, has: (i) => i.kind === 'corporate' },
+  { id: 'stock', label: KIND_LABEL.stock, has: (i) => i.kind === 'stock' },
+  { id: 'agriculture', label: 'Commodities: agriculture', has: (i) => i.sector === 'agriculture' },
+  { id: 'metals', label: 'Commodities: metals', has: (i) => i.sector === 'metals' },
+  { id: 'energy', label: 'Commodities: energy', has: (i) => i.sector === 'energy' },
+];
+
+/** Whether an instrument is dealt in yet, by the scenario's own clock. */
+export function listed(state: RailGameState, i: Instrument): boolean {
+  return i.from === undefined || clockYear(state) >= i.from;
+}
+
+/** Whether it has stopped paying its coupons or dividends. */
+export function defaulted(state: RailGameState, i: Instrument): boolean {
+  return i.defaults !== undefined && clockYear(state) >= i.defaults;
+}
 
 export interface Exchange {
   prices: Record<string, number>;
@@ -112,12 +165,13 @@ export function trueValue(state: RailGameState, i: Instrument): number {
       v = v0 + ((v1 - v0) * (y - y0)) / (y1 - y0);
     }
   } else if (i.drift) v = i.base * (1 + i.drift) ** Math.max(0, y - 1865);
-  return v * (1 + (i.market ?? 0) * (state.market - 1)) * (1 + (i.trade ?? 0) * (state.economy - 1));
+  // A big harvest cheapens the crop, a short one dears it.
+  return v * (1 + (i.market ?? 0) * (state.market - 1)) * (1 + (i.trade ?? 0) * (state.economy - 1)) * harvestPriceFactor(state, i.id);
 }
 
 /** A number near a standard normal, fixed for this game, month and instrument, so the railroads' own dice are not disturbed. */
-function chance(state: RailGameState, id: string, week = 0): number {
-  let h = (state.seed ^ ((state.year * 12 + state.month) * 2654435761) ^ (week * 40503)) >>> 0;
+function chance(state: RailGameState, id: string, week = 0, ym = state.year * 12 + state.month): number {
+  let h = (state.seed ^ (ym * 2654435761) ^ (week * 40503)) >>> 0;
   for (let k = 0; k < id.length; k++) h = Math.imul(h ^ id.charCodeAt(k), 16777619) >>> 0;
   let sum = 0;
   for (let k = 0; k < 4; k++) {
@@ -169,6 +223,7 @@ export function assetProblem(state: RailGameState, id: string, lots: number): st
   const i = instrument(id);
   if (!i) return 'Nothing of that name is dealt in.';
   if (!Number.isInteger(lots) || lots === 0) return 'Name a number of lots.';
+  if (lots > 0 && !listed(state, i)) return 'Not yet issued.';
   const x = exchangeOf(state);
   if (lots < 0 && (x.held[id] ?? 0) < -lots) return 'You do not hold so many.';
   if (Math.abs(lots) > i.depth * 20) return 'The market will not take so much at once.';
@@ -207,7 +262,10 @@ export function quote(i: Instrument, price: number): string {
 export function assetIncome(state: RailGameState): number {
   const x = state.exchange;
   if (!x) return 0;
-  return Object.entries(x.held).reduce((s, [id, lots]) => s + lots * (instrument(id)?.lot ?? 0) * (instrument(id)?.income ?? 0), 0);
+  return Object.entries(x.held).reduce((s, [id, lots]) => {
+    const i = instrument(id);
+    return !i || defaulted(state, i) ? s : s + lots * i.lot * (i.income ?? 0);
+  }, 0);
 }
 
 /** Dated shocks, when history is on its own calendar. */
@@ -291,14 +349,20 @@ export interface Fundamentals {
   volume: number;
 }
 
+/** Units dealt on the Street in a month, this one or some months back: a few times the depth, more when the price moves. */
+export function volumeAt(state: RailGameState, i: Instrument, back: number): number {
+  const h = exchangeOf(state).history[i.id] ?? [];
+  const at = h.length - 1 - back;
+  const price = h[at] ?? exchangeOf(state).prices[i.id] ?? i.base;
+  const prev = h[at - 1] ?? price;
+  const change = prev > 0 ? Math.abs(price / prev - 1) : 0;
+  return Math.round(i.depth * i.lot * 4 * (1 + change * 15) * Math.exp(0.25 * chance(state, `vol-${i.id}`, 0, state.year * 12 + state.month - back)));
+}
+
 export function fundamentals(state: RailGameState, i: Instrument): Fundamentals {
   const x = exchangeOf(state);
   const price = x.prices[i.id] ?? i.base;
-  const h = x.history[i.id] ?? [];
-  const prev = h.length > 1 ? h[h.length - 2]! : price;
-  const change = prev > 0 ? Math.abs(price / prev - 1) : 0;
-  // A month's dealing runs to a few times the depth, and more when the price is moving.
-  const volume = Math.round(i.depth * i.lot * 4 * (1 + change * 15) * Math.exp(0.25 * chance(state, `vol-${i.id}`)));
+  const volume = volumeAt(state, i, 0);
   if (!i.books) return { volume };
   // Earnings follow what the company is worth.
   const eps = i.books.eps * (trueValue(state, i) / i.base);
@@ -309,7 +373,7 @@ export function fundamentals(state: RailGameState, i: Instrument): Fundamentals 
 /** What one lot is, in words. */
 export function lotWords(i: Instrument): string {
   const n = i.lot.toLocaleString('en-US');
-  if (i.kind === 'government') return `${n} bonds`;
+  if (i.kind === 'government' || i.kind === 'corporate') return `${n} bonds`;
   if (i.id === 'gold') return `$${(i.lot * 100).toLocaleString('en-US')} in coin`;
   return `${n} ${i.unit}s`;
 }
