@@ -59,7 +59,8 @@ function SandboxSetup({ scenarios, scenarioId, setScenarioId, rules, setRules, h
   const span = scenario.endYear - scenario.startYear;
   const moved = calendar !== scenario.startYear;
   const set = (patch: Partial<SandboxOptions>) => setRules({ ...rules, ...patch });
-  const ends = rules.endYear === null ? 'never' : String((rules.endYear ?? calendar + span) - calendar);
+  const arrive = calendar + head;
+  const ends = rules.endYear === null ? 'never' : String((rules.endYear ?? arrive + span) - arrive);
   return (
     <div className="sandbox-setup">
       <label className="desk-row"><span>The map</span>
@@ -70,7 +71,7 @@ function SandboxSetup({ scenarios, scenarioId, setScenarioId, rules, setRules, h
       <label className="desk-row"><span>Opens in</span>
         <span className="range-row">
           <input type="range" min={CALENDAR_FIRST} max={CALENDAR_LAST} step={1} value={calendar} aria-label="The year the game opens"
-            onChange={(e) => set({ calendar: Number(e.target.value), endYear: rules.endYear === null ? null : Number(e.target.value) + (ends === 'never' ? span : Number(ends)), ...(Number(e.target.value) !== scenario.startYear ? { history: false } : {}) })} />
+            onChange={(e) => set({ calendar: Number(e.target.value), endYear: rules.endYear === null ? null : Number(e.target.value) + head + (ends === 'never' ? span : Number(ends)), ...(Number(e.target.value) !== scenario.startYear ? { history: false } : {}) })} />
           <strong>January {calendar}</strong>
         </span>
       </label>
@@ -82,8 +83,8 @@ function SandboxSetup({ scenarios, scenarioId, setScenarioId, rules, setRules, h
       </label>
       <label className="desk-row"><span>Railroads</span>
         <span className="range-row">
-          <input type="range" min={2} max={scenario.railroads.length} step={1} value={rules.roads ?? scenario.railroads.length} aria-label="Number of railroads at the start" onChange={(e) => set({ roads: Number(e.target.value) })} />
-          <strong>{(rules.roads ?? scenario.railroads.length) === scenario.railroads.length ? `All ${scenario.railroads.length}` : `The ${rules.roads} longest`}</strong>
+          <input type="range" min={0} max={scenario.railroads.length} step={1} value={rules.roads ?? scenario.railroads.length} aria-label="Number of railroads at the start" onChange={(e) => set({ roads: Number(e.target.value) })} />
+          <strong>{(rules.roads ?? scenario.railroads.length) === scenario.railroads.length ? `All ${scenario.railroads.length}` : rules.roads === 0 ? 'None: an empty map' : rules.roads === 1 ? 'The longest' : `The ${rules.roads} longest`}</strong>
         </span>
       </label>
       <label className="desk-row"><span>Business</span>
@@ -103,7 +104,7 @@ function SandboxSetup({ scenarios, scenarioId, setScenarioId, rules, setRules, h
         </select>
       </label>
       <label className="desk-row"><span>Head start</span>
-        <select value={head} onChange={(e) => setHead(Number(e.target.value))}>
+        <select value={head} onChange={(e) => { const n = Number(e.target.value); setHead(n); if (typeof rules.endYear === 'number') set({ endYear: rules.endYear + n - head }); }}>
           {LATE_STARTS.map((n) => <option key={n} value={n}>{n ? `The barons play ${n} years before you arrive` : 'None: you start with the barons'}</option>)}
         </select>
       </label>
@@ -114,8 +115,8 @@ function SandboxSetup({ scenarios, scenarioId, setScenarioId, rules, setRules, h
         </select>
       </label>
       <label className="desk-row"><span>Play for</span>
-        <select value={ends} onChange={(e) => set({ endYear: e.target.value === 'never' ? null : calendar + Number(e.target.value) })}>
-          {[span, span + 10, span + 20, 50].map((n) => <option key={n} value={n}>{n} years, to December {calendar + n}</option>)}
+        <select value={ends} onChange={(e) => set({ endYear: e.target.value === 'never' ? null : arrive + Number(e.target.value) })}>
+          {[span, span + 10, span + 20, 50].map((n) => <option key={n} value={n}>{n} years from your arrival, to December {arrive + n}</option>)}
           <option value="never">No end</option>
         </select>
       </label>
@@ -142,7 +143,8 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, o
   const [page, setPage] = useState<TitlePage>(start);
   const [scenarioId, setScenarioId] = useState(scenarios[0]!.id);
   const [sandbox, setSandbox] = useState(false);
-  const [rules, setRules] = useState<SandboxOptions>({});
+  // A sandbox opens on an empty map unless you ask for the roads.
+  const [rules, setRules] = useState<SandboxOptions>({ roads: 0 });
   const [head, setHead] = useState(0);
   const [note, setNote] = useState('');
   const file = useRef<HTMLInputElement>(null);
@@ -150,7 +152,9 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, o
   const network = useMemo(() => buildNetwork(scenario), [scenario]);
   const saves = useMemo(() => (page === 'load' ? loadSaves() : []), [page]);
   const calendar = rules.calendar ?? scenario.startYear;
-  const sandboxRules: SandboxOptions | undefined = sandbox ? { ...rules, calendar, startYear: calendar + head } : undefined;
+  const span = scenario.endYear - scenario.startYear;
+  // Play runs for its years from the day you arrive.
+  const sandboxRules: SandboxOptions | undefined = sandbox ? { ...rules, calendar, startYear: calendar + head, endYear: rules.endYear === null ? null : rules.endYear ?? calendar + head + span } : undefined;
   const upload = async (f: File | undefined) => {
     if (!f) return;
     try {

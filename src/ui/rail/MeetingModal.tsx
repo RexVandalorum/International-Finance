@@ -28,16 +28,28 @@ export function MeetingModal({ network, game, railroad, act, onDone, onSelect, w
   const minutes = game.news.slice(from).filter((x) => x.railroad === railroad);
   const plan = delegatePlan(game, railroad);
   const delegated = motionDone(game, railroad, 'delegated');
+  // Set aside to look at the map or the road's window, and brought back.
+  const [small, setSmall] = useState(false);
   const mine = c.controller === PLAYER;
   const stake = Math.round(((game.holdings[railroad] ?? 0) / c.shares) * 100);
   const steps = plan.map((s) => (s === 'slate' ? `stand for the seats, which a vote today puts at ${seatsFor(game, railroad)} of ${BOARD_SEATS}` : MOTIONS[s].label.toLowerCase()));
+  // Looking at a road sets the meeting aside rather than ending it.
   const open = (s: Selection) => {
     onSelect(s);
-    onDone();
+    setSmall(true);
   };
+  if (small) {
+    return (
+      <aside className="meeting-min" aria-label="Annual meeting, set aside">
+        <span>Annual meeting: <strong>{rr.short}</strong></span>
+        <button type="button" className="secondary small" onClick={() => setSmall(false)}>Return to the meeting</button>
+      </aside>
+    );
+  }
   return (
     <div className="modal-back" role="presentation">
       <div className="modal meeting" role="dialog" aria-modal="true" aria-labelledby="meeting-title">
+        <button type="button" className="close minimize" aria-label="Minimize the meeting" data-tip="Minimize: the board waits while you look about" onClick={() => setSmall(true)}>–</button>
         <p className="label">Annual meeting, {MONTH_NAMES[game.month - 1]} {game.year}</p>
         <h2 id="meeting-title">{rr.name}</h2>
         <p className="small">

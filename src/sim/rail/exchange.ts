@@ -41,6 +41,8 @@ export interface Instrument {
   /** Lots that move the price one per cent. */
   depth: number;
   blurb: string;
+  /** A company's books, for the stocks: shares out, earnings a share and bonded debt when the scenario opens, and its margin on revenue. */
+  books?: { shares: number; eps: number; debt: number; margin: number };
 }
 
 export const INSTRUMENTS: Instrument[] = [
@@ -49,13 +51,13 @@ export const INSTRUMENTS: Instrument[] = [
   { id: 'consols', name: 'British 3% Consols', short: 'Consols', kind: 'government', unit: '£100 stock, in dollars', lot: 10, base: 440, path: [[1865, 440], [1870, 455], [1875, 460], [1880, 480]], income: 14.6, vol: 0.006, depth: 6000, blurb: 'The debt of England, bought through London. It moves little and pays without fail.' },
   { id: 'virginia', name: 'Virginia State 6% Bonds', short: 'Virginia 6s', kind: 'government', unit: '$100 bond', lot: 10, base: 48, path: [[1865, 48], [1868, 56], [1871, 64], [1874, 40], [1880, 32]], income: 3, vol: 0.035, market: 0.3, depth: 600, blurb: 'The debt of a beaten state, paid when it can be. Cheap, and deserves to be.' },
 
-  { id: 'western-union', name: 'Western Union Telegraph', short: 'Western Union', kind: 'stock', unit: 'share', lot: 100, base: 62, drift: 0.035, income: 4, vol: 0.045, market: 0.9, trade: 0.4, depth: 300, blurb: 'The wires, nearly all of them after 1866. A favourite of the bears, and later of Mr. Gould.' },
-  { id: 'pacific-mail', name: 'Pacific Mail Steamship', short: 'Pacific Mail', kind: 'stock', unit: 'share', lot: 100, base: 190, path: [[1865, 190], [1867, 140], [1869, 85], [1872, 70], [1875, 38], [1880, 45]], income: 5, vol: 0.075, market: 1.1, trade: 0.5, depth: 200, blurb: 'Steamers to Panama and on to San Francisco and the East. The Pacific railroad is coming for its trade.' },
-  { id: 'adams-express', name: 'Adams Express', short: 'Adams Express', kind: 'stock', unit: 'share', lot: 100, base: 66, drift: 0.03, income: 6, vol: 0.03, market: 0.6, trade: 0.5, depth: 120, blurb: 'Parcels, money and valuables over other men\'s rails, at a fine profit.' },
-  { id: 'delaware-hudson', name: 'Delaware and Hudson Canal', short: 'Del. & Hudson', kind: 'stock', unit: 'share', lot: 100, base: 140, path: [[1865, 140], [1870, 122], [1873, 118], [1877, 55], [1880, 85]], income: 8, vol: 0.04, market: 0.8, trade: 0.8, depth: 150, blurb: 'Anthracite from its own mines, down its own canal. It pays well while coal does.' },
-  { id: 'canton', name: 'Canton Company of Baltimore', short: 'Canton', kind: 'stock', unit: 'share', lot: 100, base: 42, drift: 0.02, income: 0, vol: 0.07, market: 1.2, trade: 0.3, depth: 100, blurb: 'Wharves and vacant lots in Baltimore. It has never paid a dividend and is traded for nothing else.' },
-  { id: 'quicksilver', name: 'Quicksilver Mining', short: 'Quicksilver', kind: 'stock', unit: 'share', lot: 100, base: 52, path: [[1865, 52], [1868, 25], [1872, 40], [1876, 18], [1880, 14]], income: 0, vol: 0.09, market: 1, depth: 90, blurb: 'The New Almaden mine in California. A lawsuit with a mine attached.' },
-  { id: 'bank-commerce', name: 'National Bank of Commerce', short: 'Bank of Commerce', kind: 'stock', unit: 'share', lot: 100, base: 108, drift: 0.015, income: 8, vol: 0.02, market: 0.4, trade: 0.3, depth: 80, blurb: 'The largest bank in New York. Dull, and meant to be.' },
+  { id: 'western-union', name: 'Western Union Telegraph', short: 'Western Union', kind: 'stock', unit: 'share', lot: 100, base: 62, drift: 0.035, income: 4, vol: 0.045, market: 0.9, trade: 0.4, depth: 300, blurb: 'The wires, nearly all of them after 1866. A favourite of the bears, and later of Mr. Gould.', books: { shares: 410_000, eps: 5.6, debt: 3_500_000, margin: 0.3 } },
+  { id: 'pacific-mail', name: 'Pacific Mail Steamship', short: 'Pacific Mail', kind: 'stock', unit: 'share', lot: 100, base: 190, path: [[1865, 190], [1867, 140], [1869, 85], [1872, 70], [1875, 38], [1880, 45]], income: 5, vol: 0.075, market: 1.1, trade: 0.5, depth: 200, blurb: 'Steamers to Panama and on to San Francisco and the East. The Pacific railroad is coming for its trade.', books: { shares: 200_000, eps: 9, debt: 0, margin: 0.18 } },
+  { id: 'adams-express', name: 'Adams Express', short: 'Adams Express', kind: 'stock', unit: 'share', lot: 100, base: 66, drift: 0.03, income: 6, vol: 0.03, market: 0.6, trade: 0.5, depth: 120, blurb: 'Parcels, money and valuables over other men\'s rails, at a fine profit.', books: { shares: 120_000, eps: 8.5, debt: 0, margin: 0.22 } },
+  { id: 'delaware-hudson', name: 'Delaware and Hudson Canal', short: 'Del. & Hudson', kind: 'stock', unit: 'share', lot: 100, base: 140, path: [[1865, 140], [1870, 122], [1873, 118], [1877, 55], [1880, 85]], income: 8, vol: 0.04, market: 0.8, trade: 0.8, depth: 150, blurb: 'Anthracite from its own mines, down its own canal. It pays well while coal does.', books: { shares: 200_000, eps: 12, debt: 6_000_000, margin: 0.28 } },
+  { id: 'canton', name: 'Canton Company of Baltimore', short: 'Canton', kind: 'stock', unit: 'share', lot: 100, base: 42, drift: 0.02, income: 0, vol: 0.07, market: 1.2, trade: 0.3, depth: 100, blurb: 'Wharves and vacant lots in Baltimore. It has never paid a dividend and is traded for nothing else.', books: { shares: 50_000, eps: 0.6, debt: 400_000, margin: 0.4 } },
+  { id: 'quicksilver', name: 'Quicksilver Mining', short: 'Quicksilver', kind: 'stock', unit: 'share', lot: 100, base: 52, path: [[1865, 52], [1868, 25], [1872, 40], [1876, 18], [1880, 14]], income: 0, vol: 0.09, market: 1, depth: 90, blurb: 'The New Almaden mine in California. A lawsuit with a mine attached.', books: { shares: 100_000, eps: 1.2, debt: 1_000_000, margin: 0.2 } },
+  { id: 'bank-commerce', name: 'National Bank of Commerce', short: 'Bank of Commerce', kind: 'stock', unit: 'share', lot: 100, base: 108, drift: 0.015, income: 8, vol: 0.02, market: 0.4, trade: 0.3, depth: 80, blurb: 'The largest bank in New York. Dull, and meant to be.', books: { shares: 100_000, eps: 11, debt: 0, margin: 0.45 } },
 
   { id: 'gold', name: 'Gold, in the Gold Room', short: 'Gold', kind: 'commodity', unit: '$100 in gold coin', lot: 100, base: 200, path: [[1865, 200], [1866, 141], [1867, 138], [1869, 133], [1871, 112], [1873, 114], [1876, 111], [1878, 101], [1879, 100], [1880, 100]], vol: 0.03, depth: 800, blurb: 'What a hundred dollars in coin costs in greenbacks. It rises on every Union doubt and falls as the country nears paying its notes in specie.' },
   { id: 'wheat', name: 'Wheat, No. 2 spring at Chicago', short: 'Wheat', kind: 'commodity', unit: 'bushel', lot: 5000, base: 1.4, path: [[1865, 1.4], [1867, 2.0], [1869, 1.05], [1872, 1.2], [1874, 0.95], [1877, 1.25], [1880, 1.0]], vol: 0.06, trade: 0.3, depth: 250, blurb: 'The staple of the western roads. It follows the harvest here and the hunger of Europe.' },
@@ -271,6 +273,37 @@ export function exchangeMonth(state: RailGameState, news: RailNews[]): void {
       news.push({ kind: 'dividend', text: `Coupons and dividends on what you hold outside the railroads come to $${Math.round(paid).toLocaleString('en-US')} this half year.` });
     }
   }
+}
+
+/** What the papers print about an instrument: the company's books for a stock, and the month's dealings for all. */
+export interface Fundamentals {
+  /** Gross receipts a year, for a stock. */
+  revenue?: number;
+  /** Earnings a share in the last year. */
+  eps?: number;
+  /** Price over earnings, where there are earnings. */
+  pe?: number;
+  /** Bonded debt. */
+  debt?: number;
+  /** Shares out times the price. */
+  cap?: number;
+  /** Units dealt in this month on the Street, the whole market's and not only yours. */
+  volume: number;
+}
+
+export function fundamentals(state: RailGameState, i: Instrument): Fundamentals {
+  const x = exchangeOf(state);
+  const price = x.prices[i.id] ?? i.base;
+  const h = x.history[i.id] ?? [];
+  const prev = h.length > 1 ? h[h.length - 2]! : price;
+  const change = prev > 0 ? Math.abs(price / prev - 1) : 0;
+  // A month's dealing runs to a few times the depth, and more when the price is moving.
+  const volume = Math.round(i.depth * i.lot * 4 * (1 + change * 15) * Math.exp(0.25 * chance(state, `vol-${i.id}`)));
+  if (!i.books) return { volume };
+  // Earnings follow what the company is worth.
+  const eps = i.books.eps * (trueValue(state, i) / i.base);
+  const revenue = (eps * i.books.shares) / i.books.margin;
+  return { volume, eps, revenue, pe: eps > 0.05 ? price / eps : undefined, debt: i.books.debt, cap: price * i.books.shares };
 }
 
 /** What one lot is, in words. */

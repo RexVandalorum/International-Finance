@@ -435,7 +435,8 @@ function build(state: RailGameState, scenario: RailScenario, rng: Rng, news: Rai
 /** Rival lines building track sell bonds to keep out of floating debt. */
 function finance(state: RailGameState): void {
   for (const [id, c] of Object.entries(state.companies)) {
-    if (c.controller === PLAYER || c.receivership > 0 || c.treasury >= 0) continue;
+    // In floating debt, or with the contractors stopped for want of money.
+    if (c.controller === PLAYER || c.receivership > 0 || (c.treasury >= 0 && !state.projects.some((p) => p.railroad === id && p.stalled))) continue;
     const left = buildingLeft(state, id);
     if (left <= 0) continue;
     const t = trailing(c.results);
