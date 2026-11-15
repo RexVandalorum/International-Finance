@@ -160,7 +160,7 @@ export function holdMeetings(state: RailGameState, scenario: RailScenario, news:
         c.controller = biggest;
         c.payout = 0.75;
         c.maintenance = 'normal';
-        news.push({ kind: 'control', text: c.rivalCanvass
+        news.push({ pop: 'lost', kind: 'control', text: c.rivalCanvass
           ? `You lose the chair of the ${rr.name}. ${controllerName(scenario, biggest)} brings his proxies to the annual meeting and outvotes you.`
           : `You lose the chair of the ${rr.name}. The old interest, led by ${controllerName(scenario, biggest)}, outvotes you at the annual meeting.` });
       }
@@ -174,7 +174,7 @@ export function holdMeetings(state: RailGameState, scenario: RailScenario, news:
       if (votes.winner === 'challenger') {
         const before = controllerName(scenario, c.controller);
         c.controller = PLAYER;
-        news.push({ kind: 'control', text: `Your slate wins the annual meeting of the ${rr.name}, ${Math.round(votes.challenger).toLocaleString('en-US')} votes to ${Math.round(votes.management).toLocaleString('en-US')}. You take the chair from ${before}.` });
+        news.push({ pop: 'won', kind: 'control', text: `Your slate wins the annual meeting of the ${rr.name}, ${Math.round(votes.challenger).toLocaleString('en-US')} votes to ${Math.round(votes.management).toLocaleString('en-US')}. You take the chair from ${before}.` });
       } else {
         news.push({ kind: 'control', text: `Your slate loses at the ${rr.name} meeting, ${Math.round(votes.challenger).toLocaleString('en-US')} votes to ${Math.round(votes.management).toLocaleString('en-US')}. The management stays in.` });
       }

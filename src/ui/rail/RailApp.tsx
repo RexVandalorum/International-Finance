@@ -11,6 +11,7 @@ import { callRate } from '../../sim/rail/margin';
 import { grainWord, moneyWord } from '../../sim/rail/cycle';
 import { formatDate, formatDollars } from '../format';
 import { ClockControls, useClock } from './Clock';
+import { EventPopup, PopupSettings, popsUp, usePopPrefs } from './EventPopup';
 import { arrived, Gazette, GazetteOptions, pauseFor, stampToday, useGazettePrefs } from './Gazette';
 import { exchangeOf, weekOf } from '../../sim/rail/exchange';
 import { businessWord, MarketDetail, moodWord, TOPIC_LABEL, type MarketTopic } from './MarketDetail';
@@ -218,6 +219,29 @@ export function RailApp() {
       clock.pause();
     }
   }, [clock.day, turn]);
+  // The biggest news comes as a picture, on the day it arrives, and stops the clock.
+  const [popPrefs, setPopPrefs] = usePopPrefs();
+  const [popQueue, setPopQueue] = useState<RailNews[]>([]);
+  const [popSettings, setPopSettings] = useState(false);
+  const popResume = useRef<number>(0);
+  const popSeen = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const key = (n: RailNews) => `${turn}|${n.text}`;
+    const now = game.finished ? game.news : arrived(game.news, clock.day);
+    const seen = popSeen.current;
+    // A game just opened shows nothing it already had.
+    if (!seen) {
+      popSeen.current = new Set(now.map(key));
+      return;
+    }
+    const fresh = now.filter((n) => n.pop && !seen.has(key(n)));
+    for (const n of fresh) seen.add(key(n));
+    const show = fresh.filter((n) => popsUp(n, popPrefs));
+    if (!show.length) return;
+    if (!popQueue.length) popResume.current = clock.speed;
+    clock.pause();
+    setPopQueue((q) => [...q, ...show]);
+  }, [clock.day, turn, game.news.length]);
   // The commodity pits trade every week.
   useEffect(() => {
     const week = weekOf(clock.day);
@@ -306,6 +330,8 @@ export function RailApp() {
   /** A new or loaded game: forget the old one's selection and the roads it had won. */
   const replaceGame = (g: RailGameState) => {
     known.current = null;
+    popSeen.current = null;
+    setPopQueue([]);
     reported.current = g.worthHistory.length;
     setReport(false);
     setToStaff([]);
@@ -404,7 +430,7 @@ export function RailApp() {
     <div className="desk map-first">
       <TooltipLayer />
       <header className="topbar">
-        <GameMenu game={game} onNew={() => setSetup('menu')} onLoad={replaceGame} onBiographies={() => setBios(true)} onMain={() => { clock.pause(); setSetup('main'); }} />
+        <GameMenu game={game} onNew={() => setSetup('menu')} onLoad={replaceGame} onBiographies={() => setBios(true)} onPictures={() => setPopSettings(true)} onMain={() => { clock.pause(); setSetup('main'); }} />
         <div className="brand">
           <h1>The Railroad Gazette</h1>
           <p className="kicker">{scenario.region} · {scenario.name}</p>
@@ -451,6 +477,12 @@ export function RailApp() {
       {!game.finished && <button className="report-open" onClick={() => { clock.pause(); setReport(true); }} data-tip="Your own account and each road you run, over the last period">{REPORT_LABEL[reportEvery]} report</button>}
       </div>
       {report && !setup && !ending && <ReportModal game={game} every={reportEvery} setEvery={setReportEvery} onClose={() => setReport(false)} onSelect={select} />}
+      {popQueue.length > 0 && !setup && (
+        <EventPopup queue={popQueue} resumeSpeed={popResume.current} onSettings={() => setPopSettings(true)}
+          onNext={() => setPopQueue((q) => q.slice(1))}
+          onResume={() => { setPopQueue([]); clock.play(popResume.current as Speed); }} />
+      )}
+      {popSettings && <PopupSettings prefs={popPrefs} setPrefs={setPopPrefs} onClose={() => setPopSettings(false)} />}
       {bios && <Biographies network={network} scenario={baseNetwork.scenario} onClose={() => setBios(false)} />}
       {ending && !setup && (
         <EndGame network={network} game={game}

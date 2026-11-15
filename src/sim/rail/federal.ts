@@ -158,7 +158,7 @@ export function federalMove(state: RailGameState, billId: BillId, move: FederalM
   if (m.exposure && rng.chance(m.exposure)) {
     b.support = Math.max(-1, Math.min(1, b.support - push * side * 2));
     state.notoriety = Math.min(100, state.notoriety + 10);
-    news.push({ kind: 'scandal', text: `A House committee subpoenas the accounts: your money has been reaching members voting on ${spec.title.toLowerCase()}. Members who took it now vote the other way to save their seats.` });
+    news.push({ pop: 'inquiry', kind: 'scandal', text: `A House committee subpoenas the accounts: your money has been reaching members voting on ${spec.title.toLowerCase()}. Members who took it now vote the other way to save their seats.` });
     offence(state, rng, news, { states: [], severity: 0.3, cause: 'bribing Congress' });
   }
 }

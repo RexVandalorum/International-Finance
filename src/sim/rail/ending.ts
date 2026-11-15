@@ -2,7 +2,7 @@ import { controlledBy, PLAYER } from './control';
 import { BILL_ORDER, BILLS, passed } from './federal';
 import { routeMiles } from './network';
 import { ITEMS, type ItemId } from './personal';
-import { railNetWorth, worldOf, type RailGameState } from './railGame';
+import { railNetWorth, worldOf, type RailGameState, type RailNews } from './railGame';
 import { baronActive } from './rivals';
 
 // When the scenario's last month is out, the papers sum up your career and
@@ -39,6 +39,32 @@ export function standings(state: RailGameState): Standing[] {
     out.push({ id: b.id, name: b.name, worth: baronWorth(state, b.id), miles: miles(b.id), roads: controlledBy(state, b.id).length, player: false, ...(baronActive(state, b) ? {} : { gone: true }) });
   }
   return out.sort((a, b) => b.worth - a.worth);
+}
+
+const FORTUNES: [string, number, string][] = [
+  ['million', 1_000_000, 'You are worth a million dollars. The Herald calls you a millionaire, a word still new enough to print in italics.'],
+  ['ten-million', 10_000_000, 'Your fortune passes ten millions. Only a handful of men in the country can say as much, and the papers begin to count your money for you.'],
+  ['fifty-million', 50_000_000, 'Fifty millions. The papers set your fortune beside the Astors\' and the Vanderbilts\', and preachers take it for a text.'],
+];
+
+/** Fortunes passed and the top of the table reached, each once. Mutates the state and the news. */
+export function milestoneNews(state: RailGameState, news: RailNews[]): void {
+  if (state.finished) return;
+  const done = (state.milestones ??= []);
+  const start = state.worthHistory[0] ?? 0;
+  const worth = railNetWorth(state);
+  for (const [key, at, text] of FORTUNES) {
+    if (worth < at || start >= at || done.includes(key)) continue;
+    done.push(key);
+    news.push({ pop: 'fortune', kind: 'personal', text });
+  }
+  if (!done.includes('richest') && state.worthHistory.length > 1) {
+    const top = standings(state).find((s) => !s.gone);
+    if (top?.player) {
+      done.push('richest');
+      news.push({ pop: 'richest', kind: 'personal', text: 'The Tribune\'s list of the great fortunes puts your name at the head of it. You are the richest railroad man in America.' });
+    }
+  }
 }
 
 /** Your place among the barons, from 1. */

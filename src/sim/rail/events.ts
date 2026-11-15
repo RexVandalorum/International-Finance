@@ -61,7 +61,7 @@ const TIMELINE: TimelineEvent[] = [
     run: (s, news) => {
       s.market *= 0.85;
       s.economy = Math.max(0.8, s.economy - 0.04);
-      news.push({ kind: 'event', text: 'Black Friday. Gould and Fisk\'s corner in gold breaks when the Treasury sells $4 million. Brokers fail across Wall Street and railroad shares fall with them.' });
+      news.push({ pop: 'panic', kind: 'event', text: 'Black Friday. Gould and Fisk\'s corner in gold breaks when the Treasury sells $4 million. Brokers fail across Wall Street and railroad shares fall with them.' });
     },
   },
   {
@@ -107,7 +107,7 @@ const TIMELINE: TimelineEvent[] = [
       s.creditCrunch = 18;
       trend(s, 0.8, 0.8, 60);
       if (s.cycle) Object.assign(s.cycle, { strain: 0.05, warned: -1 });
-      news.push({ kind: 'event', text: 'Panic. Jay Cooke and Company closes its doors over the Northern Pacific\'s bonds, and the Stock Exchange shuts for ten days. Banks call their loans, and the bond market is closed to all but the strongest roads.' });
+      news.push({ pop: 'panic', kind: 'event', text: 'Panic. Jay Cooke and Company closes its doors over the Northern Pacific\'s bonds, and the Stock Exchange shuts for ten days. Banks call their loans, and the bond market is closed to all but the strongest roads.' });
     },
   },
   {
@@ -183,7 +183,7 @@ export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): voi
       if (c.strike === 0 && c.controller === PLAYER) news.push({ kind: 'event', text: `The strike on your ${rr.short} peters out and the men drift back to work.` });
     } else if (c.controller === PLAYER && wagePressure(c) > 0 && rr.segments.length && rng.chance(strikeChance(state) * strikeFactor(state, id) * strikeTrait(state) * wagePressure(c))) {
       c.strike = 2 + Math.floor(rng.next() * 3);
-      news.push({ kind: 'event', text: `The men strike on your ${rr.short} over ${wageLevel(c) < -0.02 ? 'the wage cut' : 'the way they are worked'}. Trains are stopped all along the line.` });
+      news.push({ pop: 'strike', kind: 'event', text: `The men strike on your ${rr.short} over ${wageLevel(c) < -0.02 ? 'the wage cut' : 'the way they are worked'}. Trains are stopped all along the line.` });
     }
     // Too many trains on one track make for missed meets and head-on collisions.
     if (rr.segments.length && rng.chance(COLLISION_CHANCE * overloadShare(state.density, rr) * wreckFactor(c))) {
@@ -192,7 +192,7 @@ export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): voi
       const load = (s: { from: string; to: string }) => state.density[densityKey(id, s.from, s.to)] ?? 0;
       const crowded = rr.segments.filter((s) => !s.double).sort((a, b) => load(b) - load(a))[0] ?? rr.segments[0]!;
       const yours = c.controller === PLAYER ? 'your ' : 'the ';
-      news.push({ kind: 'event', railroad: id, text: `A head-on collision on ${yours}${rr.short} between ${network.cities.get(crowded.from)!.name} and ${network.cities.get(crowded.to)!.name}: two trains met on the single track where a meet order went astray. Damages cost $${cost.toLocaleString('en-US')}.` });
+      news.push({ ...(c.controller === PLAYER ? { pop: 'wreck' as const } : {}), kind: 'event', railroad: id, text: `A head-on collision on ${yours}${rr.short} between ${network.cities.get(crowded.from)!.name} and ${network.cities.get(crowded.to)!.name}: two trains met on the single track where a meet order went astray. Damages cost $${cost.toLocaleString('en-US')}.` });
       if (c.controller === PLAYER) state.notoriety = Math.min(100, state.notoriety + 3);
     } else if (rr.segments.length && rng.chance(wreckChance(c.condition) * wreckFactor(c))) {
       const cost = Math.round((50_000 + rng.next() * 100_000) / 1000) * 1000;
@@ -200,12 +200,12 @@ export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): voi
       const seg = rr.segments[Math.floor(rng.next() * rr.segments.length)]!;
       const where = network.cities.get(rng.chance(0.5) ? seg.from : seg.to)!.name;
       const yours = c.controller === PLAYER ? 'your ' : 'the ';
-      news.push({ kind: 'event', text: `A wreck on ${yours}${rr.short} near ${where}: rotten ties spread the rails under an express. Damages and repairs cost $${cost.toLocaleString('en-US')}.` });
+      news.push({ ...(c.controller === PLAYER ? { pop: 'wreck' as const } : {}), kind: 'event', text: `A wreck on ${yours}${rr.short} near ${where}: rotten ties spread the rails under an express. Damages and repairs cost $${cost.toLocaleString('en-US')}.` });
       if (c.controller === PLAYER) state.notoriety = Math.min(100, state.notoriety + 3);
       // Men killed on a road that skimps on safety do not go quietly back to work.
       if (c.controller === PLAYER && wreckFactor(c) >= 1.25 && !(c.strike ?? 0) && hash(`${state.seed}|${id}|${state.year}|${state.month}|walkout`) < INJURY_STRIKE) {
         c.strike = 1 + Math.floor(hash(`${state.seed}|${id}|${state.year}|${state.month}|walkout-len`) * 2);
-        news.push({ kind: 'event', railroad: id, text: `The trainmen of your ${rr.short} walk out over the men killed near ${where}. They say the road will not pay for brakes or watchmen, and they will not run it until it does.` });
+        news.push({ pop: 'strike', kind: 'event', railroad: id, text: `The trainmen of your ${rr.short} walk out over the men killed near ${where}. They say the road will not pay for brakes or watchmen, and they will not run it until it does.` });
       }
     }
   }

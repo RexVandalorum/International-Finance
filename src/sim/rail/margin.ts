@@ -104,6 +104,7 @@ export function marginMonth(state: RailGameState, news: RailNews[]): void {
   // Shares gone and still owing: the rest comes out of your cash, or stays a debt.
   if (!Object.keys(state.holdings).length && marginLoan(state) > 0) repayMargin(state, marginLoan(state));
   news.push({
+    pop: 'margin',
     kind: 'finance',
     text: `Margin call. You cannot cover it${fromCash > 0 ? ` with the $${Math.round(fromCash).toLocaleString('en-US')} you have` : ''}, and your broker sells you out of ${sold.join(', ')} at the market. The selling knocks the price down further.`,
   });

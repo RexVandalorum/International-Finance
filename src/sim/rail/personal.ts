@@ -100,7 +100,7 @@ export function buyItem(state: RailGameState, id: ItemId, cityName: string): voi
     church: 'The cornerstone of your church is laid. The preacher calls you a Christian gentleman.',
     university: 'You endow a university in your own name. The papers that called you a robber now call you a benefactor.',
   };
-  state.news.push({ kind: 'personal', text: text[id] });
+  state.news.push({ kind: 'personal', text: text[id], ...(id === 'mansion' || id === 'newport' ? { pop: 'mansion' as const } : {}) });
 }
 
 /** Sell something you own. Mutates the state. */
@@ -180,7 +180,7 @@ export function marry(state: RailGameState, match: Match, rng: Rng): void {
   p.spouse = { name, match };
   if (match === 'heiress') state.cash += DOWRY;
   p.standing = Math.min(100, p.standing + 5);
-  state.news.push({ kind: 'personal', text: `You marry ${name} at Grace Church. ${MATCHES[match].blurb}` });
+  state.news.push({ pop: 'wedding', kind: 'personal', text: `You marry ${name} at Grace Church. ${MATCHES[match].blurb}` });
 }
 
 /** Where your standing settles: what you own, your family, less your bad name. */
@@ -217,7 +217,7 @@ export function personalMonth(state: RailGameState, rng: Rng, news: RailNews[]):
     const list = son ? SONS : DAUGHTERS;
     const name = list[Math.floor(rng.next() * list.length)]!;
     p.children.push({ name, born: state.year });
-    news.push({ kind: 'personal', text: `${p.spouse.name} gives birth to a ${son ? 'son' : 'daughter'}, ${name}.` });
+    news.push({ pop: 'birth', kind: 'personal', text: `${p.spouse.name} gives birth to a ${son ? 'son' : 'daughter'}, ${name}.` });
   }
 }
 
