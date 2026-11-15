@@ -4,6 +4,7 @@ import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars, formatDollarsCompact } from '../format';
 import { Sparkline } from '../Sparkline';
 import { Help, IconButton } from './Icons';
+import { OrderForm } from './Orders';
 
 // The Exchange's columns and the player's own views of them, kept like the
 // railroad list's: a standard view, and up to eight of the player's making.
@@ -336,6 +337,7 @@ function Desk({ game, act, i, lots, setLots }: { game: RailGameState; act: (a: R
         <button className="secondary" disabled={mine === 0 || !!assetProblem(game, i.id, -mine)} onClick={() => act({ type: 'tradeAsset', id: i.id, lots: -mine })}>Sell all{mine > 0 ? ` ${mine} for ${formatDollars(assetFill(game, i.id, -mine) * mine * i.lot)}` : ''}</button>
       </div>
       {buyWhy && sellWhy && <div className="quiet small">{buyWhy}</div>}
+      {listed(game, i) && <OrderForm game={game} act={act} market="exchange" asset={i.id} />}
     </>
   );
 }

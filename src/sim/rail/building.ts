@@ -65,6 +65,32 @@ export const CONTRACTOR_BOND_RATE = 0.08;
 export const CONTRACTOR_STOCK_PRICE = 0.75;
 
 export type Payment = keyof typeof PAYMENT_PREMIUM;
+
+/** How a contract is paid: shares of it in treasury cash, in the company's bonds and in its new stock. They add to 1. */
+export interface PayMix {
+  cash: number;
+  bonds: number;
+  stock: number;
+}
+
+/** The mix a contract is paid in: its own, or the one way of paying older saves named. */
+export function payMix(spec: { payment?: Payment; mix?: PayMix } | undefined): PayMix {
+  const m = spec?.mix;
+  if (m) {
+    const c = Math.max(0, Number(m.cash) || 0);
+    const b = Math.max(0, Number(m.bonds) || 0);
+    const k = Math.max(0, Number(m.stock) || 0);
+    const sum = c + b + k;
+    if (sum > 0) return { cash: c / sum, bonds: b / sum, stock: k / sum };
+  }
+  const p = spec?.payment ?? 'cash';
+  return { cash: p === 'cash' ? 1 : 0, bonds: p === 'bonds' ? 1 : 0, stock: p === 'stock' ? 1 : 0 };
+}
+
+/** What the contractors add for being paid in paper, over the mix. */
+export function payPremium(mix: PayMix): number {
+  return mix.cash * PAYMENT_PREMIUM.cash + mix.bonds * PAYMENT_PREMIUM.bonds + mix.stock * PAYMENT_PREMIUM.stock;
+}
 export type RailKind = 'iron' | 'steel';
 export type BuildQuality = 'cheap' | 'standard' | 'first-class';
 
@@ -117,6 +143,33 @@ export interface BuildSpec {
   stops?: StopLevel;
   /** Your own company's markup, when it holds the contract. */
   markup?: string;
+  /** Cash, bonds and stock together; older saves name one way of paying in `payment`. */
+  mix?: PayMix;
+}
+
+/** Who does a job and how they are paid: new track, a second track or steel, or a change of gauge. */
+export interface ContractTerms {
+  contractor: string;
+  markup?: string;
+  payment?: Payment;
+  mix?: PayMix;
+}
+
+/** What a contractor's terms do to the plain cost of a job: his prices, your company's markup and the premium for paper. */
+export function termsFactor(t: ContractTerms | undefined): number {
+  if (!t) return 1;
+  const k = contractorById(t.contractor);
+  const markup = t.contractor === 'shell' ? SHELL_MARKUPS[t.markup ?? ''] ?? 1 : 1;
+  return k.price * markup * payPremium(payMix(t));
+}
+
+/** Why these terms can't be had, or null. */
+export function termsProblem(t: ContractTerms): string | null {
+  if (t.contractor === 'shell' ? !(t.markup && t.markup in SHELL_MARKUPS) : !CONTRACTORS.some((c) => c.id === t.contractor)) return 'Unknown contractor.';
+  if (t.payment !== undefined && !(t.payment in PAYMENT_PREMIUM)) return 'Unknown payment.';
+  if (t.mix && ![t.mix.cash, t.mix.bonds, t.mix.stock].every((n) => Number.isFinite(n) && n >= 0)) return 'Unknown payment.';
+  if (t.mix && t.mix.cash + t.mix.bonds + t.mix.stock <= 0) return 'Say how the contract is to be paid.';
+  return null;
 }
 
 export const DEFAULT_SPEC: BuildSpec = { contractor: 'local', payment: 'cash', double: false, rail: 'iron', quality: 'standard', towns: false, stops: 'direct' };
@@ -135,8 +188,8 @@ export function steelPremium(year: number): number {
 
 /** Why this way of building can't be had, or null. */
 export function specProblem(spec: BuildSpec, year: number): string | null {
-  if (spec.contractor === 'shell' ? !(spec.markup && spec.markup in SHELL_MARKUPS) : !CONTRACTORS.some((c) => c.id === spec.contractor)) return 'Unknown contractor.';
-  if (!(spec.payment in PAYMENT_PREMIUM)) return 'Unknown payment.';
+  const t = termsProblem(spec);
+  if (t) return t;
   if (!(spec.quality in QUALITY)) return 'Unknown standard.';
   if (spec.rail === 'steel' && year < STEEL_YEAR) return `No American mill rolls Bessemer steel rails until ${STEEL_YEAR}.`;
   return null;
@@ -251,10 +304,9 @@ export function survey(network: Network, from: string, to: string, spec: BuildSp
   const hilly = hillEnds > 0;
   const perMile = COST_PER_MILE * (1 + ((HILL_FACTOR - 1) * hillEnds * k.hills) / 2) * QUALITY[spec.quality].cost
     * (spec.double ? 1 + DOUBLE_EXTRA : 1) * (spec.rail === 'steel' ? 1 + steelPremium(year) : 1);
-  const markup = spec.contractor === 'shell' ? SHELL_MARKUPS[spec.markup ?? ''] ?? 1 : 1;
   const bridges = bridgesFor(a, b);
   const bridgeCost = bridges.reduce((s, x) => s + x.cost, 0) * (spec.double ? 1.3 : 1);
-  const cost = Math.round(((miles * perMile + bridgeCost + towns.extraCost) * k.price * markup * PAYMENT_PREMIUM[spec.payment]) / 1000) * 1000;
+  const cost = Math.round(((miles * perMile + bridgeCost + towns.extraCost) * termsFactor(spec)) / 1000) * 1000;
   return { miles, cost, months: Math.ceil(miles / buildPace(spec)), hilly, bridges: bridges.map((x) => x.name), towns };
 }
 

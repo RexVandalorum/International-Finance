@@ -148,7 +148,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
           </div>
           {from && to && (
             <>
-              <ContractForm spec={spec.contractor === 'shell' && !shellActive(game) ? DEFAULT_SPEC : spec} setSpec={setSpec} year={game.year} shellName={shellActive(game) ? game.shell!.name : undefined} />
+              <ContractForm spec={spec.contractor === 'shell' && !shellActive(game) ? DEFAULT_SPEC : spec} setSpec={setSpec} year={game.year} game={game} railroad="" total={s?.cost ?? 0} />
               {routeProblem && <p className="small down">{routeProblem}</p>}
               {s && (
                 <p className="small">

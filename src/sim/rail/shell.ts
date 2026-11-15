@@ -4,6 +4,9 @@ import { DEFAULT_SPEC, SHELL_MARKUPS, type Project } from './building';
 import { counselFactor } from './executives';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { offence, statesOf } from './legal';
+import { CONTRACTOR_BOND_RATE } from './building';
+import { CONGRESS, LEGISLATURES } from './politics';
+import { hired, lobbyTargets } from './lobbyist';
 
 // A construction company of your own, after Crédit Mobilier. The railroads
 // you run award it their contracts at a markup, and the margin comes to you.
@@ -48,6 +51,204 @@ export interface Shell {
   inquiry?: number;
   /** Companies of yours exposed before this one was organized. */
   strikes?: number;
+  /** Shares of the company placed with members, by body (Congress or a state): fractions of the whole. The rest is yours. */
+  placed?: Record<string, number>;
+  /** How much of the company you mean to place, all told. */
+  allot?: number;
+  /** Its officers. */
+  officers?: Partial<Record<ShellRole, ShellOfficer>>;
+  /** Railroad shares the company took in payment and keeps, by road. */
+  stock?: Record<string, number>;
+  /** Face of railroad bonds it took in payment and keeps, by road. */
+  bonds?: Record<string, number>;
+  /** What it has paid out to you, all told: margins, dividends, coupons and sales. */
+  paid?: number;
+  /** What it has paid out to the members who hold its shares. */
+  paidOut?: number;
+}
+
+export type ShellRole = 'president' | 'treasurer' | 'counsel';
+export const SHELL_ROLES: ShellRole[] = ['president', 'treasurer', 'counsel'];
+
+export interface ShellOfficer {
+  name: string;
+  /** 0 to 1. */
+  skill: number;
+  /** A month. */
+  salary: number;
+  /** A line about him. */
+  blurb: string;
+}
+
+export const ROLE_LABEL: Record<ShellRole, string> = { president: 'President', treasurer: 'Treasurer', counsel: 'Counsel' };
+export const ROLE_DUTY: Record<ShellRole, string> = {
+  president: 'Sees the company\'s shares into the hands of members of Congress, where they will do most good. Without him none go to Washington.',
+  treasurer: 'Keeps two sets of books, so the contracts look above board and reporters find less to print. Without him the talk builds half as fast again.',
+  counsel: 'Fights the suits and the committee: keeps you out of jail, and talks the fines and the clawback down. He helps with every suit against you, not only this company\'s.',
+};
+
+/** How far your company may be placed with members, all told. */
+export const ALLOTS = [0, 0.1, 0.2, 0.3, 0.4];
+
+const FIRST = ['Oakes', 'Cornelius', 'Horace', 'Silas', 'Ebenezer', 'Thaddeus', 'Josiah', 'Ansel', 'Lemuel', 'Orrin', 'Hiram', 'Rufus', 'Barnabas', 'Elihu', 'Gideon', 'Phineas'];
+const LAST = ['Durant', 'Hazard', 'McComb', 'Alley', 'Bushnell', 'Crane', 'Pickering', 'Wheelock', 'Stanhope', 'Tolliver', 'Gaylord', 'Brewster', 'Kimball', 'Starbuck', 'Whitcomb', 'Fairbanks'];
+const BLURBS: Record<ShellRole, string[]> = {
+  president: ['Knows every member who boards at Willard\'s, and what each would like.', 'A former congressman, which opens doors and closes mouths.', 'A Boston shovel maker with friends on both sides of the aisle.'],
+  treasurer: ['Keeps the books in a hand no auditor has ever followed.', 'Trained at a Wall Street bank that has since failed, for reasons he does not discuss.', 'Honest in his habits and careful in his omissions.'],
+  counsel: ['Has argued before the Supreme Court and dined with half of it.', 'A Philadelphia lawyer in every sense the phrase allows.', 'Young, sharp and expensive, and not yet famous enough to be careful.'],
+};
+
+/** Three men who would take the post this year, fixed for the game. */
+export function shellCandidates(state: RailGameState, role: ShellRole): ShellOfficer[] {
+  const out: ShellOfficer[] = [];
+  for (let k = 0; k < 3; k++) {
+    let h = (state.seed ^ Math.imul(state.year, 2654435761) ^ (k * 40503) ^ (role.length * 97)) >>> 0;
+    for (let n = 0; n < role.length; n++) h = Math.imul(h ^ role.charCodeAt(n), 16777619) >>> 0;
+    const r = (salt: number) => (((Math.imul(h ^ salt, 2246822519) >>> 0) ^ (h >>> 13)) >>> 0) / 2 ** 32;
+    const skill = Math.round((0.3 + 0.6 * r(1)) * 100) / 100;
+    const salary = Math.round((400 + skill * 1_600) / 50) * 50 * (role === 'counsel' ? 1.25 : 1);
+    out.push({ name: `${FIRST[Math.floor(r(2) * FIRST.length)]} ${LAST[Math.floor(r(3) * LAST.length)]}`, skill, salary: Math.round(salary), blurb: BLURBS[role][Math.floor(r(4) * 3)]! });
+  }
+  return out;
+}
+
+export function shellOfficer(state: RailGameState, role: ShellRole): ShellOfficer | undefined {
+  return state.shell?.officers?.[role];
+}
+
+/** What the officers draw a month. */
+export function shellSalaries(s: Shell | undefined): number {
+  return Object.values(s?.officers ?? {}).reduce((a, o) => a + (o?.salary ?? 0), 0);
+}
+
+/** What the company's counsel takes off your legal troubles: 0 for none, near half for the best. */
+export function shellCounselWorth(state: RailGameState): number {
+  const c = state.shell?.officers?.counsel;
+  return c ? 0.5 * c.skill : 0;
+}
+
+/** Shares of the company placed with members, all told. */
+export function placedShare(s: Shell): number {
+  return Object.values(s.placed ?? {}).reduce((a, b) => a + b, 0) + (s.congress && !(s.placed?.[CONGRESS]) ? 0.1 : 0);
+}
+
+/** Your own share of the company, and of all it pays out. */
+export function ownShare(s: Shell): number {
+  return Math.max(0, 1 - placedShare(s));
+}
+
+/** Placed in Congress, and in the state houses. */
+export function placedIn(s: Shell): { congress: number; states: number } {
+  const congress = (s.placed?.[CONGRESS] ?? 0) + (s.congress && !(s.placed?.[CONGRESS]) ? 0.1 : 0);
+  return { congress, states: placedShare(s) - congress };
+}
+
+/** The company pays out everything it earns: your share to you, the rest to the members who hold its shares. Mutates the state. */
+export function payOut(state: RailGameState, s: Shell, amount: number): number {
+  if (amount <= 0) return 0;
+  const yours = Math.round(amount * ownShare(s));
+  state.cash += yours;
+  s.paid = (s.paid ?? 0) + yours;
+  s.paidOut = (s.paidOut ?? 0) + (amount - yours);
+  return yours;
+}
+
+/** Why it can't sell so many of the shares it holds, or null. */
+export function shellSellProblem(state: RailGameState, railroad: string, shares: number): string | null {
+  const s = state.shell;
+  if (!s || s.exposed) return 'You have no construction company.';
+  if (!Number.isInteger(shares) || shares <= 0) return 'Name a number of shares.';
+  if ((s.stock?.[railroad] ?? 0) < shares) return 'The company does not hold so many.';
+  return null;
+}
+
+/** The company sells railroad shares it took in payment, and pays the money out. Mutates the state. */
+export function shellSell(state: RailGameState, railroad: string, shares: number, news: RailNews[]): number {
+  const s = state.shell!;
+  const c = state.companies[railroad]!;
+  // A block that size weighs on the price as it goes.
+  const price = c.price * Math.max(0.85, 1 - (shares / Math.max(1, c.shares)) * 0.5);
+  const got = Math.round(shares * price);
+  s.stock![railroad] = (s.stock![railroad] ?? 0) - shares;
+  if (s.stock![railroad]! <= 0) delete s.stock![railroad];
+  c.price = Math.max(1, Math.round(c.price * (1 - (shares / Math.max(1, c.shares)) * 0.3) * 8) / 8);
+  const yours = payOut(state, s, got);
+  const short = worldOf(state).network.railroads.get(railroad)?.short ?? railroad;
+  news.push({ kind: 'finance', text: `${s.name} sells ${shares.toLocaleString('en-US')} ${short} shares for $${got.toLocaleString('en-US')} and pays it all out: $${yours.toLocaleString('en-US')} to you${yours < got ? ', the rest to the members who hold its shares' : ''}.` });
+  return got;
+}
+
+/** What the paper it keeps is worth at the market. */
+export function shellPortfolioWorth(state: RailGameState): number {
+  const s = state.shell;
+  if (!s || s.exposed) return 0;
+  let w = 0;
+  for (const [id, n] of Object.entries(s.stock ?? {})) w += n * (state.companies[id]?.price ?? 0);
+  for (const face of Object.values(s.bonds ?? {})) w += face * 0.9;
+  return w;
+}
+
+/** Coupons on the bonds it keeps, paid each month, and paid out. Mutates the state. */
+function shellCoupons(state: RailGameState, s: Shell): void {
+  let due = 0;
+  for (const [id, face] of Object.entries(s.bonds ?? {})) {
+    const c = state.companies[id];
+    if (!c || c.receivership > 0) continue;
+    due += (face * CONTRACTOR_BOND_RATE) / 12;
+  }
+  payOut(state, s, Math.round(due));
+}
+
+/** Dividends a road declares on the shares the company keeps. Mutates the state. */
+export function shellDividend(state: RailGameState, railroad: string, perShare: number): void {
+  const s = state.shell;
+  const n = s && !s.exposed ? s.stock?.[railroad] ?? 0 : 0;
+  if (n > 0 && perShare > 0) payOut(state, s!, Math.round(n * perShare));
+}
+
+/** Officers are paid, or walk out. Mutates the state. */
+function payOfficers(state: RailGameState, s: Shell, news: RailNews[]): void {
+  for (const role of SHELL_ROLES) {
+    const o = s.officers?.[role];
+    if (!o) continue;
+    if (state.cash >= o.salary) {
+      state.cash -= o.salary;
+      continue;
+    }
+    delete s.officers![role];
+    news.push({ kind: 'personal', text: `${o.name}, ${ROLE_LABEL[role].toLowerCase()} of ${s.name}, goes unpaid and resigns.` });
+  }
+}
+
+/** Shares placed with members each month by the president, in Congress, and by your lobbyist, in the states he works. */
+export const PLACE_PACE = { congress: 0.004, perSkill: 0.012, states: 0.006 } as const;
+
+/** The president and your lobbyist see more of the company into members' hands, up to what you allot. Mutates the state. */
+function spreadShares(state: RailGameState, s: Shell, news: RailNews[]): void {
+  const room = () => Math.max(0, (s.allot ?? 0) - placedShare(s));
+  if (room() <= 1e-6) return;
+  const placed = (s.placed ??= {});
+  const pres = s.officers?.president;
+  if (pres) {
+    const step = Math.min(room(), PLACE_PACE.congress + PLACE_PACE.perSkill * pres.skill);
+    placed[CONGRESS] = (placed[CONGRESS] ?? 0) + step;
+  }
+  const l = hired(state);
+  if (l && room() > 1e-6) {
+    const states = lobbyTargets(state).filter((b) => b !== CONGRESS && LEGISLATURES[b]);
+    const where = (states.length ? states : l.network.filter((b) => b !== CONGRESS && LEGISLATURES[b])).slice(0, 4);
+    for (const b of where) placed[b] = (placed[b] ?? 0) + Math.min(room(), PLACE_PACE.states / where.length);
+  }
+  if (room() <= 1e-6) news.push({ kind: 'politics', text: `The last of the ${s.name} shares you set aside are placed. ${Math.round(placedShare(s) * 100)}% of the company is now in the hands of members, who will share in what it pays.` });
+}
+
+/** Members who hold its shares are friends of yours where they sit. Mutates the state. */
+function friendsInOffice(state: RailGameState, s: Shell): void {
+  const inf = (state.lobbyInfluence ??= {});
+  for (const [b, f] of Object.entries(s.placed ?? {})) {
+    if (f <= 0) continue;
+    inf[b] = Math.max(inf[b] ?? 0, Math.min(2, f * 25));
+  }
 }
 
 /** Companies of yours the papers have already exposed. */
@@ -112,9 +313,20 @@ export function exposeChance(state: RailGameState): number {
   if (!s || s.exposed) return 0;
   // Talk builds up across contracts and fades slowly; padding on work still running can be spotted any month.
   const running = state.projects.filter((p) => p.spec?.contractor === 'shell' && p.stage === 'building' && !p.held).map((p) => markupOf(p.spec?.markup));
-  const audit = running.length ? auditChance(Math.max(...running)) : 0;
+  const audit = running.length ? auditChance(Math.max(...running)) * (1.2 - 0.7 * (s.officers?.treasurer?.skill ?? 0)) : 0;
   const base = s.exposure * 0.004 + (s.exposure > 1 ? state.notoriety * 0.0003 : 0) + audit;
-  return Math.min(0.3, base * (s.congress ? 0.5 : 1) * severityOf(s) * difficultyOf(state).legal);
+  return Math.min(0.3, base * quietFactor(s) * severityOf(s) * difficultyOf(state).legal);
+}
+
+/** How much the members who hold its shares keep the story down: 1 for none, as low as 0.3. */
+export function quietFactor(s: Shell): number {
+  const { congress, states } = placedIn(s);
+  return 1 - Math.min(0.5, congress * 4) - Math.min(0.2, states * 2);
+}
+
+/** How fast the talk builds for the books it keeps: a good treasurer slows it, none at all speeds it. */
+export function booksFactor(s: Shell): number {
+  return 1.4 - 0.8 * (s.officers?.treasurer?.skill ?? 0);
 }
 
 export function shellProblem(state: RailGameState, name: string): string | null {
@@ -137,16 +349,27 @@ export function takeMargin(state: RailGameState, p: Project, spend: number): voi
   takeMarginOn(state, p.railroad, p.spec?.markup, spend);
 }
 
-/** Your company's margin on any contract it holds for a railroad: track, works or a change of gauge. Mutates the state. */
-export function takeMarginOn(state: RailGameState, railroad: string, markupName: string | undefined, spend: number): void {
+/**
+ * Your company's margin on any contract it holds for a railroad: track, works or a change of gauge. Mutates the state.
+ * Paid in cash, the margin is paid straight out. Paid in the road's bonds or new shares, the company sells
+ * what it needs to pay the gangs and keeps its margin in the paper, for you to hold or sell.
+ */
+export function takeMarginOn(state: RailGameState, railroad: string, markupName: string | undefined, spend: number, paper?: { bonds: number; shares: number }): void {
   const s = state.shell;
   if (!s || s.exposed) return;
   const markup = markupOf(markupName);
-  const margin = Math.round(spend * (1 - 1 / markup));
-  state.cash += margin;
+  const keep = 1 - 1 / markup;
+  const margin = Math.round(spend * keep);
+  const bonds = Math.round((paper?.bonds ?? 0) * keep);
+  const shares = Math.round((paper?.shares ?? 0) * keep);
+  const c = state.companies[railroad];
+  const inPaper = bonds + shares * (c?.price ?? 0) * 0.75;
+  payOut(state, s, Math.max(0, margin - Math.round(inPaper)));
+  if (bonds > 0) (s.bonds ??= {})[railroad] = (s.bonds[railroad] ?? 0) + bonds;
+  if (shares > 0) (s.stock ??= {})[railroad] = (s.stock[railroad] ?? 0) + shares;
   s.profits += margin;
   s.skimmed[railroad] = (s.skimmed[railroad] ?? 0) + margin;
-  s.exposure += (margin / 100_000) * heatOf(markup) * severityOf(s);
+  s.exposure += (margin / 100_000) * heatOf(markup) * severityOf(s) * booksFactor(s);
   s.worst = Math.max(s.worst ?? 1, markup);
 }
 
@@ -156,7 +379,11 @@ function expose(state: RailGameState, news: RailNews[]): void {
   s.exposed = true;
   s.closedYear = state.year;
   s.inquiry = INQUIRY_MONTHS;
-  state.notoriety = Math.min(100, state.notoriety + Math.round((15 + ((s.worst ?? 1.2) - 1) * 50 + (s.congress ? 15 : 0)) * severityOf(s)));
+  const { congress, states } = placedIn(s);
+  state.notoriety = Math.min(100, state.notoriety + Math.round((15 + ((s.worst ?? 1.2) - 1) * 50 + (congress > 0 ? 15 : 0) + (states > 0 ? 8 : 0)) * severityOf(s)));
+  // The members who held its shares go quiet and stay away.
+  const inf = state.lobbyInfluence ?? {};
+  for (const b of Object.keys(s.placed ?? {})) if (inf[b]) inf[b] = inf[b]! * 0.3;
   for (const id of Object.keys(s.skimmed)) {
     const c = state.companies[id];
     if (c) c.price = Math.max(2, Math.round(c.price * 0.8 * 8) / 8);
@@ -175,7 +402,7 @@ function expose(state: RailGameState, news: RailNews[]): void {
   const lines = Object.keys(s.skimmed).map((id) => network.railroads.get(id)?.short).filter(Boolean).join(', ');
   news.push({
     kind: 'scandal',
-    text: `The Sun prints the books of ${s.name} and names you as its owner${s.strikes ? `, behind a straw man. It is the ${s.strikes === 1 ? 'second' : s.strikes === 2 ? 'third' : 'latest'} such company of yours, and the editors are merciless` : ''}. You have taken $${Math.round(s.profits).toLocaleString('en-US')} out of the ${lines || 'railroads you run'} through padded construction contracts. ${s.congress ? 'Worse, it names the congressmen who took shares, and the House orders an inquiry. ' : 'Congress orders an inquiry. '}The shares fall and the shareholders want their money back.`,
+    text: `The Sun prints the books of ${s.name} and names you as its owner${s.strikes ? `, behind a straw man. It is the ${s.strikes === 1 ? 'second' : s.strikes === 2 ? 'third' : 'latest'} such company of yours, and the editors are merciless` : ''}. You have taken $${Math.round(s.profits).toLocaleString('en-US')} out of the ${lines || 'railroads you run'} through padded construction contracts. ${congress > 0 ? 'Worse, it names the congressmen who took shares, and the House orders an inquiry. ' : 'Congress orders an inquiry. '}${states > 0 ? 'State legislators are on the list too. ' : ''}The shares fall and the shareholders want their money back.`,
   });
 }
 
@@ -197,6 +424,10 @@ export function shellMonth(state: RailGameState, rng: Rng, news: RailNews[]): vo
     return;
   }
   s.exposure *= 0.995;
+  shellCoupons(state, s);
+  payOfficers(state, s, news);
+  spreadShares(state, s, news);
+  friendsInOffice(state, s);
 }
 
 /** The committee sits on an exposed company, and in time reports. Mutates the state. */
@@ -212,7 +443,7 @@ function inquiryMonth(state: RailGameState, s: Shell, news: RailNews[]): void {
         const c = state.companies[id];
         if (c && total > 0) c.treasury += (paid * amount) / total;
       }
-      news.push({ kind: 'scandal', text: `The committee reports on ${s.name}. ${s.congress ? 'Two congressmen are censured and ' : ''}You are ordered to repay $${owed.toLocaleString('en-US')} to the railroads${paid < owed ? `, and hand over the $${paid.toLocaleString('en-US')} you have` : ''}. ${s.strikes ? 'The fines are heavier for a man who has done it before. ' : ''}No one goes to prison.` });
+      news.push({ kind: 'scandal', text: `The committee reports on ${s.name}. ${placedIn(s).congress > 0 ? 'Two congressmen are censured and ' : ''}You are ordered to repay $${owed.toLocaleString('en-US')} to the railroads${paid < owed ? `, and hand over the $${paid.toLocaleString('en-US')} you have` : ''}. ${s.strikes ? 'The fines are heavier for a man who has done it before. ' : ''}${s.officers?.counsel ? `${s.officers.counsel.name} argues the sum down and keeps you out of the dock. ` : ''}No one goes to prison.` });
     }
   }
 }

@@ -39,7 +39,7 @@ export const HELP = {
   },
   newTrack: {
     title: 'New track',
-    game: 'Survey and build a line between two cities. The cost depends on the miles, the ground and the rivers crossed. Track opens in sections as the work goes, and a new connection can pull traffic from a rival. A new line opens with about a third of its local business and takes six years to gain the rest, as the country along it fills up.',
+    game: 'Survey and build a line between two cities. Choose the contractor, and pay him in any mix of treasury cash, the road\'s bonds and its new stock, as in a merger: paper costs more, but contractors paid in paper ask no credit, and cash is paid only as the work goes. The cost depends on the miles, the ground and the rivers crossed. Track opens in sections as the work goes, and a new connection can pull traffic from a rival. A new line opens with about a third of its local business and takes six years to gain the rest, as the country along it fills up.',
     history: 'Roads raced to reach new cities first; a line to Chicago or the coal fields could make a company, and a parallel line built only to force a buyout was called a blackmail road.',
   },
   construction: {
@@ -48,7 +48,7 @@ export const HELP = {
   },
   improve: {
     title: 'Improving the line',
-    game: 'A second track triples what a division can carry and ends the waits on the sidings. Steel rails last three times as long as iron and cut upkeep. Both are paid from the treasury as the work goes.',
+    game: 'A second track triples what a division can carry and ends the waits on the sidings. Steel rails last three times as long as iron and cut upkeep. The same contractors who build new track bid for the work, and you can pay them in cash, bonds and stock as for a new line. Stations, yards and other works go to local builders or your own company, for cash.',
     history: 'Bessemer steel rails cost twice as much as iron in 1867 but fell below iron by 1883. The Pennsylvania and New York Central were among the first to double-track their main lines.',
   },
   divisions: {
@@ -76,7 +76,7 @@ export const HELP = {
   },
   shell: {
     title: 'Construction companies',
-    game: 'A company you own that builds the road at a markup and pockets the difference. It enriches you at the railroad\'s expense and raises your notoriety, and exposure brings lawsuits.',
+    game: 'A company you own that builds the road at a markup and pays the difference out. It enriches you at the railroad\'s expense, and exposure brings a scandal, lawsuits and a committee of Congress that claws the money back. It starts wholly yours. Allot a share of it to be placed with members: its president places shares in Congress and your lobbyist in the state houses he works. Members who hold them are your friends where they sit and keep the story down, but they share in everything it pays, and their names make the scandal worse. It needs officers: a president to place the shares, a treasurer to keep the books clean (without one the talk builds faster), and a counsel who fights every suit against you, keeps you out of jail and talks the fines down. When a road pays it in bonds or new stock, it keeps its margin in that paper: hold the shares for their dividends, the bonds for their coupons, or sell the shares. Whatever it earns it pays out at once.',
     history: 'The Crédit Mobilier built the Union Pacific at enormous profit to its insiders, who bribed congressmen with its shares. The scandal broke in 1872.',
   },
   press: {
@@ -171,6 +171,11 @@ export const HELP = {
   },
   broker: {
     title: 'Your broker',
+    game: 'A house that manages money for you on the Exchange. Give it a sum to start and, if you like, so much a month from your cash, and set the slider for how bold it is to be: from government bonds alone, through a balanced account, to stocks and the commodity pits. It buys and sells for you, keeps a little cash, pays the coupons and dividends into the account and takes a yearly fee and a commission on each deal. Each house has a strength, such as an eye for value or an ear for trouble, and a failing, such as timidity, high charges or loose bookkeeping. Some houses fail in the panics, and then the receiver pays you what he can, six months later. You can pay in, take out or close the account at any time.',
+    history: 'Fisk and Hatch, Henry Clews and Jay Cooke sold the war loans to the public, and after the war they took accounts from anyone with savings. Lockwood and Company went down on Black Friday in 1869, and Henry Clews and Fisk and Hatch in the panic of 1873; Fisk and Hatch paid every customer in full.',
+  },
+  orders: {
+    title: 'Orders on the book',
     game: 'Orders you leave to be filled when the price comes to them. A limit order buys at your price or less, or sells at your price or more. A stop order waits for the price to cross your stop and then deals at the market: to sell, it is a stop-loss. A stop-limit waits for the stop and then deals only at its limit or better. A trailing stop follows the price as it moves your way and deals when it turns back by the margin you set. Orders are good until you cancel them or for the month only. The broker looks at his book each week and at the month\'s close; an order he cannot fill, for want of cash or of shares, he cancels and tells you.',
     history: 'Brokers of the day took orders "at a limit" and "stop orders" much as now, by note or by messenger, and the stock ticker of 1867 let them watch the price from the office.',
   },

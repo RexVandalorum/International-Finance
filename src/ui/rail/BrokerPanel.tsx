@@ -1,145 +1,146 @@
 import { useState } from 'react';
-import { exchangeOf, GROUPS, INSTRUMENTS, instrument, listed, quote } from '../../sim/rail/exchange';
-import { MAX_ORDERS, ORDER_LABEL, orderAssetName, orderPrice, orderProblem, type OrderMarket, type OrderType, type StandingOrder } from '../../sim/rail/orders';
-import { worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import {
+  BAD_TRAITS, brokerIncome, brokerWorth, BROKER_ORDER, BROKERS, commissionRate, depositProblem, effectiveRisk, feeRate, GOOD_TRAITS, hireBrokerProblem, houseOpen, RISK_LEVELS, withdrawProblem,
+  type BrokerHouse, type BrokerId,
+} from '../../sim/rail/broker';
+import { INSTRUMENTS, KIND_LABEL, exchangeOf, type AssetKind } from '../../sim/rail/exchange';
+import type { RailAction, RailGameState } from '../../sim/rail/railGame';
+import { formatDollars, formatPct } from '../format';
 import { Help } from './Icons';
 
-// The broker's desk: orders left to be filled when the price comes to them.
+// Your broker: a house you hire to manage money for you. A lump sum to start,
+// so much a month if you like, and a slider for how bold he is to be.
 
-const TRAILS = [0.05, 0.1, 0.15, 0.2, 0.25];
-const TYPES: OrderType[] = ['limit', 'stop', 'stopLimit', 'trailing'];
+const MONTHLY = [0, 1_000, 2_500, 5_000, 10_000, 25_000, 50_000];
+const pctFee = (n: number) => `${(n * 100).toFixed(n < 0.01 ? 2 : 1)}%`;
 
-const TYPE_HELP: Record<OrderType, string> = {
-  limit: 'Deals only at your price or better.',
-  stop: 'Waits for the price to cross your stop, then deals at the market. To sell, it is a stop-loss.',
-  stopLimit: 'Waits for the price to cross your stop, then deals only at your limit or better.',
-  trailing: 'Follows the price as it moves your way, and deals when it turns back by the margin you set.',
-};
+function RiskSlider({ risk, setRisk }: { risk: number; setRisk: (r: number) => void }) {
+  return (
+    <div className="risk-slider">
+      <input type="range" min={1} max={5} step={1} value={risk} aria-label="How bold he is to be" aria-valuetext={RISK_LEVELS[risk - 1]!.label} onChange={(e) => setRisk(Number(e.target.value))} />
+      <div className="risk-stops" aria-hidden="true">{RISK_LEVELS.map((r, k) => <span key={r.label} className={k + 1 === risk ? 'on' : ''}>{r.label}</span>)}</div>
+      <p className="small"><strong>{RISK_LEVELS[risk - 1]!.label}.</strong> {RISK_LEVELS[risk - 1]!.text}</p>
+    </div>
+  );
+}
 
-const round = (n: number) => (n >= 10 ? Math.round(n * 8) / 8 : Math.round(n * 1000) / 1000);
+function Traits({ h }: { h: BrokerHouse }) {
+  return (
+    <ul className="plain broker-traits small">
+      <li><span className="up">+ {GOOD_TRAITS[h.good].label}.</span> {GOOD_TRAITS[h.good].text}</li>
+      <li><span className="down">− {BAD_TRAITS[h.bad].label}.</span> {BAD_TRAITS[h.bad].text}</li>
+    </ul>
+  );
+}
 
 export function BrokerPanel({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
-  const { network } = worldOf(game);
-  const roads = Object.keys(game.companies).filter((id) => network.railroads.has(id)).sort((a, b) => network.railroads.get(a)!.short.localeCompare(network.railroads.get(b)!.short));
-  const [key, setKey] = useState(() => (roads[0] ? `rail:${roads[0]}` : `exchange:${INSTRUMENTS[0]!.id}`));
-  const [market, asset] = key.split(':') as [OrderMarket, string];
-  const price = orderPrice(game, { market, asset }) ?? 0;
-  const [side, setSide] = useState<'buy' | 'sell'>('buy');
-  const [qty, setQty] = useState(100);
-  const [type, setType] = useState<OrderType>('limit');
-  const [limit, setLimit] = useState(() => round(price * 0.95));
-  const [stop, setStop] = useState(() => round(price * 1.05));
-  const [trail, setTrail] = useState(0.1);
-  const [good, setGood] = useState<'gtc' | 'month'>('gtc');
-
-  // Sensible prices whenever what or which way changes: a limit a little better than the market, a stop a little beyond it.
-  const reset = (m: OrderMarket, a: string, s: 'buy' | 'sell') => {
-    const p = orderPrice(game, { market: m, asset: a }) ?? 0;
-    setLimit(round(p * (s === 'buy' ? 0.95 : 1.05)));
-    setStop(round(p * (s === 'buy' ? 1.05 : 0.9)));
-  };
-  const pick = (k: string) => {
-    const [m, a] = k.split(':') as [OrderMarket, string];
-    setKey(k);
-    setQty(m === 'rail' ? 100 : 1);
-    reset(m, a, side);
-  };
-  const turn = (s: 'buy' | 'sell') => {
-    setSide(s);
-    reset(market, asset, s);
-  };
-
-  const order = {
-    market, asset, side, qty: Math.floor(qty), type, good,
-    ...(type === 'limit' || type === 'stopLimit' ? { limit } : {}),
-    ...(type === 'stop' || type === 'stopLimit' ? { stop } : {}),
-    ...(type === 'trailing' ? { trail } : {}),
-  };
-  const problem = orderProblem(game, order);
-  const unit = market === 'rail' ? 'shares' : 'lots';
-  const fmt = (n: number) => (market === 'rail' ? `$${n.toFixed(2)}` : quote(instrument(asset)!, n));
-  const name = orderAssetName(game, { market, asset });
-  const held = market === 'rail' ? game.holdings[asset] ?? 0 : exchangeOf(game).held[asset] ?? 0;
-  const words = `${side === 'buy' ? 'Buy' : 'Sell'} ${Math.floor(qty).toLocaleString('en-US')} ${unit} of ${name}`
-    + (type === 'limit' ? ` at ${fmt(limit)} or ${side === 'buy' ? 'less' : 'more'}`
-      : type === 'stop' ? ` at the market once it ${side === 'buy' ? 'rises to' : 'falls to'} ${fmt(stop)}`
-      : type === 'stopLimit' ? ` once it ${side === 'buy' ? 'rises to' : 'falls to'} ${fmt(stop)}, at ${fmt(limit)} or ${side === 'buy' ? 'less' : 'more'}`
-      : ` when it ${side === 'buy' ? 'rises' : 'falls'} ${Math.round(trail * 100)}% from its ${side === 'buy' ? 'lowest' : 'highest'} since now`)
-    + (good === 'month' ? ', this month only.' : ', until you cancel it.');
-  const orders = game.orders ?? [];
-
   return (
     <section className="panel broker">
       <h2>Your Broker<Help topic="broker" /></h2>
-      <p className="quiet small">Leave orders to be filled when the price comes to them. Your broker looks at his book whenever prices move: each week and at the month's close. He holds {MAX_ORDERS} at most.</p>
-      <div className="broker-form">
-        <label className="desk-row"><span>Deal in</span>
-          <select value={key} onChange={(e) => pick(e.target.value)}>
-            {roads.length > 0 && <optgroup label="Railroad shares">{roads.map((id) => <option key={id} value={`rail:${id}`}>{network.railroads.get(id)!.short}, ${game.companies[id]!.price.toFixed(2)}</option>)}</optgroup>}
-            {GROUPS.map((g) => {
-              const items = INSTRUMENTS.filter((i) => g.has(i) && listed(game, i));
-              return items.length ? <optgroup key={g.id} label={g.label}>{items.map((i) => <option key={i.id} value={`exchange:${i.id}`}>{i.short}, {quote(i, exchangeOf(game).prices[i.id] ?? i.base)}</option>)}</optgroup> : null;
-            })}
-          </select>
-        </label>
-        <div className="desk-row"><span>Order</span><span className="broker-pair">
-          <span className="seg" role="group" aria-label="Buy or sell">
-            {(['buy', 'sell'] as const).map((s) => <button key={s} type="button" className={side === s ? 'chip active' : 'chip'} aria-pressed={side === s} onClick={() => turn(s)}>{s === 'buy' ? 'Buy' : 'Sell'}</button>)}
-          </span>
-          <select value={type} onChange={(e) => setType(e.target.value as OrderType)}>{TYPES.map((t) => <option key={t} value={t}>{ORDER_LABEL[t]}</option>)}</select>
-        </span></div>
-        <p className="quiet small">{TYPE_HELP[type]} The price now: <strong>{fmt(price)}</strong>{held ? `. You hold ${held.toLocaleString('en-US')} ${unit}` : ''}.</p>
-        <label className="desk-row"><span>How many</span>
-          <span className="broker-pair"><input type="number" min={1} step={market === 'rail' ? 10 : 1} value={qty} onChange={(e) => setQty(Number(e.target.value))} /> <span className="small quiet">{unit}</span></span>
-        </label>
-        {(type === 'stop' || type === 'stopLimit') && (
-          <label className="desk-row"><span>Stop</span><input type="number" min={0} step="any" value={stop} onChange={(e) => setStop(Number(e.target.value))} /></label>
-        )}
-        {(type === 'limit' || type === 'stopLimit') && (
-          <label className="desk-row"><span>Limit</span><input type="number" min={0} step="any" value={limit} onChange={(e) => setLimit(Number(e.target.value))} /></label>
-        )}
-        {type === 'trailing' && (
-          <label className="desk-row"><span>Trail by</span>
-            <select value={trail} onChange={(e) => setTrail(Number(e.target.value))}>{TRAILS.map((t) => <option key={t} value={t}>{Math.round(t * 100)}%</option>)}</select>
-          </label>
-        )}
-        <label className="desk-row"><span>Good for</span>
-          <select value={good} onChange={(e) => setGood(e.target.value as 'gtc' | 'month')}>
-            <option value="gtc">Until cancelled</option>
-            <option value="month">This month only</option>
-          </select>
-        </label>
-        <p className="small">{words}</p>
-        <div className="broker-go">
-          <button className="primary" disabled={!!problem} data-tip={problem ?? 'Leave the order with your broker'} onClick={() => act({ type: 'placeOrder', order })}>Place the order</button>
-          {problem && <span className="small down">{problem}</span>}
-        </div>
-      </div>
-      {orders.length > 0 && (
-        <table className="accounts broker-orders">
-          <thead><tr><th>Order</th><th>Terms</th><th className="num">Now</th><th /></tr></thead>
-          <tbody>
-            {orders.map((o) => <OrderRow key={o.id} game={game} o={o} act={act} />)}
-          </tbody>
-        </table>
-      )}
+      {game.broker ? <Account game={game} act={act} /> : <Hire game={game} act={act} />}
     </section>
   );
 }
 
-function OrderRow({ game, o, act }: { game: RailGameState; o: StandingOrder; act: (a: RailAction) => void }) {
-  const fmt = (n: number) => (o.market === 'rail' ? `$${n.toFixed(2)}` : quote(instrument(o.asset)!, n));
-  const now = orderPrice(game, o);
-  const terms = o.type === 'limit' ? `limit ${fmt(o.limit!)}`
-    : o.type === 'stop' ? `stop ${fmt(o.stop!)}`
-    : o.type === 'stopLimit' ? `stop ${fmt(o.stop!)}, limit ${fmt(o.limit!)}${o.armed ? ' (stop crossed)' : ''}`
-    : `trail ${Math.round(o.trail! * 100)}% from ${fmt(o.mark ?? now ?? 0)}`;
+function Hire({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
+  const open = BROKER_ORDER.filter((id) => houseOpen(game, BROKERS[id]));
+  const [pick, setPick] = useState<BrokerId | ''>('');
+  const [amount, setAmount] = useState(25_000);
+  const [monthly, setMonthly] = useState(0);
+  const [risk, setRisk] = useState(3);
+  const h = pick ? BROKERS[pick] : undefined;
+  const problem = pick ? hireBrokerProblem(game, pick, amount) : 'Choose a house.';
   return (
-    <tr>
-      <td><span className={o.side === 'buy' ? 'up' : 'down'}>{o.side === 'buy' ? 'Buy' : 'Sell'}</span> {o.qty.toLocaleString('en-US')} {orderAssetName(game, o)}</td>
-      <td className="small">{ORDER_LABEL[o.type]}, {terms}{o.good === 'month' ? ', this month' : ''}</td>
-      <td className="num">{now === null ? '—' : fmt(now)}</td>
-      <td><button className="link small" onClick={() => act({ type: 'cancelOrder', id: o.id })}>Cancel</button></td>
-    </tr>
+    <>
+      <p className="quiet small">Hire a house to manage money for you on the Exchange. Give it a sum to start and, if you like, so much a month, and tell it how bold to be. Each house has its strength and its failing, and not all of them will see out the panics.</p>
+      <ul className="plain broker-houses">
+        {open.map((id) => {
+          const b = BROKERS[id];
+          return (
+            <li key={id} className={pick === id ? 'picked' : ''}>
+              <label className="broker-house">
+                <input type="radio" name="broker-house" checked={pick === id} onChange={() => { setPick(id); setAmount((a) => Math.max(a, b.minimum)); }} />
+                <span>
+                  <strong>{b.name}</strong> <span className="quiet small">fee {pctFee(feeRate(b))} a year, commission {pctFee(commissionRate(b))}, from {formatDollars(b.minimum)}</span>
+                  <span className="quiet small block">{b.blurb}</span>
+                  <Traits h={b} />
+                </span>
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+      {h && (
+        <div className="broker-form">
+          <label className="desk-row"><span>To start</span><span className="broker-pair"><input type="number" min={h.minimum} step={1000} value={amount} onChange={(e) => setAmount(Number(e.target.value))} /><span className="small quiet">of {formatDollars(game.cash)} in hand</span></span></label>
+          <label className="desk-row"><span>Each month</span>
+            <select value={monthly} onChange={(e) => setMonthly(Number(e.target.value))}>{MONTHLY.map((m) => <option key={m} value={m}>{m ? formatDollars(m) : 'Nothing more'}</option>)}</select>
+          </label>
+          <RiskSlider risk={risk} setRisk={setRisk} />
+          <div className="broker-go">
+            <button className="primary" disabled={!!problem} data-tip={problem ?? `Open the account with ${h.name}`} onClick={() => act({ type: 'hireBroker', house: h.id, amount, risk, monthly })}>Open the account</button>
+            {problem && <span className="small down">{problem}</span>}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Account({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
+  const a = game.broker!;
+  const h = BROKERS[a.house];
+  const [sum, setSum] = useState(10_000);
+  const worth = brokerWorth(game);
+  const gain = worth + a.takenOut - a.paidIn;
+  if (a.frozen) {
+    return (
+      <>
+        <p className="small down"><strong>{h.name}</strong> has failed. The receiver will pay you {formatDollars(a.frozen.pays)} on your account in {a.frozen.months} month{a.frozen.months === 1 ? '' : 's'}.</p>
+      </>
+    );
+  }
+  const x = exchangeOf(game);
+  const byKind = new Map<AssetKind, number>();
+  for (const [id, lots] of Object.entries(a.held)) {
+    const i = INSTRUMENTS.find((z) => z.id === id);
+    if (i) byKind.set(i.kind, (byKind.get(i.kind) ?? 0) + lots * i.lot * (x.prices[id] ?? i.base));
+  }
+  const risk = effectiveRisk(a);
+  return (
+    <>
+      <p className="small"><strong>{h.name}</strong> manages your account. <span className="quiet">{h.blurb}</span></p>
+      <Traits h={h} />
+      <dl className="desk-facts small">
+        <div><dt>Worth</dt><dd><strong>{formatDollars(worth)}</strong></dd></div>
+        <div><dt>Paid in</dt><dd>{formatDollars(a.paidIn)}{a.takenOut ? `, taken out ${formatDollars(a.takenOut)}` : ''}</dd></div>
+        <div><dt>{gain >= 0 ? 'Gained' : 'Lost'}</dt><dd className={gain >= 0 ? 'up' : 'down'}>{formatDollars(Math.abs(gain))}</dd></div>
+        <div><dt>Pays a year</dt><dd>{formatDollars(brokerIncome(game))}</dd></div>
+        <div><dt>Fees so far</dt><dd>{formatDollars(a.fees)}</dd></div>
+        <div><dt>In cash</dt><dd>{formatDollars(a.cash)}</dd></div>
+      </dl>
+      {worth > 0 && (
+        <div className="mix-bar broker-mix" role="img" aria-label={[...byKind].map(([k, v]) => `${KIND_LABEL[k]} ${formatPct(v / worth, 0)}`).join(', ')}>
+          {(['government', 'corporate', 'stock', 'commodity'] as AssetKind[]).map((k) => <span key={k} className={`k-${k}`} style={{ width: `${((byKind.get(k) ?? 0) / worth) * 100}%` }} title={`${KIND_LABEL[k]} ${formatPct((byKind.get(k) ?? 0) / worth, 0)}`} />)}
+        </div>
+      )}
+      <p className="quiet small">{(['government', 'corporate', 'stock', 'commodity'] as AssetKind[]).filter((k) => byKind.get(k)).map((k) => `${KIND_LABEL[k]} ${formatPct((byKind.get(k) ?? 0) / worth, 0)}`).join(' · ') || 'All in cash for now.'}
+        {worth > 0 && a.cash / worth > 0.1 ? ' Everything is dealt in whole lots, so a small account cannot hold some of everything: what he cannot place waits in cash.' : ''}</p>
+      <div className="broker-form">
+        <RiskSlider risk={a.risk} setRisk={(r) => act({ type: 'brokerSet', risk: r, monthly: a.monthly })} />
+        {risk !== a.risk && <p className="small down">He runs it as {RISK_LEVELS[risk - 1]!.label.toLowerCase()}, whatever you say.</p>}
+        <label className="desk-row"><span>Each month</span>
+          <select value={a.monthly} onChange={(e) => act({ type: 'brokerSet', risk: a.risk, monthly: Number(e.target.value) })}>
+            {[...new Set([...MONTHLY, a.monthly])].sort((p, q) => p - q).map((m) => <option key={m} value={m}>{m ? formatDollars(m) : 'Nothing more'}</option>)}
+          </select>
+        </label>
+        <label className="desk-row"><span>Sum</span><span className="broker-pair"><input type="number" min={0} step={1000} value={sum} onChange={(e) => setSum(Number(e.target.value))} /></span></label>
+        <div className="broker-go">
+          <button className="secondary" disabled={!!depositProblem(game, sum)} data-tip={depositProblem(game, sum) ?? 'Send him more to invest'} onClick={() => act({ type: 'brokerDeposit', amount: sum })}>Pay in</button>
+          <button className="secondary" disabled={!!withdrawProblem(game, sum)} data-tip={withdrawProblem(game, sum) ?? 'He sells a little of everything to pay you'} onClick={() => act({ type: 'brokerWithdraw', amount: sum })}>Take out</button>
+          <button className="link small" onClick={() => act({ type: 'brokerClose' })}>Close the account</button>
+        </div>
+      </div>
+    </>
   );
 }

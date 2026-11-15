@@ -5,12 +5,14 @@ import { controlledBy, PLAYER } from '../../sim/rail/control';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { facilitiesOf, siteProblem, WORK_KINDS, WORKS, workCost, worksGain, workProblem } from '../../sim/rail/works';
 import { formatDollars, formatDollarsCompact } from '../format';
-import { SHELL_MARKUPS } from '../../sim/rail/building';
+import { payMix, SHELL_MARKUPS, type ContractTerms } from '../../sim/rail/building';
 import { shellActive } from '../../sim/rail/shell';
-import { BuildDesk, ShellPanel } from './FinanceDesk';
+import { ContractorPicker, PayMixPicker } from './ContractTerms';
+import { BuildDesk } from './FinanceDesk';
+import { ShellPanel } from './ShellPanel';
 import { LineUpgrades, Swatch } from './RailDetail';
 import { baronColor, type Selection } from './selection';
-import { GaugeDesk, ShellChoice } from './CorporateDesk';
+import { GaugeDesk } from './CorporateDesk';
 
 export type BuildTab = 'track' | 'upgrades' | 'works' | 'gauge';
 
@@ -64,8 +66,10 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
   const mine = controlledBy(game, PLAYER).filter((id) => game.companies[id]!.receivership === 0);
   const road = buildRoad(game, pick);
   const city = (id: string) => network.cities.get(id)!.name;
-  const [markup, setMarkup] = useState('');
-  const shellMarkup = shellActive(game) ? markup : '';
+  const [terms0, setTerms] = useState<ContractTerms>({ contractor: 'local' });
+  const terms: ContractTerms = terms0.contractor === 'shell' && !shellActive(game) ? { ...terms0, contractor: 'local', markup: undefined } : terms0;
+  // Works go to local men or your own company, always for cash.
+  const shellMarkup = terms.contractor === 'shell' ? terms.markup ?? '5' : '';
   const yours = (id: string) => game.companies[id]?.controller === PLAYER;
   const others = game.projects.filter((p) => (p.owner ?? PLAYER) !== PLAYER);
   const ownLines = game.projects.filter((p) => (p.owner ?? PLAYER) === PLAYER);
@@ -139,10 +143,22 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
           {pick.tab === 'track' && (
             <BuildDesk network={network} game={game} railroad={road} act={act} from={pick.from} to={pick.to} clear={() => setPick({ ...pick, road, from: '', to: '' })} />
           )}
-          {pick.tab !== 'track' && <ShellChoice game={game} markup={shellMarkup} setMarkup={setMarkup} />}
-          {pick.tab === 'upgrades' && <LineUpgrades network={network} game={game} railroad={road} act={act} markup={shellMarkup} />}
+          {(pick.tab === 'upgrades' || pick.tab === 'gauge') && (
+            <fieldset className="contract terms">
+              <legend>The contract</legend>
+              <ContractorPicker game={game} terms={terms} setTerms={setTerms} />
+              <PayMixPicker key={road} mix={payMix(terms)} setMix={(mix) => setTerms({ ...terms, mix })} total={0} game={game} railroad={road} />
+            </fieldset>
+          )}
+          {pick.tab === 'works' && (
+            <fieldset className="contract terms">
+              <legend>The builders</legend>
+              <ContractorPicker game={game} terms={terms.contractor === 'shell' ? terms : { contractor: 'local' }} setTerms={setTerms} localOnly />
+            </fieldset>
+          )}
+          {pick.tab === 'upgrades' && <LineUpgrades network={network} game={game} railroad={road} act={act} terms={terms} />}
           {pick.tab === 'works' && <WorksDesk network={network} game={game} railroad={road} act={act} markup={shellMarkup} city={pick.city} setCity={(c) => setPick({ ...pick, road, city: c })} />}
-          {pick.tab === 'gauge' && <GaugeDesk network={network} game={game} railroad={road} act={act} markup={shellMarkup} />}
+          {pick.tab === 'gauge' && <GaugeDesk network={network} game={game} railroad={road} act={act} terms={terms} />}
         </section>
       )}
       <section className="panel">

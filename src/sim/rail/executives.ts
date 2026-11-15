@@ -449,6 +449,9 @@ export function counselFactor(state: RailGameState): number {
     if (c.controller !== PLAYER) continue;
     best = Math.max(best, counselWorth(state, c));
   }
+  // Your construction company's counsel takes your part in every suit too.
+  const shellCounsel = state.shell?.officers?.counsel;
+  if (shellCounsel) best = Math.max(best, 0.5 * shellCounsel.skill);
   return 1 - best;
 }
 

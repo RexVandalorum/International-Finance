@@ -20,7 +20,7 @@ import {
 import {
   BOND_COMMISSION, bondOffer, buildPace, CHARTER_COST, CONTRACTOR_BOND_RATE, CONTRACTOR_STOCK_PRICE, contractorById, DEFAULT_SPEC, QUALITY, stopLevel, specProblem, CONTRACTOR_CREDIT, CHARTER_MONTHS, FLOATING_RATE, MAX_STOCK_ISSUE,
   MIN_FOUNDING_CAPITAL, RECEIVERSHIP_LIMIT, RECEIVERSHIP_MONTHS, REORGANISATION_RATE, STOCK_ISSUE_DISCOUNT, survey,
-  SHELL_MARKUPS, surveyProblem, STEEL_YEAR, upgradeCost, type BondOffer, type BuildSpec, type Payment, type Project, type Upgrade,
+  SHELL_MARKUPS, surveyProblem, STEEL_YEAR, upgradeCost, payMix, termsFactor, termsProblem, type BondOffer, type BuildSpec, type ContractTerms, type PayMix, type Project, type Upgrade,
 } from './building';
 import { buildNetwork, doubleTrackMiles, routeMiles, type Network } from './network';
 import { rivalMeetings, rivalsMonth, type Pool, type Raid } from './rivals';
@@ -31,7 +31,10 @@ import {
   candidates, constructionFactor, executivesMonth, leverValueOk, workforceMonth, refreshSelf, setLeverValue, takePost, takePostProblem, overrule, POST_LABEL, POST_LEVERS, POSTS, runningCostFactor, safetyUpkeep, serviceFactor, stepCondition, upkeepFactor, wageCostFactor, SEVERANCE, treasurerDiscount,
   type Executive, type Lever, type Post, type RollingStock, type Safety,
 } from './executives';
-import { CONGRESS_COST, congressProblem, shellActive, shellCost, strikesOf, shellMonth, shellProblem, takeMargin, type Shell } from './shell';
+import {
+  ALLOTS, CONGRESS_COST, congressProblem, ownShare, shellPortfolioWorth, shellActive, shellCandidates, shellCost, shellDividend, shellSell, shellSellProblem, strikesOf, shellMonth, shellProblem, takeMarginOn, ROLE_LABEL, SHELL_ROLES,
+  type Shell, type ShellRole,
+} from './shell';
 import { BOND_INTEREST, operateMonth, roadDelay, segmentLoad, type CarriedFlow, type MonthResult, type RevenueSource } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { campaign, CAMPAIGN_TIERS, campaignProblem, electionsMonth, type Officeholders } from './elections';
@@ -48,6 +51,7 @@ import { bankById, bankOffer, BANKS, RETIRE_PREMIUM, retireBonds, retireProblem,
 import { FREIGHTS, planFlows, routesStillGood, waterOpen, type Flow, type Rates, type RouteBook } from './traffic';
 import type { Freight, Gauge, Railroad, RailScenario, Segment } from './types';
 import { orderRegauge, regaugeMonth, regaugeProblem, type Regauge } from './gauge';
+import { brokerMonth, brokerWorth, BROKERS, closeBroker, deposit, depositProblem, hireBroker, hireBrokerProblem, setBrokerProblem, withdraw, withdrawProblem, type BrokerAccount, type BrokerId } from './broker';
 import { absorb, mergerProblem, type MergerMix, type MergerPayment } from './merger';
 import { promotersMonth } from './promoters';
 import { cancelOrder, lapseOrders, orderProblem, placeOrder, runOrders, type StandingOrder } from './orders';
@@ -495,6 +499,8 @@ export interface RailGameState {
   cycle?: Cycle;
   /** The rules of a sandbox game. */
   sandbox?: Sandbox;
+  /** Your account with a broker who manages money for you. */
+  broker?: BrokerAccount;
   /** Government bonds, other stocks and commodities: their prices and what you hold. */
   exchange?: Exchange;
   /** Your own buying and selling, newest last, for the report. */
@@ -549,9 +555,18 @@ export type RailAction =
   | { type: 'charter'; railroad: string; from: string; to: string; spec?: BuildSpec; hold?: boolean }
   | { type: 'startProject'; project: string }
   | { type: 'organizeShell'; name: string }
-  | { type: 'upgrade'; railroad: string; from: string; to: string; kind: Upgrade; markup?: string }
+  | { type: 'upgrade'; railroad: string; from: string; to: string; kind: Upgrade; markup?: string; contractor?: string; mix?: PayMix }
   | { type: 'orderWork'; railroad: string; city: string; kind: WorkKind; markup?: string }
-  | { type: 'regauge'; railroad: string; gauge: Gauge; markup?: string }
+  | { type: 'regauge'; railroad: string; gauge: Gauge; markup?: string; contractor?: string; mix?: PayMix }
+  | { type: 'hireBroker'; house: BrokerId; amount: number; risk: number; monthly: number }
+  | { type: 'brokerDeposit'; amount: number }
+  | { type: 'brokerWithdraw'; amount: number }
+  | { type: 'brokerSet'; risk: number; monthly: number }
+  | { type: 'brokerClose' }
+  | { type: 'shellHire'; role: ShellRole; pick: number }
+  | { type: 'shellFire'; role: ShellRole }
+  | { type: 'shellAllot'; share: number }
+  | { type: 'shellSell'; railroad: string; shares: number }
   | { type: 'tradeAsset'; id: string; lots: number }
   /** The commodity pits trade up to this week of the month (0 to 3). */
   | { type: 'exchangeWeek'; week: number }
@@ -762,7 +777,7 @@ export function shortName(name: string): string {
 export function railNetWorth(state: RailGameState): number {
   let worth = state.cash - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) - backersCapital(state) + possessionsValue(state);
   for (const [id, n] of Object.entries(state.holdings)) worth += n * (state.companies[id]?.price ?? 0);
-  return worth + exchangeWorth(state);
+  return worth + exchangeWorth(state) + brokerWorth(state) + (state.shell && !state.shell.exposed ? shellPortfolioWorth(state) * ownShare(state.shell) : 0);
 }
 
 /** Price per share a trade would fill at, after its own impact. */
@@ -890,6 +905,7 @@ function closeHalf(state: RailGameState, news: RailNews[]): void {
     c.dividend = dividend * 2;
     const held = state.holdings[rr.id] ?? 0;
     if (held > 0 && dividend > 0) state.cash += held * dividend;
+    shellDividend(state, rr.id, dividend);
     // The barons live on their dividends too.
     for (const [who, n] of Object.entries(c.stakes)) if (who !== BOARD && dividend > 0) state.baronCash[who] = (state.baronCash[who] ?? 0) + n * dividend;
     if (state.worthHistory.length > 0 && before > 0 && Math.abs(c.dividend - before) / before >= 0.25) {
@@ -944,6 +960,15 @@ function noteOverrule(next: RailGameState, railroad: string, lever: Lever): void
 }
 
 /** What a second track or steel relay would cost on one stretch, after the engineer and the tariff. */
+/** The contractor and payment an upgrade or a change of gauge names, checked; older actions name only your company's markup. */
+export function contractTermsOf(state: RailGameState, a: { markup?: string; contractor?: string; mix?: PayMix }): ContractTerms | null {
+  const contractor = a.contractor ?? (a.markup !== undefined ? 'shell' : 'local');
+  const terms: ContractTerms = { contractor, ...(contractor === 'shell' ? { markup: a.markup ?? '5' } : {}), ...(a.mix ? { mix: a.mix } : {}) };
+  if (termsProblem(terms)) return null;
+  if (contractor === 'shell' && !shellActive(state)) return null;
+  return terms;
+}
+
 export function upgradeQuote(state: RailGameState, railroad: string, from: string, to: string, kind: Upgrade): number {
   const { network } = worldOf(state);
   const seg = network.railroads.get(railroad)?.segments.find((s) => (s.from === from && s.to === to) || (s.from === to && s.to === from));
@@ -994,16 +1019,29 @@ function doubleTrackSaving(rr: Railroad): number {
   return miles ? 1 - (DOUBLE_SAVING * doubleTrackMiles(rr)) / miles : 1;
 }
 
-/** Pay the contractors for a month's work: cash, bonds at par, or new stock at a discount. */
-function payContractor(c: CompanyState, payment: Payment, spend: number): void {
-  if (payment === 'bonds') {
-    c.bonds += spend;
-    c.bondInterest += spend * CONTRACTOR_BOND_RATE;
-  } else if (payment === 'stock') {
-    c.shares += Math.round(spend / (c.price * CONTRACTOR_STOCK_PRICE));
-  } else {
-    c.treasury -= spend;
+/**
+ * Pay the contractors for a month's work: cash from the treasury, bonds at par, new stock at a discount, or a mix.
+ * When your own company holds the contract it keeps its margin, in the same paper. Mutates the state.
+ */
+export function payContract(state: RailGameState, railroad: string, terms: ContractTerms, spend: number, mine = true): void {
+  const c = state.companies[railroad]!;
+  const m = payMix(terms);
+  const cash = Math.round(spend * m.cash);
+  const bonds = Math.round(spend * m.bonds);
+  const stock = spend - cash - bonds;
+  c.treasury -= cash;
+  if (bonds > 0) {
+    c.bonds += bonds;
+    c.bondInterest += bonds * CONTRACTOR_BOND_RATE;
   }
+  const shares = stock > 0 ? Math.round(stock / (Math.max(1, c.price) * CONTRACTOR_STOCK_PRICE)) : 0;
+  c.shares += shares;
+  if (terms.contractor === 'shell' && mine) takeMarginOn(state, railroad, terms.markup, spend, { bonds, shares });
+}
+
+/** The cash part of a month's bill: only that needs the contractors' credit. */
+export function cashDue(terms: ContractTerms | undefined, spend: number): number {
+  return Math.round(spend * payMix(terms).cash);
 }
 
 /** Booster towns pay the aid bonds they voted, or some of them think better of it. Mutates the state. */
@@ -1074,7 +1112,8 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
     }
     const spend = Math.min(p.cost - p.spent, Math.round((p.cost * buildPace(spec)) / p.miles));
     // Contractors give a company credit, but not without end. Paid in paper, they ask no credit.
-    if (spec.payment === 'cash' && spend - c.treasury > receivershipLimit(c) * CONTRACTOR_CREDIT) {
+    const cashPart = cashDue(spec, spend);
+    if (cashPart > 0 && cashPart - c.treasury > receivershipLimit(c) * CONTRACTOR_CREDIT) {
       if (!p.stalled) news.push({ kind: 'building', text: `Work stops on the ${rr.short} line from ${name(p.from)} to ${name(p.to)}. The contractors want paying before they lay another mile.` });
       p.stalled = true;
       keep.push(p);
@@ -1083,8 +1122,7 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
     if (p.stalled) news.push({ kind: 'building', text: `The contractors are back at work on the ${rr.short} line to ${name(p.to)}.` });
     p.stalled = false;
     p.spent += spend;
-    payContractor(c, spec.payment, spend);
-    if (spec.contractor === 'shell' && mine) takeMargin(state, p, spend);
+    payContract(state, p.railroad, spec, spend, mine);
     c.invested += spend;
     if (p.spent >= p.cost && p.upgrade) {
       (state.upgrades ??= []).push({ railroad: p.railroad, from: p.from, to: p.to, ...(p.upgrade === 'double' ? { double: true } : { rail: 'steel' as const }) });
@@ -1550,7 +1588,7 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       const spec = { ...DEFAULT_SPEC, ...action.spec };
       if (specProblem(spec, state.year)) return state;
       if (spec.contractor === 'shell' && !shellActive(state)) return state;
-      if (spec.payment === 'stock' && state.companies[action.railroad]!.shares === 0) return state;
+      if (payMix(spec).stock > 0 && state.companies[action.railroad]!.shares === 0) return state;
       const s0 = survey(network, action.from, action.to, spec, state.year)!;
       const ends = [action.from, action.to].map((c) => network.cities.get(c)?.state ?? '');
       const s = { ...s0, cost: Math.round((s0.cost * constructionFactor(state.companies[action.railroad]!) * buildCostTrait(state) * rightOfWayFactor(state, ends) * TARIFF_FACTOR[state.tariff ?? 'war']) / 1000) * 1000 };
@@ -1671,10 +1709,10 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       if (!canManage(state, action.railroad) || upgradeProblem(state, action.railroad, action.from, action.to, action.kind)) return state;
       const next = structuredClone(state);
       const seg = worldOf(state).network.railroads.get(action.railroad)!.segments.find((s) => (s.from === action.from && s.to === action.to) || (s.from === action.to && s.to === action.from))!;
-      const shell = action.markup !== undefined;
-      if (shell && (!shellActive(state) || !(action.markup! in SHELL_MARKUPS))) return state;
-      const cost = Math.round(upgradeQuote(state, action.railroad, action.from, action.to, action.kind) * (shell ? SHELL_MARKUPS[action.markup!]! : 1));
-      const spec: BuildSpec = { ...DEFAULT_SPEC, double: action.kind === 'double', ...(shell ? { contractor: 'shell', markup: action.markup } : {}) };
+      const terms = contractTermsOf(state, action);
+      if (!terms || (payMix(terms).stock > 0 && state.companies[action.railroad]!.shares === 0)) return state;
+      const cost = Math.round((upgradeQuote(state, action.railroad, action.from, action.to, action.kind) * termsFactor(terms)) / 1000) * 1000;
+      const spec: BuildSpec = { ...DEFAULT_SPEC, double: action.kind === 'double', contractor: terms.contractor, ...(terms.markup ? { markup: terms.markup } : {}), ...(terms.mix ? { mix: terms.mix } : {}) };
       next.projects.push({ id: `p${next.nextId++}`, railroad: action.railroad, owner: PLAYER, from: seg.from, to: seg.to, miles: seg.miles, cost, spent: 0, stage: 'building', monthsLeft: 0, spec, upgrade: action.kind });
       return next;
     }
@@ -1686,9 +1724,70 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       return next;
     }
     case 'regauge': {
-      if (regaugeProblem(state, action.railroad, action.gauge, action.markup)) return state;
+      const terms = contractTermsOf(state, action);
+      if (!terms || regaugeProblem(state, action.railroad, action.gauge, terms.markup)) return state;
+      if (payMix(terms).stock > 0 && state.companies[action.railroad]!.shares === 0) return state;
       const next = structuredClone(state);
-      orderRegauge(next, action.railroad, action.gauge, action.markup, next.news);
+      orderRegauge(next, action.railroad, action.gauge, terms, next.news);
+      return next;
+    }
+    case 'hireBroker': {
+      if (!(action.house in BROKERS) || hireBrokerProblem(state, action.house, action.amount) || setBrokerProblem({ ...state, broker: {} as BrokerAccount }, action.risk, action.monthly)) return state;
+      const next = structuredClone(state);
+      hireBroker(next, action.house, action.amount, action.risk, action.monthly, next.news);
+      return next;
+    }
+    case 'brokerDeposit': {
+      if (depositProblem(state, action.amount)) return state;
+      const next = structuredClone(state);
+      deposit(next, action.amount);
+      return next;
+    }
+    case 'brokerWithdraw': {
+      if (withdrawProblem(state, action.amount)) return state;
+      const next = structuredClone(state);
+      withdraw(next, action.amount);
+      return next;
+    }
+    case 'brokerSet': {
+      if (setBrokerProblem(state, action.risk, action.monthly)) return state;
+      const next = structuredClone(state);
+      next.broker!.risk = action.risk;
+      next.broker!.monthly = Math.round(action.monthly);
+      return next;
+    }
+    case 'brokerClose': {
+      if (!state.broker || state.broker.frozen) return state;
+      const next = structuredClone(state);
+      closeBroker(next, next.news);
+      return next;
+    }
+    case 'shellHire': {
+      const s = state.shell;
+      if (!s || s.exposed || !SHELL_ROLES.includes(action.role)) return state;
+      const o = shellCandidates(state, action.role)[action.pick];
+      if (!o || s.officers?.[action.role]?.name === o.name) return state;
+      const next = structuredClone(state);
+      (next.shell!.officers ??= {})[action.role] = o;
+      next.news.push({ kind: 'personal', text: `${o.name} becomes ${ROLE_LABEL[action.role].toLowerCase()} of ${s.name}, at $${o.salary.toLocaleString('en-US')} a month.` });
+      return next;
+    }
+    case 'shellFire': {
+      if (!state.shell?.officers?.[action.role]) return state;
+      const next = structuredClone(state);
+      delete next.shell!.officers![action.role];
+      return next;
+    }
+    case 'shellAllot': {
+      if (!shellActive(state) || !ALLOTS.includes(action.share)) return state;
+      const next = structuredClone(state);
+      next.shell!.allot = action.share;
+      return next;
+    }
+    case 'shellSell': {
+      if (shellSellProblem(state, action.railroad, action.shares)) return state;
+      const next = structuredClone(state);
+      shellSell(next, action.railroad, action.shares, next.news);
       return next;
     }
     case 'retireBonds': {
@@ -2003,6 +2102,7 @@ function endTurn(state: RailGameState): RailGameState {
   exchangeMonth(next, news);
   runOrders(next, news);
   lapseOrders(next, news);
+  brokerMonth(next, news, () => rng.next());
   marginMonth(next, news);
   meetHousehold(next, news);
   personalMonth(next, rng, news);
