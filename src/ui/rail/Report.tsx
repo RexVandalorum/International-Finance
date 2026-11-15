@@ -6,6 +6,10 @@ import { eighths } from './Ticker';
 import type { Selection } from './selection';
 import { RoadText } from './RoadText';
 import { worldOf } from '../../sim/rail/railGame';
+import { grainWord, moneyWord } from '../../sim/rail/cycle';
+import { businessWord, moodWord } from './MarketDetail';
+import { NEWS_LABEL } from './Gazette';
+import { SPEED_WORD } from './EventPopup';
 
 const KEY = 'international-finance:rail:report';
 const EVERY: ReportEvery[] = ['monthly', 'quarterly', 'yearly'];
@@ -123,7 +127,7 @@ function Road({ r, period, onOpen, link }: { r: RoadReport; period: string; onOp
 }
 
 /** The report on your desk. The clock is stopped while you read it. */
-export function ReportModal({ game, every, setEvery, onClose, onSelect }: { game: RailGameState; every: ReportEvery; setEvery: (e: ReportEvery) => void; onClose: () => void; onSelect: (s: Selection) => void }) {
+export function ReportModal({ game, every, setEvery, onClose, onSelect, resumeSpeed = 0, onResume }: { game: RailGameState; every: ReportEvery; setEvery: (e: ReportEvery) => void; onClose: () => void; onSelect: (s: Selection) => void; resumeSpeed?: number; onResume?: () => void }) {
   const r = buildReport(game, REPORT_MONTHS[every]);
   const period = every === 'monthly' ? 'Month' : every === 'quarterly' ? 'Quarter' : 'Year';
   const span = r.from.year === r.to.year && r.from.month === r.to.month
@@ -144,6 +148,26 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect }: { game
             {EVERY.map((e) => <button key={e} className={every === e ? 'active' : ''} aria-pressed={every === e} onClick={() => setEvery(e)}>{REPORT_LABEL[e]}</button>)}
           </div>
         </header>
+
+        <section className="report-brief">
+          <h3>The Gazette in Brief</h3>
+          <p className="small report-conditions">
+            <span><span className="label">Business</span> {businessWord(game)}</span>
+            <span><span className="label">The market</span> {moodWord(game)}</span>
+            <span><span className="label">Money</span> {moneyWord(game)}</span>
+            <span><span className="label">Grain</span> {grainWord(game)}</span>
+          </p>
+          {r.headlines.length === 0 ? <p className="quiet small">A quiet {period.toLowerCase()} on the lines and in the Street.</p> : (
+            <ul className="report-diary report-headlines">
+              {r.headlines.map((h, i) => (
+                <li key={i} className={h.big ? 'big' : ''}>
+                  <time>{h.day ? `${h.day} ` : ''}{MONTH_NAMES[h.month - 1]!.slice(0, 3)}</time>
+                  <span><span className="news-kind">{NEWS_LABEL[h.kind as keyof typeof NEWS_LABEL] ?? ''}</span> {link(h.text)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         <section className="report-you">
           <div>
@@ -249,7 +273,8 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect }: { game
         ))}
 
         <div className="modal-actions report-actions">
-          <button className="primary" autoFocus onClick={onClose}>Back to work</button>
+          <button className={resumeSpeed && onResume ? 'secondary' : 'primary'} autoFocus={!(resumeSpeed && onResume)} onClick={onClose}>Carry on, paused</button>
+          {resumeSpeed > 0 && onResume && <button className="primary" autoFocus onClick={onResume}>Carry on at {SPEED_WORD[resumeSpeed] ?? 'speed'}</button>}
           <span className="quiet small">The clock is stopped while you read. The next report comes {every === 'monthly' ? 'next month' : every === 'quarterly' ? 'next quarter' : 'in January'}.</span>
         </div>
       </div>

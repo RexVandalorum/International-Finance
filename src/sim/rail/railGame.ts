@@ -6,16 +6,17 @@ import { socialMonth } from './social';
 import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATES, type Sandbox } from './sandbox';
 import { backersCapital, backgroundMonth, BACKGROUNDS, buyOut, buyOutProblem, tradeEdge, type Backers } from './backgrounds';
 import { cycleMonth, grainTrade, type Cycle } from './cycle';
-import { boardOpen, callBoards, openMeetings, delegateBoard, inDisgrace, motionDone, motionProblem, putMotion, runSlate, seatDirectors, slateProblem, type Motion } from './board';
+import { boardOpen, callBoards, closeMeetings, electBoard, voteProblem, openMeetings, delegateBoard, inDisgrace, motionDone, motionProblem, putMotion, runSlate, seatDirectors, slateProblem, type Motion } from './board';
 import { loanMonth, loanProblem, repayLoan, takeLoan } from './loans';
 import { difficultyOf, type Difficulty } from './difficulty';
 import { milestoneNews } from './ending';
-import { buyItem, charityProblem, giveCharity, itemProblem, marryProblem, propose, MOVE_COST, personalMonth, possessionsValue, sellItem, type ItemId, type Match, type Personal } from './personal';
+import { spinOff, spinOffProblem } from './spinoff';
+import { flee, fleeProblem, buyItem, charityProblem, giveCharity, itemProblem, marryProblem, propose, MOVE_COST, personalMonth, possessionsValue, sellItem, type ItemId, type Match, type Personal } from './personal';
 import { applyPlayer, type NewGameOptions, type PlayerProfile } from './player';
 import { bondTrait, buildCostTrait, premiumTrait, runningTrait } from './traits';
 import { Rng } from '../rng';
 import {
-  BOARD, canCanvass, canStand, canTakeControl, canvassCost, conditionCost, controllerName, defendLines, holdMeetings,
+  BOARD, canCanvass, canStand, canTakeControl, canvassCost, conditionCost, controllerName, defendLines,
   PLAYER, publicShares, STAND_COST, type Maintenance,
 } from './control';
 import {
@@ -143,7 +144,7 @@ const remember = <T,>(m: Map<string, T>, k: string, v: T) => {
   m.set(k, v);
 };
 
-export function worldOf(state: { scenarioId: string; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }>; sandbox?: Sandbox }): World {
+export function worldOf(state: { scenarioId: string; cut?: Record<string, string[]>; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }>; sandbox?: Sandbox }): World {
   const founded = state.founded ?? [];
   const closed = state.sandbox?.closed ?? [];
   const absent = state.sandbox?.absent ?? [];
@@ -154,7 +155,12 @@ export function worldOf(state: { scenarioId: string; founded?: Railroad[]; built
   const merged = state.merged ?? {};
   const gauges = state.gauges ?? {};
   const renamed = state.renamed ?? {};
-  const shapeKey = `${Object.entries(merged).map(([k, v]) => `${k}>${v}`).join(',')}|${Object.entries(gauges).map(([k, v]) => `${k}=${v}`).join(',')}${Object.keys(renamed).length ? `|${Object.entries(renamed).map(([k, v]) => `${k}:${v.name}`).join(',')}` : ''}${sandKey}`;
+  const cut = state.cut ?? {};
+  const cutKey = Object.keys(cut).length ? `|cut:${Object.entries(cut).map(([k, v]) => `${k}:${v.join('/')}`).join(',')}` : '';
+  const pair = (s: Segment) => (s.from < s.to ? `${s.from}~${s.to}` : `${s.to}~${s.from}`);
+  // Track spun off to another company is cut from the line it came with.
+  const kept = (x: Railroad) => (cut[x.id]?.length ? x.segments.filter((s) => !cut[x.id]!.includes(pair(s))) : x.segments);
+  const shapeKey = `${Object.entries(merged).map(([k, v]) => `${k}>${v}`).join(',')}|${Object.entries(gauges).map(([k, v]) => `${k}=${v}`).join(',')}${Object.keys(renamed).length ? `|${Object.entries(renamed).map(([k, v]) => `${k}:${v.name}`).join(',')}` : ''}${sandKey}${cutKey}`;
   const trackKey = `${state.scenarioId}|${shapeKey}|${built.map((b) => `${b.railroad}:${b.from}-${b.to}${b.stops?.length ? `/${b.stops.join('/')}` : ''}`).join(',')}`;
   const key = `${trackKey}|${founded.map((r) => `${r.id}:${r.name}`).join(',')}|${upgrades.map((u) => `${u.railroad}:${u.from}-${u.to}:${u.double ? 'd' : ''}${u.rail ?? ''}`).join(',')}`;
   let world = worlds.get(key);
@@ -165,10 +171,11 @@ export function worldOf(state: { scenarioId: string; founded?: Railroad[]; built
       const rr = renamed[rr0.id] ? { ...rr0, ...renamed[rr0.id]! } : rr0;
       const extra = built.filter((b) => b.railroad === rr.id);
       const ups = upgrades.filter((u) => u.railroad === rr.id);
-      const bought = all.filter((x) => merged[x.id] === rr.id).flatMap((x) => x.segments);
+      const bought = all.filter((x) => merged[x.id] === rr.id).flatMap(kept);
+      const own = kept(rr0);
       const gauge = gauges[rr.id] ?? rr.gauge;
-      if (!extra.length && !ups.length && !bought.length && gauge === rr.gauge) return rr;
-      const segments = oneLinePerPair([...rr.segments, ...bought, ...extra.map(({ railroad: _, ...seg }) => seg)]).map((seg) => {
+      if (!extra.length && !ups.length && !bought.length && gauge === rr.gauge && own === rr0.segments) return rr;
+      const segments = oneLinePerPair([...own, ...bought, ...extra.map(({ railroad: _, ...seg }) => seg)]).map((seg) => {
         const mine = ups.filter((u) => (u.from === seg.from && u.to === seg.to) || (u.from === seg.to && u.to === seg.from));
         if (!mine.length) return seg;
         return { ...seg, ...(mine.some((u) => u.double) ? { double: true } : {}), ...(mine.some((u) => u.rail) ? { rail: 'steel' as const } : {}) };
@@ -430,6 +437,8 @@ export interface RailGameState {
   news: RailNews[];
   archive: { year: number; month: number; items: RailNews[] }[];
   worthHistory: number[];
+  /** Track cut from the line it came with when spun off to a new company, by that line's id. */
+  cut?: Record<string, string[]>;
   /** Fortunes and firsts already in the papers, so each is news once. */
   milestones?: string[];
   finished: boolean;
@@ -485,6 +494,8 @@ export interface RailGameState {
   federal?: FederalState;
   /** Shot by an enemy: the game ended with your death. */
   shot?: boolean;
+  /** Fled abroad out of the courts' reach: the game ended with your flight. */
+  fled?: boolean;
   /** Campaign money given ahead of the next election, by legislature. */
   campaigns?: Record<string, number>;
   /** Officials elected since the game began, by office. */
@@ -564,6 +575,9 @@ export type RailAction =
   | { type: 'story'; story: Story; target?: string }
   | { type: 'coverShortfall'; items?: ItemId[]; shares?: Record<string, number> }
   | { type: 'boardDelegate'; railroad: string }
+  | { type: 'callVote'; railroad: string }
+  | { type: 'flee' }
+  | { type: 'spinOff'; railroad: string; pairs: string[]; shares: number; name: string }
   | { type: 'setMaintenance'; railroad: string; policy: Maintenance }
   | { type: 'setPayout'; railroad: string; payout: number }
   /** Set one of an officer's levers to a number: see LEVER_VALUES. */
@@ -1645,7 +1659,7 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       return next;
     }
     case 'playOn': {
-      if (!state.finished || state.shot) return state;
+      if (!state.finished || state.shot || state.fled) return state;
       const next = structuredClone(state);
       next.finished = false;
       next.continued = true;
@@ -2007,6 +2021,24 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       runSlate(next, action.railroad, next.news);
       return next;
     }
+    case 'spinOff': {
+      if (spinOffProblem(state, action.railroad, action.pairs, action.shares, action.name)) return state;
+      const next = structuredClone(state);
+      spinOff(next, action.railroad, action.pairs, action.shares, action.name, next.news);
+      return next;
+    }
+    case 'flee': {
+      if (fleeProblem(state)) return state;
+      const next = structuredClone(state);
+      flee(next, next.news);
+      return next;
+    }
+    case 'callVote': {
+      if (voteProblem(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      electBoard(next, action.railroad, next.news);
+      return next;
+    }
     case 'boardDelegate': {
       if (!boardOpen(state, action.railroad) || motionDone(state, action.railroad, 'delegated')) return state;
       const next = structuredClone(state);
@@ -2124,7 +2156,7 @@ function endTurn(state: RailGameState): RailGameState {
   personalMonth(next, rng, news);
   pressMonth(next, news);
   socialMonth(next, news);
-  holdMeetings(next, scenario0, news);
+  closeMeetings(next, news);
   seatDirectors(next, scenario0, news);
   rivalMeetings(next, worldOf(next).scenario, news);
   reckoning(next, rng, news);

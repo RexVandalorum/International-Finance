@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Help } from './Icons';
 import { collateral, LOAN_CALL, LOAN_STEP, loanLimit, loanProblem, loanRate, loanRoom, personalLoan } from '../../sim/rail/loans';
 import {
-  CHARITY, charityProblem, ITEM_IDS, ITEMS, itemProblem, MATCHES, marryProblem, suitChance, suitWorth, MOVE_COST, possessionsValue, standingTarget, upkeep, type Match,
+  flightTerms, CHARITY, charityProblem, ITEM_IDS, ITEMS, itemProblem, MATCHES, marryProblem, suitChance, suitWorth, MOVE_COST, possessionsValue, standingTarget, upkeep, type Match,
 } from '../../sim/rail/personal';
 import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
@@ -115,7 +115,36 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
           </li>
         </ul>
       </section>
+      <FleeDesk game={game} act={act} />
     </>
+  );
+}
+
+/** The last resort: take ship abroad, out of the courts' reach. */
+function FleeDesk({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
+  const [sure, setSure] = useState(false);
+  if (game.finished) return null;
+  const { left, cost } = flightTerms(game);
+  const law = game.legal;
+  const trouble = (law?.warrants.length ?? 0) + (law?.judgments?.length ?? 0);
+  return (
+    <section className="panel flee-desk">
+      <h2>Flee the Country</h2>
+      <p className="small">
+        Take the night steamer for Havana and a ship for Spain, as Boss Tweed did. It ends the game: no court can jail you, and your career is summed up with the fortune you take with you.
+        {' '}You would leave behind your houses and possessions{left > 0 ? `, worth about ${formatDollars(left)}` : ''}, and passage and a hurried sale would cost about {formatDollars(cost)}.
+      </p>
+      {trouble > 0 && <p className="small"><strong>{trouble} warrant{trouble === 1 ? '' : 's'} or judgment{trouble === 1 ? '' : 's'}</strong> stand against you.</p>}
+      {!sure
+        ? <button className="secondary" onClick={() => setSure(true)}>Flee the country…</button>
+        : (
+          <div className="flee-confirm">
+            <p className="small"><strong>This ends the game.</strong> There is no playing on from abroad.</p>
+            <button className="primary" onClick={() => act({ type: 'flee' })}>Take ship tonight</button>
+            <button className="link" onClick={() => setSure(false)}>Stay and face it</button>
+          </div>
+        )}
+    </section>
   );
 }
 

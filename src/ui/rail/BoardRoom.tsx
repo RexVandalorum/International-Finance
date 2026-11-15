@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Help } from './Icons';
 import {
-  BOARD_SEATS, BOARD_STAKE, boardOpen, INJUNCTION_COST, injunctionChance, opposition, seatTable, mergeTargets, mergerChance, motionChance, motionDone, motionProblem, MOTIONS, SPLIT_PRICE, onBoard, retireOffer, seatsFor, SLATE_COST, slateProblem, specialDividend, yourSeats,
+  BOARD_SEATS, BOARD_STAKE, boardOpen, slateCost, voted, votedUnopposed, INJUNCTION_COST, injunctionChance, opposition, seatTable, mergeTargets, mergerChance, motionChance, motionDone, motionProblem, MOTIONS, SPLIT_PRICE, onBoard, retireOffer, seatsFor, slateProblem, specialDividend, yourSeats,
   type Motion,
 } from '../../sim/rail/board';
-import { canCanvass, canvassCost, controllerName, PLAYER } from '../../sim/rail/control';
+import { canCanvass, canvassCost, controllerName, countVotes, PLAYER } from '../../sim/rail/control';
 import { ALL_STOCK, mergerTerms, type MergerMix } from '../../sim/rail/merger';
 import { useMeetingCalls } from './meetingCalls';
 import { NamePicker } from './CorporateDesk';
@@ -14,6 +14,7 @@ import { MONTH_NAMES, type RailAction, type RailGameState } from '../../sim/rail
 import { formatDollars, formatPct } from '../format';
 import { MixPicker, RoadBooks } from './MergerMix';
 import { RailMap } from './RailMap';
+import { SpinOff } from './SpinOff';
 
 const chanceWord = (p: number) => (p >= 1 ? 'Certain to carry' : p >= 0.6 ? 'Likely to carry' : p >= 0.35 ? 'An even chance' : p > 0.1 ? 'Unlikely to carry' : 'Almost no chance');
 
@@ -35,6 +36,13 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
   const mine = (game.holdings[railroad] ?? 0) / c.shares;
   const others = BOARD_SEATS - seats;
   const stood = c.controller !== PLAYER && !!c.challenge;
+  const isVoted = voted(game, railroad);
+  const v = countVotes(game, railroad);
+  const forecast = c.controller === PLAYER
+    ? (v.winner === 'management' ? `A vote now keeps you in the chair with ${seatsFor(game, railroad)} of the ${BOARD_SEATS} seats.` : 'A vote now would take the chair from you: canvass, or buy stock, before you call it.')
+    : stood
+      ? (v.winner === 'challenger' || seatsFor(game, railroad) > BOARD_SEATS / 2 ? 'A vote now carries your slate into the chair.' : `A vote now seats ${seatsFor(game, railroad)} of your men, short of a majority.`)
+      : `Without a slate your men keep at most ${Math.min(c.directors ?? 0, seatsFor(game, railroad))} seats.`;
   const table = seatTable(game, railroad);
   const nameOf = (who: string) => who === PLAYER ? 'your men' : who === 'board' ? (c.controller === PLAYER ? 'the old interest' : 'the management') : controllerName(network.scenario, who);
   const colored = table.flatMap((t) => Array.from({ length: t.seats }, () => t.who));
@@ -66,18 +74,23 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
         <p className="quiet small">When it sits you may put your own men up against the sitting directors and move to retire or repudiate the debt, pay a special dividend, split the stock, or offer for a connecting road.</p>
       ) : (
         <div className="control-actions">
-          {stood && !motionDone(game, railroad, 'slate') && <p className="small standing-slate">The slate of directors you put up earlier in the year is before this meeting, and is paid for. Call the vote to seat your men; the chair is settled when the meeting closes.</p>}
-          <button className="secondary" disabled={!!slateProblem(game, railroad)} data-tip={slateProblem(game, railroad) ?? `A vote today would seat ${seatsFor(game, railroad)} of your men`} onClick={() => act({ type: 'boardSlate', railroad })}>
-            {motionDone(game, railroad, 'slate') ? 'Your slate has been voted on' : stood ? 'Call the vote on your slate' : `Put up your own directors (${formatDollars(SLATE_COST)})`}
-          </button>
-          {c.canvassed ? <p className="small">Your agents have canvassed the shareholders for their proxies.</p> : (
-            <button className="secondary" disabled={!canCanvass(game, railroad)} data-tip={canCanvass(game, railroad) ? (c.controller === PLAYER ? 'More of the public votes with you, for seats and for the chair' : 'More of the public votes for your men, for seats and for the chair') : game.cash < canvassCost(game, railroad) ? 'You do not have the cash' : undefined} onClick={() => act({ type: 'canvass', railroad })}>
-              Canvass the shareholders for proxies ({formatDollars(canvassCost(game, railroad))})
-            </button>
+          {!meeting && votedUnopposed(game, railroad) && <p className="small vote-auto"><strong>The vote went through unopposed.</strong> No baron holds stock enough to stand against you and the shareholders are content, so your men were returned without a contest.</p>}
+          {!isVoted && (
+            <div className="vote-first">
+              <p className="small"><strong>First, the vote.</strong> The shareholders choose the board before it takes up any business. {forecast}</p>
+              {c.controller !== PLAYER && (stood
+                ? <p className="small standing-slate">Your slate stands for the seats and the chair.</p>
+                : <button className="secondary" disabled={!!slateProblem(game, railroad)} data-tip={slateProblem(game, railroad) ?? `A vote today would seat ${seatsFor(game, railroad)} of your men`} onClick={() => act({ type: 'boardSlate', railroad })}>Put up your own directors ({formatDollars(slateCost(game, railroad))})</button>)}
+              {c.canvassed ? <p className="small">Your agents have canvassed the shareholders for their proxies.</p> : (
+                <button className="secondary" disabled={!canCanvass(game, railroad)} data-tip={canCanvass(game, railroad) ? (c.controller === PLAYER ? 'More of the public votes with you, for seats and for the chair' : 'More of the public votes for your men, for seats and for the chair') : game.cash < canvassCost(game, railroad) ? 'You do not have the cash' : undefined} onClick={() => act({ type: 'canvass', railroad })}>
+                  Canvass the shareholders for proxies ({formatDollars(canvassCost(game, railroad))})
+                </button>
+              )}
+              <button className="primary call-vote" onClick={() => act({ type: 'callVote', railroad })}>Call the vote</button>
+              {c.controller !== PLAYER && !stood && <p className="quiet small">Directors are chosen by cumulative voting, so a minority gets its share of the seats, up to four. Without a slate your men stand only for the seats they hold.</p>}
+            </div>
           )}
-          {!c.canvassed && !motionDone(game, railroad, 'slate') && <p className="quiet small">Canvass before the vote on your directors and the proxies count toward the seats as well as the chair.</p>}
-          {c.controller !== PLAYER && !stood && !motionDone(game, railroad, 'slate') && <p className="quiet small">Directors are chosen by cumulative voting, so a minority gets its share of the seats, up to four. Standing for seats also puts your slate up for the chair.</p>}
-          <ul className="plain motions">
+          <ul className={`plain motions${isVoted ? '' : ' grayed'}`} aria-disabled={!isVoted}>
             {(Object.keys(MOTIONS) as Motion[]).map((m) => {
               const why = motionProblem(game, railroad, m, m === 'merge' ? target : undefined, m === 'merge' ? mix : undefined);
               const put = motionDone(game, railroad, m);
@@ -127,6 +140,8 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
               );
             })}
           </ul>
+          {isVoted && c.controller === PLAYER && <SpinOff network={network} game={game} railroad={railroad} act={act} />}
+          {!isVoted && c.controller === PLAYER && <p className="quiet small">Once the vote is in, you may also spin off part of the line as a new company.</p>}
         </div>
       )}
       {onBoard(game, railroad) && !meeting && (

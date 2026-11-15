@@ -241,3 +241,28 @@ export function standingLoyalty(state: RailGameState): number {
 export function standingFade(state: RailGameState): number {
   return state.personal?.spouse?.match === 'love' ? 1.25 : 1;
 }
+
+/** What a hurried flight abroad costs of the cash you carry: passage, bribes and a forced sale. */
+export const FLIGHT_COST = 0.1;
+
+/** What you would leave behind and pay to get away. */
+export function flightTerms(state: RailGameState): { left: number; cost: number } {
+  return { left: possessionsValue(state), cost: Math.round(Math.max(0, state.cash) * FLIGHT_COST) };
+}
+
+export function fleeProblem(state: RailGameState): string | null {
+  if (state.finished) return 'The game is over.';
+  return null;
+}
+
+/** Take ship abroad, out of reach of the courts: the game ends and your fortune is reckoned without what you leave behind. Mutates the state. */
+export function flee(state: RailGameState, news: RailNews[]): void {
+  const { left, cost } = flightTerms(state);
+  state.cash -= cost;
+  if (state.personal) state.personal.owned = {};
+  state.fled = true;
+  state.finished = true;
+  const law = state.legal;
+  const why = law?.warrants.length ? 'with the sheriff at your door' : law?.judgments?.length ? 'with the judgments unpaid' : 'before the law can catch up with you';
+  news.push({ kind: 'personal', text: `You take the night steamer for Havana, and from there a ship for Spain, ${why}. ${left > 0 ? `Your houses and possessions, worth about $${Math.round(left).toLocaleString('en-US')}, are left to your creditors. ` : ''}Passage and a hurried sale cost you $${cost.toLocaleString('en-US')}. Your shares go with you, in a banker's strongbox. The papers call it a flight; the courts can reach you no more.` });
+}

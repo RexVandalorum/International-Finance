@@ -100,7 +100,7 @@ export function popsUp(n: RailNews, prefs: PopPrefs): boolean {
   return !prefs.mineOnly || pop.mine;
 }
 
-const SPEED_WORD: Record<number, string> = { 0.5: 'slow speed', 1: 'normal speed', 2: 'fast speed', 4: 'fastest speed' };
+export const SPEED_WORD: Record<number, string> = { 0.5: 'slow speed', 1: 'normal speed', 2: 'fast speed', 4: 'fastest speed' };
 
 /** One big event, with its picture, in a bevelled window. */
 export function EventPopup({ queue, onNext, resumeSpeed, onResume, onSettings }: {
