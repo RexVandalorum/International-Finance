@@ -18,6 +18,16 @@ const PRICE_PULL = 0.25;
 const eighth = (x: number) => Math.round(x * 8) / 8;
 const money = (x: number) => `$${Math.round(x).toLocaleString('en-US')}`;
 
+/** The shares a new company may hold back in its treasury at its charter, as a share of all it authorizes. */
+export const RESERVE_CHOICES = [0, 0.1, 0.2, 0.3];
+export const MAX_RESERVE = 0.3;
+
+/** How many shares a charter reserves, for so many subscribed, to make the reserve this share of the whole. */
+export function reservedShares(subscribed: number, reserve: number): number {
+  if (!(reserve > 0)) return 0;
+  return Math.round((subscribed * Math.min(reserve, MAX_RESERVE)) / (1 - Math.min(reserve, MAX_RESERVE)));
+}
+
 export function treasuryShares(c: CompanyState): number {
   return c.treasuryStock ?? 0;
 }

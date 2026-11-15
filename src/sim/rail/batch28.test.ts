@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { countVotes, PLAYER, publicShares } from './control';
 import { newRailGame, railStep, type RailGameState } from './railGame';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
-import { buyInCost, buyInProblem, resaleProblem, resaleProceeds, treasuryShares } from './treasuryStock';
+import { reservedShares, buyInCost, buyInProblem, resaleProblem, resaleProceeds, treasuryShares } from './treasuryStock';
 
 const start = () => newRailGame(trunkLines1865.id, 3, { baron: 'vanderbilt' });
 const mine = (g: RailGameState) => Object.keys(g.companies).find((id) => g.companies[id]!.controller === PLAYER)!;
@@ -62,3 +62,30 @@ describe('treasury stock', () => {
     expect(Number.isFinite(g.companies[id]!.price)).toBe(true);
   });
 });
+
+describe('treasury shares reserved at the charter', () => {
+  it('holds back the chosen share of the stock, unpaid and without a vote', () => {
+    let g = newRailGame(trunkLines1865.id, 3);
+    g.cash = 5_000_000;
+    const plain = railStep(g, { type: 'found', name: 'Lake Shore Line', capital: 1_000_000, publicShares: 10_000 });
+    g = railStep(g, { type: 'found', name: 'Lake Shore Line', capital: 1_000_000, publicShares: 10_000, reserve: 0.2 });
+    const id = g.founded[0]!.id;
+    const c = g.companies[id]!;
+    const p = plain.companies[id]!;
+    expect(c.shares).toBe(20_000);
+    expect(treasuryShares(c)).toBe(reservedShares(20_000, 0.2));
+    expect(treasuryShares(c) / (c.shares + treasuryShares(c))).toBeCloseTo(0.2, 3);
+    expect(c.treasury).toBe(p.treasury);
+    expect(g.cash).toBe(plain.cash);
+    expect(g.news.at(-1)!.text).toMatch(/held back in the treasury/);
+    const sold = railStep(g, { type: 'resellTreasury', railroad: id, shares: 1_000 });
+    expect(sold.companies[id]!.treasury).toBeGreaterThan(c.treasury);
+    expect(railStep(g0(), { type: 'found', name: 'Too Much', capital: 1_000_000, reserve: 0.6 }).founded.length).toBe(0);
+  });
+});
+
+function g0(): RailGameState {
+  const g = newRailGame(trunkLines1865.id, 3);
+  g.cash = 5_000_000;
+  return g;
+}

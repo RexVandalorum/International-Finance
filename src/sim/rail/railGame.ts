@@ -11,7 +11,7 @@ import { loanMonth, loanProblem, repayLoan, takeLoan } from './loans';
 import { difficultyOf, type Difficulty } from './difficulty';
 import { milestoneNews } from './ending';
 import { spinOff, spinOffProblem } from './spinoff';
-import { buyIn, buyInProblem, resaleProblem, resell } from './treasuryStock';
+import { buyIn, buyInProblem, MAX_RESERVE, reservedShares, resaleProblem, resell } from './treasuryStock';
 import { flee, fleeProblem, buyItem, charityProblem, giveCharity, itemProblem, marryProblem, propose, MOVE_COST, personalMonth, possessionsValue, sellItem, type ItemId, type Match, type Personal } from './personal';
 import { applyPlayer, type NewGameOptions, type PlayerProfile } from './player';
 import { bondTrait, buildCostTrait, premiumTrait, runningTrait } from './traits';
@@ -628,6 +628,8 @@ export type RailAction =
       type: 'found'; name: string; capital: number; home?: string;
       /** Shares offered to the public at par, beyond your own subscription. */
       publicShares?: number;
+      /** The share of the authorized stock held back unissued in the company's treasury, to sell later. */
+      reserve?: number;
       /** Bonds to sell through a banking house as the company opens. */
       bonds?: { amount: number; bank: string };
       /** The first line, filed for at once. */
@@ -1946,6 +1948,8 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       const capital = Math.floor(action.capital / PAR) * PAR;
       const offered = Math.max(0, Math.floor(action.publicShares ?? 0));
       if (foundingProblem(state, action.name, capital, offered)) return state;
+      const reserve = action.reserve ?? 0;
+      if (!(reserve >= 0 && reserve <= MAX_RESERVE)) return state;
       const next = structuredClone(state);
       const id = `own-${next.nextId++}`;
       const name = action.name.trim().slice(0, 48);
@@ -1966,8 +1970,10 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
         challenge: false, canvassed: false, treasury: capital + raised, bonds: 0, bondInterest: 0, constructionBonds: 0, invested: 0, receivership: 0, founded: true,
       };
       next.founded.at(-1)!.stock = shares * PAR;
+      const reserved = reservedShares(shares, reserve);
+      if (reserved > 0) next.companies[id]!.treasuryStock = reserved;
       if (action.home && LEGISLATURES[action.home] && action.home !== 'Congress') (next.charters ??= {})[id] = [action.home];
-      next.news.push({ kind: 'building', text: `You charter the ${name}${action.home ? ` in ${action.home}` : ''} with $${capital.toLocaleString('en-US')} of your own money${offered ? `, and the public subscribes for ${offered.toLocaleString('en-US')} shares, bringing in $${raised.toLocaleString('en-US')}` : ''}.${action.route ? '' : ' It has no track yet: apply for a charter for its first line.'}` });
+      next.news.push({ kind: 'building', text: `You charter the ${name}${action.home ? ` in ${action.home}` : ''} with $${capital.toLocaleString('en-US')} of your own money${offered ? `, and the public subscribes for ${offered.toLocaleString('en-US')} shares, bringing in $${raised.toLocaleString('en-US')}` : ''}.${reserved ? ` A further ${reserved.toLocaleString('en-US')} shares are authorized and held back in the treasury, to be sold when the road needs money.` : ''}${action.route ? '' : ' It has no track yet: apply for a charter for its first line.'}` });
       let done = next;
       // The line first: bankers lend on a line under construction.
       if (action.route) done = railStep(done, { type: 'charter', railroad: id, from: action.route.from, to: action.route.to, ...(action.route.spec ? { spec: action.route.spec } : {}), ...(action.route.hold ? { hold: true } : {}) });
