@@ -14,16 +14,15 @@ function loadWord(load: number): string {
 }
 import { citiesServed, doubleTrackMiles, neighbours, railroadsAt, routeMiles, type Network } from '../../sim/rail/network';
 import type { RevenueSource } from '../../sim/rail/operations';
-import { earningsPerShare, MONTH_NAMES, PAR, operatingRatio, trailing, upgradeProblem, upgradeQuote, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { PAR, trailing, upgradeProblem, upgradeQuote, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { ControlPanel } from './ControlPanel';
 import { KeyPicker } from './KeyPicker';
 import { baronActivity, poolOf, relativeRate } from '../../sim/rail/rivals';
 import { FREIGHT_LABEL, VOLUME_SCALE } from '../../sim/rail/traffic';
 import type { Freight, Segment } from '../../sim/rail/types';
-import { formatDollars, formatDollarsCompact, formatPct } from '../format';
-import { Sparkline } from '../Sparkline';
+import { formatDollars, formatDollarsCompact } from '../format';
 import { baronColor, GAUGE_LABEL, type Selection } from './selection';
-import { BondLedger } from './BondLedger';
+import { FinanceTab } from './FinanceTab';
 import { termsFactor, type ContractTerms } from '../../sim/rail/building';
 import { termsAction } from './ContractTerms';
 import type { Drawer } from './alerts';
@@ -204,22 +203,7 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
         </>
       )}
       {active === 'management' && <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="management" onSelect={onSelect} />}
-      {active === 'finances' && (
-        <>
-          <h3>Capital<Help topic="capital" /></h3>
-          <Facts rows={[
-            ['Capital Stock', formatDollars(company.shares * PAR)],
-            ['Bonded Debt', formatDollars(company.bonds)],
-            ['Bond Interest', `${formatDollars(company.bondInterest)} per year`],
-            [company.treasury < 0 ? 'Floating debt' : 'Cash in the treasury', <span className={company.treasury < 0 ? 'down' : ''}>{formatDollars(Math.abs(company.treasury))}</span>],
-            ['Capital per mile', miles > 0 ? formatDollars((company.shares * PAR + company.bonds) / miles) : 'No track yet'],
-            ['Spent on new track', formatDollars(company.invested)],
-          ]} />
-          <Finances company={company} />
-          <BondLedger railroad={rr.id} company={company} mine={isMine} act={act} />
-          <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="finance" />
-        </>
-      )}
+      {active === 'finances' && <FinanceTab network={network} game={game} railroad={rr.id} mine={isMine} act={act} />}
       {active === 'cargo' && <Cargo company={company} network={network} onSelect={onSelect} />}
       {active === 'divisions' && (
         <>
@@ -372,48 +356,6 @@ function Infrastructure({ network, game, railroad, onSelect }: { network: Networ
         </ul>
       )}
       <p className="quiet small">{doubleTrackMiles(rr).toLocaleString('en-US')} of {routeMiles(rr).toLocaleString('en-US')} miles are double track; {rr.segments.filter((s) => s.rail === 'steel').reduce((a, s) => a + s.miles, 0).toLocaleString('en-US')} miles are laid with steel.</p>
-    </>
-  );
-}
-
-function Finances({ company: c }: { company: CompanyState }) {
-  const t = trailing(c.results);
-  const last = c.results.at(-1);
-  return (
-    <>
-      <h3>Last 12 Months</h3>
-      <Facts rows={[
-        ['Gross earnings', formatDollars(t.gross)],
-        ['Working expenses', formatDollars(t.expenses)],
-        ['Operating ratio', formatPct(operatingRatio(c.results))],
-        ['Bond interest', formatDollars(t.interest)],
-        ['Net earnings', <span className={t.net < 0 ? 'down' : ''}>{formatDollars(t.net)}</span>],
-        ['Net a share', `$${earningsPerShare(c).toFixed(2)}`],
-        ['Dividend', c.dividend > 0 ? `$${c.dividend.toFixed(2)} a year, ${formatPct(c.dividend / c.price)} at $${c.price.toFixed(2)}` : 'None'],
-        ['Market value', formatDollars(c.shares * c.price)],
-      ]} />
-      <h3>Gross Earnings by Month</h3>
-      <Sparkline values={c.results.map((r) => r.gross)} width={300} height={48} label="Gross earnings by month" />
-      {last && <p className="quiet small">{MONTH_NAMES[last.month - 1]} {last.year}: {formatDollars(last.gross)} gross, {formatDollars(last.net)} net.</p>}
-      <h3>Half-Yearly Accounts</h3>
-      <div className="table-scroll">
-        <table className="accounts">
-          <thead>
-            <tr><th>Half</th><th className="num">Gross</th><th className="num">Net</th><th className="num">A share</th><th className="num">Dividend</th></tr>
-          </thead>
-          <tbody>
-            {[...c.accounts].reverse().slice(0, 8).map((a) => (
-              <tr key={`${a.year}-${a.half}`}>
-                <td>{a.half === 1 ? 'Jan–Jun' : 'Jul–Dec'} {a.year}</td>
-                <td className="num">{formatDollarsCompact(a.gross)}</td>
-                <td className={`num ${a.net < 0 ? 'down' : ''}`}>{formatDollarsCompact(a.net)}</td>
-                <td className="num">${a.earningsPerShare.toFixed(2)}</td>
-                <td className="num">${a.dividend.toFixed(2)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
     </>
   );
 }

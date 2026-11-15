@@ -12,16 +12,14 @@ import { DARK_ARTS, darkArtProblem } from '../../sim/rail/darkArts';
 import { effectiveMood, moodWord } from '../../sim/rail/politics';
 import { shellActive } from '../../sim/rail/shell';
 import {
-  bankOffers, buildingLeft, floatingDebt, receivershipLimit, type RailAction, type RailGameState,
+  bankOffers, buildingLeft, receivershipLimit, type RailAction, type RailGameState,
 } from '../../sim/rail/railGame';
-import { bankById } from '../../sim/rail/banks';
 import { charteredStates, chartersNeeded, charterSupport, MOVE_LABEL, moveCost, OFFICE_TITLE, officialProblem, officialsOf, supportWord, type OfficialMove } from '../../sim/rail/charters';
 import { formatDollars, formatPct } from '../format';
 
 export const BOND_SIZES = [100_000, 250_000, 500_000, 1_000_000, 1_500_000, 2_000_000, 3_000_000, 5_000_000];
 export { MARKUP_RISK } from './ContractTerms';
 const STOCK_SHARES = [0.05, 0.1, MAX_STOCK_ISSUE];
-const MONTHS = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
 
 export function bankClosedReason(id: string, year: number, month: number): string {
   if (id === 'kuhn' && (year < 1867 || (year === 1867 && month < 2))) return 'Not yet in business. Opens in New York in 1867.';
@@ -38,53 +36,13 @@ interface Props {
   act: (a: RailAction) => void;
 }
 
-/** The company's money: treasury, debts, and raising more. */
-export function FinanceDesk({ game, railroad, act }: Props) {
-  const c = game.companies[railroad]!;
+/** Selling a road's bonds through one of the banking houses. */
+export function BondSale({ game, railroad, act }: { game: RailGameState; railroad: string; act: (a: RailAction) => void }) {
   const [bondSize, setBondSize] = useState(1_000_000);
-  const [stockShare, setStockShare] = useState(0.1);
   const offers = bankOffers(game, railroad, bondSize);
   const anyOffer = offers.some((o) => o.offer);
-  const floating = floatingDebt(c);
-  const limit = receivershipLimit(c);
-  const newShares = Math.floor(c.shares * stockShare);
-  const canIssueStock = c.price >= 10;
-
   return (
     <div className="finance">
-      <h3>The Treasury<Help topic="treasury" /></h3>
-      <dl className="facts">
-        <div><dt>{floating > 0 ? 'Floating debt' : 'Cash in hand'}</dt><dd className={floating > 0 ? 'down' : ''}>{formatDollars(floating > 0 ? floating : c.treasury)}</dd></div>
-        <div><dt>Bonded debt</dt><dd>{formatDollars(c.bonds)}</dd></div>
-        <div><dt>Bond interest</dt><dd>{formatDollars(c.bondInterest)} a year{c.bonds > 0 ? `, ${formatPct(c.bondInterest / c.bonds, 1)}` : ''}</dd></div>
-      </dl>
-      {floating > 0 ? (
-        <p className={`small ${floating > limit * 0.6 ? 'down' : ''}`}>
-          Floating debt costs 10% a year. Past {formatDollars(limit)} the creditors go to court and a receiver takes the line from you.
-        </p>
-      ) : (
-        <p className="quiet small">Earnings come into the treasury each month; dividends and construction go out. Spending past what is in hand runs up floating debt at 10%.</p>
-      )}
-
-      {(c.issues?.length ?? 0) > 0 && (
-        <>
-          <h3>Bonds Outstanding<Help topic="bonds" /></h3>
-          <table className="rail-table bank-table">
-            <thead><tr><th>House</th><th className="num">Amount</th><th className="num">Rate</th><th className="num">Falls due</th></tr></thead>
-            <tbody>
-              {c.issues!.map((i, n) => (
-                <tr key={n}>
-                  <td>{bankById(i.bank)?.name ?? i.bank}{i.sinking > 0 ? <span className="quiet small"> · sinking fund {formatPct(i.sinking, 1)} a year</span> : null}</td>
-                  <td className="num">{formatDollars(i.amount)}</td>
-                  <td className="num">{formatPct(i.rate, 1)}</td>
-                  <td className="num">{MONTHS[i.month - 1]} {i.year}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
-      )}
-
       <h3>Sell Bonds<Help topic="bonds" /></h3>
       <label className="desk-row">
         <span>Bond issue</span>
@@ -113,7 +71,19 @@ export function FinanceDesk({ game, railroad, act }: Props) {
           ? 'Lower rates cost less each year, but watch the commission and the term. When bonds fall due the house refunds them at the going rate if it still likes the road; if not, the principal comes out of the treasury. A sinking fund retires part of the debt every month.'
           : 'No house will take bonds of that size. Bankers lend on earnings that cover the interest, or on a line under construction.'}
       </p>
+    </div>
+  );
+}
 
+/** Selling new shares to the public. */
+export function StockIssue({ game, railroad, act }: { game: RailGameState; railroad: string; act: (a: RailAction) => void }) {
+  const c = game.companies[railroad]!;
+  const [stockShare, setStockShare] = useState(0.1);
+  const newShares = Math.floor(c.shares * stockShare);
+  const canIssueStock = c.price >= 10;
+  return (
+    <div className="finance">
+      <h3>Issue Stock</h3>
       <label className="desk-row">
         <span>Stock issue</span>
         <select value={stockShare} onChange={(e) => setStockShare(Number(e.target.value))}>
@@ -123,7 +93,7 @@ export function FinanceDesk({ game, railroad, act }: Props) {
       <button className="secondary" disabled={!canIssueStock || newShares <= 0} onClick={() => act({ type: 'issueStock', railroad, shares: newShares })}>
         {canIssueStock ? `Sell to the public for about ${formatDollars(newShares * c.price * STOCK_ISSUE_DISCOUNT)}` : 'The shares are too low to sell more'}
       </button>
-      <p className="quiet small">New shares go at a {formatPct(1 - STOCK_ISSUE_DISCOUNT, 0)} discount to the market and dilute every holder, you included.</p>
+      <p className="quiet small">New shares go at a {formatPct(1 - STOCK_ISSUE_DISCOUNT, 0)} discount to the market and dilute every holder, you included. The money goes into the road's treasury.</p>
     </div>
   );
 }
