@@ -1260,7 +1260,7 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .panel.shut .fold-head { margin-bottom: 0; }
 
 /* The finance tab: tiles, the desk icons and the desk they open. */
-.fin-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0 8px; }
+.fin-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0 8px; }
 .fin-tool { flex-direction: column; justify-content: center; gap: 4px; padding: 8px 4px; font-size: 0.78rem; text-align: center; }
 .fin-tool.on { border-color: var(--ink); background: var(--paper-deep); font-weight: bold; }
 .fin-desk { position: relative; border: 1px solid var(--ink); border-radius: 3px; padding: 2px 10px 8px; margin-bottom: 10px; background: var(--paper); }

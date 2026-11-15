@@ -117,6 +117,11 @@ export const HELP = {
     title: 'Running the line',
     game: 'Set the road\'s rates, dividend and spending on upkeep. Higher rates earn more per ton but drive traffic to rivals and to the canals.',
   },
+  treasuryStock: {
+    title: 'Treasury Stock',
+    game: 'A road with cash to spare can buy its own shares back from the public, at a little over the market. Shares in its treasury are no longer outstanding: they have no vote at the annual meeting and draw no dividend, so every share left counts for a little more. The road can sell them again later through the brokers, more quietly and cheaply than a new issue. Shares are bought in only out of the cash in hand, never on credit.',
+    history: 'English law forbade a company to buy its own shares after Trevor v. Whitworth in 1887. American courts mostly allowed it out of surplus, so long as creditors were not hurt. Mining companies kept blocks of treasury stock to sell for working capital, and railroad boards held shares taken back from defaulting subscribers to reissue when it suited them.',
+  },
   capital: {
     title: 'Capital',
     game: 'The shares and bonds the road has issued, and what they are worth. Watered stock, shares issued for nothing, dilutes the holders and raises your notoriety.',

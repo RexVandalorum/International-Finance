@@ -11,6 +11,7 @@ import { loanMonth, loanProblem, repayLoan, takeLoan } from './loans';
 import { difficultyOf, type Difficulty } from './difficulty';
 import { milestoneNews } from './ending';
 import { spinOff, spinOffProblem } from './spinoff';
+import { buyIn, buyInProblem, resaleProblem, resell } from './treasuryStock';
 import { flee, fleeProblem, buyItem, charityProblem, giveCharity, itemProblem, marryProblem, propose, MOVE_COST, personalMonth, possessionsValue, sellItem, type ItemId, type Match, type Personal } from './personal';
 import { applyPlayer, type NewGameOptions, type PlayerProfile } from './player';
 import { bondTrait, buildCostTrait, premiumTrait, runningTrait } from './traits';
@@ -255,7 +256,10 @@ export interface HalfYearAccount {
 }
 
 export interface CompanyState {
+  /** Shares outstanding: those in the road's own treasury are not counted. */
   shares: number;
+  /** The road's own shares, bought back and held in its treasury: no vote, no dividend. */
+  treasuryStock?: number;
   price: number;
   priceHistory: number[];
   /** Current dividend rate, dollars a share a year. */
@@ -618,6 +622,8 @@ export type RailAction =
   | { type: 'halt'; project: string }
   | { type: 'issueBonds'; railroad: string; amount: number; bank?: string }
   | { type: 'issueStock'; railroad: string; shares: number }
+  | { type: 'buyIn'; railroad: string; shares: number }
+  | { type: 'resellTreasury'; railroad: string; shares: number }
   | {
       type: 'found'; name: string; capital: number; home?: string;
       /** Shares offered to the public at par, beyond your own subscription. */
@@ -1905,6 +1911,20 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       if (offer.security === 'construction') c.constructionBonds += amount;
       if (bank) (c.issues ??= []).push({ bank: bank.id, amount, rate: offer.rate, year: state.year + bank.term, month: state.month, sinking: bank.sinking });
       next.news.push({ kind: 'finance', railroad: action.railroad, text: `The ${roadShort(next, action.railroad)} sells $${amount.toLocaleString('en-US')} of bonds at ${(offer.rate * 100).toFixed(1)}%${bank ? ` through ${bank.name}` : ''}${offer.security === 'construction' ? ', secured on the line now building' : ''}.` });
+      return next;
+    }
+    case 'buyIn': {
+      const n = Math.floor(action.shares);
+      if (!canManage(state, action.railroad) || buyInProblem(state, action.railroad, n)) return state;
+      const next = structuredClone(state);
+      buyIn(next, action.railroad, n, roadShort(next, action.railroad), next.news);
+      return next;
+    }
+    case 'resellTreasury': {
+      const n = Math.floor(action.shares);
+      if (!canManage(state, action.railroad) || resaleProblem(state, action.railroad, n)) return state;
+      const next = structuredClone(state);
+      resell(next, action.railroad, n, roadShort(next, action.railroad), next.news);
       return next;
     }
     case 'issueStock': {

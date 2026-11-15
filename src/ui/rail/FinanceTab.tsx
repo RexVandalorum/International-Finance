@@ -7,16 +7,18 @@ import {
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { Sparkline } from '../Sparkline';
 import { BondLedger } from './BondLedger';
-import { BondSale, StockIssue } from './FinanceDesk';
+import { BondSale, BuyIn, StockIssue } from './FinanceDesk';
+import { treasuryShares } from '../../sim/rail/treasuryStock';
 import { Help, Icon, type IconName } from './Icons';
 
 // A road's finance tab: its money in a few tiles, and for a road you run,
 // three icons at the top that open the desks for raising and repaying it.
 
-type Desk = 'stock' | 'bonds' | 'repay';
+type Desk = 'stock' | 'buyin' | 'bonds' | 'repay';
 
 const DESKS: { id: Desk; icon: IconName; label: string; tip: string }[] = [
   { id: 'stock', icon: 'stock', label: 'Issue stock', tip: 'Sell new shares to the public' },
+  { id: 'buyin', icon: 'buyin', label: 'Buy in shares', tip: 'Buy the road\'s shares back into its treasury, or sell them again' },
   { id: 'bonds', icon: 'bonds', label: 'Sell bonds', tip: 'Borrow through a banking house' },
   { id: 'repay', icon: 'repay', label: 'Pay off bonds', tip: 'Call in bonds before they fall due' },
 ];
@@ -64,6 +66,7 @@ export function FinanceTab({ network, game, railroad, mine, act }: {
         <div className="fin-desk">
           <button type="button" className="fin-desk-close" aria-label="Close" data-tip="Close" onClick={() => setDesk(null)}>×</button>
           {open === 'stock' && <StockIssue game={game} railroad={railroad} act={act} />}
+          {open === 'buyin' && <BuyIn game={game} railroad={railroad} act={act} />}
           {open === 'bonds' && <BondSale game={game} railroad={railroad} act={act} />}
           {open === 'repay' && <BondLedger railroad={railroad} company={c} mine act={act} />}
         </div>
@@ -73,7 +76,7 @@ export function FinanceTab({ network, game, railroad, mine, act }: {
       <dl className="fin-tiles">
         <Tile label={floating > 0 ? 'Floating debt' : 'Cash in hand'} value={formatDollarsCompact(floating > 0 ? floating : c.treasury)} tone={floating > 0 ? 'down' : undefined} />
         <Tile label="Bonded debt" value={formatDollarsCompact(c.bonds)} sub={c.bonds > 0 ? `${formatDollarsCompact(c.bondInterest)} a year, ${formatPct(c.bondInterest / c.bonds, 1)}` : 'None'} />
-        <Tile label="Capital stock" value={formatDollarsCompact(c.shares * PAR)} sub={`${c.shares.toLocaleString('en-US')} shares`} />
+        <Tile label="Capital stock" value={formatDollarsCompact(c.shares * PAR)} sub={`${c.shares.toLocaleString('en-US')} shares${treasuryShares(c) > 0 ? `, ${treasuryShares(c).toLocaleString('en-US')} more in the treasury` : ''}`} />
         <Tile label="Market value" value={formatDollarsCompact(c.shares * c.price)} sub={`$${c.price.toFixed(2)} a share`} />
         <Tile label="Capital a mile" value={miles > 0 ? formatDollarsCompact((c.shares * PAR + c.bonds) / miles) : '—'} sub={miles > 0 ? `${miles.toLocaleString('en-US')} miles` : 'No track yet'} />
         <Tile label="Spent on track" value={formatDollarsCompact(c.invested)} />

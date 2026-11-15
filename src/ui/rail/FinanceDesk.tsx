@@ -16,6 +16,7 @@ import {
 } from '../../sim/rail/railGame';
 import { charteredStates, chartersNeeded, charterSupport, MOVE_LABEL, moveCost, OFFICE_TITLE, officialProblem, officialsOf, supportWord, type OfficialMove } from '../../sim/rail/charters';
 import { formatDollars, formatPct } from '../format';
+import { BUY_IN_PREMIUM, buyInCost, buyInProblem, MAX_BUY_IN, RESALE_DISCOUNT, resaleProblem, resaleProceeds, treasuryShares } from '../../sim/rail/treasuryStock';
 
 export const BOND_SIZES = [100_000, 250_000, 500_000, 1_000_000, 1_500_000, 2_000_000, 3_000_000, 5_000_000];
 export { MARKUP_RISK } from './ContractTerms';
@@ -94,6 +95,56 @@ export function StockIssue({ game, railroad, act }: { game: RailGameState; railr
         {canIssueStock ? `Sell to the public for about ${formatDollars(newShares * c.price * STOCK_ISSUE_DISCOUNT)}` : 'The shares are too low to sell more'}
       </button>
       <p className="quiet small">New shares go at a {formatPct(1 - STOCK_ISSUE_DISCOUNT, 0)} discount to the market and dilute every holder, you included. The money goes into the road's treasury.</p>
+    </div>
+  );
+}
+
+const BUY_IN_SHARES = [0.02, 0.05, MAX_BUY_IN];
+const RESALE_SHARES = [0.25, 0.5, 1];
+
+/** Buying the road's own shares back into its treasury, and selling them again. */
+export function BuyIn({ game, railroad, act }: { game: RailGameState; railroad: string; act: (a: RailAction) => void }) {
+  const c = game.companies[railroad]!;
+  const held = treasuryShares(c);
+  const [part, setPart] = useState(0.05);
+  const [resale, setResale] = useState(1);
+  const n = Math.floor(c.shares * part);
+  const problem = buyInProblem(game, railroad, n);
+  const r = Math.max(1, Math.floor(held * resale));
+  const rProblem = resaleProblem(game, railroad, r);
+  return (
+    <div className="finance">
+      <h3>Buy In Shares<Help topic="treasuryStock" /></h3>
+      <p className="small">
+        {held > 0 ? <>The treasury holds <strong>{held.toLocaleString('en-US')}</strong> of the road's own shares, worth about {formatDollars(held * c.price)}. </> : 'The road holds none of its own shares. '}
+        {c.shares.toLocaleString('en-US')} are outstanding.
+      </p>
+      <label className="desk-row">
+        <span>Buy in</span>
+        <select value={part} onChange={(e) => setPart(Number(e.target.value))}>
+          {BUY_IN_SHARES.map((f) => <option key={f} value={f}>{Math.floor(c.shares * f).toLocaleString('en-US')} shares, {formatPct(f, 0)}</option>)}
+        </select>
+      </label>
+      <button className="secondary" disabled={!!problem} data-tip={problem ?? undefined} onClick={() => act({ type: 'buyIn', railroad, shares: n })}>
+        Buy them from the public for about {formatDollars(buyInCost(c, n))}
+      </button>
+      {problem && <p className="small down">{problem}</p>}
+      {held > 0 && (
+        <>
+          <label className="desk-row">
+            <span>Sell again</span>
+            <select value={resale} onChange={(e) => setResale(Number(e.target.value))}>
+              {RESALE_SHARES.map((f) => <option key={f} value={f}>{Math.max(1, Math.floor(held * f)).toLocaleString('en-US')} shares{f === 1 ? ', all of them' : `, ${formatPct(f, 0)}`}</option>)}
+            </select>
+          </label>
+          <button className="secondary" disabled={!!rProblem} data-tip={rProblem ?? undefined} onClick={() => act({ type: 'resellTreasury', railroad, shares: r })}>
+            Sell through the brokers for about {formatDollars(resaleProceeds(c, r))}
+          </button>
+        </>
+      )}
+      <p className="quiet small">
+        The road bids {formatPct(BUY_IN_PREMIUM - 1, 0)} over the market, out of its cash in hand. Shares in the treasury have no vote and draw no dividend, so the shares left count for more at the meeting and in the dividend. Sold again, they fetch {formatPct(1 - RESALE_DISCOUNT, 0)} under the market, less of a discount than a new issue.
+      </p>
     </div>
   );
 }
