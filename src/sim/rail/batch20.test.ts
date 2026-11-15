@@ -92,7 +92,7 @@ describe('a slate that carries the meeting', () => {
     g.holdings[ROAD] = Math.round(c.shares * 0.6);
     g.cash = 500_000;
     c.meetingMonth = g.month;
-    const after = railStep(g, { type: 'boardSlate', railroad: ROAD });
+    const after = railStep(railStep(g, { type: 'boardSlate', railroad: ROAD }), { type: 'callVote', railroad: ROAD });
     expect(after.companies[ROAD]!.controller).toBe(PLAYER);
     expect(after.companies[ROAD]!.challenge).toBe(false);
     expect(after.news.some((n) => /president's chair/.test(n.text))).toBe(true);
@@ -104,7 +104,7 @@ describe('a slate that carries the meeting', () => {
     g.holdings[ROAD] = Math.round(c.shares * 0.1);
     g.cash = 500_000;
     c.meetingMonth = g.month;
-    const after = railStep(g, { type: 'boardSlate', railroad: ROAD });
+    const after = railStep(railStep(g, { type: 'boardSlate', railroad: ROAD }), { type: 'callVote', railroad: ROAD });
     expect(countVotes(after, ROAD).winner).toBe('management');
     expect(after.companies[ROAD]!.controller).not.toBe(PLAYER);
   });

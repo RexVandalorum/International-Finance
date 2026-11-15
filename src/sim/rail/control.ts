@@ -127,6 +127,8 @@ export function canCanvass(state: RailGameState, id: string): boolean {
   if (!c || c.canvassed || state.finished || c.receivership > 0 || state.cash < canvassCost(state, id)) return false;
   // With a slate standing, at any time; otherwise while the meeting sits, by anyone the board will hear.
   const heard = c.controller === PLAYER || (state.holdings[id] ?? 0) >= c.shares * HEARD_STAKE;
+  // Once the shareholders have voted, their proxies are spent.
+  if (c.meetingMonth === state.month && c.motions?.year === state.year && c.motions.done.includes('vote')) return false;
   return !!c.challenge || (c.meetingMonth === state.month && heard);
 }
 
@@ -145,43 +147,6 @@ export function controllerName(scenario: RailScenario, controller: string | null
 /** Railroads you control. */
 export function controlledBy(state: RailGameState, who: string): string[] {
   return Object.entries(state.companies).filter(([, c]) => c.controller === who).map(([id]) => id);
-}
-
-/** Hold each line's annual meeting in its month. Mutates the state. */
-export function holdMeetings(state: RailGameState, scenario: RailScenario, news: RailNews[]): void {
-  for (const rr of scenario.railroads) {
-    const c = state.companies[rr.id]!;
-    // A receiver answers to the court, not the shareholders.
-    if (c.meetingMonth !== state.month || c.receivership > 0) continue;
-    const votes = countVotes(state, rr.id);
-    if (c.controller === PLAYER) {
-      if (votes.winner === 'challenger') {
-        const biggest = c.rivalCanvass ?? Object.entries(c.stakes).sort((a, b) => b[1] - a[1])[0]?.[0] ?? BOARD;
-        c.controller = biggest;
-        c.payout = 0.75;
-        c.maintenance = 'normal';
-        news.push({ pop: 'lost', kind: 'control', text: c.rivalCanvass
-          ? `You lose the chair of the ${rr.name}. ${controllerName(scenario, biggest)} brings his proxies to the annual meeting and outvotes you.`
-          : `You lose the chair of the ${rr.name}. The old interest, led by ${controllerName(scenario, biggest)}, outvotes you at the annual meeting.` });
-      }
-      c.canvassed = false;
-      delete c.rivalCanvass;
-      continue;
-    }
-    if (!c.challenge) c.canvassed = false;
-    delete c.rivalCanvass;
-    if (c.challenge) {
-      if (votes.winner === 'challenger') {
-        const before = controllerName(scenario, c.controller);
-        c.controller = PLAYER;
-        news.push({ pop: 'won', kind: 'control', text: `Your slate wins the annual meeting of the ${rr.name}, ${Math.round(votes.challenger).toLocaleString('en-US')} votes to ${Math.round(votes.management).toLocaleString('en-US')}. You take the chair from ${before}.` });
-      } else {
-        news.push({ kind: 'control', text: `Your slate loses at the ${rr.name} meeting, ${Math.round(votes.challenger).toLocaleString('en-US')} votes to ${Math.round(votes.management).toLocaleString('en-US')}. The management stays in.` });
-      }
-      c.challenge = false;
-      c.canvassed = false;
-    }
-  }
 }
 
 /** Barons buy shares when you or a rival build a stake in one of their lines. Mutates the state. */

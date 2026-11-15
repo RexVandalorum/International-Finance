@@ -10,6 +10,9 @@ import { trunkLines1865 } from './scenarios/trunkLines1865';
 const start = () => newRailGame(trunkLines1865.id, 3, { baron: 'vanderbilt' });
 const mine = (g: RailGameState) => Object.keys(g.companies).find((id) => g.companies[id]!.controller === PLAYER)!;
 const officer = (post: Executive['post'], temper: string, skill = 0.8): Executive => ({ name: 'Mr. Test', post, temper, skill, salary: 5000, patience: 3, hired: 0 });
+/** The shareholders vote, so the board can take up business. */
+const vote = (g: RailGameState, id: string) => railStep(g, { type: 'callVote', railroad: id });
+
 function toMonth(g: RailGameState, month: number): RailGameState {
   let s = g;
   for (let i = 0; i < 12 && s.month !== month; i++) s = railStep(s, { type: 'endTurn' });
@@ -101,7 +104,7 @@ describe('the board of directors', () => {
   it('repudiates half the bonds once, shuts the bond market to the road and brings a suit', () => {
     const g0 = start();
     const id = mine(g0);
-    const g = toMonth(g0, g0.companies[id]!.meetingMonth);
+    const g = vote(toMonth(g0, g0.companies[id]!.meetingMonth), id);
     const c = g.companies[id]!;
     if (c.bonds < 10_000) { c.bonds = 1_000_000; c.bondInterest = 70_000; }
     const next = railStep(g, { type: 'boardMotion', railroad: id, motion: 'repudiate' });
@@ -117,7 +120,7 @@ describe('the board of directors', () => {
   it('calls in bonds and pays a special dividend from spare cash', () => {
     const g0 = start();
     const id = mine(g0);
-    const g = toMonth(g0, g0.companies[id]!.meetingMonth);
+    const g = vote(toMonth(g0, g0.companies[id]!.meetingMonth), id);
     const c = g.companies[id]!;
     c.treasury = 2_000_000;
     c.bonds = Math.max(c.bonds, 1_000_000);
@@ -137,8 +140,8 @@ describe('the board of directors', () => {
     g.holdings[id] = Math.round(c.shares * 0.3);
     g.cash += 100_000;
     expect(yourSeats(g, id)).toBe(0);
-    expect(motionProblem(g, id, 'retireDebt')).toMatch(/slate/);
-    const next = railStep(g, { type: 'boardSlate', railroad: id });
+    expect(motionProblem(g, id, 'retireDebt')).toMatch(/vote/);
+    const next = vote(railStep(g, { type: 'boardSlate', railroad: id }), id);
     expect(yourSeats(next, id)).toBeGreaterThanOrEqual(1);
     expect(yourSeats(next, id)).toBeLessThanOrEqual(4);
     expect(next.cash).toBeLessThan(g.cash);
@@ -147,7 +150,7 @@ describe('the board of directors', () => {
   it('merges a connecting road you also run and plays on', () => {
     const g0 = start();
     const id = mine(g0);
-    let g = toMonth(g0, g0.companies[id]!.meetingMonth);
+    let g = vote(toMonth(g0, g0.companies[id]!.meetingMonth), id);
     const target = mergeTargets(g, id)[0]!;
     expect(target).toBeTruthy();
     g.companies[target]!.controller = PLAYER;

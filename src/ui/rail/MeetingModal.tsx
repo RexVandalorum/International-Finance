@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BOARD_SEATS, delegatePlan, MOTIONS, motionDone, seatsFor, yourSeats } from '../../sim/rail/board';
+import { BOARD_SEATS, delegatePlan, MOTIONS, motionDone, seatsFor, votedUnopposed, yourSeats } from '../../sim/rail/board';
 import { PLAYER } from '../../sim/rail/control';
 import type { Network } from '../../sim/rail/network';
 import { MONTH_NAMES, type RailAction, type RailGameState } from '../../sim/rail/railGame';
@@ -32,7 +32,7 @@ export function MeetingModal({ network, game, railroad, act, onDone, onSelect, w
   const [small, setSmall] = useState(false);
   const mine = c.controller === PLAYER;
   const stake = Math.round(((game.holdings[railroad] ?? 0) / c.shares) * 100);
-  const steps = plan.map((s) => (s === 'slate' ? `stand for the seats, which a vote today puts at ${seatsFor(game, railroad)} of ${BOARD_SEATS}` : MOTIONS[s].label.toLowerCase()));
+  const steps = plan.map((s) => (s === 'slate' ? `put up a slate, which a vote today seats at ${seatsFor(game, railroad)} of ${BOARD_SEATS}` : s === 'vote' ? 'call the vote' : MOTIONS[s].label.toLowerCase()));
   // Looking at a road sets the meeting aside rather than ending it.
   const open = (s: Selection) => {
     onSelect(s);
@@ -52,6 +52,7 @@ export function MeetingModal({ network, game, railroad, act, onDone, onSelect, w
         <button type="button" className="close minimize" aria-label="Minimize the meeting" data-tip="Minimize: the board waits while you look about" onClick={() => setSmall(true)}>–</button>
         <p className="label">Annual meeting, {MONTH_NAMES[game.month - 1]} {game.year}</p>
         <h2 id="meeting-title">{rr.name}</h2>
+        {votedUnopposed(game, railroad) && <p className="small vote-auto"><strong>The vote went through unopposed.</strong> No baron holds stock enough to stand against you and the shareholders are content, so your men were returned without a contest. The board turns straight to business.</p>}
         <p className="small">
           {mine ? 'You are in the chair.' : `You are heard as the holder of ${stake}% of the stock.`} Your men hold {yourSeats(game, railroad)} of the {BOARD_SEATS} seats.
           {' '}Lay what you wish before the board, or leave the whole meeting to your men. <button className="link road-link" onClick={() => open({ kind: 'railroad', id: railroad })}>Open the road's window</button>

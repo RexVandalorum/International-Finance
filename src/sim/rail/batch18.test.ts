@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SLATE_COST, seatsFor, slateCost, slateProblem } from './board';
-import { canCanvass, canvassCost, countVotes, holdMeetings, PLAYER } from './control';
+import { closeMeetings, SLATE_COST, seatsFor, slateCost, slateProblem } from './board';
+import { canCanvass, canvassCost, countVotes, PLAYER } from './control';
 import { CONGRESS, LEGISLATURES } from './politics';
 import { newRailGame, railStep, worldOf, type RailGameState } from './railGame';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
@@ -65,10 +65,10 @@ describe('a slate put up before the meeting', () => {
     g.companies[ROAD]!.meetingMonth = g.month;
     expect(slateCost(g, ROAD)).toBe(0);
     g.cash = 100;
-    expect(slateProblem(g, ROAD)).toBeNull();
-    const after = railStep(g, { type: 'boardSlate', railroad: ROAD });
+    expect(slateProblem(g, ROAD)).toMatch(/stands already/);
+    const after = railStep(g, { type: 'callVote', railroad: ROAD });
     expect(after.cash).toBe(100);
-    expect(after.news.some((n) => /put up earlier in the year/.test(n.text))).toBe(true);
+    expect(after.news.some((n) => /Your slate/.test(n.text))).toBe(true);
   });
 
   it('costs the usual sum when none was put up', () => {
@@ -101,7 +101,7 @@ describe('canvassing at the meeting', () => {
     expect(canCanvass(g, ROAD)).toBe(true);
     const after = structuredClone(railStep(g, { type: 'canvass', railroad: ROAD }));
     expect(countVotes(after, ROAD).loyalty).toBeGreaterThan(before);
-    holdMeetings(after, worldOf(after).scenario, []);
+    closeMeetings(after, []);
     expect(after.companies[ROAD]!.canvassed).toBe(false);
   });
 });

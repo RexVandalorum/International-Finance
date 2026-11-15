@@ -109,6 +109,7 @@ export function exploits(state: RailGameState): { label: string; value: string }
 /** The headline the papers give your career. */
 export function verdict(state: RailGameState): string {
   if (state.shot) return 'Shot dead by a man he ruined';
+  if (state.fled) return playerRank(state) <= 3 ? 'Fled abroad with one of the great fortunes' : 'Fled abroad, one step ahead of the sheriff';
   const rank = playerRank(state);
   const n = standings(state).length;
   if (rank === 1) return 'The greatest railroad baron of the age';

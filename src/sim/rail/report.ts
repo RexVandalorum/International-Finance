@@ -75,6 +75,8 @@ export interface Report {
   household: number;
   dividends: number;
   diary: { year: number; month: number; day?: number; text: string }[];
+  /** The period's biggest news from the Gazette, about you and about the country, newest first. */
+  headlines: { year: number; month: number; day?: number; text: string; kind: string; big: boolean }[];
   /** What you hold on the Exchange, at the quoted prices. */
   exchange: number;
   /** Your own buying and selling over the period, oldest first. */
@@ -177,7 +179,17 @@ export function buildReport(state: RailGameState, months: number): Report {
     ...((state.personalLoan ?? 0) > 0 ? [{ label: 'Interest to your banker', amount: -(state.personalLoan ?? 0) * loanRate(state) }] : []),
   ];
   const diary = past.flatMap((m) => m.items.filter((x) => x.kind === 'personal').map((x) => ({ year: m.year, month: m.month, day: x.day, text: x.text })));
+  // The Gazette in brief: the big events first, then the country's news and the barons' doings.
+  const rank = (n: RailNews) => (n.pop ? 0 : n.kind === 'event' ? 1 : n.kind === 'politics' || n.kind === 'scandal' ? 2 : n.kind === 'rivals' || n.kind === 'control' ? 3 : ['building', 'finance', 'pool', 'dividend', 'market'].includes(n.kind) ? 4 : 9);
+  const headlines = past
+    .flatMap((m) => m.items.map((n) => ({ year: m.year, month: m.month, ...(n.day ? { day: n.day } : {}), text: n.text, kind: n.kind, big: !!n.pop, r: rank(n) })))
+    .filter((h) => h.r < 9)
+    .sort((x, y) => x.r - y.r || y.year - x.year || y.month - x.month || (y.day ?? 0) - (x.day ?? 0))
+    .slice(0, 10)
+    .sort((x, y) => y.year - x.year || y.month - x.month || (y.day ?? 0) - (x.day ?? 0))
+    .map(({ r: _r, ...h }) => h);
   return {
+    headlines,
     months: n, from: { year: first.year, month: first.month }, to: { year: last.year, month: last.month },
     cash: state.cash, shares: holdingsValue(state), possessions: possessionsValue(state), marginLoan: state.marginLoan ?? 0, personalLoan: state.personalLoan ?? 0, backers: state.backers?.capital ?? 0,
     worth: railNetWorth(state), worthBefore: state.worthHistory.at(-1 - n) ?? state.worthHistory[0] ?? railNetWorth(state),

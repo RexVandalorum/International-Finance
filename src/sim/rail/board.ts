@@ -89,8 +89,112 @@ function mark(c: CompanyState, year: number, what: string): void {
   c.motions.done.push(what);
 }
 
+/** Whether the shareholders have voted at this year's meeting: until they have, nothing else is taken up. */
+export function voted(state: RailGameState, id: string): boolean {
+  const c = state.companies[id];
+  return !!c && done(c, state.year, 'vote');
+}
+
+/** Whether this year's vote went through on its own, with nobody standing against the sitting board. */
+export function votedUnopposed(state: RailGameState, id: string): boolean {
+  const c = state.companies[id];
+  return !!c && done(c, state.year, 'unopposed');
+}
+
+export function voteProblem(state: RailGameState, id: string): string | null {
+  const c = state.companies[id];
+  if (!c) return 'No such road.';
+  if (!boardOpen(state, id)) return 'The board is not sitting.';
+  if (voted(state, id)) return 'The shareholders have voted this year.';
+  return null;
+}
+
+/** Chance shareholders of a road earning nothing turn out its sitting board, for a baron with a block or an independent board. */
+export const OUST_CHANCE = 0.45;
+
+/**
+ * The shareholders vote: the nine seats by cumulative voting, and with them the chair. A road earning
+ * nothing is apt to throw out its sitting board. Mutates the state.
+ */
+export function electBoard(state: RailGameState, id: string, news: RailNews[]): void {
+  const c = state.companies[id]!;
+  const { network, scenario } = worldOf(state);
+  const rr = network.railroads.get(id)!;
+  const name = (who: string) => controllerName(scenario, who);
+  const cap = (s: string) => s.replace(/^./, (m) => m.toUpperCase());
+  mark(c, state.year, 'vote');
+  const votes = countVotes(state, id);
+  const tally = `${Math.round(votes.challenger).toLocaleString('en-US')} votes to ${Math.round(votes.management).toLocaleString('en-US')}`;
+  const barons = () => seatTable(state, id).filter((s) => s.who !== PLAYER && s.who !== BOARD && s.who !== c.controller);
+  const baronLine = () => {
+    const b = barons();
+    return b.length ? ` ${b.map((x) => `${cap(name(x.who))}'s men take ${x.seats}`).join('; ')}.` : '';
+  };
+  if (c.controller === PLAYER) {
+    if (votes.winner === 'challenger') {
+      const rival = standingBarons(state, id).sort((a, b) => (c.stakes[b] ?? 0) - (c.stakes[a] ?? 0))[0];
+      const winner = c.rivalCanvass ?? rival ?? BOARD;
+      const share = votes.management / Math.max(1, votes.management + votes.challenger);
+      c.controller = winner;
+      c.payout = 0.75;
+      c.maintenance = 'normal';
+      c.directors = Math.min(4, Math.round(BOARD_SEATS * share));
+      news.push({ pop: 'lost', kind: 'control', railroad: id, text: winner === BOARD
+        ? `You lose the chair of the ${rr.name}, ${tally} against you. ${poorResults(c) ? 'The road has earned nothing, and the' : 'The'} shareholders put in an independent board.`
+        : c.rivalCanvass === winner
+          ? `You lose the chair of the ${rr.name}. ${cap(name(winner))} brings his proxies to the annual meeting and outvotes you, ${tally}.`
+          : `You lose the chair of the ${rr.name}. The shareholders vote with ${name(winner)}, ${tally}${poorResults(c) ? ', tired of a road that earns nothing' : ''}.` });
+    } else {
+      c.directors = seatsFor(state, id);
+      news.push({ kind: 'control', railroad: id, text: `The ${rr.short} shareholders return your men to ${c.directors} of the ${BOARD_SEATS} seats, ${Math.round(votes.management).toLocaleString('en-US')} votes to ${Math.round(votes.challenger).toLocaleString('en-US')}.${baronLine()}` });
+    }
+  } else if (c.challenge) {
+    const won = seatsFor(state, id);
+    if (votes.winner === 'challenger' || won > BOARD_SEATS / 2) {
+      const before = name(c.controller);
+      c.controller = PLAYER;
+      c.directors = Math.max(won, Math.floor(BOARD_SEATS / 2) + 1);
+      news.push({ pop: 'won', kind: 'control', railroad: id, text: `Your slate carries the ${rr.short} meeting, ${tally}, and seats ${c.directors} of your men among the ${BOARD_SEATS} directors. You take the president's chair from ${before}.` });
+    } else {
+      c.directors = won;
+      news.push({ kind: 'control', railroad: id, text: won > 0
+        ? `Your slate goes before the ${rr.short} shareholders, ${tally}, and the cumulative vote seats ${won} of your men among the ${BOARD_SEATS} directors, short of a majority.${baronLine()}`
+        : `Your slate goes before the ${rr.short} shareholders, ${tally}, and wins no seat.${baronLine()}` });
+    }
+  } else if (c.directors) {
+    // Your men not standing again keep only the seats the vote would give them anyway.
+    const kept = Math.min(c.directors, 4, seatsFor(state, id));
+    if (kept < c.directors) news.push({ kind: 'control', railroad: id, text: `With no slate of yours standing, your men keep ${kept} of the ${BOARD_SEATS} seats on the ${rr.short} board.` });
+    c.directors = kept;
+  }
+  // A road that earns nothing: the shareholders may turn out the sitting board.
+  if (c.controller !== PLAYER && poorResults(c) && hash(`${state.seed}|${id}|${state.year}|oust`) < OUST_CHANCE) {
+    const rival = standingBarons(state, id).filter((b) => b !== c.controller).sort((a, b) => (c.stakes[b] ?? 0) - (c.stakes[a] ?? 0))[0];
+    const after = rival ?? (c.controller !== BOARD ? BOARD : null);
+    if (after) {
+      const before = name(c.controller);
+      c.controller = after;
+      news.push({ kind: 'control', railroad: id, text: `The ${rr.short} has earned nothing, and its shareholders turn out ${before}. ${after === BOARD ? 'An independent board takes the chair.' : `${cap(name(after))} takes the chair.`}` });
+    }
+  }
+  c.challenge = false;
+  c.canvassed = false;
+  delete c.rivalCanvass;
+}
+
+/** Each meeting closes at the month's end: a vote nobody called is held then. Mutates the state. */
+export function closeMeetings(state: RailGameState, news: RailNews[]): void {
+  for (const [id, c] of Object.entries(state.companies)) {
+    if (c.meetingMonth !== state.month || c.receivership > 0) continue;
+    if (!voted(state, id) && (c.controller === PLAYER || c.challenge || onBoard(state, id))) electBoard(state, id, news);
+    c.canvassed = false;
+    c.challenge = false;
+    delete c.rivalCanvass;
+  }
+}
+
 /** Whether a motion, or the slate, has been put this year. */
-export function motionDone(state: RailGameState, id: string, what: Motion | 'slate' | 'delegated'): boolean {
+export function motionDone(state: RailGameState, id: string, what: Motion | 'slate' | 'delegated' | 'vote'): boolean {
   const c = state.companies[id];
   return !!c && done(c, state.year, what);
 }
@@ -191,14 +295,10 @@ export function openMeetings(state: RailGameState, news: RailNews[]): void {
         news.push({ kind: 'control', railroad: id, tab: 'railroads', text: `${name(baron)} sends agents round the ${rr.short} shareholders for proxies, to hold the chair against you.` });
       }
     }
-    // The election: your men keep what the vote allows, and the barons' men stand for theirs.
-    if (onBoard(state, id) && (c.controller === PLAYER || c.directors)) {
-      const can = seatsFor(state, id);
-      c.directors = c.controller === PLAYER ? Math.max(5, Math.min(c.directors ?? can, can)) : Math.min(c.directors!, 4, Math.max(can, 1));
-    }
-    if (c.controller === PLAYER || (state.holdings[id] ?? 0) >= c.shares * BOARD_STAKE) {
-      const barons = seatTable(state, id).filter((s) => s.who !== PLAYER && s.who !== BOARD && s.who !== c.controller);
-      if (barons.length) news.push({ kind: 'control', railroad: id, text: `The ${rr.short} shareholders elect the board before the meeting turns to business. ${barons.map((b) => `${name(b.who)}'s men take ${b.seats} seat${b.seats === 1 ? '' : 's'}`).join('; ')}. They will vote against what they dislike.` });
+    // On your own road with no baron standing and the shareholders content, there is no contest: the vote goes through at once.
+    if (c.controller === PLAYER && !standingBarons(state, id).length && !c.rivalCanvass && countVotes(state, id).winner === 'management') {
+      mark(c, state.year, 'unopposed');
+      electBoard(state, id, news);
     }
   }
 }
@@ -246,7 +346,9 @@ export function slateProblem(state: RailGameState, id: string): string | null {
   if (c.receivership > 0) return 'A receiver answers to the court, not to a board.';
   if (!onBoard(state, id)) return `You need ${Math.round(BOARD_STAKE * 100)}% of the stock to put up directors.`;
   if (c.meetingMonth !== state.month) return `The ${rr.short} board sits in ${MONTH_NAMES[c.meetingMonth - 1]}.`;
-  if (done(c, state.year, 'slate')) return 'Your slate has been voted on this year.';
+  if (c.controller === PLAYER) return 'Your men in the chair stand at the vote without a slate.';
+  if (done(c, state.year, 'vote')) return 'The shareholders have voted this year.';
+  if (c.challenge) return 'Your slate stands already.';
   if (barred(c) === PLAYER) return 'A court order keeps your shares out of the vote.';
   if (state.cash < slateCost(state, id)) return `Soliciting proxies costs ${money(SLATE_COST)}.`;
   return null;
@@ -258,39 +360,14 @@ export function slateCost(state: RailGameState, id: string): number {
   return c && c.controller !== PLAYER && c.challenge ? 0 : SLATE_COST;
 }
 
-/** Put your own men up against the sitting directors. Mutates the state; the caller checks slateProblem first. */
+/** Put your own men up against the sitting directors, for the vote when it is called. Mutates the state; the caller checks slateProblem first. */
 export function runSlate(state: RailGameState, id: string, news: RailNews[]): void {
   const c = state.companies[id]!;
   const rr = worldOf(state).network.railroads.get(id)!;
   state.cash -= slateCost(state, id);
   mark(c, state.year, 'slate');
-  const before = yourSeats(state, id);
-  if (c.controller === PLAYER) {
-    c.directors = seatsFor(state, id);
-    news.push({ kind: 'control', railroad: id, text: `You put your own men up for the ${rr.short} board. They take ${c.directors} of the ${BOARD_SEATS} seats${c.directors > before ? `, ${c.directors - before} of them from the old interest` : ''}.` });
-    return;
-  }
-  // Standing for seats is also standing for the chair, settled when the meeting closes.
-  const hadSlate = c.challenge;
   c.challenge = true;
-  const won = seatsFor(state, id);
-  c.directors = Math.max(won, Math.min(before, 4));
-  const votes = countVotes(state, id);
-  // A slate that carries the meeting, or a majority of the seats, takes the chair there and then.
-  if (votes.winner === 'challenger' || won > BOARD_SEATS / 2) {
-    const before = controllerName(worldOf(state).scenario, c.controller);
-    c.controller = PLAYER;
-    c.challenge = false;
-    c.directors = Math.max(won, Math.floor(BOARD_SEATS / 2) + 1);
-    news.push({ kind: 'control', railroad: id, text: `${hadSlate ? 'The slate you put up earlier in the year' : 'Your slate'} carries the ${rr.short} meeting, ${Math.round(votes.challenger).toLocaleString('en-US')} votes to ${Math.round(votes.management).toLocaleString('en-US')}, and seats ${c.directors} of your men among the ${BOARD_SEATS} directors. You take the president's chair from ${before} at once.` });
-    return;
-  }
-  news.push({
-    kind: 'control', railroad: id,
-    text: won > 0
-      ? `${hadSlate ? 'The slate you put up earlier in the year' : 'Your slate'} goes before the ${rr.short} meeting and the cumulative vote seats ${won} of your men among the ${BOARD_SEATS} directors, short of a majority. The management keeps the chair unless the vote turns before the meeting closes.`
-      : `Your slate goes before the ${rr.short} meeting and wins no seat. The management holds every one of the ${BOARD_SEATS}.`,
-  });
+  news.push({ kind: 'control', railroad: id, text: `You put up your own slate for the ${rr.short} board. The shareholders decide it when the vote is called; a vote today would seat ${seatsFor(state, id)} of your men.` });
 }
 
 /** Cash a road could part with and still meet its interest. */
@@ -366,7 +443,8 @@ export function motionProblem(state: RailGameState, id: string, motion: Motion, 
   if (c.receivership > 0) return 'A receiver answers to the court, not to a board.';
   if (!onBoard(state, id)) return `You need ${Math.round(BOARD_STAKE * 100)}% of the stock to be heard.`;
   if (c.meetingMonth !== state.month) return `The ${rr.short} board sits in ${MONTH_NAMES[c.meetingMonth - 1]}.`;
-  if (yourSeats(state, id) < 1) return 'You have no director on this board. Put up your slate first.';
+  if (!done(c, state.year, 'vote')) return 'Call the vote first: the shareholders choose the board before it takes up any business.';
+  if (yourSeats(state, id) < 1) return 'You have no director on this board. Put up a slate before the vote next year.';
   if (done(c, state.year, motion)) return 'The board has voted on this already this year.';
   if (motion === 'retireDebt') {
     if (c.bonds < 10_000) return 'The road has no bonds to call in.';
@@ -480,17 +558,19 @@ export function splitShares(state: RailGameState, id: string): void {
 }
 
 /** What your men would do at this meeting if you left it to them. */
-export function delegatePlan(state: RailGameState, id: string): (Motion | 'slate')[] {
+export function delegatePlan(state: RailGameState, id: string): (Motion | 'slate' | 'vote')[] {
   const c = state.companies[id];
   if (!c || !boardOpen(state, id) || done(c, state.year, 'delegated')) return [];
-  const plan: (Motion | 'slate')[] = [];
+  const plan: (Motion | 'slate' | 'vote')[] = [];
   const seats = yourSeats(state, id);
-  if (!slateProblem(state, id) && seatsFor(state, id) > (c.controller === PLAYER ? c.directors ?? 0 : seats)) plan.push('slate');
-  const willSit = seats >= 1 || plan.includes('slate');
+  const toVote = !done(c, state.year, 'vote');
+  if (toVote && !slateProblem(state, id) && seatsFor(state, id) > seats) plan.push('slate');
+  if (toVote) plan.push('vote');
+  const willSit = seats >= 1 || plan.includes('slate') || c.controller === PLAYER;
   if (!willSit) return plan;
   const ok = (m: Motion) => {
     const why = motionProblem(state, id, m);
-    return !why || (why.startsWith('You have no director') && plan.includes('slate'));
+    return !why || ((why.startsWith('Call the vote') || why.startsWith('You have no director')) && toVote);
   };
   if (ok('retireDebt')) plan.push('retireDebt');
   if (ok('split')) plan.push('split');
@@ -513,6 +593,8 @@ export function delegateBoard(state: RailGameState, id: string, news: RailNews[]
   for (const step of plan) {
     if (step === 'slate') {
       if (!slateProblem(state, id)) runSlate(state, id, news);
+    } else if (step === 'vote') {
+      if (!voted(state, id)) electBoard(state, id, news);
     } else if (!motionProblem(state, id, step)) putMotion(state, id, step, undefined, news);
   }
 }

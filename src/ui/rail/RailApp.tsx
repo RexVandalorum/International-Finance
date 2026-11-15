@@ -200,10 +200,13 @@ export function RailApp() {
   const [reportEvery, setReportEvery] = useReportEvery();
   const [report, setReport] = useState(false);
   const reported = useRef(turn);
+  /** The speed the clock ran at before the report stopped it. */
+  const reportResume = useRef<number>(0);
   useEffect(() => {
     if (reported.current === turn) return;
     reported.current = turn;
     if (reportDue(game, reportEvery)) {
+      reportResume.current = clock.speed;
       clock.pause();
       setReport(true);
     }
@@ -391,7 +394,10 @@ export function RailApp() {
       return;
     }
     if (k === 'q' && !game.finished) {
-      if (!report) clock.pause();
+      if (!report) {
+        reportResume.current = clock.speed;
+        clock.pause();
+      }
       setReport(!report);
     } else if (report) {
       return;
@@ -474,9 +480,10 @@ export function RailApp() {
         })}
       </nav>
       <button className="keys-open" aria-label="Keyboard shortcuts" data-tip="Keyboard shortcuts (?)" onClick={() => setKeys(true)}>Keys</button>
-      {!game.finished && <button className="report-open" onClick={() => { clock.pause(); setReport(true); }} data-tip="Your own account and each road you run, over the last period">{REPORT_LABEL[reportEvery]} report</button>}
+      {!game.finished && <button className="report-open" onClick={() => { reportResume.current = clock.speed; clock.pause(); setReport(true); }} data-tip="Your own account and each road you run, over the last period">{REPORT_LABEL[reportEvery]} report</button>}
       </div>
-      {report && !setup && !ending && <ReportModal game={game} every={reportEvery} setEvery={setReportEvery} onClose={() => setReport(false)} onSelect={select} />}
+      {report && !setup && !ending && <ReportModal game={game} every={reportEvery} setEvery={setReportEvery} onClose={() => setReport(false)} onSelect={select}
+        resumeSpeed={reportResume.current} onResume={() => { setReport(false); clock.play(reportResume.current as Speed); }} />}
       {popQueue.length > 0 && !setup && (
         <EventPopup queue={popQueue} resumeSpeed={popResume.current} onSettings={() => setPopSettings(true)}
           onNext={() => setPopQueue((q) => q.slice(1))}

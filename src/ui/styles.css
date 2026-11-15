@@ -1227,3 +1227,26 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .popup90-settings label.check { display: flex; gap: 8px; align-items: flex-start; }
 .popup90-settings label.check input { margin-top: 3px; }
 .popup90-master { font-weight: bold; }
+
+/* The annual meeting: the vote comes first, and business waits on it. */
+.vote-first { display: grid; gap: 6px; padding: 8px 10px; margin: 6px 0 10px; border: 1px solid var(--ink); background: var(--paper-row); }
+.vote-first .call-vote { justify-self: start; font-weight: bold; }
+.vote-auto { padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--paper-row); }
+.motions.grayed { opacity: 0.45; pointer-events: none; filter: grayscale(0.6); }
+.spin-off { margin-top: 10px; border-top: 1px solid var(--rule); padding-top: 8px; }
+.spin-off > summary { cursor: pointer; }
+.spin-off[open] { display: grid; gap: 6px; }
+.spin-map { width: 100%; height: auto; max-height: 280px; border: 1px solid var(--ink-soft); background: var(--paper-deep); }
+.spin-map-ground { fill: var(--paper-deep); }
+.spin-seg { cursor: pointer; outline: none; }
+.spin-hit { stroke: transparent; fill: none; stroke-linecap: round; }
+.spin-line { stroke: var(--ink); fill: none; stroke-linecap: round; }
+.spin-seg:hover .spin-line, .spin-seg:focus-visible .spin-line { stroke: var(--accent); }
+.spin-town { fill: var(--paper); stroke: var(--ink); }
+.spin-label { fill: var(--ink); font-family: var(--font-display); paint-order: stroke; stroke: var(--paper-deep); }
+.report-brief { margin: 4px 0 14px; }
+.report-brief h3 { margin-bottom: 4px; }
+.report-conditions { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 8px; }
+.report-conditions .label { margin-right: 4px; }
+.report-headlines li.big { font-weight: bold; }
+.report-headlines .news-kind { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); margin-right: 4px; }

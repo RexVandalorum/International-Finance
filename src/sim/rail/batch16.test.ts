@@ -20,6 +20,8 @@ function chaired(price = 150): RailGameState {
   c.price = price;
   c.priceHistory = c.priceHistory.map(() => price);
   c.dividend = 6;
+  // The shareholders have voted: the board turns to business.
+  c.motions = { year: g.year, done: ['vote'] };
   return g;
 }
 
