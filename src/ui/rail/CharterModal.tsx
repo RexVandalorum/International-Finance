@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { RESERVE_CHOICES, reservedShares } from '../../sim/rail/treasuryStock';
 import { createPortal } from 'react-dom';
 import { CHARTER_COST, CHARTER_MONTHS, DEFAULT_SPEC, specProblem, survey, surveyProblem, type BuildSpec } from '../../sim/rail/building';
 import { chartersNeeded } from '../../sim/rail/charters';
@@ -26,6 +27,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
   const affordable = CAPITALS.filter((n) => n <= game.cash);
   const [capital, setCapital] = useState(affordable.includes(500_000) ? 500_000 : affordable[0] ?? CAPITALS[0]!);
   const [multiple, setMultiple] = useState(1);
+  const [reserve, setReserve] = useState(0);
   const [bondSize, setBondSize] = useState(0);
   const [bank, setBank] = useState('');
   const [from, setFrom] = useState('');
@@ -69,6 +71,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
   const found = () => {
     act({
       type: 'found', name, capital, home, publicShares,
+      ...(reserve > 0 ? { reserve } : {}),
       ...(offer ? { bonds: { amount: bondSize, bank } } : {}),
       ...(s ? { route: { from, to, spec, ...(buildNow ? {} : { hold: true }) } } : {}),
     });
@@ -113,6 +116,16 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
             {' '}You would own <strong>{formatPct(ownShare, 0)}</strong> of {(mine + publicShares).toLocaleString('en-US')} shares.
             {ownShare < 0.5 ? <span className="down"> Under half: a rival who buys up the public's shares could take the road at its annual meeting.</span> : ''}
           </p>
+          <label className="desk-row"><span>Held back</span>
+            <select value={reserve} onChange={(e) => setReserve(Number(e.target.value))}>
+              {RESERVE_CHOICES.map((r) => <option key={r} value={r}>{r === 0 ? 'None: every share is subscribed' : `${reservedShares(mine + publicShares, r).toLocaleString('en-US')} shares, ${formatPct(r, 0)} of the stock`}</option>)}
+            </select>
+          </label>
+          {reserve > 0 && (
+            <p className="small quiet">
+              These shares are authorized but not sold. They sit in the company's treasury with no vote and no dividend, and cost nothing now. Sell them from the finance tab when the road needs money, at the market price of the day.
+            </p>
+          )}
         </fieldset>
 
         <details className="charter-part" open={bondSize > 0}>

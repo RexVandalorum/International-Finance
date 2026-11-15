@@ -24,6 +24,8 @@ const PATHS: Record<string, ReactNode> = {
   fire: <><circle cx="6.5" cy="5" r="2.5" /><path d="M1.5 14c0-3 2.2-4.8 5-4.8s5 1.8 5 4.8M11 7h4" /></>,
   meeting: <><path d="M3 9l5-5 2 2-5 5z" /><path d="M8.5 7.5L14 13M2 14h6" /></>,
   bonds: <><path d="M2 3.5h12v9H2z" /><circle cx="8" cy="8" r="2.2" /><path d="M4 5.5v0M12 10.5v0" strokeWidth="2" /></>,
+  stock: <><path d="M4.5 2h9v9.5h-9z" /><path d="M2.5 4.5V14h9" /><path d="M6.5 5h5M6.5 7h5M6.5 9h3" strokeWidth="1" /></>,
+  buyin: <><path d="M2 2.5h8v11H2z" /><path d="M4 5.5h4M4 7.5h2" strokeWidth="1" /><path d="M15 9.5H8.5M11 7l-2.5 2.5L11 12" /></>,
   repay: <><path d="M2 3.5h12v9H2z" /><path d="M5 8l2 2 4-4" /></>,
   law: <><path d="M8 2v12M4 14h8M3 5h10" /><path d="M3 5l-2 4h4zM13 5l-2 4h4z" strokeWidth="1" /></>,
   route: <><circle cx="3.5" cy="12.5" r="1.8" /><circle cx="12.5" cy="3.5" r="1.8" /><path d="M5 11c3-1 1-5 3.5-6S11 5 11 5" strokeDasharray="1.6 1.4" /></>,
