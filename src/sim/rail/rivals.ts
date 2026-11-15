@@ -371,7 +371,7 @@ function raid(state: RailGameState, scenario: RailScenario, rng: Rng, news: Rail
       c.canvassed = false;
       delete state.raids[b.id];
     } else if (held + n > c.shares / 2) {
-      news.push({ kind: 'control', text: `${b.name} has a majority of your ${name(r.target)}, calls a special meeting and takes the chair.` });
+      news.push({ pop: 'lost', kind: 'control', text: `${b.name} has a majority of your ${name(r.target)}, calls a special meeting and takes the chair.` });
       c.controller = b.id;
       c.payout = 0.75;
       c.maintenance = 'normal';

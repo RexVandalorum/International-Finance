@@ -402,6 +402,7 @@ function expose(state: RailGameState, news: RailNews[]): void {
   }
   const lines = Object.keys(s.skimmed).map((id) => network.railroads.get(id)?.short).filter(Boolean).join(', ');
   news.push({
+    pop: 'inquiry',
     kind: 'scandal',
     text: `The Sun prints the books of ${s.name} and names you as its owner${s.strikes ? `, behind a straw man. It is the ${s.strikes === 1 ? 'second' : s.strikes === 2 ? 'third' : 'latest'} such company of yours, and the editors are merciless` : ''}. You have taken $${Math.round(s.profits).toLocaleString('en-US')} out of the ${lines || 'railroads you run'} through padded construction contracts. ${congress > 0 ? 'Worse, it names the congressmen who took shares, and the House orders an inquiry. ' : 'Congress orders an inquiry. '}${states > 0 ? 'State legislators are on the list too. ' : ''}The shares fall and the shareholders want their money back.`,
   });
@@ -446,7 +447,7 @@ function inquiryMonth(state: RailGameState, s: Shell, news: RailNews[]): void {
         const c = state.companies[id];
         if (c && total > 0) c.treasury += (paid * amount) / total;
       }
-      news.push({ kind: 'scandal', text: `The committee reports on ${s.name}. ${placedIn(s).congress > 0 ? 'Two congressmen are censured and ' : ''}You are ordered to repay $${owed.toLocaleString('en-US')} to the railroads${paid < owed ? `, and hand over the $${paid.toLocaleString('en-US')} you have` : ''}. ${s.strikes ? 'The fines are heavier for a man who has done it before. ' : ''}${s.officers?.counsel ? `${s.officers.counsel.name} argues the sum down and keeps you out of the dock. ` : ''}No one goes to prison.` });
+      news.push({ pop: 'inquiry', kind: 'scandal', text: `The committee reports on ${s.name}. ${placedIn(s).congress > 0 ? 'Two congressmen are censured and ' : ''}You are ordered to repay $${owed.toLocaleString('en-US')} to the railroads${paid < owed ? `, and hand over the $${paid.toLocaleString('en-US')} you have` : ''}. ${s.strikes ? 'The fines are heavier for a man who has done it before. ' : ''}${s.officers?.counsel ? `${s.officers.counsel.name} argues the sum down and keeps you out of the dock. ` : ''}No one goes to prison.` });
     }
   }
 }

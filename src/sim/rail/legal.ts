@@ -122,12 +122,13 @@ export function offence(
     const venue = suitVenue(state, [...o.states, ...statesOf(state, o.suit.railroad)]);
     l.suits.push({ railroad: o.suit.railroad, damages: Math.round(o.suit.damages / 1000) * 1000, months: SUIT_MONTHS, cause: o.cause, state: venue });
     const short = worldOf(state).network.railroads.get(o.suit.railroad)?.short ?? o.suit.railroad;
-    news.push({ kind: 'scandal', text: `${short} shareholders sue you in the ${venue} courts for $${(Math.round(o.suit.damages / 1000) * 1000).toLocaleString('en-US')} over ${o.cause}. The case comes up in ${SUIT_MONTHS} months.` });
+    news.push({ pop: 'suit', kind: 'scandal', text: `${short} shareholders sue you in the ${venue} courts for $${(Math.round(o.suit.damages / 1000) * 1000).toLocaleString('en-US')} over ${o.cause}. The case comes up in ${SUIT_MONTHS} months.` });
   }
   for (const st of new Set(o.states)) {
     if (warrantIn(state, st) || !rng.chance(warrantChance(state, st, o.severity))) continue;
     l.warrants.push({ state: st, cause: o.cause, months: WARRANT_MONTHS });
     news.push({
+      pop: 'warrant',
       kind: 'scandal',
       text: `A ${st} judge${rivalJudges(state, st) ? ', said to dine with your rivals,' : ''} issues a warrant for your arrest over ${o.cause}. You cannot set foot in the state until it is quashed.`,
     });
@@ -239,7 +240,7 @@ function contempt(state: RailGameState, j: Judgment, news: RailNews[], lead: str
     l.warrants = l.warrants.filter((w) => w.state !== j.state);
     l.warrants.push({ state: j.state, cause: 'contempt of court', months: 0, contempt: true });
   }
-  news.push({ kind: 'scandal', text: `${lead} The judge holds you in contempt and issues a bench warrant: the ${j.state} sheriff may arrest you any day until you pay ${formatMoney(judgmentDue(j))}, the damages and a fine.` });
+  news.push({ pop: 'warrant', kind: 'scandal', text: `${lead} The judge holds you in contempt and issues a bench warrant: the ${j.state} sheriff may arrest you any day until you pay ${formatMoney(judgmentDue(j))}, the damages and a fine.` });
 }
 
 /** Monthly chance the sheriff arrests you for contempt. */
@@ -304,7 +305,7 @@ export function legalMonth(state: RailGameState, rng: Rng, news: RailNews[]): vo
   if (!state.finished && rng.chance(shotChance(state))) {
     state.finished = true;
     state.shot = true;
-    news.push({ kind: 'scandal', text: 'You are shot on the stairs of the Grand Central Hotel by a man you ruined. You die the next morning. The papers that hounded you print your fortune to the dollar, and your heirs settle the estate.' });
+    news.push({ pop: 'shot', kind: 'scandal', text: 'You are shot on the stairs of the Grand Central Hotel by a man you ruined. You die the next morning. The papers that hounded you print your fortune to the dollar, and your heirs settle the estate.' });
   }
 }
 
@@ -331,6 +332,7 @@ function arrest(state: RailGameState, news: RailNews[]): void {
   if (state.personal) state.personal.standing = Math.max(0, state.personal.standing - 15);
   const states = [...new Set(defied.map((j) => j.state))].join(' and ');
   news.push({
+    pop: 'arrest',
     kind: 'scandal',
     text: `The ${states} sheriff arrests you for contempt of court in front of your office. You spend a week in jail while the court's receiver ${sold.length ? `sells ${sold.join(', ')} and ` : ''}collects ${formatMoney(paid)}${paid < due ? ', all there is,' : ''} for the judgment and the fine. Every paper in the country has the story.`,
   });

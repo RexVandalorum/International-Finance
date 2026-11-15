@@ -83,6 +83,7 @@ export type Officeholders = Record<string, { name: string; temper: Temper }>;
 /** November: the votes are counted. Mutates the state. */
 export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
   if (state.month !== ELECTION_MONTH || !legislatureYear(state.year) || !state.legislatures) return;
+  const backedAny = Object.keys(state.campaigns ?? {}).length > 0;
   const warmer: string[] = [];
   const cooler: string[] = [];
   const reform = state.notoriety >= 50 ? (state.notoriety - 50) / 100 : 0;
@@ -111,6 +112,7 @@ export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[])
   const pres = presidentYear(state.year) ? PRESIDENTS[state.year] : undefined;
   const list = (xs: string[]) => xs.map((x) => (x === CONGRESS ? 'Congress' : x)).join(', ');
   news.push({
+    ...(backedAny ? { pop: 'election' as const } : {}),
     kind: 'politics',
     text: `Election day.${pres ? ` ${pres.name} is elected President. ${pres.note}` : ''} New legislatures${governorYear(state.year) ? ' and governors' : ''} are chosen.${warmer.length ? ` Friendlier to the railroads: ${list(warmer)}.` : ''}${cooler.length ? ` Cooler: ${list(cooler)}.` : ''}${reform > 0.1 ? ' Reform candidates ran against your name and did well.' : ''} Any members you had bought have gone home.`,
   });

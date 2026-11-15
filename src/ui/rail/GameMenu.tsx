@@ -40,7 +40,7 @@ function storeSaves(saves: SavedGame[]): boolean {
 
 const when = (g: { year: number; month: number }) => `${MONTH_NAMES[g.month - 1]} ${g.year}`;
 
-export function GameMenu({ game, onNew, onLoad, onBiographies, onMain }: { game: RailGameState; onNew: () => void; onLoad: (g: RailGameState) => void; onBiographies: () => void; onMain: () => void }) {
+export function GameMenu({ game, onNew, onLoad, onBiographies, onPictures, onMain }: { game: RailGameState; onNew: () => void; onLoad: (g: RailGameState) => void; onBiographies: () => void; onPictures: () => void; onMain: () => void }) {
   const [panel, setPanel] = useState<'save' | 'load' | 'new' | null>(null);
   const [saves, setSaves] = useState<SavedGame[]>(loadSaves);
   const [name, setName] = useState('');
@@ -100,6 +100,7 @@ export function GameMenu({ game, onNew, onLoad, onBiographies, onMain }: { game:
           <button role="menuitem" onClick={() => open('save')}>Save the game</button>
           <button role="menuitem" onClick={() => open('load')}>Load a saved game</button>
           <button role="menuitem" onClick={() => { close(); onBiographies(); }}>History: biographies and railroads</button>
+          <button role="menuitem" onClick={() => { close(); onPictures(); }}>Event pictures…</button>
           <button role="menuitem" onClick={() => { close(); onMain(); }}>Main menu</button>
           <p className="game-menu-note small quiet">Playing as {difficultyOf(game).label}. {difficultyOf(game).blurb}</p>
         </div>

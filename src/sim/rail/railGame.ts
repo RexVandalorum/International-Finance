@@ -9,6 +9,7 @@ import { cycleMonth, grainTrade, type Cycle } from './cycle';
 import { boardOpen, callBoards, openMeetings, delegateBoard, inDisgrace, motionDone, motionProblem, putMotion, runSlate, seatDirectors, slateProblem, type Motion } from './board';
 import { loanMonth, loanProblem, repayLoan, takeLoan } from './loans';
 import { difficultyOf, type Difficulty } from './difficulty';
+import { milestoneNews } from './ending';
 import { buyItem, charityProblem, giveCharity, itemProblem, marryProblem, propose, MOVE_COST, personalMonth, possessionsValue, sellItem, type ItemId, type Match, type Personal } from './personal';
 import { applyPlayer, type NewGameOptions, type PlayerProfile } from './player';
 import { bondTrait, buildCostTrait, premiumTrait, runningTrait } from './traits';
@@ -376,7 +377,18 @@ export interface RailNews {
   railroad?: string;
   /** Day of the month it comes over the wire. */
   day?: number;
+  /** A big event, which comes with a picture. */
+  pop?: PopId;
 }
+
+/** The events big enough for a picture of their own. */
+export type PopId =
+  | 'wedding' | 'birth' | 'mansion'
+  | 'arrest' | 'warrant' | 'suit' | 'inquiry' | 'shot'
+  | 'charter' | 'charterLost' | 'election'
+  | 'won' | 'lost' | 'opened' | 'receiver' | 'wreck' | 'strike'
+  | 'margin' | 'panic'
+  | 'fortune' | 'richest';
 
 /** A fixed day of the month for each item, so the month's news comes in a little at a time. */
 export function stampDays(news: RailNews[], year: number, month: number, seed: number): RailNews[] {
@@ -418,6 +430,8 @@ export interface RailGameState {
   news: RailNews[];
   archive: { year: number; month: number; items: RailNews[] }[];
   worthHistory: number[];
+  /** Fortunes and firsts already in the papers, so each is news once. */
+  milestones?: string[];
   finished: boolean;
   /** You chose to play on past the scenario's end. */
   continued?: boolean;
@@ -1084,7 +1098,7 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
         if (outcome === 'granted' || outcome === 'conditions') {
           grantCharters(state, p);
           p.stage = 'building';
-          news.push({ kind: 'building', text: outcome === 'granted'
+          news.push({ ...(mine ? { pop: 'charter' as const } : {}), kind: 'building', text: outcome === 'granted'
             ? `${where} grants the ${rr.name} a charter for its line from ${name(p.from)} to ${name(p.to)}.${p.held ? ' The contracts are not yet let: work waits on your word.' : ' Survey crews and graders go out.'}`
             : `${where} passes the ${rr.short} charter from ${name(p.from)} to ${name(p.to)}, but with conditions: a depot in every county seat and a tax on gross earnings. The line will cost $${p.cost.toLocaleString('en-US')}.` });
           keep.push(p);
@@ -1092,7 +1106,7 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
           news.push({ kind: 'politics', text: `The committee holds the ${rr.short} charter over for hearings. ${mine ? 'There are two more months to work the officials.' : 'It will be decided in two months.'}` });
           keep.push(p);
         } else {
-          news.push({ kind: 'building', text: `${where} turns down the ${rr.short} charter from ${name(p.from)} to ${name(p.to)}. The rival interests had the votes.` });
+          news.push({ ...(mine ? { pop: 'charterLost' as const } : {}), kind: 'building', text: `${where} turns down the ${rr.short} charter from ${name(p.from)} to ${name(p.to)}. The rival interests had the votes.` });
         }
       }
       continue;
@@ -1148,7 +1162,7 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
         opened: state.year + (state.month - 1) / 12,
       });
       townAid(state, rng, news, onTheWay, rr.short, mine);
-      news.push({ kind: 'building', text: `The ${rr.name} opens its line from ${name(p.from)} to ${name(p.to)}, ${p.miles} miles. The first trains run next month.` });
+      news.push({ ...(mine ? { pop: 'opened' as const } : {}), kind: 'building', text: `The ${rr.name} opens its line from ${name(p.from)} to ${name(p.to)}, ${p.miles} miles. The first trains run next month.` });
       const aid = aidFor(state, p.from, p.to, p.miles, mine);
       if (aid > 0) {
         c.treasury += aid;
@@ -1217,7 +1231,7 @@ function checkSolvency(state: RailGameState, news: RailNews[]): void {
     c.canvassed = false;
     c.price = Math.max(2, Math.round(c.price * 0.4 * 8) / 8);
     state.projects = state.projects.filter((p) => p.railroad !== rr.id);
-    news.push({ kind: 'finance', text: `The ${rr.name} cannot meet its floating debt of $${Math.round(floatingDebt(c)).toLocaleString('en-US')}. Its creditors go to court and a receiver takes over the line${wasMine ? ' from you' : ''}. The shares collapse.` });
+    news.push({ ...(wasMine ? { pop: 'receiver' as const } : {}), kind: 'finance', text: `The ${rr.name} cannot meet its floating debt of $${Math.round(floatingDebt(c)).toLocaleString('en-US')}. Its creditors go to court and a receiver takes over the line${wasMine ? ' from you' : ''}. The shares collapse.` });
   }
 }
 
@@ -1507,7 +1521,7 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       const c = next.companies[action.railroad]!;
       const { scenario } = worldOf(state);
       const rr = scenario.railroads.find((r) => r.id === action.railroad)!;
-      next.news.push({ kind: 'control', text: `With a majority of the shares you call a special meeting of the ${rr.name} and take the chair from ${controllerName(scenario, c.controller)}.` });
+      next.news.push({ pop: 'won', kind: 'control', text: `With a majority of the shares you call a special meeting of the ${rr.name} and take the chair from ${controllerName(scenario, c.controller)}.` });
       c.controller = PLAYER;
       c.challenge = false;
       c.canvassed = false;
@@ -2134,6 +2148,7 @@ function endTurn(state: RailGameState): RailGameState {
       next.costLevel *= YEARLY_COST_DRIFT;
     }
   }
+  milestoneNews(next, news);
   next.archive.unshift({ year: state.year, month: state.month, items: state.news });
   if (next.archive.length > 36) next.archive.length = 36;
   next.news = stampDays(news, next.year, next.month, next.seed);

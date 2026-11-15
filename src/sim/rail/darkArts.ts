@@ -249,7 +249,7 @@ export function reckoning(state: RailGameState, rng: Rng, news: RailNews[]): voi
     state.cash -= fine;
     state.notoriety = Math.max(0, state.notoriety - 25);
     for (const c of Object.values(state.companies)) if (c.controller === PLAYER && c.cooked) c.cooked = 0;
-    news.push({ kind: 'scandal', text: `A committee of the legislature investigates your dealings. Your lawyers keep you out of prison, but the settlement costs $${fine.toLocaleString('en-US')}.` });
+    news.push({ pop: 'inquiry', kind: 'scandal', text: `A committee of the legislature investigates your dealings. Your lawyers keep you out of prison, but the settlement costs $${fine.toLocaleString('en-US')}.` });
     offence(state, rng, news, { states: yourStates(state), severity: 0.25, cause: 'your dealings' });
   }
 }
