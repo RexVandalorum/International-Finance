@@ -1,6 +1,7 @@
 import { routeMiles } from './network';
 import { BOND_COMMISSION } from './building';
 import { bondTerms, canManage, worldOf, type RailGameState, type RailNews } from './railGame';
+import { payOut } from './shell';
 
 // One of your roads buys another of yours outright. The buyer pays the
 // target's shareholders a premium over the market, in cash from its treasury,
@@ -201,6 +202,23 @@ export function absorb(state: RailGameState, buyer: string, target: string, paym
     b.shares += terms.newShares;
     if (mine) state.holdings[buyer] = (state.holdings[buyer] ?? 0) + Math.round(mine * terms.ratio);
     for (const [who, n] of Object.entries(t.stakes)) b.stakes[who] = (b.stakes[who] ?? 0) + Math.round(n * terms.ratio);
+  }
+
+  // Your construction company is paid like any other holder: its cash paid out, its shares turned into the buyer's, its bonds assumed.
+  const sh = state.shell;
+  if (sh && !sh.exposed) {
+    const held = sh.stock?.[target] ?? 0;
+    if (held > 0) {
+      delete sh.stock![target];
+      payOut(state, sh, Math.round(held * terms.perShare * (terms.mix.cash + terms.mix.bonds)));
+      const turned = Math.round(held * terms.ratio);
+      if (turned > 0) sh.stock![buyer] = (sh.stock![buyer] ?? 0) + turned;
+    }
+    const face = sh.bonds?.[target] ?? 0;
+    if (face > 0) {
+      delete sh.bonds![target];
+      sh.bonds![buyer] = (sh.bonds![buyer] ?? 0) + face;
+    }
   }
 
   // The target's property and debts become the buyer's.

@@ -157,6 +157,7 @@ export function payOut(state: RailGameState, s: Shell, amount: number): number {
 export function shellSellProblem(state: RailGameState, railroad: string, shares: number): string | null {
   const s = state.shell;
   if (!s || s.exposed) return 'You have no construction company.';
+  if (!state.companies[railroad]) return 'That road no longer exists.';
   if (!Number.isInteger(shares) || shares <= 0) return 'Name a number of shares.';
   if ((s.stock?.[railroad] ?? 0) < shares) return 'The company does not hold so many.';
   return null;
@@ -424,6 +425,8 @@ export function shellMonth(state: RailGameState, rng: Rng, news: RailNews[]): vo
     return;
   }
   s.exposure *= 0.995;
+  // Paper in a road that no longer exists, from before mergers paid the company: written off.
+  for (const book of [s.stock, s.bonds]) for (const id of Object.keys(book ?? {})) if (!state.companies[id]) delete book![id];
   shellCoupons(state, s);
   payOfficers(state, s, news);
   spreadShares(state, s, news);

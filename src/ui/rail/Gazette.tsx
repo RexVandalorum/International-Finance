@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Help } from './Icons';
 import { PLAYER } from '../../sim/rail/control';
 import { standings } from '../../sim/rail/ending';
@@ -129,7 +129,7 @@ export function GazetteOptions({ prefs, setPrefs, bubble, setBubble }: {
 }
 
 /** The Gazette's two pages: the news, and how the barons stand. */
-export function Gazette(props: { game: RailGameState; network: Network; day: number; prefs: GazettePrefs; onSelect?: (s: Selection) => void }) {
+export function Gazette(props: { game: RailGameState; network: Network; day: number; prefs: GazettePrefs; setPrefs: (p: GazettePrefs) => void; onSelect?: (s: Selection) => void }) {
   const [page, setPage] = useState<'news' | 'barons'>('news');
   return (
     <>
@@ -186,10 +186,39 @@ function BaronsPage({ game, network, onSelect }: { game: RailGameState; network:
   );
 }
 
+/** The window a click on a news item opens: how that kind of news is shown, and whether it stops the clock. */
+function NewsItemWindow({ item, side, prefs, setPrefs, network, onClose }: {
+  item: RailNews; side: Side; prefs: GazettePrefs; setPrefs: (p: GazettePrefs) => void; network: Network; onClose: () => void;
+}) {
+  const k = item.kind;
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [onClose]);
+  const setHide = (s: Side, show: boolean) => setPrefs({ ...prefs, hide: { ...prefs.hide, [s]: toggle(prefs.hide[s], k, !show) } });
+  return (
+    <div className="news-window" role="dialog" aria-label={`${NEWS_LABEL[k]} news`}>
+      <div className="news-window-head">
+        <strong>{NEWS_LABEL[k]}</strong>
+        <button type="button" className="link" aria-label="Close" onClick={onClose}>×</button>
+      </div>
+      <p className="small news-window-text"><RoadText text={item.text} network={network} /></p>
+      <p className="quiet small">This is {side === 'yours' ? 'news of your own affairs' : "news of everyone else's affairs"}. For every item under {NEWS_LABEL[k]}:</p>
+      <label className="check"><input type="checkbox" checked={!prefs.hide.yours.includes(k)} onChange={(e) => setHide('yours', e.target.checked)} /> Show it about you</label>
+      <label className="check"><input type="checkbox" checked={!prefs.hide.others.includes(k)} onChange={(e) => setHide('others', e.target.checked)} /> Show it about others</label>
+      <label className="check"><input type="checkbox" checked={prefs.pause.includes(k)} onChange={(e) => setPrefs({ ...prefs, pause: toggle(prefs.pause, k, e.target.checked) })} /> Pause the game when it comes in</label>
+      {prefs.hide[side].includes(k) && <p className="quiet small">Items like this one will leave the log once you close this.</p>}
+    </div>
+  );
+}
+
 /** The log: this month so far, then the months before it. */
-function NewsLog({ game, network, day, prefs, onSelect }: { game: RailGameState; network: Network; day: number; prefs: GazettePrefs; onSelect?: (s: Selection) => void }) {
+function NewsLog({ game, network, day, prefs, setPrefs, onSelect }: { game: RailGameState; network: Network; day: number; prefs: GazettePrefs; setPrefs: (p: GazettePrefs) => void; onSelect?: (s: Selection) => void }) {
   const [side, setSide] = useState<'all' | Side>('all');
-  const keep = (n: RailNews) => shown(n, prefs, game, network) && (side === 'all' || sideOf(n, game, network) === side);
+  // The item whose window is open. Its own kind stays in the log while the window is open, so unticking a box does not pull it away.
+  const [open, setOpen] = useState<RailNews | null>(null);
+  const keep = (n: RailNews) => (n === open || shown(n, prefs, game, network)) && (side === 'all' || sideOf(n, game, network) === side);
   const months = [
     { year: game.year, month: game.month, items: (game.finished ? game.news : arrived(game.news, day)).filter(keep), now: true },
     ...game.archive.map((a) => ({ ...a, items: a.items.filter(keep), now: false })),
@@ -214,7 +243,8 @@ function NewsLog({ game, network, day, prefs, onSelect }: { game: RailGameState;
           ) : (
             <ol className="news-list log">
               {[...m.items].reverse().map((n, i) => (
-                <li key={i} className={`news-item ${n.kind} ${sideOf(n, game, network)}`}>
+                <li key={i} className={`news-item clickable ${n.kind} ${sideOf(n, game, network)}${n === open ? ' open' : ''}`} title="Click for how this kind of news is shown"
+                  onClick={(e) => { if ((e.target as HTMLElement).closest('button, a')) return; setOpen(n === open ? null : n); }}>
                   <span className="news-kind">
                     {n.day ? <time>{n.day} {MONTH_NAMES[m.month - 1]!.slice(0, 3)}</time> : null}
                     {NEWS_LABEL[n.kind]}
@@ -226,6 +256,7 @@ function NewsLog({ game, network, day, prefs, onSelect }: { game: RailGameState;
           )}
         </div>
       ))}
+      {open && <NewsItemWindow item={open} side={sideOf(open, game, network)} prefs={prefs} setPrefs={setPrefs} network={network} onClose={() => setOpen(null)} />}
     </section>
   );
 }

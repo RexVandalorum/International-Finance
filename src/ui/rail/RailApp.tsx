@@ -396,7 +396,7 @@ export function RailApp() {
       <MarketsDrawer game={game} act={act} topic={marketTopic} onTopic={(t) => { setMarketTopic(marketTopic === t ? null : t); setMarketWake((w) => w + 1); }} />
     ),
     personal: () => <PersonalPanel network={network} game={game} act={act} />,
-    gazette: () => <Gazette game={game} network={network} day={clock.day} prefs={gazettePrefs} onSelect={select} />,
+    gazette: () => <Gazette game={game} network={network} day={clock.day} prefs={gazettePrefs} setPrefs={setGazettePrefs} onSelect={select} />,
   };
 
   const showDetail = !!selection && !(selection.kind === 'railroad' && !network.railroads.has(selection.id));

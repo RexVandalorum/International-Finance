@@ -6,7 +6,7 @@ import { socialMonth } from './social';
 import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATES, type Sandbox } from './sandbox';
 import { backersCapital, backgroundMonth, BACKGROUNDS, buyOut, buyOutProblem, tradeEdge, type Backers } from './backgrounds';
 import { cycleMonth, grainTrade, type Cycle } from './cycle';
-import { boardOpen, callBoards, delegateBoard, inDisgrace, motionDone, motionProblem, putMotion, runSlate, seatDirectors, slateProblem, type Motion } from './board';
+import { boardOpen, callBoards, openMeetings, delegateBoard, inDisgrace, motionDone, motionProblem, putMotion, runSlate, seatDirectors, slateProblem, type Motion } from './board';
 import { loanMonth, loanProblem, repayLoan, takeLoan } from './loans';
 import { difficultyOf, type Difficulty } from './difficulty';
 import { buyItem, charityProblem, giveCharity, itemProblem, marryProblem, propose, MOVE_COST, personalMonth, possessionsValue, sellItem, type ItemId, type Match, type Personal } from './personal';
@@ -273,6 +273,8 @@ export interface CompanyState {
   challenge: boolean;
   /** You have canvassed the shareholders for the next meeting. */
   canvassed: boolean;
+  /** A baron whose agents have canvassed the shareholders for this year's meeting. */
+  rivalCanvass?: string;
   /** The baron has started buying to fend you off. */
   defending?: boolean;
   /** Cash in hand; below zero it is floating debt, borrowed short at a stiff rate. */
@@ -2125,6 +2127,7 @@ function endTurn(state: RailGameState): RailGameState {
   } else {
     advance(next);
     news.unshift(...seasonNews(next.month));
+    openMeetings(next, news);
     callBoards(next, news);
     if (next.month === 1) {
       for (const c of Object.values(next.companies)) c.rateIndex *= YEARLY_RATE_DRIFT;

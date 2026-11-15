@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Help } from './Icons';
 import {
-  BOARD_SEATS, BOARD_STAKE, boardOpen, mergeTargets, mergerChance, motionChance, motionDone, motionProblem, MOTIONS, SPLIT_PRICE, onBoard, retireOffer, seatsFor, SLATE_COST, slateProblem, specialDividend, yourSeats,
+  BOARD_SEATS, BOARD_STAKE, boardOpen, INJUNCTION_COST, injunctionChance, opposition, seatTable, mergeTargets, mergerChance, motionChance, motionDone, motionProblem, MOTIONS, SPLIT_PRICE, onBoard, retireOffer, seatsFor, SLATE_COST, slateProblem, specialDividend, yourSeats,
   type Motion,
 } from '../../sim/rail/board';
-import { canCanvass, canvassCost, PLAYER } from '../../sim/rail/control';
+import { canCanvass, canvassCost, controllerName, PLAYER } from '../../sim/rail/control';
 import { ALL_STOCK, mergerTerms, type MergerMix } from '../../sim/rail/merger';
 import { useMeetingCalls } from './meetingCalls';
 import { NamePicker } from './CorporateDesk';
-import type { Selection } from './selection';
+import { baronColor, type Selection } from './selection';
 import type { Network } from '../../sim/rail/network';
 import { MONTH_NAMES, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { formatDollars, formatPct } from '../format';
@@ -35,6 +35,10 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
   const mine = (game.holdings[railroad] ?? 0) / c.shares;
   const others = BOARD_SEATS - seats;
   const stood = c.controller !== PLAYER && !!c.challenge;
+  const table = seatTable(game, railroad);
+  const nameOf = (who: string) => who === PLAYER ? 'your men' : who === 'board' ? (c.controller === PLAYER ? 'the old interest' : 'the management') : controllerName(network.scenario, who);
+  const colored = table.flatMap((t) => Array.from({ length: t.seats }, () => t.who));
+  const canvasser = c.rivalCanvass ? controllerName(network.scenario, c.rivalCanvass) : null;
   const detail: Record<Motion, string> = {
     retireDebt: (() => { const o = retireOffer(c); return o ? `${formatDollars(o.amount)} of the ${(o.rate * 100).toFixed(1)}% bonds, saving ${formatDollars(o.amount * o.rate)} a year.` : ''; })(),
     repudiate: c.bonds >= 10_000 ? `${formatDollars(c.bonds / 2)} struck off, ${formatDollars(c.bondInterest / 2)} a year saved.` : '',
@@ -45,11 +49,15 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
   return (
     <div className="boardroom">
       <h3>The Board of Directors<Help topic="board" /></h3>
-      <div className="seats" role="img" aria-label={`Your men hold ${seats} of ${BOARD_SEATS} seats`}>
-        {Array.from({ length: BOARD_SEATS }, (_, i) => <span key={i} className={i < seats ? 'seat yours' : 'seat'} />)}
+      <div className="seats" role="img" aria-label={table.map((t) => `${nameOf(t.who)} ${t.seats}`).join(', ')}>
+        {Array.from({ length: BOARD_SEATS }, (_, i) => {
+          const who = colored[i] ?? 'board';
+          return <span key={i} className={who === PLAYER ? 'seat yours' : 'seat'} data-tip={nameOf(who)} style={who !== PLAYER && who !== 'board' ? { background: baronColor(network, who) } : undefined} />;
+        })}
       </div>
       <p className="small">
-        Your men hold <strong>{seats}</strong> of the {BOARD_SEATS} seats{others > 0 ? `; ${c.controller === PLAYER ? 'the old interest' : 'the management'} holds ${others}` : ''}.
+        Your men hold <strong>{seats}</strong> of the {BOARD_SEATS} seats{others > 0 ? `; ${table.filter((t) => t.who !== PLAYER).map((t) => `${nameOf(t.who)} ${t.seats}`).join(', ')}` : ''}.
+        {canvasser && <> <strong>{canvasser.replace(/^./, (m) => m.toUpperCase())}</strong> {c.controller === c.rivalCanvass ? 'is canvassing the proxies to hold the chair.' : 'is canvassing the proxies against you this year.'}</>}
         {' '}The board sits in {MONTH_NAMES[c.meetingMonth - 1]}{open ? ', and is sitting now' : wait === 0 ? '' : `, ${wait} month${wait === 1 ? '' : 's'} from now`}.
       </p>
       {!onBoard(game, railroad) ? (
@@ -109,6 +117,12 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
                     </>
                   ) : <p className="quiet small">No solvent road of this gauge connects with the {rr.short}.</p>)}
                   {!put && !why && seats < 5 && <p className="small">{chanceWord(motionChance(game, railroad, m))} with {seats} of {BOARD_SEATS} seats.</p>}
+                  {!put && !why && (() => {
+                    const opp = opposition(game, railroad, m, m === 'merge' ? target : undefined);
+                    if (!opp.length) return null;
+                    const risk = injunctionChance(game, railroad, m, m === 'merge' ? target : undefined);
+                    return <p className="small opposed">Opposed by {opp.map((o) => `${controllerName(network.scenario, o.who)} (${o.seats} seat${o.seats === 1 ? '' : 's'})`).join(' and ')}.{risk > 0 ? ` If it carries, ${formatPct(risk, 0)} that they go to court (${formatDollars(INJUNCTION_COST)}) and enjoin it for the year.` : ''}</p>;
+                  })()}
                 </li>
               );
             })}

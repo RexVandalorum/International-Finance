@@ -92,11 +92,15 @@ export function countVotes(state: RailGameState, id: string): VoteCount {
     // You are the management; the old insiders vote against you. A notorious president loses the public.
     loyalty -= loyaltyPenalty(state) - loyaltyTrait(state);
     if (c.canvassed) loyalty = Math.min(0.95, loyalty + CANVASS_SWING);
+    // A baron's agents have been round the shareholders against you.
+    if (c.rivalCanvass) loyalty = Math.max(0.1, loyalty - CANVASS_SWING);
     const management = mine + publicVotes * loyalty;
     const challenger = block + publicVotes * (1 - loyalty);
     return { management, challenger, winner: challenger > management ? 'challenger' : 'management', loyalty, publicVotes, playerChallenging: false };
   }
   if (c.canvassed) loyalty -= CANVASS_SWING;
+  // The baron in the chair has canvassed to hold it.
+  if (c.rivalCanvass && c.rivalCanvass === c.controller) loyalty += CANVASS_SWING;
   loyalty -= smearPenalty(state, c.controller);
   loyalty += loyaltyPenalty(state) - (c.challenge ? loyaltyTrait(state) : 0);
   loyalty = Math.max(0.1, Math.min(0.95, loyalty));
@@ -152,16 +156,20 @@ export function holdMeetings(state: RailGameState, scenario: RailScenario, news:
     const votes = countVotes(state, rr.id);
     if (c.controller === PLAYER) {
       if (votes.winner === 'challenger') {
-        const biggest = Object.entries(c.stakes).sort((a, b) => b[1] - a[1])[0]?.[0] ?? BOARD;
+        const biggest = c.rivalCanvass ?? Object.entries(c.stakes).sort((a, b) => b[1] - a[1])[0]?.[0] ?? BOARD;
         c.controller = biggest;
         c.payout = 0.75;
         c.maintenance = 'normal';
-        news.push({ kind: 'control', text: `You lose the chair of the ${rr.name}. The old interest, led by ${controllerName(scenario, biggest)}, outvotes you at the annual meeting.` });
+        news.push({ kind: 'control', text: c.rivalCanvass
+          ? `You lose the chair of the ${rr.name}. ${controllerName(scenario, biggest)} brings his proxies to the annual meeting and outvotes you.`
+          : `You lose the chair of the ${rr.name}. The old interest, led by ${controllerName(scenario, biggest)}, outvotes you at the annual meeting.` });
       }
       c.canvassed = false;
+      delete c.rivalCanvass;
       continue;
     }
     if (!c.challenge) c.canvassed = false;
+    delete c.rivalCanvass;
     if (c.challenge) {
       if (votes.winner === 'challenger') {
         const before = controllerName(scenario, c.controller);

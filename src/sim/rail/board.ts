@@ -1,5 +1,5 @@
 import { retireBonds, bondLedger, RETIRE_PREMIUM } from './banks';
-import { blockHeld, controllerName, countVotes, poorResults, PLAYER, BOARD } from './control';
+import { blockHeld, canvassCost, CANVASS_SWING, controllerName, countVotes, poorResults, PLAYER, BOARD } from './control';
 import { barred } from './darkArts';
 import { hash } from './executives';
 import { SUIT_MONTHS, suitVenue, statesOf } from './legal';
@@ -93,6 +93,114 @@ function mark(c: CompanyState, year: number, what: string): void {
 export function motionDone(state: RailGameState, id: string, what: Motion | 'slate' | 'delegated'): boolean {
   const c = state.companies[id];
   return !!c && done(c, state.year, what);
+}
+
+/** A baron's men on a board: those of any baron holding a twentieth of the stock, and the management's. */
+export interface SeatHolder {
+  /** A baron's id, the board's own men ('board'), or you ('player'). */
+  who: string;
+  seats: number;
+}
+
+/** Barons who hold enough of a road to stand for its board. */
+function standingBarons(state: RailGameState, id: string): string[] {
+  const c = state.companies[id]!;
+  const { scenario } = worldOf(state);
+  return Object.entries(c.stakes)
+    .filter(([who, n]) => who !== BOARD && who !== PLAYER && n >= c.shares * BOARD_STAKE && scenario.barons.some((b) => b.id === who && baronActive(state, b)))
+    .map(([who]) => who);
+}
+
+/** Every seat on the board, by whose men hold it: you, the barons with a twentieth of the stock, and the management. */
+export function seatTable(state: RailGameState, id: string): SeatHolder[] {
+  const c = state.companies[id];
+  if (!c) return [];
+  const mine = yourSeats(state, id);
+  const rest = BOARD_SEATS - mine;
+  const v = countVotes(state, id);
+  const myVotes = barred(c) === PLAYER ? 0 : state.holdings[id] ?? 0;
+  const total = Math.max(1, myVotes + blockHeld(c) + v.publicVotes);
+  const parties: { who: string; votes: number }[] = [];
+  const mgmt = c.controller && c.controller !== PLAYER ? c.controller : BOARD;
+  let others = 0;
+  for (const b of standingBarons(state, id)) {
+    if (b === mgmt) continue;
+    const votes = c.stakes[b]! + (c.rivalCanvass === b ? v.publicVotes * CANVASS_SWING : 0);
+    parties.push({ who: b, votes });
+    others += votes;
+  }
+  parties.push({ who: mgmt, votes: Math.max(1, total - myVotes - others) });
+  // Cumulative voting: the seats go by the largest remainders.
+  const sum = parties.reduce((s, p) => s + p.votes, 0);
+  const raw = parties.map((p) => ({ ...p, exact: (rest * p.votes) / sum }));
+  const out = raw.map((p) => ({ who: p.who, seats: Math.floor(p.exact) }));
+  let left = rest - out.reduce((s, p) => s + p.seats, 0);
+  const order = raw.map((p, k) => ({ k, frac: p.exact - Math.floor(p.exact) })).sort((a, b) => b.frac - a.frac);
+  for (const { k } of order) {
+    if (left <= 0) break;
+    out[k]!.seats += 1;
+    left -= 1;
+  }
+  return [...(mine > 0 ? [{ who: PLAYER, seats: mine }] : []), ...out.filter((p) => p.seats > 0)];
+}
+
+/** Whether a baron's men will vote against a motion. They like money paid out; they hate debts refused, paper watered and roads they hold swallowed. */
+export function opposes(state: RailGameState, baron: string, id: string, motion: Motion, target?: string): boolean {
+  if (motion === 'repudiate') return true;
+  if (motion === 'split') return true;
+  if (motion === 'merge') return !!target && (state.companies[target]?.stakes[baron] ?? 0) > 0 ? true : (state.companies[id]?.stakes[baron] ?? 0) > 0;
+  return false;
+}
+
+/** Seats held by barons who will fight this motion. */
+export function opposition(state: RailGameState, id: string, motion: Motion, target?: string): SeatHolder[] {
+  return seatTable(state, id).filter((s) => s.who !== PLAYER && s.who !== BOARD && opposes(state, s.who, id, motion, target));
+}
+
+/** What a baron spends to take a fight with his fellow directors to court. */
+export const INJUNCTION_COST = 25_000;
+
+/**
+ * The meetings open: barons with a stake decide whether to canvass for proxies, and the board is elected
+ * before any motion is put. Mutates the state.
+ */
+export function openMeetings(state: RailGameState, news: RailNews[]): void {
+  const { network, scenario } = worldOf(state);
+  for (const [id, c] of Object.entries(state.companies)) {
+    if (c.meetingMonth !== state.month || c.receivership > 0) continue;
+    const rr = network.railroads.get(id);
+    if (!rr) continue;
+    const name = (who: string) => controllerName(scenario, who);
+    const cost = canvassCost(state, id);
+    const v = countVotes(state, id);
+    const swing = v.publicVotes * CANVASS_SWING;
+    if (c.controller === PLAYER) {
+      // The biggest baron on the list canvasses against you when the proxies would put him in reach.
+      const rival = standingBarons(state, id).sort((a, b) => (c.stakes[b] ?? 0) - (c.stakes[a] ?? 0))[0];
+      if (rival && (state.baronCash[rival] ?? 0) >= cost * 2 && v.challenger + 2 * swing > v.management) {
+        state.baronCash[rival] = (state.baronCash[rival] ?? 0) - cost;
+        c.rivalCanvass = rival;
+        news.push({ kind: 'control', railroad: id, tab: 'railroads', text: `${name(rival)}'s agents are going round the ${rr.short} shareholders for their proxies, to vote against you at this month's meeting. Canvass them yourself, or buy more stock, before the meeting closes.` });
+      }
+    } else if (c.controller && c.controller !== BOARD && (c.challenge || v.challenger > v.management - swing)) {
+      // A baron in the chair canvasses to keep it when your slate comes close.
+      const baron = c.controller;
+      if ((state.baronCash[baron] ?? 0) >= cost && v.challenger + swing > v.management) {
+        state.baronCash[baron] = (state.baronCash[baron] ?? 0) - cost;
+        c.rivalCanvass = baron;
+        news.push({ kind: 'control', railroad: id, tab: 'railroads', text: `${name(baron)} sends agents round the ${rr.short} shareholders for proxies, to hold the chair against you.` });
+      }
+    }
+    // The election: your men keep what the vote allows, and the barons' men stand for theirs.
+    if (onBoard(state, id) && (c.controller === PLAYER || c.directors)) {
+      const can = seatsFor(state, id);
+      c.directors = c.controller === PLAYER ? Math.max(5, Math.min(c.directors ?? can, can)) : Math.min(c.directors!, 4, Math.max(can, 1));
+    }
+    if (c.controller === PLAYER || (state.holdings[id] ?? 0) >= c.shares * BOARD_STAKE) {
+      const barons = seatTable(state, id).filter((s) => s.who !== PLAYER && s.who !== BOARD && s.who !== c.controller);
+      if (barons.length) news.push({ kind: 'control', railroad: id, text: `The ${rr.short} shareholders elect the board before the meeting turns to business. ${barons.map((b) => `${name(b.who)}'s men take ${b.seats} seat${b.seats === 1 ? '' : 's'}`).join('; ')}. They will vote against what they dislike.` });
+    }
+  }
 }
 
 /** Word that the boards you sit on, or may sit on, meet this month. Mutates the news. */
@@ -240,7 +348,15 @@ export function motionChance(state: RailGameState, id: string, motion: Motion): 
   if (seats >= 5) return 1;
   if (seats < 1) return 0;
   const lean = motion === 'retireDebt' ? 0.25 : motion === 'dividend' ? 0.15 : motion === 'split' ? 0.2 : motion === 'merge' ? 0.1 : c.treasury < 0 || poorResults(c) ? 0.05 : -0.15;
-  return Math.max(0, Math.min(0.9, (seats / BOARD_SEATS) * 1.2 + lean));
+  const against = opposition(state, id, motion).reduce((s, x) => s + x.seats, 0);
+  return Math.max(0, Math.min(0.9, (seats / BOARD_SEATS) * 1.2 + lean - 0.1 * against));
+}
+
+/** Chance a baron who loses a vote on your board takes it to court and has it stopped. */
+export function injunctionChance(state: RailGameState, id: string, motion: Motion, target?: string): number {
+  const opp = opposition(state, id, motion, target).filter((s) => (state.baronCash[s.who] ?? 0) >= INJUNCTION_COST);
+  const seats = opp.reduce((s, x) => s + x.seats, 0);
+  return Math.min(0.5, 0.12 * seats);
 }
 
 export function motionProblem(state: RailGameState, id: string, motion: Motion, target?: string, mix?: MergerMix): string | null {
@@ -280,9 +396,21 @@ export function putMotion(state: RailGameState, id: string, motion: Motion, targ
   const yours = c.controller === PLAYER;
   const the = yours ? 'your' : 'the';
   const luck = (what: string) => hash(`${state.seed}|${id}|${state.year}|board|${what}`);
+  const what = motion === 'retireDebt' ? 'call in bonds' : motion === 'repudiate' ? 'repudiate the bonds' : motion === 'dividend' ? 'pay a special dividend' : motion === 'split' ? 'split the stock' : 'offer for a connecting road';
+  const opp = opposition(state, id, motion, target);
   if (luck(motion) >= motionChance(state, id, motion)) {
-    news.push({ kind: 'control', railroad: id, text: `Your men move to ${motion === 'retireDebt' ? 'call in bonds' : motion === 'repudiate' ? 'repudiate the bonds' : motion === 'dividend' ? 'pay a special dividend' : motion === 'split' ? 'split the stock' : 'offer for a connecting road'} at the ${rr.short} board. The other directors vote it down.` });
+    news.push({ kind: 'control', railroad: id, text: `Your men move to ${what} at the ${rr.short} board. The other directors vote it down${opp.length ? `, ${opp.map((o) => `${controllerName(scenario, o.who)}'s men`).join(' and ')} loudest against` : ''}.` });
     return;
+  }
+  // Outvoted, a baron's directors may go to a friendly judge.
+  if (opp.length) {
+    const fighter = opp.sort((a, b) => b.seats - a.seats)[0]!;
+    if ((state.baronCash[fighter.who] ?? 0) >= INJUNCTION_COST && luck(`court-${motion}`) < injunctionChance(state, id, motion, target)) {
+      state.baronCash[fighter.who] = (state.baronCash[fighter.who] ?? 0) - INJUNCTION_COST;
+      news.push({ kind: 'control', railroad: id, text: `The ${rr.short} board votes to ${what}, but ${controllerName(scenario, fighter.who)}'s directors go to court the same afternoon. A judge enjoins it, and the motion is dead for the year.` });
+      return;
+    }
+    news.push({ kind: 'control', railroad: id, text: `${controllerName(scenario, fighter.who)}'s men on the ${rr.short} board vote against the motion to ${what} and enter their protest in the minutes.` });
   }
   if (motion === 'retireDebt') {
     const offer = retireOffer(c)!;
