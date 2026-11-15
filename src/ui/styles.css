@@ -1158,3 +1158,13 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .broker-mix .k-stock { background: var(--accent); }
 .broker-mix .k-commodity { background: #b8862b; }
 .broker-go button, .shell-pool button { width: auto; margin: 0; }
+
+/* A news item opens a small window with how its kind is shown. */
+.news-list.log .news-item.clickable { cursor: pointer; }
+.news-list.log .news-item.clickable:hover { background: var(--paper-row); }
+.news-list.log .news-item.open { background: var(--paper-deep); }
+.news-window { position: fixed; left: max(16px, min(440px, calc(100vw - 356px))); bottom: 80px; z-index: 60; width: min(340px, calc(100vw - 32px)); background: var(--paper); border: 1px solid var(--ink-soft); box-shadow: 0 6px 20px rgba(0,0,0,0.25); padding: 10px 12px; display: grid; gap: 6px; }
+.news-window-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--rule); padding-bottom: 4px; }
+.news-window-head .link { font-size: 1.2rem; line-height: 1; }
+.news-window-text { margin: 0; max-height: 8em; overflow: auto; }
+.news-window label.check { display: flex; gap: 6px; align-items: center; font-size: 0.9rem; }
