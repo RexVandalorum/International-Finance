@@ -55,7 +55,30 @@ export function onBoard(state: RailGameState, id: string): boolean {
 /** Whether this road's board is sitting this month and will hear you. */
 export function boardOpen(state: RailGameState, id: string): boolean {
   const c = state.companies[id];
-  return !!c && !state.finished && onBoard(state, id) && c.meetingMonth === state.month;
+  return !!c && !state.finished && onBoard(state, id) && c.meetingMonth === state.month && !done(c, state.year, 'adjourned');
+}
+
+/** Whether you have adjourned this year's meeting: the vote is in and the board has risen. */
+export function adjourned(state: RailGameState, id: string): boolean {
+  const c = state.companies[id];
+  return !!c && done(c, state.year, 'adjourned');
+}
+
+/** Close the meeting now: the vote is held if nobody has called it, the seats are settled, and the board rises for the year. Mutates the state. */
+export function adjournBoard(state: RailGameState, id: string, news: RailNews[]): void {
+  const c = state.companies[id]!;
+  if (!voted(state, id)) electBoard(state, id, news);
+  seatOne(state, id, news);
+  mark(c, state.year, 'adjourned');
+}
+
+/** Seats a vote held today would leave your men, as the meeting stands: with your slate if it is up, without it if not. */
+export function seatsAfterVote(state: RailGameState, id: string): number {
+  const c = state.companies[id];
+  if (!c) return 0;
+  if (c.controller === PLAYER) return countVotes(state, id).winner === 'management' ? seatsFor(state, id) : Math.min(4, seatsFor(state, id));
+  if (c.challenge) return seatsFor(state, id);
+  return Math.min(c.directors ?? 0, 4, seatsFor(state, id));
 }
 
 /** Seats a vote held today would give your men. Directors are chosen by cumulative voting, so a minority gets its share. */
@@ -323,19 +346,26 @@ export function callBoards(state: RailGameState, news: RailNews[]): void {
 export function seatDirectors(state: RailGameState, scenario: RailScenario, news: RailNews[]): void {
   for (const rr of scenario.railroads) {
     const c = state.companies[rr.id];
-    if (!c || c.meetingMonth !== state.month) continue;
-    if (!onBoard(state, rr.id)) {
-      if (c.directors) news.push({ kind: 'control', railroad: rr.id, text: `Your men leave the board of the ${rr.short}. You no longer hold stock enough to keep them there.` });
-      delete c.directors;
-      continue;
-    }
-    const can = seatsFor(state, rr.id);
-    if (c.controller === PLAYER) c.directors = Math.max(5, c.directors ?? can);
-    else if (c.directors) {
-      const kept = Math.min(c.directors, 4, Math.max(can, 1));
-      if (kept < c.directors) news.push({ kind: 'control', railroad: rr.id, text: `Your men now hold ${kept} of the ${BOARD_SEATS} seats on the ${rr.short} board.` });
-      c.directors = kept;
-    }
+    if (!c || c.meetingMonth !== state.month || done(c, state.year, 'adjourned')) continue;
+    seatOne(state, rr.id, news);
+  }
+}
+
+/** The seats on one road after its meeting: what the vote and your stake allow. Mutates the state. */
+function seatOne(state: RailGameState, id: string, news: RailNews[]): void {
+  const c = state.companies[id]!;
+  const rr = worldOf(state).network.railroads.get(id)!;
+  if (!onBoard(state, id)) {
+    if (c.directors) news.push({ kind: 'control', railroad: id, text: `Your men leave the board of the ${rr.short}. You no longer hold stock enough to keep them there.` });
+    delete c.directors;
+    return;
+  }
+  const can = seatsFor(state, id);
+  if (c.controller === PLAYER) c.directors = Math.max(5, c.directors ?? can);
+  else if (c.directors) {
+    const kept = Math.min(c.directors, 4, Math.max(can, 1));
+    if (kept < c.directors) news.push({ kind: 'control', railroad: id, text: `Your men now hold ${kept} of the ${BOARD_SEATS} seats on the ${rr.short} board.` });
+    c.directors = kept;
   }
 }
 

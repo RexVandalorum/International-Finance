@@ -6,7 +6,7 @@ import { socialMonth } from './social';
 import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATES, type Sandbox } from './sandbox';
 import { backersCapital, backgroundMonth, BACKGROUNDS, buyOut, buyOutProblem, tradeEdge, type Backers } from './backgrounds';
 import { cycleMonth, grainTrade, type Cycle } from './cycle';
-import { boardOpen, callBoards, closeMeetings, electBoard, voteProblem, openMeetings, delegateBoard, inDisgrace, motionDone, motionProblem, putMotion, runSlate, seatDirectors, slateProblem, type Motion } from './board';
+import { adjournBoard, boardOpen, callBoards, closeMeetings, electBoard, voteProblem, openMeetings, delegateBoard, inDisgrace, motionDone, motionProblem, putMotion, runSlate, seatDirectors, slateProblem, type Motion } from './board';
 import { loanMonth, loanProblem, repayLoan, takeLoan } from './loans';
 import { difficultyOf, type Difficulty } from './difficulty';
 import { milestoneNews } from './ending';
@@ -580,6 +580,7 @@ export type RailAction =
   | { type: 'story'; story: Story; target?: string }
   | { type: 'coverShortfall'; items?: ItemId[]; shares?: Record<string, number> }
   | { type: 'boardDelegate'; railroad: string }
+  | { type: 'adjournMeeting'; railroad: string }
   | { type: 'callVote'; railroad: string }
   | { type: 'flee' }
   | { type: 'spinOff'; railroad: string; pairs: string[]; shares: number; name: string }
@@ -965,14 +966,24 @@ function boomed(boost: Partial<Record<RevenueSource, number>>, lift: number): Pa
   return out;
 }
 
+/** Below this share of the stock in the public's hands there is no market in it to speak of. */
+export const CLOSE_HELD = 0.05;
+
+/** A road whose stock is nearly all held by you is quoted at what it earns: there is no one left to bid it up or offer it down. */
+export function closelyHeld(state: RailGameState, id: string): boolean {
+  const c = state.companies[id];
+  return !!c && c.shares > 0 && publicShares(state, id) / c.shares < CLOSE_HELD && (state.holdings[id] ?? 0) > 0;
+}
+
 function movePrices(state: RailGameState, rng: Rng): void {
   // Weeks already traded on the exchange this month have done part of the month's moving.
   const weeks = state.exchange?.week ?? 0;
   const pull = 0.25 - RAIL_WEEK_PULL * weeks;
   const noise = 0.025 * Math.sqrt(1 - 0.25 * weeks);
-  for (const c of Object.values(state.companies)) {
+  for (const [id, c] of Object.entries(state.companies)) {
     const fair = fairPrice(c, state.market);
-    const next = c.price + pull * (fair - c.price) + c.price * noise * (state.sandbox?.volatility ?? 1) * rng.gaussian();
+    const shake = c.price * noise * (state.sandbox?.volatility ?? 1) * rng.gaussian();
+    const next = closelyHeld(state, id) ? fair : c.price + pull * (fair - c.price) + shake;
     c.price = Math.max(2, Math.round(next * 8) / 8);
     c.priceHistory.push(c.price);
     if (c.priceHistory.length > HISTORY) c.priceHistory.splice(0, c.priceHistory.length - HISTORY);
@@ -2078,6 +2089,12 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       if (voteProblem(state, action.railroad)) return state;
       const next = structuredClone(state);
       electBoard(next, action.railroad, next.news);
+      return next;
+    }
+    case 'adjournMeeting': {
+      if (!boardOpen(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      adjournBoard(next, action.railroad, next.news);
       return next;
     }
     case 'boardDelegate': {

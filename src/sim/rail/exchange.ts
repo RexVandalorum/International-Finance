@@ -1,5 +1,5 @@
 import { harvestPriceFactor } from './economy';
-import { fairPrice, recordDeal, type RailGameState, type RailNews } from './railGame';
+import { closelyHeld, fairPrice, recordDeal, type RailGameState, type RailNews } from './railGame';
 
 // The wider market: what a man on Wall Street could buy besides railroad
 // shares. Government bonds, the stocks of the telegraph, express, steamship,
@@ -309,7 +309,7 @@ export function exchangeWeek(state: RailGameState, week: number): void {
     for (const i of INSTRUMENTS) if (weekly(i)) x.prices[i.id] = weekStep(state, x, i, w);
     // Railroad shares trade through the month too; the month's close still sets the chart.
     for (const [id, c] of Object.entries(state.companies)) {
-      const p = c.price + RAIL_WEEK_PULL * (fairPrice(c, state.market) - c.price) + c.price * 0.0125 * (state.sandbox?.volatility ?? 1) * chance(state, `rr-${id}`, w + 1);
+      const p = closelyHeld(state, id) ? fairPrice(c, state.market) : c.price + RAIL_WEEK_PULL * (fairPrice(c, state.market) - c.price) + c.price * 0.0125 * (state.sandbox?.volatility ?? 1) * chance(state, `rr-${id}`, w + 1);
       c.price = Math.max(2, Math.round(p * 8) / 8);
     }
   }

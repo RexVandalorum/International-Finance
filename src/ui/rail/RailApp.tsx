@@ -34,7 +34,7 @@ import { pickShareView, shareViewName } from './shareColumns';
 import { ShortfallModal } from './ShortfallModal';
 import { MeetingModal } from './MeetingModal';
 import { useMeetingCalls } from './meetingCalls';
-import { boardOpen } from '../../sim/rail/board';
+import { adjourned, boardOpen } from '../../sim/rail/board';
 import { RoadText } from './RoadText';
 import { Biographies, GameMenu } from './GameMenu';
 import { TitleScreen } from './TitleScreen';
@@ -289,7 +289,8 @@ export function RailApp() {
     metTurn.current = turn;
     setMeetings(meetingCalls ? Object.keys(game.companies).filter((id) => boardOpen(game, id)) : []);
   }, [turn]);
-  const meeting = !report && !staffing ? meetings.find((id) => boardOpen(game, id)) : undefined;
+  // An adjourned meeting stays up to show its minutes until you close it.
+  const meeting = !report && !staffing ? meetings.find((id) => boardOpen(game, id) || adjourned(game, id)) : undefined;
   useEffect(() => {
     if (meeting) clock.pause();
   }, [meeting]);
@@ -483,8 +484,7 @@ export function RailApp() {
       {!game.finished && <button className="report-open" onClick={() => { reportResume.current = clock.speed; clock.pause(); setReport(true); }} data-tip="Your own account and each road you run, over the last period">{REPORT_LABEL[reportEvery]} report</button>}
       </div>
       {report && !setup && !ending && <ReportModal game={game} every={reportEvery} setEvery={setReportEvery} onClose={() => setReport(false)} onSelect={select}
-        resumeSpeed={reportResume.current} onResume={() => { setReport(false); clock.play(reportResume.current as Speed); }}
-        gazettePrefs={gazettePrefs} setGazettePrefs={setGazettePrefs} />}
+        resumeSpeed={reportResume.current} onResume={() => { setReport(false); clock.play(reportResume.current as Speed); }} />}
       {popQueue.length > 0 && !setup && (
         <EventPopup queue={popQueue} resumeSpeed={popResume.current} onSettings={() => setPopSettings(true)}
           onNext={() => setPopQueue((q) => q.slice(1))}
