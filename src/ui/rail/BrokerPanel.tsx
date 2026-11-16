@@ -33,11 +33,46 @@ function Traits({ h }: { h: BrokerHouse }) {
   );
 }
 
+const SHUT_KEY = 'international-finance:rail:brokerShut';
+
+function loadShut(): boolean {
+  try {
+    return localStorage.getItem(SHUT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** One line on the account, for the folded header. */
+function brokerLine(game: RailGameState): string {
+  const a = game.broker;
+  if (!a) return 'No account';
+  if (a.frozen) return `${BROKERS[a.house].name} failed`;
+  const worth = brokerWorth(game);
+  const gain = worth + a.takenOut - a.paidIn;
+  return `${formatDollars(worth)}, ${gain >= 0 ? 'up' : 'down'} ${formatDollars(Math.abs(gain))}`;
+}
+
 export function BrokerPanel({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
+  const [shut, setShutState] = useState(loadShut);
+  const setShut = (v: boolean) => {
+    setShutState(v);
+    try {
+      localStorage.setItem(SHUT_KEY, v ? '1' : '0');
+    } catch {
+      // Only a convenience.
+    }
+  };
   return (
-    <section className="panel broker">
-      <h2>Your Broker<Help topic="broker" /></h2>
-      {game.broker ? <Account game={game} act={act} /> : <Hire game={game} act={act} />}
+    <section className={`panel broker${shut ? ' shut' : ''}`}>
+      <h2 className="fold-head">
+        <button type="button" className="fold-toggle" aria-expanded={!shut} data-tip={shut ? 'Show your broker' : 'Fold away your broker'} onClick={() => setShut(!shut)}>
+          <span aria-hidden="true">{shut ? '▸' : '▾'}</span> Your Broker
+        </button>
+        <Help topic="broker" />
+        {shut && <span className="fold-sum quiet small">{brokerLine(game)}</span>}
+      </h2>
+      {!shut && (game.broker ? <Account game={game} act={act} /> : <Hire game={game} act={act} />)}
     </section>
   );
 }

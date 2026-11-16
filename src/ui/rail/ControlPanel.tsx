@@ -7,7 +7,6 @@ import {
 import type { Network } from '../../sim/rail/network';
 import { MONTH_NAMES, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { formatDollars, formatPct } from '../format';
-import { FinanceDesk } from './FinanceDesk';
 import { BackRoom } from './BackRoom';
 import { baronColor, PLAYER_COLOR, type Selection } from './selection';
 
@@ -25,19 +24,18 @@ function holderName(network: Network, id: string): string {
 }
 
 /** Who owns the line, how a vote would go, and what you can do about it. */
-export type ControlPart = 'ownership' | 'management' | 'finance';
+export type ControlPart = 'ownership' | 'management';
 
 export function ControlPanel({ network, game, railroad, act, part = 'ownership', onSelect }: Props & { part?: ControlPart; onSelect?: (s: Selection) => void }) {
   const c0 = game.companies[railroad]!;
   if (part !== 'ownership') {
     if (c0.controller !== PLAYER || c0.receivership > 0) return null;
-    if (part === 'management') return (
+    return (
       <div className="control">
         <Officers network={network} game={game} railroad={railroad} act={act} />
         <BackRoom network={network} game={game} railroad={railroad} act={act} />
       </div>
     );
-    return <div className="control"><FinanceDesk network={network} game={game} railroad={railroad} act={act} /></div>;
   }
   const c = game.companies[railroad]!;
   const mine = game.holdings[railroad] ?? 0;
