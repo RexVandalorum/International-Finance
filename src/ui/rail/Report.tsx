@@ -7,6 +7,7 @@ import type { Selection } from './selection';
 import { RoadText } from './RoadText';
 import { worldOf } from '../../sim/rail/railGame';
 import { SPEED_WORD } from './EventPopup';
+import { PeriodGazette, type GazettePrefs } from './Gazette';
 
 const KEY = 'international-finance:rail:report';
 const EVERY: ReportEvery[] = ['monthly', 'quarterly', 'yearly'];
@@ -124,7 +125,7 @@ function Road({ r, period, onOpen, link }: { r: RoadReport; period: string; onOp
 }
 
 /** The report on your desk. The clock is stopped while you read it. */
-export function ReportModal({ game, every, setEvery, onClose, onSelect, resumeSpeed = 0, onResume }: { game: RailGameState; every: ReportEvery; setEvery: (e: ReportEvery) => void; onClose: () => void; onSelect: (s: Selection) => void; resumeSpeed?: number; onResume?: () => void }) {
+export function ReportModal({ game, every, setEvery, onClose, onSelect, resumeSpeed = 0, onResume, gazettePrefs, setGazettePrefs }: { game: RailGameState; every: ReportEvery; setEvery: (e: ReportEvery) => void; onClose: () => void; onSelect: (s: Selection) => void; resumeSpeed?: number; onResume?: () => void; gazettePrefs: GazettePrefs; setGazettePrefs: (p: GazettePrefs) => void }) {
   const r = buildReport(game, REPORT_MONTHS[every]);
   const period = every === 'monthly' ? 'Month' : every === 'quarterly' ? 'Quarter' : 'Year';
   const span = r.from.year === r.to.year && r.from.month === r.to.month
@@ -244,6 +245,8 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect, resumeSp
             </div>
           </div>
         </details>
+
+        <PeriodGazette game={game} network={network} months={game.archive.slice(0, r.months)} prefs={gazettePrefs} setPrefs={setGazettePrefs} onSelect={(sel) => { onSelect(sel); onClose(); }} />
 
         {r.roads.length === 0 ? <p className="quiet">You run no railroad at present.</p> : r.roads.map((road) => (
           <Road key={road.id} r={road} period={period} link={link} onOpen={() => { onSelect({ kind: 'railroad', id: road.id }); onClose(); }} />

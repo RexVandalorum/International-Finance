@@ -484,7 +484,8 @@ export function RailApp() {
       {!game.finished && <button className="report-open" onClick={() => { reportResume.current = clock.speed; clock.pause(); setReport(true); }} data-tip="Your own account and each road you run, over the last period">{REPORT_LABEL[reportEvery]} report</button>}
       </div>
       {report && !setup && !ending && <ReportModal game={game} every={reportEvery} setEvery={setReportEvery} onClose={() => setReport(false)} onSelect={select}
-        resumeSpeed={reportResume.current} onResume={() => { setReport(false); clock.play(reportResume.current as Speed); }} />}
+        resumeSpeed={reportResume.current} onResume={() => { setReport(false); clock.play(reportResume.current as Speed); }}
+        gazettePrefs={gazettePrefs} setGazettePrefs={setGazettePrefs} />}
       {popQueue.length > 0 && !setup && (
         <EventPopup queue={popQueue} resumeSpeed={popResume.current} onSettings={() => setPopSettings(true)}
           onNext={() => setPopQueue((q) => q.slice(1))}
