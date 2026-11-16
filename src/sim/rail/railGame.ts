@@ -261,6 +261,10 @@ export interface CompanyState {
   shares: number;
   /** The road's own shares, bought back and held in its treasury: no vote, no dividend. */
   treasuryStock?: number;
+  /** Shares each original share has become through splits: 2 after one two-for-one, 4 after two. */
+  split?: number;
+  /** The extra demand a split draws in: new small buyers, coming in over some months and then done. */
+  splitBuzz?: number;
   price: number;
   priceHistory: number[];
   /** Current dividend rate, dollars a share a year. */
@@ -693,7 +697,9 @@ export function fairPrice(company: CompanyState, market: number): number {
   const eps = earningsPerShare(company);
   // A share that pays nothing is worth less to the men who buy for income, whatever it earns.
   const passed = company.dividend <= 0 && company.accounts.length > 0 && !company.founded ? NO_DIVIDEND_DISCOUNT : 1;
-  const fair = Math.max(3, (Math.max(eps, 0) / EARNINGS_YIELD + SPECULATIVE_PREMIUM) * market * passed);
+  // The speculators' premium is on the original share: a split divides it like everything else.
+  const premium = SPECULATIVE_PREMIUM / (company.split ?? 1);
+  const fair = Math.max(3, (Math.max(eps, 0) / EARNINGS_YIELD + premium) * market * passed * (1 + (company.splitBuzz ?? 0)));
   // A new company with little traffic yet trades on what it owns.
   return company.founded ? Math.max(fair, bookValue(company) * 0.8 * market) : fair;
 }
@@ -710,7 +716,7 @@ export function floatingDebt(company: CompanyState): number {
 
 /** Floating debt beyond which the company goes to a receiver. */
 export function receivershipLimit(company: CompanyState): number {
-  return RECEIVERSHIP_LIMIT * (company.bonds + company.shares * PAR);
+  return RECEIVERSHIP_LIMIT * (company.bonds + (company.shares * PAR) / (company.split ?? 1));
 }
 
 /** Construction still to pay for on a company's lines. */
@@ -931,7 +937,7 @@ function closeHalf(state: RailGameState, news: RailNews[]): void {
     const c = state.companies[rr.id]!;
     const t = trailing(c.results, 6);
     const eps = (t.net / c.shares) * cookFactor(c);
-    let dividend = c.receivership > 0 ? 0 : c.controller === PLAYER && c.parRate !== undefined ? Math.round(PAR * c.parRate * 50) / 100 : Math.max(0, Math.floor(eps * c.payout * 2) / 2);
+    let dividend = c.receivership > 0 ? 0 : c.controller === PLAYER && c.parRate !== undefined ? Math.round(((PAR * c.parRate) / (c.split ?? 1)) * 50) / 100 : Math.max(0, Math.floor(eps * c.payout * 2) / 2);
     // A careful board pays only what it has in the bank. You may borrow to pay.
     if (c.controller !== PLAYER) {
       dividend = Math.min(dividend, Math.max(0, Math.floor((c.treasury / c.shares) * 2) / 2));
@@ -966,6 +972,9 @@ function boomed(boost: Partial<Record<RevenueSource, number>>, lift: number): Pa
   return out;
 }
 
+/** How much of a split's extra demand is still to come each month. */
+export const SPLIT_BUZZ_FADE = 0.7;
+
 /** Below this share of the stock in the public's hands there is no market in it to speak of. */
 export const CLOSE_HELD = 0.05;
 
@@ -981,6 +990,9 @@ function movePrices(state: RailGameState, rng: Rng): void {
   const pull = 0.25 - RAIL_WEEK_PULL * weeks;
   const noise = 0.025 * Math.sqrt(1 - 0.25 * weeks);
   for (const [id, c] of Object.entries(state.companies)) {
+    // The buyers a split brought in have mostly bought within half a year.
+    if (c.splitBuzz) c.splitBuzz = c.splitBuzz < 0.005 ? undefined : c.splitBuzz * SPLIT_BUZZ_FADE;
+    if (c.splitBuzz === undefined) delete c.splitBuzz;
     const fair = fairPrice(c, state.market);
     const shake = c.price * noise * (state.sandbox?.volatility ?? 1) * rng.gaussian();
     const next = closelyHeld(state, id) ? fair : c.price + pull * (fair - c.price) + shake;

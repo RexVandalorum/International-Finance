@@ -5,7 +5,7 @@ import { hash } from './executives';
 import { SUIT_MONTHS, suitVenue, statesOf } from './legal';
 import { absorb, mergerTerms, mixOf, mixProblem, mixWords, type MergerMix } from './merger';
 import { baronActive } from './rivals';
-import { MONTH_NAMES, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
+import { closelyHeld, MONTH_NAMES, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import type { RailScenario } from './types';
 
 // The board of directors. Every road's board sits once a year, in the month
@@ -362,6 +362,8 @@ function seatOne(state: RailGameState, id: string, news: RailNews[]): void {
   }
   const can = seatsFor(state, id);
   if (c.controller === PLAYER) c.directors = Math.max(5, c.directors ?? can);
+  // The vote has filled the seats for the year: the canvass and the slate that won them are spent, but the men stay.
+  else if (voted(state, id)) return;
   else if (c.directors) {
     const kept = Math.min(c.directors, 4, Math.max(can, 1));
     if (kept < c.directors) news.push({ kind: 'control', railroad: id, text: `Your men now hold ${kept} of the ${BOARD_SEATS} seats on the ${rr.short} board.` });
@@ -573,14 +575,18 @@ export function putMotion(state: RailGameState, id: string, motion: Motion, targ
 
 /** What a split adds to your name for watering stock. */
 export const SPLIT_NOTORIETY = 2;
-/** A cheaper share finds more buyers: the lift a split gives the price over plain halving. */
-export const SPLIT_LIFT = 1.03;
+/** A cheaper share finds new buyers: the extra demand a split draws in over the next months, on a road with stock in public hands. */
+export const SPLIT_BUZZ = 0.06;
 
 /** Two shares for one, for every holder. Mutates the state. */
 export function splitShares(state: RailGameState, id: string): void {
   const c = state.companies[id]!;
+  const owned = closelyHeld(state, id);
   c.shares *= 2;
-  c.price = Math.max(2, Math.round((c.price / 2) * SPLIT_LIFT * 8) / 8);
+  // The price halves on the day; the new small buyers come in over the months after, not all at once.
+  c.price = Math.max(2, Math.round((c.price / 2) * 8) / 8);
+  c.split = (c.split ?? 1) * 2;
+  if (!owned) c.splitBuzz = (c.splitBuzz ?? 0) + SPLIT_BUZZ;
   c.priceHistory = c.priceHistory.map((p) => p / 2);
   c.dividend /= 2;
   for (const who of Object.keys(c.stakes)) c.stakes[who]! *= 2;
