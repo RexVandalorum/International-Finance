@@ -54,7 +54,7 @@ export function MixPicker({ mix, setMix, ticked, setTicked, terms, buyerShort, t
     if (!on) setMix(togglePart(mix, p, false));
   };
   return (
-    <fieldset className="mix-picker">
+    <fieldset className="mix-picker tight">
       <legend>Pay with</legend>
       {PARTS.map((p) => (
         <div key={p} className={`mix-row${ticked[p] ? '' : ' off'}`}>

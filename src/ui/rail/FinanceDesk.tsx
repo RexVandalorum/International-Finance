@@ -1,4 +1,4 @@
-import { CHARACTER_WORD, TRADE_WORD, type StopLevel, type StopsSurvey } from '../../sim/rail/towns';
+import { CHARACTER_WORD, TRADE_LOCAL, TRADE_WORD, type StopsSurvey } from '../../sim/rail/towns';
 import { Help, IconButton } from './Icons';
 import { useState } from 'react';
 import {
@@ -20,7 +20,6 @@ import { BUY_IN_PREMIUM, buyInCost, buyInProblem, MAX_BUY_IN, RESALE_DISCOUNT, r
 
 export const BOND_SIZES = [100_000, 250_000, 500_000, 1_000_000, 1_500_000, 2_000_000, 3_000_000, 5_000_000];
 export { MARKUP_RISK } from './ContractTerms';
-const STOCK_SHARES = [0.05, 0.1, MAX_STOCK_ISSUE];
 
 export function bankClosedReason(id: string, year: number, month: number): string {
   if (id === 'kuhn' && (year < 1867 || (year === 1867 && month < 2))) return 'Not yet in business. Opens in New York in 1867.';
@@ -76,42 +75,66 @@ export function BondSale({ game, railroad, act }: { game: RailGameState; railroa
   );
 }
 
-/** Selling new shares to the public. */
+/** Selling shares to the public: new ones, or those the road holds in its treasury. */
 export function StockIssue({ game, railroad, act }: { game: RailGameState; railroad: string; act: (a: RailAction) => void }) {
   const c = game.companies[railroad]!;
-  const [stockShare, setStockShare] = useState(0.1);
-  const newShares = Math.floor(c.shares * stockShare);
-  const canIssueStock = c.price >= 10;
+  const held = treasuryShares(c);
+  const [source, setSource] = useState<'treasury' | 'new'>(held > 0 ? 'treasury' : 'new');
+  const from = held > 0 ? source : 'new';
+  const [newPart, setNewPart] = useState(0.1);
+  const [heldPart, setHeldPart] = useState(1);
+  const n = from === 'new' ? Math.floor(c.shares * newPart) : Math.max(1, Math.floor(held * heldPart));
+  const cash = from === 'new' ? Math.round(n * c.price * STOCK_ISSUE_DISCOUNT) : resaleProceeds(c, n);
+  const problem = from === 'new'
+    ? (c.price < 10 ? 'The shares are too low to sell more.' : n <= 0 ? 'Choose how many shares to sell.' : null)
+    : resaleProblem(game, railroad, n);
+  const step = from === 'new' ? 0.05 : 0.1;
+  const part = from === 'new' ? newPart : heldPart;
+  const setPart = from === 'new' ? setNewPart : setHeldPart;
+  const max = from === 'new' ? MAX_STOCK_ISSUE : 1;
   return (
     <div className="finance">
-      <h3>Issue Stock</h3>
+      <h3>Sell Shares<Help topic={from === 'new' ? 'capital' : 'treasuryStock'} /></h3>
       <label className="desk-row">
-        <span>Stock issue</span>
-        <select value={stockShare} onChange={(e) => setStockShare(Number(e.target.value))}>
-          {STOCK_SHARES.map((n) => <option key={n} value={n}>{Math.floor(c.shares * n).toLocaleString('en-US')} new shares, {formatPct(n, 0)}</option>)}
+        <span>Shares</span>
+        <select value={from} onChange={(e) => setSource(e.target.value as 'treasury' | 'new')}>
+          <option value="new">New shares, issued now</option>
+          {held > 0 && <option value="treasury">From the treasury, {held.toLocaleString('en-US')} held</option>}
         </select>
       </label>
-      <button className="secondary" disabled={!canIssueStock || newShares <= 0} onClick={() => act({ type: 'issueStock', railroad, shares: newShares })}>
-        {canIssueStock ? `Sell to the public for about ${formatDollars(newShares * c.price * STOCK_ISSUE_DISCOUNT)}` : 'The shares are too low to sell more'}
+      <div className="share-slider">
+        <input type="range" min={step} max={max} step={step} value={part} aria-label={from === 'new' ? 'Share of the stock to issue' : 'Share of the treasury stock to sell'}
+          aria-valuetext={formatPct(part, 0)} onChange={(e) => setPart(Number(e.target.value))} />
+        <div className="share-stops quiet small" aria-hidden="true"><span>{formatPct(step, 0)}</span><span>{formatPct(max, 0)}</span></div>
+      </div>
+      <dl className="share-sum small">
+        <div><dt>{from === 'new' ? 'New shares' : 'Sold'}</dt><dd><strong>{n.toLocaleString('en-US')}</strong> <span className="quiet">{formatPct(part, 0)} of {from === 'new' ? 'the stock' : 'the treasury\'s'}</span></dd></div>
+        <div><dt>{from === 'new' ? 'Outstanding after' : 'Left in the treasury'}</dt><dd>{(from === 'new' ? c.shares + n : held - n).toLocaleString('en-US')}</dd></div>
+        <div><dt>Raises</dt><dd><strong>{formatDollars(cash)}</strong> <span className="quiet">at about ${(cash / Math.max(1, n)).toFixed(2)} a share</span></dd></div>
+      </dl>
+      <button className="secondary" disabled={!!problem} data-tip={problem ?? undefined}
+        onClick={() => act(from === 'new' ? { type: 'issueStock', railroad, shares: n } : { type: 'resellTreasury', railroad, shares: n })}>
+        {problem ?? `Sell ${n.toLocaleString('en-US')} shares for about ${formatDollars(cash)}`}
       </button>
-      <p className="quiet small">New shares go at a {formatPct(1 - STOCK_ISSUE_DISCOUNT, 0)} discount to the market and dilute every holder, you included. The money goes into the road's treasury.</p>
+      <p className="quiet small">
+        {from === 'new'
+          ? `New shares go at a ${formatPct(1 - STOCK_ISSUE_DISCOUNT, 0)} discount to the market and dilute every holder, you included.`
+          : `Treasury shares are sold quietly through the brokers at ${formatPct(1 - RESALE_DISCOUNT, 0)} under the market. They come back into the count with their votes and dividends.`}
+        {' '}Either way the extra supply weighs on the price, and the money goes into the road's treasury.
+      </p>
     </div>
   );
 }
 
 const BUY_IN_SHARES = [0.02, 0.05, MAX_BUY_IN];
-const RESALE_SHARES = [0.25, 0.5, 1];
 
 /** Buying the road's own shares back into its treasury, and selling them again. */
 export function BuyIn({ game, railroad, act }: { game: RailGameState; railroad: string; act: (a: RailAction) => void }) {
   const c = game.companies[railroad]!;
   const held = treasuryShares(c);
   const [part, setPart] = useState(0.05);
-  const [resale, setResale] = useState(1);
   const n = Math.floor(c.shares * part);
   const problem = buyInProblem(game, railroad, n);
-  const r = Math.max(1, Math.floor(held * resale));
-  const rProblem = resaleProblem(game, railroad, r);
   return (
     <div className="finance">
       <h3>Buy In Shares<Help topic="treasuryStock" /></h3>
@@ -129,21 +152,8 @@ export function BuyIn({ game, railroad, act }: { game: RailGameState; railroad: 
         Buy them from the public for about {formatDollars(buyInCost(c, n))}
       </button>
       {problem && <p className="small down">{problem}</p>}
-      {held > 0 && (
-        <>
-          <label className="desk-row">
-            <span>Sell again</span>
-            <select value={resale} onChange={(e) => setResale(Number(e.target.value))}>
-              {RESALE_SHARES.map((f) => <option key={f} value={f}>{Math.max(1, Math.floor(held * f)).toLocaleString('en-US')} shares{f === 1 ? ', all of them' : `, ${formatPct(f, 0)}`}</option>)}
-            </select>
-          </label>
-          <button className="secondary" disabled={!!rProblem} data-tip={rProblem ?? undefined} onClick={() => act({ type: 'resellTreasury', railroad, shares: r })}>
-            Sell through the brokers for about {formatDollars(resaleProceeds(c, r))}
-          </button>
-        </>
-      )}
       <p className="quiet small">
-        The road bids {formatPct(BUY_IN_PREMIUM - 1, 0)} over the market, out of its cash in hand. Shares in the treasury have no vote and draw no dividend, so the shares left count for more at the meeting and in the dividend. Sold again, they fetch {formatPct(1 - RESALE_DISCOUNT, 0)} under the market, less of a discount than a new issue.
+        The road bids {formatPct(BUY_IN_PREMIUM - 1, 0)} over the market, out of its cash in hand. Shares in the treasury have no vote and draw no dividend, so the shares left count for more at the meeting and in the dividend. Sell them again from the Sell shares desk.
       </p>
     </div>
   );
@@ -240,7 +250,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, clear }: Pro
       <ContractForm spec={spec.contractor === 'shell' && !shellActive(game) ? DEFAULT_SPEC : spec} setSpec={setSpec} year={game.year} game={game} railroad={railroad} total={s?.cost ?? 0} />
       {problem && (from && to) && <p className="small down">{problem}</p>}
       {s && s.towns.stops.length > 0 && <TownStops survey={s.towns} />}
-      {s && stopLevel(spec) !== 'direct' && s.towns.stops.length === 0 && <p className="quiet small">No villages lie near enough to the route to stop at.</p>}
+      {s && s.towns.stops.length === 0 && <p className="quiet small">No villages lie near enough to the route to stop at.</p>}
       {s && (
         <p className="small">
           The surveyors make it <strong>{s.miles} miles</strong>{s.hilly ? ' through hill country' : ''}{s.bridges.length ? `, with a bridge over the ${s.bridges.join(' and the ')}` : ''}. {spec.contractor === 'shell' ? game.shell!.name : contractorById(spec.contractor).name} bid <strong>{formatDollars(s.cost)}</strong> and {s.months} months, at {Math.round(buildPace(spec))} miles a month.
@@ -299,16 +309,10 @@ export function ContractForm({ spec, setSpec, year, game, railroad, total }: { s
       <div className="checks span">
         <label><input type="checkbox" checked={spec.double} onChange={(e) => set('double', e.target.checked)} /> Double track</label>
       </div>
-      <label className="span">Stops on the way
-        <select value={stopLevel(spec)} onChange={(e) => setSpec({ ...spec, towns: false, stops: e.target.value as StopLevel })}>
-          <option value="direct">None: the straightest line</option>
-          <option value="villages">At the villages on the way</option>
-        </select>
-      </label>
       <p className="quiet small span">
         {spec.rail === 'steel' ? 'Steel rails outlast iron three times over and cut track upkeep. ' : ''}
         {spec.double ? 'A second track costs more and is slower to lay, but trains no longer wait on sidings. ' : ''}
-        {stopLevel(spec) !== 'direct' ? 'Each stop bends the line, adds miles and a depot, and slows the through trains; in return the village\'s farmers or miners ship with you, more as it grows. Booster villages vote aid bonds, though not all of them pay. ' : ''}
+        The line stops at the villages on its way. Each stop bends the line a little and adds a depot; in return the village's farmers or miners ship with you, more as it grows. Booster villages vote aid bonds, though not all of them pay.
       </p>
     </fieldset>
   );
@@ -318,13 +322,14 @@ function TownStops({ survey }: { survey: StopsSurvey }) {
   return (
     <div className="town-stops">
       <table className="kv">
-        <thead><tr><th scope="col">Village</th><th scope="col" className="num">People</th><th scope="col">Lives by</th><th scope="col">The people</th></tr></thead>
+        <thead><tr><th scope="col">Village</th><th scope="col" className="num">People</th><th scope="col">Ships</th><th scope="col" className="num">A year</th><th scope="col">The people</th></tr></thead>
         <tbody>
           {survey.stops.map(({ town }) => (
             <tr key={town.name}>
               <th scope="row">{town.name}</th>
               <td className="num">{town.population.toLocaleString('en-US')}</td>
               <td>{TRADE_WORD[town.trade]}</td>
+              <td className="num">{formatDollars(Math.round((town.population * TRADE_LOCAL[town.trade]) / 100) * 100)}</td>
               <td className={town.character === 'grasping' || town.character === 'fading' ? 'down' : town.character === 'booster' || town.character === 'growing' ? 'up' : ''}>{CHARACTER_WORD[town.character]}</td>
             </tr>
           ))}

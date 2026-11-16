@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHARTER_COST, COST_PER_MILE, HILL_FACTOR, MAX_SURVEY_MILES, RECEIVERSHIP_MONTHS, survey, surveyProblem } from './building';
+import { CHARTER_COST, COST_PER_MILE, DEFAULT_SPEC, HILL_FACTOR, MAX_SURVEY_MILES, RECEIVERSHIP_MONTHS, survey, surveyProblem } from './building';
 import { PLAYER } from './control';
 import { findRoute } from './network';
 import { bondTerms, foundingProblem, newRailGame, railStep, receivershipLimit, worldOf, type RailGameState } from './railGame';
@@ -28,7 +28,7 @@ describe('surveying', () => {
   const { network } = worldOf({ scenarioId: SCENARIO });
 
   it('measures a line with some wander and prices it by the mile', () => {
-    const s = survey(network, 'cleveland', 'columbus')!;
+    const s = survey(network, 'cleveland', 'columbus', { ...DEFAULT_SPEC, stops: 'direct' })!;
     expect(s.miles).toBeGreaterThan(130);
     expect(s.miles).toBeLessThan(160);
     expect(s.hilly).toBe(false);

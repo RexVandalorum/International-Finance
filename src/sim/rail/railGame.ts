@@ -11,6 +11,7 @@ import { loanMonth, loanProblem, repayLoan, takeLoan } from './loans';
 import { difficultyOf, type Difficulty } from './difficulty';
 import { milestoneNews } from './ending';
 import { spinOff, spinOffProblem } from './spinoff';
+import { coverProblem as shortCoverProblem, coverShort, sellShort, shortProblem, streetMonth } from './street';
 import { buyIn, buyInProblem, MAX_RESERVE, reservedShares, resaleProblem, resell } from './treasuryStock';
 import { flee, fleeProblem, buyItem, charityProblem, giveCharity, itemProblem, marryProblem, propose, MOVE_COST, personalMonth, possessionsValue, sellItem, type ItemId, type Match, type Personal } from './personal';
 import { applyPlayer, type NewGameOptions, type PlayerProfile } from './player';
@@ -602,6 +603,8 @@ export type RailAction =
   | { type: 'shellAllot'; share: number }
   | { type: 'shellSell'; railroad: string; shares: number }
   | { type: 'tradeAsset'; id: string; lots: number }
+  | { type: 'sellShort'; id: string; lots: number }
+  | { type: 'coverShort'; id: string; lots: number }
   /** The commodity pits trade up to this week of the month (0 to 3). */
   | { type: 'exchangeWeek'; week: number }
   | { type: 'placeOrder'; order: Omit<StandingOrder, 'id' | 'placed' | 'mark' | 'armed'> }
@@ -1855,6 +1858,18 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       cancelOrder(next, action.id);
       return next;
     }
+    case 'sellShort': {
+      if (shortProblem(state, action.id, action.lots)) return state;
+      const next = structuredClone(state);
+      sellShort(next, action.id, action.lots, next.news);
+      return next;
+    }
+    case 'coverShort': {
+      if (state.finished || shortCoverProblem(state, action.id, action.lots)) return state;
+      const next = structuredClone(state);
+      coverShort(next, action.id, action.lots, next.news);
+      return next;
+    }
     case 'tradeAsset': {
       if (state.finished || assetProblem(state, action.id, action.lots)) return state;
       const next = structuredClone(state);
@@ -2174,6 +2189,7 @@ function endTurn(state: RailGameState): RailGameState {
   defendLines(next, scenario0, news, baronBuys);
   movePrices(next, rng);
   exchangeMonth(next, news);
+  streetMonth(next, news);
   runOrders(next, news);
   lapseOrders(next, news);
   brokerMonth(next, news, () => rng.next());

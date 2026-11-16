@@ -8,7 +8,7 @@ import { RoadText } from './RoadText';
 import { worldOf } from '../../sim/rail/railGame';
 import { grainWord, moneyWord } from '../../sim/rail/cycle';
 import { businessWord, moodWord } from './MarketDetail';
-import { NEWS_LABEL } from './Gazette';
+import { NEWS_LABEL, PeriodGazette, type GazettePrefs } from './Gazette';
 import { SPEED_WORD } from './EventPopup';
 
 const KEY = 'international-finance:rail:report';
@@ -127,7 +127,7 @@ function Road({ r, period, onOpen, link }: { r: RoadReport; period: string; onOp
 }
 
 /** The report on your desk. The clock is stopped while you read it. */
-export function ReportModal({ game, every, setEvery, onClose, onSelect, resumeSpeed = 0, onResume }: { game: RailGameState; every: ReportEvery; setEvery: (e: ReportEvery) => void; onClose: () => void; onSelect: (s: Selection) => void; resumeSpeed?: number; onResume?: () => void }) {
+export function ReportModal({ game, every, setEvery, onClose, onSelect, resumeSpeed = 0, onResume, gazettePrefs, setGazettePrefs }: { game: RailGameState; every: ReportEvery; setEvery: (e: ReportEvery) => void; onClose: () => void; onSelect: (s: Selection) => void; resumeSpeed?: number; onResume?: () => void; gazettePrefs: GazettePrefs; setGazettePrefs: (p: GazettePrefs) => void }) {
   const r = buildReport(game, REPORT_MONTHS[every]);
   const period = every === 'monthly' ? 'Month' : every === 'quarterly' ? 'Quarter' : 'Year';
   const span = r.from.year === r.to.year && r.from.month === r.to.month
@@ -210,25 +210,6 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect, resumeSp
                 {r.diary.map((d, i) => <li key={i}><time>{d.day ? `${d.day} ` : ''}{MONTH_NAMES[d.month - 1]!.slice(0, 3)}</time>{link(d.text)}</li>)}
               </ul>
             )}
-            <div className="report-brief">
-              <h3>The Gazette in Brief</h3>
-              <p className="small report-conditions">
-                <span><span className="label">Business</span> {businessWord(game)}</span>
-                <span><span className="label">The market</span> {moodWord(game)}</span>
-                <span><span className="label">Money</span> {moneyWord(game)}</span>
-                <span><span className="label">Grain</span> {grainWord(game)}</span>
-              </p>
-              {r.headlines.length === 0 ? <p className="quiet small">A quiet {period.toLowerCase()} on the lines and in the Street.</p> : (
-                <ul className="report-diary report-headlines">
-                  {r.headlines.map((h, i) => (
-                    <li key={i} className={h.big ? 'big' : ''}>
-                      <time>{h.day ? `${h.day} ` : ''}{MONTH_NAMES[h.month - 1]!.slice(0, 3)}</time>
-                      <span><span className="news-kind">{NEWS_LABEL[h.kind as keyof typeof NEWS_LABEL] ?? ''}</span> {link(h.text)}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
           </div>
         </section>
 
@@ -266,6 +247,27 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect, resumeSp
             </div>
           </div>
         </details>
+
+        <section className="report-brief">
+          <h3>The Gazette in Brief</h3>
+          <p className="small report-conditions">
+            <span><span className="label">Business</span> {businessWord(game)}</span>
+            <span><span className="label">The market</span> {moodWord(game)}</span>
+            <span><span className="label">Money</span> {moneyWord(game)}</span>
+            <span><span className="label">Grain</span> {grainWord(game)}</span>
+          </p>
+          {r.headlines.length === 0 ? <p className="quiet small">A quiet {period.toLowerCase()} on the lines and in the Street.</p> : (
+            <ul className="report-diary report-headlines">
+              {r.headlines.map((h, i) => (
+                <li key={i} className={h.big ? 'big' : ''}>
+                  <time>{h.day ? `${h.day} ` : ''}{MONTH_NAMES[h.month - 1]!.slice(0, 3)}</time>
+                  <span><span className="news-kind">{NEWS_LABEL[h.kind as keyof typeof NEWS_LABEL] ?? ''}</span> {link(h.text)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <PeriodGazette game={game} network={network} months={game.archive.slice(0, r.months)} prefs={gazettePrefs} setPrefs={setGazettePrefs} onSelect={(sel) => { onSelect(sel); onClose(); }} />
+        </section>
 
         {r.roads.length === 0 ? <p className="quiet">You run no railroad at present.</p> : r.roads.map((road) => (
           <Road key={road.id} r={road} period={period} link={link} onOpen={() => { onSelect({ kind: 'railroad', id: road.id }); onClose(); }} />
