@@ -1244,7 +1244,7 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .spin-seg:hover .spin-line, .spin-seg:focus-visible .spin-line { stroke: var(--accent); }
 .spin-town { fill: var(--paper); stroke: var(--ink); }
 .spin-label { fill: var(--ink); font-family: var(--font-display); paint-order: stroke; stroke: var(--paper-deep); }
-.report-brief { margin: 4px 0 14px; }
+.report-brief { margin: 14px 0 0; }
 .report-brief h3 { margin-bottom: 4px; }
 .report-conditions { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 8px; }
 .report-conditions .label { margin-right: 4px; }
