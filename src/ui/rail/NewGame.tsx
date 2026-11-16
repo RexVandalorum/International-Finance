@@ -11,6 +11,8 @@ import type { SandboxOptions } from '../../sim/rail/sandbox';
 import type { RailScenario } from '../../sim/rail/types';
 import { formatDollars } from '../format';
 import { Portrait } from './Portrait';
+import { BIOGRAPHIES } from './biographies';
+import type { Baron } from '../../sim/rail/types';
 
 const WORDS: Record<string, string> = {
   bald: 'Bald', short: 'Cropped', parted: 'Side parting', wild: 'Unruly', black: 'Black', brown: 'Brown', red: 'Red', grey: 'Grey', white: 'White',
@@ -26,6 +28,38 @@ export function TraitChips({ traits }: { traits: TraitId[] }) {
     <span className="trait-chips">
       {traits.map((t) => <span key={t} className="trait-chip" title={`${TRAITS[t].good} ${TRAITS[t].bad}`}>{TRAITS[t].label}</span>)}
     </span>
+  );
+}
+
+/** The chosen baron in full: his likeness, what he starts with, his traits and a short life. */
+function BaronSheet({ scenario, baron }: { scenario: RailScenario; baron: Baron }) {
+  const bio = BIOGRAPHIES.find((x) => x.id === baron.id);
+  const roads = scenario.railroads.filter((r) => r.baron === baron.id);
+  const miles = roads.reduce((s, r) => s + routeMiles(r), 0);
+  return (
+    <div className="baron-sheet small" aria-live="polite">
+      <div className="baron-sheet-head">
+        {bio?.photo
+          ? <img className="baron-photo" src={bio.photo} alt={baron.name} />
+          : <Portrait p={BARON_PORTRAITS[baron.id] ?? DEFAULT_PORTRAIT} size={110} label={baron.name} />}
+        <div>
+          <h3>{baron.name}</h3>
+          {bio && <p className="quiet">Born {bio.born}.<br />Died {bio.died}.</p>}
+          <TraitChips traits={BARON_TRAITS[baron.id] ?? []} />
+        </div>
+      </div>
+      <dl className="baron-stats">
+        <div><dt>Fortune</dt><dd>{formatDollars(baron.cash ?? 0)}</dd></div>
+        <div><dt>Roads</dt><dd>{roads.length ? roads.map((r) => r.short).join(', ') : 'None yet'}</dd></div>
+        <div><dt>Track</dt><dd>{miles.toLocaleString('en-US')} miles</dd></div>
+      </dl>
+      <ul className="plain baron-traits">
+        {(BARON_TRAITS[baron.id] ?? []).map((t) => <li key={t} className="pro-con"><strong>{TRAITS[t].label}</strong><span className="up">{TRAITS[t].good}</span><span className="down">{TRAITS[t].bad}</span></li>)}
+      </ul>
+      <p>{bio?.paragraphs[0] ?? baron.blurb}</p>
+      {bio && bio.paragraphs[0] !== baron.blurb && <p className="quiet">{baron.blurb}</p>}
+      <p className="quiet">You take over his roads, his shares and his fortune. He no longer plays against you, and history need not go the way it did.</p>
+    </div>
   );
 }
 
@@ -72,32 +106,22 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
         </div>
         {mode === 'baron' ? (
           <>
-            <ul className="plain baron-cards" role="radiogroup" aria-label="Barons">
-              {barons.map((b) => {
-                const roads = scenario.railroads.filter((r) => r.baron === b.id);
-                return (
+            <div className="baron-picker">
+              <ul className="plain baron-list" role="radiogroup" aria-label="Barons">
+                {barons.map((b) => (
                   <li key={b.id}>
-                    <button role="radio" aria-checked={pick === b.id} className={`baron-card${pick === b.id ? ' active' : ''}`} onClick={() => setPick(b.id)}>
-                      <Portrait p={BARON_PORTRAITS[b.id] ?? DEFAULT_PORTRAIT} size={56} label={b.name} />
-                      <span className="baron-card-text">
+                    <button role="radio" aria-checked={pick === b.id} className={`baron-row${pick === b.id ? ' active' : ''}`} onClick={() => setPick(b.id)}>
+                      <Portrait p={BARON_PORTRAITS[b.id] ?? DEFAULT_PORTRAIT} size={32} label={b.name} />
+                      <span className="baron-row-text">
                         <strong>{b.name}</strong>
-                        <span className="small quiet">{formatDollars(b.cash ?? 0)} · {roads.length ? `${roads.map((r) => r.short).join(', ')}, ${roads.reduce((s, r) => s + routeMiles(r), 0)} miles` : 'no roads'}</span>
-                        <TraitChips traits={BARON_TRAITS[b.id] ?? []} />
+                        <span className="small quiet">{formatDollars(b.cash ?? 0)}</span>
                       </span>
                     </button>
                   </li>
-                );
-              })}
-            </ul>
-            {chosen && (
-              <div className="baron-pick small">
-                <p>{chosen.blurb}</p>
-                <ul className="plain">
-                  {(BARON_TRAITS[chosen.id] ?? []).map((t) => <li key={t} className="pro-con"><strong>{TRAITS[t].label}</strong><span className="up">{TRAITS[t].good}</span><span className="down">{TRAITS[t].bad}</span></li>)}
-                </ul>
-                <p className="quiet">You take over his roads, his shares and his fortune. He no longer plays against you, and history need not go the way it did.</p>
-              </div>
-            )}
+                ))}
+              </ul>
+              {chosen && <BaronSheet scenario={scenario} baron={chosen} />}
+            </div>
           </>
         ) : (
           <div className="make-own">

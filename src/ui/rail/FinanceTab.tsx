@@ -17,7 +17,7 @@ import { Help, Icon, type IconName } from './Icons';
 type Desk = 'stock' | 'buyin' | 'bonds' | 'repay';
 
 const DESKS: { id: Desk; icon: IconName; label: string; tip: string }[] = [
-  { id: 'stock', icon: 'stock', label: 'Sell shares', tip: 'Sell new shares, or those held in the treasury, to the public' },
+  { id: 'stock', icon: 'stock', label: 'Issue shares', tip: 'Issue new shares, or sell those held in the treasury, to the public' },
   { id: 'buyin', icon: 'buyin', label: 'Buy in shares', tip: 'Buy the road\'s shares back into its treasury' },
   { id: 'bonds', icon: 'bonds', label: 'Sell bonds', tip: 'Borrow through a banking house' },
   { id: 'repay', icon: 'repay', label: 'Pay off bonds', tip: 'Call in bonds before they fall due' },
@@ -25,7 +25,7 @@ const DESKS: { id: Desk; icon: IconName; label: string; tip: string }[] = [
 
 const MONTHS = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
 
-function Tile({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'up' | 'down' }) {
+export function Tile({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'up' | 'down' }) {
   return (
     <div className="fin-tile">
       <dt>{label}</dt>
