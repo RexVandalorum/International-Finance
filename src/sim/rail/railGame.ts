@@ -704,6 +704,11 @@ export function fairPrice(company: CompanyState, market: number): number {
   return company.founded ? Math.max(fair, bookValue(company) * 0.8 * market) : fair;
 }
 
+/** The par value of one share today: $100, halved by each two-for-one split. */
+export function parOf(company: CompanyState): number {
+  return PAR / (company.split ?? 1);
+}
+
 /** Track built and cash in hand, less debts, a share: for companies founded in the game. */
 export function bookValue(company: CompanyState): number {
   return Math.max(0, (company.invested + company.treasury - company.bonds) / company.shares);
@@ -937,7 +942,7 @@ function closeHalf(state: RailGameState, news: RailNews[]): void {
     const c = state.companies[rr.id]!;
     const t = trailing(c.results, 6);
     const eps = (t.net / c.shares) * cookFactor(c);
-    let dividend = c.receivership > 0 ? 0 : c.controller === PLAYER && c.parRate !== undefined ? Math.round(((PAR * c.parRate) / (c.split ?? 1)) * 50) / 100 : Math.max(0, Math.floor(eps * c.payout * 2) / 2);
+    let dividend = c.receivership > 0 ? 0 : c.controller === PLAYER && c.parRate !== undefined ? Math.round(parOf(c) * c.parRate * 50) / 100 : Math.max(0, Math.floor(eps * c.payout * 2) / 2);
     // A careful board pays only what it has in the bank. You may borrow to pay.
     if (c.controller !== PLAYER) {
       dividend = Math.min(dividend, Math.max(0, Math.floor((c.treasury / c.shares) * 2) / 2));

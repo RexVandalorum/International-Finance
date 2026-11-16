@@ -8,7 +8,7 @@ import {
   type Lever, type Post, type RollingStock, type Safety,
 } from '../../sim/rail/executives';
 import { routeMiles, type Network } from '../../sim/rail/network';
-import { floatingDebt, operatingRatio, PAR, trailing, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { floatingDebt, operatingRatio, PAR, parOf, trailing, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { Tile } from './FinanceTab';
 import { relativeRate } from '../../sim/rail/rivals';
@@ -159,7 +159,8 @@ function PresidentChoices({ game, railroad, act }: { game: RailGameState; railro
   const c = game.companies[railroad]!;
   const rates = LEVER_VALUES.rates!;
   const payouts = LEVER_VALUES.payout!;
-  const rate = c.parRate ?? nearest(payouts, c.dividend / PAR);
+  const par = parOf(c);
+  const rate = c.parRate ?? nearest(payouts, c.dividend / par);
   const eps = trailing(c.results, 12).net / c.shares;
   const pres = c.execs?.president;
   const hired = !!pres && !pres.self;
@@ -171,10 +172,10 @@ function PresidentChoices({ game, railroad, act }: { game: RailGameState; railro
           {rates.map((r) => <option key={r} value={r}>{pctOf(r)} of the standard tariff</option>)}
         </select>
       </Choice>
-      <Choice label="Dividend" tip="Declared as a yearly rate on the $100 par value of each share, half after June and half after December. A passed dividend lowers the share price and the public's loyalty at the next meeting." game={game} railroad={railroad} lever="payout" act={act}
-        note={<>The last twelve months earned {eps >= 0 ? `$${eps.toFixed(2)}` : `−$${Math.abs(eps).toFixed(2)}`} a share, {pctOf(Math.max(0, eps) / PAR)} on par. {rate * PAR > eps && rate > 0 ? <span className="down">This rate pays out more than the road earns.</span> : ''}</>}>
+      <Choice label="Dividend" tip={`Declared as a yearly rate on the par value of each share, $${par === PAR ? '100' : par.toFixed(2)}${par < PAR ? ' after the splits' : ''}, half paid after June and half after December. A passed dividend lowers the share price and the public's loyalty at the next meeting.`} game={game} railroad={railroad} lever="payout" act={act}
+        note={<>The last twelve months earned {eps >= 0 ? `$${eps.toFixed(2)}` : `−$${Math.abs(eps).toFixed(2)}`} a share, {pctOf(Math.max(0, eps) / par)} on par. {rate * par > eps && rate > 0 ? <span className="down">This rate pays out more than the road earns.</span> : ''}</>}>
         <select value={rate} onChange={(e) => set(act, railroad, 'payout')(Number(e.target.value))}>
-          {payouts.map((p) => <option key={p} value={p}>{p === 0 ? 'Pass the dividend' : `${Math.round(p * 100)}% a year on par, $${(p * PAR).toFixed(0)} a share`}</option>)}
+          {payouts.map((p) => <option key={p} value={p}>{p === 0 ? 'Pass the dividend' : `${Math.round(p * 100)}% a year on par, $${(p * par).toFixed(2)} a share a year`}</option>)}
         </select>
       </Choice>
       <Choice label="Drumming up business" tip="Agents, calls on shippers, excursions and advertising. Each step brings more traffic, the more so under an able president, and costs more. A hired president spends as his nature tells him." game={game} railroad={railroad} lever="business" act={act}
