@@ -1,4 +1,5 @@
 import type { Rng } from '../rng';
+import { BOARD_SEATS } from './board';
 import { CHARTER_COST, CHARTER_MONTHS, survey, surveyProblem } from './building';
 import { BOARD, blockHeld, controllerName, PLAYER, poorResults, PUBLIC_TURNOUT, MANAGEMENT_LOYALTY, POOR_RESULTS_PENALTY, publicShares } from './control';
 import type { Network } from './network';
@@ -373,6 +374,8 @@ function raid(state: RailGameState, scenario: RailScenario, rng: Rng, news: Rail
     } else if (held + n > c.shares / 2) {
       news.push({ pop: 'lost', kind: 'control', text: `${b.name} has a majority of your ${name(r.target)}, calls a special meeting and takes the chair.` });
       c.controller = b.id;
+      // Your men keep only the seats your own stock elects: no more than a minority holds.
+      if (c.directors) c.directors = Math.min(4, Math.max(1, Math.round((BOARD_SEATS * (state.holdings[r.target] ?? 0)) / c.shares)));
       c.payout = 0.75;
       c.maintenance = 'normal';
       delete state.raids[b.id];

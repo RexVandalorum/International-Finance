@@ -17,7 +17,7 @@ import { assignKey, hotkeysNow, keyOf, useHotkeys } from './hotkeys';
 import { KeyPicker } from './KeyPicker';
 import { col, COL_GROUPS, COLS, MAX_VIEWS, STANDARD, useShareViews, type ColId, type View } from './shareColumns';
 
-const LOT_SIZES = [10, 100, 500, 1000, 5000, 10000];
+const LOT_SIZES = [1, 10, 100, 500, 1000, 5000, 10000];
 const LOT_KEY = 'international-finance:rail:lot';
 
 /** The lot size last used, kept in this browser. */

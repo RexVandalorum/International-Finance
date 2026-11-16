@@ -95,14 +95,10 @@ export function arrived(news: RailNews[], day: number): RailNews[] {
 
 const toggle = <T,>(list: T[], item: T, on: boolean): T[] => (on ? [...new Set([...list, item])] : list.filter((x) => x !== item));
 
-export function GazetteOptions({ prefs, setPrefs, bubble, setBubble }: {
-  prefs: GazettePrefs; setPrefs: (p: GazettePrefs) => void; bubble: boolean; setBubble: (on: boolean) => void;
-}) {
+/** Which kinds of news are shown, about you and about others, and which stop the clock. */
+export function GazetteKinds({ prefs, setPrefs }: { prefs: GazettePrefs; setPrefs: (p: GazettePrefs) => void }) {
   const setHide = (side: Side, k: Kind, show: boolean) => setPrefs({ ...prefs, hide: { ...prefs.hide, [side]: toggle(prefs.hide[side], k, !show) } });
   return (
-    <details className="alert-menu gazette-options">
-      <summary>Options</summary>
-      <div className="alert-pop gazette-pop">
         <table className="gazette-kinds">
           <thead>
             <tr><th scope="col">News</th><th scope="col">Yours</th><th scope="col">Others'</th><th scope="col" data-tip="Stop the clock when this kind of news comes in">Pause</th></tr>
@@ -118,6 +114,17 @@ export function GazetteOptions({ prefs, setPrefs, bubble, setBubble }: {
             ))}
           </tbody>
         </table>
+  );
+}
+
+export function GazetteOptions({ prefs, setPrefs, bubble, setBubble }: {
+  prefs: GazettePrefs; setPrefs: (p: GazettePrefs) => void; bubble: boolean; setBubble: (on: boolean) => void;
+}) {
+  return (
+    <details className="alert-menu gazette-options">
+      <summary>Options</summary>
+      <div className="alert-pop gazette-pop">
+        <GazetteKinds prefs={prefs} setPrefs={setPrefs} />
         <label className="check">
           <input type="checkbox" checked={bubble} onChange={(e) => setBubble(e.target.checked)} />
           A red bubble on the Gazette tab when news comes in
@@ -258,5 +265,56 @@ function NewsLog({ game, network, day, prefs, setPrefs, onSelect }: { game: Rail
       ))}
       {open && <NewsItemWindow item={open} side={sideOf(open, game, network)} prefs={prefs} setPrefs={setPrefs} network={network} onClose={() => setOpen(null)} />}
     </section>
+  );
+}
+
+/** Every item of the report's months, newest first, with the Gazette's own filters. */
+export function PeriodGazette({ game, network, months, prefs, setPrefs, onSelect }: {
+  game: RailGameState; network: Network; months: { year: number; month: number; items: RailNews[] }[]; prefs: GazettePrefs; setPrefs: (p: GazettePrefs) => void; onSelect?: (s: Selection) => void;
+}) {
+  const [side, setSide] = useState<'all' | Side>('all');
+  const keep = (n: RailNews) => shown(n, prefs, game, network) && (side === 'all' || sideOf(n, game, network) === side);
+  const total = months.reduce((s, m) => s + m.items.filter(keep).length, 0);
+  const hidden = Object.values(prefs.hide).some((l) => l.length > 0);
+  return (
+    <details className="period-gazette">
+      <summary>The whole Gazette for the period <span className="quiet small">{total} items</span></summary>
+      <div className="period-gazette-body">
+        <div className="period-gazette-bar">
+          <div className="segmented" role="group" aria-label="Whose news">
+            <button className={side === 'all' ? 'active' : ''} onClick={() => setSide('all')}>All</button>
+            <button className={side === 'yours' ? 'active' : ''} onClick={() => setSide('yours')}>Yours</button>
+            <button className={side === 'others' ? 'active' : ''} onClick={() => setSide('others')}>Others'</button>
+          </div>
+          <details className="period-gazette-filters">
+            <summary>Filters</summary>
+            <GazetteKinds prefs={prefs} setPrefs={setPrefs} />
+            <p className="quiet small">The same choices as the Gazette's Options: what you leave out here is left out there too.</p>
+          </details>
+        </div>
+        {hidden && <p className="quiet small">Some kinds of news are left out.</p>}
+        {months.map((m) => {
+          const items = m.items.filter(keep);
+          return (
+            <div key={`${m.year}-${m.month}`} className="gazette-month">
+              <h4>{formatDate(m.year, m.month)}</h4>
+              {items.length === 0 ? <p className="quiet small">{hidden || side !== 'all' ? 'Nothing you asked to see.' : 'Quiet on the lines.'}</p> : (
+                <ol className="news-list log">
+                  {[...items].reverse().map((n, i) => (
+                    <li key={i} className={`news-item ${n.kind} ${sideOf(n, game, network)}`}>
+                      <span className="news-kind">
+                        {n.day ? <time>{n.day} {MONTH_NAMES[m.month - 1]!.slice(0, 3)}</time> : null}
+                        {NEWS_LABEL[n.kind]}
+                      </span>
+                      <span className="news-text"><RoadText text={n.text} network={network} onSelect={onSelect} /></span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </details>
   );
 }

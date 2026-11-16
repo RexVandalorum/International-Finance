@@ -103,7 +103,8 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
                   </div>
                   <p className="quiet small">{MOTIONS[m].blurb} {!put && detail[m]}</p>
                   {m === 'merge' && !put && (targets.length ? (
-                    <>
+                    <details className="merge-fold">
+                      <summary>{target ? `Offer for the ${network.railroads.get(target)?.short ?? target}: choose the road and the terms` : 'Choose the road and the terms'}</summary>
                       <label className="desk-row">
                         <span>Offer for</span>
                         <select value={target} onChange={(e) => setPick(e.target.value)}>
@@ -127,7 +128,7 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
                       {terms && <MixPicker mix={mix} setMix={setMix} ticked={ticked} setTicked={setTicked} terms={terms} buyerShort={rr.short} treasury={c.treasury} />}
                       {c.controller === PLAYER && target && <NamePicker game={game} buyer={railroad} target={target} keep={rr.name} name={newName} setName={setNewName} />}
                       {terms && <p className="quiet small">{terms.toYou > 0 ? `${formatDollars(terms.toYou)} in money would come to you for your own shares. ` : ''}You would hold {formatPct(terms.yourStakeAfter, 0)} of the joined road. Their board: {chanceWord(mergerChance(game, railroad, target, mix)).toLowerCase()}.</p>}
-                    </>
+                    </details>
                   ) : <p className="quiet small">No solvent road of this gauge connects with the {rr.short}.</p>)}
                   {!put && !why && seats < 5 && <p className="small">{chanceWord(motionChance(game, railroad, m))} with {seats} of {BOARD_SEATS} seats.</p>}
                   {!put && !why && (() => {

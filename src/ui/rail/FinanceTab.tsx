@@ -17,8 +17,8 @@ import { Help, Icon, type IconName } from './Icons';
 type Desk = 'stock' | 'buyin' | 'bonds' | 'repay';
 
 const DESKS: { id: Desk; icon: IconName; label: string; tip: string }[] = [
-  { id: 'stock', icon: 'stock', label: 'Issue stock', tip: 'Sell new shares to the public' },
-  { id: 'buyin', icon: 'buyin', label: 'Buy in shares', tip: 'Buy the road\'s shares back into its treasury, or sell them again' },
+  { id: 'stock', icon: 'stock', label: 'Sell shares', tip: 'Sell new shares, or those held in the treasury, to the public' },
+  { id: 'buyin', icon: 'buyin', label: 'Buy in shares', tip: 'Buy the road\'s shares back into its treasury' },
   { id: 'bonds', icon: 'bonds', label: 'Sell bonds', tip: 'Borrow through a banking house' },
   { id: 'repay', icon: 'repay', label: 'Pay off bonds', tip: 'Call in bonds before they fall due' },
 ];

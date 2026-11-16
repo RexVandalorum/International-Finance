@@ -34,12 +34,12 @@ describe('a stock split', () => {
     expect(c.shares).toBe(before.shares * 2);
     expect(g.holdings[ROAD]).toBe(before.mine * 2);
     for (const [who, n] of Object.entries(before.stakes)) expect(c.stakes[who]).toBe(n * 2);
-    expect(c.price).toBeGreaterThan(75);
-    expect(c.price).toBeLessThan(80);
+    // The price halves on the day; the new buyers come in over the months after.
+    expect(c.price).toBe(75);
+    expect(c.splitBuzz).toBeGreaterThan(0);
     expect(c.dividend).toBe(3);
     expect(Math.max(...c.priceHistory)).toBe(75);
-    expect(railNetWorth(g)).toBeGreaterThan(before.worth);
-    expect(railNetWorth(g)).toBeLessThan(before.worth * 1.05);
+    expect(Math.abs(railNetWorth(g) / before.worth - 1)).toBeLessThan(0.01);
   });
 
   it('is a motion at the annual meeting, refused while the shares are cheap', () => {

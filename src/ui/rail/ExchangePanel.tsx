@@ -1,4 +1,5 @@
 import { Fragment, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { buyInPrice, coverProblem, SHORT_MARGIN, shortable, shortEquity, shortProblem, shortValue } from '../../sim/rail/street';
 import { assetFill, assetIncome, assetProblem, exchangeOf, exchangeWorth, defaulted, fundamentals, GROUPS, INSTRUMENTS, listed, lotWords, quote, weekly, type Exchange, type Fundamentals, type Instrument } from '../../sim/rail/exchange';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars, formatDollarsCompact } from '../format';
@@ -186,7 +187,7 @@ export function ExchangePanel({ game, act }: { game: RailGameState; act: (a: Rai
           </thead>
           <tbody>
             {GROUPS.map((g) => {
-              const items = INSTRUMENTS.filter((i) => g.has(i) && (listed(game, i) || (x.held[i.id] ?? 0) > 0));
+              const items = INSTRUMENTS.filter((i) => g.has(i) && (listed(game, i) || (x.held[i.id] ?? 0) > 0 || !!x.short?.[i.id]));
               if (!items.length) return null;
               const shut = folded.includes(g.id);
               const mine = items.filter((i) => (x.held[i.id] ?? 0) > 0).length;
@@ -201,7 +202,7 @@ export function ExchangePanel({ game, act }: { game: RailGameState; act: (a: Rai
                   return (
                     <Fragment key={i.id}>
                       <tr className={`${isOpen ? 'open' : ''}${c.lots > 0 ? ' held' : ''}`}>
-                        <th scope="row"><button className="name" aria-expanded={isOpen} onClick={() => { setOpen(isOpen ? null : i.id); setLots(1); }}>{i.short}</button></th>
+                        <th scope="row"><button className="name" aria-expanded={isOpen} onClick={() => { setOpen(isOpen ? null : i.id); setLots(1); }}>{i.short}</button>{x.short?.[i.id] ? <span className="short-tag" data-tip={`You are short ${x.short[i.id]!.lots} ${x.short[i.id]!.lots === 1 ? 'lot' : 'lots'}`}>short {x.short[i.id]!.lots}</span> : null}</th>
                         {view.cols.map((id) => <td key={id} className={`${id === 'chart' ? '' : 'num'} ${col(id).cls?.(c) ?? ''}`}>{col(id).show(c)}</td>)}
                         <td className="trade"><TradeButtons game={game} act={act} i={i} lot={lot} /></td>
                       </tr>
@@ -230,6 +231,35 @@ function loadFolded(): string[] {
   } catch {
     return [];
   }
+}
+
+/** Selling short and buying back, under the ordinary buttons. */
+function ShortDesk({ game, act, i, n }: { game: RailGameState; act: (a: RailAction) => void; i: Instrument; n: number }) {
+  const x = exchangeOf(game);
+  const p = x.short?.[i.id];
+  const why = shortProblem(game, i.id, n);
+  const brings = assetFill(game, i.id, -n) * n * i.lot;
+  const op = x.op?.id === i.id ? x.op : undefined;
+  const gain = p ? shortEquity(x, i.id) - p.deposit : 0;
+  return (
+    <div className="short-desk">
+      <div className="small"><strong>Selling short<Help topic="shortSelling" /></strong></div>
+      {p && (
+        <div className="small">
+          You are short {p.lots.toLocaleString('en-US')} {p.lots === 1 ? 'lot' : 'lots'}, sold for {formatDollars(p.proceeds)}. To buy them back today would cost {formatDollars(shortValue(x, i.id))}:{' '}
+          {Math.abs(gain) < 1 ? <span>about even</span> : <span className={gain < 0 ? 'down' : 'up'}>{gain < 0 ? 'a loss' : 'a gain'} of {formatDollars(Math.abs(gain))}</span>}.
+          {' '}Your broker holds {formatDollars(p.deposit)} of yours, and buys you in if the price reaches {quote(i, buyInPrice(x, i.id))}.
+        </div>
+      )}
+      {op && <div className="small down">{op.kind === 'raid' ? 'A bear party is at work in it.' : 'Somebody is cornering it.'}</div>}
+      <div className="desk-row">
+        <button className="secondary" disabled={!!why} title={why ?? undefined} onClick={() => act({ type: 'sellShort', id: i.id, lots: n })}>Sell {n} short, putting up {formatDollars(brings * SHORT_MARGIN)}</button>
+        {p && <button className="secondary" disabled={!!coverProblem(game, i.id, Math.min(n, p.lots))} onClick={() => act({ type: 'coverShort', id: i.id, lots: Math.min(n, p.lots) })}>Buy in {Math.min(n, p.lots)} for {formatDollars(assetFill(game, i.id, Math.min(n, p.lots)) * Math.min(n, p.lots) * i.lot)}</button>}
+        {p && <button className="secondary" onClick={() => act({ type: 'coverShort', id: i.id, lots: p.lots })}>Buy in all {p.lots}</button>}
+      </div>
+      {why && !p && <div className="quiet small">{why}</div>}
+    </div>
+  );
 }
 
 /** Buy, sell, and sell all, as on the share list. */
@@ -337,6 +367,7 @@ function Desk({ game, act, i, lots, setLots }: { game: RailGameState; act: (a: R
         <button className="secondary" disabled={mine === 0 || !!assetProblem(game, i.id, -mine)} onClick={() => act({ type: 'tradeAsset', id: i.id, lots: -mine })}>Sell all{mine > 0 ? ` ${mine} for ${formatDollars(assetFill(game, i.id, -mine) * mine * i.lot)}` : ''}</button>
       </div>
       {buyWhy && sellWhy && <div className="quiet small">{buyWhy}</div>}
+      {shortable(i) && <ShortDesk game={game} act={act} i={i} n={n} />}
       {listed(game, i) && <OrderForm game={game} act={act} market="exchange" asset={i.id} />}
     </>
   );

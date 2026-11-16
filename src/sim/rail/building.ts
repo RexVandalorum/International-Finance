@@ -40,7 +40,7 @@ export const CONSTRUCTION_BOND_SHARE = 0.8;
 /** Bankers keep this share of a bond issue as their commission. */
 export const BOND_COMMISSION = 0.02;
 /** Most new stock a company can sell at once, as a share of what it has. */
-export const MAX_STOCK_ISSUE = 0.25;
+export const MAX_STOCK_ISSUE = 0.5;
 /** The smallest company you can charter. */
 export const MIN_FOUNDING_CAPITAL = 100_000;
 /** Reorganised floating debt becomes bonds at this rate. */
@@ -172,7 +172,7 @@ export function termsProblem(t: ContractTerms): string | null {
   return null;
 }
 
-export const DEFAULT_SPEC: BuildSpec = { contractor: 'local', payment: 'cash', double: false, rail: 'iron', quality: 'standard', towns: false, stops: 'direct' };
+export const DEFAULT_SPEC: BuildSpec = { contractor: 'local', payment: 'cash', double: false, rail: 'iron', quality: 'standard', towns: false, stops: 'villages' };
 
 /** Where a line stops, reading old saves that only said "through the towns". */
 export function stopLevel(spec: BuildSpec | undefined): StopLevel {

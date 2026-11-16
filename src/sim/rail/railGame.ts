@@ -6,11 +6,12 @@ import { socialMonth } from './social';
 import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATES, type Sandbox } from './sandbox';
 import { backersCapital, backgroundMonth, BACKGROUNDS, buyOut, buyOutProblem, tradeEdge, type Backers } from './backgrounds';
 import { cycleMonth, grainTrade, type Cycle } from './cycle';
-import { boardOpen, callBoards, closeMeetings, electBoard, voteProblem, openMeetings, delegateBoard, inDisgrace, motionDone, motionProblem, putMotion, runSlate, seatDirectors, slateProblem, type Motion } from './board';
+import { adjournBoard, boardOpen, callBoards, closeMeetings, electBoard, voteProblem, openMeetings, delegateBoard, inDisgrace, motionDone, motionProblem, putMotion, runSlate, seatDirectors, slateProblem, type Motion } from './board';
 import { loanMonth, loanProblem, repayLoan, takeLoan } from './loans';
 import { difficultyOf, type Difficulty } from './difficulty';
 import { milestoneNews } from './ending';
 import { spinOff, spinOffProblem } from './spinoff';
+import { coverProblem as shortCoverProblem, coverShort, sellShort, shortProblem, streetMonth } from './street';
 import { buyIn, buyInProblem, MAX_RESERVE, reservedShares, resaleProblem, resell } from './treasuryStock';
 import { flee, fleeProblem, buyItem, charityProblem, giveCharity, itemProblem, marryProblem, propose, MOVE_COST, personalMonth, possessionsValue, sellItem, type ItemId, type Match, type Personal } from './personal';
 import { applyPlayer, type NewGameOptions, type PlayerProfile } from './player';
@@ -260,6 +261,10 @@ export interface CompanyState {
   shares: number;
   /** The road's own shares, bought back and held in its treasury: no vote, no dividend. */
   treasuryStock?: number;
+  /** Shares each original share has become through splits: 2 after one two-for-one, 4 after two. */
+  split?: number;
+  /** The extra demand a split draws in: new small buyers, coming in over some months and then done. */
+  splitBuzz?: number;
   price: number;
   priceHistory: number[];
   /** Current dividend rate, dollars a share a year. */
@@ -579,6 +584,7 @@ export type RailAction =
   | { type: 'story'; story: Story; target?: string }
   | { type: 'coverShortfall'; items?: ItemId[]; shares?: Record<string, number> }
   | { type: 'boardDelegate'; railroad: string }
+  | { type: 'adjournMeeting'; railroad: string }
   | { type: 'callVote'; railroad: string }
   | { type: 'flee' }
   | { type: 'spinOff'; railroad: string; pairs: string[]; shares: number; name: string }
@@ -602,6 +608,8 @@ export type RailAction =
   | { type: 'shellAllot'; share: number }
   | { type: 'shellSell'; railroad: string; shares: number }
   | { type: 'tradeAsset'; id: string; lots: number }
+  | { type: 'sellShort'; id: string; lots: number }
+  | { type: 'coverShort'; id: string; lots: number }
   /** The commodity pits trade up to this week of the month (0 to 3). */
   | { type: 'exchangeWeek'; week: number }
   | { type: 'placeOrder'; order: Omit<StandingOrder, 'id' | 'placed' | 'mark' | 'armed'> }
@@ -689,7 +697,9 @@ export function fairPrice(company: CompanyState, market: number): number {
   const eps = earningsPerShare(company);
   // A share that pays nothing is worth less to the men who buy for income, whatever it earns.
   const passed = company.dividend <= 0 && company.accounts.length > 0 && !company.founded ? NO_DIVIDEND_DISCOUNT : 1;
-  const fair = Math.max(3, (Math.max(eps, 0) / EARNINGS_YIELD + SPECULATIVE_PREMIUM) * market * passed);
+  // The speculators' premium is on the original share: a split divides it like everything else.
+  const premium = SPECULATIVE_PREMIUM / (company.split ?? 1);
+  const fair = Math.max(3, (Math.max(eps, 0) / EARNINGS_YIELD + premium) * market * passed * (1 + (company.splitBuzz ?? 0)));
   // A new company with little traffic yet trades on what it owns.
   return company.founded ? Math.max(fair, bookValue(company) * 0.8 * market) : fair;
 }
@@ -706,7 +716,7 @@ export function floatingDebt(company: CompanyState): number {
 
 /** Floating debt beyond which the company goes to a receiver. */
 export function receivershipLimit(company: CompanyState): number {
-  return RECEIVERSHIP_LIMIT * (company.bonds + company.shares * PAR);
+  return RECEIVERSHIP_LIMIT * (company.bonds + (company.shares * PAR) / (company.split ?? 1));
 }
 
 /** Construction still to pay for on a company's lines. */
@@ -927,7 +937,7 @@ function closeHalf(state: RailGameState, news: RailNews[]): void {
     const c = state.companies[rr.id]!;
     const t = trailing(c.results, 6);
     const eps = (t.net / c.shares) * cookFactor(c);
-    let dividend = c.receivership > 0 ? 0 : c.controller === PLAYER && c.parRate !== undefined ? Math.round(PAR * c.parRate * 50) / 100 : Math.max(0, Math.floor(eps * c.payout * 2) / 2);
+    let dividend = c.receivership > 0 ? 0 : c.controller === PLAYER && c.parRate !== undefined ? Math.round(((PAR * c.parRate) / (c.split ?? 1)) * 50) / 100 : Math.max(0, Math.floor(eps * c.payout * 2) / 2);
     // A careful board pays only what it has in the bank. You may borrow to pay.
     if (c.controller !== PLAYER) {
       dividend = Math.min(dividend, Math.max(0, Math.floor((c.treasury / c.shares) * 2) / 2));
@@ -962,14 +972,30 @@ function boomed(boost: Partial<Record<RevenueSource, number>>, lift: number): Pa
   return out;
 }
 
+/** How much of a split's extra demand is still to come each month. */
+export const SPLIT_BUZZ_FADE = 0.7;
+
+/** Below this share of the stock in the public's hands there is no market in it to speak of. */
+export const CLOSE_HELD = 0.05;
+
+/** A road whose stock is nearly all held by you is quoted at what it earns: there is no one left to bid it up or offer it down. */
+export function closelyHeld(state: RailGameState, id: string): boolean {
+  const c = state.companies[id];
+  return !!c && c.shares > 0 && publicShares(state, id) / c.shares < CLOSE_HELD && (state.holdings[id] ?? 0) > 0;
+}
+
 function movePrices(state: RailGameState, rng: Rng): void {
   // Weeks already traded on the exchange this month have done part of the month's moving.
   const weeks = state.exchange?.week ?? 0;
   const pull = 0.25 - RAIL_WEEK_PULL * weeks;
   const noise = 0.025 * Math.sqrt(1 - 0.25 * weeks);
-  for (const c of Object.values(state.companies)) {
+  for (const [id, c] of Object.entries(state.companies)) {
+    // The buyers a split brought in have mostly bought within half a year.
+    if (c.splitBuzz) c.splitBuzz = c.splitBuzz < 0.005 ? undefined : c.splitBuzz * SPLIT_BUZZ_FADE;
+    if (c.splitBuzz === undefined) delete c.splitBuzz;
     const fair = fairPrice(c, state.market);
-    const next = c.price + pull * (fair - c.price) + c.price * noise * (state.sandbox?.volatility ?? 1) * rng.gaussian();
+    const shake = c.price * noise * (state.sandbox?.volatility ?? 1) * rng.gaussian();
+    const next = closelyHeld(state, id) ? fair : c.price + pull * (fair - c.price) + shake;
     c.price = Math.max(2, Math.round(next * 8) / 8);
     c.priceHistory.push(c.price);
     if (c.priceHistory.length > HISTORY) c.priceHistory.splice(0, c.priceHistory.length - HISTORY);
@@ -1855,6 +1881,18 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       cancelOrder(next, action.id);
       return next;
     }
+    case 'sellShort': {
+      if (shortProblem(state, action.id, action.lots)) return state;
+      const next = structuredClone(state);
+      sellShort(next, action.id, action.lots, next.news);
+      return next;
+    }
+    case 'coverShort': {
+      if (state.finished || shortCoverProblem(state, action.id, action.lots)) return state;
+      const next = structuredClone(state);
+      coverShort(next, action.id, action.lots, next.news);
+      return next;
+    }
     case 'tradeAsset': {
       if (state.finished || assetProblem(state, action.id, action.lots)) return state;
       const next = structuredClone(state);
@@ -2065,6 +2103,12 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
       electBoard(next, action.railroad, next.news);
       return next;
     }
+    case 'adjournMeeting': {
+      if (!boardOpen(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      adjournBoard(next, action.railroad, next.news);
+      return next;
+    }
     case 'boardDelegate': {
       if (!boardOpen(state, action.railroad) || motionDone(state, action.railroad, 'delegated')) return state;
       const next = structuredClone(state);
@@ -2174,6 +2218,7 @@ function endTurn(state: RailGameState): RailGameState {
   defendLines(next, scenario0, news, baronBuys);
   movePrices(next, rng);
   exchangeMonth(next, news);
+  streetMonth(next, news);
   runOrders(next, news);
   lapseOrders(next, news);
   brokerMonth(next, news, () => rng.next());

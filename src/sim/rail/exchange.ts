@@ -1,5 +1,5 @@
 import { harvestPriceFactor } from './economy';
-import { fairPrice, recordDeal, type RailGameState, type RailNews } from './railGame';
+import { closelyHeld, fairPrice, recordDeal, type RailGameState, type RailNews } from './railGame';
 
 // The wider market: what a man on Wall Street could buy besides railroad
 // shares. Government bonds, the stocks of the telegraph, express, steamship,
@@ -132,6 +132,12 @@ export interface Exchange {
   cost: Record<string, number>;
   /** Weeks of this month the commodity pits have already traded. */
   week?: number;
+  /** What you have sold short, by instrument. */
+  short?: Record<string, { lots: number; proceeds: number; deposit: number }>;
+  /** A baron's bear raid or corner now running. */
+  op?: { baron: string; id: string; kind: 'raid' | 'corner'; left: number; push: number };
+  /** Months of quiet before another operation may begin. */
+  opRest?: number;
 }
 
 /** Weeks in a month, for the commodity pits. */
@@ -207,6 +213,11 @@ export function exchangeWorth(state: RailGameState): number {
     const i = instrument(id);
     if (i) worth += lots * i.lot * (x.prices[id] ?? 0);
   }
+  // A short sale counts for the money held against it, less what buying it back would cost.
+  for (const [id, p] of Object.entries(x.short ?? {})) {
+    const i = instrument(id);
+    if (i) worth += p.deposit + p.proceeds - p.lots * i.lot * (x.prices[id] ?? 0);
+  }
   return worth;
 }
 
@@ -225,6 +236,7 @@ export function assetProblem(state: RailGameState, id: string, lots: number): st
   if (!Number.isInteger(lots) || lots === 0) return 'Name a number of lots.';
   if (lots > 0 && !listed(state, i)) return 'Not yet issued.';
   const x = exchangeOf(state);
+  if (lots > 0 && x.short?.[id]) return 'You are short of it: buy in your short first.';
   if (lots < 0 && (x.held[id] ?? 0) < -lots) return 'You do not hold so many.';
   if (Math.abs(lots) > i.depth * 20) return 'The market will not take so much at once.';
   if (lots > 0 && state.cash < assetFill(state, id, lots) * lots * i.lot) return 'You do not have the cash.';
@@ -297,7 +309,7 @@ export function exchangeWeek(state: RailGameState, week: number): void {
     for (const i of INSTRUMENTS) if (weekly(i)) x.prices[i.id] = weekStep(state, x, i, w);
     // Railroad shares trade through the month too; the month's close still sets the chart.
     for (const [id, c] of Object.entries(state.companies)) {
-      const p = c.price + RAIL_WEEK_PULL * (fairPrice(c, state.market) - c.price) + c.price * 0.0125 * (state.sandbox?.volatility ?? 1) * chance(state, `rr-${id}`, w + 1);
+      const p = closelyHeld(state, id) ? fairPrice(c, state.market) : c.price + RAIL_WEEK_PULL * (fairPrice(c, state.market) - c.price) + c.price * 0.0125 * (state.sandbox?.volatility ?? 1) * chance(state, `rr-${id}`, w + 1);
       c.price = Math.max(2, Math.round(p * 8) / 8);
     }
   }

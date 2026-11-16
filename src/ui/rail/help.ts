@@ -117,6 +117,11 @@ export const HELP = {
     title: 'Running the line',
     game: 'Set the road\'s rates, dividend and spending on upkeep. Higher rates earn more per ton but drive traffic to rivals and to the canals.',
   },
+  shortSelling: {
+    title: 'Selling Short',
+    game: 'Sell what you do not own, borrowed through your broker, and buy it back later. If the price has fallen you keep the difference; if it has risen you pay it. The broker holds what the sale brings and half as much again of your own money, charges 6% a year for the loan of the paper, and has you pay the dividends on it. Should the price run so far that your money no longer covers a quarter of the cost of buying back, he buys you in at once. A corner is run to do exactly that to the shorts.',
+    history: 'Daniel Drew, the great bear of the Street, is credited with the rhyme: he that sells what isn\'t his\'n must buy it back or go to prison. Vanderbilt twice cornered the Harlem against the men who sold it short, in 1863 and 1864, and made them settle at his price.',
+  },
   treasuryStock: {
     title: 'Treasury Stock',
     game: 'A road with cash to spare can buy its own shares back from the public, at a little over the market. Shares in its treasury are no longer outstanding: they have no vote at the annual meeting and draw no dividend, so every share left counts for a little more. The road can sell them again later through the brokers, more quietly and cheaply than a new issue. Shares are bought in only out of the cash in hand, never on credit.',

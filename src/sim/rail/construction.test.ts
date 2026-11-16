@@ -31,7 +31,7 @@ describe('contractors and construction choices', () => {
     expect(survey(network, 'cleveland', 'columbus', spec({ double: true }))!.cost).toBeGreaterThan(base.cost * 1.5);
     expect(survey(network, 'cleveland', 'columbus', spec({ quality: 'cheap' }))!.cost).toBeCloseTo(base.cost * QUALITY.cheap.cost, -4);
     expect(survey(network, 'cleveland', 'columbus', spec({ payment: 'stock' }))!.cost).toBeCloseTo(base.cost * PAYMENT_PREMIUM.stock, -4);
-    const direct = survey(network, 'albany', 'syracuse')!;
+    const direct = survey(network, 'albany', 'syracuse', spec({ stops: 'direct' }))!;
     const towns = survey(network, 'albany', 'syracuse', spec({ stops: 'villages' }))!;
     expect(towns.towns.stops.length).toBeGreaterThan(0);
     expect(towns.miles).toBeGreaterThan(direct.miles);
