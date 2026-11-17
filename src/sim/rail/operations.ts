@@ -206,6 +206,8 @@ export interface OperateInput {
   range?: Record<string, number>;
   /** Dollars a month each railroad spends on new plant above ordinary renewals, or saves by making do. */
   renewal?: Record<string, number>;
+  /** What each city sends and buys against the opening, from its people and their trade. By the old even rates when missing. */
+  growth?: Record<string, number>;
 }
 
 /** One month of operations across the whole network. */
