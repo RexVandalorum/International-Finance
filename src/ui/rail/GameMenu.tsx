@@ -1,4 +1,3 @@
-import { difficultyOf } from '../../sim/rail/difficulty';
 import { useEffect, useRef, useState } from 'react';
 import { ThemeOptions } from './Options';
 import type { Network } from '../../sim/rail/network';
@@ -121,7 +120,6 @@ export function GameMenu({ game, onNew, onLoad, onBiographies, onPictures, onMai
           <button role="menuitem" onClick={() => { close(); onPictures(); }}>Event pictures…</button>
           <button role="menuitem" onClick={() => open('options')}>Options…</button>
           <button role="menuitem" onClick={() => { close(); onMain(); }}>Main menu</button>
-          <p className="game-menu-note small quiet">Playing as {difficultyOf(game).label}. {difficultyOf(game).blurb}</p>
         </div>
       </details>
       {panel && (
