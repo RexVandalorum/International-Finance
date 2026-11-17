@@ -4,6 +4,7 @@ import { citiesServed, routeMiles, type Network } from '../../sim/rail/network';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { facilitiesOf, siteProblem, WORK_KINDS, WORKS, workCost, worksGain, workProblem } from '../../sim/rail/works';
+import { worksBudgetNote } from './WorksAsk';
 import { formatDollars, formatDollarsCompact } from '../format';
 import { payMix, SHELL_MARKUPS, type ContractTerms } from '../../sim/rail/building';
 import { shellActive } from '../../sim/rail/shell';
@@ -207,12 +208,29 @@ function WorksDesk({ network, game, railroad, act, markup, city, setCity }: { ne
   const served = citiesServed(rr).sort((a, b) => network.cities.get(b)!.population - network.cities.get(a)!.population);
   const here = served.includes(city) ? city : '';
   const under = (game.works ?? []).filter((w) => w.railroad === railroad);
+  const asks = (game.worksAsks ?? []).filter((a) => a.railroad === railroad);
   const built = facilitiesOf(game, railroad);
   const name = (id: string) => network.cities.get(id)!.name;
   if (served.length === 0) return <p className="quiet small">Lay some track first: works go in the cities the road reaches.</p>;
   return (
     <div className="works">
-      <p className="quiet small">Build in the cities the road reaches. Click one on the map, or pick it here. A work does most for a road where that city is a big share of its business, and the builders are paid from the treasury as they go.</p>
+      <h3>The Engineers' Budget</h3>
+      <p className="quiet small">{worksBudgetNote(game, railroad)} Set the budget under the chief engineer on the road's Management tab.</p>
+      {asks.length > 0 && (
+        <ul className="plain works-asks">
+          {asks.map((a) => (
+            <li key={`${a.city}:${a.kind}`}>
+              <div><strong>{WORKS[a.kind].label} at {name(a.city)}</strong> <span className="quiet small">asked for, {formatDollars(a.cost)}{a.gain > 0 ? `, worth about ${formatDollars(Math.round(a.gain / 1000) * 1000)} a year` : ''}</span></div>
+              <div className="pool-actions">
+                <IconButton icon="build" label={`Fund the ${WORKS[a.kind].label.toLowerCase()}`} text="Fund it" onClick={() => act({ type: 'fundWork', railroad, city: a.city, kind: a.kind })} />
+                <button className="link small" onClick={() => act({ type: 'deferWork', railroad, city: a.city, kind: a.kind })}>Put it off a year</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <h3>Build It Yourself</h3>
+      <p className="quiet small">Build in the cities the road reaches. Click one on the map, or pick it here. A work does most for a road where that city is a big share of its business, and the builders are paid from the treasury as they go. Yards and cottages do the same good in any city.</p>
       <div className="city-chips" role="group" aria-label="Cities on the road">
         {served.map((id) => (
           <button key={id} className={`chip${id === here ? ' active' : ''}`} aria-pressed={id === here} onClick={() => setCity(id)}>
@@ -251,7 +269,7 @@ function WorksDesk({ network, game, railroad, act, markup, city, setCity }: { ne
             {under.map((w) => (
               <li key={w.id}>
                 <div className="project-head">
-                  <span>{WORKS[w.kind].label} at {name(w.city)}</span>
+                  <span>{WORKS[w.kind].label} at {name(w.city)}{w.auto && <span className="quiet small"> · the engineers' order</span>}</span>
                   <IconButton icon="halt" className="halt-btn" text="Halt work" label="Halt work" tip="Halt work; what is spent is lost" onClick={() => act({ type: 'cancelWork', id: w.id })} />
                 </div>
                 <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((w.spent / w.cost) * 100)}>

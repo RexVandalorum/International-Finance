@@ -2,16 +2,14 @@ import { bondLedger } from './banks';
 import { PLAYER } from './control';
 import type { Executive, Post } from './executives';
 import { quashCost } from './legal';
-import { citiesServed } from './network';
 import { densityKey, SINGLE_CAPACITY } from './operations';
 import { plantOf, upgradeProblem, upgradeQuote, worldOf, type RailGameState, type RailNews } from './railGame';
 import { asBudget, frontier, generationAt, RAIL_HEADROOM } from './technology';
-import { WORK_KINDS, WORKS, workCost, worksGain, workProblem } from './works';
 import { cur } from './money';
 
 // Good officers write to you. A capable chief engineer points out the stretch
-// of single track the trains queue for; a capable superintendent the city
-// where a yard or an elevator would pay; a treasurer the dear bonds that
+// of single track the trains queue for; a capable superintendent the engines
+// the builders sell that his road lacks; a treasurer the dear bonds that
 // could be called in; counsel the warrant that a judge could quash. A
 // mediocre officer keeps his head down and says nothing.
 
@@ -78,24 +76,8 @@ function superintendentAdvice(state: RailGameState, id: string, e: Executive): A
   if (asBudget(c.equipment) <= 1 && tech.engines < best0 - 0.8) {
     return [{ key: `${id}:engines`, tab: 'railroads', text: `${e.name}, superintendent of the ${rr.short}, writes that the road's ${generationAt('engines', tech.engines).name.toLowerCase()} cannot keep up with the ${generationAt('engines', best0).name.toLowerCase()} the builders now sell. Shippers are noticing, and so are the men. He asks for money to buy new.` }];
   }
-  let best: { city: string; kind: (typeof WORK_KINDS)[number]; gain: number; cost: number } | null = null;
-  for (const city of citiesServed(rr)) {
-    for (const kind of WORK_KINDS) {
-      if (workProblem(state, id, city, kind)) continue;
-      const gain = worksGain(state, id, city, kind);
-      const cost = workCost(state, id, city, kind);
-      // Worth it when it pays back well inside the usual term.
-      if (gain * WORKS[kind].payback < cost * 0.95) continue;
-      if (!best || gain > best.gain) best = { city, kind, gain, cost };
-    }
-  }
-  if (!best) return [];
-  const where = network.cities.get(best.city)?.name ?? best.city;
-  return [{
-    key: `${id}:work:${best.city}:${best.kind}`,
-    tab: 'construction',
-    text: `${e.name}, superintendent of the ${rr.short}, recommends ${WORKS[best.kind].label.toLowerCase()} at ${where}. He reckons it would bring in or save about ${money(best.gain)} a year, for about ${money(best.cost)}.`,
-  }];
+  // Works along the line are the chief engineer's now: he builds them on his budget and asks for the rest.
+  return [];
 }
 
 function treasurerAdvice(state: RailGameState, id: string, e: Executive): Advice[] {
