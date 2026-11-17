@@ -1425,3 +1425,28 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .title-menu > .primary { grid-column: 1 / -1; }
 .title-menu > .secondary { margin-top: 0; padding: 8px 10px; }
 .title-menu > .secondary:last-child:nth-child(even) { grid-column: 1 / -1; }
+
+/* Choosing a baron: the whole window fits the screen, and only the list of barons (or a long sheet) scrolls. */
+.new-game.fit { display: flex; flex-direction: column; overflow: hidden; max-height: calc(100dvh - 24px); padding: 14px 20px; }
+.new-game.fit > * { flex: none; }
+.new-game.fit h2 { margin: 0; }
+.new-game.fit > p { margin: 2px 0 0; }
+.new-game.fit .segmented { margin: 6px 0 0; }
+.new-game.fit .baron-picker { flex: 1 1 auto; min-height: 0; margin: 8px 0 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+.new-game.fit .baron-list { max-height: none; min-height: 0; overflow-y: auto; align-content: start; overscroll-behavior: contain; }
+.new-game.fit .baron-row { padding: 3px 6px; }
+.new-game.fit .baron-sheet { min-height: 0; overflow-y: auto; padding-right: 4px; overscroll-behavior: contain; }
+.new-game.fit .baron-sheet p { margin: 4px 0; }
+.new-game.fit .baron-sheet h3 { margin: 0 0 2px; }
+.new-game.fit .baron-photo { width: 84px; height: 100px; }
+.new-game.fit .baron-stats { margin: 6px 0; }
+.new-game.fit .baron-stats > div { padding: 2px 8px; }
+.new-game.fit .baron-traits li { margin: 2px 0; }
+.new-game.fit .difficulty { margin-top: 8px; gap: 4px; }
+.new-game.fit .difficulty .segmented { margin: 0; }
+.new-game.fit .modal-actions { margin-top: 8px; }
+@media (max-width: 600px) { .new-game.fit .baron-picker { grid-template-rows: minmax(90px, 32%) minmax(0, 1fr); } .new-game.fit .baron-list { max-height: none; } }
+.new-game.fit > .segmented { align-self: flex-start; }
+.new-game.fit .baron-sheet-head .portrait { width: 84px; height: auto; }
+.new-game.fit .difficulty p { font-size: 0.8rem; }
+@media (max-height: 760px) { .new-game.fit .baron-sheet-head .portrait, .new-game.fit .baron-photo { width: 70px; height: auto; } .new-game.fit .modal-actions .primary, .new-game.fit .modal-actions .secondary { padding-top: 6px; padding-bottom: 6px; } }

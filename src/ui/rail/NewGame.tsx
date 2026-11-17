@@ -99,7 +99,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
   const chosen = barons.find((b) => b.id === pick);
   return (
     <div className="modal-back" role="presentation">
-      <div className="modal new-game" role="dialog" aria-modal="true" aria-labelledby="new-game-title">
+      <div className={`modal new-game${mode === 'baron' ? ' fit' : ''}`} role="dialog" aria-modal="true" aria-labelledby="new-game-title">
         <h2 id="new-game-title">{scenario.name}</h2>
         <p className="quiet small">{scenario.startYear} to {scenario.endYear}. Who are you?</p>
         <div className="segmented" role="tablist">
