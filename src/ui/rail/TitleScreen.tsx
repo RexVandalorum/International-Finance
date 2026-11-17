@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { buildNetwork, routeMiles } from '../../sim/rail/network';
 import type { NewGameOptions } from '../../sim/rail/player';
 import { drawRoads, enterScenario, MONTH_NAMES, type RailGameState } from '../../sim/rail/railGame';
-import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATE_ORDER, CLIMATES, LATE_STARTS, SANDBOX_FUNDS, VOLATILITIES, type Climate, type SandboxOptions } from '../../sim/rail/sandbox';
+import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATE_ORDER, CLIMATES, GROWTHS, LATE_STARTS, SANDBOX_FUNDS, VOLATILITIES, type Climate, type SandboxOptions } from '../../sim/rail/sandbox';
 import type { RailScenario } from '../../sim/rail/types';
 import { formatDollars } from '../format';
 import { loadSaves } from './GameMenu';
@@ -124,6 +124,11 @@ function SandboxSetup({ scenarios, scenarioId, setScenarioId, rules, setRules, h
       <label className="desk-row"><span>The market</span>
         <select value={rules.volatility ?? 1} onChange={(e) => set({ volatility: Number(e.target.value) })}>
           {VOLATILITIES.map((v) => <option key={v.value} value={v.value}>{v.label}{v.value === 1 ? ': prices move as they did' : `: prices move ${v.value < 1 ? 'half' : `${v.value} times`} as hard`}</option>)}
+        </select>
+      </label>
+      <label className="desk-row"><span>City growth</span>
+        <select value={rules.growth ?? 'historic'} onChange={(e) => set({ growth: e.target.value === 'random' ? 'random' : undefined })}>
+          {GROWTHS.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
         </select>
       </label>
       <label className="desk-row"><span>Starting money</span>

@@ -74,4 +74,8 @@ export const BRITISH_HELP: Partial<Record<HelpTopic, Partial<HelpEntry>>> = {
   spending: { history: 'The new rich bought estates, built churches and endowed schools. Peto paid for chapels; Hudson bought Newby Park and Londesborough, and sat in the House.' },
   construction_rivals: { history: 'Rival schemes were laid out to block each other: a company promoted a line through a rival\'s district to sell it, or to stop it being built.' },
   sandbox: { history: 'The sandbox plays on the American map for now.' },
+  cityGrowth: {
+    game: 'Every town grows by its own births, by the Irish who cross to Liverpool and the Clyde, and by country people coming to the mill towns and the ports. The traffic a town sends and buys grows with its people, and a little faster as trade per head rises. The towns keep to their census figures on average, with the famine years of 1847 to 1849 bringing the Irish over in hundreds of thousands. Railways draw people: a town gains newcomers for each line more than it had when the game opened, a town the railway reaches for the first time booms, and one no line serves grows slowly. Every January the Gazette reports the year\'s crossings and the fastest-growing towns.',
+    history: 'Between 1841 and 1851 Liverpool grew from 286,000 to 376,000 and Bradford by half again; Birkenhead tripled, and Crewe, a village of 800 when the Grand Junction chose it for its works, had 4,600 people ten years later. Bath, Norwich and the cathedral towns hardly grew at all.',
+  },
 };
