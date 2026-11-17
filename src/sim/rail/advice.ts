@@ -4,7 +4,8 @@ import type { Executive, Post } from './executives';
 import { quashCost } from './legal';
 import { citiesServed } from './network';
 import { densityKey, SINGLE_CAPACITY } from './operations';
-import { upgradeProblem, upgradeQuote, worldOf, type RailGameState, type RailNews } from './railGame';
+import { plantOf, upgradeProblem, upgradeQuote, worldOf, type RailGameState, type RailNews } from './railGame';
+import { asBudget, frontier, generationAt, RAIL_HEADROOM } from './technology';
 import { WORK_KINDS, WORKS, workCost, worksGain, workProblem } from './works';
 import { cur } from './money';
 
@@ -19,7 +20,7 @@ export const ADVICE_SKILL = 0.6;
 /** Months before an officer writes again, and before the same advice is repeated. */
 export const ADVICE_GAP = 4;
 export const ADVICE_REPEAT = 12;
-/** Tons and passengers a month over a stretch that make a second track worth having: most of what a single track carries. */
+/** Tons and passengers a month over a stretch that make a second track worth having: most of what a single track carries with the engines of 1865. */
 export const BUSY_DENSITY = 0.8 * SINGLE_CAPACITY;
 /** A bond issue at this rate or more is worth calling in when the treasury is flush. */
 export const DEAR_RATE = 0.07;
@@ -40,8 +41,10 @@ function engineerAdvice(state: RailGameState, id: string, e: Executive): Advice[
   const c = state.companies[id]!;
   const name = (x: string) => network.cities.get(x)?.name ?? x;
   const out: Advice[] = [];
+  const plant = plantOf(state, id);
+  const busyAt = BUSY_DENSITY * plant.capacity;
   const busy = rr.segments
-    .filter((s) => !s.double && (state.density[densityKey(id, s.from, s.to)] ?? 0) >= BUSY_DENSITY && !upgradeProblem(state, id, s.from, s.to, 'double'))
+    .filter((s) => !s.double && (state.density[densityKey(id, s.from, s.to)] ?? 0) >= busyAt && !upgradeProblem(state, id, s.from, s.to, 'double'))
     .sort((a, b) => (state.density[densityKey(id, b.from, b.to)] ?? 0) - (state.density[densityKey(id, a.from, a.to)] ?? 0));
   const s = busy[0];
   if (s) {
@@ -49,8 +52,15 @@ function engineerAdvice(state: RailGameState, id: string, e: Executive): Advice[
     out.push({
       key: `${id}:double:${s.from}-${s.to}`,
       tab: 'construction',
-      text: `${e.name}, chief engineer of the ${rr.short}, writes that ${Math.round(d / 1000).toLocaleString('en-US')} thousand tons and passengers a month now crowd the single track from ${name(s.from)} to ${name(s.to)}. ${d > SINGLE_CAPACITY ? 'Trains wait hours on the sidings, shippers are going elsewhere, and he fears a collision.' : 'Before long the trains will be waiting on the sidings.'} He recommends a second track, about ${money(upgradeQuote(state, id, s.from, s.to, 'double'))}.`,
+      text: `${e.name}, chief engineer of the ${rr.short}, writes that ${Math.round(d / 1000).toLocaleString('en-US')} thousand tons and passengers a month now crowd the single track from ${name(s.from)} to ${name(s.to)}. ${d > SINGLE_CAPACITY * plant.capacity ? 'Trains wait hours on the sidings, shippers are going elsewhere, and he fears a collision.' : 'Before long the trains will be waiting on the sidings.'} He recommends a second track, about ${money(upgradeQuote(state, id, s.from, s.to, 'double'))}.`,
     });
+  }
+  // Heavy engines on light iron: they must run slow and short until the line is relaid.
+  if (plant.tech.engines > plant.rails + RAIL_HEADROOM + 0.05) {
+    out.push({ key: `${id}:rails`, tab: 'construction', text: `${e.name}, chief engineer of the ${rr.short}, reports that the new engines are too heavy for the iron rails: they break them, and must be run light and slow. He asks that the busiest divisions be relaid with steel.` });
+  }
+  if (asBudget(c.facilities) <= 1 && plant.tech.shops < frontier('shops', state.year) - 0.8) {
+    out.push({ key: `${id}:shops`, tab: 'railroads', text: `${e.name}, chief engineer of the ${rr.short}, writes that the road still works with ${generationAt('shops', plant.tech.shops).name.toLowerCase()} while its rivals have ${generationAt('shops', frontier('shops', state.year)).name.toLowerCase()}. He asks for money for new shops and stations.` });
   }
   if (c.condition < 0.6 && c.maintenance !== 'improve') {
     out.push({ key: `${id}:condition`, tab: 'railroads', text: `${e.name}, chief engineer of the ${rr.short}, warns that the track and engines are down to ${Math.round(c.condition * 100)} out of 100. He asks for more money for maintenance before there is a wreck.` });
@@ -61,7 +71,13 @@ function engineerAdvice(state: RailGameState, id: string, e: Executive): Advice[
 function superintendentAdvice(state: RailGameState, id: string, e: Executive): Advice[] {
   const { network } = worldOf(state);
   const rr = network.railroads.get(id)!;
-  if (state.companies[id]!.results.length < 6) return [];
+  const c = state.companies[id]!;
+  if (c.results.length < 6) return [];
+  const tech = plantOf(state, id).tech;
+  const best0 = frontier('engines', state.year);
+  if (asBudget(c.equipment) <= 1 && tech.engines < best0 - 0.8) {
+    return [{ key: `${id}:engines`, tab: 'railroads', text: `${e.name}, superintendent of the ${rr.short}, writes that the road's ${generationAt('engines', tech.engines).name.toLowerCase()} cannot keep up with the ${generationAt('engines', best0).name.toLowerCase()} the builders now sell. Shippers are noticing, and so are the men. He asks for money to buy new.` }];
+  }
   let best: { city: string; kind: (typeof WORK_KINDS)[number]; gain: number; cost: number } | null = null;
   for (const city of citiesServed(rr)) {
     for (const kind of WORK_KINDS) {

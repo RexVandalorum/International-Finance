@@ -4,7 +4,7 @@ import { strikeFactor } from './works';
 import type { Rng } from '../rng';
 import { PLAYER } from './control';
 import { hash, wageLevel, wagePressure, wreckFactor } from './executives';
-import { worldOf, type RailGameState, type RailNews } from './railGame';
+import { plantOf, worldOf, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
 
 // The world outside the boardroom: the 1865–1880 timeline of panics, fires
@@ -301,7 +301,8 @@ export function strikeChance(state: RailGameState): number {
 
 /** Wrecks on worn track, and walkouts over cut wages. Mutates the state. */
 export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): void {
-  const { network } = worldOf(state);
+  const world = worldOf(state);
+  const { network } = world;
   for (const [id, c] of Object.entries(state.companies)) {
     const rr = network.railroads.get(id)!;
     if (c.strike && c.strike > 0) {
@@ -312,7 +313,7 @@ export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): voi
       news.push({ pop: 'strike', kind: 'event', text: `The men strike on your ${rr.short} over ${wageLevel(c) < -0.02 ? 'the wage cut' : 'the way they are worked'}. Trains are stopped all along the line.` });
     }
     // Too many trains on one track make for missed meets and head-on collisions.
-    if (rr.segments.length && rng.chance(COLLISION_CHANCE * overloadShare(state.density, rr) * wreckFactor(c))) {
+    if (rr.segments.length && rng.chance(COLLISION_CHANCE * overloadShare(state.density, rr, plantOf(state, id, world).capacity) * wreckFactor(c))) {
       const cost = Math.round((80_000 + rng.next() * 120_000) / 1000) * 1000;
       c.treasury -= cost;
       const load = (s: { from: string; to: string }) => state.density[densityKey(id, s.from, s.to)] ?? 0;

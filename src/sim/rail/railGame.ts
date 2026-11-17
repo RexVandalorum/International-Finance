@@ -63,6 +63,10 @@ import { cancelOrder, lapseOrders, orderProblem, placeOrder, runOrders, trimSell
 import { assetProblem, exchangeMonth, exchangeWeek, exchangeWorth, RAIL_WEEK_PULL, tradeAsset, type Exchange } from './exchange';
 import { cur, setCurrency } from './money';
 import { eraOf, isMania, setEra } from './era';
+import {
+  appealFactor, asBudget, behind, budgetCost, capacityFactor, dilapidation, engineRange, EQUIPMENT_PARTS, FACILITIES_PARTS, fuelFactor, newTech, newThisYear, PART_LABEL,
+  railFrontier, railRating, startingTech, stepPart, TECH_PARTS, type Budget, type Tech,
+} from './technology';
 
 // The railroad empire game loop: a month of operations on every line, then
 // half-yearly accounts and dividends, then share prices. Pure and
@@ -355,6 +359,12 @@ export interface CompanyState {
   upkeepLevel?: number;
   /** Safety budget against the usual, while a chief engineer sets it. */
   safetyLevel?: number;
+  /** The engines, cars and shops the road runs, rated 1 (the plant of 1830) to 5. Filled in at the first month when missing. */
+  tech?: Tech;
+  /** What the superintendent spends on engines and cars, 0 (patch up) to 3 (the latest). 1 when missing. */
+  equipment?: number;
+  /** What the chief engineer spends on shops, stations and yards, 0 to 3. 1 when missing. */
+  facilities?: number;
   /** Working conditions, -2 (slave driver) to 2 (hero of the working man). */
   conditions?: number;
   /** How the men feel about the road, 0 to 1. */
@@ -908,11 +918,67 @@ export const FORECLOSURE_CUT = 0.35;
 /** A road is in distress when its floating debt passes this share of what would break it. */
 export const DISTRESS = 0.6;
 
+/** A road's engines, cars and shops, and what they let it do. */
+export interface Plant {
+  tech: Tech;
+  /** Rails, from the iron and steel in its divisions. */
+  rails: number;
+  /** What its divisions carry against the 1865 standard. */
+  capacity: number;
+  /** Miles its engines run before they must be changed. */
+  range: number;
+}
+
+/** The plant a road has, or would start with if the game has not yet filled it in. */
+export function plantOf(state: RailGameState, id: string, world: Pick<World, 'scenario' | 'network'> = worldOf(state)): Plant {
+  const { scenario, network } = world;
+  const rr = network.railroads.get(id);
+  const c = state.companies[id];
+  const tech = c?.tech ?? (c?.founded ? newTech(state.year) : startingTech(scenario.startYear, rr?.chartered ?? scenario.startYear));
+  const rails = railRating(rr);
+  return { tech, rails, capacity: capacityFactor(tech, rails), range: engineRange(tech, rails) };
+}
+
+/** Each road's capacity against the 1865 standard. */
+export function capacities(state: RailGameState): Record<string, number> {
+  const world = worldOf(state);
+  return Object.fromEntries(Object.keys(state.companies).map((id) => [id, plantOf(state, id, world).capacity]));
+}
+
+/** How late each road's trains run, from last month's traffic against what its track and trains carry. */
+export function roadDelays(state: RailGameState): Record<string, number> {
+  const world = worldOf(state);
+  const { network } = world;
+  return Object.fromEntries(Object.keys(state.companies).map((id) => [id, network.railroads.has(id) ? roadDelay(state.density, network.railroads.get(id)!, plantOf(state, id, world).capacity) : 0]));
+}
+
+/** The best rails to be had this year. */
+export function bestRails(state: RailGameState): number {
+  return railFrontier(state.year, isMania(state.scenarioId) ? null : STEEL_YEAR);
+}
+
+/** What each budget does to a road's plant this month, and what it costs. Board roads replace as things wear out, or make do when the till is empty. */
+function renewals(state: RailGameState, id: string, miles: number): { equipment: Budget; facilities: Budget; cost: number } {
+  const c = state.companies[id]!;
+  const mine = c.controller === PLAYER;
+  const broke = c.treasury < 0;
+  const equipment: Budget = mine ? asBudget(c.equipment) : broke ? 0 : 1;
+  const facilities: Budget = mine ? asBudget(c.facilities) : broke ? 0 : 1;
+  const tech = c.tech!;
+  const cost = budgetCost('equipment', equipment, miles, state.costLevel, behind(tech, EQUIPMENT_PARTS, state.year))
+    + budgetCost('facilities', facilities, miles, state.costLevel, behind(tech, FACILITIES_PARTS, state.year));
+  return { equipment, facilities, cost };
+}
+
 /** Runs one month of operations and records the results on each company. */
 function operate(state: RailGameState, rng: Rng): void {
-  const { scenario, network, flows } = worldOf(state);
+  const world = worldOf(state);
+  const { scenario, network, flows } = world;
+  for (const [id, c] of Object.entries(state.companies)) c.tech ??= plantOf(state, id, world).tech;
+  const plants = Object.fromEntries(Object.keys(state.companies).map((id) => [id, plantOf(state, id, world)]));
+  const budgets = Object.fromEntries(Object.keys(state.companies).map((id) => [id, renewals(state, id, network.railroads.has(id) ? routeMiles(network.railroads.get(id)!) : 0)]));
   // Last month's traffic decides how crowded each road's single track is now.
-  const delay = Object.fromEntries(Object.keys(state.companies).map((id) => [id, network.railroads.has(id) ? roadDelay(state.density, network.railroads.get(id)!) : 0]));
+  const delay = Object.fromEntries(Object.keys(state.companies).map((id) => [id, network.railroads.has(id) ? roadDelay(state.density, network.railroads.get(id)!, plants[id]!.capacity) : 0]));
   const traffic = operateMonth({
     network,
     flows,
@@ -924,10 +990,13 @@ function operate(state: RailGameState, rng: Rng): void {
     noise: grainNoise(noise(rng), grainTrade(state)),
     costLevel: state.costLevel,
     rateLevel: Math.pow(YEARLY_RATE_DRIFT, Math.max(0, state.year - scenario.startYear)),
-    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * wageCostFactor(c) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0))])),
+    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * wageCostFactor(c) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0)) * fuelFactor(plants[id]!.tech, plants[id]!.rails, scenario.startYear)])),
     delay,
+    appeal: Object.fromEntries(Object.keys(state.companies).map((id) => [id, appealFactor(plants[id]!.tech, plants[id]!.rails, state.year)])),
+    range: Object.fromEntries(Object.keys(state.companies).map((id) => [id, plants[id]!.range])),
+    renewal: Object.fromEntries(Object.keys(state.companies).map((id) => [id, budgets[id]!.cost])),
     disruption: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, strikeEffect(c.strike)])),
-    service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c, state.month)])),
+    service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c, state.month) * dilapidation(c.condition)])),
     boost: state.facilities?.length || state.press?.booms?.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, boomed(worksBoost(state, network, id), pressBoost(state, id))])) : undefined,
     upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, upkeepFactor(c) * safetyUpkeep(c)])),
     interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (c.bondInterest + floatingDebt(c) * FLOATING_RATE) / 12])),
@@ -941,6 +1010,15 @@ function operate(state: RailGameState, rng: Rng): void {
     if (c.results.length > HISTORY) c.results.splice(0, c.results.length - HISTORY);
     c.topFlows = traffic.topFlows[id] ?? [];
     c.condition = Math.min(1, stepCondition(c) + yardCare(state, id));
+    // New engines and cars bought, or old ones patched up, with the officer's skill in the buying.
+    const b = budgets[id]!;
+    const skillIn = (post: Post) => (c.controller === PLAYER ? c.execs?.[post]?.skill ?? 0.5 : 0.5);
+    const tech = c.tech!;
+    c.tech = {
+      engines: stepPart(tech.engines, 'engines', b.equipment, state.year, skillIn('superintendent')),
+      cars: stepPart(tech.cars, 'cars', b.equipment, state.year, skillIn('superintendent')),
+      shops: stepPart(tech.shops, 'shops', b.facilities, state.year, skillIn('engineer')),
+    };
   }
   state.density = Object.fromEntries(Object.entries(traffic.density).map(([k, v]) => [k, Math.round(v)]));
 }
@@ -1100,19 +1178,33 @@ export const RIVAL_DOUBLE_CHANCE = 0.2;
 
 /** Other managements double their busiest single track once it is full and they can pay for it. Mutates the state. */
 export function rivalDoubling(state: RailGameState, rng: Rng, news: RailNews[]): void {
-  const { network } = worldOf(state);
+  const world = worldOf(state);
+  const { network } = world;
   for (const [id, c] of Object.entries(state.companies)) {
     const rr = network.railroads.get(id);
     if (!rr || c.controller === PLAYER || c.receivership > 0) continue;
     if (state.projects.some((p) => p.railroad === id && p.upgrade)) continue;
-    const full = rr.segments.filter((s) => !s.double && segmentLoad(state.density, id, s) >= 0.95 && !upgradeProblem(state, id, s.from, s.to, 'double'));
-    const seg = full.sort((a, b) => segmentLoad(state.density, id, b) - segmentLoad(state.density, id, a))[0];
+    const plant = plantOf(state, id, world).capacity;
+    const full = rr.segments.filter((s) => !s.double && segmentLoad(state.density, id, s, plant) >= 0.95 && !upgradeProblem(state, id, s.from, s.to, 'double'));
+    const seg = full.sort((a, b) => segmentLoad(state.density, id, b, plant) - segmentLoad(state.density, id, a, plant))[0];
     if (!seg || !rng.chance(RIVAL_DOUBLE_CHANCE)) continue;
     const cost = upgradeQuote(state, id, seg.from, seg.to, 'double');
     if (c.treasury < cost * 0.6) continue;
     state.projects.push({ id: `p${state.nextId++}`, railroad: id, owner: c.controller, from: seg.from, to: seg.to, miles: seg.miles, cost, spent: 0, stage: 'building', monthsLeft: 0, spec: { ...DEFAULT_SPEC, double: true }, upgrade: 'double' });
     const name = (x: string) => network.cities.get(x)!.name;
     news.push({ kind: 'building', railroad: id, text: `The ${rr.short} lets contracts for a second track from ${name(seg.from)} to ${name(seg.to)}, ${seg.miles} miles: ${cur()}${cost.toLocaleString('en-US')}. Its single track is full.` });
+  }
+}
+
+/** In January, the builders' new models, and a word on how far your roads are behind them. */
+function plantNews(state: RailGameState, news: RailNews[]): void {
+  if (state.month !== 1) return;
+  const { network } = worldOf(state);
+  for (const part of TECH_PARTS) {
+    const g = newThisYear(part, state.year);
+    if (!g || state.year <= startYearOf(state)) continue;
+    const yours = Object.entries(state.companies).filter(([, c]) => c.controller === PLAYER && c.tech).map(([id]) => network.railroads.get(id)?.short ?? id);
+    news.push({ kind: 'advice', tab: 'railroads', text: `${PART_LABEL[part]}: ${g.name} come into use this year. ${g.blurb}${yours.length ? ` Roads that keep the old ${part === 'shops' ? 'works' : part} will fall behind their rivals; the ${part === 'shops' ? 'chief engineer' : 'superintendent'}'s budget decides how fast ${yours.length === 1 ? `the ${yours[0]}` : 'your roads'} catch up.` : ''}` });
   }
 }
 
@@ -2080,6 +2172,7 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
         rateIndex: Math.pow(YEARLY_RATE_DRIFT, state.year - base.startYear), topFlows: [],
         controller: PLAYER, stakes: {}, condition: 1, maintenance: 'normal', payout: 0, meetingMonth: state.month,
         challenge: false, canvassed: false, treasury: capital + raised, bonds: 0, bondInterest: 0, constructionBonds: 0, invested: 0, receivership: 0, founded: true,
+        tech: newTech(state.year),
       };
       next.founded.at(-1)!.stock = shares * PAR;
       const reserved = reservedShares(shares, reserve);
@@ -2252,8 +2345,7 @@ function endTurn(state: RailGameState): RailGameState {
   const rng = new Rng(next.rngState);
   const news: RailNews[] = [];
   {
-    const { network: net0 } = worldOf(next);
-    const delays = Object.fromEntries(Object.keys(next.companies).map((id) => [id, net0.railroads.has(id) ? roadDelay(next.density, net0.railroads.get(id)!) : 0]));
+    const delays = roadDelays(next);
     executivesMonth(next, Object.fromEntries(worldOf(next).scenario.railroads.map((r) => [r.id, r.short])), news, delays);
   }
   officersMonth(next, news);
@@ -2263,6 +2355,7 @@ function endTurn(state: RailGameState): RailGameState {
   federalMonth(next, rng, news);
   electionsMonth(next, rng, news);
   operate(next, rng);
+  plantNews(next, news);
   timeline(next, news);
   accidents(next, rng, news);
   lobbyistMonth(next, rng, news);
