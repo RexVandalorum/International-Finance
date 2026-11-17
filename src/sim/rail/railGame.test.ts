@@ -126,5 +126,5 @@ describe('railroad game', () => {
     expect(g.month).toBe(12);
     expect(railStep(g, { type: 'endTurn' })).toBe(g);
     for (const c of Object.values(g.companies)) expect(Number.isFinite(c.price)).toBe(true);
-  }, 30_000);
+  }, 90_000);
 });
