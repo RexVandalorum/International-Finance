@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { OrderForm } from './Orders';
+import { isMania } from '../../sim/rail/era';
 import { CharterModal } from './CharterModal';
 import { Help, IconButton } from './Icons';
 import { controllerName, publicShares } from '../../sim/rail/control';
@@ -85,6 +86,14 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
   const hotkeys = useHotkeys();
   const view = shareViews.view;
   const [expanded, setExpanded] = useState(false);
+  const british = isMania(game.scenarioId);
+  // Selling a whole holding takes a second click, a few seconds apart at most: it can give up a road.
+  const [armed, setArmed] = useState<string | null>(null);
+  useEffect(() => {
+    if (!armed) return;
+    const t = window.setTimeout(() => setArmed(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [armed]);
   const [editing, setEditing] = useState(false);
   const wide = view.expandable && expanded;
   const shown: ColId[] = wide ? [...view.cols, ...view.more.filter((id) => !view.cols.includes(id))] : view.cols;
@@ -240,7 +249,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
       {chartering && <CharterModal game={game} act={act} onClose={() => setChartering(false)} onFounded={(id) => onSelect({ kind: 'railroad', id })} />}
       <div className="panel-head">
         <h2 id="roads-title">The Share List<Help topic="shares" /></h2>
-        {!game.finished && <IconButton icon="charter" text="Charter a new railroad" label="Charter a new railroad" tip="Found a company of your own: shares, bonds and its first line" onClick={() => setChartering(true)} />}
+        {!game.finished && <IconButton icon="charter" text={british ? 'Promote a new railway' : 'Charter a new railroad'} label={british ? 'Promote a new railway' : 'Charter a new railroad'} tip="Found a company of your own: shares, bonds and its first line" onClick={() => setChartering(true)} />}
         <div className="lots" role="group" aria-label="Trade size">
           <span className="label">Lot size</span>
           {LOT_SIZES.map((n) => (
@@ -290,7 +299,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
                   title="Group by owner, then A to Z, then Z to A"
                   onClick={() => setPrefs(prefs.key === 'owner' ? { ...prefs, key: 'name', desc: false } : prefs.key === 'name' && !prefs.desc ? { ...prefs, key: 'name', desc: true } : { ...prefs, key: 'owner', desc: false })}
                 >
-                  {prefs.key === 'owner' ? 'Railroad, by owner' : prefs.key === 'name' ? `Railroad ${prefs.desc ? '▾' : '▴'}` : 'Railroad'}
+                  {`${british ? 'Railway' : 'Railroad'}${prefs.key === 'owner' ? ', by owner' : prefs.key === 'name' ? ` ${prefs.desc ? '▾' : '▴'}` : ''}`}
                 </button>
               </th>
               {shown.map(header)}
@@ -341,9 +350,15 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
                         <IconButton icon="sell" className="sell" disabled={game.finished || h === 0} label={`Sell ${Math.min(lot, h) || lot} ${r.short}`}
                           tip={h ? `Sell ${Math.min(lot, h).toLocaleString('en-US')} shares for about ${formatDollars(Math.min(lot, h) * c.price)}` : 'You hold no shares to sell'}
                           onClick={() => act({ type: 'sell', railroad: r.id, shares: Math.min(lot, h) })} />
-                        <IconButton icon="sellAll" className="sell" disabled={game.finished || h === 0} label={`Sell all ${r.short}`}
-                          tip={h ? `Sell all ${h.toLocaleString('en-US')} shares at once, for about ${formatDollars(h * c.price)} before the market moves` : 'You hold no shares to sell'}
-                          onClick={() => act({ type: 'sell', railroad: r.id, shares: h })} />
+                        <IconButton icon="sellAll" className={`sell${armed === r.id ? ' armed' : ''}`} disabled={game.finished || h === 0}
+                          text={armed === r.id ? 'Sell all?' : undefined}
+                          label={armed === r.id ? `Confirm: sell all ${h.toLocaleString('en-US')} ${r.short}` : `Sell all ${r.short}`}
+                          tip={!h ? 'You hold no shares to sell' : armed === r.id ? `Click again to sell all ${h.toLocaleString('en-US')} shares for about ${formatDollars(h * c.price)}${ctl(r.id) === 'player' ? '. You control this road, and without the shares you will lose it.' : ''}` : `Sell all ${h.toLocaleString('en-US')} shares at once, for about ${formatDollars(h * c.price)} before the market moves`}
+                          onClick={() => {
+                            if (armed !== r.id) { setArmed(r.id); return; }
+                            setArmed(null);
+                            act({ type: 'sell', railroad: r.id, shares: h });
+                          }} />
                       </span>
                     </td>
                   </tr>

@@ -468,14 +468,14 @@ export function RailApp() {
           <ClockControls clock={clock} onEndMonth={endMonth} />
         )}
       </header>
-      <Ticker game={game} network={network} day={clock.day} prefs={tickerPrefs} setPrefs={setTickerPrefs} onSelect={select} />
+      <Ticker key={game.scenarioId} game={game} network={network} day={clock.day} prefs={tickerPrefs} setPrefs={setTickerPrefs} onSelect={select} />
       <div className="tab-row">
       <nav className="drawer-tabs" aria-label="Drawers">
         {DRAWERS.map((d) => {
           const n = bubble(d.id);
           return (
             <button key={d.id} className={drawer === d.id ? 'active' : ''} aria-pressed={drawer === d.id} aria-keyshortcuts={d.key} onClick={() => setDrawer(drawer === d.id && narrow() ? null : d.id)}>
-              {d.label}
+              {d.id === 'railroads' && isMania(game.scenarioId) ? 'Railways' : d.label}
               {n > 0 && <span className="badge-count" aria-label={`${n} new`}>{n}</span>}
             </button>
           );

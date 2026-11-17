@@ -1,5 +1,6 @@
 import { difficultyOf } from '../../sim/rail/difficulty';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ThemeOptions } from './Options';
 import type { Network } from '../../sim/rail/network';
 import type { RailScenario } from '../../sim/rail/types';
 import { HistoryPages } from './History';
@@ -41,7 +42,7 @@ function storeSaves(saves: SavedGame[]): boolean {
 const when = (g: { year: number; month: number }) => `${MONTH_NAMES[g.month - 1]} ${g.year}`;
 
 export function GameMenu({ game, onNew, onLoad, onBiographies, onPictures, onMain }: { game: RailGameState; onNew: () => void; onLoad: (g: RailGameState) => void; onBiographies: () => void; onPictures: () => void; onMain: () => void }) {
-  const [panel, setPanel] = useState<'save' | 'load' | 'new' | null>(null);
+  const [panel, setPanel] = useState<'save' | 'load' | 'new' | 'options' | null>(null);
   const [saves, setSaves] = useState<SavedGame[]>(loadSaves);
   const [name, setName] = useState('');
   const [note, setNote] = useState('');
@@ -50,6 +51,23 @@ export function GameMenu({ game, onNew, onLoad, onBiographies, onPictures, onMai
   const close = () => {
     if (menu.current) menu.current.open = false;
   };
+  // The menu folds away on Esc or a click anywhere else, as a menu should.
+  useEffect(() => {
+    const away = (e: Event) => {
+      const m = menu.current;
+      if (!m?.open) return;
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !m.contains(e.target as Node)) {
+        m.open = false;
+        if (e instanceof KeyboardEvent) e.stopPropagation();
+      }
+    };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', away, true);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', away, true);
+    };
+  }, []);
   const open = (p: typeof panel) => {
     close();
     setNote('');
@@ -101,6 +119,7 @@ export function GameMenu({ game, onNew, onLoad, onBiographies, onPictures, onMai
           <button role="menuitem" onClick={() => open('load')}>Load a saved game</button>
           <button role="menuitem" onClick={() => { close(); onBiographies(); }}>History: biographies and railroads</button>
           <button role="menuitem" onClick={() => { close(); onPictures(); }}>Event pictures…</button>
+          <button role="menuitem" onClick={() => open('options')}>Options…</button>
           <button role="menuitem" onClick={() => { close(); onMain(); }}>Main menu</button>
           <p className="game-menu-note small quiet">Playing as {difficultyOf(game).label}. {difficultyOf(game).blurb}</p>
         </div>
@@ -117,6 +136,12 @@ export function GameMenu({ game, onNew, onLoad, onBiographies, onPictures, onMai
                   <button className="primary" onClick={() => { onNew(); setPanel(null); }}>Choose a new game</button>
                   <button className="secondary" onClick={() => open('save')}>Save it first</button>
                 </div>
+              </>
+            )}
+            {panel === 'options' && (
+              <>
+                <h2 id="game-modal-title">Options</h2>
+                <ThemeOptions />
               </>
             )}
             {panel === 'save' && (
