@@ -1,0 +1,290 @@
+import { isMania, onEra, refill } from './era';
+import type { Railroad } from './types';
+
+// The machinery of a railroad, and how fast it falls behind. Each road's
+// engines, cars and shops carry a rating, roughly the generation of the plant
+// it runs, on a scale where 1 is the four-wheelers of 1830 and 5 the heavy
+// engines of the 1880s. Its rails are rated from the iron or steel laid in
+// its divisions. The builders bring out something better every few years; a
+// road that keeps buying keeps up, and one that makes do falls behind.
+//
+// The rating sets how much a division carries (heavier engines pull longer
+// trains of bigger cars), how far an engine runs before it must be changed,
+// coaled and watered, and what the coal bill comes to. A road behind the times
+// loses shippers to a better-equipped rival on the same route, and its men,
+// hurt by link-and-pin couplers and worn-out engines, grow sullen.
+
+export type TechPart = 'engines' | 'cars' | 'shops';
+export const TECH_PARTS: TechPart[] = ['engines', 'cars', 'shops'];
+
+export interface Tech {
+  engines: number;
+  cars: number;
+  shops: number;
+}
+
+/** A generation of plant the builders offer from a year on. */
+export interface Generation {
+  year: number;
+  rating: number;
+  name: string;
+  blurb: string;
+}
+
+const AMERICAN: Record<TechPart, Generation[]> = {
+  engines: [
+    { year: 1835, rating: 1.6, name: 'Old wood-burners', blurb: 'Light four-wheel and six-wheel engines of ten or twelve tons, good for a few cars at a time.' },
+    { year: 1850, rating: 2.3, name: 'Light American engines', blurb: 'The 4-4-0 of twenty tons, burning wood, with a swivelling truck for rough track.' },
+    { year: 1860, rating: 3, name: 'Heavy coal-burning Americans', blurb: 'The 4-4-0 grown to thirty tons, burning coal, pulling thirty loaded cars.' },
+    { year: 1866, rating: 4, name: 'Moguls and Consolidations', blurb: 'Six and eight driving wheels for freight. A Consolidation hauls twice what an American does, if the rails will bear it.' },
+    { year: 1875, rating: 4.5, name: 'Heavy Consolidations and Ten-wheelers', blurb: 'Forty-ton engines with steel boilers and fireboxes, for long trains at a steady pace.' },
+    { year: 1885, rating: 5, name: 'Decapods and fast express engines', blurb: 'Ten drivers for the mountain grades and big-wheeled engines for the limiteds.' },
+  ],
+  cars: [
+    { year: 1835, rating: 1.6, name: 'Four-wheel cars', blurb: 'Little boxes on four wheels, four or five tons to a car.' },
+    { year: 1850, rating: 2.3, name: 'Eight-wheel cars', blurb: 'Cars on two four-wheel trucks, eight tons to a car.' },
+    { year: 1860, rating: 3, name: 'Ten-ton boxcars and iron trucks', blurb: 'Bigger cars on iron trucks, and long coaches for the passengers.' },
+    { year: 1868, rating: 4, name: 'Fifteen-ton cars, stock cars and refrigerators', blurb: 'Heavier cars, and special ones for cattle and dressed beef.' },
+    { year: 1875, rating: 4.5, name: 'Twenty-ton cars with automatic couplers', blurb: 'The Janney coupler and the air brake: bigger trains, and fewer brakemen crushed between the cars.' },
+    { year: 1885, rating: 5, name: 'Steel-framed cars and vestibuled trains', blurb: 'Thirty tons to a car, and sleeping cars joined end to end for the limiteds.' },
+  ],
+  shops: [
+    { year: 1835, rating: 1.6, name: 'Wood yards and water tanks', blurb: 'Fuel and water along the line, and a smith\'s shop at the terminus.' },
+    { year: 1850, rating: 2.3, name: 'Engine houses and repair shops', blurb: 'Roundhouses at the division points, and shops that can rebuild an engine.' },
+    { year: 1858, rating: 3, name: 'Telegraph train orders', blurb: 'Dispatchers move the trains by telegraph, so a late train no longer stops the line.' },
+    { year: 1868, rating: 4, name: 'Division shops, coal chutes and yards', blurb: 'Coal tipped straight onto the tender, and yards for making up long trains.' },
+    { year: 1876, rating: 4.5, name: 'Interlocking towers and great freight yards', blurb: 'Signals worked from towers, and hump yards that sort a thousand cars a day.' },
+    { year: 1885, rating: 5, name: 'Locomotive works of the road\'s own', blurb: 'The road builds and rebuilds its own engines to its own pattern.' },
+  ],
+};
+
+const BRITISH: Record<TechPart, Generation[]> = {
+  engines: [
+    { year: 1830, rating: 1, name: 'Four-wheelers of the Planet and Bury pattern', blurb: 'Engines of eight or ten tons on four wheels, good for eight or ten carriages.' },
+    { year: 1837, rating: 1.6, name: 'Six-wheel Patentees', blurb: 'Stephenson\'s six-wheel engine, steadier at speed and a little stronger.' },
+    { year: 1845, rating: 2, name: 'Long-boiler engines', blurb: 'A longer boiler gets more from the coke; goods engines with six wheels coupled.' },
+    { year: 1847, rating: 2.3, name: 'Express singles and heavy goods engines', blurb: 'The Crampton and the Jenny Lind run at sixty miles an hour; goods engines pull forty wagons.' },
+    { year: 1855, rating: 2.8, name: 'Coal-burning engines', blurb: 'Fireboxes that burn coal without smoke, at half what coke costs.' },
+  ],
+  cars: [
+    { year: 1830, rating: 1, name: 'Open wagons and stage-coach carriages', blurb: 'Coach bodies on rails for the first class, and open trucks for the rest.' },
+    { year: 1838, rating: 1.6, name: 'Covered carriages and six-ton wagons', blurb: 'Roofs for the second class, and stronger wagons for the goods.' },
+    { year: 1845, rating: 2, name: 'Parliamentary carriages and eight-ton wagons', blurb: 'Covered third-class carriages, as Mr. Gladstone\'s Act requires, and bigger wagons.' },
+    { year: 1847, rating: 2.3, name: 'Six-wheel carriages and iron-framed wagons', blurb: 'Longer, steadier carriages, and wagons that carry ten tons.' },
+    { year: 1855, rating: 2.8, name: 'Ten-ton wagons and continuous footboards', blurb: 'Wagons built to a standard, and carriages a guard can walk along.' },
+  ],
+  shops: [
+    { year: 1830, rating: 1, name: 'Engine sheds and water cranes', blurb: 'A shed at each end, and water and coke along the way.' },
+    { year: 1838, rating: 1.6, name: 'Repair shops', blurb: 'Shops that can mend an engine without sending it back to the makers.' },
+    { year: 1845, rating: 2, name: 'The electric telegraph', blurb: 'Cooke and Wheatstone\'s needles let the stations warn each other of trains on the line.' },
+    { year: 1847, rating: 2.3, name: 'Central works and goods depots', blurb: 'Works like Crewe and Swindon that build engines, and depots with hydraulic cranes.' },
+    { year: 1855, rating: 2.8, name: 'Block working and great goods yards', blurb: 'One train to a section at a time, and yards for marshalling long goods trains.' },
+  ],
+};
+
+/** The generations on offer in the country of the game in hand. */
+export const GENERATIONS: Record<TechPart, Generation[]> = { engines: [], cars: [], shops: [] };
+refill(GENERATIONS, AMERICAN);
+onEra((id) => refill(GENERATIONS, isMania(id) ? BRITISH : AMERICAN));
+
+/** Iron and steel rails, on the same scale. */
+export const RAIL_RATING = { iron: 2.5, steel: 4.5 } as const;
+/** Engines heavier than this much above the rails' rating are held to slow speeds and light trains. */
+export const RAIL_HEADROOM = 1;
+
+export const PART_LABEL: Record<TechPart | 'rails', string> = { engines: 'Engines', cars: 'Cars', shops: 'Shops and stations', rails: 'Rails' };
+
+/** The best of a part to be had in a year. */
+export function frontier(part: TechPart, year: number): number {
+  const gens = GENERATIONS[part];
+  let best = gens[0]?.rating ?? 1;
+  for (const g of gens) if (g.year <= year) best = Math.max(best, g.rating);
+  return best;
+}
+
+/** The generation a rating amounts to: the best one at or below it. */
+export function generationAt(part: TechPart, rating: number): Generation {
+  const gens = GENERATIONS[part];
+  let at = gens[0]!;
+  for (const g of gens) if (g.rating <= rating + 1e-9) at = g;
+  return at;
+}
+
+/** The generation that comes out this year, if any. */
+export function newThisYear(part: TechPart, year: number): Generation | undefined {
+  return GENERATIONS[part].find((g) => g.year === year);
+}
+
+/** How far behind the best of the day a road of middling age starts. */
+export const TYPICAL_BEHIND = 0.15;
+
+/** The plant a road starts with: near the best of its day, and older the longer it has been running. */
+export function startingTech(startYear: number, chartered: number): Tech {
+  const behind = Math.min(0.25, Math.max(0, startYear - chartered) / 120);
+  const at = (p: TechPart) => Math.round((frontier(p, startYear) - behind) * 100) / 100;
+  return { engines: at('engines'), cars: at('cars'), shops: at('shops') };
+}
+
+/** A new company buys new: the best of the year. */
+export function newTech(year: number): Tech {
+  return { engines: frontier('engines', year), cars: frontier('cars', year), shops: frontier('shops', year) };
+}
+
+/** Each road's rails, worked out once for each shape of the map. */
+const railCache = new WeakMap<Railroad, number>();
+
+/** Rails, mile-weighted over the road's divisions. */
+export function railRating(rr: Railroad | undefined): number {
+  if (!rr) return RAIL_RATING.iron;
+  const hit = railCache.get(rr);
+  if (hit !== undefined) return hit;
+  const r = railRatingOf(rr);
+  railCache.set(rr, r);
+  return r;
+}
+
+function railRatingOf(rr: Railroad): number {
+  let miles = 0;
+  let sum = 0;
+  for (const s of rr.segments) {
+    miles += s.miles;
+    sum += s.miles * (s.rail === 'steel' ? RAIL_RATING.steel : RAIL_RATING.iron);
+  }
+  return miles ? sum / miles : RAIL_RATING.iron;
+}
+
+/** The best rails to be had: steel once the mills roll it. */
+export function railFrontier(year: number, steelYear: number | null): number {
+  return steelYear !== null && year >= steelYear ? RAIL_RATING.steel : RAIL_RATING.iron;
+}
+
+/** Engines as they work: heavy engines on light rails must be run light and slow. */
+export function effectiveEngines(tech: Tech, rails: number): number {
+  return Math.min(tech.engines, rails + RAIL_HEADROOM);
+}
+
+/** Interpolate along a table of [rating, value] points. */
+function along(points: [number, number][], r: number): number {
+  if (r <= points[0]![0]) return points[0]![1];
+  for (let i = 1; i < points.length; i++) {
+    const [x1, y1] = points[i]!;
+    if (r <= x1) {
+      const [x0, y0] = points[i - 1]!;
+      return y0 + ((y1 - y0) * (r - x0)) / (x1 - x0);
+    }
+  }
+  return points.at(-1)![1];
+}
+
+// Trains of the 1840s carried a hundred tons or so; a heavy American of 1865
+// pulled four or five hundred; a Consolidation on steel rail nearly twice that.
+// Track capacity in operations.ts is set for the plant a typical road ran in 1865, rated 2.85.
+const CAPACITY_CURVE: [number, number][] = [[1, 0.2], [2, 0.42], [2.7, 0.95], [2.85, 1], [3, 1.05], [4, 1.5], [5, 2]];
+// Miles a road works its trains economically before engines must be changed,
+// coaled and watered at every station: forty or fifty on the first English
+// lines; by 1865 shops at the division points and the telegraph let a road
+// work a through train four or five hundred miles.
+const RANGE_CURVE: [number, number][] = [[1, 25], [2, 60], [2.5, 150], [2.85, 500], [4, 700], [5, 1000]];
+
+/** What a division carries against the 1865 standard, from the engines, cars and shops. */
+export function capacityFactor(tech: Tech, rails: number): number {
+  const r = 0.4 * effectiveEngines(tech, rails) + 0.4 * tech.cars + 0.2 * tech.shops;
+  return Math.round(along(CAPACITY_CURVE, r) * 100) / 100;
+}
+
+/** How far an engine runs before it must be changed, from the engines and the shops and stations along the line. */
+export function engineRange(tech: Tech, rails: number): number {
+  return Math.round(along(RANGE_CURVE, 0.6 * effectiveEngines(tech, rails) + 0.4 * tech.shops));
+}
+
+/** Extra running cost on each mile of a haul beyond the engines' range. */
+export const RANGE_COST = 0.1;
+
+/** Running costs against the engines a road typically had in the scenario's first year: newer engines burn less coal for the work. */
+export function fuelFactor(tech: Tech, rails: number, startYear: number): number {
+  const anchor = frontier('engines', startYear) - TYPICAL_BEHIND;
+  return Math.max(0.88, Math.min(1.1, 1 - 0.04 * (effectiveEngines(tech, rails) - anchor)));
+}
+
+/** How far a road's engines and cars are behind the best of the year, averaged. */
+export function serviceGap(tech: Tech, rails: number, year: number): number {
+  return Math.max(0, (frontier('engines', year) - effectiveEngines(tech, rails) + frontier('cars', year) - tech.cars) / 2);
+}
+
+/** How far the whole plant is behind, averaged, for the men. */
+export function plantGap(tech: Tech, year: number): number {
+  return Math.max(0, TECH_PARTS.reduce((s, p) => s + Math.max(0, frontier(p, year) - tech[p]), 0) / TECH_PARTS.length);
+}
+
+/** Shippers and travellers count old engines and cars as a dearer rate: they are slow, and lose and break the goods. */
+export function appealFactor(tech: Tech, rails: number, year: number): number {
+  // To the nearest per cent: shippers notice a generation, not a month's deliveries, and route shares are recomputed only when it moves.
+  return Math.round(Math.min(1.2, 1 + 0.06 * serviceGap(tech, rails, year)) * 100) / 100;
+}
+
+/** The men's temper, from old plant and a road falling to pieces. */
+export function plantMorale(tech: Tech, year: number, condition: number): number {
+  return -Math.min(0.15, 0.05 * plantGap(tech, year)) - Math.min(0.12, Math.max(0, DILAPIDATED + 0.1 - condition) * 0.4);
+}
+
+/** Revenue lost on a road falling to pieces: goods damaged, passengers frightened off. */
+export function dilapidation(condition: number): number {
+  return 1 - Math.min(0.05, Math.max(0, DILAPIDATED - condition) * 0.3);
+}
+/** Below this state of repair a road starts losing business, and its men their patience. */
+export const DILAPIDATED = 0.35;
+
+// The budgets. The superintendent buys engines and cars; the chief engineer
+// builds shops, stations and yards. "Replace as they wear out" is what ordinary
+// running costs already pay for; less saves money and lets the plant run down,
+// more buys new and catches up with the builders.
+
+export type Budget = 0 | 1 | 2 | 3;
+export const BUDGETS: Budget[] = [0, 1, 2, 3];
+
+export const EQUIPMENT_LABEL: Record<Budget, string> = {
+  0: 'Patch up the old ones',
+  1: 'Replace them as they wear out',
+  2: 'Buy new ahead of need',
+  3: 'The latest of everything',
+};
+export const FACILITIES_LABEL: Record<Budget, string> = {
+  0: 'Make do',
+  1: 'Keep them up',
+  2: 'Build new shops and stations',
+  3: 'The finest works in the country',
+};
+
+/** Spent against ordinary running costs, dollars a mile of road a year at 1865 prices. Below "as they wear out" it saves. */
+export const EQUIPMENT_COST: Record<Budget, number> = { 0: -300, 1: 0, 2: 700, 3: 1600 };
+export const FACILITIES_COST: Record<Budget, number> = { 0: -100, 1: 0, 2: 250, 3: 600 };
+/** How fast the rating moves a month at each budget. */
+export const BUDGET_PACE: Record<Budget, number> = { 0: -0.004, 1: 0.006, 2: 0.02, 3: 0.04 };
+/** Old plant is scrapped no lower than this below the best of the year. */
+const FLOOR_BEHIND = 2;
+
+export const asBudget = (x: number | undefined): Budget => (x === 0 || x === 2 || x === 3 ? x : 1);
+
+/** A month's buying, or making do, for one part. Returns the new rating. */
+export function stepPart(rating: number, part: TechPart, budget: Budget, year: number, skill: number): number {
+  const best = frontier(part, year);
+  const pace = BUDGET_PACE[budget];
+  if (pace < 0) return Math.round(Math.max(Math.max(1, best - FLOOR_BEHIND), rating + pace) * 1000) / 1000;
+  if (rating >= best) return rating;
+  return Math.round(Math.min(best, rating + pace * (0.8 + 0.4 * skill)) * 1000) / 1000;
+}
+
+/** Whether there is anything better to buy for these parts. */
+export function behind(tech: Tech, parts: TechPart[], year: number): boolean {
+  return parts.some((p) => tech[p] < frontier(p, year) - 1e-6);
+}
+
+/** What a budget costs a month on a road of this many miles. Spending above the usual stops once there is nothing better to buy. */
+export function budgetCost(kind: 'equipment' | 'facilities', budget: Budget, miles: number, costLevel: number, catching: boolean): number {
+  const perMile = (kind === 'equipment' ? EQUIPMENT_COST : FACILITIES_COST)[budget];
+  if (perMile > 0 && !catching) return 0;
+  return (perMile * miles * costLevel) / 12;
+}
+
+export const EQUIPMENT_PARTS: TechPart[] = ['engines', 'cars'];
+export const FACILITIES_PARTS: TechPart[] = ['shops'];

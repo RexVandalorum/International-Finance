@@ -121,6 +121,9 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .accounts thead th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); font-weight: normal; }
 .accounts .num { text-align: right; font-variant-numeric: tabular-nums; }
 .accounts tbody th { font-weight: normal; }
+/* The engines-and-plant table: the generation's name wraps rather than running off the panel. */
+.accounts.plant .plant-what { white-space: normal; }
+.accounts.plant th[scope='row'] { white-space: nowrap; }
 .small { font-size: 0.76rem; margin: 6px 0 0; }
 
 /* Scenario switch */

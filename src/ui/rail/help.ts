@@ -51,6 +51,11 @@ export const HELP = {
     game: 'A second track triples what a division can carry and ends the waits on the sidings. Steel rails last three times as long as iron and cut upkeep. The same contractors who build new track bid for the work, and you can pay them in cash, bonds and stock as for a new line. Stations, yards and other works go to local builders or your own company, for cash.',
     history: 'Bessemer steel rails cost twice as much as iron in 1867 but fell below iron by 1883. The Pennsylvania and New York Central were among the first to double-track their main lines.',
   },
+  plant: {
+    title: 'Engines and plant',
+    game: 'Each road\'s engines, cars, and shops and stations are rated from 1, the little four-wheelers of 1830, to 5, the heavy engines of the 1880s; its rails from the iron or steel in its divisions. Better plant carries more on the same track, runs farther before the engines must be changed, and burns less coal. Old plant loses shippers to better-equipped rivals on the same route, and the men resent engines and couplers that maim them. The builders bring out something better every few years. The general superintendent\'s budget buys engines and cars and the chief engineer\'s builds shops and stations: replacing them as they wear out is part of ordinary running costs, making do saves money while the plant falls behind, and buying ahead catches up. Heavy engines need steel rails to pull full trains.',
+    history: 'In 1844 an English engine of twelve tons drew a train of a hundred tons. By 1865 an American 4-4-0 of thirty tons drew four hundred, and the Consolidation of 1866 twice that. The telegraph, the air brake of 1869 and the automatic coupler of 1873 changed how trains were run as much as the engines did.',
+  },
   divisions: {
     title: 'Divisions',
     game: 'Each stretch of the road between stations, with its track, the traffic it carried last month, and how full it is. A division past full makes trains late, which costs traffic and raises running costs and the risk of collisions.',

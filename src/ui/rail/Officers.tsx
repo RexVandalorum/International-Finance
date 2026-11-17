@@ -13,6 +13,11 @@ import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { Tile } from './FinanceTab';
 import { relativeRate } from '../../sim/rail/rivals';
 import { cur } from '../../sim/rail/money';
+import { plantOf } from '../../sim/rail/railGame';
+import {
+  asBudget, behind, BUDGETS, budgetCost, EQUIPMENT_LABEL, EQUIPMENT_PARTS, FACILITIES_LABEL, FACILITIES_PARTS, frontier, generationAt, type Budget, type TechPart,
+} from '../../sim/rail/technology';
+import { behindWord } from './Plant';
 
 // The management tab: each officer's post, who holds it, and under it the
 // choices that belong to the post. A vacant post's choices are yours.
@@ -40,6 +45,17 @@ export function moraleWord(m: number): string {
   if (m >= 0.45) return 'Grumbling';
   if (m >= 0.2) return 'Restless';
   return 'Bitter';
+}
+
+/** What a plant budget comes to a month, or saves, in words. */
+function budgetNote(network: Network, game: RailGameState, railroad: string, kind: 'equipment' | 'facilities', budget: Budget, parts: TechPart[]): string {
+  const rr = network.railroads.get(railroad);
+  const tech = plantOf(game, railroad).tech;
+  const catching = behind(tech, parts, game.year);
+  const cost = budgetCost(kind, budget, rr ? routeMiles(rr) : 0, game.costLevel, catching);
+  const state = parts.map((p) => `${p === 'shops' ? 'shops and stations' : p} ${tech[p].toFixed(1)} of ${frontier(p, game.year).toFixed(1)}, ${behindWord(frontier(p, game.year) - tech[p])}`).join('; ');
+  const money = cost < 0 ? `Saves about ${formatDollars(-cost)} a month, and the plant runs down.` : cost > 0 ? `About ${formatDollars(cost)} a month above ordinary running costs.` : budget > 1 && !catching ? 'Nothing better to buy this year, so nothing extra is spent.' : 'Paid for in ordinary running costs.';
+  return `${cap(state)}. ${money}`;
 }
 
 export function Officers({ network, game, railroad, act }: { network: Network; game: RailGameState; railroad: string; act: Act }) {
@@ -79,8 +95,8 @@ function OfficerPost({ network, game, railroad, post, act }: { network: Network;
       <div className="officer-body">
         <Holding game={game} railroad={railroad} post={post} act={act} />
         {post === 'president' && <PresidentChoices game={game} railroad={railroad} act={act} />}
-        {post === 'superintendent' && <SuperintendentChoices game={game} railroad={railroad} act={act} />}
-        {post === 'engineer' && <EngineerChoices game={game} railroad={railroad} act={act} />}
+        {post === 'superintendent' && <SuperintendentChoices network={network} game={game} railroad={railroad} act={act} />}
+        {post === 'engineer' && <EngineerChoices network={network} game={game} railroad={railroad} act={act} />}
         {post === 'treasurer' && <TreasurerNotes game={game} railroad={railroad} />}
         {post === 'counsel' && <CounselChoices network={network} game={game} railroad={railroad} act={act} />}
       </div>
@@ -194,7 +210,7 @@ function PresidentChoices({ game, railroad, act }: { game: RailGameState; railro
   );
 }
 
-function SuperintendentChoices({ game, railroad, act }: { game: RailGameState; railroad: string; act: Act }) {
+function SuperintendentChoices({ network, game, railroad, act }: { network: Network; game: RailGameState; railroad: string; act: Act }) {
   const c = game.companies[railroad]!;
   const wage = c.wageLevel ?? (c.wages === 'cut' ? -0.2 : 0);
   const morale = c.morale ?? MORALE_START;
@@ -216,6 +232,12 @@ function SuperintendentChoices({ game, railroad, act }: { game: RailGameState; r
           {(Object.keys(STOCK) as RollingStock[]).map((k) => <option key={k} value={k}>{STOCK[k].label}</option>)}
         </select>
       </Choice>
+      <Choice label="New engines and cars" tip="Replacing engines and cars as they wear out is part of ordinary running costs, and slowly brings in the new models. Patching up the old ones saves money while the road falls behind; buying ahead catches up with the builders. Newer engines and bigger cars carry more on the same track, run farther between changes and burn less coal; shippers prefer them, and the men hate the old link-and-pin couplers." game={game} railroad={railroad} lever="equipment" act={act}
+        note={budgetNote(network, game, railroad, 'equipment', asBudget(c.equipment), EQUIPMENT_PARTS)}>
+        <select value={asBudget(c.equipment)} onChange={(e) => set(act, railroad, 'equipment')(Number(e.target.value))}>
+          {BUDGETS.map((b) => <option key={b} value={b}>{EQUIPMENT_LABEL[b]}</option>)}
+        </select>
+      </Choice>
       {(c.strike ?? 0) > 0 && (
         <div className="strike">
           <p className="small down"><strong>The men are on strike.</strong> Trains run at a third of normal until it ends.</p>
@@ -229,7 +251,7 @@ function SuperintendentChoices({ game, railroad, act }: { game: RailGameState; r
   );
 }
 
-function EngineerChoices({ game, railroad, act }: { game: RailGameState; railroad: string; act: Act }) {
+function EngineerChoices({ network, game, railroad, act }: { network: Network; game: RailGameState; railroad: string; act: Act }) {
   const c = game.companies[railroad]!;
   const level = c.upkeepLevel ?? UPKEEP_OF[c.maintenance];
   return (
@@ -243,6 +265,12 @@ function EngineerChoices({ game, railroad, act }: { game: RailGameState; railroa
       <Choice label="Safety" tip="Brakes, signals and watchmen. Spend less and there are more derailments and more men hurt, and more suits for damages. Air brakes and block signals cut wrecks by more than half." game={game} railroad={railroad} lever="safety" act={act}>
         <select value={c.safety ?? 'standard'} onChange={(e) => act({ type: 'setSafety', railroad, safety: e.target.value as Safety })}>
           {(Object.keys(SAFETY) as Safety[]).map((k) => <option key={k} value={k}>{SAFETY[k].label}</option>)}
+        </select>
+      </Choice>
+      <Choice label="Shops and stations" tip="Engine houses, repair shops, coaling and water stations, the telegraph and the yards. Better ones let the road run more trains and work its engines over longer divisions. Keeping them up is part of ordinary running costs; making do saves money while they fall behind." game={game} railroad={railroad} lever="facilities" act={act}
+        note={budgetNote(network, game, railroad, 'facilities', asBudget(c.facilities), FACILITIES_PARTS)}>
+        <select value={asBudget(c.facilities)} onChange={(e) => set(act, railroad, 'facilities')(Number(e.target.value))}>
+          {BUDGETS.map((b) => <option key={b} value={b}>{FACILITIES_LABEL[b]}</option>)}
         </select>
       </Choice>
     </>
@@ -283,6 +311,7 @@ function ManagementTiles({ game, railroad }: { game: RailGameState; railroad: st
   const salaries = Object.values(c.execs ?? {}).reduce((s, e) => s + e.salary, 0);
   const wage = c.wageLevel ?? (c.wages === 'cut' ? -0.2 : 0);
   const upkeep = c.upkeepLevel ?? UPKEEP_OF[c.maintenance];
+  const tech = plantOf(game, railroad).tech;
   return (
     <>
       <h3>The Road at a Glance</h3>
@@ -290,6 +319,7 @@ function ManagementTiles({ game, railroad }: { game: RailGameState; railroad: st
         <Tile label="Officers" value={`${filled} of ${POSTS.length} posts`} sub={salaries > 0 ? `${formatDollarsCompact(salaries)} a year` : 'No salaries'} />
         <Tile label="The men" value={(c.strike ?? 0) > 0 ? 'On strike' : moraleWord(morale)} tone={(c.strike ?? 0) > 0 || morale < 0.45 ? 'down' : undefined} sub={`Wages ${signedPct(wage)}`} />
         <Tile label="Track and engines" value={cap(conditionWord(c.condition))} tone={c.condition < 0.55 ? 'down' : undefined} sub={`${Math.round(c.condition * 100)} of 100, upkeep ${pctOf(1 + upkeep)}`} />
+        <Tile label="Engines" value={generationAt('engines', tech.engines).name} tone={frontier('engines', game.year) - tech.engines >= 1 ? 'down' : undefined} sub={`${tech.engines.toFixed(1)} of ${frontier('engines', game.year).toFixed(1)}, ${behindWord(frontier('engines', game.year) - tech.engines)}`} />
         <Tile label="Operating ratio" value={formatPct(operatingRatio(c.results), 0)} sub="Expenses to gross" />
         <Tile label="Rates" value={`${Math.round(relativeRate(game, railroad) * 100)}%`} sub="Of the standard tariff" />
         <Tile label="Dividend" value={c.dividend > 0 ? `${cur()}${c.dividend.toFixed(2)}` : 'None'} sub={c.parRate !== undefined ? `Set at ${pctOf(c.parRate)} on par` : `Pays out ${pctOf(c.payout)} of earnings`} />

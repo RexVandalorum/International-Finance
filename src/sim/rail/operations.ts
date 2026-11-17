@@ -3,6 +3,7 @@ import { isMania } from './era';
 import { BASE_COST, BASE_RATE, FREIGHTS, SEASON, shareRoutes, WATER_SHARE, waterOpen, type Flow, type Rates, type RouteOption } from './traffic';
 import { TOWNS_LOCAL } from './building';
 import { townsLocal } from './towns';
+import { RANGE_COST } from './technology';
 import type { Freight, Railroad, Route, RouteLeg, Segment } from './types';
 
 // Turns a month of traffic into each railroad's earnings and costs.
@@ -86,7 +87,7 @@ const pairKey = (a: string, b: string) => (a < b ? `${a}~${b}` : `${b}~${a}`);
 // shippers go elsewhere. A second track roughly triples what a division can
 // carry and ends the meets that cause head-on collisions.
 
-/** Tons and passengers a month a single-track division carries before trains start waiting. */
+/** Tons and passengers a month a single-track division carries before trains start waiting, with the engines and cars of 1865. Older plant carries less, newer more: see capacityFactor. */
 export const SINGLE_CAPACITY = 150_000;
 /** The same for double track. */
 export const DOUBLE_CAPACITY = 450_000;
@@ -96,9 +97,14 @@ const DELAY_FROM = 0.85;
 const DELAY_SLOPE = 1.5;
 const DELAY_MAX = 0.6;
 
-/** A division's traffic against what its track can carry. */
-export function segmentLoad(density: Record<string, number>, railroad: string, seg: Segment): number {
-  return (density[densityKey(railroad, seg.from, seg.to)] ?? 0) / (seg.double ? DOUBLE_CAPACITY : SINGLE_CAPACITY);
+/** What a division carries a month, with the road's plant at this share of the 1865 standard. */
+export function trackCapacity(seg: Segment, plant = 1): number {
+  return (seg.double ? DOUBLE_CAPACITY : SINGLE_CAPACITY) * plant;
+}
+
+/** A division's traffic against what its track and trains can carry. */
+export function segmentLoad(density: Record<string, number>, railroad: string, seg: Segment, plant = 1): number {
+  return (density[densityKey(railroad, seg.from, seg.to)] ?? 0) / trackCapacity(seg, plant);
 }
 
 /** How much slower trains run over a division at this load: 0 is on time, 0.6 the worst. */
@@ -107,23 +113,23 @@ export function delayAt(load: number): number {
 }
 
 /** A road's delays, mile-weighted over its divisions, to the nearest 2%. */
-export function roadDelay(density: Record<string, number>, rr: Railroad): number {
+export function roadDelay(density: Record<string, number>, rr: Railroad, plant = 1): number {
   let miles = 0;
   let late = 0;
   for (const s of rr.segments) {
     miles += s.miles;
-    late += s.miles * delayAt(segmentLoad(density, rr.id, s));
+    late += s.miles * delayAt(segmentLoad(density, rr.id, s, plant));
   }
   return miles ? Math.round((late / miles) * 50) / 50 : 0;
 }
 
 /** Share of a road's miles where trains are over capacity, for collisions. */
-export function overloadShare(density: Record<string, number>, rr: Railroad): number {
+export function overloadShare(density: Record<string, number>, rr: Railroad, plant = 1): number {
   let miles = 0;
   let over = 0;
   for (const s of rr.segments) {
     miles += s.miles;
-    if (!s.double) over += s.miles * Math.min(1, Math.max(0, segmentLoad(density, rr.id, s) - 1));
+    if (!s.double) over += s.miles * Math.min(1, Math.max(0, segmentLoad(density, rr.id, s, plant) - 1));
   }
   return miles ? over / miles : 0;
 }
@@ -194,6 +200,12 @@ export interface OperateInput {
   boost?: Record<string, Partial<Record<RevenueSource, number>>>;
   /** How late each railroad's trains run on crowded track; shippers count it as a dearer rate. */
   delay?: Record<string, number>;
+  /** How shippers rate each railroad's engines and cars, as a factor on its rate when they choose a route: above 1 for old plant. */
+  appeal?: Record<string, number>;
+  /** Miles each railroad's engines run before they must be changed; hauls beyond it cost more to work. */
+  range?: Record<string, number>;
+  /** Dollars a month each railroad spends on new plant above ordinary renewals, or saves by making do. */
+  renewal?: Record<string, number>;
 }
 
 /** One month of operations across the whole network. */
@@ -201,6 +213,11 @@ export function operateMonth(input: OperateInput): MonthTraffic {
   const { network, flows, rates, year, month, years, economy, noise, costLevel } = input;
   const costMult = (id: string) => input.costMultiplier?.[id] ?? 1;
   const upkeepMult = (id: string) => input.upkeepMultiplier?.[id] ?? 1;
+  // Past its engines' range a haul needs fresh engines, crews and coal along the way.
+  const beyondRange = (id: string, miles: number) => {
+    const r = input.range?.[id];
+    return r && miles > r ? 1 + (RANGE_COST * (miles - r)) / miles : 1;
+  };
   const results: Record<string, MonthResult> = {};
   const carried: Record<string, Map<string, CarriedFlow>> = {};
   const density: Record<string, number> = {};
@@ -215,6 +232,9 @@ export function operateMonth(input: OperateInput): MonthTraffic {
   const routeRates: Rates = { ...rates };
   for (const [id, d] of Object.entries(input.delay ?? {})) {
     if (d > 0) routeRates[id] = (rates[id] ?? network.railroads.get(id)?.rateIndex ?? 1) * (1 + d);
+  }
+  for (const [id, a] of Object.entries(input.appeal ?? {})) {
+    if (a !== 1) routeRates[id] = (routeRates[id] ?? rates[id] ?? network.railroads.get(id)?.rateIndex ?? 1) * a;
   }
   const ratesKey = `${network.scenario.railroads.length}|${Object.entries(routeRates).map(([k, v]) => `${k}:${v}`).join(',')}`;
   const growthCache = new Map<string, number>();
@@ -239,7 +259,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
         const index = rates[rr.id] ?? rr.rateIndex ?? 1;
         const revenue = (v * leg.miles * BASE_RATE[f] * index * taper) / 100;
         res.revenue[f] += revenue;
-        res.runningCost += (v * leg.miles * BASE_COST[f] * (rr.costFactor ?? 1) * costMult(rr.id) * costTaper * costLevel) / 100;
+        res.runningCost += (v * leg.miles * BASE_COST[f] * (rr.costFactor ?? 1) * costMult(rr.id) * costTaper * costLevel * beyondRange(rr.id, leg.miles)) / 100;
         if (f === 'passengers') res.passengerMiles += v * leg.miles;
         else res.tonMiles += v * leg.miles;
         for (const k of keysOf(leg)) density[k] = (density[k] ?? 0) + v;
@@ -261,7 +281,8 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     res.revenue.local = ((localMiles * localRevenuePerMile(network, rr) * avgGrowth + towns) * economy * (input.rateLevel ?? 1)) / 12;
     // The work of carrying it costs what it costs, whatever the tariff has fallen to.
     res.runningCost += (res.revenue.local / (input.rateLevel ?? 1)) * LOCAL_COST_RATIO * (rr.costFactor ?? 1) * costMult(rr.id) * costLevel;
-    res.upkeep = (rr.segments.reduce((s, seg) => s + seg.miles * (UPKEEP_PER_MILE + (seg.double ? UPKEEP_DOUBLE : 0)) * (seg.rail === 'steel' ? STEEL_UPKEEP : 1), 0) * costLevel * upkeepMult(rr.id)) / 12;
+    res.upkeep = (rr.segments.reduce((s, seg) => s + seg.miles * (UPKEEP_PER_MILE + (seg.double ? UPKEEP_DOUBLE : 0)) * (seg.rail === 'steel' ? STEEL_UPKEEP : 1), 0) * costLevel * upkeepMult(rr.id)) / 12
+      + (input.renewal?.[rr.id] ?? 0);
     const d = input.disruption?.[rr.id] ?? 1;
     if (d !== 1) {
       for (const k of Object.keys(res.revenue) as RevenueSource[]) res.revenue[k] *= d;

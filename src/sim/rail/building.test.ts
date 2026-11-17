@@ -98,7 +98,9 @@ describe('building a line', () => {
       expect(done.projects.filter((x) => x.railroad === id)).toHaveLength(0);
       expect(done.built.filter((b) => b.railroad === id)).toMatchObject([{ railroad: id, from: 'toledo', to: 'detroit', miles: p.miles }]);
       const c = done.companies[id]!;
-      expect(c.invested).toBe(p.cost);
+      // Everything the contractors billed went into the property, the survey's price and any extras they found.
+      expect(c.invested).toBeGreaterThanOrEqual(p.cost);
+      expect(c.invested).toBeLessThan(p.cost * 1.3);
       const { network } = worldOf(done);
       expect(network.railroads.get(id)!.segments).toHaveLength(1);
       expect(findRoute(network, 'toledo', 'detroit')).not.toBeNull();
