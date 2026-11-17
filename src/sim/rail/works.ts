@@ -96,6 +96,8 @@ export interface WorkOrder extends Facility {
   markup?: string;
   /** Who ordered it, when not you. */
   owner?: string;
+  /** Let by your officer on his own budget. */
+  auto?: boolean;
 }
 
 /** Why a kind of work can't go in a city at all, whoever builds it. */

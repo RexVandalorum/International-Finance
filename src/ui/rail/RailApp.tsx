@@ -33,6 +33,7 @@ import { PressPanel } from './PressPanel';
 import { assignKey, DIGITS, hotkeysNow, useHotkeys, type KeyTarget } from './hotkeys';
 import { pickShareView, shareViewName } from './shareColumns';
 import { ShortfallModal } from './ShortfallModal';
+import { WorksAskModal } from './WorksAsk';
 import { MeetingModal } from './MeetingModal';
 import { useMeetingCalls } from './meetingCalls';
 import { adjourned, boardOpen } from '../../sim/rail/board';
@@ -327,6 +328,13 @@ export function RailApp() {
   const ending = game.finished && endShown !== game.worthHistory.length;
   /** Choosing who to play: at the first visit, or from the Game menu. */
   const [setup, setSetup] = useState<'first' | 'menu' | 'main' | null>('first');
+  // An officer's request for money for works: it stops the clock once a month until you answer it or say later.
+  const [asksLater, setAsksLater] = useState(-1);
+  const workAsk = asksLater !== turn && !report && !meeting && !staffing && !setup && !ending && !game.shortfall ? game.worksAsks?.[0] : undefined;
+  const askKey = workAsk ? `${workAsk.railroad}:${workAsk.city}:${workAsk.kind}` : '';
+  useEffect(() => {
+    if (askKey) clock.pause();
+  }, [askKey]);
   // A market opened from the Conditions boxes, in a window of its own.
   const [marketTopic, setMarketTopic] = useState<MarketTopic | null>(null);
   const [marketWake, setMarketWake] = useState(0);
@@ -382,7 +390,7 @@ export function RailApp() {
       return;
     }
     // A dialog that wants an answer takes no other keys.
-    if (setup || ending || meeting || staffing || keys || (game.shortfall && billsLater !== turn)) return;
+    if (setup || ending || meeting || staffing || keys || workAsk || (game.shortfall && billsLater !== turn)) return;
     const digit = /^Digit\d$/.test(e.code) ? e.code.slice(5) : '';
     if (digit && !report) {
       if (e.shiftKey) {
@@ -524,6 +532,9 @@ export function RailApp() {
       )}
       {game.shortfall && billsLater !== turn && !report && !meeting && !staffing && !setup && !ending && (
         <ShortfallModal network={network} game={game} act={act} onLater={() => setBillsLater(turn)} />
+      )}
+      {workAsk && !keys && (
+        <WorksAskModal key={askKey} network={network} game={game} ask={workAsk} act={act} onLater={() => setAsksLater(turn)} />
       )}
       {keys && <Shortcuts onClose={() => setKeys(false)} name={(t) => (t.kind === 'railroad' ? network.railroads.get(t.id)?.name : shareViewName(t.id))} />}
       {staffing && !report && (
