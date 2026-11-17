@@ -90,3 +90,21 @@ describe('a stock split', () => {
     expect(fairPrice(own.companies[id]!, own.market)).toBeCloseTo(before / 2, 1);
   });
 });
+
+describe('a dividend set as a rate on par', () => {
+  it('pays half the yearly rate each half-year, on the par a share has after splits', () => {
+    const g = start();
+    const id = 'hudson-river';
+    const c = g.companies[id]!;
+    c.parRate = 0.03;
+    c.treasury = 10_000_000;
+    g.month = 6;
+    const half = railStep(g, { type: 'endTurn' });
+    expect(half.companies[id]!.accounts.at(-1)!.dividend).toBeCloseTo(1.5, 2);
+    expect(half.companies[id]!.dividend).toBeCloseTo(3, 2);
+    splitShares(g, id);
+    splitShares(g, id);
+    const split = railStep(g, { type: 'endTurn' });
+    expect(split.companies[id]!.dividend).toBeCloseTo(0.75, 1);
+  });
+});

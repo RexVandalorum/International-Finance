@@ -593,6 +593,22 @@ body.resizing .rail-map { pointer-events: none; }
 .item-row > span { min-width: 0; }
 .broker { margin: 6px 0; }
 @media (max-width: 560px) { .portrait-builder { grid-template-columns: 1fr; } .baron-cards { grid-template-columns: 1fr; } }
+.baron-picker { display: grid; grid-template-columns: minmax(180px, 230px) 1fr; gap: 14px; margin: 12px 0; align-items: start; }
+.baron-list { max-height: 460px; overflow-y: auto; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper-deep); padding: 4px; display: grid; gap: 3px; }
+.baron-row { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; padding: 4px 6px; border: 1px solid transparent; background: var(--paper); border-radius: 3px; cursor: pointer; font: inherit; color: inherit; }
+.baron-row:hover { border-color: var(--rule); }
+.baron-row.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.baron-row-text { display: grid; gap: 1px; min-width: 0; }
+.baron-sheet { min-width: 0; }
+.baron-sheet-head { display: flex; gap: 14px; align-items: flex-start; }
+.baron-sheet-head h3 { margin: 0 0 4px; }
+.baron-photo { width: 110px; height: 132px; object-fit: cover; border-radius: 6px; box-shadow: 0 0 0 1px var(--ink-soft); filter: sepia(0.35); }
+.baron-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
+.baron-stats > div { border: 1px solid var(--rule); border-radius: 3px; padding: 4px 8px; background: var(--paper-deep); min-width: 0; }
+.baron-stats dt { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); }
+.baron-stats dd { margin: 0; font-weight: bold; overflow-wrap: anywhere; }
+.baron-traits li { margin: 3px 0; }
+@media (max-width: 600px) { .baron-picker { grid-template-columns: 1fr; } .baron-list { max-height: 180px; } .baron-stats { grid-template-columns: 1fr; } }
 .new-game .segmented { margin: 8px 0 4px; }
 
 /* The summing up at the end of a scenario. */
@@ -1304,3 +1320,13 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .period-gazette-filters[open] { flex-basis: 100%; }
 .period-gazette .gazette-month h4 { margin: 10px 0 4px; }
 .period-gazette-filters .gazette-kinds { max-width: 440px; }
+
+.board-bracket { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-soft); border: 1px solid var(--ink-soft); border-bottom: none; border-radius: 3px 3px 0 0; padding: 0 4px; margin-top: 4px; white-space: nowrap; overflow: visible; box-sizing: border-box; min-height: 1.2em; }
+.board-bracket + .stake-bar { margin-top: 0; }
+.stake-bar span.seated { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.35); }
+
+.road-tools { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 6px; align-items: stretch; margin: 6px 0 8px; }
+.road-tools .road-key { display: flex; align-items: center; }
+.road-tools .fin-tool[aria-disabled] { opacity: 0.45; cursor: default; }
+.route-line { margin: 4px 0; }
+.route-line .label { margin-right: 4px; }

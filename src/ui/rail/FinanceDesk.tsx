@@ -94,7 +94,7 @@ export function StockIssue({ game, railroad, act }: { game: RailGameState; railr
   const max = from === 'new' ? MAX_STOCK_ISSUE : 1;
   return (
     <div className="finance">
-      <h3>Sell Shares<Help topic={from === 'new' ? 'capital' : 'treasuryStock'} /></h3>
+      <h3>Issue Shares<Help topic={from === 'new' ? 'capital' : 'treasuryStock'} /></h3>
       <label className="desk-row">
         <span>Shares</span>
         <select value={from} onChange={(e) => setSource(e.target.value as 'treasury' | 'new')}>
@@ -153,7 +153,7 @@ export function BuyIn({ game, railroad, act }: { game: RailGameState; railroad: 
       </button>
       {problem && <p className="small down">{problem}</p>}
       <p className="quiet small">
-        The road bids {formatPct(BUY_IN_PREMIUM - 1, 0)} over the market, out of its cash in hand. Shares in the treasury have no vote and draw no dividend, so the shares left count for more at the meeting and in the dividend. Sell them again from the Sell shares desk.
+        The road bids {formatPct(BUY_IN_PREMIUM - 1, 0)} over the market, out of its cash in hand. Shares in the treasury have no vote and draw no dividend, so the shares left count for more at the meeting and in the dividend. Sell them again from the Issue shares desk.
       </p>
     </div>
   );

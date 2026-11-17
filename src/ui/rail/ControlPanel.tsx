@@ -1,5 +1,6 @@
 import { Help } from './Icons';
 import { BoardRoom } from './BoardRoom';
+import { BOARD_SEATS, seatTable } from '../../sim/rail/board';
 import { Officers } from './Officers';
 import {
   BOARD, canCanvass, canStand, canTakeControl, canvassCost, countVotes, MIN_STAKE_TO_STAND, PLAYER, publicShares, STAND_COST,
@@ -42,11 +43,21 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership',
   const pub = publicShares(game, railroad);
   const votes = countVotes(game, railroad);
   const isMine = c.controller === PLAYER;
-  const rows: [string, number, string][] = [
-    ...Object.entries(c.stakes).map(([id, n]) => [holderName(network, id), n, id === PLAYER ? PLAYER_COLOR : baronColor(network, id)] as [string, number, string]),
-    ...(mine ? [['You', mine, PLAYER_COLOR] as [string, number, string]] : []),
-    ['The public', pub, 'var(--rule)'],
-  ];
+  // Who sits on the board now: the directors' own shares are the sitting board's, whoever's men they are.
+  const seated = new Map(seatTable(game, railroad).map((t) => [t.who, t.seats]));
+  // The old insiders' men sit while the board is theirs, or as the minority against you; a baron in the chair seats his own.
+  const boardSeats = c.controller === BOARD || c.controller === PLAYER ? seated.get(BOARD) ?? 0 : 0;
+  const seatsOf = (id: string) => (id === BOARD ? boardSeats : seated.get(id) ?? 0);
+  const label = (id: string) => (id === BOARD ? (boardSeats === 0 ? 'The old directors, off the board' : c.controller === BOARD ? 'The management' : 'The old interest') : holderName(network, id));
+  type Row = { id: string; name: string; n: number; color: string; seats: number };
+  const holders: Row[] = [
+    ...Object.entries(c.stakes).filter(([id]) => id !== PLAYER).map(([id, n]) => ({ id, name: label(id), n, color: baronColor(network, id), seats: seatsOf(id) })),
+    ...(mine ? [{ id: PLAYER, name: 'You', n: mine, color: PLAYER_COLOR, seats: seatsOf(PLAYER) }] : []),
+  ].filter((r) => r.n > 0);
+  const onBoardRows = holders.filter((r) => r.seats > 0).sort((a, b) => b.seats - a.seats);
+  const offBoardRows = holders.filter((r) => r.seats === 0);
+  const rows: Row[] = [...onBoardRows, ...offBoardRows, ...(pub > 0 ? [{ id: 'public', name: 'The public', n: pub, color: 'var(--rule)', seats: 0 }] : [])];
+  const boardShares = onBoardRows.reduce((t, r) => t + r.n, 0);
   const total = votes.management + votes.challenger || 1;
   const managementName = isMine ? 'You' : holderName(network, c.controller);
   const challengerName = isMine ? 'The old interest' : 'You';
@@ -55,14 +66,19 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership',
   return (
     <div className="control">
       <h3>Who Owns It<Help topic="ownership" /></h3>
-      <div className="stake-bar" role="img" aria-label="Shareholdings">
-        {rows.filter(([, n]) => n > 0).map(([name, n, color]) => (
-          <span key={name} style={{ width: `${(n / c.shares) * 100}%`, background: color }} title={`${name}: ${formatPct(n / c.shares)}`} />
+      {boardShares > 0 && (
+        <div className="board-bracket" style={{ width: `${Math.max(12, (boardShares / c.shares) * 100)}%` }} data-tip="The shares held by the men who sit on the board now">
+          The sitting board · {formatPct(boardShares / c.shares, 0)}
+        </div>
+      )}
+      <div className="stake-bar" role="img" aria-label={`Shareholdings. The sitting board's directors hold ${formatPct(boardShares / c.shares, 0)}.`}>
+        {rows.map((r) => (
+          <span key={r.id} className={r.seats > 0 ? 'seated' : undefined} style={{ width: `${(r.n / c.shares) * 100}%`, background: r.color }} title={`${r.name}: ${formatPct(r.n / c.shares)}${r.seats ? `, ${r.seats} seat${r.seats === 1 ? '' : 's'}` : ''}`} />
         ))}
       </div>
       <ul className="plain stake-list">
-        {rows.filter(([, n]) => n > 0).map(([name, n, color]) => (
-          <li key={name}><span className="swatch" style={{ background: color }} />{name}<span className="quiet"> · {n.toLocaleString('en-US')} shares, {formatPct(n / c.shares)}</span></li>
+        {rows.map((r) => (
+          <li key={r.id}><span className="swatch" style={{ background: r.color }} />{r.name}<span className="quiet"> · {r.n.toLocaleString('en-US')} shares, {formatPct(r.n / c.shares)}{r.seats > 0 ? ` · ${r.seats} of ${BOARD_SEATS} seats` : ''}</span></li>
         ))}
       </ul>
 

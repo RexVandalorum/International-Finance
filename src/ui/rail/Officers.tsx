@@ -8,8 +8,10 @@ import {
   type Lever, type Post, type RollingStock, type Safety,
 } from '../../sim/rail/executives';
 import { routeMiles, type Network } from '../../sim/rail/network';
-import { floatingDebt, PAR, trailing, type RailAction, type RailGameState } from '../../sim/rail/railGame';
-import { formatDollars } from '../format';
+import { floatingDebt, operatingRatio, PAR, parOf, trailing, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { formatDollars, formatDollarsCompact, formatPct } from '../format';
+import { Tile } from './FinanceTab';
+import { relativeRate } from '../../sim/rail/rivals';
 
 // The management tab: each officer's post, who holds it, and under it the
 // choices that belong to the post. A vacant post's choices are yours.
@@ -23,7 +25,7 @@ const signedPct = (x: number) => (Math.abs(x) < 0.001 ? 'the going rate' : `${x 
 const nearest = (vals: number[], x: number) => vals.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a));
 const UPKEEP_OF: Record<Maintenance, number> = { defer: -0.5, normal: 0, improve: 0.5 };
 
-function conditionWord(c: number): string {
+export function conditionWord(c: number): string {
   if (c >= 0.85) return 'first class';
   if (c >= 0.7) return 'in fair order';
   if (c >= 0.55) return 'worn';
@@ -31,7 +33,7 @@ function conditionWord(c: number): string {
   return 'dangerous';
 }
 
-function moraleWord(m: number): string {
+export function moraleWord(m: number): string {
   if (m >= 0.8) return 'Devoted';
   if (m >= 0.6) return 'Content';
   if (m >= 0.45) return 'Grumbling';
@@ -44,6 +46,7 @@ export function Officers({ network, game, railroad, act }: { network: Network; g
   const held = postsHeld(game).length;
   return (
     <div className="executives officers">
+      <ManagementTiles game={game} railroad={railroad} />
       <h3 data-tip="Hire a man for a post and he makes its choices by his own lights; overrule him too often and he resigns. Leave it vacant and the choices are yours, with no skill behind them. Or take the post yourself and learn the job.">Officers<Help topic="officers" /></h3>
       {POSTS.map((post) => <OfficerPost key={post} network={network} game={game} railroad={railroad} post={post} act={act} />)}
       {c.execs && Object.keys(c.execs).length > 0 && (
@@ -156,7 +159,8 @@ function PresidentChoices({ game, railroad, act }: { game: RailGameState; railro
   const c = game.companies[railroad]!;
   const rates = LEVER_VALUES.rates!;
   const payouts = LEVER_VALUES.payout!;
-  const rate = c.parRate ?? nearest(payouts, c.dividend / PAR);
+  const par = parOf(c);
+  const rate = c.parRate ?? nearest(payouts, c.dividend / par);
   const eps = trailing(c.results, 12).net / c.shares;
   const pres = c.execs?.president;
   const hired = !!pres && !pres.self;
@@ -168,10 +172,10 @@ function PresidentChoices({ game, railroad, act }: { game: RailGameState; railro
           {rates.map((r) => <option key={r} value={r}>{pctOf(r)} of the standard tariff</option>)}
         </select>
       </Choice>
-      <Choice label="Dividend" tip="Declared as a yearly rate on the $100 par value of each share, half after June and half after December. A passed dividend lowers the share price and the public's loyalty at the next meeting." game={game} railroad={railroad} lever="payout" act={act}
-        note={<>The last twelve months earned {eps >= 0 ? `$${eps.toFixed(2)}` : `−$${Math.abs(eps).toFixed(2)}`} a share, {pctOf(Math.max(0, eps) / PAR)} on par. {rate * PAR > eps && rate > 0 ? <span className="down">This rate pays out more than the road earns.</span> : ''}</>}>
+      <Choice label="Dividend" tip={`Declared as a yearly rate on the par value of each share, $${par === PAR ? '100' : par.toFixed(2)}${par < PAR ? ' after the splits' : ''}, half paid after June and half after December. A passed dividend lowers the share price and the public's loyalty at the next meeting.`} game={game} railroad={railroad} lever="payout" act={act}
+        note={<>The last twelve months earned {eps >= 0 ? `$${eps.toFixed(2)}` : `−$${Math.abs(eps).toFixed(2)}`} a share, {pctOf(Math.max(0, eps) / par)} on par. {rate * par > eps && rate > 0 ? <span className="down">This rate pays out more than the road earns.</span> : ''}</>}>
         <select value={rate} onChange={(e) => set(act, railroad, 'payout')(Number(e.target.value))}>
-          {payouts.map((p) => <option key={p} value={p}>{p === 0 ? 'Pass the dividend' : `${Math.round(p * 100)}% a year on par, $${(p * PAR).toFixed(0)} a share`}</option>)}
+          {payouts.map((p) => <option key={p} value={p}>{p === 0 ? 'Pass the dividend' : `${Math.round(p * 100)}% a year on par, $${(p * par).toFixed(2)} a share a year`}</option>)}
         </select>
       </Choice>
       <Choice label="Drumming up business" tip="Agents, calls on shippers, excursions and advertising. Each step brings more traffic, the more so under an able president, and costs more. A hired president spends as his nature tells him." game={game} railroad={railroad} lever="business" act={act}
@@ -267,5 +271,28 @@ function CounselChoices({ network, game, railroad, act }: { network: Network; ga
         {LEVER_VALUES.legal!.map((l) => <option key={l} value={l}>{LEGAL_LABEL[l]}</option>)}
       </select>
     </Choice>
+  );
+}
+
+/** The road's running at a glance, in the finance tab's tiles. */
+function ManagementTiles({ game, railroad }: { game: RailGameState; railroad: string }) {
+  const c = game.companies[railroad]!;
+  const morale = c.morale ?? MORALE_START;
+  const filled = POSTS.filter((p) => c.execs?.[p]).length;
+  const salaries = Object.values(c.execs ?? {}).reduce((s, e) => s + e.salary, 0);
+  const wage = c.wageLevel ?? (c.wages === 'cut' ? -0.2 : 0);
+  const upkeep = c.upkeepLevel ?? UPKEEP_OF[c.maintenance];
+  return (
+    <>
+      <h3>The Road at a Glance</h3>
+      <dl className="fin-tiles">
+        <Tile label="Officers" value={`${filled} of ${POSTS.length} posts`} sub={salaries > 0 ? `${formatDollarsCompact(salaries)} a year` : 'No salaries'} />
+        <Tile label="The men" value={(c.strike ?? 0) > 0 ? 'On strike' : moraleWord(morale)} tone={(c.strike ?? 0) > 0 || morale < 0.45 ? 'down' : undefined} sub={`Wages ${signedPct(wage)}`} />
+        <Tile label="Track and engines" value={cap(conditionWord(c.condition))} tone={c.condition < 0.55 ? 'down' : undefined} sub={`${Math.round(c.condition * 100)} of 100, upkeep ${pctOf(1 + upkeep)}`} />
+        <Tile label="Operating ratio" value={formatPct(operatingRatio(c.results), 0)} sub="Expenses to gross" />
+        <Tile label="Rates" value={`${Math.round(relativeRate(game, railroad) * 100)}%`} sub="Of the standard tariff" />
+        <Tile label="Dividend" value={c.dividend > 0 ? `$${c.dividend.toFixed(2)}` : 'None'} sub={c.parRate !== undefined ? `Set at ${pctOf(c.parRate)} on par` : `Pays out ${pctOf(c.payout)} of earnings`} />
+      </dl>
+    </>
   );
 }
