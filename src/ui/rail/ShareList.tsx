@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { roadDrag } from './Dock';
 import { OrderForm } from './Orders';
 import { isMania } from '../../sim/rail/era';
 import { CharterModal } from './CharterModal';
@@ -336,7 +337,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
                     <td className="inst">
                       <button className="expander" aria-expanded={isOpen} aria-label={`${isOpen ? 'Hide' : 'Show'} more on the ${r.short}`} onClick={() => toggle(r.id)}>{isOpen ? '▾' : '▸'}</button>
                       {g?.title === 'Roads you hold shares in' && <Swatch color={baronColor(network, ctl(r.id))} />}
-                      <button className="link inst-name" onClick={() => onSelect({ kind: 'railroad', id: r.id })}>{r.short}</button>
+                      <button className="link inst-name" {...roadDrag(r.id)} data-tip="Drag to the dock to pin it to a number key" onClick={() => onSelect({ kind: 'railroad', id: r.id })}>{r.short}</button>
                     </td>
                     {shown.map((id) => {
                       const k = col(id);

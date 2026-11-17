@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ThemeOptions } from './Options';
+import { Icon } from './Icons';
 import type { Network } from '../../sim/rail/network';
 import type { RailScenario } from '../../sim/rail/types';
 import { HistoryPages } from './History';
@@ -111,7 +112,7 @@ export function GameMenu({ game, onNew, onLoad, onBiographies, onPictures, onMai
   return (
     <>
       <details className="game-menu" ref={menu}>
-        <summary>Game <span aria-hidden="true">▾</span></summary>
+        <summary aria-label="Game menu" data-tip="Game: save, load, options"><Icon name="menu" size={18} /></summary>
         <div className="game-menu-pop" role="menu">
           <button role="menuitem" onClick={() => open('new')}>Start a new game</button>
           <button role="menuitem" onClick={() => open('save')}>Save the game</button>

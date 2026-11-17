@@ -129,7 +129,7 @@ export function ClockControls({ clock, onEndMonth }: { clock: ClockState; onEndM
           </button>
         ))}
       </div>
-      <button className="primary end-month" onClick={onEndMonth} title="Settle the month now">End the month</button>
+      <button className="primary end-month" onClick={onEndMonth} data-tip="Settle the month now (E)">End the month</button>
     </div>
   );
 }
