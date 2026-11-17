@@ -4,6 +4,7 @@ import {
   type NewGameOptions, type Portrait as P,
 } from '../../sim/rail/player';
 import { routeMiles } from '../../sim/rail/network';
+import { enterScenario } from '../../sim/rail/railGame';
 import { DIFFICULTIES, DIFFICULTY_ORDER, type Difficulty } from '../../sim/rail/difficulty';
 import { BARON_TRAITS, MAX_TRAITS, TRAIT_IDS, TRAITS, type TraitId } from '../../sim/rail/traits';
 import { BACKGROUND_IDS, BACKGROUNDS, type BackgroundId } from '../../sim/rail/backgrounds';
@@ -65,12 +66,13 @@ function BaronSheet({ scenario, baron }: { scenario: RailScenario; baron: Baron 
 
 /** Choose who to play: a baron of history, or one of your own making. */
 export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: RailScenario; rules?: SandboxOptions; onStart: (o: NewGameOptions) => void; onCancel?: () => void }) {
+  enterScenario(scenario.id);
   const [mode, setMode] = useState<'baron' | 'own'>('baron');
   const [difficulty, setDifficulty] = useState<Difficulty>('executive');
   const barons = playableBarons(scenario.barons);
   const [pick, setPick] = useState(barons[0]?.id ?? '');
   const [name, setName] = useState('');
-  const [born, setBorn] = useState(1830);
+  const [born, setBorn] = useState(scenario.startYear - 35);
   const homes = scenario.cities.filter((c) => c.population >= 40_000).sort((a, b) => b.population - a.population);
   const [home, setHome] = useState(homes[0]?.id ?? '');
   const [traits, setTraits] = useState<TraitId[]>([]);
@@ -137,10 +139,10 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
                 {part('collar', COLLARS, 'Neckwear')}
               </div>
             </div>
-            <label className="desk-row"><span>Name</span><input value={name} maxLength={40} placeholder="Josiah Q. Harkness" onChange={(e) => setName(e.target.value)} /></label>
+            <label className="desk-row"><span>Name</span><input value={name} maxLength={40} placeholder={scenario.currency === '£' ? 'Josiah Harkness' : 'Josiah Q. Harkness'} onChange={(e) => setName(e.target.value)} /></label>
             <label className="desk-row"><span>Born</span>
               <select value={born} onChange={(e) => setBorn(Number(e.target.value))}>
-                {Array.from({ length: 31 }, (_, i) => 1815 + i).map((y) => <option key={y} value={y}>{y}</option>)}
+                {Array.from({ length: 31 }, (_, i) => scenario.startYear - 50 + i).map((y) => <option key={y} value={y}>{y}</option>)}
               </select>
             </label>
             <label className="desk-row"><span>Home</span>

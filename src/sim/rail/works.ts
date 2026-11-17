@@ -1,4 +1,5 @@
 import { PLAYER } from './control';
+import { isMania, onEra } from './era';
 import { difficultyOf } from './difficulty';
 import { placeKind } from './towns';
 import { CONTRACTOR_CREDIT, SHELL_MARKUPS } from './building';
@@ -9,6 +10,7 @@ import type { Rng } from '../rng';
 import { receivershipLimit, worldOf, type RailGameState, type RailNews } from './railGame';
 import type { Network } from './network';
 import type { City, Industry, Railroad } from './types';
+import { cur } from './money';
 
 // Works along a line: stations, yards, elevators, docks, mills and housing.
 // Each is built in one city the railroad reaches, paid from the treasury over
@@ -51,6 +53,22 @@ export const WORKS: Record<WorkKind, WorkInfo> = {
   stockpens: { label: 'Stock pens and packing house', needs: 'stockyards', blurb: 'Pens, chutes and a packing house on the line. Drovers bring their cattle to the road that can feed, water and sell them.', months: 7, floor: 50_000, boost: { livestock: 0.35 }, payback: 4 },
   housing: { label: 'Worker housing', blurb: 'Company cottages near the shops. The men stay on, work steadier, and are slower to strike.', months: 4, floor: 30_000, saving: 0.01, payback: 3, max: 2 },
 };
+// The same works as the forties built and named them.
+const AMERICAN_WORKS = Object.fromEntries(Object.entries(WORKS).map(([k, v]) => [k, { label: v.label, blurb: v.blurb }])) as Record<WorkKind, { label: string; blurb: string }>;
+const BRITISH_WORKS: Partial<Record<WorkKind, { label: string; blurb: string }>> = {
+  station: { label: 'Grand terminus', blurb: 'An arch, a portico and a train shed of iron and glass draw the first-class passengers and the parcels trade.' },
+  yard: { label: 'Engine works and sheds', blurb: 'Room to marshal wagons and repair engines: lower running costs and the road kept in better order.' },
+  elevator: { label: 'Corn warehouses', blurb: 'Warehouses and hoists beside the line. The corn factors send by the company that has them.' },
+  docks: { label: 'Docks and staithes', blurb: 'Your own quays and coal staithes, so cargo moves straight from ship to wagon.' },
+  colliery: { label: 'A colliery', blurb: 'Sink a pit of the company\'s own beside the line. Every ton it raises rides your wagons.' },
+  furnace: { label: 'Ironworks and rail mill', blurb: 'Furnaces on your sidings take ore and coke in and send pig iron and rails out, all of it over your line.' },
+  stockpens: { label: 'Cattle pens and a market', blurb: 'Pens and a cattle dock on the line. The drovers bring their beasts to the company that can take them.' },
+  housing: { label: 'Company cottages', blurb: 'Cottages for the men near the works. They stay on, work steadier, and are slower to strike.' },
+};
+onEra((id) => {
+  for (const k of Object.keys(WORKS) as WorkKind[]) Object.assign(WORKS[k], AMERICAN_WORKS[k], isMania(id) ? BRITISH_WORKS[k] ?? {} : {});
+});
+
 
 export const WORK_KINDS = Object.keys(WORKS) as WorkKind[];
 
@@ -178,7 +196,7 @@ export function orderWork(state: RailGameState, railroad: string, city: string, 
   const cost = Math.round(workCost(state, railroad, city, kind) * (markup ? SHELL_MARKUPS[markup]! : 1));
   (state.works ??= []).push({ id: `w${state.nextId++}`, railroad, city, kind, cost, spent: 0, ...(markup ? { markup } : {}) });
   const { network } = worldOf(state);
-  news.push({ kind: 'building', text: `The ${network.railroads.get(railroad)!.short} lets contracts for ${WORKS[kind].label.toLowerCase()} at ${network.cities.get(city)!.name}: $${cost.toLocaleString('en-US')}, ${WORKS[kind].months} months.` });
+  news.push({ kind: 'building', text: `The ${network.railroads.get(railroad)!.short} lets contracts for ${WORKS[kind].label.toLowerCase()} at ${network.cities.get(city)!.name}: ${cur()}${cost.toLocaleString('en-US')}, ${WORKS[kind].months} months.` });
 }
 
 /** A month of work on the works. Mutates the state. */

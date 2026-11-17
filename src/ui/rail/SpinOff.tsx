@@ -1,3 +1,4 @@
+import { cur } from '../../sim/rail/money';
 import { useMemo, useState } from 'react';
 import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
@@ -82,7 +83,7 @@ export function SpinOff({ network, game, railroad, act }: { network: Network; ga
       <label className="desk-row"><span>Shares</span><input type="number" min={1000} step={100} value={shares} placeholder={suggested ? String(suggested) : 'Pick track first'} onChange={(e) => setShares(e.target.value)} /></label>
       {real && (
         <p className="small">
-          {Math.round(real.miles)} miles, {formatPct(real.share, 0)} of the {rr.short}'s line. {n.toLocaleString('en-US')} shares open at about ${real.price.toFixed(2)}, {formatDollars(real.price * n)} in all; {real.yours.toLocaleString('en-US')} of them are yours.
+          {Math.round(real.miles)} miles, {formatPct(real.share, 0)} of the {rr.short}'s line. {n.toLocaleString('en-US')} shares open at about {cur()}{real.price.toFixed(2)}, {formatDollars(real.price * n)} in all; {real.yours.toLocaleString('en-US')} of them are yours.
           {c.treasury > 0 ? ` It takes ${formatDollars(c.treasury * real.share)} of the treasury.` : ''}
         </p>
       )}

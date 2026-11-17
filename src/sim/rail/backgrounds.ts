@@ -1,6 +1,8 @@
 import { hash } from './executives';
 import { sellAssets } from './legal';
 import type { RailGameState, RailNews } from './railGame';
+import { cur } from './money';
+import { isMania, onEra, refill } from './era';
 
 // Where your money came from. A baron of your own making is an heir, an
 // agent for other men's capital, a clerk who saved, a war contractor or a
@@ -74,6 +76,60 @@ export const BACKGROUNDS: Record<BackgroundId, Background> = {
 
 export const BACKGROUND_IDS = Object.keys(BACKGROUNDS) as BackgroundId[];
 
+// The same six starts in the London of 1844, in pounds.
+const BRITISH_BACKGROUNDS: Record<BackgroundId, Background> = {
+  heir: {
+    id: 'heir', label: 'Old money heir', cash: 400_000,
+    money: '£400,000 of your own, and £1,000 a month from the settlement.',
+    edge: 'An old name: you start with standing in society, and bankers lend you more, a point cheaper.',
+    catch: 'The family objects to trade, and to scandal more. A bad name stops the settlement, and a worse one costs you your standing.',
+    cast: 'Your widowed mother, a cousin who sits on four provisional committees, and the family solicitor.',
+  },
+  consortium: {
+    id: 'consortium', label: 'Syndicate agent', cash: 1_000_000, backed: 900_000, rate: 0.05, backers: 'the syndicate',
+    money: '£1,000,000 in hand, of which £900,000 belongs to four backers.',
+    edge: 'Big purchases from the first day.',
+    catch: 'The backers take 5% a year, paid each quarter. Miss two payments and they call their capital and sell you up to get it.',
+    cast: 'Four backers, each with his own stake, and one who thinks he could do your work better.',
+  },
+  clerk: {
+    id: 'clerk', label: 'Self-made clerk', cash: 40_000,
+    money: '£40,000: your savings, and £12,000 of it lent by your old employer in Lothbury, who will not call it.',
+    edge: 'You know where a railway wastes money: running costs on your lines 3% lower, and your own household costs half.',
+    catch: 'No banker knows your name. None will lend on your note until you are worth £125,000.',
+    cast: 'Your old employer, a banker who likes you, and a rival clerk who does not.',
+  },
+  foreign: {
+    id: 'foreign', label: 'Foreign banker\'s agent', cash: 600_000, backed: 530_000, rate: 0.04, backers: 'the Paris house',
+    money: '£600,000 in hand, of which £530,000 is the Paris house\'s.',
+    edge: 'Buyers on the Bourse for your debentures: your lines borrow three quarters of a point cheaper.',
+    catch: 'Paris takes 4% a year and wants no scandal: a bad name and the house calls its money home. Parliament and the press distrust foreign gold, so your agent moves fewer votes.',
+    cast: 'The Paris house and its London partner.',
+  },
+  profiteer: {
+    id: 'profiteer', label: 'War contractor', cash: 200_000,
+    money: '£200,000, made on commissariat contracts in the China war.',
+    edge: 'Friends at the Horse Guards and in the House: your agent moves a quarter more votes.',
+    catch: 'The rotten biscuit is remembered. You start talked about, and your name never quite comes clean.',
+    cast: 'A commissary officer who knows what you sold, and a member who knows what you paid.',
+  },
+  speculator: {
+    id: 'speculator', label: 'Speculator', cash: 180_000,
+    money: '£180,000, won in Spanish and Mexican bonds in Capel Court.',
+    edge: 'You deal at the jobber\'s price: every purchase and sale of shares goes a point better for you.',
+    catch: 'Bankers lend to a plunger reluctantly: less on your note, and two points dearer.',
+    cast: 'Your broker, and the men you took the money from.',
+  },
+};
+const AMERICAN_BACKGROUNDS = Object.fromEntries(Object.entries(BACKGROUNDS).map(([k, v]) => [k, { ...v }])) as Record<BackgroundId, Background>;
+onEra((id) => {
+  const uk = isMania(id);
+  refill(BACKGROUNDS, uk ? BRITISH_BACKGROUNDS : AMERICAN_BACKGROUNDS);
+  TRUST_INCOME = uk ? 1_000 : 4_000;
+  CLERK_DEBT = uk ? 12_000 : 50_000;
+  CLERK_CREDIT = uk ? 125_000 : 500_000;
+});
+
 /** Capital that is not yours, and how the men it belongs to feel about you. */
 export interface Backers {
   capital: number;
@@ -87,11 +143,11 @@ export const SCANDAL = 30;
 /** Notoriety at which the London house calls its money home. */
 export const RECALL = 45;
 /** The heir's monthly income from the family trust. */
-export const TRUST_INCOME = 4_000;
+export let TRUST_INCOME = 4_000;
 /** What the clerk owes his old employer at the start. */
-export const CLERK_DEBT = 50_000;
+export let CLERK_DEBT = 50_000;
 /** What a clerk must be worth before a banker will know him. */
-export const CLERK_CREDIT = 500_000;
+export let CLERK_CREDIT = 500_000;
 /** The lowest a war profiteer's notoriety will fade to, and where it starts. */
 export const PROFITEER_FLOOR = 10;
 export const PROFITEER_START = 20;
@@ -137,7 +193,7 @@ export const uncalledDebt = (s: RailGameState) => (is(s, 'clerk') ? CLERK_DEBT :
 
 /** Why no banker will lend to you, if your background is the reason. */
 export function creditProblem(state: RailGameState, worth: number): string | null {
-  if (is(state, 'clerk') && worth < CLERK_CREDIT) return `No banker knows your name. Be worth $${CLERK_CREDIT.toLocaleString('en-US')} and one will.`;
+  if (is(state, 'clerk') && worth < CLERK_CREDIT) return `No banker knows your name. Be worth ${cur()}${CLERK_CREDIT.toLocaleString('en-US')} and one will.`;
   return null;
 }
 
@@ -156,7 +212,7 @@ export function applyBackground(state: RailGameState, id: BackgroundId): void {
   if (id === 'profiteer') state.notoriety = PROFITEER_START;
 }
 
-const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
 
 export function buyOutProblem(state: RailGameState): string | null {
   if (state.finished) return 'The game is over.';
@@ -171,7 +227,7 @@ export function buyOut(state: RailGameState, news: RailNews[]): void {
   const who = backgroundOf(state)?.backers ?? 'your backers';
   state.cash -= b.capital;
   delete state.backers;
-  news.push({ kind: 'personal', text: `You pay ${who} ${money(b.capital)}, every dollar of the capital, and answer to no one now.` });
+  news.push({ kind: 'personal', text: `You pay ${who} ${money(b.capital)}, every ${isMania(state.scenarioId) ? 'penny' : 'dollar'} of the capital, and answer to no one now.` });
 }
 
 /** The backers take their money home, selling you up if they must. Mutates the state. */
@@ -186,7 +242,7 @@ function recall(state: RailGameState, news: RailNews[], why: string): void {
   // What cannot be found is a debt on your own note.
   if (left > 1) state.personalLoan = (state.personalLoan ?? 0) + left;
   if (state.personal) state.personal.standing = Math.max(0, state.personal.standing - 10);
-  news.push({ kind: 'personal', text: `${why} ${who[0]!.toUpperCase()}${who.slice(1)} call${who.startsWith('the London') || who === 'the syndicate' ? 's' : ''} in the capital. ${sold.length ? `You sell ${sold.join(', ')} and pay` : 'You pay'} ${money(paid)}${left > 1 ? `, and ${money(left)} stands against you as a debt` : ''}. The Street knows by noon.` });
+  news.push({ kind: 'personal', text: `${why} ${who[0]!.toUpperCase()}${who.slice(1)} call${who.startsWith('the London') || who.startsWith('the Paris') || who === 'the syndicate' ? 's' : ''} in the capital. ${sold.length ? `You sell ${sold.join(', ')} and pay` : 'You pay'} ${money(paid)}${left > 1 ? `, and ${money(left)} stands against you as a debt` : ''}. The Street knows by noon.` });
 }
 
 /** One month of answering to your family or your backers. Mutates the state. */
@@ -200,11 +256,11 @@ export function backgroundMonth(state: RailGameState, news: RailNews[]): void {
       state.cash += TRUST_INCOME;
       if (flags.cutOff) {
         flags.cutOff = false;
-        news.push({ kind: 'personal', text: 'The family lawyer writes that your mother is satisfied the talk has died down. The trust pays again.' });
+        news.push({ kind: 'personal', text: isMania(state.scenarioId) ? 'The family solicitor writes that your mother is satisfied the talk has died down. The settlement pays again.' : 'The family lawyer writes that your mother is satisfied the talk has died down. The trust pays again.' });
       }
     } else if (!flags.cutOff) {
       flags.cutOff = true;
-      news.push({ kind: 'personal', text: 'Your mother has read the papers. The family lawyer calls to say the trustees will pay you nothing more until your name is out of them.' });
+      news.push({ kind: 'personal', text: `Your mother has read the papers. The family ${isMania(state.scenarioId) ? 'solicitor' : 'lawyer'} calls to say the trustees will pay you nothing more until your name is out of them.` });
     }
     if (state.notoriety >= 60 && !flags.disowned && state.personal) {
       flags.disowned = true;
@@ -225,7 +281,7 @@ export function backgroundMonth(state: RailGameState, news: RailNews[]): void {
     }
     if (state.notoriety >= SCANDAL && !flags.uneasy) {
       flags.uneasy = true;
-      news.push({ kind: 'personal', text: 'The New York partner of the London house asks you to dine, and over the port reads you a cable: the house is uneasy at what it hears, and trusts it will hear no more.' });
+      news.push({ kind: 'personal', text: isMania(state.scenarioId) ? 'The London partner of the Paris house asks you to dine, and over the port reads you a letter from Paris: the house is uneasy at what it hears, and trusts it will hear no more.' : 'The New York partner of the London house asks you to dine, and over the port reads you a cable: the house is uneasy at what it hears, and trusts it will hear no more.' });
     } else if (state.notoriety < SCANDAL - 10) flags.uneasy = false;
   }
   if (state.month % 3 !== 0) return;

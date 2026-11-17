@@ -1,4 +1,5 @@
 import type { Rng } from '../rng';
+import { isMania } from './era';
 import { BOARD_SEATS } from './board';
 import { CHARTER_COST, CHARTER_MONTHS, survey, surveyProblem } from './building';
 import { BOARD, blockHeld, controllerName, PLAYER, poorResults, PUBLIC_TURNOUT, MANAGEMENT_LOYALTY, POOR_RESULTS_PENALTY, publicShares } from './control';
@@ -163,7 +164,7 @@ function comingsAndGoings(state: RailGameState, scenario: RailScenario, news: Ra
   for (const b of scenario.barons) {
     if (state.playingAs === b.id) continue;
     if (b.arrives === state.year && state.month === 1 && !b.heirOf) {
-      news.push({ kind: 'rivals', text: `${b.name} arrives on Wall Street. ${b.aims?.summary ?? ''}`.trim() });
+      news.push({ kind: 'rivals', text: `${b.name} arrives ${isMania(state.scenarioId) ? 'in Capel Court' : 'on Wall Street'}. ${b.aims?.summary ?? ''}`.trim() });
     }
     if (b.leaves === state.year && state.month === (b.leavesMonth ?? 8)) {
       // Lines, stakes and money pass to the heir, or to the sitting boards.
@@ -429,7 +430,7 @@ function build(state: RailGameState, scenario: RailScenario, rng: Rng, news: Rai
       c.treasury -= CHARTER_COST;
       const states = chartersNeeded(state, rid, from, to);
       state.projects.push({ id: `p${state.nextId++}`, railroad: rid, owner: b.id, from, to, miles: s.miles, cost: s.cost, spent: 0, stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, ...(states.length ? { states } : {}) });
-      news.push({ kind: 'building', text: `${b.name}'s ${rr.short} applies for a charter to build from ${network.cities.get(from)!.name} to ${network.cities.get(to)!.name}, ${s.miles} miles.` });
+      news.push({ kind: 'building', text: isMania(state.scenarioId) ? `${b.name}'s ${rr.short} deposits a bill in Parliament for a line from ${network.cities.get(from)!.name} to ${network.cities.get(to)!.name}, ${s.miles} miles.` : `${b.name}'s ${rr.short} applies for a charter to build from ${network.cities.get(from)!.name} to ${network.cities.get(to)!.name}, ${s.miles} miles.` });
       break;
     }
   }

@@ -1,6 +1,7 @@
 import { federalRateCap } from './federal';
 import { AID_BOOST, AID_FLOOR, hasGain } from './lobbying';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
+import { isMania, onEra, refill } from './era';
 
 // The state legislatures and Congress. Each has a price and a mood toward
 // the railroads. Mood sets the odds of a charter, whether the towns vote aid
@@ -20,7 +21,8 @@ export interface LegislatureInfo {
   granger?: number;
 }
 
-export const CONGRESS = 'Congress';
+/** The national body: Congress, or in Britain Parliament itself. */
+export let CONGRESS = 'Congress';
 
 export const LEGISLATURES: Record<string, LegislatureInfo> = {
   'New York': { name: 'The Albany legislature', price: 120_000, base: 0.1 },
@@ -44,6 +46,26 @@ export const LEGISLATURES: Record<string, LegislatureInfo> = {
   Canada: { name: 'The Parliament of Canada', price: 100_000, base: 0.4, aid: 3000 },
   [CONGRESS]: { name: 'Congress', price: 250_000, base: 0.3 },
 };
+
+const AMERICA = { ...LEGISLATURES };
+
+/**
+ * Britain has one Parliament, but its railway bills go before committees of
+ * members for each country, and the Scottish members look after their own.
+ * In 1845 a hundred and fifty members sit on railway boards: Parliament is
+ * friendly to railways in general and murderous to any one of them.
+ */
+const BRITAIN: Record<string, LegislatureInfo> = {
+  England: { name: 'The committees on English bills', price: 60_000, base: 0.3 },
+  Wales: { name: 'The committees on Welsh bills', price: 15_000, base: 0.35 },
+  Scotland: { name: 'The committees on Scottish bills', price: 30_000, base: 0.35 },
+  Parliament: { name: 'Parliament', price: 150_000, base: 0.3 },
+};
+
+onEra((id) => {
+  CONGRESS = isMania(id) ? 'Parliament' : 'Congress';
+  refill(LEGISLATURES, isMania(id) ? BRITAIN : AMERICA);
+});
 
 export interface Legislature {
   mood: number;

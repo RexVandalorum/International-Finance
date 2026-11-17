@@ -6,6 +6,7 @@ import { formatDollars, formatDollarsCompact } from '../format';
 import { Sparkline } from '../Sparkline';
 import { Help, IconButton } from './Icons';
 import { OrderForm } from './Orders';
+import { cur } from '../../sim/rail/money';
 
 // The Exchange's columns and the player's own views of them, kept like the
 // railroad list's: a standard view, and up to eight of the player's making.
@@ -59,7 +60,7 @@ const COLS = {
   gain: { label: 'Gain', tip: 'What your position has gained or lost, in dollars', show: (c) => (c.lots ? `${Math.abs(gain(c)) < 0.5 ? '' : gain(c) < 0 ? '−' : '+'}${formatDollars(Math.abs(gain(c)))}` : none), cls: (c) => (c.lots ? moved(gain(c) / Math.max(1, c.x.cost[c.i.id] ?? 1)) : '') },
   gainPct: { label: 'Gain %', tip: 'What your position has gained or lost, against what you paid', show: (c) => (c.lots ? signed(gainPct(c)) : none), cls: (c) => (c.lots ? moved(gainPct(c)) : '') },
   revenue: { label: 'Revenue', tip: 'What the company takes in a year (stocks only)', show: ({ f }) => (f.revenue ? formatDollarsCompact(f.revenue) : dash), cls: ({ f }) => (f.revenue ? '' : 'quiet') },
-  eps: { label: 'EPS', tip: 'Earnings a share over the last year (stocks only)', show: ({ f }) => (f.eps !== undefined ? `$${f.eps.toFixed(2)}` : dash), cls: ({ f }) => (f.eps !== undefined ? '' : 'quiet') },
+  eps: { label: 'EPS', tip: 'Earnings a share over the last year (stocks only)', show: ({ f }) => (f.eps !== undefined ? `${cur()}${f.eps.toFixed(2)}` : dash), cls: ({ f }) => (f.eps !== undefined ? '' : 'quiet') },
   pe: { label: 'P/E', tip: 'The price over a year\'s earnings: the higher, the dearer the stock for what it earns', show: ({ f }) => (f.pe ? f.pe.toFixed(1) : dash), cls: ({ f }) => (f.pe ? '' : 'quiet') },
   debt: { label: 'Debt', tip: 'The company\'s bonded debt (stocks only)', show: ({ f }) => (f.debt !== undefined ? (f.debt ? formatDollarsCompact(f.debt) : 'None') : dash), cls: ({ f }) => (f.debt !== undefined ? '' : 'quiet') },
   cap: { label: 'Mkt value', tip: 'All the company\'s shares at the price (stocks only)', show: ({ f }) => (f.cap ? formatDollarsCompact(f.cap) : dash), cls: ({ f }) => (f.cap ? '' : 'quiet') },
@@ -352,7 +353,7 @@ function Desk({ game, act, i, lots, setLots }: { game: RailGameState; act: (a: R
       )}
       <dl className="desk-facts small">
         {f.revenue !== undefined && <div><dt>Revenue</dt><dd>{formatDollarsCompact(f.revenue)} a year</dd></div>}
-        {f.eps !== undefined && <div><dt>Earnings</dt><dd>${f.eps.toFixed(2)} a share</dd></div>}
+        {f.eps !== undefined && <div><dt>Earnings</dt><dd>{cur()}{f.eps.toFixed(2)} a share</dd></div>}
         {f.eps !== undefined && <div><dt>P/E</dt><dd>{f.pe ? f.pe.toFixed(1) : 'no earnings to speak of'}</dd></div>}
         {f.debt !== undefined && <div><dt>Bonded debt</dt><dd>{f.debt ? formatDollarsCompact(f.debt) : 'None'}</dd></div>}
         {f.cap !== undefined && <div><dt>Market value</dt><dd>{formatDollarsCompact(f.cap)}</dd></div>}

@@ -1,5 +1,8 @@
 import type { Network } from './network';
+import { isMania, onEra, refill } from './era';
+import { railwayMania1844 } from './scenarios/railwayMania1844';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
+import { BRITISH_PLACES, BRITISH_VILLAGES } from './townsBritain';
 import type { City } from './types';
 
 // Places come in three sizes. Cities have the people, the industry and the
@@ -512,9 +515,9 @@ function toMiles([lon, lat]: Pt, lat0: number): [number, number] {
 }
 
 /** The trade of the nearest industrial station within reach sets a village's living. */
-function tradeOf(at: Pt): VillageTrade {
+function tradeOf(at: Pt, cities: City[]): VillageTrade {
   let best: { d: number; trade: VillageTrade } | null = null;
-  for (const c of trunkLines1865.cities) {
+  for (const c of cities) {
     const trade: VillageTrade | null = c.industry === 'coal' || c.industry === 'iron' ? 'mining' : c.industry === 'oil' ? 'oil' : c.industry === 'lumber' ? 'lumber' : null;
     if (!trade) continue;
     const [x, y] = toMiles(at, at[1]);
@@ -525,14 +528,28 @@ function tradeOf(at: Pt): VillageTrade {
   return best?.trade ?? 'farming';
 }
 
-export const TOWNS: Town[] = VILLAGES.map((p) => ({
+const townsOf = (villages: { name: string; at: Pt }[], cities: City[]): Town[] => villages.map((p) => ({
   ...p,
   population: Math.round((800 + hash(p.name) * 3_200) / 50) * 50,
   character: character(p.name),
-  trade: tradeOf(p.at),
+  trade: tradeOf(p.at, cities),
 }));
 
+export const TOWNS: Town[] = townsOf(VILLAGES, trunkLines1865.cities);
+
 const BY_NAME = new Map(TOWNS.map((t) => [t.name, t]));
+
+// The villages of each scenario's country, put in place when a game of it comes into hand.
+const AMERICA = { places: [...PLACES], villages: [...VILLAGES], towns: [...TOWNS] };
+let britain: typeof AMERICA | undefined;
+onEra((id) => {
+  const g = isMania(id) ? (britain ??= { places: BRITISH_PLACES, villages: BRITISH_VILLAGES, towns: townsOf(BRITISH_VILLAGES, railwayMania1844.cities) }) : AMERICA;
+  refill(PLACES, g.places);
+  refill(VILLAGES, g.villages);
+  refill(TOWNS, g.towns);
+  BY_NAME.clear();
+  for (const t of TOWNS) BY_NAME.set(t.name, t);
+});
 
 export function townByName(name: string): Town | undefined {
   return BY_NAME.get(name);

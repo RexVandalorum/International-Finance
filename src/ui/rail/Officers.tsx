@@ -12,6 +12,7 @@ import { floatingDebt, operatingRatio, PAR, parOf, trailing, type RailAction, ty
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { Tile } from './FinanceTab';
 import { relativeRate } from '../../sim/rail/rivals';
+import { cur } from '../../sim/rail/money';
 
 // The management tab: each officer's post, who holds it, and under it the
 // choices that belong to the post. A vacant post's choices are yours.
@@ -172,10 +173,10 @@ function PresidentChoices({ game, railroad, act }: { game: RailGameState; railro
           {rates.map((r) => <option key={r} value={r}>{pctOf(r)} of the standard tariff</option>)}
         </select>
       </Choice>
-      <Choice label="Dividend" tip={`Declared as a yearly rate on the par value of each share, $${par === PAR ? '100' : par.toFixed(2)}${par < PAR ? ' after the splits' : ''}, half paid after June and half after December. A passed dividend lowers the share price and the public's loyalty at the next meeting.`} game={game} railroad={railroad} lever="payout" act={act}
-        note={<>The last twelve months earned {eps >= 0 ? `$${eps.toFixed(2)}` : `−$${Math.abs(eps).toFixed(2)}`} a share, {pctOf(Math.max(0, eps) / par)} on par. {rate * par > eps && rate > 0 ? <span className="down">This rate pays out more than the road earns.</span> : ''}</>}>
+      <Choice label="Dividend" tip={`Declared as a yearly rate on the par value of each share, ${cur()}${par === PAR ? '100' : par.toFixed(2)}${par < PAR ? ' after the splits' : ''}, half paid after June and half after December. A passed dividend lowers the share price and the public's loyalty at the next meeting.`} game={game} railroad={railroad} lever="payout" act={act}
+        note={<>The last twelve months earned {eps >= 0 ? `${cur()}${eps.toFixed(2)}` : `−${cur()}${Math.abs(eps).toFixed(2)}`} a share, {pctOf(Math.max(0, eps) / par)} on par. {rate * par > eps && rate > 0 ? <span className="down">This rate pays out more than the road earns.</span> : ''}</>}>
         <select value={rate} onChange={(e) => set(act, railroad, 'payout')(Number(e.target.value))}>
-          {payouts.map((p) => <option key={p} value={p}>{p === 0 ? 'Pass the dividend' : `${Math.round(p * 100)}% a year on par, $${(p * par).toFixed(2)} a share a year`}</option>)}
+          {payouts.map((p) => <option key={p} value={p}>{p === 0 ? 'Pass the dividend' : `${Math.round(p * 100)}% a year on par, ${cur()}${(p * par).toFixed(2)} a share a year`}</option>)}
         </select>
       </Choice>
       <Choice label="Drumming up business" tip="Agents, calls on shippers, excursions and advertising. Each step brings more traffic, the more so under an able president, and costs more. A hired president spends as his nature tells him." game={game} railroad={railroad} lever="business" act={act}
@@ -291,7 +292,7 @@ function ManagementTiles({ game, railroad }: { game: RailGameState; railroad: st
         <Tile label="Track and engines" value={cap(conditionWord(c.condition))} tone={c.condition < 0.55 ? 'down' : undefined} sub={`${Math.round(c.condition * 100)} of 100, upkeep ${pctOf(1 + upkeep)}`} />
         <Tile label="Operating ratio" value={formatPct(operatingRatio(c.results), 0)} sub="Expenses to gross" />
         <Tile label="Rates" value={`${Math.round(relativeRate(game, railroad) * 100)}%`} sub="Of the standard tariff" />
-        <Tile label="Dividend" value={c.dividend > 0 ? `$${c.dividend.toFixed(2)}` : 'None'} sub={c.parRate !== undefined ? `Set at ${pctOf(c.parRate)} on par` : `Pays out ${pctOf(c.payout)} of earnings`} />
+        <Tile label="Dividend" value={c.dividend > 0 ? `${cur()}${c.dividend.toFixed(2)}` : 'None'} sub={c.parRate !== undefined ? `Set at ${pctOf(c.parRate)} on par` : `Pays out ${pctOf(c.payout)} of earnings`} />
       </dl>
     </>
   );

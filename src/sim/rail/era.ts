@@ -1,0 +1,43 @@
+// Each scenario is its own country and its own age: the trunk line wars have
+// state legislatures, Congress and Wall Street; the Railway Mania has
+// Parliament, Capel Court and Lombard Street. The tables that hold those
+// things are kept in their own modules, and each module registers here how
+// to fill them for a scenario. When a game of another scenario comes into
+// hand, every table is refilled in place, so whatever reads it, the game or
+// the screen, reads the country the game is set in.
+
+type Fill = (scenarioId: string) => void;
+
+const fills: Fill[] = [];
+let current = 'trunk-lines-1865';
+
+/** The scenario whose tables are filled in now. */
+export function eraOf(): string {
+  return current;
+}
+
+/** Register how a module fills its tables for a scenario. It is filled at once for the scenario in hand. */
+export function onEra(fill: Fill): void {
+  fills.push(fill);
+  if (current !== 'trunk-lines-1865') fill(current);
+}
+
+/** Fill every table for this scenario, if they are not already. */
+export function setEra(scenarioId: string): void {
+  if (scenarioId === current) return;
+  current = scenarioId;
+  for (const f of fills) f(scenarioId);
+}
+
+/** Replace what a table holds, keeping the same object, so every module that imported it sees the new contents. */
+export function refill<T extends object>(target: T, source: T): void {
+  if (Array.isArray(target)) {
+    (target as unknown[]).splice(0, (target as unknown[]).length, ...(source as unknown[]));
+    return;
+  }
+  for (const k of Object.keys(target)) delete (target as Record<string, unknown>)[k];
+  Object.assign(target, source);
+}
+
+export const MANIA = 'railway-mania-1844';
+export const isMania = (scenarioId: string) => scenarioId === MANIA;

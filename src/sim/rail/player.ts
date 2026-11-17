@@ -1,6 +1,6 @@
 import type { Difficulty } from './difficulty';
 import { PLAYER } from './control';
-import type { RailGameState } from './railGame';
+import { worldOf, type RailGameState } from './railGame';
 import { BARON_TRAITS, MAX_TRAITS, TRAIT_IDS, type TraitId } from './traits';
 import type { Baron } from './types';
 import type { SandboxOptions } from './sandbox';
@@ -47,6 +47,15 @@ export const BARON_PORTRAITS: Record<string, Portrait> = {
   fisk: { face: 2, skin: 1, hair: 'parted', hairColor: 'brown', whiskers: 'mustache', hat: 'none', collar: 'bowtie' },
   scott: { face: 1, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'mustache', hat: 'none', collar: 'cravat' },
   'wh-vanderbilt': { face: 2, skin: 0, hair: 'short', hairColor: 'grey', whiskers: 'muttonchops', hat: 'none', collar: 'cravat' },
+  // The Railway Mania.
+  hudson: { face: 2, skin: 1, hair: 'short', hairColor: 'brown', whiskers: 'none', hat: 'none', collar: 'cravat' },
+  glyn: { face: 0, skin: 0, hair: 'parted', hairColor: 'grey', whiskers: 'muttonchops', hat: 'none', collar: 'cravat' },
+  moss: { face: 1, skin: 1, hair: 'bald', hairColor: 'white', whiskers: 'none', hat: 'none', collar: 'cravat' },
+  russell: { face: 0, skin: 0, hair: 'parted', hairColor: 'grey', whiskers: 'muttonchops', hat: 'none', collar: 'cravat' },
+  chaplin: { face: 2, skin: 1, hair: 'short', hairColor: 'grey', whiskers: 'muttonchops', hat: 'top', collar: 'cravat' },
+  pease: { face: 0, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'none', hat: 'none', collar: 'cravat' },
+  peto: { face: 1, skin: 0, hair: 'wild', hairColor: 'brown', whiskers: 'muttonchops', hat: 'none', collar: 'cravat' },
+  denison: { face: 0, skin: 0, hair: 'short', hairColor: 'grey', whiskers: 'muttonchops', hat: 'none', collar: 'cravat' },
 };
 
 /** Wives and children of the barons you can play, where the record is clear. */
@@ -58,11 +67,19 @@ export const BARON_FAMILIES: Record<string, { spouse?: string; children: { name:
   garrett: { spouse: 'Rachel Ann Harrison', children: [{ name: 'Robert', born: 1847 }, { name: 'T. Harrison', born: 1849 }, { name: 'Mary Elizabeth', born: 1854 }] },
   lockwood: { children: [] },
   forbes: { spouse: 'Sarah Swain Hathaway', children: [{ name: 'William Hathaway', born: 1840 }] },
+  hudson: { spouse: 'Elizabeth Nicholson', children: [] },
+  glyn: { spouse: 'Marianne Grenfell', children: [{ name: 'George Grenfell', born: 1824 }] },
+  pease: { spouse: 'Emma Gurney', children: [{ name: 'Joseph Whitwell', born: 1828 }] },
+  peto: { spouse: 'Sarah Ainsworth Kelk', children: [{ name: 'Henry', born: 1840 }] },
+  moss: { children: [] },
+  russell: { children: [] },
+  chaplin: { children: [] },
 };
 
 /** Where each baron lived. */
 export const BARON_HOMES: Record<string, string> = {
   vanderbilt: 'new-york', richmond: 'buffalo', drew: 'new-york', thomson: 'philadelphia', garrett: 'baltimore', lockwood: 'new-york', forbes: 'new-york',
+  hudson: 'york', glyn: 'london', moss: 'liverpool', russell: 'reading', chaplin: 'london', pease: 'darlington', peto: 'london', denison: 'london',
 };
 
 export interface PlayerProfile {
@@ -98,6 +115,14 @@ export function playableBarons(barons: Baron[]): Baron[] {
   return barons.filter((b) => !b.arrives && !b.heirOf && BARON_TRAITS[b.id]);
 }
 
+/** The largest city on the map, where a man of no fixed home is taken to live. */
+function biggestCity(state: RailGameState): string {
+  let best = '';
+  let pop = -1;
+  for (const c of worldOf(state).network.cities.values()) if (c.population > pop) { best = c.id; pop = c.population; }
+  return best;
+}
+
 /** Set up who you are. Mutates a fresh game. */
 export function applyPlayer(state: RailGameState, barons: Baron[], opts: NewGameOptions): void {
   const b = opts.baron ? playableBarons(barons).find((x) => x.id === opts.baron) : undefined;
@@ -115,11 +140,11 @@ export function applyPlayer(state: RailGameState, barons: Baron[], opts: NewGame
     state.baronCash[b.id] = 0;
     state.player = { name: b.name, born: b.born, baron: b.id, traits: BARON_TRAITS[b.id] ?? [], portrait: BARON_PORTRAITS[b.id] ?? DEFAULT_PORTRAIT };
     const fam = BARON_FAMILIES[b.id];
-    state.personal = { home: BARON_HOMES[b.id] ?? 'new-york', standing: 30, base: 25, owned: {}, children: fam?.children ?? [], ...(fam?.spouse ? { spouse: { name: fam.spouse, match: 'love' as const } } : {}) };
+    state.personal = { home: BARON_HOMES[b.id] ?? biggestCity(state), standing: 30, base: 25, owned: {}, children: fam?.children ?? [], ...(fam?.spouse ? { spouse: { name: fam.spouse, match: 'love' as const } } : {}) };
     return;
   }
   const traits = [...new Set(opts.traits ?? [])].filter((t) => TRAIT_IDS.includes(t)).slice(0, MAX_TRAITS);
   state.player = { name: opts.name?.trim().slice(0, 40) || 'You', born: opts.born ?? 1830, traits, portrait: opts.portrait ?? DEFAULT_PORTRAIT };
-  state.personal = { home: opts.home ?? 'new-york', standing: 0, owned: {}, children: [] };
+  state.personal = { home: opts.home && worldOf(state).network.cities.has(opts.home) ? opts.home : biggestCity(state), standing: 0, owned: {}, children: [] };
   if (opts.background && BACKGROUND_IDS.includes(opts.background)) applyBackground(state, opts.background);
 }

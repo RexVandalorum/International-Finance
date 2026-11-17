@@ -4,6 +4,7 @@ import { sellAssets } from './legal';
 import { holdingsValue, marginLoan } from './margin';
 import { possessionsValue } from './personal';
 import { railNetWorth, type RailGameState, type RailNews } from './railGame';
+import { cur } from './money';
 
 // A loan on your own note. A banker lends against what you own: your shares,
 // less what your broker has already lent on them, and your houses, yacht and
@@ -51,7 +52,7 @@ export function loanProblem(state: RailGameState, amount: number): string | null
   if (state.legal?.judgments?.some((j) => j.contempt)) return 'No banker lends to a man in contempt of court.';
   const unknown = creditProblem(state, railNetWorth(state));
   if (unknown) return unknown;
-  if (amount > loanRoom(state) + 0.5) return loanRoom(state) > 0 ? `Your banker will lend $${loanRoom(state).toLocaleString('en-US')} more on what you own, and no further.` : 'Your banker will lend no more on what you own.';
+  if (amount > loanRoom(state) + 0.5) return loanRoom(state) > 0 ? `Your banker will lend ${cur()}${loanRoom(state).toLocaleString('en-US')} more on what you own, and no further.` : 'Your banker will lend no more on what you own.';
   return null;
 }
 
@@ -83,7 +84,7 @@ export function loanMonth(state: RailGameState, news: RailNews[]): void {
   const call = personalLoan(state) - limit;
   if (state.cash >= call) {
     repayLoan(state, call);
-    news.push({ kind: 'finance', text: `Your banker finds your security has shrunk and calls $${Math.round(call).toLocaleString('en-US')} of your loan. You pay it from cash.` });
+    news.push({ kind: 'finance', text: `Your banker finds your security has shrunk and calls ${cur()}${Math.round(call).toLocaleString('en-US')} of your loan. You pay it from cash.` });
     return;
   }
   // Selling shrinks the security too, so he keeps selling until the loan fits what is left, or nothing is left.
@@ -99,7 +100,7 @@ export function loanMonth(state: RailGameState, news: RailNews[]): void {
   news.push({
     kind: 'finance',
     text: sold.length
-      ? `Your banker calls your loan. You have not the cash, and he sells ${sold.join(', ')} to cover it.${personalLoan(state) > 1 ? ` $${Math.round(personalLoan(state)).toLocaleString('en-US')} still stands against you.` : ''}`
-      : `Your banker calls your loan and finds nothing left to sell. $${Math.round(personalLoan(state)).toLocaleString('en-US')} still stands against you.`,
+      ? `Your banker calls your loan. You have not the cash, and he sells ${sold.join(', ')} to cover it.${personalLoan(state) > 1 ? ` ${cur()}${Math.round(personalLoan(state)).toLocaleString('en-US')} still stands against you.` : ''}`
+      : `Your banker calls your loan and finds nothing left to sell. ${cur()}${Math.round(personalLoan(state)).toLocaleString('en-US')} still stands against you.`,
   });
 }

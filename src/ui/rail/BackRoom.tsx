@@ -3,6 +3,7 @@ import { DARK_ARTS, darkArtProblem, injunctionTarget, PRINT_SHARE, WATER_PRICE, 
 import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
+import { cur } from '../../sim/rail/money';
 
 interface Props {
   network: Network;
@@ -47,7 +48,7 @@ export function BackRoom({ network, game, railroad, act }: Props) {
       {mine && (
         <>
           <Art game={game} act={act} art={{ type: 'waterStock', railroad }} notoriety={DARK_ARTS.waterStock.notoriety}
-            label={`Water the stock: take ${Math.round(c.shares * WATER_SHARE).toLocaleString('en-US')} shares at $${WATER_PRICE}`}
+            label={`Water the stock: take ${Math.round(c.shares * WATER_SHARE).toLocaleString('en-US')} shares at ${cur()}${WATER_PRICE}`}
             detail="More votes for you and a quick profit, paid for by every other holder." />
           <Art game={game} act={act} art={{ type: 'printShares', railroad }} notoriety={DARK_ARTS.printShares.notoriety}
             label={`Print ${Math.round(c.shares * PRINT_SHARE).toLocaleString('en-US')} shares and sell them`}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isMania } from '../../sim/rail/era';
 import { CONTRACTOR_BOND_RATE } from '../../sim/rail/building';
 import { hired } from '../../sim/rail/lobbyist';
 import { CONGRESS } from '../../sim/rail/politics';
@@ -41,7 +42,7 @@ export function ShellPanel({ game, act }: { game: RailGameState; act: (a: RailAc
             </p>
           ) : (
             <p className="quiet small">
-              Organize a construction company that you own outright. The railroads you run award it their contracts at a markup, and the margin comes to you instead of their shareholders. It needs officers like any company, and its shares can be placed with members of Congress and the legislatures, who will keep the story quiet. If a newspaper gets the books, the shares fall, Congress investigates and you pay back half or more, depending on how greedy you were.
+              Organize a construction company that you own outright. The railroads you run award it their contracts at a markup, and the margin comes to you instead of their shareholders. It needs officers like any company, and its shares can be placed with {isMania(game.scenarioId) ? 'members of both Houses' : 'members of Congress and the legislatures'}, who will keep the story quiet. If a newspaper gets the books, the shares fall, {isMania(game.scenarioId) ? 'a committee of the Commons' : 'Congress'} investigates and you pay back half or more, depending on how greedy you were.
             </p>
           )}
           {strikesOf(game) > 0 && (

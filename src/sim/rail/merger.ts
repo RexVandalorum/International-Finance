@@ -2,6 +2,7 @@ import { routeMiles } from './network';
 import { BOND_COMMISSION } from './building';
 import { bondTerms, canManage, worldOf, type RailGameState, type RailNews } from './railGame';
 import { payOut } from './shell';
+import { cur } from './money';
 
 // One of your roads buys another of yours outright. The buyer pays the
 // target's shareholders a premium over the market, in cash from its treasury,
@@ -87,8 +88,8 @@ export function mixProblem(state: RailGameState, buyer: string, target: string, 
   const terms = mergerTerms(state, buyer, target, payment);
   const short = worldOf(state).network.railroads.get(buyer)?.short ?? buyer;
   if (!terms) return 'No such road.';
-  if (terms.cash > 0 && state.companies[buyer]!.treasury < terms.cash) return `The ${short} has not the cash. It would need $${terms.cash.toLocaleString('en-US')} in its treasury.`;
-  if (terms.bondFace > 0 && terms.bondRate === null) return `No banking house will take $${terms.bondFace.toLocaleString('en-US')} of the ${short}'s bonds just now.`;
+  if (terms.cash > 0 && state.companies[buyer]!.treasury < terms.cash) return `The ${short} has not the cash. It would need ${cur()}${terms.cash.toLocaleString('en-US')} in its treasury.`;
+  if (terms.bondFace > 0 && terms.bondRate === null) return `No banking house will take ${cur()}${terms.bondFace.toLocaleString('en-US')} of the ${short}'s bonds just now.`;
   return null;
 }
 
@@ -109,7 +110,7 @@ export function mixWords(terms: MergerTerms, buyerShort: string): string {
   const parts: string[] = [];
   const pct = (n: number) => `${Math.round(n * 100)}%`;
   if (terms.cash > 0) parts.push(`${pct(terms.mix.cash)} in cash from its treasury`);
-  if (terms.bondFace > 0) parts.push(`${pct(terms.mix.bonds)} from $${terms.bondFace.toLocaleString('en-US')} of new bonds${terms.bondRate ? ` at ${(terms.bondRate * 100).toFixed(1)}%` : ''}`);
+  if (terms.bondFace > 0) parts.push(`${pct(terms.mix.bonds)} from ${cur()}${terms.bondFace.toLocaleString('en-US')} of new bonds${terms.bondRate ? ` at ${(terms.bondRate * 100).toFixed(1)}%` : ''}`);
   if (terms.newShares > 0) parts.push(`${pct(terms.mix.stock)} in ${terms.newShares.toLocaleString('en-US')} new ${buyerShort} shares`);
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0] ?? '';
 }
@@ -267,6 +268,6 @@ export function absorb(state: RailGameState, buyer: string, target: string, paym
 
   news.push({
     kind: 'control',
-    text: `The ${a.name} takes over the ${z.name} for $${terms.price.toLocaleString('en-US')}, $${terms.perShare.toFixed(2)} a share: ${how}.${terms.toYou ? ` $${terms.toYou.toLocaleString('en-US')} in money comes to you for your own shares.` : ''} Its ${milesZ.toLocaleString('en-US')} miles are now the ${a.short}'s${taken ? `, and the joined road takes the name ${taken}` : ''}.`,
+    text: `The ${a.name} takes over the ${z.name} for ${cur()}${terms.price.toLocaleString('en-US')}, ${cur()}${terms.perShare.toFixed(2)} a share: ${how}.${terms.toYou ? ` ${cur()}${terms.toYou.toLocaleString('en-US')} in money comes to you for your own shares.` : ''} Its ${milesZ.toLocaleString('en-US')} miles are now the ${a.short}'s${taken ? `, and the joined road takes the name ${taken}` : ''}.`,
   });
 }

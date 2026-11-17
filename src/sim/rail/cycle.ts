@@ -1,6 +1,7 @@
 import { PLAYER } from './control';
 import { hash } from './executives';
 import type { RailGameState, RailNews } from './railGame';
+import { isMania } from './era';
 
 // The business cycle. Good times breed their own end: when trade is brisk,
 // shares are high and every promoter is laying track on borrowed money, the
@@ -107,7 +108,10 @@ function harvest(state: RailGameState, c: Cycle, news: RailNews[]): void {
     const guess = c.crop + 0.07 * bell(`${state.seed}|june|${year}`);
     news.push({
       kind: 'market',
-      text: guess >= 1.08 ? 'Crop reports from Illinois and Iowa are the best in years. The wheat stands thick, and the corn is ahead of the season.'
+      text: isMania(state.scenarioId) ? (guess >= 1.08 ? 'The crop reports from the eastern counties are the best in years. The wheat stands thick in Norfolk and the Lothians, and Mark Lane expects a fall.'
+        : guess > 0.94 ? 'The June reports find the wheat fair across England and Scotland, neither better nor worse than usual.'
+        : 'The June reports are poor. A cold wet spring has left the wheat thin, there is blight in the potatoes, and the corn dealers are buying.')
+        : guess >= 1.08 ? 'Crop reports from Illinois and Iowa are the best in years. The wheat stands thick, and the corn is ahead of the season.'
         : guess > 0.94 ? 'The Agricultural Bureau\'s June report finds the wheat in fair condition across the West, neither better nor worse than usual.'
         : 'The June crop reports are poor. There is rust in the Illinois wheat, the chinch bug is in the corn, and the West wants rain.',
     });
@@ -115,7 +119,8 @@ function harvest(state: RailGameState, c: Cycle, news: RailNews[]): void {
   if (state.month === AUGUST_REPORT && c.crop !== undefined && c.abroad !== undefined) {
     // By August the threshers are at work and the guess is a close one.
     const guess = c.crop + 0.03 * bell(`${state.seed}|august|${year}`);
-    news.push({ kind: 'market', text: `Threshing returns from the West point to ${cropWord(guess)} of wheat.${c.abroad >= 1.1 ? ' Mark Lane reports the English harvest ruined by rain, and Liverpool is bidding for every cargo America can send.' : c.abroad <= 0.93 ? ' England and France have full barns of their own this year, and the export houses expect little.' : ''}` });
+    if (isMania(state.scenarioId)) news.push({ kind: 'market', text: `The harvest returns point to ${cropWord(guess)} of wheat.${c.abroad >= 1.1 ? ' The Baltic and Odessa have little to send this year, and Mark Lane is bidding for every cargo afloat.' : c.abroad <= 0.93 ? ' The foreign ports are full of corn, and prices will be low whatever the English crop.' : ''}` });
+    else news.push({ kind: 'market', text: `Threshing returns from the West point to ${cropWord(guess)} of wheat.${c.abroad >= 1.1 ? ' Mark Lane reports the English harvest ruined by rain, and Liverpool is bidding for every cargo America can send.' : c.abroad <= 0.93 ? ' England and France have full barns of their own this year, and the export houses expect little.' : ''}` });
   }
   if (state.month === HARVEST_HOME && c.crop !== undefined) {
     const before = c.grain;
@@ -125,7 +130,10 @@ function harvest(state: RailGameState, c: Cycle, news: RailNews[]): void {
     const word = cropWord(c.crop);
     news.push({
       kind: 'market',
-      text: c.grain >= 1.1 ? `The harvest is in, ${word}${(c.abroad ?? 1) >= 1.1 ? ', and Europe is short' : ''}. The elevators at Chicago and Milwaukee are full, and the roads east will want every car they own until the spring.`
+      text: isMania(state.scenarioId) ? (c.grain >= 1.1 ? `The harvest is in, ${word}. The barns are full from Kent to the Carse of Gowrie, the corn trains will run heavy all winter, and bread is cheap.`
+        : c.grain > 0.92 ? `The harvest is in, ${word}. The corn trade will be about what it was${Math.abs(c.grain - before) > 0.12 ? ', which is a change from last year' : ''}.`
+        : `The harvest is in, ${word}. Bread is dear, the mills will buy abroad, and the trade of the country will be the poorer for it.`)
+        : c.grain >= 1.1 ? `The harvest is in, ${word}${(c.abroad ?? 1) >= 1.1 ? ', and Europe is short' : ''}. The elevators at Chicago and Milwaukee are full, and the roads east will want every car they own until the spring.`
         : c.grain > 0.92 ? `The harvest is in, ${word}. The grain trade will be about what it was${Math.abs(c.grain - before) > 0.12 ? ', which is a change from last year' : ''}.`
         : `The harvest is in, ${word}${(c.abroad ?? 1) <= 0.93 ? ', and Europe does not want it' : ''}. Grain cars will stand empty this winter, and the country merchants will be slow to pay.`,
     });
@@ -143,12 +151,25 @@ const SIGNALS: { at: number; text: (state: RailGameState, rate: number) => strin
   { at: 0.85, text: (_s, rate) => `Call money touches ${rate} per cent. Foreign houses are sending American bonds home, two brokers have failed to meet their contracts, and prudent men are selling.` },
 ];
 
+/** The same signs in the City. */
+const CITY_SIGNALS: typeof SIGNALS = [
+  { at: 0.3, text: (_s, rate) => `Money is in good demand. Bills are discounted at ${rate} per cent in Lombard Street, and the banks are lending freely on railway scrip.` },
+  { at: 0.45, text: () => 'Gold is leaving the Bank. The bullion office paid out half a million this week, and the reserve is lower than a year ago.' },
+  { at: 0.58, text: (_s, rate) => `Money is tight at ${rate} per cent. The Economist counts the calls that will fall due on the lines authorised this session and asks where the money is to come from.` },
+  { at: 0.7, text: () => 'A country bank in Cornwall stops payment, and a great house in Mark Lane is said to be carrying more bills than it can meet. The Bank sees no cause for alarm.' },
+  { at: 0.85, text: (_s, rate) => `Bills are refused at ${rate} per cent. The Bank will discount nothing beyond a month, two share brokers have failed to settle on the account day, and prudent men are selling.` },
+];
+
+const CITY_FAILED = ['Gower, Nephews and Company', 'Sanderson and Company', 'the Newcastle Union Bank', 'Reid, Irving and Company', 'the North and South Wales Bank', 'Cockburn and Company', 'the Liverpool Borough Bank'];
+
 const FAILED = ['Fisk and Hatch', 'Henry Clews and Company', 'the Union Trust Company', 'Kenyon, Cox and Company', 'the Ohio Life and Trust', 'Howes and Macy', 'the Bank of the Commonwealth'];
 
 /** A panic born of the boom itself. Mutates the state. */
 function panic(state: RailGameState, c: Cycle, news: RailNews[]): void {
   const depth = clamp(c.strain, PANIC_STRAIN, 1);
-  const house = FAILED[Math.floor(hash(`${state.seed}|failed|${state.year}|${state.month}`) * FAILED.length)]!;
+  const city = isMania(state.scenarioId);
+  const failed = city ? CITY_FAILED : FAILED;
+  const house = failed[Math.floor(hash(`${state.seed}|failed|${state.year}|${state.month}`) * failed.length)]!;
   state.market *= 0.86 - 0.14 * depth;
   state.economy = Math.max(0.72, state.economy - 0.03 - 0.05 * depth);
   state.creditCrunch = Math.max(state.creditCrunch, Math.round(6 + 10 * depth));
@@ -157,7 +178,8 @@ function panic(state: RailGameState, c: Cycle, news: RailNews[]): void {
   c.warned = -1;
   // With the freight gone, the other roads cut wages to meet their interest, as they did in 1874.
   for (const co of Object.values(state.companies)) if (co.controller !== PLAYER) co.wages = 'cut';
-  news.push({ pop: 'panic', kind: 'event', text: `Panic in Wall Street. ${house[0]!.toUpperCase()}${house.slice(1)} cannot meet its engagements and closes its doors, and the run spreads to every house that lent on railroad paper. Call money is not to be had at any price, the bond market is shut to all but the strongest roads, and the trunk lines cut wages by a tenth to meet their interest.` });
+  if (city) news.push({ pop: 'panic', kind: 'event', text: `Panic in the City. ${house[0]!.toUpperCase()}${house.slice(1)} stops payment, and the run spreads to every house that lent on railway scrip. The Bank will discount nothing, debentures cannot be placed for any line but the strongest, and the companies cut wages to meet their interest.` });
+  else news.push({ pop: 'panic', kind: 'event', text: `Panic in Wall Street. ${house[0]!.toUpperCase()}${house.slice(1)} cannot meet its engagements and closes its doors, and the run spreads to every house that lent on railroad paper. Call money is not to be had at any price, the bond market is shut to all but the strongest roads, and the trunk lines cut wages by a tenth to meet their interest.` });
 }
 
 interface Shock {
@@ -207,6 +229,48 @@ const SHOCKS: Shock[] = [
   },
 ];
 
+/** The same surprises, in Britain. */
+const BRITISH_SHOCKS: Shock[] = [
+  {
+    id: 'epizootic',
+    run: (s, _c, news) => {
+      s.economy = Math.max(0.72, s.economy - 0.05);
+      news.push({ kind: 'event', text: 'Cholera has come back from the Continent. It is in the courts of Glasgow, Leeds and Bermondsey, the excursion trains are cancelled, and trade goes quiet while it lasts.' });
+    },
+  },
+  {
+    id: 'war-scare',
+    run: (s, c, news) => {
+      s.market *= 0.91;
+      c.strain = clamp(c.strain + 0.08, 0, 1);
+      news.push({ kind: 'event', text: 'A war scare. The French are building steam warships at Cherbourg, the Duke of Wellington writes to the papers about the undefended coast, and Consols fall.' });
+    },
+  },
+  {
+    id: 'defalcation',
+    run: (s, c, news) => {
+      s.market *= 0.93;
+      c.strain = clamp(c.strain + 0.1, 0, 1);
+      news.push({ kind: 'event', text: 'The secretary of a railway company is found to have sold forged shares by the thousand and has fled to Boulogne. Holders of every line look hard at their certificates.' });
+    },
+  },
+  {
+    id: 'foreign-money',
+    run: (s, c, news) => {
+      s.market *= 1.07;
+      c.strain = clamp(c.strain - 0.12, 0, 1);
+      news.push({ kind: 'event', text: 'Money is cheap in Amsterdam and Paris, and the Dutch are buyers of English railway debentures. Gold comes back to the Bank by every packet.' });
+    },
+  },
+  {
+    id: 'grasshoppers',
+    run: (_s, c, news) => {
+      c.grain = clamp(c.grain * 0.85, 0.65, 1.4);
+      news.push({ kind: 'event', text: 'Rain through all of July. The wheat is laid flat from Kent to the Lothians, and what is cut sprouts in the stook.' });
+    },
+  },
+];
+
 /** One month of the money market and the crops. Mutates the state. */
 export function cycleMonth(state: RailGameState, news: RailNews[]): void {
   if (state.finished) return;
@@ -216,7 +280,7 @@ export function cycleMonth(state: RailGameState, news: RailNews[]): void {
   // A shock, if this is the year and the month for one.
   const year = `${state.seed}|shock|${state.year}`;
   if (hash(year) < SHOCK_CHANCE && state.month === 1 + Math.floor(hash(`${year}|month`) * 12)) {
-    const fresh = SHOCKS.filter((s) => !c.shocks?.includes(s.id) && (s.id !== 'grasshoppers' || (state.month >= 5 && state.month <= 7)));
+    const fresh = (isMania(state.scenarioId) ? BRITISH_SHOCKS : SHOCKS).filter((s) => !c.shocks?.includes(s.id) && (s.id !== 'grasshoppers' || (state.month >= 5 && state.month <= 7)));
     const shock = fresh[Math.floor(hash(`${year}|which`) * fresh.length)];
     if (shock) {
       (c.shocks ??= []).push(shock.id);
@@ -233,12 +297,15 @@ export function cycleMonth(state: RailGameState, news: RailNews[]): void {
     c.warned = -1;
     return;
   }
-  const rate = Math.round((0.07 + strainPremium(state)) * 100);
-  const next = SIGNALS[c.warned + 1];
+  const city = isMania(state.scenarioId);
+  const signals = city ? CITY_SIGNALS : SIGNALS;
+  // Money was cheaper in London in the forties than in New York after the war.
+  const rate = Math.round(((city ? 0.035 : 0.07) + strainPremium(state)) * 100);
+  const next = signals[c.warned + 1];
   if (next && c.strain >= next.at) {
     c.warned += 1;
     news.push({ kind: 'finance', text: next.text(state, rate) });
-  } else if (c.warned >= 0 && c.strain < SIGNALS[c.warned]!.at - 0.15) {
+  } else if (c.warned >= 0 && c.strain < signals[c.warned]!.at - 0.15) {
     // The strain has passed, and the same warnings can come round again.
     c.warned -= 1;
     if (c.warned < 0) news.push({ kind: 'finance', text: 'Money is easy again. The banks have more than they can lend, and good paper passes at low rates.' });

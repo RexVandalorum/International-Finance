@@ -1,8 +1,10 @@
 import { contractorById, CONTRACTOR_CREDIT, SHELL_MARKUPS, termsFactor, type ContractTerms, type PayMix } from './building';
+import { isMania, onEra } from './era';
 import { routeMiles } from './network';
 import { canManage, cashDue, payContract, receivershipLimit, worldOf, type RailGameState, type RailNews } from './railGame';
 import { shellActive } from './shell';
 import type { Gauge } from './types';
+import { cur } from './money';
 
 // Changing gauge: new ties where the rail moves, every car and engine
 // trucked or rebuilt, and on the day itself the whole road shifts one rail.
@@ -37,6 +39,8 @@ export function regaugeMonths(contractor: string | undefined): number {
 }
 
 export const GAUGE_NAME: Record<Gauge, string> = { standard: 'standard gauge', broad: 'the six-foot gauge', provincial: 'the Canadian gauge' };
+// In Britain the broad gauge is Mr. Brunel's seven feet, and the standard is the narrow gauge of the north.
+onEra((id) => Object.assign(GAUGE_NAME, isMania(id) ? { standard: 'the narrow gauge', broad: 'the broad gauge' } : { standard: 'standard gauge', broad: 'the six-foot gauge' }));
 
 /** A road's gauge now, after any change. */
 export function gaugeOf(state: RailGameState, railroad: string): Gauge | undefined {
@@ -71,7 +75,7 @@ export function orderRegauge(state: RailGameState, railroad: string, gauge: Gaug
     ...(t.mix ? { mix: t.mix } : {}),
   });
   const rr = worldOf(state).network.railroads.get(railroad)!;
-  news.push({ kind: 'building', text: `The ${rr.short} lets contracts to change over to ${GAUGE_NAME[gauge]}: $${cost.toLocaleString('en-US')}, ${regaugeMonths(t.contractor)} months of preparation before the day the rails are moved.` });
+  news.push({ kind: 'building', text: `The ${rr.short} lets contracts to change over to ${GAUGE_NAME[gauge]}: ${cur()}${cost.toLocaleString('en-US')}, ${regaugeMonths(t.contractor)} months of preparation before the day the rails are moved.` });
 }
 
 /** A month of preparation; on the last, the road changes over. Mutates the state. */

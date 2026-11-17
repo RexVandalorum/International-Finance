@@ -6,6 +6,8 @@ import { bondOffer, type BondOffer } from './building';
 // and how much earnings it wants to see behind the interest.
 
 export interface Bank {
+  /** The scenario whose market the house lends in; the trunk line wars when missing. */
+  scenario?: string;
   id: string;
   name: string;
   city: string;
@@ -28,6 +30,7 @@ export interface Bank {
 }
 
 const ym = (year: number, month: number) => year * 12 + month;
+const MANIA = 'railway-mania-1844';
 
 export const BANKS: Bank[] = [
   {
@@ -61,6 +64,38 @@ export const BANKS: Bank[] = [
     id: 'winslow', name: 'Winslow, Lanier & Co.', city: 'New York',
     blurb: 'Bankers to western roads. It will lend on thin earnings, at a price, and wants its money back in ten years.',
     rate: 0.01, cover: 0.7, commission: 0.025, term: 10, sinking: 0.02, construction: 0.005,
+  },
+  // The City, in the years of the Mania. Money is cheap there in 1844: the Bank rate is two and a half.
+  {
+    scenario: MANIA, id: 'glyn-mills', name: 'Glyn, Halifax, Mills & Co.', city: 'Lombard Street',
+    blurb: 'The railway bankers. Half the companies in England keep their accounts here, and Mr. Glyn lends to them on debentures for a few years at a time.',
+    rate: -0.02, cover: 1.2, commission: 0.015, term: 7, sinking: 0, construction: false,
+  },
+  {
+    scenario: MANIA, id: 'barings', name: 'Baring Brothers & Co.', city: 'Bishopsgate',
+    blurb: 'Bankers to governments, who place a long loan with the trustees and widows of England. Only for the soundest lines.',
+    rate: -0.025, cover: 1.45, commission: 0.03, term: 20, sinking: 0, construction: false,
+  },
+  {
+    scenario: MANIA, id: 'rothschild', name: 'N. M. Rothschild & Sons', city: 'New Court',
+    blurb: 'Baron Lionel de Rothschild\'s house. It finances the French Nord and prefers its English railways well established.',
+    rate: -0.0225, cover: 1.35, commission: 0.025, term: 15, sinking: 0.005, construction: false,
+  },
+  {
+    scenario: MANIA, id: 'london-westminster', name: 'London and Westminster Bank', city: 'Lothbury',
+    blurb: 'The first joint-stock bank in London, and glad of a railway account. Ordinary terms on ten-year bonds, and it will lend on track being laid.',
+    rate: -0.015, cover: 1, commission: 0.02, term: 10, sinking: 0.01, construction: 0.005,
+  },
+  {
+    scenario: MANIA, id: 'overend', name: 'Overend, Gurney & Co.', city: 'Lombard Street',
+    blurb: 'The bankers\' bank, who discount bills for every house in the City. They will lend on almost anything for a short time, at a price.',
+    rate: -0.01, cover: 0.75, commission: 0.02, term: 5, sinking: 0.02, construction: 0,
+  },
+  {
+    scenario: MANIA, id: 'royal-liverpool', name: 'Royal Bank of Liverpool', city: 'Liverpool',
+    blurb: 'A joint-stock bank in the thick of the Liverpool share market. It lends freely to lines under construction, and has lent a great deal.',
+    rate: -0.005, cover: 0.8, commission: 0.03, term: 10, sinking: 0, construction: -0.005,
+    until: ym(1847, 9),
   },
 ];
 

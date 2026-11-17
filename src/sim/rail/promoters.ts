@@ -1,4 +1,5 @@
 import { CHARTER_COST, CHARTER_MONTHS, MAX_SURVEY_MILES, survey, surveyProblem } from './building';
+import { isMania } from './era';
 import { chartersNeeded } from './charters';
 import { BOARD, PLAYER } from './control';
 import { hash } from './executives';
@@ -6,6 +7,7 @@ import { BOND_INTEREST } from './operations';
 import { PAR, PAYOUT, shortName, trailing, worldOf, type RailGameState, type RailNews } from './railGame';
 import { baronActive } from './rivals';
 import type { City, RailScenario } from './types';
+import { cur } from './money';
 
 // New companies founded by others: the barons put their money into fresh roads, and the towns
 // left off the map get up local companies of their own. Most of all when the map is empty.
@@ -60,8 +62,11 @@ function bestLine(state: RailGameState, from: City, roadId?: string): { to: stri
 /** A name for a road between two towns, as the promoters of the day would have it. */
 function roadName(state: RailGameState, a: City, b: City): string {
   const taken = new Set([...worldOf(state).network.railroads.values()].map((r) => r.name));
-  const forms = [`${a.name} & ${b.name} Railroad`, `${a.name} and ${b.name} Rail Road`, `${a.name}, ${b.name} & Western Railroad`, `${b.name} & ${a.name} Railroad`];
-  return forms.find((n) => !taken.has(n)) ?? `${a.name} & ${b.name} Railroad No. ${state.nextId}`;
+  const word = isMania(state.scenarioId) ? 'Railway' : 'Railroad';
+  const forms = isMania(state.scenarioId)
+    ? [`${a.name} and ${b.name} Railway`, `${a.name} and ${b.name} Junction Railway`, `${a.name}, ${b.name} and Direct Railway`, `${b.name} and ${a.name} Railway`]
+    : [`${a.name} & ${b.name} Railroad`, `${a.name} and ${b.name} Rail Road`, `${a.name}, ${b.name} & Western Railroad`, `${b.name} & ${a.name} Railroad`];
+  return forms.find((n) => !taken.has(n)) ?? `${a.name} & ${b.name} ${word} No. ${state.nextId}`;
 }
 
 /** Once a year, in April (twice on a thin map), someone may found a new road; and the roads others have founded push on a line. Mutates the state. */
@@ -105,8 +110,8 @@ export function promotersMonth(state: RailGameState, scenario: RailScenario, new
   };
   startLine(state, id, holder, from.id, to.id, line, line.cost * 1.15 - capital);
   news.push({ kind: 'building', railroad: id, text: baron
-    ? `${baron.name} charters the ${name} with ${`$${capital.toLocaleString('en-US')}`} of stock, half of it his own, to build from ${from.name} to ${to.name}, ${line.miles} miles.`
-    : `The merchants of ${from.name} charter the ${name}, $${capital.toLocaleString('en-US')} of stock, to build ${line.miles} miles to ${to.name}.` });
+    ? `${baron.name} charters the ${name} with ${`${cur()}${capital.toLocaleString('en-US')}`} of stock, half of it his own, to build from ${from.name} to ${to.name}, ${line.miles} miles.`
+    : `The merchants of ${from.name} charter the ${name}, ${cur()}${capital.toLocaleString('en-US')} of stock, to build ${line.miles} miles to ${to.name}.` });
 }
 
 function startLine(state: RailGameState, id: string, owner: string, from: string, to: string, line: { miles: number; cost: number }, borrow: number): void {

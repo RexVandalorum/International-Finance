@@ -1,3 +1,5 @@
+import { eraOf, isMania } from '../../sim/rail/era';
+import { BRITISH_HELP } from './helpBritain';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { HELP, type HelpEntry, type HelpTopic } from './help';
@@ -121,7 +123,8 @@ export function Help({ topic }: { topic: HelpTopic }) {
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLDivElement>(null);
-  const entry: HelpEntry = HELP[topic];
+  // In a game of the Mania the notes speak of Britain; where none is written, the American history is left out.
+  const entry: HelpEntry = isMania(eraOf()) ? { ...HELP[topic], history: undefined, ...BRITISH_HELP[topic] } : HELP[topic];
   useEffect(() => {
     if (!at) return;
     const away = (e: MouseEvent) => {

@@ -1,5 +1,6 @@
 import { defaulted, exchangeOf, INSTRUMENTS, listed, trueValue, type AssetKind, type Instrument } from './exchange';
 import type { RailGameState, RailNews } from './railGame';
+import { cur } from './money';
 
 // A broker you hire to manage money for you. You give him a sum to begin
 // with and, if you like, so much a month; you tell him how bold to be, on a
@@ -9,11 +10,13 @@ import type { RailGameState, RailNews } from './railGame';
 // house has a strength and a failing, and some of them do not survive the
 // panics.
 
-export type BrokerId = 'fisk' | 'clews' | 'sage' | 'lockwood' | 'drexel' | 'pettibone';
+export type BrokerId = 'fisk' | 'clews' | 'sage' | 'lockwood' | 'drexel' | 'pettibone' | 'mullens' | 'foster' | 'capel' | 'hobbs' | 'pike';
 export type GoodTrait = 'governments' | 'connected' | 'shrewd' | 'bold' | 'cheap';
 export type BadTrait = 'timid' | 'churner' | 'miser' | 'plunger' | 'slow' | 'leaky';
 
 export interface BrokerHouse {
+  /** The scenario whose market the house deals in; the trunk line wars when missing. */
+  scenario?: string;
   id: BrokerId;
   name: string;
   blurb: string;
@@ -76,6 +79,28 @@ export const BROKERS: Record<BrokerId, BrokerHouse> = {
     id: 'pettibone', name: 'Ezra Pettibone, curb broker', good: 'cheap', bad: 'leaky', fee: 0.0025, commission: 0.001, minimum: 1_000,
     blurb: 'Deals on the sidewalk in Broad Street for anyone with money in his hand. He is cheap, and he is usually honest.',
   },
+  // Capel Court, in the years of the Mania.
+  mullens: {
+    scenario: 'railway-mania-1844', id: 'mullens', name: 'Mullens, Marshall and Company', good: 'governments', bad: 'timid', fee: 0.005, commission: 0.00125, minimum: 5_000,
+    blurb: 'The Government broker, who buys Consols for the Commissioners of the National Debt. He thinks railway scrip a thing for clerks and curates.',
+  },
+  foster: {
+    scenario: 'railway-mania-1844', id: 'foster', name: 'Foster and Braithwaite', good: 'shrewd', bad: 'slow', fee: 0.0075, commission: 0.0025, minimum: 5_000,
+    blurb: 'Quaker brokers who were dealing in railway shares before anyone else in the House would touch them. Careful, sound, and in no hurry.',
+  },
+  capel: {
+    scenario: 'railway-mania-1844', id: 'capel', name: 'James Capel and Company', good: 'connected', bad: 'miser', fee: 0.01, commission: 0.0025, minimum: 10_000,
+    blurb: 'An old house with friends at the Bank and in the great banking parlours. It hears things a week before the newspapers, and charges as if it knew it.',
+  },
+  hobbs: {
+    scenario: 'railway-mania-1844', id: 'hobbs', name: 'Hobbs and Rennard, of Liverpool', good: 'bold', bad: 'plunger', fee: 0.0075, commission: 0.0025, minimum: 2_000,
+    blurb: 'Brokers on the Liverpool share market, where they deal in scrip from breakfast to midnight. Their customers have done very well so far.',
+    fails: { year: 1847, month: 10, recovers: 0.35, text: 'Hobbs and Rennard of Liverpool stop payment, carrying scrip on which every call has fallen due at once. Customers will get about seven shillings in the pound, in six months.' },
+  },
+  pike: {
+    scenario: 'railway-mania-1844', id: 'pike', name: 'Jonas Pike, outside broker', good: 'cheap', bad: 'leaky', fee: 0.0025, commission: 0.001, minimum: 200,
+    blurb: 'Not a member of the House. He deals in the alley behind it, in Exchange Alley, for anyone with a sovereign in his hand, and keeps a little of most of them.',
+  },
 };
 
 export const BROKER_ORDER = Object.keys(BROKERS) as BrokerId[];
@@ -117,6 +142,7 @@ function clock(state: RailGameState): number {
 }
 
 export function houseOpen(state: RailGameState, h: BrokerHouse): boolean {
+  if ((h.scenario ?? 'trunk-lines-1865') !== state.scenarioId) return false;
   const y = clock(state);
   if (h.from !== undefined && y < h.from) return false;
   if (h.fails && historyOn(state) && y >= h.fails.year + (h.fails.month - 1) / 12) return false;
@@ -175,7 +201,7 @@ export function hireBrokerProblem(state: RailGameState, id: BrokerId, amount: nu
   if (state.finished) return 'The game is over.';
   if (state.broker) return 'You already have a broker. Close that account first.';
   if (!houseOpen(state, h)) return h.from !== undefined && clock(state) < h.from ? `Not in business until ${h.from}.` : 'The house has failed.';
-  if (!(amount >= h.minimum)) return `${h.name} will not open an account for less than $${h.minimum.toLocaleString('en-US')}.`;
+  if (!(amount >= h.minimum)) return `${h.name} will not open an account for less than ${cur()}${h.minimum.toLocaleString('en-US')}.`;
   if (state.cash < amount) return 'You do not have the cash.';
   return null;
 }
@@ -184,7 +210,7 @@ export function hireBrokerProblem(state: RailGameState, id: BrokerId, amount: nu
 export function hireBroker(state: RailGameState, id: BrokerId, amount: number, risk: number, monthly: number, news: RailNews[]): void {
   state.cash -= amount;
   state.broker = { house: id, cash: amount, held: {}, risk: Math.max(1, Math.min(5, Math.round(risk))), monthly: Math.max(0, Math.round(monthly)), paidIn: amount, takenOut: 0, fees: 0 };
-  news.push({ kind: 'market', text: `You open an account with ${BROKERS[id].name} for $${Math.round(amount).toLocaleString('en-US')}, to be run ${RISK_LEVELS[state.broker.risk - 1]!.label.toLowerCase()}.` });
+  news.push({ kind: 'market', text: `You open an account with ${BROKERS[id].name} for ${cur()}${Math.round(amount).toLocaleString('en-US')}, to be run ${RISK_LEVELS[state.broker.risk - 1]!.label.toLowerCase()}.` });
   rebalance(state, state.broker, true);
 }
 
@@ -243,7 +269,7 @@ export function closeBroker(state: RailGameState, news: RailNews[]): number {
   const out = Math.round(a.cash);
   state.cash += out;
   const gain = out + a.takenOut - a.paidIn;
-  news.push({ kind: 'market', text: `You close your account with ${h.name} and take $${out.toLocaleString('en-US')}. All told it has ${gain >= 0 ? 'made' : 'lost'} you $${Math.abs(Math.round(gain)).toLocaleString('en-US')}.` });
+  news.push({ kind: 'market', text: `You close your account with ${h.name} and take ${cur()}${out.toLocaleString('en-US')}. All told it has ${gain >= 0 ? 'made' : 'lost'} you ${cur()}${Math.abs(Math.round(gain)).toLocaleString('en-US')}.` });
   state.broker = undefined;
   return out;
 }
@@ -371,7 +397,7 @@ export function brokerMonth(state: RailGameState, news: RailNews[], chance: () =
     if (a.frozen.months <= 0) {
       state.cash += a.frozen.pays;
       a.takenOut += a.frozen.pays;
-      news.push({ kind: 'market', text: `The receiver of ${h.name} pays you $${Math.round(a.frozen.pays).toLocaleString('en-US')} on your account. It is closed.` });
+      news.push({ kind: 'market', text: `The receiver of ${h.name} pays you ${cur()}${Math.round(a.frozen.pays).toLocaleString('en-US')} on your account. It is closed.` });
       state.broker = undefined;
     }
     return;
@@ -393,7 +419,7 @@ export function brokerMonth(state: RailGameState, news: RailNews[], chance: () =
       state.cash -= a.monthly;
       a.cash += a.monthly;
       a.paidIn += a.monthly;
-    } else news.push({ kind: 'market', text: `You have not the $${a.monthly.toLocaleString('en-US')} to send ${h.name} this month.` });
+    } else news.push({ kind: 'market', text: `You have not the ${cur()}${a.monthly.toLocaleString('en-US')} to send ${h.name} this month.` });
   }
   a.cash += brokerIncome(state) / 12;
   const fee = (brokerWorth(state) * feeRate(h)) / 12;
@@ -405,7 +431,7 @@ export function brokerMonth(state: RailGameState, news: RailNews[], chance: () =
       // He sells what he must to cover it.
       if (a.cash < lost) withdraw(state, 0);
       a.cash -= lost;
-      news.push({ kind: 'market', text: `Your statement from ${h.name} is $${lost.toLocaleString('en-US')} short. He calls it an error of the clerks and promises it will not happen again.` });
+      news.push({ kind: 'market', text: `Your statement from ${h.name} is ${cur()}${lost.toLocaleString('en-US')} short. He calls it an error of the clerks and promises it will not happen again.` });
     }
   }
   if (h.bad !== 'slow' || state.month % 3 === 0 || a.monthly > 0) rebalance(state, a, h.bad === 'slow' ? false : a.cash > brokerWorth(state) * 0.08);

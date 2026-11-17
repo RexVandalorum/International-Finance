@@ -5,12 +5,15 @@ import type { Rng } from '../rng';
 import { PLAYER } from './control';
 import { hash, wageLevel, wagePressure, wreckFactor } from './executives';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
+import { cur } from './money';
 
 // The world outside the boardroom: the 1865–1880 timeline of panics, fires
 // and strikes, and the accidents and walkouts that can strike any line.
 
 /** A historical event, fired once in its month. Effects mutate the state. */
 interface TimelineEvent {
+  /** The scenario whose history it belongs to; the trunk line wars when missing. */
+  scenario?: string;
   id: string;
   year: number;
   month: number;
@@ -21,6 +24,128 @@ interface TimelineEvent {
 function trend(state: RailGameState, economy: number, market: number, months: number): void {
   state.trend = { economy, market, months };
 }
+
+const MANIA = 'railway-mania-1844';
+
+/** The Railway Mania, from the cheap money of 1844 to the crash of 1847 and the revolutions of 1848. */
+const MANIA_TIMELINE: TimelineEvent[] = [
+  {
+    scenario: MANIA, id: 'bank-charter-act', year: 1844, month: 7,
+    run: (_s, news) => {
+      news.push({ kind: 'politics', text: 'Sir Robert Peel\'s Bank Charter Act becomes law. The Bank of England may issue notes beyond fourteen millions only against gold in its vaults. Sound money, says the City; and if the gold ever runs out, says Lombard Street, the Act will have to be broken.' });
+    },
+  },
+  {
+    scenario: MANIA, id: 'railway-act', year: 1844, month: 8,
+    run: (s, news) => {
+      for (const c of Object.values(s.companies)) c.rateIndex = Math.round(c.rateIndex * 0.99 * 1000) / 1000;
+      news.push({ kind: 'politics', text: 'Mr. Gladstone\'s Railway Regulation Act passes. Every line must run one train a day each way at a penny a mile, with seats and a roof, for the poorer classes: the Parliamentary train. The State may buy any new line after twenty-one years. Fares come down a shade.' });
+    },
+  },
+  {
+    scenario: MANIA, id: 'mania-begins', year: 1844, month: 11,
+    run: (s, news) => {
+      trend(s, 1.05, 1.15, 12);
+      news.push({ kind: 'event', text: 'The railway mania begins. Every provincial paper prints a page of new schemes, the share lists are wanted at breakfast, and a man with a list of names and a few hundred pounds can float a company to anywhere.' });
+    },
+  },
+  {
+    scenario: MANIA, id: 'mania-height', year: 1845, month: 6,
+    run: (s, news) => {
+      trend(s, 1.06, 1.18, 5);
+      news.push({ kind: 'event', text: 'Parliament passes a hundred and twenty railway Acts this session. Scrip of lines not yet surveyed changes hands at a premium in the coffee houses, and there are railway papers published every day of the week.' });
+    },
+  },
+  {
+    scenario: MANIA, id: 'gauge-commission', year: 1845, month: 7,
+    run: (_s, news) => {
+      news.push({ kind: 'politics', text: 'A Royal Commission is appointed on the gauges, after the confusion at Gloucester. The Great Western offers to race its broad-gauge engines against the narrow gauge\'s best, and the papers take sides.' });
+    },
+  },
+  {
+    scenario: MANIA, id: 'bank-rate-rises', year: 1845, month: 10,
+    run: (s, news) => {
+      s.market *= 0.85;
+      trend(s, 0.99, 0.9, 10);
+      if (s.cycle) s.cycle.strain = Math.max(s.cycle.strain, 0.5);
+      news.push({ pop: 'panic', kind: 'event', text: 'The Bank of England raises its rate to three per cent, and then to three and a half. The Times calls the railway mania a delusion and counts the money the schemes before Parliament would need: more than the whole country has. Scrip falls by half in a fortnight, and the potato crop in Ireland is reported rotten in the ground.' });
+    },
+  },
+  {
+    scenario: MANIA, id: 'deposit-day', year: 1845, month: 11,
+    run: (s, news) => {
+      s.market *= 0.96;
+      news.push({ kind: 'politics', text: 'The thirtieth of November: plans of eight hundred lines must be lodged with the Board of Trade by midnight. Lithographers work for a week without sleep, special trains are run through the fog, and a crowd stands outside Whitehall Place until the doors shut. Each scheme must pay down a tenth of its capital before Parliament will hear it.' });
+    },
+  },
+  {
+    scenario: MANIA, id: 'corn-laws', year: 1846, month: 6,
+    run: (s, news) => {
+      trend(s, 1.03, 1.0, 12);
+      news.push({ kind: 'politics', text: 'The Corn Laws are repealed. Peel carries it with the Whigs and half his own party against him, and the Protectionists turn him out within the week. Lord John Russell takes office. Manchester rejoices.' });
+    },
+  },
+  {
+    scenario: MANIA, id: 'gauge-act', year: 1846, month: 8,
+    run: (_s, news) => {
+      news.push({ kind: 'politics', text: 'The Gauge Act: every new line built for passengers must be laid at four feet eight and a half inches, except in the Great Western\'s own country. The broad gauge has lost, though it will run for forty years yet.' });
+    },
+  },
+  {
+    scenario: MANIA, id: 'calls', year: 1846, month: 10,
+    run: (s, news) => {
+      trend(s, 0.98, 0.9, 14);
+      news.push({ kind: 'event', text: 'The calls come in. The lines authorised last year want their money, and holders of scrip must find five pounds a share, then five more. Men sell their good stock to pay the calls on their bad, and the market sags under it.' });
+    },
+  },
+  {
+    scenario: MANIA, id: 'famine', year: 1847, month: 1,
+    run: (s, news) => {
+      trend(s, 0.96, 0.93, 10);
+      news.push({ kind: 'event', text: 'Famine in Ireland. The potato has failed a second time, and corn is bought from America and the Black Sea with gold that leaves the Bank by the cartload.' });
+    },
+  },
+  {
+    scenario: MANIA, id: 'april-pressure', year: 1847, month: 4,
+    run: (s, news) => {
+      s.market *= 0.93;
+      s.economy = Math.max(0.85, s.economy - 0.03);
+      if (s.cycle) s.cycle.strain = Math.max(s.cycle.strain, 0.7);
+      news.push({ pop: 'panic', kind: 'event', text: 'The Bank raises its rate to five per cent and will discount nothing longer than a month. Bills are hawked about Lombard Street at nine and ten per cent. Wheat stands at a hundred shillings.' });
+    },
+  },
+  {
+    scenario: MANIA, id: 'corn-crash', year: 1847, month: 8,
+    run: (s, news) => {
+      s.market *= 0.96;
+      news.push({ kind: 'event', text: 'A great harvest is coming in, and the price of wheat has halved since May. The corn merchants who bought at the top are failing one after another: Gower, Nephews and Company, and Sanderson, and the Governor of the Bank\'s own house.' });
+    },
+  },
+  {
+    scenario: MANIA, id: 'panic-1847', year: 1847, month: 10,
+    run: (s, news) => {
+      s.market *= 0.78;
+      s.economy = Math.max(0.75, s.economy - 0.07);
+      s.creditCrunch = 14;
+      trend(s, 0.85, 0.85, 24);
+      if (s.cycle) Object.assign(s.cycle, { strain: 0.05, warned: -1 });
+      news.push({ pop: 'panic', kind: 'event', text: 'Panic. The Royal Bank of Liverpool stops, then the Newcastle Union Bank and a dozen country banks. The Bank of England\'s rate goes to eight per cent and its reserve to almost nothing. On the twenty-fifth the Government writes to the Bank that it may break the Act of 1844; the panic stops, but no one will lend on a railway for a year.' });
+    },
+  },
+  {
+    scenario: MANIA, id: 'paris-revolution', year: 1848, month: 3,
+    run: (s, news) => {
+      s.market *= 0.95;
+      news.push({ kind: 'event', text: 'Revolution in Paris. King Louis-Philippe flees to England, and the thrones of Europe shake one after another: Vienna, Berlin, Milan. English money comes home from the Continent.' });
+    },
+  },
+  {
+    scenario: MANIA, id: 'chartists', year: 1848, month: 4,
+    run: (_s, news) => {
+      news.push({ kind: 'politics', text: 'The Chartists meet on Kennington Common with their petition. The Duke of Wellington has the bridges held and a hundred and fifty thousand special constables sworn in, among them Prince Louis Napoleon. It rains, and the crowd goes home.' });
+    },
+  },
+];
 
 const TIMELINE: TimelineEvent[] = [
   {
@@ -46,7 +171,7 @@ const TIMELINE: TimelineEvent[] = [
       s.baronCash[raider[0]] = (s.baronCash[raider[0]] ?? 0) - cost;
       erie.price = Math.max(2, Math.round(erie.price * 0.8 * 8) / 8);
       delete s.raids[raider[0]];
-      news.push({ kind: 'event', text: `The Erie War. The Erie's directors print ${n.toLocaleString('en-US')} new shares through convertible bonds and sell them into the buying. They flee to Jersey City with $${Math.round(cost / 1e6)} million and a bought judge on each side of the Hudson.` });
+      news.push({ kind: 'event', text: `The Erie War. The Erie's directors print ${n.toLocaleString('en-US')} new shares through convertible bonds and sell them into the buying. They flee to Jersey City with ${cur()}${Math.round(cost / 1e6)} million and a bought judge on each side of the Hudson.` });
     },
   },
   {
@@ -145,15 +270,16 @@ const TIMELINE: TimelineEvent[] = [
       news.push({ kind: 'event', text: 'The Treasury resumes paying gold for greenbacks. The depression is over, and money comes back to railroad shares.' });
     },
   },
+  ...MANIA_TIMELINE,
 ];
 
 /** Fire this month's historical events. */
 export function timeline(state: RailGameState, news: RailNews[]): void {
-  if (worldOf(state).scenario.id !== 'trunk-lines-1865') return;
   // A sandbox may be played without the events of history.
   if (state.sandbox && !state.sandbox.history) return;
+  const here = worldOf(state).scenario.id;
   for (const e of TIMELINE) {
-    if (e.year === state.year && e.month === state.month && !state.events.includes(e.id)) {
+    if ((e.scenario ?? 'trunk-lines-1865') === here && e.year === state.year && e.month === state.month && !state.events.includes(e.id)) {
       state.events.push(e.id);
       e.run(state, news);
     }
@@ -192,7 +318,7 @@ export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): voi
       const load = (s: { from: string; to: string }) => state.density[densityKey(id, s.from, s.to)] ?? 0;
       const crowded = rr.segments.filter((s) => !s.double).sort((a, b) => load(b) - load(a))[0] ?? rr.segments[0]!;
       const yours = c.controller === PLAYER ? 'your ' : 'the ';
-      news.push({ ...(c.controller === PLAYER ? { pop: 'wreck' as const } : {}), kind: 'event', railroad: id, text: `A head-on collision on ${yours}${rr.short} between ${network.cities.get(crowded.from)!.name} and ${network.cities.get(crowded.to)!.name}: two trains met on the single track where a meet order went astray. Damages cost $${cost.toLocaleString('en-US')}.` });
+      news.push({ ...(c.controller === PLAYER ? { pop: 'wreck' as const } : {}), kind: 'event', railroad: id, text: `A head-on collision on ${yours}${rr.short} between ${network.cities.get(crowded.from)!.name} and ${network.cities.get(crowded.to)!.name}: two trains met on the single track where a meet order went astray. Damages cost ${cur()}${cost.toLocaleString('en-US')}.` });
       if (c.controller === PLAYER) state.notoriety = Math.min(100, state.notoriety + 3);
     } else if (rr.segments.length && rng.chance(wreckChance(c.condition) * wreckFactor(c))) {
       const cost = Math.round((50_000 + rng.next() * 100_000) / 1000) * 1000;
@@ -200,7 +326,7 @@ export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): voi
       const seg = rr.segments[Math.floor(rng.next() * rr.segments.length)]!;
       const where = network.cities.get(rng.chance(0.5) ? seg.from : seg.to)!.name;
       const yours = c.controller === PLAYER ? 'your ' : 'the ';
-      news.push({ ...(c.controller === PLAYER ? { pop: 'wreck' as const } : {}), kind: 'event', text: `A wreck on ${yours}${rr.short} near ${where}: rotten ties spread the rails under an express. Damages and repairs cost $${cost.toLocaleString('en-US')}.` });
+      news.push({ ...(c.controller === PLAYER ? { pop: 'wreck' as const } : {}), kind: 'event', text: `A wreck on ${yours}${rr.short} near ${where}: rotten ties spread the rails under an express. Damages and repairs cost ${cur()}${cost.toLocaleString('en-US')}.` });
       if (c.controller === PLAYER) state.notoriety = Math.min(100, state.notoriety + 3);
       // Men killed on a road that skimps on safety do not go quietly back to work.
       if (c.controller === PLAYER && wreckFactor(c) >= 1.25 && !(c.strike ?? 0) && hash(`${state.seed}|${id}|${state.year}|${state.month}|walkout`) < INJURY_STRIKE) {

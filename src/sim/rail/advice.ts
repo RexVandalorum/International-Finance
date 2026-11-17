@@ -6,6 +6,7 @@ import { citiesServed } from './network';
 import { densityKey, SINGLE_CAPACITY } from './operations';
 import { upgradeProblem, upgradeQuote, worldOf, type RailGameState, type RailNews } from './railGame';
 import { WORK_KINDS, WORKS, workCost, worksGain, workProblem } from './works';
+import { cur } from './money';
 
 // Good officers write to you. A capable chief engineer points out the stretch
 // of single track the trains queue for; a capable superintendent the city
@@ -23,7 +24,7 @@ export const BUSY_DENSITY = 0.8 * SINGLE_CAPACITY;
 /** A bond issue at this rate or more is worth calling in when the treasury is flush. */
 export const DEAR_RATE = 0.07;
 
-const money = (n: number) => `$${(Math.round(n / 1000) * 1000).toLocaleString('en-US')}`;
+const money = (n: number) => `${cur()}${(Math.round(n / 1000) * 1000).toLocaleString('en-US')}`;
 
 interface Advice {
   key: string;

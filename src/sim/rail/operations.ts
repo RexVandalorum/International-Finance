@@ -1,4 +1,5 @@
 import { citiesServed, type Network } from './network';
+import { isMania } from './era';
 import { BASE_COST, BASE_RATE, FREIGHTS, SEASON, shareRoutes, WATER_SHARE, waterOpen, type Flow, type Rates, type RouteOption } from './traffic';
 import { TOWNS_LOCAL } from './building';
 import { townsLocal } from './towns';
@@ -207,7 +208,8 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     results[rr.id] = { year, month, revenue: emptyRevenue(), gross: 0, runningCost: 0, upkeep: 0, expenses: 0, interest: 0, net: 0, tonMiles: 0, passengerMiles: 0 };
     carried[rr.id] = new Map();
   }
-  const open = waterOpen(month);
+  // British canals and the coasting trade run all year: there is no freeze-up to wait for.
+  const open = isMania(network.scenario.id) || waterOpen(month);
   const now = year + (month - 1) / 12;
   // Shippers choose routes by price and by how late the trains run.
   const routeRates: Rates = { ...rates };

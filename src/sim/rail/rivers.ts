@@ -1,6 +1,9 @@
 // The rivers new track has to bridge. Boats on them also compete for the
 // traffic of the river towns (see City.water). Points are [longitude, latitude].
 
+import { isMania, onEra, refill } from './era';
+import { BRITISH_RIVERS } from './riversBritain';
+
 type Pt = [number, number];
 
 export interface River {
@@ -30,6 +33,9 @@ export const RIVERS: River[] = [
   { name: 'St. Lawrence River', bridge: 3_000_000, points: [[-76.3, 44.15], [-76.0, 44.3], [-75.5, 44.7], [-74.75, 45.0], [-74.2, 45.25], [-73.55, 45.48], [-73.2, 45.8], [-72.6, 46.2]] },
   { name: 'Erie Canal', bridge: 0, points: [[-73.75, 42.65], [-74.6, 42.9], [-75.2, 43.1], [-76.15, 43.05], [-77.0, 43.08], [-77.61, 43.16], [-78.3, 43.15], [-78.88, 42.89]] },
 ];
+
+const AMERICAN_RIVERS = [...RIVERS];
+onEra((id) => refill(RIVERS, isMania(id) ? BRITISH_RIVERS : AMERICAN_RIVERS));
 
 const cross = (o: Pt, a: Pt, b: Pt) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 

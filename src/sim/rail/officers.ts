@@ -1,7 +1,9 @@
 import { PLAYER } from './control';
+import { isMania } from './era';
 import { businessCost, counselWorth, executive, hash, legalCost, legalRisk, presidentTrait, wreckFactor } from './executives';
 import { routeMiles } from './network';
 import { bankOffers, floatingDebt, railStep, trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
+import { cur } from './money';
 
 // What the officers do off their own bat each month, beyond setting their
 // levers: the president works the towns along a new line for aid, the
@@ -17,7 +19,7 @@ export const EMBEZZLE_CHANCE = 0.012;
 /** Monthly chance of a small claim against a working road. */
 export const CLAIM_CHANCE = 0.12;
 
-const CLAIMS = [
+const AMERICAN_CLAIMS = [
   'a brakeman who lost a hand coupling cars',
   'a farmer whose cattle were killed on the line',
   'a shipper whose goods were spoiled in a yard',
@@ -25,8 +27,16 @@ const CLAIMS = [
   'a widow whose husband was run down at a crossing',
   'a merchant whose warehouse caught fire from an engine\'s sparks',
 ];
+const BRITISH_CLAIMS = [
+  'a porter who lost a hand coupling wagons',
+  'a farmer whose sheep were killed on the line',
+  'a merchant whose goods were spoiled in a siding',
+  'a passenger hurt when a carriage left the rails',
+  'a widow whose husband was run down at a level crossing',
+  'a farmer whose ricks caught fire from an engine\'s sparks',
+];
 
-const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
 
 /** A number from 0 to 1 that depends only on the game, the road, the month and what is asked. */
 function luck(state: RailGameState, id: string, what: string): number {
@@ -155,6 +165,7 @@ export function officersMonth(state: RailGameState, news: RailNews[]): void {
     // Counsel and the small claims.
     if (rr.segments.length && luck(state, id, 'claim') < CLAIM_CHANCE * Math.max(0.5, wreckFactor(c)) * legalRisk(c)) {
       const worth = counselWorth(state, c);
+      const CLAIMS = isMania(state.scenarioId) ? BRITISH_CLAIMS : AMERICAN_CLAIMS;
       const who = CLAIMS[Math.floor(luck(state, id, 'claimant') * CLAIMS.length)]!;
       const asked = Math.round((3_000 + luck(state, id, 'claim-size') * 22_000) / 500) * 500;
       const law = executive(c, 'counsel');

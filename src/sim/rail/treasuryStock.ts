@@ -1,5 +1,6 @@
 import { publicShares } from './control';
 import type { CompanyState, RailGameState, RailNews } from './railGame';
+import { cur } from './money';
 
 // A road may buy its own shares back from the public out of its surplus and
 // hold them in its treasury. Shares in the treasury are not outstanding: they
@@ -16,7 +17,7 @@ export const MAX_BUY_IN = 0.1;
 const PRICE_PULL = 0.25;
 
 const eighth = (x: number) => Math.round(x * 8) / 8;
-const money = (x: number) => `$${Math.round(x).toLocaleString('en-US')}`;
+const money = (x: number) => `${cur()}${Math.round(x).toLocaleString('en-US')}`;
 
 /** The shares a new company may hold back in its treasury at its charter, as a share of all it authorizes. */
 export const RESERVE_CHOICES = [0, 0.1, 0.2, 0.3];
@@ -62,7 +63,7 @@ export function buyIn(state: RailGameState, id: string, n: number, short: string
   c.price = eighth(c.price * (1 + (PRICE_PULL * n) / c.shares));
   c.shares -= n;
   c.treasuryStock = treasuryShares(c) + n;
-  news.push({ kind: 'finance', railroad: id, text: `The ${short} buys in ${n.toLocaleString('en-US')} of its own shares for ${money(cost)} and holds them in its treasury. ${c.shares.toLocaleString('en-US')} shares are now outstanding, and the price firms to $${c.price.toFixed(2)}.` });
+  news.push({ kind: 'finance', railroad: id, text: `The ${short} buys in ${n.toLocaleString('en-US')} of its own shares for ${money(cost)} and holds them in its treasury. ${c.shares.toLocaleString('en-US')} shares are now outstanding, and the price firms to ${cur()}${c.price.toFixed(2)}.` });
 }
 
 export function resaleProblem(state: RailGameState, id: string, n: number): string | null {

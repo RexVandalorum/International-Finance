@@ -7,6 +7,7 @@ import { baronActive, competitors, relativeRate } from './rivals';
 import { counselFactor } from './executives';
 import { canManage, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import { offence, statesOf, yourStates } from './legal';
+import { cur } from './money';
 
 // The dark arts of the Gilded Age: watering stock, printing shares into a
 // raid, cooking the books, buying legislators and judges, breaking strikes
@@ -94,13 +95,13 @@ export function injunctionTarget(state: RailGameState, id: string): string | nul
 /** Why an art can't be used now, or null if it can. */
 export function darkArtProblem(state: RailGameState, a: DarkArt): string | null {
   if (state.finished) return 'The game is over.';
-  const costOf = (k: keyof typeof DARK_ARTS) => (state.cash < darkArtCash(state, k) ? `You need $${darkArtCash(state, k).toLocaleString('en-US')} in cash.` : null);
+  const costOf = (k: keyof typeof DARK_ARTS) => (state.cash < darkArtCash(state, k) ? `You need ${cur()}${darkArtCash(state, k).toLocaleString('en-US')} in cash.` : null);
   switch (a.type) {
     case 'waterStock': {
       if (!canManage(state, a.railroad)) return 'You must run the line.';
       const c = state.companies[a.railroad]!;
       const cost = Math.round(c.shares * WATER_SHARE) * WATER_PRICE;
-      return state.cash < cost ? `You need $${cost.toLocaleString('en-US')} to pay for the shares.` : null;
+      return state.cash < cost ? `You need ${cur()}${cost.toLocaleString('en-US')} to pay for the shares.` : null;
     }
     case 'printShares':
       return canManage(state, a.railroad) ? null : 'You must run the line.';
@@ -156,7 +157,7 @@ export function applyDarkArt(next: RailGameState, a: DarkArt, rng: Rng): boolean
       next.holdings[a.railroad] = (next.holdings[a.railroad] ?? 0) + n;
       raise('waterStock');
       if (rng.chance(legalChance(next, 0.5))) offence(next, rng, next.news, { states: statesOf(next, a.railroad), severity: 0.15, cause: 'watered stock', suit: { railroad: a.railroad, damages: c0Value(next, a.railroad) * 0.05 } });
-      next.news.push({ kind: 'scandal', text: `You vote yourself ${n.toLocaleString('en-US')} new ${name(next, a.railroad)} shares at $${WATER_PRICE} each, "for construction". The other holders are diluted and Wall Street calls it watered stock.` });
+      next.news.push({ kind: 'scandal', text: `You vote yourself ${n.toLocaleString('en-US')} new ${name(next, a.railroad)} shares at ${cur()}${WATER_PRICE} each, "for construction". The other holders are diluted and Wall Street calls it watered stock.` });
       return true;
     }
     case 'printShares': {
@@ -168,7 +169,7 @@ export function applyDarkArt(next: RailGameState, a: DarkArt, rng: Rng): boolean
       c.shares += n;
       raise('printShares');
       if (rng.chance(legalChance(next, 0.5))) offence(next, rng, next.news, { states: statesOf(next, a.railroad), severity: 0.15, cause: 'printing shares', suit: { railroad: a.railroad, damages: c0Value(next, a.railroad) * 0.05 } });
-      next.news.push({ kind: 'scandal', text: `The ${name(next, a.railroad)} prints ${n.toLocaleString('en-US')} new shares through convertible bonds and dumps them on the market for $${Math.round(proceeds).toLocaleString('en-US')}. Anyone buying for control now needs a quarter more stock.` });
+      next.news.push({ kind: 'scandal', text: `The ${name(next, a.railroad)} prints ${n.toLocaleString('en-US')} new shares through convertible bonds and dumps them on the market for ${cur()}${Math.round(proceeds).toLocaleString('en-US')}. Anyone buying for control now needs a quarter more stock.` });
       return true;
     }
     case 'cookBooks': {
@@ -249,7 +250,7 @@ export function reckoning(state: RailGameState, rng: Rng, news: RailNews[]): voi
     state.cash -= fine;
     state.notoriety = Math.max(0, state.notoriety - 25);
     for (const c of Object.values(state.companies)) if (c.controller === PLAYER && c.cooked) c.cooked = 0;
-    news.push({ pop: 'inquiry', kind: 'scandal', text: `A committee of the legislature investigates your dealings. Your lawyers keep you out of prison, but the settlement costs $${fine.toLocaleString('en-US')}.` });
+    news.push({ pop: 'inquiry', kind: 'scandal', text: `A committee of the legislature investigates your dealings. Your lawyers keep you out of prison, but the settlement costs ${cur()}${fine.toLocaleString('en-US')}.` });
     offence(state, rng, news, { states: yourStates(state), severity: 0.25, cause: 'your dealings' });
   }
 }

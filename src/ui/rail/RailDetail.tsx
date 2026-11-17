@@ -4,6 +4,7 @@ import { facilitiesOf, WORKS } from '../../sim/rail/works';
 import { useState, type ReactNode } from 'react';
 import { bridgesFor, type Upgrade } from '../../sim/rail/building';
 import { delayAt, densityKey, roadDelay, segmentLoad } from '../../sim/rail/operations';
+import { cur } from '../../sim/rail/money';
 
 /** A division's load as a short phrase, for the tables. */
 function loadWord(load: number): string {
@@ -193,7 +194,7 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
             <Tile label="Miles of road" value={miles.toLocaleString('en-US')} sub={`${doubleTrackMiles(rr).toLocaleString("en-US")} double track`} />
             <Tile label={company.treasury < 0 ? 'Floating debt' : 'Cash in hand'} value={formatDollarsCompact(Math.abs(company.treasury))} tone={company.treasury < 0 ? 'down' : undefined} />
             <Tile label="Gross, 12 months" value={formatDollarsCompact(t12.gross)} sub={`${formatDollarsCompact(t12.net)} net`} />
-            <Tile label="Share price" value={`$${company.price.toFixed(2)}`} sub={company.dividend > 0 ? `Paying $${company.dividend.toFixed(2)}` : 'No dividend'} />
+            <Tile label="Share price" value={`${cur()}${company.price.toFixed(2)}`} sub={company.dividend > 0 ? `Paying ${cur()}${company.dividend.toFixed(2)}` : 'No dividend'} />
             <Tile label="Track and engines" value={`${Math.round(company.condition * 100)} of 100`} tone={company.condition < 0.55 ? 'down' : undefined} />
           </dl>
           <p className="small route-line"><span className="label">Route</span> {served.length ? served.map((id, i) => <span key={id}>{i > 0 && ', '}{link({ kind: 'city', id }, network.cities.get(id)!.name)}</span>) : 'No track yet'}</p>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assetFill, assetIncome, assetProblem, exchangeMonth, exchangeOf, exchangeWorth, instrument, INSTRUMENTS, trueValue } from './exchange';
+import { assetFill, assetIncome, assetProblem, exchangeMonth, exchangeOf, exchangeWorth, instrument, instrumentsOf, INSTRUMENTS, trueValue } from './exchange';
 import { newRailGame, railNetWorth, railStep, type RailGameState, type RailNews } from './railGame';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 
@@ -12,7 +12,8 @@ describe('the exchange', () => {
     const g = fresh();
     const x = exchangeOf(g);
     expect(new Set(INSTRUMENTS.map((i) => i.id)).size).toBe(INSTRUMENTS.length);
-    for (const i of INSTRUMENTS) expect(x.prices[i.id]).toBeGreaterThan(0);
+    // Each scenario prices its own exchange: New York here, London in the Mania.
+    for (const i of instrumentsOf(g)) expect(x.prices[i.id]).toBeGreaterThan(0);
     expect(exchangeWorth(g)).toBe(0);
   });
 
@@ -115,7 +116,7 @@ describe('the exchange', () => {
     const none: RailNews[] = [];
     exchangeMonth(quiet, none);
     expect(none.some((n) => /Jay Cooke/.test(n.text))).toBe(false);
-    const stocks = INSTRUMENTS.filter((i) => i.kind === 'stock');
+    const stocks = instrumentsOf(real).filter((i) => i.kind === 'stock');
     const mean = (s: RailGameState) => stocks.reduce((t, i) => t + s.exchange!.prices[i.id]! / trueValue(s, i), 0) / stocks.length;
     expect(mean(real)).toBeLessThan(mean(quiet) * 0.9);
   });

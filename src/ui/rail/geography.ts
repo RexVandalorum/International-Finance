@@ -1,3 +1,5 @@
+import { isMania, onEra, refill } from '../../sim/rail/era';
+import { BRITISH_BOUNDS, BRITISH_LABELS, BRITISH_LAKES, BRITISH_MINOR_RIVERS, BRITISH_MOUNTAINS, BRITISH_PRAIRIE, BRITISH_RIVER_LABELS, BRITISH_SEAS, BRITISH_STATE_LINES, BRITISH_STATE_NAMES, BRITISH_TERRAIN_LABELS, BRITISH_WOODS } from './geographyBritain';
 // Rough outlines of the water on the trunk line map, in [longitude, latitude].
 // Drawn by hand at the scale of a period railroad map, not a survey.
 
@@ -54,7 +56,7 @@ export const LAKES: { name: string; points: Pt[]; label?: Pt }[] = [
   },
 ];
 
-export const SEAS: { name: string; points: Pt[]; label?: Pt }[] = [
+export const SEAS: { name: string; points: Pt[]; holes?: Pt[][]; label?: Pt }[] = [
   {
     name: 'Atlantic Ocean',
     label: [-72.6, 39.2],
@@ -102,7 +104,7 @@ export const SEAS: { name: string; points: Pt[]; label?: Pt }[] = [
 export { RIVERS } from '../../sim/rail/rivers';
 
 /** Country you have to climb: the Alleghenies and the Adirondacks. */
-export const MOUNTAINS: { name: string; points: Pt[]; label?: Pt }[] = [
+export const MOUNTAINS: { name: string; points: Pt[]; label?: Pt; rotate?: number }[] = [
   {
     name: 'Allegheny Mountains',
     label: [-78.3, 40.95],
@@ -111,7 +113,7 @@ export const MOUNTAINS: { name: string; points: Pt[]; label?: Pt }[] = [
       [-82.0, 38.2], [-82.4, 37.3], [-81.7, 36.7], [-80.7, 37.2], [-79.6, 38.1], [-79.4, 38.4], [-78.6, 39.2], [-77.6, 39.7], [-76.6, 40.4], [-75.6, 40.8], [-74.8, 41.3], [-74.0, 41.8],
     ],
   },
-  { name: 'Adirondacks', label: [-74.4, 44.0], points: [[-73.6, 43.5], [-73.7, 44.3], [-74.2, 44.8], [-75.0, 44.6], [-75.4, 44.2], [-75.6, 43.7], [-74.8, 43.2], [-73.9, 43.2]] },
+  { name: 'Adirondacks', label: [-74.4, 44.0], rotate: 0, points: [[-73.6, 43.5], [-73.7, 44.3], [-74.2, 44.8], [-75.0, 44.6], [-75.4, 44.2], [-75.6, 43.7], [-74.8, 43.2], [-73.9, 43.2]] },
   { name: 'Blue Ridge', label: [-79.2, 37.75], points: [[-77.75, 39.3], [-78.3, 38.9], [-78.9, 38.2], [-79.6, 37.5], [-80.3, 36.9], [-80.6, 36.4], [-80.95, 36.4], [-80.3, 37.2], [-79.4, 38.0], [-78.6, 38.7], [-77.95, 39.3]] },
   { name: 'Green Mountains', label: [-72.85, 43.75], points: [[-73.1, 42.75], [-73.0, 43.4], [-72.9, 44.1], [-72.75, 44.9], [-72.45, 44.9], [-72.6, 44.1], [-72.75, 43.4], [-72.85, 42.75]] },
   { name: 'White Mountains', label: [-71.35, 44.25], points: [[-71.9, 43.9], [-71.7, 44.45], [-71.1, 44.6], [-70.9, 44.2], [-71.3, 43.85]] },
@@ -260,3 +262,45 @@ export const LABELS: Record<string, { dx: number; dy: number; anchor: 'start' | 
   sarnia: { dx: -7, dy: -4, anchor: 'end' },
   montreal: { dx: 9, dy: 4, anchor: 'start' },
 };
+
+/** Where the river names sit, as [longitude, latitude, rotation]. */
+export const RIVER_LABELS: Record<string, [number, number, number]> = {
+  'Ohio River': [-83.2, 38.5, 0],
+  'Mississippi River': [-90.95, 39.3, -70],
+  'Hudson River': [-74.15, 41.35, -80],
+  'Susquehanna River': [-76.72, 41.0, -70],
+  'St. Lawrence River': [-75.2, 44.95, -32],
+};
+
+/** Names written across the prairie and the woods. */
+export const TERRAIN_LABELS: { name: string; at: Pt; anchor: 'start' | 'middle' }[] = [
+  { name: 'Prairie', at: [-89.6, 42.6], anchor: 'start' },
+  { name: 'Pine Woods', at: [-85.2, 44.0], anchor: 'middle' },
+];
+
+// Each scenario draws its own country. The American tables above are kept as
+// they are, and the British ones are put in their place for a game of the
+// Railway Mania.
+const AMERICA = {
+  bounds: { ...BOUNDS }, lakes: [...LAKES], seas: [...SEAS], mountains: [...MOUNTAINS], prairie: [...PRAIRIE], woods: [...WOODS],
+  minor: [...MINOR_RIVERS], lines: [...STATE_LINES], names: [...STATE_NAMES], labels: { ...LABELS }, riverLabels: { ...RIVER_LABELS }, terrain: [...TERRAIN_LABELS],
+};
+const BRITAIN: typeof AMERICA = {
+  bounds: BRITISH_BOUNDS, lakes: BRITISH_LAKES, seas: BRITISH_SEAS, mountains: BRITISH_MOUNTAINS, prairie: BRITISH_PRAIRIE, woods: BRITISH_WOODS,
+  minor: BRITISH_MINOR_RIVERS, lines: BRITISH_STATE_LINES, names: BRITISH_STATE_NAMES, labels: BRITISH_LABELS, riverLabels: BRITISH_RIVER_LABELS, terrain: BRITISH_TERRAIN_LABELS,
+};
+onEra((id) => {
+  const g = isMania(id) ? BRITAIN : AMERICA;
+  refill(BOUNDS, g.bounds);
+  refill(LAKES, g.lakes);
+  refill(SEAS, g.seas);
+  refill(MOUNTAINS, g.mountains);
+  refill(PRAIRIE, g.prairie);
+  refill(WOODS, g.woods);
+  refill(MINOR_RIVERS, g.minor);
+  refill(STATE_LINES, g.lines);
+  refill(STATE_NAMES, g.names);
+  refill(LABELS, g.labels);
+  refill(RIVER_LABELS, g.riverLabels);
+  refill(TERRAIN_LABELS, g.terrain);
+});

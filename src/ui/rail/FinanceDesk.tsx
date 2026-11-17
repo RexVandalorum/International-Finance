@@ -1,3 +1,6 @@
+import { LEGISLATURES } from '../../sim/rail/politics';
+import { cur } from '../../sim/rail/money';
+import { isMania } from '../../sim/rail/era';
 import { CHARACTER_WORD, TRADE_LOCAL, TRADE_WORD, type StopsSurvey } from '../../sim/rail/towns';
 import { Help, IconButton } from './Icons';
 import { useState } from 'react';
@@ -110,7 +113,7 @@ export function StockIssue({ game, railroad, act }: { game: RailGameState; railr
       <dl className="share-sum small">
         <div><dt>{from === 'new' ? 'New shares' : 'Sold'}</dt><dd><strong>{n.toLocaleString('en-US')}</strong> <span className="quiet">{formatPct(part, 0)} of {from === 'new' ? 'the stock' : 'the treasury\'s'}</span></dd></div>
         <div><dt>{from === 'new' ? 'Outstanding after' : 'Left in the treasury'}</dt><dd>{(from === 'new' ? c.shares + n : held - n).toLocaleString('en-US')}</dd></div>
-        <div><dt>Raises</dt><dd><strong>{formatDollars(cash)}</strong> <span className="quiet">at about ${(cash / Math.max(1, n)).toFixed(2)} a share</span></dd></div>
+        <div><dt>Raises</dt><dd><strong>{formatDollars(cash)}</strong> <span className="quiet">at about {cur()}{(cash / Math.max(1, n)).toFixed(2)} a share</span></dd></div>
       </dl>
       <button className="secondary" disabled={!!problem} data-tip={problem ?? undefined}
         onClick={() => act(from === 'new' ? { type: 'issueStock', railroad, shares: n } : { type: 'resellTreasury', railroad, shares: n })}>
@@ -260,8 +263,8 @@ export function BuildDesk({ network, game, railroad, act, from, to, clear }: Pro
         {needed.length ? `Apply for a charter in ${needed.join(' and ')} (${formatDollars(CHARTER_COST * needed.length)})` : 'Start building'}
       </button>
       <p className="quiet small">
-        Chartered in {chartered.length ? chartered.join(', ') : 'no state yet'}. A line inside those states starts at once; one that crosses into a new state waits {CHARTER_MONTHS} months for that legislature.
-        {needed.length ? ` The ${needed.map((st) => `${st} legislature is ${moodWord(effectiveMood(game, st))}`).join(' and the ')}. Rivals may fight it; a weak case is held for hearings and passed with costly conditions, and only a bought opposition kills one.` : ''}
+        {isMania(game.scenarioId) ? `Every new line needs its own Act. Its bill goes before the committees for the country it runs in and waits ${CHARTER_MONTHS} months for them.` : `Chartered in ${chartered.length ? chartered.join(', ') : 'no state yet'}. A line inside those states starts at once; one that crosses into a new state waits ${CHARTER_MONTHS} months for that legislature.`}
+        {needed.length ? ` The ${needed.map((st) => `${isMania(game.scenarioId) ? (LEGISLATURES[st]?.name ?? st).replace(/^The /, '') : `${st} legislature`} ${isMania(game.scenarioId) ? 'are' : 'is'} ${moodWord(effectiveMood(game, st))}`).join(' and the ')}. Rivals may fight it; a weak case is held for hearings and passed with costly conditions, and only a bought opposition kills one.` : ''}
         {' '}{served.size > 0 ? 'A new line must start from a city the railroad reaches.' : 'A new company can start anywhere.'}
       </p>
     </div>
@@ -312,7 +315,7 @@ export function ContractForm({ spec, setSpec, year, game, railroad, total }: { s
       <p className="quiet small span">
         {spec.rail === 'steel' ? 'Steel rails outlast iron three times over and cut track upkeep. ' : ''}
         {spec.double ? 'A second track costs more and is slower to lay, but trains no longer wait on sidings. ' : ''}
-        The line stops at the villages on its way. Each stop bends the line a little and adds a depot; in return the village's farmers or miners ship with you, more as it grows. Booster villages vote aid bonds, though not all of them pay.
+        {isMania(game.scenarioId) ? 'The line stops at the market towns on its way. Each stop bends the line a little and adds a station; in return the town\'s farmers or colliers ship with you, more as it grows. Some towns subscribe for shares, though not all of them pay up.' : 'The line stops at the villages on its way. Each stop bends the line a little and adds a depot; in return the village\'s farmers or miners ship with you, more as it grows. Booster villages vote aid bonds, though not all of them pay.'}
       </p>
     </fieldset>
   );

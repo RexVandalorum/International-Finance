@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { buildNetwork, routeMiles } from '../../sim/rail/network';
 import type { NewGameOptions } from '../../sim/rail/player';
-import { drawRoads, MONTH_NAMES, type RailGameState } from '../../sim/rail/railGame';
+import { drawRoads, enterScenario, MONTH_NAMES, type RailGameState } from '../../sim/rail/railGame';
 import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATE_ORDER, CLIMATES, LATE_STARTS, SANDBOX_FUNDS, VOLATILITIES, type Climate, type SandboxOptions } from '../../sim/rail/sandbox';
 import type { RailScenario } from '../../sim/rail/types';
 import { formatDollars } from '../format';
@@ -19,7 +19,6 @@ export type TitlePage = 'home' | 'new' | 'scenario' | 'sandbox' | 'who' | 'load'
 
 /** Scenarios promised and not yet built, so the list shows where the game is going. */
 const TO_COME = [
-  { name: 'The Railway Mania', region: 'Great Britain', years: '1844 to 1848' },
   { name: 'The Pacific Railroad', region: 'Omaha to Sacramento', years: '1862 to 1869' },
   { name: 'The Grand Campaign', region: 'North America', years: '1830 to 1930' },
 ];
@@ -31,6 +30,7 @@ interface SandboxPlan {
 }
 
 function ScenarioFacts({ scenario, plan, onPlay }: { scenario: RailScenario; plan?: SandboxPlan; onPlay?: () => void }) {
+  enterScenario(scenario.id);
   // In a sandbox, only the roads that will exist are on the map: none at all on an empty one.
   const ids = plan ? new Set(plan.rules.roadIds ?? scenario.railroads.map((r) => r.id)) : null;
   const roads = ids ? scenario.railroads.filter((r) => ids.has(r.id)) : scenario.railroads;
@@ -177,6 +177,8 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, o
   const [note, setNote] = useState('');
   const file = useRef<HTMLInputElement>(null);
   const scenario = scenarios.find((s) => s.id === scenarioId) ?? scenarios[0]!;
+  // The sandbox is built on the American map for now: its calendar runs over the American century.
+  const sandboxScenarios = scenarios.filter((x) => !x.currency || x.currency === '$');
   const network = useMemo(() => buildNetwork(scenario), [scenario]);
   const saves = useMemo(() => (page === 'load' ? loadSaves() : []), [page]);
   const calendar = rules.calendar ?? scenario.startYear;
@@ -232,7 +234,7 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, o
                 <strong>Choose a Scenario</strong>
                 <span className="small">A map, a set of companies and rivals, and a span of years, as history left them. Pick one and see how it stands before you begin.</span>
               </button>
-              <button className="choice-card" onClick={() => { setSandbox(true); setPage('sandbox'); }}>
+              <button className="choice-card" onClick={() => { setSandbox(true); if (!sandboxScenarios.some((x) => x.id === scenarioId)) setScenarioId(sandboxScenarios[0]!.id); setPage('sandbox'); }}>
                 <strong>Sandbox</strong>
                 <span className="small">Take a scenario's map and set your own conditions: the year, from 1830 to 1930, the number of rivals and railroads, the state of business, how wild the market is, and more.</span>
               </button>
@@ -274,7 +276,7 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, o
             {back('new')}
             <h2>Sandbox</h2>
             <div className="scenario-layout">
-              <SandboxSetup scenarios={scenarios} scenarioId={scenarioId} setScenarioId={(id) => { setScenarioId(id); const sc = scenarios.find((x) => x.id === id) ?? scenario; setRules({ ...rules, roadIds: rules.roads === undefined || rules.roads >= sc.railroads.length ? undefined : drawRoads(sc, rules.roads, Math.floor(Math.random() * 2 ** 32)) }); }} rules={rules} setRules={setRules} head={head} setHead={setHead} />
+              <SandboxSetup scenarios={sandboxScenarios} scenarioId={scenarioId} setScenarioId={(id) => { setScenarioId(id); const sc = scenarios.find((x) => x.id === id) ?? scenario; setRules({ ...rules, roadIds: rules.roads === undefined || rules.roads >= sc.railroads.length ? undefined : drawRoads(sc, rules.roads, Math.floor(Math.random() * 2 ** 32)) }); }} rules={rules} setRules={setRules} head={head} setHead={setHead} />
               <ScenarioFacts scenario={scenario} plan={{ rules, head }} onPlay={() => setPage('who')} />
             </div>
           </>

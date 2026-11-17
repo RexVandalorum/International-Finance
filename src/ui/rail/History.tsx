@@ -4,7 +4,7 @@ import { BARON_PORTRAITS } from '../../sim/rail/player';
 import { BARON_TRAITS } from '../../sim/rail/traits';
 import type { RailScenario, Segment } from '../../sim/rail/types';
 import { BIOGRAPHIES, type Biography } from './biographies';
-import { FIGURES, RAIL_HISTORIES, type RailHistory } from './history';
+import { FIGURES, ofScenario, RAIL_HISTORIES, type RailHistory } from './history';
 import { TraitChips } from './NewGame';
 import { Portrait } from './Portrait';
 import { RailMap } from './RailMap';
@@ -18,8 +18,8 @@ type Life = Biography & { name: string; role?: string; inGame: boolean };
 /** Lives of the barons in the game and of other railroad men, each with a place for a photograph. */
 export function BiographyPages({ network }: { network: Network }) {
   const lives: Life[] = useMemo(() => [
-    ...BIOGRAPHIES.map((b) => ({ ...b, name: network.scenario.barons.find((x) => x.id === b.id)?.name ?? b.id, inGame: true })),
-    ...FIGURES.map((f) => ({ ...f, inGame: false })),
+    ...BIOGRAPHIES.filter((b) => network.scenario.barons.some((x) => x.id === b.id)).map((b) => ({ ...b, name: network.scenario.barons.find((x) => x.id === b.id)?.name ?? b.id, inGame: true })),
+    ...FIGURES.filter((f) => ofScenario(f, network.scenario.id)).map((f) => ({ ...f, inGame: false })),
   ], [network]);
   const [pick, setPick] = useState(lives[0]!.id);
   const bio = lives.find((b) => b.id === pick) ?? lives[0]!;
@@ -90,15 +90,16 @@ function eraNetwork(scenario: RailScenario, road: RailHistory, links: [string, s
 
 /** Short histories of the great roads, each with its route at several dates. */
 export function RailroadPages({ scenario }: { scenario: RailScenario }) {
-  const [pick, setPick] = useState(RAIL_HISTORIES[0]!.id);
-  const road = RAIL_HISTORIES.find((r) => r.id === pick) ?? RAIL_HISTORIES[0]!;
+  const histories = useMemo(() => RAIL_HISTORIES.filter((r) => ofScenario(r, scenario.id)), [scenario]);
+  const [pick, setPick] = useState(histories[0]!.id);
+  const road = histories.find((r) => r.id === pick) ?? histories[0]!;
   const [at, setAt] = useState(0);
   const era = road.eras[Math.min(at, road.eras.length - 1)]!;
   const { network, miles } = useMemo(() => eraNetwork(scenario, road, era.links), [scenario, road, era]);
   return (
     <div className="bio-layout">
       <nav className="bio-index" aria-label="Railroads">
-        {RAIL_HISTORIES.map((r) => (
+        {histories.map((r) => (
           <button key={r.id} className={r.id === pick ? 'active' : ''} aria-current={r.id === pick} onClick={() => { setPick(r.id); setAt(0); }}>
             {r.name}
           </button>
