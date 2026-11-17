@@ -1,8 +1,9 @@
 import { routeMiles } from './network';
 import { BOND_COMMISSION } from './building';
-import { bondTerms, canManage, worldOf, type RailGameState, type RailNews } from './railGame';
+import { bondTerms, canManage, plantOf, worldOf, type RailGameState, type RailNews } from './railGame';
 import { payOut } from './shell';
 import { cur } from './money';
+import type { TechPart } from './technology';
 
 // One of your roads buys another of yours outright. The buyer pays the
 // target's shareholders a premium over the market, in cash from its treasury,
@@ -226,6 +227,12 @@ export function absorb(state: RailGameState, buyer: string, target: string, paym
   const milesA = routeMiles(a);
   const milesZ = routeMiles(z);
   if (milesA + milesZ > 0) b.condition = (b.condition * milesA + t.condition * milesZ) / (milesA + milesZ);
+  // And its engines, cars and shops join the buyer's, so the plant is rated by the miles each brings.
+  if (milesA + milesZ > 0) {
+    const ta = plantOf(state, buyer).tech, tz = plantOf(state, target).tech;
+    const mix = (p: TechPart) => Math.round(((ta[p] * milesA + tz[p] * milesZ) / (milesA + milesZ)) * 1000) / 1000;
+    b.tech = { engines: mix('engines'), cars: mix('cars'), shops: mix('shops') };
+  }
   b.treasury += t.treasury;
   b.bonds += t.bonds;
   b.bondInterest += t.bondInterest;

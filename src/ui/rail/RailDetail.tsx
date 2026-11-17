@@ -3,7 +3,7 @@ import { Help, Icon, IconButton } from './Icons';
 import { facilitiesOf, WORKS } from '../../sim/rail/works';
 import { useState, type ReactNode } from 'react';
 import { bridgesFor, type Upgrade } from '../../sim/rail/building';
-import { delayAt, densityKey, roadDelay, segmentLoad } from '../../sim/rail/operations';
+import { delayAt, densityKey, roadDelay, segmentLoad, SINGLE_CAPACITY } from '../../sim/rail/operations';
 import { cur } from '../../sim/rail/money';
 import { growthMode, growthParts, populationNow } from '../../sim/rail/growth';
 
@@ -16,8 +16,9 @@ function loadWord(load: number): string {
 }
 import { citiesServed, doubleTrackMiles, neighbours, railroadsAt, routeMiles, type Network } from '../../sim/rail/network';
 import type { RevenueSource } from '../../sim/rail/operations';
-import { PAR, trailing, upgradeProblem, upgradeQuote, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { PAR, plantOf, trailing, upgradeProblem, upgradeQuote, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { ControlPanel } from './ControlPanel';
+import { PlantSection } from './Plant';
 import { KeyPicker } from './KeyPicker';
 import { baronActivity, poolOf, relativeRate } from '../../sim/rail/rivals';
 import { FREIGHT_LABEL, VOLUME_SCALE } from '../../sim/rail/traffic';
@@ -212,10 +213,10 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
           <TrafficTiles game={game} network={network} railroad={rr.id} />
           <Cargo company={company} network={network} onSelect={onSelect} />
           <h3>Divisions<Help topic="divisions" /></h3>
-          {roadDelay(game.density, rr) > 0 && <p className="down small">Crowding makes the road's trains {Math.round(roadDelay(game.density, rr) * 100)}% late on average, which costs it traffic and running expenses.</p>}
+          {roadDelay(game.density, rr, plantOf(game, rr.id).capacity) > 0 && <p className="down small">Crowding makes the road's trains {Math.round(roadDelay(game.density, rr, plantOf(game, rr.id).capacity) * 100)}% late on average, which costs it traffic and running expenses.</p>}
           {rr.segments.length === 0 && <p className="quiet small">No track laid yet.</p>}
           <table className="accounts divisions">
-            <thead><tr><th>Division</th><th className="num" data-tip="Miles">Mi</th><th data-tip="Single or double track, iron or steel rails, and the stops between">Track</th><th className="num" data-tip="Tons and passengers carried last month">Traffic</th><th className="num" data-tip="How full the track is. A single track carries about 150,000 a month, a double track three times that">Full</th>{isMine && <th><span className="sr-only">Improve</span></th>}</tr></thead>
+            <thead><tr><th>Division</th><th className="num" data-tip="Miles">Mi</th><th data-tip="Single or double track, iron or steel rails, and the stops between">Track</th><th className="num" data-tip="Tons and passengers carried last month">Traffic</th><th className="num" data-tip={`How full the track is. With this road's engines and cars a single track carries about ${kilo(SINGLE_CAPACITY * plantOf(game, rr.id).capacity)} a month, a double track three times that`}>Full</th>{isMine && <th><span className="sr-only">Improve</span></th>}</tr></thead>
             <tbody>
               {rr.segments.map((s) => (
                 <tr key={`${s.from}-${s.to}`}>
@@ -223,7 +224,7 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
                   <td className="num">{s.miles}</td>
                   <td className="div-track" data-tip={`${s.double ? 'Double' : 'Single'} track, ${s.rail === 'steel' ? 'steel' : 'iron'} rails${s.stops?.length ? `, ${s.stops.length} stop${s.stops.length === 1 ? '' : 's'} between` : s.towns ? ', by way of the towns' : ''}`}>{s.double ? 'Dbl' : 'Sgl'} · {s.rail === 'steel' ? 'steel' : 'iron'}{s.stops?.length ? ` · ${s.stops.length}` : ''}</td>
                   <td className="num">{kilo(game.density[densityKey(rr.id, s.from, s.to)] ?? 0)}</td>
-                  <td className={`num div-load${segmentLoad(game.density, rr.id, s) >= 1 ? ' down' : ''}`}>{Math.round(segmentLoad(game.density, rr.id, s) * 100)}%</td>
+                  <td className={`num div-load${segmentLoad(game.density, rr.id, s, plantOf(game, rr.id).capacity) >= 1 ? ' down' : ''}`}>{Math.round(segmentLoad(game.density, rr.id, s, plantOf(game, rr.id).capacity) * 100)}%</td>
                   {isMine && <td className="div-improve"><UpgradeButtons game={game} railroad={rr.id} s={s} act={act} /></td>}
                 </tr>
               ))}
@@ -254,6 +255,7 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
       {active === 'property' && (
         <>
           <PropertyTiles game={game} network={network} railroad={rr.id} />
+          <PlantSection game={game} railroad={rr.id} mine={isMine} />
           {isMine && <><LineUpgrades network={network} game={game} railroad={rr.id} act={act} /><p className="quiet small">New track, stations and other works are built from the Construction drawer.</p></>}
           <Infrastructure network={network} game={game} railroad={rr.id} onSelect={onSelect} />
         </>
@@ -274,13 +276,13 @@ export function LineUpgrades({ network, game, railroad, act, terms }: { network:
   return (
     <>
       <h3>Improve the Line<Help topic="improve" /></h3>
-      <p className="quiet small">A single track fills up at about 150,000 tons and passengers a month. Past that, trains wait on the sidings: freight runs late and shippers go elsewhere, running costs climb, and missed meets bring head-on collisions. A second track triples what a division carries. Steel rails last three times as long as iron and cut upkeep by 40%. The work is paid from the treasury as it goes.</p>
+      <p className="quiet small">With the {rr.short}'s engines and cars a single track fills up at about {Math.round((SINGLE_CAPACITY * plantOf(game, railroad).capacity) / 1000).toLocaleString('en-US')} thousand tons and passengers a month; heavier engines and bigger cars carry more on the same track. Past that, trains wait on the sidings: freight runs late and shippers go elsewhere, running costs climb, and missed meets bring head-on collisions. A second track triples what a division carries. Steel rails last three times as long as iron and cut upkeep by 40%. The work is paid from the treasury as it goes.</p>
       {rr.segments.length === 0 && <p className="quiet small">No track to improve yet.</p>}
       <ul className="plain upgrades">
         {rr.segments.map((s) => {
           return (
             <li key={`${s.from}-${s.to}`}>
-              <div><strong>{city(s.from)} to {city(s.to)}</strong><span className="quiet"> · {s.miles} miles, {s.double ? 'double' : 'single'}, {s.rail === 'steel' ? 'steel' : 'iron'}, </span><span className={segmentLoad(game.density, railroad, s) >= 1 ? 'down' : 'quiet'}>load {loadWord(segmentLoad(game.density, railroad, s))}</span></div>
+              <div><strong>{city(s.from)} to {city(s.to)}</strong><span className="quiet"> · {s.miles} miles, {s.double ? 'double' : 'single'}, {s.rail === 'steel' ? 'steel' : 'iron'}, </span><span className={segmentLoad(game.density, railroad, s, plantOf(game, railroad).capacity) >= 1 ? 'down' : 'quiet'}>load {loadWord(segmentLoad(game.density, railroad, s, plantOf(game, railroad).capacity))}</span></div>
               <div className="pool-actions"><UpgradeButtons game={game} railroad={railroad} s={s} act={act} terms={terms} withCost /></div>
             </li>
           );
@@ -378,9 +380,9 @@ function TrafficTiles({ game, network, railroad }: { game: RailGameState; networ
   const paxMiles = year.reduce((s, r) => s + r.passengerMiles, 0);
   const gross = year.reduce((s, r) => s + r.gross, 0);
   const miles = routeMiles(rr);
-  const loads = rr.segments.map((s) => ({ s, load: segmentLoad(game.density, railroad, s) }));
+  const loads = rr.segments.map((s) => ({ s, load: segmentLoad(game.density, railroad, s, plantOf(game, railroad).capacity) }));
   const busiest = loads.reduce<{ s: Segment; load: number } | null>((a, b) => (!a || b.load > a.load ? b : a), null);
-  const late = roadDelay(game.density, rr);
+  const late = roadDelay(game.density, rr, plantOf(game, rr.id).capacity);
   const city = (id: string) => network.cities.get(id)!.name;
   return (
     <>

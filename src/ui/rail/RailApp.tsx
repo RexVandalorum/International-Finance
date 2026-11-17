@@ -577,7 +577,7 @@ export function RailApp() {
             </div>
             <div className="tool-group" role="group" aria-label="Layers">
               <MapTool icon="terrain" on={terrainColor} label="Terrain" tip="Show the mountains, prairie and woods" onClick={() => setTerrainColor(!terrainColor)} />
-              <MapTool icon="resources" on={resources} label="Resources" tip="Mark each city's mines, works, grain and livestock" onClick={() => setResources(!resources)} />
+              <MapTool icon="resources" on={resources} label="Resources" tip="Mark each city's mines and works, mills, ports, grain and livestock" onClick={() => setResources(!resources)} />
               <MapTool icon="legend" on={legend} label="Legend" tip="Show which color belongs to which baron" onClick={() => setLegend(!legend)} />
             </div>
           </div>
