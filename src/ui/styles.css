@@ -870,6 +870,14 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 
 /* Bills you cannot meet. */
 .modal.shortfall { width: min(620px, 100%); }
+.modal.works-ask .label { margin: 0; }
+.works-ask-terms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; margin: 10px 0; }
+.works-ask-terms dt { color: var(--ink-soft); }
+.works-ask-terms dd { margin: 0; font-weight: 600; }
+@media (max-width: 480px) { .works-ask-terms { grid-template-columns: 1fr; } }
+.works-asks li { margin-bottom: 8px; }
+.modal.works-ask .modal-actions { flex-wrap: wrap; }
+.modal.works-ask .modal-actions button { white-space: nowrap; }
 .modal.shortfall .label { margin: 0; }
 .modal.shortfall h3 { margin: 10px 0 4px; }
 .sale-list li { padding: 4px 0; border-top: 1px solid var(--rule); }

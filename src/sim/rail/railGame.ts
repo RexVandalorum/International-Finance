@@ -50,6 +50,7 @@ import { gainsMonth, rightOfWayFactor, type GainKind } from './lobbying';
 import { BUDGETS, bodies, isTarget, LOBBYISTS, lobbyistMonth, placeProject, PRESETS, projectProblem, setPreset, type BudgetTier, type LobbyistId, type LobbyPreset, type ProjectOrder } from './lobbyist';
 import { legalMonth, payJudgment, payProblem, quash, quashProblem, refuseJudgment, type LegalState } from './legal';
 import { adviceMonth } from './advice';
+import { askFor, deferAsk, fundAsk, worksOfficerMonth, type WorkAsk } from './worksOfficer';
 import { marginBuy, marginLoan, marginMonth, repayFromSale, repayMargin } from './margin';
 import { chartersNeeded, grantCharters, judgesMonth, officialProblem, voteCharter, workOfficial, type OfficialMove } from './charters';
 import { bankById, bankOffer, BANKS, RETIRE_PREMIUM, retireBonds, retireProblem, type BankOffer, type BondIssue } from './banks';
@@ -365,6 +366,10 @@ export interface CompanyState {
   equipment?: number;
   /** What the chief engineer spends on shops, stations and yards, 0 to 3. 1 when missing. */
   facilities?: number;
+  /** The works budget, 0 (ask before each one) to 3 (12% of gross). 1 when missing. */
+  worksBudget?: number;
+  /** Works the officer let on his own budget, and when, over the last year. */
+  worksOrdered?: { turn: number; cost: number }[];
   /** Working conditions, -2 (slave driver) to 2 (hero of the working man). */
   conditions?: number;
   /** How the men feel about the road, 0 to 1. */
@@ -496,6 +501,10 @@ export interface RailGameState {
   regauges?: Regauge[];
   /** Stations, yards and other works under way. */
   works?: WorkOrder[];
+  /** Works an officer wants and you must fund or put off. */
+  worksAsks?: WorkAsk[];
+  /** Works you put off, by road, city and kind, with the month you did. */
+  worksDeferred?: Record<string, number>;
   /** Stations, yards and other works finished. */
   facilities?: Facility[];
   /** Your construction company, once organized. */
@@ -648,6 +657,8 @@ export type RailAction =
   | { type: 'absorb'; buyer: string; target: string; payment: MergerPayment | MergerMix; name?: string }
   | { type: 'retireBonds'; railroad: string; issue: number; amount: number }
   | { type: 'cancelWork'; id: string }
+  | { type: 'fundWork'; railroad: string; city: string; kind: WorkKind }
+  | { type: 'deferWork'; railroad: string; city: string; kind: WorkKind }
   | { type: 'buyLegislature'; legislature: string }
   /** Push a bill in Congress: side 1 for it, -1 against. */
   | { type: 'federal'; bill: BillId; move: FederalMove; side: 1 | -1 }
@@ -2071,6 +2082,18 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       absorb(next, action.buyer, action.target, action.payment, next.news, action.name);
       return next;
     }
+    case 'fundWork': {
+      if (!canManage(state, action.railroad) || !askFor(state, action.railroad, action.city, action.kind) || workProblem(state, action.railroad, action.city, action.kind)) return state;
+      const next = structuredClone(state);
+      fundAsk(next, action.railroad, action.city, action.kind, next.news);
+      return next;
+    }
+    case 'deferWork': {
+      if (!askFor(state, action.railroad, action.city, action.kind)) return state;
+      const next = structuredClone(state);
+      deferAsk(next, action.railroad, action.city, action.kind);
+      return next;
+    }
     case 'cancelWork': {
       if (!state.works?.some((w) => w.id === action.id)) return state;
       const next = structuredClone(state);
@@ -2363,6 +2386,7 @@ function endTurn(state: RailGameState): RailGameState {
   judgesMonth(next);
   buildLines(next, rng, news);
   worksMonth(next, news);
+  worksOfficerMonth(next, news);
   rivalWorks(next, rng, news);
   rivalDoubling(next, rng, news);
   regaugeMonth(next, news);

@@ -3,6 +3,7 @@ import { rateCap } from './politics';
 import { RATE_RANGE, trailing, type CompanyState, type RailGameState, type RailNews, parOf } from './railGame';
 import type { TraitId } from './traits';
 import { cur } from './money';
+import { officerWorksBudget } from './worksOfficer';
 import { behind, EQUIPMENT_PARTS, FACILITIES_PARTS, frontier as frontierOf, plantMorale, type Budget, type TechPart } from './technology';
 
 // The men who run a railroad for you. You set every lever yourself until you
@@ -12,7 +13,7 @@ import { behind, EQUIPMENT_PARTS, FACILITIES_PARTS, frontier as frontierOf, plan
 // they resign.
 
 export type Post = 'president' | 'superintendent' | 'engineer' | 'treasurer' | 'counsel';
-export type Lever = 'rates' | 'payout' | 'business' | 'aid' | 'wages' | 'conditions' | 'stock' | 'equipment' | 'maintenance' | 'safety' | 'facilities' | 'legal';
+export type Lever = 'rates' | 'payout' | 'business' | 'aid' | 'wages' | 'conditions' | 'stock' | 'equipment' | 'maintenance' | 'safety' | 'facilities' | 'works' | 'legal';
 export type RollingStock = 'short' | 'normal' | 'ample';
 export type Safety = 'cheap' | 'standard' | 'thorough';
 
@@ -21,12 +22,12 @@ export const POST_LABEL: Record<Post, string> = {
   president: 'President', superintendent: 'General superintendent', engineer: 'Chief engineer', treasurer: 'Treasurer', counsel: 'General counsel',
 };
 export const POST_LEVERS: Record<Post, Lever[]> = {
-  president: ['rates', 'payout', 'business', 'aid'], superintendent: ['wages', 'conditions', 'stock', 'equipment'], engineer: ['maintenance', 'safety', 'facilities'], treasurer: [], counsel: ['legal'],
+  president: ['rates', 'payout', 'business', 'aid'], superintendent: ['wages', 'conditions', 'stock', 'equipment'], engineer: ['maintenance', 'safety', 'facilities', 'works'], treasurer: [], counsel: ['legal'],
 };
 export const POST_DUTY: Record<Post, string> = {
   president: 'Sets the rates and the dividend, travels the line drumming up business, and talks the towns along a new line into voting it aid bonds. What he spends on business is his own affair: no one tells a president no, short of firing him.',
   superintendent: 'Runs the trains. Sets wages from a fifth under the going rate to a fifth over, sets the working conditions, and keeps the cars and engines, buying new ones as his budget allows. An able man has cars where the traffic will be; a poor one misses the harvest.',
-  engineer: 'Sets what is spent on the track and engines, from half what holds them as they are to half as much again, on safety, and on the shops, stations and yards along the line. Skimp on safety and there are wrecks and injured men, and the suits that follow.',
+  engineer: 'Sets what is spent on the track and engines, from half what holds them as they are to half as much again, on safety, and on the shops, stations and yards along the line. Within the works budget you give him he picks the stations, elevators, mills and cottages that will pay, lets the contracts himself, and asks you for the money for anything bigger. Skimp on safety and there are wrecks and injured men, and the suits that follow.',
   treasurer: 'Deals with the bankers. Borrows short when the treasury has been in the red three months, at rates that depend on how good he is, and tells you when there is money to call in dear bonds. He holds the keys to the safe: an honest, able man catches other officers with their hands in it, and a sharp one may help himself.',
   counsel: 'Heads off small suits, settles small claims, whittles down the big ones and softens fines, within the legal budget. Works best with a lobbyist in the capitals.',
 };
@@ -42,6 +43,7 @@ export const LEVER_VALUES: Partial<Record<Lever, number[]>> = {
   maintenance: [-0.5, -0.4, -0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3, 0.4, 0.5],
   equipment: [0, 1, 2, 3],
   facilities: [0, 1, 2, 3],
+  works: [0, 1, 2, 3],
   legal: [-1, 0, 1],
 };
 
@@ -73,6 +75,7 @@ export function setLeverValue(state: RailGameState, railroad: string, lever: Lev
   else if (lever === 'maintenance') c.upkeepLevel = value;
   else if (lever === 'equipment') c.equipment = value;
   else if (lever === 'facilities') c.facilities = value;
+  else if (lever === 'works') c.worksBudget = value;
   else if (lever === 'legal') c.legal = value;
 }
 
@@ -607,6 +610,7 @@ export function executivesMonth(state: RailGameState, names: Record<string, stri
         c.safetyLevel = clampLevel((BUDGET_TEMPER[eng.temper] ?? 0) - (cashMonths(c) < 1 && eng.temper !== 'perfectionist' ? 0.05 : 0));
       }
       if (run('facilities')) c.facilities = plantBudget(state, c, eng, FACILITIES_PARTS);
+      if (run('works')) c.worksBudget = officerWorksBudget(c, eng);
     }
   }
   for (const c of Object.values(state.companies)) if (c.controller === PLAYER) c.conditionWas = c.condition;
