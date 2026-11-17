@@ -24,7 +24,7 @@ export const WORKS_BUDGET_DEFAULT = 1;
 /** Where each temper sets the works budget. */
 const WORKS_TEMPER: Record<string, number> = { skimper: 1, sound: 2, perfectionist: 3 };
 /** Months before an officer asks again for money for works, and before a work put off is asked for again. */
-export const ASK_GAP = 4;
+export const ASK_GAP = 3;
 export const DEFER_MONTHS = 12;
 /** Months of results the road needs before anyone can judge what a work would bring. */
 const MIN_RESULTS = 6;
@@ -130,6 +130,8 @@ export function worksOfficerMonth(state: RailGameState, news: RailNews[]): void 
     const c = state.companies[a.railroad];
     return c && c.controller === PLAYER && c.receivership === 0 && !workProblem(state, a.railroad, a.city, a.kind);
   });
+  // The engineers go over the line once a quarter.
+  if (state.month % 3 !== 1) return;
   for (const [id, c] of Object.entries(state.companies)) {
     if (c.controller !== PLAYER || c.receivership > 0) continue;
     if (c.results.length < MIN_RESULTS) continue;
