@@ -7,6 +7,7 @@ import { absorb, mergerTerms, mixOf, mixProblem, mixWords, type MergerMix } from
 import { baronActive } from './rivals';
 import { closelyHeld, MONTH_NAMES, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import type { RailScenario } from './types';
+import { cur } from './money';
 
 // The board of directors. Every road's board sits once a year, in the month
 // of its annual meeting. Where you run the road, or hold a twentieth of its
@@ -39,7 +40,7 @@ export const MOTIONS: Record<Motion, { label: string; blurb: string }> = {
   merge: { label: 'Offer a merger', blurb: 'Offer for a connecting road of the same gauge, at 15% over the market, in treasury cash, the proceeds of a bond issue, this road\'s shares, or a mixture. The other board must accept, and likes money better than paper.' },
 };
 
-const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
 
 function stake(state: RailGameState, id: string): number {
   const c = state.companies[id];
@@ -487,7 +488,7 @@ export function motionProblem(state: RailGameState, id: string, motion: Motion, 
   } else if (motion === 'dividend') {
     if (specialDividend(c) < 5_000) return 'The treasury has no cash to spare for it.';
   } else if (motion === 'split') {
-    if (c.price < SPLIT_PRICE) return `The shares must sell at $${SPLIT_PRICE} or better before a split is worth the printing.`;
+    if (c.price < SPLIT_PRICE) return `The shares must sell at ${cur()}${SPLIT_PRICE} or better before a split is worth the printing.`;
   } else if (motion === 'merge') {
     if (!target) return 'Name the road to offer for.';
     if (!mergeTargets(state, id).includes(target)) return 'The offer must be for a solvent, connecting road of the same gauge.';
@@ -533,12 +534,12 @@ export function putMotion(state: RailGameState, id: string, motion: Motion, targ
     const toYou = per * (state.holdings[id] ?? 0);
     state.cash += toYou;
     for (const [who, n] of Object.entries(c.stakes)) if (scenario.barons.some((b) => b.id === who)) state.baronCash[who] = (state.baronCash[who] ?? 0) + n * per;
-    news.push({ kind: 'dividend', railroad: id, text: `The board of ${the} ${rr.short} votes a special dividend of $${per.toFixed(2)} a share, ${money(total)} in all.${toYou >= 1 ? ` ${money(toYou)} of it comes to you.` : ''}` });
+    news.push({ kind: 'dividend', railroad: id, text: `The board of ${the} ${rr.short} votes a special dividend of ${cur()}${per.toFixed(2)} a share, ${money(total)} in all.${toYou >= 1 ? ` ${money(toYou)} of it comes to you.` : ''}` });
   } else if (motion === 'split') {
     const before = c.price;
     splitShares(state, id);
     if (yours) state.notoriety = Math.min(100, state.notoriety + SPLIT_NOTORIETY);
-    news.push({ kind: 'finance', railroad: id, text: `The board of ${the} ${rr.short} splits the stock two for one. There are now ${c.shares.toLocaleString('en-US')} shares, quoted at $${c.price.toFixed(2)} against $${before.toFixed(2)} before.${(state.holdings[id] ?? 0) > 0 ? ` You hold ${(state.holdings[id] ?? 0).toLocaleString('en-US')} of them.` : ''} The Herald asks what stands behind the new certificates.` });
+    news.push({ kind: 'finance', railroad: id, text: `The board of ${the} ${rr.short} splits the stock two for one. There are now ${c.shares.toLocaleString('en-US')} shares, quoted at ${cur()}${c.price.toFixed(2)} against ${cur()}${before.toFixed(2)} before.${(state.holdings[id] ?? 0) > 0 ? ` You hold ${(state.holdings[id] ?? 0).toLocaleString('en-US')} of them.` : ''} The Herald asks what stands behind the new certificates.` });
   } else if (motion === 'repudiate') {
     const struck = Math.round((c.bonds * REPUDIATION_CUT) / 1000) * 1000;
     const keep = 1 - struck / c.bonds;
@@ -563,7 +564,7 @@ export function putMotion(state: RailGameState, id: string, motion: Motion, targ
     const t = state.companies[target!]!;
     const terms = mergerTerms(state, id, target!, mix)!;
     if (luck(`merge-${target}`) >= mergerChance(state, id, target!, mix)) {
-      news.push({ kind: 'control', railroad: id, text: `The board of ${the} ${rr.short} offers $${terms.perShare.toFixed(2)} a share for the ${z.name}, ${mixWords(terms, rr.short)}. The ${z.short} board ${t.controller === BOARD ? 'declines the offer' : 'will not hear of it'}.` });
+      news.push({ kind: 'control', railroad: id, text: `The board of ${the} ${rr.short} offers ${cur()}${terms.perShare.toFixed(2)} a share for the ${z.name}, ${mixWords(terms, rr.short)}. The ${z.short} board ${t.controller === BOARD ? 'declines the offer' : 'will not hear of it'}.` });
       return;
     }
     absorb(state, id, target!, mixOf(mix), news, name);

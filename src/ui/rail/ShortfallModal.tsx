@@ -1,3 +1,4 @@
+import { cur } from '../../sim/rail/money';
 import { useState } from 'react';
 import type { Network } from '../../sim/rail/network';
 import { ITEMS, type ItemId } from '../../sim/rail/personal';
@@ -50,7 +51,7 @@ export function ShortfallModal({ network, game, act, onLater }: { network: Netwo
                 const n = shares[id] ?? 0;
                 return (
                   <li key={id} className="sale-shares">
-                    <span>{network.railroads.get(id)?.short ?? id} <span className="quiet small">{held.toLocaleString('en-US')} at ${c.price.toFixed(2)}</span></span>
+                    <span>{network.railroads.get(id)?.short ?? id} <span className="quiet small">{held.toLocaleString('en-US')} at {cur()}{c.price.toFixed(2)}</span></span>
                     <span className="sale-lot">
                       <input type="number" min={0} max={held} step={100} value={n || ''} placeholder="0" aria-label={`Shares of ${network.railroads.get(id)?.short ?? id} to sell`} onChange={(e) => setLot(id, Number(e.target.value), held)} />
                       <button className="link small" onClick={() => setLot(id, Math.ceil(Math.max(0, short - got + (n ? sellProceeds(c, n) : 0)) / Math.max(1, c.price) / 100) * 100 + 100, held)}>Enough</button>

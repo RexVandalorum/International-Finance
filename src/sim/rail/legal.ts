@@ -4,11 +4,12 @@ import type { Rng } from '../rng';
 import { charteredStates } from './charters';
 import { PLAYER } from './control';
 import { counselFactor } from './executives';
-import { effectiveMood, LEGISLATURES } from './politics';
+import { CONGRESS, effectiveMood, LEGISLATURES } from './politics';
 import { baronActive } from './rivals';
 import { fillPrice, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
 import { repayFromSale } from './margin';
 import { ITEMS, type ItemId } from './personal';
+import { cur } from './money';
 
 // When a scheme comes out, the law follows. Shareholders sue for what they
 // lost; a prosecutor swears out a warrant in any state where you broke the
@@ -122,7 +123,7 @@ export function offence(
     const venue = suitVenue(state, [...o.states, ...statesOf(state, o.suit.railroad)]);
     l.suits.push({ railroad: o.suit.railroad, damages: Math.round(o.suit.damages / 1000) * 1000, months: SUIT_MONTHS, cause: o.cause, state: venue });
     const short = worldOf(state).network.railroads.get(o.suit.railroad)?.short ?? o.suit.railroad;
-    news.push({ pop: 'suit', kind: 'scandal', text: `${short} shareholders sue you in the ${venue} courts for $${(Math.round(o.suit.damages / 1000) * 1000).toLocaleString('en-US')} over ${o.cause}. The case comes up in ${SUIT_MONTHS} months.` });
+    news.push({ pop: 'suit', kind: 'scandal', text: `${short} shareholders sue you in the ${venue} courts for ${cur()}${(Math.round(o.suit.damages / 1000) * 1000).toLocaleString('en-US')} over ${o.cause}. The case comes up in ${SUIT_MONTHS} months.` });
   }
   for (const st of new Set(o.states)) {
     if (warrantIn(state, st) || !rng.chance(warrantChance(state, st, o.severity))) continue;
@@ -137,7 +138,7 @@ export function offence(
 
 /** Where shareholders file: the court in the road's states where your friends count for least. */
 export function suitVenue(state: RailGameState, states: string[]): string {
-  const courts = [...new Set(states)].filter((s) => LEGISLATURES[s] && s !== 'Congress');
+  const courts = [...new Set(states)].filter((s) => LEGISLATURES[s] && s !== CONGRESS);
   if (!courts.length) return 'New York';
   return courts.reduce((a, b) => (pullIn(state, b) < pullIn(state, a) ? b : a));
 }
@@ -205,7 +206,7 @@ export function payProblem(state: RailGameState, index: number, sell: boolean): 
   return null;
 }
 
-const formatMoney = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+const formatMoney = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
 
 /** Pay a judgment, selling what it takes if `sell`, and purge any contempt. Mutates the state. */
 export function payJudgment(state: RailGameState, index: number, sell: boolean, news: RailNews[]): void {

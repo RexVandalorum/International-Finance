@@ -26,7 +26,7 @@ export const DIFFICULTIES: Record<Difficulty, DifficultyLevel> = {
   },
   executive: {
     label: 'Executive',
-    blurb: 'The game as it stands: the railroad world of 1865 with no favors.',
+    blurb: 'The game as it stands: the world of the scenario with no favors.',
     revenue: 1,
     build: 1,
     legal: 1,

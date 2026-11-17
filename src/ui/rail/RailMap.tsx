@@ -3,19 +3,12 @@ import { buildPace, type BuildSpec } from '../../sim/rail/building';
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent, type KeyboardEvent } from 'react';
 import type { Network } from '../../sim/rail/network';
 import type { City, Route } from '../../sim/rail/types';
-import { BOUNDS, LABELS, LAKES, MINOR_RIVERS, MOUNTAINS, PLACES, PRAIRIE, RIVERS, SEAS, STATE_LINES, STATE_NAMES, VILLAGES, WOODS } from './geography';
+import { onEra } from '../../sim/rail/era';
+import { enterScenario } from '../../sim/rail/railGame';
+import { BOUNDS, LABELS, LAKES, MINOR_RIVERS, MOUNTAINS, PLACES, PRAIRIE, RIVER_LABELS, RIVERS, SEAS, STATE_LINES, STATE_NAMES, TERRAIN_LABELS, VILLAGES, WOODS } from './geography';
 import { baronColor, type Controllers, type Selection } from './selection';
 
 const WIDTH = 1300;
-
-/** Where the river names sit, as [longitude, latitude, rotation]. */
-const RIVER_LABELS: Record<string, [number, number, number]> = {
-  'Ohio River': [-83.2, 38.5, 0],
-  'Mississippi River': [-90.95, 39.3, -70],
-  'Hudson River': [-74.15, 41.35, -80],
-  'Susquehanna River': [-76.72, 41.0, -70],
-  'St. Lawrence River': [-75.2, 44.95, -32],
-};
 
 type Resource = 'oil' | 'coal' | 'iron' | 'lumber' | 'salt' | 'stockyards' | 'grain' | 'livestock';
 const RESOURCE_LABEL: Record<Resource, string> = { oil: 'Oil wells', coal: 'Coal mines', iron: 'Iron works', lumber: 'Lumber', salt: 'Salt works', stockyards: 'Stockyards', grain: 'Grain', livestock: 'Livestock' };
@@ -40,10 +33,18 @@ function resourcesOf(c: City): Resource[] {
   if ((c.ships?.livestock ?? 0) >= 60 && c.industry !== 'stockyards') out.push('livestock');
   return out;
 }
-const MID_LAT = (BOUNDS.north + BOUNDS.south) / 2;
-const X_SCALE = Math.cos((MID_LAT * Math.PI) / 180);
-const K = WIDTH / ((BOUNDS.east - BOUNDS.west) * X_SCALE);
-const HEIGHT = Math.round((BOUNDS.north - BOUNDS.south) * K);
+// The projection is set from the bounds of the country on the map, and set
+// again when a game of another scenario comes into hand.
+let X_SCALE = 1;
+let K = 1;
+let HEIGHT = 1;
+function setProjection() {
+  const midLat = (BOUNDS.north + BOUNDS.south) / 2;
+  X_SCALE = Math.cos((midLat * Math.PI) / 180);
+  K = WIDTH / ((BOUNDS.east - BOUNDS.west) * X_SCALE);
+  HEIGHT = Math.round((BOUNDS.north - BOUNDS.south) * K);
+}
+setProjection();
 
 export function project(lon: number, lat: number): [number, number] {
   return [(lon - BOUNDS.west) * X_SCALE * K, (BOUNDS.north - lat) * K];
@@ -99,13 +100,19 @@ function riverPath(pts: [number, number][]): string {
   return line.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
 }
 
-const OUTLINES = {
-  prairie: roundOutline(PRAIRIE),
-  woods: roundOutline(WOODS),
+const outlines = () => ({
+  prairie: PRAIRIE.length ? roundOutline(PRAIRIE) : '',
+  woods: WOODS.length ? roundOutline(WOODS) : '',
   mountains: MOUNTAINS.map((m) => ({ name: m.name, d: roundOutline(m.points) })),
-};
-const RIVER_PATHS = RIVERS.map((r) => ({ name: r.name, canal: r.bridge === 0 && r.name.includes('Canal'), d: r.name.includes('Canal') ? path(r.points, false) : riverPath(r.points) }));
-const MINOR_RIVER_PATHS = MINOR_RIVERS.map((r) => ({ name: r.name, d: riverPath(r.points) }));
+});
+const riverPaths = () => RIVERS.map((r) => ({ name: r.name, canal: r.bridge === 0 && r.name.includes('Canal'), d: r.name.includes('Canal') ? path(r.points, false) : riverPath(r.points) }));
+const minorRiverPaths = () => MINOR_RIVERS.map((r) => ({ name: r.name, d: riverPath(r.points) }));
+/** The sea and the lakes, each with any land cut out of it. */
+const waterPaths = () => [...SEAS, ...LAKES.map((l) => ({ ...l, holes: undefined as [number, number][][] | undefined }))].filter((w) => w.points.length).map((w) => ({ name: w.name, d: path(w.points, true) + (w.holes ?? []).map((h) => path(h, true)).join('') }));
+let OUTLINES = outlines();
+let RIVER_PATHS = riverPaths();
+let MINOR_RIVER_PATHS = minorRiverPaths();
+let WATER_PATHS = waterPaths();
 
 export type MapMode = 'control' | 'traffic';
 /** Which roads the map draws: all of them, only yours, or only your rivals'. */
@@ -139,7 +146,7 @@ interface Props {
 }
 
 interface View { x: number; y: number; w: number; h: number }
-const FULL: View = { x: 0, y: 0, w: WIDTH, h: HEIGHT };
+let FULL: View = { x: 0, y: 0, w: WIDTH, h: HEIGHT };
 const MIN_ZOOM_W = WIDTH / 6;
 
 /**
@@ -175,8 +182,12 @@ interface DrawnSegment {
 
 /** A period railroad map of the network: water, track coloured by who controls it, and cities. */
 export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false, pick, midMonth = false, roads = 'all', terrainColor = true, resources = true, centerOn }: Props) {
+  // The map draws the country of the network it is given, whatever game is in hand.
+  enterScenario(network.scenario.id);
   const [view, setView] = useState<View>(FULL);
   const svgRef = useRef<SVGSVGElement>(null);
+  // Another country on the map: start again from the whole of it.
+  useEffect(() => setView(clampView(FULL, aspect.current)), [network.scenario.id]);
   // The screen's shape, so the view can match it and fill it with map.
   const aspect = useRef(WIDTH / HEIGHT);
   useEffect(() => {
@@ -351,13 +362,13 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
         {OUTLINES.mountains.map((mt) => <path key={mt.name} d={mt.d} fill="url(#hill-hatch)" />)}
         {MOUNTAINS.filter((mt) => mt.label).map((mt) => {
           const [x, y] = project(...mt.label!);
-          return <text key={mt.name} x={x} y={y} className="terrain-label" textAnchor="middle" transform={mt.name === 'Adirondacks' ? undefined : `rotate(-28 ${x} ${y})`}>{mt.name}</text>;
+          const turn = mt.rotate ?? -28;
+          return <text key={mt.name} x={x} y={y} className="terrain-label" textAnchor="middle" transform={turn ? `rotate(${turn} ${x} ${y})` : undefined}>{mt.name}</text>;
         })}
-        {(() => { const [x, y] = project(-89.6, 42.6); return <text x={x} y={y} className="terrain-label">Prairie</text>; })()}
-        {(() => { const [x, y] = project(-85.2, 44.0); return <text x={x} y={y} className="terrain-label" textAnchor="middle">Pine Woods</text>; })()}
+        {TERRAIN_LABELS.map((t) => { const [x, y] = project(...t.at); return <text key={t.name} x={x} y={y} className="terrain-label" textAnchor={t.anchor === 'middle' ? 'middle' : undefined}>{t.name}</text>; })}
       </g>}
-      {[...SEAS, ...LAKES].map((w) => (
-        <path key={w.name} d={path(w.points, true)} fill="url(#water-hatch)" stroke="var(--shore)" strokeWidth="1" />
+      {WATER_PATHS.map((w) => (
+        <path key={w.name} d={w.d} fill="url(#water-hatch)" fillRule="evenodd" stroke="var(--shore)" strokeWidth="1" />
       ))}
       {RIVER_PATHS.map((r) => (
         <path key={r.name} d={r.d} fill="none" stroke="var(--shore)" strokeWidth={r.canal ? 1 : 1.7} strokeDasharray={r.canal ? '5 3' : undefined} strokeLinecap="round" strokeLinejoin="round" opacity="0.8" />
@@ -647,11 +658,11 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
 }
 
 /** Graticule ticks along the frame, every degree, labelled every second one. */
-const ticks = (() => {
+const graticule = () => {
   const out: { key: string; x1: number; y1: number; x2: number; y2: number; label?: string; lx: number; ly: number }[] = [];
   for (let lon = Math.ceil(BOUNDS.west); lon <= BOUNDS.east; lon++) {
     const [x] = project(lon, BOUNDS.north);
-    const label = lon % 2 === 0 ? `${-lon}°` : undefined;
+    const label = lon % 2 === 0 ? (lon < 0 ? `${-lon}°` : lon > 0 ? `${lon}° E` : '0°') : undefined;
     out.push({ key: `n${lon}`, x1: x, y1: 1.5, x2: x, y2: 7, label, lx: x, ly: 18 });
     out.push({ key: `s${lon}`, x1: x, y1: HEIGHT - 7, x2: x, y2: HEIGHT - 1.5, lx: x, ly: 0 });
   }
@@ -662,4 +673,15 @@ const ticks = (() => {
     out.push({ key: `e${lat}`, x1: WIDTH - 7, y1: y, x2: WIDTH - 1.5, y2: y, lx: 0, ly: 0 });
   }
   return out;
-})();
+};
+let ticks = graticule();
+
+onEra(() => {
+  setProjection();
+  OUTLINES = outlines();
+  RIVER_PATHS = riverPaths();
+  MINOR_RIVER_PATHS = minorRiverPaths();
+  WATER_PATHS = waterPaths();
+  FULL = { x: 0, y: 0, w: WIDTH, h: HEIGHT };
+  ticks = graticule();
+});

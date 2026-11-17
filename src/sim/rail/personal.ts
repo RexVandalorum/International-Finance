@@ -2,6 +2,8 @@ import type { Rng } from '../rng';
 import type { RailGameState, RailNews } from './railGame';
 import { showmanCost } from './traits';
 import { householdBackground } from './backgrounds';
+import { cur } from './money';
+import { isMania, onEra, refill } from './era';
 
 // Your private life. A house in the right city, a cottage at Newport, a
 // yacht, a box at the opera: they cost money to buy and to keep, and they buy
@@ -38,6 +40,20 @@ export const ITEMS: Record<ItemId, Item> = {
 
 export const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
 
+/** What a man of means bought in the London of the forties. The same nine things, as an Englishman had them. */
+const BRITISH_ITEMS: Record<ItemId, Item> = {
+  mansion: { label: 'A house in Belgravia', blurb: 'Stucco and marble, with a ballroom for two hundred, where the Season can see you.', cost: 100_000, upkeep: 750, standing: 20, resale: 0.6 },
+  newport: { label: 'A country estate', blurb: 'A great house and five thousand acres. Society goes to the country in August, and a gentleman has land.', cost: 120_000, upkeep: 600, standing: 18, resale: 0.7 },
+  yacht: { label: 'A yacht at Cowes', blurb: 'A schooner of two hundred tons, and the Royal Yacht Squadron to sail her with, if they will have you.', cost: 30_000, upkeep: 400, standing: 10, resale: 0.5 },
+  railcar: { label: 'A private saloon carriage', blurb: 'Your own carriage, coupled to any express. You arrive everywhere rested.', cost: 5_000, upkeep: 75, standing: 5, resale: 0.5 },
+  art: { label: 'Old Masters for the gallery', blurb: 'Paintings bought from impoverished Italian princes. They hold their value.', cost: 25_000, upkeep: 0, standing: 8, resale: 1 },
+  opera: { label: 'A box at Her Majesty\'s Theatre', blurb: 'In the Haymarket, where the old families can see you, and you them.', cost: 5_000, upkeep: 125, standing: 6, resale: 0 },
+  trotters: { label: 'A stud of hunters and racehorses', blurb: 'A string at Newmarket and hunters at Melton Mowbray. Lords will talk to a man about horses who will talk to him of nothing else.', cost: 15_000, upkeep: 200, standing: 7, resale: 0.5 },
+  church: { label: 'Build a church', blurb: 'A Gothic church for a new railway town, with your name on the foundation stone. The pious forgive a great deal.', cost: 25_000, upkeep: 0, standing: 5, resale: 0, absolves: 6 },
+  university: { label: 'Endow a college', blurb: 'A college at Oxford or Cambridge, or a Mechanics\' Institute in every town on your line, that bears your name for ever.', cost: 250_000, upkeep: 0, standing: 25, resale: 0, absolves: 15 },
+};
+const AMERICAN_ITEMS = { ...ITEMS };
+
 /** A gift to charity, at most once a year. */
 export const CHARITY = { cost: 50_000, absolves: 4, standing: 3 };
 /** What it costs to move house to another city. */
@@ -53,9 +69,33 @@ export const MATCHES: Record<Match, { label: string; blurb: string }> = {
 };
 
 export const DOWRY = 300_000;
+const BRITISH_MATCHES: typeof MATCHES = {
+  heiress: { label: 'An heiress', blurb: 'Her father, a Manchester cottonspinner, settles a fortune on the marriage.' },
+  banker: { label: "A banker's daughter", blurb: 'Her family\'s bank places your lines\' debentures a quarter-point cheaper.' },
+  political: { label: "A peer's daughter", blurb: 'Her father\'s friends in both Houses look kindly on your bills.' },
+  love: { label: 'A love match', blurb: 'No money and no connections, but a happy home: a steadier name, and notoriety fades faster.' },
+};
+const AMERICAN_MATCHES = { ...MATCHES };
+
 const BRIDES = ['Margaret Livingston', 'Caroline Schermerhorn', 'Louisa Biddle', 'Eleanor Carroll', 'Harriet Lenox', 'Julia Rhinelander', 'Augusta Stuyvesant', 'Clara Jerome'];
 const SONS = ['Cornelius', 'William', 'George', 'Frederick', 'Edward', 'Henry', 'Charles', 'Robert'];
 const DAUGHTERS = ['Florence', 'Emily', 'Margaret', 'Eliza', 'Louisa', 'Alice', 'Helen', 'Anna'];
+const AMERICAN_NAMES = { brides: [...BRIDES], sons: [...SONS], daughters: [...DAUGHTERS] };
+const BRITISH_NAMES = {
+  brides: ['Arabella Fanshawe', 'Lady Caroline Ashcombe', 'Georgiana Pelham-Ross', 'Emily Thornleigh', 'Harriet Clavering', 'Lady Augusta Merrion', 'Louisa Wentworth-Hale', 'Charlotte Brabazon'],
+  sons: ['George', 'William', 'Henry', 'Edward', 'Frederick', 'Charles', 'Albert', 'John'],
+  daughters: ['Victoria', 'Charlotte', 'Emily', 'Mary', 'Louisa', 'Adelaide', 'Harriet', 'Anne'],
+};
+
+onEra((id) => {
+  const uk = isMania(id);
+  refill(ITEMS, uk ? BRITISH_ITEMS : AMERICAN_ITEMS);
+  refill(MATCHES, uk ? BRITISH_MATCHES : AMERICAN_MATCHES);
+  const names = uk ? BRITISH_NAMES : AMERICAN_NAMES;
+  refill(BRIDES, names.brides);
+  refill(SONS, names.sons);
+  refill(DAUGHTERS, names.daughters);
+});
 
 export interface Personal {
   /** City you live in. */
@@ -313,5 +353,5 @@ export function flee(state: RailGameState, news: RailNews[]): void {
   state.finished = true;
   const law = state.legal;
   const why = law?.warrants.length ? 'with the sheriff at your door' : law?.judgments?.length ? 'with the judgments unpaid' : 'before the law can catch up with you';
-  news.push({ kind: 'personal', text: `You take the night steamer for Havana, and from there a ship for Spain, ${why}. ${left > 0 ? `Your houses and possessions, worth about $${Math.round(left).toLocaleString('en-US')}, are left to your creditors. ` : ''}Passage and a hurried sale cost you $${cost.toLocaleString('en-US')}. Your shares go with you, in a banker's strongbox. The papers call it a flight; the courts can reach you no more.` });
+  news.push({ kind: 'personal', text: `You take the night steamer for Havana, and from there a ship for Spain, ${why}. ${left > 0 ? `Your houses and possessions, worth about ${cur()}${Math.round(left).toLocaleString('en-US')}, are left to your creditors. ` : ''}Passage and a hurried sale cost you ${cur()}${cost.toLocaleString('en-US')}. Your shares go with you, in a banker's strongbox. The papers call it a flight; the courts can reach you no more.` });
 }

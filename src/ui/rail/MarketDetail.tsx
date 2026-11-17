@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isMania } from '../../sim/rail/era';
 import { callRate } from '../../sim/rail/margin';
 import { grainWord, moneyWord, strain } from '../../sim/rail/cycle';
 import { agricultureNow, CROPS, cropMonth, cropOf } from '../../sim/rail/economy';
@@ -176,6 +177,12 @@ export function MarketDetail({ game, topic }: { game: RailGameState; topic: Mark
   if (topic === 'agriculture') return <div className="market-detail"><Agriculture game={game} /></div>;
   if (topic === 'navigation') {
     const open = navigationOpen(game);
+    if (isMania(game.scenarioId)) return (
+      <div className="market-detail">
+        <p><strong>Running all year.</strong> The canals seldom freeze for long, and the coasting trade never stops.</p>
+        <p className="small">Coal comes to London by sea from the Tyne and the Wear, and the canals carry the heavy goods of the Midlands and the North. Both take bulk traffic at rates the railways must meet, in every month.</p>
+      </div>
+    );
     return (
       <div className="market-detail">
         <p><strong>{open ? 'Boats running.' : 'Closed by ice.'}</strong> The lakes, the Erie Canal and the upper Hudson freeze from about December to April.</p>

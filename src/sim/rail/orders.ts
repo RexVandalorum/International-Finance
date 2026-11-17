@@ -1,5 +1,6 @@
 import { assetProblem, exchangeOf, instrument, quote, tradeAsset } from './exchange';
 import { buyShares, sellShares, sharesCost, worldOf, type RailGameState, type RailNews } from './railGame';
+import { cur } from './money';
 
 // Your broker's book: orders left with him to be filled when the price comes
 // to them, as a modern trading app keeps them. A limit order buys at or below
@@ -94,7 +95,7 @@ function due(o: StandingOrder, price: number): boolean {
   return buy ? price >= o.mark * (1 + o.trail!) : price <= o.mark * (1 - o.trail!);
 }
 
-const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
 
 /** The broker goes through the book at the new prices: fills what is due, and drops what can no longer be. Mutates the state. */
 export function runOrders(state: RailGameState, news: RailNews[]): void {
@@ -121,13 +122,13 @@ export function runOrders(state: RailGameState, news: RailNews[]): void {
       if (o.side === 'buy') {
         const cost = sharesCost(state, o.asset, n);
         if (!buyShares(state, o.asset, n)) {
-          news.push({ kind: 'market', text: `Your ${what} ${n.toLocaleString('en-US')} ${name} comes due at $${price.toFixed(2)}, but you have not the ${money(cost)} it would take. Your broker cancels it.` });
+          news.push({ kind: 'market', text: `Your ${what} ${n.toLocaleString('en-US')} ${name} comes due at ${cur()}${price.toFixed(2)}, but you have not the ${money(cost)} it would take. Your broker cancels it.` });
           continue;
         }
-        news.push({ kind: 'market', text: `Your broker fills your ${what} ${n.toLocaleString('en-US')} ${name} shares at about $${price.toFixed(2)}: ${money(cost)}.` });
+        news.push({ kind: 'market', text: `Your broker fills your ${what} ${n.toLocaleString('en-US')} ${name} shares at about ${cur()}${price.toFixed(2)}: ${money(cost)}.` });
       } else {
         const got = sellShares(state, o.asset, n);
-        news.push({ kind: 'market', text: `Your broker fills your ${what} ${n.toLocaleString('en-US')} ${name} shares at about $${price.toFixed(2)}, for ${money(got)}.` });
+        news.push({ kind: 'market', text: `Your broker fills your ${what} ${n.toLocaleString('en-US')} ${name} shares at about ${cur()}${price.toFixed(2)}, for ${money(got)}.` });
       }
       continue;
     }

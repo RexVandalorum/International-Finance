@@ -1,7 +1,9 @@
 import type { Rng } from '../rng';
 import { OFFICIALS, type Temper } from './charters';
 import { CONGRESS, LEGISLATURES } from './politics';
+import { isMania } from './era';
 import type { RailGameState, RailNews } from './railGame';
+import { cur } from './money';
 
 // Elections every November. State legislatures and Congress every two years,
 // governors and the President every four. A new legislature starts from the
@@ -33,8 +35,17 @@ export function presidentYear(year: number): boolean {
   return year % 4 === 0;
 }
 
+/** Britain's general elections, year and month, from the Mania on. */
+export const GENERAL_ELECTIONS: [number, number][] = [[1847, 8], [1852, 7], [1857, 4], [1859, 5], [1865, 7], [1868, 11], [1874, 2], [1880, 4]];
+
+const generalElectionNow = (state: RailGameState) => GENERAL_ELECTIONS.some(([y, m]) => y === state.year && m === state.month);
+
 /** Year and month of the next November election. */
 export function nextElection(state: RailGameState): { year: number; governor: boolean; president: boolean } {
+  if (isMania(state.scenarioId)) {
+    const next = GENERAL_ELECTIONS.find(([y, m]) => y * 12 + m >= state.year * 12 + state.month);
+    return { year: next?.[0] ?? state.year + 5, governor: false, president: false };
+  }
   let y = state.year;
   if (!legislatureYear(y) || state.month > ELECTION_MONTH) y = legislatureYear(y + 1) ? y + 1 : y + 2;
   return { year: y, governor: governorYear(y), president: presidentYear(y) };
@@ -62,7 +73,7 @@ export function campaign(state: RailGameState, name: string, share: number, news
   state.cash -= cost;
   (state.campaigns ??= {})[name] = (state.campaigns[name] ?? 0) + cost;
   if (share >= CAMPAIGN_NOTICED) state.notoriety = Math.min(100, state.notoriety + 3);
-  news.push({ kind: 'politics', text: `You put $${cost.toLocaleString('en-US')} behind friendly candidates in ${name === CONGRESS ? 'the races for Congress' : name}.` });
+  news.push({ kind: 'politics', text: `You put ${cur()}${cost.toLocaleString('en-US')} behind friendly candidates in ${name === CONGRESS ? 'the races for Congress' : name}.` });
 }
 
 /** How far your campaign money will lift the next legislature's mood. */
@@ -82,12 +93,13 @@ export type Officeholders = Record<string, { name: string; temper: Temper }>;
 
 /** November: the votes are counted. Mutates the state. */
 export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
-  if (state.month !== ELECTION_MONTH || !legislatureYear(state.year) || !state.legislatures) return;
+  const britain = isMania(state.scenarioId);
+  if (!state.legislatures || (britain ? !generalElectionNow(state) : state.month !== ELECTION_MONTH || !legislatureYear(state.year))) return;
   const backedAny = Object.keys(state.campaigns ?? {}).length > 0;
   const warmer: string[] = [];
   const cooler: string[] = [];
   const reform = state.notoriety >= 50 ? (state.notoriety - 50) / 100 : 0;
-  const national = presidentYear(state.year) ? PRESIDENT_SWING[state.year] ?? 0 : 0;
+  const national = !britain && presidentYear(state.year) ? PRESIDENT_SWING[state.year] ?? 0 : 0;
   for (const [name, l] of Object.entries(state.legislatures)) {
     const info = LEGISLATURES[name]!;
     const before = l.mood;
@@ -98,7 +110,7 @@ export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[])
     if (l.bought > 0) l.bought = 0;
     if (l.mood > before + 0.1) warmer.push(name);
     else if (l.mood < before - 0.1) cooler.push(name);
-    if (name !== CONGRESS && governorYear(state.year)) {
+    if (!britain && name !== CONGRESS && governorYear(state.year)) {
       const o = OFFICIALS.find((x) => x.state === name && x.office === 'governor');
       if (o) {
         const backed = campaignLift(state, name) >= 0.3;
@@ -109,8 +121,16 @@ export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[])
     }
   }
   state.campaigns = {};
-  const pres = presidentYear(state.year) ? PRESIDENTS[state.year] : undefined;
-  const list = (xs: string[]) => xs.map((x) => (x === CONGRESS ? 'Congress' : x)).join(', ');
+  const pres = !britain && presidentYear(state.year) ? PRESIDENTS[state.year] : undefined;
+  const list = (xs: string[]) => xs.map((x) => (x === CONGRESS ? CONGRESS : x)).join(', ');
+  if (britain) {
+    news.push({
+      ...(backedAny ? { pop: 'election' as const } : {}),
+      kind: 'politics',
+      text: `A general election. The hustings, the beer and the bribery are over, and a new Parliament is returned.${warmer.length ? ` Friendlier to the railways: ${list(warmer)}.` : ''}${cooler.length ? ` Cooler: ${list(cooler)}.` : ''}${reform > 0.1 ? ' Candidates who ran against the railway kings did well.' : ''} Any members you had bought must be bought again.`,
+    });
+    return;
+  }
   news.push({
     ...(backedAny ? { pop: 'election' as const } : {}),
     kind: 'politics',

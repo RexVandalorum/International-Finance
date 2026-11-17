@@ -2,6 +2,8 @@ import { hash } from './executives';
 import { baronActive } from './rivals';
 import type { BackgroundId } from './backgrounds';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
+import { isMania, onEra, refill } from './era';
+import { BRITISH_ALONE, BRITISH_WITH } from './socialBritain';
 
 // How you pass your evenings. Most months something of your private life gets
 // into your diary: a rubber of whist with the Commodore, a weekend on Fisk's
@@ -12,7 +14,7 @@ import { worldOf, type RailGameState, type RailNews } from './railGame';
 /** Chance in a month that something worth writing down happens. */
 export const DIARY_CHANCE = 0.6;
 
-interface Entry {
+export interface Entry {
   text: string;
   /** Months it can happen in; any when missing. */
   months?: number[];
@@ -116,6 +118,13 @@ const ALONE: Entry[] = [
   { text: 'A man you ruined in sixty-four cut you dead on Broad Street. His broker bowed.', background: 'speculator' },
   { text: 'Your broker stood you oysters at Fulton Market and told you who is short of what.', background: 'speculator' },
 ];
+
+const AMERICAN_WITH = { ...WITH };
+const AMERICAN_ALONE = [...ALONE];
+onEra((id) => {
+  refill(WITH, isMania(id) ? BRITISH_WITH : AMERICAN_WITH);
+  refill(ALONE, isMania(id) ? BRITISH_ALONE : AMERICAN_ALONE);
+});
 
 const fits = (e: Entry, state: RailGameState) =>
   (!e.months || e.months.includes(state.month))

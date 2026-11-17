@@ -2,7 +2,9 @@ import type { Rng } from '../rng';
 import { PLAYER } from './control';
 import { offence } from './legal';
 import { CONGRESS, effectiveMood } from './politics';
+import { isMania, onEra, refill } from './era';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
+import { cur } from './money';
 
 // Washington. Bills that matter to the railroads come before Congress one
 // after another; each has its friends and its enemies, who push it every
@@ -74,6 +76,50 @@ export const BILLS: Record<BillId, BillSpec> = {
 
 export const BILL_ORDER = Object.keys(BILLS) as BillId[];
 
+const AMERICAN_BILLS = { ...BILLS };
+
+/** The bills of the Mania years at Westminster. The same levers, the British causes. Those Britain never saw are never introduced. */
+const BRITISH_BILLS: Record<BillId, BillSpec> = {
+  tariff: {
+    title: 'Lower duties on Baltic timber',
+    blurb: 'Sleepers, bridges and carriages are built of timber, and the duty on foreign timber protects the Canadian trade. Sir Robert Peel means to cut it.',
+    ifPassed: 'New track costs 7% less.',
+    from: 1844, good: true, start: 0.05,
+    lobby: [{ who: 'The colonial shipowners', push: -0.02 }, { who: 'The free traders of the League', push: 0.02 }],
+  },
+  landGrants: {
+    title: 'Land grants', blurb: 'Not in England.', ifPassed: 'Nothing.', from: 9999, good: true, start: 0, lobby: [],
+  },
+  mail: {
+    title: 'Fair pay for carrying the mails',
+    blurb: 'The Post Office makes every railway carry the mails at whatever price it names. The companies want an arbitrator and a fair rate.',
+    ifPassed: 'The Post Office pays each of your lines £10 a mile a month.',
+    from: 1844, good: true, start: 0,
+    lobby: [{ who: 'The Postmaster General', push: -0.015 }, { who: 'The railway members', push: 0.02 }],
+  },
+  resumption: {
+    title: 'Registration of joint-stock companies',
+    blurb: 'Mr. Gladstone\'s bill would make every company register its directors and its accounts, so that the public can tell a railway from a bubble.',
+    ifPassed: 'Your bonds sell for a little more: interest a quarter point lower.',
+    from: 1844, good: true, start: 0.05,
+    lobby: [{ who: 'The promoters of bubbles', push: -0.015 }, { who: 'The banks', push: 0.015 }],
+  },
+  safety: {
+    title: 'An act for the inspection of railways',
+    blurb: 'Board of Trade inspectors to pass every new line, look into every accident and order the companies to mend their ways.',
+    ifPassed: 'Running costs rise 3% on every line.',
+    from: 1845, good: false, start: 0.05,
+    lobby: [{ who: 'The Board of Trade', push: 0.025 }, { who: 'The railway members', push: -0.015 }],
+  },
+  interstate: {
+    title: 'A Railway Board to fix the fares',
+    blurb: 'Lord Dalhousie\'s board would report on every bill and the State would cap what the companies charge, as Mr. Gladstone wanted in 1844.',
+    ifPassed: 'No line may charge more than 95% of the tariff, anywhere.',
+    from: 1845, good: false, start: -0.05,
+    lobby: [{ who: 'The traders and the Radicals', push: 0.025 }, { who: 'The railway members', push: -0.02 }],
+  },
+};
+
 export interface Bill {
   id: BillId;
   /** Over 0 it passes. */
@@ -102,6 +148,19 @@ export const MOVES: Record<FederalMove, { label: string; cost: number; push: num
   senator: { label: 'Put a senator on retainer', cost: 150_000, push: 0.3, notoriety: 4, exposure: 0.15, blurb: 'Legal fees, they call it. If it comes out, it is another Crédit Mobilier.' },
 };
 
+const AMERICAN_MOVES = { ...MOVES };
+const BRITISH_MOVES: typeof MOVES = {
+  testify: { label: 'Give evidence before the committee', cost: 0, push: 0.12, notoriety: 0, exposure: 0, blurb: 'Free, once a session. A notorious witness does more harm than good.' },
+  press: { label: 'Take up the railway papers', cost: 5_000, push: 0.06, notoriety: 0, exposure: 0, blurb: 'Letters and leaders in the Railway Times and Herapath\'s Journal. Slow but safe.' },
+  dinners: { label: 'Dinners at the Carlton and the Reform', cost: 10_000, push: 0.12, notoriety: 1, exposure: 0.03, blurb: 'Turtle, venison and claret for the members of the committee, of both parties.' },
+  senator: { label: 'Put a member on retainer', cost: 40_000, push: 0.3, notoriety: 4, exposure: 0.15, blurb: 'A seat on a provisional committee, with scrip allotted at par. If it comes out, the House will have a select committee on it.' },
+};
+
+onEra((id) => {
+  refill(BILLS, isMania(id) ? BRITISH_BILLS : AMERICAN_BILLS);
+  refill(MOVES, isMania(id) ? BRITISH_MOVES : AMERICAN_MOVES);
+});
+
 export const SESSION_MONTHS = 8;
 export const RETRY_MONTHS = 18;
 export const MAIL_PER_MILE = 10;
@@ -128,7 +187,7 @@ export function movePush(state: RailGameState, move: FederalMove): number {
 
 export function federalProblem(state: RailGameState, billId: BillId, move: FederalMove): string | null {
   const b = state.federal?.bills.find((x) => x.id === billId);
-  if (!b) return 'That bill is not before Congress.';
+  if (!b) return `That bill is not before ${CONGRESS}.`;
   if (state.finished) return 'The game is over.';
   if (move === 'testify' && b.testified) return 'You have testified this session.';
   if (state.cash < MOVES[move].cost) return 'You do not have the cash.';
@@ -159,7 +218,7 @@ export function federalMove(state: RailGameState, billId: BillId, move: FederalM
     b.support = Math.max(-1, Math.min(1, b.support - push * side * 2));
     state.notoriety = Math.min(100, state.notoriety + 10);
     news.push({ pop: 'inquiry', kind: 'scandal', text: `A House committee subpoenas the accounts: your money has been reaching members voting on ${spec.title.toLowerCase()}. Members who took it now vote the other way to save their seats.` });
-    offence(state, rng, news, { states: [], severity: 0.3, cause: 'bribing Congress' });
+    offence(state, rng, news, { states: [], severity: 0.3, cause: `bribing ${CONGRESS}` });
   }
 }
 
@@ -174,7 +233,7 @@ export function federalMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
   for (const id of BILL_ORDER) {
     if (state.year < BILLS[id].from || passed(state, id) || f.waiting[id] || f.bills.some((b) => b.id === id)) continue;
     f.bills.push({ id, support: BILLS[id].start, monthsLeft: SESSION_MONTHS });
-    news.push({ kind: 'politics', text: `Before Congress: ${BILLS[id].title.toLowerCase()}. ${BILLS[id].blurb} It comes to a vote in ${SESSION_MONTHS} months.` });
+    news.push({ kind: 'politics', text: `Before ${CONGRESS}: ${BILLS[id].title.toLowerCase()}. ${BILLS[id].blurb} It comes to a vote in ${SESSION_MONTHS} months.` });
     break;
   }
   const mood = effectiveMood(state, CONGRESS);
@@ -191,11 +250,11 @@ export function federalMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
     if (b.support + (rng.next() - 0.5) * 0.1 > 0) {
       if (b.id === 'tariff') state.tariff = 'reduced';
       else f.passed.push(b.id);
-      news.push({ kind: 'politics', text: `Congress passes ${spec.title.toLowerCase()}. ${spec.ifPassed}` });
+      news.push({ kind: 'politics', text: `${CONGRESS} passes ${spec.title.toLowerCase()}. ${spec.ifPassed}` });
       if (b.id === 'landGrants') grantLand(state, news);
     } else {
       f.waiting[b.id] = RETRY_MONTHS;
-      news.push({ kind: 'politics', text: `${spec.title} fails in Congress. Its friends will bring it back.` });
+      news.push({ kind: 'politics', text: `${spec.title} fails in ${CONGRESS}. Its friends will bring it back.` });
     }
   }
   f.bills = f.bills.filter((x) => x.monthsLeft > 0);
@@ -218,7 +277,7 @@ function grantLand(state: RailGameState, news: RailNews[]): void {
     c.treasury += miles * LAND_GRANT_PER_MILE;
     total += miles * LAND_GRANT_PER_MILE;
   }
-  if (total) news.push({ kind: 'politics', text: `Your roads sell their new federal lands to settlers for $${total.toLocaleString('en-US')}.` });
+  if (total) news.push({ kind: 'politics', text: `Your roads sell their new federal lands to settlers for ${cur()}${total.toLocaleString('en-US')}.` });
 }
 
 /** Running costs under federal law. */

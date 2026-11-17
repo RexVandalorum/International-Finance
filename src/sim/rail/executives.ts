@@ -2,6 +2,7 @@ import { nextCondition, PLAYER, UPKEEP_FOR, type Maintenance } from './control';
 import { rateCap } from './politics';
 import { RATE_RANGE, trailing, type CompanyState, type RailGameState, type RailNews, parOf } from './railGame';
 import type { TraitId } from './traits';
+import { cur } from './money';
 
 // The men who run a railroad for you. You set every lever yourself until you
 // hire someone for a post; then they run that post's levers by their own
@@ -329,7 +330,7 @@ export function workforceMonth(state: RailGameState, names: Record<string, strin
       const cost = Math.round((10_000 + hash(`${state.seed}|${id}|${state.year}|${state.month}|sabotage-cost`) * 30_000) / 1000) * 1000;
       c.treasury -= cost;
       c.condition = Math.max(0.2, c.condition - 0.02);
-      news.push({ kind: 'event', railroad: id, text: `Someone has pulled spikes and fouled switches on your ${names[id] ?? id}. The men say nothing. Repairs cost $${cost.toLocaleString('en-US')}.` });
+      news.push({ kind: 'event', railroad: id, text: `Someone has pulled spikes and fouled switches on your ${names[id] ?? id}. The men say nothing. Repairs cost ${cur()}${cost.toLocaleString('en-US')}.` });
     }
   }
 }

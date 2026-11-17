@@ -1,6 +1,7 @@
 import type { Rng } from '../rng';
 import { notorietyFloor } from './backgrounds';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
+import { cur } from './money';
 
 // A newspaper man on your payroll. For a fee he writes you up as a public
 // benefactor, writes a rival down as a scoundrel, booms the country along a
@@ -52,7 +53,7 @@ export function storyProblem(state: RailGameState, story: Story, target?: string
   if (!s) return 'No such story.';
   const last = state.press?.last;
   if (last && last.year === state.year && last.month === state.month) return 'Your man has run his story for this month.';
-  if (state.cash < s.cost) return `He wants $${s.cost.toLocaleString('en-US')} for it.`;
+  if (state.cash < s.cost) return `He wants ${cur()}${s.cost.toLocaleString('en-US')} for it.`;
   const { scenario } = worldOf(state);
   if (s.target === 'baron') {
     if (!target || target === state.playingAs || !scenario.barons.some((b) => b.id === target)) return 'Name the rival.';
@@ -98,7 +99,7 @@ export function runStory(state: RailGameState, story: Story, target: string | un
     who = `the ${rr.short}`;
     const c = state.companies[rr.id]!;
     c.price = cut(c.price, BEAR_PRICE);
-    news.push({ kind: 'market', railroad: rr.id, text: `A paragraph in the Tribune says the paper of the ${rr.short} was refused at two banks this week. The shares break to $${c.price.toFixed(2)} before the company can deny it.` });
+    news.push({ kind: 'market', railroad: rr.id, text: `A paragraph in the Tribune says the paper of the ${rr.short} was refused at two banks this week. The shares break to ${cur()}${c.price.toFixed(2)} before the company can deny it.` });
   }
   if (rng.chance(s.exposure)) {
     state.notoriety = Math.min(100, state.notoriety + EXPOSED_NOTORIETY[story]);

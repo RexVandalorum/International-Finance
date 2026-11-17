@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { isMania } from '../../sim/rail/era';
 import { Ticker, useTickerPrefs } from './Ticker';
 import { ReportModal, useReportEvery } from './Report';
 import { REPORT_LABEL, reportDue } from '../../sim/rail/report';
@@ -6,7 +7,7 @@ import type { Network } from '../../sim/rail/network';
 import { FloatWindow } from './FloatWindow';
 import { Help, Icon, IconButton, TooltipLayer, type IconName } from './Icons';
 import { routeMiles } from '../../sim/rail/network';
-import { navigationOpen, networkFor, newRailGame, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
+import { navigationOpen, newRailGame, RAIL_SCENARIOS, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { callRate } from '../../sim/rail/margin';
 import { grainWord, moneyWord } from '../../sim/rail/cycle';
 import { formatDate, formatDollars } from '../format';
@@ -52,8 +53,6 @@ const SCENARIO_ID = 'trunk-lines-1865';
 const SAVE_KEY = 'international-finance:rail:v6';
 const TERRAIN_KEY = 'trunk-lines-terrain';
 const VIEW_KEY = 'international-finance:rail:drawer';
-/** The network as the game opens: its cities and barons don't change. */
-const { network: baseNetwork } = networkFor(SCENARIO_ID);
 
 const DRAWERS: { id: Drawer; label: string; key: string }[] = [
   { id: 'gazette', label: 'Gazette', key: 'g' },
@@ -441,13 +440,13 @@ export function RailApp() {
       <header className="topbar">
         <GameMenu game={game} onNew={() => setSetup('menu')} onLoad={replaceGame} onBiographies={() => setBios(true)} onPictures={() => setPopSettings(true)} onMain={() => { clock.pause(); setSetup('main'); }} />
         <div className="brand">
-          <h1>The Railroad Gazette</h1>
+          <h1>{isMania(game.scenarioId) ? 'The Railway Times' : 'The Railroad Gazette'}</h1>
           <p className="kicker">{scenario.region} · {scenario.name}</p>
         </div>
         <div className="dateline-wrap">
           <p className="dateline">{game.finished ? 'The game is over' : `${clock.day} ${formatDate(game.year, game.month)}`}</p>
           {!game.finished && <div className="month-progress" aria-hidden="true"><span style={{ width: `${(100 * (clock.day - 1)) / clock.days}%` }} /></div>}
-          {!game.finished && <p className="quiet small season">{navigationOpen(game) ? 'Lakes and canal open to boats' : 'Canal and Hudson closed by ice'}</p>}
+          {!game.finished && <p className="quiet small season">{isMania(game.scenarioId) ? 'Canals and coasters running' : navigationOpen(game) ? 'Lakes and canal open to boats' : 'Canal and Hudson closed by ice'}</p>}
         </div>
         <dl className="stats">
           <div><dt>Cash</dt><dd>{formatDollars(game.cash)}</dd></div>
@@ -494,7 +493,7 @@ export function RailApp() {
           onResume={() => { setPopQueue([]); clock.play(popResume.current as Speed); }} />
       )}
       {popSettings && <PopupSettings prefs={popPrefs} setPrefs={setPopPrefs} onClose={() => setPopSettings(false)} />}
-      {bios && <Biographies network={network} scenario={baseNetwork.scenario} onClose={() => setBios(false)} />}
+      {bios && <Biographies network={network} scenario={network.scenario} onClose={() => setBios(false)} />}
       {ending && !setup && (
         <EndGame network={network} game={game}
           onPlayOn={() => { setEndShown(null); setGame((g) => railStep(g, { type: 'playOn' })); }}
@@ -502,7 +501,7 @@ export function RailApp() {
           onClose={() => setEndShown(game.worthHistory.length)} />
       )}
       {setup && (
-        <TitleScreen scenarios={[baseNetwork.scenario]} start={setup === 'menu' ? 'new' : 'home'} canContinue={hadSave || setup !== 'first'} current={game}
+        <TitleScreen scenarios={RAIL_SCENARIOS} start={setup === 'menu' ? 'new' : 'home'} canContinue={hadSave || setup !== 'first'} current={game}
           onContinue={() => setSetup(null)} onCancel={setup === 'first' ? undefined : () => setSetup(null)}
           onLoad={(g) => { replaceGame(g); setSetup(null); }}
           onStart={(id, o) => {
@@ -761,7 +760,7 @@ function LegalPanel({ network, game, act }: { network: ReturnType<typeof worldOf
           })}
         </ul>
       )}
-      {!l?.warrants.length && !l?.suits.length && !l?.judgments?.length && <p className="quiet small">No suits and no warrants. When a scheme comes out, shareholders sue, and a prosecutor may swear out a warrant in any state where your friends cannot protect you, sooner where a rival owns the judges.</p>}
+      {!l?.warrants.length && !l?.suits.length && !l?.judgments?.length && <p className="quiet small">No suits and no warrants. When a scheme comes out, shareholders sue, and a prosecutor may swear out a warrant in any {isMania(game.scenarioId) ? 'country' : 'state'} where your friends cannot protect you, sooner where a rival owns the {isMania(game.scenarioId) ? 'magistrates' : 'judges'}.</p>}
       {(l?.warrants.length ?? 0) > 0 && (
         <ul className="plain warrants">
           {l!.warrants.map((w) => (
@@ -782,7 +781,7 @@ function LegalPanel({ network, game, act }: { network: ReturnType<typeof worldOf
       )}
       <label className="check small">
         <input type="checkbox" checked={!!l?.guards} onChange={(e) => act({ type: 'hireGuards', on: e.target.checked })} />
-        Keep Pinkerton men at your side ({formatDollars(GUARDS_MONTHLY)} a month)
+        {isMania(game.scenarioId) ? 'Keep two retired constables at your side' : 'Keep Pinkerton men at your side'} ({formatDollars(GUARDS_MONTHLY)} a month)
       </label>
       <p className={`small ${risk > 0.004 ? 'down' : 'quiet'}`}>
         {risk === 0 ? 'Nobody hates you enough to do anything about it.' : `You have made enemies. Jim Fisk was shot on a hotel staircase; there is about a ${(risk * 1200).toFixed(0)} in 100 chance a year one of them shoots you dead, and the game ends.`}

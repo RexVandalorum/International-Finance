@@ -4,6 +4,7 @@ import type { Project } from './building';
 import { PLAYER } from './control';
 import { charterOddsPenalty } from './darkArts';
 import { effectiveMood, LEGISLATURES } from './politics';
+import { isMania, onEra, refill } from './era';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { offence, warrantIn } from './legal';
 
@@ -55,7 +56,7 @@ const people: [string, [string, Temper], [string, Temper], [string, Temper]][] =
   ['Canada', ['Sir Narcisse Bédard', 'ambitious'], ['Hector Lafleur', 'venal'], ['Alexander Ross', 'ambitious']],
 ];
 
-export const OFFICIALS: Official[] = people.flatMap(([state, ...offices]) =>
+const officialsFrom = (list: typeof people): Official[] => list.flatMap(([state, ...offices]) =>
   (['governor', 'speaker', 'chairman'] as const).map((office, i) => ({
     id: `${state.toLowerCase().replace(/\s+/g, '-')}-${office}`,
     state,
@@ -64,6 +65,29 @@ export const OFFICIALS: Official[] = people.flatMap(([state, ...offices]) =>
     temper: offices[i]![1],
   })),
 );
+
+export const OFFICIALS: Official[] = officialsFrom(people);
+
+// The men a railway bill has to get past at Westminster. Invented, as the American ones are.
+const westminster: typeof people = [
+  ['England', ['Sir Hartley Pembroke', 'ambitious'], ['Mr. Josiah Ormerod', 'venal'], ['Colonel Augustus Thring', 'venal']],
+  ['Wales', ['Sir Rhys Vaughan', 'principled'], ['Mr. Morgan Pryce', 'ambitious'], ['Mr. Evan Bevan', 'venal']],
+  ['Scotland', ['Lord Glenarvon', 'ambitious'], ['Mr. Duncan Lockhart', 'principled'], ['Mr. Archibald Mure', 'venal']],
+];
+
+const AMERICAN_OFFICIALS = [...OFFICIALS];
+const BRITISH_OFFICIALS = officialsFrom(westminster);
+const AMERICAN_TITLES = { ...OFFICE_TITLE };
+const BRITISH_TITLES: Record<Office, string> = {
+  governor: 'Board of Trade',
+  speaker: 'Chairman of Ways and Means',
+  chairman: 'Committee chairman',
+};
+
+onEra((id) => {
+  refill(OFFICIALS, isMania(id) ? BRITISH_OFFICIALS : AMERICAN_OFFICIALS);
+  refill(OFFICE_TITLE, isMania(id) ? BRITISH_TITLES : AMERICAN_TITLES);
+});
 
 /** The officials now in office in a state, after any elections. */
 export function officialsOf(stateName: string, state?: RailGameState): Official[] {
@@ -103,6 +127,8 @@ export function chartersNeeded(state: RailGameState, railroad: string, from: str
   const { network } = worldOf(state);
   const have = charteredStates(state, railroad);
   const want = [...new Set([from, to].map((c) => network.cities.get(c)?.state ?? ''))].filter((s) => s && s !== FEDERAL_DISTRICT);
+  // In Britain every line wants an Act of its own, wherever the company already runs.
+  if (isMania(state.scenarioId)) return want;
   return want.filter((s) => !have.has(s));
 }
 

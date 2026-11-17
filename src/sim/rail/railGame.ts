@@ -30,7 +30,7 @@ import { buildNetwork, doubleTrackMiles, routeMiles, type Network } from './netw
 import { rivalMeetings, rivalsMonth, type Pool, type Raid } from './rivals';
 import { applyDarkArt, COOK_FACTOR, notorietyPremium, reckoning, rivalTricks, type DarkArt } from './darkArts';
 import { accidents, strikeEffect, timeline } from './events';
-import { aidFor, applyPolitics, LEGISLATURES, newLegislatures, politicsMonth, rateCap, TARIFF_FACTOR, type Legislature, type Tariff } from './politics';
+import { aidFor, applyPolitics, CONGRESS, LEGISLATURES, newLegislatures, politicsMonth, rateCap, TARIFF_FACTOR, type Legislature, type Tariff } from './politics';
 import {
   candidates, constructionFactor, executivesMonth, leverValueOk, workforceMonth, refreshSelf, setLeverValue, takePost, takePostProblem, overrule, POST_LABEL, POST_LEVERS, POSTS, runningCostFactor, safetyUpkeep, serviceFactor, stepCondition, upkeepFactor, wageCostFactor, SEVERANCE, treasurerDiscount,
   type Executive, type Lever, type Post, type RollingStock, type Safety,
@@ -41,6 +41,7 @@ import {
 } from './shell';
 import { BOND_INTEREST, operateMonth, roadDelay, segmentLoad, type CarriedFlow, type MonthResult, type RevenueSource } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
+import { railwayMania1844 } from './scenarios/railwayMania1844';
 import { campaign, CAMPAIGN_TIERS, campaignProblem, electionsMonth, type Officeholders } from './elections';
 import { AID_PAID, AID_PER_PERSON, townsOnRoute, type Town } from './towns';
 import { orderWork, rivalWorks, workProblem, worksBoost, worksCostFactor, worksMonth, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
@@ -60,6 +61,8 @@ import { absorb, mergerProblem, type MergerMix, type MergerPayment } from './mer
 import { promotersMonth } from './promoters';
 import { cancelOrder, lapseOrders, orderProblem, placeOrder, runOrders, trimSellOrders, type StandingOrder } from './orders';
 import { assetProblem, exchangeMonth, exchangeWeek, exchangeWorth, RAIL_WEEK_PULL, tradeAsset, type Exchange } from './exchange';
+import { cur, setCurrency } from './money';
+import { eraOf, isMania, setEra } from './era';
 
 // The railroad empire game loop: a month of operations on every line, then
 // half-yearly accounts and dividends, then share prices. Pure and
@@ -90,12 +93,27 @@ const HISTORY = 36;
 export const YEARLY_RATE_DRIFT = 0.97;
 export const YEARLY_COST_DRIFT = 0.978;
 
-const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865 };
+const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844 };
 
 export function getRailScenario(id: string): RailScenario {
   const s = SCENARIOS[id];
   if (!s) throw new Error(`Unknown scenario ${id}`);
+  enterScenario(id);
   return s;
+}
+
+/** All the scenarios that can be played. */
+export const RAIL_SCENARIOS: RailScenario[] = Object.values(SCENARIOS);
+
+/**
+ * Whatever game or map is in hand writes its own money and has its own
+ * country: set the tables for this scenario. Cheap when they are set already.
+ */
+export function enterScenario(id: string): void {
+  const s = SCENARIOS[id];
+  if (!s) return;
+  setCurrency(s.currency);
+  setEra(id);
 }
 
 /** A stretch of new track, laid during the game. */
@@ -147,6 +165,7 @@ const remember = <T,>(m: Map<string, T>, k: string, v: T) => {
 };
 
 export function worldOf(state: { scenarioId: string; cut?: Record<string, string[]>; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }>; sandbox?: Sandbox }): World {
+  enterScenario(state.scenarioId);
   const founded = state.founded ?? [];
   const closed = state.sandbox?.closed ?? [];
   const absent = state.sandbox?.absent ?? [];
@@ -756,7 +775,7 @@ export function bondTerms(state: RailGameState, railroad: string, amount: number
 /** What each banking house would offer for this issue; null where a house won't take it. */
 export function bankOffers(state: RailGameState, railroad: string, amount: number): { bank: (typeof BANKS)[number]; offer: BankOffer | null }[] {
   const inputs = bondInputs(state, railroad, amount);
-  return BANKS.map((bank) => ({ bank, offer: inputs ? bankOffer(bank, inputs, state.year, state.month) : null }));
+  return BANKS.filter((bank) => (bank.scenario ?? 'trunk-lines-1865') === state.scenarioId).map((bank) => ({ bank, offer: inputs ? bankOffer(bank, inputs, state.year, state.month) : null }));
 }
 
 function bondInputs(state: RailGameState, railroad: string, amount: number): Parameters<typeof bondOffer>[0] | null {
@@ -801,10 +820,10 @@ function bondsMonth(state: RailGameState, news: RailNews[]): void {
         c.bondInterest += due * (offer.rate - issue.rate);
         c.treasury -= due * offer.commission;
         Object.assign(issue, { rate: offer.rate, year: state.year + offer.term, sinking: offer.sinking });
-        news.push({ kind: 'finance', text: `${bank!.name} refunds $${Math.round(due).toLocaleString('en-US')} of ${short} bonds falling due, in new bonds at ${(offer.rate * 100).toFixed(1)}% to ${issue.year}.` });
+        news.push({ kind: 'finance', text: `${bank!.name} refunds ${cur()}${Math.round(due).toLocaleString('en-US')} of ${short} bonds falling due, in new bonds at ${(offer.rate * 100).toFixed(1)}% to ${issue.year}.` });
       } else {
         retire(issue, due);
-        news.push({ kind: 'finance', text: `$${Math.round(due).toLocaleString('en-US')} of ${short} bonds fall due and ${bank?.name ?? 'the bankers'} will not refund them. The road pays the principal out of the treasury.` });
+        news.push({ kind: 'finance', text: `${cur()}${Math.round(due).toLocaleString('en-US')} of ${short} bonds fall due and ${bank?.name ?? 'the bankers'} will not refund them. The road pays the principal out of the treasury.` });
       }
     }
     c.issues = c.issues.filter((i) => i.amount > 0);
@@ -831,7 +850,7 @@ export function subscriptionProceeds(state: RailGameState, shares: number): numb
 export function foundingProblem(state: RailGameState, name: string, capital: number, publicShares = 0): string | null {
   if (state.finished) return 'The game is over.';
   if (!name.trim()) return 'Give the company a name.';
-  if (capital < MIN_FOUNDING_CAPITAL) return `A charter needs at least $${MIN_FOUNDING_CAPITAL.toLocaleString('en-US')} of capital.`;
+  if (capital < MIN_FOUNDING_CAPITAL) return `A charter needs at least ${cur()}${MIN_FOUNDING_CAPITAL.toLocaleString('en-US')} of capital.`;
   if (capital > state.cash) return 'You do not have that much cash.';
   if (publicShares < 0 || publicShares > (capital / PAR) * PUBLIC_SUBSCRIPTION_MAX) return `The public will take at most ${PUBLIC_SUBSCRIPTION_MAX} shares for each one you subscribe.`;
   const lower = name.trim().toLowerCase();
@@ -980,7 +999,7 @@ function closeHalf(state: RailGameState, news: RailNews[]): void {
     // The barons live on their dividends too.
     for (const [who, n] of Object.entries(c.stakes)) if (who !== BOARD && dividend > 0) state.baronCash[who] = (state.baronCash[who] ?? 0) + n * dividend;
     if (state.worthHistory.length > 0 && before > 0 && Math.abs(c.dividend - before) / before >= 0.25) {
-      news.push({ kind: 'dividend', text: `The ${rr.name} ${c.dividend > before ? 'raises' : 'cuts'} its dividend to $${c.dividend.toFixed(2)} a share a year, from $${before.toFixed(2)}.` });
+      news.push({ kind: 'dividend', text: `The ${rr.name} ${c.dividend > before ? 'raises' : 'cuts'} its dividend to ${cur()}${c.dividend.toFixed(2)} a share a year, from ${cur()}${before.toFixed(2)}.` });
     } else if (state.worthHistory.length > 0 && before > 0 && c.dividend === 0) {
       news.push({ kind: 'dividend', text: `The ${rr.name} passes its dividend.` });
     }
@@ -1036,7 +1055,7 @@ function moveConditions(state: RailGameState, rng: Rng, news: RailNews[]): void 
   if (state.creditCrunch > 0) state.creditCrunch -= 1;
   if (state.worthHistory.length > 0) {
     if (before >= 0.95 && state.economy < 0.95) news.push({ kind: 'market', text: 'Trade is slackening. Freight offerings are down along the trunk lines.' });
-    if (before <= 1.05 && state.economy > 1.05) news.push({ kind: 'market', text: 'Business is brisk. The freight houses are full and the roads short of cars.' });
+    if (before <= 1.05 && state.economy > 1.05) news.push({ kind: 'market', text: isMania(state.scenarioId) ? 'Business is brisk. The goods sheds are full and the lines short of wagons.' : 'Business is brisk. The freight houses are full and the roads short of cars.' });
   }
 }
 
@@ -1093,7 +1112,7 @@ export function rivalDoubling(state: RailGameState, rng: Rng, news: RailNews[]):
     if (c.treasury < cost * 0.6) continue;
     state.projects.push({ id: `p${state.nextId++}`, railroad: id, owner: c.controller, from: seg.from, to: seg.to, miles: seg.miles, cost, spent: 0, stage: 'building', monthsLeft: 0, spec: { ...DEFAULT_SPEC, double: true }, upgrade: 'double' });
     const name = (x: string) => network.cities.get(x)!.name;
-    news.push({ kind: 'building', railroad: id, text: `The ${rr.short} lets contracts for a second track from ${name(seg.from)} to ${name(seg.to)}, ${seg.miles} miles: $${cost.toLocaleString('en-US')}. Its single track is full.` });
+    news.push({ kind: 'building', railroad: id, text: `The ${rr.short} lets contracts for a second track from ${name(seg.from)} to ${name(seg.to)}, ${seg.miles} miles: ${cur()}${cost.toLocaleString('en-US')}. Its single track is full.` });
   }
 }
 
@@ -1142,7 +1161,7 @@ function townAid(state: RailGameState, rng: Rng, news: RailNews[], towns: Town[]
   const amount = Math.round(paid.reduce((s, t) => s + t.population * AID_PER_PERSON, 0) / 1000) * 1000;
   c.treasury += amount;
   if (!mine) return;
-  if (amount > 0) news.push({ kind: 'politics', text: `${paid.map((t) => t.name).join(', ')} pay${paid.length === 1 ? 's' : ''} the $${amount.toLocaleString('en-US')} in aid bonds voted for the ${short} depot${paid.length === 1 ? '' : 's'}.` });
+  if (amount > 0) news.push({ kind: 'politics', text: `${paid.map((t) => t.name).join(', ')} pay${paid.length === 1 ? 's' : ''} the ${cur()}${amount.toLocaleString('en-US')} in aid bonds voted for the ${short} depot${paid.length === 1 ? '' : 's'}.` });
   if (reneged.length) news.push({ kind: 'politics', text: `${reneged.map((t) => t.name).join(' and ')} repudiate${reneged.length === 1 ? 's' : ''} the aid bonds voted for the ${short}. The courts will take years over it.` });
 }
 
@@ -1169,15 +1188,20 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
         if (outcome === 'granted' || outcome === 'conditions') {
           grantCharters(state, p);
           p.stage = 'building';
-          news.push({ ...(mine ? { pop: 'charter' as const } : {}), kind: 'building', text: outcome === 'granted'
+          const uk = isMania(state.scenarioId);
+        news.push({ ...(mine ? { pop: 'charter' as const } : {}), kind: 'building', text: uk
+          ? (outcome === 'granted'
+            ? `The ${rr.name} Act passes, for its line from ${name(p.from)} to ${name(p.to)}.${p.held ? ' The contracts are not yet let: work waits on your word.' : ' The surveyors and the navvies go out.'}`
+            : `The ${rr.short} bill for the line from ${name(p.from)} to ${name(p.to)} passes, but the committee has written in a station at every market town and a cheap train more each day. The line will cost ${cur()}${p.cost.toLocaleString('en-US')}.`)
+          : outcome === 'granted'
             ? `${where} grants the ${rr.name} a charter for its line from ${name(p.from)} to ${name(p.to)}.${p.held ? ' The contracts are not yet let: work waits on your word.' : ' Survey crews and graders go out.'}`
-            : `${where} passes the ${rr.short} charter from ${name(p.from)} to ${name(p.to)}, but with conditions: a depot in every county seat and a tax on gross earnings. The line will cost $${p.cost.toLocaleString('en-US')}.` });
+            : `${where} passes the ${rr.short} charter from ${name(p.from)} to ${name(p.to)}, but with conditions: a depot in every county seat and a tax on gross earnings. The line will cost ${cur()}${p.cost.toLocaleString('en-US')}.` });
           keep.push(p);
         } else if (outcome === 'delayed') {
-          news.push({ kind: 'politics', text: `The committee holds the ${rr.short} charter over for hearings. ${mine ? 'There are two more months to work the officials.' : 'It will be decided in two months.'}` });
+          news.push({ kind: 'politics', text: `The committee holds the ${rr.short} ${isMania(state.scenarioId) ? 'bill' : 'charter'} over for hearings. ${mine ? 'There are two more months to work the officials.' : 'It will be decided in two months.'}` });
           keep.push(p);
         } else {
-          news.push({ ...(mine ? { pop: 'charterLost' as const } : {}), kind: 'building', text: `${where} turns down the ${rr.short} charter from ${name(p.from)} to ${name(p.to)}. The rival interests had the votes.` });
+          news.push({ ...(mine ? { pop: 'charterLost' as const } : {}), kind: 'building', text: isMania(state.scenarioId) ? `The committee throws out the ${rr.short} bill for a line from ${name(p.from)} to ${name(p.to)}. The rival interests had the votes.` : `${where} turns down the ${rr.short} charter from ${name(p.from)} to ${name(p.to)}. The rival interests had the votes.` });
         }
       }
       continue;
@@ -1195,7 +1219,7 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
       const extra = Math.round((p.cost * (0.03 + rng.next() * 0.05)) / 1000) * 1000;
       p.cost += extra;
       p.padded = (p.padded ?? 0) + extra;
-      news.push({ kind: 'building', text: `${contractor.name} send in a bill for extras on the ${rr.short} line to ${name(p.to)}: rock cuts, culverts and fill the survey never mentioned. It adds $${extra.toLocaleString('en-US')}.` });
+      news.push({ kind: 'building', text: `${contractor.name} send in a bill for extras on the ${rr.short} line to ${name(p.to)}: rock cuts, culverts and fill the survey never mentioned. It adds ${cur()}${extra.toLocaleString('en-US')}.` });
     }
     const spend = Math.min(p.cost - p.spent, Math.round((p.cost * buildPace(spec)) / p.miles));
     // Contractors give a company credit, but not without end. Paid in paper, they ask no credit.
@@ -1237,7 +1261,7 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
       const aid = aidFor(state, p.from, p.to, p.miles, mine);
       if (aid > 0) {
         c.treasury += aid;
-        news.push({ kind: 'politics', text: `The towns along the new ${rr.short} line vote $${aid.toLocaleString('en-US')} in aid bonds, payable to the company.` });
+        news.push({ kind: 'politics', text: `The towns along the new ${rr.short} line vote ${cur()}${aid.toLocaleString('en-US')} in aid bonds, payable to the company.` });
       }
     } else {
       keep.push(p);
@@ -1276,12 +1300,12 @@ function checkSolvency(state: RailGameState, news: RailNews[]): void {
         const top = Object.entries(c.stakes).sort((a, b) => b[1] - a[1])[0];
         const mine = state.holdings[rr.id] ?? 0;
         c.controller = top && top[1] > c.shares * 0.2 && top[1] >= mine ? top[0] : mine > c.shares * 0.2 ? PLAYER : BOARD;
-        news.push({ kind: 'finance', text: `The ${rr.name} is sold under foreclosure at the courthouse door. It could not earn its interest, so the bondholders write off $${Math.round(cut).toLocaleString('en-US')} of their claim and take ${issued.toLocaleString('en-US')} new shares for it. The old stock is watered by a third, the fixed charges are lighter, and ${c.controller === PLAYER ? 'you take the chair' : `${controllerName(scenario, c.controller)} takes the chair`}.` });
+        news.push({ kind: 'finance', text: `The ${rr.name} is sold under foreclosure at the courthouse door. It could not earn its interest, so the bondholders write off ${cur()}${Math.round(cut).toLocaleString('en-US')} of their claim and take ${issued.toLocaleString('en-US')} new shares for it. The old stock is watered by a third, the fixed charges are lighter, and ${c.controller === PLAYER ? 'you take the chair' : `${controllerName(scenario, c.controller)} takes the chair`}.` });
         continue;
       }
       const biggest = Object.entries(c.stakes).sort((a, b) => b[1] - a[1])[0];
       c.controller = biggest && biggest[1] > 0 ? biggest[0] : BOARD;
-      news.push({ kind: 'finance', text: `The ${rr.name} comes out of receivership. ${debt > 0 ? `Its floating debt of $${Math.round(debt).toLocaleString('en-US')} is funded in new bonds at ${Math.round(REORGANISATION_RATE * 100)}%, and ` : ''}${controllerName(scenario, c.controller)} takes the chair.` });
+      news.push({ kind: 'finance', text: `The ${rr.name} comes out of receivership. ${debt > 0 ? `Its floating debt of ${cur()}${Math.round(debt).toLocaleString('en-US')} is funded in new bonds at ${Math.round(REORGANISATION_RATE * 100)}%, and ` : ''}${controllerName(scenario, c.controller)} takes the chair.` });
       continue;
     }
     if (floatingDebt(c) <= receivershipLimit(c)) {
@@ -1289,7 +1313,7 @@ function checkSolvency(state: RailGameState, news: RailNews[]): void {
       const share = floatingDebt(c) / receivershipLimit(c);
       if (share > DISTRESS && !c.distress) {
         c.distress = true;
-        news.push({ kind: 'finance', railroad: rr.id, text: `The ${rr.name} is said to be borrowing at two per cent a month to meet its coupons. Its floating debt stands at $${Math.round(floatingDebt(c)).toLocaleString('en-US')}, and the Street is asking how long it can go on.` });
+        news.push({ kind: 'finance', railroad: rr.id, text: `The ${rr.name} is said to be borrowing at two per cent a month to meet its coupons. Its floating debt stands at ${cur()}${Math.round(floatingDebt(c)).toLocaleString('en-US')}, and the Street is asking how long it can go on.` });
       } else if (share < DISTRESS / 2) c.distress = false;
       continue;
     }
@@ -1302,11 +1326,13 @@ function checkSolvency(state: RailGameState, news: RailNews[]): void {
     c.canvassed = false;
     c.price = Math.max(2, Math.round(c.price * 0.4 * 8) / 8);
     state.projects = state.projects.filter((p) => p.railroad !== rr.id);
-    news.push({ ...(wasMine ? { pop: 'receiver' as const } : {}), kind: 'finance', text: `The ${rr.name} cannot meet its floating debt of $${Math.round(floatingDebt(c)).toLocaleString('en-US')}. Its creditors go to court and a receiver takes over the line${wasMine ? ' from you' : ''}. The shares collapse.` });
+    news.push({ ...(wasMine ? { pop: 'receiver' as const } : {}), kind: 'finance', text: `The ${rr.name} cannot meet its floating debt of ${cur()}${Math.round(floatingDebt(c)).toLocaleString('en-US')}. Its creditors go to court and a receiver takes over the line${wasMine ? ' from you' : ''}. The shares collapse.` });
   }
 }
 
 function seasonNews(month: number): RailNews[] {
+  // British canals and coasters run all year: only the harvest marks the seasons.
+  if (isMania(eraOf()) && month !== 9) return [];
   if (month === 4) return [{ kind: 'season', text: 'Navigation opens on the lakes, the Erie Canal and the Hudson. Grain turns to the boats, and the railroads lose much of their through freight until winter.' }];
   if (month === 12) return [{ kind: 'season', text: 'Ice closes the canal and the Hudson. Through freight returns to the railroads for the winter.' }];
   if (month === 9) return [{ kind: 'season', text: 'The harvest is coming in. Grain shipments will build through the autumn.' }];
@@ -1479,20 +1505,20 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
     // The barons play the years before you arrive.
     while (state.year < startYear) state = railStep(state, { type: 'endTurn' });
   }
-  const scene = rules.shift ? 'The calendar is your own, and the roads are as the scenario found them.' : 'The war is ending and the railroads are worn out from carrying it.';
+  const scene = rules.shift ? 'The calendar is your own, and the roads are as the scenario found them.' : base.opening ?? 'The war is ending and the railroads are worn out from carrying it.';
   const late = state.year > scenario.startYear;
   const opening = late ? `January ${state.year}. The barons have had ${state.year - scenario.startYear} years' start on you.` : `January ${scenario.startYear}. ${scene}`;
-  state.news = [{ kind: 'report', text: `January ${scenario.startYear}. ${scene} ${companiesAtWork(Object.keys(state.companies).length)} You have $${scenario.startingCash.toLocaleString('en-US')} and no railroad.` }];
+  state.news = [{ kind: 'report', text: `January ${scenario.startYear}. ${scene} ${companiesAtWork(Object.keys(state.companies).length)} You have ${cur()}${scenario.startingCash.toLocaleString('en-US')} and no railroad.` }];
   applyPlayer(state, scenario.barons, opts ?? {});
   state.difficulty = opts?.difficulty ?? 'executive';
   if (sb?.cash !== undefined && sb.cash > 0) state.cash = Math.floor(sb.cash);
   const bg = state.player?.background ? BACKGROUNDS[state.player.background] : null;
-  if (late && !bg) state.news = [{ kind: 'report', text: `${opening} ${companiesAtWork(Object.keys(state.companies).length)} You have $${Math.round(state.cash).toLocaleString('en-US')} and no railroad.` }];
-  else if (sb?.cash && !bg && !state.playingAs) state.news = [{ kind: 'report', text: `${opening} ${companiesAtWork(Object.keys(state.companies).length)} You have $${Math.round(state.cash).toLocaleString('en-US')} and no railroad.` }];
-  if (bg) state.news = [{ kind: 'report', text: `${opening} ${companiesAtWork(Object.keys(state.companies).length)} You are ${state.player!.name === 'You' ? '' : `${state.player!.name}, `}${/^[aeiou]/i.test(bg.label) ? 'an' : 'a'} ${bg.label.toLowerCase()}, with $${Math.round(state.cash).toLocaleString('en-US')} in hand${bg.backed ? `, of which $${bg.backed.toLocaleString('en-US')} belongs to ${bg.backers}` : ''}, and no railroad.` }];
+  if (late && !bg) state.news = [{ kind: 'report', text: `${opening} ${companiesAtWork(Object.keys(state.companies).length)} You have ${cur()}${Math.round(state.cash).toLocaleString('en-US')} and no railroad.` }];
+  else if (sb?.cash && !bg && !state.playingAs) state.news = [{ kind: 'report', text: `${opening} ${companiesAtWork(Object.keys(state.companies).length)} You have ${cur()}${Math.round(state.cash).toLocaleString('en-US')} and no railroad.` }];
+  if (bg) state.news = [{ kind: 'report', text: `${opening} ${companiesAtWork(Object.keys(state.companies).length)} You are ${state.player!.name === 'You' ? '' : `${state.player!.name}, `}${/^[aeiou]/i.test(bg.label) ? 'an' : 'a'} ${bg.label.toLowerCase()}, with ${cur()}${Math.round(state.cash).toLocaleString('en-US')} in hand${bg.backed ? `, of which ${cur()}${bg.backed.toLocaleString('en-US')} belongs to ${bg.backers}` : ''}, and no railroad.` }];
   if (state.playingAs) {
     const mine = Object.entries(state.companies).filter(([, c]) => c.controller === PLAYER).map(([id]) => scenario.railroads.find((r) => r.id === id)?.short ?? id);
-    state.news = [{ kind: 'report', text: `January ${scenario.startYear}. ${scene} You are ${state.player!.name}, with $${Math.round(state.cash).toLocaleString('en-US')} in ready money${mine.length ? ` and the ${mine.join(' and the ')} in your hands` : ''}. History need not go the way it did.` }];
+    state.news = [{ kind: 'report', text: `January ${scenario.startYear}. ${scene} You are ${state.player!.name}, with ${cur()}${Math.round(state.cash).toLocaleString('en-US')} in ready money${mine.length ? ` and the ${mine.join(' and the ')} in your hands` : ''}. History need not go the way it did.` }];
   }
   state.worthHistory = [railNetWorth(state)];
   return state;
@@ -1645,7 +1671,7 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       const nc = next.companies[action.railroad]!;
       nc.execs = { ...nc.execs, [action.post]: e };
       nc.overrides = (nc.overrides ?? []).filter((l) => !POST_LEVERS[action.post].includes(l));
-      next.news.push({ kind: 'control', text: `${e.name} takes office as ${POST_LABEL[action.post].toLowerCase()} of the ${worldOf(state).network.railroads.get(action.railroad)!.short}, at $${e.salary.toLocaleString('en-US')} a year.` });
+      next.news.push({ kind: 'control', text: `${e.name} takes office as ${POST_LABEL[action.post].toLowerCase()} of the ${worldOf(state).network.railroads.get(action.railroad)!.short}, at ${cur()}${e.salary.toLocaleString('en-US')} a year.` });
       return next;
     }
     case 'fire': {
@@ -1881,7 +1907,7 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       if (!o || s.officers?.[action.role]?.name === o.name) return state;
       const next = structuredClone(state);
       (next.shell!.officers ??= {})[action.role] = o;
-      next.news.push({ kind: 'personal', text: `${o.name} becomes ${ROLE_LABEL[action.role].toLowerCase()} of ${s.name}, at $${o.salary.toLocaleString('en-US')} a month.` });
+      next.news.push({ kind: 'personal', text: `${o.name} becomes ${ROLE_LABEL[action.role].toLowerCase()} of ${s.name}, at ${cur()}${o.salary.toLocaleString('en-US')} a month.` });
       return next;
     }
     case 'shellFire': {
@@ -1906,7 +1932,7 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       if (!canManage(state, action.railroad) || retireProblem(state.companies[action.railroad]!, action.issue, action.amount)) return state;
       const next = structuredClone(state);
       retireBonds(next.companies[action.railroad]!, action.issue, action.amount);
-      next.news.push({ kind: 'finance', text: `The ${worldOf(next).network.railroads.get(action.railroad)!.short} calls in $${Math.round(action.amount).toLocaleString('en-US')} of its bonds at ${Math.round(RETIRE_PREMIUM * 100)}% over par.` });
+      next.news.push({ kind: 'finance', text: `The ${worldOf(next).network.railroads.get(action.railroad)!.short} calls in ${cur()}${Math.round(action.amount).toLocaleString('en-US')} of its bonds at ${Math.round(RETIRE_PREMIUM * 100)}% over par.` });
       return next;
     }
     case 'exchangeWeek': {
@@ -1998,7 +2024,7 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       c.bondInterest += amount * offer.rate;
       if (offer.security === 'construction') c.constructionBonds += amount;
       if (bank) (c.issues ??= []).push({ bank: bank.id, amount, rate: offer.rate, year: state.year + bank.term, month: state.month, sinking: bank.sinking });
-      next.news.push({ kind: 'finance', railroad: action.railroad, text: `The ${roadShort(next, action.railroad)} sells $${amount.toLocaleString('en-US')} of bonds at ${(offer.rate * 100).toFixed(1)}%${bank ? ` through ${bank.name}` : ''}${offer.security === 'construction' ? ', secured on the line now building' : ''}.` });
+      next.news.push({ kind: 'finance', railroad: action.railroad, text: `The ${roadShort(next, action.railroad)} sells ${cur()}${amount.toLocaleString('en-US')} of bonds at ${(offer.rate * 100).toFixed(1)}%${bank ? ` through ${bank.name}` : ''}${offer.security === 'construction' ? ', secured on the line now building' : ''}.` });
       return next;
     }
     case 'buyIn': {
@@ -2027,7 +2053,7 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       const raised = n * c.price * STOCK_ISSUE_DISCOUNT;
       c.price = Math.max(2, Math.round(c.price * (1 - (0.25 * n) / c.shares) * 8) / 8);
       c.shares += n;
-      next.news.push({ kind: 'finance', railroad: action.railroad, text: `The ${roadShort(next, action.railroad)} issues ${n.toLocaleString('en-US')} new shares to the public and takes in $${Math.round(raised).toLocaleString('en-US')}. There are now ${c.shares.toLocaleString('en-US')} shares outstanding.` });
+      next.news.push({ kind: 'finance', railroad: action.railroad, text: `The ${roadShort(next, action.railroad)} issues ${n.toLocaleString('en-US')} new shares to the public and takes in ${cur()}${Math.round(raised).toLocaleString('en-US')}. There are now ${c.shares.toLocaleString('en-US')} shares outstanding.` });
       return next;
     }
     case 'found': {
@@ -2042,7 +2068,7 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       const base = getRailScenario(state.scenarioId);
       next.founded.push({
         id, name, short: shortName(name), gauge: 'standard', chartered: state.year, control: 'Founded by you', stock: capital, bonds: 0,
-        insiders: 0, condition: 1, segments: [], blurb: `A company you chartered in ${MONTH_NAMES[state.month - 1]} ${state.year}, with $${capital.toLocaleString('en-US')} of your own money.`,
+        insiders: 0, condition: 1, segments: [], blurb: `A company you chartered in ${MONTH_NAMES[state.month - 1]} ${state.year}, with ${cur()}${capital.toLocaleString('en-US')} of your own money.`,
       });
       const mine = capital / PAR;
       const shares = mine + offered;
@@ -2058,8 +2084,8 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       next.founded.at(-1)!.stock = shares * PAR;
       const reserved = reservedShares(shares, reserve);
       if (reserved > 0) next.companies[id]!.treasuryStock = reserved;
-      if (action.home && LEGISLATURES[action.home] && action.home !== 'Congress') (next.charters ??= {})[id] = [action.home];
-      next.news.push({ kind: 'building', text: `You charter the ${name}${action.home ? ` in ${action.home}` : ''} with $${capital.toLocaleString('en-US')} of your own money${offered ? `, and the public subscribes for ${offered.toLocaleString('en-US')} shares, bringing in $${raised.toLocaleString('en-US')}` : ''}.${reserved ? ` A further ${reserved.toLocaleString('en-US')} shares are authorized and held back in the treasury, to be sold when the road needs money.` : ''}${action.route ? '' : ' It has no track yet: apply for a charter for its first line.'}` });
+      if (action.home && LEGISLATURES[action.home] && action.home !== CONGRESS) (next.charters ??= {})[id] = [action.home];
+      next.news.push({ kind: 'building', text: `You charter the ${name}${action.home ? ` in ${action.home}` : ''} with ${cur()}${capital.toLocaleString('en-US')} of your own money${offered ? `, and the public subscribes for ${offered.toLocaleString('en-US')} shares, bringing in ${cur()}${raised.toLocaleString('en-US')}` : ''}.${reserved ? ` A further ${reserved.toLocaleString('en-US')} shares are authorized and held back in the treasury, to be sold when the road needs money.` : ''}${action.route ? '' : ' It has no track yet: apply for a charter for its first line.'}` });
       let done = next;
       // The line first: bankers lend on a line under construction.
       if (action.route) done = railStep(done, { type: 'charter', railroad: id, from: action.route.from, to: action.route.to, ...(action.route.spec ? { spec: action.route.spec } : {}), ...(action.route.hold ? { hold: true } : {}) });
@@ -2310,5 +2336,5 @@ function endTurn(state: RailGameState): RailGameState {
 
 /** Whether the boats are running this month, for the dateline. */
 export function navigationOpen(state: RailGameState): boolean {
-  return waterOpen(state.month);
+  return isMania(state.scenarioId) || waterOpen(state.month);
 }

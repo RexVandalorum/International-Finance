@@ -1,9 +1,11 @@
 import { controlledBy, PLAYER } from './control';
+import { isMania } from './era';
 import { BILL_ORDER, BILLS, passed } from './federal';
 import { routeMiles } from './network';
 import { ITEMS, type ItemId } from './personal';
 import { railNetWorth, worldOf, type RailGameState, type RailNews } from './railGame';
 import { baronActive } from './rivals';
+import { cur } from './money';
 
 // When the scenario's last month is out, the papers sum up your career and
 // set it against the other barons'. You may play on if you like.
@@ -47,13 +49,19 @@ const FORTUNES: [string, number, string][] = [
   ['fifty-million', 50_000_000, 'Fifty millions. The papers set your fortune beside the Astors\' and the Vanderbilts\', and preachers take it for a text.'],
 ];
 
+const BRITISH_FORTUNES: [string, number, string][] = [
+  ['plum', 100_000, 'You are worth a plum, as the City says: a hundred thousand pounds. Your tailor extends your credit without being asked.'],
+  ['million', 1_000_000, 'Your fortune passes a million pounds. The Morning Post calls you a millionaire, a word the French made and the English do not quite like.'],
+  ['five-million', 5_000_000, 'Five millions. The papers set your fortune beside the Rothschilds\' and the Barings\', and the Bishop of London takes it for a text.'],
+];
+
 /** Fortunes passed and the top of the table reached, each once. Mutates the state and the news. */
 export function milestoneNews(state: RailGameState, news: RailNews[]): void {
   if (state.finished) return;
   const done = (state.milestones ??= []);
   const start = state.worthHistory[0] ?? 0;
   const worth = railNetWorth(state);
-  for (const [key, at, text] of FORTUNES) {
+  for (const [key, at, text] of isMania(state.scenarioId) ? BRITISH_FORTUNES : FORTUNES) {
     if (worth < at || start >= at || done.includes(key)) continue;
     done.push(key);
     news.push({ pop: 'fortune', kind: 'personal', text });
@@ -62,7 +70,7 @@ export function milestoneNews(state: RailGameState, news: RailNews[]): void {
     const top = standings(state).find((s) => !s.gone);
     if (top?.player) {
       done.push('richest');
-      news.push({ pop: 'richest', kind: 'personal', text: 'The Tribune\'s list of the great fortunes puts your name at the head of it. You are the richest railroad man in America.' });
+      news.push({ pop: 'richest', kind: 'personal', text: isMania(state.scenarioId) ? 'The Illustrated London News prints a list of the great railway fortunes, with your name at the head of it. You are the richest railway man in England.' : 'The Tribune\'s list of the great fortunes puts your name at the head of it. You are the richest railroad man in America.' });
     }
   }
 }
@@ -75,7 +83,7 @@ export function playerRank(state: RailGameState): number {
 /** The lines of your career, for the summing up. */
 export function exploits(state: RailGameState): { label: string; value: string }[] {
   const { network, scenario } = worldOf(state);
-  const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+  const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
   const start = state.worthHistory[0] ?? scenario.startingCash;
   const now = railNetWorth(state);
   const peak = Math.max(now, ...state.worthHistory);

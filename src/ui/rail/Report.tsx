@@ -8,6 +8,7 @@ import { RoadText } from './RoadText';
 import { worldOf } from '../../sim/rail/railGame';
 import { SPEED_WORD } from './EventPopup';
 import { PeriodGazette, type GazettePrefs } from './Gazette';
+import { cur } from '../../sim/rail/money';
 
 const KEY = 'international-finance:rail:report';
 const EVERY: ReportEvery[] = ['monthly', 'quarterly', 'yearly'];
@@ -103,7 +104,7 @@ function Road({ r, period, onOpen, link }: { r: RoadReport; period: string; onOp
           <dl className="facts">
             <div><dt>Price</dt><dd>{eighths(r.price)} <span className={move > 0 ? 'up' : move < 0 ? 'down' : 'quiet'}>{Math.abs(move) < 0.0625 ? 'unchanged' : `${move > 0 ? 'up' : 'down'} ${eighths(Math.abs(move))} (${pct(r.price, r.priceBefore)})`}</span></dd></div>
             <div><dt>Range</dt><dd>{eighths(r.low)} to {eighths(r.high)}</dd></div>
-            <div><dt>Dividend</dt><dd>{r.dividend > 0 ? `$${r.dividend.toFixed(2)} a share a year, ${((r.dividend / Math.max(1, r.price)) * 100).toFixed(1)}% on the price` : 'None'}</dd></div>
+            <div><dt>Dividend</dt><dd>{r.dividend > 0 ? `${cur()}${r.dividend.toFixed(2)} a share a year, ${((r.dividend / Math.max(1, r.price)) * 100).toFixed(1)}% on the price` : 'None'}</dd></div>
             <div><dt>Your holding</dt><dd>{r.yours.toLocaleString('en-US')} shares, {Math.round((r.yours / r.shares) * 100)}%, worth {formatDollars(r.yours * r.price)}{r.income > 0 ? `, bringing ${formatDollars(r.income)} a year` : ''}</dd></div>
           </dl>
         </div>

@@ -1,4 +1,6 @@
+import { cur } from '../../sim/rail/money';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { isMania } from '../../sim/rail/era';
 import { Help } from './Icons';
 import { PLAYER } from '../../sim/rail/control';
 import { BILLS, type BillId } from '../../sim/rail/federal';
@@ -42,7 +44,7 @@ export function DebatesPanel({ game, onOpen }: { game: RailGameState; onOpen: (f
   const list = debates(game);
   return (
     <section className="panel debates" aria-labelledby="debates-title">
-      <h2 id="debates-title">Before the Legislatures<Help topic="debates" /></h2>
+      <h2 id="debates-title">{isMania(game.scenarioId) ? 'Before Parliament' : 'Before the Legislatures'}<Help topic="debates" /></h2>
       {list.length === 0 && <p className="quiet small">No charter or law that matters to you is up for debate.</p>}
       <ul className="plain">
         {list.map((d, i) => (
@@ -93,7 +95,7 @@ export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picki
   return (
     <section className="panel lobbyist">
       <h2>Your Lobbyist<Help topic="lobbyist" /></h2>
-      {!l && <p className="quiet small">Hire a man to work the capitols for you. His salary is his own; his budget is what he spends on the members.</p>}
+      {!l && <p className="quiet small">Hire a man to work {isMania(game.scenarioId) ? 'Westminster' : 'the capitols'} for you. His salary is his own; his budget is what he spends on the members.</p>}
       <div className="lobbyist-roster" role="radiogroup" aria-label="Hire a lobbyist">
         {LOBBYIST_ORDER.filter((id) => !l || choosing || id === game.lobbyHire).map((id) => {
           const x = LOBBYISTS[id];
@@ -104,12 +106,12 @@ export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picki
               <span className="pay small">{formatDollars(x.salary)} a month</span>
               <span className="small blurb">{x.blurb}</span>
               <span className="skills small">
-                <span title="How far his money goes in the state houses">State houses {stars(x.reach)}</span>
-                <span title="How far his money goes in Congress">Congress {stars(x.congress)}</span>
+                <span title="How far his money goes in the state houses">{isMania(game.scenarioId) ? 'Committees' : 'State houses'} {stars(x.reach)}</span>
+                <span title="How far his money goes in Congress">{CONGRESS} {stars(x.congress)}</span>
                 <span title="Odds on special projects">Fixer {stars(x.fixer)}</span>
                 <span title="How seldom he is caught">Discretion {stars(1.8 - x.exposure + 0.2)}</span>
               </span>
-              <span className="small network">{x.agents} agents{x.network.length ? `, strongest in ${x.network.join(', ')}` : ', no favorite capitol'}</span>
+              <span className="small network">{x.agents} agents{x.network.length ? `, strongest in ${x.network.join(', ')}` : (isMania(game.scenarioId) ? ', no favourite committee' : ', no favorite capitol')}</span>
             </button>
           );
         })}
@@ -120,14 +122,14 @@ export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picki
       <div className="tier-buttons five" role="radiogroup" aria-label="Lobbyist budget">
         {BUDGET_ORDER.map((t) => (
           <button key={t} role="radio" aria-checked={tier === t} disabled={!l} className={tier === t ? 'active' : ''} onClick={() => act({ type: 'lobbyBudget', tier: t })}>
-            {BUDGETS[t].label}<span className="small">{BUDGETS[t].monthly ? `${formatDollars(BUDGETS[t].monthly)} a month` : '$0'}</span>
+            {BUDGETS[t].label}<span className="small">{BUDGETS[t].monthly ? `${formatDollars(BUDGETS[t].monthly)} a month` : `${cur()}0`}</span>
           </button>
         ))}
       </div>
       <p className="quiet small">Special projects are paid for separately. {BUDGETS[tier].risk ? `At this spending, about ${Math.round(BUDGETS[tier].risk * (l?.exposure ?? 1) * 100)} months in 100 someone talks.` : 'Dinners and cigars: nothing anyone could object to.'}</p>
 
       <h3>Where He Works</h3>
-      <p className="small">{who} will focus his actions on the following state and national governments:</p>
+      <p className="small">{who} will focus his actions on {isMania(game.scenarioId) ? 'these committees and on Parliament' : 'the following state and national governments'}:</p>
       <div className="tier-buttons presets" role="group" aria-label="Broad selections">
         {PRESET_ORDER.map((p) => {
           const on = presets.includes(p);

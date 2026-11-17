@@ -142,6 +142,10 @@ export interface RailScenario {
   railroads: Railroad[];
   barons: Baron[];
   sourceNote: string;
+  /** The money the scenario counts in: '$' when missing. */
+  currency?: string;
+  /** A sentence on the state of things in the first January, for the opening report. */
+  opening?: string;
 }
 
 /** One leg of a route: a run of track on a single railroad. */

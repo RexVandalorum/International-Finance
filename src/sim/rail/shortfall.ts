@@ -3,6 +3,7 @@ import { LOAN_STEP, loanProblem, takeLoan } from './loans';
 import { repayFromSale } from './margin';
 import { ITEMS, sellItem, upkeep, type ItemId } from './personal';
 import { fillPrice, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
+import { cur } from './money';
 
 // When the household bills come due and there is no cash for them. Your
 // banker first advances a year's expenses on your note, if he will lend. If
@@ -23,7 +24,7 @@ export const PRESSED_PRICE = 0.03;
 /** Standing lost when the tradesmen have to sue. */
 export const SUED_STANDING = 5;
 
-const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
 
 /** Whether you own anything that would fetch money. */
 export function saleable(state: RailGameState): boolean {

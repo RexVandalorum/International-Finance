@@ -1,4 +1,5 @@
 import { normalizeStops, stopsSurvey, type StopLevel, type StopsSurvey } from './towns';
+import { eraOf, isMania, onEra } from './era';
 import type { Network } from './network';
 import { RIVERS, riversCrossed } from './rivers';
 import type { City, Railroad } from './types';
@@ -96,7 +97,7 @@ export type BuildQuality = 'cheap' | 'standard' | 'first-class';
 
 export const QUALITY: Record<BuildQuality, { label: string; cost: number; condition: number; text: string }> = {
   cheap: { label: 'Cheap and quick', cost: 0.75, condition: 0.45, text: 'Light rail on unballasted dirt, with wooden trestles. It wears out fast and wrecks trains.' },
-  standard: { label: 'Standard', cost: 1, condition: 0.7, text: 'The usual American road: sound enough, with work left for later.' },
+  standard: { label: 'Standard', cost: 1, condition: 0.7, get text() { return isMania(eraOf()) ? 'A sound English line: well ballasted, with stone bridges and work left for later.' : 'The usual American road: sound enough, with work left for later.'; } },
   'first-class': { label: 'First class', cost: 1.3, condition: 0.92, text: 'Stone ballast, heavy rail and iron bridges, built to the English standard.' },
 };
 
@@ -120,6 +121,18 @@ export const CONTRACTORS: Contractor[] = [
   { id: 'crocker', name: 'Crocker and Company', blurb: 'Charles Crocker\'s men blast through mountains that stop other contractors. They are not cheap, and they keep their own books.', price: 1.15, pace: 1.1, honesty: 0.7, hills: 0.5 },
   { id: 'bascom', name: 'Bascom, Tuttle and Company', blurb: 'The lowest bid in every county. Their bills have a way of growing, and their ties of shrinking.', price: 0.85, pace: 0.9, honesty: 0.35, hills: 1.1 },
 ];
+
+// The contractors of the Mania, in the same four places on the list.
+const AMERICAN_CONTRACTORS = CONTRACTORS.map((c) => ({ ...c }));
+const BRITISH_CONTRACTOR_WORDS: Record<string, { name: string; blurb: string }> = {
+  local: { name: 'Local contractors', blurb: 'Whoever the resident engineer can let the work to along the route, a few miles at a time. Fair prices and steady work.' },
+  casement: { name: 'Thomas Brassey', blurb: 'Mr. Brassey has agents in every county and ten thousand navvies, pays them on the nail and keeps his word. Open country suits him best.' },
+  crocker: { name: 'McIntosh and Son', blurb: 'Old canal men who will tunnel through anything the engineer puts in front of them. They are not cheap, and they keep their own books.' },
+  bascom: { name: 'Tapley, Rudge and Company', blurb: 'The lowest tender in every county. Their bills have a way of growing, and their ballast of shrinking.' },
+};
+onEra((id) => {
+  CONTRACTORS.forEach((c, i) => Object.assign(c, AMERICAN_CONTRACTORS[i], isMania(id) ? BRITISH_CONTRACTOR_WORDS[c.id] ?? {} : {}));
+});
 
 /** Your own construction company: it sublets the work at cost and keeps the markup for you. */
 export const SHELL_CONTRACTOR: Contractor = { id: 'shell', name: 'Your construction company', blurb: 'It sublets the work to honest gangs at cost and sends you the difference.', price: 1, pace: 1, honesty: 1, hills: 1 };

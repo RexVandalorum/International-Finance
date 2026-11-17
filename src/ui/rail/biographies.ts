@@ -1,3 +1,4 @@
+import { BRITISH_BIOGRAPHIES } from './historyBritain';
 // Short lives of the rival barons, for the biographies page. Dates are as
 // the standard biographies give them. A photograph can be added to an entry
 // as `photo`, a small black-and-white image URL or data URI.
@@ -12,9 +13,11 @@ export interface Biography {
   accomplishments: string[];
   scandals: string[];
   photo?: string;
+  /** The scenario a figure belongs to; left out, the 1865 game. */
+  scenario?: string;
 }
 
-export const BIOGRAPHIES: Biography[] = [
+const AMERICAN: Biography[] = [
   {
     id: 'vanderbilt',
     born: '27 May 1794, Port Richmond, Staten Island',
@@ -159,5 +162,7 @@ export const BIOGRAPHIES: Biography[] = [
     scandals: ['"The public be damned," as the papers reported it in 1882'],
   },
 ];
+
+export const BIOGRAPHIES: Biography[] = [...AMERICAN, ...BRITISH_BIOGRAPHIES];
 
 export const biographyOf = (id: string) => BIOGRAPHIES.find((b) => b.id === id);

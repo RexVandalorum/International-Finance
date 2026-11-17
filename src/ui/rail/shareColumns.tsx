@@ -5,6 +5,7 @@ import { earningsPerShare, floatingDebt, operatingRatio, trailing, type CompanyS
 import type { Railroad } from '../../sim/rail/types';
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { Sparkline } from '../Sparkline';
+import { cur } from '../../sim/rail/money';
 
 // The columns the share list can show, and the views a player makes of them.
 // The standard view is the list as it always was. A custom view names its own
@@ -45,7 +46,7 @@ const dash = '–';
 const debt = (c: CompanyState) => c.bonds + floatingDebt(c);
 
 export const COLS = {
-  price: { label: 'Price', tip: 'The last sale, dollars a share', value: ({ c }) => c.price, show: ({ c }) => `$${c.price.toFixed(2)}`, cls: () => 'strong' },
+  price: { label: 'Price', tip: 'The last sale, dollars a share', value: ({ c }) => c.price, show: ({ c }) => `${cur()}${c.price.toFixed(2)}`, cls: () => 'strong' },
   change: { label: '1 mo', tip: 'The price against a month ago', value: ({ c }) => back(c, 1), show: ({ c }) => (c.priceHistory.length > 1 ? signed(back(c, 1)) : dash), cls: ({ c }) => moved(back(c, 1)) },
   year: { label: '12 mo', tip: 'The price against a year ago', value: ({ c }) => back(c, 12), show: ({ c }) => (c.priceHistory.length > 1 ? signed(back(c, 12)) : dash), cls: ({ c }) => moved(back(c, 12)) },
   trend: { label: 'Chart', tip: 'The price over the last two years', value: ({ c }) => back(c, 24), show: ({ c, r }) => <Sparkline values={c.priceHistory.slice(-24)} width={72} height={18} label={`${r.short} share price`} /> },
@@ -58,9 +59,9 @@ export const COLS = {
   net: { label: 'Net', tip: 'Net earnings after interest, last 12 months', value: ({ c }) => trailing(c.results).net, show: ({ c }) => formatDollarsCompact(trailing(c.results).net), cls: ({ c }) => (trailing(c.results).net < 0 ? 'down' : '') },
   perMile: { label: 'Rev / mile', tip: 'Gross earnings a mile of road, last 12 months', value: ({ c, r }) => trailing(c.results).gross / Math.max(1, routeMiles(r)), show: ({ c, r }) => (routeMiles(r) ? formatDollarsCompact(trailing(c.results).gross / routeMiles(r)) : dash) },
   ratio: { label: 'Op. ratio', tip: 'Working expenses as a share of gross: lower is better', value: ({ c }) => operatingRatio(c.results), show: ({ c }) => (c.results.length ? formatPct(operatingRatio(c.results)) : dash), cls: ({ c }) => (operatingRatio(c.results) >= 0.85 ? 'down' : ''), lowFirst: true },
-  eps: { label: 'EPS', tip: 'Net earnings a share, last 12 months', value: ({ c }) => earningsPerShare(c), show: ({ c }) => `$${earningsPerShare(c).toFixed(2)}`, cls: ({ c }) => (earningsPerShare(c) < 0 ? 'down' : '') },
+  eps: { label: 'EPS', tip: 'Net earnings a share, last 12 months', value: ({ c }) => earningsPerShare(c), show: ({ c }) => `${cur()}${earningsPerShare(c).toFixed(2)}`, cls: ({ c }) => (earningsPerShare(c) < 0 ? 'down' : '') },
   pe: { label: 'P/E', tip: 'The price as a multiple of earnings a share: lower is cheaper', value: ({ c }) => (earningsPerShare(c) > 0.01 ? c.price / earningsPerShare(c) : 9999), show: ({ c }) => (earningsPerShare(c) > 0.01 ? (c.price / earningsPerShare(c)).toFixed(1) : dash), lowFirst: true },
-  dividend: { label: 'Dividend', tip: 'Dividend, dollars a share a year', value: ({ c }) => c.dividend, show: ({ c }) => (c.dividend > 0 ? `$${c.dividend.toFixed(2)}` : dash) },
+  dividend: { label: 'Dividend', tip: 'Dividend, dollars a share a year', value: ({ c }) => c.dividend, show: ({ c }) => (c.dividend > 0 ? `${cur()}${c.dividend.toFixed(2)}` : dash) },
   yield: { label: 'Yield', tip: 'The dividend as a return on the price', value: ({ c }) => c.dividend / Math.max(1, c.price), show: ({ c }) => (c.dividend > 0 ? formatPct(c.dividend / Math.max(1, c.price), 1) : dash) },
   bonds: { label: 'Bonds', tip: 'Bonded debt outstanding', value: ({ c }) => c.bonds, show: ({ c }) => (c.bonds ? formatDollarsCompact(c.bonds) : dash), lowFirst: true },
   interest: { label: 'Interest', tip: 'Interest on the bonds, a year', value: ({ c }) => c.bondInterest, show: ({ c }) => (c.bondInterest ? formatDollarsCompact(c.bondInterest) : dash), lowFirst: true },

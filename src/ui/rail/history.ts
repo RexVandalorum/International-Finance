@@ -1,4 +1,5 @@
 import type { Biography } from './biographies';
+import { BRITISH_FIGURES, BRITISH_RAIL_HISTORIES } from './historyBritain';
 
 // The History pages: lives of railroad men who do not sit across the table in
 // the game, and short histories of the great roads, each with its route drawn
@@ -13,7 +14,7 @@ export interface Figure extends Biography {
   role: string;
 }
 
-export const FIGURES: Figure[] = [
+const AMERICAN_FIGURES: Figure[] = [
   {
     id: 'morgan', name: 'J. Pierpont Morgan', role: 'Banker and reorganiser',
     born: '17 April 1837, Hartford, Connecticut', died: '31 March 1913, Rome',
@@ -132,6 +133,8 @@ export interface RailHistory {
   paragraphs: string[];
   milestones: [string, string][];
   eras: RailEra[];
+  /** The scenario it belongs to; left out, the 1865 game. */
+  scenario?: string;
 }
 
 const chain = (...ids: string[]): [string, string][] => ids.slice(1).map((id, i) => [ids[i]!, id]);
@@ -157,7 +160,7 @@ const ERIE_1851 = chain('new-york', 'binghamton', 'elmira', 'hornellsville', 'du
 const ERIE_1865 = [...ERIE_1851, ...chain('hornellsville', 'buffalo'), ...chain('elmira', 'rochester')];
 const ERIE_1883 = [...ERIE_1865, ...chain('hornellsville', 'meadville', 'youngstown', 'akron', 'mansfield', 'dayton', 'cincinnati'), ...chain('mansfield', 'lima', 'chicago'), ...chain('youngstown', 'cleveland'), ...chain('binghamton', 'scranton')];
 
-export const RAIL_HISTORIES: RailHistory[] = [
+const AMERICAN_HISTORIES: RailHistory[] = [
   {
     id: 'nyc', name: 'New York Central', began: '1826, as the Mohawk and Hudson; consolidated 1853',
     people: ['Erastus Corning', 'Dean Richmond', 'Cornelius Vanderbilt', 'William H. Vanderbilt', 'Chauncey Depew'],
@@ -302,3 +305,9 @@ export const RAIL_HISTORIES: RailHistory[] = [
     ],
   },
 ];
+
+export const FIGURES: Figure[] = [...AMERICAN_FIGURES, ...BRITISH_FIGURES];
+export const RAIL_HISTORIES: RailHistory[] = [...AMERICAN_HISTORIES, ...BRITISH_RAIL_HISTORIES];
+
+/** Whether a figure or history belongs to this scenario. */
+export const ofScenario = (x: { scenario?: string }, scenarioId: string) => (x.scenario ?? 'trunk-lines-1865') === scenarioId;

@@ -3,6 +3,7 @@ import { exchangeOf, instrument, quote } from '../../sim/rail/exchange';
 import { MAX_ORDERS, ORDER_LABEL, orderAssetName, orderPrice, orderProblem, type OrderMarket, type OrderType, type StandingOrder } from '../../sim/rail/orders';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { Help } from './Icons';
+import { cur } from '../../sim/rail/money';
 
 // Orders left on the book, to be filled when the price comes to them: a
 // form under each expanded name on the Exchange and the railroad list, and
@@ -46,7 +47,7 @@ export function OrderForm({ game, act, market, asset }: { game: RailGameState; a
   };
   const problem = orderProblem(game, order);
   const unit = market === 'rail' ? 'shares' : 'lots';
-  const fmt = (n: number) => (market === 'rail' ? `$${n.toFixed(2)}` : quote(instrument(asset)!, n));
+  const fmt = (n: number) => (market === 'rail' ? `${cur()}${n.toFixed(2)}` : quote(instrument(asset)!, n));
   const name = orderAssetName(game, { market, asset });
   const held = market === 'rail' ? game.holdings[asset] ?? 0 : exchangeOf(game).held[asset] ?? 0;
   const words = `${side === 'buy' ? 'Buy' : 'Sell'} ${Math.floor(qty).toLocaleString('en-US')} ${unit} of ${name}`
@@ -112,7 +113,7 @@ function OrderTable({ game, act, orders }: { game: RailGameState; act: (a: RailA
 }
 
 function OrderRow({ game, o, act }: { game: RailGameState; o: StandingOrder; act: (a: RailAction) => void }) {
-  const fmt = (n: number) => (o.market === 'rail' ? `$${n.toFixed(2)}` : quote(instrument(o.asset)!, n));
+  const fmt = (n: number) => (o.market === 'rail' ? `${cur()}${n.toFixed(2)}` : quote(instrument(o.asset)!, n));
   const now = orderPrice(game, o);
   const terms = o.type === 'limit' ? `limit ${fmt(o.limit!)}`
     : o.type === 'stop' ? `stop ${fmt(o.stop!)}`

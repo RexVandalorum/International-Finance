@@ -1,4 +1,6 @@
 import { difficultyOf } from './difficulty';
+import { cur } from './money';
+import { eraOf, isMania } from './era';
 import type { RailGameState } from './railGame';
 import { standingBond, standingCharter, standingFade, standingLobby, standingLoyalty } from './personal';
 import { bondBackground, lobbyBackground, runningBackground } from './backgrounds';
@@ -26,7 +28,7 @@ export const TRAITS: Record<TraitId, Trait> = {
   politician: { id: 'politician', label: 'Friend of the legislature', good: 'Your lobbyist moves half again as many votes, and your charters start with friends.', bad: 'The reform papers watch you: notoriety fades half as fast.' },
   upright: { id: 'upright', label: 'Upright', good: 'Notoriety fades twice as fast, and shareholders trust you at meetings.', bad: 'Dirty work sits badly: the back room raises half again as much notoriety.' },
   banker: { id: 'banker', label: 'Friend of the bankers', good: 'Your roads sell bonds half a point cheaper.', bad: 'Your bankers know your affairs: a bad name costs you twice as much in the bond market.' },
-  showman: { id: 'showman', label: 'Showman', good: 'The public loves a show: its votes lean your way at annual meetings.', bad: 'Champagne, the opera and the theatre cost you $2,000 a month.' },
+  showman: { id: 'showman', label: 'Showman', good: 'The public loves a show: its votes lean your way at annual meetings.', get bad() { return `Champagne, the opera and the theatre cost you ${cur()}${isMania(eraOf()) ? '500' : '2,000'} a month.`; } },
 };
 
 export const TRAIT_IDS = Object.keys(TRAITS) as TraitId[];
@@ -45,6 +47,14 @@ export const BARON_TRAITS: Record<string, TraitId[]> = {
   gould: ['speculator', 'ruthless'],
   fisk: ['showman', 'speculator'],
   scott: ['politician', 'builder'],
+  hudson: ['showman', 'speculator'],
+  glyn: ['banker', 'upright'],
+  moss: ['pennyPincher', 'banker'],
+  russell: ['politician', 'builder'],
+  chaplin: ['pennyPincher', 'politician'],
+  pease: ['upright', 'pennyPincher'],
+  peto: ['builder', 'politician'],
+  denison: ['politician', 'ruthless'],
   'wh-vanderbilt': ['pennyPincher', 'banker'],
 };
 
@@ -79,4 +89,4 @@ export const premiumTrait = (s: RailGameState) => (hasTrait(s, 'banker') ? 2 : 1
 /** Share of the price you put up when buying on margin. */
 export const marginDownTrait = (s: RailGameState) => (hasTrait(s, 'speculator') ? 0.1 : 0.2);
 /** Monthly cost of your amusements. */
-export const showmanCost = (s: RailGameState) => (hasTrait(s, 'showman') ? 2_000 : 0);
+export const showmanCost = (s: RailGameState) => (hasTrait(s, 'showman') ? (isMania(s.scenarioId) ? 500 : 2_000) : 0);

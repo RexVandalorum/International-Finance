@@ -15,6 +15,7 @@ import { formatDollars, formatPct } from '../format';
 import { MixPicker, RoadBooks, wholeMix } from './MergerMix';
 import { RailMap } from './RailMap';
 import { SpinOff } from './SpinOff';
+import { cur } from '../../sim/rail/money';
 
 const chanceWord = (p: number) => (p >= 1 ? 'Certain to carry' : p >= 0.6 ? 'Likely to carry' : p >= 0.35 ? 'An even chance' : p > 0.1 ? 'Unlikely to carry' : 'Almost no chance');
 
@@ -50,7 +51,7 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
     retireDebt: (() => { const o = retireOffer(c); return o ? `${formatDollars(o.amount)} of the ${(o.rate * 100).toFixed(1)}% bonds, saving ${formatDollars(o.amount * o.rate)} a year.` : ''; })(),
     repudiate: c.bonds >= 10_000 ? `${formatDollars(c.bonds / 2)} struck off, ${formatDollars(c.bondInterest / 2)} a year saved.` : '',
     dividend: specialDividend(c) >= 5_000 ? `${formatDollars(specialDividend(c))} in all, ${formatDollars(specialDividend(c) * mine)} of it to you.` : '',
-    split: c.price >= SPLIT_PRICE ? `${(c.shares * 2).toLocaleString('en-US')} shares at about $${(c.price / 2).toFixed(2)}${(game.holdings[railroad] ?? 0) > 0 ? `, ${((game.holdings[railroad] ?? 0) * 2).toLocaleString('en-US')} of them yours` : ''}.` : `The shares sell at $${c.price.toFixed(2)} now.`,
+    split: c.price >= SPLIT_PRICE ? `${(c.shares * 2).toLocaleString('en-US')} shares at about ${cur()}${(c.price / 2).toFixed(2)}${(game.holdings[railroad] ?? 0) > 0 ? `, ${((game.holdings[railroad] ?? 0) * 2).toLocaleString('en-US')} of them yours` : ''}.` : `The shares sell at ${cur()}${c.price.toFixed(2)} now.`,
     merge: '',
   };
   return (
@@ -123,7 +124,7 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
                           {onSelect && <p className="small"><button className="link road-link" onClick={() => onSelect({ kind: 'railroad', id: target })}>Open the {network.railroads.get(target)?.short}'s window</button></p>}
                         </details>
                       )}
-                      {terms && <p className="small">The price is <strong>{formatDollars(terms.price)}</strong>, ${terms.perShare.toFixed(2)} for each of their {game.companies[target]!.shares.toLocaleString('en-US')} shares.</p>}
+                      {terms && <p className="small">The price is <strong>{formatDollars(terms.price)}</strong>, {cur()}{terms.perShare.toFixed(2)} for each of their {game.companies[target]!.shares.toLocaleString('en-US')} shares.</p>}
                       {terms && <MixPicker mix={mix} setMix={setMix} terms={terms} buyerShort={rr.short} treasury={c.treasury} />}
                       {c.controller === PLAYER && target && <NamePicker game={game} buyer={railroad} target={target} keep={rr.name} name={newName} setName={setNewName} />}
                       {terms && <p className="quiet small">{terms.toYou > 0 ? `${formatDollars(terms.toYou)} in money would come to you for your own shares. ` : ''}You would hold {formatPct(terms.yourStakeAfter, 0)} of the joined road. Their board: {chanceWord(mergerChance(game, railroad, target, mix)).toLowerCase()}.</p>}

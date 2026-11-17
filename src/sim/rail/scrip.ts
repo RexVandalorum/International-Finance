@@ -1,5 +1,6 @@
 import { PLAYER } from './control';
 import { earningsPerShare, fairPrice, worldOf, type RailGameState, type RailNews } from './railGame';
+import { cur } from './money';
 
 // Boards did not let a hundred-dollar share earn forty dollars. A dividend
 // much over ten per cent was taken for proof of extortion, and brought the
@@ -61,7 +62,7 @@ export function scripHalf(state: RailGameState, news: RailNews[]): void {
     if (c.controller === PLAYER) {
       if (c.dividend > DIVIDEND_CAP) {
         state.notoriety = Math.min(100, state.notoriety + DIVIDEND_HEAT);
-        if (state.month === 12) news.push({ kind: 'politics', railroad: id, text: `Your ${rr.short} pays $${c.dividend.toFixed(2)} a share, more than ten per cent on its stock. The farmers' papers print the figure beside its freight rates and ask the legislature what it means to do. A stock split or a smaller payout would quiet them.` });
+        if (state.month === 12) news.push({ kind: 'politics', railroad: id, text: `Your ${rr.short} pays ${cur()}${c.dividend.toFixed(2)} a share, more than ten per cent on its stock. The farmers' papers print the figure beside its freight rates and ask the legislature what it means to do. A stock split or a smaller payout would quiet them.` });
       }
       continue;
     }
@@ -70,6 +71,6 @@ export function scripHalf(state: RailGameState, news: RailNews[]): void {
     const yours = state.holdings[id] ?? 0;
     stockDividend(state, id, ratio);
     const pct = Math.round((ratio - 1) * 100);
-    news.push({ kind: 'finance', railroad: id, text: `The ${rr.name} declares a stock dividend of ${pct}%, capitalising its earnings: ${c.shares.toLocaleString('en-US')} shares now stand where there were fewer, quoted at $${c.price.toFixed(2)}.${yours > 0 ? ` Your ${yours.toLocaleString('en-US')} shares become ${(state.holdings[id] ?? 0).toLocaleString('en-US')}.` : ''}` });
+    news.push({ kind: 'finance', railroad: id, text: `The ${rr.name} declares a stock dividend of ${pct}%, capitalising its earnings: ${c.shares.toLocaleString('en-US')} shares now stand where there were fewer, quoted at ${cur()}${c.price.toFixed(2)}.${yours > 0 ? ` Your ${yours.toLocaleString('en-US')} shares become ${(state.holdings[id] ?? 0).toLocaleString('en-US')}.` : ''}` });
   }
 }

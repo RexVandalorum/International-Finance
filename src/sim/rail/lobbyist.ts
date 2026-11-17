@@ -5,15 +5,17 @@ import { BILLS, type BillId } from './federal';
 import { offence } from './legal';
 import { bringOff, GAIN_ORDER, GAINS, gainApplies, hasGain, NEIGHBORS, playerStates, type GainKind } from './lobbying';
 import { CONGRESS, LEGISLATURES } from './politics';
+import { isMania, onEra, refill } from './era';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { lobbyTrait } from './traits';
+import { cur } from './money';
 
 // The lobbyist. You hire a man, pay his salary, and give him a monthly
 // budget to spend on the legislatures and Congress you choose. The more he
 // spends in a place, and the better his friends there, the more he gets
 // done on his own. Special projects are errands you pay for on top.
 
-export type LobbyistId = 'ward' | 'weed' | 'hanley' | 'beckwith' | 'pruitt' | 'doyle';
+export type LobbyistId = 'ward' | 'weed' | 'hanley' | 'beckwith' | 'pruitt' | 'doyle' | 'dyson' | 'hooper' | 'macrae' | 'lloyd' | 'quill' | 'tapper';
 
 export interface Lobbyist {
   id: LobbyistId;
@@ -37,7 +39,7 @@ export interface Lobbyist {
   exposure: number;
 }
 
-export const LOBBYISTS: Record<LobbyistId, Lobbyist> = {
+export const LOBBYISTS = ({
   ward: {
     id: 'ward', name: 'Sam Ward', title: 'The King of the Lobby',
     blurb: 'Gourmet, poet and the best-loved host in Washington. Congressmen come for the terrapin and stay for the arguments.',
@@ -68,9 +70,47 @@ export const LOBBYISTS: Record<LobbyistId, Lobbyist> = {
     blurb: 'Cheap, willing and not particular. He gets things done, and sometimes gets caught doing them.',
     salary: 500, agents: 3, network: [], reach: 0.8, congress: 0.5, fixer: 0.95, exposure: 1.8,
   },
+} as Partial<Record<LobbyistId, Lobbyist>>) as Record<LobbyistId, Lobbyist>;
+
+const AMERICAN_LOBBYISTS = { ...LOBBYISTS };
+
+/** The parliamentary agents and the club men of Westminster. Invented, though the trade was real. */
+const BRITISH_LOBBYISTS: Partial<Record<LobbyistId, Lobbyist>> = {
+  dyson: {
+    id: 'dyson', name: 'Mr. Thomas Dyson', title: 'The parliamentary agent',
+    blurb: 'A solicitor of Great George Street who has carried two hundred private bills through committee. He knows every clerk, every standing order and every member\'s price in claret.',
+    salary: 600, agents: 9, network: ['Parliament', 'England'], reach: 1.1, congress: 1.5, fixer: 1.1, exposure: 0.8,
+  },
+  hooper: {
+    id: 'hooper', name: 'Captain Hooper', title: 'The club man',
+    blurb: 'Half-pay, and a member of the Carlton, the Reform and Crockford\'s. He can put a word in any ear at Westminster over a rubber of whist.',
+    salary: 500, agents: 6, network: ['Parliament'], reach: 0.9, congress: 1.4, fixer: 1, exposure: 1,
+  },
+  macrae: {
+    id: 'macrae', name: 'Mr. Alexander Macrae, W.S.', title: 'The Edinburgh agent',
+    blurb: 'A Writer to the Signet who acts for half the Scottish schemes. The Scottish members dine with him when they are in town.',
+    salary: 300, agents: 5, network: ['Scotland'], reach: 1.3, congress: 0.8, fixer: 1, exposure: 0.9,
+  },
+  lloyd: {
+    id: 'lloyd', name: 'Mr. Owen Lloyd', title: 'The Welsh border man',
+    blurb: 'Agent to three ironmasters and two marquesses. He knows the Welsh members and the Shropshire squires.',
+    salary: 300, agents: 4, network: ['Wales', 'England'], reach: 1.1, congress: 0.7, fixer: 1, exposure: 1,
+  },
+  quill: {
+    id: 'quill', name: 'Mr. Septimus Quill', title: 'The honest agent',
+    blurb: 'Once a clerk of the House. He persuades rather than pays, with evidence and engineers\' plans, which is slower but safe.',
+    salary: 450, agents: 4, network: ['Parliament'], reach: 0.8, congress: 1.2, fixer: 0.75, exposure: 0.35,
+  },
+  tapper: {
+    id: 'tapper', name: 'Mr. Tapper', title: 'A touter',
+    blurb: 'Cheap, willing and not particular. He haunts the lobby and the committee corridors, and sometimes gets caught doing it.',
+    salary: 120, agents: 3, network: [], reach: 0.8, congress: 0.5, fixer: 0.95, exposure: 1.8,
+  },
 };
 
 export const LOBBYIST_ORDER = Object.keys(LOBBYISTS) as LobbyistId[];
+const AMERICAN_ORDER = [...LOBBYIST_ORDER];
+const BRITISH_ORDER = Object.keys(BRITISH_LOBBYISTS) as LobbyistId[];
 
 export type BudgetTier = 'none' | 'modest' | 'generous' | 'lavish' | 'extraordinary';
 
@@ -95,6 +135,20 @@ export const PRESETS: Record<LobbyPreset, { label: string; blurb: string }> = {
 };
 
 export const PRESET_ORDER = Object.keys(PRESETS) as LobbyPreset[];
+
+const AMERICAN_PRESETS = { ...PRESETS };
+const BRITISH_PRESETS: typeof PRESETS = {
+  chartered: { label: 'Where your lines run', blurb: 'the committees for the countries your lines run in' },
+  pending: { label: 'Bills before Parliament', blurb: 'every committee with a railway bill before it, yours or a rival\'s' },
+  expansion: { label: 'Expansion opportunities', blurb: 'the countries next door to yours' },
+  congress: { label: 'Parliament', blurb: 'the public bills before the House' },
+};
+
+onEra((id) => {
+  refill(LOBBYISTS, (isMania(id) ? BRITISH_LOBBYISTS : AMERICAN_LOBBYISTS) as Record<LobbyistId, Lobbyist>);
+  refill(LOBBYIST_ORDER, isMania(id) ? BRITISH_ORDER : AMERICAN_ORDER);
+  refill(PRESETS, isMania(id) ? BRITISH_PRESETS : AMERICAN_PRESETS);
+});
 
 export function hired(state: RailGameState): Lobbyist | undefined {
   return state.lobbyHire ? LOBBYISTS[state.lobbyHire] : undefined;
@@ -203,7 +257,7 @@ function lobbyWork(state: RailGameState, l: Lobbyist, rng: Rng, news: RailNews[]
     const leg = state.legislatures?.[caught];
     if (leg) leg.mood = Math.max(-1, leg.mood - 0.15);
     if (inf[caught]) inf[caught] = inf[caught]! * 0.5;
-    news.push({ kind: 'scandal', text: `A clerk ${caught === CONGRESS ? 'on Capitol Hill' : `in the ${caught} capitol`} talks: ${l.name} has been paying members' hotel bills on your account. Some of his friends there go quiet.` });
+    news.push({ kind: 'scandal', text: `A clerk ${caught === CONGRESS ? (CONGRESS === 'Parliament' ? 'in the Committee Office at Westminster' : 'on Capitol Hill') : CONGRESS === 'Parliament' ? `of the ${caught} committees` : `in the ${caught} capitol`} talks: ${l.name} has been paying members' hotel bills on your account. Some of his friends there go quiet.` });
     offence(state, rng, news, { states: caught === CONGRESS ? [] : [caught], severity: 0.2, cause: 'corrupting the legislature' });
   }
 }
@@ -242,6 +296,26 @@ export const PROJECTS: Record<ProjectKind, ProjectSpec> = {
 };
 
 export const PROJECT_ORDER = Object.keys(PROJECTS) as ProjectKind[];
+
+// The same errands as Westminster and the country towns knew them.
+const AMERICAN_PROJECTS = { ...PROJECTS };
+const BRITISH_WORDS: Partial<Record<ProjectKind, { label: string; blurb: string }>> = {
+  passCharter: { label: 'Push your bill through committee', blurb: 'He sees enough members of the committee to have your bill reported.' },
+  blockCharter: { label: 'Oppose a rival bill', blurb: 'He briefs counsel, packs the committee and has the rival bill thrown out.' },
+  buyJudges: { label: 'Square the magistrates', blurb: 'For two years warrants are hard to swear out against you there, and suits go your way.' },
+  stallGranger: { label: 'Bury the rates bill', blurb: 'The bill to cut your fares and rates stays in committee for a year.' },
+  repealGranger: { label: 'Repeal the rates act', blurb: 'Parliament repeals the rates act. It takes a great many votes.' },
+  dropWarrant: { label: 'Have the prosecution dropped', blurb: 'The warrant against you there is quietly withdrawn. Contempt of court is beyond him.' },
+  aidBonds: { label: 'Win over the landowners', blurb: 'For a year and a half the landowners on your new lines there take shares for their land, and the towns subscribe more.' },
+  rightOfWay: { label: 'Ease the land clauses', blurb: 'For two years the land for new lines into or out of the country costs 8% less.' },
+  taxRelief: { label: 'Lower the parish rates', blurb: 'A year of relief from the poor-rate on every mile of your track there.' },
+  smearRival: { label: 'Plant stories against your rivals', blurb: 'The papers turn on your rivals: their bills there lose ground for a year.' },
+  buyVotes: { label: 'Buy votes on a bill', blurb: 'He buys members to swing a bill before Parliament your way.' },
+};
+onEra((id) => {
+  const words = isMania(id) ? BRITISH_WORDS : {};
+  for (const k of PROJECT_ORDER) PROJECTS[k] = { ...AMERICAN_PROJECTS[k], ...(words[k] ?? {}) };
+});
 
 export interface ProjectOrder {
   kind: ProjectKind;
@@ -328,7 +402,7 @@ export function projectProblem(state: RailGameState, o: ProjectOrder): string | 
       if (o.side !== 1 && o.side !== -1) return 'Choose a side.';
       break;
   }
-  if (state.cash < projectCost(o)) return `It takes $${projectCost(o).toLocaleString('en-US')}.`;
+  if (state.cash < projectCost(o)) return `It takes ${cur()}${projectCost(o).toLocaleString('en-US')}.`;
   return null;
 }
 
@@ -429,7 +503,7 @@ function runProjects(state: RailGameState, rng: Rng, news: RailNews[]): void {
     if (!ok && failed) news.push({ kind: 'politics', text: failed });
     if (rng.chance(legalChance(state, spec.exposure * (hired(state)?.exposure ?? 1)))) {
       state.notoriety = Math.min(100, state.notoriety + spec.notoriety);
-      news.push({ kind: 'scandal', text: `The papers have it: you paid ${who} to ${spec.label.toLowerCase()} ${o.state === CONGRESS ? 'in Washington' : `in ${o.state}`}.` });
+      news.push({ kind: 'scandal', text: `The papers have it: you paid ${who} to ${spec.label.toLowerCase()} ${o.state === CONGRESS ? (CONGRESS === 'Parliament' ? 'at Westminster' : 'in Washington') : `in ${o.state}`}.` });
       offence(state, rng, news, { states: o.state === CONGRESS ? [] : [o.state], severity: o.kind === 'buyJudges' ? 0.5 : 0.35, cause: o.kind === 'buyJudges' ? 'corrupting the courts' : o.state === CONGRESS ? 'bribing Congress' : 'corrupting the legislature' });
       if (o.kind === 'buyJudges' && state.judges?.[o.state]) delete state.judges[o.state];
     }

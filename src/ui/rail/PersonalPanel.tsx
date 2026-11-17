@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isMania } from '../../sim/rail/era';
 import { Help } from './Icons';
 import { collateral, LOAN_CALL, LOAN_STEP, loanLimit, loanProblem, loanRate, loanRoom, personalLoan } from '../../sim/rail/loans';
 import {
@@ -87,7 +88,7 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
 
       <section className="panel">
         <h2>Home<Help topic="home" /></h2>
-        <p className="small">You live in {homeCity?.name}. {homeCity?.state === 'District of Columbia' ? 'Congress sits at your door, though no state legislature counts you as its own.' : `The ${homeCity?.state} legislature is a little kinder to a magnate who lives in the state.`}</p>
+        <p className="small">You live in {homeCity?.name}. {homeCity?.state === 'District of Columbia' ? 'Congress sits at your door, though no state legislature counts you as its own.' : isMania(game.scenarioId) ? `The committees on ${homeCity?.state === 'England' ? 'English' : homeCity?.state === 'Wales' ? 'Welsh' : 'Scottish'} bills are a little kinder to a man who lives there.` : `The ${homeCity?.state} legislature is a little kinder to a magnate who lives in the state.`}</p>
         <label className="desk-row">
           <span>Move to</span>
           <select value={p.home} onChange={(e) => act({ type: 'moveHome', city: e.target.value })} disabled={game.cash < MOVE_COST}>
@@ -140,7 +141,7 @@ function FleeDesk({ game, act }: { game: RailGameState; act: (a: RailAction) => 
     <section className="panel flee-desk">
       <h2>Flee the Country</h2>
       <p className="small">
-        Take the night steamer for Havana and a ship for Spain, as Boss Tweed did. It ends the game: no court can jail you, and your career is summed up with the fortune you take with you.
+        {isMania(game.scenarioId) ? 'Take the night mail to Dover and the packet for Boulogne, where English debtors live cheaply and no writ can follow.' : 'Take the night steamer for Havana and a ship for Spain, as Boss Tweed did.'} It ends the game: no court can jail you, and your career is summed up with the fortune you take with you.
         {' '}You would leave behind your houses and possessions{left > 0 ? `, worth about ${formatDollars(left)}` : ''}, and passage and a hurried sale would cost about {formatDollars(cost)}.
       </p>
       {trouble > 0 && <p className="small"><strong>{trouble} warrant{trouble === 1 ? '' : 's'} or judgment{trouble === 1 ? '' : 's'}</strong> stand against you.</p>}

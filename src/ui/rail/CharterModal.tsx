@@ -1,9 +1,10 @@
+import { cur } from '../../sim/rail/money';
 import { useMemo, useState } from 'react';
 import { RESERVE_CHOICES, reservedShares } from '../../sim/rail/treasuryStock';
 import { createPortal } from 'react-dom';
 import { CHARTER_COST, CHARTER_MONTHS, DEFAULT_SPEC, specProblem, survey, surveyProblem, type BuildSpec } from '../../sim/rail/building';
 import { chartersNeeded } from '../../sim/rail/charters';
-import { LEGISLATURES } from '../../sim/rail/politics';
+import { CONGRESS, LEGISLATURES } from '../../sim/rail/politics';
 import {
   bankOffers, foundingProblem, PAR, PUBLIC_SUBSCRIPTION_MAX, railStep, subscriptionProceeds, worldOf, type RailAction, type RailGameState,
 } from '../../sim/rail/railGame';
@@ -94,7 +95,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
           </label>
           <label className="desk-row"><span>Chartered in</span>
             <select value={home} onChange={(e) => setHome(e.target.value)}>
-              {Object.keys(LEGISLATURES).filter((st) => st !== 'Congress').map((st) => <option key={st} value={st}>{st}</option>)}
+              {Object.keys(LEGISLATURES).filter((st) => st !== CONGRESS).map((st) => <option key={st} value={st}>{st}</option>)}
             </select>
           </label>
         </fieldset>
@@ -112,7 +113,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
             </select>
           </label>
           <p className="small quiet">
-            Shares go at par, ${PAR}. The brokers keep 5% of the public's money{game.notoriety > 0 ? ', and a promoter with your name gets less again' : ''}.
+            Shares go at par, {cur()}{PAR}. The brokers keep 5% of the public's money{game.notoriety > 0 ? ', and a promoter with your name gets less again' : ''}.
             {' '}You would own <strong>{formatPct(ownShare, 0)}</strong> of {(mine + publicShares).toLocaleString('en-US')} shares.
             {ownShare < 0.5 ? <span className="down"> Under half: a rival who buys up the public's shares could take the road at its annual meeting.</span> : ''}
           </p>

@@ -1,5 +1,6 @@
 import { routeMiles } from './network';
 import { CONGRESS } from './politics';
+import { isMania, onEra, refill } from './era';
 import { worldOf, type RailGameState } from './railGame';
 
 // What a railroad man would know of each state before he sent a lobbyist
@@ -23,6 +24,8 @@ export interface StateFacts {
   lean: number;
   /** What the party opposed to the Republicans calls itself here. */
   opposition?: string;
+  /** The year of the first of the three censuses: 1860 when missing. */
+  census?: number;
 }
 
 export const STATE_FACTS: Record<string, StateFacts> = {
@@ -48,6 +51,26 @@ export const STATE_FACTS: Record<string, StateFacts> = {
   [CONGRESS]: { people: [31443, 38558, 50156], foreign: 14, towns: 26, trades: 'The whole country', lean: 0.1 },
 };
 
+const AMERICA = { ...STATE_FACTS };
+
+/** Great Britain at the censuses of 1841, 1851 and 1861. Born abroad counts the Irish-born. */
+const BRITAIN: Record<string, StateFacts> = {
+  England: { people: [14995, 16739, 18779], foreign: 3, towns: 50, trades: 'Cotton, wool, iron, coal, shipping, and the money of the City', lean: 0, census: 1841 },
+  Wales: { people: [1046, 1163, 1286], foreign: 2, towns: 20, trades: 'Iron, coal, slate, copper and hill farms', lean: 0, census: 1841 },
+  Scotland: { people: [2620, 2889, 3062], foreign: 5, towns: 35, trades: 'Cotton, iron, shipbuilding on the Clyde, linen and cattle', lean: 0, census: 1841 },
+  Parliament: { people: [18661, 20791, 23128], foreign: 3, towns: 45, trades: 'The whole of Great Britain', lean: 0, census: 1841 },
+};
+
+onEra((id) => refill(STATE_FACTS, isMania(id) ? BRITAIN : AMERICA));
+
+/** The government of the day, for Parliament and every committee of it. */
+function ministry(year: number): Control {
+  if (year >= 1852 + 11 / 12) return { party: 'Peelite and Whig, under Aberdeen and his successors', since: 1852, hold: 'narrow' };
+  if (year >= 1847.6) return { party: 'Whig, under Lord John Russell, re-elected', since: 1847, hold: 'narrow' };
+  if (year >= 1846.5) return { party: 'Whig, under Lord John Russell', since: 1846, hold: 'narrow' };
+  return { party: 'Conservative, under Sir Robert Peel', since: 1841, hold: 'safe' };
+}
+
 /** How the country at large voted in each legislature year, toward the Republicans. */
 const TIDE: Record<number, number> = { 1864: 0.15, 1866: 0.2, 1868: 0.1, 1870: 0, 1872: 0.1, 1874: -0.25, 1876: -0.1, 1878: -0.05, 1880: 0.05 };
 
@@ -56,7 +79,7 @@ export function peopleIn(name: string, year: number): number {
   const f = STATE_FACTS[name];
   if (!f) return 0;
   const [a, b, c] = f.people;
-  const t = (year - 1860) / 10;
+  const t = (year - (f.census ?? 1860)) / 10;
   const k = t <= 1 ? a + (b - a) * Math.max(0, t) : b + (c - b) * (t - 1);
   return Math.round(k) * 1000;
 }
@@ -95,6 +118,7 @@ function winner(state: RailGameState, name: string, election: number): { party: 
 export function partyControl(state: RailGameState, name: string): Control | null {
   if (!STATE_FACTS[name]) return null;
   const year = state.year;
+  if (STATE_FACTS[name]!.census === 1841) return ministry(year + (state.month - 1) / 12);
   if (name === CONGRESS) {
     if (year >= 1879) return { party: 'Democratic in both houses', since: 1879, hold: 'narrow' };
     if (year >= 1875) return { party: 'Democratic House, Republican Senate', since: 1875, hold: 'fair' };

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isMania } from '../../sim/rail/era';
 import { Help } from './Icons';
 import { nextElection } from '../../sim/rail/elections';
 import { BILL_ORDER, BILLS, federalProblem, MOVES, movePush, passed, type FederalMove } from '../../sim/rail/federal';
@@ -17,8 +18,10 @@ export function LegislaturesPanel({ game, onSelect }: { game: RailGameState; onS
   const coming = debates(game);
   return (
     <section className="panel legislatures" aria-labelledby="legislatures-title">
-      <h2 id="legislatures-title">The Legislatures<Help topic="legislatures" /></h2>
-      <p className="small"><strong>Next election: November {next.year}</strong>: legislatures and Congress{next.governor ? ', and governors' : ''}{next.president ? ', and the President' : ''}. Click a box for the state's people, its parties, its officials and what your money can do there.</p>
+      <h2 id="legislatures-title">{isMania(game.scenarioId) ? 'Parliament' : 'The Legislatures'}<Help topic="legislatures" /></h2>
+      {isMania(game.scenarioId)
+        ? <p className="small"><strong>Next general election: {next.year}</strong>. Click a box for the country's people, its members, the chairmen and what your money can do there.</p>
+        : <p className="small"><strong>Next election: November {next.year}</strong>: legislatures and Congress{next.governor ? ', and governors' : ''}{next.president ? ', and the President' : ''}. Click a box for the state's people, its parties, its officials and what your money can do there.</p>}
       <div className="state-cards">
         {names.map((name) => {
           const l = game.legislatures?.[name];
