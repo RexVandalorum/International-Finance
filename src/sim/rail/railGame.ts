@@ -59,7 +59,7 @@ import { orderRegauge, regaugeMonth, regaugeProblem, type Regauge } from './gaug
 import { brokerMonth, brokerWorth, BROKERS, closeBroker, deposit, depositProblem, hireBroker, hireBrokerProblem, setBrokerProblem, withdraw, withdrawProblem, type BrokerAccount, type BrokerId } from './broker';
 import { absorb, mergerProblem, type MergerMix, type MergerPayment } from './merger';
 import { promotersMonth } from './promoters';
-import { cancelOrder, lapseOrders, orderProblem, placeOrder, runOrders, type StandingOrder } from './orders';
+import { cancelOrder, lapseOrders, orderProblem, placeOrder, runOrders, trimSellOrders, type StandingOrder } from './orders';
 import { assetProblem, exchangeMonth, exchangeWeek, exchangeWorth, RAIL_WEEK_PULL, tradeAsset, type Exchange } from './exchange';
 import { cur, setCurrency } from './money';
 import { eraOf, isMania, setEra } from './era';
@@ -612,6 +612,8 @@ export type RailAction =
   /** Set one of an officer's levers to a number: see LEVER_VALUES. */
   | { type: 'setLever'; railroad: string; lever: Lever; value: number }
   | { type: 'charter'; railroad: string; from: string; to: string; spec?: BuildSpec; hold?: boolean }
+  /** One line through several cities, let as one contract: a project for each leg, built together, each state chartered once. */
+  | { type: 'charterRoute'; railroad: string; stops: string[]; spec?: BuildSpec; hold?: boolean }
   | { type: 'startProject'; project: string }
   | { type: 'organizeShell'; name: string }
   | { type: 'upgrade'; railroad: string; from: string; to: string; kind: Upgrade; markup?: string; contractor?: string; mix?: PayMix }
@@ -726,6 +728,22 @@ export function fairPrice(company: CompanyState, market: number): number {
 /** The par value of one share today: $100, halved by each two-for-one split. */
 export function parOf(company: CompanyState): number {
   return PAR / (company.split ?? 1);
+}
+
+/** Why a line through these cities, in order, can't be let as one contract, or null. Each leg must survey; the later legs start where the earlier end. */
+export function routeProblem(state: RailGameState, railroad: string, stops: string[]): string | null {
+  if (stops.length < 2) return 'Choose both ends.';
+  if (new Set(stops).size !== stops.length) return 'A city is picked twice.';
+  const { network } = worldOf(state);
+  const rr = network.railroads.get(railroad);
+  if (!rr) return 'No such road.';
+  const pending = [...state.projects];
+  for (let k = 1; k < stops.length; k++) {
+    const why = surveyProblem(network, rr, pending, stops[k - 1]!, stops[k]!);
+    if (why) return stops.length > 2 ? `${network.cities.get(stops[k - 1]!)?.name} to ${network.cities.get(stops[k]!)?.name}: ${why}` : why;
+    pending.push({ id: `leg${k}`, railroad, from: stops[k - 1]!, to: stops[k]!, miles: 0, cost: 0, spent: 0, stage: 'building', monthsLeft: 0 } as Project);
+  }
+  return null;
 }
 
 /** Track built and cash in hand, less debts, a share: for companies founded in the game. */
@@ -1507,6 +1525,13 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
 }
 
 export function railStep(state: RailGameState, action: RailAction): RailGameState {
+  const next = stepOnce(state, action);
+  // Whatever moved, a sell order is never left for more than you hold.
+  if (next !== state && next.orders?.some((o) => o.side === 'sell')) trimSellOrders(next, next.news);
+  return next;
+}
+
+function stepOnce(state: RailGameState, action: RailAction): RailGameState {
   if (state.finished && action.type !== 'playOn') return state;
   switch (action.type) {
     case 'buy': {
@@ -1694,6 +1719,24 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
         id: `p${next.nextId++}`, railroad: action.railroad, owner: PLAYER, from: action.from, to: action.to, miles: s.miles, cost: s.cost, spent: 0,
         stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, spec, ...(states.length ? { states } : {}), ...(action.hold ? { held: true } : {}),
       });
+      return next;
+    }
+    case 'charterRoute': {
+      if (routeProblem(state, action.railroad, action.stops)) return state;
+      let next = state;
+      const paid = new Set<string>();
+      for (let k = 1; k < action.stops.length; k++) {
+        const from = action.stops[k - 1]!;
+        const to = action.stops[k]!;
+        const states = chartersNeeded(next, action.railroad, from, to);
+        const after = railStep(next, { type: 'charter', railroad: action.railroad, from, to, spec: action.spec, hold: action.hold });
+        if (after === next) return state;
+        // A legislature charters the whole line once, however many legs cross its state.
+        const again = states.filter((st) => paid.has(st)).length;
+        for (const st of states) paid.add(st);
+        if (again > 0) after.companies[action.railroad]!.treasury += CHARTER_COST * again;
+        next = after;
+      }
       return next;
     }
     case 'startProject': {

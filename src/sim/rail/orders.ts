@@ -142,6 +142,25 @@ export function runOrders(state: RailGameState, news: RailNews[]): void {
     tradeAsset(state, o.asset, lots, news);
   }
   state.orders = keep;
+  trimSellOrders(state, news);
+}
+
+/**
+ * Sell orders follow what you hold: one for more than you have is cut down to it, and one for
+ * something you no longer hold at all is struck from the book. Mutates the state.
+ */
+export function trimSellOrders(state: RailGameState, news: RailNews[]): void {
+  if (!state.orders?.length) return;
+  const held = (o: StandingOrder) => (o.market === 'rail' ? state.holdings[o.asset] ?? 0 : exchangeOf(state).held[o.asset] ?? 0);
+  const gone: StandingOrder[] = [];
+  state.orders = state.orders.filter((o) => {
+    if (o.side !== 'sell') return true;
+    const h = Math.max(0, held(o));
+    if (h <= 0) { gone.push(o); return false; }
+    if (o.qty > h) o.qty = h;
+    return true;
+  });
+  if (gone.length) news.push({ kind: 'market', text: `You hold no more ${[...new Set(gone.map((o) => orderAssetName(state, o)))].join(' or ')}, so your broker strikes the sell ${gone.length === 1 ? 'order' : 'orders'} for it from the book.` });
 }
 
 /** At the month's close, orders good for the month only lapse. Mutates the state. */

@@ -9,13 +9,14 @@ import {
   DEFAULT_SPEC, MAX_STOCK_ISSUE, payMix, QUALITY, specProblem, STEEL_YEAR, steelPremium, stopLevel, STOCK_ISSUE_DISCOUNT,
   survey, surveyProblem, type BuildQuality, type BuildSpec, type Project,
 } from '../../sim/rail/building';
-import { ContractorPicker, PayMixPicker } from './ContractTerms';
+import { ContractorPicker, PayMixPicker, type ContractorQuote } from './ContractTerms';
 import type { Network } from '../../sim/rail/network';
 import { DARK_ARTS, darkArtProblem } from '../../sim/rail/darkArts';
 import { effectiveMood, moodWord } from '../../sim/rail/politics';
 import { shellActive } from '../../sim/rail/shell';
 import {
   bankOffers, buildingLeft, receivershipLimit, type RailAction, type RailGameState,
+  routeProblem,
 } from '../../sim/rail/railGame';
 import { charteredStates, chartersNeeded, charterSupport, MOVE_LABEL, moveCost, OFFICE_TITLE, officialProblem, officialsOf, supportWord, type OfficialMove } from '../../sim/rail/charters';
 import { formatDollars, formatPct } from '../format';
@@ -163,17 +164,32 @@ export function BuyIn({ game, railroad, act }: { game: RailGameState; railroad: 
 }
 
 /** Surveying, chartering and building new track. The two ends are picked on the map. */
-export function BuildDesk({ network, game, railroad, act, from, to, clear }: Props & { from: string; to: string; clear: () => void }) {
+export function BuildDesk({ network, game, railroad, act, from, to, via = [], clear }: Props & { from: string; to: string; via?: string[]; clear: () => void }) {
   const rr = network.railroads.get(railroad)!;
   const c = game.companies[railroad]!;
   const [spec, setSpec] = useState<BuildSpec>(DEFAULT_SPEC);
   const projects = game.projects.filter((p) => p.railroad === railroad);
-  const problem = (from || to ? surveyProblem(network, rr, game.projects, from, to) : null)
+  const stops = [from, ...via, to].filter(Boolean);
+  const problem = (from || to ? (stops.length < 2 ? surveyProblem(network, rr, game.projects, from, to) : routeProblem(game, railroad, stops)) : null)
     ?? specProblem(spec, game.year)
     ?? (payMix(spec).stock > 0 && c.shares === 0 ? 'The company has no shares to pay in.' : null);
-  const s = from && to && !problem ? survey(network, from, to, spec, game.year) : null;
+  // Each leg surveyed on its own; the contract is the sum of them, built at once.
+  const legs = from && to && !problem ? stops.slice(1).map((b, k) => survey(network, stops[k]!, b, spec, game.year)) : [];
+  const s = legs.length && legs.every(Boolean) ? {
+    ...legs[0]!,
+    miles: legs.reduce((t, l) => t + l!.miles, 0),
+    cost: legs.reduce((t, l) => t + l!.cost, 0),
+    months: Math.max(...legs.map((l) => l!.months)),
+    hilly: legs.some((l) => l!.hilly),
+    bridges: [...new Set(legs.flatMap((l) => l!.bridges))],
+  } : null;
+  // Each contractor's bid for the same line, for the boxes to compare.
+  const quote: ContractorQuote | undefined = s ? (id) => {
+    const each = stops.slice(1).map((b, k) => survey(network, stops[k]!, b, { ...spec, contractor: id, ...(id === 'shell' ? { markup: spec.markup ?? '5' } : {}) }, game.year));
+    return each.every(Boolean) ? { cost: each.reduce((t, l) => t + l!.cost, 0), months: Math.max(...each.map((l) => l!.months)) } : null;
+  } : undefined;
   const served = new Set(rr.segments.flatMap((seg) => [seg.from, seg.to]));
-  const needed = from && to ? chartersNeeded(game, railroad, from, to) : [];
+  const needed = from && to ? [...new Set(stops.slice(1).flatMap((b, k) => chartersNeeded(game, railroad, stops[k]!, b)))] : [];
   const chartered = [...charteredStates(game, railroad)].sort();
   const name = (id: string) => network.cities.get(id)!.name;
   const left = buildingLeft(game, railroad);
@@ -188,7 +204,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, clear }: Pro
             <li key={p.id}>
               <div className="project-head">
                 <span>{name(p.from)} to {name(p.to)}<span className="quiet">, {p.miles} miles</span></span>
-                <IconButton icon="halt" className="quiet-btn" label={p.stage === 'charter' ? 'Withdraw the charter' : 'Halt work'} tip={p.stage === 'charter' ? 'Withdraw the charter bill' : 'Halt work; track already laid stays, the rest is not built'} onClick={() => act({ type: 'halt', project: p.id })} />
+                <IconButton icon="halt" className="halt-btn" text={p.stage === 'charter' ? 'Withdraw' : 'Halt work'} label={p.stage === 'charter' ? 'Withdraw the charter' : 'Halt work'} tip={p.stage === 'charter' ? 'Withdraw the charter bill' : 'Halt work; track already laid stays, the rest is not built'} onClick={() => act({ type: 'halt', project: p.id })} />
               </div>
               <ProjectNote p={p} />
               {p.stage === 'charter' ? (
@@ -246,20 +262,25 @@ export function BuildDesk({ network, game, railroad, act, from, to, clear }: Pro
         <p className="small">
           {!from ? <>Click a city on the map to start the line{served.size > 0 ? ', one the road already reaches' : ''}.</>
             : !to ? <>From <strong>{name(from)}</strong>. Now click the city at the other end.</>
-            : <>From <strong>{name(from)}</strong> to <strong>{name(to)}</strong>.</>}
+            : <>From <strong>{name(from)}</strong>{via.map((v) => <span key={v}> by <strong>{name(v)}</strong></span>)} to <strong>{name(to)}</strong>. Click another city to carry the line on, or the last one to take it off.</>}
         </p>
         {from && <button className="link small" onClick={clear}>Clear</button>}
       </div>
-      <ContractForm spec={spec.contractor === 'shell' && !shellActive(game) ? DEFAULT_SPEC : spec} setSpec={setSpec} year={game.year} game={game} railroad={railroad} total={s?.cost ?? 0} />
+      <ContractForm spec={spec.contractor === 'shell' && !shellActive(game) ? DEFAULT_SPEC : spec} setSpec={setSpec} year={game.year} game={game} railroad={railroad} total={s?.cost ?? 0} quote={quote} />
       {problem && (from && to) && <p className="small down">{problem}</p>}
-      {s && s.towns.stops.length > 0 && <TownStops survey={s.towns} />}
-      {s && s.towns.stops.length === 0 && <p className="quiet small">No villages lie near enough to the route to stop at.</p>}
+      {s && legs.map((l, k) => l!.towns.stops.length > 0 && (
+        <div key={k}>
+          {legs.length > 1 && <p className="small route-leg"><strong>{name(stops[k]!)} to {name(stops[k + 1]!)}</strong>, {l!.miles} miles, {formatDollars(l!.cost)}</p>}
+          <TownStops survey={l!.towns} />
+        </div>
+      ))}
+      {s && legs.every((l) => l!.towns.stops.length === 0) && <p className="quiet small">No villages lie near enough to the route to stop at.</p>}
       {s && (
         <p className="small">
-          The surveyors make it <strong>{s.miles} miles</strong>{s.hilly ? ' through hill country' : ''}{s.bridges.length ? `, with a bridge over the ${s.bridges.join(' and the ')}` : ''}. {spec.contractor === 'shell' ? game.shell!.name : contractorById(spec.contractor).name} bid <strong>{formatDollars(s.cost)}</strong> and {s.months} months, at {Math.round(buildPace(spec))} miles a month.
+          The surveyors make it <strong>{s.miles} miles</strong>{s.hilly ? ' through hill country' : ''}{s.bridges.length ? `, with a bridge over the ${s.bridges.join(' and the ')}` : ''}. {spec.contractor === 'shell' ? game.shell!.name : contractorById(spec.contractor).name} bid <strong>{formatDollars(s.cost)}</strong> and {s.months} months, at {Math.round(buildPace(spec))} miles a month{legs.length > 1 ? `, with gangs on all ${legs.length} legs at once` : ''}.
         </p>
       )}
-      <button className="secondary" disabled={!s} onClick={() => { act({ type: 'charter', railroad, from, to, spec }); clear(); }}>
+      <button className="secondary" disabled={!s} onClick={() => { act(stops.length > 2 ? { type: 'charterRoute', railroad, stops, spec } : { type: 'charter', railroad, from, to, spec }); clear(); }}>
         {needed.length ? `Apply for a charter in ${needed.join(' and ')} (${formatDollars(CHARTER_COST * needed.length)})` : 'Start building'}
       </button>
       <p className="quiet small">
@@ -287,14 +308,14 @@ export function specSummary(spec: BuildSpec | undefined): string {
 }
 
 /** Contractor, payment and standard for a new line. */
-export function ContractForm({ spec, setSpec, year, game, railroad, total }: { spec: BuildSpec; setSpec: (s: BuildSpec) => void; year: number; game: RailGameState; railroad: string; total: number }) {
+export function ContractForm({ spec, setSpec, year, game, railroad, total, quote }: { spec: BuildSpec; setSpec: (s: BuildSpec) => void; year: number; game: RailGameState; railroad: string; total: number; quote?: ContractorQuote }) {
   const set = <K extends keyof BuildSpec>(key: K, v: BuildSpec[K]) => setSpec({ ...spec, [key]: v });
   const steel = year >= STEEL_YEAR;
   return (
     <fieldset className="contract">
       <legend>The contract</legend>
       <div className="span contract-who">
-        <ContractorPicker game={game} terms={spec} setTerms={(t) => setSpec({ ...spec, contractor: t.contractor, markup: t.markup })} />
+        <ContractorPicker game={game} terms={spec} quote={quote} setTerms={(t) => setSpec({ ...spec, contractor: t.contractor, markup: t.markup })} />
       </div>
       <PayMixPicker mix={payMix(spec)} setMix={(mix) => setSpec({ ...spec, payment: 'cash', mix })} total={total} game={game} railroad={railroad} />
       <label>Standard

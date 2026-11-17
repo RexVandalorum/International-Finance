@@ -139,6 +139,8 @@ export function RailApp() {
   const { network } = worldOf(game);
   const scenario = network.scenario;
   const [selection, setSelection] = useState<Selection>(null);
+  /** A road the share list should open out, when its window's Shares button sends you there. */
+  const [shareOpen, setShareOpen] = useState<{ id: string; at: number } | null>(null);
   // A drawer is always open beside the map; only on a phone can it be put away.
   const [drawer, setDrawer] = useState<Drawer | null>('gazette');
   // The panels' widths, dragged by their inner edges and kept in this browser.
@@ -421,7 +423,7 @@ export function RailApp() {
   }, []);
 
   const content: Record<Drawer, () => ReactNode> = {
-    railroads: () => <ShareList network={network} game={game} act={act} selection={selection} onSelect={select} onCover={onCover} />,
+    railroads: () => <ShareList network={network} game={game} act={act} selection={selection} onSelect={select} onCover={onCover} expand={shareOpen} />,
     construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} pick={pick} setPick={setPick} />,
     politics: () => <PoliticsDrawer network={network} game={game} act={act} onSelect={select} form={lobbyForm} setForm={setLobbyForm} picking={lobbyPicking} onPickMap={() => setLobbyPicking(!lobbyPicking)} />,
     markets: () => (
@@ -562,7 +564,7 @@ export function RailApp() {
           : <ResizeHandle side="left" width={drawerW} setWidth={fitDrawer} label="Drag to widen or narrow the drawer" reset={420} />)}
 
         <main className="map-stage">
-          <RailMap fill network={network} selection={selection} route={null} onSelect={onMapSelect} pick={picking ? { road, from: pick.tab === 'track' ? pick.from : pick.city, to: pick.tab === 'track' ? pick.to : '' } : undefined} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} midMonth={clock.day > 15} roads={mapRoads} terrainColor={terrainColor} resources={resources} />
+          <RailMap fill network={network} selection={selection} route={null} onSelect={onMapSelect} pick={picking ? { road, from: pick.tab === 'track' ? pick.from : pick.city, to: pick.tab === 'track' ? pick.to : '', via: pick.tab === 'track' ? pick.via ?? [] : [] } : undefined} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} midMonth={clock.day > 15} roads={mapRoads} terrainColor={terrainColor} resources={resources} />
           <div className="map-tools" role="toolbar" aria-label="Map controls" aria-orientation="vertical">
             <div className="tool-group" role="group" aria-label="Map view">
               <MapTool icon="control" on={mapMode === 'control'} label="Who controls" tip="Color each road by who controls it" onClick={() => setMapMode('control')} />
@@ -594,7 +596,7 @@ export function RailApp() {
             {selection?.kind === 'state' ? (
               <StateDetail network={network} game={game} name={selection.id} act={act} onSelect={select} controllers={controllers}
                 onProject={(f) => { setLobbyForm(f); setDrawer('politics'); }} />
-            ) : <RailDetail network={network} game={game} selection={selection} onSelect={select} act={act} goTo={(d, r, tab) => { if (d === 'construction') setPick({ ...NO_PICK, road: r, tab: tab ?? 'track' }); setDrawer(d); }} />}
+            ) : <RailDetail network={network} game={game} selection={selection} onSelect={select} act={act} goTo={(d, r, tab) => { if (d === 'construction') setPick({ ...NO_PICK, road: r, tab: tab ?? 'track' }); if (d === 'railroads') setShareOpen({ id: r, at: Date.now() }); setDrawer(d); }} />}
           </FloatWindow>
         )}
       </div>
@@ -649,14 +651,14 @@ function PoliticsDrawer({ network, game, act, onSelect, form, setForm, picking, 
 function MarketsDrawer({ game, act, onTopic, topic }: { game: RailGameState; act: (a: RailAction) => void; onTopic: (t: MarketTopic) => void; topic: MarketTopic | null }) {
   const iron = exchangeOf(game).history['pig-iron'] ?? [];
   const ironMove = iron.length > 1 ? iron[iron.length - 1]! / iron[iron.length - 2]! - 1 : 0;
-  const boxes: { id: MarketTopic; status: string }[] = [
-    { id: 'business', status: businessWord(game) },
-    { id: 'stocks', status: moodWord(game) },
-    { id: 'money', status: `${moneyWord(game)}, call at ${Math.round(callRate(game) * 100)}%` },
-    { id: 'agriculture', status: `Grain trade ${grainWord(game).toLowerCase()}` },
-    { id: 'metals', status: `Iron ${ironMove > 0.01 ? 'rising' : ironMove < -0.01 ? 'falling' : 'steady'}` },
-    { id: 'bonds', status: game.creditCrunch > 0 ? `Shut, about ${game.creditCrunch} more months` : 'Open' },
-    { id: 'navigation', status: navigationOpen(game) ? 'Boats running' : 'Closed by ice' },
+  const boxes: { id: MarketTopic; icon: IconName; status: string; full: string }[] = [
+    { id: 'business', icon: 'works', status: businessWord(game), full: businessWord(game) },
+    { id: 'stocks', icon: 'chart', status: moodWord(game), full: moodWord(game) },
+    { id: 'money', icon: 'pay', status: `${Math.round(callRate(game) * 100)}%`, full: `${moneyWord(game)}, call at ${Math.round(callRate(game) * 100)}%` },
+    { id: 'agriculture', icon: 'wheat', status: grainWord(game), full: `Grain trade ${grainWord(game).toLowerCase()}` },
+    { id: 'metals', icon: 'ingot', status: ironMove > 0.01 ? 'Rising' : ironMove < -0.01 ? 'Falling' : 'Steady', full: `Iron ${ironMove > 0.01 ? 'rising' : ironMove < -0.01 ? 'falling' : 'steady'}` },
+    { id: 'bonds', icon: 'bonds', status: game.creditCrunch > 0 ? 'Shut' : 'Open', full: game.creditCrunch > 0 ? `Shut, about ${game.creditCrunch} more months` : 'Open' },
+    { id: 'navigation', icon: 'boat', status: navigationOpen(game) ? 'Open' : 'Ice', full: navigationOpen(game) ? 'Boats running' : 'Closed by ice' },
   ];
   return (
     <>
@@ -664,8 +666,8 @@ function MarketsDrawer({ game, act, onTopic, topic }: { game: RailGameState; act
         <h2>Conditions<Help topic="conditions" /></h2>
         <div className="condition-boxes">
           {boxes.map((b) => (
-            <button key={b.id} className={`condition-box${topic === b.id ? ' active' : ''}`} aria-pressed={topic === b.id} onClick={() => onTopic(b.id)} data-tip={`Open ${TOPIC_LABEL[b.id].toLowerCase()} in its own window`}>
-              <span className="label">{TOPIC_LABEL[b.id]}</span>
+            <button key={b.id} className={`condition-box${topic === b.id ? ' active' : ''}`} aria-pressed={topic === b.id} aria-label={`${TOPIC_LABEL[b.id]}: ${b.full}`} onClick={() => onTopic(b.id)} data-tip={`${TOPIC_LABEL[b.id]}: ${b.full}. Click to open it in its own window.`}>
+              <Icon name={b.icon} />
               <strong>{b.status}</strong>
             </button>
           ))}

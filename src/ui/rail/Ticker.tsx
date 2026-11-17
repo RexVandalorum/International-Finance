@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { isMania } from '../../sim/rail/era';
-import { PLAYER } from '../../sim/rail/control';
+import { controllerName, PLAYER } from '../../sim/rail/control';
 import { callRate } from '../../sim/rail/margin';
 import { grainWord, moneyWord, PANIC_STRAIN, strain } from '../../sim/rail/cycle';
 import type { Network } from '../../sim/rail/network';
-import { navigationOpen, type RailGameState, type RailNews } from '../../sim/rail/railGame';
+import { MONTH_NAMES, navigationOpen, type RailGameState, type RailNews } from '../../sim/rail/railGame';
+import { formatDate } from '../format';
 import { urgentNews } from './Clock';
 import { arrived, NEWS_LABEL, sideOf } from './Gazette';
-import { RoadText } from './RoadText';
+import { roadsIn, RoadText } from './RoadText';
 import type { Selection } from './selection';
 
 // The tape across the top of the screen. One item at a time slides in from
@@ -103,6 +104,10 @@ interface Item {
   label: string;
   text: string;
   tone?: 'up' | 'down' | 'hot';
+  /** The news it came from, for the window a click opens. */
+  news?: RailNews;
+  /** Roads it quotes, for a line of prices. */
+  roads?: string[];
 }
 
 function quoteItems(game: RailGameState, network: Network, topics: TickerTopic[]): Item[] {
@@ -114,14 +119,14 @@ function quoteItems(game: RailGameState, network: Network, topics: TickerTopic[]
       const before = c.priceHistory.at(-2) ?? c.price;
       const move = c.price - before;
       const sign = Math.abs(move) < 0.0625 ? 'unch.' : `${move > 0 ? '+' : '−'}${eighths(Math.abs(move))}`;
-      return { move, text: `${network.railroads.get(id)!.short} ${eighths(c.price)} ${sign}` };
+      return { id, move, text: `${network.railroads.get(id)!.short} ${eighths(c.price)} ${sign}` };
     })
     .sort((a, b) => Math.abs(b.move) - Math.abs(a.move));
   const out: Item[] = [];
   for (let i = 0; i < rows.length && out.length < 6; i += 4) {
     const lot = rows.slice(i, i + 4);
     const net = lot.reduce((s, r) => s + r.move, 0);
-    out.push({ key: `q${i}`, label: 'The Stock Exchange', text: lot.map((r) => r.text).join('   ·   '), tone: net > 0.1 ? 'up' : net < -0.1 ? 'down' : undefined });
+    out.push({ key: `q${i}`, label: 'The Stock Exchange', text: lot.map((r) => r.text).join('   ·   '), tone: net > 0.1 ? 'up' : net < -0.1 ? 'down' : undefined, roads: lot.map((r) => r.id) });
   }
   return out;
 }
@@ -148,7 +153,7 @@ export function Ticker({ game, network, day, prefs, setPrefs, onSelect }: { game
     (game.finished ? game.news : arrived(game.news, day)).forEach((n, i) => {
       const topic = topicOf(n, game, network);
       if (!topic || !prefs.topics.includes(topic)) return;
-      out.push({ key: `n${turn}-${i}`, label: NEWS_LABEL[n.kind], text: n.text, tone: n.kind === 'scandal' || n.kind === 'event' ? 'hot' : undefined });
+      out.push({ key: `n${turn}-${i}`, label: NEWS_LABEL[n.kind], text: n.text, tone: n.kind === 'scandal' || n.kind === 'event' ? 'hot' : undefined, news: n });
     });
     return out;
   }, [game.news, day, prefs.topics, turn]);
@@ -182,13 +187,16 @@ export function Ticker({ game, network, day, prefs, setPrefs, onSelect }: { game
   }, [pass]);
 
   const [open, setOpen] = useState(false);
+  // The item clicked on, held still in its own window while the tape waits.
+  const [shown, setShown] = useState<Item | null>(null);
   const toggle = (t: TickerTopic, on: boolean) => setPrefs({ ...prefs, topics: on ? [...new Set([...prefs.topics, t])] : prefs.topics.filter((x) => x !== t) });
   return (
     <div className={`ticker${prefs.on ? '' : ' off'}`} role="region" aria-label="Ticker" style={{ ...(prefs.bg ? { '--ticker-bg': prefs.bg } : {}), ...(prefs.fg ? { '--ticker-fg': prefs.fg } : {}) } as CSSProperties}>
       <span className="ticker-cap" aria-hidden="true">The Tape</span>
       <div className="ticker-window" ref={win}>
         {prefs.on && now && (
-          <p key={pass} ref={item} className={`ticker-item${now.tone ? ` ${now.tone}` : ''}`} onAnimationEnd={next}
+          <p key={pass} ref={item} className={`ticker-item${now.tone ? ` ${now.tone}` : ''}${shown ? ' held' : ''}`} onAnimationEnd={next} data-tip="Click for more"
+            onClick={(e) => { if ((e.target as HTMLElement).closest('button, a')) return; setShown(shown?.key === now.key ? null : now); }}
             style={{ animationDuration: `${passSeconds(now.text)}s`, '--from': `${run.from}px`, '--over': `${-run.over}px`, '--out': `${-run.out}px` } as CSSProperties}>
             <span className="ticker-label">{now.label}</span>
             <span className="ticker-text"><RoadText text={now.text} network={network} onSelect={onSelect} /></span>
@@ -196,6 +204,7 @@ export function Ticker({ game, network, day, prefs, setPrefs, onSelect }: { game
         )}
         {prefs.on && !now && <p className="ticker-idle">Nothing over the wire.</p>}
       </div>
+      {shown && <TickerWindow item={shown} game={game} network={network} onSelect={onSelect} onClose={() => setShown(null)} />}
       <button type="button" className="ticker-gear" aria-expanded={open} aria-label="Choose what the ticker shows" data-tip="Choose what the tape shows" onClick={() => setOpen(!open)}>☰</button>
       {open && (
         <div className="ticker-pop" role="dialog" aria-label="Ticker options">
@@ -222,6 +231,59 @@ export function Ticker({ game, network, day, prefs, setPrefs, onSelect }: { game
           <button type="button" className="link small" onClick={() => setOpen(false)}>Done</button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** What a click on the tape opens: the whole item, when it came, and how things stand with each road it names. */
+function TickerWindow({ item, game, network, onSelect, onClose }: { item: Item; game: RailGameState; network: Network; onSelect?: (s: Selection) => void; onClose: () => void }) {
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [onClose]);
+  const n = item.news;
+  const roads = [...new Set(item.roads ?? (n?.railroad ? [n.railroad] : []).concat(roadsIn(item.text, network).map(([, , id]) => id)))]
+    .filter((id) => network.railroads.has(id) && game.companies[id]);
+  const when = n?.day ? `${n.day} ${MONTH_NAMES[game.month - 1]} ${game.year}` : formatDate(game.year, game.month);
+  const topic = n ? topicOf(n, game, network) : item.roads ? 'quotes' : 'market';
+  return (
+    <div className="news-window ticker-window-pop" role="dialog" aria-label={item.label}>
+      <div className="news-window-head">
+        <strong>{item.label}</strong>
+        <button type="button" className="link" aria-label="Close" onClick={onClose}>×</button>
+      </div>
+      <p className="quiet small">{when}{topic ? `, on the tape as ${TICKER_TOPICS.find((t) => t.id === topic)?.label.toLowerCase()}` : ''}</p>
+      <p className="small news-window-text"><RoadText text={item.text} network={network} onSelect={onSelect} /></p>
+      {roads.length > 0 && (
+        <table className="ticker-context small">
+          <tbody>
+            {roads.map((id) => {
+              const c = game.companies[id]!;
+              const rr = network.railroads.get(id)!;
+              const before = c.priceHistory.at(-2) ?? c.price;
+              const move = before > 0 ? c.price / before - 1 : 0;
+              const mine = game.holdings[id] ?? 0;
+              return (
+                <tr key={id}>
+                  <th scope="row">{onSelect ? <button type="button" className="link" onClick={() => onSelect({ kind: 'railroad', id })}>{rr.short}</button> : rr.short}</th>
+                  <td className="num">{eighths(c.price)} <span className={move > 0.005 ? 'up' : move < -0.005 ? 'down' : 'quiet'}>{Math.abs(move) < 0.005 ? 'unch.' : `${move > 0 ? '+' : '−'}${Math.round(Math.abs(move) * 1000) / 10}%`}</span></td>
+                  <td>{c.receivership > 0 ? 'in receivership' : `run by ${controllerName(network.scenario, c.controller)}`}</td>
+                  <td className="quiet">{mine > 0 ? `you hold ${mine.toLocaleString('en-US')}` : ''}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+      {!n && !item.roads && (
+        <ul className="plain small">
+          <li>Call money at {Math.round(callRate(game) * 100)}%, {game.creditCrunch > 0 ? `scarce, and the bond market shut about ${game.creditCrunch} more months` : moneyWord(game).toLowerCase()}.</li>
+          <li>Grain trade {grainWord(game).toLowerCase()}; {navigationOpen(game) ? 'boats running on the lakes and canal' : 'the canal and lakes closed by ice'}.</li>
+          {strain(game) >= PANIC_STRAIN && <li className="down">The Street is strained to breaking: a panic could come any week.</li>}
+        </ul>
+      )}
+      <p className="quiet small">The tape waits while this is open.</p>
     </div>
   );
 }

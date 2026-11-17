@@ -43,6 +43,10 @@ const PATHS: Record<string, ReactNode> = {
   terrain: <><path d="M1 13.5l4.5-8 3 5 2-3 4.5 6z" /><path d="M4.2 8l1.3-.8 1.3.8" strokeWidth="1" /></>,
   resources: <><path d="M2.5 13.5l7-7" strokeWidth="1.8" /><path d="M6.5 3.5c3-1.5 6-.5 7.5 2-2.5-1-4.5-.5-6 1z" /></>,
   legend: <><path d="M2.5 3.5h2v2h-2zM2.5 7h2v2h-2zM2.5 10.5h2v2h-2z" /><path d="M7 4.5h6.5M7 8h6.5M7 11.5h6.5" strokeWidth="1.2" /></>,
+  chart: <><path d="M2 2v12h12" /><path d="M4.5 10.5l3-3.5 2 2 4-5" /></>,
+  wheat: <><path d="M8 15V4" /><path d="M8 6c-2-.3-3-1.6-3-3.3C7 3 8 4.3 8 6zM8 6c2-.3 3-1.6 3-3.3C9 3 8 4.3 8 6zM8 9.5c-2-.3-3-1.6-3-3.3 2 .3 3 1.6 3 3.3zM8 9.5c2-.3 3-1.6 3-3.3-2 .3-3 1.6-3 3.3z" strokeWidth="1.2" /></>,
+  ingot: <><path d="M1.5 12.5l2.5-5h8l2.5 5z" /><path d="M5.5 7.5l1.5-3h2l1.5 3" strokeWidth="1.2" /></>,
+  boat: <><path d="M1.5 10.5h13l-2 3.5h-9z" /><path d="M8 10.5V2l4.5 7H8" strokeWidth="1.2" /></>,
   gauge: <><path d="M3 2v12M13 2v12" /><path d="M1 5h14M1 11h14" strokeWidth="1" /><path d="M6 8h4M6 8l1.5-1.5M6 8l1.5 1.5M10 8L8.5 6.5M10 8l-1.5 1.5" strokeWidth="1" /></>,
 };
 

@@ -75,10 +75,12 @@ interface Props {
   onSelect: (s: Selection) => void;
   /** The list asks to cover the whole screen, and perhaps to stop the clock while it does. */
   onCover?: (cover: boolean, pause: boolean) => void;
+  /** A road to open out in the list, sent from its window; `at` changes with each ask. */
+  expand?: { id: string; at: number } | null;
 }
 
 /** Every railroad's shares and working results: sortable, with a summary under each row. */
-export function ShareList({ network, game, act, selection, onSelect, onCover }: Props) {
+export function ShareList({ network, game, act, selection, onSelect, onCover, expand }: Props) {
   const shareViews = useShareViews();
   const hotkeys = useHotkeys();
   const view = shareViews.view;
@@ -218,6 +220,19 @@ export function ShareList({ network, game, act, selection, onSelect, onCover }: 
     requestAnimationFrame(() => scroller.current?.querySelector(`[data-road="${picked}"] .trade`)?.scrollIntoView({ block: 'center', inline: 'nearest' }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [picked]);
+  // Sent here by the Shares button on a road's window: open that road's row.
+  useEffect(() => {
+    if (!expand || !network.railroads.has(expand.id)) return;
+    setOpen((s) => new Set(s).add(expand.id));
+    const g = groupOf(expand.id).title;
+    if (folded.has(g)) {
+      const n = new Set(folded);
+      n.delete(g);
+      setFoldedState(n);
+    }
+    requestAnimationFrame(() => requestAnimationFrame(() => scroller.current?.querySelector(`[data-road="${expand.id}"]`)?.scrollIntoView({ block: 'start', inline: 'nearest' })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [expand?.at]);
   const allFolded = groupStats.size > 0 && [...groupStats.keys()].every((t) => folded.has(t));
   let lastGroup = '';
   return (
