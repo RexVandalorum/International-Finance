@@ -7,32 +7,10 @@ import { onEra } from '../../sim/rail/era';
 import { enterScenario } from '../../sim/rail/railGame';
 import { BOUNDS, LABELS, LAKES, MINOR_RIVERS, MOUNTAINS, PLACES, PRAIRIE, RIVER_LABELS, RIVERS, SEAS, STATE_LINES, STATE_NAMES, TERRAIN_LABELS, VILLAGES, WOODS } from './geography';
 import { baronColor, type Controllers, type Selection } from './selection';
+import { FILLED, MARK_COLOR, MARK_GLYPH, marksOf, markTitle, tradeScale } from './cityMarks';
 
 const WIDTH = 1300;
 
-type Resource = 'oil' | 'coal' | 'iron' | 'lumber' | 'salt' | 'stockyards' | 'grain' | 'livestock';
-const RESOURCE_LABEL: Record<Resource, string> = { oil: 'Oil wells', coal: 'Coal mines', iron: 'Iron works', lumber: 'Lumber', salt: 'Salt works', stockyards: 'Stockyards', grain: 'Grain', livestock: 'Livestock' };
-const RESOURCE_COLOR: Record<Resource, string> = { oil: '#1f1a14', coal: '#3b3b3b', iron: '#c2501e', lumber: '#2f8a3a', salt: '#2f86b8', stockyards: '#9a5a22', grain: '#d39a12', livestock: '#9a5a22' };
-/** Each resource drawn on a 10 by 10 grid centered on 0,0. */
-const RESOURCE_GLYPH: Record<Resource, string> = {
-  oil: 'M0-4.5L-3 4.5M0-4.5L3 4.5M-2 1.5h4M-1.2-1.5h2.4M-3.5 4.5h7',
-  coal: 'M-4 2.5l1.5-4 3-1.5 3 2 .5 3.5-3 1.5z',
-  iron: 'M-4.5-2h9l-2 2h-1.5v2.5h2.5v2h-7v-2h2.5V0H-3z',
-  lumber: 'M0-5l-4 6h2.2l-2.2 3h8l-2.2-3H4zM0 4v1.5',
-  salt: 'M-3-3h6v6h-6zM-3-3l3-1.6 3 1.6',
-  stockyards: 'M-4.5-3.5c1 2 2.5 2 3 1.5h3c.5.5 2 .5 3-1.5M-1.5-2v4.5l1.5 1.5 1.5-1.5V-2',
-  grain: 'M0 5V-4.5M0-1l-2.2-2M0-1l2.2-2M0 1.6l-2.2-2M0 1.6l2.2-2M0-3.5l-1.6-1.6M0-3.5l1.6-1.6',
-  livestock: 'M-4.5-3.5c1 2 2.5 2 3 1.5h3c.5.5 2 .5 3-1.5M-1.5-2v4.5l1.5 1.5 1.5-1.5V-2',
-};
-
-/** What a city is known for: its works, and grain or livestock where it ships a lot of either. */
-function resourcesOf(c: City): Resource[] {
-  const out: Resource[] = [];
-  if (c.industry) out.push(c.industry);
-  if ((c.ships?.grain ?? 0) >= 100) out.push('grain');
-  if ((c.ships?.livestock ?? 0) >= 60 && c.industry !== 'stockyards') out.push('livestock');
-  return out;
-}
 // The projection is set from the bounds of the country on the map, and set
 // again when a game of another scenario comes into hand.
 let X_SCALE = 1;
@@ -133,7 +111,7 @@ interface Props {
   midMonth?: boolean;
   /** Which roads to draw. */
   roads?: MapRoads;
-  /** Mark each city's industries and its grain and livestock with icons. */
+  /** Mark each city's works, mills, harbour, grain and livestock with icons, three at most. */
   resources?: boolean;
   /** Color the mountains, prairie and woods. */
   terrainColor?: boolean;
@@ -288,6 +266,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
   const ctl = (id: string) => controllers?.[id] ?? network.railroads.get(id)?.baron;
   const segments = useMemo(() => layoutSegments(network, smallPlaces(network)), [network]);
   const places = useMemo(() => smallPlaces(network), [network]);
+  const scale = useMemo(() => tradeScale(network.scenario.cities), [network]);
   // Towns show at one zoom in, villages further in.
   const zoom = fill ? WIDTH / view.w : 1;
   const shown = places.filter((p) => zoom >= (p.tier === 1 ? 1.35 : 2.4));
@@ -459,6 +438,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
           const selected = selection?.kind === 'city' && selection.id === c.id;
           const onRoute = route && (route.from === c.id || route.to === c.id);
           const choose = () => onSelect({ kind: 'city', id: c.id });
+          const marks = resources ? marksOf(c, scale) : [];
           return (
             <g
               key={c.id}
@@ -476,11 +456,11 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
               <text x={x + label.dx} y={y + label.dy} textAnchor={label.anchor} className={`city-label${c.population > 100_000 ? ' big' : ''}${town ? ' town' : ''}`}>
                 {c.name}
               </text>
-              {resources && resourcesOf(c).map((k, i) => (
-                <g key={k} className="resource" transform={label.anchor === 'middle' ? `translate(${x + (i - (resourcesOf(c).length - 1) / 2) * 15} ${y + (label.dy < 0 ? r + 9 : -r - 9)})` : `translate(${x + (label.anchor === 'end' ? 1 : -1) * (r + 10 + i * 15)} ${y})`}>
-                  <title>{`${c.name}: ${RESOURCE_LABEL[k].toLowerCase()}`}</title>
-                  <circle r="7" fill={RESOURCE_COLOR[k]} stroke="#fff" strokeWidth="1.2" />
-                  <path d={RESOURCE_GLYPH[k]} transform="scale(0.9)" fill={k === 'coal' ? '#fff' : 'none'} stroke="#fff" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+              {resources && marks.map((k, i) => (
+                <g key={k} className={`resource mark-${k}`} transform={label.anchor === 'middle' ? `translate(${x + (i - (marks.length - 1) / 2) * 15} ${y + (label.dy < 0 ? r + 9 : -r - 9)})` : `translate(${x + (label.anchor === 'end' ? 1 : -1) * (r + 10 + i * 15)} ${y})`}>
+                  <title>{markTitle(c, k)}</title>
+                  <circle r="7" fill={MARK_COLOR[k]} stroke="#fff" strokeWidth="1.2" />
+                  <path d={MARK_GLYPH[k]} transform="scale(0.9)" fill={FILLED.has(k) ? '#fff' : 'none'} stroke="#fff" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
                 </g>
               ))}
             </g>
