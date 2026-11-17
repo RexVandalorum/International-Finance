@@ -305,6 +305,29 @@ function haversineMiles(a: City, b: City): number {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
+/**
+ * A line through several cities in order, surveyed leg by leg and let as one contract: the bill is
+ * the legs' together, and as gangs work every leg at once, it takes as long as the longest.
+ */
+export function surveyRoute(network: Network, stops: string[], spec: BuildSpec = DEFAULT_SPEC, year = 1865): { legs: Survey[]; total: Survey } | null {
+  if (stops.length < 2) return null;
+  const legs: Survey[] = [];
+  for (let k = 1; k < stops.length; k++) {
+    const leg = survey(network, stops[k - 1]!, stops[k]!, spec, year);
+    if (!leg) return null;
+    legs.push(leg);
+  }
+  const total: Survey = {
+    ...legs[0]!,
+    miles: legs.reduce((t, l) => t + l.miles, 0),
+    cost: legs.reduce((t, l) => t + l.cost, 0),
+    months: Math.max(...legs.map((l) => l.months)),
+    hilly: legs.some((l) => l.hilly),
+    bridges: [...new Set(legs.flatMap((l) => l.bridges))],
+  };
+  return { legs, total };
+}
+
 export function survey(network: Network, from: string, to: string, spec: BuildSpec = DEFAULT_SPEC, year = 1865): Survey | null {
   const a = network.cities.get(from);
   const b = network.cities.get(to);

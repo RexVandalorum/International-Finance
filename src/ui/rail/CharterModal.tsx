@@ -2,12 +2,14 @@ import { cur } from '../../sim/rail/money';
 import { useMemo, useState } from 'react';
 import { RESERVE_CHOICES, reservedShares } from '../../sim/rail/treasuryStock';
 import { createPortal } from 'react-dom';
-import { CHARTER_COST, CHARTER_MONTHS, DEFAULT_SPEC, specProblem, survey, surveyProblem, type BuildSpec } from '../../sim/rail/building';
+import { CHARTER_COST, CHARTER_MONTHS, DEFAULT_SPEC, specProblem, surveyRoute, type BuildSpec } from '../../sim/rail/building';
 import { chartersNeeded } from '../../sim/rail/charters';
 import { CONGRESS, LEGISLATURES } from '../../sim/rail/politics';
 import {
-  bankOffers, foundingProblem, PAR, PUBLIC_SUBSCRIPTION_MAX, railStep, subscriptionProceeds, worldOf, type RailAction, type RailGameState,
+  bankOffers, foundingProblem, PAR, PUBLIC_SUBSCRIPTION_MAX, railStep, routeProblem as routeProblemOf, subscriptionProceeds, worldOf, type RailAction, type RailGameState,
 } from '../../sim/rail/railGame';
+import { pickCity } from './ConstructionMenu';
+import type { ContractorQuote } from './ContractTerms';
 import { shellActive } from '../../sim/rail/shell';
 import { formatDollars, formatPct } from '../format';
 import { BOND_SIZES, bankClosedReason, CAPITALS, ContractForm } from './FinanceDesk';
@@ -33,6 +35,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
   const [bank, setBank] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [via, setVia] = useState<string[]>([]);
   const [spec, setSpec] = useState<BuildSpec>(DEFAULT_SPEC);
   const [buildNow, setBuildNow] = useState(true);
 
@@ -50,19 +53,32 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
   const founded = base !== game;
   const network = worldOf(base).network;
   const controllers = useMemo(() => Object.fromEntries(Object.entries(base.companies).map(([k, c]) => [k, c.controller])), [base.companies]);
-  /** A click on the map: the first city, then the second; a third starts again. */
+  /** A click on the map: the start, then the end; each city after carries the line on through the old end. Clicking the end again takes it off. */
   const choose = (city: string) => {
-    if (!from || (from && to)) {
-      setFrom(city);
-      setTo('');
-    } else if (city !== from) setTo(city);
+    const next = pickCity({ tab: 'track', road: id, from, to, via, city: '' }, city);
+    setFrom(next.from);
+    setTo(next.to);
+    setVia(next.via ?? []);
   };
+  const clearRoute = () => { setFrom(''); setTo(''); setVia([]); };
+  const stops = [from, ...via, to].filter(Boolean);
+  const cityName = (c: string) => network.cities.get(c)?.name ?? c;
   const rr = network.railroads.get(id);
-  const routeProblem = founded && rr && from && to ? surveyProblem(network, rr, base.projects, from, to) ?? specProblem(spec, game.year) : null;
-  const s = founded && from && to && !routeProblem ? survey(network, from, to, spec, game.year) : null;
-  const needed = s ? chartersNeeded(base, id, from, to) : [];
+  const routeProblem = founded && rr && from && to ? routeProblemOf(base, id, stops) ?? specProblem(spec, game.year) : null;
+  const route = founded && from && to && !routeProblem ? surveyRoute(network, stops, spec, game.year) : null;
+  const s = route?.total ?? null;
+  const needed = s ? [...new Set(stops.slice(1).flatMap((b, k) => chartersNeeded(base, id, stops[k]!, b)))] : [];
   const routeOk = !!s;
-  const withRoute = useMemo(() => (routeOk ? railStep(base, { type: 'charter', railroad: id, from, to, spec }) : base), [base, routeOk, id, from, to, spec]);
+  // Each contractor's bid for the same line, for the boxes to compare.
+  const quote: ContractorQuote | undefined = s ? (k) => {
+    const r = surveyRoute(network, stops, { ...spec, contractor: k, ...(k === 'shell' ? { markup: spec.markup ?? '5' } : {}) }, game.year);
+    return r ? { cost: r.total.cost, months: r.total.months } : null;
+  } : undefined;
+  const withRoute = useMemo(
+    () => (routeOk ? railStep(base, stops.length > 2 ? { type: 'charterRoute', railroad: id, stops, spec } : { type: 'charter', railroad: id, from, to, spec }) : base),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [base, routeOk, id, stops.join(), spec],
+  );
   const offers = founded && bondSize > 0 ? bankOffers(withRoute, id, bondSize) : [];
   const offer = offers.find((o) => o.bank.id === bank)?.offer ?? null;
   const bondCash = offer ? bondSize * (1 - offer.commission) : 0;
@@ -74,7 +90,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
       type: 'found', name, capital, home, publicShares,
       ...(reserve > 0 ? { reserve } : {}),
       ...(offer ? { bonds: { amount: bondSize, bank } } : {}),
-      ...(s ? { route: { from, to, spec, ...(buildNow ? {} : { hold: true }) } } : {}),
+      ...(s ? { route: { from, to, spec, ...(via.length ? { via } : {}), ...(buildNow ? {} : { hold: true }) } } : {}),
     });
     onFounded(id);
     onClose();
@@ -154,19 +170,19 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
 
         <fieldset className="charter-part">
           <legend>The first line</legend>
-          <p className="small">{!from ? 'Click the city where the line begins.' : !to ? <>From <strong>{network.cities.get(from)?.name}</strong>. Now click the city where it ends.</> : <>From <strong>{network.cities.get(from)?.name}</strong> to <strong>{network.cities.get(to)?.name}</strong>. Click another city to start again.</>}
-            {from && <> <button className="link small" onClick={() => { setFrom(''); setTo(''); }}>Clear</button></>}</p>
+          <p className="small">{!from ? 'Click the city where the line begins.' : !to ? <>From <strong>{cityName(from)}</strong>. Now click the city where it ends.</> : <>From <strong>{cityName(from)}</strong>{via.map((v) => <span key={v}> by <strong>{cityName(v)}</strong></span>)} to <strong>{cityName(to)}</strong>. Click another city to carry the line on, or the last one to take it off.</>}
+            {from && <> <button className="link small" onClick={clearRoute}>Clear</button></>}</p>
           <div className="charter-map">
-            <RailMap fill network={network} selection={null} route={null} controllers={controllers} resources={false} pick={{ road: id, from, to }}
+            <RailMap fill network={network} selection={null} route={null} controllers={controllers} resources={false} pick={{ road: id, from, to, via }}
               onSelect={(sel) => { if (sel?.kind === 'city') choose(sel.id); }} />
           </div>
           {from && to && (
             <>
-              <ContractForm spec={spec.contractor === 'shell' && !shellActive(game) ? DEFAULT_SPEC : spec} setSpec={setSpec} year={game.year} game={game} railroad="" total={s?.cost ?? 0} />
+              <ContractForm spec={spec.contractor === 'shell' && !shellActive(game) ? DEFAULT_SPEC : spec} setSpec={setSpec} year={game.year} game={game} railroad="" total={s?.cost ?? 0} quote={quote} />
               {routeProblem && <p className="small down">{routeProblem}</p>}
               {s && (
                 <p className="small">
-                  <strong>{s.miles} miles</strong>{s.hilly ? ' through hill country' : ''}{s.bridges.length ? `, bridging the ${s.bridges.join(' and the ')}` : ''}: bid at <strong>{formatDollars(s.cost)}</strong> and {s.months} months.
+                  <strong>{s.miles} miles</strong>{s.hilly ? ' through hill country' : ''}{s.bridges.length ? `, bridging the ${s.bridges.join(' and the ')}` : ''}: bid at <strong>{formatDollars(s.cost)}</strong> and {s.months} months{route && route.legs.length > 1 ? `, with gangs on all ${route.legs.length} legs at once` : ''}.
                   {needed.length ? ` It needs a charter from the ${needed.join(' and ')} legislature${needed.length > 1 ? 's' : ''}: ${formatDollars(CHARTER_COST * needed.length)}, and the vote comes in ${CHARTER_MONTHS} months.` : buildNow ? ' Building starts at once.' : ''}
                 </p>
               )}
