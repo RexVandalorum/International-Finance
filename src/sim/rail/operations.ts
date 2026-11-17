@@ -7,7 +7,7 @@ import type { Freight, Railroad, Route, RouteLeg, Segment } from './types';
 
 // Turns a month of traffic into each railroad's earnings and costs.
 
-/** Yearly growth of traffic from a city: the West fills up fast. */
+/** Yearly growth of traffic from a city, for games saved before cities grew one by one (see growth.ts). */
 export const GROWTH = { west: 0.07, east: 0.035 };
 /** Interest on bonded debt, a year. */
 export const BOND_INTEREST = 0.07;
@@ -194,6 +194,8 @@ export interface OperateInput {
   boost?: Record<string, Partial<Record<RevenueSource, number>>>;
   /** How late each railroad's trains run on crowded track; shippers count it as a dearer rate. */
   delay?: Record<string, number>;
+  /** What each city sends and buys against the opening, from its people and their trade. By the old even rates when missing. */
+  growth?: Record<string, number>;
 }
 
 /** One month of operations across the whole network. */
@@ -219,7 +221,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
   const ratesKey = `${network.scenario.railroads.length}|${Object.entries(routeRates).map(([k, v]) => `${k}:${v}`).join(',')}`;
   const growthCache = new Map<string, number>();
   const growth = (cityId: string) => {
-    if (!growthCache.has(cityId)) growthCache.set(cityId, growthFactor(network.cities.get(cityId)!.west, years));
+    if (!growthCache.has(cityId)) growthCache.set(cityId, input.growth?.[cityId] ?? growthFactor(network.cities.get(cityId)!.west, years));
     return growthCache.get(cityId)!;
   };
 

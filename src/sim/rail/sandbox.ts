@@ -3,6 +3,8 @@
 // bring as much or as little money as you like; play with the panics and
 // fires of history or without them; and stop in 1880, later, or never.
 
+import type { GrowthMode } from './growth';
+
 export interface SandboxOptions {
   /** The January you arrive. The barons play the years before it without you. */
   startYear?: number;
@@ -24,6 +26,8 @@ export interface SandboxOptions {
   economy?: Climate;
   /** How hard share prices and the market are thrown about: 1 is as the scenario has it. */
   volatility?: number;
+  /** Whether the cities grow as they did, or each by fortunes of its own. Historic when missing. */
+  growth?: GrowthMode;
 }
 
 export type Climate = 'boom' | 'steady' | 'slack' | 'depression';
@@ -36,6 +40,11 @@ export const CLIMATES: Record<Climate, { label: string; economy: number; market:
   depression: { label: 'Depression', economy: 0.82, market: 0.72, blurb: 'Hard times: traffic is thin, shares are cheap and weak roads are close to the receiver.' },
 };
 export const CLIMATE_ORDER: Climate[] = ['boom', 'steady', 'slack', 'depression'];
+
+export const GROWTHS: { value: GrowthMode; label: string }[] = [
+  { value: 'historic', label: 'Historic: the cities grow as the census has them, with immigration and the westward tide in the years they ran' },
+  { value: 'random', label: 'Random: every city has fortunes of its own, and the tides of immigrants and settlers rise and fall unpredictably' },
+];
 
 export const VOLATILITIES: { value: number; label: string }[] = [
   { value: 0.5, label: 'Calm' },
@@ -60,6 +69,8 @@ export interface Sandbox {
   /** Barons of the scenario who take no part. */
   absent?: string[];
   volatility?: number;
+  /** The cities grow by fortunes of their own, not as the census has them. */
+  growth?: 'random';
 }
 
 /** Years after the scenario opens that you may arrive. */

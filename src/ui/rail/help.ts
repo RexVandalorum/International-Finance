@@ -167,7 +167,12 @@ export const HELP = {
   },
   sandbox: {
     title: 'Sandbox',
-    game: 'Tick the sandbox box when starting a game to set your own rules on the same map. A man of your own making can arrive two, four or six years after the war, when the barons have had a start; the news of those years is in the Gazette when you come. You can bring any of four sums in place of your usual money, play with or without the events of history, and run to 1880, to a later year, or with no end at all.',
+    game: 'Tick the sandbox box when starting a game to set your own rules on the same map. A man of your own making can arrive two, four or six years after the war, when the barons have had a start; the news of those years is in the Gazette when you come. You can bring any of four sums in place of your usual money, play with or without the events of history, let the cities grow as they did or by fortunes of their own, and run to 1880, to a later year, or with no end at all.',
+  },
+  cityGrowth: {
+    title: 'How the cities grow',
+    game: 'Every city grows by its own births, by the immigrants who land at the seaports or come on from them, and by settlers moving west. The traffic a city sends and buys grows with its people, and a little faster as trade per head rises. In a scenario the cities keep to their census figures on average, with the immigrants and the westward tide heavy or thin in the years they were: heavy before 1873 and after 1879, thin in the hard times between. Railroads draw people: a place gains newcomers for each railroad more than it had when the game opened, a town reached by rail for the first time booms, and a place no railroad serves grows slowly. In a sandbox you can choose random growth instead, where each city has fortunes of its own. Every January the Gazette reports the year\'s immigrants and the fastest-growing cities.',
+    history: 'New York, with Brooklyn and Jersey City, grew from 1.1 to 1.9 million between 1860 and 1880, three quarters of all immigrants landing at Castle Garden. Chicago grew from 112,000 to half a million, with the Great Fire between. Immigration ran at 300,000 to 460,000 a year until the panic of 1873, fell to 140,000 by 1877, and broke all records from 1880.',
   },
   backgrounds: {
     title: 'Where your money came from',

@@ -62,6 +62,7 @@ import { promotersMonth } from './promoters';
 import { cancelOrder, lapseOrders, orderProblem, placeOrder, runOrders, trimSellOrders, type StandingOrder } from './orders';
 import { assetProblem, exchangeMonth, exchangeWeek, exchangeWorth, RAIL_WEEK_PULL, tradeAsset, type Exchange } from './exchange';
 import { cur, setCurrency } from './money';
+import { growCities, initGrowth, trafficGrowth, type CityGrowthState } from './growth';
 import { eraOf, isMania, setEra } from './era';
 
 // The railroad empire game loop: a month of operations on every line, then
@@ -554,6 +555,8 @@ export interface RailGameState {
   cycle?: Cycle;
   /** The rules of a sandbox game. */
   sandbox?: Sandbox;
+  /** How far each city has grown since the game opened, and how fast it grows this year. */
+  cityGrowth?: CityGrowthState;
   /** Your account with a broker who manages money for you. */
   broker?: BrokerAccount;
   /** Government bonds, other stocks and commodities: their prices and what you hold. */
@@ -920,6 +923,7 @@ function operate(state: RailGameState, rng: Rng): void {
     year: state.year,
     month: state.month,
     years: state.year - scenario.startYear + (state.month - 1) / 12,
+    growth: trafficGrowth(state),
     economy: state.economy,
     noise: grainNoise(noise(rng), grainTrade(state)),
     costLevel: state.costLevel,
@@ -1379,10 +1383,11 @@ export function drawRoads(scenario: RailScenario, n: number, seed: number): stri
 }
 
 /** The roads and barons a sandbox leaves out, and how far it moves the calendar. */
-function sandboxWorld(scenario: RailScenario, opts: NewGameOptions | undefined, seed: number): Pick<Sandbox, 'shift' | 'closed' | 'absent' | 'volatility'> {
+function sandboxWorld(scenario: RailScenario, opts: NewGameOptions | undefined, seed: number): Pick<Sandbox, 'shift' | 'closed' | 'absent' | 'volatility' | 'growth'> {
   const sb = opts?.sandbox;
   if (!sb) return {};
-  const out: Pick<Sandbox, 'shift' | 'closed' | 'absent' | 'volatility'> = {};
+  const out: Pick<Sandbox, 'shift' | 'closed' | 'absent' | 'volatility' | 'growth'> = {};
+  if (sb.growth === 'random') out.growth = 'random';
   if (sb.calendar !== undefined) {
     const shift = Math.min(CALENDAR_LAST, Math.max(CALENDAR_FIRST, Math.floor(sb.calendar))) - scenario.startYear;
     if (shift) out.shift = shift;
@@ -1487,6 +1492,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
   state.year = scenario.startYear;
   state.month = 1;
   state.rngState = rng.state;
+  initGrowth(state);
   const sb = opts?.sandbox;
   if (sb) {
     // Only a man of your own making can arrive late: a baron of history is at his desk from the first.
@@ -2317,6 +2323,7 @@ function endTurn(state: RailGameState): RailGameState {
     next.finished = true;
   } else {
     advance(next);
+    growCities(next, news);
     news.unshift(...seasonNews(next.month));
     openMeetings(next, news);
     callBoards(next, news);
