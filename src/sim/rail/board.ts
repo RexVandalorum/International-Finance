@@ -592,6 +592,16 @@ export function splitShares(state: RailGameState, id: string): void {
   c.dividend /= 2;
   for (const who of Object.keys(c.stakes)) c.stakes[who]! *= 2;
   if (state.holdings[id]) state.holdings[id]! *= 2;
+  // Shares held back in the road's own treasury split with the rest, so the reserve keeps its share of the stock.
+  if (c.treasuryStock) c.treasuryStock *= 2;
+  // Orders on the book follow: twice the shares, at half the price.
+  for (const o of state.orders ?? []) {
+    if (o.market !== 'rail' || o.asset !== id) continue;
+    o.qty *= 2;
+    if (o.limit !== undefined) o.limit /= 2;
+    if (o.stop !== undefined) o.stop /= 2;
+    if (o.mark !== undefined) o.mark /= 2;
+  }
 }
 
 /** What your men would do at this meeting if you left it to them. */

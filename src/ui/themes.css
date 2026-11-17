@@ -97,7 +97,7 @@
 
 /* Printed matter stays on paper whatever the theme: the map, its chrome, the
    scenario maps, portraits and the title picture. */
-:root[data-theme='counting-house'] :is(.map-stage, .scenario-map, .title-plate) {
+:root[data-theme='counting-house'] :is(.map-stage, .charter-map, .scenario-map, .title-plate) {
   color-scheme: light;
   --paper: #f1e7d0;
   --paper-deep: #e6d9bd;

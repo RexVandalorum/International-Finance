@@ -686,7 +686,7 @@ export type RailAction =
       /** Bonds to sell through a banking house as the company opens. */
       bonds?: { amount: number; bank: string };
       /** The first line, filed for at once. */
-      route?: { from: string; to: string; spec?: BuildSpec; hold?: boolean };
+      route?: { from: string; to: string; spec?: BuildSpec; hold?: boolean; /** Cities between the ends, in order. */ via?: string[] };
     }
   | { type: 'workOfficial'; project: string; official: string; move: OfficialMove }
   | { type: 'hireLobbyist'; id: LobbyistId | null }
@@ -2210,7 +2210,13 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       next.news.push({ kind: 'building', text: `You charter the ${name}${action.home ? ` in ${action.home}` : ''} with ${cur()}${capital.toLocaleString('en-US')} of your own money${offered ? `, and the public subscribes for ${offered.toLocaleString('en-US')} shares, bringing in ${cur()}${raised.toLocaleString('en-US')}` : ''}.${reserved ? ` A further ${reserved.toLocaleString('en-US')} shares are authorized and held back in the treasury, to be sold when the road needs money.` : ''}${action.route ? '' : ' It has no track yet: apply for a charter for its first line.'}` });
       let done = next;
       // The line first: bankers lend on a line under construction.
-      if (action.route) done = railStep(done, { type: 'charter', railroad: id, from: action.route.from, to: action.route.to, ...(action.route.spec ? { spec: action.route.spec } : {}), ...(action.route.hold ? { hold: true } : {}) });
+      if (action.route) {
+        const r = action.route;
+        const extra = { ...(r.spec ? { spec: r.spec } : {}), ...(r.hold ? { hold: true } : {}) };
+        done = r.via?.length
+          ? railStep(done, { type: 'charterRoute', railroad: id, stops: [r.from, ...r.via, r.to], ...extra })
+          : railStep(done, { type: 'charter', railroad: id, from: r.from, to: r.to, ...extra });
+      }
       if (action.bonds && action.bonds.amount > 0) done = railStep(done, { type: 'issueBonds', railroad: id, amount: action.bonds.amount, bank: action.bonds.bank });
       return done;
     }

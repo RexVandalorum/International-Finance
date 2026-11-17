@@ -37,7 +37,22 @@ export interface TickerPrefs {
   /** Colours of the tape and its lettering; the usual ink and paper when missing. */
   bg?: string;
   fg?: string;
+  /** How fast the tape runs: 1 as usual, 0.5 or 0.25 slower. */
+  speed?: number;
+  /** How long an item rests at the left edge: 1 as usual, or 2 or 4 times as long. */
+  hold?: number;
 }
+
+export const TICKER_SPEEDS: { value: number; label: string }[] = [
+  { value: 1, label: 'Usual' },
+  { value: 0.5, label: 'Slower' },
+  { value: 0.25, label: 'Slowest' },
+];
+export const TICKER_HOLDS: { value: number; label: string }[] = [
+  { value: 1, label: 'Usual' },
+  { value: 2, label: 'Twice as long' },
+  { value: 4, label: 'Four times' },
+];
 
 /** Ready-made colours for the tape. */
 export const TICKER_COLORS: { label: string; bg: string; fg: string }[] = [
@@ -58,7 +73,7 @@ function load(): TickerPrefs {
   try {
     const p = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<TickerPrefs> | null;
     if (!p) return DEFAULT;
-    return { on: p.on !== false, topics: (p.topics ?? DEFAULT.topics).filter((t) => TICKER_TOPICS.some((x) => x.id === t)), ...(p.bg && HEX.test(p.bg) ? { bg: p.bg } : {}), ...(p.fg && HEX.test(p.fg) ? { fg: p.fg } : {}) };
+    return { on: p.on !== false, topics: (p.topics ?? DEFAULT.topics).filter((t) => TICKER_TOPICS.some((x) => x.id === t)), ...(p.bg && HEX.test(p.bg) ? { bg: p.bg } : {}), ...(p.fg && HEX.test(p.fg) ? { fg: p.fg } : {}), ...(TICKER_SPEEDS.some((x) => x.value === p.speed) ? { speed: p.speed } : {}), ...(TICKER_HOLDS.some((x) => x.value === p.hold) ? { hold: p.hold } : {}) };
   } catch {
     return DEFAULT;
   }
@@ -142,9 +157,24 @@ function marketItems(game: RailGameState, topics: TickerTopic[]): Item[] {
   }];
 }
 
-/** How long one item is on the tape, in seconds: longer for longer news. */
-/** Seconds an item takes to cross: slow enough to read as it moves. */
-const passSeconds = (text: string) => Math.min(26, 10 + text.length / 14);
+/** Seconds an item rests at the left edge, at the usual setting: longer for longer news. */
+const holdSeconds = (text: string) => 0.31 * Math.min(26, 10 + text.length / 14);
+/** Pixels a second the tape runs at the usual speed. */
+const TAPE_SPEED = 360;
+/** Pixels a second at most while the rest of an item too long for the window comes past, so it can be read. */
+const READ_SPEED = 90;
+/** Seconds after one item is all on the tape that the next comes on behind it. */
+const FOLLOW_SECONDS = 2.5;
+
+/** An item on the tape, at its place along the strip. */
+interface OnTape {
+  item: Item;
+  id: number;
+  left: number;
+  width: number;
+  /** Whether it has had its rest at the left edge. */
+  rested: boolean;
+}
 
 export function Ticker({ game, network, day, prefs, setPrefs, onSelect }: { game: RailGameState; network: Network; day: number; prefs: TickerPrefs; setPrefs: (p: TickerPrefs) => void; onSelect?: (s: Selection) => void }) {
   const turn = game.worthHistory.length;
@@ -162,47 +192,114 @@ export function Ticker({ game, network, day, prefs, setPrefs, onSelect }: { game
   // News is run once, in the order it came; the prices fill the gaps.
   const told = useRef(new Set<string>());
   const round = useRef(0);
-  const [now, setNow] = useState<Item | null>(null);
-  const [pass, setPass] = useState(0);
-  const next = () => {
+  const nextItem = (): Item | null => {
     const fresh = news.find((n) => !told.current.has(n.key));
     if (fresh) told.current.add(fresh.key);
-    const item = fresh ?? (filler.length ? filler[round.current++ % filler.length]! : null);
-    setNow(item);
-    setPass((p) => p + 1);
+    return fresh ?? (filler.length ? filler[round.current++ % filler.length]! : null);
   };
+  const source = useRef(nextItem);
+  source.current = nextItem;
   useEffect(() => {
     if (told.current.size > 400) told.current = new Set(news.map((n) => n.key));
-    if (!prefs.on) setNow(null);
-    else if (!now) next();
-  }, [news, filler, prefs.on]);
-  // An item slides in to the left edge and stops; one too long for the window then runs on to its end before it leaves.
+  }, [news]);
+
+  // The tape is one strip moving left. Items ride along it a few seconds apart; the strip stops
+  // while each item rests at the left edge, and creeps while the end of a long one comes past.
   const win = useRef<HTMLDivElement>(null);
-  const item = useRef<HTMLParagraphElement>(null);
-  const [run, setRun] = useState({ from: 1200, over: 0, out: 1200 });
+  const strip = useRef<HTMLDivElement>(null);
+  const [onTape, setOnTape] = useState<OnTape[]>([]);
+  const tape = useRef<OnTape[]>([]);
+  tape.current = onTape;
+  const offset = useRef(0);
+  const restUntil = useRef(0);
+  const nextId = useRef(0);
+  const [shown, setShown] = useState<Item | null>(null);
+  const paused = useRef(false);
+  paused.current = !!shown || !prefs.on;
+  const speed = TAPE_SPEED * (prefs.speed ?? 1);
+  const holdBy = prefs.hold ?? 1;
+  const settings = useRef({ speed, holdBy });
+  settings.current = { speed, holdBy };
+
+  // Each new item's width, once drawn.
   useLayoutEffect(() => {
-    const w = win.current?.clientWidth ?? 0;
-    const full = item.current?.scrollWidth ?? 0;
-    if (w && full) setRun({ from: w, over: Math.max(0, full - w + 16), out: full });
-  }, [pass]);
+    const el = strip.current;
+    if (!el) return;
+    let changed = false;
+    const next = tape.current.map((t) => {
+      const node = el.querySelector<HTMLElement>(`[data-tape="${t.id}"]`);
+      const w = node?.offsetWidth ?? 0;
+      if (w && w !== t.width) { changed = true; return { ...t, width: w }; }
+      return t;
+    });
+    if (changed) setOnTape(next);
+  }, [onTape]);
+
+  useEffect(() => {
+    if (!prefs.on) { setOnTape([]); offset.current = 0; return; }
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    let raf = 0;
+    let last = performance.now();
+    const frame = (now: number) => {
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      const w = win.current?.clientWidth ?? 0;
+      const { speed: v, holdBy: h } = settings.current;
+      const items = tape.current;
+      if (w && !paused.current && now >= restUntil.current && items.every((t) => t.width > 0)) {
+        const x = (t: OnTape) => t.left + offset.current;
+        // An item reaching the left edge stops the tape for its rest.
+        const due = items.find((t) => !t.rested && x(t) <= 0);
+        if (due) {
+          offset.current = -due.left;
+          restUntil.current = now + holdSeconds(due.item.text) * h * 1000;
+          setOnTape(items.map((t) => (t === due ? { ...t, rested: true } : t)));
+        } else {
+          // The end of a long item comes past at reading pace.
+          const long = items.some((t) => t.rested && x(t) <= 0 && x(t) + t.width > w);
+          const step = (reduced ? v * 4 : long ? Math.min(v, READ_SPEED) : v) * dt;
+          // Never carry an item past the edge without its rest.
+          const ahead = items.filter((t) => !t.rested).map((t) => x(t));
+          offset.current -= ahead.length ? Math.min(step, Math.max(0, Math.min(...ahead))) : step;
+          const gone = items.filter((t) => x(t) + t.width < -40);
+          const lastOne = items.at(-1);
+          const gap = Math.max(160, v * FOLLOW_SECONDS);
+          let next = gone.length ? items.filter((t) => !gone.includes(t)) : items;
+          // The next item comes on once the last is all on the tape and a little way behind it.
+          if (!lastOne || x(lastOne) + lastOne.width + gap <= w + 20) {
+            const it = source.current();
+            if (it) {
+              const left = lastOne ? Math.max(lastOne.left + lastOne.width + gap, w + 20 - offset.current) : w + 20 - offset.current;
+              next = [...next, { item: it, id: nextId.current++, left, width: 0, rested: false }];
+            }
+          }
+          if (next !== items) setOnTape(next);
+        }
+        if (strip.current) strip.current.style.transform = `translateX(${offset.current}px)`;
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [prefs.on]);
 
   const [open, setOpen] = useState(false);
-  // The item clicked on, held still in its own window while the tape waits.
-  const [shown, setShown] = useState<Item | null>(null);
   const toggle = (t: TickerTopic, on: boolean) => setPrefs({ ...prefs, topics: on ? [...new Set([...prefs.topics, t])] : prefs.topics.filter((x) => x !== t) });
   return (
     <div className={`ticker${prefs.on ? '' : ' off'}`} role="region" aria-label="Ticker" style={{ ...(prefs.bg ? { '--ticker-bg': prefs.bg } : {}), ...(prefs.fg ? { '--ticker-fg': prefs.fg } : {}) } as CSSProperties}>
-      <span className="ticker-cap" aria-hidden="true">The Tape</span>
       <div className="ticker-window" ref={win}>
-        {prefs.on && now && (
-          <p key={pass} ref={item} className={`ticker-item${now.tone ? ` ${now.tone}` : ''}${shown ? ' held' : ''}`} onAnimationEnd={next} data-tip="Click for more"
-            onClick={(e) => { if ((e.target as HTMLElement).closest('button, a')) return; setShown(shown?.key === now.key ? null : now); }}
-            style={{ animationDuration: `${passSeconds(now.text)}s`, '--from': `${run.from}px`, '--over': `${-run.over}px`, '--out': `${-run.out}px` } as CSSProperties}>
-            <span className="ticker-label">{now.label}</span>
-            <span className="ticker-text"><RoadText text={now.text} network={network} onSelect={onSelect} /></span>
-          </p>
+        {prefs.on && (
+          <div className="ticker-strip" ref={strip}>
+            {onTape.map((t) => (
+              <p key={t.id} data-tape={t.id} className={`ticker-item${t.item.tone ? ` ${t.item.tone}` : ''}${shown?.key === t.item.key ? ' held' : ''}`} style={{ left: `${t.left}px` }} data-tip="Click for more"
+                onClick={(e) => { if ((e.target as HTMLElement).closest('button, a')) return; setShown(shown?.key === t.item.key ? null : t.item); }}>
+                <span className="ticker-label">{t.item.label}</span>
+                <span className="ticker-text"><RoadText text={t.item.text} network={network} onSelect={onSelect} /></span>
+              </p>
+            ))}
+          </div>
         )}
-        {prefs.on && !now && <p className="ticker-idle">Nothing over the wire.</p>}
+        {prefs.on && onTape.length === 0 && <p className="ticker-idle">Nothing over the wire.</p>}
       </div>
       {shown && <TickerWindow item={shown} game={game} network={network} onSelect={onSelect} onClose={() => setShown(null)} />}
       <button type="button" className="ticker-gear" aria-expanded={open} aria-label="Choose what the ticker shows" data-tip="Choose what the tape shows" onClick={() => setOpen(!open)}>☰</button>
@@ -217,6 +314,19 @@ export function Ticker({ game, network, day, prefs, setPrefs, onSelect }: { game
               ))}
             </fieldset>
           ))}
+          <fieldset disabled={!prefs.on}>
+            <legend>Pace</legend>
+            <div className="ticker-pace"><span>Speed</span>
+              <div className="segmented" role="radiogroup" aria-label="Speed of the tape">
+                {TICKER_SPEEDS.map((x) => <button key={x.value} type="button" role="radio" aria-checked={(prefs.speed ?? 1) === x.value} className={(prefs.speed ?? 1) === x.value ? 'active' : ''} onClick={() => setPrefs({ ...prefs, speed: x.value })}>{x.label}</button>)}
+              </div>
+            </div>
+            <div className="ticker-pace"><span>Rest at the left</span>
+              <div className="segmented" role="radiogroup" aria-label="How long an item rests at the left">
+                {TICKER_HOLDS.map((x) => <button key={x.value} type="button" role="radio" aria-checked={(prefs.hold ?? 1) === x.value} className={(prefs.hold ?? 1) === x.value ? 'active' : ''} onClick={() => setPrefs({ ...prefs, hold: x.value })}>{x.label}</button>)}
+              </div>
+            </div>
+          </fieldset>
           <fieldset>
             <legend>Colours</legend>
             <div className="ticker-swatches" role="group" aria-label="Ready-made colours">

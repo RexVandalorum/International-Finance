@@ -1450,3 +1450,10 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .new-game.fit .baron-sheet-head .portrait { width: 84px; height: auto; }
 .new-game.fit .difficulty p { font-size: 0.8rem; }
 @media (max-height: 760px) { .new-game.fit .baron-sheet-head .portrait, .new-game.fit .baron-photo { width: 70px; height: auto; } .new-game.fit .modal-actions .primary, .new-game.fit .modal-actions .secondary { padding-top: 6px; padding-bottom: 6px; } }
+
+/* The tape: one strip moving left, items riding it a few seconds apart. */
+.ticker-strip { position: absolute; inset: 0; will-change: transform; }
+.ticker .ticker-item { position: absolute; top: 0; left: 0; animation: none; padding-right: 28px; }
+.ticker .ticker-item + .ticker-item::before { content: ''; position: absolute; left: -40px; top: 7px; bottom: 7px; border-left: 1px solid color-mix(in srgb, currentColor 40%, transparent); }
+.ticker-pace { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.84rem; flex-wrap: wrap; }
+.ticker-pace .segmented button { font-size: 0.78rem; padding: 2px 7px; }
