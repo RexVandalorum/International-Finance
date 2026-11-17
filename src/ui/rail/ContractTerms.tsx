@@ -5,7 +5,7 @@ import {
 } from '../../sim/rail/building';
 import type { RailGameState } from '../../sim/rail/railGame';
 import { shellActive } from '../../sim/rail/shell';
-import { formatDollars } from '../format';
+import { formatDollars, formatDollarsCompact } from '../format';
 import { setPart, togglePart } from './MergerMix';
 
 // Who builds and how the company pays: the same choices for new track, a
@@ -81,18 +81,38 @@ export function PayMixPicker({ mix, setMix, total, game, railroad }: { mix: PayM
 }
 
 /** Who holds the contract: any of the builders, or your own company at a markup. `localOnly` offers only local men and your company. */
-export function ContractorPicker({ game, terms, setTerms, localOnly = false }: { game: RailGameState; terms: ContractTerms; setTerms: (t: ContractTerms) => void; localOnly?: boolean }) {
+/** What a contractor would bid for the work in hand: its price and the months it takes. */
+export type ContractorQuote = (contractor: string) => { cost: number; months: number } | null;
+
+/** The contractors, each in a box with its bid and its pace; hovering one tells what it is like to work with. */
+export function ContractorPicker({ game, terms, setTerms, localOnly = false, quote }: { game: RailGameState; terms: ContractTerms; setTerms: (t: ContractTerms) => void; localOnly?: boolean; quote?: ContractorQuote }) {
   const shell = shellActive(game) ? game.shell!.name : undefined;
-  const k = contractorById(terms.contractor);
   const list = localOnly ? CONTRACTORS.filter((c) => c.id === 'local') : CONTRACTORS;
+  const chosen = terms.contractor === 'shell' && !shell ? 'local' : terms.contractor;
+  const k = contractorById(chosen);
+  const box = (k: Contractor, name: string, mine = false) => {
+    const q = quote?.(k.id);
+    const on = chosen === k.id;
+    return (
+      <li key={k.id}>
+        <button type="button" role="radio" aria-checked={on} className={`contractor-box${on ? ' active' : ''}`}
+          data-tip={`${k.blurb} ${mine ? 'Its margin comes to you.' : `${contractorTerms(k)}.`}`}
+          onClick={() => setTerms({ ...terms, contractor: k.id, markup: k.id === 'shell' ? terms.markup ?? '5' : undefined })}>
+          <strong>{name}</strong>
+          <span className="contractor-bid">{q ? formatDollarsCompact(q.cost) : k.price === 1 ? 'Usual prices' : k.price > 1 ? `${pct(k.price - 1)} dearer` : `${pct(1 - k.price)} cheaper`}</span>
+          <span className="quiet small">{q ? `${q.months} months · ` : ''}{Math.round(10 * k.pace)} mi a month</span>
+          <span className="quiet small">{mine ? 'yours' : honestyWord(k.honesty)}</span>
+        </button>
+      </li>
+    );
+  };
   return (
     <>
-      <label className="road-pick">Contractor
-        <select value={terms.contractor === 'shell' && !shell ? 'local' : terms.contractor} onChange={(e) => setTerms({ ...terms, contractor: e.target.value, markup: e.target.value === 'shell' ? terms.markup ?? '5' : undefined })}>
-          {list.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          {shell && <option value={SHELL_CONTRACTOR.id}>{shell} (yours)</option>}
-        </select>
-      </label>
+      <span className="label">Contractor</span>
+      <ul className="plain contractor-boxes" role="radiogroup" aria-label="Contractor">
+        {list.map((c) => box(c, c.name))}
+        {shell && box(SHELL_CONTRACTOR, `${shell}`, true)}
+      </ul>
       {terms.contractor === 'shell' && shell ? (
         <>
           <label className="road-pick">Markup

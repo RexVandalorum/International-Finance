@@ -221,25 +221,74 @@ export function personalMonth(state: RailGameState, rng: Rng, news: RailNews[]):
   }
 }
 
+// What society does for a man it receives. Each pull grows with standing, from
+// nothing for a man nobody knows to the most at 100.
+const soc = (state: RailGameState) => Math.max(0, Math.min(100, state.personal?.standing ?? 0)) / 100;
+
+/** At full standing, points off your roads' bond rate. */
+export const STANDING_BOND = 0.015;
+/** At full standing, points off your banker's rate on your own note. */
+export const STANDING_LOAN_RATE = 0.03;
+/** At full standing, how much more your banker lends on the same security. */
+export const STANDING_LOAN_LIMIT = 0.5;
+/** At full standing, support your charters start with. */
+export const STANDING_CHARTER = 0.2;
+/** At full standing, the share of the public voting with you at meetings. */
+export const STANDING_LOYALTY = 0.08;
+/** At full standing, how much further each lobbying dollar goes. */
+export const STANDING_LOBBY = 0.5;
+/** At full standing, how much faster a bad name fades. */
+export const STANDING_FADE = 1;
+
 /** Standing's pull with bankers: added to your roads' bond rate. */
 export function standingBond(state: RailGameState): number {
-  const s = state.personal?.standing ?? 0;
-  return -(s / 100) * 0.005 - (state.personal?.spouse?.match === 'banker' ? 0.0025 : 0);
+  return -soc(state) * STANDING_BOND - (state.personal?.spouse?.match === 'banker' ? 0.0025 : 0);
+}
+
+/** Standing's pull with your own banker: added to his rate on your note. */
+export function standingLoanRate(state: RailGameState): number {
+  return -soc(state) * STANDING_LOAN_RATE;
+}
+
+/** Standing's pull with your own banker: a multiplier on what he will lend. */
+export function standingLoanLimit(state: RailGameState): number {
+  return 1 + soc(state) * STANDING_LOAN_LIMIT;
 }
 
 /** Standing's pull in the legislatures: added to your charters' support. */
 export function standingCharter(state: RailGameState): number {
-  return ((state.personal?.standing ?? 0) / 100) * 0.1 + (state.personal?.spouse?.match === 'political' ? 0.1 : 0);
+  return soc(state) * STANDING_CHARTER + (state.personal?.spouse?.match === 'political' ? 0.1 : 0);
 }
 
 /** Standing's pull with shareholders at meetings. */
 export function standingLoyalty(state: RailGameState): number {
-  return (state.personal?.standing ?? 0) >= 50 ? 0.03 : 0;
+  return soc(state) * STANDING_LOYALTY;
 }
 
-/** A love match steadies your name. */
+/** Standing's pull in the lobbies: a multiplier on what your lobbyists buy. */
+export function standingLobby(state: RailGameState): number {
+  return 1 + soc(state) * STANDING_LOBBY;
+}
+
+/** Society forgives its own sooner, and a love match steadies your name. */
 export function standingFade(state: RailGameState): number {
-  return state.personal?.spouse?.match === 'love' ? 1.25 : 1;
+  return (1 + soc(state) * STANDING_FADE) * (state.personal?.spouse?.match === 'love' ? 1.25 : 1);
+}
+
+/** What your standing is worth to you just now, a line for each thing society does for you. */
+export function standingBenefits(state: RailGameState): { label: string; now: string; most: string }[] {
+  const s = soc(state);
+  const pts = (x: number) => `${+(x * 100).toFixed(2)} ${x === 0.01 ? 'point' : 'points'}`;
+  const pc = (x: number) => `${Math.round(x * 100)}%`;
+  return [
+    { label: 'Bonds of your roads', now: `${pts(s * STANDING_BOND)} cheaper`, most: pts(STANDING_BOND) },
+    { label: 'Your banker\'s rate', now: `${pts(s * STANDING_LOAN_RATE)} cheaper`, most: pts(STANDING_LOAN_RATE) },
+    { label: 'Your banker lends', now: `${pc(s * STANDING_LOAN_LIMIT)} more`, most: pc(STANDING_LOAN_LIMIT) },
+    { label: 'Your charters start with', now: `${pc(s * STANDING_CHARTER)} more support`, most: pc(STANDING_CHARTER) },
+    { label: 'Shareholders at meetings', now: `${pc(s * STANDING_LOYALTY)} more vote with you`, most: pc(STANDING_LOYALTY) },
+    { label: 'Your lobbyists', now: `${pc(s * STANDING_LOBBY)} more influence`, most: pc(STANDING_LOBBY) },
+    { label: 'A bad name', now: `fades ${pc(s * STANDING_FADE)} faster`, most: pc(STANDING_FADE) },
+  ];
 }
 
 /** What a hurried flight abroad costs of the cash you carry: passage, bribes and a forced sale. */

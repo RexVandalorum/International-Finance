@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Help } from './Icons';
 import { collateral, LOAN_CALL, LOAN_STEP, loanLimit, loanProblem, loanRate, loanRoom, personalLoan } from '../../sim/rail/loans';
 import {
-  flightTerms, CHARITY, charityProblem, ITEM_IDS, ITEMS, itemProblem, MATCHES, marryProblem, suitChance, suitWorth, MOVE_COST, possessionsValue, standingTarget, upkeep, type Match,
+  flightTerms, CHARITY, charityProblem, ITEM_IDS, ITEMS, itemProblem, MATCHES, marryProblem, suitChance, suitWorth, MOVE_COST, possessionsValue, standingTarget, upkeep, standingBenefits, type Match,
 } from '../../sim/rail/personal';
 import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
@@ -48,7 +48,16 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
             {me.traits.map((t) => <li key={t}><strong>{TRAITS[t].label}.</strong> {TRAITS[t].good} <span className="down">{TRAITS[t].bad}</span></li>)}
           </ul>
         )}
-        <p className="quiet small">Standing in society makes bankers lend cheaper, legislators listen and shareholders trust you. Houses and amusements raise it; a bad name pulls it down.</p>
+        <div className="standing-bar" role="img" aria-label={`Standing ${Math.round(p.standing)} of 100`}><span style={{ width: `${p.standing}%` }} /><i style={{ left: `${standingTarget(game)}%` }} /></div>
+        <h3 className="standing-head">What society does for you</h3>
+        <table className="standing-perks small">
+          <tbody>
+            {standingBenefits(game).map((b) => (
+              <tr key={b.label}><th scope="row">{b.label}</th><td>{b.now}</td><td className="quiet">up to {b.most}</td></tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="quiet small">Every perk grows with your standing. Houses, amusements, a family and good works raise it; a bad name pulls it down.</p>
       </section>
 
       <BackgroundDesk game={game} act={act} />
