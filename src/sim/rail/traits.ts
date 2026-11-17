@@ -1,6 +1,6 @@
 import { difficultyOf } from './difficulty';
 import type { RailGameState } from './railGame';
-import { standingBond, standingCharter, standingFade, standingLoyalty } from './personal';
+import { standingBond, standingCharter, standingFade, standingLobby, standingLoyalty } from './personal';
 import { bondBackground, lobbyBackground, runningBackground } from './backgrounds';
 
 // What kind of man the baron is. Every trait gives something and costs
@@ -67,7 +67,7 @@ export const darkNotorietyTrait = (s: RailGameState) => (hasTrait(s, 'upright') 
 /** Multiplier on the chance someone shoots you. */
 export const shotTrait = (s: RailGameState) => (hasTrait(s, 'ruthless') ? 1.5 : 1);
 /** Multiplier on your lobbyist's effect. */
-export const lobbyTrait = (s: RailGameState) => (hasTrait(s, 'politician') ? 1.5 : 1) * lobbyBackground(s);
+export const lobbyTrait = (s: RailGameState) => (hasTrait(s, 'politician') ? 1.5 : 1) * lobbyBackground(s) * standingLobby(s);
 /** Support your charters start with. */
 export const charterTrait = (s: RailGameState) => (hasTrait(s, 'politician') ? 0.15 : 0) + standingCharter(s);
 /** Multiplier on how fast notoriety fades. */

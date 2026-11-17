@@ -135,7 +135,7 @@ interface Props {
   /** Fill the container, with zoom and pan. */
   fill?: boolean;
   /** Picking cities for the construction drawer: the road, and the cities picked so far. */
-  pick?: { road: string; from: string; to: string };
+  pick?: { road: string; from: string; to: string; via?: string[] };
 }
 
 interface View { x: number; y: number; w: number; h: number }
@@ -429,7 +429,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
         })}
       </g>
 
-      {pick && <PickMarks network={network} from={pick.from} to={pick.to} ink={ink} />}
+      {pick && <PickMarks network={network} from={pick.from} to={pick.to} via={pick.via ?? []} ink={ink} />}
 
       <g className="places" pointerEvents="none">
         {shown.map((p) => (
@@ -495,18 +495,16 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
   );
 }
 
-/** The cities picked for a new line or a work, and a dashed line between the two ends. */
-function PickMarks({ network, from, to, ink }: { network: Network; from: string; to: string; ink: number }) {
-  const a = from ? network.cities.get(from) : undefined;
-  const b = to ? network.cities.get(to) : undefined;
-  if (!a) return null;
-  const [ax, ay] = project(a.lon, a.lat);
-  const [bx, by] = b ? project(b.lon, b.lat) : [ax, ay];
+/** The cities picked for a new line or a work, and a dashed line through them in order. */
+function PickMarks({ network, from, to, via, ink }: { network: Network; from: string; to: string; via: string[]; ink: number }) {
+  const pts = [from, ...via, to].filter(Boolean).map((id) => network.cities.get(id)).filter((c) => !!c).map((c) => project(c!.lon, c!.lat));
+  if (pts.length === 0) return null;
+  const [ax, ay] = pts[0]!;
   return (
     <g className="pick-marks" pointerEvents="none">
-      {b && <line x1={ax} y1={ay} x2={bx} y2={by} stroke="var(--accent)" strokeWidth={3 * ink} strokeDasharray={`${7 * ink} ${5 * ink}`} />}
+      {pts.length > 1 && <polyline points={pts.map(([x, y]) => `${x},${y}`).join(' ')} fill="none" stroke="var(--accent)" strokeWidth={3 * ink} strokeDasharray={`${7 * ink} ${5 * ink}`} />}
       <circle cx={ax} cy={ay} r={11 * ink} fill="none" stroke="var(--accent)" strokeWidth={2.5 * ink} />
-      {b && <circle cx={bx} cy={by} r={11 * ink} fill="none" stroke="var(--accent)" strokeWidth={2.5 * ink} strokeDasharray={`${4 * ink} ${3 * ink}`} />}
+      {pts.slice(1).map(([x, y], i) => <circle key={i} cx={x} cy={y} r={(i === pts.length - 2 ? 11 : 8) * ink} fill="none" stroke="var(--accent)" strokeWidth={2.5 * ink} strokeDasharray={`${4 * ink} ${3 * ink}`} />)}
     </g>
   );
 }

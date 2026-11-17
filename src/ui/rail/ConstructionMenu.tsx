@@ -22,6 +22,8 @@ export interface BuildPick {
   tab: BuildTab;
   from: string;
   to: string;
+  /** Cities the line passes through between the two ends, in order. */
+  via?: string[];
   city: string;
 }
 
@@ -45,12 +47,23 @@ export function picksCities(pick: BuildPick, road: string): boolean {
   return !!road && (pick.tab === 'track' || pick.tab === 'works');
 }
 
-/** A click on a city while picking: the first sets the start, the second the end, a third starts over. */
+/**
+ * A click on a city while picking: the first sets the start and the second the end. Each one after
+ * carries the line on to it, through the city that was the end. Clicking the end again takes it off.
+ */
 export function pickCity(pick: BuildPick, city: string): BuildPick {
   if (pick.tab === 'works') return { ...pick, city };
-  if (!pick.from || pick.to) return { ...pick, from: city, to: '' };
-  if (city === pick.from) return { ...pick, from: '' };
-  return { ...pick, to: city };
+  const via = pick.via ?? [];
+  if (!pick.from) return { ...pick, from: city, to: '', via: [] };
+  if (!pick.to) return city === pick.from ? { ...pick, from: '', via: [] } : { ...pick, to: city };
+  if (city === pick.to) return { ...pick, to: via.at(-1) ?? '', via: via.slice(0, -1) };
+  if (city === pick.from || via.includes(city)) return pick;
+  return { ...pick, via: [...via, pick.to], to: city };
+}
+
+/** The cities of the line being picked, in order. */
+export function pickStops(pick: BuildPick): string[] {
+  return [pick.from, ...(pick.via ?? []), pick.to].filter(Boolean);
 }
 
 interface Props {
@@ -131,7 +144,7 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
             <button className="link small road-link" data-tip="Open this railroad's window" onClick={() => onSelect({ kind: 'railroad', id: road })}>{network.railroads.get(road)?.name ?? 'Open the road'}</button>
           </div>
           <label className="road-pick">Railroad
-            <select value={road} onChange={(e) => setPick({ ...pick, road: e.target.value, from: '', to: '', city: '' })}>
+            <select value={road} onChange={(e) => setPick({ ...pick, road: e.target.value, from: '', to: '', via: [], city: '' })}>
               {mine.map((id) => <option key={id} value={id}>{network.railroads.get(id)!.name} · {routeMiles(network.railroads.get(id)!)} miles</option>)}
             </select>
           </label>
@@ -141,7 +154,7 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
             ))}
           </nav>
           {pick.tab === 'track' && (
-            <BuildDesk network={network} game={game} railroad={road} act={act} from={pick.from} to={pick.to} clear={() => setPick({ ...pick, road, from: '', to: '' })} />
+            <BuildDesk network={network} game={game} railroad={road} act={act} from={pick.from} to={pick.to} via={pick.via ?? []} clear={() => setPick({ ...pick, road, from: '', to: '', via: [] })} />
           )}
           {(pick.tab === 'upgrades' || pick.tab === 'gauge') && (
             <fieldset className="contract terms">
@@ -239,7 +252,7 @@ function WorksDesk({ network, game, railroad, act, markup, city, setCity }: { ne
               <li key={w.id}>
                 <div className="project-head">
                   <span>{WORKS[w.kind].label} at {name(w.city)}</span>
-                  <IconButton icon="halt" className="quiet-btn" label="Halt work" tip="Halt work; what is spent is lost" onClick={() => act({ type: 'cancelWork', id: w.id })} />
+                  <IconButton icon="halt" className="halt-btn" text="Halt work" label="Halt work" tip="Halt work; what is spent is lost" onClick={() => act({ type: 'cancelWork', id: w.id })} />
                 </div>
                 <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((w.spent / w.cost) * 100)}>
                   <span style={{ width: `${(w.spent / w.cost) * 100}%` }} />

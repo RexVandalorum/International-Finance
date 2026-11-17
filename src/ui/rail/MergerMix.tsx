@@ -34,44 +34,44 @@ export function togglePart(mix: MergerMix, part: Part, tick: boolean): MergerMix
   return out;
 }
 
-/** Three ways to pay, each with a tick and a slider, always adding to the whole price. */
-export function MixPicker({ mix, setMix, ticked, setTicked, terms, buyerShort, treasury }: {
+/** Three ways to pay, each a slider of its own. Any mix will do, so long as together they make the whole price. */
+export function MixPicker({ mix, setMix, terms, buyerShort, treasury }: {
   mix: MergerMix; setMix: (m: MergerMix) => void;
-  ticked: Record<Part, boolean>; setTicked: (t: Record<Part, boolean>) => void;
   terms: MergerTerms; buyerShort: string; treasury: number;
 }) {
   const label: Record<Part, string> = { cash: 'Treasury cash', bonds: 'A bond issue', stock: `${buyerShort} shares` };
+  const total = Math.round((mix.cash + mix.bonds + mix.stock) * 100);
+  const whole = total === 100;
   const note: Record<Part, string> = {
     cash: `${formatDollars(terms.cash)} of ${formatDollars(Math.max(0, treasury))} in the treasury`,
     bonds: terms.bondFace > 0 ? `${formatDollars(terms.bondFace)} of bonds${terms.bondRate ? ` at ${(terms.bondRate * 100).toFixed(1)}%, ${formatDollars(terms.bondFace * terms.bondRate)} a year` : ', which no house will take'}` : 'None',
     stock: terms.newShares > 0 ? `${terms.newShares.toLocaleString('en-US')} new shares, ${terms.ratio.toFixed(2)} for each of theirs` : 'None',
   };
-  const count = PARTS.filter((p) => ticked[p]).length;
-  const tick = (p: Part, on: boolean) => {
-    if (!on && count <= 1) return;
-    const next = { ...ticked, [p]: on };
-    setTicked(next);
-    if (!on) setMix(togglePart(mix, p, false));
-  };
   return (
     <fieldset className="mix-picker tight">
       <legend>Pay with</legend>
       {PARTS.map((p) => (
-        <div key={p} className={`mix-row${ticked[p] ? '' : ' off'}`}>
-          <label className="check small"><input type="checkbox" checked={ticked[p]} disabled={ticked[p] && count <= 1} onChange={(e) => tick(p, e.target.checked)} /> {label[p]}</label>
-          <input type="range" min={0} max={100} step={5} aria-label={`${label[p]}, per cent of the price`} disabled={!ticked[p] || count <= 1} value={Math.round(mix[p] * 100)}
-            onChange={(e) => setMix(setPart(mix, p, Number(e.target.value) / 100, ticked))} />
+        <div key={p} className={`mix-row${mix[p] > 0 ? '' : ' off'}`}>
+          <span className="small">{label[p]}</span>
+          <input type="range" min={0} max={100} step={5} aria-label={`${label[p]}, per cent of the price`} value={Math.round(mix[p] * 100)}
+            onChange={(e) => setMix({ ...mix, [p]: Number(e.target.value) / 100 })} />
           <span className="mix-pct">{Math.round(mix[p] * 100)}%</span>
-          <span className="quiet small mix-note">{ticked[p] ? note[p] : ''}</span>
+          <span className="quiet small mix-note">{whole && mix[p] > 0 ? note[p] : ''}</span>
         </div>
       ))}
       <div className="mix-bar" role="img" aria-label={`Cash ${Math.round(mix.cash * 100)}%, bonds ${Math.round(mix.bonds * 100)}%, shares ${Math.round(mix.stock * 100)}%`}>
-        <span className="cash" style={{ width: `${mix.cash * 100}%` }} />
-        <span className="bonds" style={{ width: `${mix.bonds * 100}%` }} />
-        <span className="stock" style={{ width: `${mix.stock * 100}%` }} />
+        <span className="cash" style={{ width: `${Math.min(100, mix.cash * 100)}%` }} />
+        <span className="bonds" style={{ width: `${Math.min(100, mix.bonds * 100)}%` }} />
+        <span className="stock" style={{ width: `${Math.min(100, mix.stock * 100)}%` }} />
       </div>
+      <p className={`small mix-total${whole ? '' : ' down'}`}>{whole ? 'The whole price: 100%.' : `${total}% of the price. ${total < 100 ? `Add ${100 - total}%` : `Take off ${total - 100}%`} to make it 100%.`}</p>
     </fieldset>
   );
+}
+
+/** Whether a mix pays the whole price, no more and no less. */
+export function wholeMix(mix: MergerMix): boolean {
+  return Math.round((mix.cash + mix.bonds + mix.stock) * 100) === 100;
 }
 
 /** A road's books in two small tables: a year's earnings against the year before, and the balance as it stands. */

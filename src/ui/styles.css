@@ -1104,10 +1104,10 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .exchange .group-toggle { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
 
 /* The Conditions panel: a box for each market, each opening its own window. */
-.condition-boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
-.condition-box { display: grid; gap: 3px; text-align: left; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 3px; background: var(--paper); color: var(--ink); cursor: pointer; font: inherit; }
-.condition-box .label { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
-.condition-box strong { font-size: 0.9rem; font-weight: normal; }
+.condition-boxes { display: flex; flex-wrap: wrap; gap: 4px; }
+.condition-box { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border: 1px solid var(--rule); border-radius: 3px; background: var(--paper); color: var(--ink); cursor: pointer; font: inherit; }
+.condition-box .icon { color: var(--ink-soft); flex: none; }
+.condition-box strong { font-size: 0.8rem; font-weight: normal; white-space: nowrap; }
 .condition-box:hover, .condition-box.active { border-color: var(--ink); background: var(--paper-deep); }
 .market-detail { display: grid; gap: 8px; }
 .line-chart { width: 100%; height: auto; display: block; }
@@ -1330,3 +1330,36 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .road-tools .fin-tool[aria-disabled] { opacity: 0.45; cursor: default; }
 .route-line { margin: 4px 0; }
 .route-line .label { margin-right: 4px; }
+
+.mix-total { margin: 2px 0 0; }
+
+.contractor-boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; margin: 3px 0 6px; }
+.contractor-box { display: grid; gap: 1px; width: 100%; height: 100%; text-align: left; padding: 6px 8px; border: 1px solid var(--rule); border-radius: 3px; background: var(--paper); cursor: pointer; font: inherit; color: inherit; }
+.contractor-box:hover { border-color: var(--ink-soft); }
+.contractor-box.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--paper-deep); }
+.contractor-box strong { font-size: 0.84rem; line-height: 1.2; }
+.contractor-bid { font-weight: bold; font-variant-numeric: tabular-nums; }
+.route-leg { margin: 6px 0 0; }
+.icon-button.halt-btn { color: #a3261b; border: 1.5px solid #a3261b; background: var(--paper); font-weight: bold; padding: 3px 7px; }
+.icon-button.halt-btn:hover { background: #a3261b; color: #fff; }
+
+/* Trade buttons: just wide enough for the icon. */
+.trade button.icon-button { min-width: 0; min-height: 22px; padding: 1px 4px; justify-content: center; }
+
+.ticker-item { cursor: pointer; }
+.ticker-item.held { animation-play-state: paused; }
+.ticker-window-pop { top: 126px; bottom: auto; width: min(420px, calc(100vw - 32px)); }
+.ticker-context { width: 100%; border-collapse: collapse; }
+.ticker-context th, .ticker-context td { padding: 2px 4px; border-top: 1px solid var(--rule); text-align: left; }
+.ticker-context td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.standing-bar { position: relative; height: 6px; background: var(--paper-deep); border: 1px solid var(--rule); border-radius: 3px; margin: 8px 0 4px; }
+.standing-bar span { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+.standing-bar i { position: absolute; top: -3px; width: 2px; height: 10px; background: var(--ink); }
+.standing-head { font-size: 0.9rem; margin: 8px 0 2px; }
+.standing-perks { width: 100%; border-collapse: collapse; }
+.standing-perks th, .standing-perks td { text-align: left; font-weight: normal; padding: 2px 4px; border-top: 1px solid var(--rule); }
+.standing-perks td:last-child { text-align: right; white-space: nowrap; }
+.ticker .ticker-window-pop { color: var(--ink); font-family: inherit; text-transform: none; letter-spacing: normal; white-space: normal; }
+.ticker .ticker-window-pop .link { color: var(--accent); }
+.share-panel tr[data-road] { scroll-margin-top: 48px; }

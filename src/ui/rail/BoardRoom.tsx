@@ -12,7 +12,7 @@ import { baronColor, type Selection } from './selection';
 import type { Network } from '../../sim/rail/network';
 import { MONTH_NAMES, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { formatDollars, formatPct } from '../format';
-import { MixPicker, RoadBooks } from './MergerMix';
+import { MixPicker, RoadBooks, wholeMix } from './MergerMix';
 import { RailMap } from './RailMap';
 import { SpinOff } from './SpinOff';
 
@@ -27,7 +27,6 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
   const [pick, setPick] = useState('');
   const [newName, setNewName] = useState('');
   const [mix, setMix] = useState<MergerMix>(ALL_STOCK);
-  const [ticked, setTicked] = useState({ cash: false, bonds: false, stock: true });
   const target = targets.includes(pick) ? pick : targets[0] ?? '';
   if (c.receivership > 0) return null;
   const seats = yourSeats(game, railroad);
@@ -92,7 +91,7 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
           )}
           <ul className={`plain motions${isVoted ? '' : ' grayed'}`} aria-disabled={!isVoted}>
             {(Object.keys(MOTIONS) as Motion[]).map((m) => {
-              const why = motionProblem(game, railroad, m, m === 'merge' ? target : undefined, m === 'merge' ? mix : undefined);
+              const why = m === 'merge' && !wholeMix(mix) ? 'Make the payment come to 100% of the price.' : motionProblem(game, railroad, m, m === 'merge' ? target : undefined, m === 'merge' ? mix : undefined);
               const put = motionDone(game, railroad, m);
               const terms = m === 'merge' && target ? mergerTerms(game, railroad, target, mix) : null;
               return (
@@ -125,7 +124,7 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
                         </details>
                       )}
                       {terms && <p className="small">The price is <strong>{formatDollars(terms.price)}</strong>, ${terms.perShare.toFixed(2)} for each of their {game.companies[target]!.shares.toLocaleString('en-US')} shares.</p>}
-                      {terms && <MixPicker mix={mix} setMix={setMix} ticked={ticked} setTicked={setTicked} terms={terms} buyerShort={rr.short} treasury={c.treasury} />}
+                      {terms && <MixPicker mix={mix} setMix={setMix} terms={terms} buyerShort={rr.short} treasury={c.treasury} />}
                       {c.controller === PLAYER && target && <NamePicker game={game} buyer={railroad} target={target} keep={rr.name} name={newName} setName={setNewName} />}
                       {terms && <p className="quiet small">{terms.toYou > 0 ? `${formatDollars(terms.toYou)} in money would come to you for your own shares. ` : ''}You would hold {formatPct(terms.yourStakeAfter, 0)} of the joined road. Their board: {chanceWord(mergerChance(game, railroad, target, mix)).toLowerCase()}.</p>}
                     </details>
