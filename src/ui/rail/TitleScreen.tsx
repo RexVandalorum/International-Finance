@@ -10,12 +10,13 @@ import { HistoryPages } from './History';
 import { NewGame } from './NewGame';
 import { RailMap } from './RailMap';
 import { TitleArt } from './TitleArt';
+import { ThemeOptions } from './Options';
 
 // What you see when the program opens: the name of the game, a picture, and
 // four doors. Starting a game leads through a choice of scenario or sandbox
 // and then to the question of who you are.
 
-export type TitlePage = 'home' | 'new' | 'scenario' | 'sandbox' | 'who' | 'load' | 'how' | 'history';
+export type TitlePage = 'home' | 'new' | 'scenario' | 'sandbox' | 'who' | 'load' | 'how' | 'history' | 'options';
 
 /** Scenarios promised and not yet built, so the list shows where the game is going. */
 const TO_COME = [
@@ -213,13 +214,14 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, o
               <p className="kicker">A game of railroads and the men who fought over them</p>
               <h1>The Railroad Gazette</h1>
             </header>
-            <TitleArt />
+            <div className="title-plate"><TitleArt /></div>
             <nav className="title-menu" aria-label="Main menu">
               {canContinue && current && <button className="primary" onClick={onContinue}>Continue the Game <span className="small">{MONTH_NAMES[current.month - 1]} {current.year}</span></button>}
               <button className={canContinue ? 'secondary' : 'primary'} onClick={() => setPage('new')}>Start a New Game</button>
               <button className="secondary" onClick={() => { setNote(''); setPage('load'); }}>Load a Saved Game</button>
               <button className="secondary" onClick={() => setPage('how')}>How to Play</button>
               <button className="secondary" onClick={() => setPage('history')}>History</button>
+              <button className="secondary" onClick={() => setPage('options')}>Options</button>
             </nav>
             {onCancel && <button className="link small" onClick={onCancel}>Back to the game</button>}
           </>
@@ -313,6 +315,14 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, o
             <h2>How to Play</h2>
             <p className="quiet">This page is left empty for now. The guide will be written when the game has settled into its final shape.</p>
             <p className="quiet small">Until then, every panel in the game has a small question mark beside its title that explains what it does, and the Keys button lists the keyboard shortcuts.</p>
+          </>
+        )}
+
+        {page === 'options' && (
+          <>
+            {back()}
+            <h2>Options</h2>
+            <ThemeOptions />
           </>
         )}
 
