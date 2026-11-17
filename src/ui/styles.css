@@ -675,7 +675,6 @@ body.resizing .rail-map { pointer-events: none; }
 .difficulty { border: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; }
 .difficulty p { margin: 0; }
 .difficulty .segmented { justify-self: start; }
-.game-menu-note { margin: 0; padding: 8px 14px 10px; border-top: 1px solid var(--rule); max-width: 230px; }
 .project-table { width: 100%; font-size: 0.82rem; }
 .project-table td, .project-table th { padding: 3px 6px 3px 0; vertical-align: middle; }
 .project-table .progress-col { width: 96px; white-space: nowrap; }
@@ -1406,3 +1405,12 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .map-first .stats dt { white-space: nowrap; display: flex; align-items: center; }
 .map-first .stats dt .help-mark { vertical-align: 0; }
 .notoriety-stat dd { white-space: nowrap; }
+
+/* The main menu fits a laptop screen without scrolling: the picture gives way
+   first, and the lesser choices sit two to a row under the main one. */
+.title-plate .title-art { max-height: max(150px, calc(100dvh - 470px)); width: auto; max-width: 100%; margin: 0 auto; }
+.title-plate { display: grid; justify-items: center; }
+.title-menu { grid-template-columns: 1fr 1fr; width: min(460px, 100%); }
+.title-menu > .primary { grid-column: 1 / -1; }
+.title-menu > .secondary { margin-top: 0; padding: 8px 10px; }
+.title-menu > .secondary:last-child:nth-child(even) { grid-column: 1 / -1; }
