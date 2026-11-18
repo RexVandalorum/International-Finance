@@ -18,9 +18,9 @@ import { exchangeOf, weekOf } from '../../sim/rail/exchange';
 import { businessWord, MarketDetail, moodWord, TOPIC_LABEL, type MarketTopic } from './MarketDetail';
 import { arrestChance, CONTEMPT_FINE, GUARDS_MONTHLY, judgmentDue, payProblem, quashCost, quashProblem, saleableAssets, shotChance, suitWinChance } from '../../sim/rail/legal';
 import { DebatesPanel, LobbyPanel, NO_FORM, type ProjectForm } from './LobbyPanel';
-import { RailDetail, Swatch } from './RailDetail';
+import { RailDetail, RoadTools, Swatch } from './RailDetail';
 import { RailMap, type MapMode, type MapRoads } from './RailMap';
-import { buildRoad, ConstructionDrawer, NO_PICK, pickCity, picksCities, type BuildPick } from './ConstructionMenu';
+import { buildRoad, ConstructionDrawer, NO_PICK, pickCity, picksCities, type BuildPick, type BuildTab } from './ConstructionMenu';
 import { LegislaturesPanel } from './LegislaturesPanel';
 import { StateDetail } from './StateDetail';
 import { PoolsPanel } from './PoolsPanel';
@@ -55,6 +55,17 @@ const SCENARIO_ID = 'trunk-lines-1865';
 const SAVE_KEY = 'international-finance:rail:v6';
 const TERRAIN_KEY = 'trunk-lines-terrain';
 const VIEW_KEY = 'international-finance:rail:drawer';
+
+/** Road windows that may be open at once. */
+const MAX_ROAD_WINDOWS = 3;
+interface RoadWin {
+  id: string;
+  /** Which of the three places on the screen it keeps. */
+  slot: number;
+  wake: number;
+  /** Higher lies on top. */
+  top: number;
+}
 
 const DRAWERS: { id: Drawer; label: string; key: string; icon: IconName }[] = [
   { id: 'gazette', label: 'Gazette', key: 'g', icon: 'newspaper' },
@@ -300,9 +311,46 @@ export function RailApp() {
   const bubble = (d: Drawer) => (drawer !== d && seen[d] !== turn ? alertCount(arrived(game.news, clock.day), d, alertPrefs) : 0);
   // A name clicked anywhere opens its window, and unrolls the window if it was rolled up.
   const [wake, setWake] = useState(0);
+  // Up to three road windows stay open at once; the last one picked lies on top.
+  const [roads, setRoads] = useState<RoadWin[]>([]);
+  const wakes = useRef(1000);
   const select = (s: Selection) => {
     setSelection(s);
-    if (s) setWake((n) => n + 1);
+    if (!s) return;
+    if (s.kind !== 'railroad') {
+      setWake((n) => n + 1);
+      return;
+    }
+    const w = ++wakes.current;
+    setRoads((list) => {
+      const open = list.find((x) => x.id === s.id);
+      if (open) return list.map((x) => (x === open ? { ...x, wake: w, top: w } : x));
+      // A fourth window takes the place of the one longest left alone.
+      const kept = list.length >= MAX_ROAD_WINDOWS ? list.filter((x) => x !== [...list].sort((a, b) => a.top - b.top)[0]) : list;
+      const slot = [0, 1, 2].find((n) => !kept.some((x) => x.slot === n)) ?? 0;
+      return [...kept, { id: s.id, slot, wake: w, top: w }];
+    });
+  };
+  const frontRoad = (id: string) => {
+    // Raised by its place in the stack, not by moving it, so a drag that starts here carries on.
+    setRoads((list) => {
+      const most = Math.max(...list.map((x) => x.top));
+      return list.find((x) => x.id === id)?.top === most ? list : list.map((x) => (x.id === id ? { ...x, top: ++wakes.current } : x));
+    });
+    if (selection?.kind !== 'railroad' || selection.id !== id) setSelection({ kind: 'railroad', id });
+  };
+  const closeRoad = (id: string) => {
+    const rest = roads.filter((x) => x.id !== id);
+    setRoads(rest);
+    const next = [...rest].sort((a, b) => b.top - a.top)[0];
+    if (selection?.kind === 'railroad' && selection.id === id) setSelection(next ? { kind: 'railroad', id: next.id } : null);
+  };
+  /** The road window on top of those not sent to the dock. */
+  const topRoad = () => [...roads].sort((x, y) => y.top - x.top).find((x) => !document.getElementById(`road-win-${x.id}`)?.hidden)?.id;
+  const goTo = (d: Drawer, r: string, tab?: BuildTab) => {
+    if (d === 'construction') setPick({ ...NO_PICK, road: r, tab: tab ?? 'track' });
+    if (d === 'railroads') setShareOpen({ id: r, at: Date.now() });
+    setDrawer(d);
   };
   // The share list may cover the whole screen, and stop the clock while it does.
   const [cover, setCover] = useState(false);
@@ -350,12 +398,14 @@ export function RailApp() {
     setMeetings([]);
     metTurn.current = g.worthHistory.length;
     setSelection(null);
+    setRoads([]);
     setGame(g);
   };
   // A road bought by another of yours is gone: its panel goes with it.
   useEffect(() => {
     if (selection?.kind === 'railroad' && !network.railroads.has(selection.id)) setSelection(null);
-  }, [network, selection]);
+    if (roads.some((x) => !network.railroads.has(x.id))) setRoads((list) => list.filter((x) => network.railroads.has(x.id)));
+  }, [network, selection, roads]);
   const road = buildRoad(game, pick);
   const picking = drawer === 'construction' && picksCities(pick, road);
   const onMapSelect = (s: Selection) => {
@@ -384,7 +434,8 @@ export function RailApp() {
     if (k === 'escape') {
       if (keys) setKeys(false);
       else if (report) setReport(false);
-      else if (selection) setSelection(null);
+      else if (topRoad()) closeRoad(topRoad()!);
+      else if (selection && selection.kind !== 'railroad') setSelection(null);
       else return;
       e.preventDefault();
       return;
@@ -420,7 +471,7 @@ export function RailApp() {
     } else if (k === 't') {
       setTerrainColor((v) => !v);
     } else if (k === 'w' && selection) {
-      document.querySelector<HTMLButtonElement>('.float-window:not(.float-market) .float-bar button')?.click();
+      document.querySelector<HTMLButtonElement>(`#${selection.kind === 'railroad' ? `road-win-${selection.id}` : 'detail-win'} .float-min`)?.click();
     } else {
       const d = DRAWERS.find((x) => x.key === k);
       if (!d) return;
@@ -445,7 +496,7 @@ export function RailApp() {
     gazette: () => <Gazette game={game} network={network} day={clock.day} prefs={gazettePrefs} setPrefs={setGazettePrefs} onSelect={select} />,
   };
 
-  const showDetail = !!selection && !(selection.kind === 'railroad' && !network.railroads.has(selection.id));
+  const showDetail = !!selection && selection.kind !== 'railroad';
   return (
     <div className="desk map-first">
       <TooltipLayer />
@@ -610,13 +661,21 @@ export function RailApp() {
           </FloatWindow>
         )}
         {showDetail && (
-          <FloatWindow title={selectionTitle(network, selection)} onClose={() => setSelection(null)} wake={wake}>
+          <FloatWindow title={selectionTitle(network, selection)} onClose={() => setSelection(null)} wake={wake} domId="detail-win">
             {selection?.kind === 'state' ? (
               <StateDetail network={network} game={game} name={selection.id} act={act} onSelect={select} controllers={controllers}
                 onProject={(f) => { setLobbyForm(f); setDrawer('politics'); }} />
-            ) : <RailDetail network={network} game={game} selection={selection} onSelect={select} act={act} goTo={(d, r, tab) => { if (d === 'construction') setPick({ ...NO_PICK, road: r, tab: tab ?? 'track' }); if (d === 'railroads') setShareOpen({ id: r, at: Date.now() }); setDrawer(d); }} />}
+            ) : <RailDetail network={network} game={game} selection={selection} onSelect={select} act={act} />}
           </FloatWindow>
         )}
+        {roads.filter((w) => network.railroads.has(w.id)).map((w) => (
+          <FloatWindow key={w.id} title={network.railroads.get(w.id)!.name} onClose={() => closeRoad(w.id)} wake={w.wake}
+            storeKey={w.slot ? `road${w.slot + 1}` : undefined} start={w.slot ? { x: -1, y: 12 + 44 * w.slot } : undefined}
+            z={7 + roads.filter((x) => x.top < w.top).length} domId={`road-win-${w.id}`} onFront={() => frontRoad(w.id)}
+            tools={<RoadTools network={network} game={game} railroad={w.id} goTo={goTo} />}>
+            <RailDetail network={network} game={game} selection={{ kind: 'railroad', id: w.id }} onSelect={select} act={act} />
+          </FloatWindow>
+        ))}
       </div>
     </div>
   );

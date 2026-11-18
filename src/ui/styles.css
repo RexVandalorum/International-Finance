@@ -1528,3 +1528,16 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .map-first .topbar > .stats > .notoriety-stat { display: grid; grid-template-columns: auto auto; column-gap: 6px; row-gap: 2px; align-items: center; }
 .map-first .topbar > .stats > .notoriety-stat .notoriety-bar { grid-column: 1 / -1; }
 .dock-pinned .badge-count { background: var(--ink-soft); }
+
+/* The road window: icon tabs, and its tools in the title bar. */
+.detail-tabs button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; }
+.detail-tabs button .icon { flex: none; }
+.float-tools { display: inline-flex; gap: 3px; margin-right: 6px; padding-right: 8px; border-right: 1px solid color-mix(in srgb, var(--bar-fg) 30%, transparent); }
+.float-bar .float-tools button { display: inline-grid; place-items: center; padding: 0; }
+.float-bar .float-tools button[aria-disabled] { opacity: 0.4; cursor: default; }
+.float-bar .float-tools button[aria-disabled]:hover { background: none; color: var(--bar-fg); }
+.float-bar .float-tools button.pinned { background: color-mix(in srgb, var(--bar-fg) 18%, transparent); }
+.pin-digit { font-size: 0.78rem; font-weight: bold; }
+.meets-line { line-height: 1.9; }
+.meet-chip { display: inline-flex; align-items: center; gap: 3px; margin: 0 4px 0 0; padding: 0 7px; border: 1px solid var(--rule); border-radius: 10px; white-space: nowrap; }
+.gauge-break { color: var(--down); font-weight: bold; }
