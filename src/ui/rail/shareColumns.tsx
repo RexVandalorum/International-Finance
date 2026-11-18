@@ -1,11 +1,12 @@
 import { useSyncExternalStore, type ReactNode } from 'react';
 import { controllerName, publicShares } from '../../sim/rail/control';
 import { routeMiles, type Network } from '../../sim/rail/network';
-import { earningsPerShare, floatingDebt, operatingRatio, trailing, type CompanyState, type RailGameState } from '../../sim/rail/railGame';
+import { averageCost, earningsPerShare, floatingDebt, operatingRatio, trailing, type CompanyState, type RailGameState } from '../../sim/rail/railGame';
 import type { Railroad } from '../../sim/rail/types';
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { Sparkline } from '../Sparkline';
 import { cur } from '../../sim/rail/money';
+import { railShortEquity, railShortOf } from '../../sim/rail/railShort';
 
 // The columns the share list can show, and the views a player makes of them.
 // The standard view is the list as it always was. A custom view names its own
@@ -43,6 +44,19 @@ const moved = (n: number) => (n > 0.0001 ? 'up' : n < -0.0001 ? 'down' : 'quiet'
 const signed = (n: number) => `${n >= 0 ? '+' : ''}${formatPct(n)}`;
 const big = (n: number) => (Math.abs(n) >= 1_000_000 ? formatDollarsCompact(n) : formatDollars(n));
 const dash = '–';
+/** Your gain on a road: on the shares you hold at what you paid, or on a short at what it sold for. */
+const gainOf = (x: ColCtx): number | undefined => {
+  const s = railShortOf(x.game, x.r.id);
+  if (s) return railShortEquity(x.game, x.r.id) - s.deposit;
+  const avg = averageCost(x.game, x.r.id);
+  return held(x) > 0 && avg !== undefined ? held(x) * (x.c.price - avg) : undefined;
+};
+const gainPctOf = (x: ColCtx): number | undefined => {
+  const s = railShortOf(x.game, x.r.id);
+  if (s) return s.proceeds > 0 ? (railShortEquity(x.game, x.r.id) - s.deposit) / s.proceeds : undefined;
+  const avg = averageCost(x.game, x.r.id);
+  return held(x) > 0 && avg ? x.c.price / avg - 1 : undefined;
+};
 const debt = (c: CompanyState) => c.bonds + floatingDebt(c);
 
 export const COLS = {
@@ -52,6 +66,8 @@ export const COLS = {
   trend: { label: 'Chart', tip: 'The price over the last two years', value: ({ c }) => back(c, 24), show: ({ c, r }) => <Sparkline values={c.priceHistory.slice(-24)} width={72} height={18} label={`${r.short} share price`} /> },
   held: { label: 'You hold', tip: 'Shares you own', value: (x) => held(x), show: (x) => (held(x) ? held(x).toLocaleString('en-US') : dash) },
   value: { label: 'Value', tip: 'Your shares at the market', value: (x) => held(x) * x.c.price, show: (x) => (held(x) ? big(held(x) * x.c.price) : dash) },
+  gain: { label: 'Gain', tip: 'What your shares have gained or lost on what you paid; short, on what the sale brought', value: (x) => gainOf(x) ?? 0, show: (x) => (gainOf(x) === undefined ? dash : `${gainOf(x)! < 0 ? '−' : '+'}${big(Math.abs(gainOf(x)!))}`), cls: (x) => moved(gainOf(x) ?? 0) },
+  gainPct: { label: 'Gain %', tip: 'What your shares have gained or lost, against what you paid', value: (x) => gainPctOf(x) ?? 0, show: (x) => (gainPctOf(x) === undefined ? dash : signed(gainPctOf(x)!)), cls: (x) => moved(gainPctOf(x) ?? 0) },
   stake: { label: 'Your %', tip: 'Your share of the company', value: (x) => held(x) / x.c.shares, show: (x) => (held(x) ? formatPct(held(x) / x.c.shares, 1) : dash) },
   owner: { label: 'Run by', tip: 'Who holds the chair', value: ({ c, network }) => controllerName(network.scenario, c.controller), show: ({ c, network }) => controllerName(network.scenario, c.controller) + (c.receivership > 0 ? ' (receiver)' : ''), text: true },
   miles: { label: 'Miles', tip: 'Route miles', value: ({ r }) => routeMiles(r), show: ({ r }) => routeMiles(r).toLocaleString('en-US') },
@@ -81,7 +97,7 @@ export const col = (id: ColId): Col => COLS[id];
 /** The columns in the picker, by what they tell you. */
 export const COL_GROUPS: { label: string; ids: ColId[] }[] = [
   { label: 'The shares', ids: ['price', 'change', 'year', 'trend', 'cap', 'shares', 'float'] },
-  { label: 'Your holding', ids: ['held', 'value', 'stake'] },
+  { label: 'Your holding', ids: ['held', 'value', 'gain', 'gainPct', 'stake'] },
   { label: 'Earnings', ids: ['gross', 'net', 'perMile', 'ratio', 'eps', 'pe', 'dividend', 'yield'] },
   { label: 'Debt and cash', ids: ['bonds', 'interest', 'cover', 'debtMile', 'treasury'] },
   { label: 'The road', ids: ['owner', 'miles', 'condition'] },
@@ -101,7 +117,7 @@ export interface View {
   pause: boolean;
 }
 
-export const STANDARD: View = { id: 'standard', name: 'Standard', cols: ['price', 'change', 'held', 'value'], expandable: false, more: [], cover: false, pause: false };
+export const STANDARD: View = { id: 'standard', name: 'Standard', cols: ['price', 'change', 'held', 'value', 'gain', 'gainPct'], expandable: false, more: [], cover: false, pause: false };
 export const MAX_VIEWS = 8;
 
 interface Store {

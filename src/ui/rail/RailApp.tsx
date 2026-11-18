@@ -501,7 +501,7 @@ export function RailApp() {
     construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} pick={pick} setPick={setPick} />,
     politics: () => <PoliticsDrawer network={network} game={game} act={act} onSelect={select} form={lobbyForm} setForm={setLobbyForm} picking={lobbyPicking} onPickMap={() => setLobbyPicking(!lobbyPicking)} />,
     markets: () => (
-      <MarketsDrawer network={network} selection={selection} onSelect={select} game={game} act={act} topic={marketTopic} onTopic={(t) => { setMarketTopic(marketTopic === t ? null : t); setMarketWake((w) => w + 1); }} />
+      <MarketsDrawer network={network} selection={selection} onSelect={select} game={game} act={act} />
     ),
     agents: () => <AgentsPanel game={game} act={act} />,
     personal: () => <PersonalPanel network={network} game={game} act={act} />,
@@ -631,7 +631,12 @@ export function RailApp() {
               <GazetteOptions prefs={gazettePrefs} setPrefs={setGazettePrefs}
                 bubble={triggerOn(alertPrefs, TRIGGERS.find((t) => t.id === 'news')!)} setBubble={(on) => setAlert('news', on)} />
             ) : (
-              <AlertMenu drawer={drawer} prefs={alertPrefs} setAlert={setAlert} />
+              drawer === 'markets' ? (
+                <div className="drawer-top">
+                  <AlertMenu drawer={drawer} prefs={alertPrefs} setAlert={setAlert} />
+                  <MarketConditions game={game} topic={marketTopic} onTopic={(t) => { setMarketTopic(marketTopic === t ? null : t); setMarketWake((w) => w + 1); }} />
+                </div>
+              ) : <AlertMenu drawer={drawer} prefs={alertPrefs} setAlert={setAlert} />
             )}
             {fresh?.drawer === drawer && fresh.turn === turn && (
               <section className="alert-fresh" aria-label="New this month">
@@ -747,10 +752,8 @@ function PoliticsDrawer({ network, game, act, onSelect, form, setForm, picking, 
 
 const MINE_KEY = 'international-finance:rail:markets-mine';
 
-function MarketsDrawer({ network, selection, onSelect, game, act, onTopic, topic }: {
-  network: Network; selection: Selection; onSelect: (s: Selection) => void;
-  game: RailGameState; act: (a: RailAction) => void; onTopic: (t: MarketTopic) => void; topic: MarketTopic | null;
-}) {
+/** The state of trade, money and the seasons, as small boxes at the top of Markets: each opens its own window. */
+function MarketConditions({ game, onTopic, topic }: { game: RailGameState; onTopic: (t: MarketTopic) => void; topic: MarketTopic | null }) {
   const iron = exchangeOf(game).history['pig-iron'] ?? [];
   const ironMove = iron.length > 1 ? iron[iron.length - 1]! / iron[iron.length - 2]! - 1 : 0;
   const boxes: { id: MarketTopic; icon: IconName; status: string; full: string }[] = [
@@ -762,6 +765,22 @@ function MarketsDrawer({ network, selection, onSelect, game, act, onTopic, topic
     { id: 'bonds', icon: 'bonds', status: game.creditCrunch > 0 ? 'Shut' : 'Open', full: game.creditCrunch > 0 ? `Shut, about ${game.creditCrunch} more months` : 'Open' },
     { id: 'navigation', icon: 'boat', status: navigationOpen(game) ? 'Open' : 'Ice', full: navigationOpen(game) ? 'Boats running' : 'Closed by ice' },
   ];
+  return (
+    <div className="condition-boxes" role="group" aria-label="Conditions">
+      {boxes.map((b) => (
+        <button key={b.id} className={`condition-box${topic === b.id ? ' active' : ''}`} aria-pressed={topic === b.id} aria-label={`${TOPIC_LABEL[b.id]}: ${b.full}`} onClick={() => onTopic(b.id)} data-tip={`${TOPIC_LABEL[b.id]}: ${b.full}. Click to open it in its own window.`}>
+          <Icon name={b.icon} />
+          <strong>{b.status}</strong>
+        </button>
+      ))}
+      <Help topic="conditions" />
+    </div>
+  );
+}
+
+function MarketsDrawer({ network, selection, onSelect, game, act }: {
+  network: Network; selection: Selection; onSelect: (s: Selection) => void; game: RailGameState; act: (a: RailAction) => void;
+}) {
   const [mineOnly, setMineOnlyState] = useState(() => {
     try {
       return localStorage.getItem(MINE_KEY) === '1';
@@ -779,24 +798,13 @@ function MarketsDrawer({ network, selection, onSelect, game, act, onTopic, topic
   };
   return (
     <>
-      <section className="panel">
-        <h2>Conditions<Help topic="conditions" /></h2>
-        <div className="condition-boxes">
-          {boxes.map((b) => (
-            <button key={b.id} className={`condition-box${topic === b.id ? ' active' : ''}`} aria-pressed={topic === b.id} aria-label={`${TOPIC_LABEL[b.id]}: ${b.full}`} onClick={() => onTopic(b.id)} data-tip={`${TOPIC_LABEL[b.id]}: ${b.full}. Click to open it in its own window.`}>
-              <Icon name={b.icon} />
-              <strong>{b.status}</strong>
-            </button>
-          ))}
-        </div>
-      </section>
       <label className="check small mine-only" data-tip="Show only what you hold or are short of, on the Exchange and in the railroad stocks">
         <input type="checkbox" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} /> Only what I own
       </label>
       <BrokerPanel game={game} act={act} />
+      <StandingOrders game={game} act={act} />
       <ExchangePanel game={game} act={act} mineOnly={mineOnly} />
       <ShareList flat mineOnly={mineOnly} network={network} game={game} act={act} selection={selection} onSelect={onSelect} />
-      <StandingOrders game={game} act={act} />
     </>
   );
 }

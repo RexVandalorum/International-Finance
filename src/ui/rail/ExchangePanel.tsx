@@ -37,12 +37,22 @@ const back = ({ x, i, price }: Ctx, months: number) => {
   const prev = h.length > months ? h[h.length - 1 - months]! : h[0] ?? price;
   return prev > 0 ? price / prev - 1 : 0;
 };
-const worth = ({ i, price, lots }: Ctx) => lots * i.lot * price;
-const gain = (c: Ctx) => worth(c) - (c.x.cost[c.i.id] ?? 0);
+/** A short position in it, if you have one: it counts as a negative holding. */
+const shortIn = ({ x, i }: Ctx) => x.short?.[i.id];
+const worth = (c: Ctx) => {
+  const s = shortIn(c);
+  return s ? -s.lots * c.i.lot * c.price : c.lots * c.i.lot * c.price;
+};
+const gain = (c: Ctx) => {
+  const s = shortIn(c);
+  return s ? shortEquity(c.x, c.i.id) - s.deposit : worth(c) - (c.x.cost[c.i.id] ?? 0);
+};
 const gainPct = (c: Ctx) => {
-  const cost = c.x.cost[c.i.id] ?? 0;
+  const s = shortIn(c);
+  const cost = s ? s.proceeds : c.x.cost[c.i.id] ?? 0;
   return cost > 0 ? gain(c) / cost : 0;
 };
+const has = (c: Ctx) => c.lots > 0 || !!shortIn(c);
 const none = '';
 const dash = '—';
 const units = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}k` : n.toLocaleString('en-US'));
@@ -52,21 +62,21 @@ const COLS = {
   month: { label: 'Month', tip: 'The price against the last month-end', show: (c) => signed(back(c, 1)), cls: (c) => moved(back(c, 1)) },
   year: { label: '12 mo', tip: 'The price against a year ago', show: (c) => signed(back(c, 12)), cls: (c) => moved(back(c, 12)) },
   chart: { label: 'Chart', tip: 'Month-end prices over two years', show: ({ i, x }) => <Sparkline values={x.history[i.id] ?? []} width={72} height={18} label={`${i.short} price by month`} /> },
-  pays: { label: 'Pays', tip: 'What it pays in a year, against its price', show: ({ i, price, dead }) => (dead ? 'In default' : i.income ? `${((i.income / price) * 100).toFixed(1)}%` : '—'), cls: ({ i, dead }) => (dead ? 'down' : i.income ? '' : 'quiet') },
+  pays: { label: 'Pays', tip: 'What it pays in a year, against its price; short, what you owe the lender', show: (c) => (c.dead ? 'In default' : c.i.income ? `${shortIn(c) ? 'owe ' : ''}${((c.i.income / c.price) * 100).toFixed(1)}%` : '—'), cls: (c) => (c.dead || (shortIn(c) && c.i.income) ? 'down' : c.i.income ? '' : 'quiet') },
   lot: { label: 'A lot', tip: 'What one lot costs at the price', show: ({ i, price }) => formatDollars(i.lot * price) },
   depth: { label: 'Depth', tip: 'Lots that move the price one per cent: the bigger, the more you can deal without moving it', show: ({ i }) => i.depth.toLocaleString('en-US') },
-  held: { label: 'Lots', tip: 'Lots you hold', show: ({ lots }) => (lots ? lots.toLocaleString('en-US') : none) },
-  value: { label: 'You hold', tip: 'What your lots are worth at the price', show: (c) => (c.lots ? formatDollars(worth(c)) : none) },
-  cost: { label: 'Cost', tip: 'What you paid for what you hold', show: (c) => (c.lots ? formatDollars(c.x.cost[c.i.id] ?? 0) : none) },
-  gain: { label: 'Gain', tip: 'What your position has gained or lost, in dollars', show: (c) => (c.lots ? `${Math.abs(gain(c)) < 0.5 ? '' : gain(c) < 0 ? '−' : '+'}${formatDollars(Math.abs(gain(c)))}` : none), cls: (c) => (c.lots ? moved(gain(c) / Math.max(1, c.x.cost[c.i.id] ?? 1)) : '') },
-  gainPct: { label: 'Gain %', tip: 'What your position has gained or lost, against what you paid', show: (c) => (c.lots ? signed(gainPct(c)) : none), cls: (c) => (c.lots ? moved(gainPct(c)) : '') },
+  held: { label: 'Lots', tip: 'Lots you hold; short, a minus', show: (c) => (shortIn(c) ? `−${shortIn(c)!.lots.toLocaleString('en-US')}` : c.lots ? c.lots.toLocaleString('en-US') : none), cls: (c) => (shortIn(c) ? 'down' : '') },
+  value: { label: 'You hold', tip: 'What your lots are worth at the price; short, what buying them back would cost', show: (c) => (has(c) ? `${worth(c) < 0 ? '−' : ''}${formatDollars(Math.abs(worth(c)))}` : none), cls: (c) => (worth(c) < 0 ? 'down' : '') },
+  cost: { label: 'Cost', tip: 'What you paid for what you hold; short, what the sale brought', show: (c) => (shortIn(c) ? formatDollars(shortIn(c)!.proceeds) : c.lots ? formatDollars(c.x.cost[c.i.id] ?? 0) : none) },
+  gain: { label: 'Gain', tip: 'What your position has gained or lost, in dollars', show: (c) => (has(c) ? `${Math.abs(gain(c)) < 0.5 ? '' : gain(c) < 0 ? '−' : '+'}${formatDollars(Math.abs(gain(c)))}` : none), cls: (c) => (has(c) ? moved(gainPct(c)) : '') },
+  gainPct: { label: 'Gain %', tip: 'What your position has gained or lost, against what you paid', show: (c) => (has(c) ? signed(gainPct(c)) : none), cls: (c) => (has(c) ? moved(gainPct(c)) : '') },
   revenue: { label: 'Revenue', tip: 'What the company takes in a year (stocks only)', show: ({ f }) => (f.revenue ? formatDollarsCompact(f.revenue) : dash), cls: ({ f }) => (f.revenue ? '' : 'quiet') },
   eps: { label: 'EPS', tip: 'Earnings a share over the last year (stocks only)', show: ({ f }) => (f.eps !== undefined ? `${cur()}${f.eps.toFixed(2)}` : dash), cls: ({ f }) => (f.eps !== undefined ? '' : 'quiet') },
   pe: { label: 'P/E', tip: 'The price over a year\'s earnings: the higher, the dearer the stock for what it earns', show: ({ f }) => (f.pe ? f.pe.toFixed(1) : dash), cls: ({ f }) => (f.pe ? '' : 'quiet') },
   debt: { label: 'Debt', tip: 'The company\'s bonded debt (stocks only)', show: ({ f }) => (f.debt !== undefined ? (f.debt ? formatDollarsCompact(f.debt) : 'None') : dash), cls: ({ f }) => (f.debt !== undefined ? '' : 'quiet') },
   cap: { label: 'Mkt value', tip: 'All the company\'s shares at the price (stocks only)', show: ({ f }) => (f.cap ? formatDollarsCompact(f.cap) : dash), cls: ({ f }) => (f.cap ? '' : 'quiet') },
   volume: { label: 'Volume', tip: 'Units dealt on the Street this month, by everyone: shares, bonds, bushels or barrels', show: ({ f }) => units(f.volume) },
-  income: { label: 'Income', tip: 'What your holding pays you in a year', show: ({ i, lots, dead }) => (lots && i.income && !dead ? formatDollars(lots * i.lot * i.income) : none) },
+  income: { label: 'Income', tip: 'What your holding pays you in a year; short, what you owe', show: (c) => (shortIn(c) && c.i.income && !c.dead ? `−${formatDollars(shortIn(c)!.lots * c.i.lot * c.i.income)}` : c.lots && c.i.income && !c.dead ? formatDollars(c.lots * c.i.lot * c.i.income) : none), cls: (c) => (shortIn(c) && c.i.income ? 'down' : '') },
 } satisfies Record<string, Col>;
 
 export type ExColId = keyof typeof COLS;

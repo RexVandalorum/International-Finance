@@ -74,7 +74,7 @@ export function sellRailShort(state: RailGameState, id: string, n: number, news:
   const p = (state.railShorts ??= {})[id] ?? { shares: 0, proceeds: 0, deposit: 0 };
   state.railShorts[id] = { shares: p.shares + n, proceeds: p.proceeds + proceeds, deposit: p.deposit + deposit };
   c.price = Math.round(fillPrice(c, n, 'sell') * 8) / 8;
-  recordDeal(state, { side: 'sell', id, qty: n, amount: proceeds });
+  recordDeal(state, { side: 'sell', id, qty: n, amount: proceeds, short: true });
   news.push({ kind: 'market', railroad: id, text: `You sell ${sharesWord(n)} of the ${short(state, id)} short for ${money(proceeds)}. Your broker holds it, and ${money(deposit)} of your own, against the day you buy them back.` });
 }
 
@@ -99,7 +99,7 @@ export function coverRailShort(state: RailGameState, id: string, n: number, news
   if (n >= p.shares) delete state.railShorts![id];
   else state.railShorts![id] = { shares: p.shares - n, proceeds: p.proceeds - sold, deposit: p.deposit - back };
   c.price = Math.round(fillPrice(c, n, 'buy') * 8) / 8;
-  recordDeal(state, { side: 'buy', id, qty: n, amount: cost });
+  recordDeal(state, { side: 'buy', id, qty: n, amount: cost, short: true });
   const gain = sold - cost;
   const result = `${gain >= 0 ? 'a profit' : 'a loss'} of ${money(gain)}`;
   news.push(forced

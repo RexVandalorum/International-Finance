@@ -2,8 +2,10 @@ import { railShortOf } from '../../sim/rail/railShort';
 import { useState } from 'react';
 import { exchangeOf, instrument, quote } from '../../sim/rail/exchange';
 import { MAX_ORDERS, ORDER_LABEL, orderAssetName, orderPrice, orderProblem, SIDE_LABEL, type OrderMarket, type OrderSide, type OrderType, type StandingOrder } from '../../sim/rail/orders';
-import { shortOf } from '../../sim/rail/street';
-import type { RailAction, RailGameState } from '../../sim/rail/railGame';
+import { SHORT_MAINTAIN, shortEquity, shortOf, shortValue } from '../../sim/rail/street';
+import { railShortEquity, railShortValue } from '../../sim/rail/railShort';
+import { formatDollars } from '../format';
+import { averageCost, worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { Help } from './Icons';
 import { cur } from '../../sim/rail/money';
 
@@ -98,14 +100,94 @@ export function OrderForm({ game, act, market, asset }: { game: RailGameState; a
 }
 
 /** Every order on the book, with a cancel for each. */
+/** All your positions together: what they are worth, what they have gained on what you paid, and shorts near a buy-in. */
+export function positionsSummary(game: RailGameState): { value: number; gain: number; base: number; atRisk: string[] } {
+  const { network } = worldOf(game);
+  let value = 0;
+  let gain = 0;
+  let base = 0;
+  const atRisk: string[] = [];
+  for (const [id, n] of Object.entries(game.holdings)) {
+    const c = game.companies[id];
+    if (!c || n <= 0) continue;
+    const avg = averageCost(game, id) ?? c.price;
+    value += n * c.price;
+    gain += n * (c.price - avg);
+    base += n * avg;
+  }
+  for (const [id, p] of Object.entries(game.railShorts ?? {})) {
+    const eq = railShortEquity(game, id);
+    value += eq;
+    gain += eq - p.deposit;
+    base += p.proceeds;
+    // Within half the broker's margin of a buy-in.
+    if (eq < railShortValue(game, id) * SHORT_MAINTAIN * 1.5) atRisk.push(network.railroads.get(id)?.short ?? id);
+  }
+  const x = exchangeOf(game);
+  for (const [id, lots] of Object.entries(x.held)) {
+    const i = instrument(id);
+    if (!i || lots <= 0) continue;
+    const v = lots * i.lot * (x.prices[id] ?? i.base);
+    value += v;
+    gain += v - (x.cost[id] ?? v);
+    base += x.cost[id] ?? v;
+  }
+  for (const [id, p] of Object.entries(x.short ?? {})) {
+    const eq = shortEquity(x, id);
+    value += eq;
+    gain += eq - p.deposit;
+    base += p.proceeds;
+    if (eq < shortValue(x, id) * SHORT_MAINTAIN * 1.5) atRisk.push(instrument(id)?.short ?? id);
+  }
+  return { value, gain, base, atRisk };
+}
+
+const FOLD_KEY = 'international-finance:rail:orders-shut';
+
+/** The orders on the book, folded to one line: how many, what they come to, how your positions stand, and any short near a buy-in. */
 export function StandingOrders({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
   const orders = game.orders ?? [];
-  if (!orders.length) return null;
+  const [shut, setShutState] = useState(() => {
+    try {
+      return localStorage.getItem(FOLD_KEY) !== '0';
+    } catch {
+      return true;
+    }
+  });
+  const setShut = (v: boolean) => {
+    setShutState(v);
+    try {
+      localStorage.setItem(FOLD_KEY, v ? '1' : '0');
+    } catch {
+      // Lasts for this visit.
+    }
+  };
+  const sum = positionsSummary(game);
+  const onBook = orders.reduce((s, o) => s + o.qty * (orderPrice(game, o) ?? 0) * (o.market === 'exchange' ? instrument(o.asset)?.lot ?? 1 : 1), 0);
+  const pct = sum.base > 0 ? sum.gain / sum.base : 0;
+  const line = (
+    <>
+      {orders.length} {orders.length === 1 ? 'order' : 'orders'}, {formatDollars(onBook)}
+      {' · '}positions {formatDollars(sum.value)}, <span className={sum.gain < 0 ? 'down' : sum.gain > 0 ? 'up' : ''}>{sum.gain < 0 ? '−' : '+'}{formatDollars(Math.abs(sum.gain))} ({sum.gain < 0 ? '−' : '+'}{(Math.abs(pct) * 100).toFixed(1)}%)</span>
+      {sum.atRisk.length > 0 && <strong className="risk-flag" data-tip={`Near a buy-in: ${sum.atRisk.join(', ')}. Your broker buys a short in if the price climbs much further.`} aria-label={`Shorts near a buy-in: ${sum.atRisk.join(', ')}`}> !</strong>}
+    </>
+  );
   return (
-    <section className="panel broker-book">
-      <h2>Orders on the Book<Help topic="orders" /></h2>
-      <p className="quiet small">Looked at each week and at the month's close. {orders.length} of {MAX_ORDERS} at most. Leave a new one from the order form under any stock, bond or commodity.</p>
-      <OrderTable game={game} act={act} orders={orders} />
+    <section className={`panel broker-book${shut ? ' shut' : ''}`}>
+      <h2 className="fold-head">
+        <button type="button" className="fold-toggle" aria-expanded={!shut} onClick={() => setShut(!shut)}>
+          <span aria-hidden="true">{shut ? '▸' : '▾'}</span> Orders and Positions
+        </button>
+        <Help topic="orders" />
+        <span className="fold-sum quiet small">{line}</span>
+      </h2>
+      {!shut && (orders.length
+        ? <>
+            <p className="quiet small">Looked at each week and at the month's close. {orders.length} of {MAX_ORDERS} at most. Leave a new one from the order form under any stock, bond or commodity.</p>
+            <OrderTable game={game} act={act} orders={orders} />
+          </>
+        : <p className="quiet small">No orders on the book. Leave one from the order form under any stock, bond or commodity; your broker looks at the book each week and at the month's close.</p>)}
+      {!shut && sum.atRisk.length > 0 && <p className="small down">Near a buy-in: {sum.atRisk.join(', ')}. Your broker buys a short in, without asking, if the price climbs much further.</p>}
     </section>
   );
 }

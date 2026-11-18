@@ -412,13 +412,36 @@ export interface Deal {
   amount: number;
   exchange?: boolean;
   margin?: boolean;
+  /** A short sale, or the buying back of one. */
+  short?: boolean;
 }
 
-/** Keep a trade in your ledger. Mutates the state. */
+/** What you paid for the railroad shares you hold: the shares bought and their cost, for the average price. */
+export interface ShareBasis {
+  shares: number;
+  cost: number;
+}
+
+/** Keep a trade in your ledger, and the price paid for railroad shares. Mutates the state. */
 export function recordDeal(state: RailGameState, d: Omit<Deal, 'year' | 'month'>): void {
   const ledger = (state.ledger ??= []);
   ledger.push({ year: state.year, month: state.month, ...d });
   if (ledger.length > 300) ledger.splice(0, ledger.length - 300);
+  if (d.exchange || d.short || !state.companies[d.id] || d.qty <= 0) return;
+  const basis = (state.shareBasis ??= {});
+  const b = basis[d.id] ?? { shares: 0, cost: 0 };
+  if (d.side === 'buy') basis[d.id] = { shares: b.shares + d.qty, cost: b.cost + d.amount };
+  else if (b.shares > 0) {
+    const left = b.shares - d.qty;
+    if (left <= 0) delete basis[d.id];
+    else basis[d.id] = { shares: left, cost: (b.cost * left) / b.shares };
+  }
+}
+
+/** The average price you paid a share of a road, or undefined if it is not known. */
+export function averageCost(state: Pick<RailGameState, 'shareBasis'>, id: string): number | undefined {
+  const b = state.shareBasis?.[id];
+  return b && b.shares > 0 ? b.cost / b.shares : undefined;
 }
 
 export interface RailNews {
@@ -562,6 +585,8 @@ export interface RailGameState {
   press?: Press;
   /** The newspaper man and the detective in your pay. */
   agents?: Agents;
+  /** What you paid for the railroad shares you hold, by road. */
+  shareBasis?: Record<string, ShareBasis>;
   /** Railroad shares you have sold short, by road. */
   railShorts?: Record<string, RailShort>;
   /** Household bills you have not the cash for, waiting on your choice of what to sell. */

@@ -141,6 +141,8 @@ export function applyPlayer(state: RailGameState, barons: Baron[], opts: NewGame
     state.baronCash[b.id] = 0;
     state.player = { name: b.name, born: b.born, baron: b.id, traits: BARON_TRAITS[b.id] ?? [], portrait: BARON_PORTRAITS[b.id] ?? DEFAULT_PORTRAIT };
     const fam = BARON_FAMILIES[b.id];
+    // The shares he starts with count as bought at today's price.
+    state.shareBasis = Object.fromEntries(Object.entries(state.holdings).filter(([, n]) => n > 0).map(([id, n]) => [id, { shares: n, cost: n * (state.companies[id]?.price ?? 0) }]));
     state.personal = { home: BARON_HOMES[b.id] ?? biggestCity(state), standing: 30, base: 25, owned: { [startingHome(state.cash)]: true }, children: fam?.children ?? [], ...(fam?.spouse ? { spouse: { name: fam.spouse, match: 'love' as const } } : {}) };
     return;
   }
