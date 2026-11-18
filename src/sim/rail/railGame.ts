@@ -1,3 +1,4 @@
+import { agentProblem, agentsMonth, hireAgent, type AgentKind, type Agents } from './agents';
 import { officersMonth } from './officers';
 import { capitaliseAtStart, scripHalf } from './scrip';
 import { pressBoost, pressMonth, runStory, storyProblem, type Press, type Story } from './press';
@@ -556,6 +557,8 @@ export interface RailGameState {
   renamed?: Record<string, { name: string; short: string }>;
   /** What your newspaper man has running. */
   press?: Press;
+  /** The newspaper man and the detective in your pay. */
+  agents?: Agents;
   /** Household bills you have not the cash for, waiting on your choice of what to sell. */
   shortfall?: Shortfall;
   /** Counter for project and company ids. */
@@ -623,6 +626,7 @@ export type RailAction =
   | { type: 'boardSlate'; railroad: string }
   | { type: 'boardMotion'; railroad: string; motion: Motion; target?: string; name?: string; mix?: MergerMix }
   | { type: 'story'; story: Story; target?: string }
+  | { type: 'hireAgent'; kind: AgentKind; id: string | null }
   | { type: 'coverShortfall'; items?: ItemId[]; shares?: Record<string, number> }
   | { type: 'boardDelegate'; railroad: string }
   | { type: 'adjournMeeting'; railroad: string }
@@ -2323,6 +2327,12 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       putMotion(next, action.railroad, action.motion, action.target, next.news, action.name, action.mix);
       return next;
     }
+    case 'hireAgent': {
+      if (action.id ? agentProblem(state, action.kind, action.id) : !state.agents?.[action.kind]) return state;
+      const next = structuredClone(state);
+      hireAgent(next, action.kind, action.id, next.news);
+      return next;
+    }
     case 'story': {
       if (storyProblem(state, action.story, action.target)) return state;
       const next = structuredClone(state);
@@ -2394,6 +2404,7 @@ function endTurn(state: RailGameState): RailGameState {
   timeline(next, news);
   accidents(next, rng, news);
   lobbyistMonth(next, rng, news);
+  agentsMonth(next, news);
   gainsMonth(next);
   judgesMonth(next);
   buildLines(next, rng, news);

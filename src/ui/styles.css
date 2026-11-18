@@ -1604,3 +1604,22 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .view-pop kbd { font-size: 0.7rem; border: 1px solid var(--rule); border-radius: 2px; padding: 0 4px; }
 .icon-button.expand-view.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .exchange .group-toggle .icon { vertical-align: -3px; margin: 0 2px; }
+
+/* The papers on the Gazette's stand. */
+.paper-stand { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 2px 0 8px; }
+.paper-stand button { padding: 6px 4px 5px; border: 1px solid var(--rule); border-bottom-width: 3px; border-radius: 2px; background: var(--paper); color: var(--ink-soft); font-family: var(--font-display); font-size: 0.78rem; line-height: 1.15; cursor: pointer; text-align: center; }
+.paper-stand button:hover { color: var(--ink); border-color: var(--ink-soft); }
+.paper-stand button.active { color: var(--ink); border-color: var(--ink); border-bottom-color: var(--accent); background: var(--paper-deep); font-weight: bold; }
+
+/* The Agents drawer: one card for each man you keep on retainer. */
+.agent-card h2 { display: flex; align-items: center; gap: 6px; }
+.agent-list { display: grid; gap: 4px; }
+.agent-row { border: 1px solid var(--rule); border-radius: 3px; padding: 5px 8px 6px; background: var(--paper); }
+.agent-row.active { border-color: var(--ink); background: var(--paper-deep); }
+.agent-row.locked { opacity: 0.6; }
+.agent-row p { margin: 2px 0 0 20px; }
+.agent-pick { display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: 6px; width: 100%; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.agent-pick:disabled { cursor: default; }
+.agent-row.active .agent-name { font-weight: bold; }
+.agent-dot { width: 10px; height: 10px; border: 1.5px solid var(--ink-soft); border-radius: 50%; }
+.agent-dot.on { background: var(--accent); border-color: var(--accent); }

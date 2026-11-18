@@ -1,3 +1,4 @@
+import { detectiveSuits } from './agents';
 import { difficultyOf } from './difficulty';
 import { shotTrait } from './traits';
 import type { Rng } from '../rng';
@@ -146,7 +147,7 @@ export function suitVenue(state: RailGameState, states: string[]): string {
 /** Chance you win a suit in its court. */
 export function suitWinChance(state: RailGameState, s: Suit): number {
   const pull = pullIn(state, s.state);
-  return Math.max(0.05, Math.min(0.9, 0.2 + (1 - counselFactor(state)) * 0.8 + (pull >= 1 ? 0.35 : pull * 0.25) - (difficultyOf(state).legal - 1) * 0.15));
+  return Math.max(0.05, Math.min(0.9, 0.2 + (1 - counselFactor(state)) * 0.8 + (pull >= 1 ? 0.35 : pull * 0.25) - (difficultyOf(state).legal - 1) * 0.15 + detectiveSuits(state)));
 }
 
 /** What it takes to settle a judgment now: in contempt, the fine as well. */

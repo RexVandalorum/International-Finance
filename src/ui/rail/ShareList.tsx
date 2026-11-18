@@ -35,6 +35,8 @@ function loadLot(): number {
 }
 const PREFS_KEY = 'international-finance:rail:share-list';
 const FOLDED_KEY = 'international-finance:rail:share-list-folded';
+const FLAT_PREFS_KEY = 'international-finance:rail:stock-list';
+const FLAT_SHUT_KEY = 'international-finance:rail:stock-list-shut';
 
 function loadFolded(): Set<string> {
   try {
@@ -57,17 +59,26 @@ type SortKey = 'owner' | 'name' | `col:${ColId}`;
 
 interface Prefs { key: SortKey; desc: boolean; heldFirst: boolean }
 
-function loadPrefs(): Prefs {
+function loadPrefs(flat = false): Prefs {
   try {
-    const p = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '') as Prefs;
+    const p = JSON.parse(localStorage.getItem(flat ? FLAT_PREFS_KEY : PREFS_KEY) ?? '') as Prefs;
     // Sorts kept from before the columns could be chosen named the column bare.
     const old = p && typeof p.key === 'string' ? (p.key as string).replace(/^earnings$/, 'gross') : '';
-    if (old === 'owner' || old === 'name') return p;
+    if (old === 'owner' || old === 'name') return flat && old === 'owner' ? { ...p, key: 'name' } : p;
     if (old.replace(/^col:/, '') in COLS) return { ...p, key: `col:${old.replace(/^col:/, '')}` as SortKey };
   } catch {
     // No saved preference; fall through to the default.
   }
-  return { key: 'owner', desc: false, heldFirst: false };
+  return { key: flat ? 'name' : 'owner', desc: false, heldFirst: false };
+}
+
+function loadFlatShut(): boolean {
+  try {
+    // Shut until you first open it, so the Markets drawer stays short.
+    return localStorage.getItem(FLAT_SHUT_KEY) !== '0';
+  } catch {
+    return true;
+  }
 }
 
 interface Props {
@@ -80,10 +91,12 @@ interface Props {
   onCover?: (cover: boolean, pause: boolean) => void;
   /** A road to open out in the list, sent from its window; `at` changes with each ask. */
   expand?: { id: string; at: number } | null;
+  /** One list of every road, A to Z or by a column, with no grouping by owner: the stock list in Markets. */
+  flat?: boolean;
 }
 
 /** Every railroad's shares and working results: sortable, with a summary under each row. */
-export function ShareList({ network, game, act, selection, onSelect, onCover, expand }: Props) {
+export function ShareList({ network, game, act, selection, onSelect, onCover, expand, flat = false }: Props) {
   const shareViews = useShareViews();
   const hotkeys = useHotkeys();
   const view = shareViews.view;
@@ -124,7 +137,16 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
   const [onMargin, setOnMargin] = useState(false);
   const [chartering, setChartering] = useState(false);
   const loan = marginLoan(game);
-  const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);
+  const [prefs, setPrefsState] = useState<Prefs>(() => loadPrefs(flat));
+  const [shut, setShutState] = useState(() => flat && loadFlatShut());
+  const setShut = (v: boolean) => {
+    setShutState(v);
+    try {
+      localStorage.setItem(FLAT_SHUT_KEY, v ? '1' : '0');
+    } catch {
+      // Only a convenience.
+    }
+  };
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [folded, setFoldedState] = useState<Set<string>>(loadFolded);
   const setFolded = (f: Set<string>) => {
@@ -140,7 +162,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
   const setPrefs = (p: Prefs) => {
     setPrefsState(p);
     try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify(p));
+      localStorage.setItem(flat ? FLAT_PREFS_KEY : PREFS_KEY, JSON.stringify(p));
     } catch {
       // Storage unavailable: the choice lasts for this visit.
     }
@@ -164,10 +186,10 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
   // Your own lines first, then the roads you hold shares in, then everyone else's under their owners.
   const tier = (id: string) => (ctl(id) === 'player' ? 0 : held(id) > 0 ? 1 : 2);
   const rows = [...network.scenario.railroads].sort((a, b) => {
-    const t = tier(a.id) - tier(b.id);
+    const t = flat ? 0 : tier(a.id) - tier(b.id);
     if (t) return t;
     // Every other road stays under its owner; the chosen column sorts within.
-    if (tier(a.id) === 2) {
+    if (!flat && tier(a.id) === 2) {
       const o = ownerOrder(a.id) - ownerOrder(b.id);
       if (o) return o;
     }
@@ -178,7 +200,8 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
     return prefs.desc ? -d : d;
   });
 
-  const groupOf = (id: string) => {
+  const groupOf = (id: string): { title: string; color: string } | null => {
+    if (flat) return null;
     const c = ctl(id);
     if (c === 'player') return { title: 'Your lines', color: PLAYER_COLOR };
     if (held(id) > 0) return { title: 'Roads you hold shares in', color: PLAYER_COLOR };
@@ -221,8 +244,8 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
   }
   // The road picked on the map: open its owner's group and bring its row into view.
   useEffect(() => {
-    if (!picked || !network.railroads.has(picked)) return;
-    const g = groupOf(picked).title;
+    if (flat || !picked || !network.railroads.has(picked)) return;
+    const g = groupOf(picked)!.title;
     if (folded.has(g)) {
       const n = new Set(folded);
       n.delete(g);
@@ -235,7 +258,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
   useEffect(() => {
     if (!expand || !network.railroads.has(expand.id)) return;
     setOpen((s) => new Set(s).add(expand.id));
-    const g = groupOf(expand.id).title;
+    const g = groupOf(expand.id)?.title ?? '';
     if (folded.has(g)) {
       const n = new Set(folded);
       n.delete(g);
@@ -247,11 +270,20 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
   const allFolded = groupStats.size > 0 && [...groupStats.keys()].every((t) => folded.has(t));
   let lastGroup = '';
   return (
-    <section className="panel share-panel" aria-labelledby="roads-title">
+    <section className={`panel share-panel${flat ? ' stock-list' : ''}`} aria-labelledby={flat ? 'stocks-title' : 'roads-title'}>
       {chartering && <CharterModal game={game} act={act} onClose={() => setChartering(false)} onFounded={(id) => onSelect({ kind: 'railroad', id })} />}
+      {flat && (
+        <h2 id="stocks-title" className="fold-head">
+          <button type="button" className="group-toggle" aria-expanded={!shut} onClick={() => setShut(!shut)}>
+            <span className="caret">{shut ? '▸' : '▾'}</span>{british ? 'Railway Shares' : 'Railroad Stocks'}
+            <span className="quiet small"> · {rows.length} {british ? 'railways' : 'roads'}, A to Z or by any column</span>
+          </button>
+        </h2>
+      )}
+      {!(flat && shut) && <>
       <div className="panel-head">
-        <h2 id="roads-title">The Share List<Help topic="shares" /></h2>
-        {!game.finished && <IconButton icon="charter" text={british ? 'Promote a new railway' : 'Charter a new railroad'} label={british ? 'Promote a new railway' : 'Charter a new railroad'} tip="Found a company of your own: shares, bonds and its first line" onClick={() => setChartering(true)} />}
+        {!flat && <h2 id="roads-title">The Share List<Help topic="shares" /></h2>}
+        {!flat && !game.finished && <IconButton icon="charter" text={british ? 'Promote a new railway' : 'Charter a new railroad'} label={british ? 'Promote a new railway' : 'Charter a new railroad'} tip="Found a company of your own: shares, bonds and its first line" onClick={() => setChartering(true)} />}
         <span className="lots"><span className="label">Shares</span>
           <LotStepper sizes={LOT_SIZES} value={lot} set={setLot} label="Shares per trade" tip="Shares bought or sold with each click of a trade button" /></span>
         <label className="check small margin-toggle" title={`Put up ${Math.round(marginDownTrait(game) * 100)}% and borrow the rest from your broker`}>
@@ -289,8 +321,8 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
               <th scope="col" aria-sort={prefs.key === 'name' ? (prefs.desc ? 'descending' : 'ascending') : 'none'}>
                 <button
                   className={`sort${prefs.key === 'name' || prefs.key === 'owner' ? ' active' : ''}`}
-                  title="Group by owner, then A to Z, then Z to A"
-                  onClick={() => setPrefs(prefs.key === 'owner' ? { ...prefs, key: 'name', desc: false } : prefs.key === 'name' && !prefs.desc ? { ...prefs, key: 'name', desc: true } : { ...prefs, key: 'owner', desc: false })}
+                  title={flat ? 'A to Z, then Z to A' : 'Group by owner, then A to Z, then Z to A'}
+                  onClick={() => setPrefs(flat ? { ...prefs, key: 'name', desc: prefs.key === 'name' && !prefs.desc } : prefs.key === 'owner' ? { ...prefs, key: 'name', desc: false } : prefs.key === 'name' && !prefs.desc ? { ...prefs, key: 'name', desc: true } : { ...prefs, key: 'owner', desc: false })}
                 >
                   {`${british ? 'Railway' : 'Railroad'}${prefs.key === 'owner' ? ', by owner' : prefs.key === 'name' ? ` ${prefs.desc ? '▾' : '▴'}` : ''}`}
                 </button>
@@ -328,7 +360,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
                   <tr data-road={r.id} className={`${selected ? 'selected' : ''}${isOpen ? ' expanded' : ''}${ctl(r.id) === 'player' ? ' owned' : h ? ' held' : ''}`}>
                     <td className="inst">
                       <button className="expander" aria-expanded={isOpen} aria-label={`${isOpen ? 'Hide' : 'Show'} more on the ${r.short}`} onClick={() => toggle(r.id)}>{isOpen ? '▾' : '▸'}</button>
-                      {g?.title === 'Roads you hold shares in' && <Swatch color={baronColor(network, ctl(r.id))} />}
+                      {(flat || g?.title === 'Roads you hold shares in') && <Swatch color={baronColor(network, ctl(r.id))} />}
                       <button className="link inst-name" {...roadDrag(r.id)} data-tip="Drag to the dock to pin it to a number key" onClick={() => onSelect({ kind: 'railroad', id: r.id })}>{r.short}</button>
                     </td>
                     {shown.map((id) => {
@@ -366,6 +398,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
           </tbody>
         </table>
       </div>
+      </>}
     </section>
   );
 }

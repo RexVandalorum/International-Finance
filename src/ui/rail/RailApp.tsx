@@ -42,6 +42,7 @@ import { Dock } from './Dock';
 import { Biographies, GameMenu } from './GameMenu';
 import { TitleScreen } from './TitleScreen';
 import { ExchangePanel } from './ExchangePanel';
+import { AgentsPanel } from './AgentsPanel';
 import { BrokerPanel } from './BrokerPanel';
 import { StandingOrders } from './Orders';
 import { EndGame } from './EndGame';
@@ -73,6 +74,7 @@ const DRAWERS: { id: Drawer; label: string; key: string; icon: IconName }[] = [
   { id: 'construction', label: 'Construction', key: 'c', icon: 'build' },
   { id: 'politics', label: 'Politics', key: 'p', icon: 'lobby' },
   { id: 'markets', label: 'Markets', key: 'm', icon: 'chart' },
+  { id: 'agents', label: 'Agents', key: 'a', icon: 'agents' },
   { id: 'personal', label: 'Private life', key: 'l', icon: 'yours' },
 ];
 
@@ -490,8 +492,9 @@ export function RailApp() {
     construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} pick={pick} setPick={setPick} />,
     politics: () => <PoliticsDrawer network={network} game={game} act={act} onSelect={select} form={lobbyForm} setForm={setLobbyForm} picking={lobbyPicking} onPickMap={() => setLobbyPicking(!lobbyPicking)} />,
     markets: () => (
-      <MarketsDrawer game={game} act={act} topic={marketTopic} onTopic={(t) => { setMarketTopic(marketTopic === t ? null : t); setMarketWake((w) => w + 1); }} />
+      <MarketsDrawer network={network} selection={selection} onSelect={select} game={game} act={act} topic={marketTopic} onTopic={(t) => { setMarketTopic(marketTopic === t ? null : t); setMarketWake((w) => w + 1); }} />
     ),
+    agents: () => <AgentsPanel game={game} act={act} />,
     personal: () => <PersonalPanel network={network} game={game} act={act} />,
     gazette: () => <Gazette game={game} network={network} day={clock.day} prefs={gazettePrefs} setPrefs={setGazettePrefs} onSelect={select} />,
   };
@@ -725,7 +728,10 @@ function PoliticsDrawer({ network, game, act, onSelect, form, setForm, picking, 
   );
 }
 
-function MarketsDrawer({ game, act, onTopic, topic }: { game: RailGameState; act: (a: RailAction) => void; onTopic: (t: MarketTopic) => void; topic: MarketTopic | null }) {
+function MarketsDrawer({ network, selection, onSelect, game, act, onTopic, topic }: {
+  network: Network; selection: Selection; onSelect: (s: Selection) => void;
+  game: RailGameState; act: (a: RailAction) => void; onTopic: (t: MarketTopic) => void; topic: MarketTopic | null;
+}) {
   const iron = exchangeOf(game).history['pig-iron'] ?? [];
   const ironMove = iron.length > 1 ? iron[iron.length - 1]! / iron[iron.length - 2]! - 1 : 0;
   const boxes: { id: MarketTopic; icon: IconName; status: string; full: string }[] = [
@@ -752,6 +758,7 @@ function MarketsDrawer({ game, act, onTopic, topic }: { game: RailGameState; act
       </section>
       <BrokerPanel game={game} act={act} />
       <ExchangePanel game={game} act={act} />
+      <ShareList flat network={network} game={game} act={act} selection={selection} onSelect={onSelect} />
       <StandingOrders game={game} act={act} />
     </>
   );

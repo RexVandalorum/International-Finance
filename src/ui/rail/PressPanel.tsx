@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { baronActive } from '../../sim/rail/rivals';
 import type { Network } from '../../sim/rail/network';
-import { BOOM_MONTHS, STORIES, STORY_IDS, storyProblem, type Story } from '../../sim/rail/press';
+import { agentName, PRESS_MEN, pressTerms } from '../../sim/rail/agents';
+import { BOOM_MONTHS, STORIES, STORY_IDS, storyCost, storyProblem, type Story } from '../../sim/rail/press';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
 import { Help } from './Icons';
@@ -19,10 +20,13 @@ export function PressPanel({ network, game, act, onSelect }: { network: Network;
   const smears = Object.entries(game.press?.smears ?? {});
   const ran = game.press?.last?.year === game.year && game.press?.last?.month === game.month;
   const name = (id: string) => network.railroads.get(id)?.short ?? id;
+  const man = game.agents?.press ? PRESS_MEN[game.agents.press] : undefined;
+  const traced = (p: number) => Math.round(Math.min(0.95, p * (pressTerms(game)?.exposure ?? 1)) * 100);
   return (
     <section className="panel press">
       <h2>The Press<Help topic="press" /></h2>
       <p className="quiet small">A newspaper man in your pay writes what you ask, one story a month. Any story may be traced to you, and then the other papers print that instead.{ran ? ' He has run his story for this month.' : ''}</p>
+      <p className={`small${man ? '' : ' down'}`}>{man ? <>Your man: <strong>{agentName(game, man)}</strong>.</> : 'You have no newspaper man. Hire one under Agents (A).'}</p>
       {(booms.length > 0 || smears.length > 0) && (
         <ul className="plain small running">
           {booms.map((b) => (
@@ -42,8 +46,8 @@ export function PressPanel({ network, game, act, onSelect }: { network: Network;
             <li key={s}>
               <div className="project-head">
                 <strong>{def.label}</strong>
-                <button className="secondary" disabled={!!why} data-tip={why ?? `Pay him ${formatDollars(def.cost)}. About ${Math.round(def.exposure * 100)} chances in 100 it is traced to you.`} onClick={() => act({ type: 'story', story: s, ...(target ? { target } : {}) })}>
-                  Pay {formatDollars(def.cost)}
+                <button className="secondary" disabled={!!why} data-tip={why ?? `Pay him ${formatDollars(storyCost(game, s))}. About ${traced(def.exposure)} chances in 100 it is traced to you.`} onClick={() => act({ type: 'story', story: s, ...(target ? { target } : {}) })}>
+                  Pay {formatDollars(storyCost(game, s))}
                 </button>
               </div>
               <p className="quiet small">{def.blurb}</p>
