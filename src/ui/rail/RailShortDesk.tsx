@@ -26,7 +26,7 @@ export function RailShortDesk({ game, act, railroad, n }: { game: RailGameState;
         <button className="secondary" disabled={!!why} data-tip={why ?? 'Your broker borrows the shares and sells them; buy them back cheaper later to profit'} onClick={() => act({ type: 'shortRail', railroad, shares: n })}>
           Sell {n.toLocaleString('en-US')} short, putting up {formatDollars(railShortDeposit(game, railroad, n))}
         </button>
-        {p && <button className="secondary" disabled={!!railCoverProblem(game, railroad, back)} onClick={() => act({ type: 'coverRail', railroad, shares: back })}>Buy in {back.toLocaleString('en-US')} for {formatDollars(buyCost(c, back))}</button>}
+        {p && <button className="secondary" disabled={!!railCoverProblem(game, railroad, back)} data-tip={railCoverProblem(game, railroad, back) ?? undefined} onClick={() => act({ type: 'coverRail', railroad, shares: back })}>Buy in {back.toLocaleString('en-US')} for {formatDollars(buyCost(c, back))}</button>}
         {p && back < p.shares && <button className="secondary" onClick={() => act({ type: 'coverRail', railroad, shares: p.shares })}>Buy in all {p.shares.toLocaleString('en-US')}</button>}
       </div>
       {why && !p && <div className="quiet small">{why}</div>}

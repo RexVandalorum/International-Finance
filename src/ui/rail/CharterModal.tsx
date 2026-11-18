@@ -209,7 +209,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
         {problem && name && <p className="small down">{problem}</p>}
         <div className="modal-actions">
           <button className="secondary" onClick={onClose}>Cancel</button>
-          <button className="primary" disabled={!!problem} onClick={found}>Found the {name.trim() ? name.trim() : 'company'}</button>
+          <button className="primary" disabled={!!problem} data-tip={problem ?? undefined} onClick={found}>Found the {name.trim() ? name.trim() : 'company'}</button>
         </div>
       </div>
     </div>,

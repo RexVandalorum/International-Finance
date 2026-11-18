@@ -132,7 +132,7 @@ function Holding({ game, railroad, post, act }: { game: RailGameState; railroad:
   return (
     <div className="holding vacant">
       <div className="pool-actions">
-        <button className="link small" disabled={!!why} title={why ?? undefined} onClick={() => act({ type: 'takePost', railroad, post })}>Take it yourself</button>
+        <button className="link small" disabled={!!why} data-tip={why ?? undefined} onClick={() => act({ type: 'takePost', railroad, post })}>Take it yourself</button>
         <span className="quiet small">{formatDollars(SELF_SALARY[post])} a year; you would start {skillWord(learnedSkill(game, post) * attention(postsHeld(game).length + 1))}</span>
       </div>
       <ul className="plain candidates">
@@ -244,7 +244,7 @@ function SuperintendentChoices({ network, game, railroad, act }: { network: Netw
         <div className="strike">
           <p className="small down"><strong>The men are on strike.</strong> Trains run at a third of normal until it ends.</p>
           <div className="pool-actions">
-            <button className="secondary danger" disabled={game.cash < DARK_ARTS.breakStrike.cash} onClick={() => act({ type: 'breakStrike', railroad })}>Send in Pinkertons ({formatDollars(DARK_ARTS.breakStrike.cash)}, notoriety +{DARK_ARTS.breakStrike.notoriety})</button>
+            <button className="secondary danger" disabled={game.cash < DARK_ARTS.breakStrike.cash} data-tip={game.cash < DARK_ARTS.breakStrike.cash ? `You need ${formatDollars(DARK_ARTS.breakStrike.cash)} in cash` : 'The strike ends at once, and the papers hear of it'} onClick={() => act({ type: 'breakStrike', railroad })}>Send in Pinkertons ({formatDollars(DARK_ARTS.breakStrike.cash)}, notoriety +{DARK_ARTS.breakStrike.notoriety})</button>
             <button className="secondary" onClick={() => set(act, railroad, 'wages')(0)}>Restore the wages</button>
           </div>
         </div>

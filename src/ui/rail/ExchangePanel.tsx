@@ -265,8 +265,8 @@ function ShortDesk({ game, act, i, n }: { game: RailGameState; act: (a: RailActi
       )}
       {op && <div className="small down">{op.kind === 'raid' ? 'A bear party is at work in it.' : 'Somebody is cornering it.'}</div>}
       <div className="desk-row">
-        <button className="secondary" disabled={!!why} title={why ?? undefined} onClick={() => act({ type: 'sellShort', id: i.id, lots: n })}>Sell {n} short, putting up {formatDollars(brings * SHORT_MARGIN)}</button>
-        {p && <button className="secondary" disabled={!!coverProblem(game, i.id, Math.min(n, p.lots))} onClick={() => act({ type: 'coverShort', id: i.id, lots: Math.min(n, p.lots) })}>Buy in {Math.min(n, p.lots)} for {formatDollars(assetFill(game, i.id, Math.min(n, p.lots)) * Math.min(n, p.lots) * i.lot)}</button>}
+        <button className="secondary" disabled={!!why} data-tip={why ?? undefined} onClick={() => act({ type: 'sellShort', id: i.id, lots: n })}>Sell {n} short, putting up {formatDollars(brings * SHORT_MARGIN)}</button>
+        {p && <button className="secondary" disabled={!!coverProblem(game, i.id, Math.min(n, p.lots))} data-tip={coverProblem(game, i.id, Math.min(n, p.lots)) ?? undefined} onClick={() => act({ type: 'coverShort', id: i.id, lots: Math.min(n, p.lots) })}>Buy in {Math.min(n, p.lots)} for {formatDollars(assetFill(game, i.id, Math.min(n, p.lots)) * Math.min(n, p.lots) * i.lot)}</button>}
         {p && <button className="secondary" onClick={() => act({ type: 'coverShort', id: i.id, lots: p.lots })}>Buy in all {p.lots}</button>}
       </div>
       {why && !p && <div className="quiet small">{why}</div>}
@@ -374,8 +374,8 @@ function Desk({ game, act, i, lots, setLots }: { game: RailGameState; act: (a: R
       <div className="desk-chart"><Sparkline values={x.history[i.id] ?? []} width={300} height={44} label={`${i.short} price by month, two years`} /></div>
       <div className="desk-row">
         <label>Lots <input type="number" min={1} step={1} value={lots} onChange={(e) => setLots(Number(e.target.value))} /></label>
-        <button disabled={!!buyWhy} title={buyWhy ?? undefined} onClick={() => act({ type: 'tradeAsset', id: i.id, lots: n })}>Buy for {formatDollars(buyAt * n * i.lot)}</button>
-        <button className="secondary" disabled={!!sellWhy} title={sellWhy ?? undefined} onClick={() => act({ type: 'tradeAsset', id: i.id, lots: -n })}>Sell for {formatDollars(sellAt * n * i.lot)}</button>
+        <button disabled={!!buyWhy} data-tip={buyWhy ?? undefined} onClick={() => act({ type: 'tradeAsset', id: i.id, lots: n })}>Buy for {formatDollars(buyAt * n * i.lot)}</button>
+        <button className="secondary" disabled={!!sellWhy} data-tip={sellWhy ?? undefined} onClick={() => act({ type: 'tradeAsset', id: i.id, lots: -n })}>Sell for {formatDollars(sellAt * n * i.lot)}</button>
         <button className="secondary" disabled={mine === 0 || !!assetProblem(game, i.id, -mine)} onClick={() => act({ type: 'tradeAsset', id: i.id, lots: -mine })}>Sell all{mine > 0 ? ` ${mine} for ${formatDollars(assetFill(game, i.id, -mine) * mine * i.lot)}` : ''}</button>
       </div>
       {buyWhy && sellWhy && <div className="quiet small">{buyWhy}</div>}

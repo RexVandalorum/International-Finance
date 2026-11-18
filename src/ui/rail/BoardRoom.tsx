@@ -71,7 +71,7 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
       {!onBoard(game, railroad) ? (
         <p className="quiet small">With {formatPct(BOARD_STAKE, 0)} of the stock, {Math.ceil(c.shares * BOARD_STAKE).toLocaleString('en-US')} shares, you may put up directors of your own and lay motions before the board when it sits.</p>
       ) : !open ? (
-        <p className="quiet small">When it sits you may put your own men up against the sitting directors and move to retire or repudiate the debt, pay a special dividend, split the stock, or offer for a connecting road.</p>
+        <p className="quiet small">The board sits in the month of the annual meeting.</p>
       ) : (
         <div className="control-actions">
           {!meeting && votedUnopposed(game, railroad) && <p className="small vote-auto"><strong>The vote went through unopposed.</strong> No baron holds stock enough to stand against you and the shareholders are content, so your men were returned without a contest.</p>}
@@ -87,7 +87,6 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
                 </button>
               )}
               <button className="primary call-vote" onClick={() => act({ type: 'callVote', railroad })}>Call the vote</button>
-              {c.controller !== PLAYER && !stood && <p className="quiet small">Directors are chosen by cumulative voting, so a minority gets its share of the seats, up to four. Without a slate your men stand only for the seats they hold.</p>}
             </div>
           )}
           <ul className={`plain motions${isVoted ? '' : ' grayed'}`} aria-disabled={!isVoted}>

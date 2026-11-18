@@ -39,7 +39,7 @@ export function GaugeDesk({ network, game, railroad, act, terms }: { network: Ne
                 <div><strong>{GAUGE_LABEL[g]}</strong></div>
                 <p className="quiet small">{joins.length ? `Cars would run straight through to the ${joins.join(', ')}.` : 'No road it meets runs on this gauge.'}</p>
                 <div className="pool-actions">
-                  <button className="link small" disabled={!!problem} title={problem ?? undefined} onClick={() => act({ type: 'regauge', railroad, gauge: g, ...termsAction(terms) })}>
+                  <button className="link small" disabled={!!problem} data-tip={problem ?? undefined} onClick={() => act({ type: 'regauge', railroad, gauge: g, ...termsAction(terms) })}>
                     Change over ({formatDollars(quote)}, {routeMiles(rr).toLocaleString('en-US')} miles)
                   </button>
                   {problem && <span className="quiet small">{problem}</span>}

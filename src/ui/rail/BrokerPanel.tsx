@@ -88,7 +88,6 @@ function Hire({ game, act }: { game: RailGameState; act: (a: RailAction) => void
   const problem = pick ? hireBrokerProblem(game, pick, amount) : 'Choose a house.';
   return (
     <>
-      <p className="quiet small">Hire a house to manage money for you on the Exchange. Give it a sum to start and, if you like, so much a month, and tell it how bold to be. Each house has its strength and its failing, and not all of them will see out the panics.</p>
       <ul className="plain broker-houses">
         {open.map((id) => {
           const b = BROKERS[id];
@@ -114,7 +113,7 @@ function Hire({ game, act }: { game: RailGameState; act: (a: RailAction) => void
           </label>
           <RiskSlider risk={risk} setRisk={setRisk} />
           <div className="broker-go">
-            <button className="primary" disabled={!!problem} data-tip={problem ?? `Open the account with ${h.name}`} onClick={() => act({ type: 'hireBroker', house: h.id, amount, risk, monthly })}>Open the account</button>
+            <button className="primary" disabled={!!problem} data-tip={problem ?? `Pay in ${formatDollars(amount)} now${monthly ? ` and ${formatDollars(monthly)} a month` : ''}`} onClick={() => act({ type: 'hireBroker', house: h.id, amount, risk, monthly })}>Open the account</button>
             {problem && <span className="small down">{problem}</span>}
           </div>
         </div>
@@ -172,7 +171,7 @@ function Account({ game, act }: { game: RailGameState; act: (a: RailAction) => v
         </label>
         <label className="desk-row"><span>Sum</span><span className="broker-pair"><input type="number" min={0} step={1000} value={sum} onChange={(e) => setSum(Number(e.target.value))} /></span></label>
         <div className="broker-go">
-          <button className="secondary" disabled={!!depositProblem(game, sum)} data-tip={depositProblem(game, sum) ?? 'Send him more to invest'} onClick={() => act({ type: 'brokerDeposit', amount: sum })}>Pay in</button>
+          <button className="secondary" disabled={!!depositProblem(game, sum)} data-tip={depositProblem(game, sum) ?? `${formatDollars(sum)} from your cash, for him to invest`} onClick={() => act({ type: 'brokerDeposit', amount: sum })}>Pay in</button>
           <button className="secondary" disabled={!!withdrawProblem(game, sum)} data-tip={withdrawProblem(game, sum) ?? 'He sells a little of everything to pay you'} onClick={() => act({ type: 'brokerWithdraw', amount: sum })}>Take out</button>
           <button className="link small" onClick={() => act({ type: 'brokerClose' })}>Close the account</button>
         </div>

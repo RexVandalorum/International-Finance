@@ -329,6 +329,7 @@ body.resizing .rail-map { pointer-events: none; }
   .with-drawer .map-stage, .with-detail .map-stage { margin-left: 0; margin-right: 0; }
   .resize-handle { display: none; }
   .drawer > .close { display: block; }
+  .drawer-top { padding-right: 40px; }
   .map-chrome .map-key { font-size: 0.7rem; }
 }
 
@@ -1639,3 +1640,13 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .drawer-top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: -6px 0 8px; padding: 2px 0 4px; background: var(--paper); }
 .drawer-top .alert-menu { position: static; margin: 0; }
 .risk-flag { color: var(--alert); font-size: 1rem; cursor: help; }
+
+/* A long drawer's row of section icons, kept in view as the drawer scrolls. */
+.jump-bar { display: flex; gap: 4px; flex-wrap: wrap; }
+.drawer-top { top: -14px; box-shadow: 0 -14px 0 var(--paper); border-bottom: 1px solid var(--rule); }
+.drawer-top .alert-menu { position: static; margin: 0; }
+.drawer-top .jump-bar:not(:only-child) { margin-left: auto; }
+.jump-bar[hidden] { display: none; }
+.jump-bar button { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--rule); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+.jump-bar button:hover, .jump-bar button:focus-visible { background: var(--rule); }
+.drawer .panel { scroll-margin-top: 60px; }

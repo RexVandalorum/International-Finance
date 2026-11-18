@@ -91,7 +91,7 @@ export function OrderForm({ game, act, market, asset }: { game: RailGameState; a
       <p className="quiet small">{TYPE_HELP[type]} The price now: <strong>{fmt(price)}</strong>{held ? `. You hold ${held.toLocaleString('en-US')} ${unit}` : ''}{short ? `. You are short ${short.lots.toLocaleString('en-US')} ${short.lots === 1 ? 'lot' : 'lots'}` : ''}.</p>
       <div className="order-go">
         <span className="small">{words}</span>
-        <button className="secondary" disabled={!!problem} data-tip={problem ?? 'Leave the order on the book'} onClick={() => act({ type: 'placeOrder', order })}>Place the order</button>
+        <button className="secondary" disabled={!!problem} data-tip={problem ?? 'It waits on the book until the price is reached, or you cancel it'} onClick={() => act({ type: 'placeOrder', order })}>Place the order</button>
       </div>
       {problem && <p className="small down">{problem}</p>}
       {mine.length > 0 && <OrderTable game={game} act={act} orders={mine} />}

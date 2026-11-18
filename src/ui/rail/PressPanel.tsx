@@ -25,7 +25,7 @@ export function PressPanel({ network, game, act, onSelect }: { network: Network;
   return (
     <section className="panel press">
       <h2>The Press<Help topic="press" /></h2>
-      <p className="quiet small">A newspaper man in your pay writes what you ask, one story a month. Any story may be traced to you, and then the other papers print that instead.{ran ? ' He has run his story for this month.' : ''}</p>
+      {ran && <p className="quiet small">He has run his story for this month.</p>}
       <p className={`small${man ? '' : ' down'}`}>{man ? <>Your man: <strong>{agentName(game, man)}</strong>.</> : 'You have no newspaper man. Hire one under Agents (A).'}</p>
       {(booms.length > 0 || smears.length > 0) && (
         <ul className="plain small running">

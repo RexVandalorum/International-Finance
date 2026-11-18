@@ -17,7 +17,7 @@ function Art({ game, art, label, detail, notoriety, act }: { game: RailGameState
   const problem = darkArtProblem(game, art);
   return (
     <div className="art">
-      <button className="secondary danger" disabled={!!problem} onClick={() => act(art)}>{label}</button>
+      <button className="secondary danger" disabled={!!problem} data-tip={problem ?? undefined} onClick={() => act(art)}>{label}</button>
       <p className="quiet small">{detail} Notoriety +{notoriety}.{problem ? ` ${problem}` : ''}</p>
     </div>
   );

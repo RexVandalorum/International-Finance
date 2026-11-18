@@ -184,7 +184,6 @@ export function GazetteOptions({ prefs, setPrefs, bubble, setBubble }: {
           <input type="checkbox" checked={bubble} onChange={(e) => setBubble(e.target.checked)} />
           A red bubble on the Gazette tab when news comes in
         </label>
-        <p className="quiet small">Untick a box to leave that kind of news out of the log: a rival's new grain elevator, say, under Construction for others. Tick Pause to stop the clock on the day that kind of news comes in.</p>
       </div>
     </details>
   );
@@ -219,7 +218,6 @@ function BaronsPage({ game, network, onSelect }: { game: RailGameState; network:
   return (
     <section className="panel barons-page">
       <div className="panel-head"><h2>The Barons<Help topic="barons" /></h2></div>
-      <p className="quiet small">What Wall Street believes each man is worth, counting his ready money and his shares at today's prices, and what he controls. Your own figure is exact.</p>
       <table className="standings">
         <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col" className="num">Worth</th><th scope="col" className="num">Roads</th><th scope="col" className="num">Miles</th></tr></thead>
         <tbody>
