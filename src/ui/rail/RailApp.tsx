@@ -54,6 +54,7 @@ import { PersonalPanel } from './PersonalPanel';
 import { ResizeHandle, usePanelWidth } from './PanelResize';
 import { alertCount, alertItems, loadAlertPrefs, saveAlertPrefs, triggerOn, TRIGGERS, type AlertPrefs, type Drawer } from './alerts';
 import { JumpBar, type Jump } from './Controls';
+import { LendingDesk } from './LendingDesk';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import { INDEPENDENT_COLOR, PLAYER_COLOR, type Controllers, type Selection } from './selection';
 
@@ -89,6 +90,7 @@ function jumpsFor(drawer: Drawer, mania: boolean): Jump[] | undefined {
     { icon: 'ledger', label: 'Your broker', sel: '.broker' },
     { icon: 'pin', label: 'Orders and positions', sel: '.broker-book' },
     { icon: 'chart', label: 'The Exchange', sel: '.exchange' },
+    { icon: 'bank', label: 'Lending', sel: '.lending' },
     { icon: 'engine', label: mania ? 'Railway shares' : 'Railroad stocks', sel: '.stock-list' },
   ];
   if (drawer === 'politics') return [
@@ -833,6 +835,7 @@ function MarketsDrawer({ network, selection, onSelect, game, act }: {
       <BrokerPanel game={game} act={act} />
       <StandingOrders game={game} act={act} />
       <ExchangePanel game={game} act={act} mineOnly={mineOnly} />
+      <LendingDesk game={game} act={act} />
       <ShareList flat mineOnly={mineOnly} network={network} game={game} act={act} selection={selection} onSelect={onSelect} />
     </>
   );

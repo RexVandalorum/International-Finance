@@ -1,3 +1,4 @@
+import { loansOutIncome } from './lending';
 import { PLAYER } from './control';
 import { callRate, holdingsValue } from './margin';
 import { loanRate } from './loans';
@@ -179,6 +180,7 @@ export function buildReport(state: RailGameState, months: number): Report {
   const yearly: Report['yearly'] = [
     { label: 'Dividends on railroad shares', amount: shareDividends },
     { label: 'Coupons and dividends on the Exchange', amount: assetIncome(state) },
+    ...(loansOutIncome(state) > 0 ? [{ label: 'Interest on money you have lent', amount: loansOutIncome(state) }] : []),
     ...(upkeep(state) > 0 ? [{ label: 'The household', amount: -upkeep(state) * 12 }] : []),
     ...((state.marginLoan ?? 0) > 0 ? [{ label: 'Interest to your broker', amount: -(state.marginLoan ?? 0) * callRate(state) }] : []),
     ...((state.personalLoan ?? 0) > 0 ? [{ label: 'Interest to your banker', amount: -(state.personalLoan ?? 0) * loanRate(state) }] : []),

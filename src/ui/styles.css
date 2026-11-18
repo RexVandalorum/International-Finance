@@ -1650,3 +1650,22 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .jump-bar button { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--rule); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
 .jump-bar button:hover, .jump-bar button:focus-visible { background: var(--rule); }
 .drawer .panel { scroll-margin-top: 60px; }
+
+/* Your own trades under a month's news in the Economic Times. */
+.deal-record { margin: 6px 0 2px; padding: 6px 8px; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper-row); }
+.deal-record h4 { margin: 0 0 4px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.deal-record h4 .quiet { text-transform: none; letter-spacing: 0; font-weight: normal; }
+.deal-record li { padding: 1px 0; }
+.deal-record li.buy::before { content: '+ '; color: var(--ink-soft); }
+.deal-record li.sell::before { content: '− '; color: var(--ink-soft); }
+.gazette-log .paper-stand { margin-top: 4px; }
+/* A clipped grid item in a full drawer can be squeezed to nothing; keep the page tabs their height. */
+.gazette-tabs { overflow: visible; justify-self: start; }
+.gazette-tabs button:first-child { border-radius: 3px 0 0 3px; }
+.gazette-tabs button:last-child { border-radius: 0 3px 3px 0; }
+
+/* The financier's desk: notes you hold, and lending more. */
+.lending .lend-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 8px 0; }
+.lending .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.lending .desk-row { align-items: flex-start; }
+.lending-notes { margin-bottom: 8px; }

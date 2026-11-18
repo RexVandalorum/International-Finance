@@ -4,7 +4,8 @@ import { PLAYER } from '../../sim/rail/control';
 import { isMania } from '../../sim/rail/era';
 import { standings } from '../../sim/rail/ending';
 import { baronActivity } from '../../sim/rail/rivals';
-import { MONTH_NAMES, type RailGameState, type RailNews } from '../../sim/rail/railGame';
+import { MONTH_NAMES, type Deal, type RailGameState, type RailNews } from '../../sim/rail/railGame';
+import { instrument } from '../../sim/rail/exchange';
 import type { Network } from '../../sim/rail/network';
 import { formatDate } from '../format';
 import { RoadText } from './RoadText';
@@ -326,17 +327,21 @@ function NewsLog({ game, network, day, prefs, setPrefs, onSelect }: { game: Rail
             ))}
           </ol>
         );
+        const deals = paper === 'economic' ? (game.ledger ?? []).filter((d) => d.year === m.year && d.month === m.month) : [];
+        const record = deals.length > 0 && <DealRecord deals={deals} network={network} onSelect={onSelect} />;
         const key = `${m.year}-${m.month}`;
         // This month and last are open; the older ones fold to a line each, with a count.
         return mi < 2 ? (
           <div key={key} className="gazette-month">
             <h3>{formatDate(m.year, m.month)}{m.now && !game.finished ? ', So Far' : ''}</h3>
             {list}
+            {record}
           </div>
         ) : (
           <details key={key} className="gazette-month folded">
-            <summary><span className="month-name">{formatDate(m.year, m.month)}</span> <span className="quiet small">{m.items.length ? `${m.items.length} ${m.items.length === 1 ? 'item' : 'items'}` : 'quiet'}</span></summary>
+            <summary><span className="month-name">{formatDate(m.year, m.month)}</span> <span className="quiet small">{m.items.length ? `${m.items.length} ${m.items.length === 1 ? 'item' : 'items'}` : 'quiet'}{deals.length ? `, ${deals.length} ${deals.length === 1 ? 'deal' : 'deals'} of yours` : ''}</span></summary>
             {list}
+            {record}
           </details>
         );
       })}
@@ -389,5 +394,38 @@ export function PeriodGazette({ game, network, months, prefs, setPrefs, onSelect
         })}
       </div>
     </details>
+  );
+}
+
+/** One of your trades, in a line. */
+export function dealWords(d: Deal, network: Network): { what: string; name: string; road?: string } {
+  const road = network.railroads.get(d.id);
+  const inst = road ? undefined : instrument(d.id);
+  const name = road?.short ?? inst?.short ?? d.id;
+  const qty = d.qty.toLocaleString('en-US');
+  const units = road ? (d.qty === 1 ? 'share' : 'shares') : inst ? `lot${d.qty === 1 ? '' : 's'}` : '';
+  const verb = d.short ? (d.side === 'sell' ? 'Sold short' : 'Bought back') : d.side === 'buy' ? 'Bought' : 'Sold';
+  return { what: `${verb} ${qty} ${units} of`, name, road: road ? d.id : undefined };
+}
+
+/** Your own trades in a month, as the Economic Times prints them under the news. */
+function DealRecord({ deals, network, onSelect }: { deals: Deal[]; network: Network; onSelect?: (s: Selection) => void }) {
+  const bought = deals.filter((d) => d.side === 'buy').reduce((s, d) => s + d.amount, 0);
+  const sold = deals.filter((d) => d.side === 'sell').reduce((s, d) => s + d.amount, 0);
+  return (
+    <div className="deal-record">
+      <h4>Your Dealings <span className="quiet small">bought {formatDollarsCompact(bought)} · sold {formatDollarsCompact(sold)}</span></h4>
+      <ul className="plain small">
+        {[...deals].reverse().map((d, i) => {
+          const w = dealWords(d, network);
+          return (
+            <li key={i} className={d.side}>
+              {w.what} {w.road && onSelect ? <button className="link road-link" onClick={() => onSelect({ kind: 'railroad', id: w.road! })}>{w.name}</button> : <strong>{w.name}</strong>}
+              {d.margin ? ' on margin' : ''}, <span className="num">{formatDollarsCompact(d.amount)}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
