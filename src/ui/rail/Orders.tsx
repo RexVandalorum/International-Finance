@@ -1,3 +1,4 @@
+import { railShortOf } from '../../sim/rail/railShort';
 import { useState } from 'react';
 import { exchangeOf, instrument, quote } from '../../sim/rail/exchange';
 import { MAX_ORDERS, ORDER_LABEL, orderAssetName, orderPrice, orderProblem, SIDE_LABEL, type OrderMarket, type OrderSide, type OrderType, type StandingOrder } from '../../sim/rail/orders';
@@ -26,7 +27,8 @@ const round = (n: number) => (n >= 10 ? Math.round(n * 8) / 8 : Math.round(n * 1
 export function OrderForm({ game, act, market, asset }: { game: RailGameState; act: (a: RailAction) => void; market: OrderMarket; asset: string }) {
   const price = orderPrice(game, { market, asset }) ?? 0;
   // While you are short of a thing, the only order to leave on it is one to buy the short back.
-  const short = market === 'exchange' ? shortOf(game, asset) : undefined;
+  const railShort = market === 'rail' ? railShortOf(game, asset) : undefined;
+  const short = market === 'exchange' ? shortOf(game, asset) : railShort ? { lots: railShort.shares } : undefined;
   const sides: OrderSide[] = short ? ['cover'] : ['buy', 'sell'];
   const [chosen, setSide] = useState<OrderSide>('buy');
   const side: OrderSide = sides.includes(chosen) ? chosen : sides[0]!;

@@ -728,6 +728,8 @@ function PoliticsDrawer({ network, game, act, onSelect, form, setForm, picking, 
   );
 }
 
+const MINE_KEY = 'international-finance:rail:markets-mine';
+
 function MarketsDrawer({ network, selection, onSelect, game, act, onTopic, topic }: {
   network: Network; selection: Selection; onSelect: (s: Selection) => void;
   game: RailGameState; act: (a: RailAction) => void; onTopic: (t: MarketTopic) => void; topic: MarketTopic | null;
@@ -743,6 +745,21 @@ function MarketsDrawer({ network, selection, onSelect, game, act, onTopic, topic
     { id: 'bonds', icon: 'bonds', status: game.creditCrunch > 0 ? 'Shut' : 'Open', full: game.creditCrunch > 0 ? `Shut, about ${game.creditCrunch} more months` : 'Open' },
     { id: 'navigation', icon: 'boat', status: navigationOpen(game) ? 'Open' : 'Ice', full: navigationOpen(game) ? 'Boats running' : 'Closed by ice' },
   ];
+  const [mineOnly, setMineOnlyState] = useState(() => {
+    try {
+      return localStorage.getItem(MINE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const setMineOnly = (v: boolean) => {
+    setMineOnlyState(v);
+    try {
+      localStorage.setItem(MINE_KEY, v ? '1' : '0');
+    } catch {
+      // Lasts for this visit.
+    }
+  };
   return (
     <>
       <section className="panel">
@@ -756,9 +773,12 @@ function MarketsDrawer({ network, selection, onSelect, game, act, onTopic, topic
           ))}
         </div>
       </section>
+      <label className="check small mine-only" data-tip="Show only what you hold or are short of, on the Exchange and in the railroad stocks">
+        <input type="checkbox" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} /> Only what I own
+      </label>
       <BrokerPanel game={game} act={act} />
-      <ExchangePanel game={game} act={act} />
-      <ShareList flat network={network} game={game} act={act} selection={selection} onSelect={onSelect} />
+      <ExchangePanel game={game} act={act} mineOnly={mineOnly} />
+      <ShareList flat mineOnly={mineOnly} network={network} game={game} act={act} selection={selection} onSelect={onSelect} />
       <StandingOrders game={game} act={act} />
     </>
   );
@@ -844,7 +864,7 @@ function LegalPanel({ network, game, act }: { network: ReturnType<typeof worldOf
           })}
         </ul>
       )}
-      {!l?.warrants.length && !l?.suits.length && !l?.judgments?.length && <p className="quiet small">No suits and no warrants. When a scheme comes out, shareholders sue, and a prosecutor may swear out a warrant in any {isMania(game.scenarioId) ? 'country' : 'state'} where your friends cannot protect you, sooner where a rival owns the {isMania(game.scenarioId) ? 'magistrates' : 'judges'}.</p>}
+      {!l?.warrants.length && !l?.suits.length && !l?.judgments?.length && <p className="quiet small">No suits and no warrants. When a scheme is revealed, shareholders sue, and a prosecutor may swear out a warrant in any {isMania(game.scenarioId) ? 'country' : 'state'} where your friends cannot protect you, sooner where a rival owns the {isMania(game.scenarioId) ? 'magistrates' : 'judges'}.</p>}
       {(l?.warrants.length ?? 0) > 0 && (
         <ul className="plain warrants">
           {l!.warrants.map((w) => (

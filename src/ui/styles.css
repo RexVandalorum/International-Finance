@@ -1623,3 +1623,5 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .agent-row.active .agent-name { font-weight: bold; }
 .agent-dot { width: 10px; height: 10px; border: 1.5px solid var(--ink-soft); border-radius: 50%; }
 .agent-dot.on { background: var(--accent); border-color: var(--accent); }
+.mine-only { display: flex; align-items: center; gap: 6px; margin: 2px 0 10px; padding: 0 2px; }
+.stock-list .short-buttons, .share-panel .short-buttons { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -37,7 +37,7 @@ export interface PressManSpec extends AgentSpec {
 }
 
 export interface DetectiveSpec extends AgentSpec {
-  /** Against the usual odds that a scheme of yours comes out. */
+  /** Against the usual odds that a scheme of yours is revealed. */
   legal: number;
   /** Added to your chance of winning a suit. */
   suits: number;
@@ -62,11 +62,11 @@ export const PRESS_MEN: Record<PressManId, PressManSpec> = {
 export const DETECTIVES: Record<DetectiveId, DetectiveSpec> = {
   captain: {
     label: 'A retired police captain', mania: 'A retired Bow Street runner', salary: 400, maniaSalary: 80, legal: 0.85, suits: 0.03,
-    blurb: 'Knows the precinct men and the court clerks. Your schemes come out a little less often.',
+    blurb: 'Knows the precinct men and the court clerks. Your schemes are revealed a little less often.',
   },
   pinkerton: {
     label: "Pinkerton's National Detective Agency", mania: 'A private inquiry office', salary: 2_000, maniaSalary: 400, legal: 0.6, suits: 0.1,
-    blurb: 'Operatives in every city, who find the clerk who would talk before he does and the witness a suit needs. Your schemes come out far less often, and your suits go better.',
+    blurb: 'Operatives in every city, who find the clerk who would talk before he does and the witness a suit needs. Your schemes are revealed far less often, and your suits go better.',
   },
   informers: {
     label: 'Informers on the Street', mania: 'Informers in Capel Court', salary: 800, maniaSalary: 160, legal: 0.75, suits: 0.05,
@@ -147,7 +147,7 @@ export function pressTerms(state: Pick<RailGameState, 'agents'>): { exposure: nu
   return id && PRESS_MEN[id] ? { exposure: PRESS_MEN[id].exposure, cost: PRESS_MEN[id].cost } : null;
 }
 
-/** Against the usual odds that a scheme of yours comes out. */
+/** Against the usual odds that a scheme of yours is revealed. */
 export function detectiveLegal(state: Pick<RailGameState, 'agents'>): number {
   const id = state.agents?.detective;
   return id && DETECTIVES[id] ? DETECTIVES[id].legal : 1;

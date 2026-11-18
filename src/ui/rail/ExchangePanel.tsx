@@ -136,7 +136,7 @@ function useExchangeViews() {
 }
 
 /** The wider market: governments, other stocks and the commodity pits, with a desk to deal at under each name. */
-export function ExchangePanel({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
+export function ExchangePanel({ game, act, mineOnly = false }: { game: RailGameState; act: (a: RailAction) => void; mineOnly?: boolean }) {
   const [open, setOpen] = useState<string | null>(null);
   const [lots, setLots] = useState(1);
   const [editing, setEditing] = useState(false);
@@ -164,6 +164,7 @@ export function ExchangePanel({ game, act }: { game: RailGameState; act: (a: Rai
       <p className="quiet small">
         {held > 0 ? <>You hold {formatDollars(held)} here, <span className={held < cost ? 'down' : 'up'}>{signed(cost > 0 ? held / cost - 1 : 0)}</span> on what you paid{income > 0 ? `, paying ${formatDollars(income)} a year` : ''}. </> : ''}
         Commodities are priced every week, the rest at the month's end. Click a name to deal in it.
+        {mineOnly && held === 0 && !Object.keys(x.short ?? {}).length ? ' You hold nothing here just now.' : ''}
       </p>
       <div className="table-bar">
         <span className="label">Lots</span>
@@ -184,11 +185,12 @@ export function ExchangePanel({ game, act }: { game: RailGameState; act: (a: Rai
           </thead>
           <tbody>
             {GROUPS.map((g) => {
-              const items = INSTRUMENTS.filter((i) => g.has(i) && (listed(game, i) || (x.held[i.id] ?? 0) > 0 || !!x.short?.[i.id]));
+              const yours = (i: Instrument) => (x.held[i.id] ?? 0) > 0 || !!x.short?.[i.id];
+              const items = INSTRUMENTS.filter((i) => g.has(i) && (mineOnly ? yours(i) : listed(game, i) || yours(i)));
               if (!items.length) return null;
-              const mine = items.filter((i) => (x.held[i.id] ?? 0) > 0 || !!x.short?.[i.id]).length;
-              // A group you hold nothing in stays folded until you open it.
-              const shut = folded[g.id] ?? mine === 0;
+              const mine = items.filter(yours).length;
+              // A group you hold nothing in stays folded until you open it; showing only yours opens them all.
+              const shut = !mineOnly && (folded[g.id] ?? mine === 0);
               return (
               <Fragment key={g.id}>
                 <tr className="kind"><th scope="colgroup" colSpan={span}>

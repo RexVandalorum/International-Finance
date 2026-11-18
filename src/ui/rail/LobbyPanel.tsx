@@ -231,7 +231,7 @@ export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picki
           <button className="primary small" disabled={!!problem} onClick={() => act({ type: 'lobbyOrder', ...order })}>
             Do it ({formatDollars(projectCost(order))})
           </button>
-          <span className="quiet small">{problem ?? `${Math.round(projectOdds(game, order) * 100)} in 100 it comes off. If it comes out, notoriety +${spec.notoriety} and maybe a warrant.`}</span>
+          <span className="quiet small">{problem ?? `${Math.round(projectOdds(game, order) * 100)} in 100 it comes off. If it is revealed, notoriety +${spec.notoriety} and maybe a warrant.`}</span>
         </div>
         {(game.lobbyOrders?.length ?? 0) > 0 && (
           <ul className="plain small under-way">
