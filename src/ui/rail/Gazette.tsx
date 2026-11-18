@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Help } from './Icons';
+import { Help, Icon, type IconName } from './Icons';
 import { PLAYER } from '../../sim/rail/control';
 import { standings } from '../../sim/rail/ending';
 import { baronActivity } from '../../sim/rail/rivals';
@@ -21,6 +21,30 @@ export const NEWS_LABEL: Record<Kind, string> = {
   season: 'The season', dividend: 'Dividends', market: 'Trade', report: 'Notes', control: 'The boardroom', building: 'Construction', finance: 'The money market',
   rivals: 'The barons', pool: 'Pools', event: 'The country', scandal: 'Scandal', politics: 'Politics', advice: 'From your officers', personal: 'Private life',
 };
+
+/** A small picture for each kind, in the margin of the log; the word is in its tooltip. */
+const NEWS_ICON: Record<Kind, IconName> = {
+  season: 'sun', dividend: 'pay', market: 'chart', report: 'ledger', control: 'control', building: 'build', finance: 'bonds',
+  rivals: 'rivals', pool: 'join', event: 'map', scandal: 'mask', politics: 'lobby', advice: 'charter', personal: 'yours',
+};
+
+function KindMark({ kind }: { kind: Kind }) {
+  return <span className="kind-mark" data-tip={NEWS_LABEL[kind]}><Icon name={NEWS_ICON[kind]} size={13} /><span className="sr-only">{NEWS_LABEL[kind]}</span></span>;
+}
+
+/** All news, your own, or everyone else's: three icons. */
+function SideFilter({ side, setSide }: { side: 'all' | Side; setSide: (s: 'all' | Side) => void }) {
+  const opts: { id: 'all' | Side; icon: IconName; tip: string }[] = [
+    { id: 'all', icon: 'allRoads', tip: 'All the news' },
+    { id: 'yours', icon: 'yours', tip: 'Only your own news' },
+    { id: 'others', icon: 'rivals', tip: "Only everyone else's news" },
+  ];
+  return (
+    <div className="segmented icon-seg" role="group" aria-label="Whose news">
+      {opts.map((o) => <button key={o.id} type="button" aria-pressed={side === o.id} aria-label={o.tip} data-tip={o.tip} className={side === o.id ? 'active' : ''} onClick={() => setSide(o.id)}><Icon name={o.icon} /></button>)}
+    </div>
+  );
+}
 
 /** Kinds in the order the options list them. */
 const KINDS: Kind[] = ['control', 'rivals', 'building', 'finance', 'dividend', 'politics', 'pool', 'event', 'scandal', 'market', 'season', 'advice', 'personal', 'report'];
@@ -235,34 +259,40 @@ function NewsLog({ game, network, day, prefs, setPrefs, onSelect }: { game: Rail
     <section className="panel news gazette-log">
       <div className="panel-head">
         <h2>The Day's News<Help topic="gazette" /></h2>
-        <div className="segmented" role="group" aria-label="Whose news">
-          <button className={side === 'all' ? 'active' : ''} onClick={() => setSide('all')}>All</button>
-          <button className={side === 'yours' ? 'active' : ''} onClick={() => setSide('yours')}>Yours</button>
-          <button className={side === 'others' ? 'active' : ''} onClick={() => setSide('others')}>Others'</button>
-        </div>
+        <SideFilter side={side} setSide={setSide} />
       </div>
       {hidden && <p className="quiet small">Some kinds of news are left out. Change that under Options.</p>}
-      {months.map((m) => (
-        <div key={`${m.year}-${m.month}`} className="gazette-month">
-          <h3>{formatDate(m.year, m.month)}{m.now && !game.finished ? ', So Far' : ''}</h3>
-          {m.items.length === 0 ? (
-            <p className="quiet small">{m.now ? 'Nothing over the wire yet.' : hidden ? 'Nothing you asked to see.' : 'Quiet on the lines.'}</p>
-          ) : (
-            <ol className="news-list log">
-              {[...m.items].reverse().map((n, i) => (
-                <li key={i} className={`news-item clickable ${n.kind} ${sideOf(n, game, network)}${n === open ? ' open' : ''}`} title="Click for how this kind of news is shown"
-                  onClick={(e) => { if ((e.target as HTMLElement).closest('button, a')) return; setOpen(n === open ? null : n); }}>
-                  <span className="news-kind">
-                    {n.day ? <time>{n.day} {MONTH_NAMES[m.month - 1]!.slice(0, 3)}</time> : null}
-                    {NEWS_LABEL[n.kind]}
-                  </span>
-                  <span className="news-text"><RoadText text={n.text} network={network} onSelect={onSelect} /></span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
-      ))}
+      {months.map((m, mi) => {
+        const list = m.items.length === 0 ? (
+          <p className="quiet small">{m.now ? 'Nothing over the wire yet.' : hidden ? 'Nothing you asked to see.' : 'Quiet on the lines.'}</p>
+        ) : (
+          <ol className="news-list log">
+            {[...m.items].reverse().map((n, i) => (
+              <li key={i} className={`news-item clickable ${n.kind} ${sideOf(n, game, network)}${n === open ? ' open' : ''}`} title="Click for how this kind of news is shown"
+                onClick={(e) => { if ((e.target as HTMLElement).closest('button, a')) return; setOpen(n === open ? null : n); }}>
+                <span className="news-kind">
+                  <KindMark kind={n.kind} />
+                  {n.day ? <time>{n.day} {MONTH_NAMES[m.month - 1]!.slice(0, 3)}</time> : null}
+                </span>
+                <span className="news-text"><RoadText text={n.text} network={network} onSelect={onSelect} /></span>
+              </li>
+            ))}
+          </ol>
+        );
+        const key = `${m.year}-${m.month}`;
+        // This month and last are open; the older ones fold to a line each, with a count.
+        return mi < 2 ? (
+          <div key={key} className="gazette-month">
+            <h3>{formatDate(m.year, m.month)}{m.now && !game.finished ? ', So Far' : ''}</h3>
+            {list}
+          </div>
+        ) : (
+          <details key={key} className="gazette-month folded">
+            <summary><span className="month-name">{formatDate(m.year, m.month)}</span> <span className="quiet small">{m.items.length ? `${m.items.length} ${m.items.length === 1 ? 'item' : 'items'}` : 'quiet'}</span></summary>
+            {list}
+          </details>
+        );
+      })}
       {open && <NewsItemWindow item={open} side={sideOf(open, game, network)} prefs={prefs} setPrefs={setPrefs} network={network} onClose={() => setOpen(null)} />}
     </section>
   );
@@ -281,11 +311,7 @@ export function PeriodGazette({ game, network, months, prefs, setPrefs, onSelect
       <summary>The whole Gazette for the period <span className="quiet small">{total} items</span></summary>
       <div className="period-gazette-body">
         <div className="period-gazette-bar">
-          <div className="segmented" role="group" aria-label="Whose news">
-            <button className={side === 'all' ? 'active' : ''} onClick={() => setSide('all')}>All</button>
-            <button className={side === 'yours' ? 'active' : ''} onClick={() => setSide('yours')}>Yours</button>
-            <button className={side === 'others' ? 'active' : ''} onClick={() => setSide('others')}>Others'</button>
-          </div>
+          <SideFilter side={side} setSide={setSide} />
           <details className="period-gazette-filters">
             <summary>Filters</summary>
             <GazetteKinds prefs={prefs} setPrefs={setPrefs} />
@@ -304,7 +330,7 @@ export function PeriodGazette({ game, network, months, prefs, setPrefs, onSelect
                     <li key={i} className={`news-item ${n.kind} ${sideOf(n, game, network)}`}>
                       <span className="news-kind">
                         {n.day ? <time>{n.day} {MONTH_NAMES[m.month - 1]!.slice(0, 3)}</time> : null}
-                        {NEWS_LABEL[n.kind]}
+                        <KindMark kind={n.kind} />
                       </span>
                       <span className="news-text"><RoadText text={n.text} network={network} onSelect={onSelect} /></span>
                     </li>

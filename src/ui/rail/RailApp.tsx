@@ -718,7 +718,7 @@ function PoliticsDrawer({ network, game, act, onSelect, form, setForm, picking, 
       <DebatesPanel game={game} onOpen={setForm} />
       <LegalPanel network={network} game={game} act={act} />
       <LobbyPanel network={network} game={game} act={act} form={form} setForm={setForm} picking={picking} onPickMap={onPickMap} />
-      <LegislaturesPanel game={game} onSelect={onSelect} />
+      <LegislaturesPanel network={network} game={game} onSelect={onSelect} />
       <PoolsPanel network={network} game={game} act={act} onSelect={onSelect} />
       <PressPanel network={network} game={game} act={act} onSelect={onSelect} />
     </>

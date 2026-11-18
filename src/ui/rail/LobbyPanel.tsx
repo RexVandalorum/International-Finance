@@ -1,7 +1,7 @@
 import { cur } from '../../sim/rail/money';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { isMania } from '../../sim/rail/era';
-import { Help } from './Icons';
+import { Help, Icon, type IconName } from './Icons';
 import { PLAYER } from '../../sim/rail/control';
 import { BILLS, type BillId } from '../../sim/rail/federal';
 import { GAIN_ORDER, gainNow, GAINS, influence } from '../../sim/rail/lobbying';
@@ -14,12 +14,20 @@ import { CONGRESS } from '../../sim/rail/politics';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
 
+/** A picture for each errand. */
+const PROJECT_ICON: Record<ProjectKind, IconName> = {
+  passCharter: 'charter', blockCharter: 'veto', buyJudges: 'law', stallGranger: 'shelve', repealGranger: 'halt', dropWarrant: 'unlock',
+  aidBonds: 'bonds', rightOfWay: 'route', taxRelief: 'pay', smearRival: 'newspaper', buyVotes: 'bribe',
+};
+
 export const legislatureAnchor = (state: string) => `legis-${state.toLowerCase().replace(/\s+/g, '-')}`;
 
 /** Scroll the drawer to a state's legislature, and flash it. */
 export function showLegislature(state: string): void {
   const el = document.getElementById(legislatureAnchor(state));
   if (!el) return;
+  const fold = el.closest('details');
+  if (fold) fold.open = true;
   el.scrollIntoView({ behavior: 'smooth', block: 'center' });
   el.classList.remove('flash');
   void el.offsetWidth;
@@ -95,28 +103,39 @@ export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picki
   return (
     <section className="panel lobbyist">
       <h2>Your Lobbyist<Help topic="lobbyist" /></h2>
-      {!l && <p className="quiet small">Hire a man to work {isMania(game.scenarioId) ? 'Westminster' : 'the capitols'} for you. His salary is his own; his budget is what he spends on the members.</p>}
-      <div className="lobbyist-roster" role="radiogroup" aria-label="Hire a lobbyist">
-        {LOBBYIST_ORDER.filter((id) => !l || choosing || id === game.lobbyHire).map((id) => {
-          const x = LOBBYISTS[id];
-          const on = game.lobbyHire === id;
-          return (
-            <button key={id} role="radio" aria-checked={on} className={on ? 'active' : ''} onClick={() => { if (!on) { act({ type: 'hireLobbyist', id }); setChoosing(false); } }}>
-              <span className="who"><strong>{x.name}</strong> <span className="small">{x.title}</span></span>
-              <span className="pay small">{formatDollars(x.salary)} a month</span>
-              <span className="small blurb">{x.blurb}</span>
-              <span className="skills small">
-                <span title="How far his money goes in the state houses">{isMania(game.scenarioId) ? 'Committees' : 'State houses'} {stars(x.reach)}</span>
-                <span title="How far his money goes in Congress">{CONGRESS} {stars(x.congress)}</span>
-                <span title="Odds on special projects">Fixer {stars(x.fixer)}</span>
-                <span title="How seldom he is caught">Discretion {stars(1.8 - x.exposure + 0.2)}</span>
-              </span>
-              <span className="small network">{x.agents} agents{x.network.length ? `, strongest in ${x.network.join(', ')}` : (isMania(game.scenarioId) ? ', no favourite committee' : ', no favorite capitol')}</span>
-            </button>
-          );
-        })}
-      </div>
-      {l && <p className="small">{l.name} costs {formatDollars(lobbyCost(game))} a month: {formatDollars(l.salary)} salary and {formatDollars(BUDGETS[tier].monthly)} to spend. <button className="link small" onClick={() => setChoosing(!choosing)}>{choosing ? 'Keep him' : 'See other lobbyists'}</button> · <button className="link small" onClick={() => act({ type: 'hireLobbyist', id: null })}>Let him go</button></p>}
+      {!l && <p className="quiet small">Hire a man to work {isMania(game.scenarioId) ? 'Westminster' : 'the capitols'} for you. Hover a name for what he is like.</p>}
+      {l && !choosing ? (
+        <p className="lobby-hired small"><strong>{l.name}</strong>, {formatDollars(lobbyCost(game))} a month <span className="quiet">({formatDollars(l.salary)} salary, {formatDollars(BUDGETS[tier].monthly)} to spend)</span>
+          {' '}· <button className="link small" onClick={() => setChoosing(true)}>Change</button> · <button className="link small" onClick={() => act({ type: 'hireLobbyist', id: null })}>Let him go</button></p>
+      ) : (
+        <table className="accounts lobbyist-table" role="radiogroup" aria-label="Hire a lobbyist">
+          <thead><tr>
+            <th>Lobbyist</th><th className="num">A month</th>
+            <th data-tip="How far his money goes in the state houses">{isMania(game.scenarioId) ? 'Cttees' : 'States'}</th>
+            <th data-tip={`How far his money goes in ${CONGRESS}`}>{isMania(game.scenarioId) ? 'Parl.' : 'Cong.'}</th>
+            <th data-tip="Odds on special projects">Fixer</th>
+            <th data-tip="How seldom he is caught">Discr.</th>
+          </tr></thead>
+          <tbody>
+            {LOBBYIST_ORDER.map((id) => {
+              const x = LOBBYISTS[id];
+              const on = game.lobbyHire === id;
+              const tip = `${x.name}, ${x.title}. ${x.blurb} ${x.agents} agents${x.network.length ? `, strongest in ${x.network.join(', ')}` : ''}.`;
+              return (
+                <tr key={id} className={on ? 'active' : ''}>
+                  <td><button role="radio" aria-checked={on} className="link lobby-pick" data-tip={tip} onClick={() => { if (!on) act({ type: 'hireLobbyist', id }); setChoosing(false); }}>{x.name}</button></td>
+                  <td className="num">{formatDollars(x.salary)}</td>
+                  <td className="dots">{stars(x.reach)}</td>
+                  <td className="dots">{stars(x.congress)}</td>
+                  <td className="dots">{stars(x.fixer)}</td>
+                  <td className="dots">{stars(1.8 - x.exposure + 0.2)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+      {l && choosing && <p className="small"><button className="link small" onClick={() => setChoosing(false)}>Keep {l.name}</button></p>}
 
       <h3>Monthly Spending</h3>
       <div className="tier-buttons five" role="radiogroup" aria-label="Lobbyist budget">
@@ -168,9 +187,10 @@ export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picki
         <div className="project-kinds" role="radiogroup" aria-label="Project">
           {kinds.map((k) => {
             const p = projectProblem(game, { kind: k, state: body, ...(k === kind ? order : {}) });
+            const tip = `${PROJECTS[k].label}: ${formatDollars(projectCost({ kind: k, state: body }))}, notoriety +${PROJECTS[k].notoriety}${p ? `. ${p}` : ''}`;
             return (
-              <button key={k} role="radio" aria-checked={k === kind} className={`${k === kind ? 'active' : ''}${p && k !== kind ? ' unavailable' : ''}`} onClick={() => set({ kind: k, project: undefined })}>
-                {PROJECTS[k].label}
+              <button key={k} role="radio" aria-checked={k === kind} data-tip={tip} className={`${k === kind ? 'active' : ''}${p && k !== kind ? ' unavailable' : ''}`} onClick={() => set({ kind: k, project: undefined })}>
+                <Icon name={PROJECT_ICON[k]} size={18} /><span>{PROJECTS[k].label}</span>
               </button>
             );
           })}

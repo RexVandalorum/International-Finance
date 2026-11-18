@@ -10,50 +10,66 @@ import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
 import { legislatureAnchor } from './LobbyPanel';
 import type { Selection } from './selection';
+import type { Network } from '../../sim/rail/network';
+import { citiesServed } from '../../sim/rail/network';
+import { controlledBy, PLAYER } from '../../sim/rail/control';
+import { Icon } from './Icons';
 
-/** One box a legislature: its name, its mood, your friends there, and what is coming up. Click one for the whole of it. */
-export function LegislaturesPanel({ game, onSelect }: { game: RailGameState; onSelect: (s: Selection) => void }) {
-  const names = [CONGRESS, ...Object.keys(LEGISLATURES).filter((s) => s !== CONGRESS)];
+/** The states your roads run in or your charters would reach. */
+export function yourStates(network: Network, game: RailGameState): Set<string> {
+  const out = new Set<string>();
+  for (const id of controlledBy(game, PLAYER)) {
+    const rr = network.railroads.get(id);
+    if (rr) for (const c of citiesServed(rr)) { const st = network.cities.get(c)?.state; if (st) out.add(st); }
+  }
+  for (const p of game.projects) if ((p.owner ?? PLAYER) === PLAYER) for (const st of p.states ?? []) out.add(st);
+  return out;
+}
+
+/**
+ * A chip a legislature: its name, a dot for its mood, a bell when something is coming up, your friends there
+ * as a thin bar. Congress and the states you deal with come first; the rest wait behind a fold.
+ */
+export function LegislaturesPanel({ network, game, onSelect }: { network: Network; game: RailGameState; onSelect: (s: Selection) => void }) {
+  const mine = yourStates(network, game);
+  const all = [CONGRESS, ...Object.keys(LEGISLATURES).filter((s) => s !== CONGRESS)].filter((n) => game.legislatures?.[n]);
+  const first = all.filter((n) => n === CONGRESS || mine.has(n) || game.legal?.warrants.some((w) => w.state === n));
+  const rest = all.filter((n) => !first.includes(n));
   const next = nextElection(game);
   const coming = debates(game);
+  const chip = (name: string) => {
+    const l = game.legislatures![name]!;
+    const mood = effectiveMood(game, name);
+    const inf = influence(game, name);
+    const up = coming.filter((d) => d.body === name);
+    const warrant = game.legal?.warrants.some((w) => w.state === name);
+    const marks = [l.bought > 0 && `bought for ${l.bought} more months`, l.granger && 'a rate law in force', warrant && 'a warrant out for you'].filter(Boolean);
+    const tip = `${name}: ${moodWord(mood).toLowerCase()}, ${up.length ? `${up.length} coming up: ${up.map((d) => d.title).join('; ')}` : 'nothing coming up'}. Your influence: ${influenceWord(inf)}${marks.length ? `. ${marks.join(', ')}` : ''}.`;
+    return (
+      <button key={name} id={legislatureAnchor(name)} className={`state-chip${name === CONGRESS ? ' congress' : ''}${warrant ? ' warrant' : ''}`} data-tip={tip} aria-label={tip} onClick={() => onSelect({ kind: 'state', id: name })}>
+        <span className={`mood-dot ${mood > 0.2 ? 'warm' : mood < -0.2 ? 'cold' : 'cool'}`} aria-hidden="true" />
+        <span className="state-name">{name}</span>
+        {up.length > 0 && <span className={`chip-bell${up.some((d) => d.mine) ? ' mine' : ''}`} aria-hidden="true"><Icon name="bell" size={12} />{up.length > 1 ? up.length : ''}</span>}
+        {l.bought > 0 && <span className="chip-mark mine" aria-hidden="true">$</span>}
+        {l.granger && <span className="chip-mark granger" aria-hidden="true">R</span>}
+        <span className="influence" aria-hidden="true"><span style={{ width: `${Math.min(100, inf * 50)}%` }} /></span>
+      </button>
+    );
+  };
   return (
     <section className="panel legislatures" aria-labelledby="legislatures-title">
       <h2 id="legislatures-title">{isMania(game.scenarioId) ? 'Parliament' : 'The Legislatures'}<Help topic="legislatures" /></h2>
       {isMania(game.scenarioId)
-        ? <p className="small"><strong>Next general election: {next.year}</strong>. Click a box for the country's people, its members, the chairmen and what your money can do there.</p>
-        : <p className="small"><strong>Next election: November {next.year}</strong>: legislatures and Congress{next.governor ? ', and governors' : ''}{next.president ? ', and the President' : ''}. Click a box for the state's people, its parties, its officials and what your money can do there.</p>}
-      <div className="state-cards">
-        {names.map((name) => {
-          const l = game.legislatures?.[name];
-          if (!l) return null;
-          const mood = effectiveMood(game, name);
-          const inf = influence(game, name);
-          const up = coming.filter((d) => d.body === name);
-          const warrant = game.legal?.warrants.some((w) => w.state === name);
-          return (
-            <button key={name} id={legislatureAnchor(name)} className={`state-card${name === CONGRESS ? ' congress' : ''}`} onClick={() => onSelect({ kind: 'state', id: name })}>
-              <span className="state-name">{name}</span>
-              <span className={`small ${mood < -0.2 ? 'down' : 'quiet'}`}>{moodWord(mood)}</span>
-              <span className="influence" role="img" aria-label={`Your influence: ${Math.round(Math.min(100, inf * 50))} in 100`} data-tip={`Your influence: ${influenceWord(inf)}`}>
-                <span style={{ width: `${Math.min(100, inf * 50)}%` }} />
-              </span>
-              {(l.bought > 0 || l.granger || warrant) && (
-                <span className="state-tags">
-                  {l.bought > 0 && <span className="tag mine">bought, {l.bought} mo.</span>}
-                  {l.granger && <span className="tag granger">rate law</span>}
-                  {warrant && <span className="tag granger">warrant</span>}
-                </span>
-              )}
-              {up.length === 0 ? <span className="quiet small coming">Nothing coming up</span> : (
-                <ul className="plain coming">
-                  {up.slice(0, 3).map((d, i) => <li key={i} className={`small${d.mine ? ' mine' : ''}`}>{d.title}</li>)}
-                  {up.length > 3 && <li className="small quiet">and {up.length - 3} more</li>}
-                </ul>
-              )}
-            </button>
-          );
-        })}
-      </div>
+        ? <p className="small"><strong>Next general election: {next.year}</strong>. Click a name for the whole of it.</p>
+        : <p className="small"><strong>Next election: November {next.year}</strong>: legislatures and Congress{next.governor ? ', and governors' : ''}{next.president ? ', and the President' : ''}. Click a name for the whole of it.</p>}
+      <div className="state-chips">{first.map(chip)}</div>
+      {rest.length > 0 && (
+        <details className="more-states">
+          <summary>All states <span className="quiet small">({rest.length} more)</span></summary>
+          <div className="state-chips">{rest.map(chip)}</div>
+        </details>
+      )}
+      <p className="quiet small chip-key"><span className="mood-dot warm" /> friendly <span className="mood-dot cool" /> open <span className="mood-dot cold" /> hostile · <Icon name="bell" size={12} /> something coming up · $ bought · R rate law</p>
     </section>
   );
 }

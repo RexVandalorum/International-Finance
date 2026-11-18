@@ -1,9 +1,10 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { LotStepper, ViewMenu } from './Controls';
 import { roadDrag } from './Dock';
 import { OrderForm } from './Orders';
 import { isMania } from '../../sim/rail/era';
 import { CharterModal } from './CharterModal';
-import { Help, IconButton } from './Icons';
+import { Help, Icon, IconButton } from './Icons';
 import { controllerName, publicShares } from '../../sim/rail/control';
 import { routeMiles, type Network } from '../../sim/rail/network';
 import { buyCost, floatingDebt, operatingRatio, trailing, type RailAction, type RailGameState } from '../../sim/rail/railGame';
@@ -251,12 +252,8 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
       <div className="panel-head">
         <h2 id="roads-title">The Share List<Help topic="shares" /></h2>
         {!game.finished && <IconButton icon="charter" text={british ? 'Promote a new railway' : 'Charter a new railroad'} label={british ? 'Promote a new railway' : 'Charter a new railroad'} tip="Found a company of your own: shares, bonds and its first line" onClick={() => setChartering(true)} />}
-        <div className="lots" role="group" aria-label="Trade size">
-          <span className="label">Lot size</span>
-          {LOT_SIZES.map((n) => (
-            <button key={n} className={n === lot ? 'chip active' : 'chip'} onClick={() => setLot(n)}>{n.toLocaleString('en-US')}</button>
-          ))}
-        </div>
+        <span className="lots"><span className="label">Shares</span>
+          <LotStepper sizes={LOT_SIZES} value={lot} set={setLot} label="Shares per trade" tip="Shares bought or sold with each click of a trade button" /></span>
         <label className="check small margin-toggle" title={`Put up ${Math.round(marginDownTrait(game) * 100)}% and borrow the rest from your broker`}>
           <input type="checkbox" checked={onMargin} onChange={(e) => setOnMargin(e.target.checked)} /> Buy on margin
         </label>
@@ -274,18 +271,13 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
             : <>On margin you put up {Math.round(marginDownTrait(game) * 100)}% and your broker lends the rest at {Math.round(callRate(game) * 100)}% a year, against all your shares. If prices fall until your equity is under {Math.round(MARGIN_MAINT * 100)}%, he calls for more money or sells you out.</>}
         </p>
       )}
-      <div className="view-bar" role="group" aria-label="Views of the list">
-        <span className="label">View</span>
-        {[STANDARD, ...shareViews.views].map((v) => (
-          <button key={v.id} className={v.id === view.id ? 'chip active' : 'chip'} aria-pressed={v.id === view.id} onClick={() => pickView(v.id)}>{v.name}{keyOf(hotkeys, { kind: 'view', id: v.id }) && <kbd>{keyOf(hotkeys, { kind: 'view', id: v.id })}</kbd>}</button>
-        ))}
-        {shareViews.views.length < MAX_VIEWS && (
-          <button className="link small" data-tip="Make a view of your own: choose its columns, and whether it expands" onClick={() => { shareViews.add(); setExpanded(false); setEditing(true); }}>+ New view</button>
-        )}
-        {view.id !== STANDARD.id && <button className="link small" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? 'Done' : 'Edit this view'}</button>}
+      <div className="table-bar">
+        <ViewMenu views={[STANDARD, ...shareViews.views].map((v) => ({ id: v.id, name: v.name, key: keyOf(hotkeys, { kind: 'view', id: v.id }) || undefined }))} current={view.id} pick={pickView}
+          onNew={shareViews.views.length < MAX_VIEWS ? () => { shareViews.add(); setExpanded(false); setEditing(true); } : undefined}
+          onEdit={view.id !== STANDARD.id ? () => setEditing(!editing) : undefined} editing={editing} />
         {view.expandable && (
-          <button className="secondary expand-view" aria-pressed={expanded} data-tip={expanded ? 'Back to the columns always shown' : view.cover ? `Show every column, over the whole screen${view.pause ? ', with the clock stopped' : ''}` : 'Show every column; scroll sideways to see them'} onClick={() => setExpanded(!expanded)}>
-            {expanded ? '◂ Collapse' : 'Expand ▸'}
+          <button type="button" className={`icon-button expand-view${expanded ? ' on' : ''}`} aria-pressed={expanded} aria-label={expanded ? 'Collapse' : 'Expand'} data-tip={expanded ? 'Back to the columns always shown' : view.cover ? `Show every column, over the whole screen${view.pause ? ', with the clock stopped' : ''}` : 'Show every column; scroll sideways to see them'} onClick={() => setExpanded(!expanded)}>
+            <Icon name="expand" />
           </button>
         )}
       </div>

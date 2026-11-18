@@ -1541,3 +1541,66 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .meets-line { line-height: 1.9; }
 .meet-chip { display: inline-flex; align-items: center; gap: 3px; margin: 0 4px 0 0; padding: 0 7px; border: 1px solid var(--rule); border-radius: 10px; white-space: nowrap; }
 .gauge-break { color: var(--down); font-weight: bold; }
+
+/* Politics, shortened: legislatures as chips, the lobbyists as a table, the errands as a grid of icons. */
+.state-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
+.state-chip { position: relative; display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px 6px; border: 1px solid var(--rule); border-radius: 3px; background: var(--paper); color: var(--ink); font: inherit; font-size: 0.84rem; cursor: pointer; }
+.state-chip:hover { border-color: var(--ink); }
+.state-chip.congress { font-weight: bold; }
+.state-chip.warrant { border-color: var(--down); }
+.state-chip .influence { position: absolute; left: 6px; right: 6px; bottom: 2px; height: 2px; background: transparent; }
+.state-chip .influence span { display: block; height: 100%; background: var(--accent); }
+.mood-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.mood-dot.warm { background: #3c8a4a; }
+.mood-dot.cool { background: #c9a227; }
+.mood-dot.cold { background: var(--down); }
+.chip-bell { display: inline-flex; align-items: center; gap: 1px; color: var(--ink-soft); font-size: 0.72rem; }
+.chip-bell.mine { color: var(--accent); }
+.chip-mark { font-size: 0.68rem; font-weight: bold; padding: 0 3px; border-radius: 2px; border: 1px solid currentColor; line-height: 1.3; }
+.chip-mark.mine { color: var(--up); }
+.chip-mark.granger { color: var(--down); }
+.more-states summary { cursor: pointer; font-size: 0.85rem; margin: 4px 0; }
+.chip-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.chip-key .mood-dot { margin-left: 4px; }
+.lobbyist-table { font-size: 0.84rem; }
+.lobbyist-table tr.active td { background: var(--paper-deep); font-weight: bold; }
+.lobbyist-table .dots { font-size: 0.68rem; letter-spacing: -0.05em; white-space: nowrap; color: var(--ink-soft); }
+.lobbyist-table .lobby-pick { text-align: left; white-space: nowrap; }
+.lobby-hired { margin: 4px 0 8px; }
+.project-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 5px; }
+.project-kinds button { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 7px 4px; font-size: 0.72rem; line-height: 1.2; text-align: center; min-height: 64px; }
+.project-kinds button.unavailable { opacity: 0.45; }
+
+/* The Gazette, shortened: an icon for each kind of news, icon filters, and older months folded. */
+.news-kind .kind-mark { display: inline-flex; align-items: center; margin-right: 6px; color: var(--ink-soft); vertical-align: -2px; }
+.news-item.mine .kind-mark, .news-item.yours .kind-mark { color: var(--accent); }
+.icon-seg button { display: inline-grid; place-items: center; padding: 4px 9px; }
+.gazette-month.folded { padding: 0; }
+.gazette-month.folded summary { cursor: pointer; padding: 7px 0; list-style: none; display: flex; align-items: baseline; gap: 8px; }
+.gazette-month.folded summary::-webkit-details-marker { display: none; }
+.gazette-month.folded summary::before { content: '▸'; color: var(--ink-soft); font-size: 0.8rem; }
+.gazette-month.folded[open] summary::before { content: '▾'; }
+.gazette-month.folded .month-name { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.92rem; font-weight: bold; }
+
+/* Markets, shortened: a stepper for the size of a trade, one menu for the views. */
+.lot-stepper { display: inline-flex; align-items: stretch; border: 1px solid var(--rule); border-radius: 3px; background: var(--paper); }
+.lot-stepper button { width: 24px; border: none; background: none; color: var(--ink); font-size: 1rem; line-height: 1; cursor: pointer; padding: 0; }
+.lot-stepper button:disabled { opacity: 0.3; cursor: default; }
+.lot-stepper button:hover:not(:disabled) { background: var(--paper-deep); }
+.lot-stepper output { min-width: 52px; padding: 3px 6px; text-align: center; font-variant-numeric: tabular-nums; font-size: 0.85rem; border-left: 1px solid var(--rule); border-right: 1px solid var(--rule); }
+.lots { display: inline-flex; align-items: center; gap: 6px; }
+.table-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+.view-menu { position: relative; }
+.view-menu summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border: 1px solid var(--rule); border-radius: 3px; font-size: 0.84rem; background: var(--paper); }
+.view-menu summary::-webkit-details-marker { display: none; }
+.view-menu[open] summary { border-color: var(--ink); }
+.view-pop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 9; min-width: 200px; display: grid; background: var(--paper); border: 1px solid var(--ink); border-radius: 3px; box-shadow: 0 6px 18px rgb(var(--shade) / 0.25); }
+.view-pop button { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; padding: 8px 12px; border: none; border-bottom: 1px solid var(--rule); background: none; color: var(--ink); font: inherit; font-size: 0.88rem; cursor: pointer; }
+.view-pop button:last-child { border-bottom: none; }
+.view-pop button:hover { background: var(--paper-row); }
+.view-pop button.active { font-weight: bold; }
+.view-pop button.active::before { content: '✓'; margin-right: 4px; }
+.view-pop .view-act { color: var(--ink-soft); font-size: 0.84rem; }
+.view-pop kbd { font-size: 0.7rem; border: 1px solid var(--rule); border-radius: 2px; padding: 0 4px; }
+.icon-button.expand-view.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.exchange .group-toggle .icon { vertical-align: -3px; margin: 0 2px; }

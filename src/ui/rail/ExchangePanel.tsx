@@ -4,7 +4,8 @@ import { assetFill, assetIncome, assetProblem, exchangeOf, exchangeWorth, defaul
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars, formatDollarsCompact } from '../format';
 import { Sparkline } from '../Sparkline';
-import { Help, IconButton } from './Icons';
+import { Help, Icon, IconButton, type IconName } from './Icons';
+import { LotStepper, ViewMenu } from './Controls';
 import { OrderForm } from './Orders';
 import { cur } from '../../sim/rail/money';
 
@@ -146,9 +147,9 @@ export function ExchangePanel({ game, act }: { game: RailGameState; act: (a: Rai
   const cost = Object.values(x.cost).reduce((s, c) => s + c, 0);
   const income = assetIncome(game);
   const span = view.cols.length + 2;
-  const [folded, setFolded] = useState<string[]>(loadFolded);
-  const fold = (id: string) => {
-    const next = folded.includes(id) ? folded.filter((g) => g !== id) : [...folded, id];
+  const [folded, setFolded] = useState<Record<string, boolean>>(loadFolded);
+  const fold = (id: string, shut: boolean) => {
+    const next = { ...folded, [id]: shut };
     setFolded(next);
     try {
       localStorage.setItem(FOLD_KEY, JSON.stringify(next));
@@ -164,17 +165,12 @@ export function ExchangePanel({ game, act }: { game: RailGameState; act: (a: Rai
         {held > 0 ? <>You hold {formatDollars(held)} here, <span className={held < cost ? 'down' : 'up'}>{signed(cost > 0 ? held / cost - 1 : 0)}</span> on what you paid{income > 0 ? `, paying ${formatDollars(income)} a year` : ''}. </> : ''}
         Commodities are priced every week, the rest at the month's end. Click a name to deal in it.
       </p>
-      <div className="lots" role="group" aria-label="Lots to a trade">
-        <span className="label">Lots a trade</span>
-        {EX_LOTS.map((n) => <button key={n} className={n === lot ? 'chip active' : 'chip'} onClick={() => setLot(n)}>{n}</button>)}
-      </div>
-      <div className="view-bar" role="group" aria-label="Views of the Exchange">
-        <span className="label">View</span>
-        {[EX_STANDARD, ...views.views].map((v) => (
-          <button key={v.id} className={v.id === view.id ? 'chip active' : 'chip'} aria-pressed={v.id === view.id} onClick={() => { views.pick(v.id); setEditing(false); }}>{v.name}</button>
-        ))}
-        {views.views.length < MAX_VIEWS && <button className="link small" data-tip="Make a view of your own and choose its columns" onClick={() => { views.add(); setEditing(true); }}>+ New view</button>}
-        {view.id !== EX_STANDARD.id && <button className="link small" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? 'Done' : 'Edit this view'}</button>}
+      <div className="table-bar">
+        <span className="label">Lots</span>
+        <LotStepper sizes={EX_LOTS} value={lot} set={setLot} label="Lots to a trade" tip="Lots bought or sold with each click of a trade button" />
+        <ViewMenu views={[EX_STANDARD, ...views.views]} current={view.id} pick={(id) => { views.pick(id); setEditing(false); }}
+          onNew={views.views.length < MAX_VIEWS ? () => { views.add(); setEditing(true); } : undefined}
+          onEdit={view.id !== EX_STANDARD.id ? () => setEditing(!editing) : undefined} editing={editing} />
       </div>
       {editing && view.id !== EX_STANDARD.id && <ViewEditor view={view} change={views.change} remove={() => { views.remove(view.id); setEditing(false); }} />}
       <div className="scroll">
@@ -190,12 +186,13 @@ export function ExchangePanel({ game, act }: { game: RailGameState; act: (a: Rai
             {GROUPS.map((g) => {
               const items = INSTRUMENTS.filter((i) => g.has(i) && (listed(game, i) || (x.held[i.id] ?? 0) > 0 || !!x.short?.[i.id]));
               if (!items.length) return null;
-              const shut = folded.includes(g.id);
-              const mine = items.filter((i) => (x.held[i.id] ?? 0) > 0).length;
+              const mine = items.filter((i) => (x.held[i.id] ?? 0) > 0 || !!x.short?.[i.id]).length;
+              // A group you hold nothing in stays folded until you open it.
+              const shut = folded[g.id] ?? mine === 0;
               return (
               <Fragment key={g.id}>
                 <tr className="kind"><th scope="colgroup" colSpan={span}>
-                  <button className="group-toggle" aria-expanded={!shut} onClick={() => fold(g.id)}>{shut ? '▸' : '▾'} {g.label} <span className="quiet small">{items.length}{mine ? `, ${mine} held` : ''}</span></button>
+                  <button className="group-toggle" aria-expanded={!shut} data-tip={`${g.label}: ${items.length}${mine ? `, ${mine} of them yours` : ''}`} onClick={() => fold(g.id, !shut)}>{shut ? '▸' : '▾'} <Icon name={GROUP_ICON[g.id] ?? 'chart'} /> {g.label} <span className="quiet small">{items.length}{mine ? `, ${mine} held` : ''}</span></button>
                 </th></tr>
                 {!shut && items.map((i) => {
                   const c: Ctx = { i, x, price: x.prices[i.id] ?? i.base, lots: x.held[i.id] ?? 0, f: fundamentals(game, i), dead: defaulted(game, i) };
@@ -222,15 +219,17 @@ export function ExchangePanel({ game, act }: { game: RailGameState; act: (a: Rai
 }
 
 const EX_LOTS = [1, 5, 10, 25, 100];
-const FOLD_KEY = 'international-finance:rail:exchange-folded';
+const FOLD_KEY = 'international-finance:rail:exchange-fold';
+const GROUP_ICON: Record<string, IconName> = { government: 'bonds', corporate: 'bonds', stock: 'stock', agriculture: 'wheat', metals: 'ingot', energy: 'flame' };
 
-/** The groups you have rolled up, kept between visits. */
-function loadFolded(): string[] {
+/** The groups you have opened or rolled up yourself, kept between visits; the rest follow what you hold. */
+function loadFolded(): Record<string, boolean> {
   try {
-    const v = JSON.parse(localStorage.getItem(FOLD_KEY) ?? '[]') as unknown;
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+    const v = JSON.parse(localStorage.getItem(FOLD_KEY) ?? '{}') as unknown;
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+    return Object.fromEntries(Object.entries(v).filter(([, b]) => typeof b === 'boolean')) as Record<string, boolean>;
   } catch {
-    return [];
+    return {};
   }
 }
 

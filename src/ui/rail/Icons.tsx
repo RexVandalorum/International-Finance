@@ -54,6 +54,13 @@ const PATHS: Record<string, ReactNode> = {
   menu: <><path d="M2.5 4h11M2.5 8h11M2.5 12h11" /></>,
   pin: <><path d="M6 2h4l-.6 4 2.6 2.5H4L6.6 6z" /><path d="M8 8.5V14" /></>,
   window: <><path d="M2 3h12v10H2z" /><path d="M2 5.5h12" /></>,
+  veto: <><path d="M4 2h7l2 2v10H4z" /><path d="M6.2 6.5l4.6 4.6M10.8 6.5l-4.6 4.6" /></>,
+  shelve: <><path d="M2 5h12v8.5H2z" /><path d="M2 5l1.5-3h9L14 5" /><path d="M6 8h4" /></>,
+  unlock: <><path d="M3.5 7.5h9v6.5h-9z" /><path d="M5.5 7.5V5a2.5 2.5 0 0 1 4.8-1" /><path d="M8 10v1.5" /></>,
+  bell: <><path d="M4 11.5V7.5a4 4 0 0 1 8 0v4l1.5 1.5h-11z" /><path d="M6.8 14.2a1.4 1.4 0 0 0 2.4 0" /></>,
+  sun: <><circle cx="8" cy="8" r="3" /><path d="M8 1.5v1.8M8 12.7v1.8M1.5 8h1.8M12.7 8h1.8M3.4 3.4l1.3 1.3M11.3 11.3l1.3 1.3M3.4 12.6l1.3-1.3M11.3 4.7l1.3-1.3" /></>,
+  flame: <><path d="M8 14.5c-2.8 0-4.5-1.9-4.5-4.4 0-2.7 2.2-3.9 2.7-6.6 1.6 1.2 2.4 2.6 2.4 4 .6-.6 1-1.4 1.1-2.2 1.5 1.3 2.8 3 2.8 4.9 0 2.5-1.7 4.3-4.5 4.3z" /></>,
+  expand: <><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5L9 7M2.5 13.5L7 9" /></>,
   gauge: <><path d="M3 2v12M13 2v12" /><path d="M1 5h14M1 11h14" strokeWidth="1" /><path d="M6 8h4M6 8l1.5-1.5M6 8l1.5 1.5M10 8L8.5 6.5M10 8l-1.5 1.5" strokeWidth="1" /></>,
 };
 
