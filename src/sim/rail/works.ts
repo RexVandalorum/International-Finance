@@ -12,7 +12,7 @@ import type { Network } from './network';
 import type { City, Industry, Railroad } from './types';
 import { cur } from './money';
 
-// Works along a line: stations, yards, elevators, docks, mills and housing.
+// Works along a line: stations, yards, elevators, docks and housing.
 // Each is built in one city the railroad reaches, paid from the treasury over
 // a few months, and kept by the railroad whoever runs it after. A work in a
 // big city on a small road does more for it than the same work on a trunk line
@@ -70,7 +70,11 @@ onEra((id) => {
 });
 
 
-export const WORK_KINDS = Object.keys(WORKS) as WorkKind[];
+/**
+ * The works a road may build. Mills and factories are no longer among them: industry in the towns
+ * is to be its own venture. Any a road built before still stands and still brings freight.
+ */
+export const WORK_KINDS = (Object.keys(WORKS) as WorkKind[]).filter((k) => k !== 'mills');
 
 const NO_RESOURCE: Record<Industry, string> = {
   coal: 'There is no coal under this country.',
@@ -108,7 +112,7 @@ export function siteProblem(city: City, kind: WorkKind): string | null {
   if (kind === 'yard' && city.population < 8_000) return 'Too small a place for yards and shops.';
   if (kind === 'elevator' && !(city.port === 'lake' || city.port === 'river' || (city.ships?.grain ?? 0) > 0 || (city.draws?.grain ?? 0) > 0)) return 'No grain trade here to speak of.';
   if (kind === 'docks' && !city.port) return 'Not on navigable water.';
-  if (kind === 'mills' && placeKind(city) !== 'city' && !city.industry) return 'Mills go to the cities, or to towns with an industry of their own.';
+  if (kind === 'mills') return 'Railroads do not build mills and factories.';
   return null;
 }
 

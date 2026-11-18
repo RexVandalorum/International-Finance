@@ -1,6 +1,7 @@
 import { assetProblem, exchangeOf, instrument, quote, tradeAsset } from './exchange';
 import { buyShares, sellShares, sharesCost, worldOf, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
+import { coverProblem, coverShort, shortOf } from './street';
 
 // Your broker's book: orders left with him to be filled when the price comes
 // to them, as a modern trading app keeps them. A limit order buys at or below
@@ -8,18 +9,22 @@ import { cur } from './money';
 // a line and then deals at the market: the stop-loss. A stop-limit waits for
 // the line and then becomes a limit order. A trailing stop follows the price
 // as it moves your way and sells (or buys) when it turns back by the margin
-// you set. The broker looks at the book whenever prices move: every week and
-// at the month's close.
+// you set. A cover order buys back what you sold short on the Exchange: a
+// limit to take the profit when the price falls to it, a stop to cut the loss
+// when it rises to it. The broker looks at the book whenever prices move:
+// every week and at the month's close.
 
 export type OrderType = 'limit' | 'stop' | 'stopLimit' | 'trailing';
 export type OrderMarket = 'rail' | 'exchange';
+export type OrderSide = 'buy' | 'sell' | 'cover';
 
 export interface StandingOrder {
   id: string;
   market: OrderMarket;
   /** A railroad's id or an instrument's. */
   asset: string;
-  side: 'buy' | 'sell';
+  /** A cover buys back a short on the Exchange; it watches the price as a buy does. */
+  side: OrderSide;
   /** Shares of a railroad, lots on the Exchange. */
   qty: number;
   type: OrderType;
@@ -36,6 +41,9 @@ export interface StandingOrder {
   /** Months since the start of the year 0 when it was placed. */
   placed: number;
 }
+
+/** What each side is called in the book. */
+export const SIDE_LABEL: Record<OrderSide, string> = { buy: 'Buy', sell: 'Sell', cover: 'Cover' };
 
 export const ORDER_LABEL: Record<OrderType, string> = { limit: 'Limit', stop: 'Stop', stopLimit: 'Stop-limit', trailing: 'Trailing stop' };
 /** The most orders a broker will hold for you. */
@@ -65,9 +73,16 @@ export function orderProblem(state: RailGameState, o: Omit<StandingOrder, 'id' |
   if (o.type === 'trailing' && o.trail! >= 0.5) return 'Trail by less than half the price.';
   if (o.side === 'sell' && o.market === 'rail' && (state.holdings[o.asset] ?? 0) <= 0) return 'You hold none of it to sell.';
   if (o.side === 'sell' && o.market === 'exchange' && (exchangeOf(state).held[o.asset] ?? 0) <= 0) return 'You hold none of it to sell.';
+  const short = o.market === 'exchange' ? shortOf(state, o.asset) : undefined;
+  if (o.side === 'buy' && short) return 'You are short of it: leave a cover order to buy back your short at a price.';
+  if (o.side === 'cover') {
+    if (o.market !== 'exchange' || !short) return 'You are not short of it.';
+    if (o.qty > short.lots) return `You are short only ${short.lots.toLocaleString('en-US')} ${short.lots === 1 ? 'lot' : 'lots'}.`;
+  }
   // An order that would fill at once is a market order: say so rather than take it.
-  if (o.type === 'limit' && (o.side === 'buy' ? price <= o.limit! : price >= o.limit!)) return `The price is ${o.side === 'buy' ? 'already at or below' : 'already at or above'} your limit: deal at the market instead.`;
-  if ((o.type === 'stop' || o.type === 'stopLimit') && (o.side === 'buy' ? price >= o.stop! : price <= o.stop!)) return `The price is already past your stop.`;
+  const buy = o.side !== 'sell';
+  if (o.type === 'limit' && (buy ? price <= o.limit! : price >= o.limit!)) return `The price is ${buy ? 'already at or below' : 'already at or above'} your limit: deal at the market instead.`;
+  if ((o.type === 'stop' || o.type === 'stopLimit') && (buy ? price >= o.stop! : price <= o.stop!)) return `The price is already past your stop.`;
   return null;
 }
 
@@ -83,7 +98,7 @@ export function cancelOrder(state: RailGameState, id: string): void {
 
 /** Whether an order's terms are met at this price, moving its trail and arming its stop as it goes. Mutates the order. */
 function due(o: StandingOrder, price: number): boolean {
-  const buy = o.side === 'buy';
+  const buy = o.side !== 'sell';
   if (o.type === 'limit') return buy ? price <= o.limit! : price >= o.limit!;
   if (o.type === 'stop') return buy ? price >= o.stop! : price <= o.stop!;
   if (o.type === 'stopLimit') {
@@ -112,7 +127,7 @@ export function runOrders(state: RailGameState, news: RailNews[]): void {
       keep.push(o);
       continue;
     }
-    const what = `${ORDER_LABEL[o.type].toLowerCase()} order to ${o.side}`;
+    const what = `${ORDER_LABEL[o.type].toLowerCase()} order to ${o.side === 'cover' ? 'cover your short in' : o.side}`;
     if (o.market === 'rail') {
       const n = o.side === 'sell' ? Math.min(o.qty, state.holdings[o.asset] ?? 0) : o.qty;
       if (n <= 0) {
@@ -133,6 +148,16 @@ export function runOrders(state: RailGameState, news: RailNews[]): void {
       continue;
     }
     const i = instrument(o.asset)!;
+    if (o.side === 'cover') {
+      const n = Math.min(o.qty, shortOf(state, o.asset)?.lots ?? 0);
+      const why = n <= 0 ? 'You are no longer short of it' : coverProblem(state, o.asset, n);
+      if (why) {
+        news.push({ kind: 'market', text: `Your ${what} ${name} comes due at ${quote(i, price)}, but it cannot be filled: ${why.replace(/\.$/, '').toLowerCase()}. Your broker cancels it.` });
+        continue;
+      }
+      coverShort(state, o.asset, n, news);
+      continue;
+    }
     const lots = o.side === 'sell' ? -Math.min(o.qty, exchangeOf(state).held[o.asset] ?? 0) : o.qty;
     const why = lots === 0 ? 'You no longer hold any' : assetProblem(state, o.asset, lots);
     if (why) {
@@ -147,13 +172,21 @@ export function runOrders(state: RailGameState, news: RailNews[]): void {
 
 /**
  * Sell orders follow what you hold: one for more than you have is cut down to it, and one for
- * something you no longer hold at all is struck from the book. Mutates the state.
+ * something you no longer hold at all is struck from the book. Cover orders follow your shorts
+ * the same way. Mutates the state.
  */
 export function trimSellOrders(state: RailGameState, news: RailNews[]): void {
   if (!state.orders?.length) return;
   const held = (o: StandingOrder) => (o.market === 'rail' ? state.holdings[o.asset] ?? 0 : exchangeOf(state).held[o.asset] ?? 0);
   const gone: StandingOrder[] = [];
+  const covers: StandingOrder[] = [];
   state.orders = state.orders.filter((o) => {
+    if (o.side === 'cover') {
+      const lots = shortOf(state, o.asset)?.lots ?? 0;
+      if (lots <= 0) { covers.push(o); return false; }
+      if (o.qty > lots) o.qty = lots;
+      return true;
+    }
     if (o.side !== 'sell') return true;
     const h = Math.max(0, held(o));
     if (h <= 0) { gone.push(o); return false; }
@@ -161,6 +194,7 @@ export function trimSellOrders(state: RailGameState, news: RailNews[]): void {
     return true;
   });
   if (gone.length) news.push({ kind: 'market', text: `You hold no more ${[...new Set(gone.map((o) => orderAssetName(state, o)))].join(' or ')}, so your broker strikes the sell ${gone.length === 1 ? 'order' : 'orders'} for it from the book.` });
+  if (covers.length) news.push({ kind: 'market', text: `You are no longer short of ${[...new Set(covers.map((o) => orderAssetName(state, o)))].join(' or ')}, so your broker strikes the cover ${covers.length === 1 ? 'order' : 'orders'} from the book.` });
 }
 
 /** At the month's close, orders good for the month only lapse. Mutates the state. */

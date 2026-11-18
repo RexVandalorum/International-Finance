@@ -1636,7 +1636,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
 export function railStep(state: RailGameState, action: RailAction): RailGameState {
   const next = stepOnce(state, action);
   // Whatever moved, a sell order is never left for more than you hold.
-  if (next !== state && next.orders?.some((o) => o.side === 'sell')) trimSellOrders(next, next.news);
+  if (next !== state && next.orders?.some((o) => o.side !== 'buy')) trimSellOrders(next, next.news);
   return next;
 }
 

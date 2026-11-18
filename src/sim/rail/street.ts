@@ -85,6 +85,7 @@ export function shortProblem(state: RailGameState, id: string, lots: number): st
   if (!listed(state, i) || defaulted(state, i)) return 'It is not dealt in now.';
   const x = exchangeOf(state);
   if ((x.held[id] ?? 0) > 0) return 'Sell what you hold before you go short.';
+  if (state.orders?.some((o) => o.market === 'exchange' && o.asset === id && o.side === 'buy')) return 'You have an order on the book to buy it: cancel that before you go short.';
   if (lots > i.depth * 20) return 'The market will not take so much at once.';
   const deposit = assetFill(state, id, -lots) * lots * i.lot * SHORT_MARGIN;
   if (state.cash < deposit) return `Your broker wants ${money(deposit)} of your own money put up, and you have not got it.`;

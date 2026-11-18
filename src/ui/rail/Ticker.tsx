@@ -164,7 +164,7 @@ const TAPE_SPEED = 360;
 /** Pixels a second at most while the rest of an item too long for the window comes past, so it can be read. */
 const READ_SPEED = 90;
 /** Seconds after one item is all on the tape that the next comes on behind it. */
-const FOLLOW_SECONDS = 2.5;
+const FOLLOW_SECONDS = 1.25;
 
 /** An item on the tape, at its place along the strip. */
 interface OnTape {
@@ -263,7 +263,7 @@ export function Ticker({ game, network, day, prefs, setPrefs, onSelect }: { game
           offset.current -= ahead.length ? Math.min(step, Math.max(0, Math.min(...ahead))) : step;
           const gone = items.filter((t) => x(t) + t.width < -40);
           const lastOne = items.at(-1);
-          const gap = Math.max(160, v * FOLLOW_SECONDS);
+          const gap = Math.max(80, v * FOLLOW_SECONDS);
           let next = gone.length ? items.filter((t) => !gone.includes(t)) : items;
           // The next item comes on once the last is all on the tape and a little way behind it.
           if (!lastOne || x(lastOne) + lastOne.width + gap <= w + 20) {
