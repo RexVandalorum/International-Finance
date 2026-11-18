@@ -275,7 +275,7 @@ function EngineerChoices({ network, game, railroad, act }: { network: Network; g
           {BUDGETS.map((b) => <option key={b} value={b}>{FACILITIES_LABEL[b]}</option>)}
         </select>
       </Choice>
-      <Choice label="Works along the line" tip="Union stations, grain elevators, docks, mills, collieries, yards and company cottages, each built in one city. Within this budget the engineers find the works that pay for themselves and let the contracts; anything bigger comes to you to fund or put off. Yards and cottages do the same good in any city, so there is no need to choose one." game={game} railroad={railroad} lever="works" act={act}
+      <Choice label="Works along the line" tip="Union stations, grain elevators, docks, collieries, yards and company cottages, each built in one city. Within this budget the engineers find the works that pay for themselves and let the contracts; anything bigger comes to you to fund or put off. Yards and cottages do the same good in any city, so there is no need to choose one." game={game} railroad={railroad} lever="works" act={act}
         note={worksBudgetNote(game, railroad)}>
         <select value={worksBudgetLevel(c)} onChange={(e) => set(act, railroad, 'works')(Number(e.target.value))}>
           {LEVER_VALUES.works!.map((b) => <option key={b} value={b}>{WORKS_BUDGET_LABEL[b]}</option>)}
