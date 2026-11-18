@@ -53,6 +53,7 @@ import { EndGame } from './EndGame';
 import { PersonalPanel } from './PersonalPanel';
 import { ResizeHandle, usePanelWidth } from './PanelResize';
 import { alertCount, alertItems, loadAlertPrefs, saveAlertPrefs, triggerOn, TRIGGERS, type AlertPrefs, type Drawer } from './alerts';
+import { JumpBar, type Jump } from './Controls';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import { INDEPENDENT_COLOR, PLAYER_COLOR, type Controllers, type Selection } from './selection';
 
@@ -81,6 +82,32 @@ const DRAWERS: { id: Drawer; label: string; key: string; icon: IconName }[] = [
   { id: 'agents', label: 'Agents', key: 'a', icon: 'agents' },
   { id: 'personal', label: 'Private life', key: 'l', icon: 'yours' },
 ];
+
+/** The sections a long drawer's jump bar lists, top to bottom. */
+function jumpsFor(drawer: Drawer, mania: boolean): Jump[] | undefined {
+  if (drawer === 'markets') return [
+    { icon: 'ledger', label: 'Your broker', sel: '.broker' },
+    { icon: 'pin', label: 'Orders and positions', sel: '.broker-book' },
+    { icon: 'chart', label: 'The Exchange', sel: '.exchange' },
+    { icon: 'engine', label: mania ? 'Railway shares' : 'Railroad stocks', sel: '.stock-list' },
+  ];
+  if (drawer === 'politics') return [
+    { icon: 'meeting', label: 'Debates', sel: '.debates' },
+    { icon: 'law', label: 'The law', sel: '.legal' },
+    { icon: 'lobby', label: 'Lobbying', sel: '.lobbyist' },
+    { icon: 'charter', label: mania ? 'Parliament' : 'Legislatures', sel: '.legislatures' },
+    { icon: 'join', label: 'Pools', sel: '.pools' },
+    { icon: 'newspaper', label: 'The press', sel: '.press' },
+  ];
+  if (drawer === 'agents') return [
+    { icon: 'lobby', label: 'Lobbyist', sel: '.agent-lobby' },
+    { icon: 'newspaper', label: 'Newspaper man', sel: '.agent-press' },
+    { icon: 'mask', label: 'Private detective', sel: '.agent-detective' },
+    { icon: 'shield', label: 'Bodyguards', sel: '.agent-guards' },
+    { icon: 'bank', label: 'Your banker', sel: '.loan-desk' },
+  ];
+  return undefined;
+}
 
 /** The keys, as the list of them shows. */
 const SHORTCUTS: [string, string][] = [
@@ -509,6 +536,7 @@ export function RailApp() {
   };
 
   const showDetail = !!selection && selection.kind !== 'railroad';
+  const jumps = drawer ? jumpsFor(drawer, isMania(game.scenarioId)) : undefined;
   return (
     <div className="desk map-first">
       <TooltipLayer />
@@ -631,10 +659,11 @@ export function RailApp() {
               <GazetteOptions prefs={gazettePrefs} setPrefs={setGazettePrefs}
                 bubble={triggerOn(alertPrefs, TRIGGERS.find((t) => t.id === 'news')!)} setBubble={(on) => setAlert('news', on)} />
             ) : (
-              drawer === 'markets' ? (
+              drawer === 'markets' || jumps ? (
                 <div className="drawer-top">
                   <AlertMenu drawer={drawer} prefs={alertPrefs} setAlert={setAlert} />
-                  <MarketConditions game={game} topic={marketTopic} onTopic={(t) => { setMarketTopic(marketTopic === t ? null : t); setMarketWake((w) => w + 1); }} />
+                  {jumps && <JumpBar jumps={jumps} />}
+                  {drawer === 'markets' && <MarketConditions game={game} topic={marketTopic} onTopic={(t) => { setMarketTopic(marketTopic === t ? null : t); setMarketWake((w) => w + 1); }} />}
                 </div>
               ) : <AlertMenu drawer={drawer} prefs={alertPrefs} setAlert={setAlert} />
             )}
@@ -877,7 +906,7 @@ function LegalPanel({ network, game, act }: { network: ReturnType<typeof worldOf
                 <div className="pool-actions">
                   {!short_ && <IconButton icon="pay" text={`Pay ${formatDollars(due)}`} label={`Pay ${formatDollars(due)}`} tip="Pay the judgment in full and close the case" onClick={() => act({ type: 'payJudgment', index: i })} />}
                   {short_ && (
-                    <button className="secondary" disabled={!!payProblem(game, i, true)} title={payProblem(game, i, true) ?? undefined} onClick={() => act({ type: 'payJudgment', index: i, sell: true })}>
+                    <button className="secondary" disabled={!!payProblem(game, i, true)} data-tip={payProblem(game, i, true) ?? undefined} onClick={() => act({ type: 'payJudgment', index: i, sell: true })}>
                       Sell assets and pay {formatDollars(due)}
                     </button>
                   )}
@@ -889,14 +918,14 @@ function LegalPanel({ network, game, act }: { network: ReturnType<typeof worldOf
           })}
         </ul>
       )}
-      {!l?.warrants.length && !l?.suits.length && !l?.judgments?.length && <p className="quiet small">No suits and no warrants. When a scheme is revealed, shareholders sue, and a prosecutor may swear out a warrant in any {isMania(game.scenarioId) ? 'country' : 'state'} where your friends cannot protect you, sooner where a rival owns the {isMania(game.scenarioId) ? 'magistrates' : 'judges'}.</p>}
+      {!l?.warrants.length && !l?.suits.length && !l?.judgments?.length && <p className="quiet small">No suits and no warrants.</p>}
       {(l?.warrants.length ?? 0) > 0 && (
         <ul className="plain warrants">
           {l!.warrants.map((w) => (
             <li key={w.state}>
               <div><strong>Warrant in {w.state}</strong> <span className="quiet small">for {w.cause}{w.contempt ? ', until you pay' : `, lapses in ${w.months} months`}</span></div>
               <p className="quiet small">You cannot lobby, buy the legislature or call on officials there, and your charters in {w.state} suffer.</p>
-              {!w.contempt && <button className="link small" disabled={!!quashProblem(game, w.state)} onClick={() => act({ type: 'quashWarrant', state: w.state })}>Have a judge quash it ({formatDollars(quashCost(w.state))}, notoriety +5)</button>}
+              {!w.contempt && <button className="link small" disabled={!!quashProblem(game, w.state)} data-tip={quashProblem(game, w.state) ?? undefined} onClick={() => act({ type: 'quashWarrant', state: w.state })}>Have a judge quash it ({formatDollars(quashCost(w.state))}, notoriety +5)</button>}
             </li>
           ))}
         </ul>

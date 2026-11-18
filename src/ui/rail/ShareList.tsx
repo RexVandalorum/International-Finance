@@ -304,7 +304,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
         <p className={`small broker${marginEquity(game) < MARGIN_MAINT * 1.5 ? ' down' : ''}`}>
           {loan > 0
             ? <>You owe your broker <strong>{formatDollars(loan)}</strong> at {Math.round(callRate(game) * 100)}% call money. Your equity is {Math.round(marginEquity(game) * 100)}% of your shares' value; below {Math.round(MARGIN_MAINT * 100)}% he calls for more, and sells you out if you can't pay. Sales go to him first.{' '}
-                <button className="link small" disabled={game.cash <= 0} onClick={() => act({ type: 'repayMargin', amount: loan })}>Pay {formatDollars(Math.min(loan, Math.max(0, game.cash)))} down</button></>
+                <button className="link small" disabled={game.cash <= 0} data-tip={game.cash <= 0 ? 'You have no cash to pay with' : `Leaves ${formatDollars(Math.max(0, loan - game.cash))} owing`} onClick={() => act({ type: 'repayMargin', amount: loan })}>Pay {formatDollars(Math.min(loan, Math.max(0, game.cash)))} down</button></>
             : <>On margin you put up {Math.round(marginDownTrait(game) * 100)}% and your broker lends the rest at {Math.round(callRate(game) * 100)}% a year, against all your shares. If prices fall until your equity is under {Math.round(MARGIN_MAINT * 100)}%, he calls for more money or sells you out.</>}
         </p>
       )}

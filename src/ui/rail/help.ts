@@ -25,7 +25,7 @@ export const HELP = {
   },
   gazette: {
     title: 'The Gazette',
-    game: 'The day-by-day news of the game: building, wrecks, lawsuits, prices and what your rivals are up to. Filter it by kind, and choose which news pauses the clock. Click any item to change, for that kind of news, whether it shows for you and for others and whether it pauses the game.',
+    game: 'The day-by-day news of the game: building, wrecks, lawsuits, prices and what your rivals are up to. Filter it by kind, and choose which news pauses the clock. Click any item to change, for that kind of news, whether it shows for you and for others and whether it pauses the game. In the settings, untick a box to leave that kind of news out of the log, or tick Pause to stop the clock on the day it comes in.',
     history: 'Financial papers like the Commercial and Financial Chronicle, founded in 1865, carried railroad earnings and gossip to every broker in the country.',
   },
   treasury: {
@@ -68,7 +68,7 @@ export const HELP = {
   },
   works: {
     title: 'Works',
-    game: 'Yards, shops, elevators, docks and sidings to mines and mills. Works raise the traffic a city sends by rail and cut the road\'s costs there. Some need what the country gives: a colliery wants coal, a furnace iron, a sawmill timber, tanks oil, a salt works salt, and stock pens cattle.',
+    game: 'Yards, shops, elevators, docks and sidings to mines and mills. Works raise the traffic a city sends by rail and cut the road\'s costs there. Some need what the country gives: a colliery wants coal, a furnace iron, a sawmill timber, tanks oil, a salt works salt, and stock pens cattle. Build in the cities the road reaches: click one on the map, or pick it from the list. A work does most for a road where that city is a big share of its business, and the builders are paid from the treasury as they go. Yards and cottages do the same good in any city.',
   },
   infrastructure: {
     title: 'Infrastructure',
@@ -81,12 +81,12 @@ export const HELP = {
   },
   shell: {
     title: 'Construction companies',
-    game: 'A company you own that builds the road at a markup and pays the difference out. It enriches you at the railroad\'s expense, and exposure brings a scandal, lawsuits and a committee of Congress that claws the money back. It starts wholly yours. Allot a share of it to be placed with members: its president places shares in Congress and your lobbyist in the state houses he works. Members who hold them are your friends where they sit and keep the story down, but they share in everything it pays, and their names make the scandal worse. It needs officers: a president to place the shares, a treasurer to keep the books clean (without one the talk builds faster), and a counsel who fights every suit against you, keeps you out of jail and talks the fines down. When a road pays it in bonds or new stock, it keeps its margin in that paper: hold the shares for their dividends, the bonds for their coupons, or sell the shares. Whatever it earns it pays out at once.',
+    game: 'A company you own that builds the road at a markup and pays the difference out. It enriches you at the railroad\'s expense, and exposure brings a scandal, lawsuits and a committee of Congress that claws the money back. It starts wholly yours. Allot a share of it to be placed with members: its president places shares in Congress and your lobbyist in the state houses he works. Members who hold them are your friends where they sit and keep the story down, but they share in everything it pays, and their names make the scandal worse. It needs officers: a president to place the shares, a treasurer to keep the books clean (without one the talk builds faster), and a counsel who fights every suit against you, keeps you out of jail and talks the fines down. When a road pays it in bonds or new stock, it keeps its margin in that paper: hold the shares for their dividends, the bonds for their coupons, or sell the shares. Whatever it earns it pays out at once. Award it any contract in the Construction drawer, new track, second tracks and steel, stations and other works, and changes of gauge, by choosing it as the contractor.',
     history: 'The Crédit Mobilier built the Union Pacific at enormous profit to its insiders, who bribed congressmen with its shares. The scandal broke in 1872.',
   },
   press: {
     title: 'The press',
-    game: 'A newspaper man in your pay runs one story a month for a fee. A flattering profile raises your standing and takes a little off your notoriety. A campaign against a rival cools the public on his management at his roads\' meetings for a year and marks their shares down. A boom lifts a road\'s traffic by up to a tenth for eight months, most at first, and its shares give some back when it ends. A rumour that a road is short of money breaks its shares by about an eighth at once. Each story has a chance, from one in ten to one in four, of being traced to you, which costs notoriety and standing.',
+    game: 'A newspaper man in your pay runs one story a month for a fee. A flattering profile raises your standing and takes a little off your notoriety. A campaign against a rival cools the public on his management at his roads\' meetings for a year and marks their shares down. A boom lifts a road\'s traffic by up to a tenth for eight months, most at first, and its shares give some back when it ends. A rumour that a road is short of money breaks its shares by about an eighth at once. Each story has a chance, from one in ten to one in four, of being traced to you, which costs notoriety and standing. When a story is traced, the other papers print that instead.',
     history: 'Jay Gould bought the New York World, and promoters of western roads paid for letters from settlers who had never seen the land. Rumours of refused paper were a standard weapon of the bears.',
   },
   merger: {
@@ -110,12 +110,12 @@ export const HELP = {
   },
   board: {
     title: 'The board of directors',
-    game: 'Each board has nine seats and sits once a year, in the month of the annual meeting. If you run the road or hold 5% of it, you can put up your own directors and move to retire debt, repudiate it, pay a special dividend, split the stock, or offer for a connecting road. With five seats your motions carry; with fewer, they may be voted down. A split gives two shares for one once the price is $120 or better: the price halves and a little more, and the papers call it water. A board you do not run pays a stock dividend on its own when a share earns $14 or more, so the best roads stay near par. On a road you run, a cash dividend over $10 a share adds to your notoriety each half year until you split the stock or pay out less. A slate you put up earlier in the year is before the meeting already and costs nothing more to bring to the vote. While the board sits you may also canvass the shareholders for proxies, which brings more of the public to your side for the seats and the chair. You are called to each meeting when it sits and may decide each matter or leave it to your men, who stand for the seats they can win, call in dear bonds and split a high stock, and never repudiate or merge. The directors are elected first: nothing else is taken up until you call the vote, and until then you may still put up a slate or canvass. On a road of your own with no baron holding stock and the shareholders content, the vote goes through unopposed as the meeting opens. A road that earns nothing is apt to throw out its sitting board for a baron with a block or an independent board. On a road you run, once the vote is in, you may spin off part of the line as a new company: pick the stretches on a map, choose how many shares it issues, and every holder gets the same share of it as of the old road. A baron who holds 5% or more of the stock wins seats of his own, and one close enough to take the chair from you canvasses the proxies against you if he can afford it. Barons on the board vote against motions they dislike: any repudiation or split, and a merger touching a road they hold. Their seats count against you, and when your motion carries over them they may go to court and enjoin it for the year.',
+    game: 'Each board has nine seats and sits once a year, in the month of the annual meeting. If you run the road or hold 5% of it, you can put up your own directors and move to retire debt, repudiate it, pay a special dividend, split the stock, or offer for a connecting road. With five seats your motions carry; with fewer, they may be voted down. A split gives two shares for one once the price is $120 or better: the price halves and a little more, and the papers call it water. A board you do not run pays a stock dividend on its own when a share earns $14 or more, so the best roads stay near par. On a road you run, a cash dividend over $10 a share adds to your notoriety each half year until you split the stock or pay out less. A slate you put up earlier in the year is before the meeting already and costs nothing more to bring to the vote. While the board sits you may also canvass the shareholders for proxies, which brings more of the public to your side for the seats and the chair. You are called to each meeting when it sits and may decide each matter or leave it to your men, who stand for the seats they can win, call in dear bonds and split a high stock, and never repudiate or merge. The directors are elected first: nothing else is taken up until you call the vote, and until then you may still put up a slate or canvass. On a road of your own with no baron holding stock and the shareholders content, the vote goes through unopposed as the meeting opens. A road that earns nothing is apt to throw out its sitting board for a baron with a block or an independent board. On a road you run, once the vote is in, you may spin off part of the line as a new company: pick the stretches on a map, choose how many shares it issues, and every holder gets the same share of it as of the old road. A baron who holds 5% or more of the stock wins seats of his own, and one close enough to take the chair from you canvasses the proxies against you if he can afford it. Barons on the board vote against motions they dislike: any repudiation or split, and a merger touching a road they hold. Their seats count against you, and when your motion carries over them they may go to court and enjoin it for the year. Directors are chosen by cumulative voting, so a minority gets its share of the seats, up to four. Without a slate your men stand only for the seats they hold.',
     history: 'Cumulative voting, which lets a minority concentrate its votes on a few directors, spread through state law from Illinois in 1870.',
   },
   loans: {
     title: 'Personal loans',
-    game: 'Your banker lends on your own note against your shares and possessions. Interest comes out of your cash each month. If your security falls too far below the loan, he calls it and sells what you own.',
+    game: 'Your banker lends on your own note against your shares and possessions. Interest comes out of your cash each month. He lends half the value of your shares and six-tenths of your possessions, and charges more to a notorious man and when money is tight. If your security shrinks until the loan is 20% over what he would lend, he calls the difference and sells your shares and houses to get it.',
     history: 'Speculators of the day routinely pledged their stock for loans; when prices broke in 1873 the banks sold the collateral and ruined many of them.',
   },
   running: {
@@ -139,7 +139,7 @@ export const HELP = {
   },
   pools: {
     title: 'Pools',
-    game: 'Agreements among rival roads to share traffic or hold rates. A pool ends rate wars and raises earnings, but members cheat and pools break.',
+    game: 'Agreements among rival roads to share traffic or hold rates. A pool ends rate wars and raises earnings, but members cheat and pools break. Members charge the standard tariff, and a member who cuts its rates breaks the pool.',
     history: 'The trunk lines formed pools on Chicago and New York traffic through the 1870s. The Interstate Commerce Act of 1887 made pooling illegal.',
   },
   lobbyist: {
@@ -153,7 +153,7 @@ export const HELP = {
   },
   legislatures: {
     title: 'The legislatures',
-    game: 'One box for Congress and each state: how friendly it is to the railroads, a line for your influence there, and any charter or law coming up. Click a box for its people, its party in control, its officials, the roads that run there, and the campaign gifts and sessions your money can buy. Friendly legislatures grant charters and kill hostile bills; hostile ones pass rate laws and open investigations.',
+    game: 'One box for Congress and each state: how friendly it is to the railroads, a line for your influence there, and any charter or law coming up. Click a box for its people, its party in control, its officials, the roads that run there, and the campaign gifts and sessions your money can buy. Friendly legislatures grant charters and kill hostile bills; hostile ones pass rate laws and open investigations. The people are counted from the censuses of 1860, 1870 and 1880. The party in control is settled at each election and is for your information: what moves a charter is the legislature\'s temper toward the railroads.',
     history: 'The Granger movement of farmers won railroad rate laws in Illinois, Iowa, Minnesota and Wisconsin between 1871 and 1874.',
   },
   congress: {
@@ -163,7 +163,7 @@ export const HELP = {
   },
   law: {
     title: 'The law',
-    game: 'Lawsuits against you and your roads, and the court judgments that follow. Pay to settle, or fight and risk a larger judgment. High notoriety brings more suits.',
+    game: 'Lawsuits against you and your roads, and the court judgments that follow. Pay to settle, or fight and risk a larger judgment. High notoriety brings more suits. When a scheme is revealed, shareholders sue, and a prosecutor may swear out a warrant in any state where your friends cannot protect you, sooner where a rival owns the judges.',
     history: 'Courts were weapons in the railroad wars; in 1868 judges in New York issued rival injunctions for Vanderbilt and for the Erie ring.',
   },
   fortune: {
@@ -206,7 +206,7 @@ export const HELP = {
   },
   barons: {
     title: 'The barons',
-    game: 'The other capitalists in the game, ranked by what the Street believes each is worth, with the roads and miles he controls and what he is about just now. Their wealth is the measure you are judged against. Click a name for the man himself.',
+    game: 'The other capitalists in the game, ranked by what the Street believes each is worth, with the roads and miles he controls and what he is about just now. Their wealth is the measure you are judged against. Click a name for the man himself. A rival\'s worth counts his ready money and his shares at today\'s prices. Your own figure is exact.',
   },
   ship: {
     title: 'Shipping a carload',
@@ -220,6 +220,10 @@ export const HELP = {
     title: 'Home',
     game: 'The city you live in. The legislature of your home state is a little kinder to a magnate who lives there.',
     history: 'Railroad fortunes built the mansions of Fifth Avenue and later the summer cottages of Newport.',
+  },
+  standing: {
+    title: 'Standing in society',
+    game: 'How society regards you, from 0 to 100. It drifts toward the mark on the bar. Every perk in the table grows with it: bankers lend cheaper, legislators listen and shareholders trust you. Houses, amusements, a family and good works raise it; a bad name pulls it down.',
   },
   spending: {
     title: 'Spending your own money',

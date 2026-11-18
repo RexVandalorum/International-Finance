@@ -234,7 +234,7 @@ function WorksDesk({ network, game, railroad, act, markup, city, setCity }: { ne
         </ul>
       )}
       <h3>Build It Yourself</h3>
-      <p className="quiet small">Build in the cities the road reaches. Click one on the map, or pick it here. A work does most for a road where that city is a big share of its business, and the builders are paid from the treasury as they go. Yards and cottages do the same good in any city.</p>
+      <p className="quiet small">Pick a city, here or on the map.</p>
       <div className="city-chips" role="group" aria-label="Cities on the road">
         {served.map((id) => (
           <button key={id} className={`chip${id === here ? ' active' : ''}`} aria-pressed={id === here} onClick={() => setCity(id)}>

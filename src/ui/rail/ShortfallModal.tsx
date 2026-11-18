@@ -70,7 +70,7 @@ export function ShortfallModal({ network, game, act, onLater }: { network: Netwo
         </p>
         <p className="quiet small">Society notices a house or a yacht on the market. Shares sold to pay the butcher are marked down by the Street, and your rivals learn you are pressed.</p>
         <div className="modal-actions">
-          <button className="primary" disabled={!!why} onClick={() => act({ type: 'coverShortfall', items, shares })}>Sell and pay the bills</button>
+          <button className="primary" disabled={!!why} data-tip={why ?? undefined} onClick={() => act({ type: 'coverShortfall', items, shares })}>Sell and pay the bills</button>
           <button className="secondary" data-tip="Unpaid for a month, the tradesmen sue, the sheriff sells what he chooses, and it costs you more standing" onClick={onLater}>Let the bills wait</button>
         </div>
       </div>

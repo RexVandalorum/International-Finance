@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { isMania } from '../../sim/rail/era';
 import { Help, Icon, type IconName } from './Icons';
-import { collateral, LOAN_CALL, LOAN_STEP, loanLimit, loanProblem, loanRate, loanRoom, personalLoan } from '../../sim/rail/loans';
+import { collateral, LOAN_STEP, loanLimit, loanProblem, loanRate, loanRoom, personalLoan } from '../../sim/rail/loans';
 import {
   type ItemId, HOMES, homeCost, homeOf, isHome, flightTerms, CHARITY, charityProblem, ITEM_IDS, ITEMS, itemProblem, MATCHES, marryProblem, suitChance, suitWorth, MOVE_COST, possessionsValue, standingTarget, upkeep, standingBenefits, type Match,
 } from '../../sim/rail/personal';
@@ -75,7 +75,7 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
           <div>
             <h2>{me.name}</h2>
             <p className="small quiet">Born {me.born}, aged {age}. Lives in {homeCity?.name ?? p.home}.</p>
-            <p className="small"><strong>{standingWord(p.standing)}</strong> <span className="quiet">· standing {Math.round(p.standing)} out of 100, heading for {Math.round(standingTarget(game))}</span></p>
+            <p className="small"><strong>{standingWord(p.standing)}</strong> <span className="quiet">· standing {Math.round(p.standing)} out of 100, heading for {Math.round(standingTarget(game))}</span><Help topic="standing" /></p>
           </div>
         </div>
         {me.traits.length > 0 && (
@@ -92,7 +92,6 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
             ))}
           </tbody>
         </table>
-        <p className="quiet small">Every perk grows with your standing. Houses, amusements, a family and good works raise it; a bad name pulls it down.</p>
       </section>
 
       <BackgroundDesk game={game} act={act} />
@@ -124,7 +123,7 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
         <p className="small">You live in {homeCity?.name}. {homeCity?.state === 'District of Columbia' ? 'Congress sits at your door, though no state legislature counts you as its own.' : isMania(game.scenarioId) ? `The committees on ${homeCity?.state === 'England' ? 'English' : homeCity?.state === 'Wales' ? 'Welsh' : 'Scottish'} bills are a little kinder to a man who lives there.` : `The ${homeCity?.state} legislature is a little kinder to a magnate who lives in the state.`}</p>
         <label className="desk-row">
           <span>Move to</span>
-          <select value={p.home} onChange={(e) => act({ type: 'moveHome', city: e.target.value })} disabled={game.cash < MOVE_COST}>
+          <select value={p.home} onChange={(e) => act({ type: 'moveHome', city: e.target.value })} disabled={game.cash < MOVE_COST} data-tip={game.cash < MOVE_COST ? `Moving costs ${formatDollars(MOVE_COST)}` : `Moving costs ${formatDollars(MOVE_COST)}; the legislature of your home state is a little kinder`}>
             {homes.map((c) => <option key={c.id} value={c.id}>{c.name}, {c.state}</option>)}
           </select>
         </label>
@@ -294,7 +293,6 @@ export function LoanDesk({ game, act }: { game: RailGameState; act: (a: RailActi
           })}
         </div>
       ) : <p className="quiet small">You owe him nothing.</p>}
-      <p className="quiet small">He lends half the value of your shares and six-tenths of your possessions, and charges more to a notorious man and when money is tight. If your security shrinks until the loan is {Math.round((LOAN_CALL - 1) * 100)}% over what he would lend, he calls the difference and sells your shares and houses to get it.</p>
     </section>
   );
 }

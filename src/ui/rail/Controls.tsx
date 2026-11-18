@@ -1,5 +1,5 @@
-import { useRef, useState, type ReactNode } from 'react';
-import { Icon } from './Icons';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Icon, type IconName } from './Icons';
 
 // Small controls shared by the share list and the Exchange: a stepper for the
 // size of a trade, and one menu for the views of a table.
@@ -81,5 +81,32 @@ export function FoldHead({ shut, setShut, title, sum, help, id }: { shut: boolea
       {help}
       {shut && sum && <span className="fold-sum quiet small">{sum}</span>}
     </h2>
+  );
+}
+
+/** One section a drawer's jump bar can take you to: found by a selector inside the drawer. */
+export interface Jump { icon: IconName; label: string; sel: string }
+
+/** A row of section icons at the top of a long drawer: one click scrolls to that section. Sections not on the page are left out. */
+export function JumpBar({ jumps }: { jumps: Jump[] }) {
+  const ref = useRef<HTMLElement>(null);
+  const [present, setPresent] = useState('');
+  const root = () => ref.current?.closest('.drawer');
+  useEffect(() => {
+    const r = root();
+    if (!r) return;
+    const k = jumps.filter((j) => r.querySelector(j.sel)).map((j) => j.sel).join('|');
+    if (k !== present) setPresent(k);
+  });
+  const live = jumps.filter((j) => present.split('|').includes(j.sel));
+  return (
+    <nav ref={ref} className="jump-bar" aria-label="Jump to a section" hidden={live.length < 2}>
+      {live.map((j) => (
+        <button key={j.sel} type="button" aria-label={j.label} data-tip={`Jump to ${j.label}`}
+          onClick={() => root()?.querySelector(j.sel)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+          <Icon name={j.icon} size={16} />
+        </button>
+      ))}
+    </nav>
   );
 }

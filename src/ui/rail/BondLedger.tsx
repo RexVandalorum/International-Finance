@@ -44,7 +44,7 @@ export function BondLedger({ railroad, company: c, mine, act }: { railroad: stri
                       {SHARES.map((f) => <option key={f} value={f}>{f === 1 ? 'all of it' : `${f * 100}%`}</option>)}
                     </select>
                   </label>
-                  <button className="link small" disabled={!!problem} title={problem ?? undefined} onClick={() => act({ type: 'retireBonds', railroad, issue: l.index, amount })}>
+                  <button className="link small" disabled={!!problem} data-tip={problem ?? undefined} onClick={() => act({ type: 'retireBonds', railroad, issue: l.index, amount })}>
                     Pay {formatDollars(Math.round(amount * (1 + RETIRE_PREMIUM)))} from the treasury
                   </button>
                   {problem && <span className="quiet small">{problem}</span>}

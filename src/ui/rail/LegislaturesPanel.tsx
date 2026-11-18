@@ -124,7 +124,7 @@ export function FederalBills({ game, act }: { game: RailGameState; act: (a: Rail
                   const problem = federalProblem(game, b.id, m);
                   const push = movePush(game, m);
                   return (
-                    <button key={m} className={`link small${MOVES[m].exposure >= 0.1 ? ' danger' : ''}`} disabled={!!problem} title={problem ?? MOVES[m].blurb}
+                    <button key={m} className={`link small${MOVES[m].exposure >= 0.1 ? ' danger' : ''}`} disabled={!!problem} data-tip={problem ?? MOVES[m].blurb}
                       onClick={() => act({ type: 'federal', bill: b.id, move: m, side: way })}>
                       {MOVES[m].label} ({MOVES[m].cost ? formatDollars(MOVES[m].cost) : 'free'}{MOVES[m].notoriety ? `, notoriety +${MOVES[m].notoriety}` : ''}{push < 0 ? ', backfires' : ''})
                     </button>

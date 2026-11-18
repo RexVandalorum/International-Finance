@@ -64,7 +64,6 @@ export function PlantSection({ game, railroad, mine }: { game: RailGameState; ra
       </table>
       {mine && gap > 0.5 && <p className={`small${gap > 1 ? ' down' : ''}`}>The men grumble at the old engines and couplers that maim them, and it tells on their temper.</p>}
       {heavy && <p className="small down">The engines are too heavy for the iron rails and must run light and slow: they work as if rated {rating(effectiveEngines(p.tech, p.rails))}. Relaying with steel lets them pull full trains.</p>}
-      {mine && <p className="quiet small">The general superintendent's budget buys engines and cars; the chief engineer's builds shops and stations. Set both under Management.</p>}
     </>
   );
 }

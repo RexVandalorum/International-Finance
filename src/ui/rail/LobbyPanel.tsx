@@ -151,7 +151,7 @@ export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picki
       <h3>Monthly Spending</h3>
       <div className="tier-buttons five" role="radiogroup" aria-label="Lobbyist budget">
         {BUDGET_ORDER.map((t) => (
-          <button key={t} role="radio" aria-checked={tier === t} disabled={!l} className={tier === t ? 'active' : ''} onClick={() => act({ type: 'lobbyBudget', tier: t })}>
+          <button key={t} role="radio" aria-checked={tier === t} disabled={!l} data-tip={l ? undefined : 'Hire a lobbyist first, under Agents'} className={tier === t ? 'active' : ''} onClick={() => act({ type: 'lobbyBudget', tier: t })}>
             {BUDGETS[t].label}<span className="small">{BUDGETS[t].monthly ? `${formatDollars(BUDGETS[t].monthly)} a month` : `${cur()}0`}</span>
           </button>
         ))}
@@ -228,7 +228,7 @@ export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picki
           ) : <p className="quiet small">No bill is before Congress.</p>
         )}
         <div className="lobby-order">
-          <button className="primary small" disabled={!!problem} onClick={() => act({ type: 'lobbyOrder', ...order })}>
+          <button className="primary small" disabled={!!problem} data-tip={problem ?? undefined} onClick={() => act({ type: 'lobbyOrder', ...order })}>
             Do it ({formatDollars(projectCost(order))})
           </button>
           <span className="quiet small">{problem ?? `${Math.round(projectOdds(game, order) * 100)} in 100 it comes off. If it is revealed, notoriety +${spec.notoriety} and maybe a warrant.`}</span>

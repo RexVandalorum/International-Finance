@@ -142,7 +142,7 @@ export function Dock({ network, game, onTarget }: {
         {parkedShown.map(parkedChip)}
         {shown < items && (
           <details className="dock-more">
-            <summary data-tip="More on the dock" aria-label={`${items - shown} more on the dock`}>»</summary>
+            <summary data-tip={`${items - shown} more on the dock`} aria-label={`${items - shown} more on the dock`}>»</summary>
             <div className="dock-pop" role="menu">
               {hiddenSlots.map((s) => menuItem(s.label, () => onTarget(s.target), s.digit, s.digit))}
               {hiddenParked.map((p) => menuItem(p.title, p.restore, p.key))}

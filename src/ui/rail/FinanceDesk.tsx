@@ -223,7 +223,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
                           <div className="moves">
                             {(['lobby', 'cajole', 'bribe'] as OfficialMove[]).map((m) => (
                               <button key={m} className="link small" disabled={!!officialProblem(game, p.id, o.id, m)} onClick={() => act({ type: 'workOfficial', project: p.id, official: o.id, move: m })}
-                                title={m === 'cajole' ? 'Promise a depot in his district: free, but adds 3% to the line' : m === 'bribe' ? 'Big effect on the venal; a principled man will expose you' : 'Make the case in person'}>
+                                data-tip={officialProblem(game, p.id, o.id, m) ?? (m === 'cajole' ? 'Promise a depot in his district: free, but adds 3% to the line' : m === 'bribe' ? 'Big effect on the venal; a principled man will expose you' : 'Make the case in person')}>
                                 {MOVE_LABEL[m]}{moveCost(o, m) ? ` ${formatDollars(moveCost(o, m))}` : ''}
                               </button>
                             ))}
@@ -280,7 +280,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
           The surveyors make it <strong>{s.miles} miles</strong>{s.hilly ? ' through hill country' : ''}{s.bridges.length ? `, with a bridge over the ${s.bridges.join(' and the ')}` : ''}. {spec.contractor === 'shell' ? game.shell!.name : contractorById(spec.contractor).name} bid <strong>{formatDollars(s.cost)}</strong> and {s.months} months, at {Math.round(buildPace(spec))} miles a month{legs.length > 1 ? `, with gangs on all ${legs.length} legs at once` : ''}.
         </p>
       )}
-      <button className="secondary" disabled={!s} onClick={() => { act(stops.length > 2 ? { type: 'charterRoute', railroad, stops, spec } : { type: 'charter', railroad, from, to, spec }); clear(); }}>
+      <button className="secondary" disabled={!s} data-tip={s ? undefined : 'Pick the two ends of the line first'} onClick={() => { act(stops.length > 2 ? { type: 'charterRoute', railroad, stops, spec } : { type: 'charter', railroad, from, to, spec }); clear(); }}>
         {needed.length ? `Apply for a charter in ${needed.join(' and ')} (${formatDollars(CHARTER_COST * needed.length)})` : 'Start building'}
       </button>
       <p className="quiet small">

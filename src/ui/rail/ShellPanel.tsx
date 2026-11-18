@@ -31,7 +31,6 @@ export function ShellPanel({ game, act }: { game: RailGameState; act: (a: RailAc
             {(s.paidOut ?? 0) > 0 ? <>, and the members who hold its shares {formatDollars(s.paidOut!)}</> : null}. It pays out everything it earns.
           </p>
           <p className={`small ${s.exposure >= 4 ? 'down' : 'quiet'}`}>{exposureWord(s.exposure)} <span className="quiet">About a {formatPct(exposeChance(game), 1)} chance a month the story breaks.</span></p>
-          <p className="quiet small">Award it any contract in this drawer: new track, second tracks and steel, stations and other works, and changes of gauge. Choose it as the contractor.</p>
           <Ownership game={game} s={s} act={act} />
           <Officers game={game} s={s} act={act} />
           <Holdings game={game} s={s} act={act} />
@@ -56,7 +55,7 @@ export function ShellPanel({ game, act }: { game: RailGameState; act: (a: RailAc
             <span>Name</span>
             <input value={name} maxLength={48} placeholder="Crédit Mobilier of America" onChange={(e) => setName(e.target.value)} />
           </label>
-          <button className="secondary" disabled={!!problem} onClick={() => { act({ type: 'organizeShell', name }); setName(''); }}>
+          <button className="secondary" disabled={!!problem} data-tip={problem ?? undefined} onClick={() => { act({ type: 'organizeShell', name }); setName(''); }}>
             Organize it ({formatDollars(shellCost(game))})
           </button>
           {problem && name && <p className="small down">{problem}</p>}

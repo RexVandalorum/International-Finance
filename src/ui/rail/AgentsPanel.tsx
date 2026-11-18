@@ -20,7 +20,7 @@ function AgentChoice({ game, act, kind, ids, specs, title, icon, effect }: {
 }) {
   const on = game.agents?.[kind];
   return (
-    <section className="panel agent-card">
+    <section className={`panel agent-card agent-${kind}`}>
       <h2><Icon name={icon} /> {title}</h2>
       <ul className="plain agent-list" role="radiogroup" aria-label={title}>
         {ids.map((id) => {
@@ -59,7 +59,7 @@ export function AgentsPanel({ game, act }: { game: RailGameState; act: (a: RailA
         <h2>Your Agents</h2>
         <p className="small">{total ? <>They cost you <strong>{formatDollars(total)}</strong> a month, paid from your own pocket. A man who goes unpaid leaves.</> : 'Nobody is in your pay. Hover a man for what he does.'}</p>
       </section>
-      <section className="panel agent-card">
+      <section className="panel agent-card agent-lobby">
         <h2><Icon name="lobby" /> Lobbyist</h2>
         <LobbyistHire game={game} act={act} />
         <p className="quiet small">His spending and where he works are set under Politics.</p>
@@ -75,7 +75,7 @@ export function AgentsPanel({ game, act }: { game: RailGameState; act: (a: RailA
           const d = DETECTIVES[id as keyof typeof DETECTIVES];
           return `Your schemes are revealed ${pct(d.legal)} less often, and you win suits ${Math.round(d.suits * 100)} in 100 more often.`;
         }} />
-      <section className="panel agent-card">
+      <section className="panel agent-card agent-guards">
         <h2><Icon name="shield" /> Bodyguards</h2>
         <label className="check small">
           <input type="checkbox" checked={guards} onChange={(e) => act({ type: 'hireGuards', on: e.target.checked })} />

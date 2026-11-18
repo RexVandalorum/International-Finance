@@ -20,7 +20,6 @@ export function PoolsPanel({ network, game, act, onSelect }: Props) {
   return (
     <section className="panel pools" aria-labelledby="pools-title">
       <h2 id="pools-title">Pools<Help topic="pools" /></h2>
-      <p className="quiet small">Lines that have agreed to stop fighting and charge the standard tariff. A member who cuts its rates breaks the pool.</p>
       {game.pools.map((p) => {
         const mine = p.members.filter((id) => game.companies[id]!.controller === PLAYER);
         return (

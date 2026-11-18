@@ -104,7 +104,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers, o
       <div className="pool-actions campaign">
         <span className="quiet small">Give to friendly candidates:</span>
         {CAMPAIGN_TIERS.map((t) => (
-          <button key={t} className="link small" disabled={!!campaignProblem(game, name, t)} title={campaignProblem(game, name, t) ?? undefined} onClick={() => act({ type: 'campaign', legislature: name, share: t })}>
+          <button key={t} className="link small" disabled={!!campaignProblem(game, name, t)} data-tip={campaignProblem(game, name, t) ?? undefined} onClick={() => act({ type: 'campaign', legislature: name, share: t })}>
             {formatDollars(campaignCost(name, t))}
           </button>
         ))}
@@ -112,7 +112,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers, o
       {(game.campaigns?.[name] ?? 0) > 0 && <p className="small">Given {formatDollars(game.campaigns![name]!)} so far, worth about +{Math.round(campaignLift(game, name) * 100)} in mood after the election.</p>}
       {!federal && l.bought === 0 && (
         <div className="pool-actions">
-          <button className="link small danger" disabled={!!politicsProblem(game, 'buy', name)} title={politicsProblem(game, 'buy', name) ?? undefined} onClick={() => act({ type: 'buyLegislature', legislature: name })}>
+          <button className="link small danger" disabled={!!politicsProblem(game, 'buy', name)} data-tip={politicsProblem(game, 'buy', name) ?? undefined} onClick={() => act({ type: 'buyLegislature', legislature: name })}>
             Buy the session ({formatDollars(info.price)}, notoriety +{BUY_NOTORIETY})
           </button>
         </div>
@@ -140,7 +140,6 @@ export function StateDetail({ network, game, name, act, onSelect, controllers, o
           </p>
         </>
       )}
-      <p className="quiet small">The people are counted from the censuses of 1860, 1870 and 1880. The party in control is settled at each election and is for your information: what moves a charter is the legislature's temper toward the railroads.</p>
     </section>
   );
 }

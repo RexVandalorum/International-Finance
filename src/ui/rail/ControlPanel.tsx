@@ -112,14 +112,14 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership',
             <p className="small">Your slate of directors stands at the {MONTH_NAMES[c.meetingMonth - 1]} meeting.{c.canvassed ? ' Your agents have canvassed the shareholders.' : ''}</p>
           ) : (
             <>
-              <button className="secondary" disabled={!canStand(game, railroad)} onClick={() => act({ type: 'stand', railroad })}>
+              <button className="secondary" disabled={!canStand(game, railroad)} data-tip={canStand(game, railroad) ? `Your men stand at the ${MONTH_NAMES[c.meetingMonth - 1]} meeting` : mine < c.shares * MIN_STAKE_TO_STAND ? `You need ${formatPct(MIN_STAKE_TO_STAND, 0)} of the stock` : 'You do not have the cash'} onClick={() => act({ type: 'stand', railroad })}>
                 Put up a slate of directors ({formatDollars(STAND_COST)})
               </button>
               {mine < c.shares * MIN_STAKE_TO_STAND && <p className="quiet small">You need {formatPct(MIN_STAKE_TO_STAND, 0)} of the stock, {Math.ceil(c.shares * MIN_STAKE_TO_STAND).toLocaleString('en-US')} shares, to stand.</p>}
             </>
           )}
           {c.challenge && !c.canvassed && (
-            <button className="secondary" disabled={!canCanvass(game, railroad)} onClick={() => act({ type: 'canvass', railroad })}>
+            <button className="secondary" disabled={!canCanvass(game, railroad)} data-tip={canCanvass(game, railroad) ? 'More of the public votes for your men, for seats and for the chair' : game.cash < canvassCost(game, railroad) ? 'You do not have the cash' : 'The proxies are spent once the shareholders have voted'} onClick={() => act({ type: 'canvass', railroad })}>
               Canvass the shareholders for proxies ({formatDollars(canvassCost(game, railroad))})
             </button>
           )}
