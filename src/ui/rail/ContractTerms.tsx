@@ -60,14 +60,14 @@ export function PayMixPicker({ mix, setMix, total, game, railroad }: { mix: PayM
   };
   return (
     <fieldset className="mix-picker span">
-      <legend>Pay with</legend>
+      <legend data-tip="Contractors paid in cash give the road credit only so far, and stop when the treasury and its credit run out. Paid in paper, they ask no credit. Hover a row for its terms.">Pay with</legend>
       {PARTS.map((p) => (
-        <div key={p} className={`mix-row${ticked[p] ? '' : ' off'}`}>
+        <div key={p} className={`mix-row${ticked[p] ? '' : ' off'}`} data-tip={`${label[p]}: ${note[p]}`}>
           <label className="check small"><input type="checkbox" checked={ticked[p]} disabled={(ticked[p] && count <= 1) || (p === 'stock' && !!c && !c.shares)} onChange={(e) => tick(p, e.target.checked)} /> {label[p]}</label>
           <input type="range" min={0} max={100} step={5} aria-label={`${label[p]}, per cent of the bill`} disabled={!ticked[p] || count <= 1} value={Math.round(mix[p] * 100)}
             onChange={(e) => setMix(setPart(mix, p, Number(e.target.value) / 100, ticked))} />
           <span className="mix-pct">{Math.round(mix[p] * 100)}%</span>
-          <span className="quiet small mix-note">{ticked[p] && mix[p] > 0 ? note[p] : ''}</span>
+          <span className="quiet small mix-note">{ticked[p] && mix[p] > 0 && total > 0 ? formatDollarsCompact(total * mix[p]) : ''}</span>
         </div>
       ))}
       <div className="mix-bar" role="img" aria-label={`Cash ${Math.round(mix.cash * 100)}%, bonds ${Math.round(mix.bonds * 100)}%, stock ${Math.round(mix.stock * 100)}%`}>
@@ -75,7 +75,6 @@ export function PayMixPicker({ mix, setMix, total, game, railroad }: { mix: PayM
         <span className="bonds" style={{ width: `${mix.bonds * 100}%` }} />
         <span className="stock" style={{ width: `${mix.stock * 100}%` }} />
       </div>
-      <p className="quiet small">Contractors paid in cash give the road credit only so far, and stop when the treasury and its credit run out. Paid in paper, they ask no credit.</p>
     </fieldset>
   );
 }
@@ -115,15 +114,14 @@ export function ContractorPicker({ game, terms, setTerms, localOnly = false, quo
       </ul>
       {terms.contractor === 'shell' && shell ? (
         <>
-          <label className="road-pick">Markup
+          <label className="road-pick" data-tip={`${SHELL_CONTRACTOR.blurb} Paid in bonds or stock, it keeps its margin in that paper, for you to hold or sell from its charter.`}>Markup
             <select value={terms.markup ?? '5'} onChange={(e) => setTerms({ ...terms, markup: e.target.value })}>
               {Object.entries(SHELL_MARKUPS).map(([m, x]) => <option key={m} value={m}>{m}% over cost: keep {pct(1 - 1 / x)}, {MARKUP_RISK[m] ?? ''}</option>)}
             </select>
           </label>
-          <p className="quiet small">{SHELL_CONTRACTOR.blurb} Paid in bonds or stock, it keeps its margin in that paper, for you to hold or sell from its charter.</p>
         </>
       ) : (
-        <p className="quiet small">{k.blurb} <em>{contractorTerms(k)}.</em></p>
+        <p className="quiet small"><em>{contractorTerms(k)}.</em></p>
       )}
     </>
   );

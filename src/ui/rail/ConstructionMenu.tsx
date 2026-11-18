@@ -1,5 +1,6 @@
+import { FoldHead, useFold } from './Controls';
 import { useState } from 'react';
-import { Help, IconButton } from './Icons';
+import { Help, Icon, IconButton, type IconName } from './Icons';
 import { citiesServed, routeMiles, type Network } from '../../sim/rail/network';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
@@ -30,11 +31,11 @@ export interface BuildPick {
 
 export const NO_PICK: BuildPick = { road: '', tab: 'track', from: '', to: '', city: '' };
 
-const TABS: { id: BuildTab; label: string }[] = [
-  { id: 'track', label: 'Build track' },
-  { id: 'upgrades', label: 'Line upgrades' },
-  { id: 'works', label: 'Infrastructure' },
-  { id: 'gauge', label: 'Gauge' },
+const TABS: { id: BuildTab; label: string; icon: IconName; tip: string }[] = [
+  { id: 'track', label: 'Build track', icon: 'build', tip: 'Build track: a new line between two cities' },
+  { id: 'upgrades', label: 'Line upgrades', icon: 'double', tip: 'Line upgrades: second track and steel rail' },
+  { id: 'works', label: 'Infrastructure', icon: 'works', tip: 'Infrastructure: stations, yards, shops and bridges' },
+  { id: 'gauge', label: 'Gauge', icon: 'gauge', tip: 'Gauge: change a line to the standard gauge' },
 ];
 
 /** The road the drawer works on: the one picked if you still run it, or else your first. */
@@ -94,6 +95,7 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
   const bar = (spent: number, cost: number) => (
     <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct(spent, cost)}><span style={{ width: `${pct(spent, cost)}%` }} /></div>
   );
+  const [rivalsShut, setRivalsShut] = useFold('construction-rivals', true);
   const anyOwn = ownLines.length + ownWorks.length + ownGauges.length > 0;
   return (
     <>
@@ -151,7 +153,9 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
           </label>
           <nav className="detail-tabs" role="tablist" aria-label="Build options">
             {TABS.map((t) => (
-              <button key={t.id} role="tab" aria-selected={pick.tab === t.id} className={pick.tab === t.id ? 'active' : ''} onClick={() => setPick({ ...pick, road, tab: t.id })}>{t.label}</button>
+              <button key={t.id} role="tab" aria-selected={pick.tab === t.id} aria-label={t.label} data-tip={t.tip} className={pick.tab === t.id ? 'active' : ''} onClick={() => setPick({ ...pick, road, tab: t.id })}>
+                <Icon name={t.icon} />{pick.tab === t.id && <span>{t.label}</span>}
+              </button>
             ))}
           </nav>
           {pick.tab === 'track' && (
@@ -176,8 +180,8 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
         </section>
       )}
       <section className="panel">
-        <h2>Rivals' Lines Under Way<Help topic="construction_rivals" /></h2>
-        {others.length === 0 ? <p className="quiet small">No rival is building yet.</p> : (
+        <FoldHead shut={rivalsShut} setShut={setRivalsShut} title="Rivals' Lines Under Way" help={<Help topic="construction_rivals" />} sum={others.length ? `${others.length} under way` : 'None'} />
+        {rivalsShut ? null : others.length === 0 ? <p className="quiet small">No rival is building yet.</p> : (
           <table className="accounts project-table">
             <thead><tr><th>Road</th><th>Line</th><th className="num">Miles</th><th className="progress-col">State</th></tr></thead>
             <tbody>

@@ -78,7 +78,10 @@ describe('a private life', () => {
     let g = newRailGame(SCENARIO, 5, { name: 'Josiah Harkness' });
     const cash = g.cash;
     g = railStep(g, { type: 'buyItem', item: 'mansion' });
-    expect(g.cash).toBe(cash - ITEMS.mansion.cost);
+    // The brownstone he started in is sold toward it.
+    const paid = ITEMS.mansion.cost - ITEMS.townhouse.cost * ITEMS.townhouse.resale;
+    expect(g.cash).toBe(cash - paid);
+    expect(g.personal!.owned.townhouse).toBeUndefined();
     expect(possessionsValue(g)).toBe(ITEMS.mansion.cost * ITEMS.mansion.resale);
     expect(railStep(g, { type: 'buyItem', item: 'mansion' })).toBe(g);
     // A man received everywhere: her family does not refuse him.
@@ -86,7 +89,7 @@ describe('a private life', () => {
     g.personal!.standing = 100;
     g = railStep(g, { type: 'marry', match: 'heiress' });
     expect(g.personal!.spouse).toBeDefined();
-    expect(g.cash).toBe(cash - ITEMS.mansion.cost + 300_000);
+    expect(g.cash).toBe(cash - paid + 300_000);
     const s = structuredClone(g);
     const before = s.cash;
     let kids = 0;

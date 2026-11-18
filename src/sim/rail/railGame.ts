@@ -3,7 +3,7 @@ import { officersMonth } from './officers';
 import { coverRailShort, railCoverProblem, railShortDividend, railShortMonth, railShortProblem, railShortsWorth, sellRailShort, type RailShort } from './railShort';
 import { capitaliseAtStart, scripHalf } from './scrip';
 import { pressBoost, pressMonth, runStory, storyProblem, type Press, type Story } from './press';
-import { coverProblem, coverShortfall, meetHousehold, type Shortfall } from './shortfall';
+import { coverProblem, coverShortfall, meetHousehold, type Shortfall, checkRuin } from './shortfall';
 import { socialMonth } from './social';
 import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATES, type Sandbox } from './sandbox';
 import { backersCapital, backgroundMonth, BACKGROUNDS, buyOut, buyOutProblem, tradeEdge, type Backers } from './backgrounds';
@@ -546,6 +546,8 @@ export interface RailGameState {
   shot?: boolean;
   /** Fled abroad out of the courts' reach: the game ended with your flight. */
   fled?: boolean;
+  /** Overdrawn, with nothing to sell and no banker to lend: the game ended in bankruptcy. */
+  ruined?: boolean;
   /** Campaign money given ahead of the next election, by legislature. */
   campaigns?: Record<string, number>;
   /** Officials elected since the game began, by office. */
@@ -1647,6 +1649,8 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
   const next = stepOnce(state, action);
   // Whatever moved, a sell order is never left for more than you hold.
   if (next !== state && next.orders?.some((o) => o.side !== 'buy')) trimSellOrders(next, next.news);
+  // Overdrawn after a sale, with nothing left and no banker: the end.
+  if (next !== state && action.type !== 'endTurn') checkRuin(next, next.news);
   return next;
 }
 
@@ -1886,7 +1890,7 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       return next;
     }
     case 'playOn': {
-      if (!state.finished || state.shot || state.fled) return state;
+      if (!state.finished || state.shot || state.fled || state.ruined) return state;
       const next = structuredClone(state);
       next.finished = false;
       next.continued = true;
@@ -2472,7 +2476,10 @@ function endTurn(state: RailGameState): RailGameState {
   cycleMonth(next, news);
   moveConditions(next, rng, news);
 
-  if (next.shot || (!next.continued && next.year === endYearOf(next) && next.month === 12)) {
+  checkRuin(next, news);
+  if (next.finished) {
+    // Ruined this month: the game ends where it stands.
+  } else if (next.shot || (!next.continued && next.year === endYearOf(next) && next.month === 12)) {
     next.finished = true;
   } else {
     advance(next);

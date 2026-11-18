@@ -7,6 +7,7 @@ import { formatDollars } from '../format';
 import { BrokerPanel } from './BrokerPanel';
 import { Icon, type IconName } from './Icons';
 import { LobbyistHire } from './LobbyPanel';
+import { LoanDesk } from './PersonalPanel';
 
 // Everyone you keep on retainer, in one drawer: the lobbyist, the newspaper
 // man, the private detective, the bodyguards and the broker. The lobbyist and
@@ -83,6 +84,7 @@ export function AgentsPanel({ game, act }: { game: RailGameState; act: (a: RailA
         <p className="quiet small">They cut the chance an enemy shoots you by two thirds. {risk === 0 ? 'Nobody hates you enough to try just now.' : `Just now it is about ${(risk * 1200).toFixed(0)} in 100 a year.`}</p>
       </section>
       <BrokerPanel game={game} act={act} />
+      <LoanDesk game={game} act={act} />
     </>
   );
 }

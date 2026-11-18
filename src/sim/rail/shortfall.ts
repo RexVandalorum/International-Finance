@@ -1,5 +1,5 @@
 import { sellAssets } from './legal';
-import { LOAN_STEP, loanProblem, takeLoan } from './loans';
+import { LOAN_STEP, loanProblem, loanRoom as loanRoomOf, takeLoan } from './loans';
 import { repayFromSale } from './margin';
 import { ITEMS, sellItem, upkeep, type ItemId } from './personal';
 import { fillPrice, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
@@ -115,4 +115,35 @@ export function coverShortfall(state: RailGameState, sale: Sale, news: RailNews[
     if (p) p.standing = Math.max(0, p.standing - 1);
     news.push({ kind: 'market', text: `The Street hears you are selling ${roads.join(', ')} shares to pay your household bills. Investors mark them down, and your rivals take note that you are pressed.` });
   }
+}
+
+// Your own cash is never left below nothing while you own something that
+// would fetch money. When it falls below, your banker writes: sell something
+// or sign a note, and nothing else is done until you are square. If there is
+// nothing left to sell and he will not lend, you are ruined, and the game ends.
+
+/** Whether your own cash is overdrawn. */
+export function overdrawn(state: Pick<RailGameState, 'cash' | 'finished'>): boolean {
+  return !state.finished && state.cash < -0.5;
+}
+
+/** Whether you own anything at all that would fetch money: shares, possessions, or holdings on the Exchange. */
+export function anyAssets(state: RailGameState): boolean {
+  return saleable(state) || Object.values(state.exchange?.held ?? {}).some((n) => n > 0);
+}
+
+/** What the banker would lend toward the overdraft, in his steps; 0 if nothing. */
+export function overdraftLoan(state: RailGameState): number {
+  if (!overdrawn(state)) return 0;
+  const want = Math.ceil(-state.cash / LOAN_STEP) * LOAN_STEP;
+  for (const n of [want, Math.floor(loanRoomOf(state) / LOAN_STEP) * LOAN_STEP]) if (n >= LOAN_STEP && !loanProblem(state, n)) return n;
+  return 0;
+}
+
+/** Overdrawn with nothing to sell and no banker to lend: the end. Mutates the state. */
+export function checkRuin(state: RailGameState, news: RailNews[]): void {
+  if (!overdrawn(state) || anyAssets(state) || overdraftLoan(state) > 0) return;
+  state.ruined = true;
+  state.finished = true;
+  news.push({ kind: 'personal', text: `Your account is overdrawn by ${money(-state.cash)}. You have nothing left to sell, and your banker will lend no more. Your creditors meet, and you are declared a bankrupt.` });
 }

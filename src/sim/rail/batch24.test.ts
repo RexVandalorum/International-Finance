@@ -118,6 +118,8 @@ describe('the construction company', () => {
     g = railStep(g, { type: 'shellHire', role: 'counsel', pick: 2 });
     expect(counselFactor(g)).toBeLessThan(plain);
     g.cash = 0;
+    // No banker will lend him the wages either.
+    g.personalLoan = 1e12;
     g = run(g, 1);
     expect(g.shell!.officers?.counsel).toBeUndefined();
   });

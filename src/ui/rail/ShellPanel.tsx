@@ -1,3 +1,4 @@
+import { FoldHead, useFold } from './Controls';
 import { useState } from 'react';
 import { isMania } from '../../sim/rail/era';
 import { CONTRACTOR_BOND_RATE } from '../../sim/rail/building';
@@ -18,11 +19,12 @@ export function ShellPanel({ game, act }: { game: RailGameState; act: (a: RailAc
   const [name, setName] = useState('');
   const s = game.shell;
   const problem = shellProblem(game, name);
+  const [shut, setShut] = useFold('shell', !(s && !s.exposed));
   if (game.finished && !s) return null;
   return (
     <section className="panel shell" aria-labelledby="shell-title">
-      <h2 id="shell-title">{s && !s.exposed ? s.name : 'A Construction Company'}<Help topic="shell" /></h2>
-      {s && !s.exposed ? (
+      <FoldHead id="shell-title" shut={shut} setShut={setShut} title={s && !s.exposed ? s.name : 'A Construction Company'} help={<Help topic="shell" />} sum={s && !s.exposed ? `Has paid you ${formatDollars(s.paid ?? s.profits)}` : 'Not organized'} />
+      {shut ? null : s && !s.exposed ? (
         <>
           <p className="small">
             Organized {s.founded}. It has paid you <strong>{formatDollars(s.paid ?? s.profits)}</strong>
