@@ -1,0 +1,160 @@
+import { isMania } from './era';
+import { cur } from './money';
+import type { RailGameState, RailNews } from './railGame';
+import { hasTrait, TRAITS, type TraitId } from './traits';
+
+// The men you keep on retainer outside the companies: a newspaper man to
+// write what you pay for, and a private detective to watch your back. Each is
+// paid by the month from your own pocket and leaves when you cannot pay him.
+// The lobbyist, the broker and the bodyguards are hired where they always
+// were; the Agents drawer shows them all together.
+
+export type PressManId = 'hack' | 'daily' | 'editor';
+export type DetectiveId = 'captain' | 'pinkerton' | 'informers';
+export type AgentKind = 'press' | 'detective';
+
+export interface Agents {
+  press?: PressManId;
+  detective?: DetectiveId;
+}
+
+export interface AgentSpec {
+  label: string;
+  /** Who he is, in the Railway Mania. */
+  mania: string;
+  blurb: string;
+  salary: number;
+  maniaSalary: number;
+  /** Only a baron with one of these traits knows where to find him. */
+  needs?: TraitId[];
+}
+
+export interface PressManSpec extends AgentSpec {
+  /** Against the usual odds a story is traced to you. */
+  exposure: number;
+  /** Against the usual price of a story. */
+  cost: number;
+}
+
+export interface DetectiveSpec extends AgentSpec {
+  /** Against the usual odds that a scheme of yours comes out. */
+  legal: number;
+  /** Added to your chance of winning a suit. */
+  suits: number;
+}
+
+export const PRESS_MEN: Record<PressManId, PressManSpec> = {
+  hack: {
+    label: 'A penny-press hack', mania: 'A penny-a-liner', salary: 300, maniaSalary: 60, exposure: 1.5, cost: 1,
+    blurb: 'Writes anything for anyone and drinks the proceeds. Cheap, and his stories are traced half again as often.',
+  },
+  daily: {
+    label: 'A man on a great daily', mania: 'A man on a great daily', salary: 1_000, maniaSalary: 200, exposure: 1, cost: 1,
+    blurb: 'A writer on the Tribune who will put your story in its columns, at the usual price and the usual risk.',
+  },
+  editor: {
+    label: 'The editor of a paper of his own', mania: 'The editor of a railway journal', salary: 2_500, maniaSalary: 500, exposure: 0.5, cost: 0.75,
+    blurb: 'He owns the press and the paper. Stories cost a quarter less and are traced half as often.',
+    needs: ['showman', 'politician'],
+  },
+};
+
+export const DETECTIVES: Record<DetectiveId, DetectiveSpec> = {
+  captain: {
+    label: 'A retired police captain', mania: 'A retired Bow Street runner', salary: 400, maniaSalary: 80, legal: 0.85, suits: 0.03,
+    blurb: 'Knows the precinct men and the court clerks. Your schemes come out a little less often.',
+  },
+  pinkerton: {
+    label: "Pinkerton's National Detective Agency", mania: 'A private inquiry office', salary: 2_000, maniaSalary: 400, legal: 0.6, suits: 0.1,
+    blurb: 'Operatives in every city, who find the clerk who would talk before he does and the witness a suit needs. Your schemes come out far less often, and your suits go better.',
+  },
+  informers: {
+    label: 'Informers on the Street', mania: 'Informers in Capel Court', salary: 800, maniaSalary: 160, legal: 0.75, suits: 0.05,
+    blurb: 'Clerks and messengers in the brokers\' offices who tell you who is asking questions about you.',
+    needs: ['speculator', 'ruthless'],
+  },
+};
+
+export const PRESS_ORDER = Object.keys(PRESS_MEN) as PressManId[];
+export const DETECTIVE_ORDER = Object.keys(DETECTIVES) as DetectiveId[];
+
+export function agentSpec(kind: AgentKind, id: string): AgentSpec | undefined {
+  return kind === 'press' ? PRESS_MEN[id as PressManId] : DETECTIVES[id as DetectiveId];
+}
+
+export const agentName = (state: Pick<RailGameState, 'scenarioId'>, a: AgentSpec) => (isMania(state.scenarioId) ? a.mania : a.label);
+export const agentSalary = (state: Pick<RailGameState, 'scenarioId'>, a: AgentSpec) => (isMania(state.scenarioId) ? a.maniaSalary : a.salary);
+
+/** Why this man cannot be hired, or null. */
+export function agentProblem(state: RailGameState, kind: AgentKind, id: string): string | null {
+  if (state.finished) return 'The game is over.';
+  const a = agentSpec(kind, id);
+  if (!a) return 'No such man.';
+  if (state.agents?.[kind] === id) return 'He is already in your pay.';
+  if (a.needs && !a.needs.some((t) => hasTrait(state, t))) return `Only a baron with the ${a.needs.map((t) => TRAITS[t].label).join(' or ')} trait knows where to find him.`;
+  if (state.cash < agentSalary(state, a)) return `He wants ${cur()}${agentSalary(state, a).toLocaleString('en-US')} a month, paid in advance.`;
+  return null;
+}
+
+/** Hire him, paying his first month, or let the man of this kind go. Mutates the state. */
+export function hireAgent(state: RailGameState, kind: AgentKind, id: string | null, news: RailNews[]): void {
+  const agents = (state.agents ??= {});
+  const before = agents[kind] ? agentSpec(kind, agents[kind]!) : undefined;
+  if (!id) {
+    delete agents[kind];
+    if (before) news.push({ kind: 'personal', text: `You let ${agentName(state, before).replace(/^A /, 'a ').replace(/^The /, 'the ')} go.` });
+    return;
+  }
+  const a = agentSpec(kind, id)!;
+  state.cash -= agentSalary(state, a);
+  if (kind === 'press') agents.press = id as PressManId;
+  else agents.detective = id as DetectiveId;
+  news.push({ kind: 'personal', text: `You take ${agentName(state, a).replace(/^A /, 'a ').replace(/^The /, 'the ')} into your pay, at ${cur()}${agentSalary(state, a).toLocaleString('en-US')} a month.` });
+}
+
+/** What your agents cost you each month. */
+export function agentsCost(state: RailGameState): number {
+  let n = 0;
+  if (state.agents?.press) n += agentSalary(state, PRESS_MEN[state.agents.press]);
+  if (state.agents?.detective) n += agentSalary(state, DETECTIVES[state.agents.detective]);
+  return n;
+}
+
+/** The month's wages. A man who goes unpaid leaves. Mutates the state. */
+export function agentsMonth(state: RailGameState, news: RailNews[]): void {
+  const a = state.agents;
+  if (!a) return;
+  for (const kind of ['press', 'detective'] as AgentKind[]) {
+    const id = a[kind];
+    if (!id) continue;
+    const spec = agentSpec(kind, id);
+    if (!spec) {
+      delete a[kind];
+      continue;
+    }
+    const pay = agentSalary(state, spec);
+    if (state.cash >= pay) state.cash -= pay;
+    else {
+      delete a[kind];
+      news.push({ kind: 'personal', text: `${agentName(state, spec)} goes unpaid this month, and leaves your service.` });
+    }
+  }
+}
+
+/** Your newspaper man's terms against the usual: how often his stories are traced, and what they cost. */
+export function pressTerms(state: Pick<RailGameState, 'agents'>): { exposure: number; cost: number } | null {
+  const id = state.agents?.press;
+  return id && PRESS_MEN[id] ? { exposure: PRESS_MEN[id].exposure, cost: PRESS_MEN[id].cost } : null;
+}
+
+/** Against the usual odds that a scheme of yours comes out. */
+export function detectiveLegal(state: Pick<RailGameState, 'agents'>): number {
+  const id = state.agents?.detective;
+  return id && DETECTIVES[id] ? DETECTIVES[id].legal : 1;
+}
+
+/** Added to your chance of winning a suit. */
+export function detectiveSuits(state: Pick<RailGameState, 'agents'>): number {
+  const id = state.agents?.detective;
+  return id && DETECTIVES[id] ? DETECTIVES[id].suits : 0;
+}

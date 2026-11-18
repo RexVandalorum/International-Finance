@@ -1,3 +1,4 @@
+import { pressTerms } from './agents';
 import type { Rng } from '../rng';
 import { notorietyFloor } from './backgrounds';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
@@ -47,13 +48,21 @@ export interface Press {
 
 const cut = (price: number, by: number) => Math.max(2, Math.round(price * (1 - by) * 8) / 8);
 
+/** What a story costs with the man you have. */
+export function storyCost(state: Pick<RailGameState, 'agents'>, story: Story): number {
+  return Math.round(STORIES[story].cost * (pressTerms(state)?.cost ?? 1));
+}
+
 export function storyProblem(state: RailGameState, story: Story, target?: string): string | null {
   if (state.finished) return 'The game is over.';
   const s = STORIES[story];
   if (!s) return 'No such story.';
   const last = state.press?.last;
   if (last && last.year === state.year && last.month === state.month) return 'Your man has run his story for this month.';
-  if (state.cash < s.cost) return `He wants ${cur()}${s.cost.toLocaleString('en-US')} for it.`;
+  const terms = pressTerms(state);
+  if (!terms) return 'You have no newspaper man. Hire one under Agents.';
+  const cost = storyCost(state, story);
+  if (state.cash < cost) return `He wants ${cur()}${cost.toLocaleString('en-US')} for it.`;
   const { scenario } = worldOf(state);
   if (s.target === 'baron') {
     if (!target || target === state.playingAs || !scenario.barons.some((b) => b.id === target)) return 'Name the rival.';
@@ -74,7 +83,7 @@ export function runStory(state: RailGameState, story: Story, target: string | un
   const s = STORIES[story];
   const press = (state.press ??= {});
   press.last = { year: state.year, month: state.month };
-  state.cash -= s.cost;
+  state.cash -= storyCost(state, story);
   const p = state.personal;
   let who = '';
   if (story === 'puff') {
@@ -101,7 +110,7 @@ export function runStory(state: RailGameState, story: Story, target: string | un
     c.price = cut(c.price, BEAR_PRICE);
     news.push({ kind: 'market', railroad: rr.id, text: `A paragraph in the Tribune says the paper of the ${rr.short} was refused at two banks this week. The shares break to ${cur()}${c.price.toFixed(2)} before the company can deny it.` });
   }
-  if (rng.chance(s.exposure)) {
+  if (rng.chance(Math.min(0.95, s.exposure * (pressTerms(state)?.exposure ?? 1)))) {
     state.notoriety = Math.min(100, state.notoriety + EXPOSED_NOTORIETY[story]);
     if (p) p.standing = Math.max(0, p.standing - EXPOSED_STANDING);
     news.push({

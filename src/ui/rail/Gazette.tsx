@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Help, Icon, type IconName } from './Icons';
 import { PLAYER } from '../../sim/rail/control';
+import { isMania } from '../../sim/rail/era';
 import { standings } from '../../sim/rail/ending';
 import { baronActivity } from '../../sim/rail/rivals';
 import { MONTH_NAMES, type RailGameState, type RailNews } from '../../sim/rail/railGame';
@@ -44,6 +45,36 @@ function SideFilter({ side, setSide }: { side: 'all' | Side; setSide: (s: 'all' 
       {opts.map((o) => <button key={o.id} type="button" aria-pressed={side === o.id} aria-label={o.tip} data-tip={o.tip} className={side === o.id ? 'active' : ''} onClick={() => setSide(o.id)}><Icon name={o.icon} /></button>)}
     </div>
   );
+}
+
+/** The papers on the stand: each prints only its own kinds of news. */
+export type Paper = 'digest' | 'economic' | 'capitol' | 'muck';
+const PAPERS: { id: Paper; name: string; mania: string; tip: string }[] = [
+  { id: 'digest', name: 'The Digest', mania: 'The Digest', tip: 'Everything, as it comes over the wire' },
+  { id: 'economic', name: 'The Economic Times', mania: 'The Economist', tip: 'Trade, money, dividends, pools, the harvest and the market' },
+  { id: 'capitol', name: 'The Capitol News', mania: 'The Parliamentary Gazette', tip: 'Politics, charters, laws and what the lobbyists are about' },
+  { id: 'muck', name: 'The Muck Sheet', mania: 'The Scandal Sheet', tip: 'Scandals, whispers of wrongdoing, suits and warrants' },
+];
+const ECONOMIC: Kind[] = ['market', 'finance', 'dividend', 'pool', 'season', 'event'];
+const CAPITOL_WORDS = /charter|legislat|lobby|bill\b|congress|parliament|\blaws?\b|senat|governor|election|committee/i;
+const MUCK_WORDS = /\bsu(it|ed|es|ing)\b|warrant|whisper|rumou?r|indict|scandal|bribe|court|prosecut|contempt|swindl|fraud/i;
+
+/** Whether a paper prints this item. */
+export function inPaper(paper: Paper, n: RailNews): boolean {
+  if (paper === 'digest') return true;
+  if (paper === 'economic') return ECONOMIC.includes(n.kind);
+  if (paper === 'capitol') return n.kind === 'politics' || (n.kind !== 'scandal' && CAPITOL_WORDS.test(n.text));
+  return n.kind === 'scandal' || MUCK_WORDS.test(n.text);
+}
+
+const PAPER_KEY = 'international-finance:rail:paper';
+function loadPaper(): Paper {
+  try {
+    const p = localStorage.getItem(PAPER_KEY);
+    return PAPERS.some((x) => x.id === p) ? (p as Paper) : 'digest';
+  } catch {
+    return 'digest';
+  }
 }
 
 /** Kinds in the order the options list them. */
@@ -247,9 +278,20 @@ function NewsItemWindow({ item, side, prefs, setPrefs, network, onClose }: {
 /** The log: this month so far, then the months before it. */
 function NewsLog({ game, network, day, prefs, setPrefs, onSelect }: { game: RailGameState; network: Network; day: number; prefs: GazettePrefs; setPrefs: (p: GazettePrefs) => void; onSelect?: (s: Selection) => void }) {
   const [side, setSide] = useState<'all' | Side>('all');
+  const [paper, setPaperState] = useState<Paper>(loadPaper);
+  const setPaper = (p: Paper) => {
+    setPaperState(p);
+    try {
+      localStorage.setItem(PAPER_KEY, p);
+    } catch {
+      // Only a convenience.
+    }
+  };
+  const mania = isMania(game.scenarioId);
+  const thePaper = PAPERS.find((x) => x.id === paper)!;
   // The item whose window is open. Its own kind stays in the log while the window is open, so unticking a box does not pull it away.
   const [open, setOpen] = useState<RailNews | null>(null);
-  const keep = (n: RailNews) => (n === open || shown(n, prefs, game, network)) && (side === 'all' || sideOf(n, game, network) === side);
+  const keep = (n: RailNews) => (n === open || (shown(n, prefs, game, network) && inPaper(paper, n))) && (side === 'all' || sideOf(n, game, network) === side);
   const months = [
     { year: game.year, month: game.month, items: (game.finished ? game.news : arrived(game.news, day)).filter(keep), now: true },
     ...game.archive.map((a) => ({ ...a, items: a.items.filter(keep), now: false })),
@@ -257,8 +299,15 @@ function NewsLog({ game, network, day, prefs, setPrefs, onSelect }: { game: Rail
   const hidden = Object.values(prefs.hide).some((l) => l.length > 0);
   return (
     <section className="panel news gazette-log">
+      <nav className="paper-stand" aria-label="Papers">
+        {PAPERS.map((p) => (
+          <button key={p.id} type="button" aria-pressed={paper === p.id} className={paper === p.id ? 'active' : ''} data-tip={p.tip} onClick={() => setPaper(p.id)}>
+            {mania ? p.mania : p.name}
+          </button>
+        ))}
+      </nav>
       <div className="panel-head">
-        <h2>The Day's News<Help topic="gazette" /></h2>
+        <h2>{mania ? thePaper.mania : thePaper.name}<Help topic="gazette" /></h2>
         <SideFilter side={side} setSide={setSide} />
       </div>
       {hidden && <p className="quiet small">Some kinds of news are left out. Change that under Options.</p>}

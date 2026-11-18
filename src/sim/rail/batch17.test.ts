@@ -8,7 +8,7 @@ import { coverProblem, meetHousehold, saleProceeds } from './shortfall';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 
 const SCENARIO = trunkLines1865.id;
-const fresh = (): RailGameState => structuredClone(newRailGame(SCENARIO, 5, { name: 'Josiah Harkness' }));
+const fresh = (): RailGameState => ({ ...structuredClone(newRailGame(SCENARIO, 5, { name: 'Josiah Harkness' })), agents: { press: 'daily' } });
 
 describe('the newspaper man', () => {
   it('charges for a story, runs one a month, and a profile mends your name', () => {

@@ -70,39 +70,14 @@ export function DebatesPanel({ game, onOpen }: { game: RailGameState; onOpen: (f
 }
 
 /** Your lobbyist: who, his budget, where he works, and the errands you pay him for. */
-export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picking }: {
-  network: Network; game: RailGameState; act: (a: RailAction) => void;
-  form: ProjectForm; setForm: (f: ProjectForm) => void; onPickMap: () => void; picking: boolean;
-}) {
+/** Hire, change or let go your lobbyist: one line once he is hired, the table of men otherwise. */
+export function LobbyistHire({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
   const l = hired(game);
   const tier = budgetOf(game);
-  const presets = game.lobbyPresets ?? [];
-  const who = lobbyistName(game);
-  const name = (id: string) => network.cities.get(id)?.name ?? id;
-
   // Once a man is hired, show only him until you ask to see the others.
   const [choosing, setChoosing] = useState(false);
-  const projectsRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (form.focus) projectsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [form.focus]);
-
-  const body = form.body || bodies()[0]!;
-  const kinds = projectsFor(body);
-  const kind = kinds.includes(form.kind) ? form.kind : kinds[0]!;
-  const spec = PROJECTS[kind];
-  const charters = game.projects.filter((p) => p.stage === 'charter' && (p.states ?? []).includes(body) && (spec.needs === 'ownCharter' ? (p.owner ?? PLAYER) === PLAYER : (p.owner ?? PLAYER) !== PLAYER));
-  const project = spec.needs === 'ownCharter' || spec.needs === 'rivalCharter' ? (charters.some((p) => p.id === form.project) ? form.project : charters[0]?.id) : undefined;
-  const bills = game.federal?.bills ?? [];
-  const bill = spec.needs === 'bill' ? (bills.some((b) => b.id === form.bill) ? form.bill : bills[0]?.id) : undefined;
-  const side = form.side ?? (bill && !BILLS[bill].good ? -1 : 1);
-  const order = { kind, state: body, ...(project ? { project } : {}), ...(bill ? { bill, side } : {}) };
-  const problem = projectProblem(game, order);
-  const set = (f: Partial<ProjectForm>) => setForm({ ...form, body, kind, ...f, focus: undefined });
-
   return (
-    <section className="panel lobbyist">
-      <h2>Your Lobbyist<Help topic="lobbyist" /></h2>
+    <>
       {!l && <p className="quiet small">Hire a man to work {isMania(game.scenarioId) ? 'Westminster' : 'the capitols'} for you. Hover a name for what he is like.</p>}
       {l && !choosing ? (
         <p className="lobby-hired small"><strong>{l.name}</strong>, {formatDollars(lobbyCost(game))} a month <span className="quiet">({formatDollars(l.salary)} salary, {formatDollars(BUDGETS[tier].monthly)} to spend)</span>
@@ -136,6 +111,42 @@ export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picki
         </table>
       )}
       {l && choosing && <p className="small"><button className="link small" onClick={() => setChoosing(false)}>Keep {l.name}</button></p>}
+    </>
+  );
+}
+
+export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picking }: {
+  network: Network; game: RailGameState; act: (a: RailAction) => void;
+  form: ProjectForm; setForm: (f: ProjectForm) => void; onPickMap: () => void; picking: boolean;
+}) {
+  const l = hired(game);
+  const tier = budgetOf(game);
+  const presets = game.lobbyPresets ?? [];
+  const who = lobbyistName(game);
+  const name = (id: string) => network.cities.get(id)?.name ?? id;
+
+  const projectsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (form.focus) projectsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [form.focus]);
+
+  const body = form.body || bodies()[0]!;
+  const kinds = projectsFor(body);
+  const kind = kinds.includes(form.kind) ? form.kind : kinds[0]!;
+  const spec = PROJECTS[kind];
+  const charters = game.projects.filter((p) => p.stage === 'charter' && (p.states ?? []).includes(body) && (spec.needs === 'ownCharter' ? (p.owner ?? PLAYER) === PLAYER : (p.owner ?? PLAYER) !== PLAYER));
+  const project = spec.needs === 'ownCharter' || spec.needs === 'rivalCharter' ? (charters.some((p) => p.id === form.project) ? form.project : charters[0]?.id) : undefined;
+  const bills = game.federal?.bills ?? [];
+  const bill = spec.needs === 'bill' ? (bills.some((b) => b.id === form.bill) ? form.bill : bills[0]?.id) : undefined;
+  const side = form.side ?? (bill && !BILLS[bill].good ? -1 : 1);
+  const order = { kind, state: body, ...(project ? { project } : {}), ...(bill ? { bill, side } : {}) };
+  const problem = projectProblem(game, order);
+  const set = (f: Partial<ProjectForm>) => setForm({ ...form, body, kind, ...f, focus: undefined });
+
+  return (
+    <section className="panel lobbyist">
+      <h2>Your Lobbyist<Help topic="lobbyist" /></h2>
+      <LobbyistHire game={game} act={act} />
 
       <h3>Monthly Spending</h3>
       <div className="tier-buttons five" role="radiogroup" aria-label="Lobbyist budget">
