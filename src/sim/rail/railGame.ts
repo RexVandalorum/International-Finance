@@ -1,5 +1,6 @@
 import { agentProblem, agentsMonth, hireAgent, type AgentKind, type Agents } from './agents';
 import { officersMonth } from './officers';
+import { coverRailShort, railCoverProblem, railShortDividend, railShortMonth, railShortProblem, railShortsWorth, sellRailShort, type RailShort } from './railShort';
 import { capitaliseAtStart, scripHalf } from './scrip';
 import { pressBoost, pressMonth, runStory, storyProblem, type Press, type Story } from './press';
 import { coverProblem, coverShortfall, meetHousehold, type Shortfall } from './shortfall';
@@ -559,6 +560,8 @@ export interface RailGameState {
   press?: Press;
   /** The newspaper man and the detective in your pay. */
   agents?: Agents;
+  /** Railroad shares you have sold short, by road. */
+  railShorts?: Record<string, RailShort>;
   /** Household bills you have not the cash for, waiting on your choice of what to sell. */
   shortfall?: Shortfall;
   /** Counter for project and company ids. */
@@ -627,6 +630,8 @@ export type RailAction =
   | { type: 'boardMotion'; railroad: string; motion: Motion; target?: string; name?: string; mix?: MergerMix }
   | { type: 'story'; story: Story; target?: string }
   | { type: 'hireAgent'; kind: AgentKind; id: string | null }
+  | { type: 'shortRail'; railroad: string; shares: number }
+  | { type: 'coverRail'; railroad: string; shares: number }
   | { type: 'coverShortfall'; items?: ItemId[]; shares?: Record<string, number> }
   | { type: 'boardDelegate'; railroad: string }
   | { type: 'adjournMeeting'; railroad: string }
@@ -895,7 +900,7 @@ export function shortName(name: string): string {
 export function railNetWorth(state: RailGameState): number {
   let worth = state.cash - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) - backersCapital(state) + possessionsValue(state);
   for (const [id, n] of Object.entries(state.holdings)) worth += n * (state.companies[id]?.price ?? 0);
-  return worth + exchangeWorth(state) + brokerWorth(state) + (state.shell && !state.shell.exposed ? shellPortfolioWorth(state) * ownShare(state.shell) : 0);
+  return worth + exchangeWorth(state) + railShortsWorth(state) + brokerWorth(state) + (state.shell && !state.shell.exposed ? shellPortfolioWorth(state) * ownShare(state.shell) : 0);
 }
 
 /** Price per share a trade would fill at, after its own impact. */
@@ -1092,6 +1097,7 @@ function closeHalf(state: RailGameState, news: RailNews[]): void {
     c.dividend = dividend * 2;
     const held = state.holdings[rr.id] ?? 0;
     if (held > 0 && dividend > 0) state.cash += held * dividend;
+    railShortDividend(state, rr.id, dividend);
     shellDividend(state, rr.id, dividend);
     // The barons live on their dividends too.
     for (const [who, n] of Object.entries(c.stakes)) if (who !== BOARD && dividend > 0) state.baronCash[who] = (state.baronCash[who] ?? 0) + n * dividend;
@@ -1650,7 +1656,7 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
     case 'buy': {
       const c = state.companies[action.railroad];
       const n = Math.floor(action.shares);
-      if (!c || n <= 0 || n > publicShares(state, action.railroad)) return state;
+      if (!c || n <= 0 || n > publicShares(state, action.railroad) || state.railShorts?.[action.railroad]) return state;
       const cost = buyCost(c, n) * (1 - tradeEdge(state));
       const terms = action.margin ? marginBuy(state, action.railroad, cost) : cost > state.cash ? 'short' : { cash: cost, loan: 0 };
       if (!action.margin) {
@@ -2327,6 +2333,18 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       putMotion(next, action.railroad, action.motion, action.target, next.news, action.name, action.mix);
       return next;
     }
+    case 'shortRail': {
+      if (railShortProblem(state, action.railroad, action.shares)) return state;
+      const next = structuredClone(state);
+      sellRailShort(next, action.railroad, action.shares, next.news);
+      return next;
+    }
+    case 'coverRail': {
+      if (railCoverProblem(state, action.railroad, action.shares)) return state;
+      const next = structuredClone(state);
+      coverRailShort(next, action.railroad, action.shares, next.news);
+      return next;
+    }
     case 'hireAgent': {
       if (action.id ? agentProblem(state, action.kind, action.id) : !state.agents?.[action.kind]) return state;
       const next = structuredClone(state);
@@ -2433,6 +2451,7 @@ function endTurn(state: RailGameState): RailGameState {
   movePrices(next, rng);
   exchangeMonth(next, news);
   streetMonth(next, news);
+  railShortMonth(next, news);
   runOrders(next, news);
   lapseOrders(next, news);
   brokerMonth(next, news, () => rng.next());

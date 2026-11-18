@@ -1,3 +1,4 @@
+import { RailShortDesk } from './RailShortDesk';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { LotStepper, ViewMenu } from './Controls';
 import { roadDrag } from './Dock';
@@ -93,10 +94,12 @@ interface Props {
   expand?: { id: string; at: number } | null;
   /** One list of every road, A to Z or by a column, with no grouping by owner: the stock list in Markets. */
   flat?: boolean;
+  /** Only the roads you hold, run or are short of. */
+  mineOnly?: boolean;
 }
 
 /** Every railroad's shares and working results: sortable, with a summary under each row. */
-export function ShareList({ network, game, act, selection, onSelect, onCover, expand, flat = false }: Props) {
+export function ShareList({ network, game, act, selection, onSelect, onCover, expand, flat = false, mineOnly = false }: Props) {
   const shareViews = useShareViews();
   const hotkeys = useHotkeys();
   const view = shareViews.view;
@@ -185,7 +188,8 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
   };
   // Your own lines first, then the roads you hold shares in, then everyone else's under their owners.
   const tier = (id: string) => (ctl(id) === 'player' ? 0 : held(id) > 0 ? 1 : 2);
-  const rows = [...network.scenario.railroads].sort((a, b) => {
+  const mine = (id: string) => ctl(id) === 'player' || held(id) > 0 || !!game.railShorts?.[id];
+  const rows = [...network.scenario.railroads].filter((r) => !mineOnly || mine(r.id)).sort((a, b) => {
     const t = flat ? 0 : tier(a.id) - tier(b.id);
     if (t) return t;
     // Every other road stays under its owner; the chosen column sorts within.
@@ -274,13 +278,14 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
       {chartering && <CharterModal game={game} act={act} onClose={() => setChartering(false)} onFounded={(id) => onSelect({ kind: 'railroad', id })} />}
       {flat && (
         <h2 id="stocks-title" className="fold-head">
-          <button type="button" className="group-toggle" aria-expanded={!shut} onClick={() => setShut(!shut)}>
-            <span className="caret">{shut ? '▸' : '▾'}</span>{british ? 'Railway Shares' : 'Railroad Stocks'}
-            <span className="quiet small"> · {rows.length} {british ? 'railways' : 'roads'}, A to Z or by any column</span>
+          <button type="button" className="group-toggle" aria-expanded={!shut || mineOnly} onClick={() => setShut(!shut)}>
+            <span className="caret">{shut && !mineOnly ? '▸' : '▾'}</span>{british ? 'Railway Shares' : 'Railroad Stocks'}
+            <span className="quiet small"> · {rows.length} {british ? 'railways' : 'roads'}{mineOnly ? ' of yours' : ', A to Z or by any column'}</span>
           </button>
         </h2>
       )}
-      {!(flat && shut) && <>
+      {!(flat && shut && !mineOnly) && <>
+      {mineOnly && rows.length === 0 && <p className="quiet small">You hold no railroad shares and are short of none.</p>}
       <div className="panel-head">
         {!flat && <h2 id="roads-title">The Share List<Help topic="shares" /></h2>}
         {!flat && !game.finished && <IconButton icon="charter" text={british ? 'Promote a new railway' : 'Charter a new railroad'} label={british ? 'Promote a new railway' : 'Charter a new railroad'} tip="Found a company of your own: shares, bonds and its first line" onClick={() => setChartering(true)} />}
@@ -362,6 +367,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
                       <button className="expander" aria-expanded={isOpen} aria-label={`${isOpen ? 'Hide' : 'Show'} more on the ${r.short}`} onClick={() => toggle(r.id)}>{isOpen ? '▾' : '▸'}</button>
                       {(flat || g?.title === 'Roads you hold shares in') && <Swatch color={baronColor(network, ctl(r.id))} />}
                       <button className="link inst-name" {...roadDrag(r.id)} data-tip="Drag to the dock to pin it to a number key" onClick={() => onSelect({ kind: 'railroad', id: r.id })}>{r.short}</button>
+                      {game.railShorts?.[r.id] && <span className="short-tag" data-tip={`You are short ${game.railShorts[r.id]!.shares.toLocaleString('en-US')} shares`}>short</span>}
                     </td>
                     {shown.map((id) => {
                       const k = col(id);
@@ -389,7 +395,13 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
                   </tr>
                   {isOpen && (
                     <tr className="row-detail">
-                      <td colSpan={shown.length + 2}><RowSummary network={network} game={game} railroad={r} onOpen={() => onSelect({ kind: 'railroad', id: r.id })} /><OrderForm game={game} act={act} market="rail" asset={r.id} /></td>
+                      <td colSpan={shown.length + 2}>
+                        {flat ? <>
+                          <OrderForm game={game} act={act} market="rail" asset={r.id} />
+                          <RailShortDesk game={game} act={act} railroad={r.id} n={lot} />
+                          <RowSummary network={network} game={game} railroad={r} onOpen={() => onSelect({ kind: 'railroad', id: r.id })} />
+                        </> : <><RowSummary network={network} game={game} railroad={r} onOpen={() => onSelect({ kind: 'railroad', id: r.id })} /><OrderForm game={game} act={act} market="rail" asset={r.id} /></>}
+                      </td>
                     </tr>
                   )}
                 </Fragment>

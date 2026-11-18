@@ -13,7 +13,7 @@ export interface DifficultyLevel {
   revenue: number;
   /** Multiplier on what new track, upgrades and works cost your roads. */
   build: number;
-  /** Multiplier on the chance your schemes come out, and that you are sued or a warrant sworn out. */
+  /** Multiplier on the chance your schemes are revealed, and that you are sued or a warrant sworn out. */
   legal: number;
 }
 

@@ -12,7 +12,7 @@ import { repayFromSale } from './margin';
 import { ITEMS, type ItemId } from './personal';
 import { cur } from './money';
 
-// When a scheme comes out, the law follows. Shareholders sue for what they
+// When a scheme is revealed, the law follows. Shareholders sue for what they
 // lost; a prosecutor swears out a warrant in any state where you broke the
 // law without the political pull to stop him, and sooner if a rival owns the
 // judges. A warrant keeps you out of that state's capitol until it is quashed
@@ -112,7 +112,7 @@ export function quashCost(stateName: string): number {
   return Math.round(((LEGISLATURES[stateName]?.price ?? 50_000) * 0.5) / 1000) * 1000;
 }
 
-/** A scheme has come out: maybe a suit, and maybe warrants in the states where it happened. Mutates the state. */
+/** A scheme has been revealed: maybe a suit, and maybe warrants in the states where it happened. Mutates the state. */
 export function offence(
   state: RailGameState,
   rng: Rng,

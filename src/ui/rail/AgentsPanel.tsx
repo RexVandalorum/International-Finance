@@ -72,7 +72,7 @@ export function AgentsPanel({ game, act }: { game: RailGameState; act: (a: RailA
       <AgentChoice game={game} act={act} kind="detective" ids={DETECTIVE_ORDER} specs={DETECTIVES} title="Private Detective" icon="mask"
         effect={(id) => {
           const d = DETECTIVES[id as keyof typeof DETECTIVES];
-          return `Your schemes come out ${pct(d.legal)} less often, and you win suits ${Math.round(d.suits * 100)} in 100 more often.`;
+          return `Your schemes are revealed ${pct(d.legal)} less often, and you win suits ${Math.round(d.suits * 100)} in 100 more often.`;
         }} />
       <section className="panel agent-card">
         <h2><Icon name="shield" /> Bodyguards</h2>

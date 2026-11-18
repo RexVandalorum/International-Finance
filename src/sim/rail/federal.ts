@@ -145,7 +145,7 @@ export const MOVES: Record<FederalMove, { label: string; cost: number; push: num
   testify: { label: 'Testify before the committee', cost: 0, push: 0.12, notoriety: 0, exposure: 0, blurb: 'Free, once a session. A notorious witness does more harm than good.' },
   press: { label: 'Buy space in the Washington papers', cost: 20_000, push: 0.06, notoriety: 0, exposure: 0, blurb: 'Letters and editorials. Slow but safe.' },
   dinners: { label: "Dinners at Willard's", cost: 40_000, push: 0.12, notoriety: 1, exposure: 0.03, blurb: 'Terrapin, canvasback and champagne for the committee.' },
-  senator: { label: 'Put a senator on retainer', cost: 150_000, push: 0.3, notoriety: 4, exposure: 0.15, blurb: 'Legal fees, they call it. If it comes out, it is another Crédit Mobilier.' },
+  senator: { label: 'Put a senator on retainer', cost: 150_000, push: 0.3, notoriety: 4, exposure: 0.15, blurb: 'Legal fees, they call it. If it is revealed, it is another Crédit Mobilier.' },
 };
 
 const AMERICAN_MOVES = { ...MOVES };
@@ -153,7 +153,7 @@ const BRITISH_MOVES: typeof MOVES = {
   testify: { label: 'Give evidence before the committee', cost: 0, push: 0.12, notoriety: 0, exposure: 0, blurb: 'Free, once a session. A notorious witness does more harm than good.' },
   press: { label: 'Take up the railway papers', cost: 5_000, push: 0.06, notoriety: 0, exposure: 0, blurb: 'Letters and leaders in the Railway Times and Herapath\'s Journal. Slow but safe.' },
   dinners: { label: 'Dinners at the Carlton and the Reform', cost: 10_000, push: 0.12, notoriety: 1, exposure: 0.03, blurb: 'Turtle, venison and claret for the members of the committee, of both parties.' },
-  senator: { label: 'Put a member on retainer', cost: 40_000, push: 0.3, notoriety: 4, exposure: 0.15, blurb: 'A seat on a provisional committee, with scrip allotted at par. If it comes out, the House will have a select committee on it.' },
+  senator: { label: 'Put a member on retainer', cost: 40_000, push: 0.3, notoriety: 4, exposure: 0.15, blurb: 'A seat on a provisional committee, with scrip allotted at par. If it is revealed, the House will have a select committee on it.' },
 };
 
 onEra((id) => {

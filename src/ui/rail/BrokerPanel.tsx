@@ -50,7 +50,8 @@ function brokerLine(game: RailGameState): string {
   if (a.frozen) return `${BROKERS[a.house].name} failed`;
   const worth = brokerWorth(game);
   const gain = worth + a.takenOut - a.paidIn;
-  return `${formatDollars(worth)}, ${gain >= 0 ? 'up' : 'down'} ${formatDollars(Math.abs(gain))}`;
+  const pct = a.paidIn > 0 ? ` (${gain >= 0 ? '+' : '−'}${(Math.abs(gain) / a.paidIn * 100).toFixed(1)}%)` : '';
+  return `Worth ${formatDollars(worth)} · ${gain >= 0 ? 'up' : 'down'} ${formatDollars(Math.abs(gain))}${pct} · ${formatDollars(brokerIncome(game))} a year in income`;
 }
 
 export function BrokerPanel({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {

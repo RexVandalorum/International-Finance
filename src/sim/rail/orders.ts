@@ -2,6 +2,7 @@ import { assetProblem, exchangeOf, instrument, quote, tradeAsset } from './excha
 import { buyShares, sellShares, sharesCost, worldOf, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
 import { coverProblem, coverShort, shortOf } from './street';
+import { coverRailShort, railCoverProblem, railShortOf } from './railShort';
 
 // Your broker's book: orders left with him to be filled when the price comes
 // to them, as a modern trading app keeps them. A limit order buys at or below
@@ -74,10 +75,15 @@ export function orderProblem(state: RailGameState, o: Omit<StandingOrder, 'id' |
   if (o.side === 'sell' && o.market === 'rail' && (state.holdings[o.asset] ?? 0) <= 0) return 'You hold none of it to sell.';
   if (o.side === 'sell' && o.market === 'exchange' && (exchangeOf(state).held[o.asset] ?? 0) <= 0) return 'You hold none of it to sell.';
   const short = o.market === 'exchange' ? shortOf(state, o.asset) : undefined;
-  if (o.side === 'buy' && short) return 'You are short of it: leave a cover order to buy back your short at a price.';
+  const railShort = o.market === 'rail' ? railShortOf(state, o.asset) : undefined;
+  if (o.side === 'buy' && (short || railShort)) return 'You are short of it: leave a cover order to buy back your short at a price.';
   if (o.side === 'cover') {
-    if (o.market !== 'exchange' || !short) return 'You are not short of it.';
-    if (o.qty > short.lots) return `You are short only ${short.lots.toLocaleString('en-US')} ${short.lots === 1 ? 'lot' : 'lots'}.`;
+    if (railShort) {
+      if (o.qty > railShort.shares) return `You are short only ${railShort.shares.toLocaleString('en-US')} shares.`;
+    } else {
+      if (!short) return 'You are not short of it.';
+      if (o.qty > short.lots) return `You are short only ${short.lots.toLocaleString('en-US')} ${short.lots === 1 ? 'lot' : 'lots'}.`;
+    }
   }
   // An order that would fill at once is a market order: say so rather than take it.
   const buy = o.side !== 'sell';
@@ -128,6 +134,16 @@ export function runOrders(state: RailGameState, news: RailNews[]): void {
       continue;
     }
     const what = `${ORDER_LABEL[o.type].toLowerCase()} order to ${o.side === 'cover' ? 'cover your short in' : o.side}`;
+    if (o.market === 'rail' && o.side === 'cover') {
+      const n = Math.min(o.qty, railShortOf(state, o.asset)?.shares ?? 0);
+      const why = n <= 0 ? 'You are no longer short of it' : railCoverProblem(state, o.asset, n);
+      if (why) {
+        news.push({ kind: 'market', text: `Your ${what} ${name} comes due at ${cur()}${price.toFixed(2)}, but it cannot be filled: ${why.replace(/\.$/, '').toLowerCase()}. Your broker cancels it.` });
+        continue;
+      }
+      coverRailShort(state, o.asset, n, news);
+      continue;
+    }
     if (o.market === 'rail') {
       const n = o.side === 'sell' ? Math.min(o.qty, state.holdings[o.asset] ?? 0) : o.qty;
       if (n <= 0) {
@@ -182,7 +198,7 @@ export function trimSellOrders(state: RailGameState, news: RailNews[]): void {
   const covers: StandingOrder[] = [];
   state.orders = state.orders.filter((o) => {
     if (o.side === 'cover') {
-      const lots = shortOf(state, o.asset)?.lots ?? 0;
+      const lots = o.market === 'rail' ? railShortOf(state, o.asset)?.shares ?? 0 : shortOf(state, o.asset)?.lots ?? 0;
       if (lots <= 0) { covers.push(o); return false; }
       if (o.qty > lots) o.qty = lots;
       return true;

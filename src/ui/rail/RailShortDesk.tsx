@@ -1,0 +1,35 @@
+import { buyCost, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { railBuyInPrice, railCoverProblem, railShortDeposit, railShortEquity, railShortOf, railShortProblem, railShortValue } from '../../sim/rail/railShort';
+import { cur } from '../../sim/rail/money';
+import { formatDollars } from '../format';
+import { Help } from './Icons';
+
+/** Selling a road's shares short and buying them back, under its order form. */
+export function RailShortDesk({ game, act, railroad, n }: { game: RailGameState; act: (a: RailAction) => void; railroad: string; n: number }) {
+  const p = railShortOf(game, railroad);
+  const c = game.companies[railroad];
+  if (!c) return null;
+  const why = railShortProblem(game, railroad, n);
+  const gain = p ? railShortEquity(game, railroad) - p.deposit : 0;
+  const back = p ? Math.min(n, p.shares) : 0;
+  return (
+    <div className="short-desk">
+      <div className="small"><strong>Selling short<Help topic="shortSelling" /></strong></div>
+      {p && (
+        <div className="small">
+          You are short {p.shares.toLocaleString('en-US')} shares, sold for {formatDollars(p.proceeds)}. To buy them back today would cost {formatDollars(railShortValue(game, railroad))}:{' '}
+          {Math.abs(gain) < 1 ? <span>about even</span> : <span className={gain < 0 ? 'down' : 'up'}>{gain < 0 ? 'a loss' : 'a gain'} of {formatDollars(Math.abs(gain))}</span>}.
+          {' '}Your broker holds {formatDollars(p.deposit)} of yours, and buys you in if the price reaches {cur()}{railBuyInPrice(game, railroad).toFixed(2)}. You owe the dividends while you are short.
+        </div>
+      )}
+      <div className="desk-row short-buttons">
+        <button className="secondary" disabled={!!why} data-tip={why ?? 'Your broker borrows the shares and sells them; buy them back cheaper later to profit'} onClick={() => act({ type: 'shortRail', railroad, shares: n })}>
+          Sell {n.toLocaleString('en-US')} short, putting up {formatDollars(railShortDeposit(game, railroad, n))}
+        </button>
+        {p && <button className="secondary" disabled={!!railCoverProblem(game, railroad, back)} onClick={() => act({ type: 'coverRail', railroad, shares: back })}>Buy in {back.toLocaleString('en-US')} for {formatDollars(buyCost(c, back))}</button>}
+        {p && back < p.shares && <button className="secondary" onClick={() => act({ type: 'coverRail', railroad, shares: p.shares })}>Buy in all {p.shares.toLocaleString('en-US')}</button>}
+      </div>
+      {why && !p && <div className="quiet small">{why}</div>}
+    </div>
+  );
+}
