@@ -24,8 +24,15 @@ function load(key: string): Place | null {
 /** The last wake any window answered, so a new window knows whether it was asked for. */
 let seenWake = 0;
 
-export function FloatWindow({ title, onClose, children, wake = 0, storeKey, start }: {
+export function FloatWindow({ title, onClose, children, wake = 0, storeKey, start, tools, onFront, z, domId }: {
   title: string; onClose: () => void; children: ReactNode;
+  /** Small buttons in the title bar, before minimise. */
+  tools?: ReactNode;
+  /** Called when the window is clicked, to bring it in front of the others. */
+  onFront?: () => void;
+  /** Its place in the stack of windows. */
+  z?: number;
+  domId?: string;
   /** Changes whenever something asks to see the window, which unrolls it. */
   wake?: number;
   /** For a second kind of window: where it was left is kept apart from the road window's. */
@@ -97,10 +104,11 @@ export function FloatWindow({ title, onClose, children, wake = 0, storeKey, star
   };
 
   return (
-    <aside ref={box} className={`float-window${storeKey ? ` float-${storeKey}` : ''}${place.min ? ' parked' : ''}`} hidden={place.min} aria-label={title} style={{ ...(place.x < 0 ? { right: 12 } : { left: place.x }), top: place.y, maxHeight: `calc(100% - ${place.y + 8}px)` }}>
+    <aside ref={box} id={domId} onPointerDownCapture={onFront} className={`float-window${storeKey ? ` float-${storeKey}` : ''}${place.min ? ' parked' : ''}`} hidden={place.min} aria-label={title} style={{ ...(place.x < 0 ? { right: 12 } : { left: place.x }), top: place.y, ...(z !== undefined ? { zIndex: z } : {}), maxHeight: `calc(100% - ${place.y + 8}px)` }}>
       <div className="float-bar" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDoubleClick={() => setPlace((p) => ({ ...p, min: !p.min }))}>
         <span className="float-title">{title}</span>
-        <button type="button" aria-label={place.min ? 'Restore the window' : 'Send the window to the dock'} data-tip={place.min ? 'Restore' : 'Send to the dock (W)'} onClick={() => setPlace((p) => ({ ...p, min: !p.min }))}>{place.min ? '▢' : '–'}</button>
+        {tools && <span className="float-tools">{tools}</span>}
+        <button type="button" className="float-min" aria-label={place.min ? 'Restore the window' : 'Send the window to the dock'} data-tip={place.min ? 'Restore' : 'Send to the dock (W)'} onClick={() => setPlace((p) => ({ ...p, min: !p.min }))}>{place.min ? '▢' : '–'}</button>
         <button type="button" aria-label="Close the window" data-tip="Close" onClick={onClose}>×</button>
       </div>
       {!place.min && <div className="float-body">{children}</div>}

@@ -19,7 +19,9 @@ import type { RevenueSource } from '../../sim/rail/operations';
 import { PAR, plantOf, trailing, upgradeProblem, upgradeQuote, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { ControlPanel } from './ControlPanel';
 import { PlantSection } from './Plant';
-import { KeyPicker } from './KeyPicker';
+import { assignKey, keyOf, useHotkeys } from './hotkeys';
+import { freeDigit } from './Dock';
+import type { IconName } from './Icons';
 import { baronActivity, poolOf, relativeRate } from '../../sim/rail/rivals';
 import { FREIGHT_LABEL, VOLUME_SCALE } from '../../sim/rail/traffic';
 import type { Freight, Segment } from '../../sim/rail/types';
@@ -37,15 +39,13 @@ interface Props {
   selection: Selection;
   onSelect: (s: Selection) => void;
   act: (a: RailAction) => void;
-  /** Open one of the drawers on the left at this road. */
-  goTo?: (drawer: Drawer, road: string, tab?: BuildTab) => void;
 }
 
 const SOURCE_LABEL: Record<RevenueSource, string> = { ...FREIGHT_LABEL, local: 'Local traffic' };
 const SOURCES: RevenueSource[] = ['passengers', 'grain', 'livestock', 'coal', 'merchandise', 'local'];
 
 /** The side panel for whatever is picked on the map. */
-export function RailDetail({ network, game, selection, onSelect, act, goTo }: Props) {
+export function RailDetail({ network, game, selection, onSelect, act }: Props) {
   const ctl = (id: string) => game.companies[id]?.controller;
   const [tab, setTab] = useState<RailTab>('overview');
   if (!selection) {
@@ -161,14 +161,22 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
   const connections = served
     .map((cityId) => ({ cityId, others: railroadsAt(network, cityId).filter((o) => o.id !== rr.id) }))
     .filter((c) => c.others.length);
+  // Each road it meets once, with the cities where they meet.
+  const meetAt = new Map<string, { road: (typeof connections)[number]['others'][number]; at: string[] }>();
+  for (const { cityId, others } of connections) for (const o of others) {
+    const m = meetAt.get(o.id) ?? { road: o, at: [] };
+    m.at.push(cityId);
+    meetAt.set(o.id, m);
+  }
+  const meets = [...meetAt.values()].sort((a, b) => b.at.length - a.at.length || a.road.short.localeCompare(b.road.short));
 
   const isMine = controller === 'player' && company.receivership === 0;
-  const tabs: { id: RailTab; label: string }[] = [
-    { id: 'overview', label: 'Overview' },
-    ...(isMine ? [{ id: 'management' as const, label: 'Management' }] : []),
-    { id: 'finances', label: 'Finances' },
-    { id: 'traffic', label: 'Traffic' },
-    { id: 'property', label: 'Property' },
+  const tabs: { id: RailTab; label: string; icon: IconName; tip: string }[] = [
+    { id: 'overview', label: 'Overview', icon: 'control', tip: 'Overview: who runs it, its route and who owns it' },
+    ...(isMine ? [{ id: 'management' as const, label: 'Management', icon: 'hire' as IconName, tip: 'Management: officers, budgets and the board' }] : []),
+    { id: 'finances', label: 'Finances', icon: 'pay', tip: 'Finances: capital, bonds, the last twelve months' },
+    { id: 'traffic', label: 'Traffic', icon: 'traffic', tip: 'Traffic: cargo, divisions and the lines it meets' },
+    { id: 'property', label: 'Property', icon: 'works', tip: 'Property: engines, cars, stations and works' },
   ];
   const active = tabs.some((t) => t.id === tab) ? tab : 'overview';
   const t12 = trailing(company.results);
@@ -179,17 +187,11 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
       <h2><Swatch color={baronColor(network, controller)} />{rr.name}</h2>
       <nav className="detail-tabs" role="tablist" aria-label="Railroad report">
         {tabs.map((t) => (
-          <button key={t.id} role="tab" aria-selected={active === t.id} className={active === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>{t.label}</button>
+          <button key={t.id} role="tab" aria-selected={active === t.id} aria-label={t.label} data-tip={t.tip} className={active === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
+            <Icon name={t.icon} />{active === t.id && <span>{t.label}</span>}
+          </button>
         ))}
       </nav>
-      {goTo && (
-        <nav className="road-tools" aria-label={`Go to the ${rr.short} elsewhere`}>
-          <button type="button" className="icon-button fin-tool" data-tip={`Buy or sell ${rr.short} shares on the share list`} onClick={() => goTo('railroads', rr.id)}><Icon name="stock" size={18} /><span>Shares</span></button>
-          <button type="button" className="icon-button fin-tool" aria-disabled={!isMine || undefined} data-tip={isMine ? `Build new track, stations and works for the ${rr.short}` : 'Only a road you run can build'} onClick={() => isMine && goTo('construction', rr.id, 'track')}><Icon name="build" size={18} /><span>Construction</span></button>
-          <button type="button" className="icon-button fin-tool" data-tip={`Charters, legislatures and lobbying in the states the ${rr.short} runs through`} onClick={() => goTo('politics', rr.id)}><Icon name="lobby" size={18} /><span>Politics</span></button>
-          <span className="road-key"><KeyPicker target={{ kind: 'railroad', id: rr.id }} /></span>
-        </nav>
-      )}
       {active === 'overview' && (
         <>
           <p>{rr.blurb}</p>
@@ -231,24 +233,14 @@ export function RailDetail({ network, game, selection, onSelect, act, goTo }: Pr
             </tbody>
           </table>
           <p className="quiet small">Gauge: {GAUGE_LABEL[rr.gauge]}.</p>
-          {connections.length > 0 && (
-            <>
-              <h3>Meets Other Lines At</h3>
-              <ul className="plain">
-                {connections.map(({ cityId, others }) => (
-                  <li key={cityId}>
-                    <strong>{network.cities.get(cityId)!.name}:</strong>{' '}
-                    {others.map((o, i) => (
-                      <span key={o.id}>
-                        {i > 0 && ', '}
-                        {link({ kind: 'railroad', id: o.id }, o.short)}
-                        {o.gauge !== rr.gauge && <span className="badge">break of gauge</span>}
-                      </span>
-                    ))}
-                  </li>
-                ))}
-              </ul>
-            </>
+          {meets.length > 0 && (
+            <p className="small meets-line"><span className="label">Meets</span>{' '}
+              {meets.map(({ road: o, at }) => (
+                <span key={o.id} className="meet-chip" data-tip={`At ${at.map((c) => network.cities.get(c)!.name).join(', ')}${o.gauge !== rr.gauge ? '. A break of gauge: freight is shifted between cars' : ''}`}>
+                  {link({ kind: 'railroad', id: o.id }, o.short)}{o.gauge !== rr.gauge && <span className="gauge-break" aria-label="break of gauge">≠</span>}
+                </span>
+              ))}
+            </p>
           )}
         </>
       )}
@@ -502,6 +494,31 @@ function CityGrowth({ game, city }: { game: RailGameState; city: string }) {
         ))}
         <li><strong>In all</strong><span className="quiet"> · {pct(p.total)} a year{growthMode(game) === 'random' ? ', by its own fortunes' : ''}</span></li>
       </ul>
+    </>
+  );
+}
+
+/** A road window's own tools, in its title bar: go to the road in a drawer, or pin it to a number key. */
+export function RoadTools({ network, game, railroad, goTo }: {
+  network: Network; game: RailGameState; railroad: string; goTo: (drawer: Drawer, road: string, tab?: BuildTab) => void;
+}) {
+  const keys = useHotkeys();
+  const rr = network.railroads.get(railroad);
+  if (!rr) return null;
+  const c = game.companies[railroad];
+  const isMine = c?.controller === 'player' && c.receivership === 0;
+  const pinned = keyOf(keys, { kind: 'railroad', id: railroad });
+  const free = freeDigit(keys);
+  return (
+    <>
+      <button type="button" aria-label={`${rr.short} shares`} data-tip={`Buy or sell ${rr.short} shares`} onClick={() => goTo('railroads', railroad)}><Icon name="stock" size={14} /></button>
+      <button type="button" aria-label={`Build for the ${rr.short}`} aria-disabled={!isMine || undefined} data-tip={isMine ? `Build track, stations and works for the ${rr.short}` : 'Only a road you run can build'} onClick={() => isMine && goTo('construction', railroad, 'track')}><Icon name="build" size={14} /></button>
+      <button type="button" aria-label={`Politics for the ${rr.short}`} data-tip={`Charters and lobbying in the states the ${rr.short} runs through`} onClick={() => goTo('politics', railroad)}><Icon name="lobby" size={14} /></button>
+      <button type="button" className={pinned ? 'pinned' : ''} aria-label={pinned ? `Unpin from key ${pinned}` : 'Pin to a number key'} aria-disabled={(!pinned && !free) || undefined}
+        data-tip={pinned ? `Pinned to key ${pinned}: click to unpin` : free ? `Pin to key ${free}, on the dock` : 'Every number key is taken: unpin one on the dock first'}
+        onClick={() => { if (pinned) assignKey(pinned, null); else if (free) assignKey(free, { kind: 'railroad', id: railroad }); }}>
+        {pinned ? <span className="pin-digit">{pinned}</span> : <Icon name="pin" size={14} />}
+      </button>
     </>
   );
 }
