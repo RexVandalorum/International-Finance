@@ -38,6 +38,7 @@ import { MeetingModal } from './MeetingModal';
 import { useMeetingCalls } from './meetingCalls';
 import { adjourned, boardOpen } from '../../sim/rail/board';
 import { RoadText } from './RoadText';
+import { Dock } from './Dock';
 import { Biographies, GameMenu } from './GameMenu';
 import { TitleScreen } from './TitleScreen';
 import { ExchangePanel } from './ExchangePanel';
@@ -55,13 +56,13 @@ const SAVE_KEY = 'international-finance:rail:v6';
 const TERRAIN_KEY = 'trunk-lines-terrain';
 const VIEW_KEY = 'international-finance:rail:drawer';
 
-const DRAWERS: { id: Drawer; label: string; key: string }[] = [
-  { id: 'gazette', label: 'Gazette', key: 'g' },
-  { id: 'railroads', label: 'Railroads', key: 'r' },
-  { id: 'construction', label: 'Construction', key: 'c' },
-  { id: 'politics', label: 'Politics', key: 'p' },
-  { id: 'markets', label: 'Markets', key: 'm' },
-  { id: 'personal', label: 'Private life', key: 'l' },
+const DRAWERS: { id: Drawer; label: string; key: string; icon: IconName }[] = [
+  { id: 'gazette', label: 'Gazette', key: 'g', icon: 'newspaper' },
+  { id: 'railroads', label: 'Railroads', key: 'r', icon: 'stock' },
+  { id: 'construction', label: 'Construction', key: 'c', icon: 'build' },
+  { id: 'politics', label: 'Politics', key: 'p', icon: 'lobby' },
+  { id: 'markets', label: 'Markets', key: 'm', icon: 'chart' },
+  { id: 'personal', label: 'Private life', key: 'l', icon: 'yours' },
 ];
 
 /** The keys, as the list of them shows. */
@@ -128,8 +129,6 @@ function writeSave(state: RailGameState) {
   }
 }
 
-/** A phone-width screen, where the drawer covers the map and can be closed. */
-const narrow = () => typeof window !== 'undefined' && window.matchMedia?.('(max-width: 760px)').matches;
 
 const freshGame = () => newRailGame(SCENARIO_ID, Math.floor(Math.random() * 2 ** 32));
 
@@ -369,6 +368,12 @@ export function RailApp() {
     else select(s);
   };
 
+  /** What a number key, or its chip on the dock, opens. */
+  const goToKey = (t: KeyTarget) => {
+    if (t.kind === 'railroad' && network.railroads.has(t.id)) select({ kind: 'railroad', id: t.id });
+    else if (t.kind === 'view' && pickShareView(t.id)) setDrawer('railroads');
+  };
+
   // Keys for the drawers and the buttons used most. The clock keeps its own: space and 1 to 3.
   const keyed = useRef<(e: KeyboardEvent) => void>(() => {});
   keyed.current = (e) => {
@@ -397,8 +402,7 @@ export function RailApp() {
         if (selection?.kind === 'railroad') assignKey(digit, { kind: 'railroad', id: selection.id });
       } else {
         const t = hotkeysNow()[digit];
-        if (t?.kind === 'railroad' && network.railroads.has(t.id)) select({ kind: 'railroad', id: t.id });
-        else if (t?.kind === 'view' && pickShareView(t.id)) setDrawer('railroads');
+        if (t) goToKey(t);
       }
       e.preventDefault();
       return;
@@ -416,7 +420,7 @@ export function RailApp() {
     } else if (k === 't') {
       setTerrainColor((v) => !v);
     } else if (k === 'w' && selection) {
-      document.querySelector<HTMLButtonElement>('.float-bar button')?.click();
+      document.querySelector<HTMLButtonElement>('.float-window:not(.float-market) .float-bar button')?.click();
     } else {
       const d = DRAWERS.find((x) => x.key === k);
       if (!d) return;
@@ -457,15 +461,14 @@ export function RailApp() {
           {!game.finished && <p className="quiet small season">{isMania(game.scenarioId) ? 'Canals and coasters running' : navigationOpen(game) ? 'Lakes and canal open to boats' : 'Canal and Hudson closed by ice'}</p>}
         </div>
         <dl className="stats">
-          <div><dt>Cash</dt><dd>{formatDollars(game.cash)}</dd></div>
-          <div><dt>Miles you control</dt><dd>{myMiles.toLocaleString('en-US')}</dd></div>
-          <div><dt>Net worth</dt><dd className={worth < start ? 'down' : ''}>{formatDollars(worth)}</dd></div>
-          <div className="notoriety-stat" title={notorietyEffects(game)}>
-            <dt>Notoriety<Help topic="notoriety" /></dt>
+          <div data-tip={`Cash in hand ${formatDollars(game.cash)}`}><dt><Icon name="pay" /><span className="sr-only">Cash</span></dt><dd>{formatDollars(game.cash)}</dd></div>
+          <div data-tip={`Miles you control: ${myMiles.toLocaleString('en-US')}`}><dt><Icon name="route" /><span className="sr-only">Miles you control</span></dt><dd>{myMiles.toLocaleString('en-US')}</dd></div>
+          <div data-tip={`Net worth ${formatDollars(worth)} (start ${formatDollars(start)})`}><dt><Icon name="chart" /><span className="sr-only">Net worth</span></dt><dd className={worth < start ? 'down' : ''}>{formatDollars(worth)}</dd></div>
+          <div className="notoriety-stat" data-tip={`Notoriety ${Math.round(game.notoriety)} of 100. ${notorietyEffects(game)}`}>
+            <dt><Icon name="mask" /><span className="sr-only">Notoriety</span><Help topic="notoriety" /></dt>
             <dd className={game.notoriety >= 50 ? 'down' : ''}>{notorietyWord(game.notoriety)} <span className="small">{Math.round(game.notoriety)}</span></dd>
             <div className="progress notoriety-bar" role="img" aria-label={`Notoriety ${Math.round(game.notoriety)} out of 100`}><span style={{ width: `${game.notoriety}%` }} /></div>
           </div>
-          <div><dt>Business</dt><dd>{businessWord(game)}</dd></div>
         </dl>
         {game.finished ? (
           <div className="end-buttons">
@@ -478,19 +481,9 @@ export function RailApp() {
       </header>
       <Ticker key={game.scenarioId} game={game} network={network} day={clock.day} prefs={tickerPrefs} setPrefs={setTickerPrefs} onSelect={select} />
       <div className="tab-row">
-      <nav className="drawer-tabs" aria-label="Drawers">
-        {DRAWERS.map((d) => {
-          const n = bubble(d.id);
-          return (
-            <button key={d.id} className={drawer === d.id ? 'active' : ''} aria-pressed={drawer === d.id} aria-keyshortcuts={d.key} onClick={() => setDrawer(drawer === d.id && narrow() ? null : d.id)}>
-              {d.id === 'railroads' && isMania(game.scenarioId) ? 'Railways' : d.label}
-              {n > 0 && <span className="badge-count" aria-label={`${n} new`}>{n}</span>}
-            </button>
-          );
-        })}
-      </nav>
-      <button className="keys-open" aria-label="Keyboard shortcuts" data-tip="Keyboard shortcuts (?)" onClick={() => setKeys(true)}>Keys</button>
-      {!game.finished && <button className="report-open" onClick={() => { reportResume.current = clock.speed; clock.pause(); setReport(true); }} data-tip="Your own account and each road you run, over the last period">{REPORT_LABEL[reportEvery]} report</button>}
+        <Dock network={network} game={game} onTarget={goToKey} />
+        {!game.finished && <IconButton icon="ledger" className="report-open" label={`${REPORT_LABEL[reportEvery]} report`} tip={`${REPORT_LABEL[reportEvery]} report: your own account and each road you run (Q)`} onClick={() => { reportResume.current = clock.speed; clock.pause(); setReport(true); }} />}
+        <IconButton icon="keyboard" className="keys-open" label="Keyboard shortcuts" tip="Keyboard shortcuts (?)" onClick={() => setKeys(true)} />
       </div>
       {report && !setup && !ending && <ReportModal game={game} every={reportEvery} setEvery={setReportEvery} onClose={() => setReport(false)} onSelect={select}
         resumeSpeed={reportResume.current} onResume={() => { setReport(false); clock.play(reportResume.current as Speed); }}
@@ -545,6 +538,20 @@ export function RailApp() {
         className={`stage${drawer ? ' with-drawer' : ''}${drawer === 'railroads' ? ' wide-drawer' : ''}${cover && drawer === 'railroads' ? ' cover-drawer' : ''}`}
         style={{ '--drawer-w': `${drawerW}px`, '--wide-w': `${wideW}px` } as CSSProperties}
       >
+        <nav className="drawer-rail" aria-label="Drawers">
+          {DRAWERS.map((d) => {
+            const n = bubble(d.id);
+            const label = d.id === 'railroads' && isMania(game.scenarioId) ? 'Railways' : d.label;
+            return (
+              <button key={d.id} type="button" className={drawer === d.id ? 'active' : ''} aria-pressed={drawer === d.id} aria-keyshortcuts={d.key} aria-label={label}
+                data-tip={`${label} (${d.key.toUpperCase()})`} onClick={() => setDrawer(drawer === d.id ? null : d.id)}>
+                <Icon name={d.icon} size={20} />
+                <span className="rail-word" aria-hidden="true">{label}</span>
+                {n > 0 && <span className="badge-count" aria-label={`${n} new`}>{n}</span>}
+              </button>
+            );
+          })}
+        </nav>
 
         {drawer && (
           <aside className="drawer" aria-label={DRAWERS.find((d) => d.id === drawer)!.label}>

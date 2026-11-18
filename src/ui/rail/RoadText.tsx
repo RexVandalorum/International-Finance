@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { roadDrag } from './Dock';
 import type { Network } from '../../sim/rail/network';
 import type { Selection } from './selection';
 
@@ -63,7 +64,7 @@ export function RoadText({ text, network, onSelect }: { text: string; network: N
   let from = 0;
   found.forEach(([a, b, id], i) => {
     if (a > from) parts.push(text.slice(from, a));
-    parts.push(<button key={i} type="button" className="link road-link" onClick={(e) => { e.stopPropagation(); onSelect({ kind: 'railroad', id }); }}>{text.slice(a, b)}</button>);
+    parts.push(<button key={i} type="button" className="link road-link" {...roadDrag(id)} onClick={(e) => { e.stopPropagation(); onSelect({ kind: 'railroad', id }); }}>{text.slice(a, b)}</button>);
     from = b;
   });
   if (from < text.length) parts.push(text.slice(from));

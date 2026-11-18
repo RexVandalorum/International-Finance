@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { park, unpark } from './parked';
 
-// A window that floats over the map: dragged by its title bar, rolled up to
-// the bar alone, resized from its corner. It never changes the map's size.
+// A window that floats over the map: dragged by its title bar, sent to the
+// dock when minimised, resized from its corner. It never changes the map's size.
 
 const KEY = 'international-finance:rail:window';
 
@@ -65,6 +66,13 @@ export function FloatWindow({ title, onClose, children, wake = 0, storeKey, star
     woken.current = wake;
     setPlace((p) => (p.min ? { ...p, min: false } : p));
   }, [wake]);
+  // A minimised window waits on the dock, under its title, until it is called back.
+  const restore = useCallback(() => setPlace((p) => ({ ...p, min: false })), []);
+  useEffect(() => {
+    if (place.min) park({ key, title, restore });
+    else unpark(key);
+  }, [place.min, title, key, restore]);
+  useEffect(() => () => unpark(key), [key]);
   useEffect(() => {
     try {
       localStorage.setItem(key, JSON.stringify(place));
@@ -89,10 +97,10 @@ export function FloatWindow({ title, onClose, children, wake = 0, storeKey, star
   };
 
   return (
-    <aside ref={box} className={`float-window${storeKey ? ` float-${storeKey}` : ''}${place.min ? ' minimized' : ''}`} aria-label={title} style={{ ...(place.x < 0 ? { right: 12 } : { left: place.x }), top: place.y, maxHeight: `calc(100% - ${place.y + 8}px)` }}>
+    <aside ref={box} className={`float-window${storeKey ? ` float-${storeKey}` : ''}${place.min ? ' parked' : ''}`} hidden={place.min} aria-label={title} style={{ ...(place.x < 0 ? { right: 12 } : { left: place.x }), top: place.y, maxHeight: `calc(100% - ${place.y + 8}px)` }}>
       <div className="float-bar" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDoubleClick={() => setPlace((p) => ({ ...p, min: !p.min }))}>
         <span className="float-title">{title}</span>
-        <button type="button" aria-label={place.min ? 'Restore the window' : 'Minimize the window'} data-tip={place.min ? 'Restore' : 'Minimize'} onClick={() => setPlace((p) => ({ ...p, min: !p.min }))}>{place.min ? '▢' : '–'}</button>
+        <button type="button" aria-label={place.min ? 'Restore the window' : 'Send the window to the dock'} data-tip={place.min ? 'Restore' : 'Send to the dock (W)'} onClick={() => setPlace((p) => ({ ...p, min: !p.min }))}>{place.min ? '▢' : '–'}</button>
         <button type="button" aria-label="Close the window" data-tip="Close" onClick={onClose}>×</button>
       </div>
       {!place.min && <div className="float-body">{children}</div>}
