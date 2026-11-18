@@ -1,3 +1,4 @@
+import { possessionsValue } from './personal';
 import { describe, expect, it } from 'vitest';
 import {
   BACKGROUND_IDS, BACKGROUNDS, backersDue, backgroundMonth, buyOutProblem, CLERK_CREDIT, CLERK_DEBT, MISSED_LIMIT, PROFITEER_FLOOR, PROFITEER_START, RECALL, SCANDAL, TRUST_INCOME,
@@ -18,7 +19,7 @@ describe('backgrounds', () => {
       const b = BACKGROUNDS[id];
       expect(g.player!.background).toBe(id);
       expect(g.cash).toBe(b.cash);
-      expect(railNetWorth(g)).toBeCloseTo(b.cash - (b.backed ?? 0) - (id === 'clerk' ? CLERK_DEBT : 0), 6);
+      expect(railNetWorth(g)).toBeCloseTo(b.cash + possessionsValue(g) - (b.backed ?? 0) - (id === 'clerk' ? CLERK_DEBT : 0), 6);
       expect(g.worthHistory[0]).toBeCloseTo(railNetWorth(g), 6);
       expect(g.news[0]!.text).toContain(b.label.toLowerCase());
     }

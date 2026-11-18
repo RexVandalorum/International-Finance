@@ -16,10 +16,12 @@ export function EndGame({ network, game, onPlayOn, onNew, onClose }: { network: 
     <div className="modal-back" role="presentation" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal end-game" role="dialog" aria-modal="true" aria-labelledby="end-title">
         <button className="close" aria-label="Close" onClick={onClose}>×</button>
-        <p className="label">{game.shot ? 'An obituary' : game.fled ? `A flight abroad, ${game.year}` : `The scenario ends, December ${game.year}`}</p>
+        <p className="label">{game.ruined ? `A bankruptcy, ${game.year}` : game.shot ? 'An obituary' : game.fled ? `A flight abroad, ${game.year}` : `The scenario ends, December ${game.year}`}</p>
         <h2 id="end-title">{verdict(game)}</h2>
         <p>
-          {game.fled
+          {game.ruined
+            ? `${name} is declared a bankrupt. Overdrawn, with nothing left to sell and no banker who would lend, the career ends in the debtors' court.`
+            : game.fled
             ? `${name} has fled the country, out of reach of the courts. The fortune taken abroad comes to ${formatDollars(table.find((s) => s.player)!.worth)}, ${ORDINAL[rank - 1] ?? `number ${rank}`} of ${table.length} among the railroad barons.`
             : game.shot
             ? `${name} is dead. The estate is valued at ${formatDollars(table.find((s) => s.player)!.worth)}, ${ORDINAL[rank - 1] ?? `number ${rank}`} among the barons of the day.`
@@ -49,11 +51,11 @@ export function EndGame({ network, game, onPlayOn, onNew, onClose }: { network: 
           </tbody>
         </table>
         <div className="modal-actions">
-          {!game.shot && !game.fled && <button className="primary" onClick={onPlayOn}>Play on</button>}
+          {!game.shot && !game.fled && !game.ruined && <button className="primary" onClick={onPlayOn}>Play on</button>}
           <button className="secondary" onClick={onNew}>Start a new game</button>
           <button className="link" onClick={onClose}>Look over the board</button>
         </div>
-        {!game.shot && !game.fled && <p className="quiet small">Playing on keeps the same game going past the end of the scenario. History has run out by then, so events are of your own making.</p>}
+        {!game.shot && !game.fled && !game.ruined && <p className="quiet small">Playing on keeps the same game going past the end of the scenario. History has run out by then, so events are of your own making.</p>}
       </div>
     </div>
   );

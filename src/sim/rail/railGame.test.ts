@@ -1,3 +1,4 @@
+import { homeOf, possessionsValue } from './personal';
 import { describe, expect, it } from 'vitest';
 import { buildNetwork } from './network';
 import { haulTaper, operateMonth } from './operations';
@@ -77,7 +78,9 @@ describe('railroad game', () => {
     }
     // The Central earns more than the struggling Erie per share.
     expect(earningsPerShare(g.companies['ny-central']!)).toBeGreaterThan(earningsPerShare(g.companies['erie']!));
-    expect(railNetWorth(g)).toBe(1_000_000);
+    // The cash, and the house a man of a million keeps.
+    expect(railNetWorth(g)).toBe(1_000_000 + possessionsValue(g));
+    expect(homeOf(g.personal!)).toBe('townhouse');
   });
 
   it('is deterministic for a seed', () => {

@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { isMania } from '../../sim/rail/era';
-import { Help } from './Icons';
+import { Help, Icon, type IconName } from './Icons';
 import { collateral, LOAN_CALL, LOAN_STEP, loanLimit, loanProblem, loanRate, loanRoom, personalLoan } from '../../sim/rail/loans';
 import {
-  flightTerms, CHARITY, charityProblem, ITEM_IDS, ITEMS, itemProblem, MATCHES, marryProblem, suitChance, suitWorth, MOVE_COST, possessionsValue, standingTarget, upkeep, standingBenefits, type Match,
+  type ItemId, HOMES, homeCost, homeOf, isHome, flightTerms, CHARITY, charityProblem, ITEM_IDS, ITEMS, itemProblem, MATCHES, marryProblem, suitChance, suitWorth, MOVE_COST, possessionsValue, standingTarget, upkeep, standingBenefits, type Match,
 } from '../../sim/rail/personal';
 import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
@@ -13,7 +13,7 @@ import { Portrait } from './Portrait';
 import { DEFAULT_PORTRAIT } from '../../sim/rail/player';
 import { backersDue, backgroundOf, buyOutProblem, MISSED_LIMIT } from '../../sim/rail/backgrounds';
 
-function standingWord(s: number): string {
+export function standingWord(s: number): string {
   if (s >= 70) return 'At the top of society';
   if (s >= 45) return 'Received everywhere';
   if (s >= 25) return 'Respectable';
@@ -24,7 +24,31 @@ function standingWord(s: number): string {
 /** You, your family, your houses and your amusements. */
 const suitWord = (p: number) => (p >= 0.8 ? 'Her family would be glad of you.' : p >= 0.6 ? 'Her family is likely to accept.' : p >= 0.4 ? 'It could go either way.' : p >= 0.2 ? 'Her family is likely to refuse you.' : 'Her family would not hear of it.');
 
+type PersonalTab = 'society' | 'banker' | 'spending';
+const PERSONAL_TABS: { id: PersonalTab; label: string; icon: IconName; tip: string }[] = [
+  { id: 'society', label: 'Society', icon: 'tophat', tip: 'You, your standing, your family and your home' },
+  { id: 'banker', label: 'Banker', icon: 'bank', tip: 'Borrow on your own note against what you own' },
+  { id: 'spending', label: 'Spending', icon: 'house', tip: 'Houses, amusements and good works' },
+];
+const TAB_KEY = 'international-finance:rail:personal-tab';
+
 export function PersonalPanel({ network, game, act }: { network: Network; game: RailGameState; act: (a: RailAction) => void }) {
+  const [tab, setTabState] = useState<PersonalTab>(() => {
+    try {
+      const t = localStorage.getItem(TAB_KEY);
+      return t === 'banker' || t === 'spending' ? t : 'society';
+    } catch {
+      return 'society';
+    }
+  });
+  const setTab = (t: PersonalTab) => {
+    setTabState(t);
+    try {
+      localStorage.setItem(TAB_KEY, t);
+    } catch {
+      // Lasts for this visit.
+    }
+  };
   const me = game.player;
   const p = game.personal;
   if (!me || !p) return <section className="panel"><p className="quiet">This game was started before private lives were kept. Start a new game from the Game menu to have one.</p></section>;
@@ -35,6 +59,16 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
   const worth = suitWorth(game);
   return (
     <>
+      <nav className="detail-tabs personal-tabs" role="tablist" aria-label="Private life">
+        {PERSONAL_TABS.map((t) => (
+          <button key={t.id} role="tab" aria-selected={tab === t.id} aria-label={t.label} data-tip={t.tip} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
+            <Icon name={t.icon} /><span>{t.label}</span>
+          </button>
+        ))}
+      </nav>
+      {tab === 'banker' && <LoanDesk game={game} act={act} />}
+      {tab === 'spending' && <SpendingDesk game={game} act={act} home={homeCity?.name ?? ''} />}
+      {tab === 'society' && <>
       <section className="panel personal">
         <div className="me">
           <Portrait p={me.portrait ?? DEFAULT_PORTRAIT} size={84} label={me.name} />
@@ -62,7 +96,6 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
       </section>
 
       <BackgroundDesk game={game} act={act} />
-      <LoanDesk game={game} act={act} />
 
       <section className="panel">
         <h2>Family<Help topic="family" /></h2>
@@ -98,35 +131,72 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
         <p className="quiet small">Moving costs {formatDollars(MOVE_COST)}.</p>
       </section>
 
-      <section className="panel">
-        <h2>Spending Your Own Money<Help topic="spending" /></h2>
-        <p className="small">Upkeep {formatDollars(upkeep(game))} a month. What you own would fetch about {formatDollars(possessionsValue(game))}, and counts in your net worth.</p>
-        <ul className="plain items">
-          {ITEM_IDS.map((id) => {
-            const it = ITEMS[id];
-            const owned = !!p.owned[id];
-            const problem = itemProblem(game, id);
-            const gift = it.resale === 0 && !it.upkeep;
-            return (
-              <li key={id} className="item-row">
-                <span>
-                  <strong>{id === 'mansion' ? `A mansion in ${homeCity?.name}` : it.label}</strong>{' '}
-                  <span className="small quiet">{it.blurb} {formatDollars(it.cost)}{it.upkeep ? `, ${formatDollars(it.upkeep)} a month` : ''}; standing +{it.standing}{it.absolves ? `, notoriety -${it.absolves}` : ''}.</span>
-                </span>
-                {owned
-                  ? (it.resale > 0 ? <button className="link small" onClick={() => act({ type: 'sellItem', item: id })}>Sell ({formatDollars(it.cost * it.resale)})</button> : <span className="small quiet">{gift ? 'Given' : 'Yours'}</span>)
-                  : <button className="link small" disabled={!!problem} title={problem ?? undefined} onClick={() => act({ type: 'buyItem', item: id })}>{gift ? 'Give' : 'Buy'}</button>}
-              </li>
-            );
-          })}
-          <li className="item-row">
-            <span><strong>Give to charity</strong> <span className="small quiet">Hospitals, orphanages and the Y.M.C.A. {formatDollars(CHARITY.cost)}, once a year; standing +{CHARITY.standing}, notoriety -{CHARITY.absolves}.</span></span>
-            <button className="link small" disabled={!!charityProblem(game)} title={charityProblem(game) ?? undefined} onClick={() => act({ type: 'charity' })}>Give</button>
-          </li>
-        </ul>
-      </section>
       <FleeDesk game={game} act={act} />
+      </>}
     </>
+  );
+}
+
+const ITEM_ICON: Record<ItemId, IconName> = {
+  rooms: 'window', townhouse: 'house', mansion: 'estate', newport: 'sun', yacht: 'boat', railcar: 'railcar', art: 'picture', opera: 'mask', trotters: 'horse', church: 'church', university: 'university',
+};
+
+/** Houses, amusements and good works, as cards: the story of each in its tooltip. */
+function SpendingDesk({ game, act, home }: { game: RailGameState; act: (a: RailAction) => void; home: string }) {
+  const p = game.personal!;
+  return (
+    <section className="panel">
+      <h2>Spending Your Own Money<Help topic="spending" /></h2>
+      <p className="small">Upkeep {formatDollars(upkeep(game))} a month. What you own would fetch about {formatDollars(possessionsValue(game))}, and counts in your net worth.</p>
+      <h3>Where You Live</h3>
+      <ul className="plain item-cards homes" role="radiogroup" aria-label="Where you live">
+        {HOMES.map((id) => {
+          const it = ITEMS[id];
+          const here = homeOf(p) === id;
+          const problem = here ? null : itemProblem(game, id);
+          const cost = homeCost(game, id);
+          const label = id === 'mansion' && home ? `${it.label} in ${home}` : it.label;
+          return (
+            <li key={id} className={`item-card${here ? ' owned' : ''}`} data-tip={`${it.blurb} Upkeep ${formatDollars(it.upkeep)} a month.`}>
+              <Icon name={ITEM_ICON[id]} size={22} />
+              <strong>{label}</strong>
+              <span className="small quiet">{it.cost ? formatDollars(it.cost) : 'Rented'} · {formatDollars(it.upkeep)} a month · standing +{it.standing}</span>
+              {here
+                ? <span className="small"><strong>You live here</strong></span>
+                : <button role="radio" aria-checked={false} className="secondary small" disabled={!!problem} data-tip={problem ?? (cost >= 0 ? `Costs ${formatDollars(cost)} after your present home is sold` : `Your present home sells for ${formatDollars(-cost)} more than this costs`)} onClick={() => act({ type: 'buyItem', item: id })}>
+                    {cost > 0 ? `Move here, ${formatDollars(cost)}` : cost < 0 ? `Move here, +${formatDollars(-cost)}` : 'Move here'}
+                  </button>}
+            </li>
+          );
+        })}
+      </ul>
+      <h3>Possessions and Good Works</h3>
+      <ul className="plain item-cards">
+        {ITEM_IDS.filter((id) => !isHome(id)).map((id) => {
+          const it = ITEMS[id];
+          const owned = !!p.owned[id];
+          const problem = itemProblem(game, id);
+          const gift = it.resale === 0 && !it.upkeep;
+          const label = id === 'mansion' && home ? `${it.label} in ${home}` : it.label;
+          return (
+            <li key={id} className={`item-card${owned ? ' owned' : ''}`} data-tip={`${it.blurb}${it.upkeep ? ` Upkeep ${formatDollars(it.upkeep)} a month.` : ''}${it.absolves ? ` Notoriety -${it.absolves}.` : ''}`}>
+              <Icon name={ITEM_ICON[id]} size={22} />
+              <strong>{label}</strong>
+              <span className="small quiet">{formatDollars(it.cost)} · standing +{it.standing}</span>
+              {owned
+                ? (it.resale > 0 ? <button className="link small" onClick={() => act({ type: 'sellItem', item: id })}>Sell ({formatDollars(it.cost * it.resale)})</button> : <span className="small quiet">{gift ? 'Given' : 'Yours'}</span>)
+                : <button className="secondary small" disabled={!!problem} data-tip={problem ?? undefined} onClick={() => act({ type: 'buyItem', item: id })}>{gift ? 'Give' : 'Buy'}</button>}
+            </li>
+          );
+        })}
+        <li className="item-card" data-tip={`Hospitals, orphanages and the Y.M.C.A. Once a year; notoriety -${CHARITY.absolves}.`}>
+          <Icon name="heart" size={22} />
+          <strong>Give to charity</strong>
+          <span className="small quiet">{formatDollars(CHARITY.cost)} · standing +{CHARITY.standing}</span>
+          <button className="secondary small" disabled={!!charityProblem(game)} data-tip={charityProblem(game) ?? undefined} onClick={() => act({ type: 'charity' })}>Give</button>
+        </li>
+      </ul>
+    </section>
   );
 }
 
@@ -187,7 +257,7 @@ function BackgroundDesk({ game, act }: { game: RailGameState; act: (a: RailActio
   );
 }
 
-function LoanDesk({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
+export function LoanDesk({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
   const loan = personalLoan(game);
   const room = loanRoom(game);
   const limit = loanLimit(game);

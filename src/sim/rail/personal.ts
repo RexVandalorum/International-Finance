@@ -10,7 +10,7 @@ import { isMania, onEra, refill } from './era';
 // standing in society, which bankers, shareholders and legislators notice.
 // A good marriage brings money or connections; children follow.
 
-export type ItemId = 'mansion' | 'newport' | 'yacht' | 'railcar' | 'art' | 'opera' | 'trotters' | 'church' | 'university';
+export type ItemId = 'rooms' | 'townhouse' | 'mansion' | 'newport' | 'yacht' | 'railcar' | 'art' | 'opera' | 'trotters' | 'church' | 'university';
 
 export interface Item {
   label: string;
@@ -27,6 +27,8 @@ export interface Item {
 }
 
 export const ITEMS: Record<ItemId, Item> = {
+  rooms: { label: 'Rooms at the Fifth Avenue Hotel', blurb: 'A suite with a parlour, the hotel\'s table and its servants. Respectable, and nobody calls on you there.', cost: 0, upkeep: 300, standing: 0, resale: 0 },
+  townhouse: { label: 'A brownstone house', blurb: 'Four storeys on a good side street, a cook, a maid and a coachman. A man of business lives so.', cost: 60_000, upkeep: 800, standing: 8, resale: 0.7 },
   mansion: { label: 'A mansion', blurb: 'Brownstone and marble on the best street in town, with a ballroom for two hundred.', cost: 400_000, upkeep: 3_000, standing: 20, resale: 0.6 },
   newport: { label: 'A summer cottage at Newport', blurb: 'Forty rooms on the cliffs. Society spends July and August there, and so must you.', cost: 250_000, upkeep: 2_000, standing: 15, resale: 0.6 },
   yacht: { label: 'A steam yacht', blurb: 'Teak decks and a crew of twenty, for the races and for entertaining senators.', cost: 150_000, upkeep: 1_500, standing: 10, resale: 0.5 },
@@ -40,8 +42,44 @@ export const ITEMS: Record<ItemId, Item> = {
 
 export const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
 
+/** Where you live: you always have exactly one, from rooms at a hotel to a mansion. */
+export const HOMES: ItemId[] = ['rooms', 'townhouse', 'mansion'];
+export const isHome = (id: ItemId) => HOMES.includes(id);
+
+/** The home you live in. A game from before homes were kept has its rooms at the hotel. */
+export function homeOf(p: Pick<Personal, 'owned'>): ItemId {
+  return HOMES.find((h) => p.owned[h]) ?? 'rooms';
+}
+
+/** The home a new player can afford to keep: a mansion for a great fortune, a house for a comfortable one, rooms otherwise. */
+export function startingHome(cash: number): ItemId {
+  if (cash >= ITEMS.mansion.cost * 5) return 'mansion';
+  if (cash >= ITEMS.townhouse.cost * 2.5) return 'townhouse';
+  return 'rooms';
+}
+
+/** What you own, with the rooms you live in when a game from before homes were kept has none. */
+export function livingIn(p: Pick<Personal, 'owned'>): ItemId[] {
+  const ids = Object.keys(p.owned) as ItemId[];
+  return HOMES.some((h) => p.owned[h]) ? ids : ['rooms', ...ids];
+}
+
+/** See that you live somewhere. Mutates the personal record. */
+export function ensureHome(p: Pick<Personal, 'owned'>): void {
+  if (!HOMES.some((h) => p.owned[h])) p.owned.rooms = true;
+}
+
+/** What moving to another home costs: its price, less what your present one fetches. */
+export function homeCost(state: RailGameState, id: ItemId): number {
+  const p = state.personal;
+  const now = p ? homeOf(p) : 'rooms';
+  return ITEMS[id].cost - ITEMS[now].cost * ITEMS[now].resale;
+}
+
 /** What a man of means bought in the London of the forties. The same nine things, as an Englishman had them. */
 const BRITISH_ITEMS: Record<ItemId, Item> = {
+  rooms: { label: 'Chambers in the Albany', blurb: 'A set of rooms off Piccadilly, with a man to look after you. Respectable, and nobody calls on you there.', cost: 0, upkeep: 75, standing: 0, resale: 0 },
+  townhouse: { label: 'A house in Bloomsbury', blurb: 'A tall house on a good square, a cook, a maid and a man. A man of business lives so.', cost: 15_000, upkeep: 200, standing: 8, resale: 0.7 },
   mansion: { label: 'A house in Belgravia', blurb: 'Stucco and marble, with a ballroom for two hundred, where the Season can see you.', cost: 100_000, upkeep: 750, standing: 20, resale: 0.6 },
   newport: { label: 'A country estate', blurb: 'A great house and five thousand acres. Society goes to the country in August, and a gentleman has land.', cost: 120_000, upkeep: 600, standing: 18, resale: 0.7 },
   yacht: { label: 'A yacht at Cowes', blurb: 'A schooner of two hundred tons, and the Royal Yacht Squadron to sail her with, if they will have you.', cost: 30_000, upkeep: 400, standing: 10, resale: 0.5 },
@@ -116,6 +154,10 @@ export interface Personal {
 export function itemProblem(state: RailGameState, id: ItemId): string | null {
   const p = state.personal;
   if (!p) return 'Not in this game.';
+  if (isHome(id)) {
+    if (homeOf(p) === id) return 'You live there now.';
+    return state.cash < homeCost(state, id) ? 'You do not have the cash.' : null;
+  }
   if (p.owned[id]) return id === 'church' || id === 'university' ? 'Already given.' : 'You already own one.';
   if (state.cash < ITEMS[id].cost) return 'You do not have the cash.';
   return null;
@@ -125,11 +167,19 @@ export function itemProblem(state: RailGameState, id: ItemId): string | null {
 export function buyItem(state: RailGameState, id: ItemId, cityName: string): void {
   const item = ITEMS[id];
   const p = state.personal!;
-  state.cash -= item.cost;
+  if (isHome(id)) {
+    // Moving house: the old home is sold, or the hotel given notice.
+    const old = homeOf(p);
+    state.cash -= homeCost(state, id);
+    delete p.owned[old];
+    p.standing = Math.max(0, p.standing - ITEMS[old].standing / 2);
+  } else state.cash -= item.cost;
   p.owned[id] = true;
   p.standing = Math.min(100, p.standing + item.standing / 2);
   if (item.absolves) state.notoriety = Math.max(0, state.notoriety - item.absolves);
   const text: Record<ItemId, string> = {
+    rooms: `You give up your house and take rooms at the best hotel in ${cityName}.`,
+    townhouse: `You take a brownstone house in ${cityName}, with a cook, a maid and a coachman.`,
     mansion: `You build a mansion in ${cityName}. The housewarming ball is the talk of the season.`,
     newport: 'You buy a cottage at Newport. The old families leave their cards.',
     yacht: 'Your steam yacht is launched to a salute of guns.',
@@ -148,6 +198,8 @@ export function sellItem(state: RailGameState, id: ItemId): void {
   const p = state.personal;
   if (!p?.owned[id] || ITEMS[id].resale <= 0) return;
   delete p.owned[id];
+  // A house sold leaves you in rooms at the hotel.
+  ensureHome(p);
   state.cash += ITEMS[id].cost * ITEMS[id].resale;
   p.standing = Math.max(0, p.standing - ITEMS[id].standing / 2);
 }
@@ -234,7 +286,17 @@ export function standingTarget(state: RailGameState): number {
 export function upkeep(state: RailGameState): number {
   const p = state.personal;
   if (!p) return 0;
-  return ((Object.keys(p.owned) as ItemId[]).reduce((s, id) => s + ITEMS[id].upkeep, 0) + showmanCost(state)) * householdBackground(state);
+  return (livingIn(p).reduce((s, id) => s + ITEMS[id].upkeep, 0) + showmanCost(state)) * householdBackground(state);
+}
+
+/** The household's month, line by line: the upkeep of each thing you own, and a showman's evenings out. */
+export function householdLines(state: RailGameState): { label: string; monthly: number }[] {
+  const p = state.personal;
+  if (!p) return [];
+  const k = householdBackground(state);
+  const lines = livingIn(p).filter((id) => ITEMS[id].upkeep > 0).map((id) => ({ label: ITEMS[id].label, monthly: ITEMS[id].upkeep * k }));
+  if (showmanCost(state) > 0) lines.push({ label: isMania(state.scenarioId) ? 'Champagne, the opera and the theatre' : 'Champagne, the opera and the theatre', monthly: showmanCost(state) * k });
+  return lines;
 }
 
 /** What your houses, yacht and pictures would fetch. */
@@ -248,6 +310,7 @@ export function possessionsValue(state: RailGameState): number {
 export function personalMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
   const p = state.personal;
   if (!p) return;
+  ensureHome(p);
   const bill = upkeep(state);
   // Bills you have not the cash for wait on your choice of what to sell.
   if (!state.shortfall) state.cash -= bill;

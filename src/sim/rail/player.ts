@@ -1,3 +1,4 @@
+import { startingHome } from './personal';
 import type { Difficulty } from './difficulty';
 import { PLAYER } from './control';
 import { worldOf, type RailGameState } from './railGame';
@@ -140,11 +141,13 @@ export function applyPlayer(state: RailGameState, barons: Baron[], opts: NewGame
     state.baronCash[b.id] = 0;
     state.player = { name: b.name, born: b.born, baron: b.id, traits: BARON_TRAITS[b.id] ?? [], portrait: BARON_PORTRAITS[b.id] ?? DEFAULT_PORTRAIT };
     const fam = BARON_FAMILIES[b.id];
-    state.personal = { home: BARON_HOMES[b.id] ?? biggestCity(state), standing: 30, base: 25, owned: {}, children: fam?.children ?? [], ...(fam?.spouse ? { spouse: { name: fam.spouse, match: 'love' as const } } : {}) };
+    state.personal = { home: BARON_HOMES[b.id] ?? biggestCity(state), standing: 30, base: 25, owned: { [startingHome(state.cash)]: true }, children: fam?.children ?? [], ...(fam?.spouse ? { spouse: { name: fam.spouse, match: 'love' as const } } : {}) };
     return;
   }
   const traits = [...new Set(opts.traits ?? [])].filter((t) => TRAIT_IDS.includes(t)).slice(0, MAX_TRAITS);
   state.player = { name: opts.name?.trim().slice(0, 40) || 'You', born: opts.born ?? 1830, traits, portrait: opts.portrait ?? DEFAULT_PORTRAIT };
   state.personal = { home: opts.home && worldOf(state).network.cities.has(opts.home) ? opts.home : biggestCity(state), standing: 0, owned: {}, children: [] };
   if (opts.background && BACKGROUND_IDS.includes(opts.background)) applyBackground(state, opts.background);
+  // A home you can keep up on what you start with.
+  state.personal.owned = { [startingHome(state.cash)]: true };
 }

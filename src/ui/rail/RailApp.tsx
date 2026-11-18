@@ -33,6 +33,8 @@ import { PressPanel } from './PressPanel';
 import { assignKey, DIGITS, hotkeysNow, useHotkeys, type KeyTarget } from './hotkeys';
 import { pickShareView, shareViewName } from './shareColumns';
 import { ShortfallModal } from './ShortfallModal';
+import { BankerNotice } from './BankerNotice';
+import { overdrawn } from '../../sim/rail/shortfall';
 import { WorksAskModal } from './WorksAsk';
 import { MeetingModal } from './MeetingModal';
 import { useMeetingCalls } from './meetingCalls';
@@ -43,6 +45,8 @@ import { Biographies, GameMenu } from './GameMenu';
 import { TitleScreen } from './TitleScreen';
 import { ExchangePanel } from './ExchangePanel';
 import { AgentsPanel } from './AgentsPanel';
+import { standingWord } from './PersonalPanel';
+import { standingTarget } from '../../sim/rail/personal';
 import { BrokerPanel } from './BrokerPanel';
 import { StandingOrders } from './Orders';
 import { EndGame } from './EndGame';
@@ -70,10 +74,10 @@ interface RoadWin {
 
 const DRAWERS: { id: Drawer; label: string; key: string; icon: IconName }[] = [
   { id: 'gazette', label: 'Gazette', key: 'g', icon: 'newspaper' },
-  { id: 'railroads', label: 'Railroads', key: 'r', icon: 'stock' },
+  { id: 'markets', label: 'Markets', key: 'm', icon: 'chart' },
+  { id: 'railroads', label: 'Railroads', key: 'r', icon: 'engine' },
   { id: 'construction', label: 'Construction', key: 'c', icon: 'build' },
   { id: 'politics', label: 'Politics', key: 'p', icon: 'lobby' },
-  { id: 'markets', label: 'Markets', key: 'm', icon: 'chart' },
   { id: 'agents', label: 'Agents', key: 'a', icon: 'agents' },
   { id: 'personal', label: 'Private life', key: 'l', icon: 'yours' },
 ];
@@ -308,6 +312,11 @@ export function RailApp() {
   useEffect(() => {
     if (meeting) clock.pause();
   }, [meeting]);
+  // Overdrawn: the clock stops until your banker is satisfied.
+  const owing = overdrawn(game);
+  useEffect(() => {
+    if (owing) clock.pause();
+  }, [owing]);
   const myMiles = controlledBy(game, PLAYER).reduce((s, id) => s + routeMiles(network.railroads.get(id)!), 0);
   const start = game.worthHistory[0] ?? scenario.startingCash;
   const bubble = (d: Drawer) => (drawer !== d && seen[d] !== turn ? alertCount(arrived(game.news, clock.day), d, alertPrefs) : 0);
@@ -448,7 +457,7 @@ export function RailApp() {
       return;
     }
     // A dialog that wants an answer takes no other keys.
-    if (setup || ending || meeting || staffing || keys || workAsk || (game.shortfall && billsLater !== turn)) return;
+    if (setup || ending || meeting || staffing || keys || workAsk || overdrawn(game) || (game.shortfall && billsLater !== turn)) return;
     const digit = /^Digit\d$/.test(e.code) ? e.code.slice(5) : '';
     if (digit && !report) {
       if (e.shiftKey) {
@@ -518,9 +527,16 @@ export function RailApp() {
           <div data-tip={`Cash in hand ${formatDollars(game.cash)}`}><dt><Icon name="pay" /><span className="sr-only">Cash</span></dt><dd>{formatDollars(game.cash)}</dd></div>
           <div data-tip={`Miles you control: ${myMiles.toLocaleString('en-US')}`}><dt><Icon name="route" /><span className="sr-only">Miles you control</span></dt><dd>{myMiles.toLocaleString('en-US')}</dd></div>
           <div data-tip={`Net worth ${formatDollars(worth)} (start ${formatDollars(start)})`}><dt><Icon name="chart" /><span className="sr-only">Net worth</span></dt><dd className={worth < start ? 'down' : ''}>{formatDollars(worth)}</dd></div>
-          <div className="notoriety-stat" data-tip={`Notoriety ${Math.round(game.notoriety)} of 100. ${notorietyEffects(game)}`}>
-            <dt><Icon name="mask" /><span className="sr-only">Notoriety</span><Help topic="notoriety" /></dt>
-            <dd className={game.notoriety >= 50 ? 'down' : ''}>{notorietyWord(game.notoriety)} <span className="small">{Math.round(game.notoriety)}</span></dd>
+          {game.personal && (
+            <div className="notoriety-stat society-stat" data-tip={`Society: ${standingWord(game.personal.standing)}, standing ${Math.round(game.personal.standing)} of 100, heading for ${Math.round(standingTarget(game))}. Houses, amusements, a family and good works raise it; a bad name pulls it down.`}>
+              <dt><Icon name="tophat" /><span className="sr-only">Society standing</span></dt>
+              <dd>{standingWord(game.personal.standing)}</dd>
+              <div className="progress notoriety-bar society-bar" role="img" aria-label={`Standing ${Math.round(game.personal.standing)} out of 100`}><span style={{ width: `${game.personal.standing}%` }} /></div>
+            </div>
+          )}
+          <div className="notoriety-stat" data-tip={`Notoriety: ${notorietyEffects(game)}`}>
+            <dt><Icon name="mask" /><span className="sr-only">Notoriety</span></dt>
+            <dd className={game.notoriety >= 50 ? 'down' : ''}>{notorietyWord(game.notoriety)}<Help topic="notoriety" /></dd>
             <div className="progress notoriety-bar" role="img" aria-label={`Notoriety ${Math.round(game.notoriety)} out of 100`}><span style={{ width: `${game.notoriety}%` }} /></div>
           </div>
         </dl>
@@ -577,6 +593,7 @@ export function RailApp() {
       {meeting && !setup && !ending && (
         <MeetingModal key={meeting} network={network} game={game} railroad={meeting} act={act} onSelect={select} waiting={meetings.filter((id) => id !== meeting && boardOpen(game, id)).length} onDone={() => setMeetings((q) => q.filter((id) => id !== meeting))} />
       )}
+      {overdrawn(game) && !setup && !ending && <BankerNotice network={network} game={game} act={act} />}
       {game.shortfall && billsLater !== turn && !report && !meeting && !staffing && !setup && !ending && (
         <ShortfallModal network={network} game={game} act={act} onLater={() => setBillsLater(turn)} />
       )}

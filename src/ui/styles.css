@@ -1625,3 +1625,14 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .agent-dot.on { background: var(--accent); border-color: var(--accent); }
 .mine-only { display: flex; align-items: center; gap: 6px; margin: 2px 0 10px; padding: 0 2px; }
 .stock-list .short-buttons, .share-panel .short-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Private life: purchases as cards, the story of each in its tooltip. */
+.item-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.item-card { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 8px; border: 1px solid var(--rule); border-radius: 3px; background: var(--paper); }
+.item-card.owned { border-color: var(--ink); background: var(--paper-deep); }
+.item-card strong { font-size: 0.86rem; line-height: 1.2; }
+.item-card button { margin-top: auto; }
+.personal-tabs button, .report-tabs button { display: inline-flex; align-items: center; gap: 5px; }
+.society-bar span { background: var(--up); }
+.banker-notice .label { display: inline-flex; align-items: center; gap: 5px; }
+.banker-loan { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0; }

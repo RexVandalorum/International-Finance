@@ -3,7 +3,10 @@ import { callRate, holdingsValue } from './margin';
 import { loanRate } from './loans';
 import { assetIncome, exchangeOf, exchangeWorth, instrument } from './exchange';
 import { routeMiles } from './network';
-import { possessionsValue, upkeep } from './personal';
+import { householdLines, possessionsValue, upkeep } from './personal';
+import { agentName, agentSalary, DETECTIVES, PRESS_MEN } from './agents';
+import { GUARDS_MONTHLY } from './legal';
+import { hired, lobbyCost } from './lobbyist';
 import { railNetWorth, worldOf, type RailGameState, type RailNews } from './railGame';
 import { WORKS } from './works';
 
@@ -73,6 +76,8 @@ export interface Report {
   worth: number;
   worthBefore: number;
   household: number;
+  /** Where the household's money goes, and what else you pay from your own pocket each month. */
+  spending: { label: string; monthly: number; household: boolean }[];
   dividends: number;
   diary: { year: number; month: number; day?: number; text: string }[];
   /** The period's biggest news from the Gazette, about you and about the country, newest first. */
@@ -194,6 +199,14 @@ export function buildReport(state: RailGameState, months: number): Report {
     cash: state.cash, shares: holdingsValue(state), possessions: possessionsValue(state), marginLoan: state.marginLoan ?? 0, personalLoan: state.personalLoan ?? 0, backers: state.backers?.capital ?? 0,
     worth: railNetWorth(state), worthBefore: state.worthHistory.at(-1 - n) ?? state.worthHistory[0] ?? railNetWorth(state),
     household: upkeep(state) * n,
+    spending: [
+      ...householdLines(state).map((l) => ({ ...l, household: true })),
+      ...(hired(state) ? [{ label: `Your lobbyist, ${hired(state)!.name}`, monthly: lobbyCost(state), household: false }] : []),
+      ...(state.agents?.press ? [{ label: agentName(state, PRESS_MEN[state.agents.press]), monthly: agentSalary(state, PRESS_MEN[state.agents.press]), household: false }] : []),
+      ...(state.agents?.detective ? [{ label: agentName(state, DETECTIVES[state.agents.detective]), monthly: agentSalary(state, DETECTIVES[state.agents.detective]), household: false }] : []),
+      ...(state.legal?.guards ? [{ label: 'Bodyguards', monthly: GUARDS_MONTHLY, household: false }] : []),
+      ...((state.personalLoan ?? 0) > 0 ? [{ label: 'Interest to your banker', monthly: ((state.personalLoan ?? 0) * loanRate(state)) / 12, household: false }] : []),
+    ],
     dividends: Object.entries(state.holdings).reduce((s, [id, k]) => s + k * (state.companies[id]?.dividend ?? 0), 0),
     exchange: exchangeWorth(state), dealings, positions, yearly,
     diary: diary.sort((a, b) => a.year * 12 + a.month - (b.year * 12 + b.month) || (a.day ?? 0) - (b.day ?? 0)), roads, others,
