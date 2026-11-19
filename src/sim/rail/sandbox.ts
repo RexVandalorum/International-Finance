@@ -78,3 +78,38 @@ export const LATE_STARTS = [0, 2, 5, 10, 15, 20];
 export const SANDBOX_FUNDS = [250_000, 1_000_000, 5_000_000, 20_000_000];
 /** Years after the scenario's own end that a game may run to. */
 export const LATE_ENDS = [0, 10, 20];
+
+// How big the country's trade was in a year, against the year a scenario
+// opens: its people times what each of them produced and bought. A calendar
+// moved back to 1840 carries a third of the 1865 traffic; one moved on to 1900
+// three and a half times as much.
+const PEOPLE: Record<'us' | 'gb', [number, number][]> = {
+  // The census, in millions.
+  us: [[1830, 12.9], [1840, 17.1], [1850, 23.2], [1860, 31.4], [1870, 38.6], [1880, 50.2], [1890, 63], [1900, 76.2], [1910, 92.2], [1920, 106], [1930, 123.2]],
+  gb: [[1831, 24.1], [1841, 26.7], [1851, 27.4], [1861, 28.9], [1871, 31.5], [1881, 35], [1891, 37.7], [1901, 41.5], [1911, 45.2], [1921, 47], [1931, 46]],
+};
+/** Growth of what each person produced, a year. */
+const PER_HEAD: Record<'us' | 'gb', number> = { us: 0.015, gb: 0.01 };
+
+function peopleIn(country: 'us' | 'gb', year: number): number {
+  const t = PEOPLE[country];
+  if (year <= t[0]![0]) return t[0]![1];
+  for (let i = 1; i < t.length; i++) {
+    const [y1, p1] = t[i]!;
+    const [y0, p0] = t[i - 1]!;
+    if (year <= y1) return p0 + ((p1 - p0) * (year - y0)) / (y1 - y0);
+  }
+  return t[t.length - 1]![1];
+}
+
+/** Traffic in a moved calendar against the scenario's own year: 1 when the calendar is not moved. */
+export function eraScale(country: 'us' | 'gb', scenarioYear: number, year: number): number {
+  if (year === scenarioYear) return 1;
+  const grown = (peopleIn(country, year) / peopleIn(country, scenarioYear)) * Math.pow(1 + PER_HEAD[country], year - scenarioYear);
+  // Later on, more lines share the trade, so one road's traffic grows far slower than the country's:
+  // American earnings a mile of road were about level from 1870 to 1900.
+  return grown <= 1 ? grown : Math.min(LATER_CAP, Math.sqrt(grown));
+}
+
+/** The most a later start multiplies the scenario's traffic. */
+const LATER_CAP = 2;
