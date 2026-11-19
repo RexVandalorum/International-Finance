@@ -273,10 +273,11 @@ function TradeButtons({ game, act, i, lot, extras, ordering, setOrdering }: { ga
   const mine = x.held[i.id] ?? 0;
   const short = x.short?.[i.id];
   const back = short ? Math.min(lot, short.lots) : 0;
-  const shortWhy = shortable(i) ? shortProblem(game, i.id, lot) : 'It cannot be sold short';
-  const coverWhy = short ? coverProblem(game, i.id, back) : 'You are not short of it';
+  const none = lot <= 0 ? 'Set how many at the top first' : null;
+  const shortWhy = none ?? (shortable(i) ? shortProblem(game, i.id, lot) : 'It cannot be sold short');
+  const coverWhy = !short ? 'You are not short of it' : none ?? coverProblem(game, i.id, back);
   const sellN = Math.min(lot, mine);
-  const buyWhy = assetProblem(game, i.id, lot);
+  const buyWhy = none ?? assetProblem(game, i.id, lot);
   const lots = (n: number) => `${n} ${n === 1 ? 'lot' : 'lots'}`;
   if (extras) return (
     <span className="icon-row trade extras">
@@ -298,7 +299,7 @@ function TradeButtons({ game, act, i, lot, extras, ordering, setOrdering }: { ga
       <IconButton icon="buy" className="buy" disabled={!!buyWhy} label={`Buy ${lots(lot)} of ${i.short}`}
         tip={buyWhy ?? `Buy ${lots(lot)} for about ${formatDollars(assetFill(game, i.id, lot) * lot * i.lot)}`}
         onClick={() => act({ type: 'tradeAsset', id: i.id, lots: lot })} />
-      <IconButton icon="sell" className="sell" disabled={game.finished || mine === 0} label={`Sell ${lots(sellN || lot)} of ${i.short}`}
+      <IconButton icon="sell" className="sell" disabled={game.finished || mine === 0 || lot <= 0} label={`Sell ${lots(sellN || lot)} of ${i.short}`}
         tip={mine ? `Sell ${lots(sellN)} for about ${formatDollars(assetFill(game, i.id, -sellN) * sellN * i.lot)}` : 'You hold none to sell'}
         onClick={() => act({ type: 'tradeAsset', id: i.id, lots: -sellN })} />
       <IconButton icon="sellAll" className="sell" disabled={game.finished || mine === 0} label={`Sell all ${i.short}`}

@@ -323,8 +323,8 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
               const h = held(r.id);
               const x = { game, network, r, c };
               const selected = selection?.kind === 'railroad' && selection.id === r.id;
-              const canBuy = !game.finished && lot <= publicShares(game, r.id) && buyCost(c, lot) <= game.cash;
-              const marginWhy = game.finished ? 'The game is over' : lot > publicShares(game, r.id) ? 'Not that many shares in public hands' : (() => { const m = marginBuy(game, r.id, buyCost(c, lot)); return typeof m === 'string' ? m : null; })();
+              const canBuy = !game.finished && lot > 0 && lot <= publicShares(game, r.id) && buyCost(c, lot) <= game.cash;
+              const marginWhy = game.finished ? 'The game is over' : lot <= 0 ? NO_SIZE : lot > publicShares(game, r.id) ? 'Not that many shares in public hands' : (() => { const m = marginBuy(game, r.id, buyCost(c, lot)); return typeof m === 'string' ? m : null; })();
               const g = groupOf(r.id);
               const isFolded = !!g && folded.has(g.title);
               const st = g ? groupStats.get(g.title) : undefined;
@@ -354,10 +354,10 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
                       </span>
                       <span className="icon-row trade">
                         <IconButton icon="buy" className="buy" disabled={!canBuy} label={`Buy ${lot} ${r.short}`}
-                          tip={canBuy ? `Buy ${lot.toLocaleString('en-US')} shares for about ${formatDollars(lot * c.price)}` : lot > publicShares(game, r.id) ? 'Not that many shares in public hands' : `Not enough cash for ${lot.toLocaleString('en-US')} shares`}
+                          tip={canBuy ? `Buy ${lot.toLocaleString('en-US')} shares for about ${formatDollars(lot * c.price)}` : lot <= 0 ? NO_SIZE : lot > publicShares(game, r.id) ? 'Not that many shares in public hands' : `Not enough cash for ${lot.toLocaleString('en-US')} shares`}
                           onClick={() => act({ type: 'buy', railroad: r.id, shares: lot })} />
-                        <IconButton icon="sell" className="sell" disabled={game.finished || h === 0} label={`Sell ${Math.min(lot, h) || lot} ${r.short}`}
-                          tip={h ? `Sell ${Math.min(lot, h).toLocaleString('en-US')} shares for about ${formatDollars(Math.min(lot, h) * c.price)}` : 'You hold no shares to sell'}
+                        <IconButton icon="sell" className="sell" disabled={game.finished || h === 0 || lot <= 0} label={`Sell ${Math.min(lot, h) || lot} ${r.short}`}
+                          tip={lot <= 0 ? NO_SIZE : h ? `Sell ${Math.min(lot, h).toLocaleString('en-US')} shares for about ${formatDollars(Math.min(lot, h) * c.price)}` : 'You hold no shares to sell'}
                           onClick={() => act({ type: 'sell', railroad: r.id, shares: Math.min(lot, h) })} />
                         <IconButton icon="sellAll" className={`sell${armed === r.id ? ' armed' : ''}`} disabled={game.finished || h === 0}
                           text={armed === r.id ? 'Sell all?' : undefined}
@@ -396,15 +396,17 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
   );
 }
 
+const NO_SIZE = 'Set how many at the top first';
+
 /** The rest of a road's trades, shown in its row once you open it: on margin, short, cover, and an order. */
 function RailExtras({ game, act, id, n, marginWhy, ordering, setOrdering }: {
   game: RailGameState; act: (a: RailAction) => void; id: string; n: number; marginWhy: string | null; ordering: boolean; setOrdering: (on: boolean) => void;
 }) {
   const c = game.companies[id]!;
   const short = game.railShorts?.[id];
-  const shortWhy = railShortProblem(game, id, n);
+  const shortWhy = n <= 0 ? NO_SIZE : railShortProblem(game, id, n);
   const back = short ? Math.min(n, short.shares) : 0;
-  const coverWhy = short ? railCoverProblem(game, id, back) : 'You are not short of it';
+  const coverWhy = !short ? 'You are not short of it' : n <= 0 ? NO_SIZE : railCoverProblem(game, id, back);
   const fmt = (k: number) => k.toLocaleString('en-US');
   return (
     <>

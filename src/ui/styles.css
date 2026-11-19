@@ -1701,3 +1701,11 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .exchange .inst-label { width: 112px; }
 .icon-row.trade.extras { justify-content: flex-start; padding-left: 190px; }
 .exchange .icon-row.trade.extras { padding-left: 120px; }
+/* The trade size: chips add to it, or type it, or step it one at a time. */
+.trade-total { display: inline-flex; align-items: stretch; margin-left: 4px; border: 1px solid var(--ink); border-radius: 3px; background: var(--paper); }
+.trade-total input { width: 64px; border: none; border-left: 1px solid var(--rule); border-right: 1px solid var(--rule); background: none; color: var(--ink); font: inherit; font-size: 0.85rem; font-weight: bold; text-align: center; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+.trade-total input::-webkit-inner-spin-button, .trade-total input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.trade-total button { width: 22px; border: none; background: none; color: var(--ink); font-size: 0.95rem; line-height: 1; cursor: pointer; padding: 0; }
+.trade-total button:disabled { opacity: 0.3; cursor: default; }
+.trade-total button.clear { border-left: 1px solid var(--rule); color: var(--ink-soft); }
+.trade-size .chip { min-width: 0; }
