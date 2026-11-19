@@ -594,6 +594,11 @@ export function splitShares(state: RailGameState, id: string): void {
   if (state.holdings[id]) state.holdings[id]! *= 2;
   // Shares held back in the road's own treasury split with the rest, so the reserve keeps its share of the stock.
   if (c.treasuryStock) c.treasuryStock *= 2;
+  // Your ledger keeps what you paid, over twice the shares; a short owes twice the shares at half the price.
+  const basis = state.shareBasis?.[id];
+  if (basis) basis.shares *= 2;
+  const short = state.railShorts?.[id];
+  if (short) short.shares *= 2;
   // Orders on the book follow: twice the shares, at half the price.
   for (const o of state.orders ?? []) {
     if (o.market !== 'rail' || o.asset !== id) continue;
@@ -601,6 +606,26 @@ export function splitShares(state: RailGameState, id: string): void {
     if (o.limit !== undefined) o.limit /= 2;
     if (o.stop !== undefined) o.stop /= 2;
     if (o.mark !== undefined) o.mark /= 2;
+  }
+}
+
+/** A share quoted above this is split without waiting for a motion, as the roads did when a price grew past the small buyer. */
+export const AUTO_SPLIT_PRICE = 400;
+
+/** Split every road whose shares sell above the line, two for one until they are back under it. Mutates the state. */
+export function autoSplits(state: RailGameState, news: RailNews[]): void {
+  const { network } = worldOf(state);
+  for (const [id, c] of Object.entries(state.companies)) {
+    if (c.price < AUTO_SPLIT_PRICE || c.shares <= 0) continue;
+    const before = c.price;
+    let ways = 1;
+    while (c.price >= AUTO_SPLIT_PRICE && ways < 64) {
+      splitShares(state, id);
+      ways *= 2;
+    }
+    const rr = network.railroads.get(id);
+    const held = state.holdings[id] ?? 0;
+    news.push({ kind: 'finance', railroad: id, text: `The ${rr?.short ?? id} splits its stock ${ways} for one, its shares having run to ${cur()}${before.toFixed(2)}. There are now ${c.shares.toLocaleString('en-US')} shares, quoted at ${cur()}${c.price.toFixed(2)}.${held > 0 ? ` You hold ${held.toLocaleString('en-US')} of them, worth what your old ones were.` : ''}` });
   }
 }
 

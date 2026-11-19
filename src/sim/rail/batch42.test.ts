@@ -36,3 +36,26 @@ describe('traffic scaled to the year the game opens', () => {
     expect(bonds(newRailGame(trunkLines1865.id, 5, { baron: 'vanderbilt', sandbox: { calendar: 1840 } }))).toBeLessThan(bonds(newRailGame(trunkLines1865.id, 5, { baron: 'vanderbilt' })));
   });
 });
+
+describe('the automatic split', () => {
+  it('splits a road quoted past the line until it is back under, and every holder keeps his worth', async () => {
+    const { autoSplits, AUTO_SPLIT_PRICE } = await import('./board');
+    const g = structuredClone(newRailGame(trunkLines1865.id, 5, { baron: 'vanderbilt' }));
+    const id = Object.keys(g.companies)[0]!;
+    const c = g.companies[id]!;
+    c.price = 1_000;
+    const shares = c.shares;
+    g.holdings[id] = 100;
+    g.shareBasis = { [id]: { shares: 100, cost: 50_000 } };
+    g.railShorts = { [id]: { shares: 10, proceeds: 9_000, deposit: 4_500 } };
+    const news: never[] = [];
+    autoSplits(g, news);
+    expect(c.price).toBeLessThan(AUTO_SPLIT_PRICE);
+    expect(c.shares).toBe(shares * 4);
+    expect(g.holdings[id]).toBe(400);
+    expect(c.price * 400).toBeCloseTo(100_000, -2);
+    expect(g.shareBasis[id]!.cost / g.shareBasis[id]!.shares).toBe(125);
+    expect(g.railShorts[id]!.shares).toBe(40);
+    expect(news).toHaveLength(1);
+  });
+});

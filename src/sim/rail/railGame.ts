@@ -9,7 +9,7 @@ import { socialMonth } from './social';
 import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATES, eraScale, type Sandbox } from './sandbox';
 import { backersCapital, backgroundMonth, BACKGROUNDS, buyOut, buyOutProblem, tradeEdge, type Backers } from './backgrounds';
 import { cycleMonth, grainTrade, type Cycle } from './cycle';
-import { adjournBoard, boardOpen, callBoards, closeMeetings, electBoard, voteProblem, openMeetings, delegateBoard, inDisgrace, motionDone, motionProblem, putMotion, runSlate, seatDirectors, slateProblem, type Motion } from './board';
+import { adjournBoard, autoSplits, boardOpen, callBoards, closeMeetings, electBoard, voteProblem, openMeetings, delegateBoard, inDisgrace, motionDone, motionProblem, putMotion, runSlate, seatDirectors, slateProblem, type Motion } from './board';
 import { loanMonth, loanProblem, repayLoan, takeLoan } from './loans';
 import { difficultyOf, type Difficulty } from './difficulty';
 import { milestoneNews } from './ending';
@@ -2526,6 +2526,7 @@ function endTurn(state: RailGameState): RailGameState {
   rivalTricks(next, rng, news);
   defendLines(next, scenario0, news, baronBuys);
   movePrices(next, rng);
+  autoSplits(next, news);
   exchangeMonth(next, news);
   streetMonth(next, news);
   railShortMonth(next, news);
