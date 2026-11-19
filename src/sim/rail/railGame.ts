@@ -1,6 +1,6 @@
 import { agentProblem, agentsMonth, hireAgent, type AgentKind, type Agents } from './agents';
 import { officersMonth } from './officers';
-import { lend, lendingMonth, lendProblem, loansOutWorth, type BorrowerKind, type LoanOut } from './lending';
+import { lend, lendingMonth, lendProblem, loansOutWorth, requestsMonth, type LoanOut, type LoanRequest } from './lending';
 import { coverRailShort, railCoverProblem, railShortDividend, railShortMonth, railShortProblem, railShortsWorth, sellRailShort, type RailShort } from './railShort';
 import { capitaliseAtStart, scripHalf } from './scrip';
 import { pressBoost, pressMonth, runStory, storyProblem, type Press, type Story } from './press';
@@ -593,6 +593,9 @@ export interface RailGameState {
   /** Money you have lent as a financier: to rival roads, governments and companies. */
   loansOut?: LoanOut[];
   nextLoanOut?: number;
+  /** Borrowers asking the Street for money just now. */
+  loanRequests?: LoanRequest[];
+  nextLoanRequest?: number;
   /** Household bills you have not the cash for, waiting on your choice of what to sell. */
   shortfall?: Shortfall;
   /** Counter for project and company ids. */
@@ -663,7 +666,7 @@ export type RailAction =
   | { type: 'hireAgent'; kind: AgentKind; id: string | null }
   | { type: 'shortRail'; railroad: string; shares: number }
   | { type: 'coverRail'; railroad: string; shares: number }
-  | { type: 'lend'; kind: BorrowerKind; borrower: string; amount: number; rate: number; years: number }
+  | { type: 'lend'; request: number; amount: number }
   | { type: 'coverShortfall'; items?: ItemId[]; shares?: Record<string, number> }
   | { type: 'boardDelegate'; railroad: string }
   | { type: 'adjournMeeting'; railroad: string }
@@ -779,13 +782,24 @@ export function cookFactor(company: CompanyState): number {
   return (company.cooked ?? 0) > 0 ? COOK_FACTOR : 1;
 }
 
+/** Above this share of its capital in bonds, the Street wants more earnings for each dollar of a road's stock. */
+export const DEBT_RISK_FROM = 0.6;
+export const DEBT_RISK_SLOPE = 2.5;
+
+/** How much more the Street asks of a debt-heavy road's earnings: 1 for a soundly capitalized road, more as bonds crowd out the stock. */
+export function debtRisk(company: CompanyState): number {
+  const stock = company.shares * parOf(company);
+  const lev = company.bonds > 0 ? company.bonds / (company.bonds + stock) : 0;
+  return 1 + DEBT_RISK_SLOPE * Math.max(0, lev - DEBT_RISK_FROM);
+}
+
 export function fairPrice(company: CompanyState, market: number): number {
   const eps = earningsPerShare(company);
   // A share that pays nothing is worth less to the men who buy for income, whatever it earns.
   const passed = company.dividend <= 0 && company.accounts.length > 0 && !company.founded ? NO_DIVIDEND_DISCOUNT : 1;
   // The speculators' premium is on the original share: a split divides it like everything else.
   const premium = SPECULATIVE_PREMIUM / (company.split ?? 1);
-  const fair = Math.max(3, (Math.max(eps, 0) / EARNINGS_YIELD + premium) * market * passed * (1 + (company.splitBuzz ?? 0)));
+  const fair = Math.max(3, (Math.max(eps, 0) / (EARNINGS_YIELD * debtRisk(company)) + premium) * market * passed * (1 + (company.splitBuzz ?? 0)));
   // A new company with little traffic yet trades on what it owns.
   return company.founded ? Math.max(fair, bookValue(company) * 0.8 * market) : fair;
 }
@@ -814,6 +828,14 @@ export function routeProblem(state: RailGameState, railroad: string, stops: stri
 /** Track built and cash in hand, less debts, a share: for companies founded in the game. */
 export function bookValue(company: CompanyState): number {
   return Math.max(0, (company.invested + company.treasury - company.bonds) / company.shares);
+}
+
+/** A charter allows bonded debt up to this many times the share capital, as the general railroad laws did. */
+export const BOND_LIMIT = 2;
+
+/** Bonds the road may still issue under its charter: twice its share capital at par, less what it owes. */
+export function bondRoom(company: CompanyState): number {
+  return Math.max(0, BOND_LIMIT * company.shares * parOf(company) - company.bonds);
 }
 
 /** Floating debt: what the company owes beyond its cash. */
@@ -856,6 +878,7 @@ function bondInputs(state: RailGameState, railroad: string, amount: number): Par
     constructionBonds: c.constructionBonds,
     crunch: state.creditCrunch > 0,
     premium: c.controller === PLAYER ? notorietyPremium(state) * premiumTrait(state) + bondTrait(state) - treasurerDiscount(c) - federalBondDiscount(state) : 0,
+    room: bondRoom(c),
   });
 }
 
@@ -1281,8 +1304,9 @@ function doubleTrackSaving(rr: Railroad): number {
 export function payContract(state: RailGameState, railroad: string, terms: ContractTerms, spend: number, mine = true): void {
   const c = state.companies[railroad]!;
   const m = payMix(terms);
-  const cash = Math.round(spend * m.cash);
-  const bonds = Math.round(spend * m.bonds);
+  // Bonds past what the charter allows can't be given: the contractors take cash for that part instead.
+  const bonds = Math.min(Math.round(spend * m.bonds), Math.floor(bondRoom(c)));
+  const cash = Math.round(spend * m.cash) + (Math.round(spend * m.bonds) - bonds);
   const stock = spend - cash - bonds;
   c.treasury -= cash;
   if (bonds > 0) {
@@ -2374,9 +2398,9 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       return next;
     }
     case 'lend': {
-      if (lendProblem(state, action.kind, action.borrower, action.amount, action.rate, action.years)) return state;
+      if (lendProblem(state, action.request, action.amount)) return state;
       const next = structuredClone(state);
-      lend(next, action.kind, action.borrower, action.amount, action.rate, action.years, next.news);
+      lend(next, action.request, action.amount, next.news);
       return next;
     }
     case 'coverRail': {
@@ -2492,7 +2516,12 @@ function endTurn(state: RailGameState): RailGameState {
   exchangeMonth(next, news);
   streetMonth(next, news);
   railShortMonth(next, news);
-  lendingMonth(next, rng, news);
+  {
+    // Lending draws from a stream of its own, so the rest of the month runs as it would without it.
+    const side = new Rng((next.rngState ^ 0x9e3779b9) >>> 0);
+    lendingMonth(next, side, news);
+    requestsMonth(next, side, news);
+  }
   runOrders(next, news);
   lapseOrders(next, news);
   brokerMonth(next, news, () => rng.next());

@@ -4,7 +4,7 @@ import { chartersNeeded } from './charters';
 import { BOARD, PLAYER } from './control';
 import { hash } from './executives';
 import { BOND_INTEREST } from './operations';
-import { PAR, PAYOUT, shortName, trailing, worldOf, type RailGameState, type RailNews } from './railGame';
+import { bondRoom, PAR, PAYOUT, shortName, trailing, worldOf, type RailGameState, type RailNews } from './railGame';
 import { baronActive } from './rivals';
 import type { City, RailScenario } from './types';
 import { cur } from './money';
@@ -119,7 +119,7 @@ function startLine(state: RailGameState, id: string, owner: string, from: string
   const c = state.companies[id]!;
   c.treasury -= CHARTER_COST * states.length;
   // The bankers take construction bonds on the line, so the contractors are paid as they go.
-  const bonds = Math.round(Math.max(0, borrow) / 50_000) * 50_000;
+  const bonds = Math.floor(Math.min(Math.max(0, borrow), bondRoom(c)) / 50_000) * 50_000;
   if (bonds > 0) {
     c.treasury += bonds;
     c.bonds += bonds;

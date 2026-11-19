@@ -8,7 +8,7 @@ import { BOND_COMMISSION, bondOffer } from './building';
 import { chartersNeeded } from './charters';
 import { shareRoutes, type Flow } from './traffic';
 import type { Baron, BaronAims, RailScenario } from './types';
-import { buildingLeft, RATE_RANGE, trailing, worldOf, YEARLY_RATE_DRIFT, type CompanyState, type RailGameState, type RailNews } from './railGame';
+import { bondRoom, buildingLeft, RATE_RANGE, trailing, worldOf, YEARLY_RATE_DRIFT, type CompanyState, type RailGameState, type RailNews } from './railGame';
 
 // The rival barons. Each month every baron still in the game looks after
 // their lines: answering rate cuts, starting rate wars, buying into other
@@ -446,7 +446,7 @@ function finance(state: RailGameState): void {
     const t = trailing(c.results);
     let amount = Math.ceil((-c.treasury + Math.min(left, 1_000_000)) / 100_000) * 100_000;
     while (amount >= 100_000) {
-      const offer = bondOffer({ operatingIncome: t.gross - t.expenses, bondInterest: c.bondInterest, amount, market: state.market, buildingLeft: left, constructionBonds: c.constructionBonds, crunch: state.creditCrunch > 0 });
+      const offer = bondOffer({ operatingIncome: t.gross - t.expenses, bondInterest: c.bondInterest, amount, market: state.market, buildingLeft: left, constructionBonds: c.constructionBonds, crunch: state.creditCrunch > 0, room: bondRoom(c) });
       if (offer) {
         c.treasury += amount * (1 - BOND_COMMISSION);
         c.bonds += amount;

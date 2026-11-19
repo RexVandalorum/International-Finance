@@ -1664,11 +1664,14 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .gazette-tabs button:last-child { border-radius: 0 3px 3px 0; }
 
 /* The financier's desk: notes you hold, and lending more. */
-.lending .lend-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 8px 0; }
 .lending .chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.lending .desk-row { align-items: flex-start; }
 .lending-notes { margin-bottom: 8px; }
 
 /* The stock list in a narrow drawer: keep each row's trade buttons on one line, so a row is one line high. */
 .stock-list td.trade { white-space: nowrap; }
 .stock-list td.trade .icon-row { flex-wrap: nowrap; }
+
+.loan-requests { display: grid; gap: 8px; margin: 8px 0 0; }
+.loan-request { padding: 8px 10px; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper-row); }
+.loan-request p { margin: 4px 0 6px; }
+.loan-request .chips { align-items: center; }

@@ -15,7 +15,7 @@ import { DARK_ARTS, darkArtProblem } from '../../sim/rail/darkArts';
 import { effectiveMood, moodWord } from '../../sim/rail/politics';
 import { shellActive } from '../../sim/rail/shell';
 import {
-  bankOffers, buildingLeft, receivershipLimit, type RailAction, type RailGameState,
+  bankOffers, bondRoom, buildingLeft, receivershipLimit, type RailAction, type RailGameState,
   routeProblem,
 } from '../../sim/rail/railGame';
 import { charteredStates, chartersNeeded, charterSupport, MOVE_LABEL, moveCost, OFFICE_TITLE, officialProblem, officialsOf, supportWord, type OfficialMove } from '../../sim/rail/charters';
@@ -73,7 +73,7 @@ export function BondSale({ game, railroad, act }: { game: RailGameState; railroa
       <p className="quiet small">
         {anyOffer
           ? 'Lower rates cost less each year, but watch the commission and the term. When bonds fall due the house refunds them at the going rate if it still likes the road; if not, the principal comes out of the treasury. A sinking fund retires part of the debt every month.'
-          : 'No house will take bonds of that size. Bankers lend on earnings that cover the interest, or on a line under construction.'}
+          : bondSize > bondRoom(game.companies[railroad]!) ? `Its charter allows bonds up to twice its share capital: ${formatDollars(bondRoom(game.companies[railroad]!))} more. Sell new stock to raise the limit.` : 'No house will take bonds of that size. Bankers lend on earnings that cover the interest, or on a line under construction.'}
       </p>
     </div>
   );

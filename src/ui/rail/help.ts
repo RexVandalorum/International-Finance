@@ -223,7 +223,7 @@ export const HELP = {
   },
   lending: {
     title: 'Lending',
-    game: 'Lend your own money as a financier, on a note for one to five years. A rival railroad, a government or a company takes it if your rate is no dearer than it could borrow elsewhere and it has room to borrow more. A road deep in floating debt pays up to nearly ten per cent; the United States pays five. Interest comes to you each month and the principal at the end. Money lent to a road goes into its treasury, so you may be paying for a rival\'s building. If the road goes to a receiver it stops paying, and when it is reorganised it settles for sixty cents on the dollar. A state may repudiate in hard times and a company may fail, and then you get about a third. Lending to a state warms its legislature to you a little.',
+    game: 'Rival railroads short of money, governments and other companies come to the Street now and then asking for a loan: so much, for so many years, at a rate. Each request stays open three months, and the Gazette reports it. Take up all of it or part. Interest comes to you each month and the principal at the end. Money lent to a road goes into its treasury, so you may be paying for a rival\'s building. If the road goes to a receiver it stops paying, and when it is reorganised it settles for sixty cents on the dollar. A state may repudiate in hard times and a company may fail, and then you get about a third. Lending to a state warms its legislature to you a little. Hard times bring more requests, at better rates.',
   },
   standing: {
     title: 'Standing in society',

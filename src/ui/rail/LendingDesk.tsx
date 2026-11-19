@@ -1,36 +1,23 @@
 import { useState } from 'react';
 import { FoldHead, useFold } from './Controls';
 import { Help } from './Icons';
-import { borrowerName, borrowers, LOAN_RATES, LOAN_YEARS, lendProblem, loansOut, loansOutIncome, loansOutWorth, type BorrowerKind } from '../../sim/rail/lending';
-import { isMania } from '../../sim/rail/era';
+import { borrowerName, borrowerOf, lendProblem, loanRequests, loansOut, loansOutIncome, loansOutWorth, type LoanRequest } from '../../sim/rail/lending';
 import { MONTH_NAMES, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
 
 const pct = (x: number) => `${(x * 100).toFixed(1).replace(/\.0$/, '')}%`;
-const AMOUNTS = [10_000, 25_000, 50_000, 100_000, 250_000, 500_000, 1_000_000];
+/** Shares of a request you can take up with one click. */
+const PARTS = [0.25, 0.5, 1];
 
-/** Lending as a financier: notes to rival roads, governments and other companies, and the notes you hold. */
+/** Lending as a financier: the requests on the Street, and the notes you hold. */
 export function LendingDesk({ game, act, notesOnly = false }: { game: RailGameState; act: (a: RailAction) => void; notesOnly?: boolean }) {
   const notes = loansOut(game);
+  const requests = loanRequests(game);
   const [shut, setShut] = useFold('lending', false);
-  const [kind, setKind] = useState<BorrowerKind>('road');
-  const list = borrowers(game).filter((b) => b.kind === kind).sort((a, b) => a.name.localeCompare(b.name));
-  const [pick, setPick] = useState('');
-  const b = list.find((x) => x.id === pick) ?? list[0];
-  const [amount, setAmount] = useState(50_000);
-  const [rate, setRate] = useState(0.06);
-  const [years, setYears] = useState<number>(2);
-  const problem = b ? lendProblem(game, b.kind, b.id, amount, rate, years) : 'Nobody of that kind will borrow now.';
-  const mania = isMania(game.scenarioId);
-  const KINDS: { id: BorrowerKind; label: string }[] = [
-    { id: 'road', label: mania ? 'Railways' : 'Railroads' },
-    { id: 'government', label: 'Governments' },
-    { id: 'company', label: 'Companies' },
-  ];
   return (
     <section className="panel lending">
       <FoldHead shut={shut} setShut={setShut} title="Lending" help={<Help topic="lending" />}
-        sum={notes.length ? `${notes.length} ${notes.length === 1 ? 'note' : 'notes'}, ${formatDollars(loansOutWorth(game))}, ${formatDollars(loansOutIncome(game))} a year` : 'Lend to rival roads, governments and companies'} />
+        sum={[notes.length ? `${notes.length} ${notes.length === 1 ? 'note' : 'notes'}, ${formatDollars(loansOutWorth(game))}, ${formatDollars(loansOutIncome(game))} a year` : '', !notesOnly && requests.length ? `${requests.length} asking` : ''].filter(Boolean).join(' · ') || 'Nobody is asking for money just now'} />
       {!shut && (
         <>
           {notes.length > 0 && (
@@ -51,46 +38,32 @@ export function LendingDesk({ game, act, notesOnly = false }: { game: RailGameSt
               </tbody>
             </table>
           )}
-          {!notesOnly && <>
-          <div className="tier-buttons lend-kinds" role="radiogroup" aria-label="Borrowers">
-            {KINDS.map((k) => (
-              <button key={k.id} role="radio" aria-checked={kind === k.id} className={kind === k.id ? 'active' : ''} onClick={() => { setKind(k.id); setPick(''); }}>{k.label}</button>
-            ))}
-          </div>
-          {b ? (
-            <>
-              <label className="desk-row">
-                <span>Borrower</span>
-                <select value={b.id} onChange={(e) => setPick(e.target.value)}>
-                  {list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-                </select>
-              </label>
-              <p className="small quiet">{b.risk}. Pays up to <strong>{pct(b.ceiling)}</strong> and will take up to <strong>{formatDollars(b.room)}</strong> more.</p>
-              <div className="desk-row">
-                <span>Sum</span>
-                <div className="chips">
-                  {AMOUNTS.map((a) => <button key={a} className={`chip${amount === a ? ' active' : ''}`} aria-pressed={amount === a} disabled={a > b.room || a > game.cash} data-tip={a > game.cash ? 'More than your cash' : a > b.room ? `It will take at most ${formatDollars(b.room)}` : `${formatDollars((a * rate) / 12)} a month at ${pct(rate)}`} onClick={() => setAmount(a)}>{formatDollars(a)}</button>)}
-                </div>
-              </div>
-              <label className="desk-row">
-                <span>Rate</span>
-                <select value={rate} onChange={(e) => setRate(Number(e.target.value))}>
-                  {LOAN_RATES.map((r) => <option key={r} value={r}>{pct(r)} a year{r > b.ceiling + 1e-9 ? ', too dear' : ''}</option>)}
-                </select>
-              </label>
-              <div className="desk-row">
-                <span>Term</span>
-                <div className="chips">
-                  {LOAN_YEARS.map((y) => <button key={y} className={`chip${years === y ? ' active' : ''}`} aria-pressed={years === y} onClick={() => setYears(y)}>{y} {y === 1 ? 'year' : 'years'}</button>)}
-                </div>
-              </div>
-              <button className="primary" disabled={!!problem} data-tip={problem ?? `${formatDollars((amount * rate) / 12)} a month for ${years * 12} months, then the ${formatDollars(amount)} back`}
-                onClick={() => act({ type: 'lend', kind: b.kind, borrower: b.id, amount, rate, years })}>Lend {formatDollars(amount)}</button>
-            </>
-          ) : <p className="quiet small">Nobody of that kind will borrow from you now.</p>}
-          </>}
+          {!notesOnly && (requests.length ? (
+            <ul className="plain loan-requests">
+              {requests.map((r) => <RequestCard key={r.id} game={game} act={act} r={r} />)}
+            </ul>
+          ) : <p className="quiet small">Nobody is asking the Street for money just now. Roads short of cash, governments and companies come to it now and then, more often in hard times, and the Gazette reports each request.</p>)}
         </>
       )}
     </section>
+  );
+}
+
+function RequestCard({ game, act, r }: { game: RailGameState; act: (a: RailAction) => void; r: LoanRequest }) {
+  const sums = [...new Set(PARTS.map((f) => Math.max(10_000, Math.round((r.amount * f) / 10_000) * 10_000)).filter((x) => x <= r.amount))];
+  const [amount, setAmount] = useState(sums[sums.length - 1]!);
+  const sum = Math.min(amount, r.amount);
+  const problem = lendProblem(game, r.id, sum);
+  const risk = borrowerOf(game, r.kind, r.borrower)?.risk;
+  return (
+    <li className="loan-request">
+      <div><strong>{borrowerName(game, r.kind, r.borrower)}</strong> <span className="quiet small">· {r.months} {r.months === 1 ? 'month' : 'months'} left</span></div>
+      <p className="small">Asks {formatDollars(r.amount)} for {r.years} {r.years === 1 ? 'year' : 'years'} at <strong>{pct(r.rate)}</strong>, {r.why}.{risk ? <span className="quiet"> {risk}.</span> : null}</p>
+      <div className="chips">
+        {sums.map((a) => <button key={a} className={`chip${sum === a ? ' active' : ''}`} aria-pressed={sum === a} disabled={a > game.cash} data-tip={a > game.cash ? 'More than your cash' : `${formatDollars((a * r.rate) / 12)} a month`} onClick={() => setAmount(a)}>{a === r.amount ? `All ${formatDollars(a)}` : formatDollars(a)}</button>)}
+        <button className="primary small" disabled={!!problem} data-tip={problem ?? `${formatDollars((sum * r.rate) / 12)} a month for ${r.years * 12} months, then the ${formatDollars(sum)} back`}
+          onClick={() => act({ type: 'lend', request: r.id, amount: sum })}>Lend {formatDollars(sum)}</button>
+      </div>
+    </li>
   );
 }
