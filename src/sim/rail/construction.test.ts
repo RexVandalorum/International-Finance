@@ -16,7 +16,7 @@ function run(state: RailGameState, turns: number): RailGameState {
 
 /** Your own company, with a Toledo–Detroit line chartered and building under this spec. */
 function building(s: Partial<BuildSpec>, seed = 3): { game: RailGameState; id: string } | null {
-  let g = railStep(newRailGame(SCENARIO, seed), { type: 'found', name: 'Lake Erie & Western Railroad', capital: 800_000 });
+  let g = railStep(newRailGame(SCENARIO, seed), { type: 'found', name: 'Lake Erie & Western Railroad', capital: 800_000, publicShares: 8_000 });
   const id = g.founded[0]!.id;
   g = railStep(g, { type: 'charter', railroad: id, from: 'toledo', to: 'detroit', spec: spec(s) });
   const p = g.projects.find((x) => x.railroad === id)!;

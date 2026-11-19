@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHARTER_COST, COST_PER_MILE, DEFAULT_SPEC, HILL_FACTOR, MAX_SURVEY_MILES, RECEIVERSHIP_MONTHS, survey, surveyProblem } from './building';
 import { PLAYER } from './control';
 import { findRoute } from './network';
-import { bondTerms, foundingProblem, newRailGame, railStep, receivershipLimit, worldOf, type RailGameState } from './railGame';
+import { bondRoom, bondTerms, foundingProblem, newRailGame, railStep, receivershipLimit, worldOf, type RailGameState } from './railGame';
 
 const SCENARIO = 'trunk-lines-1865';
 
@@ -92,7 +92,9 @@ describe('building a line', () => {
       expect(stalled.projects.find((x) => x.railroad === id)!.stalled).toBe(true);
       expect(stalled.companies[id]!.receivership).toBe(0);
       // Construction bonds carry it through.
-      const g = railStep(passed, { type: 'issueBonds', railroad: id, amount: Math.floor((p.cost * 0.8) / 1000) * 1000 });
+      // Under the charter's limit of twice the share capital: sell stock to the public first, then the bonds.
+      const sold = railStep(passed, { type: 'issueStock', railroad: id, shares: 4_000 });
+      const g = railStep(sold, { type: 'issueBonds', railroad: id, amount: Math.min(Math.floor((p.cost * 0.8) / 1000) * 1000, Math.floor(bondRoom(sold.companies[id]!) / 1000) * 1000) });
       expect(g.companies[id]!.bonds).toBeGreaterThan(0);
       const done = run(g, Math.ceil(p.miles / 10) + 1);
       expect(done.projects.filter((x) => x.railroad === id)).toHaveLength(0);

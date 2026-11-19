@@ -383,9 +383,12 @@ export function bondOffer(opts: {
   crunch?: boolean;
   /** Extra interest a notorious borrower pays. */
   premium?: number;
+  /** Bonds the charter still allows: no house takes an issue beyond it. */
+  room?: number;
 }): BondOffer | null {
   const { operatingIncome, bondInterest, amount, market, buildingLeft } = opts;
   if (amount <= 0) return null;
+  if (opts.room !== undefined && amount > opts.room) return null;
   const premium = (market < 0.95 ? 0.01 : 0) + (opts.premium ?? 0);
   const tighten = opts.crunch ? 1.5 : 1;
   for (const [rate, cover] of [[0.06, 2.5], [0.07, 1.8], [0.08, 1.3]] as const) {

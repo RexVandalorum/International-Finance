@@ -801,7 +801,7 @@ function MarketConditions({ game, onTopic, topic }: { game: RailGameState; onTop
   );
 }
 
-type MarketTab = 'portfolio' | 'stocks' | 'bonds' | 'commodities' | 'broker';
+type MarketTab = 'portfolio' | 'stocks' | 'companies' | 'bonds' | 'commodities' | 'broker';
 const MARKET_TAB_KEY = 'international-finance:rail:market-tab';
 
 /** Markets in pages: what you hold, then each kind of market, then your broker. */
@@ -811,7 +811,8 @@ function MarketsDrawer({ network, selection, onSelect, game, act }: {
   const mania = isMania(game.scenarioId);
   const tabs: { id: MarketTab; label: string; icon: IconName; tip: string }[] = [
     { id: 'portfolio', label: 'Portfolio', icon: 'yours', tip: 'Everything you hold or are short of, your orders, and the notes you have lent' },
-    { id: 'stocks', label: 'Stocks', icon: 'engine', tip: `${mania ? 'Railway shares' : 'Railroad stocks'} and the other stocks on the Exchange` },
+    { id: 'stocks', label: mania ? 'Railways' : 'Railroads', icon: 'engine', tip: mania ? 'Railway shares' : 'Railroad stocks' },
+    { id: 'companies', label: 'Companies', icon: 'works', tip: 'Other companies on the Exchange: telegraph, steamships, mines and the like' },
     { id: 'bonds', label: 'Bonds and Loans', icon: 'bonds', tip: 'Government and corporate bonds, and lending your own money' },
     { id: 'commodities', label: 'Commodities', icon: 'wheat', tip: 'Grain, metals and fuel, priced every week' },
     { id: 'broker', label: 'Broker', icon: 'ledger', tip: 'A house to manage money for you' },
@@ -849,8 +850,8 @@ function MarketsDrawer({ network, selection, onSelect, game, act }: {
       </>}
       {tab === 'stocks' && <>
         <ShareList flat noFold network={network} game={game} act={act} selection={selection} onSelect={onSelect} />
-        <ExchangePanel game={game} act={act} groups={['stock']} title="Other Stocks" />
       </>}
+      {tab === 'companies' && <ExchangePanel game={game} act={act} groups={['stock']} title="Company Stocks" />}
       {tab === 'bonds' && <>
         <ExchangePanel game={game} act={act} groups={['government', 'corporate']} title="Bonds" />
         <LendingDesk game={game} act={act} />

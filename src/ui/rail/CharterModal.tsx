@@ -84,6 +84,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
   const bondCash = offer ? bondSize * (1 - offer.commission) : 0;
   const treasury = capital + raised + bondCash - CHARTER_COST * needed.length;
   const ownShare = mine / (mine + publicShares);
+  const capitalTotal = capital + publicShares * PAR;
 
   const found = () => {
     act({
@@ -165,7 +166,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
               ))}
             </ul>
           )}
-          {bondSize > 0 && !offers.some((o) => o.offer) && <p className="small quiet">A new road has no earnings to lend on. Houses will take construction bonds against a first line, so pick the route below.</p>}
+          {bondSize > 0 && !offers.some((o) => o.offer) && <p className="small quiet">{bondSize > 2 * capitalTotal ? `A charter allows bonds up to twice the share capital: ${formatDollars(2 * capitalTotal)} here. Subscribe more stock to borrow more.` : 'A new road has no earnings to lend on. Houses will take construction bonds against a first line, so pick the route below.'}</p>}
         </details>
 
         <fieldset className="charter-part">

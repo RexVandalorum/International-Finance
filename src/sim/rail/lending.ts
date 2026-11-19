@@ -7,11 +7,10 @@ import { floatingDebt, PAR, receivershipLimit, worldOf, type RailGameState, type
 import { FLOATING_RATE } from './building';
 import type { Rng } from '../rng';
 
-// Lending as a financier: you offer a rival railroad, a government or another
-// company money on a note for so many years at a rate of your choosing. The
-// borrower takes it if the rate is no dearer than it could get elsewhere and it
-// has room to borrow. Interest comes to you each month and the principal at the
-// end. A road that goes to a receiver pays nothing until it is reorganised, and
+// Lending as a financier: rival railroads short of money, governments and
+// other companies now and then ask the Street for a loan, at a rate and for so
+// many years. You may take up all of a request or part of it while it stands.
+// Interest comes to you each month and the principal at the end. A road that goes to a receiver pays nothing until it is reorganised, and
 // then settles for part of the note; a government or company may default.
 
 export type BorrowerKind = 'road' | 'government' | 'company';
@@ -33,6 +32,20 @@ export interface LoanOut {
   earned?: number;
 }
 
+/** A borrower asking the Street for money. */
+export interface LoanRequest {
+  id: number;
+  kind: BorrowerKind;
+  borrower: string;
+  /** Still wanted. */
+  amount: number;
+  rate: number;
+  years: number;
+  /** Months it stays open. */
+  months: number;
+  why: string;
+}
+
 export interface Borrower {
   kind: BorrowerKind;
   id: string;
@@ -45,10 +58,11 @@ export interface Borrower {
   risk: string;
 }
 
-export const LOAN_YEARS = [1, 2, 3, 5] as const;
 export const LOAN_STEP_OUT = 10_000;
-/** Rates you can offer, a year. */
-export const LOAN_RATES = [0.04, 0.045, 0.05, 0.055, 0.06, 0.065, 0.07, 0.075, 0.08, 0.085, 0.09, 0.095];
+/** Months a request for a loan stays open. */
+export const REQUEST_MONTHS = 3;
+/** Most requests open at once. */
+export const MAX_REQUESTS = 8;
 /** What a road's note fetches when it comes out of receivership. */
 export const RECEIVER_SETTLES = 0.6;
 /** What a government or company that defaults pays on the note. */
@@ -109,25 +123,31 @@ export function borrowerName(state: RailGameState, kind: BorrowerKind, id: strin
   return instrument(id)?.name ?? id;
 }
 
-/** Why the borrower will not take this loan, or null if it will. */
-export function lendProblem(state: RailGameState, kind: BorrowerKind, id: string, amount: number, rate: number, years: number): string | null {
+export function loanRequests(state: Pick<RailGameState, 'loanRequests'>): LoanRequest[] {
+  return state.loanRequests ?? [];
+}
+
+/** Why you can't lend this much on this request, or null. */
+export function lendProblem(state: RailGameState, request: number, amount: number): string | null {
   if (state.finished) return 'The game is over.';
-  const b = borrowerOf(state, kind, id);
-  if (!b) return 'It will not borrow from you now.';
-  if (!(LOAN_YEARS as readonly number[]).includes(years)) return 'Choose a term.';
+  const r = loanRequests(state).find((x) => x.id === request);
+  if (!r) return 'That request has been filled or withdrawn.';
   if (amount < LOAN_STEP_OUT) return `Lend at least ${money(LOAN_STEP_OUT)}.`;
+  if (amount > r.amount) return `It asks for ${money(r.amount)}.`;
   if (amount > state.cash) return 'You do not have the cash.';
-  if (amount > b.room) return b.room > 0 ? `It will borrow at most ${money(b.room)} from you.` : 'It will borrow no more from you.';
-  if (rate > b.ceiling + 1e-9) return `Too dear: it will pay at most ${pct(b.ceiling)}.`;
   return null;
 }
 
-/** Lend the money. Mutates the state. */
-export function lend(state: RailGameState, kind: BorrowerKind, id: string, amount: number, rate: number, years: number, news: RailNews[]): void {
+/** Lend on a request, on its terms. Mutates the state. */
+export function lend(state: RailGameState, request: number, amount: number, news: RailNews[]): void {
+  const r = loanRequests(state).find((x) => x.id === request)!;
+  const { kind, borrower: id, rate, years } = r;
   state.cash -= amount;
   const loan: LoanOut = { id: (state.nextLoanOut ?? 1), kind, borrower: id, principal: amount, rate, months: years * 12, made: { year: state.year, month: state.month }, earned: 0 };
   state.nextLoanOut = loan.id + 1;
   (state.loansOut ??= []).push(loan);
+  r.amount -= amount;
+  if (r.amount < LOAN_STEP_OUT) state.loanRequests = loanRequests(state).filter((x) => x.id !== request);
   if (kind === 'road') state.companies[id]!.treasury += amount;
   if (kind === 'government') {
     // A legislature remembers the man who lent the state money when the banks would not.
@@ -135,6 +155,48 @@ export function lend(state: RailGameState, kind: BorrowerKind, id: string, amoun
     if (l) l.mood = Math.min(1, l.mood + 0.1 * Math.min(1, amount / ((LEGISLATURES[id]?.price ?? 100_000) * 4)));
   }
   news.push({ kind: 'finance', text: `You lend ${borrowerName(state, kind, id)} ${money(amount)} for ${years} ${years === 1 ? 'year' : 'years'} at ${pct(rate)}.` });
+}
+
+/** Requests age and lapse, and new borrowers come to the Street. Mutates the state. */
+export function requestsMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
+  const able = borrowers(state);
+  const can = (r: { kind: BorrowerKind; borrower: string }) => able.some((b) => b.kind === r.kind && b.id === r.borrower);
+  state.loanRequests = loanRequests(state).filter((r) => --r.months > 0 && can(r));
+  const crunch = state.creditCrunch > 0;
+  const step = (x: number) => Math.max(LOAN_STEP_OUT, Math.round(x / 50_000) * 50_000);
+  for (const b of able) {
+    if (state.loanRequests.length >= MAX_REQUESTS) break;
+    if (b.room < 50_000 || state.loanRequests.some((r) => r.kind === b.kind && r.borrower === b.id)) continue;
+    let chance = 0;
+    let why = '';
+    let amount = 0;
+    let years = 2;
+    if (b.kind === 'road') {
+      const c = state.companies[b.id]!;
+      const floating = floatingDebt(c);
+      const stalled = state.projects.some((p) => p.railroad === b.id && p.stalled);
+      if (floating > 0) [chance, why, amount] = [0.25, 'to clear its floating debt', floating * 1.1];
+      else if (stalled) [chance, why, amount] = [0.25, 'to pay the contractors on a line they have stopped', 250_000];
+      else continue;
+      years = rng.next() < 0.5 ? 2 : 3;
+    } else if (b.kind === 'government') {
+      const federal = b.id === CONGRESS;
+      chance = (federal ? 0.008 : 0.012) * (crunch ? 3 : 1);
+      why = federal ? 'to refund the war debt' : crunch ? 'to meet the interest on its debt' : 'for its canals, asylums and schools';
+      amount = b.room * (0.3 + 0.7 * rng.next());
+      years = rng.next() < 0.5 ? 3 : 5;
+    } else {
+      chance = 0.015 * (crunch ? 2 : 1);
+      why = crunch ? 'to see it through the hard times' : 'for new works';
+      amount = b.room * (0.3 + 0.7 * rng.next());
+      years = 1 + Math.floor(rng.next() * 3);
+    }
+    if (rng.next() >= chance) continue;
+    const r: LoanRequest = { id: state.nextLoanRequest ?? 1, kind: b.kind, borrower: b.id, amount: Math.min(b.room, step(amount)), rate: Math.round(b.ceiling * 200) / 200, years, months: REQUEST_MONTHS, why };
+    state.nextLoanRequest = r.id + 1;
+    state.loanRequests.push(r);
+    news.push({ kind: 'finance', ...(b.kind === 'road' ? { railroad: b.id } : {}), text: `${b.name} seeks a loan of ${money(r.amount)} for ${years} years at ${pct(r.rate)}, ${why}.` });
+  }
 }
 
 /** What the notes are worth to you: their principal, less the part a road in receivership will not pay. */

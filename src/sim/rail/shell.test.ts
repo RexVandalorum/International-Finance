@@ -13,7 +13,7 @@ function run(state: RailGameState, turns: number): RailGameState {
 
 /** Your own railroad and construction company, with a line building under your company's contract. */
 function skimming(markup: string, seed = 2): { game: RailGameState; id: string } | null {
-  let g = railStep(newRailGame(SCENARIO, seed), { type: 'found', name: 'Lake Erie & Western Railroad', capital: 600_000 });
+  let g = railStep(newRailGame(SCENARIO, seed), { type: 'found', name: 'Lake Erie & Western Railroad', capital: 600_000, publicShares: 6_000 });
   const id = g.founded[0]!.id;
   g = railStep(g, { type: 'organizeShell', name: 'Crédit Lacustre' });
   g = railStep(g, { type: 'charter', railroad: id, from: 'toledo', to: 'detroit', spec: { ...DEFAULT_SPEC, contractor: 'shell', markup, payment: 'bonds' } });
