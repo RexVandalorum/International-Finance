@@ -1675,3 +1675,37 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .loan-request { padding: 8px 10px; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper-row); }
 .loan-request p { margin: 4px 0 6px; }
 .loan-request .chips { align-items: center; }
+
+/* Markets: the conditions, tabs and trade size held at the top while the lists scroll. */
+.market-top { padding-bottom: 6px; }
+.market-top .market-tabs { flex-basis: 100%; margin: 2px 0 0; }
+.trade-size { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+.trade-size .label { margin-right: 4px; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); cursor: help; }
+.trade-size .chip { min-width: 34px; padding: 2px 6px; font-size: 0.78rem; justify-content: center; }
+/* Buy, sell and sell all beside each name, and the rest under it once the row is opened. */
+.inst-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.inst-label { display: inline-flex; align-items: center; gap: 2px; min-width: 0; white-space: nowrap; }
+.icon-row.trade { flex-wrap: nowrap; flex: none; }
+.icon-row.trade.extras { display: flex; justify-content: flex-end; margin-top: 4px; }
+.icon-row.trade .icon-button { min-width: 0; min-height: 22px; padding: 1px 4px; justify-content: center; }
+.icon-row.trade .icon-button.on { background: var(--ink); color: var(--paper); }
+.rail-table tbody tr[data-road], .exchange tbody tr:not(.kind):not(.desk) { cursor: pointer; }
+.trade-size .chip { min-height: 24px; }
+.market-top { z-index: 5; }
+/* The name and its trade buttons stay put when a wide table scrolls sideways. */
+.rail-table thead th:first-child, .rail-table tbody td.inst { position: sticky; left: 0; z-index: 1; background: var(--paper); }
+.rail-table tr.selected td.inst { background: var(--paper-row); }
+.exchange thead th:first-child, .exchange tbody tr:not(.kind) > th[scope="row"] { position: sticky; left: 0; z-index: 1; background: var(--paper); }
+.inst-line { justify-content: flex-start; }
+.inst-label { width: 182px; overflow: hidden; text-overflow: ellipsis; }
+.exchange .inst-label { width: 112px; }
+.icon-row.trade.extras { justify-content: flex-start; padding-left: 190px; }
+.exchange .icon-row.trade.extras { padding-left: 120px; }
+/* The trade size: chips add to it, or type it, or step it one at a time. */
+.trade-total { display: inline-flex; align-items: stretch; margin-left: 4px; border: 1px solid var(--ink); border-radius: 3px; background: var(--paper); }
+.trade-total input { width: 64px; border: none; border-left: 1px solid var(--rule); border-right: 1px solid var(--rule); background: none; color: var(--ink); font: inherit; font-size: 0.85rem; font-weight: bold; text-align: center; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+.trade-total input::-webkit-inner-spin-button, .trade-total input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.trade-total button { width: 22px; border: none; background: none; color: var(--ink); font-size: 0.95rem; line-height: 1; cursor: pointer; padding: 0; }
+.trade-total button:disabled { opacity: 0.3; cursor: default; }
+.trade-total button.clear { border-left: 1px solid var(--rule); color: var(--ink-soft); }
+.trade-size .chip { min-width: 0; }
