@@ -206,6 +206,8 @@ export interface OperateInput {
   range?: Record<string, number>;
   /** Dollars a month each railroad spends on new plant above ordinary renewals, or saves by making do. */
   renewal?: Record<string, number>;
+  /** The size of the country's trade against the scenario's own year, for a moved calendar. 1 when missing. */
+  scale?: number;
   /** What each city sends and buys against the opening, from its people and their trade. By the old even rates when missing. */
   growth?: Record<string, number>;
 }
@@ -213,6 +215,7 @@ export interface OperateInput {
 /** One month of operations across the whole network. */
 export function operateMonth(input: OperateInput): MonthTraffic {
   const { network, flows, rates, year, month, years, economy, noise, costLevel } = input;
+  const scale = input.scale ?? 1;
   const costMult = (id: string) => input.costMultiplier?.[id] ?? 1;
   const upkeepMult = (id: string) => input.upkeepMultiplier?.[id] ?? 1;
   // Past its engines' range a haul needs fresh engines, crews and coal along the way.
@@ -247,7 +250,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
 
   for (const flow of flows) {
     const f = flow.freight;
-    let volume = (flow.volume * 1000 * SEASON[f][month - 1]! * economy * noise[f] * Math.sqrt(growth(flow.from) * growth(flow.to))) / 12;
+    let volume = (flow.volume * 1000 * scale * SEASON[f][month - 1]! * economy * noise[f] * Math.sqrt(growth(flow.from) * growth(flow.to))) / 12;
     if (flow.water && open) volume *= 1 - WATER_SHARE[f];
     if (volume <= 0) continue;
     const ck = `${flow.from}>${flow.to}>${f}`;
@@ -280,10 +283,10 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     const avgGrowth = served.length ? served.reduce((s, id) => s + growth(id), 0) / served.length : 1;
     const localMiles = rr.segments.reduce((s, seg) => s + seg.miles * (seg.towns ? TOWNS_LOCAL : 1) * settled(seg, now), 0);
     const towns = rr.segments.reduce((s, seg) => s + townsLocal(seg.stops, years), 0);
-    res.revenue.local = ((localMiles * localRevenuePerMile(network, rr) * avgGrowth + towns) * economy * (input.rateLevel ?? 1)) / 12;
+    res.revenue.local = ((localMiles * localRevenuePerMile(network, rr) * avgGrowth + towns) * economy * scale * (input.rateLevel ?? 1)) / 12;
     // The work of carrying it costs what it costs, whatever the tariff has fallen to.
     res.runningCost += (res.revenue.local / (input.rateLevel ?? 1)) * LOCAL_COST_RATIO * (rr.costFactor ?? 1) * costMult(rr.id) * costLevel;
-    res.upkeep = (rr.segments.reduce((s, seg) => s + seg.miles * (UPKEEP_PER_MILE + (seg.double ? UPKEEP_DOUBLE : 0)) * (seg.rail === 'steel' ? STEEL_UPKEEP : 1), 0) * costLevel * upkeepMult(rr.id)) / 12
+    res.upkeep = (rr.segments.reduce((s, seg) => s + seg.miles * (UPKEEP_PER_MILE + (seg.double ? UPKEEP_DOUBLE : 0)) * (seg.rail === 'steel' ? STEEL_UPKEEP : 1), 0) * costLevel * scale * upkeepMult(rr.id)) / 12
       + (input.renewal?.[rr.id] ?? 0);
     const d = input.disruption?.[rr.id] ?? 1;
     if (d !== 1) {
