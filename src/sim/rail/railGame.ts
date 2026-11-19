@@ -6,7 +6,7 @@ import { capitaliseAtStart, scripHalf } from './scrip';
 import { pressBoost, pressMonth, runStory, storyProblem, type Press, type Story } from './press';
 import { coverProblem, coverShortfall, meetHousehold, type Shortfall, checkRuin } from './shortfall';
 import { socialMonth } from './social';
-import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATES, type Sandbox } from './sandbox';
+import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATES, eraScale, type Sandbox } from './sandbox';
 import { backersCapital, backgroundMonth, BACKGROUNDS, buyOut, buyOutProblem, tradeEdge, type Backers } from './backgrounds';
 import { cycleMonth, grainTrade, type Cycle } from './cycle';
 import { adjournBoard, boardOpen, callBoards, closeMeetings, electBoard, voteProblem, openMeetings, delegateBoard, inDisgrace, motionDone, motionProblem, putMotion, runSlate, seatDirectors, slateProblem, type Motion } from './board';
@@ -499,6 +499,8 @@ export interface RailGameState {
   market: number;
   /** Wages, coal and iron against 1865 prices. */
   costLevel: number;
+  /** A moved calendar: the country's trade against the scenario's own year, scaling traffic, upkeep and the opening roads' debts. */
+  eraScale?: number;
   companies: Record<string, CompanyState>;
   /** Each baron's ready money for buying shares. */
   baronCash: Record<string, number>;
@@ -1068,6 +1070,7 @@ function operate(state: RailGameState, rng: Rng): void {
     economy: state.economy,
     noise: grainNoise(noise(rng), grainTrade(state)),
     costLevel: state.costLevel,
+    scale: state.eraScale ?? 1,
     rateLevel: Math.pow(YEARLY_RATE_DRIFT, Math.max(0, state.year - scenario.startYear)),
     costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * wageCostFactor(c) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0)) * fuelFactor(plants[id]!.tech, plants[id]!.rails, scenario.startYear)])),
     delay,
@@ -1646,6 +1649,16 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
       receivership: 0,
     };
   });
+  // A moved calendar opens on a country as big as it was that year: the roads' traffic and their debts with it.
+  const era = rules.shift ? eraScale(isMania(scenarioId) ? 'gb' : 'us', base.startYear, scenario.startYear) : 1;
+  if (era !== 1) {
+    state.eraScale = era;
+    for (const c of Object.values(state.companies)) {
+      c.bonds = Math.round(c.bonds * era);
+      c.bondInterest *= era;
+      c.treasury = Math.round(c.treasury * era);
+    }
+  }
   // Run the year before the game so every company has a record to judge it by.
   const rng = new Rng(state.rngState);
   for (let m = 1; m <= 12; m++) {
