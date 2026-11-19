@@ -10,9 +10,9 @@ const pct = (x: number) => `${(x * 100).toFixed(1).replace(/\.0$/, '')}%`;
 const AMOUNTS = [10_000, 25_000, 50_000, 100_000, 250_000, 500_000, 1_000_000];
 
 /** Lending as a financier: notes to rival roads, governments and other companies, and the notes you hold. */
-export function LendingDesk({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
+export function LendingDesk({ game, act, notesOnly = false }: { game: RailGameState; act: (a: RailAction) => void; notesOnly?: boolean }) {
   const notes = loansOut(game);
-  const [shut, setShut] = useFold('lending', notes.length === 0);
+  const [shut, setShut] = useFold('lending', false);
   const [kind, setKind] = useState<BorrowerKind>('road');
   const list = borrowers(game).filter((b) => b.kind === kind).sort((a, b) => a.name.localeCompare(b.name));
   const [pick, setPick] = useState('');
@@ -51,6 +51,7 @@ export function LendingDesk({ game, act }: { game: RailGameState; act: (a: RailA
               </tbody>
             </table>
           )}
+          {!notesOnly && <>
           <div className="tier-buttons lend-kinds" role="radiogroup" aria-label="Borrowers">
             {KINDS.map((k) => (
               <button key={k.id} role="radio" aria-checked={kind === k.id} className={kind === k.id ? 'active' : ''} onClick={() => { setKind(k.id); setPick(''); }}>{k.label}</button>
@@ -87,6 +88,7 @@ export function LendingDesk({ game, act }: { game: RailGameState; act: (a: RailA
                 onClick={() => act({ type: 'lend', kind: b.kind, borrower: b.id, amount, rate, years })}>Lend {formatDollars(amount)}</button>
             </>
           ) : <p className="quiet small">Nobody of that kind will borrow from you now.</p>}
+          </>}
         </>
       )}
     </section>

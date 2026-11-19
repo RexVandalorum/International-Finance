@@ -1624,7 +1624,6 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .agent-row.active .agent-name { font-weight: bold; }
 .agent-dot { width: 10px; height: 10px; border: 1.5px solid var(--ink-soft); border-radius: 50%; }
 .agent-dot.on { background: var(--accent); border-color: var(--accent); }
-.mine-only { display: flex; align-items: center; gap: 6px; margin: 2px 0 10px; padding: 0 2px; }
 .stock-list .short-buttons, .share-panel .short-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
 
 /* Private life: purchases as cards, the story of each in its tooltip. */
@@ -1669,3 +1668,7 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .lending .chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .lending .desk-row { align-items: flex-start; }
 .lending-notes { margin-bottom: 8px; }
+
+/* The stock list in a narrow drawer: keep each row's trade buttons on one line, so a row is one line high. */
+.stock-list td.trade { white-space: nowrap; }
+.stock-list td.trade .icon-row { flex-wrap: nowrap; }

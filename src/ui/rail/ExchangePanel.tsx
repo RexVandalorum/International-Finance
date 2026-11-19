@@ -146,7 +146,9 @@ function useExchangeViews() {
 }
 
 /** The wider market: governments, other stocks and the commodity pits, with a desk to deal at under each name. */
-export function ExchangePanel({ game, act, mineOnly = false }: { game: RailGameState; act: (a: RailAction) => void; mineOnly?: boolean }) {
+export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'The Exchange' }: { game: RailGameState; act: (a: RailAction) => void; mineOnly?: boolean; groups?: string[]; title?: string }) {
+  const shownGroups = groups ? GROUPS.filter((g) => groups.includes(g.id)) : GROUPS;
+  const weekly = shownGroups.some((g) => ['agriculture', 'metals', 'energy'].includes(g.id));
   const [open, setOpen] = useState<string | null>(null);
   const [lots, setLots] = useState(1);
   const [editing, setEditing] = useState(false);
@@ -170,10 +172,10 @@ export function ExchangePanel({ game, act, mineOnly = false }: { game: RailGameS
   const [lot, setLot] = useState(1);
   return (
     <section className="panel exchange">
-      <h2>The Exchange<Help topic="exchange" /></h2>
+      <h2>{title}<Help topic="exchange" /></h2>
       <p className="quiet small">
         {held > 0 ? <>You hold {formatDollars(held)} here, <span className={held < cost ? 'down' : 'up'}>{signed(cost > 0 ? held / cost - 1 : 0)}</span> on what you paid{income > 0 ? `, paying ${formatDollars(income)} a year` : ''}. </> : ''}
-        Commodities are priced every week, the rest at the month's end. Click a name to deal in it.
+        {weekly ? (groups ? 'Priced every week. ' : "Commodities are priced every week, the rest at the month's end. ") : groups ? "Priced at the month's end. " : ''}Click a name to deal in it.
         {mineOnly && held === 0 && !Object.keys(x.short ?? {}).length ? ' You hold nothing here just now.' : ''}
       </p>
       <div className="table-bar">
@@ -194,13 +196,13 @@ export function ExchangePanel({ game, act, mineOnly = false }: { game: RailGameS
             </tr>
           </thead>
           <tbody>
-            {GROUPS.map((g) => {
+            {shownGroups.map((g) => {
               const yours = (i: Instrument) => (x.held[i.id] ?? 0) > 0 || !!x.short?.[i.id];
               const items = INSTRUMENTS.filter((i) => g.has(i) && (mineOnly ? yours(i) : listed(game, i) || yours(i)));
               if (!items.length) return null;
               const mine = items.filter(yours).length;
               // A group you hold nothing in stays folded until you open it; showing only yours opens them all.
-              const shut = !mineOnly && (folded[g.id] ?? mine === 0);
+              const shut = !mineOnly && (folded[g.id] ?? (mine === 0 && !groups));
               return (
               <Fragment key={g.id}>
                 <tr className="kind"><th scope="colgroup" colSpan={span}>
