@@ -14,7 +14,7 @@ import { formatDate, formatDollars } from '../format';
 import { ClockControls, useClock } from './Clock';
 import { EventPopup, PopupSettings, popsUp, usePopPrefs } from './EventPopup';
 import { arrived, Gazette, GazetteOptions, pauseFor, stampToday, useGazettePrefs } from './Gazette';
-import { exchangeOf, weekOf } from '../../sim/rail/exchange';
+import { exchangeOf, exchangeWorth, weekOf } from '../../sim/rail/exchange';
 import { businessWord, MarketDetail, moodWord, TOPIC_LABEL, type MarketTopic } from './MarketDetail';
 import { arrestChance, CONTEMPT_FINE, GUARDS_MONTHLY, judgmentDue, payProblem, quashCost, quashProblem, saleableAssets, shotChance, suitWinChance } from '../../sim/rail/legal';
 import { DebatesPanel, LobbyPanel, NO_FORM, type ProjectForm } from './LobbyPanel';
@@ -54,6 +54,7 @@ import { PersonalPanel } from './PersonalPanel';
 import { ResizeHandle, usePanelWidth } from './PanelResize';
 import { alertCount, alertItems, loadAlertPrefs, saveAlertPrefs, triggerOn, TRIGGERS, type AlertPrefs, type Drawer } from './alerts';
 import { JumpBar, type Jump } from './Controls';
+import { LendingDesk } from './LendingDesk';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import { INDEPENDENT_COLOR, PLAYER_COLOR, type Controllers, type Selection } from './selection';
 
@@ -85,12 +86,6 @@ const DRAWERS: { id: Drawer; label: string; key: string; icon: IconName }[] = [
 
 /** The sections a long drawer's jump bar lists, top to bottom. */
 function jumpsFor(drawer: Drawer, mania: boolean): Jump[] | undefined {
-  if (drawer === 'markets') return [
-    { icon: 'ledger', label: 'Your broker', sel: '.broker' },
-    { icon: 'pin', label: 'Orders and positions', sel: '.broker-book' },
-    { icon: 'chart', label: 'The Exchange', sel: '.exchange' },
-    { icon: 'engine', label: mania ? 'Railway shares' : 'Railroad stocks', sel: '.stock-list' },
-  ];
   if (drawer === 'politics') return [
     { icon: 'meeting', label: 'Debates', sel: '.debates' },
     { icon: 'law', label: 'The law', sel: '.legal' },
@@ -779,7 +774,6 @@ function PoliticsDrawer({ network, game, act, onSelect, form, setForm, picking, 
   );
 }
 
-const MINE_KEY = 'international-finance:rail:markets-mine';
 
 /** The state of trade, money and the seasons, as small boxes at the top of Markets: each opens its own window. */
 function MarketConditions({ game, onTopic, topic }: { game: RailGameState; onTopic: (t: MarketTopic) => void; topic: MarketTopic | null }) {
@@ -807,33 +801,62 @@ function MarketConditions({ game, onTopic, topic }: { game: RailGameState; onTop
   );
 }
 
+type MarketTab = 'portfolio' | 'stocks' | 'bonds' | 'commodities' | 'broker';
+const MARKET_TAB_KEY = 'international-finance:rail:market-tab';
+
+/** Markets in pages: what you hold, then each kind of market, then your broker. */
 function MarketsDrawer({ network, selection, onSelect, game, act }: {
   network: Network; selection: Selection; onSelect: (s: Selection) => void; game: RailGameState; act: (a: RailAction) => void;
 }) {
-  const [mineOnly, setMineOnlyState] = useState(() => {
+  const mania = isMania(game.scenarioId);
+  const tabs: { id: MarketTab; label: string; icon: IconName; tip: string }[] = [
+    { id: 'portfolio', label: 'Portfolio', icon: 'yours', tip: 'Everything you hold or are short of, your orders, and the notes you have lent' },
+    { id: 'stocks', label: 'Stocks', icon: 'engine', tip: `${mania ? 'Railway shares' : 'Railroad stocks'} and the other stocks on the Exchange` },
+    { id: 'bonds', label: 'Bonds and Loans', icon: 'bonds', tip: 'Government and corporate bonds, and lending your own money' },
+    { id: 'commodities', label: 'Commodities', icon: 'wheat', tip: 'Grain, metals and fuel, priced every week' },
+    { id: 'broker', label: 'Broker', icon: 'ledger', tip: 'A house to manage money for you' },
+  ];
+  const [tab, setTabState] = useState<MarketTab>(() => {
     try {
-      return localStorage.getItem(MINE_KEY) === '1';
+      const t = localStorage.getItem(MARKET_TAB_KEY);
+      return tabs.some((x) => x.id === t) ? (t as MarketTab) : 'portfolio';
     } catch {
-      return false;
+      return 'portfolio';
     }
   });
-  const setMineOnly = (v: boolean) => {
-    setMineOnlyState(v);
+  const setTab = (t: MarketTab) => {
+    setTabState(t);
     try {
-      localStorage.setItem(MINE_KEY, v ? '1' : '0');
+      localStorage.setItem(MARKET_TAB_KEY, t);
     } catch {
       // Lasts for this visit.
     }
   };
   return (
     <>
-      <label className="check small mine-only" data-tip="Show only what you hold or are short of, on the Exchange and in the railroad stocks">
-        <input type="checkbox" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} /> Only what I own
-      </label>
-      <BrokerPanel game={game} act={act} />
-      <StandingOrders game={game} act={act} />
-      <ExchangePanel game={game} act={act} mineOnly={mineOnly} />
-      <ShareList flat mineOnly={mineOnly} network={network} game={game} act={act} selection={selection} onSelect={onSelect} />
+      <nav className="detail-tabs market-tabs" role="tablist" aria-label="Markets">
+        {tabs.map((t) => (
+          <button key={t.id} role="tab" aria-selected={tab === t.id} aria-label={t.label} data-tip={t.tip} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
+            <Icon name={t.icon} />{tab === t.id && <span>{t.label}</span>}
+          </button>
+        ))}
+      </nav>
+      {tab === 'portfolio' && <>
+        <StandingOrders game={game} act={act} />
+        <ShareList flat mineOnly network={network} game={game} act={act} selection={selection} onSelect={onSelect} />
+        {(exchangeWorth(game) > 0 || Object.keys(exchangeOf(game).short ?? {}).length > 0) && <ExchangePanel game={game} act={act} mineOnly title="On the Exchange" />}
+        {(game.loansOut?.length ?? 0) > 0 && <LendingDesk game={game} act={act} notesOnly />}
+      </>}
+      {tab === 'stocks' && <>
+        <ShareList flat noFold network={network} game={game} act={act} selection={selection} onSelect={onSelect} />
+        <ExchangePanel game={game} act={act} groups={['stock']} title="Other Stocks" />
+      </>}
+      {tab === 'bonds' && <>
+        <ExchangePanel game={game} act={act} groups={['government', 'corporate']} title="Bonds" />
+        <LendingDesk game={game} act={act} />
+      </>}
+      {tab === 'commodities' && <ExchangePanel game={game} act={act} groups={['agriculture', 'metals', 'energy']} title="Commodities" />}
+      {tab === 'broker' && <BrokerPanel game={game} act={act} />}
     </>
   );
 }

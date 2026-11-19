@@ -94,12 +94,15 @@ interface Props {
   expand?: { id: string; at: number } | null;
   /** One list of every road, A to Z or by a column, with no grouping by owner: the stock list in Markets. */
   flat?: boolean;
+  /** Shown on a page of its own: the list never folds away. */
+  noFold?: boolean;
   /** Only the roads you hold, run or are short of. */
   mineOnly?: boolean;
 }
 
 /** Every railroad's shares and working results: sortable, with a summary under each row. */
-export function ShareList({ network, game, act, selection, onSelect, onCover, expand, flat = false, mineOnly = false }: Props) {
+export function ShareList({ network, game, act, selection, onSelect, onCover, expand, flat = false, mineOnly = false, noFold = false }: Props) {
+  const keepOpen = mineOnly || noFold;
   const shareViews = useShareViews();
   const hotkeys = useHotkeys();
   const view = shareViews.view;
@@ -278,13 +281,13 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
       {chartering && <CharterModal game={game} act={act} onClose={() => setChartering(false)} onFounded={(id) => onSelect({ kind: 'railroad', id })} />}
       {flat && (
         <h2 id="stocks-title" className="fold-head">
-          <button type="button" className="group-toggle" aria-expanded={!shut || mineOnly} onClick={() => setShut(!shut)}>
-            <span className="caret">{shut && !mineOnly ? '▸' : '▾'}</span>{british ? 'Railway Shares' : 'Railroad Stocks'}
+          <button type="button" className="group-toggle" aria-expanded={!shut || keepOpen} onClick={() => setShut(!shut)}>
+            <span className="caret">{shut && !keepOpen ? '▸' : '▾'}</span>{british ? 'Railway Shares' : 'Railroad Stocks'}
             <span className="quiet small"> · {rows.length} {british ? 'railways' : 'roads'}{mineOnly ? ' of yours' : ', A to Z or by any column'}</span>
           </button>
         </h2>
       )}
-      {!(flat && shut && !mineOnly) && <>
+      {!(flat && shut && !keepOpen) && <>
       {mineOnly && rows.length === 0 && <p className="quiet small">You hold no railroad shares and are short of none.</p>}
       <div className="panel-head">
         {!flat && <h2 id="roads-title">The Share List<Help topic="shares" /></h2>}

@@ -1,5 +1,6 @@
 import { agentProblem, agentsMonth, hireAgent, type AgentKind, type Agents } from './agents';
 import { officersMonth } from './officers';
+import { lend, lendingMonth, lendProblem, loansOutWorth, type BorrowerKind, type LoanOut } from './lending';
 import { coverRailShort, railCoverProblem, railShortDividend, railShortMonth, railShortProblem, railShortsWorth, sellRailShort, type RailShort } from './railShort';
 import { capitaliseAtStart, scripHalf } from './scrip';
 import { pressBoost, pressMonth, runStory, storyProblem, type Press, type Story } from './press';
@@ -589,6 +590,9 @@ export interface RailGameState {
   shareBasis?: Record<string, ShareBasis>;
   /** Railroad shares you have sold short, by road. */
   railShorts?: Record<string, RailShort>;
+  /** Money you have lent as a financier: to rival roads, governments and companies. */
+  loansOut?: LoanOut[];
+  nextLoanOut?: number;
   /** Household bills you have not the cash for, waiting on your choice of what to sell. */
   shortfall?: Shortfall;
   /** Counter for project and company ids. */
@@ -659,6 +663,7 @@ export type RailAction =
   | { type: 'hireAgent'; kind: AgentKind; id: string | null }
   | { type: 'shortRail'; railroad: string; shares: number }
   | { type: 'coverRail'; railroad: string; shares: number }
+  | { type: 'lend'; kind: BorrowerKind; borrower: string; amount: number; rate: number; years: number }
   | { type: 'coverShortfall'; items?: ItemId[]; shares?: Record<string, number> }
   | { type: 'boardDelegate'; railroad: string }
   | { type: 'adjournMeeting'; railroad: string }
@@ -927,7 +932,7 @@ export function shortName(name: string): string {
 export function railNetWorth(state: RailGameState): number {
   let worth = state.cash - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) - backersCapital(state) + possessionsValue(state);
   for (const [id, n] of Object.entries(state.holdings)) worth += n * (state.companies[id]?.price ?? 0);
-  return worth + exchangeWorth(state) + railShortsWorth(state) + brokerWorth(state) + (state.shell && !state.shell.exposed ? shellPortfolioWorth(state) * ownShare(state.shell) : 0);
+  return worth + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + brokerWorth(state) + (state.shell && !state.shell.exposed ? shellPortfolioWorth(state) * ownShare(state.shell) : 0);
 }
 
 /** Price per share a trade would fill at, after its own impact. */
@@ -2368,6 +2373,12 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       sellRailShort(next, action.railroad, action.shares, next.news);
       return next;
     }
+    case 'lend': {
+      if (lendProblem(state, action.kind, action.borrower, action.amount, action.rate, action.years)) return state;
+      const next = structuredClone(state);
+      lend(next, action.kind, action.borrower, action.amount, action.rate, action.years, next.news);
+      return next;
+    }
     case 'coverRail': {
       if (railCoverProblem(state, action.railroad, action.shares)) return state;
       const next = structuredClone(state);
@@ -2481,6 +2492,7 @@ function endTurn(state: RailGameState): RailGameState {
   exchangeMonth(next, news);
   streetMonth(next, news);
   railShortMonth(next, news);
+  lendingMonth(next, rng, news);
   runOrders(next, news);
   lapseOrders(next, news);
   brokerMonth(next, news, () => rng.next());

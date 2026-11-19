@@ -221,6 +221,10 @@ export const HELP = {
     game: 'The city you live in. The legislature of your home state is a little kinder to a magnate who lives there.',
     history: 'Railroad fortunes built the mansions of Fifth Avenue and later the summer cottages of Newport.',
   },
+  lending: {
+    title: 'Lending',
+    game: 'Lend your own money as a financier, on a note for one to five years. A rival railroad, a government or a company takes it if your rate is no dearer than it could borrow elsewhere and it has room to borrow more. A road deep in floating debt pays up to nearly ten per cent; the United States pays five. Interest comes to you each month and the principal at the end. Money lent to a road goes into its treasury, so you may be paying for a rival\'s building. If the road goes to a receiver it stops paying, and when it is reorganised it settles for sixty cents on the dollar. A state may repudiate in hard times and a company may fail, and then you get about a third. Lending to a state warms its legislature to you a little.',
+  },
   standing: {
     title: 'Standing in society',
     game: 'How society regards you, from 0 to 100. It drifts toward the mark on the bar. Every perk in the table grows with it: bankers lend cheaper, legislators listen and shareholders trust you. Houses, amusements, a family and good works raise it; a bad name pulls it down.',
