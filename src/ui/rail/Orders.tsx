@@ -26,7 +26,7 @@ const TYPE_HELP: Record<OrderType, string> = {
 const round = (n: number) => (n >= 10 ? Math.round(n * 8) / 8 : Math.round(n * 1000) / 1000);
 
 /** Leave an order for one stock, bond or commodity. */
-export function OrderForm({ game, act, market, asset }: { game: RailGameState; act: (a: RailAction) => void; market: OrderMarket; asset: string }) {
+export function OrderForm({ game, act, market, asset, qty: start }: { game: RailGameState; act: (a: RailAction) => void; market: OrderMarket; asset: string; qty?: number }) {
   const price = orderPrice(game, { market, asset }) ?? 0;
   // While you are short of a thing, the only order to leave on it is one to buy the short back.
   const railShort = market === 'rail' ? railShortOf(game, asset) : undefined;
@@ -35,7 +35,7 @@ export function OrderForm({ game, act, market, asset }: { game: RailGameState; a
   const [chosen, setSide] = useState<OrderSide>('buy');
   const side: OrderSide = sides.includes(chosen) ? chosen : sides[0]!;
   const buying = side !== 'sell';
-  const [qty, setQty] = useState(market === 'rail' ? 100 : short ? short.lots : 1);
+  const [qty, setQty] = useState(short ? (market === 'rail' ? railShort!.shares : short.lots) : start ?? (market === 'rail' ? 100 : 1));
   const [type, setType] = useState<OrderType>('limit');
   const [limit, setLimit] = useState(() => round(price * 0.95));
   const [stop, setStop] = useState(() => round(price * 1.05));

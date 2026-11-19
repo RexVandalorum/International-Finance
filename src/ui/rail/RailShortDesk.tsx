@@ -5,10 +5,10 @@ import { formatDollars } from '../format';
 import { Help } from './Icons';
 
 /** Selling a road's shares short and buying them back, under its order form. */
-export function RailShortDesk({ game, act, railroad, n }: { game: RailGameState; act: (a: RailAction) => void; railroad: string; n: number }) {
+export function RailShortDesk({ game, act, railroad, n, statusOnly = false }: { game: RailGameState; act: (a: RailAction) => void; railroad: string; n: number; statusOnly?: boolean }) {
   const p = railShortOf(game, railroad);
   const c = game.companies[railroad];
-  if (!c) return null;
+  if (!c || (statusOnly && !p)) return null;
   const why = railShortProblem(game, railroad, n);
   const gain = p ? railShortEquity(game, railroad) - p.deposit : 0;
   const back = p ? Math.min(n, p.shares) : 0;
@@ -22,14 +22,14 @@ export function RailShortDesk({ game, act, railroad, n }: { game: RailGameState;
           {' '}Your broker holds {formatDollars(p.deposit)} of yours, and buys you in if the price reaches {cur()}{railBuyInPrice(game, railroad).toFixed(2)}. You owe the dividends while you are short.
         </div>
       )}
-      <div className="desk-row short-buttons">
+      {!statusOnly && <div className="desk-row short-buttons">
         <button className="secondary" disabled={!!why} data-tip={why ?? 'Your broker borrows the shares and sells them; buy them back cheaper later to profit'} onClick={() => act({ type: 'shortRail', railroad, shares: n })}>
           Sell {n.toLocaleString('en-US')} short, putting up {formatDollars(railShortDeposit(game, railroad, n))}
         </button>
         {p && <button className="secondary" disabled={!!railCoverProblem(game, railroad, back)} data-tip={railCoverProblem(game, railroad, back) ?? undefined} onClick={() => act({ type: 'coverRail', railroad, shares: back })}>Buy in {back.toLocaleString('en-US')} for {formatDollars(buyCost(c, back))}</button>}
         {p && back < p.shares && <button className="secondary" onClick={() => act({ type: 'coverRail', railroad, shares: p.shares })}>Buy in all {p.shares.toLocaleString('en-US')}</button>}
-      </div>
-      {why && !p && <div className="quiet small">{why}</div>}
+      </div>}
+      {!statusOnly && why && !p && <div className="quiet small">{why}</div>}
     </div>
   );
 }

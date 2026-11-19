@@ -1,6 +1,8 @@
 import { RailShortDesk } from './RailShortDesk';
+import { railCoverProblem, railShortDeposit, railShortProblem } from '../../sim/rail/railShort';
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { LotStepper, ViewMenu } from './Controls';
+import { ViewMenu } from './Controls';
+import { TradeSizeBar, useTradeSize } from './TradeSize';
 import { roadDrag } from './Dock';
 import { OrderForm } from './Orders';
 import { isMania } from '../../sim/rail/era';
@@ -22,18 +24,6 @@ import { KeyPicker } from './KeyPicker';
 import { col, COL_GROUPS, COLS, MAX_VIEWS, STANDARD, useShareViews, type ColId, type View } from './shareColumns';
 import { cur } from '../../sim/rail/money';
 
-const LOT_SIZES = [1, 10, 100, 500, 1000, 5000, 10000];
-const LOT_KEY = 'international-finance:rail:lot';
-
-/** The lot size last used, kept in this browser. */
-function loadLot(): number {
-  try {
-    const n = Number(localStorage.getItem(LOT_KEY));
-    return LOT_SIZES.includes(n) ? n : 100;
-  } catch {
-    return 100;
-  }
-}
 const PREFS_KEY = 'international-finance:rail:share-list';
 const FOLDED_KEY = 'international-finance:rail:share-list-folded';
 const FLAT_PREFS_KEY = 'international-finance:rail:stock-list';
@@ -131,16 +121,9 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
   };
   // Another view, by a click or by its number key, starts collapsed.
   useEffect(() => setExpanded(false), [view.id]);
-  const [lot, setLotState] = useState(loadLot);
-  const setLot = (n: number) => {
-    setLotState(n);
-    try {
-      localStorage.setItem(LOT_KEY, String(n));
-    } catch {
-      // Only a convenience.
-    }
-  };
-  const [onMargin, setOnMargin] = useState(false);
+  const lot = useTradeSize();
+  // The order form under a row opens only when you ask for it.
+  const [ordering, setOrdering] = useState<Set<string>>(new Set());
   const [chartering, setChartering] = useState(false);
   const loan = marginLoan(game);
   const [prefs, setPrefsState] = useState<Prefs>(() => loadPrefs(flat));
@@ -292,18 +275,14 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
       <div className="panel-head">
         {!flat && <h2 id="roads-title">The Share List<Help topic="shares" /></h2>}
         {!flat && !game.finished && <IconButton icon="charter" text={british ? 'Promote a new railway' : 'Charter a new railroad'} label={british ? 'Promote a new railway' : 'Charter a new railroad'} tip="Found a company of your own: shares, bonds and its first line" onClick={() => setChartering(true)} />}
-        <span className="lots"><span className="label">Shares</span>
-          <LotStepper sizes={LOT_SIZES} value={lot} set={setLot} label="Shares per trade" tip="Shares bought or sold with each click of a trade button" /></span>
-        <label className="check small margin-toggle" title={`Put up ${Math.round(marginDownTrait(game) * 100)}% and borrow the rest from your broker`}>
-          <input type="checkbox" checked={onMargin} onChange={(e) => setOnMargin(e.target.checked)} /> Buy on margin
-        </label>
+        {!flat && <TradeSizeBar unit="Shares" />}
         {groupStats.size > 0 && (
           <button className="link small" onClick={() => setFolded(allFolded ? new Set() : new Set(groupStats.keys()))}>
             {allFolded ? 'Expand Ownership View' : 'Collapse Ownership View'}
           </button>
         )}
       </div>
-      {(onMargin || loan > 0) && (
+      {loan > 0 && (
         <p className={`small broker${marginEquity(game) < MARGIN_MAINT * 1.5 ? ' down' : ''}`}>
           {loan > 0
             ? <>You owe your broker <strong>{formatDollars(loan)}</strong> at {Math.round(callRate(game) * 100)}% call money. Your equity is {Math.round(marginEquity(game) * 100)}% of your shares' value; below {Math.round(MARGIN_MAINT * 100)}% he calls for more, and sells you out if you can't pay. Sales go to him first.{' '}
@@ -336,7 +315,6 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
                 </button>
               </th>
               {shown.map(header)}
-              <th scope="col"><span className="sr-only">Trade</span></th>
             </tr>
           </thead>
           <tbody>
@@ -345,13 +323,14 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
               const h = held(r.id);
               const x = { game, network, r, c };
               const selected = selection?.kind === 'railroad' && selection.id === r.id;
-              const canBuy = !game.finished && lot <= publicShares(game, r.id) && (onMargin ? typeof marginBuy(game, r.id, buyCost(c, lot)) !== 'string' : buyCost(c, lot) <= game.cash);
+              const canBuy = !game.finished && lot <= publicShares(game, r.id) && buyCost(c, lot) <= game.cash;
+              const marginWhy = game.finished ? 'The game is over' : lot > publicShares(game, r.id) ? 'Not that many shares in public hands' : (() => { const m = marginBuy(game, r.id, buyCost(c, lot)); return typeof m === 'string' ? m : null; })();
               const g = groupOf(r.id);
               const isFolded = !!g && folded.has(g.title);
               const st = g ? groupStats.get(g.title) : undefined;
               const groupRow = g && g.title !== lastGroup ? (
                 <tr key={`g-${g.title}`} className="group-row">
-                  <th colSpan={shown.length + 2} scope="rowgroup">
+                  <th colSpan={shown.length + 1} scope="rowgroup">
                     <button className="group-toggle" aria-expanded={!isFolded} onClick={() => fold(g.title)}>
                       <span className="caret">{isFolded ? '▸' : '▾'}</span><Swatch color={g.color} />{g.title}
                       <span className="quiet small"> · {st?.roads} road{st?.roads === 1 ? '' : 's'}, {st?.miles.toLocaleString('en-US')} miles</span>
@@ -365,22 +344,18 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
               return (
                 <Fragment key={r.id}>
                   {groupRow}
-                  <tr data-road={r.id} className={`${selected ? 'selected' : ''}${isOpen ? ' expanded' : ''}${ctl(r.id) === 'player' ? ' owned' : h ? ' held' : ''}`}>
+                  <tr data-road={r.id} onClick={(e) => { if (!(e.target as HTMLElement).closest('button, a, input, select')) toggle(r.id); }} className={`${selected ? 'selected' : ''}${isOpen ? ' expanded' : ''}${ctl(r.id) === 'player' ? ' owned' : h ? ' held' : ''}`}>
                     <td className="inst">
+                      <div className="inst-line"><span className="inst-label">
                       <button className="expander" aria-expanded={isOpen} aria-label={`${isOpen ? 'Hide' : 'Show'} more on the ${r.short}`} onClick={() => toggle(r.id)}>{isOpen ? '▾' : '▸'}</button>
                       {(flat || g?.title === 'Roads you hold shares in') && <Swatch color={baronColor(network, ctl(r.id))} />}
                       <button className="link inst-name" {...roadDrag(r.id)} data-tip="Drag to the dock to pin it to a number key" onClick={() => onSelect({ kind: 'railroad', id: r.id })}>{r.short}</button>
                       {game.railShorts?.[r.id] && <span className="short-tag" data-tip={`You are short ${game.railShorts[r.id]!.shares.toLocaleString('en-US')} shares`}>short</span>}
-                    </td>
-                    {shown.map((id) => {
-                      const k = col(id);
-                      return <td key={id} className={`${k.text ? '' : 'num '}${k.cls?.(x) ?? ''}`}>{k.show(x)}</td>;
-                    })}
-                    <td className="trade">
-                      <span className="icon-row">
-                        <IconButton icon={onMargin ? 'margin' : 'buy'} className="buy" disabled={!canBuy} label={`Buy ${lot} ${r.short}${onMargin ? ' on margin' : ''}`}
-                          tip={canBuy ? `Buy ${lot.toLocaleString('en-US')} shares for about ${formatDollars(lot * c.price)}${onMargin ? ', the broker lending part' : ''}` : `Not enough cash for ${lot.toLocaleString('en-US')} shares`}
-                          onClick={() => act({ type: 'buy', railroad: r.id, shares: lot, ...(onMargin ? { margin: true } : {}) })} />
+                      </span>
+                      <span className="icon-row trade">
+                        <IconButton icon="buy" className="buy" disabled={!canBuy} label={`Buy ${lot} ${r.short}`}
+                          tip={canBuy ? `Buy ${lot.toLocaleString('en-US')} shares for about ${formatDollars(lot * c.price)}` : lot > publicShares(game, r.id) ? 'Not that many shares in public hands' : `Not enough cash for ${lot.toLocaleString('en-US')} shares`}
+                          onClick={() => act({ type: 'buy', railroad: r.id, shares: lot })} />
                         <IconButton icon="sell" className="sell" disabled={game.finished || h === 0} label={`Sell ${Math.min(lot, h) || lot} ${r.short}`}
                           tip={h ? `Sell ${Math.min(lot, h).toLocaleString('en-US')} shares for about ${formatDollars(Math.min(lot, h) * c.price)}` : 'You hold no shares to sell'}
                           onClick={() => act({ type: 'sell', railroad: r.id, shares: Math.min(lot, h) })} />
@@ -393,17 +368,20 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
                             setArmed(null);
                             act({ type: 'sell', railroad: r.id, shares: h });
                           }} />
-                      </span>
+                      </span></div>
+                      {isOpen && <div className="icon-row trade extras"><RailExtras game={game} act={act} id={r.id} n={lot} marginWhy={marginWhy} ordering={ordering.has(r.id)} setOrdering={(on) => setOrdering((o) => { const n = new Set(o); if (on) n.add(r.id); else n.delete(r.id); return n; })} /></div>}
                     </td>
+                    {shown.map((id) => {
+                      const k = col(id);
+                      return <td key={id} className={`${k.text ? '' : 'num '}${k.cls?.(x) ?? ''}`}>{k.show(x)}</td>;
+                    })}
                   </tr>
                   {isOpen && (
                     <tr className="row-detail">
-                      <td colSpan={shown.length + 2}>
-                        {flat ? <>
-                          <OrderForm game={game} act={act} market="rail" asset={r.id} />
-                          <RailShortDesk game={game} act={act} railroad={r.id} n={lot} />
-                          <RowSummary network={network} game={game} railroad={r} onOpen={() => onSelect({ kind: 'railroad', id: r.id })} />
-                        </> : <><RowSummary network={network} game={game} railroad={r} onOpen={() => onSelect({ kind: 'railroad', id: r.id })} /><OrderForm game={game} act={act} market="rail" asset={r.id} /></>}
+                      <td colSpan={shown.length + 1}>
+                        {ordering.has(r.id) && <OrderForm game={game} act={act} market="rail" asset={r.id} qty={lot} />}
+                        <RailShortDesk game={game} act={act} railroad={r.id} n={lot} statusOnly />
+                        <RowSummary network={network} game={game} railroad={r} onOpen={() => onSelect({ kind: 'railroad', id: r.id })} />
                       </td>
                     </tr>
                   )}
@@ -415,6 +393,36 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
       </div>
       </>}
     </section>
+  );
+}
+
+/** The rest of a road's trades, shown in its row once you open it: on margin, short, cover, and an order. */
+function RailExtras({ game, act, id, n, marginWhy, ordering, setOrdering }: {
+  game: RailGameState; act: (a: RailAction) => void; id: string; n: number; marginWhy: string | null; ordering: boolean; setOrdering: (on: boolean) => void;
+}) {
+  const c = game.companies[id]!;
+  const short = game.railShorts?.[id];
+  const shortWhy = railShortProblem(game, id, n);
+  const back = short ? Math.min(n, short.shares) : 0;
+  const coverWhy = short ? railCoverProblem(game, id, back) : 'You are not short of it';
+  const fmt = (k: number) => k.toLocaleString('en-US');
+  return (
+    <>
+      <IconButton icon="margin" className="buy" disabled={!!marginWhy} label={`Buy ${fmt(n)} on margin`}
+        tip={marginWhy ?? `Buy ${fmt(n)} shares for about ${formatDollars(n * c.price)}, putting up ${Math.round(marginDownTrait(game) * 100)}% and borrowing the rest from your broker`}
+        onClick={() => act({ type: 'buy', railroad: id, shares: n, margin: true })} />
+      <IconButton icon="short" className="sell" disabled={!!shortWhy} label={`Sell ${fmt(n)} short`}
+        tip={shortWhy ?? `Sell ${fmt(n)} borrowed shares, putting up ${formatDollars(railShortDeposit(game, id, n))}; buy them back cheaper later to profit`}
+        onClick={() => act({ type: 'shortRail', railroad: id, shares: n })} />
+      <IconButton icon="cover" className="buy" disabled={!!coverWhy} label={`Buy in ${fmt(back || n)}`}
+        tip={coverWhy ?? `Buy back ${fmt(back)} of the shares you sold short, for about ${formatDollars(buyCost(c, back))}`}
+        onClick={() => act({ type: 'coverRail', railroad: id, shares: back })} />
+      <IconButton icon="coverAll" className="buy" disabled={!short} label="Buy in all"
+        tip={short ? `Buy back all ${fmt(short.shares)} shares you sold short, for about ${formatDollars(buyCost(c, short.shares))}` : 'You are not short of it'}
+        onClick={() => short && act({ type: 'coverRail', railroad: id, shares: short.shares })} />
+      <IconButton icon="order" className={ordering ? 'on' : ''} label={ordering ? 'Hide the order form' : 'Leave an order'}
+        tip={ordering ? 'Hide the order form' : 'Leave a limit, stop or trailing order to buy or sell later'} onClick={() => setOrdering(!ordering)} />
+    </>
   );
 }
 

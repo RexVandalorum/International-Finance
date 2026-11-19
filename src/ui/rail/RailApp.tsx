@@ -55,6 +55,7 @@ import { ResizeHandle, usePanelWidth } from './PanelResize';
 import { alertCount, alertItems, loadAlertPrefs, saveAlertPrefs, triggerOn, TRIGGERS, type AlertPrefs, type Drawer } from './alerts';
 import { JumpBar, type Jump } from './Controls';
 import { LendingDesk } from './LendingDesk';
+import { TradeSizeBar } from './TradeSize';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import { INDEPENDENT_COLOR, PLAYER_COLOR, type Controllers, type Selection } from './selection';
 
@@ -523,7 +524,10 @@ export function RailApp() {
     construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} pick={pick} setPick={setPick} />,
     politics: () => <PoliticsDrawer network={network} game={game} act={act} onSelect={select} form={lobbyForm} setForm={setLobbyForm} picking={lobbyPicking} onPickMap={() => setLobbyPicking(!lobbyPicking)} />,
     markets: () => (
-      <MarketsDrawer network={network} selection={selection} onSelect={select} game={game} act={act} />
+      <MarketsDrawer network={network} selection={selection} onSelect={select} game={game} act={act} top={<>
+        <AlertMenu drawer="markets" prefs={alertPrefs} setAlert={setAlert} />
+        <MarketConditions game={game} topic={marketTopic} onTopic={(t) => { setMarketTopic(marketTopic === t ? null : t); setMarketWake((w) => w + 1); }} />
+      </>} />
     ),
     agents: () => <AgentsPanel game={game} act={act} />,
     personal: () => <PersonalPanel network={network} game={game} act={act} />,
@@ -654,11 +658,10 @@ export function RailApp() {
               <GazetteOptions prefs={gazettePrefs} setPrefs={setGazettePrefs}
                 bubble={triggerOn(alertPrefs, TRIGGERS.find((t) => t.id === 'news')!)} setBubble={(on) => setAlert('news', on)} />
             ) : (
-              drawer === 'markets' || jumps ? (
+              drawer === 'markets' ? null : jumps ? (
                 <div className="drawer-top">
                   <AlertMenu drawer={drawer} prefs={alertPrefs} setAlert={setAlert} />
-                  {jumps && <JumpBar jumps={jumps} />}
-                  {drawer === 'markets' && <MarketConditions game={game} topic={marketTopic} onTopic={(t) => { setMarketTopic(marketTopic === t ? null : t); setMarketWake((w) => w + 1); }} />}
+                  <JumpBar jumps={jumps} />
                 </div>
               ) : <AlertMenu drawer={drawer} prefs={alertPrefs} setAlert={setAlert} />
             )}
@@ -805,8 +808,8 @@ type MarketTab = 'portfolio' | 'stocks' | 'companies' | 'bonds' | 'commodities' 
 const MARKET_TAB_KEY = 'international-finance:rail:market-tab';
 
 /** Markets in pages: what you hold, then each kind of market, then your broker. */
-function MarketsDrawer({ network, selection, onSelect, game, act }: {
-  network: Network; selection: Selection; onSelect: (s: Selection) => void; game: RailGameState; act: (a: RailAction) => void;
+function MarketsDrawer({ network, selection, onSelect, game, act, top }: {
+  network: Network; selection: Selection; onSelect: (s: Selection) => void; game: RailGameState; act: (a: RailAction) => void; top: ReactNode;
 }) {
   const mania = isMania(game.scenarioId);
   const tabs: { id: MarketTab; label: string; icon: IconName; tip: string }[] = [
@@ -835,13 +838,18 @@ function MarketsDrawer({ network, selection, onSelect, game, act }: {
   };
   return (
     <>
-      <nav className="detail-tabs market-tabs" role="tablist" aria-label="Markets">
-        {tabs.map((t) => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} aria-label={t.label} data-tip={t.tip} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
-            <Icon name={t.icon} />{tab === t.id && <span>{t.label}</span>}
-          </button>
-        ))}
-      </nav>
+      {/* Held at the top while the lists scroll under it. */}
+      <div className="drawer-top market-top">
+        {top}
+        <nav className="detail-tabs market-tabs" role="tablist" aria-label="Markets">
+          {tabs.map((t) => (
+            <button key={t.id} role="tab" aria-selected={tab === t.id} aria-label={t.label} data-tip={t.tip} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
+              <Icon name={t.icon} />{tab === t.id && <span>{t.label}</span>}
+            </button>
+          ))}
+        </nav>
+        {tab !== 'broker' && <TradeSizeBar unit={tab === 'stocks' ? 'Shares' : tab === 'portfolio' ? 'Shares or lots' : 'Lots'} />}
+      </div>
       {tab === 'portfolio' && <>
         <StandingOrders game={game} act={act} />
         <ShareList flat mineOnly network={network} game={game} act={act} selection={selection} onSelect={onSelect} />
