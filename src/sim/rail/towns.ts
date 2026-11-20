@@ -1,9 +1,11 @@
 import type { Network } from './network';
-import { isIndiana, isMania, onEra, refill } from './era';
+import { isIndiana, isMania, isPacific, onEra, refill } from './era';
 import { indiana1840 } from './scenarios/indiana1840';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { BRITISH_PLACES, BRITISH_VILLAGES } from './townsBritain';
+import { WEST_PLACES, WEST_VILLAGES } from './townsWest';
+import { pacificRace1864 } from './scenarios/pacificRace1864';
 import type { City } from './types';
 
 // Places come in three sizes. Cities have the people, the industry and the
@@ -568,8 +570,12 @@ function indianaTowns(): typeof AMERICA {
   const villages = [...AMERICA.villages.filter((v) => !taken.has(v.name) && !INDIANA_VILLAGES.some((i) => i.name === v.name)), ...INDIANA_VILLAGES];
   return { places: AMERICA.places, villages, towns: townsOf(villages, indiana1840.cities) };
 }
+let west: typeof AMERICA | undefined;
 onEra((id) => {
-  const g = isMania(id) ? (britain ??= { places: BRITISH_PLACES, villages: BRITISH_VILLAGES, towns: townsOf(BRITISH_VILLAGES, railwayMania1844.cities) }) : isIndiana(id) ? (indiana ??= indianaTowns()) : AMERICA;
+  const g = isMania(id) ? (britain ??= { places: BRITISH_PLACES, villages: BRITISH_VILLAGES, towns: townsOf(BRITISH_VILLAGES, railwayMania1844.cities) })
+    : isPacific(id) ? (west ??= { places: WEST_PLACES, villages: WEST_VILLAGES, towns: townsOf(WEST_VILLAGES, pacificRace1864.cities) })
+    : isIndiana(id) ? (indiana ??= indianaTowns())
+    : AMERICA;
   refill(PLACES, g.places);
   refill(VILLAGES, g.villages);
   refill(TOWNS, g.towns);

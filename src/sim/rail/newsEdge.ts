@@ -1,0 +1,58 @@
+import { detectiveLegal, WIRES } from './agents';
+import { panicIn } from './broker';
+import { eventsDue } from './events';
+import { exchangeOf, shocksDue } from './exchange';
+import { isMania } from './era';
+import type { RailGameState, RailNews } from './railGame';
+import { planOp, roll } from './street';
+
+// The news edge. Whoever brings you the news before the papers have it: your
+// own couriers and a leased wire, a clerk who copies the barons' telegrams,
+// or a friend who knows what the Treasury will do with its gold. As each
+// month opens he tells you what it will bring, as far as his place lets him
+// see, while there is still time to act. A baron may change his mind, so a
+// tip is a tip and no more.
+
+/** Notoriety when the clerk on the barons' wire is found out. */
+export const CLERK_CAUGHT_NOTORIETY = 6;
+
+const firstSentence = (t: string) => (t.match(/^.*?[.!?](\s|$)/)?.[0] ?? t).trim();
+
+/** What the month now opening will bring, as your source tells it. Changes nothing. */
+export function tipsFor(state: RailGameState): string[] {
+  const id = state.agents?.wire;
+  const w = id ? WIRES[id] : undefined;
+  if (!w) return [];
+  const out: string[] = [];
+  if (w.events) for (const t of [...eventsDue(state), ...shocksDue(state)]) out.push(firstSentence(t));
+  if (w.street) {
+    const x = exchangeOf(state);
+    if (!x.op && (x.opRest ?? 0) === 0) {
+      const plan = planOp(state, x);
+      if (plan) out.push(plan.kind === 'raid'
+        ? `${plan.name} means to raid ${plan.i.short} this month. His brokers have orders to sell it short.`
+        : `${plan.name} means to corner ${plan.i.short} this month. His brokers have orders to take all that is offered.`);
+    }
+  }
+  if (w.panics && panicIn(state, state.year, state.month)) out.push(isMania(state.scenarioId) ? 'The Bank will not discount this month. Money will vanish, and a panic is coming.' : 'The Treasury will not help this month. Money will vanish from the Street, and a panic is coming.');
+  return out;
+}
+
+/** The month's word from your source, and the risk of keeping him. Mutates the state. */
+export function newsEdgeMonth(state: RailGameState, news: RailNews[]): void {
+  const id = state.agents?.wire;
+  const w = id ? WIRES[id] : undefined;
+  if (!id || !w) return;
+  if (w.caught > 0 && roll(state, 'wire-caught') < w.caught * detectiveLegal(state)) {
+    delete state.agents!.wire;
+    state.notoriety = Math.min(100, state.notoriety + CLERK_CAUGHT_NOTORIETY);
+    news.push({ kind: 'personal', text: id === 'clerk'
+      ? (isMania(state.scenarioId) ? 'The Electric Telegraph Company finds its clerk out, copying messages for you. He is dismissed, and the City talks of nothing else.' : 'Western Union finds its clerk out, copying the barons\' messages for you. He is dismissed, and the Street talks of nothing else.')
+      : 'Your friend in the Treasury is found out and resigns. The papers print your name beside his.' });
+    return;
+  }
+  const voice = id === 'courier' ? 'Your couriers bring word ahead of the papers'
+    : id === 'clerk' ? 'Your clerk on the wires reports'
+    : isMania(state.scenarioId) ? 'Your friend at the Bank says' : 'Your friend in the Treasury says';
+  for (const t of tipsFor(state)) news.push({ kind: 'market', tip: true, text: `${voice}: ${t}` });
+}

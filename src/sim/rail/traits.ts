@@ -58,6 +58,11 @@ export const BARON_TRAITS: Record<string, TraitId[]> = {
   'wh-vanderbilt': ['pennyPincher', 'banker'],
   // Railroad Fever.
   lanier: ['banker', 'upright'],
+  // The New York Central.
+  corning: ['politician', 'banker'],
+  sage: ['pennyPincher', 'speculator'],
+  ramsdell: ['builder', 'speculator'],
+  schuyler: ['showman', 'politician'],
 };
 
 export function hasTrait(state: RailGameState, t: TraitId): boolean {

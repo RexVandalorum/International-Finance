@@ -1,6 +1,7 @@
 import { defaulted, exchangeOf, INSTRUMENTS, listed, trueValue, type AssetKind, type Instrument } from './exchange';
 import type { RailGameState, RailNews } from './railGame';
 import { cur } from './money';
+import { marketOf } from './era';
 
 // A broker you hire to manage money for you. You give him a sum to begin
 // with and, if you like, so much a month; you tell him how bold to be, on a
@@ -10,7 +11,9 @@ import { cur } from './money';
 // house has a strength and a failing, and some of them do not survive the
 // panics.
 
-export type BrokerId = 'fisk' | 'clews' | 'sage' | 'lockwood' | 'drexel' | 'pettibone' | 'mullens' | 'foster' | 'capel' | 'hobbs' | 'pike' | 'prime' | 'in-corcoran' | 'in-lanier' | 'groesbeck' | 'shaver';
+export type BrokerId = 'fisk' | 'clews' | 'sage' | 'lockwood' | 'drexel' | 'pettibone' | 'mullens' | 'foster' | 'capel' | 'hobbs' | 'pike'
+  | 'clark-dodge' | 'vermilye' | 'little' | 'jerome' | 'coddington'
+  | 'prime' | 'in-corcoran' | 'in-lanier' | 'groesbeck' | 'shaver';
 export type GoodTrait = 'governments' | 'connected' | 'shrewd' | 'bold' | 'cheap';
 export type BadTrait = 'timid' | 'churner' | 'miser' | 'plunger' | 'slow' | 'leaky';
 
@@ -124,6 +127,28 @@ export const BROKERS: Record<BrokerId, BrokerHouse> = {
     scenario: 'indiana-1840', id: 'shaver', name: 'Abner Tuttle, note shaver', good: 'cheap', bad: 'leaky', fee: 0.0025, commission: 0.001, minimum: 200,
     blurb: 'Buys bank notes at a discount in the back of a dry-goods store on Washington Street, Indianapolis, and will buy or sell anything else for a little. He keeps a copy of the Bank Note Detector, and a little of most accounts.',
   },
+  // Wall Street, in the years of the Central.
+  'clark-dodge': {
+    scenario: 'ny-central-1853', id: 'clark-dodge', name: 'Clark, Dodge and Company', good: 'governments', bad: 'timid', fee: 0.005, commission: 0.00125, minimum: 10_000,
+    blurb: 'Enoch Clark\'s old house, which sold the Mexican War loan and deals in governments, state bonds and very little else.',
+  },
+  vermilye: {
+    scenario: 'ny-central-1853', id: 'vermilye', name: 'Vermilye and Company', good: 'shrewd', bad: 'slow', fee: 0.0075, commission: 0.0025, minimum: 10_000,
+    blurb: 'A careful Wall Street house that buys what is cheap and waits for it. It looks at an account when the partners have the time.',
+  },
+  little: {
+    scenario: 'ny-central-1853', id: 'little', name: 'Jacob Little and Company', good: 'bold', bad: 'plunger', fee: 0.0075, commission: 0.0025, minimum: 5_000,
+    blurb: 'The Great Bear of Wall Street, who has failed before and paid everyone back. He runs with the market, and usually ahead of it.',
+    fails: { year: 1857, month: 10, recovers: 0.5, text: 'Jacob Little and Company fail for the fourth time, caught short of Erie in a rising market and then long of everything in the panic. Customers will get about half their money back, in six months.' },
+  },
+  jerome: {
+    scenario: 'ny-central-1853', id: 'jerome', name: 'Leonard Jerome and Company', good: 'connected', bad: 'churner', fee: 0.0075, commission: 0.0025, minimum: 25_000, from: 1858,
+    blurb: 'A Rochester newspaperman turned stock operator, who keeps a yacht and a box at the opera and knows every man on the Street. He trades the account hard.',
+  },
+  coddington: {
+    scenario: 'ny-central-1853', id: 'coddington', name: 'Hiram Coddington, curb broker', good: 'cheap', bad: 'leaky', fee: 0.0025, commission: 0.001, minimum: 500,
+    blurb: 'Deals on the sidewalk outside the Board for anyone with money in his hand. He is cheap, and he is usually honest.',
+  },
 };
 
 export const BROKER_ORDER = Object.keys(BROKERS) as BrokerId[];
@@ -165,7 +190,7 @@ function clock(state: RailGameState): number {
 }
 
 export function houseOpen(state: RailGameState, h: BrokerHouse): boolean {
-  if ((h.scenario ?? 'trunk-lines-1865') !== state.scenarioId) return false;
+  if ((h.scenario ?? 'trunk-lines-1865') !== marketOf(state.scenarioId)) return false;
   const y = clock(state);
   if (h.from !== undefined && y < h.from) return false;
   if (h.fails && historyOn(state) && y >= h.fails.year + (h.fails.month - 1) / 12) return false;
@@ -373,11 +398,15 @@ function historyOn(state: RailGameState): boolean {
 }
 
 /** Whether a panic is due next month, by the scenario's calendar: what a man who hears things would hear. */
-function panicNext(state: RailGameState): boolean {
-  const y = state.year - (state.sandbox?.shift ?? 0);
+export function panicNext(state: RailGameState): boolean {
   const m = state.month + 1;
-  const [ny, nm] = m > 12 ? [y + 1, 1] : [y, m];
-  return historyOn(state) && ((ny === 1873 && nm === 9) || (ny === 1869 && nm === 9));
+  return m > 12 ? panicIn(state, state.year + 1, 1) : panicIn(state, state.year, m);
+}
+
+/** Whether history brings a panic in this month of the calendar. */
+export function panicIn(state: RailGameState, year: number, month: number): boolean {
+  const y = year - (state.sandbox?.shift ?? 0);
+  return historyOn(state) && ((y === 1873 && month === 9) || (y === 1869 && month === 9));
 }
 
 /** Bring the account toward the mix you asked for. A position close to its mark is left alone, unless there is new money. Mutates the account. */

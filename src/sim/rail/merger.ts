@@ -116,7 +116,6 @@ export function mixWords(terms: MergerTerms, buyerShort: string): string {
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0] ?? '';
 }
 
-/** The buyer takes the target over. Mutates the state; the caller checks mergerProblem first. */
 /** The short form of a company's name, for the map key and tight places. */
 export function shortName(name: string): string {
   const bare = name.trim().replace(/,? (Rail ?road|Railway|Rail Road|Company|Line)( Company)?$/i, '').trim();
@@ -171,13 +170,19 @@ export function renameRoad(state: RailGameState, railroad: string, name: string)
   state.renamed = { ...state.renamed, [railroad]: { name: n, short: shortName(n) } };
 }
 
-export function absorb(state: RailGameState, buyer: string, target: string, payment: MergerPayment | MergerMix, news: RailNews[], name?: string): void {
+/**
+ * The buyer takes the target over. Mutates the state; the caller checks mergerProblem first.
+ * `ratio`, when given, fixes the buyer's shares paid for each of the target's, as an Act of
+ * consolidation does, in place of a price set by the market.
+ */
+export function absorb(state: RailGameState, buyer: string, target: string, payment: MergerPayment | MergerMix, news: RailNews[], name?: string, ratio?: number): void {
   const { network, scenario } = worldOf(state);
   const a = network.railroads.get(buyer)!;
   const z = network.railroads.get(target)!;
   const b = state.companies[buyer]!;
   const t = state.companies[target]!;
-  const terms = mergerTerms(state, buyer, target, payment)!;
+  const quoted = mergerTerms(state, buyer, target, payment)!;
+  const terms = ratio === undefined ? quoted : { ...quoted, ratio, newShares: Math.round(t.shares * ratio) };
   const mine = state.holdings[target] ?? 0;
   const how = mixWords(terms, a.short);
 

@@ -1,8 +1,10 @@
 import { harvestPriceFactor } from './economy';
 import { LONDON_INSTRUMENTS } from './exchangeLondon';
 import { INDIANA_INSTRUMENTS } from './exchangeIndiana';
+import { NEW_YORK_1853_INSTRUMENTS } from './exchangeNewYork1853';
 import { closelyHeld, fairPrice, recordDeal, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
+import { marketOf } from './era';
 
 // The wider market: what a man on Wall Street could buy besides railroad
 // shares. Government bonds, the stocks of the telegraph, express, steamship,
@@ -106,12 +108,12 @@ const NEW_YORK: Instrument[] = [
 ];
 
 /** Every instrument of every scenario; a game deals only in its own (see instrumentsOf). */
-export const INSTRUMENTS: Instrument[] = [...NEW_YORK, ...LONDON_INSTRUMENTS, ...INDIANA_INSTRUMENTS];
+export const INSTRUMENTS: Instrument[] = [...NEW_YORK, ...LONDON_INSTRUMENTS, ...NEW_YORK_1853_INSTRUMENTS, ...INDIANA_INSTRUMENTS];
 
 const TRUNK = 'trunk-lines-1865';
 
 /** Whether an instrument belongs to the market of the game in hand. */
-export const ofScenario = (state: { scenarioId: string }, i: Instrument) => (i.scenario ?? TRUNK) === state.scenarioId;
+export const ofScenario = (state: { scenarioId: string }, i: Instrument) => (i.scenario ?? TRUNK) === marketOf(state.scenarioId);
 
 /** The instruments the game in hand deals in. */
 export function instrumentsOf(state: { scenarioId: string }): Instrument[] {
@@ -313,6 +315,12 @@ const SHOCKS: { scenario?: string; year: number; month: number; id?: string; kin
   { scenario: 'railway-mania-1844', year: 1848, month: 3, id: 'french-rentes', by: -0.15, text: 'The King of the French has fled to England as plain Mr. Smith. The Bourse is shut for a week, and the Rentes open at fifty when it is not.' },
 ];
 
+/** The Exchange's dated shocks due at the end of this month, as the tape will tell them. */
+export function shocksDue(state: RailGameState): string[] {
+  if (!((!state.sandbox || state.sandbox.history) && !(state.sandbox?.shift ?? 0))) return [];
+  return SHOCKS.filter((s) => (s.scenario ?? TRUNK) === state.scenarioId && s.year === state.year && s.month === state.month && s.by !== 0).map((s) => s.text);
+}
+
 /** One week's trading in the commodity pits: a quarter of a month's pull toward value, and half its noise. */
 function weekStep(state: RailGameState, x: Exchange, i: Instrument, week: number): number {
   const value = trueValue(state, i);
@@ -353,7 +361,7 @@ export function exchangeMonth(state: RailGameState, news: RailNews[]): void {
     const p = x.prices[i.id] ?? value;
     let next = weekly(i) ? weekStep(state, x, i, WEEKS - 1) : p + 0.3 * (value - p) + p * i.vol * wild * chance(state, i.id);
     if (history) for (const s of SHOCKS) {
-      if ((s.scenario ?? TRUNK) !== state.scenarioId || s.year !== state.year || s.month !== state.month || (s.id ? s.id !== i.id : s.kind !== i.kind)) continue;
+      if ((s.scenario ?? TRUNK) !== marketOf(state.scenarioId) || s.year !== state.year || s.month !== state.month || (s.id ? s.id !== i.id : s.kind !== i.kind)) continue;
       next *= 1 + s.by;
       if (s.id || i.id === here.find((k) => k.kind === s.kind)!.id) news.push({ kind: 'market', text: s.text });
     }

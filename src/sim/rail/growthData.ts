@@ -15,6 +15,8 @@ export const CENSUS_YEARS: Record<string, number[]> = {
   'trunk-lines-1865': [1860, 1870, 1880, 1890],
   'railway-mania-1844': [1841, 1851, 1861, 1871],
   'indiana-1840': [1840, 1850, 1860, 1870],
+  'ny-central-1853': [1850, 1860, 1870, 1880],
+  'pacific-race-1864': [1860, 1870, 1880, 1890],
 };
 
 export const CENSUS: Record<string, Record<string, number[]>> = {
@@ -123,6 +125,51 @@ export const CENSUS: Record<string, Record<string, number[]>> = {
     milwaukee: [45, 71, 116, 204],
     madison: [6.6, 9.2, 10.3, 13.4],
     'grand-rapids': [8.1, 16.5, 32, 60],
+  },
+  'ny-central-1853': {
+    'new-york': [655, 1109, 1420, 1892],
+    newburgh: [11.4, 15.2, 17.3, 18],
+    poughkeepsie: [13.9, 14.7, 20.1, 20.2],
+    hudson: [6.3, 7.2, 8.6, 8.7],
+    albany: [50.8, 62.4, 69.4, 90.8],
+    troy: [28.8, 39.2, 46.5, 56.7],
+    chatham: [2, 2.3, 2.5, 2.6],
+    saratoga: [4.7, 7.4, 8.5, 10.8],
+    schenectady: [8.9, 9.6, 11, 13.7],
+    utica: [17.6, 22.5, 28.8, 33.9],
+    rome: [7.9, 9, 11, 12.2],
+    syracuse: [22.3, 28.1, 43.1, 51.8],
+    auburn: [9.5, 10, 17.2, 21.9],
+    geneva: [4.5, 5, 5.5, 5.9],
+    canandaigua: [6, 7.1, 7.3, 7],
+    rochester: [36.4, 48.2, 62.4, 89.4],
+    batavia: [4.5, 4.7, 4.9, 5],
+    attica: [2, 2.1, 2.2, 2.3],
+    lockport: [12.3, 13.5, 12.4, 13.5],
+    'niagara-falls': [3, 4, 4.5, 5],
+    buffalo: [42.3, 81.1, 117.7, 155.1],
+    oswego: [12.2, 16.8, 20.9, 21.1],
+    watertown: [7.2, 7.6, 9.3, 10.7],
+    'port-jervis': [2.5, 4, 6.4, 8.7],
+    binghamton: [6, 8.3, 12.7, 17.3],
+    elmira: [8.2, 8.7, 15.9, 20.5],
+    corning: [3, 4, 4, 4.8],
+    hornellsville: [2, 3, 4.5, 8.2],
+    dunkirk: [2.5, 5, 5.2, 7.2],
+    erie: [5.9, 9.4, 19.6, 27.7],
+    cleveland: [17, 43.4, 92.8, 160.1],
+    boston: [137, 178, 251, 363],
+    worcester: [17, 25, 41, 58],
+    'springfield-ma': [11.8, 15.2, 26.7, 33.3],
+    pittsfield: [5.9, 8, 11.1, 13.4],
+    hartford: [13.6, 29.2, 37.2, 42],
+    'new-haven': [20.3, 39.3, 50.8, 62.9],
+    ithaca: [4, 6.8, 8.5, 9.1],
+    ogdensburg: [7, 7.4, 10.1, 10.3],
+    scranton: [3, 9.2, 35, 45.8],
+    kingston: [6, 10, 21, 18.3],
+    cooperstown: [1.5, 1.6, 2, 2.2],
+    jamestown: [2.5, 3, 5.3, 9.4],
   },
   'railway-mania-1844': {
     london: [1950, 2362, 2804, 3254],
@@ -285,7 +332,27 @@ export const CENSUS: Record<string, Record<string, number[]>> = {
     mattoon: [0.1, 0.2, 1.8, 4.1],
     olney: [0.15, 0.3, 1, 2.4],
     louisville: [21, 43, 68, 101],
-  },};
+  },
+  // The West. Towns founded after 1860 carry the few hundred people the map gives them as their first figure.
+  'pacific-race-1864': {
+    chicago: [112, 299, 503, 1100], milwaukee: [45, 71, 116, 204], madison: [6.6, 9.2, 10.3, 13.4], freeport: [7, 7.9, 8.5, 10.2],
+    galesburg: [5, 10.2, 11.4, 15.3], quincy: [14, 24, 27, 31], 'la-crosse': [3.9, 7.8, 14.5, 25], 'prairie-du-chien': [2.4, 2.7, 2.8, 3.1],
+    'st-paul': [13, 33, 88, 297], duluth: [0.2, 3.1, 0.8, 33], 'st-louis': [161, 311, 350, 452], dubuque: [13, 18.4, 22.3, 30.3],
+    clinton: [2.5, 6.1, 9.1, 13.6], davenport: [16, 27, 33, 40], burlington: [6.7, 14.9, 19.5, 22.6], 'iowa-city': [5.2, 5.9, 7.1, 7],
+    'cedar-rapids': [1.8, 5.9, 10.1, 18], 'cedar-falls': [1.6, 3.1, 3, 3.5], marshalltown: [1, 3.2, 6.2, 8.9], 'des-moines': [3.9, 12, 22.4, 50],
+    'sioux-city': [0.8, 3.4, 7.4, 37.8], 'council-bluffs': [2, 10, 18.1, 21.5], ottumwa: [1.6, 5.2, 9, 14], hannibal: [6.5, 10.1, 11.1, 12.9],
+    'st-joseph': [8.9, 19.6, 32.4, 52], 'kansas-city': [4.4, 32.3, 55.8, 132], sedalia: [1, 4.6, 9.6, 14], 'jefferson-city': [3.1, 4.4, 5.3, 6.7],
+    atchison: [2.6, 7.1, 15.1, 13.9], leavenworth: [7.4, 17.9, 16.5, 19.8], lawrence: [1.6, 8.3, 8.5, 9.9], topeka: [0.8, 5.8, 15.5, 31],
+    wichita: [0.1, 0.7, 4.9, 23.9], abilene: [0.1, 0.3, 2.4, 3.5], 'dodge-city': [0.1, 0.1, 1, 1.8], omaha: [1.9, 16.1, 30.5, 140],
+    lincoln: [0.1, 2.4, 13, 55], denver: [4.7, 4.8, 35.6, 106], pueblo: [0.4, 0.7, 3.2, 24.6], cheyenne: [0.1, 1.5, 3.5, 11.7],
+    laramie: [0.1, 0.8, 2.7, 6.4], ogden: [1.5, 3.1, 6.1, 14.9], 'salt-lake-city': [8.2, 12.9, 20.8, 44.8], 'virginia-city': [4, 7, 10.9, 8.5],
+    reno: [0.1, 1, 1.3, 3.6], sacramento: [13.8, 16.3, 21.4, 26.4], stockton: [3.7, 10.1, 10.3, 14.4], oakland: [1.5, 10.5, 34.6, 48.7],
+    'san-francisco': [57, 149, 234, 299], 'san-jose': [4.6, 9.1, 12.6, 18.1], marysville: [4.7, 4.7, 4.3, 3.9], 'los-angeles': [4.4, 5.7, 11.2, 50.4],
+    'san-diego': [0.7, 2.3, 2.6, 16.2], portland: [2.9, 8.3, 17.6, 46.4], seattle: [0.3, 1.1, 3.5, 42.8], tacoma: [0.05, 0.1, 1.1, 36],
+    'walla-walla': [1.4, 1.4, 3.6, 4.7], helena: [0.3, 3.1, 3.6, 13.8], 'santa-fe': [4.6, 4.8, 6.6, 6.2], albuquerque: [1.6, 1.3, 2.3, 3.8],
+    boise: [1, 1, 1.9, 2.3], bismarck: [0.05, 0.05, 1.8, 2.2], fargo: [0.05, 0.05, 2.7, 5.7],
+  },
+};
 
 /**
  * Immigrants landed each year, in thousands. For the United States, arrivals
@@ -299,6 +366,11 @@ export const ARRIVALS: Record<string, Record<number, number>> = {
     1870: 387, 1871: 321, 1872: 405, 1873: 460, 1874: 313, 1875: 227, 1876: 170, 1877: 142, 1878: 138, 1879: 178,
     1880: 457, 1881: 669, 1882: 789, 1883: 603, 1884: 519, 1885: 395, 1886: 334, 1887: 490, 1888: 547, 1889: 444,
     1890: 455, 1891: 560, 1892: 580, 1893: 440, 1894: 286, 1895: 259, 1896: 343, 1897: 231, 1898: 229, 1899: 312,
+  },
+  'ny-central-1853': {
+    1850: 370, 1851: 380, 1852: 372, 1853: 368, 1854: 428, 1855: 201, 1856: 200, 1857: 251, 1858: 123, 1859: 121,
+    1860: 154, 1861: 92, 1862: 92, 1863: 176, 1864: 193, 1865: 248, 1866: 319, 1867: 316, 1868: 282, 1869: 353,
+    1870: 387, 1871: 321, 1872: 405, 1873: 460, 1874: 313, 1875: 227, 1876: 170, 1877: 142, 1878: 138, 1879: 178,
   },
   'railway-mania-1844': {
     1841: 50, 1842: 50, 1843: 55, 1844: 60, 1845: 70, 1846: 110, 1847: 300, 1848: 220, 1849: 240, 1850: 170,
@@ -326,6 +398,11 @@ export const SETTLERS: Record<string, Record<number, number>> = {
     1870: 1.3, 1871: 1.25, 1872: 1.2, 1873: 1.0, 1874: 0.75, 1875: 0.65, 1876: 0.7, 1877: 0.8, 1878: 1.05, 1879: 1.3,
     1880: 1.4, 1881: 1.4, 1882: 1.35, 1883: 1.25, 1884: 1.1, 1885: 0.95, 1886: 0.95, 1887: 1.0, 1888: 0.95, 1889: 0.9,
   },
+  'ny-central-1853': {
+    1850: 1.1, 1851: 1.15, 1852: 1.2, 1853: 1.25, 1854: 1.35, 1855: 1.3, 1856: 1.35, 1857: 1.0, 1858: 0.7, 1859: 0.75,
+    1860: 0.9, 1861: 0.5, 1862: 0.5, 1863: 0.6, 1864: 0.7, 1865: 0.85, 1866: 1.05, 1867: 1.1, 1868: 1.2, 1869: 1.3,
+    1870: 1.3, 1871: 1.25, 1872: 1.2, 1873: 1.0, 1874: 0.75, 1875: 0.65, 1876: 0.7, 1877: 0.8, 1878: 1.05, 1879: 1.3,
+  },
   'railway-mania-1844': {
     1841: 0.9, 1842: 1.1, 1843: 1.0, 1844: 0.95, 1845: 1.0, 1846: 1.15, 1847: 1.25, 1848: 1.1, 1849: 1.05, 1850: 1.0,
   },
@@ -335,17 +412,25 @@ export const SETTLERS: Record<string, Record<number, number>> = {
     1860: 0.9, 1861: 0.5, 1862: 0.5, 1863: 0.6, 1864: 0.7, 1865: 0.85, 1866: 1.05, 1867: 1.1, 1868: 1.2, 1869: 1.3,
   },
 };
+// The West hears of the same arrivals and moves with the same tide as the trunk line country.
+ARRIVALS['pacific-race-1864'] = ARRIVALS['trunk-lines-1865']!;
+SETTLERS['pacific-race-1864'] = SETTLERS['trunk-lines-1865']!;
 
 /** Where the immigrants land: each port's share of all arrivals. */
 export const LANDINGS: Record<string, Record<string, number>> = {
   'trunk-lines-1865': { 'new-york': 0.72, boston: 0.07, philadelphia: 0.05, baltimore: 0.06, montreal: 0.04, portland: 0.01 },
+  'ny-central-1853': { 'new-york': 0.75, boston: 0.12 },
   'railway-mania-1844': { liverpool: 0.6, glasgow: 0.2, london: 0.08, greenock: 0.04, bristol: 0.03, cardiff: 0.03, birkenhead: 0.02 },
   'indiana-1840': { cincinnati: 0.05, chicago: 0.03, louisville: 0.015, toledo: 0.01 },
+  // The West: those who come on from the eastern ports, and the Chinese who land at San Francisco.
+  'pacific-race-1864': { chicago: 0.14, 'st-louis': 0.04, milwaukee: 0.03, 'san-francisco': 0.04 },
 };
 
 /** Where immigrants pass through, the place that receives them by name. */
 export const LANDING_PLACE: Record<string, Record<string, string>> = {
   'trunk-lines-1865': { 'new-york': 'Castle Garden', boston: 'the Boston wharves', philadelphia: 'the Philadelphia docks', baltimore: 'Locust Point', montreal: 'the St. Lawrence quays', portland: 'the Portland wharves' },
+  'ny-central-1853': { 'new-york': 'Castle Garden', boston: 'the Boston wharves' },
   'railway-mania-1844': { liverpool: 'the Clarence Dock', glasgow: 'the Broomielaw', london: 'the London docks', greenock: 'the Greenock quays', bristol: 'the Bristol quays', cardiff: 'the Cardiff docks', birkenhead: 'the Birkenhead ferries' },
   'indiana-1840': { cincinnati: 'the Cincinnati landing', chicago: 'the Chicago wharves', louisville: 'the Louisville landing', toledo: 'the Toledo wharves' },
+  'pacific-race-1864': { chicago: 'the emigrant trains at Chicago', 'st-louis': 'the St. Louis levee', milwaukee: 'the Milwaukee docks', 'san-francisco': 'the Pacific Mail wharf' },
 };

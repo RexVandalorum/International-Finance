@@ -2,7 +2,8 @@ import { charteredStates } from './charters';
 import { lobbyistName } from './lobbyist';
 import { PLAYER } from './control';
 import { LEGISLATURES } from './politics';
-import { isMania, onEra, refill } from './era';
+import { isMania, isPacific, onEra, refill } from './era';
+import { WEST_NEIGHBORS } from './west';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
 
@@ -37,7 +38,7 @@ export const NEIGHBORS: Record<string, string[]> = {
 
 const AMERICAN_NEIGHBORS = { ...NEIGHBORS };
 const BRITISH_NEIGHBORS: Record<string, string[]> = { England: ['Wales', 'Scotland'], Wales: ['England'], Scotland: ['England'] };
-onEra((id) => refill(NEIGHBORS, isMania(id) ? BRITISH_NEIGHBORS : AMERICAN_NEIGHBORS));
+onEra((id) => refill(NEIGHBORS, isMania(id) ? BRITISH_NEIGHBORS : isPacific(id) ? WEST_NEIGHBORS : AMERICAN_NEIGHBORS));
 
 /** What he can bring off in a state on his own. */
 export type GainKind = 'mood' | 'charters' | 'press' | 'aidBonds' | 'taxRelief' | 'rivalDelay' | 'rightOfWay' | 'granger' | 'judges' | 'prosecutor' | 'landGrant';

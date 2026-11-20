@@ -2,7 +2,8 @@ import type { Rng } from '../rng';
 import { PLAYER } from './control';
 import { offence } from './legal';
 import { CONGRESS, effectiveMood } from './politics';
-import { isMania, onEra, refill } from './era';
+import { isMania, isPacific, onEra, refill } from './era';
+import { WEST_LAND_GRANT_STATES } from './west';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
 
@@ -156,8 +157,20 @@ const BRITISH_MOVES: typeof MOVES = {
   senator: { label: 'Put a member on retainer', cost: 40_000, push: 0.3, notoriety: 4, exposure: 0.15, blurb: 'A seat on a provisional committee, with scrip allotted at par. If it is revealed, the House will have a select committee on it.' },
 };
 
+/** In the West the Pacific Railway Acts have made land grants the custom: the bill would give them to every road. */
+const WESTERN_BILLS: Record<BillId, BillSpec> = {
+  ...AMERICAN_BILLS,
+  landGrants: {
+    ...AMERICAN_BILLS.landGrants,
+    blurb: 'Alternate sections along every new line west of the Mississippi, as the Pacific roads have. The land reformers and the settlers call it a giveaway.',
+    ifPassed: 'Your roads get $1,500 for every mile they run west of the Mississippi.',
+    from: 1865,
+  },
+};
+
 onEra((id) => {
-  refill(BILLS, isMania(id) ? BRITISH_BILLS : AMERICAN_BILLS);
+  refill(BILLS, isMania(id) ? BRITISH_BILLS : isPacific(id) ? WESTERN_BILLS : AMERICAN_BILLS);
+  refill(WESTERN_STATES, isPacific(id) ? WEST_LAND_GRANT_STATES : AMERICAN_WESTERN_STATES);
   refill(MOVES, isMania(id) ? BRITISH_MOVES : AMERICAN_MOVES);
 });
 
@@ -165,7 +178,8 @@ export const SESSION_MONTHS = 8;
 export const RETRY_MONTHS = 18;
 export const MAIL_PER_MILE = 10;
 export const LAND_GRANT_PER_MILE = 1_500;
-export const WESTERN_STATES = ['Illinois', 'Indiana', 'Michigan', 'Missouri', 'Wisconsin'];
+export const WESTERN_STATES: string[] = ['Illinois', 'Indiana', 'Michigan', 'Missouri', 'Wisconsin'];
+const AMERICAN_WESTERN_STATES = [...WESTERN_STATES];
 export const SAFETY_COST = 1.03;
 export const INTERSTATE_CAP = 0.95;
 export const RESUMPTION_DISCOUNT = 0.0025;
