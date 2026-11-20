@@ -318,7 +318,7 @@ const SHOCKS: { scenario?: string; year: number; month: number; id?: string; kin
 /** The Exchange's dated shocks due at the end of this month, as the tape will tell them. */
 export function shocksDue(state: RailGameState): string[] {
   if (!((!state.sandbox || state.sandbox.history) && !(state.sandbox?.shift ?? 0))) return [];
-  return SHOCKS.filter((s) => (s.scenario ?? TRUNK) === state.scenarioId && s.year === state.year && s.month === state.month && s.by !== 0).map((s) => s.text);
+  return SHOCKS.filter((s) => (s.scenario ?? TRUNK) === marketOf(state.scenarioId) && s.year === state.year && s.month === state.month && s.by !== 0).map((s) => s.text);
 }
 
 /** One week's trading in the commodity pits: a quarter of a month's pull toward value, and half its noise. */
