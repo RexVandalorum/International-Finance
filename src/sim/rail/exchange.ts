@@ -1,5 +1,6 @@
 import { harvestPriceFactor } from './economy';
 import { LONDON_INSTRUMENTS } from './exchangeLondon';
+import { NEW_YORK_1853_INSTRUMENTS } from './exchangeNewYork1853';
 import { closelyHeld, fairPrice, recordDeal, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
 
@@ -103,7 +104,7 @@ const NEW_YORK: Instrument[] = [
 ];
 
 /** Every instrument of every scenario; a game deals only in its own (see instrumentsOf). */
-export const INSTRUMENTS: Instrument[] = [...NEW_YORK, ...LONDON_INSTRUMENTS];
+export const INSTRUMENTS: Instrument[] = [...NEW_YORK, ...LONDON_INSTRUMENTS, ...NEW_YORK_1853_INSTRUMENTS];
 
 const TRUNK = 'trunk-lines-1865';
 

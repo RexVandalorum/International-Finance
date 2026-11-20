@@ -13,6 +13,7 @@
 export const CENSUS_YEARS: Record<string, number[]> = {
   'trunk-lines-1865': [1860, 1870, 1880, 1890],
   'railway-mania-1844': [1841, 1851, 1861, 1871],
+  'ny-central-1853': [1850, 1860, 1870, 1880],
 };
 
 export const CENSUS: Record<string, Record<string, number[]>> = {
@@ -121,6 +122,51 @@ export const CENSUS: Record<string, Record<string, number[]>> = {
     milwaukee: [45, 71, 116, 204],
     madison: [6.6, 9.2, 10.3, 13.4],
     'grand-rapids': [8.1, 16.5, 32, 60],
+  },
+  'ny-central-1853': {
+    'new-york': [655, 1109, 1420, 1892],
+    newburgh: [11.4, 15.2, 17.3, 18],
+    poughkeepsie: [13.9, 14.7, 20.1, 20.2],
+    hudson: [6.3, 7.2, 8.6, 8.7],
+    albany: [50.8, 62.4, 69.4, 90.8],
+    troy: [28.8, 39.2, 46.5, 56.7],
+    chatham: [2, 2.3, 2.5, 2.6],
+    saratoga: [4.7, 7.4, 8.5, 10.8],
+    schenectady: [8.9, 9.6, 11, 13.7],
+    utica: [17.6, 22.5, 28.8, 33.9],
+    rome: [7.9, 9, 11, 12.2],
+    syracuse: [22.3, 28.1, 43.1, 51.8],
+    auburn: [9.5, 10, 17.2, 21.9],
+    geneva: [4.5, 5, 5.5, 5.9],
+    canandaigua: [6, 7.1, 7.3, 7],
+    rochester: [36.4, 48.2, 62.4, 89.4],
+    batavia: [4.5, 4.7, 4.9, 5],
+    attica: [2, 2.1, 2.2, 2.3],
+    lockport: [12.3, 13.5, 12.4, 13.5],
+    'niagara-falls': [3, 4, 4.5, 5],
+    buffalo: [42.3, 81.1, 117.7, 155.1],
+    oswego: [12.2, 16.8, 20.9, 21.1],
+    watertown: [7.2, 7.6, 9.3, 10.7],
+    'port-jervis': [2.5, 4, 6.4, 8.7],
+    binghamton: [6, 8.3, 12.7, 17.3],
+    elmira: [8.2, 8.7, 15.9, 20.5],
+    corning: [3, 4, 4, 4.8],
+    hornellsville: [2, 3, 4.5, 8.2],
+    dunkirk: [2.5, 5, 5.2, 7.2],
+    erie: [5.9, 9.4, 19.6, 27.7],
+    cleveland: [17, 43.4, 92.8, 160.1],
+    boston: [137, 178, 251, 363],
+    worcester: [17, 25, 41, 58],
+    'springfield-ma': [11.8, 15.2, 26.7, 33.3],
+    pittsfield: [5.9, 8, 11.1, 13.4],
+    hartford: [13.6, 29.2, 37.2, 42],
+    'new-haven': [20.3, 39.3, 50.8, 62.9],
+    ithaca: [4, 6.8, 8.5, 9.1],
+    ogdensburg: [7, 7.4, 10.1, 10.3],
+    scranton: [3, 9.2, 35, 45.8],
+    kingston: [6, 10, 21, 18.3],
+    cooperstown: [1.5, 1.6, 2, 2.2],
+    jamestown: [2.5, 3, 5.3, 9.4],
   },
   'railway-mania-1844': {
     london: [1950, 2362, 2804, 3254],
@@ -236,6 +282,11 @@ export const ARRIVALS: Record<string, Record<number, number>> = {
     1880: 457, 1881: 669, 1882: 789, 1883: 603, 1884: 519, 1885: 395, 1886: 334, 1887: 490, 1888: 547, 1889: 444,
     1890: 455, 1891: 560, 1892: 580, 1893: 440, 1894: 286, 1895: 259, 1896: 343, 1897: 231, 1898: 229, 1899: 312,
   },
+  'ny-central-1853': {
+    1850: 370, 1851: 380, 1852: 372, 1853: 368, 1854: 428, 1855: 201, 1856: 200, 1857: 251, 1858: 123, 1859: 121,
+    1860: 154, 1861: 92, 1862: 92, 1863: 176, 1864: 193, 1865: 248, 1866: 319, 1867: 316, 1868: 282, 1869: 353,
+    1870: 387, 1871: 321, 1872: 405, 1873: 460, 1874: 313, 1875: 227, 1876: 170, 1877: 142, 1878: 138, 1879: 178,
+  },
   'railway-mania-1844': {
     1841: 50, 1842: 50, 1843: 55, 1844: 60, 1845: 70, 1846: 110, 1847: 300, 1848: 220, 1849: 240, 1850: 170,
     1851: 160, 1852: 130, 1853: 100, 1854: 90, 1855: 70, 1856: 60, 1857: 60, 1858: 55, 1859: 55, 1860: 55,
@@ -256,6 +307,11 @@ export const SETTLERS: Record<string, Record<number, number>> = {
     1870: 1.3, 1871: 1.25, 1872: 1.2, 1873: 1.0, 1874: 0.75, 1875: 0.65, 1876: 0.7, 1877: 0.8, 1878: 1.05, 1879: 1.3,
     1880: 1.4, 1881: 1.4, 1882: 1.35, 1883: 1.25, 1884: 1.1, 1885: 0.95, 1886: 0.95, 1887: 1.0, 1888: 0.95, 1889: 0.9,
   },
+  'ny-central-1853': {
+    1850: 1.1, 1851: 1.15, 1852: 1.2, 1853: 1.25, 1854: 1.35, 1855: 1.3, 1856: 1.35, 1857: 1.0, 1858: 0.7, 1859: 0.75,
+    1860: 0.9, 1861: 0.5, 1862: 0.5, 1863: 0.6, 1864: 0.7, 1865: 0.85, 1866: 1.05, 1867: 1.1, 1868: 1.2, 1869: 1.3,
+    1870: 1.3, 1871: 1.25, 1872: 1.2, 1873: 1.0, 1874: 0.75, 1875: 0.65, 1876: 0.7, 1877: 0.8, 1878: 1.05, 1879: 1.3,
+  },
   'railway-mania-1844': {
     1841: 0.9, 1842: 1.1, 1843: 1.0, 1844: 0.95, 1845: 1.0, 1846: 1.15, 1847: 1.25, 1848: 1.1, 1849: 1.05, 1850: 1.0,
   },
@@ -264,11 +320,13 @@ export const SETTLERS: Record<string, Record<number, number>> = {
 /** Where the immigrants land: each port's share of all arrivals. */
 export const LANDINGS: Record<string, Record<string, number>> = {
   'trunk-lines-1865': { 'new-york': 0.72, boston: 0.07, philadelphia: 0.05, baltimore: 0.06, montreal: 0.04, portland: 0.01 },
+  'ny-central-1853': { 'new-york': 0.75, boston: 0.12 },
   'railway-mania-1844': { liverpool: 0.6, glasgow: 0.2, london: 0.08, greenock: 0.04, bristol: 0.03, cardiff: 0.03, birkenhead: 0.02 },
 };
 
 /** Where immigrants pass through, the place that receives them by name. */
 export const LANDING_PLACE: Record<string, Record<string, string>> = {
   'trunk-lines-1865': { 'new-york': 'Castle Garden', boston: 'the Boston wharves', philadelphia: 'the Philadelphia docks', baltimore: 'Locust Point', montreal: 'the St. Lawrence quays', portland: 'the Portland wharves' },
+  'ny-central-1853': { 'new-york': 'Castle Garden', boston: 'the Boston wharves' },
   'railway-mania-1844': { liverpool: 'the Clarence Dock', glasgow: 'the Broomielaw', london: 'the London docks', greenock: 'the Greenock quays', bristol: 'the Bristol quays', cardiff: 'the Cardiff docks', birkenhead: 'the Birkenhead ferries' },
 };
