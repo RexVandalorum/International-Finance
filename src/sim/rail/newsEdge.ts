@@ -4,6 +4,8 @@ import { eventsDue } from './events';
 import { exchangeOf, shocksDue } from './exchange';
 import { isMania } from './era';
 import type { RailGameState, RailNews } from './railGame';
+import { cur } from './money';
+import { targetOf } from './schemes';
 import { planOp, roll } from './street';
 
 // The news edge. Whoever brings you the news before the papers have it: your
@@ -32,6 +34,11 @@ export function tipsFor(state: RailGameState): string[] {
       if (plan) out.push(plan.kind === 'raid'
         ? `${plan.name} means to raid ${plan.i.short} this month. His brokers have orders to sell it short.`
         : `${plan.name} means to corner ${plan.i.short} this month. His brokers have orders to take all that is offered.`);
+    }
+    for (const b of state.bogus ?? []) out.push(`The ${b.name} is a sham. ${b.promoter} has nothing behind it but the prospectus.`);
+    for (const s of state.speculators ?? []) {
+      const p = s.positions.find((x) => x.qty < 0);
+      if (s.style === 'bear' && p) out.push(`${s.name} is short of ${targetOf(state, p.market, p.asset)?.name ?? 'something'} at ${cur()}${p.cost.toFixed(2)}. Push it a third higher and he must buy at any price.`);
     }
   }
   if (w.panics && panicIn(state, state.year, state.month)) out.push(isMania(state.scenarioId) ? 'The Bank will not discount this month. Money will vanish, and a panic is coming.' : 'The Treasury will not help this month. Money will vanish from the Street, and a panic is coming.');
