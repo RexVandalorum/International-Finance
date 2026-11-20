@@ -2,7 +2,8 @@ import { hash } from './executives';
 import { sellAssets } from './legal';
 import type { RailGameState, RailNews } from './railGame';
 import { cur } from './money';
-import { isMania, onEra, refill } from './era';
+import { eraOf, isMania, onEra, refill } from './era';
+import { fortuneScale, roundFortune } from './fortune';
 
 // Where your money came from. A baron of your own making is an heir, an
 // agent for other men's capital, a clerk who saved, a war contractor or a
@@ -154,9 +155,63 @@ export const PROFITEER_START = 20;
 /** Payments the backers will see missed before they act. */
 export const MISSED_LIMIT = 2;
 
+/** The year the backgrounds are written for: 1865 in America, 1844 in Britain. */
+const baseYear = () => (isMania(eraOf()) ? 1844 : 1865);
+
+/** How a fortune of the backgrounds' own year compares with one of this year. */
+export const backgroundScale = (year: number) => fortuneScale(baseYear(), year);
+
+/** Every sum of money in a sentence, scaled and put in round figures. */
+const rescale = (text: string, k: number) => (k === 1 ? text : text.replace(/([$£])([\d,]+)/g, (_, c: string, n: string) => `${c}${roundFortune(Number(n.replace(/,/g, '')) * k).toLocaleString('en-US')}`));
+
+/** The war a contractor made his money in, and the bonds a speculator won on, in an American year. */
+function americanEra(b: Background, year: number): Background {
+  if (b.id === 'profiteer' && year < 1861) {
+    const mexico = year >= 1849;
+    return {
+      ...b,
+      label: 'Army contractor',
+      money: b.money.replace('made on army contracts', mexico ? 'made supplying the army in Mexico' : 'made supplying the army in the Seminole war and the Indian removals'),
+      catch: mexico ? 'The wormy pork sent to Vera Cruz is remembered. You start talked about, and your name never quite comes clean.' : 'The spoiled rations sent to Florida are remembered. You start talked about, and your name never quite comes clean.',
+      cast: mexico ? 'A quartermaster who knows what you sold in Mexico, and a senator who knows what you paid.' : 'An Indian agent who knows what you sold, and a congressman who knows what you paid.',
+    };
+  }
+  if (b.id === 'speculator' && year < 1862) {
+    return { ...b, money: b.money.replace('won on the gold room floor', year >= 1849 ? 'won in California gold shares and Western land warrants' : 'won in canal stock and state bonds on Wall Street') };
+  }
+  return b;
+}
+
+/** The six starts as they stood in a given year: the sums scaled to its money, and the story to its wars. */
+export function backgroundsFor(year: number): Record<BackgroundId, Background> {
+  const k = backgroundScale(year);
+  const uk = isMania(eraOf());
+  const out = {} as Record<BackgroundId, Background>;
+  for (const id of BACKGROUND_IDS) {
+    const b0 = BACKGROUNDS[id];
+    const b = uk ? b0 : americanEra(b0, year);
+    out[id] = {
+      ...b,
+      cash: roundFortune(b.cash * k),
+      ...(b.backed ? { backed: roundFortune(b.backed * k) } : {}),
+      money: rescale(b.money, k),
+      edge: rescale(b.edge, k),
+      catch: rescale(b.catch, k),
+    };
+  }
+  return out;
+}
+
+/** What the trust pays an heir a month, the clerk's debt and the worth that gets him credit, in the money of the year he began. */
+const scaleOf = (state: RailGameState) => state.backgroundScale ?? 1;
+export const trustIncome = (state: RailGameState) => roundFortune(TRUST_INCOME * scaleOf(state));
+export const clerkDebt = (state: RailGameState) => roundFortune(CLERK_DEBT * scaleOf(state));
+export const clerkCredit = (state: RailGameState) => roundFortune(CLERK_CREDIT * scaleOf(state));
+
 export function backgroundOf(state: RailGameState): Background | null {
   const id = state.player?.background;
-  return id ? BACKGROUNDS[id] : null;
+  if (!id) return null;
+  return state.backgroundYear ? backgroundsFor(state.backgroundYear)[id] : BACKGROUNDS[id];
 }
 
 const is = (state: RailGameState, id: BackgroundId) => state.player?.background === id;
@@ -189,18 +244,22 @@ export const tradeEdge = (s: RailGameState) => (is(s, 'speculator') ? 0.01 : 0);
 export const notorietyFloor = (s: RailGameState) => (is(s, 'profiteer') ? PROFITEER_FLOOR : 0);
 
 /** What you owe that no banker will call: the clerk's debt to his old employer. */
-export const uncalledDebt = (s: RailGameState) => (is(s, 'clerk') ? CLERK_DEBT : 0);
+export const uncalledDebt = (s: RailGameState) => (is(s, 'clerk') ? clerkDebt(s) : 0);
 
 /** Why no banker will lend to you, if your background is the reason. */
 export function creditProblem(state: RailGameState, worth: number): string | null {
-  if (is(state, 'clerk') && worth < CLERK_CREDIT) return `No banker knows your name. Be worth ${cur()}${CLERK_CREDIT.toLocaleString('en-US')} and one will.`;
+  if (is(state, 'clerk') && worth < clerkCredit(state)) return `No banker knows your name. Be worth ${cur()}${clerkCredit(state).toLocaleString('en-US')} and one will.`;
   return null;
 }
 
 /** Set a new game up for a background. Mutates the state. */
-export function applyBackground(state: RailGameState, id: BackgroundId): void {
-  const b = BACKGROUNDS[id];
+export function applyBackground(state: RailGameState, id: BackgroundId, year?: number): void {
+  const b = year ? backgroundsFor(year)[id] : BACKGROUNDS[id];
   state.player!.background = id;
+  if (year && backgroundScale(year) !== 1) {
+    state.backgroundYear = year;
+    state.backgroundScale = backgroundScale(year);
+  }
   state.cash = b.cash;
   if (b.backed) state.backers = { capital: b.backed, rate: b.rate ?? 0.06, missed: 0 };
   const p = state.personal;
@@ -208,7 +267,7 @@ export function applyBackground(state: RailGameState, id: BackgroundId): void {
     p.base = 30;
     p.standing = 30;
   }
-  if (id === 'clerk') state.personalLoan = CLERK_DEBT;
+  if (id === 'clerk') state.personalLoan = clerkDebt(state);
   if (id === 'profiteer') state.notoriety = PROFITEER_START;
 }
 
@@ -253,7 +312,7 @@ export function backgroundMonth(state: RailGameState, news: RailNews[]): void {
 
   if (bg.id === 'heir') {
     if (state.notoriety < SCANDAL) {
-      state.cash += TRUST_INCOME;
+      state.cash += trustIncome(state);
       if (flags.cutOff) {
         flags.cutOff = false;
         news.push({ kind: 'personal', text: isMania(state.scenarioId) ? 'The family solicitor writes that your mother is satisfied the talk has died down. The settlement pays again.' : 'The family lawyer writes that your mother is satisfied the talk has died down. The trust pays again.' });
