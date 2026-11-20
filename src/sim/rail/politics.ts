@@ -1,7 +1,8 @@
 import { federalRateCap } from './federal';
 import { AID_BOOST, AID_FLOOR, hasGain } from './lobbying';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
-import { isMania, onEra, refill } from './era';
+import { isMania, isPacific, onEra, refill } from './era';
+import { WEST_LEGISLATURES } from './west';
 
 // The state legislatures and Congress. Each has a price and a mood toward
 // the railroads. Mood sets the odds of a charter, whether the towns vote aid
@@ -62,9 +63,12 @@ const BRITAIN: Record<string, LegislatureInfo> = {
   Parliament: { name: 'Parliament', price: 150_000, base: 0.3 },
 };
 
+/** The West of the race for the Pacific: its states and territories, and Congress, which chartered the Pacific roads. */
+const WEST: Record<string, LegislatureInfo> = { ...WEST_LEGISLATURES, Congress: AMERICA.Congress! };
+
 onEra((id) => {
   CONGRESS = isMania(id) ? 'Parliament' : 'Congress';
-  refill(LEGISLATURES, isMania(id) ? BRITAIN : AMERICA);
+  refill(LEGISLATURES, isMania(id) ? BRITAIN : isPacific(id) ? WEST : AMERICA);
 });
 
 export interface Legislature {

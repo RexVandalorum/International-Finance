@@ -413,27 +413,33 @@ function chooseTarget(state: RailGameState, b: Baron, network: Network): string 
 /** Builder barons start the lines on their plans, one at a time. */
 function build(state: RailGameState, scenario: RailScenario, rng: Rng, news: RailNews[]): void {
   if (state.month !== 3) return;
-  const { network } = worldOf(state);
   for (const b of scenario.barons) {
     if (!b.aims?.plans || !baronActive(state, b) || !rng.chance(b.aims.building)) continue;
-    if (state.projects.some((p) => p.owner === b.id)) continue;
-    for (const [rid, from, to] of b.aims.plans) {
-      const c = state.companies[rid];
-      const rr = network.railroads.get(rid);
-      if (!c || !rr || c.controller !== b.id || c.receivership > 0) continue;
-      if (surveyProblem(network, rr, state.projects, from, to)) continue;
-      const s = survey(network, from, to)!;
-      // Only when the bankers would carry most of it.
-      const t = trailing(c.results);
-      const offer = bondOffer({ operatingIncome: t.gross - t.expenses, bondInterest: c.bondInterest, amount: s.cost * 0.7, market: state.market, buildingLeft: s.cost, constructionBonds: 0, crunch: state.creditCrunch > 0 });
-      if (!offer && c.treasury < s.cost * 0.5) continue;
-      c.treasury -= CHARTER_COST;
-      const states = chartersNeeded(state, rid, from, to);
-      state.projects.push({ id: `p${state.nextId++}`, railroad: rid, owner: b.id, from, to, miles: s.miles, cost: s.cost, spent: 0, stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, ...(states.length ? { states } : {}) });
-      news.push({ kind: 'building', text: isMania(state.scenarioId) ? `${b.name}'s ${rr.short} deposits a bill in Parliament for a line from ${network.cities.get(from)!.name} to ${network.cities.get(to)!.name}, ${s.miles} miles.` : `${b.name}'s ${rr.short} applies for a charter to build from ${network.cities.get(from)!.name} to ${network.cities.get(to)!.name}, ${s.miles} miles.` });
-      break;
-    }
+    startPlan(state, b, news);
   }
+}
+
+/** A baron with no line under way starts the next one on his plans that he can. Whether he did. Mutates the state. */
+export function startPlan(state: RailGameState, b: Baron, news: RailNews[]): boolean {
+  if (!b.aims?.plans || state.projects.some((p) => p.owner === b.id)) return false;
+  const { network } = worldOf(state);
+  for (const [rid, from, to] of b.aims.plans) {
+    const c = state.companies[rid];
+    const rr = network.railroads.get(rid);
+    if (!c || !rr || c.controller !== b.id || c.receivership > 0) continue;
+    if (surveyProblem(network, rr, state.projects, from, to)) continue;
+    const s = survey(network, from, to)!;
+    // Only when the bankers would carry most of it.
+    const t = trailing(c.results);
+    const offer = bondOffer({ operatingIncome: t.gross - t.expenses, bondInterest: c.bondInterest, amount: s.cost * 0.7, market: state.market, buildingLeft: s.cost, constructionBonds: 0, crunch: state.creditCrunch > 0 });
+    if (!offer && c.treasury < s.cost * 0.5) continue;
+    c.treasury -= CHARTER_COST;
+    const states = chartersNeeded(state, rid, from, to);
+    state.projects.push({ id: `p${state.nextId++}`, railroad: rid, owner: b.id, from, to, miles: s.miles, cost: s.cost, spent: 0, stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, ...(states.length ? { states } : {}) });
+    news.push({ kind: 'building', text: isMania(state.scenarioId) ? `${b.name}'s ${rr.short} deposits a bill in Parliament for a line from ${network.cities.get(from)!.name} to ${network.cities.get(to)!.name}, ${s.miles} miles.` : `${b.name}'s ${rr.short} applies for a charter to build from ${network.cities.get(from)!.name} to ${network.cities.get(to)!.name}, ${s.miles} miles.` });
+    return true;
+  }
+  return false;
 }
 
 /** Rival lines building track sell bonds to keep out of floating debt. */

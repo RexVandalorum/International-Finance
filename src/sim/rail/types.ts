@@ -146,6 +146,38 @@ export interface RailScenario {
   currency?: string;
   /** A sentence on the state of things in the first January, for the opening report. */
   opening?: string;
+  /** Charters the roads hold when the game opens, beyond the states they run in: an Act of Congress for the Pacific roads. */
+  charters?: Record<string, string[]>;
+  /** A race to a goal on the map, with its rules. */
+  race?: RaceRules;
+}
+
+/**
+ * A race across the map. Lines from the East race to meet a western road, or
+ * to reach a port on the far coast by their own track: the first to do it
+ * wins the race. The western roads may be paid by the mile they build.
+ */
+export interface RaceRules {
+  title: string;
+  /** Roads building from the far side: an eastern line wins by reaching their track. */
+  westernRoads: string[];
+  /** A line that runs in any of these states is an eastern line in the race. */
+  eastStates: string[];
+  /** Ports on the far coast: an eastern line that reaches one by its own track wins outright. */
+  ports: string[];
+  /** Cities across a river from each other that a ferry joins: reaching one meets a road at the other. */
+  ferries?: [string, string][];
+  /** The cities the continent is spanned between, once one unbroken road of rails joins the two. */
+  span: { east: string[]; west: string[] };
+  /** Government bonds paid to roads for each mile they lay: across the plains, in the foothills and in the mountains. */
+  /** Bonds a mile on the plains, between the ranges and in the mountains; the states between the ranges; and each aided road's cap in miles (null for none). */
+  aid?: { perMile: [number, number, number]; between?: string[]; roads: Record<string, number | null> };
+  /** Dollars a mile of track brings a road from the land granted along it, sold or pledged as the track is laid. */
+  grants?: Record<string, number>;
+  /** The contractors each road's own builders hire. */
+  crews?: Record<string, string>;
+  /** Barons who start the next line on their plans as soon as one is done, whatever the month. */
+  hurry?: string[];
 }
 
 /** One leg of a route: a run of track on a single railroad. */

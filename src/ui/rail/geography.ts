@@ -1,4 +1,5 @@
-import { isMania, onEra, refill } from '../../sim/rail/era';
+import { isMania, isPacific, onEra, refill } from '../../sim/rail/era';
+import { WEST_BOUNDS, WEST_LABELS, WEST_LAKES, WEST_MINOR_RIVERS, WEST_MOUNTAINS, WEST_PRAIRIE, WEST_RIVER_LABELS, WEST_SEAS, WEST_STATE_LINES, WEST_STATE_NAMES, WEST_TERRAIN_LABELS, WEST_WOODS } from './geographyWest';
 import { BRITISH_BOUNDS, BRITISH_LABELS, BRITISH_LAKES, BRITISH_MINOR_RIVERS, BRITISH_MOUNTAINS, BRITISH_PRAIRIE, BRITISH_RIVER_LABELS, BRITISH_SEAS, BRITISH_STATE_LINES, BRITISH_STATE_NAMES, BRITISH_TERRAIN_LABELS, BRITISH_WOODS } from './geographyBritain';
 // Rough outlines of the water on the trunk line map, in [longitude, latitude].
 // Drawn by hand at the scale of a period railroad map, not a survey.
@@ -280,7 +281,7 @@ export const TERRAIN_LABELS: { name: string; at: Pt; anchor: 'start' | 'middle' 
 
 // Each scenario draws its own country. The American tables above are kept as
 // they are, and the British ones are put in their place for a game of the
-// Railway Mania.
+// Railway Mania, and the western ones for the race to the Pacific.
 const AMERICA = {
   bounds: { ...BOUNDS }, lakes: [...LAKES], seas: [...SEAS], mountains: [...MOUNTAINS], prairie: [...PRAIRIE], woods: [...WOODS],
   minor: [...MINOR_RIVERS], lines: [...STATE_LINES], names: [...STATE_NAMES], labels: { ...LABELS }, riverLabels: { ...RIVER_LABELS }, terrain: [...TERRAIN_LABELS],
@@ -289,8 +290,12 @@ const BRITAIN: typeof AMERICA = {
   bounds: BRITISH_BOUNDS, lakes: BRITISH_LAKES, seas: BRITISH_SEAS, mountains: BRITISH_MOUNTAINS, prairie: BRITISH_PRAIRIE, woods: BRITISH_WOODS,
   minor: BRITISH_MINOR_RIVERS, lines: BRITISH_STATE_LINES, names: BRITISH_STATE_NAMES, labels: BRITISH_LABELS, riverLabels: BRITISH_RIVER_LABELS, terrain: BRITISH_TERRAIN_LABELS,
 };
+const WEST: typeof AMERICA = {
+  bounds: WEST_BOUNDS, lakes: WEST_LAKES, seas: WEST_SEAS, mountains: WEST_MOUNTAINS, prairie: WEST_PRAIRIE, woods: WEST_WOODS,
+  minor: WEST_MINOR_RIVERS, lines: WEST_STATE_LINES, names: WEST_STATE_NAMES, labels: WEST_LABELS, riverLabels: WEST_RIVER_LABELS, terrain: WEST_TERRAIN_LABELS,
+};
 onEra((id) => {
-  const g = isMania(id) ? BRITAIN : AMERICA;
+  const g = isMania(id) ? BRITAIN : isPacific(id) ? WEST : AMERICA;
   refill(BOUNDS, g.bounds);
   refill(LAKES, g.lakes);
   refill(SEAS, g.seas);

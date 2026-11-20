@@ -1,8 +1,10 @@
 import type { Network } from './network';
-import { isMania, onEra, refill } from './era';
+import { isMania, isPacific, onEra, refill } from './era';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { BRITISH_PLACES, BRITISH_VILLAGES } from './townsBritain';
+import { WEST_PLACES, WEST_VILLAGES } from './townsWest';
+import { pacificRace1864 } from './scenarios/pacificRace1864';
 import type { City } from './types';
 
 // Places come in three sizes. Cities have the people, the industry and the
@@ -542,8 +544,11 @@ const BY_NAME = new Map(TOWNS.map((t) => [t.name, t]));
 // The villages of each scenario's country, put in place when a game of it comes into hand.
 const AMERICA = { places: [...PLACES], villages: [...VILLAGES], towns: [...TOWNS] };
 let britain: typeof AMERICA | undefined;
+let west: typeof AMERICA | undefined;
 onEra((id) => {
-  const g = isMania(id) ? (britain ??= { places: BRITISH_PLACES, villages: BRITISH_VILLAGES, towns: townsOf(BRITISH_VILLAGES, railwayMania1844.cities) }) : AMERICA;
+  const g = isMania(id) ? (britain ??= { places: BRITISH_PLACES, villages: BRITISH_VILLAGES, towns: townsOf(BRITISH_VILLAGES, railwayMania1844.cities) })
+    : isPacific(id) ? (west ??= { places: WEST_PLACES, villages: WEST_VILLAGES, towns: townsOf(WEST_VILLAGES, pacificRace1864.cities) })
+    : AMERICA;
   refill(PLACES, g.places);
   refill(VILLAGES, g.villages);
   refill(TOWNS, g.towns);

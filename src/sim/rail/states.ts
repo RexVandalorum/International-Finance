@@ -1,6 +1,7 @@
 import { routeMiles } from './network';
 import { CONGRESS } from './politics';
-import { isMania, onEra, refill } from './era';
+import { isMania, isPacific, onEra, refill } from './era';
+import { WEST_FACTS } from './west';
 import { worldOf, type RailGameState } from './railGame';
 
 // What a railroad man would know of each state before he sent a lobbyist
@@ -61,7 +62,10 @@ const BRITAIN: Record<string, StateFacts> = {
   Parliament: { people: [18661, 20791, 23128], foreign: 3, towns: 45, trades: 'The whole of Great Britain', lean: 0, census: 1841 },
 };
 
-onEra((id) => refill(STATE_FACTS, isMania(id) ? BRITAIN : AMERICA));
+/** The West: the western states and territories, the three old states on the river, and the country at large. */
+const WEST: Record<string, StateFacts> = { Illinois: AMERICA.Illinois!, Wisconsin: AMERICA.Wisconsin!, Missouri: AMERICA.Missouri!, ...WEST_FACTS, [CONGRESS]: AMERICA[CONGRESS]! };
+
+onEra((id) => refill(STATE_FACTS, isMania(id) ? BRITAIN : isPacific(id) ? WEST : AMERICA));
 
 /** The government of the day, for Parliament and every committee of it. */
 function ministry(year: number): Control {

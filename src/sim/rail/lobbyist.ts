@@ -5,7 +5,8 @@ import { BILLS, type BillId } from './federal';
 import { offence } from './legal';
 import { bringOff, GAIN_ORDER, GAINS, gainApplies, hasGain, NEIGHBORS, playerStates, type GainKind } from './lobbying';
 import { CONGRESS, LEGISLATURES } from './politics';
-import { isMania, onEra, refill } from './era';
+import { isMania, isPacific, onEra, refill } from './era';
+import { westLobbyists } from './west';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { lobbyTrait } from './traits';
 import { cur } from './money';
@@ -145,7 +146,7 @@ const BRITISH_PRESETS: typeof PRESETS = {
 };
 
 onEra((id) => {
-  refill(LOBBYISTS, (isMania(id) ? BRITISH_LOBBYISTS : AMERICAN_LOBBYISTS) as Record<LobbyistId, Lobbyist>);
+  refill(LOBBYISTS, (isMania(id) ? BRITISH_LOBBYISTS : isPacific(id) ? westLobbyists(AMERICAN_LOBBYISTS) : AMERICAN_LOBBYISTS) as Record<LobbyistId, Lobbyist>);
   refill(LOBBYIST_ORDER, isMania(id) ? BRITISH_ORDER : AMERICAN_ORDER);
   refill(PRESETS, isMania(id) ? BRITISH_PRESETS : AMERICAN_PRESETS);
 });
