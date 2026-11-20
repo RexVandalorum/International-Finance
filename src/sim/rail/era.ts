@@ -46,6 +46,5 @@ export const isMania = (scenarioId: string) => scenarioId === MANIA;
 export const PACIFIC = 'pacific-race-1864';
 export const isPacific = (scenarioId: string) => scenarioId === PACIFIC;
 
-/** The market a scenario's game deals in: the American scenarios share Wall Street, its houses and its quotations. */
 /** The scenario whose exchange, banks and brokers a game trades with: the race to the Pacific shares the trunk line market, and every other scenario keeps its own. */
 export const marketOf = (scenarioId: string) => (isPacific(scenarioId) ? 'trunk-lines-1865' : scenarioId);
