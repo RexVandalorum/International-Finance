@@ -1730,3 +1730,12 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .plunger-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .plunger-head .tag { font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
 .plunger-head .tag.crooked { color: var(--red, #9b2c1f); }
+
+/* A borrower's books in the lending desk */
+.borrower-link { font: inherit; text-align: left; }
+.borrower-link.strong { font-weight: bold; }
+.borrower-report { margin: 4px 0 8px; padding: 6px 10px; border-left: 2px solid var(--rule); }
+.borrower-report .report-table { width: 100%; font-size: 0.85rem; }
+.borrower-report p { margin: 4px 0 0; }
+.lending-notes .borrower-report-row td { padding: 0; }
+.borrower-report .report-table th { text-transform: none; letter-spacing: 0; font-variant: normal; font-weight: normal; }

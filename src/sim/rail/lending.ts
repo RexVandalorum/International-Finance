@@ -1,9 +1,9 @@
 import { PLAYER } from './control';
 import { isMania } from './era';
-import { defaulted, instrument, instrumentsOf, listed } from './exchange';
+import { defaulted, fundamentals, instrument, instrumentsOf, listed } from './exchange';
 import { cur } from './money';
 import { CONGRESS, LEGISLATURES } from './politics';
-import { floatingDebt, PAR, receivershipLimit, worldOf, type RailGameState, type RailNews } from './railGame';
+import { floatingDebt, PAR, receivershipLimit, trailing, worldOf, type RailGameState, type RailNews } from './railGame';
 import { FLOATING_RATE } from './building';
 import type { Rng } from '../rng';
 
@@ -121,6 +121,13 @@ export function borrowerName(state: RailGameState, kind: BorrowerKind, id: strin
   if (kind === 'road') return worldOf(state).network.railroads.get(id)?.name ?? id;
   if (kind === 'government') return governmentName(state, id);
   return instrument(id)?.name ?? id;
+}
+
+/** A short name for a narrow table. */
+export function borrowerShort(state: RailGameState, kind: BorrowerKind, id: string): string {
+  if (kind === 'road') return worldOf(state).network.railroads.get(id)?.short ?? id;
+  if (kind === 'government') return id === CONGRESS ? (isMania(state.scenarioId) ? 'The Exchequer' : 'United States') : id;
+  return instrument(id)?.short ?? id;
 }
 
 export function loanRequests(state: Pick<RailGameState, 'loanRequests'>): LoanRequest[] {
@@ -243,6 +250,8 @@ export function lendingMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
     }
     const interest = (l.principal * l.rate) / 12;
     state.cash += interest;
+    // A game saved before the total was kept starts it from what its notes have paid so far.
+    state.lendingEarned = (state.lendingEarned ?? loansOut(state).reduce((s, x) => s + (x.earned ?? 0), 0)) + interest;
     l.earned = (l.earned ?? 0) + interest;
     if (l.kind === 'road') state.companies[l.borrower]!.treasury -= interest;
     l.months -= 1;
@@ -255,4 +264,100 @@ export function lendingMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
     keep.push(l);
   }
   state.loansOut = keep;
+}
+
+/** What your notes pay you in a year at their rates; a road with a receiver pays nothing. */
+export function noteYearly(l: LoanOut): number {
+  return l.frozen ? 0 : l.principal * l.rate;
+}
+
+/** Interest your lending has brought in, on notes still held and those repaid. */
+export function lendingEarned(state: RailGameState): number {
+  return state.lendingEarned ?? loansOut(state).reduce((s, l) => s + (l.earned ?? 0), 0);
+}
+
+export interface BorrowerReport {
+  title: string;
+  lines: { label: string; value: string; bad?: boolean }[];
+  note?: string;
+}
+
+/** A borrower's books, as far as the Street can see them. */
+export function borrowerReport(state: RailGameState, kind: BorrowerKind, id: string): BorrowerReport {
+  const name = borrowerName(state, kind, id);
+  const yours = owedBy(state, kind, id);
+  const owes = { label: 'Owes you already', value: money(yours) };
+  const risk = borrowerOf(state, kind, id)?.risk;
+  if (kind === 'road') {
+    const c = state.companies[id];
+    if (!c) return { title: name, lines: [owes] };
+    const t = trailing(c.results);
+    const working = t.gross - t.expenses;
+    const cover = t.interest > 0 ? working / t.interest : Infinity;
+    const floating = floatingDebt(c);
+    const limit = receivershipLimit(c);
+    const barons = worldOf(state).scenario.barons;
+    const who = c.controller === PLAYER ? 'You' : barons.find((b) => b.id === c.controller)?.name ?? 'An independent board';
+    return {
+      title: `The ${name}`,
+      lines: [
+        { label: 'Gross receipts, last 12 months', value: money(t.gross) },
+        { label: 'Working expenses', value: money(t.expenses) },
+        { label: 'Interest on its debt', value: money(t.interest) },
+        { label: 'Net earnings', value: `${t.net < 0 ? '−' : ''}${money(t.net)}`, bad: t.net < 0 },
+        { label: 'Interest covered', value: Number.isFinite(cover) ? `${cover.toFixed(1)} times` : 'No interest due', bad: cover < 1.2 },
+        { label: 'Bonds outstanding', value: money(c.bonds) },
+        { label: 'Floating debt', value: money(floating), bad: floating > limit * 0.5 },
+        { label: 'Floating debt a receiver steps in at', value: money(limit) },
+        { label: 'Cash in its treasury', value: `${c.treasury < 0 ? '−' : ''}${money(c.treasury)}`, bad: c.treasury < 0 },
+        { label: 'Dividend a share, a year', value: `${cur()}${c.dividend.toFixed(2)}` },
+        { label: 'Share price', value: `${cur()}${c.price.toFixed(2)}` },
+        { label: 'In the chair', value: who },
+        owes,
+      ],
+      ...(risk ? { note: `${risk}.` } : {}),
+    };
+  }
+  if (kind === 'government') {
+    const l = state.legislatures?.[id];
+    const mood = l ? (l.mood > 0.6 ? 'Well disposed to you' : l.mood > 0.3 ? 'Indifferent to you' : 'Hostile to you') : 'Unknown';
+    return {
+      title: name,
+      lines: [
+        ...(id !== CONGRESS ? [{ label: 'The legislature', value: mood }] : []),
+        { label: 'Times', value: state.creditCrunch > 0 ? 'Hard: money is tight' : 'Ordinary' },
+        { label: 'Chance of default', value: id === CONGRESS ? 'None' : state.creditCrunch > 0 ? 'About 2 in 100 a year' : 'About 1 in 200 a year', bad: id !== CONGRESS && state.creditCrunch > 0 },
+        owes,
+      ],
+      ...(risk ? { note: `${risk}.` } : {}),
+    };
+  }
+  const i = instrument(id);
+  const price = state.exchange?.prices[id] ?? i?.base ?? 0;
+  const h = state.exchange?.history[id] ?? [];
+  const yearAgo = h.length > 12 ? h[h.length - 13]! : h[0];
+  const change = yearAgo ? price / yearAgo - 1 : 0;
+  const f = i ? fundamentals(state, i) : undefined;
+  const books = f?.revenue !== undefined && f.eps !== undefined && i?.books
+    ? [
+        { label: 'Revenue, a year', value: money(f.revenue) },
+        { label: 'Net earnings, a year', value: money(f.eps * i.books.shares) },
+        { label: 'Bonded debt', value: money(f.debt ?? 0) },
+        { label: 'Worth at the market', value: money(f.cap ?? 0) },
+        { label: 'Earnings a share', value: `${cur()}${f.eps.toFixed(2)}` },
+      ]
+    : [];
+  return {
+    title: name,
+    lines: [
+      ...books,
+      { label: 'Share price', value: `${cur()}${price.toFixed(2)}` },
+      { label: 'Over the year', value: `${change >= 0 ? '+' : '−'}${Math.round(Math.abs(change) * 100)}%`, bad: change < -0.15 },
+      { label: 'Dividend a share, a year', value: i?.income ? `${cur()}${i.income.toFixed(2)}` : 'None' },
+      { label: 'Yield at the price', value: i?.income && price > 0 ? pct(i.income / price) : '—' },
+      { label: 'Chance of default', value: state.creditCrunch > 0 ? 'About 1 in 10 a year' : 'About 2 in 100 a year', bad: state.creditCrunch > 0 },
+      owes,
+    ],
+    note: [i?.blurb, risk ? `${risk}.` : ''].filter(Boolean).join(' '),
+  };
 }
