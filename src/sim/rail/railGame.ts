@@ -608,6 +608,8 @@ export interface RailGameState {
   railShorts?: Record<string, RailShort>;
   /** Money you have lent as a financier: to rival roads, governments and companies. */
   loansOut?: LoanOut[];
+  /** Interest your lending has brought in, all told. */
+  lendingEarned?: number;
   nextLoanOut?: number;
   /** Borrowers asking the Street for money just now. */
   loanRequests?: LoanRequest[];
