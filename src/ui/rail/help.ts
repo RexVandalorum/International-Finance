@@ -122,6 +122,16 @@ export const HELP = {
     title: 'Running the line',
     game: 'Set the road\'s rates, dividend and spending on upkeep. Higher rates earn more per ton but drive traffic to rivals and to the canals.',
   },
+  schemes: {
+    title: 'Schemes on the Street',
+    game: 'Open a row in Markets and press the mask for its schemes. A bull pool: you and the boys each put up the same money and push the price up for four months, then sell out on the public; your half comes back to you, less what the selling knocks off, and a partner may sell out first. Painted tape: your brokers trade with each other for three months so the stock looks busy and climbs, at so much a month in commissions. A bear raid: short of a stock already, you pay men to sell it and spread stories for three months; a baron who runs the road may buy every share you offer. A corner: once you hold 40% of the floating supply, call it, and the shorts must buy from you at your price, half again over the market and more. Unless the directors print shares, the Treasury sells gold or fresh supply turns up, and then the price falls a fifth with you holding it. Every scheme can be found out, which adds to your notoriety; a detective makes that rarer. Only three at a time, and a corner in the same thing once a year. Railroads closely held, and bonds, cannot be worked.',
+    history: 'Pools were the Street\'s ordinary business until 1934. Vanderbilt cornered the Harlem twice, in 1863 and 1864. Gould and Fisk cornered gold in September 1869 until the Treasury sold four millions at noon on Black Friday. Painted tape, or wash sales, was an old trick of the pools: the Exchange forbade it on paper, and it went on regardless.',
+  },
+  newsEdge: {
+    title: 'The News Edge',
+    game: 'Hire a source under Agents and he tells you, as each month opens, what it will bring, while there is still time to act. Couriers and a private wire bring the great events of history and the shocks on the Exchange a month before the papers. A telegraph clerk on the barons\' wires also tells you which baron means to raid or corner what this month, though he may change his mind, and the clerk may be caught, which costs you notoriety. A friend in the Treasury hears everything the clerk does and warns you of a panic the month it comes; only a baron with friends among the politicians, the bankers or the speculators can find him.',
+    history: 'Nathan Rothschild was said to have had the news of Waterloo by his own courier a day before the government. Gould leased telegraph lines and later bought Western Union; in the 1860s clerks were bribed to copy brokers\' wires, and the Associated Press guarded its dispatches for the same reason.',
+  },
   shortSelling: {
     title: 'Selling Short',
     game: 'Sell what you do not own, borrowed through your broker, and buy it back later. If the price has fallen you keep the difference; if it has risen you pay it. The broker holds what the sale brings and half as much again of your own money, charges 6% a year for the loan of the paper, and has you pay the dividends on it. Should the price run so far that your money no longer covers a quarter of the cost of buying back, he buys you in at once. A corner is run to do exactly that to the shorts.',

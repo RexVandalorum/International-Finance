@@ -286,6 +286,25 @@ export function timeline(state: RailGameState, news: RailNews[]): void {
   }
 }
 
+/** What the papers will print of the historical events that come at the end of this month, read off a copy so nothing here changes. */
+export function eventsDue(state: RailGameState): string[] {
+  if (state.sandbox && !state.sandbox.history) return [];
+  const here = worldOf(state).scenario.id;
+  const [y, m] = [state.year, state.month];
+  const out: string[] = [];
+  for (const e of TIMELINE) {
+    if ((e.scenario ?? 'trunk-lines-1865') !== here || e.year !== y || e.month !== m || state.events.includes(e.id)) continue;
+    const copy = structuredClone(state);
+    copy.year = y;
+    copy.month = m;
+    const said: RailNews[] = [];
+    e.run(copy, said);
+    const first = said.find((n) => n.text)?.text;
+    if (first) out.push(first);
+  }
+  return out;
+}
+
 /** Monthly chance of a collision on a road whose single track is entirely over capacity. */
 export const COLLISION_CHANCE = 0.15;
 

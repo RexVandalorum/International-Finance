@@ -5,6 +5,7 @@ import { ViewMenu } from './Controls';
 import { TradeSizeBar, useTradeSize } from './TradeSize';
 import { roadDrag } from './Dock';
 import { OrderForm } from './Orders';
+import { SchemeDesk } from './SchemeDesk';
 import { isMania } from '../../sim/rail/era';
 import { CharterModal } from './CharterModal';
 import { Help, Icon, IconButton } from './Icons';
@@ -124,6 +125,8 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
   const lot = useTradeSize();
   // The order form under a row opens only when you ask for it.
   const [ordering, setOrdering] = useState<Set<string>>(new Set());
+  const [scheming, setScheming] = useState<Set<string>>(new Set());
+  const flip = (set: (f: (o: Set<string>) => Set<string>) => void, id: string, on: boolean) => set((o) => { const n = new Set(o); if (on) n.add(id); else n.delete(id); return n; });
   const [chartering, setChartering] = useState(false);
   const loan = marginLoan(game);
   const [prefs, setPrefsState] = useState<Prefs>(() => loadPrefs(flat));
@@ -369,7 +372,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
                             act({ type: 'sell', railroad: r.id, shares: h });
                           }} />
                       </span></div>
-                      {isOpen && <div className="icon-row trade extras"><RailExtras game={game} act={act} id={r.id} n={lot} marginWhy={marginWhy} ordering={ordering.has(r.id)} setOrdering={(on) => setOrdering((o) => { const n = new Set(o); if (on) n.add(r.id); else n.delete(r.id); return n; })} /></div>}
+                      {isOpen && <div className="icon-row trade extras"><RailExtras game={game} act={act} id={r.id} n={lot} marginWhy={marginWhy} ordering={ordering.has(r.id)} setOrdering={(on) => flip(setOrdering, r.id, on)} scheming={scheming.has(r.id)} setScheming={(on) => flip(setScheming, r.id, on)} /></div>}
                     </td>
                     {shown.map((id) => {
                       const k = col(id);
@@ -379,6 +382,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
                   {isOpen && (
                     <tr className="row-detail">
                       <td colSpan={shown.length + 1}>
+                        {scheming.has(r.id) && <SchemeDesk game={game} act={act} market="rail" asset={r.id} />}
                         {ordering.has(r.id) && <OrderForm game={game} act={act} market="rail" asset={r.id} qty={lot} />}
                         <RailShortDesk game={game} act={act} railroad={r.id} n={lot} statusOnly />
                         <RowSummary network={network} game={game} railroad={r} onOpen={() => onSelect({ kind: 'railroad', id: r.id })} />
@@ -399,8 +403,9 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
 const NO_SIZE = 'Set how many at the top first';
 
 /** The rest of a road's trades, shown in its row once you open it: on margin, short, cover, and an order. */
-function RailExtras({ game, act, id, n, marginWhy, ordering, setOrdering }: {
+function RailExtras({ game, act, id, n, marginWhy, ordering, setOrdering, scheming, setScheming }: {
   game: RailGameState; act: (a: RailAction) => void; id: string; n: number; marginWhy: string | null; ordering: boolean; setOrdering: (on: boolean) => void;
+  scheming: boolean; setScheming: (on: boolean) => void;
 }) {
   const c = game.companies[id]!;
   const short = game.railShorts?.[id];
@@ -424,6 +429,8 @@ function RailExtras({ game, act, id, n, marginWhy, ordering, setOrdering }: {
         onClick={() => short && act({ type: 'coverRail', railroad: id, shares: short.shares })} />
       <IconButton icon="order" className={ordering ? 'on' : ''} label={ordering ? 'Hide the order form' : 'Leave an order'}
         tip={ordering ? 'Hide the order form' : 'Leave a limit, stop or trailing order to buy or sell later'} onClick={() => setOrdering(!ordering)} />
+      <IconButton icon="mask" className={scheming ? 'on' : ''} label={scheming ? 'Hide the schemes' : 'Schemes'}
+        tip={scheming ? 'Hide the schemes' : 'A bull pool, painted tape, a bear raid, or a corner'} onClick={() => setScheming(!scheming)} />
     </>
   );
 }
