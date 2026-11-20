@@ -1,6 +1,7 @@
 import { defaulted, exchangeOf, INSTRUMENTS, listed, trueValue, type AssetKind, type Instrument } from './exchange';
 import type { RailGameState, RailNews } from './railGame';
 import { cur } from './money';
+import { marketOf } from './era';
 
 // A broker you hire to manage money for you. You give him a sum to begin
 // with and, if you like, so much a month; you tell him how bold to be, on a
@@ -165,7 +166,7 @@ function clock(state: RailGameState): number {
 }
 
 export function houseOpen(state: RailGameState, h: BrokerHouse): boolean {
-  if ((h.scenario ?? 'trunk-lines-1865') !== state.scenarioId) return false;
+  if ((h.scenario ?? 'trunk-lines-1865') !== marketOf(state.scenarioId)) return false;
   const y = clock(state);
   if (h.from !== undefined && y < h.from) return false;
   if (h.fails && historyOn(state) && y >= h.fails.year + (h.fails.month - 1) / 12) return false;

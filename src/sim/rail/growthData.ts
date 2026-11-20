@@ -14,6 +14,7 @@ export const CENSUS_YEARS: Record<string, number[]> = {
   'trunk-lines-1865': [1860, 1870, 1880, 1890],
   'railway-mania-1844': [1841, 1851, 1861, 1871],
   'ny-central-1853': [1850, 1860, 1870, 1880],
+  'pacific-race-1864': [1860, 1870, 1880, 1890],
 };
 
 export const CENSUS: Record<string, Record<string, number[]>> = {
@@ -267,6 +268,25 @@ export const CENSUS: Record<string, Record<string, number[]>> = {
     perth: [20, 23.8, 25.3, 25.6],
     dundee: [63, 79, 91, 119],
   },
+  // The West. Towns founded after 1860 carry the few hundred people the map gives them as their first figure.
+  'pacific-race-1864': {
+    chicago: [112, 299, 503, 1100], milwaukee: [45, 71, 116, 204], madison: [6.6, 9.2, 10.3, 13.4], freeport: [7, 7.9, 8.5, 10.2],
+    galesburg: [5, 10.2, 11.4, 15.3], quincy: [14, 24, 27, 31], 'la-crosse': [3.9, 7.8, 14.5, 25], 'prairie-du-chien': [2.4, 2.7, 2.8, 3.1],
+    'st-paul': [13, 33, 88, 297], duluth: [0.2, 3.1, 0.8, 33], 'st-louis': [161, 311, 350, 452], dubuque: [13, 18.4, 22.3, 30.3],
+    clinton: [2.5, 6.1, 9.1, 13.6], davenport: [16, 27, 33, 40], burlington: [6.7, 14.9, 19.5, 22.6], 'iowa-city': [5.2, 5.9, 7.1, 7],
+    'cedar-rapids': [1.8, 5.9, 10.1, 18], 'cedar-falls': [1.6, 3.1, 3, 3.5], marshalltown: [1, 3.2, 6.2, 8.9], 'des-moines': [3.9, 12, 22.4, 50],
+    'sioux-city': [0.8, 3.4, 7.4, 37.8], 'council-bluffs': [2, 10, 18.1, 21.5], ottumwa: [1.6, 5.2, 9, 14], hannibal: [6.5, 10.1, 11.1, 12.9],
+    'st-joseph': [8.9, 19.6, 32.4, 52], 'kansas-city': [4.4, 32.3, 55.8, 132], sedalia: [1, 4.6, 9.6, 14], 'jefferson-city': [3.1, 4.4, 5.3, 6.7],
+    atchison: [2.6, 7.1, 15.1, 13.9], leavenworth: [7.4, 17.9, 16.5, 19.8], lawrence: [1.6, 8.3, 8.5, 9.9], topeka: [0.8, 5.8, 15.5, 31],
+    wichita: [0.1, 0.7, 4.9, 23.9], abilene: [0.1, 0.3, 2.4, 3.5], 'dodge-city': [0.1, 0.1, 1, 1.8], omaha: [1.9, 16.1, 30.5, 140],
+    lincoln: [0.1, 2.4, 13, 55], denver: [4.7, 4.8, 35.6, 106], pueblo: [0.4, 0.7, 3.2, 24.6], cheyenne: [0.1, 1.5, 3.5, 11.7],
+    laramie: [0.1, 0.8, 2.7, 6.4], ogden: [1.5, 3.1, 6.1, 14.9], 'salt-lake-city': [8.2, 12.9, 20.8, 44.8], 'virginia-city': [4, 7, 10.9, 8.5],
+    reno: [0.1, 1, 1.3, 3.6], sacramento: [13.8, 16.3, 21.4, 26.4], stockton: [3.7, 10.1, 10.3, 14.4], oakland: [1.5, 10.5, 34.6, 48.7],
+    'san-francisco': [57, 149, 234, 299], 'san-jose': [4.6, 9.1, 12.6, 18.1], marysville: [4.7, 4.7, 4.3, 3.9], 'los-angeles': [4.4, 5.7, 11.2, 50.4],
+    'san-diego': [0.7, 2.3, 2.6, 16.2], portland: [2.9, 8.3, 17.6, 46.4], seattle: [0.3, 1.1, 3.5, 42.8], tacoma: [0.05, 0.1, 1.1, 36],
+    'walla-walla': [1.4, 1.4, 3.6, 4.7], helena: [0.3, 3.1, 3.6, 13.8], 'santa-fe': [4.6, 4.8, 6.6, 6.2], albuquerque: [1.6, 1.3, 2.3, 3.8],
+    boise: [1, 1, 1.9, 2.3], bismarck: [0.05, 0.05, 1.8, 2.2], fargo: [0.05, 0.05, 2.7, 5.7],
+  },
 };
 
 /**
@@ -316,12 +336,17 @@ export const SETTLERS: Record<string, Record<number, number>> = {
     1841: 0.9, 1842: 1.1, 1843: 1.0, 1844: 0.95, 1845: 1.0, 1846: 1.15, 1847: 1.25, 1848: 1.1, 1849: 1.05, 1850: 1.0,
   },
 };
+// The West hears of the same arrivals and moves with the same tide as the trunk line country.
+ARRIVALS['pacific-race-1864'] = ARRIVALS['trunk-lines-1865']!;
+SETTLERS['pacific-race-1864'] = SETTLERS['trunk-lines-1865']!;
 
 /** Where the immigrants land: each port's share of all arrivals. */
 export const LANDINGS: Record<string, Record<string, number>> = {
   'trunk-lines-1865': { 'new-york': 0.72, boston: 0.07, philadelphia: 0.05, baltimore: 0.06, montreal: 0.04, portland: 0.01 },
   'ny-central-1853': { 'new-york': 0.75, boston: 0.12 },
   'railway-mania-1844': { liverpool: 0.6, glasgow: 0.2, london: 0.08, greenock: 0.04, bristol: 0.03, cardiff: 0.03, birkenhead: 0.02 },
+  // The West: those who come on from the eastern ports, and the Chinese who land at San Francisco.
+  'pacific-race-1864': { chicago: 0.14, 'st-louis': 0.04, milwaukee: 0.03, 'san-francisco': 0.04 },
 };
 
 /** Where immigrants pass through, the place that receives them by name. */
@@ -329,4 +354,5 @@ export const LANDING_PLACE: Record<string, Record<string, string>> = {
   'trunk-lines-1865': { 'new-york': 'Castle Garden', boston: 'the Boston wharves', philadelphia: 'the Philadelphia docks', baltimore: 'Locust Point', montreal: 'the St. Lawrence quays', portland: 'the Portland wharves' },
   'ny-central-1853': { 'new-york': 'Castle Garden', boston: 'the Boston wharves' },
   'railway-mania-1844': { liverpool: 'the Clarence Dock', glasgow: 'the Broomielaw', london: 'the London docks', greenock: 'the Greenock quays', bristol: 'the Bristol quays', cardiff: 'the Cardiff docks', birkenhead: 'the Birkenhead ferries' },
+  'pacific-race-1864': { chicago: 'the emigrant trains at Chicago', 'st-louis': 'the St. Louis levee', milwaukee: 'the Milwaukee docks', 'san-francisco': 'the Pacific Mail wharf' },
 };

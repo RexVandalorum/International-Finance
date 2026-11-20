@@ -3,6 +3,7 @@ import { LONDON_INSTRUMENTS } from './exchangeLondon';
 import { NEW_YORK_1853_INSTRUMENTS } from './exchangeNewYork1853';
 import { closelyHeld, fairPrice, recordDeal, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
+import { marketOf } from './era';
 
 // The wider market: what a man on Wall Street could buy besides railroad
 // shares. Government bonds, the stocks of the telegraph, express, steamship,
@@ -109,7 +110,7 @@ export const INSTRUMENTS: Instrument[] = [...NEW_YORK, ...LONDON_INSTRUMENTS, ..
 const TRUNK = 'trunk-lines-1865';
 
 /** Whether an instrument belongs to the market of the game in hand. */
-export const ofScenario = (state: { scenarioId: string }, i: Instrument) => (i.scenario ?? TRUNK) === state.scenarioId;
+export const ofScenario = (state: { scenarioId: string }, i: Instrument) => (i.scenario ?? TRUNK) === marketOf(state.scenarioId);
 
 /** The instruments the game in hand deals in. */
 export function instrumentsOf(state: { scenarioId: string }): Instrument[] {
@@ -357,7 +358,7 @@ export function exchangeMonth(state: RailGameState, news: RailNews[]): void {
     const p = x.prices[i.id] ?? value;
     let next = weekly(i) ? weekStep(state, x, i, WEEKS - 1) : p + 0.3 * (value - p) + p * i.vol * wild * chance(state, i.id);
     if (history) for (const s of SHOCKS) {
-      if ((s.scenario ?? TRUNK) !== state.scenarioId || s.year !== state.year || s.month !== state.month || (s.id ? s.id !== i.id : s.kind !== i.kind)) continue;
+      if ((s.scenario ?? TRUNK) !== marketOf(state.scenarioId) || s.year !== state.year || s.month !== state.month || (s.id ? s.id !== i.id : s.kind !== i.kind)) continue;
       next *= 1 + s.by;
       if (s.id || i.id === here.find((k) => k.kind === s.kind)!.id) news.push({ kind: 'market', text: s.text });
     }

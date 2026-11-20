@@ -15,6 +15,8 @@ import { NEW_YORK_TIMELINE, SHARED_WITH_NEW_YORK } from './eventsNewYork1853';
 interface TimelineEvent {
   /** The scenario whose history it belongs to; the trunk line wars when missing. */
   scenario?: string;
+  /** Other scenarios whose history it also belongs to. */
+  also?: string[];
   id: string;
   year: number;
   month: number;
@@ -27,6 +29,91 @@ function trend(state: RailGameState, economy: number, market: number, months: nu
 }
 
 const MANIA = 'railway-mania-1844';
+const PACIFIC = 'pacific-race-1864';
+
+/** Mark a road's shares up or down by a fraction, if it is in the game. */
+function reprice(state: RailGameState, id: string, by: number): void {
+  const c = state.companies[id];
+  if (c) c.price = Math.max(1, Math.round(c.price * (1 + by) * 8) / 8);
+}
+
+/** The race to the Pacific, from the second Pacific Railway Act to the Thurman Act. The panics and the strike are the East's as well. */
+const PACIFIC_TIMELINE: TimelineEvent[] = [
+  {
+    scenario: PACIFIC, id: 'pacific-railway-act', year: 1864, month: 7,
+    run: (s, news) => {
+      reprice(s, 'union-pacific', 0.1);
+      reprice(s, 'central-pacific', 0.1);
+      news.push({ kind: 'politics', text: 'Congress passes the second Pacific Railway Act. It doubles the land grant to twenty sections a mile and lets the Pacific roads sell first mortgage bonds ahead of the government\'s. Shares of the Union Pacific and the Central Pacific rise on the news.' });
+    },
+  },
+  {
+    scenario: PACIFIC, id: 'plains-war', year: 1865, month: 1,
+    run: (s, news) => {
+      for (const id of ['union-pacific', 'kansas-pacific']) {
+        const c = s.companies[id];
+        if (c) c.treasury -= 50_000;
+      }
+      news.push({ kind: 'event', text: 'After Sand Creek the Cheyenne and Sioux raid the length of the Platte road. Stations burn, the stages stop, and the surveying parties on the plains go out with cavalry escorts at the companies\' expense.' });
+    },
+  },
+  {
+    scenario: PACIFIC, id: 'appomattox', year: 1865, month: 4,
+    run: (s, news) => {
+      s.market *= 1.05;
+      news.push({ kind: 'event', text: 'Lee surrenders at Appomattox. The war is over, and a million men are coming home looking for work. Iron, rails and Irish laborers will be easier to find on the plains.' });
+    },
+  },
+  {
+    scenario: PACIFIC, id: 'hundredth-meridian', year: 1866, month: 10,
+    run: (s, news) => {
+      reprice(s, 'union-pacific', 0.05);
+      news.push({ kind: 'event', text: 'Durant runs an excursion of senators, editors and a marquis out to the hundredth meridian, two hundred and fifty miles west of Omaha, with a sham Pawnee war dance and fireworks on the prairie. The papers love it.' });
+    },
+  },
+  {
+    scenario: PACIFIC, id: 'sierra-snows', year: 1867, month: 1,
+    run: (s, news) => {
+      const c = s.companies['central-pacific'];
+      if (c) c.treasury -= 200_000;
+      news.push({ kind: 'event', text: 'The worst winter anyone remembers in the Sierra. Snow lies forty feet deep at the summit, avalanches carry off whole camps of Chinese workmen, and the Central Pacific digs its tunnels from inside snow galleries.' });
+    },
+  },
+  {
+    scenario: PACIFIC, id: 'abilene', year: 1867, month: 9,
+    run: (_s, news) => {
+      news.push({ kind: 'event', text: 'Joseph McCoy ships the first Texas longhorns east from Abilene, Kansas. The cattle drives have found their railhead, and every road on the plains wants one.' });
+    },
+  },
+  {
+    scenario: PACIFIC, id: 'grasshoppers', year: 1874, month: 7,
+    run: (s, news) => {
+      s.economy = Math.max(0.72, s.economy - 0.03);
+      news.push({ kind: 'event', text: 'The Rocky Mountain locusts come down on Kansas, Nebraska, Dakota and Minnesota in clouds that darken the sun. They eat the corn, the wheat, the harness and the handles off the hoes. The western roads will carry little grain this fall.' });
+    },
+  },
+  {
+    scenario: PACIFIC, id: 'eads-bridge', year: 1874, month: 7,
+    run: (_s, news) => {
+      news.push({ kind: 'event', text: 'Eads\'s steel arch bridge over the Mississippi opens at St. Louis, and fourteen locomotives cross it together to prove it will stand.' });
+    },
+  },
+  {
+    scenario: PACIFIC, id: 'thurman-act', year: 1878, month: 5,
+    run: (s, news) => {
+      const owed = s.race?.owed ?? {};
+      let paid = 0;
+      for (const [id, debt] of Object.entries(owed)) {
+        const c = s.companies[id];
+        if (!c || debt <= 0) continue;
+        const due = Math.round(debt * 0.02);
+        c.treasury -= due;
+        paid += due;
+      }
+      news.push({ kind: 'politics', text: `Congress passes the Thurman Act. The Pacific roads must pay a quarter of their net earnings into a sinking fund against the government bonds. They pay ${cur()}${Math.round(paid).toLocaleString('en-US')} into it this year.` });
+    },
+  },
+];
 
 /** The Railway Mania, from the cheap money of 1844 to the crash of 1847 and the revolutions of 1848. */
 const MANIA_TIMELINE: TimelineEvent[] = [
@@ -150,7 +237,7 @@ const MANIA_TIMELINE: TimelineEvent[] = [
 
 const TIMELINE: TimelineEvent[] = [
   {
-    id: 'overend', year: 1866, month: 5,
+    also: [PACIFIC], id: 'overend', year: 1866, month: 5,
     run: (s, news) => {
       s.market *= 0.92;
       news.push({ kind: 'event', text: 'Overend, Gurney and Company fails in London. British money pulls back from American railroad bonds and shares slip.' });
@@ -183,7 +270,7 @@ const TIMELINE: TimelineEvent[] = [
     },
   },
   {
-    id: 'black-friday', year: 1869, month: 9,
+    also: [PACIFIC], id: 'black-friday', year: 1869, month: 9,
     run: (s, news) => {
       s.market *= 0.85;
       s.economy = Math.max(0.8, s.economy - 0.04);
@@ -191,14 +278,14 @@ const TIMELINE: TimelineEvent[] = [
     },
   },
   {
-    id: 'franco-prussian', year: 1870, month: 8,
+    also: [PACIFIC], id: 'franco-prussian', year: 1870, month: 8,
     run: (s, news) => {
       trend(s, 1.07, 1.03, 12);
       news.push({ kind: 'event', text: 'France and Prussia are at war. Europe wants American grain, and the trunk lines run full.' });
     },
   },
   {
-    id: 'chicago-fire', year: 1871, month: 10,
+    also: [PACIFIC], id: 'chicago-fire', year: 1871, month: 10,
     run: (s, news) => {
       const { network } = worldOf(s);
       for (const rr of network.scenario.railroads) {
@@ -210,7 +297,7 @@ const TIMELINE: TimelineEvent[] = [
     },
   },
   {
-    id: 'tariff-cut', year: 1872, month: 6,
+    also: [PACIFIC], id: 'tariff-cut', year: 1872, month: 6,
     run: (s, news) => {
       if (s.tariff === 'reduced') return;
       s.tariff = 'reduced';
@@ -218,7 +305,7 @@ const TIMELINE: TimelineEvent[] = [
     },
   },
   {
-    id: 'credit-mobilier', year: 1872, month: 9,
+    also: [PACIFIC], id: 'credit-mobilier', year: 1872, month: 9,
     run: (s, news) => {
       s.market *= 0.95;
       s.notoriety = Math.min(100, s.notoriety + (s.notoriety > 30 ? 10 : 0));
@@ -226,7 +313,7 @@ const TIMELINE: TimelineEvent[] = [
     },
   },
   {
-    id: 'panic-1873', year: 1873, month: 9,
+    also: [PACIFIC], id: 'panic-1873', year: 1873, month: 9,
     run: (s, news) => {
       s.market *= 0.7;
       s.economy = Math.max(0.72, s.economy - 0.08);
@@ -237,14 +324,14 @@ const TIMELINE: TimelineEvent[] = [
     },
   },
   {
-    id: 'wage-cuts', year: 1874, month: 1,
+    also: [PACIFIC], id: 'wage-cuts', year: 1874, month: 1,
     run: (s, news) => {
       for (const c of Object.values(s.companies)) if (c.controller !== PLAYER) c.wages = 'cut';
       news.push({ kind: 'event', text: 'The trunk lines cut wages by a tenth to meet the depression. The brakemen and firemen grumble, but there are men waiting for every job.' });
     },
   },
   {
-    id: 'tariff-restored', year: 1875, month: 3,
+    also: [PACIFIC], id: 'tariff-restored', year: 1875, month: 3,
     run: (s, news) => {
       if (s.tariff === 'war') return;
       s.tariff = 'war';
@@ -252,7 +339,7 @@ const TIMELINE: TimelineEvent[] = [
     },
   },
   {
-    id: 'great-strike', year: 1877, month: 7,
+    also: [PACIFIC], id: 'great-strike', year: 1877, month: 7,
     run: (s, news) => {
       let hit = 0;
       for (const c of Object.values(s.companies)) {
@@ -264,7 +351,7 @@ const TIMELINE: TimelineEvent[] = [
     },
   },
   {
-    id: 'resumption', year: 1879, month: 1,
+    also: [PACIFIC], id: 'resumption', year: 1879, month: 1,
     run: (s, news) => {
       s.creditCrunch = 0;
       trend(s, 1.07, 1.12, 18);
@@ -273,10 +360,11 @@ const TIMELINE: TimelineEvent[] = [
   },
   ...MANIA_TIMELINE,
   ...NEW_YORK_TIMELINE,
+  ...PACIFIC_TIMELINE,
 ];
 
-/** The scenarios that see an event: its own, and New York for the trunk line events it shares. */
-const seenIn = (e: TimelineEvent, here: string) => (e.scenario ?? 'trunk-lines-1865') === here || (here === 'ny-central-1853' && !e.scenario && SHARED_WITH_NEW_YORK.includes(e.id));
+/** The scenarios that see an event: its own, the ones it names, and New York for the trunk line events it shares. */
+const seenIn = (e: TimelineEvent, here: string) => (e.scenario ?? 'trunk-lines-1865') === here || !!e.also?.includes(here) || (here === 'ny-central-1853' && !e.scenario && SHARED_WITH_NEW_YORK.includes(e.id));
 
 /** Fire this month's historical events. */
 export function timeline(state: RailGameState, news: RailNews[]): void {
@@ -298,7 +386,7 @@ export function eventsDue(state: RailGameState): string[] {
   const [y, m] = [state.year, state.month];
   const out: string[] = [];
   for (const e of TIMELINE) {
-    if ((e.scenario ?? 'trunk-lines-1865') !== here || e.year !== y || e.month !== m || state.events.includes(e.id)) continue;
+    if (!seenIn(e, here) || e.year !== y || e.month !== m || state.events.includes(e.id)) continue;
     const copy = structuredClone(state);
     copy.year = y;
     copy.month = m;

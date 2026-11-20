@@ -47,6 +47,8 @@ import {
 import { BOND_INTEREST, operateMonth, roadDelay, segmentLoad, type CarriedFlow, type MonthResult, type RevenueSource } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
+import { pacificRace1864 } from './scenarios/pacificRace1864';
+import { raceMonth, type RaceState } from './race';
 import { nyCentral1853 } from './scenarios/nyCentral1853';
 import { consolidationsMonth, setStayOut } from './consolidation';
 import { campaign, CAMPAIGN_TIERS, campaignProblem, electionsMonth, type Officeholders } from './elections';
@@ -72,7 +74,7 @@ import { cancelOrder, lapseOrders, orderProblem, placeOrder, runOrders, trimSell
 import { assetProblem, exchangeMonth, exchangeWeek, exchangeWorth, RAIL_WEEK_PULL, tradeAsset, type Exchange } from './exchange';
 import { cur, setCurrency } from './money';
 import { growCities, initGrowth, trafficGrowth, type CityGrowthState } from './growth';
-import { eraOf, isMania, setEra } from './era';
+import { eraOf, isMania, marketOf, setEra } from './era';
 import {
   appealFactor, asBudget, behind, budgetCost, capacityFactor, dilapidation, engineRange, EQUIPMENT_PARTS, FACILITIES_PARTS, fuelFactor, newTech, newThisYear, PART_LABEL,
   railFrontier, railRating, startingTech, stepPart, TECH_PARTS, type Budget, type Tech,
@@ -107,7 +109,7 @@ const HISTORY = 36;
 export const YEARLY_RATE_DRIFT = 0.97;
 export const YEARLY_COST_DRIFT = 0.978;
 
-const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844, [nyCentral1853.id]: nyCentral1853 };
+const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844, [nyCentral1853.id]: nyCentral1853, [pacificRace1864.id]: pacificRace1864 };
 
 export function getRailScenario(id: string): RailScenario {
   const s = SCENARIOS[id];
@@ -492,6 +494,8 @@ export function stampDays(news: RailNews[], year: number, month: number, seed: n
 
 export interface RailGameState {
   scenarioId: string;
+  /** The scenario's race, where it has one: who has won it, and the bonds paid by the mile. */
+  race?: RaceState;
   seed: number;
   /** Months you have held each kind of post yourself. */
   experience?: Partial<Record<Post, number>>;
@@ -883,7 +887,7 @@ export function bondTerms(state: RailGameState, railroad: string, amount: number
 /** What each banking house would offer for this issue; null where a house won't take it. */
 export function bankOffers(state: RailGameState, railroad: string, amount: number): { bank: (typeof BANKS)[number]; offer: BankOffer | null }[] {
   const inputs = bondInputs(state, railroad, amount);
-  return BANKS.filter((bank) => (bank.scenario ?? 'trunk-lines-1865') === state.scenarioId).map((bank) => ({ bank, offer: inputs ? bankOffer(bank, inputs, state.year, state.month) : null }));
+  return BANKS.filter((bank) => (bank.scenario ?? 'trunk-lines-1865') === marketOf(state.scenarioId)).map((bank) => ({ bank, offer: inputs ? bankOffer(bank, inputs, state.year, state.month) : null }));
 }
 
 function bondInputs(state: RailGameState, railroad: string, amount: number): Parameters<typeof bondOffer>[0] | null {
@@ -1639,6 +1643,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
     trend: null,
     creditCrunch: 0,
     events: [],
+    ...(scenario.charters ? { charters: structuredClone(scenario.charters) } : {}),
   };
   scenario.railroads.forEach((rr, i) => {
     const shares = Math.round(rr.stock / PAR);
@@ -2565,6 +2570,7 @@ function endTurn(state: RailGameState): RailGameState {
   };
   rivalsMonth(next, rng, news, baronBuys);
   promotersMonth(next, scenario0, news);
+  raceMonth(next, news);
   rivalTricks(next, rng, news);
   defendLines(next, scenario0, news, baronBuys);
   movePrices(next, rng);
