@@ -1,4 +1,5 @@
 import { newsEdgeMonth } from './newsEdge';
+import { bogusProblem, joinPool, joinProblem, speculatorsMonth, tradeBogus, type BogusCompany, type Speculator } from './speculators';
 import { callCorner, cornerProblem, endScheme, schemeProblem, schemesMonth, startScheme, type Scheme, type SchemeKind, type SchemeMarket } from './schemes';
 import { agentProblem, agentsMonth, hireAgent, type AgentKind, type Agents } from './agents';
 import { officersMonth } from './officers';
@@ -609,6 +610,13 @@ export interface RailGameState {
   nextScheme?: number;
   /** When you last called a corner in each thing, market:asset to the month's number. */
   corners?: Record<string, number>;
+  /** The plungers: speculators who trade on the Exchange and never run a road. */
+  speculators?: Speculator[];
+  nextSpeculator?: number;
+  /** Plungers who have failed or left, so the same man does not come back. */
+  specGone?: string[];
+  /** Companies floated on nothing, until they are found out. */
+  bogus?: BogusCompany[];
   nextLoanRequest?: number;
   /** Household bills you have not the cash for, waiting on your choice of what to sell. */
   shortfall?: Shortfall;
@@ -683,6 +691,8 @@ export type RailAction =
   | { type: 'startScheme'; kind: SchemeKind; market: SchemeMarket; asset: string; stake?: number }
   | { type: 'endScheme'; id: number }
   | { type: 'callCorner'; market: SchemeMarket; asset: string }
+  | { type: 'joinSpecPool'; spec: number; stake: number }
+  | { type: 'tradeBogus'; id: number; shares: number; side: 'buy' | 'sell' }
   | { type: 'shortRail'; railroad: string; shares: number }
   | { type: 'coverRail'; railroad: string; shares: number }
   | { type: 'lend'; request: number; amount: number }
@@ -2463,6 +2473,18 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       callCorner(next, action.market, action.asset, next.news);
       return next;
     }
+    case 'joinSpecPool': {
+      if (joinProblem(state, action.spec, action.stake)) return state;
+      const next = structuredClone(state);
+      joinPool(next, action.spec, action.stake, next.news);
+      return next;
+    }
+    case 'tradeBogus': {
+      if (bogusProblem(state, action.id, action.shares, action.side)) return state;
+      const next = structuredClone(state);
+      tradeBogus(next, action.id, action.shares, action.side, next.news);
+      return next;
+    }
     case 'hireAgent': {
       if (action.id ? agentProblem(state, action.kind, action.id) : !state.agents?.[action.kind]) return state;
       const next = structuredClone(state);
@@ -2572,6 +2594,7 @@ function endTurn(state: RailGameState): RailGameState {
   exchangeMonth(next, news);
   streetMonth(next, news);
   schemesMonth(next, news);
+  speculatorsMonth(next, news);
   railShortMonth(next, news);
   {
     // Lending draws from a stream of its own, so the rest of the month runs as it would without it.

@@ -48,6 +48,7 @@ import { AgentsPanel } from './AgentsPanel';
 import { standingWord } from './PersonalPanel';
 import { standingTarget } from '../../sim/rail/personal';
 import { BrokerPanel } from './BrokerPanel';
+import { StreetPanel } from './StreetPanel';
 import { StandingOrders } from './Orders';
 import { EndGame } from './EndGame';
 import { PersonalPanel } from './PersonalPanel';
@@ -805,7 +806,7 @@ function MarketConditions({ game, onTopic, topic }: { game: RailGameState; onTop
   );
 }
 
-type MarketTab = 'portfolio' | 'stocks' | 'companies' | 'bonds' | 'commodities' | 'broker';
+type MarketTab = 'portfolio' | 'stocks' | 'companies' | 'bonds' | 'commodities' | 'street' | 'broker';
 const MARKET_TAB_KEY = 'international-finance:rail:market-tab';
 
 /** Markets in pages: what you hold, then each kind of market, then your broker. */
@@ -819,6 +820,7 @@ function MarketsDrawer({ network, selection, onSelect, game, act, top }: {
     { id: 'companies', label: 'Companies', icon: 'works', tip: 'Other companies on the Exchange: telegraph, steamships, mines and the like' },
     { id: 'bonds', label: 'Bonds and Loans', icon: 'bonds', tip: 'Government and corporate bonds, and lending your own money' },
     { id: 'commodities', label: 'Commodities', icon: 'wheat', tip: 'Grain, metals and fuel, priced every week' },
+    { id: 'street', label: 'The Street', icon: 'mask', tip: 'The plungers who trade beside you, the pools they ask you into, and the companies floated on nothing' },
     { id: 'broker', label: 'Broker', icon: 'ledger', tip: 'A house to manage money for you' },
   ];
   const [tab, setTabState] = useState<MarketTab>(() => {
@@ -849,7 +851,7 @@ function MarketsDrawer({ network, selection, onSelect, game, act, top }: {
             </button>
           ))}
         </nav>
-        {tab !== 'broker' && <TradeSizeBar unit={tab === 'stocks' ? 'Shares' : tab === 'portfolio' ? 'Shares or lots' : 'Lots'} />}
+        {tab !== 'broker' && <TradeSizeBar unit={tab === 'stocks' || tab === 'street' ? 'Shares' : tab === 'portfolio' ? 'Shares or lots' : 'Lots'} />}
       </div>
       {tab === 'portfolio' && <>
         <SchemesList game={game} act={act} />
@@ -867,6 +869,7 @@ function MarketsDrawer({ network, selection, onSelect, game, act, top }: {
         <LendingDesk game={game} act={act} />
       </>}
       {tab === 'commodities' && <ExchangePanel game={game} act={act} groups={['agriculture', 'metals', 'energy']} title="Commodities" />}
+      {tab === 'street' && <StreetPanel game={game} act={act} />}
       {tab === 'broker' && <BrokerPanel game={game} act={act} />}
     </>
   );
