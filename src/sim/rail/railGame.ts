@@ -47,6 +47,8 @@ import {
 import { BOND_INTEREST, operateMonth, roadDelay, segmentLoad, type CarriedFlow, type MonthResult, type RevenueSource } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
+import { pacificRace1864 } from './scenarios/pacificRace1864';
+import { raceMonth, type RaceState } from './race';
 import { nyCentral1853 } from './scenarios/nyCentral1853';
 import { consolidationsMonth, setStayOut } from './consolidation';
 import { campaign, CAMPAIGN_TIERS, campaignProblem, electionsMonth, type Officeholders } from './elections';
@@ -107,7 +109,7 @@ const HISTORY = 36;
 export const YEARLY_RATE_DRIFT = 0.97;
 export const YEARLY_COST_DRIFT = 0.978;
 
-const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844, [nyCentral1853.id]: nyCentral1853 };
+const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844, [nyCentral1853.id]: nyCentral1853, [pacificRace1864.id]: pacificRace1864 };
 
 export function getRailScenario(id: string): RailScenario {
   const s = SCENARIOS[id];

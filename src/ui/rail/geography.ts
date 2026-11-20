@@ -1,4 +1,5 @@
-import { isMania, onEra, refill } from '../../sim/rail/era';
+import { isMania, isPacific, onEra, refill } from '../../sim/rail/era';
+import { WEST_BOUNDS, WEST_LABELS, WEST_LAKES, WEST_MINOR_RIVERS, WEST_MOUNTAINS, WEST_PRAIRIE, WEST_RIVER_LABELS, WEST_SEAS, WEST_STATE_LINES, WEST_STATE_NAMES, WEST_TERRAIN_LABELS, WEST_WOODS } from './geographyWest';
 import { RAIL_SCENARIOS } from '../../sim/rail/railGame';
 import { BRITISH_BOUNDS, BRITISH_LABELS, BRITISH_LAKES, BRITISH_MINOR_RIVERS, BRITISH_MOUNTAINS, BRITISH_PRAIRIE, BRITISH_RIVER_LABELS, BRITISH_SEAS, BRITISH_STATE_LINES, BRITISH_STATE_NAMES, BRITISH_TERRAIN_LABELS, BRITISH_WOODS } from './geographyBritain';
 // Rough outlines of the water on the trunk line map, in [longitude, latitude].
@@ -295,7 +296,7 @@ const WEST: typeof AMERICA = {
   minor: WEST_MINOR_RIVERS, lines: WEST_STATE_LINES, names: WEST_STATE_NAMES, labels: WEST_LABELS, riverLabels: WEST_RIVER_LABELS, terrain: WEST_TERRAIN_LABELS,
 };
 onEra((id) => {
-  const g = isMania(id) ? BRITAIN : AMERICA;
+  const g = isMania(id) ? BRITAIN : isPacific(id) ? WEST : AMERICA;
   // A scenario on part of the American map draws only its own corner of it.
   refill(BOUNDS, RAIL_SCENARIOS.find((s) => s.id === id)?.bounds ?? g.bounds);
   refill(LAKES, g.lakes);

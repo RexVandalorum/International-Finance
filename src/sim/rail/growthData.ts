@@ -14,6 +14,7 @@ export const CENSUS_YEARS: Record<string, number[]> = {
   'trunk-lines-1865': [1860, 1870, 1880, 1890],
   'railway-mania-1844': [1841, 1851, 1861, 1871],
   'ny-central-1853': [1850, 1860, 1870, 1880],
+  'pacific-race-1864': [1860, 1870, 1880, 1890],
 };
 
 export const CENSUS: Record<string, Record<string, number[]>> = {

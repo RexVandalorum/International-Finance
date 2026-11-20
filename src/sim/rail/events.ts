@@ -360,10 +360,11 @@ const TIMELINE: TimelineEvent[] = [
   },
   ...MANIA_TIMELINE,
   ...NEW_YORK_TIMELINE,
+  ...PACIFIC_TIMELINE,
 ];
 
-/** The scenarios that see an event: its own, and New York for the trunk line events it shares. */
-const seenIn = (e: TimelineEvent, here: string) => (e.scenario ?? 'trunk-lines-1865') === here || (here === 'ny-central-1853' && !e.scenario && SHARED_WITH_NEW_YORK.includes(e.id));
+/** The scenarios that see an event: its own, the ones it names, and New York for the trunk line events it shares. */
+const seenIn = (e: TimelineEvent, here: string) => (e.scenario ?? 'trunk-lines-1865') === here || !!e.also?.includes(here) || (here === 'ny-central-1853' && !e.scenario && SHARED_WITH_NEW_YORK.includes(e.id));
 
 /** Fire this month's historical events. */
 export function timeline(state: RailGameState, news: RailNews[]): void {
@@ -385,7 +386,7 @@ export function eventsDue(state: RailGameState): string[] {
   const [y, m] = [state.year, state.month];
   const out: string[] = [];
   for (const e of TIMELINE) {
-    if ((e.scenario ?? 'trunk-lines-1865') !== here || e.year !== y || e.month !== m || state.events.includes(e.id)) continue;
+    if (!seenIn(e, here) || e.year !== y || e.month !== m || state.events.includes(e.id)) continue;
     const copy = structuredClone(state);
     copy.year = y;
     copy.month = m;
