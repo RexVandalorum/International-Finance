@@ -6,7 +6,7 @@ import {
 import type { RailGameState } from '../../sim/rail/railGame';
 import { shellActive } from '../../sim/rail/shell';
 import { formatDollars, formatDollarsCompact } from '../format';
-import { setPart, togglePart } from './MergerMix';
+import { Icon } from './Icons';
 
 // Who builds and how the company pays: the same choices for new track, a
 // second track or steel, and a change of gauge.
@@ -38,9 +38,11 @@ export function contractorTerms(k: Contractor): string {
 
 /** Cash, bonds and new stock, each with a tick and a slider, always adding to the whole bill. */
 export function PayMixPicker({ mix, setMix, total, game, railroad }: { mix: PayMix; setMix: (m: PayMix) => void; total: number; game: RailGameState; railroad: string }) {
-  const [ticked, setTicked] = useState<Record<Part, boolean>>({ cash: mix.cash > 0, bonds: mix.bonds > 0, stock: mix.stock > 0 });
+  // Every slider moves freely; a locked one holds its setting while the others make up the whole.
+  const [locked, setLocked] = useState<Record<Part, boolean>>({ cash: false, bonds: false, stock: false });
   const c = game.companies[railroad];
-  const count = PARTS.filter((p) => ticked[p]).length;
+  const noStock = !!c && !c.shares;
+  const held = (p: Part) => locked[p] || (p === 'stock' && noStock);
   const label: Record<Part, string> = { cash: 'Treasury cash', bonds: 'Bonds', stock: 'New stock' };
   const shares = c && c.price > 0 ? Math.round((total * mix.stock) / (c.price * CONTRACTOR_STOCK_PRICE)) : 0;
   const note: Record<Part, string> = total > 0 ? {
@@ -52,24 +54,44 @@ export function PayMixPicker({ mix, setMix, total, game, railroad }: { mix: PayM
     bonds: `bonds at par, ${pct(CONTRACTOR_BOND_RATE)} interest; they add ${pct(PAYMENT_PREMIUM.bonds - 1)} to their part`,
     stock: `new shares at ${pct(CONTRACTOR_STOCK_PRICE)} of the market; they add ${pct(PAYMENT_PREMIUM.stock - 1)} to their part`,
   };
-  const tick = (p: Part, on: boolean) => {
-    if (!on && count <= 1) return;
-    const next = { ...ticked, [p]: on };
-    setTicked(next);
-    if (!on) setMix(togglePart(mix, p, false));
+  const move = (p: Part, value: number) => {
+    const others = PARTS.filter((q) => q !== p && !held(q));
+    if (!others.length) return;
+    // It can take only what the locked parts leave.
+    const room = 1 - PARTS.filter((q) => q !== p && held(q)).reduce((t, q) => t + mix[q], 0);
+    const out: PayMix = { ...mix, [p]: Math.max(0, Math.min(value, room)) };
+    // The difference comes out of, or goes into, the free parts: shares first, then bonds, then cash.
+    let over = out.cash + out.bonds + out.stock - 1;
+    for (const q of (['stock', 'bonds', 'cash'] as Part[]).filter((x) => others.includes(x))) {
+      const take = over > 0 ? Math.min(out[q], over) : over;
+      out[q] -= take;
+      over -= take;
+      if (Math.abs(over) < 1e-9) break;
+    }
+    setMix(out);
   };
   return (
     <fieldset className="mix-picker span">
-      <legend data-tip="Contractors paid in cash give the road credit only so far, and stop when the treasury and its credit run out. Paid in paper, they ask no credit. Hover a row for its terms.">Pay with</legend>
-      {PARTS.map((p) => (
-        <div key={p} className={`mix-row${ticked[p] ? '' : ' off'}`} data-tip={`${label[p]}: ${note[p]}`}>
-          <label className="check small"><input type="checkbox" checked={ticked[p]} disabled={(ticked[p] && count <= 1) || (p === 'stock' && !!c && !c.shares)} onChange={(e) => tick(p, e.target.checked)} /> {label[p]}</label>
-          <input type="range" min={0} max={100} step={5} aria-label={`${label[p]}, per cent of the bill`} disabled={!ticked[p] || count <= 1} value={Math.round(mix[p] * 100)}
-            onChange={(e) => setMix(setPart(mix, p, Number(e.target.value) / 100, ticked))} />
-          <span className="mix-pct">{Math.round(mix[p] * 100)}%</span>
-          <span className="quiet small mix-note">{ticked[p] && mix[p] > 0 && total > 0 ? formatDollarsCompact(total * mix[p]) : ''}</span>
-        </div>
-      ))}
+      <legend data-tip="Contractors paid in cash give the road credit only so far, and stop when the treasury and its credit run out. Paid in paper, they ask no credit. Lock a part to hold it where it is while you move the others. Hover a row for its terms.">Pay with</legend>
+      {PARTS.map((p) => {
+        const stuck = held(p) || !PARTS.some((q) => q !== p && !held(q));
+        return (
+          <div key={p} className={`mix-row${mix[p] > 0 ? '' : ' off'}${locked[p] ? ' locked' : ''}`} data-tip={`${label[p]}: ${note[p]}`}>
+            <span className="mix-label small">
+              <button type="button" className={`mix-lock${locked[p] ? ' on' : ''}`} aria-pressed={locked[p]} disabled={p === 'stock' && noStock}
+                aria-label={`${locked[p] ? 'Unlock' : 'Lock'} ${label[p].toLowerCase()}`} data-tip={locked[p] ? `Locked at ${Math.round(mix[p] * 100)}%. Press to let it move.` : 'Lock it where it is'}
+                onClick={() => setLocked({ ...locked, [p]: !locked[p] })}>
+                <Icon name={locked[p] ? 'lock' : 'unlock'} size={13} />
+              </button>
+              {label[p]}
+            </span>
+            <input type="range" min={0} max={100} step={5} aria-label={`${label[p]}, per cent of the bill`} disabled={stuck} value={Math.round(mix[p] * 100)}
+              onChange={(e) => move(p, Number(e.target.value) / 100)} />
+            <span className="mix-pct">{Math.round(mix[p] * 100)}%</span>
+            <span className="quiet small mix-note">{mix[p] > 0 && total > 0 ? formatDollarsCompact(total * mix[p]) : ''}</span>
+          </div>
+        );
+      })}
       <div className="mix-bar" role="img" aria-label={`Cash ${Math.round(mix.cash * 100)}%, bonds ${Math.round(mix.bonds * 100)}%, stock ${Math.round(mix.stock * 100)}%`}>
         <span className="cash" style={{ width: `${mix.cash * 100}%` }} />
         <span className="bonds" style={{ width: `${mix.bonds * 100}%` }} />
