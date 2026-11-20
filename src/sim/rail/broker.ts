@@ -350,11 +350,15 @@ function historyOn(state: RailGameState): boolean {
 }
 
 /** Whether a panic is due next month, by the scenario's calendar: what a man who hears things would hear. */
-function panicNext(state: RailGameState): boolean {
-  const y = state.year - (state.sandbox?.shift ?? 0);
+export function panicNext(state: RailGameState): boolean {
   const m = state.month + 1;
-  const [ny, nm] = m > 12 ? [y + 1, 1] : [y, m];
-  return historyOn(state) && ((ny === 1873 && nm === 9) || (ny === 1869 && nm === 9));
+  return m > 12 ? panicIn(state, state.year + 1, 1) : panicIn(state, state.year, m);
+}
+
+/** Whether history brings a panic in this month of the calendar. */
+export function panicIn(state: RailGameState, year: number, month: number): boolean {
+  const y = year - (state.sandbox?.shift ?? 0);
+  return historyOn(state) && ((y === 1873 && month === 9) || (y === 1869 && month === 9));
 }
 
 /** Bring the account toward the mix you asked for. A position close to its mark is left alone, unless there is new money. Mutates the account. */

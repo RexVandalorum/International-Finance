@@ -1,3 +1,5 @@
+import { newsEdgeMonth } from './newsEdge';
+import { callCorner, cornerProblem, endScheme, schemeProblem, schemesMonth, startScheme, type Scheme, type SchemeKind, type SchemeMarket } from './schemes';
 import { agentProblem, agentsMonth, hireAgent, type AgentKind, type Agents } from './agents';
 import { officersMonth } from './officers';
 import { lend, lendingMonth, lendProblem, loansOutWorth, requestsMonth, type LoanOut, type LoanRequest } from './lending';
@@ -456,6 +458,8 @@ export interface RailNews {
   day?: number;
   /** A big event, which comes with a picture. */
   pop?: PopId;
+  /** Word of next month, from a source of yours, before the papers have it. */
+  tip?: boolean;
 }
 
 /** The events big enough for a picture of their own. */
@@ -597,6 +601,11 @@ export interface RailGameState {
   nextLoanOut?: number;
   /** Borrowers asking the Street for money just now. */
   loanRequests?: LoanRequest[];
+  /** Your pools, painted tape and raids on the Street. */
+  schemes?: Scheme[];
+  nextScheme?: number;
+  /** When you last called a corner in each thing, market:asset to the month's number. */
+  corners?: Record<string, number>;
   nextLoanRequest?: number;
   /** Household bills you have not the cash for, waiting on your choice of what to sell. */
   shortfall?: Shortfall;
@@ -666,6 +675,9 @@ export type RailAction =
   | { type: 'boardMotion'; railroad: string; motion: Motion; target?: string; name?: string; mix?: MergerMix }
   | { type: 'story'; story: Story; target?: string }
   | { type: 'hireAgent'; kind: AgentKind; id: string | null }
+  | { type: 'startScheme'; kind: SchemeKind; market: SchemeMarket; asset: string; stake?: number }
+  | { type: 'endScheme'; id: number }
+  | { type: 'callCorner'; market: SchemeMarket; asset: string }
   | { type: 'shortRail'; railroad: string; shares: number }
   | { type: 'coverRail'; railroad: string; shares: number }
   | { type: 'lend'; request: number; amount: number }
@@ -2422,6 +2434,24 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       coverRailShort(next, action.railroad, action.shares, next.news);
       return next;
     }
+    case 'startScheme': {
+      if (schemeProblem(state, action.kind, action.market, action.asset, action.stake ?? 0)) return state;
+      const next = structuredClone(state);
+      startScheme(next, action.kind, action.market, action.asset, action.stake ?? 0, next.news);
+      return next;
+    }
+    case 'endScheme': {
+      if (!state.schemes?.some((x) => x.id === action.id)) return state;
+      const next = structuredClone(state);
+      endScheme(next, action.id, next.news);
+      return next;
+    }
+    case 'callCorner': {
+      if (cornerProblem(state, action.market, action.asset)) return state;
+      const next = structuredClone(state);
+      callCorner(next, action.market, action.asset, next.news);
+      return next;
+    }
     case 'hireAgent': {
       if (action.id ? agentProblem(state, action.kind, action.id) : !state.agents?.[action.kind]) return state;
       const next = structuredClone(state);
@@ -2529,6 +2559,7 @@ function endTurn(state: RailGameState): RailGameState {
   autoSplits(next, news);
   exchangeMonth(next, news);
   streetMonth(next, news);
+  schemesMonth(next, news);
   railShortMonth(next, news);
   {
     // Lending draws from a stream of its own, so the rest of the month runs as it would without it.
@@ -2564,6 +2595,7 @@ function endTurn(state: RailGameState): RailGameState {
   } else {
     advance(next);
     growCities(next, news);
+    newsEdgeMonth(next, news);
     news.unshift(...seasonNews(next.month));
     openMeetings(next, news);
     callBoards(next, news);

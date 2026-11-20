@@ -11,11 +11,14 @@ import { hasTrait, TRAITS, type TraitId } from './traits';
 
 export type PressManId = 'hack' | 'daily' | 'editor';
 export type DetectiveId = 'captain' | 'pinkerton' | 'informers';
-export type AgentKind = 'press' | 'detective';
+export type WireId = 'courier' | 'clerk' | 'insider';
+export type AgentKind = 'press' | 'detective' | 'wire';
 
 export interface Agents {
   press?: PressManId;
   detective?: DetectiveId;
+  /** Who brings you the news before the papers have it. */
+  wire?: WireId;
 }
 
 export interface AgentSpec {
@@ -75,11 +78,40 @@ export const DETECTIVES: Record<DetectiveId, DetectiveSpec> = {
   },
 };
 
+/** What a source hears, and how risky he is to keep. */
+export interface WireSpec extends AgentSpec {
+  /** The historical events of next month, a month early. */
+  events: boolean;
+  /** The barons' operations on the Exchange, the month before they begin. */
+  street: boolean;
+  /** A panic, the month before it breaks. */
+  panics: boolean;
+  /** Monthly chance he is found out, before your detective. */
+  caught: number;
+}
+
+export const WIRES: Record<WireId, WireSpec> = {
+  courier: {
+    label: 'Couriers and a private wire', mania: 'Expresses and a private telegraph', salary: 500, maniaSalary: 100, events: true, street: false, panics: false, caught: 0,
+    blurb: 'Your own riders and a leased wire to Washington and the West. You hear of great events a month before the papers print them.',
+  },
+  clerk: {
+    label: 'A telegraph clerk on the barons\' wires', mania: 'A clerk in the Electric Telegraph office', salary: 1_500, maniaSalary: 300, events: true, street: true, panics: false, caught: 0.015,
+    blurb: 'He copies the barons\' messages to their brokers. You hear of their raids and corners the month before they start, and of great events early. If he is caught, it is your name in the papers.',
+  },
+  insider: {
+    label: 'A friend in the Treasury', mania: 'A friend at the Bank of England', salary: 4_000, maniaSalary: 800, events: true, street: true, panics: true, caught: 0.01,
+    blurb: 'A man who knows what the Treasury will do with its gold before the Secretary has told the President. All the clerk hears, and a panic the month before it breaks.',
+    needs: ['politician', 'speculator', 'banker'],
+  },
+};
+
 export const PRESS_ORDER = Object.keys(PRESS_MEN) as PressManId[];
 export const DETECTIVE_ORDER = Object.keys(DETECTIVES) as DetectiveId[];
+export const WIRE_ORDER = Object.keys(WIRES) as WireId[];
 
 export function agentSpec(kind: AgentKind, id: string): AgentSpec | undefined {
-  return kind === 'press' ? PRESS_MEN[id as PressManId] : DETECTIVES[id as DetectiveId];
+  return kind === 'press' ? PRESS_MEN[id as PressManId] : kind === 'wire' ? WIRES[id as WireId] : DETECTIVES[id as DetectiveId];
 }
 
 export const agentName = (state: Pick<RailGameState, 'scenarioId'>, a: AgentSpec) => (isMania(state.scenarioId) ? a.mania : a.label);
@@ -108,6 +140,7 @@ export function hireAgent(state: RailGameState, kind: AgentKind, id: string | nu
   const a = agentSpec(kind, id)!;
   state.cash -= agentSalary(state, a);
   if (kind === 'press') agents.press = id as PressManId;
+  else if (kind === 'wire') agents.wire = id as WireId;
   else agents.detective = id as DetectiveId;
   news.push({ kind: 'personal', text: `You take ${agentName(state, a).replace(/^A /, 'a ').replace(/^The /, 'the ')} into your pay, at ${cur()}${agentSalary(state, a).toLocaleString('en-US')} a month.` });
 }
@@ -117,6 +150,7 @@ export function agentsCost(state: RailGameState): number {
   let n = 0;
   if (state.agents?.press) n += agentSalary(state, PRESS_MEN[state.agents.press]);
   if (state.agents?.detective) n += agentSalary(state, DETECTIVES[state.agents.detective]);
+  if (state.agents?.wire) n += agentSalary(state, WIRES[state.agents.wire]);
   return n;
 }
 
@@ -124,7 +158,7 @@ export function agentsCost(state: RailGameState): number {
 export function agentsMonth(state: RailGameState, news: RailNews[]): void {
   const a = state.agents;
   if (!a) return;
-  for (const kind of ['press', 'detective'] as AgentKind[]) {
+  for (const kind of ['press', 'detective', 'wire'] as AgentKind[]) {
     const id = a[kind];
     if (!id) continue;
     const spec = agentSpec(kind, id);

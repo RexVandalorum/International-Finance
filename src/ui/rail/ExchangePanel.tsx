@@ -8,6 +8,7 @@ import { Help, Icon, IconButton, type IconName } from './Icons';
 import { ViewMenu } from './Controls';
 import { useTradeSize } from './TradeSize';
 import { OrderForm } from './Orders';
+import { SchemeDesk } from './SchemeDesk';
 import { cur } from '../../sim/rail/money';
 
 // The Exchange's columns and the player's own views of them, kept like the
@@ -152,6 +153,7 @@ export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'Th
   const weekly = shownGroups.some((g) => ['agriculture', 'metals', 'energy'].includes(g.id));
   const [open, setOpen] = useState<string | null>(null);
   const [ordering, setOrdering] = useState(false);
+  const [scheming, setScheming] = useState(false);
   const lot = useTradeSize();
   const [editing, setEditing] = useState(false);
   const views = useExchangeViews();
@@ -211,13 +213,13 @@ export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'Th
                   const isOpen = open === i.id;
                   return (
                     <Fragment key={i.id}>
-                      <tr className={`${isOpen ? 'open' : ''}${c.lots > 0 ? ' held' : ''}`} onClick={(e) => { if (!(e.target as HTMLElement).closest('button, a, input, select')) { setOpen(isOpen ? null : i.id); setOrdering(false); } }}>
-                        <th scope="row"><div className="inst-line"><span className="inst-label"><button className="name" aria-expanded={isOpen} onClick={() => { setOpen(isOpen ? null : i.id); setOrdering(false); }}>{i.short}</button>{x.short?.[i.id] ? <span className="short-tag" data-tip={`You are short ${x.short[i.id]!.lots} ${x.short[i.id]!.lots === 1 ? 'lot' : 'lots'}`}>short {x.short[i.id]!.lots}</span> : null}</span>
+                      <tr className={`${isOpen ? 'open' : ''}${c.lots > 0 ? ' held' : ''}`} onClick={(e) => { if (!(e.target as HTMLElement).closest('button, a, input, select')) { setOpen(isOpen ? null : i.id); setOrdering(false); setScheming(false); } }}>
+                        <th scope="row"><div className="inst-line"><span className="inst-label"><button className="name" aria-expanded={isOpen} onClick={() => { setOpen(isOpen ? null : i.id); setOrdering(false); setScheming(false); }}>{i.short}</button>{x.short?.[i.id] ? <span className="short-tag" data-tip={`You are short ${x.short[i.id]!.lots} ${x.short[i.id]!.lots === 1 ? 'lot' : 'lots'}`}>short {x.short[i.id]!.lots}</span> : null}</span>
                           <TradeButtons game={game} act={act} i={i} lot={lot} extras={false} ordering={ordering} setOrdering={setOrdering} /></div>
-                          {isOpen && <TradeButtons game={game} act={act} i={i} lot={lot} extras ordering={ordering} setOrdering={setOrdering} />}</th>
+                          {isOpen && <TradeButtons game={game} act={act} i={i} lot={lot} extras ordering={ordering} setOrdering={setOrdering} scheming={scheming} setScheming={setScheming} />}</th>
                         {view.cols.map((id) => <td key={id} className={`${id === 'chart' ? '' : 'num'} ${col(id).cls?.(c) ?? ''}`}>{col(id).show(c)}</td>)}
                       </tr>
-                      {isOpen && <tr className="desk"><td colSpan={span}><Desk game={game} act={act} i={i} ordering={ordering} lot={lot} /></td></tr>}
+                      {isOpen && <tr className="desk"><td colSpan={span}><Desk game={game} act={act} i={i} ordering={ordering} scheming={scheming} lot={lot} /></td></tr>}
                     </Fragment>
                   );
                 })}
@@ -268,7 +270,7 @@ function ShortDesk({ game, i }: { game: RailGameState; i: Instrument }) {
 }
 
 /** Buy, sell, and sell all, as on the share list. */
-function TradeButtons({ game, act, i, lot, extras, ordering, setOrdering }: { game: RailGameState; act: (a: RailAction) => void; i: Instrument; lot: number; extras: boolean; ordering: boolean; setOrdering: (on: boolean) => void }) {
+function TradeButtons({ game, act, i, lot, extras, ordering, setOrdering, scheming = false, setScheming }: { game: RailGameState; act: (a: RailAction) => void; i: Instrument; lot: number; extras: boolean; ordering: boolean; setOrdering: (on: boolean) => void; scheming?: boolean; setScheming?: (on: boolean) => void }) {
   const x = exchangeOf(game);
   const mine = x.held[i.id] ?? 0;
   const short = x.short?.[i.id];
@@ -292,6 +294,8 @@ function TradeButtons({ game, act, i, lot, extras, ordering, setOrdering }: { ga
         onClick={() => short && act({ type: 'coverShort', id: i.id, lots: short.lots })} />}
       {listed(game, i) && <IconButton icon="order" className={ordering ? 'on' : ''} label={ordering ? 'Hide the order form' : 'Leave an order'}
         tip={ordering ? 'Hide the order form' : 'Leave a limit, stop or trailing order to buy or sell later'} onClick={() => setOrdering(!ordering)} />}
+      {(i.kind === 'stock' || i.kind === 'commodity') && setScheming && <IconButton icon="mask" className={scheming ? 'on' : ''} label={scheming ? 'Hide the schemes' : 'Schemes'}
+        tip={scheming ? 'Hide the schemes' : 'A bull pool, painted tape, a bear raid, or a corner'} onClick={() => setScheming(!scheming)} />}
     </span>
   );
   return (
@@ -350,7 +354,7 @@ function ViewEditor({ view, change, remove }: { view: ExView; change: (v: ExView
   );
 }
 
-function Desk({ game, act, i, ordering, lot }: { game: RailGameState; act: (a: RailAction) => void; i: Instrument; ordering: boolean; lot: number }) {
+function Desk({ game, act, i, ordering, scheming, lot }: { game: RailGameState; act: (a: RailAction) => void; i: Instrument; ordering: boolean; scheming: boolean; lot: number }) {
   const x = exchangeOf(game);
   const mine = x.held[i.id] ?? 0;
   const cost = x.cost[i.id] ?? 0;
@@ -359,6 +363,7 @@ function Desk({ game, act, i, ordering, lot }: { game: RailGameState; act: (a: R
   const f = fundamentals(game, i);
   return (
     <>
+      {scheming && <SchemeDesk game={game} act={act} market="exchange" asset={i.id} />}
       {ordering && listed(game, i) && <OrderForm game={game} act={act} market="exchange" asset={i.id} qty={lot} />}
       <strong>{i.name}</strong>
       <div className="quiet small">{i.blurb}</div>

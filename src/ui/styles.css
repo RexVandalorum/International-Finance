@@ -1709,3 +1709,15 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .trade-total button:disabled { opacity: 0.3; cursor: default; }
 .trade-total button.clear { border-left: 1px solid var(--rule); color: var(--ink-soft); }
 .trade-size .chip { min-width: 0; }
+
+/* Schemes desk and news edge */
+.scheme-desk { position: sticky; left: 0; box-sizing: border-box; width: min(100%, 370px); white-space: normal; display: grid; gap: 6px; margin-top: 8px; padding: 8px 10px; border: 1px dashed var(--line, #c9bfa8); border-radius: 6px; }
+.scheme-list { display: grid; gap: 4px; margin: 0; }
+.scheme-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.scheme-row > button { width: auto; flex: none; min-width: 7.5em; text-align: center; }
+.scheme-row > .quiet { flex: 1 1 14em; }
+.scheme-row .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.corner-row { padding-top: 6px; border-top: 1px dotted var(--line, #c9bfa8); }
+.scheme-going { margin: 0; }
+.panel.schemes li + li { margin-top: 6px; }
+.agent-tips li + li { margin-top: 4px; }

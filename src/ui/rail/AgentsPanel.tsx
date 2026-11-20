@@ -1,4 +1,5 @@
-import { agentName, agentProblem, agentSalary, agentsCost, DETECTIVE_ORDER, DETECTIVES, PRESS_MEN, PRESS_ORDER, type AgentKind, type AgentSpec } from '../../sim/rail/agents';
+import { agentName, agentProblem, agentSalary, agentsCost, DETECTIVE_ORDER, DETECTIVES, PRESS_MEN, PRESS_ORDER, WIRE_ORDER, WIRES, type AgentKind, type AgentSpec } from '../../sim/rail/agents';
+import { tipsFor } from '../../sim/rail/newsEdge';
 import { isMania } from '../../sim/rail/era';
 import { GUARDS_MONTHLY, shotChance } from '../../sim/rail/legal';
 import { lobbyCost } from '../../sim/rail/lobbyist';
@@ -75,6 +76,16 @@ export function AgentsPanel({ game, act }: { game: RailGameState; act: (a: RailA
           const d = DETECTIVES[id as keyof typeof DETECTIVES];
           return `Your schemes are revealed ${pct(d.legal)} less often, and you win suits ${Math.round(d.suits * 100)} in 100 more often.`;
         }} />
+      <AgentChoice game={game} act={act} kind="wire" ids={WIRE_ORDER} specs={WIRES} title="News Edge" icon="bell"
+        effect={(id) => {
+          const w = WIRES[id as keyof typeof WIRES];
+          const hears = [w.events && 'great events and Exchange shocks', w.street && 'the barons\' raids and corners', w.panics && 'a panic'].filter(Boolean).join(', ');
+          return `As each month opens he tells you what it will bring: ${hears}.${w.caught ? ` He may be caught, about ${Math.round(w.caught * 1200)} in 100 a year.` : ''}`;
+        }} />
+      {game.agents?.wire && <section className="panel agent-tips">
+        <h2><Icon name="bell" /> This Month's Word</h2>
+        {tipsFor(game).length ? <ul className="small">{tipsFor(game).map((t, k) => <li key={k}>{t}</li>)}</ul> : <p className="quiet small">Nothing out of the ordinary is coming this month, as far as he can see.</p>}
+      </section>}
       <section className="panel agent-card agent-guards">
         <h2><Icon name="shield" /> Bodyguards</h2>
         <label className="check small">
