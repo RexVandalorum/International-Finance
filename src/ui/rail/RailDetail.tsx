@@ -16,7 +16,8 @@ function loadWord(load: number): string {
 }
 import { citiesServed, doubleTrackMiles, neighbours, railroadsAt, routeMiles, type Network } from '../../sim/rail/network';
 import type { RevenueSource } from '../../sim/rail/operations';
-import { PAR, plantOf, trailing, upgradeProblem, upgradeQuote, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { MONTH_NAMES, PAR, plantOf, trailing, upgradeProblem, upgradeQuote, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { roadLog } from '../../sim/rail/roadLog';
 import { ControlPanel } from './ControlPanel';
 import { PlantSection } from './Plant';
 import { assignKey, keyOf, useHotkeys } from './hotkeys';
@@ -178,6 +179,7 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
     { id: 'finances', label: 'Finances', icon: 'pay', tip: 'Finances: capital, bonds, the last twelve months' },
     { id: 'traffic', label: 'Traffic', icon: 'traffic', tip: 'Traffic: cargo, divisions and the lines it meets' },
     { id: 'property', label: 'Property', icon: 'works', tip: 'Property: engines, cars, stations and works' },
+    { id: 'log', label: 'Log', icon: 'ledger', tip: 'Log: everything that has happened to the road, newest first' },
   ];
   const active = tabs.some((t) => t.id === tab) ? tab : 'overview';
   const t12 = trailing(company.results);
@@ -246,6 +248,7 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
           )}
         </>
       )}
+      {active === 'log' && <RoadLogList game={game} railroad={rr.id} />}
       {active === 'property' && (
         <>
           <PropertyTiles game={game} network={network} railroad={rr.id} />
@@ -261,7 +264,7 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
 /** Traffic in thousands, to keep the column narrow. */
 const kilo = (n: number) => (n >= 10_000 ? `${Math.round(n / 1000)}k` : Math.round(n).toLocaleString('en-US'));
 
-type RailTab = 'overview' | 'management' | 'finances' | 'traffic' | 'property';
+type RailTab = 'overview' | 'management' | 'finances' | 'traffic' | 'property' | 'log';
 
 /** Second tracks and steel for the stretches the line has. */
 export function LineUpgrades({ network, game, railroad, act, terms }: { network: Network; game: RailGameState; railroad: string; act: (a: RailAction) => void; terms?: ContractTerms }) {
@@ -546,5 +549,33 @@ export function RoadTools({ network, game, railroad, goTo }: {
         {pinned ? <span className="pin-digit">{pinned}</span> : <Icon name="pin" size={14} />}
       </button>
     </>
+  );
+}
+
+/** Everything the papers have said about the road, newest first, a month at a time. */
+function RoadLogList({ game, railroad }: { game: RailGameState; railroad: string }) {
+  const [all, setAll] = useState(false);
+  const log = roadLog(game, railroad);
+  if (!log.length) return <p className="quiet small">Nothing has happened to the road yet that the papers thought worth a line.</p>;
+  const shown = all ? log : log.slice(0, 30);
+  const months: { key: string; label: string; items: typeof log }[] = [];
+  for (const e of shown) {
+    const key = `${e.year}-${e.month}`;
+    const last = months[months.length - 1];
+    if (last?.key === key) last.items.push(e);
+    else months.push({ key, label: `${MONTH_NAMES[e.month - 1]} ${e.year}`, items: [e] });
+  }
+  return (
+    <div className="road-log">
+      {months.map((m) => (
+        <section key={m.key}>
+          <h3 className="label">{m.label}</h3>
+          <ul className="plain">
+            {m.items.map((e, k) => <li key={k} className={`small log-${e.kind}`}>{e.day ? <span className="quiet">{e.day}. </span> : null}{e.text}</li>)}
+          </ul>
+        </section>
+      ))}
+      {log.length > shown.length && <button type="button" className="link small" onClick={() => setAll(true)}>Show all {log.length} entries</button>}
+    </div>
   );
 }

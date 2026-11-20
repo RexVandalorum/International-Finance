@@ -1,4 +1,6 @@
 import { newsEdgeMonth } from './newsEdge';
+import { claimProblem, claimsMonth, decideClaim, type Claim, type ClaimChoice } from './claims';
+import { logRoads, type RoadLogEntry } from './roadLog';
 import { bogusProblem, joinPool, joinProblem, speculatorsMonth, tradeBogus, type BogusCompany, type Speculator } from './speculators';
 import { callCorner, cornerProblem, endScheme, schemeProblem, schemesMonth, startScheme, type Scheme, type SchemeKind, type SchemeMarket } from './schemes';
 import { agentProblem, agentsMonth, hireAgent, type AgentKind, type Agents } from './agents';
@@ -611,6 +613,11 @@ export interface RailGameState {
   railShorts?: Record<string, RailShort>;
   /** Money you have lent as a financier: to rival roads, governments and companies. */
   loansOut?: LoanOut[];
+  /** What you are owed and did not get: defaults and swindles, to sue, arbitrate or forgive. */
+  claims?: Claim[];
+  nextClaim?: number;
+  /** Each road's own log of what has happened to it, newest first. */
+  roadLog?: Record<string, RoadLogEntry[]>;
   /** Interest your lending has brought in, all told. */
   lendingEarned?: number;
   nextLoanOut?: number;
@@ -713,6 +720,7 @@ export type RailAction =
   | { type: 'endScheme'; id: number }
   | { type: 'callCorner'; market: SchemeMarket; asset: string }
   | { type: 'joinSpecPool'; spec: number; stake: number }
+  | { type: 'decideClaim'; id: number; choice: ClaimChoice }
   | { type: 'tradeBogus'; id: number; shares: number; side: 'buy' | 'sell' }
   | { type: 'shortRail'; railroad: string; shares: number }
   | { type: 'coverRail'; railroad: string; shares: number }
@@ -2514,6 +2522,12 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       callCorner(next, action.market, action.asset, next.news);
       return next;
     }
+    case 'decideClaim': {
+      if (claimProblem(state, action.id, action.choice)) return state;
+      const next = structuredClone(state);
+      decideClaim(next, action.id, action.choice, next.news);
+      return next;
+    }
     case 'joinSpecPool': {
       if (joinProblem(state, action.spec, action.stake)) return state;
       const next = structuredClone(state);
@@ -2641,6 +2655,7 @@ function endTurn(state: RailGameState): RailGameState {
   streetMonth(next, news);
   schemesMonth(next, news);
   speculatorsMonth(next, news);
+  claimsMonth(next, news);
   railShortMonth(next, news);
   {
     // Lending draws from a stream of its own, so the rest of the month runs as it would without it.
@@ -2686,6 +2701,7 @@ function endTurn(state: RailGameState): RailGameState {
     }
   }
   milestoneNews(next, news);
+  logRoads(next, state.year, state.month, state.news);
   next.archive.unshift({ year: state.year, month: state.month, items: state.news });
   if (next.archive.length > 36) next.archive.length = 36;
   next.news = stampDays(news, next.year, next.month, next.seed);

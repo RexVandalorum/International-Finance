@@ -12,13 +12,16 @@ import { hasTrait, TRAITS, type TraitId } from './traits';
 export type PressManId = 'hack' | 'daily' | 'editor';
 export type DetectiveId = 'captain' | 'pinkerton' | 'informers';
 export type WireId = 'courier' | 'clerk' | 'insider';
-export type AgentKind = 'press' | 'detective' | 'wire';
+export type AttorneyId = 'nassau' | 'firm' | 'counsel';
+export type AgentKind = 'press' | 'detective' | 'wire' | 'attorney';
 
 export interface Agents {
   press?: PressManId;
   detective?: DetectiveId;
   /** Who brings you the news before the papers have it. */
   wire?: WireId;
+  /** Your own lawyer, to sue those who wrong you and defend you when you are sued. */
+  attorney?: AttorneyId;
 }
 
 export interface AgentSpec {
@@ -106,12 +109,38 @@ export const WIRES: Record<WireId, WireSpec> = {
   },
 };
 
+/** Your own lawyer: how hard he presses a suit of yours, and how well he defends you. */
+export interface AttorneySpec extends AgentSpec {
+  /** His strength in a suit you bring, from nothing to one. */
+  power: number;
+  /** Added to your chance of winning a suit brought against you. */
+  defence: number;
+}
+
+export const ATTORNEYS: Record<AttorneyId, AttorneySpec> = {
+  nassau: {
+    label: 'A young lawyer off Nassau Street', mania: 'A young attorney in Lincoln\'s Inn', salary: 300, maniaSalary: 60, power: 0.45, defence: 0.04,
+    blurb: 'Keen and cheap, and he knows the clerks. He can bring a suit for you, though a good firm will run rings round him.',
+  },
+  firm: {
+    label: 'A Wall Street law firm', mania: 'A firm of City solicitors', salary: 1_200, maniaSalary: 240, power: 0.6, defence: 0.08,
+    blurb: 'Partners who have sued railroads and defended them. Your suits go well, and suits against you go better.',
+  },
+  counsel: {
+    label: 'Counsel of the first rank', mania: 'A leader of the Parliamentary bar', salary: 3_000, maniaSalary: 600, power: 0.75, defence: 0.13,
+    blurb: 'The man the barons send for. He wins more than he loses, judges listen to him, and with a road\'s own counsel beside him he is better still.',
+    needs: ['politician', 'ruthless', 'banker'],
+  },
+};
+
+export const ATTORNEY_ORDER = Object.keys(ATTORNEYS) as AttorneyId[];
+
 export const PRESS_ORDER = Object.keys(PRESS_MEN) as PressManId[];
 export const DETECTIVE_ORDER = Object.keys(DETECTIVES) as DetectiveId[];
 export const WIRE_ORDER = Object.keys(WIRES) as WireId[];
 
 export function agentSpec(kind: AgentKind, id: string): AgentSpec | undefined {
-  return kind === 'press' ? PRESS_MEN[id as PressManId] : kind === 'wire' ? WIRES[id as WireId] : DETECTIVES[id as DetectiveId];
+  return kind === 'press' ? PRESS_MEN[id as PressManId] : kind === 'wire' ? WIRES[id as WireId] : kind === 'attorney' ? ATTORNEYS[id as AttorneyId] : DETECTIVES[id as DetectiveId];
 }
 
 export const agentName = (state: Pick<RailGameState, 'scenarioId'>, a: AgentSpec) => (isMania(state.scenarioId) ? a.mania : a.label);
@@ -141,6 +170,7 @@ export function hireAgent(state: RailGameState, kind: AgentKind, id: string | nu
   state.cash -= agentSalary(state, a);
   if (kind === 'press') agents.press = id as PressManId;
   else if (kind === 'wire') agents.wire = id as WireId;
+  else if (kind === 'attorney') agents.attorney = id as AttorneyId;
   else agents.detective = id as DetectiveId;
   news.push({ kind: 'personal', text: `You take ${agentName(state, a).replace(/^A /, 'a ').replace(/^The /, 'the ')} into your pay, at ${cur()}${agentSalary(state, a).toLocaleString('en-US')} a month.` });
 }
@@ -151,6 +181,7 @@ export function agentsCost(state: RailGameState): number {
   if (state.agents?.press) n += agentSalary(state, PRESS_MEN[state.agents.press]);
   if (state.agents?.detective) n += agentSalary(state, DETECTIVES[state.agents.detective]);
   if (state.agents?.wire) n += agentSalary(state, WIRES[state.agents.wire]);
+  if (state.agents?.attorney) n += agentSalary(state, ATTORNEYS[state.agents.attorney]);
   return n;
 }
 
@@ -158,7 +189,7 @@ export function agentsCost(state: RailGameState): number {
 export function agentsMonth(state: RailGameState, news: RailNews[]): void {
   const a = state.agents;
   if (!a) return;
-  for (const kind of ['press', 'detective', 'wire'] as AgentKind[]) {
+  for (const kind of ['press', 'detective', 'wire', 'attorney'] as AgentKind[]) {
     const id = a[kind];
     if (!id) continue;
     const spec = agentSpec(kind, id);
@@ -191,4 +222,15 @@ export function detectiveLegal(state: Pick<RailGameState, 'agents'>): number {
 export function detectiveSuits(state: Pick<RailGameState, 'agents'>): number {
   const id = state.agents?.detective;
   return id && DETECTIVES[id] ? DETECTIVES[id].suits : 0;
+}
+
+/** Your attorney, if you keep one. */
+export function attorneyOf(state: Pick<RailGameState, 'agents'>): AttorneySpec | undefined {
+  const id = state.agents?.attorney;
+  return id ? ATTORNEYS[id] : undefined;
+}
+
+/** Added to your chance of winning a suit brought against you. */
+export function attorneyDefence(state: Pick<RailGameState, 'agents'>): number {
+  return attorneyOf(state)?.defence ?? 0;
 }
