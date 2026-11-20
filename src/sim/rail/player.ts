@@ -57,6 +57,11 @@ export const BARON_PORTRAITS: Record<string, Portrait> = {
   pease: { face: 0, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'none', hat: 'none', collar: 'cravat' },
   peto: { face: 1, skin: 0, hair: 'wild', hairColor: 'brown', whiskers: 'muttonchops', hat: 'none', collar: 'cravat' },
   denison: { face: 0, skin: 0, hair: 'short', hairColor: 'grey', whiskers: 'muttonchops', hat: 'none', collar: 'cravat' },
+  // The New York Central.
+  corning: { face: 1, skin: 0, hair: 'short', hairColor: 'grey', whiskers: 'none', hat: 'none', collar: 'cravat' },
+  sage: { face: 0, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'none', hat: 'none', collar: 'bowtie' },
+  ramsdell: { face: 2, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'muttonchops', hat: 'none', collar: 'cravat' },
+  schuyler: { face: 0, skin: 1, hair: 'short', hairColor: 'grey', whiskers: 'muttonchops', hat: 'top', collar: 'cravat' },
 };
 
 /** Wives and children of the barons you can play, where the record is clear. */
@@ -75,11 +80,16 @@ export const BARON_FAMILIES: Record<string, { spouse?: string; children: { name:
   moss: { children: [] },
   russell: { children: [] },
   chaplin: { children: [] },
+  corning: { spouse: 'Harriet Weld Corning', children: [{ name: 'Erastus Jr.', born: 1827 }] },
+  sage: { spouse: 'Maria Winne Sage', children: [] },
+  ramsdell: { spouse: 'Frances Powell Ramsdell', children: [] },
+  schuyler: { children: [] },
 };
 
 /** Where each baron lived. */
 export const BARON_HOMES: Record<string, string> = {
   vanderbilt: 'new-york', richmond: 'buffalo', drew: 'new-york', thomson: 'philadelphia', garrett: 'baltimore', lockwood: 'new-york', forbes: 'new-york',
+  corning: 'albany', sage: 'troy', ramsdell: 'newburgh', schuyler: 'new-york',
   hudson: 'york', glyn: 'london', moss: 'liverpool', russell: 'reading', chaplin: 'london', pease: 'darlington', peto: 'london', denison: 'london',
 };
 

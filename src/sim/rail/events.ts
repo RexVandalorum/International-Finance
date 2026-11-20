@@ -6,6 +6,7 @@ import { PLAYER } from './control';
 import { hash, wageLevel, wagePressure, wreckFactor } from './executives';
 import { plantOf, worldOf, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
+import { NEW_YORK_TIMELINE, SHARED_WITH_NEW_YORK } from './eventsNewYork1853';
 
 // The world outside the boardroom: the 1865–1880 timeline of panics, fires
 // and strikes, and the accidents and walkouts that can strike any line.
@@ -271,7 +272,11 @@ const TIMELINE: TimelineEvent[] = [
     },
   },
   ...MANIA_TIMELINE,
+  ...NEW_YORK_TIMELINE,
 ];
+
+/** The scenarios that see an event: its own, and New York for the trunk line events it shares. */
+const seenIn = (e: TimelineEvent, here: string) => (e.scenario ?? 'trunk-lines-1865') === here || (here === 'ny-central-1853' && !e.scenario && SHARED_WITH_NEW_YORK.includes(e.id));
 
 /** Fire this month's historical events. */
 export function timeline(state: RailGameState, news: RailNews[]): void {
@@ -279,7 +284,7 @@ export function timeline(state: RailGameState, news: RailNews[]): void {
   if (state.sandbox && !state.sandbox.history) return;
   const here = worldOf(state).scenario.id;
   for (const e of TIMELINE) {
-    if ((e.scenario ?? 'trunk-lines-1865') === here && e.year === state.year && e.month === state.month && !state.events.includes(e.id)) {
+    if (seenIn(e, here) && e.year === state.year && e.month === state.month && !state.events.includes(e.id)) {
       state.events.push(e.id);
       e.run(state, news);
     }

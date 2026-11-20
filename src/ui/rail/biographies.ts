@@ -161,6 +161,57 @@ const AMERICAN: Biography[] = [
     accomplishments: ['Doubled the Vanderbilt fortune', 'Held the New York Central system together after his father\'s death'],
     scandals: ['"The public be damned," as the papers reported it in 1882'],
   },
+  // The New York Central, 1853.
+  {
+    id: 'corning', scenario: 'ny-central-1853',
+    born: '14 December 1794, Norwich, Connecticut',
+    died: '9 April 1872, Albany',
+    roads: ['Utica and Schenectady', 'New York Central', 'Michigan Central'],
+    paragraphs: [
+      'Erastus Corning came to Albany at nineteen as a clerk in a hardware store, and within twenty years owned it, the Albany Iron Works and a bank. He was mayor of Albany in the 1830s, a pillar of the Albany Regency that ran the Democratic party in the state, and later a congressman.',
+      'He was president of the Utica and Schenectady from its opening, and he led the men who joined the roads between Albany and Buffalo into the New York Central in 1853. He was its president for eleven years, and all that time his firm sold the Central its iron.',
+      'The town of Corning, in the Southern Tier, was named for him; he had bought the land.',
+    ],
+    accomplishments: ['Organised the New York Central and was its first president', 'Built the Albany Iron Works into one of the largest in the country', 'Backed the Michigan Central and the canal at Sault Ste. Marie'],
+    scandals: ['Sold rails and supplies to the Central while he was its president', 'Paid the consolidation premiums in bonds on which the Central paid interest for decades'],
+  },
+  {
+    id: 'sage', scenario: 'ny-central-1853',
+    born: '4 August 1816, Oneida County, New York',
+    died: '22 July 1906, Long Island',
+    roads: ['Schenectady and Troy', 'New York Central', 'Milwaukee and St. Paul', 'Union Pacific'],
+    paragraphs: [
+      'Russell Sage started as an errand boy in his brother\'s grocery at Troy, owned his own store at twenty-one, and was an alderman and a Whig congressman by forty. As a member of the city\'s committee he saw to the sale of the Schenectady and Troy, which Troy had built for some six hundred and fifty thousand dollars, to the New York Central for a fraction of it.',
+      'He moved to New York and became the greatest money lender on Wall Street, dealing in puts and calls, lending on call at whatever the market would bear, and later standing behind Jay Gould in most of his campaigns.',
+      'He was famously mean. In 1891 a man walked into his office with a bomb; Sage survived by holding a clerk in front of him, and the clerk sued.',
+    ],
+    accomplishments: ['Made one of the largest fortunes of the century out of lending', 'His widow gave most of it away through the Russell Sage Foundation'],
+    scandals: ['The sale of the Troy road to the Central', 'Convicted of usury in 1869'],
+  },
+  {
+    id: 'ramsdell', scenario: 'ny-central-1853',
+    born: '1810, Warren, Massachusetts',
+    died: '1894, Newburgh, New York',
+    roads: ['New York and Erie', 'Newburgh branch'],
+    paragraphs: [
+      'Homer Ramsdell was a dry-goods merchant in New York who moved to Newburgh, married into the family that ran its river trade, and put his money into the Erie when the road was building through the Southern Tier.',
+      'He was president of the Erie from 1853 to 1857, years when it carried more freight than ever and paid less and less on its stock, borrowing to finish its branches and to meet the floating debt. He left before the panic of 1857 and the receivership that followed.',
+    ],
+    accomplishments: ['Ran the Erie in its first years as a through line to the lakes'],
+    scandals: ['Left the Erie with millions in floating debt'],
+  },
+  {
+    id: 'schuyler', scenario: 'ny-central-1853',
+    born: '1798, New York',
+    died: '1855, Italy',
+    roads: ['New York and New Haven', 'New York and Harlem'],
+    paragraphs: [
+      'Robert Schuyler was a grandson of General Philip Schuyler of the Revolution and one of the most trusted railroad men in New York, president of the New York and New Haven and a director of half a dozen other roads.',
+      'He was also the New Haven\'s transfer agent, and kept its stock book himself. In the summer of 1854 it came out that he had issued nearly twenty thousand shares beyond the company\'s authorised capital, sold or borrowed on them, and spent the money. He resigned and fled abroad, and died in Italy the next year. The courts spent years deciding whether the shares were good.',
+    ],
+    accomplishments: ['Built the New Haven into a sound and popular road'],
+    scandals: ['The overissue of New Haven stock in 1854, the greatest railroad fraud of its day'],
+  },
 ];
 
 export const BIOGRAPHIES: Biography[] = [...AMERICAN, ...BRITISH_BIOGRAPHIES];

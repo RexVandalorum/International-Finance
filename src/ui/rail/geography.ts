@@ -1,4 +1,5 @@
 import { isMania, onEra, refill } from '../../sim/rail/era';
+import { RAIL_SCENARIOS } from '../../sim/rail/railGame';
 import { BRITISH_BOUNDS, BRITISH_LABELS, BRITISH_LAKES, BRITISH_MINOR_RIVERS, BRITISH_MOUNTAINS, BRITISH_PRAIRIE, BRITISH_RIVER_LABELS, BRITISH_SEAS, BRITISH_STATE_LINES, BRITISH_STATE_NAMES, BRITISH_TERRAIN_LABELS, BRITISH_WOODS } from './geographyBritain';
 // Rough outlines of the water on the trunk line map, in [longitude, latitude].
 // Drawn by hand at the scale of a period railroad map, not a survey.
@@ -291,7 +292,8 @@ const BRITAIN: typeof AMERICA = {
 };
 onEra((id) => {
   const g = isMania(id) ? BRITAIN : AMERICA;
-  refill(BOUNDS, g.bounds);
+  // A scenario on part of the American map draws only its own corner of it.
+  refill(BOUNDS, RAIL_SCENARIOS.find((s) => s.id === id)?.bounds ?? g.bounds);
   refill(LAKES, g.lakes);
   refill(SEAS, g.seas);
   refill(MOUNTAINS, g.mountains);

@@ -56,6 +56,11 @@ export const BARON_TRAITS: Record<string, TraitId[]> = {
   peto: ['builder', 'politician'],
   denison: ['politician', 'ruthless'],
   'wh-vanderbilt': ['pennyPincher', 'banker'],
+  // The New York Central.
+  corning: ['politician', 'banker'],
+  sage: ['pennyPincher', 'speculator'],
+  ramsdell: ['builder', 'speculator'],
+  schuyler: ['showman', 'politician'],
 };
 
 export function hasTrait(state: RailGameState, t: TraitId): boolean {

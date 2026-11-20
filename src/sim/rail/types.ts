@@ -109,8 +109,52 @@ export interface Baron {
   heirOf?: string;
   /** What the papers say when they go. */
   leavesText?: string;
-  /** A line the baron takes over from another in a given year, if it is still theirs. */
-  takesOver?: { railroad: string; from: string; year: number; month: number; text: string };
+  /** A line the baron takes over from another in a given year, if it is still theirs; or several, each in its year. */
+  takesOver?: TakeOver | TakeOver[];
+}
+
+/** A line passing from one baron (or the board) to another on the historical calendar. */
+export interface TakeOver {
+  railroad: string;
+  from: string;
+  year: number;
+  month: number;
+  text: string;
+}
+
+/** Every take-over a baron has on the calendar. */
+export const takeOvers = (b: Baron): TakeOver[] => (b.takesOver ? (Array.isArray(b.takesOver) ? b.takesOver : [b.takesOver]) : []);
+
+/**
+ * Railroads joined into one company on a date of history, as the ten roads
+ * between Albany and Buffalo were joined into the New York Central in 1853.
+ * Every share of each member is exchanged at par for shares of the survivor,
+ * and its holders are paid a premium on top, in the survivor's bonds or in
+ * more of its stock.
+ */
+export interface Consolidation {
+  id: string;
+  year: number;
+  month: number;
+  /** The member whose charter carries on, under the new name. */
+  into: string;
+  name: string;
+  short: string;
+  /** Each road and the premium on par paid to its shareholders: 0.55 is fifty-five dollars on every hundred. */
+  members: { railroad: string; premium: number }[];
+  /** How the premium is paid: in the joined company's bonds (money to the holder), or in more of its shares. */
+  premiumIn: 'bonds' | 'stock';
+  /** The rate the premium bonds bear. */
+  bondRate?: number;
+  /** Goes ahead only if one man holds every member: a baron, or you. */
+  sameController?: boolean;
+  /** The joined road's tariff, against the standard, when an Act holds its fares down. */
+  rateIndex?: number;
+  /** Companies with charters and no rails that come in as well, in words. */
+  paper?: string;
+  /** The news that the terms are known, some months before. */
+  announce?: { year: number; month: number; text: string };
+  text: string;
 }
 
 /** A rival's temperament, each from 0 to 1. */
@@ -146,6 +190,12 @@ export interface RailScenario {
   currency?: string;
   /** A sentence on the state of things in the first January, for the opening report. */
   opening?: string;
+  /** Companies joined on dates of history. */
+  consolidations?: Consolidation[];
+  /** The census the populations come from, when not 1860. */
+  census?: number;
+  /** The part of the country the map shows, when not the whole of the trunk line map. */
+  bounds?: { west: number; east: number; south: number; north: number };
 }
 
 /** One leg of a route: a run of track on a single railroad. */
