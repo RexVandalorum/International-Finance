@@ -1742,6 +1742,23 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .lending-notes .borrower-report-row td { padding: 0; }
 .borrower-report .report-table th { text-transform: none; letter-spacing: 0; font-variant: normal; font-weight: normal; }
 
+/* A claim on your desk: sue, arbitrate, or forgive. */
+.modal.claim { width: min(760px, 100%); }
+.modal.claim .label { margin: 0; }
+.modal.claim h2 { display: flex; align-items: center; gap: 8px; }
+.claim-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 12px 0; }
+.claim-choice { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 6px; }
+.claim-choice h3 { margin: 0; }
+.claim-choice p { margin: 0; }
+.claim-choice button { margin-top: auto; align-self: flex-start; }
+.claim-odds li + li { margin-top: 2px; }
+.agent-suits li + li { margin-top: 4px; }
+
+/* A road's log of events. */
+.road-log section + section { margin-top: 10px; }
+.road-log h3.label { margin: 0 0 4px; }
+.road-log li + li { margin-top: 4px; }
+.road-log li { line-height: 1.4; }
 /* Markets widened for an expanded stock list: wide, but it scrolls as Markets always does. */
 .wide-drawer.markets-wide .drawer { display: grid; overflow-y: auto; }
 /* The order form under a row stays in view, however wide the table runs. */

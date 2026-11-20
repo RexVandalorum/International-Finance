@@ -1,3 +1,4 @@
+import { fileClaim } from './claims';
 import { isMania } from './era';
 import { defaulted, exchangeOf, instrumentsOf, listed } from './exchange';
 import { cur } from './money';
@@ -314,6 +315,7 @@ function depart(state: RailGameState, s: Speculator, text: string, news: RailNew
     const back = Math.round(s.op.yourStake * 0.4);
     state.cash += back;
     news.push({ kind: 'market', text: `${text} Of the ${money(s.op.yourStake)} you put in his pool, his assignees pay you ${money(back)}.` });
+    fileClaim(state, { kind: 'speculator', against: String(s.id), name: s.name, amount: s.op.yourStake - back, cause: 'the rest of your stake in his pool' });
     return;
   }
   news.push({ kind: 'market', text });
@@ -439,6 +441,7 @@ function endPool(state: RailGameState, s: Speculator, op: SpecOp, news: RailNews
   const back = Math.round(op.yourStake * Math.max(0.5, 1 + 0.9 * rise) * (betray ? 0.6 : 1));
   state.cash += back;
   news.push({ kind: 'market', text: `${why} Your share of ${s.name}'s pool in ${t?.name ?? 'it'} comes to ${money(back)} on the ${money(op.yourStake)} you put in: ${back >= op.yourStake ? 'a profit' : 'a loss'} of ${money(back - op.yourStake)}.` });
+  if (betray && back < op.yourStake) fileClaim(state, { kind: 'speculator', against: String(s.id), name: s.name, amount: op.yourStake - back, cause: 'for selling his pool out from under you' });
 }
 
 function crookedMonth(state: RailGameState, s: Speculator, news: RailNews[]): void {
@@ -554,6 +557,7 @@ function bogusMonth(state: RailGameState, news: RailNews[]): void {
     const lost = b.held > 0 ? ` You hold ${b.held.toLocaleString('en-US')} shares, now worth ${money(b.held * b.price)}.` : '';
     news.push({ kind: 'scandal', text: `The ${b.name} is a sham: no line surveyed, no mine sunk, and the promoter's board never met. The shares fall from ${cur()}${was.toFixed(2)} to ${cur()}${b.price.toFixed(2)}.${lost}` });
     if (b.held > 0) {
+      if (s) fileClaim(state, { kind: 'speculator', against: String(s.id), name: s.name, amount: b.cost - b.held * b.price, cause: `for selling you shares in the ${b.name}, a sham` });
       state.cash += b.held * b.price;
       b.held = 0;
     }

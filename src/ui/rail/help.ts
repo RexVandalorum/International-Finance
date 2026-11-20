@@ -118,6 +118,11 @@ export const HELP = {
     game: 'Your banker lends on your own note against your shares and possessions. Interest comes out of your cash each month. He lends half the value of your shares and six-tenths of your possessions, and charges more to a notorious man and when money is tight. If your security shrinks until the loan is 20% over what he would lend, he calls the difference and sells your shares and houses to get it.',
     history: 'Speculators of the day routinely pledged their stock for loans; when prices broke in 1873 the banks sold the collateral and ruined many of them.',
   },
+  claims: {
+    title: 'Claims and your attorney',
+    game: 'When a road, a company or a speculator owes you money and does not pay, whether a note it defaulted on, a pool that sold out under you or a sham you bought into, the claim comes to your desk. Sue it, and your attorney files for the whole sum for a fee of about a twentieth of it; in three to six months the court dismisses it, awards part, awards the whole with costs, or seizes the debtor\'s shares, stock or money worth more than the debt. A better attorney, a road\'s general counsel beside him and a detective\'s witnesses all improve the odds. A state cannot be sued. Or take what an arbitrator awards, about forty cents on the dollar, at once; or forgive it, and society thinks better of you. Your attorney also helps defend the suits brought against you.',
+    history: 'Creditors of the Erie and the Credit Mobilier spent years in the courts; receivers paid some of them in new stock, and the judges were often in somebody\'s pocket.',
+  },
   running: {
     title: 'Running the line',
     game: 'Set the road\'s rates, dividend and spending on upkeep. Higher rates earn more per ton but drive traffic to rivals and to the canals.',
