@@ -165,7 +165,7 @@ function comingsAndGoings(state: RailGameState, scenario: RailScenario, news: Ra
   for (const b of scenario.barons) {
     if (state.playingAs === b.id) continue;
     if (b.arrives === state.year && state.month === 1 && !b.heirOf) {
-      news.push({ kind: 'rivals', text: `${b.name} arrives ${isMania(state.scenarioId) ? 'in Capel Court' : 'on Wall Street'}. ${b.aims?.summary ?? ''}`.trim() });
+      news.push({ kind: 'rivals', text: b.arrivesText ? `${b.arrivesText} ${b.aims?.summary ?? ''}`.trim() : `${b.name} arrives ${isMania(state.scenarioId) ? 'in Capel Court' : 'on Wall Street'}. ${b.aims?.summary ?? ''}`.trim() });
     }
     if (b.leaves === state.year && state.month === (b.leavesMonth ?? 8)) {
       // Lines, stakes and money pass to the heir, or to the sitting boards.

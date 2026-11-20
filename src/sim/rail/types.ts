@@ -92,6 +92,8 @@ export interface Baron {
   born: number;
   /** The year they enter the game, if later than the start. */
   arrives?: number;
+  /** What the papers say when they arrive, in place of the usual notice. */
+  arrivesText?: string;
   /** Ink colour for this baron's lines on the map. */
   color: string;
   /** Ready money for defending and buying shares, in dollars. */
@@ -190,6 +192,8 @@ export interface RailScenario {
   currency?: string;
   /** A sentence on the state of things in the first January, for the opening report. */
   opening?: string;
+  /** What a mile of new track costs against the usual road of the trunk line years: strap iron in the woods came cheaper. 1 when missing. */
+  buildCost?: number;
   /** Companies joined on dates of history. */
   consolidations?: Consolidation[];
   /** The census the populations come from, when not 1860. */

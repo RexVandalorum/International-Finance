@@ -6,6 +6,7 @@ import { PLAYER } from './control';
 import { hash, wageLevel, wagePressure, wreckFactor } from './executives';
 import { plantOf, worldOf, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
+import { INDIANA_TIMELINE } from './eventsIndiana';
 import { NEW_YORK_TIMELINE, SHARED_WITH_NEW_YORK } from './eventsNewYork1853';
 
 // The world outside the boardroom: the 1865–1880 timeline of panics, fires
@@ -359,6 +360,7 @@ const TIMELINE: TimelineEvent[] = [
     },
   },
   ...MANIA_TIMELINE,
+  ...INDIANA_TIMELINE,
   ...NEW_YORK_TIMELINE,
   ...PACIFIC_TIMELINE,
 ];

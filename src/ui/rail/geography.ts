@@ -1,4 +1,4 @@
-import { isMania, isPacific, onEra, refill } from '../../sim/rail/era';
+import { isIndiana, isMania, isPacific, onEra, refill } from '../../sim/rail/era';
 import { WEST_BOUNDS, WEST_LABELS, WEST_LAKES, WEST_MINOR_RIVERS, WEST_MOUNTAINS, WEST_PRAIRIE, WEST_RIVER_LABELS, WEST_SEAS, WEST_STATE_LINES, WEST_STATE_NAMES, WEST_TERRAIN_LABELS, WEST_WOODS } from './geographyWest';
 import { RAIL_SCENARIOS } from '../../sim/rail/railGame';
 import { BRITISH_BOUNDS, BRITISH_LABELS, BRITISH_LAKES, BRITISH_MINOR_RIVERS, BRITISH_MOUNTAINS, BRITISH_PRAIRIE, BRITISH_RIVER_LABELS, BRITISH_SEAS, BRITISH_STATE_LINES, BRITISH_STATE_NAMES, BRITISH_TERRAIN_LABELS, BRITISH_WOODS } from './geographyBritain';
@@ -291,12 +291,14 @@ const BRITAIN: typeof AMERICA = {
   bounds: BRITISH_BOUNDS, lakes: BRITISH_LAKES, seas: BRITISH_SEAS, mountains: BRITISH_MOUNTAINS, prairie: BRITISH_PRAIRIE, woods: BRITISH_WOODS,
   minor: BRITISH_MINOR_RIVERS, lines: BRITISH_STATE_LINES, names: BRITISH_STATE_NAMES, labels: BRITISH_LABELS, riverLabels: BRITISH_RIVER_LABELS, terrain: BRITISH_TERRAIN_LABELS,
 };
+// Railroad Fever is drawn on the American map, close in on Indiana and its neighbours.
+const INDIANA_MAP: typeof AMERICA = { ...AMERICA, bounds: { west: -88.8, east: -82.6, south: 37.75, north: 42.5 } };
 const WEST: typeof AMERICA = {
   bounds: WEST_BOUNDS, lakes: WEST_LAKES, seas: WEST_SEAS, mountains: WEST_MOUNTAINS, prairie: WEST_PRAIRIE, woods: WEST_WOODS,
   minor: WEST_MINOR_RIVERS, lines: WEST_STATE_LINES, names: WEST_STATE_NAMES, labels: WEST_LABELS, riverLabels: WEST_RIVER_LABELS, terrain: WEST_TERRAIN_LABELS,
 };
 onEra((id) => {
-  const g = isMania(id) ? BRITAIN : isPacific(id) ? WEST : AMERICA;
+  const g = isMania(id) ? BRITAIN : isPacific(id) ? WEST : isIndiana(id) ? INDIANA_MAP : AMERICA;
   // A scenario on part of the American map draws only its own corner of it.
   refill(BOUNDS, RAIL_SCENARIOS.find((s) => s.id === id)?.bounds ?? g.bounds);
   refill(LAKES, g.lakes);

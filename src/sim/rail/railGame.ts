@@ -47,6 +47,8 @@ import {
 import { BOND_INTEREST, operateMonth, roadDelay, segmentLoad, type CarriedFlow, type MonthResult, type RevenueSource } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
+import { indiana1840 } from './scenarios/indiana1840';
+import { indianaMonth, type IndianaState } from './indiana';
 import { pacificRace1864 } from './scenarios/pacificRace1864';
 import { raceMonth, type RaceState } from './race';
 import { nyCentral1853 } from './scenarios/nyCentral1853';
@@ -109,7 +111,7 @@ const HISTORY = 36;
 export const YEARLY_RATE_DRIFT = 0.97;
 export const YEARLY_COST_DRIFT = 0.978;
 
-const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844, [nyCentral1853.id]: nyCentral1853, [pacificRace1864.id]: pacificRace1864 };
+const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844, [nyCentral1853.id]: nyCentral1853, [pacificRace1864.id]: pacificRace1864, [indiana1840.id]: indiana1840 };
 
 export function getRailScenario(id: string): RailScenario {
   const s = SCENARIOS[id];
@@ -660,6 +662,8 @@ export interface RailGameState {
   personalLoan?: number;
   /** Historical events already fired. */
   events: string[];
+  /** Railroad fever in Indiana: the schemes got up, and the history already done. */
+  indiana?: IndianaState;
   /** Roads you run that you are keeping out of a consolidation to come, by its id. */
   stayOut?: Record<string, string[]>;
 }
@@ -2561,6 +2565,7 @@ function endTurn(state: RailGameState): RailGameState {
     scripHalf(next, news);
   }
   checkSolvency(next, news);
+  indianaMonth(next, news);
   const scenario0 = worldOf(next).scenario;
   const baronBuys = (id: string, shares: number) => {
     const c = next.companies[id]!;

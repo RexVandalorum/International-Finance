@@ -78,7 +78,7 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
         <h2>{city.name}</h2>
         {city.note && <p>{city.note}</p>}
         <Facts rows={[
-          [`Population, ${network.scenario.census ?? (network.scenario.id === 'railway-mania-1844' ? 1841 : 1860)}`, city.population.toLocaleString('en-US')],
+          [`Population, ${network.scenario.census ?? (network.scenario.id === 'railway-mania-1844' ? 1841 : network.scenario.id === 'indiana-1840' ? 1840 : 1860)}`, city.population.toLocaleString('en-US')],
           ...(game.cityGrowth ? [['Population now, about', populationNow(game, city).toLocaleString('en-US')] as [string, string]] : []),
           ['Kind of place', placeKind(city) === 'city' ? 'A city with industry, banks and the merchandise trade' : city.industry ? 'A town, with its own industry' : 'A town: some mills and shops, and the farm trade'],
           ['Port', city.port ? { sea: 'Seaport', lake: 'Lake port', river: 'River port' }[city.port] : 'None'],

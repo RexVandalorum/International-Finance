@@ -73,7 +73,10 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
   const [pick, setPick] = useState(barons[0]?.id ?? '');
   const [name, setName] = useState('');
   const [born, setBorn] = useState(scenario.startYear - 35);
-  const homes = scenario.cities.filter((c) => c.population >= 40_000).sort((a, b) => b.population - a.population);
+  // The big cities, or in a country of small towns the dozen largest.
+  const bySize = [...scenario.cities].sort((a, b) => b.population - a.population);
+  const big = bySize.filter((c) => c.population >= 40_000);
+  const homes = big.length >= 4 ? big : bySize.slice(0, 12);
   const [home, setHome] = useState(homes[0]?.id ?? '');
   const [traits, setTraits] = useState<TraitId[]>([]);
   const [background, setBackground] = useState<BackgroundId>('heir');

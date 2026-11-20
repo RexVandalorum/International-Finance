@@ -12,7 +12,8 @@ import { marketOf } from './era';
 // panics.
 
 export type BrokerId = 'fisk' | 'clews' | 'sage' | 'lockwood' | 'drexel' | 'pettibone' | 'mullens' | 'foster' | 'capel' | 'hobbs' | 'pike'
-  | 'clark-dodge' | 'vermilye' | 'little' | 'jerome' | 'coddington';
+  | 'clark-dodge' | 'vermilye' | 'little' | 'jerome' | 'coddington'
+  | 'prime' | 'in-corcoran' | 'in-lanier' | 'groesbeck' | 'shaver';
 export type GoodTrait = 'governments' | 'connected' | 'shrewd' | 'bold' | 'cheap';
 export type BadTrait = 'timid' | 'churner' | 'miser' | 'plunger' | 'slow' | 'leaky';
 
@@ -102,6 +103,29 @@ export const BROKERS: Record<BrokerId, BrokerHouse> = {
   pike: {
     scenario: 'railway-mania-1844', id: 'pike', name: 'Jonas Pike, outside broker', good: 'cheap', bad: 'leaky', fee: 0.0025, commission: 0.001, minimum: 200,
     blurb: 'Not a member of the House. He deals in the alley behind it, in Exchange Alley, for anyone with a sovereign in his hand, and keeps a little of most of them.',
+  },
+  // Third Street, Cincinnati, and Wall Street by letter, in the railroad fever years.
+  prime: {
+    scenario: 'indiana-1840', id: 'prime', name: 'Prime, Ward and King', good: 'governments', bad: 'timid', fee: 0.005, commission: 0.00125, minimum: 5_000,
+    blurb: 'The first house in Wall Street, agents of the Barings, who sold the state bonds of the West to London and have regretted it ever since. They will not touch a railroad.',
+    fails: { year: 1847, month: 4, recovers: 0.6, text: 'Prime, Ward and Company fail, holding Western state bonds they could never sell. Customers will get about sixty cents on the dollar, in six months.' },
+  },
+  'in-corcoran': {
+    scenario: 'indiana-1840', id: 'in-corcoran', name: 'Corcoran and Riggs', good: 'connected', bad: 'miser', fee: 0.01, commission: 0.0025, minimum: 10_000, from: 1840,
+    blurb: 'Washington bankers who sold the Mexican War loan in London and dine with every Secretary of the Treasury. They know what Congress means to do before Congress does.',
+  },
+  'in-lanier': {
+    scenario: 'indiana-1840', id: 'in-lanier', name: 'Winslow, Lanier and Company', good: 'shrewd', bad: 'slow', fee: 0.0075, commission: 0.0025, minimum: 5_000, from: 1849,
+    blurb: 'Mr. Lanier left Madison for Wall Street to sell Western railroad bonds, and knows which Western roads are worth having. He writes once a quarter, at length.',
+  },
+  groesbeck: {
+    scenario: 'indiana-1840', id: 'groesbeck', name: 'Groesbeck and Company, Third Street', good: 'bold', bad: 'plunger', fee: 0.0075, commission: 0.0025, minimum: 1_000,
+    blurb: 'Cincinnati brokers who deal in everything the city deals in: pork, flour, bank notes and the stock of every railroad chartered in three states. Their customers have done very well in the good years.',
+    fails: { year: 1857, month: 8, recovers: 0.3, text: 'Groesbeck and Company of Cincinnati stop payment the week the Ohio Life closes, with their customers\' money in its stock and in railroad bonds nobody will buy. They will pay about thirty cents on the dollar, in six months.' },
+  },
+  shaver: {
+    scenario: 'indiana-1840', id: 'shaver', name: 'Abner Tuttle, note shaver', good: 'cheap', bad: 'leaky', fee: 0.0025, commission: 0.001, minimum: 200,
+    blurb: 'Buys bank notes at a discount in the back of a dry-goods store on Washington Street, Indianapolis, and will buy or sell anything else for a little. He keeps a copy of the Bank Note Detector, and a little of most accounts.',
   },
   // Wall Street, in the years of the Central.
   'clark-dodge': {
@@ -313,7 +337,7 @@ function trade(state: RailGameState, a: BrokerAccount, h: BrokerHouse, i: Instru
 function avoid(state: RailGameState, h: BrokerHouse, i: Instrument): boolean {
   if (defaulted(state, i)) return true;
   const warn = h.good === 'connected' ? 1 : h.good === 'governments' && (i.kind === 'government' || i.kind === 'corporate') ? 2 : 0;
-  return warn > 0 && i.defaults !== undefined && clock(state) >= i.defaults - warn;
+  return warn > 0 && i.defaults !== undefined && clock(state) >= i.defaults - warn && (i.resumes === undefined || clock(state) < i.resumes);
 }
 
 /** How he spreads a group's share among its issues: evenly, or as his strength leads him. */
