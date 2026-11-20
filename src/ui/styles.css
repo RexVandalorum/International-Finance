@@ -1721,6 +1721,8 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .scheme-going { margin: 0; }
 .panel.schemes li + li { margin-top: 6px; }
 .agent-tips li + li { margin-top: 4px; }
+.trade-total .step-arrow { width: 18px; border: none; background: none; color: var(--ink); font-size: 1.05rem; line-height: 1; padding: 0 3px; cursor: pointer; }
+.trade-total .step-arrow:disabled { opacity: 0.3; cursor: default; }
 
 /* The plungers */
 .plunger-list { display: grid; gap: 10px; }
