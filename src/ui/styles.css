@@ -1149,7 +1149,7 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .order-grid select, .order-grid input[type=number] { font: inherit; font-size: 0.85rem; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 3px; padding: 2px 5px; }
 .order-grid input[type=number] { width: 6.5em; }
 .order-grid .seg { display: inline-flex; gap: 4px; }
-.order-go { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.order-go { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-start; }
 .order-go button { width: auto; margin: 0; white-space: nowrap; }
 .broker-houses { display: grid; gap: 6px; margin: 8px 0; }
 .broker-houses > li { border: 1px solid var(--rule); border-radius: 3px; padding: 6px 8px; }
@@ -1759,3 +1759,7 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .road-log h3.label { margin: 0 0 4px; }
 .road-log li + li { margin-top: 4px; }
 .road-log li { line-height: 1.4; }
+/* Markets widened for an expanded stock list: wide, but it scrolls as Markets always does. */
+.wide-drawer.markets-wide .drawer { display: grid; overflow-y: auto; }
+/* The order form under a row stays in view, however wide the table runs. */
+.order-form { position: sticky; left: 0; box-sizing: border-box; width: min(100%, 370px); white-space: normal; }
