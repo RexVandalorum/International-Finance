@@ -139,6 +139,8 @@ function extendFounded(state: RailGameState, news: RailNews[]): void {
     const c = state.companies[r.id];
     const rr = network.railroads.get(r.id);
     if (!c || !rr || c.controller === PLAYER || c.receivership > 0 || !rr.segments.length) continue;
+    // A road with a route of its own (the Indiana schemes) keeps to it.
+    if (state.indiana?.schemes[r.id]) continue;
     if (state.projects.some((p) => p.railroad === r.id)) continue;
     if (rr.segments.length >= 6 || luck(state, `extend-${r.id}`) >= 0.7) continue;
     const ends = [...new Set(rr.segments.flatMap((s) => [s.from, s.to]))];

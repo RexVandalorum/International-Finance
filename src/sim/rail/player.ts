@@ -57,6 +57,8 @@ export const BARON_PORTRAITS: Record<string, Portrait> = {
   pease: { face: 0, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'none', hat: 'none', collar: 'cravat' },
   peto: { face: 1, skin: 0, hair: 'wild', hairColor: 'brown', whiskers: 'muttonchops', hat: 'none', collar: 'cravat' },
   denison: { face: 0, skin: 0, hair: 'short', hairColor: 'grey', whiskers: 'muttonchops', hat: 'none', collar: 'cravat' },
+  // Railroad Fever.
+  lanier: { face: 0, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'none', hat: 'none', collar: 'cravat' },
   // The New York Central.
   corning: { face: 1, skin: 0, hair: 'short', hairColor: 'grey', whiskers: 'none', hat: 'none', collar: 'cravat' },
   sage: { face: 0, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'none', hat: 'none', collar: 'bowtie' },
@@ -91,6 +93,7 @@ export const BARON_HOMES: Record<string, string> = {
   vanderbilt: 'new-york', richmond: 'buffalo', drew: 'new-york', thomson: 'philadelphia', garrett: 'baltimore', lockwood: 'new-york', forbes: 'new-york',
   corning: 'albany', sage: 'troy', ramsdell: 'newburgh', schuyler: 'new-york',
   hudson: 'york', glyn: 'london', moss: 'liverpool', russell: 'reading', chaplin: 'london', pease: 'darlington', peto: 'london', denison: 'london',
+  lanier: 'madison',
 };
 
 export interface PlayerProfile {

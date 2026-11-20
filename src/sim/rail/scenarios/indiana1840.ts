@@ -1,0 +1,278 @@
+import type { Baron, City, Railroad, RailScenario } from '../types';
+
+// Railroad Fever: Indiana, 1840 to 1869.
+//
+// In January 1840 Indiana is bankrupt in all but name. The Mammoth Internal
+// Improvement Act of 1836 promised the state ten million dollars of canals,
+// turnpikes and railroads at once; by the summer of 1839 the money was gone,
+// the contractors were unpaid and the works stood half dug from Lake Erie to
+// the Ohio. Of all of it the state has one railroad to show: the line its
+// engineers are pushing up the bluff behind Madison towards Indianapolis.
+//
+// What follows is thirty years of fever. Every county seat wants a railroad,
+// every railroad is chartered to somewhere grander than it will ever reach,
+// and the money comes from farmers' notes, county bonds and New York bankers
+// in about that order. Some roads are built and pay. More are built and fail.
+// A good many are never built at all, and a few were never meant to be. Then
+// the eastern trunk lines arrive, from Toledo, from Pittsburgh by way of Fort
+// Wayne, from Cleveland by the Bee Line and from Baltimore by the Ohio and
+// Mississippi, and the Indiana roads become their western divisions one by
+// one.
+//
+// Money is in dollars. Populations are rounded from the census of 1840 (the
+// towns that did not exist yet are given the few hundred souls of their first
+// years). Lines and dates follow the roads as they were chartered and built;
+// capital is rounded, to give the companies their right size against each
+// other rather than to match one report.
+
+const M = 1_000_000;
+
+const listed: City[] = [
+  // The Ohio River towns, where Indiana's trade went out by steamboat.
+  { id: 'madison', name: 'Madison', state: 'Indiana', lat: 38.74, lon: -85.38, population: 3_800, port: 'river', water: 'ohio', hilly: true, note: 'The largest town in Indiana and its pork-packing capital, under the river bluffs. The state\'s railroad climbs out of the valley behind it up a grade no engine can take unaided.', ships: { livestock: 60, merchandise: 30, passengers: 60 }, draws: { grain: 0.8, livestock: 1.2 } },
+  { id: 'lawrenceburg', name: 'Lawrenceburg', state: 'Indiana', lat: 39.09, lon: -84.85, population: 2_000, port: 'river', water: 'ohio', note: 'Distilleries and the mouth of the Whitewater Canal, twenty miles below Cincinnati. A railroad to Indianapolis was chartered here in 1832 and has been graded and abandoned twice.', ships: { merchandise: 25, grain: 30, passengers: 30 }, draws: { grain: 0.6 } },
+  { id: 'new-albany', name: 'New Albany', state: 'Indiana', lat: 38.29, lon: -85.82, population: 4_200, port: 'river', water: 'ohio', note: 'Steamboat yards below the Falls of the Ohio, and Louisville\'s jealous rival on the Indiana shore. Its merchants dream of a road to Lake Michigan.', ships: { merchandise: 50, passengers: 70 }, draws: { grain: 0.6, livestock: 0.5 } },
+  { id: 'jeffersonville', name: 'Jeffersonville', state: 'Indiana', lat: 38.28, lon: -85.74, population: 900, port: 'river', water: 'ohio', note: 'The ferry landing opposite Louisville, at the head of the Falls. A road from here to Indianapolis would make Louisville Indiana\'s market town.', ships: { merchandise: 15, passengers: 40 }, draws: { grain: 0.5, livestock: 0.4 } },
+  { id: 'evansville', name: 'Evansville', state: 'Indiana', lat: 37.97, lon: -87.57, population: 2_100, port: 'river', water: 'ohio', note: 'A river landing in the pocket of the state, at the southern end of the canal the state means to dig from Lake Erie. It will be the second city of Indiana if the canal is ever finished.', ships: { merchandise: 20, grain: 30, passengers: 30 }, draws: { grain: 0.6, livestock: 0.4 } },
+  // The capital and the middle of the state.
+  { id: 'indianapolis', name: 'Indianapolis', state: 'Indiana', lat: 39.77, lon: -86.16, population: 2_700, note: 'The state capital, laid out in the woods in 1821 on a river no boat can use. Two thousand people, the National Road, and nothing else to bring trade in or take it out. Every railroad in Indiana will want to end here.', ships: { merchandise: 30, grain: 40, passengers: 80 }, draws: { merchandise: 1.2 } },
+  { id: 'vernon', name: 'Vernon', state: 'Indiana', lat: 39.0, lon: -85.61, population: 600, note: 'The seat of Jennings County, on the Muscatatuck, where the state\'s railroad from Madison is to stop when the money does.', ships: { grain: 15, livestock: 10, passengers: 10 } },
+  { id: 'columbus', name: 'Columbus', state: 'Indiana', lat: 39.2, lon: -85.92, population: 800, note: 'A Bartholomew County market town on the East Fork of White River, on the surveyed line of the Madison road.', ships: { grain: 25, livestock: 20, passengers: 10 } },
+  { id: 'franklin', name: 'Franklin', state: 'Indiana', lat: 39.48, lon: -86.05, population: 900, note: 'The seat of Johnson County and its Baptist college, twenty miles short of Indianapolis.', ships: { grain: 25, livestock: 20, passengers: 10 } },
+  { id: 'shelbyville', name: 'Shelbyville', state: 'Indiana', lat: 39.52, lon: -85.78, population: 1_000, note: 'Indiana\'s first railroad ran here in 1834: a mile and a quarter of wooden rails, with a horse, for the Fourth of July. The town wants a real one.', ships: { grain: 25, livestock: 20, passengers: 10 } },
+  { id: 'greensburg', name: 'Greensburg', state: 'Indiana', lat: 39.34, lon: -85.48, population: 900, note: 'Decatur County seat, on the way from Lawrenceburg to the capital, with a tree growing out of the courthouse tower.', ships: { grain: 25, livestock: 20, passengers: 10 } },
+  { id: 'greenfield', name: 'Greenfield', state: 'Indiana', lat: 39.79, lon: -85.77, population: 400, note: 'A Hancock County village on the National Road east of the capital.', ships: { grain: 15, livestock: 10, passengers: 10 } },
+  { id: 'greencastle', name: 'Greencastle', state: 'Indiana', lat: 39.64, lon: -86.86, population: 1_000, note: 'The Methodists\' Asbury University, in the rolling country west of Indianapolis.', ships: { grain: 25, livestock: 15, passengers: 15 } },
+  { id: 'bloomington', name: 'Bloomington', state: 'Indiana', lat: 39.17, lon: -86.53, population: 1_000, hilly: true, note: 'The state university, in the limestone hills of Monroe County.', ships: { grain: 15, livestock: 15, passengers: 15 } },
+  { id: 'bedford', name: 'Bedford', state: 'Indiana', lat: 38.86, lon: -86.49, population: 700, hilly: true, note: 'Lawrence County seat, on a bed of the finest building limestone in the country, which nobody can get out without a railroad.', ships: { grain: 15, livestock: 15, passengers: 10, merchandise: 15 } },
+  { id: 'salem', name: 'Salem', state: 'Indiana', lat: 38.6, lon: -86.1, population: 1_000, hilly: true, note: 'Washington County seat in the knobs north of New Albany.', ships: { grain: 15, livestock: 15, passengers: 10 } },
+  // The Whitewater valley and the National Road east.
+  { id: 'brookville', name: 'Brookville', state: 'Indiana', lat: 39.42, lon: -85.01, population: 900, water: 'canal', note: 'The old land office town, on the Whitewater Canal, which the state means to finish to Lawrenceburg this year.', ships: { grain: 20, livestock: 20, passengers: 10 } },
+  { id: 'connersville', name: 'Connersville', state: 'Indiana', lat: 39.64, lon: -85.14, population: 1_100, water: 'canal', note: 'Mills on the Whitewater, and the head of the canal when it is done.', ships: { grain: 25, livestock: 20, passengers: 10 } },
+  { id: 'richmond', name: 'Richmond', state: 'Indiana', lat: 39.83, lon: -84.89, population: 2_100, note: 'A Quaker town on the National Road at the Ohio line, with mills and foundries on the Whitewater. The gateway to Dayton and the East.', ships: { merchandise: 30, grain: 30, livestock: 20, passengers: 30 } },
+  { id: 'new-castle', name: 'New Castle', state: 'Indiana', lat: 39.93, lon: -85.37, population: 600, note: 'Henry County seat, in good farming country between Richmond and the Wabash.', ships: { grain: 20, livestock: 15, passengers: 10 } },
+  { id: 'muncie', name: 'Muncie', state: 'Indiana', lat: 40.19, lon: -85.39, population: 400, note: 'Muncietown, on the White River where the Delawares had their village.', ships: { grain: 20, livestock: 15, passengers: 10 } },
+  { id: 'anderson', name: 'Anderson', state: 'Indiana', lat: 40.1, lon: -85.68, population: 400, note: 'Madison County seat, where the Central Canal was to have crossed White River. The ditch is dug and dry.', ships: { grain: 20, livestock: 15, passengers: 10 } },
+  { id: 'union-city', town: true, name: 'Union City', state: 'Indiana', lat: 40.2, lon: -84.81, population: 200, note: 'A clearing on the Ohio line where a road from Indianapolis to the East would cross into Ohio.', ships: { grain: 10, livestock: 10, passengers: 5 } },
+  // North of the capital.
+  { id: 'noblesville', name: 'Noblesville', state: 'Indiana', lat: 40.05, lon: -86.01, population: 500, note: 'Hamilton County seat on White River, on the road north to Peru and the canal.', ships: { grain: 20, livestock: 15, passengers: 10 } },
+  { id: 'kokomo', town: true, name: 'Kokomo', state: 'Indiana', lat: 40.49, lon: -86.13, population: 150, note: 'The Miami reserve is being sold off, and a trading post of that name is to be a town.', ships: { grain: 10, livestock: 10, passengers: 5 } },
+  { id: 'lebanon', name: 'Lebanon', state: 'Indiana', lat: 40.05, lon: -86.47, population: 400, note: 'Boone County seat, half way from the capital to Lafayette across the wet prairie.', ships: { grain: 20, livestock: 15, passengers: 10 } },
+  { id: 'crawfordsville', name: 'Crawfordsville', state: 'Indiana', lat: 40.04, lon: -86.87, population: 1_300, note: 'Wabash College and the Montgomery County wheat.', ships: { grain: 30, livestock: 20, passengers: 15 } },
+  // The Wabash and Erie Canal.
+  { id: 'fort-wayne', name: 'Fort Wayne', state: 'Indiana', lat: 41.08, lon: -85.14, population: 2_100, water: 'canal', note: 'The old fort at the head of the Maumee, and the summit of the Wabash and Erie Canal. Boats run west to Huntington now; the canal to Toledo is three years from done.', ships: { merchandise: 25, grain: 30, passengers: 20 }, draws: { merchandise: 0.6 } },
+  { id: 'huntington', name: 'Huntington', state: 'Indiana', lat: 40.88, lon: -85.5, population: 500, water: 'canal', note: 'Lime kilns and a canal basin on the Little River.', ships: { grain: 15, livestock: 10, passengers: 5 } },
+  { id: 'wabash', name: 'Wabash', state: 'Indiana', lat: 40.8, lon: -85.82, population: 400, water: 'canal', note: 'A canal town where the treaty of Paradise Springs was signed with the Miamis.', ships: { grain: 15, livestock: 10, passengers: 5 } },
+  { id: 'peru', name: 'Peru', state: 'Indiana', lat: 40.75, lon: -86.07, population: 800, water: 'canal', note: 'A canal port on the Wabash at the mouth of the Mississinewa, where the Miamis still trade.', ships: { grain: 20, livestock: 10, passengers: 10 } },
+  { id: 'logansport', name: 'Logansport', state: 'Indiana', lat: 40.75, lon: -86.36, population: 1_600, water: 'canal', note: 'Where the Eel River meets the Wabash. The canal reaches it this year, and with it a land boom.', ships: { grain: 30, livestock: 20, merchandise: 15, passengers: 15 } },
+  { id: 'delphi', name: 'Delphi', state: 'Indiana', lat: 40.59, lon: -86.68, population: 800, water: 'canal', note: 'A canal town on Deer Creek, in the Carroll County wheat.', ships: { grain: 25, livestock: 10, passengers: 5 } },
+  { id: 'lafayette', name: 'Lafayette', state: 'Indiana', lat: 40.42, lon: -86.88, population: 2_500, port: 'river', water: 'canal', note: 'The head of steamboat navigation on the Wabash in a good spring, and soon the head of the canal. The grain of the upper Wabash comes down to its warehouses.', ships: { grain: 50, livestock: 20, merchandise: 20, passengers: 20 }, draws: { merchandise: 0.4 } },
+  { id: 'terre-haute', name: 'Terre Haute', state: 'Indiana', lat: 39.47, lon: -87.41, population: 1_600, port: 'river', water: 'canal', note: 'A bluff town on the Wabash where the National Road crosses into Illinois. Pork, corn and the block coal of Clay County, and a merchant named Chauncey Rose who means to have a railroad.', ships: { grain: 40, livestock: 30, merchandise: 15, coal: 10, passengers: 15 } },
+  { id: 'vincennes', name: 'Vincennes', state: 'Indiana', lat: 38.68, lon: -87.53, population: 2_100, port: 'river', note: 'The old French post on the lower Wabash and the territorial capital. Steamboats from the Ohio come up in high water.', ships: { grain: 30, livestock: 20, merchandise: 15, passengers: 15 } },
+  { id: 'princeton', name: 'Princeton', state: 'Indiana', lat: 38.36, lon: -87.57, population: 800, note: 'Gibson County seat, between Evansville and Vincennes.', ships: { grain: 20, livestock: 15, passengers: 5 } },
+  // The north, and the lake.
+  { id: 'michigan-city', name: 'Michigan City', state: 'Indiana', lat: 41.71, lon: -86.9, population: 700, port: 'lake', water: 'lakes', note: 'Indiana\'s only harbor on Lake Michigan, at the mouth of Trail Creek among the dunes. The Michigan Road from Madison ends here.', ships: { merchandise: 15, grain: 20, passengers: 10 }, draws: { grain: 0.5 } },
+  { id: 'laporte', name: 'La Porte', state: 'Indiana', lat: 41.61, lon: -86.72, population: 1_000, note: 'A prairie town of lakes and wheat, the door through the woods to the lake shore.', ships: { grain: 30, livestock: 10, passengers: 10 } },
+  { id: 'valparaiso', town: true, name: 'Valparaiso', state: 'Indiana', lat: 41.47, lon: -87.06, population: 300, note: 'Porter County seat, on the moraine above the Kankakee marshes.', ships: { grain: 15, livestock: 10, passengers: 5 } },
+  { id: 'south-bend', name: 'South Bend', state: 'Indiana', lat: 41.68, lon: -86.25, population: 700, note: 'Where the St. Joseph River turns north to the lake. Mills, and the Catholic fathers\' new college at Notre Dame.', ships: { grain: 20, merchandise: 10, passengers: 10 } },
+  { id: 'elkhart', town: true, name: 'Elkhart', state: 'Indiana', lat: 41.68, lon: -85.98, population: 250, note: 'A mill seat where the Elkhart River meets the St. Joseph.', ships: { grain: 10, livestock: 5, passengers: 5 } },
+  { id: 'goshen', name: 'Goshen', state: 'Indiana', lat: 41.58, lon: -85.83, population: 600, note: 'Elkhart County seat, in Amish and Yankee farm country.', ships: { grain: 20, livestock: 10, passengers: 5 } },
+  { id: 'warsaw', town: true, name: 'Warsaw', state: 'Indiana', lat: 41.24, lon: -85.85, population: 300, note: 'Kosciusko County seat among the lakes, on the straight line from Fort Wayne to Chicago.', ships: { grain: 15, livestock: 10, passengers: 5 } },
+  { id: 'plymouth', town: true, name: 'Plymouth', state: 'Indiana', lat: 41.34, lon: -86.31, population: 300, note: 'Where the Michigan Road crosses the Yellow River.', ships: { grain: 10, livestock: 10, passengers: 5 } },
+  // Ohio, and the roads to the East.
+  { id: 'cincinnati', name: 'Cincinnati', state: 'Ohio', lat: 39.1, lon: -84.51, population: 46_000, port: 'river', water: 'ohio', industry: 'stockyards', note: 'Porkopolis, the Queen City of the West: the largest town beyond the mountains, packing more hogs than anywhere on earth. Its banks, its merchants and its steamboats rule the trade of southern Indiana.', ships: { merchandise: 300, passengers: 400 }, draws: { livestock: 4, grain: 2.5, coal: 1 } },
+  { id: 'dayton', name: 'Dayton', state: 'Ohio', lat: 39.76, lon: -84.19, population: 6_100, water: 'canal', note: 'Mills and machine shops on the Miami Canal, and the meeting of roads from Cincinnati, Richmond and the north.', ships: { merchandise: 50, grain: 30, passengers: 50 }, draws: { grain: 0.5 } },
+  { id: 'columbus-oh', name: 'Columbus', state: 'Ohio', lat: 39.96, lon: -83.0, population: 6_000, note: 'The capital of Ohio, on the National Road. The roads from Pittsburgh, Baltimore and the seaboard will come through here, and whoever holds the line west from it holds Indiana\'s door to the East.', ships: { merchandise: 120, passengers: 120 }, draws: { grain: 2, livestock: 2 } },
+  { id: 'bellefontaine', name: 'Bellefontaine', state: 'Ohio', lat: 40.36, lon: -83.76, population: 1_000, note: 'A county seat on the high ground of western Ohio, on the way to Cleveland, Buffalo and the Erie Canal. The Cleveland men call the straight line from here to Indianapolis the Bee Line.', ships: { merchandise: 100, passengers: 80 }, draws: { grain: 1.8, livestock: 1.5 } },
+  { id: 'lima', name: 'Lima', state: 'Ohio', lat: 40.74, lon: -84.1, population: 700, note: 'A village in the Black Swamp country, on the straight line from Pittsburgh to Fort Wayne and Chicago.', ships: { merchandise: 90, passengers: 60 }, draws: { grain: 1.6, livestock: 1.5 } },
+  { id: 'toledo', name: 'Toledo', state: 'Ohio', lat: 41.65, lon: -83.54, population: 1_200, port: 'lake', water: 'lakes', note: 'Lately won from Michigan in the Toledo War, at the mouth of the Maumee. The Wabash and Erie Canal is to end here, and the lake boats to Buffalo start from its wharves.', ships: { merchandise: 60, passengers: 50 }, draws: { grain: 2, livestock: 1 } },
+  // Michigan.
+  { id: 'monroe', name: 'Monroe', state: 'Michigan', lat: 41.92, lon: -83.4, population: 2_000, port: 'lake', water: 'lakes', note: 'A lake port on the River Raisin. The State of Michigan has built its Southern railroad west from here to Adrian, and means to carry it to the lake at New Buffalo.', ships: { merchandise: 40, passengers: 40 }, draws: { grain: 1 } },
+  { id: 'adrian', name: 'Adrian', state: 'Michigan', lat: 41.9, lon: -84.04, population: 1_800, note: 'The western end of the Erie and Kalamazoo, the first railroad west of the mountains, whose horse cars began running to Toledo in 1836.', ships: { grain: 30, merchandise: 15, passengers: 20 } },
+  { id: 'hillsdale', town: true, name: 'Hillsdale', state: 'Michigan', lat: 41.92, lon: -84.63, population: 400, note: 'A village on the high ground at the head of the St. Joseph, on the line of the Michigan Southern.', ships: { grain: 15, livestock: 10, passengers: 5 } },
+  { id: 'niles', name: 'Niles', state: 'Michigan', lat: 41.83, lon: -86.25, population: 1_000, port: 'river', note: 'A St. Joseph River town where the stage road from Detroit to Chicago crosses. The Michigan Central is aimed this way.', ships: { grain: 20, merchandise: 10, passengers: 15 } },
+  { id: 'kalamazoo', name: 'Kalamazoo', state: 'Michigan', lat: 42.29, lon: -85.59, population: 1_400, note: 'The land office town of western Michigan, a hundred and forty miles from Detroit. The state\'s Central railroad is building towards it from the east and will bring the Detroit trade with it.', ships: { merchandise: 70, grain: 30, passengers: 50 }, draws: { grain: 1.2, livestock: 0.8 } },
+  // Illinois and Kentucky.
+  { id: 'chicago', name: 'Chicago', state: 'Illinois', lat: 41.88, lon: -87.63, population: 4_500, port: 'lake', water: 'lakes', note: 'A mud town on a sandbar, seven years incorporated, whose speculators were ruined in 1837. The Illinois and Michigan Canal is to make it the port of the whole prairie. Nobody yet believes it.', ships: { grain: 40, merchandise: 40, passengers: 40 }, draws: { merchandise: 1, grain: 1, livestock: 1 } },
+  { id: 'danville', name: 'Danville', state: 'Illinois', lat: 40.12, lon: -87.63, population: 700, note: 'Salt springs and coal on the Vermilion, just over the line. The roads from the Wabash to the Illinois prairie and the Mississippi will pass this way.', ships: { grain: 40, livestock: 30, passengers: 10 } },
+  { id: 'mattoon', town: true, name: 'Mattoon', state: 'Illinois', lat: 39.48, lon: -88.37, population: 100, note: 'Open prairie on the way from Terre Haute to St. Louis. The surveyors say a town will grow wherever the railroads cross.', ships: { grain: 40, livestock: 30, passengers: 5 } },
+  { id: 'olney', town: true, name: 'Olney', state: 'Illinois', lat: 38.73, lon: -88.09, population: 150, note: 'A Richland County village on the straight road from Vincennes to St. Louis.', ships: { grain: 30, livestock: 25, passengers: 5 } },
+  { id: 'louisville', farBank: 'Ohio River', name: 'Louisville', state: 'Kentucky', lat: 38.25, lon: -85.76, population: 21_000, port: 'river', water: 'ohio', note: 'At the Falls of the Ohio, where every boat must unload or take the canal. Tobacco, pork and whiskey, and the door to the South for anything Indiana has to sell.', ships: { merchandise: 140, passengers: 160 }, draws: { livestock: 2, grain: 2 } },
+];
+
+/**
+ * The West in 1840 was poor and thinly peopled, and its railroads were
+ * strap-iron lines through the woods. The traffic is scaled so that a
+ * company's takings stand to its capital as they did: a good road earned
+ * an eighth of its cost a year, and the Madison road for a few years
+ * earned much more, being the only one.
+ */
+const TRAFFIC = 0.3;
+const cities: City[] = listed.map((c) => (c.ships ? { ...c, ships: Object.fromEntries(Object.entries(c.ships).map(([k, v]) => [k, Math.round((v ?? 0) * TRAFFIC)])) } : c));
+
+const barons: Baron[] = [
+  {
+    id: 'lanier', name: 'James F. D. Lanier', born: 1800, color: '#8c1d2a', cash: 350_000,
+    blurb: 'Cashier and president of the Madison branch of the State Bank of Indiana, which kept its specie when every bank in the West suspended. Lawyer, pork merchant and the richest man on the Ohio between Cincinnati and Louisville.',
+    aims: {
+      aggression: 0.3, raiding: 0.6, building: 0.3, pooling: 0.8,
+      targets: ['madison-indianapolis', 'jeffersonville', 'terre-haute-richmond', 'indiana-central'],
+      summary: 'A banker before he is a railroad man. Lends to the roads that pay, buys into the roads that will, and means to sell Indiana railroad bonds in Wall Street when nobody else can.',
+    },
+  },
+  {
+    id: 'merrill', name: 'Samuel Merrill', born: 1792, color: '#d08a00', cash: 120_000,
+    leaves: 1848, leavesMonth: 3, heir: 'brough',
+    leavesText: 'Samuel Merrill gives up the presidency of the Madison and Indianapolis to John Brough, an Ohio newspaperman and canal commissioner who means to run it for money rather than for Madison.',
+    takesOver: { railroad: 'madison-indianapolis', from: 'board', year: 1842, month: 2, text: 'The legislature, which cannot pay the interest on its bonds, hands the state\'s railroad to a company of Madison and Indianapolis men. Samuel Merrill, the old state treasurer, is its president. The company will finish the line to the capital, if it can raise the money, and pay the state for the rails it uses.' },
+    blurb: 'Treasurer of the State of Indiana when the capital was moved to Indianapolis, who carted the treasury there in a wagon. A careful, pious man with a great deal of faith in the Madison road.',
+    aims: {
+      aggression: 0.3, raiding: 0.2, building: 0.9, pooling: 0.6,
+      plans: [['madison-indianapolis', 'vernon', 'columbus'], ['madison-indianapolis', 'columbus', 'franklin'], ['madison-indianapolis', 'franklin', 'indianapolis']],
+      summary: 'Means to carry the Madison road to Indianapolis, whatever it costs and however long it takes.',
+    },
+  },
+  {
+    id: 'brough', name: 'John Brough', born: 1811, heirOf: 'merrill', arrives: 1848, color: '#d08a00', cash: 150_000,
+    leaves: 1863, leavesMonth: 10,
+    leavesText: 'John Brough is elected Governor of Ohio over the Copperhead Vallandigham by a hundred thousand votes, and gives up his railroads to run the state.',
+    blurb: 'A fat, shrewd Ohio editor and former state auditor. As president of the Madison road he squeezes it for every dollar of the through traffic, and he is already looking at the Bee Line from Indianapolis to the East.',
+    aims: {
+      aggression: 0.7, raiding: 0.6, building: 0.5, pooling: 0.4,
+      targets: ['bellefontaine', 'jeffersonville', 'indiana-central'],
+      plans: [['bellefontaine', 'indianapolis', 'union-city'], ['bellefontaine', 'union-city', 'bellefontaine']],
+      summary: 'Charges the Madison road\'s monopoly prices while it lasts, and moves to the Bellefontaine line when it does not.',
+    },
+  },
+  {
+    id: 'rose', name: 'Chauncey Rose', born: 1794, arrives: 1847, color: '#21862f', cash: 300_000,
+    arrivesText: 'Chauncey Rose of Terre Haute gets a charter for a railroad from Terre Haute to Richmond, by way of the capital, and puts his own money into it before he asks anyone else for theirs.',
+    blurb: 'A Connecticut Yankee who came to the Wabash with nothing in 1818 and made a fortune in mills, pork and land. Shy, unmarried, close with a dollar and scrupulously honest. His road will be the best-paying in the state.',
+    aims: {
+      aggression: 0.3, raiding: 0.3, building: 0.8, pooling: 0.8,
+      targets: ['evansville-illinois'],
+      plans: [['terre-haute-richmond', 'terre-haute', 'mattoon']],
+      summary: 'Builds one good road cheaply, runs it honestly and pays ten per cent. Has no use for speculators.',
+    },
+  },
+  {
+    id: 'brooks', name: 'James Brooks', born: 1810, arrives: 1847, color: '#7a3db0', cash: 150_000,
+    arrivesText: 'James Brooks of New Albany is elected president of the New Albany and Salem, a road chartered to run thirty-five miles into the knobs and meant to run three hundred, to Lake Michigan.',
+    leaves: 1859, leavesMonth: 6,
+    leavesText: 'James Brooks gives up the New Albany road, three hundred miles long and bankrupt, to its bondholders.',
+    blurb: 'A New Albany merchant who believes a road from the Ohio to the lake will make his town greater than Louisville. It will cost more than the town is worth.',
+    aims: {
+      aggression: 0.5, raiding: 0.2, building: 1, pooling: 0.3,
+      summary: 'Builds the New Albany road north a county at a time, borrowing for each one before the last is paid for.',
+    },
+  },
+  {
+    id: 'smith', name: 'Oliver H. Smith', born: 1794, arrives: 1848, color: '#0b8f8a', cash: 120_000,
+    arrivesText: 'Oliver H. Smith, lately senator for Indiana, takes the chair of the Indianapolis and Bellefontaine, and sets out to sell its stock to the farmers along the line, a few shares at a time.',
+    leaves: 1859, leavesMonth: 3,
+    leavesText: 'Oliver H. Smith, ruined by the hard times, gives up his railroad interests and goes back to the law.',
+    blurb: 'A Whig senator, a famous stump speaker and the author of half the railroad charters in the state. He has more faith than money.',
+    aims: {
+      aggression: 0.3, raiding: 0.1, building: 0.8, pooling: 0.7,
+      summary: 'Sells railroad stock to every farmer between Indianapolis and the Ohio line, and builds as fast as they pay their notes.',
+    },
+  },
+  // The eastern men.
+  {
+    id: 'litchfield', name: 'Elisha C. Litchfield', born: 1785, arrives: 1846, color: '#2f8fd8', cash: 1_200_000,
+    arrivesText: 'Elisha Litchfield and his brothers, New York canal and railroad men, buy the Michigan Southern from the bankrupt State of Michigan for half a million dollars. They mean to run it to Chicago through Indiana.',
+    takesOver: { railroad: 'michigan-southern', from: 'board', year: 1846, month: 12, text: 'The State of Michigan sells its Southern railroad to the Litchfields of New York. The road passes from the state\'s commissioners to its new owners on the last day of the year.' },
+    leaves: 1858, leavesMonth: 4,
+    leavesText: 'The Litchfields are put out of the Michigan Southern by its bondholders after the panic. A committee of New York creditors runs the road.',
+    blurb: 'The eldest of the Litchfield brothers of Cazenovia, New York, who built canals and the Michigan Southern\'s money out of Wall Street. Hard, quick men.',
+    aims: {
+      aggression: 0.8, raiding: 0.5, building: 0.9, pooling: 0.3,
+      targets: ['erie-kalamazoo'],
+      plans: [['michigan-southern', 'adrian', 'hillsdale'], ['michigan-southern', 'hillsdale', 'elkhart'], ['michigan-southern', 'elkhart', 'south-bend'], ['michigan-southern', 'south-bend', 'laporte'], ['michigan-southern', 'laporte', 'chicago']],
+      summary: 'Races the Michigan Central to Chicago, through northern Indiana if Indiana will give a charter and through anything else if it will not.',
+    },
+  },
+  {
+    id: 'forbes', name: 'John Murray Forbes', born: 1813, arrives: 1846, color: '#1d7a5a', cash: 2_000_000,
+    arrivesText: 'John Murray Forbes and his Boston friends buy the Michigan Central from the State of Michigan for two millions, with Erastus Corning of Albany beside them, and set out to carry it to Chicago.',
+    blurb: 'A Boston China trader who has decided the money of the future is in western railroads. Careful, patient, and rich.',
+    aims: {
+      aggression: 0.3, raiding: 0.3, building: 0.7, pooling: 0.9,
+      targets: ['new-albany-salem'],
+      plans: [['michigan-central', 'kalamazoo', 'niles'], ['michigan-central', 'niles', 'michigan-city'], ['michigan-central', 'michigan-city', 'chicago']],
+      summary: 'Wants the Michigan Central in Chicago before the Michigan Southern, and will buy an Indiana charter to get there.',
+    },
+  },
+  {
+    id: 'thomson', name: 'J. Edgar Thomson', born: 1808, arrives: 1852, color: '#245c22', cash: 3_000_000,
+    arrivesText: 'J. Edgar Thomson of the Pennsylvania Railroad, whose rails have just reached Pittsburgh across the Alleghenies, comes west to find the roads that will carry his traffic on to Chicago and St. Louis.',
+    blurb: 'Chief engineer and now president of the Pennsylvania. A silent, methodical man who means his company to own its way to every city of the West.',
+    aims: {
+      aggression: 0.4, raiding: 0.9, building: 0.4, pooling: 0.6,
+      targets: ['fort-wayne-chicago', 'ohio-indiana', 'columbus-piqua', 'cincinnati-chicago', 'indiana-central', 'jeffersonville', 'madison-indianapolis'],
+      summary: 'Buys into every road between Pittsburgh and Chicago, and leases them when they fail.',
+    },
+  },
+  {
+    id: 'garrett', name: 'John W. Garrett', born: 1820, arrives: 1858, color: '#b45309', cash: 1_500_000,
+    arrivesText: 'John W. Garrett, the new president of the Baltimore and Ohio, comes looking for a western outlet. The six-foot Ohio and Mississippi, bankrupt and for sale, would carry his trains from Cincinnati to St. Louis.',
+    blurb: 'A Baltimore commission merchant\'s son who runs the B. & O. as if it were his own. Southern in his sympathies and a Union man when it counts.',
+    aims: {
+      aggression: 0.6, raiding: 0.7, building: 0.3, pooling: 0.4,
+      targets: ['ohio-mississippi', 'cincinnati-hamilton-dayton'],
+      summary: 'Wants the Ohio and Mississippi as the B. & O.\'s road to St. Louis, and will fight the Pennsylvania for every other road in southern Indiana.',
+    },
+  },
+  {
+    id: 'vanderbilt', name: 'Cornelius Vanderbilt', born: 1794, arrives: 1867, color: '#1747a6', cash: 6_000_000,
+    arrivesText: 'Commodore Vanderbilt, master of the New York Central, turns his eyes west of Buffalo. The lake shore roads to Chicago, through Toledo and northern Indiana, are the Central\'s by right, he says.',
+    blurb: 'The steamboat king who became the railroad king at seventy. He pays cash, holds on, and does not forgive.',
+    aims: {
+      aggression: 0.8, raiding: 1, building: 0.1, pooling: 0.5,
+      targets: ['michigan-southern', 'erie-kalamazoo', 'michigan-central'],
+      summary: 'Buys the roads from Toledo to Chicago and makes them the western end of the New York Central.',
+    },
+  },
+];
+
+const lines1840: Railroad[] = [
+  {
+    id: 'madison-indianapolis', name: 'Madison and Indianapolis Railroad', short: 'Madison & Indianapolis', gauge: 'standard', chartered: 1836,
+    control: 'The State Board of Internal Improvements, which has run out of money', stock: 0.4 * M, bonds: 0, insiders: 0.05, condition: 0.55, costFactor: 1.35, localFactor: 1.2,
+    segments: [{ from: 'madison', to: 'vernon', miles: 23}],
+    blurb: 'The state\'s railroad, the one work of the Mammoth Internal Improvement Act that will ever carry a train. Twenty-three miles of strap iron on stringers from the top of the Madison hill to Vernon, and a cut and incline down the bluff to the river at a grade of one in seventeen, where the cars go down on a rope and come up behind horses.',
+  },
+  {
+    id: 'lawrenceburg-indianapolis', name: 'Lawrenceburg and Indianapolis Railroad', short: 'Lawrenceburg & Indianapolis', gauge: 'standard', chartered: 1832,
+    control: 'A Lawrenceburg board of distillers and merchants', stock: 0.25 * M, bonds: 0, insiders: 0.2, condition: 0.7,
+    segments: [],
+    blurb: 'Chartered in 1832, the first railroad charter in Indiana, and graded in places. Not a rail is laid. Its stock is worth what the next man thinks it is.',
+  },
+  {
+    id: 'erie-kalamazoo', name: 'Erie and Kalamazoo Railroad', short: 'Erie & Kalamazoo', gauge: 'standard', chartered: 1833,
+    control: 'A Toledo and Adrian board, with the Erie and Kalamazoo Bank behind it', stock: 0.35 * M, bonds: 0.05 * M, insiders: 0.2, condition: 0.45, costFactor: 1.15,
+    segments: [{ from: 'toledo', to: 'adrian', miles: 33 }],
+    blurb: 'The first railroad west of the Alleghenies, from the Maumee to Adrian. Its horse cars gave way to a locomotive, the Adrian, in 1837; the strap iron curls up through the floors of the cars, and the passengers call them snakeheads.',
+  },
+  {
+    id: 'michigan-southern', name: 'Michigan Southern Railroad', short: 'Michigan Southern', gauge: 'standard', chartered: 1837,
+    control: 'The State of Michigan, whose bonds are in default', stock: 0.9 * M, bonds: 0, insiders: 0.05, condition: 0.55,
+    segments: [{ from: 'monroe', to: 'adrian', miles: 36 }],
+    blurb: 'Built by the State of Michigan from Monroe to Adrian under its own improvement act, and stopped there when the money ran out. Its great rival, the state\'s Central road, is building west from Detroit.',
+  },
+];
+
+export const indiana1840: RailScenario = {
+  id: 'indiana-1840',
+  name: 'Railroad Fever',
+  region: 'Indiana',
+  startYear: 1840,
+  endYear: 1869,
+  startingCash: 100_000,
+  buildCost: 0.5,
+  opening: 'The state is bankrupt, the canals are half dug, and the only railroad in Indiana runs twenty-three miles out of Madison.',
+  cities,
+  railroads: lines1840,
+  barons,
+  sourceNote: 'Routes follow the roads as they were chartered and built between 1840 and 1869. Capital, in dollars, is approximate, chosen to show each company\'s size against the others.',
+};

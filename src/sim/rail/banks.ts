@@ -31,6 +31,7 @@ export interface Bank {
 
 const ym = (year: number, month: number) => year * 12 + month;
 const MANIA = 'railway-mania-1844';
+const INDIANA = 'indiana-1840';
 const NYC = 'ny-central-1853';
 
 export const BANKS: Bank[] = [
@@ -97,6 +98,49 @@ export const BANKS: Bank[] = [
     blurb: 'A joint-stock bank in the thick of the Liverpool share market. It lends freely to lines under construction, and has lent a great deal.',
     rate: -0.005, cover: 0.8, commission: 0.03, term: 10, sinking: 0, construction: -0.005,
     until: ym(1847, 9),
+  },
+  // Indiana and the West, 1840 to 1869. After the state's default no one in Europe will lend to a Hoosier, and the money is dear.
+  {
+    scenario: INDIANA, id: 'state-bank-indiana', name: 'State Bank of Indiana', city: 'Indianapolis',
+    blurb: 'Hugh McCulloch\'s sound state bank, with branches in every town of size. It lends on a road that is earning, for a few years at a time, and on nothing else.',
+    rate: 0, cover: 1.2, commission: 0.01, term: 5, sinking: 0.04, construction: false,
+    until: ym(1857, 1),
+  },
+  {
+    scenario: INDIANA, id: 'bank-of-indiana', name: 'Bank of the State of Indiana', city: 'Indianapolis',
+    blurb: 'The old State Bank\'s successor under the free-banking constitution, still Mr. McCulloch\'s, and still careful.',
+    rate: 0, cover: 1.15, commission: 0.012, term: 6, sinking: 0.03, construction: false,
+    from: ym(1857, 1),
+  },
+  {
+    scenario: INDIANA, id: 'ohio-life', name: 'Ohio Life Insurance & Trust Co.', city: 'Cincinnati',
+    blurb: 'The great Western money house, with an office in Wall Street. It buys the bonds of any road it can see from Cincinnati, finished or not.',
+    rate: 0.01, cover: 0.85, commission: 0.025, term: 15, sinking: 0, construction: 0,
+    until: ym(1857, 7),
+  },
+  {
+    scenario: INDIANA, id: 'in-winslow', name: 'Winslow, Lanier & Co.', city: 'New York',
+    blurb: 'Mr. Lanier of Madison\'s house in Wall Street, which sells Western railroad bonds to Eastern and German buyers who have never seen the West.',
+    rate: 0.01, cover: 0.75, commission: 0.03, term: 20, sinking: 0.01, construction: 0.01,
+    from: ym(1849, 1),
+  },
+  {
+    scenario: INDIANA, id: 'in-corning', name: 'Erastus Corning & Co.', city: 'Albany',
+    blurb: 'The iron merchant of the New York Central, who takes his pay for rails in a road\'s bonds and sells them on.',
+    rate: 0.015, cover: 0.9, commission: 0.035, term: 15, sinking: 0, construction: 0.01,
+    from: ym(1846, 1),
+  },
+  {
+    scenario: INDIANA, id: 'in-drexel', name: 'Drexel & Co.', city: 'Philadelphia',
+    blurb: 'Old Philadelphia money, which buys only the bonds of the Pennsylvania\'s friends and the soundest Western roads.',
+    rate: 0, cover: 1.35, commission: 0.02, term: 20, sinking: 0.01, construction: false,
+    from: ym(1852, 1),
+  },
+  {
+    scenario: INDIANA, id: 'in-brown', name: 'Brown Brothers & Co.', city: 'New York and London',
+    blurb: 'Sells sterling bonds in London, once London will touch an American railroad again. Only for the strongest.',
+    rate: -0.005, cover: 1.5, commission: 0.03, term: 30, sinking: 0, construction: false,
+    from: ym(1853, 1),
   },
   // Wall Street and State Street, in the years of the Central. Money is easy in 1853 and very dear after the panic of 1857.
   {

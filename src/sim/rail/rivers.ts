@@ -1,8 +1,9 @@
 // The rivers new track has to bridge. Boats on them also compete for the
 // traffic of the river towns (see City.water). Points are [longitude, latitude].
 
-import { isMania, onEra, refill } from './era';
+import { isIndiana, isMania, isPacific, onEra, refill } from './era';
 import { BRITISH_RIVERS } from './riversBritain';
+import { WESTERN_RIVERS } from './riversWest';
 
 type Pt = [number, number];
 
@@ -35,7 +36,25 @@ export const RIVERS: River[] = [
 ];
 
 const AMERICAN_RIVERS = [...RIVERS];
-onEra((id) => refill(RIVERS, isMania(id) ? BRITISH_RIVERS : AMERICAN_RIVERS));
+
+// The Indiana rivers, which matter only on the close map of Railroad Fever, and cost what a wooden Howe truss of the 1840s cost.
+const INDIANA_RIVERS: River[] = [
+  ...AMERICAN_RIVERS,
+  {
+    name: 'Wabash River',
+    bridge: 100_000,
+    points: [
+      [-84.78, 40.42], [-85.17, 40.74], [-85.5, 40.88], [-85.82, 40.8], [-86.07, 40.75], [-86.36, 40.75], [-86.68, 40.59], [-86.88, 40.42],
+      [-87.2, 40.25], [-87.4, 40.1], [-87.41, 39.47], [-87.5, 39.1], [-87.53, 38.68], [-87.76, 38.4], [-87.95, 38.0], [-88.05, 37.8],
+    ],
+  },
+  {
+    name: 'White River',
+    bridge: 50_000,
+    points: [[-85.0, 40.15], [-85.39, 40.19], [-85.68, 40.1], [-86.01, 40.05], [-86.16, 39.77], [-86.43, 39.43], [-86.76, 39.29], [-87.0, 39.0], [-87.17, 38.7], [-87.55, 38.5], [-87.73, 38.42]],
+  },
+];
+onEra((id) => refill(RIVERS, isMania(id) ? BRITISH_RIVERS : isPacific(id) ? WESTERN_RIVERS : isIndiana(id) ? INDIANA_RIVERS : AMERICAN_RIVERS));
 
 const cross = (o: Pt, a: Pt, b: Pt) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 

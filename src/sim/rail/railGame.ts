@@ -1,4 +1,5 @@
 import { newsEdgeMonth } from './newsEdge';
+import { bogusProblem, joinPool, joinProblem, speculatorsMonth, tradeBogus, type BogusCompany, type Speculator } from './speculators';
 import { callCorner, cornerProblem, endScheme, schemeProblem, schemesMonth, startScheme, type Scheme, type SchemeKind, type SchemeMarket } from './schemes';
 import { agentProblem, agentsMonth, hireAgent, type AgentKind, type Agents } from './agents';
 import { officersMonth } from './officers';
@@ -47,6 +48,10 @@ import {
 import { BOND_INTEREST, operateMonth, roadDelay, segmentLoad, type CarriedFlow, type MonthResult, type RevenueSource } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
+import { indiana1840 } from './scenarios/indiana1840';
+import { indianaMonth, type IndianaState } from './indiana';
+import { pacificRace1864 } from './scenarios/pacificRace1864';
+import { raceMonth, type RaceState } from './race';
 import { nyCentral1853 } from './scenarios/nyCentral1853';
 import { consolidationsMonth, setStayOut } from './consolidation';
 import { campaign, CAMPAIGN_TIERS, campaignProblem, electionsMonth, type Officeholders } from './elections';
@@ -72,7 +77,7 @@ import { cancelOrder, lapseOrders, orderProblem, placeOrder, runOrders, trimSell
 import { assetProblem, exchangeMonth, exchangeWeek, exchangeWorth, RAIL_WEEK_PULL, tradeAsset, type Exchange } from './exchange';
 import { cur, setCurrency } from './money';
 import { growCities, initGrowth, trafficGrowth, type CityGrowthState } from './growth';
-import { eraOf, isMania, setEra } from './era';
+import { eraOf, isMania, marketOf, setEra } from './era';
 import {
   appealFactor, asBudget, behind, budgetCost, capacityFactor, dilapidation, engineRange, EQUIPMENT_PARTS, FACILITIES_PARTS, fuelFactor, newTech, newThisYear, PART_LABEL,
   railFrontier, railRating, startingTech, stepPart, TECH_PARTS, type Budget, type Tech,
@@ -107,7 +112,7 @@ const HISTORY = 36;
 export const YEARLY_RATE_DRIFT = 0.97;
 export const YEARLY_COST_DRIFT = 0.978;
 
-const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844, [nyCentral1853.id]: nyCentral1853 };
+const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844, [nyCentral1853.id]: nyCentral1853, [pacificRace1864.id]: pacificRace1864, [indiana1840.id]: indiana1840 };
 
 export function getRailScenario(id: string): RailScenario {
   const s = SCENARIOS[id];
@@ -492,6 +497,8 @@ export function stampDays(news: RailNews[], year: number, month: number, seed: n
 
 export interface RailGameState {
   scenarioId: string;
+  /** The scenario's race, where it has one: who has won it, and the bonds paid by the mile. */
+  race?: RaceState;
   seed: number;
   /** Months you have held each kind of post yourself. */
   experience?: Partial<Record<Post, number>>;
@@ -609,6 +616,13 @@ export interface RailGameState {
   nextScheme?: number;
   /** When you last called a corner in each thing, market:asset to the month's number. */
   corners?: Record<string, number>;
+  /** The plungers: speculators who trade on the Exchange and never run a road. */
+  speculators?: Speculator[];
+  nextSpeculator?: number;
+  /** Plungers who have failed or left, so the same man does not come back. */
+  specGone?: string[];
+  /** Companies floated on nothing, until they are found out. */
+  bogus?: BogusCompany[];
   nextLoanRequest?: number;
   /** Household bills you have not the cash for, waiting on your choice of what to sell. */
   shortfall?: Shortfall;
@@ -656,6 +670,8 @@ export interface RailGameState {
   personalLoan?: number;
   /** Historical events already fired. */
   events: string[];
+  /** Railroad fever in Indiana: the schemes got up, and the history already done. */
+  indiana?: IndianaState;
   /** Roads you run that you are keeping out of a consolidation to come, by its id. */
   stayOut?: Record<string, string[]>;
 }
@@ -683,6 +699,8 @@ export type RailAction =
   | { type: 'startScheme'; kind: SchemeKind; market: SchemeMarket; asset: string; stake?: number }
   | { type: 'endScheme'; id: number }
   | { type: 'callCorner'; market: SchemeMarket; asset: string }
+  | { type: 'joinSpecPool'; spec: number; stake: number }
+  | { type: 'tradeBogus'; id: number; shares: number; side: 'buy' | 'sell' }
   | { type: 'shortRail'; railroad: string; shares: number }
   | { type: 'coverRail'; railroad: string; shares: number }
   | { type: 'lend'; request: number; amount: number }
@@ -883,7 +901,7 @@ export function bondTerms(state: RailGameState, railroad: string, amount: number
 /** What each banking house would offer for this issue; null where a house won't take it. */
 export function bankOffers(state: RailGameState, railroad: string, amount: number): { bank: (typeof BANKS)[number]; offer: BankOffer | null }[] {
   const inputs = bondInputs(state, railroad, amount);
-  return BANKS.filter((bank) => (bank.scenario ?? 'trunk-lines-1865') === state.scenarioId).map((bank) => ({ bank, offer: inputs ? bankOffer(bank, inputs, state.year, state.month) : null }));
+  return BANKS.filter((bank) => (bank.scenario ?? 'trunk-lines-1865') === marketOf(state.scenarioId)).map((bank) => ({ bank, offer: inputs ? bankOffer(bank, inputs, state.year, state.month) : null }));
 }
 
 function bondInputs(state: RailGameState, railroad: string, amount: number): Parameters<typeof bondOffer>[0] | null {
@@ -1639,6 +1657,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
     trend: null,
     creditCrunch: 0,
     events: [],
+    ...(scenario.charters ? { charters: structuredClone(scenario.charters) } : {}),
   };
   scenario.railroads.forEach((rr, i) => {
     const shares = Math.round(rr.stock / PAR);
@@ -2463,6 +2482,18 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       callCorner(next, action.market, action.asset, next.news);
       return next;
     }
+    case 'joinSpecPool': {
+      if (joinProblem(state, action.spec, action.stake)) return state;
+      const next = structuredClone(state);
+      joinPool(next, action.spec, action.stake, next.news);
+      return next;
+    }
+    case 'tradeBogus': {
+      if (bogusProblem(state, action.id, action.shares, action.side)) return state;
+      const next = structuredClone(state);
+      tradeBogus(next, action.id, action.shares, action.side, next.news);
+      return next;
+    }
     case 'hireAgent': {
       if (action.id ? agentProblem(state, action.kind, action.id) : !state.agents?.[action.kind]) return state;
       const next = structuredClone(state);
@@ -2556,6 +2587,7 @@ function endTurn(state: RailGameState): RailGameState {
     scripHalf(next, news);
   }
   checkSolvency(next, news);
+  indianaMonth(next, news);
   const scenario0 = worldOf(next).scenario;
   const baronBuys = (id: string, shares: number) => {
     const c = next.companies[id]!;
@@ -2565,6 +2597,7 @@ function endTurn(state: RailGameState): RailGameState {
   };
   rivalsMonth(next, rng, news, baronBuys);
   promotersMonth(next, scenario0, news);
+  raceMonth(next, news);
   rivalTricks(next, rng, news);
   defendLines(next, scenario0, news, baronBuys);
   movePrices(next, rng);
@@ -2572,6 +2605,7 @@ function endTurn(state: RailGameState): RailGameState {
   exchangeMonth(next, news);
   streetMonth(next, news);
   schemesMonth(next, news);
+  speculatorsMonth(next, news);
   railShortMonth(next, news);
   {
     // Lending draws from a stream of its own, so the rest of the month runs as it would without it.

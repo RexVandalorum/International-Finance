@@ -41,3 +41,13 @@ export function refill<T extends object>(target: T, source: T): void {
 
 export const MANIA = 'railway-mania-1844';
 export const isMania = (scenarioId: string) => scenarioId === MANIA;
+
+export const INDIANA = 'indiana-1840';
+export const isIndiana = (scenarioId: string) => scenarioId === INDIANA;
+/** The race for the Pacific: the West, 1864 to 1880. An American scenario, on a map of its own. */
+export const PACIFIC = 'pacific-race-1864';
+export const isPacific = (scenarioId: string) => scenarioId === PACIFIC;
+
+/** The market a scenario's game deals in: the American scenarios share Wall Street, its houses and its quotations. */
+/** The scenario whose exchange, banks and brokers a game trades with: the race to the Pacific shares the trunk line market, and every other scenario keeps its own. */
+export const marketOf = (scenarioId: string) => (isPacific(scenarioId) ? 'trunk-lines-1865' : scenarioId);

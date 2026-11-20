@@ -3,6 +3,7 @@ import { publicShares } from './control';
 import { defaulted, exchangeOf, instrument, listed, type Instrument } from './exchange';
 import { cur } from './money';
 import { closelyHeld, FLOAT_SHARE, MARKET_IMPACT, recordDeal, worldOf, type RailGameState, type RailNews } from './railGame';
+import { specShorts, squeezedByYou } from './speculators';
 import { roll } from './street';
 
 // Your own work on the Street. A bull pool: you and the boys put up money,
@@ -97,7 +98,7 @@ export function targetOf(state: RailGameState, market: SchemeMarket, asset: stri
   return { name: i.short, price, onePct: i.depth * i.lot * price, float: i.depth * 10, unit: 'lots', size: i.lot };
 }
 
-function setPrice(state: RailGameState, market: SchemeMarket, asset: string, p: number): void {
+export function setPrice(state: RailGameState, market: SchemeMarket, asset: string, p: number): void {
   if (market === 'rail') {
     const c = state.companies[asset]!;
     c.price = Math.max(2, Math.round(p * 8) / 8);
@@ -275,7 +276,7 @@ export function shortInterest(state: RailGameState, market: SchemeMarket, asset:
   const t = targetOf(state, market, asset);
   if (!t) return 0;
   const baronRaid = market === 'exchange' && exchangeOf(state).op?.id === asset && exchangeOf(state).op?.kind === 'raid';
-  return Math.floor(t.float * (0.04 + 0.08 * roll({ seed: state.seed, year: state.year, month: 1 }, `shorts-${asset}`) + (baronRaid ? 0.1 : 0)));
+  return Math.floor(t.float * (0.04 + 0.08 * roll({ seed: state.seed, year: state.year, month: 1 }, `shorts-${asset}`) + (baronRaid ? 0.1 : 0))) + specShorts(state, market, asset);
 }
 
 /** The odds a corner holds, as it stands. */
@@ -328,6 +329,7 @@ export function callCorner(state: RailGameState, market: SchemeMarket, asset: st
     }
     recordDeal(state, { side: 'sell', id: asset, qty: units, amount, exchange: true });
   }
+  squeezedByYou(state, market, asset, at, news);
   setPrice(state, market, asset, t.price * (1 + squeeze / 2));
   state.notoriety = Math.min(100, state.notoriety + CORNER_NOTORIETY.made);
   news.push({ kind: 'market', text: `You have ${t.name} cornered. The shorts must buy ${units.toLocaleString('en-US')} ${t.unit} from you at ${cur()}${at.toFixed(2)}, ${Math.round(squeeze * 100)}% over the market: ${money(amount)}. The Street will not forget it.` });

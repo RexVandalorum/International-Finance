@@ -1723,3 +1723,12 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .agent-tips li + li { margin-top: 4px; }
 .trade-total .step-arrow { width: 18px; border: none; background: none; color: var(--ink); font-size: 1.05rem; line-height: 1; padding: 0 3px; cursor: pointer; }
 .trade-total .step-arrow:disabled { opacity: 0.3; cursor: default; }
+
+/* The plungers */
+.plunger-list { display: grid; gap: 10px; }
+.plunger { display: grid; gap: 3px; padding-bottom: 8px; border-bottom: 1px dotted var(--rule); }
+.plunger:last-child { border-bottom: none; }
+.plunger p { margin: 0; }
+.plunger-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.plunger-head .tag { font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
+.plunger-head .tag.crooked { color: var(--red, #9b2c1f); }

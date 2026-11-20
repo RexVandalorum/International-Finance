@@ -6,6 +6,7 @@ import { ITEMS, type ItemId } from './personal';
 import { railNetWorth, worldOf, type RailGameState, type RailNews } from './railGame';
 import { baronActive } from './rivals';
 import { cur } from './money';
+import { raceSummary } from './race';
 
 // When the scenario's last month is out, the papers sum up your career and
 // set it against the other barons'. You may play on if you like.
@@ -111,6 +112,8 @@ export function exploits(state: RailGameState): { label: string; value: string }
   ].filter(Boolean);
   out.push({ label: 'With the law', value: troubles.length ? troubles.join('; ') : 'Never troubled' });
   if (laws.length) out.push({ label: 'Acts of Congress', value: laws.map((id) => BILLS[id].title.toLowerCase()).join('; ') });
+  const race = raceSummary(state);
+  if (race) out.push(race);
   return out;
 }
 
