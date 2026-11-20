@@ -832,7 +832,7 @@ fieldset.sandbox .desk-row { margin-top: 6px; }
 .suit { display: block; }
 
 /* The share list's views: the buttons that pick one, and the editor that makes one. */
-.view-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.view-bar { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .view-bar .label { margin-right: 2px; }
 .view-bar .chip { min-height: 26px; font-size: 0.82rem; }
 .view-bar .expand-view { width: auto; margin: 0 0 0 auto; padding: 3px 12px; font-size: 0.82rem; }

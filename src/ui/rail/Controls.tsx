@@ -23,29 +23,22 @@ export interface ViewChoice {
   key?: string;
 }
 
-/** One menu for a table's views: pick one, make a new one, or change the one you are on. */
+/** A table's views as a row of buttons: pick one, make a new one, or change the one you are on. */
 export function ViewMenu({ views, current, pick, onNew, onEdit, editing }: {
   views: ViewChoice[]; current: string; pick: (id: string) => void;
   onNew?: () => void; onEdit?: () => void; editing?: boolean;
 }) {
-  const box = useRef<HTMLDetailsElement>(null);
-  const shut = () => {
-    if (box.current) box.current.open = false;
-  };
-  const now = views.find((v) => v.id === current) ?? views[0]!;
   return (
-    <details ref={box} className="view-menu">
-      <summary data-tip="Views: the columns shown" aria-label={`View: ${now.name}`}><Icon name="legend" size={14} /> {now.name} <span aria-hidden="true">▾</span></summary>
-      <div className="view-pop" role="menu">
-        {views.map((v) => (
-          <button key={v.id} type="button" role="menuitemradio" aria-checked={v.id === current} className={v.id === current ? 'active' : ''} onClick={() => { pick(v.id); shut(); }}>
-            {v.name}{v.key && <kbd>{v.key}</kbd>}
-          </button>
-        ))}
-        {onEdit && <button type="button" role="menuitem" className="view-act" onClick={() => { onEdit(); shut(); }}>{editing ? 'Done editing' : 'Edit this view…'}</button>}
-        {onNew && <button type="button" role="menuitem" className="view-act" onClick={() => { onNew(); shut(); }}>+ New view</button>}
-      </div>
-    </details>
+    <span className="view-bar" role="group" aria-label="Views of the list">
+      <span className="label" data-tip="Views: the columns shown">View</span>
+      {views.map((v) => (
+        <button key={v.id} type="button" className={v.id === current ? 'chip active' : 'chip'} aria-pressed={v.id === current} onClick={() => pick(v.id)}>
+          {v.name}{v.key && <kbd>{v.key}</kbd>}
+        </button>
+      ))}
+      {onNew && <button type="button" className="link small" data-tip="Make a view of your own: choose its columns" onClick={onNew}>+ New view</button>}
+      {onEdit && <button type="button" className="link small" aria-expanded={!!editing} onClick={onEdit}>{editing ? 'Done' : 'Edit this view'}</button>}
+    </span>
   );
 }
 
