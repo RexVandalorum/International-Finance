@@ -2,7 +2,9 @@ import { loansOutIncome } from './lending';
 import { PLAYER } from './control';
 import { callRate, holdingsValue } from './margin';
 import { loanRate } from './loans';
-import { assetIncome, exchangeOf, exchangeWorth, instrument } from './exchange';
+import { assetIncome, defaulted, exchangeOf, exchangeWorth, instrument } from './exchange';
+import { SHORT_FEE } from './street';
+import { cur } from './money';
 import { routeMiles } from './network';
 import { householdLines, possessionsValue, upkeep } from './personal';
 import { agentName, agentSalary, DETECTIVES, PRESS_MEN } from './agents';
@@ -177,11 +179,28 @@ export function buildReport(state: RailGameState, months: number): Report {
     }),
   ].sort((a, b) => b.value - a.value);
   const shareDividends = Object.entries(state.holdings).reduce((s, [id, k]) => s + k * (state.companies[id]?.dividend ?? 0), 0);
+  // What your shorts cost: the loan of the paper, and the income it pays, which you owe its lender.
+  let shortFees = 0;
+  let shortOwed = 0;
+  for (const [id, p] of Object.entries(x.short ?? {})) {
+    const i = instrument(id);
+    if (!i) continue;
+    shortFees += p.lots * i.lot * (x.prices[id] ?? i.base) * SHORT_FEE;
+    if (i.income && !defaulted(state, i)) shortOwed += p.lots * i.lot * i.income;
+  }
+  for (const [id, p] of Object.entries(state.railShorts ?? {})) {
+    const c = state.companies[id];
+    if (!c) continue;
+    shortFees += p.shares * c.price * SHORT_FEE;
+    shortOwed += p.shares * (c.dividend ?? 0);
+  }
   const yearly: Report['yearly'] = [
     { label: 'Dividends on railroad shares', amount: shareDividends },
     { label: 'Coupons and dividends on the Exchange', amount: assetIncome(state) },
     ...(loansOutIncome(state) > 0 ? [{ label: 'Interest on money you have lent', amount: loansOutIncome(state) }] : []),
-    ...(upkeep(state) > 0 ? [{ label: 'The household', amount: -upkeep(state) * 12 }] : []),
+    ...(upkeep(state) > 0 ? [{ label: `The household, ${cur()}${Math.round(upkeep(state)).toLocaleString('en-US')} a month`, amount: -upkeep(state) * 12 }] : []),
+    ...(shortFees > 0 ? [{ label: 'The loan of what you have sold short', amount: -shortFees }] : []),
+    ...(shortOwed > 0 ? [{ label: 'Dividends and coupons owed on your shorts', amount: -shortOwed }] : []),
     ...((state.marginLoan ?? 0) > 0 ? [{ label: 'Interest to your broker', amount: -(state.marginLoan ?? 0) * callRate(state) }] : []),
     ...((state.personalLoan ?? 0) > 0 ? [{ label: 'Interest to your banker', amount: -(state.personalLoan ?? 0) * loanRate(state) }] : []),
   ];
