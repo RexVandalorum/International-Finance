@@ -81,6 +81,8 @@ interface Props {
   onSelect: (s: Selection) => void;
   /** The list asks to cover the whole screen, and perhaps to stop the clock while it does. */
   onCover?: (cover: boolean, pause: boolean) => void;
+  /** The list is showing its second set of columns, and wants a wide drawer to show them in. */
+  onWide?: (wide: boolean) => void;
   /** A road to open out in the list, sent from its window; `at` changes with each ask. */
   expand?: { id: string; at: number } | null;
   /** One list of every road, A to Z or by a column, with no grouping by owner: the stock list in Markets. */
@@ -92,7 +94,7 @@ interface Props {
 }
 
 /** Every railroad's shares and working results: sortable, with a summary under each row. */
-export function ShareList({ network, game, act, selection, onSelect, onCover, expand, flat = false, mineOnly = false, noFold = false }: Props) {
+export function ShareList({ network, game, act, selection, onSelect, onCover, onWide, expand, flat = false, mineOnly = false, noFold = false }: Props) {
   const keepOpen = mineOnly || noFold;
   const shareViews = useShareViews();
   const hotkeys = useHotkeys();
@@ -114,8 +116,15 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, ex
     onCover?.(covering, covering && view.pause);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [covering, view.pause]);
+  useEffect(() => {
+    onWide?.(wide);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wide]);
   // Leaving the drawer gives the screen back.
-  useEffect(() => () => onCover?.(false, false), []);
+  useEffect(() => () => {
+    onCover?.(false, false);
+    onWide?.(false);
+  }, []);
   const pickView = (id: string) => {
     shareViews.pick(id);
     setEditing(false);

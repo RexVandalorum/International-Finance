@@ -1149,7 +1149,7 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .order-grid select, .order-grid input[type=number] { font: inherit; font-size: 0.85rem; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 3px; padding: 2px 5px; }
 .order-grid input[type=number] { width: 6.5em; }
 .order-grid .seg { display: inline-flex; gap: 4px; }
-.order-go { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.order-go { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-start; }
 .order-go button { width: auto; margin: 0; white-space: nowrap; }
 .broker-houses { display: grid; gap: 6px; margin: 8px 0; }
 .broker-houses > li { border: 1px solid var(--rule); border-radius: 3px; padding: 6px 8px; }
@@ -1741,3 +1741,8 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .borrower-report p { margin: 4px 0 0; }
 .lending-notes .borrower-report-row td { padding: 0; }
 .borrower-report .report-table th { text-transform: none; letter-spacing: 0; font-variant: normal; font-weight: normal; }
+
+/* Markets widened for an expanded stock list: wide, but it scrolls as Markets always does. */
+.wide-drawer.markets-wide .drawer { display: grid; overflow-y: auto; }
+/* The order form under a row stays in view, however wide the table runs. */
+.order-form { position: sticky; left: 0; box-sizing: border-box; width: min(100%, 370px); white-space: normal; }

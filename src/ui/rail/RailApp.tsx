@@ -390,6 +390,8 @@ export function RailApp() {
   };
   // The share list may cover the whole screen, and stop the clock while it does.
   const [cover, setCover] = useState(false);
+  // The stock list in Markets, expanded, widens its drawer as the Railroads drawer is wide.
+  const [wideMarkets, setWideMarkets] = useState(false);
   const stoppedFor = useRef<Speed | null>(null);
   const onCover = (on: boolean, pause: boolean) => {
     setCover(on);
@@ -526,7 +528,7 @@ export function RailApp() {
     construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} pick={pick} setPick={setPick} />,
     politics: () => <PoliticsDrawer network={network} game={game} act={act} onSelect={select} form={lobbyForm} setForm={setLobbyForm} picking={lobbyPicking} onPickMap={() => setLobbyPicking(!lobbyPicking)} />,
     markets: () => (
-      <MarketsDrawer network={network} selection={selection} onSelect={select} game={game} act={act} top={<>
+      <MarketsDrawer network={network} selection={selection} onSelect={select} game={game} act={act} onCover={onCover} onWide={setWideMarkets} top={<>
         <AlertMenu drawer="markets" prefs={alertPrefs} setAlert={setAlert} />
         <MarketConditions game={game} topic={marketTopic} onTopic={(t) => { setMarketTopic(marketTopic === t ? null : t); setMarketWake((w) => w + 1); }} />
       </>} />
@@ -635,7 +637,7 @@ export function RailApp() {
       )}
 
       <div
-        className={`stage${drawer ? ' with-drawer' : ''}${drawer === 'railroads' ? ' wide-drawer' : ''}${cover && drawer === 'railroads' ? ' cover-drawer' : ''}`}
+        className={`stage${drawer ? ' with-drawer' : ''}${drawer === 'railroads' || (drawer === 'markets' && (wideMarkets || cover)) ? ' wide-drawer' : ''}${drawer === 'markets' && (wideMarkets || cover) ? ' markets-wide' : ''}${cover && (drawer === 'railroads' || drawer === 'markets') ? ' cover-drawer' : ''}`}
         style={{ '--drawer-w': `${drawerW}px`, '--wide-w': `${wideW}px` } as CSSProperties}
       >
         <nav className="drawer-rail" aria-label="Drawers">
@@ -810,8 +812,9 @@ type MarketTab = 'portfolio' | 'stocks' | 'companies' | 'bonds' | 'commodities' 
 const MARKET_TAB_KEY = 'international-finance:rail:market-tab';
 
 /** Markets in pages: what you hold, then each kind of market, then your broker. */
-function MarketsDrawer({ network, selection, onSelect, game, act, top }: {
+function MarketsDrawer({ network, selection, onSelect, game, act, top, onCover, onWide }: {
   network: Network; selection: Selection; onSelect: (s: Selection) => void; game: RailGameState; act: (a: RailAction) => void; top: ReactNode;
+  onCover: (cover: boolean, pause: boolean) => void; onWide: (wide: boolean) => void;
 }) {
   const mania = isMania(game.scenarioId);
   const tabs: { id: MarketTab; label: string; icon: IconName; tip: string }[] = [
@@ -856,12 +859,12 @@ function MarketsDrawer({ network, selection, onSelect, game, act, top }: {
       {tab === 'portfolio' && <>
         <SchemesList game={game} act={act} />
         <StandingOrders game={game} act={act} />
-        <ShareList flat mineOnly network={network} game={game} act={act} selection={selection} onSelect={onSelect} />
+        <ShareList flat mineOnly network={network} game={game} act={act} selection={selection} onSelect={onSelect} onCover={onCover} onWide={onWide} />
         {(exchangeWorth(game) > 0 || Object.keys(exchangeOf(game).short ?? {}).length > 0) && <ExchangePanel game={game} act={act} mineOnly title="On the Exchange" />}
         {(game.loansOut?.length ?? 0) > 0 && <LendingDesk game={game} act={act} notesOnly />}
       </>}
       {tab === 'stocks' && <>
-        <ShareList flat noFold network={network} game={game} act={act} selection={selection} onSelect={onSelect} />
+        <ShareList flat noFold network={network} game={game} act={act} selection={selection} onSelect={onSelect} onCover={onCover} onWide={onWide} />
       </>}
       {tab === 'companies' && <ExchangePanel game={game} act={act} groups={['stock']} title="Company Stocks" />}
       {tab === 'bonds' && <>
