@@ -158,7 +158,7 @@ export function shortMonth(state: RailGameState, news: RailNews[]): void {
 }
 
 /** A number from nothing to one, fixed for this game, month and purpose, so the railroads' own dice are not disturbed. */
-function roll(state: RailGameState, salt: string): number {
+export function roll(state: Pick<RailGameState, 'seed' | 'year' | 'month'>, salt: string): number {
   let h = (state.seed ^ ((state.year * 12 + state.month) * 2654435761)) >>> 0;
   for (let k = 0; k < salt.length; k++) h = Math.imul(h ^ salt.charCodeAt(k), 16777619) >>> 0;
   h ^= h >>> 15;
@@ -190,22 +190,30 @@ function wellConnected(state: RailGameState): boolean {
   return !!state.broker && !state.broker.frozen && BROKERS[state.broker.house].good === 'connected';
 }
 
-function startOp(state: RailGameState, x: Exchange, news: RailNews[]): void {
+/** The operation some baron would start this month, if any: who, what, how and for how long. Changes nothing. */
+export function planOp(state: RailGameState, x: Exchange): { baron: string; name: string; i: Instrument; kind: OpKind; left: number; push: number } | null {
   const ops = operators(state);
-  if (ops.length === 0 || roll(state, 'street-start') >= OP_CHANCE) return;
+  if (ops.length === 0 || roll(state, 'street-start') >= OP_CHANCE) return null;
   let pick = roll(state, 'street-who') * ops.reduce((s, o) => s + o.weight, 0);
   const who = ops.find((o) => (pick -= o.weight) < 0) ?? ops[0]!;
   // Drew was the great bear; the rest would as soon corner as raid.
   const kind: OpKind = roll(state, 'street-kind') < (who.id === 'drew' ? 0.8 : 0.45) ? 'raid' : 'corner';
   const field = INSTRUMENTS.filter((i) => (i.kind === 'stock' || i.kind === 'commodity') && listed(state, i) && !defaulted(state, i));
-  if (field.length === 0) return;
+  if (field.length === 0) return null;
   // Half the time he goes where you are exposed: a raid on what you hold, a corner in what you are short of.
   const yours = field.filter((i) => (kind === 'raid' ? (x.held[i.id] ?? 0) > 0 : !!x.short?.[i.id]));
   const pool = yours.length > 0 && roll(state, 'street-you') < 0.5 ? yours : field;
   const i = pool[Math.floor(roll(state, 'street-what') * pool.length)]!;
   const size = roll(state, 'street-size');
-  x.op = { baron: who.id, id: i.id, kind, left: 2 + Math.floor(roll(state, 'street-long') * 3), push: kind === 'raid' ? -(0.05 + 0.04 * size) : 0.06 + 0.05 * size };
-  const by = wellConnected(state) ? ` Your broker hears it is ${who.name}.` : '';
+  return { baron: who.id, name: who.name, i, kind, left: 2 + Math.floor(roll(state, 'street-long') * 3), push: kind === 'raid' ? -(0.05 + 0.04 * size) : 0.06 + 0.05 * size };
+}
+
+function startOp(state: RailGameState, x: Exchange, news: RailNews[]): void {
+  const plan = planOp(state, x);
+  if (!plan) return;
+  const { i, kind } = plan;
+  x.op = { baron: plan.baron, id: i.id, kind, left: plan.left, push: plan.push };
+  const by = wellConnected(state) ? ` Your broker hears it is ${plan.name}.` : '';
   const you = (x.held[i.id] ?? 0) > 0 ? ' You hold it.' : x.short?.[i.id] ? ' You are short of it.' : '';
   news.push({
     kind: 'market',

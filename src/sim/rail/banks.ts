@@ -31,6 +31,7 @@ export interface Bank {
 
 const ym = (year: number, month: number) => year * 12 + month;
 const MANIA = 'railway-mania-1844';
+const NYC = 'ny-central-1853';
 
 export const BANKS: Bank[] = [
   {
@@ -96,6 +97,39 @@ export const BANKS: Bank[] = [
     blurb: 'A joint-stock bank in the thick of the Liverpool share market. It lends freely to lines under construction, and has lent a great deal.',
     rate: -0.005, cover: 0.8, commission: 0.03, term: 10, sinking: 0, construction: -0.005,
     until: ym(1847, 9),
+  },
+  // Wall Street and State Street, in the years of the Central. Money is easy in 1853 and very dear after the panic of 1857.
+  {
+    scenario: NYC, id: 'ny53-brown', name: 'Brown Brothers & Co.', city: 'Wall Street and Liverpool',
+    blurb: 'The cotton bankers, with a Liverpool house that sells American railroad bonds to English investors. Cheap money, for the strongest roads only.',
+    rate: -0.01, cover: 1.45, commission: 0.03, term: 30, sinking: 0, construction: false,
+  },
+  {
+    scenario: NYC, id: 'ny53-peabody', name: 'George Peabody & Co.', city: 'London',
+    blurb: 'An American banker in London, who has persuaded the English to trust American states again. He wants a sinking fund, and his young partner Junius Morgan reads every report.',
+    rate: -0.0075, cover: 1.3, commission: 0.025, term: 20, sinking: 0.01, construction: false,
+  },
+  {
+    scenario: NYC, id: 'ny53-duncan', name: 'Duncan, Sherman & Co.', city: 'New York',
+    blurb: 'The bankers of the Illinois Central and half the western roads. Ordinary terms on fifteen-year bonds, and a hand with a road still building.',
+    rate: 0, cover: 1, commission: 0.025, term: 15, sinking: 0, construction: 0.005,
+  },
+  {
+    scenario: NYC, id: 'ny53-winslow', name: 'Winslow, Lanier & Co.', city: 'New York',
+    blurb: 'James Lanier\'s house, which sells the bonds of the Ohio and Indiana roads. It will lend on thin earnings, at a price, and wants its money back in ten years.',
+    rate: 0.01, cover: 0.7, commission: 0.025, term: 10, sinking: 0.02, construction: 0.005,
+  },
+  {
+    scenario: NYC, id: 'ny53-ohio-life', name: 'Ohio Life Insurance and Trust Co.', city: 'Wall Street',
+    blurb: 'A Cincinnati company with a New York office that pays the highest interest on deposits in the city and lends them out on railroad bonds. Easy to deal with. Too easy, say the old houses.',
+    rate: 0.0075, cover: 0.65, commission: 0.02, term: 10, sinking: 0, construction: -0.005,
+    until: ym(1857, 7),
+  },
+  {
+    scenario: NYC, id: 'ny53-cooke', name: 'Jay Cooke & Co.', city: 'Philadelphia',
+    blurb: 'The man who sells the war loans to every farmer in the North by advertisement. Dear to deal with, but it loves a line under construction.',
+    rate: 0.005, cover: 1, commission: 0.05, term: 30, sinking: 0, construction: -0.01,
+    from: ym(1861, 1),
   },
 ];
 

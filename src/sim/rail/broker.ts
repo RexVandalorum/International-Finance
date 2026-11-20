@@ -11,7 +11,8 @@ import { marketOf } from './era';
 // house has a strength and a failing, and some of them do not survive the
 // panics.
 
-export type BrokerId = 'fisk' | 'clews' | 'sage' | 'lockwood' | 'drexel' | 'pettibone' | 'mullens' | 'foster' | 'capel' | 'hobbs' | 'pike';
+export type BrokerId = 'fisk' | 'clews' | 'sage' | 'lockwood' | 'drexel' | 'pettibone' | 'mullens' | 'foster' | 'capel' | 'hobbs' | 'pike'
+  | 'clark-dodge' | 'vermilye' | 'little' | 'jerome' | 'coddington';
 export type GoodTrait = 'governments' | 'connected' | 'shrewd' | 'bold' | 'cheap';
 export type BadTrait = 'timid' | 'churner' | 'miser' | 'plunger' | 'slow' | 'leaky';
 
@@ -101,6 +102,28 @@ export const BROKERS: Record<BrokerId, BrokerHouse> = {
   pike: {
     scenario: 'railway-mania-1844', id: 'pike', name: 'Jonas Pike, outside broker', good: 'cheap', bad: 'leaky', fee: 0.0025, commission: 0.001, minimum: 200,
     blurb: 'Not a member of the House. He deals in the alley behind it, in Exchange Alley, for anyone with a sovereign in his hand, and keeps a little of most of them.',
+  },
+  // Wall Street, in the years of the Central.
+  'clark-dodge': {
+    scenario: 'ny-central-1853', id: 'clark-dodge', name: 'Clark, Dodge and Company', good: 'governments', bad: 'timid', fee: 0.005, commission: 0.00125, minimum: 10_000,
+    blurb: 'Enoch Clark\'s old house, which sold the Mexican War loan and deals in governments, state bonds and very little else.',
+  },
+  vermilye: {
+    scenario: 'ny-central-1853', id: 'vermilye', name: 'Vermilye and Company', good: 'shrewd', bad: 'slow', fee: 0.0075, commission: 0.0025, minimum: 10_000,
+    blurb: 'A careful Wall Street house that buys what is cheap and waits for it. It looks at an account when the partners have the time.',
+  },
+  little: {
+    scenario: 'ny-central-1853', id: 'little', name: 'Jacob Little and Company', good: 'bold', bad: 'plunger', fee: 0.0075, commission: 0.0025, minimum: 5_000,
+    blurb: 'The Great Bear of Wall Street, who has failed before and paid everyone back. He runs with the market, and usually ahead of it.',
+    fails: { year: 1857, month: 10, recovers: 0.5, text: 'Jacob Little and Company fail for the fourth time, caught short of Erie in a rising market and then long of everything in the panic. Customers will get about half their money back, in six months.' },
+  },
+  jerome: {
+    scenario: 'ny-central-1853', id: 'jerome', name: 'Leonard Jerome and Company', good: 'connected', bad: 'churner', fee: 0.0075, commission: 0.0025, minimum: 25_000, from: 1858,
+    blurb: 'A Rochester newspaperman turned stock operator, who keeps a yacht and a box at the opera and knows every man on the Street. He trades the account hard.',
+  },
+  coddington: {
+    scenario: 'ny-central-1853', id: 'coddington', name: 'Hiram Coddington, curb broker', good: 'cheap', bad: 'leaky', fee: 0.0025, commission: 0.001, minimum: 500,
+    blurb: 'Deals on the sidewalk outside the Board for anyone with money in his hand. He is cheap, and he is usually honest.',
   },
 };
 
@@ -351,11 +374,15 @@ function historyOn(state: RailGameState): boolean {
 }
 
 /** Whether a panic is due next month, by the scenario's calendar: what a man who hears things would hear. */
-function panicNext(state: RailGameState): boolean {
-  const y = state.year - (state.sandbox?.shift ?? 0);
+export function panicNext(state: RailGameState): boolean {
   const m = state.month + 1;
-  const [ny, nm] = m > 12 ? [y + 1, 1] : [y, m];
-  return historyOn(state) && ((ny === 1873 && nm === 9) || (ny === 1869 && nm === 9));
+  return m > 12 ? panicIn(state, state.year + 1, 1) : panicIn(state, state.year, m);
+}
+
+/** Whether history brings a panic in this month of the calendar. */
+export function panicIn(state: RailGameState, year: number, month: number): boolean {
+  const y = year - (state.sandbox?.shift ?? 0);
+  return historyOn(state) && ((y === 1873 && month === 9) || (y === 1869 && month === 9));
 }
 
 /** Bring the account toward the mix you asked for. A position close to its mark is left alone, unless there is new money. Mutates the account. */

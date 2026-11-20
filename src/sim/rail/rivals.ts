@@ -8,6 +8,7 @@ import { BOND_COMMISSION, bondOffer } from './building';
 import { chartersNeeded } from './charters';
 import { shareRoutes, type Flow } from './traffic';
 import type { Baron, BaronAims, RailScenario } from './types';
+import { takeOvers } from './types';
 import { bondRoom, buildingLeft, RATE_RANGE, trailing, worldOf, YEARLY_RATE_DRIFT, type CompanyState, type RailGameState, type RailNews } from './railGame';
 
 // The rival barons. Each month every baron still in the game looks after
@@ -183,8 +184,8 @@ function comingsAndGoings(state: RailGameState, scenario: RailScenario, news: Ra
       delete state.raids[b.id];
       news.push({ kind: 'rivals', text: b.leavesText ?? `${b.name} leaves the game.` });
     }
-    const t = b.takesOver;
-    if (t && t.year === state.year && t.month === state.month) {
+    for (const t of takeOvers(b)) {
+      if (t.year !== state.year || t.month !== state.month) continue;
       const c = state.companies[t.railroad];
       if (c && c.controller === t.from) {
         c.controller = b.id;

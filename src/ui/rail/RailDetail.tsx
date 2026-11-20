@@ -23,6 +23,7 @@ import { assignKey, keyOf, useHotkeys } from './hotkeys';
 import { freeDigit } from './Dock';
 import type { IconName } from './Icons';
 import { baronActivity, poolOf, relativeRate } from '../../sim/rail/rivals';
+import { comingFor, staysOut } from '../../sim/rail/consolidation';
 import { FREIGHT_LABEL, VOLUME_SCALE } from '../../sim/rail/traffic';
 import type { Freight, Segment } from '../../sim/rail/types';
 import { formatDollars, formatDollarsCompact } from '../format';
@@ -77,7 +78,7 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
         <h2>{city.name}</h2>
         {city.note && <p>{city.note}</p>}
         <Facts rows={[
-          [`Population, ${network.scenario.id === 'railway-mania-1844' ? 1841 : 1860}`, city.population.toLocaleString('en-US')],
+          [`Population, ${network.scenario.census ?? (network.scenario.id === 'railway-mania-1844' ? 1841 : 1860)}`, city.population.toLocaleString('en-US')],
           ...(game.cityGrowth ? [['Population now, about', populationNow(game, city).toLocaleString('en-US')] as [string, string]] : []),
           ['Kind of place', placeKind(city) === 'city' ? 'A city with industry, banks and the merchandise trade' : city.industry ? 'A town, with its own industry' : 'A town: some mills and shops, and the farm trade'],
           ['Port', city.port ? { sea: 'Seaport', lake: 'Lake port', river: 'River port' }[city.port] : 'None'],
@@ -195,6 +196,7 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
       {active === 'overview' && (
         <>
           <p>{rr.blurb}</p>
+          <JoiningNote game={game} railroad={rr.id} mine={isMine} act={act} />
           <dl className="fin-tiles">
             <Tile label="Controlled by" value={controller === 'player' ? 'You' : baron ? link({ kind: 'baron', id: baron.id }, baron.name) : 'Independent board'} />
             <Tile label="Miles of road" value={miles.toLocaleString('en-US')} sub={`${doubleTrackMiles(rr).toLocaleString("en-US")} double track`} />
@@ -466,6 +468,30 @@ function Facts({ rows }: { rows: [string, ReactNode][] }) {
         <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
       ))}
     </dl>
+  );
+}
+
+const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** A consolidation on the calendar that this road is down to join, and for a road you run, the choice to keep it out. */
+function JoiningNote({ game, railroad, mine, act }: { game: RailGameState; railroad: string; mine: boolean; act: (a: RailAction) => void }) {
+  const coming = comingFor(game, railroad);
+  if (!coming) return null;
+  const { consolidation: c, premium } = coming;
+  const out = staysOut(game, c, railroad);
+  const paid = premium > 0 ? `a premium of ${Math.round(premium * 100)}% on par, in ${c.premiumIn === 'bonds' ? 'its bonds' : 'new shares'}` : 'no premium';
+  return (
+    <p className="small">
+      <strong>{out ? 'Staying out.' : 'Joining.'}</strong> Down to join the {c.name} in {MONTH[c.month - 1]} {c.year}: a share of it for every share at par, and {paid}.
+      {mine && (
+        <>
+          {' '}
+          <button className="link" disabled={game.finished} onClick={() => act({ type: 'stayOut', consolidation: c.id, railroad, out: !out })}>
+            {out ? 'Bring it in' : 'Keep it out'}
+          </button>
+        </>
+      )}
+    </p>
   );
 }
 

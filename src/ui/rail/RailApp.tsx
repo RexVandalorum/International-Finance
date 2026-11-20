@@ -56,6 +56,7 @@ import { alertCount, alertItems, loadAlertPrefs, saveAlertPrefs, triggerOn, TRIG
 import { JumpBar, type Jump } from './Controls';
 import { LendingDesk } from './LendingDesk';
 import { TradeSizeBar } from './TradeSize';
+import { SchemesList } from './SchemeDesk';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import { INDEPENDENT_COLOR, PLAYER_COLOR, type Controllers, type Selection } from './selection';
 
@@ -851,6 +852,7 @@ function MarketsDrawer({ network, selection, onSelect, game, act, top }: {
         {tab !== 'broker' && <TradeSizeBar unit={tab === 'stocks' ? 'Shares' : tab === 'portfolio' ? 'Shares or lots' : 'Lots'} />}
       </div>
       {tab === 'portfolio' && <>
+        <SchemesList game={game} act={act} />
         <StandingOrders game={game} act={act} />
         <ShareList flat mineOnly network={network} game={game} act={act} selection={selection} onSelect={onSelect} />
         {(exchangeWorth(game) > 0 || Object.keys(exchangeOf(game).short ?? {}).length > 0) && <ExchangePanel game={game} act={act} mineOnly title="On the Exchange" />}

@@ -1,3 +1,5 @@
+import { newsEdgeMonth } from './newsEdge';
+import { callCorner, cornerProblem, endScheme, schemeProblem, schemesMonth, startScheme, type Scheme, type SchemeKind, type SchemeMarket } from './schemes';
 import { agentProblem, agentsMonth, hireAgent, type AgentKind, type Agents } from './agents';
 import { officersMonth } from './officers';
 import { lend, lendingMonth, lendProblem, loansOutWorth, requestsMonth, type LoanOut, type LoanRequest } from './lending';
@@ -45,8 +47,8 @@ import {
 import { BOND_INTEREST, operateMonth, roadDelay, segmentLoad, type CarriedFlow, type MonthResult, type RevenueSource } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
-import { pacificRace1864 } from './scenarios/pacificRace1864';
-import { raceMonth, type RaceState } from './race';
+import { nyCentral1853 } from './scenarios/nyCentral1853';
+import { consolidationsMonth, setStayOut } from './consolidation';
 import { campaign, CAMPAIGN_TIERS, campaignProblem, electionsMonth, type Officeholders } from './elections';
 import { AID_PAID, AID_PER_PERSON, townsOnRoute, type Town } from './towns';
 import { orderWork, rivalWorks, workProblem, worksBoost, worksCostFactor, worksMonth, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
@@ -61,6 +63,7 @@ import { chartersNeeded, grantCharters, judgesMonth, officialProblem, voteCharte
 import { bankById, bankOffer, BANKS, RETIRE_PREMIUM, retireBonds, retireProblem, type BankOffer, type BondIssue } from './banks';
 import { FREIGHTS, planFlows, routesStillGood, waterOpen, type Flow, type Rates, type RouteBook } from './traffic';
 import type { Freight, Gauge, Railroad, RailScenario, Segment } from './types';
+import { takeOvers } from './types';
 import { orderRegauge, regaugeMonth, regaugeProblem, type Regauge } from './gauge';
 import { brokerMonth, brokerWorth, BROKERS, closeBroker, deposit, depositProblem, hireBroker, hireBrokerProblem, setBrokerProblem, withdraw, withdrawProblem, type BrokerAccount, type BrokerId } from './broker';
 import { absorb, mergerProblem, type MergerMix, type MergerPayment } from './merger';
@@ -104,7 +107,7 @@ const HISTORY = 36;
 export const YEARLY_RATE_DRIFT = 0.97;
 export const YEARLY_COST_DRIFT = 0.978;
 
-const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844, [pacificRace1864.id]: pacificRace1864 };
+const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844, [nyCentral1853.id]: nyCentral1853 };
 
 export function getRailScenario(id: string): RailScenario {
   const s = SCENARIOS[id];
@@ -219,7 +222,7 @@ export function worldOf(state: { scenarioId: string; cut?: Record<string, string
       ? base.barons.filter((b) => !absent.includes(b.id)).map((b) => (shift ? {
         ...b, born: b.born + shift,
         ...(b.arrives ? { arrives: b.arrives + shift } : {}), ...(b.leaves ? { leaves: b.leaves + shift } : {}),
-        ...(b.takesOver ? { takesOver: { ...b.takesOver, year: b.takesOver.year + shift } } : {}),
+        ...(b.takesOver ? { takesOver: takeOvers(b).map((t) => ({ ...t, year: t.year + shift })) } : {}),
       } : b))
       : base.barons;
     const scenario = founded.length || built.length || upgrades.length || shapeKey !== '|' ? { ...base, railroads, barons, ...(shift ? { startYear: base.startYear + shift, endYear: base.endYear + shift } : {}) } : base;
@@ -458,6 +461,8 @@ export interface RailNews {
   day?: number;
   /** A big event, which comes with a picture. */
   pop?: PopId;
+  /** Word of next month, from a source of yours, before the papers have it. */
+  tip?: boolean;
 }
 
 /** The events big enough for a picture of their own. */
@@ -601,6 +606,11 @@ export interface RailGameState {
   nextLoanOut?: number;
   /** Borrowers asking the Street for money just now. */
   loanRequests?: LoanRequest[];
+  /** Your pools, painted tape and raids on the Street. */
+  schemes?: Scheme[];
+  nextScheme?: number;
+  /** When you last called a corner in each thing, market:asset to the month's number. */
+  corners?: Record<string, number>;
   nextLoanRequest?: number;
   /** Household bills you have not the cash for, waiting on your choice of what to sell. */
   shortfall?: Shortfall;
@@ -648,6 +658,8 @@ export interface RailGameState {
   personalLoan?: number;
   /** Historical events already fired. */
   events: string[];
+  /** Roads you run that you are keeping out of a consolidation to come, by its id. */
+  stayOut?: Record<string, string[]>;
 }
 
 export type RailAction =
@@ -670,6 +682,9 @@ export type RailAction =
   | { type: 'boardMotion'; railroad: string; motion: Motion; target?: string; name?: string; mix?: MergerMix }
   | { type: 'story'; story: Story; target?: string }
   | { type: 'hireAgent'; kind: AgentKind; id: string | null }
+  | { type: 'startScheme'; kind: SchemeKind; market: SchemeMarket; asset: string; stake?: number }
+  | { type: 'endScheme'; id: number }
+  | { type: 'callCorner'; market: SchemeMarket; asset: string }
   | { type: 'shortRail'; railroad: string; shares: number }
   | { type: 'coverRail'; railroad: string; shares: number }
   | { type: 'lend'; request: number; amount: number }
@@ -708,6 +723,8 @@ export type RailAction =
   | { type: 'placeOrder'; order: Omit<StandingOrder, 'id' | 'placed' | 'mark' | 'armed'> }
   | { type: 'cancelOrder'; id: string }
   | { type: 'absorb'; buyer: string; target: string; payment: MergerPayment | MergerMix; name?: string }
+  /** Keep a road you run out of a consolidation on the calendar, or put it back in. */
+  | { type: 'stayOut'; consolidation: string; railroad: string; out: boolean }
   | { type: 'retireBonds'; railroad: string; issue: number; amount: number }
   | { type: 'cancelWork'; id: string }
   | { type: 'fundWork'; railroad: string; city: string; kind: WorkKind }
@@ -2174,6 +2191,10 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       absorb(next, action.buyer, action.target, action.payment, next.news, action.name);
       return next;
     }
+    case 'stayOut': {
+      const next = structuredClone(state);
+      return setStayOut(next, action.consolidation, action.railroad, action.out) ? next : state;
+    }
     case 'fundWork': {
       if (!canManage(state, action.railroad) || !askFor(state, action.railroad, action.city, action.kind) || workProblem(state, action.railroad, action.city, action.kind)) return state;
       const next = structuredClone(state);
@@ -2427,6 +2448,24 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       coverRailShort(next, action.railroad, action.shares, next.news);
       return next;
     }
+    case 'startScheme': {
+      if (schemeProblem(state, action.kind, action.market, action.asset, action.stake ?? 0)) return state;
+      const next = structuredClone(state);
+      startScheme(next, action.kind, action.market, action.asset, action.stake ?? 0, next.news);
+      return next;
+    }
+    case 'endScheme': {
+      if (!state.schemes?.some((x) => x.id === action.id)) return state;
+      const next = structuredClone(state);
+      endScheme(next, action.id, next.news);
+      return next;
+    }
+    case 'callCorner': {
+      if (cornerProblem(state, action.market, action.asset)) return state;
+      const next = structuredClone(state);
+      callCorner(next, action.market, action.asset, next.news);
+      return next;
+    }
     case 'hireAgent': {
       if (action.id ? agentProblem(state, action.kind, action.id) : !state.agents?.[action.kind]) return state;
       const next = structuredClone(state);
@@ -2502,6 +2541,7 @@ function endTurn(state: RailGameState): RailGameState {
   operate(next, rng);
   plantNews(next, news);
   timeline(next, news);
+  consolidationsMonth(next, news);
   accidents(next, rng, news);
   lobbyistMonth(next, rng, news);
   agentsMonth(next, news);
@@ -2535,6 +2575,7 @@ function endTurn(state: RailGameState): RailGameState {
   autoSplits(next, news);
   exchangeMonth(next, news);
   streetMonth(next, news);
+  schemesMonth(next, news);
   railShortMonth(next, news);
   {
     // Lending draws from a stream of its own, so the rest of the month runs as it would without it.
@@ -2570,6 +2611,7 @@ function endTurn(state: RailGameState): RailGameState {
   } else {
     advance(next);
     growCities(next, news);
+    newsEdgeMonth(next, news);
     news.unshift(...seasonNews(next.month));
     openMeetings(next, news);
     callBoards(next, news);
