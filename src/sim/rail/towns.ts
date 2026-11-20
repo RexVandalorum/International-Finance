@@ -1,5 +1,6 @@
 import type { Network } from './network';
-import { isMania, onEra, refill } from './era';
+import { isIndiana, isMania, onEra, refill } from './era';
+import { indiana1840 } from './scenarios/indiana1840';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { BRITISH_PLACES, BRITISH_VILLAGES } from './townsBritain';
@@ -542,8 +543,33 @@ const BY_NAME = new Map(TOWNS.map((t) => [t.name, t]));
 // The villages of each scenario's country, put in place when a game of it comes into hand.
 const AMERICA = { places: [...PLACES], villages: [...VILLAGES], towns: [...TOWNS] };
 let britain: typeof AMERICA | undefined;
+
+// The villages of Railroad Fever: the American ones that are not towns of the game in 1840, and the county seats and river landings of Indiana.
+const INDIANA_VILLAGES: { name: string; at: Pt }[] = [
+  { name: 'Rushville', at: [-85.45, 39.61] }, { name: 'Knightstown', at: [-85.53, 39.8] }, { name: 'Martinsville', at: [-86.43, 39.43] },
+  { name: 'Rising Sun', at: [-84.85, 38.95] }, { name: 'Aurora', at: [-84.9, 39.06] }, { name: 'Vevay', at: [-85.07, 38.75] },
+  { name: 'Corydon', at: [-86.12, 38.21] }, { name: 'Paoli', at: [-86.47, 38.56] }, { name: 'Spencer', at: [-86.76, 39.29] },
+  { name: 'Rockville', at: [-87.23, 39.76] }, { name: 'Covington', at: [-87.39, 40.14] }, { name: 'Attica', at: [-87.25, 40.29] },
+  { name: 'Williamsport', at: [-87.29, 40.29] }, { name: 'Frankfort', at: [-86.51, 40.28] }, { name: 'Tipton', at: [-86.04, 40.28] },
+  { name: 'Rochester', at: [-86.22, 41.06] }, { name: 'Crown Point', at: [-87.36, 41.42] }, { name: 'Mishawaka', at: [-86.16, 41.66] },
+  { name: 'Bluffton', at: [-85.17, 40.74] }, { name: 'Decatur', at: [-84.93, 40.83] }, { name: 'Portland', at: [-84.98, 40.43] },
+  { name: 'Winchester', at: [-84.98, 40.17] }, { name: 'Liberty', at: [-84.93, 39.64] }, { name: 'Cambridge City', at: [-85.17, 39.81] },
+  { name: 'Centerville', at: [-84.99, 39.82] }, { name: 'Edinburgh', at: [-85.97, 39.35] }, { name: 'Brownstown', at: [-86.04, 38.88] },
+  { name: 'Washington', at: [-87.17, 38.66] }, { name: 'Jasper', at: [-86.93, 38.39] }, { name: 'Mount Vernon', at: [-87.9, 37.93] },
+  { name: 'Boonville', at: [-87.27, 38.05] }, { name: 'Rockport', at: [-87.05, 37.88] }, { name: 'Sullivan', at: [-87.41, 39.1] },
+  { name: 'Kendallville', at: [-85.26, 41.44] }, { name: 'Auburn', at: [-85.06, 41.37] }, { name: 'Angola', at: [-85.0, 41.63] },
+  { name: 'Ligonier', at: [-85.59, 41.47] }, { name: 'Columbia City', at: [-85.49, 41.16] }, { name: 'Marion', at: [-85.66, 40.56] },
+  { name: 'Hartford City', at: [-85.37, 40.45] }, { name: 'Plainfield', at: [-86.4, 39.7] }, { name: 'Brazil', at: [-87.13, 39.52] },
+  { name: 'Mitchell', at: [-86.47, 38.73] }, { name: 'Versailles', at: [-85.25, 39.07] }, { name: 'Dillsboro', at: [-85.06, 39.02] },
+];
+let indiana: typeof AMERICA | undefined;
+function indianaTowns(): typeof AMERICA {
+  const taken = new Set(indiana1840.cities.map((c) => c.name));
+  const villages = [...AMERICA.villages.filter((v) => !taken.has(v.name) && !INDIANA_VILLAGES.some((i) => i.name === v.name)), ...INDIANA_VILLAGES];
+  return { places: AMERICA.places, villages, towns: townsOf(villages, indiana1840.cities) };
+}
 onEra((id) => {
-  const g = isMania(id) ? (britain ??= { places: BRITISH_PLACES, villages: BRITISH_VILLAGES, towns: townsOf(BRITISH_VILLAGES, railwayMania1844.cities) }) : AMERICA;
+  const g = isMania(id) ? (britain ??= { places: BRITISH_PLACES, villages: BRITISH_VILLAGES, towns: townsOf(BRITISH_VILLAGES, railwayMania1844.cities) }) : isIndiana(id) ? (indiana ??= indianaTowns()) : AMERICA;
   refill(PLACES, g.places);
   refill(VILLAGES, g.villages);
   refill(TOWNS, g.towns);

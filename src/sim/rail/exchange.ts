@@ -1,5 +1,6 @@
 import { harvestPriceFactor } from './economy';
 import { LONDON_INSTRUMENTS } from './exchangeLondon';
+import { INDIANA_INSTRUMENTS } from './exchangeIndiana';
 import { closelyHeld, fairPrice, recordDeal, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
 
@@ -54,6 +55,8 @@ export interface Instrument {
   from?: number;
   /** The year, by the scenario's clock, it stopped paying: a default. */
   defaults?: number;
+  /** The year, by the scenario's clock, it began paying again after a default. */
+  resumes?: number;
   /** A company's books, for the stocks: shares out, earnings a share and bonded debt when the scenario opens, and its margin on revenue. */
   books?: { shares: number; eps: number; debt: number; margin: number };
 }
@@ -103,7 +106,7 @@ const NEW_YORK: Instrument[] = [
 ];
 
 /** Every instrument of every scenario; a game deals only in its own (see instrumentsOf). */
-export const INSTRUMENTS: Instrument[] = [...NEW_YORK, ...LONDON_INSTRUMENTS];
+export const INSTRUMENTS: Instrument[] = [...NEW_YORK, ...LONDON_INSTRUMENTS, ...INDIANA_INSTRUMENTS];
 
 const TRUNK = 'trunk-lines-1865';
 
@@ -136,7 +139,7 @@ export function listed(state: RailGameState, i: Instrument): boolean {
 
 /** Whether it has stopped paying its coupons or dividends. */
 export function defaulted(state: RailGameState, i: Instrument): boolean {
-  return i.defaults !== undefined && clockYear(state) >= i.defaults;
+  return i.defaults !== undefined && clockYear(state) >= i.defaults && (i.resumes === undefined || clockYear(state) < i.resumes);
 }
 
 export interface Exchange {

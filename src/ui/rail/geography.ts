@@ -1,4 +1,4 @@
-import { isMania, onEra, refill } from '../../sim/rail/era';
+import { isIndiana, isMania, onEra, refill } from '../../sim/rail/era';
 import { BRITISH_BOUNDS, BRITISH_LABELS, BRITISH_LAKES, BRITISH_MINOR_RIVERS, BRITISH_MOUNTAINS, BRITISH_PRAIRIE, BRITISH_RIVER_LABELS, BRITISH_SEAS, BRITISH_STATE_LINES, BRITISH_STATE_NAMES, BRITISH_TERRAIN_LABELS, BRITISH_WOODS } from './geographyBritain';
 // Rough outlines of the water on the trunk line map, in [longitude, latitude].
 // Drawn by hand at the scale of a period railroad map, not a survey.
@@ -289,8 +289,10 @@ const BRITAIN: typeof AMERICA = {
   bounds: BRITISH_BOUNDS, lakes: BRITISH_LAKES, seas: BRITISH_SEAS, mountains: BRITISH_MOUNTAINS, prairie: BRITISH_PRAIRIE, woods: BRITISH_WOODS,
   minor: BRITISH_MINOR_RIVERS, lines: BRITISH_STATE_LINES, names: BRITISH_STATE_NAMES, labels: BRITISH_LABELS, riverLabels: BRITISH_RIVER_LABELS, terrain: BRITISH_TERRAIN_LABELS,
 };
+// Railroad Fever is drawn on the American map, close in on Indiana and its neighbours.
+const INDIANA_MAP: typeof AMERICA = { ...AMERICA, bounds: { west: -88.8, east: -82.6, south: 37.75, north: 42.5 } };
 onEra((id) => {
-  const g = isMania(id) ? BRITAIN : AMERICA;
+  const g = isMania(id) ? BRITAIN : isIndiana(id) ? INDIANA_MAP : AMERICA;
   refill(BOUNDS, g.bounds);
   refill(LAKES, g.lakes);
   refill(SEAS, g.seas);

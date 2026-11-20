@@ -41,3 +41,6 @@ export function refill<T extends object>(target: T, source: T): void {
 
 export const MANIA = 'railway-mania-1844';
 export const isMania = (scenarioId: string) => scenarioId === MANIA;
+
+export const INDIANA = 'indiana-1840';
+export const isIndiana = (scenarioId: string) => scenarioId === INDIANA;

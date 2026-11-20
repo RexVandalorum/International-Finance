@@ -6,6 +6,7 @@ import { PLAYER } from './control';
 import { hash, wageLevel, wagePressure, wreckFactor } from './executives';
 import { plantOf, worldOf, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
+import { INDIANA_TIMELINE } from './eventsIndiana';
 
 // The world outside the boardroom: the 1865–1880 timeline of panics, fires
 // and strikes, and the accidents and walkouts that can strike any line.
@@ -271,6 +272,7 @@ const TIMELINE: TimelineEvent[] = [
     },
   },
   ...MANIA_TIMELINE,
+  ...INDIANA_TIMELINE,
 ];
 
 /** Fire this month's historical events. */

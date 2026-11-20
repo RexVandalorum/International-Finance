@@ -338,7 +338,7 @@ export function survey(network: Network, from: string, to: string, spec: BuildSp
   // Hill country at both ends costs the full premium; at one end, half of it.
   const hillEnds = (a.hilly ? 1 : 0) + (b.hilly ? 1 : 0);
   const hilly = hillEnds > 0;
-  const perMile = COST_PER_MILE * (1 + ((HILL_FACTOR - 1) * hillEnds * k.hills) / 2) * QUALITY[spec.quality].cost
+  const perMile = COST_PER_MILE * (network.scenario.buildCost ?? 1) * (1 + ((HILL_FACTOR - 1) * hillEnds * k.hills) / 2) * QUALITY[spec.quality].cost
     * (spec.double ? 1 + DOUBLE_EXTRA : 1) * (spec.rail === 'steel' ? 1 + steelPremium(year) : 1);
   const bridges = bridgesFor(a, b);
   const bridgeCost = bridges.reduce((s, x) => s + x.cost, 0) * (spec.double ? 1.3 : 1);

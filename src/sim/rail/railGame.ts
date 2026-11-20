@@ -45,6 +45,8 @@ import {
 import { BOND_INTEREST, operateMonth, roadDelay, segmentLoad, type CarriedFlow, type MonthResult, type RevenueSource } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
+import { indiana1840 } from './scenarios/indiana1840';
+import { indianaMonth, type IndianaState } from './indiana';
 import { campaign, CAMPAIGN_TIERS, campaignProblem, electionsMonth, type Officeholders } from './elections';
 import { AID_PAID, AID_PER_PERSON, townsOnRoute, type Town } from './towns';
 import { orderWork, rivalWorks, workProblem, worksBoost, worksCostFactor, worksMonth, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
@@ -102,7 +104,7 @@ const HISTORY = 36;
 export const YEARLY_RATE_DRIFT = 0.97;
 export const YEARLY_COST_DRIFT = 0.978;
 
-const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844 };
+const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844, [indiana1840.id]: indiana1840 };
 
 export function getRailScenario(id: string): RailScenario {
   const s = SCENARIOS[id];
@@ -644,6 +646,8 @@ export interface RailGameState {
   personalLoan?: number;
   /** Historical events already fired. */
   events: string[];
+  /** Railroad fever in Indiana: the schemes got up, and the history already done. */
+  indiana?: IndianaState;
 }
 
 export type RailAction =
@@ -2514,6 +2518,7 @@ function endTurn(state: RailGameState): RailGameState {
     scripHalf(next, news);
   }
   checkSolvency(next, news);
+  indianaMonth(next, news);
   const scenario0 = worldOf(next).scenario;
   const baronBuys = (id: string, shares: number) => {
     const c = next.companies[id]!;

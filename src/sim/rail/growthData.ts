@@ -3,8 +3,9 @@
 // settlers moving west (in Britain, country people moving to the towns).
 //
 // Figures are rounded, in thousands, from the United States and Canadian
-// censuses of 1860, 1870, 1880 and 1890, and the British censuses of 1841,
-// 1851, 1861 and 1871. Where a city later annexed its neighbours the figures
+// censuses of 1860, 1870, 1880 and 1890 (for Indiana and its neighbours, of
+// 1840, 1850, 1860 and 1870), and the British censuses of 1841, 1851, 1861
+// and 1871. Where a city later annexed its neighbours the figures
 // follow the place the map means (New York with Brooklyn and Jersey City,
 // Pittsburgh with Allegheny, Manchester with Salford). Only the ratios between
 // censuses are used: the map's own population is the starting point.
@@ -13,6 +14,7 @@
 export const CENSUS_YEARS: Record<string, number[]> = {
   'trunk-lines-1865': [1860, 1870, 1880, 1890],
   'railway-mania-1844': [1841, 1851, 1861, 1871],
+  'indiana-1840': [1840, 1850, 1860, 1870],
 };
 
 export const CENSUS: Record<string, Record<string, number[]>> = {
@@ -221,7 +223,69 @@ export const CENSUS: Record<string, Record<string, number[]>> = {
     perth: [20, 23.8, 25.3, 25.6],
     dundee: [63, 79, 91, 119],
   },
-};
+  'indiana-1840': {
+    madison: [3.8, 8, 8.1, 10.7],
+    lawrenceburg: [2, 2.7, 3.2, 3.2],
+    'new-albany': [4.2, 8.2, 12.6, 15.4],
+    jeffersonville: [0.9, 2.1, 4, 7.3],
+    evansville: [2.1, 3.2, 11.5, 21.8],
+    indianapolis: [2.7, 8.1, 18.6, 48.2],
+    vernon: [0.6, 0.7, 0.7, 0.8],
+    columbus: [0.8, 1, 1.8, 3.4],
+    franklin: [0.9, 1.3, 2, 2.7],
+    shelbyville: [1, 1.5, 2.5, 2.7],
+    greensburg: [0.9, 1, 1.6, 2],
+    greenfield: [0.4, 0.6, 1, 1.2],
+    greencastle: [1, 1.3, 1.9, 3.2],
+    bloomington: [1, 1.3, 1.6, 1.9],
+    bedford: [0.7, 0.8, 1, 1.4],
+    salem: [1, 1.1, 1.3, 1.3],
+    brookville: [0.9, 1.1, 1.5, 1.7],
+    connersville: [1.1, 1.4, 2.1, 2.5],
+    richmond: [2.1, 3.2, 6.6, 9.4],
+    'new-castle': [0.6, 0.8, 1.3, 2],
+    muncie: [0.4, 0.7, 1.8, 3],
+    anderson: [0.4, 0.6, 1, 3.1],
+    'union-city': [0.2, 0.4, 1, 2.1],
+    noblesville: [0.5, 0.7, 0.9, 1.4],
+    kokomo: [0.15, 0.6, 1.3, 2.2],
+    lebanon: [0.4, 0.6, 0.9, 1.6],
+    crawfordsville: [1.3, 1.5, 1.9, 3.7],
+    'fort-wayne': [2.1, 4.3, 10.4, 17.7],
+    huntington: [0.5, 0.9, 1.6, 2.9],
+    wabash: [0.4, 0.8, 1.5, 2.8],
+    peru: [0.8, 1.3, 2, 3.6],
+    logansport: [1.6, 2.4, 4.3, 8.9],
+    delphi: [0.8, 1.2, 1.6, 2.3],
+    lafayette: [2.5, 6.1, 9.4, 13.5],
+    'terre-haute': [1.6, 4.1, 8.6, 16.1],
+    vincennes: [2.1, 2.1, 4, 5.4],
+    princeton: [0.8, 1, 1.4, 1.8],
+    'michigan-city': [0.7, 1, 3.3, 4],
+    laporte: [1, 2, 5, 6.6],
+    valparaiso: [0.3, 0.6, 1.7, 2.8],
+    'south-bend': [0.7, 1.7, 3.8, 7.2],
+    elkhart: [0.25, 0.5, 1, 3.3],
+    goshen: [0.6, 0.9, 2, 3.1],
+    warsaw: [0.3, 0.5, 1.2, 2.2],
+    plymouth: [0.3, 0.5, 1, 2.5],
+    cincinnati: [46, 115, 161, 216],
+    dayton: [6.1, 11, 20, 30],
+    'columbus-oh': [6, 17.9, 18.6, 31.3],
+    bellefontaine: [1, 1.2, 2.6, 3.2],
+    lima: [0.7, 0.8, 2.4, 4.5],
+    toledo: [1.2, 3.8, 13.8, 31.6],
+    monroe: [2, 2.8, 3.9, 5.1],
+    adrian: [1.8, 3, 6.2, 8.4],
+    hillsdale: [0.4, 0.9, 2.7, 3.5],
+    niles: [1, 1.5, 2.8, 4.6],
+    kalamazoo: [1.4, 2.5, 6.1, 9.2],
+    chicago: [4.5, 30, 112, 299],
+    danville: [0.7, 0.9, 1.6, 4.8],
+    mattoon: [0.1, 0.2, 1.8, 4.1],
+    olney: [0.15, 0.3, 1, 2.4],
+    louisville: [21, 43, 68, 101],
+  },};
 
 /**
  * Immigrants landed each year, in thousands. For the United States, arrivals
@@ -241,6 +305,12 @@ export const ARRIVALS: Record<string, Record<number, number>> = {
     1851: 160, 1852: 130, 1853: 100, 1854: 90, 1855: 70, 1856: 60, 1857: 60, 1858: 55, 1859: 55, 1860: 55,
     1861: 55, 1862: 60, 1863: 60, 1864: 55, 1865: 55, 1866: 50, 1867: 50, 1868: 50, 1869: 50, 1870: 50,
   },
+  'indiana-1840': {
+    1840: 84, 1841: 80, 1842: 104, 1843: 52, 1844: 78, 1845: 114, 1846: 154, 1847: 235, 1848: 227, 1849: 297,
+    1850: 370, 1851: 379, 1852: 371, 1853: 368, 1854: 428, 1855: 200, 1856: 200, 1857: 251, 1858: 123, 1859: 121,
+    1860: 154, 1861: 92, 1862: 92, 1863: 176, 1864: 193, 1865: 248, 1866: 319, 1867: 316, 1868: 282, 1869: 353,
+    1870: 387, 1871: 321, 1872: 405, 1873: 460, 1874: 313, 1875: 227, 1876: 170, 1877: 142, 1878: 138, 1879: 178,
+  },
 };
 
 /**
@@ -259,16 +329,23 @@ export const SETTLERS: Record<string, Record<number, number>> = {
   'railway-mania-1844': {
     1841: 0.9, 1842: 1.1, 1843: 1.0, 1844: 0.95, 1845: 1.0, 1846: 1.15, 1847: 1.25, 1848: 1.1, 1849: 1.05, 1850: 1.0,
   },
+  'indiana-1840': {
+    1840: 0.8, 1841: 0.8, 1842: 0.85, 1843: 0.9, 1844: 1.0, 1845: 1.05, 1846: 1.1, 1847: 1.1, 1848: 1.05, 1849: 1.15,
+    1850: 1.2, 1851: 1.2, 1852: 1.25, 1853: 1.25, 1854: 1.3, 1855: 1.15, 1856: 1.1, 1857: 1.0, 1858: 0.75, 1859: 0.8,
+    1860: 0.9, 1861: 0.5, 1862: 0.5, 1863: 0.6, 1864: 0.7, 1865: 0.85, 1866: 1.05, 1867: 1.1, 1868: 1.2, 1869: 1.3,
+  },
 };
 
 /** Where the immigrants land: each port's share of all arrivals. */
 export const LANDINGS: Record<string, Record<string, number>> = {
   'trunk-lines-1865': { 'new-york': 0.72, boston: 0.07, philadelphia: 0.05, baltimore: 0.06, montreal: 0.04, portland: 0.01 },
   'railway-mania-1844': { liverpool: 0.6, glasgow: 0.2, london: 0.08, greenock: 0.04, bristol: 0.03, cardiff: 0.03, birkenhead: 0.02 },
+  'indiana-1840': { cincinnati: 0.05, chicago: 0.03, louisville: 0.015, toledo: 0.01 },
 };
 
 /** Where immigrants pass through, the place that receives them by name. */
 export const LANDING_PLACE: Record<string, Record<string, string>> = {
   'trunk-lines-1865': { 'new-york': 'Castle Garden', boston: 'the Boston wharves', philadelphia: 'the Philadelphia docks', baltimore: 'Locust Point', montreal: 'the St. Lawrence quays', portland: 'the Portland wharves' },
   'railway-mania-1844': { liverpool: 'the Clarence Dock', glasgow: 'the Broomielaw', london: 'the London docks', greenock: 'the Greenock quays', bristol: 'the Bristol quays', cardiff: 'the Cardiff docks', birkenhead: 'the Birkenhead ferries' },
+  'indiana-1840': { cincinnati: 'the Cincinnati landing', chicago: 'the Chicago wharves', louisville: 'the Louisville landing', toledo: 'the Toledo wharves' },
 };

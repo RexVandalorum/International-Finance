@@ -56,6 +56,8 @@ export const BARON_TRAITS: Record<string, TraitId[]> = {
   peto: ['builder', 'politician'],
   denison: ['politician', 'ruthless'],
   'wh-vanderbilt': ['pennyPincher', 'banker'],
+  // Railroad Fever.
+  lanier: ['banker', 'upright'],
 };
 
 export function hasTrait(state: RailGameState, t: TraitId): boolean {
