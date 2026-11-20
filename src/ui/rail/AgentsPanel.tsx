@@ -1,10 +1,11 @@
-import { agentName, agentProblem, agentSalary, agentsCost, DETECTIVE_ORDER, DETECTIVES, PRESS_MEN, PRESS_ORDER, WIRE_ORDER, WIRES, type AgentKind, type AgentSpec } from '../../sim/rail/agents';
+import { agentName, agentProblem, agentSalary, agentsCost, ATTORNEY_ORDER, ATTORNEYS, DETECTIVE_ORDER, DETECTIVES, PRESS_MEN, PRESS_ORDER, WIRE_ORDER, WIRES, type AgentKind, type AgentSpec } from '../../sim/rail/agents';
 import { tipsFor } from '../../sim/rail/newsEdge';
 import { isMania } from '../../sim/rail/era';
 import { GUARDS_MONTHLY, shotChance } from '../../sim/rail/legal';
 import { lobbyCost } from '../../sim/rail/lobbyist';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
+import { counselFactor } from '../../sim/rail/executives';
 import { BrokerPanel } from './BrokerPanel';
 import { Icon, type IconName } from './Icons';
 import { LobbyistHire } from './LobbyPanel';
@@ -76,6 +77,12 @@ export function AgentsPanel({ game, act }: { game: RailGameState; act: (a: RailA
           const d = DETECTIVES[id as keyof typeof DETECTIVES];
           return `Your schemes are revealed ${pct(d.legal)} less often, and you win suits ${Math.round(d.suits * 100)} in 100 more often.`;
         }} />
+      <AgentChoice game={game} act={act} kind="attorney" ids={ATTORNEY_ORDER} specs={ATTORNEYS} title="Personal Attorney" icon="law"
+        effect={(id) => {
+          const a = ATTORNEYS[id as keyof typeof ATTORNEYS];
+          return `Sues those who default on you or swindle you, pressing at ${Math.round(a.power * 100)} in 100, and wins suits against you ${Math.round(a.defence * 100)} in 100 more often. A road's counsel beside him adds to both.`;
+        }} />
+      <SuitsPending game={game} />
       <AgentChoice game={game} act={act} kind="wire" ids={WIRE_ORDER} specs={WIRES} title="News Edge" icon="bell"
         effect={(id) => {
           const w = WIRES[id as keyof typeof WIRES];
@@ -97,5 +104,27 @@ export function AgentsPanel({ game, act }: { game: RailGameState; act: (a: RailA
       <BrokerPanel game={game} act={act} />
       <LoanDesk game={game} act={act} />
     </>
+  );
+}
+
+/** Suits your attorney has before the courts. */
+function SuitsPending({ game }: { game: RailGameState }) {
+  const suits = (game.claims ?? []).filter((c) => c.suit);
+  const open = (game.claims ?? []).length - suits.length;
+  const counsel = 1 - counselFactor(game);
+  if (!suits.length && !open && !game.agents?.attorney) return null;
+  return (
+    <section className="panel agent-card agent-suits">
+      <h2><Icon name="law" /> Before the Courts</h2>
+      {suits.length ? (
+        <ul className="plain small">
+          {suits.map((c) => (
+            <li key={c.id}><strong>{c.name[0]!.toUpperCase() + c.name.slice(1)}</strong>, for {formatDollars(c.amount)}: the verdict in {c.suit!.months} month{c.suit!.months === 1 ? '' : 's'}.</li>
+          ))}
+        </ul>
+      ) : <p className="quiet small">No suit of yours is being heard.</p>}
+      {open > 0 && <p className="small">{open} claim{open === 1 ? '' : 's'} still wait{open === 1 ? 's' : ''} on your word.</p>}
+      {game.agents?.attorney && counsel > 0.001 && <p className="quiet small">Your roads' counsel is working with him.</p>}
+    </section>
   );
 }

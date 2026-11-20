@@ -2,6 +2,7 @@ import { PLAYER } from './control';
 import { isMania } from './era';
 import { defaulted, fundamentals, instrument, instrumentsOf, listed } from './exchange';
 import { cur } from './money';
+import { claimName, fileClaim } from './claims';
 import { CONGRESS, LEGISLATURES } from './politics';
 import { floatingDebt, PAR, receivershipLimit, trailing, worldOf, type RailGameState, type RailNews } from './railGame';
 import { FLOATING_RATE } from './building';
@@ -236,6 +237,7 @@ export function lendingMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
         const got = Math.round(l.principal * RECEIVER_SETTLES);
         state.cash += got;
         news.push({ kind: 'finance', railroad: l.borrower, text: `The ${name} is reorganised and settles your note at ${Math.round(RECEIVER_SETTLES * 100)} cents on the dollar: ${money(got)} of ${money(l.principal)}.` });
+        fileClaim(state, { kind: 'road', against: l.borrower, name: claimName(state, 'road', l.borrower), amount: l.principal - got, cause: 'the rest of the note its receiver would not pay' });
         continue;
       }
     } else {
@@ -245,6 +247,7 @@ export function lendingMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
         const got = Math.round(l.principal * DEFAULT_SETTLES);
         state.cash += got;
         news.push({ kind: 'finance', text: `${name} cannot pay. ${l.kind === 'government' ? 'The legislature repudiates its debts' : 'Its creditors meet'}, and your note of ${money(l.principal)} is settled for ${money(got)}.` });
+        fileClaim(state, { kind: l.kind, against: l.borrower, name: claimName(state, l.kind, l.borrower), amount: l.principal - got, cause: l.kind === 'government' ? 'the debt its legislature repudiated' : 'the rest of the note it defaulted on' });
         continue;
       }
     }
