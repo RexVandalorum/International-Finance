@@ -27,9 +27,7 @@ export interface Portrait {
   collar: Collar;
   /** The fine work of a sitter of your own: features, colours and the light. */
   tune?: PortraitTune;
-  /** How the painter handles it. */
-  paint?: PortraitPaint;
-  /** A photograph to paint from, in place of the built face. */
+  /** A photograph, in place of the drawn face. */
   photo?: PortraitPhoto;
 }
 
@@ -58,29 +56,15 @@ export interface PortraitTune {
   light?: 'left' | 'right';
 }
 
-export type PaintStyle = 'academic' | 'romantic' | 'loose';
-
-export interface PortraitPaint {
-  stroke?: number;
-  detail?: number;
-  palette?: number;
-  age?: number;
-  style?: PaintStyle;
-  seed?: number;
-}
-
-/** A photograph to paint from: how it sits in the frame, where the face is, and how much colour to give it. */
+/** A photograph, and how it sits in the frame. */
 export interface PortraitPhoto {
   /** A small image as a data URI or same-site URL. */
   src: string;
+  /** 1 fills the frame; more comes in closer. */
   zoom: number;
   /** Shift in the frame, -1 to 1. */
   x: number;
   y: number;
-  /** The face, as a centre and radius in parts of the frame's width and height. */
-  face: { x: number; y: number; r: number };
-  /** How far to colour a black-and-white photograph, 0 to 1. */
-  colour: number;
 }
 
 export const HAIRS: Hair[] = ['bald', 'short', 'parted', 'wild'];

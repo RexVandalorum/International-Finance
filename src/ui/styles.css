@@ -1770,19 +1770,19 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .modal.merger-offer h2 { display: flex; align-items: center; gap: 8px; }
 .private-lenders li.street { border-left: 3px solid var(--down); padding-left: 8px; }
 
-/* Portraits in oils, and the painter's studio. */
-.painted { display: inline-block; flex: none; line-height: 0; box-sizing: border-box; }
-.painted img { width: 100%; height: auto; display: block; transition: opacity 0.25s, filter 0.25s; }
-.painted.framed { padding: 5px; border-radius: 2px; background: linear-gradient(135deg, #8a6a2e, #e3c477 22%, #9c7a35 45%, #f0d993 62%, #7a5a24 100%); box-shadow: inset 0 0 0 1px #5a4218, 0 1px 3px rgb(0 0 0 / 0.35); }
-.painted.framed img { box-shadow: inset 0 0 0 1px #3a2a10, 0 0 0 1px #3a2a10; }
-.painted.painting img { opacity: 0.85; filter: blur(0.4px) saturate(0.85); }
-.bio-photo:has(.painted) { border: none; padding: 0; background: none; height: auto; }
-.bio-photo .painted img { filter: none; image-rendering: auto; object-fit: initial; }
-.new-game.fit .baron-sheet-head .painted { width: 84px !important; }
-@media (max-height: 760px) { .new-game.fit .baron-sheet-head .painted { width: 70px !important; } }
+/* Likenesses on a card mount, and the portrait studio. */
+.likeness { display: inline-block; flex: none; line-height: 0; box-sizing: border-box; }
+.likeness.mounted { padding: 5px; background: #efe6d2; border-radius: 3px; box-shadow: inset 0 0 0 1px #c9b893, 0 1px 3px rgb(0 0 0 / 0.3); }
+.likeness-window { display: block; overflow: hidden; position: relative; background: #3b342c; }
+.likeness-window img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; display: block; }
+.likeness.photo .likeness-window img { filter: sepia(0.35) contrast(1.02); }
+.bio-photo:has(.likeness) { border: none; padding: 0; background: none; height: auto; }
+.bio-photo .likeness img { image-rendering: auto; }
+.new-game.fit .baron-sheet-head .likeness { width: 84px !important; }
+.new-game.fit .baron-sheet-head .likeness-window { height: 89px !important; }
+@media (max-height: 760px) { .new-game.fit .baron-sheet-head .likeness { width: 70px !important; } .new-game.fit .baron-sheet-head .likeness-window { height: 72px !important; } }
 .portrait-studio { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: start; margin: 12px 0; }
 .studio-easel { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.studio-easel-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
 .studio-desk { min-width: 0; }
 .studio-tabs { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--ink-soft); margin-bottom: 8px; }
 .studio-tabs button { background: none; border: 1px solid transparent; border-bottom: none; padding: 5px 9px; font-size: 0.82rem; color: var(--ink-soft); border-radius: 3px 3px 0 0; cursor: pointer; }
@@ -1802,9 +1802,6 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .studio-saved li > button:first-child { display: flex; align-items: center; gap: 8px; }
 .studio-code { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .studio-code input { flex: 1 1 140px; min-width: 0; }
-.photo-marker { position: relative; overflow: hidden; margin: 6px 0; border: 1px solid var(--ink-soft); background: var(--paper-deep); }
-.photo-marker img { position: absolute; max-width: none; }
-.photo-marker .face-mark { position: absolute; border: 1.5px dashed #e8c56a; border-radius: 50%; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4); }
 .studio-slider input.wide { grid-column: 2 / -1; }
 .portrait-studio button.secondary { width: auto; min-height: 30px; padding: 4px 12px; font-size: 0.85rem; }
 @media (max-width: 560px) { .portrait-studio { grid-template-columns: 1fr; } .studio-pane { max-height: none; } }

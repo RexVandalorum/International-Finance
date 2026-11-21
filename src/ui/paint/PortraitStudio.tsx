@@ -1,16 +1,15 @@
 import { useRef, useState } from 'react';
 import {
   COLLARS, HAIR_COLORS, HAIRS, HATS, WHISKERS,
-  type Portrait, type PortraitPaint, type PortraitPhoto, type PortraitTune,
+  type Portrait, type PortraitPhoto, type PortraitTune,
 } from '../../sim/rail/player';
-import { STYLES, type PaintStyle } from './painter';
-import { PaintedPortrait } from './PaintedPortrait';
-import { paintedUrl, shrinkPhoto } from './raster';
+import { Likeness } from './Likeness';
+import { shrinkPhoto } from './photos';
 import { BACKDROPS, COAT_TONES, EYE_TONES, HAIR_TONES, SKIN_TONES } from './sitter';
 
-// The painter's studio, where a baron of your own making sits for his
-// portrait: the parts of his face, the fine work of each feature, his
-// colouring, the painter's hand, and a photograph to paint from instead.
+// The photographer's studio, where a baron of your own making sits for his
+// likeness: the parts of his face, the fine work of each feature, his
+// colouring, or a photograph of your own instead.
 
 export const PART_WORDS: Record<string, string> = {
   bald: 'Bald', short: 'Cropped', parted: 'Side parting', wild: 'Unruly', black: 'Black', brown: 'Brown', red: 'Red', grey: 'Grey', white: 'White',
@@ -41,15 +40,7 @@ const COLOURS: { key: 'skin' | 'hair' | 'eyes' | 'coat' | 'backdrop'; label: str
   { key: 'backdrop', label: 'Ground', swatches: BACKDROPS },
 ];
 
-/** Ready-made manners, a starting point for the painter's settings. */
-export const PRESETS: { id: string; label: string; paint: PortraitPaint; backdrop?: string }[] = [
-  { id: 'boardroom', label: 'Boardroom', paint: { style: 'academic', stroke: 0.9, detail: 0.8, palette: 0.4, age: 0.3 }, backdrop: BACKDROPS[0] },
-  { id: 'romantic', label: 'Romantic', paint: { style: 'romantic', stroke: 1.1, detail: 0.6, palette: 0.6, age: 0.5 }, backdrop: BACKDROPS[4] },
-  { id: 'sketch', label: 'Oil sketch', paint: { style: 'loose', stroke: 1.4, detail: 0.3, palette: 0.3, age: 0.2 }, backdrop: BACKDROPS[1] },
-  { id: 'oldmaster', label: 'Old and varnished', paint: { style: 'romantic', stroke: 1, detail: 0.7, palette: 0.8, age: 1 }, backdrop: BACKDROPS[2] },
-];
-
-const TABS = ['Likeness', 'Features', 'Colours', 'Painter', 'Photograph', 'Saved'] as const;
+const TABS = ['Likeness', 'Features', 'Colours', 'Photograph', 'Saved'] as const;
 type Tab = (typeof TABS)[number];
 const SAVED = 'if-portraits';
 
@@ -88,7 +79,6 @@ export function readCode(code: string, fallback: Portrait): Portrait | null {
       hat: pick(v.hat, HATS, fallback.hat),
       collar: pick(v.collar, COLLARS, fallback.collar),
       tune: v.tune && typeof v.tune === 'object' ? v.tune : undefined,
-      paint: v.paint && typeof v.paint === 'object' ? v.paint : undefined,
       photo: fallback.photo,
     };
   } catch {
@@ -96,7 +86,7 @@ export function readCode(code: string, fallback: Portrait): Portrait | null {
   }
 }
 
-const NEW_PHOTO = (src: string): PortraitPhoto => ({ src, zoom: 1, x: 0, y: 0, face: { x: 0.5, y: 0.4, r: 0.22 }, colour: 0.8 });
+const NEW_PHOTO = (src: string): PortraitPhoto => ({ src, zoom: 1, x: 0, y: 0 });
 
 export function PortraitStudio({ value: p, onChange, name }: { value: Portrait; onChange: (p: Portrait) => void; name?: string }) {
   const [tab, setTab] = useState<Tab>('Likeness');
@@ -105,9 +95,7 @@ export function PortraitStudio({ value: p, onChange, name }: { value: Portrait; 
   const [code, setCode] = useState('');
   const file = useRef<HTMLInputElement>(null);
   const tune = p.tune ?? {};
-  const paint = p.paint ?? {};
   const setTune = (t: Partial<PortraitTune>) => onChange({ ...p, tune: { ...tune, ...t } });
-  const setPaint = (t: Partial<PortraitPaint>) => onChange({ ...p, paint: { ...paint, ...t } });
   const setPhoto = (t: Partial<PortraitPhoto>) => p.photo && onChange({ ...p, photo: { ...p.photo, ...t } });
   const part = <K extends 'face' | 'skin' | 'hair' | 'hairColor' | 'whiskers' | 'hat' | 'collar'>(key: K, values: readonly Portrait[K][], label: string, words?: string[]) => (
     <label className="desk-row">
@@ -130,19 +118,6 @@ export function PortraitStudio({ value: p, onChange, name }: { value: Portrait; 
       {ends && <span className="quiet small">{ends[1]}</span>}
     </label>
   );
-  const download = async () => {
-    setNote('Painting…');
-    try {
-      const url = await paintedUrl(p);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${(name || 'portrait').replace(/[^\w -]+/g, '').trim() || 'portrait'}.png`;
-      a.click();
-      setNote('');
-    } catch {
-      setNote('The painting could not be made.');
-    }
-  };
   const saveLook = () => {
     const label = (name || 'Sitter').trim() + ` ${saved.length + 1}`;
     const list = [{ name: label, p }, ...saved].slice(0, 12);
@@ -151,11 +126,7 @@ export function PortraitStudio({ value: p, onChange, name }: { value: Portrait; 
   return (
     <div className="portrait-studio">
       <div className="studio-easel">
-        <PaintedPortrait p={p} size={200} label={name ? `Portrait of ${name}` : 'Your portrait'} delay={350} />
-        <div className="studio-easel-actions">
-          <button type="button" className="secondary small" onClick={() => setPaint({ seed: ((paint.seed ?? 1) % 999983) + 1 })} data-tip="The same sitter, painted again with other strokes">Another sitting</button>
-          <button type="button" className="link small" onClick={download}>Save the picture</button>
-        </div>
+        <Likeness p={p} size={180} label={name ? `Portrait of ${name}` : 'Your portrait'} />
         {note && <p className="small quiet" role="status">{note}</p>}
       </div>
       <div className="studio-desk">
@@ -194,43 +165,22 @@ export function PortraitStudio({ value: p, onChange, name }: { value: Portrait; 
               </select>
             </label>
           </>}
-          {tab === 'Painter' && <>
-            <div className="studio-presets">
-              {PRESETS.map((s) => <button key={s.id} type="button" className="secondary small" onClick={() => onChange({ ...p, paint: { ...paint, ...s.paint }, tune: s.backdrop ? { ...tune, backdrop: s.backdrop } : tune })}>{s.label}</button>)}
-            </div>
-            <label className="desk-row"><span>Manner</span>
-              <select value={paint.style ?? 'academic'} onChange={(e) => setPaint({ style: e.target.value as PaintStyle })}>
-                {(Object.keys(STYLES) as PaintStyle[]).map((s) => <option key={s} value={s}>{STYLES[s].label}</option>)}
-              </select>
-            </label>
-            {slider('Brush', paint.stroke ?? 1, 0.5, 2, 0.05, (v) => setPaint({ stroke: v }), ['Fine', 'Broad'])}
-            {slider('Finish', paint.detail ?? 0.6, 0, 1, 0.05, (v) => setPaint({ detail: v }), ['Sketched', 'Finished'])}
-            {slider('Palette', paint.palette ?? 0.5, 0, 1, 0.05, (v) => setPaint({ palette: v }), ['As seen', 'Earth colours'])}
-            {slider('Age', paint.age ?? 0.5, 0, 1, 0.05, (v) => setPaint({ age: v }), ['Fresh', 'Old and cracked'])}
-          </>}
           {tab === 'Photograph' && <>
-            <p className="small quiet">Paint from a photograph instead: your own, or an old public-domain likeness. Black-and-white photographs are coloured by region, flesh inside the marked face and the ground and coat outside it. The photograph stays in this game and is never sent anywhere.</p>
+            <p className="small quiet">Use a photograph instead of the drawn face: your own, or an old public-domain likeness. It stays in this game and is never sent anywhere.</p>
             <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => {
               const f = e.target.files?.[0];
               e.target.value = '';
               if (!f) return;
-              try { onChange({ ...p, photo: NEW_PHOTO(await shrinkPhoto(f)) }); setNote(''); } catch { setNote('That file is not a picture the painter can read.'); }
+              try { onChange({ ...p, photo: NEW_PHOTO(await shrinkPhoto(f)) }); setNote(''); } catch { setNote('That file is not a picture the game can read.'); }
             }} />
             <div className="studio-presets">
               <button type="button" className="secondary small" onClick={() => file.current?.click()}>{p.photo ? 'Another photograph' : 'Choose a photograph'}</button>
-              {p.photo && <button type="button" className="link small" onClick={() => onChange({ ...p, photo: undefined })}>Paint the built face instead</button>}
+              {p.photo && <button type="button" className="link small" onClick={() => onChange({ ...p, photo: undefined })}>Use the drawn face instead</button>}
             </div>
             {p.photo && <>
-              <PhotoMarker photo={p.photo} />
-              {slider('Zoom', p.photo.zoom, 0.5, 3, 0.05, (v) => setPhoto({ zoom: v }))}
+              {slider('Zoom', p.photo.zoom, 1, 3, 0.05, (v) => setPhoto({ zoom: v }), ['Whole', 'Close'])}
               {slider('Across', p.photo.x, -1, 1, 0.02, (v) => setPhoto({ x: v }), ['Left', 'Right'])}
               {slider('Up and down', p.photo.y, -1, 1, 0.02, (v) => setPhoto({ y: v }), ['Up', 'Down'])}
-              <p className="small"><strong>Mark the face</strong> <span className="quiet">(the oval on the photograph)</span></p>
-              {slider('Face across', p.photo.face.x, 0, 1, 0.01, (v) => setPhoto({ face: { ...p.photo!.face, x: v } }))}
-              {slider('Face up and down', p.photo.face.y, 0, 1, 0.01, (v) => setPhoto({ face: { ...p.photo!.face, y: v } }))}
-              {slider('Face size', p.photo.face.r, 0.05, 0.5, 0.01, (v) => setPhoto({ face: { ...p.photo!.face, r: v } }))}
-              {slider('Colour', p.photo.colour, 0, 1, 0.05, (v) => setPhoto({ colour: v }), ['As taken', 'In colour'])}
-              <p className="small quiet">The complexion, coat and ground under Colours set the colours it is given.</p>
             </>}
           </>}
           {tab === 'Saved' && <>
@@ -241,7 +191,7 @@ export function PortraitStudio({ value: p, onChange, name }: { value: Portrait; 
               <ul className="plain studio-saved">
                 {saved.map((s, i) => (
                   <li key={i}>
-                    <button type="button" className="link" onClick={() => onChange(s.p)}><PaintedPortrait p={s.p} size={48} frame={false} label={s.name} /> {s.name}</button>
+                    <button type="button" className="link" onClick={() => onChange(s.p)}><Likeness p={s.p} size={40} mount={false} label={s.name} /> {s.name}</button>
                     <button type="button" className="link small" aria-label={`Forget ${s.name}`} onClick={() => { const list = saved.filter((_, j) => j !== i); writeSaved(list); setSaved(list); }}>Forget</button>
                   </li>
                 ))}
@@ -256,21 +206,6 @@ export function PortraitStudio({ value: p, onChange, name }: { value: Portrait; 
           </>}
         </div>
       </div>
-    </div>
-  );
-}
-
-/** The photograph as it sits in the frame, fitted as the painter fits it, with the marked face drawn over it. */
-function PhotoMarker({ photo }: { photo: PortraitPhoto }) {
-  const W = 120, H = 144;
-  const [size, setSize] = useState<[number, number] | null>(null);
-  const k = size ? Math.max(W / size[0], H / size[1]) * Math.max(0.5, Math.min(3, photo.zoom || 1)) : 1;
-  const dw = size ? size[0] * k : W, dh = size ? size[1] * k : H;
-  return (
-    <div className="photo-marker" style={{ width: W, height: H }} aria-label="The photograph, with the face marked" role="img">
-      <img src={photo.src} alt="" onLoad={(e) => setSize([e.currentTarget.naturalWidth, e.currentTarget.naturalHeight])}
-        style={{ left: (W - dw) / 2 - photo.x * (dw / 2), top: (H - dh) / 2 - photo.y * (dh / 2), width: dw, height: dh }} />
-      <span className="face-mark" style={{ left: (photo.face.x - photo.face.r) * W, top: photo.face.y * H - photo.face.r * W * 1.3, width: photo.face.r * W * 2, height: photo.face.r * W * 2.6 }} />
     </div>
   );
 }

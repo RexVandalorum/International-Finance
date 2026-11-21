@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  BARON_PORTRAITS, DEFAULT_PORTRAIT, playableBarons,
+  DEFAULT_PORTRAIT, playableBarons,
   type NewGameOptions, type Portrait as P,
 } from '../../sim/rail/player';
 import { routeMiles } from '../../sim/rail/network';
@@ -12,7 +12,6 @@ import { fortuneScale, roundFortune } from '../../sim/rail/fortune';
 import type { SandboxOptions } from '../../sim/rail/sandbox';
 import type { RailScenario } from '../../sim/rail/types';
 import { formatDollars } from '../format';
-import { Portrait } from './Portrait';
 import { PortraitStudio } from '../paint/PortraitStudio';
 import { BaronPortrait } from '../paint/BaronPortrait';
 import { BIOGRAPHIES } from './biographies';
@@ -107,7 +106,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
                 {barons.map((b) => (
                   <li key={b.id}>
                     <button role="radio" aria-checked={pick === b.id} className={`baron-row${pick === b.id ? ' active' : ''}`} onClick={() => setPick(b.id)}>
-                      <Portrait p={BARON_PORTRAITS[b.id] ?? DEFAULT_PORTRAIT} size={32} label={b.name} />
+                      <BaronPortrait id={b.id} size={32} mount={false} label={b.name} />
                       <span className="baron-row-text">
                         <strong>{b.name}</strong>
                         <span className="small quiet">{formatDollars(roundFortune((b.cash ?? 0) * scale))}</span>

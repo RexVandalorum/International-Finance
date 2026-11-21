@@ -9,7 +9,7 @@ import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { TRAITS } from '../../sim/rail/traits';
 import { formatDollars } from '../format';
-import { PaintedPortrait } from '../paint/PaintedPortrait';
+import { Likeness } from '../paint/Likeness';
 import { baronSitter } from '../paint/BaronPortrait';
 import { DEFAULT_PORTRAIT } from '../../sim/rail/player';
 import { backersDue, backgroundOf, buyOutProblem, MISSED_LIMIT } from '../../sim/rail/backgrounds';
@@ -72,7 +72,7 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
       {tab === 'society' && <>
       <section className="panel personal">
         <div className="me">
-          <PaintedPortrait p={me.baron ? baronSitter(me.baron) : me.portrait ?? DEFAULT_PORTRAIT} size={84} label={me.name} />
+          <Likeness p={me.baron ? baronSitter(me.baron) : me.portrait ?? DEFAULT_PORTRAIT} size={84} label={me.name} />
           <div>
             <h2>{me.name}</h2>
             <p className="small quiet">Born {me.born}, aged {age}. Lives in {homeCity?.name ?? p.home}.</p>
