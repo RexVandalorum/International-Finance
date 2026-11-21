@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  DEFAULT_PORTRAIT, playableBarons,
+  DEFAULT_FIT, DEFAULT_PORTRAIT, playableBarons,
   type NewGameOptions, type Portrait as P,
 } from '../../sim/rail/player';
 import { routeMiles } from '../../sim/rail/network';
@@ -87,7 +87,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
     setBusy(true);
     setTimeout(() => onStart(o), 30);
   };
-  const [face, setFace] = useState<P>(DEFAULT_PORTRAIT);
+  const [face, setFace] = useState<P>({ ...DEFAULT_PORTRAIT, fit: DEFAULT_FIT });
   const toggle = (t: TraitId) => setTraits(traits.includes(t) ? traits.filter((x) => x !== t) : traits.length < MAX_TRAITS ? [...traits, t] : traits);
   const chosen = barons.find((b) => b.id === pick);
   return (

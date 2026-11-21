@@ -1,46 +1,30 @@
 import { useRef, useState } from 'react';
 import {
-  COLLARS, HAIR_COLORS, HAIRS, HATS, WHISKERS,
-  type Portrait, type PortraitPhoto, type PortraitTune,
+  COLLARS, DEFAULT_FIT, HAIR_COLORS, HAIRS, HATS, WHISKERS,
+  type Portrait, type PortraitFit, type PortraitPhoto, type PortraitTune,
 } from '../../sim/rail/player';
+import { DONORS } from '../photofit/donors';
 import { Likeness } from './Likeness';
 import { shrinkPhoto } from './photos';
-import { BACKDROPS, COAT_TONES, EYE_TONES, HAIR_TONES, SKIN_TONES } from './sitter';
 
 // The photographer's studio, where a baron of your own making sits for his
-// likeness: the parts of his face, the fine work of each feature, his
-// colouring, or a photograph of your own instead.
-
-export const PART_WORDS: Record<string, string> = {
-  bald: 'Bald', short: 'Cropped', parted: 'Side parting', wild: 'Unruly', black: 'Black', brown: 'Brown', red: 'Red', grey: 'Grey', white: 'White',
-  none: 'None', mustache: 'Moustache', muttonchops: 'Mutton chops', full: 'Full beard', goatee: 'Goatee', chincurtain: 'Chin curtain',
-  top: 'Top hat', bowler: 'Bowler', cravat: 'Cravat', bowtie: 'Bow tie',
-};
+// likeness: a face put together from photographs of the period, the hair,
+// whiskers and coat of any of them, the fine work of each feature and the
+// print, or a photograph of your own instead.
 
 const FEATURES: { key: keyof PortraitTune; label: string; low: string; high: string }[] = [
   { key: 'faceWidth', label: 'Face', low: 'Narrow', high: 'Broad' },
   { key: 'faceLength', label: 'Length', low: 'Short', high: 'Long' },
   { key: 'jaw', label: 'Jaw', low: 'Fine', high: 'Square' },
   { key: 'chin', label: 'Chin', low: 'Receding', high: 'Strong' },
-  { key: 'eyeSize', label: 'Eyes', low: 'Small', high: 'Large' },
-  { key: 'eyeSpacing', label: 'Set', low: 'Close', high: 'Wide' },
+  { key: 'eyeSpacing', label: 'Eyes', low: 'Close', high: 'Wide' },
   { key: 'browHeight', label: 'Brows', low: 'Low', high: 'High' },
-  { key: 'browWeight', label: 'Brow weight', low: 'Fine', high: 'Heavy' },
   { key: 'noseLength', label: 'Nose', low: 'Short', high: 'Long' },
   { key: 'noseWidth', label: 'Nose width', low: 'Fine', high: 'Broad' },
   { key: 'mouthWidth', label: 'Mouth', low: 'Small', high: 'Wide' },
-  { key: 'lips', label: 'Lips', low: 'Thin', high: 'Full' },
 ];
 
-const COLOURS: { key: 'skin' | 'hair' | 'eyes' | 'coat' | 'backdrop'; label: string; swatches: string[] }[] = [
-  { key: 'skin', label: 'Complexion', swatches: SKIN_TONES },
-  { key: 'hair', label: 'Hair', swatches: Object.values(HAIR_TONES) },
-  { key: 'eyes', label: 'Eyes', swatches: EYE_TONES },
-  { key: 'coat', label: 'Coat', swatches: COAT_TONES },
-  { key: 'backdrop', label: 'Ground', swatches: BACKDROPS },
-];
-
-const TABS = ['Likeness', 'Features', 'Colours', 'Photograph', 'Saved'] as const;
+const TABS = ['Face', 'Hair and coat', 'Features', 'Print', 'Photograph', 'Saved'] as const;
 type Tab = (typeof TABS)[number];
 const SAVED = 'if-portraits';
 
@@ -79,6 +63,7 @@ export function readCode(code: string, fallback: Portrait): Portrait | null {
       hat: pick(v.hat, HATS, fallback.hat),
       collar: pick(v.collar, COLLARS, fallback.collar),
       tune: v.tune && typeof v.tune === 'object' ? v.tune : undefined,
+      fit: readFit(v.fit),
       photo: fallback.photo,
     };
   } catch {
@@ -86,30 +71,35 @@ export function readCode(code: string, fallback: Portrait): Portrait | null {
   }
 }
 
+const DONOR_IDS = DONORS.map((d) => d.id);
+
+/** A photofit from a code, keeping only donors the game has. */
+export function readFit(v: unknown): PortraitFit | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const f = v as Record<string, unknown>;
+  const pick = (x: unknown, d: string) => (typeof x === 'string' && DONOR_IDS.includes(x) ? x : d);
+  const face = Object.fromEntries(Object.entries(f.face && typeof f.face === 'object' ? f.face : {}).filter(([id, w]) => DONOR_IDS.includes(id) && typeof w === 'number' && w >= 0 && w <= 1)) as Record<string, number>;
+  const num = (x: unknown, d: number) => (typeof x === 'number' && x >= 0 && x <= 1 ? x : d);
+  return {
+    face: Object.keys(face).length ? face : DEFAULT_FIT.face,
+    hair: pick(f.hair, DEFAULT_FIT.hair), whiskers: pick(f.whiskers, DEFAULT_FIT.whiskers), coat: pick(f.coat, DEFAULT_FIT.coat),
+    tone: num(f.tone, DEFAULT_FIT.tone!), grain: num(f.grain, DEFAULT_FIT.grain!), oval: typeof f.oval === 'boolean' ? f.oval : true,
+  };
+}
+
 const NEW_PHOTO = (src: string): PortraitPhoto => ({ src, zoom: 1, x: 0, y: 0 });
 
 export function PortraitStudio({ value: p, onChange, name }: { value: Portrait; onChange: (p: Portrait) => void; name?: string }) {
-  const [tab, setTab] = useState<Tab>('Likeness');
+  const [tab, setTab] = useState<Tab>('Face');
   const [saved, setSaved] = useState(readSaved);
   const [note, setNote] = useState('');
   const [code, setCode] = useState('');
   const file = useRef<HTMLInputElement>(null);
   const tune = p.tune ?? {};
   const setTune = (t: Partial<PortraitTune>) => onChange({ ...p, tune: { ...tune, ...t } });
+  const fit = p.fit ?? DEFAULT_FIT;
+  const setFit = (f: Partial<PortraitFit>) => onChange({ ...p, fit: { ...fit, ...f } });
   const setPhoto = (t: Partial<PortraitPhoto>) => p.photo && onChange({ ...p, photo: { ...p.photo, ...t } });
-  const part = <K extends 'face' | 'skin' | 'hair' | 'hairColor' | 'whiskers' | 'hat' | 'collar'>(key: K, values: readonly Portrait[K][], label: string, words?: string[]) => (
-    <label className="desk-row">
-      <span>{label}</span>
-      <select value={String(p[key])} onChange={(e) => {
-        const v = values.find((x) => String(x) === e.target.value)!;
-        // Picking a hair colour or complexion from the list puts aside a colour chosen by hand.
-        const t = key === 'hairColor' ? { ...tune, hair: undefined } : key === 'skin' ? { ...tune, skin: undefined } : tune;
-        onChange({ ...p, [key]: v, tune: t });
-      }}>
-        {values.map((v, i) => <option key={String(v)} value={String(v)}>{words?.[i] ?? PART_WORDS[String(v)] ?? String(v)}</option>)}
-      </select>
-    </label>
-  );
   const slider = (label: string, value: number, min: number, max: number, step: number, set: (v: number) => void, ends?: [string, string]) => (
     <label className="studio-slider">
       <span>{label}</span>
@@ -134,39 +124,41 @@ export function PortraitStudio({ value: p, onChange, name }: { value: Portrait; 
           {TABS.map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>{t}</button>)}
         </div>
         <div className="studio-pane" role="tabpanel" aria-label={tab}>
-          {tab === 'Likeness' && <>
-            {part('face', [0, 1, 2] as const, 'Face', ['Lean', 'Square', 'Broad'])}
-            {part('skin', [0, 1, 2] as const, 'Complexion', ['Fair', 'Ruddy', 'Weathered'])}
-            {part('hair', HAIRS, 'Hair')}
-            {part('hairColor', HAIR_COLORS, 'Colour')}
-            {part('whiskers', WHISKERS, 'Whiskers')}
-            {part('hat', HATS, 'Hat')}
-            {part('collar', COLLARS, 'Neckwear')}
+          {tab === 'Face' && <>
+            <p className="small quiet">The face is a mix of these sitters, photographed in their day. Turn each up or down.</p>
+            {DONORS.map((d) => (
+              <div key={d.id} className="donor-row">
+                <img className="donor-thumb" src={d.src} alt="" />
+                {slider(d.name, fit.face[d.id] ?? 0, 0, 1, 0.05, (v) => setFit({ face: { ...fit.face, [d.id]: v } }), ['None', 'All'])}
+              </div>
+            ))}
+          </>}
+          {tab === 'Hair and coat' && <>
+            {([['hair', 'Hair and the top of the head'], ['whiskers', 'Beard and whiskers'], ['coat', 'Coat and collar']] as const).map(([k, label]) => (
+              <div key={k} className="donor-pick">
+                <p className="small"><strong>{label}</strong></p>
+                <div className="donor-choices" role="radiogroup" aria-label={label}>
+                  {DONORS.map((d) => (
+                    <button key={d.id} type="button" role="radio" aria-checked={fit[k] === d.id} className={`donor-choice${fit[k] === d.id ? ' active' : ''}`} onClick={() => setFit({ [k]: d.id })} title={d.note}>
+                      <img className="donor-thumb" src={d.src} alt="" />
+                      <span className="small">{d.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
           </>}
           {tab === 'Features' && <>
             {FEATURES.map((f) => <div key={f.key}>{slider(f.label, (tune[f.key] as number | undefined) ?? 0, -1, 1, 0.05, (v) => setTune({ [f.key]: v }), [f.low, f.high])}</div>)}
-            {slider('Lines of age', tune.lines ?? 0.3, 0, 1, 0.05, (v) => setTune({ lines: v }), ['Smooth', 'Lined'])}
-            <button type="button" className="link small" onClick={() => onChange({ ...p, tune: { ...tune, ...Object.fromEntries(FEATURES.map((f) => [f.key, 0])), lines: 0.3 } })}>Set the features back</button>
+            <button type="button" className="link small" onClick={() => onChange({ ...p, tune: { ...tune, ...Object.fromEntries(FEATURES.map((f) => [f.key, 0])) } })}>Set the features back</button>
           </>}
-          {tab === 'Colours' && <>
-            {COLOURS.map((c) => (
-              <div key={c.key} className="studio-colour">
-                <span>{c.label}</span>
-                <span className="swatches">
-                  {c.swatches.map((s) => <button key={s} type="button" className={`swatch${tune[c.key] === s ? ' active' : ''}`} style={{ background: s }} aria-label={`${c.label} ${s}`} onClick={() => setTune({ [c.key]: s })} />)}
-                  <input type="color" value={tune[c.key] ?? c.swatches[0]} onChange={(e) => setTune({ [c.key]: e.target.value })} aria-label={`${c.label}, any colour`} />
-                </span>
-              </div>
-            ))}
-            <label className="desk-row"><span>Light from</span>
-              <select value={tune.light ?? 'left'} onChange={(e) => setTune({ light: e.target.value === 'right' ? 'right' : 'left' })}>
-                <option value="left">The left</option>
-                <option value="right">The right</option>
-              </select>
-            </label>
+          {tab === 'Print' && <>
+            {slider('Tone', fit.tone ?? 0.6, 0, 1, 0.05, (v) => setFit({ tone: v }), ['Silver', 'Albumen'])}
+            {slider('Grain', fit.grain ?? 0.35, 0, 1, 0.05, (v) => setFit({ grain: v }), ['Fine', 'Coarse'])}
+            <label className="desk-row"><span>Oval mount</span><input type="checkbox" checked={fit.oval ?? true} onChange={(e) => setFit({ oval: e.target.checked })} /></label>
           </>}
           {tab === 'Photograph' && <>
-            <p className="small quiet">Use a photograph instead of the drawn face: your own, or an old public-domain likeness. It stays in this game and is never sent anywhere.</p>
+            <p className="small quiet">Use a photograph instead of the studio's face: your own, or an old public-domain likeness. It stays in this game and is never sent anywhere.</p>
             <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => {
               const f = e.target.files?.[0];
               e.target.value = '';
@@ -175,7 +167,7 @@ export function PortraitStudio({ value: p, onChange, name }: { value: Portrait; 
             }} />
             <div className="studio-presets">
               <button type="button" className="secondary small" onClick={() => file.current?.click()}>{p.photo ? 'Another photograph' : 'Choose a photograph'}</button>
-              {p.photo && <button type="button" className="link small" onClick={() => onChange({ ...p, photo: undefined })}>Use the drawn face instead</button>}
+              {p.photo && <button type="button" className="link small" onClick={() => onChange({ ...p, photo: undefined })}>Use the studio's face instead</button>}
             </div>
             {p.photo && <>
               {slider('Zoom', p.photo.zoom, 1, 3, 0.05, (v) => setPhoto({ zoom: v }), ['Whole', 'Close'])}

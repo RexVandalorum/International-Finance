@@ -29,6 +29,20 @@ export interface Portrait {
   tune?: PortraitTune;
   /** A photograph, in place of the drawn face. */
   photo?: PortraitPhoto;
+  /** A face put together from photographs of the period. */
+  fit?: PortraitFit;
+}
+
+/** A photofit: the face as a mix of donor photographs, the hair, whiskers and coat each from one, and how it is printed. */
+export interface PortraitFit {
+  face: Record<string, number>;
+  hair: string;
+  whiskers: string;
+  coat: string;
+  /** 0 a cool silver print, 1 warm albumen. */
+  tone?: number;
+  grain?: number;
+  oval?: boolean;
 }
 
 /** Each feature from -1 to 1, 0 the usual; colours as #rrggbb. */
@@ -74,6 +88,9 @@ export const HATS: Hat[] = ['none', 'top', 'bowler'];
 export const COLLARS: Collar[] = ['cravat', 'bowtie'];
 
 export const DEFAULT_PORTRAIT: Portrait = { face: 1, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'muttonchops', hat: 'none', collar: 'cravat' };
+
+/** The face a baron of your own making starts with, before you sit for it. */
+export const DEFAULT_FIT: PortraitFit = { face: { gould: 0.5, vanderbilt: 0.5 }, hair: 'vanderbilt', whiskers: 'gould', coat: 'vanderbilt', tone: 0.6, grain: 0.35, oval: true };
 
 /** Likenesses of the barons, as near as the kit allows. */
 export const BARON_PORTRAITS: Record<string, Portrait> = {

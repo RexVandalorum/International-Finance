@@ -1775,7 +1775,18 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .likeness.mounted { padding: 5px; background: #efe6d2; border-radius: 3px; box-shadow: inset 0 0 0 1px #c9b893, 0 1px 3px rgb(0 0 0 / 0.3); }
 .likeness-window { display: block; overflow: hidden; position: relative; background: #3b342c; }
 .likeness-window img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; display: block; }
-.likeness.photo .likeness-window img { filter: sepia(0.35) contrast(1.02); }
+.likeness.photo:not(.fitted) .likeness-window img { filter: sepia(0.35) contrast(1.02); }
+.likeness.fitted .likeness-window { background: #ece2cb; }
+.likeness.developing .likeness-window img { opacity: 0.75; transition: opacity 0.2s; }
+.likeness-blank { display: block; width: 100%; height: 100%; background: radial-gradient(ellipse 46% 50% at 50% 47%, #b9a888, #ece2cb 100%); }
+.donor-row { display: grid; grid-template-columns: 34px 1fr; gap: 8px; align-items: center; }
+.donor-thumb { width: 34px; height: 41px; object-fit: cover; border-radius: 2px; filter: sepia(0.35); display: block; }
+.donor-pick { margin: 4px 0 10px; }
+.donor-pick p { margin: 0 0 4px; }
+.donor-choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.donor-choice { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px; width: 78px; background: none; border: 1px solid transparent; border-radius: 4px; cursor: pointer; color: var(--ink); text-align: center; line-height: 1.15; }
+.donor-choice.active { border-color: var(--accent); background: rgb(var(--shade) / 0.06); }
+.donor-choice .donor-thumb { width: 44px; height: 53px; }
 .bio-photo:has(.likeness) { border: none; padding: 0; background: none; height: auto; }
 .bio-photo .likeness img { image-rendering: auto; }
 .new-game.fit .baron-sheet-head .likeness { width: 84px !important; }
@@ -1805,3 +1816,5 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .studio-slider input.wide { grid-column: 2 / -1; }
 .portrait-studio button.secondary { width: auto; min-height: 30px; padding: 4px 12px; font-size: 0.85rem; }
 @media (max-width: 560px) { .portrait-studio { grid-template-columns: 1fr; } .studio-pane { max-height: none; } }
+.donor-row .studio-slider { grid-template-columns: 9.5em auto 1fr auto; }
+.donor-row .studio-slider > span:first-child { white-space: normal; line-height: 1.15; }
