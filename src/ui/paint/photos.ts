@@ -1,13 +1,13 @@
-import carnegie from '../../assets/portraits/carnegie.jpg?inline';
-import gould from '../../assets/portraits/gould.jpg?inline';
-import morgan from '../../assets/portraits/morgan.jpg?inline';
-import vanderbilt from '../../assets/portraits/vanderbilt.jpg?inline';
+// Photographs of the barons and the men of their day, from public-domain
+// originals: cropped to head and shoulders, in greys, and small enough to
+// travel inside the game. Each file is named by the figure's id, so a baron
+// with a photograph here is shown from it.
 
-// Photographs of the barons, from public-domain originals: cropped to head
-// and shoulders, in greys, and small enough to travel inside the game.
-// Morgan and Carnegie wait here for the scenarios that bring them in.
+const files = import.meta.glob<string>('../../assets/portraits/*.jpg', { eager: true, query: '?inline', import: 'default' });
 
-export const HISTORICAL_PHOTOS: Record<string, string> = { gould, vanderbilt, morgan, carnegie };
+export const HISTORICAL_PHOTOS: Record<string, string> = Object.fromEntries(
+  Object.entries(files).map(([path, src]) => [path.slice(path.lastIndexOf('/') + 1, -4), src]),
+);
 
 /** Shrink a photograph the player gives to a small JPEG, so it fits in a saved game. */
 export async function shrinkPhoto(file: Blob, longest = 360): Promise<string> {

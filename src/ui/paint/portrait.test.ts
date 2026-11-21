@@ -38,9 +38,9 @@ describe('saved portraits and the barons\' photographs', () => {
     expect(readCode(odd, DEFAULT_PORTRAIT)).toMatchObject({ hair: DEFAULT_PORTRAIT.hair, face: DEFAULT_PORTRAIT.face });
   });
 
-  it('shows Gould and Vanderbilt from their photographs, and the rest drawn', () => {
-    for (const id of ['gould', 'vanderbilt']) expect(baronSitter(id).photo?.src).toMatch(/^data:image\/jpeg;base64,/);
-    expect(baronSitter('drew').photo).toBeUndefined();
-    expect(Object.keys(HISTORICAL_PHOTOS).sort()).toEqual(['carnegie', 'gould', 'morgan', 'vanderbilt']);
+  it('shows barons from their photographs where there are any, and the rest drawn', () => {
+    for (const id of ['gould', 'vanderbilt', 'drew', 'fisk', 'forbes', 'scott', 'wh-vanderbilt', 'huntington', 'holliday', 'cooke']) expect(baronSitter(id).photo?.src).toMatch(/^data:image\/jpeg;base64,/);
+    expect(baronSitter('thomson').photo).toBeUndefined();
+    expect(Object.keys(HISTORICAL_PHOTOS)).toHaveLength(28);
   });
 });
