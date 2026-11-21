@@ -63,12 +63,12 @@ export interface MergerTerms {
   yourStakeAfter: number;
 }
 
-export function mergerTerms(state: RailGameState, buyer: string, target: string, payment?: MergerPayment | MergerMix): MergerTerms | null {
+export function mergerTerms(state: RailGameState, buyer: string, target: string, payment?: MergerPayment | MergerMix, premium = MERGER_PREMIUM): MergerTerms | null {
   const b = state.companies[buyer];
   const t = state.companies[target];
   if (!b || !t) return null;
   const mix = mixOf(payment);
-  const perShare = Math.round(t.price * (1 + MERGER_PREMIUM) * 100) / 100;
+  const perShare = Math.round(t.price * (1 + premium) * 100) / 100;
   const price = Math.round(perShare * t.shares);
   const mine = state.holdings[target] ?? 0;
   const cash = Math.round(price * mix.cash);
@@ -85,8 +85,8 @@ export function mergerTerms(state: RailGameState, buyer: string, target: string,
 }
 
 /** Why the buyer cannot pay this way, or null. */
-export function mixProblem(state: RailGameState, buyer: string, target: string, payment?: MergerPayment | MergerMix): string | null {
-  const terms = mergerTerms(state, buyer, target, payment);
+export function mixProblem(state: RailGameState, buyer: string, target: string, payment?: MergerPayment | MergerMix, premium = MERGER_PREMIUM): string | null {
+  const terms = mergerTerms(state, buyer, target, payment, premium);
   const short = worldOf(state).network.railroads.get(buyer)?.short ?? buyer;
   if (!terms) return 'No such road.';
   if (terms.cash > 0 && state.companies[buyer]!.treasury < terms.cash) return `The ${short} has not the cash. It would need ${cur()}${terms.cash.toLocaleString('en-US')} in its treasury.`;
@@ -175,13 +175,13 @@ export function renameRoad(state: RailGameState, railroad: string, name: string)
  * `ratio`, when given, fixes the buyer's shares paid for each of the target's, as an Act of
  * consolidation does, in place of a price set by the market.
  */
-export function absorb(state: RailGameState, buyer: string, target: string, payment: MergerPayment | MergerMix, news: RailNews[], name?: string, ratio?: number): void {
+export function absorb(state: RailGameState, buyer: string, target: string, payment: MergerPayment | MergerMix, news: RailNews[], name?: string, ratio?: number, premium = MERGER_PREMIUM): void {
   const { network, scenario } = worldOf(state);
   const a = network.railroads.get(buyer)!;
   const z = network.railroads.get(target)!;
   const b = state.companies[buyer]!;
   const t = state.companies[target]!;
-  const quoted = mergerTerms(state, buyer, target, payment)!;
+  const quoted = mergerTerms(state, buyer, target, payment, premium)!;
   const terms = ratio === undefined ? quoted : { ...quoted, ratio, newShares: Math.round(t.shares * ratio) };
   const mine = state.holdings[target] ?? 0;
   const how = mixWords(terms, a.short);

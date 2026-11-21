@@ -451,8 +451,10 @@ function promote(state: RailGameState, news: RailNews[]): void {
   if (!to) return;
   const route = routeBetween(all, from, to);
   if (route.length < 2 || linked(state, route[0]!, route[1]!)) return;
-  const first = survey(network, route[0]!, route[1]!);
+  const first = survey(network, route[0]!, route[1]!, undefined, state.year);
   if (!first || first.miles > MAX_SURVEY_MILES) return;
+  // A scheme that must bridge a river no one may yet is not floated.
+  if (route.slice(1).some((c, i) => survey(network, route[i]!, c, undefined, state.year)?.barred)) return;
 
   const stranger = luck(state, 'stranger') < 0.35 + 0.2 * fever(state.year);
   const who = fill((stranger ? STRANGERS : LOCALS)[Math.floor(luck(state, 'who') * (stranger ? STRANGERS : LOCALS).length)]!, from.name, to.name, '');
@@ -463,7 +465,7 @@ function promote(state: RailGameState, news: RailNews[]): void {
   const name = forms[Math.floor(luck(state, 'name') * forms.length)] ?? `${from.name} and ${to.name} Railroad No. ${state.nextId}`;
 
   // The whole line, in round figures: what it says it will raise, and what it actually has.
-  const legs = route.slice(1).map((c, i) => survey(network, route[i]!, c)?.cost ?? 0);
+  const legs = route.slice(1).map((c, i) => survey(network, route[i]!, c, undefined, state.year)?.cost ?? 0);
   const total = legs.reduce((s, x) => s + x, 0);
   const capital = Math.max(200_000, Math.round((total * (0.35 + 0.4 * luck(state, 'capital'))) / 50_000) * 50_000);
   const paid = Math.round((capital * (0.1 + 0.2 * luck(state, 'paid'))) / 1000) * 1000;
@@ -507,8 +509,8 @@ function buildRoutes(state: RailGameState, news: RailNews[]): void {
     const leg = nextLeg(rr, s.route);
     if (!leg) continue;
     const [from, to] = leg;
-    if (surveyProblem(network, rr, state.projects, from, to)) continue;
-    const line = survey(network, from, to);
+    if (surveyProblem(network, rr, state.projects, from, to, state.year)) continue;
+    const line = survey(network, from, to, undefined, state.year);
     if (!line) continue;
     // A road lets its contracts in the building season, and not every year it might.
     if (state.month < 3 || state.month > 9 || luck(state, `leg-${id}`) > (s.historic ? 0.5 : 0.35)) continue;

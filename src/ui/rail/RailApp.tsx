@@ -33,6 +33,7 @@ import { PressPanel } from './PressPanel';
 import { assignKey, DIGITS, hotkeysNow, useHotkeys, type KeyTarget } from './hotkeys';
 import { pickShareView, shareViewName } from './shareColumns';
 import { ShortfallModal } from './ShortfallModal';
+import { MergerOfferModal } from './MergerOfferModal';
 import { ClaimModal } from './ClaimModal';
 import { openClaims } from '../../sim/rail/claims';
 import { BankerNotice } from './BankerNotice';
@@ -417,9 +418,11 @@ export function RailApp() {
   const [setup, setSetup] = useState<'first' | 'menu' | 'main' | null>('first');
   // An officer's request for money for works: it stops the clock once a month until you answer it or say later.
   const [asksLater, setAsksLater] = useState(-1);
+  const [offersLater, setOffersLater] = useState(-1);
   const [claimsLater, setClaimsLater] = useState(-1);
   const workAsk = asksLater !== turn && !report && !meeting && !staffing && !setup && !ending && !game.shortfall ? game.worksAsks?.[0] : undefined;
-  const claimUp = claimsLater !== turn && !report && !meeting && !staffing && !setup && !ending && !game.shortfall && !workAsk && !game.finished && openClaims(game).length > 0;
+  const mergerOffer = offersLater !== turn && !report && !meeting && !staffing && !setup && !ending && !game.shortfall && !workAsk && !game.finished ? game.mergerOffers?.[0] : undefined;
+  const claimUp = claimsLater !== turn && !report && !meeting && !staffing && !setup && !ending && !game.shortfall && !workAsk && !mergerOffer && !game.finished && openClaims(game).length > 0;
   const askKey = workAsk ? `${workAsk.railroad}:${workAsk.city}:${workAsk.kind}` : '';
   useEffect(() => {
     if (askKey) clock.pause();
@@ -488,7 +491,7 @@ export function RailApp() {
       return;
     }
     // A dialog that wants an answer takes no other keys.
-    if (setup || ending || meeting || staffing || keys || workAsk || claimUp || overdrawn(game) || (game.shortfall && billsLater !== turn)) return;
+    if (setup || ending || meeting || staffing || keys || workAsk || mergerOffer || claimUp || overdrawn(game) || (game.shortfall && billsLater !== turn)) return;
     const digit = /^Digit\d$/.test(e.code) ? e.code.slice(5) : '';
     if (digit && !report) {
       if (e.shiftKey) {
@@ -635,6 +638,7 @@ export function RailApp() {
       {workAsk && !keys && (
         <WorksAskModal key={askKey} network={network} game={game} ask={workAsk} act={act} onLater={() => setAsksLater(turn)} />
       )}
+      {mergerOffer && !keys && <MergerOfferModal key={mergerOffer.id} game={game} offer={mergerOffer} act={act} onLater={() => setOffersLater(turn)} />}
       {claimUp && <ClaimModal key={openClaims(game)[0]!.id} game={game} act={act} onLater={() => setClaimsLater(turn)} />}
       {keys && <Shortcuts onClose={() => setKeys(false)} name={(t) => (t.kind === 'railroad' ? network.railroads.get(t.id)?.name : shareViewName(t.id))} />}
       {staffing && !report && (

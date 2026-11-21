@@ -1,4 +1,5 @@
 import { LEGISLATURES } from '../../sim/rail/politics';
+import { privateLoanProblem, privateOffers, STREET } from '../../sim/rail/lenders';
 import { cur } from '../../sim/rail/money';
 import { isMania } from '../../sim/rail/era';
 import { CHARACTER_WORD, TRADE_LOCAL, TRADE_WORD, type StopsSurvey } from '../../sim/rail/towns';
@@ -70,6 +71,7 @@ export function BondSale({ game, railroad, act }: { game: RailGameState; railroa
           </li>
         ))}
       </ul>
+      {!anyOffer && <PrivateLenders game={game} railroad={railroad} amount={bondSize} act={act} />}
       <p className="quiet small">
         {anyOffer
           ? 'Lower rates cost less each year, but watch the commission and the term. When bonds fall due the house refunds them at the going rate if it still likes the road; if not, the principal comes out of the treasury. A sinking fund retires part of the debt every month.'
@@ -170,7 +172,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
   const [spec, setSpec] = useState<BuildSpec>(DEFAULT_SPEC);
   const projects = game.projects.filter((p) => p.railroad === railroad);
   const stops = [from, ...via, to].filter(Boolean);
-  const problem = (from || to ? (stops.length < 2 ? surveyProblem(network, rr, game.projects, from, to) : routeProblem(game, railroad, stops)) : null)
+  const problem = (from || to ? (stops.length < 2 ? surveyProblem(network, rr, game.projects, from, to, game.year) : routeProblem(game, railroad, stops)) : null)
     ?? specProblem(spec, game.year)
     ?? (payMix(spec).stock > 0 && c.shares === 0 ? 'The company has no shares to pay in.' : null);
   // Each leg surveyed on its own; the contract is the sum of them, built at once.
@@ -372,5 +374,33 @@ function ProjectNote({ p }: { p: Project }) {
     <p className="quiet small">
       {specSummary(p.spec)}.{p.padded ? <span className="down"> Extras billed so far: {formatDollars(p.padded)}.</span> : null}
     </p>
+  );
+}
+
+/** When no house will lend: a baron who deals in money, or the Street. */
+function PrivateLenders({ game, railroad, amount, act }: { game: RailGameState; railroad: string; amount: number; act: (a: RailAction) => void }) {
+  const offers = privateOffers(game, railroad, amount);
+  if (!offers.length) return null;
+  return (
+    <>
+      <h4 className="label">Elsewhere</h4>
+      <ul className="bank-list private-lenders">
+        {offers.map((o) => {
+          // A lender who will not go to the full sum still offers what he will.
+          const n = Math.min(amount, o.max);
+          const why = privateLoanProblem(game, railroad, o.lender, n, amount);
+          return (
+            <li key={o.lender} className={why ? 'declined' : o.lender === STREET ? 'street' : ''}>
+              <div className="bank-head">
+                <div><strong>{o.name}</strong></div>
+                {!why && <IconButton icon="bonds" label={`Borrow from ${o.name} at ${formatPct(o.rate, 1)}`} text={formatPct(o.rate, 1)} tip={`Borrow ${formatDollars(n)} from ${o.name} at ${formatPct(o.rate, 1)} a year`} onClick={() => act({ type: 'borrowPrivately', railroad, lender: o.lender, amount: n, asked: amount })} />}
+              </div>
+              <div className="quiet small">{o.blurb}</div>
+              <div className="small bank-terms">{why ?? `${n < amount ? `Will go to ${formatDollars(n)}, no more. ` : ''}You get ${formatDollars(n * (1 - o.commission))} after ${formatPct(o.commission, 0)} kept back. ${formatDollars(n)} due in ${o.term} years, with nothing paid off before.`}</div>
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }

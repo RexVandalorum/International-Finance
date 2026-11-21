@@ -12,7 +12,7 @@ import { pressBoost, pressMonth, runStory, storyProblem, type Press, type Story 
 import { coverProblem, coverShortfall, meetHousehold, type Shortfall, checkRuin } from './shortfall';
 import { socialMonth } from './social';
 import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATES, eraScale, type Sandbox } from './sandbox';
-import { backersCapital, backgroundMonth, BACKGROUNDS, buyOut, buyOutProblem, tradeEdge, type Backers } from './backgrounds';
+import { backersCapital, backgroundMonth, backgroundOf, buyOut, buyOutProblem, tradeEdge, type Backers } from './backgrounds';
 import { cycleMonth, grainTrade, type Cycle } from './cycle';
 import { adjournBoard, autoSplits, boardOpen, callBoards, closeMeetings, electBoard, voteProblem, openMeetings, delegateBoard, inDisgrace, motionDone, motionProblem, putMotion, runSlate, seatDirectors, slateProblem, type Motion } from './board';
 import { loanMonth, loanProblem, repayLoan, takeLoan } from './loans';
@@ -22,6 +22,9 @@ import { spinOff, spinOffProblem } from './spinoff';
 import { coverProblem as shortCoverProblem, coverShort, sellShort, shortProblem, streetMonth } from './street';
 import { buyIn, buyInProblem, MAX_RESERVE, reservedShares, resaleProblem, resell } from './treasuryStock';
 import { flee, fleeProblem, buyItem, charityProblem, giveCharity, itemProblem, marryProblem, propose, MOVE_COST, personalMonth, possessionsValue, sellItem, type ItemId, type Match, type Personal } from './personal';
+import { fortuneScale, roundFortune } from './fortune';
+import { answerOffer, baronMergersMonth, offerProblem, type MergerOffer } from './baronMergers';
+import { borrowPrivately, lendersMonth, privateLoanProblem, privateOffers } from './lenders';
 import { applyPlayer, type NewGameOptions, type PlayerProfile } from './player';
 import { bondTrait, buildCostTrait, premiumTrait, runningTrait } from './traits';
 import { Rng } from '../rng';
@@ -663,6 +666,14 @@ export interface RailGameState {
   orders?: StandingOrder[];
   /** Capital in your hands that belongs to other men. */
   backers?: Backers;
+  /** Barons' offers to buy roads you run, waiting on your answer. */
+  mergerOffers?: MergerOffer[];
+  nextMergerOffer?: number;
+  /** When a baron last asked to buy each of your roads, as year × 12 + month − 1. */
+  mergerAsked?: Record<string, number>;
+  /** The year a baron of your own making began in, when his background's sums were scaled to it, and by how much. */
+  backgroundYear?: number;
+  backgroundScale?: number;
   /** What your family or backers have already said to you. */
   backgroundFlags?: Record<string, boolean>;
   /** Who you are. */
@@ -766,6 +777,8 @@ export type RailAction =
   | { type: 'handBack'; railroad: string; lever: Lever }
   | { type: 'shellCongress' }
   | { type: 'halt'; project: string }
+  | { type: 'borrowPrivately'; railroad: string; lender: string; amount: number; asked?: number }
+  | { type: 'answerMergerOffer'; id: number; accept: boolean }
   | { type: 'issueBonds'; railroad: string; amount: number; bank?: string }
   | { type: 'issueStock'; railroad: string; shares: number }
   | { type: 'buyIn'; railroad: string; shares: number }
@@ -867,7 +880,7 @@ export function routeProblem(state: RailGameState, railroad: string, stops: stri
   if (!rr) return 'No such road.';
   const pending = [...state.projects];
   for (let k = 1; k < stops.length; k++) {
-    const why = surveyProblem(network, rr, pending, stops[k - 1]!, stops[k]!);
+    const why = surveyProblem(network, rr, pending, stops[k - 1]!, stops[k]!, state.year);
     if (why) return stops.length > 2 ? `${network.cities.get(stops[k - 1]!)?.name} to ${network.cities.get(stops[k]!)?.name}: ${why}` : why;
     pending.push({ id: `leg${k}`, railroad, from: stops[k - 1]!, to: stops[k]!, miles: 0, cost: 0, spent: 0, stage: 'building', monthsLeft: 0 } as Project);
   }
@@ -960,7 +973,7 @@ function bondsMonth(state: RailGameState, news: RailNews[]): void {
         news.push({ kind: 'finance', text: `${bank!.name} refunds ${cur()}${Math.round(due).toLocaleString('en-US')} of ${short} bonds falling due, in new bonds at ${(offer.rate * 100).toFixed(1)}% to ${issue.year}.` });
       } else {
         retire(issue, due);
-        news.push({ kind: 'finance', text: `${cur()}${Math.round(due).toLocaleString('en-US')} of ${short} bonds fall due and ${bank?.name ?? 'the bankers'} will not refund them. The road pays the principal out of the treasury.` });
+        news.push({ kind: 'finance', text: issue.lender && !bank ? `${cur()}${Math.round(due).toLocaleString('en-US')} the ${short} owes ${issue.bank === 'street' ? 'on the Street' : issue.lender} falls due, and the road pays it out of the treasury.` : `${cur()}${Math.round(due).toLocaleString('en-US')} of ${short} bonds fall due and ${bank?.name ?? 'the bankers'} will not refund them. The road pays the principal out of the treasury.` });
       }
     }
     c.issues = c.issues.filter((i) => i.amount > 0);
@@ -1637,14 +1650,15 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
   const scenario = { ...worldOf({ scenarioId, sandbox: world }).scenario, startYear: base.startYear + (rules.shift ?? 0), endYear: base.endYear + (rules.shift ?? 0) };
   const climate = CLIMATES[opts?.sandbox?.economy ?? 'steady'] ?? CLIMATES.steady;
   let state: RailGameState = {
-    baronCash: Object.fromEntries(scenario.barons.map((b) => [b.id, b.cash ?? 0])),
+    // A baron's fortune is his scenario's; on a calendar of your own it is scaled to the money of the year.
+    baronCash: Object.fromEntries(scenario.barons.map((b) => [b.id, roundFortune((b.cash ?? 0) * fortuneScale(base.startYear, scenario.startYear))])),
     scenarioId,
     seed,
     ...(world ? { sandbox: world } : {}),
     year: scenario.startYear - 1,
     month: 1,
     rngState: seed >>> 0,
-    cash: scenario.startingCash,
+    cash: roundFortune(scenario.startingCash * fortuneScale(base.startYear, scenario.startYear)),
     holdings: {},
     economy: 1,
     market: 1,
@@ -1744,11 +1758,11 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
   const scene = rules.shift ? 'The calendar is your own, and the roads are as the scenario found them.' : base.opening ?? 'The war is ending and the railroads are worn out from carrying it.';
   const late = state.year > scenario.startYear;
   const opening = late ? `January ${state.year}. The barons have had ${state.year - scenario.startYear} years' start on you.` : `January ${scenario.startYear}. ${scene}`;
-  state.news = [{ kind: 'report', text: `January ${scenario.startYear}. ${scene} ${companiesAtWork(Object.keys(state.companies).length)} You have ${cur()}${scenario.startingCash.toLocaleString('en-US')} and no railroad.` }];
-  applyPlayer(state, scenario.barons, opts ?? {});
+  state.news = [{ kind: 'report', text: `January ${scenario.startYear}. ${scene} ${companiesAtWork(Object.keys(state.companies).length)} You have ${cur()}${Math.round(state.cash).toLocaleString('en-US')} and no railroad.` }];
+  applyPlayer(state, scenario.barons, opts ?? {}, Math.max(scenario.startYear, state.year));
   state.difficulty = opts?.difficulty ?? 'executive';
   if (sb?.cash !== undefined && sb.cash > 0) state.cash = Math.floor(sb.cash);
-  const bg = state.player?.background ? BACKGROUNDS[state.player.background] : null;
+  const bg = backgroundOf(state);
   if (late && !bg) state.news = [{ kind: 'report', text: `${opening} ${companiesAtWork(Object.keys(state.companies).length)} You have ${cur()}${Math.round(state.cash).toLocaleString('en-US')} and no railroad.` }];
   else if (sb?.cash && !bg && !state.playingAs) state.news = [{ kind: 'report', text: `${opening} ${companiesAtWork(Object.keys(state.companies).length)} You have ${cur()}${Math.round(state.cash).toLocaleString('en-US')} and no railroad.` }];
   if (bg) state.news = [{ kind: 'report', text: `${opening} ${companiesAtWork(Object.keys(state.companies).length)} You are ${state.player!.name === 'You' ? '' : `${state.player!.name}, `}${/^[aeiou]/i.test(bg.label) ? 'an' : 'a'} ${bg.label.toLowerCase()}, with ${cur()}${Math.round(state.cash).toLocaleString('en-US')} in hand${bg.backed ? `, of which ${cur()}${bg.backed.toLocaleString('en-US')} belongs to ${bg.backers}` : ''}, and no railroad.` }];
@@ -1942,7 +1956,7 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       if (!canManage(state, action.railroad)) return state;
       const { network } = worldOf(state);
       const rr = network.railroads.get(action.railroad)!;
-      if (surveyProblem(network, rr, state.projects, action.from, action.to)) return state;
+      if (surveyProblem(network, rr, state.projects, action.from, action.to, state.year)) return state;
       const spec = { ...DEFAULT_SPEC, ...action.spec };
       if (specProblem(spec, state.year)) return state;
       if (spec.contractor === 'shell' && !shellActive(state)) return state;
@@ -2261,6 +2275,22 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       const next = structuredClone(state);
       next.projects = next.projects.filter((x) => x.id !== action.project);
       if (!next.projects.some((x) => x.railroad === p.railroad)) next.companies[p.railroad]!.constructionBonds = 0;
+      return next;
+    }
+    case 'answerMergerOffer': {
+      if (offerProblem(state, action.id)) return state;
+      const next = structuredClone(state);
+      answerOffer(next, action.id, action.accept, next.news);
+      return next;
+    }
+    case 'borrowPrivately': {
+      if (!canManage(state, action.railroad)) return state;
+      const amount = Math.round(action.amount);
+      const asked = Math.round(action.asked ?? amount);
+      if (privateLoanProblem(state, action.railroad, action.lender, amount, asked)) return state;
+      const next = structuredClone(state);
+      const offer = privateOffers(next, action.railroad, asked).find((o) => o.lender === action.lender)!;
+      borrowPrivately(next, action.railroad, offer, amount, next.news);
       return next;
     }
     case 'issueBonds': {
@@ -2597,6 +2627,7 @@ function endTurn(state: RailGameState): RailGameState {
   rivalWorks(next, rng, news);
   rivalDoubling(next, rng, news);
   regaugeMonth(next, news);
+  lendersMonth(next, news);
   bondsMonth(next, news);
   if (next.month === 6 || next.month === 12) {
     closeHalf(next, news);
@@ -2604,6 +2635,8 @@ function endTurn(state: RailGameState): RailGameState {
   }
   checkSolvency(next, news);
   indianaMonth(next, news);
+  // The barons' consolidations come before anything that takes the roads as given this month.
+  baronMergersMonth(next, news);
   const scenario0 = worldOf(next).scenario;
   const baronBuys = (id: string, shares: number) => {
     const c = next.companies[id]!;

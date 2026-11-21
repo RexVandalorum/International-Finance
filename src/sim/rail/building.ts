@@ -1,7 +1,7 @@
 import { normalizeStops, stopsSurvey, type StopLevel, type StopsSurvey } from './towns';
 import { eraOf, isMania, onEra } from './era';
 import type { Network } from './network';
-import { RIVERS, riversCrossed } from './rivers';
+import { bridgeFactor, bridgeOpens, RIVERS, riversCrossed } from './rivers';
 import type { City, Railroad } from './types';
 
 // Building new track and paying for it. A president surveys a route, buys a
@@ -281,12 +281,19 @@ export interface Survey {
   hilly: boolean;
   /** Rivers the line must bridge. */
   bridges: string[];
+  /** A river no one may bridge yet, and the year one may. */
+  barred?: { river: string; opens: number };
   /** The towns it stops at, and what they add. */
   towns: StopsSurvey;
 }
 
 /** Rivers a new line between two cities must bridge, with what each bridge costs. */
-export function bridgesFor(a: City, b: City): { name: string; cost: number }[] {
+export function bridgesFor(a: City, b: City, year?: number): { name: string; cost: number }[] {
+  const all = bridgesAnyYear(a, b);
+  return year === undefined ? all : all.map((x) => ({ ...x, cost: Math.round(x.cost * bridgeFactor(x.name, year)) }));
+}
+
+function bridgesAnyYear(a: City, b: City): { name: string; cost: number }[] {
   const crossed = riversCrossed([a.lon, a.lat], [b.lon, b.lat]).map((r) => ({ name: r.name, cost: r.bridge }));
   // A city on the far bank needs a bridge from anywhere east of it.
   for (const [far, near] of [[a, b], [b, a]] as const) {
@@ -324,6 +331,7 @@ export function surveyRoute(network: Network, stops: string[], spec: BuildSpec =
     months: Math.max(...legs.map((l) => l.months)),
     hilly: legs.some((l) => l.hilly),
     bridges: [...new Set(legs.flatMap((l) => l.bridges))],
+    ...(legs.find((l) => l.barred) ? { barred: legs.find((l) => l.barred)!.barred } : {}),
   };
   return { legs, total };
 }
@@ -340,20 +348,22 @@ export function survey(network: Network, from: string, to: string, spec: BuildSp
   const hilly = hillEnds > 0;
   const perMile = COST_PER_MILE * (network.scenario.buildCost ?? 1) * (1 + ((HILL_FACTOR - 1) * hillEnds * k.hills) / 2) * QUALITY[spec.quality].cost
     * (spec.double ? 1 + DOUBLE_EXTRA : 1) * (spec.rail === 'steel' ? 1 + steelPremium(year) : 1);
-  const bridges = bridgesFor(a, b);
+  const bridges = bridgesFor(a, b, year);
   const bridgeCost = bridges.reduce((s, x) => s + x.cost, 0) * (spec.double ? 1.3 : 1);
   const cost = Math.round(((miles * perMile + bridgeCost + towns.extraCost) * termsFactor(spec)) / 1000) * 1000;
-  return { miles, cost, months: Math.ceil(miles / buildPace(spec)), hilly, bridges: bridges.map((x) => x.name), towns };
+  const shut = bridges.map((x) => ({ river: x.name, opens: bridgeOpens(x.name, year) })).find((x) => x.opens !== null);
+  return { miles, cost, months: Math.ceil(miles / buildPace(spec)), hilly, bridges: bridges.map((x) => x.name), towns, ...(shut ? { barred: { river: shut.river, opens: shut.opens! } } : {}) };
 }
 
 const samePair = (a1: string, b1: string, a2: string, b2: string) => (a1 === a2 && b1 === b2) || (a1 === b2 && b1 === a2);
 
 /** Why a line can't be surveyed for this railroad, or null if it can. */
-export function surveyProblem(network: Network, railroad: Railroad, projects: Project[], from: string, to: string): string | null {
+export function surveyProblem(network: Network, railroad: Railroad, projects: Project[], from: string, to: string, year?: number): string | null {
   if (!from || !to) return 'Choose both ends.';
   if (from === to) return 'Choose two different cities.';
-  const s = survey(network, from, to);
+  const s = survey(network, from, to, DEFAULT_SPEC, year);
   if (!s) return 'Unknown city.';
+  if (year !== undefined && s.barred) return `No one can bridge the ${s.barred.river} yet. The first bridge may be begun in ${s.barred.opens}, at a great price.`;
   if (s.miles > MAX_SURVEY_MILES) return `That is ${s.miles} miles; charters run to ${MAX_SURVEY_MILES} at most.`;
   if (railroad.segments.some((seg) => samePair(seg.from, seg.to, from, to))) return 'The line already runs there.';
   if (projects.some((p) => p.railroad === railroad.id && samePair(p.from, p.to, from, to))) return 'That line is already under way.';
