@@ -25,6 +25,62 @@ export interface Portrait {
   whiskers: Whiskers;
   hat: Hat;
   collar: Collar;
+  /** The fine work of a sitter of your own: features, colours and the light. */
+  tune?: PortraitTune;
+  /** How the painter handles it. */
+  paint?: PortraitPaint;
+  /** A photograph to paint from, in place of the built face. */
+  photo?: PortraitPhoto;
+}
+
+/** Each feature from -1 to 1, 0 the usual; colours as #rrggbb. */
+export interface PortraitTune {
+  faceWidth?: number;
+  faceLength?: number;
+  jaw?: number;
+  chin?: number;
+  eyeSize?: number;
+  eyeSpacing?: number;
+  browHeight?: number;
+  browWeight?: number;
+  noseLength?: number;
+  noseWidth?: number;
+  mouthWidth?: number;
+  lips?: number;
+  /** Lines of age, 0 to 1. */
+  lines?: number;
+  skin?: string;
+  hair?: string;
+  eyes?: string;
+  coat?: string;
+  backdrop?: string;
+  /** The side the light falls from. */
+  light?: 'left' | 'right';
+}
+
+export type PaintStyle = 'academic' | 'romantic' | 'loose';
+
+export interface PortraitPaint {
+  stroke?: number;
+  detail?: number;
+  palette?: number;
+  age?: number;
+  style?: PaintStyle;
+  seed?: number;
+}
+
+/** A photograph to paint from: how it sits in the frame, where the face is, and how much colour to give it. */
+export interface PortraitPhoto {
+  /** A small image as a data URI or same-site URL. */
+  src: string;
+  zoom: number;
+  /** Shift in the frame, -1 to 1. */
+  x: number;
+  y: number;
+  /** The face, as a centre and radius in parts of the frame's width and height. */
+  face: { x: number; y: number; r: number };
+  /** How far to colour a black-and-white photograph, 0 to 1. */
+  colour: number;
 }
 
 export const HAIRS: Hair[] = ['bald', 'short', 'parted', 'wild'];
