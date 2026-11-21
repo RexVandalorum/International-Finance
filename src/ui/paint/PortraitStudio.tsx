@@ -1,30 +1,17 @@
 import { useRef, useState } from 'react';
 import {
-  COLLARS, DEFAULT_FIT, HAIR_COLORS, HAIRS, HATS, WHISKERS,
-  type Portrait, type PortraitFit, type PortraitPhoto, type PortraitTune,
+  COLLARS, HAIR_COLORS, HAIRS, HATS, WHISKERS,
+  type Portrait, type PortraitPhoto, type PortraitPrint,
 } from '../../sim/rail/player';
-import { DONORS } from '../photofit/donors';
 import { Likeness } from './Likeness';
-import { shrinkPhoto } from './photos';
+import { HISTORICAL_PHOTOS, shrinkPhoto } from './photos';
+import { gallery } from './sitters';
 
-// The photographer's studio, where a baron of your own making sits for his
-// likeness: a face put together from photographs of the period, the hair,
-// whiskers and coat of any of them, the fine work of each feature and the
-// print, or a photograph of your own instead.
+// The photographer's studio, where a baron of your own making chooses his
+// likeness: a period photograph from the gallery, leaving out the men who
+// play in this scenario, printed as he likes; or a photograph of his own.
 
-const FEATURES: { key: keyof PortraitTune; label: string; low: string; high: string }[] = [
-  { key: 'faceWidth', label: 'Face', low: 'Narrow', high: 'Broad' },
-  { key: 'faceLength', label: 'Length', low: 'Short', high: 'Long' },
-  { key: 'jaw', label: 'Jaw', low: 'Fine', high: 'Square' },
-  { key: 'chin', label: 'Chin', low: 'Receding', high: 'Strong' },
-  { key: 'eyeSpacing', label: 'Eyes', low: 'Close', high: 'Wide' },
-  { key: 'browHeight', label: 'Brows', low: 'Low', high: 'High' },
-  { key: 'noseLength', label: 'Nose', low: 'Short', high: 'Long' },
-  { key: 'noseWidth', label: 'Nose width', low: 'Fine', high: 'Broad' },
-  { key: 'mouthWidth', label: 'Mouth', low: 'Small', high: 'Wide' },
-];
-
-const TABS = ['Face', 'Hair and coat', 'Features', 'Print', 'Photograph', 'Saved'] as const;
+const TABS = ['Sitter', 'Print', 'Photograph', 'Saved'] as const;
 type Tab = (typeof TABS)[number];
 const SAVED = 'if-portraits';
 
@@ -46,8 +33,19 @@ function writeSaved(list: { name: string; p: Portrait }[]): boolean {
   }
 }
 
-/** A portrait as a short code to copy, without its photograph, which is too long to pass about. */
+/** A portrait as a short code to copy, without a photograph of your own, which is too long to pass about. */
 export const portraitCode = (p: Portrait) => btoa(unescape(encodeURIComponent(JSON.stringify({ ...p, photo: undefined }))));
+
+/** How a print was set, from a code, keeping only what is in range. */
+export function readPrint(v: unknown): PortraitPrint | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const f = v as Record<string, unknown>;
+  return {
+    tone: typeof f.tone === 'number' && f.tone >= 0 && f.tone <= 1 ? f.tone : undefined,
+    oval: typeof f.oval === 'boolean' ? f.oval : undefined,
+    mirror: typeof f.mirror === 'boolean' ? f.mirror : undefined,
+  };
+}
 
 export function readCode(code: string, fallback: Portrait): Portrait | null {
   try {
@@ -63,7 +61,8 @@ export function readCode(code: string, fallback: Portrait): Portrait | null {
       hat: pick(v.hat, HATS, fallback.hat),
       collar: pick(v.collar, COLLARS, fallback.collar),
       tune: v.tune && typeof v.tune === 'object' ? v.tune : undefined,
-      fit: readFit(v.fit),
+      sitter: typeof v.sitter === 'string' && HISTORICAL_PHOTOS[v.sitter] ? v.sitter : undefined,
+      print: readPrint(v.print),
       photo: fallback.photo,
     };
   } catch {
@@ -71,34 +70,17 @@ export function readCode(code: string, fallback: Portrait): Portrait | null {
   }
 }
 
-const DONOR_IDS = DONORS.map((d) => d.id);
-
-/** A photofit from a code, keeping only donors the game has. */
-export function readFit(v: unknown): PortraitFit | undefined {
-  if (!v || typeof v !== 'object') return undefined;
-  const f = v as Record<string, unknown>;
-  const pick = (x: unknown, d: string) => (typeof x === 'string' && DONOR_IDS.includes(x) ? x : d);
-  const face = Object.fromEntries(Object.entries(f.face && typeof f.face === 'object' ? f.face : {}).filter(([id, w]) => DONOR_IDS.includes(id) && typeof w === 'number' && w >= 0 && w <= 1)) as Record<string, number>;
-  const num = (x: unknown, d: number) => (typeof x === 'number' && x >= 0 && x <= 1 ? x : d);
-  return {
-    face: Object.keys(face).length ? face : DEFAULT_FIT.face,
-    hair: pick(f.hair, DEFAULT_FIT.hair), whiskers: pick(f.whiskers, DEFAULT_FIT.whiskers), coat: pick(f.coat, DEFAULT_FIT.coat),
-    tone: num(f.tone, DEFAULT_FIT.tone!), grain: num(f.grain, DEFAULT_FIT.grain!), oval: typeof f.oval === 'boolean' ? f.oval : true,
-  };
-}
-
 const NEW_PHOTO = (src: string): PortraitPhoto => ({ src, zoom: 1, x: 0, y: 0 });
 
-export function PortraitStudio({ value: p, onChange, name }: { value: Portrait; onChange: (p: Portrait) => void; name?: string }) {
-  const [tab, setTab] = useState<Tab>('Face');
+export function PortraitStudio({ value: p, onChange, name, exclude = [] }: { value: Portrait; onChange: (p: Portrait) => void; name?: string; exclude?: string[] }) {
+  const [tab, setTab] = useState<Tab>('Sitter');
   const [saved, setSaved] = useState(readSaved);
   const [note, setNote] = useState('');
   const [code, setCode] = useState('');
   const file = useRef<HTMLInputElement>(null);
-  const tune = p.tune ?? {};
-  const setTune = (t: Partial<PortraitTune>) => onChange({ ...p, tune: { ...tune, ...t } });
-  const fit = p.fit ?? DEFAULT_FIT;
-  const setFit = (f: Partial<PortraitFit>) => onChange({ ...p, fit: { ...fit, ...f } });
+  const sitters = gallery(exclude);
+  const print = p.print ?? {};
+  const setPrint = (t: Partial<PortraitPrint>) => onChange({ ...p, print: { ...print, ...t } });
   const setPhoto = (t: Partial<PortraitPhoto>) => p.photo && onChange({ ...p, photo: { ...p.photo, ...t } });
   const slider = (label: string, value: number, min: number, max: number, step: number, set: (v: number) => void, ends?: [string, string]) => (
     <label className="studio-slider">
@@ -124,41 +106,24 @@ export function PortraitStudio({ value: p, onChange, name }: { value: Portrait; 
           {TABS.map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>{t}</button>)}
         </div>
         <div className="studio-pane" role="tabpanel" aria-label={tab}>
-          {tab === 'Face' && <>
-            <p className="small quiet">The face is a mix of these sitters, photographed in their day. Turn each up or down.</p>
-            {DONORS.map((d) => (
-              <div key={d.id} className="donor-row">
-                <img className="donor-thumb" src={d.src} alt="" />
-                {slider(d.name, fit.face[d.id] ?? 0, 0, 1, 0.05, (v) => setFit({ face: { ...fit.face, [d.id]: v } }), ['None', 'All'])}
-              </div>
-            ))}
-          </>}
-          {tab === 'Hair and coat' && <>
-            {([['hair', 'Hair and the top of the head'], ['whiskers', 'Beard and whiskers'], ['coat', 'Coat and collar']] as const).map(([k, label]) => (
-              <div key={k} className="donor-pick">
-                <p className="small"><strong>{label}</strong></p>
-                <div className="donor-choices" role="radiogroup" aria-label={label}>
-                  {DONORS.map((d) => (
-                    <button key={d.id} type="button" role="radio" aria-checked={fit[k] === d.id} className={`donor-choice${fit[k] === d.id ? ' active' : ''}`} onClick={() => setFit({ [k]: d.id })} title={d.note}>
-                      <img className="donor-thumb" src={d.src} alt="" />
-                      <span className="small">{d.name}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </>}
-          {tab === 'Features' && <>
-            {FEATURES.map((f) => <div key={f.key}>{slider(f.label, (tune[f.key] as number | undefined) ?? 0, -1, 1, 0.05, (v) => setTune({ [f.key]: v }), [f.low, f.high])}</div>)}
-            <button type="button" className="link small" onClick={() => onChange({ ...p, tune: { ...tune, ...Object.fromEntries(FEATURES.map((f) => [f.key, 0])) } })}>Set the features back</button>
+          {tab === 'Sitter' && <>
+            <p className="small quiet">Sit as one of the men of the railroad age. Those who play in this game are left out.</p>
+            <div className="sitter-grid" role="radiogroup" aria-label="Sitter">
+              {sitters.map((s) => (
+                <button key={s.id} type="button" role="radio" aria-checked={!p.photo && p.sitter === s.id} className={`sitter-choice${!p.photo && p.sitter === s.id ? ' active' : ''}`} onClick={() => onChange({ ...p, sitter: s.id, photo: undefined })}>
+                  <img src={s.src} alt="" />
+                  <span>{s.name}</span>
+                </button>
+              ))}
+            </div>
           </>}
           {tab === 'Print' && <>
-            {slider('Tone', fit.tone ?? 0.6, 0, 1, 0.05, (v) => setFit({ tone: v }), ['Silver', 'Albumen'])}
-            {slider('Grain', fit.grain ?? 0.35, 0, 1, 0.05, (v) => setFit({ grain: v }), ['Fine', 'Coarse'])}
-            <label className="desk-row"><span>Oval mount</span><input type="checkbox" checked={fit.oval ?? true} onChange={(e) => setFit({ oval: e.target.checked })} /></label>
+            {slider('Tone', print.tone ?? 0.5, 0, 1, 0.05, (v) => setPrint({ tone: v }), ['Silver', 'Albumen'])}
+            <label className="desk-row"><span>Oval mount</span><input type="checkbox" checked={!!print.oval} onChange={(e) => setPrint({ oval: e.target.checked })} /></label>
+            <label className="desk-row"><span>Facing the other way</span><input type="checkbox" checked={!!print.mirror} onChange={(e) => setPrint({ mirror: e.target.checked })} /></label>
           </>}
           {tab === 'Photograph' && <>
-            <p className="small quiet">Use a photograph instead of the studio's face: your own, or an old public-domain likeness. It stays in this game and is never sent anywhere.</p>
+            <p className="small quiet">Use a photograph of your own instead: yourself, or an old public-domain likeness. It stays in this game and is never sent anywhere.</p>
             <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => {
               const f = e.target.files?.[0];
               e.target.value = '';
@@ -167,7 +132,7 @@ export function PortraitStudio({ value: p, onChange, name }: { value: Portrait; 
             }} />
             <div className="studio-presets">
               <button type="button" className="secondary small" onClick={() => file.current?.click()}>{p.photo ? 'Another photograph' : 'Choose a photograph'}</button>
-              {p.photo && <button type="button" className="link small" onClick={() => onChange({ ...p, photo: undefined })}>Use the studio's face instead</button>}
+              {p.photo && <button type="button" className="link small" onClick={() => onChange({ ...p, photo: undefined })}>Use the gallery instead</button>}
             </div>
             {p.photo && <>
               {slider('Zoom', p.photo.zoom, 1, 3, 0.05, (v) => setPhoto({ zoom: v }), ['Whole', 'Close'])}
@@ -189,11 +154,11 @@ export function PortraitStudio({ value: p, onChange, name }: { value: Portrait; 
                 ))}
               </ul>
             )}
-            <p className="small"><strong>Pass it on</strong> <span className="quiet">A code for this face, to share or keep. The photograph does not go with it.</span></p>
+            <p className="small"><strong>Pass it on</strong> <span className="quiet">A code for this portrait, to share or keep. A photograph of your own does not go with it.</span></p>
             <div className="studio-code">
               <input value={code} placeholder="Paste a code here" onChange={(e) => setCode(e.target.value)} aria-label="Portrait code" />
               <button type="button" className="secondary small" onClick={() => { const v = readCode(code, p); if (v) { onChange(v); setNote('The portrait is set from the code.'); } else setNote('That code is not a portrait.'); }}>Use code</button>
-              <button type="button" className="link small" onClick={() => { const c = portraitCode(p); setCode(c); navigator.clipboard?.writeText(c).then(() => setNote('The code is copied.'), () => setNote('Copy the code from the box.')); }}>Copy this face's code</button>
+              <button type="button" className="link small" onClick={() => { const c = portraitCode(p); setCode(c); navigator.clipboard?.writeText(c).then(() => setNote('The code is copied.'), () => setNote('Copy the code from the box.')); }}>Copy this portrait's code</button>
             </div>
           </>}
         </div>

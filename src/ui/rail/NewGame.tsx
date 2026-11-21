@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  DEFAULT_FIT, DEFAULT_PORTRAIT, playableBarons,
+  DEFAULT_PORTRAIT, playableBarons,
   type NewGameOptions, type Portrait as P,
 } from '../../sim/rail/player';
 import { routeMiles } from '../../sim/rail/network';
@@ -13,6 +13,7 @@ import type { SandboxOptions } from '../../sim/rail/sandbox';
 import type { RailScenario } from '../../sim/rail/types';
 import { formatDollars } from '../format';
 import { PortraitStudio } from '../paint/PortraitStudio';
+import { gallery } from '../paint/sitters';
 import { BaronPortrait } from '../paint/BaronPortrait';
 import { BIOGRAPHIES } from './biographies';
 import type { Baron } from '../../sim/rail/types';
@@ -87,7 +88,9 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
     setBusy(true);
     setTimeout(() => onStart(o), 30);
   };
-  const [face, setFace] = useState<P>({ ...DEFAULT_PORTRAIT, fit: DEFAULT_FIT });
+  // The men who play in this scenario are not in the gallery: you start as the first who is not.
+  const playing = scenario.barons.map((b) => b.id);
+  const [face, setFace] = useState<P>(() => ({ ...DEFAULT_PORTRAIT, sitter: gallery(playing)[0]?.id, print: { tone: 0.5, oval: true } }));
   const toggle = (t: TraitId) => setTraits(traits.includes(t) ? traits.filter((x) => x !== t) : traits.length < MAX_TRAITS ? [...traits, t] : traits);
   const chosen = barons.find((b) => b.id === pick);
   return (
@@ -120,7 +123,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
           </>
         ) : (
           <div className="make-own">
-            <PortraitStudio value={face} onChange={setFace} name={name} />
+            <PortraitStudio value={face} onChange={setFace} name={name} exclude={playing} />
             <label className="desk-row"><span>Name</span><input value={name} maxLength={40} placeholder={scenario.currency === '£' ? 'Josiah Harkness' : 'Josiah Q. Harkness'} onChange={(e) => setName(e.target.value)} /></label>
             <label className="desk-row"><span>Born</span>
               <select value={born} onChange={(e) => setBorn(Number(e.target.value))}>
