@@ -37,7 +37,7 @@ export const RECEIVERSHIP_MONTHS = 12;
 /** New shares sell at this share of the market price. */
 export const STOCK_ISSUE_DISCOUNT = 0.9;
 /** Construction bonds can be sold up to this share of the work still to do. */
-export const CONSTRUCTION_BOND_SHARE = 0.8;
+export const CONSTRUCTION_BOND_SHARE = 0.6;
 /** Bankers keep this share of a bond issue as their commission. */
 export const BOND_COMMISSION = 0.02;
 /** Most new stock a company can sell at once, as a share of what it has. */

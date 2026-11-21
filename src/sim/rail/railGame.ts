@@ -1,4 +1,5 @@
 import { newsEdgeMonth } from './newsEdge';
+import { contractSplit, noteStock } from './contractPaper';
 import { claimProblem, claimsMonth, decideClaim, type Claim, type ClaimChoice } from './claims';
 import { logRoads, type RoadLogEntry } from './roadLog';
 import { bogusProblem, joinPool, joinProblem, speculatorsMonth, tradeBogus, type BogusCompany, type Speculator } from './speculators';
@@ -33,7 +34,7 @@ import {
   PLAYER, publicShares, STAND_COST, type Maintenance,
 } from './control';
 import {
-  BOND_COMMISSION, bondOffer, buildPace, CHARTER_COST, CONTRACTOR_BOND_RATE, CONTRACTOR_STOCK_PRICE, contractorById, DEFAULT_SPEC, QUALITY, stopLevel, specProblem, CONTRACTOR_CREDIT, CHARTER_MONTHS, FLOATING_RATE, MAX_STOCK_ISSUE,
+  BOND_COMMISSION, bondOffer, buildPace, CHARTER_COST, CONTRACTOR_STOCK_PRICE, contractorById, DEFAULT_SPEC, QUALITY, stopLevel, specProblem, CONTRACTOR_CREDIT, CHARTER_MONTHS, FLOATING_RATE, MAX_STOCK_ISSUE,
   MIN_FOUNDING_CAPITAL, RECEIVERSHIP_LIMIT, RECEIVERSHIP_MONTHS, REORGANISATION_RATE, STOCK_ISSUE_DISCOUNT, survey,
   SHELL_MARKUPS, surveyProblem, STEEL_YEAR, upgradeCost, payMix, termsFactor, termsProblem, type BondOffer, type BuildSpec, type ContractTerms, type PayMix, type Project, type Upgrade,
 } from './building';
@@ -353,6 +354,8 @@ export interface CompanyState {
   receivership: number;
   /** The Street has been told this road is borrowing to meet its coupons. */
   distress?: boolean;
+  /** New shares given to contractors in the year now counting, against what they will take. */
+  paperShares?: { since: number; base: number; issued: number };
   /** A company you founded during the game. */
   founded?: boolean;
   /** Months its rates have been well below the standard tariff. */
@@ -916,8 +919,10 @@ export function buildingLeft(state: RailGameState, railroad: string): number {
 }
 
 /** The terms on which a company could sell bonds today. */
-export function bondTerms(state: RailGameState, railroad: string, amount: number): BondOffer | null {
+export function bondTerms(state: RailGameState, railroad: string, amount: number, wholeLines = false): BondOffer | null {
   const inputs = bondInputs(state, railroad, amount);
+  // Bonds paid out as the work goes are judged against the whole of the lines building, as if sold the day the contracts were let.
+  if (inputs && wholeLines) inputs.buildingLeft = state.projects.filter((p) => p.railroad === railroad && p.stage === 'building').reduce((s, p) => s + p.cost, 0);
   return inputs ? bondOffer(inputs) : null;
 }
 
@@ -1366,23 +1371,23 @@ function doubleTrackSaving(rr: Railroad): number {
  */
 export function payContract(state: RailGameState, railroad: string, terms: ContractTerms, spend: number, mine = true): void {
   const c = state.companies[railroad]!;
-  const m = payMix(terms);
-  // Bonds past what the charter allows can't be given: the contractors take cash for that part instead.
-  const bonds = Math.min(Math.round(spend * m.bonds), Math.floor(bondRoom(c)));
-  const cash = Math.round(spend * m.cash) + (Math.round(spend * m.bonds) - bonds);
-  const stock = spend - cash - bonds;
+  // What the contractors will not take in bonds or stock they want in cash.
+  const { cash, bonds, stock, bondRate, construction } = contractSplit(state, railroad, terms, spend);
   c.treasury -= cash;
   if (bonds > 0) {
     c.bonds += bonds;
-    c.bondInterest += bonds * CONTRACTOR_BOND_RATE;
+    c.bondInterest += bonds * bondRate;
+    if (construction) c.constructionBonds += bonds;
   }
   const shares = stock > 0 ? Math.round(stock / (Math.max(1, c.price) * CONTRACTOR_STOCK_PRICE)) : 0;
   c.shares += shares;
+  if (shares > 0) noteStock(state, c, shares);
   if (terms.contractor === 'shell' && mine) takeMarginOn(state, railroad, terms.markup, spend, { bonds, shares });
 }
 
 /** The cash part of a month's bill: only that needs the contractors' credit. */
-export function cashDue(terms: ContractTerms | undefined, spend: number): number {
+export function cashDue(terms: ContractTerms | undefined, spend: number, state?: RailGameState, railroad?: string): number {
+  if (state && railroad && state.companies[railroad]) return contractSplit(state, railroad, terms, spend).cash;
   return Math.round(spend * payMix(terms).cash);
 }
 
@@ -1459,9 +1464,11 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
     }
     const spend = Math.min(p.cost - p.spent, Math.round((p.cost * buildPace(spec)) / p.miles));
     // Contractors give a company credit, but not without end. Paid in paper, they ask no credit.
-    const cashPart = cashDue(spec, spend);
+    const split = contractSplit(state, p.railroad, spec, spend);
+    const cashPart = split.cash;
     if (cashPart > 0 && cashPart - c.treasury > receivershipLimit(c) * CONTRACTOR_CREDIT) {
-      if (!p.stalled) news.push({ kind: 'building', text: `Work stops on the ${rr.short} line from ${name(p.from)} to ${name(p.to)}. The contractors want paying before they lay another mile.` });
+      const paper = [split.refused.bonds && 'bonds', split.refused.stock && 'stock'].filter(Boolean).join(' or ');
+      if (!p.stalled) news.push({ kind: 'building', text: `Work stops on the ${rr.short} line from ${name(p.from)} to ${name(p.to)}. ${paper ? `The contractors will take no more of the road's ${paper}, and want` : 'The contractors want'} paying before they lay another mile.` });
       p.stalled = true;
       keep.push(p);
       continue;

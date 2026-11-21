@@ -24,8 +24,9 @@ describe('the charter limit on bonds', () => {
     c.bonds = 2 * c.shares * PAR - 10_000;
     const treasury = c.treasury;
     payContract(g, id, { contractor: 'local', mix: { cash: 0, bonds: 1, stock: 0 } } as never, 100_000);
-    expect(c.bonds).toBe(2 * c.shares * PAR);
-    expect(treasury - c.treasury).toBe(90_000);
+    // Never past the limit; what is not given in bonds (past the limit, or that no house would take) is paid in cash.
+    expect(c.bonds).toBeLessThanOrEqual(2 * c.shares * PAR);
+    expect(treasury - c.treasury + (c.bonds - (2 * c.shares * PAR - 10_000))).toBe(100_000);
   });
 
   it('leaves every road in the opening within its limit', () => {

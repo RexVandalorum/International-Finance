@@ -93,7 +93,7 @@ export function regaugeMonth(state: RailGameState, news: RailNews[]): void {
     }
     const terms = regaugeTerms(r);
     const spend = Math.min(r.cost - r.spent, Math.ceil(r.cost / regaugeMonths(terms.contractor)));
-    const cash = cashDue(terms, spend);
+    const cash = cashDue(terms, spend, state, r.railroad);
     if (cash > 0 && cash - c.treasury > receivershipLimit(c) * CONTRACTOR_CREDIT) {
       if (!r.stalled) news.push({ kind: 'building', text: `Work stops on the ${rr.short}'s change of gauge. The contractors want paying.` });
       r.stalled = true;
