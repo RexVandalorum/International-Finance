@@ -25,6 +25,59 @@ export interface Portrait {
   whiskers: Whiskers;
   hat: Hat;
   collar: Collar;
+  /** The fine work of a sitter of your own: features, colours and the light. */
+  tune?: PortraitTune;
+  /** A photograph, in place of the drawn face. */
+  photo?: PortraitPhoto;
+  /** A period photograph from the game's gallery, by its id, in place of the drawn face. */
+  sitter?: string;
+  /** How the photograph is printed. */
+  print?: PortraitPrint;
+}
+
+/** How a portrait is printed: its tone, an oval mount, and which way the sitter faces. */
+export interface PortraitPrint {
+  /** 0 a cool silver print, 1 warm albumen. */
+  tone?: number;
+  oval?: boolean;
+  /** Turned to face the other way. */
+  mirror?: boolean;
+}
+
+/** Each feature from -1 to 1, 0 the usual; colours as #rrggbb. */
+export interface PortraitTune {
+  faceWidth?: number;
+  faceLength?: number;
+  jaw?: number;
+  chin?: number;
+  eyeSize?: number;
+  eyeSpacing?: number;
+  browHeight?: number;
+  browWeight?: number;
+  noseLength?: number;
+  noseWidth?: number;
+  mouthWidth?: number;
+  lips?: number;
+  /** Lines of age, 0 to 1. */
+  lines?: number;
+  skin?: string;
+  hair?: string;
+  eyes?: string;
+  coat?: string;
+  backdrop?: string;
+  /** The side the light falls from. */
+  light?: 'left' | 'right';
+}
+
+/** A photograph, and how it sits in the frame. */
+export interface PortraitPhoto {
+  /** A small image as a data URI or same-site URL. */
+  src: string;
+  /** 1 fills the frame; more comes in closer. */
+  zoom: number;
+  /** Shift in the frame, -1 to 1. */
+  x: number;
+  y: number;
 }
 
 export const HAIRS: Hair[] = ['bald', 'short', 'parted', 'wild'];
@@ -34,6 +87,7 @@ export const HATS: Hat[] = ['none', 'top', 'bowler'];
 export const COLLARS: Collar[] = ['cravat', 'bowtie'];
 
 export const DEFAULT_PORTRAIT: Portrait = { face: 1, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'muttonchops', hat: 'none', collar: 'cravat' };
+
 
 /** Likenesses of the barons, as near as the kit allows. */
 export const BARON_PORTRAITS: Record<string, Portrait> = {

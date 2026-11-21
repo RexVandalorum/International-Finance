@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  BARON_PORTRAITS, COLLARS, DEFAULT_PORTRAIT, HAIR_COLORS, HAIRS, HATS, playableBarons, WHISKERS,
+  DEFAULT_PORTRAIT, playableBarons,
   type NewGameOptions, type Portrait as P,
 } from '../../sim/rail/player';
 import { routeMiles } from '../../sim/rail/network';
@@ -12,15 +12,11 @@ import { fortuneScale, roundFortune } from '../../sim/rail/fortune';
 import type { SandboxOptions } from '../../sim/rail/sandbox';
 import type { RailScenario } from '../../sim/rail/types';
 import { formatDollars } from '../format';
-import { Portrait } from './Portrait';
+import { PortraitStudio } from '../paint/PortraitStudio';
+import { gallery } from '../paint/sitters';
+import { BaronPortrait } from '../paint/BaronPortrait';
 import { BIOGRAPHIES } from './biographies';
 import type { Baron } from '../../sim/rail/types';
-
-const WORDS: Record<string, string> = {
-  bald: 'Bald', short: 'Cropped', parted: 'Side parting', wild: 'Unruly', black: 'Black', brown: 'Brown', red: 'Red', grey: 'Grey', white: 'White',
-  none: 'None', mustache: 'Moustache', muttonchops: 'Mutton chops', full: 'Full beard', goatee: 'Goatee', chincurtain: 'Chin curtain',
-  top: 'Top hat', bowler: 'Bowler', cravat: 'Cravat', bowtie: 'Bow tie',
-};
 
 /** A multiplier as the change it makes, for the difficulty tooltips. */
 const pct = (k: number) => (k === 1 ? 'as standard' : `${k > 1 ? '+' : '−'}${Math.round(Math.abs(k - 1) * 100)}%`);
@@ -41,9 +37,7 @@ function BaronSheet({ scenario, baron, scale = 1 }: { scenario: RailScenario; ba
   return (
     <div className="baron-sheet small" aria-live="polite">
       <div className="baron-sheet-head">
-        {bio?.photo
-          ? <img className="baron-photo" src={bio.photo} alt={baron.name} />
-          : <Portrait p={BARON_PORTRAITS[baron.id] ?? DEFAULT_PORTRAIT} size={110} label={baron.name} />}
+        <BaronPortrait id={baron.id} size={110} label={baron.name} />
         <div>
           <h3>{baron.name}</h3>
           {bio && <p className="quiet">Born {bio.born}.<br />Died {bio.died}.</p>}
@@ -94,16 +88,10 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
     setBusy(true);
     setTimeout(() => onStart(o), 30);
   };
-  const [face, setFace] = useState<P>(DEFAULT_PORTRAIT);
+  // The men who play in this scenario are not in the gallery: you start as the first who is not.
+  const playing = scenario.barons.map((b) => b.id);
+  const [face, setFace] = useState<P>(() => ({ ...DEFAULT_PORTRAIT, sitter: gallery(playing)[0]?.id, print: { tone: 0.5, oval: true } }));
   const toggle = (t: TraitId) => setTraits(traits.includes(t) ? traits.filter((x) => x !== t) : traits.length < MAX_TRAITS ? [...traits, t] : traits);
-  const part = <K extends keyof P>(key: K, values: readonly P[K][], label: string) => (
-    <label className="desk-row">
-      <span>{label}</span>
-      <select value={String(face[key])} onChange={(e) => setFace({ ...face, [key]: values.find((v) => String(v) === e.target.value)! })}>
-        {values.map((v) => <option key={String(v)} value={String(v)}>{WORDS[String(v)] ?? (key === 'face' ? ['Lean', 'Square', 'Broad'][v as number] : ['Fair', 'Ruddy', 'Weathered'][v as number])}</option>)}
-      </select>
-    </label>
-  );
   const chosen = barons.find((b) => b.id === pick);
   return (
     <div className="modal-back" role="presentation">
@@ -121,7 +109,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
                 {barons.map((b) => (
                   <li key={b.id}>
                     <button role="radio" aria-checked={pick === b.id} className={`baron-row${pick === b.id ? ' active' : ''}`} onClick={() => setPick(b.id)}>
-                      <Portrait p={BARON_PORTRAITS[b.id] ?? DEFAULT_PORTRAIT} size={32} label={b.name} />
+                      <BaronPortrait id={b.id} size={32} mount={false} label={b.name} />
                       <span className="baron-row-text">
                         <strong>{b.name}</strong>
                         <span className="small quiet">{formatDollars(roundFortune((b.cash ?? 0) * scale))}</span>
@@ -135,18 +123,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
           </>
         ) : (
           <div className="make-own">
-            <div className="portrait-builder">
-              <Portrait p={face} size={120} label="Your portrait" />
-              <div>
-                {part('face', [0, 1, 2] as const, 'Face')}
-                {part('skin', [0, 1, 2] as const, 'Complexion')}
-                {part('hair', HAIRS, 'Hair')}
-                {part('hairColor', HAIR_COLORS, 'Colour')}
-                {part('whiskers', WHISKERS, 'Whiskers')}
-                {part('hat', HATS, 'Hat')}
-                {part('collar', COLLARS, 'Neckwear')}
-              </div>
-            </div>
+            <PortraitStudio value={face} onChange={setFace} name={name} exclude={playing} />
             <label className="desk-row"><span>Name</span><input value={name} maxLength={40} placeholder={scenario.currency === '£' ? 'Josiah Harkness' : 'Josiah Q. Harkness'} onChange={(e) => setName(e.target.value)} /></label>
             <label className="desk-row"><span>Born</span>
               <select value={born} onChange={(e) => setBorn(Number(e.target.value))}>

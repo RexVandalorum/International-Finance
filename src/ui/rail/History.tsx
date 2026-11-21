@@ -6,7 +6,8 @@ import type { RailScenario, Segment } from '../../sim/rail/types';
 import { BIOGRAPHIES, type Biography } from './biographies';
 import { FIGURES, ofScenario, RAIL_HISTORIES, type RailHistory } from './history';
 import { TraitChips } from './NewGame';
-import { Portrait } from './Portrait';
+import { BaronPortrait } from '../paint/BaronPortrait';
+import { HISTORICAL_PHOTOS } from '../paint/photos';
 import { RailMap } from './RailMap';
 import { baronColor } from './selection';
 
@@ -40,7 +41,7 @@ export function BiographyPages({ network }: { network: Network }) {
       <article className="bio">
         <div className="bio-head">
           <figure className="bio-photo">
-            {bio.photo ? <img src={bio.photo} alt={`Photograph of ${bio.name}`} /> : BARON_PORTRAITS[pick] ? <Portrait p={BARON_PORTRAITS[pick]!} size={110} label={`Likeness of ${bio.name}`} /> : <div className="bio-photo-empty" aria-label="Photograph to come">{initials}</div>}
+            {bio.photo || BARON_PORTRAITS[pick] || HISTORICAL_PHOTOS[pick] ? <BaronPortrait id={pick} size={110} label={`Portrait of ${bio.name}`} /> : <div className="bio-photo-empty" aria-label="Photograph to come">{initials}</div>}
           </figure>
           <div>
             <h3>{bio.name}</h3>
