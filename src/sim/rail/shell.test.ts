@@ -94,6 +94,8 @@ describe('your own construction company', () => {
       expect(g.notoriety + (investigated ? 25 : 0)).toBeGreaterThan(notoriety + 15);
       expect(g.companies[s.id]!.price).toBeLessThan(price);
       expect(g.projects.filter((p) => p.railroad === s.id).every((p) => p.spec?.contractor !== 'shell')).toBe(true);
+      // The rest of the line is let to others for cash; stop it, so the treasury shows only what the committee claws back.
+      g.projects = g.projects.filter((p) => p.railroad !== s.id);
       const treasury = g.companies[s.id]!.treasury;
       const profits = g.shell!.profits;
       const cash = g.cash;

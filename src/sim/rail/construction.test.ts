@@ -92,8 +92,11 @@ describe('contractors and construction choices', () => {
   });
 
   it('records the options on the track, and steel costs less to keep up', () => {
-    const b = building({ rail: 'iron', double: true, stops: 'villages', payment: 'bonds', contractor: 'casement' });
+    // Bonds carry only so much of a line: the rest in cash.
+    const b = building({ rail: 'iron', double: true, stops: 'villages', payment: 'cash', mix: { cash: 0.5, bonds: 0.5, stock: 0 }, contractor: 'casement' });
     expect(b).not.toBeNull();
+    // Money enough for a double line: this is about what is built, not how it is paid for.
+    b!.game.companies[b!.id]!.treasury += 5_000_000;
     const g = run(b!.game, 14);
     const seg = g.built.find((x) => x.railroad === b!.id)!;
     expect(seg.double).toBe(true);

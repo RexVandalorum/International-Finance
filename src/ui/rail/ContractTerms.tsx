@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import {
-  CONTRACTOR_BOND_RATE, CONTRACTOR_STOCK_PRICE, contractorById, CONTRACTORS, PAYMENT_PREMIUM, payMix, SHELL_CONTRACTOR, SHELL_MARKUPS,
+  CONTRACTOR_STOCK_PRICE, contractorById, CONTRACTORS, PAYMENT_PREMIUM, payMix, SHELL_CONTRACTOR, SHELL_MARKUPS,
   type Contractor, type ContractTerms, type PayMix,
 } from '../../sim/rail/building';
 import type { RailGameState } from '../../sim/rail/railGame';
 import { shellActive } from '../../sim/rail/shell';
 import { formatDollars, formatDollarsCompact } from '../format';
 import { Icon } from './Icons';
+import { contractorBondTerms, stockLeft, stockProblem } from '../../sim/rail/contractPaper';
 
 // Who builds and how the company pays: the same choices for new track, a
 // second track or steel, and a change of gauge.
@@ -14,6 +15,7 @@ import { Icon } from './Icons';
 type Part = keyof PayMix;
 const PARTS: Part[] = ['cash', 'bonds', 'stock'];
 const pct = (x: number) => `${Math.round(x * 100)}%`;
+const pct1 = (x: number) => `${(x * 100).toFixed(1)}%`;
 
 export const MARKUP_RISK: Record<string, string> = {
   '5': 'hardly anyone notices',
@@ -44,14 +46,25 @@ export function PayMixPicker({ mix, setMix, total, game, railroad }: { mix: PayM
   const noStock = !!c && !c.shares;
   const held = (p: Part) => locked[p] || (p === 'stock' && noStock);
   const label: Record<Part, string> = { cash: 'Treasury cash', bonds: 'Bonds', stock: 'New stock' };
+  const shareCount = (dollars: number) => (c && c.price > 0 ? Math.round(dollars / (Math.max(1, c.price) * CONTRACTOR_STOCK_PRICE)) : 0);
+  // What the contractors would take in paper today, and why not.
+  const bondQuote = c ? contractorBondTerms(game, railroad, Math.max(100_000, Math.round(total * mix.bonds))) : { why: 'No such road.' };
+  const bondRate = 'rate' in bondQuote ? bondQuote.rate : null;
+  const bondNote = bondRate === null ? `refused: ${'why' in bondQuote ? bondQuote.why : ''}` : `${pct1(bondRate)} interest`;
+  const stockWhy = c ? stockProblem(game, railroad) : null;
+  const refusal: Record<Part, string | null> = {
+    cash: null,
+    bonds: mix.bonds > 0 && 'why' in bondQuote ? bondQuote.why : null,
+    stock: mix.stock > 0 && stockWhy ? stockWhy : mix.stock > 0 && c ? (stockLeft(game, railroad) < shareCount(total * mix.stock) ? `They will take about ${stockLeft(game, railroad).toLocaleString('en-US')} more shares this year; the rest in cash.` : null) : null,
+  };
   const shares = c && c.price > 0 ? Math.round((total * mix.stock) / (c.price * CONTRACTOR_STOCK_PRICE)) : 0;
   const note: Record<Part, string> = total > 0 ? {
     cash: `${formatDollars(total * mix.cash)}, paid as the work goes, of ${formatDollars(Math.max(0, c?.treasury ?? 0))} in the treasury`,
-    bonds: `${formatDollars(total * mix.bonds)} of bonds at par, ${pct(CONTRACTOR_BOND_RATE)} interest; they add ${pct(PAYMENT_PREMIUM.bonds - 1)} to their part`,
+    bonds: `${formatDollars(total * mix.bonds)} of bonds at par, ${bondNote}; they add ${pct(PAYMENT_PREMIUM.bonds - 1)} to their part`,
     stock: `about ${shares.toLocaleString('en-US')} new shares at ${pct(CONTRACTOR_STOCK_PRICE)} of the market${c ? `, against ${c.shares.toLocaleString('en-US')} now` : ''}; they add ${pct(PAYMENT_PREMIUM.stock - 1)} to their part`,
   } : {
     cash: `paid as the work goes, from ${formatDollars(Math.max(0, c?.treasury ?? 0))} in the treasury`,
-    bonds: `bonds at par, ${pct(CONTRACTOR_BOND_RATE)} interest; they add ${pct(PAYMENT_PREMIUM.bonds - 1)} to their part`,
+    bonds: `bonds at par, ${bondNote}; they add ${pct(PAYMENT_PREMIUM.bonds - 1)} to their part`,
     stock: `new shares at ${pct(CONTRACTOR_STOCK_PRICE)} of the market; they add ${pct(PAYMENT_PREMIUM.stock - 1)} to their part`,
   };
   const move = (p: Part, value: number) => {
@@ -88,7 +101,8 @@ export function PayMixPicker({ mix, setMix, total, game, railroad }: { mix: PayM
             <input type="range" min={0} max={100} step={5} aria-label={`${label[p]}, per cent of the bill`} disabled={stuck} value={Math.round(mix[p] * 100)}
               onChange={(e) => move(p, Number(e.target.value) / 100)} />
             <span className="mix-pct">{Math.round(mix[p] * 100)}%</span>
-            <span className="quiet small mix-note">{mix[p] > 0 && total > 0 ? formatDollarsCompact(total * mix[p]) : ''}</span>
+            <span className="quiet small mix-note">{mix[p] > 0 && total > 0 ? formatDollarsCompact(total * mix[p]) : ''}{p === 'bonds' && bondRate !== null && mix.bonds > 0 ? ` at ${pct1(bondRate)}` : ''}</span>
+            {refusal[p] && <span className="small down mix-refused">{refusal[p]} What they refuse is paid in cash.</span>}
           </div>
         );
       })}

@@ -4,7 +4,7 @@ import { BOARD_SEATS } from './board';
 import { CHARTER_COST, CHARTER_MONTHS, survey, surveyProblem } from './building';
 import { BOARD, blockHeld, controllerName, PLAYER, poorResults, PUBLIC_TURNOUT, MANAGEMENT_LOYALTY, POOR_RESULTS_PENALTY, publicShares } from './control';
 import type { Network } from './network';
-import { BOND_COMMISSION, bondOffer } from './building';
+import { BOND_COMMISSION, bondOffer, CONSTRUCTION_BOND_SHARE } from './building';
 import { chartersNeeded } from './charters';
 import { shareRoutes, type Flow } from './traffic';
 import type { Baron, BaronAims, RailScenario } from './types';
@@ -432,7 +432,7 @@ export function startPlan(state: RailGameState, b: Baron, news: RailNews[]): boo
     const s = survey(network, from, to)!;
     // Only when the bankers would carry most of it.
     const t = trailing(c.results);
-    const offer = bondOffer({ operatingIncome: t.gross - t.expenses, bondInterest: c.bondInterest, amount: s.cost * 0.7, market: state.market, buildingLeft: s.cost, constructionBonds: 0, crunch: state.creditCrunch > 0 });
+    const offer = bondOffer({ operatingIncome: t.gross - t.expenses, bondInterest: c.bondInterest, amount: s.cost * CONSTRUCTION_BOND_SHARE, market: state.market, buildingLeft: s.cost, constructionBonds: 0, crunch: state.creditCrunch > 0 });
     if (!offer && c.treasury < s.cost * 0.5) continue;
     c.treasury -= CHARTER_COST;
     const states = chartersNeeded(state, rid, from, to);
