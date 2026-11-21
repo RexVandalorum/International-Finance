@@ -1764,6 +1764,13 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 /* The order form under a row stays in view, however wide the table runs. */
 .order-form { position: sticky; left: 0; box-sizing: border-box; width: min(100%, 370px); white-space: normal; }
 
+/* A lock on each way to pay for construction: a locked part holds while the others move. */
+.mix-row .mix-label { display: inline-flex; align-items: center; gap: 5px; }
+.mix-lock { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1px solid var(--rule); border-radius: 3px; background: transparent; color: inherit; opacity: 0.6; cursor: pointer; }
+.mix-lock:hover:not(:disabled) { opacity: 1; }
+.mix-lock.on { opacity: 1; background: var(--accent); border-color: var(--accent); color: var(--paper); }
+.mix-lock:disabled { cursor: default; opacity: 0.3; }
+.mix-row.locked input[type='range'] { opacity: 0.6; }
 /* A baron's offer for one of your roads. */
 .modal.merger-offer { width: min(620px, 100%); }
 .modal.merger-offer .label { margin: 0; }
