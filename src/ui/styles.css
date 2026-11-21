@@ -1763,3 +1763,9 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .wide-drawer.markets-wide .drawer { display: grid; overflow-y: auto; }
 /* The order form under a row stays in view, however wide the table runs. */
 .order-form { position: sticky; left: 0; box-sizing: border-box; width: min(100%, 370px); white-space: normal; }
+
+/* A baron's offer for one of your roads. */
+.modal.merger-offer { width: min(620px, 100%); }
+.modal.merger-offer .label { margin: 0; }
+.modal.merger-offer h2 { display: flex; align-items: center; gap: 8px; }
+.private-lenders li.street { border-left: 3px solid var(--down); padding-left: 8px; }

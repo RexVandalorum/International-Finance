@@ -209,6 +209,8 @@ export function bankOffer(bank: Bank, inputs: BondInputs, year: number, month: n
 /** A bond issue on the books, with the house that sold it and when it falls due. */
 export interface BondIssue {
   bank: string;
+  /** A private lender's name, where the bank is not a house: a baron, or the Street. */
+  lender?: string;
   amount: number;
   rate: number;
   /** Year and month the principal falls due. */
@@ -238,7 +240,7 @@ export interface BondLine {
  */
 export function bondLedger(c: { bonds: number; bondInterest: number; issues?: BondIssue[] }): BondLine[] {
   const lines: BondLine[] = (c.issues ?? []).map((i, index) => ({
-    index, underwriter: bankById(i.bank)?.name ?? i.bank, amount: i.amount, rate: i.rate, due: { year: i.year, month: i.month }, sinking: i.sinking,
+    index, underwriter: i.lender ?? bankById(i.bank)?.name ?? i.bank, amount: i.amount, rate: i.rate, due: { year: i.year, month: i.month }, sinking: i.sinking,
   }));
   const onRecord = lines.reduce((s, l) => s + l.amount, 0);
   const rest = Math.max(0, c.bonds - onRecord);

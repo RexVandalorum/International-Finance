@@ -7,7 +7,8 @@ import { routeMiles } from '../../sim/rail/network';
 import { enterScenario } from '../../sim/rail/railGame';
 import { DIFFICULTIES, DIFFICULTY_ORDER, type Difficulty } from '../../sim/rail/difficulty';
 import { BARON_TRAITS, MAX_TRAITS, TRAIT_IDS, TRAITS, type TraitId } from '../../sim/rail/traits';
-import { BACKGROUND_IDS, BACKGROUNDS, type BackgroundId } from '../../sim/rail/backgrounds';
+import { BACKGROUND_IDS, backgroundsFor, type BackgroundId } from '../../sim/rail/backgrounds';
+import { fortuneScale, roundFortune } from '../../sim/rail/fortune';
 import type { SandboxOptions } from '../../sim/rail/sandbox';
 import type { RailScenario } from '../../sim/rail/types';
 import { formatDollars } from '../format';
@@ -33,7 +34,7 @@ export function TraitChips({ traits }: { traits: TraitId[] }) {
 }
 
 /** The chosen baron in full: his likeness, what he starts with, his traits and a short life. */
-function BaronSheet({ scenario, baron }: { scenario: RailScenario; baron: Baron }) {
+function BaronSheet({ scenario, baron, scale = 1 }: { scenario: RailScenario; baron: Baron; scale?: number }) {
   const bio = BIOGRAPHIES.find((x) => x.id === baron.id);
   const roads = scenario.railroads.filter((r) => r.baron === baron.id);
   const miles = roads.reduce((s, r) => s + routeMiles(r), 0);
@@ -50,7 +51,7 @@ function BaronSheet({ scenario, baron }: { scenario: RailScenario; baron: Baron 
         </div>
       </div>
       <dl className="baron-stats">
-        <div><dt>Fortune</dt><dd>{formatDollars(baron.cash ?? 0)}</dd></div>
+        <div><dt>Fortune</dt><dd>{formatDollars(roundFortune((baron.cash ?? 0) * scale))}</dd></div>
         <div><dt>Roads</dt><dd>{roads.length ? roads.map((r) => r.short).join(', ') : 'None yet'}</dd></div>
         <div><dt>Track</dt><dd>{miles.toLocaleString('en-US')} miles</dd></div>
       </dl>
@@ -81,6 +82,10 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
   const [traits, setTraits] = useState<TraitId[]>([]);
   const [background, setBackground] = useState<BackgroundId>('heir');
   const [busy, setBusy] = useState(false);
+  // On a calendar of your own the barons' fortunes are of its year; a man of your own making has the money of the year he arrives.
+  const opens = rules?.calendar ?? scenario.startYear;
+  const scale = fortuneScale(scenario.startYear, opens);
+  const BACKGROUNDS = backgroundsFor(Math.max(opens, rules?.startYear ?? 0));
   const late = !!rules && mode === 'own' && (rules.startYear ?? 0) > (rules.calendar ?? scenario.startYear);
   const begin = () => {
     const o: NewGameOptions = mode === 'baron' ? { baron: pick, difficulty, sandbox: rules } : { name, born, home, traits, portrait: face, background, difficulty, sandbox: rules };
@@ -119,13 +124,13 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
                       <Portrait p={BARON_PORTRAITS[b.id] ?? DEFAULT_PORTRAIT} size={32} label={b.name} />
                       <span className="baron-row-text">
                         <strong>{b.name}</strong>
-                        <span className="small quiet">{formatDollars(b.cash ?? 0)}</span>
+                        <span className="small quiet">{formatDollars(roundFortune((b.cash ?? 0) * scale))}</span>
                       </span>
                     </button>
                   </li>
                 ))}
               </ul>
-              {chosen && <BaronSheet scenario={scenario} baron={chosen} />}
+              {chosen && <BaronSheet scenario={scenario} baron={chosen} scale={scale} />}
             </div>
           </>
         ) : (

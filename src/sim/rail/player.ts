@@ -138,7 +138,7 @@ function biggestCity(state: RailGameState): string {
 }
 
 /** Set up who you are. Mutates a fresh game. */
-export function applyPlayer(state: RailGameState, barons: Baron[], opts: NewGameOptions): void {
+export function applyPlayer(state: RailGameState, barons: Baron[], opts: NewGameOptions, year?: number): void {
   const b = opts.baron ? playableBarons(barons).find((x) => x.id === opts.baron) : undefined;
   if (b) {
     state.playingAs = b.id;
@@ -162,7 +162,7 @@ export function applyPlayer(state: RailGameState, barons: Baron[], opts: NewGame
   const traits = [...new Set(opts.traits ?? [])].filter((t) => TRAIT_IDS.includes(t)).slice(0, MAX_TRAITS);
   state.player = { name: opts.name?.trim().slice(0, 40) || 'You', born: opts.born ?? 1830, traits, portrait: opts.portrait ?? DEFAULT_PORTRAIT };
   state.personal = { home: opts.home && worldOf(state).network.cities.has(opts.home) ? opts.home : biggestCity(state), standing: 0, owned: {}, children: [] };
-  if (opts.background && BACKGROUND_IDS.includes(opts.background)) applyBackground(state, opts.background);
+  if (opts.background && BACKGROUND_IDS.includes(opts.background)) applyBackground(state, opts.background, year);
   // A home you can keep up on what you start with.
   state.personal.owned = { [startingHome(state.cash)]: true };
 }

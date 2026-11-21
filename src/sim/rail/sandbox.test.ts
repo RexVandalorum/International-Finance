@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { endYearOf, newRailGame, railNetWorth, railStep, startYearOf, type RailGameState } from './railGame';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
+import { backgroundsFor } from './backgrounds';
 
 const ID = trunkLines1865.id;
 const all = (g: RailGameState) => g.news.concat(g.archive.flatMap((a) => a.items));
@@ -28,7 +29,8 @@ describe('the sandbox', () => {
     expect(g.year).toBe(1867);
     expect(g.month).toBe(1);
     expect(startYearOf(g)).toBe(1867);
-    expect(g.cash).toBe(700_000);
+    // A speculator's winnings are in the money of the year he arrives.
+    expect(g.cash).toBe(backgroundsFor(1867).speculator.cash);
     expect(g.worthHistory).toEqual([railNetWorth(g)]);
     expect(g.archive.length).toBeGreaterThanOrEqual(24);
     expect(g.news[0]!.text).toMatch(/January 1867\. The barons have had 2 years' start/);
