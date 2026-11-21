@@ -1819,3 +1819,19 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .studio-slider input.wide { grid-column: 2 / -1; }
 .portrait-studio button.secondary { width: auto; min-height: 30px; padding: 4px 12px; font-size: 0.85rem; }
 @media (max-width: 560px) { .portrait-studio { grid-template-columns: 1fr; } .studio-pane { max-height: none; } }
+
+/* Make your own: a scrolling box of sitters beside the name, birth and home; the rest in boxes below. */
+.make-own .own-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; margin: 8px 0; }
+.make-own .own-sitters { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 4px; max-height: 214px; overflow-y: auto; padding: 4px; border: 1px solid var(--rule, #b9ab8c); border-radius: 4px; }
+.make-own .own-details .desk-row { margin: 0 0 6px; }
+.make-own .own-details p { margin: 4px 0 0; }
+.make-own > p.small { margin: 6px 0 2px; }
+.make-own .background-cards { margin: 2px 0 6px; }
+.make-own .baron-pick { margin: 0 0 4px; }
+.make-own .baron-pick p { margin: 2px 0; }
+.trait-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 2px 0 6px; }
+.trait-card { padding: 6px 8px; line-height: 1.25; }
+.trait-card .up::before { content: '+ '; }
+.trait-card .down::before { content: '\2212  '; }
+.trait-card:disabled { opacity: 0.5; cursor: not-allowed; }
+@media (max-width: 640px) { .make-own .own-head { grid-template-columns: 1fr; } .trait-cards { grid-template-columns: repeat(2, 1fr); } }

@@ -12,7 +12,6 @@ import { fortuneScale, roundFortune } from '../../sim/rail/fortune';
 import type { SandboxOptions } from '../../sim/rail/sandbox';
 import type { RailScenario } from '../../sim/rail/types';
 import { formatDollars } from '../format';
-import { PortraitStudio } from '../paint/PortraitStudio';
 import { gallery } from '../paint/sitters';
 import { BaronPortrait } from '../paint/BaronPortrait';
 import { BIOGRAPHIES } from './biographies';
@@ -91,6 +90,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
   // The men who play in this scenario are not in the gallery: you start as the first who is not.
   const playing = scenario.barons.map((b) => b.id);
   const [face, setFace] = useState<P>(() => ({ ...DEFAULT_PORTRAIT, sitter: gallery(playing)[0]?.id, print: { tone: 0.5, oval: true } }));
+  const sitters = gallery(playing);
   const toggle = (t: TraitId) => setTraits(traits.includes(t) ? traits.filter((x) => x !== t) : traits.length < MAX_TRAITS ? [...traits, t] : traits);
   const chosen = barons.find((b) => b.id === pick);
   return (
@@ -123,18 +123,30 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
           </>
         ) : (
           <div className="make-own">
-            <PortraitStudio value={face} onChange={setFace} name={name} exclude={playing} />
-            <label className="desk-row"><span>Name</span><input value={name} maxLength={40} placeholder={scenario.currency === '£' ? 'Josiah Harkness' : 'Josiah Q. Harkness'} onChange={(e) => setName(e.target.value)} /></label>
-            <label className="desk-row"><span>Born</span>
-              <select value={born} onChange={(e) => setBorn(Number(e.target.value))}>
-                {Array.from({ length: 31 }, (_, i) => scenario.startYear - 50 + i).map((y) => <option key={y} value={y}>{y}</option>)}
-              </select>
-            </label>
-            <label className="desk-row"><span>Home</span>
-              <select value={home} onChange={(e) => setHome(e.target.value)}>
-                {homes.map((c) => <option key={c.id} value={c.id}>{c.name}, {c.state}</option>)}
-              </select>
-            </label>
+            <div className="own-head">
+              <div className="own-sitters" role="radiogroup" aria-label="Portrait">
+                {sitters.map((x) => (
+                  <button key={x.id} type="button" role="radio" aria-checked={face.sitter === x.id} className={`sitter-choice${face.sitter === x.id ? ' active' : ''}`} onClick={() => setFace({ ...face, sitter: x.id })}>
+                    <img src={x.src} alt="" />
+                    <span>{x.name}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="own-details">
+                <label className="desk-row"><span>Name</span><input value={name} maxLength={40} placeholder={scenario.currency === '£' ? 'Josiah Harkness' : 'Josiah Q. Harkness'} onChange={(e) => setName(e.target.value)} /></label>
+                <label className="desk-row"><span>Born</span>
+                  <select value={born} onChange={(e) => setBorn(Number(e.target.value))}>
+                    {Array.from({ length: 31 }, (_, i) => scenario.startYear - 50 + i).map((y) => <option key={y} value={y}>{y}</option>)}
+                  </select>
+                </label>
+                <label className="desk-row"><span>Home</span>
+                  <select value={home} onChange={(e) => setHome(e.target.value)}>
+                    {homes.map((c) => <option key={c.id} value={c.id}>{c.name}, {c.state}</option>)}
+                  </select>
+                </label>
+                <p className="quiet small">You start with no railroad and no wife. Living in a state makes its legislature a little kinder.</p>
+              </div>
+            </div>
             <p className="small">Where did your money come from?</p>
             <ul className="plain background-cards" role="radiogroup" aria-label="Background">
               {BACKGROUND_IDS.map((id) => (
@@ -152,17 +164,20 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
               <p className="quiet">With you from the first month: {BACKGROUNDS[background].cast.replace(/^./, (c) => c.toLowerCase())}</p>
             </div>
             <p className="small">Pick up to {MAX_TRAITS} traits ({traits.length} chosen). Each gives something and costs something.</p>
-            <ul className="plain trait-list">
-              {TRAIT_IDS.map((t) => (
-                <li key={t}>
-                  <label className="check small">
-                    <input type="checkbox" checked={traits.includes(t)} disabled={!traits.includes(t) && traits.length >= MAX_TRAITS} onChange={() => toggle(t)} />
-                    <span className="pro-con"><strong>{TRAITS[t].label}</strong><span className="up">{TRAITS[t].good}</span><span className="down">{TRAITS[t].bad}</span></span>
-                  </label>
-                </li>
-              ))}
+            <ul className="plain trait-cards" role="group" aria-label="Traits">
+              {TRAIT_IDS.map((t) => {
+                const on = traits.includes(t);
+                return (
+                  <li key={t}>
+                    <button type="button" aria-pressed={on} disabled={!on && traits.length >= MAX_TRAITS} className={`background-card trait-card${on ? ' active' : ''}`} onClick={() => toggle(t)}>
+                      <strong>{TRAITS[t].label}</strong>
+                      <span className="up small">{TRAITS[t].good}</span>
+                      <span className="down small">{TRAITS[t].bad}</span>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
-            <p className="quiet small">You start with no railroad and no wife. Living in a state makes its legislature a little kinder.</p>
           </div>
         )}
         <fieldset className="difficulty">

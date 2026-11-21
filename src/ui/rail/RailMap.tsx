@@ -5,6 +5,7 @@ import type { Network } from '../../sim/rail/network';
 import type { City, Route } from '../../sim/rail/types';
 import { onEra } from '../../sim/rail/era';
 import { enterScenario } from '../../sim/rail/railGame';
+import { avoidWater, type Shore } from './waterways';
 import { BOUNDS, LABELS, LAKES, MINOR_RIVERS, MOUNTAINS, PLACES, PRAIRIE, RIVER_LABELS, RIVERS, SEAS, STATE_LINES, STATE_NAMES, TERRAIN_LABELS, VILLAGES, WOODS } from './geography';
 import { baronColor, type Controllers, type Selection } from './selection';
 import { FILLED, MARK_COLOR, MARK_GLYPH, marksOf, markTitle, tradeScale } from './cityMarks';
@@ -545,7 +546,7 @@ function townsOnTheWay(ax: number, ay: number, bx: number, by: number, places: S
 }
 
 /** A curve through the points, Catmull-Rom style, so track bends instead of zigzagging. */
-export function smoothPath(raw: [number, number][]): string {
+export function smoothPath(raw: [number, number][], shores: Shore[] = []): string {
   const f = (n: number) => n.toFixed(1);
   // Drop any point the line would have to double back or kink to reach:
   // a railroad bends gently, so a town well off the run of the line is passed by.
@@ -566,8 +567,9 @@ export function smoothPath(raw: [number, number][]): string {
       changed = true;
     }
   }
-  // Round what's left with corner cutting, keeping the ends on their stations.
-  let line = pts;
+  // Round what's left with corner cutting, keeping the ends on their stations,
+  // after bending it round any lake or bay a straight run would cross.
+  let line = avoidWater(pts, shores);
   for (let k = 0; k < 3 && line.length > 2; k++) {
     const next: [number, number][] = [line[0]!];
     for (let i = 0; i < line.length - 1; i++) {
@@ -594,6 +596,15 @@ function turnAt(a: [number, number], b: [number, number], c: [number, number]): 
   return d;
 }
 
+/** The shores of the map's lakes and seas, in map pixels. A sea drawn round its islands has water outside each of them. */
+function shoreLines(): Shore[] {
+  const ring = (pts: [number, number][]) => pts.map(([lon, lat]) => project(lon, lat));
+  return [
+    ...LAKES.filter((l) => l.points.length > 2).map((l) => ({ ring: ring(l.points), waterInside: true })),
+    ...SEAS.flatMap((w) => (w.holes?.length ? w.holes.map((h) => ({ ring: ring(h), waterInside: false })) : w.points.length > 2 ? [{ ring: ring(w.points), waterInside: true }] : [])),
+  ];
+}
+
 /** Track between cities, through the towns on the way, with lines that share a corridor drawn side by side. */
 function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] {
   const byPair = new Map<string, { railroad: string; baron?: string; gauge: string; double: boolean; from: string; to: string; via?: [number, number][] }[]>();
@@ -606,6 +617,7 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
     }
   }
   const out: DrawnSegment[] = [];
+  const shores = shoreLines();
   for (const [k, list] of byPair) {
     const [a, b] = k.split('~').map((id) => network.cities.get(id)!) as [City, City];
     const [ax, ay] = project(a.lon, a.lat);
@@ -630,7 +642,7 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
       ];
       out.push({
         key: `${s.railroad}|${k}`, railroad: s.railroad, baron: s.baron, gauge: s.gauge, double: s.double,
-        d: smoothPath(pts.map(([x, y]) => [x + nx * off, y + ny * off])),
+        d: smoothPath(pts.map(([x, y]) => [x + nx * off, y + ny * off]), shores),
       });
     });
   }

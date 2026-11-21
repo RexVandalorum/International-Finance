@@ -9,6 +9,7 @@ const skillWord = (s: number) => (s >= 0.8 ? 'first rate' : s >= 0.6 ? 'able' : 
 export function HirePrompt({ game, railroad, name, act, onDone }: { game: RailGameState; railroad: string; name: string; act: (a: RailAction) => void; onDone: () => void }) {
   const c = game.companies[railroad]!;
   const open = POSTS.filter((p) => !c.execs?.[p]);
+  const fresh = !!c.founded && c.results.length === 0;
   const best = (post: Post) => {
     const list = candidates(game, railroad, post);
     return list.reduce((b, k, i) => (k.skill > list[b]!.skill ? i : b), 0);
@@ -30,8 +31,8 @@ export function HirePrompt({ game, railroad, name, act, onDone }: { game: RailGa
   return (
     <div className="modal-back" role="presentation">
       <div className="modal hire-prompt" role="dialog" aria-modal="true" aria-labelledby="hire-title">
-        <h2 id="hire-title">The {name} Is Yours</h2>
-        <p className="small">Running every office yourself soon gets cumbersome. Choose officers for the posts now; each runs his own levers and adds what he is good at. Take a post yourself to draw its salary and learn the job, or leave it vacant to set its levers without anyone's help.</p>
+        <h2 id="hire-title">{fresh ? `Officers for the ${name}` : `The ${name} Is Yours`}</h2>
+        <p className="small">{fresh ? 'A new company needs its officers before it lays a rail. ' : ''}Running every office yourself soon gets cumbersome. Choose officers for the posts now; each runs his own levers and adds what he is good at. Take a post yourself to draw its salary and learn the job, or leave it vacant to set its levers without anyone's help.</p>
         <ul className="plain">
           {open.map((post) => (
             <li key={post} className="hire-post">
