@@ -39,7 +39,8 @@ const AMERICAN_RIVERS = [...RIVERS];
 
 // The Indiana rivers, which matter only on the close map of Railroad Fever, and cost what a wooden Howe truss of the 1840s cost.
 const INDIANA_RIVERS: River[] = [
-  ...AMERICAN_RIVERS,
+  // Nobody bridged the Ohio below Pittsburgh until after the war: it was too wide, the steamboat men fought every bridge in Congress, and none was begun until 1866.
+  ...AMERICAN_RIVERS.map((r) => (r.name === 'Ohio River' ? { ...r, bridge: 600_000 } : r)),
   {
     name: 'Wabash River',
     bridge: 100_000,
@@ -55,6 +56,34 @@ const INDIANA_RIVERS: River[] = [
   },
 ];
 onEra((id) => refill(RIVERS, isMania(id) ? BRITISH_RIVERS : isPacific(id) ? WESTERN_RIVERS : isIndiana(id) ? INDIANA_RIVERS : AMERICAN_RIVERS));
+
+/** A river that may not be bridged before a year, and then only at a premium that falls to nothing over some years. */
+export interface BridgeRule {
+  opens: number;
+  /** What the first bridge costs, as a multiple of the usual. */
+  premium: number;
+  /** Years for the premium to fall to the usual price. */
+  years: number;
+}
+
+/** The rivers on this map that wait for their first bridge. */
+export const BRIDGE_RULES: Record<string, BridgeRule> = {};
+const INDIANA_RULES: Record<string, BridgeRule> = { 'Ohio River': { opens: 1866, premium: 3, years: 10 } };
+onEra((id) => refill(BRIDGE_RULES, isIndiana(id) ? INDIANA_RULES : {}));
+
+/** The year a river may first be bridged, if that is still to come. */
+export function bridgeOpens(name: string, year: number): number | null {
+  const r = BRIDGE_RULES[name];
+  return r && year < r.opens ? r.opens : null;
+}
+
+/** What bridging it costs in this year: the usual price, or more while the first bridges are new. */
+export function bridgeFactor(name: string, year: number): number {
+  const r = BRIDGE_RULES[name];
+  if (!r || year < r.opens) return 1;
+  const left = Math.max(0, 1 - (year - r.opens) / r.years);
+  return 1 + (r.premium - 1) * left;
+}
 
 const cross = (o: Pt, a: Pt, b: Pt) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 

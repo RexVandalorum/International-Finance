@@ -1,4 +1,5 @@
 import type { Rng } from '../rng';
+import { baronRescue } from './lenders';
 import { isMania } from './era';
 import { BOARD_SEATS } from './board';
 import { CHARTER_COST, CHARTER_MONTHS, survey, surveyProblem } from './building';
@@ -157,7 +158,7 @@ export function rivalsMonth(state: RailGameState, rng: Rng, news: RailNews[], bu
   managePools(state, scenario, rng, news);
   raid(state, scenario, rng, news, buy);
   build(state, scenario, rng, news);
-  finance(state);
+  finance(state, news);
 }
 
 /** Barons who arrive, leave, or take over a line on the historical calendar. */
@@ -428,8 +429,8 @@ export function startPlan(state: RailGameState, b: Baron, news: RailNews[]): boo
     const c = state.companies[rid];
     const rr = network.railroads.get(rid);
     if (!c || !rr || c.controller !== b.id || c.receivership > 0) continue;
-    if (surveyProblem(network, rr, state.projects, from, to)) continue;
-    const s = survey(network, from, to)!;
+    if (surveyProblem(network, rr, state.projects, from, to, state.year)) continue;
+    const s = survey(network, from, to, undefined, state.year)!;
     // Only when the bankers would carry most of it.
     const t = trailing(c.results);
     const offer = bondOffer({ operatingIncome: t.gross - t.expenses, bondInterest: c.bondInterest, amount: s.cost * CONSTRUCTION_BOND_SHARE, market: state.market, buildingLeft: s.cost, constructionBonds: 0, crunch: state.creditCrunch > 0 });
@@ -444,7 +445,7 @@ export function startPlan(state: RailGameState, b: Baron, news: RailNews[]): boo
 }
 
 /** Rival lines building track sell bonds to keep out of floating debt. */
-function finance(state: RailGameState): void {
+function finance(state: RailGameState, news: RailNews[]): void {
   for (const [id, c] of Object.entries(state.companies)) {
     // In floating debt, or with the contractors stopped for want of money.
     if (c.controller === PLAYER || c.receivership > 0 || (c.treasury >= 0 && !state.projects.some((p) => p.railroad === id && p.stalled))) continue;
@@ -462,6 +463,11 @@ function finance(state: RailGameState): void {
         break;
       }
       amount = Math.floor(amount / 200_000) * 100_000;
+    }
+    // Turned away by every house, a road in floating debt may find a baron who deals in money.
+    if (amount < 100_000 && c.treasury < 0) {
+      const need = Math.ceil(-c.treasury / 100_000) * 100_000;
+      baronRescue(state, id, need, news);
     }
   }
 }

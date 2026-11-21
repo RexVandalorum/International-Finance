@@ -50,9 +50,9 @@ function bestLine(state: RailGameState, from: City, roadId?: string): { to: stri
   let best: { to: string; miles: number; cost: number; score: number } | null = null;
   const near = [...network.cities.values()].filter((c) => c.id !== from.id && !linked.has(c.id)).map((c) => ({ c, d: crow(from, c) })).filter((x) => x.d >= 15 && x.d <= MAX_SURVEY_MILES * 0.8).sort((a, b) => a.d - b.d).slice(0, 10);
   for (const { c } of near) {
-    if (rr && surveyProblem(network, rr, state.projects, from.id, c.id)) continue;
-    const s = survey(network, from.id, c.id);
-    if (!s || s.miles > MAX_SURVEY_MILES) continue;
+    if (rr && surveyProblem(network, rr, state.projects, from.id, c.id, state.year)) continue;
+    const s = survey(network, from.id, c.id, undefined, state.year);
+    if (!s || s.barred || s.miles > MAX_SURVEY_MILES) continue;
     const score = Math.sqrt(from.population * c.population) / s.miles;
     if (!best || score > best.score) best = { to: c.id, miles: s.miles, cost: s.cost, score };
   }
