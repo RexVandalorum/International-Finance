@@ -68,7 +68,7 @@ function ScenarioFacts({ scenario, plan, onPlay }: { scenario: RailScenario; pla
         {plan && <div><dt>Business</dt><dd>{CLIMATES[plan.rules.economy ?? 'steady'].label}</dd></div>}
         {plan && <div><dt>The market</dt><dd>{vol?.label ?? 'Historical'}</dd></div>}
         {plan && <div><dt>History</dt><dd>{shift || plan.rules.history === false ? 'Left out: only the market and the weather' : 'The panics, fires and strikes, on their dates'}</dd></div>}
-        <div><dt>Starting money</dt><dd>{plan?.rules.cash ? formatDollars(plan.rules.cash) : `${formatDollars(scenario.startingCash)}, or what your background gives`}</dd></div>
+        {plan?.rules.cash ? <div><dt>Starting money</dt><dd>{formatDollars(plan.rules.cash)}</dd></div> : null}
       </dl>
       {!plan && <p className="quiet small">{scenario.sourceNote}</p>}
     </div>

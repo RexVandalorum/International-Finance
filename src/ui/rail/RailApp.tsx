@@ -237,7 +237,15 @@ export function RailApp() {
     setSeen((s) => ({ ...s, [drawer]: turn }));
   }, [drawer, turn]);
 
-  const act = (a: RailAction) => setGame((g) => stampToday(railStep(g, a), clock.day));
+  const act = (a: RailAction) => setGame((g) => {
+    const next = stampToday(railStep(g, a), clock.day);
+    // A company you have just chartered asks for its officers at once.
+    if (a.type === 'found' && next !== g) {
+      const id = `own-${g.nextId}`;
+      queueMicrotask(() => setToStaff((q) => (q.some((s) => s.id === id) ? q : [...q, { id, settled: false }])));
+    }
+    return next;
+  });
   const endMonth = () => setGame((g) => (g.finished ? g : railStep(g, { type: 'endTurn' })));
   const clock = useClock({ year: game.year, month: game.month, finished: game.finished, onMonthEnd: endMonth });
   const [gazettePrefs, setGazettePrefs] = useGazettePrefs();

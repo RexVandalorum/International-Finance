@@ -48,7 +48,8 @@ describe('a road that buys a parallel line', () => {
     const segs = network.railroads.get('hudson-river')!.segments;
     const pairs = segs.map((s) => [s.from, s.to].sort().join('~'));
     expect(new Set(pairs).size).toBe(pairs.length);
-    expect(segs).toHaveLength(2);
+    // The Harlem runs inland by Chatham and the Hudson River up the east bank, so they share the city ends only.
+    expect(segs).toHaveLength(3);
     const ny = segs.find((s) => s.from === 'new-york' && s.to === 'poughkeepsie')!;
     expect(ny.miles).toBe(73);
     expect(ny.double).toBe(true);
@@ -63,7 +64,7 @@ describe('difficulty', () => {
     const gross = (g: RailGameState) => g.companies['harlem']!.results.at(-1)!.gross;
     expect(gross(clerk)).toBeGreaterThan(gross(exec));
     expect(gross(exec)).toBeGreaterThan(gross(baron));
-    const quote = (g: RailGameState) => upgradeQuote(g, 'harlem', 'new-york', 'poughkeepsie', 'double');
+    const quote = (g: RailGameState) => upgradeQuote(g, 'harlem', 'new-york', 'albany', 'double');
     expect(quote(baron)).toBeGreaterThan(quote(exec));
     expect(quote(clerk)).toBeLessThan(quote(exec));
     expect(clerk.difficulty).toBe('clerk');

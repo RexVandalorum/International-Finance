@@ -565,14 +565,20 @@ const INDIANA_VILLAGES: { name: string; at: Pt }[] = [
   { name: 'Mitchell', at: [-86.47, 38.73] }, { name: 'Versailles', at: [-85.25, 39.07] }, { name: 'Dillsboro', at: [-85.06, 39.02] },
 ];
 let indiana: typeof AMERICA | undefined;
+// The British villages that are not towns of the game.
+function britishTowns(): typeof AMERICA {
+  const taken = new Set(railwayMania1844.cities.map((c) => c.name));
+  const villages = BRITISH_VILLAGES.filter((v) => !taken.has(v.name));
+  return { places: BRITISH_PLACES, villages, towns: townsOf(villages, railwayMania1844.cities) };
+}
 function indianaTowns(): typeof AMERICA {
   const taken = new Set(indiana1840.cities.map((c) => c.name));
-  const villages = [...AMERICA.villages.filter((v) => !taken.has(v.name) && !INDIANA_VILLAGES.some((i) => i.name === v.name)), ...INDIANA_VILLAGES];
+  const villages = [...AMERICA.villages.filter((v) => !taken.has(v.name) && !INDIANA_VILLAGES.some((i) => i.name === v.name)), ...INDIANA_VILLAGES.filter((v) => !taken.has(v.name))];
   return { places: AMERICA.places, villages, towns: townsOf(villages, indiana1840.cities) };
 }
 let west: typeof AMERICA | undefined;
 onEra((id) => {
-  const g = isMania(id) ? (britain ??= { places: BRITISH_PLACES, villages: BRITISH_VILLAGES, towns: townsOf(BRITISH_VILLAGES, railwayMania1844.cities) })
+  const g = isMania(id) ? (britain ??= britishTowns())
     : isPacific(id) ? (west ??= { places: WEST_PLACES, villages: WEST_VILLAGES, towns: townsOf(WEST_VILLAGES, pacificRace1864.cities) })
     : isIndiana(id) ? (indiana ??= indianaTowns())
     : AMERICA;

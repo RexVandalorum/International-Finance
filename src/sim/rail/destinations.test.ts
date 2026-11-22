@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import { CENSUS } from './growthData';
+import { indiana1840 } from './scenarios/indiana1840';
+import { nyCentral1853 } from './scenarios/nyCentral1853';
+import { railwayMania1844 } from './scenarios/railwayMania1844';
+
+describe('places to build to', () => {
+  it('gives the Mania, the Central and Indiana half as many towns again as they had', () => {
+    expect(railwayMania1844.cities.length).toBe(146);
+    expect(nyCentral1853.cities.length).toBe(65);
+    expect(indiana1840.cities.length).toBe(92);
+  });
+
+  it('gives every town a unique id, a census and a place inside the map', () => {
+    for (const s of [railwayMania1844, nyCentral1853, indiana1840]) {
+      const ids = s.cities.map((c) => c.id);
+      expect(new Set(ids).size, s.id).toBe(ids.length);
+      for (const c of s.cities) {
+        expect(CENSUS[s.id]![c.id], `${s.id} ${c.id}`).toHaveLength(4);
+        if (s.bounds) {
+          expect(c.lon, c.id).toBeGreaterThan(s.bounds.west);
+          expect(c.lon, c.id).toBeLessThan(s.bounds.east);
+          expect(c.lat, c.id).toBeGreaterThan(s.bounds.south);
+          expect(c.lat, c.id).toBeLessThan(s.bounds.north);
+        }
+      }
+    }
+  });
+});
