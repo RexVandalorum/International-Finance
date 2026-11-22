@@ -43,7 +43,8 @@ export function LegislaturesPanel({ network, game, onSelect }: { network: Networ
     const inf = influence(game, name);
     const up = coming.filter((d) => d.body === name);
     const warrant = game.legal?.warrants.some((w) => w.state === name);
-    const marks = [l.bought > 0 && `bought for ${l.bought} more months`, l.granger && 'a rate law in force', warrant && 'a warrant out for you'].filter(Boolean);
+    const act = game.aidActs?.[name] ?? 0;
+    const marks = [l.bought > 0 && `bought for ${l.bought} more months`, l.granger && 'a rate law in force', act > 0 && `a railroad aid act in force for ${act} more months`, warrant && 'a warrant out for you'].filter(Boolean);
     const tip = `${name}: ${moodWord(mood).toLowerCase()}, ${up.length ? `${up.length} coming up: ${up.map((d) => d.title).join('; ')}` : 'nothing coming up'}. Your influence: ${influenceWord(inf)}${marks.length ? `. ${marks.join(', ')}` : ''}.`;
     return (
       <button key={name} id={legislatureAnchor(name)} className={`state-chip${name === CONGRESS ? ' congress' : ''}${warrant ? ' warrant' : ''}`} data-tip={tip} aria-label={tip} onClick={() => onSelect({ kind: 'state', id: name })}>
@@ -52,6 +53,7 @@ export function LegislaturesPanel({ network, game, onSelect }: { network: Networ
         {up.length > 0 && <span className={`chip-bell${up.some((d) => d.mine) ? ' mine' : ''}`} aria-hidden="true"><Icon name="bell" size={12} />{up.length > 1 ? up.length : ''}</span>}
         {l.bought > 0 && <span className="chip-mark mine" aria-hidden="true">$</span>}
         {l.granger && <span className="chip-mark granger" aria-hidden="true">R</span>}
+        {act > 0 && <span className="chip-mark mine" aria-hidden="true">A</span>}
         <span className="influence" aria-hidden="true"><span style={{ width: `${Math.min(100, inf * 50)}%` }} /></span>
       </button>
     );

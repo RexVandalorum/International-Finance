@@ -17,7 +17,7 @@ import { formatDollars } from '../format';
 /** A picture for each errand. */
 const PROJECT_ICON: Record<ProjectKind, IconName> = {
   passCharter: 'charter', blockCharter: 'veto', buyJudges: 'law', stallGranger: 'shelve', repealGranger: 'halt', dropWarrant: 'unlock',
-  aidBonds: 'bonds', rightOfWay: 'route', taxRelief: 'pay', smearRival: 'newspaper', buyVotes: 'bribe',
+  aidBonds: 'bonds', aidAct: 'bank', rightOfWay: 'route', taxRelief: 'pay', smearRival: 'newspaper', buyVotes: 'bribe',
 };
 
 export const legislatureAnchor = (state: string) => `legis-${state.toLowerCase().replace(/\s+/g, '-')}`;

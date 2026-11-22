@@ -7,6 +7,7 @@ import { cur } from './money';
 import { BOND_INTEREST } from './operations';
 import { bondRoom, PAR, PAYOUT, receivershipLimit, shortName, trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import { baronActive } from './rivals';
+import { pledge, pledgesMonth, townsVote } from './pledges';
 import type { City, Gauge, Railroad } from './types';
 
 // Railroad fever in Indiana, 1840 to 1869. Three things happen here that
@@ -328,14 +329,25 @@ function found(state: RailGameState, f: Founding, news: RailNews[]): void {
     holder = baron!.id;
   }
   const county = countyAid(state, f.county ?? 0);
-  const treasury = Math.round(f.capital * f.paid) + county;
+  const treasury = Math.round(f.capital * f.paid);
   state.founded.push({
     id: f.id, name: f.name, short: f.short, gauge: f.gauge ?? 'standard', chartered: state.year, control: f.control,
     ...(holder !== BOARD && holder !== PLAYER ? { baron: holder } : {}), stock: f.capital, bonds: 0, insiders: stake / shares, condition: 1, segments: [], blurb: f.blurb,
   });
   state.companies[f.id] = newCompany(state, shares, holder, stake, treasury);
   indianaOf(state).schemes[f.id] = { route: f.route, historic: true, born: now(state), promoter: f.control };
+  // The county bonds come in over the year, if the county pays them.
+  if (county > 0) pledge(state, f.id, network.cities.get(f.route[0]!)!.name, county);
   news.push({ kind: 'building', railroad: f.id, text: `${f.news}${county > 0 ? ` The counties vote ${money(county)} in bonds.` : ''}${mine ? ` The road is yours to run.` : ''}` });
+}
+
+/** The constitution of 1851 forbids the state to lend its credit, and the counties may give only what they pay in cash. */
+export const CONSTITUTION = ym(1851, 11);
+
+/** How freely a state's towns vote aid: less under Indiana's new constitution, more where an aid act is in force. */
+export function aidFactor(state: RailGameState, st: string): number {
+  const constitution = st === 'Indiana' && now(state) >= CONSTITUTION ? 0.6 : 1;
+  return constitution * ((state.aidActs?.[st] ?? 0) > 0 ? 1.5 : 1);
 }
 
 /** County bonds for a new road: freely voted before the constitution of 1851, and rarely after it, when the county must pay cash. */
@@ -477,7 +489,8 @@ function promote(state: RailGameState, news: RailNews[]): void {
     id, name, short: shortName(name), gauge: 'standard', chartered: state.year, control: `Got up by ${who}`, stock: capital, bonds: 0, insiders: stake / shares, condition: 1, segments: [],
     blurb: `Chartered in ${state.year} by ${who}, to run from ${from.name}${route.length > 2 ? ` by ${route.slice(1, -1).map((c) => network.cities.get(c)!.name).join(', ')}` : ''} to ${to.name}. ${money(capital)} of stock is subscribed, mostly in farmers' notes; ${money(paid)} of it has been paid in.`,
   });
-  state.companies[id] = newCompany(state, shares, BOARD, stake, paid + county);
+  state.companies[id] = newCompany(state, shares, BOARD, stake, paid);
+  if (county > 0) pledge(state, id, from.name, county);
   ind.schemes[id] = { route, born: now(state), promoter: who, ...(stranger ? { stranger: true } : {}), ...(swindle ? { bolts: now(state) + 3 + Math.floor(luck(state, 'bolt') * 12) } : {}) };
   news.push({ kind: 'building', railroad: id, text: `Railroad fever at ${from.name}. ${who[0]!.toUpperCase()}${who.slice(1)} ${stranger ? 'calls' : 'call'} a meeting and charter${stranger ? 's' : ''} the ${name}, to run ${Math.round(crow(from, to) * 1.25)} miles to ${to.name}. ${money(capital)} is subscribed in an evening, ${money(paid)} of it in cash${county ? `, and the county votes ${money(county)} in bonds` : ''}.` });
 }
@@ -802,6 +815,9 @@ export function indianaMonth(state: RailGameState, news: RailNews[]): void {
   swindles(state, news);
   promote(state, news);
   buildRoutes(state, news);
+  // The towns vote bonds to every line let toward them, and pay them, or part of them, or not at all.
+  townsVote(state, news, (city) => aidFactor(state, city.state));
+  pledgesMonth(state, news);
   abandonments(state, news);
   consolidate(state, news);
   if (ind.reckoning && ind.reckoning > 0) ind.reckoning -= 1;

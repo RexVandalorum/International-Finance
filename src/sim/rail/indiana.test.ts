@@ -9,6 +9,10 @@ import { bankOffers } from './railGame';
 import { BROKER_ORDER, BROKERS, houseOpen } from './broker';
 import { FOUNDINGS, fever } from './indiana';
 import { playableBarons } from './player';
+import { AID_ACT_MONTHS, aidActPerMile, aidFor } from './politics';
+import { aidFactor } from './indiana';
+import { pledge, pledgesMonth } from './pledges';
+import { projectProblem } from './lobbyist';
 
 const ID = 'indiana-1840';
 
@@ -18,9 +22,9 @@ describe('Railroad Fever', () => {
     expect(eraOf()).toBe(ID);
     expect(cur()).toBe('$');
     expect(RIVERS.some((r) => r.name === 'Wabash River')).toBe(true);
-    expect(TOWNS.some((t) => t.name === 'Dillsboro')).toBe(true);
-    // No village shares a name with a town of the game.
+    // No village shares a name with a town of the game: the Indiana villages are all towns to build to now.
     const names = new Set(getRailScenario(ID).cities.map((c) => c.name));
+    expect(names.has('Dillsboro')).toBe(true);
     expect(TOWNS.filter((t) => names.has(t.name))).toEqual([]);
     const listedHere = INSTRUMENTS.filter((i) => listed(g, i));
     expect(listedHere.length).toBeGreaterThan(10);
@@ -78,9 +82,44 @@ describe('Railroad Fever', () => {
     expect(t?.robbed ?? 0).toBeGreaterThan(2);
     expect(t?.abandoned ?? 0).toBeGreaterThan(2);
     expect(t?.consolidated ?? 0).toBeGreaterThan(2);
+    // The towns voted aid freely, paid much of it, and refused a good deal.
+    expect(g.aidTally?.voted ?? 0).toBeGreaterThan(2_000_000);
+    expect(g.aidTally?.paid ?? 0).toBeGreaterThan((g.aidTally?.voted ?? 0) * 0.3);
+    expect(g.aidTally?.refused ?? 0).toBeGreaterThan((g.aidTally?.voted ?? 0) * 0.1);
     // The trunk lines have come: the Pennsylvania holds the Fort Wayne road.
     const network = worldOf(g).network;
     const miles = [...network.railroads.values()].reduce((s, r) => s + r.segments.reduce((m, x) => m + x.miles, 0), 0);
     expect(miles).toBeGreaterThan(1500);
   }, 120_000);
+
+  it('gives no state aid in the fever years unless an aid act is got through, and the 1851 constitution ends the state\'s part', () => {
+    const g = newRailGame(ID, 3);
+    expect(aidFor(g, 'indianapolis', 'lafayette', 60)).toBe(0);
+    g.aidActs = { Indiana: AID_ACT_MONTHS };
+    expect(aidFor(g, 'indianapolis', 'lafayette', 60)).toBe(60 * aidActPerMile(g));
+    expect(aidFactor(g, 'Indiana')).toBe(1.5);
+    g.year = 1852;
+    expect(aidFor(g, 'indianapolis', 'lafayette', 60)).toBe(0);
+    expect(aidFactor(g, 'Indiana')).toBeCloseTo(0.9);
+    expect(projectProblem(g, { kind: 'aidAct', state: 'Indiana' })).not.toBeNull();
+  });
+
+  it('settles each pledge as paid, paid in part or repudiated, and pays it in by the month', () => {
+    const g = newRailGame(ID, 3);
+    const fates = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      g.month = 1 + (i % 12);
+      g.year = 1845 + Math.floor(i / 12);
+      fates.add(pledge(g, 'madison-indianapolis', `Town ${i}`, 12_000)!.fate);
+    }
+    expect([...fates].sort()).toEqual(['full', 'part', 'repudiate']);
+    const before = g.companies['madison-indianapolis']!.treasury;
+    for (let m = 0; m < 14; m++) pledgesMonth(g, []);
+    expect(g.pledges).toEqual([]);
+    const got = g.companies['madison-indianapolis']!.treasury - before;
+    expect(got).toBe(g.aidTally!.paid);
+    expect(got).toBeGreaterThan(0);
+    expect(got).toBeLessThan(40 * 12_000);
+    expect(g.aidTally!.paid + g.aidTally!.refused).toBeCloseTo(g.aidTally!.voted, -2);
+  });
 });

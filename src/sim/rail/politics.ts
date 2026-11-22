@@ -1,7 +1,7 @@
 import { federalRateCap } from './federal';
 import { AID_BOOST, AID_FLOOR, hasGain } from './lobbying';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
-import { isMania, isPacific, onEra, refill } from './era';
+import { isIndiana, isMania, isPacific, onEra, refill } from './era';
 import { WEST_LEGISLATURES } from './west';
 
 // The state legislatures and Congress. Each has a price and a mood toward
@@ -66,10 +66,33 @@ const BRITAIN: Record<string, LegislatureInfo> = {
 /** The West of the race for the Pacific: its states and territories, and Congress, which chartered the Pacific roads. */
 const WEST: Record<string, LegislatureInfo> = { ...WEST_LEGISLATURES, Congress: AMERICA.Congress! };
 
+/**
+ * The West of the railroad fever. Indiana, Illinois and Michigan had all ruined
+ * themselves on internal improvements by 1841, and Ohio repealed its loan law
+ * in 1840: no state gives a railroad anything unless a bill is got through.
+ */
+const FEVER_WEST: Record<string, LegislatureInfo> = Object.fromEntries(Object.entries(AMERICA).map(([k, v]) => [k, { ...v, aid: 0 }]));
+
 onEra((id) => {
   CONGRESS = isMania(id) ? 'Parliament' : 'Congress';
-  refill(LEGISLATURES, isMania(id) ? BRITAIN : isPacific(id) ? WEST : AMERICA);
+  refill(LEGISLATURES, isMania(id) ? BRITAIN : isPacific(id) ? WEST : isIndiana(id) ? FEVER_WEST : AMERICA);
 });
+
+/** Months a railroad aid act stays in force. */
+export const AID_ACT_MONTHS = 60;
+/** What an aid act pays a mile of new line, against the usual cost of track (a scenario that builds cheaper pays less). */
+export const AID_ACT_PER_MILE = 6_000;
+
+/** Whether a state's aid act may still pay out: Indiana's constitution of 1851 forbids the state to lend its credit. */
+export function aidActPays(state: RailGameState, st: string): boolean {
+  if ((state.aidActs?.[st] ?? 0) <= 0) return false;
+  return !(isIndiana(state.scenarioId) && st === 'Indiana' && state.year * 12 + state.month >= 1851 * 12 + 11);
+}
+
+/** What a state's aid act pays a mile of new line. */
+export function aidActPerMile(state: RailGameState): number {
+  return Math.round((AID_ACT_PER_MILE * (worldOf(state).scenario.buildCost ?? 1)) / 100) * 100;
+}
 
 export interface Legislature {
   mood: number;
@@ -145,7 +168,9 @@ export function aidFor(state: RailGameState, from: string, to: string, miles: nu
     .map((s) => {
       const base = LEGISLATURES[s]?.aid && effectiveMood(state, s) >= 0 ? LEGISLATURES[s]!.aid! : 0;
       // Your lobbyist's bond issue: more where the towns vote aid, some where they did not.
-      return mine && hasGain(state, s, 'aidBonds') ? Math.max(base * AID_BOOST, AID_FLOOR) : base;
+      const towns = mine && hasGain(state, s, 'aidBonds') ? Math.max(base * AID_BOOST, AID_FLOOR) : base;
+      // An aid act pays every road, yours and your rivals', on top of what the towns give.
+      return towns + (aidActPays(state, s) ? aidActPerMile(state) : 0);
     })
     .reduce((a, b) => Math.max(a, b), 0);
   return Math.round((best * miles) / 1000) * 1000;
@@ -187,6 +212,13 @@ export function politicsMonth(state: RailGameState, news: RailNews[]): void {
         news.push({ kind: 'politics', text: `${info.name} repeals its Granger law. The railroads may set their own rates in ${name} again.` });
       }
     }
+  }
+  // Aid acts run out, and the legislature does not always renew them.
+  for (const [st, months] of Object.entries(state.aidActs ?? {})) {
+    if (months <= 1) {
+      delete state.aidActs![st];
+      news.push({ kind: 'politics', text: `The ${st} railroad aid act runs out. New lines there will have to find their money without the state.` });
+    } else state.aidActs![st] = months - 1;
   }
   // The law binds every road with track in the state.
   for (const [id, c] of Object.entries(state.companies)) {

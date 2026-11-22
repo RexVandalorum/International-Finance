@@ -11,6 +11,7 @@ import { BondSale, BuyIn, StockIssue } from './FinanceDesk';
 import { treasuryShares } from '../../sim/rail/treasuryStock';
 import { Help, Icon, type IconName } from './Icons';
 import { cur } from '../../sim/rail/money';
+import { pledgedTo } from '../../sim/rail/pledges';
 
 // A road's finance tab: its money in a few tiles, and for a road you run,
 // three icons at the top that open the desks for raising and repaying it.
@@ -42,6 +43,8 @@ export function FinanceTab({ network, game, railroad, mine, act }: {
   const [desk, setDesk] = useState<Desk | null>(null);
   const miles = routeMiles(network.railroads.get(railroad)!);
   const floating = floatingDebt(c);
+  const pledged = pledgedTo(game, railroad);
+  const towns = (game.pledges ?? []).filter((p) => p.railroad === railroad).length;
   const limit = receivershipLimit(c);
   const ledger = bondLedger(c);
   const t = trailing(c.results);
@@ -81,6 +84,7 @@ export function FinanceTab({ network, game, railroad, mine, act }: {
         <Tile label="Market value" value={formatDollarsCompact(c.shares * c.price)} sub={`${cur()}${c.price.toFixed(2)} a share`} />
         <Tile label="Capital a mile" value={miles > 0 ? formatDollarsCompact((c.shares * PAR + c.bonds) / miles) : '—'} sub={miles > 0 ? `${miles.toLocaleString('en-US')} miles` : 'No track yet'} />
         <Tile label="Spent on track" value={formatDollarsCompact(c.invested)} />
+        {pledged > 0 && <Tile label="Town bonds to come" value={formatDollarsCompact(pledged)} sub={`${towns} town${towns === 1 ? '' : 's'} paying in, if they pay`} />}
       </dl>
       {floating > 0 && (
         <p className={`small ${floating > limit * 0.6 ? 'down' : 'quiet'}`}>Floating debt costs 10% a year. Past {formatDollars(limit)} the creditors go to court and a receiver takes the line.</p>
