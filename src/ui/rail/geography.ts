@@ -291,8 +291,60 @@ const BRITAIN: typeof AMERICA = {
   bounds: BRITISH_BOUNDS, lakes: BRITISH_LAKES, seas: BRITISH_SEAS, mountains: BRITISH_MOUNTAINS, prairie: BRITISH_PRAIRIE, woods: BRITISH_WOODS,
   minor: BRITISH_MINOR_RIVERS, lines: BRITISH_STATE_LINES, names: BRITISH_STATE_NAMES, labels: BRITISH_LABELS, riverLabels: BRITISH_RIVER_LABELS, terrain: BRITISH_TERRAIN_LABELS,
 };
-// Railroad Fever is drawn on the American map, close in on Indiana and its neighbours.
-const INDIANA_MAP: typeof AMERICA = { ...AMERICA, bounds: { west: -88.8, east: -82.6, south: 37.75, north: 42.5 } };
+// Railroad Fever is drawn on the American map, close in on Indiana and its neighbours. At this
+// scale the smaller rivers are drawn along their real courses, the lake shores are closer,
+// and the hill country of the south and the lake hills of the northeast are shown.
+const INDIANA_MINOR: { name: string; points: Pt[] }[] = [
+  ...MINOR_RIVERS.filter((r) => !['Wabash', 'Miami', 'Maumee'].includes(r.name)),
+  { name: 'Great Miami', points: [[-84.16, 40.28], [-84.24, 40.15], [-84.2, 40.04], [-84.19, 39.76], [-84.29, 39.64], [-84.3, 39.56], [-84.4, 39.51], [-84.56, 39.4], [-84.66, 39.3], [-84.72, 39.2], [-84.8, 39.13], [-84.82, 39.1]] },
+  { name: 'Little Miami', points: [[-83.75, 39.95], [-83.95, 39.7], [-84.05, 39.5], [-84.25, 39.3], [-84.35, 39.15], [-84.43, 39.07]] },
+  { name: 'Whitewater', points: [[-85.16, 39.91], [-85.17, 39.81], [-85.14, 39.64], [-85.05, 39.5], [-85.01, 39.42], [-84.92, 39.33], [-84.82, 39.26], [-84.8, 39.15]] },
+  { name: 'Maumee', points: [[-85.13, 41.08], [-84.85, 41.17], [-84.6, 41.25], [-84.36, 41.29], [-84.13, 41.39], [-83.9, 41.47], [-83.65, 41.6], [-83.54, 41.65], [-83.47, 41.7]] },
+  { name: 'St. Joseph', points: [[-84.55, 41.85], [-84.9, 41.9], [-85.3, 41.85], [-85.63, 41.94], [-85.8, 41.8], [-85.97, 41.69], [-86.11, 41.66], [-86.25, 41.68], [-86.27, 41.83], [-86.36, 41.98], [-86.48, 42.11]] },
+  { name: 'Kankakee', points: [[-86.3, 41.63], [-86.55, 41.5], [-86.8, 41.38], [-87.1, 41.25], [-87.4, 41.18], [-87.53, 41.17], [-87.8, 41.15], [-88.1, 41.4]] },
+  { name: 'Tippecanoe', points: [[-85.7, 41.3], [-85.95, 41.2], [-86.2, 41.12], [-86.45, 41.03], [-86.62, 40.9], [-86.77, 40.75], [-86.82, 40.6], [-86.84, 40.5]] },
+  { name: 'Eel', points: [[-85.3, 41.2], [-85.5, 41.1], [-85.85, 40.95], [-86.2, 40.82], [-86.37, 40.755]] },
+  { name: 'Mississinewa', points: [[-84.85, 40.25], [-85.2, 40.35], [-85.5, 40.45], [-85.66, 40.56], [-85.9, 40.72], [-86.04, 40.745]] },
+  { name: 'Vermilion', points: [[-87.95, 40.22], [-87.63, 40.12], [-87.42, 39.93]] },
+  { name: 'Driftwood', points: [[-85.95, 39.62], [-85.97, 39.4], [-85.92, 39.2]] },
+  { name: 'Green', points: [[-86.5, 37.25], [-87.0, 37.45], [-87.3, 37.7], [-87.5, 37.93]] },
+];
+const INDIANA_LAKES = LAKES.map((l) => {
+  // Lake Michigan's south shore by the dunes, and Lake Erie's western end at Maumee Bay and Monroe.
+  if (l.name === 'Lake Michigan') {
+    const i = l.points.findIndex(([x, y]) => x === -86.3 && y === 42.35);
+    return { ...l, points: [[-87.53, 41.69], [-87.42, 41.66], [-87.3, 41.61], [-87.1, 41.65], [-86.9, 41.722], [-86.75, 41.79], [-86.6, 41.9], [-86.48, 42.11], ...l.points.slice(i)] as Pt[] };
+  }
+  if (l.name === 'Lake Erie') return { ...l, points: [[-83.47, 41.7], ...l.points.slice(1), [-83.25, 42.0], [-83.37, 41.91], [-83.38, 41.84], [-83.43, 41.75]] as Pt[] };
+  return l;
+});
+const INDIANA_MOUNTAINS: typeof MOUNTAINS = [
+  ...MOUNTAINS,
+  // The knobs and hollows of the south: the Norman Upland and the hills of Brown, Monroe, Lawrence, Orange and Crawford counties, from below Martinsville to the Ohio, between the East Fork country and the West Fork.
+  {
+    name: 'The Knobs', label: [-86.45, 38.72], rotate: 0,
+    points: [[-86.42, 39.38], [-86.1, 39.33], [-85.98, 39.12], [-85.97, 38.85], [-85.88, 38.5], [-85.95, 38.3], [-86.05, 38.15], [-86.2, 38.12], [-86.3, 38.25], [-86.42, 38.2], [-86.55, 38.06], [-86.8, 38.04], [-87.0, 38.15], [-87.02, 38.5], [-86.95, 38.85], [-86.85, 39.12], [-86.7, 39.3]],
+  },
+  // The moraine and lake hills of DeKalb and Steuben counties.
+  { name: 'Lake hills', points: [[-85.25, 41.24], [-85.0, 41.26], [-84.88, 41.45], [-84.92, 41.7], [-85.2, 41.72], [-85.35, 41.5], [-85.32, 41.32]] },
+];
+const INDIANA_RIVER_LABELS: typeof RIVER_LABELS = {
+  'Ohio River': [-86.55, 37.85, -15],
+  'Wabash River': [-87.32, 39.85, -85],
+  'White River': [-86.62, 39.27, 25],
+};
+const INDIANA_MAP: typeof AMERICA = {
+  ...AMERICA, bounds: { west: -88.8, east: -82.6, south: 37.75, north: 42.5 },
+  // Names moved off their neighbours where the towns stand close.
+  labels: {
+    ...LABELS,
+    louisville: { dx: 9, dy: 12, anchor: 'start' }, 'south-bend': { dx: -7, dy: 4, anchor: 'end' }, 'new-albany': { dx: -7, dy: -5, anchor: 'end' }, jeffersonville: { dx: 7, dy: -5, anchor: 'start' },
+    logansport: { dx: -7, dy: -6, anchor: 'end' }, peru: { dx: 6, dy: 11, anchor: 'start' }, delphi: { dx: 0, dy: -8, anchor: 'middle' },
+    brookston: { dx: -7, dy: 4, anchor: 'end' }, culver: { dx: -7, dy: 4, anchor: 'end' }, lawrenceburg: { dx: -7, dy: -4, anchor: 'end' },
+    'fort-wayne': { dx: 0, dy: 12, anchor: 'middle' }, 'columbia-city': { dx: -7, dy: -5, anchor: 'end' },
+  },
+  minor: INDIANA_MINOR, lakes: INDIANA_LAKES, mountains: INDIANA_MOUNTAINS, riverLabels: INDIANA_RIVER_LABELS,
+};
 const WEST: typeof AMERICA = {
   bounds: WEST_BOUNDS, lakes: WEST_LAKES, seas: WEST_SEAS, mountains: WEST_MOUNTAINS, prairie: WEST_PRAIRIE, woods: WEST_WOODS,
   minor: WEST_MINOR_RIVERS, lines: WEST_STATE_LINES, names: WEST_STATE_NAMES, labels: WEST_LABELS, riverLabels: WEST_RIVER_LABELS, terrain: WEST_TERRAIN_LABELS,
