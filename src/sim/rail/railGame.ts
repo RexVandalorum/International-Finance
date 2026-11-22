@@ -55,6 +55,7 @@ import { BOND_INTEREST, operateMonth, roadDelay, segmentLoad, type CarriedFlow, 
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
 import { indiana1840 } from './scenarios/indiana1840';
+import { type AidTally, type Pledge } from './pledges';
 import { indianaMonth, type IndianaState } from './indiana';
 import { pacificRace1864 } from './scenarios/pacificRace1864';
 import { raceMonth, type RaceState } from './race';
@@ -695,6 +696,16 @@ export interface RailGameState {
   events: string[];
   /** Railroad fever in Indiana: the schemes got up, and the history already done. */
   indiana?: IndianaState;
+  /** Bonds the towns have voted the railroads and are paying in, or not. */
+  pledges?: Pledge[];
+  /** Every road and town that has voted it bonds, as railroad|town: a town votes a road aid once. */
+  pledged?: string[];
+  /** Contracts the towns have already had their say on. */
+  pledgeVotes?: string[];
+  /** All the towns have voted, paid and refused, for the papers. */
+  aidTally?: AidTally;
+  /** Railroad aid acts in force, by state, with the months they have left. */
+  aidActs?: Record<string, number>;
   /** Roads you run that you are keeping out of a consolidation to come, by its id. */
   stayOut?: Record<string, string[]>;
 }

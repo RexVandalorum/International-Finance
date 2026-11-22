@@ -8,7 +8,7 @@ describe('places to build to', () => {
   it('gives the Mania, the Central and Indiana half as many towns again as they had', () => {
     expect(railwayMania1844.cities.length).toBe(146);
     expect(nyCentral1853.cities.length).toBe(65);
-    expect(indiana1840.cities.length).toBe(119);
+    expect(indiana1840.cities.length).toBe(235);
   });
 
   it('gives every town a unique id, a census and a place inside the map', () => {

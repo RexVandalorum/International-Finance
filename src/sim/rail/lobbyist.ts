@@ -4,7 +4,7 @@ import { PLAYER } from './control';
 import { BILLS, type BillId } from './federal';
 import { offence } from './legal';
 import { bringOff, GAIN_ORDER, GAINS, gainApplies, hasGain, NEIGHBORS, playerStates, type GainKind } from './lobbying';
-import { CONGRESS, LEGISLATURES } from './politics';
+import { AID_ACT_MONTHS, aidActPays, aidActPerMile, CONGRESS, LEGISLATURES } from './politics';
 import { isMania, isPacific, onEra, refill } from './era';
 import { westLobbyists } from './west';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
@@ -267,7 +267,7 @@ function lobbyWork(state: RailGameState, l: Lobbyist, rng: Rng, news: RailNews[]
 
 export type ProjectKind =
   | 'passCharter' | 'blockCharter' | 'buyJudges' | 'stallGranger' | 'repealGranger' | 'dropWarrant'
-  | 'aidBonds' | 'rightOfWay' | 'taxRelief' | 'smearRival' | 'buyVotes';
+  | 'aidBonds' | 'aidAct' | 'rightOfWay' | 'taxRelief' | 'smearRival' | 'buyVotes';
 
 export interface ProjectSpec {
   label: string;
@@ -290,6 +290,7 @@ export const PROJECTS: Record<ProjectKind, ProjectSpec> = {
   repealGranger: { label: 'Repeal the Granger law', blurb: 'The legislature repeals the rate law. It takes a great many votes.', share: 0.9, exposure: 0.2, notoriety: 10, where: 'state' },
   dropWarrant: { label: 'Have the prosecutor drop a warrant', blurb: 'The warrant against you there is quietly dropped. Contempt of court is beyond him.', share: 0.5, exposure: 0.2, notoriety: 8, where: 'state' },
   aidBonds: { label: 'Get a bond issue voted', blurb: 'The towns may vote bigger aid bonds for your new lines there for a year and a half.', share: 0.35, exposure: 0.06, notoriety: 3, where: 'state' },
+  aidAct: { label: 'Pass a railroad aid act', blurb: 'For five years the state pays every new line built in it so much a mile, yours and your rivals\' alike, and its towns vote half as much again in bonds. A friendly legislature passes it more readily.', share: 0.9, exposure: 0.1, notoriety: 5, where: 'state' },
   rightOfWay: { label: 'Pass a right-of-way act', blurb: 'For two years new lines into or out of the state cost 8% less.', share: 0.5, exposure: 0.08, notoriety: 4, where: 'state' },
   taxRelief: { label: 'Win tax relief', blurb: 'A year of tax rebates on every mile of your track there.', share: 0.3, exposure: 0.06, notoriety: 3, where: 'state' },
   smearRival: { label: 'Plant stories against your rivals', blurb: 'The state papers turn on your rivals: their charters there lose ground for a year.', share: 0.25, exposure: 0.1, notoriety: 5, where: 'state' },
@@ -307,6 +308,7 @@ const BRITISH_WORDS: Partial<Record<ProjectKind, { label: string; blurb: string 
   stallGranger: { label: 'Bury the rates bill', blurb: 'The bill to cut your fares and rates stays in committee for a year.' },
   repealGranger: { label: 'Repeal the rates act', blurb: 'Parliament repeals the rates act. It takes a great many votes.' },
   dropWarrant: { label: 'Have the prosecution dropped', blurb: 'The warrant against you there is quietly withdrawn. Contempt of court is beyond him.' },
+  aidAct: { label: 'Carry a railway guarantee', blurb: 'For five years the country guarantees a dividend on every new mile, yours and your rivals\' alike.' },
   aidBonds: { label: 'Win over the landowners', blurb: 'For a year and a half the landowners on your new lines there take shares for their land, and the towns subscribe more.' },
   rightOfWay: { label: 'Ease the land clauses', blurb: 'For two years the land for new lines into or out of the country costs 8% less.' },
   taxRelief: { label: 'Lower the parish rates', blurb: 'A year of relief from the poor-rate on every mile of your track there.' },
@@ -395,6 +397,10 @@ export function projectProblem(state: RailGameState, o: ProjectOrder): string | 
       if (hasGain(state, o.state, o.kind as GainKind)) return 'That is already done.';
       if (o.kind === 'taxRelief' && !gainApplies(state, o.state, 'taxRelief')) return 'You have no track there to relieve.';
       break;
+    case 'aidAct':
+      if ((state.aidActs?.[o.state] ?? 0) > 0) return `An aid act is already in force in ${o.state}.`;
+      if ((leg?.mood ?? 0) < -0.3) return `The ${o.state} members are too sore at the railroads to vote them money.`;
+      break;
     case 'smearRival':
       if (hasGain(state, o.state, 'rivalDelay')) return 'The papers there are already against your rivals.';
       break;
@@ -480,6 +486,21 @@ function runProjects(state: RailGameState, rng: Rng, news: RailNews[]): void {
         if (ok) bringOff(state, o.state, o.kind as GainKind, news);
         else failed = `${who} could not get the ${o.state} legislature to act. Maybe next session.`;
         break;
+      case 'aidAct': {
+        // The bill wants a majority: his money buys some of it, and the members' own feeling for the railroads the rest.
+        const passes = ok && rng.chance(Math.max(0.2, Math.min(1, 0.6 + (leg?.mood ?? 0))));
+        if (passes) {
+          (state.aidActs ??= {})[o.state] = AID_ACT_MONTHS;
+          if (leg) leg.mood = Math.max(-1, leg.mood - 0.05);
+          const pays = aidActPays(state, o.state);
+          news.push({ kind: 'politics', text: pays
+            ? `The ${o.state} legislature passes a railroad aid act ${who} had a hand in drafting. For five years every new line in ${o.state} gets ${cur()}${aidActPerMile(state).toLocaleString('en-US')} a mile from the state, and the towns may vote half as much again in bonds. Your rivals are as pleased as you are.`
+            : `The ${o.state} legislature passes the township aid law ${who} drafted. The constitution forbids the state to give a railroad anything, but for five years its towns and townships may vote half as much again in bonds, for anyone's road.` });
+        } else news.push({ kind: 'politics', text: ok
+          ? `The ${o.state} aid bill comes to a vote and fails by four. The members from the counties with no railroad coming would not vote to tax their farmers for the ones that have.`
+          : `${who} could not get the ${o.state} aid bill out of committee. The canal men and the river towns were against it.` });
+        break;
+      }
       case 'smearRival':
         if (ok) {
           ((state.lobbyGains ??= {})[o.state] ??= {}).rivalDelay = 12;

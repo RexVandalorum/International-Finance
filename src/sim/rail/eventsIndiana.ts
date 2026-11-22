@@ -68,7 +68,8 @@ export const INDIANA_TIMELINE: IndianaEvent[] = [
     trend(s, 1.05, 1.1, 24);
     news.push({ kind: 'event', text: 'Gold in California. The coin comes east by the steamer-load and prices rise; money is easy, and a railroad charter is worth more than a farm.' });
   }),
-  at('in-constitution', 1851, 11, (_s, news) => {
+  at('in-constitution', 1851, 11, (s, news) => {
+    if ((s.aidActs?.Indiana ?? 0) > 0) news.push({ kind: 'politics', text: 'The state railroad aid act falls with the old constitution. The towns may still vote bonds under it, but the state will pay no more.' });
     news.push({ kind: 'politics', text: 'Indiana\'s new constitution takes effect. The state may never again go into debt for internal improvements, and the counties and towns may not lend their credit to a corporation except by vote. The days of the county railroad bond are numbered.' });
   }),
   at('in-free-banking', 1852, 5, (s, news) => {
