@@ -4,7 +4,8 @@ import { loanRate } from '../../sim/rail/loans';
 import type { Network } from '../../sim/rail/network';
 import { ITEMS, type ItemId } from '../../sim/rail/personal';
 import { sellProceeds, type RailAction, type RailGameState } from '../../sim/rail/railGame';
-import { overdraftLoan } from '../../sim/rail/shortfall';
+import { closableShorts, overdraftLoan } from '../../sim/rail/shortfall';
+import { shortEquity } from '../../sim/rail/street';
 import { formatDollars } from '../format';
 import { Icon } from './Icons';
 
@@ -25,6 +26,8 @@ export function BankerNotice({ network, game, act }: { network: Network; game: R
     for (let n = 100; n < held; n += 100) if (sellProceeds(c, n) >= short) return n;
     return held;
   };
+  const shorts = closableShorts(game).map((id) => [id, x.short![id]!.lots, shortEquity(x, id)] as const);
+  const coverFor = (lots: number, equity: number) => Math.min(lots, Math.max(1, Math.ceil(short / Math.max(1, equity / lots))));
   const lotsFor = (id: string, held: number) => {
     const i = instrument(id)!;
     const each = (x.prices[id] ?? i.base) * i.lot;
@@ -79,6 +82,25 @@ export function BankerNotice({ network, game, act }: { network: Network; game: R
                     <span>{i.short} <span className="quiet small">{held} {held === 1 ? 'lot' : 'lots'}</span></span>
                     <span className="sale-lot">
                       <button className="secondary small" onClick={() => act({ type: 'tradeAsset', id, lots: -n })}>Sell {n} {n === 1 ? 'lot' : 'lots'}, about {formatDollars(n * i.lot * (x.prices[id] ?? i.base))}</button>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+        {shorts.length > 0 && (
+          <>
+            <h3>Sold short</h3>
+            <ul className="plain sale-list">
+              {shorts.map(([id, lots, equity]) => {
+                const i = instrument(id)!;
+                const n = coverFor(lots, equity);
+                return (
+                  <li key={id} className="sale-shares">
+                    <span>{i.short} <span className="quiet small">short {lots} {lots === 1 ? 'lot' : 'lots'}, your broker holds the margin</span></span>
+                    <span className="sale-lot">
+                      <button className="secondary small" onClick={() => act({ type: 'coverShort', id, lots: n })}>Buy in {n} {n === 1 ? 'lot' : 'lots'}, frees about {formatDollars((equity * n) / lots)}</button>
                     </span>
                   </li>
                 );
