@@ -41,6 +41,10 @@ export interface MonthResult {
   gross: number;
   runningCost: number;
   upkeep: number;
+  /** Of the upkeep, what went on new engines, cars and shops above ordinary renewals, or was saved by making do. Missing in old saves. */
+  renewal?: number;
+  /** Of the renewal, the shops and stations. */
+  renewalWorks?: number;
   expenses: number;
   interest: number;
   /** Net earnings after interest. */
@@ -288,6 +292,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     res.runningCost += (res.revenue.local / (input.rateLevel ?? 1)) * LOCAL_COST_RATIO * (rr.costFactor ?? 1) * costMult(rr.id) * costLevel;
     res.upkeep = (rr.segments.reduce((s, seg) => s + seg.miles * (UPKEEP_PER_MILE + (seg.double ? UPKEEP_DOUBLE : 0)) * (seg.rail === 'steel' ? STEEL_UPKEEP : 1), 0) * costLevel * scale * upkeepMult(rr.id)) / 12
       + (input.renewal?.[rr.id] ?? 0);
+    if (input.renewal?.[rr.id]) res.renewal = input.renewal[rr.id];
     const d = input.disruption?.[rr.id] ?? 1;
     if (d !== 1) {
       for (const k of Object.keys(res.revenue) as RevenueSource[]) res.revenue[k] *= d;

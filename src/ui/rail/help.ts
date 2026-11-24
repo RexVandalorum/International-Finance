@@ -152,6 +152,11 @@ export const HELP = {
     game: 'A road with cash to spare can buy its own shares back from the public, at a little over the market. Shares in its treasury are no longer outstanding: they have no vote at the annual meeting and draw no dividend, so every share left counts for a little more. The road can sell them again later through the brokers, more quietly and cheaply than a new issue. Shares are bought in only out of the cash in hand, never on credit.',
     history: 'English law forbade a company to buy its own shares after Trevor v. Whitworth in 1887. American courts mostly allowed it out of surplus, so long as creditors were not hurt. Mining companies kept blocks of treasury stock to sell for working capital, and railroad boards held shares taken back from defaulting subscribers to reissue when it suited them.',
   },
+  expenses: {
+    title: 'Working expenses',
+    game: 'Where the road\'s money goes, under the heads its annual report used. Open a head to see the wages, the goods bought and what they come to by the ton, the cord or the tie. Wages are the largest part on every road: cutting them saves money but sours the men. Newer engines burn less fuel, steel rails need renewing far less often than iron, and yards and worker housing lower the running costs.',
+    history: 'Roads reported to their shareholders under maintenance of way, motive power, maintenance of cars, conducting transportation and general expenses. By the 1880s wages took half or more of what American railroads spent to run, and fuel about a tenth.',
+  },
   capital: {
     title: 'Capital',
     game: 'The shares and bonds the road has issued, and what they are worth. Watered stock, shares issued for nothing, dilutes the holders and raises your notoriety.',

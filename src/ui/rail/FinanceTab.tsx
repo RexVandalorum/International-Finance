@@ -12,6 +12,7 @@ import { treasuryShares } from '../../sim/rail/treasuryStock';
 import { Help, Icon, type IconName } from './Icons';
 import { cur } from '../../sim/rail/money';
 import { pledgedTo } from '../../sim/rail/pledges';
+import { WorkingExpenses } from './WorkingExpenses';
 
 // A road's finance tab: its money in a few tiles, and for a road you run,
 // three icons at the top that open the desks for raising and repaying it.
@@ -100,6 +101,7 @@ export function FinanceTab({ network, game, railroad, mine, act }: {
         <Tile label="Dividend" value={c.dividend > 0 ? `${cur()}${c.dividend.toFixed(2)}` : 'None'} sub={c.dividend > 0 ? `${formatPct(c.dividend / c.price)} yield` : undefined} />
       </dl>
       <Earnings company={c} />
+      <WorkingExpenses game={game} railroad={railroad} miles={miles} />
 
       {!noBonds && open !== 'repay' && (
         <>
