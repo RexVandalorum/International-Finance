@@ -1,6 +1,6 @@
 import { isMania } from './era';
-import { wageLevel, WAGE_SHARE } from './executives';
-import { benefitsCost, payrollOf, TRACK_LABOR_SHARE, workforce, type CraftLine, type Department } from './labor';
+import { wageLevel } from './executives';
+import { benefitsCost, OPERATING_LABOR_SHARE, payrollOf, TRACK_LABOR_SHARE, workforce, type CraftLine, type Department } from './labor';
 import { fuelFactor } from './technology';
 import { facilitiesOf, WORKS, type WorkKind } from './works';
 import { plantOf, worldOf, type RailGameState } from './railGame';
@@ -33,7 +33,7 @@ export const RUNNING_WAGE_SPLIT: Record<Exclude<Department, 'way'>, number> = { 
 
 /** Share of a month's running cost that is wages, with the road's wage level: the level moves only the wage part. */
 export function runningWageShare(level: number): number {
-  return (WAGE_SHARE * (1 + level)) / (1 + WAGE_SHARE * level);
+  return (OPERATING_LABOR_SHARE * (1 + level)) / (1 + OPERATING_LABOR_SHARE * level);
 }
 
 /**

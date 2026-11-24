@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOARD_SEATS, boardOpen, inDisgrace, mergeTargets, motionProblem, yourSeats } from './board';
 import { PLAYER } from './control';
-import { safetyUpkeep, upkeepLevel, wageCostFactor, wageLevel, wagePressure, wreckFactor, type Executive } from './executives';
+import { safetyUpkeep, upkeepLevel, WAGE_SHARE, wageCostFactor, wageLevel, wagePressure, wreckFactor, type Executive } from './executives';
 import { loanLimit, loanMonth, loanProblem, loanRoom } from './loans';
 import { embezzleChance, officersMonth, RED_MONTHS, townAid } from './officers';
 import { bankOffers, newRailGame, railNetWorth, railStep, type RailGameState, type RailNews } from './railGame';
@@ -26,10 +26,10 @@ describe('officers', () => {
     expect(wageLevel(c)).toBe(0);
     c.execs = { superintendent: officer('superintendent', 'hard-driver') };
     c.wageLevel = -0.2;
-    expect(wageCostFactor(c)).toBeCloseTo(0.92);
+    expect(wageCostFactor(c)).toBeCloseTo(1 - 0.2 * WAGE_SHARE);
     expect(wagePressure(c)).toBeGreaterThan(0.9);
     c.wageLevel = 0.2;
-    expect(wageCostFactor(c)).toBeCloseTo(1.08);
+    expect(wageCostFactor(c)).toBeCloseTo(1 + 0.2 * WAGE_SHARE);
     expect(wagePressure(c)).toBe(0);
   });
   it('lets a chief engineer skimp on safety at the price of wrecks', () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newRailGame, railStep, worldOf, type RailGameState } from './railGame';
 import { costBreakdown, DEPARTMENTS, runningWageShare } from './costs';
-import { WAGE_SHARE } from './executives';
+import { OPERATING_LABOR_SHARE } from './labor';
 
 function run(state: RailGameState, turns: number): RailGameState {
   let s = state;
@@ -26,8 +26,8 @@ describe('working expenses', () => {
           if (w.crafts) expect(Math.abs(w.crafts.reduce((s, k) => s + k.payroll, 0) - w.amount)).toBeLessThan(1);
         }
         expect(b.men).toBeGreaterThan(0);
-        expect(b.wages / b.expenses).toBeGreaterThan(0.3);
-        expect(b.wages / b.expenses).toBeLessThan(0.6);
+        expect(b.wages / b.expenses).toBeGreaterThan(0.45);
+        expect(b.wages / b.expenses).toBeLessThan(0.7);
       }
     });
   }
@@ -55,8 +55,8 @@ describe('working expenses', () => {
   });
 
   it('puts the wage share where the wage lever moves it', () => {
-    expect(runningWageShare(0)).toBeCloseTo(WAGE_SHARE);
-    expect(runningWageShare(0.2)).toBeGreaterThan(WAGE_SHARE);
-    expect(runningWageShare(-0.2)).toBeLessThan(WAGE_SHARE);
+    expect(runningWageShare(0)).toBeCloseTo(OPERATING_LABOR_SHARE);
+    expect(runningWageShare(0.2)).toBeGreaterThan(OPERATING_LABOR_SHARE);
+    expect(runningWageShare(-0.2)).toBeLessThan(OPERATING_LABOR_SHARE);
   });
 });
