@@ -61,7 +61,9 @@ describe('control of a railroad', () => {
 
   it('loses a meeting without enough votes and keeps the management in', () => {
     let g = rich(3);
-    g = railStep(g, { type: 'buy', railroad: 'ny-central', shares: 13_000 });
+    // Enough to put up a slate, far short of the Central's insiders and their friends.
+    g = railStep(g, { type: 'buy', railroad: 'ny-central', shares: Math.ceil(g.companies['ny-central']!.shares * 0.06) });
+    expect(canStand(g, 'ny-central')).toBe(true);
     g = railStep(g, { type: 'stand', railroad: 'ny-central' });
     g = run(g, untilMeeting(g, 'ny-central'));
     expect(g.companies['ny-central']!.controller).toBe('richmond');

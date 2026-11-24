@@ -1,13 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_SPEC, survey } from './building';
 import { newRailGame, railStep, worldOf, type RailGameState } from './railGame';
-import { CITY_SIZE, placeKind, stopsSurvey, townPopulation, TOWNS, townsLocal, townsOnRoute } from './towns';
+import { trunkLines1865 } from './scenarios/trunkLines1865';
+import { CITY_SIZE, hasVillageStops, placeKind, stopsSurvey, townPopulation, TOWNS, townsLocal, townsOnRoute, VILLAGES } from './towns';
 
-const SCENARIO = 'trunk-lines-1865';
-const { network } = worldOf(newRailGame(SCENARIO, 1));
+const TRUNK = 'trunk-lines-1865';
+// The trunk line wars run straight between stations; the Central of 1853 still stops at the villages.
+const SCENARIO = 'ny-central-1853';
+const trunk = () => worldOf(newRailGame(TRUNK, 1)).network;
+let network = worldOf(newRailGame(SCENARIO, 1)).network;
 
 /** A short pair of stations with villages between them. */
 function routeWithVillages(): [string, string] {
+  network = worldOf(newRailGame(SCENARIO, 1)).network;
   const ids = network.scenario.cities.map((c) => c.id);
   for (const a of ids) for (const b of ids) {
     if (a >= b) continue;
@@ -18,8 +23,9 @@ function routeWithVillages(): [string, string] {
   throw new Error('no route with villages');
 }
 
-describe('cities, towns and villages', () => {
+describe('cities and towns of the trunk line wars', () => {
   it('sorts stations into cities and towns by size', () => {
+    const network = trunk();
     const kinds = network.scenario.cities.map((c) => placeKind(c));
     expect(kinds).toContain('city');
     expect(kinds).toContain('town');
@@ -29,9 +35,26 @@ describe('cities, towns and villages', () => {
   });
 
   it('makes the towns on the old map into stations a road can build to', () => {
+    const network = trunk();
     for (const id of ['altoona', 'dayton', 'utica', 'joliet', 'parkersburg']) expect(network.cities.get(id)).toBeDefined();
     expect(network.cities.get('parkersburg')!.industry).toBe('oil');
   });
+
+  it('stops at no villages, and makes the biggest of them stations', () => {
+    const network = trunk();
+    expect(hasVillageStops(TRUNK)).toBe(false);
+    expect(TOWNS).toHaveLength(0);
+    expect(townsOnRoute(network, 'albany', 'syracuse', 'villages')).toEqual([]);
+    expect(survey(network, 'albany', 'syracuse', { ...DEFAULT_SPEC, stops: 'villages' })!.towns.stops).toEqual([]);
+    for (const id of ['troy', 'pottsville', 'martinsburg', 'new-albany', 'logansport', 'rockford', 'alton', 'ottawa', 'guelph']) expect(network.cities.get(id), id).toBeDefined();
+    // A village that became a station leaves the map's village list.
+    for (const name of ['Troy', 'Pottsville', 'Logansport', 'Rockford', 'Guelph']) expect(VILLAGES.some((v) => v.name === name), name).toBe(false);
+    expect(trunkLines1865.cities.length).toBe(121);
+  });
+});
+
+describe('villages, where a scenario stops at them', () => {
+  beforeEach(() => { network = worldOf(newRailGame(SCENARIO, 1)).network; });
 
   it('gives every village a size, a character and a living from its region', () => {
     expect(TOWNS.length).toBeGreaterThan(100);
@@ -64,6 +87,8 @@ describe('cities, towns and villages', () => {
     const [a, b] = routeWithVillages();
     const run = (stops: 'direct' | 'villages') => {
       let g: RailGameState = newRailGame(SCENARIO, 9);
+      g = structuredClone(g);
+      g.cash = 1_000_000;
       g = railStep(g, { type: 'found', name: 'Test Line', capital: 500_000, home: network.cities.get(a)!.state });
       const id = g.founded![0]!.id;
       g = structuredClone(g);

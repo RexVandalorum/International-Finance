@@ -117,7 +117,9 @@ describe('the operators on the Exchange', () => {
 describe('villages on a new line', () => {
   it('stops at them by default, at five at most', () => {
     expect(stopLevel(DEFAULT_SPEC)).toBe('villages');
-    const { network } = worldOf(start());
+    // The trunk line wars run straight between stations; the Central of 1853 still stops at the villages.
+    expect(survey(worldOf(start()).network, 'albany', 'syracuse')!.towns.stops).toEqual([]);
+    const { network } = worldOf(newRailGame('ny-central-1853', 3));
     const s = survey(network, 'albany', 'syracuse')!;
     expect(s.towns.stops.length).toBeGreaterThan(0);
     const cities = [...network.cities.keys()];
