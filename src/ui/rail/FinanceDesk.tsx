@@ -1,8 +1,8 @@
 import { LEGISLATURES } from '../../sim/rail/politics';
 import { privateLoanProblem, privateOffers, STREET } from '../../sim/rail/lenders';
 import { cur } from '../../sim/rail/money';
-import { isMania } from '../../sim/rail/era';
-import { CHARACTER_WORD, TRADE_LOCAL, TRADE_WORD, type StopsSurvey } from '../../sim/rail/towns';
+import { eraOf, isMania } from '../../sim/rail/era';
+import { CHARACTER_WORD, hasVillageStops, TRADE_LOCAL, TRADE_WORD, type StopsSurvey } from '../../sim/rail/towns';
 import { Help, IconButton } from './Icons';
 import { useState } from 'react';
 import {
@@ -276,7 +276,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
           <TownStops survey={l!.towns} />
         </div>
       ))}
-      {s && legs.every((l) => l!.towns.stops.length === 0) && <p className="quiet small">No villages lie near enough to the route to stop at.</p>}
+      {s && hasVillageStops(game.scenarioId) && legs.every((l) => l!.towns.stops.length === 0) && <p className="quiet small">No villages lie near enough to the route to stop at.</p>}
       {s && (
         <p className="small">
           The surveyors make it <strong>{s.miles} miles</strong>{s.hilly ? ' through hill country' : ''}{s.bridges.length ? `, with a bridge over the ${s.bridges.join(' and the ')}` : ''}. {spec.contractor === 'shell' ? game.shell!.name : contractorById(spec.contractor).name} bid <strong>{formatDollars(s.cost)}</strong> and {s.months} months, at {Math.round(buildPace(spec))} miles a month{legs.length > 1 ? `, with gangs on all ${legs.length} legs at once` : ''}.
@@ -303,7 +303,7 @@ export function specSummary(spec: BuildSpec | undefined): string {
   const parts = [s.contractor === 'shell' ? `your company at a ${s.markup} markup` : contractorById(s.contractor).name, QUALITY[s.quality].label.toLowerCase()];
   if (s.double) parts.push('double track');
   parts.push(s.rail === 'steel' ? 'steel rails' : 'iron rails');
-  if (stopLevel(s) === 'villages') parts.push('stopping at the villages');
+  if (stopLevel(s) === 'villages' && hasVillageStops(eraOf())) parts.push('stopping at the villages');
   const m = payMix(s);
   if (m.cash < 1) parts.push(`paid ${[m.cash && `${pct(m.cash)} cash`, m.bonds && `${pct(m.bonds)} bonds`, m.stock && `${pct(m.stock)} stock`].filter(Boolean).join(', ')}`);
   return parts.join(', ');
@@ -338,7 +338,7 @@ export function ContractForm({ spec, setSpec, year, game, railroad, total, quote
       <p className="quiet small span">
         {spec.rail === 'steel' ? 'Steel rails outlast iron three times over and cut track upkeep. ' : ''}
         {spec.double ? 'A second track costs more and is slower to lay, but trains no longer wait on sidings. ' : ''}
-        {isMania(game.scenarioId) ? 'The line stops at the market towns on its way. Each stop bends the line a little and adds a station; in return the town\'s farmers or colliers ship with you, more as it grows. Some towns subscribe for shares, though not all of them pay up.' : 'The line stops at the villages on its way. Each stop bends the line a little and adds a depot; in return the village\'s farmers or miners ship with you, more as it grows. Booster villages vote aid bonds, though not all of them pay.'}
+        {!hasVillageStops(game.scenarioId) ? 'The line runs straight between stations. To carry it through a town on the way, click the town as a stop.' : isMania(game.scenarioId) ? 'The line stops at the market towns on its way. Each stop bends the line a little and adds a station; in return the town\'s farmers or colliers ship with you, more as it grows. Some towns subscribe for shares, though not all of them pay up.' : 'The line stops at the villages on its way. Each stop bends the line a little and adds a depot; in return the village\'s farmers or miners ship with you, more as it grows. Booster villages vote aid bonds, though not all of them pay.'}
       </p>
     </fieldset>
   );

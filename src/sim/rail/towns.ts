@@ -1,5 +1,5 @@
 import type { Network } from './network';
-import { isIndiana, isMania, isPacific, onEra, refill } from './era';
+import { eraOf, isIndiana, isMania, isPacific, onEra, refill } from './era';
 import { indiana1840 } from './scenarios/indiana1840';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
@@ -538,12 +538,22 @@ const townsOf = (villages: { name: string; at: Pt }[], cities: City[]): Town[] =
   trade: tradeOf(p.at, cities),
 }));
 
-export const TOWNS: Town[] = townsOf(VILLAGES, trunkLines1865.cities);
+// The villages of each scenario's country, put in place when a game of it comes into hand.
+const AMERICA = { places: [...PLACES], villages: [...VILLAGES], towns: townsOf(VILLAGES, trunkLines1865.cities) };
+
+/** The trunk line wars have no village stops: every line runs straight between stations. */
+export const TRUNK_LINES = 'trunk-lines-1865';
+export const hasVillageStops = (scenarioId: string) => scenarioId !== TRUNK_LINES;
+
+// In the trunk line wars the villages that grew into towns are stations of their own, and leave the map's village list.
+const isStation = (p: { name: string; at: Pt }) => trunkLines1865.cities.some((c) => c.name === p.name && Math.abs(c.lon - p.at[0]) < 0.2 && Math.abs(c.lat - p.at[1]) < 0.2);
+const TRUNK = { places: PLACES.filter((p) => !isStation(p)), villages: VILLAGES.filter((v) => !isStation(v)), towns: [] as Town[] };
+refill(PLACES, TRUNK.places);
+refill(VILLAGES, TRUNK.villages);
+
+export const TOWNS: Town[] = [...TRUNK.towns];
 
 const BY_NAME = new Map(TOWNS.map((t) => [t.name, t]));
-
-// The villages of each scenario's country, put in place when a game of it comes into hand.
-const AMERICA = { places: [...PLACES], villages: [...VILLAGES], towns: [...TOWNS] };
 let britain: typeof AMERICA | undefined;
 
 // The villages of Railroad Fever: the American ones that are not towns of the game in 1840, and the county seats and river landings of Indiana.
@@ -581,6 +591,7 @@ onEra((id) => {
   const g = isMania(id) ? (britain ??= britishTowns())
     : isPacific(id) ? (west ??= { places: WEST_PLACES, villages: WEST_VILLAGES, towns: townsOf(WEST_VILLAGES, pacificRace1864.cities) })
     : isIndiana(id) ? (indiana ??= indianaTowns())
+    : id === TRUNK_LINES ? TRUNK
     : AMERICA;
   refill(PLACES, g.places);
   refill(VILLAGES, g.villages);
@@ -589,8 +600,11 @@ onEra((id) => {
   for (const t of TOWNS) BY_NAME.set(t.name, t);
 });
 
+// Lines a trunk line game built to the villages before they were taken off keep their stops' business.
+const OLD_STOPS = new Map(AMERICA.towns.map((t) => [t.name, t]));
+
 export function townByName(name: string): Town | undefined {
-  return BY_NAME.get(name);
+  return BY_NAME.get(name) ?? (eraOf() === TRUNK_LINES ? OLD_STOPS.get(name) : undefined);
 }
 
 /** A village's people after some years of growth or decline. */
