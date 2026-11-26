@@ -1,5 +1,7 @@
 import { densityKey, overloadShare } from './operations';
 import { strikeTrait } from './traits';
+import { aggrieved, GROUP_LABEL, GROUP_LABEL_GB, groupPay, laborWreckFactor, scheduleBroken, strikeLength, unionStrikeFactor } from './labor';
+import { isMania } from './era';
 import { strikeFactor } from './works';
 import type { Rng } from '../rng';
 import { PLAYER } from './control';
@@ -422,12 +424,15 @@ export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): voi
     if (c.strike && c.strike > 0) {
       c.strike -= 1;
       if (c.strike === 0 && c.controller === PLAYER) news.push({ kind: 'event', text: `The strike on your ${rr.short} peters out and the men drift back to work.` });
-    } else if (c.controller === PLAYER && wagePressure(c) > 0 && rr.segments.length && rng.chance(strikeChance(state) * strikeFactor(state, id) * strikeTrait(state) * wagePressure(c))) {
-      c.strike = 2 + Math.floor(rng.next() * 3);
-      news.push({ pop: 'strike', kind: 'event', text: `The men strike on your ${rr.short} over ${wageLevel(c) < -0.02 ? 'the wage cut' : 'the way they are worked'}. Trains are stopped all along the line.` });
+    } else if (c.controller === PLAYER && wagePressure(c) > 0 && rr.segments.length && rng.chance(strikeChance(state) * strikeFactor(state, id) * strikeTrait(state) * wagePressure(c) * unionStrikeFactor(c, state))) {
+      c.strike = Math.max(1, 2 + Math.floor(rng.next() * 3) + strikeLength(c));
+      const g = aggrieved(c);
+      const who = (isMania(state.scenarioId) ? GROUP_LABEL_GB : GROUP_LABEL)[g].toLowerCase();
+      const why = scheduleBroken(c) ? 'the broken schedule' : groupPay(c, g) < -0.02 ? (wageLevel(c) < -0.02 ? 'the wage cut' : 'their pay, cut below the rest') : 'the way they are worked';
+      news.push({ pop: 'strike', kind: 'event', text: `The ${who} strike on your ${rr.short} over ${why}, and the rest come out with them. Trains are stopped all along the line.${(c.unions ?? 'tolerate') === 'blacklist' ? ' With every leader on the blacklist, the men have nothing to lose and dig in.' : ''}` });
     }
     // Too many trains on one track make for missed meets and head-on collisions.
-    if (rr.segments.length && rng.chance(COLLISION_CHANCE * overloadShare(state.density, rr, plantOf(state, id, world).capacity) * wreckFactor(c))) {
+    if (rr.segments.length && rng.chance(COLLISION_CHANCE * overloadShare(state.density, rr, plantOf(state, id, world).capacity) * wreckFactor(c) * laborWreckFactor(c))) {
       const cost = Math.round((80_000 + rng.next() * 120_000) / 1000) * 1000;
       c.treasury -= cost;
       const load = (s: { from: string; to: string }) => state.density[densityKey(id, s.from, s.to)] ?? 0;
@@ -435,7 +440,7 @@ export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): voi
       const yours = c.controller === PLAYER ? 'your ' : 'the ';
       news.push({ ...(c.controller === PLAYER ? { pop: 'wreck' as const } : {}), kind: 'event', railroad: id, text: `A head-on collision on ${yours}${rr.short} between ${network.cities.get(crowded.from)!.name} and ${network.cities.get(crowded.to)!.name}: two trains met on the single track where a meet order went astray. Damages cost ${cur()}${cost.toLocaleString('en-US')}.` });
       if (c.controller === PLAYER) state.notoriety = Math.min(100, state.notoriety + 3);
-    } else if (rr.segments.length && rng.chance(wreckChance(c.condition) * wreckFactor(c))) {
+    } else if (rr.segments.length && rng.chance(wreckChance(c.condition) * wreckFactor(c) * laborWreckFactor(c))) {
       const cost = Math.round((50_000 + rng.next() * 100_000) / 1000) * 1000;
       c.treasury -= cost;
       const seg = rr.segments[Math.floor(rng.next() * rr.segments.length)]!;

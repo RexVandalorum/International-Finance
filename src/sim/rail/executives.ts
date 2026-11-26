@@ -3,6 +3,7 @@ import { rateCap } from './politics';
 import { RATE_RANGE, trailing, type CompanyState, type RailGameState, type RailNews, parOf } from './railGame';
 import type { TraitId } from './traits';
 import { cur } from './money';
+import { aggrieved, groupPay, laborCostFactor, laborMorale } from './labor';
 import { officerWorksBudget } from './worksOfficer';
 import { behind, EQUIPMENT_PARTS, FACILITIES_PARTS, frontier as frontierOf, plantMorale, type Budget, type TechPart } from './technology';
 
@@ -321,24 +322,27 @@ export const UNREST = 0.45;
 
 /** How hard the men are pressed, 0 to 1: the chance of a strike scales with it. A wage cut presses at once; bad conditions through their temper. */
 export function wagePressure(c: CompanyState): number {
-  const level = wageLevel(c);
+  // The worst-paid trade feels a cut first, whether it is the whole scale or only theirs.
+  const level = Math.min(wageLevel(c), groupPay(c, aggrieved(c)));
   const cut = level < -0.02 ? Math.min(1, -level / LEVEL_RANGE) : 0;
   const unrest = Math.max(0, (UNREST - (c.morale ?? MORALE_START)) / UNREST);
   return Math.min(1, Math.max(cut, unrest));
 }
 
 /** Where the men's temper is heading, from wages, conditions and the superintendent. */
-export function moraleTarget(c: CompanyState, year?: number): number {
+export function moraleTarget(c: CompanyState, year?: number, scenarioId?: string): number {
   const sup = executive(c, 'superintendent');
   const temper = sup && !sup.self ? (sup.temper === 'hard-driver' ? -0.05 : sup.temper === 'lavish' ? 0.05 : 0) : 0;
   // Worn-out engines, link-and-pin couplers and a road falling to pieces maim men, and they know who to blame.
   const plant = year !== undefined && c.tech ? plantMorale(c.tech, year, c.condition) : 0;
-  return Math.max(0, Math.min(1, MORALE_START + wageLevel(c) * 1.5 + (c.conditions ?? 0) * 0.12 + temper + plant));
+  // Hours, discipline, benefits, the brotherhoods and the differentials between the trades.
+  const labor = year !== undefined ? laborMorale(c, { year, scenarioId: scenarioId ?? '' }) : 0;
+  return Math.max(0, Math.min(1, MORALE_START + wageLevel(c) * 1.5 + (c.conditions ?? 0) * 0.12 + temper + plant + labor));
 }
 
 /** Running costs from working conditions and how willingly the men work. */
 export function workforceCost(c: CompanyState): number {
-  return (CONDITIONS_COST[c.conditions ?? 0] ?? 1) * (1 + (MORALE_START - (c.morale ?? MORALE_START)) * 0.1);
+  return (CONDITIONS_COST[c.conditions ?? 0] ?? 1) * (1 + (MORALE_START - (c.morale ?? MORALE_START)) * 0.1) * laborCostFactor(c);
 }
 
 /** A month in the men's temper: it sinks fast and rises slowly. Sabotage when they are bitter, and too few hands when they are worse. Mutates the state. */
@@ -349,7 +353,7 @@ export function workforceMonth(state: RailGameState, names: Record<string, strin
       continue;
     }
     const m = c.morale ?? MORALE_START;
-    const target = moraleTarget(c, state.year);
+    const target = moraleTarget(c, state.year, state.scenarioId);
     c.morale = Math.round((m + (target - m) * (target < m ? 0.35 : 0.08)) * 1000) / 1000;
     if (c.morale < 0.2 && hash(`${state.seed}|${id}|${state.year}|${state.month}|sabotage`) < 0.04) {
       const cost = Math.round((10_000 + hash(`${state.seed}|${id}|${state.year}|${state.month}|sabotage-cost`) * 30_000) / 1000) * 1000;

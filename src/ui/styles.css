@@ -1835,3 +1835,13 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .trait-card .down::before { content: '\2212  '; }
 .trait-card:disabled { opacity: 0.5; cursor: not-allowed; }
 @media (max-width: 640px) { .make-own .own-head { grid-template-columns: 1fr; } .trait-cards { grid-template-columns: repeat(2, 1fr); } }
+
+/* Labor relations, under the road's officers. */
+.officers .labor { margin-top: 14px; }
+.officers .labor h4 { margin: 12px 0 4px; font-size: 0.9rem; }
+.officers .labor .desk-row { margin: 4px 0; }
+.labor-table { margin: 6px 0; }
+.labor-table td:not(:first-child), .labor-table thead th:not(:first-child) { text-align: right; }
+.labor-table .labor-group th { padding-top: 8px; font-weight: 600; text-transform: none; letter-spacing: 0; font-size: 0.82rem; color: var(--ink); }
+.labor-table td:first-child { white-space: normal; }
+.labor-benefits li { margin: 3px 0; }

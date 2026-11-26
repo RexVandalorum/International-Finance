@@ -2,6 +2,7 @@ import { isIndiana } from './era';
 import { pledge, pledgeSize } from './pledges';
 import { PLAYER } from './control';
 import { isMania } from './era';
+import { laborClaimFactor } from './labor';
 import { businessCost, counselWorth, executive, hash, legalCost, legalRisk, presidentTrait, wreckFactor } from './executives';
 import { routeMiles } from './network';
 import { bankOffers, floatingDebt, railStep, trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
@@ -171,7 +172,7 @@ export function officersMonth(state: RailGameState, news: RailNews[]): void {
     }
 
     // Counsel and the small claims.
-    if (rr.segments.length && luck(state, id, 'claim') < CLAIM_CHANCE * Math.max(0.5, wreckFactor(c)) * legalRisk(c)) {
+    if (rr.segments.length && luck(state, id, 'claim') < CLAIM_CHANCE * Math.max(0.5, wreckFactor(c)) * legalRisk(c) * laborClaimFactor(c)) {
       const worth = counselWorth(state, c);
       const CLAIMS = isMania(state.scenarioId) ? BRITISH_CLAIMS : AMERICAN_CLAIMS;
       const who = CLAIMS[Math.floor(luck(state, id, 'claimant') * CLAIMS.length)]!;

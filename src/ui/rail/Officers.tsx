@@ -20,6 +20,7 @@ import {
 import { behindWord } from './Plant';
 import { WORKS_BUDGET_LABEL, worksBudgetLevel } from '../../sim/rail/worksOfficer';
 import { worksBudgetNote } from './WorksAsk';
+import { LaborRelations } from './Labor';
 
 // The management tab: each officer's post, who holds it, and under it the
 // choices that belong to the post. A vacant post's choices are yours.
@@ -68,6 +69,7 @@ export function Officers({ network, game, railroad, act }: { network: Network; g
       <ManagementTiles game={game} railroad={railroad} />
       <h3 data-tip="Hire a man for a post and he makes its choices by his own lights; overrule him too often and he resigns. Leave it vacant and the choices are yours, with no skill behind them. Or take the post yourself and learn the job.">Officers<Help topic="officers" /></h3>
       {POSTS.map((post) => <OfficerPost key={post} network={network} game={game} railroad={railroad} post={post} act={act} />)}
+      <LaborRelations game={game} railroad={railroad} act={act} />
       {c.execs && Object.keys(c.execs).length > 0 && (
         <p className="quiet small">Salaries: {formatDollars(Object.values(c.execs).reduce((s, e) => s + e.salary, 0))} a year, paid by the company.</p>
       )}

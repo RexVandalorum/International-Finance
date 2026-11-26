@@ -40,6 +40,7 @@ import {
 } from './building';
 import { buildNetwork, doubleTrackMiles, routeMiles, type Network } from './network';
 import { rivalMeetings, rivalsMonth, type Pool, type Raid } from './rivals';
+import { laborMonth, laborPolicyProblem, setLaborPolicy, type BenefitId, type CraftGroup, type Discipline, type Hours, type LaborPolicy, type UnionPolicy } from './labor';
 import { applyDarkArt, COOK_FACTOR, notorietyPremium, reckoning, rivalTricks, type DarkArt } from './darkArts';
 import { accidents, strikeEffect, timeline } from './events';
 import { aidFor, applyPolitics, CONGRESS, LEGISLATURES, newLegislatures, politicsMonth, rateCap, TARIFF_FACTOR, type Legislature, type Tariff } from './politics';
@@ -397,6 +398,16 @@ export interface CompanyState {
   conditions?: number;
   /** How the men feel about the road, 0 to 1. */
   morale?: number;
+  /** Each group's pay against the general wage scale, where you have set it. */
+  payScale?: Partial<Record<CraftGroup, number>>;
+  /** The working day: 0 until the work is done, 1 twelve hours, 2 ten. Twelve when missing. */
+  hours?: Hours;
+  /** How the men are disciplined. Suspension when missing. */
+  discipline?: Discipline;
+  /** The benefits the road gives its men. */
+  benefits?: BenefitId[];
+  /** How the road deals with the brotherhoods. Left alone when missing. */
+  unions?: UnionPolicy;
   /** The dividend as a yearly rate on par, declared by halves. Missing: a share of earnings, as payout says. */
   parRate?: number;
   /** What the president spends drumming up business: 0 none to 3 lavish. */
@@ -784,6 +795,7 @@ export type RailAction =
   /** Push a bill in Congress: side 1 for it, -1 against. */
   | { type: 'federal'; bill: BillId; move: FederalMove; side: 1 | -1 }
   | { type: 'setStock'; railroad: string; stock: RollingStock }
+  | { type: 'setLabor'; railroad: string; policy: LaborPolicy }
   | { type: 'setSafety'; railroad: string; safety: Safety }
   | { type: 'hire'; railroad: string; post: Post; candidate: number }
   | { type: 'takePost'; railroad: string; post: Post }
@@ -1923,6 +1935,12 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       noteOverrule(next, action.railroad, action.lever);
       return next;
     }
+    case 'setLabor': {
+      if (!canManage(state, action.railroad) || laborPolicyProblem(state, action.railroad, action.policy)) return state;
+      const next = structuredClone(state);
+      setLaborPolicy(next.companies[action.railroad]!, action.policy);
+      return next;
+    }
     case 'setStock':
     case 'setSafety': {
       if (!canManage(state, action.railroad)) return state;
@@ -2626,6 +2644,7 @@ function endTurn(state: RailGameState): RailGameState {
   }
   officersMonth(next, news);
   workforceMonth(next, Object.fromEntries(worldOf(next).scenario.railroads.map((r) => [r.id, r.short])), news);
+  laborMonth(next);
   adviceMonth(next, news);
   politicsMonth(next, news);
   federalMonth(next, rng, news);
