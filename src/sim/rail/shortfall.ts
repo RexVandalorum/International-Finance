@@ -4,6 +4,7 @@ import { repayFromSale } from './margin';
 import { ITEMS, sellItem, upkeep, type ItemId } from './personal';
 import { fillPrice, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
+import { shortEquity } from './street';
 
 // When the household bills come due and there is no cash for them. Your
 // banker first advances a year's expenses on your note, if he will lend. If
@@ -127,9 +128,15 @@ export function overdrawn(state: Pick<RailGameState, 'cash' | 'finished'>): bool
   return !state.finished && state.cash < -0.5;
 }
 
-/** Whether you own anything at all that would fetch money: shares, possessions, or holdings on the Exchange. */
+/** The short positions that would put money back in your hand if you bought them in now. */
+export function closableShorts(state: RailGameState): string[] {
+  const x = state.exchange;
+  return Object.keys(x?.short ?? {}).filter((id) => shortEquity(x!, id) > 0.5);
+}
+
+/** Whether you own anything at all that would fetch money: shares, possessions, holdings on the Exchange, or shorts the broker holds money against. */
 export function anyAssets(state: RailGameState): boolean {
-  return saleable(state) || Object.values(state.exchange?.held ?? {}).some((n) => n > 0);
+  return saleable(state) || Object.values(state.exchange?.held ?? {}).some((n) => n > 0) || closableShorts(state).length > 0;
 }
 
 /** What the banker would lend toward the overdraft, in his steps; 0 if nothing. */
