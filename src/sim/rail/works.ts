@@ -5,7 +5,7 @@ import { placeKind } from './towns';
 import { CONTRACTOR_CREDIT, SHELL_MARKUPS } from './building';
 import { takeMarginOn } from './shell';
 import { citiesServed } from './network';
-import type { RevenueSource } from './operations';
+import { TRACK_WEAR, type RevenueSource } from './operations';
 import type { Rng } from '../rng';
 import { receivershipLimit, worldOf, type RailGameState, type RailNews } from './railGame';
 import type { Network } from './network';
@@ -169,7 +169,8 @@ export function worksGain(state: RailGameState, railroad: string, city: string, 
   const info = WORKS[kind];
   const recent = c.results.slice(-12);
   const scale = recent.length ? 12 / recent.length : 0;
-  if (info.saving) return recent.reduce((s, r) => s + r.runningCost, 0) * scale * info.saving;
+  // The saving falls on the whole cost of working the trains, the track wear booked to upkeep included.
+  if (info.saving) return (recent.reduce((s, r) => s + r.runningCost, 0) / (1 - TRACK_WEAR)) * scale * info.saving;
   const w = cityWeight(network, rr, city);
   let gain = 0;
   for (const [src, b] of Object.entries(info.boost ?? {}) as [RevenueSource, number][]) gain += recent.reduce((s, r) => s + r.revenue[src], 0) * scale * b * w;

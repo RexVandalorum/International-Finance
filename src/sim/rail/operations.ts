@@ -15,6 +15,14 @@ export const BOND_INTEREST = 0.07;
 /** Track upkeep in dollars per mile a year, with extra for a second track. */
 export const UPKEEP_PER_MILE = 900;
 export const UPKEEP_DOUBLE = 500;
+/**
+ * Share of the cost of working the trains that is really wear on the track:
+ * rails worn and battered, ties crushed, ballast churned. It is booked under
+ * upkeep, as the roads booked it under maintenance of way, so the track's
+ * share of the expenses comes out near the quarter or more the annual reports
+ * showed. Moving it changes no total.
+ */
+export const TRACK_WEAR = 0.22;
 /** Steel rails last three times as long as iron, so renewals cost far less. */
 export const STEEL_UPKEEP = 0.6;
 /** Local traffic between the small towns along a line, in dollars per mile a year. */
@@ -41,6 +49,10 @@ export interface MonthResult {
   gross: number;
   runningCost: number;
   upkeep: number;
+  /** Of the upkeep, what went on new engines, cars and shops above ordinary renewals, or was saved by making do. Missing in old saves. */
+  renewal?: number;
+  /** Of the renewal, the shops and stations. */
+  renewalWorks?: number;
   expenses: number;
   interest: number;
   /** Net earnings after interest. */
@@ -288,6 +300,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     res.runningCost += (res.revenue.local / (input.rateLevel ?? 1)) * LOCAL_COST_RATIO * (rr.costFactor ?? 1) * costMult(rr.id) * costLevel;
     res.upkeep = (rr.segments.reduce((s, seg) => s + seg.miles * (UPKEEP_PER_MILE + (seg.double ? UPKEEP_DOUBLE : 0)) * (seg.rail === 'steel' ? STEEL_UPKEEP : 1), 0) * costLevel * scale * upkeepMult(rr.id)) / 12
       + (input.renewal?.[rr.id] ?? 0);
+    if (input.renewal?.[rr.id]) res.renewal = input.renewal[rr.id];
     const d = input.disruption?.[rr.id] ?? 1;
     if (d !== 1) {
       for (const k of Object.keys(res.revenue) as RevenueSource[]) res.revenue[k] *= d;
@@ -297,6 +310,9 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     if (sv !== 1) for (const k of Object.keys(res.revenue) as RevenueSource[]) res.revenue[k] *= sv;
     for (const [k, b] of Object.entries(input.boost?.[rr.id] ?? {}) as [RevenueSource, number][]) res.revenue[k] *= b;
     res.gross = FREIGHTS.reduce((s, f) => s + res.revenue[f], 0) + res.revenue.local;
+    const wear = res.runningCost * TRACK_WEAR;
+    res.runningCost -= wear;
+    res.upkeep += wear;
     res.expenses = res.runningCost + res.upkeep;
     res.interest = input.interest?.[rr.id] ?? (rr.bonds * BOND_INTEREST) / 12;
     res.net = res.gross - res.expenses - res.interest;

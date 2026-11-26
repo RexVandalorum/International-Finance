@@ -34,6 +34,7 @@ export const BRITISH_HELP: Partial<Record<HelpTopic, Partial<HelpEntry>>> = {
   running: { history: 'Gladstone\'s Railway Act of 1844 made every company run one cheap train a day each way, third class, at a penny a mile, with a roof. The Parliamentary trains made a new public of the poor.' },
   shortSelling: { history: 'Dealing for the account let a man sell what he did not have and settle a fortnight later. The bears made fortunes in the autumn of 1845 and again in 1847.' },
   treasuryStock: { history: 'A British railway could not buy its own shares without an Act allowing it, and few had one.' },
+  expenses: { history: 'Companies reported their half-yearly working expenses under maintenance of way, locomotive power, carriage and wagon repairs, traffic charges and general charges. Coke, not coal, was burned until the 1850s, under Acts that forbade engines to make smoke.' },
   capital: { history: 'A share of a hundred pounds was paid up in calls of five or ten pounds at a time. Hudson\'s lines paid dividends out of capital, which kept the price high and the shareholders quiet until 1849.' },
   pools: { history: 'The Railway Clearing House, set up in 1842, divided the takings of through traffic among the companies. The great companies made treaties to share districts, and broke them.' },
   lobbyist: {

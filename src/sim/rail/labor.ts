@@ -1,6 +1,7 @@
 import { PLAYER } from './control';
 import { isMania } from './era';
 import type { CompanyState, RailGameState } from './railGame';
+import { TRACK_WEAR } from './operations';
 
 // The men who work the road. Each trade has its own pay, its own grievances
 // and, as the century goes on, its own brotherhood. The road's payroll is
@@ -68,10 +69,16 @@ export const GROUP_LABEL_GB: Record<CraftGroup, string> = {
   enginemen: 'Enginemen', trainmen: 'Guards and pointsmen', stations: 'Station staff', shops: 'Shopmen', track: 'Platelayers', office: 'Clerks',
 };
 
-/** Share of running costs that is the operating trades' pay at the going rate. The same as WAGE_SHARE in executives. */
-export const OPERATING_LABOR_SHARE = 0.4;
+/**
+ * Share of the whole cost of working a road, before track wear is booked to
+ * upkeep, that is wages at the going rate: near the three-fifths of the
+ * American returns of the 1880s. WAGE_SHARE in executives is this.
+ */
+export const LABOR_COST_SHARE = 0.58;
 /** Share of track upkeep (upkeep less renewals of engines, cars and shops) that is the section gangs' and bridge men's pay. */
 export const TRACK_LABOR_SHARE = 0.45;
+/** Share of the running costs, after track wear is booked to upkeep, that is the operating trades' pay at the going rate. */
+export const OPERATING_LABOR_SHARE = (LABOR_COST_SHARE - TRACK_WEAR * TRACK_LABOR_SHARE) / (1 - TRACK_WEAR);
 /** Days a man works in a month. */
 export const WORKDAYS = 26;
 
@@ -261,7 +268,7 @@ export function laborMorale(c: CompanyState, s: LaborYear): number {
 /** Running costs from hours, discipline and your differentials. Benefits are paid apart, in laborMonth. */
 export function laborCostFactor(c: CompanyState): number {
   const hours = HOURS[(c.hours ?? 1) as Hours] ?? HOURS[1];
-  return hours.cost * DISCIPLINE[c.discipline ?? 'suspension'].cost * (1 + OPERATING_LABOR_SHARE * differentialCost(c)) * turnoverCost(c);
+  return hours.cost * DISCIPLINE[c.discipline ?? 'suspension'].cost * (1 + LABOR_COST_SHARE * differentialCost(c)) * turnoverCost(c);
 }
 
 /** The share of the men who leave in a year: the content stay, the bitter drift off, and green hands are slower and wreck more. */

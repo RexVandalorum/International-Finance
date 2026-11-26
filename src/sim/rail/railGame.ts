@@ -1126,16 +1126,16 @@ export function bestRails(state: RailGameState): number {
 }
 
 /** What each budget does to a road's plant this month, and what it costs. Board roads replace as things wear out, or make do when the till is empty. */
-function renewals(state: RailGameState, id: string, miles: number): { equipment: Budget; facilities: Budget; cost: number } {
+function renewals(state: RailGameState, id: string, miles: number): { equipment: Budget; facilities: Budget; cost: number; works: number } {
   const c = state.companies[id]!;
   const mine = c.controller === PLAYER;
   const broke = c.treasury < 0;
   const equipment: Budget = mine ? asBudget(c.equipment) : broke ? 0 : 1;
   const facilities: Budget = mine ? asBudget(c.facilities) : broke ? 0 : 1;
   const tech = c.tech!;
-  const cost = budgetCost('equipment', equipment, miles, state.costLevel, behind(tech, EQUIPMENT_PARTS, state.year))
-    + budgetCost('facilities', facilities, miles, state.costLevel, behind(tech, FACILITIES_PARTS, state.year));
-  return { equipment, facilities, cost };
+  const works = budgetCost('facilities', facilities, miles, state.costLevel, behind(tech, FACILITIES_PARTS, state.year));
+  const cost = budgetCost('equipment', equipment, miles, state.costLevel, behind(tech, EQUIPMENT_PARTS, state.year)) + works;
+  return { equipment, facilities, cost, works };
 }
 
 /** Runs one month of operations and records the results on each company. */
@@ -1174,7 +1174,8 @@ function operate(state: RailGameState, rng: Rng): void {
   const level = difficultyOf(state).revenue;
   for (const [id, result] of Object.entries(traffic.results)) {
     const c = state.companies[id]!;
-    const rounded = roundResult(c.controller === PLAYER && level !== 1 ? scaleRevenue(result, level) : result);
+    const works = budgets[id]!.works;
+    const rounded = roundResult({ ...(c.controller === PLAYER && level !== 1 ? scaleRevenue(result, level) : result), ...(works ? { renewalWorks: works } : {}) });
     c.results.push(rounded);
     c.treasury += rounded.net;
     if (c.results.length > HISTORY) c.results.splice(0, c.results.length - HISTORY);
@@ -1211,6 +1212,8 @@ function roundResult(r: MonthResult): MonthResult {
     gross: Math.round(r.gross),
     runningCost: Math.round(r.runningCost),
     upkeep: Math.round(r.upkeep),
+    ...(r.renewal ? { renewal: Math.round(r.renewal) } : {}),
+    ...(r.renewalWorks ? { renewalWorks: Math.round(r.renewalWorks) } : {}),
     expenses: Math.round(r.expenses),
     interest: Math.round(r.interest),
     net: Math.round(r.net),

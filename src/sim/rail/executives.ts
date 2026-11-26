@@ -3,7 +3,7 @@ import { rateCap } from './politics';
 import { RATE_RANGE, trailing, type CompanyState, type RailGameState, type RailNews, parOf } from './railGame';
 import type { TraitId } from './traits';
 import { cur } from './money';
-import { aggrieved, groupPay, laborCostFactor, laborMorale } from './labor';
+import { aggrieved, groupPay, LABOR_COST_SHARE, laborCostFactor, laborMorale } from './labor';
 import { officerWorksBudget } from './worksOfficer';
 import { behind, EQUIPMENT_PARTS, FACILITIES_PARTS, frontier as frontierOf, plantMorale, type Budget, type TechPart } from './technology';
 
@@ -82,8 +82,8 @@ export function setLeverValue(state: RailGameState, railroad: string, lever: Lev
 
 /** The widest an officer moves wages, upkeep or safety from the usual. */
 export const LEVEL_RANGE = 0.2;
-/** Share of running costs that is wages. */
-export const WAGE_SHARE = 0.4;
+/** Share of running costs that is wages, before track wear is booked to upkeep. */
+export const WAGE_SHARE = LABOR_COST_SHARE;
 
 /** Rolling stock: cars and engines on hand, against what the traffic needs. */
 export const STOCK = {
@@ -310,7 +310,7 @@ export function safetyLevel(c: CompanyState): number | undefined {
   return leverHolder(c, 'safety') ? c.safetyLevel ?? 0 : undefined;
 }
 
-/** Running costs from the wage bill: your own cut saves 8%; an officer's level moves the wage share of the costs. */
+/** Running costs from the wage bill: your own cut of a fifth saves about 12%; an officer's level moves the wage share of the costs. */
 export function wageCostFactor(c: CompanyState): number {
   return 1 + WAGE_SHARE * wageLevel(c);
 }
