@@ -211,13 +211,13 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, o
   }
 
   return (
-    <div className="title-screen" role="dialog" aria-modal="true" aria-label="The Railroad Gazette">
+    <div className="title-screen" role="dialog" aria-modal="true" aria-label="The Iron Barons">
       <div className={`title-card page-${page}`}>
         {page === 'home' && (
           <>
             <header className="title-head">
               <p className="kicker">A game of railroads and the men who fought over them</p>
-              <h1>The Railroad Gazette</h1>
+              <h1>The Iron Barons</h1>
             </header>
             <div className="title-plate"><TitleArt /></div>
             <nav className="title-menu" aria-label="Main menu">

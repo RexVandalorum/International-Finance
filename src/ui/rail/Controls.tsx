@@ -103,3 +103,54 @@ export function JumpBar({ jumps }: { jumps: Jump[] }) {
     </nav>
   );
 }
+
+export interface ColumnChoice {
+  id: string;
+  label: string;
+  tip: string;
+}
+
+/** Name a view of your own, tick its columns and put them in order: the same editor for any table with views. */
+export function ColumnViewEditor<V extends { id: string; name: string; cols: string[] }>({ view, all, change, remove }: {
+  view: V; all: ColumnChoice[]; change: (v: V) => void; remove: () => void;
+}) {
+  const label = (id: string) => all.find((c) => c.id === id)?.label ?? id;
+  const flip = (id: string) => change({ ...view, cols: view.cols.includes(id) ? view.cols.filter((c) => c !== id) : [...view.cols, id] });
+  const move = (id: string, by: -1 | 1) => {
+    const at = view.cols.indexOf(id);
+    const cols = [...view.cols];
+    cols.splice(at, 1);
+    cols.splice(at + by, 0, id);
+    change({ ...view, cols });
+  };
+  return (
+    <div className="view-editor">
+      <div className="view-editor-head">
+        <label className="small">Name <input type="text" value={view.name} maxLength={24} onChange={(e) => change({ ...view, name: e.target.value })} /></label>
+        <button className="link small down" onClick={remove}>Delete this view</button>
+      </div>
+      <fieldset className="col-picker">
+        <legend>Columns</legend>
+        <p className="quiet small">Tick the columns you want, then move them left and right in the row below.</p>
+        <div className="col-group">
+          {all.map((c) => (
+            <label key={c.id} className="check small" data-tip={c.tip}>
+              <input type="checkbox" checked={view.cols.includes(c.id)} onChange={() => flip(c.id)} /> {c.label}
+            </label>
+          ))}
+        </div>
+        {view.cols.length > 1 && (
+          <ol className="col-order" aria-label="Order of the columns, left to right">
+            {view.cols.map((id, k) => (
+              <li key={id}>
+                <button aria-label={`Move ${label(id)} left`} disabled={k === 0} onClick={() => move(id, -1)}>◂</button>
+                <span>{label(id)}</span>
+                <button aria-label={`Move ${label(id)} right`} disabled={k === view.cols.length - 1} onClick={() => move(id, 1)}>▸</button>
+              </li>
+            ))}
+          </ol>
+        )}
+      </fieldset>
+    </div>
+  );
+}

@@ -1870,3 +1870,22 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .labor-table .labor-group th { padding-top: 8px; font-weight: 600; text-transform: none; letter-spacing: 0; font-size: 0.82rem; color: var(--ink); }
 .labor-table td:first-child { white-space: normal; }
 .labor-benefits li { margin: 3px 0; }
+
+/* The order book's one call to action: a stamped ticket, filled in the theme's accent with a double rule. */
+.order-go .place-order {
+  min-height: 40px; padding: 0 22px;
+  font-family: var(--font-display); font-size: 0.95rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--on-accent); background: var(--accent);
+  border: 3px double var(--on-accent); border-radius: 3px;
+  box-shadow: 0 0 0 2px var(--accent), 0 2px 6px rgb(var(--shade) / 0.3);
+  cursor: pointer;
+}
+.order-go .place-order:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 82%, var(--ink)); box-shadow: 0 0 0 2px var(--accent), 0 3px 10px rgb(var(--shade) / 0.4); }
+.order-go .place-order:active:not(:disabled) { transform: translateY(1px); }
+.order-go .place-order:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: 0 0 0 2px var(--accent); }
+
+/* The report's Holdings run the full width, so a view with many columns has room. */
+.report-you > .report-wide { grid-column: 1 / -1; min-width: 0; }
+.holdings .table-bar { margin: 4px 0 6px; }
+.holdings .scroll { overflow-x: auto; }
+.holdings .report-table th[scope=col].num { white-space: nowrap; }

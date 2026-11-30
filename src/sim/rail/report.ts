@@ -2,7 +2,7 @@ import { loansOutIncome } from './lending';
 import { PLAYER } from './control';
 import { callRate, holdingsValue } from './margin';
 import { loanRate } from './loans';
-import { assetIncome, defaulted, exchangeOf, exchangeWorth, instrument } from './exchange';
+import { assetIncome, defaulted, exchangeOf, exchangeWorth, instrument, KIND_LABEL } from './exchange';
 import { SHORT_FEE } from './street';
 import { cur } from './money';
 import { routeMiles } from './network';
@@ -10,7 +10,7 @@ import { householdLines, possessionsValue, upkeep } from './personal';
 import { agentName, agentSalary, DETECTIVES, PRESS_MEN } from './agents';
 import { GUARDS_MONTHLY } from './legal';
 import { hired, lobbyCost } from './lobbyist';
-import { railNetWorth, worldOf, type RailGameState, type RailNews } from './railGame';
+import { averageCost, railNetWorth, worldOf, type RailGameState, type RailNews } from './railGame';
 import { WORKS } from './works';
 
 // The report laid on your desk at the end of a month, a quarter or a year:
@@ -90,7 +90,7 @@ export interface Report {
   /** Your own buying and selling over the period, oldest first. */
   dealings: { year: number; month: number; side: 'buy' | 'sell'; name: string; qty: string; amount: number; margin: boolean; railroad?: string }[];
   /** Everything you hold, one line each, for the detailed accounts. */
-  positions: { name: string; qty: string; value: number; income: number; cost?: number; railroad?: string }[];
+  positions: { name: string; qty: string; value: number; income: number; cost?: number; railroad?: string; asset?: string; kind: string; units: number; price: number; priceBefore: number }[];
   /** A year's income and charges at present rates. */
   yearly: { label: string; amount: number }[];
   roads: RoadReport[];
@@ -171,11 +171,22 @@ export function buildReport(state: RailGameState, months: number): Report {
   const positions: Report['positions'] = [
     ...Object.entries(state.holdings).filter(([, k]) => k > 0).map(([id, k]) => {
       const c = state.companies[id]!;
-      return { name: network.railroads.get(id)?.short ?? id, qty: `${k.toLocaleString('en-US')} shares`, value: k * c.price, income: k * c.dividend, railroad: id };
+      const avg = averageCost(state, id);
+      const priceBefore = c.priceHistory.at(-1 - n) ?? c.priceHistory[0] ?? c.price;
+      return {
+        name: network.railroads.get(id)?.short ?? id, qty: `${k.toLocaleString('en-US')} shares`, value: k * c.price, income: k * c.dividend, railroad: id,
+        kind: 'Railroad shares', units: k, price: c.price, priceBefore, ...(avg !== undefined ? { cost: avg * k } : {}),
+      };
     }),
-    ...Object.entries(x.held).map(([id, lots]) => {
+    ...Object.entries(x.held).filter(([, lots]) => lots > 0).map(([id, lots]) => {
       const i = instrument(id)!;
-      return { name: i.short, qty: `${lots.toLocaleString('en-US')} ${lots === 1 ? 'lot' : 'lots'}`, value: lots * i.lot * (x.prices[id] ?? 0), income: lots * i.lot * (i.income ?? 0), cost: x.cost[id] ?? 0 };
+      const price = x.prices[id] ?? 0;
+      const h = x.history[id] ?? [];
+      const priceBefore = h.at(-1 - n) ?? h[0] ?? price;
+      return {
+        name: i.short, qty: `${lots.toLocaleString('en-US')} ${lots === 1 ? 'lot' : 'lots'}`, value: lots * i.lot * price, income: lots * i.lot * (i.income ?? 0), cost: x.cost[id] ?? 0,
+        asset: id, kind: KIND_LABEL[i.kind], units: lots, price, priceBefore,
+      };
     }),
   ].sort((a, b) => b.value - a.value);
   const shareDividends = Object.entries(state.holdings).reduce((s, [id, k]) => s + k * (state.companies[id]?.dividend ?? 0), 0);
