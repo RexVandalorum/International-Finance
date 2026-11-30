@@ -30,6 +30,7 @@ import type { Freight, Segment } from '../../sim/rail/types';
 import { formatDollars, formatDollarsCompact } from '../format';
 import { baronColor, GAUGE_LABEL, type Selection } from './selection';
 import { FinanceTab, Tile } from './FinanceTab';
+import { LaborRelations } from './Labor';
 import { termsFactor, type ContractTerms } from '../../sim/rail/building';
 import { termsAction } from './ContractTerms';
 import type { Drawer } from './alerts';
@@ -176,6 +177,7 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
   const tabs: { id: RailTab; label: string; icon: IconName; tip: string }[] = [
     { id: 'overview', label: 'Overview', icon: 'control', tip: 'Overview: who runs it, its route and who owns it' },
     ...(isMine ? [{ id: 'management' as const, label: 'Management', icon: 'hire' as IconName, tip: 'Management: officers, budgets and the board' }] : []),
+    ...(isMine ? [{ id: 'labor' as const, label: 'Labor', icon: 'labor' as IconName, tip: 'Labor relations: the men, their pay, hours, benefits and the brotherhoods' }] : []),
     { id: 'finances', label: 'Finances', icon: 'pay', tip: 'Finances: capital, bonds, the last twelve months' },
     { id: 'traffic', label: 'Traffic', icon: 'traffic', tip: 'Traffic: cargo, divisions and the lines it meets' },
     { id: 'property', label: 'Property', icon: 'works', tip: 'Property: engines, cars, stations and works' },
@@ -213,6 +215,7 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
         </>
       )}
       {active === 'management' && <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="management" onSelect={onSelect} />}
+      {active === 'labor' && <LaborRelations game={game} railroad={rr.id} act={act} />}
       {active === 'finances' && <FinanceTab network={network} game={game} railroad={rr.id} mine={isMine} act={act} />}
       {active === 'traffic' && (
         <>
@@ -264,7 +267,7 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
 /** Traffic in thousands, to keep the column narrow. */
 const kilo = (n: number) => (n >= 10_000 ? `${Math.round(n / 1000)}k` : Math.round(n).toLocaleString('en-US'));
 
-type RailTab = 'overview' | 'management' | 'finances' | 'traffic' | 'property' | 'log';
+type RailTab = 'overview' | 'management' | 'labor' | 'finances' | 'traffic' | 'property' | 'log';
 
 /** Second tracks and steel for the stretches the line has. */
 export function LineUpgrades({ network, game, railroad, act, terms }: { network: Network; game: RailGameState; railroad: string; act: (a: RailAction) => void; terms?: ContractTerms }) {

@@ -8,12 +8,13 @@ import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { cur } from '../../sim/rail/money';
 import { formatDollars } from '../format';
 import { Help } from './Icons';
-import { moraleWord } from './Officers';
+import { MenAndScale, moraleWord } from './Officers';
 
-// The men by trade, what each is paid, and the terms they work on: the
+// The Labor Relations tab of a road you run: the men's temper and any strike,
+// the general wage scale and conditions (the superintendent's levers), the
+// men by trade and what each is paid, and the terms they work on: the
 // differentials between the trades, the working day, discipline, benefits
-// and the road's dealings with the brotherhoods. These are the owner's to
-// set; the superintendent sets only the general scale and conditions.
+// and the road's dealings with the brotherhoods, which are the owner's.
 
 type Act = (a: RailAction) => void;
 
@@ -36,12 +37,16 @@ export function LaborRelations({ game, railroad, act }: { game: RailGameState; r
   return (
     <section className="labor">
       <h3 data-tip="The men by trade, what each is paid, and the terms they work on. The general wage scale and conditions are the superintendent's; the rest are yours.">Labor Relations<Help topic="labor" /></h3>
+      {lines.length > 0 && men > 0 && (
+        <p className="small">
+          {men.toLocaleString('en-US')} men on the payroll, paid {formatDollars(payroll)} last month.
+          {' '}<span className={leaving > USUAL_TURNOVER + 0.08 ? 'down' : 'quiet'}>About {Math.round(leaving * 100)}% of them leave in a year{leaving > USUAL_TURNOVER + 0.08 ? ', and green hands are slow and wreck trains' : ''}.</span>
+        </p>
+      )}
+      <MenAndScale game={game} railroad={railroad} act={act} />
+      <h4>The men by trade</h4>
       {lines.length && men > 0 ? (
         <>
-          <p className="small">
-            {men.toLocaleString('en-US')} men on the payroll, paid {formatDollars(payroll)} last month.
-            {' '}<span className={leaving > USUAL_TURNOVER + 0.08 ? 'down' : 'quiet'}>About {Math.round(leaving * 100)}% of them leave in a year{leaving > USUAL_TURNOVER + 0.08 ? ', and green hands are slow and wreck trains' : ''}.</span>
-          </p>
           <table className="accounts labor-table">
             <thead><tr><th>Trade</th><th>Men</th><th>A day</th><th>Last month</th></tr></thead>
             <tbody>
