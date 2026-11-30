@@ -32,7 +32,7 @@ const cities: City[] = [
   { id: 'columbus', name: 'Columbus', state: 'Ohio', lat: 39.96, lon: -83.0, population: 18_500, ships: { grain: 120, livestock: 20, passengers: 100 }, west: true },
   { id: 'cincinnati', industry: 'stockyards', name: 'Cincinnati', state: 'Ohio', lat: 39.1, lon: -84.51, population: 161_000, port: 'river', note: 'Porkopolis, the meat-packing capital of the West.', ships: { grain: 160, livestock: 140, merchandise: 160, passengers: 500 }, west: true, water: 'ohio' },
   { id: 'indianapolis', name: 'Indianapolis', state: 'Indiana', lat: 39.77, lon: -86.16, population: 18_600, ships: { grain: 170, livestock: 60, passengers: 90 }, west: true },
-  { id: 'st-louis', farBank: 'Mississippi River', name: 'St. Louis', state: 'Missouri', lat: 38.63, lon: -90.2, population: 161_000, port: 'river', note: 'The river city that hopes to beat Chicago to the western trade. No bridge crosses the Mississippi yet.', ships: { grain: 380, livestock: 110, merchandise: 60, passengers: 450 }, west: true, water: 'ohio' },
+  { id: 'st-louis', farBank: 'Mississippi River', name: 'St. Louis', state: 'Missouri', lat: 38.63, lon: -90.2, population: 161_000, port: 'river', note: 'The river city that hopes to beat Chicago to the western trade. No bridge crosses the Mississippi yet: the eastern roads end at East St. Louis, and the ferry carries everything over.', ships: { grain: 380, livestock: 110, merchandise: 60, passengers: 450 }, west: true, water: 'ohio' },
   // Small towns no trunk line reaches in 1865, for building to.
   { id: 'titusville', town: true, industry: 'oil', hilly: true, name: 'Titusville', state: 'Pennsylvania', lat: 41.63, lon: -79.67, population: 2_000, note: 'Oil Creek. Drake struck oil here in 1859, and the valley is a forest of derricks. The oil goes out by wagon and barge for want of a railroad.', ships: { merchandise: 220, passengers: 30 }, draws: { coal: 0.3 } },
   { id: 'scranton', town: true, industry: 'coal', hilly: true, name: 'Scranton', state: 'Pennsylvania', lat: 41.41, lon: -75.66, population: 9_200, note: 'Anthracite from the Lackawanna valley, and the Scrantons\' iron works.', ships: { coal: 900, passengers: 40 } },
@@ -131,6 +131,7 @@ const cities: City[] = [
   { id: 'logansport', town: true, name: 'Logansport', state: 'Indiana', lat: 40.75, lon: -86.36, population: 4_300, note: 'Where the Eel River meets the Wabash and the canal, and the Toledo, Wabash and Western crosses the roads to Chicago.', ships: { grain: 70, livestock: 20, passengers: 15 }, west: true },
   { id: 'michigan-city', town: true, name: 'Michigan City', state: 'Indiana', lat: 41.71, lon: -86.9, population: 3_300, port: 'lake', note: 'Indiana\'s one harbor on the lake, where the Michigan Central meets the road up from New Albany. The dunes blow sand into the streets.', ships: { grain: 40, passengers: 15 }, west: true, water: 'lakes' },
   { id: 'alton', town: true, name: 'Alton', state: 'Illinois', lat: 38.89, lon: -90.18, population: 6_300, port: 'river', note: 'The river town above St. Louis where the Chicago and Alton meets the steamboats. Lovejoy was killed here defending his press.', ships: { grain: 60, passengers: 20 }, west: true, water: 'ohio' },
+  { id: 'east-st-louis', town: true, name: 'East St. Louis', state: 'Illinois', lat: 38.62, lon: -90.15, population: 2_000, port: 'river', note: 'Illinoistown, on the bottoms across from St. Louis, where the eastern roads end. The Wiggins Ferry Company has the monopoly of carrying their cars and passengers over the river, and means to keep it.', ships: { merchandise: 40, livestock: 20, passengers: 20 }, west: true, water: 'ohio' },
   { id: 'rockford', town: true, name: 'Rockford', state: 'Illinois', lat: 42.27, lon: -89.09, population: 7_000, note: 'Reapers and flour mills on the Rock River, on the Galena road west from Chicago.', ships: { grain: 80, merchandise: 20, passengers: 20 }, west: true },
   { id: 'aurora-il', town: true, name: 'Aurora', state: 'Illinois', lat: 41.76, lon: -88.32, population: 6_000, note: 'The Burlington\'s shops on the Fox River.', ships: { grain: 50, passengers: 15 }, west: true },
   { id: 'rock-island', town: true, name: 'Rock Island', state: 'Illinois', lat: 41.51, lon: -90.58, population: 5_100, port: 'river', note: 'The Rock Island road crossed the Mississippi here in 1856 by the first bridge over the river, and the steamboat men went to law to have it torn down.', ships: { grain: 70, passengers: 15 }, west: true, water: 'ohio' },
@@ -327,14 +328,14 @@ const lines1865: Railroad[] = [
   {
     id: 'terre-haute-alton', name: 'Terre Haute, Alton and St. Louis Railroad', short: 'Terre Haute & St. Louis', gauge: 'standard', chartered: 1854,
     control: 'A board of eastern bondholders', stock: 4.0 * M, bonds: 6.0 * M, insiders: 0.08,
-    segments: [{ from: 'indianapolis', to: 'st-louis', miles: 262, via: [[-86.86, 39.64], [-87.7, 39.61], [-88.37, 39.48], [-89.08, 39.39], [-90.18, 38.89]] }],
+    segments: [{ from: 'indianapolis', to: 'east-st-louis', miles: 262, via: [[-86.86, 39.64], [-87.7, 39.61], [-88.37, 39.48], [-89.08, 39.39], [-90.18, 38.89]] }],
     blurb: 'With the Terre Haute and Richmond, the through route from Indianapolis to the Mississippi.',
   },
   {
     id: 'ohio-mississippi', name: 'Ohio and Mississippi Railroad', short: 'Ohio & Mississippi', gauge: 'broad', chartered: 1848,
     control: 'Bondholders in New York and London, after years in receivership', stock: 20.0 * M, bonds: 12.0 * M, insiders: 0.06, condition: 0.5,
-    segments: [{ from: 'cincinnati', to: 'st-louis', miles: 340, via: [[-84.85, 39.09], [-85.62, 39.0], [-85.89, 38.96], [-86.47, 38.73], [-88.08, 38.73], [-88.95, 38.63], [-89.92, 38.6]] }],
-    blurb: 'Built on the six-foot gauge to match the Erie. A direct line to St. Louis that has never paid its way.',
+    segments: [{ from: 'cincinnati', to: 'east-st-louis', miles: 340, via: [[-84.85, 39.09], [-85.62, 39.0], [-85.89, 38.96], [-86.47, 38.73], [-88.08, 38.73], [-88.95, 38.63], [-89.92, 38.6]] }],
+    blurb: 'Built on the six-foot gauge to match the Erie. A direct line to the river opposite St. Louis that has never paid its way.',
   },
   {
     id: 'chicago-alton', name: 'Chicago and Alton Railroad', short: 'Chicago & Alton', gauge: 'standard', chartered: 1847,
@@ -530,8 +531,8 @@ const BENT_THROUGH: Record<string, string[]> = {
   'toledo-chicago': ['south-bend'],
   'pittsburgh-fort-wayne': ['mansfield', 'lima'],
   'columbus-indianapolis': ['richmond-in'],
-  'indianapolis-st-louis': ['terre-haute'],
-  'cincinnati-st-louis': ['vincennes'],
+  'indianapolis-east-st-louis': ['terre-haute'],
+  'cincinnati-east-st-louis': ['vincennes'],
   'chicago-alton': ['joliet', 'bloomington', 'springfield'],
   'wheeling-columbus': ['zanesville'],
 };

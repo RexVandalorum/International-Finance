@@ -134,6 +134,7 @@ export const CENSUS: Record<string, Record<string, number[]>> = {
     martinsburg: [3.4, 4.9, 6.3, 7.2],
     ironton: [3.7, 5.7, 8.9, 10.9],
     jeffersonville: [4, 7.3, 9.4, 10.7],
+    'east-st-louis': [2, 5.6, 9.2, 15.2],
     'madison-in': [8.1, 10.7, 8.9, 8.9],
     logansport: [4.3, 8.9, 11.2, 13.3],
     'michigan-city': [3.3, 4, 7.4, 10.8],

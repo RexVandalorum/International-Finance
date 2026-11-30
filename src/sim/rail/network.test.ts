@@ -38,10 +38,10 @@ describe('trunk line scenario data', () => {
     }
   });
 
-  it('connects every city to New York, and leaves the towns off the lines for building to', () => {
+  it('connects every city to New York, and leaves the towns and unbridged far banks off the lines for building to', () => {
     const served = new Set(trunkLines1865.railroads.flatMap((r) => r.segments.flatMap((s) => [s.from, s.to])));
     for (const c of trunkLines1865.cities) {
-      if (c.town && !served.has(c.id)) expect(findRoute(net, 'new-york', c.id), c.name).toBeNull();
+      if ((c.town || c.farBank) && !served.has(c.id)) expect(findRoute(net, 'new-york', c.id), c.name).toBeNull();
       else expect(findRoute(net, 'new-york', c.id), c.name).not.toBeNull();
     }
   });
@@ -73,9 +73,9 @@ describe('routes', () => {
   });
 
   it('prefers one company over a slightly shorter route with a break of gauge', () => {
-    // Cincinnati to St. Louis: the broad-gauge O&M is direct, so a standard
+    // Cincinnati to East St. Louis: the broad-gauge O&M is direct, so a standard
     // gauge arrival should still take it only if the detour costs more.
-    const direct = findRoute(net, 'cincinnati', 'st-louis')!;
+    const direct = findRoute(net, 'cincinnati', 'east-st-louis')!;
     expect(direct.legs.map((l) => l.railroad)).toEqual(['ohio-mississippi']);
     expect(direct.miles).toBe(340);
   });
