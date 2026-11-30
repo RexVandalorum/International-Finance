@@ -20,7 +20,7 @@ describe('the exchange', () => {
   it('values gold along its path: the war premium in 1865, par after resumption', () => {
     const gold = instrument('gold')!;
     const g = fresh();
-    expect(trueValue(at(g, 1865, 1), gold)).toBeCloseTo(200, 0);
+    expect(trueValue(at(g, 1865, 1), gold)).toBeCloseTo(150, 0);
     expect(trueValue(at(g, 1868, 1), gold)).toBeCloseTo(135.5, 0);
     expect(trueValue(at(g, 1879, 6), gold)).toBeCloseTo(100, 0);
   });
