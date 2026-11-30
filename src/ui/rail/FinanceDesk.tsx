@@ -7,10 +7,12 @@ import { Help, IconButton } from './Icons';
 import { useState } from 'react';
 import {
   buildPace, CHARTER_COST, CHARTER_MONTHS, CONTRACTOR_CREDIT, contractorById,
-  DEFAULT_SPEC, MAX_STOCK_ISSUE, payMix, QUALITY, specProblem, STEEL_YEAR, steelPremium, stopLevel, STOCK_ISSUE_DISCOUNT,
+  DEFAULT_SPEC, MAX_STOCK_ISSUE, payMix, termsFactor, QUALITY, specProblem, STEEL_YEAR, steelPremium, stopLevel, STOCK_ISSUE_DISCOUNT,
   survey, surveyProblem, type BuildQuality, type BuildSpec, type Project,
 } from '../../sim/rail/building';
 import { ContractorPicker, PayMixPicker, type ContractorQuote } from './ContractTerms';
+import { CrossingPicker } from './Crossings';
+import { BRIDGE_TYPES, crossingCost, crossingMonths, type BridgeType } from '../../sim/rail/bridges';
 import type { Network } from '../../sim/rail/network';
 import { DARK_ARTS, darkArtProblem } from '../../sim/rail/darkArts';
 import { effectiveMood, moodWord } from '../../sim/rail/politics';
@@ -184,7 +186,14 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
     months: Math.max(...legs.map((l) => l!.months)),
     hilly: legs.some((l) => l!.hilly),
     bridges: [...new Set(legs.flatMap((l) => l!.bridges))],
+    crossings: legs.flatMap((l) => l!.crossings ?? []),
   } : null;
+  // The great rivers on the way, each once, for the choice of how to cross them.
+  const rivers = s ? [...new Map(s.crossings.map((x) => [x.river, { river: x.river, early: x.early }])).values()] : [];
+  const crossingQuoteFor = (river: string, t: BridgeType) => ({
+    cost: Math.round((crossingCost(river, t, game.year) * (spec.double ? 1.3 : 1) * termsFactor(spec)) / 1000) * 1000,
+    months: crossingMonths(river, t, game.year, spec.contractor),
+  });
   // Each contractor's bid for the same line, for the boxes to compare.
   const quote: ContractorQuote | undefined = s ? (id) => {
     const each = stops.slice(1).map((b, k) => survey(network, stops[k]!, b, { ...spec, contractor: id, ...(id === 'shell' ? { markup: spec.markup ?? '5' } : {}) }, game.year));
@@ -269,6 +278,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
         {from && <button className="link small" onClick={clear}>Clear</button>}
       </div>
       <ContractForm spec={spec.contractor === 'shell' && !shellActive(game) ? DEFAULT_SPEC : spec} setSpec={setSpec} year={game.year} game={game} railroad={railroad} total={s?.cost ?? 0} quote={quote} />
+      {s && <CrossingPicker rivers={rivers} year={game.year} chosen={spec.crossings ?? {}} setChosen={(crossings) => setSpec({ ...spec, crossings })} quote={crossingQuoteFor} />}
       {problem && (from && to) && <p className="small down">{problem}</p>}
       {s && legs.map((l, k) => l!.towns.stops.length > 0 && (
         <div key={k}>
@@ -279,10 +289,10 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
       {s && hasVillageStops(game.scenarioId) && legs.every((l) => l!.towns.stops.length === 0) && <p className="quiet small">No villages lie near enough to the route to stop at.</p>}
       {s && (
         <p className="small">
-          The surveyors make it <strong>{s.miles} miles</strong>{s.hilly ? ' through hill country' : ''}{s.bridges.length ? `, with a bridge over the ${s.bridges.join(' and the ')}` : ''}. {spec.contractor === 'shell' ? game.shell!.name : contractorById(spec.contractor).name} bid <strong>{formatDollars(s.cost)}</strong> and {s.months} months, at {Math.round(buildPace(spec))} miles a month{legs.length > 1 ? `, with gangs on all ${legs.length} legs at once` : ''}.
+          The surveyors make it <strong>{s.miles} miles</strong>{s.hilly ? ' through hill country' : ''}{s.bridges.length ? `, crossing the ${s.bridges.map((b) => { const x = s.crossings.find((c) => c.river === b); return x ? `${b} by ${BRIDGE_TYPES[x.type].label.toLowerCase()}` : b; }).join(' and the ')}` : ''}.{s.crossings.some((x) => x.months > Math.ceil(s.miles / buildPace(spec))) ? ' The bridge sets the pace: the contract runs as long as it takes.' : ''} {spec.contractor === 'shell' ? game.shell!.name : contractorById(spec.contractor).name} bid <strong>{formatDollars(s.cost)}</strong> and {s.months} months, at {Math.round(buildPace(spec))} miles a month{legs.length > 1 ? `, with gangs on all ${legs.length} legs at once` : ''}.
         </p>
       )}
-      <button className="secondary" disabled={!s} data-tip={s ? undefined : 'Pick the two ends of the line first'} onClick={() => { act(stops.length > 2 ? { type: 'charterRoute', railroad, stops, spec } : { type: 'charter', railroad, from, to, spec }); clear(); }}>
+      <button className="secondary" disabled={!s} data-tip={s ? undefined : 'Pick the two ends of the line first'} onClick={() => { const sent = { ...spec, crossings: Object.fromEntries((s?.crossings ?? []).map((x) => [x.river, x.type])) }; act(stops.length > 2 ? { type: 'charterRoute', railroad, stops, spec: sent } : { type: 'charter', railroad, from, to, spec: sent }); clear(); }}>
         {needed.length ? `Apply for a charter in ${needed.join(' and ')} (${formatDollars(CHARTER_COST * needed.length)})` : 'Start building'}
       </button>
       <p className="quiet small">
@@ -304,6 +314,7 @@ export function specSummary(spec: BuildSpec | undefined): string {
   if (s.double) parts.push('double track');
   parts.push(s.rail === 'steel' ? 'steel rails' : 'iron rails');
   if (stopLevel(s) === 'villages' && hasVillageStops(eraOf())) parts.push('stopping at the villages');
+  for (const [river, type] of Object.entries(s.crossings ?? {})) parts.push(`the ${river} by ${BRIDGE_TYPES[type].label.toLowerCase()}`);
   const m = payMix(s);
   if (m.cash < 1) parts.push(`paid ${[m.cash && `${pct(m.cash)} cash`, m.bonds && `${pct(m.bonds)} bonds`, m.stock && `${pct(m.stock)} stock`].filter(Boolean).join(', ')}`);
   return parts.join(', ');

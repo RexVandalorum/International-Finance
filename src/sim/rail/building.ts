@@ -1,8 +1,9 @@
 import { normalizeStops, stopsSurvey, type StopLevel, type StopsSurvey } from './towns';
 import { eraOf, isMania, onEra } from './era';
 import type { Network } from './network';
-import { bridgeFactor, bridgeOpens, RIVERS, riversCrossed } from './rivers';
+import { bridgeBarred, bridgeFactor, bridgeOpens, isMajorRiver, RIVERS, riversCrossed, type River } from './rivers';
 import type { City, Railroad } from './types';
+import { BRIDGE_TYPES, bridgeTypeOpen, chosenType, crossingCost, crossingMonths, type BridgeType, type CrossingSurvey } from './bridgeTypes';
 
 // Building new track and paying for it. A president surveys a route, buys a
 // charter from the state legislature, then lays track month by month out of
@@ -158,6 +159,8 @@ export interface BuildSpec {
   markup?: string;
   /** Cash, bonds and stock together; older saves name one way of paying in `payment`. */
   mix?: PayMix;
+  /** How each great river on the way is crossed; the engineer's choice for any not named. */
+  crossings?: Record<string, BridgeType>;
 }
 
 /** Who does a job and how they are paid: new track, a second track or steel, or a change of gauge. */
@@ -205,6 +208,10 @@ export function specProblem(spec: BuildSpec, year: number): string | null {
   if (t) return t;
   if (!(spec.quality in QUALITY)) return 'Unknown standard.';
   if (spec.rail === 'steel' && year < STEEL_YEAR) return `No American mill rolls Bessemer steel rails until ${STEEL_YEAR}.`;
+  for (const [river, type] of Object.entries(spec.crossings ?? {})) {
+    if (!(type in BRIDGE_TYPES)) return 'Unknown kind of crossing.';
+    if (!bridgeTypeOpen(type, year)) return `No one can build ${BRIDGE_TYPES[type].label.toLowerCase()} over the ${river} until about ${BRIDGE_TYPES[type].from}.`;
+  }
   return null;
 }
 
@@ -254,6 +261,8 @@ export interface Project {
   padded?: number;
   /** Work on track the line already has, rather than a new line. */
   upgrade?: Upgrade;
+  /** Months the contract runs, when a bridge takes longer than the track; the track's pace when missing. */
+  months?: number;
 }
 
 export type Upgrade = 'double' | 'steel';
@@ -281,7 +290,11 @@ export interface Survey {
   hilly: boolean;
   /** Rivers the line must bridge. */
   bridges: string[];
-  /** A river no one may bridge yet, and the year one may. */
+  /** The great rivers on the way, with how each is to be crossed and what that costs and takes. */
+  crossings?: CrossingSurvey[];
+  /** A great river the line would bridge before anyone has, and the year of the first bridge. */
+  early?: { river: string; opens: number };
+  /** A river no promoter or baron will try yet, and the year one will. */
   barred?: { river: string; opens: number };
   /** The towns it stops at, and what they add. */
   towns: StopsSurvey;
@@ -294,11 +307,21 @@ export function bridgesFor(a: City, b: City, year?: number): { name: string; cos
 }
 
 function bridgesAnyYear(a: City, b: City): { name: string; cost: number }[] {
-  const crossed = riversCrossed([a.lon, a.lat], [b.lon, b.lat]).map((r) => ({ name: r.name, cost: r.bridge }));
-  // A city on the far bank needs a bridge from anywhere east of it.
+  return riversToBridge(a, b).map((r) => ({ name: r.name, cost: r.bridge }));
+}
+
+/** Rivers that divide states run between a far-bank city and the rest of its own state. */
+const BOUNDARY_RIVERS = ['Ohio River', 'Mississippi River'];
+
+/** The rivers a line between two cities must cross. */
+export function riversToBridge(a: City, b: City): River[] {
+  const crossed = riversCrossed([a.lon, a.lat], [b.lon, b.lat]);
+  // A city on the far bank needs a bridge from anywhere east of it, except from its own state across a river that divides states.
   for (const [far, near] of [[a, b], [b, a]] as const) {
     const river = far.farBank ? RIVERS.find((r) => r.name === far.farBank) : undefined;
-    if (river && near.lon > far.lon && !crossed.some((c) => c.name === river.name)) crossed.push({ name: river.name, cost: river.bridge });
+    if (!river || near.lon <= far.lon || crossed.includes(river)) continue;
+    if (BOUNDARY_RIVERS.includes(river.name) && near.state === far.state) continue;
+    crossed.push(river);
   }
   return crossed;
 }
@@ -331,6 +354,8 @@ export function surveyRoute(network: Network, stops: string[], spec: BuildSpec =
     months: Math.max(...legs.map((l) => l.months)),
     hilly: legs.some((l) => l.hilly),
     bridges: [...new Set(legs.flatMap((l) => l.bridges))],
+    crossings: legs.flatMap((l) => l.crossings ?? []),
+    ...(legs.find((l) => l.early) ? { early: legs.find((l) => l.early)!.early } : {}),
     ...(legs.find((l) => l.barred) ? { barred: legs.find((l) => l.barred)!.barred } : {}),
   };
   return { legs, total };
@@ -349,10 +374,22 @@ export function survey(network: Network, from: string, to: string, spec: BuildSp
   const perMile = COST_PER_MILE * (network.scenario.buildCost ?? 1) * (1 + ((HILL_FACTOR - 1) * hillEnds * k.hills) / 2) * QUALITY[spec.quality].cost
     * (spec.double ? 1 + DOUBLE_EXTRA : 1) * (spec.rail === 'steel' ? 1 + steelPremium(year) : 1);
   const bridges = bridgesFor(a, b, year);
-  const bridgeCost = bridges.reduce((s, x) => s + x.cost, 0) * (spec.double ? 1.3 : 1);
+  const crossings: CrossingSurvey[] = bridges.filter((x) => isMajorRiver(x.name)).map((x) => {
+    const type = chosenType(spec.crossings, x.name, year);
+    const opens = bridgeOpens(x.name, year);
+    return { river: x.name, type, cost: crossingCost(x.name, type, year), months: crossingMonths(x.name, type, year, spec.contractor), ...(opens !== null && type !== 'ferry' ? { early: opens } : {}) };
+  });
+  const bridgeCost = bridges.reduce((s, x) => s + (crossings.find((c) => c.river === x.name)?.cost ?? x.cost), 0) * (spec.double ? 1.3 : 1);
   const cost = Math.round(((miles * perMile + bridgeCost + towns.extraCost) * termsFactor(spec)) / 1000) * 1000;
-  const shut = bridges.map((x) => ({ river: x.name, opens: bridgeOpens(x.name, year) })).find((x) => x.opens !== null);
-  return { miles, cost, months: Math.ceil(miles / buildPace(spec)), hilly, bridges: bridges.map((x) => x.name), towns, ...(shut ? { barred: { river: shut.river, opens: shut.opens! } } : {}) };
+  const early = crossings.find((x) => x.early !== undefined);
+  const shut = bridges.find((x) => bridgeBarred(x.name, year));
+  const months = Math.max(Math.ceil(miles / buildPace(spec)), ...crossings.map((x) => x.months));
+  return {
+    miles, cost, months, hilly, bridges: bridges.map((x) => x.name), towns,
+    ...(crossings.length ? { crossings } : {}),
+    ...(early ? { early: { river: early.river, opens: early.early! } } : {}),
+    ...(shut ? { barred: { river: shut.name, opens: bridgeOpens(shut.name, year)! } } : {}),
+  };
 }
 
 const samePair = (a1: string, b1: string, a2: string, b2: string) => (a1 === a2 && b1 === b2) || (a1 === b2 && b1 === a2);
@@ -363,7 +400,6 @@ export function surveyProblem(network: Network, railroad: Railroad, projects: Pr
   if (from === to) return 'Choose two different cities.';
   const s = survey(network, from, to, DEFAULT_SPEC, year);
   if (!s) return 'Unknown city.';
-  if (year !== undefined && s.barred) return `No one can bridge the ${s.barred.river} yet. The first bridge may be begun in ${s.barred.opens}, at a great price.`;
   if (s.miles > MAX_SURVEY_MILES) return `That is ${s.miles} miles; charters run to ${MAX_SURVEY_MILES} at most.`;
   if (railroad.segments.some((seg) => samePair(seg.from, seg.to, from, to))) return 'The line already runs there.';
   if (projects.some((p) => p.railroad === railroad.id && samePair(p.from, p.to, from, to))) return 'That line is already under way.';

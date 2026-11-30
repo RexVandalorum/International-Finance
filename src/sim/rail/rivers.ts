@@ -29,7 +29,7 @@ export const RIVERS: River[] = [
     bridge: 4_000_000,
     points: [[-91.0, 40.6], [-91.1, 40.0], [-90.7, 39.5], [-90.45, 39.0], [-90.15, 38.85], [-90.2, 38.63], [-90.3, 38.3], [-90.0, 37.75]],
   },
-  { name: 'Hudson River', bridge: 1_500_000, points: [[-74.01, 40.69], [-73.95, 41.1], [-73.95, 41.5], [-73.9, 42.0], [-73.78, 42.4], [-73.75, 42.65], [-73.7, 43.1]] },
+  { name: 'Hudson River', bridge: 1_500_000, points: [[-74.03, 40.69], [-73.95, 41.1], [-73.95, 41.5], [-73.9, 42.0], [-73.78, 42.4], [-73.75, 42.65], [-73.7, 43.1]] },
   { name: 'Susquehanna River', bridge: 500_000, points: [[-76.1, 39.55], [-76.5, 39.9], [-76.88, 40.27], [-76.9, 40.85], [-76.6, 41.2], [-76.4, 41.7], [-75.91, 42.08], [-75.4, 42.4]] },
   { name: 'St. Lawrence River', bridge: 3_000_000, points: [[-76.3, 44.15], [-76.0, 44.3], [-75.5, 44.7], [-74.75, 45.0], [-74.2, 45.25], [-73.55, 45.48], [-73.2, 45.8], [-72.6, 46.2]] },
   { name: 'Erie Canal', bridge: 0, points: [[-73.75, 42.65], [-74.6, 42.9], [-75.2, 43.1], [-76.15, 43.05], [-77.0, 43.08], [-77.61, 43.16], [-78.3, 43.15], [-78.88, 42.89]] },
@@ -83,32 +83,88 @@ const INDIANA_RIVERS: River[] = [
 ];
 onEra((id) => refill(RIVERS, isMania(id) ? BRITISH_RIVERS : isPacific(id) ? WESTERN_RIVERS : isIndiana(id) ? INDIANA_RIVERS : AMERICAN_RIVERS));
 
-/** A river that may not be bridged before a year, and then only at a premium that falls to nothing over some years. */
+/**
+ * A great river that tried the engineers: the year its first railroad bridge opened, and what bridging it costs around then.
+ * A road may bridge it sooner, at a price and a pace that grow the further it runs ahead of the art; after the first bridge
+ * the premium falls to nothing over some years. Rivers with a rule are the ones a road chooses how to cross, and whose
+ * bridges floods and steamboats can carry away.
+ */
 export interface BridgeRule {
   opens: number;
   /** What the first bridge costs, as a multiple of the usual. */
   premium: number;
   /** Years for the premium to fall to the usual price. */
   years: number;
+  /** Steamboats work it, and now and then run into the piers. */
+  navigable?: boolean;
+  /** No promoter or baron tries it before the first bridge opens. */
+  bar?: boolean;
 }
 
-/** The rivers on this map that wait for their first bridge. */
-export const BRIDGE_RULES: Record<string, BridgeRule> = {};
-const INDIANA_RULES: Record<string, BridgeRule> = { 'Ohio River': { opens: 1866, premium: 3, years: 10 } };
-onEra((id) => refill(BRIDGE_RULES, isIndiana(id) ? INDIANA_RULES : {}));
+/** Extra price for each year a bridge is begun ahead of the river's first, on top of the premium. */
+export const EARLY_COST = 0.06;
+/** Extra time for each year ahead. */
+export const EARLY_TIME = 0.04;
 
-/** The year a river may first be bridged, if that is still to come. */
+// The Ohio below Pittsburgh waited for the Steubenville bridge of 1865 and the Louisville bridge of 1870; the Mississippi
+// below Rock Island for Quincy in 1868 and Captain Eads at St. Louis in 1874; the Hudson for Albany in 1866.
+const AMERICAN_RULES: Record<string, BridgeRule> = {
+  'Ohio River': { opens: 1870, premium: 2, years: 8, navigable: true },
+  'Mississippi River': { opens: 1868, premium: 2, years: 10, navigable: true },
+  'Hudson River': { opens: 1866, premium: 1.5, years: 6, navigable: true },
+  'St. Lawrence River': { opens: 1859, premium: 1.5, years: 6, navigable: true },
+};
+/** The rivers on this map that wait for their first bridge: the trunk line map's until another scenario is in hand. */
+export const BRIDGE_RULES: Record<string, BridgeRule> = { ...AMERICAN_RULES };
+const INDIANA_RULES: Record<string, BridgeRule> = { 'Ohio River': { opens: 1866, premium: 3, years: 10, navigable: true, bar: true } };
+const WESTERN_RULES: Record<string, BridgeRule> = {
+  'Mississippi River': { opens: 1865, premium: 1.5, years: 6, navigable: true },
+  'Missouri River': { opens: 1869, premium: 2, years: 8, navigable: true },
+  'Columbia River': { opens: 1908, premium: 3, years: 15, navigable: true },
+  'Colorado River': { opens: 1877, premium: 1.5, years: 5 },
+  'San Francisco Bay': { opens: 1910, premium: 3, years: 20, navigable: true },
+};
+// Stephenson's Britannia tubes over the Menai in 1850, the Severn bridge of 1879,
+// the Tay in 1878 and the Forth in 1890. The Humber was never bridged by a railway.
+const BRITISH_RULES: Record<string, BridgeRule> = {
+  'Menai Strait': { opens: 1850, premium: 1.5, years: 6, navigable: true },
+  'Severn Estuary': { opens: 1879, premium: 2, years: 8, navigable: true },
+  Tay: { opens: 1878, premium: 1.5, years: 6, navigable: true },
+  'Firth of Forth': { opens: 1890, premium: 2, years: 10, navigable: true },
+  Humber: { opens: 1900, premium: 2, years: 10, navigable: true },
+};
+onEra((id) => refill(BRIDGE_RULES, isIndiana(id) ? INDIANA_RULES : isMania(id) ? BRITISH_RULES : isPacific(id) ? WESTERN_RULES : AMERICAN_RULES));
+
+/** A river whose crossing a road chooses, and which can take its bridge away. */
+export function isMajorRiver(name: string): boolean {
+  return name in BRIDGE_RULES;
+}
+
+/** The year of the river's first bridge, if that is still to come: a bridge begun now runs ahead of the art. */
 export function bridgeOpens(name: string, year: number): number | null {
   const r = BRIDGE_RULES[name];
   return r && year < r.opens ? r.opens : null;
 }
 
-/** What bridging it costs in this year: the usual price, or more while the first bridges are new. */
+/** Whether no promoter or baron will try the river yet. */
+export function bridgeBarred(name: string, year: number): boolean {
+  const r = BRIDGE_RULES[name];
+  return !!r?.bar && year < r.opens;
+}
+
+/** What bridging it costs in this year: the usual price, more while the first bridges are new, and more again ahead of them. */
 export function bridgeFactor(name: string, year: number): number {
   const r = BRIDGE_RULES[name];
-  if (!r || year < r.opens) return 1;
+  if (!r) return 1;
+  if (year < r.opens) return r.premium * (1 + EARLY_COST * (r.opens - year));
   const left = Math.max(0, 1 - (year - r.opens) / r.years);
   return 1 + (r.premium - 1) * left;
+}
+
+/** How much longer a bridge takes to build this year: longer the further ahead of the river's first. */
+export function bridgeTimeFactor(name: string, year: number): number {
+  const r = BRIDGE_RULES[name];
+  return r && year < r.opens ? 1 + EARLY_TIME * (r.opens - year) : 1;
 }
 
 const cross = (o: Pt, a: Pt, b: Pt) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
@@ -125,7 +181,7 @@ function intersects(p1: Pt, p2: Pt, q1: Pt, q2: Pt): boolean {
 /** Near enough to a river to be a town on its bank, in degrees. */
 const BANK = 0.06;
 
-function nearRiver(p: Pt, r: River): boolean {
+export function nearRiver(p: Pt, r: River): boolean {
   return r.points.some(([x, y]) => Math.hypot(x - p[0], y - p[1]) < BANK * 2);
 }
 
