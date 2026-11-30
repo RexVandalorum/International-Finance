@@ -32,7 +32,7 @@ const cities: City[] = [
   { id: 'columbus', name: 'Columbus', state: 'Ohio', lat: 39.96, lon: -83.0, population: 18_500, ships: { grain: 120, livestock: 20, passengers: 100 }, west: true },
   { id: 'cincinnati', industry: 'stockyards', name: 'Cincinnati', state: 'Ohio', lat: 39.1, lon: -84.51, population: 161_000, port: 'river', note: 'Porkopolis, the meat-packing capital of the West.', ships: { grain: 160, livestock: 140, merchandise: 160, passengers: 500 }, west: true, water: 'ohio' },
   { id: 'indianapolis', name: 'Indianapolis', state: 'Indiana', lat: 39.77, lon: -86.16, population: 18_600, ships: { grain: 170, livestock: 60, passengers: 90 }, west: true },
-  { id: 'st-louis', farBank: 'Mississippi River', name: 'St. Louis', state: 'Missouri', lat: 38.63, lon: -90.2, population: 161_000, port: 'river', note: 'The river city that hopes to beat Chicago to the western trade. No bridge crosses the Mississippi yet.', ships: { grain: 380, livestock: 110, merchandise: 60, passengers: 450 }, west: true, water: 'ohio' },
+  { id: 'st-louis', farBank: 'Mississippi River', name: 'St. Louis', state: 'Missouri', lat: 38.63, lon: -90.2, population: 161_000, port: 'river', note: 'The river city that hopes to beat Chicago to the western trade. No bridge crosses the Mississippi yet: the eastern roads end at East St. Louis, and the ferry carries everything over.', ships: { grain: 380, livestock: 110, merchandise: 60, passengers: 450 }, west: true, water: 'ohio' },
   // Small towns no trunk line reaches in 1865, for building to.
   { id: 'titusville', town: true, industry: 'oil', hilly: true, name: 'Titusville', state: 'Pennsylvania', lat: 41.63, lon: -79.67, population: 2_000, note: 'Oil Creek. Drake struck oil here in 1859, and the valley is a forest of derricks. The oil goes out by wagon and barge for want of a railroad.', ships: { merchandise: 220, passengers: 30 }, draws: { coal: 0.3 } },
   { id: 'scranton', town: true, industry: 'coal', hilly: true, name: 'Scranton', state: 'Pennsylvania', lat: 41.41, lon: -75.66, population: 9_200, note: 'Anthracite from the Lackawanna valley, and the Scrantons\' iron works.', ships: { coal: 900, passengers: 40 } },
@@ -106,6 +106,8 @@ const cities: City[] = [
   { id: 'lynchburg', town: true, hilly: true, name: 'Lynchburg', state: 'Virginia', lat: 37.41, lon: -79.14, population: 6_900, note: 'The tobacco market of the Piedmont, on the James.', ships: { merchandise: 60, passengers: 20 } },
   { id: 'charlottesville', town: true, name: 'Charlottesville', state: 'Virginia', lat: 38.03, lon: -78.48, population: 3_000, note: 'Mr. Jefferson\'s university, where the Virginia Central crosses the Orange and Alexandria.', ships: { grain: 30, passengers: 15 } },
   { id: 'staunton', town: true, hilly: true, name: 'Staunton', state: 'Virginia', lat: 38.15, lon: -79.07, population: 4_000, note: 'The Shenandoah Valley\'s wheat and cattle market.', ships: { grain: 50, livestock: 20, passengers: 10 } },
+  { id: 'jacksons-river', town: true, hilly: true, name: "Jackson's River", state: 'Virginia', lat: 37.82, lon: -79.82, population: 300, note: 'The Virginia Central\'s railhead at the foot of the Alleghanies, where Clifton Forge will grow. Beyond it the Covington and Ohio is graded part of the way to the Kanawha and then abandoned.', ships: { livestock: 10, passengers: 5 } },
+  { id: 'lewisburg', town: true, hilly: true, name: 'Lewisburg', state: 'West Virginia', lat: 37.8, lon: -80.45, population: 900, note: 'The Greenbrier County seat on the old James River and Kanawha turnpike, halfway from Staunton to the Kanawha salt works. White Sulphur Springs is nine miles east.', ships: { livestock: 15, grain: 10, passengers: 5 } },
   { id: 'fredericksburg', town: true, name: 'Fredericksburg', state: 'Virginia', lat: 38.3, lon: -77.46, population: 5_000, note: 'Shelled to ruins in the war, on the Rappahannock.', ships: { grain: 30, passengers: 15 } },
   { id: 'alexandria', name: 'Washington, D.C.', state: 'District of Columbia', lat: 38.89, lon: -77.03, population: 109_000, port: 'river', note: 'The capital, with Georgetown and Alexandria across the Potomac. It makes little but laws, and every railroad president has business there. The B&O\'s Washington branch is the only line in from the north.', ships: { merchandise: 70, passengers: 420 } },
   // West Virginia and Kentucky.
@@ -124,11 +126,12 @@ const cities: City[] = [
   { id: 'connellsville', town: true, industry: 'coal', hilly: true, name: 'Connellsville', state: 'Pennsylvania', lat: 40.02, lon: -79.59, population: 1_300, note: 'Beehive coke ovens on the Youghiogheny, burning the best coking coal in the country for the Pittsburgh furnaces.', ships: { coal: 150, passengers: 10 } },
   { id: 'martinsburg', town: true, hilly: true, name: 'Martinsburg', state: 'West Virginia', lat: 39.46, lon: -77.96, population: 3_400, note: 'The B&O\'s shops in the Shenandoah valley, burned by Jackson\'s men in the war and rebuilt.', ships: { grain: 30, passengers: 15 } },
   { id: 'ironton', town: true, industry: 'iron', hilly: true, name: 'Ironton', state: 'Ohio', lat: 38.54, lon: -82.68, population: 3_700, port: 'river', note: 'The Hanging Rock iron furnaces, smelting charcoal iron in the hills along the Ohio.', ships: { merchandise: 60, passengers: 10 }, draws: { coal: 0.4 }, water: 'ohio' },
-  { id: 'new-albany', town: true, name: 'New Albany', state: 'Indiana', lat: 38.29, lon: -85.82, population: 12_600, port: 'river', note: 'Steamboat yards across the Ohio from Louisville, and the south end of the New Albany and Salem, the line up the state to Michigan City.', ships: { merchandise: 50, grain: 40, passengers: 30 }, west: true, water: 'ohio' },
+  { id: 'jeffersonville', town: true, name: 'Jeffersonville', state: 'Indiana', lat: 38.28, lon: -85.74, population: 4_000, port: 'river', note: 'The ferry landing opposite Louisville, and the end of the Jeffersonville Railroad. No bridge crosses the Ohio at the Falls: freight for Louisville goes over by ferry until somebody builds one.', ships: { merchandise: 40, grain: 30, passengers: 25 }, west: true, water: 'ohio' },
   { id: 'madison-in', town: true, hilly: true, name: 'Madison', state: 'Indiana', lat: 38.74, lon: -85.38, population: 8_100, port: 'river', note: 'Pork packers on the Ohio. The Madison and Indianapolis climbs out of town up the steepest incline on any railroad in the country.', ships: { livestock: 40, grain: 30, passengers: 15 }, west: true, water: 'ohio' },
   { id: 'logansport', town: true, name: 'Logansport', state: 'Indiana', lat: 40.75, lon: -86.36, population: 4_300, note: 'Where the Eel River meets the Wabash and the canal, and the Toledo, Wabash and Western crosses the roads to Chicago.', ships: { grain: 70, livestock: 20, passengers: 15 }, west: true },
-  { id: 'michigan-city', town: true, name: 'Michigan City', state: 'Indiana', lat: 41.71, lon: -86.9, population: 3_300, port: 'lake', note: 'Indiana\'s one harbor on the lake, where the Michigan Central meets the New Albany and Salem. The dunes blow sand into the streets.', ships: { grain: 40, passengers: 15 }, west: true, water: 'lakes' },
+  { id: 'michigan-city', town: true, name: 'Michigan City', state: 'Indiana', lat: 41.71, lon: -86.9, population: 3_300, port: 'lake', note: 'Indiana\'s one harbor on the lake, where the Michigan Central meets the road up from New Albany. The dunes blow sand into the streets.', ships: { grain: 40, passengers: 15 }, west: true, water: 'lakes' },
   { id: 'alton', town: true, name: 'Alton', state: 'Illinois', lat: 38.89, lon: -90.18, population: 6_300, port: 'river', note: 'The river town above St. Louis where the Chicago and Alton meets the steamboats. Lovejoy was killed here defending his press.', ships: { grain: 60, passengers: 20 }, west: true, water: 'ohio' },
+  { id: 'east-st-louis', town: true, name: 'East St. Louis', state: 'Illinois', lat: 38.62, lon: -90.15, population: 2_000, port: 'river', note: 'Illinoistown, on the bottoms across from St. Louis, where the eastern roads end. The Wiggins Ferry Company has the monopoly of carrying their cars and passengers over the river, and means to keep it.', ships: { merchandise: 40, livestock: 20, passengers: 20 }, west: true, water: 'ohio' },
   { id: 'rockford', town: true, name: 'Rockford', state: 'Illinois', lat: 42.27, lon: -89.09, population: 7_000, note: 'Reapers and flour mills on the Rock River, on the Galena road west from Chicago.', ships: { grain: 80, merchandise: 20, passengers: 20 }, west: true },
   { id: 'aurora-il', town: true, name: 'Aurora', state: 'Illinois', lat: 41.76, lon: -88.32, population: 6_000, note: 'The Burlington\'s shops on the Fox River.', ships: { grain: 50, passengers: 15 }, west: true },
   { id: 'rock-island', town: true, name: 'Rock Island', state: 'Illinois', lat: 41.51, lon: -90.58, population: 5_100, port: 'river', note: 'The Rock Island road crossed the Mississippi here in 1856 by the first bridge over the river, and the steamboat men went to law to have it torn down.', ships: { grain: 70, passengers: 15 }, west: true, water: 'ohio' },
@@ -325,20 +328,20 @@ const lines1865: Railroad[] = [
   {
     id: 'terre-haute-alton', name: 'Terre Haute, Alton and St. Louis Railroad', short: 'Terre Haute & St. Louis', gauge: 'standard', chartered: 1854,
     control: 'A board of eastern bondholders', stock: 4.0 * M, bonds: 6.0 * M, insiders: 0.08,
-    segments: [{ from: 'indianapolis', to: 'st-louis', miles: 262, via: [[-86.86, 39.64], [-87.7, 39.61], [-88.37, 39.48], [-89.08, 39.39], [-90.18, 38.89]] }],
+    segments: [{ from: 'indianapolis', to: 'east-st-louis', miles: 262, via: [[-86.86, 39.64], [-87.7, 39.61], [-88.37, 39.48], [-89.08, 39.39], [-90.18, 38.89]] }],
     blurb: 'With the Terre Haute and Richmond, the through route from Indianapolis to the Mississippi.',
   },
   {
     id: 'ohio-mississippi', name: 'Ohio and Mississippi Railroad', short: 'Ohio & Mississippi', gauge: 'broad', chartered: 1848,
     control: 'Bondholders in New York and London, after years in receivership', stock: 20.0 * M, bonds: 12.0 * M, insiders: 0.06, condition: 0.5,
-    segments: [{ from: 'cincinnati', to: 'st-louis', miles: 340, via: [[-84.85, 39.09], [-85.62, 39.0], [-85.89, 38.96], [-86.47, 38.73], [-88.08, 38.73], [-88.95, 38.63], [-89.92, 38.6]] }],
-    blurb: 'Built on the six-foot gauge to match the Erie. A direct line to St. Louis that has never paid its way.',
+    segments: [{ from: 'cincinnati', to: 'east-st-louis', miles: 340, via: [[-84.85, 39.09], [-85.62, 39.0], [-85.89, 38.96], [-86.47, 38.73], [-88.08, 38.73], [-88.95, 38.63], [-89.92, 38.6]] }],
+    blurb: 'Built on the six-foot gauge to match the Erie. A direct line to the river opposite St. Louis that has never paid its way.',
   },
   {
     id: 'chicago-alton', name: 'Chicago and Alton Railroad', short: 'Chicago & Alton', gauge: 'standard', chartered: 1847,
     control: 'Timothy Blackstone and a Chicago board', stock: 6.0 * M, bonds: 6.0 * M, insiders: 0.15,
-    segments: [{ from: 'chicago', to: 'st-louis', miles: 280, via: [[-88.63, 40.88], [-89.36, 40.15], [-89.88, 39.28], [-90.18, 38.89]] }],
-    blurb: 'The straight line across the Illinois prairie between Chicago and St. Louis.',
+    segments: [{ from: 'chicago', to: 'alton', miles: 261, via: [[-88.63, 40.88], [-89.36, 40.15], [-89.88, 39.28]] }],
+    blurb: 'The straight line across the Illinois prairie from Chicago to Alton, where its St. Louis trains run on over the Terre Haute road.',
   },
   // New England. Boston money built these roads; most of them pay steady dividends and want no part of a war.
   {
@@ -434,6 +437,7 @@ const lines1865: Railroad[] = [
     segments: [
       { from: 'richmond-va', to: 'charlottesville', miles: 97, via: [[-77.8, 37.75], [-78.19, 38.14]] },
       { from: 'charlottesville', to: 'staunton', miles: 39 },
+      { from: 'staunton', to: 'jacksons-river', miles: 56, via: [[-79.35, 38.02], [-79.62, 37.96]] },
     ],
     blurb: 'Lee\'s supply line, fought over for four years. Its directors dream of the Ohio River.',
   },
@@ -465,8 +469,8 @@ const lines1865: Railroad[] = [
   {
     id: 'jeffersonville', name: 'Jeffersonville Railroad', short: 'Jeffersonville', gauge: 'standard', chartered: 1848,
     control: 'Indiana directors', stock: 2.0 * M, bonds: 1.0 * M, insiders: 0.1, condition: 0.6,
-    segments: [{ from: 'indianapolis', to: 'louisville', miles: 110, via: [[-85.9, 39.2], [-85.89, 38.96], [-85.74, 38.3]] }],
-    blurb: 'From Indianapolis to the Ohio opposite Louisville. Freight crosses by ferry; there is no bridge at the Falls.',
+    segments: [{ from: 'indianapolis', to: 'jeffersonville', miles: 108, via: [[-85.9, 39.2], [-85.89, 38.96]] }],
+    blurb: 'From Indianapolis to Jeffersonville, on the Ohio opposite Louisville. Freight crosses by ferry: Congress has only just licensed a bridge at the Falls, and nobody has begun it.',
   },
   {
     id: 'louisville-lexington', name: 'Louisville and Lexington Railroad', short: 'Louisville & Lexington', gauge: 'standard', chartered: 1847,
@@ -527,9 +531,9 @@ const BENT_THROUGH: Record<string, string[]> = {
   'toledo-chicago': ['south-bend'],
   'pittsburgh-fort-wayne': ['mansfield', 'lima'],
   'columbus-indianapolis': ['richmond-in'],
-  'indianapolis-st-louis': ['terre-haute'],
-  'cincinnati-st-louis': ['vincennes'],
-  'chicago-st-louis': ['joliet', 'bloomington', 'springfield'],
+  'indianapolis-east-st-louis': ['terre-haute'],
+  'cincinnati-east-st-louis': ['vincennes'],
+  'chicago-alton': ['joliet', 'bloomington', 'springfield'],
   'wheeling-columbus': ['zanesville'],
 };
 

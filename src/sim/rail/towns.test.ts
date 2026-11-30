@@ -46,10 +46,10 @@ describe('cities and towns of the trunk line wars', () => {
     expect(TOWNS).toHaveLength(0);
     expect(townsOnRoute(network, 'albany', 'syracuse', 'villages')).toEqual([]);
     expect(survey(network, 'albany', 'syracuse', { ...DEFAULT_SPEC, stops: 'villages' })!.towns.stops).toEqual([]);
-    for (const id of ['troy', 'pottsville', 'martinsburg', 'new-albany', 'logansport', 'rockford', 'alton', 'ottawa', 'guelph']) expect(network.cities.get(id), id).toBeDefined();
+    for (const id of ['troy', 'pottsville', 'martinsburg', 'jeffersonville', 'logansport', 'rockford', 'alton', 'ottawa', 'guelph']) expect(network.cities.get(id), id).toBeDefined();
     // A village that became a station leaves the map's village list.
     for (const name of ['Troy', 'Pottsville', 'Logansport', 'Rockford', 'Guelph']) expect(VILLAGES.some((v) => v.name === name), name).toBe(false);
-    expect(trunkLines1865.cities.length).toBe(121);
+    expect(trunkLines1865.cities.length).toBe(124);
   });
 });
 

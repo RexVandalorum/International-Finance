@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SPEC, survey } from './building';
 import { newRailGame, railStep, worldOf, type RailGameState } from './railGame';
-import { auditChance, clawbackFor, CONGRESS_COST, exposeChance, heatOf, INQUIRY_MONTHS, SHELL_COST } from './shell';
+import { auditChance, clawbackFor, CONGRESS_COST, exposeChance, heatOf, INQUIRY_MONTHS, quietFactor, SHELL_COST } from './shell';
 
 const SCENARIO = 'trunk-lines-1865';
 
@@ -73,7 +73,9 @@ describe('your own construction company', () => {
     if (g.shell!.exposed) return;
     const bought = railStep(g, { type: 'shellCongress' });
     expect(bought.cash).toBe(g.cash - CONGRESS_COST);
-    expect(exposeChance(bought)).toBeCloseTo(exposeChance(g) / 2, 6);
+    // Congressmen on the books cut the talk by two fifths (quietFactor 0.6 with no shares placed).
+    expect(quietFactor(bought.shell!)).toBeCloseTo(0.6, 6);
+    expect(exposeChance(bought)).toBeCloseTo(exposeChance(g) * 0.6, 6);
   });
 
   it('breaks as a scandal, and the committee claws the money back', () => {
