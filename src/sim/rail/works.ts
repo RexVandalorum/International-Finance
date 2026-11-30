@@ -2,12 +2,12 @@ import { PLAYER } from './control';
 import { isMania, onEra } from './era';
 import { difficultyOf } from './difficulty';
 import { placeKind } from './towns';
-import { CONTRACTOR_CREDIT, SHELL_MARKUPS } from './building';
+import { contractorById, CONTRACTOR_CREDIT, termsFactor, type ContractTerms, type PayMix } from './building';
 import { takeMarginOn } from './shell';
 import { citiesServed } from './network';
 import { TRACK_WEAR, type RevenueSource } from './operations';
 import type { Rng } from '../rng';
-import { receivershipLimit, worldOf, type RailGameState, type RailNews } from './railGame';
+import { cashDue, payContract, receivershipLimit, worldOf, type RailGameState, type RailNews } from './railGame';
 import type { Network } from './network';
 import type { City, Industry, Railroad } from './types';
 import { cur } from './money';
@@ -98,6 +98,10 @@ export interface WorkOrder extends Facility {
   stalled?: boolean;
   /** Your own construction company holds the contract, at this markup. */
   markup?: string;
+  /** Who holds the contract, when not local men or your company. */
+  contractor?: string;
+  /** How it is paid; cash when missing. */
+  mix?: PayMix;
   /** Who ordered it, when not you. */
   owner?: string;
   /** Let by your officer on his own budget. */
@@ -198,12 +202,33 @@ export function workProblem(state: RailGameState, railroad: string, city: string
   return null;
 }
 
-/** Order a work. Mutates the state; the caller checks workProblem first. */
-export function orderWork(state: RailGameState, railroad: string, city: string, kind: WorkKind, news: RailNews[], markup?: string): void {
-  const cost = Math.round(workCost(state, railroad, city, kind) * (markup ? SHELL_MARKUPS[markup]! : 1));
-  (state.works ??= []).push({ id: `w${state.nextId++}`, railroad, city, kind, cost, spent: 0, ...(markup ? { markup } : {}) });
+/** The terms a work is built on, reading what was saved. */
+export function workTerms(w: WorkOrder): ContractTerms {
+  return { contractor: w.contractor ?? (w.markup ? 'shell' : 'local'), ...(w.markup ? { markup: w.markup } : {}), ...(w.mix ? { mix: w.mix } : {}) };
+}
+
+/** Months a work takes with this contractor: a fast gang finishes sooner. */
+export function workMonths(kind: WorkKind, contractor?: string): number {
+  const m = WORKS[kind].months;
+  return contractor ? Math.max(2, Math.round(m / contractorById(contractor).pace)) : m;
+}
+
+/** What a work costs on these terms: the contractor's prices, your company's markup and the premium for paper. */
+export function workQuote(state: RailGameState, railroad: string, city: string, kind: WorkKind, terms?: ContractTerms): number {
+  return Math.round((workCost(state, railroad, city, kind) * termsFactor(terms)) / 1000) * 1000;
+}
+
+/** Order a work. Mutates the state; the caller checks workProblem first. Older callers pass only your company's markup. */
+export function orderWork(state: RailGameState, railroad: string, city: string, kind: WorkKind, news: RailNews[], terms?: ContractTerms | string): void {
+  const t: ContractTerms | undefined = typeof terms === 'object' ? terms : terms ? { contractor: 'shell', markup: terms } : undefined;
+  const cost = t ? workQuote(state, railroad, city, kind, t) : workCost(state, railroad, city, kind);
+  (state.works ??= []).push({
+    id: `w${state.nextId++}`, railroad, city, kind, cost, spent: 0,
+    ...(t?.contractor === 'shell' ? { markup: t.markup } : t && t.contractor !== 'local' ? { contractor: t.contractor } : {}),
+    ...(t?.mix ? { mix: t.mix } : {}),
+  });
   const { network } = worldOf(state);
-  news.push({ kind: 'building', text: `The ${network.railroads.get(railroad)!.short} lets contracts for ${WORKS[kind].label.toLowerCase()} at ${network.cities.get(city)!.name}: ${cur()}${cost.toLocaleString('en-US')}, ${WORKS[kind].months} months.` });
+  news.push({ kind: 'building', text: `The ${network.railroads.get(railroad)!.short} lets contracts for ${WORKS[kind].label.toLowerCase()} at ${network.cities.get(city)!.name}: ${cur()}${cost.toLocaleString('en-US')}, ${workMonths(kind, t?.contractor)} months.` });
 }
 
 /** A month of work on the works. Mutates the state. */
@@ -220,8 +245,11 @@ export function worksMonth(state: RailGameState, news: RailNews[]): void {
       news.push({ kind: 'building', text: `Work stops on the ${rr.short}'s ${label} at ${where}. The new management has no use for it.` });
       continue;
     }
-    const spend = Math.min(w.cost - w.spent, Math.ceil(w.cost / WORKS[w.kind].months));
-    if (spend - c.treasury > receivershipLimit(c) * CONTRACTOR_CREDIT) {
+    const terms = workTerms(w);
+    const paper = !w.owner && (w.mix || (w.contractor && w.contractor !== 'local'));
+    const spend = Math.min(w.cost - w.spent, Math.ceil(w.cost / workMonths(w.kind, w.contractor)));
+    const cash = paper ? cashDue(terms, spend, state, w.railroad) : spend;
+    if (cash > 0 && cash - c.treasury > receivershipLimit(c) * CONTRACTOR_CREDIT) {
       if (!w.stalled) news.push({ kind: 'building', text: `Work stops on the ${rr.short}'s ${label} at ${where}. The builders want paying.` });
       w.stalled = true;
       keep.push(w);
@@ -229,9 +257,12 @@ export function worksMonth(state: RailGameState, news: RailNews[]): void {
     }
     w.stalled = false;
     w.spent += spend;
-    c.treasury -= spend;
+    if (paper) payContract(state, w.railroad, terms, spend);
+    else {
+      c.treasury -= spend;
+      if (w.markup) takeMarginOn(state, w.railroad, w.markup, spend);
+    }
     c.invested += spend;
-    if (w.markup) takeMarginOn(state, w.railroad, w.markup, spend);
     if (w.spent >= w.cost) {
       (state.facilities ??= []).push({ railroad: w.railroad, city: w.city, kind: w.kind });
       news.push({ kind: 'building', text: `The ${rr.short} opens its ${label} at ${where}.` });
