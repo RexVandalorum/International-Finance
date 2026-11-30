@@ -1,4 +1,3 @@
-import { FoldHead, useFold } from './Controls';
 import { useState } from 'react';
 import { isMania } from '../../sim/rail/era';
 import { CONTRACTOR_BOND_RATE } from '../../sim/rail/building';
@@ -14,54 +13,65 @@ import { Help } from './Icons';
 
 const skillWord = (s: number) => (s >= 0.8 ? 'first rate' : s >= 0.6 ? 'able' : s >= 0.45 ? 'middling' : 'green');
 
-/** Your own construction company, after Crédit Mobilier: its owners, its officers and the paper it holds. */
-export function ShellPanel({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
+/** Your own construction company, after Crédit Mobilier: how it stands, its owners, its officers and the paper it holds. */
+export function ShellDesk({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
+  const s = game.shell;
+  if (!s) return null;
+  if (s.exposed) {
+    return (
+      <div className="company-desk">
+        <p className="small">
+          {s.name} is finished. {s.inquiry ? `The committee reports in ${s.inquiry} month${s.inquiry === 1 ? '' : 's'}, and will want about ${formatDollars(s.profits * clawbackShare(s))} back.` : `It paid you ${formatDollars(s.paid ?? s.profits)} before the papers got it.`}
+        </p>
+        <p className="quiet small">Found another with the button above, behind a straw man.</p>
+      </div>
+    );
+  }
+  return (
+    <div className="company-desk">
+      <p className="small">
+        Organized {s.founded}. It has paid you <strong>{formatDollars(s.paid ?? s.profits)}</strong>
+        {(s.paidOut ?? 0) > 0 ? <>, and the members who hold its shares {formatDollars(s.paidOut!)}</> : null}. It pays out everything it earns.
+      </p>
+      <p className={`small ${s.exposure >= 4 ? 'down' : 'quiet'}`}>{exposureWord(s.exposure)} <span className="quiet">About a {formatPct(exposeChance(game), 1)} chance a month the story breaks.</span></p>
+      <Ownership game={game} s={s} act={act} />
+      <Officers game={game} s={s} act={act} />
+      <Holdings game={game} s={s} act={act} />
+    </div>
+  );
+}
+
+/** The kinds of company you can found from the construction drawer. Only the construction company for now. */
+export function FoundCompany({ game, act, onFounded }: { game: RailGameState; act: (a: RailAction) => void; onFounded: () => void }) {
   const [name, setName] = useState('');
   const s = game.shell;
   const problem = shellProblem(game, name);
-  const [shut, setShut] = useFold('shell', !(s && !s.exposed));
-  if (game.finished && !s) return null;
+  const owned = !!s && !s.exposed;
   return (
-    <section className="panel shell" aria-labelledby="shell-title">
-      <FoldHead id="shell-title" shut={shut} setShut={setShut} title={s && !s.exposed ? s.name : 'A Construction Company'} help={<Help topic="shell" />} sum={s && !s.exposed ? `Has paid you ${formatDollars(s.paid ?? s.profits)}` : 'Not organized'} />
-      {shut ? null : s && !s.exposed ? (
-        <>
-          <p className="small">
-            Organized {s.founded}. It has paid you <strong>{formatDollars(s.paid ?? s.profits)}</strong>
-            {(s.paidOut ?? 0) > 0 ? <>, and the members who hold its shares {formatDollars(s.paidOut!)}</> : null}. It pays out everything it earns.
-          </p>
-          <p className={`small ${s.exposure >= 4 ? 'down' : 'quiet'}`}>{exposureWord(s.exposure)} <span className="quiet">About a {formatPct(exposeChance(game), 1)} chance a month the story breaks.</span></p>
-          <Ownership game={game} s={s} act={act} />
-          <Officers game={game} s={s} act={act} />
-          <Holdings game={game} s={s} act={act} />
-        </>
+    <div className="company-desk found-company">
+      <h3>A Construction Company<Help topic="shell" /></h3>
+      {owned ? (
+        <p className="quiet small">You already own one, {s!.name}. A road needs only one company to let its contracts to.</p>
       ) : (
         <>
-          {s?.exposed ? (
-            <p className="small">
-              {s.name} is finished. {s.inquiry ? `The committee reports in ${s.inquiry} month${s.inquiry === 1 ? '' : 's'}, and will want about ${formatDollars(s.profits * clawbackShare(s))} back.` : `It paid you ${formatDollars(s.paid ?? s.profits)} before the papers got it.`}
-            </p>
-          ) : (
-            <p className="quiet small">
-              Organize a construction company that you own outright. The railroads you run award it their contracts at a markup, and the margin comes to you instead of their shareholders. It needs officers like any company, and its shares can be placed with {isMania(game.scenarioId) ? 'members of both Houses' : 'members of Congress and the legislatures'}, who will keep the story quiet. If a newspaper gets the books, the shares fall, {isMania(game.scenarioId) ? 'a committee of the Commons' : 'Congress'} investigates and you pay back half or more, depending on how greedy you were.
-            </p>
-          )}
+          <p className="quiet small">
+            A company you own outright. The railroads you run award it their contracts at a markup, and the margin comes to you instead of their shareholders. Its shares can be placed with {isMania(game.scenarioId) ? 'members of both Houses' : 'members of Congress and the legislatures'} to keep the story quiet. If a newspaper gets the books, {isMania(game.scenarioId) ? 'a committee of the Commons' : 'Congress'} investigates and you pay back half or more.
+          </p>
           {strikesOf(game) > 0 && (
             <p className="small down">
-              You can organize another behind a straw man, but the papers know your methods now. A new company would draw talk {Math.round(REPEAT_SEVERITY * strikesOf(game) * 100)}% faster, and if it is found out the scandal, the suits and the committee's fines will all be heavier.
+              The papers know your methods now: a new company would draw talk {Math.round(REPEAT_SEVERITY * strikesOf(game) * 100)}% faster, and a second scandal would cost more.
             </p>
           )}
-          <label className="desk-row">
-            <span>Name</span>
-            <input value={name} maxLength={48} placeholder="Crédit Mobilier of America" onChange={(e) => setName(e.target.value)} />
-          </label>
-          <button className="secondary" disabled={!!problem} data-tip={problem ?? undefined} onClick={() => { act({ type: 'organizeShell', name }); setName(''); }}>
-            Organize it ({formatDollars(shellCost(game))})
-          </button>
+          <div className="found-row">
+            <input aria-label="Name of the company" value={name} maxLength={48} placeholder="Crédit Mobilier of America" onChange={(e) => setName(e.target.value)} />
+            <button className="secondary" disabled={!!problem} data-tip={problem ?? undefined} onClick={() => { act({ type: 'organizeShell', name }); setName(''); onFounded(); }}>
+              Organize it, {formatDollars(shellCost(game))}
+            </button>
+          </div>
           {problem && name && <p className="small down">{problem}</p>}
         </>
       )}
-    </section>
+    </div>
   );
 }
 
@@ -79,16 +89,12 @@ function Ownership({ game, s, act }: { game: RailGameState; s: Shell; act: (a: R
         {where.length > 0 ? <> Placed with members: {where.map(([b, f]) => `${b === CONGRESS ? 'Congress' : b} ${formatPct(f, 1)}`).join(', ')}.</> : ' None is placed yet.'}
         {s.congress && !s.placed?.[CONGRESS] ? ' Some were placed in Congress before you kept count.' : ''}
       </p>
-      <label className="desk-row">
+      <label className="desk-row" data-tip="Its president places shares in Congress, a little each month, and your lobbyist in the state houses he works. Members who hold them are your friends where they sit, and keep the story down: Congress most of all. They also take their share of everything it pays out. If the story breaks, their names make it far worse.">
         <span>Place up to</span>
         <select value={s.allot ?? 0} onChange={(e) => act({ type: 'shellAllot', share: Number(e.target.value) })}>
           {ALLOTS.map((a) => <option key={a} value={a}>{a === 0 ? 'None: keep it all' : `${formatPct(a, 0)} of the company`}</option>)}
         </select>
       </label>
-      <p className="quiet small">
-        Its president places shares in Congress, a little each month, and your lobbyist in the state houses he works. Members who hold them are your friends where they sit, and keep the story down: Congress most of all.
-        They also take their share of everything it pays out. If the story breaks, their names make it far worse.
-      </p>
       {placing && (
         <p className="small">
           {s.officers?.president ? `${s.officers.president.name} is placing shares in Congress.` : <span className="down">With no president, none go to Congress.</span>}{' '}
@@ -120,14 +126,14 @@ function OfficerRow({ game, s, role, act }: { game: RailGameState; s: Shell; rol
   return (
     <li>
       <div className="officer-head">
-        <strong>{ROLE_LABEL[role]}</strong>
+        <strong data-tip={ROLE_DUTY[role]}>{ROLE_LABEL[role]}</strong>
         {o ? <span className="small">{o.name}, {skillWord(o.skill)}, {formatDollars(o.salary)} a month</span> : <span className="small down">Vacant</span>}
         <span className="officer-acts">
           <button className="link small" onClick={() => setOpen(!open)}>{open ? 'Close' : o ? 'Replace' : 'Hire'}</button>
           {o && <button className="link small" onClick={() => act({ type: 'shellFire', role })}>Dismiss</button>}
         </span>
       </div>
-      <p className="quiet small">{ROLE_DUTY[role]}</p>
+      {open && <p className="quiet small">{ROLE_DUTY[role]}</p>}
       {open && (
         <ul className="plain shell-pool">
           {pool.map((c, k) => (

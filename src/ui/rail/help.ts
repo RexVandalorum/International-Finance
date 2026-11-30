@@ -44,7 +44,7 @@ export const HELP = {
   },
   construction: {
     title: 'Construction',
-    game: 'All the work under way on your roads and your rivals: new lines, second tracks, steel and works. Each project is paid from the treasury month by month until it opens.',
+    game: 'Each company you control has a card at the top: pick a railroad to build for it, or your construction company to run it. Found a new company from the last card. Below come all the work under way on your roads and your rivals\' roads: new lines, second tracks, steel and works. Each project is paid from the treasury month by month until it opens.',
   },
   improve: {
     title: 'Improving the line',
