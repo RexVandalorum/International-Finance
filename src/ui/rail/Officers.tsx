@@ -217,7 +217,8 @@ function SuperintendentChoices({ network, game, railroad, act }: { network: Netw
   const morale = c.morale ?? MORALE_START;
   return (
     <>
-      <p className="small">The men: <strong className={morale < 0.45 ? 'down' : ''}>{moraleWord(morale)}</strong>{(c.strike ?? 0) > 0 && <strong className="down"> and on strike</strong>}. <span className="quiet">The wage scale and working conditions he sets are under Labor Relations.</span></p>
+      <p className="small">The men: <strong className={morale < 0.45 ? 'down' : ''}>{moraleWord(morale)}</strong>{(c.strike ?? 0) > 0 && <strong className="down"> and on strike</strong>}. <span className="quiet">The rest of the men's terms are under Labor Relations.</span></p>
+      <ScaleChoices game={game} railroad={railroad} act={act} />
       <Choice label="Rolling stock" tip="Short of cars, shippers go elsewhere; plenty costs more to keep. An able superintendent has the cars where the traffic will be, grain cars in the harvest above all; a poor one misses it." game={game} railroad={railroad} lever="stock" act={act}>
         <select value={c.stock ?? 'normal'} onChange={(e) => act({ type: 'setStock', railroad, stock: e.target.value as RollingStock })}>
           {(Object.keys(STOCK) as RollingStock[]).map((k) => <option key={k} value={k}>{STOCK[k].label}</option>)}
@@ -233,14 +234,33 @@ function SuperintendentChoices({ network, game, railroad, act }: { network: Netw
   );
 }
 
+/** The general wage scale and working conditions: the superintendent's levers, shown under him and on the Labor tab. */
+function ScaleChoices({ game, railroad, act }: { game: RailGameState; railroad: string; act: Act }) {
+  const c = game.companies[railroad]!;
+  const wage = c.wageLevel ?? (c.wages === 'cut' ? -0.2 : 0);
+  return (
+    <>
+      <Choice label="Wages" tip="Against the going rate. Wages are two fifths of running costs. A cut saves money at once and the men feel it at once." game={game} railroad={railroad} lever="wages" act={act}>
+        <select value={nearest(LEVER_VALUES.wages!, wage)} onChange={(e) => set(act, railroad, 'wages')(Number(e.target.value))}>
+          {LEVER_VALUES.wages!.map((w) => <option key={w} value={w}>{signedPct(w)}</option>)}
+        </select>
+      </Choice>
+      <Choice label="Working conditions" tip="Hours, rest, housing and how the foremen treat the men. Harsh conditions are cheap but the men grow bitter: strikes, sabotage, and in the end no one will hire on. The best are costly but the road runs smoothly. The men's temper sinks quickly when conditions worsen and mends slowly." game={game} railroad={railroad} lever="conditions" act={act}>
+        <select value={c.conditions ?? 0} onChange={(e) => set(act, railroad, 'conditions')(Number(e.target.value))}>
+          {LEVER_VALUES.conditions!.map((k) => <option key={k} value={k}>{CONDITIONS_LABEL[k]}</option>)}
+        </select>
+      </Choice>
+    </>
+  );
+}
+
 /**
  * The men's temper, the general wage scale and conditions, and a strike if
  * there is one. The scale and conditions are the superintendent's levers, so
- * they still say who sets them; they live on the Labor Relations tab.
+ * they still say who sets them; they show both under him and on the Labor tab.
  */
 export function MenAndScale({ game, railroad, act }: { game: RailGameState; railroad: string; act: Act }) {
   const c = game.companies[railroad]!;
-  const wage = c.wageLevel ?? (c.wages === 'cut' ? -0.2 : 0);
   const morale = c.morale ?? MORALE_START;
   const sup = c.execs?.superintendent;
   return (
@@ -256,16 +276,7 @@ export function MenAndScale({ game, railroad, act }: { game: RailGameState; rail
         </div>
       )}
       <h4>The general scale{sup ? <span className="quiet small"> · the superintendent's</span> : null}</h4>
-      <Choice label="Wages" tip="Against the going rate. Wages are two fifths of running costs. A cut saves money at once and the men feel it at once." game={game} railroad={railroad} lever="wages" act={act}>
-        <select value={nearest(LEVER_VALUES.wages!, wage)} onChange={(e) => set(act, railroad, 'wages')(Number(e.target.value))}>
-          {LEVER_VALUES.wages!.map((w) => <option key={w} value={w}>{signedPct(w)}</option>)}
-        </select>
-      </Choice>
-      <Choice label="Working conditions" tip="Hours, rest, housing and how the foremen treat the men. Harsh conditions are cheap but the men grow bitter: strikes, sabotage, and in the end no one will hire on. The best are costly but the road runs smoothly. The men's temper sinks quickly when conditions worsen and mends slowly." game={game} railroad={railroad} lever="conditions" act={act}>
-        <select value={c.conditions ?? 0} onChange={(e) => set(act, railroad, 'conditions')(Number(e.target.value))}>
-          {LEVER_VALUES.conditions!.map((k) => <option key={k} value={k}>{CONDITIONS_LABEL[k]}</option>)}
-        </select>
-      </Choice>
+      <ScaleChoices game={game} railroad={railroad} act={act} />
     </div>
   );
 }
