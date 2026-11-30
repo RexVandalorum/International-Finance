@@ -9,6 +9,7 @@ import { HELP, type HelpEntry, type HelpTopic } from './help';
 
 /** Each icon is drawn on a 16 by 16 grid in the current text color. */
 const PATHS: Record<string, ReactNode> = {
+  labor: <><circle cx="5.5" cy="4.6" r="2" /><path d="M1.8 13.5c0-2.6 1.6-4.4 3.7-4.4s3.7 1.8 3.7 4.4" /><circle cx="11.2" cy="5.6" r="1.7" /><path d="M10.4 9.4c.3-.1.5-.1.8-.1 1.8 0 3.1 1.6 3.1 4.2" /></>,
   buy: <><circle cx="8" cy="8" r="6.2" /><path d="M8 4.8v6.4M4.8 8h6.4" /></>,
   sell: <><circle cx="8" cy="8" r="6.2" /><path d="M4.8 8h6.4" /></>,
   sellAll: <><circle cx="8" cy="8" r="6.2" /><path d="M4.8 6.5h6.4M4.8 9.5h6.4" /></>,
