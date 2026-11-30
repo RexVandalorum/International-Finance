@@ -986,7 +986,7 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 .title-head { text-align: center; }
 .title-head h1 { margin: 2px 0 0; font-family: var(--font-display); font-size: clamp(2rem, 6vw, 3.4rem); letter-spacing: 0.02em; line-height: 1.05; }
 .title-head .kicker { margin: 0; text-transform: uppercase; letter-spacing: 0.18em; font-size: 0.72rem; color: var(--ink-soft); }
-.title-art { display: block; width: 100%; height: auto; }
+.title-art { display: block; width: 100%; height: auto; border: 1px solid var(--rule); box-shadow: 0 1px 3px rgb(var(--shade) / 0.25); }
 .title-menu { display: grid; gap: 8px; width: min(360px, 100%); justify-self: center; }
 .title-menu button { padding: 10px 14px; font-size: 1.02rem; letter-spacing: 0.04em; display: flex; justify-content: center; align-items: baseline; gap: 10px; }
 .title-card > .link { justify-self: center; }
@@ -1067,7 +1067,13 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 
 /* Batch 21: officers, each with his choices */
 .officers details.officer { border-bottom: 1px solid var(--rule); padding: 6px 0; }
-.officers details.officer > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; list-style-position: inside; }
+.officers details.officer > summary { position: relative; cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding-left: 16px; list-style: none; }
+.officers details.officer > summary::-webkit-details-marker { display: none; }
+/* An arrow says each post opens on its choices, and turns down when it is open. */
+.officers details.officer > summary::before { content: '▸'; position: absolute; left: 1px; top: 0; color: var(--ink-soft); font-size: 0.85rem; transition: transform 120ms ease; }
+.officers details.officer[open] > summary::before { transform: rotate(90deg); }
+.officers details.officer > summary:hover::before { color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .officers details.officer > summary::before { transition: none; } }
 .officers details.officer > summary strong { min-width: 11.5em; }
 .officers .officer-body { padding: 6px 0 4px 16px; }
 .officers .holding { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; margin-bottom: 6px; }
@@ -1443,7 +1449,7 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .title-plate .title-art { max-height: max(150px, calc(100dvh - 470px)); width: auto; max-width: 100%; margin: 0 auto; }
 .title-plate { display: grid; justify-items: center; }
 .title-menu { grid-template-columns: 1fr 1fr; width: min(460px, 100%); }
-.title-menu > .primary { grid-column: 1 / -1; }
+.title-menu > .primary { grid-column: 1 / -1; margin: 0; }
 .title-menu > .secondary { margin-top: 0; padding: 8px 10px; }
 .title-menu > .secondary:last-child:nth-child(even) { grid-column: 1 / -1; }
 
@@ -1857,9 +1863,8 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 @media (max-width: 640px) { .make-own .own-head { grid-template-columns: 1fr; } .trait-cards { grid-template-columns: repeat(2, 1fr); } }
 
 /* Labor relations, under the road's officers. */
-.officers .labor { margin-top: 14px; }
-.officers .labor h4 { margin: 12px 0 4px; font-size: 0.9rem; }
-.officers .labor .desk-row { margin: 4px 0; }
+.labor h4 { margin: 12px 0 4px; font-size: 0.9rem; }
+.labor .desk-row { margin: 4px 0; }
 .labor-table { margin: 6px 0; }
 .labor-table td:not(:first-child), .labor-table thead th:not(:first-child) { text-align: right; }
 .labor-table .labor-group th { padding-top: 8px; font-weight: 600; text-transform: none; letter-spacing: 0; font-size: 0.82rem; color: var(--ink); }

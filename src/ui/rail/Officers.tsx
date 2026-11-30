@@ -20,7 +20,6 @@ import {
 import { behindWord } from './Plant';
 import { WORKS_BUDGET_LABEL, worksBudgetLevel } from '../../sim/rail/worksOfficer';
 import { worksBudgetNote } from './WorksAsk';
-import { LaborRelations } from './Labor';
 
 // The management tab: each officer's post, who holds it, and under it the
 // choices that belong to the post. A vacant post's choices are yours.
@@ -69,7 +68,6 @@ export function Officers({ network, game, railroad, act }: { network: Network; g
       <ManagementTiles game={game} railroad={railroad} />
       <h3 data-tip="Hire a man for a post and he makes its choices by his own lights; overrule him too often and he resigns. Leave it vacant and the choices are yours, with no skill behind them. Or take the post yourself and learn the job.">Officers<Help topic="officers" /></h3>
       {POSTS.map((post) => <OfficerPost key={post} network={network} game={game} railroad={railroad} post={post} act={act} />)}
-      <LaborRelations game={game} railroad={railroad} act={act} />
       {c.execs && Object.keys(c.execs).length > 0 && (
         <p className="quiet small">Salaries: {formatDollars(Object.values(c.execs).reduce((s, e) => s + e.salary, 0))} a year, paid by the company.</p>
       )}
@@ -216,21 +214,10 @@ function PresidentChoices({ game, railroad, act }: { game: RailGameState; railro
 
 function SuperintendentChoices({ network, game, railroad, act }: { network: Network; game: RailGameState; railroad: string; act: Act }) {
   const c = game.companies[railroad]!;
-  const wage = c.wageLevel ?? (c.wages === 'cut' ? -0.2 : 0);
   const morale = c.morale ?? MORALE_START;
   return (
     <>
-      <p className="small">The men: <strong className={morale < 0.45 ? 'down' : ''}>{moraleWord(morale)}</strong> <span className="quiet">({Math.round(morale * 100)} out of 100)</span></p>
-      <Choice label="Wages" tip="Against the going rate. Wages are two fifths of running costs. A cut saves money at once and the men feel it at once." game={game} railroad={railroad} lever="wages" act={act}>
-        <select value={nearest(LEVER_VALUES.wages!, wage)} onChange={(e) => set(act, railroad, 'wages')(Number(e.target.value))}>
-          {LEVER_VALUES.wages!.map((w) => <option key={w} value={w}>{signedPct(w)}</option>)}
-        </select>
-      </Choice>
-      <Choice label="Working conditions" tip="Hours, rest, housing and how the foremen treat the men. Harsh conditions are cheap but the men grow bitter: strikes, sabotage, and in the end no one will hire on. The best are costly but the road runs smoothly. The men's temper sinks quickly when conditions worsen and mends slowly." game={game} railroad={railroad} lever="conditions" act={act}>
-        <select value={c.conditions ?? 0} onChange={(e) => set(act, railroad, 'conditions')(Number(e.target.value))}>
-          {LEVER_VALUES.conditions!.map((k) => <option key={k} value={k}>{CONDITIONS_LABEL[k]}</option>)}
-        </select>
-      </Choice>
+      <p className="small">The men: <strong className={morale < 0.45 ? 'down' : ''}>{moraleWord(morale)}</strong>{(c.strike ?? 0) > 0 && <strong className="down"> and on strike</strong>}. <span className="quiet">The wage scale and working conditions he sets are under Labor Relations.</span></p>
       <Choice label="Rolling stock" tip="Short of cars, shippers go elsewhere; plenty costs more to keep. An able superintendent has the cars where the traffic will be, grain cars in the harvest above all; a poor one misses it." game={game} railroad={railroad} lever="stock" act={act}>
         <select value={c.stock ?? 'normal'} onChange={(e) => act({ type: 'setStock', railroad, stock: e.target.value as RollingStock })}>
           {(Object.keys(STOCK) as RollingStock[]).map((k) => <option key={k} value={k}>{STOCK[k].label}</option>)}
@@ -242,6 +229,23 @@ function SuperintendentChoices({ network, game, railroad, act }: { network: Netw
           {BUDGETS.map((b) => <option key={b} value={b}>{EQUIPMENT_LABEL[b]}</option>)}
         </select>
       </Choice>
+    </>
+  );
+}
+
+/**
+ * The men's temper, the general wage scale and conditions, and a strike if
+ * there is one. The scale and conditions are the superintendent's levers, so
+ * they still say who sets them; they live on the Labor Relations tab.
+ */
+export function MenAndScale({ game, railroad, act }: { game: RailGameState; railroad: string; act: Act }) {
+  const c = game.companies[railroad]!;
+  const wage = c.wageLevel ?? (c.wages === 'cut' ? -0.2 : 0);
+  const morale = c.morale ?? MORALE_START;
+  const sup = c.execs?.superintendent;
+  return (
+    <div className="officers men-and-scale">
+      <p className="small">The men: <strong className={morale < 0.45 ? 'down' : ''}>{moraleWord(morale)}</strong> <span className="quiet">({Math.round(morale * 100)} out of 100)</span></p>
       {(c.strike ?? 0) > 0 && (
         <div className="strike">
           <p className="small down"><strong>The men are on strike.</strong> Trains run at a third of normal until it ends.</p>
@@ -251,7 +255,18 @@ function SuperintendentChoices({ network, game, railroad, act }: { network: Netw
           </div>
         </div>
       )}
-    </>
+      <h4>The general scale{sup ? <span className="quiet small"> · the superintendent's</span> : null}</h4>
+      <Choice label="Wages" tip="Against the going rate. Wages are two fifths of running costs. A cut saves money at once and the men feel it at once." game={game} railroad={railroad} lever="wages" act={act}>
+        <select value={nearest(LEVER_VALUES.wages!, wage)} onChange={(e) => set(act, railroad, 'wages')(Number(e.target.value))}>
+          {LEVER_VALUES.wages!.map((w) => <option key={w} value={w}>{signedPct(w)}</option>)}
+        </select>
+      </Choice>
+      <Choice label="Working conditions" tip="Hours, rest, housing and how the foremen treat the men. Harsh conditions are cheap but the men grow bitter: strikes, sabotage, and in the end no one will hire on. The best are costly but the road runs smoothly. The men's temper sinks quickly when conditions worsen and mends slowly." game={game} railroad={railroad} lever="conditions" act={act}>
+        <select value={c.conditions ?? 0} onChange={(e) => set(act, railroad, 'conditions')(Number(e.target.value))}>
+          {LEVER_VALUES.conditions!.map((k) => <option key={k} value={k}>{CONDITIONS_LABEL[k]}</option>)}
+        </select>
+      </Choice>
+    </div>
   );
 }
 

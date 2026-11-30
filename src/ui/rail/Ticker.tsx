@@ -39,7 +39,7 @@ export interface TickerPrefs {
   fg?: string;
   /** How fast the tape runs: 1 as usual, 0.5 or 0.25 slower. */
   speed?: number;
-  /** How long an item rests at the left edge: 1 as usual, or 2 or 4 times as long. */
+  /** How long an item rests at the left edge: 1 as usual (3 to 8 seconds), or 2 or 4 times as long. */
   hold?: number;
 }
 
@@ -48,11 +48,13 @@ export const TICKER_SPEEDS: { value: number; label: string }[] = [
   { value: 0.5, label: 'Slower' },
   { value: 0.25, label: 'Slowest' },
 ];
-export const TICKER_HOLDS: { value: number; label: string }[] = [
-  { value: 1, label: 'Usual' },
-  { value: 2, label: 'Twice as long' },
-  { value: 4, label: 'Four times' },
-];
+/** Seconds an item rests at the left edge at the shortest setting: from HOLD_MIN for a short item to HOLD_MAX for a long one. */
+const HOLD_MIN = 3;
+const HOLD_MAX = 8;
+const holdSeconds = (text: string) => Math.min(HOLD_MAX, HOLD_MIN + (text.length / 14) * 0.31);
+/** What each setting gives, from the shortest news to the longest. */
+const restRange = (by: number) => `${HOLD_MIN * by}–${HOLD_MAX * by} sec`;
+export const TICKER_HOLDS: { value: number; label: string }[] = [1, 2, 4].map((value) => ({ value, label: restRange(value) }));
 
 /** Ready-made colours for the tape. */
 export const TICKER_COLORS: { label: string; bg: string; fg: string }[] = [
@@ -157,10 +159,8 @@ function marketItems(game: RailGameState, topics: TickerTopic[]): Item[] {
   }];
 }
 
-/** Seconds an item rests at the left edge, at the usual setting: longer for longer news. */
-const holdSeconds = (text: string) => 0.31 * Math.min(26, 10 + text.length / 14);
-/** Pixels a second the tape runs at the usual speed. */
-const TAPE_SPEED = 360;
+/** Pixels a second the tape runs at the usual speed: the fastest setting. */
+const TAPE_SPEED = 288;
 /** Pixels a second at most while the rest of an item too long for the window comes past, so it can be read. */
 const READ_SPEED = 90;
 /** Seconds after one item is all on the tape that the next comes on behind it. */
