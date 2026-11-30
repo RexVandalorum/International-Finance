@@ -124,7 +124,6 @@ export function ContractorPicker({ game, terms, setTerms, localOnly = false, quo
   const shell = shellActive(game) ? game.shell!.name : undefined;
   const list = localOnly ? CONTRACTORS.filter((c) => c.id === 'local') : CONTRACTORS;
   const chosen = terms.contractor === 'shell' && !shell ? 'local' : terms.contractor;
-  const k = contractorById(chosen);
   const box = (k: Contractor, name: string, mine = false) => {
     const q = quote?.(k.id);
     const on = chosen === k.id;
@@ -134,9 +133,8 @@ export function ContractorPicker({ game, terms, setTerms, localOnly = false, quo
           data-tip={`${k.blurb} ${mine ? 'Its margin comes to you.' : `${contractorTerms(k)}.`}`}
           onClick={() => setTerms({ ...terms, contractor: k.id, markup: k.id === 'shell' ? terms.markup ?? '5' : undefined })}>
           <strong>{name}</strong>
-          <span className="contractor-bid">{q ? formatDollarsCompact(q.cost) : k.price === 1 ? 'Usual prices' : k.price > 1 ? `${pct(k.price - 1)} dearer` : `${pct(1 - k.price)} cheaper`}</span>
-          <span className="quiet small">{q ? `${q.months} months · ` : ''}{Math.round(10 * k.pace)} mi a month</span>
-          <span className="quiet small">{mine ? 'yours' : honestyWord(k.honesty)}</span>
+          <span className="contractor-bid">{q ? formatDollarsCompact(q.cost) : k.price === 1 ? 'usual prices' : k.price > 1 ? `${pct(k.price - 1)} dearer` : `${pct(1 - k.price)} cheaper`}</span>
+          <span className="quiet small contractor-terms">{q ? `${q.months} months · ` : ''}{Math.round(10 * k.pace)} mi a month{k.hills < 1 ? ' · good in hills' : k.hills > 1 ? ' · slow in hills' : ''} · {mine ? 'yours' : honestyWord(k.honesty)}</span>
         </button>
       </li>
     );
@@ -156,9 +154,7 @@ export function ContractorPicker({ game, terms, setTerms, localOnly = false, quo
             </select>
           </label>
         </>
-      ) : (
-        <p className="quiet small"><em>{contractorTerms(k)}.</em></p>
-      )}
+      ) : null}
     </>
   );
 }

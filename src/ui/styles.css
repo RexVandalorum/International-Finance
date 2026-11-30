@@ -1356,12 +1356,34 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 
 .mix-total { margin: 2px 0 0; }
 
-.contractor-boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; margin: 3px 0 6px; }
-.contractor-box { display: grid; gap: 1px; width: 100%; height: 100%; text-align: left; padding: 6px 8px; border: 1px solid var(--rule); border-radius: 3px; background: var(--paper); cursor: pointer; font: inherit; color: inherit; }
-.contractor-box:hover { border-color: var(--ink-soft); }
-.contractor-box.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--paper-deep); }
-.contractor-box strong { font-size: 0.84rem; line-height: 1.2; }
-.contractor-bid { font-weight: bold; font-variant-numeric: tabular-nums; }
+/* The contractors as a short list: name and bid on one line, pace and honesty under it. */
+.contractor-boxes { display: grid; gap: 0; margin: 3px 0 6px; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; }
+.contractor-boxes > li + li { border-top: 1px solid var(--rule); }
+.contractor-box { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; align-items: baseline; width: 100%; text-align: left; padding: 4px 8px 4px 10px; border: none; border-left: 3px solid transparent; border-radius: 0; background: var(--paper); cursor: pointer; font: inherit; color: inherit; }
+.contractor-box:hover { background: var(--paper-row); }
+.contractor-box.active { border-left-color: var(--accent); background: var(--paper-deep); }
+.contractor-box strong { font-size: 0.84rem; line-height: 1.25; }
+.contractor-bid { font-size: 0.84rem; font-weight: bold; font-variant-numeric: tabular-nums; text-align: right; }
+.contractor-terms { grid-column: 1 / -1; line-height: 1.25; }
+/* The construction drawer: a card for each company you control, and one to found another. */
+.company-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin: 0 0 10px; }
+.company-card { display: grid; gap: 1px; width: 100%; height: 100%; text-align: left; padding: 5px 8px; border: 1px solid var(--rule); border-radius: 3px; background: var(--paper); cursor: pointer; font: inherit; color: inherit; }
+.company-card:hover { border-color: var(--ink-soft); }
+.company-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--paper-deep); }
+.company-name { display: flex; align-items: center; gap: 5px; font-size: 0.84rem; font-weight: bold; line-height: 1.2; }
+.company-meta { font-size: 0.75rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.company-meta.down, .company-card.down .company-meta { color: var(--down); }
+.company-jobs { color: var(--progress); }
+.company-card.found-card { border-style: dashed; background: transparent; }
+.company-card.found-card .company-name { color: var(--accent); }
+.company-desk { border-top: 1px solid var(--ink); padding-top: 8px; }
+.company-desk > .shell-block:first-of-type { margin-top: 8px; }
+.found-company h3 { margin: 2px 0 4px; }
+.found-row { display: flex; gap: 6px; align-items: stretch; margin-top: 6px; }
+.found-row input { flex: 1; min-width: 0; font: inherit; font-size: 0.86rem; padding: 4px 6px; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 3px; }
+.found-row button.secondary { width: auto; margin: 0; min-height: 32px; padding: 0 12px; white-space: nowrap; }
+.mix-row .mix-note:empty { display: none; }
+.mix-picker { gap: 2px; }
 .route-leg { margin: 6px 0 0; }
 .icon-button.halt-btn { color: var(--alert); border: 1.5px solid var(--alert); background: var(--paper); font-weight: bold; padding: 3px 7px; }
 .icon-button.halt-btn:hover { background: var(--alert); color: #fff; }
