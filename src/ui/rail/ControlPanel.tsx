@@ -8,7 +8,6 @@ import {
 import type { Network } from '../../sim/rail/network';
 import { MONTH_NAMES, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { formatDollars, formatPct } from '../format';
-import { BackRoom } from './BackRoom';
 import { baronColor, PLAYER_COLOR, type Selection } from './selection';
 
 interface Props {
@@ -34,7 +33,6 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership',
     return (
       <div className="control">
         <Officers network={network} game={game} railroad={railroad} act={act} />
-        <BackRoom network={network} game={game} railroad={railroad} act={act} />
       </div>
     );
   }
@@ -124,7 +122,6 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership',
             </button>
           )}
           {c.defending && <p className="small down">{holderName(network, c.controller)} is buying shares to keep control.</p>}
-          <BackRoom network={network} game={game} railroad={railroad} act={act} />
         </div>
       )}
     </div>

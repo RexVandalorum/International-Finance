@@ -23,7 +23,16 @@ function Art({ game, art, label, detail, notoriety, act }: { game: RailGameState
   );
 }
 
-/** The back room: the tricks of the trade for a line, yours or a rival's. */
+/** Whether a line has anything for the back room: its own tab shows only then. */
+export function hasBackRoom(network: Network, game: RailGameState, railroad: string): boolean {
+  const c = game.companies[railroad];
+  if (!c || c.receivership > 0) return false;
+  if (c.controller === PLAYER) return true;
+  return !!injunctionTarget(game, railroad) || network.railroads.get(railroad)!.segments.length > 0
+    || game.projects.some((p) => p.railroad === railroad && p.stage === 'charter' && (p.owner ?? PLAYER) !== PLAYER);
+}
+
+/** The back room tab: the tricks of the trade for a line, yours or a rival's. */
 export function BackRoom({ network, game, railroad, act }: Props) {
   const c = game.companies[railroad]!;
   const mine = c.controller === PLAYER;
@@ -40,11 +49,17 @@ export function BackRoom({ network, game, railroad, act }: Props) {
   }
   if (mine && (c.cooked ?? 0) > 0) status.push(`The books are cooked for ${c.cooked} more months. Each month carries a risk of exposure.`);
 
-  if (!mine && !target && rivalProjects.length === 0 && !network.railroads.get(railroad)!.segments.length) return null;
+  if (!hasBackRoom(network, game, railroad)) return null;
   return (
-    <details className="back-room">
-      <summary>The back room</summary>
+    <section className="back-room">
+      <h3>The Back Room</h3>
+      <p className="quiet small">The tricks of the trade. Each one is quicker than the honest way, and the papers keep count.</p>
       {status.map((s) => <p key={s} className="small down">{s}</p>)}
+      {mine && (c.strike ?? 0) > 0 && (
+        <Art game={game} act={act} art={{ type: 'breakStrike', railroad }} notoriety={DARK_ARTS.breakStrike.notoriety}
+          label={`Send in Pinkertons to break the strike (${formatDollars(DARK_ARTS.breakStrike.cash)})`}
+          detail="The strike ends at once, and the papers hear of it." />
+      )}
       {mine && (
         <>
           <Art game={game} act={act} art={{ type: 'waterStock', railroad }} notoriety={DARK_ARTS.waterStock.notoriety}
@@ -73,6 +88,6 @@ export function BackRoom({ network, game, railroad, act }: Props) {
           label="Send men to wreck a bridge"
           detail={`Wears out the line and costs it $100,000. ${formatDollars(DARK_ARTS.sabotage.cash)}, and a one in four chance someone talks.`} />
       )}
-    </details>
+    </section>
   );
 }
