@@ -89,7 +89,7 @@ export function OrderForm({ game, act, market, asset, qty: start }: { game: Rail
         </select></label>
       </div>
       <div className="order-go">
-        <button className="secondary" disabled={!!problem} data-tip={problem ?? 'It waits on the book until the price is reached, or you cancel it'} onClick={() => act({ type: 'placeOrder', order })}>Place the order</button>
+        <button className="place-order" disabled={!!problem} data-tip={problem ?? 'It waits on the book until the price is reached, or you cancel it'} onClick={() => act({ type: 'placeOrder', order })}>Place the Order</button>
         <span className="small">{words}</span>
       </div>
       <p className="quiet small">{TYPE_HELP[type]} The price now: <strong>{fmt(price)}</strong>{held ? `. You hold ${held.toLocaleString('en-US')} ${unit}` : ''}{short ? `. You are short ${short.lots.toLocaleString('en-US')} ${short.lots === 1 ? 'lot' : 'lots'}` : ''}.</p>

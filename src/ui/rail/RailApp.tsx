@@ -564,7 +564,7 @@ export function RailApp() {
       <header className="topbar">
         <GameMenu game={game} onNew={() => setSetup('menu')} onLoad={replaceGame} onBiographies={() => setBios(true)} onPictures={() => setPopSettings(true)} onMain={() => { clock.pause(); setSetup('main'); }} />
         <div className="brand">
-          <h1>{isMania(game.scenarioId) ? 'The Railway Times' : 'The Railroad Gazette'}</h1>
+          <h1>The Iron Barons</h1>
           <p className="kicker">{scenario.region} · {scenario.name}</p>
         </div>
         <div className="dateline-wrap">

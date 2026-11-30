@@ -9,6 +9,7 @@ import { worldOf } from '../../sim/rail/railGame';
 import { SPEED_WORD } from './EventPopup';
 import { PeriodGazette, type GazettePrefs } from './Gazette';
 import { cur } from '../../sim/rail/money';
+import { Holdings } from './Holdings';
 
 const KEY = 'international-finance:rail:report';
 const EVERY: ReportEvery[] = ['monthly', 'quarterly', 'yearly'];
@@ -222,24 +223,8 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect, resumeSp
           </div>
         </section>
         <section className="report-you">
-          <div>
-              <h3>Everything You Hold</h3>
-              {r.positions.length === 0 ? <p className="quiet small">Nothing but cash and your possessions.</p> : (
-                <table className="report-table">
-                  <thead><tr><th scope="col">Holding</th><th scope="col" className="num">Amount</th><th scope="col" className="num">Value</th><th scope="col" className="num">Pays a year</th><th scope="col" className="num">On cost</th></tr></thead>
-                  <tbody>
-                    {r.positions.map((p) => (
-                      <tr key={p.name}>
-                        <th scope="row">{p.name}</th>
-                        <td className="num">{p.qty}</td>
-                        <td className="num">{formatDollars(p.value)}</td>
-                        <td className="num">{p.income ? formatDollars(p.income) : '—'}</td>
-                        <td className={`num ${p.cost === undefined ? 'quiet' : p.value >= p.cost ? 'up' : 'down'}`}>{p.cost === undefined ? '' : pct(p.value, p.cost)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
+          <div className="report-wide">
+              <Holdings positions={r.positions} onRoad={(id) => { onSelect({ kind: 'railroad', id }); onClose(); }} />
           </div>
         </section>
         </>}
