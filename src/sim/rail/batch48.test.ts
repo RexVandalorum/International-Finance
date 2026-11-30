@@ -4,7 +4,7 @@ import { backgroundsFor } from './backgrounds';
 import { fortuneScale, roundFortune, wealthIndex } from './fortune';
 import { setEra } from './era';
 import { bridgeFactor, bridgeOpens } from './rivers';
-import { surveyProblem } from './building';
+import { survey, surveyProblem } from './building';
 import { answerOffer, baronMergersMonth, mergerOffers } from './baronMergers';
 import { baronOffers, privateOffers, streetOffer, STREET } from './lenders';
 import { BOARD, PLAYER } from './control';
@@ -46,25 +46,32 @@ describe('fortunes by the year', () => {
 });
 
 describe('the Ohio in Railroad Fever', () => {
-  it('cannot be bridged before 1866, and costs less each year after', () => {
+  it('costs a great deal ahead of 1866, and less each year after', () => {
     setEra(indiana1840.id);
     expect(bridgeOpens('Ohio River', 1850)).toBe(1866);
     expect(bridgeOpens('Ohio River', 1866)).toBeNull();
+    expect(bridgeFactor('Ohio River', 1850)).toBeGreaterThan(bridgeFactor('Ohio River', 1860));
+    expect(bridgeFactor('Ohio River', 1860)).toBeGreaterThan(3);
     expect(bridgeFactor('Ohio River', 1866)).toBeCloseTo(3);
     expect(bridgeFactor('Ohio River', 1871)).toBeLessThan(bridgeFactor('Ohio River', 1867));
     expect(bridgeFactor('Ohio River', 1880)).toBe(1);
     expect(bridgeFactor('Wabash River', 1850)).toBe(1);
   });
 
-  it('refuses a line across it', () => {
+  it('lets you bridge it early, but no promoter will', () => {
     const g = newRailGame(indiana1840.id, 3, {});
     const { network } = worldOf(g);
     const rr = [...network.railroads.values()][0]!;
     const north = network.cities.get('madison') ?? network.cities.get('new-albany') ?? network.cities.get('jeffersonville');
     const south = network.cities.get('louisville');
     if (!north || !south) return;
-    expect(surveyProblem(network, { ...rr, segments: [] }, [], north.id, south.id, 1850)).toMatch(/Ohio/);
-    expect(surveyProblem(network, { ...rr, segments: [] }, [], north.id, south.id, 1870) ?? '').not.toMatch(/Ohio/);
+    expect(surveyProblem(network, { ...rr, segments: [] }, [], north.id, south.id, 1850) ?? '').not.toMatch(/Ohio/);
+    const early = survey(network, north.id, south.id, undefined, 1850)!;
+    const late = survey(network, north.id, south.id, undefined, 1870)!;
+    expect(early.barred?.river).toBe('Ohio River');
+    expect(early.early?.opens).toBe(1866);
+    expect(late.barred).toBeUndefined();
+    expect(early.cost).toBeGreaterThan(late.cost);
   });
 });
 

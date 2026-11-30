@@ -33,6 +33,8 @@ import { FinanceTab, Tile } from './FinanceTab';
 import { LaborRelations } from './Labor';
 import { termsFactor, type ContractTerms } from '../../sim/rail/building';
 import { termsAction } from './ContractTerms';
+import { crossingState } from './Crossings';
+import { crossingsOf } from '../../sim/rail/bridges';
 import type { Drawer } from './alerts';
 import type { BuildTab } from './ConstructionMenu';
 
@@ -338,6 +340,7 @@ function Infrastructure({ network, game, railroad, onSelect }: { network: Networ
     if (c.industry) items.push({ city: id, what: `Sidings to the ${INDUSTRY_WORKS[c.industry]}` });
   }
   const bridges = rr.segments.flatMap((s) => bridgesFor(network.cities.get(s.from)!, network.cities.get(s.to)!).map((b) => ({ s, b })));
+  const crossings = crossingsOf(game, railroad, network);
   return (
     <>
       {built.length > 0 && (
@@ -360,10 +363,13 @@ function Infrastructure({ network, game, railroad, onSelect }: { network: Networ
       )}
       <h3>Bridges</h3>
       {bridges.length === 0 ? <p className="quiet small">The line crosses no major river.</p> : (
-        <ul className="plain">
-          {bridges.map(({ s, b }) => (
-            <li key={`${s.from}-${s.to}-${b.name}`}>Over the {b.name}<span className="quiet">, between {network.cities.get(s.from)!.name} and {network.cities.get(s.to)!.name}</span></li>
-          ))}
+        <ul className="plain crossing-list">
+          {bridges.map(({ s, b }) => {
+            const x = crossings.find((k) => k.river === b.name && ((k.from === s.from && k.to === s.to) || (k.from === s.to && k.to === s.from)));
+            return (
+              <li key={`${s.from}-${s.to}-${b.name}`}>Over the {b.name}<span className="quiet">, between {network.cities.get(s.from)!.name} and {network.cities.get(s.to)!.name}</span>{x && <span className={x.out ? 'out' : 'quiet'}> · {crossingState(x)}</span>}</li>
+            );
+          })}
         </ul>
       )}
       <p className="quiet small">{doubleTrackMiles(rr).toLocaleString('en-US')} of {routeMiles(rr).toLocaleString('en-US')} miles are double track; {rr.segments.filter((s) => s.rail === 'steel').reduce((a, s) => a + s.miles, 0).toLocaleString('en-US')} miles are laid with steel.</p>

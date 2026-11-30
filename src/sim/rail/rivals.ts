@@ -431,6 +431,8 @@ export function startPlan(state: RailGameState, b: Baron, news: RailNews[]): boo
     if (!c || !rr || c.controller !== b.id || c.receivership > 0) continue;
     if (surveyProblem(network, rr, state.projects, from, to, state.year)) continue;
     const s = survey(network, from, to, undefined, state.year)!;
+    // No baron tries a river no one has bridged, where the map says none will.
+    if (s.barred) continue;
     // Only when the bankers would carry most of it.
     const t = trailing(c.results);
     const offer = bondOffer({ operatingIncome: t.gross - t.expenses, bondInterest: c.bondInterest, amount: s.cost * CONSTRUCTION_BOND_SHARE, market: state.market, buildingLeft: s.cost, constructionBonds: 0, crunch: state.creditCrunch > 0 });
