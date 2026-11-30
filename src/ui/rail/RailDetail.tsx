@@ -31,8 +31,11 @@ import { formatDollars, formatDollarsCompact } from '../format';
 import { baronColor, GAUGE_LABEL, type Selection } from './selection';
 import { FinanceTab, Tile } from './FinanceTab';
 import { LaborRelations } from './Labor';
+import { BackRoom, hasBackRoom } from './BackRoom';
 import { termsFactor, type ContractTerms } from '../../sim/rail/building';
 import { termsAction } from './ContractTerms';
+import { crossingState } from './Crossings';
+import { crossingsOf } from '../../sim/rail/bridges';
 import type { Drawer } from './alerts';
 import type { BuildTab } from './ConstructionMenu';
 
@@ -181,6 +184,7 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
     { id: 'finances', label: 'Finances', icon: 'pay', tip: 'Finances: capital, bonds, the last twelve months' },
     { id: 'traffic', label: 'Traffic', icon: 'traffic', tip: 'Traffic: cargo, divisions and the lines it meets' },
     { id: 'property', label: 'Property', icon: 'works', tip: 'Property: engines, cars, stations and works' },
+    ...(hasBackRoom(network, game, rr.id) ? [{ id: 'backroom' as const, label: 'Back room', icon: 'mask' as IconName, tip: 'The back room: watered stock, injunctions, bribes and worse' }] : []),
     { id: 'log', label: 'Log', icon: 'ledger', tip: 'Log: everything that has happened to the road, newest first' },
   ];
   const active = tabs.some((t) => t.id === tab) ? tab : 'overview';
@@ -215,6 +219,7 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
         </>
       )}
       {active === 'management' && <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="management" onSelect={onSelect} />}
+      {active === 'backroom' && <BackRoom network={network} game={game} railroad={rr.id} act={act} />}
       {active === 'labor' && <LaborRelations game={game} railroad={rr.id} act={act} />}
       {active === 'finances' && <FinanceTab network={network} game={game} railroad={rr.id} mine={isMine} act={act} />}
       {active === 'traffic' && (
@@ -267,7 +272,7 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
 /** Traffic in thousands, to keep the column narrow. */
 const kilo = (n: number) => (n >= 10_000 ? `${Math.round(n / 1000)}k` : Math.round(n).toLocaleString('en-US'));
 
-type RailTab = 'overview' | 'management' | 'labor' | 'finances' | 'traffic' | 'property' | 'log';
+type RailTab = 'overview' | 'management' | 'labor' | 'backroom' | 'finances' | 'traffic' | 'property' | 'log';
 
 /** Second tracks and steel for the stretches the line has. */
 export function LineUpgrades({ network, game, railroad, act, terms }: { network: Network; game: RailGameState; railroad: string; act: (a: RailAction) => void; terms?: ContractTerms }) {
@@ -338,6 +343,7 @@ function Infrastructure({ network, game, railroad, onSelect }: { network: Networ
     if (c.industry) items.push({ city: id, what: `Sidings to the ${INDUSTRY_WORKS[c.industry]}` });
   }
   const bridges = rr.segments.flatMap((s) => bridgesFor(network.cities.get(s.from)!, network.cities.get(s.to)!).map((b) => ({ s, b })));
+  const crossings = crossingsOf(game, railroad, network);
   return (
     <>
       {built.length > 0 && (
@@ -360,10 +366,13 @@ function Infrastructure({ network, game, railroad, onSelect }: { network: Networ
       )}
       <h3>Bridges</h3>
       {bridges.length === 0 ? <p className="quiet small">The line crosses no major river.</p> : (
-        <ul className="plain">
-          {bridges.map(({ s, b }) => (
-            <li key={`${s.from}-${s.to}-${b.name}`}>Over the {b.name}<span className="quiet">, between {network.cities.get(s.from)!.name} and {network.cities.get(s.to)!.name}</span></li>
-          ))}
+        <ul className="plain crossing-list">
+          {bridges.map(({ s, b }) => {
+            const x = crossings.find((k) => k.river === b.name && ((k.from === s.from && k.to === s.to) || (k.from === s.to && k.to === s.from)));
+            return (
+              <li key={`${s.from}-${s.to}-${b.name}`}>Over the {b.name}<span className="quiet">, between {network.cities.get(s.from)!.name} and {network.cities.get(s.to)!.name}</span>{x && <span className={x.out ? 'out' : 'quiet'}> · {crossingState(x)}</span>}</li>
+            );
+          })}
         </ul>
       )}
       <p className="quiet small">{doubleTrackMiles(rr).toLocaleString('en-US')} of {routeMiles(rr).toLocaleString('en-US')} miles are double track; {rr.segments.filter((s) => s.rail === 'steel').reduce((a, s) => a + s.miles, 0).toLocaleString('en-US')} miles are laid with steel.</p>

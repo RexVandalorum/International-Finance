@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  CONTRACTOR_STOCK_PRICE, CONTRACTORS, PAYMENT_PREMIUM, payMix, SHELL_CONTRACTOR, SHELL_MARKUPS,
+  CONTRACTOR_STOCK_PRICE, contractorById, CONTRACTORS, PAYMENT_PREMIUM, payMix, SHELL_CONTRACTOR, SHELL_MARKUPS,
   type Contractor, type ContractTerms, type PayMix,
 } from '../../sim/rail/building';
 import type { RailGameState } from '../../sim/rail/railGame';
@@ -163,4 +163,37 @@ export function ContractorPicker({ game, terms, setTerms, localOnly = false, quo
 export function termsAction(t: ContractTerms): { contractor: string; markup?: string; mix?: PayMix } {
   const mix = payMix(t);
   return { contractor: t.contractor, ...(t.contractor === 'shell' ? { markup: t.markup ?? '5' } : {}), ...(mix.cash < 1 ? { mix } : {}) };
+}
+
+/** The terms in a few words: who builds and how the bill is paid. */
+export function termsSummary(game: RailGameState, t: ContractTerms): string {
+  const who = t.contractor === 'shell' ? `${game.shell?.name ?? 'your company'} at ${t.markup ?? '5'}% over cost` : contractorById(t.contractor).name;
+  const m = payMix(t);
+  const paid = m.cash >= 1 ? 'all in cash' : [m.cash && `${pct(m.cash)} cash`, m.bonds && `${pct(m.bonds)} bonds`, m.stock && `${pct(m.stock)} stock`].filter(Boolean).join(', ');
+  return `${who}, ${paid}`;
+}
+
+/**
+ * Who builds and how it is paid, folded to a line until opened: the same choices as new track, for an engineer's request.
+ * Local men for cash is the default, and what the request asked for.
+ */
+export function ContractOptions({ game, railroad, terms, setTerms, total, quote }: { game: RailGameState; railroad: string; terms: ContractTerms; setTerms: (t: ContractTerms) => void; total: number; quote?: ContractorQuote }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <fieldset className={`contract terms contract-options${open ? ' open' : ''}`}>
+      <legend>
+        <button type="button" className="fold-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <span aria-hidden="true">{open ? '▾' : '▸'}</span> Contractor and payment
+        </button>
+      </legend>
+      {!open ? (
+        <p className="small contract-sum">{termsSummary(game, terms)}. <button type="button" className="link small" onClick={() => setOpen(true)}>Change</button></p>
+      ) : (
+        <>
+          <ContractorPicker game={game} terms={terms} quote={quote} setTerms={(t) => setTerms({ ...terms, contractor: t.contractor, markup: t.markup })} />
+          <PayMixPicker key={railroad} mix={payMix(terms)} setMix={(mix) => setTerms({ ...terms, mix })} total={total} game={game} railroad={railroad} />
+        </>
+      )}
+    </fieldset>
+  );
 }

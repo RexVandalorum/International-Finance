@@ -1,6 +1,9 @@
+import { useState } from 'react';
+import type { ContractTerms } from '../../sim/rail/building';
 import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
-import { WORKS } from '../../sim/rail/works';
+import { WORKS, workMonths, workQuote } from '../../sim/rail/works';
+import { ContractOptions, termsAction, type ContractorQuote } from './ContractTerms';
 import { worksBudget, worksBudgetLevel, worksOfficer, type WorkAsk } from '../../sim/rail/worksOfficer';
 import { formatDollars } from '../format';
 
@@ -25,9 +28,14 @@ export function WorksAskModal({ network, game, ask, act, onLater }: { network: N
   const where = network.cities.get(ask.city)?.name ?? ask.city;
   const info = WORKS[ask.kind];
   const more = (game.worksAsks ?? []).length - 1;
-  const short = c.treasury < ask.cost / info.months;
-  const years = ask.gain > 0 ? ask.cost / ask.gain : 0;
   const { kind, railroad, city } = ask;
+  const [terms, setTerms] = useState<ContractTerms>({ contractor: 'local' });
+  const cost = workQuote(game, railroad, city, kind, terms);
+  const months = workMonths(kind, terms.contractor);
+  const quote: ContractorQuote = (id) => ({ cost: workQuote(game, railroad, city, kind, { ...terms, contractor: id, ...(id === 'shell' ? { markup: terms.markup ?? '5' } : {}) }), months: workMonths(kind, id) });
+  const short = c.treasury < cost / months;
+  const years = ask.gain > 0 ? cost / ask.gain : 0;
+  const changed = cost !== ask.cost;
   return (
     <div className="modal-back" role="presentation">
       <div className="modal works-ask" role="dialog" aria-modal="true" aria-labelledby="works-ask-title">
@@ -38,11 +46,13 @@ export function WorksAskModal({ network, game, ask, act, onLater }: { network: N
         <dl className="works-ask-terms small">
           <div><dt>Brings in or saves</dt><dd>{ask.gain > 0 ? `about ${formatDollars(Math.round(ask.gain / 1000) * 1000)} a year` : 'little in money'}</dd></div>
           <div><dt>Pays for itself</dt><dd>{years > 0 ? `in about ${years.toFixed(1)} years` : kind === 'housing' ? 'in fewer strikes' : 'slowly'}</dd></div>
-          <div><dt>Building</dt><dd>{info.months} months, {formatDollars(Math.ceil(ask.cost / info.months))} a month</dd></div>
+          <div><dt>On these terms</dt><dd>{formatDollars(cost)}{changed ? <span className="quiet"> (asked {formatDollars(ask.cost)})</span> : null}</dd></div>
+          <div><dt>Building</dt><dd>{months} months, {formatDollars(Math.ceil(cost / months))} a month</dd></div>
           <div><dt>Treasury</dt><dd className={short ? 'down' : undefined}>{formatDollars(c.treasury)}</dd></div>
         </dl>
+        <ContractOptions game={game} railroad={railroad} terms={terms} setTerms={setTerms} total={cost} quote={quote} />
         <div className="modal-actions">
-          <button className="primary" onClick={() => act({ type: 'fundWork', railroad, city, kind })}>Fund it</button>
+          <button className="primary" onClick={() => act({ type: 'fundWork', railroad, city, kind, ...termsAction(terms) })}>Fund it</button>
           <button className="secondary" data-tip="Not asked for again for a year" onClick={() => act({ type: 'deferWork', railroad, city, kind })}>Put it off a year</button>
           <button className="link small" onClick={onLater}>Decide later{more > 0 ? ` (${more} more waiting)` : ''}</button>
         </div>

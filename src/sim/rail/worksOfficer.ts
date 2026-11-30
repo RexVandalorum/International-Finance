@@ -4,6 +4,7 @@ import { citiesServed } from './network';
 import { trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import { orderWork, WORK_KINDS, WORKS, workCost, worksGain, workProblem, type WorkKind } from './works';
 import { cur } from './money';
+import type { ContractTerms } from './building';
 
 // Works along the line, left to the chief engineer. You give him a budget for
 // the year, a share of the road's gross; he finds the works that will pay and
@@ -171,10 +172,10 @@ export function worksOfficerMonth(state: RailGameState, news: RailNews[]): void 
 
 const money = (n: number) => `${cur()}${(Math.round(n / 1000) * 1000).toLocaleString('en-US')}`;
 
-/** Fund a work an officer asked for. Mutates the state; the caller checks it was asked for and can still go in. */
-export function fundAsk(state: RailGameState, railroad: string, city: string, kind: WorkKind, news: RailNews[]): void {
+/** Fund a work an officer asked for, on the terms you choose: local men for cash when none are given. Mutates the state; the caller checks it was asked for and can still go in. */
+export function fundAsk(state: RailGameState, railroad: string, city: string, kind: WorkKind, news: RailNews[], terms?: ContractTerms): void {
   state.worksAsks = (state.worksAsks ?? []).filter((a) => !(a.railroad === railroad && a.city === city && a.kind === kind));
-  orderWork(state, railroad, city, kind, news);
+  orderWork(state, railroad, city, kind, news, terms && (terms.contractor !== 'local' || terms.mix) ? terms : undefined);
 }
 
 /** Put a work off for a year. Mutates the state. */

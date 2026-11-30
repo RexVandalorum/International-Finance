@@ -78,6 +78,7 @@ import { FREIGHTS, planFlows, routesStillGood, waterOpen, type Flow, type Rates,
 import type { Freight, Gauge, Railroad, RailScenario, Segment } from './types';
 import { takeOvers } from './types';
 import { orderRegauge, regaugeMonth, regaugeProblem, type Regauge } from './gauge';
+import { bridgeAskFor, bridgesMonth, crossingProblem, crossingService, deferCrossing, orderCrossing, recordCrossings, type BridgeAsk, type BridgeType, type BridgeWork, type Crossing } from './bridges';
 import { brokerMonth, brokerWorth, BROKERS, closeBroker, deposit, depositProblem, hireBroker, hireBrokerProblem, setBrokerProblem, withdraw, withdrawProblem, type BrokerAccount, type BrokerId } from './broker';
 import { absorb, mergerProblem, type MergerMix, type MergerPayment } from './merger';
 import { promotersMonth } from './promoters';
@@ -568,6 +569,12 @@ export interface RailGameState {
   worksAsks?: WorkAsk[];
   /** Works you put off, by road, city and kind, with the month you did. */
   worksDeferred?: Record<string, number>;
+  /** Crossings of the great rivers, as built, rebuilt or lost; a line's crossings not here are as the road began with them. */
+  crossings?: Crossing[];
+  /** Bridges and ferries being put in, rebuilt or repaired. */
+  bridgeWorks?: BridgeWork[];
+  /** Crossings the engineers want rebuilt or bridged, waiting on you. */
+  bridgeAsks?: BridgeAsk[];
   /** Stations, yards and other works finished. */
   facilities?: Facility[];
   /** Your construction company, once organized. */
@@ -789,7 +796,11 @@ export type RailAction =
   | { type: 'stayOut'; consolidation: string; railroad: string; out: boolean }
   | { type: 'retireBonds'; railroad: string; issue: number; amount: number }
   | { type: 'cancelWork'; id: string }
-  | { type: 'fundWork'; railroad: string; city: string; kind: WorkKind }
+  | { type: 'fundWork'; railroad: string; city: string; kind: WorkKind; markup?: string; contractor?: string; mix?: PayMix }
+  /** Put in, rebuild or repair a crossing of a great river. */
+  | { type: 'buildCrossing'; railroad: string; from: string; to: string; river: string; bridge: BridgeType; repair?: boolean; markup?: string; contractor?: string; mix?: PayMix }
+  | { type: 'deferCrossing'; railroad: string; from: string; to: string; river: string }
+  | { type: 'cancelCrossing'; id: string }
   | { type: 'deferWork'; railroad: string; city: string; kind: WorkKind }
   | { type: 'buyLegislature'; legislature: string }
   /** Push a bill in Congress: side 1 for it, -1 against. */
@@ -1166,7 +1177,7 @@ function operate(state: RailGameState, rng: Rng): void {
     range: Object.fromEntries(Object.keys(state.companies).map((id) => [id, plants[id]!.range])),
     renewal: Object.fromEntries(Object.keys(state.companies).map((id) => [id, budgets[id]!.cost])),
     disruption: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, strikeEffect(c.strike)])),
-    service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c, state.month) * dilapidation(c.condition)])),
+    service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c, state.month) * dilapidation(c.condition) * crossingService(state, id, network)])),
     boost: state.facilities?.length || state.press?.booms?.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, boomed(worksBoost(state, network, id), pressBoost(state, id))])) : undefined,
     upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, upkeepFactor(c) * safetyUpkeep(c)])),
     interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (c.bondInterest + floatingDebt(c) * FLOATING_RATE) / 12])),
@@ -1488,7 +1499,7 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
       p.padded = (p.padded ?? 0) + extra;
       news.push({ kind: 'building', text: `${contractor.name} send in a bill for extras on the ${rr.short} line to ${name(p.to)}: rock cuts, culverts and fill the survey never mentioned. It adds ${cur()}${extra.toLocaleString('en-US')}.` });
     }
-    const spend = Math.min(p.cost - p.spent, Math.round((p.cost * buildPace(spec)) / p.miles));
+    const spend = Math.min(p.cost - p.spent, p.months ? Math.ceil(p.cost / p.months) : Math.round((p.cost * buildPace(spec)) / p.miles));
     // Contractors give a company credit, but not without end. Paid in paper, they ask no credit.
     const split = contractSplit(state, p.railroad, spec, spend);
     const cashPart = split.cash;
@@ -1525,6 +1536,7 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
         ...(onTheWay.length ? { stops: onTheWay.map((x) => x.name), via: onTheWay.map((x) => x.at) } : {}),
         opened: state.year + (state.month - 1) / 12,
       });
+      recordCrossings(state, p.railroad, p.from, p.to, spec.crossings);
       townAid(state, rng, news, onTheWay, rr.short, mine);
       news.push({ ...(mine ? { pop: 'opened' as const } : {}), kind: 'building', text: `The ${rr.name} opens its line from ${name(p.from)} to ${name(p.to)}, ${p.miles} miles. The first trains run next month.` });
       const aid = aidFor(state, p.from, p.to, p.miles, mine);
@@ -2008,6 +2020,7 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       next.companies[action.railroad]!.treasury -= CHARTER_COST * states.length;
       next.projects.push({
         id: `p${next.nextId++}`, railroad: action.railroad, owner: PLAYER, from: action.from, to: action.to, miles: s.miles, cost: s.cost, spent: 0,
+        ...(s.months > Math.ceil(s.miles / buildPace(spec)) ? { months: s.months } : {}),
         stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, spec, ...(states.length ? { states } : {}), ...(action.hold ? { held: true } : {}),
       });
       return next;
@@ -2276,8 +2289,31 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
     }
     case 'fundWork': {
       if (!canManage(state, action.railroad) || !askFor(state, action.railroad, action.city, action.kind) || workProblem(state, action.railroad, action.city, action.kind)) return state;
+      const terms = contractTermsOf(state, action);
+      if (!terms || (payMix(terms).stock > 0 && state.companies[action.railroad]!.shares === 0)) return state;
       const next = structuredClone(state);
-      fundAsk(next, action.railroad, action.city, action.kind, next.news);
+      fundAsk(next, action.railroad, action.city, action.kind, next.news, terms);
+      return next;
+    }
+    case 'buildCrossing': {
+      if (crossingProblem(state, action.railroad, action.from, action.to, action.river, action.bridge, action.repair)) return state;
+      const terms = contractTermsOf(state, action);
+      if (!terms || (payMix(terms).stock > 0 && state.companies[action.railroad]!.shares === 0)) return state;
+      const next = structuredClone(state);
+      orderCrossing(next, action.railroad, action.from, action.to, action.river, action.bridge, terms, next.news, { repair: action.repair });
+      return next;
+    }
+    case 'deferCrossing': {
+      if (!bridgeAskFor(state, action.railroad, action.from, action.to, action.river)) return state;
+      const next = structuredClone(state);
+      deferCrossing(next, action.railroad, action.from, action.to, action.river);
+      return next;
+    }
+    case 'cancelCrossing': {
+      const w = state.bridgeWorks?.find((x) => x.id === action.id);
+      if (!w || w.owner || !canManage(state, w.railroad)) return state;
+      const next = structuredClone(state);
+      next.bridgeWorks = next.bridgeWorks!.filter((x) => x.id !== action.id);
       return next;
     }
     case 'deferWork': {
@@ -2667,6 +2703,7 @@ function endTurn(state: RailGameState): RailGameState {
   rivalWorks(next, rng, news);
   rivalDoubling(next, rng, news);
   regaugeMonth(next, news);
+  bridgesMonth(next, news);
   lendersMonth(next, news);
   bondsMonth(next, news);
   if (next.month === 6 || next.month === 12) {

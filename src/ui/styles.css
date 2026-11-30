@@ -234,8 +234,7 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .rates-line { margin: 6px 0; }
 
 /* The back room */
-.back-room { margin-top: 12px; border: 1px dashed var(--rule); border-radius: 3px; padding: 6px 10px; }
-.back-room summary { cursor: pointer; font-variant: small-caps; letter-spacing: 0.06em; color: var(--ink-soft); }
+.back-room { margin-top: 4px; }
 .back-room .art { margin-top: 8px; }
 .back-room .art button { width: 100%; }
 .back-room .art p { margin: 3px 0 0; }
@@ -1892,3 +1891,17 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .labor-table .labor-group th { padding-top: 8px; font-weight: 600; text-transform: none; letter-spacing: 0; font-size: 0.82rem; color: var(--ink); }
 .labor-table td:first-child { white-space: normal; }
 .labor-benefits li { margin: 3px 0; }
+
+/* An engineer's request: the contract folded to a line until opened. */
+.contract-options legend .fold-toggle { font-weight: 600; }
+.contract-options .contract-sum { margin: 2px 0 0; }
+.modal .contract-options { margin: 10px 0; }
+/* Choosing how to cross a great river. */
+.crossing-boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px; margin: 4px 0 8px; padding: 0; list-style: none; }
+.crossing-boxes .contractor-box:disabled { opacity: 0.5; cursor: not-allowed; }
+.crossing-pick { margin: 8px 0; }
+.crossing-pick legend { font-weight: 600; }
+.crossing-list li { margin-bottom: 6px; }
+.crossing-list .out { color: var(--down, #a33); font-weight: 600; }
+.modal.crossing-ask { max-width: 640px; }
+.modal.crossing-ask .modal-actions { flex-wrap: wrap; }
