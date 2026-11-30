@@ -3,7 +3,7 @@ import { eraOf, isMania, onEra } from './era';
 import type { Network } from './network';
 import { bridgeBarred, bridgeFactor, bridgeOpens, isMajorRiver, RIVERS, riversCrossed, type River } from './rivers';
 import type { City, Railroad } from './types';
-import { BRIDGE_TYPES, bridgeTypeOpen, chosenType, crossingCost, crossingMonths, type BridgeType, type CrossingSurvey } from './bridges';
+import { BRIDGE_TYPES, bridgeTypeOpen, chosenType, crossingCost, crossingMonths, type BridgeType, type CrossingSurvey } from './bridgeTypes';
 
 // Building new track and paying for it. A president surveys a route, buys a
 // charter from the state legislature, then lays track month by month out of

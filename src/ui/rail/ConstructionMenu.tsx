@@ -15,6 +15,8 @@ import { ShellPanel } from './ShellPanel';
 import { LineUpgrades, Swatch } from './RailDetail';
 import { baronColor, type Selection } from './selection';
 import { GaugeDesk } from './CorporateDesk';
+import { CrossingsDesk } from './Crossings';
+import { BRIDGE_TYPES } from '../../sim/rail/bridges';
 
 export type BuildTab = 'track' | 'upgrades' | 'works' | 'gauge';
 
@@ -90,13 +92,14 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
   const ownLines = game.projects.filter((p) => (p.owner ?? PLAYER) === PLAYER);
   const ownWorks = (game.works ?? []).filter((w) => yours(w.railroad));
   const ownGauges = (game.regauges ?? []).filter((r) => yours(r.railroad));
+  const ownBridges = (game.bridgeWorks ?? []).filter((b) => !b.owner && yours(b.railroad));
   const short = (id: string) => network.railroads.get(id)?.short ?? id;
   const pct = (spent: number, cost: number) => Math.round((spent / Math.max(1, cost)) * 100);
   const bar = (spent: number, cost: number) => (
     <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct(spent, cost)}><span style={{ width: `${pct(spent, cost)}%` }} /></div>
   );
   const [rivalsShut, setRivalsShut] = useFold('construction-rivals', true);
-  const anyOwn = ownLines.length + ownWorks.length + ownGauges.length > 0;
+  const anyOwn = ownLines.length + ownWorks.length + ownGauges.length + ownBridges.length > 0;
   return (
     <>
       {anyOwn && (
@@ -121,6 +124,14 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
                   <td>{WORKS[w.kind].label} at {city(w.city)}</td>
                   <td className="num">{formatDollarsCompact(w.cost)}</td>
                   <td className="progress-col">{bar(w.spent, w.cost)}<span className="small quiet">{pct(w.spent, w.cost)}%</span></td>
+                </tr>
+              ))}
+              {ownBridges.map((b) => (
+                <tr key={b.id}>
+                  <td><button className="link" onClick={() => onSelect({ kind: 'railroad', id: b.railroad })}>{short(b.railroad)}</button></td>
+                  <td>{b.repair ? `Repairing the ${b.river} crossing` : `${BRIDGE_TYPES[b.type].label} over the ${b.river}`}, {city(b.from)} to {city(b.to)}</td>
+                  <td className="num">{formatDollarsCompact(b.cost)}</td>
+                  <td className={`progress-col${b.stalled ? ' down' : ''}`}>{b.stalled ? <span className="small">stopped: no money</span> : <>{bar(b.spent, b.cost)}<span className="small quiet">{pct(b.spent, b.cost)}%</span></>}</td>
                 </tr>
               ))}
               {ownGauges.map((r) => (
@@ -288,6 +299,7 @@ function WorksDesk({ network, game, railroad, act, markup, city, setCity }: { ne
       {built.length > 0 && (
         <p className="quiet small">Built: {built.map((f) => `${WORKS[f.kind].label.toLowerCase()} at ${name(f.city)}`).join('; ')}.</p>
       )}
+      <CrossingsDesk network={network} game={game} railroad={railroad} act={act} />
     </div>
   );
 }
