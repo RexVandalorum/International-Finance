@@ -986,7 +986,7 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 .title-head { text-align: center; }
 .title-head h1 { margin: 2px 0 0; font-family: var(--font-display); font-size: clamp(2rem, 6vw, 3.4rem); letter-spacing: 0.02em; line-height: 1.05; }
 .title-head .kicker { margin: 0; text-transform: uppercase; letter-spacing: 0.18em; font-size: 0.72rem; color: var(--ink-soft); }
-.title-art { display: block; width: 100%; height: auto; }
+.title-art { display: block; width: 100%; height: auto; border: 1px solid var(--rule); box-shadow: 0 1px 3px rgb(var(--shade) / 0.25); }
 .title-menu { display: grid; gap: 8px; width: min(360px, 100%); justify-self: center; }
 .title-menu button { padding: 10px 14px; font-size: 1.02rem; letter-spacing: 0.04em; display: flex; justify-content: center; align-items: baseline; gap: 10px; }
 .title-card > .link { justify-self: center; }
@@ -1449,7 +1449,7 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .title-plate .title-art { max-height: max(150px, calc(100dvh - 470px)); width: auto; max-width: 100%; margin: 0 auto; }
 .title-plate { display: grid; justify-items: center; }
 .title-menu { grid-template-columns: 1fr 1fr; width: min(460px, 100%); }
-.title-menu > .primary { grid-column: 1 / -1; }
+.title-menu > .primary { grid-column: 1 / -1; margin: 0; }
 .title-menu > .secondary { margin-top: 0; padding: 8px 10px; }
 .title-menu > .secondary:last-child:nth-child(even) { grid-column: 1 / -1; }
 
