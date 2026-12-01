@@ -270,7 +270,7 @@ export function LoanDesk({ game, act }: { game: RailGameState; act: (a: RailActi
       <h2>Your Banker<Help topic="loans" /></h2>
       <dl className="facts">
         <div><dt>Shares, less your broker's loan</dt><dd>{formatDollars(sec.shares)}</dd></div>
-        <div><dt>Houses and possessions</dt><dd>{formatDollars(sec.goods)}</dd></div>
+        <div><dt>Personal assets</dt><dd>{formatDollars(sec.goods)}</dd></div>
         <div><dt>He will lend up to</dt><dd>{formatDollars(limit)}</dd></div>
         <div><dt>You owe him</dt><dd className={loan > limit ? 'down' : ''}>{formatDollars(loan)}{loan > 0 ? `, costing ${formatDollars((loan * loanRate(game)) / 12)} a month` : ''}</dd></div>
       </dl>

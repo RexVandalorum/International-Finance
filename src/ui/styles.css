@@ -780,6 +780,11 @@ body.resizing .rail-map { pointer-events: none; }
 .report-table .num { text-align: right; white-space: nowrap; }
 .report-table tr.total th, .report-table tr.total td { font-weight: bold; border-top: 1px solid var(--ink); }
 .report-table .up, .report .facts .up { color: var(--up); }
+.report-table .report-household .disclosure { text-decoration: none; color: var(--ink-soft); font-style: italic; }
+.report-table .report-household .disclosure:hover { color: var(--accent); }
+.report-table .report-household .disclosure span { display: inline-block; width: 1em; font-style: normal; }
+.report-table tr.report-sub th { padding-left: 1.2em; font-size: 0.82rem; }
+.report-table tr.report-sub td { font-size: 0.82rem; }
 .report-diary { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 0.92rem; font-style: italic; }
 .report-diary time { display: block; font-style: normal; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
 .report-works { display: grid; gap: 8px; }
@@ -1290,7 +1295,10 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .fin-tile dd { margin: 1px 0 0; font-variant-numeric: tabular-nums; display: grid; }
 .fin-tile dd strong { font-size: 0.95rem; }
 .fin-tile dd .quiet { font-size: 0.72rem; line-height: 1.25; overflow-wrap: anywhere; }
-.fin-spark p { margin: 2px 0 0; }
+.fin-tile-wide { grid-column: 1 / -1; }
+.fin-tile-wide dd { display: block; font-size: 0.85rem; }
+.fin-tile-wide .fin-more { margin: 0; }
+.fin-tile-wide .fin-more[open] summary { margin-bottom: 4px; }
 .fin-more { margin: 8px 0; font-size: 0.85rem; }
 .fin-more summary { cursor: pointer; color: var(--ink-soft); }
 .fin-more summary:hover { color: var(--ink); }
@@ -1585,6 +1593,16 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .float-bar .float-tools button[aria-disabled]:hover { background: none; color: var(--bar-fg); }
 .float-bar .float-tools button.pinned { background: color-mix(in srgb, var(--bar-fg) 18%, transparent); }
 .pin-digit { font-size: 0.78rem; font-weight: bold; }
+.float-bar .float-tools .pin-main { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.pin-pick { position: relative; display: inline-flex; margin-left: -3px; }
+.float-bar .float-tools .pin-arrow { width: 13px; border-left: none; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.pin-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 20; min-width: 190px; padding: 4px; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 3px; box-shadow: 0 6px 18px rgb(var(--shade) / 0.3); cursor: default; display: grid; gap: 1px; }
+.pin-menu-head { margin: 2px 6px 4px; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.float-bar .pin-menu button { width: auto; height: auto; display: grid; grid-template-columns: 1.4em 1fr; align-items: center; gap: 6px; padding: 3px 6px; border: none; border-radius: 2px; background: none; color: var(--ink); text-align: left; font: inherit; font-size: 0.82rem; }
+.float-bar .pin-menu button:hover, .float-bar .pin-menu button:focus-visible { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--ink); }
+.float-bar .pin-menu button.on { font-weight: bold; }
+.pin-menu-key { display: inline-grid; place-items: center; width: 1.4em; height: 1.4em; border: 1px solid var(--ink-soft); border-radius: 2px; font-weight: bold; font-size: 0.78rem; }
+.pin-menu-who { justify-self: start; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .meets-line { line-height: 1.9; }
 .meet-chip { display: inline-flex; align-items: center; gap: 3px; margin: 0 4px 0 0; padding: 0 7px; border: 1px solid var(--rule); border-radius: 10px; white-space: nowrap; }
 .gauge-break { color: var(--down); font-weight: bold; }
@@ -1987,3 +2005,28 @@ div.company-card { cursor: pointer; }
 .works-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
 .works-sell { display: inline-flex; gap: 8px; align-items: center; }
 .works-sell button.secondary { width: auto; margin: 0; min-height: 30px; padding: 0 12px; }
+
+/* The divisions as a sheet, and the company's history at the head of its log. */
+.sheet-scroll { margin: 4px 0 6px; border: 1px solid var(--rule); }
+table.sheet { width: 100%; border-collapse: collapse; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+table.sheet th, table.sheet td { padding: 3px 4px; border: 1px solid var(--rule); white-space: nowrap; text-align: left; font-weight: normal; }
+table.sheet tr > :first-child { border-left: none; }
+table.sheet tr > :last-child { border-right: none; }
+table.sheet thead tr:first-child > * { border-top: none; }
+table.sheet tfoot tr:last-child > * { border-bottom: none; }
+table.sheet thead th { background: color-mix(in srgb, var(--ink) 7%, var(--paper)); font-size: 0.66rem; letter-spacing: 0.02em; text-transform: uppercase; color: var(--ink-soft); position: sticky; top: 0; }
+table.sheet tbody tr:nth-child(even) > * { background: color-mix(in srgb, var(--ink) 3%, var(--paper)); }
+table.sheet tbody tr:hover > * { background: color-mix(in srgb, var(--accent) 8%, var(--paper)); }
+table.sheet .num { text-align: right; }
+table.sheet tfoot th, table.sheet tfoot td { border-top: 1px solid var(--ink); font-weight: bold; color: var(--ink); }
+table.sheet tfoot td:not(.num) { font-weight: normal; color: var(--ink-soft); }
+table.sheet.divisions .div-improve { padding: 1px 3px; }
+table.sheet.divisions .div-name { white-space: normal; min-width: 6.5em; }
+.company-history { margin: 0 0 12px; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 3px; background: color-mix(in srgb, var(--ink) 3%, var(--paper)); }
+.company-history summary { cursor: pointer; font-variant: small-caps; letter-spacing: 0.05em; font-size: 0.95rem; }
+.company-history[open] summary { margin-bottom: 6px; }
+.company-history p { margin: 0 0 6px; }
+.company-history .label { margin-right: 4px; }
+.history-dates { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.history-dates li { display: grid; grid-template-columns: 3em 1fr; gap: 8px; line-height: 1.4; }
+.history-dates time { font-weight: bold; font-variant-numeric: tabular-nums; }

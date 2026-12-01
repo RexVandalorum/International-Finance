@@ -2,10 +2,9 @@ import { useState, type ReactNode } from 'react';
 import { bondLedger } from '../../sim/rail/banks';
 import { routeMiles, type Network } from '../../sim/rail/network';
 import {
-  earningsPerShare, floatingDebt, MONTH_NAMES, operatingRatio, PAR, receivershipLimit, trailing, type CompanyState, type RailAction, type RailGameState,
+  earningsPerShare, floatingDebt, operatingRatio, PAR, receivershipLimit, trailing, type CompanyState, type RailAction, type RailGameState,
 } from '../../sim/rail/railGame';
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
-import { Sparkline } from '../Sparkline';
 import { BondLedger } from './BondLedger';
 import { BondSale, BuyIn, StockIssue } from './FinanceDesk';
 import { treasuryShares } from '../../sim/rail/treasuryStock';
@@ -99,8 +98,8 @@ export function FinanceTab({ network, game, railroad, mine, act }: {
         <Tile label="Net" value={formatDollarsCompact(t.net)} tone={t.net < 0 ? 'down' : undefined} />
         <Tile label="Net a share" value={`${cur()}${earningsPerShare(c).toFixed(2)}`} />
         <Tile label="Dividend" value={c.dividend > 0 ? `${cur()}${c.dividend.toFixed(2)}` : 'None'} sub={c.dividend > 0 ? `${formatPct(c.dividend / c.price)} yield` : undefined} />
+        <HalfYears company={c} />
       </dl>
-      <Earnings company={c} />
       <WorkingExpenses game={game} railroad={railroad} miles={miles} />
 
       {!noBonds && open !== 'repay' && (
@@ -125,38 +124,36 @@ export function FinanceTab({ network, game, railroad, mine, act }: {
   );
 }
 
-/** The monthly line, and the half-yearly accounts folded away beneath it. */
-function Earnings({ company: c }: { company: CompanyState }) {
-  const last = c.results.at(-1);
+/** The half-yearly accounts, folded away in a box across the foot of the last twelve months. */
+function HalfYears({ company: c }: { company: CompanyState }) {
   return (
-    <>
-      <div className="fin-spark">
-        <Sparkline values={c.results.map((r) => r.gross)} width={300} height={40} label="Gross earnings by month" />
-        {last && <p className="quiet small">{MONTH_NAMES[last.month - 1]} {last.year}: {formatDollars(last.gross)} gross, {formatDollars(last.net)} net.</p>}
-      </div>
-      {c.accounts.length > 0 && (
-        <details className="fin-more">
-          <summary>Half-yearly accounts</summary>
-          <div className="table-scroll">
-            <table className="accounts">
-              <thead>
-                <tr><th>Half</th><th className="num">Gross</th><th className="num">Net</th><th className="num">A share</th><th className="num">Dividend</th></tr>
-              </thead>
-              <tbody>
-                {[...c.accounts].reverse().slice(0, 8).map((a) => (
-                  <tr key={`${a.year}-${a.half}`}>
-                    <td>{a.half === 1 ? 'Jan–Jun' : 'Jul–Dec'} {a.year}</td>
-                    <td className="num">{formatDollarsCompact(a.gross)}</td>
-                    <td className={`num ${a.net < 0 ? 'down' : ''}`}>{formatDollarsCompact(a.net)}</td>
-                    <td className="num">{cur()}{a.earningsPerShare.toFixed(2)}</td>
-                    <td className="num">{cur()}{a.dividend.toFixed(2)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </details>
-      )}
-    </>
+    <div className="fin-tile fin-tile-wide">
+      <dt className="sr-only">Half-yearly accounts</dt>
+      <dd>
+        {c.accounts.length === 0 ? <span className="quiet">No half-yearly accounts struck yet.</span> : (
+          <details className="fin-more">
+            <summary>Half-yearly accounts</summary>
+            <div className="table-scroll">
+              <table className="accounts">
+                <thead>
+                  <tr><th>Half</th><th className="num">Gross</th><th className="num">Net</th><th className="num">A share</th><th className="num">Dividend</th></tr>
+                </thead>
+                <tbody>
+                  {[...c.accounts].reverse().slice(0, 8).map((a) => (
+                    <tr key={`${a.year}-${a.half}`}>
+                      <td>{a.half === 1 ? 'Jan–Jun' : 'Jul–Dec'} {a.year}</td>
+                      <td className="num">{formatDollarsCompact(a.gross)}</td>
+                      <td className={`num ${a.net < 0 ? 'down' : ''}`}>{formatDollarsCompact(a.net)}</td>
+                      <td className="num">{cur()}{a.earningsPerShare.toFixed(2)}</td>
+                      <td className="num">{cur()}{a.dividend.toFixed(2)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        )}
+      </dd>
+    </div>
   );
 }

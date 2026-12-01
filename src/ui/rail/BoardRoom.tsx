@@ -66,12 +66,12 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
       <p className="small">
         Your men hold <strong>{seats}</strong> of the {BOARD_SEATS} seats{others > 0 ? `; ${table.filter((t) => t.who !== PLAYER).map((t) => `${nameOf(t.who)} ${t.seats}`).join(', ')}` : ''}.
         {canvasser && <> <strong>{canvasser.replace(/^./, (m) => m.toUpperCase())}</strong> {c.controller === c.rivalCanvass ? 'is canvassing the proxies to hold the chair.' : 'is canvassing the proxies against you this year.'}</>}
-        {' '}The board sits in {MONTH_NAMES[c.meetingMonth - 1]}{open ? ', and is sitting now' : wait === 0 ? '' : `, ${wait} month${wait === 1 ? '' : 's'} from now`}.
+        {meeting && <>{' '}The board sits in {MONTH_NAMES[c.meetingMonth - 1]}{open ? ', and is sitting now' : wait === 0 ? '' : `, ${wait} month${wait === 1 ? '' : 's'} from now`}.</>}
       </p>
       {!onBoard(game, railroad) ? (
         <p className="quiet small">With {formatPct(BOARD_STAKE, 0)} of the stock, {Math.ceil(c.shares * BOARD_STAKE).toLocaleString('en-US')} shares, you may put up directors of your own and lay motions before the board when it sits.</p>
       ) : !open ? (
-        <p className="quiet small">The board sits in the month of the annual meeting.</p>
+        meeting ? <p className="quiet small">The board sits in the month of the annual meeting.</p> : null
       ) : (
         <div className="control-actions">
           {!meeting && votedUnopposed(game, railroad) && <p className="small vote-auto"><strong>The vote went through unopposed.</strong> No baron holds stock enough to stand against you and the shareholders are content, so your men were returned without a contest.</p>}

@@ -143,6 +143,7 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect, resumeSp
     ...(r.roads.length ? r.roads.map((road) => ({ id: `road:${road.id}`, label: road.short ?? road.name })) : [{ id: 'roads', label: 'Your roads' }]),
   ];
   const [tab0, setTab] = useState('you');
+  const [householdOpen, setHouseholdOpen] = useState(false);
   const tab = tabs.some((t) => t.id === tab0) ? tab0 : 'you';
   return (
     <div className="modal-back" role="dialog" aria-modal="true" aria-label={`${REPORT_LABEL[every]} report`}>
@@ -172,7 +173,23 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect, resumeSp
                 <tr><th scope="row">Cash</th><td className="num">{money(r.cash)}</td></tr>
                 <tr><th scope="row">Shares at the market</th><td className="num">{formatDollars(r.shares)}</td></tr>
                 {r.exchange > 0 && <tr><th scope="row">On the Exchange</th><td className="num">{formatDollars(r.exchange)}</td></tr>}
-                <tr><th scope="row">Houses and possessions</th><td className="num">{formatDollars(r.possessions)}</td></tr>
+                <tr><th scope="row">Personal assets</th><td className="num">{formatDollars(r.possessions)}</td></tr>
+                <tr className="report-household">
+                  <th scope="row">
+                    <button type="button" className="link disclosure" aria-expanded={householdOpen} onClick={() => setHouseholdOpen(!householdOpen)}>
+                      <span aria-hidden="true">{householdOpen ? '▾' : '▸'}</span> Household costs, this {period.toLowerCase()}
+                    </button>
+                  </th>
+                  <td className="num quiet">{formatDollars(r.household)}</td>
+                </tr>
+                {householdOpen && (r.spending.length === 0
+                  ? <tr className="report-sub"><th scope="row" colSpan={2} className="quiet small">Nothing but board and lodging.</th></tr>
+                  : <>
+                    {r.spending.map((l) => (
+                      <tr key={l.label} className="report-sub"><th scope="row">{l.label}{l.household ? '' : <span className="quiet small"> · not household</span>}<span className="quiet small"> · {formatDollars(l.monthly)} a month</span></th><td className="num quiet">{formatDollars(l.monthly * r.months)}</td></tr>
+                    ))}
+                    {r.spending.some((l) => !l.household) && <tr className="report-sub"><th scope="row">In all, with your men and your banker</th><td className="num quiet">{formatDollars(r.spending.reduce((s, l) => s + l.monthly, 0) * r.months)}</td></tr>}
+                  </>)}
                 {r.marginLoan > 0 && <tr><th scope="row">Owed to your broker</th><td className="num down">−{formatDollars(r.marginLoan)}</td></tr>}
                 {r.personalLoan > 0 && <tr><th scope="row">Owed to your banker</th><td className="num down">−{formatDollars(r.personalLoan)}</td></tr>}
                 {r.backers > 0 && <tr><th scope="row">Your backers' capital</th><td className="num down">−{formatDollars(r.backers)}</td></tr>}
@@ -180,36 +197,6 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect, resumeSp
                 <tr><th scope="row">Change over the {period.toLowerCase()}</th><td className={`num ${gain >= 0 ? 'up' : 'down'}`}>{gain >= 0 ? '+' : '−'}{formatDollars(Math.abs(gain))} {r.worthBefore ? `(${pct(r.worth, r.worthBefore)})` : ''}</td></tr>
               </tbody>
             </table>
-            <details className="report-household">
-              <summary className="small">The household cost about <strong>{formatDollars(r.household)}</strong> over the {period.toLowerCase()}{r.spending.some((l) => !l.household) ? `, and your men and your banker ${formatDollars(r.spending.filter((l) => !l.household).reduce((s, l) => s + l.monthly, 0) * r.months)} more` : ''}.</summary>
-              {r.spending.length === 0 ? <p className="quiet small">Nothing but board and lodging.</p> : (
-                <table className="report-table">
-                  <thead><tr><th scope="col">Where it goes</th><th scope="col" className="num">A month</th><th scope="col" className="num">This {period.toLowerCase()}</th></tr></thead>
-                  <tbody>
-                    {r.spending.map((l) => (
-                      <tr key={l.label}><th scope="row">{l.label}{l.household ? '' : <span className="quiet small"> · not household</span>}</th><td className="num">{formatDollars(l.monthly)}</td><td className="num">{formatDollars(l.monthly * r.months)}</td></tr>
-                    ))}
-                    <tr className="total"><th scope="row">In all</th><td className="num">{formatDollars(r.spending.reduce((s, l) => s + l.monthly, 0))}</td><td className="num">{formatDollars(r.spending.reduce((s, l) => s + l.monthly, 0) * r.months)}</td></tr>
-                  </tbody>
-                </table>
-              )}
-            </details>
-            <p className="quiet small">Your shares bring in {formatDollars(r.dividends)} a year at present dividends.</p>
-            {r.others.length > 0 && (
-              <table className="report-table">
-                <thead><tr><th scope="col">Other holdings</th><th scope="col" className="num">Shares</th><th scope="col" className="num">Price</th><th scope="col" className="num">Change</th></tr></thead>
-                <tbody>
-                  {r.others.map((o) => (
-                    <tr key={o.id}>
-                      <th scope="row"><button className="link" onClick={() => { onSelect({ kind: 'railroad', id: o.id }); onClose(); }}>{o.short}</button></th>
-                      <td className="num">{o.yours.toLocaleString('en-US')}</td>
-                      <td className="num">{eighths(o.price)}</td>
-                      <Change now={o.price} before={o.priceBefore} />
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
           </div>
           <div>
               <h3>A Year at Present Rates</h3>
