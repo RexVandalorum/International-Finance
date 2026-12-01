@@ -101,87 +101,87 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
   colliery: {
     label: 'Colliery', product: 'coal', freight: 'coal', mark: 'coal',
     blurb: 'Shafts and a tipple over a coal seam. Coal is cheap and heavy, so it pays only where a railroad carries it to the cities and the mills.',
-    output: 40_000, price: 4.6, swing: 1, supplies: 1, labor: 52_000, cost: 80_000, months: 8, luck: [0.8, 1.25],
+    output: 40_000, price: 4.6, swing: 1, supplies: 1.5, labor: 52_000, cost: 130_000, months: 8, luck: [0.8, 1.25],
     site: (c) => c.industry === 'coal' || ships(c, 'coal', 40), siteWhy: 'No coal seam here.',
   },
   furnace: {
     label: 'Iron furnace', product: 'pig iron', freight: 'merchandise', mark: 'iron',
     blurb: 'A blast furnace on the local ore, burning coal. Iron fetches a fine price in good times and nothing in a slump.',
-    output: 5_000, price: 36, swing: 1.6, supplies: 2, labor: 70_000, cost: 120_000, months: 10,
+    output: 5_000, price: 36, swing: 1.6, supplies: 2, labor: 70_000, cost: 190_000, months: 10,
     inputs: [{ label: 'Coal', freight: 'coal', per: 2, price: 2.2, from: (c) => c.industry === 'coal' || ships(c, 'coal', 40) }],
     site: (c) => c.industry === 'iron' || (c.industry === 'coal' && !!c.hilly), siteWhy: 'No iron ore here: furnaces go where the ore is, in the iron towns and the hill coal country.',
   },
   sawmill: {
     label: 'Lumber camp and sawmill', product: 'lumber', freight: 'merchandise', mark: 'lumber',
     blurb: 'Loggers in the woods and a steam sawmill. Lumber goes out to the prairie towns, which are built of it.',
-    output: 9_000, price: 15, swing: 1.1, supplies: 3, labor: 46_000, cost: 40_000, months: 4,
+    output: 9_000, price: 15, swing: 1.1, supplies: 4, labor: 46_000, cost: 65_000, months: 4,
     site: (c, country) => c.industry === 'lumber' || (country === 'us' && !!c.town && !!c.hilly && c.industry !== 'oil'), siteWhy: 'No standing timber worth the cutting here.',
     countries: ['us'],
   },
   oilwells: {
     label: 'Oil wells', product: 'crude oil', freight: 'merchandise', mark: 'oil',
     blurb: 'Derricks over the oil pool. A rich well pays for itself in a season; they all run dry in time, and the price of crude is wild.',
-    output: 6_000, price: 20, swing: 1.4, supplies: 1, labor: 22_000, cost: 45_000, months: 3, from: 1859, decline: 0.012, luck: [0.4, 2.2],
+    output: 6_000, price: 20, swing: 1.4, supplies: 1, labor: 22_000, cost: 70_000, months: 3, from: 1859, decline: 0.012, luck: [0.4, 2.2],
     site: (c) => c.industry === 'oil', siteWhy: 'There is no oil here.', countries: ['us'],
   },
   saltworks: {
     label: 'Salt works', product: 'salt', freight: 'merchandise', mark: 'salt',
     blurb: 'Brine wells and boiling sheds. Salt is wanted everywhere for curing meat, and the price hardly moves.',
-    output: 9_000, price: 12.5, swing: 0.4, supplies: 1, labor: 28_000, cost: 40_000, months: 5,
+    output: 9_000, price: 12.5, swing: 0.4, supplies: 1, labor: 28_000, cost: 65_000, months: 5,
     inputs: [{ label: 'Coal', freight: 'coal', per: 0.5, price: 2.2, from: (c) => c.industry === 'coal' || ships(c, 'coal', 40) }],
     site: (c) => c.industry === 'salt', siteWhy: 'No brine springs here.',
   },
   quarry: {
     label: 'Stone quarry', product: 'building stone', freight: 'coal', mark: 'manufactures',
     blurb: 'Stone for bridges, piers and city fronts. Cheap to open, heavy to carry, and steady while the cities build.',
-    output: 18_000, price: 4.4, swing: 1.2, supplies: 1.3, labor: 32_000, cost: 25_000, months: 3,
+    output: 18_000, price: 4.4, swing: 1.2, supplies: 1.3, labor: 32_000, cost: 40_000, months: 3,
     site: (c) => !!c.hilly, siteWhy: 'Quarries want hills, and there is no good stone near here.',
   },
   ranch: {
     label: 'Cattle ranch', product: 'cattle', freight: 'livestock', mark: 'livestock',
     blurb: 'Longhorns on the open range, driven to the railhead and shipped east to the packers. Cheap to start; it lives on its railroad.',
-    output: 3_000, price: 38, swing: 0.8, supplies: 9, labor: 34_000, cost: 40_000, months: 4, drive: 320,
+    output: 3_000, price: 38, swing: 0.8, supplies: 11, labor: 34_000, cost: 65_000, months: 4, drive: 320,
     site: (c, country) => country === 'us' && !!c.west && (PLAINS.has(c.state) || c.industry === 'stockyards') && c.population < 20_000, siteWhy: 'Ranches belong on the western plains.',
     countries: ['us'],
   },
   stockfarm: {
     label: 'Stock farm', product: 'hogs and cattle', freight: 'livestock', mark: 'livestock',
     blurb: 'Feeding hogs and steers on the corn around a country town, for the packing houses.',
-    output: 1_600, price: 52, swing: 0.6, supplies: 24, labor: 26_000, cost: 30_000, months: 6,
+    output: 1_600, price: 52, swing: 0.6, supplies: 24, labor: 26_000, cost: 50_000, months: 6,
     site: (c, country) => c.population < 25_000 && !c.hilly && (country === 'gb' || FARMING.has(c.state)), siteWhy: 'Stock farms want open farming country around a small town.',
   },
   farm: {
     label: 'Grain farm', product: 'wheat and corn', freight: 'grain', mark: 'grain',
     blurb: 'Thousands of acres under the plough with hired gangs and reapers. Grain is the railroads\' greatest freight, and it moves after the harvest.',
-    output: 7_000, price: 22, swing: 0.7, supplies: 6.5, labor: 66_000, cost: 55_000, months: 9,
+    output: 7_000, price: 22, swing: 0.7, supplies: 6.5, labor: 66_000, cost: 90_000, months: 9,
     site: (c, country) => country === 'us' && c.population < 15_000 && !c.hilly && FARMING.has(c.state), siteWhy: 'Grain farms want the open prairie around a small town.',
     countries: ['us'],
   },
   mine: {
     label: 'Silver and gold mine', product: 'ore and bullion', freight: 'merchandise', mark: 'iron',
     blurb: 'A lode in the mountains. Most pay little; one in a few is a bonanza. Every lode gives out in the end.',
-    output: 400, price: 300, swing: 0.1, supplies: 80, labor: 80_000, cost: 90_000, months: 8, decline: 0.006, luck: [0.3, 2.6], wagon: true,
+    output: 400, price: 300, swing: 0.1, supplies: 80, labor: 80_000, cost: 145_000, months: 8, decline: 0.006, luck: [0.3, 2.6], wagon: true,
     site: (c, country, id) => country === 'us' && isPacific(id) && !!c.hilly && LODES.has(c.state), siteWhy: 'No lode here: try the mountain towns of the West.',
     countries: ['us'],
   },
   flourmill: {
     label: 'Flour mill', product: 'flour', freight: 'grain', mark: 'grain',
     blurb: 'Millstones by the water or under steam, grinding the grain of the country around. The margin is thin and steady.',
-    output: 10_000, price: 34, swing: 0.5, supplies: 2.5, labor: 30_000, cost: 55_000, months: 6,
+    output: 10_000, price: 34, swing: 0.5, supplies: 2.5, labor: 30_000, cost: 90_000, months: 6,
     inputs: [{ label: 'Grain', freight: 'grain', per: 1.25, price: 19, from: grainCountry }],
     site: (c) => !!c.water || !!c.port || c.population >= 8_000, siteWhy: 'A mill wants water power or a town of some size.',
   },
   packing: {
     label: 'Packing house', product: 'barrelled pork and beef', freight: 'merchandise', mark: 'stockyards',
     blurb: 'Killing floors and smoke houses by the stockyards. It buys stock by the trainload and ships meat east.',
-    output: 2_400, price: 150, swing: 0.6, supplies: 17, labor: 52_000, cost: 90_000, months: 7,
+    output: 2_400, price: 150, swing: 0.6, supplies: 17, labor: 52_000, cost: 145_000, months: 7,
     inputs: [{ label: 'Livestock', freight: 'livestock', per: 1.8, price: 50, from: cattleCountry }],
     site: (c) => c.industry === 'stockyards' || c.population >= 12_000, siteWhy: 'Packers go to the stockyards or a city of some size.',
   },
   rollingmill: {
     label: 'Rolling mill', product: 'rails and bar iron', freight: 'merchandise', mark: 'iron',
     blurb: 'Puddling furnaces and rolls, turning pig iron into rails, bar and plate. Every new railroad is a customer; every panic empties the order book.',
-    output: 3_000, price: 90, swing: 1.6, supplies: 4, labor: 70_000, cost: 160_000, months: 10,
+    output: 3_000, price: 90, swing: 1.6, supplies: 4, labor: 70_000, cost: 255_000, months: 10,
     inputs: [
       { label: 'Pig iron', freight: 'merchandise', per: 1.15, price: 30, from: (c) => c.industry === 'iron' },
       { label: 'Coal', freight: 'coal', per: 2, price: 2.2, from: (c) => c.industry === 'coal' || ships(c, 'coal', 40) },
@@ -191,28 +191,28 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
   refinery: {
     label: 'Oil refinery', product: 'kerosene', freight: 'merchandise', mark: 'oil',
     blurb: 'Stills turning crude into kerosene for the lamps of the world. It buys crude from the oil country; the nearer and cheaper the railroad, the fatter the margin.',
-    output: 5_000, price: 52, swing: 0.9, supplies: 3, labor: 34_000, cost: 70_000, months: 5, from: 1862,
+    output: 5_000, price: 52, swing: 0.9, supplies: 3, labor: 34_000, cost: 110_000, months: 5, from: 1862,
     inputs: [{ label: 'Crude oil', freight: 'merchandise', per: 1.2, price: 20, from: (c) => c.industry === 'oil' }],
     site: (c) => c.industry === 'oil' || c.population >= 25_000, siteWhy: 'A refinery wants the oil country or a city.', countries: ['us'],
   },
   textile: {
     label: 'Cotton mill', product: 'cloth', freight: 'merchandise', mark: 'manufactures',
     blurb: 'Spindles and power looms. Raw cotton comes in from the ports and cloth goes out to every town.',
-    output: 1_500, price: 240, swing: 0.8, supplies: 2, labor: 90_000, cost: 120_000, months: 9,
+    output: 1_500, price: 240, swing: 0.8, supplies: 2, labor: 90_000, cost: 190_000, months: 9,
     inputs: [{ label: 'Raw cotton', freight: 'merchandise', per: 1.1, price: 130, from: (c) => c.port === 'sea' }],
     site: (c, country) => c.population >= 8_000 && (country === 'gb' || (!c.west && (!!c.water || !!c.port))), siteWhy: 'A mill wants a manufacturing town with water power, in the East or in Britain.',
   },
   distillery: {
     label: 'Distillery', product: 'whiskey', freight: 'merchandise', mark: 'manufactures',
     blurb: 'Mash tubs and stills, turning the farmers\' corn into whiskey, which pays its way to market where the grain would not.',
-    output: 1_800, price: 120, swing: 0.4, supplies: 39, labor: 30_000, cost: 50_000, months: 5,
+    output: 1_800, price: 120, swing: 0.4, supplies: 39, labor: 30_000, cost: 80_000, months: 5,
     inputs: [{ label: 'Grain', freight: 'grain', per: 2.4, price: 19, from: grainCountry }],
     site: (c) => c.population >= 1_500 && c.population < 120_000, siteWhy: 'A distillery wants a country town.',
   },
   wharves: {
     label: 'Wharves and warehouses', product: 'tons handled', freight: 'merchandise', mark: 'port',
     blurb: 'Piers, sheds and an elevator where the railroads meet the boats. It earns on every ton that changes hands here, more for every railroad that reaches the water.',
-    output: 60_000, price: 0.5, swing: 0.9, supplies: 0, labor: 24_000, cost: 70_000, months: 6, trade: true,
+    output: 60_000, price: 0.5, swing: 0.9, supplies: 0, labor: 24_000, cost: 110_000, months: 6, trade: true,
     site: (c) => !!c.port, siteWhy: 'Wharves need a harbour or a landing.',
   },
 };
@@ -294,7 +294,7 @@ export interface Works {
 
 const BOOK_MONTHS = 24;
 /** Yearly upkeep of buildings and plant, against what they cost. */
-const UPKEEP = 0.03;
+const UPKEEP = 0.05;
 /** Share of output a works can sell in its own town and by wagon, before the town's size is counted. */
 const LOCAL_SALES = 0.15;
 /** A big town takes more of what is made in it: the share added for each hundred thousand people, and the most. */
