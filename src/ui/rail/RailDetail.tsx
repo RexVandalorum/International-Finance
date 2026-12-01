@@ -8,7 +8,7 @@ import { cur } from '../../sim/rail/money';
 import { growthMode, growthParts, populationNow } from '../../sim/rail/growth';
 
 /** A division's load as a short phrase, for the tables. */
-function loadWord(load: number): string {
+export function loadWord(load: number): string {
   const pct = `${Math.round(load * 100)}%`;
   if (load >= 1) return `${pct}, trains ${Math.round(delayAt(load) * 100)}% late`;
   if (load >= 0.85) return `${pct}, nearly full`;

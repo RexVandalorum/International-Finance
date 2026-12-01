@@ -85,7 +85,7 @@ const DRAWERS: { id: Drawer; label: string; key: string; icon: IconName }[] = [
   { id: 'gazette', label: 'Gazette', key: 'g', icon: 'newspaper' },
   { id: 'markets', label: 'Markets', key: 'm', icon: 'chart' },
   { id: 'railroads', label: 'Railroads', key: 'r', icon: 'engine' },
-  { id: 'construction', label: 'Construction', key: 'c', icon: 'build' },
+  { id: 'construction', label: 'Construction', key: 'c', icon: 'shovel' },
   { id: 'politics', label: 'Politics', key: 'p', icon: 'lobby' },
   { id: 'agents', label: 'Agents', key: 'a', icon: 'agents' },
   { id: 'personal', label: 'Private life', key: 'l', icon: 'yours' },

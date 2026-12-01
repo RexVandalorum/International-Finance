@@ -21,6 +21,11 @@ const PATHS: Record<string, ReactNode> = {
   double: <><path d="M3 1.5v13M7 1.5v13M9 1.5v13M13 1.5v13" /><path d="M2 4h6M2 8h6M2 12h6M8 4h6M8 8h6M8 12h6" strokeWidth="1" /></>,
   steel: <><path d="M4 3h8M4 13h8M8 3v10" strokeWidth="2" /><path d="M5.5 5.5h5M5.5 10.5h5" strokeWidth="1" /></>,
   build: <><path d="M2 14l7-7" strokeWidth="1.8" /><path d="M7 3.5c2-2 5.5-1.6 7 .5-2-.4-3.5.4-4.5 1.5L8.5 7 7 5.5z" /></>,
+  shovel: <><path d="M2.6 4.6l2-2M3.6 3.6L8.4 8.4" strokeWidth="1.6" /><path d="M7.4 10.2l2.8-2.8 3.6 3.6c.9.9 1.1 2.3.6 3.4-1.1.5-2.5.3-3.4-.6z" fill="currentColor" strokeWidth="1.2" /></>,
+  trackCheap: <><path d="M1.5 5.5h13M1.5 10.5h13" /><path d="M4 3.5v9M12 3.5v9" strokeWidth="1" /></>,
+  trackStandard: <><path d="M1.5 5.5h13M1.5 10.5h13" /><path d="M3 3.5v9M6.3 3.5v9M9.7 3.5v9M13 3.5v9" strokeWidth="1" /></>,
+  trackFirst: <><path d="M1.5 4.5h13M1.5 9.5h13" strokeWidth="1.8" /><path d="M2.5 2.5v9M5.5 2.5v9M8 2.5v9M10.5 2.5v9M13.5 2.5v9" strokeWidth="1" /><path d="M1 13.8h14" strokeWidth="1" strokeDasharray="1 1.4" /></>,
+  iron: <><path d="M5.5 3.5h5M5 12.5h6M8 3.5v9" strokeWidth="1.3" /></>,
   works: <><path d="M2 14V7l4 2.5V7l4 2.5V4h4v10z" /><path d="M11.5 4V2" /></>,
   charter: <><path d="M4 2h7l2 2v10H4z" /><path d="M6 6h5M6 8.5h5M6 11h3" strokeWidth="1" /></>,
   bribe: <><path d="M2 4.5h12v8H2z" /><path d="M2 4.5l6 4.5 6-4.5" /></>,
@@ -189,7 +194,8 @@ export function Help({ topic }: { topic: HelpTopic }) {
             <strong>{entry.title}</strong>
             <button type="button" className="close" aria-label="Close" onClick={() => setAt(null)}>×</button>
           </div>
-          <p>{entry.game}</p>
+          {entry.game && <p>{entry.game}</p>}
+          {entry.points && <ul className="help-points">{entry.points.map((t) => <li key={t}>{t}</li>)}</ul>}
           {entry.history && <p className="help-history"><span className="label">In history</span> {entry.history}</p>}
         </div>,
         document.body,

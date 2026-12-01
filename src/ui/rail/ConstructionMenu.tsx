@@ -5,18 +5,17 @@ import { citiesServed, routeMiles, type Network } from '../../sim/rail/network';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { facilitiesOf, siteProblem, WORK_KINDS, WORKS, workCost, worksGain, workProblem } from '../../sim/rail/works';
-import { worksBudgetNote } from './WorksAsk';
 import { formatDollars, formatDollarsCompact } from '../format';
 import { payMix, SHELL_MARKUPS, type ContractTerms } from '../../sim/rail/building';
 import { shellActive } from '../../sim/rail/shell';
 import { ContractorPicker, PayMixPicker } from './ContractTerms';
 import { BuildDesk } from './FinanceDesk';
 import { FoundCompany, ShellDesk } from './ShellPanel';
-import { LineUpgrades, Swatch } from './RailDetail';
+import { Swatch } from './RailDetail';
+import { GaugeOrder, GaugeTiles, RoadUnderWay, UpgradesDesk, WorksReport } from './ConstructionDesks';
+import type { Gauge } from '../../sim/rail/types';
 import { baronColor, type Selection } from './selection';
-import { GaugeDesk } from './CorporateDesk';
 import { CrossingsDesk } from './Crossings';
-import { BRIDGE_TYPES } from '../../sim/rail/bridges';
 
 export type BuildTab = 'track' | 'upgrades' | 'works' | 'gauge';
 
@@ -95,14 +94,8 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
   const ownWorks = (game.works ?? []).filter((w) => yours(w.railroad));
   const ownGauges = (game.regauges ?? []).filter((r) => yours(r.railroad));
   const ownBridges = (game.bridgeWorks ?? []).filter((b) => !b.owner && yours(b.railroad));
-  const short = (id: string) => network.railroads.get(id)?.short ?? id;
-  const pct = (spent: number, cost: number) => Math.round((spent / Math.max(1, cost)) * 100);
-  const bar = (spent: number, cost: number) => (
-    <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct(spent, cost)}><span style={{ width: `${pct(spent, cost)}%` }} /></div>
-  );
   const [rivalsShut, setRivalsShut] = useFold('construction-rivals', true);
-  const [underShut, setUnderShut] = useFold('construction-under-way', false);
-  const jobs = ownLines.length + ownWorks.length + ownGauges.length + ownBridges.length;
+  const [gauge, setGauge] = useState<Gauge | ''>('');
   const jobsOf = (id: string) => ownLines.filter((p) => p.railroad === id).length + ownWorks.filter((w) => w.railroad === id).length + ownGauges.filter((r) => r.railroad === id).length + ownBridges.filter((b) => b.railroad === id).length;
   const shell = game.shell;
   // The construction company can only be open while there is one; a railroad, while you run one.
@@ -115,7 +108,6 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
       <section className="panel construction">
         <div className="panel-head">
           <h2>Construction<Help topic="construction" /></h2>
-          {showRoad && <button className="link small road-link" data-tip="Open this railroad's window" onClick={() => onSelect({ kind: 'railroad', id: road })}>Open the road</button>}
         </div>
         <ul className="plain company-cards" role="radiogroup" aria-label="Your companies">
           {mine.map((id) => {
@@ -125,18 +117,18 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
             const on = showRoad && id === road;
             return (
               <li key={id}>
-                <button type="button" role="radio" aria-checked={on} className={`company-card${on ? ' active' : ''}`} onClick={() => openRoad(id)}
+                <div role="radio" tabIndex={0} aria-checked={on} className={`company-card${on ? ' active' : ''}`} onClick={() => openRoad(id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openRoad(id); } }}
                   data-tip={`${rr.name}: ${routeMiles(rr)} miles, ${formatDollars(Math.max(0, c.treasury))} in the treasury${n ? `, ${n} job${n === 1 ? '' : 's'} under way` : ''}`}>
-                  <span className="company-name">{rr.short}</span>
+                  <button type="button" className="link company-name" data-tip={`Open the ${rr.name}'s window`} onClick={(e) => { e.stopPropagation(); openRoad(id); onSelect({ kind: 'railroad', id }); }}>{rr.short}</button>
                   <span className="company-meta">{routeMiles(rr)} mi · {formatDollarsCompact(Math.max(0, c.treasury))}{n > 0 && <span className="company-jobs"> · {n} building</span>}</span>
-                </button>
+                </div>
               </li>
             );
           })}
           {shell && (
             <li>
               <button type="button" role="radio" aria-checked={company === 'shell'} className={`company-card${company === 'shell' ? ' active' : ''}${shell.exposed ? ' down' : ''}`} onClick={() => openCompany('shell')}>
-                <span className="company-name"><Icon name="build" size={13} />{shell.name}</span>
+                <span className="company-name"><Icon name="shovel" size={13} />{shell.name}</span>
                 <span className={`company-meta${!shell.exposed && shell.exposure >= 4 ? ' down' : ''}`}>{shell.exposed ? 'Exposed' : `Construction · paid you ${formatDollarsCompact(shell.paid ?? shell.profits)}`}</span>
               </button>
             </li>
@@ -156,6 +148,7 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
             <p className="quiet small">You run no railroad yet. Buy control of one from the Railroads drawer, or charter your own there.</p>
           ) : (
             <>
+              <RoadUnderWay network={network} game={game} railroad={road} act={act} />
               <nav className="detail-tabs" role="tablist" aria-label="Build options">
                 {TABS.map((t) => (
                   <button key={t.id} role="tab" aria-selected={pick.tab === t.id} aria-label={t.label} data-tip={t.tip} className={pick.tab === t.id ? 'active' : ''} onClick={() => setPick({ ...pick, road, tab: t.id })}>
@@ -166,6 +159,8 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
               {pick.tab === 'track' && (
                 <BuildDesk network={network} game={game} railroad={road} act={act} from={pick.from} to={pick.to} via={pick.via ?? []} clear={() => setPick({ ...pick, road, from: '', to: '', via: [] })} />
               )}
+              {pick.tab === 'upgrades' && <UpgradesDesk network={network} game={game} railroad={road} act={act} terms={terms} />}
+              {pick.tab === 'gauge' && <GaugeTiles network={network} game={game} railroad={road} terms={terms} gauge={gauge} setGauge={setGauge} />}
               {(pick.tab === 'upgrades' || pick.tab === 'gauge') && (
                 <fieldset className="contract terms">
                   <legend>The contract</legend>
@@ -173,64 +168,18 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
                   <PayMixPicker key={road} mix={payMix(terms)} setMix={(mix) => setTerms({ ...terms, mix })} total={0} game={game} railroad={road} />
                 </fieldset>
               )}
+              {pick.tab === 'gauge' && <GaugeOrder network={network} game={game} railroad={road} act={act} terms={terms} gauge={gauge} />}
+              {pick.tab === 'works' && <WorksReport network={network} game={game} railroad={road} act={act} markup={shellMarkup} />}
               {pick.tab === 'works' && (
                 <fieldset className="contract terms">
                   <legend>The builders</legend>
                   <ContractorPicker game={game} terms={terms.contractor === 'shell' ? terms : { contractor: 'local' }} setTerms={setTerms} localOnly />
                 </fieldset>
               )}
-              {pick.tab === 'upgrades' && <LineUpgrades network={network} game={game} railroad={road} act={act} terms={terms} />}
               {pick.tab === 'works' && <WorksDesk network={network} game={game} railroad={road} act={act} markup={shellMarkup} city={pick.city} setCity={(c) => setPick({ ...pick, road, city: c })} />}
-              {pick.tab === 'gauge' && <GaugeDesk network={network} game={game} railroad={road} act={act} terms={terms} />}
             </>
           )}
       </section>
-      {jobs > 0 && (
-        <section className="panel own-works">
-          <FoldHead shut={underShut} setShut={setUnderShut} title="Your Work Under Way" sum={`${jobs} job${jobs === 1 ? '' : 's'}`} />
-          {underShut ? null : (
-            <table className="accounts project-table">
-              <thead><tr><th>Road</th><th>Work</th><th className="num">Cost</th><th className="progress-col">Progress</th></tr></thead>
-              <tbody>
-                {ownLines.map((p) => (
-                  <tr key={p.id}>
-                    <td><button className="link" onClick={() => onSelect({ kind: 'railroad', id: p.railroad })}>{short(p.railroad)}</button></td>
-                    <td>{p.upgrade === 'double' ? 'Second track' : p.upgrade === 'steel' ? 'Steel rail' : 'New line'}, {city(p.from)} to {city(p.to)}<span className="quiet">, {p.miles} mi</span></td>
-                    <td className="num">{formatDollarsCompact(p.cost)}</td>
-                    <td className={`progress-col${p.stalled ? ' down' : ''}`}>
-                      {p.stage === 'charter' ? <span className="small quiet">vote in {p.monthsLeft} mo{p.held ? ', then held' : ''}</span> : p.held ? <button className="secondary small" onClick={() => act({ type: 'startProject', project: p.id })}>Begin construction</button> : p.stalled ? <span className="small">stopped: no money</span> : <>{bar(p.spent, p.cost)}<span className="small quiet">{pct(p.spent, p.cost)}%</span></>}
-                    </td>
-                  </tr>
-                ))}
-                {ownWorks.map((w) => (
-                  <tr key={w.id}>
-                    <td><button className="link" onClick={() => onSelect({ kind: 'railroad', id: w.railroad })}>{short(w.railroad)}</button></td>
-                    <td>{WORKS[w.kind].label} at {city(w.city)}</td>
-                    <td className="num">{formatDollarsCompact(w.cost)}</td>
-                    <td className="progress-col">{bar(w.spent, w.cost)}<span className="small quiet">{pct(w.spent, w.cost)}%</span></td>
-                  </tr>
-                ))}
-                {ownBridges.map((b) => (
-                  <tr key={b.id}>
-                    <td><button className="link" onClick={() => onSelect({ kind: 'railroad', id: b.railroad })}>{short(b.railroad)}</button></td>
-                    <td>{b.repair ? `Repairing the ${b.river} crossing` : `${BRIDGE_TYPES[b.type].label} over the ${b.river}`}, {city(b.from)} to {city(b.to)}</td>
-                    <td className="num">{formatDollarsCompact(b.cost)}</td>
-                    <td className={`progress-col${b.stalled ? ' down' : ''}`}>{b.stalled ? <span className="small">stopped: no money</span> : <>{bar(b.spent, b.cost)}<span className="small quiet">{pct(b.spent, b.cost)}%</span></>}</td>
-                  </tr>
-                ))}
-                {ownGauges.map((r) => (
-                  <tr key={r.id}>
-                    <td><button className="link" onClick={() => onSelect({ kind: 'railroad', id: r.railroad })}>{short(r.railroad)}</button></td>
-                    <td>Changing the gauge</td>
-                    <td className="num">{formatDollarsCompact(r.cost)}</td>
-                    <td className="progress-col">{bar(r.spent, r.cost)}<span className="small quiet">{pct(r.spent, r.cost)}%</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </section>
-      )}
       <section className="panel">
         <FoldHead shut={rivalsShut} setShut={setRivalsShut} title="Rivals' Lines Under Way" help={<Help topic="construction_rivals" />} sum={others.length ? `${others.length} under way` : 'None'} />
         {rivalsShut ? null : others.length === 0 ? <p className="quiet small">No rival is building yet.</p> : (
@@ -269,8 +218,7 @@ function WorksDesk({ network, game, railroad, act, markup, city, setCity }: { ne
   if (served.length === 0) return <p className="quiet small">Lay some track first: works go in the cities the road reaches.</p>;
   return (
     <div className="works">
-      <h3>The Engineers' Budget</h3>
-      <p className="quiet small">{worksBudgetNote(game, railroad)} Set the budget under the chief engineer on the road's Management tab.</p>
+      {asks.length > 0 && <h3>Waiting on Your Answer</h3>}
       {asks.length > 0 && (
         <ul className="plain works-asks">
           {asks.map((a) => (
@@ -316,25 +264,6 @@ function WorksDesk({ network, game, railroad, act, markup, city, setCity }: { ne
             );
           })}
         </ul>
-      )}
-      {under.length > 0 && (
-        <>
-          <h3>Under Way</h3>
-          <ul className="plain projects">
-            {under.map((w) => (
-              <li key={w.id}>
-                <div className="project-head">
-                  <span>{WORKS[w.kind].label} at {name(w.city)}{w.auto && <span className="quiet small"> · the engineers' order</span>}</span>
-                  <IconButton icon="halt" className="halt-btn" text="Halt work" label="Halt work" tip="Halt work; what is spent is lost" onClick={() => act({ type: 'cancelWork', id: w.id })} />
-                </div>
-                <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((w.spent / w.cost) * 100)}>
-                  <span style={{ width: `${(w.spent / w.cost) * 100}%` }} />
-                </div>
-                <p className={`small ${w.stalled ? 'down' : 'quiet'}`}>{w.stalled ? 'Stopped: the builders want paying. ' : ''}{formatDollars(w.spent)} of {formatDollars(w.cost)}.</p>
-              </li>
-            ))}
-          </ul>
-        </>
       )}
       {built.length > 0 && (
         <p className="quiet small">Built: {built.map((f) => `${WORKS[f.kind].label.toLowerCase()} at ${name(f.city)}`).join('; ')}.</p>

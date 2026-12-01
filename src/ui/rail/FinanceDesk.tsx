@@ -3,7 +3,7 @@ import { privateLoanProblem, privateOffers, STREET } from '../../sim/rail/lender
 import { cur } from '../../sim/rail/money';
 import { eraOf, isMania } from '../../sim/rail/era';
 import { CHARACTER_WORD, hasVillageStops, TRADE_LOCAL, TRADE_WORD, type StopsSurvey } from '../../sim/rail/towns';
-import { Help, IconButton } from './Icons';
+import { Help, Icon, IconButton, type IconName } from './Icons';
 import { useState } from 'react';
 import {
   buildPace, CHARTER_COST, CHARTER_MONTHS, CONTRACTOR_CREDIT, contractorById,
@@ -320,6 +320,30 @@ export function specSummary(spec: BuildSpec | undefined): string {
   return parts.join(', ');
 }
 
+const QUALITY_ICON: Record<BuildQuality, IconName> = { cheap: 'trackCheap', standard: 'trackStandard', 'first-class': 'trackFirst' };
+const QUALITY_SHORT: Record<BuildQuality, string> = { cheap: 'Cheap', standard: 'Standard', 'first-class': 'First class' };
+/** A cost against the usual, in a word or a per cent. */
+const relCost = (f: number) => (f === 1 ? 'usual' : f > 1 ? `+${pct(f - 1)}` : `−${pct(1 - f)}`);
+
+/** A choice drawn as a row of small tiles: an icon, its name and its cost against the usual, beside it. */
+export function OptionTiles<T extends string>({ label, value, set, options }: { label: string; value: T; set: (v: T) => void; options: { id: T; icon: IconName; label: string; cost: string; tip: string; disabled?: boolean; current?: boolean }[] }) {
+  return (
+    <div className="span option-group">
+      <span className="label">{label}</span>
+      <div className="option-tiles" role="radiogroup" aria-label={label}>
+        {options.map((o) => (
+          <button key={o.id} type="button" role="radio" aria-checked={value === o.id} aria-disabled={o.disabled || undefined} data-tip={o.tip}
+            className={`option-tile${value === o.id ? ' active' : ''}${o.current ? ' current' : ''}`} onClick={() => !o.disabled && set(o.id)}>
+            <Icon name={o.icon} size={20} />
+            <span className="option-name">{o.label}</span>
+            <span className="option-cost">{o.cost}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Contractor, payment and standard for a new line. */
 export function ContractForm({ spec, setSpec, year, game, railroad, total, quote }: { spec: BuildSpec; setSpec: (s: BuildSpec) => void; year: number; game: RailGameState; railroad: string; total: number; quote?: ContractorQuote }) {
   const set = <K extends keyof BuildSpec>(key: K, v: BuildSpec[K]) => setSpec({ ...spec, [key]: v });
@@ -331,26 +355,23 @@ export function ContractForm({ spec, setSpec, year, game, railroad, total, quote
         <ContractorPicker game={game} terms={spec} quote={quote} setTerms={(t) => setSpec({ ...spec, contractor: t.contractor, markup: t.markup })} />
       </div>
       <PayMixPicker mix={payMix(spec)} setMix={(mix) => setSpec({ ...spec, payment: 'cash', mix })} total={total} game={game} railroad={railroad} />
-      <label>Standard
-        <select value={spec.quality} onChange={(e) => set('quality', e.target.value as BuildQuality)}>
-          {(Object.keys(QUALITY) as BuildQuality[]).map((q) => <option key={q} value={q}>{QUALITY[q].label}</option>)}
-        </select>
-      </label>
-      <label>Rails
-        <select value={spec.rail} onChange={(e) => set('rail', e.target.value as BuildSpec['rail'])}>
-          <option value="iron">Iron</option>
-          <option value="steel" disabled={!steel}>{steel ? `Bessemer steel (+${pct(steelPremium(year))})` : `Bessemer steel (from ${STEEL_YEAR})`}</option>
-        </select>
-      </label>
-      <p className="quiet small span">{QUALITY[spec.quality].text}</p>
+      <OptionTiles label="Track" value={spec.quality} set={(q) => set('quality', q)} options={(Object.keys(QUALITY) as BuildQuality[]).map((q) => ({
+        id: q, icon: QUALITY_ICON[q], label: QUALITY_SHORT[q], cost: relCost(QUALITY[q].cost), tip: `${QUALITY[q].label}: ${QUALITY[q].text}`,
+      }))} />
+      <OptionTiles label="Rails" value={spec.rail} set={(r) => set('rail', r)} options={[
+        { id: 'iron', icon: 'iron', label: 'Iron', cost: 'usual', tip: 'Iron rails: the usual rail, worn out in ten years or so under heavy traffic.' },
+        { id: 'steel', icon: 'steel', label: 'Steel', cost: steel ? `+${pct(steelPremium(year))}` : `from ${STEEL_YEAR}`, disabled: !steel,
+          tip: steel ? 'Bessemer steel: outlasts iron three times over and cuts track upkeep.' : `Bessemer steel rails are not made until ${STEEL_YEAR}.` },
+      ]} />
       <div className="checks span">
         <label><input type="checkbox" checked={spec.double} onChange={(e) => set('double', e.target.checked)} /> Double track</label>
       </div>
-      <p className="quiet small span">
-        {spec.rail === 'steel' ? 'Steel rails outlast iron three times over and cut track upkeep. ' : ''}
-        {spec.double ? 'A second track costs more and is slower to lay, but trains no longer wait on sidings. ' : ''}
-        {!hasVillageStops(game.scenarioId) ? 'The line runs straight between stations. To carry it through a town on the way, click the town as a stop.' : isMania(game.scenarioId) ? 'The line stops at the market towns on its way. Each stop bends the line a little and adds a station; in return the town\'s farmers or colliers ship with you, more as it grows. Some towns subscribe for shares, though not all of them pay up.' : 'The line stops at the villages on its way. Each stop bends the line a little and adds a depot; in return the village\'s farmers or miners ship with you, more as it grows. Booster villages vote aid bonds, though not all of them pay.'}
-      </p>
+      {(spec.double || hasVillageStops(game.scenarioId)) && (
+        <p className="quiet small span">
+          {spec.double ? 'A second track costs more and is slower to lay, but trains no longer wait on sidings. ' : ''}
+          {!hasVillageStops(game.scenarioId) ? '' : isMania(game.scenarioId) ? 'The line stops at the market towns on its way. Each stop bends the line a little and adds a station; in return the town\'s farmers or colliers ship with you, more as it grows. Some towns subscribe for shares, though not all of them pay up.' : 'The line stops at the villages on its way. Each stop bends the line a little and adds a depot; in return the village\'s farmers or miners ship with you, more as it grows. Booster villages vote aid bonds, though not all of them pay.'}
+        </p>
+      )}
     </fieldset>
   );
 }

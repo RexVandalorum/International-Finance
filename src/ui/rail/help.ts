@@ -4,6 +4,8 @@
 export interface HelpEntry {
   title: string;
   game: string;
+  /** A few short points, shown as a list after the text. */
+  points?: readonly string[];
   history?: string;
 }
 
@@ -39,8 +41,12 @@ export const HELP = {
   },
   newTrack: {
     title: 'New track',
-    game: 'Survey and build a line between two cities. Choose the contractor, and pay him in any mix of treasury cash, the road\'s bonds and its new stock, as in a merger: paper costs more, but contractors paid in paper ask no credit, and cash is paid only as the work goes. The cost depends on the miles, the ground and the rivers crossed. Track opens in sections as the work goes, and a new connection can pull traffic from a rival. A new line opens with about a third of its local business and takes six years to gain the rest, as the country along it fills up. Where a line meets a great river such as the Ohio or the Mississippi you choose how to cross it: a car ferry, cheap and safe from floods but slow for every train; a low wooden trestle, cheap and quick but apt to wash out; stone arches, which stand a century at a high price; and iron or steel spans once the mills can make them. You may bridge a river before anyone historically did, but the price and the time grow the further you run ahead of the art. Floods, ice, fire and steamboats take bridges away, and the chief engineer writes for the money to put them back.',
-    history: 'Roads raced to reach new cities first; a line to Chicago or the coal fields could make a company, and a parallel line built only to force a buyout was called a blackmail road.',
+    game: '',
+    points: [
+      'Click the two ends on the map. Miles, hills and rivers set the cost.',
+      'Pay the contractor in cash, bonds or new stock: paper costs more but asks no credit.',
+      'Track opens in sections. A new line starts with a third of its local trade and grows for six years.',
+    ],
   },
   construction: {
     title: 'Construction',
