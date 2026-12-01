@@ -76,33 +76,24 @@ export const SEAS: { name: string; points: Pt[]; holes?: Pt[][]; label?: Pt }[] 
       [-73.95, 40.78], [-73.8, 40.83], [-73.4, 40.92], [-72.9, 40.96], [-72.3, 41.1], [-71.86, 41.07], [-72.5, 40.85],
       [-73.2, 40.65], [-73.75, 40.58], [-74.0, 40.57], [-74.03, 40.6], [-74.01, 40.66], [-74.02, 40.685], [-74.06, 40.67], [-74.08, 40.63],
       [-74.1, 40.57], [-74.2, 40.5], [-74.05, 40.45], [-73.98, 40.3], [-74.05, 39.9],
-      // The Jersey shore, the Delaware capes and the Eastern Shore to Cape Charles, then Cape Henry.
-      [-74.25, 39.5], [-74.6, 39.2], [-74.92, 38.93], [-75.05, 38.6], [-75.15, 38.2], [-75.4, 37.85], [-75.65, 37.5],
-      [-75.97, 37.12], [-76.02, 36.93], [-75.95, 36.7], [-75.85, 36.3], [-69.0, 36.3],
+      // The Jersey shore to Cape May, up Delaware Bay to Wilmington and down to Cape Henlopen.
+      [-74.25, 39.5], [-74.6, 39.2], [-74.92, 38.93], [-75.05, 39.2], [-75.4, 39.4], [-75.55, 39.62], [-75.45, 39.35], [-75.3, 39.0],
+      [-75.09, 38.78],
+      // The Delmarva shore to Cape Charles, then up the Eastern Shore of the Chesapeake to its head.
+      [-75.05, 38.6], [-75.15, 38.2], [-75.4, 37.85], [-75.65, 37.5], [-75.95, 37.15], [-75.92, 37.5], [-75.95, 38.1], [-76.15, 38.6],
+      [-76.2, 39.0], [-76.0, 39.3], [-76.05, 39.5],
+      // Down the western shore past Baltimore to Point Lookout, up the Potomac's Maryland bank to the Long Bridge and down the Virginia bank.
+      [-76.4, 39.3], [-76.58, 39.26], [-76.45, 39.05], [-76.5, 38.75], [-76.4, 38.35], [-76.32, 38.04], [-76.52, 38.12], [-76.72, 38.2],
+      [-76.92, 38.26], [-77.05, 38.34], [-77.27, 38.36], [-77.24, 38.5], [-77.13, 38.62], [-77.0, 38.72], [-77.03, 38.86], [-77.07, 38.86],
+      [-77.08, 38.74], [-77.2, 38.66], [-77.34, 38.5], [-77.34, 38.3], [-77.12, 38.24], [-76.98, 38.16], [-76.8, 38.08], [-76.58, 37.98],
+      [-76.24, 37.89],
+      // Smith Point to Cape Henry, and down the coast past the map.
+      [-76.25, 37.6], [-76.4, 37.25], [-76.3, 37.05], [-76.45, 36.95], [-76.3, 36.9], [-76.03, 36.92], [-75.95, 36.7], [-75.85, 36.3],
+      [-69.0, 36.3],
     ],
   },
-  {
-    // The tidal Potomac, from the Long Bridge down to Point Lookout.
-    name: 'Potomac River',
-    points: [
-      [-77.03, 38.86], [-77.0, 38.72], [-77.13, 38.62], [-77.24, 38.5], [-77.27, 38.36], [-77.05, 38.34], [-76.92, 38.26], [-76.72, 38.2],
-      [-76.52, 38.12], [-76.36, 38.06], [-76.3, 37.95], [-76.4, 37.92], [-76.58, 38.0], [-76.8, 38.08], [-76.98, 38.16], [-77.12, 38.24],
-      [-77.34, 38.3], [-77.34, 38.5], [-77.2, 38.66], [-77.08, 38.74], [-77.07, 38.86],
-    ],
-  },
-  {
-    name: 'Delaware Bay',
-    points: [[-74.92, 38.93], [-75.05, 39.2], [-75.4, 39.4], [-75.55, 39.62], [-75.45, 39.35], [-75.3, 39.0], [-75.1, 38.78]],
-  },
-  {
-    name: 'Chesapeake Bay',
-    label: [-76.25, 38.45],
-    points: [
-      [-76.05, 39.5], [-76.4, 39.3], [-76.58, 39.26], [-76.45, 39.05], [-76.5, 38.75], [-76.4, 38.35], [-76.3, 37.95],
-      [-76.25, 37.6], [-76.4, 37.25], [-76.3, 37.05], [-76.45, 36.95], [-76.3, 36.9], [-76.02, 36.93], [-75.97, 37.12],
-      [-75.95, 37.5], [-75.95, 38.1], [-76.15, 38.6], [-76.2, 39.0], [-76.0, 39.3],
-    ],
-  },
+  // The bay's name, on the water of the Atlantic's outline.
+  { name: 'Chesapeake Bay', label: [-76.25, 38.45], points: [] },
 ];
 
 export { RIVERS } from '../../sim/rail/rivers';
@@ -129,7 +120,10 @@ export const PRAIRIE: Pt[] = [[-91, 44.6], [-89.5, 44.3], [-88.1, 43.6], [-87.95
 export const WOODS: Pt[] = [[-86.3, 44.6], [-85.0, 45.4], [-84.5, 45.7], [-83.4, 45.1], [-83.3, 44.4], [-82.9, 43.6], [-84.5, 43.4], [-86.3, 43.6]];
 
 /** Smaller rivers, drawn for the look of the map; they cost nothing to bridge. */
-export const MINOR_RIVERS: { name: string; points: Pt[] }[] = [
+export const MINOR_RIVERS: { name: string; points: Pt[]; wide?: boolean }[] = [
+  // The straits between the lakes, which ferries crossed.
+  { name: 'St. Clair River', wide: true, points: [[-82.42, 43.01], [-82.415, 42.97], [-82.45, 42.85], [-82.48, 42.72], [-82.52, 42.62]] },
+  { name: 'Detroit River', wide: true, points: [[-82.93, 42.36], [-83.0, 42.335], [-83.05, 42.32], [-83.1, 42.28], [-83.14, 42.18], [-83.13, 42.08], [-83.15, 42.03]] },
   { name: 'Allegheny', points: [[-80.0, 40.44], [-79.6, 40.9], [-79.4, 41.4], [-79.1, 41.85], [-78.7, 42.1]] },
   { name: 'Monongahela', points: [[-80.0, 40.44], [-79.9, 40.1], [-79.95, 39.63]] },
   { name: 'Delaware', points: [[-75.55, 39.4], [-75.17, 39.95], [-74.75, 40.22], [-75.05, 40.6], [-75.1, 41.0], [-74.8, 41.35], [-75.1, 41.9], [-75.3, 42.2]] },
@@ -296,7 +290,7 @@ const BRITAIN: typeof AMERICA = {
 // Railroad Fever is drawn on the American map, close in on Indiana and its neighbours. At this
 // scale the smaller rivers are drawn along their real courses, the lake shores are closer,
 // and the hill country of the south and the lake hills of the northeast are shown.
-const INDIANA_MINOR: { name: string; points: Pt[] }[] = [
+const INDIANA_MINOR: typeof MINOR_RIVERS = [
   ...MINOR_RIVERS.filter((r) => !['Wabash', 'Miami', 'Maumee'].includes(r.name)),
   { name: 'Great Miami', points: [[-84.16, 40.28], [-84.24, 40.15], [-84.2, 40.04], [-84.19, 39.76], [-84.29, 39.64], [-84.3, 39.56], [-84.4, 39.51], [-84.56, 39.4], [-84.66, 39.3], [-84.72, 39.2], [-84.8, 39.13], [-84.82, 39.1]] },
   { name: 'Little Miami', points: [[-83.75, 39.95], [-83.95, 39.7], [-84.05, 39.5], [-84.25, 39.3], [-84.35, 39.15], [-84.43, 39.07]] },
