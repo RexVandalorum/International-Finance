@@ -29,6 +29,8 @@ export const RIVER_BANKS: Record<string, Record<string, Bank>> = {
   'east-st-louis': { 'Mississippi River': 'E' },
   alton: { 'Mississippi River': 'NE' },
   'rock-island': { 'Mississippi River': 'S', Rock: 'N' },
+  detroit: { 'Detroit River': 'N' },
+  sarnia: { 'St. Clair River': 'E' },
   toledo: { Maumee: 'W' },
   'fort-wayne': { Maumee: 'W' },
   columbus: { Scioto: 'E', 'East Fork of White River': 'E', Driftwood: 'E' },

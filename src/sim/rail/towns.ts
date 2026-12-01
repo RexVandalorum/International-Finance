@@ -262,6 +262,9 @@ export const VILLAGES: { name: string; at: Pt }[] = [
   { name: 'Monticello', at: [-74.69, 41.66] },
   { name: 'Deposit', at: [-75.43, 42.06] },
   { name: 'Hancock', at: [-75.28, 41.95] },
+  // The Harlem's villages up the Croton and the Harlem valley.
+  { name: 'White Plains', at: [-73.76, 41.03] }, { name: 'Mount Kisco', at: [-73.71, 41.2] }, { name: 'Brewster', at: [-73.62, 41.4] },
+  { name: 'Pawling', at: [-73.6, 41.56] }, { name: 'Dover Plains', at: [-73.58, 41.74] }, { name: 'Millerton', at: [-73.51, 41.95] },
   { name: 'Waverly', at: [-76.53, 42.01] },
   { name: 'Catskill', at: [-73.86, 42.22] },
   { name: 'Jamestown', at: [-79.24, 42.10] },
