@@ -1,8 +1,8 @@
 import { placeKind } from '../../sim/rail/towns';
-import { buildPace, type BuildSpec } from '../../sim/rail/building';
+import { buildPace, spurJunction, type BuildSpec } from '../../sim/rail/building';
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent, type KeyboardEvent } from 'react';
 import type { Network } from '../../sim/rail/network';
-import type { City, Route } from '../../sim/rail/types';
+import type { City, Route, Segment } from '../../sim/rail/types';
 import { eraOf, onEra } from '../../sim/rail/era';
 import { enterScenario, RAIL_SCENARIOS } from '../../sim/rail/railGame';
 import { mapShapes, svgLine } from './mapShapes';
@@ -94,7 +94,7 @@ interface Props {
   density?: Record<string, number>;
   controllers?: Controllers;
   /** Lines being chartered or built, drawn as dashes. */
-  projects?: { id: string; owner?: string; from: string; to: string; stage: 'charter' | 'building'; spent: number; cost: number; miles: number; spec?: BuildSpec }[];
+  projects?: { id: string; owner?: string; from: string; to: string; stage: 'charter' | 'building'; spent: number; cost: number; miles: number; spec?: BuildSpec; junction?: { at: [number, number] } }[];
   /** Past the middle of the month: draw half a month more of each line's progress. */
   midMonth?: boolean;
   /** Which roads to draw. */
@@ -108,7 +108,9 @@ interface Props {
   /** Fill the container, with zoom and pan. */
   fill?: boolean;
   /** Picking cities for the construction drawer: the road, and the cities picked so far. */
-  pick?: { road: string; from: string; to: string; via?: string[] };
+  pick?: { road: string; from: string; to: string; via?: string[]; spur?: boolean };
+  /** Each city's growth since the game opened, so the map draws its size now. */
+  grown?: Record<string, number>;
 }
 
 interface View { x: number; y: number; w: number; h: number }
@@ -147,7 +149,7 @@ interface DrawnSegment {
 }
 
 /** A period railroad map of the network: water, track coloured by who controls it, and cities. */
-export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false, pick, midMonth = false, roads = 'all', terrainColor = true, resources = true, centerOn }: Props) {
+export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false, pick, midMonth = false, roads = 'all', terrainColor = true, resources = true, centerOn, grown }: Props) {
   // The map draws the country of the network it is given, whatever game is in hand.
   enterScenario(network.scenario.id);
   const [view, setView] = useState<View>(FULL);
@@ -406,7 +408,8 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
         {projects.map((p) => {
           const a = network.cities.get(p.from)!;
           const b = network.cities.get(p.to)!;
-          const [ax, ay] = project(a.lon, a.lat);
+          // A spur is drawn from its junction on the line.
+          const [ax, ay] = p.junction ? project(p.junction.at[0], p.junction.at[1]) : project(a.lon, a.lat);
           const [bx, by] = project(b.lon, b.lat);
           const pace = (p.cost * buildPace(p.spec)) / p.miles;
           const done = p.stage === 'building' ? Math.min(1, (p.spent + (midMonth ? pace / 2 : 0)) / p.cost) : 0;
@@ -421,7 +424,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
         })}
       </g>
 
-      {pick && <PickMarks network={network} from={pick.from} to={pick.to} via={pick.via ?? []} ink={ink} />}
+      {pick && <PickMarks network={network} from={pick.from} to={pick.to} via={pick.via ?? []} ink={ink} start={pick.spur && pick.to && network.railroads.get(pick.road) ? spurJunction(network, network.railroads.get(pick.road)!, pick.to)?.junction.at : undefined} />}
 
       <g className="places" pointerEvents="none">
         {shown.map((p) => (
@@ -434,8 +437,9 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       <g className="cities">
         {network.scenario.cities.map((c) => {
           const [x, y] = project(c.lon, c.lat);
-          const town = placeKind(c) === 'town';
-          const r = town ? 2.4 : 2.8 + Math.sqrt(c.population) / 170;
+          const people = c.population * (grown?.[c.id] ?? 1);
+          const town = placeKind({ population: people }) === 'town';
+          const r = town ? 2.4 : 2.8 + Math.sqrt(people) / 170;
           const label = LABELS[c.id] ?? { dx: 8, dy: 4, anchor: 'start' as const };
           const selected = selection?.kind === 'city' && selection.id === c.id;
           const onRoute = route && (route.from === c.id || route.to === c.id);
@@ -489,8 +493,8 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
 }
 
 /** The cities picked for a new line or a work, and a dashed line through them in order. */
-function PickMarks({ network, from, to, via, ink }: { network: Network; from: string; to: string; via: string[]; ink: number }) {
-  const pts = [from, ...via, to].filter(Boolean).map((id) => network.cities.get(id)).filter((c) => !!c).map((c) => project(c!.lon, c!.lat));
+function PickMarks({ network, from, to, via, ink, start }: { network: Network; from: string; to: string; via: string[]; ink: number; start?: [number, number] }) {
+  const pts = [...(start ? [project(start[0], start[1])] : []), ...[from, ...via, to].filter(Boolean).map((id) => network.cities.get(id)).filter((c) => !!c).map((c) => project(c!.lon, c!.lat))];
   if (pts.length === 0) return null;
   const [ax, ay] = pts[0]!;
   return (
@@ -610,17 +614,20 @@ function shoreLines(): Shore[] {
 
 /** Track between cities, through the towns on the way, with lines that share a corridor drawn side by side. */
 function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] {
-  const byPair = new Map<string, { railroad: string; baron?: string; gauge: string; double: boolean; from: string; to: string; via?: [number, number][] }[]>();
+  const byPair = new Map<string, { railroad: string; baron?: string; gauge: string; double: boolean; from: string; to: string; via?: [number, number][]; junction?: Segment['junction'] }[]>();
   for (const r of network.scenario.railroads) {
     for (const s of r.segments) {
       const k = pairKey(s.from, s.to);
       const list = byPair.get(k) ?? [];
-      list.push({ railroad: r.id, baron: r.baron, gauge: r.gauge, double: !!s.double, from: s.from, to: s.to, via: s.via });
+      list.push({ railroad: r.id, baron: r.baron, gauge: r.gauge, double: !!s.double, from: s.from, to: s.to, via: s.via, junction: s.junction });
       byPair.set(k, list);
     }
   }
   const out: DrawnSegment[] = [];
   const shores = shoreLines();
+  // Each line's drawn course, so a spur can leave it where it is drawn.
+  const drawn = new Map<string, [number, number][]>();
+  const spurs: { railroad: string; baron?: string; gauge: string; double: boolean; k: string; to: string; via?: [number, number][]; junction: NonNullable<Segment['junction']> }[] = [];
   for (const [k, list] of byPair) {
     const [a, b] = k.split('~').map((id) => network.cities.get(id)!) as [City, City];
     const [ax, ay] = project(a.lon, a.lat);
@@ -633,6 +640,10 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
     const nx = (flip ? 1 : -1) * (by - ay) / len;
     const ny = (flip ? -1 : 1) * (bx - ax) / len;
     list.forEach((s, i) => {
+      if (s.junction) {
+        spurs.push({ ...s, k, junction: s.junction });
+        return;
+      }
       const off = (i - (list.length - 1) / 2) * 7;
       const start = network.cities.get(s.from)!;
       const end = network.cities.get(s.to)!;
@@ -642,13 +653,36 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
         [sx, sy],
         ...(s.via?.length ? s.via.map(([lon, lat]) => project(lon, lat)) : townsOnTheWay(sx, sy, ex, ey, places)),
         [ex, ey],
-      ];
+      ].map((p) => [p[0]! + nx * off, p[1]! + ny * off] as [number, number]);
+      drawn.set(`${s.railroad}|${k}`, pts);
       out.push({
         key: `${s.railroad}|${k}`, railroad: s.railroad, baron: s.baron, gauge: s.gauge, double: s.double,
         // A route laid down by way of its real towns keeps to them, round a valley's bends as well.
-        d: smoothPath(pts.map(([x, y]) => [x + nx * off, y + ny * off]), shores, s.via?.length ? VIA_TURN : MAX_TURN),
+        d: smoothPath(pts, shores, s.via?.length ? VIA_TURN : MAX_TURN),
       });
     });
+  }
+  // A spur leaves the line it branches from at the point of it drawn nearest its junction.
+  for (const s of spurs) {
+    const [jx, jy] = project(s.junction.at[0], s.junction.at[1]);
+    const parent = drawn.get(`${s.railroad}|${pairKey(s.junction.on[0], s.junction.on[1])}`);
+    let start: [number, number] = [jx, jy];
+    if (parent) {
+      let best = Infinity;
+      for (let i = 1; i < parent.length; i++) {
+        const [px, py] = parent[i - 1]!;
+        const [qx, qy] = parent[i]!;
+        const dx = qx - px, dy = qy - py;
+        const f = Math.min(1, Math.max(0, ((jx - px) * dx + (jy - py) * dy) / (dx * dx + dy * dy || 1)));
+        const d = Math.hypot(px + f * dx - jx, py + f * dy - jy);
+        if (d < best) { best = d; start = [px + f * dx, py + f * dy]; }
+      }
+    }
+    const end = network.cities.get(s.to)!;
+    const [ex, ey] = project(end.lon, end.lat);
+    const pts: [number, number][] = [start, ...(s.via?.length ? s.via.map(([lon, lat]) => project(lon, lat)) : []), [ex, ey]];
+    drawn.set(`${s.railroad}|${s.k}`, pts);
+    out.push({ key: `${s.railroad}|${s.k}`, railroad: s.railroad, baron: s.baron, gauge: s.gauge, double: s.double, d: smoothPath(pts, shores, s.via?.length ? VIA_TURN : MAX_TURN) });
   }
   return out;
 }

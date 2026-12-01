@@ -1,3 +1,4 @@
+import { populationNow } from '../../sim/rail/growth';
 import { FoldHead, useFold } from './Controls';
 import { useState } from 'react';
 import { Help, Icon, IconButton, type IconName } from './Icons';
@@ -30,6 +31,8 @@ export interface BuildPick {
   city: string;
   /** A company other than a railroad open in the drawer, or the form to found one. */
   company?: 'shell' | 'new';
+  /** Building a spur from the road's own track: only the town at its end is picked. */
+  spur?: boolean;
 }
 
 export const NO_PICK: BuildPick = { road: '', tab: 'track', from: '', to: '', city: '' };
@@ -58,6 +61,7 @@ export function picksCities(pick: BuildPick, road: string): boolean {
  */
 export function pickCity(pick: BuildPick, city: string): BuildPick {
   if (pick.tab === 'works') return { ...pick, city };
+  if (pick.spur) return { ...pick, from: '', via: [], to: city === pick.to ? '' : city };
   const via = pick.via ?? [];
   if (!pick.from) return { ...pick, from: city, to: '', via: [] };
   if (!pick.to) return city === pick.from ? { ...pick, from: '', via: [] } : { ...pick, to: city };
@@ -157,7 +161,8 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
                 ))}
               </nav>
               {pick.tab === 'track' && (
-                <BuildDesk network={network} game={game} railroad={road} act={act} from={pick.from} to={pick.to} via={pick.via ?? []} clear={() => setPick({ ...pick, road, from: '', to: '', via: [] })} />
+                <BuildDesk network={network} game={game} railroad={road} act={act} from={pick.from} to={pick.to} via={pick.via ?? []} clear={() => setPick({ ...pick, road, from: '', to: '', via: [] })}
+                  spur={!!pick.spur} setSpur={(on) => setPick({ ...pick, road, spur: on, from: '', to: '', via: [] })} />
               )}
               {pick.tab === 'upgrades' && <UpgradesDesk network={network} game={game} railroad={road} act={act} terms={terms} />}
               {pick.tab === 'gauge' && <GaugeTiles network={network} game={game} railroad={road} terms={terms} gauge={gauge} setGauge={setGauge} />}
@@ -243,7 +248,7 @@ function WorksDesk({ network, game, railroad, act, markup, city, setCity }: { ne
       </div>
       {here && (
         <ul className="plain work-list">
-          {WORK_KINDS.filter((k) => !siteProblem(network.cities.get(here)!, k)).map((k) => {
+          {WORK_KINDS.filter((k) => !siteProblem(network.cities.get(here)!, k, populationNow(game, network.cities.get(here)!))).map((k) => {
             const problem = workProblem(game, railroad, here, k);
             const done = built.some((f) => f.city === here && f.kind === k);
             const going = under.find((w) => w.city === here && w.kind === k);
