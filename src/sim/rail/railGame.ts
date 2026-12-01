@@ -188,6 +188,8 @@ interface FlowPlan {
   book: RouteBook;
   base: string;
   built: BuiltSegment[];
+  /** Towns grown from villages when it was planned. */
+  promoted: string[];
 }
 const flowCache = new Map<string, FlowPlan>();
 const remember = <T,>(m: Map<string, T>, k: string, v: T) => {
@@ -250,13 +252,17 @@ export function worldOf(state: { scenarioId: string; promoted?: PromotedTown[]; 
       // New track only adds to the map: start from the routes of the last shape it grew from.
       const base = `${state.scenarioId}|${shapeKey}`;
       const sameKey = (a: BuiltSegment, b: BuiltSegment) => a.railroad === b.railroad && a.from === b.from && a.to === b.to;
+      // A village grown into a town only adds a place: the routes already found between the others still hold.
+      const ids = promoted.map((p) => p.id);
+      const grewFrom = (p: FlowPlan) => p.promoted.length <= ids.length && p.promoted.every((id, i) => id === ids[i]);
+      const growth = (p: FlowPlan) => p.built.length + p.promoted.length;
       let older: FlowPlan | undefined;
       for (const p of flowCache.values()) {
-        if (p.base === base && p.built.length < built.length && p.built.every((b, i) => sameKey(b, built[i]!)) && (!older || p.built.length > older.built.length)) older = p;
+        if (p.base === base && grewFrom(p) && p.built.length <= built.length && growth(p) < built.length + ids.length && p.built.every((b, i) => sameKey(b, built[i]!)) && (!older || growth(p) > growth(older))) older = p;
       }
       const known = older ? routesStillGood(older.book, network, built.slice(older.built.length).flatMap((b) => b.junction ? b.junction.on.map((end, i) => ({ from: end, to: b.to, miles: b.miles + b.junction!.along[i]! })) : [b])) : undefined;
       const { flows, book } = planFlows(network, known);
-      plan = { flows, book, base, built };
+      plan = { flows, book, base, built, promoted: ids };
       remember(flowCache, trackKey, plan);
     }
     const flows = plan.flows;

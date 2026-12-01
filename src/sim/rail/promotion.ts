@@ -11,8 +11,8 @@ import type { City, Freight } from './types';
 // two divisions. A town that passes twenty thousand people is counted a city,
 // with all that a city may have.
 
-/** A village becomes a town at this many people... */
-export const TOWN_AT = 5_000;
+/** A village no railroad stops at becomes a town only at this many people... */
+export const TOWN_AT = 8_000;
 /** ...or, once a railroad stops there, at this many and twice what it had. */
 export const SERVED_TOWN_AT = 3_000;
 /** A railroad stopping at a village draws this much more growth a year. */
@@ -49,7 +49,8 @@ export function villagePeople(state: Pick<RailGameState, 'built' | 'year' | 'mon
   const years = Math.max(0, now - startYear);
   const since = servedSince(state, town.name);
   const served = since === null ? 0 : Math.max(0, now - since);
-  return town.population * (1 + GROWTH[town.character]) ** years * (1 + SERVED_GROWTH) ** served;
+  // Without a railroad a village grows at half its pace; the railroad brings the rest and more.
+  return town.population * (1 + GROWTH[town.character] / 2) ** Math.max(0, years - served) * (1 + GROWTH[town.character] + SERVED_GROWTH) ** served;
 }
 
 /** Whether a village has people enough to be a town. */
@@ -135,7 +136,7 @@ export function promotePlaces(state: RailGameState, news: RailNews[]): void {
   let risenNow = 0;
   for (const town of TOWNS) {
     // Only a few in a year, so the map does not change all at once.
-    if (risenNow >= 3) break;
+    if (risenNow >= 2) break;
     if (taken.has(town.name)) continue;
     const people = villagePeople(state, town, start);
     const served = servedSince(state, town.name) !== null;

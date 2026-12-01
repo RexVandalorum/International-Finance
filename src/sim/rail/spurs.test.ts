@@ -96,8 +96,8 @@ describe('spurs', () => {
 });
 
 describe('villages that grow', () => {
-  it('become towns at five thousand, or sooner when a railroad stops there', () => {
-    expect(readyToRise(5_200, 4_000, false)).toBe(true);
+  it('become towns at eight thousand, or sooner when a railroad stops there', () => {
+    expect(readyToRise(8_200, 4_000, false)).toBe(true);
     expect(readyToRise(3_400, 1_500, false)).toBe(false);
     expect(readyToRise(3_400, 1_500, true)).toBe(true);
     const town = { name: 'Testville', at: [-80, 40] as [number, number], population: 2_000, character: 'growing' as const, trade: 'farming' as const };
