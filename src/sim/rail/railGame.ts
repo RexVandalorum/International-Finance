@@ -88,6 +88,7 @@ import { cur, setCurrency } from './money';
 import { growCities, initGrowth, trafficGrowth, type CityGrowthState } from './growth';
 import { promotedCities, promotePlaces, type PromotedTown } from './promotion';
 import { eraOf, isMania, marketOf, setEra } from './era';
+import { expandWorks, foundWorks, industriesWorth, industryMonth, industryShipments, sellWorks, setLevers, type OutputLevel, type ShippingRule, type WageLevel, type Works, type WorksKind } from './industry';
 import {
   appealFactor, asBudget, behind, budgetCost, capacityFactor, dilapidation, engineRange, EQUIPMENT_PARTS, FACILITIES_PARTS, fuelFactor, newTech, newThisYear, PART_LABEL,
   railFrontier, railRating, startingTech, stepPart, TECH_PARTS, type Budget, type Tech,
@@ -589,6 +590,9 @@ export interface RailGameState {
   facilities?: Facility[];
   /** Your construction company, once organized. */
   shell?: Shell;
+  /** Mines, mills, ranches and the other works you own. */
+  industries?: Works[];
+  nextWorks?: number;
   /** When each officer last wrote, and each piece of advice was last given, as year * 12 + month. */
   advised?: Record<string, number>;
   /** Your construction companies the papers exposed before the present one. */
@@ -788,6 +792,10 @@ export type RailAction =
   | { type: 'charterSpur'; railroad: string; to: string; spec?: BuildSpec; hold?: boolean }
   | { type: 'startProject'; project: string }
   | { type: 'organizeShell'; name: string }
+  | { type: 'foundWorks'; kind: WorksKind; city: string; name?: string }
+  | { type: 'worksLevers'; id: number; output?: OutputLevel; wages?: WageLevel; shipping?: ShippingRule }
+  | { type: 'expandWorks'; id: number }
+  | { type: 'sellWorks'; id: number }
   | { type: 'upgrade'; railroad: string; from: string; to: string; kind: Upgrade; markup?: string; contractor?: string; mix?: PayMix }
   | { type: 'orderWork'; railroad: string; city: string; kind: WorkKind; markup?: string }
   | { type: 'regauge'; railroad: string; gauge: Gauge; markup?: string; contractor?: string; mix?: PayMix }
@@ -1072,7 +1080,7 @@ export function shortName(name: string): string {
 export function railNetWorth(state: RailGameState): number {
   let worth = state.cash - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) - backersCapital(state) + possessionsValue(state);
   for (const [id, n] of Object.entries(state.holdings)) worth += n * (state.companies[id]?.price ?? 0);
-  return worth + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + brokerWorth(state) + (state.shell && !state.shell.exposed ? shellPortfolioWorth(state) * ownShare(state.shell) : 0);
+  return worth + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + brokerWorth(state) + (state.shell && !state.shell.exposed ? shellPortfolioWorth(state) * ownShare(state.shell) : 0) + industriesWorth(state);
 }
 
 /** Price per share a trade would fill at, after its own impact. */
@@ -1197,6 +1205,7 @@ function operate(state: RailGameState, rng: Rng): void {
     boost: state.facilities?.length || state.press?.booms?.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, boomed(worksBoost(state, network, id), pressBoost(state, id))])) : undefined,
     upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, upkeepFactor(c) * safetyUpkeep(c)])),
     interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (c.bondInterest + floatingDebt(c) * FLOATING_RATE) / 12])),
+    shipments: state.industries?.length ? industryShipments(state, world) : undefined,
   });
   const level = difficultyOf(state).revenue;
   for (const [id, result] of Object.entries(traffic.results)) {
@@ -2381,6 +2390,24 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       next.shell = { name: action.name.trim().slice(0, 48), founded: state.year, profits: 0, skimmed: {}, exposure: 0, congress: false, ...(strikes ? { strikes } : {}) };
       return next;
     }
+    case 'foundWorks': {
+      const next = structuredClone(state);
+      return foundWorks(next, worldOf(next).network, action.kind, action.city, action.name) ? next : state;
+    }
+    case 'worksLevers': {
+      const next = structuredClone(state);
+      return setLevers(next, action.id, action) ? next : state;
+    }
+    case 'expandWorks': {
+      const next = structuredClone(state);
+      return expandWorks(next, action.id) ? next : state;
+    }
+    case 'sellWorks': {
+      if (!state.industries?.some((w) => w.id === action.id)) return state;
+      const next = structuredClone(state);
+      sellWorks(next, action.id);
+      return next;
+    }
     case 'shellCongress': {
       if (congressProblem(state)) return state;
       const next = structuredClone(state);
@@ -2798,6 +2825,7 @@ function endTurn(state: RailGameState): RailGameState {
   reckoning(next, rng, news);
   legalMonth(next, rng, news);
   shellMonth(next, rng, news);
+  industryMonth(next, worldOf(next), rng, news);
   // What you owe the banker and your backers is reckoned once the month's money is in: dividends, coupons, salaries, the shell's profits.
   loanMonth(next, news);
   backgroundMonth(next, news);
