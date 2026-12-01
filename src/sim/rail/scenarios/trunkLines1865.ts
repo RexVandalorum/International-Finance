@@ -51,7 +51,6 @@ const cities: City[] = [
   { id: 'schenectady', town: true, name: 'Schenectady', state: 'New York', lat: 42.81, lon: -73.94, population: 9_600, note: 'Locomotive works and broom-corn on the Mohawk flats.', ships: { merchandise: 30, passengers: 30 } },
   { id: 'poughkeepsie', town: true, name: 'Poughkeepsie', state: 'New York', lat: 41.7, lon: -73.92, population: 14_700, port: 'river', note: 'A Hudson river town of breweries and carriage shops.', ships: { merchandise: 25, passengers: 35 }, water: 'river' },
   { id: 'ithaca', town: true, hilly: true, name: 'Ithaca', state: 'New York', lat: 42.44, lon: -76.5, population: 6_800, note: 'At the head of Cayuga Lake. Ezra Cornell is founding a university here.', ships: { grain: 30, passengers: 20 } },
-  { id: 'auburn', town: true, name: 'Auburn', state: 'New York', lat: 42.93, lon: -76.56, population: 10_000, note: 'The state prison and the reaper works.', ships: { merchandise: 30, grain: 30, passengers: 25 } },
   { id: 'lockport', town: true, name: 'Lockport', state: 'New York', lat: 43.17, lon: -78.69, population: 13_500, note: 'Flour mills on the Erie Canal locks.', ships: { grain: 40, merchandise: 20, passengers: 25 } },
   { id: 'lancaster', town: true, name: 'Lancaster', state: 'Pennsylvania', lat: 40.04, lon: -76.31, population: 17_600, note: 'The richest farm county in the country.', ships: { grain: 80, livestock: 30, passengers: 35 } },
   { id: 'reading', town: true, industry: 'iron', name: 'Reading', state: 'Pennsylvania', lat: 40.34, lon: -75.93, population: 23_200, note: 'Iron furnaces on the Schuylkill, and the Reading Railroad\'s coal trade.', ships: { merchandise: 60, coal: 200, passengers: 35 }, draws: { coal: 0.5 } },
@@ -166,7 +165,7 @@ const lines1865: Railroad[] = [
   {
     id: 'harlem', name: 'New York and Harlem Railroad', short: 'Harlem', gauge: 'standard', chartered: 1831,
     control: 'Cornelius Vanderbilt, after cornering its stock in 1863 and 1864', baron: 'vanderbilt', stock: 6.0 * M, bonds: 5.5 * M, insiders: 0.45, condition: 0.65,
-    segments: [{ from: 'new-york', to: 'albany', miles: 153, via: [[-73.76, 41.03], [-73.62, 41.4], [-73.58, 41.75], [-73.6, 42.36]] }],
+    segments: [{ from: 'new-york', to: 'albany', miles: 153, via: [[-73.76, 41.03], [-73.71, 41.2], [-73.62, 41.4], [-73.6, 41.56], [-73.58, 41.74], [-73.51, 41.95], [-73.6, 42.36]] }],
     blurb: 'Runs inland from New York to meet the Albany roads. Owns the only rail entrance to Manhattan below the Harlem River.',
   },
   {
@@ -183,7 +182,7 @@ const lines1865: Railroad[] = [
     id: 'erie', name: 'Erie Railway', short: 'Erie', gauge: 'broad', chartered: 1832,
     control: 'A board led by Robert Berdell, with Daniel Drew as treasurer and chief speculator', baron: 'drew', stock: 24.9 * M, bonds: 19.8 * M, insiders: 0.1, condition: 0.5, costFactor: 1.2, localFactor: 1.5,
     segments: [
-      { from: 'new-york', to: 'binghamton', miles: 215, via: [[-74.17, 40.92], [-74.15, 41.12], [-74.42, 41.45], [-74.69, 41.37], [-75.06, 41.61], [-75.42, 42.06], [-75.6, 41.94]] },
+      { from: 'new-york', to: 'binghamton', miles: 215, via: [[-74.17, 40.92], [-74.15, 41.12], [-74.42, 41.45], [-74.69, 41.37], [-75.06, 41.61], [-75.28, 41.95], [-75.42, 42.06], [-75.6, 41.94]] },
       { from: 'binghamton', to: 'elmira', miles: 57, via: [[-76.26, 42.1], [-76.54, 42.0]] },
       { from: 'elmira', to: 'hornellsville', miles: 59, via: [[-77.05, 42.14], [-77.3, 42.1]] },
       { from: 'hornellsville', to: 'buffalo', miles: 91, via: [[-78.04, 42.56], [-78.28, 42.86]] },
@@ -505,7 +504,7 @@ const lines1865: Railroad[] = [
   {
     id: 'detroit-milwaukee', name: 'Detroit and Milwaukee Railway', short: 'Detroit & Milwaukee', gauge: 'standard', chartered: 1855,
     control: 'The Great Western of Canada, its chief creditor', stock: 2.5 * M, bonds: 5.0 * M, insiders: 0.1, condition: 0.55,
-    segments: [{ from: 'detroit', to: 'grand-rapids', miles: 158, via: [[-83.29, 42.64], [-84.4, 42.95]] }],
+    segments: [{ from: 'detroit', to: 'grand-rapids', miles: 158, via: [[-83.29, 42.64], [-84.17, 43.0], [-85.07, 42.99]] }],
     blurb: 'Across Michigan to Grand Haven and the Milwaukee boats. Never out of debt.',
   },
 ];

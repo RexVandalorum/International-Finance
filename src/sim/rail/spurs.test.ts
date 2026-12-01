@@ -132,7 +132,8 @@ describe('villages that grow', () => {
       expect(net.cities.has(promoted!.id)).toBe(true);
       const halves = g.built.filter((b) => b.from === promoted!.id || b.to === promoted!.id);
       expect(halves).toHaveLength(2);
-      expect(halves.reduce((s, b) => s + b.miles, 0)).toBe(80);
+      // Other villages on the line may rise the same year; the line's miles are kept whatever the splits.
+      expect(g.built.filter((b) => b.railroad === rr.id).reduce((s, b) => s + b.miles, 0)).toBe(80);
       expect(halves.every((b) => !b.stops?.includes(pair.town.name))).toBe(true);
     } finally {
       pair.town.population /= 10;
