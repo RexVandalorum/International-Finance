@@ -96,7 +96,7 @@ export interface Flow {
 export type Rates = Record<string, number>;
 
 /** Each city's pull on a freight: its size, plus any special draw. */
-function draw(city: City, freight: Freight): number {
+export function draw(city: City, freight: Freight): number {
   const size = city.population / 100_000;
   const special = city.draws?.[freight] ?? 0;
   switch (freight) {
