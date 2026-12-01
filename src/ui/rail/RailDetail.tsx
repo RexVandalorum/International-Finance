@@ -1,9 +1,9 @@
-import { placeKind } from '../../sim/rail/towns';
+import { placeKindNow } from '../../sim/rail/promotion';
 import { Help, Icon, IconButton } from './Icons';
 import { facilitiesOf, WORKS } from '../../sim/rail/works';
 import { useState, type ReactNode } from 'react';
 import { bridgesFor, type Upgrade } from '../../sim/rail/building';
-import { delayAt, densityKey, roadDelay, segmentLoad, SINGLE_CAPACITY } from '../../sim/rail/operations';
+import { delayAt, roadDelay, segmentDensity, segmentLoad, SINGLE_CAPACITY } from '../../sim/rail/operations';
 import { cur } from '../../sim/rail/money';
 import { growthMode, growthParts, populationNow } from '../../sim/rail/growth';
 
@@ -79,13 +79,13 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
     const lines = railroadsAt(network, city.id);
     return (
       <section className="panel rail-detail" aria-label={`${city.name} details`}>
-        <p className="label">{placeKind(city) === 'city' ? 'City' : 'Town'}, {city.state}</p>
+        <p className="label">{placeKindNow(game, city) === 'city' ? 'City' : 'Town'}, {city.state}</p>
         <h2>{city.name}</h2>
         {city.note && <p>{city.note}</p>}
         <Facts rows={[
           [`Population, ${network.scenario.census ?? (network.scenario.id === 'railway-mania-1844' ? 1841 : network.scenario.id === 'indiana-1840' ? 1840 : 1860)}`, city.population.toLocaleString('en-US')],
           ...(game.cityGrowth ? [['Population now, about', populationNow(game, city).toLocaleString('en-US')] as [string, string]] : []),
-          ['Kind of place', placeKind(city) === 'city' ? 'A city with industry, banks and the merchandise trade' : city.industry ? 'A town, with its own industry' : 'A town: some mills and shops, and the farm trade'],
+          ['Kind of place', placeKindNow(game, city) === 'city' ? 'A city with industry, banks and the merchandise trade' : city.industry ? 'A town, with its own industry' : 'A town: some mills and shops, and the farm trade'],
           ['Port', city.port ? { sea: 'Seaport', lake: 'Lake port', river: 'River port' }[city.port] : 'None'],
           ['Railroads', lines.length ? String(lines.length) : 'No railroads serve this area'],
           ...(city.industry ? [['Industry', { oil: 'Oil wells', coal: 'Coal mines', iron: 'Iron works', lumber: 'Sawmills', salt: 'Salt works', stockyards: 'Stockyards and packing houses' }[city.industry]] as [string, string]] : []),
@@ -234,10 +234,10 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
             <tbody>
               {rr.segments.map((s) => (
                 <tr key={`${s.from}-${s.to}`}>
-                  <td className="div-name">{link({ kind: 'city', id: s.from }, network.cities.get(s.from)!.name)} – {link({ kind: 'city', id: s.to }, network.cities.get(s.to)!.name)}</td>
+                  <td className="div-name">{s.junction ? <span data-tip={`A spur from the ${network.cities.get(s.junction.on[0])!.name} and ${network.cities.get(s.junction.on[1])!.name} line, ${Math.min(...s.junction.along)} miles out of ${network.cities.get(s.from)!.name}`}>Spur</span> : link({ kind: 'city', id: s.from }, network.cities.get(s.from)!.name)} – {link({ kind: 'city', id: s.to }, network.cities.get(s.to)!.name)}</td>
                   <td className="num">{s.miles}</td>
-                  <td className="div-track" data-tip={`${s.double ? 'Double' : 'Single'} track, ${s.rail === 'steel' ? 'steel' : 'iron'} rails${s.stops?.length ? `, ${s.stops.length} stop${s.stops.length === 1 ? '' : 's'} between` : s.towns ? ', by way of the towns' : ''}`}>{s.double ? 'Dbl' : 'Sgl'} · {s.rail === 'steel' ? 'steel' : 'iron'}{s.stops?.length ? ` · ${s.stops.length}` : ''}</td>
-                  <td className="num">{kilo(game.density[densityKey(rr.id, s.from, s.to)] ?? 0)}</td>
+                  <td className="div-track" data-tip={`${s.double ? 'Double' : 'Single'} track, ${s.rail === 'steel' ? 'steel' : 'iron'} rails${s.stops?.length ? `, ${s.stops.length} stop${s.stops.length === 1 ? '' : 's'} between` : s.towns ? ', by way of the towns' : ''}${s.hamlets ? `, sidings at ${s.hamlets} hamlets` : ''}`}>{s.double ? 'Dbl' : 'Sgl'} · {s.rail === 'steel' ? 'steel' : 'iron'}{s.stops?.length ? ` · ${s.stops.length}` : ''}</td>
+                  <td className="num">{kilo(segmentDensity(game.density, rr.id, s))}</td>
                   <td className={`num div-load${segmentLoad(game.density, rr.id, s, plantOf(game, rr.id).capacity) >= 1 ? ' down' : ''}`}>{Math.round(segmentLoad(game.density, rr.id, s, plantOf(game, rr.id).capacity) * 100)}%</td>
                   {isMine && <td className="div-improve"><UpgradeButtons game={game} railroad={rr.id} s={s} act={act} /></td>}
                 </tr>

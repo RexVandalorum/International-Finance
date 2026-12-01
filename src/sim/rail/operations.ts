@@ -2,7 +2,7 @@ import { citiesServed, type Network } from './network';
 import { isMania } from './era';
 import { BASE_COST, BASE_RATE, FREIGHTS, SEASON, shareRoutes, WATER_SHARE, waterOpen, type Flow, type Rates, type RouteOption } from './traffic';
 import { TOWNS_LOCAL } from './building';
-import { townsLocal } from './towns';
+import { HAMLET_UPKEEP, hamletsLocal, townsLocal } from './towns';
 import { RANGE_COST } from './technology';
 import type { Freight, Railroad, Route, RouteLeg, Segment } from './types';
 
@@ -116,7 +116,13 @@ export function trackCapacity(seg: Segment, plant = 1): number {
 
 /** A division's traffic against what its track and trains can carry. */
 export function segmentLoad(density: Record<string, number>, railroad: string, seg: Segment, plant = 1): number {
-  return (density[densityKey(railroad, seg.from, seg.to)] ?? 0) / trackCapacity(seg, plant);
+  return segmentDensity(density, railroad, seg) / trackCapacity(seg, plant);
+}
+
+/** Traffic over a division a month; a spur carries what goes both ways from its junction. */
+export function segmentDensity(density: Record<string, number>, railroad: string, seg: Pick<Segment, 'from' | 'to' | 'junction'>): number {
+  const ends = seg.junction ? seg.junction.on.filter((e) => e !== seg.to) : [seg.from];
+  return ends.reduce((s, e) => s + (density[densityKey(railroad, e, seg.to)] ?? 0), 0);
 }
 
 /** How much slower trains run over a division at this load: 0 is on time, 0.6 the worst. */
@@ -294,11 +300,19 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     const served = citiesServed(rr);
     const avgGrowth = served.length ? served.reduce((s, id) => s + growth(id), 0) / served.length : 1;
     const localMiles = rr.segments.reduce((s, seg) => s + seg.miles * (seg.towns ? TOWNS_LOCAL : 1) * settled(seg, now), 0);
-    const towns = rr.segments.reduce((s, seg) => s + townsLocal(seg.stops, years), 0);
+    // The hamlets of a line fare with their region since it opened: its towns' growth over those years, taken as steady.
+    const region = (seg: Segment) => {
+      const g = Math.sqrt(growth(seg.from) * growth(seg.to));
+      const age = Math.max(0, now - (seg.opened ?? now));
+      return years > 0 ? g ** Math.min(1, age / years) : 1;
+    };
+    const towns = rr.segments.reduce((s, seg) => s + townsLocal(seg.stops, years) + hamletsLocal(seg, now, region(seg)), 0);
+    const hamletUpkeep = rr.segments.reduce((s, seg) => s + (seg.hamlets ?? 0) * HAMLET_UPKEEP, 0);
     res.revenue.local = ((localMiles * localRevenuePerMile(network, rr) * avgGrowth + towns) * economy * scale * (input.rateLevel ?? 1)) / 12;
     // The work of carrying it costs what it costs, whatever the tariff has fallen to.
     res.runningCost += (res.revenue.local / (input.rateLevel ?? 1)) * LOCAL_COST_RATIO * (rr.costFactor ?? 1) * costMult(rr.id) * costLevel;
     res.upkeep = (rr.segments.reduce((s, seg) => s + seg.miles * (UPKEEP_PER_MILE + (seg.double ? UPKEEP_DOUBLE : 0)) * (seg.rail === 'steel' ? STEEL_UPKEEP : 1), 0) * costLevel * scale * upkeepMult(rr.id)) / 12
+      + (hamletUpkeep * costLevel * scale) / 12
       + (input.renewal?.[rr.id] ?? 0);
     if (input.renewal?.[rr.id]) res.renewal = input.renewal[rr.id];
     const d = input.disruption?.[rr.id] ?? 1;

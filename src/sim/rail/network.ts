@@ -10,6 +10,8 @@ export interface Edge {
   segment: Segment;
   /** The far end of the segment, seen from the city the edge leaves. */
   to: string;
+  /** Miles between the two cities over it: a spur's own miles and the main line's to the junction. */
+  miles: number;
 }
 
 export interface Network {
@@ -26,8 +28,19 @@ export function buildNetwork(scenario: RailScenario): Network {
   const edges = new Map<string, Edge[]>(scenario.cities.map((c) => [c.id, []]));
   for (const railroad of scenario.railroads) {
     for (const segment of railroad.segments) {
-      edges.get(segment.from)?.push({ railroad, segment, to: segment.to });
-      edges.get(segment.to)?.push({ railroad, segment, to: segment.from });
+      const j = segment.junction;
+      if (!j) {
+        edges.get(segment.from)?.push({ railroad, segment, to: segment.to, miles: segment.miles });
+        edges.get(segment.to)?.push({ railroad, segment, to: segment.from, miles: segment.miles });
+        continue;
+      }
+      // A spur joins its town to both stations of the line it leaves, by way of the junction.
+      j.on.forEach((end, i) => {
+        if (end === segment.to) return;
+        const miles = segment.miles + j.along[i]!;
+        edges.get(end)?.push({ railroad, segment, to: segment.to, miles });
+        edges.get(segment.to)?.push({ railroad, segment, to: end, miles });
+      });
     }
   }
   return { scenario, cities, railroads, edges };
@@ -63,9 +76,9 @@ export function railroadsAt(network: Network, cityId: string): Railroad[] {
 export function neighbours(network: Network, cityId: string): { city: string; railroads: string[]; miles: number }[] {
   const byCity = new Map<string, { city: string; railroads: string[]; miles: number }>();
   for (const edge of network.edges.get(cityId) ?? []) {
-    const entry = byCity.get(edge.to) ?? { city: edge.to, railroads: [], miles: edge.segment.miles };
+    const entry = byCity.get(edge.to) ?? { city: edge.to, railroads: [], miles: edge.miles };
     entry.railroads.push(edge.railroad.id);
-    entry.miles = Math.min(entry.miles, edge.segment.miles);
+    entry.miles = Math.min(entry.miles, edge.miles);
     byCity.set(edge.to, entry);
   }
   return [...byCity.values()];
@@ -93,14 +106,14 @@ export function findRoute(network: Network, from: string, to: string, exclude?: 
       const last = legs[legs.length - 1];
       if (last && last.railroad === edge.railroad.id) {
         last.to = edge.to;
-        last.miles += edge.segment.miles;
+        last.miles += edge.miles;
         last.cities.push(edge.to);
       } else {
         if (last) {
           interchanges.push(stepFrom);
           if (net.railroads.get(last.railroad)!.gauge !== edge.railroad.gauge) gaugeBreaks.push(stepFrom);
         }
-        legs.push({ railroad: edge.railroad.id, from: stepFrom, to: edge.to, miles: edge.segment.miles, cities: [stepFrom, edge.to] });
+        legs.push({ railroad: edge.railroad.id, from: stepFrom, to: edge.to, miles: edge.miles, cities: [stepFrom, edge.to] });
       }
     }
     return { from, to, miles: end.miles, legs, gaugeBreaks, interchanges };
@@ -127,7 +140,7 @@ function indexOf(network: Network): NetworkIndex {
   const city = new Map(ids.map((id, i) => [id, i]));
   const roads = [...network.railroads.values()];
   const road = new Map(roads.map((r, i) => [r.id, i]));
-  const out = ids.map((id) => (network.edges.get(id) ?? []).map((edge) => ({ to: city.get(edge.to)!, road: road.get(edge.railroad.id)!, miles: edge.segment.miles, edge })));
+  const out = ids.map((id) => (network.edges.get(id) ?? []).map((edge) => ({ to: city.get(edge.to)!, road: road.get(edge.railroad.id)!, miles: edge.miles, edge })));
   ix = { city, road, roads, out };
   indexes.set(network, ix);
   return ix;

@@ -1933,6 +1933,14 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .option-tile.current { border-color: var(--up); box-shadow: 0 0 0 1px var(--up); background: var(--paper-deep); }
 .option-name { font-size: 0.8rem; font-weight: bold; line-height: 1.15; }
 .option-cost { font-size: 0.78rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; line-height: 1.15; }
+.track-kind { margin: 6px 0; grid-template-columns: 1fr 1fr; }
+.route-slider { display: grid; gap: 3px; }
+.route-slider input[type="range"] { width: 100%; accent-color: var(--accent); margin: 2px 0 0; }
+.route-ticks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+.route-ticks button { background: none; border: 0; padding: 0; font: inherit; font-size: 0.72rem; line-height: 1.1; color: var(--ink-soft); cursor: pointer; text-align: center; }
+.route-ticks button:first-child { text-align: left; }
+.route-ticks button:last-child { text-align: right; }
+.route-ticks button.active { color: var(--ink); font-weight: bold; }
 .option-tile.active .option-cost, .option-tile.current .option-cost { color: var(--ink); }
 /* The construction drawer, second pass: card names that open the company, reports and sheets. */
 div.company-card { cursor: pointer; }

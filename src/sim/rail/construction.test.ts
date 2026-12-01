@@ -33,10 +33,11 @@ describe('contractors and construction choices', () => {
     expect(survey(network, 'cleveland', 'columbus', spec({ payment: 'stock' }))!.cost).toBeCloseTo(base.cost * PAYMENT_PREMIUM.stock, -4);
     const direct = survey(network, 'albany', 'syracuse', spec({ stops: 'direct' }))!;
     const towns = survey(network, 'albany', 'syracuse', spec({ stops: 'villages' }))!;
-    // The trunk line wars stop at no villages: the line runs straight either way.
-    expect(towns.towns.stops).toEqual([]);
-    expect(towns.miles).toBe(direct.miles);
-    expect(towns.cost).toBe(direct.cost);
+    // The trunk line wars run straight unless the builder chooses the villages, which bend and dear the line.
+    expect(direct.towns.stops).toEqual([]);
+    expect(towns.towns.stops.length).toBeGreaterThan(0);
+    expect(towns.miles).toBeGreaterThan(direct.miles);
+    expect(towns.cost).toBeGreaterThan(direct.cost);
   });
 
   it('makes steel dear at first and cheaper every year', () => {

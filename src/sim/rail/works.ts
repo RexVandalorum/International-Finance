@@ -1,3 +1,4 @@
+import { populationNow } from './growth';
 import { PLAYER } from './control';
 import { isMania, onEra } from './era';
 import { difficultyOf } from './difficulty';
@@ -109,11 +110,11 @@ export interface WorkOrder extends Facility {
 }
 
 /** Why a kind of work can't go in a city at all, whoever builds it. */
-export function siteProblem(city: City, kind: WorkKind): string | null {
+export function siteProblem(city: City, kind: WorkKind, people = city.population): string | null {
   const needs = WORKS[kind].needs;
   if (needs) return city.industry === needs ? null : NO_RESOURCE[needs];
-  if (kind === 'station' && placeKind(city) !== 'city') return 'Union stations are for cities.';
-  if (kind === 'yard' && city.population < 8_000) return 'Too small a place for yards and shops.';
+  if (kind === 'station' && placeKind({ population: people }) !== 'city') return 'Union stations are for cities.';
+  if (kind === 'yard' && people < 8_000) return 'Too small a place for yards and shops.';
   if (kind === 'elevator' && !(city.port === 'lake' || city.port === 'river' || (city.ships?.grain ?? 0) > 0 || (city.draws?.grain ?? 0) > 0)) return 'No grain trade here to speak of.';
   if (kind === 'docks' && !city.port) return 'Not on navigable water.';
   if (kind === 'mills') return 'Railroads do not build mills and factories.';
@@ -193,7 +194,7 @@ export function workProblem(state: RailGameState, railroad: string, city: string
   const c = network.cities.get(city);
   if (!rr || !c || !WORKS[kind]) return 'No such place.';
   if (!citiesServed(rr).includes(city)) return 'The road does not reach that city.';
-  const site = siteProblem(c, kind);
+  const site = siteProblem(c, kind, populationNow(state, c));
   if (site) return site;
   const all = [...facilitiesOf(state, railroad), ...(state.works ?? []).filter((w) => w.railroad === railroad)];
   if (all.some((f) => f.city === city && f.kind === kind)) return (state.works ?? []).some((w) => w.railroad === railroad && w.city === city && w.kind === kind) ? 'Already under way.' : 'Already built.';
