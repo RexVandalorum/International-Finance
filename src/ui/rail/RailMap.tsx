@@ -3,8 +3,11 @@ import { buildPace, type BuildSpec } from '../../sim/rail/building';
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent, type KeyboardEvent } from 'react';
 import type { Network } from '../../sim/rail/network';
 import type { City, Route } from '../../sim/rail/types';
-import { onEra } from '../../sim/rail/era';
-import { enterScenario } from '../../sim/rail/railGame';
+import { eraOf, onEra } from '../../sim/rail/era';
+import { enterScenario, RAIL_SCENARIOS } from '../../sim/rail/railGame';
+import { mapShapes, svgLine } from './mapShapes';
+import { paperGrain, paperStains } from './paperTexture';
+import { RIVER_BANKS } from './riverBanks';
 import { avoidWater, type Shore } from './waterways';
 import { BOUNDS, LABELS, LAKES, MINOR_RIVERS, MOUNTAINS, PLACES, PRAIRIE, RIVER_LABELS, RIVERS, SEAS, STATE_LINES, STATE_NAMES, TERRAIN_LABELS, VILLAGES, WOODS } from './geography';
 import { baronColor, type Controllers, type Selection } from './selection';
@@ -47,51 +50,35 @@ function roundOutline(pts: [number, number][]): string {
   return line.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('') + 'Z';
 }
 
-/**
- * A river as it runs on the ground: each reach gets a gentle bend either
- * side of the straight line, then the corners are cut away. The bends are the
- * same every time, so the map never shifts.
- */
-function riverPath(pts: [number, number][]): string {
-  const p = pts.map(([lon, lat]) => project(lon, lat));
-  const bent: [number, number][] = [p[0]!];
-  for (let i = 0; i < p.length - 1; i++) {
-    const [x0, y0] = p[i]!;
-    const [x1, y1] = p[i + 1]!;
-    const len = Math.hypot(x1 - x0, y1 - y0) || 1;
-    const nx = -(y1 - y0) / len, ny = (x1 - x0) / len;
-    const swing = Math.min(len * 0.09, 5) * (i % 2 ? 1 : -1);
-    bent.push([x0 + (x1 - x0) / 3 + nx * swing, y0 + (y1 - y0) / 3 + ny * swing]);
-    bent.push([x0 + (2 * (x1 - x0)) / 3 - nx * swing * 0.7, y0 + (2 * (y1 - y0)) / 3 - ny * swing * 0.7]);
-    bent.push([x1, y1]);
-  }
-  let line = bent;
-  for (let k = 0; k < 3; k++) {
-    const next: [number, number][] = [line[0]!];
-    for (let i = 0; i < line.length - 1; i++) {
-      const [x0, y0] = line[i]!;
-      const [x1, y1] = line[i + 1]!;
-      next.push([x0 * 0.75 + x1 * 0.25, y0 * 0.75 + y1 * 0.25], [x0 * 0.25 + x1 * 0.75, y0 * 0.25 + y1 * 0.75]);
-    }
-    next.push(line.at(-1)!);
-    line = next;
-  }
-  return line.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
-}
-
 const outlines = () => ({
   prairie: PRAIRIE.length ? roundOutline(PRAIRIE) : '',
   woods: WOODS.length ? roundOutline(WOODS) : '',
   mountains: MOUNTAINS.map((m) => ({ name: m.name, d: roundOutline(m.points) })),
 });
-const riverPaths = () => RIVERS.map((r) => ({ name: r.name, canal: r.bridge === 0 && r.name.includes('Canal'), d: r.name.includes('Canal') ? path(r.points, false) : riverPath(r.points) }));
-const minorRiverPaths = () => MINOR_RIVERS.map((r) => ({ name: r.name, d: riverPath(r.points) }));
-/** The sea and the lakes, each with any land cut out of it. */
-const waterPaths = () => [...SEAS, ...LAKES.map((l) => ({ ...l, holes: undefined as [number, number][][] | undefined }))].filter((w) => w.points.length).map((w) => ({ name: w.name, d: path(w.points, true) + (w.holes ?? []).map((h) => path(h, true)).join('') }));
+/**
+ * The water as drawn for the scenario in hand: natural shores, and rivers that
+ * run into their lakes and larger rivers with each town on its own bank.
+ */
+function water() {
+  const cities = RAIL_SCENARIOS.find((s) => s.id === eraOf())?.cities ?? [];
+  const towns = [
+    ...cities.map((c) => ({ at: [c.lon, c.lat] as [number, number], banks: RIVER_BANKS[c.id], station: true })),
+    ...[...PLACES, ...VILLAGES].map((p) => ({ at: p.at })),
+  ];
+  const m = mapShapes({ bounds: BOUNDS, width: WIDTH, seas: SEAS, lakes: LAKES, rivers: RIVERS, minor: MINOR_RIVERS, towns });
+  return {
+    rivers: m.rivers.map((r) => ({ name: r.name, canal: r.canal, d: svgLine(r.line) })),
+    minor: m.minor.map((r) => ({ name: r.name, d: svgLine(r.line) })),
+    /** The sea and the lakes, each with any land cut out of it. */
+    water: m.water.map((w) => ({ name: w.name, d: svgLine(w.shape.ring, true) + w.shape.holes.map((h) => svgLine(h, true)).join('') })),
+  };
+}
 let OUTLINES = outlines();
-let RIVER_PATHS = riverPaths();
-let MINOR_RIVER_PATHS = minorRiverPaths();
-let WATER_PATHS = waterPaths();
+let WATER = water();
+
+// The paper the map is printed on, painted once.
+let PAPER: { stains: string | null; grain: string | null } | null = null;
+const paper = () => (PAPER ??= { stains: paperStains(), grain: paperGrain() });
 
 export type MapMode = 'control' | 'traffic';
 /** Which roads the map draws: all of them, only yours, or only your rivals'. */
@@ -326,6 +313,15 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
         <pattern id="grass-tufts" width="14" height="11" patternUnits="userSpaceOnUse">
           <path d="M3 8l-1-3M3 8l1-3.4M3 8l2.2-2.4M10 3l-1-2.4M10 3l1-2.6" fill="none" stroke="var(--grass)" strokeWidth="0.7" strokeLinecap="round" />
         </pattern>
+        {paper().grain && (
+          <pattern id="paper-grain" width="128" height="128" patternUnits="userSpaceOnUse">
+            <image href={paper().grain!} width="128" height="128" />
+          </pattern>
+        )}
+        <radialGradient id="paper-age" cx="50%" cy="50%" r="72%">
+          <stop offset="62%" stopColor="#6e4e26" stopOpacity="0" />
+          <stop offset="100%" stopColor="#6e4e26" stopOpacity="0.16" />
+        </radialGradient>
         <pattern id="wood-dots" width="8" height="8" patternUnits="userSpaceOnUse">
           <circle cx="2" cy="2" r="1.1" fill="var(--woods)" />
           <circle cx="6" cy="6" r="1.1" fill="var(--woods)" />
@@ -347,15 +343,20 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
         })}
         {TERRAIN_LABELS.map((t) => { const [x, y] = project(...t.at); return <text key={t.name} x={x} y={y} className="terrain-label" textAnchor={t.anchor === 'middle' ? 'middle' : undefined}>{t.name}</text>; })}
       </g>}
-      {WATER_PATHS.map((w) => (
-        <path key={w.name} d={w.d} fill="url(#water-hatch)" fillRule="evenodd" stroke="var(--shore)" strokeWidth="1" />
-      ))}
-      {RIVER_PATHS.map((r) => (
-        <path key={r.name} d={r.d} fill="none" stroke="var(--shore)" strokeWidth={r.canal ? 1 : 1.7} strokeDasharray={r.canal ? '5 3' : undefined} strokeLinecap="round" strokeLinejoin="round" opacity="0.8" />
-      ))}
-      {MINOR_RIVER_PATHS.map((r) => (
+      {/* Rivers go under the water they run into, so each mouth opens into its lake or the sea. */}
+      {WATER.minor.map((r) => (
         <path key={r.name} d={r.d} fill="none" stroke="var(--shore)" strokeWidth="0.9" strokeLinecap="round" strokeLinejoin="round" opacity="0.65" pointerEvents="none" />
       ))}
+      {WATER.rivers.filter((r) => !r.canal).map((r) => (
+        <path key={r.name} d={r.d} fill="none" stroke="var(--shore)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" opacity="0.8" />
+      ))}
+      {WATER.water.map((w) => (
+        <path key={w.name} d={w.d} fill="url(#water-hatch)" fillRule="evenodd" stroke="var(--shore)" strokeWidth="1" strokeLinejoin="round" />
+      ))}
+      {WATER.rivers.filter((r) => r.canal).map((r) => (
+        <path key={r.name} d={r.d} fill="none" stroke="var(--shore)" strokeWidth="1" strokeDasharray="5 3" strokeLinecap="round" strokeLinejoin="round" opacity="0.8" />
+      ))}
+      <PaperTexture />
       {Object.entries(RIVER_LABELS).map(([name, [lon, lat, rotate]]) => {
         const [x, y] = project(lon, lat);
         return <text key={name} x={x} y={y} className="river-label" textAnchor="middle" transform={`rotate(${rotate} ${x} ${y})`}>{name}</text>;
@@ -671,9 +672,23 @@ let ticks = graticule();
 onEra(() => {
   setProjection();
   OUTLINES = outlines();
-  RIVER_PATHS = riverPaths();
-  MINOR_RIVER_PATHS = minorRiverPaths();
-  WATER_PATHS = waterPaths();
+  WATER = water();
   FULL = { x: 0, y: 0, w: WIDTH, h: HEIGHT };
   ticks = graticule();
 });
+
+/**
+ * The paper under the print: broad stains and foxing over the sheet, the grain
+ * of the paper, and edges a shade darker with age. Thin enough that every line
+ * and name on the map reads as before.
+ */
+function PaperTexture() {
+  const { stains, grain } = paper();
+  return (
+    <g className="paper" pointerEvents="none">
+      {stains && <image href={stains} width={WIDTH} height={HEIGHT} preserveAspectRatio="none" opacity="0.17" />}
+      {grain && <rect width={WIDTH} height={HEIGHT} fill="url(#paper-grain)" opacity="0.1" />}
+      <rect width={WIDTH} height={HEIGHT} fill="url(#paper-age)" />
+    </g>
+  );
+}
