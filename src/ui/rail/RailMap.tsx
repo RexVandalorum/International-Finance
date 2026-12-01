@@ -68,7 +68,7 @@ function water() {
   const m = mapShapes({ bounds: BOUNDS, width: WIDTH, seas: SEAS, lakes: LAKES, rivers: RIVERS, minor: MINOR_RIVERS, towns });
   return {
     rivers: m.rivers.map((r) => ({ name: r.name, canal: r.canal, d: svgLine(r.line) })),
-    minor: m.minor.map((r) => ({ name: r.name, d: svgLine(r.line) })),
+    minor: m.minor.map((r, i) => ({ name: r.name, wide: !!MINOR_RIVERS[i]?.wide, d: svgLine(r.line) })),
     /** The sea and the lakes, each with any land cut out of it. */
     water: m.water.map((w) => ({ name: w.name, d: svgLine(w.shape.ring, true) + w.shape.holes.map((h) => svgLine(h, true)).join('') })),
   };
@@ -347,7 +347,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       </g>}
       {/* Rivers go under the water they run into, so each mouth opens into its lake or the sea. */}
       {WATER.minor.map((r) => (
-        <path key={r.name} d={r.d} fill="none" stroke="var(--shore)" strokeWidth="0.9" strokeLinecap="round" strokeLinejoin="round" opacity="0.65" pointerEvents="none" />
+        <path key={r.name} d={r.d} fill="none" stroke="var(--shore)" strokeWidth={r.wide ? 1.7 : 0.9} strokeLinecap="round" strokeLinejoin="round" opacity={r.wide ? 0.8 : 0.65} pointerEvents="none" />
       ))}
       {WATER.rivers.filter((r) => !r.canal).map((r) => (
         <path key={r.name} d={r.d} fill="none" stroke="var(--shore)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" opacity="0.8" />
@@ -551,7 +551,7 @@ function townsOnTheWay(ax: number, ay: number, bx: number, by: number, places: S
 }
 
 /** A curve through the points, Catmull-Rom style, so track bends instead of zigzagging. */
-export function smoothPath(raw: [number, number][], shores: Shore[] = []): string {
+export function smoothPath(raw: [number, number][], shores: Shore[] = [], maxTurn = MAX_TURN): string {
   const f = (n: number) => n.toFixed(1);
   // Drop any point the line would have to double back or kink to reach:
   // a railroad bends gently, so a town well off the run of the line is passed by.
@@ -559,7 +559,7 @@ export function smoothPath(raw: [number, number][], shores: Shore[] = []): strin
   for (let changed = true; changed && pts.length > 2; ) {
     changed = false;
     let worst = -1;
-    let worstTurn = MAX_TURN;
+    let worstTurn = maxTurn;
     for (let i = 1; i < pts.length - 1; i++) {
       const t = turnAt(pts[i - 1]!, pts[i]!, pts[i + 1]!);
       if (t > worstTurn) {
@@ -591,6 +591,8 @@ export function smoothPath(raw: [number, number][], shores: Shore[] = []): strin
 
 /** The sharpest turn a line may make at a town on the way, in radians. */
 const MAX_TURN = 0.75;
+/** The sharpest turn kept at a point a road's route names: its valleys and summits, not towns on the way. */
+const VIA_TURN = 1.4;
 
 /** How far the direction changes at b, going from a through b to c. */
 function turnAt(a: [number, number], b: [number, number], c: [number, number]): number {
@@ -656,6 +658,8 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
       out.push({
         key: `${s.railroad}|${k}`, railroad: s.railroad, baron: s.baron, gauge: s.gauge, double: s.double,
         d: smoothPath(pts, shores),
+        // A route laid down by way of its real towns keeps to them, round a valley's bends as well.
+        d: smoothPath(pts.map(([x, y]) => [x + nx * off, y + ny * off]), shores, s.via?.length ? VIA_TURN : MAX_TURN),
       });
     });
   }

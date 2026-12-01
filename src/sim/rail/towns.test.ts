@@ -49,7 +49,8 @@ describe('cities and towns of the trunk line wars', () => {
     for (const id of ['troy', 'pottsville', 'martinsburg', 'jeffersonville', 'logansport', 'rockford', 'alton', 'ottawa', 'guelph']) expect(network.cities.get(id), id).toBeDefined();
     // A village that became a station leaves the map's village list.
     for (const name of ['Troy', 'Pottsville', 'Logansport', 'Rockford', 'Guelph']) expect(VILLAGES.some((v) => v.name === name), name).toBe(false);
-    expect(trunkLines1865.cities.length).toBe(124);
+    // Auburn, New York, is off the map: the Central runs by Syracuse and Rochester, not the old Auburn road.
+    expect(trunkLines1865.cities.length).toBe(123);
   });
 });
 
