@@ -583,6 +583,7 @@ export function dissolve(state: RailGameState, id: string): number {
   for (const [k, r] of Object.entries(state.raids)) if (r.target === id) delete state.raids[k];
   if (state.charters?.[id]) delete state.charters[id];
   if (state.shareBasis?.[id]) delete state.shareBasis[id];
+  if (state.shareIncome?.[id] !== undefined) delete state.shareIncome[id];
   if (state.renamed?.[id]) delete state.renamed[id];
   const short = state.railShorts?.[id];
   if (short) {
