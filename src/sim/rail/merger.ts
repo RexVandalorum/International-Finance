@@ -280,6 +280,7 @@ export function absorb(state: RailGameState, buyer: string, target: string, paym
 
   news.push({
     kind: 'control',
+    railroad: buyer,
     text: `The ${a.name} takes over the ${z.name} for ${cur()}${terms.price.toLocaleString('en-US')}, ${cur()}${terms.perShare.toFixed(2)} a share: ${how}.${terms.toYou ? ` ${cur()}${terms.toYou.toLocaleString('en-US')} in money comes to you for your own shares.` : ''} Its ${milesZ.toLocaleString('en-US')} miles are now the ${a.short}'s${taken ? `, and the joined road takes the name ${taken}` : ''}.`,
   });
 }
