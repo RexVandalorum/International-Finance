@@ -16,7 +16,7 @@ export function loadWord(load: number): string {
 }
 import { citiesServed, doubleTrackMiles, neighbours, railroadsAt, routeMiles, type Network } from '../../sim/rail/network';
 import type { RevenueSource } from '../../sim/rail/operations';
-import { MONTH_NAMES, PAR, plantOf, trailing, upgradeProblem, upgradeQuote, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { earningsPerShare, floatingDebt, MONTH_NAMES, operatingRatio, PAR, parOf, plantOf, trailing, upgradeProblem, upgradeQuote, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { roadLog } from '../../sim/rail/roadLog';
 import { historyOf } from '../../sim/rail/history';
 import { ControlPanel } from './ControlPanel';
@@ -28,7 +28,10 @@ import { baronActivity, poolOf, relativeRate } from '../../sim/rail/rivals';
 import { comingFor, staysOut } from '../../sim/rail/consolidation';
 import { FREIGHT_LABEL, VOLUME_SCALE } from '../../sim/rail/traffic';
 import type { Freight, Segment } from '../../sim/rail/types';
-import { formatDollars, formatDollarsCompact } from '../format';
+import { formatDollars, formatDollarsCompact, formatPct } from '../format';
+import { lineCondition, type LinePart } from '../../sim/rail/lineCondition';
+import { MORALE_START } from '../../sim/rail/executives';
+import { moraleWord } from './Officers';
 import { baronColor, GAUGE_LABEL, type Selection } from './selection';
 import { FinanceTab, Tile } from './FinanceTab';
 import { LaborRelations } from './Labor';
@@ -189,7 +192,6 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
     { id: 'log', label: 'Log', icon: 'ledger', tip: 'Log: the company\'s history, and everything that has happened to the road, newest first' },
   ];
   const active = tabs.some((t) => t.id === tab) ? tab : 'overview';
-  const t12 = trailing(company.results);
 
   return (
     <section className="panel rail-detail" aria-label={`${rr.name} details`}>
@@ -205,14 +207,8 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
       {active === 'overview' && (
         <>
           <JoiningNote game={game} railroad={rr.id} mine={isMine} act={act} />
-          <dl className="fin-tiles">
-            <Tile label="Controlled by" value={controller === 'player' ? 'You' : baron ? link({ kind: 'baron', id: baron.id }, baron.name) : 'Independent board'} />
-            <Tile label="Miles of road" value={miles.toLocaleString('en-US')} sub={`${doubleTrackMiles(rr).toLocaleString("en-US")} double track`} />
-            <Tile label={company.treasury < 0 ? 'Floating debt' : 'Cash in hand'} value={formatDollarsCompact(Math.abs(company.treasury))} tone={company.treasury < 0 ? 'down' : undefined} />
-            <Tile label="Gross, 12 months" value={formatDollarsCompact(t12.gross)} sub={`${formatDollarsCompact(t12.net)} net`} />
-            <Tile label="Share price" value={`${cur()}${company.price.toFixed(2)}`} sub={company.dividend > 0 ? `Paying ${cur()}${company.dividend.toFixed(2)}` : 'No dividend'} />
-            <Tile label="Track and engines" value={`${Math.round(company.condition * 100)} of 100`} tone={company.condition < 0.55 ? 'down' : undefined} />
-          </dl>
+          <ExecutiveSummary game={game} network={network} railroad={rr.id} />
+          <p className="small route-line"><span className="label">Controlled by</span> {controller === 'player' ? 'You' : baron ? link({ kind: 'baron', id: baron.id }, baron.name) : 'An independent board'}<span className="quiet"> · {miles.toLocaleString('en-US')} miles of road, {doubleTrackMiles(rr).toLocaleString('en-US')} double track</span></p>
           <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="ownership" onSelect={onSelect} />
         </>
       )}
@@ -256,6 +252,41 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
     </section>
   );
 }
+
+/** The road's executive summary: earnings, the stock, its standing, its money, its men and its plant. */
+function ExecutiveSummary({ game, network, railroad }: { game: RailGameState; network: Network; railroad: string }) {
+  const c = game.companies[railroad]!;
+  const late = roadDelay(game.density, network.railroads.get(railroad)!, plantOf(game, railroad).capacity);
+  const t = trailing(c.results);
+  const ratio = operatingRatio(c.results);
+  const floating = floatingDebt(c);
+  const debt = c.bonds + floating;
+  const morale = c.morale ?? MORALE_START;
+  const striking = (c.strike ?? 0) > 0;
+  const line = lineCondition(game, railroad);
+  const weakest = (Object.keys(line.parts) as LinePart[]).reduce((a, b) => (line.parts[b] < line.parts[a] ? b : a));
+  return (
+    <dl className="fin-tiles exec-summary">
+      <Tile label="Revenue" value={formatDollarsCompact(t.gross)} sub="Last 12 months" />
+      <Tile label="Expenses" value={formatDollarsCompact(t.expenses)} sub="Running and upkeep" />
+      <Tile label="Net" value={formatDollarsCompact(t.net)} tone={t.net < 0 ? 'down' : undefined} sub="After interest" />
+      <Tile label="Share price" value={`${cur()}${c.price.toFixed(2)}`} sub={`Par ${cur()}${parOf(c).toFixed(0)}`} />
+      <Tile label="Earnings a share" value={`${cur()}${earningsPerShare(c).toFixed(2)}`} tone={earningsPerShare(c) < 0 ? 'down' : undefined} sub="Last 12 months" />
+      <Tile label="Dividend" value={c.dividend > 0 ? `${cur()}${c.dividend.toFixed(2)}` : 'None'} sub={c.dividend > 0 && c.price > 0 ? `${formatPct(c.dividend / c.price)} yield` : 'Nothing paid'} />
+      <Tile label="Market value" value={formatDollarsCompact(c.shares * c.price)} sub={`${c.shares.toLocaleString('en-US')} shares`} />
+      <Tile label="Operating ratio" value={t.gross > 0 ? formatPct(ratio, 0) : '—'} tone={ratio > 1 ? 'down' : undefined} sub="Expenses to gross" />
+      <Tile label="Rates" value={`${Math.round(relativeRate(game, railroad) * 100)}%`} sub="Of the standard tariff" />
+      <Tile label={floating > 0 ? 'Floating debt' : 'Cash in hand'} value={formatDollarsCompact(floating > 0 ? floating : c.treasury)} tone={floating > 0 ? 'down' : undefined} sub={floating > 0 ? 'At 10% a year' : undefined} />
+      <Tile label="Debt" value={formatDollarsCompact(debt)} sub={debt > 0 ? `${formatDollarsCompact(c.bonds)} in bonds${floating > 0 ? `, ${formatDollarsCompact(floating)} floating` : ''}` : 'None'} />
+      <Tile label="Interest" value={formatDollarsCompact(t.interest)} sub={c.bonds > 0 ? `Bonds at ${formatPct(c.bondInterest / c.bonds, 1)}` : 'Last 12 months'} />
+      <Tile label="Employee mood" value={striking ? 'On strike' : moraleWord(morale)} tone={striking || morale < 0.45 ? 'down' : undefined} sub={`${Math.round(morale * 100)} of 100`} />
+      <Tile label="Line condition" value={`${Math.round(line.score * 100)} of 100`} tone={line.score < 0.6 ? 'down' : undefined} sub={line.parts[weakest] >= 0.99 ? 'Everything first class' : `Weakest: ${LINE_PART_LABEL[weakest]}, ${Math.round(line.parts[weakest] * 100)}`} />
+      <Tile label="Late trains" value={late > 0 ? `${Math.round(late * 100)}%` : 'On time'} tone={late > 0 ? 'down' : undefined} sub={late > 0 ? 'On average, from crowding' : 'No division overcrowded'} />
+    </dl>
+  );
+}
+
+const LINE_PART_LABEL: Record<LinePart, string> = { track: 'track', engines: 'engines', cars: 'cars', shops: 'shops and stations', rails: 'rails' };
 
 /** Traffic in thousands, to keep the column narrow. */
 const kilo = (n: number) => (n >= 10_000 ? `${Math.round(n / 1000)}k` : Math.round(n).toLocaleString('en-US'));

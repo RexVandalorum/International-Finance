@@ -2030,3 +2030,9 @@ table.sheet.divisions .div-name { white-space: normal; min-width: 6.5em; }
 .history-dates { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .history-dates li { display: grid; grid-template-columns: 3em 1fr; gap: 8px; line-height: 1.4; }
 .history-dates time { font-weight: bold; font-variant-numeric: tabular-nums; }
+
+/* A short last row of tiles stretches to fill the grid rather than leave a grey gap. */
+@media (min-width: 421px) {
+  .fin-tiles > .fin-tile:last-child:nth-child(3n + 2) { grid-column: span 2; }
+  .fin-tiles > .fin-tile:last-child:nth-child(3n + 1) { grid-column: span 3; }
+}
