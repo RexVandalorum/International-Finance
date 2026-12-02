@@ -2,7 +2,7 @@ import { newsEdgeMonth } from './newsEdge';
 import { contractSplit, noteStock } from './contractPaper';
 import { claimProblem, claimsMonth, decideClaim, type Claim, type ClaimChoice } from './claims';
 import { logRoads, type RoadLogEntry } from './roadLog';
-import { bogusProblem, joinPool, joinProblem, speculatorsMonth, tradeBogus, type BogusCompany, type Speculator } from './speculators';
+import { bogusProblem, joinPool, joinProblem, poolStakes, speculatorsMonth, tradeBogus, type BogusCompany, type Speculator } from './speculators';
 import { callCorner, cornerProblem, endScheme, schemeProblem, schemesMonth, startScheme, type Scheme, type SchemeKind, type SchemeMarket } from './schemes';
 import { agentProblem, agentsMonth, hireAgent, type AgentKind, type Agents } from './agents';
 import { officersMonth } from './officers';
@@ -460,6 +460,8 @@ export interface Deal {
   margin?: boolean;
   /** A short sale, or the buying back of one. */
   short?: boolean;
+  /** A stake put into a plunger's pool (a buy) or what it paid back (a sell): the pool's name, as the record prints it. */
+  pool?: string;
 }
 
 /** What you paid for the railroad shares you hold: the shares bought and their cost, for the average price. */
@@ -1136,7 +1138,7 @@ export function shortName(name: string): string {
 export function railNetWorth(state: RailGameState): number {
   let worth = state.cash - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) - backersCapital(state) + possessionsValue(state);
   for (const [id, n] of Object.entries(state.holdings)) worth += n * (state.companies[id]?.price ?? 0);
-  return worth + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + directorLoansOwed(state) + brokerWorth(state) + (state.shell && !state.shell.exposed ? shellPortfolioWorth(state) * ownShare(state.shell) : 0) + industriesWorth(state);
+  return worth + poolStakes(state) + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + directorLoansOwed(state) + brokerWorth(state) + (state.shell && !state.shell.exposed ? shellPortfolioWorth(state) * ownShare(state.shell) : 0) + industriesWorth(state);
 }
 
 /** Price per share a trade would fill at, after its own impact. */

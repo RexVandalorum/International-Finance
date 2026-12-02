@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { newRailGame, railStep, type RailGameState } from './railGame';
-import { BEAR_PAIN, RAIL_CAP, specEquity, speculatorsMonth, specShorts, STYLES, styleLabel, type Speculator } from './speculators';
+import { newRailGame, railNetWorth, railStep, type RailGameState } from './railGame';
+import { BEAR_PAIN, poolStakes, RAIL_CAP, specEquity, speculatorsMonth, specShorts, STYLES, styleLabel, type Speculator } from './speculators';
 import { setPrice, shortInterest, targetOf } from './schemes';
 import { tipsFor } from './newsEdge';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
@@ -99,6 +99,40 @@ describe('the plungers', () => {
     expect(g.cash).toBe(cash);
     for (let k = 0; k < 4 && g.speculators!.find((x) => x.id === s.id)?.op; k++) speculatorsMonth(g, g.news);
     expect(g.news.some((n) => /Your share of|pool breaks up|his assignees/.test(n.text))).toBe(true);
+  });
+
+  it('puts the stake and the payout in your cash, your worth and your record of dealings', () => {
+    let g = end(fresh());
+    g.speculators = [];
+    const road = anyRoad(g);
+    const s = plunger(g, 'pool');
+    s.op = { kind: 'pool', market: 'rail', asset: road, left: 1, push: 0.04, started: g.companies[road]!.price, invite: true };
+    const worth = railNetWorth(g);
+    const cash = g.cash;
+    g = railStep(g, { type: 'joinSpecPool', spec: s.id, stake: 50_000 });
+    // In the pool the stake is out of your cash but still counts as yours.
+    expect(g.cash).toBe(cash - 50_000);
+    expect(poolStakes(g)).toBe(50_000);
+    expect(railNetWorth(g)).toBeCloseTo(worth, 0);
+    expect(g.ledger!.at(-1)).toMatchObject({ side: 'buy', amount: 50_000, pool: expect.stringContaining('Test pool') });
+    const before = g.cash;
+    speculatorsMonth(g, g.news);
+    const paid = g.ledger!.at(-1)!;
+    expect(paid).toMatchObject({ side: 'sell', pool: expect.stringContaining('Test pool') });
+    expect(g.cash).toBe(before + paid.amount);
+    expect(poolStakes(g)).toBe(0);
+    expect(g.news.some((n) => n.text.includes(`comes to $${paid.amount.toLocaleString('en-US')}`))).toBe(true);
+  });
+
+  it('hands back your stake if what the pool was running leaves the board', () => {
+    const g = end(fresh());
+    g.speculators = [];
+    const s = plunger(g, 'pool');
+    s.op = { kind: 'pool', market: 'rail', asset: 'no-such-road', left: 2, push: 0.04, started: 50, invite: true, yourStake: 50_000 };
+    const cash = g.cash;
+    speculatorsMonth(g, g.news);
+    expect(g.cash).toBe(cash + 50_000);
+    expect(g.speculators!.find((x) => x.id === s.id)?.op).toBeUndefined();
   });
 
   it('breaks a corner when you sell enough into it', () => {
