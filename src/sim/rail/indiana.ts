@@ -5,7 +5,7 @@ import { hash } from './executives';
 import { absorb, renameRoad } from './merger';
 import { cur } from './money';
 import { BOND_INTEREST } from './operations';
-import { bondRoom, PAR, PAYOUT, receivershipLimit, shortName, trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
+import { bondRoom, PAR, PAYOUT, receivershipLimit, recordDeal, shortName, trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import { baronActive } from './rivals';
 import { pledge, pledgesMonth, townsVote } from './pledges';
 import type { City, Gauge, Railroad } from './types';
@@ -335,6 +335,7 @@ function found(state: RailGameState, f: Founding, news: RailNews[]): void {
     ...(holder !== BOARD && holder !== PLAYER ? { baron: holder } : {}), stock: f.capital, bonds: 0, insiders: stake / shares, condition: 1, segments: [], blurb: f.blurb,
   });
   state.companies[f.id] = newCompany(state, shares, holder, stake, treasury);
+  if (holder === PLAYER && stake > 0) recordDeal(state, { side: 'buy', id: f.id, qty: stake, amount: stake * PAR });
   indianaOf(state).schemes[f.id] = { route: f.route, historic: true, born: now(state), promoter: f.control };
   // The county bonds come in over the year, if the county pays them.
   if (county > 0) pledge(state, f.id, network.cities.get(f.route[0]!)!.name, county);

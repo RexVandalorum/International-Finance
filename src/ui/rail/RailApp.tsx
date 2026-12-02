@@ -7,7 +7,7 @@ import type { Network } from '../../sim/rail/network';
 import { FloatWindow } from './FloatWindow';
 import { Help, Icon, IconButton, TooltipLayer, type IconName } from './Icons';
 import { routeMiles } from '../../sim/rail/network';
-import { navigationOpen, newRailGame, RAIL_SCENARIOS, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
+import { healFoundersBasis, navigationOpen, newRailGame, RAIL_SCENARIOS, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { callRate } from '../../sim/rail/margin';
 import { grainWord, moneyWord } from '../../sim/rail/cycle';
 import { formatDate, formatDollars } from '../format';
@@ -161,7 +161,7 @@ function Shortcuts({ onClose, name }: { onClose: () => void; name: (t: KeyTarget
 function loadSave(): RailGameState | null {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    return raw ? (JSON.parse(raw) as RailGameState) : null;
+    return raw ? healFoundersBasis(JSON.parse(raw) as RailGameState) : null;
   } catch {
     return null;
   }
@@ -455,7 +455,7 @@ export function RailApp() {
     metTurn.current = g.worthHistory.length;
     setSelection(null);
     setRoads([]);
-    setGame(g);
+    setGame(healFoundersBasis(g));
   };
   // A road bought by another of yours is gone: its panel goes with it.
   useEffect(() => {
