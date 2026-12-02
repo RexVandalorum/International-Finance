@@ -10,7 +10,7 @@ import { HistoryPages } from './History';
 import { NewGame } from './NewGame';
 import { RailMap } from './RailMap';
 import { TitleArt } from './TitleArt';
-import { ThemeOptions } from './Options';
+import { MapStyleOptions, ThemeOptions } from './Options';
 
 // What you see when the program opens: the name of the game, a picture, and
 // four doors. Starting a game leads through a choice of scenario or sandbox
@@ -328,6 +328,7 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, o
             {back()}
             <h2>Options</h2>
             <ThemeOptions />
+            <MapStyleOptions />
           </>
         )}
 

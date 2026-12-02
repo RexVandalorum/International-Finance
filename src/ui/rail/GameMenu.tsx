@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ThemeOptions } from './Options';
+import { MapStyleOptions, ThemeOptions } from './Options';
 import { Icon } from './Icons';
 import type { Network } from '../../sim/rail/network';
 import type { RailScenario } from '../../sim/rail/types';
@@ -141,6 +141,7 @@ export function GameMenu({ game, onNew, onLoad, onBiographies, onPictures, onMai
               <>
                 <h2 id="game-modal-title">Options</h2>
                 <ThemeOptions />
+                <MapStyleOptions />
               </>
             )}
             {panel === 'save' && (
