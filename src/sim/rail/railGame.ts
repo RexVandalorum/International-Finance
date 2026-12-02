@@ -484,6 +484,12 @@ export function recordDeal(state: RailGameState, d: Omit<Deal, 'year' | 'month'>
   }
 }
 
+/** The average price you paid a share of a road, or undefined if it is not known. */
+export function averageCost(state: Pick<RailGameState, 'shareBasis'>, id: string): number | undefined {
+  const b = state.shareBasis?.[id];
+  return b && b.shares > 0 ? b.cost / b.shares : undefined;
+}
+
 /**
  * Mend a game saved before founders' shares were costed: shares you hold in a road you chartered
  * that the ledger has no price for count as subscribed at par. Mutates the state and returns it.
@@ -497,12 +503,6 @@ export function healFoundersBasis(state: RailGameState): RailGameState {
     if (b.shares < held) basis[f.id] = { shares: held, cost: b.cost + (held - b.shares) * PAR };
   }
   return state;
-}
-
-/** The average price you paid a share of a road, or undefined if it is not known. */
-export function averageCost(state: Pick<RailGameState, 'shareBasis'>, id: string): number | undefined {
-  const b = state.shareBasis?.[id];
-  return b && b.shares > 0 ? b.cost / b.shares : undefined;
 }
 
 export interface RailNews {
