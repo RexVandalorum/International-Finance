@@ -349,6 +349,8 @@ export interface CompanyState {
   challenge: boolean;
   /** You have canvassed the shareholders for the next meeting. */
   canvassed: boolean;
+  /** Loyalty the shareholders hold back from your board over self-dealing; fades month by month. */
+  disaffection?: number;
   /** A baron whose agents have canvassed the shareholders for this year's meeting. */
   rivalCanvass?: string;
   /** The baron has started buying to fend you off. */
@@ -842,7 +844,7 @@ export type RailAction =
   | { type: 'borrowPrivately'; railroad: string; lender: string; amount: number; asked?: number }
   | { type: 'answerMergerOffer'; id: number; accept: boolean }
   | { type: 'issueBonds'; railroad: string; amount: number; bank?: string }
-  | { type: 'lendToRoad'; railroad: string; amount: number }
+  | { type: 'lendToRoad'; railroad: string; amount: number; rate: number; commission: number; months: number }
   | { type: 'issueStock'; railroad: string; shares: number }
   | { type: 'buyIn'; railroad: string; shares: number }
   | { type: 'resellTreasury'; railroad: string; shares: number }
@@ -2445,10 +2447,10 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       return next;
     }
     case 'lendToRoad': {
-      const amount = Math.round(action.amount);
-      if (directorLoanProblem(state, action.railroad, amount)) return state;
+      const terms = { amount: Math.round(action.amount), rate: action.rate, commission: action.commission, months: action.months };
+      if (directorLoanProblem(state, action.railroad, terms)) return state;
       const next = structuredClone(state);
-      lendToRoad(next, action.railroad, amount, next.news);
+      lendToRoad(next, action.railroad, terms, next.news);
       return next;
     }
     case 'issueBonds': {

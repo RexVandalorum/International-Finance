@@ -386,6 +386,12 @@ body.resizing .rail-map { pointer-events: none; }
 .loan-amount input { width: 8.5em; min-width: 0; font: inherit; font-size: 0.85rem; padding: 3px 6px; text-align: right; font-variant-numeric: tabular-nums; background: var(--paper); color: var(--ink); border: none; border-left: 1px solid var(--rule); border-right: 1px solid var(--rule); }
 .loan-step-arrows button:disabled, .loan-amount button:disabled { opacity: 0.3; cursor: default; }
 .loan-step-arrows button:hover:not(:disabled), .loan-amount button:hover:not(:disabled) { background: var(--paper-deep); }
+.loan-grid { display: grid; grid-template-columns: 6.5em 1fr; gap: 8px; align-items: start; margin: 4px 0 6px; }
+.loan-grid > .quiet { padding-top: 5px; }
+.loan-grid select { font: inherit; font-size: 0.85rem; padding: 3px; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 3px; }
+.loan-pct input { width: 4em; }
+.loan-pct .loan-unit { align-self: center; padding: 0 4px 0 0; font-size: 0.85rem; }
+.loan-pct.warn { border-color: var(--down, #a33); }
 .finance .director-loan button.secondary { flex: none; margin-top: 0; width: auto; padding: 4px 14px; }
 .bank-terms { margin-top: 3px; }
 
