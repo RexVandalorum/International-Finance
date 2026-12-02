@@ -207,7 +207,7 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
       {active === 'overview' && (
         <>
           <JoiningNote game={game} railroad={rr.id} mine={isMine} act={act} />
-          <ExecutiveSummary game={game} railroad={rr.id} />
+          <ExecutiveSummary game={game} network={network} railroad={rr.id} />
           <p className="small route-line"><span className="label">Controlled by</span> {controller === 'player' ? 'You' : baron ? link({ kind: 'baron', id: baron.id }, baron.name) : 'An independent board'}<span className="quiet"> · {miles.toLocaleString('en-US')} miles of road, {doubleTrackMiles(rr).toLocaleString('en-US')} double track</span></p>
           <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="ownership" onSelect={onSelect} />
         </>
@@ -254,8 +254,9 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
 }
 
 /** The road's executive summary: earnings, the stock, its standing, its money, its men and its plant. */
-function ExecutiveSummary({ game, railroad }: { game: RailGameState; railroad: string }) {
+function ExecutiveSummary({ game, network, railroad }: { game: RailGameState; network: Network; railroad: string }) {
   const c = game.companies[railroad]!;
+  const late = roadDelay(game.density, network.railroads.get(railroad)!, plantOf(game, railroad).capacity);
   const t = trailing(c.results);
   const ratio = operatingRatio(c.results);
   const floating = floatingDebt(c);
@@ -280,6 +281,7 @@ function ExecutiveSummary({ game, railroad }: { game: RailGameState; railroad: s
       <Tile label="Interest" value={formatDollarsCompact(t.interest)} sub={c.bonds > 0 ? `Bonds at ${formatPct(c.bondInterest / c.bonds, 1)}` : 'Last 12 months'} />
       <Tile label="Employee mood" value={striking ? 'On strike' : moraleWord(morale)} tone={striking || morale < 0.45 ? 'down' : undefined} sub={`${Math.round(morale * 100)} of 100`} />
       <Tile label="Line condition" value={`${Math.round(line.score * 100)} of 100`} tone={line.score < 0.6 ? 'down' : undefined} sub={line.parts[weakest] >= 0.99 ? 'Everything first class' : `Weakest: ${LINE_PART_LABEL[weakest]}, ${Math.round(line.parts[weakest] * 100)}`} />
+      <Tile label="Late trains" value={late > 0 ? `${Math.round(late * 100)}%` : 'On time'} tone={late > 0 ? 'down' : undefined} sub={late > 0 ? 'On average, from crowding' : 'No division overcrowded'} />
     </dl>
   );
 }
