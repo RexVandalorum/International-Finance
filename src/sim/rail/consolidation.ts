@@ -171,6 +171,7 @@ export function consolidate(state: RailGameState, c: Consolidation, news: RailNe
   const others = joining.filter((m) => m.railroad !== coreId).map((m) => name(m.railroad));
   news.push({
     kind: 'control',
+    railroad: coreId,
     text: `${c.text} The ${name(coreId)} carries on under the new name, with the ${others.join(', the ')}.${c.paper ? ` ${c.paper}` : ''} ${c.premiumIn === 'bonds' ? `Premiums of ${money(premiumTotal)} are paid in its ${pct(c.bondRate ?? 0.06)} bonds` : `Scrip of ${money(premiumTotal)} is handed out`}.${toYou > 0 ? ` Your share of the premium bonds sells for ${money(toYou)}.` : ''}${out.length ? ` Your ${out.map((m) => name(m.railroad)).join(' and ')} stays out.` : ''}`,
   });
 }

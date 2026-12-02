@@ -157,6 +157,8 @@ describe('the board of directors', () => {
     const next = railStep(g, { type: 'boardMotion', railroad: id, motion: 'merge', target });
     expect(next.companies[target]).toBeUndefined();
     expect(next.merged?.[target]).toBe(id);
+    // The meeting's minutes are the road's own news, so the takeover must be filed under the road.
+    expect(next.news.slice(g.news.length).some((x) => x.railroad === id && x.text.includes('takes over'))).toBe(true);
     g = next;
     for (let i = 0; i < 14; i++) g = railStep(g, { type: 'endTurn' });
     expect(Number.isFinite(railNetWorth(g))).toBe(true);
