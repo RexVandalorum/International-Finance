@@ -48,7 +48,7 @@ export function PayMixPicker({ mix, setMix, total, game, railroad }: { mix: PayM
   const label: Record<Part, string> = { cash: 'Treasury cash', bonds: 'Bonds', stock: 'New stock' };
   const shareCount = (dollars: number) => (c && c.price > 0 ? Math.round(dollars / (Math.max(1, c.price) * CONTRACTOR_STOCK_PRICE)) : 0);
   // What the contractors would take in paper today, and why not.
-  const bondQuote = c ? contractorBondTerms(game, railroad, Math.max(100_000, Math.round(total * mix.bonds))) : { why: 'No such road.' };
+  const bondQuote = c ? contractorBondTerms(game, railroad, Math.max(100_000, Math.round(total * mix.bonds))) : { why: 'The contractors will name their terms once the company is founded.' };
   const bondRate = 'rate' in bondQuote ? bondQuote.rate : null;
   const bondNote = bondRate === null ? `refused: ${'why' in bondQuote ? bondQuote.why : ''}` : `${pct1(bondRate)} interest`;
   const stockWhy = c ? stockProblem(game, railroad) : null;
