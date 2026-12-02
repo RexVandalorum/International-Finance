@@ -2,7 +2,7 @@ import { fileClaim } from './claims';
 import { isMania } from './era';
 import { defaulted, exchangeOf, instrumentsOf, listed } from './exchange';
 import { cur } from './money';
-import { closelyHeld, fairPrice, worldOf, type RailGameState, type RailNews } from './railGame';
+import { closelyHeld, fairPrice, recordDeal, worldOf, type RailGameState, type RailNews } from './railGame';
 import { heldOf, setPrice, targetOf, type SchemeMarket } from './schemes';
 import { roll } from './street';
 
@@ -313,7 +313,7 @@ function depart(state: RailGameState, s: Speculator, text: string, news: RailNew
   (state.specGone ??= []).push(s.name);
   if (s.op?.yourStake) {
     const back = Math.round(s.op.yourStake * 0.4);
-    state.cash += back;
+    payOut(state, s, s.op, back);
     news.push({ kind: 'market', text: `${text} Of the ${money(s.op.yourStake)} you put in his pool, his assignees pay you ${money(back)}.` });
     fileClaim(state, { kind: 'speculator', against: String(s.id), name: s.name, amount: s.op.yourStake - back, cause: 'the rest of your stake in his pool' });
     return;
@@ -431,6 +431,22 @@ function startCrooked(state: RailGameState, s: Speculator, news: RailNews[]): vo
   });
 }
 
+/** The pool's name, as your record of dealings prints it. */
+function poolName(state: RailGameState, s: Speculator, op: SpecOp): string {
+  return `${s.name}'s pool in ${nameOf(state, op.market, op.asset)}`;
+}
+
+/** Pay you what your stake in a pool comes to, and keep it in your record of dealings. Mutates the state. */
+function payOut(state: RailGameState, s: Speculator, op: SpecOp, back: number): void {
+  state.cash += back;
+  recordDeal(state, { side: 'sell', id: `pool-${s.id}`, qty: 0, amount: back, pool: poolName(state, s, op) });
+}
+
+/** What you have in the plungers' pools, at what you put in: money out of your cash but still yours until the pool pays out. */
+export function poolStakes(state: RailGameState): number {
+  return (state.speculators ?? []).reduce((sum, s) => sum + (s.op?.yourStake ?? 0), 0);
+}
+
 /** The pool sells out, and pays out its partners. Mutates the state. */
 function endPool(state: RailGameState, s: Speculator, op: SpecOp, news: RailNews[], why: string, betray: boolean): void {
   const t = targetOf(state, op.market, op.asset);
@@ -439,7 +455,7 @@ function endPool(state: RailGameState, s: Speculator, op: SpecOp, news: RailNews
   if (p) close(state, s, p, 0.12);
   if (!op.yourStake) return;
   const back = Math.round(op.yourStake * Math.max(0.5, 1 + 0.9 * rise) * (betray ? 0.6 : 1));
-  state.cash += back;
+  payOut(state, s, op, back);
   news.push({ kind: 'market', text: `${why} Your share of ${s.name}'s pool in ${t?.name ?? 'it'} comes to ${money(back)} on the ${money(op.yourStake)} you put in: ${back >= op.yourStake ? 'a profit' : 'a loss'} of ${money(back - op.yourStake)}.` });
   if (betray && back < op.yourStake) fileClaim(state, { kind: 'speculator', against: String(s.id), name: s.name, amount: op.yourStake - back, cause: 'for selling his pool out from under you' });
 }
@@ -455,6 +471,11 @@ function crookedMonth(state: RailGameState, s: Speculator, news: RailNews[]): vo
   }
   const t = targetOf(state, op.market, op.asset);
   if (!t) {
+    // What he was working is gone from the board, merged or wound up: the pool breaks up and hands back your stake.
+    if (op.yourStake) {
+      payOut(state, s, op, op.yourStake);
+      news.push({ kind: 'market', text: `There is nothing left to run, and ${s.name}'s pool breaks up. He hands back the ${money(op.yourStake)} you put in.` });
+    }
     delete s.op;
     return;
   }
@@ -611,6 +632,7 @@ export function joinPool(state: RailGameState, specId: number, stake: number, ne
   const op = s.op!;
   state.cash -= stake;
   op.yourStake = stake;
+  recordDeal(state, { side: 'buy', id: `pool-${s.id}`, qty: 0, amount: stake, pool: poolName(state, s, op) });
   op.push = Math.min(0.08, op.push + (0.5 * 0.01 * stake) / Math.max(1, targetOf(state, op.market, op.asset)?.onePct ?? 1));
   news.push({ kind: 'market', text: `You put ${money(stake)} into ${s.name}'s pool in ${nameOf(state, op.market, op.asset)}. He says it will be over in ${op.left} months.` });
 }

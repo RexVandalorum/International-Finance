@@ -399,6 +399,7 @@ export function PeriodGazette({ game, network, months, prefs, setPrefs, onSelect
 
 /** One of your trades, in a line. */
 export function dealWords(d: Deal, network: Network): { what: string; name: string; road?: string } {
+  if (d.pool) return { what: d.side === 'buy' ? 'Put a stake into' : 'Paid out of', name: d.pool };
   const road = network.railroads.get(d.id);
   const inst = road ? undefined : instrument(d.id);
   const name = road?.short ?? inst?.short ?? d.id;

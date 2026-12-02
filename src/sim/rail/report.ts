@@ -12,6 +12,7 @@ import { GUARDS_MONTHLY } from './legal';
 import { hired, lobbyCost } from './lobbyist';
 import { averageCost, railNetWorth, worldOf, type RailGameState, type RailNews } from './railGame';
 import { WORKS } from './works';
+import { poolStakes } from './speculators';
 
 // The report laid on your desk at the end of a month, a quarter or a year:
 // what you are worth and how you have lived, and for each road you run its
@@ -88,7 +89,9 @@ export interface Report {
   /** What you hold on the Exchange, at the quoted prices. */
   exchange: number;
   /** Your own buying and selling over the period, oldest first. */
-  dealings: { year: number; month: number; side: 'buy' | 'sell'; name: string; qty: string; amount: number; margin: boolean; railroad?: string }[];
+  dealings: { year: number; month: number; side: 'buy' | 'sell'; name: string; qty: string; amount: number; margin: boolean; railroad?: string; pool?: boolean }[];
+  /** What you have in the plungers' pools, at what you put in. */
+  pools: number;
   /** Everything you hold, one line each, for the detailed accounts. */
   positions: { name: string; qty: string; value: number; income: number; cost?: number; railroad?: string; asset?: string; kind: string; units: number; price: number; priceBefore: number }[];
   /** A year's income and charges at present rates. */
@@ -158,6 +161,7 @@ export function buildReport(state: RailGameState, months: number): Report {
   const dealings: Report['dealings'] = (state.ledger ?? [])
     .filter((d) => d.year * 12 + d.month >= start)
     .map((d) => {
+      if (d.pool) return { year: d.year, month: d.month, side: d.side, amount: d.amount, margin: false, name: d.pool, qty: '', pool: true };
       const i = d.exchange ? instrument(d.id) : undefined;
       const rr = d.exchange ? undefined : network.railroads.get(d.id);
       return {
@@ -240,7 +244,7 @@ export function buildReport(state: RailGameState, months: number): Report {
       ...((state.personalLoan ?? 0) > 0 ? [{ label: 'Interest to your banker', monthly: ((state.personalLoan ?? 0) * loanRate(state)) / 12, household: false }] : []),
     ],
     dividends: Object.entries(state.holdings).reduce((s, [id, k]) => s + k * (state.companies[id]?.dividend ?? 0), 0),
-    exchange: exchangeWorth(state), dealings, positions, yearly,
+    exchange: exchangeWorth(state), pools: poolStakes(state), dealings, positions, yearly,
     diary: diary.sort((a, b) => a.year * 12 + a.month - (b.year * 12 + b.month) || (a.day ?? 0) - (b.day ?? 0)), roads, others,
   };
 }

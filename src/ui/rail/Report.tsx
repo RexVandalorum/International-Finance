@@ -173,6 +173,7 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect, resumeSp
                 <tr><th scope="row">Cash</th><td className="num">{money(r.cash)}</td></tr>
                 <tr><th scope="row">Shares at the market</th><td className="num">{formatDollars(r.shares)}</td></tr>
                 {r.exchange > 0 && <tr><th scope="row">On the Exchange</th><td className="num">{formatDollars(r.exchange)}</td></tr>}
+                {r.pools > 0 && <tr><th scope="row">In a plunger's pool</th><td className="num">{formatDollars(r.pools)}</td></tr>}
                 <tr><th scope="row">Personal assets</th><td className="num">{formatDollars(r.possessions)}</td></tr>
                 <tr className="report-household">
                   <th scope="row">
@@ -229,7 +230,7 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect, resumeSp
                     {r.dealings.map((d, i) => (
                       <tr key={i}>
                         <td className="quiet">{MONTH_NAMES[d.month - 1]!.slice(0, 3)}</td>
-                        <td className={d.side === 'buy' ? 'up' : 'down'}>{d.side === 'buy' ? 'Bought' : 'Sold'}</td>
+                        <td className={d.side === 'buy' ? 'up' : 'down'}>{d.pool ? (d.side === 'buy' ? 'Put in' : 'Paid out') : d.side === 'buy' ? 'Bought' : 'Sold'}</td>
                         <th scope="row">{d.railroad ? <button className="link" onClick={() => { onSelect({ kind: 'railroad', id: d.railroad! }); onClose(); }}>{d.name}</button> : d.name}</th>
                         <td className="num">{d.qty}{d.margin ? ', margin' : ''}</td>
                         <td className="num">{formatDollars(d.amount)}</td>
