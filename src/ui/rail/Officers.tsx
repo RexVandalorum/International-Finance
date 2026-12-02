@@ -15,7 +15,7 @@ import { relativeRate } from '../../sim/rail/rivals';
 import { cur } from '../../sim/rail/money';
 import { plantOf } from '../../sim/rail/railGame';
 import {
-  asBudget, behind, BUDGETS, budgetCost, EQUIPMENT_LABEL, EQUIPMENT_PARTS, FACILITIES_LABEL, FACILITIES_PARTS, frontier, generationAt, type Budget, type TechPart,
+  asBudget, behind, BUDGETS, budgetCost, EQUIPMENT_LABEL, EQUIPMENT_PARTS, FACILITIES_LABEL, FACILITIES_PARTS, frontier, type Budget, type TechPart,
 } from '../../sim/rail/technology';
 import { behindWord } from './Plant';
 import { WORKS_BUDGET_LABEL, worksBudgetLevel } from '../../sim/rail/worksOfficer';
@@ -353,12 +353,12 @@ function ManagementTiles({ game, railroad }: { game: RailGameState; railroad: st
       <h3>The Road at a Glance</h3>
       <dl className="fin-tiles">
         <Tile label="Officers" value={`${filled} of ${POSTS.length} posts`} sub={salaries > 0 ? `${formatDollarsCompact(salaries)} a year` : 'No salaries'} />
-        <Tile label="The men" value={(c.strike ?? 0) > 0 ? 'On strike' : moraleWord(morale)} tone={(c.strike ?? 0) > 0 || morale < 0.45 ? 'down' : undefined} sub={`Wages ${signedPct(wage)}`} />
-        <Tile label="Track and engines" value={cap(conditionWord(c.condition))} tone={c.condition < 0.55 ? 'down' : undefined} sub={`${Math.round(c.condition * 100)} of 100, upkeep ${pctOf(1 + upkeep)}`} />
-        <Tile label="Engines" value={generationAt('engines', tech.engines).name} tone={frontier('engines', game.year) - tech.engines >= 1 ? 'down' : undefined} sub={`${tech.engines.toFixed(1)} of ${frontier('engines', game.year).toFixed(1)}, ${behindWord(frontier('engines', game.year) - tech.engines)}`} />
+        <Tile label="Share price" value={`${cur()}${c.price.toFixed(2)}`} sub={`Par ${cur()}${parOf(c).toFixed(0)}`} />
+        <Tile label="Dividend" value={c.dividend > 0 ? `${cur()}${c.dividend.toFixed(2)}` : 'None'} sub={c.parRate !== undefined ? `Set at ${pctOf(c.parRate)} on par` : `Pays out ${pctOf(c.payout)} of earnings`} />
         <Tile label="Operating ratio" value={formatPct(operatingRatio(c.results), 0)} sub="Expenses to gross" />
         <Tile label="Rates" value={`${Math.round(relativeRate(game, railroad) * 100)}%`} sub="Of the standard tariff" />
-        <Tile label="Dividend" value={c.dividend > 0 ? `${cur()}${c.dividend.toFixed(2)}` : 'None'} sub={c.parRate !== undefined ? `Set at ${pctOf(c.parRate)} on par` : `Pays out ${pctOf(c.payout)} of earnings`} />
+        <Tile label="The men" value={(c.strike ?? 0) > 0 ? 'On strike' : moraleWord(morale)} tone={(c.strike ?? 0) > 0 || morale < 0.45 ? 'down' : undefined} sub={`Wages ${signedPct(wage)}`} />
+        <Tile label="Track and engines" value={cap(conditionWord(c.condition))} tone={c.condition < 0.55 ? 'down' : undefined} sub={`${Math.round(c.condition * 100)} of 100, upkeep ${pctOf(1 + upkeep)}; engines ${behindWord(frontier('engines', game.year) - tech.engines)}`} />
       </dl>
     </>
   );
