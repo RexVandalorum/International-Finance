@@ -5,7 +5,7 @@ import type { Network } from '../../sim/rail/network';
 import type { City, Route, Segment } from '../../sim/rail/types';
 import { eraOf, onEra } from '../../sim/rail/era';
 import { enterScenario, RAIL_SCENARIOS } from '../../sim/rail/railGame';
-import { mapShapes, svgLine } from './mapShapes';
+import { insideRing, inWater, mapShapes, svgLine, type WaterShape } from './mapShapes';
 import { paperGrain, paperStains } from './paperTexture';
 import { paintMap, type PaintInput, type PaintStyle } from './mapPaint';
 // Inlined, so the worker travels inside the single-file build too.
@@ -13,7 +13,7 @@ import PaintWorker from './mapPaint.worker.ts?worker&inline';
 import { useMapStyle, type MapStyle } from '../mapStyle';
 import { RIVER_BANKS } from './riverBanks';
 import { avoidWater, type Shore } from './waterways';
-import { BOUNDS, LABELS, LAKES, MINOR_RIVERS, MOUNTAINS, PLACES, PRAIRIE, RIVER_LABELS, RIVERS, SEAS, STATE_LINES, STATE_NAMES, TERRAIN_LABELS, VILLAGES, WOODS } from './geography';
+import { BOUNDS, LABELS, LAKES, MINOR_RIVERS, MOUNTAINS, PLACES, PRAIRIE, RIVER_LABELS, BORDER_RIVERS, RIVERS, SEAS, STATE_LINES, STATE_NAMES, STATE_PARTS, TERRAIN_LABELS, VILLAGES, WOODS } from './geography';
 import { baronColor, type Controllers, type Selection } from './selection';
 import { FILLED, MARK_COLOR, MARK_GLYPH, marksOf, markTitle, tradeScale } from './cityMarks';
 
@@ -71,14 +71,52 @@ function water() {
   ];
   const m = mapShapes({ bounds: BOUNDS, width: WIDTH, seas: SEAS, lakes: LAKES, rivers: RIVERS, minor: MINOR_RIVERS, towns });
   return {
-    rivers: m.rivers.map((r) => ({ name: r.name, canal: r.canal, d: svgLine(r.line) })),
-    minor: m.minor.map((r, i) => ({ name: r.name, wide: !!MINOR_RIVERS[i]?.wide, d: svgLine(r.line) })),
+    rivers: m.rivers.map((r) => ({ name: r.name, canal: r.canal, line: r.line, d: svgLine(r.line) })),
+    minor: m.minor.map((r, i) => ({ name: r.name, wide: !!MINOR_RIVERS[i]?.wide, line: r.line, d: svgLine(r.line) })),
     /** The sea and the lakes, each with any land cut out of it. */
+    shapes: m.water.map((w) => w.shape) as WaterShape[],
     water: m.water.map((w) => ({ name: w.name, d: svgLine(w.shape.ring, true) + w.shape.holes.map((h) => svgLine(h, true)).join('') })),
   };
 }
 let OUTLINES = outlines();
 let WATER = water();
+
+/**
+ * The watercolor map's terrain, drawn as a naturalist marks it: little peaks
+ * over the hills, trees in the woods and tufts on the prairie, scattered on a
+ * loose grid that is the same every time.
+ */
+interface TerrainIcon { kind: 'peak' | 'high' | 'tree' | 'tuft'; x: number; y: number; s: number }
+function terrainIcons(): TerrainIcon[] {
+  const out: TerrainIcon[] = [];
+  const jitter = (i: number, j: number, salt: number) => {
+    let h = Math.imul(i | 0, 374761393) ^ Math.imul(j | 0, 668265263) ^ Math.imul(salt, 2246822519);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 0xffffffff;
+  };
+  const scatter = (ring: [number, number][], kind: TerrainIcon['kind'], step: number, salt: number) => {
+    if (ring.length < 3) return;
+    const pts = ring.map(([lon, lat]) => project(lon, lat));
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    for (let j = Math.floor(Math.min(...ys) / step); j <= Math.ceil(Math.max(...ys) / step); j++) {
+      for (let i = Math.floor(Math.min(...xs) / step); i <= Math.ceil(Math.max(...xs) / step); i++) {
+        // Every other row shifted half a step, then each mark nudged, so no grid shows.
+        const x = (i + (j % 2 ? 0.5 : 0) + (jitter(i, j, salt) - 0.5) * 0.7) * step;
+        const y = (j + (jitter(i, j, salt + 1) - 0.5) * 0.7) * step;
+        if (x < 4 || y < 4 || x > WIDTH - 4 || y > HEIGHT - 4) continue;
+        if (!insideRing([x, y], pts) || inWater([x, y], WATER.shapes)) continue;
+        out.push({ kind, x, y, s: (kind === 'peak' || kind === 'high' ? 0.72 : 0.85) + jitter(i, j, salt + 2) * 0.3 });
+      }
+    }
+  };
+  scatter(PRAIRIE, 'tuft', 15, 11);
+  scatter(WOODS, 'tree', 8, 23);
+  MOUNTAINS.forEach((m, k) => scatter(m.points, /Rocky|Sierra|Cascade|Wind River|Bitterroot|Wasatch|Uinta|Bighorn|Highlands/.test(m.name) ? 'high' : 'peak', 13, 40 + k * 7));
+  // Drawn from the top of the map down, so nearer marks overlap those behind them.
+  return out.sort((a, b) => a.y - b.y);
+}
+let ICONS: TerrainIcon[] | null = null;
+const icons = () => (ICONS ??= terrainIcons());
 
 // The paper the map is printed on, painted once.
 let PAPER: { stains: string | null; grain: string | null } | null = null;
@@ -113,6 +151,39 @@ function paintWorker(): Worker | null {
   }
   return worker;
 }
+type XY = [number, number];
+
+/** The runs of a drawn line that lie within a box of longitude and latitude, cut where they cross its sides. */
+function within(line: XY[], box?: [number, number, number, number]): XY[][] {
+  if (!box) return [line];
+  const [x0, y0] = project(box[0], box[3]), [x1, y1] = project(box[2], box[1]);
+  const inside = ([x, y]: XY) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+  // Where the step from a (inside) to b (outside) leaves the box.
+  const edge = (a: XY, b: XY): XY => {
+    let lo = 0, hi = 1;
+    for (let k = 0; k < 16; k++) {
+      const t = (lo + hi) / 2;
+      if (inside([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])) lo = t; else hi = t;
+    }
+    return [a[0] + (b[0] - a[0]) * lo, a[1] + (b[1] - a[1]) * lo];
+  };
+  const runs: XY[][] = [];
+  let run: XY[] = [];
+  line.forEach((p, i) => {
+    const prev = line[i - 1];
+    if (inside(p)) {
+      if (prev && !inside(prev)) run.push(edge(p, prev));
+      run.push(p);
+    } else if (prev && inside(prev)) {
+      run.push(edge(prev, p));
+      runs.push(run);
+      run = [];
+    }
+  });
+  if (run.length) runs.push(run);
+  return runs.filter((r) => r.length > 1);
+}
+
 function paintLater(key: string, scenario: string, style: PaintStyle, terrain: boolean): Promise<void> {
   const pending = PENDING.get(key);
   if (pending) return pending;
@@ -122,9 +193,13 @@ function paintLater(key: string, scenario: string, style: PaintStyle, terrain: b
     width: WIDTH, height: HEIGHT, terrain,
     water: WATER.water.map((w) => w.d),
     prairie: OUTLINES.prairie, woods: OUTLINES.woods, mountains: OUTLINES.mountains,
-    stateLines: STATE_LINES.map((l) => path(l, false)),
-    rivers: WATER.rivers.filter((r) => !r.canal).map((r) => r.d),
-    seeds: STATE_NAMES.map((n) => project(...n.at)),
+    stateLines: STATE_LINES.map((l) => l.map(([lon, lat]) => project(lon, lat))),
+    // The rivers that part one state from the next, where they do.
+    rivers: [...WATER.rivers, ...WATER.minor].flatMap((r) => {
+      const border = BORDER_RIVERS.find((b) => b.name === r.name);
+      return border ? within(r.line, border.box) : [];
+    }),
+    seeds: [...STATE_NAMES, ...STATE_PARTS.filter((p) => STATE_NAMES.some((n) => n.name === p.name))].map((n) => ({ name: n.name, at: project(...n.at) })),
   };
   const w = paintWorker();
   const blob: Promise<Blob | null> = w
@@ -148,7 +223,9 @@ function paintLater(key: string, scenario: string, style: PaintStyle, terrain: b
  * (and for the simplified map, which is drawn rather than painted). The plain
  * map shows meanwhile.
  */
-function usePainting(style: MapStyle, terrain: boolean, scenario: string): string | null {
+function usePainting(style: MapStyle, withTerrain: boolean, scenario: string): string | null {
+  // The watercolor's terrain is drawn as symbols over the painting, so it is painted without.
+  const terrain = withTerrain && style === 'relief';
   const key = `${scenario}|${style}|${terrain ? 't' : ''}`;
   const [, redraw] = useState(0);
   useEffect(() => {
@@ -236,6 +313,10 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
   const painting = usePainting(mapStyle, terrainColor, network.scenario.id);
   /** The look in force: the plain map until the painting is ready. */
   const look: MapStyle = painting ? mapStyle : 'simple';
+  // The same element every render, so panning the map does not redraw a thousand symbols.
+  const iconLayer = useMemo(() => look === 'watercolor' ? (
+    <g className="terrain-icons">{icons().map((t, i) => <use key={i} href={`#icon-${t.kind}`} transform={`translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) scale(${t.s.toFixed(2)})`} />)}</g>
+  ) : null, [look, network.scenario.id]);
   const [view, setView] = useState<View>(FULL);
   const svgRef = useRef<SVGSVGElement>(null);
   // Another country on the map: start again from the whole of it.
@@ -409,6 +490,23 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
           <stop offset="62%" stopColor="#6e4e26" stopOpacity="0" />
           <stop offset="100%" stopColor="#6e4e26" stopOpacity="0.16" />
         </radialGradient>
+        {/* The watercolor map's terrain symbols, in map units. */}
+        <g id="icon-peak">
+          <path d="M-5 2.6L0-4.2L5 2.6Z" fill="#f1e8d2" stroke="#7a6248" strokeWidth="0.55" strokeLinejoin="round" />
+          <path d="M0-4.2L5 2.6H1.4L0.7-1Z" fill="#9c8166" opacity="0.6" />
+        </g>
+        <g id="icon-high">
+          <path d="M-6 3L0-5.4L6 3Z" fill="#efe7d6" stroke="#6e5a48" strokeWidth="0.6" strokeLinejoin="round" />
+          <path d="M0-5.4L6 3H1.6L0.8-1.4Z" fill="#8f7a6c" opacity="0.6" />
+          <path d="M-1.9-2.7L0-5.4L1.9-2.7L0.8-3.2L0-2.4L-0.9-3.2Z" fill="#fbfaf6" stroke="#6e5a48" strokeWidth="0.35" strokeLinejoin="round" />
+        </g>
+        <g id="icon-tree">
+          <path d="M0 0.4V2.6" stroke="#6a5438" strokeWidth="0.6" />
+          <circle cy="-1.4" r="2.1" fill="#93ad80" stroke="#55704a" strokeWidth="0.5" />
+        </g>
+        <g id="icon-tuft">
+          <path d="M-2.1 1.6l-0.7-2.5M0 1.6V-1.4M2.1 1.6l0.7-2.5M-1 1.6l-0.25-1.7M1 1.6l0.25-1.7" stroke="#9a9256" strokeWidth="0.5" fill="none" strokeLinecap="round" />
+        </g>
         <pattern id="wood-dots" width="8" height="8" patternUnits="userSpaceOnUse">
           <circle cx="2" cy="2" r="1.1" fill="var(--woods)" />
           <circle cx="6" cy="6" r="1.1" fill="var(--woods)" />
@@ -425,8 +523,9 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
           <path d={OUTLINES.woods} fill="url(#wood-dots)" />
           {OUTLINES.mountains.map((mt) => <path key={mt.name} d={mt.d} fill="var(--mountain-fill)" />)}
         </>}
-        {/* The watercolorist's hills keep their engraved hachures; the relief shows its own slopes. */}
-        {look !== 'relief' && OUTLINES.mountains.map((mt) => <path key={mt.name} d={mt.d} fill="url(#hill-hatch)" />)}
+        {look === 'simple' && OUTLINES.mountains.map((mt) => <path key={mt.name} d={mt.d} fill="url(#hill-hatch)" />)}
+        {/* The watercolor shows its terrain as symbols only; the relief paints its own. */}
+        {look === 'watercolor' && iconLayer}
         {MOUNTAINS.filter((mt) => mt.label).map((mt) => {
           const [x, y] = project(...mt.label!);
           const turn = mt.rotate ?? -28;
@@ -799,6 +898,7 @@ onEra(() => {
   setProjection();
   OUTLINES = outlines();
   WATER = water();
+  ICONS = null;
   FULL = { x: 0, y: 0, w: WIDTH, h: HEIGHT };
   ticks = graticule();
 });

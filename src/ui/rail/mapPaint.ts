@@ -16,12 +16,16 @@ export interface PaintInput {
   prairie: string;
   woods: string;
   mountains: { name: string; d: string }[];
-  /** State and county lines, as open SVG paths. */
-  stateLines: string[];
-  /** The great rivers, as open SVG paths: many states end at one. */
-  rivers: string[];
-  /** Where each state's name is written, in map units: a state is the land around its name. */
-  seeds: [number, number][];
+  /** State and county lines, in map units. */
+  stateLines: [number, number][][];
+  /** The rivers, in map units, where they part one state from the next. */
+  rivers: [number, number][][];
+  /**
+   * Where each state's name is written, in map units: a state is the land
+   * around its name. A state in two pieces, as New York and Long Island, is
+   * named twice.
+   */
+  seeds: { name: string; at: [number, number] }[];
   /** Paint the mountains, prairie and woods; without them only the land, the states and the water. */
   terrain: boolean;
 }
@@ -138,6 +142,46 @@ function blur(src: Float32Array, w: number, h: number, r: number): Float32Array 
   return out;
 }
 
+/**
+ * How far each water pixel lies from the nearest land, in pixels: a chamfer
+ * distance, near enough true, so that bands drawn by it run parallel to the
+ * shore whatever its shape. Land is 0; the map's edges are not shore.
+ */
+function shoreDistance(water: Float32Array, w: number, h: number): Float32Array {
+  const d = new Float32Array(w * h);
+  for (let i = 0; i < d.length; i++) d[i] = water[i]! > 0.5 ? 1e9 : 0;
+  const D = Math.SQRT2;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      let v = d[i]!;
+      if (!v) continue;
+      if (x > 0) v = Math.min(v, d[i - 1]! + 1);
+      if (y > 0) {
+        v = Math.min(v, d[i - w]! + 1);
+        if (x > 0) v = Math.min(v, d[i - w - 1]! + D);
+        if (x < w - 1) v = Math.min(v, d[i - w + 1]! + D);
+      }
+      d[i] = v;
+    }
+  }
+  for (let y = h - 1; y >= 0; y--) {
+    for (let x = w - 1; x >= 0; x--) {
+      const i = y * w + x;
+      let v = d[i]!;
+      if (!v) continue;
+      if (x < w - 1) v = Math.min(v, d[i + 1]! + 1);
+      if (y < h - 1) {
+        v = Math.min(v, d[i + w]! + 1);
+        if (x < w - 1) v = Math.min(v, d[i + w + 1]! + D);
+        if (x > 0) v = Math.min(v, d[i + w - 1]! + D);
+      }
+      d[i] = v;
+    }
+  }
+  return d;
+}
+
 type Sheet = HTMLCanvasElement | OffscreenCanvas;
 type Pen = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -234,13 +278,18 @@ export async function paintMap(style: PaintStyle, g: PaintInput): Promise<Blob |
   const put = (i: number, [r, gr, b]: RGB) => {
     out[i * 4] = r; out[i * 4 + 1] = gr; out[i * 4 + 2] = b; out[i * 4 + 3] = 255;
   };
+  /** The relief's colour a fifth less intense: drawn a fifth of the way to its own grey. */
+  const soften = ([r, gr, b]: RGB): RGB => {
+    const grey = 0.3 * r + 0.59 * gr + 0.11 * b;
+    return [r + (grey - r) * 0.2, gr + (grey - gr) * 0.2, b + (grey - b) * 0.2];
+  };
   /** Noise at a pixel: broad (fields and forests), fine (texture) and grain (the brush). */
   const nBroad = (x: number, y: number) => 0.6 * sample(broad, x * 0.45 + 31, y * 0.45 + 7) + 0.4 * sample(fine, x * 1.1 + 101, y * 1.1 + 57);
   const nFine = (x: number, y: number) => sample(fine, x * 3.2, y * 3.2);
   const nGrain = (x: number, y: number) => sample(broad, x * 11 + 5, y * 11 + 9);
 
   if (style === 'relief') {
-    const deep = blur(water, W, H, 9 * S);
+    const offshore = shoreDistance(water, W, H);
     const woodsSoft = blur(woods, W, H, 8 * S);
     const prairieSoft = blur(prairie, W, H, 12 * S);
     const dome = blur(hills, W, H, 11 * S);
@@ -274,11 +323,12 @@ export async function paintMap(style: PaintStyle, g: PaintInput): Promise<Blob |
         const i = y * W + x, u = x / S, v = y / S;
         const nb = nBroad(u, v), nf = nFine(u, v), ng = nGrain(u, v);
         if (water[i]! > 0.5) {
-          const d = smooth(0.5, 1, deep[i]!);
-          let col = mix(shallow, sea, d * 0.85 + (nb - 0.5) * 0.25);
-          col = mix(col, [190, 220, 230], smooth(0.62, 0.5, deep[i]!) * 0.35);
+          // Shallows along every shore, deepening offshore, the same width all round.
+          const far = offshore[i]! / S;
+          let col = mix(shallow, sea, smooth(1, 22, far + (nb - 0.5) * 6) * 0.9);
+          col = mix(col, [190, 220, 230], smooth(2.5, 0.5, far) * 0.35);
           const ripple = 0.96 + 0.08 * ng;
-          put(i, [col[0] * ripple, col[1] * ripple, col[2] * ripple]);
+          put(i, soften([col[0] * ripple, col[1] * ripple, col[2] * ripple]));
           continue;
         }
         let col = mix(lowland[0]!, lowland[1]!, clamp01(nb * 1.3 - 0.15));
@@ -301,30 +351,71 @@ export async function paintMap(style: PaintStyle, g: PaintInput): Promise<Blob |
         const t = y > 0 ? height[i - W]! : height[i]!, b = y < H - 1 ? height[i + W]! : height[i]!;
         const slope = ((l - r) + (t - b)) * S * 9;
         const shade = Math.max(0.55, Math.min(1.4, 1 + slope));
-        put(i, [Math.min(255, col[0] * shade), Math.min(255, col[1] * shade), Math.min(255, col[2] * shade)]);
+        put(i, soften([Math.min(255, col[0] * shade), Math.min(255, col[1] * shade), Math.min(255, col[2] * shade)]));
       }
     }
   } else {
     // Watercolor: each state in its own tint, laid on more heavily along its borders.
-    const stroke = (ds: string[]) => mask(() => {
+    const stroke = (ls: [number, number][][]) => mask(() => {
       ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 2.2;
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
-      ds.forEach((d) => ctx.stroke(new Path2D(d)));
+      ctx.beginPath();
+      for (const l of ls) l.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.stroke();
     });
     const lines = stroke(g.stateLines);
     const rivers = stroke(g.rivers);
-    const seeds = g.seeds.map(([x, y]) => Math.round(y * S) * W + Math.round(x * S));
+    // A line drawn to a river or a shore may stop a little short of it, where
+    // the river was eased off its towns or the shore worn: carry each end on
+    // to the first water, line or river ahead, if there is one close by.
+    const ahead = (l: [number, number][], river = false) => {
+      const out: [number, number][][] = [];
+      if (l.length < 2) return out;
+      const cone = river ? 30 : 80, reach = river ? 16 : 40;
+      for (const end of [l, [...l].reverse()]) {
+        const [x0, y0] = end[0]!;
+        const back = end.slice(1).find(([x, y]) => Math.hypot(x - x0, y - y0) >= 4) ?? end.at(-1)!;
+        const heading = Math.atan2(y0 - back[1], x0 - back[0]);
+        // The nearest water, line or river within a cone ahead of the end.
+        let best: [number, number] | null = null, bestT = Infinity;
+        for (let deg = -cone; deg <= cone; deg += 10) {
+          const dx = Math.cos(heading + (deg * Math.PI) / 180), dy = Math.sin(heading + (deg * Math.PI) / 180);
+          for (let t = 2; t <= Math.min(reach, bestT); t += 0.5) {
+            const px = Math.round((x0 + dx * t) * S), py = Math.round((y0 + dy * t) * S);
+            if (px < 0 || py < 0 || px >= W || py >= H) break;
+            const i = py * W + px;
+            // A river runs on to the water, line or river where its stretch of border ends.
+            if (water[i]! > 0.5 || lines[i]! > 0.25 || rivers[i]! > 0.25) {
+              if (t < bestT) { bestT = t; best = [x0 + dx * (t + 1), y0 + dy * (t + 1)]; }
+              break;
+            }
+          }
+        }
+        if (best) out.push([[x0, y0], best]);
+      }
+      return out;
+    };
+    const reachLines = stroke(g.stateLines.flatMap((l) => ahead(l)));
+    const reachRivers = stroke(g.rivers.flatMap((l) => ahead(l, true)));
+    for (let i = 0; i < N; i++) {
+      lines[i] = Math.max(lines[i]!, reachLines[i]!);
+      rivers[i] = Math.max(rivers[i]!, reachRivers[i]!);
+    }
+    // A name off the edge of the map has no say: its state is painted as one without a name.
+    const seeds = g.seeds.filter(({ at: [x, y] }) => x >= 0 && y >= 0 && x < g.width && y < g.height)
+      .map(({ name, at: [x, y] }) => ({ name, at: Math.round(y * S) * W + Math.round(x * S) }));
     const { label, tint } = states(W, H, water, lines, rivers, seeds, S);
-    const band = blur(lines, W, H, 3.5 * S);
-    const landSoft = blur(water.map((w) => 1 - w), W, H, 10 * S);
-    const woodsSoft = blur(woods, W, H, 3 * S);
-    const prairieSoft = blur(prairie, W, H, 5 * S);
-    const hillsSoft = blur(hills, W, H, 5 * S);
+    // The tints deepen towards every border, the rivers that are borders too.
+    const band = blur(lines.map((v, i) => Math.max(v, rivers[i]!)), W, H, 3.5 * S);
+    const offshore = shoreDistance(water, W, H);
     const paper: RGB = [245, 237, 216];
-    /** Lay a wash over the paper: the darker of the two, as pigment does. */
-    const wash = (base: RGB, c: RGB, a: number): RGB => [base[0] * (1 - a * (1 - c[0] / 255)), base[1] * (1 - a * (1 - c[1] / 255)), base[2] * (1 - a * (1 - c[2] / 255))];
+    /** Lay a wash over the paper: the darker of the two, as pigment does. A fifth lighter than at first. */
+    const wash = (base: RGB, c: RGB, a: number): RGB => {
+      a *= 0.8;
+      return [base[0] * (1 - a * (1 - c[0] / 255)), base[1] * (1 - a * (1 - c[1] / 255)), base[2] * (1 - a * (1 - c[2] / 255))];
+    };
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         const i = y * W + x, u = x / S, v = y / S;
@@ -332,12 +423,15 @@ export async function paintMap(style: PaintStyle, g: PaintInput): Promise<Blob |
         const grain = 0.97 + 0.05 * ng;
         let col: RGB = [paper[0] * grain, paper[1] * grain, paper[2] * grain];
         if (water[i]! > 0.5) {
-          // Water: pale, with a blue band along every shore and engraved lines that follow it out.
-          const near = landSoft[i]!;
+          // Water: pale, with a blue band along every shore and engraved lines that follow it out,
+          // each at the same distance from the shore all the way round.
+          const far = offshore[i]! / S;
           col = wash(col, [150, 186, 204], 0.28 + 0.05 * (nb - 0.5));
-          col = wash(col, [86, 140, 176], smooth(0.04, 0.45, near) * 0.55 * (0.85 + 0.3 * nf));
-          const ring = near * 9;
-          if (near > 0.14 && near < 0.45) col = wash(col, [70, 110, 140], 0.32 * Math.max(0, 1 - Math.abs(ring - Math.round(ring)) / 0.09));
+          col = wash(col, [86, 140, 176], smooth(12, 0.5, far) * 0.55 * (0.85 + 0.3 * nf));
+          for (const at of [3.2, 6.4, 9.6]) {
+            const on = Math.max(0, 1 - (Math.abs(far - at) * S) / 0.9);
+            if (on > 0) col = wash(col, [70, 110, 140], on * 0.34 * (1 - at / 14));
+          }
           put(i, col);
           continue;
         }
@@ -347,23 +441,7 @@ export async function paintMap(style: PaintStyle, g: PaintInput): Promise<Blob |
           const a = (0.3 + 0.55 * edge) * (0.82 + 0.36 * nb) * (0.92 + 0.16 * ng);
           col = wash(col, tint[k]!, a);
         }
-        if (g.terrain) {
-          // The naturalist's washes over the tints: sap green woods, ochre prairie, sepia hills.
-          const wd = woodsSoft[i]!;
-          if (wd > 0.02) {
-            const inside = smooth(0.35, 0.6, wd + (nb - 0.5) * 0.35);
-            const rim = inside * smooth(0.95, 0.5, wd) * 0.6;
-            col = wash(col, [104, 150, 92], (inside * 0.32 + rim * 0.3) * (0.8 + 0.4 * nf));
-          }
-          const pr = smooth(0.35, 0.65, prairieSoft[i]! + (nb - 0.5) * 0.3);
-          if (pr > 0) col = wash(col, [214, 186, 112], pr * 0.28 * (0.8 + 0.4 * nf));
-          const hl = hillsSoft[i]!;
-          if (hl > 0.02) {
-            const inside = smooth(0.25, 0.55, hl + (nf - 0.5) * 0.25);
-            const ridge = 1 - Math.abs(2 * sample(fine, u * 1.6 + 13, v * 1.6 + 71) - 1);
-            col = wash(col, mix([172, 128, 88], [122, 100, 118], smooth(0.5, 0.95, hl * ridge)), inside * (0.12 + 0.34 * ridge * hl) * (0.85 + 0.3 * ng));
-          }
-        }
+        // The terrain is drawn over the paint as symbols: hills, trees and tufts of grass.
         put(i, col);
       }
     }
@@ -377,21 +455,23 @@ export async function paintMap(style: PaintStyle, g: PaintInput): Promise<Blob |
 }
 
 /** The tints a colourist kept in the pot for state maps. */
-const TINTS: RGB[] = [[238, 140, 158], [240, 214, 96], [150, 200, 120], [242, 164, 88], [160, 172, 226]];
+const TINTS: RGB[] = [[238, 140, 158], [240, 214, 96], [150, 200, 120], [242, 164, 88], [172, 152, 222]];
 
 /**
  * Gives each state the land around its name: every name spreads over the land
- * at once, stopped by the state lines, the rivers and the water, and each
- * piece of land goes to the name that reaches it first. Then each state takes
- * a tint no neighbour has.
+ * at once, stopped by the state lines, the border rivers and the water, and
+ * each piece of land goes to the name that reaches it first. Then each state
+ * takes a tint no neighbour has.
  */
-function states(W: number, H: number, water: Float32Array, lines: Float32Array, rivers: Float32Array, seeds: number[], S: number): { label: Int32Array; tint: RGB[] } {
+function states(W: number, H: number, water: Float32Array, lines: Float32Array, rivers: Float32Array, seeds: { name: string; at: number }[], S: number): { label: Int32Array; tint: RGB[] } {
   const N = W * H;
   const label = new Int32Array(N);
   const open = (i: number) => water[i]! < 0.5 && lines[i]! < 0.25 && rivers[i]! < 0.25;
   const queue = new Int32Array(N);
   let head = 0, tail = 0;
-  seeds.forEach((at, n) => {
+  seeds.forEach(({ name, at }) => {
+    // Every piece of a state carries the state's own number.
+    const n = seeds.findIndex((o) => o.name === name);
     // A name written over a river or a line starts from the nearest open ground.
     let start = -1;
     const x0 = at % W, y0 = Math.floor(at / W);
@@ -415,18 +495,62 @@ function states(W: number, H: number, water: Float32Array, lines: Float32Array, 
     if (i >= W && !label[i - W] && open(i - W)) { label[i - W] = k; queue[tail++] = i - W; }
     if (i < N - W && !label[i + W] && open(i + W)) { label[i + W] = k; queue[tail++] = i + W; }
   }
-  // Land a river closed off from every name goes to the state across the river.
-  const dry = (i: number) => water[i]! < 0.5 && lines[i]! < 0.25;
-  head = 0; tail = 0;
-  for (let i = 0; i < N; i++) if (label[i]) queue[tail++] = i;
-  while (head < tail) {
-    const i = queue[head++]!;
-    const k = label[i]!, x = i % W;
-    if (x > 0 && !label[i - 1] && dry(i - 1)) { label[i - 1] = k; queue[tail++] = i - 1; }
-    if (x < W - 1 && !label[i + 1] && dry(i + 1)) { label[i + 1] = k; queue[tail++] = i + 1; }
-    if (i >= W && !label[i - W] && dry(i - W)) { label[i - W] = k; queue[tail++] = i - W; }
-    if (i < N - W && !label[i + W] && dry(i + W)) { label[i + W] = k; queue[tail++] = i + W; }
+  /** The state nearest a piece of land, within a short sail, found by spreading out from its shore. */
+  const seen = new Int32Array(N);
+  let stamp = 0;
+  const nearestState = (piece: Int32Array): number => {
+    stamp++;
+    let front = Array.from(piece);
+    front.forEach((i) => (seen[i] = stamp));
+    for (let step = 0; step < 40 * S && front.length; step++) {
+      const next: number[] = [];
+      for (const i of front) {
+        const x = i % W;
+        for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) {
+          if (j < 0 || j >= N || seen[j] === stamp) continue;
+          seen[j] = stamp;
+          if (label[j]! > 0) return label[j]!;
+          next.push(j);
+        }
+      }
+      front = next;
+    }
+    return 0;
+  };
+  const atEdge = (i: number) => { const x = i % W; return x === 0 || x === W - 1 || i < W || i >= N - W; };
+  // Land no name reached is one of two things. A broad stretch running off the
+  // edge of the map is a state whose name is off the map, painted as one of its
+  // own. Anything else is an island, or a scrap closed off between a line and a
+  // river, and goes to the state nearest it.
+  let ids = seeds.length;
+  const pieces: Int32Array[] = [];
+  for (let s = 0; s < N; s++) {
+    if (label[s] || !open(s)) continue;
+    head = 0; tail = 0;
+    queue[tail++] = s;
+    label[s] = -1;
+    let edge = false;
+    while (head < tail) {
+      const i = queue[head++]!, x = i % W;
+      edge ||= atEdge(i);
+      if (x > 0 && !label[i - 1] && open(i - 1)) { label[i - 1] = -1; queue[tail++] = i - 1; }
+      if (x < W - 1 && !label[i + 1] && open(i + 1)) { label[i + 1] = -1; queue[tail++] = i + 1; }
+      if (i >= W && !label[i - W] && open(i - W)) { label[i - W] = -1; queue[tail++] = i - W; }
+      if (i < N - W && !label[i + W] && open(i + W)) { label[i + W] = -1; queue[tail++] = i + W; }
+    }
+    if (edge && tail >= 300 * S * S) {
+      ids++;
+      for (let j = 0; j < tail; j++) label[queue[j]!] = ids;
+    } else {
+      pieces.push(queue.slice(0, tail));
+    }
   }
+  for (const piece of pieces) {
+    const owner = nearestState(piece);
+    // (A piece with no state near enough is left unpainted.)
+    for (const i of piece) label[i] = owner || -1;
+  }
+  for (let i = 0; i < N; i++) if (label[i]! < 0) label[i] = 0;
   // Spread each state over the lines and rivers beside it, so the tints meet under them.
   for (let pass = 0; pass < Math.ceil(4 * S); pass++) {
     const next = Int32Array.from(label);
@@ -445,7 +569,7 @@ function states(W: number, H: number, water: Float32Array, lines: Float32Array, 
     (touch.get(a) ?? touch.set(a, new Set()).get(a)!).add(b);
     (touch.get(b) ?? touch.set(b, new Set()).get(b)!).add(a);
   };
-  const sizes = new Array<number>(seeds.length + 1).fill(0);
+  const sizes = new Array<number>(ids + 1).fill(0);
   for (let i = 0; i < N; i++) sizes[label[i]!]!++;
   for (let y = 0; y < H - reach; y += 2) {
     for (let x = 0; x < W - reach; x += 2) {

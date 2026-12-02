@@ -157,10 +157,13 @@ export const STATE_LINES: Pt[][] = [
   [[-80.52, 42.0], [-80.52, 39.72]],
   [[-80.52, 39.72], [-75.79, 39.72], [-75.6, 39.84], [-75.42, 39.8]],
   [[-75.79, 39.72], [-75.79, 38.46]],
+  // Across the peninsula: Delaware's southern line, and Maryland's from Virginia.
+  [[-75.79, 38.46], [-75.05, 38.45]],
+  [[-75.24, 38.03], [-75.62, 37.99], [-75.8, 37.91]],
   [[-79.48, 39.72], [-79.48, 39.2], [-78.77, 39.65], [-78.34, 39.58], [-77.72, 39.32]],
   [[-77.72, 39.32], [-78.1, 39.1], [-78.6, 38.9], [-79.3, 38.4], [-79.9, 38.0], [-80.3, 37.8]],
   [[-74.69, 41.36], [-75.1, 40.95], [-74.95, 40.4], [-74.76, 40.22], [-75.14, 39.88], [-75.55, 39.6], [-75.55, 39.3]],
-  [[-84.82, 41.7], [-84.82, 39.1]],
+  [[-84.82, 41.76], [-84.82, 39.1]],
   [[-84.82, 41.7], [-83.45, 41.73]],
   [[-84.82, 41.76], [-87.52, 41.76]],
   [[-87.53, 41.76], [-87.53, 39.35], [-87.6, 38.7], [-87.95, 37.9]],
@@ -177,6 +180,9 @@ export const STATE_LINES: Pt[][] = [
   [[-82.3, 37.3], [-83.0, 36.85], [-83.7, 36.6]],
   [[-75.87, 36.55], [-83.7, 36.6], [-89.5, 36.5]],
   [[-75.65, 37.95], [-75.25, 38.03]],
+  // The Erie triangle's line to the lake, and the Niagara line between Lake Erie and Lake Ontario.
+  [[-79.76, 42.0], [-79.76, 42.27]],
+  [[-78.91, 42.9], [-79.0, 43.05], [-79.04, 43.27]],
 ];
 
 /** State names, spaced out across each state. */
@@ -201,6 +207,41 @@ export const STATE_NAMES: { name: string; at: Pt }[] = [
   { name: 'Virginia', at: [-78.2, 37.1] },
   { name: 'Canada West', at: [-80.6, 43.85] },
   { name: 'Canada East', at: [-72.4, 45.6] },
+];
+
+/**
+ * Pieces of a state cut off from the land around its name, for the watercolor
+ * map's tints: each takes its state's colour. Only the states named on the map
+ * in hand count.
+ */
+export const STATE_PARTS: { name: string; at: Pt }[] = [
+  { name: 'New York', at: [-72.9, 40.85] },
+  { name: 'Virginia', at: [-75.85, 37.55] },
+];
+
+/**
+ * The rivers that are state lines, and where along them (a box of west, south,
+ * east, north): the watercolor map tints each state up to them. Every other
+ * river, and these beyond their boxes, runs through a state and parts nothing.
+ */
+export const BORDER_RIVERS: { name: string; box?: [number, number, number, number] }[] = [
+  // Below the Pennsylvania line, and below the St. Croix.
+  { name: 'Ohio River', box: [-91, 36, -80.52, 41] },
+  { name: 'Mississippi River', box: [-95, 29, -88, 44.76] },
+  { name: 'Potomac' },
+  { name: 'Detroit River' },
+  { name: 'St. Clair River' },
+  // Vermont from New Hampshire, New York from New Jersey and from Canada West.
+  { name: 'Connecticut', box: [-73, 42.72, -71, 45.1] },
+  { name: 'Hudson River', box: [-74.5, 40.4, -73.5, 41.0] },
+  { name: 'St. Lawrence River', box: [-77, 43.9, -74.74, 45.1] },
+  // Kansas City to the Dakota line, Oregon from Washington and Idaho, Arizona from Nevada and
+  // California, and Texas from the Indian Territory and Arkansas.
+  { name: 'Missouri River', box: [-98.6, 39, -94.55, 43.1] },
+  { name: 'Columbia River', box: [-124.5, 45.4, -118.97, 46.22] },
+  { name: 'Snake River', box: [-117.4, 44.2, -116.4, 46.45] },
+  { name: 'Colorado River', box: [-115.5, 31.5, -114.0, 36.2] },
+  { name: 'Red River of the South', box: [-100.1, 33, -94.04, 35] },
 ];
 
 /** Where each city's name sits relative to its dot. */
