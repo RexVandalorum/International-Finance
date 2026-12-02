@@ -2,7 +2,7 @@ import { PLAYER } from './control';
 import { ALL_STOCK, absorb } from './merger';
 import { cur } from './money';
 import type { MonthResult } from './operations';
-import { canManage, getRailScenario, parOf, worldOf, type RailGameState, type RailNews } from './railGame';
+import { canManage, getRailScenario, parOf, rescaleHolding, worldOf, type RailGameState, type RailNews } from './railGame';
 import type { Consolidation } from './types';
 
 // Consolidations on the calendar of history. In 1853 the legislature let the
@@ -149,6 +149,7 @@ export function consolidate(state: RailGameState, c: Consolidation, news: RailNe
       for (const who of Object.keys(co.stakes)) co.stakes[who] = Math.round(co.stakes[who]! * k);
       const sh = state.shell;
       if (sh?.stock?.[m.railroad]) sh.stock[m.railroad] = Math.round(sh.stock[m.railroad]! * k);
+      rescaleHolding(state, m.railroad, k);
       co.price = Math.round((co.price / k) * 8) / 8;
       co.priceHistory = co.priceHistory.map((p) => Math.round((p / k) * 8) / 8);
       co.dividend /= k;

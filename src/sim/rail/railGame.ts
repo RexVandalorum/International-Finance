@@ -484,6 +484,41 @@ export function recordDeal(state: RailGameState, d: Omit<Deal, 'year' | 'month'>
   }
 }
 
+/**
+ * Every share of a road becomes k shares (a split, a stock dividend, scrip):
+ * your ledger keeps what you paid over the larger number, a short owes k
+ * times the shares, and orders on the book follow at 1/k the price. Call it
+ * alongside the change to the holdings themselves. Mutates the state.
+ */
+export function rescaleHolding(state: RailGameState, id: string, k: number): void {
+  if (!(k > 0) || k === 1) return;
+  const basis = state.shareBasis?.[id];
+  if (basis) basis.shares *= k;
+  const short = state.railShorts?.[id];
+  if (short) short.shares = Math.round(short.shares * k);
+  for (const o of state.orders ?? []) {
+    if (o.market !== 'rail' || o.asset !== id) continue;
+    o.qty = Math.max(1, Math.round(o.qty * k));
+    if (o.limit !== undefined) o.limit /= k;
+    if (o.stop !== undefined) o.stop /= k;
+    if (o.mark !== undefined) o.mark /= k;
+  }
+}
+
+/**
+ * Part of what you paid for one road's shares becomes the cost of new shares
+ * of another, received for them (a merger, a spin-off): `share` of the cost
+ * moves over with `received` shares. Mutates the state.
+ */
+export function moveBasis(state: RailGameState, from: string, to: string, share: number, received: number): void {
+  const b = state.shareBasis?.[from];
+  if (!b || from === to || !(received > 0)) return;
+  const moved = b.cost * Math.min(1, Math.max(0, share));
+  const t = state.shareBasis![to];
+  state.shareBasis![to] = { shares: (t?.shares ?? 0) + received, cost: (t?.cost ?? 0) + moved };
+  b.cost -= moved;
+}
+
 /** The average price you paid a share of a road, or undefined if it is not known. */
 export function averageCost(state: Pick<RailGameState, 'shareBasis'>, id: string): number | undefined {
   const b = state.shareBasis?.[id];
@@ -766,7 +801,7 @@ export type RailAction =
   | { type: 'buyOutBackers' }
   | { type: 'repayLoan'; amount: number }
   | { type: 'boardSlate'; railroad: string }
-  | { type: 'boardMotion'; railroad: string; motion: Motion; target?: string; name?: string; mix?: MergerMix }
+  | { type: 'boardMotion'; railroad: string; motion: Motion; target?: string; name?: string; mix?: MergerMix; ratio?: number }
   | { type: 'story'; story: Story; target?: string }
   | { type: 'hireAgent'; kind: AgentKind; id: string | null }
   | { type: 'startScheme'; kind: SchemeKind; market: SchemeMarket; asset: string; stake?: number }
@@ -2641,9 +2676,9 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       return next;
     }
     case 'boardMotion': {
-      if (motionProblem(state, action.railroad, action.motion, action.target, action.mix)) return state;
+      if (motionProblem(state, action.railroad, action.motion, action.target, action.mix, action.ratio)) return state;
       const next = structuredClone(state);
-      putMotion(next, action.railroad, action.motion, action.target, next.news, action.name, action.mix);
+      putMotion(next, action.railroad, action.motion, action.target, next.news, action.name, action.mix, action.ratio);
       return next;
     }
     case 'shortRail': {

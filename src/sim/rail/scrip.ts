@@ -1,5 +1,5 @@
 import { PLAYER } from './control';
-import { earningsPerShare, fairPrice, worldOf, type RailGameState, type RailNews } from './railGame';
+import { earningsPerShare, fairPrice, rescaleHolding, worldOf, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
 
 // Boards did not let a hundred-dollar share earn forty dollars. A dividend
@@ -31,6 +31,22 @@ export function stockDividend(state: RailGameState, id: string, ratio: number): 
   c.dividend /= ratio;
   for (const who of Object.keys(c.stakes)) c.stakes[who] = Math.round(c.stakes[who]! * ratio);
   if (state.holdings[id]) state.holdings[id] = Math.round(state.holdings[id]! * ratio);
+  if (c.treasuryStock) c.treasuryStock = Math.round(c.treasuryStock * ratio);
+  const sh = state.shell;
+  if (sh?.stock?.[id]) sh.stock[id] = Math.round(sh.stock[id]! * ratio);
+  // You paid the same for the larger number of shares: the cost a share falls with the price, and shorts and orders follow.
+  rescaleHolding(state, id, ratio);
+}
+
+/** A split ratio in words, in the smallest whole numbers: 1.6 is "eight for five", 2 is "two for one", 0.2 is "one for five". */
+export function splitWords(ratio: number): string {
+  const words = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+  const say = (n: number) => words[n - 1] ?? String(n);
+  for (let d = 1; d <= 10; d++) {
+    const n = Math.round(ratio * d);
+    if (n >= 1 && Math.abs(n / d - ratio) < 1e-9) return `${say(n)} for ${say(d)}`;
+  }
+  return `${ratio.toFixed(2)} for one`;
 }
 
 /** The stock dividend a board would declare on these earnings: 1 for none. */
@@ -71,6 +87,7 @@ export function scripHalf(state: RailGameState, news: RailNews[]): void {
     const yours = state.holdings[id] ?? 0;
     stockDividend(state, id, ratio);
     const pct = Math.round((ratio - 1) * 100);
-    news.push({ kind: 'finance', railroad: id, text: `The ${rr.name} declares a stock dividend of ${pct}%, capitalising its earnings: ${c.shares.toLocaleString('en-US')} shares now stand where there were fewer, quoted at ${cur()}${c.price.toFixed(2)}.${yours > 0 ? ` Your ${yours.toLocaleString('en-US')} shares become ${(state.holdings[id] ?? 0).toLocaleString('en-US')}.` : ''}` });
+    const mine = state.holdings[id] ?? 0;
+    news.push({ kind: 'finance', railroad: id, text: `The ${rr.name} splits its stock ${splitWords(ratio)}, a ${pct}% stock dividend capitalising its earnings: ${c.shares.toLocaleString('en-US')} shares now stand where there were fewer, quoted at ${cur()}${c.price.toFixed(2)}.${yours > 0 ? ` Your ${yours.toLocaleString('en-US')} shares become ${mine.toLocaleString('en-US')}, worth what they were before the split; your cost a share falls to match.` : ''}` });
   }
 }

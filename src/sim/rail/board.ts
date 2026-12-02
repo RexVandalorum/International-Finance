@@ -6,7 +6,8 @@ import { hash } from './executives';
 import { SUIT_MONTHS, suitVenue, statesOf } from './legal';
 import { absorb, mergerTerms, mixOf, mixProblem, mixWords, type MergerMix } from './merger';
 import { baronActive } from './rivals';
-import { closelyHeld, MONTH_NAMES, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
+import { splitWords } from './scrip';
+import { closelyHeld, MONTH_NAMES, rescaleHolding, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import type { RailScenario } from './types';
 import { cur } from './money';
 
@@ -28,16 +29,25 @@ export const REPUDIATION_CUT = 0.5;
 export const REPUDIATION_YEARS = 6;
 export const REPUDIATION_NOTORIETY = 12;
 
-export type Motion = 'retireDebt' | 'repudiate' | 'dividend' | 'split' | 'merge';
+export type Motion = 'retireDebt' | 'repudiate' | 'dividend' | 'split' | 'reverseSplit' | 'merge';
 
-/** A share must sell this high before the board will split it. */
+/** A share must sell this high before the board will split it two for one. */
 export const SPLIT_PRICE = 120;
+/** No split may leave a share selling under this: SPLIT_PRICE over two. */
+export const SPLIT_FLOOR = SPLIT_PRICE / 2;
+/** The ratios a board may split at: new shares for each old one. */
+export const SPLIT_RATIOS = [1.5, 2, 3] as const;
+/** A share must sell under this before the board will consolidate it. */
+export const REVERSE_SPLIT_PRICE = 25;
+/** The ratios a board may consolidate at: one new share for every two, five or ten. */
+export const REVERSE_RATIOS = [0.5, 0.2, 0.1] as const;
 
 export const MOTIONS: Record<Motion, { label: string; blurb: string }> = {
   retireDebt: { label: 'Retire debt', blurb: 'Call in the dearest bonds with the cash the treasury can spare, at a 5% premium.' },
   repudiate: { label: 'Repudiate debt', blurb: 'Refuse to pay half the bonds. The interest falls at once, the bondholders sue, and no house sells the road\'s bonds for six years.' },
   dividend: { label: 'Special dividend', blurb: 'Pay out a quarter of the treasury\'s spare cash to the shareholders, you among them.' },
-  split: { label: 'Split the stock', blurb: 'Give every holder two shares for one. The price halves and small buyers can afford it again, the road\'s nominal capital doubles, and the papers call it water.' },
+  split: { label: 'Split the stock', blurb: 'Give every holder more shares for each one: three for two, two for one or three for one. The price falls to match and small buyers can afford it again, the road\'s nominal capital grows, and the papers call it water.' },
+  reverseSplit: { label: 'Reverse split', blurb: 'Call in the shares and give one new share for every two, five or ten. The price rises to match, the stock looks respectable again, and holders of odd shares are paid for them in cash.' },
   merge: { label: 'Offer a merger', blurb: 'Offer for a connecting road of the same gauge, at 15% over the market, in treasury cash, the proceeds of a bond issue, this road\'s shares, or a mixture. The other board must accept, and likes money better than paper.' },
 };
 
@@ -458,7 +468,7 @@ export function motionChance(state: RailGameState, id: string, motion: Motion): 
   const seats = yourSeats(state, id);
   if (seats >= 5) return 1;
   if (seats < 1) return 0;
-  const lean = motion === 'retireDebt' ? 0.25 : motion === 'dividend' ? 0.15 : motion === 'split' ? 0.2 : motion === 'merge' ? 0.1 : c.treasury < 0 || poorResults(c) ? 0.05 : -0.15;
+  const lean = motion === 'retireDebt' ? 0.25 : motion === 'dividend' ? 0.15 : motion === 'split' ? 0.2 : motion === 'reverseSplit' ? 0.2 : motion === 'merge' ? 0.1 : c.treasury < 0 || poorResults(c) ? 0.05 : -0.15;
   const against = opposition(state, id, motion).reduce((s, x) => s + x.seats, 0);
   return Math.max(0, Math.min(0.9, (seats / BOARD_SEATS) * 1.2 + lean - 0.1 * against));
 }
@@ -470,7 +480,7 @@ export function injunctionChance(state: RailGameState, id: string, motion: Motio
   return Math.min(0.5, 0.12 * seats);
 }
 
-export function motionProblem(state: RailGameState, id: string, motion: Motion, target?: string, mix?: MergerMix): string | null {
+export function motionProblem(state: RailGameState, id: string, motion: Motion, target?: string, mix?: MergerMix, ratio?: number): string | null {
   const c = state.companies[id];
   const rr = worldOf(state).network.railroads.get(id);
   if (!c || !rr) return 'No such road.';
@@ -489,7 +499,17 @@ export function motionProblem(state: RailGameState, id: string, motion: Motion, 
   } else if (motion === 'dividend') {
     if (specialDividend(c) < 5_000) return 'The treasury has no cash to spare for it.';
   } else if (motion === 'split') {
-    if (c.price < SPLIT_PRICE) return `The shares must sell at ${cur()}${SPLIT_PRICE} or better before a split is worth the printing.`;
+    const k = ratio ?? 2;
+    if (!(SPLIT_RATIOS as readonly number[]).includes(k)) return 'Choose three for two, two for one or three for one.';
+    if (done(c, state.year, 'reverseSplit')) return 'The board has consolidated the stock this year already.';
+    const need = SPLIT_FLOOR * k;
+    if (c.price < need) return `The shares must sell at ${cur()}${need.toFixed(0)} or better before a ${splitWords(k)} split is worth the printing.`;
+  } else if (motion === 'reverseSplit') {
+    const k = ratio ?? 0.5;
+    if (!(REVERSE_RATIOS as readonly number[]).includes(k)) return 'Choose one for two, one for five or one for ten.';
+    if (done(c, state.year, 'split')) return 'The board has split the stock this year already.';
+    if (c.price >= REVERSE_SPLIT_PRICE) return `The shares must sell under ${cur()}${REVERSE_SPLIT_PRICE} before the board will call them in.`;
+    if (c.price / k >= AUTO_SPLIT_PRICE) return `That would put a share over ${cur()}${AUTO_SPLIT_PRICE}, where it is split again at once.`;
   } else if (motion === 'merge') {
     if (!target) return 'Name the road to offer for.';
     if (!mergeTargets(state, id).includes(target)) return 'The offer must be for a solvent, connecting road of the same gauge.';
@@ -500,7 +520,7 @@ export function motionProblem(state: RailGameState, id: string, motion: Motion, 
 }
 
 /** Lay a motion before the board. Mutates the state; the caller checks motionProblem first. */
-export function putMotion(state: RailGameState, id: string, motion: Motion, target: string | undefined, news: RailNews[], name?: string, mix?: MergerMix): void {
+export function putMotion(state: RailGameState, id: string, motion: Motion, target: string | undefined, news: RailNews[], name?: string, mix?: MergerMix, ratio?: number): void {
   const { network, scenario } = worldOf(state);
   const c = state.companies[id]!;
   const rr = network.railroads.get(id)!;
@@ -508,7 +528,7 @@ export function putMotion(state: RailGameState, id: string, motion: Motion, targ
   const yours = c.controller === PLAYER;
   const the = yours ? 'your' : 'the';
   const luck = (what: string) => hash(`${state.seed}|${id}|${state.year}|board|${what}`);
-  const what = motion === 'retireDebt' ? 'call in bonds' : motion === 'repudiate' ? 'repudiate the bonds' : motion === 'dividend' ? 'pay a special dividend' : motion === 'split' ? 'split the stock' : 'offer for a connecting road';
+  const what = motion === 'retireDebt' ? 'call in bonds' : motion === 'repudiate' ? 'repudiate the bonds' : motion === 'dividend' ? 'pay a special dividend' : motion === 'split' ? `split the stock ${splitWords(ratio ?? 2)}` : motion === 'reverseSplit' ? `consolidate the stock ${splitWords(ratio ?? 0.5)}` : 'offer for a connecting road';
   const opp = opposition(state, id, motion, target);
   if (luck(motion) >= motionChance(state, id, motion)) {
     news.push({ kind: 'control', railroad: id, text: `Your men move to ${what} at the ${rr.short} board. The other directors vote it down${opp.length ? `, ${opp.map((o) => `${controllerName(scenario, o.who)}'s men`).join(' and ')} loudest against` : ''}.` });
@@ -538,10 +558,17 @@ export function putMotion(state: RailGameState, id: string, motion: Motion, targ
     for (const [who, n] of Object.entries(c.stakes)) if (scenario.barons.some((b) => b.id === who)) state.baronCash[who] = (state.baronCash[who] ?? 0) + n * per;
     news.push({ kind: 'dividend', railroad: id, text: `The board of ${the} ${rr.short} votes a special dividend of ${cur()}${per.toFixed(2)} a share, ${money(total)} in all.${toYou >= 1 ? ` ${money(toYou)} of it comes to you.` : ''}` });
   } else if (motion === 'split') {
+    const k = ratio ?? 2;
     const before = c.price;
-    splitShares(state, id);
+    splitShares(state, id, k);
     if (yours) state.notoriety = Math.min(100, state.notoriety + SPLIT_NOTORIETY);
-    news.push({ kind: 'finance', railroad: id, text: `The board of ${the} ${rr.short} splits the stock two for one. There are now ${c.shares.toLocaleString('en-US')} shares, quoted at ${cur()}${c.price.toFixed(2)} against ${cur()}${before.toFixed(2)} before.${(state.holdings[id] ?? 0) > 0 ? ` You hold ${(state.holdings[id] ?? 0).toLocaleString('en-US')} of them.` : ''} The Herald asks what stands behind the new certificates.` });
+    news.push({ kind: 'finance', railroad: id, text: `The board of ${the} ${rr.short} splits the stock ${splitWords(k)}. There are now ${c.shares.toLocaleString('en-US')} shares, quoted at ${cur()}${c.price.toFixed(2)} against ${cur()}${before.toFixed(2)} before.${(state.holdings[id] ?? 0) > 0 ? ` You hold ${(state.holdings[id] ?? 0).toLocaleString('en-US')} of them.` : ''} The Herald asks what stands behind the new certificates.` });
+  } else if (motion === 'reverseSplit') {
+    const k = ratio ?? 0.5;
+    const before = c.price;
+    const paid = splitShares(state, id, k);
+    const held = state.holdings[id] ?? 0;
+    news.push({ kind: 'finance', railroad: id, text: `The board of ${the} ${rr.short} consolidates the stock ${splitWords(k)}. There are now ${c.shares.toLocaleString('en-US')} shares, quoted at ${cur()}${c.price.toFixed(2)} against ${cur()}${before.toFixed(2)} before.${held > 0 ? ` You hold ${held.toLocaleString('en-US')} of them, worth what your old shares were.` : ''}${paid >= 1 ? ` Your odd shares are paid off in cash, ${money(paid)}.` : ''}` });
   } else if (motion === 'repudiate') {
     const struck = Math.round((c.bonds * REPUDIATION_CUT) / 1000) * 1000;
     const keep = 1 - struck / c.bonds;
@@ -581,34 +608,49 @@ export const SPLIT_NOTORIETY = 2;
 /** A cheaper share finds new buyers: the extra demand a split draws in over the next months, on a road with stock in public hands. */
 export const SPLIT_BUZZ = 0.06;
 
-/** Two shares for one, for every holder. Mutates the state. */
-export function splitShares(state: RailGameState, id: string): void {
+/**
+ * k shares for one, for every holder: two for one by default, or under one
+ * for a reverse split. A reverse split pays you for the odd shares left over
+ * at the new price; returns what that came to. Mutates the state.
+ */
+export function splitShares(state: RailGameState, id: string, k = 2): number {
   const c = state.companies[id]!;
+  if (!(k > 0) || k === 1) return 0;
   const owned = closelyHeld(state, id);
-  c.shares *= 2;
-  // The price halves on the day; the new small buyers come in over the months after, not all at once.
-  c.price = Math.max(2, Math.round((c.price / 2) * 8) / 8);
-  c.split = (c.split ?? 1) * 2;
-  if (!owned) c.splitBuzz = (c.splitBuzz ?? 0) + SPLIT_BUZZ;
-  c.priceHistory = c.priceHistory.map((p) => p / 2);
-  c.dividend /= 2;
-  for (const who of Object.keys(c.stakes)) c.stakes[who]! *= 2;
-  if (state.holdings[id]) state.holdings[id]! *= 2;
+  c.shares = Math.max(1, Math.round(c.shares * k));
+  // The price moves on the day; after a split the new small buyers come in over the months after, not all at once.
+  c.price = Math.max(2, Math.round((c.price / k) * 8) / 8);
+  c.split = (c.split ?? 1) * k;
+  if (k > 1 && !owned) c.splitBuzz = (c.splitBuzz ?? 0) + SPLIT_BUZZ;
+  c.priceHistory = c.priceHistory.map((p) => p / k);
+  c.dividend /= k;
+  for (const who of Object.keys(c.stakes)) c.stakes[who] = Math.round(c.stakes[who]! * k);
   // Shares held back in the road's own treasury split with the rest, so the reserve keeps its share of the stock.
-  if (c.treasuryStock) c.treasuryStock *= 2;
-  // Your ledger keeps what you paid, over twice the shares; a short owes twice the shares at half the price.
-  const basis = state.shareBasis?.[id];
-  if (basis) basis.shares *= 2;
-  const short = state.railShorts?.[id];
-  if (short) short.shares *= 2;
-  // Orders on the book follow: twice the shares, at half the price.
-  for (const o of state.orders ?? []) {
-    if (o.market !== 'rail' || o.asset !== id) continue;
-    o.qty *= 2;
-    if (o.limit !== undefined) o.limit /= 2;
-    if (o.stop !== undefined) o.stop /= 2;
-    if (o.mark !== undefined) o.mark /= 2;
+  if (c.treasuryStock) c.treasuryStock = Math.round(c.treasuryStock * k);
+  const sh = state.shell;
+  if (sh?.stock?.[id]) sh.stock[id] = Math.round(sh.stock[id]! * k);
+  // Your ledger keeps what you paid, over the new number of shares; a short and orders follow.
+  rescaleHolding(state, id, k);
+  let paid = 0;
+  const had = state.holdings[id] ?? 0;
+  if (had) {
+    const exact = had * k;
+    const whole = k > 1 ? Math.round(exact) : Math.floor(exact + 1e-9);
+    state.holdings[id] = whole;
+    // A reverse split leaves odd shares that no new certificate covers: the road buys them for cash.
+    if (exact - whole > 1e-9) {
+      paid = (exact - whole) * c.price;
+      state.cash += paid;
+      const basis = state.shareBasis?.[id];
+      if (basis && basis.shares > 0) {
+        if (whole > 0) basis.cost *= whole / basis.shares;
+        basis.shares = whole;
+        if (whole <= 0) delete state.shareBasis![id];
+      }
+      if (whole <= 0) delete state.holdings[id];
+    }
   }
+  return paid;
 }
 
 /** A share quoted above this is split without waiting for a motion, as the roads did when a price grew past the small buyer. */

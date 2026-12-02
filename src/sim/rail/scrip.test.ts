@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER } from './control';
-import { earningsPerShare, fairPrice, newRailGame, NO_DIVIDEND_DISCOUNT, railNetWorth, railStep, trailing, type RailGameState } from './railGame';
-import { DIVIDEND_CAP, SCRIP_EPS, scripHalf, scripRatio, stockDividend } from './scrip';
+import { averageCost, earningsPerShare, recordDeal, fairPrice, newRailGame, NO_DIVIDEND_DISCOUNT, railNetWorth, railStep, trailing, type RailGameState } from './railGame';
+import { DIVIDEND_CAP, SCRIP_EPS, scripHalf, scripRatio, splitWords, stockDividend } from './scrip';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 
 const fresh = (): RailGameState => structuredClone(newRailGame(trunkLines1865.id, 5, { name: 'Josiah Harkness' }));
@@ -30,6 +30,37 @@ describe('stock dividends', () => {
     expect(Math.abs(railNetWorth(g) - worth)).toBeLessThan(worth * 0.01);
   });
 
+  it('keeps what you paid over the larger number of shares, so the gain does not turn into a loss', () => {
+    const g = fresh();
+    const c = g.companies.erie!;
+    c.price = 100;
+    g.holdings.erie = 1000;
+    recordDeal(g, { side: 'buy', id: 'erie', qty: 1000, amount: 100_000 });
+    c.price = 160;
+    stockDividend(g, 'erie', 1.6);
+    expect(g.holdings.erie).toBe(1600);
+    expect(averageCost(g, 'erie')).toBeCloseTo(62.5, 6);
+    // Still a 60% gain on the price, as it was before the split.
+    expect(c.price / averageCost(g, 'erie')! - 1).toBeCloseTo(0.6, 2);
+  });
+
+  it('follows a short and the orders on the book', () => {
+    const g = fresh();
+    g.railShorts = { erie: { shares: 500, proceeds: 50_000, deposit: 25_000 } };
+    g.orders = [{ market: 'rail', asset: 'erie', qty: 100, limit: 80 } as NonNullable<RailGameState['orders']>[number]];
+    stockDividend(g, 'erie', 1.6);
+    expect(g.railShorts.erie!.shares).toBe(800);
+    expect(g.orders[0]!.qty).toBe(160);
+    expect(g.orders[0]!.limit).toBeCloseTo(50, 6);
+  });
+
+  it('names the split in plain numbers', () => {
+    expect(splitWords(1.6)).toBe('eight for five');
+    expect(splitWords(1.5)).toBe('three for two');
+    expect(splitWords(2)).toBe('two for one');
+    expect(splitWords(1.2)).toBe('six for five');
+  });
+
   it('sizes the dividend to the earnings', () => {
     expect(scripRatio(9)).toBe(1);
     expect(scripRatio(18)).toBe(2);
@@ -48,7 +79,7 @@ describe('stock dividends', () => {
     scripHalf(g, news);
     expect(c.shares).toBeGreaterThan(shares);
     expect(earningsPerShare(c)).toBeLessThan(SCRIP_EPS);
-    expect(news.some((x) => x.railroad === 'erie' && /stock dividend/.test(x.text))).toBe(true);
+    expect(news.some((x) => x.railroad === 'erie' && /splits its stock/.test(x.text))).toBe(true);
 
     const m = mine.companies.erie!;
     m.controller = PLAYER;
