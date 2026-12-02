@@ -2,7 +2,7 @@ import { boardOpen, voted } from './board';
 import { PLAYER } from './control';
 import { nameProblem } from './merger';
 import { routeMiles } from './network';
-import { getRailScenario, PAR, shortName, worldOf, type RailGameState, type RailNews } from './railGame';
+import { getRailScenario, moveBasis, PAR, shortName, worldOf, type RailGameState, type RailNews } from './railGame';
 import type { Railroad, Segment } from './types';
 import { cur } from './money';
 
@@ -114,6 +114,8 @@ export function spinOff(state: RailGameState, id: string, pairs: string[], share
   const stakes: Record<string, number> = {};
   for (const [who, k] of Object.entries(c.stakes)) if (k > 0) stakes[who] = Math.round(k * ratio);
   if (state.holdings[id]) state.holdings[childId] = Math.round(state.holdings[id]! * ratio);
+  // What you paid for the old road is shared between it and the new, as the line is.
+  if (state.holdings[childId]) moveBasis(state, id, childId, terms.share, state.holdings[childId]!);
   const sh = state.shell;
   if (sh?.stock?.[id]) sh.stock[childId] = Math.round(sh.stock[id]! * ratio);
   const cash = c.treasury > 0 ? Math.round(c.treasury * terms.share) : 0;

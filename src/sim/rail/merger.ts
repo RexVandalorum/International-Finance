@@ -1,6 +1,6 @@
 import { routeMiles } from './network';
 import { BOND_COMMISSION } from './building';
-import { bondTerms, canManage, plantOf, worldOf, type RailGameState, type RailNews } from './railGame';
+import { bondTerms, canManage, moveBasis, plantOf, worldOf, type RailGameState, type RailNews } from './railGame';
 import { payOut } from './shell';
 import { cur } from './money';
 import type { TechPart } from './technology';
@@ -207,7 +207,12 @@ export function absorb(state: RailGameState, buyer: string, target: string, paym
   // Then paper.
   if (terms.newShares > 0) {
     b.shares += terms.newShares;
-    if (mine) state.holdings[buyer] = (state.holdings[buyer] ?? 0) + Math.round(mine * terms.ratio);
+    if (mine) {
+      const got = Math.round(mine * terms.ratio);
+      state.holdings[buyer] = (state.holdings[buyer] ?? 0) + got;
+      // What you paid for the target's shares becomes the cost of the buyer's you take for them; the cash part is a sale.
+      moveBasis(state, target, buyer, terms.mix.stock, got);
+    }
     for (const [who, n] of Object.entries(t.stakes)) b.stakes[who] = (b.stakes[who] ?? 0) + Math.round(n * terms.ratio);
   }
 
@@ -270,6 +275,7 @@ export function absorb(state: RailGameState, buyer: string, target: string, paym
   state.pools = state.pools.filter((p) => p.members.length > 1);
   for (const [k, r] of Object.entries(state.raids)) if (r.target === target) delete state.raids[k];
   delete state.holdings[target];
+  if (state.shareBasis?.[target]) delete state.shareBasis[target];
   delete state.companies[target];
   if (state.renamed?.[target]) {
     const { [target]: _gone, ...rest } = state.renamed;

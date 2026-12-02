@@ -6,7 +6,7 @@ import { hash } from './executives';
 import { SUIT_MONTHS, suitVenue, statesOf } from './legal';
 import { absorb, mergerTerms, mixOf, mixProblem, mixWords, type MergerMix } from './merger';
 import { baronActive } from './rivals';
-import { closelyHeld, MONTH_NAMES, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
+import { closelyHeld, MONTH_NAMES, rescaleHolding, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import type { RailScenario } from './types';
 import { cur } from './money';
 
@@ -596,19 +596,8 @@ export function splitShares(state: RailGameState, id: string): void {
   if (state.holdings[id]) state.holdings[id]! *= 2;
   // Shares held back in the road's own treasury split with the rest, so the reserve keeps its share of the stock.
   if (c.treasuryStock) c.treasuryStock *= 2;
-  // Your ledger keeps what you paid, over twice the shares; a short owes twice the shares at half the price.
-  const basis = state.shareBasis?.[id];
-  if (basis) basis.shares *= 2;
-  const short = state.railShorts?.[id];
-  if (short) short.shares *= 2;
-  // Orders on the book follow: twice the shares, at half the price.
-  for (const o of state.orders ?? []) {
-    if (o.market !== 'rail' || o.asset !== id) continue;
-    o.qty *= 2;
-    if (o.limit !== undefined) o.limit /= 2;
-    if (o.stop !== undefined) o.stop /= 2;
-    if (o.mark !== undefined) o.mark /= 2;
-  }
+  // Your ledger keeps what you paid, over twice the shares; a short owes twice the shares at half the price; orders follow.
+  rescaleHolding(state, id, 2);
 }
 
 /** A share quoted above this is split without waiting for a motion, as the roads did when a price grew past the small buyer. */
