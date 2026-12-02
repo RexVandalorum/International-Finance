@@ -81,11 +81,8 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership',
       </ul>
 
       <h3>The Annual Meeting<Help topic="annualMeeting" /></h3>
-      <p className="small">
-        {MONTH_NAMES[c.meetingMonth - 1]}{meetingIn === 0 ? ', at the end of this month' : `, in ${meetingIn} month${meetingIn === 1 ? '' : 's'}`}.
-        {' '}About {formatPct(votes.loyalty, 0)} of the public's votes would go to the management.
-      </p>
-      <div className="vote-bar" role="img" aria-label={`Votes if the meeting were held today: ${managementName} ${Math.round(votes.management)}, ${challengerName} ${Math.round(votes.challenger)}`}>
+      <p className="small" data-tip={meetingIn === 0 ? 'At the end of this month' : `In ${meetingIn} month${meetingIn === 1 ? '' : 's'}`}>The Board sits in {MONTH_NAMES[c.meetingMonth - 1]}</p>
+      <div className="vote-bar" role="img" data-tip={`Votes if the meeting were held today. About ${formatPct(votes.loyalty, 0)} of the public's votes would go to the management.`} aria-label={`Votes if the meeting were held today: ${managementName} ${Math.round(votes.management)}, ${challengerName} ${Math.round(votes.challenger)}. About ${formatPct(votes.loyalty, 0)} of the public's votes would go to the management.`}>
         <span className="vote-mgmt" style={{ width: `${(votes.management / total) * 100}%`, background: isMine ? PLAYER_COLOR : baronColor(network, c.controller) }} />
         <span className="vote-chal" style={{ width: `${(votes.challenger / total) * 100}%`, background: isMine ? 'var(--ink-soft)' : PLAYER_COLOR }} />
         <span className="vote-mid" />
@@ -99,9 +96,7 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership',
 
       {c.receivership > 0 ? (
         <p className="small down receiver">In the hands of a receiver for {c.receivership} more month{c.receivership === 1 ? '' : 's'}. No dividends, no meetings, and no deals until the court reorganises the company.</p>
-      ) : isMine ? (
-        <p className="quiet small">You hold the chair. Run the line from the Management tab, raise money under Finances, and build from the Construction drawer.</p>
-      ) : (
+      ) : isMine ? null : (
         <div className="control-actions">
           {canTakeControl(game, railroad) && (
             <button className="secondary danger" onClick={() => act({ type: 'takeControl', railroad })}>Call a special meeting and take the chair</button>

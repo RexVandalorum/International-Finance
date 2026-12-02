@@ -36,7 +36,7 @@ import {
 import {
   BOND_COMMISSION, bondOffer, buildPace, CHARTER_COST, CONTRACTOR_STOCK_PRICE, contractorById, DEFAULT_SPEC, QUALITY, stopLevel, specProblem, CONTRACTOR_CREDIT, CHARTER_MONTHS, FLOATING_RATE, MAX_STOCK_ISSUE,
   MIN_FOUNDING_CAPITAL, RECEIVERSHIP_LIMIT, RECEIVERSHIP_MONTHS, REORGANISATION_RATE, STOCK_ISSUE_DISCOUNT, survey,
-  SHELL_MARKUPS, surveyProblem, STEEL_YEAR, upgradeCost, payMix, termsFactor, termsProblem, type BondOffer, type BuildSpec, type ContractTerms, type PayMix, type Project, type Upgrade,
+  SHELL_MARKUPS, surveyProblem, surveySpur, spurProblem, STEEL_YEAR, upgradeCost, payMix, termsFactor, termsProblem, type BondOffer, type BuildSpec, type ContractTerms, type PayMix, type Project, type Upgrade,
 } from './building';
 import { buildNetwork, doubleTrackMiles, routeMiles, type Network } from './network';
 import { rivalMeetings, rivalsMonth, type Pool, type Raid } from './rivals';
@@ -63,7 +63,7 @@ import { raceMonth, type RaceState } from './race';
 import { nyCentral1853 } from './scenarios/nyCentral1853';
 import { consolidationsMonth, setStayOut } from './consolidation';
 import { campaign, CAMPAIGN_TIERS, campaignProblem, electionsMonth, type Officeholders } from './elections';
-import { AID_PAID, AID_PER_PERSON, townsOnRoute, type Town } from './towns';
+import { AID_PAID, AID_PER_PERSON, hamletsOn, pointMiles, townsBetween, townsOnRoute, type Town } from './towns';
 import { orderWork, rivalWorks, workProblem, worksBoost, worksCostFactor, worksMonth, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
 import { federalBondDiscount, federalCostFactor, federalMonth, federalMove, federalProblem, MOVES, type BillId, type FederalMove, type FederalState } from './federal';
 import { gainsMonth, rightOfWayFactor, type GainKind } from './lobbying';
@@ -86,7 +86,9 @@ import { cancelOrder, lapseOrders, orderProblem, placeOrder, runOrders, trimSell
 import { assetProblem, exchangeMonth, exchangeWeek, exchangeWorth, RAIL_WEEK_PULL, tradeAsset, type Exchange } from './exchange';
 import { cur, setCurrency } from './money';
 import { growCities, initGrowth, trafficGrowth, type CityGrowthState } from './growth';
+import { promotedCities, promotePlaces, type PromotedTown } from './promotion';
 import { eraOf, isMania, marketOf, setEra } from './era';
+import { expandWorks, foundWorks, industriesWorth, industryMonth, industryShipments, sellWorks, setLevers, type OutputLevel, type ShippingRule, type WageLevel, type Works, type WorksKind } from './industry';
 import {
   appealFactor, asBudget, behind, budgetCost, capacityFactor, dilapidation, engineRange, EQUIPMENT_PARTS, FACILITIES_PARTS, fuelFactor, newTech, newThisYear, PART_LABEL,
   railFrontier, railRating, startingTech, stepPart, TECH_PARTS, type Budget, type Tech,
@@ -157,6 +159,8 @@ export interface BuiltSegment {
   via?: [number, number][];
   /** When it opened, as a year with the month as a fraction. */
   opened?: number;
+  hamlets?: number;
+  junction?: Segment['junction'];
 }
 
 export interface TrackUpgrade {
@@ -185,6 +189,8 @@ interface FlowPlan {
   book: RouteBook;
   base: string;
   built: BuiltSegment[];
+  /** Towns grown from villages when it was planned. */
+  promoted: string[];
 }
 const flowCache = new Map<string, FlowPlan>();
 const remember = <T,>(m: Map<string, T>, k: string, v: T) => {
@@ -192,7 +198,7 @@ const remember = <T,>(m: Map<string, T>, k: string, v: T) => {
   m.set(k, v);
 };
 
-export function worldOf(state: { scenarioId: string; cut?: Record<string, string[]>; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }>; sandbox?: Sandbox }): World {
+export function worldOf(state: { scenarioId: string; promoted?: PromotedTown[]; cut?: Record<string, string[]>; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }>; sandbox?: Sandbox }): World {
   enterScenario(state.scenarioId);
   const founded = state.founded ?? [];
   const closed = state.sandbox?.closed ?? [];
@@ -210,7 +216,8 @@ export function worldOf(state: { scenarioId: string; cut?: Record<string, string
   // Track spun off to another company is cut from the line it came with.
   const kept = (x: Railroad) => (cut[x.id]?.length ? x.segments.filter((s) => !cut[x.id]!.includes(pair(s))) : x.segments);
   const shapeKey = `${Object.entries(merged).map(([k, v]) => `${k}>${v}`).join(',')}|${Object.entries(gauges).map(([k, v]) => `${k}=${v}`).join(',')}${Object.keys(renamed).length ? `|${Object.entries(renamed).map(([k, v]) => `${k}:${v.name}`).join(',')}` : ''}${sandKey}${cutKey}`;
-  const trackKey = `${state.scenarioId}|${shapeKey}|${built.map((b) => `${b.railroad}:${b.from}-${b.to}${b.stops?.length ? `/${b.stops.join('/')}` : ''}`).join(',')}`;
+  const promoted = state.promoted ?? [];
+  const trackKey = `${state.scenarioId}|${shapeKey}${promoted.length ? `|v:${promoted.map((p) => p.id).join(',')}` : ''}|${built.map((b) => `${b.railroad}:${b.from}-${b.to}${b.stops?.length ? `/${b.stops.join('/')}` : ''}`).join(',')}`;
   const key = `${trackKey}|${founded.map((r) => `${r.id}:${r.name}`).join(',')}|${upgrades.map((u) => `${u.railroad}:${u.from}-${u.to}:${u.double ? 'd' : ''}${u.rail ?? ''}`).join(',')}`;
   let world = worlds.get(key);
   if (!world) {
@@ -239,20 +246,24 @@ export function worldOf(state: { scenarioId: string; cut?: Record<string, string
         ...(b.takesOver ? { takesOver: takeOvers(b).map((t) => ({ ...t, year: t.year + shift })) } : {}),
       } : b))
       : base.barons;
-    const scenario = founded.length || built.length || upgrades.length || shapeKey !== '|' ? { ...base, railroads, barons, ...(shift ? { startYear: base.startYear + shift, endYear: base.endYear + shift } : {}) } : base;
+    const scenario = founded.length || built.length || upgrades.length || promoted.length || shapeKey !== '|' ? { ...base, railroads, barons, ...(promoted.length ? { cities: [...base.cities, ...promotedCities(promoted)] } : {}), ...(shift ? { startYear: base.startYear + shift, endYear: base.endYear + shift } : {}) } : base;
     const network = buildNetwork(scenario);
     let plan = flowCache.get(trackKey);
     if (!plan) {
       // New track only adds to the map: start from the routes of the last shape it grew from.
       const base = `${state.scenarioId}|${shapeKey}`;
       const sameKey = (a: BuiltSegment, b: BuiltSegment) => a.railroad === b.railroad && a.from === b.from && a.to === b.to;
+      // A village grown into a town only adds a place: the routes already found between the others still hold.
+      const ids = promoted.map((p) => p.id);
+      const grewFrom = (p: FlowPlan) => p.promoted.length <= ids.length && p.promoted.every((id, i) => id === ids[i]);
+      const growth = (p: FlowPlan) => p.built.length + p.promoted.length;
       let older: FlowPlan | undefined;
       for (const p of flowCache.values()) {
-        if (p.base === base && p.built.length < built.length && p.built.every((b, i) => sameKey(b, built[i]!)) && (!older || p.built.length > older.built.length)) older = p;
+        if (p.base === base && grewFrom(p) && p.built.length <= built.length && growth(p) < built.length + ids.length && p.built.every((b, i) => sameKey(b, built[i]!)) && (!older || growth(p) > growth(older))) older = p;
       }
-      const known = older ? routesStillGood(older.book, network, built.slice(older.built.length)) : undefined;
+      const known = older ? routesStillGood(older.book, network, built.slice(older.built.length).flatMap((b) => b.junction ? b.junction.on.map((end, i) => ({ from: end, to: b.to, miles: b.miles + b.junction!.along[i]! })) : [b])) : undefined;
       const { flows, book } = planFlows(network, known);
-      plan = { flows, book, base, built };
+      plan = { flows, book, base, built, promoted: ids };
       remember(flowCache, trackKey, plan);
     }
     const flows = plan.flows;
@@ -579,6 +590,9 @@ export interface RailGameState {
   facilities?: Facility[];
   /** Your construction company, once organized. */
   shell?: Shell;
+  /** Mines, mills, ranches and the other works you own. */
+  industries?: Works[];
+  nextWorks?: number;
   /** When each officer last wrote, and each piece of advice was last given, as year * 12 + month. */
   advised?: Record<string, number>;
   /** Your construction companies the papers exposed before the present one. */
@@ -678,6 +692,10 @@ export interface RailGameState {
   sandbox?: Sandbox;
   /** How far each city has grown since the game opened, and how fast it grows this year. */
   cityGrowth?: CityGrowthState;
+  /** Villages that have grown into towns, and are stations now. */
+  promoted?: PromotedTown[];
+  /** Towns that have grown into cities. */
+  risen?: string[];
   /** Your account with a broker who manages money for you. */
   broker?: BrokerAccount;
   /** Government bonds, other stocks and commodities: their prices and what you hold. */
@@ -770,8 +788,14 @@ export type RailAction =
   | { type: 'charter'; railroad: string; from: string; to: string; spec?: BuildSpec; hold?: boolean }
   /** One line through several cities, let as one contract: a project for each leg, built together, each state chartered once. */
   | { type: 'charterRoute'; railroad: string; stops: string[]; spec?: BuildSpec; hold?: boolean }
+  /** A spur from the road's own line, leaving it where it comes nearest the city. */
+  | { type: 'charterSpur'; railroad: string; to: string; spec?: BuildSpec; hold?: boolean }
   | { type: 'startProject'; project: string }
   | { type: 'organizeShell'; name: string }
+  | { type: 'foundWorks'; kind: WorksKind; city: string; name?: string }
+  | { type: 'worksLevers'; id: number; output?: OutputLevel; wages?: WageLevel; shipping?: ShippingRule }
+  | { type: 'expandWorks'; id: number }
+  | { type: 'sellWorks'; id: number }
   | { type: 'upgrade'; railroad: string; from: string; to: string; kind: Upgrade; markup?: string; contractor?: string; mix?: PayMix }
   | { type: 'orderWork'; railroad: string; city: string; kind: WorkKind; markup?: string }
   | { type: 'regauge'; railroad: string; gauge: Gauge; markup?: string; contractor?: string; mix?: PayMix }
@@ -1056,7 +1080,7 @@ export function shortName(name: string): string {
 export function railNetWorth(state: RailGameState): number {
   let worth = state.cash - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) - backersCapital(state) + possessionsValue(state);
   for (const [id, n] of Object.entries(state.holdings)) worth += n * (state.companies[id]?.price ?? 0);
-  return worth + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + brokerWorth(state) + (state.shell && !state.shell.exposed ? shellPortfolioWorth(state) * ownShare(state.shell) : 0);
+  return worth + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + brokerWorth(state) + (state.shell && !state.shell.exposed ? shellPortfolioWorth(state) * ownShare(state.shell) : 0) + industriesWorth(state);
 }
 
 /** Price per share a trade would fill at, after its own impact. */
@@ -1181,6 +1205,7 @@ function operate(state: RailGameState, rng: Rng): void {
     boost: state.facilities?.length || state.press?.booms?.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, boomed(worksBoost(state, network, id), pressBoost(state, id))])) : undefined,
     upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, upkeepFactor(c) * safetyUpkeep(c)])),
     interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (c.bondInterest + floatingDebt(c) * FLOATING_RATE) / 12])),
+    shipments: state.industries?.length ? industryShipments(state, world) : undefined,
   });
   const level = difficultyOf(state).revenue;
   for (const [id, result] of Object.entries(traffic.results)) {
@@ -1529,16 +1554,21 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
       const built = Math.max(0.2, QUALITY[spec.quality].condition - (1 - contractor.honesty) * 0.2);
       c.condition = (c.condition * oldMiles + built * p.miles) / (oldMiles + p.miles);
       const level = stopLevel(spec);
-      const onTheWay = level === 'direct' ? [] : townsOnRoute(network, p.from, p.to, level).map((x) => x.town);
+      const target = network.cities.get(p.to)!;
+      const start: [number, number] = p.junction?.at ?? [network.cities.get(p.from)!.lon, network.cities.get(p.from)!.lat];
+      const onTheWay = level === 'direct' ? [] : (p.junction ? townsBetween(network, start, [target.lon, target.lat], level) : townsOnRoute(network, p.from, p.to, level)).map((x) => x.town);
+      const hamlets = hamletsOn(pointMiles(start, [target.lon, target.lat]), level);
       state.built.push({
         railroad: p.railroad, from: p.from, to: p.to, miles: p.miles, ...(spec.double ? { double: true } : {}), ...(spec.rail === 'steel' ? { rail: 'steel' as const } : {}),
         ...(spec.towns && !spec.stops ? { towns: true } : {}),
         ...(onTheWay.length ? { stops: onTheWay.map((x) => x.name), via: onTheWay.map((x) => x.at) } : {}),
+        ...(hamlets ? { hamlets } : {}),
+        ...(p.junction ? { junction: p.junction } : {}),
         opened: state.year + (state.month - 1) / 12,
       });
-      recordCrossings(state, p.railroad, p.from, p.to, spec.crossings);
+      recordCrossings(state, p.railroad, p.from, p.to, spec.crossings, p.junction?.at);
       townAid(state, rng, news, onTheWay, rr.short, mine);
-      news.push({ ...(mine ? { pop: 'opened' as const } : {}), kind: 'building', text: `The ${rr.name} opens its line from ${name(p.from)} to ${name(p.to)}, ${p.miles} miles. The first trains run next month.` });
+      news.push({ ...(mine ? { pop: 'opened' as const } : {}), kind: 'building', text: p.junction ? `The ${rr.name} opens its spur to ${name(p.to)}, ${p.miles} miles from the junction on its ${name(p.junction.on[0])} and ${name(p.junction.on[1])} line. The first trains run next month.` : `The ${rr.name} opens its line from ${name(p.from)} to ${name(p.to)}, ${p.miles} miles. The first trains run next month.` });
       const aid = aidFor(state, p.from, p.to, p.miles, mine);
       if (aid > 0) {
         c.treasury += aid;
@@ -2025,6 +2055,29 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       });
       return next;
     }
+    case 'charterSpur': {
+      if (!canManage(state, action.railroad)) return state;
+      const { network } = worldOf(state);
+      const rr = network.railroads.get(action.railroad)!;
+      if (spurProblem(network, rr, state.projects, action.to, state.year)) return state;
+      const spec = { ...DEFAULT_SPEC, ...action.spec };
+      if (specProblem(spec, state.year)) return state;
+      if (spec.contractor === 'shell' && !shellActive(state)) return state;
+      if (payMix(spec).stock > 0 && state.companies[action.railroad]!.shares === 0) return state;
+      const s0 = surveySpur(network, rr, action.to, spec, state.year)!;
+      const ends = [s0.from, action.to].map((c) => network.cities.get(c)?.state ?? '');
+      const s = { ...s0, cost: Math.round((s0.cost * constructionFactor(state.companies[action.railroad]!) * buildCostTrait(state) * rightOfWayFactor(state, ends) * TARIFF_FACTOR[state.tariff ?? 'war']) / 1000) * 1000 };
+      const next = structuredClone(state);
+      const states = chartersNeeded(state, action.railroad, s0.from, action.to);
+      next.companies[action.railroad]!.treasury -= CHARTER_COST * states.length;
+      next.projects.push({
+        id: `p${next.nextId++}`, railroad: action.railroad, owner: PLAYER, from: s0.from, to: action.to, miles: s.miles, cost: s.cost, spent: 0,
+        ...(s.months > Math.ceil(s.miles / buildPace(spec)) ? { months: s.months } : {}),
+        stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, spec, junction: s0.junction,
+        ...(states.length ? { states } : {}), ...(action.hold ? { held: true } : {}),
+      });
+      return next;
+    }
     case 'charterRoute': {
       if (routeProblem(state, action.railroad, action.stops)) return state;
       let next = state;
@@ -2335,6 +2388,24 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       next.cash -= shellCost(state);
       if (next.shell) (next.pastShells ??= []).push(next.shell);
       next.shell = { name: action.name.trim().slice(0, 48), founded: state.year, profits: 0, skimmed: {}, exposure: 0, congress: false, ...(strikes ? { strikes } : {}) };
+      return next;
+    }
+    case 'foundWorks': {
+      const next = structuredClone(state);
+      return foundWorks(next, worldOf(next).network, action.kind, action.city, action.name) ? next : state;
+    }
+    case 'worksLevers': {
+      const next = structuredClone(state);
+      return setLevers(next, action.id, action) ? next : state;
+    }
+    case 'expandWorks': {
+      const next = structuredClone(state);
+      return expandWorks(next, action.id) ? next : state;
+    }
+    case 'sellWorks': {
+      if (!state.industries?.some((w) => w.id === action.id)) return state;
+      const next = structuredClone(state);
+      sellWorks(next, action.id);
       return next;
     }
     case 'shellCongress': {
@@ -2754,6 +2825,7 @@ function endTurn(state: RailGameState): RailGameState {
   reckoning(next, rng, news);
   legalMonth(next, rng, news);
   shellMonth(next, rng, news);
+  industryMonth(next, worldOf(next), rng, news);
   // What you owe the banker and your backers is reckoned once the month's money is in: dividends, coupons, salaries, the shell's profits.
   loanMonth(next, news);
   backgroundMonth(next, news);
@@ -2768,6 +2840,7 @@ function endTurn(state: RailGameState): RailGameState {
   } else {
     advance(next);
     growCities(next, news);
+    if (next.month === 1) promotePlaces(next, news);
     newsEdgeMonth(next, news);
     news.unshift(...seasonNews(next.month));
     openMeetings(next, news);

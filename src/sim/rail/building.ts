@@ -1,4 +1,4 @@
-import { normalizeStops, stopsSurvey, type StopLevel, type StopsSurvey } from './towns';
+import { defaultStops, normalizeStops, pointMiles, STOP_RULES, stopsSurveyBetween, type StopLevel, type StopsSurvey } from './towns';
 import { eraOf, isMania, onEra } from './era';
 import type { Network } from './network';
 import { bridgeBarred, bridgeFactor, bridgeOpens, isMajorRiver, RIVERS, riversCrossed, type River } from './rivers';
@@ -153,7 +153,7 @@ export interface BuildSpec {
   quality: BuildQuality;
   /** Old saves: bend the line through the towns along the way. */
   towns: boolean;
-  /** Where the line stops between its ends: nowhere, at the towns, or at the villages too. */
+  /** How closely the line keeps to the settlements on its way, from an air line to every hamlet. The scenario's usual when missing. */
   stops?: StopLevel;
   /** Your own company's markup, when it holds the contract. */
   markup?: string;
@@ -188,11 +188,12 @@ export function termsProblem(t: ContractTerms): string | null {
   return null;
 }
 
-export const DEFAULT_SPEC: BuildSpec = { contractor: 'local', payment: 'cash', double: false, rail: 'iron', quality: 'standard', towns: false, stops: 'villages' };
+export const DEFAULT_SPEC: BuildSpec = { contractor: 'local', payment: 'cash', double: false, rail: 'iron', quality: 'standard', towns: false };
 
 /** Where a line stops, reading old saves that only said "through the towns". */
 export function stopLevel(spec: BuildSpec | undefined): StopLevel {
-  return normalizeStops(spec?.stops ?? (spec?.towns ? 'villages' : 'direct'));
+  if (spec?.stops) return normalizeStops(spec.stops);
+  return spec?.towns ? 'villages' : defaultStops(eraOf());
 }
 
 /** Steel against iron rails, as extra on the whole cost of a line: dear at first, then cheaper every year. */
@@ -218,7 +219,7 @@ export function specProblem(spec: BuildSpec, year: number): string | null {
 /** Miles laid in a month under this spec. */
 export function buildPace(spec: BuildSpec | undefined): number {
   const s = spec ?? DEFAULT_SPEC;
-  return BUILD_PACE * contractorById(s.contractor).pace * (s.double ? DOUBLE_PACE : 1);
+  return BUILD_PACE * contractorById(s.contractor).pace * (s.double ? DOUBLE_PACE : 1) * STOP_RULES[stopLevel(s)].pace;
 }
 
 export interface Project {
@@ -263,6 +264,18 @@ export interface Project {
   upgrade?: Upgrade;
   /** Months the contract runs, when a bridge takes longer than the track; the track's pace when missing. */
   months?: number;
+  /** A spur: the branch leaves the road's own line here rather than at a station. */
+  junction?: Junction;
+}
+
+/** Where a spur leaves a line the road already has. */
+export interface Junction {
+  /** The stations at either end of the line it leaves, as that line names them. */
+  on: [string, string];
+  /** The junction, as [longitude, latitude]. */
+  at: [number, number];
+  /** Miles along the line from each of those stations to the junction. */
+  along: [number, number];
 }
 
 export type Upgrade = 'double' | 'steel';
@@ -365,8 +378,13 @@ export function survey(network: Network, from: string, to: string, spec: BuildSp
   const a = network.cities.get(from);
   const b = network.cities.get(to);
   if (!a || !b || a.id === b.id) return null;
+  return surveyBetween(network, a, b, spec, year);
+}
+
+/** A line surveyed between two places: two stations, or a junction on the road's own line and a station. */
+function surveyBetween(network: Network, a: City, b: City, spec: BuildSpec, year: number): Survey {
   const k = contractorById(spec.contractor);
-  const towns = stopsSurvey(network, from, to, stopLevel(spec));
+  const towns = stopsSurveyBetween(network, [a.lon, a.lat], [b.lon, b.lat], stopLevel(spec));
   const miles = Math.round(haversineMiles(a, b) * ROUTE_FACTOR) + towns.extraMiles;
   // Hill country at both ends costs the full premium; at one end, half of it.
   const hillEnds = (a.hilly ? 1 : 0) + (b.hilly ? 1 : 0);
@@ -390,6 +408,78 @@ export function survey(network: Network, from: string, to: string, spec: BuildSp
     ...(early ? { early: { river: early.river, opens: early.early! } } : {}),
     ...(shut ? { barred: { river: shut.name, opens: bridgeOpens(shut.name, year)! } } : {}),
   };
+}
+
+/** A spur reaches at most this far from the line it leaves. */
+export const MAX_SPUR_MILES = 120;
+
+/** The point of a road's own track nearest a city, where a spur to it would leave the line. */
+export function spurJunction(network: Network, railroad: Railroad, target: string): { junction: Junction; from: string; miles: number } | null {
+  const t = network.cities.get(target);
+  if (!t) return null;
+  const lat0 = t.lat;
+  const cos = Math.cos((lat0 * Math.PI) / 180);
+  const xy = ([lon, lat]: [number, number]): [number, number] => [lon * cos * 69, lat * 69];
+  const [tx, ty] = xy([t.lon, t.lat]);
+  let best: { d: number; at: [number, number]; seg: Railroad['segments'][number]; along0: number; total: number } | null = null;
+  for (const seg of railroad.segments) {
+    const a = network.cities.get(seg.from);
+    const b = network.cities.get(seg.to);
+    if (!a || !b) continue;
+    // A spur already built starts at its own junction, not at the station it is booked to.
+    const pts: [number, number][] = [seg.junction?.at ?? [a.lon, a.lat], ...(seg.via ?? []), [b.lon, b.lat]];
+    const lens = pts.slice(1).map((p, i) => Math.hypot(xy(p)[0] - xy(pts[i]!)[0], xy(p)[1] - xy(pts[i]!)[1]));
+    const total = lens.reduce((x, y) => x + y, 0) || 1;
+    let run = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const [px, py] = xy(pts[i - 1]!);
+      const [qx, qy] = xy(pts[i]!);
+      const dx = qx - px, dy = qy - py;
+      const l2 = dx * dx + dy * dy || 1;
+      const f = Math.min(1, Math.max(0, ((tx - px) * dx + (ty - py) * dy) / l2));
+      const d = Math.hypot(px + f * dx - tx, py + f * dy - ty);
+      if (!best || d < best.d) {
+        const [lon0, la0] = pts[i - 1]!;
+        const [lon1, la1] = pts[i]!;
+        best = { d, at: [Math.round((lon0 + f * (lon1 - lon0)) * 1000) / 1000, Math.round((la0 + f * (la1 - la0)) * 1000) / 1000], seg, along0: run + f * lens[i - 1]!, total };
+      }
+      run += lens[i - 1]!;
+    }
+  }
+  if (!best) return null;
+  const { seg } = best;
+  const share = best.along0 / best.total;
+  // Track miles along the line, with what a spur it sits on adds to reach its station.
+  const before = seg.junction ? Math.min(...seg.junction.along) : 0;
+  const along: [number, number] = [Math.round(seg.miles * share + before), Math.round(seg.miles * (1 - share))];
+  const from = along[0] <= along[1] ? seg.from : seg.to;
+  const miles = Math.round(pointMiles(best.at, [t.lon, t.lat]) * ROUTE_FACTOR);
+  return { junction: { on: [seg.from, seg.to], at: best.at, along }, from, miles };
+}
+
+/** A spur surveyed from the road's own line to a city, or null. */
+export function surveySpur(network: Network, railroad: Railroad, target: string, spec: BuildSpec = DEFAULT_SPEC, year = 1865): (Survey & { junction: Junction; from: string }) | null {
+  const j = spurJunction(network, railroad, target);
+  const b = network.cities.get(target);
+  if (!j || !b) return null;
+  const [p, q] = j.junction.on.map((id) => network.cities.get(id)!);
+  const at: City = { ...network.cities.get(j.from)!, id: `${j.from}~junction`, lon: j.junction.at[0], lat: j.junction.at[1], hilly: !!(p?.hilly && q?.hilly), farBank: undefined };
+  return { ...surveyBetween(network, at, b, spec, year), junction: j.junction, from: j.from };
+}
+
+/** Why a spur to this city can't be surveyed for the road, or null if it can. */
+export function spurProblem(network: Network, railroad: Railroad, projects: Project[], target: string, year?: number): string | null {
+  if (!target) return 'Click the town or city the spur is to reach.';
+  if (!railroad.segments.length) return 'The road has no track yet to branch from.';
+  if (railroad.segments.some((seg) => seg.from === target || seg.to === target)) return 'The road already reaches it.';
+  if (projects.some((p) => p.railroad === railroad.id && (p.to === target || p.from === target))) return 'A line to it is already under way.';
+  const j = spurJunction(network, railroad, target);
+  if (!j) return 'Unknown city.';
+  const name = (id: string) => network.cities.get(id)?.name ?? id;
+  if (Math.min(...j.junction.along) < 4) return `The line comes nearest at ${name(j.from)} itself: build an ordinary line from there.`;
+  if (j.miles > MAX_SPUR_MILES) return `It lies ${j.miles} miles from the nearest of the road's track; a spur runs to ${MAX_SPUR_MILES} at most.`;
+  void year;
+  return null;
 }
 
 const samePair = (a1: string, b1: string, a2: string, b2: string) => (a1 === a2 && b1 === b2) || (a1 === b2 && b1 === a2);

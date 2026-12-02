@@ -1,4 +1,4 @@
-import { densityKey, overloadShare } from './operations';
+import { overloadShare, segmentDensity } from './operations';
 import { strikeTrait } from './traits';
 import { aggrieved, GROUP_LABEL, GROUP_LABEL_GB, groupPay, laborWreckFactor, scheduleBroken, strikeLength, unionStrikeFactor } from './labor';
 import { isMania } from './era';
@@ -435,7 +435,7 @@ export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): voi
     if (rr.segments.length && rng.chance(COLLISION_CHANCE * overloadShare(state.density, rr, plantOf(state, id, world).capacity) * wreckFactor(c) * laborWreckFactor(c))) {
       const cost = Math.round((80_000 + rng.next() * 120_000) / 1000) * 1000;
       c.treasury -= cost;
-      const load = (s: { from: string; to: string }) => state.density[densityKey(id, s.from, s.to)] ?? 0;
+      const load = (s: Parameters<typeof segmentDensity>[2]) => segmentDensity(state.density, id, s);
       const crowded = rr.segments.filter((s) => !s.double).sort((a, b) => load(b) - load(a))[0] ?? rr.segments[0]!;
       const yours = c.controller === PLAYER ? 'your ' : 'the ';
       news.push({ ...(c.controller === PLAYER ? { pop: 'wreck' as const } : {}), kind: 'event', railroad: id, text: `A head-on collision on ${yours}${rr.short} between ${network.cities.get(crowded.from)!.name} and ${network.cities.get(crowded.to)!.name}: two trains met on the single track where a meet order went astray. Damages cost ${cur()}${cost.toLocaleString('en-US')}.` });

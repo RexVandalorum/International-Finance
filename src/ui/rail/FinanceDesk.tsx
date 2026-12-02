@@ -1,14 +1,14 @@
 import { LEGISLATURES } from '../../sim/rail/politics';
 import { privateLoanProblem, privateOffers, STREET } from '../../sim/rail/lenders';
 import { cur } from '../../sim/rail/money';
-import { eraOf, isMania } from '../../sim/rail/era';
-import { CHARACTER_WORD, hasVillageStops, TRADE_LOCAL, TRADE_WORD, type StopsSurvey } from '../../sim/rail/towns';
-import { Help, IconButton } from './Icons';
+import { isMania } from '../../sim/rail/era';
+import { CHARACTER_WORD, HAMLET_UPKEEP, STOP_LEVELS, STOP_RULES, TRADE_LOCAL, TRADE_WORD, type StopLevel, type StopsSurvey } from '../../sim/rail/towns';
+import { Help, Icon, IconButton, type IconName } from './Icons';
 import { useState } from 'react';
 import {
   buildPace, CHARTER_COST, CHARTER_MONTHS, CONTRACTOR_CREDIT, contractorById,
   DEFAULT_SPEC, MAX_STOCK_ISSUE, payMix, termsFactor, QUALITY, specProblem, STEEL_YEAR, steelPremium, stopLevel, STOCK_ISSUE_DISCOUNT,
-  survey, surveyProblem, type BuildQuality, type BuildSpec, type Project,
+  survey, surveyProblem, surveySpur, spurProblem, type BuildQuality, type BuildSpec, type Project,
 } from '../../sim/rail/building';
 import { ContractorPicker, PayMixPicker, type ContractorQuote } from './ContractTerms';
 import { CrossingPicker } from './Crossings';
@@ -168,17 +168,21 @@ export function BuyIn({ game, railroad, act }: { game: RailGameState; railroad: 
 }
 
 /** Surveying, chartering and building new track. The two ends are picked on the map. */
-export function BuildDesk({ network, game, railroad, act, from, to, via = [], clear }: Props & { from: string; to: string; via?: string[]; clear: () => void }) {
+export function BuildDesk({ network, game, railroad, act, from, to, via = [], clear, spur = false, setSpur }: Props & { from: string; to: string; via?: string[]; clear: () => void; spur?: boolean; setSpur?: (on: boolean) => void }) {
   const rr = network.railroads.get(railroad)!;
   const c = game.companies[railroad]!;
   const [spec, setSpec] = useState<BuildSpec>(DEFAULT_SPEC);
   const projects = game.projects.filter((p) => p.railroad === railroad);
-  const stops = [from, ...via, to].filter(Boolean);
-  const problem = (from || to ? (stops.length < 2 ? surveyProblem(network, rr, game.projects, from, to, game.year) : routeProblem(game, railroad, stops)) : null)
+  // A spur is booked from the station nearer its junction, which the survey finds.
+  const branch = spur && to ? surveySpur(network, rr, to, spec, game.year) : null;
+  const stops = spur ? (branch ? [branch.from, to] : [to].filter(Boolean)) : [from, ...via, to].filter(Boolean);
+  const problem = (spur ? (to ? spurProblem(network, rr, game.projects, to, game.year) : null)
+    : (from || to ? (stops.length < 2 ? surveyProblem(network, rr, game.projects, from, to, game.year) : routeProblem(game, railroad, stops)) : null))
     ?? specProblem(spec, game.year)
     ?? (payMix(spec).stock > 0 && c.shares === 0 ? 'The company has no shares to pay in.' : null);
+  const ready = spur ? !!to : !!(from && to);
   // Each leg surveyed on its own; the contract is the sum of them, built at once.
-  const legs = from && to && !problem ? stops.slice(1).map((b, k) => survey(network, stops[k]!, b, spec, game.year)) : [];
+  const legs = !ready || problem ? [] : spur ? [branch] : stops.slice(1).map((b, k) => survey(network, stops[k]!, b, spec, game.year));
   const s = legs.length && legs.every(Boolean) ? {
     ...legs[0]!,
     miles: legs.reduce((t, l) => t + l!.miles, 0),
@@ -196,11 +200,12 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
   });
   // Each contractor's bid for the same line, for the boxes to compare.
   const quote: ContractorQuote | undefined = s ? (id) => {
-    const each = stops.slice(1).map((b, k) => survey(network, stops[k]!, b, { ...spec, contractor: id, ...(id === 'shell' ? { markup: spec.markup ?? '5' } : {}) }, game.year));
+    const bid = { ...spec, contractor: id, ...(id === 'shell' ? { markup: spec.markup ?? '5' } : {}) };
+    const each = spur ? [surveySpur(network, rr, to, bid, game.year)] : stops.slice(1).map((b, k) => survey(network, stops[k]!, b, bid, game.year));
     return each.every(Boolean) ? { cost: each.reduce((t, l) => t + l!.cost, 0), months: Math.max(...each.map((l) => l!.months)) } : null;
   } : undefined;
   const served = new Set(rr.segments.flatMap((seg) => [seg.from, seg.to]));
-  const needed = from && to ? [...new Set(stops.slice(1).flatMap((b, k) => chartersNeeded(game, railroad, stops[k]!, b)))] : [];
+  const needed = ready && stops.length > 1 ? [...new Set(stops.slice(1).flatMap((b, k) => chartersNeeded(game, railroad, stops[k]!, b)))] : [];
   const chartered = [...charteredStates(game, railroad)].sort();
   const name = (id: string) => network.cities.get(id)!.name;
   const left = buildingLeft(game, railroad);
@@ -269,36 +274,49 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
           Still to pay for: {formatDollars(left)}.{projects.some((p) => payMix(p.spec).cash > 0) ? ` Contractors paid in cash will carry you to about ${formatDollars(credit)} of floating debt and then stop.` : ' The contractors are taking paper, so they ask no credit.'}
         </p>
       )}
+      {setSpur && served.size > 0 && (
+        <div className="option-tiles track-kind" role="radiogroup" aria-label="Kind of line">
+          <button type="button" role="radio" aria-checked={!spur} className={`option-tile${!spur ? ' active' : ''}`} onClick={() => setSpur(false)} data-tip="A new line from a station the road reaches">
+            <Icon name="build" size={20} /><span className="option-name">New line</span><span className="option-cost">from a station</span>
+          </button>
+          <button type="button" role="radio" aria-checked={spur} className={`option-tile${spur ? ' active' : ''}`} onClick={() => setSpur(true)} data-tip="A spur leaving the road's own track between stations, where it passes nearest the town">
+            <Icon name="double" size={20} /><span className="option-name">Spur</span><span className="option-cost">from the track</span>
+          </button>
+        </div>
+      )}
       <div className="map-pick" aria-live="polite">
         <p className="small">
-          {!from ? <>Click a city on the map to start the line{served.size > 0 ? ', one the road already reaches' : ''}.</>
+          {spur ? (!to ? <>Click the town or city the spur is to reach. It leaves the road's track where the line passes nearest.</>
+            : branch ? <>A spur to <strong>{name(to)}</strong>, leaving the {name(branch.junction.on[0])} and {name(branch.junction.on[1])} line {Math.min(...branch.junction.along)} miles out of {name(branch.from)}.</>
+            : <>A spur to <strong>{name(to)}</strong>.</>)
+          : !from ? <>Click a city on the map to start the line{served.size > 0 ? ', one the road already reaches' : ''}.</>
             : !to ? <>From <strong>{name(from)}</strong>. Now click the city at the other end.</>
             : <>From <strong>{name(from)}</strong>{via.map((v) => <span key={v}> by <strong>{name(v)}</strong></span>)} to <strong>{name(to)}</strong>. Click another city to carry the line on, or the last one to take it off.</>}
         </p>
-        {from && <button className="link small" onClick={clear}>Clear</button>}
+        {(from || to) && <button className="link small" onClick={clear}>Clear</button>}
       </div>
       <ContractForm spec={spec.contractor === 'shell' && !shellActive(game) ? DEFAULT_SPEC : spec} setSpec={setSpec} year={game.year} game={game} railroad={railroad} total={s?.cost ?? 0} quote={quote} />
       {s && <CrossingPicker rivers={rivers} year={game.year} chosen={spec.crossings ?? {}} setChosen={(crossings) => setSpec({ ...spec, crossings })} quote={crossingQuoteFor} />}
-      {problem && (from && to) && <p className="small down">{problem}</p>}
-      {s && legs.map((l, k) => l!.towns.stops.length > 0 && (
+      {problem && ready && <p className="small down">{problem}</p>}
+      {s && legs.map((l, k) => (l!.towns.stops.length > 0 || l!.towns.hamlets > 0) && (
         <div key={k}>
           {legs.length > 1 && <p className="small route-leg"><strong>{name(stops[k]!)} to {name(stops[k + 1]!)}</strong>, {l!.miles} miles, {formatDollars(l!.cost)}</p>}
           <TownStops survey={l!.towns} />
         </div>
       ))}
-      {s && hasVillageStops(game.scenarioId) && legs.every((l) => l!.towns.stops.length === 0) && <p className="quiet small">No villages lie near enough to the route to stop at.</p>}
+      {s && stopLevel(spec) !== 'direct' && legs.every((l) => l!.towns.stops.length === 0 && !l!.towns.hamlets) && <p className="quiet small">No villages lie near enough to the route to stop at.</p>}
       {s && (
         <p className="small">
           The surveyors make it <strong>{s.miles} miles</strong>{s.hilly ? ' through hill country' : ''}{s.bridges.length ? `, crossing the ${s.bridges.map((b) => { const x = s.crossings.find((c) => c.river === b); return x ? `${b} by ${BRIDGE_TYPES[x.type].label.toLowerCase()}` : b; }).join(' and the ')}` : ''}.{s.crossings.some((x) => x.months > Math.ceil(s.miles / buildPace(spec))) ? ' The bridge sets the pace: the contract runs as long as it takes.' : ''} {spec.contractor === 'shell' ? game.shell!.name : contractorById(spec.contractor).name} bid <strong>{formatDollars(s.cost)}</strong> and {s.months} months, at {Math.round(buildPace(spec))} miles a month{legs.length > 1 ? `, with gangs on all ${legs.length} legs at once` : ''}.
         </p>
       )}
-      <button className="secondary" disabled={!s} data-tip={s ? undefined : 'Pick the two ends of the line first'} onClick={() => { const sent = { ...spec, crossings: Object.fromEntries((s?.crossings ?? []).map((x) => [x.river, x.type])) }; act(stops.length > 2 ? { type: 'charterRoute', railroad, stops, spec: sent } : { type: 'charter', railroad, from, to, spec: sent }); clear(); }}>
+      <button className="secondary" disabled={!s} data-tip={s ? undefined : spur ? 'Pick the town the spur is to reach first' : 'Pick the two ends of the line first'} onClick={() => { const sent = { ...spec, crossings: Object.fromEntries((s?.crossings ?? []).map((x) => [x.river, x.type])) }; act(spur ? { type: 'charterSpur', railroad, to, spec: sent } : stops.length > 2 ? { type: 'charterRoute', railroad, stops, spec: sent } : { type: 'charter', railroad, from, to, spec: sent }); clear(); }}>
         {needed.length ? `Apply for a charter in ${needed.join(' and ')} (${formatDollars(CHARTER_COST * needed.length)})` : 'Start building'}
       </button>
       <p className="quiet small">
         {isMania(game.scenarioId) ? `Every new line needs its own Act. Its bill goes before the committees for the country it runs in and waits ${CHARTER_MONTHS} months for them.` : `Chartered in ${chartered.length ? chartered.join(', ') : 'no state yet'}. A line inside those states starts at once; one that crosses into a new state waits ${CHARTER_MONTHS} months for that legislature.`}
         {needed.length ? ` The ${needed.map((st) => `${isMania(game.scenarioId) ? (LEGISLATURES[st]?.name ?? st).replace(/^The /, '') : `${st} legislature`} ${isMania(game.scenarioId) ? 'are' : 'is'} ${moodWord(effectiveMood(game, st))}`).join(' and the ')}. Rivals may fight it; a weak case is held for hearings and passed with costly conditions, and only a bought opposition kills one.` : ''}
-        {' '}{served.size > 0 ? 'A new line must start from a city the railroad reaches.' : 'A new company can start anywhere.'}
+        {' '}{served.size > 0 ? 'A new line must start from a city the railroad reaches, or branch from its track as a spur.' : 'A new company can start anywhere.'}
       </p>
     </div>
   );
@@ -313,11 +331,36 @@ export function specSummary(spec: BuildSpec | undefined): string {
   const parts = [s.contractor === 'shell' ? `your company at a ${s.markup} markup` : contractorById(s.contractor).name, QUALITY[s.quality].label.toLowerCase()];
   if (s.double) parts.push('double track');
   parts.push(s.rail === 'steel' ? 'steel rails' : 'iron rails');
-  if (stopLevel(s) === 'villages' && hasVillageStops(eraOf())) parts.push('stopping at the villages');
+  const level = stopLevel(s);
+  if (level !== 'direct') parts.push(level === 'every' ? 'stopping at every hamlet' : level === 'country' ? 'with country stops' : level === 'main' ? 'stopping at the main villages' : 'stopping at the villages');
   for (const [river, type] of Object.entries(s.crossings ?? {})) parts.push(`the ${river} by ${BRIDGE_TYPES[type].label.toLowerCase()}`);
   const m = payMix(s);
   if (m.cash < 1) parts.push(`paid ${[m.cash && `${pct(m.cash)} cash`, m.bonds && `${pct(m.bonds)} bonds`, m.stock && `${pct(m.stock)} stock`].filter(Boolean).join(', ')}`);
   return parts.join(', ');
+}
+
+const QUALITY_ICON: Record<BuildQuality, IconName> = { cheap: 'trackCheap', standard: 'trackStandard', 'first-class': 'trackFirst' };
+const QUALITY_SHORT: Record<BuildQuality, string> = { cheap: 'Cheap', standard: 'Standard', 'first-class': 'First class' };
+/** A cost against the usual, in a word or a per cent. */
+const relCost = (f: number) => (f === 1 ? 'usual' : f > 1 ? `+${pct(f - 1)}` : `−${pct(1 - f)}`);
+
+/** A choice drawn as a row of small tiles: an icon, its name and its cost against the usual, beside it. */
+export function OptionTiles<T extends string>({ label, value, set, options }: { label: string; value: T; set: (v: T) => void; options: { id: T; icon: IconName; label: string; cost: string; tip: string; disabled?: boolean; current?: boolean }[] }) {
+  return (
+    <div className="span option-group">
+      <span className="label">{label}</span>
+      <div className="option-tiles" role="radiogroup" aria-label={label}>
+        {options.map((o) => (
+          <button key={o.id} type="button" role="radio" aria-checked={value === o.id} aria-disabled={o.disabled || undefined} data-tip={o.tip}
+            className={`option-tile${value === o.id ? ' active' : ''}${o.current ? ' current' : ''}`} onClick={() => !o.disabled && set(o.id)}>
+            <Icon name={o.icon} size={20} />
+            <span className="option-name">{o.label}</span>
+            <span className="option-cost">{o.cost}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 /** Contractor, payment and standard for a new line. */
@@ -331,34 +374,49 @@ export function ContractForm({ spec, setSpec, year, game, railroad, total, quote
         <ContractorPicker game={game} terms={spec} quote={quote} setTerms={(t) => setSpec({ ...spec, contractor: t.contractor, markup: t.markup })} />
       </div>
       <PayMixPicker mix={payMix(spec)} setMix={(mix) => setSpec({ ...spec, payment: 'cash', mix })} total={total} game={game} railroad={railroad} />
-      <label>Standard
-        <select value={spec.quality} onChange={(e) => set('quality', e.target.value as BuildQuality)}>
-          {(Object.keys(QUALITY) as BuildQuality[]).map((q) => <option key={q} value={q}>{QUALITY[q].label}</option>)}
-        </select>
-      </label>
-      <label>Rails
-        <select value={spec.rail} onChange={(e) => set('rail', e.target.value as BuildSpec['rail'])}>
-          <option value="iron">Iron</option>
-          <option value="steel" disabled={!steel}>{steel ? `Bessemer steel (+${pct(steelPremium(year))})` : `Bessemer steel (from ${STEEL_YEAR})`}</option>
-        </select>
-      </label>
-      <p className="quiet small span">{QUALITY[spec.quality].text}</p>
+      <OptionTiles label="Track" value={spec.quality} set={(q) => set('quality', q)} options={(Object.keys(QUALITY) as BuildQuality[]).map((q) => ({
+        id: q, icon: QUALITY_ICON[q], label: QUALITY_SHORT[q], cost: relCost(QUALITY[q].cost), tip: `${QUALITY[q].label}: ${QUALITY[q].text}`,
+      }))} />
+      <OptionTiles label="Rails" value={spec.rail} set={(r) => set('rail', r)} options={[
+        { id: 'iron', icon: 'iron', label: 'Iron', cost: 'usual', tip: 'Iron rails: the usual rail, worn out in ten years or so under heavy traffic.' },
+        { id: 'steel', icon: 'steel', label: 'Steel', cost: steel ? `+${pct(steelPremium(year))}` : `from ${STEEL_YEAR}`, disabled: !steel,
+          tip: steel ? 'Bessemer steel: outlasts iron three times over and cuts track upkeep.' : `Bessemer steel rails are not made until ${STEEL_YEAR}.` },
+      ]} />
       <div className="checks span">
         <label><input type="checkbox" checked={spec.double} onChange={(e) => set('double', e.target.checked)} /> Double track</label>
       </div>
-      <p className="quiet small span">
-        {spec.rail === 'steel' ? 'Steel rails outlast iron three times over and cut track upkeep. ' : ''}
-        {spec.double ? 'A second track costs more and is slower to lay, but trains no longer wait on sidings. ' : ''}
-        {!hasVillageStops(game.scenarioId) ? 'The line runs straight between stations. To carry it through a town on the way, click the town as a stop.' : isMania(game.scenarioId) ? 'The line stops at the market towns on its way. Each stop bends the line a little and adds a station; in return the town\'s farmers or colliers ship with you, more as it grows. Some towns subscribe for shares, though not all of them pay up.' : 'The line stops at the villages on its way. Each stop bends the line a little and adds a depot; in return the village\'s farmers or miners ship with you, more as it grows. Booster villages vote aid bonds, though not all of them pay.'}
-      </p>
+      {spec.double && <p className="quiet small span">A second track costs more and is slower to lay, but trains no longer wait on sidings.</p>}
+      <RouteSlider level={stopLevel(spec)} set={(v) => set('stops', v)} mania={isMania(game.scenarioId)} />
     </fieldset>
+  );
+}
+
+/** How closely the line keeps to the settlements on its way: five settings from an air line to every hamlet. */
+function RouteSlider({ level, set, mania }: { level: StopLevel; set: (v: StopLevel) => void; mania: boolean }) {
+  const i = STOP_LEVELS.indexOf(level);
+  const rule = STOP_RULES[level];
+  const word = (l: StopLevel) => (mania && l === 'villages' ? 'Market towns' : STOP_RULES[l].label);
+  return (
+    <div className="span route-slider">
+      <label className="label" htmlFor="route-level">Route</label>
+      <input id="route-level" type="range" min={0} max={STOP_LEVELS.length - 1} step={1} value={i}
+        aria-valuetext={word(level)} onChange={(e) => set(STOP_LEVELS[Number(e.target.value)]!)} />
+      <div className="route-ticks" aria-hidden>
+        {STOP_LEVELS.map((l) => <button type="button" tabIndex={-1} key={l} className={l === level ? 'active' : ''} onClick={() => set(l)}>{word(l)}</button>)}
+      </div>
+      <p className="quiet small">
+        <strong>{word(level)}.</strong> {rule.text}
+        {rule.pace < 1 ? ` The gangs lay about ${Math.round((1 - rule.pace) * 100)}% fewer miles a month.` : ''}
+        {rule.hamlets > 0 ? ` Each hamlet siding costs ${formatDollars(HAMLET_UPKEEP)} a year to keep.` : ''}
+      </p>
+    </div>
   );
 }
 
 function TownStops({ survey }: { survey: StopsSurvey }) {
   return (
     <div className="town-stops">
-      <table className="kv">
+      {survey.stops.length > 0 && <table className="kv">
         <thead><tr><th scope="col">Village</th><th scope="col" className="num">People</th><th scope="col">Ships</th><th scope="col" className="num">A year</th><th scope="col">The people</th></tr></thead>
         <tbody>
           {survey.stops.map(({ town }) => (
@@ -371,9 +429,10 @@ function TownStops({ survey }: { survey: StopsSurvey }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table>}
       <p className="small">
-        The stops add <strong>{survey.extraMiles} miles</strong> and {formatDollars(survey.extraCost)} in depots and right of way, and bring {survey.people.toLocaleString('en-US')} people onto the line, worth about {formatDollars(Math.round(survey.business / 1000) * 1000)} a year in local business to start.
+        {survey.hamlets > 0 ? <>Sidings and feeders reach <strong>{survey.hamlets} hamlet{survey.hamlets === 1 ? '' : 's'}</strong> too small for the map, which cost {formatDollars(survey.hamletUpkeep)} a year to keep and earn little until the country round them fills up. Whether it does, no surveyor can say. </> : null}
+        The stops add <strong>{survey.extraMiles} mile{survey.extraMiles === 1 ? '' : 's'}</strong> and {formatDollars(survey.extraCost)} in depots and right of way, and bring {survey.people.toLocaleString('en-US')} people onto the line, worth about {formatDollars(Math.round(survey.business / 1000) * 1000)} a year in local business to start.
         {survey.aidPromised > 0 ? <> The boosters promise <strong>{formatDollars(survey.aidPromised)}</strong> in aid bonds when the line opens.</> : null}
       </p>
     </div>

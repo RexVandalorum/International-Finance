@@ -669,6 +669,8 @@ body.resizing .rail-map { pointer-events: none; }
 .help-pop-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
 .help-pop-head .close { border: none; background: none; font-size: 1.1rem; line-height: 1; padding: 0 2px; cursor: pointer; }
 .help-pop p { margin: 0 0 6px; }
+.help-points { margin: 0 0 6px; padding-left: 1.1em; }
+.help-points li + li { margin-top: 3px; }
 .help-history { color: var(--ink-soft); font-style: italic; margin-bottom: 0 !important; }
 .help-history .label { font-style: normal; margin-right: 4px; }
 .improve-col { margin-top: 3px; }
@@ -778,6 +780,11 @@ body.resizing .rail-map { pointer-events: none; }
 .report-table .num { text-align: right; white-space: nowrap; }
 .report-table tr.total th, .report-table tr.total td { font-weight: bold; border-top: 1px solid var(--ink); }
 .report-table .up, .report .facts .up { color: var(--up); }
+.report-table .report-household .disclosure { text-decoration: none; color: var(--ink-soft); font-style: italic; }
+.report-table .report-household .disclosure:hover { color: var(--accent); }
+.report-table .report-household .disclosure span { display: inline-block; width: 1em; font-style: normal; }
+.report-table tr.report-sub th { padding-left: 1.2em; font-size: 0.82rem; }
+.report-table tr.report-sub td { font-size: 0.82rem; }
 .report-diary { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 0.92rem; font-style: italic; }
 .report-diary time { display: block; font-style: normal; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
 .report-works { display: grid; gap: 8px; }
@@ -1288,7 +1295,10 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .fin-tile dd { margin: 1px 0 0; font-variant-numeric: tabular-nums; display: grid; }
 .fin-tile dd strong { font-size: 0.95rem; }
 .fin-tile dd .quiet { font-size: 0.72rem; line-height: 1.25; overflow-wrap: anywhere; }
-.fin-spark p { margin: 2px 0 0; }
+.fin-tile-wide { grid-column: 1 / -1; }
+.fin-tile-wide dd { display: block; font-size: 0.85rem; }
+.fin-tile-wide .fin-more { margin: 0; }
+.fin-tile-wide .fin-more[open] summary { margin-bottom: 4px; }
 .fin-more { margin: 8px 0; font-size: 0.85rem; }
 .fin-more summary { cursor: pointer; color: var(--ink-soft); }
 .fin-more summary:hover { color: var(--ink); }
@@ -1356,15 +1366,12 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 
 .mix-total { margin: 2px 0 0; }
 
-/* The contractors as a short list: name and bid on one line, pace and honesty under it. */
-.contractor-boxes { display: grid; gap: 0; margin: 3px 0 6px; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; }
-.contractor-boxes > li + li { border-top: 1px solid var(--rule); }
-.contractor-box { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; align-items: baseline; width: 100%; text-align: left; padding: 4px 8px 4px 10px; border: none; border-left: 3px solid transparent; border-radius: 0; background: var(--paper); cursor: pointer; font: inherit; color: inherit; }
-.contractor-box:hover { background: var(--paper-row); }
-.contractor-box.active { border-left-color: var(--accent); background: var(--paper-deep); }
-.contractor-box strong { font-size: 0.84rem; line-height: 1.25; }
-.contractor-bid { font-size: 0.84rem; font-weight: bold; font-variant-numeric: tabular-nums; text-align: right; }
-.contractor-terms { grid-column: 1 / -1; line-height: 1.25; }
+.contractor-boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; margin: 3px 0 6px; }
+.contractor-box { display: grid; gap: 1px; width: 100%; height: 100%; text-align: left; padding: 6px 8px; border: 1px solid var(--rule); border-radius: 3px; background: var(--paper); cursor: pointer; font: inherit; color: inherit; }
+.contractor-box:hover { border-color: var(--ink-soft); }
+.contractor-box.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--paper-deep); }
+.contractor-box strong { font-size: 0.84rem; line-height: 1.2; }
+.contractor-bid { font-weight: bold; font-variant-numeric: tabular-nums; }
 /* The construction drawer: a card for each company you control, and one to found another. */
 .company-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin: 0 0 10px; }
 .company-card { display: grid; gap: 1px; width: 100%; height: 100%; text-align: left; padding: 5px 8px; border: 1px solid var(--rule); border-radius: 3px; background: var(--paper); cursor: pointer; font: inherit; color: inherit; }
@@ -1586,6 +1593,16 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .float-bar .float-tools button[aria-disabled]:hover { background: none; color: var(--bar-fg); }
 .float-bar .float-tools button.pinned { background: color-mix(in srgb, var(--bar-fg) 18%, transparent); }
 .pin-digit { font-size: 0.78rem; font-weight: bold; }
+.float-bar .float-tools .pin-main { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.pin-pick { position: relative; display: inline-flex; margin-left: -3px; }
+.float-bar .float-tools .pin-arrow { width: 13px; border-left: none; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.pin-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 20; min-width: 190px; padding: 4px; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 3px; box-shadow: 0 6px 18px rgb(var(--shade) / 0.3); cursor: default; display: grid; gap: 1px; }
+.pin-menu-head { margin: 2px 6px 4px; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.float-bar .pin-menu button { width: auto; height: auto; display: grid; grid-template-columns: 1.4em 1fr; align-items: center; gap: 6px; padding: 3px 6px; border: none; border-radius: 2px; background: none; color: var(--ink); text-align: left; font: inherit; font-size: 0.82rem; }
+.float-bar .pin-menu button:hover, .float-bar .pin-menu button:focus-visible { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--ink); }
+.float-bar .pin-menu button.on { font-weight: bold; }
+.pin-menu-key { display: inline-grid; place-items: center; width: 1.4em; height: 1.4em; border: 1px solid var(--ink-soft); border-radius: 2px; font-weight: bold; font-size: 0.78rem; }
+.pin-menu-who { justify-self: start; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .meets-line { line-height: 1.9; }
 .meet-chip { display: inline-flex; align-items: center; gap: 3px; margin: 0 4px 0 0; padding: 0 7px; border: 1px solid var(--rule); border-radius: 10px; white-space: nowrap; }
 .gauge-break { color: var(--down); font-weight: bold; }
@@ -1923,6 +1940,96 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .crossing-list .out { color: var(--down, #a33); font-weight: 600; }
 .modal.crossing-ask { max-width: 640px; }
 .modal.crossing-ask .modal-actions { flex-wrap: wrap; }
+/* Choices drawn as tiles: an icon, with its name and cost to the right of it. */
+.option-group { display: grid; gap: 3px; }
+.option-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+.option-tile { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 7px; align-items: center; text-align: left; padding: 5px 8px; border: 1px solid var(--rule); border-radius: 3px; background: var(--paper); color: inherit; font: inherit; cursor: pointer; }
+.option-tile .icon { grid-row: 1 / 3; }
+.option-tile:hover { border-color: var(--ink-soft); }
+.option-tile.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--paper-deep); }
+.option-tile[aria-disabled] { opacity: 0.45; cursor: default; }
+.option-tile.current { border-color: var(--up); box-shadow: 0 0 0 1px var(--up); background: var(--paper-deep); }
+.option-name { font-size: 0.8rem; font-weight: bold; line-height: 1.15; }
+.option-cost { font-size: 0.78rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; line-height: 1.15; }
+.track-kind { margin: 6px 0; grid-template-columns: 1fr 1fr; }
+.route-slider { display: grid; gap: 3px; }
+.route-slider input[type="range"] { width: 100%; accent-color: var(--accent); margin: 2px 0 0; }
+.route-ticks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+.route-ticks button { background: none; border: 0; padding: 0; font: inherit; font-size: 0.72rem; line-height: 1.1; color: var(--ink-soft); cursor: pointer; text-align: center; }
+.route-ticks button:first-child { text-align: left; }
+.route-ticks button:last-child { text-align: right; }
+.route-ticks button.active { color: var(--ink); font-weight: bold; }
+.option-tile.active .option-cost, .option-tile.current .option-cost { color: var(--ink); }
+/* The construction drawer, second pass: card names that open the company, reports and sheets. */
+div.company-card { cursor: pointer; }
+.company-card .company-name { justify-self: start; padding: 0; border: none; background: none; color: inherit; font: inherit; font-size: 0.84rem; font-weight: bold; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 2px; }
+.company-card .company-name:hover { text-decoration-color: currentColor; }
+.road-under-way { margin: 0 0 8px; }
+.road-under-way h3, .engineers-report h3, .upgrades-desk h3 { margin: 4px 0 4px; }
+.under-way-none { margin: 0 0 8px; }
+.engineers-report h4, .upgrades-desk h4 { margin: 10px 0 3px; font-weight: normal; }
+.report-sheet { width: 100%; font-size: 0.82rem; }
+.report-sheet th { font-weight: normal; color: var(--ink-soft); text-align: left; padding: 2px 8px 2px 0; }
+.report-sheet td { text-align: right; padding: 2px 0; font-variant-numeric: tabular-nums; }
+.report-table, .division-sheet { width: 100%; font-size: 0.82rem; }
+.report-table td, .report-table th, .division-sheet td, .division-sheet th { padding: 3px 6px 3px 0; vertical-align: middle; }
+.report-table td.trade, .division-sheet td.trade { text-align: right; white-space: nowrap; padding-right: 0; }
+.division-sheet .icon-button { padding: 2px 4px; }
+.sort-head { padding: 0; border: none; background: none; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; white-space: nowrap; }
+.sort-head:hover { color: var(--ink); }
+.report-advice { margin: 2px 0 6px; padding-left: 1.3em; display: grid; gap: 6px; }
+.report-advice p { margin: 1px 0 0; }
+.advice-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.86rem; }
+.advice-head .icon-button { flex: none; }
+.report-table td:first-child, .division-sheet td:first-child { white-space: normal; }
+.report-table .icon-button { padding: 2px 4px; }
+.road-under-way, .under-way-none { margin-top: 8px; }
+
+/* Industrial works in the Construction drawer */
+.found-which { margin: 0 0 10px; }
+.works-glyph { flex: none; vertical-align: -3px; }
+.company-name .works-glyph { margin-right: 4px; }
+.works-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin: 8px 0; }
+.works-kind .works-glyph { grid-row: 1 / 3; }
+.works-kind .option-name { font-size: 0.82rem; line-height: 1.15; }
+.works-blurb { margin: 4px 0 6px; }
+.works-sites tbody tr { cursor: pointer; }
+.works-sites tbody tr:hover { background: var(--paper-deep); }
+.works-sites tr.picked td { background: var(--paper-deep); font-weight: bold; }
+.works-head { display: flex; gap: 10px; align-items: center; margin-bottom: 4px; }
+.works-head h3 { margin: 0; }
+.works-head p { margin: 0; }
+.works-lever { grid-template-columns: 5.5em 1fr; }
+.works-lever .segmented { justify-self: start; flex-wrap: wrap; }
+.works-routes { display: grid; gap: 2px; margin: 0 0 6px; }
+.works-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+.works-sell { display: inline-flex; gap: 8px; align-items: center; }
+.works-sell button.secondary { width: auto; margin: 0; min-height: 30px; padding: 0 12px; }
+
+/* The divisions as a sheet, and the company's history at the head of its log. */
+.sheet-scroll { margin: 4px 0 6px; border: 1px solid var(--rule); }
+table.sheet { width: 100%; border-collapse: collapse; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+table.sheet th, table.sheet td { padding: 3px 4px; border: 1px solid var(--rule); white-space: nowrap; text-align: left; font-weight: normal; }
+table.sheet tr > :first-child { border-left: none; }
+table.sheet tr > :last-child { border-right: none; }
+table.sheet thead tr:first-child > * { border-top: none; }
+table.sheet tfoot tr:last-child > * { border-bottom: none; }
+table.sheet thead th { background: color-mix(in srgb, var(--ink) 7%, var(--paper)); font-size: 0.66rem; letter-spacing: 0.02em; text-transform: uppercase; color: var(--ink-soft); position: sticky; top: 0; }
+table.sheet tbody tr:nth-child(even) > * { background: color-mix(in srgb, var(--ink) 3%, var(--paper)); }
+table.sheet tbody tr:hover > * { background: color-mix(in srgb, var(--accent) 8%, var(--paper)); }
+table.sheet .num { text-align: right; }
+table.sheet tfoot th, table.sheet tfoot td { border-top: 1px solid var(--ink); font-weight: bold; color: var(--ink); }
+table.sheet tfoot td:not(.num) { font-weight: normal; color: var(--ink-soft); }
+table.sheet.divisions .div-improve { padding: 1px 3px; }
+table.sheet.divisions .div-name { white-space: normal; min-width: 6.5em; }
+.company-history { margin: 0 0 12px; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 3px; background: color-mix(in srgb, var(--ink) 3%, var(--paper)); }
+.company-history summary { cursor: pointer; font-variant: small-caps; letter-spacing: 0.05em; font-size: 0.95rem; }
+.company-history[open] summary { margin-bottom: 6px; }
+.company-history p { margin: 0 0 6px; }
+.company-history .label { margin-right: 4px; }
+.history-dates { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.history-dates li { display: grid; grid-template-columns: 3em 1fr; gap: 8px; line-height: 1.4; }
+.history-dates time { font-weight: bold; font-variant-numeric: tabular-nums; }
 
 /* A short last row of tiles stretches to fill the grid rather than leave a grey gap. */
 @media (min-width: 421px) {

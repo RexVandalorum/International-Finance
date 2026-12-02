@@ -4,6 +4,8 @@
 export interface HelpEntry {
   title: string;
   game: string;
+  /** A few short points, shown as a list after the text. */
+  points?: readonly string[];
   history?: string;
 }
 
@@ -39,8 +41,15 @@ export const HELP = {
   },
   newTrack: {
     title: 'New track',
-    game: 'Survey and build a line between two cities. Choose the contractor, and pay him in any mix of treasury cash, the road\'s bonds and its new stock, as in a merger: paper costs more, but contractors paid in paper ask no credit, and cash is paid only as the work goes. The cost depends on the miles, the ground and the rivers crossed. Track opens in sections as the work goes, and a new connection can pull traffic from a rival. A new line opens with about a third of its local business and takes six years to gain the rest, as the country along it fills up. Where a line meets a great river such as the Ohio or the Mississippi you choose how to cross it: a car ferry, cheap and safe from floods but slow for every train; a low wooden trestle, cheap and quick but apt to wash out; stone arches, which stand a century at a high price; and iron or steel spans once the mills can make them. You may bridge a river before anyone historically did, but the price and the time grow the further you run ahead of the art. Floods, ice, fire and steamboats take bridges away, and the chief engineer writes for the money to put them back.',
-    history: 'Roads raced to reach new cities first; a line to Chicago or the coal fields could make a company, and a parallel line built only to force a buyout was called a blackmail road.',
+    game: '',
+    points: [
+      'Click the two ends on the map. Miles, hills and rivers set the cost.',
+      'Spur: click one town and the branch leaves your track where the line passes nearest, so you build only the miles from there.',
+      'Route: slide from an air line (cheapest, fastest, no stops) to every hamlet (dearest and slowest, with sidings that pay only if the region grows).',
+      'Villages a line stops at grow faster, and one with a line that reaches 3,000 people (and twice its old size) becomes a town and a station; without a railroad it takes 8,000. Towns past 20,000 count as cities.',
+      'Pay the contractor in cash, bonds or new stock: paper costs more but asks no credit.',
+      'Track opens in sections. A new line starts with a third of its local trade and grows for six years.',
+    ],
   },
   construction: {
     title: 'Construction',
@@ -83,6 +92,17 @@ export const HELP = {
     title: 'Construction companies',
     game: 'A company you own that builds the road at a markup and pays the difference out. It enriches you at the railroad\'s expense, and exposure brings a scandal, lawsuits and a committee of Congress that claws the money back. It starts wholly yours. Allot a share of it to be placed with members: its president places shares in Congress and your lobbyist in the state houses he works. Members who hold them are your friends where they sit and keep the story down, but they share in everything it pays, and their names make the scandal worse. It needs officers: a president to place the shares, a treasurer to keep the books clean (without one the talk builds faster), and a counsel who fights every suit against you, keeps you out of jail and talks the fines down. When a road pays it in bonds or new stock, it keeps its margin in that paper: hold the shares for their dividends, the bonds for their coupons, or sell the shares. Whatever it earns it pays out at once. Award it any contract in the Construction drawer, new track, second tracks and steel, stations and other works, and changes of gauge, by choosing it as the contractor.',
     history: 'The Crédit Mobilier built the Union Pacific at enormous profit to its insiders, who bribed congressmen with its shares. The scandal broke in 1872.',
+  },
+  industry: {
+    title: 'Industrial works',
+    game: 'Mines, mills, ranches, refineries and wharves of your own, founded from your pocket in the Construction drawer. What can go where depends on the town and the year: collieries on the coal, oil wells in the oil country, ranches on the western plains, packing houses by the stockyards. A works sells some of what it makes in its own town; the rest goes by boat in open season, and by rail to the towns that want it. It pays the railroads their charges, so its freight earns money for whichever roads carry it, and a town no railroad reaches sells little. Mills and refineries buy their stuff from the nearest town that has it, freight included. Prices follow the times: iron and steel swing hardest, salt and flour hardly at all.',
+    points: [
+      'Work: shut it, run half time in a slump, full time, or push it with night shifts in a boom.',
+      'Wages: low pay saves money but slows the hands and brings strikes; high pay gets more out of them.',
+      'Shipping: the cheapest way keeps the most for the works; our roads first sends its freight over the railroads you run, so they earn it instead.',
+      'Enlarge a works through four sizes, or sell it for its plant and a few years of what it earns.',
+    ],
+    history: 'The railroad barons were seldom only railroad men. Rockefeller built Standard Oil on refineries and the rates the roads gave him; Carnegie rolled rails for the Pennsylvania; Armour and Swift packed meat for the trunk lines to carry east; the Scrantons and the Delaware and Hudson dug coal for their own cars.',
   },
   press: {
     title: 'The press',

@@ -63,7 +63,6 @@ export const CENSUS: Record<string, Record<string, number[]>> = {
     schenectady: [9.6, 11, 13.7, 19.9],
     poughkeepsie: [14.7, 20, 20.2, 22.2],
     ithaca: [6.8, 8.5, 9.1, 11.1],
-    auburn: [10, 17.2, 21.9, 25.9],
     lockport: [13.5, 12.4, 13.5, 16],
     lancaster: [17.6, 20.2, 25.8, 32],
     reading: [23.2, 33.9, 43.3, 58.7],

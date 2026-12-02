@@ -136,9 +136,11 @@ export function setCrossing(state: RailGameState, x: Crossing): void {
 }
 
 /** Record the crossings of a line just opened, as its contract chose them. Mutates the state. */
-export function recordCrossings(state: RailGameState, railroad: string, from: string, to: string, chosen: Record<string, BridgeType> | undefined): void {
+export function recordCrossings(state: RailGameState, railroad: string, from: string, to: string, chosen: Record<string, BridgeType> | undefined, junction?: [number, number]): void {
   const { network } = worldOf(state);
-  const a = network.cities.get(from);
+  const station = network.cities.get(from);
+  // A spur crosses only what lies between its junction and its town.
+  const a = station && junction ? { ...station, lon: junction[0], lat: junction[1], farBank: undefined } : station;
   const b = network.cities.get(to);
   if (!a || !b) return;
   for (const river of majorCrossings(a, b)) {

@@ -40,16 +40,17 @@ describe('cities and towns of the trunk line wars', () => {
     expect(network.cities.get('parkersburg')!.industry).toBe('oil');
   });
 
-  it('stops at no villages, and makes the biggest of them stations', () => {
+  it('stops at villages only when asked, and makes the biggest of them stations', () => {
     const network = trunk();
-    expect(hasVillageStops(TRUNK)).toBe(false);
-    expect(TOWNS).toHaveLength(0);
-    expect(townsOnRoute(network, 'albany', 'syracuse', 'villages')).toEqual([]);
-    expect(survey(network, 'albany', 'syracuse', { ...DEFAULT_SPEC, stops: 'villages' })!.towns.stops).toEqual([]);
+    expect(hasVillageStops(TRUNK)).toBe(true);
+    expect(TOWNS.length).toBeGreaterThan(0);
+    expect(survey(network, 'albany', 'syracuse', DEFAULT_SPEC)!.towns.stops).toEqual([]);
+    expect(survey(network, 'albany', 'syracuse', { ...DEFAULT_SPEC, stops: 'villages' })!.towns.stops.length).toBeGreaterThan(0);
     for (const id of ['troy', 'pottsville', 'martinsburg', 'jeffersonville', 'logansport', 'rockford', 'alton', 'ottawa', 'guelph']) expect(network.cities.get(id), id).toBeDefined();
     // A village that became a station leaves the map's village list.
     for (const name of ['Troy', 'Pottsville', 'Logansport', 'Rockford', 'Guelph']) expect(VILLAGES.some((v) => v.name === name), name).toBe(false);
-    expect(trunkLines1865.cities.length).toBe(124);
+    // Auburn, New York, is off the map: the Central runs by Syracuse and Rochester, not the old Auburn road.
+    expect(trunkLines1865.cities.length).toBe(123);
   });
 });
 

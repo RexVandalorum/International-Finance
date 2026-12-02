@@ -2,7 +2,7 @@ import { bondLedger } from './banks';
 import { PLAYER } from './control';
 import type { Executive, Post } from './executives';
 import { quashCost } from './legal';
-import { densityKey, SINGLE_CAPACITY } from './operations';
+import { segmentDensity, SINGLE_CAPACITY } from './operations';
 import { plantOf, upgradeProblem, upgradeQuote, worldOf, type RailGameState, type RailNews } from './railGame';
 import { asBudget, frontier, generationAt, RAIL_HEADROOM } from './technology';
 import { cur } from './money';
@@ -42,11 +42,11 @@ function engineerAdvice(state: RailGameState, id: string, e: Executive): Advice[
   const plant = plantOf(state, id);
   const busyAt = BUSY_DENSITY * plant.capacity;
   const busy = rr.segments
-    .filter((s) => !s.double && (state.density[densityKey(id, s.from, s.to)] ?? 0) >= busyAt && !upgradeProblem(state, id, s.from, s.to, 'double'))
-    .sort((a, b) => (state.density[densityKey(id, b.from, b.to)] ?? 0) - (state.density[densityKey(id, a.from, a.to)] ?? 0));
+    .filter((s) => !s.double && segmentDensity(state.density, id, s) >= busyAt && !upgradeProblem(state, id, s.from, s.to, 'double'))
+    .sort((a, b) => segmentDensity(state.density, id, b) - segmentDensity(state.density, id, a));
   const s = busy[0];
   if (s) {
-    const d = state.density[densityKey(id, s.from, s.to)] ?? 0;
+    const d = segmentDensity(state.density, id, s);
     out.push({
       key: `${id}:double:${s.from}-${s.to}`,
       tab: 'construction',

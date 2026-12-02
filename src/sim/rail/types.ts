@@ -56,6 +56,10 @@ export interface Segment {
   stops?: string[];
   /** When the track opened, as a year with the month as a fraction; long established when missing. */
   opened?: number;
+  /** Hamlets the line serves by sidings and short feeders not shown on the map. */
+  hamlets?: number;
+  /** A spur: it leaves the road's line between two stations here, and is booked to the nearer of them. */
+  junction?: { on: [string, string]; at: [number, number]; along: [number, number] };
 }
 
 export interface Railroad {

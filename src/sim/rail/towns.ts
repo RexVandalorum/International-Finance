@@ -262,6 +262,9 @@ export const VILLAGES: { name: string; at: Pt }[] = [
   { name: 'Monticello', at: [-74.69, 41.66] },
   { name: 'Deposit', at: [-75.43, 42.06] },
   { name: 'Hancock', at: [-75.28, 41.95] },
+  // The Harlem's villages up the Croton and the Harlem valley.
+  { name: 'White Plains', at: [-73.76, 41.03] }, { name: 'Mount Kisco', at: [-73.71, 41.2] }, { name: 'Brewster', at: [-73.62, 41.4] },
+  { name: 'Pawling', at: [-73.6, 41.56] }, { name: 'Dover Plains', at: [-73.58, 41.74] }, { name: 'Millerton', at: [-73.51, 41.95] },
   { name: 'Waverly', at: [-76.53, 42.01] },
   { name: 'Catskill', at: [-73.86, 42.22] },
   { name: 'Jamestown', at: [-79.24, 42.10] },
@@ -460,7 +463,7 @@ export const CHARACTER_WORD: Record<TownCharacter, string> = {
 };
 
 /** Growth a year, by character. */
-const GROWTH: Record<TownCharacter, number> = { booster: 0.03, growing: 0.055, steady: 0.02, grasping: 0.02, fading: -0.015 };
+export const GROWTH: Record<TownCharacter, number> = { booster: 0.03, growing: 0.055, steady: 0.02, grasping: 0.02, fading: -0.015 };
 
 /** Cities have this many people or more; smaller stations are towns. */
 export const CITY_SIZE = 20_000;
@@ -480,11 +483,82 @@ export const TRADE_WORD: Record<VillageTrade, string> = { farming: 'farming', mi
 /** Local business a resident brings each year, by trade, in dollars. */
 export const TRADE_LOCAL: Record<VillageTrade, number> = { farming: 12, mining: 18, oil: 24, lumber: 14 };
 
-export type StopLevel = 'direct' | 'villages';
+/**
+ * How closely a new line keeps to the settlements on its way, from an air line that runs straight
+ * between stations to one that stops at every cluster of shacks. Each step bends the line to more
+ * villages; the last two also reach the hamlets too small to show on the map, by sidings and short
+ * feeders that cost money and time and earn little until the country round them fills up.
+ */
+export type StopLevel = 'direct' | 'main' | 'villages' | 'country' | 'every';
 
-/** Old saves and specs that named towns or all stops mean the villages now. */
+export const STOP_LEVELS: StopLevel[] = ['direct', 'main', 'villages', 'country', 'every'];
+
+/** What each setting of the route does: villages taken, how far off the line, hamlets a mile and how the build slows. */
+export const STOP_RULES: Record<StopLevel, {
+  label: string;
+  text: string;
+  /** Miles of line for each village stop. */
+  per: number;
+  /** Most villages one line stops at. */
+  max: number;
+  /** How far off the straight line a village may lie, against the usual reach. */
+  reach: number;
+  /** Hamlets the line serves a mile, by sidings and feeders not shown on the map. */
+  hamlets: number;
+  /** The pace of building against the usual: stops and sidings slow the gangs. */
+  pace: number;
+}> = {
+  direct: { label: 'Air line', text: 'Straight between stations on the easiest ground. The cheapest and quickest line, and it leaves the country between to the wagon roads.', per: Infinity, max: 0, reach: 0, hamlets: 0, pace: 1 },
+  main: { label: 'Main villages', text: 'Bends only for the largest villages close to the line.', per: 40, max: 2, reach: 0.6, hamlets: 0, pace: 0.97 },
+  villages: { label: 'Villages', text: 'Stops at the villages on its way, about one every twenty miles.', per: 20, max: 5, reach: 1, hamlets: 0, pace: 0.93 },
+  country: { label: 'Country stops', text: 'Takes in villages further off and puts sidings at the hamlets between. Dearer and slower; the hamlets pay if the country fills up.', per: 12, max: 8, reach: 1.5, hamlets: 1 / 14, pace: 0.82 },
+  every: { label: 'Every hamlet', text: 'Stops at every collection of shacks along the way, with short feeders to the ones off the line. Much dearer and slower to build. If the region grows it is a gold mine; if it does not, a money pit.', per: 8, max: 12, reach: 2, hamlets: 1 / 6, pace: 0.68 },
+};
+
+/** Old saves and specs: towns or all stops meant the villages. */
 export function normalizeStops(level: string | undefined): StopLevel {
-  return level && level !== 'direct' ? 'villages' : 'direct';
+  if (!level || level === 'direct') return 'direct';
+  return (STOP_LEVELS as string[]).includes(level) ? level as StopLevel : 'villages';
+}
+
+/** Where a line stops when nothing is said: the trunk line wars run straight, elsewhere the line takes the villages. */
+export function defaultStops(scenarioId: string): StopLevel {
+  return scenarioId === TRUNK_LINES ? 'direct' : 'villages';
+}
+
+/** Hamlets a line of this many miles reaches at this setting. */
+export function hamletsOn(miles: number, level: StopLevel): number {
+  return Math.round(miles * STOP_RULES[level].hamlets);
+}
+
+/** People at a hamlet when the line is surveyed. */
+export const HAMLET_PEOPLE = 220;
+/** A siding, a platform and a short feeder to a hamlet. */
+export const HAMLET_COST = 2_500;
+/** Miles of feeder and bend for each hamlet. */
+export const HAMLET_MILES = 0.6;
+/** What a hamlet stop costs a year to keep: the siding, an agent, and trains stopping for little. */
+export const HAMLET_UPKEEP = 700;
+
+/**
+ * How the hamlet country along a line fares a year, set when the line opens and not known before:
+ * most of it fills slowly, some booms, and some never comes to anything and empties.
+ */
+export function hamletProspect(key: string): number {
+  const r = hash(`${key}|prospect`);
+  if (r < 0.25) return -0.03;
+  if (r < 0.7) return 0.015;
+  if (r < 0.92) return 0.04;
+  return 0.08;
+}
+
+/** Local business a year from the hamlets of a line, by its age and how its region has grown (1 at the start). */
+export function hamletsLocal(seg: { hamlets?: number; from: string; to: string; opened?: number }, now: number, region = 1): number {
+  if (!seg.hamlets) return 0;
+  const age = Math.max(0, now - (seg.opened ?? now));
+  const people = HAMLET_PEOPLE * (1 + hamletProspect(`${seg.from}|${seg.to}|${seg.opened ?? 0}`)) ** age;
+  // Hamlets live on the country round them: as the region grows they grow faster still, and as it fades they empty.
+  return seg.hamlets * people * TRADE_LOCAL.farming * Math.max(0.3, region) ** 2;
 }
 
 export interface Town {
@@ -541,13 +615,15 @@ const townsOf = (villages: { name: string; at: Pt }[], cities: City[]): Town[] =
 // The villages of each scenario's country, put in place when a game of it comes into hand.
 const AMERICA = { places: [...PLACES], villages: [...VILLAGES], towns: townsOf(VILLAGES, trunkLines1865.cities) };
 
-/** The trunk line wars have no village stops: every line runs straight between stations. */
+/** The trunk line wars run straight between stations unless the builder chooses to take in the villages. */
 export const TRUNK_LINES = 'trunk-lines-1865';
-export const hasVillageStops = (scenarioId: string) => scenarioId !== TRUNK_LINES;
+/** Every scenario has villages a line can be bent to; in the trunk line wars only when the builder asks. */
+export const hasVillageStops = (_scenarioId: string) => true;
 
 // In the trunk line wars the villages that grew into towns are stations of their own, and leave the map's village list.
 const isStation = (p: { name: string; at: Pt }) => trunkLines1865.cities.some((c) => c.name === p.name && Math.abs(c.lon - p.at[0]) < 0.2 && Math.abs(c.lat - p.at[1]) < 0.2);
-const TRUNK = { places: PLACES.filter((p) => !isStation(p)), villages: VILLAGES.filter((v) => !isStation(v)), towns: [] as Town[] };
+const TRUNK_VILLAGES = VILLAGES.filter((v) => !isStation(v));
+const TRUNK = { places: PLACES.filter((p) => !isStation(p)), villages: TRUNK_VILLAGES, towns: townsOf(TRUNK_VILLAGES, trunkLines1865.cities) };
 refill(PLACES, TRUNK.places);
 refill(VILLAGES, TRUNK.villages);
 
@@ -612,24 +688,30 @@ export function townPopulation(t: Town, years: number): number {
   return t.population * (1 + GROWTH[t.character]) ** Math.max(0, years);
 }
 
-/** The most villages one line stops at. */
-export const MAX_STOPS = 5;
+/** The most villages a line stops at, at the usual setting. */
+export const MAX_STOPS = STOP_RULES.villages.max;
 
 /** Villages a line between two stations could stop at, in order, with how far each lies off the straight line. */
 export function townsOnRoute(network: Network, from: string, to: string, level: StopLevel | string): { town: Town; off: number }[] {
-  if (normalizeStops(level) === 'direct') return [];
   const a = network.cities.get(from);
   const b = network.cities.get(to);
   if (!a || !b) return [];
-  const lat0 = (a.lat + b.lat) / 2;
-  const [ax, ay] = toMiles([a.lon, a.lat], lat0);
-  const [bx, by] = toMiles([b.lon, b.lat], lat0);
+  return townsBetween(network, [a.lon, a.lat], [b.lon, b.lat], level);
+}
+
+/** Villages a line between two points could stop at: from a station, or from a junction on a line already built. */
+export function townsBetween(network: Network, from: Pt, to: Pt, level: StopLevel | string): { town: Town; off: number }[] {
+  const rule = STOP_RULES[normalizeStops(level)];
+  if (rule.max === 0) return [];
+  const lat0 = (from[1] + to[1]) / 2;
+  const [ax, ay] = toMiles(from, lat0);
+  const [bx, by] = toMiles(to, lat0);
   const dx = bx - ax;
   const dy = by - ay;
   const len2 = dx * dx + dy * dy;
   const len = Math.sqrt(len2);
   if (len < 15) return [];
-  const limit = Math.min(15, Math.max(5, len * 0.08));
+  const limit = Math.min(15, Math.max(5, len * 0.08)) * rule.reach;
   const stations = [...network.cities.values()].map((c) => toMiles([c.lon, c.lat], lat0));
   return TOWNS
     .map((town) => {
@@ -640,9 +722,9 @@ export function townsOnRoute(network: Network, from: string, to: string, level: 
       return { town, t, off, nearStation };
     })
     .filter(({ t, off, nearStation }) => t > 0.04 && t < 0.96 && off < limit && !nearStation)
-    // The nearest to the straight line are kept: one stop for about every twenty miles, and never more than five.
-    .sort((p, q) => p.off - q.off)
-    .slice(0, Math.min(MAX_STOPS, Math.max(1, Math.round(len / 20))))
+    // The few stops of a sparing line are the biggest places; the rest are the nearest to the straight line.
+    .sort((p, q) => (rule.max <= 2 ? q.town.population - p.town.population : p.off - q.off))
+    .slice(0, Math.min(rule.max, Math.max(1, Math.round(len / rule.per))))
     .sort((p, q) => p.t - q.t)
     .map(({ town, off }) => ({ town, off }));
 }
@@ -668,16 +750,37 @@ export interface StopsSurvey {
   people: number;
   /** Local business a year from the stops, to start. */
   business: number;
+  /** Hamlets reached by sidings and feeders not on the map. */
+  hamlets: number;
+  /** What the hamlets add each year to keep. */
+  hamletUpkeep: number;
 }
 
 export function stopsSurvey(network: Network, from: string, to: string, level: StopLevel | string): StopsSurvey {
-  const stops = townsOnRoute(network, from, to, level);
-  const extraMiles = Math.round(stops.reduce((s, x) => s + x.off * 0.9 + 1, 0));
-  const extraCost = stops.reduce((s, { town }) => s + DEPOT_COST + (town.character === 'grasping' ? GRASPING_COST : 0), 0);
+  const a = network.cities.get(from);
+  const b = network.cities.get(to);
+  if (!a || !b) return stopsSurveyBetween(network, [0, 0], [0, 0], 'direct');
+  return stopsSurveyBetween(network, [a.lon, a.lat], [b.lon, b.lat], level);
+}
+
+/** Miles between two points, as the crow flies. */
+export function pointMiles(a: Pt, b: Pt): number {
+  const lat0 = (a[1] + b[1]) / 2;
+  const [ax, ay] = toMiles(a, lat0);
+  const [bx, by] = toMiles(b, lat0);
+  return Math.hypot(bx - ax, by - ay);
+}
+
+export function stopsSurveyBetween(network: Network, from: Pt, to: Pt, level: StopLevel | string): StopsSurvey {
+  const lvl = normalizeStops(level);
+  const stops = townsBetween(network, from, to, lvl);
+  const hamlets = hamletsOn(pointMiles(from, to), lvl);
+  const extraMiles = Math.round(stops.reduce((s, x) => s + x.off * 0.9 + 1, 0) + hamlets * HAMLET_MILES);
+  const extraCost = stops.reduce((s, { town }) => s + DEPOT_COST + (town.character === 'grasping' ? GRASPING_COST : 0), 0) + hamlets * HAMLET_COST;
   const aidPromised = Math.round(stops.reduce((s, { town }) => s + (town.character === 'booster' ? town.population * AID_PER_PERSON : 0), 0) / 1000) * 1000;
-  const people = stops.reduce((s, { town }) => s + town.population, 0);
-  const business = stops.reduce((s, { town }) => s + town.population * TRADE_LOCAL[town.trade], 0);
-  return { stops, extraMiles, extraCost, aidPromised, people, business };
+  const people = stops.reduce((s, { town }) => s + town.population, 0) + hamlets * HAMLET_PEOPLE;
+  const business = stops.reduce((s, { town }) => s + town.population * TRADE_LOCAL[town.trade], 0) + hamlets * HAMLET_PEOPLE * TRADE_LOCAL.farming;
+  return { stops, extraMiles, extraCost, aidPromised, people, business, hamlets, hamletUpkeep: hamlets * HAMLET_UPKEEP };
 }
 
 /** Local business a year from the villages a segment stops at. */
