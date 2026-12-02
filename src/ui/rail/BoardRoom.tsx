@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Help } from './Icons';
 import {
-  BOARD_SEATS, BOARD_STAKE, boardOpen, slateCost, voted, votedUnopposed, INJUNCTION_COST, injunctionChance, opposition, seatTable, mergeTargets, mergerChance, motionChance, motionDone, motionProblem, MOTIONS, SPLIT_PRICE, onBoard, retireOffer, seatsFor, slateProblem, specialDividend, yourSeats,
+  BOARD_SEATS, BOARD_STAKE, boardOpen, slateCost, voted, votedUnopposed, INJUNCTION_COST, injunctionChance, opposition, seatTable, mergeTargets, mergerChance, motionChance, motionDone, motionProblem, MOTIONS, onBoard, REVERSE_RATIOS, SPLIT_FLOOR, SPLIT_RATIOS, retireOffer, seatsFor, slateProblem, specialDividend, yourSeats,
   type Motion,
 } from '../../sim/rail/board';
 import { canCanvass, canvassCost, controllerName, countVotes, PLAYER } from '../../sim/rail/control';
@@ -16,6 +16,7 @@ import { MixPicker, RoadBooks, wholeMix } from './MergerMix';
 import { RailMap } from './RailMap';
 import { SpinOff } from './SpinOff';
 import { cur } from '../../sim/rail/money';
+import { splitWords } from '../../sim/rail/scrip';
 
 const chanceWord = (p: number) => (p >= 1 ? 'Certain to carry' : p >= 0.6 ? 'Likely to carry' : p >= 0.35 ? 'An even chance' : p > 0.1 ? 'Unlikely to carry' : 'Almost no chance');
 
@@ -28,6 +29,8 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
   const [pick, setPick] = useState('');
   const [newName, setNewName] = useState('');
   const [mix, setMix] = useState<MergerMix>(ALL_STOCK);
+  const [splitK, setSplitK] = useState<number>(2);
+  const [reverseK, setReverseK] = useState<number>(0.5);
   const target = targets.includes(pick) ? pick : targets[0] ?? '';
   if (c.receivership > 0) return null;
   const seats = yourSeats(game, railroad);
@@ -51,7 +54,8 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
     retireDebt: (() => { const o = retireOffer(c); return o ? `${formatDollars(o.amount)} of the ${(o.rate * 100).toFixed(1)}% bonds, saving ${formatDollars(o.amount * o.rate)} a year.` : ''; })(),
     repudiate: c.bonds >= 10_000 ? `${formatDollars(c.bonds / 2)} struck off, ${formatDollars(c.bondInterest / 2)} a year saved.` : '',
     dividend: specialDividend(c) >= 5_000 ? `${formatDollars(specialDividend(c))} in all, ${formatDollars(specialDividend(c) * mine)} of it to you.` : '',
-    split: c.price >= SPLIT_PRICE ? `${(c.shares * 2).toLocaleString('en-US')} shares at about ${cur()}${(c.price / 2).toFixed(2)}${(game.holdings[railroad] ?? 0) > 0 ? `, ${((game.holdings[railroad] ?? 0) * 2).toLocaleString('en-US')} of them yours` : ''}.` : `The shares sell at ${cur()}${c.price.toFixed(2)} now.`,
+    split: c.price >= SPLIT_FLOOR * splitK ? `${Math.round(c.shares * splitK).toLocaleString('en-US')} shares at about ${cur()}${(c.price / splitK).toFixed(2)}${(game.holdings[railroad] ?? 0) > 0 ? `, ${Math.round((game.holdings[railroad] ?? 0) * splitK).toLocaleString('en-US')} of them yours` : ''}.` : `The shares sell at ${cur()}${c.price.toFixed(2)} now.`,
+    reverseSplit: `${Math.round(c.shares * reverseK).toLocaleString('en-US')} shares at about ${cur()}${(c.price / reverseK).toFixed(2)}${(game.holdings[railroad] ?? 0) > 0 ? `, ${Math.floor((game.holdings[railroad] ?? 0) * reverseK + 1e-9).toLocaleString('en-US')} of them yours` : ''}.`,
     merge: '',
   };
   return (
@@ -91,16 +95,25 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
           )}
           <ul className={`plain motions${isVoted ? '' : ' grayed'}`} aria-disabled={!isVoted}>
             {(Object.keys(MOTIONS) as Motion[]).map((m) => {
-              const why = m === 'merge' && !wholeMix(mix) ? 'Make the payment come to 100% of the price.' : motionProblem(game, railroad, m, m === 'merge' ? target : undefined, m === 'merge' ? mix : undefined);
+              const ratio = m === 'split' ? splitK : m === 'reverseSplit' ? reverseK : undefined;
+              const why = m === 'merge' && !wholeMix(mix) ? 'Make the payment come to 100% of the price.' : motionProblem(game, railroad, m, m === 'merge' ? target : undefined, m === 'merge' ? mix : undefined, ratio);
               const put = motionDone(game, railroad, m);
               const terms = m === 'merge' && target ? mergerTerms(game, railroad, target, mix) : null;
               return (
                 <li key={m}>
                   <div className="project-head">
                     <strong>{MOTIONS[m].label}</strong>
-                    <button className="secondary" disabled={!!why} data-tip={why ?? chanceWord(motionChance(game, railroad, m))} onClick={() => act({ type: 'boardMotion', railroad, motion: m, ...(m === 'merge' ? { target, mix, ...(newName.trim() && c.controller === PLAYER ? { name: newName } : {}) } : {}) })}>{put ? 'Voted on' : 'Move it'}</button>
+                    <button className="secondary" disabled={!!why} data-tip={why ?? chanceWord(motionChance(game, railroad, m))} onClick={() => act({ type: 'boardMotion', railroad, motion: m, ...(m === 'merge' ? { target, mix, ...(newName.trim() && c.controller === PLAYER ? { name: newName } : {}) } : {}), ...(ratio !== undefined ? { ratio } : {}) })}>{put ? 'Voted on' : 'Move it'}</button>
                   </div>
                   <p className="quiet small">{MOTIONS[m].blurb} {!put && detail[m]}</p>
+                  {(m === 'split' || m === 'reverseSplit') && !put && (
+                    <label className="desk-row">
+                      <span>Ratio</span>
+                      <select value={ratio} onChange={(e) => (m === 'split' ? setSplitK : setReverseK)(Number(e.target.value))}>
+                        {(m === 'split' ? SPLIT_RATIOS : REVERSE_RATIOS).map((k) => <option key={k} value={k}>{splitWords(k)}</option>)}
+                      </select>
+                    </label>
+                  )}
                   {m === 'merge' && !put && (targets.length ? (
                     <details className="merge-fold">
                       <summary>{target ? `Offer for the ${network.railroads.get(target)?.short ?? target}: choose the road and the terms` : 'Choose the road and the terms'}</summary>

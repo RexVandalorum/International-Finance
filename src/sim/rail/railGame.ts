@@ -801,7 +801,7 @@ export type RailAction =
   | { type: 'buyOutBackers' }
   | { type: 'repayLoan'; amount: number }
   | { type: 'boardSlate'; railroad: string }
-  | { type: 'boardMotion'; railroad: string; motion: Motion; target?: string; name?: string; mix?: MergerMix }
+  | { type: 'boardMotion'; railroad: string; motion: Motion; target?: string; name?: string; mix?: MergerMix; ratio?: number }
   | { type: 'story'; story: Story; target?: string }
   | { type: 'hireAgent'; kind: AgentKind; id: string | null }
   | { type: 'startScheme'; kind: SchemeKind; market: SchemeMarket; asset: string; stake?: number }
@@ -2676,9 +2676,9 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       return next;
     }
     case 'boardMotion': {
-      if (motionProblem(state, action.railroad, action.motion, action.target, action.mix)) return state;
+      if (motionProblem(state, action.railroad, action.motion, action.target, action.mix, action.ratio)) return state;
       const next = structuredClone(state);
-      putMotion(next, action.railroad, action.motion, action.target, next.news, action.name, action.mix);
+      putMotion(next, action.railroad, action.motion, action.target, next.news, action.name, action.mix, action.ratio);
       return next;
     }
     case 'shortRail': {

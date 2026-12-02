@@ -38,13 +38,13 @@ export function stockDividend(state: RailGameState, id: string, ratio: number): 
   rescaleHolding(state, id, ratio);
 }
 
-/** A split ratio in words, in the smallest whole numbers: 1.6 is "eight for five", 2 is "two for one". */
+/** A split ratio in words, in the smallest whole numbers: 1.6 is "eight for five", 2 is "two for one", 0.2 is "one for five". */
 export function splitWords(ratio: number): string {
   const words = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
   const say = (n: number) => words[n - 1] ?? String(n);
   for (let d = 1; d <= 10; d++) {
     const n = Math.round(ratio * d);
-    if (Math.abs(n / d - ratio) < 1e-9) return `${say(n)} for ${say(d)}`;
+    if (n >= 1 && Math.abs(n / d - ratio) < 1e-9) return `${say(n)} for ${say(d)}`;
   }
   return `${ratio.toFixed(2)} for one`;
 }
