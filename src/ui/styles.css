@@ -2030,3 +2030,16 @@ table.sheet.divisions .div-name { white-space: normal; min-width: 6.5em; }
 .history-dates { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .history-dates li { display: grid; grid-template-columns: 3em 1fr; gap: 8px; line-height: 1.4; }
 .history-dates time { font-weight: bold; font-variant-numeric: tabular-nums; }
+
+/* Map styles, chosen under Options. The watercolor keeps the period inks; the
+   painted relief blues its rivers and haloes its names to read over colour. */
+.rail-map[data-map-style="watercolor"] { --shore: #4a6f86; --hill: rgba(110, 84, 52, 0.28); }
+.rail-map[data-map-style="relief"] { --shore: #2f6fa8; }
+.rail-map[data-map-style="relief"] .river-label { fill: #1f4f80; paint-order: stroke; stroke: rgb(236 240 226 / 0.75); stroke-width: 2px; stroke-linejoin: round; }
+.rail-map[data-map-style="relief"] .water-label { fill: #e4eef4; }
+.rail-map[data-map-style="relief"] .state-label,
+.rail-map[data-map-style="relief"] .terrain-label { fill: #2a2418; paint-order: stroke; stroke: rgb(240 234 214 / 0.7); stroke-width: 2.5px; stroke-linejoin: round; }
+.rail-map[data-map-style="relief"] .state-lines path { opacity: 0.7; stroke: #2a2418; }
+.rail-map[data-map-style="watercolor"] .state-lines path { opacity: 0.6; }
+.map-proof { display: block; width: 100%; height: auto; border-radius: 3px; box-shadow: 0 0 0 1px var(--rule); }
+.map-style-options { margin-top: 14px; }

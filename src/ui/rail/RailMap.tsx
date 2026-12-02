@@ -7,6 +7,10 @@ import { eraOf, onEra } from '../../sim/rail/era';
 import { enterScenario, RAIL_SCENARIOS } from '../../sim/rail/railGame';
 import { mapShapes, svgLine } from './mapShapes';
 import { paperGrain, paperStains } from './paperTexture';
+import { paintMap, type PaintInput, type PaintStyle } from './mapPaint';
+// Inlined, so the worker travels inside the single-file build too.
+import PaintWorker from './mapPaint.worker.ts?worker&inline';
+import { useMapStyle, type MapStyle } from '../mapStyle';
 import { RIVER_BANKS } from './riverBanks';
 import { avoidWater, type Shore } from './waterways';
 import { BOUNDS, LABELS, LAKES, MINOR_RIVERS, MOUNTAINS, PLACES, PRAIRIE, RIVER_LABELS, RIVERS, SEAS, STATE_LINES, STATE_NAMES, TERRAIN_LABELS, VILLAGES, WOODS } from './geography';
@@ -80,6 +84,82 @@ let WATER = water();
 let PAPER: { stains: string | null; grain: string | null } | null = null;
 const paper = () => (PAPER ??= { stains: paperStains(), grain: paperGrain() });
 
+// The painted map styles, painted once for each country, style and terrain
+// setting and kept: a few at most, since each is a large picture. The painting
+// is done in a worker where the browser has one, so the map never stalls.
+const PAINTED = new Map<string, string | null>();
+const PENDING = new Map<string, Promise<void>>();
+let worker: Worker | null | undefined;
+let asked = 0;
+const answers = new Map<number, (b: Blob | null) => void>();
+function paintWorker(): Worker | null {
+  if (worker !== undefined) return worker;
+  try {
+    if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return (worker = null);
+    const w = new PaintWorker();
+    w.onmessage = (e: MessageEvent<{ id: number; blob: Blob | null }>) => {
+      answers.get(e.data.id)?.(e.data.blob);
+      answers.delete(e.data.id);
+    };
+    // A worker the page may not start: paint on the page from now on, the waiting ones too.
+    w.onerror = () => {
+      worker = null;
+      answers.forEach((done) => done(null));
+      answers.clear();
+    };
+    worker = w;
+  } catch {
+    worker = null;
+  }
+  return worker;
+}
+function paintLater(key: string, scenario: string, style: PaintStyle, terrain: boolean): Promise<void> {
+  const pending = PENDING.get(key);
+  if (pending) return pending;
+  // The shapes of the country being painted, whichever map drew last.
+  enterScenario(scenario);
+  const input: PaintInput = {
+    width: WIDTH, height: HEIGHT, terrain,
+    water: WATER.water.map((w) => w.d),
+    prairie: OUTLINES.prairie, woods: OUTLINES.woods, mountains: OUTLINES.mountains,
+    stateLines: STATE_LINES.map((l) => path(l, false)),
+    rivers: WATER.rivers.filter((r) => !r.canal).map((r) => r.d),
+    seeds: STATE_NAMES.map((n) => project(...n.at)),
+  };
+  const w = paintWorker();
+  const blob: Promise<Blob | null> = w
+    ? new Promise((done) => { const id = ++asked; answers.set(id, done); w.postMessage({ id, style, input }); })
+    : paintMap(style, input);
+  const job = blob.then(async (b) => b ?? (w ? await paintMap(style, input) : null)).catch(() => null).then((b) => {
+    if (PAINTED.size >= 4) {
+      const [old, url] = PAINTED.entries().next().value!;
+      if (url) URL.revokeObjectURL(url);
+      PAINTED.delete(old);
+    }
+    PAINTED.set(key, b ? URL.createObjectURL(b) : null);
+    PENDING.delete(key);
+  });
+  PENDING.set(key, job);
+  return job;
+}
+
+/**
+ * The painted land and water for a style, or null while it is being painted
+ * (and for the simplified map, which is drawn rather than painted). The plain
+ * map shows meanwhile.
+ */
+function usePainting(style: MapStyle, terrain: boolean, scenario: string): string | null {
+  const key = `${scenario}|${style}|${terrain ? 't' : ''}`;
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    if (style === 'simple' || PAINTED.has(key)) return;
+    let live = true;
+    paintLater(key, scenario, style, terrain).then(() => live && redraw((n) => n + 1));
+    return () => { live = false; };
+  }, [key]);
+  return style === 'simple' ? null : PAINTED.get(key) ?? null;
+}
+
 export type MapMode = 'control' | 'traffic';
 /** Which roads the map draws: all of them, only yours, or only your rivals'. */
 export type MapRoads = 'all' | 'mine' | 'rivals';
@@ -152,6 +232,10 @@ interface DrawnSegment {
 export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false, pick, midMonth = false, roads = 'all', terrainColor = true, resources = true, centerOn, grown }: Props) {
   // The map draws the country of the network it is given, whatever game is in hand.
   enterScenario(network.scenario.id);
+  const [mapStyle] = useMapStyle();
+  const painting = usePainting(mapStyle, terrainColor, network.scenario.id);
+  /** The look in force: the plain map until the painting is ready. */
+  const look: MapStyle = painting ? mapStyle : 'simple';
   const [view, setView] = useState<View>(FULL);
   const svgRef = useRef<SVGSVGElement>(null);
   // Another country on the map: start again from the whole of it.
@@ -284,6 +368,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
     <svg
       ref={svgRef}
       className={`rail-map${fill ? ' fill' : ''}${pick ? ' picking' : ''}`}
+      data-map-style={look}
       viewBox={fill ? `${view.x} ${view.y} ${view.w} ${view.h}` : `0 0 ${WIDTH} ${HEIGHT}`}
       preserveAspectRatio="xMidYMid meet"
       role="group"
@@ -331,13 +416,17 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       </defs>
       <g clipPath="url(#map-clip)">
       <rect width={WIDTH} height={HEIGHT} fill="var(--land)" onClick={() => onSelect(null)} />
+      {painting && <image href={painting} width={WIDTH} height={HEIGHT} preserveAspectRatio="none" pointerEvents="none" />}
       {terrainColor && <g className="terrain colored" pointerEvents="none">
-        <path d={OUTLINES.prairie} fill={terrainColor ? 'var(--prairie-fill)' : 'var(--prairie)'} />
-        {terrainColor && <path d={OUTLINES.prairie} fill="url(#grass-tufts)" />}
-        {terrainColor && <path d={OUTLINES.woods} fill="var(--woods-fill)" />}
-        <path d={OUTLINES.woods} fill="url(#wood-dots)" />
-        {terrainColor && OUTLINES.mountains.map((mt) => <path key={mt.name} d={mt.d} fill="var(--mountain-fill)" />)}
-        {OUTLINES.mountains.map((mt) => <path key={mt.name} d={mt.d} fill="url(#hill-hatch)" />)}
+        {look === 'simple' && <>
+          <path d={OUTLINES.prairie} fill="var(--prairie-fill)" />
+          <path d={OUTLINES.prairie} fill="url(#grass-tufts)" />
+          <path d={OUTLINES.woods} fill="var(--woods-fill)" />
+          <path d={OUTLINES.woods} fill="url(#wood-dots)" />
+          {OUTLINES.mountains.map((mt) => <path key={mt.name} d={mt.d} fill="var(--mountain-fill)" />)}
+        </>}
+        {/* The watercolorist's hills keep their engraved hachures; the relief shows its own slopes. */}
+        {look !== 'relief' && OUTLINES.mountains.map((mt) => <path key={mt.name} d={mt.d} fill="url(#hill-hatch)" />)}
         {MOUNTAINS.filter((mt) => mt.label).map((mt) => {
           const [x, y] = project(...mt.label!);
           const turn = mt.rotate ?? -28;
@@ -353,12 +442,12 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
         <path key={r.name} d={r.d} fill="none" stroke="var(--shore)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" opacity="0.8" />
       ))}
       {WATER.water.map((w) => (
-        <path key={w.name} d={w.d} fill="url(#water-hatch)" fillRule="evenodd" stroke="var(--shore)" strokeWidth="1" strokeLinejoin="round" />
+        <path key={w.name} d={w.d} fill={look === 'simple' ? 'url(#water-hatch)' : 'none'} fillRule="evenodd" stroke="var(--shore)" strokeWidth={look === 'relief' ? 0.6 : 1} strokeLinejoin="round" opacity={look === 'relief' ? 0.6 : 1} />
       ))}
       {WATER.rivers.filter((r) => r.canal).map((r) => (
         <path key={r.name} d={r.d} fill="none" stroke="var(--shore)" strokeWidth="1" strokeDasharray="5 3" strokeLinecap="round" strokeLinejoin="round" opacity="0.8" />
       ))}
-      <PaperTexture />
+      {look !== 'relief' && <PaperTexture />}
       {Object.entries(RIVER_LABELS).map(([name, [lon, lat, rotate]]) => {
         const [x, y] = project(lon, lat);
         return <text key={name} x={x} y={y} className="river-label" textAnchor="middle" transform={`rotate(${rotate} ${x} ${y})`}>{name}</text>;
