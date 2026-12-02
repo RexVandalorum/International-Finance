@@ -1,3 +1,4 @@
+import { disaffection } from './directorLoans';
 import { loyaltyTrait } from './traits';
 import type { CompanyState, RailGameState, RailNews } from './railGame';
 import type { RailScenario } from './types';
@@ -91,6 +92,8 @@ export function countVotes(state: RailGameState, id: string): VoteCount {
   if (c.controller === PLAYER) {
     // You are the management; the old insiders vote against you. A notorious president loses the public.
     loyalty -= loyaltyPenalty(state) - loyaltyTrait(state);
+    // Shareholders who watched you lend to the road on your own terms remember it.
+    loyalty -= disaffection(c);
     if (c.canvassed) loyalty = Math.min(0.95, loyalty + CANVASS_SWING);
     // A baron's agents have been round the shareholders against you.
     if (c.rivalCanvass) loyalty = Math.max(0.1, loyalty - CANVASS_SWING);

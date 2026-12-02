@@ -25,6 +25,7 @@ import { buyIn, buyInProblem, MAX_RESERVE, reservedShares, resaleProblem, resell
 import { flee, fleeProblem, buyItem, charityProblem, giveCharity, itemProblem, marryProblem, propose, MOVE_COST, personalMonth, possessionsValue, sellItem, type ItemId, type Match, type Personal } from './personal';
 import { fortuneScale, roundFortune } from './fortune';
 import { answerOffer, baronMergersMonth, offerProblem, type MergerOffer } from './baronMergers';
+import { directorLoanProblem, directorLoansMonth, directorLoansOwed, directorRepaid, isDirectorLoan, lendToRoad } from './directorLoans';
 import { borrowPrivately, lendersMonth, privateLoanProblem, privateOffers } from './lenders';
 import { applyPlayer, type NewGameOptions, type PlayerProfile } from './player';
 import { bondTrait, buildCostTrait, premiumTrait, runningTrait } from './traits';
@@ -348,6 +349,8 @@ export interface CompanyState {
   challenge: boolean;
   /** You have canvassed the shareholders for the next meeting. */
   canvassed: boolean;
+  /** Loyalty the shareholders hold back from your board over self-dealing; fades month by month. */
+  disaffection?: number;
   /** A baron whose agents have canvassed the shareholders for this year's meeting. */
   rivalCanvass?: string;
   /** The baron has started buying to fend you off. */
@@ -841,6 +844,7 @@ export type RailAction =
   | { type: 'borrowPrivately'; railroad: string; lender: string; amount: number; asked?: number }
   | { type: 'answerMergerOffer'; id: number; accept: boolean }
   | { type: 'issueBonds'; railroad: string; amount: number; bank?: string }
+  | { type: 'lendToRoad'; railroad: string; amount: number; rate: number; commission: number; months: number }
   | { type: 'issueStock'; railroad: string; shares: number }
   | { type: 'buyIn'; railroad: string; shares: number }
   | { type: 'resellTreasury'; railroad: string; shares: number }
@@ -1036,6 +1040,8 @@ function bondsMonth(state: RailGameState, news: RailNews[]): void {
         news.push({ kind: 'finance', text: `${bank!.name} refunds ${cur()}${Math.round(due).toLocaleString('en-US')} of ${short} bonds falling due, in new bonds at ${(offer.rate * 100).toFixed(1)}% to ${issue.year}.` });
       } else {
         retire(issue, due);
+        // A director's loan is paid back to you; its own month says so.
+        if (isDirectorLoan(issue)) continue;
         news.push({ kind: 'finance', text: issue.lender && !bank ? `${cur()}${Math.round(due).toLocaleString('en-US')} the ${short} owes ${issue.bank === 'street' ? 'on the Street' : issue.lender} falls due, and the road pays it out of the treasury.` : `${cur()}${Math.round(due).toLocaleString('en-US')} of ${short} bonds fall due and ${bank?.name ?? 'the bankers'} will not refund them. The road pays the principal out of the treasury.` });
       }
     }
@@ -1080,7 +1086,7 @@ export function shortName(name: string): string {
 export function railNetWorth(state: RailGameState): number {
   let worth = state.cash - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) - backersCapital(state) + possessionsValue(state);
   for (const [id, n] of Object.entries(state.holdings)) worth += n * (state.companies[id]?.price ?? 0);
-  return worth + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + brokerWorth(state) + (state.shell && !state.shell.exposed ? shellPortfolioWorth(state) * ownShare(state.shell) : 0) + industriesWorth(state);
+  return worth + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + directorLoansOwed(state) + brokerWorth(state) + (state.shell && !state.shell.exposed ? shellPortfolioWorth(state) * ownShare(state.shell) : 0) + industriesWorth(state);
 }
 
 /** Price per share a trade would fill at, after its own impact. */
@@ -2288,6 +2294,7 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
     case 'retireBonds': {
       if (!canManage(state, action.railroad) || retireProblem(state.companies[action.railroad]!, action.issue, action.amount)) return state;
       const next = structuredClone(state);
+      next.cash += directorRepaid(next.companies[action.railroad]!, action.issue, action.amount, RETIRE_PREMIUM);
       retireBonds(next.companies[action.railroad]!, action.issue, action.amount);
       next.news.push({ kind: 'finance', text: `The ${worldOf(next).network.railroads.get(action.railroad)!.short} calls in ${cur()}${Math.round(action.amount).toLocaleString('en-US')} of its bonds at ${Math.round(RETIRE_PREMIUM * 100)}% over par.` });
       return next;
@@ -2437,6 +2444,13 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       const next = structuredClone(state);
       const offer = privateOffers(next, action.railroad, asked).find((o) => o.lender === action.lender)!;
       borrowPrivately(next, action.railroad, offer, amount, next.news);
+      return next;
+    }
+    case 'lendToRoad': {
+      const terms = { amount: Math.round(action.amount), rate: action.rate, commission: action.commission, months: action.months };
+      if (directorLoanProblem(state, action.railroad, terms)) return state;
+      const next = structuredClone(state);
+      lendToRoad(next, action.railroad, terms, next.news);
       return next;
     }
     case 'issueBonds': {
@@ -2776,6 +2790,7 @@ function endTurn(state: RailGameState): RailGameState {
   regaugeMonth(next, news);
   bridgesMonth(next, news);
   lendersMonth(next, news);
+  directorLoansMonth(next, news);
   bondsMonth(next, news);
   if (next.month === 6 || next.month === 12) {
     closeHalf(next, news);

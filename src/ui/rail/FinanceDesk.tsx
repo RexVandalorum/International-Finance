@@ -1,4 +1,8 @@
 import { LEGISLATURES } from '../../sim/rail/politics';
+import {
+  bestBankRate, DIRECTOR_COMMISSION_STEP, DIRECTOR_DEFAULT_TERM, DIRECTOR_MAX_COMMISSION, DIRECTOR_MAX_RATE, DIRECTOR_MIN, DIRECTOR_RATE_STEP, DIRECTOR_STEPS, DIRECTOR_TERMS,
+  directorLoanProblem, directorLoansOwed, directorRate, disaffection, FAIR_COMMISSION, FAIR_RATE_MARGIN, selfDealing, selfDealingCost, termWord,
+} from '../../sim/rail/directorLoans';
 import { privateLoanProblem, privateOffers, STREET } from '../../sim/rail/lenders';
 import { cur } from '../../sim/rail/money';
 import { isMania } from '../../sim/rail/era';
@@ -74,6 +78,7 @@ export function BondSale({ game, railroad, act }: { game: RailGameState; railroa
         ))}
       </ul>
       {!anyOffer && <PrivateLenders game={game} railroad={railroad} amount={bondSize} act={act} />}
+      <DirectorLoan game={game} railroad={railroad} act={act} />
       <p className="quiet small">
         {anyOffer
           ? 'Lower rates cost less each year, but watch the commission and the term. When bonds fall due the house refunds them at the going rate if it still likes the road; if not, the principal comes out of the treasury. A sinking fund retires part of the debt every month.'
@@ -472,5 +477,118 @@ function PrivateLenders({ game, railroad, amount, act }: { game: RailGameState; 
         })}
       </ul>
     </>
+  );
+}
+
+/** − and + either side of a percentage you may also type, kept between 0 and the most allowed. */
+function PctStepper({ value, set, step, max, label, warn }: { value: number; set: (v: number) => void; step: number; max: number; label: string; warn?: boolean }) {
+  const clamp = (v: number) => Math.max(0, Math.min(max, Math.round(v * 10000) / 10000));
+  const [text, setText] = useState<string | null>(null);
+  const shown = text ?? `${Math.round(value * 10000) / 100}`;
+  const by = formatPct(step, 2).replace(/0+%$/, '%').replace(/\.%$/, '%');
+  return (
+    <span className={`loan-amount loan-pct${warn ? ' warn' : ''}`}>
+      <button type="button" aria-label={`${label}: down ${by}`} data-tip={`Down ${by}`} disabled={value <= 0} onClick={() => set(clamp(value - step))}>−</button>
+      <input type="text" inputMode="decimal" aria-label={label} value={shown}
+        onChange={(e) => {
+          setText(e.target.value);
+          const n = Number(e.target.value.replace(/[^0-9.]/g, ''));
+          if (Number.isFinite(n)) set(clamp(n / 100));
+        }}
+        onBlur={() => setText(null)}
+        onKeyDown={(e) => {
+          if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+          e.preventDefault();
+          setText(null);
+          set(clamp(value + (e.key === 'ArrowUp' ? step : -step)));
+        }}
+        onFocus={(e) => e.target.select()} />
+      <span className="loan-unit" aria-hidden="true">%</span>
+      <button type="button" aria-label={`${label}: up ${by}`} data-tip={`Up ${by}`} disabled={value >= max} onClick={() => set(clamp(value + step))}>+</button>
+    </span>
+  );
+}
+
+/** Lending the road money out of your own pocket, on terms you set. */
+function DirectorLoan({ game, railroad, act }: { game: RailGameState; railroad: string; act: (a: RailAction) => void }) {
+  const c = game.companies[railroad]!;
+  const [amount, setAmount] = useState(100_000);
+  const [stepAt, setStepAt] = useState(1);
+  const bank = bestBankRate(game, railroad, amount);
+  const [rate, setRate] = useState(() => bank ?? directorRate(c));
+  const [commission, setCommission] = useState(0);
+  const [months, setMonths] = useState(DIRECTOR_DEFAULT_TERM);
+  const step = DIRECTOR_STEPS[stepAt]!;
+  const set = (n: number) => setAmount(Math.max(0, Math.round(n)));
+  const terms = { amount, rate, commission, months };
+  const why = directorLoanProblem(game, railroad, terms);
+  const dealing = selfDealing(game, railroad, terms);
+  const cost = selfDealingCost(game, railroad, terms);
+  const rateHigh = bank !== null && rate > bank + FAIR_RATE_MARGIN + 1e-9;
+  const feeHigh = commission > FAIR_COMMISSION + 1e-9;
+  const owed = directorLoansOwed(game, railroad);
+  const sore = disaffection(c);
+  const by = formatDollars(step);
+  const net = Math.round(amount * (1 - commission));
+  return (
+    <div className="director-loan">
+      <h4 className="label">Lend It Yourself</h4>
+      <p className="quiet small">Put your own money into the road on terms you set. It owes you as it owes its bondholders. {bank !== null
+        ? <>The banks would lend this at {formatPct(bank, 2)}. Charge more than {formatPct(bank + FAIR_RATE_MARGIN, 2)}, or keep back more than {formatPct(FAIR_COMMISSION, 0)}, and the papers and the shareholders will call it self-dealing.</>
+        : <>No bank will lend this, so any rate is fair game. Keep back more than {formatPct(FAIR_COMMISSION, 0)} and the papers and the shareholders will call it self-dealing.</>}</p>
+      <div className="loan-grid">
+        <span className="quiet small">Amount</span>
+        <div className="loan-entry" role="group" aria-label="Sum to lend">
+          <span className="loan-amount">
+            <button type="button" aria-label={`Take away ${by}`} data-tip={`Take away ${by}`} disabled={amount <= DIRECTOR_MIN} onClick={() => set(Math.max(DIRECTOR_MIN, amount - step))}>−</button>
+            <input type="text" inputMode="numeric" aria-label="Sum to lend" data-tip={`Type any sum, or the up and down keys to step by ${by}`}
+              value={`${cur()}${amount.toLocaleString('en-US')}`}
+              onChange={(e) => set(Number(e.target.value.replace(/[^0-9]/g, '')) || 0)}
+              onKeyDown={(e) => {
+                if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+                e.preventDefault();
+                set(e.key === 'ArrowUp' ? amount + step : Math.max(DIRECTOR_MIN, amount - step));
+              }}
+              onFocus={(e) => e.target.select()} />
+            <button type="button" aria-label={`Add ${by}`} data-tip={`Add ${by}`} onClick={() => set(amount + step)}>+</button>
+          </span>
+          <span className="loan-step" role="group" aria-label="Step">
+            <span className="quiet small">Step</span>
+            <output aria-live="polite">{by}</output>
+            <span className="loan-step-arrows">
+              <button type="button" aria-label="Larger step" data-tip="Step by a larger sum" disabled={stepAt === DIRECTOR_STEPS.length - 1} onClick={() => setStepAt(stepAt + 1)}>▲</button>
+              <button type="button" aria-label="Smaller step" data-tip="Step by a smaller sum" disabled={stepAt === 0} onClick={() => setStepAt(stepAt - 1)}>▼</button>
+            </span>
+          </span>
+        </div>
+        <span className="quiet small">Rate</span>
+        <div className="loan-entry">
+          <PctStepper label="Rate a year" value={rate} set={setRate} step={DIRECTOR_RATE_STEP} max={DIRECTOR_MAX_RATE} warn={rateHigh} />
+          <span className="quiet small">a year, 0 to {formatPct(DIRECTOR_MAX_RATE, 0)}</span>
+          {bank !== null && <button type="button" className="link small" onClick={() => setRate(bank)}>Match the banks</button>}
+        </div>
+        <span className="quiet small">Commission</span>
+        <div className="loan-entry">
+          <PctStepper label="Commission" value={commission} set={setCommission} step={DIRECTOR_COMMISSION_STEP} max={DIRECTOR_MAX_COMMISSION} warn={feeHigh} />
+          <span className="quiet small">kept back, 0 to {formatPct(DIRECTOR_MAX_COMMISSION, 0)}</span>
+        </div>
+        <label className="quiet small" htmlFor={`loan-term-${railroad}`}>Term</label>
+        <div className="loan-entry">
+          <select id={`loan-term-${railroad}`} value={months} onChange={(e) => setMonths(Number(e.target.value))}>
+            {DIRECTOR_TERMS.map((m) => <option key={m} value={m}>{termWord(m)}</option>)}
+          </select>
+          <button type="button" className="secondary" disabled={!!why} data-tip={why ?? `Lend the road ${formatDollars(amount)} at ${formatPct(rate, 2)} for ${termWord(months)}`}
+            onClick={() => !why && act({ type: 'lendToRoad', railroad, ...terms })}>Lend</button>
+        </div>
+      </div>
+      <div className="small bank-terms">
+        {why ?? `You put up ${formatDollars(net)}${commission > 0 ? `, keeping ${formatDollars(amount - net)} back as commission` : ''}. The road owes ${formatDollars(amount)} and pays you ${formatDollars(amount * rate)} a year until it falls due in ${termWord(months)}. You have ${formatDollars(game.cash)} in hand.`}
+        {owed > 0 ? ` It owes you ${formatDollars(owed)} already.` : ''}
+      </div>
+      {dealing.reasons.length > 0 && (
+        <p className="small down">Self-dealing: {dealing.reasons.join(' and ')}. It would cost you {cost.notoriety} notoriety and {Math.round(cost.loyalty * 100)} points of the shareholders’ loyalty at the next meeting.</p>
+      )}
+      {sore > 0 && <p className="small quiet">The shareholders still hold {Math.round(sore * 100)} points of loyalty back over your past loans. It fades month by month.</p>}
+    </div>
   );
 }
