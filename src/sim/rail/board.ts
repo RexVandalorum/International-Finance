@@ -1,3 +1,4 @@
+import { directorRepaid } from './directorLoans';
 import { retireBonds, bondLedger, RETIRE_PREMIUM } from './banks';
 import { blockHeld, canvassCost, CANVASS_SWING, controllerName, countVotes, poorResults, PLAYER, BOARD } from './control';
 import { barred } from './darkArts';
@@ -525,6 +526,7 @@ export function putMotion(state: RailGameState, id: string, motion: Motion, targ
   }
   if (motion === 'retireDebt') {
     const offer = retireOffer(c)!;
+    state.cash += directorRepaid(c, offer.index, offer.amount, RETIRE_PREMIUM);
     retireBonds(c, offer.index, offer.amount);
     news.push({ kind: 'finance', railroad: id, text: `The board of ${the} ${rr.short} votes to call in ${money(offer.amount)} of its ${(offer.rate * 100).toFixed(1)}% bonds, saving ${money(offer.amount * offer.rate)} a year in interest.` });
   } else if (motion === 'dividend') {

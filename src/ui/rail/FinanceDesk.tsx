@@ -1,4 +1,5 @@
 import { LEGISLATURES } from '../../sim/rail/politics';
+import { DIRECTOR_MIN, DIRECTOR_STEPS, DIRECTOR_TERM, directorLoanProblem, directorLoansOwed, directorRate } from '../../sim/rail/directorLoans';
 import { privateLoanProblem, privateOffers, STREET } from '../../sim/rail/lenders';
 import { cur } from '../../sim/rail/money';
 import { isMania } from '../../sim/rail/era';
@@ -74,6 +75,7 @@ export function BondSale({ game, railroad, act }: { game: RailGameState; railroa
         ))}
       </ul>
       {!anyOffer && <PrivateLenders game={game} railroad={railroad} amount={bondSize} act={act} />}
+      <DirectorLoan game={game} railroad={railroad} act={act} />
       <p className="quiet small">
         {anyOffer
           ? 'Lower rates cost less each year, but watch the commission and the term. When bonds fall due the house refunds them at the going rate if it still likes the road; if not, the principal comes out of the treasury. A sinking fund retires part of the debt every month.'
@@ -472,5 +474,53 @@ function PrivateLenders({ game, railroad, amount, act }: { game: RailGameState; 
         })}
       </ul>
     </>
+  );
+}
+
+/** Lending the road money out of your own pocket: type a sum, or step it up and down. */
+function DirectorLoan({ game, railroad, act }: { game: RailGameState; railroad: string; act: (a: RailAction) => void }) {
+  const c = game.companies[railroad]!;
+  const [amount, setAmount] = useState(100_000);
+  const [stepAt, setStepAt] = useState(1);
+  const step = DIRECTOR_STEPS[stepAt]!;
+  const set = (n: number) => setAmount(Math.max(0, Math.round(n)));
+  const rate = directorRate(c);
+  const why = directorLoanProblem(game, railroad, amount);
+  const owed = directorLoansOwed(game, railroad);
+  const by = formatDollars(step);
+  return (
+    <div className="director-loan">
+      <h4 className="label">Lend It Yourself</h4>
+      <p className="quiet small">Put your own money into the road, with no banker’s commission. It owes you as it owes its bondholders, at {formatPct(rate, 2)} a year, the rate its bonds cost it, and repays you in {DIRECTOR_TERM} years. If a receiver takes the line, your note waits with the rest.</p>
+      <div className="loan-entry" role="group" aria-label="Sum to lend">
+        <span className="loan-step" role="group" aria-label="Step">
+          <span className="quiet small">Step</span>
+          <output aria-live="polite">{by}</output>
+          <span className="loan-step-arrows">
+            <button type="button" aria-label="Larger step" data-tip="Step by a larger sum" disabled={stepAt === DIRECTOR_STEPS.length - 1} onClick={() => setStepAt(stepAt + 1)}>▲</button>
+            <button type="button" aria-label="Smaller step" data-tip="Step by a smaller sum" disabled={stepAt === 0} onClick={() => setStepAt(stepAt - 1)}>▼</button>
+          </span>
+        </span>
+        <span className="loan-amount">
+          <button type="button" aria-label={`Take away ${by}`} data-tip={`Take away ${by}`} disabled={amount <= DIRECTOR_MIN} onClick={() => set(Math.max(DIRECTOR_MIN, amount - step))}>−</button>
+          <input type="text" inputMode="numeric" aria-label="Sum to lend" data-tip={`Type any sum, or the up and down keys to step by ${by}`}
+            value={`${cur()}${amount.toLocaleString('en-US')}`}
+            onChange={(e) => set(Number(e.target.value.replace(/[^0-9]/g, '')) || 0)}
+            onKeyDown={(e) => {
+              if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+              e.preventDefault();
+              set(e.key === 'ArrowUp' ? amount + step : Math.max(DIRECTOR_MIN, amount - step));
+            }}
+            onFocus={(e) => e.target.select()} />
+          <button type="button" aria-label={`Add ${by}`} data-tip={`Add ${by}`} onClick={() => set(amount + step)}>+</button>
+        </span>
+        <button type="button" className="secondary" disabled={!!why} data-tip={why ?? `Lend the road ${formatDollars(amount)} at ${formatPct(rate, 2)}`}
+          onClick={() => !why && act({ type: 'lendToRoad', railroad, amount })}>Lend</button>
+      </div>
+      <div className="small bank-terms">
+        {why ?? `The road takes in ${formatDollars(amount)} and pays you ${formatDollars(amount * rate)} a year. You have ${formatDollars(game.cash)} in hand.`}
+        {owed > 0 ? ` It owes you ${formatDollars(owed)} already.` : ''}
+      </div>
+    </div>
   );
 }
