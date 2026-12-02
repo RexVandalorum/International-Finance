@@ -525,6 +525,21 @@ export function averageCost(state: Pick<RailGameState, 'shareBasis'>, id: string
   return b && b.shares > 0 ? b.cost / b.shares : undefined;
 }
 
+/**
+ * Mend a game saved before founders' shares were costed: shares you hold in a road you chartered
+ * that the ledger has no price for count as subscribed at par. Mutates the state and returns it.
+ */
+export function healFoundersBasis(state: RailGameState): RailGameState {
+  for (const f of state.founded ?? []) {
+    const held = state.holdings?.[f.id] ?? 0;
+    if (held <= 0 || !state.companies[f.id]?.founded || f.control !== 'Founded by you') continue;
+    const basis = (state.shareBasis ??= {});
+    const b = basis[f.id] ?? { shares: 0, cost: 0 };
+    if (b.shares < held) basis[f.id] = { shares: held, cost: b.cost + (held - b.shares) * PAR };
+  }
+  return state;
+}
+
 export interface RailNews {
   kind: 'season' | 'dividend' | 'market' | 'report' | 'control' | 'building' | 'finance' | 'rivals' | 'pool' | 'event' | 'scandal' | 'politics' | 'advice' | 'personal';
   text: string;
@@ -2554,6 +2569,8 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       const raised = subscriptionProceeds(state, offered);
       next.cash -= capital;
       next.holdings[id] = mine;
+      // Your own subscription is a purchase at par, so the Holdings show the gain on it.
+      const paid = { side: 'buy' as const, id, qty: mine, amount: capital };
       next.companies[id] = {
         shares, price: PAR, priceHistory: [PAR], dividend: 0, results: [], accounts: [],
         rateIndex: Math.pow(YEARLY_RATE_DRIFT, state.year - base.startYear), topFlows: [],
@@ -2562,6 +2579,7 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
         tech: newTech(state.year),
       };
       next.founded.at(-1)!.stock = shares * PAR;
+      if (mine > 0) recordDeal(next, paid);
       const reserved = reservedShares(shares, reserve);
       if (reserved > 0) next.companies[id]!.treasuryStock = reserved;
       if (action.home && LEGISLATURES[action.home] && action.home !== CONGRESS) (next.charters ??= {})[id] = [action.home];

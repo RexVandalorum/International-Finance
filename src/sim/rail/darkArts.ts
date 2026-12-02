@@ -5,7 +5,7 @@ import type { Rng } from '../rng';
 import { BOARD, controllerName, PLAYER } from './control';
 import { baronActive, competitors, relativeRate } from './rivals';
 import { counselFactor } from './executives';
-import { canManage, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
+import { canManage, recordDeal, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import { offence, statesOf, yourStates } from './legal';
 import { cur } from './money';
 
@@ -155,6 +155,7 @@ export function applyDarkArt(next: RailGameState, a: DarkArt, rng: Rng): boolean
       c.price = Math.max(2, Math.round(((c.price * c.shares) / (c.shares + n)) * 8) / 8);
       c.shares += n;
       next.holdings[a.railroad] = (next.holdings[a.railroad] ?? 0) + n;
+      recordDeal(next, { side: 'buy', id: a.railroad, qty: n, amount: n * WATER_PRICE });
       raise('waterStock');
       if (rng.chance(legalChance(next, 0.5))) offence(next, rng, next.news, { states: statesOf(next, a.railroad), severity: 0.15, cause: 'watered stock', suit: { railroad: a.railroad, damages: c0Value(next, a.railroad) * 0.05 } });
       next.news.push({ kind: 'scandal', text: `You vote yourself ${n.toLocaleString('en-US')} new ${name(next, a.railroad)} shares at ${cur()}${WATER_PRICE} each, "for construction". The other holders are diluted and Wall Street calls it watered stock.` });
