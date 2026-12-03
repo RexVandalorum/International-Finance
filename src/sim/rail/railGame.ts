@@ -10,6 +10,7 @@ import { lend, lendingMonth, lendProblem, loansOutWorth, requestsMonth, type Loa
 import { coverRailShort, railCoverProblem, railShortDividend, railShortMonth, railShortProblem, railShortsWorth, sellRailShort, type RailShort } from './railShort';
 import { capitaliseAtStart, scripHalf } from './scrip';
 import { pressBoost, pressMonth, runStory, storyProblem, type Press, type Story } from './press';
+import { endRebate, makeRebate, rebateDeals, rebateProblem, rebatesMonth, recordRebates, type RebateOffer, type RebatesState } from './rebates';
 import { coverProblem, coverShortfall, meetHousehold, type Shortfall, checkRuin } from './shortfall';
 import { socialMonth } from './social';
 import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATES, eraScale, type Sandbox } from './sandbox';
@@ -21,6 +22,7 @@ import { difficultyOf, type Difficulty } from './difficulty';
 import { milestoneNews } from './ending';
 import { spinOff, spinOffProblem } from './spinoff';
 import { coverProblem as shortCoverProblem, coverShort, sellShort, shortProblem, streetMonth } from './street';
+import { extrasShock, foundedPrice, prospectsMonth, PROSPECT_NOISE, runRateEarnings, stallShock, THIN_FLOAT, unopened } from './prospects';
 import { buyIn, buyInProblem, MAX_RESERVE, reservedShares, resaleProblem, resell } from './treasuryStock';
 import { flee, fleeProblem, buyItem, charityProblem, giveCharity, itemProblem, marryProblem, propose, MOVE_COST, personalMonth, possessionsValue, sellItem, type ItemId, type Match, type Personal } from './personal';
 import { fortuneScale, roundFortune } from './fortune';
@@ -376,6 +378,16 @@ export interface CompanyState {
   paperShares?: { since: number; base: number; issued: number };
   /** A company you founded during the game. */
   founded?: boolean;
+  /** Months since a founded road's first line opened; missing while it has none. */
+  openMonths?: number;
+  /** Interest and charges of building carried to the cost of a founded road before its line opens. */
+  carried?: number;
+  /** The Street's doubts about an unopened road after a shock, 0 to MAX_DOUBT; fades month by month. */
+  doubt?: number;
+  /** The road's stock has taken this panic's fall already. */
+  panicked?: boolean;
+  /** Rival projects over the same ground the Street has already marked the stock down for. */
+  rivals?: string[];
   /** Months its rates have been well below the standard tariff. */
   warMonths?: number;
   /** Months a baron who started a rate war will hold the cut. */
@@ -485,6 +497,7 @@ export function recordDeal(state: RailGameState, d: Omit<Deal, 'year' | 'month'>
   if (d.exchange || d.short || !state.companies[d.id] || d.qty <= 0) return;
   const basis = (state.shareBasis ??= {});
   const b = basis[d.id] ?? { shares: 0, cost: 0 };
+  if (d.side === 'sell') keepIncomeOnSale(state, d.id, d.qty, b.shares);
   if (d.side === 'buy') basis[d.id] = { shares: b.shares + d.qty, cost: b.cost + d.amount };
   else if (b.shares > 0) {
     const left = b.shares - d.qty;
@@ -526,6 +539,38 @@ export function moveBasis(state: RailGameState, from: string, to: string, share:
   const t = state.shareBasis![to];
   state.shareBasis![to] = { shares: (t?.shares ?? 0) + received, cost: (t?.cost ?? 0) + moved };
   b.cost -= moved;
+  const income = state.shareIncome?.[from];
+  if (income) {
+    const carried = income * Math.min(1, Math.max(0, share));
+    state.shareIncome![to] = (state.shareIncome![to] ?? 0) + carried;
+    state.shareIncome![from] = income - carried;
+  }
+}
+
+/** Dividends paid to you on a road's shares: added to what the holding has earned. Mutates the state. */
+export function creditDividend(state: RailGameState, id: string, amount: number): void {
+  if (!(amount > 0)) return;
+  const income = (state.shareIncome ??= {});
+  income[id] = (income[id] ?? 0) + amount;
+}
+
+/**
+ * Selling shares takes their part of the holding's earnings with them, as it
+ * does their part of the cost; selling the last of them clears it. `basisShares`
+ * is the ledger's count before the sale, when it has one. Mutates the state.
+ */
+function keepIncomeOnSale(state: RailGameState, id: string, qty: number, basisShares: number): void {
+  const income = state.shareIncome?.[id];
+  if (income === undefined) return;
+  const had = basisShares > 0 ? basisShares : state.holdings[id] ?? 0;
+  const left = had - qty;
+  if (left <= 0) delete state.shareIncome![id];
+  else state.shareIncome![id] = (income * left) / had;
+}
+
+/** The dividends the shares you hold in a road have paid you since you bought them. */
+export function dividendIncome(state: Pick<RailGameState, 'shareIncome'>, id: string): number {
+  return state.shareIncome?.[id] ?? 0;
 }
 
 /** The average price you paid a share of a road, or undefined if it is not known. */
@@ -705,10 +750,14 @@ export interface RailGameState {
   renamed?: Record<string, { name: string; short: string }>;
   /** What your newspaper man has running. */
   press?: Press;
+  /** Secret rebates your roads pay to big shippers. */
+  rebates?: RebatesState;
   /** The newspaper man and the detective in your pay. */
   agents?: Agents;
   /** What you paid for the railroad shares you hold, by road. */
   shareBasis?: Record<string, ShareBasis>;
+  /** Dividends the shares you hold have paid you since you bought them, by road. Begun with the Income column: older games start at nothing. */
+  shareIncome?: Record<string, number>;
   /** Railroad shares you have sold short, by road. */
   railShorts?: Record<string, RailShort>;
   /** Money you have lent as a financier: to rival roads, governments and companies. */
@@ -829,6 +878,8 @@ export type RailAction =
   | { type: 'boardSlate'; railroad: string }
   | { type: 'boardMotion'; railroad: string; motion: Motion; target?: string; name?: string; mix?: MergerMix; ratio?: number }
   | { type: 'story'; story: Story; target?: string }
+  | ({ type: 'rebate' } & RebateOffer)
+  | { type: 'endRebate'; id: number }
   | { type: 'hireAgent'; kind: AgentKind; id: string | null }
   | { type: 'startScheme'; kind: SchemeKind; market: SchemeMarket; asset: string; stake?: number }
   | { type: 'endScheme'; id: number }
@@ -990,14 +1041,15 @@ export function debtRisk(company: CompanyState): number {
 }
 
 export function fairPrice(company: CompanyState, market: number): number {
-  const eps = earningsPerShare(company);
+  // A road of your own founding is priced on what it has earned since its line opened, not on the months it was building.
+  const eps = company.founded ? runRateEarnings(company) : earningsPerShare(company);
   // A share that pays nothing is worth less to the men who buy for income, whatever it earns.
   const passed = company.dividend <= 0 && company.accounts.length > 0 && !company.founded ? NO_DIVIDEND_DISCOUNT : 1;
   // The speculators' premium is on the original share: a split divides it like everything else.
   const premium = SPECULATIVE_PREMIUM / (company.split ?? 1);
   const fair = Math.max(3, (Math.max(eps, 0) / (EARNINGS_YIELD * debtRisk(company)) + premium) * market * passed * (1 + (company.splitBuzz ?? 0)));
-  // A new company with little traffic yet trades on what it owns.
-  return company.founded ? Math.max(fair, bookValue(company) * 0.8 * market) : fair;
+  // A new company trades on hope until its line opens, then comes to rest on what it earns, or on what it owns.
+  return company.founded ? foundedPrice(company, market, fair) : fair;
 }
 
 /** The par value of one share today: $100, halved by each two-for-one split. */
@@ -1160,7 +1212,8 @@ export function railNetWorth(state: RailGameState): number {
 
 /** Price per share a trade would fill at, after its own impact. */
 export function fillPrice(company: CompanyState, shares: number, side: 'buy' | 'sell'): number {
-  const float = company.shares * FLOAT_SHARE;
+  // A road with no trains running yet is thinly held and seldom traded.
+  const float = company.shares * FLOAT_SHARE * (unopened(company) ? THIN_FLOAT : 1);
   const impact = Math.exp((MARKET_IMPACT * shares) / float) - 1;
   // Average over the trade: half the full move.
   return company.price * (side === 'buy' ? 1 + impact / 2 : Math.max(0.05, 1 - impact / 2));
@@ -1281,7 +1334,9 @@ function operate(state: RailGameState, rng: Rng): void {
     upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, upkeepFactor(c) * safetyUpkeep(c)])),
     interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (c.bondInterest + floatingDebt(c) * FLOATING_RATE) / 12])),
     shipments: state.industries?.length ? industryShipments(state, world) : undefined,
+    rebates: state.rebates?.deals.length ? rebateDeals(state) : undefined,
   });
+  recordRebates(state, traffic.rebates);
   const level = difficultyOf(state).revenue;
   for (const [id, result] of Object.entries(traffic.results)) {
     const c = state.companies[id]!;
@@ -1356,7 +1411,10 @@ function closeHalf(state: RailGameState, news: RailNews[]): void {
     const before = c.dividend;
     c.dividend = dividend * 2;
     const held = state.holdings[rr.id] ?? 0;
-    if (held > 0 && dividend > 0) state.cash += held * dividend;
+    if (held > 0 && dividend > 0) {
+      state.cash += held * dividend;
+      creditDividend(state, rr.id, held * dividend);
+    }
     railShortDividend(state, rr.id, dividend);
     shellDividend(state, rr.id, dividend);
     // The barons live on their dividends too.
@@ -1399,7 +1457,7 @@ function movePrices(state: RailGameState, rng: Rng): void {
     if (c.splitBuzz) c.splitBuzz = c.splitBuzz < 0.005 ? undefined : c.splitBuzz * SPLIT_BUZZ_FADE;
     if (c.splitBuzz === undefined) delete c.splitBuzz;
     const fair = fairPrice(c, state.market);
-    const shake = c.price * noise * (state.sandbox?.volatility ?? 1) * rng.gaussian();
+    const shake = c.price * noise * (unopened(c) ? PROSPECT_NOISE : 1) * (state.sandbox?.volatility ?? 1) * rng.gaussian();
     const next = closelyHeld(state, id) ? fair : c.price + pull * (fair - c.price) + shake;
     c.price = Math.max(2, Math.round(next * 8) / 8);
     c.priceHistory.push(c.price);
@@ -1598,6 +1656,7 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
       p.cost += extra;
       p.padded = (p.padded ?? 0) + extra;
       news.push({ kind: 'building', text: `${contractor.name} send in a bill for extras on the ${rr.short} line to ${name(p.to)}: rock cuts, culverts and fill the survey never mentioned. It adds ${cur()}${extra.toLocaleString('en-US')}.` });
+      extrasShock(c, extra, rr.short, news, p.railroad);
     }
     const spend = Math.min(p.cost - p.spent, p.months ? Math.ceil(p.cost / p.months) : Math.round((p.cost * buildPace(spec)) / p.miles));
     // Contractors give a company credit, but not without end. Paid in paper, they ask no credit.
@@ -1605,6 +1664,7 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
     const cashPart = split.cash;
     if (cashPart > 0 && cashPart - c.treasury > receivershipLimit(c) * CONTRACTOR_CREDIT) {
       const paper = [split.refused.bonds && 'bonds', split.refused.stock && 'stock'].filter(Boolean).join(' or ');
+      if (!p.stalled) stallShock(c, rr.short, news, p.railroad);
       if (!p.stalled) news.push({ kind: 'building', text: `Work stops on the ${rr.short} line from ${name(p.from)} to ${name(p.to)}. ${paper ? `The contractors will take no more of the road's ${paper}, and want` : 'The contractors want'} paying before they lay another mile.` });
       p.stalled = true;
       keep.push(p);
@@ -2825,6 +2885,17 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       next.rngState = rng.state;
       return next;
     }
+    case 'rebate': {
+      const { type: _t, ...offer } = action;
+      if (rebateProblem(state, offer)) return state;
+      const next = structuredClone(state);
+      makeRebate(next, offer, next.news);
+      return next;
+    }
+    case 'endRebate': {
+      const next = structuredClone(state);
+      return endRebate(next, action.id) ? next : state;
+    }
     case 'coverShortfall': {
       if (coverProblem(state, action)) return state;
       const next = structuredClone(state);
@@ -2924,6 +2995,7 @@ function endTurn(state: RailGameState): RailGameState {
   raceMonth(next, news);
   rivalTricks(next, rng, news);
   defendLines(next, scenario0, news, baronBuys);
+  prospectsMonth(next, news);
   movePrices(next, rng);
   autoSplits(next, news);
   exchangeMonth(next, news);
@@ -2950,6 +3022,7 @@ function endTurn(state: RailGameState): RailGameState {
   seatDirectors(next, scenario0, news);
   rivalMeetings(next, worldOf(next).scenario, news);
   reckoning(next, rng, news);
+  rebatesMonth(next, rng, news);
   legalMonth(next, rng, news);
   shellMonth(next, rng, news);
   industryMonth(next, worldOf(next), rng, news);

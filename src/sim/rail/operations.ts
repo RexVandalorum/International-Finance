@@ -1,6 +1,6 @@
 import { citiesServed, type Network } from './network';
 import { isMania } from './era';
-import { BASE_COST, BASE_RATE, FREIGHTS, SEASON, shareRoutes, WATER_SHARE, waterOpen, type Flow, type Rates, type RouteOption } from './traffic';
+import { BASE_COST, BASE_RATE, FREIGHTS, routeCost, SEASON, shareRoutes, WATER_SHARE, waterOpen, type Flow, type Rates, type RouteOption } from './traffic';
 import { TOWNS_LOCAL } from './building';
 import { HAMLET_UPKEEP, hamletsLocal, townsLocal } from './towns';
 import { RANGE_COST } from './technology';
@@ -81,8 +81,51 @@ export interface Shipment {
   options: RouteOption[];
 }
 
+/** A secret rate agreement between a road and a big shipper: see rebates.ts. */
+export interface RebateDeal {
+  railroad: string;
+  /** The shipper's town and the freight he sends from it. */
+  city: string;
+  freight: Freight;
+  /** Share of the shipper's charges on this road paid back to him. */
+  cut: number;
+  /** Share of the town's freight of this kind the shipper controls. Ignored for your works, whose freight comes as shipments. */
+  share: number;
+  /** The shipper is your works: its shipments from the town carry the rebate. */
+  works?: boolean;
+  /** Share of everyone else's charges on the same freight from the town, on this road, also paid to the shipper. */
+  drawback?: number;
+}
+
+/** A great shipper under contract sends full trainloads every day, and they cost this much less to work than odd cars. */
+export const STEADY_COST = 0.8;
+/** He keeps his side of a deal so long as the road's way, at his rebated price, is no dearer than this multiple of the cheapest. */
+export const SHIPPER_LOYALTY = 1.25;
+
+/** How a great shipper under contract to a road divides a flow: over that road wherever it offers a fair way, at his rebated price; by price alone where it does not. */
+export function shipperShares(network: Network, routes: Route[], freight: Freight, rates: Rates, railroad: string, cut: number): RouteOption[] {
+  const rebated = { ...rates, [railroad]: (rates[railroad] ?? network.railroads.get(railroad)?.rateIndex ?? 1) * (1 - cut) };
+  const ours = routes.filter((r) => r.legs.some((l) => l.railroad === railroad));
+  if (ours.length) {
+    const cheapest = Math.min(...routes.map((r) => routeCost(network, r, freight, rebated)));
+    const fair = ours.filter((r) => routeCost(network, r, freight, rebated) <= cheapest * SHIPPER_LOYALTY);
+    if (fair.length) return shareRoutes(network, fair, freight, rebated);
+  }
+  return shareRoutes(network, routes, freight, rebated);
+}
+
+/** What a rebate deal came to in a month. */
+export interface RebateMonth {
+  /** Paid back to the shipper, rebate and drawback together. */
+  paid: number;
+  /** What the road kept of the shipper's own freight after the rebate. */
+  kept: number;
+}
+
 export interface MonthTraffic {
   results: Record<string, MonthResult>;
+  /** Each rebate deal's month, in the order given. */
+  rebates?: RebateMonth[];
   /** The largest flows each railroad carried, for its detail panel. */
   topFlows: Record<string, CarriedFlow[]>;
   /** Tons (and passengers) over each segment this month, keyed railroad|from~to. */
@@ -240,6 +283,8 @@ export interface OperateInput {
   growth?: Record<string, number>;
   /** Freight from your works, already routed. */
   shipments?: Shipment[];
+  /** Secret rebates to big shippers. */
+  rebates?: RebateDeal[];
 }
 
 /** One month of operations across the whole network. */
@@ -278,7 +323,13 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     return growthCache.get(cityId)!;
   };
 
-  const carry = (from: string, to: string, f: Freight, options: RouteOption[], volume: number) => {
+  // Rebates and drawbacks, tallied before the month's service and boosts are applied.
+  const deals = input.rebates ?? [];
+  const rawPaid = deals.map(() => 0);
+  const rawKept = deals.map(() => 0);
+  /** Who takes a slice of a railroad's charges on a movement: a deal's index and the share. */
+  type Slice = { idx: number; cut: number; kept?: boolean; steady?: boolean };
+  const carry = (from: string, to: string, f: Freight, options: RouteOption[], volume: number, slices?: Slice[]) => {
     const ck = `${from}>${to}>${f}`;
     for (const option of options) {
       const v = volume * option.share;
@@ -289,9 +340,16 @@ export function operateMonth(input: OperateInput): MonthTraffic {
         if (!rr) continue;
         const res = results[rr.id]!;
         const index = rates[rr.id] ?? rr.rateIndex ?? 1;
-        const revenue = (v * leg.miles * BASE_RATE[f] * index * taper) / 100;
+        let revenue = (v * leg.miles * BASE_RATE[f] * index * taper) / 100;
+        for (const sl of slices ?? []) {
+          if (deals[sl.idx]!.railroad !== rr.id) continue;
+          rawPaid[sl.idx]! += revenue * sl.cut;
+          revenue *= 1 - sl.cut;
+          if (sl.kept) rawKept[sl.idx]! += revenue;
+        }
         res.revenue[f] += revenue;
-        res.runningCost += (v * leg.miles * BASE_COST[f] * (rr.costFactor ?? 1) * costMult(rr.id) * costTaper * costLevel * beyondRange(rr.id, leg.miles)) / 100;
+        const steady = slices?.some((sl) => sl.steady && deals[sl.idx]!.railroad === rr.id) ? STEADY_COST : 1;
+        res.runningCost += (v * leg.miles * BASE_COST[f] * (rr.costFactor ?? 1) * costMult(rr.id) * costTaper * costLevel * beyondRange(rr.id, leg.miles) * steady) / 100;
         if (f === 'passengers') res.passengerMiles += v * leg.miles;
         else res.tonMiles += v * leg.miles;
         for (const k of keysOf(leg)) density[k] = (density[k] ?? 0) + v;
@@ -307,9 +365,27 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     let volume = (flow.volume * 1000 * scale * SEASON[f][month - 1]! * economy * noise[f] * Math.sqrt(growth(flow.from) * growth(flow.to))) / 12;
     if (flow.water && open) volume *= 1 - WATER_SHARE[f];
     if (volume <= 0) continue;
-    carry(flow.from, flow.to, f, sharesFor(network, flow.routes, f, routeRates, ratesKey), volume);
+    let rest: Slice[] | undefined;
+    if (deals.length && f !== 'passengers') {
+      for (let i = 0; i < deals.length; i++) {
+        const d = deals[i]!;
+        if (d.city !== flow.from || d.freight !== f) continue;
+        if (!d.works && d.share > 0 && d.cut > 0) {
+          // The big shipper routes his own freight by the price he really pays, which is the road's tariff less his rebate.
+          const his = volume * d.share;
+          carry(flow.from, flow.to, f, shipperShares(network, flow.routes, f, routeRates, d.railroad, d.cut), his, [{ idx: i, cut: d.cut, kept: true, steady: true }]);
+          volume -= his;
+        }
+        if (d.drawback) (rest ??= []).push({ idx: i, cut: d.drawback });
+      }
+    }
+    carry(flow.from, flow.to, f, sharesFor(network, flow.routes, f, routeRates, ratesKey), volume, rest);
   }
-  for (const s of input.shipments ?? []) if (s.volume > 0) carry(s.from, s.to, s.freight, s.options, s.volume);
+  for (const s of input.shipments ?? []) {
+    if (s.volume <= 0) continue;
+    const slices = deals.flatMap((d, idx) => (d.works && d.city === s.from && d.freight === s.freight && d.cut > 0 ? [{ idx, cut: d.cut, kept: true }] : []));
+    carry(s.from, s.to, s.freight, s.options, s.volume, slices.length ? slices : undefined);
+  }
 
   const topFlows: Record<string, CarriedFlow[]> = {};
   for (const rr of network.scenario.railroads) {
@@ -349,5 +425,12 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     res.net = res.gross - res.expenses - res.interest;
     topFlows[rr.id] = [...carried[rr.id]!.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 6);
   }
-  return { results, topFlows, density };
+  // What the deals came to, after the same strikes, service and boosts as the rest of the road's freight.
+  const rebates = deals.length
+    ? deals.map((d, i) => {
+      const k = (input.disruption?.[d.railroad] ?? 1) * (input.service?.[d.railroad] ?? 1) * (input.boost?.[d.railroad]?.[d.freight] ?? 1);
+      return { paid: rawPaid[i]! * k, kept: rawKept[i]! * k };
+    })
+    : undefined;
+  return { results, topFlows, density, ...(rebates ? { rebates } : {}) };
 }

@@ -7,7 +7,7 @@ import { SUIT_MONTHS, suitVenue, statesOf } from './legal';
 import { absorb, mergerTerms, mixOf, mixProblem, mixWords, type MergerMix } from './merger';
 import { baronActive } from './rivals';
 import { splitWords } from './scrip';
-import { closelyHeld, MONTH_NAMES, rescaleHolding, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
+import { closelyHeld, creditDividend, MONTH_NAMES, rescaleHolding, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import type { RailScenario } from './types';
 import { cur } from './money';
 
@@ -555,6 +555,7 @@ export function putMotion(state: RailGameState, id: string, motion: Motion, targ
     const per = total / c.shares;
     const toYou = per * (state.holdings[id] ?? 0);
     state.cash += toYou;
+    creditDividend(state, id, toYou);
     for (const [who, n] of Object.entries(c.stakes)) if (scenario.barons.some((b) => b.id === who)) state.baronCash[who] = (state.baronCash[who] ?? 0) + n * per;
     news.push({ kind: 'dividend', railroad: id, text: `The board of ${the} ${rr.short} votes a special dividend of ${cur()}${per.toFixed(2)} a share, ${money(total)} in all.${toYou >= 1 ? ` ${money(toYou)} of it comes to you.` : ''}` });
   } else if (motion === 'split') {
@@ -647,7 +648,10 @@ export function splitShares(state: RailGameState, id: string, k = 2): number {
         basis.shares = whole;
         if (whole <= 0) delete state.shareBasis![id];
       }
-      if (whole <= 0) delete state.holdings[id];
+      if (whole <= 0) {
+        delete state.holdings[id];
+        if (state.shareIncome?.[id] !== undefined) delete state.shareIncome[id];
+      }
     }
   }
   return paid;

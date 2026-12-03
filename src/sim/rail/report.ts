@@ -4,6 +4,7 @@ import { callRate, holdingsValue } from './margin';
 import { loanRate } from './loans';
 import { assetIncome, defaulted, exchangeOf, exchangeWorth, instrument, KIND_LABEL } from './exchange';
 import { SHORT_FEE } from './street';
+import { railShortFee } from './railShort';
 import { cur } from './money';
 import { routeMiles } from './network';
 import { householdLines, possessionsValue, upkeep } from './personal';
@@ -206,7 +207,7 @@ export function buildReport(state: RailGameState, months: number): Report {
   for (const [id, p] of Object.entries(state.railShorts ?? {})) {
     const c = state.companies[id];
     if (!c) continue;
-    shortFees += p.shares * c.price * SHORT_FEE;
+    shortFees += p.shares * c.price * railShortFee(state, id);
     shortOwed += p.shares * (c.dividend ?? 0);
   }
   const yearly: Report['yearly'] = [

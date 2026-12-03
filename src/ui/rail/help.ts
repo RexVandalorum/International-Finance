@@ -164,7 +164,7 @@ export const HELP = {
   },
   shortSelling: {
     title: 'Selling Short',
-    game: 'Sell what you do not own, borrowed through your broker, and buy it back later. If the price has fallen you keep the difference; if it has risen you pay it. The broker holds what the sale brings and half as much again of your own money, charges 6% a year for the loan of the paper, and has you pay the dividends on it. Should the price run so far that your money no longer covers a quarter of the cost of buying back, he buys you in at once. A corner is run to do exactly that to the shorts.',
+    game: 'Sell what you do not own, borrowed through your broker, and buy it back later. If the price has fallen you keep the difference; if it has risen you pay it. The broker holds what the sale brings and half as much again of your own money, charges 6% a year for the loan of the paper, and has you pay the dividends on it. Should the price run so far that your money no longer covers a quarter of the cost of buying back, he buys you in at once. A corner is run to do exactly that to the shorts. A road not yet open is harder to sell short: its stock is closely held, so the broker can borrow only a tenth of what the public holds, charges three times as much for the loan, and the insiders may call the stock in and run the price up on you. Its price follows the market, the contractors\' bills and the money panics, not the months of building.',
     history: 'Daniel Drew, the great bear of the Street, is credited with the rhyme: he that sells what isn\'t his\'n must buy it back or go to prison. Vanderbilt twice cornered the Harlem against the men who sold it short, in 1863 and 1864, and made them settle at his price.',
   },
   treasuryStock: {
