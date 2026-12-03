@@ -26,7 +26,7 @@ export const NEWS_LABEL: Record<Kind, string> = {
 
 /** A small picture for each kind, in the margin of the log; the word is in its tooltip. */
 const NEWS_ICON: Record<Kind, IconName> = {
-  season: 'sun', dividend: 'pay', market: 'chart', report: 'ledger', control: 'control', building: 'build', finance: 'bonds',
+  season: 'sun', dividend: 'pay', market: 'chart', report: 'ledger', control: 'control', building: 'shovel', finance: 'bonds',
   rivals: 'rivals', pool: 'join', event: 'map', scandal: 'mask', politics: 'lobby', advice: 'charter', personal: 'yours',
 };
 

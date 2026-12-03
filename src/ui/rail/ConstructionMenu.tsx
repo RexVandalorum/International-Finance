@@ -44,7 +44,7 @@ export interface BuildPick {
 export const NO_PICK: BuildPick = { road: '', tab: 'track', from: '', to: '', city: '' };
 
 const TABS: { id: BuildTab; label: string; icon: IconName; tip: string }[] = [
-  { id: 'track', label: 'Build track', icon: 'build', tip: 'Build track: a new line between two cities' },
+  { id: 'track', label: 'Build track', icon: 'shovel', tip: 'Build track: a new line between two cities' },
   { id: 'upgrades', label: 'Line upgrades', icon: 'double', tip: 'Line upgrades: second track and steel rail' },
   { id: 'works', label: 'Infrastructure', icon: 'works', tip: 'Infrastructure: stations, yards, shops and bridges' },
   { id: 'gauge', label: 'Gauge', icon: 'gauge', tip: 'Gauge: change a line to the standard gauge' },
@@ -264,7 +264,7 @@ function WorksDesk({ network, game, railroad, act, markup, city, setCity }: { ne
             <li key={`${a.city}:${a.kind}`}>
               <div><strong>{WORKS[a.kind].label} at {name(a.city)}</strong> <span className="quiet small">asked for, {formatDollars(a.cost)}{a.gain > 0 ? `, worth about ${formatDollars(Math.round(a.gain / 1000) * 1000)} a year` : ''}</span></div>
               <div className="pool-actions">
-                <IconButton icon="build" label={`Fund the ${WORKS[a.kind].label.toLowerCase()}`} text="Fund it" onClick={() => act({ type: 'fundWork', railroad, city: a.city, kind: a.kind })} />
+                <IconButton icon="shovel" label={`Fund the ${WORKS[a.kind].label.toLowerCase()}`} text="Fund it" onClick={() => act({ type: 'fundWork', railroad, city: a.city, kind: a.kind })} />
                 <button className="link small" onClick={() => act({ type: 'deferWork', railroad, city: a.city, kind: a.kind })}>Put it off a year</button>
               </div>
             </li>
@@ -293,7 +293,7 @@ function WorksDesk({ network, game, railroad, act, markup, city, setCity }: { ne
                 <p className="quiet small">{WORKS[k].blurb}</p>
                 {!done && !going && (
                   <div className="pool-actions">
-                    <IconButton icon="build" disabled={!!problem} label={`Build the ${WORKS[k].label.toLowerCase()}`} text={formatDollars(Math.round(workCost(game, railroad, here, k) * factor))}
+                    <IconButton icon="shovel" disabled={!!problem} label={`Build the ${WORKS[k].label.toLowerCase()}`} text={formatDollars(Math.round(workCost(game, railroad, here, k) * factor))}
                       tip={problem ?? `Build it: ${formatDollars(Math.round(workCost(game, railroad, here, k) * factor))}, ${WORKS[k].months} months, paid from the treasury`}
                       onClick={() => act({ type: 'orderWork', railroad, city: here, kind: k, ...(markup ? { markup } : {}) })} />
                     <span className="quiet small">{problem ?? (gain > 0 ? `worth about ${formatDollars(Math.round(gain / 1000) * 1000)} a year${WORKS[k].saving ? ' in savings' : ''}` : 'little business yet to judge by')}</span>

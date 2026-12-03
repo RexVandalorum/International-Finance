@@ -194,7 +194,7 @@ function PresidentChoices({ game, railroad, act }: { game: RailGameState; railro
   return (
     <>
       <Choice label="Rates" tip="Lower rates win traffic from competing routes; higher rates earn more on what you keep. Rates across the country drift down about 3% a year." game={game} railroad={railroad} lever="rates" act={act}>
-        <select value={nearest(rates, c.rateIndex)} onChange={(e) => set(act, railroad, 'rates')(Number(e.target.value))}>
+        <select value={nearest(rates, relativeRate(game, railroad))} onChange={(e) => set(act, railroad, 'rates')(Number(e.target.value))}>
           {rates.map((r) => <option key={r} value={r}>{pctOf(r)} of the standard tariff</option>)}
         </select>
       </Choice>

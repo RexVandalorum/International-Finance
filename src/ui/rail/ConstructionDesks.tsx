@@ -146,7 +146,7 @@ export function WorksReport({ network, game, railroad, act, markup }: { network:
                 <td className="num">{formatDollarsCompact(w.gain)}</td>
                 <td className={`num${w.ret >= 0.2 ? ' up' : ''}`}>{Math.round(w.ret * 100)}%</td>
                 <td className="trade">
-                  <IconButton icon="build" label={`Build the ${WORKS[w.kind].label.toLowerCase()} at ${city(w.city)}`} tip={`Build it: ${formatDollars(w.cost)}, ${WORKS[w.kind].months} months, paid from the treasury`}
+                  <IconButton icon="shovel" label={`Build the ${WORKS[w.kind].label.toLowerCase()} at ${city(w.city)}`} tip={`Build it: ${formatDollars(w.cost)}, ${WORKS[w.kind].months} months, paid from the treasury`}
                     onClick={() => act({ type: 'orderWork', railroad, city: w.city, kind: w.kind, ...(markup ? { markup } : {}) })} />
                 </td>
               </tr>

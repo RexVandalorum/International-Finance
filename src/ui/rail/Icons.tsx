@@ -20,7 +20,6 @@ const PATHS: Record<string, ReactNode> = {
   order: <><circle cx="8" cy="8" r="6.2" /><path d="M8 4.6V8l2.4 1.7" /></>,
   double: <><path d="M3 1.5v13M7 1.5v13M9 1.5v13M13 1.5v13" /><path d="M2 4h6M2 8h6M2 12h6M8 4h6M8 8h6M8 12h6" strokeWidth="1" /></>,
   steel: <><path d="M4 3h8M4 13h8M8 3v10" strokeWidth="2" /><path d="M5.5 5.5h5M5.5 10.5h5" strokeWidth="1" /></>,
-  build: <><path d="M2 14l7-7" strokeWidth="1.8" /><path d="M7 3.5c2-2 5.5-1.6 7 .5-2-.4-3.5.4-4.5 1.5L8.5 7 7 5.5z" /></>,
   shovel: <><path d="M2.6 4.6l2-2M3.6 3.6L8.4 8.4" strokeWidth="1.6" /><path d="M7.4 10.2l2.8-2.8 3.6 3.6c.9.9 1.1 2.3.6 3.4-1.1.5-2.5.3-3.4-.6z" fill="currentColor" strokeWidth="1.2" /></>,
   trackCheap: <><path d="M1.5 5.5h13M1.5 10.5h13" /><path d="M4 3.5v9M12 3.5v9" strokeWidth="1" /></>,
   trackStandard: <><path d="M1.5 5.5h13M1.5 10.5h13" /><path d="M3 3.5v9M6.3 3.5v9M9.7 3.5v9M13 3.5v9" strokeWidth="1" /></>,

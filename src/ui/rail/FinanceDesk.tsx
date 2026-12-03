@@ -282,7 +282,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
       {setSpur && served.size > 0 && (
         <div className="option-tiles track-kind" role="radiogroup" aria-label="Kind of line">
           <button type="button" role="radio" aria-checked={!spur} className={`option-tile${!spur ? ' active' : ''}`} onClick={() => setSpur(false)} data-tip="A new line from a station the road reaches">
-            <Icon name="build" size={20} /><span className="option-name">New line</span><span className="option-cost">from a station</span>
+            <Icon name="shovel" size={20} /><span className="option-name">New line</span><span className="option-cost">from a station</span>
           </button>
           <button type="button" role="radio" aria-checked={spur} className={`option-tile${spur ? ' active' : ''}`} onClick={() => setSpur(true)} data-tip="A spur leaving the road's own track between stations, where it passes nearest the town">
             <Icon name="double" size={20} /><span className="option-name">Spur</span><span className="option-cost">from the track</span>
