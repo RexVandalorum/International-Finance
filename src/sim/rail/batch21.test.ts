@@ -3,6 +3,7 @@ import { PLAYER } from './control';
 import { exchangeOf, exchangeWeek } from './exchange';
 import { businessCost, legalCost, leverValueOk, MORALE_START, moraleTarget, workforceMonth, type Executive } from './executives';
 import { newRailGame, PAR, railStep, type RailGameState, type RailNews } from './railGame';
+import { relativeRate, standardRate } from './rivals';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 
 const SCENARIO = trunkLines1865.id;
@@ -19,6 +20,8 @@ const hired = (trait: Executive['trait']): Executive => ({ name: 'Amos Pell', po
 describe('officer choices', () => {
   it('take only the values on the menu', () => {
     expect(leverValueOk('rates', 1.3)).toBe(true);
+    expect(leverValueOk('rates', 0.75)).toBe(true);
+    expect(leverValueOk('rates', 0.72)).toBe(false);
     expect(leverValueOk('rates', 1.6)).toBe(false);
     expect(leverValueOk('wages', -0.15)).toBe(true);
     expect(leverValueOk('wages', -0.3)).toBe(false);
@@ -26,8 +29,16 @@ describe('officer choices', () => {
     expect(leverValueOk('conditions', 3)).toBe(false);
     const g = mine();
     const next = railStep(g, { type: 'setLever', railroad: ROAD, lever: 'rates', value: 1.2 });
-    expect(next.companies[ROAD]!.rateIndex).toBeCloseTo(1.2);
+    expect(relativeRate(next, ROAD)).toBeCloseTo(1.2);
     expect(railStep(g, { type: 'setLever', railroad: ROAD, lever: 'rates', value: 1.7 })).toBe(g);
+  });
+
+  it('set rates against the standard tariff of the year, as the Overview reports them', () => {
+    const g = mine();
+    g.year += 12;
+    const next = railStep(g, { type: 'setLever', railroad: ROAD, lever: 'rates', value: 0.7 });
+    expect(relativeRate(next, ROAD)).toBeCloseTo(0.7);
+    expect(next.companies[ROAD]!.rateIndex).toBeCloseTo(0.7 * standardRate(next, ROAD));
   });
 
   it('leave a hired president his own spending on business, however he is told', () => {

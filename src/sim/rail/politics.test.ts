@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER } from './control';
-import { aidFor, effectiveMood, GRANGER_CAP, LEGISLATURES, rateCap } from './politics';
+import { aidFor, effectiveMood, GRANGER_CAP, LEGISLATURES, relativeRateCap } from './politics';
+import { relativeRate } from './rivals';
 import { newRailGame, railStep, type RailGameState } from './railGame';
 
 const SCENARIO = 'trunk-lines-1865';
@@ -51,12 +52,12 @@ describe('legislatures and Congress', () => {
     g = { ...g, year: 1872, month: 1, legislatures: { ...g.legislatures, Illinois: { mood: -0.5, lobbied: 0, bought: 0 } } };
     g = run(g, 1);
     expect(g.legislatures['Illinois']!.granger).toBe(true);
-    const chicago = Object.keys(g.companies).find((id) => rateCap(g, id) === GRANGER_CAP);
+    const chicago = Object.keys(g.companies).find((id) => relativeRateCap(g, id) === GRANGER_CAP);
     expect(chicago).toBeDefined();
-    expect(g.companies[chicago!]!.rateIndex).toBeLessThanOrEqual(GRANGER_CAP);
+    expect(relativeRate(g, chicago!)).toBeLessThanOrEqual(GRANGER_CAP + 1e-9);
     g.companies[chicago!]!.controller = PLAYER;
     const set = railStep(g, { type: 'setRates', railroad: chicago!, index: 1.3 });
-    expect(set.companies[chicago!]!.rateIndex).toBe(GRANGER_CAP);
+    expect(relativeRate(set, chicago!)).toBeCloseTo(GRANGER_CAP);
   });
 
 });

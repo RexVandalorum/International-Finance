@@ -1,6 +1,7 @@
 import type { Rng } from '../rng';
 import { baronRescue } from './lenders';
 import { isMania } from './era';
+import { rateCap } from './politics';
 import { BOARD_SEATS } from './board';
 import { CHARTER_COST, CHARTER_MONTHS, survey, surveyProblem } from './building';
 import { BOARD, blockHeld, controllerName, PLAYER, poorResults, PUBLIC_TURNOUT, MANAGEMENT_LOYALTY, POOR_RESULTS_PENALTY, publicShares } from './control';
@@ -10,7 +11,7 @@ import { chartersNeeded } from './charters';
 import { shareRoutes, type Flow } from './traffic';
 import type { Baron, BaronAims, RailScenario } from './types';
 import { takeOvers } from './types';
-import { bondRoom, buildingLeft, RATE_RANGE, trailing, worldOf, YEARLY_RATE_DRIFT, type CompanyState, type RailGameState, type RailNews } from './railGame';
+import { bondRoom, buildingLeft, RATE_RANGE, standardRate, trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 
 // The rival barons. Each month every baron still in the game looks after
 // their lines: answering rate cuts, starting rate wars, buying into other
@@ -46,11 +47,11 @@ const UNDERCUT = 0.93;
 /** Competition worth noticing: the share of a line's traffic another line could take. */
 const COMPETES = 0.25;
 
-/** The tariff a line charges in normal times, after the yearly drift. */
-export function standardRate(state: RailGameState, id: string): number {
-  const rr = worldOf(state).network.railroads.get(id);
-  const years = state.year - worldOf(state).scenario.startYear;
-  return (rr?.rateIndex ?? 1) * Math.pow(YEARLY_RATE_DRIFT, Math.max(0, years));
+export { standardRate };
+
+/** The standard tariff, or less where a Granger law or the Interstate Commerce Act holds rates down. */
+function lawfulStandard(state: RailGameState, id: string): number {
+  return Math.min(standardRate(state, id), rateCap(state, id));
 }
 
 /** A line's rates against its standard: 0.85 means 15% under. */
@@ -229,8 +230,8 @@ function setRates(state: RailGameState, scenario: RailScenario, rng: Rng, news: 
     const rel = relativeRate(state, id);
     c.warMonths = rel < WAR_LEVEL ? (c.warMonths ?? 0) + 1 : 0;
     if (poolOf(state, id)) {
-      // Pooled lines hold the standard tariff.
-      c.rateIndex = standardRate(state, id);
+      // Pooled lines hold the standard tariff, or what the law allows.
+      c.rateIndex = lawfulStandard(state, id);
       c.warHold = 0;
       continue;
     }
@@ -256,10 +257,10 @@ function setRates(state: RailGameState, scenario: RailScenario, rng: Rng, news: 
         news.push({ kind: 'rivals', text: `The ${name(id)} answers ${who} ${name(under.id)}'s rates, cutting to ${pct(relativeRate(state, id))} of its standard tariff.` });
       }
     } else if (rel < 1 && !holding) {
-      c.rateIndex = Math.min(standardRate(state, id), c.rateIndex * 1.03);
+      c.rateIndex = Math.min(lawfulStandard(state, id), c.rateIndex * 1.03);
     } else if ((c.warMonths ?? 0) > 12) {
       // A long war wears everyone out.
-      c.rateIndex = Math.min(standardRate(state, id), c.rateIndex * 1.01);
+      c.rateIndex = Math.min(lawfulStandard(state, id), c.rateIndex * 1.01);
     }
   }
 }
@@ -323,7 +324,7 @@ function managePools(state: RailGameState, scenario: RailScenario, rng: Rng, new
     }
     const invited = [...new Set([...competitors(state, id), ...competitors(state, foe.id)].map((k) => k.id))]
       .filter((k) => state.companies[k]!.controller === PLAYER && !poolOf(state, k));
-    for (const m of members) state.companies[m]!.rateIndex = standardRate(state, m);
+    for (const m of members) state.companies[m]!.rateIndex = lawfulStandard(state, m);
     state.pools.push({ id: `pool${state.nextId++}`, members, invited, formed: { year: state.year, month: state.month } });
     news.push({ kind: 'pool', text: `${list(members).replace(/^t/, 'T')} form a pool and put their rates back to the standard tariff.${invited.length ? ` They invite your ${invited.map(name).join(' and ')} to join.` : ''}` });
   }
