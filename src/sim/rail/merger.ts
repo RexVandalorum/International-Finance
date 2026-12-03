@@ -276,6 +276,7 @@ export function absorb(state: RailGameState, buyer: string, target: string, paym
   for (const [k, r] of Object.entries(state.raids)) if (r.target === target) delete state.raids[k];
   delete state.holdings[target];
   if (state.shareBasis?.[target]) delete state.shareBasis[target];
+  if (state.shareIncome?.[target] !== undefined) delete state.shareIncome[target];
   delete state.companies[target];
   if (state.renamed?.[target]) {
     const { [target]: _gone, ...rest } = state.renamed;

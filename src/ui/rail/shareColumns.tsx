@@ -1,7 +1,7 @@
 import { useSyncExternalStore, type ReactNode } from 'react';
 import { controllerName, publicShares } from '../../sim/rail/control';
 import { routeMiles, type Network } from '../../sim/rail/network';
-import { averageCost, earningsPerShare, floatingDebt, operatingRatio, trailing, type CompanyState, type RailGameState } from '../../sim/rail/railGame';
+import { averageCost, dividendIncome, earningsPerShare, floatingDebt, operatingRatio, trailing, type CompanyState, type RailGameState } from '../../sim/rail/railGame';
 import type { Railroad } from '../../sim/rail/types';
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { Sparkline } from '../Sparkline';
@@ -68,6 +68,7 @@ export const COLS = {
   value: { label: 'Value', tip: 'Your shares at the market', value: (x) => held(x) * x.c.price, show: (x) => (held(x) ? big(held(x) * x.c.price) : dash) },
   gain: { label: 'Gain', tip: 'What your shares have gained or lost on what you paid; short, on what the sale brought', value: (x) => gainOf(x) ?? 0, show: (x) => (gainOf(x) === undefined ? dash : `${gainOf(x)! < 0 ? '−' : '+'}${big(Math.abs(gainOf(x)!))}`), cls: (x) => moved(gainOf(x) ?? 0) },
   gainPct: { label: 'Gain %', tip: 'What your shares have gained or lost, against what you paid', value: (x) => gainPctOf(x) ?? 0, show: (x) => (gainPctOf(x) === undefined ? dash : signed(gainPctOf(x)!)), cls: (x) => moved(gainPctOf(x) ?? 0) },
+  income: { label: 'Income', tip: 'Dividends your shares have paid you since you bought them', value: (x) => dividendIncome(x.game, x.r.id), show: (x) => (dividendIncome(x.game, x.r.id) >= 0.5 ? big(dividendIncome(x.game, x.r.id)) : dash) },
   stake: { label: 'Your %', tip: 'Your share of the company', value: (x) => held(x) / x.c.shares, show: (x) => (held(x) ? formatPct(held(x) / x.c.shares, 1) : dash) },
   owner: { label: 'Run by', tip: 'Who holds the chair', value: ({ c, network }) => controllerName(network.scenario, c.controller), show: ({ c, network }) => controllerName(network.scenario, c.controller) + (c.receivership > 0 ? ' (receiver)' : ''), text: true },
   miles: { label: 'Miles', tip: 'Route miles', value: ({ r }) => routeMiles(r), show: ({ r }) => routeMiles(r).toLocaleString('en-US') },
@@ -97,7 +98,7 @@ export const col = (id: ColId): Col => COLS[id];
 /** The columns in the picker, by what they tell you. */
 export const COL_GROUPS: { label: string; ids: ColId[] }[] = [
   { label: 'The shares', ids: ['price', 'change', 'year', 'trend', 'cap', 'shares', 'float'] },
-  { label: 'Your holding', ids: ['held', 'value', 'gain', 'gainPct', 'stake'] },
+  { label: 'Your holding', ids: ['held', 'value', 'gain', 'gainPct', 'income', 'stake'] },
   { label: 'Earnings', ids: ['gross', 'net', 'perMile', 'ratio', 'eps', 'pe', 'dividend', 'yield'] },
   { label: 'Debt and cash', ids: ['bonds', 'interest', 'cover', 'debtMile', 'treasury'] },
   { label: 'The road', ids: ['owner', 'miles', 'condition'] },

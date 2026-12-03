@@ -478,6 +478,7 @@ export function recordDeal(state: RailGameState, d: Omit<Deal, 'year' | 'month'>
   if (d.exchange || d.short || !state.companies[d.id] || d.qty <= 0) return;
   const basis = (state.shareBasis ??= {});
   const b = basis[d.id] ?? { shares: 0, cost: 0 };
+  if (d.side === 'sell') keepIncomeOnSale(state, d.id, d.qty, b.shares);
   if (d.side === 'buy') basis[d.id] = { shares: b.shares + d.qty, cost: b.cost + d.amount };
   else if (b.shares > 0) {
     const left = b.shares - d.qty;
@@ -519,6 +520,38 @@ export function moveBasis(state: RailGameState, from: string, to: string, share:
   const t = state.shareBasis![to];
   state.shareBasis![to] = { shares: (t?.shares ?? 0) + received, cost: (t?.cost ?? 0) + moved };
   b.cost -= moved;
+  const income = state.shareIncome?.[from];
+  if (income) {
+    const carried = income * Math.min(1, Math.max(0, share));
+    state.shareIncome![to] = (state.shareIncome![to] ?? 0) + carried;
+    state.shareIncome![from] = income - carried;
+  }
+}
+
+/** Dividends paid to you on a road's shares: added to what the holding has earned. Mutates the state. */
+export function creditDividend(state: RailGameState, id: string, amount: number): void {
+  if (!(amount > 0)) return;
+  const income = (state.shareIncome ??= {});
+  income[id] = (income[id] ?? 0) + amount;
+}
+
+/**
+ * Selling shares takes their part of the holding's earnings with them, as it
+ * does their part of the cost; selling the last of them clears it. `basisShares`
+ * is the ledger's count before the sale, when it has one. Mutates the state.
+ */
+function keepIncomeOnSale(state: RailGameState, id: string, qty: number, basisShares: number): void {
+  const income = state.shareIncome?.[id];
+  if (income === undefined) return;
+  const had = basisShares > 0 ? basisShares : state.holdings[id] ?? 0;
+  const left = had - qty;
+  if (left <= 0) delete state.shareIncome![id];
+  else state.shareIncome![id] = (income * left) / had;
+}
+
+/** The dividends the shares you hold in a road have paid you since you bought them. */
+export function dividendIncome(state: Pick<RailGameState, 'shareIncome'>, id: string): number {
+  return state.shareIncome?.[id] ?? 0;
 }
 
 /** The average price you paid a share of a road, or undefined if it is not known. */
@@ -700,6 +733,8 @@ export interface RailGameState {
   agents?: Agents;
   /** What you paid for the railroad shares you hold, by road. */
   shareBasis?: Record<string, ShareBasis>;
+  /** Dividends the shares you hold have paid you since you bought them, by road. Begun with the Income column: older games start at nothing. */
+  shareIncome?: Record<string, number>;
   /** Railroad shares you have sold short, by road. */
   railShorts?: Record<string, RailShort>;
   /** Money you have lent as a financier: to rival roads, governments and companies. */
@@ -1339,7 +1374,10 @@ function closeHalf(state: RailGameState, news: RailNews[]): void {
     const before = c.dividend;
     c.dividend = dividend * 2;
     const held = state.holdings[rr.id] ?? 0;
-    if (held > 0 && dividend > 0) state.cash += held * dividend;
+    if (held > 0 && dividend > 0) {
+      state.cash += held * dividend;
+      creditDividend(state, rr.id, held * dividend);
+    }
     railShortDividend(state, rr.id, dividend);
     shellDividend(state, rr.id, dividend);
     // The barons live on their dividends too.
