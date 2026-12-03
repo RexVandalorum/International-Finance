@@ -251,7 +251,7 @@ interface Props {
   density?: Record<string, number>;
   controllers?: Controllers;
   /** Lines being chartered or built, drawn as dashes. */
-  projects?: { id: string; owner?: string; from: string; to: string; stage: 'charter' | 'building'; spent: number; cost: number; miles: number; spec?: BuildSpec; junction?: { at: [number, number] } }[];
+  projects?: { id: string; owner?: string; from: string; to: string; stage: 'charter' | 'building'; spent: number; cost: number; miles: number; spec?: BuildSpec; junction?: { at: [number, number] }; railroad?: string; upgrade?: 'double' | 'steel' }[];
   /** Past the middle of the month: draw half a month more of each line's progress. */
   midMonth?: boolean;
   /** Which roads to draw. */
@@ -420,6 +420,14 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
   };
   const ctl = (id: string) => controllers?.[id] ?? network.railroads.get(id)?.baron;
   const segments = useMemo(() => layoutSegments(network, smallPlaces(network)), [network]);
+  // A second track or steel rails going down on a line already built: drawn over that line, not as a new one.
+  const works = new Map<string, { kind: 'double' | 'steel'; done: number }[]>();
+  for (const p of projects) {
+    if (!p.upgrade || !p.railroad) continue;
+    const done = upgradeDone(p, midMonth);
+    const key = `${p.railroad}|${pairKey(p.from, p.to)}`;
+    works.set(key, [...(works.get(key) ?? []), { kind: p.upgrade, done }]);
+  }
   const places = useMemo(() => smallPlaces(network), [network]);
   const scale = useMemo(() => tradeScale(network.scenario.cities), [network]);
   // Towns show at one zoom in, villages further in.
@@ -586,6 +594,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
               ) : (
                 <path d={s.d} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={selected ? 5 : s.double ? 4 : 3} />
               )}
+              {mode !== 'traffic' && works.get(s.key)?.map((w) => <TrackWorks key={w.kind} d={s.d} kind={w.kind} done={w.done} color={color} selected={selected} broad={s.gauge !== 'standard'} />)}
               <path d={s.d} fill="none" strokeLinejoin="round" stroke="transparent" strokeWidth="14" className="hit" />
             </g>
           );
@@ -593,7 +602,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       </g>
 
       <g className="projects">
-        {projects.map((p) => {
+        {projects.filter((p) => !p.upgrade).map((p) => {
           const a = network.cities.get(p.from)!;
           const b = network.cities.get(p.to)!;
           // A spur is drawn from its junction on the line.
@@ -677,6 +686,45 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       </div>
     )}
     </div>
+  );
+}
+
+/** How far along a second track or steel relaying is, from 0 to 1. */
+export function upgradeDone(p: { spent: number; cost: number; miles: number; spec?: BuildSpec; stalled?: boolean }, midMonth: boolean): number {
+  if (p.cost <= 0) return 1;
+  const pace = p.miles > 0 && !p.stalled ? (p.cost * buildPace(p.spec)) / p.miles : 0;
+  return Math.min(1, Math.max(0, (p.spent + (midMonth ? pace / 2 : 0)) / p.cost));
+}
+
+/** Rails going down along a road's own line, as a steel blue for steel and the paper for a second track. */
+const WORKS_INK = { double: 'var(--paper)', steel: '#7d93a6' } as const;
+
+/**
+ * Work on a line already open: the stretch still to do is striped in
+ * alternating dashes of the road's colour and the work's, and the stretch
+ * finished is drawn as the line will look when the work is done.
+ */
+function TrackWorks({ d, kind, done, color, selected, broad }: { d: string; kind: 'double' | 'steel'; done: number; color: string; selected: boolean; broad: boolean }) {
+  const width = broad ? (selected ? 7.5 : 6) : kind === 'double' ? (selected ? 5 : 4) : (selected ? 5 : 3);
+  const label = kind === 'double' ? 'Laying a second track' : 'Relaying with steel';
+  return (
+    <g className={`track-works works-${kind}`} pointerEvents="none">
+      <title>{`${label}, ${Math.round(done * 100)}% done`}</title>
+      <path d={d} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={width} />
+      <path d={d} fill="none" strokeLinejoin="round" stroke={WORKS_INK[kind]} strokeWidth={width - (kind === 'double' ? 2 : 1)} strokeDasharray="5 5" />
+      {done > 0 && (kind === 'double' ? (
+        <>
+          <path d={d} pathLength={1} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={width} strokeDasharray={`${done} 2`} />
+          {broad && <path d={d} pathLength={1} fill="none" strokeLinejoin="round" stroke="var(--land)" strokeWidth={selected ? 2.5 : 2} strokeDasharray={`${done} 2`} />}
+        </>
+      ) : (
+        <>
+          <path d={d} pathLength={1} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={width} strokeDasharray={`${done} 2`} />
+          <path d={d} pathLength={1} fill="none" strokeLinejoin="round" stroke={WORKS_INK.steel} strokeWidth={1} strokeDasharray={`${done} 2`} />
+          {broad && <path d={d} pathLength={1} fill="none" strokeLinejoin="round" stroke="var(--land)" strokeWidth={selected ? 2.5 : 2} strokeDasharray={`${done} 2`} />}
+        </>
+      ))}
+    </g>
   );
 }
 
