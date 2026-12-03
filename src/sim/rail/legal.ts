@@ -7,7 +7,7 @@ import { PLAYER } from './control';
 import { counselFactor } from './executives';
 import { CONGRESS, effectiveMood, LEGISLATURES } from './politics';
 import { baronActive } from './rivals';
-import { fillPrice, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
+import { fillPrice, parOf, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
 import { repayFromSale } from './margin';
 import { ITEMS, type ItemId } from './personal';
 import { cur } from './money';
@@ -112,6 +112,74 @@ export function quashCost(stateName: string): number {
   return Math.round(((LEGISLATURES[stateName]?.price ?? 50_000) * 0.5) / 1000) * 1000;
 }
 
+// ─── What is worth a lawsuit, and what is worth a hearing ─────────
+//
+// Nobody hires counsel to sue for a few hundred dollars, and no legislature
+// calls a witness over pocket money. The Erie suits of 1868 were over millions,
+// the Crédit Mobilier committee over twenty-odd million, the Hepburn committee
+// over a whole trade's rebates. So a sum has to be large beside the road it was
+// taken from before its shareholders go to law, and larger still before a
+// committee sits. A notorious man is sued and summoned for less: every lawyer
+// and every member wants his name on the case.
+
+/** Least damages worth a suit, in dollars, whatever the road: a lawyer's fee and a year in court. */
+export const SUIT_FLOOR = 10_000;
+/** Share of a road's paid-in capital its shareholders will sue to get back. */
+export const SUIT_SHARE = 0.005;
+/** Least sum a committee will sit over, in dollars. */
+export const INQUIRY_FLOOR = 50_000;
+/** Share of the roads' paid-in capital that makes a committee sit. */
+export const INQUIRY_SHARE = 0.02;
+/** Notoriety above which the papers and the members come for smaller sums. */
+export const NOTORIOUS = 40;
+
+/** Sums in sterling run about a fifth of dollars. */
+function inCurrency(dollars: number): number {
+  return cur() === '£' ? dollars / 5 : dollars;
+}
+
+/** What the shareholders have paid into a road, at the face of its shares. */
+export function paidInCapital(state: RailGameState, railroad: string): number {
+  const c = state.companies[railroad];
+  return c ? c.shares * parOf(c) : 0;
+}
+
+/** How much less it takes for a notorious man: 1 for a quiet one, down to 0.4 at the worst. */
+function notorietyDiscount(state: RailGameState): number {
+  return 1 - 0.6 * Math.max(0, Math.min(1, (state.notoriety - NOTORIOUS) / (100 - NOTORIOUS)));
+}
+
+/** Damages below this and the road's shareholders grumble but do not sue. */
+export function suitThreshold(state: RailGameState, railroad: string): number {
+  return Math.round(Math.max(inCurrency(SUIT_FLOOR), paidInCapital(state, railroad) * SUIT_SHARE) * notorietyDiscount(state));
+}
+
+/** A sum taken from these roads below this and no committee sits. */
+export function inquiryThreshold(state: RailGameState, railroads: string[]): number {
+  const capital = railroads.reduce((a, id) => a + paidInCapital(state, id), 0);
+  return Math.round(Math.max(inCurrency(INQUIRY_FLOOR), capital * INQUIRY_SHARE) * notorietyDiscount(state));
+}
+
+/** Chance from 0 to 1 the shareholders sue for these damages: none below the bar, a coin toss at it, near certain at four times it. */
+export function suitChance(state: RailGameState, railroad: string, damages: number): number {
+  const bar = suitThreshold(state, railroad);
+  if (damages <= 0 || damages < bar) return 0;
+  return Math.min(0.95, 0.5 + 0.25 * Math.log2(damages / bar) + Math.max(0, state.notoriety - NOTORIOUS) / 200);
+}
+
+/** Chance a committee sits over this sum: none below the bar, rising to certain at three times it. */
+export function inquiryChance(state: RailGameState, railroads: string[], amount: number): number {
+  const bar = inquiryThreshold(state, railroads);
+  if (amount <= 0 || amount < bar) return 0;
+  return Math.min(1, 0.5 + 0.5 * Math.log(amount / bar) / Math.log(3) + Math.max(0, state.notoriety - NOTORIOUS) / 200);
+}
+
+/** How hard a scandal lands, by the sum against what makes a hearing: from a quarter for a trifle to the full weight and a little over. */
+export function stakesWeight(state: RailGameState, railroads: string[], amount: number): number {
+  const bar = inquiryThreshold(state, railroads);
+  return Math.max(0.25, Math.min(1.25, 0.25 + 0.75 * (amount / Math.max(1, bar))));
+}
+
 /** A scheme has been revealed: maybe a suit, and maybe warrants in the states where it happened. Mutates the state. */
 export function offence(
   state: RailGameState,
@@ -120,7 +188,17 @@ export function offence(
   o: { states: string[]; severity: number; cause: string; suit?: { railroad: string; damages: number } },
 ): void {
   const l = legal(state);
-  if (o.suit && o.suit.damages > 0) {
+  if (o.suit && o.suit.damages > 0 && !rng.chance(suitChance(state, o.suit.railroad, o.suit.damages))) {
+    const short = worldOf(state).network.railroads.get(o.suit.railroad)?.short ?? o.suit.railroad;
+    const trifle = o.suit.damages < suitThreshold(state, o.suit.railroad);
+    news.push({
+      kind: 'scandal',
+      railroad: o.suit.railroad,
+      text: trifle
+        ? `${short} shareholders grumble about ${o.cause} at the meeting, but ${cur()}${Math.round(o.suit.damages).toLocaleString('en-US')} is not worth a lawyer's fee and a year in court. Nobody sues.`
+        : `${short} shareholders talk of suing over ${o.cause}, but their lawyers find the evidence too thin to take to court.`,
+    });
+  } else if (o.suit && o.suit.damages > 0) {
     const venue = suitVenue(state, [...o.states, ...statesOf(state, o.suit.railroad)]);
     l.suits.push({ railroad: o.suit.railroad, damages: Math.round(o.suit.damages / 1000) * 1000, months: SUIT_MONTHS, cause: o.cause, state: venue });
     const short = worldOf(state).network.railroads.get(o.suit.railroad)?.short ?? o.suit.railroad;

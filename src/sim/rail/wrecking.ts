@@ -3,7 +3,7 @@ import { BOARD, controllerName, PLAYER } from './control';
 import { legalChance } from './difficulty';
 import { darkNotorietyTrait } from './traits';
 import { directorLoansOwed, isDirectorLoan, MAX_DISAFFECTION } from './directorLoans';
-import { offence, statesOf } from './legal';
+import { offence, stakesWeight, statesOf } from './legal';
 import { cur } from './money';
 import { baronActive } from './rivals';
 import {
@@ -237,11 +237,12 @@ function milkMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
 function exposeMilking(state: RailGameState, rng: Rng, id: string, news: RailNews[], lead: string, weight: number): void {
   const c = state.companies[id]!;
   const taken = c.milked ?? 0;
-  state.notoriety = Math.min(100, state.notoriety + 15 * weight);
+  const stakes = Math.min(1, stakesWeight(state, [id], taken));
+  state.notoriety = Math.min(100, state.notoriety + Math.round(15 * weight * stakes));
   c.disaffection = Math.min(MAX_DISAFFECTION, (c.disaffection ?? 0) + 0.1);
   c.price = Math.max(2, round8(c.price * 0.85));
   news.push({ kind: 'scandal', railroad: id, text: `${lead} The road has paid ${money(taken)} to a firm of yours for supplies it never had. The shares fall and every paper calls you a wrecker.` });
-  offence(state, rng, news, { states: statesOf(state, id), severity: 0.3 * weight, cause: 'milking the road', suit: { railroad: id, damages: taken * (weight > 1 ? 1.5 : 1) } });
+  offence(state, rng, news, { states: statesOf(state, id), severity: 0.3 * weight * stakes, cause: 'milking the road', suit: { railroad: id, damages: taken * (weight > 1 ? 1.5 : 1) } });
   c.milked = 0;
 }
 

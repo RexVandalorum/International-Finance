@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../rng';
-import { legalMonth, offence, pullIn, quashCost, shotChance, warrantChance, warrantIn } from './legal';
+import { inquiryChance, inquiryThreshold, legalMonth, offence, paidInCapital, pullIn, quashCost, shotChance, suitChance, suitThreshold, warrantChance, warrantIn } from './legal';
 import { newRailGame, railStep, type RailGameState } from './railGame';
 
 const SCENARIO = 'trunk-lines-1865';
@@ -21,13 +21,40 @@ describe('the law', () => {
     expect(before).toBeGreaterThan(0);
   });
 
+  it('scales what is worth a suit or a hearing to the road', () => {
+    const g = structuredClone(newRailGame(SCENARIO, 3));
+    g.notoriety = 0;
+    const bar = suitThreshold(g, 'erie');
+    expect(bar).toBeGreaterThanOrEqual(10_000);
+    expect(bar).toBeGreaterThanOrEqual(Math.round(paidInCapital(g, 'erie') * 0.005) - 1);
+    expect(suitChance(g, 'erie', 1_000)).toBe(0);
+    expect(suitChance(g, 'erie', bar)).toBeCloseTo(0.5);
+    expect(suitChance(g, 'erie', bar * 4)).toBeGreaterThan(0.9);
+    const hearing = inquiryThreshold(g, ['erie']);
+    expect(hearing).toBeGreaterThan(bar);
+    expect(inquiryChance(g, ['erie'], 479)).toBe(0);
+    expect(inquiryChance(g, ['erie'], hearing * 3)).toBe(1);
+    // A notorious man is sued and summoned for less.
+    g.notoriety = 100;
+    expect(suitThreshold(g, 'erie')).toBeLessThan(bar);
+    expect(inquiryThreshold(g, ['erie'])).toBeLessThan(hearing);
+  });
+
+  it('does not sue over a trifle', () => {
+    const g = structuredClone(newRailGame(SCENARIO, 3));
+    const news: { kind: 'scandal'; text: string }[] = [];
+    offence(g, new Rng(1), news, { states: [], severity: 0, cause: 'secret rebates', suit: { railroad: 'erie', damages: 1_000 } });
+    expect(g.legal!.suits).toHaveLength(0);
+    expect(news.some((n) => /Nobody sues/.test(n.text))).toBe(true);
+  });
+
   it('files a suit and may issue warrants for an offence', () => {
     const g = structuredClone(newRailGame(SCENARIO, 3));
     const news: { kind: 'scandal'; text: string }[] = [];
     let warrants = 0;
     for (let seed = 1; seed <= 20; seed++) {
       const s = structuredClone(g);
-      offence(s, new Rng(seed), news, { states: ['New York', 'Ohio'], severity: 0.9, cause: 'cooking the books', suit: { railroad: 'erie', damages: 500_000 } });
+      offence(s, new Rng(seed), news, { states: ['New York', 'Ohio'], severity: 0.9, cause: 'cooking the books', suit: { railroad: 'erie', damages: 50_000_000 } });
       expect(s.legal!.suits).toHaveLength(1);
       warrants += s.legal!.warrants.length;
     }

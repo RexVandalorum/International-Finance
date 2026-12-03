@@ -208,7 +208,7 @@ export const HELP = {
   },
   law: {
     title: 'The law',
-    game: 'Lawsuits against you and your roads, and the court judgments that follow. Pay to settle, or fight and risk a larger judgment. High notoriety brings more suits. When a scheme is revealed, shareholders sue, and a prosecutor may swear out a warrant in any state where your friends cannot protect you, sooner where a rival owns the judges.',
+    game: 'Lawsuits against you and your roads, and the court judgments that follow. Pay to settle, or fight and risk a larger judgment. High notoriety brings more suits. When a scheme is revealed, shareholders sue only if the sum is worth a lawyer\'s fee: at least $10,000 (£2,000 in Britain) or half a percent of the road\'s paid-in capital, whichever is larger. At that bar it is an even chance; at four times it, near certain. A committee sits only over a larger sum, at least $50,000 (£10,000) or two percent of the roads\' capital, and always when members of a legislature held the shares. Smaller scandals make a paragraph in the papers and cost you less notoriety. A notorious man is sued and summoned for less: above 40 notoriety the bars drop, to 40% of their height at the worst. A prosecutor may swear out a warrant in any state where your friends cannot protect you, sooner where a rival owns the judges, and more readily the bigger the sum.',
     history: 'Courts were weapons in the railroad wars; in 1868 judges in New York issued rival injunctions for Vanderbilt and for the Erie ring.',
   },
   fortune: {
