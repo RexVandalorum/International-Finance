@@ -3,7 +3,7 @@ import { Help, IconButton } from './Icons';
 import { DARK_ARTS } from '../../sim/rail/darkArts';
 import type { Maintenance } from '../../sim/rail/control';
 import {
-  attention, BUSINESS_LABEL, businessCost, businessLevel, candidates, CONDITIONS_LABEL, LEGAL_LABEL, legalCost, LEVER_VALUES, learnedSkill, leverHolder, MAX_POSTS, MORALE_START,
+  attention, BUSINESS_LABEL, businessCost, businessLevel, candidates, CONDITIONS_LABEL, LEGAL_LABEL, legalCost, LEVER_VALUES, learnedSkill, payoutChoices, leverHolder, MAX_POSTS, MORALE_START,
   POST_DUTY, POST_LABEL, POSTS, postsHeld, presidentTrait, SAFETY, SELF_FULL, SELF_SALARY, SEVERANCE, STOCK, takePostProblem, temperText,
   type Lever, type Post, type RollingStock, type Safety,
 } from '../../sim/rail/executives';
@@ -13,6 +13,7 @@ import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { Tile } from './FinanceTab';
 import { relativeRate } from '../../sim/rail/rivals';
 import { cur } from '../../sim/rail/money';
+import { DIVIDEND_CAP } from '../../sim/rail/scrip';
 import { plantOf } from '../../sim/rail/railGame';
 import {
   asBudget, behind, BUDGETS, budgetCost, EQUIPMENT_LABEL, EQUIPMENT_PARTS, FACILITIES_LABEL, FACILITIES_PARTS, frontier, type Budget, type TechPart,
@@ -177,10 +178,10 @@ const set = (act: Act, railroad: string, lever: Lever) => (value: number) => act
 function PresidentChoices({ game, railroad, act }: { game: RailGameState; railroad: string; act: Act }) {
   const c = game.companies[railroad]!;
   const rates = LEVER_VALUES.rates!;
-  const payouts = LEVER_VALUES.payout!;
   const par = parOf(c);
-  const rate = c.parRate ?? nearest(payouts, c.dividend / par);
+  const rate = c.parRate ?? nearest(LEVER_VALUES.payout!, c.dividend / par);
   const eps = trailing(c.results, 12).net / c.shares;
+  const payouts = payoutChoices(par, eps, rate);
   const pres = c.execs?.president;
   const hired = !!pres && !pres.self;
   const level = businessLevel(c);
@@ -191,10 +192,10 @@ function PresidentChoices({ game, railroad, act }: { game: RailGameState; railro
           {rates.map((r) => <option key={r} value={r}>{pctOf(r)} of the standard tariff</option>)}
         </select>
       </Choice>
-      <Choice label="Dividend" tip={`Declared as a yearly rate on the par value of each share, ${cur()}${par === PAR ? '100' : par.toFixed(2)}${par < PAR ? ' after the splits' : ''}, half paid after June and half after December. A passed dividend lowers the share price and the public's loyalty at the next meeting.`} game={game} railroad={railroad} lever="payout" act={act}
+      <Choice label="Dividend" tip={`Declared as a yearly rate on the par value of each share, ${cur()}${par === PAR ? '100' : par.toFixed(2)}${par < PAR ? ' after the splits' : ''}, half paid after June and half after December. A passed dividend lowers the share price and the public's loyalty at the next meeting. Over ${cur()}${DIVIDEND_CAP} a share a year the farmers' papers take notice, so a split lets you pay out more of a rich road's earnings below that line.`} game={game} railroad={railroad} lever="payout" act={act}
         note={<>The last twelve months earned {eps >= 0 ? `${cur()}${eps.toFixed(2)}` : `−${cur()}${Math.abs(eps).toFixed(2)}`} a share, {pctOf(Math.max(0, eps) / par)} on par. {rate * par > eps && rate > 0 ? <span className="down">This rate pays out more than the road earns.</span> : ''}</>}>
         <select value={rate} onChange={(e) => set(act, railroad, 'payout')(Number(e.target.value))}>
-          {payouts.map((p) => <option key={p} value={p}>{p === 0 ? 'Pass the dividend' : `${Math.round(p * 100)}% a year on par, ${cur()}${(p * par).toFixed(2)} a share a year`}</option>)}
+          {payouts.map((p) => <option key={p} value={p}>{p === 0 ? 'Pass the dividend' : `${Math.round(p * 100)}% a year on par, ${cur()}${(p * par).toFixed(2)} a share a year${p * par > DIVIDEND_CAP ? ', and the papers will notice' : ''}`}</option>)}
         </select>
       </Choice>
       <Choice label="Drumming up business" tip="Agents, calls on shippers, excursions and advertising. Each step brings more traffic, the more so under an able president, and costs more. A hired president spends as his nature tells him." game={game} railroad={railroad} lever="business" act={act}

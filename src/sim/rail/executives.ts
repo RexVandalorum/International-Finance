@@ -3,6 +3,7 @@ import { rateCap } from './politics';
 import { RATE_RANGE, trailing, type CompanyState, type RailGameState, type RailNews, parOf } from './railGame';
 import type { TraitId } from './traits';
 import { cur } from './money';
+import { DIVIDEND_CAP } from './scrip';
 import { aggrieved, groupPay, LABOR_COST_SHARE, laborCostFactor, laborMorale } from './labor';
 import { officerWorksBudget } from './worksOfficer';
 import { behind, EQUIPMENT_PARTS, FACILITIES_PARTS, frontier as frontierOf, plantMorale, type Budget, type TechPart } from './technology';
@@ -36,7 +37,8 @@ export const POST_DUTY: Record<Post, string> = {
 /** The values a player may set each numeric lever to. */
 export const LEVER_VALUES: Partial<Record<Lever, number[]>> = {
   rates: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5],
-  payout: [0, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.12],
+  // On par: after splits par is small and a road may earn many times it, so the rates run well past twelve per cent.
+  payout: [0, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.12, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.8, 1, 1.25, 1.5, 2, 2.5, 3],
   business: [0, 1, 2, 3],
   aid: [0, 1],
   wages: [-0.2, -0.15, -0.1, -0.05, 0, 0.05, 0.1, 0.15, 0.2],
@@ -55,6 +57,17 @@ export const BUSINESS_LABEL: Record<number, string> = { 0: 'Nothing beyond the t
 /** What drumming up business costs a month, before the road's size. */
 const BUSINESS_BASE = [0, 1500, 4000, 9000];
 export const LEGAL_LABEL: Record<number, string> = { [-1]: 'Lean: settle what we must', 0: 'The usual retainers', 1: 'Ample: the best firms in every state' };
+
+/** The dividend rates on par to offer: the ordinary ones up to twelve per cent, then higher ones up to the first that pays out more than the road earns, and the rate set now. */
+export function payoutChoices(par: number, eps: number, current: number): number[] {
+  const all = LEVER_VALUES.payout!;
+  const out: number[] = [];
+  for (const p of all) {
+    if (p <= 0.12 || Math.abs(p - current) < 1e-9) out.push(p);
+    else if ((out[out.length - 1] ?? 0) * par < eps) out.push(p);
+  }
+  return [...new Set(out)].sort((a, b) => a - b);
+}
 
 /** Whether a value is one the lever takes. */
 export function leverValueOk(lever: Lever, value: number): boolean {
@@ -540,7 +553,9 @@ export function executivesMonth(state: RailGameState, names: Record<string, stri
         c.payout = c.treasury < 0 ? 0 : t.payout;
         // He declares a rate on par that the half-year's earnings will bear, in whole per cents.
         const eps = (trailing(c.results, 12).net / c.shares) * t.payout;
-        let rate = c.treasury < 0 ? 0 : Math.max(0, Math.min(0.12, Math.floor((eps / parOf(c)) * 100) / 100));
+        // Twelve per cent on par at most, or after splits as much a share as keeps the papers quiet.
+        const top = Math.max(0.12, Math.floor((DIVIDEND_CAP / parOf(c)) * 100) / 100);
+        let rate = c.treasury < 0 ? 0 : Math.max(0, Math.min(top, Math.floor((eps / parOf(c)) * 100) / 100));
         // And he will not empty the till for it: thin cash halves it, a bare till passes it,
         // and the half-year's payment never takes more than half the cash in hand.
         const months = cashMonths(c);
