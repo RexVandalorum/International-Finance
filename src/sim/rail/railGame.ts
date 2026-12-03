@@ -44,6 +44,7 @@ import {
 import { buildNetwork, doubleTrackMiles, routeMiles, type Network } from './network';
 import { rivalMeetings, rivalsMonth, type Pool, type Raid } from './rivals';
 import { laborMonth, laborPolicyProblem, setLaborPolicy, type BenefitId, type CraftGroup, type Discipline, type Hours, type LaborPolicy, type UnionPolicy } from './labor';
+import { bidProblem, bondsWorth, bondTradeProblem, foreclosureSale, milkProblem, passCoupon, passCouponProblem, placeBid, setMilking, writeDownBonds, tradeBonds, wreckingMonth, type BondHolding, type ForeclosureSale } from './wrecking';
 import { applyDarkArt, COOK_FACTOR, notorietyPremium, reckoning, rivalTricks, type DarkArt } from './darkArts';
 import { accidents, strikeEffect, timeline } from './events';
 import { aidFor, applyPolitics, CONGRESS, LEGISLATURES, newLegislatures, politicsMonth, rateCap, TARIFF_FACTOR, type Legislature, type Tariff } from './politics';
@@ -455,6 +456,12 @@ export interface CompanyState {
   injunction?: { against: string; months: number; byPlayer?: boolean };
   /** The last year the management printed shares against you. */
   printedYear?: number;
+  /** A supply company of yours is skimming the road's receipts. */
+  milking?: boolean;
+  /** What the skimming has taken so far and not yet been found out. */
+  milked?: number;
+  /** A foreclosure sale the court has ordered for the end of the receivership. */
+  sale?: ForeclosureSale;
 }
 
 /** One of your own trades. */
@@ -719,6 +726,8 @@ export interface RailGameState {
   lobbyOrders?: ProjectOrder[];
   /** States whose judges you own, and for how many more months. */
   judges?: Record<string, number>;
+  /** Railroad bonds you have bought on the Street, by road. */
+  bondsHeld?: Record<string, BondHolding>;
   /** Lawsuits and warrants against you. */
   legal?: LegalState;
   /** Bills before Congress, and the laws passed. */
@@ -981,6 +990,14 @@ export type RailAction =
   | { type: 'leavePool'; railroad: string }
   | { type: 'setWages'; railroad: string; wages: 'standard' | 'cut' }
   | DarkArt
+  /** Buy or sell a road's bonds on the Street, by face value. */
+  | { type: 'tradeBonds'; railroad: string; face: number; side: 'buy' | 'sell' }
+  /** Let a supply company of yours skim a road you run, or end it. */
+  | { type: 'milkRoad'; railroad: string; on: boolean }
+  /** Default on the coupon on purpose and hand the road to a receiver. */
+  | { type: 'passCoupon'; railroad: string }
+  /** A sealed bid at the foreclosure sale; 0 withdraws it. */
+  | { type: 'foreclosureBid'; railroad: string; amount: number }
   | { type: 'endTurn' };
 
 /** Lowest and highest rates a president can set, against the regional standard. */
@@ -1190,7 +1207,7 @@ export function shortName(name: string): string {
 export function railNetWorth(state: RailGameState): number {
   let worth = state.cash - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) - backersCapital(state) + possessionsValue(state);
   for (const [id, n] of Object.entries(state.holdings)) worth += n * (state.companies[id]?.price ?? 0);
-  return worth + poolStakes(state) + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + directorLoansOwed(state) + brokerWorth(state) + (state.shell && !state.shell.exposed ? shellPortfolioWorth(state) * ownShare(state.shell) : 0) + industriesWorth(state);
+  return worth + poolStakes(state) + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + directorLoansOwed(state) + brokerWorth(state) + (state.shell && !state.shell.exposed ? shellPortfolioWorth(state) * ownShare(state.shell) : 0) + industriesWorth(state) + bondsWorth(state);
 }
 
 /** Price per share a trade would fill at, after its own impact. */
@@ -1701,18 +1718,22 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
 }
 
 /** Lines that can't carry their floating debt go to a receiver, and come out reorganised. */
-function checkSolvency(state: RailGameState, news: RailNews[]): void {
+function checkSolvency(state: RailGameState, rng: Rng, news: RailNews[]): void {
   const { scenario } = worldOf(state);
   for (const rr of scenario.railroads) {
     const c = state.companies[rr.id]!;
     if (c.receivership > 0) {
       c.receivership -= 1;
       if (c.receivership > 0) continue;
+      c.payout = PAYOUT;
+      if (c.sale) {
+        foreclosureSale(state, rng, rr.id, news);
+        continue;
+      }
       const debt = floatingDebt(c);
       c.bonds += debt;
       c.bondInterest += debt * REORGANISATION_RATE;
       c.treasury = Math.max(0, c.treasury);
-      c.payout = PAYOUT;
       c.distress = false;
       const year = trailing(c.results, 12);
       if (year.gross - year.expenses < c.bondInterest) {
@@ -1724,6 +1745,7 @@ function checkSolvency(state: RailGameState, news: RailNews[]): void {
         c.bondInterest *= 1 - FORECLOSURE_CUT;
         c.constructionBonds = Math.min(c.constructionBonds, c.bonds);
         for (const issue of c.issues ?? []) issue.amount *= 1 - FORECLOSURE_CUT;
+        writeDownBonds(state, rr.id, 1 - FORECLOSURE_CUT);
         c.price = Math.max(2, Math.round((c.price * c.shares) / (c.shares + issued) * 8) / 8);
         c.shares += issued;
         const top = Object.entries(c.stakes).sort((a, b) => b[1] - a[1])[0];
@@ -1746,17 +1768,25 @@ function checkSolvency(state: RailGameState, news: RailNews[]): void {
       } else if (share < DISTRESS / 2) c.distress = false;
       continue;
     }
-    const wasMine = c.controller === PLAYER;
-    c.receivership = RECEIVERSHIP_MONTHS;
-    c.controller = BOARD;
-    c.payout = 0;
-    c.maintenance = 'normal';
-    c.challenge = false;
-    c.canvassed = false;
-    c.price = Math.max(2, Math.round(c.price * 0.4 * 8) / 8);
-    state.projects = state.projects.filter((p) => p.railroad !== rr.id);
-    news.push({ ...(wasMine ? { pop: 'receiver' as const } : {}), kind: 'finance', text: `The ${rr.name} cannot meet its floating debt of ${cur()}${Math.round(floatingDebt(c)).toLocaleString('en-US')}. Its creditors go to court and a receiver takes over the line${wasMine ? ' from you' : ''}. The shares collapse.` });
+    putInReceiver(state, rr.id, news);
   }
+}
+
+/** A court hands the road to a receiver: the management goes, the dividend stops and the shares collapse. Mutates the state. */
+export function putInReceiver(state: RailGameState, id: string, news: RailNews[]): void {
+  const c = state.companies[id]!;
+  const rr = worldOf(state).network.railroads.get(id)!;
+  const wasMine = c.controller === PLAYER;
+  c.receivership = RECEIVERSHIP_MONTHS;
+  c.controller = BOARD;
+  c.payout = 0;
+  c.maintenance = 'normal';
+  c.challenge = false;
+  c.canvassed = false;
+  delete c.milking;
+  c.price = Math.max(2, Math.round(c.price * 0.4 * 8) / 8);
+  state.projects = state.projects.filter((p) => p.railroad !== id);
+  news.push({ ...(wasMine ? { pop: 'receiver' as const } : {}), kind: 'finance', text: `The ${rr.name} cannot meet its ${floatingDebt(c) > 0 ? `floating debt of ${cur()}${Math.round(floatingDebt(c)).toLocaleString('en-US')}` : 'coupons'}. Its creditors go to court and a receiver takes over the line${wasMine ? ' from you' : ''}. The shares collapse.` });
 }
 
 function seasonNews(month: number): RailNews[] {
@@ -2705,6 +2735,32 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       next.rngState = rng.state;
       return next;
     }
+    case 'tradeBonds': {
+      if (bondTradeProblem(state, action.railroad, action.face, action.side)) return state;
+      const next = structuredClone(state);
+      tradeBonds(next, action.railroad, action.face, action.side, next.news);
+      return next;
+    }
+    case 'milkRoad': {
+      if (milkProblem(state, action.railroad, action.on)) return state;
+      const next = structuredClone(state);
+      setMilking(next, action.railroad, action.on, next.news);
+      return next;
+    }
+    case 'passCoupon': {
+      if (passCouponProblem(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      const rng = new Rng(next.rngState);
+      passCoupon(next, rng, action.railroad, next.news);
+      next.rngState = rng.state;
+      return next;
+    }
+    case 'foreclosureBid': {
+      if (bidProblem(state, action.railroad, action.amount)) return state;
+      const next = structuredClone(state);
+      placeBid(next, action.railroad, action.amount, next.news);
+      return next;
+    }
     case 'buyOutBackers': {
       if (buyOutProblem(state)) return state;
       const next = structuredClone(state);
@@ -2918,11 +2974,12 @@ function endTurn(state: RailGameState): RailGameState {
   lendersMonth(next, news);
   directorLoansMonth(next, news);
   bondsMonth(next, news);
+  wreckingMonth(next, rng, news);
   if (next.month === 6 || next.month === 12) {
     closeHalf(next, news);
     scripHalf(next, news);
   }
-  checkSolvency(next, news);
+  checkSolvency(next, rng, news);
   indianaMonth(next, news);
   // The barons' consolidations come before anything that takes the roads as given this month.
   baronMergersMonth(next, news);

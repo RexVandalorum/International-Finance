@@ -1,0 +1,468 @@
+import type { Rng } from '../rng';
+import { BOARD, controllerName, PLAYER } from './control';
+import { legalChance } from './difficulty';
+import { darkNotorietyTrait } from './traits';
+import { directorLoansOwed, isDirectorLoan, MAX_DISAFFECTION } from './directorLoans';
+import { offence, statesOf } from './legal';
+import { cur } from './money';
+import { baronActive } from './rivals';
+import {
+  canManage, floatingDebt, putInReceiver, receivershipLimit, recordDeal, trailing, worldOf,
+  type CompanyState, type RailGameState, type RailNews,
+} from './railGame';
+
+// The receivership game, as Gould played it on the Erie and the Kansas Pacific
+// and as the Morgan men played it a generation later. Buy a road's bonds while
+// they are cheap. If you run the road, milk it: let a supply company of your own
+// skim its receipts while the shops go starved, until it cannot meet its
+// coupons. Then pass the coupon, let a court name a receiver, and bid for the
+// road when it is sold under foreclosure at the courthouse door. The old stock
+// is wiped out, your bonds pay for most of the bid, and you come out owning a
+// reorganised road with its debts written down.
+//
+// The risks are the period's own. The receiver goes through the books and may
+// find the skimming; the shareholders sue; a baron may outbid you on the
+// courthouse steps; and every paper in the country knows who wrecked the road.
+
+/** What you hold of a road's bonds: the face value, and what you paid. */
+export interface BondHolding {
+  face: number;
+  cost: number;
+  /** The road's bonds outstanding when last reckoned, to retire yours pro rata as its sinking funds and maturities pay them off. */
+  of?: number;
+}
+
+/** A foreclosure sale ordered by the court, held when the receivership ends. */
+export interface ForeclosureSale {
+  /** The least the court will accept. */
+  upset: number;
+  /** Your sealed bid, if you have put one in. */
+  bid?: number;
+  /** You pushed the road into receivership yourself. */
+  forced?: boolean;
+  /** The receiver is your man, named by a judge you own. */
+  friendly?: boolean;
+}
+
+/** The broker's commission on bonds, each way. */
+export const BOND_COMMISSION_STREET = 0.005;
+/** The smallest parcel of bonds the Street deals in. */
+export const BOND_LOT = 10_000;
+/** The parcels a click buys or sells, in face value. */
+export const BOND_STEPS = [50_000, 250_000, 1_000_000];
+/** How far a parcel the size of the whole issue moves the price. */
+export const BOND_IMPACT = 0.25;
+/** Bondholders with this share of the bonds form a committee and can make the court sell the road. */
+export const COMMITTEE_SHARE = 0.25;
+/** A supply contract with your own firm skims this share of the road's gross each month. */
+export const MILK_SHARE = 0.15;
+/** Extra wear each month while the shops are starved. */
+export const MILK_WEAR = 0.006;
+/** Notoriety each month the skimming runs. */
+export const MILK_NOTORIETY = 1;
+/** Chance a month that a clerk or a rival finds the skimming. */
+export const MILK_EXPOSURE = 0.04;
+/** Notoriety for passing the coupon on purpose. */
+export const PASS_NOTORIETY = 12;
+/** Chance an independent receiver's report finds the skimming. */
+export const RECEIVER_FINDS = 0.5;
+/** Months a receiver of your own choosing needs to bring the road to sale. */
+export const FRIENDLY_MONTHS = 6;
+/** The upset price as a share of the bonded debt, and lower with a judge of your own. */
+export const UPSET_SHARE = 0.4;
+export const FRIENDLY_UPSET = 0.3;
+/** Of the price the road fetches, this much becomes new first-mortgage bonds of the reorganised company; the rest is its equity. */
+export const NEW_BOND_SHARE = 0.6;
+/** Of the new stock, the purchaser keeps this much and sells the rest to the public for working capital. */
+export const PURCHASER_STOCK = 0.6;
+/** Notoriety for buying back a road you wrecked. */
+export const BUYBACK_NOTORIETY = 6;
+
+const money = (x: number) => `${cur()}${Math.round(Math.abs(x)).toLocaleString('en-US')}`;
+const short = (state: RailGameState, id: string) => worldOf(state).network.railroads.get(id)?.short ?? id;
+const round8 = (x: number) => Math.round(x * 8) / 8;
+const lot = (x: number) => Math.floor(x / BOND_LOT) * BOND_LOT;
+
+export function bondsHeld(state: Pick<RailGameState, 'bondsHeld'>, id: string): BondHolding | undefined {
+  return state.bondsHeld?.[id];
+}
+
+/** All the bonds of a road you hold a claim on: those bought on the Street and your director's loans. */
+export function yourBondClaim(state: RailGameState, id: string): number {
+  return (state.bondsHeld?.[id]?.face ?? 0) + directorLoansOwed(state, id);
+}
+
+/** Your share of a road's bonded debt. */
+export function yourBondShare(state: RailGameState, id: string): number {
+  const c = state.companies[id];
+  return c && c.bonds > 0 ? Math.min(1, yourBondClaim(state, id) / c.bonds) : 0;
+}
+
+/** Earnings over interest in the last year: below one, the road cannot pay its coupons out of its trains. */
+export function interestCover(c: CompanyState): number {
+  const t = trailing(c.results);
+  return c.bondInterest > 0 ? (t.gross - t.expenses) / c.bondInterest : Infinity;
+}
+
+/** What a road's bonds fetch on the Street, as a share of their face. */
+export function bondQuote(state: RailGameState, id: string): number {
+  const c = state.companies[id];
+  if (!c) return 0;
+  const cover = Math.min(1.8, Math.max(0, interestCover(c)));
+  const strain = Math.min(1, floatingDebt(c) / Math.max(1, receivershipLimit(c)));
+  let q = 0.55 + 0.25 * cover - 0.25 * strain - (state.creditCrunch > 0 ? 0.05 : 0);
+  if (c.receivership > 0) q *= 0.6;
+  return Math.max(0.15, Math.min(1.02, Math.round(q * 200) / 200));
+}
+
+/** Bonds of the road still in other hands, that the Street could sell you. */
+export function bondsAvailable(state: RailGameState, id: string): number {
+  const c = state.companies[id];
+  if (!c) return 0;
+  const director = (c.issues ?? []).filter(isDirectorLoan).reduce((s, i) => s + i.amount, 0);
+  return lot(Math.max(0, c.bonds - director - (state.bondsHeld?.[id]?.face ?? 0)));
+}
+
+/** The price a parcel would fill at, after its own push on the market. */
+export function bondFill(state: RailGameState, id: string, face: number, side: 'buy' | 'sell'): number {
+  const c = state.companies[id]!;
+  const push = (BOND_IMPACT * face) / Math.max(1, c.bonds) / 2;
+  return bondQuote(state, id) * (side === 'buy' ? 1 + push : Math.max(0.3, 1 - push));
+}
+
+export function bondBuyCost(state: RailGameState, id: string, face: number): number {
+  return Math.round(face * bondFill(state, id, face, 'buy') * (1 + BOND_COMMISSION_STREET));
+}
+
+export function bondSellProceeds(state: RailGameState, id: string, face: number): number {
+  return Math.round(face * bondFill(state, id, face, 'sell') * (1 - BOND_COMMISSION_STREET));
+}
+
+export function bondTradeProblem(state: RailGameState, id: string, face: number, side: 'buy' | 'sell'): string | null {
+  const c = state.companies[id];
+  if (!c) return 'No such road.';
+  if (state.finished) return 'The game is over.';
+  if (!(face >= BOND_LOT) || face % BOND_LOT) return `The Street deals in parcels of ${money(BOND_LOT)}.`;
+  if (side === 'buy') {
+    if (c.bonds <= 0) return 'It has no bonds out.';
+    if (face > bondsAvailable(state, id)) return bondsAvailable(state, id) ? `Only ${money(bondsAvailable(state, id))} of its bonds are on the Street.` : 'You hold all the bonds the Street has.';
+    if (bondBuyCost(state, id, face) > state.cash) return 'You do not have the cash.';
+    return null;
+  }
+  if (face > (state.bondsHeld?.[id]?.face ?? 0)) return 'You do not hold so many.';
+  return null;
+}
+
+/** Buy or sell a road's bonds on the Street. Mutates the state; the caller checks bondTradeProblem first. */
+export function tradeBonds(state: RailGameState, id: string, face: number, side: 'buy' | 'sell', news: RailNews[]): void {
+  const held = (state.bondsHeld ??= {})[id] ?? { face: 0, cost: 0 };
+  const quote = bondFill(state, id, face, side);
+  if (side === 'buy') {
+    const cost = bondBuyCost(state, id, face);
+    state.cash -= cost;
+    state.bondsHeld[id] = { face: held.face + face, cost: held.cost + cost, of: state.companies[id]!.bonds };
+    news.push({ kind: 'finance', railroad: id, text: `You buy ${money(face)} of ${short(state, id)} bonds at ${Math.round(quote * 100)} for ${money(cost)}.` });
+  } else {
+    const got = bondSellProceeds(state, id, face);
+    state.cash += got;
+    const left = held.face - face;
+    if (left <= 0) delete state.bondsHeld[id];
+    else state.bondsHeld[id] = { face: left, cost: (held.cost * left) / held.face, of: state.companies[id]!.bonds };
+    news.push({ kind: 'finance', railroad: id, text: `You sell ${money(face)} of ${short(state, id)} bonds at ${Math.round(quote * 100)} for ${money(got)}.` });
+  }
+}
+
+/** A foreclosure writes every bond of the road down by the same share: yours too. Mutates the state. */
+export function writeDownBonds(state: RailGameState, id: string, k: number): void {
+  const h = state.bondsHeld?.[id];
+  if (!h) return;
+  h.face = Math.round(h.face * k);
+  h.of = state.companies[id]!.bonds;
+}
+
+/** The bonds at what the Street would pay for them. */
+export function bondsWorth(state: RailGameState): number {
+  return Object.entries(state.bondsHeld ?? {}).reduce((s, [id, h]) => s + h.face * bondQuote(state, id), 0);
+}
+
+/** Coupons your bonds pay in a year, from roads not with a receiver. */
+export function bondsIncome(state: RailGameState): number {
+  return Object.entries(state.bondsHeld ?? {}).reduce((s, [id, h]) => {
+    const c = state.companies[id];
+    return s + (c && c.receivership === 0 && c.bonds > 0 ? h.face * (c.bondInterest / c.bonds) : 0);
+  }, 0);
+}
+
+// ─── Milking the road ─────────────────────────────────────────────
+
+export function milkProblem(state: RailGameState, id: string, on: boolean): string | null {
+  if (!on) return state.companies[id]?.milking ? null : 'The road is not being milked.';
+  if (!canManage(state, id)) return 'You must run the line.';
+  if (state.companies[id]!.milking) return 'Your supply company already has the contract.';
+  return null;
+}
+
+/** Let a supply company of yours skim the road, or end the contract. Mutates the state. */
+export function setMilking(state: RailGameState, id: string, on: boolean, news: RailNews[]): void {
+  const c = state.companies[id]!;
+  if (on) {
+    c.milking = true;
+    news.push({ kind: 'scandal', railroad: id, text: `A supply company in a cousin's name takes the ${short(state, id)}'s contracts for coal, ties and rails at prices nobody else would pay. About ${Math.round(MILK_SHARE * 100)}% of the receipts will find their way to you, and the shops make do.` });
+  } else {
+    delete c.milking;
+    news.push({ kind: 'finance', railroad: id, text: `The ${short(state, id)}'s supply contract with your cousin's firm is quietly let lapse.` });
+  }
+}
+
+/** A month of skimming on each road being milked. Mutates the state. */
+function milkMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
+  for (const [id, c] of Object.entries(state.companies)) {
+    if (!c.milking) continue;
+    if (c.controller !== PLAYER || c.receivership > 0) { delete c.milking; continue; }
+    const last = c.results[c.results.length - 1];
+    const skim = Math.round(Math.max(0, last?.gross ?? 0) * MILK_SHARE);
+    c.treasury -= skim;
+    state.cash += skim;
+    c.milked = (c.milked ?? 0) + skim;
+    c.condition = Math.max(0.2, c.condition - MILK_WEAR);
+    state.notoriety = Math.min(100, state.notoriety + MILK_NOTORIETY * darkNotorietyTrait(state));
+    if (rng.chance(legalChance(state, MILK_EXPOSURE))) {
+      delete c.milking;
+      exposeMilking(state, rng, id, news, `A bookkeeper at the ${short(state, id)} takes the supply company's invoices to the papers.`, 1);
+    }
+  }
+}
+
+/** The skimming comes out: the papers, the shareholders and maybe a prosecutor. Mutates the state. */
+function exposeMilking(state: RailGameState, rng: Rng, id: string, news: RailNews[], lead: string, weight: number): void {
+  const c = state.companies[id]!;
+  const taken = c.milked ?? 0;
+  state.notoriety = Math.min(100, state.notoriety + 15 * weight);
+  c.disaffection = Math.min(MAX_DISAFFECTION, (c.disaffection ?? 0) + 0.1);
+  c.price = Math.max(2, round8(c.price * 0.85));
+  news.push({ kind: 'scandal', railroad: id, text: `${lead} The road has paid ${money(taken)} to a firm of yours for supplies it never had. The shares fall and every paper calls you a wrecker.` });
+  offence(state, rng, news, { states: statesOf(state, id), severity: 0.3 * weight, cause: 'milking the road', suit: { railroad: id, damages: taken * (weight > 1 ? 1.5 : 1) } });
+  c.milked = 0;
+}
+
+// ─── Passing the coupon ───────────────────────────────────────────
+
+/** You own a judge in one of the road's states, who will name your man receiver. */
+export function friendlyCourt(state: RailGameState, id: string): boolean {
+  return statesOf(state, id).some((s) => (state.judges?.[s] ?? 0) > 0);
+}
+
+/** The upset price a court would set for the road. */
+export function upsetPrice(state: RailGameState, id: string, friendly = friendlyCourt(state, id)): number {
+  const c = state.companies[id]!;
+  return Math.max(BOND_LOT, lot(c.bonds * (friendly ? FRIENDLY_UPSET : UPSET_SHARE)));
+}
+
+export function passCouponProblem(state: RailGameState, id: string): string | null {
+  if (!canManage(state, id)) return 'You must run the line.';
+  const c = state.companies[id]!;
+  if (c.bonds <= 0) return 'The road has no bonds to default on.';
+  if (!c.distress && interestCover(c) >= 1) return 'The road earns its coupons and owes little on the street. No court would believe it cannot pay: starve it first.';
+  return null;
+}
+
+/** Default on the coupon on purpose and hand the road to a receiver, with a sale to follow. Mutates the state. */
+export function passCoupon(state: RailGameState, rng: Rng, id: string, news: RailNews[]): void {
+  const c = state.companies[id]!;
+  const friendly = friendlyCourt(state, id);
+  delete c.milking;
+  state.notoriety = Math.min(100, state.notoriety + PASS_NOTORIETY * darkNotorietyTrait(state));
+  news.push({ kind: 'scandal', railroad: id, text: `The ${short(state, id)} passes its coupon. As president you tell the bondholders the road cannot pay, and ask the court to protect it from its creditors.` });
+  putInReceiver(state, id, news);
+  if (friendly) c.receivership = FRIENDLY_MONTHS;
+  c.sale = { upset: upsetPrice(state, id, friendly), forced: true, friendly };
+  news.push({
+    kind: 'finance', railroad: id,
+    text: friendly
+      ? `Your judge names your own man receiver and orders the road sold in ${FRIENDLY_MONTHS} months, at an upset price of ${money(c.sale.upset)}.`
+      : `The court names a receiver of its own and orders the road sold under foreclosure in ${c.receivership} months, at an upset price of ${money(c.sale.upset)}.`,
+  });
+  if (!friendly && (c.milked ?? 0) > 0 && rng.chance(legalChance(state, RECEIVER_FINDS))) {
+    exposeMilking(state, rng, id, news, `The receiver goes through the ${short(state, id)}'s books.`, 1.5);
+  }
+  offence(state, rng, news, { states: statesOf(state, id), severity: friendly ? 0.05 : 0.15, cause: 'wrecking the road' });
+}
+
+// ─── The foreclosure sale ─────────────────────────────────────────
+
+export function bidProblem(state: RailGameState, id: string, amount: number): string | null {
+  const c = state.companies[id];
+  if (!c) return 'No such road.';
+  if (state.finished) return 'The game is over.';
+  if (!c.sale || c.receivership <= 0) return 'No sale has been ordered.';
+  if (amount === 0) return c.sale.bid ? null : 'You have no bid in.';
+  if (!(amount >= c.sale.upset)) return `The court will take nothing under the upset price of ${money(c.sale.upset)}.`;
+  if (amount % BOND_LOT) return `Bid in round sums of ${money(BOND_LOT)}.`;
+  if (bidCash(state, id, amount) > state.cash) return `You would need ${money(bidCash(state, id, amount))} in cash beyond what your bonds bring.`;
+  return null;
+}
+
+/** The cash a bid takes: your own bonds are paid out of it, so you put up only the rest. */
+export function bidCash(state: RailGameState, id: string, amount: number): number {
+  const c = state.companies[id]!;
+  return Math.round(amount - yourBondShare(state, id) * Math.min(amount, c.bonds));
+}
+
+/** Put in a sealed bid for the road, or withdraw it with 0. Mutates the state. */
+export function placeBid(state: RailGameState, id: string, amount: number, news: RailNews[]): void {
+  const sale = state.companies[id]!.sale!;
+  if (amount === 0) {
+    delete sale.bid;
+    news.push({ kind: 'finance', railroad: id, text: `You withdraw your bid for the ${short(state, id)}.` });
+    return;
+  }
+  sale.bid = amount;
+  news.push({ kind: 'finance', railroad: id, text: `You lodge a sealed bid of ${money(amount)} for the ${short(state, id)} with the master in chancery. Your bonds count toward it at their share of the price.` });
+}
+
+/** Most barons who come to one sale. */
+export const MAX_BIDDERS = 3;
+
+/** The barons who might bid against you: the hungriest of those who run lines in the road's states. */
+export function rivalBidders(state: RailGameState, id: string): { id: string; name: string; aggression: number }[] {
+  const { scenario } = worldOf(state);
+  const c = state.companies[id]!;
+  const here = new Set(statesOf(state, id));
+  const near = (baron: string) => Object.entries(state.companies).some(([k, x]) => k !== id && x.controller === baron && statesOf(state, k).some((s) => here.has(s)));
+  return scenario.barons
+    .filter((b) => baronActive(state, b) && (b.aims?.aggression ?? 0) > 0 && near(b.id))
+    // A receiver of your own keeps the timid ones away.
+    .filter((b) => !(c.sale?.friendly && b.aims!.aggression < 0.5))
+    .map((b) => ({ id: b.id, name: b.name, aggression: b.aims!.aggression }))
+    .sort((a, b) => b.aggression - a.aggression)
+    .slice(0, MAX_BIDDERS);
+}
+
+/** Old stock is wiped out: your shares, a short, orders on the book, and every block. Mutates the state. */
+function cancelOldStock(state: RailGameState, id: string, news: RailNews[]): void {
+  const c = state.companies[id]!;
+  const mine = state.holdings[id] ?? 0;
+  if (mine > 0) {
+    recordDeal(state, { side: 'sell', id, qty: mine, amount: 0 });
+    delete state.holdings[id];
+    news.push({ kind: 'finance', railroad: id, text: `Your ${mine.toLocaleString('en-US')} old ${short(state, id)} shares are wiped out with everyone else's.` });
+  }
+  delete state.shareBasis?.[id];
+  const s = state.railShorts?.[id];
+  if (s) {
+    state.cash += s.deposit + s.proceeds;
+    recordDeal(state, { side: 'buy', id, qty: s.shares, amount: 0, short: true });
+    delete state.railShorts![id];
+    news.push({ kind: 'market', railroad: id, text: `The old ${short(state, id)} stock is worthless, so your short of ${s.shares.toLocaleString('en-US')} shares closes for nothing: a profit of ${money(s.proceeds)}.` });
+  }
+  if (state.orders) state.orders = state.orders.filter((o) => !(o.market === 'rail' && o.asset === id));
+  c.stakes = {};
+}
+
+/** The road is sold at the courthouse door. Called when its receivership ends with a sale ordered. Mutates the state. */
+export function foreclosureSale(state: RailGameState, rng: Rng, id: string, news: RailNews[]): void {
+  const c = state.companies[id]!;
+  const sale = c.sale!;
+  delete c.sale;
+  const { scenario } = worldOf(state);
+  const rrName = worldOf(state).network.railroads.get(id)?.name ?? id;
+  const B = c.bonds;
+  const h = yourBondShare(state, id);
+  const heldCost = state.bondsHeld?.[id]?.cost ?? 0;
+
+  // The barons put in their bids; the bondholders' committee bids the upset price with its bonds.
+  let rival: { id: string; name: string; bid: number } | undefined;
+  for (const b of rivalBidders(state, id)) {
+    if (!rng.chance(Math.min(0.9, b.aggression * 0.7))) continue;
+    const bid = lot(sale.upset * (1.05 + rng.next() * 0.6 * b.aggression));
+    if (!rival || bid > rival.bid) rival = { id: b.id, name: b.name, bid };
+  }
+  let mineBid = sale.bid && bidCash(state, id, sale.bid) <= state.cash ? sale.bid : 0;
+  if (sale.bid && !mineBid) news.push({ kind: 'finance', railroad: id, text: `Your bid for the ${short(state, id)} is thrown out: you have not the cash to make it good.` });
+  const winner: 'player' | 'rival' | 'committee' = mineBid && mineBid >= (rival?.bid ?? 0) ? 'player' : rival ? 'rival' : 'committee';
+  const price = winner === 'player' ? mineBid : winner === 'rival' ? rival!.bid : sale.upset;
+
+  cancelOldStock(state, id, news);
+  // The old bonds and director's notes are paid off out of the price, or exchanged for the new ones.
+  c.issues = [];
+  delete state.bondsHeld?.[id];
+  const newBonds = lot(price * NEW_BOND_SHARE);
+  c.bonds = newBonds;
+  c.bondInterest = newBonds * 0.06;
+  c.constructionBonds = 0;
+  c.distress = false;
+  c.redMonths = 0;
+  c.milked = 0;
+  c.challenge = false;
+  c.canvassed = false;
+  c.injunction = undefined;
+  // Floating creditors stand behind the mortgage and get nothing.
+  const equity = price - newBonds;
+  const kept = Math.round(c.shares * PURCHASER_STOCK);
+  c.price = Math.max(2, round8(equity / Math.max(1, kept)));
+  c.treasury = Math.round((c.shares - kept) * c.price * 0.95);
+
+  if (winner === 'player') {
+    // Your bonds were counted before they were paid off: you put up only the rest.
+    const paid = Math.round(price - h * Math.min(price, B));
+    state.cash -= paid;
+    (state.bondsHeld ??= {})[id] = { face: newBonds, cost: newBonds, of: newBonds };
+    state.holdings[id] = kept;
+    recordDeal(state, { side: 'buy', id, qty: kept, amount: equity });
+    c.controller = PLAYER;
+    c.directors = 9;
+    state.notoriety = Math.min(100, state.notoriety + (sale.forced ? BUYBACK_NOTORIETY : 2) * darkNotorietyTrait(state));
+    news.push({ pop: 'won', kind: 'finance', railroad: id, text: `The ${rrName} is knocked down to you at the courthouse door for ${money(price)}${rival ? `, over ${rival.name}'s ${money(rival.bid)}` : ''}. ${h > 0 ? `Your bonds pay for ${money(price - paid)} of it and you put up ${money(paid)} in cash. ` : ''}The old stock is wiped out. The reorganised company owes ${money(newBonds)} on new first-mortgage bonds, all of them yours, and you hold ${kept.toLocaleString('en-US')} of its ${c.shares.toLocaleString('en-US')} shares.` });
+    return;
+  }
+  const back = Math.round(h * Math.min(price, B));
+  if (winner === 'rival') {
+    state.cash += back;
+    c.stakes = { [rival!.id]: kept };
+    c.controller = rival!.id;
+    news.push({ kind: 'finance', railroad: id, text: `${rival!.name} buys the ${rrName} at the foreclosure sale for ${money(price)}${mineBid ? `, beating your ${money(mineBid)}` : ''}. The old stock is wiped out.${back > 0 ? ` Your bonds are paid off at their share of the price: ${money(back)} for what cost you ${money(heldCost)}.` : ''}` });
+    return;
+  }
+  // No one bid over the upset price: the bondholders take the road for their bonds, new bonds and new stock pro rata.
+  const myShares = Math.round(h * c.shares);
+  if (h > 0) {
+    (state.bondsHeld ??= {})[id] = { face: lot(h * newBonds), cost: heldCost * NEW_BOND_SHARE, of: newBonds };
+    if (myShares > 0) {
+      state.holdings[id] = myShares;
+      recordDeal(state, { side: 'buy', id, qty: myShares, amount: heldCost * (1 - NEW_BOND_SHARE) });
+    }
+  }
+  c.price = Math.max(2, round8(equity / c.shares));
+  c.treasury = 0;
+  c.controller = myShares > c.shares * 0.2 ? PLAYER : BOARD;
+  news.push({ kind: 'finance', railroad: id, text: `Nobody bids over the upset price for the ${rrName}, so the bondholders' committee takes it for their bonds. The old stock is wiped out; the bondholders get ${money(newBonds)} in new bonds and all the new stock between them${myShares > 0 ? `, ${myShares.toLocaleString('en-US')} shares of it yours` : ''}. ${c.controller === PLAYER ? 'You take the chair.' : `${controllerName(scenario, c.controller).replace(/^./, (m) => m.toUpperCase())} takes the chair.`}` });
+}
+
+// ─── Each month ───────────────────────────────────────────────────
+
+/** Coupons in, bonds called, skimming, and committees going to court. Mutates the state. */
+export function wreckingMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
+  milkMonth(state, rng, news);
+  for (const [id, h] of Object.entries(state.bondsHeld ?? {})) {
+    const c = state.companies[id];
+    if (!c) { delete state.bondsHeld![id]; continue; }
+    // Sinking funds and maturities retire bonds at par; yours go pro rata with the rest.
+    const of = h.of ?? c.bonds;
+    if (c.bonds < of) {
+      const k = Math.max(0, c.bonds) / Math.max(1, of);
+      const called = Math.round(h.face * (1 - k));
+      state.cash += called;
+      h.cost *= k;
+      h.face -= called;
+      if (called >= BOND_LOT) news.push({ kind: 'finance', railroad: id, text: `${money(called)} of your ${short(state, id)} bonds are drawn for the sinking fund and paid off at par.` });
+    }
+    h.of = c.bonds;
+    if (h.face < 1) { delete state.bondsHeld![id]; continue; }
+    if (c.receivership === 0 && c.bonds > 0) state.cash += (h.face * (c.bondInterest / c.bonds)) / 12;
+    // A committee with a quarter of the bonds asks the court to sell a road in receivership.
+    if (c.receivership > 0 && !c.sale && yourBondShare(state, id) >= COMMITTEE_SHARE) {
+      c.sale = { upset: upsetPrice(state, id), friendly: friendlyCourt(state, id) };
+      news.push({ kind: 'finance', railroad: id, text: `As chairman of the ${short(state, id)} bondholders' committee you petition to foreclose. The court orders the road sold when the receivership ends, at an upset price of ${money(c.sale.upset)}.` });
+    }
+  }
+}
