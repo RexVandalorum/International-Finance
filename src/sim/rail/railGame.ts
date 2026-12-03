@@ -21,6 +21,7 @@ import { difficultyOf, type Difficulty } from './difficulty';
 import { milestoneNews } from './ending';
 import { spinOff, spinOffProblem } from './spinoff';
 import { coverProblem as shortCoverProblem, coverShort, sellShort, shortProblem, streetMonth } from './street';
+import { extrasShock, foundedPrice, prospectsMonth, PROSPECT_NOISE, runRateEarnings, stallShock, THIN_FLOAT, unopened } from './prospects';
 import { buyIn, buyInProblem, MAX_RESERVE, reservedShares, resaleProblem, resell } from './treasuryStock';
 import { flee, fleeProblem, buyItem, charityProblem, giveCharity, itemProblem, marryProblem, propose, MOVE_COST, personalMonth, possessionsValue, sellItem, type ItemId, type Match, type Personal } from './personal';
 import { fortuneScale, roundFortune } from './fortune';
@@ -375,6 +376,16 @@ export interface CompanyState {
   paperShares?: { since: number; base: number; issued: number };
   /** A company you founded during the game. */
   founded?: boolean;
+  /** Months since a founded road's first line opened; missing while it has none. */
+  openMonths?: number;
+  /** Interest and charges of building carried to the cost of a founded road before its line opens. */
+  carried?: number;
+  /** The Street's doubts about an unopened road after a shock, 0 to MAX_DOUBT; fades month by month. */
+  doubt?: number;
+  /** The road's stock has taken this panic's fall already. */
+  panicked?: boolean;
+  /** Rival projects over the same ground the Street has already marked the stock down for. */
+  rivals?: string[];
   /** Months its rates have been well below the standard tariff. */
   warMonths?: number;
   /** Months a baron who started a rate war will hold the cut. */
@@ -1008,14 +1019,15 @@ export function debtRisk(company: CompanyState): number {
 }
 
 export function fairPrice(company: CompanyState, market: number): number {
-  const eps = earningsPerShare(company);
+  // A road of your own founding is priced on what it has earned since its line opened, not on the months it was building.
+  const eps = company.founded ? runRateEarnings(company) : earningsPerShare(company);
   // A share that pays nothing is worth less to the men who buy for income, whatever it earns.
   const passed = company.dividend <= 0 && company.accounts.length > 0 && !company.founded ? NO_DIVIDEND_DISCOUNT : 1;
   // The speculators' premium is on the original share: a split divides it like everything else.
   const premium = SPECULATIVE_PREMIUM / (company.split ?? 1);
   const fair = Math.max(3, (Math.max(eps, 0) / (EARNINGS_YIELD * debtRisk(company)) + premium) * market * passed * (1 + (company.splitBuzz ?? 0)));
-  // A new company with little traffic yet trades on what it owns.
-  return company.founded ? Math.max(fair, bookValue(company) * 0.8 * market) : fair;
+  // A new company trades on hope until its line opens, then comes to rest on what it earns, or on what it owns.
+  return company.founded ? foundedPrice(company, market, fair) : fair;
 }
 
 /** The par value of one share today: $100, halved by each two-for-one split. */
@@ -1178,7 +1190,8 @@ export function railNetWorth(state: RailGameState): number {
 
 /** Price per share a trade would fill at, after its own impact. */
 export function fillPrice(company: CompanyState, shares: number, side: 'buy' | 'sell'): number {
-  const float = company.shares * FLOAT_SHARE;
+  // A road with no trains running yet is thinly held and seldom traded.
+  const float = company.shares * FLOAT_SHARE * (unopened(company) ? THIN_FLOAT : 1);
   const impact = Math.exp((MARKET_IMPACT * shares) / float) - 1;
   // Average over the trade: half the full move.
   return company.price * (side === 'buy' ? 1 + impact / 2 : Math.max(0.05, 1 - impact / 2));
@@ -1420,7 +1433,7 @@ function movePrices(state: RailGameState, rng: Rng): void {
     if (c.splitBuzz) c.splitBuzz = c.splitBuzz < 0.005 ? undefined : c.splitBuzz * SPLIT_BUZZ_FADE;
     if (c.splitBuzz === undefined) delete c.splitBuzz;
     const fair = fairPrice(c, state.market);
-    const shake = c.price * noise * (state.sandbox?.volatility ?? 1) * rng.gaussian();
+    const shake = c.price * noise * (unopened(c) ? PROSPECT_NOISE : 1) * (state.sandbox?.volatility ?? 1) * rng.gaussian();
     const next = closelyHeld(state, id) ? fair : c.price + pull * (fair - c.price) + shake;
     c.price = Math.max(2, Math.round(next * 8) / 8);
     c.priceHistory.push(c.price);
@@ -1619,6 +1632,7 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
       p.cost += extra;
       p.padded = (p.padded ?? 0) + extra;
       news.push({ kind: 'building', text: `${contractor.name} send in a bill for extras on the ${rr.short} line to ${name(p.to)}: rock cuts, culverts and fill the survey never mentioned. It adds ${cur()}${extra.toLocaleString('en-US')}.` });
+      extrasShock(c, extra, rr.short, news, p.railroad);
     }
     const spend = Math.min(p.cost - p.spent, p.months ? Math.ceil(p.cost / p.months) : Math.round((p.cost * buildPace(spec)) / p.miles));
     // Contractors give a company credit, but not without end. Paid in paper, they ask no credit.
@@ -1626,6 +1640,7 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
     const cashPart = split.cash;
     if (cashPart > 0 && cashPart - c.treasury > receivershipLimit(c) * CONTRACTOR_CREDIT) {
       const paper = [split.refused.bonds && 'bonds', split.refused.stock && 'stock'].filter(Boolean).join(' or ');
+      if (!p.stalled) stallShock(c, rr.short, news, p.railroad);
       if (!p.stalled) news.push({ kind: 'building', text: `Work stops on the ${rr.short} line from ${name(p.from)} to ${name(p.to)}. ${paper ? `The contractors will take no more of the road's ${paper}, and want` : 'The contractors want'} paying before they lay another mile.` });
       p.stalled = true;
       keep.push(p);
@@ -2905,6 +2920,7 @@ function endTurn(state: RailGameState): RailGameState {
   raceMonth(next, news);
   rivalTricks(next, rng, news);
   defendLines(next, scenario0, news, baronBuys);
+  prospectsMonth(next, news);
   movePrices(next, rng);
   autoSplits(next, news);
   exchangeMonth(next, news);
