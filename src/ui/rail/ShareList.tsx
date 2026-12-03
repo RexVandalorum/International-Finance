@@ -12,6 +12,7 @@ import { Help, Icon, IconButton } from './Icons';
 import { controllerName, publicShares } from '../../sim/rail/control';
 import { routeMiles, type Network } from '../../sim/rail/network';
 import { buyCost, floatingDebt, operatingRatio, trailing, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { relativeRate } from '../../sim/rail/rivals';
 import { FREIGHT_LABEL } from '../../sim/rail/traffic';
 import type { Railroad } from '../../sim/rail/types';
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
@@ -567,7 +568,7 @@ function RowSummary({ network, game, railroad, onOpen }: { network: Network; gam
         ['Double track', `${double.toLocaleString('en-US')} mi`],
         ['Steel rail', `${steel.toLocaleString('en-US')} mi`],
         ['Track and engines', `${Math.round(c.condition * 100)} / 100`],
-        ['Rates', `${Math.round(c.rateIndex * 100)}% of tariff`],
+        ['Rates', `${Math.round(relativeRate(game, railroad.id) * 100)}% of tariff`],
       ]} />
       <div className="ledger-block wide">
         <h4>Biggest Traffic, a Month</h4>

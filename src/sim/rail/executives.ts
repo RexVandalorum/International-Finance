@@ -1,6 +1,6 @@
 import { nextCondition, PLAYER, UPKEEP_FOR, type Maintenance } from './control';
 import { rateCap } from './politics';
-import { RATE_RANGE, trailing, type CompanyState, type RailGameState, type RailNews, parOf } from './railGame';
+import { RATE_RANGE, standardRate, trailing, type CompanyState, type RailGameState, type RailNews, parOf } from './railGame';
 import type { TraitId } from './traits';
 import { cur } from './money';
 import { aggrieved, groupPay, LABOR_COST_SHARE, laborCostFactor, laborMorale } from './labor';
@@ -65,7 +65,8 @@ export function leverValueOk(lever: Lever, value: number): boolean {
 /** Set a numeric lever. Mutates the state; the caller checks leverValueOk. */
 export function setLeverValue(state: RailGameState, railroad: string, lever: Lever, value: number): void {
   const c = state.companies[railroad]!;
-  if (lever === 'rates') c.rateIndex = Math.min(RATE_RANGE.max, Math.max(RATE_RANGE.min, value));
+  // The lever reads against the standard tariff of the year, as every rates figure on screen does.
+  if (lever === 'rates') c.rateIndex = Math.min(RATE_RANGE.max, Math.max(RATE_RANGE.min, value)) * standardRate(state, railroad);
   else if (lever === 'payout') c.parRate = value;
   else if (lever === 'business') c.business = value;
   else if (lever === 'aid') c.aid = value > 0;
@@ -534,7 +535,7 @@ export function executivesMonth(state: RailGameState, names: Record<string, stri
     }
     if (pres) {
       const t = TEMPERS.president[pres.temper as keyof typeof TEMPERS.president];
-      if (run('rates')) c.rateIndex = Math.min(rateCap(state, id), presidentRate(state, id, c, pres, t.rates, delays[id] ?? 0));
+      if (run('rates')) c.rateIndex = Math.min(rateCap(state, id), presidentRate(state, id, c, pres, t.rates, delays[id] ?? 0) * standardRate(state, id));
       // No one pays a dividend out of borrowed money for long.
       if (run('payout')) {
         c.payout = c.treasury < 0 ? 0 : t.payout;

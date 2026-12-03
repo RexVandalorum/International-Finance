@@ -125,6 +125,13 @@ export const SPECULATIVE_PREMIUM = 12;
 const HISTORY = 36;
 /** Each January, competition and cheaper working wear rates down and costs fall with postwar prices. */
 export const YEARLY_RATE_DRIFT = 0.97;
+
+/** The tariff a line charges in normal times, after the yearly drift, as a rate index. */
+export function standardRate(state: RailGameState, id: string): number {
+  const rr = worldOf(state).network.railroads.get(id);
+  const years = state.year - worldOf(state).scenario.startYear;
+  return (rr?.rateIndex ?? 1) * Math.pow(YEARLY_RATE_DRIFT, Math.max(0, years));
+}
 export const YEARLY_COST_DRIFT = 0.978;
 
 const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844, [nyCentral1853.id]: nyCentral1853, [pacificRace1864.id]: pacificRace1864, [indiana1840.id]: indiana1840 };

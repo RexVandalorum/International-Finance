@@ -10,7 +10,7 @@ import { chartersNeeded } from './charters';
 import { shareRoutes, type Flow } from './traffic';
 import type { Baron, BaronAims, RailScenario } from './types';
 import { takeOvers } from './types';
-import { bondRoom, buildingLeft, RATE_RANGE, trailing, worldOf, YEARLY_RATE_DRIFT, type CompanyState, type RailGameState, type RailNews } from './railGame';
+import { bondRoom, buildingLeft, RATE_RANGE, standardRate, trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 
 // The rival barons. Each month every baron still in the game looks after
 // their lines: answering rate cuts, starting rate wars, buying into other
@@ -46,12 +46,7 @@ const UNDERCUT = 0.93;
 /** Competition worth noticing: the share of a line's traffic another line could take. */
 const COMPETES = 0.25;
 
-/** The tariff a line charges in normal times, after the yearly drift. */
-export function standardRate(state: RailGameState, id: string): number {
-  const rr = worldOf(state).network.railroads.get(id);
-  const years = state.year - worldOf(state).scenario.startYear;
-  return (rr?.rateIndex ?? 1) * Math.pow(YEARLY_RATE_DRIFT, Math.max(0, years));
-}
+export { standardRate };
 
 /** A line's rates against its standard: 0.85 means 15% under. */
 export function relativeRate(state: RailGameState, id: string): number {
