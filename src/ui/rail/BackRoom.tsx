@@ -86,7 +86,7 @@ export function BackRoom({ network, game, railroad, act }: Props) {
           label={`Pay the legislature to refuse its ${city(p.from)}–${city(p.to)} charter`}
           detail={`${formatDollars(DARK_ARTS.bribeBlock.cash)}. They may still be outbid.`} />
       ))}
-      {!mine && network.railroads.get(railroad)!.segments.length > 0 && (
+      {!mine && c.receivership === 0 && network.railroads.get(railroad)!.segments.length > 0 && (
         <Art game={game} act={act} art={{ type: 'sabotage', railroad }} notoriety={DARK_ARTS.sabotage.notoriety}
           label="Send men to wreck a bridge"
           detail={`Wears out the line and costs it $100,000. ${formatDollars(DARK_ARTS.sabotage.cash)}, and a one in four chance someone talks.`} />

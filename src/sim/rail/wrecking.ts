@@ -320,13 +320,22 @@ export function placeBid(state: RailGameState, id: string, amount: number, news:
   news.push({ kind: 'finance', railroad: id, text: `You lodge a sealed bid of ${money(amount)} for the ${short(state, id)} with the master in chancery. Your bonds count toward it at their share of the price.` });
 }
 
-/** The barons who might bid against you, and how hungry each is. */
+/** Most barons who come to one sale. */
+export const MAX_BIDDERS = 3;
+
+/** The barons who might bid against you: the hungriest of those who run lines in the road's states. */
 export function rivalBidders(state: RailGameState, id: string): { id: string; name: string; aggression: number }[] {
   const { scenario } = worldOf(state);
   const c = state.companies[id]!;
+  const here = new Set(statesOf(state, id));
+  const near = (baron: string) => Object.entries(state.companies).some(([k, x]) => k !== id && x.controller === baron && statesOf(state, k).some((s) => here.has(s)));
   return scenario.barons
-    .filter((b) => baronActive(state, b) && (b.aims?.aggression ?? 0) > 0 && !(c.sale?.friendly && b.id !== c.controller && (b.aims?.aggression ?? 0) < 0.5))
-    .map((b) => ({ id: b.id, name: b.name, aggression: b.aims!.aggression }));
+    .filter((b) => baronActive(state, b) && (b.aims?.aggression ?? 0) > 0 && near(b.id))
+    // A receiver of your own keeps the timid ones away.
+    .filter((b) => !(c.sale?.friendly && b.aims!.aggression < 0.5))
+    .map((b) => ({ id: b.id, name: b.name, aggression: b.aims!.aggression }))
+    .sort((a, b) => b.aggression - a.aggression)
+    .slice(0, MAX_BIDDERS);
 }
 
 /** Old stock is wiped out: your shares, a short, orders on the book, and every block. Mutates the state. */
