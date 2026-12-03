@@ -90,7 +90,7 @@ describe('stock dividends', () => {
     scripHalf(mine, said);
     expect(m.shares).toBe(before.shares);
     expect(mine.notoriety).toBeGreaterThan(before.notoriety);
-    expect(said.some((x) => /ten per cent/.test(x.text))).toBe(true);
+    expect(said.some((x) => /per cent on its stock/.test(x.text))).toBe(true);
   });
 });
 
