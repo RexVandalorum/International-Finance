@@ -35,7 +35,7 @@ export const POST_DUTY: Record<Post, string> = {
 
 /** The values a player may set each numeric lever to. */
 export const LEVER_VALUES: Partial<Record<Lever, number[]>> = {
-  rates: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5],
+  rates: Array.from({ length: 21 }, (_, i) => Math.round((0.5 + i * 0.05) * 100) / 100),
   payout: [0, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.12],
   business: [0, 1, 2, 3],
   aid: [0, 1],
@@ -66,7 +66,7 @@ export function leverValueOk(lever: Lever, value: number): boolean {
 export function setLeverValue(state: RailGameState, railroad: string, lever: Lever, value: number): void {
   const c = state.companies[railroad]!;
   // The lever reads against the standard tariff of the year, as every rates figure on screen does.
-  if (lever === 'rates') c.rateIndex = Math.min(RATE_RANGE.max, Math.max(RATE_RANGE.min, value)) * standardRate(state, railroad);
+  if (lever === 'rates') c.rateIndex = Math.min(rateCap(state, railroad), Math.min(RATE_RANGE.max, Math.max(RATE_RANGE.min, value)) * standardRate(state, railroad));
   else if (lever === 'payout') c.parRate = value;
   else if (lever === 'business') c.business = value;
   else if (lever === 'aid') c.aid = value > 0;

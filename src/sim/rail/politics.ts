@@ -1,6 +1,6 @@
 import { federalRateCap } from './federal';
 import { AID_BOOST, AID_FLOOR, hasGain } from './lobbying';
-import { worldOf, type RailGameState, type RailNews } from './railGame';
+import { standardRate, worldOf, type RailGameState, type RailNews } from './railGame';
 import { isIndiana, isMania, isPacific, onEra, refill } from './era';
 import { WEST_LEGISLATURES } from './west';
 
@@ -156,9 +156,14 @@ export function grangerStates(state: RailGameState, railroad: string): string[] 
   return [...states].filter((s) => state.legislatures?.[s]?.granger);
 }
 
-/** Highest rate a railroad may charge under the laws where it runs. */
-export function rateCap(state: RailGameState, railroad: string): number {
+/** Highest share of the standard tariff a railroad may charge under the laws where it runs. */
+export function relativeRateCap(state: RailGameState, railroad: string): number {
   return Math.min(grangerStates(state, railroad).length ? GRANGER_CAP : Infinity, federalRateCap(state));
+}
+
+/** Highest rate index a railroad may charge under the laws where it runs: the law's share of this year's standard tariff. */
+export function rateCap(state: RailGameState, railroad: string): number {
+  return relativeRateCap(state, railroad) * standardRate(state, railroad);
 }
 
 /** Aid bonds the towns vote for a new line, in dollars, or 0. */

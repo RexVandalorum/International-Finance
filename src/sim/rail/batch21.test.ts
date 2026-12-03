@@ -20,6 +20,8 @@ const hired = (trait: Executive['trait']): Executive => ({ name: 'Amos Pell', po
 describe('officer choices', () => {
   it('take only the values on the menu', () => {
     expect(leverValueOk('rates', 1.3)).toBe(true);
+    expect(leverValueOk('rates', 0.75)).toBe(true);
+    expect(leverValueOk('rates', 0.72)).toBe(false);
     expect(leverValueOk('rates', 1.6)).toBe(false);
     expect(leverValueOk('wages', -0.15)).toBe(true);
     expect(leverValueOk('wages', -0.3)).toBe(false);
