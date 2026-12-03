@@ -16,7 +16,7 @@ export function loadWord(load: number): string {
 }
 import { citiesServed, doubleTrackMiles, neighbours, railroadsAt, routeMiles, type Network } from '../../sim/rail/network';
 import type { RevenueSource } from '../../sim/rail/operations';
-import { earningsPerShare, floatingDebt, MONTH_NAMES, operatingRatio, PAR, parOf, plantOf, trailing, upgradeProblem, upgradeQuote, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { earningsPerShare, floatingDebt, MONTH_NAMES, operatingRatio, PAR, plantOf, trailing, upgradeProblem, upgradeQuote, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { roadLog } from '../../sim/rail/roadLog';
 import { historyOf } from '../../sim/rail/history';
 import { ControlPanel } from './ControlPanel';
@@ -270,7 +270,7 @@ function ExecutiveSummary({ game, network, railroad }: { game: RailGameState; ne
       <Tile label="Revenue" value={formatDollarsCompact(t.gross)} sub="Last 12 months" />
       <Tile label="Expenses" value={formatDollarsCompact(t.expenses)} sub="Running and upkeep" />
       <Tile label="Net" value={formatDollarsCompact(t.net)} tone={t.net < 0 ? 'down' : undefined} sub="After interest" />
-      <Tile label="Share price" value={`${cur()}${c.price.toFixed(2)}`} sub={`Par ${cur()}${parOf(c).toFixed(0)}`} />
+      <Tile label="Share price" value={`${cur()}${c.price.toFixed(2)}`} sub={`Par ${cur()}${PAR}`} />
       <Tile label="Earnings a share" value={`${cur()}${earningsPerShare(c).toFixed(2)}`} tone={earningsPerShare(c) < 0 ? 'down' : undefined} sub="Last 12 months" />
       <Tile label="Dividend" value={c.dividend > 0 ? `${cur()}${c.dividend.toFixed(2)}` : 'None'} sub={c.dividend > 0 && c.price > 0 ? `${formatPct(c.dividend / c.price)} yield` : 'Nothing paid'} />
       <Tile label="Market value" value={formatDollarsCompact(c.shares * c.price)} sub={`${c.shares.toLocaleString('en-US')} shares`} />

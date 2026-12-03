@@ -1,5 +1,6 @@
 import { PLAYER } from './control';
-import { earningsPerShare, fairPrice, rescaleHolding, worldOf, type RailGameState, type RailNews } from './railGame';
+import { earningsPerShare, fairPrice, PAR, rescaleHolding, worldOf, type RailGameState, type RailNews } from './railGame';
+import { roadStates } from './politics';
 import { cur } from './money';
 
 // Boards did not let a hundred-dollar share earn forty dollars. A dividend
@@ -16,10 +17,18 @@ export const SCRIP_EPS = 14;
 export const SCRIP_TARGET = 9;
 /** The largest stock dividend at one time: three shares for one. */
 export const SCRIP_MAX = 3;
-/** A cash dividend over this many dollars a share a year draws the public's eye. */
+/** A cash dividend over this many dollars a share a year, ten per cent on the $100 face, draws the public's eye. */
 export const DIVIDEND_CAP = 10;
 /** Notoriety each half year you pay over the cap. */
 export const DIVIDEND_HEAT = 1;
+
+/** How the public takes a yearly dividend at this rate on par: notoriety each half year, and how much it sours the legislatures where the road runs. */
+export function dividendTrouble(rate: number): { heat: number; mood: number } {
+  if (rate >= 0.15 - 1e-9) return { heat: 3 * DIVIDEND_HEAT, mood: 0.06 };
+  if (rate > 0.12 + 1e-9) return { heat: 2 * DIVIDEND_HEAT, mood: 0.03 };
+  if (rate > DIVIDEND_CAP / PAR + 1e-9) return { heat: DIVIDEND_HEAT, mood: 0 };
+  return { heat: 0, mood: 0 };
+}
 
 /** More shares for every holder, in proportion: the price and the dividend rate fall to match. Mutates the state. */
 export function stockDividend(state: RailGameState, id: string, ratio: number): void {
@@ -76,9 +85,19 @@ export function scripHalf(state: RailGameState, news: RailNews[]): void {
     const rr = network.railroads.get(id);
     if (!rr || c.receivership > 0) continue;
     if (c.controller === PLAYER) {
-      if (c.dividend > DIVIDEND_CAP) {
-        state.notoriety = Math.min(100, state.notoriety + DIVIDEND_HEAT);
-        if (state.month === 12) news.push({ kind: 'politics', railroad: id, text: `Your ${rr.short} pays ${cur()}${c.dividend.toFixed(2)} a share, more than ten per cent on its stock. The farmers' papers print the figure beside its freight rates and ask the legislature what it means to do. A stock split or a smaller payout would quiet them.` });
+      const rate = c.dividend / PAR;
+      const trouble = dividendTrouble(rate);
+      if (trouble.heat > 0) {
+        state.notoriety = Math.min(100, state.notoriety + trouble.heat);
+        // Past twelve per cent the farmers carry it to the legislatures, and a Granger law comes nearer.
+        if (trouble.mood > 0) for (const s of roadStates(state, id)) { const l = state.legislatures?.[s]; if (l) l.mood = Math.max(-1, l.mood - trouble.mood); }
+        const pct = Math.round(rate * 100);
+        const say = trouble.mood >= 0.06
+          ? `The Grange calls it plunder. Its lecturers read the figure aloud at every meeting along the line, and the members in the capitals talk of a commission to fix its rates.`
+          : trouble.mood > 0
+            ? `The farmers' papers print the figure beside its freight rates, and the Grange sends it to the legislature.`
+            : `The farmers' papers print the figure beside its freight rates and ask the legislature what it means to do.`;
+        if (state.month === 12) news.push({ kind: 'politics', railroad: id, text: `Your ${rr.short} pays ${pct} per cent on its stock, ${cur()}${c.dividend.toFixed(2)} a share. ${say} A stock dividend, and a smaller rate on the larger number of shares, would quiet them.` });
       }
       continue;
     }

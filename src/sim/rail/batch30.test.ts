@@ -92,7 +92,7 @@ describe('a stock split', () => {
 });
 
 describe('a dividend set as a rate on par', () => {
-  it('pays half the yearly rate each half-year, on the par a share has after splits', () => {
+  it('pays half the yearly rate each half-year, on the $100 face even after splits', () => {
     const g = start();
     const id = 'hudson-river';
     const c = g.companies[id]!;
@@ -105,6 +105,8 @@ describe('a dividend set as a rate on par', () => {
     splitShares(g, id);
     splitShares(g, id);
     const split = railStep(g, { type: 'endTurn' });
-    expect(split.companies[id]!.dividend).toBeCloseTo(0.75, 1);
+    // A split is a stock dividend: the certificates still say $100, so the rate pays on four times the shares.
+    expect(split.companies[id]!.dividend).toBeCloseTo(3, 1);
+    expect(split.companies[id]!.shares).toBe(half.companies[id]!.shares * 4);
   });
 });

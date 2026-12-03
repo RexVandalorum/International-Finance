@@ -1059,7 +1059,11 @@ export function fairPrice(company: CompanyState, market: number): number {
   return company.founded ? foundedPrice(company, market, fair) : fair;
 }
 
-/** The par value of one share today: $100, halved by each two-for-one split. */
+/**
+ * The capital paid in behind one share today: $100, halved by each two-for-one split. Bond room, receivership and
+ * contractors' stock go by this. A split is a stock dividend, as in the 1860s: every certificate still says $100
+ * and the dividend is declared on that face (PAR), so the same rate pays out on the larger number of shares.
+ */
 export function parOf(company: CompanyState): number {
   return PAR / (company.split ?? 1);
 }
@@ -1403,7 +1407,7 @@ function closeHalf(state: RailGameState, news: RailNews[]): void {
     const c = state.companies[rr.id]!;
     const t = trailing(c.results, 6);
     const eps = (t.net / c.shares) * cookFactor(c);
-    let dividend = c.receivership > 0 ? 0 : c.controller === PLAYER && c.parRate !== undefined ? Math.round(parOf(c) * c.parRate * 50) / 100 : Math.max(0, Math.floor(eps * c.payout * 2) / 2);
+    let dividend = c.receivership > 0 ? 0 : c.controller === PLAYER && c.parRate !== undefined ? Math.round(PAR * c.parRate * 50) / 100 : Math.max(0, Math.floor(eps * c.payout * 2) / 2);
     // A careful board pays only what it has in the bank. You may borrow to pay.
     if (c.controller !== PLAYER) {
       dividend = Math.min(dividend, Math.max(0, Math.floor((c.treasury / c.shares) * 2) / 2));

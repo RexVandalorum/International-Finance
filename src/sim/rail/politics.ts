@@ -148,12 +148,16 @@ export function owned(state: RailGameState, cityId: string): boolean {
   return (state.legislatures?.[stateOf(state, cityId)]?.bought ?? 0) > 0;
 }
 
-/** States whose Granger law covers a railroad's track. */
-export function grangerStates(state: RailGameState, railroad: string): string[] {
+/** The states a railroad's track runs through. */
+export function roadStates(state: RailGameState, railroad: string): string[] {
   const rr = worldOf(state).network.railroads.get(railroad);
   if (!rr) return [];
-  const states = new Set(rr.segments.flatMap((s) => [stateOf(state, s.from), stateOf(state, s.to)]));
-  return [...states].filter((s) => state.legislatures?.[s]?.granger);
+  return [...new Set(rr.segments.flatMap((s) => [stateOf(state, s.from), stateOf(state, s.to)]))];
+}
+
+/** States whose Granger law covers a railroad's track. */
+export function grangerStates(state: RailGameState, railroad: string): string[] {
+  return roadStates(state, railroad).filter((s) => state.legislatures?.[s]?.granger);
 }
 
 /** Highest share of the standard tariff a railroad may charge under the laws where it runs. */

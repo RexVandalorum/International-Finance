@@ -1,6 +1,6 @@
 import { nextCondition, PLAYER, UPKEEP_FOR, type Maintenance } from './control';
 import { rateCap } from './politics';
-import { RATE_RANGE, standardRate, trailing, type CompanyState, type RailGameState, type RailNews, parOf } from './railGame';
+import { PAR, RATE_RANGE, standardRate, trailing, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import type { TraitId } from './traits';
 import { cur } from './money';
 import { aggrieved, groupPay, LABOR_COST_SHARE, laborCostFactor, laborMorale } from './labor';
@@ -36,7 +36,8 @@ export const POST_DUTY: Record<Post, string> = {
 /** The values a player may set each numeric lever to. */
 export const LEVER_VALUES: Partial<Record<Lever, number[]>> = {
   rates: Array.from({ length: 21 }, (_, i) => Math.round((0.5 + i * 0.05) * 100) / 100),
-  payout: [0, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.12],
+  // A rate on the $100 face of each share. Over ten per cent the public notices, and fifteen is as far as any board dared.
+  payout: [0, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.12, 0.15],
   business: [0, 1, 2, 3],
   aid: [0, 1],
   wages: [-0.2, -0.15, -0.1, -0.05, 0, 0.05, 0.1, 0.15, 0.2],
@@ -541,13 +542,13 @@ export function executivesMonth(state: RailGameState, names: Record<string, stri
         c.payout = c.treasury < 0 ? 0 : t.payout;
         // He declares a rate on par that the half-year's earnings will bear, in whole per cents.
         const eps = (trailing(c.results, 12).net / c.shares) * t.payout;
-        let rate = c.treasury < 0 ? 0 : Math.max(0, Math.min(0.12, Math.floor((eps / parOf(c)) * 100) / 100));
+        let rate = c.treasury < 0 ? 0 : Math.max(0, Math.min(0.12, Math.floor((eps / PAR) * 100) / 100));
         // And he will not empty the till for it: thin cash halves it, a bare till passes it,
         // and the half-year's payment never takes more than half the cash in hand.
         const months = cashMonths(c);
         if (months < 1) rate = 0;
         else if (months < 3) rate = Math.floor(rate * 50) / 100;
-        const fits = c.treasury > 0 && c.shares > 0 ? Math.floor(((c.treasury * 0.5) / c.shares / (parOf(c) / 2)) * 100) / 100 : 0;
+        const fits = c.treasury > 0 && c.shares > 0 ? Math.floor(((c.treasury * 0.5) / c.shares / (PAR / 2)) * 100) / 100 : 0;
         c.parRate = Math.max(0, Math.min(rate, fits));
       }
     }
