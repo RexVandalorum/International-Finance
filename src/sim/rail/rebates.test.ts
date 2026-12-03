@@ -120,7 +120,7 @@ describe('secret rebates', () => {
     l.stalled = 0;
     l.bought = 0;
     const mood = l.mood;
-    const d = deal({ railroad: 'michigan-southern', city: 'chicago', freight: 'grain', cut: 0.3 });
+    const d = deal({ railroad: 'michigan-southern', city: 'chicago', freight: 'grain', cut: 0.3, paid: 5_000_000 });
     g.rebates = { deals: [d], next: 100 };
     const news: RailGameState['news'] = [];
     expose(g, d, new Rng(1), news);
@@ -144,6 +144,25 @@ describe('secret rebates', () => {
     expose(g, d, new Rng(1), news);
     expect(l.granger).toBe(false);
     expect(g.legal?.suits.some((s) => s.cause === 'secret rebates' && s.damages === 60_000)).toBe(true);
+  });
+
+  it('a trifle makes a paragraph, not a hearing, a suit or a Granger law', () => {
+    const g = running('michigan-southern');
+    g.year = 1872;
+    const l = g.legislatures['Illinois']!;
+    l.granger = false;
+    l.stalled = 0;
+    l.bought = 0;
+    const d = deal({ railroad: 'michigan-southern', city: 'chicago', freight: 'grain', works: 3, drawback: true, paid: 479 });
+    g.rebates = { deals: [d], next: 100 };
+    const news: RailGameState['news'] = [];
+    expose(g, d, new Rng(1), news);
+    expect(news.some((n) => n.pop === 'inquiry')).toBe(false);
+    expect(g.legal?.suits ?? []).toHaveLength(0);
+    expect(g.legal?.warrants ?? []).toHaveLength(0);
+    expect(l.granger).toBe(false);
+    expect(g.notoriety).toBeLessThan(10);
+    expect(news.some((n) => /not worth a lawyer/.test(n.text))).toBe(true);
   });
 
   it('lapses when you lose the road', () => {

@@ -3,7 +3,7 @@ import type { Rng } from '../rng';
 import { DEFAULT_SPEC, SHELL_MARKUPS, type Project } from './building';
 import { counselFactor } from './executives';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
-import { offence, statesOf } from './legal';
+import { inquiryChance, offence, stakesWeight, statesOf } from './legal';
 import { CONTRACTOR_BOND_RATE } from './building';
 import { CONGRESS, LEGISLATURES } from './politics';
 import { hired, lobbyTargets } from './lobbyist';
@@ -375,20 +375,34 @@ export function takeMarginOn(state: RailGameState, railroad: string, markupName:
   s.worst = Math.max(s.worst ?? 1, markup);
 }
 
-function expose(state: RailGameState, news: RailNews[]): void {
+/** Whether an exposé brings a committee: members named in the books always do; otherwise only a sum big enough beside the roads. */
+export function shellHearing(state: RailGameState, s: Shell, rng: Rng): boolean {
+  const { congress, states } = placedIn(s);
+  return congress > 0 || states > 0 || rng.chance(inquiryChance(state, Object.keys(s.skimmed), s.profits));
+}
+
+/** How hard the exposé lands, by what was taken against the size of the roads. Members named in the books make it full weight. */
+export function shellWeight(state: RailGameState, s: Shell): number {
+  const { congress, states } = placedIn(s);
+  const w = stakesWeight(state, Object.keys(s.skimmed), s.profits);
+  return congress > 0 || states > 0 ? Math.max(1, w) : w;
+}
+
+function expose(state: RailGameState, news: RailNews[], hearing: boolean): void {
   const s = state.shell!;
   const { network } = worldOf(state);
   s.exposed = true;
   s.closedYear = state.year;
-  s.inquiry = INQUIRY_MONTHS;
+  if (hearing) s.inquiry = INQUIRY_MONTHS;
   const { congress, states } = placedIn(s);
-  state.notoriety = Math.min(100, state.notoriety + Math.round((15 + ((s.worst ?? 1.2) - 1) * 50 + (congress > 0 ? 15 : 0) + (states > 0 ? 8 : 0)) * severityOf(s)));
+  const weight = shellWeight(state, s);
+  state.notoriety = Math.min(100, state.notoriety + Math.round((15 + ((s.worst ?? 1.2) - 1) * 50 + (congress > 0 ? 15 : 0) + (states > 0 ? 8 : 0)) * severityOf(s) * weight));
   // The members who held its shares go quiet and stay away.
   const inf = state.lobbyInfluence ?? {};
   for (const b of Object.keys(s.placed ?? {})) if (inf[b]) inf[b] = inf[b]! * 0.3;
   for (const id of Object.keys(s.skimmed)) {
     const c = state.companies[id];
-    if (c) c.price = Math.max(2, Math.round(c.price * 0.8 * 8) / 8);
+    if (c) c.price = Math.max(2, Math.round(c.price * (1 - 0.2 * Math.min(1, weight)) * 8) / 8);
   }
   // The work goes on with honest contractors, at what it really costs.
   for (const p of state.projects) {
@@ -403,9 +417,9 @@ function expose(state: RailGameState, news: RailNews[]): void {
   }
   const lines = Object.keys(s.skimmed).map((id) => network.railroads.get(id)?.short).filter(Boolean).join(', ');
   news.push({
-    pop: 'inquiry',
+    ...(hearing ? { pop: 'inquiry' as const } : {}),
     kind: 'scandal',
-    text: `The Sun prints the books of ${s.name} and names you as its owner${s.strikes ? `, behind a straw man. It is the ${s.strikes === 1 ? 'second' : s.strikes === 2 ? 'third' : 'latest'} such company of yours, and the editors are merciless` : ''}. You have taken ${cur()}${Math.round(s.profits).toLocaleString('en-US')} out of the ${lines || 'railroads you run'} through padded construction contracts. ${congress > 0 ? 'Worse, it names the congressmen who took shares, and the House orders an inquiry. ' : 'Congress orders an inquiry. '}${states > 0 ? 'State legislators are on the list too. ' : ''}The shares fall and the shareholders want their money back.`,
+    text: `The Sun prints the books of ${s.name} and names you as its owner${s.strikes ? `, behind a straw man. It is the ${s.strikes === 1 ? 'second' : s.strikes === 2 ? 'third' : 'latest'} such company of yours, and the editors are merciless` : ''}. You have taken ${cur()}${Math.round(s.profits).toLocaleString('en-US')} out of the ${lines || 'railroads you run'} through padded construction contracts. ${congress > 0 ? 'Worse, it names the congressmen who took shares, and the House orders an inquiry. ' : hearing ? 'Congress orders an inquiry. ' : 'It is a sharp practice the papers enjoy for a week, but too small a sum for ${CONGRESS} to sit over. '}${states > 0 ? 'State legislators are on the list too. ' : ''}${hearing ? 'The shares fall and the shareholders want their money back.' : 'The shares dip.'}`,
   });
 }
 
@@ -419,10 +433,11 @@ export function shellMonth(state: RailGameState, rng: Rng, news: RailNews[]): vo
     return;
   }
   if (rng.chance(exposeChance(state))) {
-    expose(state, news);
+    expose(state, news, shellHearing(state, s, rng));
     const s2 = state.shell!;
+    const weight = Math.min(1, shellWeight(state, s2));
     for (const [id, amount] of Object.entries(s2.skimmed)) {
-      offence(state, rng, news, { states: statesOf(state, id), severity: 0.2 + ((s2.worst ?? 1.2) - 1) + 0.2 * (s2.strikes ?? 0), cause: `the ${s2.name} contracts`, suit: { railroad: id, damages: amount * 0.5 * severityOf(s2) } });
+      offence(state, rng, news, { states: statesOf(state, id), severity: (0.2 + ((s2.worst ?? 1.2) - 1) + 0.2 * (s2.strikes ?? 0)) * weight, cause: `the ${s2.name} contracts`, suit: { railroad: id, damages: amount * 0.5 * severityOf(s2) } });
     }
     return;
   }

@@ -9,7 +9,7 @@ import { pressTerms } from './agents';
 import { trafficGrowth } from './growth';
 import { passed } from './federal';
 import { LEGISLATURES, GRANGER_CAP } from './politics';
-import { offence, statesOf } from './legal';
+import { inquiryChance, offence, stakesWeight, statesOf } from './legal';
 import { worksOf, worksLabel, WORKS_SPECS } from './industry';
 import { canManage, worldOf, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
@@ -332,13 +332,17 @@ export function expose(state: RailGameState, d: Rebate, rng: Rng, news: RailNews
   const town = network.cities.get(d.city)?.name ?? d.city;
   const self = d.works !== undefined;
   endRebate(state, d.id);
-  state.notoriety = Math.min(100, state.notoriety + EXPOSED_NOTORIETY + EXPOSED_PER_CUT * d.cut + (self || d.drawback ? EXPOSED_SELF_DEALING : 0));
-  if (state.personal) state.personal.standing = Math.max(0, state.personal.standing - EXPOSED_STANDING);
+  // A trifle makes a paragraph; a fortune makes a hearing.
+  const weight = stakesWeight(state, [d.railroad], d.paid);
+  const hearing = rng.chance(inquiryChance(state, [d.railroad], d.paid));
+  state.notoriety = Math.min(100, state.notoriety + Math.round((EXPOSED_NOTORIETY + EXPOSED_PER_CUT * d.cut + (self || d.drawback ? EXPOSED_SELF_DEALING : 0)) * weight));
+  if (state.personal) state.personal.standing = Math.max(0, state.personal.standing - Math.round(EXPOSED_STANDING * weight));
+  const summons = hearing ? ` The legislature's railroad committee calls you to explain the ${short}'s tariffs under oath.` : '';
   news.push({
-    pop: 'inquiry', kind: 'scandal', railroad: d.railroad,
-    text: self
+    ...(hearing ? { pop: 'inquiry' as const } : {}), kind: 'scandal', railroad: d.railroad,
+    text: (self
       ? `A clerk sells the Herald the ${short}'s private letters: the road has been paying ${who}, which is yours, ${Math.round(d.cut * 100)}% of its own freight bills${d.drawback ? ' and a cut of every other shipper\'s besides' : ''}, ${cur()}${d.paid.toLocaleString('en-US')} in all. The road's shareholders ask who has been robbing them.`
-      : `The Herald prints the ${short}'s secret contract with ${who}: ${Math.round(d.cut * 100)}% of their charges back in cash while every other shipper in ${town} pays the full tariff. ${cur()}${d.paid.toLocaleString('en-US')} has been paid out. The deal is off, and the small shippers are holding meetings.`,
+      : `The Herald prints the ${short}'s secret contract with ${who}: ${Math.round(d.cut * 100)}% of their charges back in cash while every other shipper in ${town} pays the full tariff. ${cur()}${d.paid.toLocaleString('en-US')} has been paid out. The deal is off, and the small shippers are holding meetings.`) + summons,
   });
   // The Grange has its proof.
   const home = network.cities.get(d.city)?.state ?? '';
@@ -347,8 +351,8 @@ export function expose(state: RailGameState, d: Rebate, rng: Rng, news: RailNews
   const l = state.legislatures?.[home];
   const info = LEGISLATURES[home];
   if (l) {
-    l.mood = Math.max(-1, l.mood - EXPOSED_MOOD);
-    if (info?.granger && state.year >= info.granger && !l.granger && !(l.stalled ?? 0) && !(l.bought > 0)) {
+    l.mood = Math.max(-1, l.mood - EXPOSED_MOOD * Math.min(1, weight));
+    if (hearing && info?.granger && state.year >= info.granger && !l.granger && !(l.stalled ?? 0) && !(l.bought > 0)) {
       l.granger = true;
       news.push({ kind: 'politics', text: `The rebate scandal carries the Granger bill through ${info.name}. Rates in ${home} are fixed by a commission from now on, and no road may charge more than ${Math.round(GRANGER_CAP * 100)}% of the tariff.` });
     } else if (info?.granger && (l.stalled ?? 0) > 0) {
@@ -357,13 +361,13 @@ export function expose(state: RailGameState, d: Rebate, rng: Rng, news: RailNews
   }
   for (const st of others) {
     const o = state.legislatures?.[st];
-    if (o) o.mood = Math.max(-1, o.mood - EXPOSED_MOOD_ELSEWHERE);
+    if (o) o.mood = Math.max(-1, o.mood - EXPOSED_MOOD_ELSEWHERE * Math.min(1, weight));
   }
   const unlawful = rebatesUnlawful(state);
   if (unlawful || self) {
     offence(state, rng, news, {
       states: unlawful ? statesOf(state, d.railroad) : [],
-      severity: unlawful ? 0.35 : 0.15,
+      severity: (unlawful ? 0.35 : 0.15) * Math.min(1, weight),
       cause: 'secret rebates',
       ...(self && d.paid > 0 ? { suit: { railroad: d.railroad, damages: d.paid * 1.5 } } : {}),
     });

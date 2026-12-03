@@ -103,6 +103,8 @@ describe('milking the road', () => {
 
   it('can be found out, which brings a suit and ends the contract', () => {
     const s = railStep(running(), { type: 'milkRoad', railroad: ROAD, on: true });
+    // A year's skimming: enough for the shareholders to go to law.
+    s.companies[ROAD]!.milked = 500_000;
     const news: RailNews[] = [];
     wreckingMonth(s, fixed(0), news);
     expect(s.companies[ROAD]!.milking).toBeUndefined();
