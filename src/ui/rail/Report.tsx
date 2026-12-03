@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
+import type { WorthLine } from '../../sim/rail/worthBook';
 import { MONTH_NAMES, type RailGameState } from '../../sim/rail/railGame';
 import { buildReport, REPORT_LABEL, REPORT_MONTHS, type ReportEvery, type RoadReport, type Sums } from '../../sim/rail/report';
 import { formatDollars } from '../format';
@@ -42,6 +43,40 @@ function Change({ now, before, good = 'up' }: { now: number; before: number | un
   if (before === undefined || !before) return <td className="num quiet">–</td>;
   const t = tone(now, before);
   return <td className={`num ${t === '' ? '' : (t === good ? 'up' : 'down')}`}>{pct(now, before)}</td>;
+}
+
+const signed = (n: number) => (Math.abs(n) < 0.5 ? '–' : `${n > 0 ? '+' : '−'}${formatDollars(Math.abs(n))}`);
+
+/** One line of your own account, which opens on what changed it over the period. */
+function WorthRow({ l, period, from, open, onToggle }: { l: WorthLine; period: string; from: { year: number; month: number }; open: boolean; onToggle: () => void }) {
+  const d = l.now - l.before;
+  const p = period.toLowerCase();
+  return (
+    <>
+      <tr className="worth-line">
+        <th scope="row">
+          <button type="button" className="link disclosure" aria-expanded={open} onClick={onToggle} data-tip={`What changed this over the ${p}`}>
+            <span aria-hidden="true">{open ? '▾' : '▸'}</span> {l.label}
+          </button>
+        </th>
+        <td className={`num${l.now < 0 ? ' down' : ''}`}>{money(l.now)}</td>
+        <td className={`num small ${d > 0.5 ? 'up' : d < -0.5 ? 'down' : 'quiet'}`}>{signed(d)}</td>
+      </tr>
+      {open && (l.changes === null
+        ? <tr className="report-sub"><th scope="row" colSpan={3} className="quiet small">The books for this line were opened during the {p}. Next {p} it will be accounted for in full.</th></tr>
+        : <>
+          <tr className="report-sub"><th scope="row" className="quiet">At the start of {MONTH_NAMES[from.month - 1]} {from.year}</th><td className="num quiet">{money(l.before)}</td><td /></tr>
+          {l.changes.length === 0 && <tr className="report-sub"><th scope="row" colSpan={3} className="quiet small">No change.</th></tr>}
+          {l.changes.map((c, i) => (
+            <tr key={i} className="report-sub">
+              <th scope="row">{c.label}{c.detail && <span className="quiet small"> · {c.detail}</span>}</th>
+              <td />
+              <td className={`num ${c.amount > 0 ? 'up' : 'down'}`}>{signed(c.amount)}</td>
+            </tr>
+          ))}
+        </>)}
+    </>
+  );
 }
 
 function Books({ r, period }: { r: RoadReport; period: string }) {
@@ -145,6 +180,27 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect, resumeSp
   const [tab0, setTab] = useState('you');
   const [householdOpen, setHouseholdOpen] = useState(false);
   const tab = tabs.some((t) => t.id === tab0) ? tab0 : 'you';
+  const [openLines, setOpenLines] = useState<Record<string, boolean>>({});
+  const household = (
+    <>
+      <tr className="report-household">
+        <th scope="row">
+          <button type="button" className="link disclosure" aria-expanded={householdOpen} onClick={() => setHouseholdOpen(!householdOpen)}>
+            <span aria-hidden="true">{householdOpen ? '▾' : '▸'}</span> Household costs, this {period.toLowerCase()}
+          </button>
+        </th>
+        <td className="num quiet">{formatDollars(r.household)}</td><td />
+      </tr>
+      {householdOpen && (r.spending.length === 0
+        ? <tr className="report-sub"><th scope="row" colSpan={3} className="quiet small">Nothing but board and lodging.</th></tr>
+        : <>
+          {r.spending.map((l) => (
+            <tr key={l.label} className="report-sub"><th scope="row">{l.label}{l.household ? '' : <span className="quiet small"> · not household</span>}<span className="quiet small"> · {formatDollars(l.monthly)} a month</span></th><td className="num quiet">{formatDollars(l.monthly * r.months)}</td><td /></tr>
+          ))}
+          {r.spending.some((l) => !l.household) && <tr className="report-sub"><th scope="row">In all, with your men and your banker</th><td className="num quiet">{formatDollars(r.spending.reduce((s, l) => s + l.monthly, 0) * r.months)}</td><td /></tr>}
+        </>)}
+    </>
+  );
   return (
     <div className="modal-back" role="dialog" aria-modal="true" aria-label={`${REPORT_LABEL[every]} report`}>
       <div className="modal report">
@@ -168,34 +224,20 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect, resumeSp
         <section className="report-you">
           <div>
             <h3>Your Own Account</h3>
-            <table className="report-table">
+            <table className="report-table worth-lines">
+              <thead><tr><th scope="col"><span className="sr-only">Line</span></th><th scope="col" className="num">Now</th><th scope="col" className="num">This {period.toLowerCase()}</th></tr></thead>
               <tbody>
-                <tr><th scope="row">Cash</th><td className="num">{money(r.cash)}</td></tr>
-                <tr><th scope="row">Shares at the market</th><td className="num">{formatDollars(r.shares)}</td></tr>
-                {r.exchange > 0 && <tr><th scope="row">On the Exchange</th><td className="num">{formatDollars(r.exchange)}</td></tr>}
-                {r.pools > 0 && <tr><th scope="row">In a plunger's pool</th><td className="num">{formatDollars(r.pools)}</td></tr>}
-                <tr><th scope="row">Personal assets</th><td className="num">{formatDollars(r.possessions)}</td></tr>
-                <tr className="report-household">
-                  <th scope="row">
-                    <button type="button" className="link disclosure" aria-expanded={householdOpen} onClick={() => setHouseholdOpen(!householdOpen)}>
-                      <span aria-hidden="true">{householdOpen ? '▾' : '▸'}</span> Household costs, this {period.toLowerCase()}
-                    </button>
-                  </th>
-                  <td className="num quiet">{formatDollars(r.household)}</td>
-                </tr>
-                {householdOpen && (r.spending.length === 0
-                  ? <tr className="report-sub"><th scope="row" colSpan={2} className="quiet small">Nothing but board and lodging.</th></tr>
-                  : <>
-                    {r.spending.map((l) => (
-                      <tr key={l.label} className="report-sub"><th scope="row">{l.label}{l.household ? '' : <span className="quiet small"> · not household</span>}<span className="quiet small"> · {formatDollars(l.monthly)} a month</span></th><td className="num quiet">{formatDollars(l.monthly * r.months)}</td></tr>
-                    ))}
-                    {r.spending.some((l) => !l.household) && <tr className="report-sub"><th scope="row">In all, with your men and your banker</th><td className="num quiet">{formatDollars(r.spending.reduce((s, l) => s + l.monthly, 0) * r.months)}</td></tr>}
-                  </>)}
-                {r.marginLoan > 0 && <tr><th scope="row">Owed to your broker</th><td className="num down">−{formatDollars(r.marginLoan)}</td></tr>}
-                {r.personalLoan > 0 && <tr><th scope="row">Owed to your banker</th><td className="num down">−{formatDollars(r.personalLoan)}</td></tr>}
-                {r.backers > 0 && <tr><th scope="row">Your backers' capital</th><td className="num down">−{formatDollars(r.backers)}</td></tr>}
-                <tr className="total"><th scope="row">Net worth</th><td className="num">{money(r.worth)}</td></tr>
-                <tr><th scope="row">Change over the {period.toLowerCase()}</th><td className={`num ${gain >= 0 ? 'up' : 'down'}`}>{gain >= 0 ? '+' : '−'}{formatDollars(Math.abs(gain))} {r.worthBefore ? `(${pct(r.worth, r.worthBefore)})` : ''}</td></tr>
+                {r.worthLines.map((l) => {
+                  const debt = l.id === 'marginLoan' || l.id === 'personalLoan' || l.id === 'backers';
+                  const first = debt && r.worthLines.find((x) => x.id === 'marginLoan' || x.id === 'personalLoan' || x.id === 'backers') === l;
+                  return <Fragment key={l.id}>
+                    {first && household}
+                    <WorthRow l={l} period={period} from={r.from} open={!!openLines[l.id]} onToggle={() => setOpenLines({ ...openLines, [l.id]: !openLines[l.id] })} />
+                  </Fragment>;
+                })}
+                {!r.worthLines.some((x) => x.id === 'marginLoan' || x.id === 'personalLoan' || x.id === 'backers') && household}
+                <tr className="total"><th scope="row">Net worth</th><td className="num">{money(r.worth)}</td><td className={`num ${gain > 0 ? 'up' : gain < 0 ? 'down' : 'quiet'}`}>{signed(gain)}</td></tr>
+                <tr><th scope="row">Change over the {period.toLowerCase()}</th><td colSpan={2} className={`num ${gain >= 0 ? 'up' : 'down'}`}>{gain >= 0 ? '+' : '−'}{formatDollars(Math.abs(gain))} {r.worthBefore ? `(${pct(r.worth, r.worthBefore)})` : ''}</td></tr>
               </tbody>
             </table>
           </div>

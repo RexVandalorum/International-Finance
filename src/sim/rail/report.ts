@@ -14,6 +14,7 @@ import { hired, lobbyCost } from './lobbyist';
 import { averageCost, railNetWorth, worldOf, type RailGameState, type RailNews } from './railGame';
 import { WORKS } from './works';
 import { poolStakes } from './speculators';
+import { worthLines, type WorthLine } from './worthBook';
 
 // The report laid on your desk at the end of a month, a quarter or a year:
 // what you are worth and how you have lived, and for each road you run its
@@ -80,6 +81,8 @@ export interface Report {
   backers: number;
   worth: number;
   worthBefore: number;
+  /** Each line of your own account, at the start and the end of the period, with what changed it. */
+  worthLines: WorthLine[];
   household: number;
   /** Where the household's money goes, and what else you pay from your own pocket each month. */
   spending: { label: string; monthly: number; household: boolean }[];
@@ -234,6 +237,7 @@ export function buildReport(state: RailGameState, months: number): Report {
     headlines,
     months: n, from: { year: first.year, month: first.month }, to: { year: last.year, month: last.month },
     cash: state.cash, shares: holdingsValue(state), possessions: possessionsValue(state), marginLoan: state.marginLoan ?? 0, personalLoan: state.personalLoan ?? 0, backers: state.backers?.capital ?? 0,
+    worthLines: worthLines(state, n, (id) => network.railroads.get(id)?.short ?? id),
     worth: railNetWorth(state), worthBefore: state.worthHistory.at(-1 - n) ?? state.worthHistory[0] ?? railNetWorth(state),
     household: upkeep(state) * n,
     spending: [
