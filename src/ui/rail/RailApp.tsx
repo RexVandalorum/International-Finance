@@ -60,6 +60,7 @@ import { ResizeHandle, usePanelWidth } from './PanelResize';
 import { alertCount, alertItems, loadAlertPrefs, saveAlertPrefs, triggerOn, TRIGGERS, type AlertPrefs, type Drawer } from './alerts';
 import { JumpBar, type Jump } from './Controls';
 import { LendingDesk } from './LendingDesk';
+import { BondBlocksPanel, RailBondsHeld } from './RailBonds';
 import { TradeSizeBar } from './TradeSize';
 import { SchemesList } from './SchemeDesk';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
@@ -844,7 +845,7 @@ function MarketsDrawer({ network, selection, onSelect, game, act, top, onCover, 
     { id: 'portfolio', label: 'Portfolio', icon: 'yours', tip: 'Everything you hold or are short of, your orders, and the notes you have lent' },
     { id: 'stocks', label: mania ? 'Railways' : 'Railroads', icon: 'engine', tip: mania ? 'Railway shares' : 'Railroad stocks' },
     { id: 'companies', label: 'Companies', icon: 'works', tip: 'Other companies on the Exchange: telegraph, steamships, mines and the like' },
-    { id: 'bonds', label: 'Bonds and Loans', icon: 'bonds', tip: 'Government and corporate bonds, and lending your own money' },
+    { id: 'bonds', label: 'Bonds and Loans', icon: 'bonds', tip: 'Government and corporate bonds, railroad bonds the banking houses offer, and lending your own money' },
     { id: 'commodities', label: 'Commodities', icon: 'wheat', tip: 'Grain, metals and fuel, priced every week' },
     { id: 'street', label: 'The Street', icon: 'mask', tip: 'The plungers who trade beside you, the pools they ask you into, and the companies floated on nothing' },
     { id: 'broker', label: 'Broker', icon: 'ledger', tip: 'A house to manage money for you' },
@@ -884,6 +885,7 @@ function MarketsDrawer({ network, selection, onSelect, game, act, top, onCover, 
         <StandingOrders game={game} act={act} />
         <ShareList flat mineOnly network={network} game={game} act={act} selection={selection} onSelect={onSelect} onCover={onCover} onWide={onWide} />
         {(exchangeWorth(game) > 0 || Object.keys(exchangeOf(game).short ?? {}).length > 0) && <ExchangePanel game={game} act={act} mineOnly title="On the Exchange" />}
+        <RailBondsHeld game={game} act={act} onRoad={(id) => onSelect({ kind: 'railroad', id })} />
         {(game.loansOut?.length ?? 0) > 0 && <LendingDesk game={game} act={act} notesOnly />}
       </>}
       {tab === 'stocks' && <>
@@ -892,6 +894,7 @@ function MarketsDrawer({ network, selection, onSelect, game, act, top, onCover, 
       {tab === 'companies' && <ExchangePanel game={game} act={act} groups={['stock']} title="Company Stocks" />}
       {tab === 'bonds' && <>
         <ExchangePanel game={game} act={act} groups={['government', 'corporate']} title="Bonds" />
+        <BondBlocksPanel game={game} act={act} onRoad={(id) => onSelect({ kind: 'railroad', id })} />
         <LendingDesk game={game} act={act} />
       </>}
       {tab === 'commodities' && <ExchangePanel game={game} act={act} groups={['agriculture', 'metals', 'energy']} title="Commodities" />}

@@ -1,0 +1,161 @@
+import type { Rng } from '../rng';
+import { BANKS, bankById, bankOpen, type Bank } from './banks';
+import { isDirectorLoan } from './directorLoans';
+import { marketOf } from './era';
+import { cur } from './money';
+import { worldOf, type RailGameState, type RailNews } from './railGame';
+import { BOND_LOT, bondQuote, bondsAvailable, interestCover } from './wrecking';
+
+// Blocks of railroad bonds a banking house puts out to the wider market.
+// A house that underwrote an issue does not always sell it all to its own
+// customers: some is left on its shelves, and when money tightens, or the
+// road's earnings start to look thin, or the house itself fails and its
+// assignees must raise what they can, the bonds go out to the Street in a
+// block at a discount. Anyone with the cash can take them, in parcels or
+// the whole of it, until the house withdraws the offer.
+
+export interface BondBlock {
+  id: number;
+  railroad: string;
+  /** The house selling, by name. */
+  seller: string;
+  /** Face value still on offer. */
+  face: number;
+  /** Asked, as a share of the face. */
+  price: number;
+  /** Months left before the house withdraws it. */
+  months: number;
+  /** Why the house is selling, for the offer's note. */
+  why: string;
+}
+
+/** The chance a month that a house offloads some of a bonded road's paper, in ordinary times. */
+export const BLOCK_CHANCE = 0.008;
+/** No more blocks than this on offer at once. */
+export const MAX_BLOCKS = 4;
+/** The least bonded debt a road needs before a house bothers with a block of it. */
+export const MIN_BONDS = 250_000;
+/** The smallest block a house puts out. */
+export const MIN_BLOCK = 50_000;
+
+const money = (x: number) => `${cur()}${Math.round(Math.abs(x)).toLocaleString('en-US')}`;
+const lot = (x: number) => Math.floor(x / BOND_LOT) * BOND_LOT;
+const half = (x: number) => Math.round(x * 200) / 200;
+const ym = (year: number, month: number) => year * 12 + month;
+const short = (state: RailGameState, id: string) => worldOf(state).network.railroads.get(id)?.short ?? id;
+
+export function bondBlocks(state: Pick<RailGameState, 'bondBlocks'>): BondBlock[] {
+  return state.bondBlocks ?? [];
+}
+
+/** The road's bonds a house could still put out, beyond what is on offer already. */
+function unoffered(state: RailGameState, id: string): number {
+  const offered = bondBlocks(state).filter((b) => b.railroad === id).reduce((s, b) => s + b.face, 0);
+  return lot(Math.max(0, bondsAvailable(state, id) - offered));
+}
+
+/** What a parcel of the block costs. The house sells direct, so there is no broker's commission. */
+export function blockCost(block: BondBlock, face: number): number {
+  return Math.round(face * block.price);
+}
+
+/** The most of the block you could take: no more than is on offer, nor than is still in other hands. */
+export function blockMax(state: RailGameState, block: BondBlock): number {
+  return lot(Math.min(block.face, bondsAvailable(state, block.railroad)));
+}
+
+export function blockProblem(state: RailGameState, blockId: number, face: number): string | null {
+  if (state.finished) return 'The game is over.';
+  const block = bondBlocks(state).find((b) => b.id === blockId);
+  if (!block) return 'The house has withdrawn the offer.';
+  const c = state.companies[block.railroad];
+  if (!c || c.bonds <= 0) return 'The bonds are no longer out.';
+  if (!(face >= BOND_LOT) || face % BOND_LOT) return `The house sells in parcels of ${money(BOND_LOT)}.`;
+  if (face > blockMax(state, block)) return `Only ${money(blockMax(state, block))} of the block is left.`;
+  if (blockCost(block, face) > state.cash) return 'You do not have the cash.';
+  return null;
+}
+
+/** Take a parcel of a block. Mutates the state; the caller checks blockProblem first. */
+export function buyBlock(state: RailGameState, blockId: number, face: number, news: RailNews[]): void {
+  const block = state.bondBlocks!.find((b) => b.id === blockId)!;
+  const id = block.railroad;
+  const cost = blockCost(block, face);
+  const held = (state.bondsHeld ??= {})[id] ?? { face: 0, cost: 0 };
+  state.cash -= cost;
+  state.bondsHeld[id] = { face: held.face + face, cost: held.cost + cost, of: state.companies[id]!.bonds };
+  block.face -= face;
+  if (block.face < BOND_LOT) state.bondBlocks = state.bondBlocks!.filter((b) => b.id !== blockId);
+  news.push({ kind: 'finance', railroad: id, text: `You take ${money(face)} of ${short(state, id)} bonds from ${block.seller} at ${Math.round(block.price * 100)} for ${money(cost)}.` });
+}
+
+/** The houses lending in this scenario's market. */
+function houses(state: RailGameState): Bank[] {
+  const market = marketOf(state.scenarioId);
+  return BANKS.filter((b) => (b.scenario ?? 'trunk-lines-1865') === market);
+}
+
+/** A house that failed last month, with the road's bonds still on its books. */
+function failedHolder(state: RailGameState, id: string): Bank | undefined {
+  const now = ym(state.year, state.month);
+  const c = state.companies[id]!;
+  return (c.issues ?? [])
+    .filter((i) => !isDirectorLoan(i) && !i.lender)
+    .map((i) => bankById(i.bank))
+    .find((b): b is Bank => !!b && b.until !== undefined && now === b.until + 1);
+}
+
+/** The house that would sell: one that underwrote the road's bonds if it can, else any house in the market that is open. */
+function seller(state: RailGameState, rng: Rng, id: string): Bank | undefined {
+  const c = state.companies[id]!;
+  const underwrote = (c.issues ?? [])
+    .filter((i) => !isDirectorLoan(i) && !i.lender)
+    .map((i) => bankById(i.bank))
+    .filter((b): b is Bank => !!b && bankOpen(b, state.year, state.month));
+  if (underwrote.length) return rng.pick(underwrote);
+  const open = houses(state).filter((b) => bankOpen(b, state.year, state.month));
+  return open.length ? rng.pick(open) : undefined;
+}
+
+/** Offers lapse, and houses put out new blocks. Mutates the state. */
+export function bondBlocksMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
+  if (state.finished) return;
+  state.bondBlocks = bondBlocks(state)
+    .map((b) => ({ ...b, months: b.months - 1 }))
+    .filter((b) => b.months > 0 && (state.companies[b.railroad]?.bonds ?? 0) > 0 && blockMax(state, b) >= BOND_LOT);
+  const ids = Object.keys(state.companies).filter((id) => (state.companies[id]!.bonds ?? 0) >= MIN_BONDS).sort();
+  for (const id of ids) {
+    if (state.bondBlocks.length >= MAX_BLOCKS) break;
+    if (state.bondBlocks.some((b) => b.railroad === id)) continue;
+    const c = state.companies[id]!;
+    const failed = failedHolder(state, id);
+    const cover = interestCover(c);
+    const weak = cover < 1.2;
+    const crunch = state.creditCrunch > 0;
+    let chance = BLOCK_CHANCE * (crunch ? 3 : 1) * (weak ? 2 : 1) * (c.receivership > 0 ? 2 : 1);
+    if (failed) chance = 1;
+    if (!rng.chance(chance)) continue;
+    const house = failed ?? seller(state, rng, id);
+    if (!house) continue;
+    const r = rng.next();
+    const face = Math.min(unoffered(state, id), lot(c.bonds * (failed ? 0.15 + 0.15 * r : 0.04 + 0.12 * r)));
+    if (face < MIN_BLOCK) continue;
+    const discount = (failed ? 0.12 : crunch ? 0.06 : 0.03) + 0.05 * rng.next() + (c.receivership > 0 ? 0.05 : 0);
+    const price = Math.max(0.1, half(bondQuote(state, id) * (1 - discount)));
+    const why = failed
+      ? `The assignees of ${house.name}, which has closed its doors, must turn its paper into cash.`
+      : crunch
+        ? `${house.name} is pressed for cash in the tight money market.`
+        : c.receivership > 0
+          ? `${house.name} wants the bonds of a road in receivership off its books.`
+          : weak
+            ? `${house.name} has doubts about the road's earnings and wants the bonds off its books.`
+            : `${house.name} has more of the road's bonds than its own customers will take.`;
+    const block: BondBlock = { id: (state.bondBlockSeq = (state.bondBlockSeq ?? 0) + 1), railroad: id, seller: house.name, face, price, months: failed ? 2 : 2 + Math.floor(rng.next() * 2), why };
+    state.bondBlocks.push(block);
+    news.push({
+      kind: 'finance', railroad: id,
+      text: `${house.name} offers ${money(face)} of ${short(state, id)} bonds to the market at ${Math.round(price * 100)}, against ${Math.round(bondQuote(state, id) * 100)} on the Street. ${why}`,
+    });
+  }
+}
