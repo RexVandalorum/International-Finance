@@ -10,6 +10,7 @@ import { lend, lendingMonth, lendProblem, loansOutWorth, requestsMonth, type Loa
 import { coverRailShort, railCoverProblem, railShortDividend, railShortMonth, railShortProblem, railShortsWorth, sellRailShort, type RailShort } from './railShort';
 import { capitaliseAtStart, scripHalf } from './scrip';
 import { pressBoost, pressMonth, runStory, storyProblem, type Press, type Story } from './press';
+import { endRebate, makeRebate, rebateDeals, rebateProblem, rebatesMonth, recordRebates, type RebateOffer, type RebatesState } from './rebates';
 import { coverProblem, coverShortfall, meetHousehold, type Shortfall, checkRuin } from './shortfall';
 import { socialMonth } from './social';
 import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATES, eraScale, type Sandbox } from './sandbox';
@@ -740,6 +741,8 @@ export interface RailGameState {
   renamed?: Record<string, { name: string; short: string }>;
   /** What your newspaper man has running. */
   press?: Press;
+  /** Secret rebates your roads pay to big shippers. */
+  rebates?: RebatesState;
   /** The newspaper man and the detective in your pay. */
   agents?: Agents;
   /** What you paid for the railroad shares you hold, by road. */
@@ -866,6 +869,8 @@ export type RailAction =
   | { type: 'boardSlate'; railroad: string }
   | { type: 'boardMotion'; railroad: string; motion: Motion; target?: string; name?: string; mix?: MergerMix; ratio?: number }
   | { type: 'story'; story: Story; target?: string }
+  | ({ type: 'rebate' } & RebateOffer)
+  | { type: 'endRebate'; id: number }
   | { type: 'hireAgent'; kind: AgentKind; id: string | null }
   | { type: 'startScheme'; kind: SchemeKind; market: SchemeMarket; asset: string; stake?: number }
   | { type: 'endScheme'; id: number }
@@ -1312,7 +1317,9 @@ function operate(state: RailGameState, rng: Rng): void {
     upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, upkeepFactor(c) * safetyUpkeep(c)])),
     interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (c.bondInterest + floatingDebt(c) * FLOATING_RATE) / 12])),
     shipments: state.industries?.length ? industryShipments(state, world) : undefined,
+    rebates: state.rebates?.deals.length ? rebateDeals(state) : undefined,
   });
+  recordRebates(state, traffic.rebates);
   const level = difficultyOf(state).revenue;
   for (const [id, result] of Object.entries(traffic.results)) {
     const c = state.companies[id]!;
@@ -2822,6 +2829,17 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       next.rngState = rng.state;
       return next;
     }
+    case 'rebate': {
+      const { type: _t, ...offer } = action;
+      if (rebateProblem(state, offer)) return state;
+      const next = structuredClone(state);
+      makeRebate(next, offer, next.news);
+      return next;
+    }
+    case 'endRebate': {
+      const next = structuredClone(state);
+      return endRebate(next, action.id) ? next : state;
+    }
     case 'coverShortfall': {
       if (coverProblem(state, action)) return state;
       const next = structuredClone(state);
@@ -2947,6 +2965,7 @@ function endTurn(state: RailGameState): RailGameState {
   seatDirectors(next, scenario0, news);
   rivalMeetings(next, worldOf(next).scenario, news);
   reckoning(next, rng, news);
+  rebatesMonth(next, rng, news);
   legalMonth(next, rng, news);
   shellMonth(next, rng, news);
   industryMonth(next, worldOf(next), rng, news);

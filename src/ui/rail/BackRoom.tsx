@@ -4,6 +4,11 @@ import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
 import { cur } from '../../sim/rail/money';
+import { useState } from 'react';
+import { FREIGHT_LABEL } from '../../sim/rail/traffic';
+import {
+  DRAWBACK, dealsOf, estimateRebate, exposureOdds, REBATE_CUTS, rebateLine, rebateProblem, rebatesUnlawful, shippersFor, worksFor, type RebateOffer,
+} from '../../sim/rail/rebates';
 
 interface Props {
   network: Network;
@@ -19,6 +24,75 @@ function Art({ game, art, label, detail, notoriety, act }: { game: RailGameState
     <div className="art">
       <button className="secondary danger" disabled={!!problem} data-tip={problem ?? undefined} onClick={() => act(art)}>{label}</button>
       <p className="quiet small">{detail} Notoriety +{notoriety}.{problem ? ` ${problem}` : ''}</p>
+    </div>
+  );
+}
+
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+/** Monthly odds as a rough yearly chance. */
+const yearly = (p: number) => pct(1 - Math.pow(1 - p, 12));
+
+/** Secret rebates: the road's deals with great shippers, and the shippers it could make them with. */
+function Rebates({ network, game, railroad, act }: Props) {
+  const [drawback, setDrawback] = useState(false);
+  const deals = dealsOf(game).filter((d) => d.railroad === railroad);
+  const shippers = shippersFor(game, railroad, 4).filter((s) => !deals.some((d) => d.works === undefined && d.city === s.city && d.freight === s.freight));
+  const works = worksFor(game, railroad).filter((w) => !dealsOf(game).some((d) => d.works === w.id));
+  const unlawful = rebatesUnlawful(game);
+  const offerButtons = (base: Omit<RebateOffer, 'cut'>) => (
+    <div className="cuts">
+      {REBATE_CUTS.map((cut) => {
+        const offer = { ...base, cut };
+        const problem = rebateProblem(game, offer);
+        return (
+          <button key={cut} className="secondary danger small" disabled={!!problem} data-tip={problem ?? undefined}
+            onClick={() => act({ type: 'rebate', ...offer })}>{pct(cut)} back</button>
+        );
+      })}
+    </div>
+  );
+  return (
+    <div className="rebates">
+      <h4>Secret rebates</h4>
+      <p className="quiet small">
+        Pay a great shipper back part of what he pays, in cash and in private, and he sends his freight by your road wherever it goes his way.
+        The posted tariff stays the same for everyone else. If it comes out, the papers and the Grange will have it{unlawful ? ', and since the Interstate Commerce Act it is a crime' : ''}.
+      </p>
+      {deals.map((d) => (
+        <div className="art" key={d.id}>
+          <p className="small"><strong>{rebateLine(game, d)}</strong></p>
+          <p className="quiet small">
+            {d.last ? `Last month the road kept ${formatDollars(d.last.kept)} of their freight and paid back ${formatDollars(d.last.paid)}${d.works !== undefined ? ', to you' : ''}. ` : 'Agreed this month. '}
+            In all, {formatDollars(d.paid)} paid out. About a {yearly(exposureOdds(game, d))} chance a year it comes out.
+          </p>
+          <button className="secondary small" onClick={() => act({ type: 'endRebate', id: d.id })}>End the arrangement</button>
+        </div>
+      ))}
+      {shippers.map((s) => {
+        const e = estimateRebate(game, railroad, s.city, s.freight, 0.2);
+        return (
+          <div className="art" key={`${s.city}|${s.freight}`}>
+            <p className="small"><strong>{s.name.replace(/^./, (m) => m.toUpperCase())}</strong>: {FREIGHT_LABEL[s.freight].toLowerCase()}, {s.tons.toLocaleString('en-US')} thousand tons a year by rail{s.contested ? ', some of it by your rivals' : ', nearly all of it yours already'}.</p>
+            <p className="quiet small">
+              The road earns about {formatDollars(e.before)} a year on their freight now. At 20% back it would carry {pct(e.shareAfter)} of it, against {pct(e.shareBefore)}, pay back {formatDollars(e.paid)}, and come out {e.gain >= 0 ? `about ${formatDollars(e.gain)} a year ahead` : `about ${formatDollars(-e.gain)} a year behind`} after hauling it.
+            </p>
+            {offerButtons({ railroad, city: s.city, freight: s.freight })}
+          </div>
+        );
+      })}
+      {works.length > 0 && (
+        <label className="small">
+          <input type="checkbox" checked={drawback} onChange={(e) => setDrawback(e.target.checked)} /> With a drawback: your works also takes {pct(DRAWBACK)} of what every other shipper of its kind pays the road from the town
+        </label>
+      )}
+      {works.map((w) => (
+        <div className="art" key={w.id}>
+          <p className="small"><strong>{w.name}</strong>, your works at {network.cities.get(w.city)?.name ?? w.city}</p>
+          <p className="quiet small">The road pays the rebate{drawback ? ' and the drawback' : ''} to the works, and so to you, out of its own earnings. Its other shareholders would call it robbery, and may sue if they find out.</p>
+          {offerButtons({ railroad, city: w.city, freight: w.freight, works: w.id, ...(drawback ? { drawback: true } : {}) })}
+        </div>
+      ))}
+      {!deals.length && !shippers.length && !works.length && <p className="quiet small">There is no great shipper in the towns this road serves.</p>}
     </div>
   );
 }
@@ -71,6 +145,7 @@ export function BackRoom({ network, game, railroad, act }: Props) {
           <Art game={game} act={act} art={{ type: 'cookBooks', railroad }} notoriety={DARK_ARTS.cookBooks.notoriety}
             label="Cook the books for six months"
             detail={`Published earnings rise 40%, and so do the shares and the dividend you must pay. Costs ${formatDollars(DARK_ARTS.cookBooks.cash)} for the accountants.`} />
+          <Rebates network={network} game={game} railroad={railroad} act={act} />
         </>
       )}
       {target && (
