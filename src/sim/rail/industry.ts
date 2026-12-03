@@ -3,6 +3,7 @@ import { isMania, isPacific } from './era';
 import { cityNumber, milesFrom, railroadsAt, type Network } from './network';
 import { haulTaper, type Shipment } from './operations';
 import { pointMiles } from './towns';
+import { cur } from './money';
 import { BASE_RATE, candidateRoutes, draw, GAUGE_BREAK_COST, INTERCHANGE_COST, shareRoutes, WATER_SHARE, waterOpen, type Rates, type RouteOption } from './traffic';
 import type { City, Freight, Route } from './types';
 import { PLAYER } from './control';
@@ -21,6 +22,16 @@ import type { RailGameState, RailNews, World } from './railGame';
 //
 // The owner has a few levers: how hard to run it, what to pay the hands, and
 // whether its freight goes the cheapest way or over his own roads first.
+//
+// A works is a company in its own right, run the way the railroads were run.
+// It can sell mortgage bonds on its plant and must meet the coupons whatever
+// the trade does. Its hands have a temper that the hours, the company store,
+// the care taken over their lives and the owner's line on their lodge all
+// move; a bitter works turns out less, strikes and has its accidents. Works
+// of yours that make what another of yours needs can feed it, coal to the
+// furnace and pig iron to the rolling mill, an integrated system. And a works
+// that makes what a railroad uses, coal for the engines, rails, ties or
+// ballast, can sign a contract to supply a road for years at a fixed price.
 
 export type WorksKind =
   | 'colliery' | 'furnace' | 'sawmill' | 'oilwells' | 'saltworks' | 'quarry' | 'ranch' | 'stockfarm' | 'farm' | 'mine'
@@ -29,6 +40,38 @@ export type WorksKind =
 export type OutputLevel = 'shut' | 'half' | 'full' | 'push';
 export type WageLevel = 'low' | 'fair' | 'high';
 export type ShippingRule = 'cheapest' | 'own';
+export type HoursRule = 'long' | 'usual' | 'short';
+export type SafetyRule = 'skimp' | 'ordinary' | 'careful';
+export type UnionStance = 'fight' | 'tolerate' | 'recognize';
+/** Where a works buys its stuff: in the market, or from your own works first. */
+export type SupplyRule = 'market' | 'own';
+/** What a railroad buys that a works can sell it under contract. */
+export type ContractGood = 'fuel' | 'rails' | 'ties' | 'ballast';
+
+/** A mortgage bond on a works' plant. */
+export interface WorksBond {
+  id: number;
+  amount: number;
+  /** A year. */
+  rate: number;
+  /** The month it falls due, counted as year * 12 + month - 1. */
+  due: number;
+  issued: [number, number];
+}
+
+/** A contract to supply a railroad with something it uses, at a fixed price for a term of years. */
+export interface SupplyContract {
+  id: number;
+  railroad: string;
+  good: ContractGood;
+  /** Tons a year. */
+  tons: number;
+  /** Dollars a ton, delivered on the road's line. */
+  price: number;
+  /** The month it runs out, counted as year * 12 + month - 1. */
+  until: number;
+  signed: [number, number];
+}
 
 /** Where in the world a game is set, for the industries it can have. */
 type Country = 'us' | 'gb';
@@ -36,6 +79,8 @@ type Country = 'us' | 'gb';
 interface InputSpec {
   /** What it is, in a few words. */
   label: string;
+  /** Kinds of works of yours that make it, and can feed a works that needs it. */
+  own?: WorksKind[];
   /** The freight it comes by. */
   freight: Freight;
   /** Tons of it for each ton made. */
@@ -108,7 +153,7 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
     label: 'Iron furnace', product: 'pig iron', freight: 'merchandise', mark: 'iron',
     blurb: 'A blast furnace on the local ore, burning coal. Iron fetches a fine price in good times and nothing in a slump.',
     output: 5_000, price: 36, swing: 1.6, supplies: 2, labor: 70_000, cost: 190_000, months: 10,
-    inputs: [{ label: 'Coal', freight: 'coal', per: 2, price: 2.2, from: (c) => c.industry === 'coal' || ships(c, 'coal', 40) }],
+    inputs: [{ label: 'Coal', own: ['colliery'], freight: 'coal', per: 2, price: 2.2, from: (c) => c.industry === 'coal' || ships(c, 'coal', 40) }],
     site: (c) => c.industry === 'iron' || (c.industry === 'coal' && !!c.hilly), siteWhy: 'No iron ore here: furnaces go where the ore is, in the iron towns and the hill coal country.',
   },
   sawmill: {
@@ -128,7 +173,7 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
     label: 'Salt works', product: 'salt', freight: 'merchandise', mark: 'salt',
     blurb: 'Brine wells and boiling sheds. Salt is wanted everywhere for curing meat, and the price hardly moves.',
     output: 9_000, price: 12.5, swing: 0.4, supplies: 1, labor: 28_000, cost: 65_000, months: 5,
-    inputs: [{ label: 'Coal', freight: 'coal', per: 0.5, price: 2.2, from: (c) => c.industry === 'coal' || ships(c, 'coal', 40) }],
+    inputs: [{ label: 'Coal', own: ['colliery'], freight: 'coal', per: 0.5, price: 2.2, from: (c) => c.industry === 'coal' || ships(c, 'coal', 40) }],
     site: (c) => c.industry === 'salt', siteWhy: 'No brine springs here.',
   },
   quarry: {
@@ -168,14 +213,14 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
     label: 'Flour mill', product: 'flour', freight: 'grain', mark: 'grain',
     blurb: 'Millstones by the water or under steam, grinding the grain of the country around. The margin is thin and steady.',
     output: 10_000, price: 34, swing: 0.5, supplies: 2.5, labor: 30_000, cost: 90_000, months: 6,
-    inputs: [{ label: 'Grain', freight: 'grain', per: 1.25, price: 19, from: grainCountry }],
+    inputs: [{ label: 'Grain', own: ['farm'], freight: 'grain', per: 1.25, price: 19, from: grainCountry }],
     site: (c) => !!c.water || !!c.port || c.population >= 8_000, siteWhy: 'A mill wants water power or a town of some size.',
   },
   packing: {
     label: 'Packing house', product: 'barrelled pork and beef', freight: 'merchandise', mark: 'stockyards',
     blurb: 'Killing floors and smoke houses by the stockyards. It buys stock by the trainload and ships meat east.',
     output: 2_400, price: 150, swing: 0.6, supplies: 17, labor: 52_000, cost: 145_000, months: 7,
-    inputs: [{ label: 'Livestock', freight: 'livestock', per: 1.8, price: 50, from: cattleCountry }],
+    inputs: [{ label: 'Livestock', own: ['ranch', 'stockfarm'], freight: 'livestock', per: 1.8, price: 50, from: cattleCountry }],
     site: (c) => c.industry === 'stockyards' || c.population >= 12_000, siteWhy: 'Packers go to the stockyards or a city of some size.',
   },
   rollingmill: {
@@ -183,8 +228,8 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
     blurb: 'Puddling furnaces and rolls, turning pig iron into rails, bar and plate. Every new railroad is a customer; every panic empties the order book.',
     output: 3_000, price: 90, swing: 1.6, supplies: 4, labor: 70_000, cost: 255_000, months: 10,
     inputs: [
-      { label: 'Pig iron', freight: 'merchandise', per: 1.15, price: 30, from: (c) => c.industry === 'iron' },
-      { label: 'Coal', freight: 'coal', per: 2, price: 2.2, from: (c) => c.industry === 'coal' || ships(c, 'coal', 40) },
+      { label: 'Pig iron', own: ['furnace'], freight: 'merchandise', per: 1.15, price: 30, from: (c) => c.industry === 'iron' },
+      { label: 'Coal', own: ['colliery'], freight: 'coal', per: 2, price: 2.2, from: (c) => c.industry === 'coal' || ships(c, 'coal', 40) },
     ],
     site: (c) => c.industry === 'iron' || c.population >= 25_000, siteWhy: 'A rolling mill wants an iron town or a city.',
   },
@@ -192,7 +237,7 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
     label: 'Oil refinery', product: 'kerosene', freight: 'merchandise', mark: 'oil',
     blurb: 'Stills turning crude into kerosene for the lamps of the world. It buys crude from the oil country; the nearer and cheaper the railroad, the fatter the margin.',
     output: 5_000, price: 52, swing: 0.9, supplies: 3, labor: 34_000, cost: 110_000, months: 5, from: 1862,
-    inputs: [{ label: 'Crude oil', freight: 'merchandise', per: 1.2, price: 20, from: (c) => c.industry === 'oil' }],
+    inputs: [{ label: 'Crude oil', own: ['oilwells'], freight: 'merchandise', per: 1.2, price: 20, from: (c) => c.industry === 'oil' }],
     site: (c) => c.industry === 'oil' || c.population >= 25_000, siteWhy: 'A refinery wants the oil country or a city.', countries: ['us'],
   },
   textile: {
@@ -206,7 +251,7 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
     label: 'Distillery', product: 'whiskey', freight: 'merchandise', mark: 'manufactures',
     blurb: 'Mash tubs and stills, turning the farmers\' corn into whiskey, which pays its way to market where the grain would not.',
     output: 1_800, price: 120, swing: 0.4, supplies: 39, labor: 30_000, cost: 80_000, months: 5,
-    inputs: [{ label: 'Grain', freight: 'grain', per: 2.4, price: 19, from: grainCountry }],
+    inputs: [{ label: 'Grain', own: ['farm'], freight: 'grain', per: 2.4, price: 19, from: grainCountry }],
     site: (c) => c.population >= 1_500 && c.population < 120_000, siteWhy: 'A distillery wants a country town.',
   },
   wharves: {
@@ -248,6 +293,82 @@ export const SHIPPING_RULES: Record<ShippingRule, { label: string; tip: string }
   own: { label: 'Our roads first', tip: 'Route the freight over the railroads you run wherever they offer a way, even at a dearer rate. The works pays more; your roads earn it.' },
 };
 
+// ---- The hands ----
+
+/** A works' hands start content enough, and drift toward what the owner's rules make of them. */
+export const MORALE_START = 0.6;
+/** The share of the way to where the rules point that the hands' temper moves each month. */
+const MORALE_DRIFT = 0.15;
+/** Output gained or lost for each point of temper above or below the start. */
+const MORALE_OUTPUT = 0.2;
+
+export const HOURS_RULES: Record<HoursRule, { label: string; output: number; morale: number; danger: number; tip: string }> = {
+  long: { label: 'Dawn to dark', output: 1.08, morale: -0.14, danger: 1.25, tip: 'Twelve hours and more, six days a week, at the same day\'s pay. More out of every hand, tired men get hurt, and they hate it.' },
+  usual: { label: 'The usual day', output: 1, morale: 0, danger: 1, tip: 'The hours the trade works: ten or eleven a day.' },
+  short: { label: 'Short hours', output: 0.91, morale: 0.12, danger: 0.85, tip: 'Eight or nine hours for the same day\'s pay, as the labor reformers ask. Less made, but the hands are loyal and careful.' },
+};
+
+export const STORE_RULES: Record<'no' | 'yes', { label: string; wages: number; morale: number; tip: string }> = {
+  no: { label: 'Cash wages', wages: 1, morale: 0, tip: 'Pay in cash and let the hands live where they like.' },
+  yes: { label: 'Company houses and store', wages: 0.94, morale: -0.1, tip: 'Rent them the company\'s houses and pay partly in scrip good only at the company store. Its markup and the rents claw back about a sixteenth of the wage bill. The hands call it the truck system and hate it.' },
+};
+
+export const SAFETY_RULES: Record<SafetyRule, { label: string; upkeep: number; danger: number; morale: number; tip: string }> = {
+  skimp: { label: 'Skimp', upkeep: 0.85, danger: 2.2, morale: -0.08, tip: 'Cut the timbering, the ventilation and the guards on the machinery. Upkeep falls by a sixth; accidents come twice as often, and a coroner\'s jury may name you.' },
+  ordinary: { label: 'Ordinary care', upkeep: 1, danger: 1, morale: 0, tip: 'What the trade does.' },
+  careful: { label: 'Every care', upkeep: 1.2, danger: 0.35, morale: 0.08, tip: 'Safety lamps, fans, fenced shafting and an inspector of your own. A fifth more upkeep; accidents become rare.' },
+};
+
+export const UNION_STANCES: Record<UnionStance, { label: string; tip: string }> = {
+  fight: { label: 'Break it', tip: 'Discharge the leaders, blacklist the members and bring in Pinkertons and strikebreakers when they walk. Strikes are short, but the hands are bitter and the papers notice.' },
+  tolerate: { label: 'Ignore it', tip: 'Neither treat with the lodge nor fight it. It calls strikes when it can win them.' },
+  recognize: { label: 'Recognise it', tip: 'Treat with the lodge over pay and grievances. A twentieth more on the wage bill, but the hands are content and seldom strike.' },
+};
+/** What recognising the lodge adds to the wage bill. */
+const UNION_WAGES = 1.05;
+/** Monthly odds that bitter hands form a lodge, for each point of temper under the line. */
+const LODGE_LINE = 0.45;
+const LODGE_ODDS = 0.12;
+/** How often a works of each kind has an accident in a month, at ordinary care. */
+const DANGER: Partial<Record<WorksKind, number>> = {
+  colliery: 0.02, mine: 0.02, furnace: 0.012, rollingmill: 0.012, oilwells: 0.01, refinery: 0.01, sawmill: 0.008, quarry: 0.008,
+};
+const DANGER_ELSE = 0.003;
+
+/** The hands' temper, 0 to 1. */
+export function moraleOf(w: Pick<Works, 'morale'>): number {
+  return w.morale ?? MORALE_START;
+}
+
+/** Where the owner's rules are taking the hands' temper. */
+export function moraleTarget(w: Pick<Works, 'wages' | 'hours' | 'store' | 'safety' | 'union' | 'lodge'>): number {
+  const wage = w.wages === 'low' ? -0.15 : w.wages === 'high' ? 0.12 : 0;
+  const lodge = !w.lodge ? 0 : w.union === 'recognize' ? 0.12 : w.union === 'fight' ? -0.1 : 0;
+  const t = MORALE_START + wage + HOURS_RULES[w.hours ?? 'usual'].morale + STORE_RULES[w.store ? 'yes' : 'no'].morale + SAFETY_RULES[w.safety ?? 'ordinary'].morale + lodge;
+  return Math.max(0.05, Math.min(0.95, t));
+}
+
+/** A few words for the hands' temper. */
+export function moraleWord(m: number): string {
+  return m >= 0.75 ? 'loyal' : m >= 0.55 ? 'content' : m >= 0.4 ? 'grumbling' : m >= 0.25 ? 'sullen' : 'bitter';
+}
+
+/** Monthly odds that the hands walk out. */
+export function strikeOdds(w: Pick<Works, 'wages' | 'hours' | 'store' | 'safety' | 'union' | 'lodge' | 'morale' | 'output'>, economy: number): number {
+  const m = moraleOf(w);
+  let risk = 0.04 * (1 - m) * (1 - m);
+  if (w.lodge) risk *= w.union === 'recognize' ? 0.4 : w.union === 'fight' ? 1.3 : 1.5;
+  return risk * (w.output === 'push' ? 1.8 : 1) * (economy > 1.02 ? 1.4 : 1);
+}
+
+/** Monthly odds of an accident at the works. */
+export function accidentOdds(w: Pick<Works, 'kind' | 'safety' | 'hours' | 'output' | 'morale'>): number {
+  const base = DANGER[w.kind] ?? DANGER_ELSE;
+  const tired = HOURS_RULES[w.hours ?? 'usual'].danger * (w.output === 'push' ? 1.4 : 1);
+  const careless = 1 + Math.max(0, 0.5 - moraleOf(w));
+  return base * SAFETY_RULES[w.safety ?? 'ordinary'].danger * tired * careless;
+}
+
 /** A month of one works' accounts. */
 export interface WorksMonth {
   year: number;
@@ -261,6 +382,14 @@ export interface WorksMonth {
   inputs: number;
   wages: number;
   upkeep: number;
+  /** Coupons on the works' bonds. */
+  interest?: number;
+  /** Of the revenue, sold to railroads under contract and to your own works. */
+  contracted?: number;
+  captive?: number;
+  /** Paid to railroads for contract tons not delivered, and for accidents. */
+  forfeits?: number;
+  accidents?: number;
   net: number;
 }
 
@@ -290,6 +419,22 @@ export interface Works {
   books: WorksMonth[];
   /** Paid out to you, all told. */
   paid: number;
+  hours?: HoursRule;
+  /** Company houses and store. */
+  store?: boolean;
+  safety?: SafetyRule;
+  /** Your line on the hands' lodge, when they have one. */
+  union?: UnionStance;
+  /** Whether the hands have organised. */
+  lodge?: boolean;
+  /** The hands' temper, 0 to 1; missing means the start. */
+  morale?: number;
+  /** Accidents since it opened. */
+  accidents?: number;
+  /** Buy its stuff from your own works first. */
+  supply?: SupplyRule;
+  bonds?: WorksBond[];
+  contracts?: SupplyContract[];
 }
 
 const BOOK_MONTHS = 24;
@@ -439,28 +584,56 @@ export function expandWorks(state: RailGameState, id: number): boolean {
   return true;
 }
 
-/** What a works would fetch from a buyer: its plant, and a few years of what it earns. */
+/** What a works earns in a year before its coupons, on its last year of books. */
+export function earningsBeforeInterest(w: Pick<Works, 'books'>): number {
+  const recent = w.books.slice(-12);
+  return recent.length ? (recent.reduce((s, b) => s + b.net + (b.interest ?? 0), 0) * 12) / recent.length : 0;
+}
+
+/** What a works would fetch from a buyer, before its bonds: its plant, and a few years of what it earns. */
 export function worksValue(w: Works): number {
   if (w.building > 0) return Math.round(w.invested * 0.85);
-  const recent = w.books.slice(-12);
-  const yearly = recent.length ? (recent.reduce((s, b) => s + b.net, 0) * 12) / recent.length : 0;
-  return Math.round(Math.max(w.invested * 0.35, w.invested * 0.55 + 4 * yearly));
+  return Math.round(Math.max(w.invested * 0.35, w.invested * 0.55 + 4 * earningsBeforeInterest(w)));
+}
+
+/** The works' bonds outstanding. */
+export function worksDebt(w: Pick<Works, 'bonds'>): number {
+  return (w.bonds ?? []).reduce((s, b) => s + b.amount, 0);
+}
+
+/** The coupons on a works' bonds, a month. */
+export function worksInterest(w: Pick<Works, 'bonds'>): number {
+  return (w.bonds ?? []).reduce((s, b) => s + (b.amount * b.rate) / 12, 0);
 }
 
 /** A buyer pays a little under what it is worth. */
 export const SALE_DISCOUNT = 0.9;
 
+/** What a buyer pays you: the works, less the bonds he takes over. */
+export function salePrice(w: Works): number {
+  return Math.round(worksValue(w) * SALE_DISCOUNT - worksDebt(w));
+}
+
+export function sellProblem(state: RailGameState, id: number): string | null {
+  const w = worksOf(state).find((x) => x.id === id);
+  if (!w) return 'No such works.';
+  const got = salePrice(w);
+  if (got < 0 && state.cash < -got) return `Its bonds are more than a buyer would pay: you would have to put up ${cur()}${(-got).toLocaleString('en-US')} to be rid of it.`;
+  return null;
+}
+
 export function sellWorks(state: RailGameState, id: number): number {
   const w = worksOf(state).find((x) => x.id === id);
-  if (!w) return 0;
-  const got = Math.round(worksValue(w) * SALE_DISCOUNT);
+  if (!w || sellProblem(state, id)) return 0;
+  const got = salePrice(w);
   state.cash += got;
   state.industries = state.industries!.filter((x) => x.id !== id);
   return got;
 }
 
+/** Your works, at what they would fetch less their bonds. */
 export function industriesWorth(state: Pick<RailGameState, 'industries'>): number {
-  return worksOf(state).reduce((s, w) => s + worksValue(w), 0);
+  return worksOf(state).reduce((s, w) => s + worksValue(w) - worksDebt(w), 0);
 }
 
 // ---- Markets, suppliers and carriage ----
@@ -592,6 +765,10 @@ export interface WorksPlan {
   inputs: number;
   wages: number;
   upkeep: number;
+  /** Coupons on its bonds this month. */
+  interest: number;
+  /** Paid to railroads for contract tons it could not deliver. */
+  forfeits: number;
   net: number;
   /** Price a ton in the markets now. */
   price: number;
@@ -603,14 +780,30 @@ export interface WorksPlan {
   local: number;
   /** Where its product goes, by town, with the average charge a ton. */
   markets: { to: string; share: number; charge: number }[];
-  /** Where its stuff comes from. */
-  suppliers: { label: string; city: string; charge: number }[];
+  /** Where its stuff comes from: a town's market, or a works of yours. */
+  suppliers: { label: string; city: string; charge: number; works?: number; tons?: number; price?: number }[];
+  /** Sold to your own works this month. */
+  captive: { works: number; label: string; tons: number; revenue: number }[];
+  /** Delivered to railroads under contract this month. */
+  contracts: { id: number; railroad: string; tons: number; short: number; revenue: number; charge: number; forfeit: number }[];
   /** Railroads that carry for it, by dollars paid this month. */
   carriers: Record<string, number>;
   /** Why it is making nothing, or selling little, if it is. */
   idle?: string;
   /** Where its herds are driven to meet the railroad. */
   drive?: { to: string; miles: number };
+}
+
+/** Stuff one works of yours sends another this month. */
+export interface CaptiveSupply {
+  /** The works that makes it. */
+  from: number;
+  city: string;
+  label: string;
+  tons: number;
+  /** Dollars a ton, what the market would charge. */
+  price: number;
+  routes: Route[];
 }
 
 export interface PlanContext {
@@ -624,17 +817,26 @@ export interface PlanContext {
   mine: (railroad: string) => boolean;
   /** Other works of each kind you run, for the glut. */
   others: Partial<Record<WorksKind, number>>;
+  /** What each works of yours gets from your other works, by its id. */
+  captiveIn?: Map<number, CaptiveSupply[]>;
+  /** What each works of yours sends your other works, by its id. */
+  captiveOut?: Map<number, { works: number; label: string; tons: number; revenue: number }[]>;
 }
+
+/** The month counted from the year nought, for terms and due dates. */
+export const monthIndex = (year: number, month: number) => year * 12 + month - 1;
 
 export function planContext(state: RailGameState, world: Pick<World, 'network'>): PlanContext {
   const rates: Rates = {};
   for (const [id, c] of Object.entries(state.companies)) rates[id] = c.rateIndex;
   const others: Partial<Record<WorksKind, number>> = {};
   for (const w of worksOf(state)) if (w.building <= 0) others[w.kind] = (others[w.kind] ?? 0) + SIZES[w.size]!.scale;
-  return {
+  const ctx: PlanContext = {
     network: world.network, rates, economy: state.economy, costLevel: state.costLevel, year: state.year, month: state.month, scenarioId: state.scenarioId,
     mine: (id) => state.companies[id]?.controller === PLAYER, others,
   };
+  integrate(ctx, worksOf(state));
+  return ctx;
 }
 
 /** The price a ton of a works' product fetches now. */
@@ -644,7 +846,139 @@ export function marketPrice(ctx: Pick<PlanContext, 'economy' | 'costLevel' | 'ye
   return s.price * ctx.costLevel * priceFactor(kind, ctx.year, ctx.scenarioId) * Math.max(0.2, 1 + s.swing * (ctx.economy - 1)) * Math.max(0.7, 1 - GLUT * glut);
 }
 
-type PlanWorks = Pick<Works, 'kind' | 'city' | 'size' | 'output' | 'wages' | 'shipping' | 'yield' | 'strike' | 'invested' | 'building'>;
+/**
+ * What a railroad's purchasing agent counts the going price of a works'
+ * product, delivered on its line: the city price, without any glut of yours,
+ * less the dealer's margin and the haul a road buying in the market would
+ * pay. Heavy cheap stuff loses most; rails, worth a great deal a ton, least.
+ */
+export const CONTRACT_BASIS: Partial<Record<WorksKind, number>> = { colliery: 0.8, quarry: 0.8, sawmill: 0.85, rollingmill: 0.95 };
+
+export function contractMarket(ctx: Pick<PlanContext, 'economy' | 'costLevel' | 'year' | 'scenarioId'>, kind: WorksKind): number {
+  return marketPrice({ ...ctx, others: {} }, kind) * (CONTRACT_BASIS[kind] ?? 1);
+}
+
+/** What a ton of a works' stuff costs in the market now. */
+function inputPrice(ctx: Pick<PlanContext, 'economy' | 'costLevel'>, input: InputSpec): number {
+  return input.price * ctx.costLevel * Math.max(0.5, 1 + 0.5 * (ctx.economy - 1));
+}
+
+type PlanWorks = Pick<Works, 'kind' | 'city' | 'size' | 'output' | 'wages' | 'shipping' | 'yield' | 'strike' | 'invested' | 'building'>
+  & Partial<Pick<Works, 'id' | 'hours' | 'store' | 'safety' | 'union' | 'lodge' | 'morale' | 'bonds' | 'contracts' | 'supply'>>;
+
+/** Tons a works can make this month, on its levers and its hands' temper. */
+export function capacityOf(w: PlanWorks): number {
+  if (w.building > 0 || (w.strike && w.strike > 0)) return 0;
+  const s = WORKS_SPECS[w.kind];
+  const temper = 1 + MORALE_OUTPUT * (moraleOf(w) - MORALE_START);
+  return (s.output * SIZES[w.size]!.scale * OUTPUT_LEVELS[w.output].output * WAGE_LEVELS[w.wages].output * w.yield * HOURS_RULES[w.hours ?? 'usual'].output * temper) / 12;
+}
+
+/** The contracts a works is bound by this month. */
+export function liveContracts(w: Pick<Works, 'contracts'>, now: number): SupplyContract[] {
+  return (w.contracts ?? []).filter((c) => c.until > now);
+}
+
+const linkCache = new WeakMap<Network, Map<string, { miles: number; routes: Route[] } | null>>();
+
+/** How stuff goes from one town to another by rail: no way at all, the same town, or the routes. */
+function linkBetween(network: Network, from: string, to: string): { miles: number; routes: Route[] } | null {
+  if (from === to) return { miles: 0, routes: [] };
+  let book = linkCache.get(network);
+  if (!book) linkCache.set(network, (book = new Map()));
+  const k = `${from}|${to}`;
+  if (book.has(k)) return book.get(k)!;
+  const routes = candidateRoutes(network, from, to);
+  const out = routes.length ? { miles: Math.min(...routes.map((r) => r.miles)), routes } : null;
+  book.set(k, out);
+  return out;
+}
+
+const roadLinkCache = new WeakMap<Network, Map<string, { to: string; routes: Route[] } | null>>();
+
+/** Where a works hands contract goods to a railroad: at its own town if the road comes there, else the nearest town on the road. */
+export function roadLink(network: Network, cityId: string, railroad: string): { to: string; routes: Route[] } | null {
+  if (railroadsAt(network, cityId).some((r) => r.id === railroad)) return { to: cityId, routes: [] };
+  let book = roadLinkCache.get(network);
+  if (!book) roadLinkCache.set(network, (book = new Map()));
+  const k = `${cityId}|${railroad}`;
+  if (book.has(k)) return book.get(k)!;
+  let out: { to: string; routes: Route[] } | null = null;
+  if (network.edges.get(cityId)?.length) {
+    const miles = milesFrom(network, cityId);
+    let near = Infinity;
+    let at = '';
+    for (const c of network.scenario.cities) {
+      if (!railroadsAt(network, c.id).some((r) => r.id === railroad)) continue;
+      const i = cityNumber(network, c.id);
+      const m = i === undefined ? Infinity : miles[i]!;
+      if (m < near) { near = m; at = c.id; }
+    }
+    if (at) {
+      const routes = candidateRoutes(network, cityId, at);
+      if (routes.length) out = { to: at, routes };
+    }
+  }
+  book.set(k, out);
+  return out;
+}
+
+/**
+ * The integrated system: each works of yours set to buy from your own works
+ * takes what it needs from the nearest that makes it and has tons to spare
+ * after its railroad contracts, before it goes to the market for the rest.
+ */
+function integrate(ctx: PlanContext, list: Works[]): void {
+  const consumers = list.filter((w) => w.supply === 'own' && (WORKS_SPECS[w.kind].inputs ?? []).some((i) => i.own?.length));
+  if (!consumers.length) return;
+  const now = monthIndex(ctx.year, ctx.month);
+  const spare = new Map<number, number>();
+  for (const w of list) {
+    const cap = w.output === 'shut' ? 0 : capacityOf(w);
+    spare.set(w.id, Math.max(0, cap - liveContracts(w, now).reduce((s, c) => s + c.tons / 12, 0)));
+  }
+  ctx.captiveIn = new Map();
+  ctx.captiveOut = new Map();
+  for (const w of consumers) {
+    const made = w.output === 'shut' ? 0 : capacityOf(w);
+    if (made <= 0) continue;
+    for (const input of WORKS_SPECS[w.kind].inputs ?? []) {
+      if (!input.own?.length) continue;
+      let need = made * input.per;
+      const price = inputPrice(ctx, input);
+      const sources = list
+        .filter((x) => x.id !== w.id && input.own!.includes(x.kind) && (spare.get(x.id) ?? 0) > 0)
+        .map((x) => ({ x, link: linkBetween(ctx.network, x.city, w.city) }))
+        .filter((c): c is { x: Works; link: { miles: number; routes: Route[] } } => !!c.link)
+        .sort((a, b) => a.link.miles - b.link.miles);
+      for (const { x, link } of sources) {
+        if (need <= 0) break;
+        const tons = Math.min(need, spare.get(x.id)!);
+        spare.set(x.id, spare.get(x.id)! - tons);
+        need -= tons;
+        const into = ctx.captiveIn.get(w.id) ?? [];
+        into.push({ from: x.id, city: x.city, label: input.label, tons, price, routes: link.routes });
+        ctx.captiveIn.set(w.id, into);
+        const out = ctx.captiveOut.get(x.id) ?? [];
+        out.push({ works: w.id, label: input.label, tons, revenue: tons * price });
+        ctx.captiveOut.set(x.id, out);
+      }
+    }
+  }
+}
+
+/** What a railroad leg of a works' carriage pays each road, into the carriers' book. */
+function payCarriers(plan: WorksPlan, ctx: PlanContext, options: RouteOption[], tons: number, freight: Freight): void {
+  for (const o of options) {
+    for (const leg of o.route.legs) {
+      const rr = ctx.network.railroads.get(leg.railroad)!;
+      plan.carriers[rr.id] = (plan.carriers[rr.id] ?? 0) + (o.share * tons * leg.miles * BASE_RATE[freight] * (ctx.rates[rr.id] ?? rr.rateIndex ?? 1) * haulTaper(o.route.miles)) / 100;
+    }
+  }
+}
+
+/** Share of a contract's price a works pays the road for each ton it fails to deliver. */
+export const FORFEIT = 0.25;
 
 /** One month of a works: what it makes and sells, what it pays, and the freight it puts on the railroads. */
 export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
@@ -655,20 +989,41 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
   const lever = OUTPUT_LEVELS[w.output];
   const pay = WAGE_LEVELS[w.wages];
   const price = marketPrice(ctx, w.kind, scale);
-  const plan: WorksPlan = { capacity: 0, tons: 0, revenue: 0, freight: 0, inputs: 0, wages: 0, upkeep: (w.invested * UPKEEP) / 12, net: 0, price, shipments: [], byRail: 0, byWater: 0, local: 0, markets: [], suppliers: [], carriers: {} };
-  const fullWages = (s.labor * scale * ctx.costLevel * pay.cost) / 12;
+  const now = monthIndex(ctx.year, ctx.month);
+  const plan: WorksPlan = {
+    capacity: 0, tons: 0, revenue: 0, freight: 0, inputs: 0, wages: 0, upkeep: (w.invested * UPKEEP * SAFETY_RULES[w.safety ?? 'ordinary'].upkeep) / 12,
+    interest: worksInterest(w), forfeits: 0, net: 0, price, shipments: [], byRail: 0, byWater: 0, local: 0, markets: [], suppliers: [], captive: [], contracts: [], carriers: {},
+  };
+  const wageBill = pay.cost * STORE_RULES[w.store ? 'yes' : 'no'].wages * (w.lodge && w.union === 'recognize' ? UNION_WAGES : 1);
+  const fullWages = (s.labor * scale * ctx.costLevel * wageBill) / 12;
+  const contracts = liveContracts(w, now);
+  const captiveOut = w.id !== undefined ? ctx.captiveOut?.get(w.id) ?? [] : [];
+  const captiveIn = w.id !== undefined ? ctx.captiveIn?.get(w.id) ?? [] : [];
+  /** Contracts with nothing delivered: the works pays the forfeit on every ton. */
+  const allShort = () => {
+    for (const c of contracts) {
+      const short = c.tons / 12;
+      const forfeit = short * c.price * FORFEIT;
+      plan.forfeits += forfeit;
+      plan.contracts.push({ id: c.id, railroad: c.railroad, tons: 0, short, revenue: 0, charge: 0, forfeit });
+    }
+  };
+  const close = () => {
+    plan.net = plan.revenue - plan.freight - plan.inputs - plan.wages - plan.upkeep - plan.interest - plan.forfeits;
+    return plan;
+  };
   if (w.building > 0) {
     plan.upkeep = 0;
     plan.idle = `Opens in ${w.building} month${w.building === 1 ? '' : 's'}.`;
-    return plan;
+    return close();
   }
   if (w.strike && w.strike > 0) {
     plan.wages = fullWages * OUTPUT_LEVELS.shut.wages;
-    plan.net = -plan.wages - plan.upkeep;
     plan.idle = 'The hands are out on strike.';
-    return plan;
+    allShort();
+    return close();
   }
-  const capacity = (s.output * scale * lever.output * pay.output * w.yield) / 12;
+  const capacity = capacityOf(w);
   plan.capacity = capacity;
   const open = isMania(ctx.scenarioId) || waterOpen(ctx.month);
 
@@ -681,33 +1036,63 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
     plan.local = plan.tons;
     plan.revenue = plan.tons * price;
     plan.wages = fullWages * lever.wages * (IDLE_WAGES + (1 - IDLE_WAGES) * Math.min(1, plan.tons / Math.max(capacity, 1)));
-    plan.net = plan.revenue - plan.wages - plan.upkeep;
     if (!roads) plan.idle = 'No railroad reaches the wharves yet: they handle only the river trade.';
-    return plan;
+    return close();
   }
 
-  // Inputs: from the town itself, or by rail from the nearest that sells them.
-  const supplies: { input: InputSpec; supplier: Supplier; options: RouteOption[]; charge: number }[] = [];
+  // Inputs: from your own works, from the town itself, or by rail from the nearest that sells them.
+  const supplies: { input: InputSpec; supplier: Supplier | null; options: RouteOption[]; charge: number; own: CaptiveSupply[] }[] = [];
   for (const input of s.inputs ?? []) {
+    const own = captiveIn.filter((c) => c.label === input.label);
     const supplier = supplierFor(network, w.city, input);
-    if (!supplier) {
-      plan.wages = fullWages * lever.wages * IDLE_WAGES;
-      plan.net = -plan.wages - plan.upkeep;
-      plan.idle = `No ${input.label.toLowerCase()} can be had.`;
-      return plan;
-    }
-    const options = supplier.routes.length ? routeShares(network, supplier.routes, input.freight, ctx.rates, w.shipping, ctx.mine) : [];
+    const options = supplier?.routes.length ? routeShares(network, supplier.routes, input.freight, ctx.rates, w.shipping, ctx.mine) : [];
     const charge = options.reduce((t, o) => t + o.share * chargePerTon(network, o.route, input.freight, ctx.rates), 0);
-    if (charge > input.price * ctx.costLevel * INPUT_CEILING) {
+    const tooDear = !!supplier && charge > input.price * ctx.costLevel * INPUT_CEILING;
+    if (!supplier || tooDear) {
+      if (own.length) {
+        supplies.push({ input, supplier: null, options: [], charge: 0, own });
+        continue;
+      }
       plan.wages = fullWages * lever.wages * IDLE_WAGES;
-      plan.net = -plan.wages - plan.upkeep;
-      plan.idle = `${input.label} costs too much to bring from ${network.cities.get(supplier.city)?.name ?? supplier.city}: the freight is more than the stuff.`;
-      plan.suppliers.push({ label: input.label, city: supplier.city, charge });
-      return plan;
+      if (supplier) plan.suppliers.push({ label: input.label, city: supplier.city, charge });
+      plan.idle = !supplier ? `No ${input.label.toLowerCase()} can be had.` : `${input.label} costs too much to bring from ${network.cities.get(supplier.city)?.name ?? supplier.city}: the freight is more than the stuff.`;
+      allShort();
+      return close();
     }
-    supplies.push({ input, supplier, options, charge });
-    plan.suppliers.push({ label: input.label, city: supplier.city, charge });
+    supplies.push({ input, supplier, options, charge, own });
   }
+
+  // Railroad contracts come first, then your own works, then the market.
+  let left = capacity;
+  for (const c of contracts) {
+    const want = c.tons / 12;
+    const tons = Math.min(want, left);
+    left -= tons;
+    const link = roadLink(network, w.city, c.railroad);
+    const options = link?.routes.length ? routeShares(network, link.routes, s.freight, ctx.rates, w.shipping, ctx.mine) : [];
+    const charge = options.reduce((t, o) => t + o.share * chargePerTon(network, o.route, s.freight, ctx.rates), 0);
+    const short = want - tons;
+    const forfeit = short * c.price * FORFEIT;
+    plan.forfeits += forfeit;
+    plan.revenue += tons * c.price;
+    plan.freight += tons * charge;
+    plan.tons += tons;
+    if (options.length && tons > 0) {
+      payCarriers(plan, ctx, options, tons, s.freight);
+      plan.shipments.push({ from: w.city, to: link!.to, freight: s.freight, volume: tons, options });
+    }
+    plan.contracts.push({ id: c.id, railroad: c.railroad, tons, short, revenue: tons * c.price, charge, forfeit });
+  }
+  for (const o of captiveOut) {
+    // The ctx kept these within what the works has spare after its contracts.
+    const tons = Math.min(o.tons, left);
+    left -= tons;
+    const revenue = o.tons > 0 ? (o.revenue * tons) / o.tons : 0;
+    plan.revenue += revenue;
+    plan.tons += tons;
+    plan.captive.push({ works: o.works, label: o.label, tons, revenue });
+  }
+  const free = Math.max(0, left);
 
   // Sales: the town and its wagons, the boats in open season, and the railroads for the rest.
   // A ranch with no railroad drives its herds to the nearest railhead within reach.
@@ -731,51 +1116,56 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
   const railShare = markets.length ? (1 - localShare) * (1 - water) : 0;
   const waterShare = (1 - localShare) * water;
   const wagonShare = !markets.length && s.wagon ? 1 - localShare - waterShare : 0;
-  const tons = capacity * Math.min(1, localShare + railShare + waterShare + wagonShare);
-  plan.tons = tons;
-  plan.local = capacity * (localShare + wagonShare);
-  plan.byWater = capacity * waterShare;
-  plan.byRail = capacity * railShare;
-  if (!markets.length) {
+  const sold = free * Math.min(1, localShare + railShare + waterShare + wagonShare);
+  plan.tons += sold;
+  plan.local = free * (localShare + wagonShare);
+  plan.byWater = free * waterShare;
+  plan.byRail = free * railShare;
+  if (!markets.length && free > 0) {
     const why = !network.edges.get(w.city)?.length ? (s.drive ? 'No railhead within a drive of the range' : 'No railroad reaches it') : 'No market within reach pays the freight';
     plan.idle = s.wagon ? `${why}: the stage and the wagons carry it, at a price.` : water ? `${why}: it sells what the town and the boats can take.` : `${why}: it sells only what the town and the wagons can take.`;
   }
 
-  plan.revenue = capacity * localShare * price * LOCAL_PRICE + capacity * wagonShare * price * (1 - WAGON_COST) + (plan.byWater + plan.byRail) * price;
+  plan.revenue += free * localShare * price * LOCAL_PRICE + free * wagonShare * price * (1 - WAGON_COST) + (plan.byWater + plan.byRail) * price;
   // Water carriage, charged on a notional haul.
   const waterCharge = (WATER_HAUL * BASE_RATE[s.freight] * WATER_RATE) / 100;
   plan.freight += plan.byWater * waterCharge;
   for (const { m, options, charge, weight } of markets) {
     const v = plan.byRail * weight;
-    for (const o of options) {
-      for (const leg of o.route.legs) {
-        const rr = network.railroads.get(leg.railroad)!;
-        const part = (o.share * v * leg.miles * BASE_RATE[s.freight] * (ctx.rates[rr.id] ?? rr.rateIndex ?? 1) * haulTaper(o.route.miles)) / 100;
-        plan.carriers[rr.id] = (plan.carriers[rr.id] ?? 0) + part;
-      }
-    }
+    payCarriers(plan, ctx, options, v, s.freight);
     plan.freight += v * charge;
     plan.markets.push({ to: m.to, share: weight, charge });
     if (v > 0) plan.shipments.push({ from: head!.city, to: m.to, freight: s.freight, volume: v, options });
   }
   if (head && head.city !== w.city) plan.drive = { to: head.city, miles: Math.round(head.miles) };
+  const tons = plan.tons;
   plan.inputs += tons * s.supplies * ctx.costLevel;
   for (const sp of supplies) {
     const need = tons * sp.input.per;
-    plan.inputs += need * sp.input.price * ctx.costLevel * Math.max(0.5, 1 + 0.5 * (ctx.economy - 1));
-    plan.freight += need * sp.charge;
-    for (const o of sp.options) {
-      for (const leg of o.route.legs) {
-        const rr = network.railroads.get(leg.railroad)!;
-        plan.carriers[rr.id] = (plan.carriers[rr.id] ?? 0) + (o.share * need * leg.miles * BASE_RATE[sp.input.freight] * (ctx.rates[rr.id] ?? rr.rateIndex ?? 1) * haulTaper(o.route.miles)) / 100;
-      }
+    let ownTons = 0;
+    for (const o of sp.own) {
+      // What a works of yours sends is paid for at the market price, so each keeps honest books; the money stays yours.
+      const options = o.routes.length ? routeShares(network, o.routes, sp.input.freight, ctx.rates, w.shipping, ctx.mine) : [];
+      const charge = options.reduce((t, x) => t + x.share * chargePerTon(network, x.route, sp.input.freight, ctx.rates), 0);
+      ownTons += o.tons;
+      plan.inputs += o.tons * o.price;
+      plan.freight += o.tons * charge;
+      payCarriers(plan, ctx, options, o.tons, sp.input.freight);
+      if (options.length && o.tons > 0) plan.shipments.push({ from: o.city, to: w.city, freight: sp.input.freight, volume: o.tons, options });
+      plan.suppliers.push({ label: sp.input.label, city: o.city, charge, works: o.from, tons: o.tons, price: o.price });
     }
-    if (sp.options.length && need > 0) plan.shipments.push({ from: sp.supplier.city, to: w.city, freight: sp.input.freight, volume: need, options: sp.options });
+    if (!sp.supplier) continue;
+    const bought = Math.max(0, need - ownTons);
+    if (bought <= 0 && sp.own.length) continue;
+    plan.inputs += bought * inputPrice(ctx, sp.input);
+    plan.freight += bought * sp.charge;
+    payCarriers(plan, ctx, sp.options, bought, sp.input.freight);
+    if (sp.options.length && bought > 0) plan.shipments.push({ from: sp.supplier.city, to: w.city, freight: sp.input.freight, volume: bought, options: sp.options });
+    plan.suppliers.push({ label: sp.input.label, city: sp.supplier.city, charge: sp.charge });
   }
-  const used = capacity > 0 ? tons / capacity : 0;
+  const used = capacity > 0 ? Math.min(1, tons / capacity) : 0;
   plan.wages = fullWages * lever.wages * (w.output === 'shut' ? 1 : IDLE_WAGES + (1 - IDLE_WAGES) * used);
-  plan.net = plan.revenue - plan.freight - plan.inputs - plan.wages - plan.upkeep;
-  return plan;
+  return close();
 }
 
 /** What a new small works here would earn in a year as things stand, at full work and the going wage. */
@@ -807,11 +1197,37 @@ export function industryShipments(state: RailGameState, world: Pick<World, 'netw
   return list.flatMap((w) => planWorks(ctx, w).shipments);
 }
 
-/** The month's work at each of your works: accounts kept, profits paid to you, strikes, exhausted seams. Mutates the state. */
+/**
+ * Settle a month's contract deliveries with the railroads: a road that pays
+ * over the going price books the difference in its expenses, one that pays
+ * under saves it, and a road shorted gets the forfeit.
+ */
+function settleContracts(state: RailGameState, ctx: PlanContext, w: Works, plan: WorksPlan): void {
+  const market = contractMarket(ctx, w.kind);
+  for (const d of plan.contracts) {
+    const c = state.companies[d.railroad];
+    if (!c) continue;
+    const k = (w.contracts ?? []).find((x) => x.id === d.id);
+    if (!k) continue;
+    const extra = d.tons * (k.price - market) - d.forfeit;
+    if (Math.abs(extra) < 0.5) continue;
+    c.treasury -= extra;
+    const r = c.results.at(-1);
+    if (r && r.year === state.year && r.month === state.month) {
+      r.expenses = Math.round(r.expenses + extra);
+      r.net = Math.round(r.net - extra);
+    }
+  }
+}
+
+/** The month's work at each of your works: accounts kept, profits paid to you, strikes, accidents, bonds and contracts falling due. Mutates the state. */
 export function industryMonth(state: RailGameState, world: Pick<World, 'network'>, rng: Rng, news: RailNews[]): void {
   const list = worksOf(state);
   if (!list.length) return;
   const ctx = planContext(state, world);
+  const now = monthIndex(state.year, state.month);
+  const money = (n: number) => `${cur()}${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
+  const roadName = (id: string) => world.network.railroads.get(id)?.short ?? id;
   for (const w of list) {
     const label = worksLabel(w.kind, state.year, state.scenarioId);
     if (w.building > 0) {
@@ -820,14 +1236,44 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
       continue;
     }
     const p = planWorks(ctx, w);
+    settleContracts(state, ctx, w, p);
+    const contracted = p.contracts.reduce((s, c) => s + c.revenue, 0);
+    const captive = p.captive.reduce((s, c) => s + c.revenue, 0);
     const book: WorksMonth = {
       year: state.year, month: state.month, tons: Math.round(p.tons), revenue: Math.round(p.revenue), freight: Math.round(p.freight),
       inputs: Math.round(p.inputs), wages: Math.round(p.wages), upkeep: Math.round(p.upkeep), net: Math.round(p.net),
+      ...(p.interest > 0 ? { interest: Math.round(p.interest) } : {}),
+      ...(contracted > 0 ? { contracted: Math.round(contracted) } : {}),
+      ...(captive > 0 ? { captive: Math.round(captive) } : {}),
+      ...(p.forfeits > 0 ? { forfeits: Math.round(p.forfeits) } : {}),
     };
-    w.books.push(book);
-    if (w.books.length > BOOK_MONTHS) w.books.splice(0, w.books.length - BOOK_MONTHS);
+    const short = p.contracts.filter((c) => c.short > 0.5);
+    if (short.length && !w.strike) news.push({ kind: 'personal', tab: 'construction', text: `${w.name} falls short on its contract${short.length > 1 ? 's' : ''} with the ${short.map((c) => roadName(c.railroad)).join(' and the ')} and pays ${money(short.reduce((s, c) => s + c.forfeit, 0))} in forfeit.` });
+
+    // The hands: their temper, their lodge, their strikes and their accidents.
+    w.morale = Math.round((moraleOf(w) + (moraleTarget(w) - moraleOf(w)) * MORALE_DRIFT) * 1000) / 1000;
+    if (w.output !== 'shut' && !w.strike && rng.chance(accidentOdds(w))) {
+      const disaster = (DANGER[w.kind] ?? 0) >= 0.01 && rng.chance(0.2);
+      const cost = Math.round(w.invested * (disaster ? 0.08 : 0.02) * (w.safety === 'careful' ? 0.7 : 1));
+      book.forfeits = (book.forfeits ?? 0) + cost;
+      book.accidents = (book.accidents ?? 0) + 1;
+      book.net -= cost;
+      w.accidents = (w.accidents ?? 0) + 1;
+      w.morale = Math.max(0.05, moraleOf(w) - (disaster ? 0.25 : 0.1));
+      const what = w.kind === 'colliery' ? (disaster ? 'An explosion of fire-damp in the workings kills' : 'A fall of roof in the workings kills') : w.kind === 'mine' ? (disaster ? 'A fire in the shaft traps and kills' : 'A cage falls in the shaft and kills') : disaster ? 'A boiler bursts and kills' : 'An accident with the machinery kills';
+      const dead = disaster ? 8 + Math.floor(rng.next() * 30) : 1 + Math.floor(rng.next() * 3);
+      if (disaster && w.safety === 'skimp') {
+        state.notoriety = Math.min(100, state.notoriety + 3);
+        news.push({ kind: 'scandal', tab: 'construction', text: `${what} ${dead} men at ${w.name}. The coroner's jury finds the owners saved on ${w.kind === 'colliery' || w.kind === 'mine' ? 'the timbering and the air' : 'the boilers and the guards'}, and the papers print your name. Compensation and repairs cost ${money(cost)}.` });
+      } else {
+        news.push({ kind: 'personal', tab: 'construction', text: `${what} ${dead} ${dead === 1 ? 'man' : 'men'} at ${w.name}. Compensation and repairs cost ${money(cost)}.` });
+      }
+    }
     state.cash += book.net;
     w.paid += book.net;
+    w.books.push(book);
+    if (w.books.length > BOOK_MONTHS) w.books.splice(0, w.books.length - BOOK_MONTHS);
+
     if (w.expanding) {
       w.expanding -= 1;
       if (w.expanding <= 0) {
@@ -836,6 +1282,10 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
         news.push({ kind: 'personal', tab: 'construction', text: `The new plant at ${w.name} is finished: it is now a ${SIZES[w.size]!.label.toLowerCase()} ${label.toLowerCase()}.` });
       }
     }
+    if (!w.lodge && moraleOf(w) < LODGE_LINE && rng.chance((LODGE_LINE - moraleOf(w)) * LODGE_ODDS)) {
+      w.lodge = true;
+      news.push({ kind: 'personal', tab: 'construction', text: `The hands at ${w.name} have formed a lodge of their own and send a committee to ask for better terms. You may recognise it, ignore it or break it.` });
+    }
     if (w.strike && w.strike > 0) {
       w.strike -= 1;
       if (w.strike === 0) {
@@ -843,10 +1293,17 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
         news.push({ kind: 'personal', tab: 'construction', text: `The hands at ${w.name} go back to work.` });
       }
     } else if (w.output !== 'shut') {
-      const risk = WAGE_LEVELS[w.wages].strike * (w.output === 'push' ? 1.8 : 1) * (state.economy > 1.02 ? 1.4 : 1);
+      const risk = strikeOdds(w, state.economy);
       if (risk > 0 && rng.chance(risk)) {
-        w.strike = 1 + Math.floor(rng.next() * 3);
-        news.push({ kind: 'personal', tab: 'construction', text: `The hands at ${w.name} strike for better pay and walk out. ${w.wages === 'low' ? 'Paying the going rate would bring fewer such troubles.' : ''}`.trim() });
+        if (w.lodge && w.union === 'fight') {
+          w.strike = 1;
+          w.morale = Math.max(0.05, moraleOf(w) - 0.08);
+          state.notoriety = Math.min(100, state.notoriety + 1);
+          news.push({ kind: 'personal', tab: 'construction', text: `The lodge at ${w.name} calls the hands out. Your Pinkertons bring in strikebreakers and the works is going again within the month, but there is blood at the gates and the papers say so.` });
+        } else {
+          w.strike = 1 + Math.floor(rng.next() * (w.lodge ? 4 : 3));
+          news.push({ kind: 'personal', tab: 'construction', text: `The hands at ${w.name} strike for better pay and walk out. ${w.wages === 'low' ? 'Paying the going rate would bring fewer such troubles.' : moraleOf(w) < 0.45 ? 'They are bitter about their hours and their treatment as much as their pay.' : ''}`.trim() });
+        }
       }
     }
     const s = WORKS_SPECS[w.kind];
@@ -855,15 +1312,39 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
       w.yield = Math.max(0.05, w.yield * (1 - s.decline * OUTPUT_LEVELS[w.output].output));
       if (before >= 0.3 && w.yield < 0.3) news.push({ kind: 'personal', tab: 'construction', text: `${w.name} is giving out: what is left is poor stuff and costly to get. Sell it while it still earns, or shut it.` });
     }
+
+    // Bonds falling due: paid off if you have the cash, else renewed at a stiff rate.
+    for (const b of [...(w.bonds ?? [])]) {
+      if (b.due > now) continue;
+      if (state.cash >= b.amount) {
+        state.cash -= b.amount;
+        w.bonds = w.bonds!.filter((x) => x.id !== b.id);
+        news.push({ kind: 'finance', tab: 'construction', text: `${w.name}'s ${money(b.amount)} of bonds fall due and are paid off.` });
+      } else {
+        b.due = now + 60;
+        b.rate = Math.round((b.rate + 0.02) * 10000) / 10000;
+        news.push({ kind: 'finance', tab: 'construction', text: `${w.name} cannot pay off its ${money(b.amount)} of bonds as they fall due. The holders renew them for five years at ${(b.rate * 100).toFixed(2).replace(/\.?0+$/, '')}%.` });
+      }
+    }
+    // Contracts running out.
+    for (const c of w.contracts ?? []) {
+      if (c.until === now + 1) news.push({ kind: 'personal', tab: 'construction', text: `${w.name}'s contract to supply the ${roadName(c.railroad)} runs out at the end of the month.` });
+    }
+    if (w.contracts?.length) w.contracts = w.contracts.filter((c) => c.until > now + 1);
   }
 }
 
-/** Each works' wages and output lever, set by the owner. */
-export function setLevers(state: RailGameState, id: number, levers: { output?: OutputLevel; wages?: WageLevel; shipping?: ShippingRule }): boolean {
+/** Each works' levers, set by the owner. */
+export function setLevers(state: RailGameState, id: number, levers: { output?: OutputLevel; wages?: WageLevel; shipping?: ShippingRule; hours?: HoursRule; store?: boolean; safety?: SafetyRule; union?: UnionStance; supply?: SupplyRule }): boolean {
   const w = worksOf(state).find((x) => x.id === id);
   if (!w) return false;
   if (levers.output) w.output = levers.output;
   if (levers.wages) w.wages = levers.wages;
   if (levers.shipping) w.shipping = levers.shipping;
+  if (levers.hours) w.hours = levers.hours;
+  if (levers.store !== undefined) w.store = levers.store;
+  if (levers.safety) w.safety = levers.safety;
+  if (levers.union) w.union = levers.union;
+  if (levers.supply) w.supply = levers.supply;
   return true;
 }
