@@ -173,7 +173,7 @@ export function CrossingsDesk({ network, game, railroad, act }: { network: Netwo
               <div className="pool-actions">
                 <span className={`small${x.out ? ' out' : ''}`}>{crossingState(x)}{asked ? ' · the engineers ask for money' : ''}</span>
                 {going ? <span className="quiet small">{going.repair ? 'Repair' : BRIDGE_TYPES[going.type].label} under way</span> : (
-                  <IconButton icon="build" label={`Rebuild or replace the ${x.river} crossing`} text={x.out ? 'Rebuild' : x.type === 'ferry' ? 'Bridge it' : 'Replace'} onClick={() => setOpen(x)} />
+                  <IconButton icon="shovel" label={`Rebuild or replace the ${x.river} crossing`} text={x.out ? 'Rebuild' : x.type === 'ferry' ? 'Bridge it' : 'Replace'} onClick={() => setOpen(x)} />
                 )}
               </div>
             </li>

@@ -210,7 +210,7 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
       )}
 
       <div className="works-actions">
-        <IconButton icon="build" text={grow === null ? 'At its largest' : `Enlarge, ${formatDollarsCompact(grow)}`} disabled={!!growProblem}
+        <IconButton icon="shovel" text={grow === null ? 'At its largest' : `Enlarge, ${formatDollarsCompact(grow)}`} disabled={!!growProblem}
           label={grow === null ? 'It is as large as it gets' : `Enlarge it to ${SIZES[w.size + 1]!.label.toLowerCase()}`}
           tip={growProblem ?? `Enlarge it to a ${SIZES[w.size + 1]!.label.toLowerCase()} works, ${(SIZES[w.size + 1]!.scale / SIZES[w.size]!.scale).toFixed(1)} times the output and the hands, for ${formatDollars(grow!)}. The new plant takes ${EXPAND_MONTHS} months; it keeps working meanwhile.`}
           onClick={() => act({ type: 'expandWorks', id: w.id })} />
