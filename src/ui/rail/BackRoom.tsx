@@ -4,6 +4,7 @@ import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
 import { cur } from '../../sim/rail/money';
+import { hasWrecking, Wrecking } from './Wrecking';
 
 interface Props {
   network: Network;
@@ -26,7 +27,8 @@ function Art({ game, art, label, detail, notoriety, act }: { game: RailGameState
 /** Whether a line has anything for the back room: its own tab shows only then. */
 export function hasBackRoom(network: Network, game: RailGameState, railroad: string): boolean {
   const c = game.companies[railroad];
-  if (!c || c.receivership > 0) return false;
+  if (!c) return false;
+  if (c.receivership > 0) return hasWrecking(game, railroad) && (!!c.sale || !!game.bondsHeld?.[railroad]);
   if (c.controller === PLAYER) return true;
   return !!injunctionTarget(game, railroad) || network.railroads.get(railroad)!.segments.length > 0
     || game.projects.some((p) => p.railroad === railroad && p.stage === 'charter' && (p.owner ?? PLAYER) !== PLAYER);
@@ -55,6 +57,7 @@ export function BackRoom({ network, game, railroad, act }: Props) {
       <h3>The Back Room</h3>
       <p className="quiet small">The tricks of the trade. Each one is quicker than the honest way, and the papers keep count.</p>
       {status.map((s) => <p key={s} className="small down">{s}</p>)}
+      {c.receivership > 0 && <Wrecking game={game} railroad={railroad} act={act} />}
       {mine && (c.strike ?? 0) > 0 && (
         <Art game={game} act={act} art={{ type: 'breakStrike', railroad }} notoriety={DARK_ARTS.breakStrike.notoriety}
           label={`Send in Pinkertons to break the strike (${formatDollars(DARK_ARTS.breakStrike.cash)})`}
@@ -88,6 +91,7 @@ export function BackRoom({ network, game, railroad, act }: Props) {
           label="Send men to wreck a bridge"
           detail={`Wears out the line and costs it $100,000. ${formatDollars(DARK_ARTS.sabotage.cash)}, and a one in four chance someone talks.`} />
       )}
+      {c.receivership === 0 && <Wrecking game={game} railroad={railroad} act={act} />}
     </section>
   );
 }

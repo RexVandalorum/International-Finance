@@ -238,6 +238,11 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .back-room .art { margin-top: 8px; }
 .back-room .art button { width: 100%; }
 .back-room .art p { margin: 3px 0 0; }
+.wrecking { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--rule); }
+.wrecking h4 { margin: 0 0 4px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
+.wrecking .accounts { margin: 6px 0; }
+.wreck-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.wrecking .sale { margin-top: 10px; }
 .strike { margin-top: 6px; }
 
 /* Map-first screen: the map fills the stage; drawers and details float over it. */
