@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../rng';
-import { blockProblem, bondBlocks, bondBlocksMonth, type BondBlock } from './bondBlocks';
+import { blockLabel, blockProblem, bondBlocks, bondBlocksMonth, listedRoadBonds, OFFER_MONTHS, rivalsTakeBlocks, roadBondHistory, roadBondName, type BondBlock } from './bondBlocks';
+import { baronWorth } from './ending';
 import { buildReport } from './report';
 import { newRailGame, railNetWorth, railStep, type RailGameState, type RailNews } from './railGame';
-import { bondQuote, bondsAvailable } from './wrecking';
+import { baronBondsMonth, bondQuote, bondsAvailable } from './wrecking';
 
 const SCENARIO = 'trunk-lines-1865';
 const ROAD = 'columbus-indianapolis';
@@ -75,12 +76,37 @@ describe('blocks of railroad bonds from the banking houses', () => {
     expect(railStep(g, { type: 'buyBondBlock', block: 1, face: 10_000 })).toBe(g);
   });
 
-  it('offers lapse when their months run out', () => {
+  it('offers stay open three to six months', () => {
+    expect(OFFER_MONTHS).toEqual([3, 6]);
+    const g = game();
+    bondBlocksMonth(g, fixed(0), []);
+    for (const b of bondBlocks(g)) expect(b.months).toBe(3);
+  });
+
+  it('what is left when an offer runs out goes to the Exchange, with a line of its own', () => {
     const g = game();
     const b = withBlock(g);
     b.months = 1;
-    bondBlocksMonth(g, fixed(0.99), []);
+    const news: RailNews[] = [];
+    bondBlocksMonth(g, fixed(0.99), news);
     expect(bondBlocks(g)).toHaveLength(0);
+    expect(listedRoadBonds(g)).toEqual([ROAD]);
+    expect(roadBondName(g, ROAD)).toMatch(/\d½?s$/);
+    expect(news.some((n) => n.text.includes('quoted on the Exchange'))).toBe(true);
+    // It is priced every month from then on, and you deal in it on the Street.
+    bondBlocksMonth(g, fixed(0.99), []);
+    expect(roadBondHistory(g, ROAD)).toHaveLength(2);
+    const s = railStep(g, { type: 'tradeBonds', railroad: ROAD, face: 20_000, side: 'buy' });
+    expect(s.bondsHeld?.[ROAD]?.face).toBe(20_000);
+  });
+
+  it('a block the barons buy up entire never reaches the Exchange', () => {
+    const g = game();
+    const b = withBlock(g);
+    b.months = 1;
+    b.face = 0;
+    bondBlocksMonth(g, fixed(0.99), []);
+    expect(listedRoadBonds(g)).toHaveLength(0);
   });
 
   it('a failed house dumps its paper at a deep discount', () => {
@@ -94,6 +120,7 @@ describe('blocks of railroad bonds from the banking houses', () => {
     const b = bondBlocks(g).find((x) => x.railroad === ROAD);
     expect(b?.seller).toBe('Jay Cooke & Co.');
     expect(b!.price).toBeLessThan(bondQuote(g, ROAD) * 0.88);
+    expect(blockLabel(b!)).toBe("Assignees' sale");
   });
 
   it('railroad bonds you hold appear among the holdings in the report', () => {
@@ -105,5 +132,42 @@ describe('blocks of railroad bonds from the banking houses', () => {
     const p = r.positions.find((x) => x.kind === 'Railroad bonds');
     expect(p?.railroad).toBe(ROAD);
     expect(p!.value).toBeGreaterThan(0);
+  });
+
+  it("an ordinary block is a banker's offering", () => {
+    expect(blockLabel({})).toBe("Banker's offering");
+  });
+
+  it('a rival baron with the cash takes a block that has been on offer a month', () => {
+    const g = game();
+    withBlock(g, 300_000, 0.7);
+    for (const b of Object.keys(g.baronCash)) g.baronCash[b] = 10_000_000;
+    const before = bondsAvailable(g, ROAD);
+    const news: RailNews[] = [];
+    rivalsTakeBlocks(g, fixed(0), news);
+    // One baron takes a parcel, at least two-fifths of the block, at the house's price.
+    expect(bondBlocks(g)[0]?.face).toBe(180_000);
+    const [who, held] = Object.entries(g.baronBonds ?? {})[0]!;
+    expect(held[ROAD]?.face).toBe(120_000);
+    expect(g.baronCash[who]).toBe(10_000_000 - 84_000);
+    // What a baron holds is no longer on the Street for you.
+    expect(bondsAvailable(g, ROAD)).toBe(before - 120_000);
+    expect(news.some((n) => n.text.includes('takes $120,000 of the'))).toBe(true);
+    // The bonds count in his fortune and pay him their coupons.
+    expect(baronWorth(g, who)).toBeGreaterThan(g.baronCash[who]!);
+    const cash = g.baronCash[who]!;
+    baronBondsMonth(g);
+    expect(g.baronCash[who]).toBeGreaterThan(cash);
+  });
+
+  it('a baron short of cash, or a dice roll against, leaves the block for you', () => {
+    const g = game();
+    withBlock(g);
+    for (const b of Object.keys(g.baronCash)) g.baronCash[b] = 10_000;
+    rivalsTakeBlocks(g, fixed(0), []);
+    expect(bondBlocks(g)[0]?.face).toBe(300_000);
+    for (const b of Object.keys(g.baronCash)) g.baronCash[b] = 10_000_000;
+    rivalsTakeBlocks(g, fixed(0.99), []);
+    expect(bondBlocks(g)[0]?.face).toBe(300_000);
   });
 });

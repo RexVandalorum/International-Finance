@@ -6,6 +6,7 @@ import { ITEMS, type ItemId } from './personal';
 import { railNetWorth, worldOf, type RailGameState, type RailNews } from './railGame';
 import { baronActive } from './rivals';
 import { cur } from './money';
+import { baronBondsWorth } from './wrecking';
 import { raceSummary } from './race';
 
 // When the scenario's last month is out, the papers sum up your career and
@@ -22,9 +23,9 @@ export interface Standing {
   gone?: boolean;
 }
 
-/** A baron's fortune: ready money and his shares at the market. */
+/** A baron's fortune: ready money, and his shares and railroad bonds at the market. */
 export function baronWorth(state: RailGameState, baronId: string): number {
-  let worth = state.baronCash[baronId] ?? 0;
+  let worth = (state.baronCash[baronId] ?? 0) + baronBondsWorth(state, baronId);
   for (const c of Object.values(state.companies)) worth += (c.stakes?.[baronId] ?? 0) * c.price;
   return Math.round(worth);
 }
