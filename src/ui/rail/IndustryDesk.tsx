@@ -356,16 +356,37 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
             </select>
           </div>
           <div className="desk-row works-lever">
-            <span>Terms</span>
+            <span>Tons a year</span>
             <span className="contract-terms">
-              <input type="number" min={CONTRACT_MIN_TONS} step={500} value={tons} onChange={(e) => setTons(Number(e.target.value))} aria-label="Tons a year" />
-              <span className="small quiet">tons a year at {cur()}</span>
-              <input type="number" min={0.05} step={0.05} value={price} onChange={(e) => setPrice(Number(e.target.value))} aria-label="Price a ton" />
-              <span className="small quiet">a ton for</span>
-              <select value={years} onChange={(e) => setYears(Number(e.target.value))} aria-label="Term">
-                {CONTRACT_YEARS.map((x) => <option key={x} value={x}>{x} year{x === 1 ? '' : 's'}</option>)}
-              </select>
+              <input type="number" className="contract-num" min={CONTRACT_MIN_TONS} step={500} value={tons} onChange={(e) => setTons(Number(e.target.value))} aria-label="Tons a year" />
+              {room && room.output > 0 ? <span className="small quiet">{Math.round((tons / room.output) * 100)}% of the {Math.round(room.output).toLocaleString('en-US')} tons it makes a year</span> : null}
             </span>
+          </div>
+          {room && room.output > 0 && (
+            <div className="desk-row works-lever">
+              <span />
+              <span className="contract-terms contract-steps">
+                <button type="button" className="secondary" disabled={tons <= CONTRACT_MIN_TONS} data-tip={`Five per cent less of what it makes a year: ${Math.round(room.output * 0.05).toLocaleString('en-US')} tons.`} onClick={() => setTons(Math.max(CONTRACT_MIN_TONS, Math.round(tons - room.output * 0.05)))}>−5%</button>
+                <button type="button" className="secondary" disabled={tons >= Math.floor(room.spare)} data-tip={`Five per cent more of what it makes a year: ${Math.round(room.output * 0.05).toLocaleString('en-US')} tons.`} onClick={() => setTons(Math.min(Math.floor(room.spare), Math.round(tons + room.output * 0.05)))}>+5%</button>
+                {([0.25, 0.5, 0.75, 1] as const).map((x) => {
+                  const t = Math.min(Math.floor(room.spare), Math.round(room.output * x));
+                  return <button key={x} type="button" className="secondary" disabled={t < CONTRACT_MIN_TONS} data-tip={x === 1 ? `All it can still promise: ${Math.floor(room.spare).toLocaleString('en-US')} tons a year.` : `${Math.round(x * 100)}% of the ${Math.round(room.output).toLocaleString('en-US')} tons it makes a year at full work${t < Math.round(room.output * x) ? ', as far as it has tons unpromised' : ''}.`} onClick={() => setTons(t)}>{x === 1 ? 'All production' : `${Math.round(x * 100)}%`}</button>;
+                })}
+              </span>
+            </div>
+          )}
+          <div className="desk-row works-lever">
+            <span>Price a ton</span>
+            <span className="contract-terms">
+              <span className="small quiet">{cur()}</span>
+              <input type="number" className="contract-num" min={0.05} step={0.05} value={price} onChange={(e) => setPrice(Number(e.target.value))} aria-label="Price a ton" />
+            </span>
+          </div>
+          <div className="desk-row works-lever">
+            <span>Term</span>
+            <select value={years} onChange={(e) => setYears(Number(e.target.value))} aria-label="Term">
+              {CONTRACT_YEARS.map((x) => <option key={x} value={x}>{x} year{x === 1 ? '' : 's'}</option>)}
+            </select>
           </div>
           {room && (
             <p className="quiet small">

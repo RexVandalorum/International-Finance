@@ -217,12 +217,12 @@ export function contractCeiling(state: RailGameState, w: Works, railroad: string
   return 1 + (onLine ? 0.05 : 0) - (years >= 10 ? 0.05 : 0);
 }
 
-/** What a works may offer a road: the going price, what the road still needs and what the works can spare. */
-export function contractRoom(state: RailGameState, w: Works, railroad: string): { market: number; need: number; spare: number } | null {
+/** What a works may offer a road: the going price, what the road still needs, what the works can spare and all it makes a year at full work. */
+export function contractRoom(state: RailGameState, w: Works, railroad: string): { market: number; need: number; spare: number; output: number } | null {
   const g = contractGood(state, w.kind);
   if (!g) return null;
   const need = Math.max(0, roadNeeds(state, railroad, w.kind) - contractedTo(state, railroad, g.good));
-  return { market: contractMarket(planContext(state, worldOf(state)), w.kind), need, spare: worksSpare(state, w) };
+  return { market: contractMarket(planContext(state, worldOf(state)), w.kind), need, spare: worksSpare(state, w), output: fullOutput(w) };
 }
 
 /** What a contract on these terms would be, or why it cannot be signed. */

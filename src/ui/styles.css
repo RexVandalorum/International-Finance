@@ -2051,6 +2051,9 @@ div.company-card { cursor: pointer; }
 .works-sell button.secondary { width: auto; margin: 0; min-height: 30px; padding: 0 12px; }
 .contract-terms { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .contract-terms select { max-width: 100%; }
+.contract-terms { align-items: center; }
+.contract-terms input.contract-num { width: 110px; flex: none; }
+.contract-terms.contract-steps button.secondary { width: auto; margin: 0; min-height: 28px; padding: 0 10px; }
 .works-desk .works-actions button.secondary { width: auto; margin: 0; min-height: 30px; padding: 0 12px; }
 .works-books tr.sub th { padding-left: 1.2em; font-weight: normal; color: var(--ink-soft); }
 
