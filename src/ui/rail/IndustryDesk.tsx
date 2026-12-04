@@ -4,12 +4,12 @@ import { railroadsAt } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { worldOf } from '../../sim/rail/railGame';
 import {
-  estimateYear, expandCost, type WorksEstimate, expandProblem, EXPAND_MONTHS, foundingCost, foundProblem, HOURS_RULES, kindsOnMap, monthIndex, moraleOf, moraleWord, OUTPUT_LEVELS, planContext, planWorks, SAFETY_RULES, SALE_DISCOUNT, salePrice, sellProblem,
+  estimateYear, expandCost, FORFEIT, SURPLUS_RESALE, type WorksEstimate, expandProblem, EXPAND_MONTHS, foundingCost, foundProblem, HOURS_RULES, kindsOnMap, monthIndex, moraleOf, moraleWord, OUTPUT_LEVELS, planContext, planWorks, SAFETY_RULES, SALE_DISCOUNT, salePrice, sellProblem,
   SHIPPING_RULES, siteProblemFor, SIZES, STORE_RULES, UNION_STANCES, WAGE_LEVELS, WORKS_SPECS, worksDebt, worksLabel, worksValue,
   type HoursRule, type OutputLevel, type SafetyRule, type ShippingRule, type SupplyRule, type UnionStance, type WageLevel, type Works, type WorksKind,
 } from '../../sim/rail/industry';
 import {
-  breakCost, CALL_PREMIUM, CONTRACT_PRICES, CONTRACT_SHARES, CONTRACT_YEARS, contractGood, contractQuote, contractsAtRisk, retireProblem, worksBondOffer, worksBondRoom, WORKS_BOND_YEARS,
+  breakCost, CALL_PREMIUM, CONTRACT_MIN_TONS, CONTRACT_YEARS, contractedTo, contractGood, contractQuote, contractRoom, contractsAtRisk, roadNeeds, retireProblem, worksBondOffer, worksBondRoom, WORKS_BOND_YEARS,
 } from '../../sim/rail/worksFinance';
 import { FREIGHT_LABEL } from '../../sim/rail/traffic';
 import { PLAYER } from '../../sim/rail/control';
@@ -331,19 +331,38 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
   }, [game.companies, network]);
   const onLine = roads.find((id) => network.railroads.get(id)!.segments.some((s) => s.from === w.city || s.to === w.city));
   const [road, setRoad] = useState<string>(() => roads.find((id) => game.companies[id]!.controller === PLAYER) ?? onLine ?? roads[0] ?? '');
-  const [share, setShare] = useState<number>(0.5);
+  const room = useMemo(() => (road && good && w.building <= 0 ? contractRoom(game, w, road) : null), [game, w, road, good]);
+  /** What to offer by default: what the road still needs, as far as the works can spare it with a tenth in hand, at the going price. */
+  const suggest = (r: typeof room): { tons: number; price: number } => {
+    const base = r ? Math.min(r.need >= CONTRACT_MIN_TONS ? r.need : r.spare, r.spare * 0.9) : 0;
+    return {
+      tons: base >= 1000 ? Math.floor(base / 500) * 500 : Math.max(CONTRACT_MIN_TONS, Math.floor(base / 100) * 100),
+      price: r ? Math.round(r.market * 20) / 20 : 1,
+    };
+  };
+  const [terms, setTerms] = useState<{ road: string; tons: number; price: number }>(() => ({ road, ...suggest(room) }));
+  const current: { tons: number; price: number } = terms.road === road ? terms : suggest(room);
+  const { tons, price } = current;
+  const setTons = (x: number) => setTerms({ road, tons: x, price: current.price });
+  const setPrice = (x: number) => setTerms({ road, tons: current.tons, price: x });
   const [years, setYears] = useState<number>(3);
-  const [price, setPrice] = useState<number>(1);
   const [breaking, setBreaking] = useState<number | null>(null);
+  const needs = useMemo(() => {
+    const out = new Map<string, { uses: number; under: number }>();
+    if (!good) return out;
+    for (const c of w.contracts ?? []) if (!out.has(c.railroad)) out.set(c.railroad, { uses: roadNeeds(game, c.railroad, w.kind), under: contractedTo(game, c.railroad, good.good) });
+    return out;
+  }, [game, w, good]);
   if (!good) return null;
   const now = monthIndex(game.year, game.month);
   const live = (w.contracts ?? []).filter((c) => c.until > now);
-  const quote = road && w.building <= 0 ? contractQuote(game, w.id, { railroad: road, share, years, price }) : null;
+  const quote = road && w.building <= 0 ? contractQuote(game, w.id, { railroad: road, tons, price, years }) : null;
   const roadName = (id: string) => network.railroads.get(id)?.short ?? id;
+  const glutted = [...needs.entries()].filter(([id, n]) => live.some((c) => c.railroad === id) && n.under > n.uses * 1.05 + 50);
   return (
     <>
       <h4 className="label">Contracts with the railroads</h4>
-      <p className="quiet small">It can sell the roads {good.label} by contract: a fixed tonnage a year at a fixed price for a term of years, delivered on the road's line. Contract tons come out of its output first; tons it fails to deliver cost a quarter of their price in forfeit.</p>
+      <p className="quiet small">It can sell the roads {good.label} by contract: so many tons a year, at so much a ton, for a term of years, delivered on the road's line. Contract tons come out of its output first. For each ton it fails to deliver it pays the road what the road must pay over the contract price to buy it in the market, or {Math.round(FORFEIT * 100)}% of the contract price, whichever is more. The road pays for every ton it signed for: what it cannot use it sells to the dealers at {Math.round(SURPLUS_RESALE * 100)}% of the going price, and books the loss. What it uses beyond its contracts it buys in the market.</p>
       {contractsAtRisk(game, w) && <p className="small down">On its present levers it cannot make what it has promised the roads.</p>}
       {live.length > 0 && (
         <table className="accounts report-table">
@@ -371,6 +390,7 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
           </tbody>
         </table>
       )}
+      {glutted.map(([id, n]) => <p key={id} className="small down">The {roadName(id)} uses about {Math.round(n.uses).toLocaleString('en-US')} tons a year but has {Math.round(n.under).toLocaleString('en-US')} under contract: it sells the rest to the dealers at a loss.</p>)}
       {w.building <= 0 && roads.length > 0 && (
         <>
           <div className="desk-row works-lever">
@@ -380,27 +400,53 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
             </select>
           </div>
           <div className="desk-row works-lever">
-            <span>Terms</span>
+            <span>Tons a year</span>
             <span className="contract-terms">
-              <select value={share} onChange={(e) => setShare(Number(e.target.value))} aria-label="Share of the road's needs">
-                {CONTRACT_SHARES.map((x) => <option key={x} value={x}>{x === 1 ? 'All it needs' : `${Math.round(x * 100)}% of its needs`}</option>)}
-              </select>
-              <select value={years} onChange={(e) => setYears(Number(e.target.value))} aria-label="Term">
-                {CONTRACT_YEARS.map((x) => <option key={x} value={x}>{x} year{x === 1 ? '' : 's'}</option>)}
-              </select>
-              <select value={price} onChange={(e) => setPrice(Number(e.target.value))} aria-label="Price against the market">
-                {CONTRACT_PRICES.map((x) => <option key={x} value={x}>{x === 1 ? 'the going price' : `${Math.round(x * 100)}% of the going price`}</option>)}
-              </select>
+              <input type="number" className="contract-num" min={CONTRACT_MIN_TONS} step={500} value={tons} onChange={(e) => setTons(Number(e.target.value))} aria-label="Tons a year" />
+              {room && room.output > 0 ? <span className="small quiet">{Math.round((tons / room.output) * 100)}% of the {Math.round(room.output).toLocaleString('en-US')} tons it makes a year</span> : null}
             </span>
           </div>
+          {room && room.output > 0 && (
+            <div className="desk-row works-lever">
+              <span />
+              <span className="contract-terms contract-steps">
+                <button type="button" className="secondary" disabled={tons <= CONTRACT_MIN_TONS} data-tip={`Five per cent less of what it makes a year: ${Math.round(room.output * 0.05).toLocaleString('en-US')} tons.`} onClick={() => setTons(Math.max(CONTRACT_MIN_TONS, Math.round(tons - room.output * 0.05)))}>−5%</button>
+                <button type="button" className="secondary" disabled={tons >= Math.floor(room.spare)} data-tip={`Five per cent more of what it makes a year: ${Math.round(room.output * 0.05).toLocaleString('en-US')} tons.`} onClick={() => setTons(Math.min(Math.floor(room.spare), Math.round(tons + room.output * 0.05)))}>+5%</button>
+                {([0.25, 0.5, 0.75, 1] as const).map((x) => {
+                  const t = Math.min(Math.floor(room.spare), Math.round(room.output * x));
+                  return <button key={x} type="button" className="secondary" disabled={t < CONTRACT_MIN_TONS} data-tip={x === 1 ? `All it can still promise: ${Math.floor(room.spare).toLocaleString('en-US')} tons a year.` : `${Math.round(x * 100)}% of the ${Math.round(room.output).toLocaleString('en-US')} tons it makes a year at full work${t < Math.round(room.output * x) ? ', as far as it has tons unpromised' : ''}.`} onClick={() => setTons(t)}>{x === 1 ? 'All production' : `${Math.round(x * 100)}%`}</button>;
+                })}
+              </span>
+            </div>
+          )}
+          <div className="desk-row works-lever">
+            <span>Price a ton</span>
+            <span className="contract-terms">
+              <span className="small quiet">{cur()}</span>
+              <input type="number" className="contract-num" min={0.05} step={0.05} value={price} onChange={(e) => setPrice(Number(e.target.value))} aria-label="Price a ton" />
+            </span>
+          </div>
+          <div className="desk-row works-lever">
+            <span>Term</span>
+            <select value={years} onChange={(e) => setYears(Number(e.target.value))} aria-label="Term">
+              {CONTRACT_YEARS.map((x) => <option key={x} value={x}>{x} year{x === 1 ? '' : 's'}</option>)}
+            </select>
+          </div>
+          {room && (
+            <p className="quiet small">
+              The {roadName(road)} uses about {Math.round(room.need).toLocaleString('en-US')} tons a year not already under contract. {w.name} can spare {Math.floor(room.spare).toLocaleString('en-US')} tons a year at full work. The going price on its line is {perTon(room.market)}.
+            </p>
+          )}
           {typeof quote === 'string' ? <p className="small down">{quote}</p> : quote ? (
             <p className="small">
-              {quote.tons.toLocaleString('en-US')} tons a year at {perTon(quote.price)} a ton (the going price is {perTon(quote.market)}), about {formatDollars(quote.tons * quote.price)} a year.
+              {quote.tons.toLocaleString('en-US')} tons a year at {perTon(quote.price)} a ton for {years} year{years === 1 ? '' : 's'}, {Math.round((quote.price / quote.market) * 100)}% of the going price: about {formatDollars(quote.tons * quote.price)} a year, {formatDollars(quote.tons * quote.price * years)} in all.
+              {quote.shortfall > 0.5 ? <span className="down"> On its present levers it makes {Math.round(quote.shortfall).toLocaleString('en-US')} tons a year too few for this and what it has promised already: run it harder, or pay for the tons it misses.</span> : null}
+              {quote.surplus > 0.5 ? <span className="down"> The {roadName(road)} uses only {Math.round(quote.need).toLocaleString('en-US')} of these tons: the other {Math.round(quote.surplus).toLocaleString('en-US')} it must sell to the dealers, losing about {formatDollars(quote.surplusLoss)} a year.</span> : null}
               {quote.notoriety > 0 ? <span className="down"> Selling your own road so dear is self-dealing: about {quote.notoriety} notoriety, and its shareholders will hold it against your board.</span> : null}
             </p>
           ) : null}
           <div className="works-actions">
-            <button type="button" className="secondary" disabled={typeof quote !== 'object' || !quote} onClick={() => act({ type: 'worksContract', id: w.id, railroad: road, share, years, price })}>Sign the contract</button>
+            <button type="button" className="secondary" disabled={typeof quote !== 'object' || !quote} onClick={() => act({ type: 'worksContract', id: w.id, railroad: road, tons, price, years })}>Sign the contract</button>
           </div>
         </>
       )}

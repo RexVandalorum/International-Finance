@@ -64,6 +64,9 @@ export interface WorksBond {
   issued: [number, number];
 }
 
+/** What each kind of works delivers a railroad under contract. */
+export const CONTRACT_GOODS_OF: Partial<Record<WorksKind, ContractGood>> = { colliery: 'fuel', rollingmill: 'rails', sawmill: 'ties', quarry: 'ballast' };
+
 /** A contract to supply a railroad with something it uses, at a fixed price for a term of years. */
 export interface SupplyContract {
   id: number;
@@ -1042,6 +1045,15 @@ function payCarriers(plan: WorksPlan, ctx: PlanContext, options: RouteOption[], 
 /** Share of a contract's price a works pays the road for each ton it fails to deliver. */
 export const FORFEIT = 0.25;
 
+/**
+ * What a works pays a road for each contract ton it fails to deliver: the road
+ * buys the ton in the market instead, and the works makes good what that costs
+ * over the contract price, or a quarter of the price, whichever is more.
+ */
+export function forfeitPerTon(price: number, market: number): number {
+  return Math.max(price * FORFEIT, market - price);
+}
+
 /** One month of a works: what it makes and sells, what it pays, and the freight it puts on the railroads. */
 export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
   const s = WORKS_SPECS[w.kind];
@@ -1060,13 +1072,14 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
   const wageBill = pay.cost * STORE_RULES[w.store ? 'yes' : 'no'].wages * (w.lodge && w.union === 'recognize' ? UNION_WAGES : 1);
   const fullWages = (s.labor * scale * ctx.costLevel * wageBill) / 12;
   const contracts = liveContracts(w, now);
+  const coverPrice = contracts.length ? contractMarket(ctx, w.kind) : 0;
   const captiveOut = w.id !== undefined ? ctx.captiveOut?.get(w.id) ?? [] : [];
   const captiveIn = w.id !== undefined ? ctx.captiveIn?.get(w.id) ?? [] : [];
   /** Contracts with nothing delivered: the works pays the forfeit on every ton. */
   const allShort = () => {
     for (const c of contracts) {
       const short = c.tons / 12;
-      const forfeit = short * c.price * FORFEIT;
+      const forfeit = short * forfeitPerTon(c.price, coverPrice);
       plan.forfeits += forfeit;
       plan.contracts.push({ id: c.id, railroad: c.railroad, tons: 0, short, revenue: 0, charge: 0, forfeit });
     }
@@ -1135,7 +1148,7 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
     const options = link?.routes.length ? routeShares(network, link.routes, s.freight, ctx.rates, w.shipping, ctx.mine) : [];
     const charge = options.reduce((t, o) => t + o.share * chargePerTon(network, o.route, s.freight, ctx.rates), 0);
     const short = want - tons;
-    const forfeit = short * c.price * FORFEIT;
+    const forfeit = short * forfeitPerTon(c.price, coverPrice);
     plan.forfeits += forfeit;
     plan.revenue += tons * c.price;
     plan.freight += tons * charge;
@@ -1307,19 +1320,37 @@ export function industryShipments(state: RailGameState, world: Pick<World, 'netw
   return list.flatMap((w) => planWorks(ctx, w).shipments);
 }
 
+/** What a road gets for contract tons it has no use for, against the going price. */
+export const SURPLUS_RESALE = 0.7;
+
+/** One month's contract deliveries to one road, of one good. */
+interface Delivered { railroad: string; kind: WorksKind; good: ContractGood; tons: number; paid: number; forfeit: number; market: number }
+
 /**
- * Settle a month's contract deliveries with the railroads: a road that pays
- * over the going price books the difference in its expenses, one that pays
- * under saves it, and a road shorted gets the forfeit.
+ * Settle a month's contract deliveries with the railroads. A road's running
+ * books already count what it uses at the going price; under contract it pays
+ * the contract price instead, so one paying over the market books the
+ * difference in its expenses and one paying under saves it. A road pays for
+ * every ton it signed for, used or not: tons beyond what it used this month it
+ * sells off to the dealers at SURPLUS_RESALE of the going price, and books the
+ * loss. A road shorted gets the works' forfeit. Tons it uses beyond its
+ * contracts it buys in the market, as it always has.
  */
-function settleContracts(state: RailGameState, ctx: PlanContext, w: Works, plan: WorksPlan): void {
-  const market = contractMarket(ctx, w.kind);
-  for (const d of plan.contracts) {
-    const c = state.companies[d.railroad];
+function settleContracts(state: RailGameState, delivered: Delivered[], use?: (railroad: string, kind: WorksKind) => number): void {
+  const groups = new Map<string, Delivered[]>();
+  for (const d of delivered) {
+    const k = `${d.railroad}|${d.good}`;
+    groups.set(k, [...(groups.get(k) ?? []), d]);
+  }
+  for (const list of groups.values()) {
+    const { railroad, kind } = list[0]!;
+    const c = state.companies[railroad];
     if (!c) continue;
-    const k = (w.contracts ?? []).find((x) => x.id === d.id);
-    if (!k) continue;
-    const extra = d.tons * (k.price - market) - d.forfeit;
+    const tons = list.reduce((s, d) => s + d.tons, 0);
+    const used = use ? use(railroad, kind) : Infinity;
+    const surplus = Math.max(0, tons - used);
+    const market = list.reduce((s, d) => s + d.market * d.tons, 0) / Math.max(tons, 1e-9);
+    const extra = list.reduce((s, d) => s + d.paid - d.tons * d.market - d.forfeit, 0) + surplus * market * (1 - SURPLUS_RESALE);
     if (Math.abs(extra) < 0.5) continue;
     c.treasury -= extra;
     const r = c.results.at(-1);
@@ -1331,13 +1362,14 @@ function settleContracts(state: RailGameState, ctx: PlanContext, w: Works, plan:
 }
 
 /** The month's work at each of your works: accounts kept, profits paid to you, strikes, accidents, bonds and contracts falling due. Mutates the state. */
-export function industryMonth(state: RailGameState, world: Pick<World, 'network'>, rng: Rng, news: RailNews[]): void {
+export function industryMonth(state: RailGameState, world: Pick<World, 'network'>, rng: Rng, news: RailNews[], use?: (railroad: string, kind: WorksKind) => number): void {
   const list = worksOf(state);
   if (!list.length) return;
   const ctx = planContext(state, world);
   const now = monthIndex(state.year, state.month);
   const money = (n: number) => `${cur()}${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
   const roadName = (id: string) => world.network.railroads.get(id)?.short ?? id;
+  const delivered: Delivered[] = [];
   for (const w of list) {
     const label = worksLabel(w.kind, state.year, state.scenarioId);
     if (w.building > 0) {
@@ -1346,7 +1378,11 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
       continue;
     }
     const p = planWorks(ctx, w);
-    settleContracts(state, ctx, w, p);
+    const good = p.contracts.length ? CONTRACT_GOODS_OF[w.kind] : undefined;
+    if (good) {
+      const market = contractMarket(ctx, w.kind);
+      for (const d of p.contracts) delivered.push({ railroad: d.railroad, kind: w.kind, good, tons: d.tons, paid: d.revenue, forfeit: d.forfeit, market });
+    }
     const contracted = p.contracts.reduce((s, c) => s + c.revenue, 0);
     const captive = p.captive.reduce((s, c) => s + c.revenue, 0);
     const book: WorksMonth = {
@@ -1442,6 +1478,7 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
     }
     if (w.contracts?.length) w.contracts = w.contracts.filter((c) => c.until > now + 1);
   }
+  settleContracts(state, delivered, use);
 }
 
 /** Each works' levers, set by the owner. */

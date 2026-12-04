@@ -3,9 +3,9 @@ import { newRailGame, railNetWorth, railStep, worldOf, type RailGameState } from
 import { PLAYER } from './control';
 import { Rng } from '../rng';
 import {
-  capacityOf, contractMarket, industriesWorth, industryMonth, MORALE_START, moraleTarget, planContext, planWorks, salePrice, strikeOdds, worksDebt, worksValue, type Works,
+  capacityOf, contractMarket, FORFEIT, forfeitPerTon, industriesWorth, monthIndex, SURPLUS_RESALE, industryMonth, MORALE_START, moraleTarget, planContext, planWorks, salePrice, strikeOdds, worksDebt, worksValue, type Works,
 } from './industry';
-import { contractQuote, roadNeeds, worksBondOffer, CALL_PREMIUM, WORKS_BOND_COMMISSION } from './worksFinance';
+import { contractQuote, contractRoom, worksBondOffer, CALL_PREMIUM, WORKS_BOND_COMMISSION } from './worksFinance';
 
 const TRUNK = 'trunk-lines-1865';
 
@@ -160,18 +160,56 @@ describe('an integrated system', () => {
 });
 
 describe('supply contracts with the railroads', () => {
-  it('sizes a contract to what the road burns, and a road you do not run pays no more than the market', () => {
+  it('fixes the tons a year, the price a ton and the term, as the works names them', () => {
+    let g = withWorks('colliery', 'harrisburg');
+    g.companies.pennsylvania!.controller = PLAYER;
+    const id = g.industries![0]!.id;
+    const q = contractQuote(g, id, { railroad: 'pennsylvania', tons: 15_000, price: 4.25, years: 3 });
+    expect(typeof q).toBe('object');
+    g = railStep(g, { type: 'worksContract', id, railroad: 'pennsylvania', tons: 15_000, price: 4.25, years: 3 });
+    const k = g.industries![0]!.contracts![0]!;
+    expect(k.tons).toBe(15_000);
+    expect(k.price).toBe(4.25);
+    expect(k.until - monthIndex(g.year, g.month)).toBe(36);
+    // It delivers 1,250 tons a month at $4.25, whatever the market does.
+    const plan = planWorks(planContext(g, worldOf(g)), g.industries![0]!);
+    expect(plan.contracts[0]!.tons).toBeCloseTo(1250, 5);
+    expect(plan.contracts[0]!.revenue).toBeCloseTo(1250 * 4.25, 5);
+  });
+
+  it('a road you do not run buys no more than it uses and pays no more than the market', () => {
     const g = withWorks('colliery', 'harrisburg');
     const w = g.industries![0]!;
-    expect(roadNeeds(g, 'pennsylvania', 'colliery')).toBeGreaterThan(1000);
-    const fair = contractQuote(g, w.id, { railroad: 'pennsylvania', share: 0.25, years: 3, price: 1 });
-    expect(typeof fair).toBe('object');
+    const room = contractRoom(g, w, 'pennsylvania')!;
+    expect(room.need).toBeGreaterThan(1000);
+    const tons = Math.floor(Math.min(room.need, room.spare) / 2);
+    expect(typeof contractQuote(g, w.id, { railroad: 'pennsylvania', tons, price: room.market, years: 3 })).toBe('object');
     // On the road's own line its agent allows a little over the market, no more.
-    expect(typeof contractQuote(g, w.id, { railroad: 'pennsylvania', share: 0.25, years: 3, price: 1.05 })).toBe('object');
-    expect(contractQuote(g, w.id, { railroad: 'pennsylvania', share: 0.25, years: 3, price: 1.2 })).toMatch(/purchasing agent/);
-    // A sawmill-less road or a works that makes nothing the roads buy is refused.
+    expect(typeof contractQuote(g, w.id, { railroad: 'pennsylvania', tons, price: room.market * 1.04, years: 3 })).toBe('object');
+    expect(contractQuote(g, w.id, { railroad: 'pennsylvania', tons, price: room.market * 1.2, years: 3 })).toMatch(/purchasing agent will pay/);
+    expect(contractQuote(g, w.id, { railroad: 'pennsylvania', tons, price: room.market * 0.3, years: 3 })).toMatch(/giving it away/);
+    // The works cannot promise more than it makes at full work.
+    expect(contractQuote(g, w.id, { railroad: 'pennsylvania', tons: Math.ceil(room.spare) + 1000, price: room.market, years: 3 })).toMatch(/at most|purchasing agent will take/);
+    // A works that makes nothing the roads buy is refused.
     const g2 = withWorks('saltworks', 'syracuse');
-    expect(contractQuote(g2, g2.industries![0]!.id, { railroad: 'ny-central', share: 0.25, years: 3, price: 1 })).toMatch(/nothing the railroads buy/);
+    expect(contractQuote(g2, g2.industries![0]!.id, { railroad: 'ny-central', tons: 1000, price: 4, years: 3 })).toMatch(/nothing the railroads buy/);
+  });
+
+  it('refuses a road you do not run more than it uses', () => {
+    // A great colliery can make far more than one road burns.
+    const g = withWorks('colliery', 'harrisburg');
+    const w = g.industries![0]!;
+    w.size = 3;
+    const room = contractRoom(g, w, 'pennsylvania')!;
+    if (room.spare <= room.need + 200) return;
+    expect(contractQuote(g, w.id, { railroad: 'pennsylvania', tons: Math.floor(room.need) + 100, price: room.market, years: 3 })).toMatch(/will take no more than/);
+    // Your own road will sign for it, and is told what the surplus costs it.
+    g.companies.pennsylvania!.controller = PLAYER;
+    const q = contractQuote(g, w.id, { railroad: 'pennsylvania', tons: Math.floor(room.need) + 100, price: room.market, years: 3 });
+    expect(typeof q).toBe('object');
+    if (typeof q === 'string') return;
+    expect(q.surplus).toBeGreaterThan(50);
+    expect(q.surplusLoss).toBeCloseTo(q.surplus * room.market * (1 - SURPLUS_RESALE), 0);
   });
 
   it('delivers on the road\'s line, and the road books what it pays over the market', () => {
@@ -179,7 +217,9 @@ describe('supply contracts with the railroads', () => {
     g.companies.pennsylvania!.controller = PLAYER;
     const id = g.industries![0]!.id;
     const notoriety = g.notoriety;
-    g = railStep(g, { type: 'worksContract', id, railroad: 'pennsylvania', share: 0.25, years: 3, price: 1.35 });
+    const room = contractRoom(g, g.industries![0]!, 'pennsylvania')!;
+    const tons = Math.floor(Math.min(room.need, room.spare) / 4);
+    g = railStep(g, { type: 'worksContract', id, railroad: 'pennsylvania', tons, price: Math.round(room.market * 1.35 * 100) / 100, years: 3 });
     const k = g.industries![0]!.contracts![0]!;
     expect(k).toBeDefined();
     // Self-dealing with your own road is noticed.
@@ -203,14 +243,40 @@ describe('supply contracts with the railroads', () => {
     expect(g.industries![0]!.books.at(-1)!.contracted).toBeGreaterThan(0);
   });
 
-  it('charges a forfeit for tons not delivered, and damages for breaking it', () => {
+  it('a road pays for tons it cannot use and sells them off at a loss', () => {
+    let g = withWorks('colliery', 'harrisburg');
+    g.companies.pennsylvania!.controller = PLAYER;
+    const id = g.industries![0]!.id;
+    const market = contractRoom(g, g.industries![0]!, 'pennsylvania')!.market;
+    g = railStep(g, { type: 'worksContract', id, railroad: 'pennsylvania', tons: 12_000, price: Math.round(market * 100) / 100, years: 3 });
+    const k = g.industries![0]!.contracts![0]!;
+    const c = g.companies.pennsylvania!;
+    const r = c.results.at(-1)!;
+    r.year = g.year; r.month = g.month;
+    const ctx = planContext(g, worldOf(g));
+    const d = planWorks(ctx, g.industries![0]!).contracts[0]!;
+    const m = contractMarket(ctx, 'colliery');
+    // Say the road burned only 400 tons this month.
+    const before = c.treasury;
+    industryMonth(g, worldOf(g), new Rng(3), [], () => 400);
+    const extra = d.tons * (k.price - m) + (d.tons - 400) * m * (1 - SURPLUS_RESALE);
+    expect(c.treasury).toBeCloseTo(before - extra, 0);
+  });
+
+  it('makes good what a shorted road pays over the contract in the market, and charges damages for breaking it', () => {
     let g = withWorks('colliery', 'harrisburg');
     const id = g.industries![0]!.id;
-    g = railStep(g, { type: 'worksContract', id, railroad: 'pennsylvania', share: 1, years: 5, price: 1 });
+    const room = contractRoom(g, g.industries![0]!, 'pennsylvania')!;
+    const tons = Math.floor(Math.min(room.need, room.spare) * 0.8);
+    g = railStep(g, { type: 'worksContract', id, railroad: 'pennsylvania', tons, price: Math.round(room.market * 100) / 100, years: 5 });
     const k = g.industries![0]!.contracts![0]!;
-    const shut = planWorks(planContext(g, worldOf(g)), { ...g.industries![0]!, output: 'shut' });
-    expect(shut.forfeits).toBeGreaterThan(0);
+    const ctx = planContext(g, worldOf(g));
+    const shut = planWorks(ctx, { ...g.industries![0]!, output: 'shut' });
     expect(shut.contracts[0]!.short).toBeCloseTo(k.tons / 12, 5);
+    expect(shut.forfeits).toBeCloseTo((k.tons / 12) * k.price * FORFEIT, 5);
+    // Signed cheap, and the market has run up: the works pays the road the difference on each ton.
+    expect(forfeitPerTon(2, 5)).toBe(3);
+    expect(forfeitPerTon(4, 4)).toBe(1);
     const cash = g.cash;
     const treasury = g.companies.pennsylvania!.treasury;
     g = railStep(g, { type: 'breakWorksContract', id, contract: k.id });

@@ -98,7 +98,7 @@ import { buyLots, lotsMonth, lotsWorth, sellLots, type LotHolding } from './town
 import { promotedCities, promotePlaces, type PromotedTown } from './promotion';
 import { eraOf, isMania, marketOf, setEra } from './era';
 import { expandWorks, foundWorks, industriesWorth, industryMonth, industryShipments, sellProblem, sellWorks, setLevers, type HoursRule, type OutputLevel, type SafetyRule, type ShippingRule, type SupplyRule, type UnionStance, type WageLevel, type Works, type WorksKind } from './industry';
-import { breakContract, issueWorksBonds, retireWorksBonds, signContract } from './worksFinance';
+import { breakContract, issueWorksBonds, retireWorksBonds, roadUse, signContract } from './worksFinance';
 import {
   appealFactor, asBudget, behind, budgetCost, capacityFactor, dilapidation, engineRange, EQUIPMENT_PARTS, FACILITIES_PARTS, fuelFactor, newTech, newThisYear, PART_LABEL,
   railFrontier, railRating, startingTech, stepPart, TECH_PARTS, type Budget, type Tech,
@@ -952,7 +952,7 @@ export type RailAction =
   | { type: 'worksLevers'; id: number; output?: OutputLevel; wages?: WageLevel; shipping?: ShippingRule; hours?: HoursRule; store?: boolean; safety?: SafetyRule; union?: UnionStance; supply?: SupplyRule }
   | { type: 'worksBonds'; id: number; amount: number; years: number }
   | { type: 'retireWorksBonds'; id: number; bond: number }
-  | { type: 'worksContract'; id: number; railroad: string; share: number; years: number; price: number }
+  | { type: 'worksContract'; id: number; railroad: string; tons: number; price: number; years: number }
   | { type: 'breakWorksContract'; id: number; contract: number }
   | { type: 'expandWorks'; id: number }
   | { type: 'sellWorks'; id: number }
@@ -2633,7 +2633,7 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
     }
     case 'worksContract': {
       const next = structuredClone(state);
-      return signContract(next, action.id, { railroad: action.railroad, share: action.share, years: action.years, price: action.price }, next.news) ? next : state;
+      return signContract(next, action.id, { railroad: action.railroad, tons: action.tons, price: action.price, years: action.years }, next.news) ? next : state;
     }
     case 'breakWorksContract': {
       const next = structuredClone(state);
@@ -3174,7 +3174,13 @@ function endTurn(state: RailGameState): RailGameState {
   book('Lawyers, judges and claims');
   shellMonth(next, rng, news);
   book('Your construction company');
-  industryMonth(next, worldOf(next), rng, news);
+  // A road's use of each contract good this month, at the going price, to settle what it cannot use.
+  const used = new Map<string, number>();
+  industryMonth(next, worldOf(next), rng, news, (railroad, kind) => {
+    const k = `${railroad}|${kind}`;
+    if (!used.has(k)) used.set(k, roadUse(next, railroad, kind, 1));
+    return used.get(k)!;
+  });
   book('Your works');
   {
     // Prospectors and other men's works draw from a stream of their own, so the rest of the month runs as it would without them.
