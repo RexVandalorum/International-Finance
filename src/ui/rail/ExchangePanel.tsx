@@ -10,6 +10,8 @@ import { useTradeSize } from './TradeSize';
 import { OrderForm } from './Orders';
 import { SchemeDesk } from './SchemeDesk';
 import { cur } from '../../sim/rail/money';
+import { bondBlocks } from '../../sim/rail/bondBlocks';
+import { OfferingRows } from './RailBonds';
 
 // The Exchange's columns and the player's own views of them, kept like the
 // railroad list's: a standard view, and up to eight of the player's making.
@@ -148,7 +150,7 @@ function useExchangeViews() {
 }
 
 /** The wider market: governments, other stocks and the commodity pits, with a desk to deal at under each name. */
-export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'The Exchange' }: { game: RailGameState; act: (a: RailAction) => void; mineOnly?: boolean; groups?: string[]; title?: string }) {
+export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'The Exchange', onRoad }: { game: RailGameState; act: (a: RailAction) => void; mineOnly?: boolean; groups?: string[]; title?: string; onRoad?: (id: string) => void }) {
   const shownGroups = groups ? GROUPS.filter((g) => groups.includes(g.id)) : GROUPS;
   const weekly = shownGroups.some((g) => ['agriculture', 'metals', 'energy'].includes(g.id));
   const [open, setOpen] = useState<string | null>(null);
@@ -199,14 +201,16 @@ export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'Th
             {shownGroups.map((g) => {
               const yours = (i: Instrument) => (x.held[i.id] ?? 0) > 0 || !!x.short?.[i.id];
               const items = INSTRUMENTS.filter((i) => g.has(i) && (mineOnly ? yours(i) : listed(game, i) || yours(i)));
-              if (!items.length) return null;
+              // The banking houses' railroad bonds come under the corporate bonds, apart from those on the Exchange.
+              const offers = g.id === 'corporate' && !mineOnly ? bondBlocks(game).length : 0;
+              if (!items.length && !offers && !(g.id === 'corporate' && !mineOnly && groups)) return null;
               const mine = items.filter(yours).length;
               // A group you hold nothing in stays folded until you open it; showing only yours opens them all.
               const shut = !mineOnly && (folded[g.id] ?? (mine === 0 && !groups));
               return (
               <Fragment key={g.id}>
                 <tr className="kind"><th scope="colgroup" colSpan={span}>
-                  <button className="group-toggle" aria-expanded={!shut} data-tip={`${g.label}: ${items.length}${mine ? `, ${mine} of them yours` : ''}`} onClick={() => fold(g.id, !shut)}>{shut ? '▸' : '▾'} <Icon name={GROUP_ICON[g.id] ?? 'chart'} /> {g.label} <span className="quiet small">{items.length}{mine ? `, ${mine} held` : ''}</span></button>
+                  <button className="group-toggle" aria-expanded={!shut} data-tip={`${g.label}: ${items.length}${mine ? `, ${mine} of them yours` : ''}${offers ? `, and ${offers} banker's ${offers === 1 ? 'offering' : 'offerings'}` : ''}`} onClick={() => fold(g.id, !shut)}>{shut ? '▸' : '▾'} <Icon name={GROUP_ICON[g.id] ?? 'chart'} /> {g.label} <span className="quiet small">{items.length}{mine ? `, ${mine} held` : ''}{offers ? ` · ${offers} offered` : ''}</span></button>
                 </th></tr>
                 {!shut && items.map((i) => {
                   const c: Ctx = { i, x, price: x.prices[i.id] ?? i.base, lots: x.held[i.id] ?? 0, f: fundamentals(game, i), dead: defaulted(game, i) };
@@ -223,6 +227,7 @@ export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'Th
                     </Fragment>
                   );
                 })}
+                {!shut && g.id === 'corporate' && !mineOnly && (offers > 0 || groups) && <OfferingRows game={game} act={act} span={span} onRoad={onRoad} />}
               </Fragment>
               );
             })}

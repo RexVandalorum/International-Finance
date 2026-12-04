@@ -1,4 +1,4 @@
-import { blockCost, blockMax, blockProblem, bondBlocks, type BondBlock } from '../../sim/rail/bondBlocks';
+import { blockCost, blockLabel, blockMax, blockProblem, bondBlocks, type BondBlock } from '../../sim/rail/bondBlocks';
 import { worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { BOND_LOT, BOND_STEPS, bondQuote, bondSellProceeds, bondsIncome, bondsWorth, bondTradeProblem } from '../../sim/rail/wrecking';
 import { formatDollars } from '../format';
@@ -6,7 +6,8 @@ import { FoldHead, useFold } from './Controls';
 import { Help } from './Icons';
 
 // Railroad bonds as a financier sees them: the blocks the banking houses put
-// out to the market, and the bonds you hold.
+// out to the market, shown under the Exchange's corporate bonds, and the
+// bonds you hold.
 
 const pct = (x: number) => `${(x * 100).toFixed(1).replace(/\.0$/, '')}%`;
 const lot = (x: number) => Math.floor(x / BOND_LOT) * BOND_LOT;
@@ -21,25 +22,29 @@ function couponRate(game: RailGameState, id: string): number {
   return c && c.bonds > 0 ? c.bondInterest / c.bonds : 0;
 }
 
-/** The blocks of railroad bonds on offer from the banking houses. */
-export function BondBlocksPanel({ game, act, onRoad }: { game: RailGameState; act: (a: RailAction) => void; onRoad?: (id: string) => void }) {
+/**
+ * The banking houses' blocks of railroad bonds, as rows under the Exchange's
+ * corporate bonds: a banker's offering at the house's own price, set apart
+ * from the bonds that trade on the Exchange itself.
+ */
+export function OfferingRows({ game, act, span, onRoad }: { game: RailGameState; act: (a: RailAction) => void; span: number; onRoad?: (id: string) => void }) {
   const blocks = bondBlocks(game);
-  const [shut, setShut] = useFold('bond-blocks', false);
   return (
-    <section className="panel lending bond-blocks">
-      <FoldHead shut={shut} setShut={setShut} title="Railroad bonds offered" help={<Help topic="bond_blocks" />}
-        sum={blocks.length ? `${blocks.length} ${blocks.length === 1 ? 'block' : 'blocks'} on offer` : 'No house is selling just now'} />
-      {!shut && (blocks.length ? (
-        <ul className="plain loan-requests">
-          {blocks.map((b) => <BlockCard key={b.id} game={game} act={act} b={b} onRoad={onRoad} />)}
-        </ul>
-      ) : (
-        <p className="quiet small">
-          No banking house is offering railroad bonds to the market just now. A house puts out a block of a road's bonds now and then, more often when money is tight
-          or a road's earnings look thin, and the Gazette reports each offer.
-        </p>
+    <>
+      <tr className="offerings-head">
+        <th scope="colgroup" colSpan={span}>
+          <div className="offering-fit">
+            <span className="offer-tag">Banker's offerings</span><Help topic="bond_blocks" />
+            <span className="quiet small"> {blocks.length
+              ? 'Railroad bonds a banking house is selling from its own shelves, at a price it names, with no broker\'s commission. The bonds above trade on the Exchange.'
+              : 'No banking house is offering railroad bonds just now. The Gazette reports each offer.'}</span>
+          </div>
+        </th>
+      </tr>
+      {blocks.map((b) => (
+        <tr key={b.id} className="offering"><td colSpan={span}><div className="offering-fit"><BlockCard game={game} act={act} b={b} onRoad={onRoad} /></div></td></tr>
       ))}
-    </section>
+    </>
   );
 }
 
@@ -51,9 +56,10 @@ function BlockCard({ game, act, b, onRoad }: { game: RailGameState; act: (a: Rai
   const steps = [...BOND_STEPS.filter((f) => f < max), max].filter((f) => f >= BOND_LOT);
   const name = roadShort(game, b.railroad);
   return (
-    <li className="loan-request">
+    <div className="loan-request">
       <div>
-        {onRoad ? <button className="link" onClick={() => onRoad(b.railroad)}><strong>{name}</strong></button> : <strong>{name}</strong>}
+        {onRoad ? <button className="link" onClick={() => onRoad(b.railroad)}><strong>{name} bonds</strong></button> : <strong>{name} bonds</strong>}
+        <span className="offer-tag" data-tip={b.assignees ? 'The house has failed: its assignees sell its paper for the creditors' : 'Sold by the house at its own counter, not on the Exchange'}>{blockLabel(b)}</span>
         {' '}<span className="quiet small">· {b.seller} · {b.months} {b.months === 1 ? 'month' : 'months'} left</span>
       </div>
       <p className="small">
@@ -73,7 +79,7 @@ function BlockCard({ game, act, b, onRoad }: { game: RailGameState; act: (a: Rai
           );
         })}
       </div>
-    </li>
+    </div>
   );
 }
 

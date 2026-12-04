@@ -759,6 +759,8 @@ export interface RailGameState {
   judges?: Record<string, number>;
   /** Railroad bonds you have bought on the Street, by road. */
   bondsHeld?: Record<string, BondHolding>;
+  /** Railroad bonds the rival barons have taken from the banking houses, by baron and then road. */
+  baronBonds?: Record<string, Record<string, BondHolding>>;
   /** Blocks of railroad bonds the banking houses are offering to the market. */
   bondBlocks?: BondBlock[];
   /** The last block's number. */

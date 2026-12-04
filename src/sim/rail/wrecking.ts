@@ -87,6 +87,16 @@ export function bondsHeld(state: Pick<RailGameState, 'bondsHeld'>, id: string): 
   return state.bondsHeld?.[id];
 }
 
+/** What the rival barons hold of a road's bonds, all together. */
+export function baronBondFace(state: Pick<RailGameState, 'baronBonds'>, id: string): number {
+  return Object.values(state.baronBonds ?? {}).reduce((s, held) => s + (held[id]?.face ?? 0), 0);
+}
+
+/** A rival baron's railroad bonds at what the Street would pay for them. */
+export function baronBondsWorth(state: RailGameState, baronId: string): number {
+  return Object.entries(state.baronBonds?.[baronId] ?? {}).reduce((s, [id, h]) => s + h.face * bondQuote(state, id), 0);
+}
+
 /** All the bonds of a road you hold a claim on: those bought on the Street and your director's loans. */
 export function yourBondClaim(state: RailGameState, id: string): number {
   return (state.bondsHeld?.[id]?.face ?? 0) + directorLoansOwed(state, id);
@@ -120,7 +130,7 @@ export function bondsAvailable(state: RailGameState, id: string): number {
   const c = state.companies[id];
   if (!c) return 0;
   const director = (c.issues ?? []).filter(isDirectorLoan).reduce((s, i) => s + i.amount, 0);
-  return lot(Math.max(0, c.bonds - director - (state.bondsHeld?.[id]?.face ?? 0)));
+  return lot(Math.max(0, c.bonds - director - (state.bondsHeld?.[id]?.face ?? 0) - baronBondFace(state, id)));
 }
 
 /** The price a parcel would fill at, after its own push on the market. */
@@ -175,9 +185,16 @@ export function tradeBonds(state: RailGameState, id: string, face: number, side:
 /** A foreclosure writes every bond of the road down by the same share: yours too. Mutates the state. */
 export function writeDownBonds(state: RailGameState, id: string, k: number): void {
   const h = state.bondsHeld?.[id];
-  if (!h) return;
-  h.face = Math.round(h.face * k);
-  h.of = state.companies[id]!.bonds;
+  if (h) {
+    h.face = Math.round(h.face * k);
+    h.of = state.companies[id]!.bonds;
+  }
+  for (const held of Object.values(state.baronBonds ?? {})) {
+    const b = held[id];
+    if (!b) continue;
+    b.face = Math.round(b.face * k);
+    b.of = state.companies[id]!.bonds;
+  }
 }
 
 /** The bonds at what the Street would pay for them. */
@@ -384,6 +401,7 @@ export function foreclosureSale(state: RailGameState, rng: Rng, id: string, news
   const price = winner === 'player' ? mineBid : winner === 'rival' ? rival!.bid : sale.upset;
 
   cancelOldStock(state, id, news);
+  baronsForeclosed(state, id, Math.min(price, B), B, winner === 'committee' ? lot(price * NEW_BOND_SHARE) : 0);
   // The old bonds and director's notes are paid off out of the price, or exchanged for the new ones.
   c.issues = [];
   delete state.bondsHeld?.[id];
@@ -439,11 +457,54 @@ export function foreclosureSale(state: RailGameState, rng: Rng, id: string, news
   news.push({ kind: 'finance', railroad: id, text: `Nobody bids over the upset price for the ${rrName}, so the bondholders' committee takes it for their bonds. The old stock is wiped out; the bondholders get ${money(newBonds)} in new bonds and all the new stock between them${myShares > 0 ? `, ${myShares.toLocaleString('en-US')} shares of it yours` : ''}. ${c.controller === PLAYER ? 'You take the chair.' : `${controllerName(scenario, c.controller).replace(/^./, (m) => m.toUpperCase())} takes the chair.`}` });
 }
 
+/**
+ * The barons' bonds in a road sold under foreclosure: paid their share of the
+ * price in cash, or, when the bondholders take the road, their share of the
+ * new bonds. Mutates the state.
+ */
+function baronsForeclosed(state: RailGameState, id: string, paid: number, oldBonds: number, newBonds: number): void {
+  for (const [who, held] of Object.entries(state.baronBonds ?? {})) {
+    const h = held[id];
+    if (!h) continue;
+    const share = oldBonds > 0 ? Math.min(1, h.face / oldBonds) : 0;
+    delete held[id];
+    if (newBonds > 0) {
+      const face = lot(share * newBonds);
+      if (face > 0) held[id] = { face, cost: h.cost * NEW_BOND_SHARE, of: newBonds };
+    } else {
+      state.baronCash[who] = (state.baronCash[who] ?? 0) + Math.round(share * paid);
+    }
+  }
+}
+
+/** Coupons and sinking-fund drawings on the rival barons' bonds. Mutates the state. */
+export function baronBondsMonth(state: RailGameState): void {
+  for (const [who, held] of Object.entries(state.baronBonds ?? {})) {
+    for (const [id, h] of Object.entries(held)) {
+      const c = state.companies[id];
+      if (!c || c.bonds <= 0) { delete held[id]; continue; }
+      const of = h.of ?? c.bonds;
+      if (c.bonds < of) {
+        const k = Math.max(0, c.bonds) / Math.max(1, of);
+        const called = Math.round(h.face * (1 - k));
+        state.baronCash[who] = (state.baronCash[who] ?? 0) + called;
+        h.cost *= k;
+        h.face -= called;
+      }
+      h.of = c.bonds;
+      if (h.face < 1) { delete held[id]; continue; }
+      if (c.receivership === 0) state.baronCash[who] = (state.baronCash[who] ?? 0) + (h.face * (c.bondInterest / c.bonds)) / 12;
+    }
+    if (!Object.keys(held).length) delete state.baronBonds![who];
+  }
+}
+
 // ─── Each month ───────────────────────────────────────────────────
 
 /** Coupons in, bonds called, skimming, and committees going to court. Mutates the state. */
 export function wreckingMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
   milkMonth(state, rng, news);
+  baronBondsMonth(state);
   for (const [id, h] of Object.entries(state.bondsHeld ?? {})) {
     const c = state.companies[id];
     if (!c) { delete state.bondsHeld![id]; continue; }

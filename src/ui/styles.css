@@ -1377,6 +1377,13 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 
 
 .short-desk { margin-top: 8px; padding-top: 6px; border-top: 1px dotted var(--rule); display: grid; gap: 4px; }
+.offer-tag { margin-left: 6px; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink); background: var(--paper-row); border: 1px solid var(--ink-soft); border-radius: 2px; padding: 0 3px; font-weight: normal; font-variant: normal; }
+.exchange tr.offerings-head th { padding-top: 8px; font-weight: normal; text-align: left; }
+.exchange tr.offerings-head .offer-tag { margin-left: 0; }
+.exchange tr.offering td { padding: 4px 0; }
+/* The offerings span the table but stay in view when its columns scroll sideways. */
+.exchange .scroll { container-type: inline-size; }
+.exchange .offering-fit { position: sticky; left: 0; width: 100cqw; box-sizing: border-box; white-space: normal; }
 .short-tag { margin-left: 6px; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); border: 1px solid var(--accent); border-radius: 2px; padding: 0 3px; font-weight: normal; }
 
 .merge-fold { margin-top: 4px; }
