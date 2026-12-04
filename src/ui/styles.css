@@ -2097,3 +2097,12 @@ table.sheet.divisions .div-name { white-space: normal; min-width: 6.5em; }
   .fin-tiles > .fin-tile:last-child:nth-child(3n + 2) { grid-column: span 2; }
   .fin-tiles > .fin-tile:last-child:nth-child(3n + 1) { grid-column: span 3; }
 }
+
+/* The working behind a site's estimate, in the founding desk. */
+.site-reckoning h4 { margin: 8px 0 2px; }
+.site-reckoning table th[scope='row'] { font-weight: normal; text-align: left; white-space: normal; vertical-align: top; }
+.site-reckoning table td { vertical-align: top; }
+.site-reckoning tbody tr + tr th, .site-reckoning tbody tr + tr td { border-top: 1px solid var(--rule); }
+.site-reckoning .site-why { margin: 2px 0 4px; padding-left: 14px; }
+.site-reckoning .site-why li { margin: 0; }
+.site-reckoning tr.total th, .site-reckoning tr.total td { border-top: 1px solid var(--rule); font-weight: 600; }

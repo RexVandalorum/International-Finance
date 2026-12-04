@@ -19,19 +19,19 @@ import type { City } from './types';
 /** Dollars a ton-mile by wagon over the country roads. */
 export const WAGON_RATE = 0.15;
 /** Dollars a ton-mile by boat on the lakes, the canals and the rivers, against the railroads' standard. */
-const WATER_RATE = 0.35;
+export const WATER_RATE = 0.35;
 /** Dollars a ton for loading at one end and unloading at the other, whatever the haul. */
 const TERMINAL = 1;
 /** Each road more than one that serves a town takes this off its charges, to the most roads counted. */
 export const COMPETITION = 0.1;
 const MOST_ROADS = 4;
 /** Freight weighs merchandise, the trade that makes a town. */
-const RATE = BASE_RATE.merchandise / 100;
+export const RATE = BASE_RATE.merchandise / 100;
 /** Straight miles stretch this much along the roads and the rivers. */
-const WINDING = 1.2;
+export const WINDING = 1.2;
 
 /** Both ends can be reached by boat on the same waters. */
-function waterLinked(a: City, b: City): boolean {
+export function waterLinked(a: City, b: City): boolean {
   if (!a.water || !b.water) return false;
   return (a.water === 'ohio') === (b.water === 'ohio');
 }
