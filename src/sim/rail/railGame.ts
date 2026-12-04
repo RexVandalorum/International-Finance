@@ -94,7 +94,8 @@ import { cur, setCurrency } from './money';
 import { growCities, initGrowth, trafficGrowth, type CityGrowthState } from './growth';
 import { promotedCities, promotePlaces, type PromotedTown } from './promotion';
 import { eraOf, isMania, marketOf, setEra } from './era';
-import { expandWorks, foundWorks, industriesWorth, industryMonth, industryShipments, sellWorks, setLevers, type OutputLevel, type ShippingRule, type WageLevel, type Works, type WorksKind } from './industry';
+import { expandWorks, foundWorks, industriesWorth, industryMonth, industryShipments, sellProblem, sellWorks, setLevers, type HoursRule, type OutputLevel, type SafetyRule, type ShippingRule, type SupplyRule, type UnionStance, type WageLevel, type Works, type WorksKind } from './industry';
+import { breakContract, issueWorksBonds, retireWorksBonds, signContract } from './worksFinance';
 import {
   appealFactor, asBudget, behind, budgetCost, capacityFactor, dilapidation, engineRange, EQUIPMENT_PARTS, FACILITIES_PARTS, fuelFactor, newTech, newThisYear, PART_LABEL,
   railFrontier, railRating, startingTech, stepPart, TECH_PARTS, type Budget, type Tech,
@@ -925,7 +926,11 @@ export type RailAction =
   | { type: 'startProject'; project: string }
   | { type: 'organizeShell'; name: string }
   | { type: 'foundWorks'; kind: WorksKind; city: string; name?: string }
-  | { type: 'worksLevers'; id: number; output?: OutputLevel; wages?: WageLevel; shipping?: ShippingRule }
+  | { type: 'worksLevers'; id: number; output?: OutputLevel; wages?: WageLevel; shipping?: ShippingRule; hours?: HoursRule; store?: boolean; safety?: SafetyRule; union?: UnionStance; supply?: SupplyRule }
+  | { type: 'worksBonds'; id: number; amount: number; years: number }
+  | { type: 'retireWorksBonds'; id: number; bond: number }
+  | { type: 'worksContract'; id: number; railroad: string; share: number; years: number; price: number }
+  | { type: 'breakWorksContract'; id: number; contract: number }
   | { type: 'expandWorks'; id: number }
   | { type: 'sellWorks'; id: number }
   | { type: 'upgrade'; railroad: string; from: string; to: string; kind: Upgrade; markup?: string; contractor?: string; mix?: PayMix }
@@ -2590,8 +2595,24 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       const next = structuredClone(state);
       return expandWorks(next, action.id) ? next : state;
     }
+    case 'worksBonds': {
+      const next = structuredClone(state);
+      return issueWorksBonds(next, action.id, action.amount, action.years, next.news) ? next : state;
+    }
+    case 'retireWorksBonds': {
+      const next = structuredClone(state);
+      return retireWorksBonds(next, action.id, action.bond) ? next : state;
+    }
+    case 'worksContract': {
+      const next = structuredClone(state);
+      return signContract(next, action.id, { railroad: action.railroad, share: action.share, years: action.years, price: action.price }, next.news) ? next : state;
+    }
+    case 'breakWorksContract': {
+      const next = structuredClone(state);
+      return breakContract(next, action.id, action.contract, next.news) ? next : state;
+    }
     case 'sellWorks': {
-      if (!state.industries?.some((w) => w.id === action.id)) return state;
+      if (!state.industries?.some((w) => w.id === action.id) || sellProblem(state, action.id)) return state;
       const next = structuredClone(state);
       sellWorks(next, action.id);
       return next;

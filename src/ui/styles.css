@@ -2040,6 +2040,10 @@ div.company-card { cursor: pointer; }
 .works-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
 .works-sell { display: inline-flex; gap: 8px; align-items: center; }
 .works-sell button.secondary { width: auto; margin: 0; min-height: 30px; padding: 0 12px; }
+.contract-terms { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.contract-terms select { max-width: 100%; }
+.works-desk .works-actions button.secondary { width: auto; margin: 0; min-height: 30px; padding: 0 12px; }
+.works-books tr.sub th { padding-left: 1.2em; font-weight: normal; color: var(--ink-soft); }
 
 /* The divisions as a sheet, and the company's history at the head of its log. */
 .sheet-scroll { margin: 4px 0 6px; border: 1px solid var(--rule); }

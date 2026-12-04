@@ -1,0 +1,283 @@
+import { COAL_YEAR, costBreakdown } from './costs';
+import { isMania } from './era';
+import { disaffection, MAX_DISAFFECTION, SELF_DEALING_LOYALTY, SELF_DEALING_LOYALTY_A_POINT, SELF_DEALING_NOTORIETY, SELF_DEALING_NOTORIETY_A_POINT } from './directorLoans';
+import {
+  capacityOf, contractMarket, earningsBeforeInterest, liveContracts, monthIndex, planContext, roadLink, worksDebt, worksLabel, worksOf,
+  type ContractGood, type Works, type WorksKind,
+} from './industry';
+import { cur } from './money';
+import { canManage, worldOf, type RailGameState, type RailNews } from './railGame';
+
+// The money side of a works run like a railroad: mortgage bonds on its plant,
+// and contracts to supply the railroads with what they burn and wear out.
+//
+// A works sells bonds through a banking house as a road does. The house looks
+// at what it earns against the coupons it already pays; a works with no record
+// yet can mortgage its plant for part of what it cost, at a stiffer rate. What
+// the bonds bring comes to you; the coupons come out of the works each month
+// before you see a cent, and the principal falls due at the end of the term.
+//
+// A colliery can sell a railroad coal for its engines, a rolling mill its
+// rails, a sawmill its ties and a quarry its ballast. The contract fixes the
+// tons a year and the price for a term of years, so whoever guessed the market
+// wrong pays for it. A road you do not run takes no more than the going price.
+// A road you do run takes whatever you ask; asking much over the market is
+// self-dealing, and its shareholders and the papers notice.
+
+/** The terms a works' bonds may run, in years. */
+export const WORKS_BOND_YEARS = [5, 10, 20] as const;
+/** The most bonds a works may have out, against what it cost. */
+export const WORKS_BOND_LIMIT = 0.6;
+/** What a works with no record may mortgage its plant for, against what it cost, and the rate. */
+export const PLANT_MORTGAGE = 0.4;
+export const PLANT_MORTGAGE_RATE = 0.09;
+/** What the house keeps for selling the bonds. */
+export const WORKS_BOND_COMMISSION = 0.025;
+/** What it costs to call bonds in before they fall due, on their face. */
+export const CALL_PREMIUM = 0.02;
+/** Months of books a house wants to see before it lends on earnings. */
+const RECORD_MONTHS = 6;
+
+export interface WorksBondOffer {
+  rate: number;
+  /** What comes to you after the house's commission. */
+  proceeds: number;
+  security: 'earnings' | 'plant';
+}
+
+const money = (n: number) => `${cur()}${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
+const pct = (x: number) => `${(Math.round(x * 10000) / 100).toString()}%`;
+
+/** The most more a works may borrow on bonds. */
+export function worksBondRoom(w: Works): number {
+  return Math.max(0, Math.floor((w.invested * WORKS_BOND_LIMIT - worksDebt(w)) / 1000) * 1000);
+}
+
+/** What a house would offer for a works' bonds, or why it will not take them. */
+export function worksBondOffer(state: RailGameState, w: Works, amount: number): WorksBondOffer | string {
+  if (state.finished) return 'The game is over.';
+  if (!(amount >= 1000)) return `Name a sum of at least ${money(1000)}.`;
+  if (amount > worksBondRoom(w) + 0.5) return worksBondRoom(w) > 0 ? `The houses will take no more than ${money(worksBondRoom(w))} more on a works that cost ${money(w.invested)}.` : 'The works is mortgaged as deep as any house will go.';
+  const premium = (state.notoriety / 100) * 0.03 + (isMania(state.scenarioId) ? -0.015 : 0) + (state.economy < 0.95 ? 0.01 : 0);
+  const tighten = state.creditCrunch > 0 ? 1.5 : 1;
+  const existing = (w.bonds ?? []).reduce((s, b) => s + b.amount * b.rate, 0);
+  const earnings = earningsBeforeInterest(w);
+  if (w.building <= 0 && w.books.length >= RECORD_MONTHS && earnings > 0) {
+    for (const [rate, cover] of [[0.06, 2.5], [0.07, 1.8], [0.08, 1.3]] as const) {
+      const r = Math.round((rate + premium) * 10000) / 10000;
+      if (earnings / (existing + amount * r) >= cover * tighten) return { rate: r, proceeds: Math.round(amount * (1 - WORKS_BOND_COMMISSION)), security: 'earnings' };
+    }
+  }
+  if (state.creditCrunch > 0) return 'Since the panic no house will take industrial bonds that the earnings do not cover twice over.';
+  if (worksDebt(w) + amount <= w.invested * PLANT_MORTGAGE) {
+    const r = Math.round((PLANT_MORTGAGE_RATE + premium) * 10000) / 10000;
+    return { rate: r, proceeds: Math.round(amount * (1 - WORKS_BOND_COMMISSION)), security: 'plant' };
+  }
+  return w.books.length < RECORD_MONTHS
+    ? `With no record of earnings yet, the houses lend only on the plant: up to ${money(Math.max(0, w.invested * PLANT_MORTGAGE - worksDebt(w)))} more.`
+    : 'The works does not earn enough to cover the coupons: no house will take more.';
+}
+
+/** Sell bonds on a works. Mutates the state; returns false if no house will take them. */
+export function issueWorksBonds(state: RailGameState, id: number, amount: number, years: number, news: RailNews[]): boolean {
+  const w = worksOf(state).find((x) => x.id === id);
+  if (!w || !(WORKS_BOND_YEARS as readonly number[]).includes(years)) return false;
+  const offer = worksBondOffer(state, w, amount);
+  if (typeof offer === 'string') return false;
+  const bondId = (state.nextWorks ?? 1);
+  state.nextWorks = bondId + 1;
+  (w.bonds ??= []).push({ id: bondId, amount, rate: offer.rate, due: monthIndex(state.year, state.month) + years * 12, issued: [state.year, state.month] });
+  state.cash += offer.proceeds;
+  news.push({ kind: 'finance', tab: 'construction', text: `${w.name} sells ${money(amount)} of ${offer.security === 'plant' ? 'first-mortgage bonds on its plant' : 'bonds'} at ${pct(offer.rate)}, due in ${years} years. ${money(offer.proceeds)} comes to you after the house's commission.` });
+  return true;
+}
+
+export function retireProblem(state: RailGameState, id: number, bond: number): string | null {
+  const w = worksOf(state).find((x) => x.id === id);
+  const b = w?.bonds?.find((x) => x.id === bond);
+  if (!w || !b) return 'No such bonds.';
+  const cost = Math.round(b.amount * (1 + CALL_PREMIUM));
+  if (cost > state.cash) return `Calling them in takes ${money(cost)}, with the premium.`;
+  return null;
+}
+
+/** Call in a works' bonds before they fall due, at a small premium. */
+export function retireWorksBonds(state: RailGameState, id: number, bond: number): boolean {
+  if (retireProblem(state, id, bond)) return false;
+  const w = worksOf(state).find((x) => x.id === id)!;
+  const b = w.bonds!.find((x) => x.id === bond)!;
+  state.cash -= Math.round(b.amount * (1 + CALL_PREMIUM));
+  w.bonds = w.bonds!.filter((x) => x.id !== bond);
+  return true;
+}
+
+// ---- Supply contracts with the railroads ----
+
+/** What each kind of works can sell a railroad, and what the road's books call it. */
+export const CONTRACT_GOODS: Partial<Record<WorksKind, { good: ContractGood; label: string }>> = {
+  colliery: { good: 'fuel', label: 'coal for the engines' },
+  rollingmill: { good: 'rails', label: 'rails' },
+  sawmill: { good: 'ties', label: 'ties and bridge timber' },
+  quarry: { good: 'ballast', label: 'ballast and bridge stone' },
+};
+
+/** What a works can sell a road in this game and year, or null. */
+export function contractGood(state: Pick<RailGameState, 'year' | 'scenarioId'>, kind: WorksKind): { good: ContractGood; label: string } | null {
+  const g = CONTRACT_GOODS[kind];
+  if (!g) return null;
+  // American roads burned wood until the war; a colliery has nothing to sell them for the engines before that.
+  if (g.good === 'fuel' && !isMania(state.scenarioId) && state.year < COAL_YEAR) return null;
+  if (g.good === 'ties' && isMania(state.scenarioId)) return { good: g.good, label: 'sleepers and bridge timber' };
+  return g;
+}
+
+/** The share of a road's yearly needs you may offer to supply, and the terms in years. */
+export const CONTRACT_SHARES = [0.25, 0.5, 1] as const;
+export const CONTRACT_YEARS = [1, 3, 5, 10] as const;
+/** The prices you may ask, against the going price. */
+export const CONTRACT_PRICES = [0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.2, 1.35, 1.5] as const;
+/** Over this against the going price, a contract with a road you run is self-dealing. */
+export const FAIR_CONTRACT = 1.1;
+
+/** Tons a year of a good a road uses, by its last year of books, at the works' price for it. */
+export function roadNeeds(state: RailGameState, railroad: string, kind: WorksKind): number {
+  const g = contractGood(state, kind);
+  const c = state.companies[railroad];
+  if (!g || !c || !c.results.length) return 0;
+  const b = costBreakdown(state, railroad, 12);
+  const line = b.departments.flatMap((d) => d.lines).find((l) => l.id === g.good);
+  if (!line || line.amount <= 0) return 0;
+  const yearly = (line.amount * 12) / Math.max(1, b.months);
+  const price = contractMarket(planContext(state, worldOf(state)), kind);
+  return price > 0 ? yearly / price : 0;
+}
+
+/** Tons a year already under contract to a road for this good, from all your works. */
+export function contractedTo(state: RailGameState, railroad: string, good: ContractGood): number {
+  const now = monthIndex(state.year, state.month);
+  return worksOf(state).flatMap((w) => liveContracts(w, now)).filter((c) => c.railroad === railroad && c.good === good).reduce((s, c) => s + c.tons, 0);
+}
+
+/** Tons a year a works can still promise, at full work on its present hands and plant. */
+export function worksSpare(state: RailGameState, w: Works): number {
+  const now = monthIndex(state.year, state.month);
+  const full = capacityOf({ ...w, building: 0, strike: 0, output: w.output === 'shut' || w.output === 'half' ? 'full' : w.output }) * 12;
+  return Math.max(0, full - liveContracts(w, now).reduce((s, c) => s + c.tons, 0));
+}
+
+export interface ContractTermsInput {
+  railroad: string;
+  /** Share of the road's yearly needs. */
+  share: number;
+  years: number;
+  /** Price asked, against the going price. */
+  price: number;
+}
+
+export interface ContractQuote {
+  good: ContractGood;
+  label: string;
+  tons: number;
+  /** Dollars a ton asked, and the going price. */
+  price: number;
+  market: number;
+  /** Whether you run the road. */
+  yours: boolean;
+  /** Self-dealing: notoriety and the shareholders' loyalty it would cost. */
+  notoriety: number;
+  loyalty: number;
+}
+
+/** The highest price, against the going price, a road you do not run will sign at. */
+export function contractCeiling(state: RailGameState, w: Works, railroad: string, years: number): number {
+  const onLine = roadLink(worldOf(state).network, w.city, railroad)?.to === w.city;
+  return 1 + (onLine ? 0.05 : 0) - (years >= 10 ? 0.05 : 0);
+}
+
+/** What a contract on these terms would be, or why it cannot be signed. */
+export function contractQuote(state: RailGameState, id: number, t: ContractTermsInput): ContractQuote | string {
+  if (state.finished) return 'The game is over.';
+  const w = worksOf(state).find((x) => x.id === id);
+  if (!w) return 'No such works.';
+  const g = contractGood(state, w.kind);
+  if (!g) return `A ${worksLabel(w.kind, state.year, state.scenarioId).toLowerCase()} makes nothing the railroads buy by contract${CONTRACT_GOODS[w.kind]?.good === 'fuel' ? ' yet: the engines here still burn wood' : ''}.`;
+  if (w.building > 0) return 'It is not open yet.';
+  if (!(CONTRACT_SHARES as readonly number[]).includes(t.share) || !(CONTRACT_YEARS as readonly number[]).includes(t.years) || !(CONTRACT_PRICES as readonly number[]).includes(t.price)) return 'Choose the terms.';
+  const c = state.companies[t.railroad];
+  const world = worldOf(state);
+  const rr = world.network.railroads.get(t.railroad);
+  if (!c || !rr) return 'No such railroad.';
+  if (!c.results.length) return `The ${rr.short} runs no trains yet.`;
+  if (c.receivership > 0) return `The ${rr.short} is in a receiver's hands, and he signs no contracts.`;
+  if (!roadLink(world.network, w.city, t.railroad)) return `No railroad connects ${w.name} with the ${rr.short}.`;
+  if ((w.contracts ?? []).some((k) => k.railroad === t.railroad && k.until > monthIndex(state.year, state.month))) return `${w.name} already has a contract with the ${rr.short}.`;
+  const need = roadNeeds(state, t.railroad, w.kind) - contractedTo(state, t.railroad, g.good);
+  if (need < 12) return `The ${rr.short} already has all the ${g.label} it needs under contract.`;
+  const spare = worksSpare(state, w);
+  // A prudent works leaves itself a tenth in hand for a bad month.
+  const tons = Math.floor(Math.min(need * t.share, spare * 0.9));
+  if (tons < 12) return `${w.name} has no tons to spare: its output is promised already. Enlarge it first.`;
+  const market = contractMarket(planContext(state, world), w.kind);
+  const price = Math.round(market * t.price * 100) / 100;
+  const yours = canManage(state, t.railroad);
+  if (!yours) {
+    const ceiling = contractCeiling(state, w, t.railroad, t.years);
+    if (t.price > ceiling + 1e-9) return `The ${rr.short}'s purchasing agent will pay no more than ${Math.round(ceiling * 100)}% of the going price${t.years >= 10 ? ' for so long a term' : ''}.`;
+  }
+  const points = yours && t.price > FAIR_CONTRACT + 1e-9 ? ((t.price - FAIR_CONTRACT) * 100) / 5 : 0;
+  return {
+    good: g.good, label: g.label, tons, price, market, yours,
+    notoriety: points > 0 ? Math.round(SELF_DEALING_NOTORIETY + SELF_DEALING_NOTORIETY_A_POINT * points) : 0,
+    loyalty: points > 0 ? SELF_DEALING_LOYALTY + SELF_DEALING_LOYALTY_A_POINT * points : 0,
+  };
+}
+
+/** Sign a supply contract. Mutates the state; returns false if it cannot be signed. */
+export function signContract(state: RailGameState, id: number, t: ContractTermsInput, news: RailNews[]): boolean {
+  const q = contractQuote(state, id, t);
+  if (typeof q === 'string') return false;
+  const w = worksOf(state).find((x) => x.id === id)!;
+  const short = worldOf(state).network.railroads.get(t.railroad)?.short ?? t.railroad;
+  const cid = (state.nextWorks ?? 1);
+  state.nextWorks = cid + 1;
+  (w.contracts ??= []).push({ id: cid, railroad: t.railroad, good: q.good, tons: q.tons, price: q.price, until: monthIndex(state.year, state.month) + t.years * 12, signed: [state.year, state.month] });
+  news.push({ kind: 'personal', tab: 'construction', railroad: t.railroad, text: `${w.name} contracts to supply the ${short} with ${q.tons.toLocaleString('en-US')} tons of ${q.label} a year for ${t.years} year${t.years === 1 ? '' : 's'}, at ${cur()}${q.price.toFixed(2)} a ton.` });
+  if (q.notoriety > 0) {
+    const c = state.companies[t.railroad]!;
+    state.notoriety = Math.min(100, state.notoriety + q.notoriety);
+    c.disaffection = Math.min(MAX_DISAFFECTION, disaffection(c) + q.loyalty);
+    news.push({ kind: 'scandal', railroad: t.railroad, text: `The Herald asks why the ${short} buys its ${q.label} from its own president's works at ${Math.round(t.price * 100)}% of the going price. The shareholders will remember it at the next meeting.` });
+  }
+  return true;
+}
+
+/** What breaking a contract costs: a quarter of the money still to be paid under it, to the road. */
+export function breakCost(state: RailGameState, id: number, contract: number): number | null {
+  const w = worksOf(state).find((x) => x.id === id);
+  const c = w?.contracts?.find((x) => x.id === contract);
+  if (!c) return null;
+  const left = Math.max(0, c.until - monthIndex(state.year, state.month));
+  return Math.round(((c.tons * left) / 12) * c.price * 0.25);
+}
+
+/** Break a supply contract, paying the road its damages. */
+export function breakContract(state: RailGameState, id: number, contract: number, news: RailNews[]): boolean {
+  const cost = breakCost(state, id, contract);
+  if (cost === null || cost > state.cash) return false;
+  const w = worksOf(state).find((x) => x.id === id)!;
+  const c = w.contracts!.find((x) => x.id === contract)!;
+  state.cash -= cost;
+  const road = state.companies[c.railroad];
+  if (road) road.treasury += cost;
+  w.contracts = w.contracts!.filter((x) => x.id !== contract);
+  const short = worldOf(state).network.railroads.get(c.railroad)?.short ?? c.railroad;
+  news.push({ kind: 'personal', tab: 'construction', railroad: c.railroad, text: `${w.name} breaks its contract with the ${short} and pays ${money(cost)} in damages.` });
+  return true;
+}
+
+/** Whether the works cannot make what it has promised the roads this month, on its present levers. */
+export function contractsAtRisk(state: RailGameState, w: Works): boolean {
+  const now = monthIndex(state.year, state.month);
+  const promised = liveContracts(w, now).reduce((s, c) => s + c.tons / 12, 0);
+  return promised > 0 && (w.output === 'shut' || capacityOf(w) < promised - 0.5);
+}

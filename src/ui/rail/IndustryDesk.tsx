@@ -4,9 +4,13 @@ import { railroadsAt } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { worldOf } from '../../sim/rail/railGame';
 import {
-  estimateYear, expandCost, expandProblem, EXPAND_MONTHS, foundingCost, foundProblem, kindsOnMap, OUTPUT_LEVELS, planContext, planWorks, SALE_DISCOUNT, SHIPPING_RULES, siteProblemFor, SIZES, WAGE_LEVELS,
-  WORKS_SPECS, worksLabel, worksValue, type OutputLevel, type ShippingRule, type WageLevel, type Works, type WorksKind,
+  estimateYear, expandCost, expandProblem, EXPAND_MONTHS, foundingCost, foundProblem, HOURS_RULES, kindsOnMap, monthIndex, moraleOf, moraleWord, OUTPUT_LEVELS, planContext, planWorks, SAFETY_RULES, SALE_DISCOUNT, salePrice, sellProblem,
+  SHIPPING_RULES, siteProblemFor, SIZES, STORE_RULES, UNION_STANCES, WAGE_LEVELS, WORKS_SPECS, worksDebt, worksLabel, worksValue,
+  type HoursRule, type OutputLevel, type SafetyRule, type ShippingRule, type SupplyRule, type UnionStance, type WageLevel, type Works, type WorksKind,
 } from '../../sim/rail/industry';
+import {
+  breakCost, CALL_PREMIUM, CONTRACT_PRICES, CONTRACT_SHARES, CONTRACT_YEARS, contractGood, contractQuote, contractsAtRisk, retireProblem, worksBondOffer, worksBondRoom, WORKS_BOND_YEARS,
+} from '../../sim/rail/worksFinance';
 import { FREIGHT_LABEL } from '../../sim/rail/traffic';
 import { PLAYER } from '../../sim/rail/control';
 import { formatDollars, formatDollarsCompact } from '../format';
@@ -129,7 +133,14 @@ function Segmented<T extends string>({ label, value, options, set, tip }: { labe
   );
 }
 
-/** One of your works: its state, its levers, its books, and where its goods go. */
+const SUPPLY_RULES: Record<SupplyRule, { label: string; tip: string }> = {
+  cheapest: { label: 'Cheapest', tip: 'Buy wherever its stuff lands cheapest, price and freight together: from your own works when they are as cheap as the market, else in the market.' },
+  prefer: { label: 'Ours within 10%', tip: 'Take its stuff from your own works unless it lands more than a tenth dearer than the cheapest market. Each works keeps its own books at the going price, but the money stays yours and the supply is sure.' },
+  own: { label: 'Always ours', tip: 'Take all it needs from your own works that make it, whatever the freight, and buy in the market only what they cannot spare.' },
+};
+const STORE_KEYS = { no: STORE_RULES.no, yes: STORE_RULES.yes };
+
+/** One of your works: its state, its levers, its hands, its supply network, its contracts, bonds and books. */
 export function IndustryWorksDesk({ network, game, act, works }: { network: Network; game: RailGameState; act: (a: RailAction) => void; works: Works }) {
   const [selling, setSelling] = useState(false);
   const w = works;
@@ -139,16 +150,22 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
   const plan = useMemo(() => planWorks(planContext(game, world), w), [game, world, w]);
   const cityName = (id: string) => network.cities.get(id)?.name ?? id;
   const roadName = (id: string) => network.railroads.get(id)?.short ?? id;
-  const lever = (l: { output?: OutputLevel; wages?: WageLevel; shipping?: ShippingRule }) => act({ type: 'worksLevers', id: w.id, ...l });
+  const worksName = (id: number) => game.industries?.find((x) => x.id === id)?.name ?? 'a works since sold';
+  const lever = (l: { output?: OutputLevel; wages?: WageLevel; shipping?: ShippingRule; hours?: HoursRule; store?: boolean; safety?: SafetyRule; union?: UnionStance; supply?: SupplyRule }) => act({ type: 'worksLevers', id: w.id, ...l });
   const year = w.books.slice(-12);
-  const sum = (k: 'tons' | 'revenue' | 'freight' | 'inputs' | 'wages' | 'upkeep' | 'net') => year.reduce((s, b) => s + b[k], 0);
+  const sum = (k: 'tons' | 'revenue' | 'freight' | 'inputs' | 'wages' | 'upkeep' | 'net' | 'interest' | 'contracted' | 'captive' | 'forfeits') => year.reduce((s, b) => s + (b[k] ?? 0), 0);
   const grow = expandCost(game, w);
   const growProblem = expandProblem(game, w.id);
   const value = worksValue(w);
+  const debt = worksDebt(w);
+  const sale = salePrice(w);
+  const saleProblem = sellProblem(game, w.id);
   const carriers = Object.entries(plan.carriers).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]);
   const carried = carriers.reduce((s, [, v]) => s + v, 0);
   const mine = (id: string) => game.companies[id]?.controller === PLAYER;
   const ownShare = carried ? carriers.filter(([id]) => mine(id)).reduce((s, [, v]) => s + v, 0) / carried : 0;
+  const integrable = (spec.inputs ?? []).some((i) => i.own?.length);
+  const morale = moraleOf(w);
   return (
     <div className="company-desk works-desk">
       <div className="works-head">
@@ -163,26 +180,46 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
       ) : plan.idle ? <p className={`small${w.strike ? ' down' : ''}`}>{plan.idle}</p> : null}
 
       <Segmented label="Work" value={w.output} options={OUTPUT_LEVELS} set={(output) => lever({ output })} tip="How hard to run it" />
-      <Segmented label="Wages" value={w.wages} options={WAGE_LEVELS} set={(wages) => lever({ wages })} tip="What to pay the hands" />
       {!spec.trade && <Segmented label="Shipping" value={w.shipping} options={SHIPPING_RULES} set={(shipping) => lever({ shipping })} tip="Which railroads carry its goods" />}
+      {integrable && <Segmented label="Buys" value={w.supply ?? 'cheapest'} options={SUPPLY_RULES} set={(supply) => lever({ supply })} tip="Where it gets its stuff" />}
+
+      <h4 className="label">The hands<Help topic="industry" /></h4>
+      <p className="small">
+        The hands are <strong className={morale < 0.4 ? 'down' : morale >= 0.7 ? 'up' : ''}>{moraleWord(morale)}</strong>
+        {w.lodge ? ', and they have a lodge' : ''}.
+        {(w.accidents ?? 0) > 0 ? ` ${w.accidents} accident${w.accidents === 1 ? '' : 's'} since it opened.` : ''}
+      </p>
+      <Segmented label="Wages" value={w.wages} options={WAGE_LEVELS} set={(wages) => lever({ wages })} tip="What to pay the hands" />
+      <Segmented label="Hours" value={w.hours ?? 'usual'} options={HOURS_RULES} set={(hours) => lever({ hours })} tip="How long a day they work" />
+      <Segmented label="Housing" value={w.store ? 'yes' : 'no'} options={STORE_KEYS} set={(v) => lever({ store: v === 'yes' })} tip="How they live and are paid" />
+      <Segmented label="Safety" value={w.safety ?? 'ordinary'} options={SAFETY_RULES} set={(safety) => lever({ safety })} tip="What care is taken over their lives" />
+      {w.lodge && <Segmented label="The lodge" value={w.union ?? 'tolerate'} options={UNION_STANCES} set={(union) => lever({ union })} tip="Your line on the hands' lodge" />}
 
       <h4 className="label">This month, as things stand</h4>
       <table className="kv report-sheet">
         <tbody>
           <tr><th scope="row">Price of {spec.product}</th><td className="num">{perTon(plan.price)}{spec.trade ? ' a ton handled' : ' a ton'}</td></tr>
           {!spec.trade && <tr><th scope="row">Made and sold</th><td className="num">{Math.round(plan.tons).toLocaleString('en-US')} tons</td></tr>}
+          {plan.interest > 0 && <tr><th scope="row">Coupons on its bonds</th><td className="num">−{formatDollars(plan.interest)}</td></tr>}
           <tr><th scope="row">Clears</th><td className={`num${plan.net < 0 ? ' down' : ''}`}>{formatDollars(plan.net)}</td></tr>
           {plan.drive && <tr><th scope="row">Driven to</th><td>{cityName(plan.drive.to)}, {plan.drive.miles} miles to the railhead</td></tr>}
         </tbody>
       </table>
 
-      {!spec.trade && w.building <= 0 && (plan.markets.length > 0 || plan.suppliers.length > 0) && (
+      {!spec.trade && w.building <= 0 && (plan.markets.length > 0 || plan.suppliers.length > 0 || plan.captive.length > 0 || plan.contracts.length > 0) && (
         <>
-          <h4 className="label">Where it goes, and what the roads charge</h4>
+          <h4 className="label">Its supply network</h4>
           <ul className="plain works-routes small">
+            {plan.contracts.map((c) => <li key={`k${c.id}`}>To the {roadName(c.railroad)}{mine(c.railroad) ? ' (yours)' : ''}, under contract <span className="quiet">{Math.round(c.tons).toLocaleString('en-US')} tons this month{c.short > 0.5 ? `, ${Math.round(c.short).toLocaleString('en-US')} short` : ''}{c.charge > 0 ? `, ${perTon(c.charge)} a ton to reach its line` : ', on its line'}</span></li>)}
+            {plan.captive.map((c) => <li key={`c${c.works}${c.label}`}>To {worksName(c.works)} (yours) <span className="quiet">{Math.round(c.tons).toLocaleString('en-US')} tons this month at the going price</span></li>)}
             {plan.markets.map((m) => <li key={m.to}>{cityName(m.to)} <span className="quiet">{pct(m.share)} of the rail trade, {perTon(m.charge)} a ton</span></li>)}
             {plan.byWater > 0 && <li>By boat <span className="quiet">{Math.round(plan.byWater).toLocaleString('en-US')} tons this month</span></li>}
-            {plan.suppliers.map((s) => <li key={s.label}>{s.label} from {s.city === w.city ? 'the town itself' : cityName(s.city)} <span className="quiet">{s.city === w.city ? 'no freight' : `${perTon(s.charge)} a ton`}</span></li>)}
+            {plan.suppliers.map((s) => (
+              <li key={`${s.label}${s.works ?? s.city}`}>
+                {s.label} from {s.works !== undefined ? `${worksName(s.works)} (yours)` : s.city === w.city ? 'the town itself' : cityName(s.city)}{' '}
+                <span className="quiet">{s.works !== undefined && s.tons !== undefined ? `${Math.round(s.tons).toLocaleString('en-US')} tons, ` : ''}{s.city === w.city ? 'no freight' : `${perTon(s.charge)} a ton freight`}</span>
+              </li>
+            ))}
           </ul>
           {carriers.length > 0 && (
             <p className="small">
@@ -192,6 +229,9 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
         </>
       )}
 
+      <ContractsDesk network={network} game={game} act={act} works={w} />
+      <BondsDesk game={game} act={act} works={w} />
+
       {year.length > 0 && (
         <>
           <h4 className="label">The books, last {year.length === 1 ? 'month' : `${year.length} months`}</h4>
@@ -199,10 +239,14 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
             <tbody>
               <tr><th scope="row">{spec.trade ? 'Tons handled' : 'Tons sold'}</th><td className="num">{sum('tons').toLocaleString('en-US')}</td></tr>
               <tr><th scope="row">Sales</th><td className="num">{formatDollars(sum('revenue'))}</td></tr>
+              {sum('contracted') > 0 && <tr className="sub"><th scope="row">of which to railroads under contract</th><td className="num quiet">{formatDollars(sum('contracted'))}</td></tr>}
+              {sum('captive') > 0 && <tr className="sub"><th scope="row">of which to your own works</th><td className="num quiet">{formatDollars(sum('captive'))}</td></tr>}
               {!spec.trade && <tr><th scope="row">Freight</th><td className="num">−{formatDollars(sum('freight'))}</td></tr>}
               {sum('inputs') > 0 && <tr><th scope="row">Stuff and supplies</th><td className="num">−{formatDollars(sum('inputs'))}</td></tr>}
               <tr><th scope="row">Wages</th><td className="num">−{formatDollars(sum('wages'))}</td></tr>
               <tr><th scope="row">Upkeep</th><td className="num">−{formatDollars(sum('upkeep'))}</td></tr>
+              {sum('forfeits') > 0 && <tr><th scope="row">Forfeits and accidents</th><td className="num">−{formatDollars(sum('forfeits'))}</td></tr>}
+              {sum('interest') > 0 && <tr><th scope="row">Interest on bonds</th><td className="num">−{formatDollars(sum('interest'))}</td></tr>}
               <tr className="total"><th scope="row">Cleared, to you</th><td className={`num${sum('net') < 0 ? ' down' : ''}`}>{formatDollars(sum('net'))}</td></tr>
             </tbody>
           </table>
@@ -216,14 +260,166 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
           onClick={() => act({ type: 'expandWorks', id: w.id })} />
         {selling ? (
           <span className="works-sell">
-            <button type="button" className="secondary" onClick={() => { act({ type: 'sellWorks', id: w.id }); setSelling(false); }}>Sell for {formatDollars(Math.round(value * SALE_DISCOUNT))}</button>
+            <button type="button" className="secondary" disabled={!!saleProblem} data-tip={saleProblem ?? undefined} onClick={() => { act({ type: 'sellWorks', id: w.id }); setSelling(false); }}>{sale >= 0 ? `Sell for ${formatDollars(sale)}` : `Pay ${formatDollars(-sale)} to be rid of it`}</button>
             <button type="button" className="link small" onClick={() => setSelling(false)}>Keep it</button>
           </span>
         ) : (
-          <button type="button" className="link small" data-tip={`A buyer would pay about ${formatDollars(Math.round(value * SALE_DISCOUNT))}: its plant, and a few years of what it earns. You have put ${formatDollars(w.invested)} into it.`} onClick={() => setSelling(true)}>Sell the works</button>
+          <button type="button" className="link small" data-tip={`A buyer would pay about ${formatDollars(Math.round(value * SALE_DISCOUNT))} for its plant and a few years of what it earns${debt > 0 ? `, less the ${formatDollars(debt)} of bonds the buyer takes over` : ''}. You have put ${formatDollars(w.invested)} into it.`} onClick={() => setSelling(true)}>Sell the works</button>
         )}
       </div>
       <p className="quiet small">It has paid you {formatDollars(w.paid)} since it opened.</p>
     </div>
+  );
+}
+
+const yearsLeft = (until: number, now: number) => {
+  const m = Math.max(0, until - now);
+  return m >= 12 ? `${Math.round(m / 12)} yr${Math.round(m / 12) === 1 ? '' : 's'}` : `${m} mo`;
+};
+
+/** Contracts to supply the railroads, and a new one. */
+function ContractsDesk({ network, game, act, works: w }: { network: Network; game: RailGameState; act: (a: RailAction) => void; works: Works }) {
+  const good = contractGood(game, w.kind);
+  const roads = useMemo(() => {
+    const ids = Object.keys(game.companies).filter((id) => network.railroads.has(id) && (game.companies[id]!.results.length > 0));
+    const yours = (id: string) => game.companies[id]!.controller === PLAYER;
+    return ids.sort((a, b) => Number(yours(b)) - Number(yours(a)) || (network.railroads.get(a)!.short).localeCompare(network.railroads.get(b)!.short));
+  }, [game.companies, network]);
+  const onLine = roads.find((id) => network.railroads.get(id)!.segments.some((s) => s.from === w.city || s.to === w.city));
+  const [road, setRoad] = useState<string>(() => roads.find((id) => game.companies[id]!.controller === PLAYER) ?? onLine ?? roads[0] ?? '');
+  const [share, setShare] = useState<number>(0.5);
+  const [years, setYears] = useState<number>(3);
+  const [price, setPrice] = useState<number>(1);
+  const [breaking, setBreaking] = useState<number | null>(null);
+  if (!good) return null;
+  const now = monthIndex(game.year, game.month);
+  const live = (w.contracts ?? []).filter((c) => c.until > now);
+  const quote = road && w.building <= 0 ? contractQuote(game, w.id, { railroad: road, share, years, price }) : null;
+  const roadName = (id: string) => network.railroads.get(id)?.short ?? id;
+  return (
+    <>
+      <h4 className="label">Contracts with the railroads</h4>
+      <p className="quiet small">It can sell the roads {good.label} by contract: a fixed tonnage a year at a fixed price for a term of years, delivered on the road's line. Contract tons come out of its output first; tons it fails to deliver cost a quarter of their price in forfeit.</p>
+      {contractsAtRisk(game, w) && <p className="small down">On its present levers it cannot make what it has promised the roads.</p>}
+      {live.length > 0 && (
+        <table className="accounts report-table">
+          <thead><tr><th>Road</th><th className="num">Tons a year</th><th className="num">A ton</th><th className="num">Left</th><th /></tr></thead>
+          <tbody>
+            {live.map((c) => {
+              const cost = breakCost(game, w.id, c.id) ?? 0;
+              return (
+                <tr key={c.id}>
+                  <td>{roadName(c.railroad)}{game.companies[c.railroad]?.controller === PLAYER ? ' (yours)' : ''}</td>
+                  <td className="num">{c.tons.toLocaleString('en-US')}</td>
+                  <td className="num">{perTon(c.price)}</td>
+                  <td className="num">{yearsLeft(c.until, now)}</td>
+                  <td>
+                    {breaking === c.id ? (
+                      <span className="works-sell">
+                        <button type="button" className="secondary" disabled={cost > game.cash} onClick={() => { act({ type: 'breakWorksContract', id: w.id, contract: c.id }); setBreaking(null); }}>Pay {formatDollarsCompact(cost)}</button>
+                        <button type="button" className="link small" onClick={() => setBreaking(null)}>Keep</button>
+                      </span>
+                    ) : <button type="button" className="link small" data-tip={`Breaking it costs ${formatDollars(cost)} in damages to the road: a quarter of what is still to be paid under it.`} onClick={() => setBreaking(c.id)}>Break</button>}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+      {w.building <= 0 && roads.length > 0 && (
+        <>
+          <div className="desk-row works-lever">
+            <span>Road</span>
+            <select value={road} onChange={(e) => setRoad(e.target.value)} aria-label="Railroad to supply">
+              {roads.map((id) => <option key={id} value={id}>{roadName(id)}{game.companies[id]!.controller === PLAYER ? ' (yours)' : ''}</option>)}
+            </select>
+          </div>
+          <div className="desk-row works-lever">
+            <span>Terms</span>
+            <span className="contract-terms">
+              <select value={share} onChange={(e) => setShare(Number(e.target.value))} aria-label="Share of the road's needs">
+                {CONTRACT_SHARES.map((x) => <option key={x} value={x}>{x === 1 ? 'All it needs' : `${Math.round(x * 100)}% of its needs`}</option>)}
+              </select>
+              <select value={years} onChange={(e) => setYears(Number(e.target.value))} aria-label="Term">
+                {CONTRACT_YEARS.map((x) => <option key={x} value={x}>{x} year{x === 1 ? '' : 's'}</option>)}
+              </select>
+              <select value={price} onChange={(e) => setPrice(Number(e.target.value))} aria-label="Price against the market">
+                {CONTRACT_PRICES.map((x) => <option key={x} value={x}>{x === 1 ? 'the going price' : `${Math.round(x * 100)}% of the going price`}</option>)}
+              </select>
+            </span>
+          </div>
+          {typeof quote === 'string' ? <p className="small down">{quote}</p> : quote ? (
+            <p className="small">
+              {quote.tons.toLocaleString('en-US')} tons a year at {perTon(quote.price)} a ton (the going price is {perTon(quote.market)}), about {formatDollars(quote.tons * quote.price)} a year.
+              {quote.notoriety > 0 ? <span className="down"> Selling your own road so dear is self-dealing: about {quote.notoriety} notoriety, and its shareholders will hold it against your board.</span> : null}
+            </p>
+          ) : null}
+          <div className="works-actions">
+            <button type="button" className="secondary" disabled={typeof quote !== 'object' || !quote} onClick={() => act({ type: 'worksContract', id: w.id, railroad: road, share, years, price })}>Sign the contract</button>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+const BOND_STEPS = [10_000, 25_000, 50_000, 100_000, 250_000];
+
+/** The works' bonds, and a new issue. */
+function BondsDesk({ game, act, works: w }: { game: RailGameState; act: (a: RailAction) => void; works: Works }) {
+  const room = worksBondRoom(w);
+  const steps = BOND_STEPS.filter((x) => x <= room);
+  const [amount, setAmount] = useState<number>(0);
+  const [years, setYears] = useState<number>(10);
+  const sum = amount && amount <= room ? amount : steps.at(-1) ?? 0;
+  const offer = sum > 0 ? worksBondOffer(game, w, sum) : null;
+  const now = monthIndex(game.year, game.month);
+  const bonds = w.bonds ?? [];
+  if (!bonds.length && !steps.length) return null;
+  return (
+    <>
+      <h4 className="label">Bonds</h4>
+      <p className="quiet small">Sell bonds on the works through a banking house, as a railroad does. The money comes to you; the coupons come out of the works every month, and the principal falls due at the end of the term. A buyer of the works takes its bonds over.</p>
+      {bonds.length > 0 && (
+        <table className="accounts report-table">
+          <thead><tr><th className="num">Face</th><th className="num">Rate</th><th className="num">Due in</th><th /></tr></thead>
+          <tbody>
+            {bonds.map((b) => {
+              const problem = retireProblem(game, w.id, b.id);
+              return (
+                <tr key={b.id}>
+                  <td className="num">{formatDollars(b.amount)}</td>
+                  <td className="num">{(b.rate * 100).toFixed(2).replace(/\.?0+$/, '')}%</td>
+                  <td className="num">{yearsLeft(b.due, now)}</td>
+                  <td><button type="button" className="link small" disabled={!!problem} data-tip={problem ?? `Call them in now for ${formatDollars(Math.round(b.amount * (1 + CALL_PREMIUM)))}, with the premium.`} onClick={() => act({ type: 'retireWorksBonds', id: w.id, bond: b.id })}>Call in</button></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+      {steps.length > 0 && (
+        <>
+          <div className="desk-row works-lever">
+            <span>Issue</span>
+            <span className="contract-terms">
+              <select value={sum} onChange={(e) => setAmount(Number(e.target.value))} aria-label="Bonds to sell">
+                {[...new Set([...steps, room])].map((x) => <option key={x} value={x}>{formatDollars(x)}</option>)}
+              </select>
+              <select value={years} onChange={(e) => setYears(Number(e.target.value))} aria-label="Term">
+                {WORKS_BOND_YEARS.map((x) => <option key={x} value={x}>{x} years</option>)}
+              </select>
+            </span>
+          </div>
+          {typeof offer === 'string' ? <p className="small down">{offer}</p> : offer ? (
+            <p className="small">A house would take them at {(offer.rate * 100).toFixed(2).replace(/\.?0+$/, '')}%{offer.security === 'plant' ? ', a first mortgage on the plant' : ', on its earnings'}: {formatDollars(offer.proceeds)} to you after its commission, and {formatDollars((sum * offer.rate) / 12)} a month in coupons.</p>
+          ) : null}
+          <div className="works-actions">
+            <button type="button" className="secondary" disabled={typeof offer !== 'object' || !offer} onClick={() => act({ type: 'worksBonds', id: w.id, amount: sum, years })}>Sell the bonds</button>
+          </div>
+        </>
+      )}
+    </>
   );
 }
