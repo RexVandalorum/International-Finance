@@ -115,7 +115,7 @@ export const HELP = {
   },
   merger: {
     title: 'Buying a road',
-    game: 'Lease or buy another railroad and run it as part of yours. Its track, traffic and debts join your road\'s, and parallel lines between the same cities are merged into one. If you run the buying road you may give the joined road a new name: one of up to three made from the two, or one of your own. The price may be paid in treasury cash, in money raised on a new issue of the buyer\'s bonds, in the buyer\'s own shares, or in any mixture: tick the kinds you want and move the sliders, which always add to the whole. Another road\'s board likes money better than paper.',
+    game: 'Lease or buy another railroad and run it as part of yours. Its track, traffic and debts join your road\'s, and parallel lines between the same cities are merged into one. If you run the buying road you may give the joined road a new name: one of up to three made from the two, or one of your own. The price may be paid in treasury cash, in money raised on a new issue of the buyer\'s bonds, in the buyer\'s own shares, or in any mixture: move the sliders, which always add to the whole, and lock any part to hold it while you move the others. Another road\'s board likes money better than paper.',
     history: 'Vanderbilt joined the New York Central and the Hudson River Railroad in 1869, making one line from New York to Buffalo.',
   },
   ownership: {

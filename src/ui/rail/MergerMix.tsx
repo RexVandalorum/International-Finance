@@ -2,71 +2,23 @@ import type { MergerMix, MergerTerms } from '../../sim/rail/merger';
 import { earningsPerShare, operatingRatio, trailing, type CompanyState } from '../../sim/rail/railGame';
 import { formatDollars, formatPct } from '../format';
 import { cur } from '../../sim/rail/money';
+import { MixSliders } from './MixSliders';
 
-type Part = keyof MergerMix;
-const PARTS: Part[] = ['cash', 'bonds', 'stock'];
-
-/** Set one part of the price to a share of it. The difference comes out of, or goes into, the other ticked parts in turn: shares first, then bonds, then cash, so the sliders you have already set stay where you put them. */
-export function setPart(mix: MergerMix, part: Part, value: number, on: Record<Part, boolean>): MergerMix {
-  const others = (['stock', 'bonds', 'cash'] as Part[]).filter((p) => p !== part && on[p]);
-  if (others.length === 0) return { cash: 0, bonds: 0, stock: 0, [part]: 1 } as MergerMix;
-  const out: MergerMix = { cash: 0, bonds: 0, stock: 0 };
-  for (const p of others) out[p] = mix[p];
-  out[part] = Math.max(0, Math.min(1, value));
-  let over = out.cash + out.bonds + out.stock - 1;
-  for (const p of others) {
-    const take = Math.min(out[p], over);
-    out[p] -= take;
-    over -= take;
-    if (Math.abs(over) < 1e-9) break;
-  }
-  return out;
-}
-
-/** Tick or untick a part: an unticked part pays nothing and the rest take it up; a newly ticked one starts at nothing. */
-export function togglePart(mix: MergerMix, part: Part, tick: boolean): MergerMix {
-  if (tick) return mix;
-  const on = { cash: mix.cash > 0, bonds: mix.bonds > 0, stock: mix.stock > 0, [part]: false } as Record<Part, boolean>;
-  const left = PARTS.filter((p) => on[p]);
-  if (left.length === 0) return mix;
-  const had = left.reduce((s, p) => s + mix[p], 0);
-  const out: MergerMix = { cash: 0, bonds: 0, stock: 0 };
-  for (const p of left) out[p] = mix[p] / had;
-  return out;
-}
-
-/** Three ways to pay, each a slider of its own. Any mix will do, so long as together they make the whole price. */
+/** Three ways to pay, each a slider with a lock, always making the whole price between them: the same sliders that pay for new construction. */
 export function MixPicker({ mix, setMix, terms, buyerShort, treasury }: {
   mix: MergerMix; setMix: (m: MergerMix) => void;
   terms: MergerTerms; buyerShort: string; treasury: number;
 }) {
-  const label: Record<Part, string> = { cash: 'Treasury cash', bonds: 'A bond issue', stock: `${buyerShort} shares` };
-  const total = Math.round((mix.cash + mix.bonds + mix.stock) * 100);
-  const whole = total === 100;
-  const note: Record<Part, string> = {
+  const label = { cash: 'Treasury cash', bonds: 'A bond issue', stock: `${buyerShort} shares` };
+  const note = {
     cash: `${formatDollars(terms.cash)} of ${formatDollars(Math.max(0, treasury))} in the treasury`,
     bonds: terms.bondFace > 0 ? `${formatDollars(terms.bondFace)} of bonds${terms.bondRate ? ` at ${(terms.bondRate * 100).toFixed(1)}%, ${formatDollars(terms.bondFace * terms.bondRate)} a year` : ', which no house will take'}` : 'None',
     stock: terms.newShares > 0 ? `${terms.newShares.toLocaleString('en-US')} new shares, ${terms.ratio.toFixed(2)} for each of theirs` : 'None',
   };
   return (
-    <fieldset className="mix-picker tight">
-      <legend>Pay with</legend>
-      {PARTS.map((p) => (
-        <div key={p} className={`mix-row${mix[p] > 0 ? '' : ' off'}`}>
-          <span className="small">{label[p]}</span>
-          <input type="range" min={0} max={100} step={5} aria-label={`${label[p]}, per cent of the price`} value={Math.round(mix[p] * 100)}
-            onChange={(e) => setMix({ ...mix, [p]: Number(e.target.value) / 100 })} />
-          <span className="mix-pct">{Math.round(mix[p] * 100)}%</span>
-          <span className="quiet small mix-note">{whole && mix[p] > 0 ? note[p] : ''}</span>
-        </div>
-      ))}
-      <div className="mix-bar" role="img" aria-label={`Cash ${Math.round(mix.cash * 100)}%, bonds ${Math.round(mix.bonds * 100)}%, shares ${Math.round(mix.stock * 100)}%`}>
-        <span className="cash" style={{ width: `${Math.min(100, mix.cash * 100)}%` }} />
-        <span className="bonds" style={{ width: `${Math.min(100, mix.bonds * 100)}%` }} />
-        <span className="stock" style={{ width: `${Math.min(100, mix.stock * 100)}%` }} />
-      </div>
-      <p className={`small mix-total${whole ? '' : ' down'}`}>{whole ? 'The whole price: 100%.' : `${total}% of the price. ${total < 100 ? `Add ${100 - total}%` : `Take off ${total - 100}%`} to make it 100%.`}</p>
-    </fieldset>
+    <MixSliders mix={mix} setMix={setMix} label={label} whole="the price" className="tight" legend="Pay with"
+      legendTip="Any mix will do: moving one slider takes the difference from the others, shares first, then bonds, then cash. Lock a part to hold it where it is while you move the others."
+      note={(p) => (mix[p] > 0 ? note[p] : '')} />
   );
 }
 
