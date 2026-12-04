@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../rng';
-import { blockLabel, blockProblem, bondBlocks, bondBlocksMonth, rivalsTakeBlocks, type BondBlock } from './bondBlocks';
+import { blockLabel, blockProblem, bondBlocks, bondBlocksMonth, listedRoadBonds, OFFER_MONTHS, rivalsTakeBlocks, roadBondHistory, roadBondName, type BondBlock } from './bondBlocks';
 import { baronWorth } from './ending';
 import { buildReport } from './report';
 import { newRailGame, railNetWorth, railStep, type RailGameState, type RailNews } from './railGame';
@@ -76,12 +76,37 @@ describe('blocks of railroad bonds from the banking houses', () => {
     expect(railStep(g, { type: 'buyBondBlock', block: 1, face: 10_000 })).toBe(g);
   });
 
-  it('offers lapse when their months run out', () => {
+  it('offers stay open three to six months', () => {
+    expect(OFFER_MONTHS).toEqual([3, 6]);
+    const g = game();
+    bondBlocksMonth(g, fixed(0), []);
+    for (const b of bondBlocks(g)) expect(b.months).toBe(3);
+  });
+
+  it('what is left when an offer runs out goes to the Exchange, with a line of its own', () => {
     const g = game();
     const b = withBlock(g);
     b.months = 1;
-    bondBlocksMonth(g, fixed(0.99), []);
+    const news: RailNews[] = [];
+    bondBlocksMonth(g, fixed(0.99), news);
     expect(bondBlocks(g)).toHaveLength(0);
+    expect(listedRoadBonds(g)).toEqual([ROAD]);
+    expect(roadBondName(g, ROAD)).toMatch(/\d½?s$/);
+    expect(news.some((n) => n.text.includes('quoted on the Exchange'))).toBe(true);
+    // It is priced every month from then on, and you deal in it on the Street.
+    bondBlocksMonth(g, fixed(0.99), []);
+    expect(roadBondHistory(g, ROAD)).toHaveLength(2);
+    const s = railStep(g, { type: 'tradeBonds', railroad: ROAD, face: 20_000, side: 'buy' });
+    expect(s.bondsHeld?.[ROAD]?.face).toBe(20_000);
+  });
+
+  it('a block the barons buy up entire never reaches the Exchange', () => {
+    const g = game();
+    const b = withBlock(g);
+    b.months = 1;
+    b.face = 0;
+    bondBlocksMonth(g, fixed(0.99), []);
+    expect(listedRoadBonds(g)).toHaveLength(0);
   });
 
   it('a failed house dumps its paper at a deep discount', () => {

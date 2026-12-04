@@ -20,6 +20,10 @@ import { BOND_LOT, bondQuote, bondsAvailable, interestCover } from './wrecking';
 // names, not dealt on the Exchange, where bonds already in the public's hands
 // change owners at whatever the last bid was. When the house has failed, the
 // sale is made by its assignees for the creditors.
+//
+// An offer stays open three to six months. Whatever the house has not sold
+// by then it lets go to the brokers, and the bonds are quoted on the Exchange
+// from then on, with a line of their own among the corporate bonds.
 
 export interface BondBlock {
   id: number;
@@ -47,6 +51,10 @@ export function blockLabel(block: Pick<BondBlock, 'assignees'>): string {
 export const BLOCK_CHANCE = 0.008;
 /** No more blocks than this on offer at once. */
 export const MAX_BLOCKS = 4;
+/** The fewest and most months a house keeps an offer open. */
+export const OFFER_MONTHS = [3, 6] as const;
+/** Month-end prices kept for a listed road's bonds: two years and the month. */
+const HISTORY = 25;
 /** The least bonded debt a road needs before a house bothers with a block of it. */
 export const MIN_BONDS = 250_000;
 /** The smallest block a house puts out. */
@@ -181,12 +189,62 @@ function seller(state: RailGameState, rng: Rng, id: string): Bank | undefined {
   return open.length ? rng.pick(open) : undefined;
 }
 
+// ─── Bonds quoted on the Exchange ─────────────────────────────────
+
+/** Roads whose bonds have a line on the Exchange, in the order they were listed. */
+export function listedRoadBonds(state: Pick<RailGameState, 'listedBonds' | 'companies'>): string[] {
+  return (state.listedBonds ?? []).filter((id) => (state.companies[id]?.bonds ?? 0) > 0);
+}
+
+/** What the road's bonds pay on their face in a year. */
+export function roadCoupon(state: RailGameState, id: string): number {
+  const c = state.companies[id];
+  return c && c.bonds > 0 ? c.bondInterest / c.bonds : 0;
+}
+
+/** The bonds' name on the Exchange, after the coupon, as the Street wrote it: Hudson River 7s. */
+export function roadBondName(state: RailGameState, id: string): string {
+  const pct = Math.round(roadCoupon(state, id) * 200) / 2;
+  const whole = Math.floor(pct);
+  return `${short(state, id)} ${whole}${pct > whole ? '½' : ''}s`;
+}
+
+/** Month-end prices of a listed road's bonds, as a share of the face. */
+export function roadBondHistory(state: Pick<RailGameState, 'bondHistory'>, id: string): number[] {
+  return state.bondHistory?.[id] ?? [];
+}
+
+/** The house lets the rest of a lapsed block go to the brokers, and the road's bonds take a line on the Exchange. */
+function listOnExchange(state: RailGameState, block: BondBlock, news: RailNews[]): void {
+  const id = block.railroad;
+  const listed = (state.listedBonds ??= []);
+  if (listed.includes(id)) {
+    news.push({ kind: 'finance', railroad: id, text: `${block.seller} lets the last ${money(block.face)} of its ${short(state, id)} bonds go to the brokers.` });
+    return;
+  }
+  listed.push(id);
+  (state.bondHistory ??= {})[id] = [bondQuote(state, id)];
+  news.push({ kind: 'finance', railroad: id, text: `${block.seller} lets the last ${money(block.face)} of its ${short(state, id)} bonds go to the brokers, and the ${roadBondName(state, id)} are quoted on the Exchange from today.` });
+}
+
+/** The month-end price of every listed road's bonds, and lines dropped for roads whose bonds are all paid off. */
+function recordListed(state: RailGameState): void {
+  if (!state.listedBonds?.length) return;
+  state.listedBonds = state.listedBonds.filter((id) => (state.companies[id]?.bonds ?? 0) > 0);
+  const history = (state.bondHistory ??= {});
+  for (const id of Object.keys(history)) if (!state.listedBonds.includes(id)) delete history[id];
+  for (const id of state.listedBonds) history[id] = [...(history[id] ?? []), bondQuote(state, id)].slice(-HISTORY);
+}
+
 /** Offers lapse, and houses put out new blocks. Mutates the state. */
 export function bondBlocksMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
   if (state.finished) return;
-  state.bondBlocks = bondBlocks(state)
-    .map((b) => ({ ...b, months: b.months - 1 }))
-    .filter((b) => b.months > 0 && (state.companies[b.railroad]?.bonds ?? 0) > 0 && blockMax(state, b) >= BOND_LOT);
+  recordListed(state);
+  const live = (b: BondBlock) => (state.companies[b.railroad]?.bonds ?? 0) > 0 && blockMax(state, b) >= BOND_LOT;
+  const aged = bondBlocks(state).map((b) => ({ ...b, months: b.months - 1 }));
+  // What a house has not sold when its offer runs out goes to the brokers.
+  for (const b of aged) if (b.months <= 0 && live(b)) listOnExchange(state, b, news);
+  state.bondBlocks = aged.filter((b) => b.months > 0 && live(b));
   // The barons see only what has been on offer a month: the Gazette's readers hear of a block first.
   rivalsTakeBlocks(state, rng, news);
   const ids = Object.keys(state.companies).filter((id) => (state.companies[id]!.bonds ?? 0) >= MIN_BONDS).sort();
@@ -217,7 +275,7 @@ export function bondBlocksMonth(state: RailGameState, rng: Rng, news: RailNews[]
           : weak
             ? `${house.name} has doubts about the road's earnings and wants the bonds off its books.`
             : `${house.name} has more of the road's bonds than its own customers will take.`;
-    const block: BondBlock = { id: (state.bondBlockSeq = (state.bondBlockSeq ?? 0) + 1), railroad: id, seller: house.name, face, price, months: failed ? 2 : 2 + Math.floor(rng.next() * 2), why, ...(failed ? { assignees: true } : {}) };
+    const block: BondBlock = { id: (state.bondBlockSeq = (state.bondBlockSeq ?? 0) + 1), railroad: id, seller: house.name, face, price, months: OFFER_MONTHS[0] + Math.floor(rng.next() * (OFFER_MONTHS[1] - OFFER_MONTHS[0] + 1)), why, ...(failed ? { assignees: true } : {}) };
     state.bondBlocks.push(block);
     news.push({
       kind: 'finance', railroad: id,

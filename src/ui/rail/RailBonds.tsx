@@ -1,9 +1,12 @@
-import { blockCost, blockLabel, blockMax, blockProblem, bondBlocks, type BondBlock } from '../../sim/rail/bondBlocks';
+import { Fragment, useState, type ReactNode } from 'react';
+import { blockCost, blockLabel, blockMax, blockProblem, bondBlocks, listedRoadBonds, roadBondHistory, roadBondName, roadCoupon, type BondBlock } from '../../sim/rail/bondBlocks';
+import { cur } from '../../sim/rail/money';
+import { Sparkline } from '../Sparkline';
 import { worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
-import { BOND_LOT, BOND_STEPS, bondQuote, bondSellProceeds, bondsIncome, bondsWorth, bondTradeProblem } from '../../sim/rail/wrecking';
+import { BOND_COMMISSION_STREET, BOND_LOT, BOND_STEPS, bondBuyCost, bondQuote, bondSellProceeds, bondsIncome, bondsWorth, bondTradeProblem } from '../../sim/rail/wrecking';
 import { formatDollars } from '../format';
 import { FoldHead, useFold } from './Controls';
-import { Help } from './Icons';
+import { Help, IconButton } from './Icons';
 
 // Railroad bonds as a financier sees them: the blocks the banking houses put
 // out to the market, shown under the Exchange's corporate bonds, and the
@@ -20,6 +23,93 @@ function roadShort(game: RailGameState, id: string): string {
 function couponRate(game: RailGameState, id: string): number {
   const c = game.companies[id];
   return c && c.bonds > 0 ? c.bondInterest / c.bonds : 0;
+}
+
+const signed = (n: number) => (Math.abs(n) < 0.0005 ? 'unch.' : `${n > 0 ? '+' : '−'}${(Math.abs(n) * 100).toFixed(1)}%`);
+const moved = (n: number) => (n > 0.0005 ? 'up' : n < -0.0005 ? 'down' : 'quiet');
+
+/**
+ * The scenario roads' bonds that a house has let go to the brokers, each with
+ * a line among the Exchange's corporate bonds, in the columns the player has
+ * chosen. A lot is a parcel of the face the Street deals in.
+ */
+export function RoadBondRows({ game, act, cols, lot, onRoad }: { game: RailGameState; act: (a: RailAction) => void; cols: string[]; lot: number; onRoad?: (id: string) => void }) {
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <>
+      {listedRoadBonds(game).map((id) => {
+        const c = game.companies[id]!;
+        const q = bondQuote(game, id);
+        const history = roadBondHistory(game, id);
+        const back = (months: number) => {
+          const prev = history.length > months ? history[history.length - 1 - months]! : history[0] ?? q;
+          return prev > 0 ? q / prev - 1 : 0;
+        };
+        const held = game.bondsHeld?.[id];
+        const face = held?.face ?? 0;
+        const lots = Math.floor(face / BOND_LOT);
+        const coupon = roadCoupon(game, id);
+        const dead = c.receivership > 0;
+        const worth = face * q;
+        const gain = worth - (held?.cost ?? 0);
+        const gainPct = held?.cost ? gain / held.cost : 0;
+        const cells: Record<string, [ReactNode, string?]> = {
+          price: [`${cur()}${(q * 100).toFixed(2)}`, 'strong'],
+          month: [signed(back(1)), moved(back(1))],
+          year: [signed(back(12)), moved(back(12))],
+          chart: [<Sparkline values={history} width={72} height={18} label={`${roadBondName(game, id)} price by month`} />],
+          pays: [dead ? 'In default' : `${((coupon / Math.max(0.01, q)) * 100).toFixed(1)}%`, dead ? 'down' : ''],
+          lot: [formatDollars(BOND_LOT * q)],
+          held: [lots ? lots.toLocaleString('en-US') : ''],
+          value: [face ? formatDollars(worth) : ''],
+          cost: [face ? formatDollars(held!.cost) : ''],
+          gain: [face ? `${Math.abs(gain) < 0.5 ? '' : gain < 0 ? '−' : '+'}${formatDollars(Math.abs(gain))}` : '', face ? moved(gainPct) : ''],
+          gainPct: [face ? signed(gainPct) : '', face ? moved(gainPct) : ''],
+          debt: [formatDollars(c.bonds)],
+          income: [face && !dead ? formatDollars(face * coupon) : ''],
+        };
+        const buyFace = lot * BOND_LOT;
+        const buyWhy = lot <= 0 ? 'Set how many at the top first' : bondTradeProblem(game, id, buyFace, 'buy');
+        const sellFace = Math.min(buyFace, lots * BOND_LOT);
+        const sellWhy = !lots ? 'You hold none to sell' : lot <= 0 ? 'Set how many at the top first' : bondTradeProblem(game, id, sellFace, 'sell');
+        const allWhy = !lots ? 'You hold none to sell' : bondTradeProblem(game, id, lots * BOND_LOT, 'sell');
+        const n = (k: number) => `${k} ${k === 1 ? 'lot' : 'lots'}`;
+        const isOpen = open === id;
+        const toggle = () => setOpen(isOpen ? null : id);
+        return (
+          <Fragment key={id}>
+            <tr className={`road-bond${isOpen ? ' open' : ''}${lots ? ' held' : ''}`} onClick={(e) => { if (!(e.target as HTMLElement).closest('button, a, input, select')) toggle(); }}>
+              <th scope="row"><div className="inst-line"><span className="inst-label"><button className="name" aria-expanded={isOpen} onClick={toggle}>{roadBondName(game, id)}</button></span>
+                <span className="icon-row trade">
+                  <IconButton icon="buy" className="buy" disabled={!!buyWhy} label={`Buy ${n(lot)} of ${roadBondName(game, id)}`}
+                    tip={buyWhy ?? `Buy ${formatDollars(buyFace)} of face for about ${formatDollars(bondBuyCost(game, id, buyFace))}`}
+                    onClick={() => act({ type: 'tradeBonds', railroad: id, face: buyFace, side: 'buy' })} />
+                  <IconButton icon="sell" className="sell" disabled={!!sellWhy} label={`Sell ${n(Math.max(1, sellFace / BOND_LOT))} of ${roadBondName(game, id)}`}
+                    tip={sellWhy ?? `Sell ${formatDollars(sellFace)} of face for about ${formatDollars(bondSellProceeds(game, id, sellFace))}`}
+                    onClick={() => act({ type: 'tradeBonds', railroad: id, face: sellFace, side: 'sell' })} />
+                  <IconButton icon="sellAll" className="sell" disabled={!!allWhy} label={`Sell all ${roadBondName(game, id)}`}
+                    tip={allWhy ?? `Sell all ${n(lots)} for about ${formatDollars(bondSellProceeds(game, id, lots * BOND_LOT))}`}
+                    onClick={() => act({ type: 'tradeBonds', railroad: id, face: lots * BOND_LOT, side: 'sell' })} />
+                </span></div></th>
+              {cols.map((k) => <td key={k} className={`${k === 'chart' ? '' : 'num'} ${cells[k]?.[1] ?? ''}`}>{cells[k]?.[0] ?? (k === 'chart' ? '' : '—')}</td>)}
+            </tr>
+            {isOpen && (
+              <tr className="desk"><td colSpan={cols.length + 1}>
+                <strong>{onRoad ? <button className="link" onClick={() => onRoad(id)}>{roadShort(game, id)}</button> : roadShort(game, id)} bonds</strong>
+                <div className="quiet small">The road's bonded debt of {formatDollars(c.bonds)}, quoted on the Exchange since a banking house let the last of its block go to the brokers.</div>
+                <div className="small">
+                  Priced for each {cur()}100 of face, at the month's end. A lot is {formatDollars(BOND_LOT)} of face, {formatDollars(BOND_LOT * q)} at today's price, and the broker takes {(BOND_COMMISSION_STREET * 100).toFixed(1)}% each way.
+                  {dead ? ' The road is with a receiver and pays no coupons.' : ` They pay ${pct(coupon)} a year on the face, monthly.`}
+                  {face ? ` You hold ${formatDollars(face)} of face, bought for ${formatDollars(held!.cost)}.` : ''}
+                </div>
+                <div className="desk-chart"><Sparkline values={history} width={300} height={44} label={`${roadBondName(game, id)} price by month, two years`} /></div>
+              </td></tr>
+            )}
+          </Fragment>
+        );
+      })}
+    </>
+  );
 }
 
 /**
