@@ -1283,7 +1283,7 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
     const label = worksLabel(w.kind, state.year, state.scenarioId);
     if (w.building > 0) {
       w.building -= 1;
-      if (w.building === 0) news.push({ kind: 'personal', tab: 'construction', text: `${w.name} opens for business at ${world.network.cities.get(w.city)?.name ?? w.city}.` });
+      if (w.building === 0) news.push({ kind: 'personal', tab: 'industry', text: `${w.name} opens for business at ${world.network.cities.get(w.city)?.name ?? w.city}.` });
       continue;
     }
     const p = planWorks(ctx, w);
@@ -1299,7 +1299,7 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
       ...(p.forfeits > 0 ? { forfeits: Math.round(p.forfeits) } : {}),
     };
     const short = p.contracts.filter((c) => c.short > 0.5);
-    if (short.length && !w.strike) news.push({ kind: 'personal', tab: 'construction', text: `${w.name} falls short on its contract${short.length > 1 ? 's' : ''} with the ${short.map((c) => roadName(c.railroad)).join(' and the ')} and pays ${money(short.reduce((s, c) => s + c.forfeit, 0))} in forfeit.` });
+    if (short.length && !w.strike) news.push({ kind: 'personal', tab: 'industry', text: `${w.name} falls short on its contract${short.length > 1 ? 's' : ''} with the ${short.map((c) => roadName(c.railroad)).join(' and the ')} and pays ${money(short.reduce((s, c) => s + c.forfeit, 0))} in forfeit.` });
 
     // The hands: their temper, their lodge, their strikes and their accidents.
     w.morale = Math.round((moraleOf(w) + (moraleTarget(w) - moraleOf(w)) * MORALE_DRIFT) * 1000) / 1000;
@@ -1315,9 +1315,9 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
       const dead = disaster ? 8 + Math.floor(rng.next() * 30) : 1 + Math.floor(rng.next() * 3);
       if (disaster && w.safety === 'skimp') {
         state.notoriety = Math.min(100, state.notoriety + 3);
-        news.push({ kind: 'scandal', tab: 'construction', text: `${what} ${dead} men at ${w.name}. The coroner's jury finds the owners saved on ${w.kind === 'colliery' || w.kind === 'mine' ? 'the timbering and the air' : 'the boilers and the guards'}, and the papers print your name. Compensation and repairs cost ${money(cost)}.` });
+        news.push({ kind: 'scandal', tab: 'industry', text: `${what} ${dead} men at ${w.name}. The coroner's jury finds the owners saved on ${w.kind === 'colliery' || w.kind === 'mine' ? 'the timbering and the air' : 'the boilers and the guards'}, and the papers print your name. Compensation and repairs cost ${money(cost)}.` });
       } else {
-        news.push({ kind: 'personal', tab: 'construction', text: `${what} ${dead} ${dead === 1 ? 'man' : 'men'} at ${w.name}. Compensation and repairs cost ${money(cost)}.` });
+        news.push({ kind: 'personal', tab: 'industry', text: `${what} ${dead} ${dead === 1 ? 'man' : 'men'} at ${w.name}. Compensation and repairs cost ${money(cost)}.` });
       }
     }
     state.cash += book.net;
@@ -1330,18 +1330,18 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
       if (w.expanding <= 0) {
         delete w.expanding;
         w.size = Math.min(SIZES.length - 1, w.size + 1);
-        news.push({ kind: 'personal', tab: 'construction', text: `The new plant at ${w.name} is finished: it is now a ${SIZES[w.size]!.label.toLowerCase()} ${label.toLowerCase()}.` });
+        news.push({ kind: 'personal', tab: 'industry', text: `The new plant at ${w.name} is finished: it is now a ${SIZES[w.size]!.label.toLowerCase()} ${label.toLowerCase()}.` });
       }
     }
     if (!w.lodge && moraleOf(w) < LODGE_LINE && rng.chance((LODGE_LINE - moraleOf(w)) * LODGE_ODDS)) {
       w.lodge = true;
-      news.push({ kind: 'personal', tab: 'construction', text: `The hands at ${w.name} have formed a lodge of their own and send a committee to ask for better terms. You may recognise it, ignore it or break it.` });
+      news.push({ kind: 'personal', tab: 'industry', text: `The hands at ${w.name} have formed a lodge of their own and send a committee to ask for better terms. You may recognise it, ignore it or break it.` });
     }
     if (w.strike && w.strike > 0) {
       w.strike -= 1;
       if (w.strike === 0) {
         delete w.strike;
-        news.push({ kind: 'personal', tab: 'construction', text: `The hands at ${w.name} go back to work.` });
+        news.push({ kind: 'personal', tab: 'industry', text: `The hands at ${w.name} go back to work.` });
       }
     } else if (w.output !== 'shut') {
       const risk = strikeOdds(w, state.economy);
@@ -1350,10 +1350,10 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
           w.strike = 1;
           w.morale = Math.max(0.05, moraleOf(w) - 0.08);
           state.notoriety = Math.min(100, state.notoriety + 1);
-          news.push({ kind: 'personal', tab: 'construction', text: `The lodge at ${w.name} calls the hands out. Your Pinkertons bring in strikebreakers and the works is going again within the month, but there is blood at the gates and the papers say so.` });
+          news.push({ kind: 'personal', tab: 'industry', text: `The lodge at ${w.name} calls the hands out. Your Pinkertons bring in strikebreakers and the works is going again within the month, but there is blood at the gates and the papers say so.` });
         } else {
           w.strike = 1 + Math.floor(rng.next() * (w.lodge ? 4 : 3));
-          news.push({ kind: 'personal', tab: 'construction', text: `The hands at ${w.name} strike for better pay and walk out. ${w.wages === 'low' ? 'Paying the going rate would bring fewer such troubles.' : moraleOf(w) < 0.45 ? 'They are bitter about their hours and their treatment as much as their pay.' : ''}`.trim() });
+          news.push({ kind: 'personal', tab: 'industry', text: `The hands at ${w.name} strike for better pay and walk out. ${w.wages === 'low' ? 'Paying the going rate would bring fewer such troubles.' : moraleOf(w) < 0.45 ? 'They are bitter about their hours and their treatment as much as their pay.' : ''}`.trim() });
         }
       }
     }
@@ -1361,7 +1361,7 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
     if (s.decline && w.output !== 'shut') {
       const before = w.yield;
       w.yield = Math.max(0.05, w.yield * (1 - s.decline * OUTPUT_LEVELS[w.output].output));
-      if (before >= 0.3 && w.yield < 0.3) news.push({ kind: 'personal', tab: 'construction', text: `${w.name} is giving out: what is left is poor stuff and costly to get. Sell it while it still earns, or shut it.` });
+      if (before >= 0.3 && w.yield < 0.3) news.push({ kind: 'personal', tab: 'industry', text: `${w.name} is giving out: what is left is poor stuff and costly to get. Sell it while it still earns, or shut it.` });
     }
 
     // Bonds falling due: paid off if you have the cash, else renewed at a stiff rate.
@@ -1370,16 +1370,16 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
       if (state.cash >= b.amount) {
         state.cash -= b.amount;
         w.bonds = w.bonds!.filter((x) => x.id !== b.id);
-        news.push({ kind: 'finance', tab: 'construction', text: `${w.name}'s ${money(b.amount)} of bonds fall due and are paid off.` });
+        news.push({ kind: 'finance', tab: 'industry', text: `${w.name}'s ${money(b.amount)} of bonds fall due and are paid off.` });
       } else {
         b.due = now + 60;
         b.rate = Math.round((b.rate + 0.02) * 10000) / 10000;
-        news.push({ kind: 'finance', tab: 'construction', text: `${w.name} cannot pay off its ${money(b.amount)} of bonds as they fall due. The holders renew them for five years at ${(b.rate * 100).toFixed(2).replace(/\.?0+$/, '')}%.` });
+        news.push({ kind: 'finance', tab: 'industry', text: `${w.name} cannot pay off its ${money(b.amount)} of bonds as they fall due. The holders renew them for five years at ${(b.rate * 100).toFixed(2).replace(/\.?0+$/, '')}%.` });
       }
     }
     // Contracts running out.
     for (const c of w.contracts ?? []) {
-      if (c.until === now + 1) news.push({ kind: 'personal', tab: 'construction', text: `${w.name}'s contract to supply the ${roadName(c.railroad)} runs out at the end of the month.` });
+      if (c.until === now + 1) news.push({ kind: 'personal', tab: 'industry', text: `${w.name}'s contract to supply the ${roadName(c.railroad)} runs out at the end of the month.` });
     }
     if (w.contracts?.length) w.contracts = w.contracts.filter((c) => c.until > now + 1);
   }

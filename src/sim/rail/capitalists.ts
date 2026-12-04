@@ -132,7 +132,7 @@ export function buyOut(state: RailGameState, id: number, news: RailNews[]): bool
     id: wid, kind: r.kind, city: r.city, name: r.name, size: r.size, building: 0, output: 'full', wages: 'fair', shipping: 'cheapest',
     yield: r.yield, invested: price, founded: [state.year, state.month], books: [], paid: 0,
   });
-  news.push({ kind: 'personal', tab: 'construction', text: `You buy ${r.name} from the ${r.owner} for ${cur()}${price.toLocaleString('en-US')}.` });
+  news.push({ kind: 'personal', tab: 'industry', text: `You buy ${r.name} from the ${r.owner} for ${cur()}${price.toLocaleString('en-US')}.` });
   return true;
 }
 

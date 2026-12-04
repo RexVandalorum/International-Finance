@@ -88,7 +88,7 @@ export function issueWorksBonds(state: RailGameState, id: number, amount: number
   state.nextWorks = bondId + 1;
   (w.bonds ??= []).push({ id: bondId, amount, rate: offer.rate, due: monthIndex(state.year, state.month) + years * 12, issued: [state.year, state.month] });
   state.cash += offer.proceeds;
-  news.push({ kind: 'finance', tab: 'construction', text: `${w.name} sells ${money(amount)} of ${offer.security === 'plant' ? 'first-mortgage bonds on its plant' : 'bonds'} at ${pct(offer.rate)}, due in ${years} years. ${money(offer.proceeds)} comes to you after the house's commission.` });
+  news.push({ kind: 'finance', tab: 'industry', text: `${w.name} sells ${money(amount)} of ${offer.security === 'plant' ? 'first-mortgage bonds on its plant' : 'bonds'} at ${pct(offer.rate)}, due in ${years} years. ${money(offer.proceeds)} comes to you after the house's commission.` });
   return true;
 }
 
@@ -241,7 +241,7 @@ export function signContract(state: RailGameState, id: number, t: ContractTermsI
   const cid = (state.nextWorks ?? 1);
   state.nextWorks = cid + 1;
   (w.contracts ??= []).push({ id: cid, railroad: t.railroad, good: q.good, tons: q.tons, price: q.price, until: monthIndex(state.year, state.month) + t.years * 12, signed: [state.year, state.month] });
-  news.push({ kind: 'personal', tab: 'construction', railroad: t.railroad, text: `${w.name} contracts to supply the ${short} with ${q.tons.toLocaleString('en-US')} tons of ${q.label} a year for ${t.years} year${t.years === 1 ? '' : 's'}, at ${cur()}${q.price.toFixed(2)} a ton.` });
+  news.push({ kind: 'personal', tab: 'industry', railroad: t.railroad, text: `${w.name} contracts to supply the ${short} with ${q.tons.toLocaleString('en-US')} tons of ${q.label} a year for ${t.years} year${t.years === 1 ? '' : 's'}, at ${cur()}${q.price.toFixed(2)} a ton.` });
   if (q.notoriety > 0) {
     const c = state.companies[t.railroad]!;
     state.notoriety = Math.min(100, state.notoriety + q.notoriety);
@@ -271,7 +271,7 @@ export function breakContract(state: RailGameState, id: number, contract: number
   if (road) road.treasury += cost;
   w.contracts = w.contracts!.filter((x) => x.id !== contract);
   const short = worldOf(state).network.railroads.get(c.railroad)?.short ?? c.railroad;
-  news.push({ kind: 'personal', tab: 'construction', railroad: c.railroad, text: `${w.name} breaks its contract with the ${short} and pays ${money(cost)} in damages.` });
+  news.push({ kind: 'personal', tab: 'industry', railroad: c.railroad, text: `${w.name} breaks its contract with the ${short} and pays ${money(cost)} in damages.` });
   return true;
 }
 
