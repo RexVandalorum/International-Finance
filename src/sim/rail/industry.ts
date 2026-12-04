@@ -8,6 +8,7 @@ import { BASE_RATE, candidateRoutes, draw, GAUGE_BREAK_COST, INTERCHANGE_COST, s
 import type { City, Freight, Route } from './types';
 import { PLAYER } from './control';
 import type { RailGameState, RailNews, World } from './railGame';
+import type { Find } from './resources';
 
 // Industrial works of your own: mines, mills, ranches, refineries and wharves.
 //
@@ -465,6 +466,18 @@ const WATER_RATE = 0.35;
 const GLUT = 0.025;
 /** Wages paid at a works with nothing to sell, against full work: the hands are laid off, not the foremen. */
 const IDLE_WAGES = 0.4;
+/** Other men's works glut your markets at this share of what yours of the same size would. */
+export const RIVAL_GLUT = 0.5;
+/** A hand's pay a year, in the money the works' wage bills count in. */
+const PAY_A_YEAR = 450;
+/** People who come to a town with each hand at its works: his family, and the storekeepers and teamsters who live off the payroll. */
+export const PEOPLE_PER_HAND = 5;
+
+/** Hands a works employs, on its size and how hard it runs: none while it is building. */
+export function handsOf(w: Pick<Works, 'kind' | 'size' | 'output' | 'building'>): number {
+  if (w.building > 0) return 0;
+  return Math.round((WORKS_SPECS[w.kind].labor * SIZES[w.size]!.scale * OUTPUT_LEVELS[w.output].wages) / PAY_A_YEAR);
+}
 
 export function countryOf(scenarioId: string): Country {
   return isMania(scenarioId) ? 'gb' : 'us';
@@ -497,17 +510,34 @@ export function kindOpen(kind: WorksKind, scenarioId: string, year: number): boo
   return true;
 }
 
-/** The kinds of works this game can have now, somewhere on its map. */
-export function kindsOnMap(state: Pick<RailGameState, 'scenarioId' | 'year'>, network: Network): WorksKind[] {
-  const country = countryOf(state.scenarioId);
-  return WORKS_KINDS.filter((k) => kindOpen(k, state.scenarioId, state.year) && network.scenario.cities.some((c) => WORKS_SPECS[k].site(c, country, state.scenarioId)));
+/** What the state knows of a town now: its people, and the strikes found there. */
+type TownBook = Pick<RailGameState, 'scenarioId' | 'year'> & { cityGrowth?: RailGameState['cityGrowth']; finds?: Find[] };
+
+/**
+ * A town as a man founding works sees it now: its people as they are, not as
+ * they were when the game opened, and any strike of coal or oil found there,
+ * your own secret ones too unless `secrets` is false.
+ */
+export function cityNow(state: Omit<TownBook, 'scenarioId' | 'year'>, city: City, secrets = true): City {
+  const found = state.finds?.find((f) => f.city === city.id && (secrets || f.secretUntil === undefined));
+  const i = state.cityGrowth?.index[city.id] ?? 1;
+  const people = Math.round(city.population * i);
+  if ((!found || city.industry) && people === city.population) return city;
+  return { ...city, population: people, ...(found && !city.industry ? { industry: found.industry } : {}) };
 }
 
-/** Why this kind of works cannot go in this city now, or null if it can. */
-export function siteProblemFor(state: Pick<RailGameState, 'scenarioId' | 'year'>, network: Network, kind: WorksKind, cityId: string): string | null {
+/** The kinds of works this game can have now, somewhere on its map. */
+export function kindsOnMap(state: TownBook, network: Network): WorksKind[] {
+  const country = countryOf(state.scenarioId);
+  return WORKS_KINDS.filter((k) => kindOpen(k, state.scenarioId, state.year) && network.scenario.cities.some((c) => WORKS_SPECS[k].site(cityNow(state, c), country, state.scenarioId)));
+}
+
+/** Why this kind of works cannot go in this city now, or null if it can. Others than you do not know your secret strikes. */
+export function siteProblemFor(state: TownBook, network: Network, kind: WorksKind, cityId: string, secrets = true): string | null {
   const s = WORKS_SPECS[kind];
-  const city = network.cities.get(cityId);
-  if (!city) return 'No such place.';
+  const at = network.cities.get(cityId);
+  if (!at) return 'No such place.';
+  const city = cityNow(state, at, secrets);
   if (!kindOpen(kind, state.scenarioId, state.year)) return s.from && state.year < s.from ? `Not before ${s.from}.` : 'Not in this country.';
   if (!s.site(city, countryOf(state.scenarioId), state.scenarioId)) return s.siteWhy;
   for (const input of s.inputs ?? []) {
@@ -824,6 +854,8 @@ export interface PlanContext {
   captiveIn?: Map<number, CaptiveSupply[]>;
   /** What each works of yours sends your other works, by its id. */
   captiveOut?: Map<number, { works: number; label: string; tons: number; revenue: number }[]>;
+  /** A town's people now, when the game keeps its growth; its people at the opening when missing. */
+  people?: (city: string) => number;
 }
 
 /** The month counted from the year nought, for terms and due dates. */
@@ -834,9 +866,15 @@ export function planContext(state: RailGameState, world: Pick<World, 'network'>)
   for (const [id, c] of Object.entries(state.companies)) rates[id] = c.rateIndex;
   const others: Partial<Record<WorksKind, number>> = {};
   for (const w of worksOf(state)) if (w.building <= 0) others[w.kind] = (others[w.kind] ?? 0) + SIZES[w.size]!.scale;
+  // Other men's works crowd the same markets, though they sell through their own agents.
+  for (const w of state.rivalWorks ?? []) if (w.building <= 0) others[w.kind] = (others[w.kind] ?? 0) + SIZES[w.size]!.scale * RIVAL_GLUT;
   const ctx: PlanContext = {
     network: world.network, rates, economy: state.economy, costLevel: state.costLevel, year: state.year, month: state.month, scenarioId: state.scenarioId,
     mine: (id) => state.companies[id]?.controller === PLAYER, others,
+    people: (id) => {
+      const c = world.network.cities.get(id);
+      return c ? c.population * (state.cityGrowth?.index[id] ?? 1) : 0;
+    },
   };
   integrate(ctx, worksOf(state));
   return ctx;
@@ -997,6 +1035,7 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
   const s = WORKS_SPECS[w.kind];
   const { network } = ctx;
   const city = network.cities.get(w.city)!;
+  const people = ctx.people?.(w.city) ?? city.population;
   const scale = SIZES[w.size]!.scale;
   const lever = OUTPUT_LEVELS[w.output];
   const pay = WAGE_LEVELS[w.wages];
@@ -1043,7 +1082,7 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
     // Wharves handle what the town's railroads bring to the water, and the boats while they run.
     const roads = railroadsAt(network, w.city).length;
     const boats = open ? 1 : city.port === 'sea' ? 0.8 : 0.15;
-    const tons = capacity * Math.sqrt(Math.min(city.population, 400_000) / 30_000) * (0.4 + 0.6 * Math.min(roads, 4) / 2) * boats * ctx.economy;
+    const tons = capacity * Math.sqrt(Math.min(people, 400_000) / 30_000) * (0.4 + 0.6 * Math.min(roads, 4) / 2) * boats * ctx.economy;
     plan.tons = Math.min(tons, capacity * 2);
     plan.local = plan.tons;
     plan.revenue = plan.tons * price;
@@ -1124,7 +1163,7 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
     for (const x of markets) x.weight /= total;
   }
   const water = (!!city.water || !!city.port) && open ? WATER_SHARE[s.freight] : 0;
-  const localShare = Math.min(LOCAL_MAX, LOCAL_SALES + (LOCAL_PER_100K * city.population) / 100_000);
+  const localShare = Math.min(LOCAL_MAX, LOCAL_SALES + (LOCAL_PER_100K * people) / 100_000);
   const railShare = markets.length ? (1 - localShare) * (1 - water) : 0;
   const waterShare = (1 - localShare) * water;
   const wagonShare = !markets.length && s.wagon ? 1 - localShare - waterShare : 0;

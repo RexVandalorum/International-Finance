@@ -37,10 +37,10 @@ describe('city growth', () => {
     expect(pop(s, 'bath') / 53_000).toBeLessThan(1.05);
   });
 
-  it('draws people to a place with more railroads than it had, and starves one with none', () => {
+  it('draws people to a place its railroads bring nearer its markets, and starves one with none', () => {
     const s = newRailGame('trunk-lines-1865', 7);
     const base = growthParts(s, 'cleveland');
-    s.cityGrowth!.lines0.cleveland = Math.max(0, (s.cityGrowth!.lines0.cleveland ?? 1) - 2);
+    s.cityGrowth!.access0!.cleveland! *= 0.7;
     expect(growthParts(s, 'cleveland').total).toBeGreaterThan(base.total);
     const town = growthParts(s, 'scranton', 0);
     expect(town.railroads).toBeLessThan(0);

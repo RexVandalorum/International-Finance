@@ -91,7 +91,10 @@ import { promotersMonth } from './promoters';
 import { cancelOrder, lapseOrders, orderProblem, placeOrder, runOrders, trimSellOrders, type StandingOrder } from './orders';
 import { assetProblem, exchangeMonth, exchangeWeek, exchangeWorth, RAIL_WEEK_PULL, tradeAsset, type Exchange } from './exchange';
 import { cur, setCurrency } from './money';
-import { growCities, initGrowth, trafficGrowth, type CityGrowthState } from './growth';
+import { growCities, initGrowth, tradeMix, trafficGrowth, type CityGrowthState } from './growth';
+import { publicFinds, resourcesMonth, survey as surveyTown, type Find } from './resources';
+import { buyOut as buyRivalWorks, capitalistsMonth, rivalShipments, type RivalWorks } from './capitalists';
+import { buyLots, lotsMonth, lotsWorth, sellLots, type LotHolding } from './townLots';
 import { promotedCities, promotePlaces, type PromotedTown } from './promotion';
 import { eraOf, isMania, marketOf, setEra } from './era';
 import { expandWorks, foundWorks, industriesWorth, industryMonth, industryShipments, sellProblem, sellWorks, setLevers, type HoursRule, type OutputLevel, type SafetyRule, type ShippingRule, type SupplyRule, type UnionStance, type WageLevel, type Works, type WorksKind } from './industry';
@@ -212,7 +215,7 @@ const remember = <T,>(m: Map<string, T>, k: string, v: T) => {
   m.set(k, v);
 };
 
-export function worldOf(state: { scenarioId: string; promoted?: PromotedTown[]; cut?: Record<string, string[]>; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }>; sandbox?: Sandbox }): World {
+export function worldOf(state: { scenarioId: string; finds?: Find[]; promoted?: PromotedTown[]; cut?: Record<string, string[]>; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }>; sandbox?: Sandbox }): World {
   enterScenario(state.scenarioId);
   const founded = state.founded ?? [];
   const closed = state.sandbox?.closed ?? [];
@@ -232,7 +235,9 @@ export function worldOf(state: { scenarioId: string; promoted?: PromotedTown[]; 
   const shapeKey = `${Object.entries(merged).map(([k, v]) => `${k}>${v}`).join(',')}|${Object.entries(gauges).map(([k, v]) => `${k}=${v}`).join(',')}${Object.keys(renamed).length ? `|${Object.entries(renamed).map(([k, v]) => `${k}:${v.name}`).join(',')}` : ''}${sandKey}${cutKey}`;
   const promoted = state.promoted ?? [];
   const trackKey = `${state.scenarioId}|${shapeKey}${promoted.length ? `|v:${promoted.map((p) => p.id).join(',')}` : ''}|${built.map((b) => `${b.railroad}:${b.from}-${b.to}${b.stops?.length ? `/${b.stops.join('/')}` : ''}`).join(',')}`;
-  const key = `${trackKey}|${founded.map((r) => `${r.id}:${r.name}`).join(',')}|${upgrades.map((u) => `${u.railroad}:${u.from}-${u.to}:${u.double ? 'd' : ''}${u.rail ?? ''}`).join(',')}`;
+  // Strikes the country knows of mark their towns for what they are now.
+  const struck = publicFinds(state);
+  const key = `${trackKey}|${founded.map((r) => `${r.id}:${r.name}`).join(',')}|${upgrades.map((u) => `${u.railroad}:${u.from}-${u.to}:${u.double ? 'd' : ''}${u.rail ?? ''}`).join(',')}${struck.length ? `|f:${struck.map((f) => `${f.city}=${f.industry}`).join(',')}` : ''}`;
   let world = worlds.get(key);
   if (!world) {
     const base = getRailScenario(state.scenarioId);
@@ -260,7 +265,10 @@ export function worldOf(state: { scenarioId: string; promoted?: PromotedTown[]; 
         ...(b.takesOver ? { takesOver: takeOvers(b).map((t) => ({ ...t, year: t.year + shift })) } : {}),
       } : b))
       : base.barons;
-    const scenario = founded.length || built.length || upgrades.length || promoted.length || shapeKey !== '|' ? { ...base, railroads, barons, ...(promoted.length ? { cities: [...base.cities, ...promotedCities(promoted)] } : {}), ...(shift ? { startYear: base.startYear + shift, endYear: base.endYear + shift } : {}) } : base;
+    const struckAt = new Map(struck.map((f) => [f.city, f.industry]));
+    const cities0 = promoted.length ? [...base.cities, ...promotedCities(promoted)] : base.cities;
+    const cities = struckAt.size ? cities0.map((c) => (struckAt.has(c.id) && !c.industry ? { ...c, industry: struckAt.get(c.id)! } : c)) : cities0;
+    const scenario = founded.length || built.length || upgrades.length || promoted.length || struck.length || shapeKey !== '|' ? { ...base, railroads, barons, ...(cities !== base.cities ? { cities } : {}), ...(shift ? { startYear: base.startYear + shift, endYear: base.endYear + shift } : {}) } : base;
     const network = buildNetwork(scenario);
     let plan = flowCache.get(trackKey);
     if (!plan) {
@@ -714,6 +722,15 @@ export interface RailGameState {
   /** Mines, mills, ranches and the other works you own. */
   industries?: Works[];
   nextWorks?: number;
+  /** Works other capitalists have founded since the game opened. */
+  rivalWorks?: RivalWorks[];
+  nextRivalWorks?: number;
+  /** Strikes of coal, oil, ore, salt and timber made since the game opened, your secret ones too. */
+  finds?: Find[];
+  /** Towns your prospectors have looked over. */
+  surveyed?: string[];
+  /** Town lots you hold. */
+  lots?: LotHolding[];
   /** When each officer last wrote, and each piece of advice was last given, as year * 12 + month. */
   advised?: Record<string, number>;
   /** Your construction companies the papers exposed before the present one. */
@@ -933,6 +950,10 @@ export type RailAction =
   | { type: 'breakWorksContract'; id: number; contract: number }
   | { type: 'expandWorks'; id: number }
   | { type: 'sellWorks'; id: number }
+  | { type: 'survey'; city: string }
+  | { type: 'buyRivalWorks'; id: number }
+  | { type: 'buyLots'; city: string; amount: number }
+  | { type: 'sellLots'; city: string }
   | { type: 'upgrade'; railroad: string; from: string; to: string; kind: Upgrade; markup?: string; contractor?: string; mix?: PayMix }
   | { type: 'orderWork'; railroad: string; city: string; kind: WorkKind; markup?: string }
   | { type: 'regauge'; railroad: string; gauge: Gauge; markup?: string; contractor?: string; mix?: PayMix }
@@ -1234,7 +1255,7 @@ export function shortName(name: string): string {
 export function railNetWorth(state: RailGameState): number {
   let worth = state.cash - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) - backersCapital(state) + possessionsValue(state);
   for (const [id, n] of Object.entries(state.holdings)) worth += n * (state.companies[id]?.price ?? 0);
-  return worth + poolStakes(state) + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + directorLoansOwed(state) + brokerWorth(state) + (state.shell && !state.shell.exposed ? shellPortfolioWorth(state) * ownShare(state.shell) : 0) + industriesWorth(state) + bondsWorth(state);
+  return worth + poolStakes(state) + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + directorLoansOwed(state) + brokerWorth(state) + (state.shell && !state.shell.exposed ? shellPortfolioWorth(state) * ownShare(state.shell) : 0) + industriesWorth(state) + bondsWorth(state) + lotsWorth(state);
 }
 
 /** Price per share a trade would fill at, after its own impact. */
@@ -1345,6 +1366,7 @@ function operate(state: RailGameState, rng: Rng): void {
     month: state.month,
     years: state.year - scenario.startYear + (state.month - 1) / 12,
     growth: trafficGrowth(state),
+    mix: tradeMix(state),
     economy: state.economy,
     noise: grainNoise(noise(rng), grainTrade(state)),
     costLevel: state.costLevel,
@@ -1360,7 +1382,7 @@ function operate(state: RailGameState, rng: Rng): void {
     boost: state.facilities?.length || state.press?.booms?.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, boomed(worksBoost(state, network, id), pressBoost(state, id))])) : undefined,
     upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, upkeepFactor(c) * safetyUpkeep(c)])),
     interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (c.bondInterest + floatingDebt(c) * FLOATING_RATE) / 12])),
-    shipments: state.industries?.length ? industryShipments(state, world) : undefined,
+    shipments: state.industries?.length || state.rivalWorks?.length ? [...(state.industries?.length ? industryShipments(state, world) : []), ...rivalShipments(state, world)] : undefined,
     rebates: state.rebates?.deals.length ? rebateDeals(state) : undefined,
   });
   recordRebates(state, traffic.rebates);
@@ -2617,6 +2639,24 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       sellWorks(next, action.id);
       return next;
     }
+    case 'survey': {
+      const next = structuredClone(state);
+      return surveyTown(next, action.city, next.news) === false ? state : next;
+    }
+    case 'buyRivalWorks': {
+      const next = structuredClone(state);
+      return buyRivalWorks(next, action.id, next.news) ? next : state;
+    }
+    case 'buyLots': {
+      const next = structuredClone(state);
+      return buyLots(next, action.city, action.amount) ? next : state;
+    }
+    case 'sellLots': {
+      if (!state.lots?.some((h) => h.city === action.city)) return state;
+      const next = structuredClone(state);
+      sellLots(next, action.city);
+      return next;
+    }
     case 'shellCongress': {
       if (congressProblem(state)) return state;
       const next = structuredClone(state);
@@ -3130,6 +3170,14 @@ function endTurn(state: RailGameState): RailGameState {
   book('Your construction company');
   industryMonth(next, worldOf(next), rng, news);
   book('Your works');
+  {
+    // Prospectors and other men's works draw from a stream of their own, so the rest of the month runs as it would without them.
+    const side = new Rng((next.rngState ^ 0x27d4eb2f) >>> 0);
+    resourcesMonth(next, side, news);
+    capitalistsMonth(next, side, news);
+  }
+  lotsMonth(next, news);
+  book('Town lots');
   // What you owe the banker and your backers is reckoned once the month's money is in: dividends, coupons, salaries, the shell's profits.
   loanMonth(next, news);
   book('Interest to your banker');

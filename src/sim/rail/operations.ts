@@ -281,6 +281,8 @@ export interface OperateInput {
   scale?: number;
   /** What each city sends and buys against the opening, from its people and their trade. By the old even rates when missing. */
   growth?: Record<string, number>;
+  /** What each city sends of each freight against what its size alone would make: a mill town sends more merchandise. 1 when missing. */
+  mix?: Record<string, Partial<Record<Freight, number>>>;
   /** Freight from your works, already routed. */
   shipments?: Shipment[];
   /** Secret rebates to big shippers. */
@@ -362,7 +364,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
   };
   for (const flow of flows) {
     const f = flow.freight;
-    let volume = (flow.volume * 1000 * scale * SEASON[f][month - 1]! * economy * noise[f] * Math.sqrt(growth(flow.from) * growth(flow.to))) / 12;
+    let volume = (flow.volume * 1000 * scale * SEASON[f][month - 1]! * economy * noise[f] * Math.sqrt(growth(flow.from) * growth(flow.to)) * (input.mix?.[flow.from]?.[f] ?? 1)) / 12;
     if (flow.water && open) volume *= 1 - WATER_SHARE[f];
     if (volume <= 0) continue;
     let rest: Slice[] | undefined;

@@ -5,7 +5,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { bridgesFor, type Upgrade } from '../../sim/rail/building';
 import { delayAt, roadDelay, segmentDensity, segmentLoad, SINGLE_CAPACITY } from '../../sim/rail/operations';
 import { cur } from '../../sim/rail/money';
-import { growthMode, growthParts, populationNow } from '../../sim/rail/growth';
+import { growthMode, growthParts, populationNow, tradeMix, trafficGrowth, worksShare } from '../../sim/rail/growth';
+import { TownGround, TownLots, TownWorks } from './TownEconomy';
 
 /** A division's load as a short phrase, for the tables. */
 export function loadWord(load: number): string {
@@ -89,7 +90,7 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
         <Facts rows={[
           [`Population, ${network.scenario.census ?? (network.scenario.id === 'railway-mania-1844' ? 1841 : network.scenario.id === 'indiana-1840' ? 1840 : 1860)}`, city.population.toLocaleString('en-US')],
           ...(game.cityGrowth ? [['Population now, about', populationNow(game, city).toLocaleString('en-US')] as [string, string]] : []),
-          ['Kind of place', placeKindNow(game, city) === 'city' ? 'A city with industry, banks and the merchandise trade' : city.industry ? 'A town, with its own industry' : 'A town: some mills and shops, and the farm trade'],
+          ['Kind of place', placeKindNow(game, city) === 'city' ? 'A city with industry, banks and the merchandise trade' : worksShare(game, city) >= 0.15 ? 'A works town: its mills and pits keep it' : city.industry ? 'A town, with its own industry' : 'A town: some mills and shops, and the farm trade'],
           ['Port', city.port ? { sea: 'Seaport', lake: 'Lake port', river: 'River port' }[city.port] : 'None'],
           ['Railroads', lines.length ? String(lines.length) : 'No railroads serve this area'],
           ...(city.industry ? [['Industry', { oil: 'Oil wells', coal: 'Coal mines', iron: 'Iron works', lumber: 'Sawmills', salt: 'Salt works', stockyards: 'Stockyards and packing houses' }[city.industry]] as [string, string]] : []),
@@ -101,11 +102,15 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
             <h3>{lines.length ? 'Sends by Rail Each Year' : 'Would Send by Rail Each Year'}</h3>
             <ul className="plain">
               {(Object.entries(city.ships) as [Freight, number][]).map(([f, v]) => (
-                <li key={f}>{FREIGHT_LABEL[f]}<span className="quiet"> · about {Math.round(v * VOLUME_SCALE[f]).toLocaleString('en-US')} thousand {f === 'passengers' ? 'passengers' : 'tons'}</span></li>
+                <li key={f}>{FREIGHT_LABEL[f]}<span className="quiet"> · about {Math.round(v * VOLUME_SCALE[f] * shipsNow(game, city.id, f)).toLocaleString('en-US')} thousand {f === 'passengers' ? 'passengers' : 'tons'}</span></li>
               ))}
             </ul>
+            <p className="quiet small">Besides what its works ship. The figures grow with the town and its trade, and a town full of works sends more merchandise.</p>
           </>
         )}
+        <TownWorks network={network} game={game} city={city.id} act={act} />
+        <TownGround network={network} game={game} city={city.id} act={act} />
+        <TownLots network={network} game={game} city={city.id} act={act} />
         {lines.length === 0 ? (
           <p className="quiet small">No railroad reaches {city.name} yet. Charter a line to it from the build panel of a railroad you run, or from a company of your own.</p>
         ) : (
@@ -621,17 +626,25 @@ export function Swatch({ color }: { color: string }) {
   return <span className="swatch" style={{ background: color }} aria-hidden="true" />;
 }
 
+/** What a city sends of a freight now against its figures at the opening, by its own growth and trade. */
+function shipsNow(game: RailGameState, city: string, f: Freight): number {
+  return (trafficGrowth(game)?.[city] ?? 1) * (tradeMix(game)?.[city]?.[f] ?? 1);
+}
+
 /** Where a city's new people are coming from this year. */
 function CityGrowth({ game, city }: { game: RailGameState; city: string }) {
   if (!game.cityGrowth) return null;
   const p = growthParts(game, city);
+  const reach = p.access === undefined ? null : p.access >= 1 ? `Reach to markets ${Math.round((p.access - 1) * 100)}% better than when the railroad came` : `Reach to markets ${Math.round((1 - p.access) * 100)}% worse than when the railroad came`;
   const pct = (r: number) => `${r >= 0 ? '' : '\u2212'}${(Math.round(Math.abs(r) * 1000) / 10).toFixed(1)}%`;
   const gb = game.scenarioId === 'railway-mania-1844';
   const rows: [string, number][] = [
     ['Births over deaths', p.natural],
     [gb ? 'Irish and other newcomers' : 'Immigrants', p.immigrants],
     [p.settlers < 0 ? 'People moving away' : gb ? 'Country people coming to town' : 'Settlers from the East and the farms', p.settlers],
-    [p.railroads >= 0 ? 'Drawn by more railroads than at the start' : 'Lost for want of railroads', p.railroads],
+    [p.railroads >= 0 ? 'Drawn by its railroads and their reach to markets' : 'Lost for want of railroads, or by dear ones', p.railroads],
+    [p.works >= 0 ? 'Hands coming to its works, with their families' : 'Hands leaving works that have closed', p.works],
+    ['Fortune seekers after the strike', p.rush],
   ];
   return (
     <>
@@ -642,6 +655,7 @@ function CityGrowth({ game, city }: { game: RailGameState; city: string }) {
         ))}
         <li><strong>In all</strong><span className="quiet"> · {pct(p.total)} a year{growthMode(game) === 'random' ? ', by its own fortunes' : ''}</span></li>
       </ul>
+      {reach && <p className="quiet small">{reach}.</p>}
     </>
   );
 }

@@ -908,6 +908,8 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 /* The press. */
 .press .stories li { padding: 8px 0; border-top: 1px solid var(--rule); }
 .press .stories .secondary { width: auto; margin: 0; padding: 4px 12px; white-space: nowrap; }
+.lot-buy { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 8px; }
+.lot-buy .secondary { width: auto; min-height: 0; margin-top: 0; padding: 4px 14px; }
 .press .running { margin: 0 0 8px; padding: 6px 10px; background: var(--paper-deep); border: 1px solid var(--rule); }
 
 /* Bills you cannot meet. */
