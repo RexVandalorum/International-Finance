@@ -20,6 +20,7 @@ import { arrestChance, CONTEMPT_FINE, GUARDS_MONTHLY, judgmentDue, payProblem, q
 import { DebatesPanel, LobbyPanel, NO_FORM, type ProjectForm } from './LobbyPanel';
 import { RailDetail, RoadTools, Swatch } from './RailDetail';
 import { RailMap, type MapMode, type MapRoads } from './RailMap';
+import { IndustryDrawer, NO_INDUSTRY, picksSite, type IndustryPick } from './IndustryDrawer';
 import { buildRoad, ConstructionDrawer, NO_PICK, pickCity, picksCities, type BuildPick, type BuildTab } from './ConstructionMenu';
 import { LegislaturesPanel } from './LegislaturesPanel';
 import { StateDetail } from './StateDetail';
@@ -86,6 +87,7 @@ const DRAWERS: { id: Drawer; label: string; key: string; icon: IconName }[] = [
   { id: 'gazette', label: 'Gazette', key: 'g', icon: 'newspaper' },
   { id: 'markets', label: 'Markets', key: 'm', icon: 'chart' },
   { id: 'railroads', label: 'Railroads', key: 'r', icon: 'engine' },
+  { id: 'industry', label: 'Industry', key: 'i', icon: 'industry' },
   { id: 'construction', label: 'Construction', key: 'c', icon: 'shovel' },
   { id: 'politics', label: 'Politics', key: 'p', icon: 'lobby' },
   { id: 'agents', label: 'Agents', key: 'a', icon: 'agents' },
@@ -119,6 +121,7 @@ const SHORTCUTS: [string, string][] = [
   ['E', 'End the month'],
   ['G', 'Gazette'],
   ['R', 'Railroads'],
+  ['I', 'Industry'],
   ['C', 'Construction'],
   ['P', 'Politics'],
   ['M', 'Markets'],
@@ -217,6 +220,7 @@ export function RailApp() {
   const [alertPrefs, setAlertPrefs] = useState<AlertPrefs>(loadAlertPrefs);
   const setAlert = (id: string, on: boolean) => setAlertPrefs((p) => { const next = { ...p, [id]: on }; saveAlertPrefs(next); return next; });
   const [pick, setPick] = useState<BuildPick>(NO_PICK);
+  const [industryPick, setIndustryPick] = useState<IndustryPick>(NO_INDUSTRY);
   /** The lobbyist's special-projects form, and whether a map click picks its state. */
   const [lobbyForm, setLobbyForm] = useState<ProjectForm>(NO_FORM);
   const [lobbyPicking, setLobbyPicking] = useState(false);
@@ -465,6 +469,7 @@ export function RailApp() {
   }, [network, selection, roads]);
   const road = buildRoad(game, pick);
   const picking = drawer === 'construction' && picksCities(pick, road);
+  const pickingSite = drawer === 'industry' && picksSite(game, industryPick);
   const onMapSelect = (s: Selection) => {
     if (lobbyPicking && s?.kind === 'city') {
       const st = network.cities.get(s.id)?.state;
@@ -472,6 +477,7 @@ export function RailApp() {
       setLobbyPicking(false);
       setDrawer('politics');
     } else if (picking && s?.kind === 'city') setPick(pickCity({ ...pick, road }, s.id));
+    else if (pickingSite && s?.kind === 'city') setIndustryPick({ ...industryPick, company: 'new', city: s.id });
     else select(s);
   };
 
@@ -544,6 +550,7 @@ export function RailApp() {
 
   const content: Record<Drawer, () => ReactNode> = {
     railroads: () => <ShareList network={network} game={game} act={act} selection={selection} onSelect={select} onCover={onCover} expand={shareOpen} />,
+    industry: () => <IndustryDrawer network={network} game={game} act={act} pick={industryPick} setPick={setIndustryPick} />,
     construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} pick={pick} setPick={setPick} />,
     politics: () => <PoliticsDrawer network={network} game={game} act={act} onSelect={select} form={lobbyForm} setForm={setLobbyForm} picking={lobbyPicking} onPickMap={() => setLobbyPicking(!lobbyPicking)} />,
     markets: () => (
@@ -713,7 +720,7 @@ export function RailApp() {
           : <ResizeHandle side="left" width={drawerW} setWidth={fitDrawer} label="Drag to widen or narrow the drawer" reset={420} />)}
 
         <main className="map-stage">
-          <RailMap fill network={network} selection={selection} route={null} onSelect={onMapSelect} pick={picking ? (pick.company === 'new' ? { road, from: pick.city, to: '', via: [], spur: false } : { road, from: pick.tab === 'track' ? pick.from : pick.city, to: pick.tab === 'track' ? pick.to : '', via: pick.tab === 'track' ? pick.via ?? [] : [], spur: pick.tab === 'track' && !!pick.spur }) : undefined} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} midMonth={clock.day > 15} roads={mapRoads} terrainColor={terrainColor} resources={resources} grown={game.cityGrowth?.index} />
+          <RailMap fill network={network} selection={selection} route={null} onSelect={onMapSelect} pick={pickingSite ? { road: '', from: industryPick.city, to: '', via: [], spur: false } : picking ? ({ road, from: pick.tab === 'track' ? pick.from : pick.city, to: pick.tab === 'track' ? pick.to : '', via: pick.tab === 'track' ? pick.via ?? [] : [], spur: pick.tab === 'track' && !!pick.spur }) : undefined} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} midMonth={clock.day > 15} roads={mapRoads} terrainColor={terrainColor} resources={resources} grown={game.cityGrowth?.index} />
           <div className="map-tools" role="toolbar" aria-label="Map controls" aria-orientation="vertical">
             <div className="tool-group" role="group" aria-label="Map view">
               <MapTool icon="control" on={mapMode === 'control'} label="Who controls" tip="Color each road by who controls it" onClick={() => setMapMode('control')} />

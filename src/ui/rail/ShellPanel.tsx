@@ -41,7 +41,7 @@ export function ShellDesk({ game, act }: { game: RailGameState; act: (a: RailAct
   );
 }
 
-/** The kinds of company you can found from the construction drawer. Only the construction company for now. */
+/** Founding a construction company, from the Industry drawer. */
 export function FoundCompany({ game, act, onFounded }: { game: RailGameState; act: (a: RailAction) => void; onFounded: () => void }) {
   const [name, setName] = useState('');
   const s = game.shell;

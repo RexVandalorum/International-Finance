@@ -11,14 +11,11 @@ import { payMix, SHELL_MARKUPS, type ContractTerms } from '../../sim/rail/buildi
 import { shellActive } from '../../sim/rail/shell';
 import { ContractorPicker, PayMixPicker } from './ContractTerms';
 import { BuildDesk } from './FinanceDesk';
-import { FoundCompany, ShellDesk } from './ShellPanel';
 import { Swatch } from './RailDetail';
 import { GaugeOrder, GaugeTiles, RoadUnderWay, UpgradesDesk, WorksReport } from './ConstructionDesks';
 import type { Gauge } from '../../sim/rail/types';
 import { baronColor, type Selection } from './selection';
 import { CrossingsDesk } from './Crossings';
-import { FoundWorks, IndustryWorksDesk, WorksGlyph } from './IndustryDesk';
-import { worksLabel, worksOf, type WorksKind } from '../../sim/rail/industry';
 
 export type BuildTab = 'track' | 'upgrades' | 'works' | 'gauge';
 
@@ -31,12 +28,6 @@ export interface BuildPick {
   /** Cities the line passes through between the two ends, in order. */
   via?: string[];
   city: string;
-  /** A company other than a railroad open in the drawer (the construction company, or a works by its number), or the form to found one. */
-  company?: 'shell' | 'new' | `works:${number}`;
-  /** Which company the founding form is for. */
-  found?: 'works' | 'shell';
-  /** The kind of works being founded. */
-  kind?: WorksKind;
   /** Building a spur from the road's own track: only the town at its end is picked. */
   spur?: boolean;
 }
@@ -58,8 +49,7 @@ export function buildRoad(game: RailGameState, pick: BuildPick): string {
 
 /** Whether a click on a city should pick it for the drawer instead of opening it. */
 export function picksCities(pick: BuildPick, road: string): boolean {
-  if (pick.company === 'new') return (pick.found ?? 'works') === 'works' && !!pick.kind;
-  return !!road && !pick.company && (pick.tab === 'track' || pick.tab === 'works');
+  return !!road && (pick.tab === 'track' || pick.tab === 'works');
 }
 
 /**
@@ -67,7 +57,7 @@ export function picksCities(pick: BuildPick, road: string): boolean {
  * carries the line on to it, through the city that was the end. Clicking the end again takes it off.
  */
 export function pickCity(pick: BuildPick, city: string): BuildPick {
-  if (pick.tab === 'works' || pick.company === 'new') return { ...pick, city };
+  if (pick.tab === 'works') return { ...pick, city };
   if (pick.spur) return { ...pick, from: '', via: [], to: city === pick.to ? '' : city };
   const via = pick.via ?? [];
   if (!pick.from) return { ...pick, from: city, to: '', via: [] };
@@ -108,27 +98,19 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
   const [rivalsShut, setRivalsShut] = useFold('construction-rivals', true);
   const [gauge, setGauge] = useState<Gauge | ''>('');
   const jobsOf = (id: string) => ownLines.filter((p) => p.railroad === id).length + ownWorks.filter((w) => w.railroad === id).length + ownGauges.filter((r) => r.railroad === id).length + ownBridges.filter((b) => b.railroad === id).length;
-  const shell = game.shell;
-  // The construction company can only be open while there is one; a railroad, while you run one.
-  const works = worksOf(game);
-  const openWorks = pick.company?.startsWith('works:') ? works.find((w) => `works:${w.id}` === pick.company) : undefined;
-  const company = (pick.company === 'shell' && !shell) || (pick.company?.startsWith('works:') && !openWorks) ? 'new' : pick.company;
-  const found = pick.found ?? 'works';
-  const showRoad = !company && !!road;
-  const openRoad = (id: string) => setPick({ ...pick, company: undefined, road: id, ...(id === road ? {} : { from: '', to: '', via: [], city: '' }) });
-  const openCompany = (c: NonNullable<BuildPick['company']>) => setPick({ ...pick, company: c, ...(c === 'new' ? { city: '' } : {}) });
+  const openRoad = (id: string) => setPick({ ...pick, road: id, ...(id === road ? {} : { from: '', to: '', via: [], city: '' }) });
   return (
     <>
       <section className="panel construction">
         <div className="panel-head">
           <h2>Construction<Help topic="construction" /></h2>
         </div>
-        <ul className="plain company-cards" role="radiogroup" aria-label="Your companies">
+        {mine.length > 0 && <ul className="plain company-cards" role="radiogroup" aria-label="Your railroads">
           {mine.map((id) => {
             const rr = network.railroads.get(id)!;
             const c = game.companies[id]!;
             const n = jobsOf(id);
-            const on = showRoad && id === road;
+            const on = id === road;
             return (
               <li key={id}>
                 <div role="radio" tabIndex={0} aria-checked={on} className={`company-card${on ? ' active' : ''}`} onClick={() => openRoad(id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openRoad(id); } }}
@@ -139,51 +121,9 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
               </li>
             );
           })}
-          {shell && (
-            <li>
-              <button type="button" role="radio" aria-checked={company === 'shell'} className={`company-card${company === 'shell' ? ' active' : ''}${shell.exposed ? ' down' : ''}`} onClick={() => openCompany('shell')}>
-                <span className="company-name"><Icon name="shovel" size={13} />{shell.name}</span>
-                <span className={`company-meta${!shell.exposed && shell.exposure >= 4 ? ' down' : ''}`}>{shell.exposed ? 'Exposed' : `Construction · paid you ${formatDollarsCompact(shell.paid ?? shell.profits)}`}</span>
-              </button>
-            </li>
-          )}
-          {works.map((w) => {
-            const on = company === `works:${w.id}`;
-            const last = w.books.at(-1);
-            return (
-              <li key={`works-${w.id}`}>
-                <button type="button" role="radio" aria-checked={on} className={`company-card works-card${on ? ' active' : ''}${w.strike ? ' down' : ''}`} onClick={() => openCompany(`works:${w.id}`)}
-                  data-tip={`${w.name}: ${worksLabel(w.kind, game.year, game.scenarioId).toLowerCase()} at ${network.cities.get(w.city)?.name ?? w.city}`}>
-                  <span className="company-name"><WorksGlyph kind={w.kind} size={13} />{w.name}</span>
-                  <span className={`company-meta${last && last.net < 0 ? ' down' : ''}`}>{w.building > 0 ? `Opens in ${w.building} mo` : w.strike ? 'On strike' : last ? `${last.net < 0 ? '' : '+'}${formatDollarsCompact(last.net)} last month` : 'Open'}</span>
-                </button>
-              </li>
-            );
-          })}
-          {!game.finished && (
-            <li>
-              <button type="button" role="radio" aria-checked={company === 'new'} className={`company-card found-card${company === 'new' ? ' active' : ''}`} onClick={() => openCompany('new')}>
-                <span className="company-name">+ Found a company</span>
-                <span className="company-meta">Construction and industry</span>
-              </button>
-            </li>
-          )}
-        </ul>
-        {company === 'shell' ? <ShellDesk game={game} act={act} />
-          : openWorks ? <IndustryWorksDesk network={network} game={game} act={act} works={openWorks} />
-          : company === 'new' ? (
-            <>
-              <div className="segmented found-which" role="tablist" aria-label="Kind of company">
-                <button type="button" role="tab" aria-selected={found === 'works'} className={found === 'works' ? 'active' : ''} onClick={() => setPick({ ...pick, found: 'works' })}>Industrial works</button>
-                <button type="button" role="tab" aria-selected={found === 'shell'} className={found === 'shell' ? 'active' : ''} onClick={() => setPick({ ...pick, found: 'shell' })}>Construction company</button>
-              </div>
-              {found === 'shell' ? <FoundCompany game={game} act={act} onFounded={() => openCompany('shell')} />
-                : <FoundWorks network={network} game={game} act={act} kind={pick.kind} setKind={(kind) => setPick({ ...pick, kind })} city={pick.city} setCity={(city) => setPick({ ...pick, city })}
-                  onFounded={() => setPick({ ...pick, company: `works:${game.nextWorks ?? 1}`, city: '' })} />}
-            </>
-          )
-          : mine.length === 0 ? (
-            <p className="quiet small">You run no railroad yet. Buy control of one from the Railroads drawer, or charter your own there.</p>
+        </ul>}
+        {mine.length === 0 ? (
+            <p className="quiet small">You run no railroad yet. Buy control of one from the Railroads drawer, or charter your own there. Your works and construction company are in the Industry drawer.</p>
           ) : (
             <>
               <RoadUnderWay network={network} game={game} railroad={road} act={act} />

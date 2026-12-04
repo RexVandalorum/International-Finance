@@ -616,7 +616,7 @@ export interface RailNews {
   kind: 'season' | 'dividend' | 'market' | 'report' | 'control' | 'building' | 'finance' | 'rivals' | 'pool' | 'event' | 'scandal' | 'politics' | 'advice' | 'personal';
   text: string;
   /** Advice: the drawer where you would act on it. */
-  tab?: 'railroads' | 'construction' | 'politics' | 'markets';
+  tab?: 'railroads' | 'construction' | 'industry' | 'politics' | 'markets';
   /** The road the item is about. */
   railroad?: string;
   /** Day of the month it comes over the wire. */
