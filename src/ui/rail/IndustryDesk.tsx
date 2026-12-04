@@ -134,8 +134,9 @@ function Segmented<T extends string>({ label, value, options, set, tip }: { labe
 }
 
 const SUPPLY_RULES: Record<SupplyRule, { label: string; tip: string }> = {
-  market: { label: 'In the market', tip: 'Buy its stuff from the nearest town that sells it.' },
-  own: { label: 'From our works first', tip: 'Take what it needs from your own works that make it, the nearest first, before buying in the market. Each works keeps its own books at the going price, but the money stays yours and the supply is sure.' },
+  cheapest: { label: 'Cheapest', tip: 'Buy wherever its stuff lands cheapest, price and freight together: from your own works when they are as cheap as the market, else in the market.' },
+  prefer: { label: 'Ours within 10%', tip: 'Take its stuff from your own works unless it lands more than a tenth dearer than the cheapest market. Each works keeps its own books at the going price, but the money stays yours and the supply is sure.' },
+  own: { label: 'Always ours', tip: 'Take all it needs from your own works that make it, whatever the freight, and buy in the market only what they cannot spare.' },
 };
 const STORE_KEYS = { no: STORE_RULES.no, yes: STORE_RULES.yes };
 
@@ -180,7 +181,7 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
 
       <Segmented label="Work" value={w.output} options={OUTPUT_LEVELS} set={(output) => lever({ output })} tip="How hard to run it" />
       {!spec.trade && <Segmented label="Shipping" value={w.shipping} options={SHIPPING_RULES} set={(shipping) => lever({ shipping })} tip="Which railroads carry its goods" />}
-      {integrable && <Segmented label="Buys" value={w.supply ?? 'market'} options={SUPPLY_RULES} set={(supply) => lever({ supply })} tip="Where it gets its stuff" />}
+      {integrable && <Segmented label="Buys" value={w.supply ?? 'cheapest'} options={SUPPLY_RULES} set={(supply) => lever({ supply })} tip="Where it gets its stuff" />}
 
       <h4 className="label">The hands<Help topic="industry" /></h4>
       <p className="small">

@@ -141,9 +141,21 @@ describe('an integrated system', () => {
     expect(colliery.captive[0]!.tons).toBeCloseTo(own!.tons!, 5);
     // The coal goes by rail from Pittsburgh to Harrisburg.
     expect(furnace.shipments.some((s) => s.from === 'pittsburgh' && s.to === 'harrisburg' && s.freight === 'coal')).toBe(true);
-    // Bought from the market, the colliery sells all it makes there instead.
-    const market = planContext({ ...g, industries: g.industries!.map((w) => ({ ...w, supply: 'market' as const })) }, worldOf(g));
-    expect(planWorks(market, g.industries![0]!).captive).toHaveLength(0);
+    // Harrisburg digs its own coal, so Pittsburgh coal, freight and all, is dearer: buying cheapest, or ours within a tenth, the furnace buys at home.
+    for (const supply of ['cheapest', 'prefer'] as const) {
+      const ctx2 = planContext({ ...g, industries: g.industries!.map((w) => ({ ...w, supply })) }, worldOf(g));
+      expect(planWorks(ctx2, g.industries![0]!).captive).toHaveLength(0);
+    }
+  });
+
+  it('buys from your own works when they land cheapest, or within a tenth when preferred', () => {
+    // A colliery in the same town lands its coal with no freight, as cheap as the market there.
+    let g = withWorks('colliery', 'harrisburg');
+    g = withWorks('furnace', 'harrisburg', 5, g);
+    const [coal, iron] = g.industries!;
+    const ctx = planContext(g, worldOf(g));
+    expect(planWorks(ctx, g.industries![1]!).suppliers.some((s) => s.works === coal!.id)).toBe(true);
+    expect(iron!.supply ?? 'cheapest').toBe('cheapest');
   });
 });
 

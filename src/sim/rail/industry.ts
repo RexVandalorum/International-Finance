@@ -43,8 +43,11 @@ export type ShippingRule = 'cheapest' | 'own';
 export type HoursRule = 'long' | 'usual' | 'short';
 export type SafetyRule = 'skimp' | 'ordinary' | 'careful';
 export type UnionStance = 'fight' | 'tolerate' | 'recognize';
-/** Where a works buys its stuff: in the market, or from your own works first. */
-export type SupplyRule = 'market' | 'own';
+/** Where a works buys its stuff: wherever it lands cheapest, from your own works unless they cost a tenth more, or always from your own works. */
+export type SupplyRule = 'cheapest' | 'prefer' | 'own';
+
+/** How much dearer, landed, your own works' stuff may be than the cheapest market before a works buys in the market instead. */
+export const SUPPLY_MARGIN: Record<SupplyRule, number> = { cheapest: 1, prefer: 1.1, own: Infinity };
 /** What a railroad buys that a works can sell it under contract. */
 export type ContractGood = 'fuel' | 'rails' | 'ties' | 'ballast';
 
@@ -924,12 +927,14 @@ export function roadLink(network: Network, cityId: string, railroad: string): { 
 }
 
 /**
- * The integrated system: each works of yours set to buy from your own works
- * takes what it needs from the nearest that makes it and has tons to spare
- * after its railroad contracts, before it goes to the market for the rest.
+ * The integrated system: a works that needs what another of yours makes takes
+ * it from yours, the cheapest landed first, as long as it lands no dearer than
+ * its supply rule allows against the cheapest market: no dearer at all, a
+ * tenth dearer, or at any price. What your works cannot spare after their
+ * railroad contracts it buys in the market.
  */
 function integrate(ctx: PlanContext, list: Works[]): void {
-  const consumers = list.filter((w) => w.supply === 'own' && (WORKS_SPECS[w.kind].inputs ?? []).some((i) => i.own?.length));
+  const consumers = list.filter((w) => (WORKS_SPECS[w.kind].inputs ?? []).some((i) => i.own?.length));
   if (!consumers.length) return;
   const now = monthIndex(ctx.year, ctx.month);
   const spare = new Map<number, number>();
@@ -946,11 +951,18 @@ function integrate(ctx: PlanContext, list: Works[]): void {
       if (!input.own?.length) continue;
       let need = made * input.per;
       const price = inputPrice(ctx, input);
+      const landed = (routes: Route[]) => price + (routes.length ? routeShares(ctx.network, routes, input.freight, ctx.rates, w.shipping, ctx.mine).reduce((t, o) => t + o.share * chargePerTon(ctx.network, o.route, input.freight, ctx.rates), 0) : 0);
+      const seller = supplierFor(ctx.network, w.city, input);
+      const marketFreight = seller ? landed(seller.routes) - price : Infinity;
+      const market = seller && marketFreight <= input.price * ctx.costLevel * INPUT_CEILING ? price + marketFreight : Infinity;
+      const limit = market * SUPPLY_MARGIN[w.supply ?? 'cheapest'];
       const sources = list
         .filter((x) => x.id !== w.id && input.own!.includes(x.kind) && (spare.get(x.id) ?? 0) > 0)
         .map((x) => ({ x, link: linkBetween(ctx.network, x.city, w.city) }))
         .filter((c): c is { x: Works; link: { miles: number; routes: Route[] } } => !!c.link)
-        .sort((a, b) => a.link.miles - b.link.miles);
+        .map((c) => ({ ...c, cost: landed(c.link.routes) }))
+        .filter((c) => c.cost <= limit + 1e-9)
+        .sort((a, b) => a.cost - b.cost);
       for (const { x, link } of sources) {
         if (need <= 0) break;
         const tons = Math.min(need, spare.get(x.id)!);
