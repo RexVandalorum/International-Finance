@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newRailGame, railNetWorth, railStep, worldOf, type RailGameState } from './railGame';
-import { estimateYear, foundingCost, kindOpen, planContext, planWorks, siteProblemFor, SIZES, EXPAND_MONTHS, WORKS_SPECS, worksValue, SALE_DISCOUNT } from './industry';
+import { estimateYear, foundingCostAt, kindOpen, planContext, planWorks, siteProblemFor, SIZES, EXPAND_MONTHS, WORKS_SPECS, worksValue, SALE_DISCOUNT } from './industry';
 import { operateMonth } from './operations';
 import { FREIGHTS } from './traffic';
 
@@ -36,7 +36,7 @@ describe('industrial works', () => {
     g = railStep(g, { type: 'foundWorks', kind: 'colliery', city: 'harrisburg' });
     expect(g.industries).toHaveLength(1);
     const w = g.industries![0]!;
-    expect(g.cash).toBe(cash - foundingCost(g, 'colliery'));
+    expect(g.cash).toBe(cash - foundingCostAt(g, worldOf(g).network, 'colliery', 'harrisburg'));
     expect(w.building).toBe(WORKS_SPECS.colliery.months);
     // Founding the same kind in the same town again is refused.
     expect(railStep(g, { type: 'foundWorks', kind: 'colliery', city: 'harrisburg' })).toBe(g);

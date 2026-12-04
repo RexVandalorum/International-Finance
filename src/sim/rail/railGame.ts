@@ -2621,7 +2621,7 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
     }
     case 'expandWorks': {
       const next = structuredClone(state);
-      return expandWorks(next, action.id) ? next : state;
+      return expandWorks(next, action.id, worldOf(next).network) ? next : state;
     }
     case 'worksBonds': {
       const next = structuredClone(state);

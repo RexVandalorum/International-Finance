@@ -4,7 +4,7 @@ import { pointMiles } from './towns';
 import { cur } from './money';
 import type { Shipment } from './operations';
 import {
-  foundingCost, handsOf, kindOpen, PEOPLE_PER_HAND, planContext, planWorks, siteProblemFor, SIZES, worksLabel, worksOf, WORKS_SPECS,
+  foundingCostAt, handsOf, siteCostOf, kindOpen, PEOPLE_PER_HAND, planContext, planWorks, siteProblemFor, SIZES, worksLabel, worksOf, WORKS_SPECS,
   type PlanContext, type Works, type WorksKind,
 } from './industry';
 import { worldOf, type RailGameState, type RailNews, type World } from './railGame';
@@ -177,7 +177,7 @@ export function capitalistsMonth(state: RailGameState, rng: Rng, news: RailNews[
     const yearly = (12 * r.earn) / Math.max(1, r.invested);
     const age = (state.year - r.founded[0]) * 12 + state.month - r.founded[1];
     if (r.size < LARGEST && yearly > ENLARGE_AT && rng.chance(ENLARGE_ODDS)) {
-      const cost = Math.round(foundingCost(state, r.kind) * (SIZES[r.size + 1]!.scale - SIZES[r.size]!.scale) * 0.9);
+      const cost = siteCostOf(state, network, r.kind, r.city, (SIZES[r.size + 1]!.scale - SIZES[r.size]!.scale) * 0.9).total;
       r.size += 1;
       r.invested += cost;
       news.push({ kind: 'report', text: `The ${r.owner} enlarge ${r.name}: it is now a ${SIZES[r.size]!.label.toLowerCase()} works.` });
@@ -215,7 +215,7 @@ export function capitalistsMonth(state: RailGameState, rng: Rng, news: RailNews[
       if ((kind === 'rollingmill' && here.industry !== 'iron') || (kind === 'refinery' && here.industry !== 'oil') || (kind === 'packing' && here.industry !== 'stockyards')) continue;
       if (siteProblemFor(state, network, kind, city, false)) continue;
       if (worksOf(state).some((w) => w.kind === kind && w.city === city) || rivalWorksOf(state).some((w) => w.kind === kind && w.city === city)) continue;
-      const cost = foundingCost(state, kind);
+      const cost = foundingCostAt(state, network, kind, city);
       const roi = theirYear(look, kind, city, cost) / cost;
       if (roi >= HURDLE && (!best || roi > best.roi)) best = { kind, city, roi, cost };
     }

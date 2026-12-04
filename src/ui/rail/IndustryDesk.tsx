@@ -4,7 +4,7 @@ import { railroadsAt } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { worldOf } from '../../sim/rail/railGame';
 import {
-  estimateYear, expandCost, FORFEIT, SURPLUS_RESALE, expandProblem, EXPAND_MONTHS, foundingCost, foundProblem, HOURS_RULES, kindsOnMap, monthIndex, moraleOf, moraleWord, OUTPUT_LEVELS, planContext, planWorks, SAFETY_RULES, SALE_DISCOUNT, salePrice, sellProblem,
+  estimateYear, expandCost, FORFEIT, SURPLUS_RESALE, type WorksEstimate, expandProblem, EXPAND_MONTHS, foundingCost, foundProblem, HOURS_RULES, kindsOnMap, monthIndex, moraleOf, moraleWord, OUTPUT_LEVELS, planContext, planWorks, SAFETY_RULES, SALE_DISCOUNT, salePrice, sellProblem,
   SHIPPING_RULES, siteProblemFor, SIZES, STORE_RULES, UNION_STANCES, WAGE_LEVELS, WORKS_SPECS, worksDebt, worksLabel, worksValue,
   type HoursRule, type OutputLevel, type SafetyRule, type ShippingRule, type SupplyRule, type UnionStance, type WageLevel, type Works, type WorksKind,
 } from '../../sim/rail/industry';
@@ -43,9 +43,10 @@ export function FoundWorks({ network, game, act, kind, setKind, city, setCity, o
   const kinds = kindsOnMap(game, world.network);
   const sites = useMemo(() => {
     if (!kind) return [];
+    const ctx = planContext(game, world);
     return world.scenario.cities
       .filter((c) => !siteProblemFor(game, world.network, kind, c.id))
-      .map((c) => ({ id: c.id, ...estimateYear(game, world, kind, c.id) }))
+      .map((c) => ({ id: c.id, ...estimateYear(game, world, kind, c.id, ctx) }))
       .sort((a, b) => b.net - a.net);
   }, [kind, game, world]);
   const spec = kind ? WORKS_SPECS[kind] : null;
@@ -65,7 +66,7 @@ export function FoundWorks({ network, game, act, kind, setKind, city, setCity, o
             onClick={() => setKind(k)}>
             <WorksGlyph kind={k} size={20} />
             <span className="option-name">{worksLabel(k, game.year, game.scenarioId)}</span>
-            <span className="option-cost">{formatDollarsCompact(foundingCost(game, k))}</span>
+            <span className="option-cost" data-tip="At a well-placed town. The ground, the freight on the plant and the hands to build it move the price up or down from town to town.">{formatDollarsCompact(foundingCost(game, k))}</span>
           </button>
         ))}
       </div>
@@ -83,12 +84,13 @@ export function FoundWorks({ network, game, act, kind, setKind, city, setCity, o
           <h4 className="label">The best places, as things stand</h4>
           {sites.length === 0 ? <p className="quiet small">There is nowhere on the map for one now.</p> : (
             <table className="accounts report-table works-sites">
-              <thead><tr><th>Town</th><th className="num" data-tip="Railroads with track into the town">Roads</th><th className="num" data-tip="What a small works would clear in a year, at full time and the going wage">A year</th><th className="num" data-tip="A year's earnings against what it costs to found">Return</th></tr></thead>
+              <thead><tr><th>Town</th><th className="num" data-tip="Railroads with track into the town">Roads</th><th className="num" data-tip="What it costs to found there: the ground, the plant brought in, and the hands">Cost</th><th className="num" data-tip="What a small works would clear in a year, at full time and the going wage">A year</th><th className="num" data-tip="A year's earnings against what it costs to found">Return</th></tr></thead>
               <tbody>
                 {shown.map((s) => (
                   <tr key={s.id} className={s.id === city ? 'picked' : undefined} onClick={() => setCity(s.id)}>
                     <td><button type="button" className="link" onClick={() => setCity(s.id)}>{cityName(s.id)}</button></td>
                     <td className="num">{roads(s.id) || <span className="quiet" data-tip="No railroad reaches it yet">none</span>}</td>
+                    <td className={`num${s.site.factor > 1.15 ? ' down' : s.site.factor < 0.95 ? ' up' : ''}`}>{formatDollarsCompact(s.cost)}</td>
                     <td className={`num${s.net < 0 ? ' down' : ''}`}>{formatDollarsCompact(s.net)}</td>
                     <td className={`num${s.net / s.cost >= 0.2 ? ' up' : s.net < 0 ? ' down' : ''}`}>{pct(s.net / s.cost)}</td>
                   </tr>
@@ -102,11 +104,12 @@ export function FoundWorks({ network, game, act, kind, setKind, city, setCity, o
               <h4 className="label">At {cityName(city)}</h4>
               {pickedProblem && !picked ? <p className="small down">{pickedProblem}</p> : (
                 <>
-                  {picked && <p className="small">A small one would clear about <strong className={picked.net < 0 ? 'down' : ''}>{formatDollars(Math.round(picked.net / 1000) * 1000)}</strong> a year, {pct(picked.railShare)} of it shipped by rail.</p>}
+                  {picked && <p className="small">A small one would cost <strong>{formatDollars(picked.cost)}</strong> here{Math.abs(picked.site.factor - 1) >= 0.03 ? ` (${picked.site.factor > 1 ? `${pct(picked.site.factor - 1)} more` : `${pct(1 - picked.site.factor)} less`} than at a well-placed town)` : ''} and clear about <strong className={picked.net < 0 ? 'down' : ''}>{formatDollars(Math.round(picked.net / 1000) * 1000)}</strong> a year, {pct(picked.railShare)} of it shipped by rail.</p>}
+                  {picked && <SiteReckoning e={picked} network={network} />}
                   <div className="found-row">
                     <input aria-label="Name of the works" value={name} maxLength={48} placeholder={`${cityName(city)} ${worksLabel(kind, game.year, game.scenarioId)}`} onChange={(e) => setName(e.target.value)} />
                     <button className="secondary" disabled={!!pickedProblem} data-tip={pickedProblem ?? undefined} onClick={() => { act({ type: 'foundWorks', kind, city, ...(name.trim() ? { name } : {}) }); setName(''); onFounded(); }}>
-                      Found it, {formatDollars(foundingCost(game, kind))}
+                      Found it, {formatDollars(picked?.cost ?? foundingCost(game, kind))}
                     </button>
                   </div>
                   {pickedProblem && <p className="small down">{pickedProblem}</p>}
@@ -117,6 +120,47 @@ export function FoundWorks({ network, game, act, kind, setKind, city, setCity, o
         </>
       )}
     </div>
+  );
+}
+
+/** The working behind a site's estimate: what the works costs to raise here and why, and what a year would bring. */
+function SiteReckoning({ e, network }: { e: WorksEstimate; network: Network }) {
+  const town = (id: string) => network.cities.get(id)?.name ?? id;
+  const ret = e.cost > 0 ? e.net / e.cost : 0;
+  return (
+    <details className="report-doings site-reckoning">
+      <summary>How this is reckoned</summary>
+      <h4 className="label">What it costs to found</h4>
+      <table className="report-table site-cost">
+        <thead><tr><th /><th className="num" data-tip="At a well-placed town">Usually</th><th className="num">Here</th><th className="num">Total</th></tr></thead>
+        <tbody>
+          {e.site.lines.map((l) => (
+            <tr key={l.key}>
+              <th scope="row">{l.label}<ul className="quiet small site-why">{l.why.map((w, i) => <li key={i}>{w}</li>)}</ul></th>
+              <td className="num">{formatDollarsCompact(l.usual)}</td>
+              <td className={`num${l.factor > 1.05 ? ' down' : l.factor < 0.95 ? ' up' : ''}`}>×{l.factor.toFixed(2)}</td>
+              <td className="num">{formatDollarsCompact(l.amount)}</td>
+            </tr>
+          ))}
+          <tr className="total"><th scope="row">To found it here</th><td className="num">{formatDollarsCompact(e.site.usual)}</td><td className="num">×{e.site.factor.toFixed(2)}</td><td className="num">{formatDollars(e.cost)}</td></tr>
+        </tbody>
+      </table>
+      <h4 className="label">A year's work, at full time and the going wage</h4>
+      <table className="report-table site-year">
+        <tbody>
+          <tr><th scope="row">Sales<div className="quiet small">{e.tons.toLocaleString('en-US')} tons at about {perTon(e.price)} a ton in the markets{e.local > 0 ? `, ${pct(e.tons ? e.local / e.tons : 0)} of it sold in the town and by wagon for less` : ''}</div></th><td className="num">{formatDollars(e.revenue)}</td></tr>
+          <tr><th scope="row">Freight<div className="quiet small">{e.byRail > 0 ? `${pct(e.railShare)} goes by rail` : 'Nothing goes by rail'}{e.byWater > 0 ? `, ${pct(e.tons ? e.byWater / e.tons : 0)} by boat` : ''}{e.drive ? `; the herds are driven ${e.drive.miles} miles to ${town(e.drive.to)}` : ''}{e.suppliers.length ? `; its stuff comes in from ${e.suppliers.map((x) => `${town(x.city)} (${perTon(x.charge)} a ton)`).join(', ')}` : ''}</div></th><td className="num down">−{formatDollars(e.freight)}</td></tr>
+          <tr><th scope="row">Stuff and supplies<div className="quiet small">{e.suppliers.length ? `${e.suppliers.map((x) => x.label).join(', ')} at the market price, and feed` : 'Feed'}, powder, barrels and the like bought locally</div></th><td className="num down">−{formatDollars(e.inputs)}</td></tr>
+          <tr><th scope="row">Wages</th><td className="num down">−{formatDollars(e.wages)}</td></tr>
+          <tr><th scope="row">Upkeep<div className="quiet small">Repairs and wear on the plant, a share of what it cost to raise here</div></th><td className="num down">−{formatDollars(e.upkeep)}</td></tr>
+          <tr className="total"><th scope="row">Clears in a year<div className="quiet small">{pct(ret)} on its cost{e.net > 0 ? `; it pays for itself in about ${Math.max(1, Math.round(e.cost / e.net))} year${Math.round(e.cost / e.net) === 1 ? '' : 's'}` : ''}</div></th><td className={`num${e.net < 0 ? ' down' : ''}`}>{formatDollars(e.net)}</td></tr>
+        </tbody>
+      </table>
+      {e.markets.length > 0 && (
+        <p className="quiet small">Sold by rail chiefly at {e.markets.slice(0, 4).map((m) => `${town(m.to)} (${pct(m.share)}, ${perTon(m.charge)} a ton freight)`).join(', ')}.</p>
+      )}
+      {e.idle && <p className="small down">{e.idle}</p>}
+    </details>
   );
 }
 
@@ -154,8 +198,8 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
   const lever = (l: { output?: OutputLevel; wages?: WageLevel; shipping?: ShippingRule; hours?: HoursRule; store?: boolean; safety?: SafetyRule; union?: UnionStance; supply?: SupplyRule }) => act({ type: 'worksLevers', id: w.id, ...l });
   const year = w.books.slice(-12);
   const sum = (k: 'tons' | 'revenue' | 'freight' | 'inputs' | 'wages' | 'upkeep' | 'net' | 'interest' | 'contracted' | 'captive' | 'forfeits') => year.reduce((s, b) => s + (b[k] ?? 0), 0);
-  const grow = expandCost(game, w);
-  const growProblem = expandProblem(game, w.id);
+  const grow = expandCost(game, w, network);
+  const growProblem = expandProblem(game, w.id, network);
   const value = worksValue(w);
   const debt = worksDebt(w);
   const sale = salePrice(w);

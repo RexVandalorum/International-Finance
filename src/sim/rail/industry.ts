@@ -9,6 +9,7 @@ import type { City, Freight, Route } from './types';
 import { PLAYER } from './control';
 import type { RailGameState, RailNews, World } from './railGame';
 import type { Find } from './resources';
+import { siteCost, type SiteCost } from './worksSite';
 
 // Industrial works of your own: mines, mills, ranches, refineries and wharves.
 //
@@ -554,15 +555,26 @@ export function worksOf(state: Pick<RailGameState, 'industries'>): Works[] {
   return state.industries ?? [];
 }
 
-/** What it costs to found a small works of this kind now. */
+/** What it costs to found a small works of this kind now, at a well-placed town: the site moves it up or down. */
 export function foundingCost(state: Pick<RailGameState, 'costLevel'>, kind: WorksKind): number {
   return Math.round((WORKS_SPECS[kind].cost * state.costLevel) / 1000) * 1000;
 }
 
-/** What it costs to enlarge a works to the next size, or null at the largest. */
-export function expandCost(state: Pick<RailGameState, 'costLevel'>, w: Works): number | null {
+/** What a small works of this kind costs in this town now, part by part, with the reasons. */
+export function siteCostOf(state: RailGameState, network: Network, kind: WorksKind, cityId: string, scale = 1): SiteCost {
+  return siteCost(state, network, kind, cityId, WORKS_SPECS[kind].cost, scale);
+}
+
+/** What it costs to found a small works of this kind in this town now. */
+export function foundingCostAt(state: RailGameState, network: Network, kind: WorksKind, cityId: string): number {
+  return siteCostOf(state, network, kind, cityId).total;
+}
+
+/** What it costs to enlarge a works to the next size, or null at the largest. The new plant is priced for its town. */
+export function expandCost(state: RailGameState, w: Works, network: Network): number | null {
   if (w.size >= SIZES.length - 1) return null;
-  return Math.round((WORKS_SPECS[w.kind].cost * state.costLevel * (SIZES[w.size + 1]!.scale - SIZES[w.size]!.scale) * 0.9) / 1000) * 1000;
+  const step = (SIZES[w.size + 1]!.scale - SIZES[w.size]!.scale) * 0.9;
+  return siteCostOf(state, network, w.kind, w.city, step).total;
 }
 
 export function foundProblem(state: RailGameState, network: Network, kind: WorksKind, cityId: string): string | null {
@@ -570,16 +582,16 @@ export function foundProblem(state: RailGameState, network: Network, kind: Works
   const site = siteProblemFor(state, network, kind, cityId);
   if (site) return site;
   if (worksOf(state).some((w) => w.kind === kind && w.city === cityId)) return 'You already run one here: enlarge it instead.';
-  if (foundingCost(state, kind) > state.cash) return 'You have not the cash.';
+  if (foundingCostAt(state, network, kind, cityId) > state.cash) return 'You have not the cash.';
   return null;
 }
 
-export function expandProblem(state: RailGameState, id: number): string | null {
+export function expandProblem(state: RailGameState, id: number, network: Network): string | null {
   const w = worksOf(state).find((x) => x.id === id);
   if (!w) return 'No such works.';
   if (w.building > 0) return 'It is not open yet.';
   if (w.expanding) return 'The new plant is still going up.';
-  const cost = expandCost(state, w);
+  const cost = expandCost(state, w, network);
   if (cost === null) return 'It is as large as works of its kind get.';
   if (cost > state.cash) return 'You have not the cash.';
   return null;
@@ -594,7 +606,7 @@ function luckDraw(state: RailGameState, id: number): number {
 export function foundWorks(state: RailGameState, network: Network, kind: WorksKind, cityId: string, name?: string): boolean {
   if (foundProblem(state, network, kind, cityId)) return false;
   const s = WORKS_SPECS[kind];
-  const cost = foundingCost(state, kind);
+  const cost = foundingCostAt(state, network, kind, cityId);
   const id = (state.nextWorks ?? 1);
   state.nextWorks = id + 1;
   const [lo, hi] = s.luck ?? [1, 1];
@@ -610,10 +622,10 @@ export function foundWorks(state: RailGameState, network: Network, kind: WorksKi
   return true;
 }
 
-export function expandWorks(state: RailGameState, id: number): boolean {
-  if (expandProblem(state, id)) return false;
+export function expandWorks(state: RailGameState, id: number, network: Network): boolean {
+  if (expandProblem(state, id, network)) return false;
   const w = state.industries!.find((x) => x.id === id)!;
-  const cost = expandCost(state, w)!;
+  const cost = expandCost(state, w, network)!;
   state.cash -= cost;
   w.invested += cost;
   w.expanding = EXPAND_MONTHS;
@@ -1232,25 +1244,72 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
   return close();
 }
 
-/** What a new small works here would earn in a year as things stand, at full work and the going wage. */
-export function estimateYear(state: RailGameState, world: Pick<World, 'network'>, kind: WorksKind, cityId: string): { net: number; revenue: number; railShare: number; cost: number } {
-  const ctx = planContext(state, world);
-  const cost = foundingCost(state, kind);
+/** What a new small works would earn in a year, line by line, and why. */
+export interface WorksEstimate {
+  net: number;
+  revenue: number;
+  railShare: number;
+  /** What it costs to found here. */
+  cost: number;
+  site: SiteCost;
+  /** A year's figures. */
+  tons: number;
+  price: number;
+  freight: number;
+  inputs: number;
+  wages: number;
+  upkeep: number;
+  /** Tons a year by each way out. */
+  byRail: number;
+  byWater: number;
+  local: number;
+  /** Where the product goes, by share of what goes by rail, with the charge a ton: the biggest first. */
+  markets: { to: string; share: number; charge: number }[];
+  /** Where its stuff comes from, with the charge a ton. */
+  suppliers: { label: string; city: string; charge: number }[];
+  drive?: { to: string; miles: number };
+  idle?: string;
+}
+
+/** What a new small works here would earn in a year as things stand, at full work and the going wage, with the working. */
+export function estimateYear(state: RailGameState, world: Pick<World, 'network'>, kind: WorksKind, cityId: string, ctx0?: PlanContext): WorksEstimate {
+  const ctx = ctx0 ?? planContext(state, world);
+  const site = siteCostOf(state, world.network, kind, cityId);
+  const cost = site.total;
   const s = WORKS_SPECS[kind];
   const mid = s.luck ? (s.luck[0] + s.luck[1]) / 2 : 1;
-  let net = 0;
-  let revenue = 0;
-  let rail = 0;
-  let made = 0;
+  const e: WorksEstimate = {
+    net: 0, revenue: 0, railShare: 0, cost, site, tons: 0, price: 0, freight: 0, inputs: 0, wages: 0, upkeep: 0, byRail: 0, byWater: 0, local: 0, markets: [], suppliers: [],
+  };
+  const markets = new Map<string, { share: number; charge: number }>();
   // A spring month and a winter one, for the boats.
   for (const month of [3, 7]) {
     const p = planWorks({ ...ctx, month }, { kind, city: cityId, size: 0, output: 'full', wages: 'fair', shipping: 'cheapest', yield: mid, invested: cost, building: 0 });
-    net += p.net * 6;
-    revenue += p.revenue * 6;
-    rail += p.byRail;
-    made += p.tons;
+    e.net += p.net * 6;
+    e.revenue += p.revenue * 6;
+    e.freight += p.freight * 6;
+    e.inputs += p.inputs * 6;
+    e.wages += p.wages * 6;
+    e.upkeep += p.upkeep * 6;
+    e.tons += p.tons * 6;
+    e.byRail += p.byRail * 6;
+    e.byWater += p.byWater * 6;
+    e.local += p.local * 6;
+    e.price += p.price / 2;
+    for (const m of p.markets) {
+      const was = markets.get(m.to) ?? { share: 0, charge: 0 };
+      markets.set(m.to, { share: was.share + m.share / 2, charge: was.charge + m.charge / 2 });
+    }
+    if (month === 7) {
+      e.suppliers = p.suppliers.map(({ label, city, charge }) => ({ label, city, charge }));
+      if (p.drive) e.drive = p.drive;
+      if (p.idle) e.idle = p.idle;
+    }
   }
-  return { net: Math.round(net), revenue: Math.round(revenue), railShare: made ? rail / made : 0, cost };
+  e.markets = [...markets].map(([to, m]) => ({ to, ...m })).sort((a, b) => b.share - a.share);
+  e.railShare = e.tons ? e.byRail / e.tons : 0;
+  for (const k of ['net', 'revenue', 'freight', 'inputs', 'wages', 'upkeep', 'tons', 'byRail', 'byWater', 'local'] as const) e[k] = Math.round(e[k]);
+  return e;
 }
 
 /** Every rail shipment your works make this month, for the traffic. */

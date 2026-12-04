@@ -35,7 +35,7 @@ const LOTS_PER_HEAD = 40;
 /** The land is worth this power of the town's growth. */
 const LAND_GEARING = 1.5;
 /** A railroad to market multiplies what the land is worth. */
-const RAILROAD_LAND = 1.4;
+export const RAILROAD_LAND = 1.4;
 /** A line building toward a town lifts its land on the rumour. */
 const RUMOUR = 1.15;
 /** A strike lifts the land for this many years. */
