@@ -1,3 +1,4 @@
+import { actionCashLabel, cashClerk, keepWorthSnap, noteCash, type CashMonth, type WorthSnap } from './worthBook';
 import { newsEdgeMonth } from './newsEdge';
 import { contractSplit, noteStock } from './contractPaper';
 import { claimProblem, claimsMonth, decideClaim, type Claim, type ClaimChoice } from './claims';
@@ -670,6 +671,10 @@ export interface RailGameState {
   news: RailNews[];
   archive: { year: number; month: number; items: RailNews[] }[];
   worthHistory: number[];
+  /** Each line of your own account at each month's close, beside worthHistory, for the report. */
+  worthBook?: WorthSnap[];
+  /** Where your cash went each month, by what moved it. */
+  cashBook?: CashMonth[];
   /** Track cut from the line it came with when spun off to a new company, by that line's id. */
   cut?: Record<string, string[]>;
   /** Fortunes and firsts already in the papers, so each is news once. */
@@ -2011,16 +2016,33 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
     state.news = [{ kind: 'report', text: `January ${scenario.startYear}. ${scene} You are ${state.player!.name}, with ${cur()}${Math.round(state.cash).toLocaleString('en-US')} in ready money${mine.length ? ` and the ${mine.join(' and the ')} in your hands` : ''}. History need not go the way it did.` }];
   }
   state.worthHistory = [railNetWorth(state)];
+  keepWorthSnap(state, roadNames(state));
   return state;
 }
 
+/** How deep in railStep we are: moves made on your behalf inside another are booked by the outer one. */
+let stepDepth = 0;
+
+/** Railroads by their short names, for the books. */
+function roadNames(state: RailGameState): (id: string) => string {
+  const { network } = worldOf(state);
+  return (id) => network.railroads.get(id)?.short ?? id;
+}
+
 export function railStep(state: RailGameState, action: RailAction): RailGameState {
-  const next = stepOnce(state, action);
-  // Whatever moved, a sell order is never left for more than you hold.
-  if (next !== state && next.orders?.some((o) => o.side !== 'buy')) trimSellOrders(next, next.news);
-  // Overdrawn after a sale, with nothing left and no banker: the end.
-  if (next !== state && action.type !== 'endTurn') checkRuin(next, next.news);
-  return next;
+  stepDepth++;
+  try {
+    const next = stepOnce(state, action);
+    // Whatever moved, a sell order is never left for more than you hold.
+    if (next !== state && next.orders?.some((o) => o.side !== 'buy')) trimSellOrders(next, next.news);
+    // Overdrawn after a sale, with nothing left and no banker: the end.
+    if (next !== state && action.type !== 'endTurn') checkRuin(next, next.news);
+    // The month's end books itself as it goes; your own moves are booked here.
+    if (next !== state && action.type !== 'endTurn' && stepDepth === 1) noteCash(next, actionCashLabel(action, roadNames(next)), next.cash - state.cash, state);
+    return next;
+  } finally {
+    stepDepth--;
+  }
 }
 
 function stepOnce(state: RailGameState, action: RailAction): RailGameState {
@@ -2967,6 +2989,8 @@ function endTurn(state: RailGameState): RailGameState {
   const next = structuredClone(state);
   const rng = new Rng(next.rngState);
   const news: RailNews[] = [];
+  // Each stage of the month books what it did to your cash.
+  const book = cashClerk(next);
   {
     const delays = roadDelays(next);
     executivesMonth(next, Object.fromEntries(worldOf(next).scenario.railroads.map((r) => [r.id, r.short])), news, delays);
@@ -2975,18 +2999,25 @@ function endTurn(state: RailGameState): RailGameState {
   workforceMonth(next, Object.fromEntries(worldOf(next).scenario.railroads.map((r) => [r.id, r.short])), news);
   laborMonth(next);
   adviceMonth(next, news);
+  book('Salaries and fees');
   politicsMonth(next, news);
   federalMonth(next, rng, news);
   electionsMonth(next, rng, news);
+  book('Politics');
   operate(next, rng);
   plantNews(next, news);
   timeline(next, news);
   consolidationsMonth(next, news);
+  book('Consolidations of your roads');
   accidents(next, rng, news);
+  book('Other business');
   lobbyistMonth(next, rng, news);
+  book('Lobbying and bribes');
   agentsMonth(next, news);
+  book('Your press men and detectives');
   gainsMonth(next);
   judgesMonth(next);
+  book('Lawyers, judges and claims');
   buildLines(next, rng, news);
   worksMonth(next, news);
   worksOfficerMonth(next, news);
@@ -2994,14 +3025,19 @@ function endTurn(state: RailGameState): RailGameState {
   rivalDoubling(next, rng, news);
   regaugeMonth(next, news);
   bridgesMonth(next, news);
+  book('Building and charters');
   lendersMonth(next, news);
   directorLoansMonth(next, news);
+  book('Interest and repayments on directors\' loans');
   bondsMonth(next, news);
+  book('Other business');
   wreckingMonth(next, rng, news);
+  book('Coupons on railroad bonds');
   if (next.month === 6 || next.month === 12) {
     closeHalf(next, news);
     scripHalf(next, news);
   }
+  book('Dividends on railroad shares');
   checkSolvency(next, rng, news);
   indianaMonth(next, news);
   // The barons' consolidations come before anything that takes the roads as given this month.
@@ -3018,46 +3054,71 @@ function endTurn(state: RailGameState): RailGameState {
   raceMonth(next, news);
   rivalTricks(next, rng, news);
   defendLines(next, scenario0, news, baronBuys);
+  book('Mergers and foreclosures');
   prospectsMonth(next, news);
   movePrices(next, rng);
   autoSplits(next, news);
+  book('Other business');
   exchangeMonth(next, news);
+  book('Coupons and dividends on the Exchange');
   streetMonth(next, news);
+  book('Short sales');
   schemesMonth(next, news);
+  book('Schemes on the Street');
   speculatorsMonth(next, news);
+  book('Plungers\' pools');
   claimsMonth(next, news);
+  book('Lawyers, judges and claims');
   railShortMonth(next, news);
+  book('Short sales');
   {
     // Lending draws from a stream of its own, so the rest of the month runs as it would without it.
     const side = new Rng((next.rngState ^ 0x9e3779b9) >>> 0);
     lendingMonth(next, side, news);
     requestsMonth(next, side, news);
   }
+  book('Interest and repayments on money lent');
   // The houses' blocks of bonds draw from a stream of their own too.
   bondBlocksMonth(next, new Rng((next.rngState ^ 0x5bd1e995) >>> 0), news);
+  book('Railroad bonds from the banking houses');
   runOrders(next, news);
   lapseOrders(next, news);
+  book('Orders filled by your broker');
   brokerMonth(next, news, () => rng.next());
+  book('Your account with a broker');
   marginMonth(next, news);
+  book('Interest to your broker, and margin calls');
   meetHousehold(next, news);
   personalMonth(next, rng, news);
+  book('The household');
   pressMonth(next, news);
+  book('Your press men and detectives');
   socialMonth(next, news);
+  book('Society');
   closeMeetings(next, news);
   seatDirectors(next, scenario0, news);
   rivalMeetings(next, worldOf(next).scenario, news);
+  book('The boardroom');
   reckoning(next, rng, news);
+  book('Other business');
   rebatesMonth(next, rng, news);
+  book('Rebates');
   legalMonth(next, rng, news);
+  book('Lawyers, judges and claims');
   shellMonth(next, rng, news);
+  book('Your construction company');
   industryMonth(next, worldOf(next), rng, news);
+  book('Your works');
   // What you owe the banker and your backers is reckoned once the month's money is in: dividends, coupons, salaries, the shell's profits.
   loanMonth(next, news);
+  book('Interest to your banker');
   backgroundMonth(next, news);
+  book('Your backers and your trust');
   cycleMonth(next, news);
   moveConditions(next, rng, news);
 
   checkRuin(next, news);
+  book('Sold up to meet your debts');
   if (next.finished) {
     // Ruined this month: the game ends where it stands.
   } else if (next.shot || (!next.continued && next.year === endYearOf(next) && next.month === 12)) {
@@ -3080,7 +3141,9 @@ function endTurn(state: RailGameState): RailGameState {
   next.archive.unshift({ year: state.year, month: state.month, items: state.news });
   if (next.archive.length > 36) next.archive.length = 36;
   next.news = stampDays(news, next.year, next.month, next.seed);
+  book('Other business');
   next.worthHistory.push(railNetWorth(next));
+  keepWorthSnap(next, roadNames(next));
   next.rngState = rng.state;
   return next;
 }
