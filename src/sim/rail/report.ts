@@ -15,6 +15,7 @@ import { averageCost, railNetWorth, worldOf, type RailGameState, type RailNews }
 import { WORKS } from './works';
 import { poolStakes } from './speculators';
 import { worthLines, type WorthLine } from './worthBook';
+import { bondQuote, bondsIncome } from './wrecking';
 
 // The report laid on your desk at the end of a month, a quarter or a year:
 // what you are worth and how you have lived, and for each road you run its
@@ -196,6 +197,15 @@ export function buildReport(state: RailGameState, months: number): Report {
         asset: id, kind: KIND_LABEL[i.kind], units: lots, price, priceBefore,
       };
     }),
+    ...Object.entries(state.bondsHeld ?? {}).filter(([, h]) => h.face > 0).map(([id, h]) => {
+      const c = state.companies[id];
+      const price = bondQuote(state, id) * 100;
+      const income = c && c.receivership === 0 && c.bonds > 0 ? h.face * (c.bondInterest / c.bonds) : 0;
+      return {
+        name: `${network.railroads.get(id)?.short ?? id} bonds`, qty: `${cur()}${Math.round(h.face).toLocaleString('en-US')} face`, value: (h.face * price) / 100, income, cost: h.cost, railroad: id,
+        kind: 'Railroad bonds', units: h.face, price, priceBefore: price,
+      };
+    }),
   ].sort((a, b) => b.value - a.value);
   const shareDividends = Object.entries(state.holdings).reduce((s, [id, k]) => s + k * (state.companies[id]?.dividend ?? 0), 0);
   // What your shorts cost: the loan of the paper, and the income it pays, which you owe its lender.
@@ -216,6 +226,7 @@ export function buildReport(state: RailGameState, months: number): Report {
   const yearly: Report['yearly'] = [
     { label: 'Dividends on railroad shares', amount: shareDividends },
     { label: 'Coupons and dividends on the Exchange', amount: assetIncome(state) },
+    ...(bondsIncome(state) > 0 ? [{ label: 'Coupons on railroad bonds', amount: bondsIncome(state) }] : []),
     ...(loansOutIncome(state) > 0 ? [{ label: 'Interest on money you have lent', amount: loansOutIncome(state) }] : []),
     ...(upkeep(state) > 0 ? [{ label: `The household, ${cur()}${Math.round(upkeep(state)).toLocaleString('en-US')} a month`, amount: -upkeep(state) * 12 }] : []),
     ...(shortFees > 0 ? [{ label: 'The loan of what you have sold short', amount: -shortFees }] : []),

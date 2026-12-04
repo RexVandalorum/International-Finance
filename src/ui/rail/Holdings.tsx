@@ -135,7 +135,7 @@ export function Holdings({ positions, onRoad }: { positions: Position[]; onRoad?
               {positions.map((p) => {
                 const c: Ctx = { p, total };
                 return (
-                  <tr key={p.asset ?? p.railroad ?? p.name}>
+                  <tr key={`${p.kind}:${p.asset ?? p.railroad ?? p.name}`}>
                     <th scope="row">{p.railroad && onRoad ? <button className="link" onClick={() => onRoad(p.railroad!)}>{p.name}</button> : p.name}</th>
                     {view.cols.map((id) => {
                       const col: Col = COLS[id];

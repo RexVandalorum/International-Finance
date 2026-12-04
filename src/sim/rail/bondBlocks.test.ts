@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import { Rng } from '../rng';
+import { blockProblem, bondBlocks, bondBlocksMonth, type BondBlock } from './bondBlocks';
+import { buildReport } from './report';
+import { newRailGame, railNetWorth, railStep, type RailGameState, type RailNews } from './railGame';
+import { bondQuote, bondsAvailable } from './wrecking';
+
+const SCENARIO = 'trunk-lines-1865';
+const ROAD = 'columbus-indianapolis';
+
+function fixed(x: number): Rng {
+  const r = new Rng(1);
+  r.next = () => x;
+  return r;
+}
+
+function game(): RailGameState {
+  const g = structuredClone(newRailGame(SCENARIO, 1));
+  g.cash = 5_000_000;
+  return g;
+}
+
+function withBlock(g: RailGameState, face = 300_000, price = 0.7): BondBlock {
+  const b: BondBlock = { id: 1, railroad: ROAD, seller: 'Fisk & Hatch', face, price, months: 3, why: 'Test.' };
+  g.bondBlocks = [b];
+  g.bondBlockSeq = 1;
+  return b;
+}
+
+describe('blocks of railroad bonds from the banking houses', () => {
+  it('houses put blocks of bonded roads out to the market below the Street price', () => {
+    const g = game();
+    const news: RailNews[] = [];
+    bondBlocksMonth(g, fixed(0), news);
+    const blocks = bondBlocks(g);
+    expect(blocks.length).toBeGreaterThan(0);
+    expect(blocks.length).toBeLessThanOrEqual(4);
+    for (const b of blocks) {
+      expect(b.face).toBeGreaterThanOrEqual(50_000);
+      expect(b.face).toBeLessThanOrEqual(bondsAvailable(g, b.railroad));
+      expect(b.price).toBeLessThan(bondQuote(g, b.railroad));
+    }
+    expect(news.some((n) => n.kind === 'finance' && n.text.includes('offers'))).toBe(true);
+  });
+
+  it('nothing is offered when the dice say no', () => {
+    const g = game();
+    bondBlocksMonth(g, fixed(0.99), []);
+    expect(bondBlocks(g)).toHaveLength(0);
+  });
+
+  it('you take a parcel at the asked price, with no commission, and the bonds join your holdings', () => {
+    const g = game();
+    withBlock(g);
+    const s = railStep(g, { type: 'buyBondBlock', block: 1, face: 100_000 });
+    expect(s.cash).toBe(g.cash - 70_000);
+    expect(s.bondsHeld?.[ROAD]?.face).toBe(100_000);
+    expect(s.bondsHeld?.[ROAD]?.cost).toBe(70_000);
+    expect(s.bondBlocks?.[0]?.face).toBe(200_000);
+    // Bought below the Street, so you are richer at once on paper.
+    expect(railNetWorth(s)).toBeGreaterThan(railNetWorth(g));
+    const all = railStep(s, { type: 'buyBondBlock', block: 1, face: 200_000 });
+    expect(all.bondBlocks).toHaveLength(0);
+    expect(all.bondsHeld?.[ROAD]?.face).toBe(300_000);
+  });
+
+  it('refuses odd parcels, more than is left, and more than your cash', () => {
+    const g = game();
+    withBlock(g);
+    expect(blockProblem(g, 1, 15_000)).toMatch(/parcels/);
+    expect(blockProblem(g, 1, 400_000)).toMatch(/left/);
+    expect(blockProblem(g, 2, 10_000)).toMatch(/withdrawn/);
+    g.cash = 1_000;
+    expect(blockProblem(g, 1, 10_000)).toMatch(/cash/);
+    expect(railStep(g, { type: 'buyBondBlock', block: 1, face: 10_000 })).toBe(g);
+  });
+
+  it('offers lapse when their months run out', () => {
+    const g = game();
+    const b = withBlock(g);
+    b.months = 1;
+    bondBlocksMonth(g, fixed(0.99), []);
+    expect(bondBlocks(g)).toHaveLength(0);
+  });
+
+  it('a failed house dumps its paper at a deep discount', () => {
+    const g = game();
+    const c = g.companies[ROAD]!;
+    // The road sold an issue through Jay Cooke, which closes in August 1873.
+    c.issues = [...(c.issues ?? []), { bank: 'cooke', amount: Math.round(c.bonds / 2), rate: 0.07, year: 1890, month: 1, sinking: 0 }];
+    g.year = 1873;
+    g.month = 9;
+    bondBlocksMonth(g, fixed(0.5), []);
+    const b = bondBlocks(g).find((x) => x.railroad === ROAD);
+    expect(b?.seller).toBe('Jay Cooke & Co.');
+    expect(b!.price).toBeLessThan(bondQuote(g, ROAD) * 0.88);
+  });
+
+  it('railroad bonds you hold appear among the holdings in the report', () => {
+    let g = game();
+    withBlock(g);
+    g = railStep(g, { type: 'buyBondBlock', block: 1, face: 100_000 });
+    for (let i = 0; i < 3; i++) g = railStep(g, { type: 'endTurn' });
+    const r = buildReport(g, 3);
+    const p = r.positions.find((x) => x.kind === 'Railroad bonds');
+    expect(p?.railroad).toBe(ROAD);
+    expect(p!.value).toBeGreaterThan(0);
+  });
+});

@@ -275,6 +275,11 @@ export const HELP = {
     title: 'Lending',
     game: 'Rival railroads short of money, governments and other companies come to the Street now and then asking for a loan: so much, for so many years, at a rate. Each request stays open three months, and the Gazette reports it. Take up all of it or part. Interest comes to you each month and the principal at the end. Money lent to a road goes into its treasury, so you may be paying for a rival\'s building. If the road goes to a receiver it stops paying, and when it is reorganised it settles for sixty cents on the dollar. A state may repudiate in hard times and a company may fail, and then you get about a third. Lending to a state warms its legislature to you a little. Hard times bring more requests, at better rates.',
   },
+  bond_blocks: {
+    title: 'Railroad bonds',
+    game: 'Now and then a banking house that sold a road\'s bonds puts a block of them out to the market at a discount to the Street price: when it holds more than its customers will take, when money is tight, when the road\'s earnings look thin, or when the house itself fails and its assignees must sell. Take a parcel or the whole block while the offer lasts. The house sells direct, so there is no broker\'s commission. Your bonds pay their share of the road\'s interest each month, are paid off at par as its sinking funds draw them, and stop paying if the road goes to a receiver. Hold a quarter of a road\'s bonds and you chair its bondholders\' committee. You can sell them back on the Street at any time.',
+    history: 'Jay Cooke & Co. closed its doors in September 1873 with millions of Northern Pacific bonds unsold on its shelves, and its assignees sold them for what they would fetch. Bankers sold such blocks quietly to their friends as often as to the market.',
+  },
   standing: {
     title: 'Standing in society',
     game: 'How society regards you, from 0 to 100. It drifts toward the mark on the bar. Every perk in the table grows with it: bankers lend cheaper, legislators listen and shareholders trust you. Houses, amusements, a family and good works raise it; a bad name pulls it down.',

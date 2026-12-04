@@ -45,6 +45,7 @@ import {
 import { buildNetwork, doubleTrackMiles, routeMiles, type Network } from './network';
 import { rivalMeetings, rivalsMonth, type Pool, type Raid } from './rivals';
 import { laborMonth, laborPolicyProblem, setLaborPolicy, type BenefitId, type CraftGroup, type Discipline, type Hours, type LaborPolicy, type UnionPolicy } from './labor';
+import { blockProblem, bondBlocksMonth, buyBlock, type BondBlock } from './bondBlocks';
 import { bidProblem, bondsWorth, bondTradeProblem, foreclosureSale, milkProblem, passCoupon, passCouponProblem, placeBid, setMilking, writeDownBonds, tradeBonds, wreckingMonth, type BondHolding, type ForeclosureSale } from './wrecking';
 import { applyDarkArt, COOK_FACTOR, notorietyPremium, reckoning, rivalTricks, type DarkArt } from './darkArts';
 import { accidents, strikeEffect, timeline } from './events';
@@ -740,6 +741,10 @@ export interface RailGameState {
   judges?: Record<string, number>;
   /** Railroad bonds you have bought on the Street, by road. */
   bondsHeld?: Record<string, BondHolding>;
+  /** Blocks of railroad bonds the banking houses are offering to the market. */
+  bondBlocks?: BondBlock[];
+  /** The last block's number. */
+  bondBlockSeq?: number;
   /** Lawsuits and warrants against you. */
   legal?: LegalState;
   /** Bills before Congress, and the laws passed. */
@@ -1004,6 +1009,7 @@ export type RailAction =
   | DarkArt
   /** Buy or sell a road's bonds on the Street, by face value. */
   | { type: 'tradeBonds'; railroad: string; face: number; side: 'buy' | 'sell' }
+  | { type: 'buyBondBlock'; block: number; face: number }
   /** Let a supply company of yours skim a road you run, or end it. */
   | { type: 'milkRoad'; railroad: string; on: boolean }
   /** Default on the coupon on purpose and hand the road to a receiver. */
@@ -2774,6 +2780,12 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       tradeBonds(next, action.railroad, action.face, action.side, next.news);
       return next;
     }
+    case 'buyBondBlock': {
+      if (blockProblem(state, action.block, action.face)) return state;
+      const next = structuredClone(state);
+      buyBlock(next, action.block, action.face, next.news);
+      return next;
+    }
     case 'milkRoad': {
       if (milkProblem(state, action.railroad, action.on)) return state;
       const next = structuredClone(state);
@@ -3066,6 +3078,9 @@ function endTurn(state: RailGameState): RailGameState {
     requestsMonth(next, side, news);
   }
   book('Interest and repayments on money lent');
+  // The houses' blocks of bonds draw from a stream of their own too.
+  bondBlocksMonth(next, new Rng((next.rngState ^ 0x5bd1e995) >>> 0), news);
+  book('Railroad bonds from the banking houses');
   runOrders(next, news);
   lapseOrders(next, news);
   book('Orders filled by your broker');
