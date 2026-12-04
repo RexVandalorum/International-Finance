@@ -1,10 +1,12 @@
-import { railroadsAt } from './network';
+import { railroadsAt, type Network } from './network';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
+import { marketAccess } from './access';
+import { townPeopleFromWorks } from './capitalists';
 import { hash } from './executives';
 import { ARRIVALS, CENSUS, CENSUS_YEARS, LANDING_PLACE, LANDINGS, SETTLERS } from './growthData';
 import { isMania } from './era';
 import { growthFactor } from './operations';
-import type { City } from './types';
+import type { City, Freight } from './types';
 
 // How the cities grow. Each year a city adds its own children, the
 // immigrants who land at its wharves or come on from the ports, the settlers
@@ -16,6 +18,13 @@ import type { City } from './types';
 //
 // Traffic from a city grows with its people and with what each of them sends
 // and buys, which rose as the country got richer.
+//
+// What the railroads do for a place is its access to markets (access.ts): a
+// line that brings the cities nearer, cheaper charges, a second road to keep
+// the first honest. Works bring their hands and the hands' families, who come
+// over a year or so and drift away again when the works close. A strike of
+// coal or oil brings a rush of fortune seekers. And a town full of works
+// sends more of its own manufactures than its size alone would make.
 
 export type GrowthMode = 'historic' | 'random';
 
@@ -25,9 +34,15 @@ export interface GrowthParts {
   immigrants: number;
   /** Settlers moving west, or in Britain the country people coming to town. */
   settlers: number;
-  /** More or fewer drawn by the railroads that serve the place, against what it had at the start. */
+  /** More or fewer drawn by the railroads that serve the place, by its access to markets against what it had at the start. */
   railroads: number;
+  /** The hands and families coming to its works this year, or leaving closed ones. */
+  works: number;
+  /** Fortune seekers after a strike of coal, oil or ore. */
+  rush: number;
   total: number;
+  /** Its access to markets against when the game opened (or the railroad first came): 1.2 is a fifth better. Missing where no railroad serves it. */
+  access?: number;
 }
 
 export interface CityGrowthState {
@@ -37,6 +52,12 @@ export interface CityGrowthState {
   rate: Record<string, number>;
   /** Railroads serving each city when the game opened. */
   lines0: Record<string, number>;
+  /** Each city's access to markets when the game opened, or when the railroad first reached it. Missing for a place no railroad has reached. */
+  access0?: Record<string, number>;
+  /** People in each city who came for its works: the hands and their families. */
+  hands?: Record<string, number>;
+  /** Months left of a rush after a strike of coal, oil or ore, by city. */
+  rush?: Record<string, number>;
 }
 
 /** Births over deaths a year. */
@@ -49,10 +70,20 @@ const MEAN_ARRIVALS = { us: 330, gb: 80 };
 const UNSERVED = 0.5;
 /** A place the railroad has just reached for the first time booms. */
 const FIRST_LINE = 1.3;
-/** Each railroad more (or fewer) than a place had at the start draws this much more (or less) of its newcomers. */
-const PER_LINE = 0.15;
 /** How far from usual a year's tide of immigrants or settlers moves a city's growth: 1 is fully, as the arrivals. */
 const WAVE = 0.75;
+/** How hard better access to markets draws newcomers: doubling it draws about two fifths more. */
+export const ACCESS_PULL = 0.5;
+/** The most and the least a place's railroads can make of its newcomers. */
+const DRAW_MAX = 1.8;
+const DRAW_MIN = 0.6;
+/** Share of the gap to its works' full complement of hands that comes each month, and that leaves when works close. */
+const HANDS_COME = 1 / 12;
+const HANDS_GO = 1 / 24;
+/** Months a rush runs after a strike, and how fast it fills the town each month. */
+export const RUSH_MONTHS = 18;
+const RUSH_RATE: Partial<Record<NonNullable<City['industry']>, number>> = { oil: 0.025, coal: 0.009, iron: 0.008, salt: 0.006, lumber: 0.007 };
+const RUSH_ELSE = 0.008;
 
 const country = (scenarioId: string) => (isMania(scenarioId) ? 'gb' : 'us');
 
@@ -160,11 +191,43 @@ function immigrantShare(scenarioId: string, city: City): number {
   return city.industry ? 0.55 : 0.45;
 }
 
-/** How a city's railroads draw people to it, against what it had at the start. */
-function railDraw(lines: number, lines0: number): number {
+/** The roads' charges against the going rate, the middle of all the roads' charges, so that only what a road does to its towns counts and not the times. */
+export function accessRates(state: Pick<RailGameState, 'companies'>): Record<string, number> {
+  const all = Object.values(state.companies).map((c) => c.rateIndex).filter((r) => r > 0).sort((a, b) => a - b);
+  const going = all.length ? all[Math.floor(all.length / 2)]! : 1;
+  const out: Record<string, number> = {};
+  for (const [id, c] of Object.entries(state.companies)) out[id] = c.rateIndex / going;
+  return out;
+}
+
+/** A city's access to markets now, by its railroads, the boats and the wagons, at the roads' charges. */
+export function accessNow(state: RailGameState, cityId: string, network: Network = worldOf(state).network): number {
+  return marketAccess(network, cityId, accessRates(state));
+}
+
+/** How a city's railroads draw people to it: none at all, the first railroad, and its access to markets against when the railroad came. */
+function railDraw(lines: number, lines0: number, access: number | undefined, access0: number | undefined): number {
   if (lines === 0) return UNSERVED;
-  if (lines0 === 0) return FIRST_LINE;
-  return Math.min(1.6, Math.max(0.6, 1 + PER_LINE * (lines - lines0)));
+  const reach = access !== undefined && access0 ? Math.pow(access / access0, ACCESS_PULL) : 1;
+  return Math.min(DRAW_MAX, Math.max(DRAW_MIN, (lines0 === 0 ? FIRST_LINE : 1) * reach));
+}
+
+/** People the works in each city employ, with their families, at full complement. */
+function worksTargets(state: RailGameState): Record<string, number> {
+  return townPeopleFromWorks(state);
+}
+
+/** This year's hands coming to a city's works, as a share of its people. */
+function worksPart(state: RailGameState, cityId: string, people: number): number {
+  const have = state.cityGrowth?.hands?.[cityId] ?? 0;
+  const want = worksTargets(state)[cityId] ?? 0;
+  const k = want >= have ? HANDS_COME : HANDS_GO;
+  return ((want - have) * (1 - Math.pow(1 - k, 12))) / Math.max(1, people);
+}
+
+/** How fast a rush fills a town each month. */
+function rushRate(city: City): number {
+  return (city.industry && RUSH_RATE[city.industry]) || RUSH_ELSE;
 }
 
 /** A city's growth this year, by where the people come from. */
@@ -180,9 +243,12 @@ export function growthParts(state: RailGameState, cityId: string, lines?: number
   const census = random ? null : censusRate(state.scenarioId, cityId, year);
   const start = worldOf(state).scenario.startYear;
   let newcomers = census !== null ? census - natural : usualNewcomers(state.scenarioId, city, people) + (random ? fortune(state.seed, cityId, Math.floor((state.year - start) / 10)) : 0);
+  const works = worksPart(state, cityId, people);
+  const months = g?.rush?.[cityId] ?? 0;
+  const rush = months > 0 ? Math.pow(1 + rushRate(city), Math.min(12, months)) - 1 : 0;
   if (newcomers <= 0) {
     // A place people are leaving: no tide brings them back.
-    return { natural, immigrants: 0, settlers: newcomers, railroads: 0, total: natural + newcomers };
+    return { natural, immigrants: 0, settlers: newcomers, railroads: 0, works, rush, total: natural + newcomers + works + rush };
   }
   // Hard times keep people at home; good times bring them.
   newcomers *= Math.min(1.3, Math.max(0.6, 1 + (state.economy - 1)));
@@ -191,9 +257,15 @@ export function growthParts(state: RailGameState, cityId: string, lines?: number
   const immigrants = newcomers * share * tide(arrivals(state, year).wave);
   const settlers = newcomers * (1 - share) * (c === 'gb' || city.west ? tide(settlerWave(state, year)) : 1);
   const n = lines ?? railroadsAt(network, cityId).length;
-  const draw = railDraw(n, g?.lines0[cityId] ?? n);
+  const lines0 = g?.lines0[cityId] ?? n;
+  const access0 = g?.access0?.[cityId];
+  const access = n > 0 && access0 ? accessNow(state, cityId, network) : undefined;
+  const draw = railDraw(n, lines0, access, access0);
   const railroads = (immigrants + settlers) * (draw - 1);
-  return { natural, immigrants, settlers, railroads, total: natural + immigrants + settlers + railroads };
+  return {
+    natural, immigrants, settlers, railroads, works, rush, total: natural + immigrants + settlers + railroads + works + rush,
+    ...(access !== undefined && access0 ? { access: access / access0 } : {}),
+  };
 }
 
 const round = (x: number, places: number) => Math.round(x * 10 ** places) / 10 ** places;
@@ -201,7 +273,17 @@ const round = (x: number, places: number) => Math.round(x * 10 ** places) / 10 *
 function setRates(state: RailGameState): void {
   const g = state.cityGrowth!;
   const { network } = worldOf(state);
-  for (const id of network.cities.keys()) g.rate[id] = round(growthParts(state, id, railroadsAt(network, id).length).total, 5);
+  // A place the railroad reaches for the first time measures its access from then on.
+  const access0 = (g.access0 ??= {});
+  const rates = accessRates(state);
+  for (const id of network.cities.keys()) {
+    if (access0[id] === undefined && railroadsAt(network, id).length) access0[id] = round(marketAccess(network, id, rates), 3);
+  }
+  for (const id of network.cities.keys()) {
+    const p = growthParts(state, id, railroadsAt(network, id).length);
+    // The works' hands and a rush come month by month on their own, not in the year's rate.
+    g.rate[id] = round(p.total - p.works - p.rush, 5);
+  }
 }
 
 /** Start the cities growing when a game opens. */
@@ -235,9 +317,35 @@ function adopt(state: RailGameState): void {
 export function growCities(state: RailGameState, news: RailNews[]): void {
   if (!state.cityGrowth) adopt(state);
   const g = state.cityGrowth!;
+  const { network } = worldOf(state);
   for (const id of Object.keys(g.index)) g.index[id] = round(g.index[id]! * Math.pow(1 + (g.rate[id] ?? 0), 1 / 12), 5);
   // Cities a new company has added to the map since the game opened.
-  for (const id of worldOf(state).network.cities.keys()) if (g.index[id] === undefined) { g.index[id] = 1; g.lines0[id] = 0; }
+  for (const id of network.cities.keys()) if (g.index[id] === undefined) { g.index[id] = 1; g.lines0[id] = 0; }
+  // The hands come to the works, and drift away from works that close.
+  const want = worksTargets(state);
+  const hands = g.hands ?? {};
+  for (const id of new Set([...Object.keys(hands), ...Object.keys(want)])) {
+    const city = network.cities.get(id);
+    if (!city || g.index[id] === undefined) continue;
+    const have = hands[id] ?? 0;
+    const target = want[id] ?? 0;
+    const gap = target - have;
+    const step = Math.abs(gap) < 25 ? gap : gap * (gap > 0 ? HANDS_COME : HANDS_GO);
+    if (step === 0) continue;
+    hands[id] = Math.round(have + step);
+    if (hands[id] === 0) delete hands[id];
+    g.index[id] = round(Math.max(0.05, g.index[id]! + step / city.population), 5);
+  }
+  if (Object.keys(hands).length) g.hands = hands;
+  else delete g.hands;
+  // A rush after a strike.
+  for (const [id, months] of Object.entries(g.rush ?? {})) {
+    const city = network.cities.get(id);
+    if (city && g.index[id] !== undefined) g.index[id] = round(g.index[id]! * (1 + rushRate(city)), 5);
+    if (months <= 1) delete g.rush![id];
+    else g.rush![id] = months - 1;
+  }
+  if (g.rush && !Object.keys(g.rush).length) delete g.rush;
   if (state.month !== 1) return;
   setRates(state);
   news.push({ kind: 'report', text: censusNews(state) });
@@ -271,6 +379,39 @@ export function trafficGrowth(state: RailGameState): Record<string, number> | un
   if (!g) return undefined;
   const percap = Math.pow(1 + PER_CAPITA[country(state.scenarioId)], yearsIn(state));
   return Object.fromEntries(Object.entries(g.index).map(([id, i]) => [id, i * percap]));
+}
+
+/** How much more of its own manufactures a town makes for each share of its people at the works. */
+const WORKS_TRADE = 1.5;
+/** A bigger town makes more for each of its people: the power of its growth its merchandise follows beyond its size. */
+const CITY_TRADE = 0.1;
+
+/**
+ * What each city sends of each freight against what its size alone would
+ * make. A town that has filled with works and the people of the works sends
+ * more merchandise, and a city that has grown does more manufacturing for
+ * each of its people than it did as a smaller place.
+ */
+export function tradeMix(state: RailGameState): Record<string, Partial<Record<Freight, number>>> | undefined {
+  const g = state.cityGrowth;
+  if (!g) return undefined;
+  const { network } = worldOf(state);
+  const out: Record<string, Partial<Record<Freight, number>>> = {};
+  for (const [id, i] of Object.entries(g.index)) {
+    const city = network.cities.get(id);
+    if (!city) continue;
+    const hands = g.hands?.[id] ?? 0;
+    const share = hands > 0 ? Math.min(0.5, hands / Math.max(1, city.population * i)) : 0;
+    const merchandise = Math.pow(Math.max(i, 1), CITY_TRADE) * (1 + WORKS_TRADE * share);
+    if (Math.abs(merchandise - 1) > 0.002) out[id] = { merchandise: round(merchandise, 4) };
+  }
+  return out;
+}
+
+/** Share of a city's people who came for its works. */
+export function worksShare(state: Pick<RailGameState, 'cityGrowth'>, city: City): number {
+  const hands = state.cityGrowth?.hands?.[city.id] ?? 0;
+  return hands > 0 ? Math.min(1, hands / Math.max(1, city.population * (state.cityGrowth?.index[city.id] ?? 1))) : 0;
 }
 
 /** A city's people now, by the growth since the game opened. */

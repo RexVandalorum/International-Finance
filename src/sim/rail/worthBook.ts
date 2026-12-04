@@ -1,4 +1,4 @@
-import type { RailAction, RailGameState } from './railGame';
+import { worldOf, type RailAction, type RailGameState } from './railGame';
 import { exchangeOf, instrument } from './exchange';
 import { railShortEquity } from './railShort';
 import { borrowerShort, loansOut, RECEIVER_SETTLES } from './lending';
@@ -10,6 +10,7 @@ import { bondQuote } from './wrecking';
 import { ITEMS, type ItemId } from './personal';
 import { backersCapital } from './backgrounds';
 import { cur } from './money';
+import { lotsOf, lotValue } from './townLots';
 
 // The book behind the net worth in the report: what each line of your own
 // account stood at as each month closed, item by item, and where your cash
@@ -18,10 +19,10 @@ import { cur } from './money';
 
 /** The lines of your own account, in the order the report prints them. */
 export type PartId =
-  | 'cash' | 'shares' | 'exchange' | 'railShorts' | 'bonds' | 'lent' | 'broker' | 'shell' | 'works' | 'pools' | 'possessions'
+  | 'cash' | 'shares' | 'exchange' | 'railShorts' | 'bonds' | 'lent' | 'broker' | 'shell' | 'works' | 'lots' | 'pools' | 'possessions'
   | 'marginLoan' | 'personalLoan' | 'backers';
 
-export const PART_ORDER: PartId[] = ['cash', 'shares', 'exchange', 'railShorts', 'bonds', 'lent', 'broker', 'shell', 'works', 'pools', 'possessions', 'marginLoan', 'personalLoan', 'backers'];
+export const PART_ORDER: PartId[] = ['cash', 'shares', 'exchange', 'railShorts', 'bonds', 'lent', 'broker', 'shell', 'works', 'lots', 'pools', 'possessions', 'marginLoan', 'personalLoan', 'backers'];
 
 /** One thing held: its worth, and for paper the count and the price. */
 export interface WorthItem {
@@ -106,6 +107,10 @@ export function worthSnap(state: RailGameState, names: (railroad: string) => str
   for (const w of worksOf(state)) add(works, String(w.id), { n: w.name, v: worksValue(w) });
   put('works', total(works), works);
 
+  const lots: Record<string, WorthItem> = {};
+  for (const h of lotsOf(state)) add(lots, h.city, { n: `Lots at ${worldOf(state).network.cities.get(h.city)?.name ?? h.city}`, v: lotValue(state, h) });
+  put('lots', total(lots), lots);
+
   const pools: Record<string, WorthItem> = {};
   for (const s of state.speculators ?? []) if (s.op?.yourStake) add(pools, String(s.id), { n: `${s.name}'s pool`, v: s.op.yourStake });
   put('pools', total(pools), pools);
@@ -183,7 +188,8 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'hireBroker': case 'brokerDeposit': case 'brokerWithdraw': case 'brokerSet': case 'brokerClose': return 'Your account with a broker';
     case 'joinPool': case 'leavePool': case 'joinSpecPool': case 'declinePool': return 'Plungers\' pools';
     case 'found': case 'buyIn': case 'issueStock': case 'resellTreasury': case 'waterStock': case 'printShares': return 'Founding and issuing shares';
-    case 'foundWorks': case 'expandWorks': case 'sellWorks': case 'worksLevers': return 'Your works';
+    case 'foundWorks': case 'expandWorks': case 'sellWorks': case 'worksLevers': case 'buyRivalWorks': case 'survey': return 'Your works';
+    case 'buyLots': case 'sellLots': return 'Town lots';
     case 'charter': case 'charterSpur': case 'charterRoute': case 'startProject': case 'upgrade': case 'orderWork': case 'regauge': case 'fundWork': case 'buildCrossing': return 'Building and charters';
     case 'charity': return 'Gifts to charity';
     case 'marry': return 'Your marriage';
@@ -215,6 +221,7 @@ export const PART_LABEL: Record<PartId, string> = {
   broker: 'With your broker',
   shell: 'Your construction company',
   works: 'Your works',
+  lots: 'Town lots',
   pools: 'In a plunger\'s pool',
   possessions: 'Personal assets',
   marginLoan: 'Owed to your broker',
@@ -247,6 +254,7 @@ const VERBS: Partial<Record<PartId, { came: string; went: string; moved: string 
   bonds: { came: 'bought', went: 'sold or paid off', moved: 'at the market' },
   lent: { came: 'lent', went: 'repaid', moved: 'more lent, paid down or written down' },
   works: { came: 'founded', went: 'sold or closed', moved: 'valued on its plant and earnings' },
+  lots: { came: 'bought', went: 'sold', moved: 'valued again as the town grew' },
   pools: { came: 'put in', went: 'paid out', moved: 'stake changed' },
   possessions: { came: 'bought', went: 'sold or lost', moved: 'valued again' },
 };

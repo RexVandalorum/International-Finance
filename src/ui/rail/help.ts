@@ -225,8 +225,30 @@ export const HELP = {
   },
   cityGrowth: {
     title: 'How the cities grow',
-    game: 'Every city grows by its own births, by the immigrants who land at the seaports or come on from them, and by settlers moving west. The traffic a city sends and buys grows with its people, and a little faster as trade per head rises. In a scenario the cities keep to their census figures on average, with the immigrants and the westward tide heavy or thin in the years they were: heavy before 1873 and after 1879, thin in the hard times between. Railroads draw people: a place gains newcomers for each railroad more than it had when the game opened, a town reached by rail for the first time booms, and a place no railroad serves grows slowly. In a sandbox you can choose random growth instead, where each city has fortunes of its own. Every January the Gazette reports the year\'s immigrants and the fastest-growing cities.',
-    history: 'New York, with Brooklyn and Jersey City, grew from 1.1 to 1.9 million between 1860 and 1880, three quarters of all immigrants landing at Castle Garden. Chicago grew from 112,000 to half a million, with the Great Fire between. Immigration ran at 300,000 to 460,000 a year until the panic of 1873, fell to 140,000 by 1877, and broke all records from 1880.',
+    game: 'Every city grows by its own births, by the immigrants who land at the seaports or come on from them, and by settlers moving west. In a scenario the cities keep to their census figures on average, with the immigrants and the westward tide heavy or thin in the years they were: heavy before 1873 and after 1879, thin in the hard times between. In a sandbox you can choose random growth instead, where each city has fortunes of its own. Every January the Gazette reports the year\'s immigrants and the fastest-growing cities.',
+    points: [
+      'Railroads draw people by what they do for a place, its reach to markets: how cheaply a ton goes from it to every other place on the map, by rail, by boat in the open season, or by wagon. A line that brings the cities nearer helps; so does a second road, which holds the first one\'s charges down. A road that charges its towns dear starves them.',
+      'A town the railroad reaches for the first time booms. A place no railroad serves draws only half the newcomers it would.',
+      'Works bring their hands, and each hand brings a family and the storekeepers who live off the payroll. They come over a year or so, and drift away when the works close.',
+      'A strike of coal, oil, ore, salt or timber brings a rush of fortune seekers for a year and a half.',
+      'The traffic a city sends grows with its people and their trade. A city that has grown makes more merchandise for each of its people, and a works town more still.',
+    ],
+    history: 'New York, with Brooklyn and Jersey City, grew from 1.1 to 1.9 million between 1860 and 1880, three quarters of all immigrants landing at Castle Garden. Chicago grew from 112,000 to half a million, with the Great Fire between. Immigration ran at 300,000 to 460,000 a year until the panic of 1873, fell to 140,000 by 1877, and broke all records from 1880. Pithole, Pennsylvania, went from a farm to 15,000 people within months of the oil strike of 1865, and was empty again by 1868.',
+  },
+  townWorks: {
+    title: 'Works in a town',
+    game: 'Your own works and other men\'s. Capitalists from the big cities found collieries, furnaces, sawmills, wells and the heavy mills where a railroad meets something worth working, and soonest where a strike has just been made. Their freight runs on the roads like any other and pays the roads their charges; they crowd your works\' markets, at half the weight of works of your own; and their hands fill the town. Others build up to a large works, enlarge those that pay, and shut those that lose. When one is open you may buy it from its owners: they ask its plant and a few years of its earnings, and a fifth over.',
+    history: 'Carnegie\'s Edgar Thomson works rose at Braddock in 1875 where the Pennsylvania and the Baltimore and Ohio met the Monongahela. The coal and iron companies of the anthracite field were mostly the creatures of its railroads, or became so.',
+  },
+  prospecting: {
+    title: 'Prospecting',
+    game: 'Some towns stand over a seam of coal, a bed of ore, an oil pool or brine springs, or in good timber, and nobody knows it yet. Prospectors find them in time, three times sooner where a railroad serves the town. A strike marks the town on the map for what it is now, lets works of its kind be founded there, brings a rush of fortune seekers, and lifts the town lots. You may send a party of your own to look over a town. If it finds something, the strike is your secret for up to nine months, or until your own works there open: time to found works or buy the lots before the country knows.',
+    history: 'Edwin Drake struck oil at Titusville in 1859, and within a year the creek was lined with derricks. Rockefeller\'s men and the railroads\' agents watched every new field.',
+  },
+  townLots: {
+    title: 'Town lots',
+    game: 'Buy a town\'s land before the railroad comes and sell it when it has. A town\'s lots are worth more as it grows, half again its growth; two fifths more once a railroad serves it; a little more on the rumour while a line is building toward it; and nearly a third more for four years after a strike. They fall in hard times with everything else. They pay a ground rent of about two per cent a year after the taxes. The land agent takes four per cent on each purchase and each sale, and you can hold no more than a quarter of a town. The papers notice when your own road opens to a town whose lots you have bought up.',
+    history: 'The Illinois Central sold two and a half million acres and laid out dozens of towns along its line. The Union Pacific\'s directors, and the Central Pacific\'s Big Four through their Contract and Finance Company, kept town-site companies of their own, which bought the land where the stations were to go before the road announced them.',
   },
   backgrounds: {
     title: 'Where your money came from',

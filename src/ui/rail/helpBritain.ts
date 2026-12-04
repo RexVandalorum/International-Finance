@@ -76,8 +76,18 @@ export const BRITISH_HELP: Partial<Record<HelpTopic, Partial<HelpEntry>>> = {
   spending: { history: 'The new rich bought estates, built churches and endowed schools. Peto paid for chapels; Hudson bought Newby Park and Londesborough, and sat in the House.' },
   construction_rivals: { history: 'Rival schemes were laid out to block each other: a company promoted a line through a rival\'s district to sell it, or to stop it being built.' },
   sandbox: { history: 'The sandbox plays on the American map for now.' },
+  townWorks: { history: 'The ironmasters of South Wales and the coalowners of Durham were the railway\'s best customers and often its promoters: the Taff Vale was the Merthyr ironmasters\' line to Cardiff.' },
+  prospecting: { history: 'The Cleveland ironstone was proved at Eston in 1850, and Middlesbrough, a farm of 40 people in 1829, had 19,000 by 1861.' },
+  townLots: { history: 'Railway towns were company towns: Crewe, Swindon and Wolverton were laid out by the companies on land bought for the works, and the landowners round every new station sold building plots at many times the farming price.' },
   cityGrowth: {
-    game: 'Every town grows by its own births, by the Irish who cross to Liverpool and the Clyde, and by country people coming to the mill towns and the ports. The traffic a town sends and buys grows with its people, and a little faster as trade per head rises. The towns keep to their census figures on average, with the famine years of 1847 to 1849 bringing the Irish over in hundreds of thousands. Railways draw people: a town gains newcomers for each line more than it had when the game opened, a town the railway reaches for the first time booms, and one no line serves grows slowly. Every January the Gazette reports the year\'s crossings and the fastest-growing towns.',
+    game: 'Every town grows by its own births, by the Irish who cross to Liverpool and the Clyde, and by country people coming to the mill towns and the ports. The towns keep to their census figures on average, with the famine years of 1847 to 1849 bringing the Irish over in hundreds of thousands. Every January the Gazette reports the year\'s crossings and the fastest-growing towns.',
+    points: [
+      'Railways draw people by what they do for a town, its reach to markets: how cheaply a ton goes from it to every other place on the map, by rail, by canal and coaster where the water joins them, or by cart. A line that brings the cities nearer helps; so does a second company, which holds the first one\'s charges down. A company that charges its towns dear starves them.',
+      'A town the railway reaches for the first time booms. One no line serves draws only half the newcomers it would.',
+      'Works bring their hands, and each brings a family and the shopkeepers who live off the wages. They come over a year or so, and drift away when the works close.',
+      'A new seam or bed of ore brings a rush of men for a year and a half.',
+      'The traffic a town sends grows with its people and their trade. A town that has grown makes more manufactures for each of its people, and a works town more still.',
+    ],
     history: 'Between 1841 and 1851 Liverpool grew from 286,000 to 376,000 and Bradford by half again; Birkenhead tripled, and Crewe, a village of 800 when the Grand Junction chose it for its works, had 4,600 people ten years later. Bath, Norwich and the cathedral towns hardly grew at all.',
   },
 };
