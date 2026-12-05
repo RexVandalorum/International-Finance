@@ -424,6 +424,15 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
             <span className="contract-terms">
               <span className="small quiet">{cur()}</span>
               <input type="number" className="contract-num" min={0.05} step={0.05} value={price} onChange={(e) => setPrice(Number(e.target.value))} aria-label="Price a ton" />
+              {room && room.market > 0 ? <span className="small quiet">{Math.round((price / room.market) * 100)}% of the going price</span> : null}
+            </span>
+          </div>
+          <div className="desk-row works-lever">
+            <span />
+            <span className="contract-terms contract-steps">
+              <button type="button" className="secondary" disabled={price <= 0.05} data-tip="One per cent cheaper a ton." onClick={() => setPrice(stepPrice(price, -0.01))}>−1%</button>
+              <button type="button" className="secondary" data-tip="One per cent dearer a ton." onClick={() => setPrice(stepPrice(price, 0.01))}>+1%</button>
+              {room && room.market > 0 ? <button type="button" className="secondary" disabled={Math.abs(price - centsOf(room.market)) < 0.005} data-tip={`The going price on the ${roadName(road)}'s line: ${perTon(room.market)} a ton.`} onClick={() => setPrice(centsOf(room.market))}>Market price</button> : null}
             </span>
           </div>
           <div className="desk-row works-lever">
@@ -452,6 +461,16 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
       )}
     </>
   );
+}
+
+/** A price to the cent. */
+const centsOf = (x: number): number => Math.round(x * 100) / 100;
+
+/** A contract price moved by a fraction of itself, to the cent, by at least a cent, and never under 5 cents. */
+function stepPrice(price: number, by: number): number {
+  const next = centsOf(price * (1 + by));
+  const moved = next === centsOf(price) ? centsOf(price) + Math.sign(by) * 0.01 : next;
+  return Math.max(0.05, centsOf(moved));
 }
 
 const BOND_STEPS = [10_000, 25_000, 50_000, 100_000, 250_000];
