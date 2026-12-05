@@ -21,7 +21,7 @@ import { DebatesPanel, LobbyPanel, NO_FORM, type ProjectForm } from './LobbyPane
 import { RailDetail, RoadTools, Swatch } from './RailDetail';
 import { RailMap, type MapMode, type MapRoads } from './RailMap';
 import { IndustryDrawer, NO_INDUSTRY, picksSite, type IndustryPick } from './IndustryDrawer';
-import { buildRoad, ConstructionDrawer, NO_PICK, pickCity, picksCities, type BuildPick, type BuildTab } from './ConstructionMenu';
+import { buildRoad, ConstructionDrawer, NO_PICK, pickCity, picksCities, trackPick, type BuildPick, type BuildTab } from './ConstructionMenu';
 import { LegislaturesPanel } from './LegislaturesPanel';
 import { StateDetail } from './StateDetail';
 import { PoolsPanel } from './PoolsPanel';
@@ -219,7 +219,7 @@ export function RailApp() {
   const [seen, setSeen] = useState<Partial<Record<Drawer, number>>>({});
   const [alertPrefs, setAlertPrefs] = useState<AlertPrefs>(loadAlertPrefs);
   const setAlert = (id: string, on: boolean) => setAlertPrefs((p) => { const next = { ...p, [id]: on }; saveAlertPrefs(next); return next; });
-  const [pick, setPick] = useState<BuildPick>(NO_PICK);
+  const [pick0, setPick] = useState<BuildPick>(NO_PICK);
   const [industryPick, setIndustryPick] = useState<IndustryPick>(NO_INDUSTRY);
   /** The lobbyist's special-projects form, and whether a map click picks its state. */
   const [lobbyForm, setLobbyForm] = useState<ProjectForm>(NO_FORM);
@@ -467,6 +467,7 @@ export function RailApp() {
     if (selection?.kind === 'railroad' && !network.railroads.has(selection.id)) setSelection(null);
     if (roads.some((x) => !network.railroads.has(x.id))) setRoads((list) => list.filter((x) => network.railroads.has(x.id)));
   }, [network, selection, roads]);
+  const pick = trackPick(network, game, pick0);
   const road = buildRoad(game, pick);
   const picking = drawer === 'construction' && picksCities(pick, road);
   const pickingSite = drawer === 'industry' && picksSite(game, industryPick);
