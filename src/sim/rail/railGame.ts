@@ -46,7 +46,7 @@ import { buildNetwork, doubleTrackMiles, routeMiles, type Network } from './netw
 import { rivalMeetings, rivalsMonth, type Pool, type Raid } from './rivals';
 import { laborMonth, laborPolicyProblem, setLaborPolicy, type BenefitId, type CraftGroup, type Discipline, type Hours, type LaborPolicy, type UnionPolicy } from './labor';
 import { blockProblem, bondBlocksMonth, buyBlock, type BondBlock } from './bondBlocks';
-import { bidProblem, bondsWorth, bondTradeProblem, foreclosureSale, milkProblem, passCoupon, passCouponProblem, placeBid, setMilking, writeDownBonds, tradeBonds, wreckingMonth, type BondHolding, type ForeclosureSale } from './wrecking';
+import { beyondSaving, bidProblem, bondsWorth, bondTradeProblem, foreclosureSale, frozenWorks, resumeWorks, windUp, milkProblem, passCoupon, passCouponProblem, placeBid, setMilking, writeDownBonds, tradeBonds, wreckingMonth, type BondHolding, type ForeclosureSale } from './wrecking';
 import { applyDarkArt, COOK_FACTOR, notorietyPremium, reckoning, rivalTricks, type DarkArt } from './darkArts';
 import { accidents, strikeEffect, timeline } from './events';
 import { aidFor, applyPolitics, CONGRESS, LEGISLATURES, newLegislatures, politicsMonth, rateCap, TARIFF_FACTOR, type Legislature, type Tariff } from './politics';
@@ -215,10 +215,10 @@ const remember = <T,>(m: Map<string, T>, k: string, v: T) => {
   m.set(k, v);
 };
 
-export function worldOf(state: { scenarioId: string; finds?: Find[]; promoted?: PromotedTown[]; cut?: Record<string, string[]>; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }>; sandbox?: Sandbox }): World {
+export function worldOf(state: { scenarioId: string; finds?: Find[]; promoted?: PromotedTown[]; cut?: Record<string, string[]>; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }>; sandbox?: Sandbox; wound?: string[] }): World {
   enterScenario(state.scenarioId);
   const founded = state.founded ?? [];
-  const closed = state.sandbox?.closed ?? [];
+  const closed = state.wound?.length ? [...(state.sandbox?.closed ?? []), ...state.wound] : state.sandbox?.closed ?? [];
   const absent = state.sandbox?.absent ?? [];
   const shift = state.sandbox?.shift ?? 0;
   const sandKey = closed.length || absent.length || shift ? `|sb:${shift}:${closed.join(',')}:${absent.join(',')}` : '';
@@ -699,6 +699,8 @@ export interface RailGameState {
   upgrades?: TrackUpgrade[];
   /** Roads you have folded into others: target to buyer. */
   merged?: Record<string, string>;
+  /** Roads the courts wound up after a receivership that could not save them: their track is gone from the map. */
+  wound?: string[];
   /** Roads that have changed gauge. */
   gauges?: Record<string, Gauge>;
   /** Changes of gauge under way. */
@@ -1664,7 +1666,12 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
   for (const p of state.projects) {
     const c = state.companies[p.railroad]!;
     const rr = network.railroads.get(p.railroad)!;
-    if (c.controller !== (p.owner ?? PLAYER) || c.receivership > 0) {
+    // A receiver lets nothing and cancels nothing: the work waits on the reorganisation.
+    if (c.receivership > 0) {
+      keep.push(p);
+      continue;
+    }
+    if (c.controller !== (p.owner ?? PLAYER)) {
       if ((p.owner ?? PLAYER) === PLAYER) news.push({ kind: 'building', text: `Work stops on the ${rr.short} line from ${name(p.from)} to ${name(p.to)}. The new management has no use for it.` });
       continue;
     }
@@ -1772,17 +1779,27 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
   for (const c of Object.values(state.companies)) if (c.constructionBonds && !keep.some((p) => state.companies[p.railroad] === c)) c.constructionBonds = 0;
 }
 
-/** Lines that can't carry their floating debt go to a receiver, and come out reorganised. */
+/**
+ * Lines that can't carry their floating debt go to a receiver. After the
+ * receivership the court either reorganises the road under an independent
+ * board, which takes up the work the receiver left standing, or winds it up.
+ */
 function checkSolvency(state: RailGameState, rng: Rng, news: RailNews[]): void {
   const { scenario } = worldOf(state);
   for (const rr of scenario.railroads) {
-    const c = state.companies[rr.id]!;
+    const c = state.companies[rr.id];
+    if (!c) continue;
     if (c.receivership > 0) {
       c.receivership -= 1;
       if (c.receivership > 0) continue;
       c.payout = PAYOUT;
       if (c.sale) {
         foreclosureSale(state, rng, rr.id, news);
+        resumeWorks(state, rr.id, news);
+        continue;
+      }
+      if (beyondSaving(state, rr.id)) {
+        windUp(state, rr.id, news);
         continue;
       }
       const debt = floatingDebt(c);
@@ -1790,6 +1807,9 @@ function checkSolvency(state: RailGameState, rng: Rng, news: RailNews[]): void {
       c.bondInterest += debt * REORGANISATION_RATE;
       c.treasury = Math.max(0, c.treasury);
       c.distress = false;
+      // The court seats a board of its own choosing; the stockholders may vote it out at a meeting like any other.
+      c.controller = BOARD;
+      const yours = (state.holdings[rr.id] ?? 0) > c.shares / 2 ? ' You hold the votes to put it out again at a special meeting.' : '';
       const year = trailing(c.results, 12);
       if (year.gross - year.expenses < c.bondInterest) {
         // The road cannot earn its interest even now, so it is sold under foreclosure:
@@ -1803,15 +1823,11 @@ function checkSolvency(state: RailGameState, rng: Rng, news: RailNews[]): void {
         writeDownBonds(state, rr.id, 1 - FORECLOSURE_CUT);
         c.price = Math.max(2, Math.round((c.price * c.shares) / (c.shares + issued) * 8) / 8);
         c.shares += issued;
-        const top = Object.entries(c.stakes).sort((a, b) => b[1] - a[1])[0];
-        const mine = state.holdings[rr.id] ?? 0;
-        c.controller = top && top[1] > c.shares * 0.2 && top[1] >= mine ? top[0] : mine > c.shares * 0.2 ? PLAYER : BOARD;
-        news.push({ kind: 'finance', text: `The ${rr.name} is sold under foreclosure at the courthouse door. It could not earn its interest, so the bondholders write off ${cur()}${Math.round(cut).toLocaleString('en-US')} of their claim and take ${issued.toLocaleString('en-US')} new shares for it. The old stock is watered by a third, the fixed charges are lighter, and ${c.controller === PLAYER ? 'you take the chair' : `${controllerName(scenario, c.controller)} takes the chair`}.` });
-        continue;
+        news.push({ kind: 'finance', railroad: rr.id, text: `The ${rr.name} is sold under foreclosure at the courthouse door. It could not earn its interest, so the bondholders write off ${cur()}${Math.round(cut).toLocaleString('en-US')} of their claim and take ${issued.toLocaleString('en-US')} new shares for it. The old stock is watered by a third, the fixed charges are lighter, and an independent board named by the court takes the chair.${yours}` });
+      } else {
+        news.push({ kind: 'finance', railroad: rr.id, text: `The ${rr.name} comes out of receivership. ${debt > 0 ? `Its floating debt of ${cur()}${Math.round(debt).toLocaleString('en-US')} is funded in new bonds at ${Math.round(REORGANISATION_RATE * 100)}%, and ` : ''}an independent board named by the court takes the chair.${yours}` });
       }
-      const biggest = Object.entries(c.stakes).sort((a, b) => b[1] - a[1])[0];
-      c.controller = biggest && biggest[1] > 0 ? biggest[0] : BOARD;
-      news.push({ kind: 'finance', text: `The ${rr.name} comes out of receivership. ${debt > 0 ? `Its floating debt of ${cur()}${Math.round(debt).toLocaleString('en-US')} is funded in new bonds at ${Math.round(REORGANISATION_RATE * 100)}%, and ` : ''}${controllerName(scenario, c.controller)} takes the chair.` });
+      resumeWorks(state, rr.id, news);
       continue;
     }
     if (floatingDebt(c) <= receivershipLimit(c)) {
@@ -1840,8 +1856,9 @@ export function putInReceiver(state: RailGameState, id: string, news: RailNews[]
   c.canvassed = false;
   delete c.milking;
   c.price = Math.max(2, Math.round(c.price * 0.4 * 8) / 8);
-  state.projects = state.projects.filter((p) => p.railroad !== id);
-  news.push({ ...(wasMine ? { pop: 'receiver' as const } : {}), kind: 'finance', text: `The ${rr.name} cannot meet its ${floatingDebt(c) > 0 ? `floating debt of ${cur()}${Math.round(floatingDebt(c)).toLocaleString('en-US')}` : 'coupons'}. Its creditors go to court and a receiver takes over the line${wasMine ? ' from you' : ''}. The shares collapse.` });
+  // Whatever is building stays as it stands, the grading open and the contracts unpaid, until the court decides the road's fate.
+  const standing = frozenWorks(state, id);
+  news.push({ ...(wasMine ? { pop: 'receiver' as const } : {}), kind: 'finance', text: `The ${rr.name} cannot meet its ${floatingDebt(c) > 0 ? `floating debt of ${cur()}${Math.round(floatingDebt(c)).toLocaleString('en-US')}` : 'coupons'}. Its creditors go to court and a receiver takes over the line${wasMine ? ' from you' : ''}. The shares collapse.${standing ? ` Work stops where it stands on ${standing === 1 ? 'the one job' : `the ${standing} jobs`} under way, until the road is reorganised.` : ''}` });
 }
 
 function seasonNews(month: number): RailNews[] {

@@ -242,7 +242,12 @@ export function worksMonth(state: RailGameState, news: RailNews[]): void {
     const rr = network.railroads.get(w.railroad)!;
     const where = network.cities.get(w.city)!.name;
     const label = WORKS[w.kind].label.toLowerCase();
-    if (c.controller !== (w.owner ?? 'player') || c.receivership > 0) {
+    // Under a receiver the work stands as it is until the road is reorganised.
+    if (c.receivership > 0) {
+      keep.push(w);
+      continue;
+    }
+    if (c.controller !== (w.owner ?? 'player')) {
       news.push({ kind: 'building', text: `Work stops on the ${rr.short}'s ${label} at ${where}. The new management has no use for it.` });
       continue;
     }

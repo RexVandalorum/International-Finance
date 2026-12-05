@@ -5,6 +5,7 @@ import { darkNotorietyTrait } from './traits';
 import { directorLoansOwed, isDirectorLoan, MAX_DISAFFECTION } from './directorLoans';
 import { offence, stakesWeight, statesOf } from './legal';
 import { cur } from './money';
+import { dissolve } from './indiana';
 import { baronActive } from './rivals';
 import {
   canManage, floatingDebt, putInReceiver, receivershipLimit, recordDeal, trailing, worldOf,
@@ -375,6 +376,91 @@ function cancelOldStock(state: RailGameState, id: string, news: RailNews[]): voi
   }
   if (state.orders) state.orders = state.orders.filter((o) => !(o.market === 'rail' && o.asset === id));
   c.stakes = {};
+}
+
+/** Cents on the dollar the bondholders and noteholders of a wound-up road get from the sale of its rails and engines. */
+export const SALVAGE = 0.2;
+/** Share of a new line a road without track must have built for the court to think it worth finishing. */
+export const HALF_BUILT = 0.5;
+
+/** The jobs under way on a road: new lines, works, crossings and a change of gauge. */
+export function frozenWorks(state: RailGameState, id: string): number {
+  const on = (list?: { railroad: string }[]) => (list ?? []).filter((x) => x.railroad === id).length;
+  return on(state.projects) + on(state.works) + on(state.bridgeWorks) + on(state.regauges);
+}
+
+/**
+ * A road at the end of its receivership that no reorganisation can save: one
+ * with track that has not covered its running expenses in a year, or one with
+ * nothing but a charter and grading less than half done.
+ */
+export function beyondSaving(state: RailGameState, id: string): boolean {
+  const c = state.companies[id];
+  const rr = worldOf(state).network.railroads.get(id);
+  if (!c || !rr) return false;
+  if (rr.segments.length) {
+    const year = trailing(c.results, 12);
+    return c.results.length >= 12 && year.gross - year.expenses <= 0;
+  }
+  return !state.projects.some((p) => p.railroad === id && !p.upgrade && p.stage === 'building' && p.spent >= p.cost * HALF_BUILT);
+}
+
+/**
+ * The road's new management takes up the work its receiver left standing, where it stopped.
+ * Called when a receivership ends in a reorganisation or a sale. Mutates the state.
+ */
+export function resumeWorks(state: RailGameState, id: string, news: RailNews[]): void {
+  const c = state.companies[id];
+  if (!c) return;
+  const owner = c.controller === PLAYER ? undefined : c.controller;
+  let n = 0;
+  for (const list of [state.projects, state.works, state.bridgeWorks] as ({ railroad: string; owner?: string }[] | undefined)[]) {
+    for (const x of list ?? []) {
+      if (x.railroad !== id) continue;
+      if (owner) x.owner = owner;
+      else delete x.owner;
+      n++;
+    }
+  }
+  // A change of gauge is your own undertaking: another management gives it up.
+  if (c.controller === PLAYER) n += (state.regauges ?? []).filter((r) => r.railroad === id).length;
+  if (n) news.push({ kind: 'building', railroad: id, text: `${c.controller === PLAYER ? 'You take' : `The new management of the ${short(state, id)} takes`} up the work its receiver left standing: ${n === 1 ? 'the one job' : `${n} jobs`} under way go on from where they stopped.` });
+}
+
+/**
+ * The court gives the road up: its rails and engines are sold for what they will
+ * fetch, the bondholders and noteholders share the proceeds, and the stock is
+ * waste paper. Its track goes from the map. Mutates the state.
+ */
+export function windUp(state: RailGameState, id: string, news: RailNews[]): void {
+  const c = state.companies[id];
+  const rr = worldOf(state).network.railroads.get(id);
+  if (!c || !rr) return;
+  const track = rr.segments.length > 0;
+  const mine = state.bondsHeld?.[id];
+  const fromBonds = mine ? Math.round(mine.face * SALVAGE) : 0;
+  state.cash += fromBonds;
+  delete state.bondsHeld?.[id];
+  for (const [who, held] of Object.entries(state.baronBonds ?? {})) {
+    const h = held[id];
+    if (!h) continue;
+    state.baronCash[who] = (state.baronCash[who] ?? 0) + Math.round(h.face * SALVAGE);
+    delete held[id];
+  }
+  const notes = (state.loansOut ?? []).filter((l) => l.kind === 'road' && l.borrower === id).reduce((s, l) => s + l.principal, 0);
+  const fromNotes = Math.round(notes * SALVAGE);
+  state.cash += fromNotes;
+  // A road of the scenario's own stays off the map; a road founded in play goes from the books.
+  if (!state.founded.some((r) => r.id === id)) state.wound = [...(state.wound ?? []), id];
+  const held = dissolve(state, id);
+  const got = fromBonds + fromNotes;
+  news.push({
+    ...(held || got ? { pop: 'receiver' as const } : {}),
+    kind: 'finance',
+    text: track
+      ? `The receiver of the ${rr.name} reports that the road cannot pay its running expenses, let alone its interest, and no one will reorganise it. The court orders it wound up. The trains stop, the rails and engines are sold for what they will fetch, and the creditors get ${Math.round(SALVAGE * 100)} cents on the dollar.${got ? ` Your share comes to ${money(got)}.` : ''}${held ? ` Your ${held.toLocaleString('en-US')} shares are waste paper.` : ''}`
+      : `The receiver of the ${rr.name} finds nothing worth finishing: a charter, some grading and a stack of unpaid bills. The court orders the company wound up, and its creditors get ${Math.round(SALVAGE * 100)} cents on the dollar.${got ? ` Your share comes to ${money(got)}.` : ''}${held ? ` Your ${held.toLocaleString('en-US')} shares are waste paper.` : ''}`,
+  });
 }
 
 /** The road is sold at the courthouse door. Called when its receivership ends with a sale ordered. Mutates the state. */

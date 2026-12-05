@@ -138,6 +138,8 @@ describe('receivership', () => {
     const broke = structuredClone(game);
     const c = broke.companies[id]!;
     c.treasury = -receivershipLimit(c) - 50_000;
+    // A line more than half built is worth finishing.
+    broke.projects.push({ id: 'p-half', railroad: id, from: 'toledo', to: 'detroit', miles: 60, cost: 1_000_000, spent: 600_000, stage: 'building', monthsLeft: 0 });
     const g = run(broke, 1);
     expect(g.companies[id]!.receivership).toBe(RECEIVERSHIP_MONTHS);
     expect(g.companies[id]!.controller).not.toBe(PLAYER);
@@ -147,6 +149,16 @@ describe('receivership', () => {
     expect(oc.receivership).toBe(0);
     expect(oc.treasury).toBeGreaterThanOrEqual(0);
     expect(oc.bonds).toBeGreaterThan(receivershipLimit(c));
+  });
+
+  it('winds up a company with nothing but a charter when its receivership ends', () => {
+    const { game, id } = withCompany();
+    const broke = structuredClone(game);
+    const c = broke.companies[id]!;
+    c.treasury = -receivershipLimit(c) - 50_000;
+    const out = run(broke, RECEIVERSHIP_MONTHS + 1);
+    expect(out.companies[id]).toBeUndefined();
+    expect(out.founded.some((r) => r.id === id)).toBe(false);
   });
 
   it('never bankrupts the established lines when left alone', () => {
