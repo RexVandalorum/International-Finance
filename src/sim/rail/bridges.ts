@@ -307,7 +307,12 @@ function workOnCrossings(state: RailGameState, news: RailNews[]): void {
     const seg = rr?.segments.find((s) => samePair(s, w.from, w.to));
     if (!c || !rr || !seg) continue;
     const where = `${network.cities.get(w.from)?.name ?? w.from} and ${network.cities.get(w.to)?.name ?? w.to}`;
-    if (c.controller !== (w.owner ?? PLAYER) || c.receivership > 0) {
+    // Under a receiver the work stands as it is until the road is reorganised.
+    if (c.receivership > 0) {
+      keep.push(w);
+      continue;
+    }
+    if (c.controller !== (w.owner ?? PLAYER)) {
       if ((w.owner ?? PLAYER) === PLAYER) news.push({ kind: 'building', railroad: w.railroad, text: `Work stops on the ${rr.short}'s ${w.river} crossing between ${where}. The new management has no use for it.` });
       continue;
     }

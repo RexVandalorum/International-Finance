@@ -87,7 +87,12 @@ export function regaugeMonth(state: RailGameState, news: RailNews[]): void {
     const c = state.companies[r.railroad];
     const rr = network.railroads.get(r.railroad);
     if (!c || !rr) continue;
-    if (c.controller !== 'player' || c.receivership > 0) {
+    // Under a receiver the work stands as it is until the road is reorganised.
+    if (c.receivership > 0) {
+      keep.push(r);
+      continue;
+    }
+    if (c.controller !== 'player') {
       news.push({ kind: 'building', text: `The ${rr.short} gives up its change of gauge. The new management has no use for it.` });
       continue;
     }

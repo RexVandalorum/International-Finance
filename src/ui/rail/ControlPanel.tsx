@@ -95,7 +95,7 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership',
       <BoardRoom network={network} game={game} railroad={railroad} act={act} onSelect={onSelect} />
 
       {c.receivership > 0 ? (
-        <p className="small down receiver">In the hands of a receiver for {c.receivership} more month{c.receivership === 1 ? '' : 's'}. No dividends, no meetings, and no deals until the court reorganises the company.</p>
+        <p className="small down receiver">In the hands of a receiver for {c.receivership} more month{c.receivership === 1 ? '' : 's'}. No dividends, no meetings and no deals, and any work under way stands where it stopped. Then the court reorganises the company under an independent board, which takes up the work again, or winds it up if it cannot pay its way.</p>
       ) : isMine ? null : (
         <div className="control-actions">
           {canTakeControl(game, railroad) && (
