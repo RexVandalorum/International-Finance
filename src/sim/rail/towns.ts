@@ -622,7 +622,14 @@ export const hasVillageStops = (_scenarioId: string) => true;
 
 // In the trunk line wars the villages that grew into towns are stations of their own, and leave the map's village list.
 const isStation = (p: { name: string; at: Pt }) => trunkLines1865.cities.some((c) => c.name === p.name && Math.abs(c.lon - p.at[0]) < 0.2 && Math.abs(c.lat - p.at[1]) < 0.2);
-const TRUNK_VILLAGES = VILLAGES.filter((v) => !isStation(v));
+// More of northern Indiana's county seats and railroad villages of the 1860s, for the trunk line wars only.
+const NORTH_INDIANA: { name: string; at: Pt }[] = [
+  { name: 'LaGrange', at: [-85.42, 41.64] }, { name: 'Ligonier', at: [-85.59, 41.47] }, { name: 'Auburn', at: [-85.06, 41.37] },
+  { name: 'Columbia City', at: [-85.49, 41.16] }, { name: 'Bluffton', at: [-85.17, 40.74] }, { name: 'Hartford City', at: [-85.37, 40.45] },
+  { name: 'Delphi', at: [-86.68, 40.59] }, { name: 'Winamac', at: [-86.6, 41.05] }, { name: 'Knox', at: [-86.62, 41.3] },
+  { name: 'Crown Point', at: [-87.36, 41.42] },
+];
+const TRUNK_VILLAGES = [...VILLAGES, ...NORTH_INDIANA].filter((v) => !isStation(v));
 const TRUNK = { places: PLACES.filter((p) => !isStation(p)), villages: TRUNK_VILLAGES, towns: townsOf(TRUNK_VILLAGES, trunkLines1865.cities) };
 refill(PLACES, TRUNK.places);
 refill(VILLAGES, TRUNK.villages);
