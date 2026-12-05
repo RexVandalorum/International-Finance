@@ -52,6 +52,15 @@ describe('cities and towns of the trunk line wars', () => {
     // Auburn, New York, is off the map: the Central runs by Syracuse and Rochester, not the old Auburn road.
     expect(trunkLines1865.cities.length).toBe(123);
   });
+
+  it('has the county seats of northern Indiana for a line to take in when asked', () => {
+    const network = trunk();
+    for (const name of ['LaGrange', 'Ligonier', 'Auburn', 'Columbia City', 'Bluffton', 'Hartford City', 'Delphi', 'Winamac', 'Knox', 'Crown Point']) expect(VILLAGES.some((v) => v.name === name), name).toBe(true);
+    expect(survey(network, 'logansport', 'lafayette', DEFAULT_SPEC)!.towns.stops).toEqual([]);
+    expect(townsOnRoute(network, 'logansport', 'lafayette', 'villages').map((t) => t.town.name)).toContain('Delphi');
+    expect(townsOnRoute(network, 'chicago', 'lafayette', 'villages').map((t) => t.town.name)).toContain('Crown Point');
+    expect(townsOnRoute(network, 'fort-wayne', 'chicago', 'country').map((t) => t.town.name)).toEqual(expect.arrayContaining(['Columbia City', 'Ligonier', 'Knox']));
+  });
 });
 
 describe('villages, where a scenario stops at them', () => {
