@@ -4,6 +4,7 @@ import { PLAYER } from './control';
 import { isMania } from './era';
 import { laborClaimFactor } from './labor';
 import { businessCost, counselWorth, executive, hash, legalCost, legalRisk, presidentTrait, wreckFactor } from './executives';
+import { fx } from './officerTraits';
 import { routeMiles } from './network';
 import { bankOffers, floatingDebt, railStep, trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
@@ -62,7 +63,7 @@ export function townAid(population: number): number {
 export function embezzleChance(c: CompanyState): number {
   const e = executive(c, 'treasurer');
   if (!e || e.self || c.treasury < 50_000) return 0;
-  return EMBEZZLE_CHANCE * (e.temper === 'sharp' ? 1 : 0.35) * (1.2 - e.skill);
+  return EMBEZZLE_CHANCE * (e.temper === 'sharp' ? 1 : 0.35) * (1.2 - e.skill) * fx(e, 'honesty');
 }
 
 /** The officers' own doings for the month. Mutates the state. */
@@ -85,7 +86,7 @@ export function officersMonth(state: RailGameState, news: RailNews[]): void {
     // The president and the towns: he travels at the road's cost, and does not always come home with bonds.
     if (pres && c.aid !== false && state.creditCrunch <= 0) {
       const trait = pres.self ? undefined : presidentTrait(pres).trait;
-      const odds = pres.skill * 0.2 * (trait === 'politician' ? 1.5 : trait === 'showman' ? 1.2 : 1);
+      const odds = pres.skill * 0.2 * (trait === 'politician' ? 1.5 : trait === 'showman' ? 1.2 : 1) * (pres.self ? 1 : fx(pres, 'aid'));
       for (const p of state.projects) {
         if (p.railroad !== id || p.stage !== 'building' || p.held || p.upgrade || p.townAid) continue;
         const town = network.cities.get(p.to) ?? network.cities.get(p.from);
@@ -119,10 +120,10 @@ export function officersMonth(state: RailGameState, news: RailNews[]): void {
       const e = executive(c, post);
       if (!e || e.self || c.treasury < 30_000) continue;
       const crooked = e.temper === 'hard-driver' || e.temper === 'skimper' ? 1 : 0.4;
-      if (luck(state, id, `pad-${post}`) >= 0.006 * crooked * (1.2 - e.skill)) continue;
+      if (luck(state, id, `pad-${post}`) >= 0.006 * crooked * (1.2 - e.skill) * fx(e, 'honesty')) continue;
       const taken = Math.round((5_000 + luck(state, id, `pad-${post}-size`) * 25_000) / 500) * 500;
       const tre = executive(c, 'treasurer');
-      const eye = tre ? (tre.self ? tre.skill : tre.skill * (tre.temper === 'cautious' ? 1 : 0.6)) : 0;
+      const eye = tre ? (tre.self ? tre.skill : Math.min(0.95, tre.skill * (tre.temper === 'cautious' ? 1 : 0.6) * fx(tre, 'eye'))) : 0;
       if (luck(state, id, `caught-${post}`) < eye) {
         delete c.execs![post];
         news.push({ kind: 'scandal', railroad: id, text: `${tre!.self ? 'Going over the books, you find' : `${tre!.name}, going over the books, finds`} that ${e.name} has been padding the ${post === 'engineer' ? 'repair' : 'payroll'} accounts of your ${rr.short}. The ${money(taken)} is recovered and he is dismissed.` });

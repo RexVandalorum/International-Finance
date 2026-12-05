@@ -1,3 +1,4 @@
+import { officerName } from './officerNames';
 import { difficultyOf } from './difficulty';
 import type { Rng } from '../rng';
 import { DEFAULT_SPEC, SHELL_MARKUPS, type Project } from './building';
@@ -91,8 +92,6 @@ export const ROLE_DUTY: Record<ShellRole, string> = {
 /** How far your company may be placed with members, all told. */
 export const ALLOTS = [0, 0.1, 0.2, 0.3, 0.4];
 
-const FIRST = ['Oakes', 'Cornelius', 'Horace', 'Silas', 'Ebenezer', 'Thaddeus', 'Josiah', 'Ansel', 'Lemuel', 'Orrin', 'Hiram', 'Rufus', 'Barnabas', 'Elihu', 'Gideon', 'Phineas'];
-const LAST = ['Durant', 'Hazard', 'McComb', 'Alley', 'Bushnell', 'Crane', 'Pickering', 'Wheelock', 'Stanhope', 'Tolliver', 'Gaylord', 'Brewster', 'Kimball', 'Starbuck', 'Whitcomb', 'Fairbanks'];
 const BLURBS: Record<ShellRole, string[]> = {
   president: ['Knows every member who boards at Willard\'s, and what each would like.', 'A former congressman, which opens doors and closes mouths.', 'A Boston shovel maker with friends on both sides of the aisle.'],
   treasurer: ['Keeps the books in a hand no auditor has ever followed.', 'Trained at a Wall Street bank that has since failed, for reasons he does not discuss.', 'Honest in his habits and careful in his omissions.'],
@@ -108,7 +107,7 @@ export function shellCandidates(state: RailGameState, role: ShellRole): ShellOff
     const r = (salt: number) => (((Math.imul(h ^ salt, 2246822519) >>> 0) ^ (h >>> 13)) >>> 0) / 2 ** 32;
     const skill = Math.round((0.3 + 0.6 * r(1)) * 100) / 100;
     const salary = Math.round((400 + skill * 1_600) / 50) * 50 * (role === 'counsel' ? 1.25 : 1);
-    out.push({ name: `${FIRST[Math.floor(r(2) * FIRST.length)]} ${LAST[Math.floor(r(3) * LAST.length)]}`, skill, salary: Math.round(salary), blurb: BLURBS[role][Math.floor(r(4) * 3)]! });
+    out.push({ name: officerName(state.scenarioId, `${state.seed}|shell|${role}|${state.year}`, k), skill, salary: Math.round(salary), blurb: BLURBS[role][Math.floor(r(4) * 3)]! });
   }
   return out;
 }

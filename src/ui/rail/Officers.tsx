@@ -21,6 +21,7 @@ import {
 import { behindWord } from './Plant';
 import { WORKS_BUDGET_LABEL, worksBudgetLevel } from '../../sim/rail/worksOfficer';
 import { worksBudgetNote } from './WorksAsk';
+import { OFFICER_TRAITS, type OfficerTraitId } from '../../sim/rail/officerTraits';
 
 // The management tab: each officer's post, who holds it, and under it the
 // choices that belong to the post. A vacant post's choices are yours.
@@ -61,6 +62,16 @@ function budgetNote(network: Network, game: RailGameState, railroad: string, kin
   return `${cap(state)}. ${money}`;
 }
 
+/** An officer's traits as small tags; what each does is in its tooltip. */
+export function TraitTags({ traits }: { traits?: OfficerTraitId[] }) {
+  if (!traits?.length) return null;
+  return (
+    <span className="officer-traits">
+      {traits.map((t) => OFFICER_TRAITS[t] && <span key={t} className="officer-trait" data-tip={OFFICER_TRAITS[t].tip}>{OFFICER_TRAITS[t].label}</span>)}
+    </span>
+  );
+}
+
 export function Officers({ network, game, railroad, act }: { network: Network; game: RailGameState; railroad: string; act: Act }) {
   const c = game.companies[railroad]!;
   const held = postsHeld(game).length;
@@ -93,6 +104,7 @@ function OfficerPost({ network, game, railroad, post, act }: { network: Network;
         <strong data-tip={POST_DUTY[post]}>{POST_LABEL[post]}</strong>
         <span className={e ? '' : 'quiet'}>{who}</span>
         {e && <span className="quiet small">{cap(skillWord(e.skill))}, {formatDollars(e.salary)} a year</span>}
+        {e && !e.self && <TraitTags traits={e.traits} />}
         {e && !e.self && e.patience <= 1 && <span className="small down">close to resigning</span>}
       </summary>
       <div className="officer-body">
@@ -139,7 +151,7 @@ function Holding({ game, railroad, post, act }: { game: RailGameState; railroad:
       <ul className="plain candidates">
         {candidates(game, railroad, post).map((k, i) => (
           <li key={i}>
-            <span className="small">{k.name}, {skillWord(k.skill)}, {formatDollars(k.salary)} a year. <span className="quiet">{temperText(post, k.temper)}{post === 'president' ? ` ${presidentTrait(k).text}` : ''}</span></span>
+            <span className="small">{k.name}, {skillWord(k.skill)}, {formatDollars(k.salary)} a year. <TraitTags traits={k.traits} /> <span className="quiet">{temperText(post, k.temper)}{post === 'president' ? ` ${presidentTrait(k).text}` : ''}</span></span>
             <IconButton icon="hire" label={`Hire ${k.name}`} tip={`Hire him at ${formatDollars(k.salary)} a year`} onClick={() => act({ type: 'hire', railroad, post, candidate: i })} />
           </li>
         ))}
