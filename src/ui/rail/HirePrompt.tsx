@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { candidates, MAX_POSTS, POST_DUTY, POST_LABEL, POSTS, postsHeld, SELF_SALARY, temperText, type Post } from '../../sim/rail/executives';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
+import { TraitTags } from './Officers';
 
 const skillWord = (s: number) => (s >= 0.8 ? 'first rate' : s >= 0.6 ? 'able' : s >= 0.45 ? 'middling' : 'green');
 
@@ -46,7 +47,10 @@ export function HirePrompt({ game, railroad, name, act, onDone }: { game: RailGa
                   ))}
                 </select>
               </label>
-              <p className="quiet small">{typeof choice[post] === 'number' ? temperText(post, candidates(game, railroad, post)[choice[post] as number]!.temper) : POST_DUTY[post]}</p>
+              {typeof choice[post] === 'number' ? (() => {
+                const k = candidates(game, railroad, post)[choice[post] as number]!;
+                return <p className="quiet small"><TraitTags traits={k.traits} /> {temperText(post, k.temper)}</p>;
+              })() : <p className="quiet small">{POST_DUTY[post]}</p>}
             </li>
           ))}
         </ul>
