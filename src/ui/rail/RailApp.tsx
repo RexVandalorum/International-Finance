@@ -107,10 +107,8 @@ function jumpsFor(drawer: Drawer, mania: boolean): Jump[] | undefined {
     { icon: 'newspaper', label: 'The press', sel: '.press' },
   ];
   if (drawer === 'agents') return [
-    { icon: 'lobby', label: 'Lobbyist', sel: '.agent-lobby' },
-    { icon: 'newspaper', label: 'Newspaper man', sel: '.agent-press' },
-    { icon: 'mask', label: 'Private detective', sel: '.agent-detective' },
-    { icon: 'shield', label: 'Bodyguards', sel: '.agent-guards' },
+    { icon: 'agents', label: 'Your agents', sel: '.agents-sum' },
+    { icon: 'chart', label: 'Your broker', sel: '.broker' },
     { icon: 'bank', label: 'Your banker', sel: '.loan-desk' },
   ];
   return undefined;
@@ -580,7 +578,7 @@ export function RailApp() {
         <MarketConditions game={game} topic={marketTopic} onTopic={(t) => { setMarketTopic(marketTopic === t ? null : t); setMarketWake((w) => w + 1); }} />
       </>} />
     ),
-    agents: () => <AgentsPanel game={game} act={act} />,
+    agents: () => <AgentsPanel game={game} act={act} onPolitics={() => { setDrawer('politics'); setLobbyForm({ ...lobbyForm, focus: Date.now() }); }} />,
     personal: () => <PersonalPanel network={network} game={game} act={act} />,
     gazette: () => <Gazette game={game} network={network} day={clock.day} prefs={gazettePrefs} setPrefs={setGazettePrefs} onSelect={select} />,
   };

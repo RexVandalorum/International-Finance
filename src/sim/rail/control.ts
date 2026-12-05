@@ -1,3 +1,4 @@
+import { dirtPenalty } from './agentJobs';
 import { disaffection } from './directorLoans';
 import { loyaltyTrait } from './traits';
 import type { CompanyState, RailGameState, RailNews } from './railGame';
@@ -104,7 +105,7 @@ export function countVotes(state: RailGameState, id: string): VoteCount {
   if (c.canvassed) loyalty -= CANVASS_SWING;
   // The baron in the chair has canvassed to hold it.
   if (c.rivalCanvass && c.rivalCanvass === c.controller) loyalty += CANVASS_SWING;
-  loyalty -= smearPenalty(state, c.controller);
+  loyalty -= smearPenalty(state, c.controller) + dirtPenalty(state, c.controller);
   loyalty += loyaltyPenalty(state) - (c.challenge ? loyaltyTrait(state) : 0);
   loyalty = Math.max(0.1, Math.min(0.95, loyalty));
   const management = block + publicVotes * loyalty;

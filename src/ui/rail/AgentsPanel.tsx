@@ -1,9 +1,13 @@
-import { agentName, agentProblem, agentSalary, agentsCost, ATTORNEY_ORDER, ATTORNEYS, DETECTIVE_ORDER, DETECTIVES, PRESS_MEN, PRESS_ORDER, WIRE_ORDER, WIRES, type AgentKind, type AgentSpec } from '../../sim/rail/agents';
+import { useState, type ReactNode } from 'react';
+import { agentName, agentProblem, agentSalary, agentSpec, agentsCost, ATTORNEY_ORDER, ATTORNEYS, DETECTIVE_ORDER, DETECTIVES, PRESS_MEN, PRESS_ORDER, WIRE_ORDER, WIRES, type AgentKind, type AgentSpec } from '../../sim/rail/agents';
+import { jobCost, jobOf, jobProblem, JOBS, jobsFor, type JobId, type Post } from '../../sim/rail/agentJobs';
 import { tipsFor } from '../../sim/rail/newsEdge';
 import { isMania } from '../../sim/rail/era';
 import { GUARDS_MONTHLY, shotChance } from '../../sim/rail/legal';
-import { lobbyCost } from '../../sim/rail/lobbyist';
-import type { RailAction, RailGameState } from '../../sim/rail/railGame';
+import { hired as lobbyistHired, lobbyCost } from '../../sim/rail/lobbyist';
+import { STORIES, STORY_IDS, storyCost, storyProblem, type Story } from '../../sim/rail/press';
+import { worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { baronActive } from '../../sim/rail/rivals';
 import { formatDollars } from '../format';
 import { counselFactor } from '../../sim/rail/executives';
 import { BrokerPanel } from './BrokerPanel';
@@ -11,94 +15,242 @@ import { Icon, type IconName } from './Icons';
 import { LobbyistHire } from './LobbyPanel';
 import { LoanDesk } from './PersonalPanel';
 
-// Everyone you keep on retainer, in one drawer: the lobbyist, the newspaper
-// man, the private detective, the bodyguards and the broker. The lobbyist and
-// the broker can still be hired where they always were.
+// Everyone you keep on retainer, as a row of tiles: the lobbyist, the
+// newspaper man, the private detective, the attorney, the news edge and the
+// bodyguards. Each tile shows who holds the post; click it to choose the man
+// and to give him a job on top of his standing work. The broker and the
+// banker follow below.
 
-function AgentChoice({ game, act, kind, ids, specs, title, icon, effect }: {
+type TileId = Post | 'lobby';
+
+/** The men you could hire for a post, as a radio list. */
+function AgentChoice({ game, act, kind, ids, specs, title, effect }: {
   game: RailGameState; act: (a: RailAction) => void; kind: AgentKind;
-  ids: string[]; specs: Record<string, AgentSpec>; title: string; icon: IconName;
+  ids: string[]; specs: Record<string, AgentSpec>; title: string;
   effect: (id: string) => string;
 }) {
   const on = game.agents?.[kind];
   return (
-    <section className={`panel agent-card agent-${kind}`}>
-      <h2><Icon name={icon} /> {title}</h2>
-      <ul className="plain agent-list" role="radiogroup" aria-label={title}>
-        {ids.map((id) => {
-          const a = specs[id]!;
-          const hired = on === id;
-          const problem = hired ? null : agentProblem(game, kind, id);
-          const locked = !!a.needs && !!problem && /trait/.test(problem);
+    <ul className="plain agent-list" role="radiogroup" aria-label={title}>
+      {ids.map((id) => {
+        const a = specs[id]!;
+        const hired = on === id;
+        const problem = hired ? null : agentProblem(game, kind, id);
+        const locked = !!a.needs && !!problem && /trait/.test(problem);
+        return (
+          <li key={id} className={`agent-row${hired ? ' active' : ''}${locked ? ' locked' : ''}`}>
+            <button type="button" role="radio" aria-checked={hired} className="agent-pick" disabled={!hired && !!problem}
+              data-tip={`${a.blurb} ${locked ? problem : effect(id)}${hired ? ' Click again to let him go.' : problem && !locked ? ` ${problem}` : ''}`}
+              onClick={() => act({ type: 'hireAgent', kind, id: hired ? null : id })}>
+              {locked ? <Icon name="lock" size={14} /> : <span className={`agent-dot${hired ? ' on' : ''}`} aria-hidden="true" />}
+              <span className="agent-name">{agentName(game, a)}</span>
+              <span className="num">{formatDollars(agentSalary(game, a))}<span className="quiet small">/mo</span></span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** One post: a tile that opens to show the men and the jobs. */
+function Tile({ id, open, setOpen, icon, title, who, cost, busy, flag, children }: {
+  id: TileId; open: TileId | null; setOpen: (t: TileId | null) => void; icon: IconName; title: string;
+  who: string | null; cost: number; busy?: { label: string; months: number } | null; flag?: string | null; children: ReactNode;
+}) {
+  const isOpen = open === id;
+  return (
+    <section className={`agent-tile agent-${id}${isOpen ? ' open' : ''}${who ? ' filled' : ''}`}>
+      <button type="button" className="agent-tile-head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : id)}
+        data-tip={isOpen ? undefined : who ? `${who}${cost ? `, ${formatDollars(cost)} a month` : ''}` : 'Vacant. Click to hire.'}>
+        <Icon name={icon} size={22} />
+        <span className="agent-tile-title">{title}</span>
+        <span className="agent-tile-who small">{who ?? <span className="quiet">Vacant</span>}</span>
+        <span className="agent-tile-foot small">
+          {cost > 0 && <span className="num">{formatDollars(cost)}/mo</span>}
+          {busy && <span className="agent-busy" data-tip={`${busy.label}: ${busy.months} month${busy.months === 1 ? '' : 's'} left`}>{busy.months}mo</span>}
+          {flag && <span className="agent-flag" data-tip={flag}>!</span>}
+        </span>
+      </button>
+      {isOpen && <div className="agent-tile-body">{children}</div>}
+    </section>
+  );
+}
+
+/** The jobs a post can be given, with a rival to name where one is wanted. */
+function Jobs({ game, act, post }: { game: RailGameState; act: (a: RailAction) => void; post: Post }) {
+  const barons = worldOf(game).scenario.barons.filter((b) => b.id !== game.playingAs && baronActive(game, b));
+  const [baron, setBaron] = useState('');
+  const theBaron = barons.some((b) => b.id === baron) ? baron : barons[0]?.id ?? '';
+  const on = jobOf(game, post);
+  const ids = jobsFor(post);
+  if (!ids.length) return null;
+  return (
+    <div className="agent-jobs">
+      <h3 data-tip="Paid for now, on top of his wages. One job at a time.">Jobs</h3>
+      <ul className="plain">
+        {ids.map((j: JobId) => {
+          const spec = JOBS[j];
+          const target = spec.target === 'baron' ? theBaron : undefined;
+          const why = jobProblem(game, j, target);
+          if (on?.job === j) return (
+            <li key={j} className="agent-job running">
+              <span className="agent-job-label" data-tip={spec.blurb} tabIndex={0}><Icon name={spec.icon} size={14} /> {spec.label}</span>
+              {on.target ? <span className="small">{worldOf(game).scenario.barons.find((b) => b.id === on.target)?.name}</span> : <span />}
+              <span className="agent-busy">{on.months} mo left</span>
+            </li>
+          );
           return (
-            <li key={id} className={`agent-row${hired ? ' active' : ''}${locked ? ' locked' : ''}`}>
-              <button type="button" role="radio" aria-checked={hired} className="agent-pick" disabled={!hired && !!problem} data-tip={problem ?? a.blurb}
-                onClick={() => act({ type: 'hireAgent', kind, id: hired ? null : id })}>
-                {locked ? <Icon name="lock" size={14} /> : <span className={`agent-dot${hired ? ' on' : ''}`} aria-hidden="true" />}
-                <span className="agent-name">{agentName(game, a)}</span>
-                <span className="num">{formatDollars(agentSalary(game, a))}<span className="quiet small"> a month</span></span>
+            <li key={j} className="agent-job">
+              <span className="agent-job-label" data-tip={spec.blurb} tabIndex={0}><Icon name={spec.icon} size={14} /> {spec.label}</span>
+              {spec.target === 'baron' && barons.length > 0 && (
+                <select aria-label="Which rival" value={theBaron} onChange={(e) => setBaron(e.target.value)}>
+                  {barons.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                </select>
+              )}
+              <button type="button" className="secondary small" disabled={!!why} data-tip={why ?? `${spec.blurb}${spec.months ? ` ${spec.months} months.` : ''}`}
+                onClick={() => act({ type: 'agentJob', job: j, ...(target ? { target } : {}) })}>
+                {formatDollars(jobCost(game, j))}
               </button>
-              <p className="quiet small">{locked ? problem : effect(id)}</p>
             </li>
           );
         })}
       </ul>
-      {on && <p className="small"><button type="button" className="link small" onClick={() => act({ type: 'hireAgent', kind, id: null })}>Let him go</button></p>}
-    </section>
+    </div>
+  );
+}
+
+/** The newspaper man's jobs are the stories he writes for money. */
+function Stories({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
+  const { network, scenario } = worldOf(game);
+  const barons = scenario.barons.filter((b) => b.id !== game.playingAs && baronActive(game, b));
+  const roads = [...network.railroads.values()].filter((r) => game.companies[r.id] && game.companies[r.id]!.receivership === 0).sort((a, b) => a.short.localeCompare(b.short));
+  const [pick, setPick] = useState<Partial<Record<Story, string>>>({});
+  const targetOf = (s: Story) => {
+    const t = STORIES[s].target;
+    const list = t === 'baron' ? barons.map((b) => b.id) : t === 'road' ? roads.map((r) => r.id) : [];
+    return t === 'none' ? undefined : list.includes(pick[s] ?? '') ? pick[s] : list[0];
+  };
+  const ran = game.press?.last?.year === game.year && game.press?.last?.month === game.month;
+  const running = (game.press?.booms?.length ?? 0) + Object.keys(game.press?.smears ?? {}).length;
+  return (
+    <div className="agent-jobs">
+      <h3 data-tip="One story a month, paid for when he runs it. What is running shows under Politics, The Press.">Stories</h3>
+      {(ran || running > 0) && <p className="quiet small">{ran ? 'This month\'s story is run.' : ''}{ran && running ? ' ' : ''}{running ? `${running} running.` : ''}</p>}
+      <ul className="plain">
+        {STORY_IDS.map((s) => {
+          const def = STORIES[s];
+          const target = targetOf(s);
+          const why = storyProblem(game, s, target);
+          return (
+            <li key={s} className="agent-job">
+              <span className="agent-job-label" data-tip={def.blurb} tabIndex={0}><Icon name="newspaper" size={14} /> {def.label}</span>
+              {def.target !== 'none' && (
+                <select aria-label={def.target === 'baron' ? 'Which rival' : 'Which road'} value={target ?? ''} onChange={(e) => setPick({ ...pick, [s]: e.target.value })}>
+                  {def.target === 'baron'
+                    ? barons.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)
+                    : roads.map((r) => <option key={r.id} value={r.id}>{r.short}</option>)}
+                </select>
+              )}
+              <button type="button" className="secondary small" disabled={!!why} data-tip={why ?? def.blurb}
+                onClick={() => act({ type: 'story', story: s, ...(target ? { target } : {}) })}>
+                {formatDollars(storyCost(game, s))}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
 const pct = (x: number) => `${Math.round(Math.abs(1 - x) * 100)}%`;
 
-export function AgentsPanel({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
+export function AgentsPanel({ game, act, onPolitics }: { game: RailGameState; act: (a: RailAction) => void; onPolitics?: () => void }) {
+  const [open, setOpen] = useState<TileId | null>(null);
   const mania = isMania(game.scenarioId);
   const guards = !!game.legal?.guards;
+  const lobby = lobbyistHired(game);
   const total = agentsCost(game) + (game.lobbyHire ? lobbyCost(game) : 0) + (guards ? GUARDS_MONTHLY : 0);
   const risk = shotChance(game);
+  const tips = game.agents?.wire ? tipsFor(game) : [];
+  const busy = (post: Post) => {
+    const j = jobOf(game, post);
+    return j ? { label: JOBS[j.job].label, months: j.months } : null;
+  };
+  const man = (kind: AgentKind) => {
+    const id = game.agents?.[kind];
+    const a = id ? agentSpec(kind, id) : undefined;
+    return a ? { who: agentName(game, a), cost: agentSalary(game, a) } : { who: null, cost: 0 };
+  };
+  const suits = (game.claims ?? []).filter((c) => c.suit).length;
+  const lobbyOrders = game.lobbyOrders?.length ?? 0;
   return (
     <>
       <section className="panel agents-sum">
-        <h2>Your Agents</h2>
-        <p className="small" data-tip={total ? 'Paid from your own pocket. A man who goes unpaid leaves.' : undefined}>{total ? <>They cost you <strong>{formatDollars(total)}</strong> a month.</> : 'Nobody is in your pay.'}</p>
-      </section>
-      <section className="panel agent-card agent-lobby">
-        <h2 data-tip="His spending and where he works are set under Politics"><Icon name="lobby" /> Lobbyist</h2>
-        <LobbyistHire game={game} act={act} />
-      </section>
-      <AgentChoice game={game} act={act} kind="press" ids={PRESS_ORDER} specs={PRESS_MEN} title="Newspaper Man" icon="newspaper"
-        effect={(id) => {
-          const p = PRESS_MEN[id as keyof typeof PRESS_MEN];
-          const traced = p.exposure === 1 ? 'traced at the usual odds' : `traced ${pct(p.exposure)} ${p.exposure > 1 ? 'more' : 'less'} often`;
-          return `Runs your stories, ${traced}${p.cost < 1 ? `, at ${pct(p.cost)} off the price` : ''}.`;
-        }} />
-      <AgentChoice game={game} act={act} kind="detective" ids={DETECTIVE_ORDER} specs={DETECTIVES} title="Private Detective" icon="mask"
-        effect={(id) => {
-          const d = DETECTIVES[id as keyof typeof DETECTIVES];
-          return `Your schemes are revealed ${pct(d.legal)} less often, and you win suits ${Math.round(d.suits * 100)} in 100 more often.`;
-        }} />
-      <AgentChoice game={game} act={act} kind="attorney" ids={ATTORNEY_ORDER} specs={ATTORNEYS} title="Personal Attorney" icon="law"
-        effect={(id) => {
-          const a = ATTORNEYS[id as keyof typeof ATTORNEYS];
-          return `Sues those who default on you or swindle you, pressing at ${Math.round(a.power * 100)} in 100, and wins suits against you ${Math.round(a.defence * 100)} in 100 more often. A road's counsel beside him adds to both.`;
-        }} />
-      <SuitsPending game={game} />
-      <AgentChoice game={game} act={act} kind="wire" ids={WIRE_ORDER} specs={WIRES} title="News Edge" icon="bell"
-        effect={(id) => {
-          const w = WIRES[id as keyof typeof WIRES];
-          const hears = [w.events && 'great events and Exchange shocks', w.street && 'the barons\' raids and corners', w.panics && 'a panic'].filter(Boolean).join(', ');
-          return `As each month opens he tells you what it will bring: ${hears}.${w.caught ? ` He may be caught, about ${Math.round(w.caught * 1200)} in 100 a year.` : ''}`;
-        }} />
-      {game.agents?.wire && <section className="panel agent-tips">
-        <h2><Icon name="bell" /> This Month's Word</h2>
-        {tipsFor(game).length ? <ul className="small">{tipsFor(game).map((t, k) => <li key={k}>{t}</li>)}</ul> : <p className="quiet small">Nothing out of the ordinary is coming this month, as far as he can see.</p>}
-      </section>}
-      <section className="panel agent-card agent-guards">
-        <h2><Icon name="shield" /> Bodyguards</h2>
-        <label className="check small" data-tip={`They cut the chance an enemy shoots you by two thirds. ${risk === 0 ? 'Nobody hates you enough to try just now.' : `Just now it is about ${(risk * 1200).toFixed(0)} in 100 a year.`}`}>
-          <input type="checkbox" checked={guards} onChange={(e) => act({ type: 'hireGuards', on: e.target.checked })} />
-          {mania ? 'Two retired constables at your side' : 'Pinkerton men at your side'} ({formatDollars(GUARDS_MONTHLY)} a month)
-        </label>
-        {risk > 0.004 && <p className="small down">About {(risk * 1200).toFixed(0)} in 100 a year an enemy shoots you.</p>}
+        <h2 data-tip={total ? 'Paid from your own pocket. A man who goes unpaid leaves.' : 'Click a post to hire a man and give him jobs.'}>Your Agents{total > 0 && <span className="num agents-total"> {formatDollars(total)}/mo</span>}</h2>
+        <div className="agent-tiles">
+          <Tile id="lobby" open={open} setOpen={setOpen} icon="lobby" title="Lobbyist" who={lobby?.name ?? null} cost={lobby ? lobbyCost(game) : 0}
+            busy={lobbyOrders ? { label: `${lobbyOrders} special project${lobbyOrders === 1 ? '' : 's'} under way`, months: 1 } : null}>
+            <LobbyistHire game={game} act={act} />
+            <div className="agent-jobs">
+              <h3 data-tip="Bribes, judges, charters and bills, paid for now and done next month. His spending and where he works are set there too.">Jobs</h3>
+              <button type="button" className="secondary small" onClick={onPolitics} disabled={!onPolitics}><Icon name="lobby" size={14} /> Special projects</button>
+            </div>
+          </Tile>
+          <Tile id="press" open={open} setOpen={setOpen} icon="newspaper" title="Newspaper Man" {...man('press')}>
+            <AgentChoice game={game} act={act} kind="press" ids={PRESS_ORDER} specs={PRESS_MEN} title="Newspaper Man"
+              effect={(id) => {
+                const p = PRESS_MEN[id as keyof typeof PRESS_MEN];
+                const traced = p.exposure === 1 ? 'traced at the usual odds' : `traced ${pct(p.exposure)} ${p.exposure > 1 ? 'more' : 'less'} often`;
+                return `Runs your stories, ${traced}${p.cost < 1 ? `, at ${pct(p.cost)} off the price` : ''}.`;
+              }} />
+            {game.agents?.press && <Stories game={game} act={act} />}
+          </Tile>
+          <Tile id="detective" open={open} setOpen={setOpen} icon="mask" title="Detective" {...man('detective')} busy={busy('detective')}>
+            <AgentChoice game={game} act={act} kind="detective" ids={DETECTIVE_ORDER} specs={DETECTIVES} title="Private Detective"
+              effect={(id) => {
+                const d = DETECTIVES[id as keyof typeof DETECTIVES];
+                return `Standing work: your schemes are revealed ${pct(d.legal)} less often, and you win suits ${Math.round(d.suits * 100)} in 100 more often.`;
+              }} />
+            <Jobs game={game} act={act} post="detective" />
+          </Tile>
+          <Tile id="attorney" open={open} setOpen={setOpen} icon="law" title="Attorney" {...man('attorney')} busy={busy('attorney')}
+            flag={suits ? `${suits} suit${suits === 1 ? '' : 's'} before the courts` : null}>
+            <AgentChoice game={game} act={act} kind="attorney" ids={ATTORNEY_ORDER} specs={ATTORNEYS} title="Personal Attorney"
+              effect={(id) => {
+                const a = ATTORNEYS[id as keyof typeof ATTORNEYS];
+                return `Standing work: sues those who default on you or swindle you, pressing at ${Math.round(a.power * 100)} in 100, and wins suits against you ${Math.round(a.defence * 100)} in 100 more often. A road's counsel beside him adds to both.`;
+              }} />
+            <SuitsPending game={game} />
+            <Jobs game={game} act={act} post="attorney" />
+          </Tile>
+          <Tile id="wire" open={open} setOpen={setOpen} icon="bell" title="News Edge" {...man('wire')} busy={busy('wire')}
+            flag={tips.length ? `${tips.length} word${tips.length === 1 ? '' : 's'} this month` : null}>
+            <AgentChoice game={game} act={act} kind="wire" ids={WIRE_ORDER} specs={WIRES} title="News Edge"
+              effect={(id) => {
+                const w = WIRES[id as keyof typeof WIRES];
+                const hears = [w.events && 'great events and Exchange shocks', w.street && 'the barons\' raids and corners', w.panics && 'a panic'].filter(Boolean).join(', ');
+                return `Standing work: as each month opens he tells you what it will bring: ${hears}.${w.caught ? ` He may be caught, about ${Math.round(w.caught * 1200)} in 100 a year.` : ''}`;
+              }} />
+            {game.agents?.wire && (
+              <div className="agent-tips">
+                <h3>This Month's Word</h3>
+                {tips.length ? <ul className="small">{tips.map((t, k) => <li key={k}>{t}</li>)}</ul> : <p className="quiet small">Nothing out of the ordinary.</p>}
+              </div>
+            )}
+            <Jobs game={game} act={act} post="wire" />
+          </Tile>
+          <Tile id="guards" open={open} setOpen={setOpen} icon="shield" title="Bodyguards" who={guards ? (mania ? 'Two retired constables' : 'Pinkerton men') : null} cost={guards ? GUARDS_MONTHLY : 0}
+            busy={busy('guards')} flag={risk > 0.004 ? `About ${(risk * 1200).toFixed(0)} in 100 a year an enemy shoots you.` : null}>
+            <label className="check small" data-tip={`They cut the chance an enemy shoots you by two thirds. ${risk === 0 ? 'Nobody hates you enough to try just now.' : `Just now it is about ${(risk * 1200).toFixed(0)} in 100 a year.`}`}>
+              <input type="checkbox" checked={guards} onChange={(e) => act({ type: 'hireGuards', on: e.target.checked })} />
+              {mania ? 'Two retired constables at your side' : 'Pinkerton men at your side'} ({formatDollars(GUARDS_MONTHLY)}/mo)
+            </label>
+            {risk > 0.004 && <p className="small down">About {(risk * 1200).toFixed(0)} in 100 a year an enemy shoots you.</p>}
+            <Jobs game={game} act={act} post="guards" />
+          </Tile>
+        </div>
       </section>
       <BrokerPanel game={game} act={act} />
       <LoanDesk game={game} act={act} />
@@ -111,19 +263,18 @@ function SuitsPending({ game }: { game: RailGameState }) {
   const suits = (game.claims ?? []).filter((c) => c.suit);
   const open = (game.claims ?? []).length - suits.length;
   const counsel = 1 - counselFactor(game);
-  if (!suits.length && !open && !game.agents?.attorney) return null;
+  if (!suits.length && !open) return null;
   return (
-    <section className="panel agent-card agent-suits">
-      <h2><Icon name="law" /> Before the Courts</h2>
-      {suits.length ? (
+    <div className="agent-suits">
+      <h3 data-tip={game.agents?.attorney && counsel > 0.001 ? "Your roads' counsel is working with him." : undefined}>Before the Courts</h3>
+      {suits.length > 0 && (
         <ul className="plain small">
           {suits.map((c) => (
-            <li key={c.id}><strong>{c.name[0]!.toUpperCase() + c.name.slice(1)}</strong>, for {formatDollars(c.amount)}: the verdict in {c.suit!.months} month{c.suit!.months === 1 ? '' : 's'}.</li>
+            <li key={c.id}><strong>{c.name[0]!.toUpperCase() + c.name.slice(1)}</strong>, {formatDollars(c.amount)}: verdict in {c.suit!.months} mo.</li>
           ))}
         </ul>
-      ) : <p className="quiet small">No suit of yours is being heard.</p>}
-      {open > 0 && <p className="small">{open} claim{open === 1 ? '' : 's'} still wait{open === 1 ? 's' : ''} on your word.</p>}
-      {game.agents?.attorney && counsel > 0.001 && <p className="quiet small">Your roads' counsel is working with him.</p>}
-    </section>
+      )}
+      {open > 0 && <p className="small">{open} claim{open === 1 ? '' : 's'} wait{open === 1 ? 's' : ''} on your word.</p>}
+    </div>
   );
 }
