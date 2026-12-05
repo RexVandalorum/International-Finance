@@ -35,6 +35,8 @@ import { assignKey, DIGITS, hotkeysNow, useHotkeys, type KeyTarget } from './hot
 import { pickShareView, shareViewName } from './shareColumns';
 import { ShortfallModal } from './ShortfallModal';
 import { MergerOfferModal } from './MergerOfferModal';
+import { ReceiverWarningModal } from './ReceiverWarning';
+import { liveWarnings } from '../../sim/rail/receiverWatch';
 import { ClaimModal } from './ClaimModal';
 import { openClaims } from '../../sim/rail/claims';
 import { BankerNotice } from './BankerNotice';
@@ -439,6 +441,10 @@ export function RailApp() {
   const bridgeAsk = asksLater !== turn && !workAsk && !report && !meeting && !staffing && !setup && !ending && !game.shortfall ? game.bridgeAsks?.[0] : undefined;
   const mergerOffer = offersLater !== turn && !report && !meeting && !staffing && !setup && !ending && !game.shortfall && !workAsk && !bridgeAsk && !game.finished ? game.mergerOffers?.[0] : undefined;
   const claimUp = claimsLater !== turn && !report && !meeting && !staffing && !setup && !ending && !game.shortfall && !workAsk && !bridgeAsk && !mergerOffer && !game.finished && openClaims(game).length > 0;
+  // The treasurer's warning that a road will go to a receiver at the month's end: it stops the clock, one road at a time.
+  const [warnsDone, setWarnsDone] = useState<{ turn: number; ids: string[] }>({ turn: -1, ids: [] });
+  const receiverWarn = !report && !meeting && !staffing && !setup && !ending && !game.shortfall && !workAsk && !bridgeAsk && !mergerOffer && !claimUp ? liveWarnings(game).find((w) => !(warnsDone.turn === turn && warnsDone.ids.includes(w.railroad))) : undefined;
+  const doneWarn = (id: string) => setWarnsDone((d) => ({ turn, ids: d.turn === turn ? [...d.ids, id] : [id] }));
   const askKey = workAsk ? `${workAsk.railroad}:${workAsk.city}:${workAsk.kind}` : bridgeAsk ? `${bridgeAsk.railroad}:${bridgeAsk.from}:${bridgeAsk.to}:${bridgeAsk.river}` : '';
   useEffect(() => {
     if (askKey) clock.pause();
@@ -453,6 +459,10 @@ export function RailApp() {
   useEffect(() => {
     if (claimKey) clock.pause();
   }, [claimKey]);
+  const warnKey = receiverWarn ? `receiver:${turn}:${receiverWarn.railroad}` : '';
+  useEffect(() => {
+    if (warnKey) clock.pause();
+  }, [warnKey]);
   // A market opened from the Conditions boxes, in a window of its own.
   const [marketTopic, setMarketTopic] = useState<MarketTopic | null>(null);
   const [marketWake, setMarketWake] = useState(0);
@@ -520,7 +530,7 @@ export function RailApp() {
       return;
     }
     // A dialog that wants an answer takes no other keys.
-    if (setup || ending || meeting || staffing || keys || workAsk || bridgeAsk || mergerOffer || claimUp || overdrawn(game) || (game.shortfall && billsLater !== turn)) return;
+    if (setup || ending || meeting || staffing || keys || workAsk || bridgeAsk || mergerOffer || claimUp || receiverWarn || overdrawn(game) || (game.shortfall && billsLater !== turn)) return;
     const digit = /^Digit\d$/.test(e.code) ? e.code.slice(5) : '';
     if (digit && !report) {
       if (e.shiftKey) {
@@ -671,6 +681,9 @@ export function RailApp() {
         <BridgeAskModal key={askKey} network={network} game={game} ask={bridgeAsk} act={act} onLater={() => setAsksLater(turn)} />
       )}
       {mergerOffer && !keys && <MergerOfferModal key={mergerOffer.id} game={game} offer={mergerOffer} act={act} onLater={() => setOffersLater(turn)} />}
+      {receiverWarn && !keys && (
+        <ReceiverWarningModal key={warnKey} game={game} warning={receiverWarn} act={act} onBuild={() => { doneWarn(receiverWarn.railroad); goTo('construction', receiverWarn.railroad); }} onLater={() => doneWarn(receiverWarn.railroad)} />
+      )}
       {claimUp && <ClaimModal key={openClaims(game)[0]!.id} game={game} act={act} onLater={() => setClaimsLater(turn)} />}
       {keys && <Shortcuts onClose={() => setKeys(false)} name={(t) => (t.kind === 'railroad' ? network.railroads.get(t.id)?.name : shareViewName(t.id))} />}
       {staffing && !report && (

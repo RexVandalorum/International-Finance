@@ -1,3 +1,4 @@
+import { snapTills, watchTills, type ReceiverWarning } from './receiverWatch';
 import { actionCashLabel, cashClerk, keepWorthSnap, noteCash, type CashMonth, type WorthSnap } from './worthBook';
 import { newsEdgeMonth } from './newsEdge';
 import { contractSplit, noteStock } from './contractPaper';
@@ -480,6 +481,8 @@ export interface CompanyState {
   milked?: number;
   /** A foreclosure sale the court has ordered for the end of the receivership. */
   sale?: ForeclosureSale;
+  /** The treasury's gain or loss in each of the last few months you ran the road, before bonds sold and dividends. */
+  cashFlow?: number[];
 }
 
 /** One of your own trades. */
@@ -864,6 +867,8 @@ export interface RailGameState {
   backers?: Backers;
   /** Barons' offers to buy roads you run, waiting on your answer. */
   mergerOffers?: MergerOffer[];
+  /** Your roads the treasurer expects to go to a receiver at the end of this month. */
+  receiverWarnings?: ReceiverWarning[];
   nextMergerOffer?: number;
   /** When a baron last asked to buy each of your roads, as year × 12 + month − 1. */
   mergerAsked?: Record<string, number>;
@@ -3075,6 +3080,7 @@ function endTurn(state: RailGameState): RailGameState {
   const news: RailNews[] = [];
   // Each stage of the month books what it did to your cash.
   const book = cashClerk(next);
+  const tills = snapTills(next);
   {
     const delays = roadDelays(next);
     executivesMonth(next, Object.fromEntries(worldOf(next).scenario.railroads.map((r) => [r.id, r.short])), news, delays);
@@ -3229,6 +3235,7 @@ function endTurn(state: RailGameState): RailGameState {
     news.unshift(...seasonNews(next.month));
     openMeetings(next, news);
     callBoards(next, news);
+    watchTills(next, tills, state.month, news);
     if (next.month === 1) {
       for (const c of Object.values(next.companies)) c.rateIndex *= YEARLY_RATE_DRIFT;
       next.costLevel *= YEARLY_COST_DRIFT;
