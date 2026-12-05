@@ -78,7 +78,7 @@ export function LobbyistHire({ game, act }: { game: RailGameState; act: (a: Rail
   const [choosing, setChoosing] = useState(false);
   return (
     <>
-      {!l && <p className="quiet small">Hire a man to work {isMania(game.scenarioId) ? 'Westminster' : 'the capitols'} for you. Hover a name for what he is like.</p>}
+      {!l && <p className="quiet small">Hire a man to work {isMania(game.scenarioId) ? 'Westminster' : 'the capitols'} for you.</p>}
       {l && !choosing ? (
         <p className="lobby-hired small"><strong>{l.name}</strong>, {formatDollars(lobbyCost(game))} a month <span className="quiet">({formatDollars(l.salary)} salary, {formatDollars(BUDGETS[tier].monthly)} to spend)</span>
           {' '}· <button className="link small" onClick={() => setChoosing(true)}>Change</button> · <button className="link small" onClick={() => act({ type: 'hireLobbyist', id: null })}>Let him go</button></p>

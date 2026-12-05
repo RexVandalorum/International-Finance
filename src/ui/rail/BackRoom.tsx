@@ -54,11 +54,7 @@ function Rebates({ network, game, railroad, act }: Props) {
   );
   return (
     <div className="rebates">
-      <h4>Secret rebates</h4>
-      <p className="quiet small">
-        Pay a great shipper back part of what he pays, in cash and in private, and he sends his freight by your road wherever it goes his way.
-        The posted tariff stays the same for everyone else. If it comes out, the papers and the Grange will have it{unlawful ? ', and since the Interstate Commerce Act it is a crime' : ''}.
-      </p>
+      <h4 data-tip={`Pay a great shipper back part of what he pays, in cash and in private, and he sends his freight by your road wherever it goes his way. The posted tariff stays the same for everyone else. If it comes out, the papers and the Grange will have it${unlawful ? ', and since the Interstate Commerce Act it is a crime' : ''}.`}>Secret rebates</h4>
       {deals.map((d) => (
         <div className="art" key={d.id}>
           <p className="small"><strong>{rebateLine(game, d)}</strong></p>
@@ -128,8 +124,7 @@ export function BackRoom({ network, game, railroad, act }: Props) {
   if (!hasBackRoom(network, game, railroad)) return null;
   return (
     <section className="back-room">
-      <h3>The Back Room</h3>
-      <p className="quiet small">The tricks of the trade. Each one is quicker than the honest way, and the papers keep count.</p>
+      <h3 data-tip="The tricks of the trade. Each one is quicker than the honest way, and the papers keep count.">The Back Room</h3>
       {status.map((s) => <p key={s} className="small down">{s}</p>)}
       {c.receivership > 0 && <Wrecking game={game} railroad={railroad} act={act} />}
       {mine && (c.strike ?? 0) > 0 && (

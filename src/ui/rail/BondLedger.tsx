@@ -14,7 +14,7 @@ export function BondLedger({ railroad, company: c, mine, act }: { railroad: stri
   if (lines.length === 0) return <><h3>Bonds</h3><p className="quiet small">The road owes no bonds.</p></>;
   return (
     <>
-      <h3>Bonds<Help topic="bonds" /></h3>
+      <h3 data-tip="When an issue falls due, the house that sold it offers to refund it in new bonds at the day's rate. If it won't, the road pays the principal in cash.">Bonds<Help topic="bonds" /></h3>
       <ul className="plain bond-ledger">
         {lines.map((l) => {
           const bank = l.index >= 0 ? bankById(c.issues![l.index]!.bank) : undefined;
@@ -54,9 +54,6 @@ export function BondLedger({ railroad, company: c, mine, act }: { railroad: stri
           );
         })}
       </ul>
-      <p className="quiet small">
-        When an issue falls due, the house that sold it offers to refund it in new bonds at the day's rate. If it won't, the road pays the principal in cash.
-      </p>
     </>
   );
 }

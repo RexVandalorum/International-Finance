@@ -66,8 +66,7 @@ export function LaborRelations({ game, railroad, act }: { game: RailGameState; r
         </>
       ) : <p className="quiet small">The payroll is counted after the road's first month of working.</p>}
 
-      <h4>Pay scales</h4>
-      <p className="quiet small">Each trade's pay against the general scale the superintendent sets{c.wageLevel ? `, now ${signed(c.wageLevel).replace('the scale', 'the going rate')}` : ''}. Paying one trade above the rest keeps its men; paying one below the rest invites a walkout that the others join.</p>
+      <h4 data-tip={`Each trade's pay against the general scale the superintendent sets${c.wageLevel ? `, now ${signed(c.wageLevel).replace('the scale', 'the going rate')}` : ''}. Paying one trade above the rest keeps its men; paying one below the rest invites a walkout that the others join.`}>Pay scales</h4>
       {GROUPS.map((g) => (
         <label key={g} className="desk-row">
           <span>{label[g]}</span>

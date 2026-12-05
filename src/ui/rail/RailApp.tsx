@@ -578,7 +578,6 @@ export function RailApp() {
         <div className="dateline-wrap">
           <p className="dateline">{game.finished ? 'The game is over' : `${clock.day} ${formatDate(game.year, game.month)}`}</p>
           {!game.finished && <div className="month-progress" aria-hidden="true"><span style={{ width: `${(100 * (clock.day - 1)) / clock.days}%` }} /></div>}
-          {!game.finished && <p className="quiet small season">{isMania(game.scenarioId) ? 'Canals and coasters running' : navigationOpen(game) ? 'Lakes and canal open to boats' : 'Canal and Hudson closed by ice'}</p>}
         </div>
         <dl className="stats">
           <div data-tip={`Cash in hand ${formatDollars(game.cash)}`}><dt><Icon name="pay" /><span className="sr-only">Cash</span></dt><dd>{formatDollars(game.cash)}</dd></div>

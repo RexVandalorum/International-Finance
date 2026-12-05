@@ -177,12 +177,10 @@ export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'Th
   };
   return (
     <section className="panel exchange">
-      <h2>{title}<Help topic="exchange" /></h2>
-      <p className="quiet small">
-        {held > 0 ? <>You hold {formatDollars(held)} here, <span className={held < cost ? 'down' : 'up'}>{signed(cost > 0 ? held / cost - 1 : 0)}</span> on what you paid{income > 0 ? `, paying ${formatDollars(income)} a year` : ''}. </> : ''}
-        {weekly ? (groups ? 'Priced every week. ' : "Commodities are priced every week, the rest at the month's end. ") : groups ? "Priced at the month's end. " : ''}Click a row for its details, short sales and orders.
-        {mineOnly && held === 0 && !Object.keys(x.short ?? {}).length ? ' You hold nothing here just now.' : ''}
-      </p>
+      <h2 data-tip={weekly ? (groups ? 'Priced every week' : "Commodities are priced every week, the rest at the month's end") : groups ? "Priced at the month's end" : undefined}>{title}<Help topic="exchange" /></h2>
+      {held > 0 ? (
+        <p className="quiet small">You hold {formatDollars(held)} here, <span className={held < cost ? 'down' : 'up'}>{signed(cost > 0 ? held / cost - 1 : 0)}</span> on what you paid{income > 0 ? `, paying ${formatDollars(income)} a year` : ''}.</p>
+      ) : mineOnly && !Object.keys(x.short ?? {}).length ? <p className="quiet small">You hold nothing here just now.</p> : null}
       <div className="table-bar">
         <ViewMenu views={[EX_STANDARD, ...views.views]} current={view.id} pick={(id) => { views.pick(id); setEditing(false); }}
           onNew={views.views.length < MAX_VIEWS ? () => { views.add(); setEditing(true); } : undefined}
@@ -337,8 +335,7 @@ function ViewEditor({ view, change, remove }: { view: ExView; change: (v: ExView
         <button className="link small down" onClick={remove}>Delete this view</button>
       </div>
       <fieldset className="col-picker">
-        <legend>Columns</legend>
-        <p className="quiet small">Tick the columns you want, then move them left and right in the row below.</p>
+        <legend data-tip="Tick the columns you want, then move them left and right in the row below">Columns</legend>
         <div className="col-group">
           {ALL.map((id) => (
             <label key={id} className="check small" data-tip={col(id).tip}>

@@ -139,12 +139,11 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
                     {Array.from({ length: 31 }, (_, i) => scenario.startYear - 50 + i).map((y) => <option key={y} value={y}>{y}</option>)}
                   </select>
                 </label>
-                <label className="desk-row"><span>Home</span>
+                <label className="desk-row" data-tip="You start with no railroad and no wife. Living in a state makes its legislature a little kinder."><span>Home</span>
                   <select value={home} onChange={(e) => setHome(e.target.value)}>
                     {homes.map((c) => <option key={c.id} value={c.id}>{c.name}, {c.state}</option>)}
                   </select>
                 </label>
-                <p className="quiet small">You start with no railroad and no wife. Living in a state makes its legislature a little kinder.</p>
               </div>
             </div>
             <p className="small">Where did your money come from?</p>
@@ -163,7 +162,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
               <p className="pro-con"><span className="up">{BACKGROUNDS[background].edge}</span><span className="down">{BACKGROUNDS[background].catch}</span></p>
               <p className="quiet">With you from the first month: {BACKGROUNDS[background].cast.replace(/^./, (c) => c.toLowerCase())}</p>
             </div>
-            <p className="small">Pick up to {MAX_TRAITS} traits ({traits.length} chosen). Each gives something and costs something.</p>
+            <p className="small">Pick up to {MAX_TRAITS} traits ({traits.length} chosen).</p>
             <ul className="plain trait-cards" role="group" aria-label="Traits">
               {TRAIT_IDS.map((t) => {
                 const on = traits.includes(t);

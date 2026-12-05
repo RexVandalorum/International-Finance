@@ -103,7 +103,6 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
       <div className="modal charter-modal" role="dialog" aria-modal="true" aria-labelledby="charter-title">
         <button className="close" aria-label="Close" onClick={onClose}>×</button>
         <h2 id="charter-title">Charter a New Railroad<Help topic="charter" /></h2>
-        <p className="quiet small">Name the company, subscribe for its shares, offer some to the public if you like, and file for its first line.</p>
 
         <fieldset className="charter-part">
           <legend>The company</legend>
@@ -134,16 +133,11 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
             {' '}You would own <strong>{formatPct(ownShare, 0)}</strong> of {(mine + publicShares).toLocaleString('en-US')} shares.
             {ownShare < 0.5 ? <span className="down"> Under half: a rival who buys up the public's shares could take the road at its annual meeting.</span> : ''}
           </p>
-          <label className="desk-row"><span>Held back</span>
+          <label className="desk-row" data-tip="Shares authorized but not sold. They sit in the company's treasury with no vote and no dividend, and cost nothing now. Sell them from the finance tab when the road needs money, at the market price of the day."><span>Held back</span>
             <select value={reserve} onChange={(e) => setReserve(Number(e.target.value))}>
               {RESERVE_CHOICES.map((r) => <option key={r} value={r}>{r === 0 ? 'None: every share is subscribed' : `${reservedShares(mine + publicShares, r).toLocaleString('en-US')} shares, ${formatPct(r, 0)} of the stock`}</option>)}
             </select>
           </label>
-          {reserve > 0 && (
-            <p className="small quiet">
-              These shares are authorized but not sold. They sit in the company's treasury with no vote and no dividend, and cost nothing now. Sell them from the finance tab when the road needs money, at the market price of the day.
-            </p>
-          )}
         </fieldset>
 
         <details className="charter-part" open={bondSize > 0}>
@@ -170,7 +164,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
         </details>
 
         <fieldset className="charter-part">
-          <legend>The first line</legend>
+          <legend data-tip="Optional. You can also lay the first line later from the Construction drawer. Scroll to zoom and drag to move about.">The first line</legend>
           <p className="small">{!from ? 'Click the city where the line begins.' : !to ? <>From <strong>{cityName(from)}</strong>. Now click the city where it ends.</> : <>From <strong>{cityName(from)}</strong>{via.map((v) => <span key={v}> by <strong>{cityName(v)}</strong></span>)} to <strong>{cityName(to)}</strong>. Click another city to carry the line on, or the last one to take it off.</>}
             {from && <> <button className="link small" onClick={clearRoute}>Clear</button></>}</p>
           <div className="charter-map">
@@ -195,7 +189,6 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
               )}
             </>
           )}
-          <p className="small quiet">Optional. You can also lay the first line later from the Construction drawer. Scroll to zoom and drag to move about.</p>
         </fieldset>
 
         <div className="charter-sum">

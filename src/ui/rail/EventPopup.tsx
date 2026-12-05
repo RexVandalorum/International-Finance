@@ -161,8 +161,7 @@ export function PopupSettings({ prefs, setPrefs, onClose }: { prefs: PopPrefs; s
           <button type="button" className="popup90-gear" aria-label="Close" onClick={onClose}>×</button>
         </div>
         <div className="popup90-paper">
-          <label className="check popup90-master"><input type="checkbox" checked={prefs.on} onChange={(e) => setPrefs({ ...prefs, on: e.target.checked })} /> Show pictures for big events</label>
-          <p className="quiet small">Each picture stops the clock until you close it. Switched off, the news still comes over the tape and into the Gazette.</p>
+          <label className="check popup90-master" data-tip="Each picture stops the clock until you close it. Switched off, the news still comes over the tape and into the Gazette."><input type="checkbox" checked={prefs.on} onChange={(e) => setPrefs({ ...prefs, on: e.target.checked })} /> Show pictures for big events</label>
           <fieldset disabled={!prefs.on} className="popup90-groups">
             {groups.map((g) => (
               <label key={g} className="check">

@@ -59,18 +59,17 @@ export function AgentsPanel({ game, act }: { game: RailGameState; act: (a: RailA
     <>
       <section className="panel agents-sum">
         <h2>Your Agents</h2>
-        <p className="small">{total ? <>They cost you <strong>{formatDollars(total)}</strong> a month, paid from your own pocket. A man who goes unpaid leaves.</> : 'Nobody is in your pay. Hover a man for what he does.'}</p>
+        <p className="small">{total ? <>They cost you <strong>{formatDollars(total)}</strong> a month, paid from your own pocket. A man who goes unpaid leaves.</> : 'Nobody is in your pay.'}</p>
       </section>
       <section className="panel agent-card agent-lobby">
-        <h2><Icon name="lobby" /> Lobbyist</h2>
+        <h2 data-tip="His spending and where he works are set under Politics"><Icon name="lobby" /> Lobbyist</h2>
         <LobbyistHire game={game} act={act} />
-        <p className="quiet small">His spending and where he works are set under Politics.</p>
       </section>
       <AgentChoice game={game} act={act} kind="press" ids={PRESS_ORDER} specs={PRESS_MEN} title="Newspaper Man" icon="newspaper"
         effect={(id) => {
           const p = PRESS_MEN[id as keyof typeof PRESS_MEN];
           const traced = p.exposure === 1 ? 'traced at the usual odds' : `traced ${pct(p.exposure)} ${p.exposure > 1 ? 'more' : 'less'} often`;
-          return `Runs your stories, ${traced}${p.cost < 1 ? `, at ${pct(p.cost)} off the price` : ''}. Stories are ordered under Politics.`;
+          return `Runs your stories, ${traced}${p.cost < 1 ? `, at ${pct(p.cost)} off the price` : ''}.`;
         }} />
       <AgentChoice game={game} act={act} kind="detective" ids={DETECTIVE_ORDER} specs={DETECTIVES} title="Private Detective" icon="mask"
         effect={(id) => {

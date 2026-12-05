@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { isMania } from '../../sim/rail/era';
 import { CONTRACTOR_BOND_RATE } from '../../sim/rail/building';
 import { hired } from '../../sim/rail/lobbyist';
 import { CONGRESS } from '../../sim/rail/politics';
@@ -54,9 +53,6 @@ export function FoundCompany({ game, act, onFounded }: { game: RailGameState; ac
         <p className="quiet small">You already own one, {s!.name}. A road needs only one company to let its contracts to.</p>
       ) : (
         <>
-          <p className="quiet small">
-            A company you own outright. The railroads you run award it their contracts at a markup, and the margin comes to you instead of their shareholders. Its shares can be placed with {isMania(game.scenarioId) ? 'members of both Houses' : 'members of Congress and the legislatures'} to keep the story quiet. If a newspaper gets the books, {isMania(game.scenarioId) ? 'a committee of the Commons' : 'Congress'} investigates and you pay back half or more.
-          </p>
           {strikesOf(game) > 0 && (
             <p className="small down">
               The papers know your methods now: a new company would draw talk {Math.round(REPEAT_SEVERITY * strikesOf(game) * 100)}% faster, and a second scandal would cost more.

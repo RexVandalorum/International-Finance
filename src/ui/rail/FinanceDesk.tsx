@@ -388,9 +388,8 @@ export function ContractForm({ spec, setSpec, year, game, railroad, total, quote
           tip: steel ? 'Bessemer steel: outlasts iron three times over and cuts track upkeep.' : `Bessemer steel rails are not made until ${STEEL_YEAR}.` },
       ]} />
       <div className="checks span">
-        <label><input type="checkbox" checked={spec.double} onChange={(e) => set('double', e.target.checked)} /> Double track</label>
+        <label data-tip="A second track costs more and is slower to lay, but trains no longer wait on sidings"><input type="checkbox" checked={spec.double} onChange={(e) => set('double', e.target.checked)} /> Double track</label>
       </div>
-      {spec.double && <p className="quiet small span">A second track costs more and is slower to lay, but trains no longer wait on sidings.</p>}
       <RouteSlider level={stopLevel(spec)} set={(v) => set('stops', v)} mania={isMania(game.scenarioId)} />
     </fieldset>
   );

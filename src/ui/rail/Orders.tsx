@@ -183,10 +183,10 @@ export function StandingOrders({ game, act }: { game: RailGameState; act: (a: Ra
       </h2>
       {!shut && (orders.length
         ? <>
-            <p className="quiet small">Looked at each week and at the month's close. {orders.length} of {MAX_ORDERS} at most. Leave a new one from the order form under any stock, bond or commodity.</p>
+            <p className="quiet small" data-tip="Your broker looks at the book each week and at the month's close. Leave a new order from the order form under any stock, bond or commodity.">{orders.length} of {MAX_ORDERS} at most.</p>
             <OrderTable game={game} act={act} orders={orders} />
           </>
-        : <p className="quiet small">No orders on the book. Leave one from the order form under any stock, bond or commodity; your broker looks at the book each week and at the month's close.</p>)}
+        : <p className="quiet small" data-tip="Leave one from the order form under any stock, bond or commodity; your broker looks at the book each week and at the month's close.">No orders on the book.</p>)}
       {!shut && sum.atRisk.length > 0 && <p className="small down">Near a buy-in: {sum.atRisk.join(', ')}. Your broker buys a short in, without asking, if the price climbs much further.</p>}
     </section>
   );
