@@ -99,20 +99,19 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
         <CityGrowth game={game} city={city.id} />
         {city.ships && (
           <>
-            <h3>{lines.length ? 'Sends by Rail Each Year' : 'Would Send by Rail Each Year'}</h3>
+            <h3 data-tip="Besides what its works ship. The figures grow with the town and its trade, and a town full of works sends more merchandise.">{lines.length ? 'Sends by Rail Each Year' : 'Would Send by Rail Each Year'}</h3>
             <ul className="plain">
               {(Object.entries(city.ships) as [Freight, number][]).map(([f, v]) => (
                 <li key={f}>{FREIGHT_LABEL[f]}<span className="quiet"> · about {Math.round(v * VOLUME_SCALE[f] * shipsNow(game, city.id, f)).toLocaleString('en-US')} thousand {f === 'passengers' ? 'passengers' : 'tons'}</span></li>
               ))}
             </ul>
-            <p className="quiet small">Besides what its works ship. The figures grow with the town and its trade, and a town full of works sends more merchandise.</p>
           </>
         )}
         <TownWorks network={network} game={game} city={city.id} act={act} />
         <TownGround network={network} game={game} city={city.id} act={act} />
         <TownLots network={network} game={game} city={city.id} act={act} />
         {lines.length === 0 ? (
-          <p className="quiet small">No railroad reaches {city.name} yet. Charter a line to it from the build panel of a railroad you run, or from a company of your own.</p>
+          <p className="quiet small" data-tip="Charter a line to it from the build panel of a railroad you run, or from a company of your own.">No railroad reaches {city.name} yet.</p>
         ) : (
           <>
         <h3>Railroads Serving {city.name}</h3>
@@ -304,8 +303,7 @@ export function LineUpgrades({ network, game, railroad, act, terms }: { network:
   const city = (id: string) => network.cities.get(id)!.name;
   return (
     <>
-      <h3>Improve the Line<Help topic="improve" /></h3>
-      <p className="quiet small">With the {rr.short}'s engines and cars a single track fills up at about {Math.round((SINGLE_CAPACITY * plantOf(game, railroad).capacity) / 1000).toLocaleString('en-US')} thousand tons and passengers a month; heavier engines and bigger cars carry more on the same track. Past that, trains wait on the sidings: freight runs late and shippers go elsewhere, running costs climb, and missed meets bring head-on collisions. A second track triples what a division carries. Steel rails last three times as long as iron and cut upkeep by 40%. The work is paid from the treasury as it goes.</p>
+      <h3 data-tip={`With the ${rr.short}'s engines and cars a single track fills up at about ${Math.round((SINGLE_CAPACITY * plantOf(game, railroad).capacity) / 1000).toLocaleString('en-US')} thousand tons and passengers a month; heavier engines and bigger cars carry more on the same track. Past that, trains wait on the sidings: freight runs late and shippers go elsewhere, running costs climb, and missed meets bring head-on collisions. A second track triples what a division carries. Steel rails last three times as long as iron and cut upkeep by 40%. The work is paid from the treasury as it goes.`}>Improve the Line<Help topic="improve" /></h3>
       {rr.segments.length === 0 && <p className="quiet small">No track to improve yet.</p>}
       <ul className="plain upgrades">
         {rr.segments.map((s) => {

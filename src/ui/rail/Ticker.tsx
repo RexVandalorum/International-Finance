@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { isMania } from '../../sim/rail/era';
 import { controllerName, PLAYER } from '../../sim/rail/control';
 import { callRate } from '../../sim/rail/margin';
 import { grainWord, moneyWord, PANIC_STRAIN, strain } from '../../sim/rail/cycle';
@@ -28,7 +27,7 @@ export const TICKER_TOPICS: { id: TickerTopic; label: string; group: 'News' | 'P
   { id: 'personal', label: 'Your private life', group: 'News' },
   { id: 'held', label: 'Prices of shares you hold', group: 'Prices' },
   { id: 'quotes', label: 'Prices of every listed road', group: 'Prices' },
-  { id: 'market', label: 'Call money, trade and navigation', group: 'Prices' },
+  { id: 'market', label: 'Call money, trade and shares', group: 'Prices' },
 ];
 
 export interface TickerPrefs {
@@ -154,7 +153,7 @@ function marketItems(game: RailGameState, topics: TickerTopic[]): Item[] {
   const mood = game.market > 1.08 ? 'buoyant' : game.market < 0.85 ? 'panicky' : game.market < 0.95 ? 'weak' : 'steady';
   return [{
     key: 'm', label: 'The Money Market',
-    text: `Call money ${Math.round(callRate(game) * 100)} per cent${game.creditCrunch > 0 ? ', and scarce at that' : `, ${moneyWord(game).toLowerCase()}`}   ·   Trade ${trade}   ·   Grain ${grainWord(game).toLowerCase()}   ·   Shares ${mood}   ·   ${isMania(game.scenarioId) ? 'Canals and coasters running' : navigationOpen(game) ? 'Boats running on the lakes and canal' : 'Navigation closed by ice'}`,
+    text: `Call money ${Math.round(callRate(game) * 100)} per cent${game.creditCrunch > 0 ? ', and scarce at that' : `, ${moneyWord(game).toLowerCase()}`}   ·   Trade ${trade}   ·   Grain ${grainWord(game).toLowerCase()}   ·   Shares ${mood}`,
     tone: game.creditCrunch > 0 || strain(game) >= PANIC_STRAIN ? 'hot' : undefined,
   }];
 }

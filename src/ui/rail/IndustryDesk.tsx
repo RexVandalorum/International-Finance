@@ -97,7 +97,7 @@ export function FoundWorks({ network, game, act, kind, setKind, city, setCity, o
               </tbody>
             </table>
           )}
-          <p className="quiet small">Pick a town here or on the map. A town no railroad reaches sells little: build a line to it, and the works and the road feed each other.</p>
+          {!city && <p className="quiet small" data-tip="A town no railroad reaches sells little: build a line to it, and the works and the road feed each other.">Pick a town here or on the map.</p>}
           {city && (
             <>
               <h4 className="label">At {cityName(city)}</h4>

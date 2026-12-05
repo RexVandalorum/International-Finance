@@ -45,12 +45,11 @@ export function PressPanel({ network, game, act, onSelect }: { network: Network;
           return (
             <li key={s}>
               <div className="project-head">
-                <strong>{def.label}</strong>
-                <button className="secondary" disabled={!!why} data-tip={why ?? `Pay him ${formatDollars(storyCost(game, s))}. About ${traced(def.exposure)} chances in 100 it is traced to you.`} onClick={() => act({ type: 'story', story: s, ...(target ? { target } : {}) })}>
+                <strong data-tip={def.blurb} tabIndex={0}>{def.label}</strong>
+                <button className="secondary" disabled={!!why} data-tip={why ?? `${def.blurb} Pay him ${formatDollars(storyCost(game, s))}. About ${traced(def.exposure)} chances in 100 it is traced to you.`} onClick={() => act({ type: 'story', story: s, ...(target ? { target } : {}) })}>
                   Pay {formatDollars(storyCost(game, s))}
                 </button>
               </div>
-              <p className="quiet small">{def.blurb}</p>
               {def.target === 'baron' && (barons.length ? (
                 <label className="desk-row"><span>Against</span>
                   <select value={theBaron} onChange={(e) => setBaron(e.target.value)}>{barons.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>

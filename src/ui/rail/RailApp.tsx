@@ -737,7 +737,7 @@ export function RailApp() {
             </div>
           </div>
           <div className="map-chrome bottom">
-            {mapMode === 'control' ? (legend && <MapKey game={game} />) : <p className="quiet small map-note">Line width is last month's tons and passengers. Through freight goes to the boats from April to November.</p>}
+            {mapMode === 'control' ? (legend && <MapKey game={game} />) : <p className="quiet small map-note">Line width is last month's tons and passengers.</p>}
           </div>
         </main>
 
@@ -1008,13 +1008,11 @@ function LegalPanel({ network, game, act }: { network: ReturnType<typeof worldOf
           ))}
         </ul>
       )}
-      <label className="check small">
+      <label className="check small" data-tip={risk === 0 ? 'Nobody hates you enough to do anything about it.' : `You have made enemies. Jim Fisk was shot on a hotel staircase; there is about a ${(risk * 1200).toFixed(0)} in 100 chance a year one of them shoots you dead, and the game ends.`}>
         <input type="checkbox" checked={!!l?.guards} onChange={(e) => act({ type: 'hireGuards', on: e.target.checked })} />
         {isMania(game.scenarioId) ? 'Keep two retired constables at your side' : 'Keep Pinkerton men at your side'} ({formatDollars(GUARDS_MONTHLY)} a month)
       </label>
-      <p className={`small ${risk > 0.004 ? 'down' : 'quiet'}`}>
-        {risk === 0 ? 'Nobody hates you enough to do anything about it.' : `You have made enemies. Jim Fisk was shot on a hotel staircase; there is about a ${(risk * 1200).toFixed(0)} in 100 chance a year one of them shoots you dead, and the game ends.`}
-      </p>
+      {risk > 0.004 && <p className="small down">Enemies: about {(risk * 1200).toFixed(0)} in 100 a year one of them shoots you dead.</p>}
     </section>
   );
 }

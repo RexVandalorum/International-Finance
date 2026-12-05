@@ -96,8 +96,7 @@ function Hire({ game, act }: { game: RailGameState; act: (a: RailAction) => void
               <label className="broker-house">
                 <input type="radio" name="broker-house" checked={pick === id} onChange={() => { setPick(id); setAmount((a) => Math.max(a, b.minimum)); }} />
                 <span>
-                  <strong>{b.name}</strong> <span className="quiet small">fee {pctFee(feeRate(b))} a year, commission {pctFee(commissionRate(b))}, from {formatDollars(b.minimum)}</span>
-                  <span className="quiet small block">{b.blurb}</span>
+                  <strong data-tip={b.blurb}>{b.name}</strong> <span className="quiet small">fee {pctFee(feeRate(b))} a year, commission {pctFee(commissionRate(b))}, from {formatDollars(b.minimum)}</span>
                   <Traits h={b} />
                 </span>
               </label>
@@ -144,7 +143,7 @@ function Account({ game, act }: { game: RailGameState; act: (a: RailAction) => v
   const risk = effectiveRisk(a);
   return (
     <>
-      <p className="small"><strong>{h.name}</strong> manages your account. <span className="quiet">{h.blurb}</span></p>
+      <p className="small"><strong data-tip={h.blurb}>{h.name}</strong> manages your account.</p>
       <Traits h={h} />
       <dl className="desk-facts small">
         <div><dt>Worth</dt><dd><strong>{formatDollars(worth)}</strong></dd></div>

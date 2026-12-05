@@ -59,7 +59,7 @@ export function AgentsPanel({ game, act }: { game: RailGameState; act: (a: RailA
     <>
       <section className="panel agents-sum">
         <h2>Your Agents</h2>
-        <p className="small">{total ? <>They cost you <strong>{formatDollars(total)}</strong> a month, paid from your own pocket. A man who goes unpaid leaves.</> : 'Nobody is in your pay.'}</p>
+        <p className="small" data-tip={total ? 'Paid from your own pocket. A man who goes unpaid leaves.' : undefined}>{total ? <>They cost you <strong>{formatDollars(total)}</strong> a month.</> : 'Nobody is in your pay.'}</p>
       </section>
       <section className="panel agent-card agent-lobby">
         <h2 data-tip="His spending and where he works are set under Politics"><Icon name="lobby" /> Lobbyist</h2>
@@ -94,11 +94,11 @@ export function AgentsPanel({ game, act }: { game: RailGameState; act: (a: RailA
       </section>}
       <section className="panel agent-card agent-guards">
         <h2><Icon name="shield" /> Bodyguards</h2>
-        <label className="check small">
+        <label className="check small" data-tip={`They cut the chance an enemy shoots you by two thirds. ${risk === 0 ? 'Nobody hates you enough to try just now.' : `Just now it is about ${(risk * 1200).toFixed(0)} in 100 a year.`}`}>
           <input type="checkbox" checked={guards} onChange={(e) => act({ type: 'hireGuards', on: e.target.checked })} />
           {mania ? 'Two retired constables at your side' : 'Pinkerton men at your side'} ({formatDollars(GUARDS_MONTHLY)} a month)
         </label>
-        <p className="quiet small">They cut the chance an enemy shoots you by two thirds. {risk === 0 ? 'Nobody hates you enough to try just now.' : `Just now it is about ${(risk * 1200).toFixed(0)} in 100 a year.`}</p>
+        {risk > 0.004 && <p className="small down">About {(risk * 1200).toFixed(0)} in 100 a year an enemy shoots you.</p>}
       </section>
       <BrokerPanel game={game} act={act} />
       <LoanDesk game={game} act={act} />

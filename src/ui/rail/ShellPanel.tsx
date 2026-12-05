@@ -153,9 +153,9 @@ function Holdings({ game, s, act }: { game: RailGameState; s: Shell; act: (a: Ra
   const bonds = Object.entries(s.bonds ?? {}).filter(([, n]) => n > 0);
   return (
     <div className="shell-block">
-      <h3>What It Holds</h3>
+      <h3 data-tip={`Dividends, coupons and the money from any sale are paid straight out: your ${formatPct(ownShare(s), 0)} to you, the rest to the members who hold its shares. Selling a big block weighs on the road's price.`}>What It Holds</h3>
       {stock.length + bonds.length === 0 ? (
-        <p className="quiet small">Nothing yet. Let it a contract paid partly in a road's bonds or new stock, and it keeps its margin in that paper.</p>
+        <p className="quiet small" data-tip="Let it a contract paid partly in a road's bonds or new stock, and it keeps its margin in that paper.">Nothing yet.</p>
       ) : (
         <table className="accounts shell-holdings">
           <thead><tr><th>Road</th><th className="num">Held</th><th className="num">Worth</th><th className="num">Pays a year</th><th /></tr></thead>
@@ -188,7 +188,7 @@ function Holdings({ game, s, act }: { game: RailGameState; s: Shell; act: (a: Ra
           </tbody>
         </table>
       )}
-      <p className="quiet small">Dividends, coupons and the money from any sale are paid straight out: your {formatPct(ownShare(s), 0)} to you, the rest to the members who hold its shares. Selling a big block weighs on the road's price.</p>
+
     </div>
   );
 }

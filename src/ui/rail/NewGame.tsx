@@ -53,7 +53,6 @@ function BaronSheet({ scenario, baron, scale = 1 }: { scenario: RailScenario; ba
       </ul>
       <p>{bio?.paragraphs[0] ?? baron.blurb}</p>
       {bio && bio.paragraphs[0] !== baron.blurb && <p className="quiet">{baron.blurb}</p>}
-      <p className="quiet">You take over his roads, his shares and his fortune. He no longer plays against you, and history need not go the way it did.</p>
     </div>
   );
 }

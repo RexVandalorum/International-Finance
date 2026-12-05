@@ -70,8 +70,8 @@ function Rebates({ network, game, railroad, act }: Props) {
         return (
           <div className="art" key={`${s.city}|${s.freight}`}>
             <p className="small"><strong>{s.name.replace(/^./, (m) => m.toUpperCase())}</strong>: {FREIGHT_LABEL[s.freight].toLowerCase()}, {s.tons.toLocaleString('en-US')} thousand tons a year by rail{s.contested ? ', some of it by your rivals' : ', nearly all of it yours already'}.</p>
-            <p className="quiet small">
-              The road earns about {formatDollars(e.before)} a year on their freight now. At 20% back it would carry {pct(e.shareAfter)} of it, against {pct(e.shareBefore)}, pay back {formatDollars(e.paid)}, and come out {e.gain >= 0 ? `about ${formatDollars(e.gain)} a year ahead` : `about ${formatDollars(-e.gain)} a year behind`} after hauling it.
+            <p className="quiet small" data-tip={`The road earns about ${formatDollars(e.before)} a year on their freight now. At 20% back it would carry ${pct(e.shareAfter)} of it, against ${pct(e.shareBefore)}, pay back ${formatDollars(e.paid)}, and come out ${e.gain >= 0 ? `about ${formatDollars(e.gain)} a year ahead` : `about ${formatDollars(-e.gain)} a year behind`} after hauling it.`}>
+              At 20% back: <span className={e.gain >= 0 ? 'up' : 'down'}>{e.gain >= 0 ? '+' : '−'}{formatDollars(Math.abs(e.gain))}</span> a year.
             </p>
             {offerButtons({ railroad, city: s.city, freight: s.freight })}
           </div>
@@ -84,8 +84,7 @@ function Rebates({ network, game, railroad, act }: Props) {
       )}
       {works.map((w) => (
         <div className="art" key={w.id}>
-          <p className="small"><strong>{w.name}</strong>, your works at {network.cities.get(w.city)?.name ?? w.city}</p>
-          <p className="quiet small">The road pays the rebate{drawback ? ' and the drawback' : ''} to the works, and so to you, out of its own earnings. Its other shareholders would call it robbery, and may sue if they find out.</p>
+          <p className="small" data-tip={`The road pays the rebate${drawback ? ' and the drawback' : ''} to the works, and so to you, out of its own earnings. Its other shareholders would call it robbery, and may sue if they find out.`}><strong>{w.name}</strong>, your works at {network.cities.get(w.city)?.name ?? w.city}</p>
           {offerButtons({ railroad, city: w.city, freight: w.freight, works: w.id, ...(drawback ? { drawback: true } : {}) })}
         </div>
       ))}
