@@ -232,7 +232,7 @@ export function UpgradesDesk({ network, game, railroad, act, terms }: { network:
           ))}
         </ol>
       )}
-      <h4 className="label">Divisions</h4>
+      <h4 className="label" data-tip="A second track triples what a division carries; past 85% load trains start to wait on the sidings. Steel lasts three times as long as iron and cuts upkeep by 40%.">Divisions</h4>
       <table className="accounts division-sheet">
         <thead>
           <tr>{head('division', 'Division')}{head('miles', 'Miles', true)}{head('track', 'Track')}{head('rail', 'Rails')}{head('load', 'Load', true)}<th /></tr>
@@ -262,7 +262,6 @@ export function UpgradesDesk({ network, game, railroad, act, terms }: { network:
           })}
         </tbody>
       </table>
-      <p className="quiet small">A second track triples what a division carries; past 85% trains start to wait on the sidings. Steel lasts three times as long as iron and cuts upkeep by 40%.</p>
     </div>
   );
 }
@@ -295,8 +294,7 @@ export function GaugeOrder({ network, game, railroad, act, terms, gauge }: { net
   const problem = target ? regaugeProblem(game, railroad, target, terms.contractor === 'shell' ? terms.markup : undefined) : 'Pick a gauge to change to.';
   return (
     <>
-      <p className="quiet small">Freight changing to a road of another gauge has to be unloaded and reloaded, so through shippers avoid it. The change is prepared for months, then every mile of rail is moved in a single day.</p>
-      <button className="secondary" disabled={!!problem} data-tip={problem ?? undefined} onClick={() => target && act({ type: 'regauge', railroad, gauge: target, ...termsAction(terms) })}>
+      <button className="secondary" disabled={!!problem} data-tip={problem ?? 'Freight changing to a road of another gauge has to be unloaded and reloaded, so through shippers avoid it. The change is prepared for months, then every mile of rail is moved in a single day.'} onClick={() => target && act({ type: 'regauge', railroad, gauge: target, ...termsAction(terms) })}>
         {target ? `Change to ${GAUGE_NAME[target]}, ${formatDollars(cost)}` : 'Change the gauge'}
       </button>
     </>

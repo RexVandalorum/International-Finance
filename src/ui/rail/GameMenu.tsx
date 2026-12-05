@@ -146,8 +146,7 @@ export function GameMenu({ game, onNew, onLoad, onBiographies, onPictures, onMai
             )}
             {panel === 'save' && (
               <>
-                <h2 id="game-modal-title">Save the Game</h2>
-                <p className="small quiet">The game also saves itself in this browser after every month. Saves made here are kept separately, up to {MAX_SAVES}, so you can go back to them.</p>
+                <h2 id="game-modal-title" data-tip={`The game also saves itself in this browser after every month. Saves made here are kept separately, up to ${MAX_SAVES}, so you can go back to them.`}>Save the Game</h2>
                 <label className="field">Name
                   <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
                 </label>

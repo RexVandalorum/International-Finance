@@ -99,20 +99,19 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
         <CityGrowth game={game} city={city.id} />
         {city.ships && (
           <>
-            <h3>{lines.length ? 'Sends by Rail Each Year' : 'Would Send by Rail Each Year'}</h3>
+            <h3 data-tip="Besides what its works ship. The figures grow with the town and its trade, and a town full of works sends more merchandise.">{lines.length ? 'Sends by Rail Each Year' : 'Would Send by Rail Each Year'}</h3>
             <ul className="plain">
               {(Object.entries(city.ships) as [Freight, number][]).map(([f, v]) => (
                 <li key={f}>{FREIGHT_LABEL[f]}<span className="quiet"> · about {Math.round(v * VOLUME_SCALE[f] * shipsNow(game, city.id, f)).toLocaleString('en-US')} thousand {f === 'passengers' ? 'passengers' : 'tons'}</span></li>
               ))}
             </ul>
-            <p className="quiet small">Besides what its works ship. The figures grow with the town and its trade, and a town full of works sends more merchandise.</p>
           </>
         )}
         <TownWorks network={network} game={game} city={city.id} act={act} />
         <TownGround network={network} game={game} city={city.id} act={act} />
         <TownLots network={network} game={game} city={city.id} act={act} />
         {lines.length === 0 ? (
-          <p className="quiet small">No railroad reaches {city.name} yet. Charter a line to it from the build panel of a railroad you run, or from a company of your own.</p>
+          <p className="quiet small" data-tip="Charter a line to it from the build panel of a railroad you run, or from a company of your own.">No railroad reaches {city.name} yet.</p>
         ) : (
           <>
         <h3>Railroads Serving {city.name}</h3>
@@ -250,7 +249,7 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
         <>
           <PropertyTiles game={game} network={network} railroad={rr.id} />
           <PlantSection game={game} railroad={rr.id} mine={isMine} />
-          {isMine && <><LineUpgrades network={network} game={game} railroad={rr.id} act={act} /><p className="quiet small">New track, stations and other works are built from the Construction drawer.</p></>}
+          {isMine && <><LineUpgrades network={network} game={game} railroad={rr.id} act={act} /></>}
           <Infrastructure network={network} game={game} railroad={rr.id} onSelect={onSelect} />
         </>
       )}
@@ -272,18 +271,18 @@ function ExecutiveSummary({ game, network, railroad }: { game: RailGameState; ne
   const weakest = (Object.keys(line.parts) as LinePart[]).reduce((a, b) => (line.parts[b] < line.parts[a] ? b : a));
   return (
     <dl className="fin-tiles exec-summary">
-      <Tile label="Revenue" value={formatDollarsCompact(t.gross)} sub="Last 12 months" />
-      <Tile label="Expenses" value={formatDollarsCompact(t.expenses)} sub="Running and upkeep" />
-      <Tile label="Net" value={formatDollarsCompact(t.net)} tone={t.net < 0 ? 'down' : undefined} sub="After interest" />
-      <Tile label="Share price" value={`${cur()}${c.price.toFixed(2)}`} sub={`Par ${cur()}${PAR}`} />
-      <Tile label="Earnings a share" value={`${cur()}${earningsPerShare(c).toFixed(2)}`} tone={earningsPerShare(c) < 0 ? 'down' : undefined} sub="Last 12 months" />
+      <Tile label="Revenue" value={formatDollarsCompact(t.gross)} tip="Last 12 months" />
+      <Tile label="Expenses" value={formatDollarsCompact(t.expenses)} tip="Running and upkeep, last 12 months" />
+      <Tile label="Net" value={formatDollarsCompact(t.net)} tone={t.net < 0 ? 'down' : undefined} tip="After interest, last 12 months" />
+      <Tile label="Share price" value={`${cur()}${c.price.toFixed(2)}`} tip={`Par ${cur()}${PAR}`} />
+      <Tile label="Earnings a share" value={`${cur()}${earningsPerShare(c).toFixed(2)}`} tone={earningsPerShare(c) < 0 ? 'down' : undefined} tip="Last 12 months" />
       <Tile label="Dividend" value={c.dividend > 0 ? `${cur()}${c.dividend.toFixed(2)}` : 'None'} sub={c.dividend > 0 && c.price > 0 ? `${formatPct(c.dividend / c.price)} yield` : 'Nothing paid'} />
       <Tile label="Market value" value={formatDollarsCompact(c.shares * c.price)} sub={`${c.shares.toLocaleString('en-US')} shares`} />
-      <Tile label="Operating ratio" value={t.gross > 0 ? formatPct(ratio, 0) : '—'} tone={ratio > 1 ? 'down' : undefined} sub="Expenses to gross" />
-      <Tile label="Rates" value={`${Math.round(relativeRate(game, railroad) * 100)}%`} sub="Of the standard tariff" />
+      <Tile label="Operating ratio" value={t.gross > 0 ? formatPct(ratio, 0) : '—'} tone={ratio > 1 ? 'down' : undefined} tip="Expenses to gross" />
+      <Tile label="Rates" value={`${Math.round(relativeRate(game, railroad) * 100)}%`} tip="Of the standard tariff" />
       <Tile label={floating > 0 ? 'Floating debt' : 'Cash in hand'} value={formatDollarsCompact(floating > 0 ? floating : c.treasury)} tone={floating > 0 ? 'down' : undefined} sub={floating > 0 ? 'At 10% a year' : undefined} />
       <Tile label="Debt" value={formatDollarsCompact(debt)} sub={debt > 0 ? `${formatDollarsCompact(c.bonds)} in bonds${floating > 0 ? `, ${formatDollarsCompact(floating)} floating` : ''}` : 'None'} />
-      <Tile label="Interest" value={formatDollarsCompact(t.interest)} sub={c.bonds > 0 ? `Bonds at ${formatPct(c.bondInterest / c.bonds, 1)}` : 'Last 12 months'} />
+      <Tile label="Interest" value={formatDollarsCompact(t.interest)} sub={c.bonds > 0 ? `Bonds at ${formatPct(c.bondInterest / c.bonds, 1)}` : undefined} tip="Last 12 months" />
       <Tile label="Employee mood" value={striking ? 'On strike' : moraleWord(morale)} tone={striking || morale < 0.45 ? 'down' : undefined} sub={`${Math.round(morale * 100)} of 100`} />
       <Tile label="Line condition" value={`${Math.round(line.score * 100)} of 100`} tone={line.score < 0.6 ? 'down' : undefined} sub={line.parts[weakest] >= 0.99 ? 'Everything first class' : `Weakest: ${LINE_PART_LABEL[weakest]}, ${Math.round(line.parts[weakest] * 100)}`} />
       <Tile label="Late trains" value={late > 0 ? `${Math.round(late * 100)}%` : 'On time'} tone={late > 0 ? 'down' : undefined} sub={late > 0 ? 'On average, from crowding' : 'No division overcrowded'} />
@@ -304,8 +303,7 @@ export function LineUpgrades({ network, game, railroad, act, terms }: { network:
   const city = (id: string) => network.cities.get(id)!.name;
   return (
     <>
-      <h3>Improve the Line<Help topic="improve" /></h3>
-      <p className="quiet small">With the {rr.short}'s engines and cars a single track fills up at about {Math.round((SINGLE_CAPACITY * plantOf(game, railroad).capacity) / 1000).toLocaleString('en-US')} thousand tons and passengers a month; heavier engines and bigger cars carry more on the same track. Past that, trains wait on the sidings: freight runs late and shippers go elsewhere, running costs climb, and missed meets bring head-on collisions. A second track triples what a division carries. Steel rails last three times as long as iron and cut upkeep by 40%. The work is paid from the treasury as it goes.</p>
+      <h3 data-tip={`With the ${rr.short}'s engines and cars a single track fills up at about ${Math.round((SINGLE_CAPACITY * plantOf(game, railroad).capacity) / 1000).toLocaleString('en-US')} thousand tons and passengers a month; heavier engines and bigger cars carry more on the same track. Past that, trains wait on the sidings: freight runs late and shippers go elsewhere, running costs climb, and missed meets bring head-on collisions. A second track triples what a division carries. Steel rails last three times as long as iron and cut upkeep by 40%. The work is paid from the treasury as it goes.`}>Improve the Line<Help topic="improve" /></h3>
       {rr.segments.length === 0 && <p className="quiet small">No track to improve yet.</p>}
       <ul className="plain upgrades">
         {rr.segments.map((s) => {

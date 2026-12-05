@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { isMania } from '../../sim/rail/era';
 import { CONTRACTOR_BOND_RATE } from '../../sim/rail/building';
 import { hired } from '../../sim/rail/lobbyist';
 import { CONGRESS } from '../../sim/rail/politics';
@@ -54,9 +53,6 @@ export function FoundCompany({ game, act, onFounded }: { game: RailGameState; ac
         <p className="quiet small">You already own one, {s!.name}. A road needs only one company to let its contracts to.</p>
       ) : (
         <>
-          <p className="quiet small">
-            A company you own outright. The railroads you run award it their contracts at a markup, and the margin comes to you instead of their shareholders. Its shares can be placed with {isMania(game.scenarioId) ? 'members of both Houses' : 'members of Congress and the legislatures'} to keep the story quiet. If a newspaper gets the books, {isMania(game.scenarioId) ? 'a committee of the Commons' : 'Congress'} investigates and you pay back half or more.
-          </p>
           {strikesOf(game) > 0 && (
             <p className="small down">
               The papers know your methods now: a new company would draw talk {Math.round(REPEAT_SEVERITY * strikesOf(game) * 100)}% faster, and a second scandal would cost more.
@@ -157,9 +153,9 @@ function Holdings({ game, s, act }: { game: RailGameState; s: Shell; act: (a: Ra
   const bonds = Object.entries(s.bonds ?? {}).filter(([, n]) => n > 0);
   return (
     <div className="shell-block">
-      <h3>What It Holds</h3>
+      <h3 data-tip={`Dividends, coupons and the money from any sale are paid straight out: your ${formatPct(ownShare(s), 0)} to you, the rest to the members who hold its shares. Selling a big block weighs on the road's price.`}>What It Holds</h3>
       {stock.length + bonds.length === 0 ? (
-        <p className="quiet small">Nothing yet. Let it a contract paid partly in a road's bonds or new stock, and it keeps its margin in that paper.</p>
+        <p className="quiet small" data-tip="Let it a contract paid partly in a road's bonds or new stock, and it keeps its margin in that paper.">Nothing yet.</p>
       ) : (
         <table className="accounts shell-holdings">
           <thead><tr><th>Road</th><th className="num">Held</th><th className="num">Worth</th><th className="num">Pays a year</th><th /></tr></thead>
@@ -192,7 +188,7 @@ function Holdings({ game, s, act }: { game: RailGameState; s: Shell; act: (a: Ra
           </tbody>
         </table>
       )}
-      <p className="quiet small">Dividends, coupons and the money from any sale are paid straight out: your {formatPct(ownShare(s), 0)} to you, the rest to the members who hold its shares. Selling a big block weighs on the road's price.</p>
+
     </div>
   );
 }

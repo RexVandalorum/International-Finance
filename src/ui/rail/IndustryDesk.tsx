@@ -59,7 +59,6 @@ export function FoundWorks({ network, game, act, kind, setKind, city, setCity, o
   return (
     <div className="company-desk found-works">
       <h3>An Industrial Works<Help topic="industry" /></h3>
-      <p className="quiet small">A mine, a mill, a ranch or a wharf of your own, paid for from your pocket. It ships its goods by rail and pays the roads their charges, so it fills the cars of whichever railroads carry it, yours if you send it that way. What it clears each month comes to you.</p>
       <div className="works-kinds" role="radiogroup" aria-label="Kind of works">
         {kinds.map((k) => (
           <button key={k} type="button" role="radio" aria-checked={kind === k} className={`option-tile works-kind${kind === k ? ' active' : ''}`} data-tip={WORKS_SPECS[k].blurb}
@@ -98,7 +97,7 @@ export function FoundWorks({ network, game, act, kind, setKind, city, setCity, o
               </tbody>
             </table>
           )}
-          <p className="quiet small">Pick a town here or on the map. A town no railroad reaches sells little: build a line to it, and the works and the road feed each other.</p>
+          {!city && <p className="quiet small" data-tip="A town no railroad reaches sells little: build a line to it, and the works and the road feed each other.">Pick a town here or on the map.</p>}
           {city && (
             <>
               <h4 className="label">At {cityName(city)}</h4>
@@ -361,8 +360,7 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
   const glutted = [...needs.entries()].filter(([id, n]) => live.some((c) => c.railroad === id) && n.under > n.uses * 1.05 + 50);
   return (
     <>
-      <h4 className="label">Contracts with the railroads</h4>
-      <p className="quiet small">It can sell the roads {good.label} by contract: so many tons a year, at so much a ton, for a term of years, delivered on the road's line. Contract tons come out of its output first. For each ton it fails to deliver it pays the road what the road must pay over the contract price to buy it in the market, or {Math.round(FORFEIT * 100)}% of the contract price, whichever is more. The road pays for every ton it signed for: what it cannot use it sells to the dealers at {Math.round(SURPLUS_RESALE * 100)}% of the going price, and books the loss. What it uses beyond its contracts it buys in the market.</p>
+      <h4 className="label" data-tip={`It can sell the roads ${good.label} by contract: so many tons a year, at so much a ton, for a term of years, delivered on the road's line. Contract tons come out of its output first. For each ton it fails to deliver it pays the road what the road must pay over the contract price to buy it in the market, or ${Math.round(FORFEIT * 100)}% of the contract price, whichever is more. The road pays for every ton it signed for: what it cannot use it sells to the dealers at ${Math.round(SURPLUS_RESALE * 100)}% of the going price, and books the loss. What it uses beyond its contracts it buys in the market.`}>Contracts with the railroads</h4>
       {contractsAtRisk(game, w) && <p className="small down">On its present levers it cannot make what it has promised the roads.</p>}
       {live.length > 0 && (
         <table className="accounts report-table">
@@ -488,8 +486,7 @@ function BondsDesk({ game, act, works: w }: { game: RailGameState; act: (a: Rail
   if (!bonds.length && !steps.length) return null;
   return (
     <>
-      <h4 className="label">Bonds</h4>
-      <p className="quiet small">Sell bonds on the works through a banking house, as a railroad does. The money comes to you; the coupons come out of the works every month, and the principal falls due at the end of the term. A buyer of the works takes its bonds over.</p>
+      <h4 className="label" data-tip="Sell bonds on the works through a banking house, as a railroad does. The money comes to you; the coupons come out of the works every month, and the principal falls due at the end of the term. A buyer of the works takes its bonds over.">Bonds</h4>
       {bonds.length > 0 && (
         <table className="accounts report-table">
           <thead><tr><th className="num">Face</th><th className="num">Rate</th><th className="num">Due in</th><th /></tr></thead>

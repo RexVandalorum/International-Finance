@@ -480,8 +480,7 @@ function ViewEditor({ view, change, remove }: { view: View; change: (v: View) =>
   };
   const picker = (list: 'cols' | 'more', title: string, note: string) => (
     <fieldset className="col-picker">
-      <legend>{title}</legend>
-      <p className="quiet small">{note}</p>
+      <legend data-tip={note}>{title}</legend>
       {COL_GROUPS.map((g) => (
         <div key={g.label} className="col-group">
           <span className="label">{g.label}</span>
@@ -506,10 +505,10 @@ function ViewEditor({ view, change, remove }: { view: View; change: (v: View) =>
         <KeyPicker target={{ kind: 'view', id: view.id }} />
         <button className="link small down" onClick={() => { assignKey(keyOf(hotkeysNow(), { kind: 'view', id: view.id }), null); remove(); }}>Delete this view</button>
       </div>
-      {picker('cols', 'Always shown', 'Tick the columns you want, then move them left and right in the row below.')}
+      {picker('cols', 'Always shown', 'Tick the columns you want, then move them left and right in the row below')}
       {view.expandable && (
         <>
-          {picker('more', 'Shown when expanded', 'Added to the right of the columns always shown.')}
+          {picker('more', 'Shown when expanded', 'Added to the right of the columns always shown')}
           <fieldset className="col-picker">
             <legend>When expanded</legend>
             <div className="col-group">

@@ -56,7 +56,7 @@ export function LendingDesk({ game, act, notesOnly = false }: { game: RailGameSt
             <ul className="plain loan-requests">
               {requests.map((r) => <RequestCard key={r.id} game={game} act={act} r={r} open={open === `r${r.id}`} toggle={() => setOpen(open === `r${r.id}` ? null : `r${r.id}`)} />)}
             </ul>
-          ) : <p className="quiet small">Nobody is asking the Street for money just now. Roads short of cash, governments and companies come to it now and then, more often in hard times, and the Gazette reports each request.</p>)}
+          ) : <p className="quiet small" data-tip="Roads short of cash, governments and companies come to the Street now and then, more often in hard times, and the Gazette reports each request.">Nobody is asking the Street for money just now.</p>)}
         </>
       )}
     </section>

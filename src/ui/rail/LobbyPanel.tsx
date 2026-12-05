@@ -78,7 +78,7 @@ export function LobbyistHire({ game, act }: { game: RailGameState; act: (a: Rail
   const [choosing, setChoosing] = useState(false);
   return (
     <>
-      {!l && <p className="quiet small">Hire a man to work {isMania(game.scenarioId) ? 'Westminster' : 'the capitols'} for you. Hover a name for what he is like.</p>}
+      {!l && <p className="quiet small">Hire a man to work {isMania(game.scenarioId) ? 'Westminster' : 'the capitols'} for you.</p>}
       {l && !choosing ? (
         <p className="lobby-hired small"><strong>{l.name}</strong>, {formatDollars(lobbyCost(game))} a month <span className="quiet">({formatDollars(l.salary)} salary, {formatDollars(BUDGETS[tier].monthly)} to spend)</span>
           {' '}· <button className="link small" onClick={() => setChoosing(true)}>Change</button> · <button className="link small" onClick={() => act({ type: 'hireLobbyist', id: null })}>Let him go</button></p>
@@ -146,20 +146,21 @@ export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picki
   return (
     <section className="panel lobbyist">
       <h2>Your Lobbyist<Help topic="lobbyist" /></h2>
-      <LobbyistHire game={game} act={act} />
+      {l
+        ? <p className="lobby-hired small"><strong>{l.name}</strong>, {formatDollars(lobbyCost(game))} a month <span className="quiet">({formatDollars(l.salary)} salary, {formatDollars(BUDGETS[tier].monthly)} to spend)</span></p>
+        : <p className="quiet small">No lobbyist. Hire one under Agents (A).</p>}
 
       <h3>Monthly Spending</h3>
       <div className="tier-buttons five" role="radiogroup" aria-label="Lobbyist budget">
         {BUDGET_ORDER.map((t) => (
-          <button key={t} role="radio" aria-checked={tier === t} disabled={!l} data-tip={l ? undefined : 'Hire a lobbyist first, under Agents'} className={tier === t ? 'active' : ''} onClick={() => act({ type: 'lobbyBudget', tier: t })}>
+          <button key={t} role="radio" aria-checked={tier === t} disabled={!l} data-tip={l ? `Special projects are paid for separately. ${BUDGETS[t].risk ? `At this spending, about ${Math.round(BUDGETS[t].risk * l.exposure * 100)} months in 100 someone talks.` : 'Dinners and cigars: nothing anyone could object to.'}` : 'Hire a lobbyist first, under Agents'} className={tier === t ? 'active' : ''} onClick={() => act({ type: 'lobbyBudget', tier: t })}>
             {BUDGETS[t].label}<span className="small">{BUDGETS[t].monthly ? `${formatDollars(BUDGETS[t].monthly)} a month` : `${cur()}0`}</span>
           </button>
         ))}
       </div>
-      <p className="quiet small">Special projects are paid for separately. {BUDGETS[tier].risk ? `At this spending, about ${Math.round(BUDGETS[tier].risk * (l?.exposure ?? 1) * 100)} months in 100 someone talks.` : 'Dinners and cigars: nothing anyone could object to.'}</p>
+      {l && BUDGETS[tier].risk > 0 && <p className="quiet small">About {Math.round(BUDGETS[tier].risk * l.exposure * 100)} months in 100 someone talks.</p>}
 
-      <h3>Where He Works</h3>
-      <p className="small">{who} will focus his actions on {isMania(game.scenarioId) ? 'these committees and on Parliament' : 'the following state and national governments'}:</p>
+      <h3 data-tip={`${who} will focus his actions on ${isMania(game.scenarioId) ? 'these committees and on Parliament' : 'these state and national governments'}`}>Where He Works</h3>
       <div className="tier-buttons presets" role="group" aria-label="Broad selections">
         {PRESET_ORDER.map((p) => {
           const on = presets.includes(p);
@@ -187,8 +188,7 @@ export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picki
       <Results game={game} />
 
       <div ref={projectsRef} className="special-projects">
-        <h3>Special Projects</h3>
-        <p className="quiet small">Paid for now and done next month, on top of his budget. {l ? `${l.name}'s odds depend on his skill, his budget and his friends there.` : 'Hire a lobbyist first.'}</p>
+        <h3 data-tip={`Paid for now and done next month, on top of his budget. ${l ? `${l.name}'s odds depend on his skill, his budget and his friends there.` : 'Hire a lobbyist first.'}`}>Special Projects</h3>
         <div className="lobby-order">
           <select aria-label="Where" value={body} onChange={(e) => set({ body: e.target.value, project: undefined })}>
             {bodies().map((b) => <option key={b} value={b}>{b}</option>)}
@@ -198,7 +198,7 @@ export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picki
         <div className="project-kinds" role="radiogroup" aria-label="Project">
           {kinds.map((k) => {
             const p = projectProblem(game, { kind: k, state: body, ...(k === kind ? order : {}) });
-            const tip = `${PROJECTS[k].label}: ${formatDollars(projectCost({ kind: k, state: body }))}, notoriety +${PROJECTS[k].notoriety}${p ? `. ${p}` : ''}`;
+            const tip = `${PROJECTS[k].label}: ${formatDollars(projectCost({ kind: k, state: body }))}, notoriety +${PROJECTS[k].notoriety}. ${PROJECTS[k].blurb}${p ? ` ${p}` : ''}`;
             return (
               <button key={k} role="radio" aria-checked={k === kind} data-tip={tip} className={`${k === kind ? 'active' : ''}${p && k !== kind ? ' unavailable' : ''}`} onClick={() => set({ kind: k, project: undefined })}>
                 <Icon name={PROJECT_ICON[k]} size={18} /><span>{PROJECTS[k].label}</span>
@@ -206,7 +206,6 @@ export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picki
             );
           })}
         </div>
-        <p className="small">{spec.blurb}</p>
         {(spec.needs === 'ownCharter' || spec.needs === 'rivalCharter') && (
           charters.length ? (
             <select aria-label="Charter" value={project} onChange={(e) => set({ project: e.target.value })}>

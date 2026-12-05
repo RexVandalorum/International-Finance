@@ -40,7 +40,6 @@ export function ThemeOptions() {
           </button>
         ))}
       </div>
-      <p className="quiet small">The change is immediate and is kept for your next visit. Only colours and type change; the game plays the same.</p>
     </fieldset>
   );
 }
@@ -94,7 +93,6 @@ export function MapStyleOptions() {
           </button>
         ))}
       </div>
-      <p className="quiet small">The Terrain button on the map still turns the mountains, prairie and woods on and off in every style.</p>
     </fieldset>
   );
 }

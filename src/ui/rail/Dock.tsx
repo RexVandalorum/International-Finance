@@ -137,7 +137,7 @@ export function Dock({ network, game, onTarget }: {
       onDrop={(e) => drop(e)}>
       <div className="dock-row">
         {slotsShown.map(chip)}
-        {slots.length === 0 && <span className="dock-hint" data-tip="Or select a road and press Shift with a number">Drag a road here to pin it to a number key</span>}
+        {slots.length === 0 && <span className="dock-hint" tabIndex={0} aria-label="Drag a road here to pin it to a number key" data-tip="Drag a road here to pin it to a number key, or select a road and press Shift with a number"><Icon name="pin" size={14} /></span>}
         {parkedShown.length > 0 && <span className="dock-rule" aria-hidden="true" />}
         {parkedShown.map(parkedChip)}
         {shown < items && (

@@ -161,8 +161,7 @@ export function CrossingsDesk({ network, game, railroad, act }: { network: Netwo
   if (!xs.length && !under.length) return null;
   return (
     <div className="crossings">
-      <h3>Bridges and Ferries</h3>
-      <p className="quiet small">Where the road crosses a great river. Cheap bridges go out in floods and to steamboats; the engineers write when one does.</p>
+      <h3 data-tip="Where the road crosses a great river. Cheap bridges go out in floods and to steamboats; the engineers write when one does.">Bridges and Ferries</h3>
       <ul className="plain crossing-list">
         {xs.map((x) => {
           const going = under.find((w) => w.river === x.river && ((w.from === x.from && w.to === x.to) || (w.from === x.to && w.to === x.from)));

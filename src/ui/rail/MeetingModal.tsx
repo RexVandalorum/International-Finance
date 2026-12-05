@@ -101,10 +101,9 @@ export function MeetingModal({ network, game, railroad, act, onDone, onSelect, w
         )}
         <div className="modal-actions">
           {!delegated && <button className="primary" onClick={() => act({ type: 'boardDelegate', railroad })}>Leave it to my men</button>}
-          <button className={delegated ? 'primary' : 'secondary'} data-tip={isVoted ? 'Close the meeting for the year' : 'The vote is held as the meeting stands, then the board rises for the year'} onClick={() => act({ type: 'adjournMeeting', railroad })}>{isVoted ? 'Adjourn' : 'Hold the vote and adjourn'}</button>
+          <button className={delegated ? 'primary' : 'secondary'} data-tip={isVoted ? 'Close the meeting for the year. Minimize it instead to look about first.' : 'The vote is held as the meeting stands, the seats are filled, and the board rises until next year. Minimize it instead to look about first.'} onClick={() => act({ type: 'adjournMeeting', railroad })}>{isVoted ? 'Adjourn' : 'Hold the vote and adjourn'}</button>
           <label className="check small"><input type="checkbox" checked={calls} onChange={(e) => setCalls(e.target.checked)} /> Call me to annual meetings</label>
         </div>
-        <p className="quiet small">Adjourning settles the meeting: the vote is held if nobody has called it, the seats are filled, and the board rises until next year. Minimize it instead to look about first.</p>
       </div>
     </div>
   );

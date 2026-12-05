@@ -54,11 +54,7 @@ function Rebates({ network, game, railroad, act }: Props) {
   );
   return (
     <div className="rebates">
-      <h4>Secret rebates</h4>
-      <p className="quiet small">
-        Pay a great shipper back part of what he pays, in cash and in private, and he sends his freight by your road wherever it goes his way.
-        The posted tariff stays the same for everyone else. If it comes out, the papers and the Grange will have it{unlawful ? ', and since the Interstate Commerce Act it is a crime' : ''}.
-      </p>
+      <h4 data-tip={`Pay a great shipper back part of what he pays, in cash and in private, and he sends his freight by your road wherever it goes his way. The posted tariff stays the same for everyone else. If it comes out, the papers and the Grange will have it${unlawful ? ', and since the Interstate Commerce Act it is a crime' : ''}.`}>Secret rebates</h4>
       {deals.map((d) => (
         <div className="art" key={d.id}>
           <p className="small"><strong>{rebateLine(game, d)}</strong></p>
@@ -74,8 +70,8 @@ function Rebates({ network, game, railroad, act }: Props) {
         return (
           <div className="art" key={`${s.city}|${s.freight}`}>
             <p className="small"><strong>{s.name.replace(/^./, (m) => m.toUpperCase())}</strong>: {FREIGHT_LABEL[s.freight].toLowerCase()}, {s.tons.toLocaleString('en-US')} thousand tons a year by rail{s.contested ? ', some of it by your rivals' : ', nearly all of it yours already'}.</p>
-            <p className="quiet small">
-              The road earns about {formatDollars(e.before)} a year on their freight now. At 20% back it would carry {pct(e.shareAfter)} of it, against {pct(e.shareBefore)}, pay back {formatDollars(e.paid)}, and come out {e.gain >= 0 ? `about ${formatDollars(e.gain)} a year ahead` : `about ${formatDollars(-e.gain)} a year behind`} after hauling it.
+            <p className="quiet small" data-tip={`The road earns about ${formatDollars(e.before)} a year on their freight now. At 20% back it would carry ${pct(e.shareAfter)} of it, against ${pct(e.shareBefore)}, pay back ${formatDollars(e.paid)}, and come out ${e.gain >= 0 ? `about ${formatDollars(e.gain)} a year ahead` : `about ${formatDollars(-e.gain)} a year behind`} after hauling it.`}>
+              At 20% back: <span className={e.gain >= 0 ? 'up' : 'down'}>{e.gain >= 0 ? '+' : '−'}{formatDollars(Math.abs(e.gain))}</span> a year.
             </p>
             {offerButtons({ railroad, city: s.city, freight: s.freight })}
           </div>
@@ -88,8 +84,7 @@ function Rebates({ network, game, railroad, act }: Props) {
       )}
       {works.map((w) => (
         <div className="art" key={w.id}>
-          <p className="small"><strong>{w.name}</strong>, your works at {network.cities.get(w.city)?.name ?? w.city}</p>
-          <p className="quiet small">The road pays the rebate{drawback ? ' and the drawback' : ''} to the works, and so to you, out of its own earnings. Its other shareholders would call it robbery, and may sue if they find out.</p>
+          <p className="small" data-tip={`The road pays the rebate${drawback ? ' and the drawback' : ''} to the works, and so to you, out of its own earnings. Its other shareholders would call it robbery, and may sue if they find out.`}><strong>{w.name}</strong>, your works at {network.cities.get(w.city)?.name ?? w.city}</p>
           {offerButtons({ railroad, city: w.city, freight: w.freight, works: w.id, ...(drawback ? { drawback: true } : {}) })}
         </div>
       ))}
@@ -128,8 +123,7 @@ export function BackRoom({ network, game, railroad, act }: Props) {
   if (!hasBackRoom(network, game, railroad)) return null;
   return (
     <section className="back-room">
-      <h3>The Back Room</h3>
-      <p className="quiet small">The tricks of the trade. Each one is quicker than the honest way, and the papers keep count.</p>
+      <h3 data-tip="The tricks of the trade. Each one is quicker than the honest way, and the papers keep count.">The Back Room</h3>
       {status.map((s) => <p key={s} className="small down">{s}</p>)}
       {c.receivership > 0 && <Wrecking game={game} railroad={railroad} act={act} />}
       {mine && (c.strike ?? 0) > 0 && (

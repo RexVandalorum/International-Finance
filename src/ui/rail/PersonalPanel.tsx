@@ -80,9 +80,9 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
           </div>
         </div>
         {me.traits.length > 0 && (
-          <ul className="plain small">
-            {me.traits.map((t) => <li key={t}><strong>{TRAITS[t].label}.</strong> {TRAITS[t].good} <span className="down">{TRAITS[t].bad}</span></li>)}
-          </ul>
+          <p className="trait-chips">
+            {me.traits.map((t) => <span key={t} className="trait-chip" tabIndex={0} data-tip={`${TRAITS[t].good} ${TRAITS[t].bad}`}>{TRAITS[t].label}</span>)}
+          </p>
         )}
         <div className="standing-bar" role="img" aria-label={`Standing ${Math.round(p.standing)} of 100`}><span style={{ width: `${p.standing}%` }} /><i style={{ left: `${standingTarget(game)}%` }} /></div>
         <h3 className="standing-head">What society does for you</h3>
@@ -120,8 +120,7 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
       </section>
 
       <section className="panel">
-        <h2>Home<Help topic="home" /></h2>
-        <p className="small">You live in {homeCity?.name}. {homeCity?.state === 'District of Columbia' ? 'Congress sits at your door, though no state legislature counts you as its own.' : isMania(game.scenarioId) ? `The committees on ${homeCity?.state === 'England' ? 'English' : homeCity?.state === 'Wales' ? 'Welsh' : 'Scottish'} bills are a little kinder to a man who lives there.` : `The ${homeCity?.state} legislature is a little kinder to a magnate who lives in the state.`}</p>
+        <h2 data-tip={homeCity?.state === 'District of Columbia' ? 'Congress sits at your door, though no state legislature counts you as its own.' : isMania(game.scenarioId) ? `The committees on ${homeCity?.state === 'England' ? 'English' : homeCity?.state === 'Wales' ? 'Welsh' : 'Scottish'} bills are a little kinder to a man who lives there.` : `The ${homeCity?.state} legislature is a little kinder to a magnate who lives in the state.`}>Home<Help topic="home" /></h2>
         <label className="desk-row">
           <span>Move to</span>
           <select value={p.home} onChange={(e) => act({ type: 'moveHome', city: e.target.value })} disabled={game.cash < MOVE_COST} data-tip={game.cash < MOVE_COST ? `Moving costs ${formatDollars(MOVE_COST)}` : `Moving costs ${formatDollars(MOVE_COST)}; the legislature of your home state is a little kinder`}>
@@ -210,16 +209,12 @@ function FleeDesk({ game, act }: { game: RailGameState; act: (a: RailAction) => 
   return (
     <section className="panel flee-desk">
       <h2>Flee the Country</h2>
-      <p className="small">
-        {isMania(game.scenarioId) ? 'Take the night mail to Dover and the packet for Boulogne, where English debtors live cheaply and no writ can follow.' : 'Take the night steamer for Havana and a ship for Spain, as Boss Tweed did.'} It ends the game: no court can jail you, and your career is summed up with the fortune you take with you.
-        {' '}You would leave behind your houses and possessions{left > 0 ? `, worth about ${formatDollars(left)}` : ''}, and passage and a hurried sale would cost about {formatDollars(cost)}.
-      </p>
       {trouble > 0 && <p className="small"><strong>{trouble} warrant{trouble === 1 ? '' : 's'} or judgment{trouble === 1 ? '' : 's'}</strong> stand against you.</p>}
       {!sure
-        ? <button className="secondary" onClick={() => setSure(true)}>Flee the country…</button>
+        ? <button className="secondary" data-tip={isMania(game.scenarioId) ? 'Take the night mail to Dover and the packet for Boulogne, where English debtors live cheaply and no writ can follow.' : 'Take the night steamer for Havana and a ship for Spain, as Boss Tweed did.'} onClick={() => setSure(true)}>Flee the country…</button>
         : (
           <div className="flee-confirm">
-            <p className="small"><strong>This ends the game.</strong> There is no playing on from abroad.</p>
+            <p className="small"><strong>This ends the game.</strong> No court can jail you, and your career is summed up with the fortune you take with you. You would leave behind your houses and possessions{left > 0 ? `, worth about ${formatDollars(left)}` : ''}, and passage and a hurried sale would cost about {formatDollars(cost)}.</p>
             <button className="primary" onClick={() => act({ type: 'flee' })}>Take ship tonight</button>
             <button className="link" onClick={() => setSure(false)}>Stay and face it</button>
           </div>

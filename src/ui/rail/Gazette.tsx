@@ -367,7 +367,6 @@ export function PeriodGazette({ game, network, months, prefs, setPrefs, onSelect
           <details className="period-gazette-filters">
             <summary>Filters</summary>
             <GazetteKinds prefs={prefs} setPrefs={setPrefs} />
-            <p className="quiet small">The same choices as the Gazette's Options: what you leave out here is left out there too.</p>
           </details>
         </div>
         {hidden && <p className="quiet small">Some kinds of news are left out.</p>}

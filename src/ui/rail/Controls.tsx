@@ -130,8 +130,7 @@ export function ColumnViewEditor<V extends { id: string; name: string; cols: str
         <button className="link small down" onClick={remove}>Delete this view</button>
       </div>
       <fieldset className="col-picker">
-        <legend>Columns</legend>
-        <p className="quiet small">Tick the columns you want, then move them left and right in the row below.</p>
+        <legend data-tip="Tick the columns you want, then move them left and right in the row below">Columns</legend>
         <div className="col-group">
           {all.map((c) => (
             <label key={c.id} className="check small" data-tip={c.tip}>

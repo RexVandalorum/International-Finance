@@ -62,8 +62,8 @@ export function LegislaturesPanel({ network, game, onSelect }: { network: Networ
     <section className="panel legislatures" aria-labelledby="legislatures-title">
       <h2 id="legislatures-title">{isMania(game.scenarioId) ? 'Parliament' : 'The Legislatures'}<Help topic="legislatures" /></h2>
       {isMania(game.scenarioId)
-        ? <p className="small"><strong>Next general election: {next.year}</strong>. Click a name for the whole of it.</p>
-        : <p className="small"><strong>Next election: November {next.year}</strong>: legislatures and Congress{next.governor ? ', and governors' : ''}{next.president ? ', and the President' : ''}. Click a name for the whole of it.</p>}
+        ? <p className="small"><strong>Next general election: {next.year}</strong>.</p>
+        : <p className="small"><strong>Next election: November {next.year}</strong>: legislatures and Congress{next.governor ? ', and governors' : ''}{next.president ? ', and the President' : ''}.</p>}
       <div className="state-chips">{first.map(chip)}</div>
       {rest.length > 0 && (
         <details className="more-states">
