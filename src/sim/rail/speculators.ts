@@ -1,3 +1,4 @@
+import { closeSpecBond, specBondDoing, specBondValue, type SpecBond } from './bondMarket';
 import { fileClaim } from './claims';
 import { isMania } from './era';
 import { defaulted, exchangeOf, instrumentsOf, listed } from './exchange';
@@ -81,6 +82,8 @@ export interface Speculator {
   note?: string;
   /** When history says he fails. */
   fails?: [number, number];
+  /** What he is dealing in railroad bonds (bondMarket.ts). */
+  bond?: SpecBond;
 }
 
 /** A company floated on nothing. */
@@ -203,7 +206,7 @@ function nameOf(state: RailGameState, market: SchemeMarket, asset: string): stri
 
 /** What he is worth at today's prices. */
 export function specEquity(state: RailGameState, s: Speculator): number {
-  let e = s.cash;
+  let e = s.cash + specBondValue(state, s);
   for (const p of s.positions) {
     const t = targetOf(state, p.market, p.asset);
     if (t) e += p.qty * t.price * t.size;
@@ -309,6 +312,7 @@ function arrive(state: RailGameState, news: RailNews[], quiet: boolean, salt: st
 
 function depart(state: RailGameState, s: Speculator, text: string, news: RailNews[]): void {
   for (const p of [...s.positions]) close(state, s, p, 0.08);
+  closeSpecBond(state, s, 0.08);
   state.speculators = (state.speculators ?? []).filter((x) => x.id !== s.id);
   (state.specGone ??= []).push(s.name);
   if (s.op?.yourStake) {
@@ -708,9 +712,12 @@ export function specDoing(state: RailGameState, s: Speculator): string {
     else bits.push(`busy in ${n}`);
   }
   for (const b of state.bogus ?? []) if (b.spec === s.id) bits.push(`promoting the ${b.name}`);
+  const bond = specBondDoing(state, s);
+  if (bond) bits.push(bond);
   for (const p of s.positions) {
     if (s.op && p.market === s.op.market && p.asset === s.op.asset) continue;
     bits.push(`${p.qty > 0 ? 'long' : 'short'} of ${nameOf(state, p.market, p.asset)}`);
   }
+
   return bits.length ? bits.slice(0, 3).join(', ') : 'watching';
 }
