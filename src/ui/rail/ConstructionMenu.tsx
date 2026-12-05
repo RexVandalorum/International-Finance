@@ -47,6 +47,20 @@ export function buildRoad(game: RailGameState, pick: BuildPick): string {
   return mine.includes(pick.road) ? pick.road : mine[0] ?? '';
 }
 
+/** Whether the road has track of its own for a spur to leave. A road with only a charter has none. */
+export function canSpur(network: Network, road: string): boolean {
+  return (network.railroads.get(road)?.segments.length ?? 0) > 0;
+}
+
+/**
+ * The pick as the drawer should use it. Spur mode left on from another road is dropped for a road
+ * with no line yet, so its first track is an ordinary new line.
+ */
+export function trackPick(network: Network, game: RailGameState, pick: BuildPick): BuildPick {
+  const road = buildRoad(game, pick);
+  return pick.spur && !canSpur(network, road) ? { ...pick, road, spur: false, from: '', to: '', via: [] } : pick;
+}
+
 /** Whether a click on a city should pick it for the drawer instead of opening it. */
 export function picksCities(pick: BuildPick, road: string): boolean {
   return !!road && (pick.tab === 'track' || pick.tab === 'works');
@@ -81,7 +95,8 @@ interface Props {
   setPick: (p: BuildPick) => void;
 }
 
-export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick }: Props) {
+export function ConstructionDrawer({ network, game, act, onSelect, pick: pick0, setPick }: Props) {
+  const pick = trackPick(network, game, pick0);
   const mine = controlledBy(game, PLAYER).filter((id) => game.companies[id]!.receivership === 0);
   const road = buildRoad(game, pick);
   const city = (id: string) => network.cities.get(id)!.name;
@@ -136,7 +151,7 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick, setPick
               </nav>
               {pick.tab === 'track' && (
                 <BuildDesk network={network} game={game} railroad={road} act={act} from={pick.from} to={pick.to} via={pick.via ?? []} clear={() => setPick({ ...pick, road, from: '', to: '', via: [] })}
-                  spur={!!pick.spur} setSpur={(on) => setPick({ ...pick, road, spur: on, from: '', to: '', via: [] })} />
+                  spur={!!pick.spur && canSpur(network, road)} setSpur={(on) => setPick({ ...pick, road, spur: on, from: '', to: '', via: [] })} />
               )}
               {pick.tab === 'upgrades' && <UpgradesDesk network={network} game={game} railroad={road} act={act} terms={terms} />}
               {pick.tab === 'gauge' && <GaugeTiles network={network} game={game} railroad={road} terms={terms} gauge={gauge} setGauge={setGauge} />}
