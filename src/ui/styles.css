@@ -1883,6 +1883,11 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .modal.merger-offer { width: min(620px, 100%); }
 .modal.merger-offer .label { margin: 0; }
 .modal.merger-offer h2 { display: flex; align-items: center; gap: 8px; }
+.modal.receiver-warning { width: min(560px, 100%); }
+.modal.receiver-warning .label { margin: 0; }
+.modal.receiver-warning h2 { display: flex; align-items: center; gap: 8px; }
+.receiver-remedies { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 4px; }
+.receiver-remedies button { text-align: left; }
 .private-lenders li.street { border-left: 3px solid var(--down); padding-left: 8px; }
 
 /* Likenesses on a card mount, and the portrait studio. */
