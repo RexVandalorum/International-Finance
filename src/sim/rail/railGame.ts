@@ -5,6 +5,7 @@ import { contractSplit, noteStock } from './contractPaper';
 import { claimProblem, claimsMonth, decideClaim, type Claim, type ClaimChoice } from './claims';
 import { logRoads, type RoadLogEntry } from './roadLog';
 import { bogusProblem, joinPool, joinProblem, poolStakes, speculatorsMonth, tradeBogus, type BogusCompany, type Speculator } from './speculators';
+import { bondMarketMonth } from './bondMarket';
 import { callCorner, cornerProblem, endScheme, schemeProblem, schemesMonth, startScheme, type Scheme, type SchemeKind, type SchemeMarket } from './schemes';
 import { agentProblem, agentsMonth, hireAgent, type AgentKind, type Agents } from './agents';
 import { officersMonth } from './officers';
@@ -772,6 +773,12 @@ export interface RailGameState {
   listedBonds?: string[];
   /** Month-end prices of those roads' bonds, as a share of the face. */
   bondHistory?: Record<string, number[]>;
+  /** The market's temper for railroad bonds in general, as a share of the face added to every road's (bondMarket.ts). */
+  bondMood?: number;
+  /** How far the Street's buying and selling has carried each road's bonds from their worth, as a share of the face. */
+  bondTone?: Record<string, number>;
+  /** Each bonded road's bonds at last month's end, as a share of the face: the trend men read the move from it. */
+  bondPrev?: Record<string, number>;
   /** The last block's number. */
   bondBlockSeq?: number;
   /** Lawsuits and warrants against you. */
@@ -3156,6 +3163,7 @@ function endTurn(state: RailGameState): RailGameState {
   schemesMonth(next, news);
   book('Schemes on the Street');
   speculatorsMonth(next, news);
+  bondMarketMonth(next, news);
   book('Plungers\' pools');
   claimsMonth(next, news);
   book('Lawyers, judges and claims');

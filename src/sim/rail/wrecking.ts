@@ -115,15 +115,30 @@ export function interestCover(c: CompanyState): number {
   return c.bondInterest > 0 ? (t.gross - t.expenses) / c.bondInterest : Infinity;
 }
 
-/** What a road's bonds fetch on the Street, as a share of their face. */
-export function bondQuote(state: RailGameState, id: string): number {
+/** The highest a road's bonds trade, as a share of their face: a sound road's sevens at a premium. */
+export const BOND_TOP = 1.08;
+
+/** What a careful man thinks a road's bonds are worth, as a share of their face: the earnings behind the coupon and the debts ahead of it. */
+export function bondWorth(state: RailGameState, id: string): number {
   const c = state.companies[id];
   if (!c) return 0;
   const cover = Math.min(1.8, Math.max(0, interestCover(c)));
   const strain = Math.min(1, floatingDebt(c) / Math.max(1, receivershipLimit(c)));
   let q = 0.55 + 0.25 * cover - 0.25 * strain - (state.creditCrunch > 0 ? 0.05 : 0);
   if (c.receivership > 0) q *= 0.6;
-  return Math.max(0.15, Math.min(1.02, Math.round(q * 200) / 200));
+  return q;
+}
+
+/**
+ * What a road's bonds fetch on the Street, as a share of their face: their
+ * worth, moved by the market's temper for railroad paper and by whoever has
+ * lately been buying or selling this road's (see bondMarket.ts).
+ */
+export function bondQuote(state: RailGameState, id: string): number {
+  const c = state.companies[id];
+  if (!c) return 0;
+  const q = bondWorth(state, id) + (state.bondMood ?? 0) + (state.bondTone?.[id] ?? 0);
+  return Math.max(0.15, Math.min(BOND_TOP, Math.round(q * 200) / 200));
 }
 
 /** Bonds of the road still in other hands, that the Street could sell you. */
@@ -164,6 +179,22 @@ export function bondTradeProblem(state: RailGameState, id: string, face: number,
   return null;
 }
 
+/** The furthest the Street's dealing can carry a road's bonds from their worth. */
+export const TONE_LIMIT = 0.15;
+
+/**
+ * Buying or selling a parcel leaves its mark on the price after the deal is
+ * done: half the push it filled at, fading as the market forgets. Face more
+ * than nothing is buying, less is selling. Mutates the state.
+ */
+export function leanOnBonds(state: RailGameState, id: string, face: number, cap = 0.05): void {
+  const c = state.companies[id];
+  if (!c || c.bonds <= 0 || face === 0) return;
+  const push = Math.max(-cap, Math.min(cap, (BOND_IMPACT * face) / c.bonds / 2));
+  const tone = (state.bondTone ??= {});
+  tone[id] = Math.max(-TONE_LIMIT, Math.min(TONE_LIMIT, (tone[id] ?? 0) + push));
+}
+
 /** Buy or sell a road's bonds on the Street. Mutates the state; the caller checks bondTradeProblem first. */
 export function tradeBonds(state: RailGameState, id: string, face: number, side: 'buy' | 'sell', news: RailNews[]): void {
   const held = (state.bondsHeld ??= {})[id] ?? { face: 0, cost: 0 };
@@ -181,6 +212,7 @@ export function tradeBonds(state: RailGameState, id: string, face: number, side:
     else state.bondsHeld[id] = { face: left, cost: (held.cost * left) / held.face, of: state.companies[id]!.bonds };
     news.push({ kind: 'finance', railroad: id, text: `You sell ${money(face)} of ${short(state, id)} bonds at ${Math.round(quote * 100)} for ${money(got)}.` });
   }
+  leanOnBonds(state, id, side === 'buy' ? face : -face);
 }
 
 /** A foreclosure writes every bond of the road down by the same share: yours too. Mutates the state. */
