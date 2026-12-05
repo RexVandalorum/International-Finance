@@ -212,10 +212,14 @@ export function pressTerms(state: Pick<RailGameState, 'agents'>): { exposure: nu
   return id && PRESS_MEN[id] ? { exposure: PRESS_MEN[id].exposure, cost: PRESS_MEN[id].cost } : null;
 }
 
+/** How much less often schemes come out while your detective sweeps your offices. */
+export const SWEEP_LEGAL = 0.7;
+
 /** Against the usual odds that a scheme of yours is revealed. */
-export function detectiveLegal(state: Pick<RailGameState, 'agents'>): number {
+export function detectiveLegal(state: Pick<RailGameState, 'agents'> & Partial<Pick<RailGameState, 'agentJobs'>>): number {
   const id = state.agents?.detective;
-  return id && DETECTIVES[id] ? DETECTIVES[id].legal : 1;
+  if (!id || !DETECTIVES[id]) return 1;
+  return DETECTIVES[id].legal * (state.agentJobs?.some((j) => j.job === 'sweep') ? SWEEP_LEGAL : 1);
 }
 
 /** Added to your chance of winning a suit. */

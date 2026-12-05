@@ -1719,8 +1719,33 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .paper-stand button:hover { color: var(--ink); border-color: var(--ink-soft); }
 .paper-stand button.active { color: var(--ink); border-color: var(--ink); border-bottom-color: var(--accent); background: var(--paper-deep); font-weight: bold; }
 
-/* The Agents drawer: one card for each man you keep on retainer. */
-.agent-card h2 { display: flex; align-items: center; gap: 6px; }
+/* The Agents drawer: one tile for each post; a tile opens to choose the man and give him jobs. */
+.agents-sum h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.agents-total { font-size: 0.85rem; font-family: var(--font-body, inherit); }
+.agent-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.agent-tile { border: 1px solid var(--rule); border-radius: 3px; background: var(--paper); min-width: 0; }
+.agent-tile.filled { border-color: var(--ink-soft); }
+.agent-tile.open { grid-column: 1 / -1; border-color: var(--ink); background: var(--paper-deep); }
+.agent-tile-head { display: grid; grid-template-columns: auto 1fr; grid-template-areas: 'icon title' 'who who' 'foot foot'; align-items: center; gap: 2px 6px; width: 100%; padding: 7px 8px 6px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.agent-tile-head:hover { background: var(--paper-deep); }
+.agent-tile-head .icon { grid-area: icon; color: var(--ink-soft); }
+.agent-tile.filled .agent-tile-head .icon { color: var(--accent); }
+.agent-tile-title { grid-area: title; font-family: var(--font-display); font-weight: bold; line-height: 1.1; }
+.agent-tile-who { grid-area: who; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-tile.open .agent-tile-head { grid-template-areas: 'icon title'; }
+.agent-tile.open .agent-tile-who, .agent-tile.open .agent-tile-foot { display: none; }
+.agent-tile-foot { grid-area: foot; display: flex; align-items: center; gap: 6px; min-height: 1.2em; }
+.agent-busy, .agent-flag { padding: 0 5px; border-radius: 8px; background: var(--ink); color: var(--paper); font-size: 0.7rem; line-height: 1.5; }
+.agent-flag { background: var(--accent); }
+.agent-tile-foot .num + .agent-busy, .agent-tile-foot .agent-busy:first-child { margin-left: auto; }
+.agent-tile-foot .agent-flag:first-child { margin-left: auto; }
+.agent-tile-body { padding: 0 8px 8px; display: grid; gap: 8px; }
+.agent-tile-body h3 { margin: 4px 0 4px; font-size: 0.85rem; }
+.agent-jobs ul { display: grid; gap: 4px; }
+.agent-job { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 6px; }
+.agent-job select { max-width: 9rem; }
+.agent-job-label { display: inline-flex; align-items: center; gap: 4px; }
+.agent-job.running .agent-job-label { font-weight: bold; }
 .agent-list { display: grid; gap: 4px; }
 .agent-row { border: 1px solid var(--rule); border-radius: 3px; padding: 5px 8px 6px; background: var(--paper); }
 .agent-row.active { border-color: var(--ink); background: var(--paper-deep); }

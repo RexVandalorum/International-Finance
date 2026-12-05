@@ -27,21 +27,24 @@ export function tipsFor(state: RailGameState): string[] {
   if (!w) return [];
   const out: string[] = [];
   if (w.events) for (const t of [...eventsDue(state), ...shocksDue(state)]) out.push(firstSentence(t));
-  if (w.street) {
+  const shadow = state.agentJobs?.find((j) => j.job === 'shadow')?.target;
+  if (w.street || shadow) {
     const x = exchangeOf(state);
     if (!x.op && (x.opRest ?? 0) === 0) {
       const plan = planOp(state, x);
-      if (plan) out.push(plan.kind === 'raid'
+      if (plan && (w.street || plan.baron === shadow)) out.push(plan.kind === 'raid'
         ? `${plan.name} means to raid ${plan.i.short} this month. His brokers have orders to sell it short.`
         : `${plan.name} means to corner ${plan.i.short} this month. His brokers have orders to take all that is offered.`);
     }
+  }
+  if (w.street) {
     for (const b of state.bogus ?? []) out.push(`The ${b.name} is a sham. ${b.promoter} has nothing behind it but the prospectus.`);
     for (const s of state.speculators ?? []) {
       const p = s.positions.find((x) => x.qty < 0);
       if (s.style === 'bear' && p) out.push(`${s.name} is short of ${targetOf(state, p.market, p.asset)?.name ?? 'something'} at ${cur()}${p.cost.toFixed(2)}. Push it a third higher and he must buy at any price.`);
     }
   }
-  if (w.panics && panicIn(state, state.year, state.month)) out.push(isMania(state.scenarioId) ? 'The Bank will not discount this month. Money will vanish, and a panic is coming.' : 'The Treasury will not help this month. Money will vanish from the Street, and a panic is coming.');
+  if ((w.panics || state.agentJobs?.some((j) => j.job === 'gold')) && panicIn(state, state.year, state.month)) out.push(isMania(state.scenarioId) ? 'The Bank will not discount this month. Money will vanish, and a panic is coming.' : 'The Treasury will not help this month. Money will vanish from the Street, and a panic is coming.');
   return out;
 }
 

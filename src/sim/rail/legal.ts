@@ -1,3 +1,4 @@
+import { huntFactor } from './agentJobs';
 import { attorneyDefence, detectiveSuits } from './agents';
 import { difficultyOf } from './difficulty';
 import { shotTrait } from './traits';
@@ -343,7 +344,7 @@ export function arrestChance(state: RailGameState): number {
 export function shotChance(state: RailGameState): number {
   if (state.notoriety < 60) return 0;
   const base = ((state.notoriety - 60) / 40) * 0.006 + (state.legal?.warrants.length ?? 0) * 0.001;
-  return (state.legal?.guards ? base / 3 : base) * shotTrait(state);
+  return (state.legal?.guards ? base / 3 : base) * shotTrait(state) * huntFactor(state);
 }
 
 /** Suits come to trial, warrants lapse, the guards are paid, and an enemy may be waiting. Mutates the state. */

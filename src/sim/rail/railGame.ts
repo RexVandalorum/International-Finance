@@ -6,6 +6,7 @@ import { logRoads, type RoadLogEntry } from './roadLog';
 import { bogusProblem, joinPool, joinProblem, poolStakes, speculatorsMonth, tradeBogus, type BogusCompany, type Speculator } from './speculators';
 import { callCorner, cornerProblem, endScheme, schemeProblem, schemesMonth, startScheme, type Scheme, type SchemeKind, type SchemeMarket } from './schemes';
 import { agentProblem, agentsMonth, hireAgent, type AgentKind, type Agents } from './agents';
+import { agentJobsMonth, giveJob, jobProblem, type AgentAfter, type AgentJob, type JobId } from './agentJobs';
 import { officersMonth } from './officers';
 import { lend, lendingMonth, lendProblem, loansOutWorth, requestsMonth, type LoanOut, type LoanRequest } from './lending';
 import { coverRailShort, railCoverProblem, railShortDividend, railShortMonth, railShortProblem, railShortsWorth, sellRailShort, type RailShort } from './railShort';
@@ -797,6 +798,10 @@ export interface RailGameState {
   rebates?: RebatesState;
   /** The newspaper man and the detective in your pay. */
   agents?: Agents;
+  /** Errands your agents are on, paid for on top of their wages. */
+  agentJobs?: AgentJob[];
+  /** What lasts after an agent's errand is done. */
+  agentAfter?: AgentAfter;
   /** What you paid for the railroad shares you hold, by road. */
   shareBasis?: Record<string, ShareBasis>;
   /** Dividends the shares you hold have paid you since you bought them, by road. Begun with the Income column: older games start at nothing. */
@@ -924,6 +929,7 @@ export type RailAction =
   | ({ type: 'rebate' } & RebateOffer)
   | { type: 'endRebate'; id: number }
   | { type: 'hireAgent'; kind: AgentKind; id: string | null }
+  | { type: 'agentJob'; job: JobId; target?: string }
   | { type: 'startScheme'; kind: SchemeKind; market: SchemeMarket; asset: string; stake?: number }
   | { type: 'endScheme'; id: number }
   | { type: 'callCorner'; market: SchemeMarket; asset: string }
@@ -3006,6 +3012,12 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       hireAgent(next, action.kind, action.id, next.news);
       return next;
     }
+    case 'agentJob': {
+      if (jobProblem(state, action.job, action.target)) return state;
+      const next = structuredClone(state);
+      giveJob(next, action.job, action.target, next.news);
+      return next;
+    }
     case 'story': {
       if (storyProblem(state, action.story, action.target)) return state;
       const next = structuredClone(state);
@@ -3176,6 +3188,7 @@ function endTurn(state: RailGameState): RailGameState {
   personalMonth(next, rng, news);
   book('The household');
   pressMonth(next, news);
+  agentJobsMonth(next, news);
   book('Your press men and detectives');
   socialMonth(next, news);
   book('Society');
