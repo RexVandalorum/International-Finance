@@ -448,6 +448,11 @@ export function RailApp() {
   useEffect(() => {
     if (offerKey) clock.pause();
   }, [offerKey]);
+  // So does a debt unpaid, once for each claim that comes up.
+  const claimKey = claimUp ? `claim:${openClaims(game)[0]!.id}` : '';
+  useEffect(() => {
+    if (claimKey) clock.pause();
+  }, [claimKey]);
   // A market opened from the Conditions boxes, in a window of its own.
   const [marketTopic, setMarketTopic] = useState<MarketTopic | null>(null);
   const [marketWake, setMarketWake] = useState(0);
