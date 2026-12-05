@@ -443,6 +443,11 @@ export function RailApp() {
   useEffect(() => {
     if (askKey) clock.pause();
   }, [askKey]);
+  // A baron's offer for one of your roads wants an answer this month, so it stops the clock too.
+  const offerKey = mergerOffer ? `offer:${mergerOffer.id}` : '';
+  useEffect(() => {
+    if (offerKey) clock.pause();
+  }, [offerKey]);
   // A market opened from the Conditions boxes, in a window of its own.
   const [marketTopic, setMarketTopic] = useState<MarketTopic | null>(null);
   const [marketWake, setMarketWake] = useState(0);
