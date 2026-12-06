@@ -142,7 +142,7 @@ export function buildReport(state: RailGameState, months: number): Report {
     const span = c.priceHistory.slice(-1 - n);
     const building: RoadReport['building'] = [
       ...state.projects.filter((p) => p.railroad === id).map((p) => ({
-        what: `${p.upgrade === 'double' ? 'Second track' : p.upgrade === 'steel' ? 'Steel rails' : 'New line'}, ${name(p.from)} to ${name(p.to)}, ${p.miles} miles`,
+        what: `${p.upgrade === 'double' ? 'Second track' : p.upgrade === 'steel' ? 'Steel rails' : p.upgrade === 'stop' ? `Depot at ${p.stop}` : 'New line'}, ${name(p.from)} to ${name(p.to)}, ${p.miles} miles`,
         spent: p.spent, cost: p.cost, stalled: !!p.stalled, waiting: p.stage === 'charter',
       })),
       ...(state.works ?? []).filter((w) => w.railroad === id).map((w) => ({ what: `${WORKS[w.kind].label} at ${name(w.city)}`, spent: w.spent, cost: w.cost, stalled: !!w.stalled, waiting: false })),

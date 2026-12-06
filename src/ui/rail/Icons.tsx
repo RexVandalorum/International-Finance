@@ -27,6 +27,7 @@ const PATHS: Record<string, ReactNode> = {
   iron: <><path d="M5.5 3.5h5M5 12.5h6M8 3.5v9" strokeWidth="1.3" /></>,
   works: <><path d="M2 14V7l4 2.5V7l4 2.5V4h4v10z" /><path d="M11.5 4V2" /></>,
   industry: <><path d="M1.5 14.5h13" /><path d="M2.5 14.5V8l3-2v2l3-2v2l3-2v8.5" /><path d="M12.5 14.5V5h1.5v9.5" /><path d="M13 3.2c.6-.9 1.6-1 2-.4" strokeWidth="1" /><path d="M4 11h1.5M7 11h1.5" strokeWidth="1.2" /></>,
+  depot: <><path d="M2 7.5L8 3l6 4.5" /><path d="M3.5 6.5v6h9v-6" /><path d="M7 12.5v-3h2v3" /><path d="M1.5 14.5h13" strokeWidth="1" /></>,
   charter: <><path d="M4 2h7l2 2v10H4z" /><path d="M6 6h5M6 8.5h5M6 11h3" strokeWidth="1" /></>,
   bribe: <><path d="M2 4.5h12v8H2z" /><path d="M2 4.5l6 4.5 6-4.5" /></>,
   lobby: <><path d="M2 14h12M3 12h10M2.5 6h11L8 2.5z" /><path d="M4.5 6.5v5M8 6.5v5M11.5 6.5v5" /></>,

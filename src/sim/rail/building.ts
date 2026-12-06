@@ -262,6 +262,8 @@ export interface Project {
   padded?: number;
   /** Work on track the line already has, rather than a new line. */
   upgrade?: Upgrade;
+  /** For a new stop: the village the depot and feeder go to. */
+  stop?: string;
   /** Months the contract runs, when a bridge takes longer than the track; the track's pace when missing. */
   months?: number;
   /** A spur: the branch leaves the road's own line here rather than at a station. */
@@ -278,7 +280,8 @@ export interface Junction {
   along: [number, number];
 }
 
-export type Upgrade = 'double' | 'steel';
+/** Work on a line it already has: a second track, steel rails, or a new stop at a village it passed by. */
+export type Upgrade = 'double' | 'steel' | 'stop';
 
 /** Steel rails against iron, by price a ton: twice as dear in 1867, about 1.37 times by 1880. */
 export function steelRatio(year: number): number {

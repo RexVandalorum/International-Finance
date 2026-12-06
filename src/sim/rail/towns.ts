@@ -711,7 +711,7 @@ export function townsOnRoute(network: Network, from: string, to: string, level: 
 }
 
 /** Villages a line between two points could stop at: from a station, or from a junction on a line already built. */
-export function townsBetween(network: Network, from: Pt, to: Pt, level: StopLevel | string): { town: Town; off: number }[] {
+export function townsBetween(network: Network, from: Pt, to: Pt, level: StopLevel | string, all = false): { town: Town; off: number }[] {
   const rule = STOP_RULES[normalizeStops(level)];
   if (rule.max === 0) return [];
   const lat0 = (from[1] + to[1]) / 2;
@@ -735,10 +735,23 @@ export function townsBetween(network: Network, from: Pt, to: Pt, level: StopLeve
     .filter(({ t, off, nearStation }) => t > 0.04 && t < 0.96 && off < limit && !nearStation)
     // The few stops of a sparing line are the biggest places; the rest are the nearest to the straight line.
     .sort((p, q) => (rule.max <= 2 ? q.town.population - p.town.population : p.off - q.off))
-    .slice(0, Math.min(rule.max, Math.max(1, Math.round(len / rule.per))))
+    .slice(0, all ? Infinity : Math.min(rule.max, Math.max(1, Math.round(len / rule.per))))
     .sort((p, q) => p.t - q.t)
     .map(({ town, off }) => ({ town, off }));
 }
+
+/** How far off a line a village can be and still be reached by a feeder added later, as the route setting that reaches as far. */
+export const ADDED_STOP_REACH: StopLevel = 'country';
+
+/** Villages near a line already built that it does not stop at, nearest the line first. */
+export function villagesNear(network: Network, from: Pt, to: Pt, served: string[]): { town: Town; off: number }[] {
+  return townsBetween(network, from, to, ADDED_STOP_REACH, true)
+    .filter(({ town }) => !served.includes(town.name))
+    .sort((a, b) => a.off - b.off);
+}
+
+/** Miles of feeder track to bring a line round to a village this far off it. */
+export const feederMiles = (off: number) => Math.round(off * 0.9 + 1);
 
 /** Depot and right of way at each village. */
 export const DEPOT_COST = 5_000;

@@ -4,7 +4,8 @@ import { BRIDGE_TYPES } from '../../sim/rail/bridges';
 import { GAUGE_NAME, regaugeProblem, regaugeQuote, regaugeTerms } from '../../sim/rail/gauge';
 import { citiesServed, routeMiles, type Network } from '../../sim/rail/network';
 import { delayAt, segmentLoad, STEEL_UPKEEP, UPKEEP_DOUBLE, UPKEEP_PER_MILE } from '../../sim/rail/operations';
-import { plantOf, trailing, upgradeProblem, upgradeQuote, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { plantOf, stopOptions, stopProblem, trailing, upgradeProblem, upgradeQuote, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { CHARACTER_WORD, TRADE_WORD } from '../../sim/rail/towns';
 import type { Gauge, Segment } from '../../sim/rail/types';
 import { SHELL_MARKUPS } from '../../sim/rail/building';
 import { WORK_KINDS, WORKS, workCost, worksGain, workProblem, type WorkKind } from '../../sim/rail/works';
@@ -48,7 +49,7 @@ export function RoadUnderWay({ network, game, railroad, act }: { network: Networ
         <tbody>
           {lines.map((p) => (
             <tr key={p.id}>
-              <td>{p.upgrade === 'double' ? 'Second track' : p.upgrade === 'steel' ? 'Steel rail' : 'New line'}, {city(p.from)} to {city(p.to)}<span className="quiet">, {p.miles} mi</span></td>
+              <td>{p.upgrade === 'double' ? 'Second track' : p.upgrade === 'steel' ? 'Steel rail' : p.upgrade === 'stop' ? `Depot at ${p.stop}` : 'New line'}, {city(p.from)} to {city(p.to)}<span className="quiet">, {p.miles} mi</span></td>
               <td className="num">{formatDollarsCompact(p.cost)}</td>
               <td className={`progress-col${p.stalled ? ' down' : ''}`}>
                 {p.stage === 'charter' ? <span className="small quiet">vote in {p.monthsLeft} mo{p.held ? ', then held' : ''}</span>
@@ -158,7 +159,7 @@ export function WorksReport({ network, game, railroad, act, markup }: { network:
   );
 }
 
-type SortKey = 'division' | 'miles' | 'track' | 'rail' | 'load';
+type SortKey = 'division' | 'miles' | 'stops' | 'track' | 'rail' | 'load';
 
 /** A year's saving in track upkeep from relaying a division with steel. */
 function steelSaving(game: RailGameState, s: Segment): number {
@@ -196,6 +197,7 @@ export function UpgradesDesk({ network, game, railroad, act, terms }: { network:
   const value: Record<SortKey, (s: Segment) => number | string> = {
     division: (s) => `${city(s.from)} ${city(s.to)}`,
     miles: (s) => s.miles,
+    stops: (s) => s.stops?.length ?? 0,
     track: (s) => (s.double ? 1 : 0),
     rail: (s) => (s.rail === 'steel' ? 1 : 0),
     load,
@@ -235,7 +237,7 @@ export function UpgradesDesk({ network, game, railroad, act, terms }: { network:
       <h4 className="label" data-tip="A second track triples what a division carries; past 85% load trains start to wait on the sidings. Steel lasts three times as long as iron and cuts upkeep by 40%.">Divisions</h4>
       <table className="accounts division-sheet">
         <thead>
-          <tr>{head('division', 'Division')}{head('miles', 'Miles', true)}{head('track', 'Track')}{head('rail', 'Rails')}{head('load', 'Load', true)}<th /></tr>
+          <tr>{head('division', 'Division')}{head('miles', 'Miles', true)}{head('stops', 'Stops', true)}{head('track', 'Track')}{head('rail', 'Rails')}{head('load', 'Load', true)}<th /></tr>
         </thead>
         <tbody>
           {rows.map((s) => {
@@ -244,6 +246,7 @@ export function UpgradesDesk({ network, game, railroad, act, terms }: { network:
               <tr key={`${s.from}-${s.to}`}>
                 <td>{city(s.from)} – {city(s.to)}</td>
                 <td className="num">{s.miles}</td>
+                <td className="num" data-tip={s.stops?.length ? s.stops.join(', ') : 'No village stops'}>{s.stops?.length ?? 0}</td>
                 <td>{s.double ? 'Double' : 'Single'}</td>
                 <td>{s.rail === 'steel' ? 'Steel' : 'Iron'}</td>
                 <td className={`num${l >= 1 ? ' down' : ''}`} data-tip={loadWord(l)}>{Math.round(l * 100)}%</td>
@@ -262,7 +265,58 @@ export function UpgradesDesk({ network, game, railroad, act, terms }: { network:
           })}
         </tbody>
       </table>
+      <VillageStops network={network} game={game} railroad={railroad} act={act} terms={terms} />
     </div>
+  );
+}
+
+const LIVING: Record<string, string> = { farming: 'Farms', mining: 'Mines', oil: 'Oil', lumber: 'Timber' };
+const MOOD_CLASS: Record<string, string> = { grasping: 'down', fading: 'down', booster: 'up', growing: 'up' };
+
+/** Villages the road's lines pass without stopping, each with a depot and feeder to bring it onto the line. */
+function VillageStops({ network, game, railroad, act, terms }: { network: Network; game: RailGameState; railroad: string; act: (a: RailAction) => void; terms: ContractTerms }) {
+  const [all, setAll] = useState(false);
+  const rr = network.railroads.get(railroad)!;
+  const factor = termsFactor(terms);
+  const how = termsAction(terms);
+  const city = (id: string) => network.cities.get(id)?.name ?? id;
+  const seen = new Set<string>();
+  const options = rr.segments.flatMap((s) => stopOptions(game, railroad, s.from, s.to).map((o) => ({ ...o, s, cost: round(o.cost * factor) })))
+    // A village near two divisions is offered on the one it lies closest to.
+    .sort((a, b) => a.off - b.off)
+    .filter((o) => !seen.has(o.town.name) && !!seen.add(o.town.name))
+    .sort((a, b) => b.business / b.cost - a.business / a.cost);
+  if (options.length === 0) return null;
+  const shown = all ? options : options.slice(0, 8);
+  return (
+    <>
+      <h4 className="label" data-tip="Villages the line passes without stopping. A depot and a short feeder bring each onto the line: its people and trade become local business, and a booster village may vote aid bonds.">Village stops</h4>
+      <table className="accounts division-sheet village-stops">
+        <thead>
+          <tr><th>Village</th><th className="num">People</th><th>Living</th><th className="num" data-tip="Local business a year, to start">A year</th><th /></tr>
+        </thead>
+        <tbody>
+          {shown.map((o) => {
+            const problem = stopProblem(game, railroad, o.s.from, o.s.to, o.town.name);
+            const what = `Build a depot at ${o.town.name}`;
+            const tip = problem ?? `${what}: ${formatDollars(o.cost)}, ${o.feeder} mile${o.feeder === 1 ? '' : 's'} of feeder, about ${o.months} months${o.aid ? `. Promises ${formatDollars(o.aid)} in aid bonds` : ''}${o.town.character === 'grasping' ? '. Holds out for a high price on its right of way' : ''}`;
+            return (
+              <tr key={o.town.name}>
+                <td data-tip={`On the ${city(o.s.from)} – ${city(o.s.to)} division, ${Math.round(o.off)} miles off the line`}>{o.town.name}</td>
+                <td className="num">{o.people.toLocaleString('en-US')}</td>
+                <td className={MOOD_CLASS[o.town.character] ?? ''} data-tip={`${TRADE_WORD[o.town.trade]}; ${CHARACTER_WORD[o.town.character]}${o.aid ? `, promises ${formatDollars(o.aid)} in aid` : ''}`}>{LIVING[o.town.trade]}</td>
+                <td className="num">{formatDollarsCompact(o.business)}</td>
+                <td className="trade">
+                  <IconButton icon="depot" disabled={!!problem} className={problem?.includes('being built') ? 'under-way' : ''} label={`${what}, ${formatDollars(o.cost)}`} tip={tip} text={formatDollarsCompact(o.cost)}
+                    onClick={() => act({ type: 'addStop', railroad, from: o.s.from, to: o.s.to, village: o.town.name, ...how })} />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {options.length > 8 && <button type="button" className="link small" onClick={() => setAll(!all)}>{all ? 'Fewer' : `All ${options.length} villages`}</button>}
+    </>
   );
 }
 
