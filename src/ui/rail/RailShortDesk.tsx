@@ -1,5 +1,5 @@
 import { buyCost, type RailAction, type RailGameState } from '../../sim/rail/railGame';
-import { unopened } from '../../sim/rail/prospects';
+import { thin, unopened } from '../../sim/rail/prospects';
 import { railBuyInPrice, railShortFee, squeezeChance, railCoverProblem, railShortDeposit, railShortEquity, railShortOf, railShortProblem, railShortValue } from '../../sim/rail/railShort';
 import { cur } from '../../sim/rail/money';
 import { formatDollars } from '../format';
@@ -23,9 +23,9 @@ export function RailShortDesk({ game, act, railroad, n, statusOnly = false }: { 
           {' '}Your broker holds {formatDollars(p.deposit)} of yours, and buys you in if the price reaches {cur()}{railBuyInPrice(game, railroad).toFixed(2)}. You owe the dividends while you are short.
         </div>
       )}
-      {unopened(c) && (
+      {thin(c) && (
         <div className="small quiet">
-          This road has no trains running yet. Its stock is closely held: there is little to borrow, the loan costs {Math.round(railShortFee(game, railroad) * 100)}% a year, and the insiders may call it in and corner you{p ? ` (about a ${Math.max(1, Math.round(squeezeChance(game, railroad) * 100))}% chance this month)` : ''}.
+          {unopened(c) ? 'This road has no trains running yet.' : 'This road has run its trains less than a year.'} Its stock is closely held: there is little to borrow, the loan costs {Math.round(railShortFee(game, railroad) * 100)}% a year, and the insiders may call it in and corner you{p ? ` (about a ${Math.max(1, Math.round(squeezeChance(game, railroad) * 100))}% chance this month)` : ''}.
         </div>
       )}
       {!statusOnly && <div className="desk-row short-buttons">
