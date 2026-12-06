@@ -12,7 +12,7 @@ type Position = Report['positions'][number];
 
 interface Ctx {
   p: Position;
-  /** All the holdings together, at the market. */
+  /** All you hold long, at the market. */
   total: number;
 }
 
@@ -26,19 +26,20 @@ interface Col {
 const signed = (n: number) => (Math.abs(n) < 0.0005 ? 'unch.' : `${n > 0 ? '+' : '−'}${(Math.abs(n) * 100).toFixed(1)}%`);
 const moved = (n: number) => (n > 0.0005 ? 'up' : n < -0.0005 ? 'down' : 'quiet');
 const change = ({ p }: Ctx) => (p.priceBefore > 0 ? p.price / p.priceBefore - 1 : 0);
-const onCost = ({ p }: Ctx) => (p.cost ? p.value / p.cost - 1 : 0);
+// A short's value and cost are negative (what buying back costs, what the sale brought), so a gain is still value less cost.
+const onCost = ({ p }: Ctx) => (p.cost ? (p.value - p.cost) / Math.abs(p.cost) : 0);
 const gain = ({ p }: Ctx) => (p.cost === undefined ? 0 : p.value - p.cost);
-const known = ({ p }: Ctx) => p.cost !== undefined && p.cost > 0;
+const known = ({ p }: Ctx) => p.cost !== undefined && p.cost !== 0;
 
 const COLS = {
   kind: { label: 'Kind', tip: 'Railroad shares, bonds, other stocks or commodities', show: ({ p }) => p.kind, cls: () => 'quiet' },
   qty: { label: 'Amount', tip: 'Shares or lots you hold', show: ({ p }) => p.qty },
   price: { label: 'Price', tip: 'The last quotation', show: ({ p }) => { const i = p.asset ? instrument(p.asset) : undefined; return i ? quote(i, p.price) : eighths(p.price); } },
-  change: { label: 'Change', tip: 'The price against the start of the period this report covers', show: (c) => signed(change(c)), cls: (c) => moved(change(c)) },
+  change: { label: 'Change', tip: 'The price against the start of the period this report covers', show: (c) => signed(change(c)), cls: (c) => moved(change(c) * (c.p.short ? -1 : 1)) },
   value: { label: 'Value', tip: 'What it is worth at the price', show: ({ p }) => formatDollars(p.value) },
-  share: { label: 'Of all', tip: 'Its part of everything you hold', show: ({ p, total }) => (total > 0 ? `${((p.value / total) * 100).toFixed(1)}%` : '—') },
-  income: { label: 'Pays a year', tip: 'Dividends or coupons it brings you in a year at present rates', show: ({ p }) => (p.income ? formatDollars(p.income) : '—'), cls: ({ p }) => (p.income ? '' : 'quiet') },
-  yield: { label: 'Yield', tip: 'What it pays in a year, against what it is worth', show: ({ p }) => (p.income && p.value > 0 ? `${((p.income / p.value) * 100).toFixed(1)}%` : '—'), cls: ({ p }) => (p.income ? '' : 'quiet') },
+  share: { label: 'Of all', tip: 'Its part of everything you hold', show: ({ p, total }) => (total > 0 && !p.short ? `${((p.value / total) * 100).toFixed(1)}%` : '—') },
+  income: { label: 'Pays a year', tip: 'Dividends or coupons it brings you in a year at present rates', show: ({ p }) => (p.income ? formatDollars(p.income) : '—'), cls: ({ p }) => (p.income < 0 ? 'down' : p.income ? '' : 'quiet') },
+  yield: { label: 'Yield', tip: 'What it pays in a year, against what it is worth', show: ({ p }) => (p.income && p.value !== 0 ? `${p.income < 0 ? '−' : ''}${((Math.abs(p.income) / Math.abs(p.value)) * 100).toFixed(1)}%` : '—'), cls: ({ p }) => (p.income ? '' : 'quiet') },
   cost: { label: 'Cost', tip: 'What you paid for what you hold', show: (c) => (known(c) ? formatDollars(c.p.cost!) : ''), cls: () => 'quiet' },
   gain: { label: 'Gain', tip: 'What it has gained or lost on what you paid, in dollars', show: (c) => (known(c) ? `${Math.abs(gain(c)) < 0.5 ? '' : gain(c) < 0 ? '−' : '+'}${formatDollars(Math.abs(gain(c)))}` : ''), cls: (c) => (known(c) ? moved(onCost(c)) : 'quiet') },
   onCost: { label: 'On cost', tip: 'What it has gained or lost, against what you paid', show: (c) => (known(c) ? signed(onCost(c)) : ''), cls: (c) => (known(c) ? moved(onCost(c)) : 'quiet') },
@@ -115,7 +116,8 @@ export function Holdings({ positions, onRoad }: { positions: Position[]; onRoad?
   const views = useHoldingsViews();
   const view = views.view;
   const [editing, setEditing] = useState(false);
-  const total = positions.reduce((s, p) => s + p.value, 0);
+  const total = positions.reduce((s, p) => s + (p.short ? 0 : p.value), 0);
+  const net = positions.reduce((s, p) => s + p.value, 0);
   return (
     <div className="holdings">
       <h3>Holdings</h3>
@@ -135,8 +137,11 @@ export function Holdings({ positions, onRoad }: { positions: Position[]; onRoad?
               {positions.map((p) => {
                 const c: Ctx = { p, total };
                 return (
-                  <tr key={`${p.kind}:${p.asset ?? p.railroad ?? p.name}`}>
-                    <th scope="row">{p.railroad && onRoad ? <button className="link" onClick={() => onRoad(p.railroad!)}>{p.name}</button> : p.name}</th>
+                  <tr key={`${p.short ? 'short:' : ''}${p.kind}:${p.asset ?? p.railroad ?? p.name}`} className={p.short ? 'short' : undefined}>
+                    <th scope="row">
+                      {p.railroad && onRoad ? <button className="link" onClick={() => onRoad(p.railroad!)}>{p.name}</button> : p.name}
+                      {p.short && <span className="badge" data-tip="Sold short: its value is what buying it back would cost, its cost what the sale brought">short</span>}
+                    </th>
                     {view.cols.map((id) => {
                       const col: Col = COLS[id];
                       return <td key={id} className={`${id === 'kind' ? '' : 'num '}${col.cls?.(c) ?? ''}`}>{col.show(c)}</td>;
@@ -147,7 +152,7 @@ export function Holdings({ positions, onRoad }: { positions: Position[]; onRoad?
               {view.cols.includes('value') || view.cols.includes('income') ? (
                 <tr className="total">
                   <th scope="row">In all</th>
-                  {view.cols.map((id) => <td key={id} className="num">{id === 'value' ? formatDollars(total) : id === 'income' ? formatDollars(positions.reduce((s, p) => s + p.income, 0)) : ''}</td>)}
+                  {view.cols.map((id) => <td key={id} className="num">{id === 'value' ? formatDollars(net) : id === 'income' ? formatDollars(positions.reduce((s, p) => s + p.income, 0)) : ''}</td>)}
                 </tr>
               ) : null}
             </tbody>

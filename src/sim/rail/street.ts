@@ -103,7 +103,7 @@ export function sellShort(state: RailGameState, id: string, lots: number, news: 
   const p = (x.short ??= {})[id] ?? { lots: 0, proceeds: 0, deposit: 0 };
   x.short[id] = { lots: p.lots + lots, proceeds: p.proceeds + proceeds, deposit: p.deposit + deposit };
   x.prices[id] = tick(i, x.prices[id]! * (1 - (lots / i.depth) * 0.01));
-  recordDeal(state, { side: 'sell', id, qty: lots, amount: proceeds, exchange: true });
+  recordDeal(state, { side: 'sell', id, qty: lots, amount: proceeds, exchange: true, short: true });
   news.push({ kind: 'market', text: `You sell ${lotsWord(lots)} of ${i.short} short at ${quote(i, fill)}. Your broker holds the ${money(proceeds)} it brings and ${money(deposit)} of your own against the day you buy it back.` });
 }
 
@@ -129,7 +129,7 @@ export function coverShort(state: RailGameState, id: string, lots: number, news:
   if (lots >= p.lots) delete x.short![id];
   else x.short![id] = { lots: p.lots - lots, proceeds: p.proceeds - sold, deposit: p.deposit - back };
   x.prices[id] = tick(i, x.prices[id]! * (1 + (lots / i.depth) * 0.01));
-  recordDeal(state, { side: 'buy', id, qty: lots, amount: cost, exchange: true });
+  recordDeal(state, { side: 'buy', id, qty: lots, amount: cost, exchange: true, short: true });
   const gain = sold - cost;
   const result = `${gain >= 0 ? 'a profit' : 'a loss'} of ${money(gain)}`;
   news.push(forced
