@@ -1797,14 +1797,14 @@ export interface FirstYear {
 }
 
 /**
- * What a road's lines now chartered or building would earn in their first
- * twelve months, were they opened today: every project of the road is laid as
+ * What a road would earn in the twelve months after its lines now chartered
+ * or building opened, were they opened today: every project of the road is laid as
  * finished and a year of traffic is run on a copy of the game, in an average
  * season with no luck either way. Rivals' lines stay as they are.
  */
 export function firstYearEstimate(state: RailGameState, railroad: string): FirstYear | null {
   const projects = state.projects.filter((p) => p.railroad === railroad && !p.upgrade);
-  if (!projects.length || !state.companies[railroad]) return null;
+  if (!state.companies[railroad]) return null;
   const trial: RailGameState = structuredClone(state);
   const { network } = worldOf(trial);
   for (const p of projects) trial.built = [...trial.built, openedSegment(trial, network, p).seg];

@@ -6,13 +6,14 @@ import {
 import { privateLoanProblem, privateOffers, STREET } from '../../sim/rail/lenders';
 import { cur } from '../../sim/rail/money';
 import { isMania } from '../../sim/rail/era';
-import { CHARACTER_WORD, GRASPING_COST, HAMLET_UPKEEP, STOP_LEVELS, STOP_RULES, TRADE_SHORT, TRADE_WORD, type StopLevel, type StopsSurvey, type TownCharacter } from '../../sim/rail/towns';
+import { HAMLET_UPKEEP, STOP_LEVELS, STOP_RULES, type StopLevel } from '../../sim/rail/towns';
+import { CharterSheet } from './CharterSheet';
 import { Help, Icon, IconButton, type IconName } from './Icons';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
-  buildPace, CHARTER_COST, CHARTER_MONTHS, CONTRACTOR_CREDIT, contractorById,
+  CHARTER_COST, CHARTER_MONTHS, CONTRACTOR_CREDIT, contractorById,
   DEFAULT_SPEC, MAX_STOCK_ISSUE, payMix, termsFactor, QUALITY, specProblem, STEEL_YEAR, steelPremium, stopLevel, STOCK_ISSUE_DISCOUNT,
-  survey, surveyProblem, surveySpur, spurProblem, type BuildQuality, type BuildSpec, type Project,
+  survey, surveyProblem, surveySpur, spurProblem, type BuildQuality, type BuildSpec, type Project, type Survey,
 } from '../../sim/rail/building';
 import { ContractorPicker, PayMixPicker, type ContractorQuote } from './ContractTerms';
 import { CrossingPicker } from './Crossings';
@@ -22,11 +23,11 @@ import { DARK_ARTS, darkArtProblem } from '../../sim/rail/darkArts';
 import { effectiveMood, moodWord } from '../../sim/rail/politics';
 import { shellActive } from '../../sim/rail/shell';
 import {
-  bankOffers, bondRoom, buildingLeft, receivershipLimit, type RailAction, type RailGameState,
+  bankOffers, bondRoom, buildingLeft, railStep, receivershipLimit, type RailAction, type RailGameState,
   routeProblem,
 } from '../../sim/rail/railGame';
 import { charteredStates, chartersNeeded, charterSupport, MOVE_LABEL, moveCost, OFFICE_TITLE, officialProblem, officialsOf, supportWord, type OfficialMove } from '../../sim/rail/charters';
-import { formatDollars, formatDollarsCompact, formatPct } from '../format';
+import { formatDollars, formatPct } from '../format';
 import { BUY_IN_PREMIUM, buyInCost, buyInProblem, MAX_BUY_IN, RESALE_DISCOUNT, resaleProblem, resaleProceeds, treasuryShares } from '../../sim/rail/treasuryStock';
 
 export const BOND_SIZES = [100_000, 250_000, 500_000, 1_000_000, 1_500_000, 2_000_000, 3_000_000, 4_000_000, 5_000_000];
@@ -201,6 +202,12 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
     return each.every(Boolean) ? { cost: each.reduce((t, l) => t + l!.cost, 0), months: Math.max(...each.map((l) => l!.months)) } : null;
   } : undefined;
   const served = new Set(rr.segments.flatMap((seg) => [seg.from, seg.to]));
+  const sent = { ...spec, crossings: Object.fromEntries((s?.crossings ?? []).map((x) => [x.river, x.type])) };
+  const action: RailAction | null = !s ? null : spur ? { type: 'charterSpur', railroad, to, spec: sent } : stops.length > 2 ? { type: 'charterRoute', railroad, stops, spec: sent } : { type: 'charter', railroad, from, to, spec: sent };
+  // The game with the line applied for, to run its first year on.
+  const actionKey = action ? JSON.stringify(action) : '';
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const withLine = useMemo(() => (action ? railStep(game, action) : game), [game, actionKey]);
   const needed = ready && stops.length > 1 ? [...new Set(stops.slice(1).flatMap((b, k) => chartersNeeded(game, railroad, stops[k]!, b)))] : [];
   const chartered = [...charteredStates(game, railroad)].sort();
   const name = (id: string) => network.cities.get(id)!.name;
@@ -302,19 +309,11 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
       <ContractForm spec={spec.contractor === 'shell' && !shellActive(game) ? DEFAULT_SPEC : spec} setSpec={setSpec} year={game.year} game={game} railroad={railroad} total={s?.cost ?? 0} quote={quote} />
       {s && <CrossingPicker rivers={rivers} year={game.year} chosen={spec.crossings ?? {}} setChosen={(crossings) => setSpec({ ...spec, crossings })} quote={crossingQuoteFor} />}
       {problem && ready && <p className="small down">{problem}</p>}
-      {s && legs.map((l, k) => (l!.towns.stops.length > 0 || l!.towns.hamlets > 0) && (
-        <div key={k}>
-          {legs.length > 1 && <p className="small route-leg"><strong>{name(stops[k]!)} to {name(stops[k + 1]!)}</strong>, {l!.miles} miles, {formatDollars(l!.cost)}</p>}
-          <TownStops survey={l!.towns} />
-        </div>
-      ))}
-      {s && stopLevel(spec) !== 'direct' && legs.every((l) => l!.towns.stops.length === 0 && !l!.towns.hamlets) && <p className="quiet small">No villages lie near enough to the route to stop at.</p>}
       {s && (
-        <p className="small">
-          The surveyors make it <strong>{s.miles} miles</strong>{s.hilly ? ' through hill country' : ''}{s.bridges.length ? `, crossing the ${s.bridges.map((b) => { const x = s.crossings.find((c) => c.river === b); return x ? `${b} by ${BRIDGE_TYPES[x.type].label.toLowerCase()}` : b; }).join(' and the ')}` : ''}.{s.crossings.some((x) => x.months > Math.ceil(s.miles / buildPace(spec))) ? ' The bridge sets the pace: the contract runs as long as it takes.' : ''} {spec.contractor === 'shell' ? game.shell!.name : contractorById(spec.contractor).name} bid <strong>{formatDollars(s.cost)}</strong> and {s.months} months, at {Math.round(buildPace(spec))} miles a month{legs.length > 1 ? `, with gangs on all ${legs.length} legs at once` : ''}.
-        </p>
+        <CharterSheet legs={legs as Survey[]} stops={stops} cityName={name} charters={needed} charterFee={CHARTER_COST * needed.length}
+          game={withLine} base={served.size > 0 ? game : undefined} railroad={railroad} bondInterest={0} direct={stopLevel(spec) === 'direct'} />
       )}
-      <button className="secondary" disabled={!s} data-tip={s ? charterNote : spur ? 'Pick the town the spur is to reach first' : 'Pick the two ends of the line first'} onClick={() => { const sent = { ...spec, crossings: Object.fromEntries((s?.crossings ?? []).map((x) => [x.river, x.type])) }; act(spur ? { type: 'charterSpur', railroad, to, spec: sent } : stops.length > 2 ? { type: 'charterRoute', railroad, stops, spec: sent } : { type: 'charter', railroad, from, to, spec: sent }); clear(); }}>
+      <button className="secondary" disabled={!s} data-tip={s ? charterNote : spur ? 'Pick the town the spur is to reach first' : 'Pick the two ends of the line first'} onClick={() => { if (action) act(action); clear(); }}>
         {needed.length ? `Apply for a charter in ${needed.join(' and ')} (${formatDollars(CHARTER_COST * needed.length)})` : 'Start building'}
       </button>
       {needed.length > 0 && <p className="quiet small" data-tip={charterNote}>{needsLine}</p>}
@@ -406,59 +405,6 @@ function RouteSlider({ level, set, mania }: { level: StopLevel; set: (v: StopLev
       <div className="route-ticks" aria-hidden>
         {STOP_LEVELS.map((l) => <button type="button" tabIndex={-1} key={l} className={l === level ? 'active' : ''} data-tip={about(l)} onClick={() => set(l)}>{word(l)}</button>)}
       </div>
-    </div>
-  );
-}
-
-const OUTLOOK: Record<TownCharacter, string> = { booster: 'Boosters', growing: 'Growing', steady: 'Steady', grasping: 'Grasping', fading: 'Fading' };
-
-/** Each village a surveyed line would stop at: who lives there, what it trades in, what it brings and what it costs to stop. */
-function TownStops({ survey }: { survey: StopsSurvey }) {
-  const round = (n: number, to: number) => Math.round(n / to) * to;
-  const costs = survey.stops.reduce((t, x) => t + (x.cost ?? x.site), 0);
-  return (
-    <div className="town-stops">
-      {survey.stops.length > 0 && <table className="kv village-table">
-        <thead><tr>
-          <th scope="col">Village</th>
-          <th scope="col" className="num">People</th>
-          <th scope="col" data-tip="What the village lives by, and the station whose mines, wells or timber it works for">Industry</th>
-          <th scope="col" className="num" data-tip="Local business a year when the line opens, before working costs">Revenue</th>
-          <th scope="col" className="num" data-tip="The bend out of the straight line and the depot and right of way, on the contractor's terms">Stop cost</th>
-          <th scope="col" data-tip="How the village is faring and how it treats a railroad">Outlook</th>
-        </tr></thead>
-        <tbody>
-          {survey.stops.map((x) => {
-            const t = x.town;
-            const tone = t.character === 'grasping' || t.character === 'fading' ? 'down' : t.character === 'booster' || t.character === 'growing' ? 'up' : '';
-            const word = CHARACTER_WORD[t.character];
-            const outlookTip = `${word[0]!.toUpperCase()}${word.slice(1)}. ${x.growth >= 0 ? 'Grows' : 'Shrinks'} about ${Math.abs(x.growth * 100).toFixed(1)}% a year.`
-              + (x.aid ? ` Promises ${formatDollars(round(x.aid, 1000))} in aid bonds when the line opens, if it keeps its word.` : '')
-              + (t.character === 'grasping' ? ` Its right of way costs ${formatDollars(GRASPING_COST)} more.` : '');
-            return (
-              <tr key={t.name}>
-                <th scope="row">{t.name}</th>
-                <td className="num">{x.people.toLocaleString('en-US')}</td>
-                <td data-tip={t.near ? `${TRADE_WORD[t.trade]} for ${t.near}` : 'Farms round about'}>{TRADE_SHORT[t.trade]}</td>
-                <td className="num">{formatDollarsCompact(x.business)}</td>
-                <td className="num" data-tip={`${Math.round(x.miles * 10) / 10} miles of bend, ${formatDollars(x.site)} depot and right of way`}>{formatDollarsCompact(x.cost ?? x.site)}</td>
-                <td className={tone} data-tip={outlookTip}>{OUTLOOK[t.character]}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-        {survey.stops.length > 1 && <tfoot><tr>
-          <th scope="row">{survey.stops.length} villages</th>
-          <td className="num">{survey.stops.reduce((t, x) => t + x.people, 0).toLocaleString('en-US')}</td>
-          <td />
-          <td className="num">{formatDollarsCompact(survey.stops.reduce((t, x) => t + x.business, 0))}</td>
-          <td className="num">{formatDollarsCompact(costs)}</td>
-          <td>{survey.aidPromised ? <span className="up" data-tip={`${formatDollars(survey.aidPromised)} in aid bonds promised by the boosters, if they keep their word`}>+{formatDollarsCompact(survey.aidPromised)}</span> : null}</td>
-        </tr></tfoot>}
-      </table>}
-      {survey.hamlets > 0 && <p className="small" data-tip={`Sidings and feeders to hamlets too small for the map. Each costs ${formatDollars(HAMLET_UPKEEP)} a year to keep and earns little until the country round them fills up. Whether it does, no surveyor can say.`}>
-        Plus <strong>{survey.hamlets} hamlet{survey.hamlets === 1 ? '' : 's'}</strong>: {formatDollars(survey.hamletUpkeep)} a year to keep.
-      </p>}
     </div>
   );
 }

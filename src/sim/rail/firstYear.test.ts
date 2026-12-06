@@ -7,7 +7,8 @@ describe('cost sheet for a new charter', () => {
   const id = g0.founded[0]!.id;
 
   it('runs a year of traffic on the new line without touching the game', () => {
-    expect(firstYearEstimate(g0, id)).toBeNull();
+    expect(firstYearEstimate(g0, id)!.gross).toBe(0);
+    expect(firstYearEstimate(g0, 'nowhere')).toBeNull();
     const g = railStep(g0, { type: 'charter', railroad: id, from: 'toledo', to: 'cleveland' });
     const before = JSON.stringify(g);
     const y = firstYearEstimate(g, id)!;
