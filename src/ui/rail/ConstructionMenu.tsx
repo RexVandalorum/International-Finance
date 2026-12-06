@@ -36,7 +36,7 @@ export const NO_PICK: BuildPick = { road: '', tab: 'track', from: '', to: '', ci
 
 const TABS: { id: BuildTab; label: string; icon: IconName; tip: string }[] = [
   { id: 'track', label: 'Build track', icon: 'shovel', tip: 'Build track: a new line between two cities' },
-  { id: 'upgrades', label: 'Line upgrades', icon: 'double', tip: 'Line upgrades: second track and steel rail' },
+  { id: 'upgrades', label: 'Line upgrades', icon: 'double', tip: 'Line upgrades: second track, steel rail and village stops' },
   { id: 'works', label: 'Infrastructure', icon: 'works', tip: 'Infrastructure: stations, yards, shops and bridges' },
   { id: 'gauge', label: 'Gauge', icon: 'gauge', tip: 'Gauge: change a line to the standard gauge' },
 ];
@@ -185,7 +185,7 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick: pick0, 
                 return (
                   <tr key={p.id}>
                     <td><Swatch color={baronColor(network, p.owner ?? PLAYER)} /><button className="link" onClick={() => onSelect({ kind: 'railroad', id: p.railroad })}>{rr.short}</button></td>
-                    <td>{p.upgrade === 'double' ? 'Second track, ' : p.upgrade === 'steel' ? 'Steel, ' : ''}{city(p.from)} to {city(p.to)}</td>
+                    <td>{p.upgrade === 'double' ? 'Second track, ' : p.upgrade === 'steel' ? 'Steel, ' : p.upgrade === 'stop' ? `Depot at ${p.stop}, ` : ''}{city(p.from)} to {city(p.to)}</td>
                     <td className="num">{p.miles}</td>
                     <td className={`progress-col small${p.stalled ? ' down' : ' quiet'}`}>{p.stage === 'charter' ? `vote in ${p.monthsLeft} mo` : p.held ? 'chartered, not building' : p.stalled ? 'stopped, no money' : `${Math.round((p.spent / p.cost) * 100)}% built`}</td>
                   </tr>

@@ -85,6 +85,23 @@ describe('villages, where a scenario stops at them', () => {
     expect(villages.towns.business).toBeGreaterThan(0);
   });
 
+  it('details each village stop: people now, business, its own cost and outlook', () => {
+    const [a, b] = routeWithVillages();
+    const start = network.scenario.startYear;
+    const now = survey(network, a, b, { ...DEFAULT_SPEC, stops: 'villages' }, start)!;
+    const later = survey(network, a, b, { ...DEFAULT_SPEC, stops: 'villages' }, start + 10)!;
+    for (const x of now.towns.stops) {
+      expect(x.cost).toBeGreaterThan(x.site);
+      expect(x.business).toBeGreaterThan(0);
+      expect(x.people).toBeCloseTo(x.town.population, -1);
+    }
+    const sum = now.towns.stops.reduce((t, x) => t + x.business, 0);
+    expect(now.towns.business).toBeCloseTo(sum, 0);
+    // Ten years on, a growing village is surveyed with more people than it started with.
+    const grew = later.towns.stops.find((x) => x.growth > 0)!;
+    expect(grew.people).toBeGreaterThan(grew.town.population);
+  });
+
   it('grows a growing village and shrinks a fading one', () => {
     const growing = TOWNS.find((t) => t.character === 'growing')!;
     const fading = TOWNS.find((t) => t.character === 'fading')!;

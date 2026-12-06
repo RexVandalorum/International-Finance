@@ -41,7 +41,7 @@ import {
   PLAYER, publicShares, STAND_COST, type Maintenance,
 } from './control';
 import {
-  BOND_COMMISSION, bondOffer, buildPace, CHARTER_COST, CONTRACTOR_STOCK_PRICE, contractorById, DEFAULT_SPEC, QUALITY, stopLevel, specProblem, CONTRACTOR_CREDIT, CHARTER_MONTHS, FLOATING_RATE, MAX_STOCK_ISSUE,
+  BOND_COMMISSION, bondOffer, buildPace, CHARTER_COST, CONTRACTOR_STOCK_PRICE, COST_PER_MILE, HILL_FACTOR, contractorById, DEFAULT_SPEC, QUALITY, stopLevel, specProblem, CONTRACTOR_CREDIT, CHARTER_MONTHS, FLOATING_RATE, MAX_STOCK_ISSUE,
   MIN_FOUNDING_CAPITAL, RECEIVERSHIP_LIMIT, RECEIVERSHIP_MONTHS, REORGANISATION_RATE, STOCK_ISSUE_DISCOUNT, survey,
   SHELL_MARKUPS, surveyProblem, surveySpur, spurProblem, STEEL_YEAR, upgradeCost, payMix, termsFactor, termsProblem, type BondOffer, type BuildSpec, type ContractTerms, type PayMix, type Project, type Upgrade,
 } from './building';
@@ -72,7 +72,7 @@ import { raceMonth, type RaceState } from './race';
 import { nyCentral1853 } from './scenarios/nyCentral1853';
 import { consolidationsMonth, setStayOut } from './consolidation';
 import { campaign, CAMPAIGN_TIERS, campaignProblem, electionsMonth, type Officeholders } from './elections';
-import { AID_PAID, AID_PER_PERSON, hamletsOn, pointMiles, townsBetween, townsOnRoute, type Town } from './towns';
+import { AID_PAID, AID_PER_PERSON, DEPOT_COST, feederMiles, GRASPING_COST, hamletsOn, pointMiles, TRADE_LOCAL, townByName, townPopulation, townsBetween, townsOnRoute, villagesNear, type Town } from './towns';
 import { orderWork, rivalWorks, workProblem, worksBoost, worksCostFactor, worksMonth, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
 import { federalBondDiscount, federalCostFactor, federalMonth, federalMove, federalProblem, MOVES, type BillId, type FederalMove, type FederalState } from './federal';
 import { gainsMonth, rightOfWayFactor, type GainKind } from './lobbying';
@@ -189,6 +189,9 @@ export interface TrackUpgrade {
   to: string;
   double?: boolean;
   rail?: 'steel';
+  /** A village stop added to a line the scenario began with, and when its depot opened. */
+  stop?: string;
+  opened?: number;
 }
 
 /** What the world looks like now: the scenario plus companies founded and track laid since. */
@@ -240,7 +243,7 @@ export function worldOf(state: { scenarioId: string; finds?: Find[]; promoted?: 
   const trackKey = `${state.scenarioId}|${shapeKey}${promoted.length ? `|v:${promoted.map((p) => p.id).join(',')}` : ''}|${built.map((b) => `${b.railroad}:${b.from}-${b.to}${b.stops?.length ? `/${b.stops.join('/')}` : ''}`).join(',')}`;
   // Strikes the country knows of mark their towns for what they are now.
   const struck = publicFinds(state);
-  const key = `${trackKey}|${founded.map((r) => `${r.id}:${r.name}`).join(',')}|${upgrades.map((u) => `${u.railroad}:${u.from}-${u.to}:${u.double ? 'd' : ''}${u.rail ?? ''}`).join(',')}${struck.length ? `|f:${struck.map((f) => `${f.city}=${f.industry}`).join(',')}` : ''}`;
+  const key = `${trackKey}|${founded.map((r) => `${r.id}:${r.name}`).join(',')}|${upgrades.map((u) => `${u.railroad}:${u.from}-${u.to}:${u.double ? 'd' : ''}${u.rail ?? ''}${u.stop ? `@${u.stop}` : ''}`).join(',')}${struck.length ? `|f:${struck.map((f) => `${f.city}=${f.industry}`).join(',')}` : ''}`;
   let world = worlds.get(key);
   if (!world) {
     const base = getRailScenario(state.scenarioId);
@@ -256,7 +259,8 @@ export function worldOf(state: { scenarioId: string; finds?: Find[]; promoted?: 
       const segments = oneLinePerPair([...own, ...bought, ...extra.map(({ railroad: _, ...seg }) => seg)]).map((seg) => {
         const mine = ups.filter((u) => (u.from === seg.from && u.to === seg.to) || (u.from === seg.to && u.to === seg.from));
         if (!mine.length) return seg;
-        return { ...seg, ...(mine.some((u) => u.double) ? { double: true } : {}), ...(mine.some((u) => u.rail) ? { rail: 'steel' as const } : {}) };
+        const added = mine.flatMap((u) => (u.stop && !seg.stops?.includes(u.stop) ? [u.stop] : []));
+        return { ...seg, ...(mine.some((u) => u.double) ? { double: true } : {}), ...(mine.some((u) => u.rail) ? { rail: 'steel' as const } : {}), ...(added.length ? { stops: [...(seg.stops ?? []), ...added] } : {}) };
       });
       return { ...rr, gauge, segments };
     });
@@ -981,6 +985,7 @@ export type RailAction =
   | { type: 'buyLots'; city: string; amount: number }
   | { type: 'sellLots'; city: string }
   | { type: 'upgrade'; railroad: string; from: string; to: string; kind: Upgrade; markup?: string; contractor?: string; mix?: PayMix }
+  | { type: 'addStop'; railroad: string; from: string; to: string; village: string; markup?: string; contractor?: string; mix?: PayMix }
   | { type: 'orderWork'; railroad: string; city: string; kind: WorkKind; markup?: string }
   | { type: 'regauge'; railroad: string; gauge: Gauge; markup?: string; contractor?: string; mix?: PayMix }
   | { type: 'hireBroker'; house: BrokerId; amount: number; risk: number; monthly: number }
@@ -1572,6 +1577,7 @@ export function contractTermsOf(state: RailGameState, a: { markup?: string; cont
 }
 
 export function upgradeQuote(state: RailGameState, railroad: string, from: string, to: string, kind: Upgrade): number {
+  if (kind === 'stop') return 0;
   const { network } = worldOf(state);
   const seg = network.railroads.get(railroad)?.segments.find((s) => (s.from === from && s.to === to) || (s.from === to && s.to === from));
   if (!seg) return 0;
@@ -1589,6 +1595,92 @@ export function upgradeProblem(state: RailGameState, railroad: string, from: str
   if (kind === 'steel' && state.year < STEEL_YEAR) return `No American mill rolls steel rails until ${STEEL_YEAR}.`;
   if (state.projects.some((p) => p.railroad === railroad && p.upgrade === kind && ((p.from === from && p.to === to) || (p.from === to && p.to === from)))) return 'The work is already under way.';
   return null;
+}
+
+/** A village a division could add a stop at: where it lies, what it costs to reach and what it would bring. */
+export interface StopOption {
+  town: Town;
+  /** Miles off the line. */
+  off: number;
+  /** Miles of feeder to reach it. */
+  feeder: number;
+  /** Depot, right of way and feeder, before the contractor's terms. */
+  cost: number;
+  /** Months to build. */
+  months: number;
+  /** People there now. */
+  people: number;
+  /** Local business a year it would bring, to start. */
+  business: number;
+  /** Aid bonds a booster village promises. */
+  aid: number;
+}
+
+function divisionOf(state: RailGameState, railroad: string, from: string, to: string): Segment | undefined {
+  return worldOf(state).network.railroads.get(railroad)?.segments.find((s) => (s.from === from && s.to === to) || (s.from === to && s.to === from));
+}
+
+/** Villages near a division that it passes by without stopping, with what a stop at each would cost and bring. */
+export function stopOptions(state: RailGameState, railroad: string, from: string, to: string): StopOption[] {
+  const { network } = worldOf(state);
+  const seg = divisionOf(state, railroad, from, to);
+  const c = state.companies[railroad];
+  if (!seg || !c) return [];
+  const a = network.cities.get(seg.from);
+  const b = network.cities.get(seg.to);
+  if (!a || !b) return [];
+  const start: [number, number] = seg.junction?.at ?? [a.lon, a.lat];
+  const hilly = !!(a.hilly && b.hilly);
+  const factor = constructionFactor(c) * (c.controller === PLAYER ? buildCostTrait(state) : 1) * TARIFF_FACTOR[state.tariff ?? 'war'];
+  const years = Math.max(0, state.year - startYearOf(state));
+  return villagesNear(network, start, [b.lon, b.lat], seg.stops ?? []).map(({ town, off }) => {
+    const feeder = feederMiles(off);
+    const raw = DEPOT_COST + (town.character === 'grasping' ? GRASPING_COST : 0) + feeder * COST_PER_MILE * (hilly ? HILL_FACTOR : 1);
+    const people = townPopulation(town, years);
+    return {
+      town, off, feeder,
+      cost: Math.round((raw * factor) / 1000) * 1000,
+      months: 2 + Math.floor(feeder / 5),
+      people: Math.round(people / 50) * 50,
+      business: Math.round((people * TRADE_LOCAL[town.trade]) / 100) * 100,
+      aid: town.character === 'booster' ? Math.round((town.population * AID_PER_PERSON) / 1000) * 1000 : 0,
+    };
+  });
+}
+
+/** Why a stop can't be added at this village on this division, or null. */
+export function stopProblem(state: RailGameState, railroad: string, from: string, to: string, village: string): string | null {
+  const seg = divisionOf(state, railroad, from, to);
+  if (!seg) return 'No such stretch of track.';
+  if (seg.stops?.includes(village)) return 'The line already stops there.';
+  if (state.projects.some((p) => p.railroad === railroad && p.upgrade === 'stop' && p.stop === village)) return 'The depot is already being built.';
+  if (!stopOptions(state, railroad, from, to).some((o) => o.town.name === village)) return 'Too far off the line.';
+  return null;
+}
+
+/** The village stop is finished: the depot joins the division, built in this game or the scenario's own. Mutates the state. */
+function openStop(state: RailGameState, p: Project): Town | undefined {
+  const town = p.stop ? townByName(p.stop) : undefined;
+  if (!town) return undefined;
+  const opened = state.year + (state.month - 1) / 12;
+  const same = (x: { railroad: string; from: string; to: string }) => x.railroad === p.railroad && ((x.from === p.from && x.to === p.to) || (x.from === p.to && x.to === p.from));
+  const b = state.built.find(same);
+  if (!b) {
+    (state.upgrades ??= []).push({ railroad: p.railroad, from: p.from, to: p.to, stop: town.name, opened });
+    return town;
+  }
+  if (b.stops?.includes(town.name)) return town;
+  // Keep the stops in order along the line, with the drawn bends beside them when the line has them.
+  const { network } = worldOf(state);
+  const a = network.cities.get(b.from);
+  const start: [number, number] = b.junction?.at ?? (a ? [a.lon, a.lat] : town.at);
+  const along = (name: string, at?: [number, number]) => pointMiles(start, at ?? townByName(name)?.at ?? start);
+  const stops = b.stops ?? [];
+  const bends = (b.via?.length ?? 0) === stops.length;
+  const k = stops.filter((n, i) => along(n, bends ? b.via?.[i] : undefined) < along(town.name, town.at)).length;
+  b.stops = [...stops.slice(0, k), town.name, ...stops.slice(k)];
+  if (bends) b.via = [...(b.via ?? []).slice(0, k), town.at, ...(b.via ?? []).slice(k)];
+  return town;
 }
 
 /** Monthly chance a rival management lays a second track where its single track is full. */
@@ -1662,13 +1754,13 @@ export function cashDue(terms: ContractTerms | undefined, spend: number, state?:
 }
 
 /** Booster towns pay the aid bonds they voted, or some of them think better of it. Mutates the state. */
-function townAid(state: RailGameState, rng: Rng, news: RailNews[], towns: Town[], short: string, mine: boolean): void {
+function townAid(state: RailGameState, rng: Rng, news: RailNews[], towns: Town[], short: string, mine: boolean, railroad?: string): void {
   const boosters = towns.filter((t) => t.character === 'booster');
   if (!boosters.length) return;
   const paid: Town[] = [];
   const reneged: Town[] = [];
   for (const t of boosters) (rng.chance(state.economy < 0.95 ? AID_PAID - 0.2 : AID_PAID) ? paid : reneged).push(t);
-  const c = state.companies[state.built[state.built.length - 1]!.railroad]!;
+  const c = state.companies[railroad ?? state.built[state.built.length - 1]!.railroad]!;
   const amount = Math.round(paid.reduce((s, t) => s + t.population * AID_PER_PERSON, 0) / 1000) * 1000;
   c.treasury += amount;
   if (!mine) return;
@@ -1812,7 +1904,13 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
     p.spent += spend;
     payContract(state, p.railroad, spec, spend, mine);
     c.invested += spend;
-    if (p.spent >= p.cost && p.upgrade) {
+    if (p.spent >= p.cost && p.upgrade === 'stop') {
+      const town = openStop(state, p);
+      if (town) {
+        townAid(state, rng, news, [town], rr.short, mine, p.railroad);
+        news.push({ kind: 'building', text: `The ${rr.short} opens a depot at ${town.name}, on its ${name(p.from)} and ${name(p.to)} line. The first trains stop there next month.` });
+      }
+    } else if (p.spent >= p.cost && p.upgrade) {
       (state.upgrades ??= []).push({ railroad: p.railroad, from: p.from, to: p.to, ...(p.upgrade === 'double' ? { double: true } : { rail: 'steel' as const }) });
       if (p.upgrade === 'steel') {
         // New steel puts that stretch in first-class order.
@@ -2501,7 +2599,20 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       next.rngState = rng.state;
       return next;
     }
+    case 'addStop': {
+      if (!canManage(state, action.railroad) || stopProblem(state, action.railroad, action.from, action.to, action.village)) return state;
+      const option = stopOptions(state, action.railroad, action.from, action.to).find((o) => o.town.name === action.village)!;
+      const seg = divisionOf(state, action.railroad, action.from, action.to)!;
+      const terms = contractTermsOf(state, action);
+      if (!terms || (payMix(terms).stock > 0 && state.companies[action.railroad]!.shares === 0)) return state;
+      const next = structuredClone(state);
+      const cost = Math.round((option.cost * termsFactor(terms)) / 1000) * 1000;
+      const spec: BuildSpec = { ...DEFAULT_SPEC, contractor: terms.contractor, ...(terms.markup ? { markup: terms.markup } : {}), ...(terms.mix ? { mix: terms.mix } : {}) };
+      next.projects.push({ id: `p${next.nextId++}`, railroad: action.railroad, owner: PLAYER, from: seg.from, to: seg.to, miles: option.feeder, cost, spent: 0, stage: 'building', monthsLeft: 0, spec, upgrade: 'stop', stop: action.village, months: option.months });
+      return next;
+    }
     case 'upgrade': {
+      if (action.kind === 'stop') return state;
       if (!canManage(state, action.railroad) || upgradeProblem(state, action.railroad, action.from, action.to, action.kind)) return state;
       const next = structuredClone(state);
       const seg = worldOf(state).network.railroads.get(action.railroad)!.segments.find((s) => (s.from === action.from && s.to === action.to) || (s.from === action.to && s.to === action.from))!;

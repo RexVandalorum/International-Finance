@@ -262,6 +262,8 @@ export interface Project {
   padded?: number;
   /** Work on track the line already has, rather than a new line. */
   upgrade?: Upgrade;
+  /** For a new stop: the village the depot and feeder go to. */
+  stop?: string;
   /** Months the contract runs, when a bridge takes longer than the track; the track's pace when missing. */
   months?: number;
   /** A spur: the branch leaves the road's own line here rather than at a station. */
@@ -278,7 +280,8 @@ export interface Junction {
   along: [number, number];
 }
 
-export type Upgrade = 'double' | 'steel';
+/** Work on a line it already has: a second track, steel rails, or a new stop at a village it passed by. */
+export type Upgrade = 'double' | 'steel' | 'stop';
 
 /** Steel rails against iron, by price a ton: twice as dear in 1867, about 1.37 times by 1880. */
 export function steelRatio(year: number): number {
@@ -391,7 +394,7 @@ export function survey(network: Network, from: string, to: string, spec: BuildSp
 /** A line surveyed between two places: two stations, or a junction on the road's own line and a station. */
 function surveyBetween(network: Network, a: City, b: City, spec: BuildSpec, year: number): Survey {
   const k = contractorById(spec.contractor);
-  const towns = stopsSurveyBetween(network, [a.lon, a.lat], [b.lon, b.lat], stopLevel(spec));
+  const towns = stopsSurveyBetween(network, [a.lon, a.lat], [b.lon, b.lat], stopLevel(spec), Math.max(0, year - network.scenario.startYear));
   const miles = Math.round(haversineMiles(a, b) * ROUTE_FACTOR) + towns.extraMiles;
   // Hill country at both ends costs the full premium; at one end, half of it.
   const hillEnds = (a.hilly ? 1 : 0) + (b.hilly ? 1 : 0);
@@ -413,6 +416,8 @@ function surveyBetween(network: Network, a: City, b: City, spec: BuildSpec, year
     bridges: bridgeCosts.map((x) => ({ name: x.name, cost: Math.round(x.cost * terms) })),
     stops: Math.round(towns.extraCost * terms),
   };
+  // What each village adds on its own: its bend at the line's rate a mile, and its depot, on the same terms.
+  for (const x of towns.stops) x.cost = Math.round(((x.miles * perMile + x.site) * terms) / 100) * 100;
   const early = crossings.find((x) => x.early !== undefined);
   const shut = bridges.find((x) => bridgeBarred(x.name, year));
   const months = Math.max(Math.ceil(miles / buildPace(spec)), ...crossings.map((x) => x.months));

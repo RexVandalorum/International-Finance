@@ -251,7 +251,7 @@ interface Props {
   density?: Record<string, number>;
   controllers?: Controllers;
   /** Lines being chartered or built, drawn as dashes. */
-  projects?: { id: string; owner?: string; from: string; to: string; stage: 'charter' | 'building'; spent: number; cost: number; miles: number; spec?: BuildSpec; junction?: { at: [number, number] }; railroad?: string; upgrade?: 'double' | 'steel' }[];
+  projects?: { id: string; owner?: string; from: string; to: string; stage: 'charter' | 'building'; spent: number; cost: number; miles: number; spec?: BuildSpec; junction?: { at: [number, number] }; railroad?: string; upgrade?: 'double' | 'steel' | 'stop' }[];
   /** Past the middle of the month: draw half a month more of each line's progress. */
   midMonth?: boolean;
   /** Which roads to draw. */
@@ -423,7 +423,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
   // A second track or steel rails going down on a line already built: drawn over that line, not as a new one.
   const works = new Map<string, { kind: 'double' | 'steel'; done: number }[]>();
   for (const p of projects) {
-    if (!p.upgrade || !p.railroad) continue;
+    if (!p.upgrade || p.upgrade === 'stop' || !p.railroad) continue;
     const done = upgradeDone(p, midMonth);
     const key = `${p.railroad}|${pairKey(p.from, p.to)}`;
     works.set(key, [...(works.get(key) ?? []), { kind: p.upgrade, done }]);

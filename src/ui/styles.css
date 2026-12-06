@@ -484,6 +484,9 @@ body.resizing .rail-map { pointer-events: none; }
 .town-stops { display: grid; gap: 6px; margin: 6px 0; }
 .town-stops .kv thead th { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); }
 .town-stops p { margin: 0; }
+.village-table td { white-space: nowrap; }
+.village-table th, .village-table td { padding: 2px 4px; }
+.village-table tfoot th, .village-table tfoot td { border-bottom: none; border-top: 1px solid var(--rule); color: var(--ink-soft); }
 
 .tab-row { display: flex; align-items: stretch; flex: none; background: var(--paper); border-bottom: 1px solid var(--ink); position: relative; z-index: 6; }
 .tab-row .drawer-tabs { flex: 1; border-bottom: none; padding-left: 0; }
