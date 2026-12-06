@@ -37,14 +37,16 @@ export interface PromotedTown {
 const slug = (name: string) => `v-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 
 /** Lines built in this game that stop at a village, with when each opened. */
-function servedSince(state: Pick<RailGameState, 'built'>, name: string): number | null {
+function servedSince(state: Pick<RailGameState, 'built'> & Partial<Pick<RailGameState, 'upgrades'>>, name: string): number | null {
   let first: number | null = null;
   for (const b of state.built ?? []) if (b.stops?.includes(name)) first = Math.min(first ?? Infinity, b.opened ?? Infinity);
+  // A depot added later to an old line serves it from the day it opened.
+  for (const u of state.upgrades ?? []) if (u.stop === name) first = Math.min(first ?? Infinity, u.opened ?? Infinity);
   return first === Infinity ? null : first;
 }
 
 /** A village's people now: its own fortunes since the game opened, and more since a railroad came. */
-export function villagePeople(state: Pick<RailGameState, 'built' | 'year' | 'month'>, town: Town, startYear: number): number {
+export function villagePeople(state: Pick<RailGameState, 'built' | 'year' | 'month'> & Partial<Pick<RailGameState, 'upgrades'>>, town: Town, startYear: number): number {
   const now = state.year + (state.month - 1) / 12;
   const years = Math.max(0, now - startYear);
   const since = servedSince(state, town.name);
