@@ -13,6 +13,7 @@ import { grainWord, moneyWord } from '../../sim/rail/cycle';
 import { formatDate, formatDollars } from '../format';
 import { ClockControls, useClock } from './Clock';
 import { EventPopup, PopupSettings, popsUp, usePopPrefs } from './EventPopup';
+import { agentWordFor, AgentWordPopup, loadAgentWord } from './AgentWord';
 import { arrived, Gazette, GazetteOptions, pauseFor, stampToday, useGazettePrefs } from './Gazette';
 import { exchangeOf, exchangeWorth, weekOf } from '../../sim/rail/exchange';
 import { businessWord, MarketDetail, moodWord, TOPIC_LABEL, type MarketTopic } from './MarketDetail';
@@ -305,6 +306,21 @@ export function RailApp() {
     clock.pause();
     setPopQueue((q) => [...q, ...show]);
   }, [clock.day, turn, game.news.length]);
+  // Word from a man whose box is ticked in the Agents drawer comes up in a window, on the day it arrives, and stops the clock.
+  const [wordQueue, setWordQueue] = useState<RailNews[]>([]);
+  const wordResume = useRef<number>(0);
+  const wordOn = useRef('');
+  useEffect(() => {
+    if (!clock.speed || game.finished) return;
+    const at = `${turn}:${clock.day}`;
+    if (wordOn.current === at) return;
+    wordOn.current = at;
+    const show = agentWordFor(game.news, clock.day, loadAgentWord());
+    if (!show.length) return;
+    if (!wordQueue.length) wordResume.current = clock.speed;
+    clock.pause();
+    setWordQueue((q) => [...q, ...show]);
+  }, [clock.day, turn]);
   // The commodity pits trade every week.
   useEffect(() => {
     const week = weekOf(clock.day);
@@ -636,7 +652,12 @@ export function RailApp() {
       {popQueue.length > 0 && !setup && (
         <EventPopup queue={popQueue} resumeSpeed={popResume.current} onSettings={() => setPopSettings(true)}
           onNext={() => setPopQueue((q) => q.slice(1))}
-          onResume={() => { setPopQueue([]); clock.play(popResume.current as Speed); }} />
+          onResume={() => { setPopQueue([]); if (wordQueue.length) wordResume.current = popResume.current; else clock.play(popResume.current as Speed); }} />
+      )}
+      {wordQueue.length > 0 && !popQueue.length && !setup && (
+        <AgentWordPopup queue={wordQueue} resumeSpeed={wordResume.current}
+          onNext={() => setWordQueue((q) => q.slice(1))}
+          onResume={() => { setWordQueue([]); clock.play(wordResume.current as Speed); }} />
       )}
       {popSettings && <PopupSettings prefs={popPrefs} setPrefs={setPopPrefs} onClose={() => setPopSettings(false)} />}
       {bios && <Biographies network={network} scenario={network.scenario} onClose={() => setBios(false)} />}

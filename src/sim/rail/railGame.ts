@@ -636,6 +636,16 @@ export interface RailNews {
   pop?: PopId;
   /** Word of next month, from a source of yours, before the papers have it. */
   tip?: boolean;
+  /** The man in your pay who sends this word, so you can have his reports stop the clock. */
+  from?: NewsFrom;
+}
+
+/** The men in your pay whose reports can stop the clock: the Agents drawer's posts and your broker. */
+export type NewsFrom = 'lobby' | 'press' | 'detective' | 'attorney' | 'wire' | 'guards' | 'broker';
+
+/** Mark what a month's business added to the news since `start` as word from one of your men. */
+function sentBy(news: RailNews[], start: number, from: NewsFrom): void {
+  for (let i = start; i < news.length; i++) news[i] = { ...news[i]!, from: news[i]!.from ?? from };
 }
 
 /** The events big enough for a picture of their own. */
@@ -3279,7 +3289,7 @@ function endTurn(state: RailGameState): RailGameState {
   book('Consolidations of your roads');
   accidents(next, rng, news);
   book('Other business');
-  lobbyistMonth(next, rng, news);
+  { const at = news.length; lobbyistMonth(next, rng, news); sentBy(news, at, 'lobby'); }
   book('Lobbying and bribes');
   agentsMonth(next, news);
   book('Your press men and detectives');
@@ -3336,7 +3346,7 @@ function endTurn(state: RailGameState): RailGameState {
   speculatorsMonth(next, news);
   bondMarketMonth(next, news);
   book('Plungers\' pools');
-  claimsMonth(next, news);
+  { const at = news.length; claimsMonth(next, news); sentBy(news, at, 'attorney'); }
   book('Lawyers, judges and claims');
   railShortMonth(next, news);
   book('Short sales');
@@ -3350,17 +3360,17 @@ function endTurn(state: RailGameState): RailGameState {
   // The houses' blocks of bonds draw from a stream of their own too.
   bondBlocksMonth(next, new Rng((next.rngState ^ 0x5bd1e995) >>> 0), news);
   book('Railroad bonds from the banking houses');
-  runOrders(next, news);
-  lapseOrders(next, news);
+  { const at = news.length; runOrders(next, news);
+  lapseOrders(next, news); sentBy(news, at, 'broker'); }
   book('Orders filled by your broker');
-  brokerMonth(next, news, () => rng.next());
+  { const at = news.length; brokerMonth(next, news, () => rng.next()); sentBy(news, at, 'broker'); }
   book('Your account with a broker');
-  marginMonth(next, news);
+  { const at = news.length; marginMonth(next, news); sentBy(news, at, 'broker'); }
   book('Interest to your broker, and margin calls');
   meetHousehold(next, news);
   personalMonth(next, rng, news);
   book('The household');
-  pressMonth(next, news);
+  { const at = news.length; pressMonth(next, news); sentBy(news, at, 'press'); }
   agentJobsMonth(next, news);
   book('Your press men and detectives');
   socialMonth(next, news);
@@ -3411,7 +3421,7 @@ function endTurn(state: RailGameState): RailGameState {
     advance(next);
     growCities(next, news);
     if (next.month === 1) promotePlaces(next, news);
-    newsEdgeMonth(next, news);
+    { const at = news.length; newsEdgeMonth(next, news); sentBy(news, at, 'wire'); }
     news.unshift(...seasonNews(next.month));
     openMeetings(next, news);
     callBoards(next, news);
