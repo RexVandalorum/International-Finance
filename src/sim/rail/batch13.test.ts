@@ -14,9 +14,9 @@ describe('chartering a railroad in one sitting', () => {
     expect(subscriptionProceeds(g, 5_000)).toBe(5_000 * PAR * 0.95);
     expect(next.cash).toBe(g.cash - 500_000);
   });
-  it('refuses a public subscription more than three times your own', () => {
+  it('refuses a road where you take less than 5% of the stock', () => {
     const g = newRailGame(trunkLines1865.id, 3, { baron: 'vanderbilt' });
-    expect(railStep(g, { type: 'found', name: 'Too Public Railroad', capital: 250_000, publicShares: 10_000 })).toBe(g);
+    expect(railStep(g, { type: 'found', name: 'Too Public Railroad', capital: 50_000, publicShares: 10_000 })).toBe(g);
   });
   it('files the first line and sells construction bonds against it', () => {
     const g = newRailGame(trunkLines1865.id, 3, { baron: 'vanderbilt' });

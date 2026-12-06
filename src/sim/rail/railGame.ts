@@ -42,7 +42,7 @@ import {
 } from './control';
 import {
   BOND_COMMISSION, bondOffer, buildPace, CHARTER_COST, CONTRACTOR_STOCK_PRICE, COST_PER_MILE, HILL_FACTOR, contractorById, DEFAULT_SPEC, QUALITY, stopLevel, specProblem, CONTRACTOR_CREDIT, CHARTER_MONTHS, FLOATING_RATE, MAX_STOCK_ISSUE,
-  MIN_FOUNDING_CAPITAL, RECEIVERSHIP_LIMIT, RECEIVERSHIP_MONTHS, REORGANISATION_RATE, STOCK_ISSUE_DISCOUNT, survey,
+  MIN_FOUNDING_CAPITAL, MIN_OWNERSHIP, RECEIVERSHIP_LIMIT, RECEIVERSHIP_MONTHS, REORGANISATION_RATE, STOCK_ISSUE_DISCOUNT, survey,
   SHELL_MARKUPS, surveyProblem, surveySpur, spurProblem, STEEL_YEAR, upgradeCost, payMix, termsFactor, termsProblem, type BondOffer, type BuildSpec, type ContractTerms, type PayMix, type Project, type Upgrade,
 } from './building';
 import { buildNetwork, doubleTrackMiles, routeMiles, type Network } from './network';
@@ -1210,6 +1210,8 @@ function bondInputs(state: RailGameState, railroad: string, amount: number): Par
     crunch: state.creditCrunch > 0,
     premium: c.controller === PLAYER ? notorietyPremium(state) * premiumTrait(state) + bondTrait(state) - treasurerDiscount(c) - federalBondDiscount(state) : 0,
     room: bondRoom(c),
+    capital: c.shares * parOf(c),
+    debt: c.bonds,
   });
 }
 
@@ -1234,7 +1236,7 @@ function bondsMonth(state: RailGameState, news: RailNews[]): void {
       const due = Math.min(issue.amount, c.bonds);
       // The house offers to refund the issue at today's terms; failing that, the road pays in cash.
       const inputs = bondInputs(state, id, 0);
-      const offer = bank && inputs ? bankOffer(bank, { ...inputs, amount: due, bondInterest: c.bondInterest - due * issue.rate }, state.year, state.month) : null;
+      const offer = bank && inputs ? bankOffer(bank, { ...inputs, amount: due, bondInterest: c.bondInterest - due * issue.rate, debt: c.bonds - due }, state.year, state.month) : null;
       if (offer) {
         c.bondInterest += due * (offer.rate - issue.rate);
         c.treasury -= due * offer.commission;
@@ -1257,9 +1259,6 @@ export function canManage(state: RailGameState, railroad: string): boolean {
   return !!c && c.controller === PLAYER && c.receivership === 0 && !state.finished;
 }
 
-/** Why you can't found a company with this capital and name, or null if you can. */
-/** The public may subscribe for up to this many shares for each one you take yourself. */
-export const PUBLIC_SUBSCRIPTION_MAX = 3;
 /** What the brokers keep for placing the public's subscriptions. */
 export const SUBSCRIPTION_COMMISSION = 0.05;
 
@@ -1268,12 +1267,19 @@ export function subscriptionProceeds(state: RailGameState, shares: number): numb
   return Math.round(shares * PAR * (1 - SUBSCRIPTION_COMMISSION) * (1 - Math.min(0.3, state.notoriety / 250)));
 }
 
+/**
+ * Why you can't found a company with your subscription (capital, at par),
+ * the public's shares and this name, or null if you can.
+ */
 export function foundingProblem(state: RailGameState, name: string, capital: number, publicShares = 0): string | null {
   if (state.finished) return 'The game is over.';
   if (!name.trim()) return 'Give the company a name.';
-  if (capital < MIN_FOUNDING_CAPITAL) return `A charter needs at least ${cur()}${MIN_FOUNDING_CAPITAL.toLocaleString('en-US')} of capital.`;
+  const mine = Math.floor(capital / PAR);
+  const total = mine + publicShares;
+  if (publicShares < 0 || mine <= 0) return 'Subscribe for some of the stock yourself.';
+  if (total * PAR < MIN_FOUNDING_CAPITAL) return `A charter needs at least ${cur()}${MIN_FOUNDING_CAPITAL.toLocaleString('en-US')} of capital.`;
   if (capital > state.cash) return 'You do not have that much cash.';
-  if (publicShares < 0 || publicShares > (capital / PAR) * PUBLIC_SUBSCRIPTION_MAX) return `The public will take at most ${PUBLIC_SUBSCRIPTION_MAX} shares for each one you subscribe.`;
+  if (mine / total < MIN_OWNERSHIP - 1e-9) return `You must take at least ${Math.round(MIN_OWNERSHIP * 100)}% of the stock yourself.`;
   const lower = name.trim().toLowerCase();
   if (worldOf(state).scenario.railroads.some((r) => r.name.toLowerCase() === lower)) return 'A railroad of that name already exists.';
   return null;

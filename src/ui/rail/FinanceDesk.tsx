@@ -11,7 +11,7 @@ import { CharterSheet } from './CharterSheet';
 import { Help, Icon, IconButton, type IconName } from './Icons';
 import { useMemo, useState } from 'react';
 import {
-  CHARTER_COST, CHARTER_MONTHS, CONTRACTOR_CREDIT, contractorById,
+  bondSizes, CHARTER_COST, CHARTER_MONTHS, CONTRACTOR_CREDIT, contractorById,
   DEFAULT_SPEC, MAX_STOCK_ISSUE, payMix, termsFactor, QUALITY, specProblem, STEEL_YEAR, steelPremium, stopLevel, STOCK_ISSUE_DISCOUNT,
   survey, surveyProblem, surveySpur, spurProblem, type BuildQuality, type BuildSpec, type Project, type Survey,
 } from '../../sim/rail/building';
@@ -30,7 +30,6 @@ import { charteredStates, chartersNeeded, charterSupport, MOVE_LABEL, moveCost, 
 import { formatDollars, formatPct } from '../format';
 import { BUY_IN_PREMIUM, buyInCost, buyInProblem, MAX_BUY_IN, RESALE_DISCOUNT, resaleProblem, resaleProceeds, treasuryShares } from '../../sim/rail/treasuryStock';
 
-export const BOND_SIZES = [100_000, 250_000, 500_000, 1_000_000, 1_500_000, 2_000_000, 3_000_000, 4_000_000, 5_000_000];
 export { MARKUP_RISK } from './ContractTerms';
 
 export function bankClosedReason(id: string, year: number, month: number): string {
@@ -38,8 +37,6 @@ export function bankClosedReason(id: string, year: number, month: number): strin
   if (id === 'cooke' && (year > 1873 || (year === 1873 && month > 8))) return 'Failed in the panic of 1873.';
   return 'Will not take this issue on the road\'s present earnings.';
 }
-
-export const CAPITALS = [250_000, 500_000, 750_000, 1_000_000, 2_000_000, 5_000_000];
 
 interface Props {
   network: Network;
@@ -50,7 +47,11 @@ interface Props {
 
 /** Selling a road's bonds through one of the banking houses. */
 export function BondSale({ game, railroad, act }: { game: RailGameState; railroad: string; act: (a: RailAction) => void }) {
-  const [bondSize, setBondSize] = useState(1_000_000);
+  const company = game.companies[railroad];
+  // Only the issues the charter still allows: a small road is not quoted a large one.
+  const sizes = company ? bondSizes(bondRoom(company)) : [];
+  const [bondPick, setBondSize] = useState(1_000_000);
+  const bondSize = sizes.includes(bondPick) ? bondPick : sizes.filter((n) => n <= bondPick).at(-1) ?? sizes[0] ?? 0;
   const offers = bankOffers(game, railroad, bondSize);
   const anyOffer = offers.some((o) => o.offer);
   return (
@@ -59,7 +60,8 @@ export function BondSale({ game, railroad, act }: { game: RailGameState; railroa
       <label className="desk-row">
         <span>Bond issue</span>
         <select value={bondSize} onChange={(e) => setBondSize(Number(e.target.value))}>
-          {BOND_SIZES.map((n) => <option key={n} value={n}>{formatDollars(n)}</option>)}
+          {sizes.length === 0 && <option value={0}>None: the charter's limit is reached</option>}
+          {sizes.map((n) => <option key={n} value={n}>{formatDollars(n)}</option>)}
         </select>
       </label>
       <ul className="bank-list">

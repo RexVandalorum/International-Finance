@@ -43,8 +43,21 @@ export const CONSTRUCTION_BOND_SHARE = 0.6;
 export const BOND_COMMISSION = 0.02;
 /** Most new stock a company can sell at once, as a share of what it has. */
 export const MAX_STOCK_ISSUE = 0.5;
-/** The smallest company you can charter. */
+/** The smallest company you can charter: its whole share capital at par. */
 export const MIN_FOUNDING_CAPITAL = 100_000;
+/** The least of a new road's stock you may subscribe for yourself. */
+export const MIN_OWNERSHIP = 0.05;
+/** Bond issues a house will quote, smallest first; a road is offered only those its charter allows. */
+export const BOND_LADDER = [100_000, 250_000, 500_000, 750_000, 1_000_000, 1_500_000, 2_000_000, 3_000_000, 4_000_000, 5_000_000, 7_500_000, 10_000_000, 15_000_000, 20_000_000, 30_000_000, 40_000_000];
+/** The issue sizes open to a road with this much bond room left. */
+export function bondSizes(room: number): number[] {
+  return BOND_LADDER.filter((n) => n <= room);
+}
+/**
+ * Extra interest on bonds beyond the share capital: a road that borrows more
+ * than its owners put in pays up to this much more at the charter's limit.
+ */
+export const LEVERAGE_PREMIUM = 0.015;
 /** Reorganised floating debt becomes bonds at this rate. */
 export const REORGANISATION_RATE = 0.06;
 
@@ -526,6 +539,12 @@ export interface BondOffer {
   security: 'earnings' | 'construction';
 }
 
+/** What a road pays over the going rate for bonded debt beyond its share capital, rising to LEVERAGE_PREMIUM at twice the capital. */
+export function leveragePremium(capital: number | undefined, debt: number): number {
+  if (!capital || capital <= 0) return 0;
+  return Math.round(LEVERAGE_PREMIUM * Math.min(1, Math.max(0, debt / capital - 1)) * 10000) / 10000;
+}
+
 /**
  * What the market would ask for a bond issue, or null if it won't take it.
  * Bankers lend on earnings that cover the interest with room to spare; a
@@ -540,11 +559,14 @@ export function bondOffer(opts: {
   premium?: number;
   /** Bonds the charter still allows: no house takes an issue beyond it. */
   room?: number;
+  /** Share capital at par, and the bonds already out: debt beyond the capital costs more. */
+  capital?: number;
+  debt?: number;
 }): BondOffer | null {
   const { operatingIncome, bondInterest, amount, market, buildingLeft } = opts;
   if (amount <= 0) return null;
   if (opts.room !== undefined && amount > opts.room) return null;
-  const premium = (market < 0.95 ? 0.01 : 0) + (opts.premium ?? 0);
+  const premium = (market < 0.95 ? 0.01 : 0) + (opts.premium ?? 0) + leveragePremium(opts.capital, (opts.debt ?? 0) + amount);
   const tighten = opts.crunch ? 1.5 : 1;
   for (const [rate, cover] of [[0.06, 2.5], [0.07, 1.8], [0.08, 1.3]] as const) {
     const r = rate + premium;
