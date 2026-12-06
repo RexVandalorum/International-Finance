@@ -1768,6 +1768,63 @@ function townAid(state: RailGameState, rng: Rng, news: RailNews[], towns: Town[]
   if (reneged.length) news.push({ kind: 'politics', text: `${reneged.map((t) => t.name).join(' and ')} repudiate${reneged.length === 1 ? 's' : ''} the aid bonds voted for the ${short}. The courts will take years over it.` });
 }
 
+/** The track a finished project lays down, and the towns it stops at. */
+function openedSegment(state: RailGameState, network: Network, p: Project): { seg: BuiltSegment; onTheWay: Town[] } {
+  const spec = p.spec ?? DEFAULT_SPEC;
+  const level = stopLevel(spec);
+  const target = network.cities.get(p.to)!;
+  const start: [number, number] = p.junction?.at ?? [network.cities.get(p.from)!.lon, network.cities.get(p.from)!.lat];
+  const onTheWay = level === 'direct' ? [] : (p.junction ? townsBetween(network, start, [target.lon, target.lat], level) : townsOnRoute(network, p.from, p.to, level)).map((x) => x.town);
+  const hamlets = hamletsOn(pointMiles(start, [target.lon, target.lat]), level);
+  const seg: BuiltSegment = {
+    railroad: p.railroad, from: p.from, to: p.to, miles: p.miles, ...(spec.double ? { double: true } : {}), ...(spec.rail === 'steel' ? { rail: 'steel' as const } : {}),
+    ...(spec.towns && !spec.stops ? { towns: true } : {}),
+    ...(onTheWay.length ? { stops: onTheWay.map((x) => x.name), via: onTheWay.map((x) => x.at) } : {}),
+    ...(hamlets ? { hamlets } : {}),
+    ...(p.junction ? { junction: p.junction } : {}),
+    opened: state.year + (state.month - 1) / 12,
+  };
+  return { seg, onTheWay };
+}
+
+/** A road's first twelve months with its new lines open, from a dry run of the traffic model. */
+export interface FirstYear {
+  revenue: Record<RevenueSource, number>;
+  gross: number;
+  expenses: number;
+  interest: number;
+  net: number;
+}
+
+/**
+ * What a road's lines now chartered or building would earn in their first
+ * twelve months, were they opened today: every project of the road is laid as
+ * finished and a year of traffic is run on a copy of the game, in an average
+ * season with no luck either way. Rivals' lines stay as they are.
+ */
+export function firstYearEstimate(state: RailGameState, railroad: string): FirstYear | null {
+  const projects = state.projects.filter((p) => p.railroad === railroad && !p.upgrade);
+  if (!projects.length || !state.companies[railroad]) return null;
+  const trial: RailGameState = structuredClone(state);
+  const { network } = worldOf(trial);
+  for (const p of projects) trial.built = [...trial.built, openedSegment(trial, network, p).seg];
+  trial.projects = trial.projects.filter((p) => p.railroad !== railroad || p.upgrade);
+  const c = trial.companies[railroad]!;
+  // A steady rng: the noise it draws is the same every time the sheet is drawn.
+  const rng = new Rng(0x5eed);
+  // One month in each season stands for its quarter: a third of the work of running all twelve.
+  for (let k = 0; k < 12; k++) {
+    if (k % 3 === 0) operate(trial, rng);
+    trial.month = trial.month === 12 ? 1 : trial.month + 1;
+    if (trial.month === 1) trial.year += 1;
+  }
+  const months = c.results.slice(-4);
+  const sum = (f: (r: MonthResult) => number) => 3 * months.reduce((t, r) => t + f(r), 0);
+  const revenue = {} as Record<RevenueSource, number>;
+  for (const r of months) for (const [k, v] of Object.entries(r.revenue) as [RevenueSource, number][]) revenue[k] = (revenue[k] ?? 0) + 3 * v;
+  return { revenue, gross: sum((r) => r.gross), expenses: sum((r) => r.expenses), interest: sum((r) => r.interest), net: sum((r) => r.net) };
+}
+
 /** A month of chartering and construction. */
 function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
   const { network } = worldOf(state);
@@ -1866,19 +1923,8 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
       const oldMiles = routeMiles(rr);
       const built = Math.max(0.2, QUALITY[spec.quality].condition - (1 - contractor.honesty) * 0.2);
       c.condition = (c.condition * oldMiles + built * p.miles) / (oldMiles + p.miles);
-      const level = stopLevel(spec);
-      const target = network.cities.get(p.to)!;
-      const start: [number, number] = p.junction?.at ?? [network.cities.get(p.from)!.lon, network.cities.get(p.from)!.lat];
-      const onTheWay = level === 'direct' ? [] : (p.junction ? townsBetween(network, start, [target.lon, target.lat], level) : townsOnRoute(network, p.from, p.to, level)).map((x) => x.town);
-      const hamlets = hamletsOn(pointMiles(start, [target.lon, target.lat]), level);
-      state.built.push({
-        railroad: p.railroad, from: p.from, to: p.to, miles: p.miles, ...(spec.double ? { double: true } : {}), ...(spec.rail === 'steel' ? { rail: 'steel' as const } : {}),
-        ...(spec.towns && !spec.stops ? { towns: true } : {}),
-        ...(onTheWay.length ? { stops: onTheWay.map((x) => x.name), via: onTheWay.map((x) => x.at) } : {}),
-        ...(hamlets ? { hamlets } : {}),
-        ...(p.junction ? { junction: p.junction } : {}),
-        opened: state.year + (state.month - 1) / 12,
-      });
+      const { seg, onTheWay } = openedSegment(state, network, p);
+      state.built.push(seg);
       recordCrossings(state, p.railroad, p.from, p.to, spec.crossings, p.junction?.at);
       townAid(state, rng, news, onTheWay, rr.short, mine);
       news.push({ ...(mine ? { pop: 'opened' as const } : {}), kind: 'building', text: p.junction ? `The ${rr.name} opens its spur to ${name(p.to)}, ${p.miles} miles from the junction on its ${name(p.junction.on[0])} and ${name(p.junction.on[1])} line. The first trains run next month.` : `The ${rr.name} opens its line from ${name(p.from)} to ${name(p.to)}, ${p.miles} miles. The first trains run next month.` });

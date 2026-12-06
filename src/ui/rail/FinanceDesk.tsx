@@ -29,7 +29,7 @@ import { charteredStates, chartersNeeded, charterSupport, MOVE_LABEL, moveCost, 
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { BUY_IN_PREMIUM, buyInCost, buyInProblem, MAX_BUY_IN, RESALE_DISCOUNT, resaleProblem, resaleProceeds, treasuryShares } from '../../sim/rail/treasuryStock';
 
-export const BOND_SIZES = [100_000, 250_000, 500_000, 1_000_000, 1_500_000, 2_000_000, 3_000_000, 5_000_000];
+export const BOND_SIZES = [100_000, 250_000, 500_000, 1_000_000, 1_500_000, 2_000_000, 3_000_000, 4_000_000, 5_000_000];
 export { MARKUP_RISK } from './ContractTerms';
 
 export function bankClosedReason(id: string, year: number, month: number): string {

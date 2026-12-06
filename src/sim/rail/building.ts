@@ -314,6 +314,8 @@ export interface Survey {
   barred?: { river: string; opens: number };
   /** The towns it stops at, and what they add. */
   towns: StopsSurvey;
+  /** The bid split into its parts, each with the contractor's terms; they add up to the cost, give or take rounding. */
+  parts?: { track: number; bridges: { name: string; cost: number }[]; stops: number };
 }
 
 /** Rivers a new line between two cities must bridge, with what each bridge costs. */
@@ -371,6 +373,11 @@ export function surveyRoute(network: Network, stops: string[], spec: BuildSpec =
     hilly: legs.some((l) => l.hilly),
     bridges: [...new Set(legs.flatMap((l) => l.bridges))],
     crossings: legs.flatMap((l) => l.crossings ?? []),
+    parts: {
+      track: legs.reduce((t, l) => t + (l.parts?.track ?? 0), 0),
+      bridges: legs.flatMap((l) => l.parts?.bridges ?? []),
+      stops: legs.reduce((t, l) => t + (l.parts?.stops ?? 0), 0),
+    },
     ...(legs.find((l) => l.early) ? { early: legs.find((l) => l.early)!.early } : {}),
     ...(legs.find((l) => l.barred) ? { barred: legs.find((l) => l.barred)!.barred } : {}),
   };
@@ -400,15 +407,22 @@ function surveyBetween(network: Network, a: City, b: City, spec: BuildSpec, year
     const opens = bridgeOpens(x.name, year);
     return { river: x.name, type, cost: crossingCost(x.name, type, year), months: crossingMonths(x.name, type, year, spec.contractor), ...(opens !== null && type !== 'ferry' ? { early: opens } : {}) };
   });
-  const bridgeCost = bridges.reduce((s, x) => s + (crossings.find((c) => c.river === x.name)?.cost ?? x.cost), 0) * (spec.double ? 1.3 : 1);
-  const cost = Math.round(((miles * perMile + bridgeCost + towns.extraCost) * termsFactor(spec)) / 1000) * 1000;
+  const bridgeCosts = bridges.map((x) => ({ name: x.name, cost: (crossings.find((c) => c.river === x.name)?.cost ?? x.cost) * (spec.double ? 1.3 : 1) }));
+  const bridgeCost = bridgeCosts.reduce((s, x) => s + x.cost, 0);
+  const terms = termsFactor(spec);
+  const cost = Math.round(((miles * perMile + bridgeCost + towns.extraCost) * terms) / 1000) * 1000;
+  const parts = {
+    track: Math.round(miles * perMile * terms),
+    bridges: bridgeCosts.map((x) => ({ name: x.name, cost: Math.round(x.cost * terms) })),
+    stops: Math.round(towns.extraCost * terms),
+  };
   // What each village adds on its own: its bend at the line's rate a mile, and its depot, on the same terms.
-  for (const x of towns.stops) x.cost = Math.round(((x.miles * perMile + x.site) * termsFactor(spec)) / 100) * 100;
+  for (const x of towns.stops) x.cost = Math.round(((x.miles * perMile + x.site) * terms) / 100) * 100;
   const early = crossings.find((x) => x.early !== undefined);
   const shut = bridges.find((x) => bridgeBarred(x.name, year));
   const months = Math.max(Math.ceil(miles / buildPace(spec)), ...crossings.map((x) => x.months));
   return {
-    miles, cost, months, hilly, bridges: bridges.map((x) => x.name), towns,
+    miles, cost, months, hilly, bridges: bridges.map((x) => x.name), towns, parts,
     ...(crossings.length ? { crossings } : {}),
     ...(early ? { early: { river: early.river, opens: early.early! } } : {}),
     ...(shut ? { barred: { river: shut.name, opens: bridgeOpens(shut.name, year)! } } : {}),

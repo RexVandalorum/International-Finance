@@ -2,7 +2,7 @@ import { cur } from '../../sim/rail/money';
 import { useMemo, useState } from 'react';
 import { RESERVE_CHOICES, reservedShares } from '../../sim/rail/treasuryStock';
 import { createPortal } from 'react-dom';
-import { CHARTER_COST, CHARTER_MONTHS, DEFAULT_SPEC, specProblem, surveyRoute, type BuildSpec } from '../../sim/rail/building';
+import { CHARTER_COST, DEFAULT_SPEC, specProblem, surveyRoute, type BuildSpec } from '../../sim/rail/building';
 import { chartersNeeded } from '../../sim/rail/charters';
 import { CONGRESS, LEGISLATURES } from '../../sim/rail/politics';
 import {
@@ -15,6 +15,7 @@ import { formatDollars, formatPct } from '../format';
 import { BOND_SIZES, bankClosedReason, CAPITALS, ContractForm } from './FinanceDesk';
 import { Help } from './Icons';
 import { RailMap } from './RailMap';
+import { CharterSheet } from './CharterSheet';
 
 /** How many shares the public is asked to take, as a multiple of yours. */
 const PUBLIC_MULTIPLES = [0, 0.5, 1, 2, PUBLIC_SUBSCRIPTION_MAX];
@@ -175,11 +176,9 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
             <>
               <ContractForm spec={spec.contractor === 'shell' && !shellActive(game) ? DEFAULT_SPEC : spec} setSpec={setSpec} year={game.year} game={withRoute} railroad={id} total={s?.cost ?? 0} quote={quote} />
               {routeProblem && <p className="small down">{routeProblem}</p>}
-              {s && (
-                <p className="small">
-                  <strong>{s.miles} miles</strong>{s.hilly ? ' through hill country' : ''}{s.bridges.length ? `, bridging the ${s.bridges.join(' and the ')}` : ''}: bid at <strong>{formatDollars(s.cost)}</strong> and {s.months} months{route && route.legs.length > 1 ? `, with gangs on all ${route.legs.length} legs at once` : ''}.
-                  {needed.length ? ` It needs a charter from the ${needed.join(' and ')} legislature${needed.length > 1 ? 's' : ''}: ${formatDollars(CHARTER_COST * needed.length)}, and the vote comes in ${CHARTER_MONTHS} months.` : buildNow ? ' Building starts at once.' : ''}
-                </p>
+              {s && route && (
+                <CharterSheet legs={route.legs} stops={stops} cityName={cityName} charters={needed} charterFee={CHARTER_COST * needed.length}
+                  game={withRoute} railroad={id} bondInterest={offer ? bondSize * offer.rate : 0} />
               )}
               {s && (
                 <label className="check small">
