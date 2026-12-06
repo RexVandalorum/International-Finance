@@ -94,11 +94,11 @@ export interface Report {
   /** What you hold on the Exchange, at the quoted prices. */
   exchange: number;
   /** Your own buying and selling over the period, oldest first. */
-  dealings: { year: number; month: number; side: 'buy' | 'sell'; name: string; qty: string; amount: number; margin: boolean; railroad?: string; pool?: boolean }[];
+  dealings: { year: number; month: number; side: 'buy' | 'sell'; name: string; qty: string; amount: number; margin: boolean; railroad?: string; pool?: boolean; short?: boolean }[];
   /** What you have in the plungers' pools, at what you put in. */
   pools: number;
   /** Everything you hold, one line each, for the detailed accounts. */
-  positions: { name: string; qty: string; value: number; income: number; cost?: number; railroad?: string; asset?: string; kind: string; units: number; price: number; priceBefore: number }[];
+  positions: { name: string; qty: string; value: number; income: number; cost?: number; railroad?: string; asset?: string; kind: string; units: number; price: number; priceBefore: number; short?: boolean }[];
   /** A year's income and charges at present rates. */
   yearly: { label: string; amount: number }[];
   roads: RoadReport[];
@@ -170,14 +170,14 @@ export function buildReport(state: RailGameState, months: number): Report {
       const i = d.exchange ? instrument(d.id) : undefined;
       const rr = d.exchange ? undefined : network.railroads.get(d.id);
       return {
-        year: d.year, month: d.month, side: d.side, amount: d.amount, margin: !!d.margin,
+        year: d.year, month: d.month, side: d.side, amount: d.amount, margin: !!d.margin, ...(d.short ? { short: true } : {}),
         name: i?.short ?? rr?.short ?? d.id,
         qty: i ? `${d.qty.toLocaleString('en-US')} ${d.qty === 1 ? 'lot' : 'lots'}` : `${d.qty.toLocaleString('en-US')} shares`,
         ...(rr ? { railroad: rr.id } : {}),
       };
     });
   const x = exchangeOf(state);
-  const positions: Report['positions'] = [
+  const held: Report['positions'] = [
     ...Object.entries(state.holdings).filter(([, k]) => k > 0).map(([id, k]) => {
       const c = state.companies[id]!;
       const avg = averageCost(state, id);
@@ -206,7 +206,27 @@ export function buildReport(state: RailGameState, months: number): Report {
         kind: 'Railroad bonds', units: h.face, price, priceBefore: price,
       };
     }),
-  ].sort((a, b) => b.value - a.value);
+    // Shorts: worth minus what buying them back would cost, against what the sale brought; their income is owed, not paid.
+    ...Object.entries(state.railShorts ?? {}).filter(([id, p]) => p.shares > 0 && state.companies[id]).map(([id, p]) => {
+      const c = state.companies[id]!;
+      const priceBefore = c.priceHistory.at(-1 - n) ?? c.priceHistory[0] ?? c.price;
+      return {
+        name: network.railroads.get(id)?.short ?? id, qty: `${p.shares.toLocaleString('en-US')} shares`, value: -p.shares * c.price, income: -p.shares * (c.dividend ?? 0), cost: -p.proceeds, railroad: id,
+        kind: 'Railroad shares', units: p.shares, price: c.price, priceBefore, short: true,
+      };
+    }),
+    ...Object.entries(x.short ?? {}).filter(([id, p]) => p.lots > 0 && instrument(id)).map(([id, p]) => {
+      const i = instrument(id)!;
+      const price = x.prices[id] ?? i.base;
+      const h = x.history[id] ?? [];
+      const priceBefore = h.at(-1 - n) ?? h[0] ?? price;
+      return {
+        name: i.short, qty: `${p.lots.toLocaleString('en-US')} ${p.lots === 1 ? 'lot' : 'lots'}`, value: -p.lots * i.lot * price, income: i.income && !defaulted(state, i) ? -p.lots * i.lot * i.income : 0, cost: -p.proceeds,
+        asset: id, kind: KIND_LABEL[i.kind], units: p.lots, price, priceBefore, short: true,
+      };
+    }),
+  ];
+  const positions = held.sort((a, b) => Number(!!a.short) - Number(!!b.short) || Math.abs(b.value) - Math.abs(a.value));
   const shareDividends = Object.entries(state.holdings).reduce((s, [id, k]) => s + k * (state.companies[id]?.dividend ?? 0), 0);
   // What your shorts cost: the loan of the paper, and the income it pays, which you owe its lender.
   let shortFees = 0;
