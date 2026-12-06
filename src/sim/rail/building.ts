@@ -384,7 +384,7 @@ export function survey(network: Network, from: string, to: string, spec: BuildSp
 /** A line surveyed between two places: two stations, or a junction on the road's own line and a station. */
 function surveyBetween(network: Network, a: City, b: City, spec: BuildSpec, year: number): Survey {
   const k = contractorById(spec.contractor);
-  const towns = stopsSurveyBetween(network, [a.lon, a.lat], [b.lon, b.lat], stopLevel(spec));
+  const towns = stopsSurveyBetween(network, [a.lon, a.lat], [b.lon, b.lat], stopLevel(spec), Math.max(0, year - network.scenario.startYear));
   const miles = Math.round(haversineMiles(a, b) * ROUTE_FACTOR) + towns.extraMiles;
   // Hill country at both ends costs the full premium; at one end, half of it.
   const hillEnds = (a.hilly ? 1 : 0) + (b.hilly ? 1 : 0);
@@ -399,6 +399,8 @@ function surveyBetween(network: Network, a: City, b: City, spec: BuildSpec, year
   });
   const bridgeCost = bridges.reduce((s, x) => s + (crossings.find((c) => c.river === x.name)?.cost ?? x.cost), 0) * (spec.double ? 1.3 : 1);
   const cost = Math.round(((miles * perMile + bridgeCost + towns.extraCost) * termsFactor(spec)) / 1000) * 1000;
+  // What each village adds on its own: its bend at the line's rate a mile, and its depot, on the same terms.
+  for (const x of towns.stops) x.cost = Math.round(((x.miles * perMile + x.site) * termsFactor(spec)) / 100) * 100;
   const early = crossings.find((x) => x.early !== undefined);
   const shut = bridges.find((x) => bridgeBarred(x.name, year));
   const months = Math.max(Math.ceil(miles / buildPace(spec)), ...crossings.map((x) => x.months));

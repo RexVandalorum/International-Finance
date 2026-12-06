@@ -479,6 +479,8 @@ export function placeKind(c: Pick<City, 'population'>): PlaceKind {
 export type VillageTrade = 'farming' | 'mining' | 'oil' | 'lumber';
 
 export const TRADE_WORD: Record<VillageTrade, string> = { farming: 'farming', mining: 'coal and iron mining', oil: 'oil wells', lumber: 'timber' };
+/** The trade in a word, for tables. */
+export const TRADE_SHORT: Record<VillageTrade, string> = { farming: 'Farming', mining: 'Mining', oil: 'Oil', lumber: 'Timber' };
 
 /** Local business a resident brings each year, by trade, in dollars. */
 export const TRADE_LOCAL: Record<VillageTrade, number> = { farming: 12, mining: 18, oil: 24, lumber: 14 };
@@ -567,6 +569,8 @@ export interface Town {
   population: number;
   character: TownCharacter;
   trade: VillageTrade;
+  /** The station whose coal, iron, oil or timber the village lives by, when it lives by one. */
+  near?: string;
 }
 
 function hash(s: string): number {
@@ -592,24 +596,24 @@ function toMiles([lon, lat]: Pt, lat0: number): [number, number] {
 }
 
 /** The trade of the nearest industrial station within reach sets a village's living. */
-function tradeOf(at: Pt, cities: City[]): VillageTrade {
-  let best: { d: number; trade: VillageTrade } | null = null;
+function tradeOf(at: Pt, cities: City[]): { trade: VillageTrade; near?: string } {
+  let best: { d: number; trade: VillageTrade; near: string } | null = null;
   for (const c of cities) {
     const trade: VillageTrade | null = c.industry === 'coal' || c.industry === 'iron' ? 'mining' : c.industry === 'oil' ? 'oil' : c.industry === 'lumber' ? 'lumber' : null;
     if (!trade) continue;
     const [x, y] = toMiles(at, at[1]);
     const [cx, cy] = toMiles([c.lon, c.lat], at[1]);
     const d = Math.hypot(cx - x, cy - y);
-    if (d < 45 && (!best || d < best.d)) best = { d, trade };
+    if (d < 45 && (!best || d < best.d)) best = { d, trade, near: c.name };
   }
-  return best?.trade ?? 'farming';
+  return best ? { trade: best.trade, near: best.near } : { trade: 'farming' };
 }
 
 const townsOf = (villages: { name: string; at: Pt }[], cities: City[]): Town[] => villages.map((p) => ({
   ...p,
   population: Math.round((800 + hash(p.name) * 3_200) / 50) * 50,
   character: character(p.name),
-  trade: tradeOf(p.at, cities),
+  ...tradeOf(p.at, cities),
 }));
 
 // The villages of each scenario's country, put in place when a game of it comes into hand.
@@ -745,8 +749,29 @@ export const AID_PER_PERSON = 6;
 /** Chance a booster village pays what it promised. */
 export const AID_PAID = 0.7;
 
+/** One village a surveyed line stops at, with what it brings and what it costs. */
+export interface StopDetail {
+  town: Town;
+  /** Miles off the straight line. */
+  off: number;
+  /** Miles the line bends out of its way to reach it. */
+  miles: number;
+  /** People there now. */
+  people: number;
+  /** Local business a year to start. */
+  business: number;
+  /** Depot and right of way, before the contractor's terms. */
+  site: number;
+  /** The whole extra to stop there, bend and depot, on the contractor's terms; set by the survey. */
+  cost?: number;
+  /** Aid bonds promised, if boosters. */
+  aid: number;
+  /** Growth a year. */
+  growth: number;
+}
+
 export interface StopsSurvey {
-  stops: { town: Town; off: number }[];
+  stops: StopDetail[];
   /** Miles the line bends out of its way. */
   extraMiles: number;
   /** Depots and right of way, before the contractor's terms. */
@@ -778,15 +803,29 @@ export function pointMiles(a: Pt, b: Pt): number {
   return Math.hypot(bx - ax, by - ay);
 }
 
-export function stopsSurveyBetween(network: Network, from: Pt, to: Pt, level: StopLevel | string): StopsSurvey {
+/** A village stop surveyed: its bend, people, business, depot and promises, `years` after the game began. */
+export function stopDetail({ town, off }: { town: Town; off: number }, years = 0): StopDetail {
+  const people = Math.round(townPopulation(town, years) / 10) * 10;
+  return {
+    town, off,
+    miles: off * 0.9 + 1,
+    people,
+    business: people * TRADE_LOCAL[town.trade],
+    site: DEPOT_COST + (town.character === 'grasping' ? GRASPING_COST : 0),
+    aid: town.character === 'booster' ? people * AID_PER_PERSON : 0,
+    growth: GROWTH[town.character],
+  };
+}
+
+export function stopsSurveyBetween(network: Network, from: Pt, to: Pt, level: StopLevel | string, years = 0): StopsSurvey {
   const lvl = normalizeStops(level);
-  const stops = townsBetween(network, from, to, lvl);
+  const stops = townsBetween(network, from, to, lvl).map((x) => stopDetail(x, years));
   const hamlets = hamletsOn(pointMiles(from, to), lvl);
-  const extraMiles = Math.round(stops.reduce((s, x) => s + x.off * 0.9 + 1, 0) + hamlets * HAMLET_MILES);
-  const extraCost = stops.reduce((s, { town }) => s + DEPOT_COST + (town.character === 'grasping' ? GRASPING_COST : 0), 0) + hamlets * HAMLET_COST;
-  const aidPromised = Math.round(stops.reduce((s, { town }) => s + (town.character === 'booster' ? town.population * AID_PER_PERSON : 0), 0) / 1000) * 1000;
-  const people = stops.reduce((s, { town }) => s + town.population, 0) + hamlets * HAMLET_PEOPLE;
-  const business = stops.reduce((s, { town }) => s + town.population * TRADE_LOCAL[town.trade], 0) + hamlets * HAMLET_PEOPLE * TRADE_LOCAL.farming;
+  const extraMiles = Math.round(stops.reduce((s, x) => s + x.miles, 0) + hamlets * HAMLET_MILES);
+  const extraCost = stops.reduce((s, x) => s + x.site, 0) + hamlets * HAMLET_COST;
+  const aidPromised = Math.round(stops.reduce((s, x) => s + x.aid, 0) / 1000) * 1000;
+  const people = stops.reduce((s, x) => s + x.people, 0) + hamlets * HAMLET_PEOPLE;
+  const business = stops.reduce((s, x) => s + x.business, 0) + hamlets * HAMLET_PEOPLE * TRADE_LOCAL.farming;
   return { stops, extraMiles, extraCost, aidPromised, people, business, hamlets, hamletUpkeep: hamlets * HAMLET_UPKEEP };
 }
 
