@@ -1,29 +1,39 @@
 import { useEffect, useState } from 'react';
 import { BRIDGE_TYPES } from '../../sim/rail/bridgeTypes';
-import { CHARTER_MONTHS, type Survey } from '../../sim/rail/building';
 import { firstYearEstimate, type FirstYear, type RailGameState } from '../../sim/rail/railGame';
 import { FREIGHT_LABEL } from '../../sim/rail/traffic';
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
+import { CHARTER_MONTHS, type Survey } from '../../sim/rail/building';
+import { TownStops } from './TownStops';
 
-const short = (river: string) => river.replace(/ River$/, '');
 
 /** A year's traffic run in the background, after the route has stood still a moment, so clicking about the map stays quick. */
-function useFirstYear(state: RailGameState, railroad: string, ready: boolean): FirstYear | null | undefined {
+function useFirstYear(state: RailGameState, railroad: string, base?: RailGameState): FirstYear | null | undefined {
   const [year, setYear] = useState<FirstYear | null | undefined>(undefined);
   useEffect(() => {
     setYear(undefined);
-    if (!ready) return;
-    const t = setTimeout(() => setYear(firstYearEstimate(state, railroad)), 200);
+    const t = setTimeout(() => {
+      const after = firstYearEstimate(state, railroad);
+      const before = base ? firstYearEstimate(base, railroad) : null;
+      setYear(after && before ? less(after, before) : after);
+    }, 200);
     return () => clearTimeout(t);
-  }, [state, railroad, ready]);
+  }, [state, railroad, base]);
   return year;
+}
+
+/** What the line adds: the road's year with it, less its year without. */
+function less(a: FirstYear, b: FirstYear): FirstYear {
+  const revenue = { ...a.revenue };
+  for (const k of Object.keys(revenue) as (keyof FirstYear['revenue'])[]) revenue[k] -= b.revenue[k] ?? 0;
+  return { revenue, gross: a.gross - b.gross, expenses: a.expenses - b.expenses, interest: a.interest - b.interest, net: a.net - b.net };
 }
 
 /**
  * The first line of a new road as a sheet: each leg's miles, rivers and bid, the
  * charter fees, and what the line would earn in its first twelve months.
  */
-export function CharterSheet({ legs, stops, cityName, charters, charterFee, game, railroad, bondInterest }: {
+export function CharterSheet({ legs, stops, cityName, charters, charterFee, game, base, railroad, bondInterest, direct = false }: {
   legs: Survey[];
   stops: string[];
   cityName: (id: string) => string;
@@ -32,16 +42,23 @@ export function CharterSheet({ legs, stops, cityName, charters, charterFee, game
   charterFee: number;
   /** The game with the line chartered, for the dry run of its traffic. */
   game: RailGameState;
+  /** For a road already running: the game without the line, so the sheet shows what the line adds. */
+  base?: RailGameState;
   railroad: string;
   /** A year's interest on the bonds to be sold, if any. */
   bondInterest: number;
+  /** The route is set to run straight past the villages. */
+  direct?: boolean;
 }) {
-  const year = useFirstYear(game, railroad, legs.length > 0);
+  const year = useFirstYear(game, railroad, base);
   const sum = (f: (l: Survey) => number) => legs.reduce((t, l) => t + f(l), 0);
   const bid = sum((l) => l.cost);
   const total = bid + charterFee;
   const months = Math.max(...legs.map((l) => l.months));
   const bridgeCost = (l: Survey) => (l.parts?.bridges ?? []).reduce((t, b) => t + b.cost, 0);
+  // Each village's bend and depot, as its own row below prices it; the rest of the bid is the track.
+  const stopCost = (l: Survey) => l.towns.stops.reduce((t, x) => t + (x.cost ?? x.site), 0);
+  const trackCost = (l: Survey) => Math.max(0, l.cost - bridgeCost(l) - stopCost(l));
   const crossingTip = (l: Survey) => l.bridges.map((r) => {
     const c = l.crossings?.find((x) => x.river === r);
     const b = l.parts?.bridges.find((x) => x.name === r);
@@ -50,7 +67,8 @@ export function CharterSheet({ legs, stops, cityName, charters, charterFee, game
 
   const operating = year ? year.gross - year.expenses : 0;
   const net = operating - bondInterest;
-  const revenueRows = year ? (Object.entries(year.revenue) as [keyof FirstYear['revenue'], number][]).filter(([, v]) => v >= 500) : [];
+  const revenueRows = year ? (Object.entries(year.revenue) as [keyof FirstYear['revenue'], number][]).filter(([, v]) => Math.abs(v) >= 500) : [];
+  const towns = legs.some((l) => l.towns.stops.length > 0 || l.towns.hamlets > 0);
 
   return (
     <div className="charter-sheet">
@@ -60,10 +78,9 @@ export function CharterSheet({ legs, stops, cityName, charters, charterFee, game
             <tr>
               <th scope="col">Leg</th>
               <th scope="col" className="num">Miles</th>
-              <th scope="col">Rivers</th>
               <th scope="col" className="num" data-tip="Grading, ties and rails, with the contractor's terms">Track</th>
-              <th scope="col" className="num">Bridges</th>
-              <th scope="col" className="num" data-tip="Depots and right of way at the towns the line stops at">Depots</th>
+              <th scope="col" className="num" data-tip="Bridges over the rivers on the way: hover a figure for the river and how it is crossed">Bridges</th>
+              <th scope="col" className="num" data-tip="The village stops: the bend out of the straight line, and the depots and right of way">Stops</th>
               <th scope="col" className="num">Bid</th>
               <th scope="col" className="num">Months</th>
             </tr>
@@ -71,12 +88,11 @@ export function CharterSheet({ legs, stops, cityName, charters, charterFee, game
           <tbody>
             {legs.map((l, k) => (
               <tr key={k}>
-                <td>{cityName(stops[k]!)} – {cityName(stops[k + 1]!)}{l.hilly ? <span className="quiet" data-tip="Hill country: cuts, fills and grades"> ⛰</span> : null}</td>
+                <td className="leg">{cityName(stops[k]!)} – {cityName(stops[k + 1]!)}{l.hilly ? <span className="quiet" data-tip="Hill country: cuts, fills and grades"> ⛰</span> : null}</td>
                 <td className="num">{l.miles}</td>
-                <td data-tip={l.bridges.length ? crossingTip(l) : undefined}>{l.bridges.length ? l.bridges.map(short).join(', ') : '—'}</td>
-                <td className="num">{formatDollarsCompact(l.parts?.track ?? 0)}</td>
-                <td className="num">{bridgeCost(l) ? formatDollarsCompact(bridgeCost(l)) : '—'}</td>
-                <td className="num">{l.parts?.stops ? formatDollarsCompact(l.parts.stops) : '—'}</td>
+                <td className="num">{formatDollarsCompact(trackCost(l))}</td>
+                <td className="num" data-tip={l.bridges.length ? crossingTip(l) : undefined}>{bridgeCost(l) ? formatDollarsCompact(bridgeCost(l)) : '—'}</td>
+                <td className="num">{stopCost(l) ? formatDollarsCompact(stopCost(l)) : '—'}</td>
                 <td className="num">{formatDollarsCompact(l.cost)}</td>
                 <td className="num">{l.months}</td>
               </tr>
@@ -85,7 +101,7 @@ export function CharterSheet({ legs, stops, cityName, charters, charterFee, game
           <tfoot>
             {charterFee > 0 && (
               <tr>
-                <td colSpan={6} data-tip={`The legislature votes ${CHARTER_MONTHS} months after you apply`}>Charter: {charters.join(', ')}</td>
+                <td colSpan={5} className="leg" data-tip={`The legislature votes ${CHARTER_MONTHS} months after you apply`}>Charter: {charters.join(', ')}</td>
                 <td className="num">{formatDollarsCompact(charterFee)}</td>
                 <td className="num">{CHARTER_MONTHS}</td>
               </tr>
@@ -93,22 +109,29 @@ export function CharterSheet({ legs, stops, cityName, charters, charterFee, game
             <tr>
               <th scope="row">Total</th>
               <td className="num">{sum((l) => l.miles)}</td>
-              <td>{sum((l) => l.bridges.length) || '—'}</td>
-              <td className="num">{formatDollarsCompact(sum((l) => l.parts?.track ?? 0))}</td>
+              <td className="num">{formatDollarsCompact(sum(trackCost))}</td>
               <td className="num">{sum(bridgeCost) ? formatDollarsCompact(sum(bridgeCost)) : '—'}</td>
-              <td className="num">{sum((l) => l.parts?.stops ?? 0) ? formatDollarsCompact(sum((l) => l.parts?.stops ?? 0)) : '—'}</td>
-              <td className="num">{formatDollars(total)}</td>
+              <td className="num">{sum(stopCost) ? formatDollarsCompact(sum(stopCost)) : '—'}</td>
+              <td className="num" data-tip={formatDollars(total)}>{formatDollarsCompact(total)}</td>
               <td className="num">{months}</td>
             </tr>
           </tfoot>
         </table>
       </div>
 
+      {towns && legs.map((l, k) => (l.towns.stops.length > 0 || l.towns.hamlets > 0) && (
+        <div key={k}>
+          {legs.length > 1 && <p className="small route-leg"><strong>{cityName(stops[k]!)} – {cityName(stops[k + 1]!)}</strong></p>}
+          <TownStops survey={l.towns} />
+        </div>
+      ))}
+      {!towns && <p className="quiet small">{direct ? 'No village stops: move the Route slider off Direct to stop at the villages on the way.' : 'No villages lie near enough to the route to stop at.'}</p>}
+
       <div className="sheet-scroll">
-        <table className="sheet">
+        <table className="sheet earnings">
           <thead>
             <tr>
-              <th scope="col" data-tip="A dry run of the traffic model as if the line opened today, in an average season. Rivals, rates and the times may change before it does.">First 12 months, estimated</th>
+              <th scope="col" data-tip={`A dry run of the traffic model as if the line opened today, in an average season.${base ? ' What the road earns with the line, less what it earns without: traffic the line takes from your other lines is counted against it.' : ''} Rivals, rates and the times may change before it does.`}>{base ? 'Added by the line, first 12 months' : 'First 12 months, estimated'}</th>
               <th scope="col" className="num">A year</th>
             </tr>
           </thead>

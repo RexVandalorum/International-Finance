@@ -2,7 +2,7 @@ import { cur } from '../../sim/rail/money';
 import { useMemo, useState } from 'react';
 import { RESERVE_CHOICES, reservedShares } from '../../sim/rail/treasuryStock';
 import { createPortal } from 'react-dom';
-import { CHARTER_COST, DEFAULT_SPEC, specProblem, surveyRoute, type BuildSpec } from '../../sim/rail/building';
+import { CHARTER_COST, DEFAULT_SPEC, specProblem, stopLevel, surveyRoute, type BuildSpec } from '../../sim/rail/building';
 import { chartersNeeded } from '../../sim/rail/charters';
 import { CONGRESS, LEGISLATURES } from '../../sim/rail/politics';
 import {
@@ -178,7 +178,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
               {routeProblem && <p className="small down">{routeProblem}</p>}
               {s && route && (
                 <CharterSheet legs={route.legs} stops={stops} cityName={cityName} charters={needed} charterFee={CHARTER_COST * needed.length}
-                  game={withRoute} railroad={id} bondInterest={offer ? bondSize * offer.rate : 0} />
+                  game={withRoute} railroad={id} bondInterest={offer ? bondSize * offer.rate : 0} direct={stopLevel(spec) === 'direct'} />
               )}
               {s && (
                 <label className="check small">

@@ -2106,6 +2106,8 @@ table.sheet tfoot td:not(.num) { font-weight: normal; color: var(--ink-soft); }
 table.sheet tr.sub-total > * { border-top: 1px solid var(--ink-soft); font-weight: bold; }
 .charter-sheet { display: grid; gap: 6px; }
 .charter-sheet .sheet-scroll { margin: 0; overflow-x: auto; }
+.charter-sheet table.sheet td.leg, .charter-sheet table.sheet.earnings tr > :first-child { white-space: normal; }
+.charter-sheet .route-leg { margin: 0; }
 table.sheet.divisions .div-improve { padding: 1px 3px; }
 table.sheet.divisions .div-name { white-space: normal; min-width: 6.5em; }
 .company-history { margin: 0 0 12px; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 3px; background: color-mix(in srgb, var(--ink) 3%, var(--paper)); }
