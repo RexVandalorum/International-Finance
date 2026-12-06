@@ -26,7 +26,7 @@ import { difficultyOf, type Difficulty } from './difficulty';
 import { milestoneNews } from './ending';
 import { spinOff, spinOffProblem } from './spinoff';
 import { coverProblem as shortCoverProblem, coverShort, sellShort, shortProblem, streetMonth } from './street';
-import { extrasShock, foundedPrice, prospectsMonth, PROSPECT_NOISE, runRateEarnings, stallShock, THIN_FLOAT, unopened } from './prospects';
+import { extrasShock, foundedPrice, prospectsMonth, PROSPECT_NOISE, runRateEarnings, stallShock, thin, THIN_FLOAT } from './prospects';
 import { buyIn, buyInProblem, MAX_RESERVE, reservedShares, resaleProblem, resell } from './treasuryStock';
 import { flee, fleeProblem, buyItem, charityProblem, giveCharity, itemProblem, marryProblem, propose, MOVE_COST, personalMonth, possessionsValue, sellItem, type ItemId, type Match, type Personal } from './personal';
 import { fortuneScale, roundFortune } from './fortune';
@@ -407,6 +407,8 @@ export interface CompanyState {
   openMonths?: number;
   /** Interest and charges of building carried to the cost of a founded road before its line opens. */
   carried?: number;
+  /** The market's humour when a founded road's stock was floated at par: its price before it opens moves against this. */
+  floated?: number;
   /** The Street's doubts about an unopened road after a shock, 0 to MAX_DOUBT; fades month by month. */
   doubt?: number;
   /** The road's stock has taken this panic's fall already. */
@@ -1291,8 +1293,8 @@ export function railNetWorth(state: RailGameState): number {
 
 /** Price per share a trade would fill at, after its own impact. */
 export function fillPrice(company: CompanyState, shares: number, side: 'buy' | 'sell'): number {
-  // A road with no trains running yet is thinly held and seldom traded.
-  const float = company.shares * FLOAT_SHARE * (unopened(company) ? THIN_FLOAT : 1);
+  // A new road is thinly held and seldom traded until the Street has seen a year of its earnings.
+  const float = company.shares * FLOAT_SHARE * (thin(company) ? THIN_FLOAT : 1);
   const impact = Math.exp((MARKET_IMPACT * shares) / float) - 1;
   // Average over the trade: half the full move.
   return company.price * (side === 'buy' ? 1 + impact / 2 : Math.max(0.05, 1 - impact / 2));
@@ -1537,7 +1539,7 @@ function movePrices(state: RailGameState, rng: Rng): void {
     if (c.splitBuzz) c.splitBuzz = c.splitBuzz < 0.005 ? undefined : c.splitBuzz * SPLIT_BUZZ_FADE;
     if (c.splitBuzz === undefined) delete c.splitBuzz;
     const fair = fairPrice(c, state.market);
-    const shake = c.price * noise * (unopened(c) ? PROSPECT_NOISE : 1) * (state.sandbox?.volatility ?? 1) * rng.gaussian();
+    const shake = c.price * noise * (thin(c) ? PROSPECT_NOISE : 1) * (state.sandbox?.volatility ?? 1) * rng.gaussian();
     const next = closelyHeld(state, id) ? fair : c.price + pull * (fair - c.price) + shake;
     c.price = Math.max(2, Math.round(next * 8) / 8);
     c.priceHistory.push(c.price);
@@ -2965,7 +2967,7 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
         shares, price: PAR, priceHistory: [PAR], dividend: 0, results: [], accounts: [],
         rateIndex: Math.pow(YEARLY_RATE_DRIFT, state.year - base.startYear), topFlows: [],
         controller: PLAYER, stakes: {}, condition: 1, maintenance: 'normal', payout: 0, meetingMonth: state.month,
-        challenge: false, canvassed: false, treasury: capital + raised, bonds: 0, bondInterest: 0, constructionBonds: 0, invested: 0, receivership: 0, founded: true,
+        challenge: false, canvassed: false, treasury: capital + raised, bonds: 0, bondInterest: 0, constructionBonds: 0, invested: 0, receivership: 0, founded: true, floated: state.market,
         tech: newTech(state.year),
       };
       next.founded.at(-1)!.stock = shares * PAR;

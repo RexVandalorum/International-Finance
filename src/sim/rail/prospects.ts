@@ -24,7 +24,9 @@ export const DOUBT_FADE = 0.08;
 /** The most the Street can doubt a road: shares never fall below this share of paid-in value on doubts alone. */
 export const MAX_DOUBT = 0.6;
 /** A contractor's bill for extras costs the stock this many times its share of the road's capital. */
-export const EXTRAS_SHOCK = 2;
+export const EXTRAS_SHOCK = 1;
+/** The most one bill for extras can knock off the stock: the Street marks it down, it does not throw it away. */
+export const MAX_EXTRAS_HIT = 0.12;
 /** Work stopped for want of money. */
 export const STALL_SHOCK = 0.15;
 /** A panic in the money market: new roads are the first thing the banks stop lending on. */
@@ -39,6 +41,10 @@ export const THIN_FLOAT = 0.5;
 export const THIN_BORROW = 0.1;
 /** The loan of a thin stock costs this many times the usual fee. */
 export const THIN_FEE = 3;
+/** Once a road has opened, what it cost holds the price up at first; the Street trusts the books less as the years go, down to this share of them. */
+export const BOOK_FLOOR = 0.8;
+/** Months after opening over which that trust wears down from the whole of what was paid in to BOOK_FLOOR: slower than the loan of the stock costs a bear. */
+export const FLOOR_MONTHS = 60;
 /** The chance each month that the insiders call in the stock lent to a bear of an unopened road, before the size of the short is counted. */
 export const SQUEEZE_BASE = 0.04;
 /** And more the larger the short against the floating supply. */
@@ -51,14 +57,32 @@ export function unopened(c: CompanyState): boolean {
   return !!c.founded && c.openMonths === undefined;
 }
 
+/**
+ * A road founded in the game that the Street has not yet seen a year of earnings from: before it opens and in its first
+ * year of running. Its stock is closely held: thin to trade, dear to borrow, and the insiders may corner a bear.
+ */
+export function thin(c: CompanyState): boolean {
+  return !!c.founded && (c.openMonths === undefined || c.openMonths < SEASONING_MONTHS);
+}
+
 /** What the shareholders have paid in, a share: the books, with the interest and charges of building carried as part of the cost of the road. */
 export function paidIn(c: CompanyState): number {
   return Math.max(0, (c.invested + c.treasury - c.bonds + (c.carried ?? 0)) / c.shares);
 }
 
-/** What the Street will pay for a share of an unopened road: what was paid in, in the humour of the market, less its doubts. */
+/**
+ * The humour of the market the subscribers paid par in. A road floated in a dull market was floated at par all the
+ * same, and is priced from there; once it opens, the memory of that market wears off with the Street's trust in its books.
+ */
+export function floatMarket(c: CompanyState): number {
+  const at = c.floated ?? 1;
+  if (c.openMonths === undefined) return at;
+  return 1 + (at - 1) * (1 - Math.min(1, Math.max(0, c.openMonths) / FLOOR_MONTHS));
+}
+
+/** What the Street will pay for a share of an unopened road: what was paid in, in the humour of the market against the one it floated in, less its doubts. */
 export function prospectValue(c: CompanyState, market: number): number {
-  return paidIn(c) * Math.pow(market, PROSPECT_BETA) * (1 - (c.doubt ?? 0));
+  return paidIn(c) * Math.pow(market / floatMarket(c), PROSPECT_BETA) * (1 - (c.doubt ?? 0));
 }
 
 /** Earnings a share at the rate the road has run since its line opened, by the year: early months before the trains ran are not held against it. */
@@ -110,6 +134,8 @@ export function prospectsMonth(state: RailGameState, news: RailNews[]): void {
       // A road first seen with track down (an old game, or a line split off another road) is seasoned already.
       c.openMonths = c.carried === undefined ? SEASONING_MONTHS : 0;
     } else {
+      // The market the stock was floated in, for a road founded before this was kept: the price runs from here.
+      c.floated ??= state.market;
       if (c.carried === undefined) {
         // What the promotion cost (charter fees, the brokers' commission) goes into the cost of the road with the rest.
         const organisation = c.invested === 0 && c.results.length === 0 ? c.shares * parOf(c) - (c.treasury - c.bonds) : 0;
@@ -156,7 +182,7 @@ export function prospectsMonth(state: RailGameState, news: RailNews[]): void {
 /** A contractor's bill for extras on an unopened road: the Street wonders what else the survey missed. Mutates the company. */
 export function extrasShock(c: CompanyState, extra: number, name: string, news: RailNews[], id: string): void {
   if (!unopened(c)) return;
-  const hit = (EXTRAS_SHOCK * extra) / Math.max(1, c.shares * parOf(c));
+  const hit = Math.min(MAX_EXTRAS_HIT, (EXTRAS_SHOCK * extra) / Math.max(1, c.shares * parOf(c)));
   if (hit < 0.01) return;
   shake(c, hit);
   news.push({ kind: 'market', railroad: id, text: `${name} stock is offered down on the news of extras: ${cur()}${Math.round(extra).toLocaleString('en-US')} the survey never counted, and holders ask what else it missed.` });
@@ -169,9 +195,20 @@ export function stallShock(c: CompanyState, name: string, news: RailNews[], id: 
   news.push({ kind: 'market', railroad: id, text: `${name} stock breaks on the news that the contractors have stopped work. A road half built earns nothing.` });
 }
 
-/** The fair price of a road founded in the game: hope before it opens, earnings once the Street has seen a year of them. */
+/** The share of what was paid in that holds up an opened road's price: all of it at opening, wearing down to BOOK_FLOOR. A road first seen with track down is on BOOK_FLOOR already. */
+export function bookTrust(c: CompanyState): number {
+  if (c.carried === undefined) return BOOK_FLOOR;
+  const months = Math.max(0, c.openMonths ?? 0);
+  return 1 - (1 - BOOK_FLOOR) * Math.min(1, months / FLOOR_MONTHS);
+}
+
+/**
+ * The fair price of a road founded in the game: hope before it opens, earnings once the Street has seen a year of them.
+ * A road that earns less than it cost rests on what was paid in, and the Street's trust in that wears down slowly, so
+ * there is no slide from hope to a discount on the books for a bear to sell ahead of.
+ */
 export function foundedPrice(c: CompanyState, market: number, earned: number): number {
-  const settled = Math.max(earned, bookValue(c) * 0.8 * market);
+  const settled = Math.max(earned, (c.carried === undefined ? bookValue(c) : paidIn(c)) * bookTrust(c) * (market / floatMarket(c)));
   const w = seasoning(c);
   if (w >= 1) return settled;
   return (1 - w) * prospectValue(c, market) + w * settled;

@@ -106,7 +106,7 @@ export function promotersMonth(state: RailGameState, scenario: RailScenario, new
   state.companies[id] = {
     shares, price: PAR, priceHistory: [PAR], dividend: 0, results: [], accounts: [], rateIndex: 1, topFlows: [],
     controller: holder, stakes: { [holder]: stake }, condition: 1, maintenance: 'normal', payout: PAYOUT, meetingMonth: state.month,
-    challenge: false, canvassed: false, treasury: capital, bonds: 0, bondInterest: 0, constructionBonds: 0, invested: 0, receivership: 0, founded: true,
+    challenge: false, canvassed: false, treasury: capital, bonds: 0, bondInterest: 0, constructionBonds: 0, invested: 0, receivership: 0, founded: true, floated: state.market,
   };
   startLine(state, id, holder, from.id, to.id, line, line.cost * 1.15 - capital);
   news.push({ kind: 'building', railroad: id, text: baron

@@ -2,7 +2,7 @@ import { publicShares } from './control';
 import { cur } from './money';
 import { buyCost, fillPrice, recordDeal, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
 import { hash } from './executives';
-import { SQUEEZE_BASE, SQUEEZE_PER_FLOAT, SQUEEZE_RISE, THIN_BORROW, THIN_FEE, unopened } from './prospects';
+import { SQUEEZE_BASE, SQUEEZE_PER_FLOAT, SQUEEZE_RISE, thin, THIN_BORROW, THIN_FEE } from './prospects';
 import { SHORT_FEE, SHORT_MAINTAIN, SHORT_MARGIN } from './street';
 
 // Selling a railroad's shares short: your broker borrows the shares from a
@@ -30,7 +30,7 @@ export function railShortOf(state: Pick<RailGameState, 'railShorts'>, id: string
 /** What the loan of a road's shares costs a year, against their value: dearer for a road not yet open, whose stock is closely held. */
 export function railShortFee(state: RailGameState, id: string): number {
   const c = state.companies[id];
-  return SHORT_FEE * (c && unopened(c) ? THIN_FEE : 1);
+  return SHORT_FEE * (c && thin(c) ? THIN_FEE : 1);
 }
 
 /** What buying the shares back would cost at the quoted price. */
@@ -67,9 +67,9 @@ export function railShortProblem(state: RailGameState, id: string, n: number): s
   if ((state.holdings[id] ?? 0) > 0) return 'Sell what you hold before you go short.';
   if (state.orders?.some((o) => o.market === 'rail' && o.asset === id && o.side === 'buy')) return 'You have an order on the book to buy it: cancel that before you go short.';
   const already = state.railShorts?.[id]?.shares ?? 0;
-  // A road with no trains running is closely held: there is little of its stock about to borrow.
-  const thin = unopened(c);
-  if (already + n > Math.floor(publicShares(state, id) * (thin ? THIN_BORROW : 0.25))) return thin ? 'The stock of a road not yet open is closely held: your broker cannot find so many shares to borrow.' : 'Your broker cannot find so many shares to borrow.';
+  // A new road is closely held: there is little of its stock about to borrow.
+  const close = thin(c);
+  if (already + n > Math.floor(publicShares(state, id) * (close ? THIN_BORROW : 0.25))) return close ? 'The stock of a new road is closely held: your broker cannot find so many shares to borrow.' : 'Your broker cannot find so many shares to borrow.';
   const deposit = railShortDeposit(state, id, n);
   if (state.cash < deposit) return `Your broker wants ${money(deposit)} of your own money put up, and you have not got it.`;
   return null;
@@ -117,11 +117,11 @@ export function coverRailShort(state: RailGameState, id: string, n: number, news
     : { kind: 'market', railroad: id, text: `You buy in ${sharesWord(n)} of the ${short(state, id)} and close ${n >= p.shares ? 'your short' : 'part of your short'}: ${result}.` });
 }
 
-/** The chance this month that the insiders of an unopened road call in the stock lent to you. */
+/** The chance this month that the insiders of a new road call in the stock lent to you. */
 export function squeezeChance(state: RailGameState, id: string): number {
   const c = state.companies[id];
   const n = state.railShorts?.[id]?.shares ?? 0;
-  if (!c || n <= 0 || !unopened(c)) return 0;
+  if (!c || n <= 0 || !thin(c)) return 0;
   return Math.min(0.5, SQUEEZE_BASE + (SQUEEZE_PER_FLOAT * n) / Math.max(1, publicShares(state, id)));
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOARD } from './control';
 import { fairPrice, fillPrice, newRailGame, railStep, type RailGameState, type RailNews } from './railGame';
-import { MAX_DOUBT, PANIC_SHOCK, paidIn, prospectsMonth, prospectValue, RIVAL_SHOCK, SEASONING_MONTHS, extrasShock, stallShock, THIN_BORROW, unopened } from './prospects';
+import { BOOK_FLOOR, bookTrust, FLOOR_MONTHS, MAX_DOUBT, MAX_EXTRAS_HIT, PANIC_SHOCK, paidIn, prospectsMonth, prospectValue, RIVAL_SHOCK, SEASONING_MONTHS, extrasShock, stallShock, THIN_BORROW, unopened } from './prospects';
 import { railShortFee, railShortMonth, railShortProblem, squeezeChance } from './railShort';
 import { SHORT_FEE } from './street';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
@@ -61,12 +61,16 @@ describe('the price of a road not yet open', () => {
     const { g, id } = newRoad();
     const c = structuredClone(g.companies[id]!);
     c.carried = 0;
+    c.floated = 1;
     const hope = fairPrice(c, 1);
     c.openMonths = SEASONING_MONTHS / 2;
     const half = fairPrice(c, 1);
+    // Half on hope, half on what it has earned or else what was paid in, as far as the Street still trusts the books.
+    expect(half).toBeCloseTo((hope + paidIn(c) * bookTrust(c)) / 2, 5);
+    // With earnings to show, it rests on them.
     c.openMonths = SEASONING_MONTHS;
-    const settled = fairPrice(c, 1);
-    expect(half).toBeCloseTo((hope + settled) / 2, 5);
+    c.results = Array.from({ length: 12 }, () => ({ gross: 0, expenses: 0, interest: 0, net: (c.shares * 20) / 12 }) as (typeof c.results)[number]);
+    expect(fairPrice(c, 1)).toBeGreaterThan(hope * 1.5);
   });
 });
 
@@ -158,11 +162,56 @@ describe('selling short a road not yet open', () => {
     expect(squeezed).toBe(true);
   });
 
-  it('is no harder than any other once the line is open', () => {
+  it('stays closely held through its first year of trains, then is like any other', () => {
     const { g, id } = newRoad();
     const s = giveAway(g, id);
+    s.railShorts = { [id]: { shares: 100, proceeds: 10_000, deposit: 5_000 } };
     s.companies[id]!.openMonths = 3;
+    expect(railShortFee(s, id)).toBeCloseTo(SHORT_FEE * 3, 5);
+    expect(squeezeChance(s, id)).toBeGreaterThan(0);
+    s.companies[id]!.openMonths = SEASONING_MONTHS;
     expect(railShortFee(s, id)).toBe(SHORT_FEE);
     expect(squeezeChance(s, id)).toBe(0);
+  });
+});
+
+describe('no slide for a bear to sell ahead of', () => {
+  it('floats at par in a dull market, not at a discount it then slides to', () => {
+    const g0 = newRailGame(trunkLines1865.id, 3, { baron: 'vanderbilt' });
+    g0.market = 0.8;
+    const id = `own-${g0.nextId}`;
+    const g = railStep(g0, { type: 'found', name: 'Wabash Test Railroad', capital: 2_000_000, home: 'Ohio', publicShares: 5_000, route: { from: 'toledo', to: 'fort-wayne' } });
+    const s = structuredClone(g);
+    prospectsMonth(s, []);
+    const c = s.companies[id]!;
+    expect(c.floated).toBeCloseTo(0.8, 5);
+    expect(fairPrice(c, 0.8)).toBeCloseTo(paidIn(c), 5);
+    // It still moves with the market from there.
+    expect(fairPrice(c, 0.7)).toBeLessThan(paidIn(c) * 0.85);
+  });
+
+  it('does not glide from hope to a discount on its books in its first year open', () => {
+    const { g, id } = newRoad();
+    const s = structuredClone(g);
+    prospectsMonth(s, []);
+    const c = s.companies[id]!;
+    c.floated = 1;
+    const hope = fairPrice(c, 1);
+    // A line that earns nothing yet: the price rests on what was paid in, and the Street's trust in that wears down slowly.
+    for (let m = 0; m <= SEASONING_MONTHS; m++) {
+      c.openMonths = m;
+      expect(fairPrice(c, 1)).toBeGreaterThan(hope * 0.95);
+    }
+    c.openMonths = FLOOR_MONTHS;
+    expect(fairPrice(c, 1)).toBeCloseTo(paidIn(c) * BOOK_FLOOR, 5);
+    // Slower than the loan of the stock costs a bear.
+    expect((1 - BOOK_FLOOR) / (FLOOR_MONTHS / 12)).toBeLessThan(SHORT_FEE);
+  });
+
+  it('marks it down for extras, but not by more than the bill could cost', () => {
+    const { g, id } = newRoad();
+    const c = structuredClone(g.companies[id]!);
+    extrasShock(c, 1_000_000, 'W.T.', [], id);
+    expect(c.doubt).toBeCloseTo(MAX_EXTRAS_HIT, 5);
   });
 });
