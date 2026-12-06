@@ -163,7 +163,7 @@ function SiteReckoning({ e, network }: { e: WorksEstimate; network: Network }) {
   );
 }
 
-function Segmented<T extends string>({ label, value, options, set, tip }: { label: string; value: T; options: Record<T, { label: string; tip: string }>; set: (v: T) => void; tip?: string }) {
+export function Segmented<T extends string>({ label, value, options, set, tip }: { label: string; value: T; options: Record<T, { label: string; tip: string }>; set: (v: T) => void; tip?: string }) {
   return (
     <div className="desk-row works-lever">
       <span data-tip={tip}>{label}</span>
