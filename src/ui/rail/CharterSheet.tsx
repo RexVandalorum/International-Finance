@@ -68,6 +68,7 @@ export function CharterSheet({ legs, stops, cityName, charters, charterFee, game
   const operating = year ? year.gross - year.expenses : 0;
   const net = operating - bondInterest;
   const revenueRows = year ? (Object.entries(year.revenue) as [keyof FirstYear['revenue'], number][]).filter(([, v]) => Math.abs(v) >= 500) : [];
+  const [detail, setDetail] = useState(false);
   const towns = legs.some((l) => l.towns.stops.length > 0 || l.towns.hamlets > 0);
 
   return (
@@ -141,17 +142,22 @@ export function CharterSheet({ legs, stops, cityName, charters, charterFee, game
             <tbody><tr><td colSpan={2} className="quiet">No estimate for this line.</td></tr></tbody>
           ) : (
             <>
-              <tbody>
-                {revenueRows.map(([k, v]) => (
-                  <tr key={k}><td>{k === 'local' ? 'Local business' : FREIGHT_LABEL[k]}</td><td className="num">{formatDollars(v)}</td></tr>
-                ))}
-                <tr className="sub-total"><th scope="row">Gross earnings</th><td className="num">{formatDollars(year.gross)}</td></tr>
-                <tr><td>Working expenses</td><td className="num">−{formatDollars(year.expenses)}</td></tr>
-                {bondInterest > 0 && <tr><td>Bond interest</td><td className="num">−{formatDollars(bondInterest)}</td></tr>}
-              </tbody>
+              {detail && (
+                <tbody>
+                  {revenueRows.map(([k, v]) => (
+                    <tr key={k}><td>{k === 'local' ? 'Local business' : FREIGHT_LABEL[k]}</td><td className="num">{formatDollars(v)}</td></tr>
+                  ))}
+                  <tr className="sub-total"><th scope="row">Gross earnings</th><td className="num">{formatDollars(year.gross)}</td></tr>
+                  <tr><td>Working expenses{year.gross > 0 ? <span className="quiet small"> · operating ratio {formatPct(year.expenses / year.gross, 0)}</span> : null}</td><td className="num">−{formatDollars(year.expenses)}</td></tr>
+                  {bondInterest > 0 && <tr><td>Bond interest</td><td className="num">−{formatDollars(bondInterest)}</td></tr>}
+                </tbody>
+              )}
               <tfoot>
                 <tr>
-                  <th scope="row">Net earnings <span className="quiet small">{year.gross > 0 ? `· operating ratio ${formatPct(year.expenses / year.gross, 0)}` : ''}{total > 0 ? ` · ${formatPct(net / total, 1)} on the cost` : ''}</span></th>
+                  <th scope="row">
+                    <button type="button" className="sheet-fold" aria-expanded={detail} onClick={() => setDetail(!detail)} data-tip={detail ? 'Hide the revenue and expenses' : 'Show the revenue by traffic, the expenses and the bond interest'}>{detail ? '▾' : '▸'} Net earnings</button>
+                    {total > 0 ? <span className="quiet small"> · {formatPct(net / total, 1)} on the cost</span> : null}
+                  </th>
                   <td className={`num${net < 0 ? ' down' : ''}`}>{formatDollars(net)}</td>
                 </tr>
               </tfoot>
