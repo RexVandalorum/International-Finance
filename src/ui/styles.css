@@ -284,6 +284,17 @@ table.accounts .num { text-align: right; font-variant-numeric: tabular-nums; whi
 .wide-drawer .drawer > .share-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .share-scroll { flex: 1; min-height: 0; overflow: auto; }
 .share-scroll thead th { position: sticky; top: 0; z-index: 2; background: var(--paper); }
+/* A market list alone on its page fills the drawer and scrolls inside it, so its column titles never leave view. */
+.drawer:has(> .fill-panel) { display: flex; flex-direction: column; }
+.drawer:has(> .fill-panel) > * { flex-shrink: 0; }
+.drawer:has(> .fill-panel) > .alert-menu { align-self: flex-start; }
+.drawer > .fill-panel { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.drawer > .fill-panel > * { flex-shrink: 0; }
+.drawer > .fill-panel > .fill-scroll { flex: 1 1 0; min-height: 260px; overflow: auto; }
+/* Where a list shares its page with others, it scrolls inside a window a little shorter than the drawer. */
+.drawer .capped-scroll { max-height: calc(100dvh - 180px); overflow: auto; }
+.fill-scroll thead th, .capped-scroll thead th { position: sticky; top: 0; z-index: 2; background: var(--paper); box-shadow: inset 0 -1px 0 var(--rule); }
+.drawer .fill-scroll > table > thead th:first-child, .drawer .capped-scroll > table > thead th:first-child { z-index: 3; }
 .drawer > *, .detail-pane > * { min-width: 0; }
 .wide-drawer .drawer > .close { align-self: flex-end; flex-shrink: 0; }
 .wide-drawer .drawer > .alert-menu { align-self: flex-start; }
@@ -348,8 +359,10 @@ body.resizing .rail-map { pointer-events: none; }
 .city-label.town { font-size: 10px; font-style: italic; }
 .industry-label { font-size: 8.5px; font-style: italic; font-weight: normal; fill: var(--accent); letter-spacing: 0.02em; }
 .river-label { font-size: 9px; font-style: italic; fill: var(--shore); letter-spacing: 0.08em; pointer-events: none; }
-.rail-table th button.sort { background: none; border: none; padding: 0; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
-.rail-table th button.sort.active { color: var(--ink); font-weight: bold; }
+.rail-table th button.sort, .exchange th button.sort { background: none; border: none; padding: 0; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.rail-table th button.sort.active, .exchange th button.sort.active { color: var(--ink); font-weight: bold; }
+.exchange th button.sort:hover, .rail-table th button.sort:hover { color: var(--ink); }
+.exchange th.num button.sort { text-align: right; }
 .rail-table .expander { background: none; border: none; padding: 0 6px 0 0; color: var(--ink-soft); cursor: pointer; font-size: 0.8rem; }
 .rail-table tr.expanded td { border-bottom: none; }
 .rail-table .row-detail td { background: var(--paper-deep); padding: 10px 14px; }

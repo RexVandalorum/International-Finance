@@ -7,6 +7,7 @@ import { BOND_COMMISSION_STREET, BOND_LOT, BOND_STEPS, bondBuyCost, bondQuote, b
 import { formatDollars } from '../format';
 import { FoldHead, useFold } from './Controls';
 import { Help, IconButton } from './Icons';
+import { sortRows, type TableSort } from './tableSort';
 
 // Railroad bonds as a financier sees them: the blocks the banking houses put
 // out to the market, shown under the Exchange's corporate bonds, and the
@@ -28,16 +29,49 @@ function couponRate(game: RailGameState, id: string): number {
 const signed = (n: number) => (Math.abs(n) < 0.0005 ? 'unch.' : `${n > 0 ? '+' : '−'}${(Math.abs(n) * 100).toFixed(1)}%`);
 const moved = (n: number) => (n > 0.0005 ? 'up' : n < -0.0005 ? 'down' : 'quiet');
 
+/** What a listed road bond sorts by under one of the Exchange's columns, as its cells show it. */
+function roadBondSortValue(game: RailGameState, id: string, k: string): number | string | undefined {
+  const c = game.companies[id]!;
+  const q = bondQuote(game, id);
+  const history = roadBondHistory(game, id);
+  const back = (months: number) => {
+    const prev = history.length > months ? history[history.length - 1 - months]! : history[0] ?? q;
+    return prev > 0 ? q / prev - 1 : 0;
+  };
+  const held = game.bondsHeld?.[id];
+  const face = held?.face ?? 0;
+  const coupon = roadCoupon(game, id);
+  const dead = c.receivership > 0;
+  const worth = face * q;
+  switch (k) {
+    case 'name': return roadBondName(game, id);
+    case 'price': return q;
+    case 'month': return back(1);
+    case 'year': return back(12);
+    case 'chart': return back(24);
+    case 'pays': return dead ? -1 : coupon / Math.max(0.01, q);
+    case 'lot': return BOND_LOT * q;
+    case 'held': return Math.floor(face / BOND_LOT) || undefined;
+    case 'value': return face ? worth : undefined;
+    case 'cost': return face ? held!.cost : undefined;
+    case 'gain': return face ? worth - held!.cost : undefined;
+    case 'gainPct': return face && held!.cost ? (worth - held!.cost) / held!.cost : undefined;
+    case 'debt': return c.bonds;
+    case 'income': return face && !dead ? face * coupon : undefined;
+    default: return undefined;
+  }
+}
+
 /**
  * The scenario roads' bonds that a house has let go to the brokers, each with
  * a line among the Exchange's corporate bonds, in the columns the player has
  * chosen. A lot is a parcel of the face the Street deals in.
  */
-export function RoadBondRows({ game, act, cols, lot, onRoad }: { game: RailGameState; act: (a: RailAction) => void; cols: string[]; lot: number; onRoad?: (id: string) => void }) {
+export function RoadBondRows({ game, act, cols, lot, onRoad, sort }: { game: RailGameState; act: (a: RailAction) => void; cols: string[]; lot: number; onRoad?: (id: string) => void; sort?: TableSort }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <>
-      {listedRoadBonds(game).map((id) => {
+      {sortRows(listedRoadBonds(game), sort ?? { key: null, desc: false }, (id, k) => roadBondSortValue(game, id, k)).map((id) => {
         const c = game.companies[id]!;
         const q = bondQuote(game, id);
         const history = roadBondHistory(game, id);

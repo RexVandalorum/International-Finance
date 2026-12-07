@@ -12,6 +12,7 @@ import { SchemeDesk } from './SchemeDesk';
 import { cur } from '../../sim/rail/money';
 import { bondBlocks, listedRoadBonds } from '../../sim/rail/bondBlocks';
 import { OfferingRows, RoadBondRows } from './RailBonds';
+import { ariaSort, nextSort, sortMark, sortRows, useTableSort, type TableSort } from './tableSort';
 
 // The Exchange's columns and the player's own views of them, kept like the
 // railroad list's: a standard view, and up to eight of the player's making.
@@ -31,6 +32,8 @@ interface Col {
   tip: string;
   show: (c: Ctx) => ReactNode;
   cls?: (c: Ctx) => string;
+  /** What the column sorts by; undefined sorts last either way. */
+  sort: (c: Ctx) => number | undefined;
 }
 
 const signed = (n: number) => (Math.abs(n) < 0.0005 ? 'unch.' : `${n > 0 ? '+' : '−'}${(Math.abs(n) * 100).toFixed(1)}%`);
@@ -62,25 +65,25 @@ const dash = '—';
 const units = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}k` : n.toLocaleString('en-US'));
 
 const COLS = {
-  price: { label: 'Price', tip: 'The last quotation', show: ({ i, price }) => quote(i, price), cls: () => 'strong' },
-  month: { label: 'Month', tip: 'The price against the last month-end', show: (c) => signed(back(c, 1)), cls: (c) => moved(back(c, 1)) },
-  year: { label: '12 mo', tip: 'The price against a year ago', show: (c) => signed(back(c, 12)), cls: (c) => moved(back(c, 12)) },
-  chart: { label: 'Chart', tip: 'Month-end prices over two years', show: ({ i, x }) => <Sparkline values={x.history[i.id] ?? []} width={72} height={18} label={`${i.short} price by month`} /> },
-  pays: { label: 'Pays', tip: 'What it pays in a year, against its price; short, what you owe the lender', show: (c) => (c.dead ? 'In default' : c.i.income ? `${shortIn(c) ? 'owe ' : ''}${((c.i.income / c.price) * 100).toFixed(1)}%` : '—'), cls: (c) => (c.dead || (shortIn(c) && c.i.income) ? 'down' : c.i.income ? '' : 'quiet') },
-  lot: { label: 'A lot', tip: 'What one lot costs at the price', show: ({ i, price }) => formatDollars(i.lot * price) },
-  depth: { label: 'Depth', tip: 'Lots that move the price one per cent: the bigger, the more you can deal without moving it', show: ({ i }) => i.depth.toLocaleString('en-US') },
-  held: { label: 'Lots', tip: 'Lots you hold; short, a minus', show: (c) => (shortIn(c) ? `−${shortIn(c)!.lots.toLocaleString('en-US')}` : c.lots ? c.lots.toLocaleString('en-US') : none), cls: (c) => (shortIn(c) ? 'down' : '') },
-  value: { label: 'You hold', tip: 'What your lots are worth at the price; short, what buying them back would cost', show: (c) => (has(c) ? `${worth(c) < 0 ? '−' : ''}${formatDollars(Math.abs(worth(c)))}` : none), cls: (c) => (worth(c) < 0 ? 'down' : '') },
-  cost: { label: 'Cost', tip: 'What you paid for what you hold; short, what the sale brought', show: (c) => (shortIn(c) ? formatDollars(shortIn(c)!.proceeds) : c.lots ? formatDollars(c.x.cost[c.i.id] ?? 0) : none) },
-  gain: { label: 'Gain', tip: 'What your position has gained or lost, in dollars', show: (c) => (has(c) ? `${Math.abs(gain(c)) < 0.5 ? '' : gain(c) < 0 ? '−' : '+'}${formatDollars(Math.abs(gain(c)))}` : none), cls: (c) => (has(c) ? moved(gainPct(c)) : '') },
-  gainPct: { label: 'Gain %', tip: 'What your position has gained or lost, against what you paid', show: (c) => (has(c) ? signed(gainPct(c)) : none), cls: (c) => (has(c) ? moved(gainPct(c)) : '') },
-  revenue: { label: 'Revenue', tip: 'What the company takes in a year (stocks only)', show: ({ f }) => (f.revenue ? formatDollarsCompact(f.revenue) : dash), cls: ({ f }) => (f.revenue ? '' : 'quiet') },
-  eps: { label: 'EPS', tip: 'Earnings a share over the last year (stocks only)', show: ({ f }) => (f.eps !== undefined ? `${cur()}${f.eps.toFixed(2)}` : dash), cls: ({ f }) => (f.eps !== undefined ? '' : 'quiet') },
-  pe: { label: 'P/E', tip: 'The price over a year\'s earnings: the higher, the dearer the stock for what it earns', show: ({ f }) => (f.pe ? f.pe.toFixed(1) : dash), cls: ({ f }) => (f.pe ? '' : 'quiet') },
-  debt: { label: 'Debt', tip: 'The company\'s bonded debt (stocks only)', show: ({ f }) => (f.debt !== undefined ? (f.debt ? formatDollarsCompact(f.debt) : 'None') : dash), cls: ({ f }) => (f.debt !== undefined ? '' : 'quiet') },
-  cap: { label: 'Mkt value', tip: 'All the company\'s shares at the price (stocks only)', show: ({ f }) => (f.cap ? formatDollarsCompact(f.cap) : dash), cls: ({ f }) => (f.cap ? '' : 'quiet') },
-  volume: { label: 'Volume', tip: 'Units dealt on the Street this month, by everyone: shares, bonds, bushels or barrels', show: ({ f }) => units(f.volume) },
-  income: { label: 'Income', tip: 'What your holding pays you in a year; short, what you owe', show: (c) => (shortIn(c) && c.i.income && !c.dead ? `−${formatDollars(shortIn(c)!.lots * c.i.lot * c.i.income)}` : c.lots && c.i.income && !c.dead ? formatDollars(c.lots * c.i.lot * c.i.income) : none), cls: (c) => (shortIn(c) && c.i.income ? 'down' : '') },
+  price: { label: 'Price', tip: 'The last quotation', show: ({ i, price }) => quote(i, price), cls: () => 'strong', sort: ({ price }) => price },
+  month: { label: 'Month', tip: 'The price against the last month-end', show: (c) => signed(back(c, 1)), cls: (c) => moved(back(c, 1)), sort: (c) => back(c, 1) },
+  year: { label: '12 mo', tip: 'The price against a year ago', show: (c) => signed(back(c, 12)), cls: (c) => moved(back(c, 12)), sort: (c) => back(c, 12) },
+  chart: { label: 'Chart', tip: 'Month-end prices over two years', show: ({ i, x }) => <Sparkline values={x.history[i.id] ?? []} width={72} height={18} label={`${i.short} price by month`} />, sort: (c) => back(c, 24) },
+  pays: { label: 'Pays', tip: 'What it pays in a year, against its price; short, what you owe the lender', show: (c) => (c.dead ? 'In default' : c.i.income ? `${shortIn(c) ? 'owe ' : ''}${((c.i.income / c.price) * 100).toFixed(1)}%` : '—'), cls: (c) => (c.dead || (shortIn(c) && c.i.income) ? 'down' : c.i.income ? '' : 'quiet'), sort: (c) => (c.dead ? -1 : c.i.income ? (shortIn(c) ? -1 : 1) * (c.i.income / c.price) : 0) },
+  lot: { label: 'A lot', tip: 'What one lot costs at the price', show: ({ i, price }) => formatDollars(i.lot * price), sort: ({ i, price }) => i.lot * price },
+  depth: { label: 'Depth', tip: 'Lots that move the price one per cent: the bigger, the more you can deal without moving it', show: ({ i }) => i.depth.toLocaleString('en-US'), sort: ({ i }) => i.depth },
+  held: { label: 'Lots', tip: 'Lots you hold; short, a minus', show: (c) => (shortIn(c) ? `−${shortIn(c)!.lots.toLocaleString('en-US')}` : c.lots ? c.lots.toLocaleString('en-US') : none), cls: (c) => (shortIn(c) ? 'down' : ''), sort: (c) => (shortIn(c) ? -shortIn(c)!.lots : c.lots || undefined) },
+  value: { label: 'You hold', tip: 'What your lots are worth at the price; short, what buying them back would cost', show: (c) => (has(c) ? `${worth(c) < 0 ? '−' : ''}${formatDollars(Math.abs(worth(c)))}` : none), cls: (c) => (worth(c) < 0 ? 'down' : ''), sort: (c) => (has(c) ? worth(c) : undefined) },
+  cost: { label: 'Cost', tip: 'What you paid for what you hold; short, what the sale brought', show: (c) => (shortIn(c) ? formatDollars(shortIn(c)!.proceeds) : c.lots ? formatDollars(c.x.cost[c.i.id] ?? 0) : none), sort: (c) => (shortIn(c) ? shortIn(c)!.proceeds : c.lots ? c.x.cost[c.i.id] ?? 0 : undefined) },
+  gain: { label: 'Gain', tip: 'What your position has gained or lost, in dollars', show: (c) => (has(c) ? `${Math.abs(gain(c)) < 0.5 ? '' : gain(c) < 0 ? '−' : '+'}${formatDollars(Math.abs(gain(c)))}` : none), cls: (c) => (has(c) ? moved(gainPct(c)) : ''), sort: (c) => (has(c) ? gain(c) : undefined) },
+  gainPct: { label: 'Gain %', tip: 'What your position has gained or lost, against what you paid', show: (c) => (has(c) ? signed(gainPct(c)) : none), cls: (c) => (has(c) ? moved(gainPct(c)) : ''), sort: (c) => (has(c) ? gainPct(c) : undefined) },
+  revenue: { label: 'Revenue', tip: 'What the company takes in a year (stocks only)', show: ({ f }) => (f.revenue ? formatDollarsCompact(f.revenue) : dash), cls: ({ f }) => (f.revenue ? '' : 'quiet'), sort: ({ f }) => f.revenue || undefined },
+  eps: { label: 'EPS', tip: 'Earnings a share over the last year (stocks only)', show: ({ f }) => (f.eps !== undefined ? `${cur()}${f.eps.toFixed(2)}` : dash), cls: ({ f }) => (f.eps !== undefined ? '' : 'quiet'), sort: ({ f }) => f.eps },
+  pe: { label: 'P/E', tip: 'The price over a year\'s earnings: the higher, the dearer the stock for what it earns', show: ({ f }) => (f.pe ? f.pe.toFixed(1) : dash), cls: ({ f }) => (f.pe ? '' : 'quiet'), sort: ({ f }) => f.pe || undefined },
+  debt: { label: 'Debt', tip: 'The company\'s bonded debt (stocks only)', show: ({ f }) => (f.debt !== undefined ? (f.debt ? formatDollarsCompact(f.debt) : 'None') : dash), cls: ({ f }) => (f.debt !== undefined ? '' : 'quiet'), sort: ({ f }) => f.debt },
+  cap: { label: 'Mkt value', tip: 'All the company\'s shares at the price (stocks only)', show: ({ f }) => (f.cap ? formatDollarsCompact(f.cap) : dash), cls: ({ f }) => (f.cap ? '' : 'quiet'), sort: ({ f }) => f.cap || undefined },
+  volume: { label: 'Volume', tip: 'Units dealt on the Street this month, by everyone: shares, bonds, bushels or barrels', show: ({ f }) => units(f.volume), sort: ({ f }) => f.volume },
+  income: { label: 'Income', tip: 'What your holding pays you in a year; short, what you owe', show: (c) => (shortIn(c) && c.i.income && !c.dead ? `−${formatDollars(shortIn(c)!.lots * c.i.lot * c.i.income)}` : c.lots && c.i.income && !c.dead ? formatDollars(c.lots * c.i.lot * c.i.income) : none), cls: (c) => (shortIn(c) && c.i.income ? 'down' : ''), sort: (c) => (shortIn(c) && c.i.income && !c.dead ? -shortIn(c)!.lots * c.i.lot * c.i.income : c.lots && c.i.income && !c.dead ? c.lots * c.i.lot * c.i.income : undefined) },
 } satisfies Record<string, Col>;
 
 export type ExColId = keyof typeof COLS;
@@ -150,7 +153,11 @@ function useExchangeViews() {
 }
 
 /** The wider market: governments, other stocks and the commodity pits, with a desk to deal at under each name. */
-export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'The Exchange', onRoad }: { game: RailGameState; act: (a: RailAction) => void; mineOnly?: boolean; groups?: string[]; title?: string; onRoad?: (id: string) => void }) {
+export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'The Exchange', onRoad, fill = false }: {
+  game: RailGameState; act: (a: RailAction) => void; mineOnly?: boolean; groups?: string[]; title?: string; onRoad?: (id: string) => void;
+  /** The only list on its page: it fills the drawer and scrolls under its column titles. */
+  fill?: boolean;
+}) {
   const shownGroups = groups ? GROUPS.filter((g) => groups.includes(g.id)) : GROUPS;
   const weekly = shownGroups.some((g) => ['agriculture', 'metals', 'energy'].includes(g.id));
   const [open, setOpen] = useState<string | null>(null);
@@ -165,6 +172,16 @@ export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'Th
   const cost = Object.values(x.cost).reduce((s, c) => s + c, 0);
   const income = assetIncome(game);
   const span = view.cols.length + 1;
+  const [kept, setSort] = useTableSort(SORT_KEY);
+  // A sort on a column the view no longer shows falls back to the listed order.
+  const sort: TableSort = kept.key === 'name' || view.cols.includes(kept.key as ExColId) ? kept : { key: null, desc: false };
+  const head = (key: string, label: string, cls: string, tip?: string, text = false) => (
+    <th key={key} scope="col" className={cls} aria-sort={ariaSort(sort, key)}>
+      <button type="button" className={`sort${sort.key === key ? ' active' : ''}`} data-tip={tip} onClick={() => setSort(nextSort(sort, key, text, key === 'name'))}>
+        {label}{sortMark(sort, key)}
+      </button>
+    </th>
+  );
   const [folded, setFolded] = useState<Record<string, boolean>>(loadFolded);
   const fold = (id: string, shut: boolean) => {
     const next = { ...folded, [id]: shut };
@@ -176,7 +193,7 @@ export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'Th
     }
   };
   return (
-    <section className="panel exchange">
+    <section className={`panel exchange${fill ? ' fill-panel' : ''}`}>
       <h2 data-tip={weekly ? (groups ? 'Priced every week' : "Commodities are priced every week, the rest at the month's end") : groups ? "Priced at the month's end" : undefined}>{title}<Help topic="exchange" /></h2>
       {held > 0 ? (
         <p className="quiet small">You hold {formatDollars(held)} here, <span className={held < cost ? 'down' : 'up'}>{signed(cost > 0 ? held / cost - 1 : 0)}</span> on what you paid{income > 0 ? `, paying ${formatDollars(income)} a year` : ''}.</p>
@@ -187,18 +204,21 @@ export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'Th
           onEdit={view.id !== EX_STANDARD.id ? () => setEditing(!editing) : undefined} editing={editing} />
       </div>
       {editing && view.id !== EX_STANDARD.id && <ViewEditor view={view} change={views.change} remove={() => { views.remove(view.id); setEditing(false); }} />}
-      <div className="scroll">
+      <div className={`scroll ${fill ? 'fill-scroll' : 'capped-scroll'}`}>
         <table>
           <thead>
             <tr>
-              <th scope="col">Name</th>
-              {view.cols.map((id) => <th key={id} scope="col" className={id === 'chart' ? '' : 'num'} data-tip={col(id).tip}>{col(id).label}</th>)}
+              {head('name', 'Name', '', 'In listed order, then A to Z, then Z to A', true)}
+              {view.cols.map((id) => head(id, col(id).label, id === 'chart' ? '' : 'num', col(id).tip))}
             </tr>
           </thead>
           <tbody>
             {shownGroups.map((g) => {
               const yours = (i: Instrument) => (x.held[i.id] ?? 0) > 0 || !!x.short?.[i.id];
-              const items = INSTRUMENTS.filter((i) => g.has(i) && (mineOnly ? yours(i) : listed(game, i) || yours(i)));
+              const ctx = (i: Instrument): Ctx => ({ i, x, price: x.prices[i.id] ?? i.base, lots: x.held[i.id] ?? 0, f: fundamentals(game, i), dead: defaulted(game, i) });
+              // Sorted within each group, so bonds stay with bonds and grain with grain.
+              const items = sortRows(INSTRUMENTS.filter((i) => g.has(i) && (mineOnly ? yours(i) : listed(game, i) || yours(i))), sort,
+                (i, k) => (k === 'name' ? i.short : col(k as ExColId).sort(ctx(i))));
               // The banking houses' railroad bonds come under the corporate bonds, apart from those on the Exchange.
               const offers = g.id === 'corporate' && !mineOnly ? bondBlocks(game).length : 0;
               // So do the roads' bonds the houses have let go to the brokers, each with a line of its own.
@@ -213,7 +233,7 @@ export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'Th
                   <button className="group-toggle" aria-expanded={!shut} data-tip={`${g.label}: ${items.length + roads}${mine ? `, ${mine} of them yours` : ''}${offers ? `, and ${offers} banker's ${offers === 1 ? 'offering' : 'offerings'}` : ''}`} onClick={() => fold(g.id, !shut)}>{shut ? '▸' : '▾'} <Icon name={GROUP_ICON[g.id] ?? 'chart'} /> {g.label} <span className="quiet small">{items.length + roads}{mine ? `, ${mine} held` : ''}{offers ? ` · ${offers} offered` : ''}</span></button>
                 </th></tr>
                 {!shut && items.map((i) => {
-                  const c: Ctx = { i, x, price: x.prices[i.id] ?? i.base, lots: x.held[i.id] ?? 0, f: fundamentals(game, i), dead: defaulted(game, i) };
+                  const c = ctx(i);
                   const isOpen = open === i.id;
                   return (
                     <Fragment key={i.id}>
@@ -227,7 +247,7 @@ export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'Th
                     </Fragment>
                   );
                 })}
-                {!shut && roads > 0 && <RoadBondRows game={game} act={act} cols={view.cols} lot={lot} onRoad={onRoad} />}
+                {!shut && roads > 0 && <RoadBondRows game={game} act={act} cols={view.cols} lot={lot} onRoad={onRoad} sort={sort} />}
                 {!shut && g.id === 'corporate' && !mineOnly && (offers > 0 || groups) && <OfferingRows game={game} act={act} span={span} onRoad={onRoad} />}
               </Fragment>
               );
@@ -240,6 +260,7 @@ export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'Th
 }
 
 const FOLD_KEY = 'international-finance:rail:exchange-fold';
+const SORT_KEY = 'international-finance:rail:exchange-sort';
 const GROUP_ICON: Record<string, IconName> = { government: 'bonds', corporate: 'bonds', stock: 'stock', agriculture: 'wheat', metals: 'ingot', energy: 'flame' };
 
 /** The groups you have opened or rolled up yourself, kept between visits; the rest follow what you hold. */
