@@ -42,7 +42,8 @@ export const RIVER_BANKS: Record<string, Record<string, Bank>> = {
   vincennes: { Wabash: 'E', 'Wabash River': 'E' },
   peoria: { Illinois: 'W' },
   cumberland: { Potomac: 'N' },
-  alexandria: { Potomac: 'W' },
+  // Washington, D.C., on the Maryland side of the Potomac.
+  alexandria: { Potomac: 'NE' },
   'charleston-wv': { Kanawha: 'N' },
   'richmond-va': { James: 'N' },
   lynchburg: { James: 'S' },
