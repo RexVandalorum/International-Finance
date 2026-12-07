@@ -1,5 +1,5 @@
 import { attorneyOf } from '../../sim/rail/agents';
-import { arbitrateShare, claimProblem, forgiveStanding, openClaims, suitFee, suitOdds } from '../../sim/rail/claims';
+import { arbitrateShare, claimProblem, forgiveStanding, openClaims, suitFee, suitOdds, type Claim } from '../../sim/rail/claims';
 import { MONTH_NAMES, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
 import { Help, Icon } from './Icons';
@@ -7,9 +7,8 @@ import { Help, Icon } from './Icons';
 const pc = (x: number) => `${Math.round(x * 100)} in 100`;
 
 /** Someone owes you and did not pay: sue, arbitrate, or forgive. */
-export function ClaimModal({ game, act, onLater }: { game: RailGameState; act: (a: RailAction) => void; onLater: () => void }) {
+export function ClaimModal({ game, claim: c, act, onLater }: { game: RailGameState; claim: Claim; act: (a: RailAction) => void; onLater: () => void }) {
   const open = openClaims(game);
-  const c = open[0]!;
   const lawyer = attorneyOf(game);
   const sueWhy = claimProblem(game, c.id, 'sue');
   const fee = suitFee(game, c);

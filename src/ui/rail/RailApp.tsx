@@ -13,6 +13,7 @@ import { grainWord, moneyWord } from '../../sim/rail/cycle';
 import { formatDate, formatDollars } from '../format';
 import { ClockControls, useClock } from './Clock';
 import { EventPopup, PopupSettings, popsUp, usePopPrefs } from './EventPopup';
+import { bridgeAskDay, claimDay, hasArrived, meetingDay, offerDay, warningDay, workAskDay } from './arrivals';
 import { arrived, Gazette, GazetteOptions, pauseFor, stampToday, useGazettePrefs } from './Gazette';
 import { exchangeOf, exchangeWorth, weekOf } from '../../sim/rail/exchange';
 import { businessWord, MarketDetail, moodWord, TOPIC_LABEL, type MarketTopic } from './MarketDetail';
@@ -118,7 +119,6 @@ function jumpsFor(drawer: Drawer, mania: boolean): Jump[] | undefined {
 const SHORTCUTS: [string, string][] = [
   ['Space', 'Stop or start the clock'],
   ['↑  ↓', 'Faster, slower; slower than slow stops the clock'],
-  ['E', 'End the month'],
   ['G', 'Gazette'],
   ['R', 'Railroads'],
   ['I', 'Industry'],
@@ -252,8 +252,9 @@ export function RailApp() {
     }
     return next;
   });
-  const endMonth = () => setGame((g) => (g.finished ? g : railStep(g, { type: 'endTurn' })));
-  const clock = useClock({ year: game.year, month: game.month, finished: game.finished, onMonthEnd: endMonth });
+  // The month settles itself when the clock runs out its last day; there is no settling it early.
+  const settle = () => setGame((g) => (g.finished ? g : railStep(g, { type: 'endTurn' })));
+  const clock = useClock({ year: game.year, month: game.month, finished: game.finished, onMonthEnd: settle });
   const [gazettePrefs, setGazettePrefs] = useGazettePrefs();
   const [tickerPrefs, setTickerPrefs] = useTickerPrefs();
   // The report comes at the turn of the month, quarter or year, and stops the clock.
@@ -330,17 +331,17 @@ export function RailApp() {
     staffTurn.current = turn;
   }, [turn]);
   // A road you take at your desk is offered for staffing at once. One won at the month's settlement
-  // waits for the day the news of it comes in, unless the clock is stopped and that day would never come.
+  // waits for the day the news of it comes in.
   const newsDay = (id: string) => {
     const rr = network.railroads.get(id);
     const days = game.news.filter((x) => x.kind === 'control' && (x.railroad === id || (!!rr && (x.text.includes(rr.name) || x.text.includes(rr.short))))).map((x) => x.day ?? 1);
     return days.length ? Math.min(...days) : 1;
   };
-  const staffing = toStaff.find((s) => game.companies[s.id]?.controller === PLAYER && (!s.settled || clock.speed === 0 || newsDay(s.id) <= clock.day))?.id;
+  const staffing = toStaff.find((s) => game.companies[s.id]?.controller === PLAYER && (!s.settled || hasArrived(game, newsDay(s.id), clock.day)))?.id;
   useEffect(() => {
     if (staffing) clock.pause();
   }, [staffing]);
-  // The annual meetings of the month call you in, one after another, once the report and any new officers are dealt with.
+  // The annual meetings of the month call you in, each on the day its call comes, one after another, once the report and any new officers are dealt with.
   const [meetingCalls] = useMeetingCalls();
   const [meetings, setMeetings] = useState<string[]>([]);
   const metTurn = useRef(turn);
@@ -350,7 +351,7 @@ export function RailApp() {
     setMeetings(meetingCalls ? Object.keys(game.companies).filter((id) => boardOpen(game, id)) : []);
   }, [turn]);
   // An adjourned meeting stays up to show its minutes until you close it.
-  const meeting = !report && !staffing ? meetings.find((id) => boardOpen(game, id) || adjourned(game, id)) : undefined;
+  const meeting = !report && !staffing ? meetings.find((id) => adjourned(game, id) || (boardOpen(game, id) && hasArrived(game, meetingDay(game, id), clock.day))) : undefined;
   useEffect(() => {
     if (meeting) clock.pause();
   }, [meeting]);
@@ -430,18 +431,21 @@ export function RailApp() {
   const ending = game.finished && endShown !== game.worthHistory.length;
   /** Choosing who to play: at the first visit, or from the Game menu. */
   const [setup, setSetup] = useState<'first' | 'menu' | 'main' | null>('first');
-  // An officer's request for money for works: it stops the clock once a month until you answer it or say later.
+  // An officer's request for money for works: it stops the clock on the day it comes in, and once a month after until you answer it or say later.
+  // Every request, offer, claim and warning below waits for its own day of the month: nothing made at the settlement comes up all at once.
+  const here = (due: number) => hasArrived(game, due, clock.day);
   const [asksLater, setAsksLater] = useState(-1);
   const [offersLater, setOffersLater] = useState(-1);
   const [claimsLater, setClaimsLater] = useState(-1);
-  const workAsk = asksLater !== turn && !report && !meeting && !staffing && !setup && !ending && !game.shortfall ? game.worksAsks?.[0] : undefined;
+  const workAsk = asksLater !== turn && !report && !meeting && !staffing && !setup && !ending && !game.shortfall ? game.worksAsks?.find((a) => here(workAskDay(game, a))) : undefined;
   // A bridge lost or a ferry to replace: the engineers' other kind of request, after any for works.
-  const bridgeAsk = asksLater !== turn && !workAsk && !report && !meeting && !staffing && !setup && !ending && !game.shortfall ? game.bridgeAsks?.[0] : undefined;
-  const mergerOffer = offersLater !== turn && !report && !meeting && !staffing && !setup && !ending && !game.shortfall && !workAsk && !bridgeAsk && !game.finished ? game.mergerOffers?.[0] : undefined;
-  const claimUp = claimsLater !== turn && !report && !meeting && !staffing && !setup && !ending && !game.shortfall && !workAsk && !bridgeAsk && !mergerOffer && !game.finished && openClaims(game).length > 0;
+  const bridgeAsk = asksLater !== turn && !workAsk && !report && !meeting && !staffing && !setup && !ending && !game.shortfall ? game.bridgeAsks?.find((a) => here(bridgeAskDay(game, a))) : undefined;
+  const mergerOffer = offersLater !== turn && !report && !meeting && !staffing && !setup && !ending && !game.shortfall && !workAsk && !bridgeAsk && !game.finished ? game.mergerOffers?.find((o) => here(offerDay(game, o))) : undefined;
+  const claimNow = claimsLater !== turn && !report && !meeting && !staffing && !setup && !ending && !game.shortfall && !workAsk && !bridgeAsk && !mergerOffer && !game.finished ? openClaims(game).find((c) => here(claimDay(game, c))) : undefined;
+  const claimUp = !!claimNow;
   // The treasurer's warning that a road will go to a receiver at the month's end: it stops the clock, one road at a time.
   const [warnsDone, setWarnsDone] = useState<{ turn: number; ids: string[] }>({ turn: -1, ids: [] });
-  const receiverWarn = !report && !meeting && !staffing && !setup && !ending && !game.shortfall && !workAsk && !bridgeAsk && !mergerOffer && !claimUp ? liveWarnings(game).find((w) => !(warnsDone.turn === turn && warnsDone.ids.includes(w.railroad))) : undefined;
+  const receiverWarn = !report && !meeting && !staffing && !setup && !ending && !game.shortfall && !workAsk && !bridgeAsk && !mergerOffer && !claimUp ? liveWarnings(game).find((w) => here(warningDay(game, w)) && !(warnsDone.turn === turn && warnsDone.ids.includes(w.railroad))) : undefined;
   const doneWarn = (id: string) => setWarnsDone((d) => ({ turn, ids: d.turn === turn ? [...d.ids, id] : [id] }));
   const askKey = workAsk ? `${workAsk.railroad}:${workAsk.city}:${workAsk.kind}` : bridgeAsk ? `${bridgeAsk.railroad}:${bridgeAsk.from}:${bridgeAsk.to}:${bridgeAsk.river}` : '';
   useEffect(() => {
@@ -453,7 +457,7 @@ export function RailApp() {
     if (offerKey) clock.pause();
   }, [offerKey]);
   // So does a debt unpaid, once for each claim that comes up.
-  const claimKey = claimUp ? `claim:${openClaims(game)[0]!.id}` : '';
+  const claimKey = claimNow ? `claim:${claimNow.id}` : '';
   useEffect(() => {
     if (claimKey) clock.pause();
   }, [claimKey]);
@@ -548,8 +552,6 @@ export function RailApp() {
       setReport(!report);
     } else if (report) {
       return;
-    } else if (k === 'e' && !game.finished) {
-      endMonth();
     } else if (k === 't') {
       setTerrainColor((v) => !v);
     } else if (k === 'w' && selection) {
@@ -621,7 +623,7 @@ export function RailApp() {
             <button className="primary" onClick={() => setSetup('menu')}>Start a new game</button>
           </div>
         ) : (
-          <ClockControls clock={clock} onEndMonth={endMonth} />
+          <ClockControls clock={clock} />
         )}
       </header>
       <Ticker key={game.scenarioId} game={game} network={network} day={clock.day} prefs={tickerPrefs} setPrefs={setTickerPrefs} onSelect={select} />
@@ -682,7 +684,7 @@ export function RailApp() {
       {receiverWarn && !keys && (
         <ReceiverWarningModal key={warnKey} game={game} warning={receiverWarn} act={act} onBuild={() => { doneWarn(receiverWarn.railroad); goTo('construction', receiverWarn.railroad); }} onLater={() => doneWarn(receiverWarn.railroad)} />
       )}
-      {claimUp && <ClaimModal key={openClaims(game)[0]!.id} game={game} act={act} onLater={() => setClaimsLater(turn)} />}
+      {claimNow && <ClaimModal key={claimNow.id} game={game} claim={claimNow} act={act} onLater={() => setClaimsLater(turn)} />}
       {keys && <Shortcuts onClose={() => setKeys(false)} name={(t) => (t.kind === 'railroad' ? network.railroads.get(t.id)?.name : shareViewName(t.id))} />}
       {staffing && !report && (
         <HirePrompt key={staffing} game={game} railroad={staffing} name={network.railroads.get(staffing)!.name} act={act} onDone={() => setToStaff((q) => q.filter((s) => s.id !== staffing))} />

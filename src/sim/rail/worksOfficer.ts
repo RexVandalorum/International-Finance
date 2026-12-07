@@ -48,6 +48,8 @@ export interface WorkAsk {
   by: string;
   /** Asked by the road's engineers together, with no chief engineer hired. */
   many?: boolean;
+  /** The month he asked in, as year × 12 + month, so the request reaches your desk on the day of its news. */
+  made?: number;
 }
 
 const turnOf = (state: RailGameState) => state.year * 12 + state.month;
@@ -162,7 +164,7 @@ export function worksOfficerMonth(state: RailGameState, news: RailNews[]): void 
     const best = wanted[0]!;
     seen[key] = now;
     const by = worksBy(state, id);
-    state.worksAsks.push({ railroad: id, city: best.city, kind: best.kind, cost: best.cost, gain: Math.round(best.gain), room, by, ...(e ? {} : { many: true }) });
+    state.worksAsks.push({ railroad: id, city: best.city, kind: best.kind, cost: best.cost, gain: Math.round(best.gain), room, by, ...(e ? {} : { many: true }), made: state.year * 12 + state.month });
     const where = network.cities.get(best.city)?.name ?? best.city;
     const [ask, their, they] = e ? ['asks', 'his', 'He reckons'] : ['ask', 'their', 'They reckon'];
     const over = room > 0 ? `more than the ${money(room)} left in ${their} budget for works` : worksBudgetLevel(c) === 0 ? `since you have ${e ? 'him' : 'them'} ask before every work` : `and ${their} budget for works is spent for the year`;

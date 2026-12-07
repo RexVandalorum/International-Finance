@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { RailNews } from '../../sim/rail/railGame';
 
 // Real time on top of the monthly simulation. The clock walks the days of the
-// month and settles the month when it runs out; every action works whether
-// the clock is running or paused.
+// month and settles the month when it runs out, never sooner; every action
+// works whether the clock is running or paused.
 
 export type Speed = 0 | 0.5 | 1 | 2 | 4;
 /** Slowest first, each twice the one before. */
@@ -115,8 +115,8 @@ export function useClock(opts: { year: number; month: number; finished: boolean;
 
 export type ClockState = ReturnType<typeof useClock>;
 
-/** Pause, the four speeds, and a button to settle the month at once. */
-export function ClockControls({ clock, onEndMonth }: { clock: ClockState; onEndMonth: () => void }) {
+/** Pause and the four speeds. */
+export function ClockControls({ clock }: { clock: ClockState }) {
   return (
     <div className="clock" role="group" aria-label="Clock">
       <div className="clock-buttons">
@@ -129,7 +129,6 @@ export function ClockControls({ clock, onEndMonth }: { clock: ClockState; onEndM
           </button>
         ))}
       </div>
-      <button className="primary end-month" onClick={onEndMonth} data-tip="Settle the month now (E)">End the month</button>
     </div>
   );
 }

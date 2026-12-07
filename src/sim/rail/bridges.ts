@@ -83,6 +83,8 @@ export interface BridgeAsk {
   /** Who asks: an officer's name, or the road's engineers. */
   by: string;
   many?: boolean;
+  /** The month they asked in, as year × 12 + month, so the request reaches your desk on the day of its news. */
+  made?: number;
 }
 
 const turnOf = (s: { year: number; month: number }) => s.year * 12 + s.month;
@@ -411,7 +413,7 @@ function disasters(state: RailGameState, news: RailNews[]): void {
 function askFor(state: RailGameState, railroad: string, x: { from: string; to: string; river: string }, reason: BridgeAsk['reason']): void {
   if (bridgeAskFor(state, railroad, x.from, x.to, x.river)) return;
   const { by, many } = engineersOf(state, railroad);
-  (state.bridgeAsks ??= []).push({ railroad, from: x.from, to: x.to, river: x.river, reason, by, ...(many ? { many: true } : {}) });
+  (state.bridgeAsks ??= []).push({ railroad, from: x.from, to: x.to, river: x.river, reason, by, ...(many ? { many: true } : {}), made: turnOf(state) });
 }
 
 /** Requests lapse when the road is not yours to run, and lost bridges put off are asked for again. A good engineer asks to bridge a busy ferry. */
