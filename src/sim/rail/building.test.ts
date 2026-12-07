@@ -12,9 +12,9 @@ function run(state: RailGameState, turns: number): RailGameState {
   return s;
 }
 
-/** A new game with a company of your own, founded with $800,000. */
+/** A new game with a company of your own, founded with $1,000,000: every share yours. */
 function withCompany(seed = 1): { game: RailGameState; id: string } {
-  const g = railStep(newRailGame(SCENARIO, seed), { type: 'found', name: 'Lake Erie & Western Railroad', capital: 800_000 });
+  const g = railStep(newRailGame(SCENARIO, seed), { type: 'found', name: 'Lake Erie & Western Railroad', capital: 1_000_000 });
   return { game: g, id: g.founded[0]!.id };
 }
 
@@ -56,8 +56,8 @@ describe('founding a company', () => {
     const before = newRailGame(SCENARIO, 1);
     const { game, id } = withCompany();
     const c = game.companies[id]!;
-    expect(game.cash).toBe(before.cash - 800_000);
-    expect(c.treasury).toBe(800_000);
+    expect(game.cash).toBe(before.cash - 1_000_000);
+    expect(c.treasury).toBe(1_000_000);
     expect(game.holdings[id]).toBe(c.shares);
     expect(c.controller).toBe(PLAYER);
     expect(worldOf(game).network.railroads.get(id)!.short).toBe('Lake Erie & Western');
@@ -86,7 +86,7 @@ describe('building a line', () => {
       if (!passed) continue;
       found = true;
       const p = passed.projects.find((x) => x.railroad === id)!;
-      expect(passed.companies[id]!.treasury).toBeLessThanOrEqual(800_000 - CHARTER_COST);
+      expect(passed.companies[id]!.treasury).toBeLessThanOrEqual(1_000_000 - CHARTER_COST);
       // The capital alone won't pay for it: the contractors stop when the money runs out.
       const stalled = run(passed, Math.ceil(p.miles / 10) + 1);
       expect(stalled.projects.find((x) => x.railroad === id)!.stalled).toBe(true);

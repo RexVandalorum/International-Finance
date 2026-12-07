@@ -2150,3 +2150,7 @@ table.sheet.divisions .div-name { white-space: normal; min-width: 6.5em; }
 
 .officer-traits { display: inline-flex; flex-wrap: wrap; gap: 4px; vertical-align: middle; }
 .officer-trait { font-size: 11px; padding: 0 6px; border: 1px solid var(--rule); border-radius: 9px; white-space: nowrap; cursor: help; font-style: normal; color: var(--ink); }
+.desk-row.own-row { grid-template-columns: 7em 1fr 3em; }
+.desk-row.own-row input[type=range] { border: 0; padding: 0; background: none; accent-color: var(--ink); }
+.desk-row.own-row strong { text-align: right; }
+.charter-stock { margin-top: 6px; }

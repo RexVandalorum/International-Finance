@@ -2,23 +2,29 @@ import { cur } from '../../sim/rail/money';
 import { useMemo, useState } from 'react';
 import { RESERVE_CHOICES, reservedShares } from '../../sim/rail/treasuryStock';
 import { createPortal } from 'react-dom';
-import { CHARTER_COST, DEFAULT_SPEC, specProblem, stopLevel, surveyRoute, type BuildSpec } from '../../sim/rail/building';
+import { bondSizes, CHARTER_COST, DEFAULT_SPEC, MIN_FOUNDING_CAPITAL, MIN_OWNERSHIP, specProblem, stopLevel, surveyRoute, type BuildSpec } from '../../sim/rail/building';
 import { chartersNeeded } from '../../sim/rail/charters';
 import { CONGRESS, LEGISLATURES } from '../../sim/rail/politics';
 import {
-  bankOffers, foundingProblem, PAR, PUBLIC_SUBSCRIPTION_MAX, railStep, routeProblem as routeProblemOf, subscriptionProceeds, worldOf, type RailAction, type RailGameState,
+  BOND_LIMIT, bankOffers, foundingProblem, PAR, railStep, routeProblem as routeProblemOf, subscriptionProceeds, worldOf, type RailAction, type RailGameState,
 } from '../../sim/rail/railGame';
 import { pickCity } from './ConstructionMenu';
 import type { ContractorQuote } from './ContractTerms';
 import { shellActive } from '../../sim/rail/shell';
 import { formatDollars, formatPct } from '../format';
-import { BOND_SIZES, bankClosedReason, CAPITALS, ContractForm } from './FinanceDesk';
+import { bankClosedReason, ContractForm } from './FinanceDesk';
 import { Help } from './Icons';
 import { RailMap } from './RailMap';
 import { CharterSheet } from './CharterSheet';
 
-/** How many shares the public is asked to take, as a multiple of yours. */
-const PUBLIC_MULTIPLES = [0, 0.5, 1, 2, PUBLIC_SUBSCRIPTION_MAX];
+/** Shares the company may be chartered with; at par each is its value. */
+const SHARE_COUNTS = [10_000, 15_000, 20_000, 25_000, 30_000, 40_000, 50_000, 75_000, 100_000, 150_000, 200_000]
+  .filter((n) => n * PAR >= MIN_FOUNDING_CAPITAL);
+/** Your part of the stock, in percent: 5% to 100% in steps of 5. */
+const OWN_STEP = 5;
+const OWN_MIN = Math.round(MIN_OWNERSHIP * 100);
+/** Your shares when you take pct% of total. */
+const ownShares = (total: number, pct: number) => Math.max(1, Math.round((total * pct) / 100));
 
 /**
  * Charter a railroad of your own in one sitting: its name and home state,
@@ -28,11 +34,14 @@ const PUBLIC_MULTIPLES = [0, 0.5, 1, 2, PUBLIC_SUBSCRIPTION_MAX];
 export function CharterModal({ game, act, onClose, onFounded }: { game: RailGameState; act: (a: RailAction) => void; onClose: () => void; onFounded: (id: string) => void }) {
   const [name, setName] = useState('');
   const [home, setHome] = useState('Ohio');
-  const affordable = CAPITALS.filter((n) => n <= game.cash);
-  const [capital, setCapital] = useState(affordable.includes(500_000) ? 500_000 : affordable[0] ?? CAPITALS[0]!);
-  const [multiple, setMultiple] = useState(1);
+  const [total, setTotal] = useState(10_000);
+  // As much of it as you can pay for, to begin with.
+  const [pct, setPct] = useState(() => {
+    for (let p = 100; p > OWN_MIN; p -= OWN_STEP) if (ownShares(10_000, p) * PAR <= game.cash) return p;
+    return OWN_MIN;
+  });
   const [reserve, setReserve] = useState(0);
-  const [bondSize, setBondSize] = useState(0);
+  const [bondPick, setBondSize] = useState(0);
   const [bank, setBank] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -40,8 +49,13 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
   const [spec, setSpec] = useState<BuildSpec>(DEFAULT_SPEC);
   const [buildNow, setBuildNow] = useState(true);
 
-  const mine = Math.floor(capital / PAR);
-  const publicShares = Math.floor(mine * multiple);
+  const mine = ownShares(total, pct);
+  const capital = mine * PAR;
+  const publicShares = total - mine;
+  const value = total * PAR;
+  // A house lends no more than the charter allows on the company's capital.
+  const sizes = bondSizes(BOND_LIMIT * value);
+  const bondSize = sizes.includes(bondPick) ? bondPick : 0;
   const raised = subscriptionProceeds(game, publicShares);
   const id = `own-${game.nextId}`;
   const problem = foundingProblem(game, name, capital, publicShares);
@@ -84,8 +98,6 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
   const offer = offers.find((o) => o.bank.id === bank)?.offer ?? null;
   const bondCash = offer ? bondSize * (1 - offer.commission) : 0;
   const treasury = capital + raised + bondCash - CHARTER_COST * needed.length;
-  const ownShare = mine / (mine + publicShares);
-  const capitalTotal = capital + publicShares * PAR;
 
   const found = () => {
     act({
@@ -119,21 +131,21 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
 
         <fieldset className="charter-part">
           <legend>Stock subscriptions</legend>
-          <label className="desk-row"><span>You take</span>
-            <select value={capital} onChange={(e) => setCapital(Number(e.target.value))}>
-              {CAPITALS.map((n) => <option key={n} value={n} disabled={n > game.cash}>{(n / PAR).toLocaleString('en-US')} shares, {formatDollars(n)}</option>)}
+          <label className="desk-row" data-tip={`Shares go at par, ${cur()}${PAR}, so the company starts out worth ${cur()}${PAR} a share. Its charter lets it borrow up to ${BOND_LIMIT} times that in bonds.`}><span>Shares</span>
+            <select value={total} onChange={(e) => setTotal(Number(e.target.value))}>
+              {SHARE_COUNTS.map((n) => <option key={n} value={n}>{n.toLocaleString('en-US')}, worth {formatDollars(n * PAR)}</option>)}
             </select>
           </label>
-          <label className="desk-row"><span>The public</span>
-            <select value={multiple} onChange={(e) => setMultiple(Number(e.target.value))}>
-              {PUBLIC_MULTIPLES.map((m) => <option key={m} value={m}>{m === 0 ? 'None: you own it all' : `${Math.floor(mine * m).toLocaleString('en-US')} shares, ${formatDollars(subscriptionProceeds(game, Math.floor(mine * m)))} in`}</option>)}
-            </select>
+          <label className="desk-row own-row" data-tip={`You pay par for your part; the public takes the rest. The brokers keep 5% of the public's money${game.notoriety > 0 ? ', and a promoter with your name gets less again' : ''}. Under half, a rival who buys up the public's shares could take the road at its annual meeting.`}><span>You own</span>
+            <input type="range" min={OWN_MIN} max={100} step={OWN_STEP} value={pct} aria-label="Your part of the stock" onChange={(e) => setPct(Number(e.target.value))} />
+            <strong className={pct < 50 ? 'down' : undefined}>{pct}%</strong>
           </label>
-          <p className="small quiet">
-            Shares go at par, {cur()}{PAR}. The brokers keep 5% of the public's money{game.notoriety > 0 ? ', and a promoter with your name gets less again' : ''}.
-            {' '}You would own <strong>{formatPct(ownShare, 0)}</strong> of {(mine + publicShares).toLocaleString('en-US')} shares.
-            {ownShare < 0.5 ? <span className="down"> Under half: a rival who buys up the public's shares could take the road at its annual meeting.</span> : ''}
-          </p>
+          <table className="sheet charter-stock">
+            <tbody>
+              <tr><td>You</td><td className="num">{mine.toLocaleString('en-US')} shares</td><td className={`num${capital > game.cash ? ' down' : ''}`}>{formatDollars(capital)}</td></tr>
+              <tr><td>The public</td><td className="num">{publicShares.toLocaleString('en-US')} shares</td><td className="num" data-tip="What reaches the treasury after the brokers' commission.">{formatDollars(raised)}</td></tr>
+            </tbody>
+          </table>
           <label className="desk-row" data-tip="Shares authorized but not sold. They sit in the company's treasury with no vote and no dividend, and cost nothing now. Sell them from the finance tab when the road needs money, at the market price of the day."><span>Held back</span>
             <select value={reserve} onChange={(e) => setReserve(Number(e.target.value))}>
               {RESERVE_CHOICES.map((r) => <option key={r} value={r}>{r === 0 ? 'None: every share is subscribed' : `${reservedShares(mine + publicShares, r).toLocaleString('en-US')} shares, ${formatPct(r, 0)} of the stock`}</option>)}
@@ -143,10 +155,10 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
 
         <details className="charter-part" open={bondSize > 0}>
           <summary>Bonds <span className="quiet small">{offer ? `${formatDollars(bondSize)} at ${formatPct(offer.rate, 1)}` : 'none'}</span></summary>
-          <label className="desk-row"><span>Issue</span>
+          <label className="desk-row" data-tip={`Up to ${BOND_LIMIT} times the share capital: ${formatDollars(BOND_LIMIT * value)} here. Bonds beyond the share capital cost more interest.`}><span>Issue</span>
             <select value={bondSize} onChange={(e) => { setBondSize(Number(e.target.value)); setBank(''); }}>
               <option value={0}>No bonds</option>
-              {BOND_SIZES.map((n) => <option key={n} value={n}>{formatDollars(n)}</option>)}
+              {sizes.map((n) => <option key={n} value={n}>{formatDollars(n)}</option>)}
             </select>
           </label>
           {bondSize > 0 && (
@@ -161,7 +173,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
               ))}
             </ul>
           )}
-          {bondSize > 0 && !offers.some((o) => o.offer) && <p className="small quiet">{bondSize > 2 * capitalTotal ? `A charter allows bonds up to twice the share capital: ${formatDollars(2 * capitalTotal)} here. Subscribe more stock to borrow more.` : 'A new road has no earnings to lend on. Houses will take construction bonds against a first line, so pick the route below.'}</p>}
+          {bondSize > 0 && !offers.some((o) => o.offer) && <p className="small quiet">A new road has no earnings to lend on. Houses will take construction bonds against a first line, so pick the route below.</p>}
         </details>
 
         <fieldset className="charter-part">

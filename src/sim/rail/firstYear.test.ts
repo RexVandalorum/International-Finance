@@ -3,7 +3,7 @@ import { surveyRoute } from './building';
 import { firstYearEstimate, newRailGame, railStep, worldOf } from './railGame';
 
 describe('cost sheet for a new charter', () => {
-  const g0 = railStep(newRailGame('trunk-lines-1865', 4), { type: 'found', name: 'Lake Erie & Western Railroad', capital: 800_000, home: 'Ohio' });
+  const g0 = railStep(newRailGame('trunk-lines-1865', 4), { type: 'found', name: 'Lake Erie & Western Railroad', capital: 800_000, home: 'Ohio' , publicShares: 2_000});
   const id = g0.founded[0]!.id;
 
   it('runs a year of traffic on the new line without touching the game', () => {
