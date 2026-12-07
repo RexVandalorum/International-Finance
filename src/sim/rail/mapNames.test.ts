@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { newRailGame, worldOf, type RailGameState } from './railGame';
-import { TOWNS, townByName } from './towns';
+import { pointMiles, sameSpot, TOWNS, townByName } from './towns';
 import { promotePlaces } from './promotion';
 
 const TRUNK = 'trunk-lines-1865';
+const SCENARIOS = ['trunk-lines-1865', 'indiana-1840', 'pacific-race-1864', 'railway-mania-1844', 'ny-central-1853'];
 type Pt = [number, number];
 
 // Two villages share the name Princeton: one in Illinois, one between Philadelphia and New York.
@@ -56,6 +57,52 @@ describe('villages of the same name', () => {
       expect(g.promoted?.some((p) => p.name === 'Princeton' && p.at[0] === illinois.at[0]) ?? false).toBe(false);
     } finally {
       illinois.population = people;
+    }
+  });
+});
+
+// Names are not ids (see the note in towns.ts). Every scenario is checked, so a village or station added later with a namesake is caught.
+describe.each(SCENARIOS)('names on the %s map', (id) => {
+  // Each test enters the scenario itself: the village lists change with the game in hand.
+  const enter = () => [...worldOf(newRailGame(id, 1)).network.cities.values()];
+
+  it('gives every station its own id', () => {
+    const stations = enter();
+    expect(new Set(stations.map((c) => c.id)).size).toBe(stations.length);
+  });
+
+  it('does not list a station as a village as well', () => {
+    const stations = enter();
+    const both = TOWNS.filter((t) => stations.some((c) => sameSpot(t, { name: c.name, at: [c.lon, c.lat] })));
+    expect(both.map((t) => t.name)).toEqual([]);
+  });
+
+  it('keeps namesake villages far enough apart to be told apart by the line they are on', () => {
+    enter();
+    for (const t of TOWNS) {
+      const namesakes = TOWNS.filter((u) => u !== t && u.name === t.name);
+      for (const u of namesakes) expect(pointMiles(t.at, u.at), `${t.name}`).toBeGreaterThan(40);
+      // Asked for by where it is, the name gives back this very village.
+      if (namesakes.length) expect(townByName(t.name, t.at)?.at).toEqual(t.at);
+    }
+  });
+});
+
+describe('namesakes that grow', () => {
+  it('both Princetons can become towns, each a station of its own', () => {
+    const g: RailGameState = { ...newRailGame(TRUNK, 1), year: 1870 };
+    const both = TOWNS.filter((t) => t.name === 'Princeton');
+    const people = both.map((t) => t.population);
+    for (const t of both) t.population = 9_000;
+    try {
+      promotePlaces(g, []);
+      const risen = (g.promoted ?? []).filter((p) => p.name === 'Princeton');
+      expect(risen).toHaveLength(2);
+      expect(new Set(risen.map((p) => p.id)).size).toBe(2);
+      const ids = [...worldOf(g).network.cities.keys()];
+      expect(new Set(ids).size).toBe(ids.length);
+    } finally {
+      both.forEach((t, i) => { t.population = people[i]!; });
     }
   });
 });

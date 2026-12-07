@@ -159,13 +159,11 @@ function splitAt(state: RailGameState, town: PromotedTown, city: City): void {
 export function promotePlaces(state: RailGameState, news: RailNews[]): void {
   const world = worldOf(state);
   const start = world.scenario.startYear;
-  const taken = new Set([...world.network.cities.values()].map((c) => c.name));
   const stations = [...world.network.cities.values()];
   let risenNow = 0;
   for (const town of TOWNS) {
     // Only a few in a year, so the map does not change all at once.
     if (risenNow >= 2) break;
-    if (taken.has(town.name)) continue;
     const people = villagePeople(state, town, start, world.network);
     const served = servedSince(state, town, world.network) !== null;
     if (!readyToRise(people, town.population, served)) continue;
@@ -174,17 +172,20 @@ export function promotePlaces(state: RailGameState, news: RailNews[]): void {
       const d = pointMiles(town.at, [c.lon, c.lat]);
       return d < best.d ? { d, c } : best;
     }, { d: Infinity, c: stations[0]! });
+    // A village or station of the same name elsewhere is no bar; a station right here is (above).
     if (near.d < 8) continue;
+    // A namesake elsewhere on the map gets its own id, by the state it lies in.
+    const shared = TOWNS.some((t) => t !== town && t.name === town.name) || stations.some((c) => c.name === town.name);
     const p: PromotedTown = {
-      id: slug(town.name), name: town.name, at: town.at, population: Math.round(people / 100) * 100,
+      id: shared ? slug(`${town.name} ${near.c.state}`) : slug(town.name), name: town.name, at: town.at, population: Math.round(people / 100) * 100,
       state: near.c.state, trade: town.trade, year: state.year,
       ...(near.c.west ? { west: true } : {}), ...(near.c.hilly ? { hilly: true } : {}),
     };
-    if (world.network.cities.has(p.id)) continue;
+    if (world.network.cities.has(p.id) || state.promoted?.some((x) => x.id === p.id)) continue;
     state.promoted = [...(state.promoted ?? []), p];
     const city = promotedCities([p])[0]!;
     if (served) splitAt(state, p, city);
-    taken.add(town.name);
+    stations.push(city);
     risenNow++;
     news.push({ kind: 'report', text: served
       ? `${town.name} has grown to ${p.population.toLocaleString('en-US')} people since the railroad came, with elevators, a bank and a newspaper of its own. It is a town now, and a station where lines may be built.`

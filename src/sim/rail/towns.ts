@@ -3,6 +3,7 @@ import { eraOf, isIndiana, isMania, isPacific, onEra, refill } from './era';
 import { indiana1840 } from './scenarios/indiana1840';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
+import { NY_CENTRAL_1853, nyCentral1853 } from './scenarios/nyCentral1853';
 import { BRITISH_PLACES, BRITISH_VILLAGES } from './townsBritain';
 import { WEST_PLACES, WEST_VILLAGES } from './townsWest';
 import { pacificRace1864 } from './scenarios/pacificRace1864';
@@ -624,8 +625,25 @@ export const TRUNK_LINES = 'trunk-lines-1865';
 /** Every scenario has villages a line can be bent to; in the trunk line wars only when the builder asks. */
 export const hasVillageStops = (_scenarioId: string) => true;
 
+/*
+ * NAMES ARE NOT IDS. Places share names across the map: Princeton in Illinois
+ * and New Jersey, Warren in Ohio and Pennsylvania, Springfield, Richmond,
+ * Madison and Columbus as both stations and villages. So:
+ *  - A station is known by its id, never its name.
+ *  - A village is known by its name *and* where it is. A line's stops are kept
+ *    by name, so read a stop with `townByName(name, ends)` (or the stop's bend
+ *    in `via`), and test one with `isStopAt`, never with `name ===` alone.
+ *  - When dropping a place from a list because it is something else (a station,
+ *    or the same village in another list), match by name and spot: `sameSpot`.
+ * mapNames.test.ts checks every scenario against these rules.
+ */
+/** Whether two entries with this name are the same place, not namesakes miles apart. */
+export const sameSpot = (p: { name: string; at: Pt }, q: { name: string; at: Pt }, degrees = 0.2) =>
+  p.name === q.name && Math.abs(p.at[0] - q.at[0]) < degrees && Math.abs(p.at[1] - q.at[1]) < degrees;
+const stationAt = (cities: City[]) => (p: { name: string; at: Pt }) => cities.some((c) => sameSpot(p, { name: c.name, at: [c.lon, c.lat] }));
+
 // In the trunk line wars the villages that grew into towns are stations of their own, and leave the map's village list.
-const isStation = (p: { name: string; at: Pt }) => trunkLines1865.cities.some((c) => c.name === p.name && Math.abs(c.lon - p.at[0]) < 0.2 && Math.abs(c.lat - p.at[1]) < 0.2);
+const isStation = stationAt(trunkLines1865.cities);
 // More of northern Indiana's county seats and railroad villages of the 1860s, for the trunk line wars only.
 const NORTH_INDIANA: { name: string; at: Pt }[] = [
   { name: 'LaGrange', at: [-85.42, 41.64] }, { name: 'Ligonier', at: [-85.59, 41.47] }, { name: 'Auburn', at: [-85.06, 41.37] },
@@ -671,14 +689,22 @@ const INDIANA_VILLAGES: { name: string; at: Pt }[] = [
 let indiana: typeof AMERICA | undefined;
 // The British villages that are not towns of the game.
 function britishTowns(): typeof AMERICA {
-  const taken = new Set(railwayMania1844.cities.map((c) => c.name));
-  const villages = BRITISH_VILLAGES.filter((v) => !taken.has(v.name));
+  const taken = stationAt(railwayMania1844.cities);
+  const villages = BRITISH_VILLAGES.filter((v) => !taken(v));
   return { places: BRITISH_PLACES, villages, towns: townsOf(villages, railwayMania1844.cities) };
 }
 function indianaTowns(): typeof AMERICA {
-  const taken = new Set(indiana1840.cities.map((c) => c.name));
-  const villages = [...AMERICA.villages.filter((v) => !taken.has(v.name) && !INDIANA_VILLAGES.some((i) => i.name === v.name)), ...INDIANA_VILLAGES.filter((v) => !taken.has(v.name))];
+  const taken = stationAt(indiana1840.cities);
+  // The Indiana list has its own spot for a village the American list has too; a namesake elsewhere stays.
+  const villages = [...AMERICA.villages.filter((v) => !taken(v) && !INDIANA_VILLAGES.some((i) => sameSpot(i, v, 0.5))), ...INDIANA_VILLAGES.filter((v) => !taken(v))];
   return { places: AMERICA.places, villages, towns: townsOf(villages, indiana1840.cities) };
+}
+// New York in the fifties: its stations at Rome, Batavia, Geneva and the like are not villages as well.
+let nyc: typeof AMERICA | undefined;
+function nyCentralTowns(): typeof AMERICA {
+  const taken = stationAt(nyCentral1853.cities);
+  const villages = AMERICA.villages.filter((v) => !taken(v));
+  return { places: AMERICA.places.filter((p) => !taken(p)), villages, towns: townsOf(villages, nyCentral1853.cities) };
 }
 let west: typeof AMERICA | undefined;
 onEra((id) => {
@@ -686,6 +712,7 @@ onEra((id) => {
     : isPacific(id) ? (west ??= { places: WEST_PLACES, villages: WEST_VILLAGES, towns: townsOf(WEST_VILLAGES, pacificRace1864.cities) })
     : isIndiana(id) ? (indiana ??= indianaTowns())
     : id === TRUNK_LINES ? TRUNK
+    : id === NY_CENTRAL_1853 ? (nyc ??= nyCentralTowns())
     : AMERICA;
   refill(PLACES, g.places);
   refill(VILLAGES, g.villages);
