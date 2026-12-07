@@ -82,7 +82,7 @@ let OUTLINES = outlines();
 let WATER = water();
 
 /**
- * The watercolor map's terrain, drawn as a naturalist marks it: little peaks
+ * The watercolor map's terrain, drawn as a naturalist marks it: hachured ridges
  * over the hills, trees in the woods and tufts on the prairie, scattered on a
  * loose grid that is the same every time.
  */
@@ -499,14 +499,15 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
           <stop offset="100%" stopColor="#6e4e26" stopOpacity="0.16" />
         </radialGradient>
         {/* The watercolor map's terrain symbols, in map units. */}
-        <g id="icon-peak">
-          <path d="M-5 2.6L0-4.2L5 2.6Z" fill="#f1e8d2" stroke="#7a6248" strokeWidth="0.55" strokeLinejoin="round" />
-          <path d="M0-4.2L5 2.6H1.4L0.7-1Z" fill="#9c8166" opacity="0.6" />
+        {/* Mountains as the old survey maps hachure them: a ridge line with strokes
+            running downhill from it, longer on the shaded south-east side. */}
+        <g id="icon-peak" fill="none" stroke="#6b5440" strokeLinecap="round">
+          <path d="M-4.1 0.95L-3.2 1.61M-3.2 0.11L-2.32 0.98M-2.3-0.52L-1.52 0.6M-1.4-0.95L-0.83 0.43M-0.5-1.17L-0.27 0.44M0.4-1.18L0.2 0.57M1.3-0.98L0.63 0.82M2.2-0.58L1.09 1.18M3.1 0.03L1.61 1.71M4 0.85L2.18 2.42" strokeWidth="0.38" />
+          <path d="M-5 1.8Q0-4.6 5 1.8" strokeWidth="0.53" />
         </g>
-        <g id="icon-high">
-          <path d="M-6 3L0-5.4L6 3Z" fill="#efe7d6" stroke="#6e5a48" strokeWidth="0.6" strokeLinejoin="round" />
-          <path d="M0-5.4L6 3H1.6L0.8-1.4Z" fill="#8f7a6c" opacity="0.6" />
-          <path d="M-1.9-2.7L0-5.4L1.9-2.7L0.8-3.2L0-2.4L-0.9-3.2Z" fill="#fbfaf6" stroke="#6e5a48" strokeWidth="0.35" strokeLinejoin="round" />
+        <g id="icon-high" fill="none" stroke="#55433a" strokeLinecap="round">
+          <path d="M-5.39 1.35L-4.2 2.15M-4.59 0.45L-3.36 1.45M-3.78-0.3L-2.58 0.93M-2.98-0.91L-1.85 0.58M-2.17-1.37L-1.22 0.39M-1.36-1.69L-0.68 0.34M-0.56-1.87L-0.25 0.41M0.25-1.89L0.1 0.55M1.05-1.78L0.41 0.75M1.86-1.51L0.72 1.02M2.67-1.1L1.07 1.37M3.47-0.55L1.46 1.83M4.28 0.15L1.91 2.42M5.08 0.99L2.39 3.16" strokeWidth="0.42" />
+          <path d="M-6.2 2.2Q0-6.4 6.2 2.2" strokeWidth="0.59" />
         </g>
         <g id="icon-tree">
           <path d="M0 0.4V2.6" stroke="#6a5438" strokeWidth="0.6" />
