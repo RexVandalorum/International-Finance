@@ -5,13 +5,13 @@ import { tipsFor } from '../../sim/rail/newsEdge';
 import { isMania } from '../../sim/rail/era';
 import { GUARDS_MONTHLY, shotChance } from '../../sim/rail/legal';
 import { hired as lobbyistHired, lobbyCost } from '../../sim/rail/lobbyist';
-import { STORIES, STORY_IDS, storyCost, storyProblem, type Story } from '../../sim/rail/press';
+import { BOOM_MONTHS, STORIES, STORY_IDS, storyCost, storyProblem, type Story } from '../../sim/rail/press';
 import { worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { baronActive } from '../../sim/rail/rivals';
 import { formatDollars } from '../format';
 import { counselFactor } from '../../sim/rail/executives';
 import { BrokerPanel } from './BrokerPanel';
-import { Icon, type IconName } from './Icons';
+import { Help, Icon, type IconName } from './Icons';
 import { LobbyistHire } from './LobbyPanel';
 import { LoanDesk } from './PersonalPanel';
 import { AgentWordBox } from './AgentWord';
@@ -134,11 +134,15 @@ function Stories({ game, act }: { game: RailGameState; act: (a: RailAction) => v
     return t === 'none' ? undefined : list.includes(pick[s] ?? '') ? pick[s] : list[0];
   };
   const ran = game.press?.last?.year === game.year && game.press?.last?.month === game.month;
-  const running = (game.press?.booms?.length ?? 0) + Object.keys(game.press?.smears ?? {}).length;
+  const runningList = [
+    ...(game.press?.booms ?? []).map((b) => `Boom on the ${network.railroads.get(b.railroad)?.short ?? b.railroad}: ${b.months} of ${BOOM_MONTHS} months left`),
+    ...Object.entries(game.press?.smears ?? {}).map(([id, m]) => `Campaign against ${scenario.barons.find((b) => b.id === id)?.name ?? id}: ${m} month${m === 1 ? '' : 's'} left`),
+  ];
+  const running = runningList.length;
   return (
     <div className="agent-jobs">
-      <h3 data-tip="One story a month, paid for when he runs it. What is running shows under Politics, The Press.">Stories</h3>
-      {(ran || running > 0) && <p className="quiet small">{ran ? 'This month\'s story is run.' : ''}{ran && running ? ' ' : ''}{running ? `${running} running.` : ''}</p>}
+      <h3 data-tip="One story a month, paid for when he runs it.">Stories<Help topic="press" /></h3>
+      {(ran || running > 0) && <p className="quiet small">{ran ? 'This month\'s story is run.' : ''}{ran && running ? ' ' : ''}{running ? <span tabIndex={0} data-tip={runningList.join('. ') + '.'}>{running} running.</span> : ''}</p>}
       <ul className="plain">
         {STORY_IDS.map((s) => {
           const def = STORIES[s];
