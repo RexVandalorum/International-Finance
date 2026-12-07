@@ -32,7 +32,6 @@ import { baronActive } from '../../sim/rail/rivals';
 import { ShareList } from './ShareList';
 import { HirePrompt } from './HirePrompt';
 import type { Speed } from './Clock';
-import { PressPanel } from './PressPanel';
 import { assignKey, DIGITS, hotkeysNow, useHotkeys, type KeyTarget } from './hotkeys';
 import { pickShareView, shareViewName } from './shareColumns';
 import { ShortfallModal } from './ShortfallModal';
@@ -106,7 +105,6 @@ function jumpsFor(drawer: Drawer, mania: boolean): Jump[] | undefined {
     { icon: 'lobby', label: 'Lobbying', sel: '.lobbyist' },
     { icon: 'charter', label: mania ? 'Parliament' : 'Legislatures', sel: '.legislatures' },
     { icon: 'join', label: 'Pools', sel: '.pools' },
-    { icon: 'newspaper', label: 'The press', sel: '.press' },
   ];
   if (drawer === 'agents') return [
     { icon: 'agents', label: 'Your agents', sel: '.agents-sum' },
@@ -851,7 +849,6 @@ function PoliticsDrawer({ network, game, act, onSelect, form, setForm, picking, 
       <LobbyPanel network={network} game={game} act={act} form={form} setForm={setForm} picking={picking} onPickMap={onPickMap} />
       <LegislaturesPanel network={network} game={game} onSelect={onSelect} />
       <PoolsPanel network={network} game={game} act={act} onSelect={onSelect} />
-      <PressPanel network={network} game={game} act={act} onSelect={onSelect} />
     </>
   );
 }
