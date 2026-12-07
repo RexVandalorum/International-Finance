@@ -201,7 +201,7 @@ export function agentsMonth(state: RailGameState, news: RailNews[]): void {
     if (state.cash >= pay) state.cash -= pay;
     else {
       delete a[kind];
-      news.push({ kind: 'personal', text: `${agentName(state, spec)} goes unpaid this month, and leaves your service.` });
+      news.push({ kind: 'personal', from: kind, text: `${agentName(state, spec)} goes unpaid this month, and leaves your service.` });
     }
   }
 }
