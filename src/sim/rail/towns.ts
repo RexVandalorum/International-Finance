@@ -640,7 +640,14 @@ refill(VILLAGES, TRUNK.villages);
 
 export const TOWNS: Town[] = [...TRUNK.towns];
 
-const BY_NAME = new Map(TOWNS.map((t) => [t.name, t]));
+// Two villages can share a name (Princeton in Illinois and in New Jersey), so a name may stand for more than one.
+const BY_NAME = new Map<string, Town[]>();
+const index = (into: Map<string, Town[]>, towns: Town[]) => {
+  into.clear();
+  for (const t of towns) into.set(t.name, [...(into.get(t.name) ?? []), t]);
+  return into;
+};
+index(BY_NAME, TOWNS);
 let britain: typeof AMERICA | undefined;
 
 // The villages of Railroad Fever: the American ones that are not towns of the game in 1840, and the county seats and river landings of Indiana.
@@ -683,15 +690,43 @@ onEra((id) => {
   refill(PLACES, g.places);
   refill(VILLAGES, g.villages);
   refill(TOWNS, g.towns);
-  BY_NAME.clear();
-  for (const t of TOWNS) BY_NAME.set(t.name, t);
+  index(BY_NAME, TOWNS);
 });
 
 // Lines a trunk line game built to the villages before they were taken off keep their stops' business.
-const OLD_STOPS = new Map(AMERICA.towns.map((t) => [t.name, t]));
+const OLD_STOPS = index(new Map(), AMERICA.towns);
 
-export function townByName(name: string): Town | undefined {
-  return BY_NAME.get(name) ?? (eraOf() === TRUNK_LINES ? OLD_STOPS.get(name) : undefined);
+/** Miles from a point to a stretch of line between two points. */
+function milesOffLine(p: Pt, [a, b]: [Pt, Pt]): number {
+  const lat0 = (a[1] + b[1]) / 2;
+  const [px, py] = toMiles(p, lat0);
+  const [ax, ay] = toMiles(a, lat0);
+  const [bx, by] = toMiles(b, lat0);
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 > 0 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2)) : 0;
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+/**
+ * The village a stop's name stands for. Where two villages share the name,
+ * the one nearest the point given, or nearest the line between two points.
+ */
+export function townByName(name: string, near?: Pt | [Pt, Pt]): Town | undefined {
+  const all = BY_NAME.get(name) ?? (eraOf() === TRUNK_LINES ? OLD_STOPS.get(name) : undefined);
+  if (!all?.length) return undefined;
+  if (all.length === 1 || !near) return all[0];
+  const off = (t: Town) => (typeof near[0] === 'number' ? pointMiles(t.at, near as Pt) : milesOffLine(t.at, near as [Pt, Pt]));
+  return all.reduce((best, t) => (off(t) < off(best) ? t : best));
+}
+
+/** Whether the stop a line lists under this name is this very village, and not another of the same name. */
+export function isStopAt(town: Town, name: string, ends: [Pt, Pt], at?: Pt): boolean {
+  if (name !== town.name) return false;
+  if (at) return pointMiles(at, town.at) < 5;
+  const t = townByName(name, ends);
+  return !!t && t.at[0] === town.at[0] && t.at[1] === town.at[1];
 }
 
 /** A village's people after some years of growth or decline. */
@@ -843,10 +878,10 @@ export function stopsSurveyBetween(network: Network, from: Pt, to: Pt, level: St
 }
 
 /** Local business a year from the villages a segment stops at. */
-export function townsLocal(stops: string[] | undefined, years: number): number {
+export function townsLocal(stops: string[] | undefined, years: number, ends?: [Pt, Pt]): number {
   let s = 0;
   for (const name of stops ?? []) {
-    const t = townByName(name);
+    const t = townByName(name, ends);
     if (t) s += townPopulation(t, years) * TRADE_LOCAL[t.trade];
   }
   return s;
