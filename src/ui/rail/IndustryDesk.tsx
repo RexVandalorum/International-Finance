@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { Network } from '../../sim/rail/network';
 import { railroadsAt } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
-import { worldOf } from '../../sim/rail/railGame';
+import { MONTH_NAMES, worldOf, type RailNews } from '../../sim/rail/railGame';
 import {
   estimateYear, expandCost, FORFEIT, SURPLUS_RESALE, type WorksEstimate, expandProblem, EXPAND_MONTHS, foundingCost, foundProblem, HOURS_RULES, kindsOnMap, monthIndex, moraleOf, moraleWord, OUTPUT_LEVELS, planContext, planWorks, SAFETY_RULES, SALE_DISCOUNT, salePrice, sellProblem,
   SHIPPING_RULES, siteProblemFor, SIZES, STORE_RULES, UNION_STANCES, WAGE_LEVELS, WORKS_SPECS, worksDebt, worksLabel, worksValue,
@@ -16,7 +16,8 @@ import { PLAYER } from '../../sim/rail/control';
 import { formatDollars, formatDollarsCompact } from '../format';
 import { cur } from '../../sim/rail/money';
 import { FILLED, MARK_COLOR, MARK_GLYPH } from './cityMarks';
-import { Help, IconButton } from './Icons';
+import { Help, Icon, IconButton, type IconName } from './Icons';
+import { Tile } from './FinanceTab';
 
 /** A works' mark, as the map draws its kind of place. */
 export function WorksGlyph({ kind, size = 18 }: { kind: WorksKind; size?: number }) {
@@ -29,6 +30,7 @@ export function WorksGlyph({ kind, size = 18 }: { kind: WorksKind; size?: number
   );
 }
 
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 /** A charge a ton: in cents where it is under ten dollars, since short hauls cost pennies. */
 const perTon = (n: number) => (Math.abs(n) < 10 ? `${cur()}${n.toFixed(2)}` : formatDollars(n));
@@ -183,9 +185,12 @@ const SUPPLY_RULES: Record<SupplyRule, { label: string; tip: string }> = {
 };
 const STORE_KEYS = { no: STORE_RULES.no, yes: STORE_RULES.yes };
 
-/** One of your works: its state, its levers, its hands, its supply network, its contracts, bonds and books. */
+type WorksTab = 'overview' | 'trade' | 'labor' | 'finances' | 'contracts' | 'log';
+
+/** One of your works, laid out as a railroad's report: an executive summary, then tabs for its trade, its hands, its money, its contracts and its log. */
 export function IndustryWorksDesk({ network, game, act, works }: { network: Network; game: RailGameState; act: (a: RailAction) => void; works: Works }) {
   const [selling, setSelling] = useState(false);
+  const [tab, setTab] = useState<WorksTab>('overview');
   const w = works;
   const spec = WORKS_SPECS[w.kind];
   const label = worksLabel(w.kind, game.year, game.scenarioId);
@@ -209,108 +214,177 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
   const ownShare = carried ? carriers.filter(([id]) => mine(id)).reduce((s, [, v]) => s + v, 0) / carried : 0;
   const integrable = (spec.inputs ?? []).some((i) => i.own?.length);
   const morale = moraleOf(w);
+  const span = year.length === 1 ? 'Last month' : `Last ${year.length} months`;
+  const net = sum('net');
+  const annual = year.length ? (net * 12) / year.length : 0;
+  const bonds = w.bonds ?? [];
+  const live = (w.contracts ?? []).filter((c) => c.until > monthIndex(game.year, game.month));
+  const seam = spec.luck ? `${w.yield >= 1.3 ? 'Rich' : w.yield >= 0.9 ? 'Fair' : w.yield >= 0.4 ? 'Poor' : 'Exhausted'} ${w.kind === 'oilwells' ? 'pool' : w.kind === 'mine' ? 'lode' : 'seam'}` : undefined;
+
+  const tabs: { id: WorksTab; label: string; icon: IconName; tip: string }[] = [
+    { id: 'overview', label: 'Overview', icon: 'control', tip: 'Overview: how it stands' },
+    { id: 'trade', label: 'Trade', icon: 'traffic', tip: 'Trade: how hard it works, where it sells and buys' },
+    { id: 'labor', label: 'Hands', icon: 'labor', tip: 'The hands: pay, hours, housing, safety and the lodge' },
+    { id: 'finances', label: 'Finances', icon: 'pay', tip: 'Finances: the books and its bonds' },
+    ...(contractGood(game, w.kind) ? [{ id: 'contracts' as const, label: 'Contracts', icon: 'charter' as IconName, tip: 'Contracts to supply the railroads' }] : []),
+    { id: 'log', label: 'Log', icon: 'ledger', tip: 'Log: everything that has happened at the works, newest first' },
+  ];
+  const active = tabs.some((t) => t.id === tab) ? tab : 'overview';
+
   return (
     <div className="company-desk works-desk">
       <div className="works-head">
         <WorksGlyph kind={w.kind} size={26} />
         <div>
           <h3>{w.name}</h3>
-          <p className="quiet small">{SIZES[w.size]!.label} {label.toLowerCase()} at {cityName(w.city)}{w.expanding ? `, enlarging (${w.expanding} mo)` : ''}{spec.luck ? `, ${w.yield >= 1.3 ? 'a rich' : w.yield >= 0.9 ? 'a fair' : w.yield >= 0.4 ? 'a poor' : 'an exhausted'} ${w.kind === 'oilwells' ? 'pool' : w.kind === 'mine' ? 'lode' : 'seam'}` : ''}</p>
+          <p className="quiet small">{SIZES[w.size]!.label} {label.toLowerCase()} · {cityName(w.city)} · founded {w.founded[0]}</p>
         </div>
       </div>
+      <nav className="detail-tabs" role="tablist" aria-label="Works report">
+        {tabs.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={active === t.id} aria-label={t.label} data-tip={t.tip} className={active === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
+            <Icon name={t.icon} />{active === t.id && <span>{t.label}</span>}
+          </button>
+        ))}
+      </nav>
       {w.building > 0 ? (
-        <p className="small">Building: opens in {w.building} month{w.building === 1 ? '' : 's'}. Set its levers now and it starts work on them.</p>
+        <p className="small" data-tip="Set its levers now and it starts work on them.">Opens in {w.building} month{w.building === 1 ? '' : 's'}.</p>
       ) : plan.idle ? <p className={`small${w.strike ? ' down' : ''}`}>{plan.idle}</p> : null}
 
-      <Segmented label="Work" value={w.output} options={OUTPUT_LEVELS} set={(output) => lever({ output })} tip="How hard to run it" />
-      {!spec.trade && <Segmented label="Shipping" value={w.shipping} options={SHIPPING_RULES} set={(shipping) => lever({ shipping })} tip="Which railroads carry its goods" />}
-      {integrable && <Segmented label="Buys" value={w.supply ?? 'cheapest'} options={SUPPLY_RULES} set={(supply) => lever({ supply })} tip="Where it gets its stuff" />}
-
-      <h4 className="label">The hands<Help topic="industry" /></h4>
-      <p className="small">
-        The hands are <strong className={morale < 0.4 ? 'down' : morale >= 0.7 ? 'up' : ''}>{moraleWord(morale)}</strong>
-        {w.lodge ? ', and they have a lodge' : ''}.
-        {(w.accidents ?? 0) > 0 ? ` ${w.accidents} accident${w.accidents === 1 ? '' : 's'} since it opened.` : ''}
-      </p>
-      <Segmented label="Wages" value={w.wages} options={WAGE_LEVELS} set={(wages) => lever({ wages })} tip="What to pay the hands" />
-      <Segmented label="Hours" value={w.hours ?? 'usual'} options={HOURS_RULES} set={(hours) => lever({ hours })} tip="How long a day they work" />
-      <Segmented label="Housing" value={w.store ? 'yes' : 'no'} options={STORE_KEYS} set={(v) => lever({ store: v === 'yes' })} tip="How they live and are paid" />
-      <Segmented label="Safety" value={w.safety ?? 'ordinary'} options={SAFETY_RULES} set={(safety) => lever({ safety })} tip="What care is taken over their lives" />
-      {w.lodge && <Segmented label="The lodge" value={w.union ?? 'tolerate'} options={UNION_STANCES} set={(union) => lever({ union })} tip="Your line on the hands' lodge" />}
-
-      <h4 className="label">This month, as things stand</h4>
-      <table className="kv report-sheet">
-        <tbody>
-          <tr><th scope="row">Price of {spec.product}</th><td className="num">{perTon(plan.price)}{spec.trade ? ' a ton handled' : ' a ton'}</td></tr>
-          {!spec.trade && <tr><th scope="row">Made and sold</th><td className="num">{Math.round(plan.tons).toLocaleString('en-US')} tons</td></tr>}
-          {plan.interest > 0 && <tr><th scope="row">Coupons on its bonds</th><td className="num">−{formatDollars(plan.interest)}</td></tr>}
-          <tr><th scope="row">Clears</th><td className={`num${plan.net < 0 ? ' down' : ''}`}>{formatDollars(plan.net)}</td></tr>
-          {plan.drive && <tr><th scope="row">Driven to</th><td>{cityName(plan.drive.to)}, {plan.drive.miles} miles to the railhead</td></tr>}
-        </tbody>
-      </table>
-
-      {!spec.trade && w.building <= 0 && (plan.markets.length > 0 || plan.suppliers.length > 0 || plan.captive.length > 0 || plan.contracts.length > 0) && (
+      {active === 'overview' && (
         <>
-          <h4 className="label">Its supply network</h4>
-          <ul className="plain works-routes small">
-            {plan.contracts.map((c) => <li key={`k${c.id}`}>To the {roadName(c.railroad)}{mine(c.railroad) ? ' (yours)' : ''}, under contract <span className="quiet">{Math.round(c.tons).toLocaleString('en-US')} tons this month{c.short > 0.5 ? `, ${Math.round(c.short).toLocaleString('en-US')} short` : ''}{c.charge > 0 ? `, ${perTon(c.charge)} a ton to reach its line` : ', on its line'}</span></li>)}
-            {plan.captive.map((c) => <li key={`c${c.works}${c.label}`}>To {worksName(c.works)} (yours) <span className="quiet">{Math.round(c.tons).toLocaleString('en-US')} tons this month at the going price</span></li>)}
-            {plan.markets.map((m) => <li key={m.to}>{cityName(m.to)} <span className="quiet">{pct(m.share)} of the rail trade, {perTon(m.charge)} a ton</span></li>)}
-            {plan.byWater > 0 && <li>By boat <span className="quiet">{Math.round(plan.byWater).toLocaleString('en-US')} tons this month</span></li>}
-            {plan.suppliers.map((s) => (
-              <li key={`${s.label}${s.works ?? s.city}`}>
-                {s.label} from {s.works !== undefined ? `${worksName(s.works)} (yours)` : s.city === w.city ? 'the town itself' : cityName(s.city)}{' '}
-                <span className="quiet">{s.works !== undefined && s.tons !== undefined ? `${Math.round(s.tons).toLocaleString('en-US')} tons, ` : ''}{s.city === w.city ? 'no freight' : `${perTon(s.charge)} a ton freight`}</span>
-              </li>
-            ))}
-          </ul>
+          <dl className="fin-tiles exec-summary">
+            <Tile label="Sales" value={formatDollarsCompact(sum('revenue'))} tip={span} />
+            <Tile label="Costs" value={formatDollarsCompact(sum('revenue') - net)} tip={`Freight, stuff, wages, upkeep and interest. ${span}`} />
+            <Tile label="Net" value={formatDollarsCompact(net)} tone={net < 0 ? 'down' : undefined} tip={`Cleared, to you. ${span}`} />
+            <Tile label="This month" value={formatDollarsCompact(plan.net)} tone={plan.net < 0 ? 'down' : undefined} tip="What it clears this month, as things stand" />
+            <Tile label={spec.trade ? 'Handled' : 'Output'} value={`${kilo(plan.tons)} t`} sub={`${perTon(plan.price)} a ton`} tip={`Tons a month of ${spec.product}, and its price`} />
+            <Tile label="Return" value={w.invested > 0 && year.length ? pct(annual / w.invested) : '—'} tone={annual < 0 ? 'down' : undefined} sub={`On ${formatDollarsCompact(w.invested)} put in`} tip="A year's earnings at the recent pace, against what you have put into it" />
+            <Tile label="Value" value={formatDollarsCompact(value)} sub={sale >= 0 ? `Sells for ${formatDollarsCompact(sale)}` : 'Costs to be rid of'} />
+            <Tile label="Debt" value={formatDollarsCompact(debt)} sub={bonds.length ? `${bonds.length} bond issue${bonds.length === 1 ? '' : 's'}` : 'None'} />
+            <Tile label="Paid you" value={formatDollarsCompact(w.paid)} tip="Since it opened" />
+            <Tile label="Hands" value={w.strike ? 'On strike' : cap(moraleWord(morale))} tone={w.strike || morale < 0.45 ? 'down' : undefined} sub={`${Math.round(morale * 100)} of 100${w.lodge ? ', a lodge' : ''}`} tip={(w.accidents ?? 0) > 0 ? `${w.accidents} accident${w.accidents === 1 ? '' : 's'} since it opened` : undefined} />
+            <Tile label="Plant" value={SIZES[w.size]!.label} sub={w.expanding ? `Enlarging, ${w.expanding} mo` : seam ?? `${live.length} contract${live.length === 1 ? '' : 's'}`} />
+            <Tile label="Rail freight" value={carried > 0 ? formatDollarsCompact(carried) : '—'} sub={carried > 0 ? (ownShare > 0 ? `${pct(ownShare)} to your roads` : `Most to the ${roadName(carriers[0]![0])}`) : spec.trade ? undefined : 'Nothing by rail'} tip="Paid to the railroads a month" />
+          </dl>
+          <div className="works-actions">
+            <IconButton icon="shovel" text={grow === null ? 'At its largest' : `Enlarge, ${formatDollarsCompact(grow)}`} disabled={!!growProblem}
+              label={grow === null ? 'It is as large as it gets' : `Enlarge it to ${SIZES[w.size + 1]!.label.toLowerCase()}`}
+              tip={growProblem ?? `Enlarge it to a ${SIZES[w.size + 1]!.label.toLowerCase()} works, ${(SIZES[w.size + 1]!.scale / SIZES[w.size]!.scale).toFixed(1)} times the output and the hands, for ${formatDollars(grow!)}. The new plant takes ${EXPAND_MONTHS} months; it keeps working meanwhile.`}
+              onClick={() => act({ type: 'expandWorks', id: w.id })} />
+            {selling ? (
+              <span className="works-sell">
+                <button type="button" className="secondary" disabled={!!saleProblem} data-tip={saleProblem ?? undefined} onClick={() => { act({ type: 'sellWorks', id: w.id }); setSelling(false); }}>{sale >= 0 ? `Sell for ${formatDollars(sale)}` : `Pay ${formatDollars(-sale)} to be rid of it`}</button>
+                <button type="button" className="link small" onClick={() => setSelling(false)}>Keep it</button>
+              </span>
+            ) : (
+              <button type="button" className="link small" data-tip={`A buyer would pay about ${formatDollars(Math.round(value * SALE_DISCOUNT))} for its plant and a few years of what it earns${debt > 0 ? `, less the ${formatDollars(debt)} of bonds the buyer takes over` : ''}. You have put ${formatDollars(w.invested)} into it.`} onClick={() => setSelling(true)}>Sell the works</button>
+            )}
+          </div>
+        </>
+      )}
+
+      {active === 'trade' && (
+        <>
+          <Segmented label="Work" value={w.output} options={OUTPUT_LEVELS} set={(output) => lever({ output })} tip="How hard to run it" />
+          {!spec.trade && <Segmented label="Shipping" value={w.shipping} options={SHIPPING_RULES} set={(shipping) => lever({ shipping })} tip="Which railroads carry its goods" />}
+          {integrable && <Segmented label="Buys" value={w.supply ?? 'cheapest'} options={SUPPLY_RULES} set={(supply) => lever({ supply })} tip="Where it gets its stuff" />}
+          {plan.drive && <p className="small">Driven {plan.drive.miles} miles to {cityName(plan.drive.to)}.</p>}
+          {!spec.trade && w.building <= 0 && (plan.markets.length > 0 || plan.suppliers.length > 0 || plan.captive.length > 0 || plan.contracts.length > 0) && (
+            <table className="accounts report-table works-routes">
+              <thead><tr><th>This month</th><th className="num">Share</th><th className="num" data-tip="Freight a ton">A ton</th></tr></thead>
+              <tbody>
+                {plan.contracts.map((c) => <tr key={`k${c.id}`}><td>To the {roadName(c.railroad)}{mine(c.railroad) ? ' (yours)' : ''}, contract{c.short > 0.5 ? <span className="down"> {kilo(c.short)} t short</span> : null}</td><td className="num">{kilo(c.tons)} t</td><td className="num">{c.charge > 0 ? perTon(c.charge) : '—'}</td></tr>)}
+                {plan.captive.map((c) => <tr key={`c${c.works}${c.label}`}><td>To {worksName(c.works)} (yours)</td><td className="num">{kilo(c.tons)} t</td><td className="num">—</td></tr>)}
+                {plan.markets.map((m) => <tr key={m.to}><td>To {cityName(m.to)}</td><td className="num">{pct(m.share)}</td><td className="num">{perTon(m.charge)}</td></tr>)}
+                {plan.byWater > 0 && <tr><td>By boat</td><td className="num">{kilo(plan.byWater)} t</td><td className="num">—</td></tr>}
+                {plan.suppliers.map((s) => (
+                  <tr key={`${s.label}${s.works ?? s.city}`}>
+                    <td>{s.label} from {s.works !== undefined ? `${worksName(s.works)} (yours)` : s.city === w.city ? 'the town' : cityName(s.city)}</td>
+                    <td className="num">{s.works !== undefined && s.tons !== undefined ? `${kilo(s.tons)} t` : '—'}</td>
+                    <td className="num">{s.city === w.city ? '—' : perTon(s.charge)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
           {carriers.length > 0 && (
-            <p className="small">
-              It pays the railroads about {formatDollars(carried)} a month: {carriers.slice(0, 4).map(([id, v]) => `${roadName(id)}${mine(id) ? ' (yours)' : ''} ${formatDollarsCompact(v)}`).join(', ')}.{ownShare > 0 ? ` ${pct(ownShare)} of it to your own roads.` : ''}
+            <p className="small" data-tip={ownShare > 0 ? `${pct(ownShare)} of it to your own roads` : undefined}>
+              <span className="label">Pays the roads</span> {carriers.slice(0, 4).map(([id, v]) => `${roadName(id)}${mine(id) ? ' (yours)' : ''} ${formatDollarsCompact(v)}`).join(', ')} a month
             </p>
           )}
         </>
       )}
 
-      <ContractsDesk network={network} game={game} act={act} works={w} />
-      <BondsDesk game={game} act={act} works={w} />
-
-      {year.length > 0 && (
+      {active === 'labor' && (
         <>
-          <h4 className="label">The books, last {year.length === 1 ? 'month' : `${year.length} months`}</h4>
-          <table className="kv report-sheet works-books">
-            <tbody>
-              <tr><th scope="row">{spec.trade ? 'Tons handled' : 'Tons sold'}</th><td className="num">{sum('tons').toLocaleString('en-US')}</td></tr>
-              <tr><th scope="row">Sales</th><td className="num">{formatDollars(sum('revenue'))}</td></tr>
-              {sum('contracted') > 0 && <tr className="sub"><th scope="row">of which to railroads under contract</th><td className="num quiet">{formatDollars(sum('contracted'))}</td></tr>}
-              {sum('captive') > 0 && <tr className="sub"><th scope="row">of which to your own works</th><td className="num quiet">{formatDollars(sum('captive'))}</td></tr>}
-              {!spec.trade && <tr><th scope="row">Freight</th><td className="num">−{formatDollars(sum('freight'))}</td></tr>}
-              {sum('inputs') > 0 && <tr><th scope="row">Stuff and supplies</th><td className="num">−{formatDollars(sum('inputs'))}</td></tr>}
-              <tr><th scope="row">Wages</th><td className="num">−{formatDollars(sum('wages'))}</td></tr>
-              <tr><th scope="row">Upkeep</th><td className="num">−{formatDollars(sum('upkeep'))}</td></tr>
-              {sum('forfeits') > 0 && <tr><th scope="row">Forfeits and accidents</th><td className="num">−{formatDollars(sum('forfeits'))}</td></tr>}
-              {sum('interest') > 0 && <tr><th scope="row">Interest on bonds</th><td className="num">−{formatDollars(sum('interest'))}</td></tr>}
-              <tr className="total"><th scope="row">Cleared, to you</th><td className={`num${sum('net') < 0 ? ' down' : ''}`}>{formatDollars(sum('net'))}</td></tr>
-            </tbody>
-          </table>
+          <dl className="fin-tiles">
+            <Tile label="Mood" value={w.strike ? 'On strike' : cap(moraleWord(morale))} tone={w.strike || morale < 0.45 ? 'down' : morale >= 0.7 ? 'up' : undefined} sub={`${Math.round(morale * 100)} of 100`} />
+            <Tile label="Lodge" value={w.lodge ? 'Yes' : 'None'} tip="The hands form a lodge when their mood sinks low" />
+            <Tile label="Accidents" value={String(w.accidents ?? 0)} tone={(w.accidents ?? 0) > 0 ? 'down' : undefined} tip="Since it opened" />
+          </dl>
+          <Segmented label="Wages" value={w.wages} options={WAGE_LEVELS} set={(wages) => lever({ wages })} tip="What to pay the hands" />
+          <Segmented label="Hours" value={w.hours ?? 'usual'} options={HOURS_RULES} set={(hours) => lever({ hours })} tip="How long a day they work" />
+          <Segmented label="Housing" value={w.store ? 'yes' : 'no'} options={STORE_KEYS} set={(v) => lever({ store: v === 'yes' })} tip="How they live and are paid" />
+          <Segmented label="Safety" value={w.safety ?? 'ordinary'} options={SAFETY_RULES} set={(safety) => lever({ safety })} tip="What care is taken over their lives" />
+          {w.lodge && <Segmented label="The lodge" value={w.union ?? 'tolerate'} options={UNION_STANCES} set={(union) => lever({ union })} tip="Your line on the hands' lodge" />}
         </>
       )}
 
-      <div className="works-actions">
-        <IconButton icon="shovel" text={grow === null ? 'At its largest' : `Enlarge, ${formatDollarsCompact(grow)}`} disabled={!!growProblem}
-          label={grow === null ? 'It is as large as it gets' : `Enlarge it to ${SIZES[w.size + 1]!.label.toLowerCase()}`}
-          tip={growProblem ?? `Enlarge it to a ${SIZES[w.size + 1]!.label.toLowerCase()} works, ${(SIZES[w.size + 1]!.scale / SIZES[w.size]!.scale).toFixed(1)} times the output and the hands, for ${formatDollars(grow!)}. The new plant takes ${EXPAND_MONTHS} months; it keeps working meanwhile.`}
-          onClick={() => act({ type: 'expandWorks', id: w.id })} />
-        {selling ? (
-          <span className="works-sell">
-            <button type="button" className="secondary" disabled={!!saleProblem} data-tip={saleProblem ?? undefined} onClick={() => { act({ type: 'sellWorks', id: w.id }); setSelling(false); }}>{sale >= 0 ? `Sell for ${formatDollars(sale)}` : `Pay ${formatDollars(-sale)} to be rid of it`}</button>
-            <button type="button" className="link small" onClick={() => setSelling(false)}>Keep it</button>
-          </span>
-        ) : (
-          <button type="button" className="link small" data-tip={`A buyer would pay about ${formatDollars(Math.round(value * SALE_DISCOUNT))} for its plant and a few years of what it earns${debt > 0 ? `, less the ${formatDollars(debt)} of bonds the buyer takes over` : ''}. You have put ${formatDollars(w.invested)} into it.`} onClick={() => setSelling(true)}>Sell the works</button>
-        )}
-      </div>
-      <p className="quiet small">It has paid you {formatDollars(w.paid)} since it opened.</p>
+      {active === 'finances' && (
+        <>
+          {year.length > 0 ? (
+            <>
+              <h4 className="label">{span}</h4>
+              <table className="kv report-sheet works-books">
+                <tbody>
+                  <tr><th scope="row">{spec.trade ? 'Tons handled' : 'Tons sold'}</th><td className="num">{sum('tons').toLocaleString('en-US')}</td></tr>
+                  <tr><th scope="row">Sales</th><td className="num">{formatDollars(sum('revenue'))}</td></tr>
+                  {sum('contracted') > 0 && <tr className="sub"><th scope="row">of which under contract</th><td className="num quiet">{formatDollars(sum('contracted'))}</td></tr>}
+                  {sum('captive') > 0 && <tr className="sub"><th scope="row">of which to your works</th><td className="num quiet">{formatDollars(sum('captive'))}</td></tr>}
+                  {!spec.trade && <tr><th scope="row">Freight</th><td className="num">−{formatDollars(sum('freight'))}</td></tr>}
+                  {sum('inputs') > 0 && <tr><th scope="row">Stuff and supplies</th><td className="num">−{formatDollars(sum('inputs'))}</td></tr>}
+                  <tr><th scope="row">Wages</th><td className="num">−{formatDollars(sum('wages'))}</td></tr>
+                  <tr><th scope="row">Upkeep</th><td className="num">−{formatDollars(sum('upkeep'))}</td></tr>
+                  {sum('forfeits') > 0 && <tr><th scope="row">Forfeits and accidents</th><td className="num">−{formatDollars(sum('forfeits'))}</td></tr>}
+                  {sum('interest') > 0 && <tr><th scope="row">Interest on bonds</th><td className="num">−{formatDollars(sum('interest'))}</td></tr>}
+                  <tr className="total"><th scope="row">Cleared, to you</th><td className={`num${net < 0 ? ' down' : ''}`}>{formatDollars(net)}</td></tr>
+                </tbody>
+              </table>
+            </>
+          ) : <p className="quiet small">No books yet.</p>}
+          <BondsDesk game={game} act={act} works={w} />
+        </>
+      )}
+
+      {active === 'contracts' && <ContractsDesk network={network} game={game} act={act} works={w} />}
+
+      {active === 'log' && <WorksLog game={game} works={w} />}
+    </div>
+  );
+}
+
+/** Tons in thousands past ten thousand, to keep the columns narrow. */
+const kilo = (n: number) => (n >= 10_000 ? `${Math.round(n / 1000)}k` : Math.round(n).toLocaleString('en-US'));
+
+/** Everything in the news about one works, newest first: this month's, then the Gazette's back numbers. */
+function WorksLog({ game, works: w }: { game: RailGameState; works: Works }) {
+  const about = (n: RailNews) => n.text.includes(w.name);
+  const months = [
+    { year: game.year, month: game.month, items: game.news.filter(about) },
+    ...game.archive.map((m) => ({ year: m.year, month: m.month, items: m.items.filter(about) })),
+  ].filter((m) => m.items.length > 0);
+  if (!months.length) return <p className="quiet small">Nothing in the papers about it yet.</p>;
+  return (
+    <div className="road-log">
+      {months.map((m) => (
+        <section key={`${m.year}-${m.month}`}>
+          <h3 className="label">{MONTH_NAMES[m.month - 1]} {m.year}</h3>
+          <ul className="plain">
+            {[...m.items].sort((a, b) => (b.day ?? 0) - (a.day ?? 0)).map((e, k) => <li key={k} className={`small log-${e.kind}`}>{e.day ? <span className="quiet">{e.day}. </span> : null}{e.text}</li>)}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }
@@ -392,7 +466,7 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
       {w.building <= 0 && roads.length > 0 && (
         <>
           <div className="desk-row works-lever">
-            <span>Road</span>
+            <span data-tip={room ? `The ${roadName(road)} uses about ${Math.round(room.need).toLocaleString('en-US')} tons a year not already under contract. ${w.name} can spare ${Math.floor(room.spare).toLocaleString('en-US')} tons a year at full work. The going price on its line is ${perTon(room.market)}.` : undefined}>Road</span>
             <select value={road} onChange={(e) => setRoad(e.target.value)} aria-label="Railroad to supply">
               {roads.map((id) => <option key={id} value={id}>{roadName(id)}{game.companies[id]!.controller === PLAYER ? ' (yours)' : ''}</option>)}
             </select>
@@ -439,11 +513,6 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
               {CONTRACT_YEARS.map((x) => <option key={x} value={x}>{x} year{x === 1 ? '' : 's'}</option>)}
             </select>
           </div>
-          {room && (
-            <p className="quiet small">
-              The {roadName(road)} uses about {Math.round(room.need).toLocaleString('en-US')} tons a year not already under contract. {w.name} can spare {Math.floor(room.spare).toLocaleString('en-US')} tons a year at full work. The going price on its line is {perTon(room.market)}.
-            </p>
-          )}
           {typeof quote === 'string' ? <p className="small down">{quote}</p> : quote ? (
             <p className="small">
               {quote.tons.toLocaleString('en-US')} tons a year at {perTon(quote.price)} a ton for {years} year{years === 1 ? '' : 's'}, {Math.round((quote.price / quote.market) * 100)}% of the going price: about {formatDollars(quote.tons * quote.price)} a year, {formatDollars(quote.tons * quote.price * years)} in all.
