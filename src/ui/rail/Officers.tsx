@@ -5,6 +5,7 @@ import type { Maintenance } from '../../sim/rail/control';
 import {
   attention, BUSINESS_LABEL, businessCost, businessLevel, candidates, CONDITIONS_LABEL, LEGAL_LABEL, legalCost, LEVER_VALUES, learnedSkill, leverHolder, MAX_POSTS, MORALE_START,
   POST_DUTY, POST_LABEL, POSTS, postsHeld, presidentTrait, SAFETY, SELF_FULL, SELF_SALARY, SEVERANCE, STOCK, takePostProblem, temperText,
+  ageNow, VACANCY_TIP, yearsNow, type Executive,
   type Lever, type Post, type RollingStock, type Safety,
 } from '../../sim/rail/executives';
 import { routeMiles, type Network } from '../../sim/rail/network';
@@ -21,7 +22,8 @@ import {
 import { behindWord } from './Plant';
 import { WORKS_BUDGET_LABEL, worksBudgetLevel } from '../../sim/rail/worksOfficer';
 import { worksBudgetNote } from './WorksAsk';
-import { OFFICER_TRAITS, type OfficerTraitId } from '../../sim/rail/officerTraits';
+import { corruptible, OFFICER_TRAITS, sketch, upright, type OfficerTraitId } from '../../sim/rail/officerTraits';
+import { cutDue, roadSchemes } from '../../sim/rail/complicity';
 
 // The management tab: each officer's post, who holds it, and under it the
 // choices that belong to the post. A vacant post's choices are yours.
@@ -67,8 +69,32 @@ export function TraitTags({ traits }: { traits?: OfficerTraitId[] }) {
   if (!traits?.length) return null;
   return (
     <span className="officer-traits">
-      {traits.map((t) => OFFICER_TRAITS[t] && <span key={t} className="officer-trait" data-tip={OFFICER_TRAITS[t].tip}>{OFFICER_TRAITS[t].label}</span>)}
+      {traits.map((t) => OFFICER_TRAITS[t] && <span key={t} className={`officer-trait${OFFICER_TRAITS[t].corrupt ? ' corrupt' : OFFICER_TRAITS[t].upright ? ' upright' : ''}`} data-tip={OFFICER_TRAITS[t].tip}>{OFFICER_TRAITS[t].label}</span>)}
     </span>
+  );
+}
+
+/** Who a hired man is now: his age and years as they stand this year, and his traits. */
+export const sketchNow = (e: Executive, year: number) => sketch({ age: ageNow(e, year), years: yearsNow(e, year), traits: e.traits });
+
+/** Whether to cut the road's corruptible officers in on the back-room work. */
+function CutThemIn({ game, railroad, act }: { game: RailGameState; railroad: string; act: Act }) {
+  const c = game.companies[railroad]!;
+  const hired = Object.values(c.execs ?? {}).filter((e): e is Executive => !!e && !e.self);
+  const crooked = hired.filter((e) => corruptible(e));
+  const straight = hired.filter((e) => upright(e));
+  if (!crooked.length && !straight.length && !c.officerCut) return null;
+  const running = roadSchemes(game, railroad).length > 0;
+  const due = cutDue(game, railroad);
+  const tip = `Men who can be bought cover for the back-room work on this road (cooked books, rebates, construction contracts, a bought judge) and keep quiet, so long as they get a cut: half their salary again, from your own pocket, while it runs. Leave them out and they may sell what they know.${straight.length ? ` ${straight.map((e) => e.name).join(' and ')} will have no part in it, and may go to the papers.` : ''}`;
+  return (
+    <p className="small officer-cut">
+      <label data-tip={tip}>
+        <input type="checkbox" checked={!!c.officerCut} disabled={!crooked.length && !c.officerCut} onChange={(e) => act({ type: 'setOfficerCut', railroad, on: e.target.checked })} /> Cut them in
+      </label>
+      {c.officerCut && running && due > 0 && <span className="quiet"> {formatDollars(due)} a month</span>}
+      {c.cutUnpaid && <span className="down"> unpaid</span>}
+    </p>
   );
 }
 
@@ -80,6 +106,7 @@ export function Officers({ network, game, railroad, act }: { network: Network; g
       <ManagementTiles game={game} railroad={railroad} />
       <h3 data-tip="Hire a man for a post and he makes its choices by his own lights; overrule him too often and he resigns. Leave it vacant and the choices are yours, with no skill behind them. Or take the post yourself and learn the job.">Officers<Help topic="officers" /></h3>
       {POSTS.map((post) => <OfficerPost key={post} network={network} game={game} railroad={railroad} post={post} act={act} />)}
+      <CutThemIn game={game} railroad={railroad} act={act} />
       {c.execs && Object.keys(c.execs).length > 0 && (
         <p className="quiet small">Salaries: {formatDollars(Object.values(c.execs).reduce((s, e) => s + e.salary, 0))} a year, paid by the company.</p>
       )}
@@ -102,7 +129,7 @@ function OfficerPost({ network, game, railroad, post, act }: { network: Network;
     <details className="officer">
       <summary>
         <strong data-tip={POST_DUTY[post]}>{POST_LABEL[post]}</strong>
-        <span className={e ? '' : 'quiet'}>{who}</span>
+        <span className={e ? '' : 'quiet down'} data-tip={e ? (e.self ? undefined : sketchNow(e, game.year)) : VACANCY_TIP[post]}>{who}</span>
         {e && <span className="quiet small">{cap(skillWord(e.skill))}, {formatDollars(e.salary)} a year</span>}
         {e && !e.self && <TraitTags traits={e.traits} />}
         {e && !e.self && e.patience <= 1 && <span className="small down">close to resigning</span>}
@@ -136,7 +163,7 @@ function Holding({ game, railroad, post, act }: { game: RailGameState; railroad:
     const trait = post === 'president' ? presidentTrait(e).text : '';
     return (
       <div className="holding">
-        <p className="quiet small">{temperText(post, e.temper)} {trait}</p>
+        <p className="quiet small">{sketchNow(e, game.year)} {temperText(post, e.temper)} {trait}</p>
         <IconButton icon="fire" className="quiet-btn" label={`Dismiss ${e.name}`} tip={`Dismiss him, paying ${formatDollars(e.salary * SEVERANCE)} severance`} onClick={() => act({ type: 'fire', railroad, post })} />
       </div>
     );
@@ -151,7 +178,7 @@ function Holding({ game, railroad, post, act }: { game: RailGameState; railroad:
       <ul className="plain candidates">
         {candidates(game, railroad, post).map((k, i) => (
           <li key={i}>
-            <span className="small">{k.name}, {skillWord(k.skill)}, {formatDollars(k.salary)} a year. <TraitTags traits={k.traits} /> <span className="quiet">{temperText(post, k.temper)}{post === 'president' ? ` ${presidentTrait(k).text}` : ''}</span></span>
+            <span className="small"><span data-tip={sketch(k)}>{k.name}, {k.age}</span>, {skillWord(k.skill)}, {formatDollars(k.salary)} a year. <TraitTags traits={k.traits} /> <span className="quiet">{temperText(post, k.temper)}{post === 'president' ? ` ${presidentTrait(k).text}` : ''}</span></span>
             <IconButton icon="hire" label={`Hire ${k.name}`} tip={`Hire him at ${formatDollars(k.salary)} a year`} onClick={() => act({ type: 'hire', railroad, post, candidate: i })} />
           </li>
         ))}
@@ -371,7 +398,7 @@ function ManagementTiles({ game, railroad }: { game: RailGameState; railroad: st
     <>
       <h3>The Road at a Glance</h3>
       <dl className="fin-tiles">
-        <Tile label="Officers" value={`${filled} of ${POSTS.length} posts`} sub={salaries > 0 ? `${formatDollarsCompact(salaries)} a year` : 'No salaries'} />
+        <Tile label="Officers" value={`${filled} of ${POSTS.length} posts`} tone={filled < POSTS.length ? 'down' : undefined} sub={salaries > 0 ? `${formatDollarsCompact(salaries)} a year` : 'No salaries'} tip={filled < POSTS.length ? `Empty offices cost the road: ${POSTS.filter((p) => !c.execs?.[p]).map((p) => VACANCY_TIP[p]).join(' ')}` : undefined} />
         <Tile label="Share price" value={`${cur()}${c.price.toFixed(2)}`} sub={`Par ${cur()}${PAR}`} />
         <Tile label="Dividend" value={c.dividend > 0 ? `${cur()}${c.dividend.toFixed(2)}` : 'None'} sub={c.parRate !== undefined ? `Set at ${pctOf(c.parRate)} on par` : `Pays out ${pctOf(c.payout)} of earnings`} />
         <Tile label="Operating ratio" value={formatPct(operatingRatio(c.results), 0)} sub="Expenses to gross" />

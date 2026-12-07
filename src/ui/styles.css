@@ -2162,6 +2162,8 @@ table.sheet.divisions .div-name { white-space: normal; min-width: 6.5em; }
 .site-reckoning tr.total th, .site-reckoning tr.total td { border-top: 1px solid var(--rule); font-weight: 600; }
 
 .officer-traits { display: inline-flex; flex-wrap: wrap; gap: 4px; vertical-align: middle; }
+.officer-trait.corrupt { border-style: dashed; }
+.officer-trait.upright { border-color: var(--ink); }
 .officer-trait { font-size: 11px; padding: 0 6px; border: 1px solid var(--rule); border-radius: 9px; white-space: nowrap; cursor: help; font-style: normal; color: var(--ink); }
 
 /* Shipping lines */

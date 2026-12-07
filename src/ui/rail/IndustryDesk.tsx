@@ -1,3 +1,4 @@
+import { CorpOfficers } from './CorpOfficers';
 import { useMemo, useState } from 'react';
 import type { Network } from '../../sim/rail/network';
 import { railroadsAt } from '../../sim/rail/network';
@@ -185,7 +186,7 @@ const SUPPLY_RULES: Record<SupplyRule, { label: string; tip: string }> = {
 };
 const STORE_KEYS = { no: STORE_RULES.no, yes: STORE_RULES.yes };
 
-type WorksTab = 'overview' | 'trade' | 'labor' | 'finances' | 'contracts' | 'log';
+type WorksTab = 'overview' | 'trade' | 'labor' | 'finances' | 'officers' | 'contracts' | 'log';
 
 /** One of your works, laid out as a railroad's report: an executive summary, then tabs for its trade, its hands, its money, its contracts and its log. */
 export function IndustryWorksDesk({ network, game, act, works }: { network: Network; game: RailGameState; act: (a: RailAction) => void; works: Works }) {
@@ -201,7 +202,7 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
   const worksName = (id: number) => game.industries?.find((x) => x.id === id)?.name ?? 'a works since sold';
   const lever = (l: { output?: OutputLevel; wages?: WageLevel; shipping?: ShippingRule; hours?: HoursRule; store?: boolean; safety?: SafetyRule; union?: UnionStance; supply?: SupplyRule }) => act({ type: 'worksLevers', id: w.id, ...l });
   const year = w.books.slice(-12);
-  const sum = (k: 'tons' | 'revenue' | 'freight' | 'inputs' | 'wages' | 'upkeep' | 'net' | 'interest' | 'contracted' | 'captive' | 'forfeits') => year.reduce((s, b) => s + (b[k] ?? 0), 0);
+  const sum = (k: 'tons' | 'revenue' | 'freight' | 'inputs' | 'wages' | 'upkeep' | 'net' | 'interest' | 'contracted' | 'captive' | 'forfeits' | 'office') => year.reduce((s, b) => s + (b[k] ?? 0), 0);
   const grow = expandCost(game, w, network);
   const growProblem = expandProblem(game, w.id, network);
   const value = worksValue(w);
@@ -226,6 +227,7 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
     { id: 'trade', label: 'Trade', icon: 'traffic', tip: 'Trade: how hard it works, where it sells and buys' },
     { id: 'labor', label: 'Hands', icon: 'labor', tip: 'The hands: pay, hours, housing, safety and the lodge' },
     { id: 'finances', label: 'Finances', icon: 'pay', tip: 'Finances: the books and its bonds' },
+    { id: 'officers', label: 'Officers', icon: 'hire', tip: 'Officers: president, manager, treasurer and counsel' },
     ...(contractGood(game, w.kind) ? [{ id: 'contracts' as const, label: 'Contracts', icon: 'charter' as IconName, tip: 'Contracts to supply the railroads' }] : []),
     { id: 'log', label: 'Log', icon: 'ledger', tip: 'Log: everything that has happened at the works, newest first' },
   ];
@@ -348,6 +350,7 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
                   <tr><th scope="row">Upkeep</th><td className="num">−{formatDollars(sum('upkeep'))}</td></tr>
                   {sum('forfeits') > 0 && <tr><th scope="row">Forfeits and accidents</th><td className="num">−{formatDollars(sum('forfeits'))}</td></tr>}
                   {sum('interest') > 0 && <tr><th scope="row">Interest on bonds</th><td className="num">−{formatDollars(sum('interest'))}</td></tr>}
+                  {sum('office') > 0 && <tr><th scope="row" data-tip="The treasurer's and counsel's salaries, and what goes astray in an office with no one at its head">Offices</th><td className="num">−{formatDollars(sum('office'))}</td></tr>}
                   <tr className="total"><th scope="row">Cleared, to you</th><td className={`num${net < 0 ? ' down' : ''}`}>{formatDollars(net)}</td></tr>
                 </tbody>
               </table>
@@ -356,6 +359,8 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
           <BondsDesk game={game} act={act} works={w} />
         </>
       )}
+
+      {active === 'officers' && <CorpOfficers game={game} act={act} kind="works" id={w.id} officers={w.officers} />}
 
       {active === 'contracts' && <ContractsDesk network={network} game={game} act={act} works={w} />}
 

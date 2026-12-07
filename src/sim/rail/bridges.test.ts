@@ -16,6 +16,8 @@ function jeffersonville(): { g: RailGameState; id: string } {
   c.controller = 'player';
   c.receivership = 0;
   c.treasury = 20_000_000;
+  // Enough stock that a lean year with empty offices does not cost you the chair before the bridge is done.
+  g.holdings.jeffersonville = Math.round(c.shares * 0.55);
   return { g, id: 'jeffersonville' };
 }
 

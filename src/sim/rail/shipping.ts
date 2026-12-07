@@ -5,6 +5,8 @@ import { findRoute, type Network } from './network';
 import { RIVERS } from './rivers';
 import { cityNow, monthIndex, type WorksBond } from './industry';
 import { crossingsOf } from './bridges';
+import { corpAccidentFactor, corpBondDiscount, corpClaimFactor, corpCostFactor, corpOfficeCost, corpSalesFactor, type CorpPost } from './corpOfficers';
+import type { Executive } from './executives';
 import type { RailGameState, RailNews, World } from './railGame';
 import type { City } from './types';
 
@@ -252,6 +254,8 @@ export interface LineMonth {
   interest: number;
   /** Boats lost less what the underwriters paid, and damages. */
   losses?: number;
+  /** The treasurer's and counsel's salaries, and what goes astray where an office is empty. */
+  office?: number;
   net: number;
   /** Paid out to you this month. */
   dividend?: number;
@@ -287,6 +291,8 @@ export interface ShippingLine {
   lost?: number;
   /** What happened to the line, newest last. */
   log?: { year: number; month: number; text: string }[];
+  /** Its treasurer and counsel. */
+  officers?: Partial<Record<CorpPost, Executive>>;
 }
 
 const BOOK_MONTHS = 24;
@@ -883,9 +889,11 @@ export function lineBondRoom(state: Pick<RailGameState, 'year' | 'month'>, l: Sh
 
 /** The rate the bankers ask on new fleet bonds: dearer for a new line, cheaper for one that earns its coupons well. */
 export function lineBondRate(l: ShippingLine): number {
-  if (l.books.length < 6) return 0.09;
-  const cover = lineEarnings(l) / Math.max(1, (lineDebt(l) + 1) * 0.07);
-  return cover > 3 ? 0.065 : cover > 1.5 ? 0.075 : 0.085;
+  const base = l.books.length < 6 ? 0.09 : (() => {
+    const cover = lineEarnings(l) / Math.max(1, (lineDebt(l) + 1) * 0.07);
+    return cover > 3 ? 0.065 : cover > 1.5 ? 0.075 : 0.085;
+  })();
+  return Math.round(Math.max(0.04, base - corpBondDiscount(l)) * 10000) / 10000;
 }
 
 export function issueLineBonds(state: RailGameState, id: number, amount: number, years: number): boolean {
@@ -995,6 +1003,32 @@ export function shippingMonth(state: RailGameState, world: Pick<World, 'network'
       crew: Math.round(p.crew), fuel: Math.round(p.fuel), portDues: Math.round(p.portDues), repairs: Math.round(p.repairs), insurance: Math.round(p.insurance),
       agents: Math.round(p.agents), interest: Math.round(p.interest), net: Math.round(p.net), load: Math.round(p.load * 100) / 100,
     };
+    // The president fills the boats or lets them run light; the marine superintendent runs them cheaper or dearer.
+    const sales = corpSalesFactor(l) - 1;
+    if (sales) {
+      const f = Math.round(book.freightRevenue * sales);
+      const pax = Math.round(book.passengerRevenue * sales);
+      book.freightRevenue += f;
+      book.passengerRevenue += pax;
+      book.revenue += f + pax;
+      book.net += f + pax;
+      l.treasury += f + pax;
+    }
+    const run = corpCostFactor(l);
+    if (run !== 1) {
+      for (const k of ['crew', 'fuel', 'repairs'] as const) {
+        const d = Math.round(book[k] * (run - 1));
+        book[k] += d;
+        book.net -= d;
+        l.treasury -= d;
+      }
+    }
+    const office = Math.round(corpOfficeCost(l, book.revenue));
+    if (office > 0) {
+      book.office = office;
+      book.net -= office;
+      l.treasury -= office;
+    }
 
     // Losses: the old boats, the hard-driven and the skimped go first.
     const storm = l.kind === 'ocean' && (state.month >= 11 || state.month <= 2) ? 1.6 : l.kind === 'lake' && (state.month === 11 || state.month === 4) ? 1.8 : 1;
@@ -1002,13 +1036,13 @@ export function shippingMonth(state: RailGameState, world: Pick<World, 'network'
       if (p.season === 0) continue;
       const s = VESSELS[v.cls];
       const age = ageOf(v, now) / s.life;
-      const odds = s.risk * CARE[l.care].danger * PACES[l.pace].danger * CREW_PAY[l.pay].danger * (age > 1 ? 2 : 1 + age * 0.5) * storm;
+      const odds = s.risk * CARE[l.care].danger * PACES[l.pace].danger * CREW_PAY[l.pay].danger * (age > 1 ? 2 : 1 + age * 0.5) * storm * corpAccidentFactor(l);
       if (!rng.chance(odds)) continue;
       const worth = vesselValue(v, now);
       const paid = l.insured ? Math.round(worth * INSURED_SHARE) : 0;
       const skimped = l.care === 'skimp';
       const n = lossNews(l, v, rng, l.insured, paid, skimped);
-      const damages = Math.round(n.dead * 150 * state.costLevel);
+      const damages = Math.round(n.dead * 150 * state.costLevel * corpClaimFactor(l));
       l.treasury += paid;
       book.losses = (book.losses ?? 0) + worth - paid + damages;
       book.net -= worth - paid + damages;
