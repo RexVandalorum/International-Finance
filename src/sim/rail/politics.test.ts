@@ -31,7 +31,7 @@ describe('legislatures and Congress', () => {
   it('passes your charters in a legislature you own', () => {
     let passed = 0;
     for (let seed = 1; seed <= 4; seed++) {
-      let g = railStep(newRailGame(SCENARIO, seed), { type: 'found', name: 'Lake Erie & Western Railroad', capital: 600_000 });
+      let g = railStep(newRailGame(SCENARIO, seed), { type: 'found', name: 'Lake Erie & Western Railroad', capital: 600_000, publicShares: 4_000 });
       const id = g.founded[0]!.id;
       g = railStep(g, { type: 'buyLegislature', legislature: 'Ohio' });
       g = run(railStep(g, { type: 'charter', railroad: id, from: 'toledo', to: 'cleveland' }), 2);

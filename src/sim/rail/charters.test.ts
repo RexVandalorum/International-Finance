@@ -7,7 +7,7 @@ import { newRailGame, railStep, type RailGameState } from './railGame';
 const SCENARIO = 'trunk-lines-1865';
 
 function founded(home?: string, seed = 4): { g: RailGameState; id: string } {
-  const g = railStep(newRailGame(SCENARIO, seed), { type: 'found', name: 'Lake Erie & Western Railroad', capital: 800_000, home });
+  const g = railStep(newRailGame(SCENARIO, seed), { type: 'found', name: 'Lake Erie & Western Railroad', capital: 800_000, publicShares: 2_000, home });
   return { g, id: g.founded[0]!.id };
 }
 

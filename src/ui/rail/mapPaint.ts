@@ -35,6 +35,7 @@ type RGB = [number, number, number];
 /** Ranges that stand high enough to hold snow; the rest are hill country. */
 const HIGH = /Rocky|Sierra|Cascade|Wind River|Bitterroot|Wasatch|Uinta|Bighorn/;
 const MIDDLE = /White Mountains|Adirondack|Lake District|Cumbrian|Cambrian|Coast Range/;
+const FOLD = 1.7;
 const rangeHeight = (name: string) => (HIGH.test(name) ? 1 : /Highlands|Grampian/.test(name) ? 0.84 : MIDDLE.test(name) ? 0.74 : 0.64);
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -293,6 +294,8 @@ export async function paintMap(style: PaintStyle, g: PaintInput): Promise<Blob |
     const woodsSoft = blur(woods, W, H, 8 * S);
     const prairieSoft = blur(prairie, W, H, 12 * S);
     const dome = blur(hills, W, H, 11 * S);
+    /** Long folds across the hill country, high along each crest. */
+    const fold = (u: number, v: number) => 1 - Math.abs(2 * sample(broad, u * FOLD + 57, v * FOLD + 191) - 1);
     // The ground's height: domes over the ranges, broken into ridges.
     const height = new Float32Array(N);
     for (let y = 0; y < H; y++) {
@@ -300,7 +303,7 @@ export async function paintMap(style: PaintStyle, g: PaintInput): Promise<Blob |
         const i = y * W + x, u = x / S, v = y / S;
         const ridge = 1 - Math.abs(2 * sample(fine, u * 1.6 + 13, v * 1.6 + 71) - 1);
         const crag = 1 - Math.abs(2 * nFine(u, v) - 1);
-        height[i] = Math.max(0, dome[i]!) ** 1.3 * (0.12 + 0.5 * ridge ** 2 + 0.42 * crag ** 1.5) + nFine(u, v) * 0.035;
+        height[i] = Math.max(0, dome[i]!) ** 1.3 * (0.12 + 0.5 * ridge ** 2 + 0.42 * crag ** 1.5) * (0.75 + 0.35 * fold(u, v)) + nFine(u, v) * 0.035;
       }
     }
     const lowland: RGB[] = [[96, 132, 58], [132, 156, 74]];
@@ -344,8 +347,17 @@ export async function paintMap(style: PaintStyle, g: PaintInput): Promise<Blob |
           col = mix(col, [canopy[0] * k, canopy[1] * k, canopy[2] * k], wd);
         }
         // Hills and mountains: dark brown slopes, grey rock and snow on the peaks.
+        // Hill country breaks into folds: bare brown along the crests, green and
+        // wooded in the hollows between, so a range reads as ridges and valleys
+        // and not one brown patch. The high ranges stand bare above the trees.
         const hm = smooth(0.08, 0.5, dome[i]! + (nb - 0.5) * 0.3);
-        if (hm > 0) col = mix(col, rampAt(clamp01(height[i]!)), hm);
+        if (hm > 0) {
+          // Fewer bare crests toward a range's edge, so it thins out into the lowland.
+          const crest = fold(u, v) + (nf - 0.5) * 0.3 + (nb - 0.5) * 0.4 - (1 - smooth(0.2, 0.75, dome[i]!)) * 0.35;
+          const bare = Math.max(smooth(0.55, 0.85, crest), smooth(0.72, 0.92, dome[i]!));
+          const hollow = mix(mix(forest[0]!, forest[1]!, nf), col, 0.3);
+          col = mix(col, mix(hollow, rampAt(clamp01(height[i]!)), bare), hm);
+        }
         // Light from the north-west.
         const l = x > 0 ? height[i - 1]! : height[i]!, r = x < W - 1 ? height[i + 1]! : height[i]!;
         const t = y > 0 ? height[i - W]! : height[i]!, b = y < H - 1 ? height[i + W]! : height[i]!;

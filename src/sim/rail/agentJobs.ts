@@ -154,26 +154,26 @@ function finish(state: RailGameState, j: AgentJob, news: RailNews[]): void {
     const name = baronName(state, b);
     (((state.agentAfter ??= {}).dirt ??= {})[b] = DIG_MONTHS);
     for (const c of Object.values(state.companies)) if (c.controller === b) c.price = Math.max(2, Math.round(c.price * (1 - DIG_PRICE) * 8) / 8);
-    news.push({ kind: 'rivals', text: `Your detective's findings on ${name} reach the shareholders: a partner ruined, a judge on his payroll. His roads' shares mark down.` });
+    news.push({ from: JOBS[j.job].post, kind: 'rivals', text: `Your detective's findings on ${name} reach the shareholders: a partner ruined, a judge on his payroll. His roads' shares mark down.` });
     const id = state.agents?.detective;
     const odds = DIG_TRACED * (id ? DETECTIVES[id].legal : 1);
     if (roll(state, `dig-${b}`) < odds) {
       state.notoriety = Math.min(100, state.notoriety + DIG_NOTORIETY);
-      news.push({ kind: 'scandal', text: `${name}'s lawyers trace the stories to a detective in your pay. The papers enjoy it.` });
+      news.push({ from: JOBS[j.job].post, kind: 'scandal', text: `${name}'s lawyers trace the stories to a detective in your pay. The papers enjoy it.` });
     }
   } else if (j.job === 'clean') {
     const id = state.agents?.attorney;
     const by = Math.round(4 + 8 * (id ? ATTORNEYS[id].power : 0.4));
     state.notoriety = Math.max(notorietyFloor(state), state.notoriety - by);
-    news.push({ kind: 'personal', text: 'Your attorney has the old releases signed and the old suits withdrawn. Your name is a little cleaner.' });
+    news.push({ from: JOBS[j.job].post, kind: 'personal', text: 'Your attorney has the old releases signed and the old suits withdrawn. Your name is a little cleaner.' });
   } else if (j.job === 'hasten') {
     for (const c of suits(state)) c.suit!.months = Math.max(1, c.suit!.months - HASTEN_MONTHS);
-    news.push({ kind: 'personal', text: 'Your attorney presses the courts. Your suits will be heard sooner.' });
+    news.push({ from: JOBS[j.job].post, kind: 'personal', text: 'Your attorney presses the courts. Your suits will be heard sooner.' });
   } else if (j.job === 'hunt') {
     (state.agentAfter ??= {}).calm = HUNT_MONTHS;
-    news.push({ kind: 'personal', text: 'Your guards find the men who meant you harm and warn them off.' });
+    news.push({ from: JOBS[j.job].post, kind: 'personal', text: 'Your guards find the men who meant you harm and warn them off.' });
   } else {
-    news.push({ kind: 'personal', text: `Your man is done: ${JOBS[j.job].label.toLowerCase()}.` });
+    news.push({ from: JOBS[j.job].post, kind: 'personal', text: `Your man is done: ${JOBS[j.job].label.toLowerCase()}.` });
   }
 }
 
@@ -193,7 +193,7 @@ export function agentJobsMonth(state: RailGameState, news: RailNews[]): void {
     const spec = JOBS[j.job];
     if (!spec) continue;
     if (!postFilled(state, spec.post)) {
-      news.push({ kind: 'personal', text: `With your man gone, nobody is left to ${spec.label.toLowerCase()}. The job is dropped.` });
+      news.push({ kind: 'personal', from: spec.post, text: `With your man gone, nobody is left to ${spec.label.toLowerCase()}. The job is dropped.` });
       continue;
     }
     j.months -= 1;
