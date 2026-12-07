@@ -97,6 +97,8 @@ interface Props {
 /** Every railroad's shares and working results: sortable, with a summary under each row. */
 export function ShareList({ network, game, act, selection, onSelect, onCover, onWide, expand, flat = false, mineOnly = false, noFold = false }: Props) {
   const keepOpen = mineOnly || noFold;
+  // The list alone on its page fills the drawer, and its column titles stay in view as the roads scroll under them.
+  const fill = !flat || noFold;
   const shareViews = useShareViews();
   const hotkeys = useHotkeys();
   const view = shareViews.view;
@@ -273,7 +275,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, on
   const allFolded = groupStats.size > 0 && [...groupStats.keys()].every((t) => folded.has(t));
   let lastGroup = '';
   return (
-    <section className={`panel share-panel${flat ? ' stock-list' : ''}`} aria-labelledby={flat ? 'stocks-title' : 'roads-title'}>
+    <section className={`panel share-panel${flat ? ' stock-list' : ''}${fill ? ' fill-panel' : ''}`} aria-labelledby={flat ? 'stocks-title' : 'roads-title'}>
       {chartering && <CharterModal game={game} act={act} onClose={() => setChartering(false)} onFounded={(id) => onSelect({ kind: 'railroad', id })} />}
       {flat && (
         <h2 id="stocks-title" className="fold-head">
@@ -314,7 +316,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, on
         )}
       </div>
       {editing && view.id !== STANDARD.id && <ViewEditor view={view} change={shareViews.change} remove={() => { shareViews.remove(view.id); setEditing(false); setExpanded(false); }} />}
-      <div className="table-scroll share-scroll" ref={scroller}>
+      <div className={`table-scroll share-scroll ${fill ? 'fill-scroll' : 'capped-scroll'}`} ref={scroller}>
         <table className={`market-table rail-table${shown.length > 5 ? ' many-cols' : ''}`}>
           <thead>
             <tr>

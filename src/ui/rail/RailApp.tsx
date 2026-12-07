@@ -919,12 +919,12 @@ function MarketsDrawer({ network, selection, onSelect, game, act, top, onCover, 
       {tab === 'stocks' && <>
         <ShareList flat noFold network={network} game={game} act={act} selection={selection} onSelect={onSelect} onCover={onCover} onWide={onWide} />
       </>}
-      {tab === 'companies' && <ExchangePanel game={game} act={act} groups={['stock']} title="Company Stocks" />}
+      {tab === 'companies' && <ExchangePanel game={game} act={act} groups={['stock']} title="Company Stocks" fill />}
       {tab === 'bonds' && <>
         <ExchangePanel game={game} act={act} groups={['government', 'corporate']} title="Bonds" onRoad={(id) => onSelect({ kind: 'railroad', id })} />
         <LendingDesk game={game} act={act} />
       </>}
-      {tab === 'commodities' && <ExchangePanel game={game} act={act} groups={['agriculture', 'metals', 'energy']} title="Commodities" />}
+      {tab === 'commodities' && <ExchangePanel game={game} act={act} groups={['agriculture', 'metals', 'energy']} title="Commodities" fill />}
       {tab === 'street' && <StreetPanel game={game} act={act} />}
       {tab === 'broker' && <BrokerPanel game={game} act={act} />}
     </>
