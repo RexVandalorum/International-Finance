@@ -5,7 +5,7 @@ import { findRoute, type Network } from './network';
 import { RIVERS } from './rivers';
 import { cityNow, monthIndex, type WorksBond } from './industry';
 import { crossingsOf } from './bridges';
-import { corpAccidentFactor, corpBondDiscount, corpClaimFactor, corpCostFactor, corpOfficeCost, corpSalesFactor, corpStaffSaving, type CorpPost } from './corpOfficers';
+import { corpAccidentFactor, corpBondDiscount, corpClaimFactor, corpCostFactor, corpMoraleShift, corpOfficeCost, corpSalesFactor, corpStaffSaving, type CorpPost } from './corpOfficers';
 import type { Executive } from './executives';
 import type { RailGameState, RailNews, World } from './railGame';
 import type { City } from './types';
@@ -347,6 +347,9 @@ const ptSeg = (p: [number, number], a: [number, number], b: [number, number]) =>
   const t = dx || dy ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy))) : 0;
   return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
 };
+
+/** Boats have no standing temper of their own, so the marine superintendent's traits that move the men show in how careful the crews are: a crew that trusts him loses fewer boats. */
+const crewTemper = (l: ShippingLine) => Math.max(0.5, 1 - 2 * corpMoraleShift(l));
 
 /** The river system a town stands on, if it stands on a navigable one. */
 export function riverSystemOf(c: City): string | null {
@@ -1045,7 +1048,7 @@ export function shippingMonth(state: RailGameState, world: Pick<World, 'network'
       if (p.season === 0) continue;
       const s = VESSELS[v.cls];
       const age = ageOf(v, now) / s.life;
-      const odds = s.risk * CARE[l.care].danger * PACES[l.pace].danger * CREW_PAY[l.pay].danger * (age > 1 ? 2 : 1 + age * 0.5) * storm * corpAccidentFactor(l);
+      const odds = s.risk * CARE[l.care].danger * PACES[l.pace].danger * CREW_PAY[l.pay].danger * (age > 1 ? 2 : 1 + age * 0.5) * storm * corpAccidentFactor(l) * crewTemper(l);
       if (!rng.chance(odds)) continue;
       const worth = vesselValue(v, now);
       const paid = l.insured ? Math.round(worth * INSURED_SHARE) : 0;

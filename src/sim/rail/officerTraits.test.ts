@@ -99,3 +99,24 @@ describe('officer traits', () => {
     expect(officerName(MANIA, 'k', 0)).toMatch(/^[A-Z][a-z]+ /);
   });
 });
+
+describe('the December 2026 trait edits', () => {
+  it('a loyal man is half as likely to go to the papers', async () => {
+    const { informOdds } = await import('./complicity');
+    expect(informOdds({}, officer('treasurer', ['loyal', 'bookkeeper'], { temper: 'cautious' }))).toBeCloseTo(informOdds({}, officer('treasurer', ['bookkeeper'], { temper: 'cautious' })) * 0.5);
+  });
+
+  it('a green hand is a young man', () => {
+    expect(OFFICER_TRAITS.greenhorn.age).toEqual([24, 35]);
+    expect(drawTraits('engineer', 1870, SCENARIO, () => 0.01, { age: 50, years: 2 })).not.toContain('greenhorn');
+  });
+
+  it('a works manager carries a superintendent\'s traits: revenue and the hands\' temper', async () => {
+    const { corpSalesFactor } = await import('./corpOfficers');
+    const { moraleTarget } = await import('./industry');
+    const base = { wages: 'going', hours: 'usual', store: false, safety: 'ordinary', union: undefined, lodge: false } as unknown as Parameters<typeof moraleTarget>[0];
+    const pres = officer('president', []);
+    expect(corpSalesFactor({ officers: { president: pres, manager: officer('superintendent', ['stickler']) } })).toBeCloseTo(corpSalesFactor({ officers: { president: pres, manager: officer('superintendent', []) } }) * 1.02);
+    expect(moraleTarget({ ...base, officers: { manager: officer('superintendent', ['upFromTheRanks']) } })).toBeCloseTo(moraleTarget(base) + 0.05);
+  });
+});

@@ -10,7 +10,7 @@ import { PLAYER } from './control';
 import type { RailGameState, RailNews, World } from './railGame';
 import type { Find } from './resources';
 import { siteCost, type SiteCost } from './worksSite';
-import { corpAccidentFactor, corpClaimFactor, corpCostFactor, corpOfficeCost, corpSalesFactor, corpStaffSaving, type CorpPost } from './corpOfficers';
+import { corpAccidentFactor, corpClaimFactor, corpCostFactor, corpMoraleShift, corpOfficeCost, corpSalesFactor, corpStaffSaving, type CorpPost } from './corpOfficers';
 import type { Executive } from './executives';
 
 // Industrial works of your own: mines, mills, ranches, refineries and wharves.
@@ -351,10 +351,10 @@ export function moraleOf(w: Pick<Works, 'morale'>): number {
 }
 
 /** Where the owner's rules are taking the hands' temper. */
-export function moraleTarget(w: Pick<Works, 'wages' | 'hours' | 'store' | 'safety' | 'union' | 'lodge'>): number {
+export function moraleTarget(w: Pick<Works, 'wages' | 'hours' | 'store' | 'safety' | 'union' | 'lodge'> & Partial<Pick<Works, 'officers'>>): number {
   const wage = w.wages === 'low' ? -0.15 : w.wages === 'high' ? 0.12 : 0;
   const lodge = !w.lodge ? 0 : w.union === 'recognize' ? 0.12 : w.union === 'fight' ? -0.1 : 0;
-  const t = MORALE_START + wage + HOURS_RULES[w.hours ?? 'usual'].morale + STORE_RULES[w.store ? 'yes' : 'no'].morale + SAFETY_RULES[w.safety ?? 'ordinary'].morale + lodge;
+  const t = MORALE_START + wage + HOURS_RULES[w.hours ?? 'usual'].morale + STORE_RULES[w.store ? 'yes' : 'no'].morale + SAFETY_RULES[w.safety ?? 'ordinary'].morale + lodge + corpMoraleShift(w);
   return Math.max(0.05, Math.min(0.95, t));
 }
 

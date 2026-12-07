@@ -67,38 +67,40 @@ export interface OfficerTrait {
   corrupt?: boolean;
   /** He will have no part in the back-room work, and may go to the papers about it. */
   upright?: boolean;
+  /** Multiplies the odds he goes to the papers about schemes he knows of. */
+  inform?: number;
 }
 
 const ALL: Post[] = ['president', 'superintendent', 'engineer', 'treasurer', 'counsel'];
 const street = () => (isMania(eraOf()) ? 'Lombard Street' : 'Wall Street');
 
 export const OFFICER_TRAITS: Record<OfficerTraitId, OfficerTrait> = {
-  westPoint: { id: 'westPoint', label: 'West Point man', tip: 'Trained as an army engineer. New track 5% cheaper and 15% fewer wrecks; asks 10% more.', posts: ['engineer'], fx: { build: 0.95, wreck: 0.85, salary: 1.1 }, american: true, source: 'experience', age: [26, 70] },
+  westPoint: { id: 'westPoint', label: 'West Point Man', tip: 'Trained as an army engineer. New track 5% cheaper and 15% fewer wrecks; asks 10% more.', posts: ['engineer'], fx: { build: 0.95, wreck: 0.85, salary: 1.1 }, american: true, source: 'experience', age: [26, 70] },
   riseFromRodman: { id: 'riseFromRodman', label: 'Rose from rodman', tip: 'Learned on the survey gangs. Cheaper by 15%, and grows more able every year.', posts: ['engineer', 'superintendent'], fx: { salary: 0.85, growth: 0.03 }, source: 'experience', years: [10, 60] },
-  carefulOfLife: { id: 'carefulOfLife', label: 'Careful of life', tip: 'Will not run a train he would not ride. 30% fewer wrecks; running costs 1% higher.', posts: ['engineer', 'superintendent'], fx: { wreck: 0.7, running: 1.01 }, source: 'personality' },
-  upFromTheRanks: { id: 'upFromTheRanks', label: 'Up from the ranks', tip: 'Fired an engine once. The men trust him: their temper runs higher.', posts: ['superintendent', 'engineer'], fx: { morale: 0.05 }, source: 'experience', years: [15, 60] },
+  carefulOfLife: { id: 'carefulOfLife', label: 'Careful of Life', tip: 'Will not run a train he would not ride. 30% fewer accidents, running costs 1% higher.', posts: ['engineer', 'superintendent'], fx: { wreck: 0.7, running: 1.01 }, source: 'personality' },
+  upFromTheRanks: { id: 'upFromTheRanks', label: 'Up from the Ranks', tip: 'Fired an engine once. The men trust him: their temper runs higher.', posts: ['superintendent', 'engineer'], fx: { morale: 0.05 }, source: 'experience', years: [15, 60] },
   hiresPinkertons: { id: 'hiresPinkertons', label: 'Hires Pinkertons', tip: 'Keeps detectives among the men. Running costs 2% lower; the men hate him.', posts: ['superintendent'], fx: { running: 0.98, morale: -0.06 }, from: 1855, american: true, source: 'personality' },
-  stickler: { id: 'stickler', label: 'Stickler for the timetable', tip: 'Trains run to the minute. Revenue 2% higher.', posts: ['superintendent'], fx: { revenue: 1.02 }, source: 'personality' },
-  grainTrade: { id: 'grainTrade', label: 'Knows the grain trade', tip: 'Has the shippers\' ear. Revenue 1.5% higher.', posts: ['superintendent', 'president'], fx: { revenue: 1.015 }, source: 'experience', years: [8, 60] },
-  honest: { id: 'honest', label: 'Honest as the day', tip: 'Never takes a dollar, and a treasurer like him catches those who do. Asks 5% more.', posts: ALL, fx: { honesty: 0, eye: 1.4, salary: 1.05 }, source: 'personality', upright: true },
+  stickler: { id: 'stickler', label: 'Stickler for the Timetable', tip: 'Trains run to the minute. Revenue 2% higher.', posts: ['superintendent'], fx: { revenue: 1.02 }, source: 'personality' },
+  grainTrade: { id: 'grainTrade', label: 'Knows the Grain Trade', tip: 'Has the shippers\' ear. Revenue 1.5% higher.', posts: ['superintendent', 'president'], fx: { revenue: 1.015 }, source: 'experience', years: [8, 60] },
+  honest: { id: 'honest', label: 'Honest as the Day', tip: 'Never takes a dollar, and a treasurer like him catches those who do. Asks 5% more.', posts: ALL, fx: { honesty: 0, eye: 1.4, salary: 1.05 }, source: 'personality', upright: true },
   lightFingered: { id: 'lightFingered', label: 'Light-fingered', tip: 'Cheap by 10%, and you will find out why: two and a half times as likely to rob the road.', posts: ['superintendent', 'engineer', 'treasurer'], fx: { honesty: 2.5, salary: 0.9 }, source: 'personality', corrupt: true },
-  bottle: { id: 'bottle', label: 'Fond of the bottle', tip: 'Cheap by 15%, but loses his grip a little every year.', posts: ALL, fx: { salary: 0.85, growth: -0.04 }, source: 'personality' },
+  bottle: { id: 'bottle', label: 'Fond of the Bottle', tip: 'Cheap by 15%, but loses his grip a little every year.', posts: ALL, fx: { salary: 0.85, growth: -0.04 }, source: 'personality' },
   ambitious: { id: 'ambitious', label: 'Ambitious', tip: 'Grows into the job year by year, but has less patience with being overruled.', posts: ALL, fx: { growth: 0.03, patience: -1 }, source: 'age', age: [20, 40] },
-  loyal: { id: 'loyal', label: 'Loyal to the road', tip: 'Takes two more overrules before he resigns.', posts: ALL, fx: { patience: 2 }, source: 'personality' },
+  loyal: { id: 'loyal', label: 'Loyal', tip: 'Does not mind being overruled as much and half as likely to turn on you.', posts: ALL, fx: { patience: 2 }, source: 'personality', inform: 0.5 },
   thinSkinned: { id: 'thinSkinned', label: 'Thin-skinned', tip: 'Resigns at the first overrule. Asks 10% less.', posts: ALL, fx: { patience: -2, salary: 0.9 }, source: 'age', age: [20, 38] },
-  statehouse: { id: 'statehouse', get label() { return isMania(eraOf()) ? 'Friend at Westminster' : 'Friend at the statehouse'; }, tip: 'Town meetings vote aid 40% more often; counsel worth more in court.', posts: ['president', 'counsel'], fx: { aid: 1.4, legal: 0.06 }, source: 'experience', years: [12, 60] },
-  silverTongue: { id: 'silverTongue', label: 'Silver-tongued', tip: 'Talks towns round: aid 25% more often, and revenue 1% higher.', posts: ['president'], fx: { aid: 1.25, revenue: 1.01 }, source: 'personality' },
-  churchman: { id: 'churchman', label: 'Pillar of the church', tip: 'Half as likely to steal, and the towns trust him: aid 10% more often.', posts: ALL, fx: { honesty: 0.5, aid: 1.1 }, source: 'personality', upright: true },
-  wallStreet: { id: 'wallStreet', get label() { return `Knows ${street()}`; }, tip: 'Borrows 0.4 points cheaper, but has expensive habits: half again as likely to rob the safe.', posts: ['treasurer'], fx: { bond: 0.004, honesty: 1.5 }, source: 'experience', years: [5, 60], corrupt: true },
-  bookkeeper: { id: 'bookkeeper', label: 'Old bookkeeper', tip: 'Every column foots. Catches others at the till 25% more often.', posts: ['treasurer'], fx: { eye: 1.25 }, source: 'experience', years: [15, 60] },
-  closeFisted: { id: 'closeFisted', label: 'Close-fisted', tip: 'Running costs 1.5% lower; the men grumble.', posts: ['superintendent', 'engineer'], fx: { running: 0.985, morale: -0.02 }, source: 'personality' },
-  setInWays: { id: 'setInWays', label: 'Set in his ways', tip: 'Patient with being overruled, but slow to change. Revenue 1% lower.', posts: ['president', 'superintendent'], fx: { patience: 1, revenue: 0.99 }, source: 'age', age: [50, 90] },
-  bulldog: { id: 'bulldog', label: 'Bulldog in court', tip: 'Fights every claim. Counsel worth more; asks 15% more.', posts: ['counsel'], fx: { legal: 0.08, salary: 1.15 }, source: 'personality' },
-  greenhorn: { id: 'greenhorn', label: 'Green hand', tip: 'New to railroading. Cheap by 20% and learns fast, but makes a beginner\'s mistakes: 10% more wrecks, and less eye for a padded account.', posts: ALL, fx: { salary: 0.8, growth: 0.04, wreck: 1.1, eye: 0.8 }, source: 'experience', years: [0, 4] },
-  oldHand: { id: 'oldHand', label: 'Old hand', tip: 'Thirty years in the business and seen it all. 10% fewer wrecks, sharper eye for the accounts, counsel worth more; asks 10% more and learns nothing new.', posts: ALL, fx: { wreck: 0.9, eye: 1.15, legal: 0.03, salary: 1.1, growth: -0.01 }, source: 'experience', years: [25, 60] },
-  failing: { id: 'failing', label: 'Failing health', tip: 'Past his best and slipping a little every year. Asks 10% less.', posts: ALL, fx: { salary: 0.9, growth: -0.03 }, source: 'age', age: [60, 90] },
-  hasHisPrice: { id: 'hasHisPrice', label: 'Has his price', tip: 'Cut him in and he covers the back-room work and keeps quiet; leave him out and he may sell what he knows. A little likelier to help himself.', posts: ALL, fx: { honesty: 1.3, salary: 0.95 }, source: 'personality', corrupt: true },
-  militaryRailroads: { id: 'militaryRailroads', label: 'Ran the military railroads', tip: 'Learned his trade moving armies. Running costs 2% lower and 10% fewer wrecks.', posts: ['superintendent', 'engineer'], fx: { running: 0.98, wreck: 0.9 }, from: 1865, american: true, source: 'experience', age: [24, 70] },
+  statehouse: { id: 'statehouse', get label() { return isMania(eraOf()) ? 'Friend at Westminster' : 'Friend at the Statehouse'; }, tip: 'Town meetings vote aid 40% more often; counsel worth more in court.', posts: ['president', 'counsel'], fx: { aid: 1.4, legal: 0.06 }, source: 'experience', years: [12, 60] },
+  silverTongue: { id: 'silverTongue', label: 'Silver-tongued', tip: 'Talks towns round. Aid 25% more often, and revenue 1% higher.', posts: ['president'], fx: { aid: 1.25, revenue: 1.01 }, source: 'personality' },
+  churchman: { id: 'churchman', label: 'Pillar of the Church', tip: 'Half as likely to steal, and the towns trust him. Aid 10% more often.', posts: ALL, fx: { honesty: 0.5, aid: 1.1 }, source: 'personality', upright: true },
+  wallStreet: { id: 'wallStreet', get label() { return `Knows ${street()}`; }, tip: 'Borrows 0.4 points cheaper, but has expensive habits. Half again as likely to rob the safe.', posts: ['treasurer'], fx: { bond: 0.004, honesty: 1.5 }, source: 'experience', years: [5, 60], corrupt: true },
+  bookkeeper: { id: 'bookkeeper', label: 'Old Bookkeeper', tip: 'Every column foots. Catches others at the till 25% more often.', posts: ['treasurer'], fx: { eye: 1.25 }, source: 'experience', years: [15, 60] },
+  closeFisted: { id: 'closeFisted', label: 'Close-fisted', tip: 'Running costs 1.5% lower, the men grumble.', posts: ['superintendent', 'engineer'], fx: { running: 0.985, morale: -0.02 }, source: 'personality' },
+  setInWays: { id: 'setInWays', label: 'Set in His Ways', tip: 'Patient with being overruled, but slow to change. Revenue 1% lower.', posts: ['president', 'superintendent'], fx: { patience: 1, revenue: 0.99 }, source: 'age', age: [50, 90] },
+  bulldog: { id: 'bulldog', label: 'Bulldog in Court', tip: 'Fights every claim. Counsel worth more and he asks 15% more.', posts: ['counsel'], fx: { legal: 0.08, salary: 1.15 }, source: 'personality' },
+  greenhorn: { id: 'greenhorn', label: 'Green Hand', tip: 'Recent Harvard graduate who came highly recommended. Cheap by 20% and learns fast, but makes a beginner\'s mistakes. Accidents more likely and less eye for a padded account.', posts: ALL, fx: { salary: 0.8, growth: 0.04, wreck: 1.1, eye: 0.8 }, source: 'experience', age: [24, 35], years: [0, 4] },
+  oldHand: { id: 'oldHand', label: 'Old Hand', tip: 'Thirty years in the business and seen it all. 10% fewer wrecks, sharper eye for the accounts, counsel worth more; asks 10% more and learns nothing new.', posts: ALL, fx: { wreck: 0.9, eye: 1.15, legal: 0.03, salary: 1.1, growth: -0.01 }, source: 'experience', years: [25, 60] },
+  failing: { id: 'failing', label: 'Failing Health', tip: 'Past his best and slipping a little every year. Asks 10% less.', posts: ALL, fx: { salary: 0.9, growth: -0.03 }, source: 'age', age: [60, 90] },
+  hasHisPrice: { id: 'hasHisPrice', label: 'Has His Price', tip: 'Cut him in and he covers the back-room work and keeps quiet. Leave him out and he may sell what he knows. A little likelier to help himself.', posts: ALL, fx: { honesty: 1.3, salary: 0.95 }, source: 'personality', corrupt: true },
+  militaryRailroads: { id: 'militaryRailroads', label: 'Ran the Military Railroads', tip: 'Learned his trade moving armies. Running costs 2% lower and 10% fewer accidents.', posts: ['superintendent', 'engineer'], fx: { running: 0.98, wreck: 0.9 }, from: 1865, american: true, source: 'experience', age: [24, 70] },
 };
 
 export const OFFICER_TRAIT_IDS = Object.keys(OFFICER_TRAITS) as OfficerTraitId[];
@@ -163,17 +165,18 @@ export function drawTraits(post: Post, year: number, scenarioId: string, r: (sal
 export const corruptible = (e: { traits?: OfficerTraitId[]; temper?: string } | undefined): boolean =>
   !!e && !upright(e) && ((e.traits ?? []).some((t) => OFFICER_TRAITS[t]?.corrupt) || e.temper === 'sharp' || e.temper === 'fixer');
 
+/** How much likelier than usual he is to go to the papers, from his traits. */
+export const informFactor = (e: { traits?: OfficerTraitId[] } | undefined): number => (e?.traits ?? []).reduce((f, t) => f * (OFFICER_TRAITS[t]?.inform ?? 1), 1);
+
 /** He will have no part in it. */
 export const upright = (e: { traits?: OfficerTraitId[] } | undefined): boolean => (e?.traits ?? []).some((t) => OFFICER_TRAITS[t]?.upright);
-
-const lower = (s: string) => s[0]!.toLowerCase() + s.slice(1);
 
 /** A line on who the man is: his age, his years in the business, and what sort he is. */
 export function sketch(e: { age?: number; years?: number; traits?: OfficerTraitId[] }): string {
   const parts: string[] = [];
   if (e.age) parts.push(`aged ${e.age}`);
   if (e.years !== undefined) parts.push(e.years <= 1 ? 'new to the business' : `${e.years} years in the business`);
-  const traits = (e.traits ?? []).map((t) => OFFICER_TRAITS[t]?.label).filter((x): x is string => !!x).map(lower);
+  const traits = (e.traits ?? []).map((t) => OFFICER_TRAITS[t]?.label).filter((x): x is string => !!x);
   const head = parts.length ? `${parts.join(', ')}` : '';
   const tail = traits.length ? traits.length === 1 ? traits[0]! : `${traits.slice(0, -1).join(', ')} and ${traits.at(-1)}` : '';
   const line = [head, tail].filter(Boolean).join('; ');
