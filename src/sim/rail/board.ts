@@ -64,6 +64,11 @@ export function onBoard(state: RailGameState, id: string): boolean {
   return !!c && c.receivership === 0 && (c.controller === PLAYER || stake(state, id) >= BOARD_STAKE);
 }
 
+/** Whether this road's annual meeting calls you in when it sits: every road does unless you have said otherwise. */
+export function callsYou(state: RailGameState, id: string): boolean {
+  return !state.uncalled?.includes(id);
+}
+
 /** Whether this road's board is sitting this month and will hear you. */
 export function boardOpen(state: RailGameState, id: string): boolean {
   const c = state.companies[id];
