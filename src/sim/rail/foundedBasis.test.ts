@@ -8,7 +8,7 @@ describe('the cost of shares in a road you found', () => {
   it('counts your own subscription as bought at par, so the Holdings show a gain', () => {
     const g = structuredClone(newRailGame(trunkLines1865.id, 1, { name: 'Josiah Harkness', background: 'foreign' })) as RailGameState;
     const id = `own-${g.nextId}`;
-    const next = railStep(g, { type: 'found', name: 'London Capital Railroad', capital: 500_000, home: 'Ohio', publicShares: 2_000 });
+    const next = railStep(g, { type: 'found', name: 'London Capital Railroad', capital: 500_000, home: 'Ohio', publicShares: 5_000 });
     expect(next.holdings[id]).toBe(5_000);
     expect(averageCost(next, id)).toBe(PAR);
   });
@@ -26,7 +26,7 @@ describe('the cost of shares in a road you found', () => {
   it('mends an old save whose founder shares have no price', () => {
     const g = structuredClone(newRailGame(trunkLines1865.id, 1, { name: 'Josiah Harkness', background: 'foreign' })) as RailGameState;
     const id = `own-${g.nextId}`;
-    const next = railStep(g, { type: 'found', name: 'London Capital Railroad', capital: 500_000, home: 'Ohio' });
+    const next = railStep(g, { type: 'found', name: 'London Capital Railroad', capital: 500_000, home: 'Ohio' , publicShares: 5_000});
     delete next.shareBasis![id];
     expect(averageCost(next, id)).toBeUndefined();
     expect(averageCost(healFoundersBasis(next), id)).toBe(PAR);

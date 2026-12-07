@@ -61,7 +61,7 @@ describe('officer choices', () => {
   it('pay the dividend as a rate on par', () => {
     const g = newRailGame(SCENARIO, 3, { baron: 'vanderbilt' });
     const id = `own-${g.nextId}`;
-    let s = railStep(g, { type: 'found', name: 'Par Line Railroad', capital: 500_000, home: 'Ohio' });
+    let s = railStep(g, { type: 'found', name: 'Par Line Railroad', capital: 500_000, home: 'Ohio' , publicShares: 5_000});
     s = railStep(s, { type: 'setLever', railroad: id, lever: 'payout', value: 0.06 });
     expect(s.companies[id]!.parRate).toBe(0.06);
     for (let i = 0; i < 12 && !s.companies[id]!.accounts.length; i++) s = railStep(s, { type: 'endTurn' });
@@ -105,7 +105,7 @@ describe('a charter on paper', () => {
   it('holds the line without building until you let the contracts', () => {
     const g = newRailGame(SCENARIO, 3, { baron: 'vanderbilt' });
     const id = `own-${g.nextId}`;
-    let s = railStep(g, { type: 'found', name: 'Paper Line Railroad', capital: 500_000, home: 'Ohio', route: { from: 'toledo', to: 'cleveland', hold: true } });
+    let s = railStep(g, { type: 'found', name: 'Paper Line Railroad', capital: 500_000, home: 'Ohio', publicShares: 5_000, route: { from: 'toledo', to: 'cleveland', hold: true } });
     const p = s.projects.find((q) => q.railroad === id)!;
     expect(p.held).toBe(true);
     s = railStep(railStep(s, { type: 'endTurn' }), { type: 'endTurn' });

@@ -14,6 +14,7 @@ import { BrokerPanel } from './BrokerPanel';
 import { Icon, type IconName } from './Icons';
 import { LobbyistHire } from './LobbyPanel';
 import { LoanDesk } from './PersonalPanel';
+import { AgentWordBox } from './AgentWord';
 
 // Everyone you keep on retainer, as a row of tiles: the lobbyist, the
 // newspaper man, the private detective, the attorney, the news edge and the
@@ -72,6 +73,7 @@ function Tile({ id, open, setOpen, icon, title, who, cost, busy, flag, children 
           {flag && <span className="agent-flag" data-tip={flag}>!</span>}
         </span>
       </button>
+      {who && <AgentWordBox from={id} />}
       {isOpen && <div className="agent-tile-body">{children}</div>}
     </section>
   );

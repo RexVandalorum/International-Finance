@@ -1,3 +1,4 @@
+import { AgentWordBox } from './AgentWord';
 import { useState } from 'react';
 import {
   BAD_TRAITS, brokerIncome, brokerWorth, BROKER_ORDER, BROKERS, commissionRate, depositProblem, effectiveRisk, feeRate, GOOD_TRAITS, hireBrokerProblem, houseOpen, RISK_LEVELS, withdrawProblem,
@@ -71,6 +72,7 @@ export function BrokerPanel({ game, act }: { game: RailGameState; act: (a: RailA
           <span aria-hidden="true">{shut ? '▸' : '▾'}</span> Your Broker
         </button>
         <Help topic="broker" />
+        {game.broker && <AgentWordBox from="broker" />}
         {shut && <span className="fold-sum quiet small">{brokerLine(game)}</span>}
       </h2>
       {!shut && (game.broker ? <Account game={game} act={act} /> : <Hire game={game} act={act} />)}

@@ -1722,9 +1722,13 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 
 /* The Agents drawer: one tile for each post; a tile opens to choose the man and give him jobs. */
 .agents-sum h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
-.agents-total { font-size: 0.85rem; font-family: var(--font-body, inherit); }
+.agents-total { font-size: 0.85rem; font-family: var(--font-body); }
 .agent-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
 .agent-tile { border: 1px solid var(--rule); border-radius: 3px; background: var(--paper); min-width: 0; }
+.agent-word { display: inline-flex; align-items: center; gap: 3px; color: var(--ink-soft); cursor: pointer; }
+.agent-word input { margin: 0; }
+.agent-tile > .agent-word { display: flex; padding: 0 8px 6px; }
+.broker .fold-head .agent-word { margin-left: 8px; font-family: var(--font-body); font-weight: normal; }
 .agent-tile.filled { border-color: var(--ink-soft); }
 .agent-tile.open { grid-column: 1 / -1; border-color: var(--ink); background: var(--paper-deep); }
 .agent-tile-head { display: grid; grid-template-columns: auto 1fr; grid-template-areas: 'icon title' 'who who' 'foot foot'; align-items: center; gap: 2px 6px; width: 100%; padding: 7px 8px 6px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
@@ -2076,6 +2080,7 @@ div.company-card { cursor: pointer; }
 .works-lever { grid-template-columns: 5.5em 1fr; }
 .works-lever .segmented { justify-self: start; flex-wrap: wrap; }
 .works-routes { display: grid; gap: 2px; margin: 0 0 6px; }
+.works-desk .works-routes { width: 100%; }
 .works-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
 .works-sell { display: inline-flex; gap: 8px; align-items: center; }
 .works-sell button.secondary { width: auto; margin: 0; min-height: 30px; padding: 0 12px; }
@@ -2147,3 +2152,7 @@ table.sheet.divisions .div-name { white-space: normal; min-width: 6.5em; }
 
 .officer-traits { display: inline-flex; flex-wrap: wrap; gap: 4px; vertical-align: middle; }
 .officer-trait { font-size: 11px; padding: 0 6px; border: 1px solid var(--rule); border-radius: 9px; white-space: nowrap; cursor: help; font-style: normal; color: var(--ink); }
+.desk-row.own-row { grid-template-columns: 7em 1fr 3em; }
+.desk-row.own-row input[type=range] { border: 0; padding: 0; background: none; accent-color: var(--ink); }
+.desk-row.own-row strong { text-align: right; }
+.charter-stock { margin-top: 6px; }

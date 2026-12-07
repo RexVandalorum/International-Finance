@@ -82,7 +82,7 @@ let OUTLINES = outlines();
 let WATER = water();
 
 /**
- * The watercolor map's terrain, drawn as a naturalist marks it: little peaks
+ * The watercolor map's terrain, drawn as a naturalist marks it: hachured ridges
  * over the hills, trees in the woods and tufts on the prairie, scattered on a
  * loose grid that is the same every time.
  */
@@ -94,6 +94,9 @@ function terrainIcons(): TerrainIcon[] {
     h = Math.imul(h ^ (h >>> 13), 1274126177);
     return ((h ^ (h >>> 16)) >>> 0) / 0xffffffff;
   };
+  // Town dots stay clear of the symbols, so each reads as a town and not a mark on a hill.
+  const cities = RAIL_SCENARIOS.find((s) => s.id === eraOf())?.cities ?? [];
+  const dots = [...cities.map((c) => project(c.lon, c.lat)), ...[...PLACES, ...VILLAGES].map((p) => project(...p.at))];
   const scatter = (ring: [number, number][], kind: TerrainIcon['kind'], step: number, salt: number) => {
     if (ring.length < 3) return;
     const pts = ring.map(([lon, lat]) => project(lon, lat));
@@ -105,6 +108,7 @@ function terrainIcons(): TerrainIcon[] {
         const y = (j + (jitter(i, j, salt + 1) - 0.5) * 0.7) * step;
         if (x < 4 || y < 4 || x > WIDTH - 4 || y > HEIGHT - 4) continue;
         if (!insideRing([x, y], pts) || inWater([x, y], WATER.shapes)) continue;
+        if (dots.some(([dx, dy]) => Math.abs(dx - x) < 6 && dy - y < 3.5 && y - dy < 5.5)) continue;
         out.push({ kind, x, y, s: (kind === 'peak' || kind === 'high' ? 0.72 : 0.85) + jitter(i, j, salt + 2) * 0.3 });
       }
     }
@@ -112,9 +116,38 @@ function terrainIcons(): TerrainIcon[] {
   scatter(PRAIRIE, 'tuft', 15, 11);
   scatter(WOODS, 'tree', 8, 23);
   MOUNTAINS.forEach((m, k) => scatter(m.points, /Rocky|Sierra|Cascade|Wind River|Bitterroot|Wasatch|Uinta|Bighorn|Highlands/.test(m.name) ? 'high' : 'peak', 13, 40 + k * 7));
-  // Drawn from the top of the map down, so nearer marks overlap those behind them.
-  return out.sort((a, b) => a.y - b.y);
+  // No mark drawn over another: the peaks are placed first, then the trees and
+  // the tufts in the room left between them, each kept clear of all before it.
+  const rank = { high: 0, peak: 0, tree: 1, tuft: 2 };
+  const kept: TerrainIcon[] = [];
+  const cell = 16;
+  const grid = new Map<string, TerrainIcon[]>();
+  const box = (t: TerrainIcon) => {
+    const [w, up, down] = ICON_BOX[t.kind];
+    return [t.x - w * t.s, t.y - up * t.s, t.x + w * t.s, t.y + down * t.s] as const;
+  };
+  for (const t of out.sort((a, b) => rank[a.kind] - rank[b.kind])) {
+    const [x0, y0, x1, y1] = box(t);
+    const gi = Math.floor(t.x / cell), gj = Math.floor(t.y / cell);
+    let clear = true;
+    for (let j = gj - 1; j <= gj + 1 && clear; j++) {
+      for (let i = gi - 1; i <= gi + 1 && clear; i++) {
+        for (const o of grid.get(`${i},${j}`) ?? []) {
+          const [a0, b0, a1, b1] = box(o);
+          if (x0 < a1 + 0.6 && a0 < x1 + 0.6 && y0 < b1 + 0.6 && b0 < y1 + 0.6) { clear = false; break; }
+        }
+      }
+    }
+    if (!clear) continue;
+    kept.push(t);
+    const key = `${gi},${gj}`;
+    grid.set(key, [...(grid.get(key) ?? []), t]);
+  }
+  // Drawn from the top of the map down.
+  return kept.sort((a, b) => a.y - b.y);
 }
+/** Each symbol's half width, and its reach above and below its point, in map units before scaling. */
+const ICON_BOX: Record<TerrainIcon['kind'], [number, number, number]> = { peak: [5, 4.2, 2.6], high: [6, 5.4, 3], tree: [2.3, 3.5, 2.6], tuft: [2.9, 1.5, 1.6] };
 let ICONS: TerrainIcon[] | null = null;
 const icons = () => (ICONS ??= terrainIcons());
 
@@ -499,14 +532,15 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
           <stop offset="100%" stopColor="#6e4e26" stopOpacity="0.16" />
         </radialGradient>
         {/* The watercolor map's terrain symbols, in map units. */}
-        <g id="icon-peak">
-          <path d="M-5 2.6L0-4.2L5 2.6Z" fill="#f1e8d2" stroke="#7a6248" strokeWidth="0.55" strokeLinejoin="round" />
-          <path d="M0-4.2L5 2.6H1.4L0.7-1Z" fill="#9c8166" opacity="0.6" />
+        {/* Mountains as the old survey maps hachure them: a ridge line with strokes
+            running downhill from it, longer on the shaded south-east side. */}
+        <g id="icon-peak" fill="none" stroke="#6b5440" strokeLinecap="round">
+          <path d="M-4.1 0.95L-3.2 1.61M-3.2 0.11L-2.32 0.98M-2.3-0.52L-1.52 0.6M-1.4-0.95L-0.83 0.43M-0.5-1.17L-0.27 0.44M0.4-1.18L0.2 0.57M1.3-0.98L0.63 0.82M2.2-0.58L1.09 1.18M3.1 0.03L1.61 1.71M4 0.85L2.18 2.42" strokeWidth="0.38" />
+          <path d="M-5 1.8Q0-4.6 5 1.8" strokeWidth="0.53" />
         </g>
-        <g id="icon-high">
-          <path d="M-6 3L0-5.4L6 3Z" fill="#efe7d6" stroke="#6e5a48" strokeWidth="0.6" strokeLinejoin="round" />
-          <path d="M0-5.4L6 3H1.6L0.8-1.4Z" fill="#8f7a6c" opacity="0.6" />
-          <path d="M-1.9-2.7L0-5.4L1.9-2.7L0.8-3.2L0-2.4L-0.9-3.2Z" fill="#fbfaf6" stroke="#6e5a48" strokeWidth="0.35" strokeLinejoin="round" />
+        <g id="icon-high" fill="none" stroke="#55433a" strokeLinecap="round">
+          <path d="M-5.39 1.35L-4.2 2.15M-4.59 0.45L-3.36 1.45M-3.78-0.3L-2.58 0.93M-2.98-0.91L-1.85 0.58M-2.17-1.37L-1.22 0.39M-1.36-1.69L-0.68 0.34M-0.56-1.87L-0.25 0.41M0.25-1.89L0.1 0.55M1.05-1.78L0.41 0.75M1.86-1.51L0.72 1.02M2.67-1.1L1.07 1.37M3.47-0.55L1.46 1.83M4.28 0.15L1.91 2.42M5.08 0.99L2.39 3.16" strokeWidth="0.42" />
+          <path d="M-6.2 2.2Q0-6.4 6.2 2.2" strokeWidth="0.59" />
         </g>
         <g id="icon-tree">
           <path d="M0 0.4V2.6" stroke="#6a5438" strokeWidth="0.6" />
@@ -541,13 +575,19 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
         })}
         {TERRAIN_LABELS.map((t) => { const [x, y] = project(...t.at); return <text key={t.name} x={x} y={y} className="terrain-label" textAnchor={t.anchor === 'middle' ? 'middle' : undefined}>{t.name}</text>; })}
       </g>}
-      {/* Rivers go under the water they run into, so each mouth opens into its lake or the sea. */}
+      {/* Rivers stop at the shore of the water they run into, on the painted maps as on the plain one. */}
+      <mask id="river-land" maskUnits="userSpaceOnUse" x="0" y="0" width={WIDTH} height={HEIGHT}>
+        <rect width={WIDTH} height={HEIGHT} fill="white" />
+        {WATER.water.map((w) => <path key={w.name} d={w.d} fill="black" fillRule="evenodd" />)}
+      </mask>
+      <g mask="url(#river-land)">
       {WATER.minor.map((r) => (
         <path key={r.name} d={r.d} fill="none" stroke="var(--shore)" strokeWidth={r.wide ? 1.7 : 0.9} strokeLinecap="round" strokeLinejoin="round" opacity={r.wide ? 0.8 : 0.65} pointerEvents="none" />
       ))}
       {WATER.rivers.filter((r) => !r.canal).map((r) => (
         <path key={r.name} d={r.d} fill="none" stroke="var(--shore)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" opacity="0.8" />
       ))}
+      </g>
       {WATER.water.map((w) => (
         <path key={w.name} d={w.d} fill={look === 'simple' ? 'url(#water-hatch)' : 'none'} fillRule="evenodd" stroke="var(--shore)" strokeWidth={look === 'relief' ? 0.6 : 1} strokeLinejoin="round" opacity={look === 'relief' ? 0.6 : 1} />
       ))}
