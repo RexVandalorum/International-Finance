@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../rng';
 import { PLAYER } from './control';
 import { complicityMonth, cover, cutDue, informOdds, knowers, roadSchemes } from './complicity';
-import { corpAccidentFactor, corpCostFactor, corpSalesFactor, corpBondDiscount, corpCandidates, corpClaimFactor, corpOfficeCost, CORP_VACANT_CLAIMS } from './corpOfficers';
+import { corpAccidentFactor, corpCostFactor, corpSalesFactor, corpBondDiscount, corpCandidates, corpClaimFactor, corpOfficeCost, corpOfficersMonth, corpPayroll, corpPostPay, corpStaffSaving, CORP_MIN_PAY, CORP_POSTS, CORP_VACANT_CLAIMS, hireCorp, RAIL_AVG_SALARY } from './corpOfficers';
 import { candidates, constructionFactor, PATIENCE, POSTS, runningCostFactor, serviceFactor, treasurerDiscount, wreckFactor, type Executive } from './executives';
 import { drawBackground, drawTraits, OFFICER_TRAITS, sketch, corruptible, upright } from './officerTraits';
 import { exposureOdds, type Rebate } from './rebates';
@@ -185,5 +185,36 @@ describe('treasurer and counsel for works and lines', () => {
     g = railStep(g, { type: 'fireCorpOfficer', kind: 'works', id, post: 'treasurer' });
     expect(g.industries![0]!.officers?.treasurer).toBeUndefined();
     expect(g.cash).toBeLessThan(cash);
+  });
+
+  it('pays officers on the company\'s scale and takes it off the wage bill', () => {
+    const small = { kind: 'sawmill' as const, size: 0 };
+    const great = { kind: 'colliery' as const, size: 3 };
+    expect(corpPostPay(small)).toBe(Math.max(CORP_MIN_PAY, corpPayroll(small) * 0.032));
+    expect(corpPostPay(great)).toBeGreaterThan(corpPostPay(small) * 5);
+    expect(corpPostPay(great)).toBeLessThanOrEqual(RAIL_AVG_SALARY);
+    // A full slate of average men nets out against the wage bill.
+    const slate = Object.fromEntries(CORP_POSTS.map((p) => [p, man('treasurer', [], { salary: corpPostPay(great) })]));
+    expect(corpStaffSaving({ ...great, officers: slate }) * 12).toBeCloseTo(4 * corpPostPay(great));
+    expect(corpOfficeCost({ officers: slate }, 0)).toBeCloseTo(corpStaffSaving({ ...great, officers: slate }));
+    expect(corpStaffSaving({ ...great, officers: {} })).toBe(0);
+  });
+
+  it('asks a small works less than a great one, and rescales men hired at the old pay', () => {
+    let g = running();
+    g = railStep(g, { type: 'foundWorks', kind: 'colliery', city: 'harrisburg' });
+    const w = g.industries![0]!;
+    const k = corpCandidates(g, 'works', w.id, 'president');
+    const avg = k.reduce((s, e) => s + e.salary, 0) / 3;
+    expect(avg).toBeLessThan(corpPostPay(w, g.costLevel) * 1.6);
+    expect(avg).toBeGreaterThan(corpPostPay(w, g.costLevel) * 0.5);
+    // An old save: a man at 40% of railroad pay and no officerPay mark.
+    const old = structuredClone(g);
+    const ow = old.industries![0]!;
+    ow.officers = { counsel: man('counsel', [], { salary: 6_400 }) };
+    corpOfficersMonth(old, []);
+    expect(ow.officerPay).toBe(1);
+    expect(ow.officers.counsel!.salary).toBeCloseTo(corpPostPay(ow, old.costLevel), -2);
+    expect(hireCorp(old, 'works', ow.id, 'president', 0)).toBe(true);
   });
 });

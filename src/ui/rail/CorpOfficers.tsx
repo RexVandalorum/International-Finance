@@ -12,7 +12,7 @@ const skillWord = (s: number) => (s >= 0.8 ? 'first rate' : s >= 0.6 ? 'able' : 
 export function CorpOfficers({ game, act, kind, id, officers }: { game: RailGameState; act: (a: RailAction) => void; kind: CorpKind; id: number; officers?: Partial<Record<CorpPost, Executive>> }) {
   return (
     <>
-      <h4 className="label" data-tip="Leave an office empty and the clerks run it, at a cost. Officers are paid from the company's takings.">Officers</h4>
+      <h4 className="label" data-tip="Leave an office empty and the clerks run it, at a cost. Officers are paid on the scale of the company's payroll, and each one hired takes an average man's pay off the wage bill for the foremen and clerks he replaces.">Officers</h4>
       <div className="executives officers corp-officers">
         {CORP_POSTS.map((post) => {
           const e = officers?.[post];

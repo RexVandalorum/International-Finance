@@ -2,8 +2,8 @@ import { hash, makeOfficer, SEVERANCE, fillIn, type Executive, type Post } from 
 import { fx } from './officerTraits';
 import { officerName } from './officerNames';
 import type { RailGameState, RailNews } from './railGame';
-import type { Works } from './industry';
-import type { ShippingLine } from './shipping';
+import { SIZES, WORKS_SPECS, type Works } from './industry';
+import { VESSELS, type ShippingLine } from './shipping';
 import { cur } from './money';
 
 // The officers of your other corporations: a president, a manager, a
@@ -42,8 +42,48 @@ export const CORP_VACANT_SALES = 0.985;
 export const CORP_VACANT_COSTS = 1.02;
 export const CORP_VACANT_ACCIDENTS = 1.1;
 
-/** Corporation officers are paid this share of what a railroad's would ask. */
-export const CORP_PAY = 0.4;
+// What they are paid, and what it saves. A works' wage bill and a line's crew
+// bill already carried the foremen, the chief clerk and the agent who did the
+// officers' work before there were officers. Each officer is paid on the scale
+// of the company's payroll, a little over 3% of it for an average man, and each
+// post filled takes the same sum off the wage bill: the men he replaces. So a
+// full slate of average men costs the books nothing, an able man costs more and
+// earns it back in what he is good at, and an empty post still has its penalty.
+
+/** An average officer's pay as a share of the company's full-time payroll. */
+export const CORP_POST_SHARE = 0.032;
+/** The least an officer is paid, an average man, however small the company. */
+export const CORP_MIN_PAY = 600;
+/** An average railroad officer's salary (makeOfficer at full pay); a corporation officer never asks more. */
+export const RAIL_AVG_SALARY = 16_000;
+
+type Holder = { officers?: Partial<Record<CorpPost, Executive>>; officerPay?: number };
+type Sized = Holder & ({ fleet: ShippingLine['fleet'] } | Pick<Works, 'kind' | 'size'>);
+
+/** The company's full-time payroll a year: a works' hands, a line's crews. */
+export function corpPayroll(h: Sized, costLevel = 1): number {
+  if ('fleet' in h) return h.fleet.reduce((s, v) => s + VESSELS[v.cls].crew, 0) * costLevel;
+  return WORKS_SPECS[h.kind].labor * SIZES[h.size]!.scale * costLevel;
+}
+
+/** What an average man asks a year for any post in this company. */
+export function corpPostPay(h: Sized, costLevel = 1): number {
+  return Math.max(CORP_MIN_PAY, Math.min(RAIL_AVG_SALARY, corpPayroll(h, costLevel) * CORP_POST_SHARE));
+}
+
+/** Taken off the wage or crew bill a month for the foremen and clerks the officers replace. */
+export function corpStaffSaving(h: Sized, costLevel = 1): number {
+  const filled = CORP_POSTS.filter((p) => h.officers?.[p]).length;
+  return (filled * corpPostPay(h, costLevel)) / 12;
+}
+
+/** Officers hired before pay was scaled to the company were paid 40% of a railroad's; rescale them once. Mutates. */
+function rescaleOld(h: Sized, costLevel: number): void {
+  if (h.officerPay) return;
+  const k = corpPostPay(h, costLevel) / (RAIL_AVG_SALARY * 0.4);
+  for (const e of Object.values(h.officers ?? {})) if (e) e.salary = Math.max(100, Math.round((e.salary * k) / 50) * 50);
+  h.officerPay = 1;
+}
 /** Share of a month's takings lost with no treasurer. */
 export const CORP_WASTE = 0.015;
 /** Bond rate added with no treasurer. */
@@ -53,8 +93,6 @@ export const CORP_VACANT_CLAIMS = 1.15;
 /** Monthly chance at most that a treasurer robs the corporation. */
 const CORP_THEFT = 0.008;
 
-type Holder = { officers?: Partial<Record<CorpPost, Executive>> };
-
 export function corpOf(state: Pick<RailGameState, 'industries' | 'shippingLines'>, kind: CorpKind, id: number): (Works | ShippingLine) | undefined {
   return kind === 'works' ? state.industries?.find((w) => w.id === id) : state.shippingLines?.find((l) => l.id === id);
 }
@@ -62,7 +100,13 @@ export function corpOf(state: Pick<RailGameState, 'industries' | 'shippingLines'
 /** Three men who would take the post this year. */
 export function corpCandidates(state: RailGameState, kind: CorpKind, id: number, post: CorpPost): Executive[] {
   const base = `${state.seed}|${kind}-${id}|${post}|${state.year}`;
-  return [0, 1, 2].map((i) => makeOfficer(state, `${base}|${i}`, officerName(state.scenarioId, base, i), CORP_AS[post], i, CORP_PAY));
+  const h = corpOf(state, kind, id);
+  const scale = h ? corpPostPay(h as Sized, state.costLevel ?? 1) / RAIL_AVG_SALARY : CORP_MIN_PAY / RAIL_AVG_SALARY;
+  return [0, 1, 2].map((i) => {
+    const e = makeOfficer(state, `${base}|${i}`, officerName(state.scenarioId, base, i), CORP_AS[post], i);
+    e.salary = Math.max(100, Math.round((e.salary * scale) / 50) * 50);
+    return e;
+  });
 }
 
 /** Empty offices. */
@@ -123,6 +167,7 @@ export function hireCorp(state: RailGameState, kind: CorpKind, id: number, post:
   const e = corpCandidates(state, kind, id, post)[candidate];
   if (!e) return false;
   const h = corpOf(state, kind, id)!;
+  rescaleOld(h as Sized, state.costLevel ?? 1);
   h.officers = { ...h.officers, [post]: e };
   state.news.push({ kind: 'personal', tab: 'industry', text: `${e.name} becomes ${corpLabel(kind, post).toLowerCase()} of ${kind === 'line' ? 'the ' : ''}${h.name}, at ${cur()}${e.salary.toLocaleString('en-US')} a year.` });
   return true;
@@ -146,6 +191,7 @@ const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
 export function corpOfficersMonth(state: RailGameState, news: RailNews[]): void {
   const all: [CorpKind, Works | ShippingLine][] = [...(state.industries ?? []).map((w) => ['works', w] as [CorpKind, Works]), ...(state.shippingLines ?? []).map((l) => ['line', l] as [CorpKind, ShippingLine])];
   for (const [kind, h] of all) {
+    rescaleOld(h as Sized, state.costLevel ?? 1);
     for (const e of Object.values(h.officers ?? {})) {
       if (!e) continue;
       fillIn(e, state);

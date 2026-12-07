@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { Help } from './Icons';
 import {
-  BOARD_SEATS, BOARD_STAKE, boardOpen, slateCost, voted, votedUnopposed, INJUNCTION_COST, injunctionChance, opposition, seatTable, mergeTargets, mergerChance, motionChance, motionDone, motionProblem, MOTIONS, onBoard, REVERSE_RATIOS, SPLIT_FLOOR, SPLIT_RATIOS, retireOffer, seatsFor, slateProblem, specialDividend, yourSeats,
+  BOARD_SEATS, BOARD_STAKE, boardOpen, callsYou, slateCost, voted, votedUnopposed, INJUNCTION_COST, injunctionChance, opposition, seatTable, mergeTargets, mergerChance, motionChance, motionDone, motionProblem, MOTIONS, onBoard, REVERSE_RATIOS, SPLIT_FLOOR, SPLIT_RATIOS, retireOffer, seatsFor, slateProblem, specialDividend, yourSeats,
   type Motion,
 } from '../../sim/rail/board';
 import { canCanvass, canvassCost, controllerName, countVotes, PLAYER } from '../../sim/rail/control';
 import { ALL_STOCK, mergerTerms, type MergerMix } from '../../sim/rail/merger';
-import { useMeetingCalls } from './meetingCalls';
 import { NamePicker } from './CorporateDesk';
 import { baronColor, type Selection } from './selection';
 import type { Network } from '../../sim/rail/network';
@@ -22,7 +21,6 @@ const chanceWord = (p: number) => (p >= 1 ? 'Certain to carry' : p >= 0.6 ? 'Lik
 
 /** The directors, and what you can lay before them when they sit. */
 export function BoardRoom({ network, game, railroad, act, onSelect, meeting = false }: { network: Network; game: RailGameState; railroad: string; act: (a: RailAction) => void; onSelect?: (s: Selection) => void; meeting?: boolean }) {
-  const [calls, setCalls] = useMeetingCalls();
   const c = game.companies[railroad]!;
   const rr = network.railroads.get(railroad)!;
   const targets = mergeTargets(game, railroad);
@@ -158,7 +156,7 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
         </div>
       )}
       {onBoard(game, railroad) && !meeting && (
-        <label className="check small"><input type="checkbox" checked={calls} onChange={(e) => setCalls(e.target.checked)} /> Call me to the annual meeting when it sits</label>
+        <label className="check small"><input type="checkbox" checked={callsYou(game, railroad)} onChange={(e) => act({ type: 'meetingCall', railroad, call: e.target.checked })} /> Call me to this road's annual meeting when it sits</label>
       )}
     </div>
   );

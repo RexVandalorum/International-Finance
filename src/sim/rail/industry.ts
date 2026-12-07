@@ -10,7 +10,7 @@ import { PLAYER } from './control';
 import type { RailGameState, RailNews, World } from './railGame';
 import type { Find } from './resources';
 import { siteCost, type SiteCost } from './worksSite';
-import { corpAccidentFactor, corpClaimFactor, corpCostFactor, corpMoraleShift, corpOfficeCost, corpSalesFactor, type CorpPost } from './corpOfficers';
+import { corpAccidentFactor, corpClaimFactor, corpCostFactor, corpMoraleShift, corpOfficeCost, corpSalesFactor, corpStaffSaving, type CorpPost } from './corpOfficers';
 import type { Executive } from './executives';
 
 // Industrial works of your own: mines, mills, ranches, refineries and wharves.
@@ -449,6 +449,8 @@ export interface Works {
   contracts?: SupplyContract[];
   /** Its treasurer and counsel. */
   officers?: Partial<Record<CorpPost, Executive>>;
+  /** Set once its officers' pay is on the company's scale (old saves paid them 40% of a railroad's). */
+  officerPay?: number;
 }
 
 const BOOK_MONTHS = 24;
@@ -1412,6 +1414,12 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
         book[k] += d;
         book.net -= d;
       }
+    }
+    // Each officer replaces foremen and clerks on the wage bill.
+    const staff = Math.min(book.wages, Math.round(corpStaffSaving(w, state.costLevel)));
+    if (staff > 0) {
+      book.wages -= staff;
+      book.net += staff;
     }
     const office = Math.round(corpOfficeCost(w, book.revenue));
     if (office > 0) {

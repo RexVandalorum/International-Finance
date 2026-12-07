@@ -5,7 +5,7 @@ import { findRoute, type Network } from './network';
 import { RIVERS } from './rivers';
 import { cityNow, monthIndex, type WorksBond } from './industry';
 import { crossingsOf } from './bridges';
-import { corpAccidentFactor, corpBondDiscount, corpClaimFactor, corpCostFactor, corpMoraleShift, corpOfficeCost, corpSalesFactor, type CorpPost } from './corpOfficers';
+import { corpAccidentFactor, corpBondDiscount, corpClaimFactor, corpCostFactor, corpMoraleShift, corpOfficeCost, corpSalesFactor, corpStaffSaving, type CorpPost } from './corpOfficers';
 import type { Executive } from './executives';
 import type { RailGameState, RailNews, World } from './railGame';
 import type { City } from './types';
@@ -293,6 +293,8 @@ export interface ShippingLine {
   log?: { year: number; month: number; text: string }[];
   /** Its treasurer and counsel. */
   officers?: Partial<Record<CorpPost, Executive>>;
+  /** Set once its officers' pay is on the company's scale (old saves paid them 40% of a railroad's). */
+  officerPay?: number;
 }
 
 const BOOK_MONTHS = 24;
@@ -1025,6 +1027,13 @@ export function shippingMonth(state: RailGameState, world: Pick<World, 'network'
         book.net -= d;
         l.treasury -= d;
       }
+    }
+    // Each officer replaces a shore clerk or a superintending master on the crew bill.
+    const staff = Math.min(book.crew, Math.round(corpStaffSaving(l, state.costLevel)));
+    if (staff > 0) {
+      book.crew -= staff;
+      book.net += staff;
+      l.treasury += staff;
     }
     const office = Math.round(corpOfficeCost(l, book.revenue));
     if (office > 0) {

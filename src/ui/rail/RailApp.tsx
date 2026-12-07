@@ -45,8 +45,7 @@ import { overdrawn } from '../../sim/rail/shortfall';
 import { WorksAskModal } from './WorksAsk';
 import { BridgeAskModal } from './Crossings';
 import { MeetingModal } from './MeetingModal';
-import { useMeetingCalls } from './meetingCalls';
-import { adjourned, boardOpen } from '../../sim/rail/board';
+import { adjourned, boardOpen, callsYou } from '../../sim/rail/board';
 import { RoadText } from './RoadText';
 import { Dock } from './Dock';
 import { Biographies, GameMenu } from './GameMenu';
@@ -355,14 +354,13 @@ export function RailApp() {
   useEffect(() => {
     if (staffing) clock.pause();
   }, [staffing]);
-  // The annual meetings of the month call you in, each on the day its call comes, one after another, once the report and any new officers are dealt with.
-  const [meetingCalls] = useMeetingCalls();
+  // The annual meetings of the month call you in, each road unless you have told it not to, each on the day its call comes, one after another, once the report and any new officers are dealt with.
   const [meetings, setMeetings] = useState<string[]>([]);
   const metTurn = useRef(turn);
   useEffect(() => {
     if (metTurn.current === turn) return;
     metTurn.current = turn;
-    setMeetings(meetingCalls ? Object.keys(game.companies).filter((id) => boardOpen(game, id)) : []);
+    setMeetings(Object.keys(game.companies).filter((id) => boardOpen(game, id) && callsYou(game, id)));
   }, [turn]);
   // An adjourned meeting stays up to show its minutes until you close it.
   const meeting = !report && !staffing ? meetings.find((id) => adjourned(game, id) || (boardOpen(game, id) && hasArrived(game, meetingDay(game, id), clock.day))) : undefined;

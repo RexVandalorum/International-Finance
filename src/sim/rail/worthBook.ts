@@ -202,7 +202,7 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'marry': return 'Your marriage';
     case 'moveHome': return 'Moving house';
     case 'stand': case 'canvass': case 'campaign': case 'boardSlate': return 'Canvassing and campaigns';
-    case 'takeControl': case 'callVote': case 'boardMotion': case 'boardDelegate': case 'adjournMeeting': return 'The boardroom';
+    case 'takeControl': case 'callVote': case 'boardMotion': case 'boardDelegate': case 'meetingCall': case 'adjournMeeting': return 'The boardroom';
     case 'absorb': case 'stayOut': case 'answerMergerOffer': case 'spinOff': case 'foreclosureBid': return 'Mergers and foreclosures';
     case 'lobbyBudget': case 'lobbyPreset': case 'lobbyTarget': case 'lobbyOrder': case 'hireLobbyist': case 'buyLegislature': case 'federal': case 'bribe': return 'Lobbying and bribes';
     case 'workOfficial': case 'quashWarrant': case 'payJudgment': case 'refuseJudgment': case 'hireGuards': case 'injunction': case 'decideClaim': return 'Lawyers, judges and claims';

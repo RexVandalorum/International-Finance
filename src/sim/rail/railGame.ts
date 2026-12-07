@@ -717,6 +717,8 @@ export interface RailGameState {
   cut?: Record<string, string[]>;
   /** Fortunes and firsts already in the papers, so each is news once. */
   milestones?: string[];
+  /** Roads whose annual meetings sit without calling you in; every other road calls you. */
+  uncalled?: string[];
   finished: boolean;
   /** You chose to play on past the scenario's end. */
   continued?: boolean;
@@ -980,6 +982,8 @@ export type RailAction =
   | { type: 'lend'; request: number; amount: number }
   | { type: 'coverShortfall'; items?: ItemId[]; shares?: Record<string, number> }
   | { type: 'boardDelegate'; railroad: string }
+  /** Whether this road's annual meeting calls you in when it sits. */
+  | { type: 'meetingCall'; railroad: string; call: boolean }
   | { type: 'adjournMeeting'; railroad: string }
   | { type: 'callVote'; railroad: string }
   | { type: 'flee' }
@@ -3214,6 +3218,13 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       if (!boardOpen(state, action.railroad) || motionDone(state, action.railroad, 'delegated')) return state;
       const next = structuredClone(state);
       delegateBoard(next, action.railroad, next.news);
+      return next;
+    }
+    case 'meetingCall': {
+      if (!state.companies[action.railroad] || !(state.uncalled ?? []).includes(action.railroad) === action.call) return state;
+      const next = structuredClone(state);
+      const rest = (next.uncalled ?? []).filter((id) => id !== action.railroad);
+      next.uncalled = action.call ? rest : [...rest, action.railroad];
       return next;
     }
     case 'boardMotion': {
