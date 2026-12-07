@@ -5,7 +5,8 @@ import { borrowerShort, loansOut, RECEIVER_SETTLES } from './lending';
 import { isDirectorLoan } from './directorLoans';
 import { brokerWorth } from './broker';
 import { shellPortfolioWorth, ownShare } from './shell';
-import { worksOf, worksValue } from './industry';
+import { monthIndex, worksOf, worksValue } from './industry';
+import { linesOf, lineWorth } from './shipping';
 import { bondQuote } from './wrecking';
 import { ITEMS, type ItemId } from './personal';
 import { backersCapital } from './backgrounds';
@@ -19,10 +20,10 @@ import { lotsOf, lotValue } from './townLots';
 
 /** The lines of your own account, in the order the report prints them. */
 export type PartId =
-  | 'cash' | 'shares' | 'exchange' | 'railShorts' | 'bonds' | 'lent' | 'broker' | 'shell' | 'works' | 'lots' | 'pools' | 'possessions'
+  | 'cash' | 'shares' | 'exchange' | 'railShorts' | 'bonds' | 'lent' | 'broker' | 'shell' | 'works' | 'shipping' | 'lots' | 'pools' | 'possessions'
   | 'marginLoan' | 'personalLoan' | 'backers';
 
-export const PART_ORDER: PartId[] = ['cash', 'shares', 'exchange', 'railShorts', 'bonds', 'lent', 'broker', 'shell', 'works', 'lots', 'pools', 'possessions', 'marginLoan', 'personalLoan', 'backers'];
+export const PART_ORDER: PartId[] = ['cash', 'shares', 'exchange', 'railShorts', 'bonds', 'lent', 'broker', 'shell', 'works', 'shipping', 'lots', 'pools', 'possessions', 'marginLoan', 'personalLoan', 'backers'];
 
 /** One thing held: its worth, and for paper the count and the price. */
 export interface WorthItem {
@@ -107,6 +108,11 @@ export function worthSnap(state: RailGameState, names: (railroad: string) => str
   for (const w of worksOf(state)) add(works, String(w.id), { n: w.name, v: worksValue(w) });
   put('works', total(works), works);
 
+  const lines: Record<string, WorthItem> = {};
+  const nowIdx = monthIndex(state.year, state.month);
+  for (const l of linesOf(state)) add(lines, String(l.id), { n: l.name, v: lineWorth(l, nowIdx) });
+  put('shipping', total(lines), lines);
+
   const lots: Record<string, WorthItem> = {};
   for (const h of lotsOf(state)) add(lots, h.city, { n: `Lots at ${worldOf(state).network.cities.get(h.city)?.name ?? h.city}`, v: lotValue(state, h) });
   put('lots', total(lots), lots);
@@ -189,6 +195,7 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'joinPool': case 'leavePool': case 'joinSpecPool': case 'declinePool': return 'Plungers\' pools';
     case 'found': case 'buyIn': case 'issueStock': case 'resellTreasury': case 'waterStock': case 'printShares': return 'Founding and issuing shares';
     case 'foundWorks': case 'expandWorks': case 'sellWorks': case 'worksLevers': case 'buyRivalWorks': case 'survey': return 'Your works';
+    case 'foundLine': case 'linePayIn': case 'sellLine': case 'orderVessel': case 'sellVessel': case 'lineCalls': case 'lineLevers': case 'lineBonds': case 'retireLineBonds': return 'Your shipping lines';
     case 'buyLots': case 'sellLots': return 'Town lots';
     case 'charter': case 'charterSpur': case 'charterRoute': case 'startProject': case 'upgrade': case 'orderWork': case 'regauge': case 'fundWork': case 'buildCrossing': return 'Building and charters';
     case 'charity': return 'Gifts to charity';
@@ -221,6 +228,7 @@ export const PART_LABEL: Record<PartId, string> = {
   broker: 'With your broker',
   shell: 'Your construction company',
   works: 'Your works',
+  shipping: 'Your shipping lines',
   lots: 'Town lots',
   pools: 'In a plunger\'s pool',
   possessions: 'Personal assets',

@@ -101,6 +101,7 @@ import { buyLots, lotsMonth, lotsWorth, sellLots, type LotHolding } from './town
 import { promotedCities, promotePlaces, type PromotedTown } from './promotion';
 import { eraOf, isMania, marketOf, setEra } from './era';
 import { expandWorks, foundWorks, industriesWorth, industryMonth, industryShipments, sellProblem, sellWorks, setLevers, type HoursRule, type OutputLevel, type SafetyRule, type ShippingRule, type SupplyRule, type UnionStance, type WageLevel, type Works, type WorksKind } from './industry';
+import { foundLine, issueLineBonds, orderVessel, payIn, retireLineBonds, sellLine, sellLineProblem, sellVessel, setCalls, setLineLevers, shippingMonth, shippingWorth, type LineKind, type LineLevers, type ShippingLine, type VesselClass } from './shipping';
 import { breakContract, issueWorksBonds, retireWorksBonds, roadUse, signContract } from './worksFinance';
 import {
   appealFactor, asBudget, behind, budgetCost, capacityFactor, dilapidation, engineRange, EQUIPMENT_PARTS, FACILITIES_PARTS, fuelFactor, newTech, newThisYear, PART_LABEL,
@@ -744,6 +745,9 @@ export interface RailGameState {
   shell?: Shell;
   /** Mines, mills, ranches and the other works you own. */
   industries?: Works[];
+  /** Your shipping lines: see shipping.ts. */
+  shippingLines?: ShippingLine[];
+  nextLine?: number;
   nextWorks?: number;
   /** Works other capitalists have founded since the game opened. */
   rivalWorks?: RivalWorks[];
@@ -992,6 +996,15 @@ export type RailAction =
   | { type: 'breakWorksContract'; id: number; contract: number }
   | { type: 'expandWorks'; id: number }
   | { type: 'sellWorks'; id: number }
+  | { type: 'foundLine'; kind: LineKind; home: string; calls: string[]; cls: VesselClass; capital: number; name?: string }
+  | { type: 'orderVessel'; id: number; cls: VesselClass }
+  | { type: 'sellVessel'; id: number; vessel: number }
+  | { type: 'lineCalls'; id: number; calls: string[] }
+  | ({ type: 'lineLevers'; id: number } & LineLevers)
+  | { type: 'linePayIn'; id: number; amount: number }
+  | { type: 'lineBonds'; id: number; amount: number; years: number }
+  | { type: 'retireLineBonds'; id: number; bond: number }
+  | { type: 'sellLine'; id: number }
   | { type: 'survey'; city: string }
   | { type: 'buyRivalWorks'; id: number }
   | { type: 'buyLots'; city: string; amount: number }
@@ -1304,7 +1317,7 @@ export function shortName(name: string): string {
 export function railNetWorth(state: RailGameState): number {
   let worth = state.cash - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) - backersCapital(state) + possessionsValue(state);
   for (const [id, n] of Object.entries(state.holdings)) worth += n * (state.companies[id]?.price ?? 0);
-  return worth + poolStakes(state) + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + directorLoansOwed(state) + brokerWorth(state) + (state.shell && !state.shell.exposed ? shellPortfolioWorth(state) * ownShare(state.shell) : 0) + industriesWorth(state) + bondsWorth(state) + lotsWorth(state);
+  return worth + poolStakes(state) + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + directorLoansOwed(state) + brokerWorth(state) + (state.shell && !state.shell.exposed ? shellPortfolioWorth(state) * ownShare(state.shell) : 0) + industriesWorth(state) + shippingWorth(state) + bondsWorth(state) + lotsWorth(state);
 }
 
 /** Price per share a trade would fill at, after its own impact. */
@@ -2855,6 +2868,44 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       sellWorks(next, action.id);
       return next;
     }
+    case 'foundLine': {
+      const next = structuredClone(state);
+      return foundLine(next, worldOf(next).network, action) ? next : state;
+    }
+    case 'orderVessel': {
+      const next = structuredClone(state);
+      return orderVessel(next, action.id, action.cls, worldOf(next).network) ? next : state;
+    }
+    case 'sellVessel': {
+      const next = structuredClone(state);
+      return sellVessel(next, action.id, action.vessel) ? next : state;
+    }
+    case 'lineCalls': {
+      const next = structuredClone(state);
+      return setCalls(next, worldOf(next).network, action.id, action.calls) ? next : state;
+    }
+    case 'lineLevers': {
+      const next = structuredClone(state);
+      return setLineLevers(next, action.id, action) ? next : state;
+    }
+    case 'linePayIn': {
+      const next = structuredClone(state);
+      return payIn(next, action.id, action.amount) ? next : state;
+    }
+    case 'lineBonds': {
+      const next = structuredClone(state);
+      return issueLineBonds(next, action.id, action.amount, action.years) ? next : state;
+    }
+    case 'retireLineBonds': {
+      const next = structuredClone(state);
+      return retireLineBonds(next, action.id, action.bond) ? next : state;
+    }
+    case 'sellLine': {
+      if (sellLineProblem(state, action.id)) return state;
+      const next = structuredClone(state);
+      sellLine(next, action.id);
+      return next;
+    }
     case 'survey': {
       const next = structuredClone(state);
       return surveyTown(next, action.city, next.news) === false ? state : next;
@@ -3401,6 +3452,8 @@ function endTurn(state: RailGameState): RailGameState {
     return used.get(k)!;
   });
   book('Your works');
+  shippingMonth(next, worldOf(next), rng, news);
+  book('Your shipping lines');
   {
     // Prospectors and other men's works draw from a stream of their own, so the rest of the month runs as it would without them.
     const side = new Rng((next.rngState ^ 0x27d4eb2f) >>> 0);

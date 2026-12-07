@@ -2154,6 +2154,16 @@ table.sheet.divisions .div-name { white-space: normal; min-width: 6.5em; }
 
 .officer-traits { display: inline-flex; flex-wrap: wrap; gap: 4px; vertical-align: middle; }
 .officer-trait { font-size: 11px; padding: 0 6px; border: 1px solid var(--rule); border-radius: 9px; white-space: nowrap; cursor: help; font-style: normal; color: var(--ink); }
+
+/* Shipping lines */
+.line-calls { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.line-calls .chip { font-size: 0.8rem; min-height: 24px; min-width: 0; }
+.line-calls .chip[aria-disabled] { opacity: 0.6; cursor: default; }
+.line-classes { margin: 6px 0; }
+.line-log li { margin: 3px 0; }
+.line-books tr.total th, .line-books tr.total td { border-top: 1px solid var(--ink); font-weight: bold; }
+.line-routes td:first-child { white-space: normal; }
+.works-sites td.line-run { white-space: normal; }
 .desk-row.own-row { grid-template-columns: 7em 1fr 3em; }
 .desk-row.own-row input[type=range] { border: 0; padding: 0; background: none; accent-color: var(--ink); }
 .desk-row.own-row strong { text-align: right; }
