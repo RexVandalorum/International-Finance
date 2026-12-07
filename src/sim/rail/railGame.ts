@@ -1691,7 +1691,11 @@ export function stopProblem(state: RailGameState, railroad: string, from: string
 
 /** The village stop is finished: the depot joins the division, built in this game or the scenario's own. Mutates the state. */
 function openStop(state: RailGameState, p: Project): Town | undefined {
-  const town = p.stop ? townByName(p.stop) : undefined;
+  const { network } = worldOf(state);
+  const from = network.cities.get(p.from);
+  const to = network.cities.get(p.to);
+  const ends: [[number, number], [number, number]] | undefined = from && to ? [p.junction?.at ?? [from.lon, from.lat], [to.lon, to.lat]] : undefined;
+  const town = p.stop ? townByName(p.stop, ends) : undefined;
   if (!town) return undefined;
   const opened = state.year + (state.month - 1) / 12;
   const same = (x: { railroad: string; from: string; to: string }) => x.railroad === p.railroad && ((x.from === p.from && x.to === p.to) || (x.from === p.to && x.to === p.from));
@@ -1702,10 +1706,9 @@ function openStop(state: RailGameState, p: Project): Town | undefined {
   }
   if (b.stops?.includes(town.name)) return town;
   // Keep the stops in order along the line, with the drawn bends beside them when the line has them.
-  const { network } = worldOf(state);
   const a = network.cities.get(b.from);
   const start: [number, number] = b.junction?.at ?? (a ? [a.lon, a.lat] : town.at);
-  const along = (name: string, at?: [number, number]) => pointMiles(start, at ?? townByName(name)?.at ?? start);
+  const along = (name: string, at?: [number, number]) => pointMiles(start, at ?? townByName(name, ends)?.at ?? start);
   const stops = b.stops ?? [];
   const bends = (b.via?.length ?? 0) === stops.length;
   const k = stops.filter((n, i) => along(n, bends ? b.via?.[i] : undefined) < along(town.name, town.at)).length;

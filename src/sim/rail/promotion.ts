@@ -1,5 +1,6 @@
 import { worldOf, type RailGameState, type RailNews, type BuiltSegment } from './railGame';
-import { CITY_SIZE, GROWTH, pointMiles, TOWNS, type Town, type VillageTrade } from './towns';
+import { CITY_SIZE, GROWTH, isStopAt, pointMiles, TOWNS, type Town, type VillageTrade } from './towns';
+import type { Network } from './network';
 import { populationNow } from './growth';
 import { riversToBridge } from './building';
 import type { City, Freight } from './types';
@@ -36,20 +37,44 @@ export interface PromotedTown {
 
 const slug = (name: string) => `v-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 
+type Pt = [number, number];
+type Served = Pick<RailGameState, 'built'> & Partial<Pick<RailGameState, 'upgrades' | 'scenarioId'>>;
+
+/** The two ends of a stretch of line, where the map knows its stations. */
+function endsOf(network: Network | undefined, s: { from: string; to: string; junction?: { at: Pt } }): [Pt, Pt] | undefined {
+  const a = network?.cities.get(s.from);
+  const b = network?.cities.get(s.to);
+  return a && b ? [s.junction?.at ?? [a.lon, a.lat], [b.lon, b.lat]] : undefined;
+}
+
+/**
+ * Where a line built in this game stops at this village, the stop's place in its list; -1 if it does not.
+ * A name alone is not enough: Princeton, Illinois is not the Princeton between Philadelphia and New York.
+ */
+function stopIndex(b: BuiltSegment, town: Town, network?: Network): number {
+  const stops = b.stops ?? [];
+  const bends = (b.via?.length ?? 0) === stops.length;
+  return stops.findIndex((name, i) => name === town.name && (bends ? isStopAt(town, name, [town.at, town.at], b.via![i]) : !network || isStopAt(town, name, endsOf(network, b) ?? [town.at, town.at])));
+}
+
 /** Lines built in this game that stop at a village, with when each opened. */
-function servedSince(state: Pick<RailGameState, 'built'> & Partial<Pick<RailGameState, 'upgrades'>>, name: string): number | null {
+function servedSince(state: Served, town: Town, network?: Network): number | null {
   let first: number | null = null;
-  for (const b of state.built ?? []) if (b.stops?.includes(name)) first = Math.min(first ?? Infinity, b.opened ?? Infinity);
+  for (const b of state.built ?? []) if (stopIndex(b, town, network) >= 0) first = Math.min(first ?? Infinity, b.opened ?? Infinity);
   // A depot added later to an old line serves it from the day it opened.
-  for (const u of state.upgrades ?? []) if (u.stop === name) first = Math.min(first ?? Infinity, u.opened ?? Infinity);
+  for (const u of state.upgrades ?? []) {
+    if (u.stop !== town.name) continue;
+    const ends = endsOf(network, u);
+    if (!ends || isStopAt(town, u.stop, ends)) first = Math.min(first ?? Infinity, u.opened ?? Infinity);
+  }
   return first === Infinity ? null : first;
 }
 
 /** A village's people now: its own fortunes since the game opened, and more since a railroad came. */
-export function villagePeople(state: Pick<RailGameState, 'built' | 'year' | 'month'> & Partial<Pick<RailGameState, 'upgrades'>>, town: Town, startYear: number): number {
+export function villagePeople(state: Pick<RailGameState, 'built' | 'year' | 'month'> & Partial<Pick<RailGameState, 'upgrades'>>, town: Town, startYear: number, network?: Network): number {
   const now = state.year + (state.month - 1) / 12;
   const years = Math.max(0, now - startYear);
-  const since = servedSince(state, town.name);
+  const since = servedSince(state, town, network);
   const served = since === null ? 0 : Math.max(0, now - since);
   // Without a railroad a village grows at half its pace; the railroad brings the rest and more.
   return town.population * (1 + GROWTH[town.character] / 2) ** Math.max(0, years - served) * (1 + GROWTH[town.character] + SERVED_GROWTH) ** served;
@@ -89,8 +114,9 @@ export function promotedCities(promoted: PromotedTown[] | undefined): City[] {
 function splitAt(state: RailGameState, town: PromotedTown, city: City): void {
   const { network } = worldOf(state);
   const out: BuiltSegment[] = [];
+  const village = TOWNS.find((t) => t.name === town.name && t.at[0] === town.at[0] && t.at[1] === town.at[1]);
   for (const b of state.built) {
-    const k = b.stops?.indexOf(town.name) ?? -1;
+    const k = village ? stopIndex(b, village, network) : -1;
     if (k < 0) {
       out.push(b);
       continue;
@@ -133,32 +159,33 @@ function splitAt(state: RailGameState, town: PromotedTown, city: City): void {
 export function promotePlaces(state: RailGameState, news: RailNews[]): void {
   const world = worldOf(state);
   const start = world.scenario.startYear;
-  const taken = new Set([...world.network.cities.values()].map((c) => c.name));
   const stations = [...world.network.cities.values()];
   let risenNow = 0;
   for (const town of TOWNS) {
     // Only a few in a year, so the map does not change all at once.
     if (risenNow >= 2) break;
-    if (taken.has(town.name)) continue;
-    const people = villagePeople(state, town, start);
-    const served = servedSince(state, town.name) !== null;
+    const people = villagePeople(state, town, start, world.network);
+    const served = servedSince(state, town, world.network) !== null;
     if (!readyToRise(people, town.population, served)) continue;
     // A station so close that the village is part of it already does not make a new one.
     const near = stations.reduce((best, c) => {
       const d = pointMiles(town.at, [c.lon, c.lat]);
       return d < best.d ? { d, c } : best;
     }, { d: Infinity, c: stations[0]! });
+    // A village or station of the same name elsewhere is no bar; a station right here is (above).
     if (near.d < 8) continue;
+    // A namesake elsewhere on the map gets its own id, by the state it lies in.
+    const shared = TOWNS.some((t) => t !== town && t.name === town.name) || stations.some((c) => c.name === town.name);
     const p: PromotedTown = {
-      id: slug(town.name), name: town.name, at: town.at, population: Math.round(people / 100) * 100,
+      id: shared ? slug(`${town.name} ${near.c.state}`) : slug(town.name), name: town.name, at: town.at, population: Math.round(people / 100) * 100,
       state: near.c.state, trade: town.trade, year: state.year,
       ...(near.c.west ? { west: true } : {}), ...(near.c.hilly ? { hilly: true } : {}),
     };
-    if (world.network.cities.has(p.id)) continue;
+    if (world.network.cities.has(p.id) || state.promoted?.some((x) => x.id === p.id)) continue;
     state.promoted = [...(state.promoted ?? []), p];
     const city = promotedCities([p])[0]!;
     if (served) splitAt(state, p, city);
-    taken.add(town.name);
+    stations.push(city);
     risenNow++;
     news.push({ kind: 'report', text: served
       ? `${town.name} has grown to ${p.population.toLocaleString('en-US')} people since the railroad came, with elevators, a bank and a newspaper of its own. It is a town now, and a station where lines may be built.`

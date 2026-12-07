@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { eraOf } from './era';
 import { cur } from './money';
 import { RIVERS } from './rivers';
-import { TOWNS } from './towns';
+import { sameSpot, TOWNS } from './towns';
 import { getRailScenario, newRailGame, railStep, worldOf, type RailGameState } from './railGame';
 import { INSTRUMENTS, listed } from './exchange';
 import { bankOffers } from './railGame';
@@ -22,10 +22,11 @@ describe('Railroad Fever', () => {
     expect(eraOf()).toBe(ID);
     expect(cur()).toBe('$');
     expect(RIVERS.some((r) => r.name === 'Wabash River')).toBe(true);
-    // No village shares a name with a town of the game: the Indiana villages are all towns to build to now.
-    const names = new Set(getRailScenario(ID).cities.map((c) => c.name));
-    expect(names.has('Dillsboro')).toBe(true);
-    expect(TOWNS.filter((t) => names.has(t.name))).toEqual([]);
+    // No village is also a town of the game: the Indiana villages are all towns to build to now.
+    // A namesake far off (Rome, New York beside Rome, Indiana) is a village of its own.
+    const cities = getRailScenario(ID).cities;
+    expect(cities.some((c) => c.name === 'Dillsboro')).toBe(true);
+    expect(TOWNS.filter((t) => cities.some((c) => sameSpot(t, { name: c.name, at: [c.lon, c.lat] }, 0.5)))).toEqual([]);
     const listedHere = INSTRUMENTS.filter((i) => listed(g, i));
     expect(listedHere.length).toBeGreaterThan(10);
     expect(listedHere.every((i) => i.scenario === ID)).toBe(true);

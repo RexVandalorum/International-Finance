@@ -401,7 +401,12 @@ export function operateMonth(input: OperateInput): MonthTraffic {
       const age = Math.max(0, now - (seg.opened ?? now));
       return years > 0 ? g ** Math.min(1, age / years) : 1;
     };
-    const towns = rr.segments.reduce((s, seg) => s + townsLocal(seg.stops, years) + hamletsLocal(seg, now, region(seg)), 0);
+    const ends = (seg: Segment): [[number, number], [number, number]] | undefined => {
+      const a = network.cities.get(seg.from);
+      const b = network.cities.get(seg.to);
+      return a && b ? [seg.junction?.at ?? [a.lon, a.lat], [b.lon, b.lat]] : undefined;
+    };
+    const towns = rr.segments.reduce((s, seg) => s + townsLocal(seg.stops, years, ends(seg)) + hamletsLocal(seg, now, region(seg)), 0);
     const hamletUpkeep = rr.segments.reduce((s, seg) => s + (seg.hamlets ?? 0) * HAMLET_UPKEEP, 0);
     res.revenue.local = ((localMiles * localRevenuePerMile(network, rr) * avgGrowth + towns) * economy * scale * (input.rateLevel ?? 1)) / 12;
     // The work of carrying it costs what it costs, whatever the tariff has fallen to.
