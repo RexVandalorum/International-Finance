@@ -12,7 +12,7 @@ const SCENARIO = 'trunk-lines-1865';
 const fresh = (): RailGameState => structuredClone(newRailGame(SCENARIO, 5, { name: 'Josiah Harkness' }));
 
 function withCompany(): { game: RailGameState; id: string } {
-  const g = railStep(newRailGame(SCENARIO, 1), { type: 'found', name: 'Lake Erie & Western Railroad', capital: 800_000 });
+  const g = railStep(newRailGame(SCENARIO, 1), { type: 'found', name: 'Lake Erie & Western Railroad', capital: 800_000, publicShares: 2_000 });
   return { game: g, id: g.founded[0]!.id };
 }
 

@@ -18,7 +18,7 @@ import { RailMap } from './RailMap';
 import { CharterSheet } from './CharterSheet';
 
 /** Shares the company may be chartered with; at par each is its value. */
-const SHARE_COUNTS = [1_000, 2_500, 5_000, 7_500, 10_000, 15_000, 20_000, 25_000, 30_000, 40_000, 50_000, 75_000, 100_000, 150_000, 200_000]
+const SHARE_COUNTS = [10_000, 15_000, 20_000, 25_000, 30_000, 40_000, 50_000, 75_000, 100_000, 150_000, 200_000]
   .filter((n) => n * PAR >= MIN_FOUNDING_CAPITAL);
 /** Your part of the stock, in percent: 5% to 100% in steps of 5. */
 const OWN_STEP = 5;

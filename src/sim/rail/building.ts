@@ -43,8 +43,10 @@ export const CONSTRUCTION_BOND_SHARE = 0.6;
 export const BOND_COMMISSION = 0.02;
 /** Most new stock a company can sell at once, as a share of what it has. */
 export const MAX_STOCK_ISSUE = 0.5;
-/** The smallest company you can charter: its whole share capital at par. */
-export const MIN_FOUNDING_CAPITAL = 100_000;
+/** The fewest shares a new company may be chartered with: less could hardly build a line. */
+export const MIN_FOUNDING_SHARES = 10_000;
+/** The smallest company you can charter: its whole share capital at par ($100 a share). */
+export const MIN_FOUNDING_CAPITAL = MIN_FOUNDING_SHARES * 100;
 /** The least of a new road's stock you may subscribe for yourself. */
 export const MIN_OWNERSHIP = 0.05;
 /** Bond issues a house will quote, smallest first; a road is offered only those its charter allows. */

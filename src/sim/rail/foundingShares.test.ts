@@ -17,8 +17,9 @@ describe('setting a new road\'s shares and your part of them', () => {
     expect(g.cash).toBe(g0.cash - 50_000);
   });
 
-  it('wants the whole company worth at least the smallest charter', () => {
-    expect(foundingProblem(g0, 'Tiny Railroad', 50 * PAR, 900)).toMatch(/at least/);
+  it('wants at least 10,000 shares, $1,000,000 at par', () => {
+    expect(foundingProblem(g0, 'Tiny Railroad', 5_000 * PAR, 4_900)).toMatch(/10,000 shares/);
+    expect(foundingProblem(g0, 'Tiny Railroad', 5_000 * PAR, 5_000)).toBeNull();
   });
 
   it('lets a $1,000,000 road borrow no more than its charter allows', () => {

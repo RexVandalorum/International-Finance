@@ -5,7 +5,7 @@ import { trunkLines1865 } from './scenarios/trunkLines1865';
 const founded = (): { g: RailGameState; id: string } => {
   const g0 = newRailGame(trunkLines1865.id, 3, { baron: 'vanderbilt' });
   const id = `own-${g0.nextId}`;
-  const g = railStep(g0, { type: 'found', name: 'Thin Capital Railroad', capital: 500_000, home: 'Ohio', publicShares: 2_000, route: { from: 'new-york', to: 'philadelphia' } });
+  const g = railStep(g0, { type: 'found', name: 'Thin Capital Railroad', capital: 500_000, home: 'Ohio', publicShares: 5_000, route: { from: 'new-york', to: 'philadelphia' } });
   return { g: structuredClone(g), id };
 };
 

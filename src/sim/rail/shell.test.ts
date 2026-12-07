@@ -32,7 +32,7 @@ describe('your own construction company', () => {
   });
 
   it('cannot take a contract until it exists', () => {
-    let g = railStep(newRailGame(SCENARIO, 1), { type: 'found', name: 'Lake Erie & Western Railroad', capital: 600_000 });
+    let g = railStep(newRailGame(SCENARIO, 1), { type: 'found', name: 'Lake Erie & Western Railroad', capital: 600_000, publicShares: 4_000 });
     const id = g.founded[0]!.id;
     const before = g;
     g = railStep(g, { type: 'charter', railroad: id, from: 'toledo', to: 'detroit', spec: { ...DEFAULT_SPEC, contractor: 'shell', markup: '20' } });

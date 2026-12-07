@@ -1277,7 +1277,7 @@ export function foundingProblem(state: RailGameState, name: string, capital: num
   const mine = Math.floor(capital / PAR);
   const total = mine + publicShares;
   if (publicShares < 0 || mine <= 0) return 'Subscribe for some of the stock yourself.';
-  if (total * PAR < MIN_FOUNDING_CAPITAL) return `A charter needs at least ${cur()}${MIN_FOUNDING_CAPITAL.toLocaleString('en-US')} of capital.`;
+  if (total * PAR < MIN_FOUNDING_CAPITAL) return `A charter needs at least ${(MIN_FOUNDING_CAPITAL / PAR).toLocaleString('en-US')} shares, ${cur()}${MIN_FOUNDING_CAPITAL.toLocaleString('en-US')} of capital: less could hardly build a line.`;
   if (capital > state.cash) return 'You do not have that much cash.';
   if (mine / total < MIN_OWNERSHIP - 1e-9) return `You must take at least ${Math.round(MIN_OWNERSHIP * 100)}% of the stock yourself.`;
   const lower = name.trim().toLowerCase();

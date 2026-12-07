@@ -20,7 +20,7 @@ describe('dividends after splits', () => {
   it('declare the rate on the $100 face, so a split pays the same rate on more shares', () => {
     const g = newRailGame(trunkLines1865.id, 3, { baron: 'vanderbilt' });
     const id = `own-${g.nextId}`;
-    let s = railStep(g, { type: 'found', name: 'Par Line Railroad', capital: 500_000, home: 'Ohio' });
+    let s = railStep(g, { type: 'found', name: 'Par Line Railroad', capital: 500_000, home: 'Ohio' , publicShares: 5_000});
     s = railStep(s, { type: 'setLever', railroad: id, lever: 'payout', value: 0.1 });
     const shares = s.companies[id]!.shares;
     splitShares(s, id, 3);
