@@ -1,7 +1,7 @@
 import type { Rng } from '../rng';
 import { PLAYER } from './control';
 import { hash, POST_LABEL, type Executive, type Post } from './executives';
-import { corruptible, fx, upright } from './officerTraits';
+import { corruptible, informFactor, upright } from './officerTraits';
 import type { CompanyState, RailGameState, RailNews } from './railGame';
 import { cur } from './money';
 
@@ -113,7 +113,8 @@ export function cover(state: RailGameState, id: string, scheme: Scheme): number 
 
 /** Monthly odds that this man goes to the papers. */
 export function informOdds(c: Pick<CompanyState, 'officerCut' | 'cutUnpaid'>, e: Executive): number {
-  const loyal = fx(e, 'patience') >= 2 ? 0.3 : 1;
+  // A loyal man is half as likely to talk, on top of anything else that keeps him quiet.
+  const loyal = informFactor(e);
   if (upright(e)) return INFORM_BASE * INFORM_UPRIGHT * loyal;
   if (corruptible(e)) return cutPaid(c) ? 0 : INFORM_BASE * INFORM_UNPAID * loyal;
   return INFORM_BASE * loyal;

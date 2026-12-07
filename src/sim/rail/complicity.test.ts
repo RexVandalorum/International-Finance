@@ -51,7 +51,7 @@ describe('officers by age, years and nature', () => {
     expect(old.some((t) => OFFICER_TRAITS[t].source === 'age')).toBe(true);
     const b = drawBackground(() => 0.5);
     expect(b.years).toBeGreaterThan(0);
-    expect(sketch({ age: 52, years: 25, traits: ['riseFromRodman', 'hasHisPrice'] })).toBe('Aged 52, 25 years in the business; rose from rodman and has his price.');
+    expect(sketch({ age: 52, years: 25, traits: ['riseFromRodman', 'hasHisPrice'] })).toBe('Aged 52, 25 years in the business; Rose from rodman and Has His Price.');
   });
 
   it('knows who can be bought and who cannot', () => {

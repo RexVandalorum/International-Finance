@@ -74,10 +74,15 @@ export function corpOfficeCost(h: Holder, takings: number): number {
   return salaries + (h.officers?.treasurer ? 0 : CORP_WASTE * Math.max(0, takings));
 }
 
-/** Takings against the usual, from the president. */
+/** Takings against the usual, from the president, and from the manager's traits as for a railroad superintendent. */
 export function corpSalesFactor(h: Holder): number {
   const e = h.officers?.president;
-  return e ? (1 + (e.skill - 0.45) * 0.05) * fx(e, 'revenue') : CORP_VACANT_SALES;
+  return (e ? (1 + (e.skill - 0.45) * 0.05) * fx(e, 'revenue') : CORP_VACANT_SALES) * fx(h.officers?.manager, 'revenue');
+}
+
+/** Where the manager's traits move the hands' temper, as a railroad superintendent's move the men's. */
+export function corpMoraleShift(h: Holder): number {
+  return fx(h.officers?.manager, 'morale');
 }
 
 /** Working costs against the usual, from the manager. */
