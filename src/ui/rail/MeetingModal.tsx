@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { adjourned, BOARD_SEATS, delegatePlan, MOTIONS, motionDone, seatsAfterVote, seatsFor, voted, votedUnopposed, yourSeats } from '../../sim/rail/board';
+import { adjourned, BOARD_SEATS, callsYou, delegatePlan, MOTIONS, motionDone, seatsAfterVote, seatsFor, voted, votedUnopposed, yourSeats } from '../../sim/rail/board';
 import { PLAYER } from '../../sim/rail/control';
 import type { Network } from '../../sim/rail/network';
 import { MONTH_NAMES, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { BoardRoom } from './BoardRoom';
 import { RoadBooks } from './MergerMix';
-import { useMeetingCalls } from './meetingCalls';
 import { RoadText } from './RoadText';
 import type { Selection } from './selection';
 
@@ -22,7 +21,6 @@ export function MeetingModal({ network, game, railroad, act, onDone, onSelect, w
 }) {
   const rr = network.railroads.get(railroad)!;
   const c = game.companies[railroad]!;
-  const [calls, setCalls] = useMeetingCalls();
   // The minutes are whatever this road's board has done since you came into the room.
   const [from] = useState(game.news.length);
   const minutes = game.news.slice(from).filter((x) => x.railroad === railroad);
@@ -102,7 +100,7 @@ export function MeetingModal({ network, game, railroad, act, onDone, onSelect, w
         <div className="modal-actions">
           {!delegated && <button className="primary" onClick={() => act({ type: 'boardDelegate', railroad })}>Leave it to my men</button>}
           <button className={delegated ? 'primary' : 'secondary'} data-tip={isVoted ? 'Close the meeting for the year. Minimize it instead to look about first.' : 'The vote is held as the meeting stands, the seats are filled, and the board rises until next year. Minimize it instead to look about first.'} onClick={() => act({ type: 'adjournMeeting', railroad })}>{isVoted ? 'Adjourn' : 'Hold the vote and adjourn'}</button>
-          <label className="check small"><input type="checkbox" checked={calls} onChange={(e) => setCalls(e.target.checked)} /> Call me to annual meetings</label>
+          <label className="check small"><input type="checkbox" checked={callsYou(game, railroad)} onChange={(e) => act({ type: 'meetingCall', railroad, call: e.target.checked })} /> Call me to the {rr.short}'s meetings</label>
         </div>
       </div>
     </div>

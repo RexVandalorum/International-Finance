@@ -336,7 +336,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, on
             {rows.map((r) => {
               const c = game.companies[r.id]!;
               const h = held(r.id);
-              const x = { game, network, r, c };
+              const x = { game, network, r, c, act };
               const selected = selection?.kind === 'railroad' && selection.id === r.id;
               const canBuy = !game.finished && lot > 0 && lot <= publicShares(game, r.id) && buyCost(c, lot) <= game.cash;
               const marginWhy = game.finished ? 'The game is over' : lot <= 0 ? NO_SIZE : lot > publicShares(game, r.id) ? 'Not that many shares in public hands' : (() => { const m = marginBuy(game, r.id, buyCost(c, lot)); return typeof m === 'string' ? m : null; })();

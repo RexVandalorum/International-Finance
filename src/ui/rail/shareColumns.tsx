@@ -1,7 +1,8 @@
 import { useSyncExternalStore, type ReactNode } from 'react';
 import { controllerName, publicShares } from '../../sim/rail/control';
 import { routeMiles, type Network } from '../../sim/rail/network';
-import { averageCost, dividendIncome, earningsPerShare, floatingDebt, operatingRatio, trailing, type CompanyState, type RailGameState } from '../../sim/rail/railGame';
+import { averageCost, dividendIncome, earningsPerShare, floatingDebt, operatingRatio, trailing, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { callsYou, onBoard } from '../../sim/rail/board';
 import type { Railroad } from '../../sim/rail/types';
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { Sparkline } from '../Sparkline';
@@ -18,6 +19,8 @@ export interface ColCtx {
   network: Network;
   r: Railroad;
   c: CompanyState;
+  /** For the columns that hold a control, such as the meeting box. */
+  act?: (a: RailAction) => void;
 }
 
 export interface Col {
@@ -88,6 +91,14 @@ export const COLS = {
   cap: { label: 'Mkt value', tip: 'All the shares at the market price', value: ({ c }) => c.shares * c.price, show: ({ c }) => formatDollarsCompact(c.shares * c.price) },
   shares: { label: 'Shares', tip: 'Shares outstanding', value: ({ c }) => c.shares, show: ({ c }) => c.shares.toLocaleString('en-US') },
   float: { label: 'Public', tip: 'The share of the stock in the public\'s hands, which a buyer can get', value: ({ c, game, r }) => publicShares(game, r.id) / c.shares, show: ({ c, game, r }) => formatPct(publicShares(game, r.id) / c.shares) },
+  meeting: {
+    label: 'Meeting',
+    tip: 'Ticked, the road\'s annual meeting calls you in when it sits; unticked, it sits without you. Only roads whose board you sit on.',
+    value: ({ game, r }) => (onBoard(game, r.id) ? (callsYou(game, r.id) ? 2 : 1) : 0),
+    show: ({ game, r, act }) => (onBoard(game, r.id)
+      ? <input type="checkbox" aria-label={`Call me to the ${r.short}'s annual meeting`} checked={callsYou(game, r.id)} disabled={!act} onClick={(e) => e.stopPropagation()} onChange={(e) => act?.({ type: 'meetingCall', railroad: r.id, call: e.target.checked })} />
+      : dash),
+  },
   condition: { label: 'Track', tip: 'State of the track and engines, out of 100', value: ({ c }) => c.condition, show: ({ c }) => String(Math.round(c.condition * 100)), cls: ({ c }) => (c.condition < 0.5 ? 'down' : '') },
 } satisfies Record<string, Col>;
 
@@ -101,7 +112,7 @@ export const COL_GROUPS: { label: string; ids: ColId[] }[] = [
   { label: 'Your holding', ids: ['held', 'value', 'gain', 'gainPct', 'income', 'stake'] },
   { label: 'Earnings', ids: ['gross', 'net', 'perMile', 'ratio', 'eps', 'pe', 'dividend', 'yield'] },
   { label: 'Debt and cash', ids: ['bonds', 'interest', 'cover', 'debtMile', 'treasury'] },
-  { label: 'The road', ids: ['owner', 'miles', 'condition'] },
+  { label: 'The road', ids: ['owner', 'miles', 'condition', 'meeting'] },
 ];
 
 export interface View {
