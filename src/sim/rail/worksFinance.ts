@@ -1,3 +1,4 @@
+import { corpBondDiscount } from './corpOfficers';
 import { COAL_YEAR, costBreakdown } from './costs';
 import { isMania } from './era';
 import { disaffection, MAX_DISAFFECTION, SELF_DEALING_LOYALTY, SELF_DEALING_LOYALTY_A_POINT, SELF_DEALING_NOTORIETY, SELF_DEALING_NOTORIETY_A_POINT } from './directorLoans';
@@ -59,7 +60,7 @@ export function worksBondOffer(state: RailGameState, w: Works, amount: number): 
   if (state.finished) return 'The game is over.';
   if (!(amount >= 1000)) return `Name a sum of at least ${money(1000)}.`;
   if (amount > worksBondRoom(w) + 0.5) return worksBondRoom(w) > 0 ? `The houses will take no more than ${money(worksBondRoom(w))} more on a works that cost ${money(w.invested)}.` : 'The works is mortgaged as deep as any house will go.';
-  const premium = (state.notoriety / 100) * 0.03 + (isMania(state.scenarioId) ? -0.015 : 0) + (state.economy < 0.95 ? 0.01 : 0);
+  const premium = (state.notoriety / 100) * 0.03 + (isMania(state.scenarioId) ? -0.015 : 0) + (state.economy < 0.95 ? 0.01 : 0) - corpBondDiscount(w);
   const tighten = state.creditCrunch > 0 ? 1.5 : 1;
   const existing = (w.bonds ?? []).reduce((s, b) => s + b.amount * b.rate, 0);
   const earnings = earningsBeforeInterest(w);

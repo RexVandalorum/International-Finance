@@ -5,7 +5,7 @@ import type { TraitId } from './traits';
 import { cur } from './money';
 import { aggrieved, groupPay, LABOR_COST_SHARE, laborCostFactor, laborMorale } from './labor';
 import { officerWorksBudget } from './worksOfficer';
-import { drawTraits, fx, roadFx, type OfficerTraitId } from './officerTraits';
+import { drawBackground, drawTraits, fx, roadFx, type OfficerTraitId } from './officerTraits';
 import { officerName } from './officerNames';
 import { behind, EQUIPMENT_PARTS, FACILITIES_PARTS, frontier as frontierOf, plantMorale, type Budget, type TechPart } from './technology';
 
@@ -84,6 +84,25 @@ export function setLeverValue(state: RailGameState, railroad: string, lever: Lev
   else if (lever === 'legal') c.legal = value;
 }
 
+// An office with no one at its head still has its clerks, and they do the
+// work slowly and badly: a road you run pays for every post left empty.
+// Holding the post yourself fills it.
+
+/** What each empty office costs a road you run. */
+export const VACANCY = { revenue: 0.985, running: 1.02, build: 1.04, wreck: 1.1, bond: 0.005, legal: 1.15 } as const;
+export const VACANCY_TIP: Record<Post, string> = {
+  president: 'No one drums up the traffic or minds the shippers: revenue 1.5% lower.',
+  superintendent: 'The division clerks run the trains as they please: running costs 2% higher.',
+  engineer: 'No one checks the contractors or walks the track: new track 4% dearer and 10% more wrecks.',
+  treasurer: 'The bankers see no one minding the books: bonds cost half a point more.',
+  counsel: 'Claims go to whatever lawyer is handy: 15% more claims and suits go against the road.',
+};
+
+/** The post is empty on a road you run. */
+export function vacant(c: Pick<CompanyState, 'controller' | 'execs'>, post: Post): boolean {
+  return c.controller === PLAYER && !c.execs?.[post];
+}
+
 /** The widest an officer moves wages, upkeep or safety from the usual. */
 export const LEVEL_RANGE = 0.2;
 /** Share of running costs that is wages, before track wear is booked to upkeep. */
@@ -147,6 +166,9 @@ export interface Executive {
   trait?: TraitId;
   /** What sort of man he is: see officerTraits. */
   traits?: OfficerTraitId[];
+  /** His age when hired, and his years in the business then. Missing on men hired in old saves. */
+  age?: number;
+  years?: number;
 }
 
 /** Overrules this man will take before resigning. */
@@ -260,28 +282,52 @@ export function temperText(post: Post, temper: string): string {
   return (TEMPERS[post] as Record<string, { text: string }>)[temper]?.text ?? '';
 }
 
+/** A man who would take the post, drawn from a key: his age and years first, then his skill, which the years raise, and his traits. */
+export function makeOfficer(state: Pick<RailGameState, 'year' | 'scenarioId'>, key: string, name: string, post: Post, i: number, payScale = 1): Executive {
+  const list = tempers(post);
+  const b = drawBackground((salt) => hash(`${key}|bg-${salt}`));
+  // Talent and the years each count: a green man is rarely first rate, an old hand rarely poor.
+  const skill = Math.round(Math.min(0.95, 0.3 + hash(key + 's') * 0.45 + Math.min(1, b.years / 25) * 0.2) * 100) / 100;
+  const traits = drawTraits(post, state.year, state.scenarioId, (salt) => hash(`${key}|trait-${salt}`), b);
+  const e: Executive = {
+    name,
+    post,
+    temper: list[(i + Math.floor(hash(key + 't') * list.length)) % list.length]!,
+    skill,
+    salary: Math.round(((4000 + skill * 20000) * payScale * fx({ traits }, 'salary')) / 500) * 500,
+    patience: PATIENCE,
+    hired: state.year,
+    age: b.age,
+    years: b.years,
+    ...(traits.length ? { traits } : {}),
+    ...(post === 'president' ? (() => { const t = PRESIDENT_TRAITS[Math.floor(hash(key + 'trait') * PRESIDENT_TRAITS.length)]!; return t.trait ? { trait: t.trait } : {}; })() : {}),
+  };
+  e.patience = patienceOf(e);
+  return e;
+}
+
 /** Three men who would take the post this year. */
 export function candidates(state: RailGameState, railroad: string, post: Post): Executive[] {
-  const list = tempers(post);
-  return [0, 1, 2].map((i) => {
-    const key = `${state.seed}|${railroad}|${post}|${state.year}|${i}`;
-    const skill = Math.round((0.3 + hash(key + 's') * 0.65) * 100) / 100;
-    const traits = drawTraits(post, state.year, state.scenarioId, (salt) => hash(`${key}|trait-${salt}`));
-    const e: Executive = {
-      name: officerName(state.scenarioId, `${state.seed}|${railroad}|${post}|${state.year}`, i),
-      post,
-      temper: list[(i + Math.floor(hash(key + 't') * list.length)) % list.length]!,
-      skill,
-      salary: Math.round(((4000 + skill * 20000) * fx({ traits }, 'salary')) / 500) * 500,
-      patience: PATIENCE,
-      hired: state.year,
-      ...(traits.length ? { traits } : {}),
-      ...(post === 'president' ? (() => { const t = PRESIDENT_TRAITS[Math.floor(hash(key + 'trait') * PRESIDENT_TRAITS.length)]!; return t.trait ? { trait: t.trait } : {}; })() : {}),
-    };
-    e.patience = patienceOf(e);
-    return e;
-  });
+  return [0, 1, 2].map((i) => makeOfficer(state, `${state.seed}|${railroad}|${post}|${state.year}|${i}`, officerName(state.scenarioId, `${state.seed}|${railroad}|${post}|${state.year}`, i), post, i));
 }
+
+/** A man hired before officers had ages: give him one, and traits if he had none, from his name. Mutates him. */
+export function fillIn(e: Executive, state: Pick<RailGameState, 'year' | 'scenarioId'>): void {
+  if (e.self || e.age !== undefined) return;
+  const key = `${e.name}|${e.post}|${e.hired}`;
+  const b = drawBackground((salt) => hash(`${key}|bg-${salt}`));
+  e.age = b.age;
+  e.years = b.years;
+  if (!e.traits?.length) {
+    const traits = drawTraits(e.post, e.hired, state.scenarioId, (salt) => hash(`${key}|trait-${salt}`), b);
+    if (traits.length) e.traits = traits;
+  }
+}
+
+/** His age now. */
+export const ageNow = (e: Executive, year: number) => (e.age ?? 45) + Math.max(0, year - e.hired);
+/** His years in the business now. */
+export const yearsNow = (e: Executive, year: number) => (e.years ?? 15) + Math.max(0, year - e.hired);
 
 export function executive(c: CompanyState, post: Post): Executive | undefined {
   return c.execs?.[post];
@@ -424,7 +470,7 @@ function presidentRate(state: RailGameState, id: string, c: CompanyState, pres: 
 
 /** Running costs against the usual, from the superintendent, rolling stock and the men. */
 export function runningCostFactor(c: CompanyState): number {
-  return (1 - skillOf(c, 'superintendent') * 0.05) * STOCK[c.stock ?? 'normal'].cost * (c.controller === PLAYER ? workforceCost(c) * roadFx(c.execs, 'running') : 1);
+  return (1 - skillOf(c, 'superintendent') * 0.05) * STOCK[c.stock ?? 'normal'].cost * (c.controller === PLAYER ? workforceCost(c) * roadFx(c.execs, 'running') * (vacant(c, 'superintendent') ? VACANCY.running : 1) : 1);
 }
 
 /** The busy months, when the crops move and cars are short everywhere. */
@@ -435,7 +481,7 @@ export function serviceFactor(c: CompanyState, month = 1): number {
   const sup = skillOf(c, 'superintendent');
   const placed = (sup - 0.45) * 0.06 * (PEAK.includes(month) ? 1.6 : 1);
   const business = 1 + businessLevel(c) * 0.012 * (0.5 + skillOf(c, 'president'));
-  return (1 + skillOf(c, 'president') * 0.03) * (STOCK[c.stock ?? 'normal'].revenue + (c.controller === PLAYER ? placed : 0)) * business * (c.controller === PLAYER ? handsFactor(c) * roadFx(c.execs, 'revenue') : 1);
+  return (1 + skillOf(c, 'president') * 0.03) * (STOCK[c.stock ?? 'normal'].revenue + (c.controller === PLAYER ? placed : 0)) * business * (c.controller === PLAYER ? handsFactor(c) * roadFx(c.execs, 'revenue') * (vacant(c, 'president') ? VACANCY.revenue : 1) : 1);
 }
 
 /** Track upkeep against the usual, from safety. */
@@ -446,19 +492,19 @@ export function safetyUpkeep(c: CompanyState): number {
 
 export function wreckFactor(c: CompanyState): number {
   const level = safetyLevel(c);
-  return (level !== undefined ? 1 - 2.5 * level : SAFETY[c.safety ?? 'standard'].wreck) * roadFx(c.execs, 'wreck');
+  return (level !== undefined ? 1 - 2.5 * level : SAFETY[c.safety ?? 'standard'].wreck) * roadFx(c.execs, 'wreck') * (vacant(c, 'engineer') ? VACANCY.wreck : 1);
 }
 
 /** New track costs this much less with a good chief engineer. */
 export function constructionFactor(c: CompanyState): number {
-  return (1 - skillOf(c, 'engineer') * 0.08) * roadFx(c.execs, 'build');
+  return (1 - skillOf(c, 'engineer') * 0.08) * roadFx(c.execs, 'build') * (vacant(c, 'engineer') ? VACANCY.build : 1);
 }
 
 /** Off the bond rate, with a good treasurer. */
 export function treasurerDiscount(c: CompanyState): number {
   const e = executive(c, 'treasurer');
   // A good man shaves the rate; a poor or green one pays well over the odds.
-  return e ? (e.skill - 0.5) * (e.temper === 'sharp' ? 0.05 : 0.04) + (e.self ? 0 : fx(e, 'bond')) : 0;
+  return e ? (e.skill - 0.5) * (e.temper === 'sharp' ? 0.05 : 0.04) + (e.self ? 0 : fx(e, 'bond')) : vacant(c, 'treasurer') ? -VACANCY.bond : 0;
 }
 
 /** Counsel does more with a lobbyist's friends on the bench and in the capitals. */
@@ -480,7 +526,7 @@ export function legalCost(c: CompanyState, miles: number): number {
 
 /** How the legal budget moves the odds against you: a lean budget loses more and pays more. */
 export function legalRisk(c: CompanyState): number {
-  return (c.legal ?? 0) < 0 ? 1.5 : (c.legal ?? 0) > 0 ? 0.8 : 1;
+  return ((c.legal ?? 0) < 0 ? 1.5 : (c.legal ?? 0) > 0 ? 0.8 : 1) * (vacant(c, 'counsel') ? VACANCY.legal : 1);
 }
 
 /** Fines and settlements against you are cut by your best counsel. */
@@ -533,6 +579,7 @@ export function executivesMonth(state: RailGameState, names: Record<string, stri
       continue;
     }
     for (const e of Object.values(c.execs)) {
+      fillIn(e, state);
       c.treasury -= e.salary / 12;
       if (e.self) state.cash += e.salary / 12;
       else if (state.month === 1) {

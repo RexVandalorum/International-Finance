@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { candidates, MAX_POSTS, POST_DUTY, POST_LABEL, POSTS, postsHeld, SELF_SALARY, temperText, type Post } from '../../sim/rail/executives';
+import { candidates, VACANCY_TIP, MAX_POSTS, POST_DUTY, POST_LABEL, POSTS, postsHeld, SELF_SALARY, temperText, type Post } from '../../sim/rail/executives';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
 import { TraitTags } from './Officers';
+import { sketch } from '../../sim/rail/officerTraits';
 
 const skillWord = (s: number) => (s >= 0.8 ? 'first rate' : s >= 0.6 ? 'able' : s >= 0.45 ? 'middling' : 'green');
 
@@ -43,14 +44,14 @@ export function HirePrompt({ game, railroad, name, act, onDone }: { game: RailGa
                   <option value="">Leave vacant</option>
                   <option value="self" disabled={!selfRoom && choice[post] !== 'self'}>Take it myself, drawing {formatDollars(SELF_SALARY[post])} a year</option>
                   {candidates(game, railroad, post).map((k, i) => (
-                    <option key={i} value={i}>{k.name}, {skillWord(k.skill)}, {formatDollars(k.salary)} a year</option>
+                    <option key={i} value={i}>{k.name}, {k.age}, {skillWord(k.skill)}, {formatDollars(k.salary)} a year</option>
                   ))}
                 </select>
               </label>
               {typeof choice[post] === 'number' ? (() => {
                 const k = candidates(game, railroad, post)[choice[post] as number]!;
-                return <p className="quiet small"><TraitTags traits={k.traits} /> {temperText(post, k.temper)}</p>;
-              })() : <p className="quiet small">{POST_DUTY[post]}</p>}
+                return <p className="quiet small" data-tip={sketch(k)}><TraitTags traits={k.traits} /> {temperText(post, k.temper)}</p>;
+              })() : <p className="quiet small" data-tip={choice[post] === undefined ? VACANCY_TIP[post] : undefined}>{POST_DUTY[post]}</p>}
             </li>
           ))}
         </ul>

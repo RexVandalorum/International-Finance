@@ -1,4 +1,5 @@
 import { officerName } from './officerNames';
+import { cover } from './complicity';
 import { difficultyOf } from './difficulty';
 import type { Rng } from '../rng';
 import { DEFAULT_SPEC, SHELL_MARKUPS, type Project } from './building';
@@ -370,7 +371,7 @@ export function takeMarginOn(state: RailGameState, railroad: string, markupName:
   if (shares > 0) (s.stock ??= {})[railroad] = (s.stock[railroad] ?? 0) + shares;
   s.profits += margin;
   s.skimmed[railroad] = (s.skimmed[railroad] ?? 0) + margin;
-  s.exposure += (margin / 100_000) * heatOf(markup) * severityOf(s) * booksFactor(s);
+  s.exposure += (margin / 100_000) * heatOf(markup) * severityOf(s) * booksFactor(s) * cover(state, railroad, 'ring');
   s.worst = Math.max(s.worst ?? 1, markup);
 }
 
@@ -465,4 +466,10 @@ function inquiryMonth(state: RailGameState, s: Shell, news: RailNews[]): void {
       news.push({ pop: 'inquiry', kind: 'scandal', text: `The committee reports on ${s.name}. ${placedIn(s).congress > 0 ? 'Two congressmen are censured and ' : ''}You are ordered to repay ${cur()}${owed.toLocaleString('en-US')} to the railroads${paid < owed ? `, and hand over the ${cur()}${paid.toLocaleString('en-US')} you have` : ''}. ${s.strikes ? 'The fines are heavier for a man who has done it before. ' : ''}${s.officers?.counsel ? `${s.officers.counsel.name} argues the sum down and keeps you out of the dock. ` : ''}No one goes to prison.` });
     }
   }
+}
+
+/** A man who knew of the construction contracts talks: the reporters have their story half written. Mutates the state. */
+export function ringTalk(state: RailGameState): void {
+  const s = state.shell;
+  if (s && !s.exposed) s.exposure += 4;
 }

@@ -13,6 +13,7 @@ import { inquiryChance, offence, stakesWeight, statesOf } from './legal';
 import { worksOf, worksLabel, WORKS_SPECS } from './industry';
 import { canManage, worldOf, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
+import { cover } from './complicity';
 
 // Secret rebates. A road agrees privately to hand a big shipper back part of
 // what he pays, and in return he sends everything he ships over it, whatever
@@ -298,6 +299,8 @@ export function exposureOdds(state: RailGameState, d: Rebate): number {
   if (rebatesUnlawful(state)) p *= EXPOSE_UNDER_LAW;
   // A newspaper man of your own can keep a story out of at least one paper.
   if (pressTerms(state)) p *= 0.8;
+  // The road's officers, and your works', cover for it or make it harder to hide.
+  p *= cover(state, d.railroad, 'rebates');
   return legalChance(state, p);
 }
 
@@ -381,4 +384,10 @@ export function rebateLine(state: RailGameState, d: Rebate): string {
     return w ? worksLabel(w.kind, state.year, state.scenarioId).toLowerCase() : 'works';
   })() : '';
   return `${dealShipper(state, d).replace(/^./, (m) => m.toUpperCase())}${label ? ` (your ${label})` : ''}: ${Math.round(d.cut * 100)}% back${d.drawback ? `, and a ${Math.round(DRAWBACK * 100)}% drawback on the rest` : ''}`;
+}
+
+/** One of the road's deals comes out because a man who knew of it talked. Mutates the state. */
+export function rebateOut(state: RailGameState, railroad: string, rng: Rng, news: RailNews[]): void {
+  const d = dealsOf(state).find((x) => x.railroad === railroad);
+  if (d) expose(state, d, rng, news);
 }

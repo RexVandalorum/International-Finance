@@ -14,7 +14,7 @@ import { lend, lendingMonth, lendProblem, loansOutWorth, requestsMonth, type Loa
 import { coverRailShort, railCoverProblem, railShortDividend, railShortMonth, railShortProblem, railShortsWorth, sellRailShort, type RailShort } from './railShort';
 import { capitaliseAtStart, scripHalf } from './scrip';
 import { pressBoost, pressMonth, runStory, storyProblem, type Press, type Story } from './press';
-import { endRebate, makeRebate, rebateDeals, rebateProblem, rebatesMonth, recordRebates, type RebateOffer, type RebatesState } from './rebates';
+import { endRebate, makeRebate, rebateDeals, rebateOut, rebateProblem, rebatesMonth, recordRebates, type RebateOffer, type RebatesState } from './rebates';
 import { coverProblem, coverShortfall, meetHousehold, type Shortfall, checkRuin } from './shortfall';
 import { socialMonth } from './social';
 import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATES, eraScale, type Sandbox } from './sandbox';
@@ -50,7 +50,7 @@ import { rivalMeetings, rivalsMonth, type Pool, type Raid } from './rivals';
 import { laborMonth, laborPolicyProblem, setLaborPolicy, type BenefitId, type CraftGroup, type Discipline, type Hours, type LaborPolicy, type UnionPolicy } from './labor';
 import { blockProblem, bondBlocksMonth, buyBlock, type BondBlock } from './bondBlocks';
 import { beyondSaving, bidProblem, bondsWorth, bondTradeProblem, foreclosureSale, frozenWorks, resumeWorks, windUp, milkProblem, passCoupon, passCouponProblem, placeBid, setMilking, writeDownBonds, tradeBonds, wreckingMonth, type BondHolding, type ForeclosureSale } from './wrecking';
-import { applyDarkArt, COOK_FACTOR, notorietyPremium, reckoning, rivalTricks, type DarkArt } from './darkArts';
+import { applyDarkArt, booksOut, judgeOut, COOK_FACTOR, notorietyPremium, reckoning, rivalTricks, type DarkArt } from './darkArts';
 import { accidents, strikeEffect, timeline } from './events';
 import { aidFor, applyPolitics, CONGRESS, LEGISLATURES, newLegislatures, politicsMonth, rateCap, TARIFF_FACTOR, type Legislature, type Tariff } from './politics';
 import {
@@ -60,6 +60,7 @@ import {
 import {
   ALLOTS, CONGRESS_COST, congressProblem, ownShare, shellPortfolioWorth, shellActive, shellCandidates, shellCost, shellDividend, shellSell, shellSellProblem, strikesOf, shellMonth, shellProblem, takeMarginOn, ROLE_LABEL, SHELL_ROLES,
   type Shell, type ShellRole,
+  ringTalk,
 } from './shell';
 import { BOND_INTEREST, operateMonth, roadDelay, segmentLoad, type CarriedFlow, type MonthResult, type RevenueSource } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
@@ -100,6 +101,8 @@ import { buyOut as buyRivalWorks, capitalistsMonth, rivalShipments, type RivalWo
 import { buyLots, lotsMonth, lotsWorth, sellLots, type LotHolding } from './townLots';
 import { promotedCities, promotePlaces, type PromotedTown } from './promotion';
 import { eraOf, isMania, marketOf, setEra } from './era';
+import { complicityMonth } from './complicity';
+import { corpOfficersMonth, fireCorp, hireCorp, type CorpKind, type CorpPost } from './corpOfficers';
 import { expandWorks, foundWorks, industriesWorth, industryMonth, industryShipments, sellProblem, sellWorks, setLevers, type HoursRule, type OutputLevel, type SafetyRule, type ShippingRule, type SupplyRule, type UnionStance, type WageLevel, type Works, type WorksKind } from './industry';
 import { foundLine, issueLineBonds, orderVessel, payIn, retireLineBonds, sellLine, sellLineProblem, sellVessel, setCalls, setLineLevers, shippingMonth, shippingWorth, type LineKind, type LineLevers, type ShippingLine, type VesselClass } from './shipping';
 import { breakContract, issueWorksBonds, retireWorksBonds, roadUse, signContract } from './worksFinance';
@@ -482,6 +485,10 @@ export interface CompanyState {
   repudiated?: number;
   /** A court order barring someone's shares from voting or buying. */
   injunction?: { against: string; months: number; byPlayer?: boolean };
+  /** You cut the road's corruptible officers in on the back-room work: see complicity. */
+  officerCut?: boolean;
+  /** You could not pay their cut last month. */
+  cutUnpaid?: boolean;
   /** The last year the management printed shares against you. */
   printedYear?: number;
   /** A supply company of yours is skimming the road's receipts. */
@@ -989,6 +996,9 @@ export type RailAction =
   | { type: 'startProject'; project: string }
   | { type: 'organizeShell'; name: string }
   | { type: 'foundWorks'; kind: WorksKind; city: string; name?: string }
+  | { type: 'setOfficerCut'; railroad: string; on: boolean }
+  | { type: 'hireCorpOfficer'; kind: CorpKind; id: number; post: CorpPost; candidate: number }
+  | { type: 'fireCorpOfficer'; kind: CorpKind; id: number; post: CorpPost }
   | { type: 'worksLevers'; id: number; output?: OutputLevel; wages?: WageLevel; shipping?: ShippingRule; hours?: HoursRule; store?: boolean; safety?: SafetyRule; union?: UnionStance; supply?: SupplyRule }
   | { type: 'worksBonds'; id: number; amount: number; years: number }
   | { type: 'retireWorksBonds'; id: number; bond: number }
@@ -2838,6 +2848,25 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       const next = structuredClone(state);
       return foundWorks(next, worldOf(next).network, action.kind, action.city, action.name) ? next : state;
     }
+    case 'setOfficerCut': {
+      if (!canManage(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      const nc = next.companies[action.railroad]!;
+      if (action.on) nc.officerCut = true;
+      else {
+        delete nc.officerCut;
+        delete nc.cutUnpaid;
+      }
+      return next;
+    }
+    case 'hireCorpOfficer': {
+      const next = structuredClone(state);
+      return hireCorp(next, action.kind, action.id, action.post, action.candidate) ? next : state;
+    }
+    case 'fireCorpOfficer': {
+      const next = structuredClone(state);
+      return fireCorp(next, action.kind, action.id, action.post) ? next : state;
+    }
     case 'worksLevers': {
       const next = structuredClone(state);
       return setLevers(next, action.id, action) ? next : state;
@@ -3439,6 +3468,17 @@ function endTurn(state: RailGameState): RailGameState {
   reckoning(next, rng, news);
   book('Other business');
   rebatesMonth(next, rng, news);
+  {
+    // Officers who know of the back-room work draw a stream of their own, so the rest of the month runs as it would without them.
+    const side = new Rng((next.rngState ^ 0x5bd1e995) >>> 0);
+    const short = (id: string) => worldOf(next).network.railroads.get(id)?.short ?? id;
+    complicityMonth(next, side, news, {
+      books: booksOut,
+      rebates: rebateOut,
+      ring: (s) => ringTalk(s),
+      judge: judgeOut,
+    }, short);
+  }
   book('Rebates');
   legalMonth(next, rng, news);
   book('Lawyers, judges and claims');
@@ -3453,6 +3493,7 @@ function endTurn(state: RailGameState): RailGameState {
   });
   book('Your works');
   shippingMonth(next, worldOf(next), rng, news);
+  corpOfficersMonth(next, news);
   book('Your shipping lines');
   {
     // Prospectors and other men's works draw from a stream of their own, so the rest of the month runs as it would without them.

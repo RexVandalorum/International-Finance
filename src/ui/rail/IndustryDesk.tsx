@@ -1,3 +1,4 @@
+import { CorpOfficers } from './CorpOfficers';
 import { useMemo, useState } from 'react';
 import type { Network } from '../../sim/rail/network';
 import { railroadsAt } from '../../sim/rail/network';
@@ -201,7 +202,7 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
   const worksName = (id: number) => game.industries?.find((x) => x.id === id)?.name ?? 'a works since sold';
   const lever = (l: { output?: OutputLevel; wages?: WageLevel; shipping?: ShippingRule; hours?: HoursRule; store?: boolean; safety?: SafetyRule; union?: UnionStance; supply?: SupplyRule }) => act({ type: 'worksLevers', id: w.id, ...l });
   const year = w.books.slice(-12);
-  const sum = (k: 'tons' | 'revenue' | 'freight' | 'inputs' | 'wages' | 'upkeep' | 'net' | 'interest' | 'contracted' | 'captive' | 'forfeits') => year.reduce((s, b) => s + (b[k] ?? 0), 0);
+  const sum = (k: 'tons' | 'revenue' | 'freight' | 'inputs' | 'wages' | 'upkeep' | 'net' | 'interest' | 'contracted' | 'captive' | 'forfeits' | 'office') => year.reduce((s, b) => s + (b[k] ?? 0), 0);
   const grow = expandCost(game, w, network);
   const growProblem = expandProblem(game, w.id, network);
   const value = worksValue(w);
@@ -348,12 +349,14 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
                   <tr><th scope="row">Upkeep</th><td className="num">−{formatDollars(sum('upkeep'))}</td></tr>
                   {sum('forfeits') > 0 && <tr><th scope="row">Forfeits and accidents</th><td className="num">−{formatDollars(sum('forfeits'))}</td></tr>}
                   {sum('interest') > 0 && <tr><th scope="row">Interest on bonds</th><td className="num">−{formatDollars(sum('interest'))}</td></tr>}
+                  {sum('office') > 0 && <tr><th scope="row" data-tip="The treasurer's and counsel's salaries, and what goes astray in an office with no one at its head">Offices</th><td className="num">−{formatDollars(sum('office'))}</td></tr>}
                   <tr className="total"><th scope="row">Cleared, to you</th><td className={`num${net < 0 ? ' down' : ''}`}>{formatDollars(net)}</td></tr>
                 </tbody>
               </table>
             </>
           ) : <p className="quiet small">No books yet.</p>}
           <BondsDesk game={game} act={act} works={w} />
+          <CorpOfficers game={game} act={act} kind="works" id={w.id} officers={w.officers} />
         </>
       )}
 

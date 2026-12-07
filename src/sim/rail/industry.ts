@@ -10,6 +10,8 @@ import { PLAYER } from './control';
 import type { RailGameState, RailNews, World } from './railGame';
 import type { Find } from './resources';
 import { siteCost, type SiteCost } from './worksSite';
+import { corpClaimFactor, corpOfficeCost, type CorpPost } from './corpOfficers';
+import type { Executive } from './executives';
 
 // Industrial works of your own: mines, mills, ranches, refineries and wharves.
 //
@@ -398,6 +400,8 @@ export interface WorksMonth {
   /** Paid to railroads for contract tons not delivered, and for accidents. */
   forfeits?: number;
   accidents?: number;
+  /** The treasurer's and counsel's salaries, and what goes astray where an office is empty. */
+  office?: number;
   net: number;
 }
 
@@ -443,6 +447,8 @@ export interface Works {
   supply?: SupplyRule;
   bonds?: WorksBond[];
   contracts?: SupplyContract[];
+  /** Its treasurer and counsel. */
+  officers?: Partial<Record<CorpPost, Executive>>;
 }
 
 const BOOK_MONTHS = 24;
@@ -1393,6 +1399,11 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
       ...(captive > 0 ? { captive: Math.round(captive) } : {}),
       ...(p.forfeits > 0 ? { forfeits: Math.round(p.forfeits) } : {}),
     };
+    const office = Math.round(corpOfficeCost(w, book.revenue));
+    if (office > 0) {
+      book.office = office;
+      book.net -= office;
+    }
     const short = p.contracts.filter((c) => c.short > 0.5);
     if (short.length && !w.strike) news.push({ kind: 'personal', tab: 'industry', text: `${w.name} falls short on its contract${short.length > 1 ? 's' : ''} with the ${short.map((c) => roadName(c.railroad)).join(' and the ')} and pays ${money(short.reduce((s, c) => s + c.forfeit, 0))} in forfeit.` });
 
@@ -1400,7 +1411,7 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
     w.morale = Math.round((moraleOf(w) + (moraleTarget(w) - moraleOf(w)) * MORALE_DRIFT) * 1000) / 1000;
     if (w.output !== 'shut' && !w.strike && rng.chance(accidentOdds(w))) {
       const disaster = (DANGER[w.kind] ?? 0) >= 0.01 && rng.chance(0.2);
-      const cost = Math.round(w.invested * (disaster ? 0.08 : 0.02) * (w.safety === 'careful' ? 0.7 : 1));
+      const cost = Math.round(w.invested * (disaster ? 0.08 : 0.02) * (w.safety === 'careful' ? 0.7 : 1) * corpClaimFactor(w));
       book.forfeits = (book.forfeits ?? 0) + cost;
       book.accidents = (book.accidents ?? 0) + 1;
       book.net -= cost;

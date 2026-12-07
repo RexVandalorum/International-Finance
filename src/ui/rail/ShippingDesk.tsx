@@ -1,3 +1,4 @@
+import { CorpOfficers } from './CorpOfficers';
 import { useMemo, useState } from 'react';
 import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
@@ -190,7 +191,7 @@ export function LineDesk({ network, game, act, line: l }: { network: Network; ga
   const now = monthIndex(game.year, game.month);
   const plan = useMemo(() => planLine(game, network, l), [game, network, l]);
   const year = l.books.slice(-12);
-  const sum = (k: 'revenue' | 'net' | 'crew' | 'fuel' | 'portDues' | 'repairs' | 'insurance' | 'agents' | 'interest' | 'losses' | 'dividend' | 'tons' | 'passengers' | 'freightRevenue' | 'passengerRevenue') => year.reduce((s, b) => s + (b[k] ?? 0), 0);
+  const sum = (k: 'revenue' | 'net' | 'crew' | 'fuel' | 'portDues' | 'repairs' | 'insurance' | 'agents' | 'interest' | 'losses' | 'office' | 'dividend' | 'tons' | 'passengers' | 'freightRevenue' | 'passengerRevenue') => year.reduce((s, b) => s + (b[k] ?? 0), 0);
   const lever = (lv: LineLevers) => act({ type: 'lineLevers', id: l.id, ...lv });
   const afloat = l.fleet.filter((v) => !v.building);
   const onOrder = l.fleet.filter((v) => v.building);
@@ -263,12 +264,14 @@ export function LineDesk({ network, game, act, line: l }: { network: Network; ga
                 {sum('insurance') > 0 && <tr><th scope="row">Insurance</th><td className="num">−{formatDollars(sum('insurance'))}</td></tr>}
                 <tr><th scope="row" data-tip="Freight agents and ticket brokers">Agents</th><td className="num">−{formatDollars(sum('agents'))}</td></tr>
                 {sum('interest') > 0 && <tr><th scope="row">Interest</th><td className="num">−{formatDollars(sum('interest'))}</td></tr>}
+                {sum('office') > 0 && <tr><th scope="row" data-tip="The treasurer's and counsel's salaries, and what goes astray in an office with no one at its head">Offices</th><td className="num">−{formatDollars(sum('office'))}</td></tr>}
                 {sum('losses') > 0 && <tr><th scope="row" data-tip="Boats lost, less what the underwriters paid, and damages to the families">Losses</th><td className="num down">−{formatDollars(sum('losses'))}</td></tr>}
                 <tr className="total"><th scope="row">Net</th><td className={`num${sum('net') < 0 ? ' down' : ''}`}>{formatDollars(sum('net'))}</td></tr>
                 {sum('dividend') > 0 && <tr><th scope="row">Paid to you</th><td className="num">{formatDollars(sum('dividend'))}</td></tr>}
               </tbody>
             </table>
           )}
+          <CorpOfficers game={game} act={act} kind="line" id={l.id} officers={l.officers} />
           <SellLine game={game} act={act} line={l} now={now} />
         </>
       )}
