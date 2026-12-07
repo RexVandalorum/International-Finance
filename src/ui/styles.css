@@ -405,19 +405,17 @@ body.resizing .rail-map { pointer-events: none; }
 .bank-terms { margin-top: 3px; }
 
 /* The clock */
-.clock { display: grid; grid-template-columns: auto auto; align-items: center; gap: 4px 10px; }
+.clock { display: grid; grid-template-columns: auto; align-items: center; gap: 4px 10px; }
 .clock-buttons { display: flex; border: 1px solid var(--ink); border-radius: 3px; overflow: hidden; }
 .clock-buttons button { background: var(--paper); color: var(--ink); border: 0; border-right: 1px solid var(--rule); padding: 6px 9px; font-size: 11px; letter-spacing: -0.15em; min-width: 34px; cursor: pointer; }
 .clock-buttons button:last-child { border-right: 0; }
 .clock-buttons button.active { background: var(--ink); color: var(--paper); }
-.clock .end-month { grid-row: span 2; }
 .month-progress { height: 3px; background: var(--rule); margin-top: 3px; border-radius: 2px; overflow: hidden; }
 .month-progress span { display: block; height: 100%; background: var(--accent); transition: width 0.2s linear; }
 @media (max-width: 720px) {
   .clock { grid-template-columns: auto 1fr; width: 100%; }
 }
-.clock { grid-template-columns: auto auto; }
-.clock .end-month { grid-row: auto; min-height: 32px; padding: 0 14px; font-size: 0.9rem; }
+.clock { grid-template-columns: auto; }
 .clock-buttons button { padding: 7px 8px; }
 .map-first .stats { gap: 18px; }
 @media (max-width: 760px) {
