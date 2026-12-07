@@ -186,7 +186,7 @@ const SUPPLY_RULES: Record<SupplyRule, { label: string; tip: string }> = {
 };
 const STORE_KEYS = { no: STORE_RULES.no, yes: STORE_RULES.yes };
 
-type WorksTab = 'overview' | 'trade' | 'labor' | 'finances' | 'contracts' | 'log';
+type WorksTab = 'overview' | 'trade' | 'labor' | 'finances' | 'officers' | 'contracts' | 'log';
 
 /** One of your works, laid out as a railroad's report: an executive summary, then tabs for its trade, its hands, its money, its contracts and its log. */
 export function IndustryWorksDesk({ network, game, act, works }: { network: Network; game: RailGameState; act: (a: RailAction) => void; works: Works }) {
@@ -227,6 +227,7 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
     { id: 'trade', label: 'Trade', icon: 'traffic', tip: 'Trade: how hard it works, where it sells and buys' },
     { id: 'labor', label: 'Hands', icon: 'labor', tip: 'The hands: pay, hours, housing, safety and the lodge' },
     { id: 'finances', label: 'Finances', icon: 'pay', tip: 'Finances: the books and its bonds' },
+    { id: 'officers', label: 'Officers', icon: 'hire', tip: 'Officers: president, manager, treasurer and counsel' },
     ...(contractGood(game, w.kind) ? [{ id: 'contracts' as const, label: 'Contracts', icon: 'charter' as IconName, tip: 'Contracts to supply the railroads' }] : []),
     { id: 'log', label: 'Log', icon: 'ledger', tip: 'Log: everything that has happened at the works, newest first' },
   ];
@@ -356,9 +357,10 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
             </>
           ) : <p className="quiet small">No books yet.</p>}
           <BondsDesk game={game} act={act} works={w} />
-          <CorpOfficers game={game} act={act} kind="works" id={w.id} officers={w.officers} />
         </>
       )}
+
+      {active === 'officers' && <CorpOfficers game={game} act={act} kind="works" id={w.id} officers={w.officers} />}
 
       {active === 'contracts' && <ContractsDesk network={network} game={game} act={act} works={w} />}
 

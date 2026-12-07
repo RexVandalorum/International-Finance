@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../rng';
 import { PLAYER } from './control';
 import { complicityMonth, cover, cutDue, informOdds, knowers, roadSchemes } from './complicity';
-import { corpBondDiscount, corpCandidates, corpClaimFactor, corpOfficeCost, CORP_VACANT_CLAIMS } from './corpOfficers';
+import { corpAccidentFactor, corpCostFactor, corpSalesFactor, corpBondDiscount, corpCandidates, corpClaimFactor, corpOfficeCost, CORP_VACANT_CLAIMS } from './corpOfficers';
 import { candidates, constructionFactor, PATIENCE, POSTS, runningCostFactor, serviceFactor, treasurerDiscount, wreckFactor, type Executive } from './executives';
 import { drawBackground, drawTraits, OFFICER_TRAITS, sketch, corruptible, upright } from './officerTraits';
 import { exposureOdds, type Rebate } from './rebates';
@@ -154,7 +154,14 @@ describe('officers and the back room', () => {
 describe('treasurer and counsel for works and lines', () => {
   it('costs the takings and the claims where an office is empty', () => {
     const empty = { officers: {} };
-    expect(corpOfficeCost(empty, 100_000)).toBeCloseTo(3_000);
+    expect(corpOfficeCost(empty, 100_000)).toBeCloseTo(1_500);
+    expect(corpSalesFactor(empty)).toBeLessThan(1);
+    expect(corpCostFactor(empty)).toBeGreaterThan(1);
+    expect(corpAccidentFactor(empty)).toBeGreaterThan(1);
+    const run = { officers: { president: man('president', [], { skill: 0.8 }), manager: man('superintendent', [], { skill: 0.8 }) } };
+    expect(corpSalesFactor(run)).toBeGreaterThan(1);
+    expect(corpCostFactor(run)).toBeLessThan(1);
+    expect(corpAccidentFactor(run)).toBeLessThan(1);
     expect(corpClaimFactor(empty)).toBe(CORP_VACANT_CLAIMS);
     expect(corpBondDiscount(empty)).toBeLessThan(0);
     const full = { officers: { treasurer: man('treasurer', [], { skill: 0.8, salary: 6_000 }), counsel: man('counsel', [], { skill: 0.8, salary: 6_000 }) } };
@@ -167,6 +174,7 @@ describe('treasurer and counsel for works and lines', () => {
     let g = running();
     g = railStep(g, { type: 'foundWorks', kind: 'colliery', city: 'harrisburg' });
     const id = g.industries![0]!.id;
+    expect(corpCandidates(g, 'works', id, 'manager')[0]!.post).toBe('superintendent');
     const k = corpCandidates(g, 'works', id, 'treasurer');
     expect(k).toHaveLength(3);
     expect(k[0]!.salary).toBeLessThan(candidates(g, 'harlem', 'treasurer')[0]!.salary + 1);

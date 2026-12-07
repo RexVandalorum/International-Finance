@@ -59,7 +59,7 @@ export interface Knower {
   post: Post;
 }
 
-/** The hired men who know of a scheme on this road: its own officers, and for rebates to your works, that works' treasurer and counsel. */
+/** The hired men who know of a scheme on this road: its own officers, and for rebates to your works, that works' president, treasurer and counsel. */
 export function knowers(state: RailGameState, id: string, scheme: Scheme): Knower[] {
   const c = state.companies[id];
   if (!c) return [];
@@ -72,7 +72,7 @@ export function knowers(state: RailGameState, id: string, scheme: Scheme): Knowe
     for (const d of state.rebates?.deals ?? []) {
       if (d.railroad !== id || d.works === undefined) continue;
       const w = state.industries?.find((x) => x.id === d.works);
-      for (const post of ['treasurer', 'counsel'] as const) {
+      for (const post of ['president', 'treasurer', 'counsel'] as const) {
         const e = w?.officers?.[post];
         if (e && !out.some((k) => k.e === e)) out.push({ e, where: w!.name, post });
       }
@@ -153,10 +153,10 @@ export function complicityMonth(state: RailGameState, rng: Rng, news: RailNews[]
       const talker = knowers(state, id, scheme).find((k) => hash(`${state.seed}|${id}|${k.e.name}|${state.year}|${state.month}|${scheme}|talks`) < informOdds(c, k.e));
       if (!talker) continue;
       const why = upright(talker.e) ? 'will be no party to it' : 'has had no share of it';
-      const title = talker.where === id ? `${POST_LABEL[talker.post].toLowerCase()} of your ${short(id)}` : `${talker.post} of ${talker.where}`;
+      const title = talker.where === id ? `${POST_LABEL[talker.post].toLowerCase()} of your ${short(id)}` : `${POST_LABEL[talker.post].toLowerCase()} of ${talker.where}`;
       news.push({ kind: 'scandal', railroad: id, text: `${talker.e.name}, ${title}, ${why}. He resigns and takes what he knows of ${SCHEME_LABEL[scheme]} to the papers.` });
       if (talker.where === id) delete c.execs![talker.post];
-      else for (const w of state.industries ?? []) for (const p of ['treasurer', 'counsel'] as const) if (w.officers?.[p] === talker.e) delete w.officers[p];
+      else for (const w of state.industries ?? []) for (const p of ['president', 'treasurer', 'counsel'] as const) if (w.officers?.[p] === talker.e) delete w.officers[p];
       whistles[scheme](state, id, rng, news);
       break;
     }

@@ -1,4 +1,4 @@
-import { CORP_DUTY, CORP_LABEL, CORP_POSTS, CORP_VACANCY_TIP, corpCandidates, type CorpKind } from '../../sim/rail/corpOfficers';
+import { CORP_POSTS, CORP_VACANCY_TIP, corpCandidates, corpDuty, corpLabel, type CorpKind, type CorpPost } from '../../sim/rail/corpOfficers';
 import { SEVERANCE, type Executive } from '../../sim/rail/executives';
 import { sketch } from '../../sim/rail/officerTraits';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
@@ -8,8 +8,8 @@ import { sketchNow, TraitTags } from './Officers';
 
 const skillWord = (s: number) => (s >= 0.8 ? 'first rate' : s >= 0.6 ? 'able' : s >= 0.45 ? 'middling' : 'green');
 
-/** A works' or a line's treasurer and counsel: who holds each office, or three men who would. */
-export function CorpOfficers({ game, act, kind, id, officers }: { game: RailGameState; act: (a: RailAction) => void; kind: CorpKind; id: number; officers?: Partial<Record<'treasurer' | 'counsel', Executive>> }) {
+/** A works' or a line's officers: who holds each office, or three men who would. */
+export function CorpOfficers({ game, act, kind, id, officers }: { game: RailGameState; act: (a: RailAction) => void; kind: CorpKind; id: number; officers?: Partial<Record<CorpPost, Executive>> }) {
   return (
     <>
       <h4 className="label" data-tip="Leave an office empty and the clerks run it, at a cost. Officers are paid from the company's takings.">Officers</h4>
@@ -19,7 +19,7 @@ export function CorpOfficers({ game, act, kind, id, officers }: { game: RailGame
           return (
             <details className="officer" key={post}>
               <summary>
-                <strong data-tip={CORP_DUTY[post]}>{CORP_LABEL[post]}</strong>
+                <strong data-tip={corpDuty(kind, post)}>{corpLabel(kind, post)}</strong>
                 <span className={e ? '' : 'quiet down'} data-tip={e ? sketchNow(e, game.year) : CORP_VACANCY_TIP[post]}>{e ? e.name : 'vacant'}</span>
                 {e && <span className="quiet small">{skillWord(e.skill)[0]!.toUpperCase() + skillWord(e.skill).slice(1)}, {formatDollars(e.salary)} a year</span>}
                 {e && <TraitTags traits={e.traits} />}

@@ -174,12 +174,13 @@ export function FoundLine({ network, game, act, kind, setKind, home, setHome, on
   );
 }
 
-type LineTab = 'overview' | 'fleet' | 'routes' | 'finances' | 'log';
+type LineTab = 'overview' | 'fleet' | 'routes' | 'finances' | 'officers' | 'log';
 const TABS: { id: LineTab; label: string; icon: IconName; tip: string }[] = [
   { id: 'overview', label: 'Overview', icon: 'control', tip: 'Overview: its earnings and how it is run' },
   { id: 'fleet', label: 'Fleet', icon: 'boat', tip: 'Fleet: its boats, and boats on order' },
   { id: 'routes', label: 'Routes', icon: 'route', tip: 'Routes: the ports it calls at and the trade between them' },
   { id: 'finances', label: 'Finances', icon: 'pay', tip: 'Finances: capital, treasury, bonds and the last twelve months' },
+  { id: 'officers', label: 'Officers', icon: 'hire', tip: 'Officers: president, marine superintendent, treasurer and counsel' },
   { id: 'log', label: 'Log', icon: 'ledger', tip: 'Log: what has happened to the line, newest first' },
 ];
 const MONTHS = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
@@ -271,10 +272,11 @@ export function LineDesk({ network, game, act, line: l }: { network: Network; ga
               </tbody>
             </table>
           )}
-          <CorpOfficers game={game} act={act} kind="line" id={l.id} officers={l.officers} />
           <SellLine game={game} act={act} line={l} now={now} />
         </>
       )}
+
+      {tab === 'officers' && <CorpOfficers game={game} act={act} kind="line" id={l.id} officers={l.officers} />}
 
       {tab === 'log' && (
         <ul className="plain small line-log">

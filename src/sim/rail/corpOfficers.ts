@@ -1,4 +1,4 @@
-import { hash, makeOfficer, SEVERANCE, fillIn, type Executive } from './executives';
+import { hash, makeOfficer, SEVERANCE, fillIn, type Executive, type Post } from './executives';
 import { fx } from './officerTraits';
 import { officerName } from './officerNames';
 import type { RailGameState, RailNews } from './railGame';
@@ -6,29 +6,45 @@ import type { Works } from './industry';
 import type { ShippingLine } from './shipping';
 import { cur } from './money';
 
-// The officers of your other corporations: a treasurer and a counsel for each
-// works and each shipping line. The treasurer keeps the books, deals with the
-// bond houses and holds the keys to the safe; counsel fights the claims after
-// an accident or a wreck. An office left empty is run by clerks, who waste a
-// little of every month's takings and settle every claim at the asking price.
+// The officers of your other corporations: a president, a manager, a
+// treasurer and a counsel for each works and each shipping line. The
+// president finds the buyers and the shippers; the manager runs the works or
+// the boats; the treasurer keeps the books, deals with the bond houses and
+// holds the keys to the safe; counsel fights the claims after an accident or
+// a wreck. An office left empty is run by clerks, and it shows.
 
-export type CorpPost = 'treasurer' | 'counsel';
-export const CORP_POSTS: CorpPost[] = ['treasurer', 'counsel'];
+export type CorpPost = 'president' | 'manager' | 'treasurer' | 'counsel';
+export const CORP_POSTS: CorpPost[] = ['president', 'manager', 'treasurer', 'counsel'];
 export type CorpKind = 'works' | 'line';
 
-export const CORP_LABEL: Record<CorpPost, string> = { treasurer: 'Treasurer', counsel: 'Counsel' };
-export const CORP_DUTY: Record<CorpPost, string> = {
-  treasurer: 'Keeps the books, deals with the bond houses and holds the keys to the safe. An able man borrows cheaper; a light-fingered one helps himself.',
-  counsel: 'Fights the claims after an accident or a wreck, and settles for less the abler he is.',
-};
+/** The railroad post whose men, tempers and traits fill each corporation office. */
+export const CORP_AS: Record<CorpPost, Post> = { president: 'president', manager: 'superintendent', treasurer: 'treasurer', counsel: 'counsel' };
+
+export function corpLabel(kind: CorpKind, post: CorpPost): string {
+  return post === 'manager' ? (kind === 'line' ? 'Marine superintendent' : 'General manager') : { president: 'President', treasurer: 'Treasurer', counsel: 'Counsel' }[post];
+}
+export function corpDuty(kind: CorpKind, post: CorpPost): string {
+  return {
+    president: kind === 'line' ? 'Calls on the shippers and the travelling public and keeps the agents up to the mark. An able man fills the boats.' : 'Finds the buyers and holds them. An able man sells more of the output, and at better prices.',
+    manager: kind === 'line' ? 'Runs the boats: crews, coal and the repair yards. An able man runs them cheaper and loses fewer.' : 'Runs the works: the hands, the stuff and the plant. An able man runs it cheaper and has fewer accidents.',
+    treasurer: 'Keeps the books, deals with the bond houses and holds the keys to the safe. An able man borrows cheaper; a light-fingered one helps himself.',
+    counsel: 'Fights the claims after an accident or a wreck, and settles for less the abler he is.',
+  }[post];
+}
 export const CORP_VACANCY_TIP: Record<CorpPost, string> = {
+  president: 'No one minds the buyers: takings 1.5% lower.',
+  manager: 'The foremen run things as they please: working costs 2% higher and 10% more accidents.',
   treasurer: 'Clerks keep the books with no one over them: 1.5% of takings goes astray, and bonds cost half a point more.',
   counsel: 'Every claim is paid at the asking price, and 15% more besides.',
 };
+/** Takings with no president, and working costs and accidents with no manager. */
+export const CORP_VACANT_SALES = 0.985;
+export const CORP_VACANT_COSTS = 1.02;
+export const CORP_VACANT_ACCIDENTS = 1.1;
 
 /** Corporation officers are paid this share of what a railroad's would ask. */
 export const CORP_PAY = 0.4;
-/** Share of a month's takings lost for each empty office. */
+/** Share of a month's takings lost with no treasurer. */
 export const CORP_WASTE = 0.015;
 /** Bond rate added with no treasurer. */
 export const CORP_VACANT_BOND = 0.005;
@@ -46,16 +62,34 @@ export function corpOf(state: Pick<RailGameState, 'industries' | 'shippingLines'
 /** Three men who would take the post this year. */
 export function corpCandidates(state: RailGameState, kind: CorpKind, id: number, post: CorpPost): Executive[] {
   const base = `${state.seed}|${kind}-${id}|${post}|${state.year}`;
-  return [0, 1, 2].map((i) => makeOfficer(state, `${base}|${i}`, officerName(state.scenarioId, base, i), post, i, CORP_PAY));
+  return [0, 1, 2].map((i) => makeOfficer(state, `${base}|${i}`, officerName(state.scenarioId, base, i), CORP_AS[post], i, CORP_PAY));
 }
 
 /** Empty offices. */
 export const corpVacancies = (h: Holder) => CORP_POSTS.filter((p) => !h.officers?.[p]).length;
 
-/** What the offices cost a month: the salaries, and the clerks' waste where an office is empty. */
+/** What the offices cost a month: the salaries, and the clerks' waste with no treasurer. */
 export function corpOfficeCost(h: Holder, takings: number): number {
   const salaries = Object.values(h.officers ?? {}).reduce((s, e) => s + (e?.salary ?? 0), 0) / 12;
-  return salaries + corpVacancies(h) * CORP_WASTE * Math.max(0, takings);
+  return salaries + (h.officers?.treasurer ? 0 : CORP_WASTE * Math.max(0, takings));
+}
+
+/** Takings against the usual, from the president. */
+export function corpSalesFactor(h: Holder): number {
+  const e = h.officers?.president;
+  return e ? (1 + (e.skill - 0.45) * 0.05) * fx(e, 'revenue') : CORP_VACANT_SALES;
+}
+
+/** Working costs against the usual, from the manager. */
+export function corpCostFactor(h: Holder): number {
+  const e = h.officers?.manager;
+  return e ? (1 - (e.skill - 0.45) * 0.06) * fx(e, 'running') : CORP_VACANT_COSTS;
+}
+
+/** Accidents and wrecks against the usual, from the manager. */
+export function corpAccidentFactor(h: Holder): number {
+  const e = h.officers?.manager;
+  return e ? (1.15 - e.skill * 0.3) * fx(e, 'wreck') : CORP_VACANT_ACCIDENTS;
 }
 
 /** Off the bond rate: an able treasurer shaves it, a poor one or none adds to it. */
@@ -85,7 +119,7 @@ export function hireCorp(state: RailGameState, kind: CorpKind, id: number, post:
   if (!e) return false;
   const h = corpOf(state, kind, id)!;
   h.officers = { ...h.officers, [post]: e };
-  state.news.push({ kind: 'personal', tab: 'industry', text: `${e.name} becomes ${post} of ${kind === 'line' ? 'the ' : ''}${h.name}, at ${cur()}${e.salary.toLocaleString('en-US')} a year.` });
+  state.news.push({ kind: 'personal', tab: 'industry', text: `${e.name} becomes ${corpLabel(kind, post).toLowerCase()} of ${kind === 'line' ? 'the ' : ''}${h.name}, at ${cur()}${e.salary.toLocaleString('en-US')} a year.` });
   return true;
 }
 
