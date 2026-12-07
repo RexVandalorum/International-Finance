@@ -346,7 +346,7 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
                   {sum('captive') > 0 && <tr className="sub"><th scope="row">of which to your works</th><td className="num quiet">{formatDollars(sum('captive'))}</td></tr>}
                   {!spec.trade && <tr><th scope="row">Freight</th><td className="num">−{formatDollars(sum('freight'))}</td></tr>}
                   {sum('inputs') > 0 && <tr><th scope="row">Stuff and supplies</th><td className="num">−{formatDollars(sum('inputs'))}</td></tr>}
-                  <tr><th scope="row">Wages</th><td className="num">−{formatDollars(sum('wages'))}</td></tr>
+                  <tr><th scope="row" data-tip="The hands, less the foremen and clerks whose work your officers now do">Wages</th><td className="num">−{formatDollars(sum('wages'))}</td></tr>
                   <tr><th scope="row">Upkeep</th><td className="num">−{formatDollars(sum('upkeep'))}</td></tr>
                   {sum('forfeits') > 0 && <tr><th scope="row">Forfeits and accidents</th><td className="num">−{formatDollars(sum('forfeits'))}</td></tr>}
                   {sum('interest') > 0 && <tr><th scope="row">Interest on bonds</th><td className="num">−{formatDollars(sum('interest'))}</td></tr>}

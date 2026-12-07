@@ -258,7 +258,7 @@ export function LineDesk({ network, game, act, line: l }: { network: Network; ga
               <tbody>
                 <tr><th scope="row" data-tip={`${n(sum('tons'))} tons`}>Freight</th><td className="num">{formatDollars(sum('freightRevenue'))}</td></tr>
                 <tr><th scope="row" data-tip={`${n(sum('passengers'))} passengers`}>Passengers</th><td className="num">{formatDollars(sum('passengerRevenue'))}</td></tr>
-                <tr><th scope="row" data-tip="Masters, mates, engineers, firemen, deckhands and stewards">Crews</th><td className="num">−{formatDollars(sum('crew'))}</td></tr>
+                <tr><th scope="row" data-tip="Masters, mates, engineers, firemen, deckhands and stewards, less the shore clerks whose work your officers now do">Crews</th><td className="num">−{formatDollars(sum('crew'))}</td></tr>
                 <tr><th scope="row">Coal</th><td className="num">−{formatDollars(sum('fuel'))}</td></tr>
                 <tr><th scope="row" data-tip="Wharfage, pilotage and harbour dues">Port dues</th><td className="num">−{formatDollars(sum('portDues'))}</td></tr>
                 <tr><th scope="row" data-tip="More for older boats">Repairs</th><td className="num">−{formatDollars(sum('repairs'))}</td></tr>
