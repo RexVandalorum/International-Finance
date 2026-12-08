@@ -1,0 +1,184 @@
+import { claimProblem, decideClaim } from '../claims';
+import { Rng } from '../../rng';
+import { applyPolitics } from '../politics';
+import {
+  CONGRESS_COST, congressProblem
+
+  ,
+} from '../shell';
+import { backRace, campaign, CAMPAIGN_TIERS, campaignProblem, raceProblem } from '../elections';
+import { federalMove, federalProblem, MOVES } from '../federal';
+import { run, runProblem } from '../office';
+import { dropBoss, retainBoss, retainProblem } from '../bosses';
+import { grantFavour, grantProblem, refuseFavour } from '../favours';
+import { introduceBill, introduceProblem, stateMove, stateMoveProblem } from '../stateBills';
+import { budgetMonthly, BUDGETS, bodies, LOBBY_SPEND_MAX, tierAt, isTarget, LOBBYISTS, placeProject, PRESETS, projectProblem, setPreset, type ProjectOrder } from '../lobbyist';
+import { payJudgment, payProblem, quash, quashProblem, refuseJudgment } from '../legal';
+import { officialProblem, workOfficial } from '../charters';
+import { canManage, type RailGameState, type RailAction } from '../railGame';
+
+/** The politics actions: the new state, the old one when refused, or null for an action not of this kind. */
+export function politicsStep(state: RailGameState, action: RailAction): RailGameState | null {
+  switch (action.type) {
+    case 'startProject': {
+      const p = state.projects.find((q) => q.id === action.project);
+      if (!p?.held || !canManage(state, p.railroad)) return state;
+      const next = structuredClone(state);
+      delete next.projects.find((q) => q.id === action.project)!.held;
+      return next;
+    }
+    case 'workOfficial': {
+      if (officialProblem(state, action.project, action.official, action.move)) return state;
+      const next = structuredClone(state);
+      const rng = new Rng(next.rngState);
+      workOfficial(next, action.project, action.official, action.move, next.news, rng);
+      next.rngState = rng.state;
+      return next;
+    }
+    case 'quashWarrant': {
+      if (quashProblem(state, action.state)) return state;
+      const next = structuredClone(state);
+      quash(next, action.state, next.news);
+      return next;
+    }
+    case 'campaign': {
+      if (!(CAMPAIGN_TIERS as readonly number[]).includes(action.share) || campaignProblem(state, action.legislature, action.share)) return state;
+      const next = structuredClone(state);
+      campaign(next, action.legislature, action.share, next.news);
+      return next;
+    }
+    case 'payJudgment': {
+      if (payProblem(state, action.index, !!action.sell)) return state;
+      const next = structuredClone(state);
+      payJudgment(next, action.index, !!action.sell, next.news);
+      return next;
+    }
+    case 'refuseJudgment': {
+      const j = state.legal?.judgments?.[action.index];
+      if (!j || j.contempt) return state;
+      const next = structuredClone(state);
+      refuseJudgment(next, action.index, next.news);
+      return next;
+    }
+    case 'hireGuards': {
+      if (!!state.legal?.guards === action.on) return state;
+      const next = structuredClone(state);
+      (next.legal ??= { suits: [], warrants: [] }).guards = action.on;
+      return next;
+    }
+    case 'lobbyBudget': {
+      if (!(action.tier in BUDGETS) || !state.lobbyHire || budgetMonthly(state) === BUDGETS[action.tier].monthly) return state;
+      const { lobbySpend: _, ...rest } = state;
+      return { ...rest, lobbyBudget: action.tier };
+    }
+    case 'lobbySpend': {
+      if (!state.lobbyHire || !Number.isFinite(action.amount)) return state;
+      const amount = Math.max(0, Math.min(LOBBY_SPEND_MAX, Math.round(action.amount)));
+      if (budgetMonthly(state) === amount) return state;
+      return { ...state, lobbySpend: amount, lobbyBudget: tierAt(amount) };
+    }
+    case 'lobbyPreset': {
+      if (!(action.preset in PRESETS) || (state.lobbyPresets ?? []).includes(action.preset) === action.on) return state;
+      const next = structuredClone(state);
+      setPreset(next, action.preset, action.on);
+      return next;
+    }
+    case 'lobbyTarget': {
+      if (!bodies().includes(action.body) || isTarget(state, action.body) === action.on) return state;
+      return { ...state, lobbyManual: { ...state.lobbyManual, [action.body]: action.on } };
+    }
+    case 'lobbyOrder': {
+      const o: ProjectOrder = { kind: action.kind, state: action.state, ...(action.project ? { project: action.project } : {}), ...(action.bill ? { bill: action.bill } : {}), ...(action.side ? { side: action.side } : {}) };
+      if (projectProblem(state, o)) return state;
+      const next = structuredClone(state);
+      placeProject(next, o);
+      return next;
+    }
+    case 'hireLobbyist': {
+      if (action.id !== null && !(action.id in LOBBYISTS)) return state;
+      if (action.id === (state.lobbyHire ?? null)) return state;
+      const next = structuredClone(state);
+      if (action.id) {
+        const fresh = !next.lobbyHire;
+        next.lobbyHire = action.id;
+        if (fresh && !next.lobbyPresets && !next.lobbyManual) next.lobbyPresets = ['chartered', 'pending'];
+        next.lobbyBudget ??= 'modest';
+      } else {
+        delete next.lobbyHire;
+        next.lobbyBudget = 'none';
+        delete next.lobbySpend;
+      }
+      return next;
+    }
+    case 'buyLegislature': {
+      const next = structuredClone(state);
+      if (!applyPolitics(next, 'buy', action.legislature)) return state;
+      return next;
+    }
+    case 'federal': {
+      if ((action.side !== 1 && action.side !== -1) || !(action.move in MOVES) || federalProblem(state, action.bill, action.move)) return state;
+      const next = structuredClone(state);
+      const rng = new Rng(next.rngState);
+      federalMove(next, action.bill, action.move, action.side, rng, next.news);
+      next.rngState = rng.state;
+      return next;
+    }
+    case 'stateBill': {
+      if ((action.side !== 1 && action.side !== -1) || !(action.move in MOVES) || stateMoveProblem(state, action.body, action.move)) return state;
+      const next = structuredClone(state);
+      const rng = new Rng(next.rngState);
+      stateMove(next, action.body, action.move, action.side, rng, next.news);
+      next.rngState = rng.state;
+      return next;
+    }
+    case 'runForOffice': {
+      if (runProblem(state, action.kind, action.body)) return state;
+      const next = structuredClone(state);
+      run(next, action.kind, action.body, next.news);
+      return next;
+    }
+    case 'boss': {
+      if (action.retain ? retainProblem(state, action.id) : !state.bosses?.mine[action.id]) return state;
+      const next = structuredClone(state);
+      if (action.retain) retainBoss(next, action.id, next.news);
+      else dropBoss(next, action.id, next.news);
+      return next;
+    }
+    case 'backRace': {
+      if (raceProblem(state, action.index)) return state;
+      const next = structuredClone(state);
+      backRace(next, action.index, next.news);
+      return next;
+    }
+    case 'favour': {
+      if (!state.favours?.asks.some((a) => a.id === action.id) || (action.grant && grantProblem(state, action.id))) return state;
+      const next = structuredClone(state);
+      if (action.grant) {
+        const rng = new Rng(next.rngState);
+        grantFavour(next, action.id, rng, next.news);
+        next.rngState = rng.state;
+      } else refuseFavour(next, action.id);
+      return next;
+    }
+    case 'introduceBill': {
+      if (introduceProblem(state, action.body, action.bill, action.repeal, action.railroad)) return state;
+      const next = structuredClone(state);
+      introduceBill(next, action.body, action.bill, action.repeal, next.news, action.railroad);
+      return next;
+    }
+    case 'shellCongress': {
+      if (congressProblem(state)) return state;
+      const next = structuredClone(state);
+      next.cash -= CONGRESS_COST;
+      next.shell!.congress = true;
+      return next;
+    }
+    case 'decideClaim': {
+      if (claimProblem(state, action.id, action.choice)) return state;
+      const next = structuredClone(state);
+      decideClaim(next, action.id, action.choice, next.news);
+      return next;
+    }
+  }
+  return null;
+}

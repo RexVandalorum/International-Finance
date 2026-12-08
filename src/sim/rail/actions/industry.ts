@@ -1,0 +1,167 @@
+import { BRIEFS, corpBoardHire } from '../boardHire';
+import {
+  ALLOTS, shellActive, shellCandidates, shellCost, shellSell, shellSellProblem, strikesOf, shellProblem, ROLE_LABEL, SHELL_ROLES
+  ,
+} from '../shell';
+import { cur } from '../money';
+import { buyOut as buyRivalWorks } from '../capitalists';
+import { buyLots, sellLots } from '../townLots';
+import { fireCorp, hireCorp } from '../corpOfficers';
+import { expandWorks, foundWorks, sellProblem, sellWorks, setLevers } from '../industry';
+import { foundLine, issueLineBonds, orderVessel, payIn, retireLineBonds, sellLine, sellLineProblem, sellVessel, setCalls, setLineLevers } from '../shipping';
+import { breakContract, issueWorksBonds, retireWorksBonds, signContract } from '../worksFinance';
+import { worldOf, canManage, type RailGameState, type RailAction } from '../railGame';
+
+/** The industry actions: the new state, the old one when refused, or null for an action not of this kind. */
+export function industryStep(state: RailGameState, action: RailAction): RailGameState | null {
+  switch (action.type) {
+    case 'shellHire': {
+      const s = state.shell;
+      if (!s || s.exposed || !SHELL_ROLES.includes(action.role)) return state;
+      const o = shellCandidates(state, action.role)[action.pick];
+      if (!o || s.officers?.[action.role]?.name === o.name) return state;
+      const next = structuredClone(state);
+      (next.shell!.officers ??= {})[action.role] = o;
+      next.news.push({ kind: 'personal', text: `${o.name} becomes ${ROLE_LABEL[action.role].toLowerCase()} of ${s.name}, at ${cur()}${o.salary.toLocaleString('en-US')} a month.` });
+      return next;
+    }
+    case 'shellFire': {
+      if (!state.shell?.officers?.[action.role]) return state;
+      const next = structuredClone(state);
+      delete next.shell!.officers![action.role];
+      return next;
+    }
+    case 'shellAllot': {
+      if (!shellActive(state) || !ALLOTS.includes(action.share)) return state;
+      const next = structuredClone(state);
+      next.shell!.allot = action.share;
+      return next;
+    }
+    case 'shellSell': {
+      if (shellSellProblem(state, action.railroad, action.shares)) return state;
+      const next = structuredClone(state);
+      shellSell(next, action.railroad, action.shares, next.news);
+      return next;
+    }
+    case 'organizeShell': {
+      if (shellProblem(state, action.name)) return state;
+      const next = structuredClone(state);
+      const strikes = strikesOf(state);
+      next.cash -= shellCost(state);
+      if (next.shell) (next.pastShells ??= []).push(next.shell);
+      next.shell = { name: action.name.trim().slice(0, 48), founded: state.year, profits: 0, skimmed: {}, exposure: 0, congress: false, ...(strikes ? { strikes } : {}) };
+      return next;
+    }
+    case 'foundWorks': {
+      const next = structuredClone(state);
+      return foundWorks(next, worldOf(next).network, action.kind, action.city, action.name) ? next : state;
+    }
+    case 'setOfficerCut': {
+      if (!canManage(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      const nc = next.companies[action.railroad]!;
+      if (action.on) nc.officerCut = true;
+      else {
+        delete nc.officerCut;
+        delete nc.cutUnpaid;
+      }
+      return next;
+    }
+    case 'hireCorpOfficer': {
+      const next = structuredClone(state);
+      return hireCorp(next, action.kind, action.id, action.post, action.candidate) ? next : state;
+    }
+    case 'fireCorpOfficer': {
+      const next = structuredClone(state);
+      return fireCorp(next, action.kind, action.id, action.post) ? next : state;
+    }
+    case 'corpBoardHire': {
+      if (!BRIEFS.includes(action.brief)) return state;
+      const next = structuredClone(state);
+      return corpBoardHire(next, action.kind, action.id, action.brief, next.news) ? next : state;
+    }
+    case 'worksLevers': {
+      const next = structuredClone(state);
+      return setLevers(next, action.id, action) ? next : state;
+    }
+    case 'expandWorks': {
+      const next = structuredClone(state);
+      return expandWorks(next, action.id, worldOf(next).network) ? next : state;
+    }
+    case 'worksBonds': {
+      const next = structuredClone(state);
+      return issueWorksBonds(next, action.id, action.amount, action.years, next.news) ? next : state;
+    }
+    case 'retireWorksBonds': {
+      const next = structuredClone(state);
+      return retireWorksBonds(next, action.id, action.bond) ? next : state;
+    }
+    case 'worksContract': {
+      const next = structuredClone(state);
+      return signContract(next, action.id, { railroad: action.railroad, tons: action.tons, price: action.price, years: action.years }, next.news) ? next : state;
+    }
+    case 'breakWorksContract': {
+      const next = structuredClone(state);
+      return breakContract(next, action.id, action.contract, next.news) ? next : state;
+    }
+    case 'sellWorks': {
+      if (!state.industries?.some((w) => w.id === action.id) || sellProblem(state, action.id)) return state;
+      const next = structuredClone(state);
+      sellWorks(next, action.id);
+      return next;
+    }
+    case 'foundLine': {
+      const next = structuredClone(state);
+      return foundLine(next, worldOf(next).network, action) ? next : state;
+    }
+    case 'orderVessel': {
+      const next = structuredClone(state);
+      return orderVessel(next, action.id, action.cls, worldOf(next).network) ? next : state;
+    }
+    case 'sellVessel': {
+      const next = structuredClone(state);
+      return sellVessel(next, action.id, action.vessel) ? next : state;
+    }
+    case 'lineCalls': {
+      const next = structuredClone(state);
+      return setCalls(next, worldOf(next).network, action.id, action.calls) ? next : state;
+    }
+    case 'lineLevers': {
+      const next = structuredClone(state);
+      return setLineLevers(next, action.id, action) ? next : state;
+    }
+    case 'linePayIn': {
+      const next = structuredClone(state);
+      return payIn(next, action.id, action.amount) ? next : state;
+    }
+    case 'lineBonds': {
+      const next = structuredClone(state);
+      return issueLineBonds(next, action.id, action.amount, action.years) ? next : state;
+    }
+    case 'retireLineBonds': {
+      const next = structuredClone(state);
+      return retireLineBonds(next, action.id, action.bond) ? next : state;
+    }
+    case 'sellLine': {
+      if (sellLineProblem(state, action.id)) return state;
+      const next = structuredClone(state);
+      sellLine(next, action.id);
+      return next;
+    }
+    case 'buyRivalWorks': {
+      const next = structuredClone(state);
+      return buyRivalWorks(next, action.id, next.news) ? next : state;
+    }
+    case 'buyLots': {
+      const next = structuredClone(state);
+      return buyLots(next, action.city, action.amount) ? next : state;
+    }
+    case 'sellLots': {
+      if (!state.lots?.some((h) => h.city === action.city)) return state;
+      const next = structuredClone(state);
+      sellLots(next, action.city);
+      return next;
+    }
+  }
+  return null;
+}

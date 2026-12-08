@@ -1,0 +1,140 @@
+import { endRebate, makeRebate, rebateProblem } from '../rebates';
+import { spinOff, spinOffProblem } from '../spinoff';
+import { buyIn, buyInProblem, resaleProblem, resell } from '../treasuryStock';
+import { directorRepaid } from '../directorLoans';
+import { Rng } from '../../rng';
+import {
+  BOND_COMMISSION, MAX_STOCK_ISSUE,
+  STOCK_ISSUE_DISCOUNT
+  ,
+} from '../building';
+import { bidProblem, milkProblem, passCoupon, passCouponProblem, placeBid, setMilking } from '../wrecking';
+import { applyDarkArt } from '../darkArts';
+import { leaseProblem, signLease, surrenderLease, surrenderProblem } from '../leases';
+import { bankById, bankOffer, RETIRE_PREMIUM, retireBonds, retireProblem } from '../banks';
+import { cur } from '../money';
+import { canManage, worldOf, bondInputs, bondTerms, roadShort, type RailGameState, type RailAction } from '../railGame';
+
+/** The corporate actions: the new state, the old one when refused, or null for an action not of this kind. */
+export function corporateStep(state: RailGameState, action: RailAction): RailGameState | null {
+  switch (action.type) {
+    case 'lease': {
+      if (leaseProblem(state, action.lessee, action.lessor)) return state;
+      const next = structuredClone(state);
+      signLease(next, action.lessee, action.lessor, next.news);
+      return next;
+    }
+    case 'surrenderLease': {
+      if (surrenderProblem(state, action.lessor)) return state;
+      const next = structuredClone(state);
+      surrenderLease(next, action.lessor, next.news);
+      return next;
+    }
+    case 'retireBonds': {
+      if (!canManage(state, action.railroad) || retireProblem(state.companies[action.railroad]!, action.issue, action.amount)) return state;
+      const next = structuredClone(state);
+      next.cash += directorRepaid(next.companies[action.railroad]!, action.issue, action.amount, RETIRE_PREMIUM);
+      retireBonds(next.companies[action.railroad]!, action.issue, action.amount);
+      next.news.push({ kind: 'finance', text: `The ${worldOf(next).network.railroads.get(action.railroad)!.short} calls in ${cur()}${Math.round(action.amount).toLocaleString('en-US')} of its bonds at ${Math.round(RETIRE_PREMIUM * 100)}% over par.` });
+      return next;
+    }
+    case 'issueBonds': {
+      if (!canManage(state, action.railroad)) return state;
+      const amount = Math.round(action.amount);
+      const bank = action.bank ? bankById(action.bank) : undefined;
+      if (action.bank && !bank) return state;
+      const inputs = bondInputs(state, action.railroad, amount);
+      const offer = bank ? (inputs ? bankOffer(bank, inputs, state.year, state.month) : null) : bondTerms(state, action.railroad, amount);
+      if (!offer) return state;
+      const next = structuredClone(state);
+      const c = next.companies[action.railroad]!;
+      c.treasury += amount * (1 - (bank ? bank.commission : BOND_COMMISSION));
+      c.bonds += amount;
+      c.bondInterest += amount * offer.rate;
+      if (offer.security === 'construction') c.constructionBonds += amount;
+      if (bank) (c.issues ??= []).push({ bank: bank.id, amount, rate: offer.rate, year: state.year + bank.term, month: state.month, sinking: bank.sinking });
+      next.news.push({ kind: 'finance', railroad: action.railroad, text: `The ${roadShort(next, action.railroad)} sells ${cur()}${amount.toLocaleString('en-US')} of bonds at ${(offer.rate * 100).toFixed(1)}%${bank ? ` through ${bank.name}` : ''}${offer.security === 'construction' ? ', secured on the line now building' : ''}.` });
+      return next;
+    }
+    case 'buyIn': {
+      const n = Math.floor(action.shares);
+      if (!canManage(state, action.railroad) || buyInProblem(state, action.railroad, n)) return state;
+      const next = structuredClone(state);
+      buyIn(next, action.railroad, n, roadShort(next, action.railroad), next.news);
+      return next;
+    }
+    case 'resellTreasury': {
+      const n = Math.floor(action.shares);
+      if (!canManage(state, action.railroad) || resaleProblem(state, action.railroad, n)) return state;
+      const next = structuredClone(state);
+      resell(next, action.railroad, n, roadShort(next, action.railroad), next.news);
+      return next;
+    }
+    case 'issueStock': {
+      if (!canManage(state, action.railroad)) return state;
+      const c0 = state.companies[action.railroad]!;
+      const n = Math.floor(action.shares);
+      if (n <= 0 || n > c0.shares * MAX_STOCK_ISSUE || c0.price < 10) return state;
+      const next = structuredClone(state);
+      const c = next.companies[action.railroad]!;
+      c.treasury += n * c.price * STOCK_ISSUE_DISCOUNT;
+      // The new shares go to the public; the extra supply weighs on the price.
+      const raised = n * c.price * STOCK_ISSUE_DISCOUNT;
+      c.price = Math.max(2, Math.round(c.price * (1 - (0.25 * n) / c.shares) * 8) / 8);
+      c.shares += n;
+      next.news.push({ kind: 'finance', railroad: action.railroad, text: `The ${roadShort(next, action.railroad)} issues ${n.toLocaleString('en-US')} new shares to the public and takes in ${cur()}${Math.round(raised).toLocaleString('en-US')}. There are now ${c.shares.toLocaleString('en-US')} shares outstanding.` });
+      return next;
+    }
+    case 'waterStock':
+    case 'printShares':
+    case 'cookBooks':
+    case 'bribe':
+    case 'injunction':
+    case 'breakStrike':
+    case 'sabotage': {
+      const next = structuredClone(state);
+      const rng = new Rng(next.rngState);
+      if (!applyDarkArt(next, action, rng)) return state;
+      next.rngState = rng.state;
+      return next;
+    }
+    case 'milkRoad': {
+      if (milkProblem(state, action.railroad, action.on)) return state;
+      const next = structuredClone(state);
+      setMilking(next, action.railroad, action.on, next.news);
+      return next;
+    }
+    case 'passCoupon': {
+      if (passCouponProblem(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      const rng = new Rng(next.rngState);
+      passCoupon(next, rng, action.railroad, next.news);
+      next.rngState = rng.state;
+      return next;
+    }
+    case 'foreclosureBid': {
+      if (bidProblem(state, action.railroad, action.amount)) return state;
+      const next = structuredClone(state);
+      placeBid(next, action.railroad, action.amount, next.news);
+      return next;
+    }
+    case 'spinOff': {
+      if (spinOffProblem(state, action.railroad, action.pairs, action.shares, action.name)) return state;
+      const next = structuredClone(state);
+      spinOff(next, action.railroad, action.pairs, action.shares, action.name, next.news);
+      return next;
+    }
+    case 'rebate': {
+      const { type: _t, ...offer } = action;
+      if (rebateProblem(state, offer)) return state;
+      const next = structuredClone(state);
+      makeRebate(next, offer, next.news);
+      return next;
+    }
+    case 'endRebate': {
+      const next = structuredClone(state);
+      return endRebate(next, action.id) ? next : state;
+    }
+  }
+  return null;
+}
