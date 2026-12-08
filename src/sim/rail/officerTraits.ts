@@ -171,18 +171,6 @@ export const informFactor = (e: { traits?: OfficerTraitId[] } | undefined): numb
 /** He will have no part in it. */
 export const upright = (e: { traits?: OfficerTraitId[] } | undefined): boolean => (e?.traits ?? []).some((t) => OFFICER_TRAITS[t]?.upright);
 
-/** A line on who the man is: his age, his years in the business, and what sort he is. */
-export function sketch(e: { age?: number; years?: number; traits?: OfficerTraitId[] }): string {
-  const parts: string[] = [];
-  if (e.age) parts.push(`aged ${e.age}`);
-  if (e.years !== undefined) parts.push(e.years <= 1 ? 'new to the business' : `${e.years} years in the business`);
-  const traits = (e.traits ?? []).map((t) => OFFICER_TRAITS[t]?.label).filter((x): x is string => !!x);
-  const head = parts.length ? `${parts.join(', ')}` : '';
-  const tail = traits.length ? traits.length === 1 ? traits[0]! : `${traits.slice(0, -1).join(', ')} and ${traits.at(-1)}` : '';
-  const line = [head, tail].filter(Boolean).join('; ');
-  return line ? `${line[0]!.toUpperCase()}${line.slice(1)}.` : '';
-}
-
 type Num = keyof OfficerFx;
 const ADDITIVE: Num[] = ['patience', 'morale', 'bond', 'legal', 'growth'];
 

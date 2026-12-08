@@ -4,7 +4,8 @@ import { PLAYER } from './control';
 import { complicityMonth, cover, cutDue, informOdds, knowers, roadSchemes } from './complicity';
 import { corpAccidentFactor, corpCostFactor, corpSalesFactor, corpBondDiscount, corpCandidates, corpClaimFactor, corpOfficeCost, corpOfficersMonth, corpPayroll, corpPostPay, corpStaffSaving, CORP_MIN_PAY, CORP_POSTS, CORP_VACANT_CLAIMS, hireCorp, RAIL_AVG_SALARY } from './corpOfficers';
 import { candidates, constructionFactor, PATIENCE, POSTS, runningCostFactor, serviceFactor, treasurerDiscount, wreckFactor, type Executive } from './executives';
-import { drawBackground, drawTraits, OFFICER_TRAITS, sketch, corruptible, upright } from './officerTraits';
+import { drawBackground, drawTraits, OFFICER_TRAITS, corruptible, upright } from './officerTraits';
+import { officerBullets } from './officerBullets';
 import { exposureOdds, type Rebate } from './rebates';
 import { newRailGame, railStep, type RailGameState } from './railGame';
 
@@ -51,7 +52,9 @@ describe('officers by age, years and nature', () => {
     expect(old.some((t) => OFFICER_TRAITS[t].source === 'age')).toBe(true);
     const b = drawBackground(() => 0.5);
     expect(b.years).toBeGreaterThan(0);
-    expect(sketch({ age: 52, years: 25, traits: ['riseFromRodman', 'hasHisPrice'] })).toBe('Aged 52, 25 years in the business; Rose from rodman and Has His Price.');
+    const lines = officerBullets(man('engineer', ['riseFromRodman', 'hasHisPrice'], { age: 52, years: 25, temper: 'sound' }));
+    expect(lines[0]).toBe('52. Started as a rodman on the survey gangs, 25 years in it');
+    expect(lines).toContain('Will keep quiet if he is cut in');
   });
 
   it('knows who can be bought and who cannot', () => {

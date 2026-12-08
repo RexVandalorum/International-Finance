@@ -97,12 +97,12 @@ export function corpOf(state: Pick<RailGameState, 'industries' | 'shippingLines'
   return kind === 'works' ? state.industries?.find((w) => w.id === id) : state.shippingLines?.find((l) => l.id === id);
 }
 
-/** Three men who would take the post this year. */
-export function corpCandidates(state: RailGameState, kind: CorpKind, id: number, post: CorpPost): Executive[] {
-  const base = `${state.seed}|${kind}-${id}|${post}|${state.year}`;
+/** Men who would take the post this year: three on offer, or more when the board searches (salt 'board'). */
+export function corpCandidates(state: RailGameState, kind: CorpKind, id: number, post: CorpPost, n = 3, salt = ''): Executive[] {
+  const base = `${state.seed}|${kind}-${id}|${post}|${state.year}${salt ? `|${salt}` : ''}`;
   const h = corpOf(state, kind, id);
   const scale = h ? corpPostPay(h as Sized, state.costLevel ?? 1) / RAIL_AVG_SALARY : CORP_MIN_PAY / RAIL_AVG_SALARY;
-  return [0, 1, 2].map((i) => {
+  return Array.from({ length: n }, (_, i) => {
     const e = makeOfficer(state, `${base}|${i}`, officerName(state.scenarioId, base, i), CORP_AS[post], i);
     e.salary = Math.max(100, Math.round((e.salary * scale) / 50) * 50);
     return e;
@@ -166,11 +166,17 @@ export function hireCorp(state: RailGameState, kind: CorpKind, id: number, post:
   if (corpHireProblem(state, kind, id, post)) return false;
   const e = corpCandidates(state, kind, id, post)[candidate];
   if (!e) return false;
+  appointCorp(state, kind, id, post, e);
+  const h = corpOf(state, kind, id)!;
+  state.news.push({ kind: 'personal', tab: 'industry', text: `${e.name} becomes ${corpLabel(kind, post).toLowerCase()} of ${kind === 'line' ? 'the ' : ''}${h.name}, at ${cur()}${e.salary.toLocaleString('en-US')} a year.` });
+  return true;
+}
+
+/** Put a man in an office, with no news. Mutates the state; the caller checks the office is open. */
+export function appointCorp(state: RailGameState, kind: CorpKind, id: number, post: CorpPost, e: Executive): void {
   const h = corpOf(state, kind, id)!;
   rescaleOld(h as Sized, state.costLevel ?? 1);
   h.officers = { ...h.officers, [post]: e };
-  state.news.push({ kind: 'personal', tab: 'industry', text: `${e.name} becomes ${corpLabel(kind, post).toLowerCase()} of ${kind === 'line' ? 'the ' : ''}${h.name}, at ${cur()}${e.salary.toLocaleString('en-US')} a year.` });
-  return true;
 }
 
 /** Dismiss a man, with half a year's pay. Mutates the state. */

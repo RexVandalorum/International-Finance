@@ -1,4 +1,5 @@
 import { snapTills, watchTills, type ReceiverWarning } from './receiverWatch';
+import { BRIEFS, corpBoardHire, railBoardHire, type Brief } from './boardHire';
 import { actionCashLabel, cashClerk, keepWorthSnap, noteCash, type CashMonth, type WorthSnap } from './worthBook';
 import { newsEdgeMonth } from './newsEdge';
 import { contractSplit, noteStock } from './contractPaper';
@@ -1003,6 +1004,7 @@ export type RailAction =
   | { type: 'setOfficerCut'; railroad: string; on: boolean }
   | { type: 'hireCorpOfficer'; kind: CorpKind; id: number; post: CorpPost; candidate: number }
   | { type: 'fireCorpOfficer'; kind: CorpKind; id: number; post: CorpPost }
+  | { type: 'corpBoardHire'; kind: CorpKind; id: number; brief: Brief }
   | { type: 'worksLevers'; id: number; output?: OutputLevel; wages?: WageLevel; shipping?: ShippingRule; hours?: HoursRule; store?: boolean; safety?: SafetyRule; union?: UnionStance; supply?: SupplyRule }
   | { type: 'worksBonds'; id: number; amount: number; years: number }
   | { type: 'retireWorksBonds'; id: number; bond: number }
@@ -1063,6 +1065,7 @@ export type RailAction =
   | { type: 'hire'; railroad: string; post: Post; candidate: number }
   | { type: 'takePost'; railroad: string; post: Post }
   | { type: 'fire'; railroad: string; post: Post }
+  | { type: 'boardHire'; railroad: string; brief: Brief }
   | { type: 'handBack'; railroad: string; lever: Lever }
   | { type: 'shellCongress' }
   | { type: 'halt'; project: string }
@@ -2465,6 +2468,12 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       if (e.self) refreshSelf(next);
       return next;
     }
+    case 'boardHire': {
+      if (!canManage(state, action.railroad) || !BRIEFS.includes(action.brief)) return state;
+      const next = structuredClone(state);
+      const short = worldOf(state).network.railroads.get(action.railroad)?.short ?? action.railroad;
+      return railBoardHire(next, action.railroad, short, action.brief, next.news) ? next : state;
+    }
     case 'takePost': {
       if (takePostProblem(state, action.railroad, action.post)) return state;
       const next = structuredClone(state);
@@ -2873,6 +2882,11 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
     case 'fireCorpOfficer': {
       const next = structuredClone(state);
       return fireCorp(next, action.kind, action.id, action.post) ? next : state;
+    }
+    case 'corpBoardHire': {
+      if (!BRIEFS.includes(action.brief)) return state;
+      const next = structuredClone(state);
+      return corpBoardHire(next, action.kind, action.id, action.brief, next.news) ? next : state;
     }
     case 'worksLevers': {
       const next = structuredClone(state);

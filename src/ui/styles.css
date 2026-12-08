@@ -2180,3 +2180,25 @@ table.sheet.divisions .div-name { white-space: normal; min-width: 6.5em; }
 .desk-row.own-row input[type=range] { border: 0; padding: 0; background: none; accent-color: var(--ink); }
 .desk-row.own-row strong { text-align: right; }
 .charter-stock { margin-top: 6px; }
+
+/* Officers as tiles, like the agents: the open one's body under the row. */
+.officer-tile-set { display: grid; gap: 8px; margin-bottom: 8px; }
+.officer-tiles .agent-tile.selected { border-color: var(--ink); background: var(--paper-deep); }
+.officer-tiles .board-tile { border-style: dashed; }
+.officer-tile-body { border: 1px solid var(--ink); border-radius: 3px; padding: 8px 10px; background: var(--paper-deep); }
+.officer-tile-body .officer-body { padding: 0; }
+.officer-tile-body h4.label { margin: 0 0 6px; }
+.man-card { flex: 1; min-width: 0; }
+.man-card-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.man-card-act { margin-left: auto; }
+.officer-bullets { margin: 3px 0 0; padding-left: 1.1em; list-style: disc; }
+.officer-bullets li, .candidates .officer-bullets li { display: list-item; margin: 1px 0; padding: 0; }
+.officer-tiles .agent-tile-title { font-size: 0.9em; }
+.board-briefs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.board-briefs button.active { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.board-move { display: grid; grid-template-columns: 11em 1fr; gap: 8px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--rule); }
+.board-post { font-family: var(--font-display); font-weight: bold; }
+.board-out { margin: 0 0 2px; }
+.board-briefs button { width: auto; flex: 1 1 0; }
+.board-team .pool-actions { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.board-team .pool-actions button { width: auto; flex: 0 0 auto; padding-inline: 24px; }
