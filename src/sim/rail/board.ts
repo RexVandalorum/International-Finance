@@ -1,10 +1,11 @@
 import { directorRepaid } from './directorLoans';
 import { askConsent, consentPending } from './stateBills';
 import { retireBonds, bondLedger, RETIRE_PREMIUM } from './banks';
-import { blockHeld, canvassCost, CANVASS_SWING, controllerName, countVotes, poorResults, PLAYER, BOARD } from './control';
+import { blockHeld, canvassCost, CANVASS_SWING, COMMITTEE_LOOT, controllerName, countVotes, LOOT_FADE, lootShare, poorResults, PLAYER, BOARD } from './control';
 import { barred } from './darkArts';
 import { hash } from './executives';
-import { SUIT_MONTHS, suitVenue, statesOf } from './legal';
+import { offence, SUIT_MONTHS, suitVenue, statesOf } from './legal';
+import { Rng } from '../rng';
 import { absorb, mergerTerms, mixOf, mixProblem, mixWords, type MergerMix } from './merger';
 import { baronActive } from './rivals';
 import { splitWords } from './scrip';
@@ -186,13 +187,21 @@ export function electBoard(state: RailGameState, id: string, news: RailNews[]): 
       c.payout = 0.75;
       c.maintenance = 'normal';
       c.directors = Math.min(4, Math.round(BOARD_SEATS * share));
+      const looted = c.looted ?? 0;
       news.push({ pop: 'lost', kind: 'control', railroad: id, text: winner === BOARD
         ? `You lose the chair of the ${rr.name}, ${tally} against you. ${poorResults(c) ? 'The road has earned nothing, and the' : 'The'} shareholders put in an independent board.`
         : c.rivalCanvass === winner
           ? `You lose the chair of the ${rr.name}. ${cap(name(winner))} brings his proxies to the annual meeting and outvotes you, ${tally}.`
           : `You lose the chair of the ${rr.name}. The shareholders vote with ${name(winner)}, ${tally}${poorResults(c) ? ', tired of a road that earns nothing' : ''}.` });
+      // The new board opens the books and goes to law for what your firms took.
+      if (looted > 0) {
+        const rng = new Rng(Math.floor(hash(`${state.seed}|${id}|${state.year}|ousted`) * 2 ** 31) + 1);
+        offence(state, rng, news, { states: [], severity: 0, cause: `what your firms took from the ${rr.short}`, suit: { railroad: id, damages: looted } });
+      }
+      delete c.looted;
     } else {
       c.directors = seatsFor(state, id);
+      if (c.looted) c.looted = Math.round(c.looted * (1 - LOOT_FADE)) || undefined;
       news.push({ kind: 'control', railroad: id, text: `The ${rr.short} shareholders return your men to ${c.directors} of the ${BOARD_SEATS} seats, ${Math.round(votes.management).toLocaleString('en-US')} votes to ${Math.round(votes.challenger).toLocaleString('en-US')}.${baronLine()}` });
     }
   } else if (c.challenge) {
@@ -332,6 +341,10 @@ export function openMeetings(state: RailGameState, news: RailNews[]): void {
         state.baronCash[rival] = (state.baronCash[rival] ?? 0) - cost;
         c.rivalCanvass = rival;
         news.push({ kind: 'control', railroad: id, tab: 'railroads', text: `${name(rival)}'s agents are going round the ${rr.short} shareholders for their proxies, to vote against you at this month's meeting. Canvass them yourself, or buy more stock, before the meeting closes.` });
+      } else if (!c.rivalCanvass && lootShare(state, id) >= COMMITTEE_LOOT) {
+        // With no baron to lead them, shareholders who have watched you bleed the road form a committee and gather proxies themselves.
+        c.rivalCanvass = BOARD;
+        news.push({ kind: 'control', railroad: id, tab: 'railroads', text: `A ${rr.short} shareholders' committee is gathering proxies to turn you out at this month's meeting.` });
       }
     } else if (c.controller && c.controller !== BOARD && (c.challenge || v.challenger > v.management - swing)) {
       // A baron in the chair canvasses to keep it when your slate comes close.

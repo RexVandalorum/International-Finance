@@ -4,7 +4,7 @@ import {
   BOARD_SEATS, BOARD_STAKE, boardOpen, callsYou, slateCost, voted, votedUnopposed, INJUNCTION_COST, injunctionChance, opposition, seatTable, mergeTargets, mergerChance, motionChance, motionDone, motionProblem, MOTIONS, onBoard, REVERSE_RATIOS, SPLIT_FLOOR, SPLIT_RATIOS, retireOffer, seatsFor, slateProblem, specialDividend, yourSeats,
   type Motion,
 } from '../../sim/rail/board';
-import { canCanvass, canvassCost, controllerName, countVotes, PLAYER } from '../../sim/rail/control';
+import { BOARD, canCanvass, canvassCost, controllerName, countVotes, PLAYER } from '../../sim/rail/control';
 import { ALL_STOCK, mergerTerms, type MergerMix } from '../../sim/rail/merger';
 import { NamePicker } from './CorporateDesk';
 import { baronColor, type Selection } from './selection';
@@ -48,7 +48,7 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
   const table = seatTable(game, railroad);
   const nameOf = (who: string) => who === PLAYER ? 'your men' : who === 'board' ? (c.controller === PLAYER ? 'the old interest' : 'the management') : controllerName(network.scenario, who);
   const colored = table.flatMap((t) => Array.from({ length: t.seats }, () => t.who));
-  const canvasser = c.rivalCanvass ? controllerName(network.scenario, c.rivalCanvass) : null;
+  const canvasser = c.rivalCanvass === BOARD ? "a shareholders' committee" : c.rivalCanvass ? controllerName(network.scenario, c.rivalCanvass) : null;
   const detail: Record<Motion, string> = {
     retireDebt: (() => { const o = retireOffer(c); return o ? `${formatDollars(o.amount)} of the ${(o.rate * 100).toFixed(1)}% bonds, saving ${formatDollars(o.amount * o.rate)} a year.` : ''; })(),
     repudiate: c.bonds >= 10_000 ? `${formatDollars(c.bonds / 2)} struck off, ${formatDollars(c.bondInterest / 2)} a year saved.` : '',

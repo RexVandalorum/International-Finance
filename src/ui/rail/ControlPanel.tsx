@@ -3,7 +3,7 @@ import { BoardRoom } from './BoardRoom';
 import { BOARD_SEATS, seatTable } from '../../sim/rail/board';
 import { Officers } from './Officers';
 import {
-  BOARD, canCanvass, canStand, canTakeControl, canvassCost, countVotes, MIN_STAKE_TO_STAND, PLAYER, publicShares, STAND_COST,
+  BOARD, canCanvass, canStand, canTakeControl, canvassCost, countVotes, loyaltyReasons, MIN_STAKE_TO_STAND, PLAYER, publicShares, STAND_COST,
 } from '../../sim/rail/control';
 import type { Network } from '../../sim/rail/network';
 import { MONTH_NAMES, type RailAction, type RailGameState } from '../../sim/rail/railGame';
@@ -40,6 +40,7 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership',
   const mine = game.holdings[railroad] ?? 0;
   const pub = publicShares(game, railroad);
   const votes = countVotes(game, railroad);
+  const cooling = loyaltyReasons(game, railroad);
   const isMine = c.controller === PLAYER;
   // Who sits on the board now: the directors' own shares are the sitting board's, whoever's men they are.
   const seated = new Map(seatTable(game, railroad).map((t) => [t.who, t.seats]));
@@ -82,7 +83,7 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership',
 
       <h3>The Annual Meeting<Help topic="annualMeeting" /></h3>
       <p className="small" data-tip={meetingIn === 0 ? 'At the end of this month' : `In ${meetingIn} month${meetingIn === 1 ? '' : 's'}`}>The Board sits in {MONTH_NAMES[c.meetingMonth - 1]}</p>
-      <div className="vote-bar" role="img" data-tip={`Votes if the meeting were held today. About ${formatPct(votes.loyalty, 0)} of the public's votes would go to the management.`} aria-label={`Votes if the meeting were held today: ${managementName} ${Math.round(votes.management)}, ${challengerName} ${Math.round(votes.challenger)}. About ${formatPct(votes.loyalty, 0)} of the public's votes would go to the management.`}>
+      <div className="vote-bar" role="img" data-tip={`Votes if the meeting were held today. About ${formatPct(votes.loyalty, 0)} of the public's votes would go to the management.${cooling.length ? ` Fewer because ${cooling.join(', ')}.` : ''}`} aria-label={`Votes if the meeting were held today: ${managementName} ${Math.round(votes.management)}, ${challengerName} ${Math.round(votes.challenger)}. About ${formatPct(votes.loyalty, 0)} of the public's votes would go to the management.`}>
         <span className="vote-mgmt" style={{ width: `${(votes.management / total) * 100}%`, background: isMine ? PLAYER_COLOR : baronColor(network, c.controller) }} />
         <span className="vote-chal" style={{ width: `${(votes.challenger / total) * 100}%`, background: isMine ? 'var(--ink-soft)' : PLAYER_COLOR }} />
         <span className="vote-mid" />

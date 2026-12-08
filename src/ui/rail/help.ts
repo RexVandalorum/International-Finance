@@ -138,7 +138,7 @@ export const HELP = {
   },
   annualMeeting: {
     title: 'The annual meeting',
-    game: 'Once a year the shareholders elect the board. Bring enough shares and proxies and the road is yours. Rivals buy and borrow votes too.',
+    game: 'Once a year the shareholders elect the board. Bring enough shares and proxies and the road is yours. Rivals buy and borrow votes too. On a road you run, the public turns against a president who holds little of its stock, and still more against one whose own firms have milked it, overcharged it through a construction company or taken its rebates. Take enough and a shareholders\' committee gathers proxies against you; lose the chair and the new board sues for what you took. The shareholders forget a little of it at each meeting.',
     history: 'Proxy fights and rival boards were common; in the Erie War of 1868 two boards met in two states, each with its own judge\'s order.',
   },
   officers: {

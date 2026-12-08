@@ -1,5 +1,6 @@
 import type { Rng } from '../rng';
 import { noteIllicit } from './illicit';
+import { noteLoot } from './control';
 import { citiesServed } from './network';
 import { haulTaper, shipperShares, STEADY_COST, type RebateDeal, type RebateMonth } from './operations';
 import { BASE_COST, BASE_RATE, shareRoutes, WATER_SHARE, type Rates, type RouteOption } from './traffic';
@@ -123,6 +124,7 @@ export function recordRebates(state: RailGameState, months: RebateMonth[] | unde
     if (d.works !== undefined) {
       state.cash += d.last.paid;
       noteIllicit(state, 'rebates', d.last.paid);
+      noteLoot(state, d.railroad, d.last.paid);
     }
   });
 }

@@ -393,6 +393,8 @@ export interface CompanyState {
   disaffection?: number;
   /** A baron whose agents have canvassed the shareholders for this year's meeting. */
   rivalCanvass?: string;
+  /** What your own firms have taken out of the road (milking, ring margins, rebates to your works), as the shareholders reckon it; fades at each meeting. */
+  looted?: number;
   /** The baron has started buying to fend you off. */
   defending?: boolean;
   /** Cash in hand; below zero it is floating debt, borrowed short at a stiff rate. */

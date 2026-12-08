@@ -5,6 +5,7 @@ import type { CompanyState, RailGameState, RailNews } from './railGame';
 import type { RailScenario } from './types';
 import { barred, loyaltyPenalty } from './darkArts';
 import { smearPenalty } from './press';
+import { paidInCapital } from './legal';
 
 // Who runs each railroad. Shares carry votes; the board is elected at each
 // company's annual meeting. The controlling baron (or the sitting board) votes
@@ -31,6 +32,18 @@ export const CANVASS_COST_PER_SHARE = 0.5;
 export const STAND_COST = 5_000;
 /** You must hold this share of the stock to put up a slate. */
 export const MIN_STAKE_TO_STAND = 0.05;
+/** Loyalty a president loses for holding none of his own road; it shrinks to nothing as his stake reaches ABSENTEE_STAKE. */
+export const ABSENTEE_PENALTY = 0.3;
+export const ABSENTEE_STAKE = 0.2;
+/** Loyalty lost for each share of the road's paid-in capital your firms have taken from it. */
+export const LOOT_WEIGHT = 5;
+/** The most loyalty what you took can cost you. */
+export const LOOT_MAX = 0.45;
+/** Share of the tally the shareholders forget at each annual meeting. */
+export const LOOT_FADE = 0.4;
+/** Loot, as a share of paid-in capital, that sets the shareholders organising a committee against you. */
+export const COMMITTEE_LOOT = 0.02;
+
 /** A baron starts buying to defend his line once you hold this share of it. */
 export const DEFENSE_TRIGGER = 0.1;
 /** The most a baron buys in one month, as a share of the stock. */
@@ -68,6 +81,45 @@ export function poorResults(c: CompanyState): boolean {
   return c.dividend === 0 || net / c.shares < 1;
 }
 
+/** Loyalty the public holds back from a president with little or no stock of his own in the road. */
+export function absenteePenalty(state: RailGameState, id: string): number {
+  const c = state.companies[id];
+  if (!c || c.controller !== PLAYER) return 0;
+  const stake = (state.holdings[id] ?? 0) / Math.max(1, c.shares);
+  return ABSENTEE_PENALTY * Math.max(0, 1 - stake / ABSENTEE_STAKE);
+}
+
+/** What you have taken out of a road through your own firms, as a share of its paid-in capital. */
+export function lootShare(state: RailGameState, id: string): number {
+  const c = state.companies[id];
+  if (!c || !c.looted) return 0;
+  return c.looted / Math.max(1, paidInCapital(state, id));
+}
+
+/** Loyalty the public holds back from a president whose firms have milked, rebated or overcharged the road. */
+export function lootPenalty(state: RailGameState, id: string): number {
+  return Math.min(LOOT_MAX, lootShare(state, id) * LOOT_WEIGHT);
+}
+
+/** Book money one of your firms took out of a road: milking, the construction ring's margin, rebates to your works. Mutates the state. */
+export function noteLoot(state: RailGameState, id: string, amount: number): void {
+  const c = state.companies[id];
+  if (c && amount > 0) c.looted = (c.looted ?? 0) + amount;
+}
+
+/** Why the public is cooling on your management, for a tooltip. */
+export function loyaltyReasons(state: RailGameState, id: string): string[] {
+  const c = state.companies[id];
+  if (!c || c.controller !== PLAYER) return [];
+  const out: string[] = [];
+  if (poorResults(c)) out.push('the road pays nothing');
+  if (absenteePenalty(state, id) > 0.01) out.push('you hold little of its stock');
+  if (lootPenalty(state, id) > 0.01) out.push('your firms have been taking its money');
+  if (disaffection(c) > 0.01) out.push('your loans to it');
+  if (loyaltyPenalty(state) > 0) out.push('your name');
+  return out;
+}
+
 export interface VoteCount {
   /** Votes for the sitting management. */
   management: number;
@@ -95,9 +147,12 @@ export function countVotes(state: RailGameState, id: string): VoteCount {
     loyalty -= loyaltyPenalty(state) - loyaltyTrait(state);
     // Shareholders who watched you lend to the road on your own terms remember it.
     loyalty -= disaffection(c);
+    // Nobody trusts a president with no money in the road, still less one whose firms have been bleeding it.
+    loyalty -= absenteePenalty(state, id) + lootPenalty(state, id);
     if (c.canvassed) loyalty = Math.min(0.95, loyalty + CANVASS_SWING);
     // A baron's agents have been round the shareholders against you.
-    if (c.rivalCanvass) loyalty = Math.max(0.1, loyalty - CANVASS_SWING);
+    if (c.rivalCanvass) loyalty -= CANVASS_SWING;
+    loyalty = Math.max(0.05, Math.min(0.95, loyalty));
     const management = mine + publicVotes * loyalty;
     const challenger = block + publicVotes * (1 - loyalty);
     return { management, challenger, winner: challenger > management ? 'challenger' : 'management', loyalty, publicVotes, playerChallenging: false };
