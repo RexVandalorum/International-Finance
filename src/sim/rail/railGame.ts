@@ -78,6 +78,7 @@ import { AID_PAID, AID_PER_PERSON, DEPOT_COST, feederMiles, GRASPING_COST, hamle
 import { orderWork, rivalWorks, workProblem, worksBoost, worksCostFactor, worksMonth, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
 import { federalBondDiscount, federalCostFactor, federalMonth, federalMove, federalProblem, MOVES, type BillId, type FederalMove, type FederalState } from './federal';
 import { gainsMonth, rightOfWayFactor, type GainKind } from './lobbying';
+import { opinionMonth } from './opinion';
 import { favoursMonth, grantFavour, grantProblem, refuseFavour, type Favours } from './favours';
 import { leaseDividend, leaseProblem, leasesMonth, signLease, surrenderLease, surrenderProblem, type Lease } from './leases';
 import { introduceBill, introduceProblem, stateBillsMonth, stateLawCostFactor, stateMove, stateMoveProblem, type RoadLaw, type StateBillId, type StateBills, type StateLawId } from './stateBills';
@@ -829,6 +830,8 @@ export interface RailGameState {
   roadLaws?: RoadLaw[];
   /** Favours members have asked, and those who owe you. */
   favours?: Favours;
+  /** The public's feeling for you in each state where your roads run, -1 to 1. */
+  opinion?: Record<string, number>;
   /** Shot by an enemy: the game ended with your death. */
   shot?: boolean;
   /** Fled abroad out of the courts' reach: the game ended with your flight. */
@@ -3465,6 +3468,7 @@ function endTurn(state: RailGameState): RailGameState {
   consolidationsMonth(next, news);
   book('Consolidations of your roads');
   accidents(next, rng, news);
+  opinionMonth(next, news);
   book('Other business');
   { const at = news.length; lobbyistMonth(next, rng, news); sentBy(news, at, 'lobby'); }
   book('Lobbying and bribes');

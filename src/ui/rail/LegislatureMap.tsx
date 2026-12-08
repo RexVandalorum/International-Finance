@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
+import { opinionTarget, opinionWord } from '../../sim/rail/opinion';
 import { hasLaw, LAW_TITLES, roadLawsIn, roadLawTitle, type StateLawId } from '../../sim/rail/stateBills';
 import { createPortal } from 'react-dom';
 import { GAINS, influence, type GainKind } from '../../sim/rail/lobbying';
@@ -19,9 +20,10 @@ import type { Selection } from './selection';
 // worked out once for each country, the same way the watercolor map tints them.
 
 type RGB = [number, number, number];
-export type Overlay = 'mood' | 'laws' | 'influence' | 'warrants';
+export type Overlay = 'mood' | 'public' | 'laws' | 'influence' | 'warrants';
 export const OVERLAYS: { id: Overlay; label: string; tip: string }[] = [
   { id: 'mood', label: 'Mood', tip: 'How friendly each legislature is to the railroads' },
+  { id: 'public', label: 'Public', tip: 'How the people feel about you where your roads run: your rates, wrecks, strikes and name. The legislatures lean their way.' },
   { id: 'laws', label: 'Laws', tip: 'Railroad laws in force: aid acts, rate laws, taxes, and what your lobbyist has got through' },
   { id: 'influence', label: 'Influence', tip: 'How many friends you have in each legislature' },
   { id: 'warrants', label: 'Warrants', tip: 'Where there are warrants out for you, suits against you, or judges in your pocket' },
@@ -101,6 +103,9 @@ interface Facts {
   inf: number;
   laws: string[];
   rateLaw: boolean;
+  /** The public's feeling where your roads run, or null. */
+  opinion: number | null;
+  opinionWhy: string;
   /** Other laws against the railroads: taxes, stock laws, no free passes. */
   badLaws: string[];
   warrants: { contempt?: boolean; cause: string }[];
@@ -131,6 +136,13 @@ function factsOf(game: RailGameState, name: string, coming: ReturnType<typeof de
     laws,
     rateLaw: !!l?.granger,
     badLaws,
+    opinion: game.opinion?.[name] ?? null,
+    opinionWhy: (() => {
+      const t = opinionTarget(game, name);
+      if (!t) return '';
+      const bits = [t.why.rates < -0.05 ? 'your rates are high' : t.why.rates > 0.05 ? 'your rates are low' : '', t.why.name < -0.15 ? 'your name is bad' : '', t.why.strikes ? 'a strike' : ''].filter(Boolean);
+      return bits.join(', ');
+    })(),
     warrants: legal?.warrants.filter((w) => w.state === name) ?? [],
     suits: legal?.suits.filter((s) => s.state === name).length ?? 0,
     judgments: legal?.judgments?.filter((j) => j.state === name).length ?? 0,
@@ -146,6 +158,9 @@ function colorOf(f: Facts, overlay: Overlay): RGB {
       return f.mood >= 0 ? mix(NEUTRAL, FRIENDLY, Math.min(1, f.mood / 0.8)) : mix(NEUTRAL, HOSTILE, Math.min(1, -f.mood / 0.6));
     case 'influence':
       return mix(PAPER, INFLUENCE, Math.min(1, f.inf / 2) ** 0.7);
+    case 'public':
+      if (f.opinion === null) return PAPER;
+      return f.opinion >= 0 ? mix(NEUTRAL, FRIENDLY, Math.min(1, f.opinion / 0.5)) : mix(NEUTRAL, HOSTILE, Math.min(1, -f.opinion / 0.5));
     case 'laws': {
       const good = f.laws.length + (f.bought > 0 ? 1 : 0);
       if (f.rateLaw || f.badLaws.length) return good ? MIXED : RATE_LAW;
@@ -166,6 +181,7 @@ function tipOf(name: string, f: Facts, overlay: Overlay): string {
   switch (overlay) {
     case 'mood': return `${head}${coming}`;
     case 'influence': return `${name}: ${influenceWords(f.inf)}.${coming}`;
+    case 'public': return f.opinion === null ? `${name}: none of your roads run here.` : `${name}: the public is ${opinionWord(f.opinion)}${f.opinionWhy ? ` (${f.opinionWhy})` : ''}.`;
     case 'laws': {
       const all = [...(f.rateLaw ? ['a rate law caps your rates'] : []), ...f.badLaws, ...f.laws];
       return `${name}: ${all.length ? all.join('; ') : 'no railroad law in force'}.`;
@@ -193,6 +209,7 @@ function influenceWords(inf: number): string {
 /** The key under the map: a swatch and a word for each colour the overlay uses. */
 const KEYS: Record<Overlay, [RGB, string][]> = {
   mood: [[HOSTILE, 'Hostile'], [NEUTRAL, 'Wary'], [FRIENDLY, 'Friendly'], [OWNED, 'Bought']],
+  public: [[HOSTILE, 'Angry'], [NEUTRAL, 'Grumbling'], [FRIENDLY, 'Content']],
   laws: [[GOOD_LAW, 'In your favour'], [RATE_LAW, 'Against you'], [MIXED, 'Both']],
   influence: [[mix(PAPER, INFLUENCE, 0.35), 'A few friends'], [INFLUENCE, 'The state house']],
   warrants: [[WARRANT, 'Warrant'], [CONTEMPT, 'Contempt'], [SUIT, 'Suit or judgment'], [SHIELD, 'Friendly judges']],

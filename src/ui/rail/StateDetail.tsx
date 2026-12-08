@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { OFFICE_TITLE, officialsOf } from '../../sim/rail/charters';
 import { CAMPAIGN_TIERS, campaignCost, campaignLift, campaignProblem, nextElection, PRESIDENTS } from '../../sim/rail/elections';
 import { BILLS } from '../../sim/rail/federal';
+import { opinionWord } from '../../sim/rail/opinion';
+import { iousIn } from '../../sim/rail/favours';
 import { GAIN_ORDER, gainLeft, GAINS, influence } from '../../sim/rail/lobbying';
 import { debates, hired, isTarget, lobbySpend } from '../../sim/rail/lobbyist';
 import type { Network } from '../../sim/rail/network';
@@ -44,6 +46,8 @@ export function StateDetail({ network, game, name, act, onSelect, controllers, o
     ['Party in control', party ? `${party.party}${federal || name === 'Canada' ? '' : `, ${HOLD[party.hold]}`}, since ${party.since}` : 'Not known'],
     ...(federal ? [['President', president ? PRESIDENTS[president]!.name : 'Andrew Johnson'] as [string, ReactNode]] : []),
     ['Toward the railroads', <span className={mood < -0.2 ? 'down' : ''}>{moodWord(mood)}</span>],
+    ...(game.opinion?.[name] !== undefined ? [['The public', <span className={game.opinion[name]! < -0.15 ? 'down' : ''} data-tip="Your rates, wrecks, strikes and name; the legislature leans its way">{opinionWord(game.opinion[name]!)}</span>] as [string, ReactNode]] : []),
+    ...(iousIn(game, name) ? [['Owed favours', iousIn(game, name)] as [string, ReactNode]] : []),
     ['Your influence', <span className="influence-row"><span className="influence"><span style={{ width: `${Math.min(100, inf * 50)}%` }} /></span> {influenceWord(inf)}</span>],
     ['Next election', `November ${next.year}`],
   ];

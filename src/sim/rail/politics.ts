@@ -4,6 +4,7 @@ import { standardRate, worldOf, type RailGameState, type RailNews } from './rail
 import { isIndiana, isMania, isPacific, onEra, refill } from './era';
 import { WEST_LEGISLATURES } from './west';
 import { INCORPORATION_BONUS, roadRateLaw } from './stateBills';
+import { OPINION_WEIGHT, opinionIn } from './opinion';
 
 // The state legislatures and Congress. Each has a price and a mood toward
 // the railroads. Mood sets the odds of a charter, whether the towns vote aid
@@ -206,6 +207,8 @@ export function politicsMonth(state: RailGameState, news: RailNews[]): void {
     let target = info.base;
     if (info.granger && state.year >= info.granger) target -= 0.5;
     if (state.creditCrunch > 0) target -= 0.15;
+    // The members read their mail.
+    target += opinionIn(state, name) * OPINION_WEIGHT;
     // A legislature is kinder to a magnate who lives in the state.
     if (state.personal && worldOf(state).network.cities.get(state.personal.home)?.state === name) target += 0.1;
     l.mood += (target - l.mood) * 0.05;
