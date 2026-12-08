@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { playMonths } from './testYield';
 import { PLAYER, countVotes } from './control';
 import { COOK_FACTOR, DARK_ARTS, darkArtProblem, PRINT_SHARE, WATER_SHARE } from './darkArts';
 import { bondTerms, earningsPerShare, newRailGame, railStep, trailing, type RailGameState } from './railGame';
@@ -142,8 +143,8 @@ describe('strikes and the timeline', () => {
     expect(struck.companies['ccc']!.results.at(-1)!.gross).toBeLessThan(normal.companies['ccc']!.results.at(-1)!.gross * 0.5);
   });
 
-  it('brings the panic of 1873, closing the bond market', () => {
-    const g = run(newRailGame(SCENARIO, 1), 12 * 8 + 9);
+  it('brings the panic of 1873, closing the bond market', async () => {
+    const g = await playMonths(newRailGame(SCENARIO, 1), 12 * 8 + 9);
     expect(g.events).toContain('panic-1873');
     expect(g.creditCrunch).toBeGreaterThan(0);
     expect(g.trend?.economy).toBeLessThan(1);
@@ -151,8 +152,8 @@ describe('strikes and the timeline', () => {
     expect(trailing(c.results).gross).toBeGreaterThan(0);
   });
 
-  it('passes Thomson\'s lines to Tom Scott in 1874', () => {
-    const g = run(newRailGame(SCENARIO, 1), 12 * 9 + 6);
+  it('passes Thomson\'s lines to Tom Scott in 1874', async () => {
+    const g = await playMonths(newRailGame(SCENARIO, 1), 12 * 9 + 6);
     expect(g.companies['pennsylvania']!.controller).toBe('scott');
     expect(g.companies['pennsylvania']!.stakes['thomson']).toBeUndefined();
   });

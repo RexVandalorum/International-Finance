@@ -1,5 +1,6 @@
 import { homeOf, possessionsValue } from './personal';
 import { describe, expect, it } from 'vitest';
+import { playMonths } from './testYield';
 import { buildNetwork } from './network';
 import { haulTaper, operateMonth } from './operations';
 import { buyCost, earningsPerShare, newRailGame, operatingRatio, railNetWorth, railStep, trailing, type RailGameState } from './railGame';
@@ -122,8 +123,8 @@ describe('railroad game', () => {
     expect(g.cash).toBeCloseTo(cashBefore + 500 * last.dividend, 6);
   });
 
-  it('runs to December 1880 and stops', () => {
-    const g = run(newRailGame(SCENARIO, 9), 200);
+  it('runs to December 1880 and stops', async () => {
+    const g = await playMonths(newRailGame(SCENARIO, 9), 200);
     expect(g.finished).toBe(true);
     expect(g.year).toBe(1880);
     expect(g.month).toBe(12);
