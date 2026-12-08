@@ -368,56 +368,7 @@ export async function paintMap(style: PaintStyle, g: PaintInput): Promise<Blob |
     }
   } else {
     // Watercolor: each state in its own tint, laid on more heavily along its borders.
-    const stroke = (ls: [number, number][][]) => mask(() => {
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 2.2;
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      for (const l of ls) l.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-      ctx.stroke();
-    });
-    const lines = stroke(g.stateLines);
-    const rivers = stroke(g.rivers);
-    // A line drawn to a river or a shore may stop a little short of it, where
-    // the river was eased off its towns or the shore worn: carry each end on
-    // to the first water, line or river ahead, if there is one close by.
-    const ahead = (l: [number, number][], river = false) => {
-      const out: [number, number][][] = [];
-      if (l.length < 2) return out;
-      const cone = river ? 30 : 80, reach = river ? 16 : 40;
-      for (const end of [l, [...l].reverse()]) {
-        const [x0, y0] = end[0]!;
-        const back = end.slice(1).find(([x, y]) => Math.hypot(x - x0, y - y0) >= 4) ?? end.at(-1)!;
-        const heading = Math.atan2(y0 - back[1], x0 - back[0]);
-        // The nearest water, line or river within a cone ahead of the end.
-        let best: [number, number] | null = null, bestT = Infinity;
-        for (let deg = -cone; deg <= cone; deg += 10) {
-          const dx = Math.cos(heading + (deg * Math.PI) / 180), dy = Math.sin(heading + (deg * Math.PI) / 180);
-          for (let t = 2; t <= Math.min(reach, bestT); t += 0.5) {
-            const px = Math.round((x0 + dx * t) * S), py = Math.round((y0 + dy * t) * S);
-            if (px < 0 || py < 0 || px >= W || py >= H) break;
-            const i = py * W + px;
-            // A river runs on to the water, line or river where its stretch of border ends.
-            if (water[i]! > 0.5 || lines[i]! > 0.25 || rivers[i]! > 0.25) {
-              if (t < bestT) { bestT = t; best = [x0 + dx * (t + 1), y0 + dy * (t + 1)]; }
-              break;
-            }
-          }
-        }
-        if (best) out.push([[x0, y0], best]);
-      }
-      return out;
-    };
-    const reachLines = stroke(g.stateLines.flatMap((l) => ahead(l)));
-    const reachRivers = stroke(g.rivers.flatMap((l) => ahead(l, true)));
-    for (let i = 0; i < N; i++) {
-      lines[i] = Math.max(lines[i]!, reachLines[i]!);
-      rivers[i] = Math.max(rivers[i]!, reachRivers[i]!);
-    }
-    // A name off the edge of the map has no say: its state is painted as one without a name.
-    const seeds = g.seeds.filter(({ at: [x, y] }) => x >= 0 && y >= 0 && x < g.width && y < g.height)
-      .map(({ name, at: [x, y] }) => ({ name, at: Math.round(y * S) * W + Math.round(x * S) }));
+    const { lines, rivers, seeds } = borders(g, W, H, S, water, mask, ctx);
     const { label, tint } = states(W, H, water, lines, rivers, seeds, S);
     // The tints deepen towards every border, the rivers that are borders too.
     const band = blur(lines.map((v, i) => Math.max(v, rivers[i]!)), W, H, 3.5 * S);
@@ -464,6 +415,105 @@ export async function paintMap(style: PaintStyle, g: PaintInput): Promise<Blob |
   ctx.putImageData(img, 0, 0);
   if ('convertToBlob' in el) return el.convertToBlob({ type: 'image/jpeg', quality: 0.9 });
   return new Promise((done) => el.toBlob(done, 'image/jpeg', 0.9));
+}
+
+/**
+ * The state lines and border rivers as masks, carried on to the water or line
+ * they stop short of, and where each state's name is written, as a pixel.
+ */
+function borders(g: PaintInput, W: number, H: number, S: number, water: Float32Array, mask: (draw: () => void) => Float32Array, pen: Pen) {
+  const N = W * H;
+  const stroke = (ls: [number, number][][]) => mask(() => {
+    pen.strokeStyle = '#fff';
+    pen.lineWidth = 2.2;
+    pen.lineJoin = 'round';
+    pen.lineCap = 'round';
+    pen.beginPath();
+    for (const l of ls) l.forEach(([x, y], i) => (i ? pen.lineTo(x, y) : pen.moveTo(x, y)));
+    pen.stroke();
+  });
+  const lines = stroke(g.stateLines);
+  const rivers = stroke(g.rivers);
+  // A line drawn to a river or a shore may stop a little short of it, where
+  // the river was eased off its towns or the shore worn: carry each end on
+  // to the first water, line or river ahead, if there is one close by.
+  const ahead = (l: [number, number][], river = false) => {
+    const out: [number, number][][] = [];
+    if (l.length < 2) return out;
+    const cone = river ? 30 : 80, reach = river ? 16 : 40;
+    for (const end of [l, [...l].reverse()]) {
+      const [x0, y0] = end[0]!;
+      const back = end.slice(1).find(([x, y]) => Math.hypot(x - x0, y - y0) >= 4) ?? end.at(-1)!;
+      const heading = Math.atan2(y0 - back[1], x0 - back[0]);
+      // The nearest water, line or river within a cone ahead of the end.
+      let best: [number, number] | null = null, bestT = Infinity;
+      for (let deg = -cone; deg <= cone; deg += 10) {
+        const dx = Math.cos(heading + (deg * Math.PI) / 180), dy = Math.sin(heading + (deg * Math.PI) / 180);
+        for (let t = 2; t <= Math.min(reach, bestT); t += 0.5) {
+          const px = Math.round((x0 + dx * t) * S), py = Math.round((y0 + dy * t) * S);
+          if (px < 0 || py < 0 || px >= W || py >= H) break;
+          const i = py * W + px;
+          // A river runs on to the water, line or river where its stretch of border ends.
+          if (water[i]! > 0.5 || lines[i]! > 0.25 || rivers[i]! > 0.25) {
+            if (t < bestT) { bestT = t; best = [x0 + dx * (t + 1), y0 + dy * (t + 1)]; }
+            break;
+          }
+        }
+      }
+      if (best) out.push([[x0, y0], best]);
+    }
+    return out;
+  };
+  const reachLines = stroke(g.stateLines.flatMap((l) => ahead(l)));
+  const reachRivers = stroke(g.rivers.flatMap((l) => ahead(l, true)));
+  for (let i = 0; i < N; i++) {
+    lines[i] = Math.max(lines[i]!, reachLines[i]!);
+    rivers[i] = Math.max(rivers[i]!, reachRivers[i]!);
+  }
+  // A name off the edge of the map has no say: its state is painted as one without a name.
+  const seeds = g.seeds.filter(({ at: [x, y] }) => x >= 0 && y >= 0 && x < g.width && y < g.height)
+    .map(({ name, at: [x, y] }) => ({ name, at: Math.round(y * S) * W + Math.round(x * S) }));
+  return { lines, rivers, seeds };
+}
+
+/** The states of a map as regions: for each pixel, the number of its state (from 1, in seed order), 0 for none. */
+export interface StateRegions {
+  W: number;
+  H: number;
+  /** Pixels to a map unit. */
+  S: number;
+  label: Int32Array;
+  /** Each label's state name, by label number less one; undefined for a state whose name is off the map. */
+  names: (string | undefined)[];
+  water: Uint8Array;
+}
+
+/**
+ * Works out which state each piece of land belongs to, the same way the
+ * watercolor map tints them, at S pixels to the map unit. Null where there is
+ * no canvas (as in the tests).
+ */
+export function stateRegions(g: PaintInput, S = 1): StateRegions | null {
+  const W = Math.round(g.width * S), H = Math.round(g.height * S), N = W * H;
+  const c = canvas(W, H);
+  if (!c) return null;
+  const [, ctx] = c;
+  const mask = (draw: () => void): Float32Array => {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    ctx.setTransform(S, 0, 0, S, 0, 0);
+    draw();
+    const px = ctx.getImageData(0, 0, W, H).data;
+    const out = new Float32Array(N);
+    for (let i = 0; i < N; i++) out[i] = px[i * 4]! / 255;
+    return out;
+  };
+  const water = mask(() => { ctx.fillStyle = '#fff'; g.water.forEach((d) => { if (d) ctx.fill(new Path2D(d), 'evenodd'); }); });
+  const { lines, rivers, seeds } = borders(g, W, H, S, water, mask, ctx);
+  const { label } = states(W, H, water, lines, rivers, seeds, S);
+  return { W, H, S, label, names: seeds.map((sd) => sd.name), water: Uint8Array.from(water, (v) => (v > 0.5 ? 1 : 0)) };
 }
 
 /** The tints a colourist kept in the pot for state maps. */

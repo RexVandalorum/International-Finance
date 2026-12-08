@@ -217,12 +217,11 @@ function within(line: XY[], box?: [number, number, number, number]): XY[][] {
   return runs.filter((r) => r.length > 1);
 }
 
-function paintLater(key: string, scenario: string, style: PaintStyle, terrain: boolean): Promise<void> {
-  const pending = PENDING.get(key);
-  if (pending) return pending;
+/** The land, water and state lines of a scenario's map, in map units, as the painters take them. */
+export function paintInput(scenario: string, terrain = false): PaintInput {
   // The shapes of the country being painted, whichever map drew last.
   enterScenario(scenario);
-  const input: PaintInput = {
+  return {
     width: WIDTH, height: HEIGHT, terrain,
     water: WATER.water.map((w) => w.d),
     prairie: OUTLINES.prairie, woods: OUTLINES.woods, mountains: OUTLINES.mountains,
@@ -234,6 +233,15 @@ function paintLater(key: string, scenario: string, style: PaintStyle, terrain: b
     }),
     seeds: [...STATE_NAMES, ...STATE_PARTS.filter((p) => STATE_NAMES.some((n) => n.name === p.name))].map((n) => ({ name: n.name, at: project(...n.at) })),
   };
+}
+
+/** The size of the map in hand, in map units. */
+export const mapSize = () => ({ width: WIDTH, height: HEIGHT });
+
+function paintLater(key: string, scenario: string, style: PaintStyle, terrain: boolean): Promise<void> {
+  const pending = PENDING.get(key);
+  if (pending) return pending;
+  const input = paintInput(scenario, terrain);
   const w = paintWorker();
   const blob: Promise<Blob | null> = w
     ? new Promise((done) => { const id = ++asked; answers.set(id, done); w.postMessage({ id, style, input }); })
