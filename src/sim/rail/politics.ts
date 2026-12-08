@@ -3,6 +3,7 @@ import { AID_BOOST, AID_FLOOR, hasGain } from './lobbying';
 import { standardRate, worldOf, type RailGameState, type RailNews } from './railGame';
 import { isIndiana, isMania, isPacific, onEra, refill } from './era';
 import { WEST_LEGISLATURES } from './west';
+import { INCORPORATION_BONUS } from './stateBills';
 
 // The state legislatures and Congress. Each has a price and a mood toward
 // the railroads. Mood sets the odds of a charter, whether the towns vote aid
@@ -96,7 +97,7 @@ export function aidActPerMile(state: RailGameState): number {
 
 export interface Legislature {
   mood: number;
-  /** Months left of your lobbyists' retainer. */
+  /** Months left on the member you keep on retainer there: he leans the house's bills your way. */
   lobbied: number;
   /** Months left of a session you have bought. */
   bought: number;
@@ -140,7 +141,9 @@ export function stateOf(state: RailGameState, cityId: string): string {
 
 /** How the legislature where a line starts shifts its charter odds. */
 export function charterMoodBonus(state: RailGameState, cityId: string): number {
-  return effectiveMood(state, stateOf(state, cityId)) * 0.25;
+  const st = stateOf(state, cityId);
+  // A general railroad law: any company may file articles and build.
+  return effectiveMood(state, st) * 0.25 + (state.stateLaws?.[st]?.incorporation ? INCORPORATION_BONUS : 0);
 }
 
 /** You own this legislature for the session. */

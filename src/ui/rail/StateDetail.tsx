@@ -9,7 +9,7 @@ import { BUY_NOTORIETY, CONGRESS, effectiveMood, GRANGER_CAP, LEGISLATURES, mood
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { milesInAll, partyControl, peopleIn, roadsIn, STATE_FACTS } from '../../sim/rail/states';
 import { formatDollars } from '../format';
-import { FederalBills, influenceWord } from './LegislaturesPanel';
+import { FederalBills, influenceWord, StateBills } from './LegislaturesPanel';
 import type { ProjectForm } from './LobbyPanel';
 import { Swatch } from './RailDetail';
 import { baronColor, type Controllers, type Selection } from './selection';
@@ -80,7 +80,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers, o
           ))}
         </ul>
       )}
-      {federal && <FederalBills game={game} act={act} />}
+      {federal ? <FederalBills game={game} act={act} /> : <StateBills game={game} act={act} body={name} />}
 
       {officials.length > 0 && (
         <>

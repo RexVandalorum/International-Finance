@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { isMania } from '../../sim/rail/era';
 import { Help } from './Icons';
 import { nextElection } from '../../sim/rail/elections';
-import { BILL_ORDER, BILLS, federalProblem, MOVES, movePush, passed, type FederalMove } from '../../sim/rail/federal';
+import { BILL_ORDER, BILLS, federalProblem, MOVE_ORDER, moveCost, moveLabel, MOVES, movePush, passed, type BillId, type BillTrack, type FederalMove } from '../../sim/rail/federal';
+import { billBefore, billEffect, billTitle, hasLaw, introduceCost, introduceProblem, introducible, LAW_TITLES, lawLeft, STATE_BILLS, stateMoveProblem, wantOf, type StateBillId, type StateLawId } from '../../sim/rail/stateBills';
 import { influence } from '../../sim/rail/lobbying';
 import { debates } from '../../sim/rail/lobbyist';
 import { CONGRESS, effectiveMood, moodWord } from '../../sim/rail/politics';
@@ -11,7 +12,7 @@ import { formatDollars } from '../format';
 import { legislatureAnchor } from './LobbyPanel';
 import type { Selection } from './selection';
 import type { Network } from '../../sim/rail/network';
-import { Icon } from './Icons';
+import { Icon, type IconName } from './Icons';
 import { LegislatureMap, offMap, useLegisFloat } from './LegislatureMap';
 
 export function LegislaturesPanel({ network, game, onSelect }: { network: Network; game: RailGameState; onSelect: (s: Selection) => void }) {
@@ -82,64 +83,132 @@ export function influenceWord(inf: number): string {
   return 'no friends there';
 }
 
-const BILL_MOVES: FederalMove[] = ['testify', 'press', 'dinners', 'senator'];
+/** What a move is called on its button: the full name and what it does are in the tooltip. */
+const MOVE_SHORT: Record<FederalMove, string> = {
+  testify: 'Testify', press: 'Papers', dinners: 'Dinners', senator: 'Retainer', campaign: 'Your paper', amend: 'Amend', dirt: 'Dirt', gallery: 'Gallery',
+};
+const MOVE_ICON: Record<FederalMove, IconName> = {
+  testify: 'meeting', press: 'ledger', dinners: 'tophat', senator: 'bribe', campaign: 'newspaper', amend: 'law', dirt: 'mask', gallery: 'shield',
+};
+
+/**
+ * A bill before Congress or a state house: a meter for the votes, the side
+ * you take, and the moves you and your agents can make. Its blurb, what it
+ * would do and who pushes it are in tooltips.
+ */
+export function BillCard({ game, body, title, blurb, ifPassed, lobby, track, want, mine, problem, onMove, extra }: {
+  game: RailGameState; body: string; title: string; blurb: string; ifPassed: string; lobby: { who: string; push: number }[];
+  track: BillTrack; want: 1 | -1; mine?: boolean; problem: (m: FederalMove) => string | null; onMove: (m: FederalMove, side: 1 | -1) => void; extra?: ReactNode;
+}) {
+  const [side, setSide] = useState<1 | -1>(want);
+  const pct = Math.round(((track.support + 1) / 2) * 100);
+  const odds = track.support > 0.15 ? 'Likely to pass' : track.support < -0.15 ? 'Likely to fail' : 'Too close to call';
+  const who = lobby.map((l) => `${l.who} ${l.push > 0 ? 'push for it' : 'work against it'}`).join('; ');
+  return (
+    <li className="bill">
+      <div className="project-head">
+        <strong data-tip={`${blurb} If it passes: ${ifPassed}`}>{title}</strong>
+        {mine && <span className="tag mine" data-tip="Brought in for you">yours</span>}
+        {track.amended && <span className="tag" data-tip="Your attorney's amendments are in it: if it passes, a bad law lapses in two years">amended</span>}
+        <span className="quiet small">{track.monthsLeft} mo.</span>
+      </div>
+      <div className="bill-meter" role="meter" data-tip={`${odds}.${who ? ` ${who}.` : ''}`} aria-label={`Votes for ${title}: ${odds.toLowerCase()}`} aria-valuemin={-1} aria-valuemax={1} aria-valuenow={Math.round(track.support * 100) / 100}>
+        <span className="against">Against</span>
+        <div className="track"><span className={track.support >= 0 ? 'for' : 'against'} style={track.support >= 0 ? { left: '50%', width: `${pct - 50}%` } : { left: `${pct}%`, width: `${50 - pct}%` }} /></div>
+        <span className="for">For</span>
+      </div>
+      <div className="bill-side segmented" role="radiogroup" aria-label={`Your side on ${title}`}>
+        <button role="radio" aria-checked={side === 1} className={side === 1 ? 'active' : ''} onClick={() => setSide(1)}>For</button>
+        <button role="radio" aria-checked={side === -1} className={side === -1 ? 'active' : ''} onClick={() => setSide(-1)}>Against</button>
+      </div>
+      <div className="bill-moves">
+        {MOVE_ORDER.map((m) => {
+          const why = problem(m);
+          const push = movePush(game, m, body);
+          const cost = moveCost(game, m, body);
+          const spec = MOVES[m];
+          const tip = `${moveLabel(game, m, body)}: ${cost ? formatDollars(cost) : 'free'}${spec.notoriety ? `, notoriety +${spec.notoriety}` : ''}. ${spec.blurb}${push < 0 ? ' Just now it would backfire.' : ''}${why ? ` (${why})` : ''}`;
+          return (
+            <button key={m} className={`bill-move${spec.exposure >= 0.1 ? ' danger' : ''}`} disabled={!!why} data-tip={tip} aria-label={tip} onClick={() => onMove(m, side)}>
+              <Icon name={MOVE_ICON[m]} size={14} /> {MOVE_SHORT[m]}
+            </button>
+          );
+        })}
+        {extra}
+      </div>
+    </li>
+  );
+}
 
 /** Bills before Congress, with what you can do to push each one. */
-export function FederalBills({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
+export function FederalBills({ game, act, extra }: { game: RailGameState; act: (a: RailAction) => void; extra?: (id: BillId) => ReactNode }) {
   const f = game.federal;
   const bills = f?.bills ?? [];
   const laws = BILL_ORDER.filter((id) => passed(game, id));
-  const [side, setSide] = useState<Record<string, 1 | -1>>({});
   return (
     <div className="federal">
-      {bills.length === 0 && <p className="quiet small">No bill that matters to the railroads is before Congress just now.</p>}
+      {bills.length === 0 && <p className="quiet small">No railroad bill before {CONGRESS}.</p>}
       <ul className="plain bills">
         {bills.map((b) => {
           const spec = BILLS[b.id];
-          const way = side[b.id] ?? (spec.good ? 1 : -1);
-          const pct = Math.round(((b.support + 1) / 2) * 100);
           return (
-            <li key={b.id} className="bill">
-              <div className="project-head">
-                <strong>{spec.title}</strong>
-                <span className="quiet small">vote in {b.monthsLeft} month{b.monthsLeft === 1 ? '' : 's'}</span>
-              </div>
-              <p className="small">{spec.blurb} <em>If it passes: {spec.ifPassed}</em></p>
-              <div className="bill-meter" role="meter" aria-label={`Votes for ${spec.title}`} aria-valuemin={-1} aria-valuemax={1} aria-valuenow={Math.round(b.support * 100) / 100}>
-                <span className="against">Against</span>
-                <div className="track"><span className={b.support >= 0 ? 'for' : 'against'} style={b.support >= 0 ? { left: '50%', width: `${pct - 50}%` } : { left: `${pct}%`, width: `${50 - pct}%` }} /></div>
-                <span className="for">For</span>
-              </div>
-              <p className="quiet small">
-                {b.support > 0.15 ? 'Likely to pass.' : b.support < -0.15 ? 'Likely to fail.' : 'Too close to call.'}{' '}
-                {spec.lobby.map((l) => `${l.who} ${l.push > 0 ? 'push for it' : 'work against it'}`).join('; ')}.
-              </p>
-              <div className="bill-side segmented" role="radiogroup" aria-label={`Your side on ${spec.title}`}>
-                <button role="radio" aria-checked={way === 1} className={way === 1 ? 'active' : ''} onClick={() => setSide({ ...side, [b.id]: 1 })}>Push for it</button>
-                <button role="radio" aria-checked={way === -1} className={way === -1 ? 'active' : ''} onClick={() => setSide({ ...side, [b.id]: -1 })}>Fight it</button>
-              </div>
-              <div className="pool-actions">
-                {BILL_MOVES.map((m) => {
-                  const problem = federalProblem(game, b.id, m);
-                  const push = movePush(game, m);
-                  return (
-                    <button key={m} className={`link small${MOVES[m].exposure >= 0.1 ? ' danger' : ''}`} disabled={!!problem} data-tip={problem ?? MOVES[m].blurb}
-                      onClick={() => act({ type: 'federal', bill: b.id, move: m, side: way })}>
-                      {MOVES[m].label} ({MOVES[m].cost ? formatDollars(MOVES[m].cost) : 'free'}{MOVES[m].notoriety ? `, notoriety +${MOVES[m].notoriety}` : ''}{push < 0 ? ', backfires' : ''})
-                    </button>
-                  );
-                })}
-              </div>
-            </li>
+            <BillCard key={b.id} game={game} body={CONGRESS} title={spec.title} blurb={spec.blurb} ifPassed={spec.ifPassed} lobby={spec.lobby} track={b} want={spec.good ? 1 : -1}
+              problem={(m) => federalProblem(game, b.id, m)} onMove={(m, side) => act({ type: 'federal', bill: b.id, move: m, side })} extra={extra?.(b.id)} />
           );
         })}
       </ul>
-      {(f?.senators ?? 0) > 0 && <p className="small">A senator is on your retainer for {f!.senators} more months: he leans every bill your way.</p>}
+      {(f?.senators ?? 0) > 0 && <p className="small" data-tip="He leans every bill your way">Senator on retainer: {f!.senators} mo.</p>}
       <h3>Federal Law</h3>
-      {laws.length === 0 ? <p className="quiet small">Nothing passed yet. The duty on railroad iron is at the war rate.</p> : (
+      {laws.length === 0 ? <p className="quiet small">Nothing passed yet.</p> : (
         <ul className="plain small">
-          {laws.map((id) => <li key={id}><strong>{BILLS[id].title}.</strong> {BILLS[id].ifPassed}</li>)}
+          {laws.map((id) => <li key={id} data-tip={BILLS[id].ifPassed}><strong>{BILLS[id].title}</strong>{f?.sunset?.[id] ? <span className="quiet"> lapses in {f.sunset[id]} mo.</span> : null}</li>)}
         </ul>
+      )}
+    </div>
+  );
+}
+
+/** The card for the railroad bill before a state house. */
+export function StateBillCard({ game, act, body, extra }: { game: RailGameState; act: (a: RailAction) => void; body: string; extra?: ReactNode }) {
+  const b = billBefore(game, body);
+  if (!b) return null;
+  const spec = STATE_BILLS[b.id];
+  return (
+    <BillCard game={game} body={body} title={billTitle(b)} blurb={b.repeal ? 'A repeal.' : spec.blurb} ifPassed={billEffect(b)} lobby={b.repeal ? [] : spec.lobby} track={b} want={wantOf(b)} mine={b.mine}
+      problem={(m) => stateMoveProblem(game, body, m)} onMove={(m, side) => act({ type: 'stateBill', body, move: m, side })} extra={extra} />
+  );
+}
+
+/** A state house's railroad bill, the railroad laws in force there, and a bill of your own to bring in. */
+export function StateBills({ game, act, body }: { game: RailGameState; act: (a: RailAction) => void; body: string }) {
+  const options = introducible(game, body);
+  const [pick, setPick] = useState(0);
+  const choice = options[Math.min(pick, options.length - 1)];
+  const why = choice ? introduceProblem(game, body, choice.id, choice.repeal) : null;
+  const laws = (Object.keys(LAW_TITLES) as StateLawId[]).filter((k) => hasLaw(game, body, k));
+  const l = game.legislatures?.[body];
+  return (
+    <div className="federal state-bills">
+      <ul className="plain bills"><StateBillCard game={game} act={act} body={body} /></ul>
+      {(l?.lobbied ?? 0) > 0 && <p className="small" data-tip="He leans the house's bills your way">Member on retainer: {l!.lobbied} mo.</p>}
+      {laws.length > 0 && (
+        <ul className="plain small state-laws">
+          {laws.map((k) => {
+            const left = lawLeft(game, body, k);
+            return <li key={k} data-tip={k === 'granger' ? 'Rates held to the commission\'s cap' : STATE_BILLS[k as StateBillId]?.ifPassed}><strong>{LAW_TITLES[k].replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())}</strong>{left > 0 ? <span className="quiet"> lapses in {left} mo.</span> : null}</li>;
+          })}
+        </ul>
+      )}
+      {options.length > 0 && (
+        <div className="introduce">
+          <select aria-label="Bill to bring in" value={Math.min(pick, options.length - 1)} onChange={(e) => setPick(Number(e.target.value))}>
+            {options.map((o, i) => <option key={`${o.id}${o.repeal ?? ''}`} value={i}>{o.title}</option>)}
+          </select>
+          <button className="small" disabled={!!why} data-tip={`A friendly member brings it in for ${formatDollars(introduceCost(body))}; it comes to a vote in six months.${why ? ` (${why})` : ''}`}
+            onClick={() => choice && act({ type: 'introduceBill', body, bill: choice.id, ...(choice.repeal ? { repeal: choice.repeal } : {}) })}>
+            Bring in
+          </button>
+        </div>
       )}
     </div>
   );

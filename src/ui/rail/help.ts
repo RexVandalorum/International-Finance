@@ -212,7 +212,7 @@ export const HELP = {
   },
   debates: {
     title: 'Before the legislatures',
-    game: 'Bills now under debate that touch the railroads. Lobby for or against them; the vote comes on its day, and the law that passes changes the game for every road.',
+    game: 'Charters and bills now before Congress and the state houses. Click a bill to work it: testify, buy space in the papers, give dinners (your lobbyist makes them go further), or keep a member on retainer, who leans every bill in that house your way for a year. Each agent adds a move: your newspaper man takes the bill up in his paper, your attorney drafts amendments (a bad law passed with them lapses in two years), your detective finds something on the chairman, and your guards pack the gallery. The rougher moves can come out, and then the votes swing the other way. A state house where your roads run takes up a railroad bill now and then: aid acts, right-of-way acts and general railroad laws help you; taxes on earnings, stock-killing laws and anti-pass laws do not. From a state\'s own page you can have a friendly member bring in a bill of yours, or a repeal of a law you dislike, if you keep a lobbyist or have friends there.',
   },
   legislatures: {
     title: 'The legislatures',

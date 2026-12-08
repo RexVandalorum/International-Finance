@@ -10,6 +10,7 @@ import { westLobbyists } from './west';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { lobbyTrait } from './traits';
 import { cur } from './money';
+import { ANTI_PASS_FACTOR, billBefore, billTitle, leanStateBills, wantOf } from './stateBills';
 
 // The lobbyist. You hire a man, pay his salary, and give him a monthly
 // budget to spend on the legislatures and Congress you choose. The more he
@@ -235,7 +236,9 @@ function lobbyWork(state: RailGameState, l: Lobbyist, rng: Rng, news: RailNews[]
   const pending = state.projects.filter((p) => (p.owner ?? PLAYER) === PLAYER && p.stage === 'charter');
   for (const [b, w] of shares) {
     const price = LEGISLATURES[b]!.price;
-    inf[b] = (inf[b] ?? 0) + ((tier.monthly * w) / price) * reachIn(l, b) * lobbyTrait(state);
+    // No free passes for the members: his friends come slower.
+    const passes = state.stateLaws?.[b]?.antiPass ? ANTI_PASS_FACTOR : 1;
+    inf[b] = (inf[b] ?? 0) + ((tier.monthly * w) / price) * reachIn(l, b) * lobbyTrait(state) * passes;
     const leg = state.legislatures?.[b];
     if (leg) leg.mood = Math.min(1, leg.mood + Math.min(0.06, inf[b]! * 0.02 * (60_000 / price)));
     if (b === CONGRESS) {
@@ -244,6 +247,7 @@ function lobbyWork(state: RailGameState, l: Lobbyist, rng: Rng, news: RailNews[]
       continue;
     }
     for (const p of pending) if ((p.states ?? []).includes(b)) p.support = (p.support ?? 0) + (0.05 * Math.min(2, inf[b]!)) / Math.max(1, (p.states ?? []).length);
+    leanStateBills(state, b, inf[b]!);
     const open = GAIN_ORDER.filter((k) => GAINS[k].needs > 0 && GAINS[k].needs <= inf[b]! && !hasGain(state, b, k) && gainApplies(state, b, k));
     if (open.length && rng.chance(0.15 * Math.min(2, inf[b]! / GAINS[open[0]!].needs))) bringOff(state, b, open[0]!, news);
   }
@@ -277,7 +281,7 @@ export interface ProjectSpec {
   exposure: number;
   notoriety: number;
   /** Congress only, states only, or either. */
-  where: 'state' | 'congress';
+  where: 'state' | 'congress' | 'any';
   /** What else it needs chosen. */
   needs?: 'ownCharter' | 'rivalCharter' | 'bill';
   /** Which heading it sits under on the special-projects form. */
@@ -301,7 +305,7 @@ export const PROJECTS: Record<ProjectKind, ProjectSpec> = {
   rightOfWay: { label: 'Pass a right-of-way act', blurb: 'For two years new lines into or out of the state cost 8% less.', share: 0.5, exposure: 0.08, notoriety: 4, where: 'state', group: 'business' },
   taxRelief: { label: 'Win tax relief', blurb: 'A year of tax rebates on every mile of your track there.', share: 0.3, exposure: 0.06, notoriety: 3, where: 'state', group: 'business' },
   smearRival: { label: 'Plant stories against your rivals', blurb: 'The state papers turn on your rivals: their charters there lose ground for a year.', share: 0.25, exposure: 0.1, notoriety: 5, where: 'state', group: 'charters' },
-  buyVotes: { label: 'Buy votes on a bill', blurb: 'He buys members to swing a bill before Congress your way.', share: 0.4, exposure: 0.18, notoriety: 8, where: 'congress', needs: 'bill', group: 'votes' },
+  buyVotes: { label: 'Buy votes on a bill', blurb: 'He buys members to swing a bill before Congress or a state house your way.', share: 0.4, exposure: 0.18, notoriety: 8, where: 'any', needs: 'bill', group: 'votes' },
 };
 
 export const PROJECT_ORDER = Object.keys(PROJECTS) as ProjectKind[];
@@ -359,7 +363,7 @@ export function projectOdds(state: RailGameState, o: { state: string }): number 
 
 /** The projects that could do something in a body just now. */
 export function projectsFor(body: string): ProjectKind[] {
-  return PROJECT_ORDER.filter((k) => (PROJECTS[k].where === 'congress') === (body === CONGRESS));
+  return PROJECT_ORDER.filter((k) => PROJECTS[k].where === 'any' || (PROJECTS[k].where === 'congress') === (body === CONGRESS));
 }
 
 export function projectProblem(state: RailGameState, o: ProjectOrder): string | null {
@@ -368,7 +372,7 @@ export function projectProblem(state: RailGameState, o: ProjectOrder): string | 
   const spec = PROJECTS[o.kind];
   const info = LEGISLATURES[o.state];
   if (!spec || !info) return 'Choose a state.';
-  if ((spec.where === 'congress') !== (o.state === CONGRESS)) return spec.where === 'congress' ? 'That is for Congress.' : 'Choose a state.';
+  if (spec.where !== 'any' && (spec.where === 'congress') !== (o.state === CONGRESS)) return spec.where === 'congress' ? 'That is for Congress.' : 'Choose a state.';
   const leg = state.legislatures?.[o.state];
   if (o.kind !== 'dropWarrant' && state.legal?.warrants.some((w) => w.state === o.state)) return `There is a warrant for your arrest in ${o.state}.`;
   if ((state.lobbyOrders ?? []).some((x) => x.kind === o.kind && x.state === o.state && x.project === o.project && x.bill === o.bill)) return 'He is already on it.';
@@ -412,7 +416,9 @@ export function projectProblem(state: RailGameState, o: ProjectOrder): string | 
       if (hasGain(state, o.state, 'rivalDelay')) return 'The papers there are already against your rivals.';
       break;
     case 'buyVotes':
-      if (!o.bill || !state.federal?.bills.some((b) => b.id === o.bill)) return 'Choose a bill before Congress.';
+      if (o.state !== CONGRESS) {
+        if (!billBefore(state, o.state)) return 'No railroad bill is before that legislature.';
+      } else if (!o.bill || !state.federal?.bills.some((b) => b.id === o.bill)) return 'Choose a bill before Congress.';
       if (o.side !== 1 && o.side !== -1) return 'Choose a side.';
       break;
   }
@@ -517,6 +523,17 @@ function runProjects(state: RailGameState, rng: Rng, news: RailNews[]): void {
         failed = `The ${o.state} editors print ${who}'s stories, and then print who paid for them.`;
         break;
       case 'buyVotes': {
+        if (o.state !== CONGRESS) {
+          const sb = billBefore(state, o.state);
+          if (!sb) {
+            news.push({ kind: 'politics', text: `The ${o.state} bill ${who} was to work on has already been decided.` });
+            continue;
+          }
+          if (ok) sb.support = Math.max(-1, Math.min(1, sb.support + BUY_VOTES * (o.side ?? wantOf(sb))));
+          done = `${who} has bought enough ${o.state} members to swing ${billTitle(sb).toLowerCase()} ${(o.side ?? wantOf(sb)) === -1 ? 'against' : 'toward'} passing.`;
+          failed = `The ${o.state} members ${who} approached on ${billTitle(sb).toLowerCase()} took his money and voted their consciences.`;
+          break;
+        }
         const b = state.federal?.bills.find((x) => x.id === o.bill);
         if (!b) {
           news.push({ kind: 'politics', text: `The bill ${who} was to work on has already been decided.` });
@@ -568,6 +585,8 @@ export interface Debate {
   project: ProjectKind;
   projectId?: string;
   bill?: BillId;
+  /** For a bill: the side you want. */
+  side?: 1 | -1;
   mine?: boolean;
 }
 
@@ -587,8 +606,11 @@ export function debates(state: RailGameState): Debate[] {
     if (!info.granger || state.year < info.granger - 1 || !leg || leg.granger) continue;
     out.push({ kind: 'granger', body: st, title: 'A Granger rate bill', detail: (leg.stalled ?? 0) > 0 ? `buried in committee for ${leg.stalled} more months` : 'would cap railroad rates', project: 'stallGranger' });
   }
+  for (const b of state.stateBills?.open ?? []) {
+    out.push({ kind: 'bill', body: b.body, title: billTitle(b), detail: `vote in ${b.monthsLeft} month${b.monthsLeft === 1 ? '' : 's'}; ${b.support > 0.15 ? 'likely to pass' : b.support < -0.15 ? 'likely to fail' : 'too close to call'}`, project: 'buyVotes', side: wantOf(b), mine: b.mine });
+  }
   for (const b of state.federal?.bills ?? []) {
-    out.push({ kind: 'bill', body: CONGRESS, title: BILLS[b.id].title, detail: `vote in ${b.monthsLeft} month${b.monthsLeft === 1 ? '' : 's'}; ${b.support > 0.15 ? 'likely to pass' : b.support < -0.15 ? 'likely to fail' : 'too close to call'}`, project: 'buyVotes', bill: b.id });
+    out.push({ kind: 'bill', body: CONGRESS, title: BILLS[b.id].title, detail: `vote in ${b.monthsLeft} month${b.monthsLeft === 1 ? '' : 's'}; ${b.support > 0.15 ? 'likely to pass' : b.support < -0.15 ? 'likely to fail' : 'too close to call'}`, project: 'buyVotes', bill: b.id, side: BILLS[b.id].good ? 1 : -1 });
   }
   return out;
 }

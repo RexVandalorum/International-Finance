@@ -78,6 +78,7 @@ import { AID_PAID, AID_PER_PERSON, DEPOT_COST, feederMiles, GRASPING_COST, hamle
 import { orderWork, rivalWorks, workProblem, worksBoost, worksCostFactor, worksMonth, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
 import { federalBondDiscount, federalCostFactor, federalMonth, federalMove, federalProblem, MOVES, type BillId, type FederalMove, type FederalState } from './federal';
 import { gainsMonth, rightOfWayFactor, type GainKind } from './lobbying';
+import { introduceBill, introduceProblem, stateBillsMonth, stateLawCostFactor, stateMove, stateMoveProblem, type StateBillId, type StateBills, type StateLawId } from './stateBills';
 import { BUDGETS, bodies, isTarget, LOBBYISTS, lobbyistMonth, placeProject, PRESETS, projectProblem, setPreset, type BudgetTier, type LobbyistId, type LobbyPreset, type ProjectOrder } from './lobbyist';
 import { legalMonth, payJudgment, payProblem, quash, quashProblem, refuseJudgment, type LegalState } from './legal';
 import { adviceMonth } from './advice';
@@ -816,6 +817,10 @@ export interface RailGameState {
   legal?: LegalState;
   /** Bills before Congress, and the laws passed. */
   federal?: FederalState;
+  /** Railroad bills before the state houses, and those lately decided. */
+  stateBills?: StateBills;
+  /** Standing railroad laws in each state: months left, or -1 until repealed. */
+  stateLaws?: Record<string, Partial<Record<Exclude<StateLawId, 'granger'>, number>>>;
   /** Shot by an enemy: the game ended with your death. */
   shot?: boolean;
   /** Fled abroad out of the courts' reach: the game ended with your flight. */
@@ -1059,6 +1064,10 @@ export type RailAction =
   | { type: 'buyLegislature'; legislature: string }
   /** Push a bill in Congress: side 1 for it, -1 against. */
   | { type: 'federal'; bill: BillId; move: FederalMove; side: 1 | -1 }
+  /** Work the railroad bill before a state house. */
+  | { type: 'stateBill'; body: string; move: FederalMove; side: 1 | -1 }
+  /** Have a friendly member bring in a bill, or a repeal. */
+  | { type: 'introduceBill'; body: string; bill: StateBillId; repeal?: StateLawId }
   | { type: 'setStock'; railroad: string; stock: RollingStock }
   | { type: 'setLabor'; railroad: string; policy: LaborPolicy }
   | { type: 'setSafety'; railroad: string; safety: Safety }
@@ -1451,7 +1460,7 @@ function operate(state: RailGameState, rng: Rng): void {
     costLevel: state.costLevel,
     scale: state.eraScale ?? 1,
     rateLevel: Math.pow(YEARLY_RATE_DRIFT, Math.max(0, state.year - scenario.startYear)),
-    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * wageCostFactor(c) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0)) * fuelFactor(plants[id]!.tech, plants[id]!.rails, scenario.startYear)])),
+    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * wageCostFactor(c) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * stateLawCostFactor(state, id) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0)) * fuelFactor(plants[id]!.tech, plants[id]!.rails, scenario.startYear)])),
     delay,
     appeal: Object.fromEntries(Object.keys(state.companies).map((id) => [id, appealFactor(plants[id]!.tech, plants[id]!.rails, state.year)])),
     range: Object.fromEntries(Object.keys(state.companies).map((id) => [id, plants[id]!.range])),
@@ -2656,6 +2665,20 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       next.rngState = rng.state;
       return next;
     }
+    case 'stateBill': {
+      if ((action.side !== 1 && action.side !== -1) || !(action.move in MOVES) || stateMoveProblem(state, action.body, action.move)) return state;
+      const next = structuredClone(state);
+      const rng = new Rng(next.rngState);
+      stateMove(next, action.body, action.move, action.side, rng, next.news);
+      next.rngState = rng.state;
+      return next;
+    }
+    case 'introduceBill': {
+      if (introduceProblem(state, action.body, action.bill, action.repeal)) return state;
+      const next = structuredClone(state);
+      introduceBill(next, action.body, action.bill, action.repeal, next.news);
+      return next;
+    }
     case 'addStop': {
       if (!canManage(state, action.railroad) || stopProblem(state, action.railroad, action.from, action.to, action.village)) return state;
       const option = stopOptions(state, action.railroad, action.from, action.to).find((o) => o.town.name === action.village)!;
@@ -3394,6 +3417,7 @@ function endTurn(state: RailGameState): RailGameState {
   book('Salaries and fees');
   politicsMonth(next, news);
   federalMonth(next, rng, news);
+  stateBillsMonth(next, rng, news);
   electionsMonth(next, rng, news);
   book('Politics');
   operate(next, rng);

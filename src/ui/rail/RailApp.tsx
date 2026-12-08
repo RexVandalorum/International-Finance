@@ -851,7 +851,7 @@ function PoliticsDrawer({ network, game, act, onSelect, form, setForm, picking, 
     <>
       <AgentsPanel game={game} act={act} posts={['lobby', 'attorney', 'press', 'guards']}
         onPolitics={() => setForm({ ...form, focus: Date.now() })} />
-      <DebatesPanel game={game} onOpen={setForm} />
+      <DebatesPanel game={game} act={act} onOpen={setForm} />
       <LegalPanel network={network} game={game} act={act} />
       <LobbyPanel network={network} game={game} act={act} form={form} setForm={setForm} picking={picking} onPickMap={onPickMap} />
       <LegislaturesPanel network={network} game={game} onSelect={onSelect} />

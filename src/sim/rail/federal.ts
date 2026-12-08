@@ -1,7 +1,10 @@
 import type { Rng } from '../rng';
 import { PLAYER } from './control';
 import { offence } from './legal';
-import { CONGRESS, effectiveMood } from './politics';
+import { CONGRESS, effectiveMood, LEGISLATURES } from './politics';
+import { legalChance } from './difficulty';
+import { attorneyOf, pressTerms } from './agents';
+import { hired, reachIn } from './lobbyist';
 import { isMania, isPacific, onEra, refill } from './era';
 import { WEST_LAND_GRANT_STATES } from './west';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
@@ -121,14 +124,22 @@ const BRITISH_BILLS: Record<BillId, BillSpec> = {
   },
 };
 
-export interface Bill {
-  id: BillId;
+/** A bill on its way through Congress or a state house, as your moves see it. */
+export interface BillTrack {
   /** Over 0 it passes. */
   support: number;
   /** Months to the vote. */
   monthsLeft: number;
   /** You have already testified this session. */
   testified?: boolean;
+  /** Moves that can be made once a session, already made. */
+  used?: FederalMove[];
+  /** Your attorney's amendments are in it: a bad law passed with them lapses. */
+  amended?: boolean;
+}
+
+export interface Bill extends BillTrack {
+  id: BillId;
 }
 
 export interface FederalState {
@@ -138,23 +149,57 @@ export interface FederalState {
   waiting: Partial<Record<BillId, number>>;
   /** Senators on retainer: months left. */
   senators?: number;
+  /** Laws passed with your attorney's sunset clause, and the months before they lapse. */
+  sunset?: Partial<Record<BillId, number>>;
 }
 
-export type FederalMove = 'testify' | 'dinners' | 'senator' | 'press';
+export type FederalMove = 'testify' | 'press' | 'dinners' | 'senator' | 'campaign' | 'amend' | 'dirt' | 'gallery';
+/** The man a move needs in your pay. */
+export type MoveNeeds = 'lobby' | 'press' | 'attorney' | 'detective' | 'guards';
 
-export const MOVES: Record<FederalMove, { label: string; cost: number; push: number; notoriety: number; exposure: number; blurb: string }> = {
-  testify: { label: 'Testify before the committee', cost: 0, push: 0.12, notoriety: 0, exposure: 0, blurb: 'Free, once a session. A notorious witness does more harm than good.' },
+export interface MoveSpec {
+  label: string;
+  /** In the national body; a state house costs less, by its price. */
+  cost: number;
+  push: number;
+  notoriety: number;
+  exposure: number;
+  blurb: string;
+  needs?: MoveNeeds;
+  /** Once a session for each bill. */
+  once?: boolean;
+}
+
+export const MOVES: Record<FederalMove, MoveSpec> = {
+  testify: { label: 'Testify before the committee', cost: 0, push: 0.12, notoriety: 0, exposure: 0, once: true, blurb: 'Free, once a session. A notorious witness does more harm than good.' },
   press: { label: 'Buy space in the Washington papers', cost: 20_000, push: 0.06, notoriety: 0, exposure: 0, blurb: 'Letters and editorials. Slow but safe.' },
-  dinners: { label: "Dinners at Willard's", cost: 40_000, push: 0.12, notoriety: 1, exposure: 0.03, blurb: 'Terrapin, canvasback and champagne for the committee.' },
-  senator: { label: 'Put a senator on retainer', cost: 150_000, push: 0.3, notoriety: 4, exposure: 0.15, blurb: 'Legal fees, they call it. If it is revealed, it is another Crédit Mobilier.' },
+  dinners: { label: "Dinners at Willard's", cost: 40_000, push: 0.12, notoriety: 1, exposure: 0.03, blurb: 'Terrapin, canvasback and champagne for the committee. Your lobbyist\'s friends make them go further.' },
+  senator: { label: 'Put a senator on retainer', cost: 150_000, push: 0.3, notoriety: 4, exposure: 0.15, blurb: 'Legal fees, they call it. For a year he leans every bill your way. If it is revealed, it is another Crédit Mobilier.' },
+  campaign: { label: 'Have your paper take it up', cost: 15_000, push: 0.15, notoriety: 1, exposure: 0.05, needs: 'press', blurb: 'Your newspaper man runs leaders and letters for a month, at his price and his risk.' },
+  amend: { label: 'Have your attorney draft amendments', cost: 10_000, push: 0.08, notoriety: 0, exposure: 0, needs: 'attorney', once: true, blurb: 'Clauses that blunt it: a bad law passed with his amendments lapses after two years. A better lawyer moves more votes.' },
+  dirt: { label: 'Have your detective find something on the chairman', cost: 25_000, push: 0.25, notoriety: 2, exposure: 0.12, needs: 'detective', once: true, blurb: 'A letter, a woman, a note of hand. The chairman votes as he is told; if it comes out, it is blackmail.' },
+  gallery: { label: 'Pack the gallery', cost: 5_000, push: 0.1, notoriety: 3, exposure: 0.1, needs: 'guards', once: true, blurb: 'Your guards and their friends fill the gallery and the lobby. The members notice, and so do the papers.' },
 };
+
+export const MOVE_ORDER = Object.keys(MOVES) as FederalMove[];
 
 const AMERICAN_MOVES = { ...MOVES };
 const BRITISH_MOVES: typeof MOVES = {
-  testify: { label: 'Give evidence before the committee', cost: 0, push: 0.12, notoriety: 0, exposure: 0, blurb: 'Free, once a session. A notorious witness does more harm than good.' },
+  testify: { label: 'Give evidence before the committee', cost: 0, push: 0.12, notoriety: 0, exposure: 0, once: true, blurb: 'Free, once a session. A notorious witness does more harm than good.' },
   press: { label: 'Take up the railway papers', cost: 5_000, push: 0.06, notoriety: 0, exposure: 0, blurb: 'Letters and leaders in the Railway Times and Herapath\'s Journal. Slow but safe.' },
-  dinners: { label: 'Dinners at the Carlton and the Reform', cost: 10_000, push: 0.12, notoriety: 1, exposure: 0.03, blurb: 'Turtle, venison and claret for the members of the committee, of both parties.' },
-  senator: { label: 'Put a member on retainer', cost: 40_000, push: 0.3, notoriety: 4, exposure: 0.15, blurb: 'A seat on a provisional committee, with scrip allotted at par. If it is revealed, the House will have a select committee on it.' },
+  dinners: { label: 'Dinners at the Carlton and the Reform', cost: 10_000, push: 0.12, notoriety: 1, exposure: 0.03, blurb: 'Turtle, venison and claret for the members of the committee, of both parties. Your agent\'s friends make them go further.' },
+  senator: { label: 'Put a member on retainer', cost: 40_000, push: 0.3, notoriety: 4, exposure: 0.15, blurb: 'A seat on a provisional committee, with scrip allotted at par. For a year he leans every bill your way. If it is revealed, the House will have a select committee on it.' },
+  campaign: { label: 'Have your journal take it up', cost: 4_000, push: 0.15, notoriety: 1, exposure: 0.05, needs: 'press', blurb: 'Your journalist runs leaders and letters for a month, at his price and his risk.' },
+  amend: { label: 'Have counsel draft amendments', cost: 2_500, push: 0.08, notoriety: 0, exposure: 0, needs: 'attorney', once: true, blurb: 'Clauses that blunt it: a bad act passed with his amendments lapses after two years. Better counsel moves more votes.' },
+  dirt: { label: 'Have your inquiry agent find something on the chairman', cost: 6_000, push: 0.25, notoriety: 2, exposure: 0.12, needs: 'detective', once: true, blurb: 'A letter, a debt, a lady in St. John\'s Wood. The chairman votes as he is told; if it comes out, it is blackmail.' },
+  gallery: { label: 'Fill the committee room', cost: 1_000, push: 0.1, notoriety: 3, exposure: 0.1, needs: 'guards', once: true, blurb: 'Your men and their friends crowd the committee room and the lobby. The members notice, and so do the papers.' },
+};
+
+/** The same moves in a state house: the names change, not the work. */
+const STATE_LABELS: Partial<Record<FederalMove, string>> = {
+  press: 'Buy space in the state papers',
+  dinners: 'Dinners for the committee',
+  senator: 'Put a member on retainer',
 };
 
 /** In the West the Pacific Railway Acts have made land grants the custom: the bill would give them to every road. */
@@ -192,49 +237,129 @@ export function passed(state: RailGameState, id: BillId): boolean {
   return id === 'tariff' ? state.tariff === 'reduced' : !!state.federal?.passed.includes(id);
 }
 
-/** How a push from you lands: a witness the papers hate does harm. */
-export function movePush(state: RailGameState, move: FederalMove): number {
+/** What a move is called in a body. */
+export function moveLabel(state: Pick<RailGameState, 'scenarioId'>, move: FederalMove, body: string = CONGRESS): string {
+  return body !== CONGRESS && !isMania(state.scenarioId) && STATE_LABELS[move] ? STATE_LABELS[move]! : MOVES[move].label;
+}
+
+/** What a move costs in a body: a state house is cheaper than Congress, by what it costs to buy. */
+export function moveCost(state: RailGameState, move: FederalMove, body: string = CONGRESS): number {
+  const m = MOVES[move];
+  const scale = body === CONGRESS ? 1 : Math.max(0.1, (LEGISLATURES[body]?.price ?? 50_000) / (LEGISLATURES[CONGRESS]?.price ?? 250_000));
+  const press = move === 'campaign' ? pressTerms(state)?.cost ?? 1 : 1;
+  return Math.round((m.cost * scale * press) / 500) * 500;
+}
+
+/** How a push from you lands: a witness the papers hate does harm; the right man makes a move go further. */
+export function movePush(state: RailGameState, move: FederalMove, body: string = CONGRESS): number {
   const m = MOVES[move];
   if (move === 'testify') return m.push * (1 - state.notoriety / 50);
+  if (move === 'dinners') {
+    const l = hired(state);
+    return m.push * (l ? Math.min(1.8, reachIn(l, body)) : 1);
+  }
+  if (move === 'amend') return m.push * ((attorneyOf(state)?.power ?? 0.6) / 0.6);
   return m.push;
 }
 
-export function federalProblem(state: RailGameState, billId: BillId, move: FederalMove): string | null {
-  const b = state.federal?.bills.find((x) => x.id === billId);
-  if (!b) return `That bill is not before ${CONGRESS}.`;
+/** Who you need in your pay for a move, if you lack him. */
+export function moveNeedProblem(state: RailGameState, move: FederalMove): string | null {
+  switch (MOVES[move].needs) {
+    case 'lobby': return state.lobbyHire ? null : 'Hire a lobbyist first.';
+    case 'press': return state.agents?.press ? null : 'Hire a newspaper man first.';
+    case 'attorney': return state.agents?.attorney ? null : 'Hire an attorney first.';
+    case 'detective': return state.agents?.detective ? null : 'Hire a detective first.';
+    case 'guards': return state.legal?.guards ? null : 'Hire guards first.';
+    default: return null;
+  }
+}
+
+/** Why a move cannot be made on a bill in a body just now, or null. */
+export function billMoveProblem(state: RailGameState, body: string, b: BillTrack | undefined, move: FederalMove): string | null {
+  if (!b || !MOVES[move]) return body === CONGRESS ? `That bill is not before ${CONGRESS}.` : 'That bill is not before the legislature.';
   if (state.finished) return 'The game is over.';
+  const need = moveNeedProblem(state, move);
+  if (need) return need;
   if (move === 'testify' && b.testified) return 'You have testified this session.';
-  if (state.cash < MOVES[move].cost) return 'You do not have the cash.';
+  if (MOVES[move].once && b.used?.includes(move)) return 'Done once this session.';
+  if (move === 'senator' && (body === CONGRESS ? (state.federal?.senators ?? 0) > 0 : (state.legislatures?.[body]?.lobbied ?? 0) > 0)) return 'You have a man on retainer there already.';
+  if (body !== CONGRESS && state.legal?.warrants.some((w) => w.state === body)) return `There is a warrant for your arrest in ${body}.`;
+  if (state.cash < moveCost(state, move, body)) return 'You do not have the cash.';
   return null;
 }
 
-/** Push a bill your way. `side` is +1 for it, -1 against. Mutates the state. */
-export function federalMove(state: RailGameState, billId: BillId, move: FederalMove, side: 1 | -1, rng: Rng, news: RailNews[]): void {
-  const b = state.federal!.bills.find((x) => x.id === billId)!;
+/** Push a bill in a body your way. `side` is +1 for it, -1 against. Mutates the state; the caller checks billMoveProblem. */
+export function applyBillMove(state: RailGameState, body: string, b: BillTrack, title: string, move: FederalMove, side: 1 | -1, rng: Rng, news: RailNews[]): void {
   const m = MOVES[move];
-  state.cash -= m.cost;
+  state.cash -= moveCost(state, move, body);
   state.notoriety = Math.min(100, state.notoriety + m.notoriety);
-  const push = movePush(state, move);
+  const push = movePush(state, move, body);
   b.support = Math.max(-1, Math.min(1, b.support + push * side));
-  const spec = BILLS[billId];
-  if (move === 'testify') {
-    b.testified = true;
-    news.push({
-      kind: 'politics',
-      text: push >= 0
-        ? `You testify ${side > 0 ? 'for' : 'against'} ${spec.title.toLowerCase()}. The committee listens.`
-        : `You testify ${side > 0 ? 'for' : 'against'} ${spec.title.toLowerCase()}, and the members who read the papers vote the other way out of spite.`,
-    });
-  } else if (move === 'senator') {
-    state.federal!.senators = 12;
+  if (m.once && move !== 'testify') (b.used ??= []).push(move);
+  const where = body === CONGRESS ? CONGRESS : `the ${body} legislature`;
+  const what = title.toLowerCase();
+  switch (move) {
+    case 'testify':
+      b.testified = true;
+      news.push({
+        kind: 'politics',
+        text: push >= 0
+          ? `You testify ${side > 0 ? 'for' : 'against'} ${what}. The committee listens.`
+          : `You testify ${side > 0 ? 'for' : 'against'} ${what}, and the members who read the papers vote the other way out of spite.`,
+      });
+      break;
+    case 'senator':
+      if (body === CONGRESS) federal(state).senators = 12;
+      else if (state.legislatures?.[body]) state.legislatures[body]!.lobbied = 12;
+      break;
+    case 'amend':
+      b.amended = true;
+      news.push({ kind: 'politics', text: `Your attorney's amendments to ${what} go before ${where}. Some members who could not vote for it as it stood can vote for it now, and the rest will not read them.` });
+      break;
+    case 'campaign':
+      news.push({ kind: 'politics', text: `Your paper takes up ${what}: leaders, letters from "A Farmer" and "A Taxpayer", and a cartoon.` });
+      break;
+    case 'dirt':
+      news.push({ kind: 'politics', text: `Your detective calls on the committee chairman in ${body === CONGRESS ? 'Washington' : body} with copies of some letters. He finds he sees ${what} quite differently now.` });
+      break;
+    case 'gallery':
+      news.push({ kind: 'politics', text: `Your guards and their friends fill the gallery for the debate on ${what}. The members speak with one eye on them.` });
+      break;
   }
-  if (m.exposure && rng.chance(m.exposure)) {
+  const exposure = m.exposure * (move === 'campaign' ? pressTerms(state)?.exposure ?? 1 : move === 'dinners' ? hired(state)?.exposure ?? 1 : 1);
+  if (exposure && rng.chance(legalChance(state, exposure))) {
     b.support = Math.max(-1, Math.min(1, b.support - push * side * 2));
     state.notoriety = Math.min(100, state.notoriety + 10);
-    news.push({ pop: 'inquiry', kind: 'scandal', text: `A House committee subpoenas the accounts: your money has been reaching members voting on ${spec.title.toLowerCase()}. Members who took it now vote the other way to save their seats.` });
-    offence(state, rng, news, { states: [], severity: 0.3, cause: `bribing ${CONGRESS}` });
+    const text = move === 'dirt'
+      ? `The chairman goes to the papers himself: your detective tried to blackmail him over ${what}. Members who were wavering vote the other way to show they cannot be frightened.`
+      : move === 'gallery'
+        ? `A fight breaks out in the gallery during the debate on ${what}, and the papers trace the roughs to your pay. The members vote the other way to show they cannot be bullied.`
+        : move === 'campaign'
+          ? `A rival paper prints who paid for the leaders on ${what}. Members who were moved by them now vote the other way.`
+          : body === CONGRESS
+            ? `A House committee subpoenas the accounts: your money has been reaching members voting on ${what}. Members who took it now vote the other way to save their seats.`
+            : `A clerk in the ${body} capitol talks: your money has been reaching members voting on ${what}. Those who took it now vote the other way to save their seats.`;
+    news.push({ ...(body === CONGRESS && (move === 'senator' || move === 'dinners') ? { pop: 'inquiry' as const } : {}), kind: 'scandal', text });
+    offence(state, rng, news, {
+      states: body === CONGRESS ? [] : [body],
+      severity: move === 'dirt' ? 0.4 : 0.3,
+      cause: move === 'dirt' ? 'blackmail' : move === 'gallery' ? 'intimidating the legislature' : body === CONGRESS ? `bribing ${CONGRESS}` : 'corrupting the legislature',
+    });
   }
 }
+
+export function federalProblem(state: RailGameState, billId: BillId, move: FederalMove): string | null {
+  return billMoveProblem(state, CONGRESS, state.federal?.bills.find((x) => x.id === billId), move);
+}
+
+/** Push a bill before Congress your way. `side` is +1 for it, -1 against. Mutates the state. */
+export function federalMove(state: RailGameState, billId: BillId, move: FederalMove, side: 1 | -1, rng: Rng, news: RailNews[]): void {
+  const b = state.federal!.bills.find((x) => x.id === billId)!;
+  applyBillMove(state, CONGRESS, b, BILLS[billId].title, move, side, rng, news);
+}
+
+/** Months a bad law passed with your attorney's amendments stands. */
+export const SUNSET_MONTHS = 24;
 
 /** Bills come up, their friends and enemies push, and the sessions end in votes. Mutates the state. */
 export function federalMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
@@ -244,6 +369,16 @@ export function federalMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
     else f.waiting[id] = m - 1;
   }
   if (f.senators && f.senators > 0) f.senators -= 1;
+  for (const [id, m] of Object.entries(f.sunset ?? {}) as [BillId, number][]) {
+    if (m > 1) {
+      f.sunset![id] = m - 1;
+      continue;
+    }
+    delete f.sunset![id];
+    f.passed = f.passed.filter((x) => x !== id);
+    f.waiting[id] = RETRY_MONTHS;
+    news.push({ kind: 'politics', text: `${BILLS[id].title} lapses under the sunset clause your attorney wrote into it.` });
+  }
   for (const id of BILL_ORDER) {
     if (state.year < BILLS[id].from || passed(state, id) || f.waiting[id] || f.bills.some((b) => b.id === id)) continue;
     f.bills.push({ id, support: BILLS[id].start, monthsLeft: SESSION_MONTHS });
@@ -264,6 +399,7 @@ export function federalMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
     if (b.support + (rng.next() - 0.5) * 0.1 > 0) {
       if (b.id === 'tariff') state.tariff = 'reduced';
       else f.passed.push(b.id);
+      if (b.amended && !spec.good) (f.sunset ??= {})[b.id] = SUNSET_MONTHS;
       news.push({ kind: 'politics', text: `${CONGRESS} passes ${spec.title.toLowerCase()}. ${spec.ifPassed}` });
       if (b.id === 'landGrants') grantLand(state, news);
     } else {

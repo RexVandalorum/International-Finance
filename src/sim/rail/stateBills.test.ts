@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest';
+import { Rng } from '../rng';
+import { billMoveProblem, federalMonth, moveCost, MOVES, SUNSET_MONTHS } from './federal';
+import { charterMoodBonus } from './politics';
+import { newRailGame, railStep, type RailGameState, type RailNews } from './railGame';
+import { trunkLines1865 } from './scenarios/trunkLines1865';
+import { PLAYER } from './control';
+import { worldOf } from './railGame';
+import {
+  billBefore, hasLaw, introduceCost, introduceProblem, introducible, RAIL_TAX_PER_MILE, stateBillsMonth, stateLawCostFactor, stateMoveProblem, type StateBill,
+} from './stateBills';
+import { projectProblem } from './lobbyist';
+
+/** A game with you in charge of the Erie, which runs in New York, Pennsylvania and Ohio. */
+function game(): RailGameState {
+  const g = newRailGame(trunkLines1865.id, 9);
+  g.cash = 5_000_000;
+  g.year = 1870;
+  g.companies.erie!.controller = PLAYER;
+  return g;
+}
+
+function put(g: RailGameState, b: Partial<StateBill> & Pick<StateBill, 'id' | 'body'>): StateBill {
+  const bill: StateBill = { support: 0, monthsLeft: 6, ...b };
+  (g.stateBills ??= { open: [], waiting: {} }).open.push(bill);
+  return bill;
+}
+
+describe('state bills', () => {
+  it('the house where your road runs takes up railroad bills', () => {
+    const g = game();
+    const rng = new Rng(3);
+    const news: RailNews[] = [];
+    for (let i = 0; i < 60 && !g.stateBills?.open.length; i++) stateBillsMonth(g, rng, news);
+    const b = g.stateBills!.open[0]!;
+    expect(b.body).toBe('New York');
+    expect(news.some((n) => n.text.includes(`Before the ${b.body} legislature`))).toBe(true);
+    // Never two in one house.
+    for (let i = 0; i < 3; i++) stateBillsMonth(g, rng, news);
+    expect(g.stateBills!.open.filter((x) => x.body === b.body).length).toBe(1);
+  });
+
+  it('you work a state bill with the same moves as Congress, at a state house price', () => {
+    const g = game();
+    put(g, { id: 'railTax', body: 'Ohio' });
+    expect(moveCost(g, 'press', 'Ohio')).toBeLessThan(MOVES.press.cost);
+    const n = railStep(g, { type: 'stateBill', body: 'Ohio', move: 'press', side: -1 });
+    expect(billBefore(n, 'Ohio')!.support).toBeCloseTo(-MOVES.press.push);
+    expect(n.cash).toBe(g.cash - moveCost(g, 'press', 'Ohio'));
+    const t = railStep(n, { type: 'stateBill', body: 'Ohio', move: 'testify', side: -1 });
+    expect(stateMoveProblem(t, 'Ohio', 'testify')).toMatch(/testified/);
+  });
+
+  it('agent moves need the agent', () => {
+    const g = game();
+    put(g, { id: 'stockLaw', body: 'Ohio' });
+    expect(stateMoveProblem(g, 'Ohio', 'campaign')).toMatch(/newspaper/);
+    expect(stateMoveProblem(g, 'Ohio', 'amend')).toMatch(/attorney/);
+    expect(stateMoveProblem(g, 'Ohio', 'dirt')).toMatch(/detective/);
+    expect(stateMoveProblem(g, 'Ohio', 'gallery')).toMatch(/guards/);
+    g.agents = { attorney: 'firm', press: 'daily', detective: 'pinkerton' };
+    g.legal = { suits: [], warrants: [], guards: true };
+    for (const m of ['campaign', 'amend', 'dirt', 'gallery'] as const) expect(stateMoveProblem(g, 'Ohio', m)).toBeNull();
+    const a = railStep(g, { type: 'stateBill', body: 'Ohio', move: 'amend', side: -1 });
+    expect(billBefore(a, 'Ohio')!.amended).toBe(true);
+    expect(stateMoveProblem(a, 'Ohio', 'amend')).toMatch(/once/);
+  });
+
+  it('a member on retainer restores the per-state retainer and leans bills your way', () => {
+    const g = game();
+    const b = put(g, { id: 'aidAct', body: 'Ohio', support: 0 });
+    const n = railStep(g, { type: 'stateBill', body: 'Ohio', move: 'senator', side: 1 });
+    expect(n.legislatures.Ohio!.lobbied).toBe(12);
+    expect(stateMoveProblem(n, 'Ohio', 'senator')).toMatch(/retainer/);
+    void b;
+  });
+
+  it('a bad law passed with amendments lapses; without, it stands and bites', () => {
+    const g = game();
+    put(g, { id: 'railTax', body: 'New York', support: 0.9, monthsLeft: 1 });
+    put(g, { id: 'stockLaw', body: 'New York', support: 0.9, monthsLeft: 1, amended: true });
+    const before = g.companies.erie!.treasury;
+    stateBillsMonth(g, new Rng(1), []);
+    expect(g.stateLaws?.['New York']?.railTax).toBe(-1);
+    expect(g.stateLaws?.['New York']?.stockLaw).toBe(SUNSET_MONTHS);
+    expect(stateLawCostFactor(g, 'erie')).toBeGreaterThan(1);
+    stateBillsMonth(g, new Rng(2), []);
+    expect(g.companies.erie!.treasury).toBeLessThan(before);
+    expect(before - g.companies.erie!.treasury).toBeGreaterThanOrEqual(RAIL_TAX_PER_MILE);
+    for (let i = 0; i < SUNSET_MONTHS; i++) stateBillsMonth(g, new Rng(10 + i), []);
+    expect(hasLaw(g, 'New York', 'stockLaw')).toBe(false);
+    expect(stateLawCostFactor(g, 'erie')).toBe(1);
+    expect(hasLaw(g, 'New York', 'railTax')).toBe(true);
+  });
+
+  it('you can bring in a repeal through a friend, and it takes the law off the books', () => {
+    const g = game();
+    g.stateLaws = { Ohio: { railTax: -1 } };
+    expect(introduceProblem(g, 'Ohio', 'railTax', 'railTax')).toMatch(/friend/);
+    g.lobbyHire = 'hanley';
+    const opt = introducible(g, 'Ohio').find((o) => o.repeal === 'railTax')!;
+    expect(opt).toBeTruthy();
+    const n = railStep(g, { type: 'introduceBill', body: 'Ohio', bill: opt.id, repeal: 'railTax' });
+    expect(n.cash).toBe(g.cash - introduceCost('Ohio'));
+    const b = billBefore(n, 'Ohio')!;
+    expect(b.mine && b.repeal).toBe('railTax');
+    b.support = 0.9;
+    b.monthsLeft = 1;
+    stateBillsMonth(n, new Rng(1), []);
+    expect(hasLaw(n, 'Ohio', 'railTax')).toBe(false);
+  });
+
+  it('a general railroad law lifts charter odds in the state', () => {
+    const g = game();
+    const ohio = [...worldOf(g).network.cities.values()].find((c) => c.state === 'Ohio')!;
+    const before = charterMoodBonus(g, ohio.id);
+    g.stateLaws = { Ohio: { incorporation: -1 } };
+    expect(charterMoodBonus(g, ohio.id)).toBeGreaterThan(before);
+  });
+
+  it('the lobbyist can buy votes on a state bill', () => {
+    const g = game();
+    g.lobbyHire = 'hanley';
+    expect(projectProblem(g, { kind: 'buyVotes', state: 'Ohio', side: -1 })).toMatch(/No railroad bill/);
+    put(g, { id: 'railTax', body: 'Ohio' });
+    expect(projectProblem(g, { kind: 'buyVotes', state: 'Ohio', side: -1 })).toBeNull();
+  });
+});
+
+describe('Congress sunset clause', () => {
+  it('a bad federal law passed with amendments lapses after two years', () => {
+    const g = game();
+    g.year = 1875;
+    g.federal = { bills: [{ id: 'safety', support: 0.9, monthsLeft: 1, amended: true }], passed: [], waiting: { tariff: 99, landGrants: 99, mail: 99, resumption: 99, interstate: 99 } };
+    federalMonth(g, new Rng(1), []);
+    expect(g.federal.passed).toContain('safety');
+    for (let i = 0; i < SUNSET_MONTHS; i++) federalMonth(g, new Rng(2 + i), []);
+    expect(g.federal.passed).not.toContain('safety');
+    expect(billMoveProblem(g, 'Congress', undefined, 'press')).toMatch(/not before/);
+  });
+});

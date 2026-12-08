@@ -43,7 +43,7 @@ export const BRITISH_HELP: Partial<Record<HelpTopic, Partial<HelpEntry>>> = {
   },
   debates: {
     title: 'Before Parliament',
-    game: 'Bills now before Parliament that touch the railways, and the private bills for new lines. Lobby for or against them; the vote comes on its day, and the law that passes changes the game for every company.',
+    game: 'Bills now before Parliament that touch the railways, and the private bills for new lines. Click a public bill to work it: give evidence, take up the railway papers, give dinners, put a member on retainer, or set your agents on it (your journalist, counsel, inquiry agent and men each have a move). The vote comes on its day, and the law that passes changes the game for every company.',
     history: 'Private bills were heard by committees of members who sat like judges, heard counsel and examined engineers. In 1846 so many came that the House had to sit in a dozen committees at once.',
   },
   legislatures: {
