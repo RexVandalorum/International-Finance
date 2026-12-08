@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { candidates, VACANCY_TIP, MAX_POSTS, POST_DUTY, POST_LABEL, POSTS, postsHeld, SELF_SALARY, type Post } from '../../sim/rail/executives';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
-import { Bullets, TraitTags } from './OfficerTiles';
+import { railBoardPlan } from '../../sim/rail/boardHire';
+import { BoardTeam, Bullets, TraitTags } from './OfficerTiles';
+import { Icon } from './Icons';
 
 const skillWord = (s: number) => (s >= 0.8 ? 'first rate' : s >= 0.6 ? 'able' : s >= 0.45 ? 'middling' : 'green');
 
@@ -15,6 +17,8 @@ export function HirePrompt({ game, railroad, name, act, onDone }: { game: RailGa
     const list = candidates(game, railroad, post);
     return list.reduce((b, k, i) => (k.skill > list[b]!.skill ? i : b), 0);
   };
+  // Pick each man yourself, or let the board hire a team to an instruction of yours.
+  const [byBoard, setByBoard] = useState(false);
   const [choice, setChoice] = useState<Partial<Record<Post, number | 'self'>>>(() => Object.fromEntries(open.map((p) => [p, best(p)])));
   const salaries = open.reduce((s, p) => {
     const i = choice[p];
@@ -34,6 +38,14 @@ export function HirePrompt({ game, railroad, name, act, onDone }: { game: RailGa
       <div className="modal hire-prompt" role="dialog" aria-modal="true" aria-labelledby="hire-title">
         <h2 id="hire-title">{fresh ? `Officers for the ${name}` : `The ${name} Is Yours`}</h2>
         <p className="small">{fresh ? 'A new company needs its officers before it lays a rail. ' : ''}Running every office yourself soon gets cumbersome. Choose officers for the posts now; each runs his own levers and adds what he is good at. Take a post yourself to draw its salary and learn the job, or leave it vacant to set its levers without anyone's help.</p>
+        <div className="hire-mode" role="radiogroup" aria-label="Who picks the officers">
+          <button type="button" role="radio" aria-checked={!byBoard} className={`secondary small${!byBoard ? ' active' : ''}`} onClick={() => setByBoard(false)}>Pick them myself</button>
+          <button type="button" role="radio" aria-checked={byBoard} className={`secondary small${byBoard ? ' active' : ''}`} data-tip="Ask the board to hire a management team to an instruction of yours" onClick={() => setByBoard(true)}><Icon name="meeting" size={14} /> Board: appoint officers</button>
+        </div>
+        {byBoard ? (
+          <BoardTeam kind="road" plan={(b) => railBoardPlan(game, railroad, b)} label={(p) => POST_LABEL[p as Post]}
+            onAppoint={(brief) => { act({ type: 'boardHire', railroad, brief }); onDone(); }} />
+        ) : <>
         <ul className="plain">
           {open.map((post) => (
             <li key={post} className="hire-post">
@@ -55,8 +67,9 @@ export function HirePrompt({ game, railroad, name, act, onDone }: { game: RailGa
           ))}
         </ul>
         <p className="small">Salaries: <strong>{formatDollars(salaries)}</strong> a year, paid by the company.</p>
+        </>}
         <div className="modal-actions">
-          <button className="primary" onClick={hire}>Appoint them</button>
+          {!byBoard && <button className="primary" onClick={hire}>Appoint them</button>}
           <button className="secondary" onClick={onDone}>Not now</button>
         </div>
       </div>
