@@ -14,6 +14,7 @@ import type { Selection } from './selection';
 import type { Network } from '../../sim/rail/network';
 import { Icon, type IconName } from './Icons';
 import { LegislatureMap, offMap, useLegisFloat } from './LegislatureMap';
+import { officeTitle } from '../../sim/rail/office';
 
 export function LegislaturesPanel({ network, game, onSelect }: { network: Network; game: RailGameState; onSelect: (s: Selection) => void }) {
   const [floating, setFloating] = useLegisFloat();
@@ -67,6 +68,7 @@ export function LegislaturesBody({ network, game, onSelect }: { network: Network
     <div className="legis-body">
       <div className="state-chips">
         {offMap(game).map(chip)}
+        {game.office && <span className="tag mine legis-office" data-tip={`Until January ${game.office.until}`}>{officeTitle(game, game.office)}</span>}
         <span className="legis-election quiet small" data-tip={election}><Icon name="meeting" size={12} /> {isMania(game.scenarioId) ? next.year : `Nov. ${next.year}`}</span>
       </div>
       <LegislatureMap network={network} game={game} onSelect={onSelect} />

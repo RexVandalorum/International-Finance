@@ -8,6 +8,7 @@ import { cur } from './money';
 import { PLAYER } from './control';
 import { officialsOf, type Official } from './charters';
 import { opinionIn } from './opinion';
+import { governs } from './office';
 
 // The state houses' own railroad bills. Each session a legislature where you
 // run track may take one up: some you want (an aid act, a right-of-way act, a
@@ -412,8 +413,8 @@ export function stateBillsMonth(state: RailGameState, rng: Rng, news: RailNews[]
     sb.waiting[key(b.body, b.repeal ?? b.id)] = STATE_RETRY_MONTHS;
     if (b.support + (rng.next() - 0.5) * 0.1 > 0) {
       const gov = governorOf(state, b.body);
-      if (gov && b.support < OVERRIDE && rng.chance(vetoChance(state, b))) {
-        news.push({ kind: 'politics', text: `${billTitle(b)} passes the ${b.body} legislature, and Governor ${gov.name} vetoes it. The members have not the votes to override him.` });
+      if ((gov || governs(state, b.body)) && b.support < OVERRIDE && rng.chance(vetoChance(state, b))) {
+        news.push({ kind: 'politics', text: `${billTitle(b)} passes the ${b.body} legislature, and ${governs(state, b.body) ? 'you veto it' : `Governor ${gov!.name} vetoes it`}. The members have not the votes to override him.` });
         continue;
       }
       if (gov && b.support >= OVERRIDE && rng.chance(vetoChance(state, b))) news.push({ kind: 'politics', text: `Governor ${gov.name} vetoes ${billTitle(b).toLowerCase()}, and the ${b.body} legislature passes it over his veto.` });
@@ -481,6 +482,8 @@ export function governorOf(state: RailGameState, st: string): Official | undefin
  * principled one stands against the railroads when the people do.
  */
 export function vetoChance(state: RailGameState, b: StateBill): number {
+  // In the chair yourself, you sign what you want and veto what you do not.
+  if (governs(state, b.body)) return wantOf(b) === 1 ? 0 : 1;
   const gov = governorOf(state, b.body);
   if (!gov) return 0;
   const forRoads = wantOf(b) === 1;

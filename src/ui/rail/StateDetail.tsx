@@ -3,6 +3,8 @@ import { OFFICE_TITLE, officialsOf } from '../../sim/rail/charters';
 import { CAMPAIGN_TIERS, campaignCost, campaignLift, campaignProblem, nextElection, PRESIDENTS, raceCost, raceOdds, raceProblem } from '../../sim/rail/elections';
 import { BILLS } from '../../sim/rail/federal';
 import { opinionWord } from '../../sim/rail/opinion';
+import { homeState, officeTitle, runCost, runProblem, winChance, type OfficeKind } from '../../sim/rail/office';
+import { isMania } from '../../sim/rail/era';
 import { iousIn } from '../../sim/rail/favours';
 import { GAIN_ORDER, gainLeft, GAINS, influence } from '../../sim/rail/lobbying';
 import { debates, hired, isTarget, lobbySpend } from '../../sim/rail/lobbyist';
@@ -127,6 +129,23 @@ export function StateDetail({ network, game, name, act, onSelect, controllers, o
         </ul>
       )}
       {(game.campaigns?.[name] ?? 0) > 0 && <p className="small">Given {formatDollars(game.campaigns![name]!)} so far, worth about +{Math.round(campaignLift(game, name) * 100)} in mood after the election.</p>}
+      {!federal && (
+        <div className="pool-actions office-run">
+          {(['senator', 'governor'] as OfficeKind[]).filter((k) => k === 'senator' || homeState(game) === name).map((k) => {
+            const why = runProblem(game, k, name);
+            const mine = game.office?.body === name && game.office.kind === k;
+            const standing = game.candidacy?.body === name && game.candidacy.kind === k;
+            if (mine) return <span key={k} className="tag mine">{officeTitle(game, game.office!)} to {game.office!.until}</span>;
+            if (standing) return <span key={k} className="tag" data-tip={`${Math.round(winChance(game, k, name) * 100)} in 100, as things stand`}>Standing, {game.candidacy!.month === 1 ? 'Jan.' : 'Nov.'} {game.candidacy!.year}</span>;
+            const label = k === 'senator' ? (isMania(game.scenarioId) ? 'Stand for Parliament' : 'Run for the Senate') : 'Run for governor';
+            const perk = k === 'senator' ? 'In office your moves in the national body go a quarter further and your vote leans every bill your way.' : 'In office you sign or veto every railroad bill in the state yourself.';
+            return (
+              <button key={k} className="link small" disabled={!!why} data-tip={`${label}: ${formatDollars(runCost(k, name))}, about ${Math.round(winChance(game, k, name) * 100)} in 100 to win. ${perk} The papers watch an officeholder closer.${why ? ` (${why})` : ''}`}
+                onClick={() => act({ type: 'runForOffice', kind: k, body: name })}>{label}</button>
+            );
+          })}
+        </div>
+      )}
       {!federal && l.bought === 0 && (
         <div className="pool-actions">
           <button className="link small danger" disabled={!!politicsProblem(game, 'buy', name)} data-tip={politicsProblem(game, 'buy', name) ?? undefined} onClick={() => act({ type: 'buyLegislature', legislature: name })}>

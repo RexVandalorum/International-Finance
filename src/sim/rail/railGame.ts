@@ -79,6 +79,7 @@ import { orderWork, rivalWorks, workProblem, worksBoost, worksCostFactor, worksM
 import { federalBondDiscount, federalCostFactor, federalMonth, federalMove, federalProblem, MOVES, type BillId, type FederalMove, type FederalState } from './federal';
 import { gainsMonth, rightOfWayFactor, type GainKind } from './lobbying';
 import { opinionMonth } from './opinion';
+import { officeMonth, run, runProblem, type Candidacy, type Office, type OfficeKind } from './office';
 import { favoursMonth, grantFavour, grantProblem, refuseFavour, type Favours } from './favours';
 import { leaseDividend, leaseProblem, leasesMonth, signLease, surrenderLease, surrenderProblem, type Lease } from './leases';
 import { introduceBill, introduceProblem, stateBillsMonth, stateLawCostFactor, stateMove, stateMoveProblem, type RoadLaw, type StateBillId, type StateBills, type StateLawId } from './stateBills';
@@ -834,6 +835,10 @@ export interface RailGameState {
   opinion?: Record<string, number>;
   /** Close races before the next legislative election. */
   races?: Race[];
+  /** The office you hold, if any. */
+  office?: Office;
+  /** The office you are standing for. */
+  candidacy?: Candidacy;
   /** Shot by an enemy: the game ended with your death. */
   shot?: boolean;
   /** Fled abroad out of the courts' reach: the game ended with your flight. */
@@ -1083,6 +1088,8 @@ export type RailAction =
   | { type: 'introduceBill'; body: string; bill: StateBillId; repeal?: StateLawId; railroad?: string }
   /** Lease another road's line to one you run, at its board's asking rental. */
   | { type: 'lease'; lessee: string; lessor: string }
+  /** Stand for the Senate (or Parliament) or for governor. */
+  | { type: 'runForOffice'; kind: OfficeKind; body: string }
   /** Back the railroads' man in a close race. */
   | { type: 'backRace'; index: number }
   /** Grant or refuse a member's favour. */
@@ -2695,6 +2702,12 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       next.rngState = rng.state;
       return next;
     }
+    case 'runForOffice': {
+      if (runProblem(state, action.kind, action.body)) return state;
+      const next = structuredClone(state);
+      run(next, action.kind, action.body, next.news);
+      return next;
+    }
     case 'backRace': {
       if (raceProblem(state, action.index)) return state;
       const next = structuredClone(state);
@@ -3470,6 +3483,7 @@ function endTurn(state: RailGameState): RailGameState {
   stateBillsMonth(next, rng, news);
   favoursMonth(next, rng, news);
   electionsMonth(next, rng, news);
+  officeMonth(next, rng, news);
   book('Politics');
   operate(next, rng);
   leasesMonth(next, news);

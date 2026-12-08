@@ -7,6 +7,7 @@ import { attorneyOf, pressTerms } from './agents';
 import { hired, reachIn } from './lobbyist';
 import { callIn, iousIn } from './favours';
 import { governorOf } from './stateBills';
+import { senateFactor } from './office';
 import { isMania, isPacific, onEra, refill } from './era';
 import { WEST_LAND_GRANT_STATES } from './west';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
@@ -260,6 +261,10 @@ export function moveCost(state: RailGameState, move: FederalMove, body: string =
 
 /** How a push from you lands: a witness the papers hate does harm; the right man makes a move go further. */
 export function movePush(state: RailGameState, move: FederalMove, body: string = CONGRESS): number {
+  return moveBase(state, move, body) * (body === CONGRESS && move !== 'testify' ? senateFactor(state) : 1);
+}
+
+function moveBase(state: RailGameState, move: FederalMove, body: string): number {
   const m = MOVES[move];
   if (move === 'testify') return m.push * (1 - state.notoriety / 50);
   if (move === 'dinners') {
