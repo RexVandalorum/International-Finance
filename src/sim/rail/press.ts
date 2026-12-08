@@ -1,4 +1,5 @@
 import { pressTerms } from './agents';
+import { puffOpinion } from './opinion';
 import type { Rng } from '../rng';
 import { notorietyFloor } from './backgrounds';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
@@ -89,6 +90,7 @@ export function runStory(state: RailGameState, story: Story, target: string | un
   if (story === 'puff') {
     if (p) p.standing = Math.min(100, p.standing + PUFF_STANDING);
     state.notoriety = Math.max(notorietyFloor(state), state.notoriety - PUFF_NOTORIETY);
+    puffOpinion(state);
     news.push({ kind: 'personal', text: 'The Tribune gives three columns to your charities and your plain dealing. It is read aloud in the best drawing rooms.' });
   } else if (story === 'smear') {
     const baron = scenario.barons.find((b) => b.id === target)!;

@@ -212,7 +212,12 @@ export const HELP = {
   },
   debates: {
     title: 'Before the legislatures',
-    game: 'Bills now under debate that touch the railroads. Lobby for or against them; the vote comes on its day, and the law that passes changes the game for every road.',
+    game: 'Charters and bills now before Congress and the state houses. Click a bill to work it: testify, buy space in the papers, give dinners (your lobbyist makes them go further), or keep a member on retainer, who leans every bill in that house your way for a year. Each agent adds a move: your newspaper man takes the bill up in his paper, your attorney drafts amendments (a bad law passed with them lapses in two years), your detective finds something on the chairman, and your guards pack the gallery. The rougher moves can come out, and then the votes swing the other way. A state house where your roads run takes up a railroad bill now and then: aid acts, right-of-way acts and general railroad laws help you; taxes on earnings, stock-killing laws and anti-pass laws do not. From a state\'s own page you can have a friendly member bring in a bill of yours, or a repeal of a law you dislike, if you keep a lobbyist or have friends there.',
+  },
+  bosses: {
+    title: 'The bosses',
+    game: 'The city machines deliver a legislature\'s votes, its wards on election day and its judges, for a price by the month. A boss on your retainer warms his house toward the railroads, pushes its bills your way, and helps the men you back in its close races. Each has his nature: a grasping man costs more, a genial one warms the house faster, a feared one pushes harder, a careful one is less likely to be caught, a reckless one more, and a fickle one may sell you to a richer rival, who then has the machine against you for a year. When a boss is indicted, your name may be in his books.',
+    history: 'Tweed\'s Ring took perhaps $45 million from New York City before the Times printed its accounts in 1871. The Erie paid it handsomely for laws in Albany.',
   },
   legislatures: {
     title: 'The legislatures',

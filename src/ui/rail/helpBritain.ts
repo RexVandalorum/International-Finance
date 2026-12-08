@@ -43,8 +43,13 @@ export const BRITISH_HELP: Partial<Record<HelpTopic, Partial<HelpEntry>>> = {
   },
   debates: {
     title: 'Before Parliament',
-    game: 'Bills now before Parliament that touch the railways, and the private bills for new lines. Lobby for or against them; the vote comes on its day, and the law that passes changes the game for every company.',
+    game: 'Bills now before Parliament that touch the railways, and the private bills for new lines. Click a public bill to work it: give evidence, take up the railway papers, give dinners, put a member on retainer, or set your agents on it (your journalist, counsel, inquiry agent and men each have a move). The vote comes on its day, and the law that passes changes the game for every company.',
     history: 'Private bills were heard by committees of members who sat like judges, heard counsel and examined engineers. In 1846 so many came that the House had to sit in a dozen committees at once.',
+  },
+  bosses: {
+    title: 'Election agents',
+    game: 'The party election agents know the price of every freeman in every borough. Retained, one warms Parliament toward the railways, pushes its bills your way and helps your candidates. A fickle man may sell himself to a richer rival; a careless one may be exposed before an election committee, with your name in his books.',
+    history: 'Francis Bonham managed the Conservatives\' elections from the Carlton Club, and Joseph Parkes and James Coppock the Whigs\' from the Reform Club.',
   },
   legislatures: {
     title: 'Parliament',

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { passConsents } from './stateBills';
 import { BOARD_SEATS, boardOpen, inDisgrace, mergeTargets, motionProblem, yourSeats } from './board';
 import { PLAYER } from './control';
 import { safetyUpkeep, upkeepLevel, WAGE_SHARE, wageCostFactor, wageLevel, wagePressure, wreckFactor, type Executive } from './executives';
@@ -154,7 +155,7 @@ describe('the board of directors', () => {
     const target = mergeTargets(g, id)[0]!;
     expect(target).toBeTruthy();
     g.companies[target]!.controller = PLAYER;
-    const next = railStep(g, { type: 'boardMotion', railroad: id, motion: 'merge', target });
+    const next = passConsents(railStep(g, { type: 'boardMotion', railroad: id, motion: 'merge', target }));
     expect(next.companies[target]).toBeUndefined();
     expect(next.merged?.[target]).toBe(id);
     // The meeting's minutes are the road's own news, so the takeover must be filed under the road.

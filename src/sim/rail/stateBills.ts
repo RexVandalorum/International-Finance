@@ -1,0 +1,603 @@
+import type { Rng } from '../rng';
+import { isMania } from './era';
+import { applyBillMove, billMoveProblem, SUNSET_MONTHS, type BillTrack, type FederalMove } from './federal';
+import { GAINS, hasGain, influence, playerStates } from './lobbying';
+import { AID_ACT_MONTHS, aidActPays, aidActPerMile, CONGRESS, effectiveMood, LEGISLATURES } from './politics';
+import { worldOf, type RailGameState, type RailNews } from './railGame';
+import { cur } from './money';
+import { PLAYER } from './control';
+import { absorb, mergerProblem, type MergerMix } from './merger';
+import { officialsOf, type Official } from './charters';
+import { opinionIn } from './opinion';
+import { governs } from './office';
+
+// The state houses' own railroad bills. Each session a legislature where you
+// run track may take one up: some you want (an aid act, a right-of-way act, a
+// general railroad law), some you do not (a tax on earnings, a stock-killing
+// law, an end to free passes). Every bill has its friends and enemies; you
+// work it with the same moves as a bill in Congress, and your agents each
+// add one of their own. You can also have a friendly member bring in a bill
+// of yours, or move to repeal a law you dislike.
+
+export type StateBillId = 'aidAct' | 'rightOfWay' | 'incorporation' | 'railTax' | 'stockLaw' | 'antiPass' | 'roadTax' | 'roadRates' | 'consolidation';
+/** Laws a rival baron gets passed against one road of yours. */
+export type RoadLawKind = 'roadTax' | 'roadRates';
+/** Laws that stand until repealed (or until a sunset clause runs out). The good ones that lapse on their own live where they always did. */
+export type StateLawId = 'incorporation' | 'railTax' | 'stockLaw' | 'antiPass' | 'granger';
+
+export interface StateBillSpec {
+  title: string;
+  blurb: string;
+  ifPassed: string;
+  /** Whether a railroad man wants it. */
+  good: boolean;
+  from: number;
+  /** Where it starts, before the members' feeling for the railroads. */
+  start: number;
+  lobby: { who: string; push: number }[];
+}
+
+export const STATE_BILLS: Record<StateBillId, StateBillSpec> = {
+  aidAct: {
+    title: 'A railroad aid act', good: true, from: 1840, start: -0.05,
+    blurb: 'The state to pay so much a mile toward every new line, and the towns to vote bonds.',
+    ifPassed: 'For five years every new line in the state, yours and your rivals\', is paid for by the mile.',
+    lobby: [{ who: 'The canal men and the tax-payers\' leagues', push: -0.02 }, { who: 'The towns without a railroad', push: 0.015 }],
+  },
+  rightOfWay: {
+    title: 'A right-of-way act', good: true, from: 1840, start: 0,
+    blurb: 'Condemnation made easy: farmers who will not sell their land to a railroad can be made to.',
+    ifPassed: 'For two years new lines into or out of the state cost 8% less.',
+    lobby: [{ who: 'The farmers on the surveyed lines', push: -0.02 }, { who: 'The railroad men', push: 0.01 }],
+  },
+  incorporation: {
+    title: 'A general railroad law', good: true, from: 1848, start: 0.05,
+    blurb: 'Any company that files articles and subscribes its stock may build, without a special act of the legislature.',
+    ifPassed: 'Charters in the state come more easily, to you and to your rivals.',
+    lobby: [{ who: 'The members who sell special charters', push: -0.02 }, { who: 'The reformers and the boards of trade', push: 0.015 }],
+  },
+  railTax: {
+    title: 'A tax on railroad earnings', good: false, from: 1850, start: -0.05,
+    blurb: 'The farmers pay a property tax on every acre; the railroads, the bill says, should pay on every dollar they take.',
+    ifPassed: 'Every road pays a tax on each mile it runs in the state, every month.',
+    lobby: [{ who: 'The farmers and the county treasurers', push: 0.025 }, { who: 'The railroad presidents', push: -0.015 }],
+  },
+  stockLaw: {
+    title: 'A stock-killing law', good: false, from: 1853, start: -0.05,
+    blurb: 'The roads to fence their lines and pay double for every cow, hog and horse their trains kill.',
+    ifPassed: 'Running costs rise on the miles your roads run in the state.',
+    lobby: [{ who: 'The stock farmers', push: 0.025 }, { who: 'The railroad presidents', push: -0.015 }],
+  },
+  consolidation: {
+    title: 'A consolidation act', good: true, from: 1800, start: 0.1,
+    blurb: 'Two roads would become one, and the state must consent: the members ask who gains, and the roads shut out ask loudest.',
+    ifPassed: 'The roads are joined on the terms the boards agreed.',
+    lobby: [],
+  },
+  roadTax: {
+    title: 'A special tax on one road', good: false, from: 1840, start: -0.1,
+    blurb: 'A rival\'s members say one road has grown fat on the state and should pay for it.',
+    ifPassed: 'That road alone pays a double tax on each mile it runs in the state, every month.',
+    lobby: [{ who: 'The county treasurers', push: 0.01 }],
+  },
+  roadRates: {
+    title: 'A bill to fix one road\'s rates', good: false, from: 1840, start: -0.1,
+    blurb: 'A rival\'s members would have the state fix what one road may charge, and no other.',
+    ifPassed: 'That road may charge no more than 90% of the tariff anywhere it runs.',
+    lobby: [{ who: 'The shippers on its line', push: 0.01 }],
+  },
+  antiPass: {
+    title: 'An anti-pass law', good: false, from: 1866, start: -0.1,
+    blurb: 'No member, judge or officer of the state to ride on a free pass. Half the capitol travels on yours.',
+    ifPassed: 'Your lobbyist\'s friends there come a third slower.',
+    lobby: [{ who: 'The Grange and the reform papers', push: 0.02 }, { who: 'The members who ride free', push: -0.015 }],
+  },
+};
+
+export const STATE_BILL_ORDER = Object.keys(STATE_BILLS) as StateBillId[];
+
+/** What a repeal bill is called, for the laws you can repeal. */
+export const LAW_TITLES: Record<StateLawId, string> = {
+  incorporation: 'the general railroad law',
+  railTax: 'the tax on railroad earnings',
+  stockLaw: 'the stock-killing law',
+  antiPass: 'the anti-pass law',
+  granger: 'the Granger law',
+};
+
+/** A bill or law aimed at one road, and the baron behind it. */
+export interface Aim {
+  railroad: string;
+  /** The road's short name, for the papers. */
+  road: string;
+  /** The baron who brought it in; missing on your own repeal. */
+  by?: string;
+  byName?: string;
+}
+
+/** A law against one road in one state: months left, or -1 until repealed. */
+export interface RoadLaw {
+  body: string;
+  kind: RoadLawKind;
+  railroad: string;
+  road: string;
+  left: number;
+}
+
+export interface StateBill extends BillTrack {
+  id: StateBillId;
+  body: string;
+  /** Aimed at one road. */
+  aim?: Aim;
+  /** A consolidation the state must consent to: the roads and the terms. */
+  merger?: { buyer: string; target: string; mix: MergerMix; name?: string; title: string };
+  /** Rival barons whose roads run here, against a consolidation. */
+  against?: string[];
+  /** A bill to repeal a law: its id. */
+  repeal?: StateLawId;
+  /** A friendly member brought it in for you. */
+  mine?: boolean;
+}
+
+export interface StateBills {
+  open: StateBill[];
+  /** Bills waiting for the house to be free of the one before it. */
+  queue?: StateBill[];
+  /** Bills that failed or were just decided, by `${body}:${id}`, and the months before they may come back. */
+  waiting: Record<string, number>;
+}
+
+export const STATE_SESSION_MONTHS = 6;
+export const STATE_RETRY_MONTHS = 18;
+/** Odds a legislature where you run track takes up a railroad bill in a month, when none is before it. */
+export const BILL_CHANCE = 1 / 24;
+/** Tax on earnings, a mile a month. */
+export const RAIL_TAX_PER_MILE = 12;
+/** What the stock law adds to running costs on the miles it covers. */
+export const STOCK_LAW_COST = 0.04;
+/** The general railroad law's lift to charter odds. */
+export const INCORPORATION_BONUS = 0.08;
+/** What the anti-pass law leaves of your lobbyist's monthly gain in friends. */
+export const ANTI_PASS_FACTOR = 0.67;
+/** What a friendly member asks to bring in a bill, as a share of the legislature's price. */
+export const INTRODUCE_SHARE = 0.05;
+
+export function stateBills(state: RailGameState): StateBills {
+  return (state.stateBills ??= { open: [], waiting: {} });
+}
+
+/** Months left on a standing law in a state: -1 stands until repealed, 0 is no law. */
+export function lawLeft(state: Pick<RailGameState, 'stateLaws' | 'legislatures'>, st: string, law: StateLawId): number {
+  if (law === 'granger') return state.legislatures?.[st]?.granger ? -1 : 0;
+  return state.stateLaws?.[st]?.[law] ?? 0;
+}
+
+export const hasLaw = (state: Pick<RailGameState, 'stateLaws' | 'legislatures'>, st: string, law: StateLawId) => lawLeft(state, st, law) !== 0;
+
+/** What you want of a bill: +1 for it to pass, -1 to fail. */
+export function wantOf(b: Pick<StateBill, 'id' | 'repeal'>): 1 | -1 {
+  return b.repeal || STATE_BILLS[b.id].good ? 1 : -1;
+}
+
+/** What a law against one road is called. */
+export function roadLawTitle(kind: RoadLawKind, road: string): string {
+  return kind === 'roadTax' ? `the special tax on the ${road}` : `the ${road} rate law`;
+}
+
+export function billTitle(b: Pick<StateBill, 'id' | 'repeal' | 'aim'> & { merger?: StateBill['merger'] }): string {
+  if (b.merger) return b.merger.title;
+  if (b.aim && (b.id === 'roadTax' || b.id === 'roadRates')) {
+    return b.repeal ? `A bill to repeal ${roadLawTitle(b.id, b.aim.road)}` : b.id === 'roadTax' ? `A special tax on the ${b.aim.road}` : `A bill to fix the ${b.aim.road}'s rates`;
+  }
+  return b.repeal ? `A bill to repeal ${LAW_TITLES[b.repeal]}` : STATE_BILLS[b.id].title;
+}
+
+export function billEffect(b: Pick<StateBill, 'id' | 'repeal' | 'aim'>): string {
+  if (b.aim && b.repeal) return 'The law goes off the books.';
+  if (b.aim) return STATE_BILLS[b.id].ifPassed.replace('That road', `The ${b.aim.road}`);
+  return b.repeal ? `${LAW_TITLES[b.repeal].charAt(0).toUpperCase()}${LAW_TITLES[b.repeal].slice(1)} goes off the books.` : STATE_BILLS[b.id].ifPassed;
+}
+
+/** Laws against one road in force in a state. */
+export function roadLawsIn(state: Pick<RailGameState, 'roadLaws'>, body: string): RoadLaw[] {
+  return (state.roadLaws ?? []).filter((l) => l.body === body);
+}
+
+/** Whether a rate law aimed at it binds a road anywhere. */
+export function roadRateLaw(state: Pick<RailGameState, 'roadLaws'>, railroad: string): boolean {
+  return !!state.roadLaws?.some((l) => l.kind === 'roadRates' && l.railroad === railroad);
+}
+
+/** Whether a bill would do anything in a state just now. */
+export function billApplies(state: RailGameState, st: string, id: StateBillId): boolean {
+  if (state.year < STATE_BILLS[id].from) return false;
+  switch (id) {
+    case 'aidAct': return (state.aidActs?.[st] ?? 0) <= 0;
+    case 'rightOfWay': return !hasGain(state, st, 'rightOfWay');
+    case 'roadTax':
+    case 'roadRates':
+    case 'consolidation': return false;
+    default: return !hasLaw(state, st, id);
+  }
+}
+
+/** The bodies whose bills you hear about: where your roads run and where your charters are pending. */
+function watched(state: RailGameState): string[] {
+  const out = new Set(playerStates(state));
+  for (const p of state.projects) if (p.stage === 'charter' && (p.owner ?? PLAYER) === PLAYER) for (const st of p.states ?? []) out.add(st);
+  return [...out].filter((s) => s !== CONGRESS && LEGISLATURES[s] && state.legislatures?.[s]);
+}
+
+const key = (body: string, id: StateBillId | StateLawId) => `${body}:${id}`;
+
+function start(state: RailGameState, body: string, id: StateBillId, extra = 0): number {
+  return Math.max(-0.9, Math.min(0.9, STATE_BILLS[id].start + effectiveMood(state, body) * 0.3 * (STATE_BILLS[id].good ? 1 : -1) + extra));
+}
+
+/** The bills you could have a friendly member bring in: good ones that would do something, and repeals of laws in force. */
+export function introducible(state: RailGameState, body: string): { id: StateBillId; repeal?: StateLawId; railroad?: string; title: string }[] {
+  if (isMania(state.scenarioId) || body === CONGRESS || !LEGISLATURES[body]) return [];
+  const good = STATE_BILL_ORDER.filter((id) => STATE_BILLS[id].good && billApplies(state, body, id)).map((id) => ({ id, title: STATE_BILLS[id].title }));
+  const repeals = (Object.keys(LAW_TITLES) as StateLawId[]).filter((law) => hasLaw(state, body, law)).map((law) => ({
+    // A repeal carries the law's own bill id where there is one; the Granger law never came through here.
+    id: (law === 'granger' ? 'railTax' : law) as StateBillId, repeal: law, title: billTitle({ id: 'railTax', repeal: law }),
+  }));
+  const aimed = roadLawsIn(state, body).map((l) => ({ id: l.kind as StateBillId, repeal: l.kind as StateLawId, railroad: l.railroad, title: `A bill to repeal ${roadLawTitle(l.kind, l.road)}` }));
+  return [...good, ...repeals, ...aimed];
+}
+
+export function introduceCost(body: string): number {
+  return Math.round(((LEGISLATURES[body]?.price ?? 50_000) * INTRODUCE_SHARE) / 500) * 500;
+}
+
+export function introduceProblem(state: RailGameState, body: string, id: StateBillId, repeal?: StateLawId, railroad?: string): string | null {
+  if (state.finished) return 'The game is over.';
+  if (isMania(state.scenarioId)) return 'Private bills go before Parliament by petition.';
+  if (!LEGISLATURES[body] || body === CONGRESS) return 'Choose a state.';
+  if (!introducible(state, body).some((x) => x.id === id && x.repeal === repeal && x.railroad === railroad)) return repeal ? 'There is no such law there.' : 'That would do nothing there just now.';
+  if (state.stateBills?.open.some((b) => b.body === body)) return 'The legislature has a railroad bill before it already.';
+  if ((state.stateBills?.waiting[key(body, repeal ?? id)] ?? 0) > 0) return 'It was voted on lately. The members will not hear it again so soon.';
+  if (state.legal?.warrants.some((w) => w.state === body)) return `There is a warrant for your arrest in ${body}.`;
+  if (!state.lobbyHire && influence(state, body) < 0.2 && effectiveMood(state, body) < 0.3) return 'You need a friend in the house: a lobbyist, or friends there.';
+  if (state.cash < introduceCost(body)) return 'You do not have the cash.';
+  return null;
+}
+
+/** A friendly member brings in your bill. Mutates the state; the caller checks introduceProblem. */
+export function introduceBill(state: RailGameState, body: string, id: StateBillId, repeal: StateLawId | undefined, news: RailNews[], railroad?: string): void {
+  state.cash -= introduceCost(body);
+  const friends = Math.min(0.2, influence(state, body) * 0.1);
+  const support = repeal
+    ? Math.max(-0.9, Math.min(0.9, -0.15 + effectiveMood(state, body) * 0.3 + friends))
+    : start(state, body, id, friends);
+  const law = railroad ? roadLawsIn(state, body).find((l) => l.railroad === railroad && l.kind === id) : undefined;
+  const b: StateBill = { id, body, support, monthsLeft: STATE_SESSION_MONTHS, mine: true, ...(repeal ? { repeal } : {}), ...(law ? { aim: { railroad: law.railroad, road: law.road } } : {}) };
+  stateBills(state).open.push(b);
+  news.push({ kind: 'politics', text: `A friendly member brings ${billTitle(b).toLowerCase()} before the ${body} legislature. It comes to a vote in ${STATE_SESSION_MONTHS} months.` });
+}
+
+/** The railroad bill before a state house, if any: there is never more than one. */
+export function billBefore(state: Pick<RailGameState, 'stateBills'>, body: string): StateBill | undefined {
+  return state.stateBills?.open.find((b) => b.body === body);
+}
+
+export function stateMoveProblem(state: RailGameState, body: string, move: FederalMove): string | null {
+  return billMoveProblem(state, body, billBefore(state, body), move);
+}
+
+export function stateMove(state: RailGameState, body: string, move: FederalMove, side: 1 | -1, rng: Rng, news: RailNews[]): void {
+  const b = billBefore(state, body)!;
+  applyBillMove(state, body, b, billTitle(b), move, side, rng, news);
+}
+
+/** Miles a railroad runs in a state, counting a division that crosses the line as half in each. */
+export function milesInState(state: RailGameState, railroad: string, st: string): number {
+  const { network } = worldOf(state);
+  return (network.railroads.get(railroad)?.segments ?? []).reduce((a, s) => a + (s.miles * [s.from, s.to].filter((x) => network.cities.get(x)?.state === st).length) / 2, 0);
+}
+
+/** Running costs under the states' stock laws, for a railroad: the law's share on the miles it covers. */
+export function stateLawCostFactor(state: RailGameState, railroad: string): number {
+  if (!state.stateLaws) return 1;
+  const states = Object.keys(state.stateLaws).filter((st) => hasLaw(state, st, 'stockLaw'));
+  if (!states.length) return 1;
+  const all = (worldOf(state).network.railroads.get(railroad)?.segments ?? []).reduce((a, s) => a + s.miles, 0);
+  if (!all) return 1;
+  const covered = states.reduce((a, st) => a + milesInState(state, railroad, st), 0);
+  return 1 + (STOCK_LAW_COST * covered) / all;
+}
+
+function pass(state: RailGameState, b: StateBill, news: RailNews[]): void {
+  const st = b.body;
+  if (b.merger) {
+    const m = b.merger;
+    const why = mergerProblem(state, m.buyer, m.target, m.mix);
+    if (why) {
+      news.push({ kind: 'control', railroad: m.buyer, text: `The ${st} legislature consents to ${m.title.toLowerCase().replace(/^the /, 'the ')}, but it falls through: ${why.charAt(0).toLowerCase()}${why.slice(1)}` });
+      return;
+    }
+    news.push({ kind: 'politics', railroad: m.buyer, text: `The ${st} legislature passes the act for ${m.title.toLowerCase()}.` });
+    absorb(state, m.buyer, m.target, m.mix, news, m.name);
+    const cc = state.companies[m.buyer];
+    if (cc && cc.controller !== PLAYER && (state.holdings[m.buyer] ?? 0) > cc.shares / 2) cc.controller = PLAYER;
+    return;
+  }
+  if (b.aim && (b.id === 'roadTax' || b.id === 'roadRates')) {
+    const aim = b.aim;
+    if (b.repeal) {
+      state.roadLaws = (state.roadLaws ?? []).filter((l) => !(l.body === st && l.kind === b.id && l.railroad === aim.railroad));
+      news.push({ kind: 'politics', text: `The ${st} legislature repeals ${roadLawTitle(b.id, aim.road)}.` });
+    } else {
+      (state.roadLaws ??= []).push({ body: st, kind: b.id, railroad: aim.railroad, road: aim.road, left: b.amended ? SUNSET_MONTHS : -1 });
+      news.push({ kind: 'politics', railroad: aim.railroad, text: `The ${st} legislature passes ${billTitle(b).replace(/^A /, 'a ')}${aim.byName ? `, ${aim.byName}'s work` : ''}. ${billEffect(b)}${b.amended ? ' Your attorney\'s sunset clause ends it in two years.' : ''}` });
+    }
+    return;
+  }
+  if (b.repeal) {
+    if (b.repeal === 'granger') {
+      const l = state.legislatures[st];
+      if (l) {
+        l.granger = false;
+        l.stalled = 12;
+      }
+    } else if (state.stateLaws?.[st]) delete state.stateLaws[st]![b.repeal];
+    news.push({ kind: 'politics', text: `The ${st} legislature repeals ${LAW_TITLES[b.repeal]}.` });
+    return;
+  }
+  switch (b.id) {
+    case 'aidAct':
+      (state.aidActs ??= {})[st] = AID_ACT_MONTHS;
+      news.push({ kind: 'politics', text: aidActPays(state, st)
+        ? `The ${st} legislature passes a railroad aid act. For five years every new line in ${st} gets ${cur()}${aidActPerMile(state).toLocaleString('en-US')} a mile from the state.`
+        : `The ${st} legislature passes a township aid law: its towns may vote more in bonds for anyone's road.` });
+      return;
+    case 'rightOfWay':
+      ((state.lobbyGains ??= {})[st] ??= {}).rightOfWay = GAINS.rightOfWay.months;
+      break;
+    case 'roadTax':
+    case 'roadRates':
+    case 'consolidation':
+      return;
+    default:
+      ((state.stateLaws ??= {})[st] ??= {})[b.id] = b.amended && !STATE_BILLS[b.id].good ? SUNSET_MONTHS : -1;
+  }
+  news.push({ kind: 'politics', text: `The ${st} legislature passes ${STATE_BILLS[b.id].title.toLowerCase()}. ${STATE_BILLS[b.id].ifPassed}${b.amended && !STATE_BILLS[b.id].good ? ' Your attorney\'s sunset clause ends it in two years.' : ''}` });
+}
+
+/**
+ * The state houses' month: laws do their work and sunset clauses run down;
+ * a legislature where you run track may take up a bill; friends, enemies and
+ * your retained members push the bills before them; sessions end in votes.
+ * Mutates the state.
+ */
+export function stateBillsMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
+  // Laws in force.
+  for (const [st, laws] of Object.entries(state.stateLaws ?? {})) {
+    if ((laws.railTax ?? 0) !== 0) {
+      for (const id of Object.keys(state.companies)) {
+        const tax = Math.round(milesInState(state, id, st) * RAIL_TAX_PER_MILE);
+        if (tax > 0) state.companies[id]!.treasury -= tax;
+      }
+    }
+    for (const law of Object.keys(laws) as StateLawId[]) {
+      const left = laws[law as Exclude<StateLawId, 'granger'>] ?? 0;
+      if (left <= 0) continue;
+      if (left > 1) laws[law as Exclude<StateLawId, 'granger'>] = left - 1;
+      else {
+        delete laws[law as Exclude<StateLawId, 'granger'>];
+        news.push({ kind: 'politics', text: `${LAW_TITLES[law].charAt(0).toUpperCase()}${LAW_TITLES[law].slice(1)} in ${st} lapses under your attorney's sunset clause.` });
+      }
+    }
+    if (!Object.keys(laws).length) delete state.stateLaws![st];
+  }
+  // Laws against one road.
+  for (const l of state.roadLaws ?? []) {
+    if (l.kind === 'roadTax' && state.companies[l.railroad]) state.companies[l.railroad]!.treasury -= Math.round(milesInState(state, l.railroad, l.body) * RAIL_TAX_PER_MILE * 2);
+    if (l.left > 0) {
+      l.left -= 1;
+      if (l.left === 0) news.push({ kind: 'politics', text: `${roadLawTitle(l.kind, l.road).replace(/^./, (c) => c.toUpperCase())} in ${l.body} lapses under your attorney's sunset clause.` });
+    }
+  }
+  if (state.roadLaws) state.roadLaws = state.roadLaws.filter((l) => l.left !== 0 && state.companies[l.railroad]);
+  if (isMania(state.scenarioId)) return;
+  const sb = stateBills(state);
+  for (const [k, m] of Object.entries(sb.waiting)) {
+    if (m <= 1) delete sb.waiting[k];
+    else sb.waiting[k] = m - 1;
+  }
+  // Bills waiting on a busy house go before it once it is free.
+  for (const q of [...(sb.queue ?? [])]) {
+    if (sb.open.some((b) => b.body === q.body)) continue;
+    sb.open.push(q);
+    sb.queue = sb.queue!.filter((x) => x !== q);
+    news.push({ kind: 'politics', text: `${billTitle(q)} goes before the ${q.body} legislature. It comes to a vote in ${q.monthsLeft} months.` });
+  }
+  // New bills, one at a time in each house.
+  for (const st of watched(state)) {
+    if (sb.open.some((b) => b.body === st) || !rng.chance(BILL_CHANCE)) continue;
+    const mood = effectiveMood(state, st);
+    const pool = STATE_BILL_ORDER.filter((id) => billApplies(state, st, id) && !sb.waiting[key(st, id)]);
+    if (!pool.length) continue;
+    // A sour house takes up bills against the railroads; a friendly one, bills for them.
+    const weights = pool.map((id) => Math.max(0.1, 1 + (STATE_BILLS[id].good ? mood : -mood) * 1.5));
+    let r = rng.next() * weights.reduce((a, w) => a + w, 0);
+    let id = pool[0]!;
+    for (let i = 0; i < pool.length; i++) if ((r -= weights[i]!) <= 0) { id = pool[i]!; break; }
+    const b: StateBill = { id, body: st, support: start(state, st, id), monthsLeft: STATE_SESSION_MONTHS };
+    sb.open.push(b);
+    news.push({ kind: 'politics', text: `Before the ${st} legislature: ${STATE_BILLS[id].title.toLowerCase()}. ${STATE_BILLS[id].blurb} It comes to a vote in ${STATE_SESSION_MONTHS} months.` });
+  }
+  rivalBills(state, rng, news);
+  // Friends and enemies push; a member on your retainer leans your way.
+  for (const b of sb.open) {
+    const spec = STATE_BILLS[b.id];
+    let lobby = b.repeal ? -0.01 : spec.lobby.reduce((s, l) => s + l.push, 0);
+    // Barons shut out of a consolidation work against it.
+    if (b.merger) lobby -= CONSOLIDATION_OPPOSITION * (b.against?.length ?? 0);
+    // The baron behind a bill aimed at you pays his members by the month, while he has the money.
+    if (b.aim?.by && !b.repeal) {
+      const cost = rivalPushCost(b.body);
+      if ((state.baronCash[b.aim.by] ?? 0) >= cost * 4) {
+        state.baronCash[b.aim.by]! -= cost;
+        lobby += RIVAL_PUSH;
+      }
+    }
+    const mood = effectiveMood(state, b.body);
+    const retained = (state.legislatures?.[b.body]?.lobbied ?? 0) > 0 ? 0.015 * wantOf(b) : 0;
+    b.support = Math.max(-1, Math.min(1, b.support + lobby + (b.repeal || spec.good ? 1 : -1) * mood * 0.01 + retained + (rng.next() - 0.5) * 0.04));
+    b.monthsLeft -= 1;
+  }
+  for (const b of sb.open.filter((x) => x.monthsLeft <= 0)) {
+    sb.waiting[key(b.body, b.repeal ?? b.id)] = STATE_RETRY_MONTHS;
+    if (b.support + (rng.next() - 0.5) * 0.1 > 0) {
+      const gov = governorOf(state, b.body);
+      if ((gov || governs(state, b.body)) && b.support < OVERRIDE && rng.chance(vetoChance(state, b))) {
+        news.push({ kind: 'politics', text: `${billTitle(b)} passes the ${b.body} legislature, and ${governs(state, b.body) ? 'you veto it' : `Governor ${gov!.name} vetoes it`}. The members have not the votes to override him.` });
+        continue;
+      }
+      if (gov && b.support >= OVERRIDE && rng.chance(vetoChance(state, b))) news.push({ kind: 'politics', text: `Governor ${gov.name} vetoes ${billTitle(b).toLowerCase()}, and the ${b.body} legislature passes it over his veto.` });
+      pass(state, b, news);
+    }
+    else news.push({ kind: b.merger ? 'control' : 'politics', ...(b.merger ? { railroad: b.merger.buyer } : {}), text: b.merger ? `The ${b.body} legislature refuses its consent to ${b.merger.title.toLowerCase()}. The roads stay as they were.` : `${billTitle(b)} fails in the ${b.body} legislature.` });
+  }
+  sb.open = sb.open.filter((x) => x.monthsLeft > 0);
+}
+
+/** Odds a rival baron who runs track beside yours in a state brings in a bill against your road there, a month. */
+export const RIVAL_BILL_CHANCE = 1 / 72;
+/** What his members add to the bill a month. */
+export const RIVAL_PUSH = 0.03;
+/** What he pays them a month: a share of the legislature's price. */
+export const rivalPushCost = (body: string) => Math.round((LEGISLATURES[body]?.price ?? 50_000) * 0.04);
+
+/**
+ * Rival barons lobby too. A baron whose roads run in a state beside yours
+ * may have his members bring in a bill aimed at your biggest road there: a
+ * special tax, or a rate law for it alone. The more notorious you are, the
+ * readier the house is to hear it. Mutates the state.
+ */
+function rivalBills(state: RailGameState, rng: Rng, news: RailNews[]): void {
+  const { network, scenario } = worldOf(state);
+  const sb = stateBills(state);
+  const mine = Object.entries(state.companies).filter(([, c]) => c.controller === PLAYER && !c.lease).map(([id]) => id);
+  if (!mine.length) return;
+  for (const baron of scenario.barons) {
+    if ((state.baronCash[baron.id] ?? 0) < 200_000) continue;
+    const his = Object.entries(state.companies).filter(([, c]) => c.controller === baron.id).map(([id]) => id);
+    const where = new Set(his.flatMap((id) => (network.railroads.get(id)?.segments ?? []).flatMap((s) => [s.from, s.to].map((x) => network.cities.get(x)?.state ?? ''))));
+    for (const st of where) {
+      if (!LEGISLATURES[st] || st === CONGRESS || sb.open.some((b) => b.body === st)) continue;
+      const target = mine.map((id) => ({ id, miles: milesInState(state, id, st) })).filter((x) => x.miles > 0).sort((a, b) => b.miles - a.miles)[0];
+      if (!target) continue;
+      const kind: RoadLawKind = rng.chance(0.5) ? 'roadTax' : 'roadRates';
+      if ((state.roadLaws ?? []).some((l) => l.body === st && l.kind === kind && l.railroad === target.id) || sb.waiting[key(st, kind)]) continue;
+      if (!rng.chance(RIVAL_BILL_CHANCE * (1 + state.notoriety / 50))) continue;
+      const road = network.railroads.get(target.id)?.short ?? target.id;
+      const b: StateBill = {
+        id: kind, body: st, monthsLeft: STATE_SESSION_MONTHS,
+        support: Math.max(-0.9, Math.min(0.9, -0.1 - effectiveMood(state, st) * 0.2 + state.notoriety / 400)),
+        aim: { railroad: target.id, road, by: baron.id, byName: baron.name },
+      };
+      sb.open.push(b);
+      news.push({ kind: 'politics', railroad: target.id, text: `${baron.name}'s men in the ${st} legislature bring in ${billTitle(b).replace(/^A /, 'a ')}. It comes to a vote in ${STATE_SESSION_MONTHS} months, and he will be paying for votes until then.` });
+      break;
+    }
+  }
+}
+
+/** Months a consolidation act is before the house. */
+export const CONSOLIDATION_MONTHS = 4;
+/** What each rival baron with track in the state takes off its support, a month. */
+export const CONSOLIDATION_OPPOSITION = 0.015;
+
+/** The state that must consent to joining two roads: where the road taken in runs most. */
+export function consentState(state: RailGameState, target: string): string | undefined {
+  const { network } = worldOf(state);
+  const states = [...new Set((network.railroads.get(target)?.segments ?? []).flatMap((s) => [s.from, s.to].map((x) => network.cities.get(x)?.state ?? '')))].filter((st) => LEGISLATURES[st] && st !== CONGRESS);
+  return states.sort((a, b) => milesInState(state, target, b) - milesInState(state, target, a))[0];
+}
+
+/** Whether joining these roads is waiting on a legislature now. */
+export function consentPending(state: Pick<RailGameState, 'stateBills'>, target: string): boolean {
+  const all = [...(state.stateBills?.open ?? []), ...(state.stateBills?.queue ?? [])];
+  return all.some((b) => b.merger && (b.merger.target === target || b.merger.buyer === target));
+}
+
+/**
+ * Two of your roads agree to join: the state where the road taken in runs
+ * must pass an act for it. Mutates the state; returns false if no
+ * legislature need consent (Britain, or a road with no state), and the
+ * caller joins them at once.
+ */
+export function askConsent(state: RailGameState, buyer: string, target: string, mix: MergerMix, name: string | undefined, news: RailNews[]): boolean {
+  if (isMania(state.scenarioId)) return false;
+  const st = consentState(state, target);
+  if (!st) return false;
+  const { network, scenario } = worldOf(state);
+  const a = network.railroads.get(buyer)!;
+  const z = network.railroads.get(target)!;
+  const against = scenario.barons.filter((bn) => Object.entries(state.companies).some(([id, c]) => c.controller === bn.id && milesInState(state, id, st) > 0)).map((bn) => bn.id);
+  const b: StateBill = {
+    id: 'consolidation', body: st, monthsLeft: CONSOLIDATION_MONTHS, mine: true,
+    support: Math.max(-0.9, Math.min(0.9, STATE_BILLS.consolidation.start + effectiveMood(state, st) * 0.3 + opinionIn(state, st) * 0.2 - against.length * 0.05)),
+    merger: { buyer, target, mix, ...(name ? { name } : {}), title: `The consolidation of the ${z.short} with the ${a.short}` },
+    ...(against.length ? { against } : {}),
+  };
+  const sb = stateBills(state);
+  const busy = sb.open.some((x) => x.body === st);
+  if (busy) (sb.queue ??= []).push(b);
+  else sb.open.push(b);
+  news.push({ kind: 'control', railroad: buyer, text: `The ${a.short} and ${z.short} boards agree to join, and ask the ${st} legislature for an act of consolidation${busy ? ', which will take it up when it has done with the bill before it' : `; it votes in ${CONSOLIDATION_MONTHS} months`}.${against.length ? ` ${against.map((id) => scenario.barons.find((x) => x.id === id)?.name).join(' and ')} will fight it.` : ''}` });
+  return true;
+}
+
+/** Pass every consolidation waiting on a legislature at once, as though the members had all said aye. For tests. Mutates the state. */
+export function passConsents(state: RailGameState, news: RailNews[] = state.news): RailGameState {
+  const sb = state.stateBills;
+  if (!sb) return state;
+  const all = [...sb.open, ...(sb.queue ?? [])].filter((b) => b.merger);
+  sb.open = sb.open.filter((b) => !b.merger);
+  sb.queue = (sb.queue ?? []).filter((b) => !b.merger);
+  for (const b of all) pass(state, b, news);
+  return state;
+}
+
+/** Support at which a legislature overrides a veto: two members in three. */
+export const OVERRIDE = 0.34;
+
+/** The governor of a state, as he is now. */
+export function governorOf(state: RailGameState, st: string): Official | undefined {
+  if (isMania(state.scenarioId)) return undefined;
+  return officialsOf(st, state).find((o) => o.office === 'governor');
+}
+
+/**
+ * Odds the governor vetoes a bill that passes. A venal man does as he was
+ * asked, if he was asked; an ambitious one goes with the public; a
+ * principled one stands against the railroads when the people do.
+ */
+export function vetoChance(state: RailGameState, b: StateBill): number {
+  // In the chair yourself, you sign what you want and veto what you do not.
+  if (governs(state, b.body)) return wantOf(b) === 1 ? 0 : 1;
+  const gov = governorOf(state, b.body);
+  if (!gov) return 0;
+  const forRoads = wantOf(b) === 1;
+  const asked = b.governor;
+  const public_ = opinionIn(state, b.body);
+  let p: number;
+  if (gov.temper === 'venal') p = asked ? (asked === -1 ? 0.75 : 0) : forRoads ? 0.05 : 0.1;
+  else if (gov.temper === 'ambitious') {
+    p = forRoads ? (public_ < -0.15 ? 0.45 : 0.08) : public_ > 0.1 ? 0.35 : 0.05;
+    if (asked) p = asked === -1 ? Math.min(0.9, p + 0.25) : p / 2;
+  } else p = forRoads ? (public_ < 0 ? 0.4 : 0.12) : 0.05;
+  return p;
+}
+
+/** Your lobbyist's friends in a house lean its bills your way. Mutates the state. */
+export function leanStateBills(state: RailGameState, body: string, friends: number): void {
+  for (const b of state.stateBills?.open ?? []) {
+    if (b.body !== body) continue;
+    b.support = Math.max(-1, Math.min(1, b.support + wantOf(b) * Math.min(0.04, friends * 0.02)));
+  }
+}
+

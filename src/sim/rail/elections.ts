@@ -1,8 +1,12 @@
+import { bossRaceLift } from './bossData';
 import type { Rng } from '../rng';
 import { OFFICIALS, type Temper } from './charters';
 import { CONGRESS, LEGISLATURES } from './politics';
 import { isMania } from './era';
-import type { RailGameState, RailNews } from './railGame';
+import { worldOf, type RailGameState, type RailNews } from './railGame';
+import { playerStates } from './lobbying';
+import { opinionIn } from './opinion';
+import { favours, IOU_MONTHS } from './favours';
 import { cur } from './money';
 
 // Elections every November. State legislatures and Congress every two years,
@@ -91,9 +95,96 @@ const NEW_NAMES = [
 /** Officials who have replaced the ones the game began with, by office id. */
 export type Officeholders = Record<string, { name: string; temper: Temper }>;
 
+// Close races. In the summer before a legislature is chosen, a few seats in
+// each state where your roads run are too close to call. Back a candidate
+// and he is likelier to win; a man you put in owes you, and the house is
+// a little kinder.
+
+export interface Race {
+  body: string;
+  /** The district. */
+  seat: string;
+  /** The candidate friendly to the railroads, and his opponent. */
+  friend: string;
+  foe: string;
+  backed?: boolean;
+}
+
+export const RACES_PER_STATE = 3;
+/** When the races are known: the month before, from August. */
+export const RACE_MONTH = 8;
+/** What backing a candidate costs, as a share of the house's price. */
+export const RACE_SHARE = 0.04;
+/** Odds the friendly man wins, unbacked, and what your money adds. */
+export const RACE_ODDS = 0.45;
+export const RACE_BACKING = 0.25;
+/** What each friend you seat adds to the new house's mood. */
+export const SEAT_MOOD = 0.04;
+
+export const raceCost = (body: string) => Math.round(((LEGISLATURES[body]?.price ?? 50_000) * RACE_SHARE) / 500) * 500;
+
+export function raceOdds(state: RailGameState, r: Race): number {
+  const reform = state.notoriety >= 50 ? (state.notoriety - 50) / 200 : 0;
+  return Math.max(0.05, Math.min(0.95, RACE_ODDS + (r.backed ? RACE_BACKING + bossRaceLift(state, r.body) : 0) + opinionIn(state, r.body) * 0.2 - reform));
+}
+
+export function raceProblem(state: RailGameState, i: number): string | null {
+  const r = state.races?.[i];
+  if (!r) return 'No such race.';
+  if (r.backed) return 'You are backing him already.';
+  if (state.legal?.warrants.some((w) => w.state === r.body)) return `There is a warrant for your arrest in ${r.body}.`;
+  if (state.cash < raceCost(r.body)) return 'You do not have the cash.';
+  return null;
+}
+
+/** Back the railroads' man in a close race. Mutates the state. */
+export function backRace(state: RailGameState, i: number, news: RailNews[]): void {
+  const r = state.races![i]!;
+  state.cash -= raceCost(r.body);
+  r.backed = true;
+  news.push({ kind: 'politics', text: `You put ${cur()}${raceCost(r.body).toLocaleString('en-US')} behind ${r.friend} in ${r.seat}.` });
+}
+
+const ORDINAL = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth', 'Eleventh', 'Twelfth'];
+
+/** The summer before: the close races in the states where you run. Mutates the state. */
+function drawRaces(state: RailGameState, rng: Rng): void {
+  const { network } = worldOf(state);
+  state.races = [];
+  for (const body of [...playerStates(state)].filter((s) => LEGISLATURES[s] && s !== CONGRESS).sort()) {
+    const towns = [...network.cities.values()].filter((c) => c.state === body).sort((a, b) => b.population - a.population);
+    for (let k = 0; k < RACES_PER_STATE; k++) {
+      const town = towns.length ? towns[Math.floor(rng.next() * Math.min(towns.length, 8))]! : undefined;
+      const seat = town ? `the ${town.name} district` : `the ${ORDINAL[Math.floor(rng.next() * ORDINAL.length)]} district`;
+      if (state.races.some((r) => r.body === body && r.seat === seat)) continue;
+      state.races.push({ body, seat, friend: NEW_NAMES[Math.floor(rng.next() * NEW_NAMES.length)]!, foe: NEW_NAMES[Math.floor(rng.next() * NEW_NAMES.length)]! });
+    }
+  }
+}
+
+/** Election day for the close races: friends seated owe you. Mutates the state; returns what you won, by state. */
+function settleRaces(state: RailGameState, rng: Rng): { won: number; backed: number } {
+  let won = 0;
+  let backed = 0;
+  for (const r of state.races ?? []) {
+    const win = rng.chance(raceOdds(state, r));
+    if (r.backed) backed += 1;
+    if (!win) continue;
+    const l = state.legislatures?.[r.body];
+    if (l) l.mood = Math.min(1, l.mood + SEAT_MOOD);
+    if (r.backed) {
+      won += 1;
+      favours(state).ious.push({ body: r.body, member: r.friend, left: IOU_MONTHS });
+    }
+  }
+  state.races = [];
+  return { won, backed };
+}
+
 /** November: the votes are counted. Mutates the state. */
 export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
   const britain = isMania(state.scenarioId);
+  if (!britain && state.legislatures && state.month === RACE_MONTH && legislatureYear(state.year)) drawRaces(state, rng);
   if (!state.legislatures || (britain ? !generalElectionNow(state) : state.month !== ELECTION_MONTH || !legislatureYear(state.year))) return;
   const backedAny = Object.keys(state.campaigns ?? {}).length > 0;
   const warmer: string[] = [];
@@ -121,6 +212,7 @@ export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[])
     }
   }
   state.campaigns = {};
+  const seats = settleRaces(state, rng);
   const pres = !britain && presidentYear(state.year) ? PRESIDENTS[state.year] : undefined;
   const list = (xs: string[]) => xs.map((x) => (x === CONGRESS ? CONGRESS : x)).join(', ');
   if (britain) {
@@ -134,6 +226,6 @@ export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[])
   news.push({
     ...(backedAny ? { pop: 'election' as const } : {}),
     kind: 'politics',
-    text: `Election day.${pres ? ` ${pres.name} is elected President. ${pres.note}` : ''} New legislatures${governorYear(state.year) ? ' and governors' : ''} are chosen.${warmer.length ? ` Friendlier to the railroads: ${list(warmer)}.` : ''}${cooler.length ? ` Cooler: ${list(cooler)}.` : ''}${reform > 0.1 ? ' Reform candidates ran against your name and did well.' : ''} Any members you had bought have gone home.`,
+    text: `Election day.${pres ? ` ${pres.name} is elected President. ${pres.note}` : ''} New legislatures${governorYear(state.year) ? ' and governors' : ''} are chosen.${warmer.length ? ` Friendlier to the railroads: ${list(warmer)}.` : ''}${cooler.length ? ` Cooler: ${list(cooler)}.` : ''}${reform > 0.1 ? ' Reform candidates ran against your name and did well.' : ''}${seats.backed ? ` Of the ${seats.backed} candidate${seats.backed === 1 ? '' : 's'} you backed, ${seats.won} won, and owe${seats.won === 1 ? 's' : ''} you.` : ''} Any members you had bought have gone home.`,
   });
 }

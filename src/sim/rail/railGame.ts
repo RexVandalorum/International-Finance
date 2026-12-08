@@ -74,11 +74,17 @@ import { pacificRace1864 } from './scenarios/pacificRace1864';
 import { raceMonth, type RaceState } from './race';
 import { nyCentral1853 } from './scenarios/nyCentral1853';
 import { consolidationsMonth, setStayOut } from './consolidation';
-import { campaign, CAMPAIGN_TIERS, campaignProblem, electionsMonth, type Officeholders } from './elections';
+import { backRace, campaign, CAMPAIGN_TIERS, campaignProblem, electionsMonth, raceProblem, type Officeholders, type Race } from './elections';
 import { AID_PAID, AID_PER_PERSON, DEPOT_COST, feederMiles, GRASPING_COST, hamletsOn, pointMiles, TRADE_LOCAL, townByName, townPopulation, townsBetween, townsOnRoute, villagesNear, type Town } from './towns';
 import { orderWork, rivalWorks, workProblem, worksBoost, worksCostFactor, worksMonth, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
 import { federalBondDiscount, federalCostFactor, federalMonth, federalMove, federalProblem, MOVES, type BillId, type FederalMove, type FederalState } from './federal';
 import { gainsMonth, rightOfWayFactor, type GainKind } from './lobbying';
+import { opinionMonth } from './opinion';
+import { officeMonth, run, runProblem, type Candidacy, type Office, type OfficeKind } from './office';
+import { bossesMonth, dropBoss, retainBoss, retainProblem, type BossState } from './bosses';
+import { favoursMonth, grantFavour, grantProblem, refuseFavour, type Favours } from './favours';
+import { leaseDividend, leaseProblem, leasesMonth, signLease, surrenderLease, surrenderProblem, type Lease } from './leases';
+import { askConsent, consentPending, introduceBill, introduceProblem, stateBillsMonth, stateLawCostFactor, stateMove, stateMoveProblem, type RoadLaw, type StateBillId, type StateBills, type StateLawId } from './stateBills';
 import { budgetMonthly, BUDGETS, bodies, LOBBY_SPEND_MAX, tierAt, isTarget, LOBBYISTS, lobbyistMonth, placeProject, PRESETS, projectProblem, setPreset, type BudgetTier, type LobbyistId, type LobbyPreset, type ProjectOrder } from './lobbyist';
 import { legalMonth, payJudgment, payProblem, quash, quashProblem, refuseJudgment, type LegalState } from './legal';
 import { adviceMonth } from './advice';
@@ -92,7 +98,7 @@ import { takeOvers } from './types';
 import { orderRegauge, regaugeMonth, regaugeProblem, type Regauge } from './gauge';
 import { bridgeAskFor, bridgesMonth, crossingProblem, crossingService, deferCrossing, orderCrossing, recordCrossings, type BridgeAsk, type BridgeType, type BridgeWork, type Crossing } from './bridges';
 import { brokerMonth, brokerWorth, BROKERS, closeBroker, deposit, depositProblem, hireBroker, hireBrokerProblem, setBrokerProblem, withdraw, withdrawProblem, type BrokerAccount, type BrokerId } from './broker';
-import { absorb, mergerProblem, type MergerMix, type MergerPayment } from './merger';
+import { absorb, mergerProblem, mixOf, type MergerMix, type MergerPayment } from './merger';
 import { promotersMonth } from './promoters';
 import { cancelOrder, lapseOrders, orderProblem, placeOrder, runOrders, trimSellOrders, type StandingOrder } from './orders';
 import { assetProblem, exchangeMonth, exchangeWeek, exchangeWorth, RAIL_WEEK_PULL, tradeAsset, type Exchange } from './exchange';
@@ -391,6 +397,8 @@ export interface CompanyState {
   defending?: boolean;
   /** Cash in hand; below zero it is floating debt, borrowed short at a stiff rate. */
   treasury: number;
+  /** Leased to another road, which runs the line and pays a fixed rental. */
+  lease?: Lease;
   /** Bonded debt outstanding, in dollars. */
   bonds: number;
   /** Interest on the bonds, dollars a year. */
@@ -821,6 +829,24 @@ export interface RailGameState {
   legal?: LegalState;
   /** Bills before Congress, and the laws passed. */
   federal?: FederalState;
+  /** Railroad bills before the state houses, and those lately decided. */
+  stateBills?: StateBills;
+  /** Standing railroad laws in each state: months left, or -1 until repealed. */
+  stateLaws?: Record<string, Partial<Record<Exclude<StateLawId, 'granger'>, number>>>;
+  /** Laws a rival got passed against one of your roads. */
+  roadLaws?: RoadLaw[];
+  /** Favours members have asked, and those who owe you. */
+  favours?: Favours;
+  /** The public's feeling for you in each state where your roads run, -1 to 1. */
+  opinion?: Record<string, number>;
+  /** Close races before the next legislative election. */
+  races?: Race[];
+  /** The office you hold, if any. */
+  office?: Office;
+  /** The office you are standing for. */
+  candidacy?: Candidacy;
+  /** City bosses on your retainer, sold to rivals, or fallen. */
+  bosses?: BossState;
   /** Shot by an enemy: the game ended with your death. */
   shot?: boolean;
   /** Fled abroad out of the courts' reach: the game ended with your flight. */
@@ -1064,6 +1090,22 @@ export type RailAction =
   | { type: 'buyLegislature'; legislature: string }
   /** Push a bill in Congress: side 1 for it, -1 against. */
   | { type: 'federal'; bill: BillId; move: FederalMove; side: 1 | -1 }
+  /** Work the railroad bill before a state house. */
+  | { type: 'stateBill'; body: string; move: FederalMove; side: 1 | -1 }
+  /** Have a friendly member bring in a bill, or a repeal. */
+  | { type: 'introduceBill'; body: string; bill: StateBillId; repeal?: StateLawId; railroad?: string }
+  /** Lease another road's line to one you run, at its board's asking rental. */
+  | { type: 'lease'; lessee: string; lessor: string }
+  /** Stand for the Senate (or Parliament) or for governor. */
+  | { type: 'runForOffice'; kind: OfficeKind; body: string }
+  /** Back the railroads' man in a close race. */
+  | { type: 'backRace'; index: number }
+  /** Put a city boss on your retainer, or let him go. */
+  | { type: 'boss'; id: string; retain: boolean }
+  /** Grant or refuse a member's favour. */
+  | { type: 'favour'; id: number; grant: boolean }
+  /** Give a leased line back, paying a year's rental. */
+  | { type: 'surrenderLease'; lessor: string }
   | { type: 'setStock'; railroad: string; stock: RollingStock }
   | { type: 'setLabor'; railroad: string; policy: LaborPolicy }
   | { type: 'setSafety'; railroad: string; safety: Safety }
@@ -1457,7 +1499,7 @@ function operate(state: RailGameState, rng: Rng): void {
     costLevel: state.costLevel,
     scale: state.eraScale ?? 1,
     rateLevel: Math.pow(YEARLY_RATE_DRIFT, Math.max(0, state.year - scenario.startYear)),
-    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * wageCostFactor(c) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0)) * fuelFactor(plants[id]!.tech, plants[id]!.rails, scenario.startYear)])),
+    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * wageCostFactor(c) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * stateLawCostFactor(state, id) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0)) * fuelFactor(plants[id]!.tech, plants[id]!.rails, scenario.startYear)])),
     delay,
     appeal: Object.fromEntries(Object.keys(state.companies).map((id) => [id, appealFactor(plants[id]!.tech, plants[id]!.rails, state.year)])),
     range: Object.fromEntries(Object.keys(state.companies).map((id) => [id, plants[id]!.range])),
@@ -1530,9 +1572,10 @@ function closeHalf(state: RailGameState, news: RailNews[]): void {
     const c = state.companies[rr.id]!;
     const t = trailing(c.results, 6);
     const eps = (t.net / c.shares) * cookFactor(c);
-    let dividend = c.receivership > 0 ? 0 : c.controller === PLAYER && c.parRate !== undefined ? Math.round(PAR * c.parRate * 50) / 100 : Math.max(0, Math.floor(eps * c.payout * 2) / 2);
+    const leased = leaseDividend(state, rr.id);
+    let dividend = leased !== null ? leased : c.receivership > 0 ? 0 : c.controller === PLAYER && c.parRate !== undefined ? Math.round(PAR * c.parRate * 50) / 100 : Math.max(0, Math.floor(eps * c.payout * 2) / 2);
     // A careful board pays only what it has in the bank. You may borrow to pay.
-    if (c.controller !== PLAYER) {
+    if (c.controller !== PLAYER && leased === null) {
       dividend = Math.min(dividend, Math.max(0, Math.floor((c.treasury / c.shares) * 2) / 2));
       // And a road whose bondholders take most of what it earns pays its shareholders little or nothing, the more so in hard times.
       const cover = t.interest > 0 ? (t.net + t.interest) / t.interest : 99;
@@ -2670,6 +2713,61 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       next.rngState = rng.state;
       return next;
     }
+    case 'stateBill': {
+      if ((action.side !== 1 && action.side !== -1) || !(action.move in MOVES) || stateMoveProblem(state, action.body, action.move)) return state;
+      const next = structuredClone(state);
+      const rng = new Rng(next.rngState);
+      stateMove(next, action.body, action.move, action.side, rng, next.news);
+      next.rngState = rng.state;
+      return next;
+    }
+    case 'runForOffice': {
+      if (runProblem(state, action.kind, action.body)) return state;
+      const next = structuredClone(state);
+      run(next, action.kind, action.body, next.news);
+      return next;
+    }
+    case 'boss': {
+      if (action.retain ? retainProblem(state, action.id) : !state.bosses?.mine[action.id]) return state;
+      const next = structuredClone(state);
+      if (action.retain) retainBoss(next, action.id, next.news);
+      else dropBoss(next, action.id, next.news);
+      return next;
+    }
+    case 'backRace': {
+      if (raceProblem(state, action.index)) return state;
+      const next = structuredClone(state);
+      backRace(next, action.index, next.news);
+      return next;
+    }
+    case 'favour': {
+      if (!state.favours?.asks.some((a) => a.id === action.id) || (action.grant && grantProblem(state, action.id))) return state;
+      const next = structuredClone(state);
+      if (action.grant) {
+        const rng = new Rng(next.rngState);
+        grantFavour(next, action.id, rng, next.news);
+        next.rngState = rng.state;
+      } else refuseFavour(next, action.id);
+      return next;
+    }
+    case 'lease': {
+      if (leaseProblem(state, action.lessee, action.lessor)) return state;
+      const next = structuredClone(state);
+      signLease(next, action.lessee, action.lessor, next.news);
+      return next;
+    }
+    case 'surrenderLease': {
+      if (surrenderProblem(state, action.lessor)) return state;
+      const next = structuredClone(state);
+      surrenderLease(next, action.lessor, next.news);
+      return next;
+    }
+    case 'introduceBill': {
+      if (introduceProblem(state, action.body, action.bill, action.repeal, action.railroad)) return state;
+      const next = structuredClone(state);
+      introduceBill(next, action.body, action.bill, action.repeal, next.news, action.railroad);
+      return next;
+    }
     case 'addStop': {
       if (!canManage(state, action.railroad) || stopProblem(state, action.railroad, action.from, action.to, action.village)) return state;
       const option = stopOptions(state, action.railroad, action.from, action.to).find((o) => o.town.name === action.village)!;
@@ -2815,9 +2913,9 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       return next;
     }
     case 'absorb': {
-      if (mergerProblem(state, action.buyer, action.target, action.payment)) return state;
+      if (mergerProblem(state, action.buyer, action.target, action.payment) || consentPending(state, action.target) || consentPending(state, action.buyer)) return state;
       const next = structuredClone(state);
-      absorb(next, action.buyer, action.target, action.payment, next.news, action.name);
+      if (!askConsent(next, action.buyer, action.target, mixOf(action.payment), action.name, next.news)) absorb(next, action.buyer, action.target, action.payment, next.news, action.name);
       return next;
     }
     case 'stayOut': {
@@ -3408,14 +3506,20 @@ function endTurn(state: RailGameState): RailGameState {
   book('Salaries and fees');
   politicsMonth(next, news);
   federalMonth(next, rng, news);
+  stateBillsMonth(next, rng, news);
+  bossesMonth(next, rng, news);
+  favoursMonth(next, rng, news);
   electionsMonth(next, rng, news);
+  officeMonth(next, rng, news);
   book('Politics');
   operate(next, rng);
+  leasesMonth(next, news);
   plantNews(next, news);
   timeline(next, news);
   consolidationsMonth(next, news);
   book('Consolidations of your roads');
   accidents(next, rng, news);
+  opinionMonth(next, news);
   book('Other business');
   { const at = news.length; lobbyistMonth(next, rng, news); sentBy(news, at, 'lobby'); }
   book('Lobbying and bribes');

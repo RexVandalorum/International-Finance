@@ -1,7 +1,13 @@
 import type { ReactNode } from 'react';
 import { OFFICE_TITLE, officialsOf } from '../../sim/rail/charters';
-import { CAMPAIGN_TIERS, campaignCost, campaignLift, campaignProblem, nextElection, PRESIDENTS } from '../../sim/rail/elections';
+import { CAMPAIGN_TIERS, campaignCost, campaignLift, campaignProblem, nextElection, PRESIDENTS, raceCost, raceOdds, raceProblem } from '../../sim/rail/elections';
 import { BILLS } from '../../sim/rail/federal';
+import { opinionWord } from '../../sim/rail/opinion';
+import { homeState, officeTitle, runCost, runProblem, winChance, type OfficeKind } from '../../sim/rail/office';
+import { isMania } from '../../sim/rail/era';
+import { BOSSES, bossesNow } from '../../sim/rail/bosses';
+import { BossRow } from './BossesPanel';
+import { iousIn } from '../../sim/rail/favours';
 import { GAIN_ORDER, gainLeft, GAINS, influence } from '../../sim/rail/lobbying';
 import { debates, hired, isTarget, lobbySpend } from '../../sim/rail/lobbyist';
 import type { Network } from '../../sim/rail/network';
@@ -9,7 +15,7 @@ import { BUY_NOTORIETY, CONGRESS, effectiveMood, GRANGER_CAP, LEGISLATURES, mood
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { milesInAll, partyControl, peopleIn, roadsIn, STATE_FACTS } from '../../sim/rail/states';
 import { formatDollars } from '../format';
-import { FederalBills, influenceWord } from './LegislaturesPanel';
+import { FederalBills, influenceWord, StateBills } from './LegislaturesPanel';
 import type { ProjectForm } from './LobbyPanel';
 import { Swatch } from './RailDetail';
 import { baronColor, type Controllers, type Selection } from './selection';
@@ -44,6 +50,8 @@ export function StateDetail({ network, game, name, act, onSelect, controllers, o
     ['Party in control', party ? `${party.party}${federal || name === 'Canada' ? '' : `, ${HOLD[party.hold]}`}, since ${party.since}` : 'Not known'],
     ...(federal ? [['President', president ? PRESIDENTS[president]!.name : 'Andrew Johnson'] as [string, ReactNode]] : []),
     ['Toward the railroads', <span className={mood < -0.2 ? 'down' : ''}>{moodWord(mood)}</span>],
+    ...(game.opinion?.[name] !== undefined ? [['The public', <span className={game.opinion[name]! < -0.15 ? 'down' : ''} data-tip="Your rates, wrecks, strikes and name; the legislature leans its way">{opinionWord(game.opinion[name]!)}</span>] as [string, ReactNode]] : []),
+    ...(iousIn(game, name) ? [['Owed favours', iousIn(game, name)] as [string, ReactNode]] : []),
     ['Your influence', <span className="influence-row"><span className="influence"><span style={{ width: `${Math.min(100, inf * 50)}%` }} /></span> {influenceWord(inf)}</span>],
     ['Next election', `November ${next.year}`],
   ];
@@ -80,7 +88,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers, o
           ))}
         </ul>
       )}
-      {federal && <FederalBills game={game} act={act} />}
+      {federal ? <FederalBills game={game} act={act} /> : <StateBills game={game} act={act} body={name} />}
 
       {officials.length > 0 && (
         <>
@@ -109,7 +117,42 @@ export function StateDetail({ network, game, name, act, onSelect, controllers, o
           </button>
         ))}
       </div>
+      {(game.races ?? []).some((r) => r.body === name) && (
+        <ul className="plain races">
+          {(game.races ?? []).map((r, i) => r.body !== name ? null : (
+            <li key={i}>
+              <span data-tip={`${r.friend}, friendly to the railroads, against ${r.foe}. A man you put in owes you a favour.`}>{r.seat.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())}: <strong>{r.friend}</strong></span>{' '}
+              <span className="quiet small">{Math.round(raceOdds(game, r) * 100)}%</span>{' '}
+              {r.backed ? <span className="tag mine">backed</span> : (
+                <button className="link small" disabled={!!raceProblem(game, i)} data-tip={raceProblem(game, i) ?? `Back him for ${formatDollars(raceCost(name))}`} onClick={() => act({ type: 'backRace', index: i })}>Back {formatDollars(raceCost(name))}</button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {bossesNow(game).some((id) => BOSSES[id]!.body === name) && (
+        <ul className="plain bosses">
+          {bossesNow(game).filter((id) => BOSSES[id]!.body === name).map((id) => <BossRow key={id} game={game} act={act} id={id} />)}
+        </ul>
+      )}
       {(game.campaigns?.[name] ?? 0) > 0 && <p className="small">Given {formatDollars(game.campaigns![name]!)} so far, worth about +{Math.round(campaignLift(game, name) * 100)} in mood after the election.</p>}
+      {!federal && (
+        <div className="pool-actions office-run">
+          {(['senator', 'governor'] as OfficeKind[]).filter((k) => k === 'senator' || homeState(game) === name).map((k) => {
+            const why = runProblem(game, k, name);
+            const mine = game.office?.body === name && game.office.kind === k;
+            const standing = game.candidacy?.body === name && game.candidacy.kind === k;
+            if (mine) return <span key={k} className="tag mine">{officeTitle(game, game.office!)} to {game.office!.until}</span>;
+            if (standing) return <span key={k} className="tag" data-tip={`${Math.round(winChance(game, k, name) * 100)} in 100, as things stand`}>Standing, {game.candidacy!.month === 1 ? 'Jan.' : 'Nov.'} {game.candidacy!.year}</span>;
+            const label = k === 'senator' ? (isMania(game.scenarioId) ? 'Stand for Parliament' : 'Run for the Senate') : 'Run for governor';
+            const perk = k === 'senator' ? 'In office your moves in the national body go a quarter further and your vote leans every bill your way.' : 'In office you sign or veto every railroad bill in the state yourself.';
+            return (
+              <button key={k} className="link small" disabled={!!why} data-tip={`${label}: ${formatDollars(runCost(k, name))}, about ${Math.round(winChance(game, k, name) * 100)} in 100 to win. ${perk} The papers watch an officeholder closer.${why ? ` (${why})` : ''}`}
+                onClick={() => act({ type: 'runForOffice', kind: k, body: name })}>{label}</button>
+            );
+          })}
+        </div>
+      )}
       {!federal && l.bought === 0 && (
         <div className="pool-actions">
           <button className="link small danger" disabled={!!politicsProblem(game, 'buy', name)} data-tip={politicsProblem(game, 'buy', name) ?? undefined} onClick={() => act({ type: 'buyLegislature', legislature: name })}>

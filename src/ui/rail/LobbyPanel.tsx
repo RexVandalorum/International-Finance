@@ -3,11 +3,14 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { isMania } from '../../sim/rail/era';
 import { Help, Icon, type IconName } from './Icons';
 import { PLAYER } from '../../sim/rail/control';
-import { BILLS, type BillId } from '../../sim/rail/federal';
+import { BILLS, federalProblem, type BillId } from '../../sim/rail/federal';
+import { BillCard, StateBillCard } from './LegislaturesPanel';
+import { billBefore, billTitle, wantOf } from '../../sim/rail/stateBills';
+import { FAVOURS, favourCost, grantProblem, iousIn } from '../../sim/rail/favours';
 import { GAIN_ORDER, gainNow, GAINS, influence } from '../../sim/rail/lobbying';
 import {
   budgetAt, budgetMonthly, BUDGETS, bodies, debates, hired, isTarget, LOBBYIST_ORDER, LOBBYISTS, lobbyCost, lobbyistName, lobbySpend, PRESET_ORDER,
-  LOBBY_SPEND_MAX, tierAt, PRESETS, presetBodies, PROJECT_GROUP_ORDER, PROJECT_GROUPS, projectCost, projectOdds, projectProblem, PROJECTS, projectsFor, type ProjectKind,
+  LOBBY_SPEND_MAX, tierAt, PRESETS, presetBodies, PROJECT_GROUP_ORDER, PROJECT_GROUPS, projectCost, projectOdds, projectProblem, PROJECTS, projectsFor, type Debate, type ProjectKind,
 } from '../../sim/rail/lobbyist';
 import type { Network } from '../../sim/rail/network';
 import { CONGRESS } from '../../sim/rail/politics';
@@ -47,25 +50,79 @@ export interface ProjectForm {
 
 export const NO_FORM: ProjectForm = { body: '', kind: 'buyJudges' };
 
-/** The charters and laws before the legislatures and Congress, each opening its special project. */
-export function DebatesPanel({ game, onOpen }: { game: RailGameState; onOpen: (f: ProjectForm) => void }) {
+/**
+ * The charters and laws before the legislatures and Congress. A charter or a
+ * rate bill opens its special project; a bill opens its card, with your moves
+ * on it and a link to have the lobbyist buy votes.
+ */
+export function DebatesPanel({ game, act, onOpen }: { game: RailGameState; act: (a: RailAction) => void; onOpen: (f: ProjectForm) => void }) {
   const list = debates(game);
+  const [open, setOpen] = useState<string | null>(null);
+  const project = (d: Debate) => onOpen({ body: d.body, kind: d.project, ...(d.projectId ? { project: d.projectId } : {}), ...(d.bill ? { bill: d.bill } : {}), ...(d.side ? { side: d.side } : {}), focus: Date.now() });
+  const buy = (d: Debate) => (
+    <button className="bill-move" data-tip="Have your lobbyist buy members on it (special project)" onClick={() => project(d)}><Icon name="lobby" size={14} /> Buy votes</button>
+  );
   return (
     <section className="panel debates" aria-labelledby="debates-title">
       <h2 id="debates-title">{isMania(game.scenarioId) ? 'Before Parliament' : 'Before the Legislatures'}<Help topic="debates" /></h2>
-      {list.length === 0 && <p className="quiet small">No charter or law that matters to you is up for debate.</p>}
+      {list.length === 0 && <p className="quiet small">Nothing that matters to you is up for debate.</p>}
       <ul className="plain">
-        {list.map((d, i) => (
-          <li key={i}>
-            <button className="debate" onClick={() => onOpen({ body: d.body, kind: d.project, ...(d.projectId ? { project: d.projectId } : {}), ...(d.bill ? { bill: d.bill, side: BILLS[d.bill].good ? 1 : -1 } : {}), focus: Date.now() })}>
-              <span className="body">{d.body}</span>
-              <span className="what"><strong>{d.title}</strong> <span className="quiet small">{d.detail}</span></span>
-              <span className={`tag ${d.kind}${d.mine ? ' mine' : ''}`}>{d.kind === 'charter' ? (d.mine ? 'your charter' : 'rival charter') : d.kind === 'granger' ? 'rate law' : 'bill'}</span>
-            </button>
-          </li>
-        ))}
+        {list.map((d, i) => {
+          const id = `${d.body}:${d.kind}:${d.bill ?? d.projectId ?? ''}`;
+          const isOpen = d.kind === 'bill' && open === id;
+          return (
+            <li key={i}>
+              <button className="debate" aria-expanded={d.kind === 'bill' ? isOpen : undefined} onClick={() => (d.kind === 'bill' ? setOpen(isOpen ? null : id) : project(d))}>
+                <span className="body">{d.body}</span>
+                <span className="what"><strong>{d.title}</strong> <span className="quiet small">{d.detail}</span></span>
+                <span className={`tag ${d.kind}${d.mine ? ' mine' : ''}`}>{d.kind === 'charter' ? (d.mine ? 'your charter' : 'rival charter') : d.kind === 'granger' ? 'rate law' : 'bill'}</span>
+              </button>
+              {isOpen && (
+                <ul className="plain bills federal debate-bill">
+                  {d.body === CONGRESS && d.bill ? (() => {
+                    const b = game.federal?.bills.find((x) => x.id === d.bill);
+                    const spec = BILLS[d.bill];
+                    return b ? <BillCard game={game} body={CONGRESS} title={spec.title} blurb={spec.blurb} ifPassed={spec.ifPassed} lobby={spec.lobby} track={b} want={spec.good ? 1 : -1}
+                      problem={(m) => federalProblem(game, b.id, m)} onMove={(m, side) => act({ type: 'federal', bill: b.id, move: m, side })} extra={buy(d)} /> : null;
+                  })() : <StateBillCard game={game} act={act} body={d.body} extra={buy(d)} />}
+                </ul>
+              )}
+            </li>
+          );
+        })}
       </ul>
+      <Favours game={game} act={act} />
     </section>
+  );
+}
+
+/** Members' letters asking favours, and who owes you. */
+function Favours({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
+  const asks = game.favours?.asks ?? [];
+  const owed = [...new Set((game.favours?.ious ?? []).map((i) => i.body))];
+  if (!asks.length && !owed.length) return null;
+  return (
+    <div className="favours">
+      <h3 data-tip="Grant a favour and the member owes you: call it in on a bill with Call in. Refusing cools the house a little.">Favours</h3>
+      <ul className="plain">
+        {asks.map((a) => {
+          const spec = FAVOURS[a.kind];
+          const cost = favourCost(a.body, a.kind);
+          const why = grantProblem(game, a.id);
+          return (
+            <li key={a.id} className="favour">
+              <span className="body">{a.body}</span>
+              <span className="what" data-tip={`${a.member}: ${spec.blurb} Answer within ${a.months} mo.`}><strong>{spec.label}</strong> <span className="quiet small">{a.member}</span></span>
+              <span className="favour-actions">
+                <button className="bill-move" disabled={!!why} data-tip={why ?? `${cost ? formatDollars(cost) : 'Free'}${spec.road ? ' from your road' : ''}${spec.notoriety ? `, notoriety +${spec.notoriety}` : ''}${spec.exposure ? '; it may come out' : ''}`} onClick={() => act({ type: 'favour', id: a.id, grant: true })}>Grant</button>
+                <button className="bill-move" data-tip="The house cools a little" onClick={() => act({ type: 'favour', id: a.id, grant: false })}>Refuse</button>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {owed.length > 0 && <p className="small owed" data-tip="Members who owe you a favour; forgotten after three years, and half go home at each election">Owed: {owed.map((b) => `${b} ${iousIn(game, b)}`).join(', ')}</p>}
+    </div>
   );
 }
 
@@ -156,10 +213,12 @@ export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picki
   const spec = PROJECTS[kind];
   const charters = game.projects.filter((p) => p.stage === 'charter' && (p.states ?? []).includes(body) && (spec.needs === 'ownCharter' ? (p.owner ?? PLAYER) === PLAYER : (p.owner ?? PLAYER) !== PLAYER));
   const project = spec.needs === 'ownCharter' || spec.needs === 'rivalCharter' ? (charters.some((p) => p.id === form.project) ? form.project : charters[0]?.id) : undefined;
-  const bills = game.federal?.bills ?? [];
-  const bill = spec.needs === 'bill' ? (bills.some((b) => b.id === form.bill) ? form.bill : bills[0]?.id) : undefined;
-  const side = form.side ?? (bill && !BILLS[bill].good ? -1 : 1);
-  const order = { kind, state: body, ...(project ? { project } : {}), ...(bill ? { bill, side } : {}) };
+  const federal = body === CONGRESS;
+  const bills = federal ? game.federal?.bills ?? [] : [];
+  const stateBill = federal ? undefined : billBefore(game, body);
+  const bill = spec.needs === 'bill' && federal ? (bills.some((b) => b.id === form.bill) ? form.bill : bills[0]?.id) : undefined;
+  const side = form.side ?? (bill ? (BILLS[bill].good ? 1 : -1) : stateBill ? wantOf(stateBill) : 1);
+  const order = { kind, state: body, ...(project ? { project } : {}), ...(bill ? { bill, side } : {}), ...(spec.needs === 'bill' && stateBill ? { side } : {}) };
   const problem = projectProblem(game, order);
   const set = (f: Partial<ProjectForm>) => setForm({ ...form, body, kind, ...f, focus: undefined });
 
@@ -231,17 +290,19 @@ export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picki
           ) : <p className="quiet small">No {spec.needs === 'ownCharter' ? 'charter of yours' : 'rival charter'} is before {body}.</p>
         )}
         {spec.needs === 'bill' && (
-          bills.length ? (
+          bills.length || stateBill ? (
             <div className="lobby-order">
-              <select aria-label="Bill" value={bill} onChange={(e) => set({ bill: e.target.value as BillId, side: undefined })}>
-                {bills.map((b) => <option key={b.id} value={b.id}>{BILLS[b.id].title}</option>)}
-              </select>
+              {stateBill ? <strong className="small">{billTitle(stateBill)}</strong> : (
+                <select aria-label="Bill" value={bill} onChange={(e) => set({ bill: e.target.value as BillId, side: undefined })}>
+                  {bills.map((b) => <option key={b.id} value={b.id}>{BILLS[b.id].title}</option>)}
+                </select>
+              )}
               <div className="segmented" role="radiogroup" aria-label="Which way">
                 <button role="radio" aria-checked={side === 1} className={side === 1 ? 'active' : ''} onClick={() => set({ side: 1 })}>For it</button>
                 <button role="radio" aria-checked={side === -1} className={side === -1 ? 'active' : ''} onClick={() => set({ side: -1 })}>Against it</button>
               </div>
             </div>
-          ) : <p className="quiet small">No bill is before Congress.</p>
+          ) : <p className="quiet small">No railroad bill is before {body}.</p>
         )}
         <div className="lobby-order">
           <button className="primary small" disabled={!!problem} data-tip={problem ?? undefined} onClick={() => act({ type: 'lobbyOrder', ...order })}>

@@ -97,7 +97,7 @@ describe('where he works', () => {
 describe('special projects', () => {
   it('has more of them, for the states and for Congress', () => {
     expect(PROJECT_ORDER.length).toBeGreaterThanOrEqual(8);
-    expect(PROJECT_ORDER.some((k) => PROJECTS[k].where === 'congress')).toBe(true);
+    expect(PROJECT_ORDER.some((k) => PROJECTS[k].where !== 'state')).toBe(true);
   });
 
   it('are paid now and done next month', () => {
@@ -118,10 +118,10 @@ describe('special projects', () => {
     throw new Error('never came off');
   });
 
-  it('a Congress project needs a bill and a side', () => {
+  it('buying votes needs a bill before the house', () => {
     const g = railStep(game(), { type: 'hireLobbyist', id: 'ward' });
     expect(projectProblem(g, { kind: 'buyVotes', state: CONGRESS })).toMatch(/bill/);
-    expect(projectProblem(g, { kind: 'buyVotes', state: 'Ohio' })).toMatch(/Congress/);
+    expect(projectProblem(g, { kind: 'buyVotes', state: 'Ohio' })).toMatch(/bill/);
   });
 });
 

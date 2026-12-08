@@ -3,6 +3,8 @@ import { AID_BOOST, AID_FLOOR, hasGain } from './lobbying';
 import { standardRate, worldOf, type RailGameState, type RailNews } from './railGame';
 import { isIndiana, isMania, isPacific, onEra, refill } from './era';
 import { WEST_LEGISLATURES } from './west';
+import { INCORPORATION_BONUS, roadRateLaw } from './stateBills';
+import { OPINION_WEIGHT, opinionIn } from './opinion';
 
 // The state legislatures and Congress. Each has a price and a mood toward
 // the railroads. Mood sets the odds of a charter, whether the towns vote aid
@@ -96,7 +98,7 @@ export function aidActPerMile(state: RailGameState): number {
 
 export interface Legislature {
   mood: number;
-  /** Months left of your lobbyists' retainer. */
+  /** Months left on the member you keep on retainer there: he leans the house's bills your way. */
   lobbied: number;
   /** Months left of a session you have bought. */
   bought: number;
@@ -140,7 +142,9 @@ export function stateOf(state: RailGameState, cityId: string): string {
 
 /** How the legislature where a line starts shifts its charter odds. */
 export function charterMoodBonus(state: RailGameState, cityId: string): number {
-  return effectiveMood(state, stateOf(state, cityId)) * 0.25;
+  const st = stateOf(state, cityId);
+  // A general railroad law: any company may file articles and build.
+  return effectiveMood(state, st) * 0.25 + (state.stateLaws?.[st]?.incorporation ? INCORPORATION_BONUS : 0);
 }
 
 /** You own this legislature for the session. */
@@ -162,7 +166,7 @@ export function grangerStates(state: RailGameState, railroad: string): string[] 
 
 /** Highest share of the standard tariff a railroad may charge under the laws where it runs. */
 export function relativeRateCap(state: RailGameState, railroad: string): number {
-  return Math.min(grangerStates(state, railroad).length ? GRANGER_CAP : Infinity, federalRateCap(state));
+  return Math.min(grangerStates(state, railroad).length || roadRateLaw(state, railroad) ? GRANGER_CAP : Infinity, federalRateCap(state));
 }
 
 /** Highest rate index a railroad may charge under the laws where it runs: the law's share of this year's standard tariff. */
@@ -203,6 +207,8 @@ export function politicsMonth(state: RailGameState, news: RailNews[]): void {
     let target = info.base;
     if (info.granger && state.year >= info.granger) target -= 0.5;
     if (state.creditCrunch > 0) target -= 0.15;
+    // The members read their mail.
+    target += opinionIn(state, name) * OPINION_WEIGHT;
     // A legislature is kinder to a magnate who lives in the state.
     if (state.personal && worldOf(state).network.cities.get(state.personal.home)?.state === name) target += 0.1;
     l.mood += (target - l.mood) * 0.05;

@@ -603,6 +603,21 @@ body.resizing .rail-map { pointer-events: none; }
 .bill-meter .track span.for { background: var(--up); }
 .bill-meter .track span.against { background: var(--down); }
 .bill-side { margin: 6px 0 2px; }
+.bill-moves { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.bill-move { display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; font: inherit; font-size: 0.75rem; white-space: nowrap; background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-radius: 2px; cursor: pointer; }
+.bill-move:hover:not(:disabled) { background: var(--paper-deep); }
+.bill-move:disabled { opacity: 0.45; cursor: default; }
+.bill-move.danger:not(:disabled) { border-color: var(--down); color: var(--down); }
+.bill .project-head .tag { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; padding: 0 4px; border: 1px solid var(--rule); border-radius: 2px; }
+.bill .project-head .tag.mine { border-color: var(--up); color: var(--up); }
+.bill .project-head .tag.rival { border-color: var(--down); color: var(--down); }
+.debates .debate-bill { padding: 0 2px 6px; }
+.debates .debate-bill .bill { border-top: 0; padding-top: 2px; }
+.debates .debate-bill .project-head > strong { display: none; }
+.debates .debate-bill .project-head { justify-content: flex-end; }
+.state-bills .introduce { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+.state-bills .introduce select { flex: 1; min-width: 0; }
+.state-laws { margin: 6px 0; }
 .lobby-order { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
 .charter-item { padding: 6px 0; border-bottom: 1px solid var(--rule); }
 
@@ -2239,3 +2254,19 @@ table.sheet.divisions .div-name { white-space: normal; min-width: 6.5em; }
 .legis-key i { display: inline-block; width: 11px; height: 11px; border: 1px solid rgb(0 0 0 / 0.35); border-radius: 2px; }
 .legis-key .legis-key-road i { height: 0; width: 14px; border: none; border-top: 2px solid #2b2318; border-radius: 0; }
 .float-window.float-legislatures { width: 620px; height: auto; }
+
+.lease-desk { margin-top: 10px; padding-top: 8px; border-top: 1px dotted var(--rule); }
+.lease-desk .lease-offer { display: flex; gap: 6px; align-items: center; }
+.lease-desk .lease-offer select { flex: 1; min-width: 0; }
+.favours { margin-top: 8px; border-top: 1px solid var(--rule); padding-top: 6px; }
+.favours .favour { display: grid; grid-template-columns: 7.5em 1fr auto; gap: 8px; align-items: baseline; padding: 4px 2px; }
+.favours .favour .body { font-weight: bold; font-size: 0.85rem; }
+.favours .favour-actions { display: inline-flex; gap: 4px; }
+.favours .owed { margin: 4px 0 0; }
+.bosses .boss { display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; align-items: baseline; padding: 4px 2px; border-bottom: 1px dotted var(--rule); }
+.bosses .boss.mine .who strong { color: var(--accent, inherit); }
+.bosses .boss.sold { opacity: 0.75; }
+.bosses .boss .who { display: flex; flex-direction: column; }
+.bosses .boss .traits { display: inline-flex; gap: 3px; flex-wrap: wrap; }
+.bosses .boss .tag.trait { font-size: 0.7rem; }
+.bosses .boss .tag.sold { color: var(--down, #a33); }
