@@ -1,123 +1,116 @@
-import { snapTills, watchTills, type ReceiverWarning } from './receiverWatch';
+import { type ReceiverWarning } from './receiverWatch';
 import type { IllicitMonth } from './illicit';
-import { BRIEFS, corpBoardHire, railBoardHire, type Brief } from './boardHire';
-import { actionCashLabel, cashClerk, keepWorthSnap, noteCash, type CashMonth, type WorthSnap } from './worthBook';
-import { newsEdgeMonth } from './newsEdge';
+import { type Brief } from './boardHire';
+import { actionCashLabel, keepWorthSnap, noteCash, type CashMonth, type WorthSnap } from './worthBook';
 import { contractSplit, noteStock } from './contractPaper';
-import { claimProblem, claimsMonth, decideClaim, type Claim, type ClaimChoice } from './claims';
-import { logRoads, type RoadLogEntry } from './roadLog';
-import { bogusProblem, joinPool, joinProblem, poolStakes, speculatorsMonth, tradeBogus, type BogusCompany, type Speculator } from './speculators';
-import { bondMarketMonth } from './bondMarket';
-import { callCorner, cornerProblem, endScheme, schemeProblem, schemesMonth, startScheme, type Scheme, type SchemeKind, type SchemeMarket } from './schemes';
-import { agentProblem, agentsMonth, hireAgent, type AgentKind, type Agents } from './agents';
-import { agentJobsMonth, giveJob, jobProblem, type AgentAfter, type AgentJob, type JobId } from './agentJobs';
-import { officersMonth } from './officers';
-import { lend, lendingMonth, lendProblem, loansOutWorth, requestsMonth, type LoanOut, type LoanRequest } from './lending';
-import { coverRailShort, railCoverProblem, railShortDividend, railShortMonth, railShortProblem, railShortsWorth, sellRailShort, type RailShort } from './railShort';
-import { capitaliseAtStart, scripHalf } from './scrip';
-import { pressBoost, pressMonth, runStory, storyProblem, type Press, type Story } from './press';
-import { endRebate, makeRebate, rebateDeals, rebateOut, rebateProblem, rebatesMonth, recordRebates, type RebateOffer, type RebatesState } from './rebates';
-import { coverProblem, coverShortfall, meetHousehold, type Shortfall, checkRuin } from './shortfall';
-import { socialMonth } from './social';
+import { type Claim, type ClaimChoice } from './claims';
+import { type RoadLogEntry } from './roadLog';
+import { poolStakes, type BogusCompany, type Speculator } from './speculators';
+import { type Scheme, type SchemeKind, type SchemeMarket } from './schemes';
+import { type AgentKind, type Agents } from './agents';
+import { type AgentAfter, type AgentJob, type JobId } from './agentJobs';
+import { loansOutWorth, type LoanOut, type LoanRequest } from './lending';
+import { railShortDividend, railShortsWorth, type RailShort } from './railShort';
+import { capitaliseAtStart } from './scrip';
+import { pressBoost, type Press, type Story } from './press';
+import { rebateDeals, recordRebates, type RebateOffer, type RebatesState } from './rebates';
+import { type Shortfall, checkRuin } from './shortfall';
 import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATES, eraScale, type Sandbox } from './sandbox';
-import { backersCapital, backgroundMonth, backgroundOf, buyOut, buyOutProblem, tradeEdge, type Backers } from './backgrounds';
-import { cycleMonth, grainTrade, type Cycle } from './cycle';
-import { adjournBoard, autoSplits, boardOpen, callBoards, closeMeetings, electBoard, voteProblem, openMeetings, delegateBoard, inDisgrace, motionDone, motionProblem, putMotion, runSlate, seatDirectors, slateProblem, type Motion } from './board';
-import { loanMonth, loanProblem, repayLoan, takeLoan } from './loans';
+import { backersCapital, backgroundOf, tradeEdge, type Backers } from './backgrounds';
+import { grainTrade, type Cycle } from './cycle';
+import { inDisgrace, type Motion } from './board';
 import { difficultyOf, type Difficulty } from './difficulty';
-import { milestoneNews } from './ending';
-import { spinOff, spinOffProblem } from './spinoff';
-import { coverProblem as shortCoverProblem, coverShort, sellShort, shortProblem, streetMonth } from './street';
-import { extrasShock, foundedPrice, prospectsMonth, PROSPECT_NOISE, runRateEarnings, stallShock, thin, THIN_FLOAT } from './prospects';
-import { buyIn, buyInProblem, MAX_RESERVE, reservedShares, resaleProblem, resell } from './treasuryStock';
-import { flee, fleeProblem, buyItem, charityProblem, giveCharity, itemProblem, marryProblem, propose, MOVE_COST, personalMonth, possessionsValue, sellItem, type ItemId, type Match, type Personal } from './personal';
+import { extrasShock, foundedPrice, PROSPECT_NOISE, runRateEarnings, stallShock, thin, THIN_FLOAT } from './prospects';
+import { possessionsValue, type ItemId, type Match, type Personal } from './personal';
 import { fortuneScale, roundFortune } from './fortune';
-import { answerOffer, baronMergersMonth, offerProblem, type MergerOffer } from './baronMergers';
-import { directorLoanProblem, directorLoansMonth, directorLoansOwed, directorRepaid, isDirectorLoan, lendToRoad } from './directorLoans';
-import { borrowPrivately, lendersMonth, privateLoanProblem, privateOffers } from './lenders';
+import { type MergerOffer } from './baronMergers';
+import { directorLoansOwed, isDirectorLoan } from './directorLoans';
 import { applyPlayer, type NewGameOptions, type PlayerProfile } from './player';
 import { bondTrait, buildCostTrait, premiumTrait, runningTrait } from './traits';
 import { Rng } from '../rng';
 import {
-  BOARD, canCanvass, canStand, canTakeControl, canvassCost, conditionCost, controllerName, defendLines,
-  PLAYER, publicShares, STAND_COST, type Maintenance,
+  BOARD, conditionCost,
+  PLAYER, publicShares, type Maintenance,
 } from './control';
 import {
-  BOND_COMMISSION, bondOffer, buildPace, CHARTER_COST, CONTRACTOR_STOCK_PRICE, COST_PER_MILE, HILL_FACTOR, contractorById, DEFAULT_SPEC, QUALITY, stopLevel, specProblem, CONTRACTOR_CREDIT, CHARTER_MONTHS, FLOATING_RATE, MAX_STOCK_ISSUE,
-  MIN_FOUNDING_CAPITAL, MIN_OWNERSHIP, RECEIVERSHIP_LIMIT, RECEIVERSHIP_MONTHS, REORGANISATION_RATE, STOCK_ISSUE_DISCOUNT, survey,
-  SHELL_MARKUPS, surveyProblem, surveySpur, spurProblem, STEEL_YEAR, upgradeCost, payMix, termsFactor, termsProblem, type BondOffer, type BuildSpec, type ContractTerms, type PayMix, type Project, type Upgrade,
+  bondOffer, buildPace, CONTRACTOR_STOCK_PRICE, COST_PER_MILE, HILL_FACTOR, contractorById, DEFAULT_SPEC, QUALITY, stopLevel, CONTRACTOR_CREDIT, FLOATING_RATE,
+  MIN_FOUNDING_CAPITAL, MIN_OWNERSHIP, RECEIVERSHIP_LIMIT, RECEIVERSHIP_MONTHS, REORGANISATION_RATE,
+  surveyProblem, STEEL_YEAR, upgradeCost, payMix, termsProblem, type BondOffer, type BuildSpec, type ContractTerms, type PayMix, type Project, type Upgrade,
 } from './building';
 import { buildNetwork, doubleTrackMiles, routeMiles, type Network } from './network';
-import { rivalMeetings, rivalsMonth, type Pool, type Raid } from './rivals';
-import { laborMonth, laborPolicyProblem, setLaborPolicy, type BenefitId, type CraftGroup, type Discipline, type Hours, type LaborPolicy, type UnionPolicy } from './labor';
-import { blockProblem, bondBlocksMonth, buyBlock, type BondBlock } from './bondBlocks';
-import { beyondSaving, bidProblem, bondsWorth, bondTradeProblem, foreclosureSale, frozenWorks, resumeWorks, windUp, milkProblem, passCoupon, passCouponProblem, placeBid, setMilking, writeDownBonds, tradeBonds, wreckingMonth, type BondHolding, type ForeclosureSale } from './wrecking';
-import { applyDarkArt, booksOut, judgeOut, COOK_FACTOR, notorietyPremium, reckoning, rivalTricks, type DarkArt } from './darkArts';
-import { accidents, strikeEffect, timeline } from './events';
-import { aidFor, applyPolitics, CONGRESS, LEGISLATURES, newLegislatures, politicsMonth, rateCap, TARIFF_FACTOR, type Legislature, type Tariff } from './politics';
+import { type Pool, type Raid } from './rivals';
+import { type BenefitId, type CraftGroup, type Discipline, type Hours, type LaborPolicy, type UnionPolicy } from './labor';
+import { type BondBlock } from './bondBlocks';
+import { beyondSaving, bondsWorth, foreclosureSale, frozenWorks, resumeWorks, windUp, writeDownBonds, type BondHolding, type ForeclosureSale } from './wrecking';
+import { COOK_FACTOR, notorietyPremium, type DarkArt } from './darkArts';
+import { strikeEffect } from './events';
+import { aidFor, newLegislatures, TARIFF_FACTOR, type Legislature, type Tariff } from './politics';
 import {
-  candidates, constructionFactor, executivesMonth, leverValueOk, workforceMonth, refreshSelf, setLeverValue, takePost, takePostProblem, overrule, POST_LABEL, POST_LEVERS, POSTS, runningCostFactor, safetyUpkeep, serviceFactor, stepCondition, upkeepFactor, wageCostFactor, SEVERANCE, treasurerDiscount,
+  constructionFactor, overrule, runningCostFactor, safetyUpkeep, serviceFactor, stepCondition, upkeepFactor, wageCostFactor, treasurerDiscount,
   type Executive, type Lever, type Post, type RollingStock, type Safety,
 } from './executives';
 import {
-  ALLOTS, CONGRESS_COST, congressProblem, ownShare, shellPortfolioWorth, shellActive, shellCandidates, shellCost, shellDividend, shellSell, shellSellProblem, strikesOf, shellMonth, shellProblem, takeMarginOn, ROLE_LABEL, SHELL_ROLES,
+  ownShare, shellPortfolioWorth, shellActive, shellDividend, takeMarginOn,
   type Shell, type ShellRole,
-  ringTalk,
 } from './shell';
 import { BOND_INTEREST, operateMonth, roadDelay, segmentLoad, type CarriedFlow, type MonthResult, type RevenueSource } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
 import { indiana1840 } from './scenarios/indiana1840';
 import { type AidTally, type Pledge } from './pledges';
-import { indianaMonth, type IndianaState } from './indiana';
+import { type IndianaState } from './indiana';
 import { pacificRace1864 } from './scenarios/pacificRace1864';
-import { raceMonth, type RaceState } from './race';
+import { type RaceState } from './race';
 import { nyCentral1853 } from './scenarios/nyCentral1853';
-import { consolidationsMonth, setStayOut } from './consolidation';
-import { backRace, campaign, CAMPAIGN_TIERS, campaignProblem, electionsMonth, raceProblem, type Officeholders, type Race } from './elections';
+import { type Officeholders, type Race } from './elections';
 import { AID_PAID, AID_PER_PERSON, DEPOT_COST, feederMiles, GRASPING_COST, hamletsOn, pointMiles, TRADE_LOCAL, townByName, townPopulation, townsBetween, townsOnRoute, villagesNear, type Town } from './towns';
-import { orderWork, rivalWorks, workProblem, worksBoost, worksCostFactor, worksMonth, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
-import { federalBondDiscount, federalCostFactor, federalMonth, federalMove, federalProblem, MOVES, type BillId, type FederalMove, type FederalState } from './federal';
-import { gainsMonth, rightOfWayFactor, type GainKind } from './lobbying';
-import { opinionMonth } from './opinion';
-import { officeMonth, run, runProblem, type Candidacy, type Office, type OfficeKind } from './office';
-import { bossesMonth, dropBoss, retainBoss, retainProblem, type BossState } from './bosses';
-import { favoursMonth, grantFavour, grantProblem, refuseFavour, type Favours } from './favours';
-import { leaseDividend, leaseProblem, leasesMonth, signLease, surrenderLease, surrenderProblem, type Lease } from './leases';
-import { askConsent, consentPending, introduceBill, introduceProblem, stateBillsMonth, stateLawCostFactor, stateMove, stateMoveProblem, type RoadLaw, type StateBillId, type StateBills, type StateLawId } from './stateBills';
-import { budgetMonthly, BUDGETS, bodies, LOBBY_SPEND_MAX, tierAt, isTarget, LOBBYISTS, lobbyistMonth, placeProject, PRESETS, projectProblem, setPreset, type BudgetTier, type LobbyistId, type LobbyPreset, type ProjectOrder } from './lobbyist';
-import { legalMonth, payJudgment, payProblem, quash, quashProblem, refuseJudgment, type LegalState } from './legal';
-import { adviceMonth } from './advice';
-import { askFor, deferAsk, fundAsk, worksOfficerMonth, type WorkAsk } from './worksOfficer';
-import { marginBuy, marginLoan, marginMonth, repayFromSale, repayMargin } from './margin';
-import { chartersNeeded, grantCharters, judgesMonth, officialProblem, voteCharter, workOfficial, type OfficialMove } from './charters';
-import { bankById, bankOffer, BANKS, RETIRE_PREMIUM, retireBonds, retireProblem, type BankOffer, type BondIssue } from './banks';
+import { worksBoost, worksCostFactor, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
+import { federalBondDiscount, federalCostFactor, type BillId, type FederalMove, type FederalState } from './federal';
+import { type GainKind } from './lobbying';
+import { type Candidacy, type Office, type OfficeKind } from './office';
+import { type BossState } from './bosses';
+import { type Favours } from './favours';
+import { leaseDividend, type Lease } from './leases';
+import { stateLawCostFactor, type RoadLaw, type StateBillId, type StateBills, type StateLawId } from './stateBills';
+import { type BudgetTier, type LobbyistId, type LobbyPreset, type ProjectOrder } from './lobbyist';
+import { type LegalState } from './legal';
+import { type WorkAsk } from './worksOfficer';
+import { repayFromSale } from './margin';
+import { grantCharters, voteCharter, type OfficialMove } from './charters';
+import { bankById, bankOffer, BANKS, type BankOffer, type BondIssue } from './banks';
 import { FREIGHTS, planFlows, routesStillGood, waterOpen, type Flow, type Rates, type RouteBook } from './traffic';
 import type { Freight, Gauge, Railroad, RailScenario, Segment } from './types';
 import { takeOvers } from './types';
-import { orderRegauge, regaugeMonth, regaugeProblem, type Regauge } from './gauge';
-import { bridgeAskFor, bridgesMonth, crossingProblem, crossingService, deferCrossing, orderCrossing, recordCrossings, type BridgeAsk, type BridgeType, type BridgeWork, type Crossing } from './bridges';
-import { brokerMonth, brokerWorth, BROKERS, closeBroker, deposit, depositProblem, hireBroker, hireBrokerProblem, setBrokerProblem, withdraw, withdrawProblem, type BrokerAccount, type BrokerId } from './broker';
-import { absorb, mergerProblem, mixOf, type MergerMix, type MergerPayment } from './merger';
-import { promotersMonth } from './promoters';
-import { cancelOrder, lapseOrders, orderProblem, placeOrder, runOrders, trimSellOrders, type StandingOrder } from './orders';
-import { assetProblem, exchangeMonth, exchangeWeek, exchangeWorth, RAIL_WEEK_PULL, tradeAsset, type Exchange } from './exchange';
+import { type Regauge } from './gauge';
+import { crossingService, recordCrossings, type BridgeAsk, type BridgeType, type BridgeWork, type Crossing } from './bridges';
+import { brokerWorth, type BrokerAccount, type BrokerId } from './broker';
+import { type MergerMix, type MergerPayment } from './merger';
+import { trimSellOrders, type StandingOrder } from './orders';
+import { exchangeWorth, RAIL_WEEK_PULL, type Exchange } from './exchange';
 import { cur, setCurrency } from './money';
-import { growCities, initGrowth, tradeMix, trafficGrowth, type CityGrowthState } from './growth';
-import { publicFinds, resourcesMonth, survey as surveyTown, type Find } from './resources';
-import { buyOut as buyRivalWorks, capitalistsMonth, rivalShipments, type RivalWorks } from './capitalists';
-import { buyLots, lotsMonth, lotsWorth, sellLots, type LotHolding } from './townLots';
-import { promotedCities, promotePlaces, type PromotedTown } from './promotion';
+import { initGrowth, tradeMix, trafficGrowth, type CityGrowthState } from './growth';
+import { publicFinds, type Find } from './resources';
+import { rivalShipments, type RivalWorks } from './capitalists';
+import { lotsWorth, type LotHolding } from './townLots';
+import { promotedCities, type PromotedTown } from './promotion';
 import { eraOf, isMania, marketOf, setEra } from './era';
-import { complicityMonth } from './complicity';
-import { corpOfficersMonth, fireCorp, hireCorp, type CorpKind, type CorpPost } from './corpOfficers';
-import { expandWorks, foundWorks, industriesWorth, industryMonth, industryShipments, sellProblem, sellWorks, setLevers, type HoursRule, type OutputLevel, type SafetyRule, type ShippingRule, type SupplyRule, type UnionStance, type WageLevel, type Works, type WorksKind } from './industry';
-import { foundLine, issueLineBonds, orderVessel, payIn, retireLineBonds, sellLine, sellLineProblem, sellVessel, setCalls, setLineLevers, shippingMonth, shippingWorth, type LineKind, type LineLevers, type ShippingLine, type VesselClass } from './shipping';
-import { breakContract, issueWorksBonds, retireWorksBonds, roadUse, signContract } from './worksFinance';
+import { type CorpKind, type CorpPost } from './corpOfficers';
+import { industriesWorth, industryShipments, type HoursRule, type OutputLevel, type SafetyRule, type ShippingRule, type SupplyRule, type UnionStance, type WageLevel, type Works, type WorksKind } from './industry';
+import { shippingWorth, type LineKind, type LineLevers, type ShippingLine, type VesselClass } from './shipping';
 import {
   appealFactor, asBudget, behind, budgetCost, capacityFactor, dilapidation, engineRange, EQUIPMENT_PARTS, FACILITIES_PARTS, fuelFactor, newTech, newThisYear, PART_LABEL,
   railFrontier, railRating, startingTech, stepPart, TECH_PARTS, type Budget, type Tech,
 } from './technology';
+import { marketStep } from './actions/market';
+import { personalStep } from './actions/personal';
+import { boardStep } from './actions/board';
+import { roadsStep } from './actions/roads';
+import { buildingStep } from './actions/building';
+import { politicsStep } from './actions/politics';
+import { corporateStep } from './actions/corporate';
+import { industryStep } from './actions/industry';
+import { agentsStep } from './actions/agents';
+import { endTurn } from './month';
 
 // The railroad empire game loop: a month of operations on every line, then
 // half-yearly accounts and dividends, then share prices. Pure and
@@ -662,7 +655,7 @@ export interface RailNews {
 export type NewsFrom = 'lobby' | 'press' | 'detective' | 'attorney' | 'wire' | 'guards' | 'broker';
 
 /** Mark what a month's business added to the news since `start` as word from one of your men. */
-function sentBy(news: RailNews[], start: number, from: NewsFrom): void {
+export function sentBy(news: RailNews[], start: number, from: NewsFrom): void {
   for (let i = start; i < news.length; i++) news[i] = { ...news[i]!, from: news[i]!.from ?? from };
 }
 
@@ -1284,7 +1277,7 @@ export function bankOffers(state: RailGameState, railroad: string, amount: numbe
   return BANKS.filter((bank) => (bank.scenario ?? 'trunk-lines-1865') === marketOf(state.scenarioId)).map((bank) => ({ bank, offer: inputs ? bankOffer(bank, inputs, state.year, state.month) : null }));
 }
 
-function bondInputs(state: RailGameState, railroad: string, amount: number): Parameters<typeof bondOffer>[0] | null {
+export function bondInputs(state: RailGameState, railroad: string, amount: number): Parameters<typeof bondOffer>[0] | null {
   const c = state.companies[railroad];
   if (!c || inDisgrace(c, state.year)) return null;
   const t = trailing(c.results);
@@ -1304,7 +1297,7 @@ function bondInputs(state: RailGameState, railroad: string, amount: number): Par
 }
 
 /** Sinking-fund payments each month, and principal repaid or refunded when an issue falls due. */
-function bondsMonth(state: RailGameState, news: RailNews[]): void {
+export function bondsMonth(state: RailGameState, news: RailNews[]): void {
   const world = worldOf(state);
   for (const [id, c] of Object.entries(state.companies)) {
     if (!c.issues?.length) continue;
@@ -1477,7 +1470,7 @@ function renewals(state: RailGameState, id: string, miles: number): { equipment:
 }
 
 /** Runs one month of operations and records the results on each company. */
-function operate(state: RailGameState, rng: Rng): void {
+export function operate(state: RailGameState, rng: Rng): void {
   const world = worldOf(state);
   const { scenario, network, flows } = world;
   for (const [id, c] of Object.entries(state.companies)) c.tech ??= plantOf(state, id, world).tech;
@@ -1565,7 +1558,7 @@ function roundResult(r: MonthResult): MonthResult {
 }
 
 /** After June and December: publish the half-year's accounts and declare a dividend. */
-function closeHalf(state: RailGameState, news: RailNews[]): void {
+export function closeHalf(state: RailGameState, news: RailNews[]): void {
   const half: 1 | 2 = state.month === 6 ? 1 : 2;
   const { scenario } = worldOf(state);
   for (const rr of scenario.railroads) {
@@ -1624,7 +1617,7 @@ export function closelyHeld(state: RailGameState, id: string): boolean {
   return !!c && c.shares > 0 && publicShares(state, id) / c.shares < CLOSE_HELD && (state.holdings[id] ?? 0) > 0;
 }
 
-function movePrices(state: RailGameState, rng: Rng): void {
+export function movePrices(state: RailGameState, rng: Rng): void {
   // Weeks already traded on the exchange this month have done part of the month's moving.
   const weeks = state.exchange?.week ?? 0;
   const pull = 0.25 - RAIL_WEEK_PULL * weeks;
@@ -1642,7 +1635,7 @@ function movePrices(state: RailGameState, rng: Rng): void {
   }
 }
 
-function moveConditions(state: RailGameState, rng: Rng, news: RailNews[]): void {
+export function moveConditions(state: RailGameState, rng: Rng, news: RailNews[]): void {
   const before = state.economy;
   // Conditions drift back to normal, or toward a boom or slump after a big event.
   const e = state.trend?.economy ?? 1;
@@ -1658,7 +1651,7 @@ function moveConditions(state: RailGameState, rng: Rng, news: RailNews[]): void 
 }
 
 /** You set a lever an executive holds: they may resign over it. */
-function noteOverrule(next: RailGameState, railroad: string, lever: Lever): void {
+export function noteOverrule(next: RailGameState, railroad: string, lever: Lever): void {
   const quit = overrule(next.companies[railroad]!, lever);
   if (quit) next.news.push({ kind: 'control', text: `${quit} resigns from the ${worldOf(next).network.railroads.get(railroad)!.short}. You have overruled once too often.` });
 }
@@ -1713,7 +1706,7 @@ export interface StopOption {
   aid: number;
 }
 
-function divisionOf(state: RailGameState, railroad: string, from: string, to: string): Segment | undefined {
+export function divisionOf(state: RailGameState, railroad: string, from: string, to: string): Segment | undefined {
   return worldOf(state).network.railroads.get(railroad)?.segments.find((s) => (s.from === from && s.to === to) || (s.from === to && s.to === from));
 }
 
@@ -1807,7 +1800,7 @@ export function rivalDoubling(state: RailGameState, rng: Rng, news: RailNews[]):
 }
 
 /** In January, the builders' new models, and a word on how far your roads are behind them. */
-function plantNews(state: RailGameState, news: RailNews[]): void {
+export function plantNews(state: RailGameState, news: RailNews[]): void {
   if (state.month !== 1) return;
   const { network } = worldOf(state);
   for (const part of TECH_PARTS) {
@@ -1926,7 +1919,7 @@ export function firstYearEstimate(state: RailGameState, railroad: string): First
 }
 
 /** A month of chartering and construction. */
-function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
+export function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
   const { network } = worldOf(state);
   const name = (id: string) => network.cities.get(id)!.name;
   const keep: Project[] = [];
@@ -2046,7 +2039,7 @@ function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
  * receivership the court either reorganises the road under an independent
  * board, which takes up the work the receiver left standing, or winds it up.
  */
-function checkSolvency(state: RailGameState, rng: Rng, news: RailNews[]): void {
+export function checkSolvency(state: RailGameState, rng: Rng, news: RailNews[]): void {
   const { scenario } = worldOf(state);
   for (const rr of scenario.railroads) {
     const c = state.companies[rr.id];
@@ -2123,7 +2116,7 @@ export function putInReceiver(state: RailGameState, id: string, news: RailNews[]
   news.push({ ...(wasMine ? { pop: 'receiver' as const } : {}), kind: 'finance', text: `The ${rr.name} cannot meet its ${floatingDebt(c) > 0 ? `floating debt of ${cur()}${Math.round(floatingDebt(c)).toLocaleString('en-US')}` : 'coupons'}. Its creditors go to court and a receiver takes over the line${wasMine ? ' from you' : ''}. The shares collapse.${standing ? ` Work stops where it stands on ${standing === 1 ? 'the one job' : `the ${standing} jobs`} under way, until the road is reorganised.` : ''}` });
 }
 
-function seasonNews(month: number): RailNews[] {
+export function seasonNews(month: number): RailNews[] {
   // British canals and coasters run all year: only the harvest marks the seasons.
   if (isMania(eraOf()) && month !== 9) return [];
   if (month === 4) return [{ kind: 'season', text: 'Navigation opens on the lakes, the Erie Canal and the Hudson. Grain turns to the boats, and the railroads lose much of their through freight until winter.' }];
@@ -2132,7 +2125,7 @@ function seasonNews(month: number): RailNews[] {
   return [];
 }
 
-function advance(state: RailGameState): void {
+export function advance(state: RailGameState): void {
   state.month += 1;
   if (state.month > 12) {
     state.month = 1;
@@ -2140,7 +2133,7 @@ function advance(state: RailGameState): void {
   }
 }
 
-function roadShort(state: RailGameState, id: string): string {
+export function roadShort(state: RailGameState, id: string): string {
   return worldOf(state).network.railroads.get(id)?.short ?? id;
 }
 
@@ -2336,7 +2329,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
 let stepDepth = 0;
 
 /** Railroads by their short names, for the books. */
-function roadNames(state: RailGameState): (id: string) => string {
+export function roadNames(state: RailGameState): (id: string) => string {
   const { network } = worldOf(state);
   return (id) => network.railroads.get(id)?.short ?? id;
 }
@@ -2356,278 +2349,17 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
     stepDepth--;
   }
 }
+/** Each kind of action's handler, tried in turn: the first not to return null decides. */
+const ACTION_STEPS = [marketStep, personalStep, boardStep, roadsStep, buildingStep, politicsStep, corporateStep, industryStep, agentsStep];
+
 
 function stepOnce(state: RailGameState, action: RailAction): RailGameState {
   if (state.finished && action.type !== 'playOn') return state;
+  for (const step of ACTION_STEPS) {
+    const out = step(state, action);
+    if (out) return out;
+  }
   switch (action.type) {
-    case 'buy': {
-      const c = state.companies[action.railroad];
-      const n = Math.floor(action.shares);
-      if (!c || n <= 0 || n > publicShares(state, action.railroad) || state.railShorts?.[action.railroad]) return state;
-      const cost = buyCost(c, n) * (1 - tradeEdge(state));
-      const terms = action.margin ? marginBuy(state, action.railroad, cost) : cost > state.cash ? 'short' : { cash: cost, loan: 0 };
-      if (!action.margin) {
-        if (terms === 'short') return state;
-        const next = structuredClone(state);
-        buyShares(next, action.railroad, n);
-        return next;
-      }
-      if (typeof terms === 'string') return state;
-      const next = structuredClone(state);
-      next.cash -= terms.cash;
-      if (terms.loan > 0) next.marginLoan = marginLoan(next) + terms.loan;
-      next.holdings[action.railroad] = (next.holdings[action.railroad] ?? 0) + n;
-      recordDeal(next, { side: 'buy', id: action.railroad, qty: n, amount: cost, ...(terms.loan > 0 ? { margin: true } : {}) });
-      const nc = next.companies[action.railroad]!;
-      nc.price = Math.round(fillPrice(c, n, 'buy') * 8) / 8;
-      return next;
-    }
-    case 'sell': {
-      const c = state.companies[action.railroad];
-      const held = state.holdings[action.railroad] ?? 0;
-      const n = Math.min(Math.floor(action.shares), held);
-      if (!c || n <= 0) return state;
-      const next = structuredClone(state);
-      sellShares(next, action.railroad, n);
-      return next;
-    }
-    case 'buyItem': {
-      if (itemProblem(state, action.item)) return state;
-      const next = structuredClone(state);
-      buyItem(next, action.item, worldOf(next).network.cities.get(next.personal!.home)?.name ?? 'town');
-      return next;
-    }
-    case 'sellItem': {
-      if (!state.personal?.owned[action.item]) return state;
-      const next = structuredClone(state);
-      sellItem(next, action.item);
-      return next;
-    }
-    case 'charity': {
-      if (charityProblem(state)) return state;
-      const next = structuredClone(state);
-      giveCharity(next);
-      return next;
-    }
-    case 'marry': {
-      if (marryProblem(state, action.match)) return state;
-      const next = structuredClone(state);
-      const rng = new Rng(next.rngState);
-      propose(next, action.match, rng);
-      next.rngState = rng.state;
-      return next;
-    }
-    case 'moveHome': {
-      const p = state.personal;
-      if (!p || p.home === action.city || state.cash < MOVE_COST || !worldOf(state).network.cities.has(action.city)) return state;
-      const next = structuredClone(state);
-      next.cash -= MOVE_COST;
-      next.personal!.home = action.city;
-      return next;
-    }
-    case 'repayMargin': {
-      if (marginLoan(state) <= 0 || state.cash <= 0) return state;
-      const next = structuredClone(state);
-      repayMargin(next, action.amount);
-      return next;
-    }
-    case 'stand': {
-      if (!canStand(state, action.railroad)) return state;
-      const next = structuredClone(state);
-      next.cash -= STAND_COST;
-      next.companies[action.railroad]!.challenge = true;
-      return next;
-    }
-    case 'canvass': {
-      if (!canCanvass(state, action.railroad)) return state;
-      const next = structuredClone(state);
-      next.cash -= canvassCost(state, action.railroad);
-      next.companies[action.railroad]!.canvassed = true;
-      return next;
-    }
-    case 'takeControl': {
-      if (!canTakeControl(state, action.railroad)) return state;
-      const next = structuredClone(state);
-      const c = next.companies[action.railroad]!;
-      const { scenario } = worldOf(state);
-      const rr = scenario.railroads.find((r) => r.id === action.railroad)!;
-      next.news.push({ pop: 'won', kind: 'control', text: `With a majority of the shares you call a special meeting of the ${rr.name} and take the chair from ${controllerName(scenario, c.controller)}.` });
-      c.controller = PLAYER;
-      c.challenge = false;
-      c.canvassed = false;
-      return next;
-    }
-    case 'setRates':
-    case 'setMaintenance':
-    case 'setPayout': {
-      if (!canManage(state, action.railroad)) return state;
-      const next = structuredClone(state);
-      const nc = next.companies[action.railroad]!;
-      if (action.type === 'setRates') nc.rateIndex = Math.min(RATE_RANGE.max, rateCap(state, action.railroad), Math.max(RATE_RANGE.min, action.index));
-      if (action.type === 'setMaintenance') nc.maintenance = action.policy;
-      if (action.type === 'setPayout') nc.payout = Math.min(1, Math.max(0, action.payout));
-      noteOverrule(next, action.railroad, action.type === 'setRates' ? 'rates' : action.type === 'setMaintenance' ? 'maintenance' : 'payout');
-      return next;
-    }
-    case 'setLever': {
-      if (!canManage(state, action.railroad) || !leverValueOk(action.lever, action.value)) return state;
-      // No one tells a hired president how much to spend on business.
-      const pres = state.companies[action.railroad]!.execs?.president;
-      if (action.lever === 'business' && pres && !pres.self) return state;
-      const next = structuredClone(state);
-      setLeverValue(next, action.railroad, action.lever, action.value);
-      noteOverrule(next, action.railroad, action.lever);
-      return next;
-    }
-    case 'setLabor': {
-      if (!canManage(state, action.railroad) || laborPolicyProblem(state, action.railroad, action.policy)) return state;
-      const next = structuredClone(state);
-      setLaborPolicy(next.companies[action.railroad]!, action.policy);
-      return next;
-    }
-    case 'setStock':
-    case 'setSafety': {
-      if (!canManage(state, action.railroad)) return state;
-      const next = structuredClone(state);
-      const nc = next.companies[action.railroad]!;
-      if (action.type === 'setStock') nc.stock = action.stock;
-      else nc.safety = action.safety;
-      noteOverrule(next, action.railroad, action.type === 'setStock' ? 'stock' : 'safety');
-      return next;
-    }
-    case 'hire': {
-      if (!canManage(state, action.railroad) || !POSTS.includes(action.post)) return state;
-      const e = candidates(state, action.railroad, action.post)[action.candidate];
-      if (!e || state.companies[action.railroad]!.execs?.[action.post]) return state;
-      const next = structuredClone(state);
-      const nc = next.companies[action.railroad]!;
-      nc.execs = { ...nc.execs, [action.post]: e };
-      nc.overrides = (nc.overrides ?? []).filter((l) => !POST_LEVERS[action.post].includes(l));
-      next.news.push({ kind: 'control', text: `${e.name} takes office as ${POST_LABEL[action.post].toLowerCase()} of the ${worldOf(state).network.railroads.get(action.railroad)!.short}, at ${cur()}${e.salary.toLocaleString('en-US')} a year.` });
-      return next;
-    }
-    case 'fire': {
-      const e = state.companies[action.railroad]?.execs?.[action.post];
-      if (!e || !canManage(state, action.railroad)) return state;
-      const next = structuredClone(state);
-      const nc = next.companies[action.railroad]!;
-      if (!e.self) nc.treasury -= e.salary * SEVERANCE;
-      delete nc.execs![action.post];
-      nc.overrides = (nc.overrides ?? []).filter((l) => !POST_LEVERS[action.post].includes(l));
-      if (e.self) refreshSelf(next);
-      return next;
-    }
-    case 'boardHire': {
-      if (!canManage(state, action.railroad) || !BRIEFS.includes(action.brief)) return state;
-      const next = structuredClone(state);
-      const short = worldOf(state).network.railroads.get(action.railroad)?.short ?? action.railroad;
-      return railBoardHire(next, action.railroad, short, action.brief, next.news) ? next : state;
-    }
-    case 'takePost': {
-      if (takePostProblem(state, action.railroad, action.post)) return state;
-      const next = structuredClone(state);
-      takePost(next, action.railroad, action.post);
-      next.news.push({ kind: 'control', text: `You name yourself ${POST_LABEL[action.post].toLowerCase()} of the ${worldOf(state).network.railroads.get(action.railroad)!.short}.` });
-      return next;
-    }
-    case 'handBack': {
-      const c = state.companies[action.railroad];
-      if (!c || !canManage(state, action.railroad) || !(c.overrides ?? []).includes(action.lever)) return state;
-      const next = structuredClone(state);
-      const nc = next.companies[action.railroad]!;
-      nc.overrides = nc.overrides!.filter((l) => l !== action.lever);
-      return next;
-    }
-    case 'charter': {
-      if (!canManage(state, action.railroad)) return state;
-      const { network } = worldOf(state);
-      const rr = network.railroads.get(action.railroad)!;
-      if (surveyProblem(network, rr, state.projects, action.from, action.to, state.year)) return state;
-      const spec = { ...DEFAULT_SPEC, ...action.spec };
-      if (specProblem(spec, state.year)) return state;
-      if (spec.contractor === 'shell' && !shellActive(state)) return state;
-      if (payMix(spec).stock > 0 && state.companies[action.railroad]!.shares === 0) return state;
-      const s0 = survey(network, action.from, action.to, spec, state.year)!;
-      const ends = [action.from, action.to].map((c) => network.cities.get(c)?.state ?? '');
-      const s = { ...s0, cost: Math.round((s0.cost * constructionFactor(state.companies[action.railroad]!) * buildCostTrait(state) * rightOfWayFactor(state, ends) * TARIFF_FACTOR[state.tariff ?? 'war']) / 1000) * 1000 };
-      const next = structuredClone(state);
-      const states = chartersNeeded(state, action.railroad, action.from, action.to);
-      next.companies[action.railroad]!.treasury -= CHARTER_COST * states.length;
-      next.projects.push({
-        id: `p${next.nextId++}`, railroad: action.railroad, owner: PLAYER, from: action.from, to: action.to, miles: s.miles, cost: s.cost, spent: 0,
-        ...(s.months > Math.ceil(s.miles / buildPace(spec)) ? { months: s.months } : {}),
-        stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, spec, ...(states.length ? { states } : {}), ...(action.hold ? { held: true } : {}),
-      });
-      return next;
-    }
-    case 'charterSpur': {
-      if (!canManage(state, action.railroad)) return state;
-      const { network } = worldOf(state);
-      const rr = network.railroads.get(action.railroad)!;
-      if (spurProblem(network, rr, state.projects, action.to, state.year)) return state;
-      const spec = { ...DEFAULT_SPEC, ...action.spec };
-      if (specProblem(spec, state.year)) return state;
-      if (spec.contractor === 'shell' && !shellActive(state)) return state;
-      if (payMix(spec).stock > 0 && state.companies[action.railroad]!.shares === 0) return state;
-      const s0 = surveySpur(network, rr, action.to, spec, state.year)!;
-      const ends = [s0.from, action.to].map((c) => network.cities.get(c)?.state ?? '');
-      const s = { ...s0, cost: Math.round((s0.cost * constructionFactor(state.companies[action.railroad]!) * buildCostTrait(state) * rightOfWayFactor(state, ends) * TARIFF_FACTOR[state.tariff ?? 'war']) / 1000) * 1000 };
-      const next = structuredClone(state);
-      const states = chartersNeeded(state, action.railroad, s0.from, action.to);
-      next.companies[action.railroad]!.treasury -= CHARTER_COST * states.length;
-      next.projects.push({
-        id: `p${next.nextId++}`, railroad: action.railroad, owner: PLAYER, from: s0.from, to: action.to, miles: s.miles, cost: s.cost, spent: 0,
-        ...(s.months > Math.ceil(s.miles / buildPace(spec)) ? { months: s.months } : {}),
-        stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, spec, junction: s0.junction,
-        ...(states.length ? { states } : {}), ...(action.hold ? { held: true } : {}),
-      });
-      return next;
-    }
-    case 'charterRoute': {
-      if (routeProblem(state, action.railroad, action.stops)) return state;
-      let next = state;
-      const paid = new Set<string>();
-      for (let k = 1; k < action.stops.length; k++) {
-        const from = action.stops[k - 1]!;
-        const to = action.stops[k]!;
-        const states = chartersNeeded(next, action.railroad, from, to);
-        const after = railStep(next, { type: 'charter', railroad: action.railroad, from, to, spec: action.spec, hold: action.hold });
-        if (after === next) return state;
-        // A legislature charters the whole line once, however many legs cross its state.
-        const again = states.filter((st) => paid.has(st)).length;
-        for (const st of states) paid.add(st);
-        if (again > 0) after.companies[action.railroad]!.treasury += CHARTER_COST * again;
-        next = after;
-      }
-      return next;
-    }
-    case 'startProject': {
-      const p = state.projects.find((q) => q.id === action.project);
-      if (!p?.held || !canManage(state, p.railroad)) return state;
-      const next = structuredClone(state);
-      delete next.projects.find((q) => q.id === action.project)!.held;
-      return next;
-    }
-    case 'workOfficial': {
-      if (officialProblem(state, action.project, action.official, action.move)) return state;
-      const next = structuredClone(state);
-      const rng = new Rng(next.rngState);
-      workOfficial(next, action.project, action.official, action.move, next.news, rng);
-      next.rngState = rng.state;
-      return next;
-    }
-    case 'quashWarrant': {
-      if (quashProblem(state, action.state)) return state;
-      const next = structuredClone(state);
-      quash(next, action.state, next.news);
-      return next;
-    }
-    case 'campaign': {
-      if (!(CAMPAIGN_TIERS as readonly number[]).includes(action.share) || campaignProblem(state, action.legislature, action.share)) return state;
-      const next = structuredClone(state);
-      campaign(next, action.legislature, action.share, next.news);
-      return next;
-    }
     case 'playOn': {
       if (!state.finished || state.shot || state.fled || state.ruined) return state;
       const next = structuredClone(state);
@@ -2637,822 +2369,10 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       next.news = [{ kind: 'report', text: `You are not done yet. The ${next.year} season opens with you still at your desk.` }, ...seasonNews(next.month)];
       return next;
     }
-    case 'payJudgment': {
-      if (payProblem(state, action.index, !!action.sell)) return state;
-      const next = structuredClone(state);
-      payJudgment(next, action.index, !!action.sell, next.news);
-      return next;
-    }
-    case 'refuseJudgment': {
-      const j = state.legal?.judgments?.[action.index];
-      if (!j || j.contempt) return state;
-      const next = structuredClone(state);
-      refuseJudgment(next, action.index, next.news);
-      return next;
-    }
-    case 'hireGuards': {
-      if (!!state.legal?.guards === action.on) return state;
-      const next = structuredClone(state);
-      (next.legal ??= { suits: [], warrants: [] }).guards = action.on;
-      return next;
-    }
-    case 'lobbyBudget': {
-      if (!(action.tier in BUDGETS) || !state.lobbyHire || budgetMonthly(state) === BUDGETS[action.tier].monthly) return state;
-      const { lobbySpend: _, ...rest } = state;
-      return { ...rest, lobbyBudget: action.tier };
-    }
-    case 'lobbySpend': {
-      if (!state.lobbyHire || !Number.isFinite(action.amount)) return state;
-      const amount = Math.max(0, Math.min(LOBBY_SPEND_MAX, Math.round(action.amount)));
-      if (budgetMonthly(state) === amount) return state;
-      return { ...state, lobbySpend: amount, lobbyBudget: tierAt(amount) };
-    }
-    case 'lobbyPreset': {
-      if (!(action.preset in PRESETS) || (state.lobbyPresets ?? []).includes(action.preset) === action.on) return state;
-      const next = structuredClone(state);
-      setPreset(next, action.preset, action.on);
-      return next;
-    }
-    case 'lobbyTarget': {
-      if (!bodies().includes(action.body) || isTarget(state, action.body) === action.on) return state;
-      return { ...state, lobbyManual: { ...state.lobbyManual, [action.body]: action.on } };
-    }
-    case 'lobbyOrder': {
-      const o: ProjectOrder = { kind: action.kind, state: action.state, ...(action.project ? { project: action.project } : {}), ...(action.bill ? { bill: action.bill } : {}), ...(action.side ? { side: action.side } : {}) };
-      if (projectProblem(state, o)) return state;
-      const next = structuredClone(state);
-      placeProject(next, o);
-      return next;
-    }
-    case 'hireLobbyist': {
-      if (action.id !== null && !(action.id in LOBBYISTS)) return state;
-      if (action.id === (state.lobbyHire ?? null)) return state;
-      const next = structuredClone(state);
-      if (action.id) {
-        const fresh = !next.lobbyHire;
-        next.lobbyHire = action.id;
-        if (fresh && !next.lobbyPresets && !next.lobbyManual) next.lobbyPresets = ['chartered', 'pending'];
-        next.lobbyBudget ??= 'modest';
-      } else {
-        delete next.lobbyHire;
-        next.lobbyBudget = 'none';
-        delete next.lobbySpend;
-      }
-      return next;
-    }
-    case 'buyLegislature': {
-      const next = structuredClone(state);
-      if (!applyPolitics(next, 'buy', action.legislature)) return state;
-      return next;
-    }
-    case 'federal': {
-      if ((action.side !== 1 && action.side !== -1) || !(action.move in MOVES) || federalProblem(state, action.bill, action.move)) return state;
-      const next = structuredClone(state);
-      const rng = new Rng(next.rngState);
-      federalMove(next, action.bill, action.move, action.side, rng, next.news);
-      next.rngState = rng.state;
-      return next;
-    }
-    case 'stateBill': {
-      if ((action.side !== 1 && action.side !== -1) || !(action.move in MOVES) || stateMoveProblem(state, action.body, action.move)) return state;
-      const next = structuredClone(state);
-      const rng = new Rng(next.rngState);
-      stateMove(next, action.body, action.move, action.side, rng, next.news);
-      next.rngState = rng.state;
-      return next;
-    }
-    case 'runForOffice': {
-      if (runProblem(state, action.kind, action.body)) return state;
-      const next = structuredClone(state);
-      run(next, action.kind, action.body, next.news);
-      return next;
-    }
-    case 'boss': {
-      if (action.retain ? retainProblem(state, action.id) : !state.bosses?.mine[action.id]) return state;
-      const next = structuredClone(state);
-      if (action.retain) retainBoss(next, action.id, next.news);
-      else dropBoss(next, action.id, next.news);
-      return next;
-    }
-    case 'backRace': {
-      if (raceProblem(state, action.index)) return state;
-      const next = structuredClone(state);
-      backRace(next, action.index, next.news);
-      return next;
-    }
-    case 'favour': {
-      if (!state.favours?.asks.some((a) => a.id === action.id) || (action.grant && grantProblem(state, action.id))) return state;
-      const next = structuredClone(state);
-      if (action.grant) {
-        const rng = new Rng(next.rngState);
-        grantFavour(next, action.id, rng, next.news);
-        next.rngState = rng.state;
-      } else refuseFavour(next, action.id);
-      return next;
-    }
-    case 'lease': {
-      if (leaseProblem(state, action.lessee, action.lessor)) return state;
-      const next = structuredClone(state);
-      signLease(next, action.lessee, action.lessor, next.news);
-      return next;
-    }
-    case 'surrenderLease': {
-      if (surrenderProblem(state, action.lessor)) return state;
-      const next = structuredClone(state);
-      surrenderLease(next, action.lessor, next.news);
-      return next;
-    }
-    case 'introduceBill': {
-      if (introduceProblem(state, action.body, action.bill, action.repeal, action.railroad)) return state;
-      const next = structuredClone(state);
-      introduceBill(next, action.body, action.bill, action.repeal, next.news, action.railroad);
-      return next;
-    }
-    case 'addStop': {
-      if (!canManage(state, action.railroad) || stopProblem(state, action.railroad, action.from, action.to, action.village)) return state;
-      const option = stopOptions(state, action.railroad, action.from, action.to).find((o) => o.town.name === action.village)!;
-      const seg = divisionOf(state, action.railroad, action.from, action.to)!;
-      const terms = contractTermsOf(state, action);
-      if (!terms || (payMix(terms).stock > 0 && state.companies[action.railroad]!.shares === 0)) return state;
-      const next = structuredClone(state);
-      const cost = Math.round((option.cost * termsFactor(terms)) / 1000) * 1000;
-      const spec: BuildSpec = { ...DEFAULT_SPEC, contractor: terms.contractor, ...(terms.markup ? { markup: terms.markup } : {}), ...(terms.mix ? { mix: terms.mix } : {}) };
-      next.projects.push({ id: `p${next.nextId++}`, railroad: action.railroad, owner: PLAYER, from: seg.from, to: seg.to, miles: option.feeder, cost, spent: 0, stage: 'building', monthsLeft: 0, spec, upgrade: 'stop', stop: action.village, months: option.months });
-      return next;
-    }
-    case 'upgrade': {
-      if (action.kind === 'stop') return state;
-      if (!canManage(state, action.railroad) || upgradeProblem(state, action.railroad, action.from, action.to, action.kind)) return state;
-      const next = structuredClone(state);
-      const seg = worldOf(state).network.railroads.get(action.railroad)!.segments.find((s) => (s.from === action.from && s.to === action.to) || (s.from === action.to && s.to === action.from))!;
-      const terms = contractTermsOf(state, action);
-      if (!terms || (payMix(terms).stock > 0 && state.companies[action.railroad]!.shares === 0)) return state;
-      const cost = Math.round((upgradeQuote(state, action.railroad, action.from, action.to, action.kind) * termsFactor(terms)) / 1000) * 1000;
-      const spec: BuildSpec = { ...DEFAULT_SPEC, double: action.kind === 'double', contractor: terms.contractor, ...(terms.markup ? { markup: terms.markup } : {}), ...(terms.mix ? { mix: terms.mix } : {}) };
-      next.projects.push({ id: `p${next.nextId++}`, railroad: action.railroad, owner: PLAYER, from: seg.from, to: seg.to, miles: seg.miles, cost, spent: 0, stage: 'building', monthsLeft: 0, spec, upgrade: action.kind });
-      return next;
-    }
-    case 'orderWork': {
-      if (!canManage(state, action.railroad) || workProblem(state, action.railroad, action.city, action.kind)) return state;
-      if (action.markup !== undefined && (!shellActive(state) || !(action.markup in SHELL_MARKUPS))) return state;
-      const next = structuredClone(state);
-      orderWork(next, action.railroad, action.city, action.kind, next.news, action.markup);
-      return next;
-    }
-    case 'regauge': {
-      const terms = contractTermsOf(state, action);
-      if (!terms || regaugeProblem(state, action.railroad, action.gauge, terms.markup)) return state;
-      if (payMix(terms).stock > 0 && state.companies[action.railroad]!.shares === 0) return state;
-      const next = structuredClone(state);
-      orderRegauge(next, action.railroad, action.gauge, terms, next.news);
-      return next;
-    }
-    case 'hireBroker': {
-      if (!(action.house in BROKERS) || hireBrokerProblem(state, action.house, action.amount) || setBrokerProblem({ ...state, broker: {} as BrokerAccount }, action.risk, action.monthly)) return state;
-      const next = structuredClone(state);
-      hireBroker(next, action.house, action.amount, action.risk, action.monthly, next.news);
-      return next;
-    }
-    case 'brokerDeposit': {
-      if (depositProblem(state, action.amount)) return state;
-      const next = structuredClone(state);
-      deposit(next, action.amount);
-      return next;
-    }
-    case 'brokerWithdraw': {
-      if (withdrawProblem(state, action.amount)) return state;
-      const next = structuredClone(state);
-      withdraw(next, action.amount);
-      return next;
-    }
-    case 'brokerSet': {
-      if (setBrokerProblem(state, action.risk, action.monthly)) return state;
-      const next = structuredClone(state);
-      next.broker!.risk = action.risk;
-      next.broker!.monthly = Math.round(action.monthly);
-      return next;
-    }
-    case 'brokerClose': {
-      if (!state.broker || state.broker.frozen) return state;
-      const next = structuredClone(state);
-      closeBroker(next, next.news);
-      return next;
-    }
-    case 'shellHire': {
-      const s = state.shell;
-      if (!s || s.exposed || !SHELL_ROLES.includes(action.role)) return state;
-      const o = shellCandidates(state, action.role)[action.pick];
-      if (!o || s.officers?.[action.role]?.name === o.name) return state;
-      const next = structuredClone(state);
-      (next.shell!.officers ??= {})[action.role] = o;
-      next.news.push({ kind: 'personal', text: `${o.name} becomes ${ROLE_LABEL[action.role].toLowerCase()} of ${s.name}, at ${cur()}${o.salary.toLocaleString('en-US')} a month.` });
-      return next;
-    }
-    case 'shellFire': {
-      if (!state.shell?.officers?.[action.role]) return state;
-      const next = structuredClone(state);
-      delete next.shell!.officers![action.role];
-      return next;
-    }
-    case 'shellAllot': {
-      if (!shellActive(state) || !ALLOTS.includes(action.share)) return state;
-      const next = structuredClone(state);
-      next.shell!.allot = action.share;
-      return next;
-    }
-    case 'shellSell': {
-      if (shellSellProblem(state, action.railroad, action.shares)) return state;
-      const next = structuredClone(state);
-      shellSell(next, action.railroad, action.shares, next.news);
-      return next;
-    }
-    case 'retireBonds': {
-      if (!canManage(state, action.railroad) || retireProblem(state.companies[action.railroad]!, action.issue, action.amount)) return state;
-      const next = structuredClone(state);
-      next.cash += directorRepaid(next.companies[action.railroad]!, action.issue, action.amount, RETIRE_PREMIUM);
-      retireBonds(next.companies[action.railroad]!, action.issue, action.amount);
-      next.news.push({ kind: 'finance', text: `The ${worldOf(next).network.railroads.get(action.railroad)!.short} calls in ${cur()}${Math.round(action.amount).toLocaleString('en-US')} of its bonds at ${Math.round(RETIRE_PREMIUM * 100)}% over par.` });
-      return next;
-    }
-    case 'exchangeWeek': {
-      if (state.finished || action.week <= (state.exchange?.week ?? 0)) return state;
-      const next = structuredClone(state);
-      exchangeWeek(next, action.week);
-      // The broker looks at his book at the new prices.
-      runOrders(next, next.news);
-      return next;
-    }
-    case 'placeOrder': {
-      if (orderProblem(state, action.order)) return state;
-      const next = structuredClone(state);
-      placeOrder(next, action.order);
-      return next;
-    }
-    case 'cancelOrder': {
-      if (!state.orders?.some((o) => o.id === action.id)) return state;
-      const next = structuredClone(state);
-      cancelOrder(next, action.id);
-      return next;
-    }
-    case 'sellShort': {
-      if (shortProblem(state, action.id, action.lots)) return state;
-      const next = structuredClone(state);
-      sellShort(next, action.id, action.lots, next.news);
-      return next;
-    }
-    case 'coverShort': {
-      if (state.finished || shortCoverProblem(state, action.id, action.lots)) return state;
-      const next = structuredClone(state);
-      coverShort(next, action.id, action.lots, next.news);
-      return next;
-    }
-    case 'tradeAsset': {
-      if (state.finished || assetProblem(state, action.id, action.lots)) return state;
-      const next = structuredClone(state);
-      tradeAsset(next, action.id, action.lots, next.news);
-      return next;
-    }
-    case 'absorb': {
-      if (mergerProblem(state, action.buyer, action.target, action.payment) || consentPending(state, action.target) || consentPending(state, action.buyer)) return state;
-      const next = structuredClone(state);
-      if (!askConsent(next, action.buyer, action.target, mixOf(action.payment), action.name, next.news)) absorb(next, action.buyer, action.target, action.payment, next.news, action.name);
-      return next;
-    }
-    case 'stayOut': {
-      const next = structuredClone(state);
-      return setStayOut(next, action.consolidation, action.railroad, action.out) ? next : state;
-    }
-    case 'fundWork': {
-      if (!canManage(state, action.railroad) || !askFor(state, action.railroad, action.city, action.kind) || workProblem(state, action.railroad, action.city, action.kind)) return state;
-      const terms = contractTermsOf(state, action);
-      if (!terms || (payMix(terms).stock > 0 && state.companies[action.railroad]!.shares === 0)) return state;
-      const next = structuredClone(state);
-      fundAsk(next, action.railroad, action.city, action.kind, next.news, terms);
-      return next;
-    }
-    case 'buildCrossing': {
-      if (crossingProblem(state, action.railroad, action.from, action.to, action.river, action.bridge, action.repair)) return state;
-      const terms = contractTermsOf(state, action);
-      if (!terms || (payMix(terms).stock > 0 && state.companies[action.railroad]!.shares === 0)) return state;
-      const next = structuredClone(state);
-      orderCrossing(next, action.railroad, action.from, action.to, action.river, action.bridge, terms, next.news, { repair: action.repair });
-      return next;
-    }
-    case 'deferCrossing': {
-      if (!bridgeAskFor(state, action.railroad, action.from, action.to, action.river)) return state;
-      const next = structuredClone(state);
-      deferCrossing(next, action.railroad, action.from, action.to, action.river);
-      return next;
-    }
-    case 'cancelCrossing': {
-      const w = state.bridgeWorks?.find((x) => x.id === action.id);
-      if (!w || w.owner || !canManage(state, w.railroad)) return state;
-      const next = structuredClone(state);
-      next.bridgeWorks = next.bridgeWorks!.filter((x) => x.id !== action.id);
-      return next;
-    }
-    case 'deferWork': {
-      if (!askFor(state, action.railroad, action.city, action.kind)) return state;
-      const next = structuredClone(state);
-      deferAsk(next, action.railroad, action.city, action.kind);
-      return next;
-    }
-    case 'cancelWork': {
-      if (!state.works?.some((w) => w.id === action.id)) return state;
-      const next = structuredClone(state);
-      next.works = next.works!.filter((w) => w.id !== action.id);
-      return next;
-    }
-    case 'organizeShell': {
-      if (shellProblem(state, action.name)) return state;
-      const next = structuredClone(state);
-      const strikes = strikesOf(state);
-      next.cash -= shellCost(state);
-      if (next.shell) (next.pastShells ??= []).push(next.shell);
-      next.shell = { name: action.name.trim().slice(0, 48), founded: state.year, profits: 0, skimmed: {}, exposure: 0, congress: false, ...(strikes ? { strikes } : {}) };
-      return next;
-    }
-    case 'foundWorks': {
-      const next = structuredClone(state);
-      return foundWorks(next, worldOf(next).network, action.kind, action.city, action.name) ? next : state;
-    }
-    case 'setOfficerCut': {
-      if (!canManage(state, action.railroad)) return state;
-      const next = structuredClone(state);
-      const nc = next.companies[action.railroad]!;
-      if (action.on) nc.officerCut = true;
-      else {
-        delete nc.officerCut;
-        delete nc.cutUnpaid;
-      }
-      return next;
-    }
-    case 'hireCorpOfficer': {
-      const next = structuredClone(state);
-      return hireCorp(next, action.kind, action.id, action.post, action.candidate) ? next : state;
-    }
-    case 'fireCorpOfficer': {
-      const next = structuredClone(state);
-      return fireCorp(next, action.kind, action.id, action.post) ? next : state;
-    }
-    case 'corpBoardHire': {
-      if (!BRIEFS.includes(action.brief)) return state;
-      const next = structuredClone(state);
-      return corpBoardHire(next, action.kind, action.id, action.brief, next.news) ? next : state;
-    }
-    case 'worksLevers': {
-      const next = structuredClone(state);
-      return setLevers(next, action.id, action) ? next : state;
-    }
-    case 'expandWorks': {
-      const next = structuredClone(state);
-      return expandWorks(next, action.id, worldOf(next).network) ? next : state;
-    }
-    case 'worksBonds': {
-      const next = structuredClone(state);
-      return issueWorksBonds(next, action.id, action.amount, action.years, next.news) ? next : state;
-    }
-    case 'retireWorksBonds': {
-      const next = structuredClone(state);
-      return retireWorksBonds(next, action.id, action.bond) ? next : state;
-    }
-    case 'worksContract': {
-      const next = structuredClone(state);
-      return signContract(next, action.id, { railroad: action.railroad, tons: action.tons, price: action.price, years: action.years }, next.news) ? next : state;
-    }
-    case 'breakWorksContract': {
-      const next = structuredClone(state);
-      return breakContract(next, action.id, action.contract, next.news) ? next : state;
-    }
-    case 'sellWorks': {
-      if (!state.industries?.some((w) => w.id === action.id) || sellProblem(state, action.id)) return state;
-      const next = structuredClone(state);
-      sellWorks(next, action.id);
-      return next;
-    }
-    case 'foundLine': {
-      const next = structuredClone(state);
-      return foundLine(next, worldOf(next).network, action) ? next : state;
-    }
-    case 'orderVessel': {
-      const next = structuredClone(state);
-      return orderVessel(next, action.id, action.cls, worldOf(next).network) ? next : state;
-    }
-    case 'sellVessel': {
-      const next = structuredClone(state);
-      return sellVessel(next, action.id, action.vessel) ? next : state;
-    }
-    case 'lineCalls': {
-      const next = structuredClone(state);
-      return setCalls(next, worldOf(next).network, action.id, action.calls) ? next : state;
-    }
-    case 'lineLevers': {
-      const next = structuredClone(state);
-      return setLineLevers(next, action.id, action) ? next : state;
-    }
-    case 'linePayIn': {
-      const next = structuredClone(state);
-      return payIn(next, action.id, action.amount) ? next : state;
-    }
-    case 'lineBonds': {
-      const next = structuredClone(state);
-      return issueLineBonds(next, action.id, action.amount, action.years) ? next : state;
-    }
-    case 'retireLineBonds': {
-      const next = structuredClone(state);
-      return retireLineBonds(next, action.id, action.bond) ? next : state;
-    }
-    case 'sellLine': {
-      if (sellLineProblem(state, action.id)) return state;
-      const next = structuredClone(state);
-      sellLine(next, action.id);
-      return next;
-    }
-    case 'survey': {
-      const next = structuredClone(state);
-      return surveyTown(next, action.city, next.news) === false ? state : next;
-    }
-    case 'buyRivalWorks': {
-      const next = structuredClone(state);
-      return buyRivalWorks(next, action.id, next.news) ? next : state;
-    }
-    case 'buyLots': {
-      const next = structuredClone(state);
-      return buyLots(next, action.city, action.amount) ? next : state;
-    }
-    case 'sellLots': {
-      if (!state.lots?.some((h) => h.city === action.city)) return state;
-      const next = structuredClone(state);
-      sellLots(next, action.city);
-      return next;
-    }
-    case 'shellCongress': {
-      if (congressProblem(state)) return state;
-      const next = structuredClone(state);
-      next.cash -= CONGRESS_COST;
-      next.shell!.congress = true;
-      return next;
-    }
-    case 'halt': {
-      const p = state.projects.find((x) => x.id === action.project);
-      if (!p || !canManage(state, p.railroad)) return state;
-      const next = structuredClone(state);
-      next.projects = next.projects.filter((x) => x.id !== action.project);
-      if (!next.projects.some((x) => x.railroad === p.railroad)) next.companies[p.railroad]!.constructionBonds = 0;
-      return next;
-    }
-    case 'answerMergerOffer': {
-      if (offerProblem(state, action.id)) return state;
-      const next = structuredClone(state);
-      answerOffer(next, action.id, action.accept, next.news);
-      return next;
-    }
-    case 'borrowPrivately': {
-      if (!canManage(state, action.railroad)) return state;
-      const amount = Math.round(action.amount);
-      const asked = Math.round(action.asked ?? amount);
-      if (privateLoanProblem(state, action.railroad, action.lender, amount, asked)) return state;
-      const next = structuredClone(state);
-      const offer = privateOffers(next, action.railroad, asked).find((o) => o.lender === action.lender)!;
-      borrowPrivately(next, action.railroad, offer, amount, next.news);
-      return next;
-    }
-    case 'lendToRoad': {
-      const terms = { amount: Math.round(action.amount), rate: action.rate, commission: action.commission, months: action.months };
-      if (directorLoanProblem(state, action.railroad, terms)) return state;
-      const next = structuredClone(state);
-      lendToRoad(next, action.railroad, terms, next.news);
-      return next;
-    }
-    case 'issueBonds': {
-      if (!canManage(state, action.railroad)) return state;
-      const amount = Math.round(action.amount);
-      const bank = action.bank ? bankById(action.bank) : undefined;
-      if (action.bank && !bank) return state;
-      const inputs = bondInputs(state, action.railroad, amount);
-      const offer = bank ? (inputs ? bankOffer(bank, inputs, state.year, state.month) : null) : bondTerms(state, action.railroad, amount);
-      if (!offer) return state;
-      const next = structuredClone(state);
-      const c = next.companies[action.railroad]!;
-      c.treasury += amount * (1 - (bank ? bank.commission : BOND_COMMISSION));
-      c.bonds += amount;
-      c.bondInterest += amount * offer.rate;
-      if (offer.security === 'construction') c.constructionBonds += amount;
-      if (bank) (c.issues ??= []).push({ bank: bank.id, amount, rate: offer.rate, year: state.year + bank.term, month: state.month, sinking: bank.sinking });
-      next.news.push({ kind: 'finance', railroad: action.railroad, text: `The ${roadShort(next, action.railroad)} sells ${cur()}${amount.toLocaleString('en-US')} of bonds at ${(offer.rate * 100).toFixed(1)}%${bank ? ` through ${bank.name}` : ''}${offer.security === 'construction' ? ', secured on the line now building' : ''}.` });
-      return next;
-    }
-    case 'buyIn': {
-      const n = Math.floor(action.shares);
-      if (!canManage(state, action.railroad) || buyInProblem(state, action.railroad, n)) return state;
-      const next = structuredClone(state);
-      buyIn(next, action.railroad, n, roadShort(next, action.railroad), next.news);
-      return next;
-    }
-    case 'resellTreasury': {
-      const n = Math.floor(action.shares);
-      if (!canManage(state, action.railroad) || resaleProblem(state, action.railroad, n)) return state;
-      const next = structuredClone(state);
-      resell(next, action.railroad, n, roadShort(next, action.railroad), next.news);
-      return next;
-    }
-    case 'issueStock': {
-      if (!canManage(state, action.railroad)) return state;
-      const c0 = state.companies[action.railroad]!;
-      const n = Math.floor(action.shares);
-      if (n <= 0 || n > c0.shares * MAX_STOCK_ISSUE || c0.price < 10) return state;
-      const next = structuredClone(state);
-      const c = next.companies[action.railroad]!;
-      c.treasury += n * c.price * STOCK_ISSUE_DISCOUNT;
-      // The new shares go to the public; the extra supply weighs on the price.
-      const raised = n * c.price * STOCK_ISSUE_DISCOUNT;
-      c.price = Math.max(2, Math.round(c.price * (1 - (0.25 * n) / c.shares) * 8) / 8);
-      c.shares += n;
-      next.news.push({ kind: 'finance', railroad: action.railroad, text: `The ${roadShort(next, action.railroad)} issues ${n.toLocaleString('en-US')} new shares to the public and takes in ${cur()}${Math.round(raised).toLocaleString('en-US')}. There are now ${c.shares.toLocaleString('en-US')} shares outstanding.` });
-      return next;
-    }
-    case 'found': {
-      const capital = Math.floor(action.capital / PAR) * PAR;
-      const offered = Math.max(0, Math.floor(action.publicShares ?? 0));
-      if (foundingProblem(state, action.name, capital, offered)) return state;
-      const reserve = action.reserve ?? 0;
-      if (!(reserve >= 0 && reserve <= MAX_RESERVE)) return state;
-      const next = structuredClone(state);
-      const id = `own-${next.nextId++}`;
-      const name = action.name.trim().slice(0, 48);
-      const base = getRailScenario(state.scenarioId);
-      next.founded.push({
-        id, name, short: shortName(name), gauge: 'standard', chartered: state.year, control: 'Founded by you', stock: capital, bonds: 0,
-        insiders: 0, condition: 1, segments: [], blurb: `A company you chartered in ${MONTH_NAMES[state.month - 1]} ${state.year}, with ${cur()}${capital.toLocaleString('en-US')} of your own money.`,
-      });
-      const mine = capital / PAR;
-      const shares = mine + offered;
-      const raised = subscriptionProceeds(state, offered);
-      next.cash -= capital;
-      next.holdings[id] = mine;
-      // Your own subscription is a purchase at par, so the Holdings show the gain on it.
-      const paid = { side: 'buy' as const, id, qty: mine, amount: capital };
-      next.companies[id] = {
-        shares, price: PAR, priceHistory: [PAR], dividend: 0, results: [], accounts: [],
-        rateIndex: Math.pow(YEARLY_RATE_DRIFT, state.year - base.startYear), topFlows: [],
-        controller: PLAYER, stakes: {}, condition: 1, maintenance: 'normal', payout: 0, meetingMonth: state.month,
-        challenge: false, canvassed: false, treasury: capital + raised, bonds: 0, bondInterest: 0, constructionBonds: 0, invested: 0, receivership: 0, founded: true, floated: state.market,
-        tech: newTech(state.year),
-      };
-      next.founded.at(-1)!.stock = shares * PAR;
-      if (mine > 0) recordDeal(next, paid);
-      const reserved = reservedShares(shares, reserve);
-      if (reserved > 0) next.companies[id]!.treasuryStock = reserved;
-      if (action.home && LEGISLATURES[action.home] && action.home !== CONGRESS) (next.charters ??= {})[id] = [action.home];
-      next.news.push({ kind: 'building', text: `You charter the ${name}${action.home ? ` in ${action.home}` : ''} with ${cur()}${capital.toLocaleString('en-US')} of your own money${offered ? `, and the public subscribes for ${offered.toLocaleString('en-US')} shares, bringing in ${cur()}${raised.toLocaleString('en-US')}` : ''}.${reserved ? ` A further ${reserved.toLocaleString('en-US')} shares are authorized and held back in the treasury, to be sold when the road needs money.` : ''}${action.route ? '' : ' It has no track yet: apply for a charter for its first line.'}` });
-      let done = next;
-      // The line first: bankers lend on a line under construction.
-      if (action.route) {
-        const r = action.route;
-        const extra = { ...(r.spec ? { spec: r.spec } : {}), ...(r.hold ? { hold: true } : {}) };
-        done = r.via?.length
-          ? railStep(done, { type: 'charterRoute', railroad: id, stops: [r.from, ...r.via, r.to], ...extra })
-          : railStep(done, { type: 'charter', railroad: id, from: r.from, to: r.to, ...extra });
-      }
-      if (action.bonds && action.bonds.amount > 0) done = railStep(done, { type: 'issueBonds', railroad: id, amount: action.bonds.amount, bank: action.bonds.bank });
-      return done;
-    }
-    case 'joinPool':
-    case 'declinePool': {
-      const pool = state.pools.find((p) => p.id === action.pool);
-      if (!pool || !pool.invited.includes(action.railroad) || !canManage(state, action.railroad)) return state;
-      const next = structuredClone(state);
-      const np = next.pools.find((p) => p.id === action.pool)!;
-      np.invited = np.invited.filter((id) => id !== action.railroad);
-      if (action.type === 'joinPool') {
-        np.members.push(action.railroad);
-        const rr = worldOf(state).network.railroads.get(action.railroad)!;
-        next.companies[action.railroad]!.rateIndex = (rr.rateIndex ?? 1) * Math.pow(YEARLY_RATE_DRIFT, Math.max(0, state.year - worldOf(state).scenario.startYear));
-        next.news.push({ kind: 'pool', text: `Your ${rr.short} joins the pool and charges the standard tariff. Cutting below it will break the pool.` });
-      }
-      return next;
-    }
-    case 'leavePool': {
-      if (!canManage(state, action.railroad) || !state.pools.some((p) => p.members.includes(action.railroad))) return state;
-      const next = structuredClone(state);
-      for (const p of next.pools) p.members = p.members.filter((id) => id !== action.railroad);
-      next.pools = next.pools.filter((p) => p.members.length >= 2);
-      return next;
-    }
-    case 'setWages': {
-      if (!canManage(state, action.railroad)) return state;
-      const next = structuredClone(state);
-      const c = next.companies[action.railroad]!;
-      c.wages = action.wages;
-      noteOverrule(next, action.railroad, 'wages');
-      if (action.wages === 'standard' && c.strike) {
-        c.strike = 0;
-        next.news.push({ kind: 'event', text: `You restore the old wages on the ${worldOf(state).network.railroads.get(action.railroad)!.short} and the men go back to work.` });
-      }
-      return next;
-    }
-    case 'waterStock':
-    case 'printShares':
-    case 'cookBooks':
-    case 'bribe':
-    case 'injunction':
-    case 'breakStrike':
-    case 'sabotage': {
-      const next = structuredClone(state);
-      const rng = new Rng(next.rngState);
-      if (!applyDarkArt(next, action, rng)) return state;
-      next.rngState = rng.state;
-      return next;
-    }
-    case 'tradeBonds': {
-      if (bondTradeProblem(state, action.railroad, action.face, action.side)) return state;
-      const next = structuredClone(state);
-      tradeBonds(next, action.railroad, action.face, action.side, next.news);
-      return next;
-    }
-    case 'buyBondBlock': {
-      if (blockProblem(state, action.block, action.face)) return state;
-      const next = structuredClone(state);
-      buyBlock(next, action.block, action.face, next.news);
-      return next;
-    }
-    case 'milkRoad': {
-      if (milkProblem(state, action.railroad, action.on)) return state;
-      const next = structuredClone(state);
-      setMilking(next, action.railroad, action.on, next.news);
-      return next;
-    }
-    case 'passCoupon': {
-      if (passCouponProblem(state, action.railroad)) return state;
-      const next = structuredClone(state);
-      const rng = new Rng(next.rngState);
-      passCoupon(next, rng, action.railroad, next.news);
-      next.rngState = rng.state;
-      return next;
-    }
-    case 'foreclosureBid': {
-      if (bidProblem(state, action.railroad, action.amount)) return state;
-      const next = structuredClone(state);
-      placeBid(next, action.railroad, action.amount, next.news);
-      return next;
-    }
-    case 'buyOutBackers': {
-      if (buyOutProblem(state)) return state;
-      const next = structuredClone(state);
-      buyOut(next, next.news);
-      return next;
-    }
-    case 'takeLoan':
-    case 'repayLoan': {
-      if (action.type === 'takeLoan' ? loanProblem(state, action.amount) : !(action.amount > 0) || !(state.personalLoan ?? 0) || state.cash <= 0) return state;
-      const next = structuredClone(state);
-      if (action.type === 'takeLoan') takeLoan(next, action.amount);
-      else repayLoan(next, action.amount);
-      return next;
-    }
-    case 'boardSlate': {
-      if (slateProblem(state, action.railroad)) return state;
-      const next = structuredClone(state);
-      runSlate(next, action.railroad, next.news);
-      return next;
-    }
-    case 'spinOff': {
-      if (spinOffProblem(state, action.railroad, action.pairs, action.shares, action.name)) return state;
-      const next = structuredClone(state);
-      spinOff(next, action.railroad, action.pairs, action.shares, action.name, next.news);
-      return next;
-    }
-    case 'flee': {
-      if (fleeProblem(state)) return state;
-      const next = structuredClone(state);
-      flee(next, next.news);
-      return next;
-    }
-    case 'callVote': {
-      if (voteProblem(state, action.railroad)) return state;
-      const next = structuredClone(state);
-      electBoard(next, action.railroad, next.news);
-      return next;
-    }
-    case 'adjournMeeting': {
-      if (!boardOpen(state, action.railroad)) return state;
-      const next = structuredClone(state);
-      adjournBoard(next, action.railroad, next.news);
-      return next;
-    }
-    case 'boardDelegate': {
-      if (!boardOpen(state, action.railroad) || motionDone(state, action.railroad, 'delegated')) return state;
-      const next = structuredClone(state);
-      delegateBoard(next, action.railroad, next.news);
-      return next;
-    }
-    case 'meetingCall': {
-      if (!state.companies[action.railroad] || !(state.uncalled ?? []).includes(action.railroad) === action.call) return state;
-      const next = structuredClone(state);
-      const rest = (next.uncalled ?? []).filter((id) => id !== action.railroad);
-      next.uncalled = action.call ? rest : [...rest, action.railroad];
-      return next;
-    }
-    case 'boardMotion': {
-      if (motionProblem(state, action.railroad, action.motion, action.target, action.mix, action.ratio)) return state;
-      const next = structuredClone(state);
-      putMotion(next, action.railroad, action.motion, action.target, next.news, action.name, action.mix, action.ratio);
-      return next;
-    }
-    case 'shortRail': {
-      if (railShortProblem(state, action.railroad, action.shares)) return state;
-      const next = structuredClone(state);
-      sellRailShort(next, action.railroad, action.shares, next.news);
-      return next;
-    }
-    case 'lend': {
-      if (lendProblem(state, action.request, action.amount)) return state;
-      const next = structuredClone(state);
-      lend(next, action.request, action.amount, next.news);
-      return next;
-    }
-    case 'coverRail': {
-      if (railCoverProblem(state, action.railroad, action.shares)) return state;
-      const next = structuredClone(state);
-      coverRailShort(next, action.railroad, action.shares, next.news);
-      return next;
-    }
-    case 'startScheme': {
-      if (schemeProblem(state, action.kind, action.market, action.asset, action.stake ?? 0)) return state;
-      const next = structuredClone(state);
-      startScheme(next, action.kind, action.market, action.asset, action.stake ?? 0, next.news);
-      return next;
-    }
-    case 'endScheme': {
-      if (!state.schemes?.some((x) => x.id === action.id)) return state;
-      const next = structuredClone(state);
-      endScheme(next, action.id, next.news);
-      return next;
-    }
-    case 'callCorner': {
-      if (cornerProblem(state, action.market, action.asset)) return state;
-      const next = structuredClone(state);
-      callCorner(next, action.market, action.asset, next.news);
-      return next;
-    }
-    case 'decideClaim': {
-      if (claimProblem(state, action.id, action.choice)) return state;
-      const next = structuredClone(state);
-      decideClaim(next, action.id, action.choice, next.news);
-      return next;
-    }
-    case 'joinSpecPool': {
-      if (joinProblem(state, action.spec, action.stake)) return state;
-      const next = structuredClone(state);
-      joinPool(next, action.spec, action.stake, next.news);
-      return next;
-    }
-    case 'tradeBogus': {
-      if (bogusProblem(state, action.id, action.shares, action.side)) return state;
-      const next = structuredClone(state);
-      tradeBogus(next, action.id, action.shares, action.side, next.news);
-      return next;
-    }
-    case 'hireAgent': {
-      if (action.id ? agentProblem(state, action.kind, action.id) : !state.agents?.[action.kind]) return state;
-      const next = structuredClone(state);
-      hireAgent(next, action.kind, action.id, next.news);
-      return next;
-    }
-    case 'agentJob': {
-      if (jobProblem(state, action.job, action.target)) return state;
-      const next = structuredClone(state);
-      giveJob(next, action.job, action.target, next.news);
-      return next;
-    }
-    case 'story': {
-      if (storyProblem(state, action.story, action.target)) return state;
-      const next = structuredClone(state);
-      const rng = new Rng(next.rngState);
-      runStory(next, action.story, action.target, rng, next.news);
-      next.rngState = rng.state;
-      return next;
-    }
-    case 'rebate': {
-      const { type: _t, ...offer } = action;
-      if (rebateProblem(state, offer)) return state;
-      const next = structuredClone(state);
-      makeRebate(next, offer, next.news);
-      return next;
-    }
-    case 'endRebate': {
-      const next = structuredClone(state);
-      return endRebate(next, action.id) ? next : state;
-    }
-    case 'coverShortfall': {
-      if (coverProblem(state, action)) return state;
-      const next = structuredClone(state);
-      coverShortfall(next, action, next.news);
-      return next;
-    }
     case 'endTurn':
       return endTurn(state);
   }
+  return state;
 }
 
 /** What buying shares would cost you, the edge your trait gives included. */
@@ -3486,207 +2406,6 @@ export function sellShares(state: RailGameState, railroad: string, n: number): n
   if (state.holdings[railroad] === 0) delete state.holdings[railroad];
   c.price = Math.round(fillPrice(c, k, 'sell') * 8) / 8;
   return proceeds;
-}
-
-function endTurn(state: RailGameState): RailGameState {
-  const next = structuredClone(state);
-  const rng = new Rng(next.rngState);
-  const news: RailNews[] = [];
-  // Each stage of the month books what it did to your cash.
-  const book = cashClerk(next);
-  const tills = snapTills(next);
-  {
-    const delays = roadDelays(next);
-    executivesMonth(next, Object.fromEntries(worldOf(next).scenario.railroads.map((r) => [r.id, r.short])), news, delays);
-  }
-  officersMonth(next, news);
-  workforceMonth(next, Object.fromEntries(worldOf(next).scenario.railroads.map((r) => [r.id, r.short])), news);
-  laborMonth(next);
-  adviceMonth(next, news);
-  book('Salaries and fees');
-  politicsMonth(next, news);
-  federalMonth(next, rng, news);
-  stateBillsMonth(next, rng, news);
-  bossesMonth(next, rng, news);
-  favoursMonth(next, rng, news);
-  electionsMonth(next, rng, news);
-  officeMonth(next, rng, news);
-  book('Politics');
-  operate(next, rng);
-  leasesMonth(next, news);
-  plantNews(next, news);
-  timeline(next, news);
-  consolidationsMonth(next, news);
-  book('Consolidations of your roads');
-  accidents(next, rng, news);
-  opinionMonth(next, news);
-  book('Other business');
-  { const at = news.length; lobbyistMonth(next, rng, news); sentBy(news, at, 'lobby'); }
-  book('Lobbying and bribes');
-  agentsMonth(next, news);
-  book('Your press men and detectives');
-  gainsMonth(next);
-  judgesMonth(next);
-  book('Lawyers, judges and claims');
-  buildLines(next, rng, news);
-  worksMonth(next, news);
-  worksOfficerMonth(next, news);
-  rivalWorks(next, rng, news);
-  rivalDoubling(next, rng, news);
-  regaugeMonth(next, news);
-  bridgesMonth(next, news);
-  book('Building and charters');
-  lendersMonth(next, news);
-  directorLoansMonth(next, news);
-  book('Interest and repayments on directors\' loans');
-  bondsMonth(next, news);
-  book('Other business');
-  wreckingMonth(next, rng, news);
-  book('Coupons on railroad bonds');
-  if (next.month === 6 || next.month === 12) {
-    closeHalf(next, news);
-    scripHalf(next, news);
-  }
-  book('Dividends on railroad shares');
-  checkSolvency(next, rng, news);
-  indianaMonth(next, news);
-  // The barons' consolidations come before anything that takes the roads as given this month.
-  baronMergersMonth(next, news);
-  const scenario0 = worldOf(next).scenario;
-  const baronBuys = (id: string, shares: number) => {
-    const c = next.companies[id]!;
-    const cost = fillPrice(c, shares, 'buy') * shares;
-    c.price = Math.round(fillPrice(c, shares, 'buy') * 8) / 8;
-    return cost;
-  };
-  rivalsMonth(next, rng, news, baronBuys);
-  promotersMonth(next, scenario0, news);
-  raceMonth(next, news);
-  rivalTricks(next, rng, news);
-  defendLines(next, scenario0, news, baronBuys);
-  book('Mergers and foreclosures');
-  prospectsMonth(next, news);
-  movePrices(next, rng);
-  autoSplits(next, news);
-  book('Other business');
-  exchangeMonth(next, news);
-  book('Coupons and dividends on the Exchange');
-  streetMonth(next, news);
-  book('Short sales');
-  schemesMonth(next, news);
-  book('Schemes on the Street');
-  speculatorsMonth(next, news);
-  bondMarketMonth(next, news);
-  book('Plungers\' pools');
-  { const at = news.length; claimsMonth(next, news); sentBy(news, at, 'attorney'); }
-  book('Lawyers, judges and claims');
-  railShortMonth(next, news);
-  book('Short sales');
-  {
-    // Lending draws from a stream of its own, so the rest of the month runs as it would without it.
-    const side = new Rng((next.rngState ^ 0x9e3779b9) >>> 0);
-    lendingMonth(next, side, news);
-    requestsMonth(next, side, news);
-  }
-  book('Interest and repayments on money lent');
-  // The houses' blocks of bonds draw from a stream of their own too.
-  bondBlocksMonth(next, new Rng((next.rngState ^ 0x5bd1e995) >>> 0), news);
-  book('Railroad bonds from the banking houses');
-  { const at = news.length; runOrders(next, news);
-  lapseOrders(next, news); sentBy(news, at, 'broker'); }
-  book('Orders filled by your broker');
-  { const at = news.length; brokerMonth(next, news, () => rng.next()); sentBy(news, at, 'broker'); }
-  book('Your account with a broker');
-  { const at = news.length; marginMonth(next, news); sentBy(news, at, 'broker'); }
-  book('Interest to your broker, and margin calls');
-  meetHousehold(next, news);
-  personalMonth(next, rng, news);
-  book('The household');
-  { const at = news.length; pressMonth(next, news); sentBy(news, at, 'press'); }
-  agentJobsMonth(next, news);
-  book('Your press men and detectives');
-  socialMonth(next, news);
-  book('Society');
-  closeMeetings(next, news);
-  seatDirectors(next, scenario0, news);
-  rivalMeetings(next, worldOf(next).scenario, news);
-  book('The boardroom');
-  reckoning(next, rng, news);
-  book('Other business');
-  rebatesMonth(next, rng, news);
-  {
-    // Officers who know of the back-room work draw a stream of their own, so the rest of the month runs as it would without them.
-    const side = new Rng((next.rngState ^ 0x5bd1e995) >>> 0);
-    const short = (id: string) => worldOf(next).network.railroads.get(id)?.short ?? id;
-    complicityMonth(next, side, news, {
-      books: booksOut,
-      rebates: rebateOut,
-      ring: (s) => ringTalk(s),
-      judge: judgeOut,
-    }, short);
-  }
-  book('Rebates');
-  legalMonth(next, rng, news);
-  book('Lawyers, judges and claims');
-  shellMonth(next, rng, news);
-  book('Your construction company');
-  // A road's use of each contract good this month, at the going price, to settle what it cannot use.
-  const used = new Map<string, number>();
-  industryMonth(next, worldOf(next), rng, news, (railroad, kind) => {
-    const k = `${railroad}|${kind}`;
-    if (!used.has(k)) used.set(k, roadUse(next, railroad, kind, 1));
-    return used.get(k)!;
-  });
-  book('Your works');
-  shippingMonth(next, worldOf(next), rng, news);
-  corpOfficersMonth(next, news);
-  book('Your shipping lines');
-  {
-    // Prospectors and other men's works draw from a stream of their own, so the rest of the month runs as it would without them.
-    const side = new Rng((next.rngState ^ 0x27d4eb2f) >>> 0);
-    resourcesMonth(next, side, news);
-    capitalistsMonth(next, side, news);
-  }
-  lotsMonth(next, news);
-  book('Town lots');
-  // What you owe the banker and your backers is reckoned once the month's money is in: dividends, coupons, salaries, the shell's profits.
-  loanMonth(next, news);
-  book('Interest to your banker');
-  backgroundMonth(next, news);
-  book('Your backers and your trust');
-  cycleMonth(next, news);
-  moveConditions(next, rng, news);
-
-  checkRuin(next, news);
-  book('Sold up to meet your debts');
-  if (next.finished) {
-    // Ruined this month: the game ends where it stands.
-  } else if (next.shot || (!next.continued && next.year === endYearOf(next) && next.month === 12)) {
-    next.finished = true;
-  } else {
-    advance(next);
-    growCities(next, news);
-    if (next.month === 1) promotePlaces(next, news);
-    { const at = news.length; newsEdgeMonth(next, news); sentBy(news, at, 'wire'); }
-    news.unshift(...seasonNews(next.month));
-    openMeetings(next, news);
-    callBoards(next, news);
-    watchTills(next, tills, state.month, news);
-    if (next.month === 1) {
-      for (const c of Object.values(next.companies)) c.rateIndex *= YEARLY_RATE_DRIFT;
-      next.costLevel *= YEARLY_COST_DRIFT;
-    }
-  }
-  milestoneNews(next, news);
-  logRoads(next, state.year, state.month, state.news);
-  next.archive.unshift({ year: state.year, month: state.month, items: state.news });
-  if (next.archive.length > 36) next.archive.length = 36;
-  next.news = stampDays(news, next.year, next.month, next.seed);
-  book('Other business');
-  next.worthHistory.push(railNetWorth(next));
-  keepWorthSnap(next, roadNames(next));
-  next.rngState = rng.state;
-  return next;
 }
 
 /** Whether the boats are running this month, for the dateline. */
