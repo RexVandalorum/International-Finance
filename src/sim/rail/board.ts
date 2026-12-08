@@ -1,4 +1,5 @@
 import { directorRepaid } from './directorLoans';
+import { askConsent, consentPending } from './stateBills';
 import { retireBonds, bondLedger, RETIRE_PREMIUM } from './banks';
 import { blockHeld, canvassCost, CANVASS_SWING, controllerName, countVotes, poorResults, PLAYER, BOARD } from './control';
 import { barred } from './darkArts';
@@ -524,6 +525,7 @@ export function motionProblem(state: RailGameState, id: string, motion: Motion, 
   } else if (motion === 'merge') {
     if (!target) return 'Name the road to offer for.';
     if (!mergeTargets(state, id).includes(target)) return 'The offer must be for a solvent, connecting road of the same gauge.';
+    if (consentPending(state, target) || consentPending(state, id)) return 'A consolidation of these roads is already before the legislature.';
     const pay = mixProblem(state, id, target, mix);
     if (pay) return pay;
   } else return 'Unknown motion.';
@@ -608,6 +610,8 @@ export function putMotion(state: RailGameState, id: string, motion: Motion, targ
       news.push({ kind: 'control', railroad: id, text: `The board of ${the} ${rr.short} offers ${cur()}${terms.perShare.toFixed(2)} a share for the ${z.name}, ${mixWords(terms, rr.short)}. The ${z.short} board ${t.controller === BOARD ? 'declines the offer' : 'will not hear of it'}.` });
       return;
     }
+    // The state must consent; where none need, they join at once.
+    if (askConsent(state, id, target!, mixOf(mix), name, news)) return;
     absorb(state, id, target!, mixOf(mix), news, name);
     // Men who sat on the old board come over with their shares.
     const cc = state.companies[id]!;

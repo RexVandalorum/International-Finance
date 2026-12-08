@@ -218,3 +218,28 @@ describe('governors and close races', () => {
     expect((g.favours?.ious ?? []).length).toBeGreaterThan(0);
   });
 });
+
+describe('consolidation needs the state', () => {
+  it('joining two of your roads goes before the legislature, and happens only if it passes', () => {
+    const g = newRailGame(trunkLines1865.id, 9);
+    g.cash = 5_000_000;
+    g.companies['ny-central']!.controller = PLAYER;
+    g.companies['hudson-river']!.controller = PLAYER;
+    const n = railStep(g, { type: 'absorb', buyer: 'ny-central', target: 'hudson-river', payment: 'shares' });
+    expect(n.companies['hudson-river']).toBeTruthy();
+    const b = n.stateBills!.open.find((x) => x.merger)!;
+    expect(b.body).toBe('New York');
+    expect(b.against).toContain('vanderbilt');
+    expect(railStep(n, { type: 'absorb', buyer: 'ny-central', target: 'hudson-river', payment: 'shares' })).toBe(n);
+    const yes = structuredClone(n);
+    yes.stateBills!.open.find((x) => x.merger)!.support = 0.9;
+    yes.stateBills!.open.find((x) => x.merger)!.monthsLeft = 1;
+    stateBillsMonth(yes, new Rng(1), []);
+    expect(yes.companies['hudson-river']).toBeUndefined();
+    const no = structuredClone(n);
+    no.stateBills!.open.find((x) => x.merger)!.support = -0.9;
+    no.stateBills!.open.find((x) => x.merger)!.monthsLeft = 1;
+    stateBillsMonth(no, new Rng(1), []);
+    expect(no.companies['hudson-river']).toBeTruthy();
+  });
+});

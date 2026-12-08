@@ -82,7 +82,7 @@ import { opinionMonth } from './opinion';
 import { officeMonth, run, runProblem, type Candidacy, type Office, type OfficeKind } from './office';
 import { favoursMonth, grantFavour, grantProblem, refuseFavour, type Favours } from './favours';
 import { leaseDividend, leaseProblem, leasesMonth, signLease, surrenderLease, surrenderProblem, type Lease } from './leases';
-import { introduceBill, introduceProblem, stateBillsMonth, stateLawCostFactor, stateMove, stateMoveProblem, type RoadLaw, type StateBillId, type StateBills, type StateLawId } from './stateBills';
+import { askConsent, consentPending, introduceBill, introduceProblem, stateBillsMonth, stateLawCostFactor, stateMove, stateMoveProblem, type RoadLaw, type StateBillId, type StateBills, type StateLawId } from './stateBills';
 import { BUDGETS, bodies, isTarget, LOBBYISTS, lobbyistMonth, placeProject, PRESETS, projectProblem, setPreset, type BudgetTier, type LobbyistId, type LobbyPreset, type ProjectOrder } from './lobbyist';
 import { legalMonth, payJudgment, payProblem, quash, quashProblem, refuseJudgment, type LegalState } from './legal';
 import { adviceMonth } from './advice';
@@ -96,7 +96,7 @@ import { takeOvers } from './types';
 import { orderRegauge, regaugeMonth, regaugeProblem, type Regauge } from './gauge';
 import { bridgeAskFor, bridgesMonth, crossingProblem, crossingService, deferCrossing, orderCrossing, recordCrossings, type BridgeAsk, type BridgeType, type BridgeWork, type Crossing } from './bridges';
 import { brokerMonth, brokerWorth, BROKERS, closeBroker, deposit, depositProblem, hireBroker, hireBrokerProblem, setBrokerProblem, withdraw, withdrawProblem, type BrokerAccount, type BrokerId } from './broker';
-import { absorb, mergerProblem, type MergerMix, type MergerPayment } from './merger';
+import { absorb, mergerProblem, mixOf, type MergerMix, type MergerPayment } from './merger';
 import { promotersMonth } from './promoters';
 import { cancelOrder, lapseOrders, orderProblem, placeOrder, runOrders, trimSellOrders, type StandingOrder } from './orders';
 import { assetProblem, exchangeMonth, exchangeWeek, exchangeWorth, RAIL_WEEK_PULL, tradeAsset, type Exchange } from './exchange';
@@ -2887,9 +2887,9 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       return next;
     }
     case 'absorb': {
-      if (mergerProblem(state, action.buyer, action.target, action.payment)) return state;
+      if (mergerProblem(state, action.buyer, action.target, action.payment) || consentPending(state, action.target) || consentPending(state, action.buyer)) return state;
       const next = structuredClone(state);
-      absorb(next, action.buyer, action.target, action.payment, next.news, action.name);
+      if (!askConsent(next, action.buyer, action.target, mixOf(action.payment), action.name, next.news)) absorb(next, action.buyer, action.target, action.payment, next.news, action.name);
       return next;
     }
     case 'stayOut': {

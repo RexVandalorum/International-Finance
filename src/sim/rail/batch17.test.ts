@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { passConsents } from './stateBills';
 import { PLAYER, countVotes } from './control';
 import { mergerNames, nameProblem, shortName } from './merger';
 import { ITEMS, upkeep } from './personal';
@@ -83,13 +84,13 @@ describe('a new name at a merger', () => {
       g.companies[id]!.controller = PLAYER;
       g.holdings[id] = Math.round(g.companies[id]!.shares * 0.6);
     }
-    const after = railStep(g, { type: 'absorb', buyer: 'hudson-river', target: 'harlem', payment: 'shares', name: 'Empire State Railroad' });
+    const after = passConsents(railStep(g, { type: 'absorb', buyer: 'hudson-river', target: 'harlem', payment: 'shares', name: 'Empire State Railroad' }));
     expect(after.companies['harlem']).toBeUndefined();
     const rr = worldOf(after).network.railroads.get('hudson-river')!;
     expect(rr.name).toBe('Empire State Railroad');
     expect(rr.short).toBe('Empire State');
     expect(after.news.some((x) => /takes the name Empire State Railroad/.test(x.text))).toBe(true);
-    const plain = railStep(g, { type: 'absorb', buyer: 'hudson-river', target: 'harlem', payment: 'shares' });
+    const plain = passConsents(railStep(g, { type: 'absorb', buyer: 'hudson-river', target: 'harlem', payment: 'shares' }));
     expect(worldOf(plain).network.railroads.get('hudson-river')!.name).toBe(worldOf(g).network.railroads.get('hudson-river')!.name);
   });
 });

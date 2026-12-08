@@ -1,4 +1,5 @@
 import { mergerChance } from './board';
+import { passConsents } from './stateBills';
 import { describe, expect, it } from 'vitest';
 import { findRoute, routeMiles } from './network';
 import { REGAUGE_MONTHS, regaugeProblem } from './gauge';
@@ -36,7 +37,7 @@ describe('one of your roads buys another', () => {
     const hudsonMiles = routeMiles(before.railroads.get('hudson-river')!);
     const bonds = g.companies['ny-central']!.bonds + g.companies['hudson-river']!.bonds;
     const terms = mergerTerms(g, 'ny-central', 'hudson-river')!;
-    const next = railStep(g, { type: 'absorb', buyer: 'ny-central', target: 'hudson-river', payment: 'shares' });
+    const next = passConsents(railStep(g, { type: 'absorb', buyer: 'ny-central', target: 'hudson-river', payment: 'shares' }));
     expect(next).not.toBe(g);
     expect(next.companies['hudson-river']).toBeUndefined();
     expect(next.holdings['hudson-river']).toBeUndefined();
@@ -54,7 +55,7 @@ describe('one of your roads buys another', () => {
   it('pays you cash for your own shares when it pays in cash', () => {
     const g = running(['ny-central', 'hudson-river']);
     const terms = mergerTerms(g, 'ny-central', 'hudson-river', 'cash')!;
-    const next = railStep(g, { type: 'absorb', buyer: 'ny-central', target: 'hudson-river', payment: 'cash' });
+    const next = passConsents(railStep(g, { type: 'absorb', buyer: 'ny-central', target: 'hudson-river', payment: 'cash' }));
     expect(next.cash).toBe(g.cash + terms.toYou);
     expect(next.companies['ny-central']!.treasury).toBeCloseTo(g.companies['ny-central']!.treasury - terms.price + g.companies['hudson-river']!.treasury, -1);
     expect(next.notoriety).toBeGreaterThan(g.notoriety);
@@ -92,7 +93,7 @@ describe('a merger paid in a mixture', () => {
     const t = g.companies['hudson-river']!;
     const terms = mergerTerms(g, 'ny-central', 'hudson-river', MIX)!;
     expect(terms.bondRate).not.toBeNull();
-    const next = railStep(g, { type: 'absorb', buyer: 'ny-central', target: 'hudson-river', payment: MIX });
+    const next = passConsents(railStep(g, { type: 'absorb', buyer: 'ny-central', target: 'hudson-river', payment: MIX }));
     const n = next.companies['ny-central']!;
     expect(next.companies['hudson-river']).toBeUndefined();
     expect(n.shares).toBe(b.shares + terms.newShares);

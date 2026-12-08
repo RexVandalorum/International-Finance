@@ -6,6 +6,7 @@ import { AID_ACT_MONTHS, aidActPays, aidActPerMile, CONGRESS, effectiveMood, LEG
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
 import { PLAYER } from './control';
+import { absorb, mergerProblem, type MergerMix } from './merger';
 import { officialsOf, type Official } from './charters';
 import { opinionIn } from './opinion';
 import { governs } from './office';
@@ -18,7 +19,7 @@ import { governs } from './office';
 // add one of their own. You can also have a friendly member bring in a bill
 // of yours, or move to repeal a law you dislike.
 
-export type StateBillId = 'aidAct' | 'rightOfWay' | 'incorporation' | 'railTax' | 'stockLaw' | 'antiPass' | 'roadTax' | 'roadRates';
+export type StateBillId = 'aidAct' | 'rightOfWay' | 'incorporation' | 'railTax' | 'stockLaw' | 'antiPass' | 'roadTax' | 'roadRates' | 'consolidation';
 /** Laws a rival baron gets passed against one road of yours. */
 export type RoadLawKind = 'roadTax' | 'roadRates';
 /** Laws that stand until repealed (or until a sunset clause runs out). The good ones that lapse on their own live where they always did. */
@@ -66,6 +67,12 @@ export const STATE_BILLS: Record<StateBillId, StateBillSpec> = {
     blurb: 'The roads to fence their lines and pay double for every cow, hog and horse their trains kill.',
     ifPassed: 'Running costs rise on the miles your roads run in the state.',
     lobby: [{ who: 'The stock farmers', push: 0.025 }, { who: 'The railroad presidents', push: -0.015 }],
+  },
+  consolidation: {
+    title: 'A consolidation act', good: true, from: 1800, start: 0.1,
+    blurb: 'Two roads would become one, and the state must consent: the members ask who gains, and the roads shut out ask loudest.',
+    ifPassed: 'The roads are joined on the terms the boards agreed.',
+    lobby: [],
   },
   roadTax: {
     title: 'A special tax on one road', good: false, from: 1840, start: -0.1,
@@ -122,6 +129,10 @@ export interface StateBill extends BillTrack {
   body: string;
   /** Aimed at one road. */
   aim?: Aim;
+  /** A consolidation the state must consent to: the roads and the terms. */
+  merger?: { buyer: string; target: string; mix: MergerMix; name?: string; title: string };
+  /** Rival barons whose roads run here, against a consolidation. */
+  against?: string[];
   /** A bill to repeal a law: its id. */
   repeal?: StateLawId;
   /** A friendly member brought it in for you. */
@@ -130,6 +141,8 @@ export interface StateBill extends BillTrack {
 
 export interface StateBills {
   open: StateBill[];
+  /** Bills waiting for the house to be free of the one before it. */
+  queue?: StateBill[];
   /** Bills that failed or were just decided, by `${body}:${id}`, and the months before they may come back. */
   waiting: Record<string, number>;
 }
@@ -171,7 +184,8 @@ export function roadLawTitle(kind: RoadLawKind, road: string): string {
   return kind === 'roadTax' ? `the special tax on the ${road}` : `the ${road} rate law`;
 }
 
-export function billTitle(b: Pick<StateBill, 'id' | 'repeal' | 'aim'>): string {
+export function billTitle(b: Pick<StateBill, 'id' | 'repeal' | 'aim'> & { merger?: StateBill['merger'] }): string {
+  if (b.merger) return b.merger.title;
   if (b.aim && (b.id === 'roadTax' || b.id === 'roadRates')) {
     return b.repeal ? `A bill to repeal ${roadLawTitle(b.id, b.aim.road)}` : b.id === 'roadTax' ? `A special tax on the ${b.aim.road}` : `A bill to fix the ${b.aim.road}'s rates`;
   }
@@ -201,7 +215,8 @@ export function billApplies(state: RailGameState, st: string, id: StateBillId): 
     case 'aidAct': return (state.aidActs?.[st] ?? 0) <= 0;
     case 'rightOfWay': return !hasGain(state, st, 'rightOfWay');
     case 'roadTax':
-    case 'roadRates': return false;
+    case 'roadRates':
+    case 'consolidation': return false;
     default: return !hasLaw(state, st, id);
   }
 }
@@ -294,6 +309,19 @@ export function stateLawCostFactor(state: RailGameState, railroad: string): numb
 
 function pass(state: RailGameState, b: StateBill, news: RailNews[]): void {
   const st = b.body;
+  if (b.merger) {
+    const m = b.merger;
+    const why = mergerProblem(state, m.buyer, m.target, m.mix);
+    if (why) {
+      news.push({ kind: 'control', railroad: m.buyer, text: `The ${st} legislature consents to ${m.title.toLowerCase().replace(/^the /, 'the ')}, but it falls through: ${why.charAt(0).toLowerCase()}${why.slice(1)}` });
+      return;
+    }
+    news.push({ kind: 'politics', railroad: m.buyer, text: `The ${st} legislature passes the act for ${m.title.toLowerCase()}.` });
+    absorb(state, m.buyer, m.target, m.mix, news, m.name);
+    const cc = state.companies[m.buyer];
+    if (cc && cc.controller !== PLAYER && (state.holdings[m.buyer] ?? 0) > cc.shares / 2) cc.controller = PLAYER;
+    return;
+  }
   if (b.aim && (b.id === 'roadTax' || b.id === 'roadRates')) {
     const aim = b.aim;
     if (b.repeal) {
@@ -328,6 +356,7 @@ function pass(state: RailGameState, b: StateBill, news: RailNews[]): void {
       break;
     case 'roadTax':
     case 'roadRates':
+    case 'consolidation':
       return;
     default:
       ((state.stateLaws ??= {})[st] ??= {})[b.id] = b.amended && !STATE_BILLS[b.id].good ? SUNSET_MONTHS : -1;
@@ -376,6 +405,13 @@ export function stateBillsMonth(state: RailGameState, rng: Rng, news: RailNews[]
     if (m <= 1) delete sb.waiting[k];
     else sb.waiting[k] = m - 1;
   }
+  // Bills waiting on a busy house go before it once it is free.
+  for (const q of [...(sb.queue ?? [])]) {
+    if (sb.open.some((b) => b.body === q.body)) continue;
+    sb.open.push(q);
+    sb.queue = sb.queue!.filter((x) => x !== q);
+    news.push({ kind: 'politics', text: `${billTitle(q)} goes before the ${q.body} legislature. It comes to a vote in ${q.monthsLeft} months.` });
+  }
   // New bills, one at a time in each house.
   for (const st of watched(state)) {
     if (sb.open.some((b) => b.body === st) || !rng.chance(BILL_CHANCE)) continue;
@@ -396,6 +432,8 @@ export function stateBillsMonth(state: RailGameState, rng: Rng, news: RailNews[]
   for (const b of sb.open) {
     const spec = STATE_BILLS[b.id];
     let lobby = b.repeal ? -0.01 : spec.lobby.reduce((s, l) => s + l.push, 0);
+    // Barons shut out of a consolidation work against it.
+    if (b.merger) lobby -= CONSOLIDATION_OPPOSITION * (b.against?.length ?? 0);
     // The baron behind a bill aimed at you pays his members by the month, while he has the money.
     if (b.aim?.by && !b.repeal) {
       const cost = rivalPushCost(b.body);
@@ -420,7 +458,7 @@ export function stateBillsMonth(state: RailGameState, rng: Rng, news: RailNews[]
       if (gov && b.support >= OVERRIDE && rng.chance(vetoChance(state, b))) news.push({ kind: 'politics', text: `Governor ${gov.name} vetoes ${billTitle(b).toLowerCase()}, and the ${b.body} legislature passes it over his veto.` });
       pass(state, b, news);
     }
-    else news.push({ kind: 'politics', text: `${billTitle(b)} fails in the ${b.body} legislature.` });
+    else news.push({ kind: b.merger ? 'control' : 'politics', ...(b.merger ? { railroad: b.merger.buyer } : {}), text: b.merger ? `The ${b.body} legislature refuses its consent to ${b.merger.title.toLowerCase()}. The roads stay as they were.` : `${billTitle(b)} fails in the ${b.body} legislature.` });
   }
   sb.open = sb.open.filter((x) => x.monthsLeft > 0);
 }
@@ -465,6 +503,63 @@ function rivalBills(state: RailGameState, rng: Rng, news: RailNews[]): void {
       break;
     }
   }
+}
+
+/** Months a consolidation act is before the house. */
+export const CONSOLIDATION_MONTHS = 4;
+/** What each rival baron with track in the state takes off its support, a month. */
+export const CONSOLIDATION_OPPOSITION = 0.015;
+
+/** The state that must consent to joining two roads: where the road taken in runs most. */
+export function consentState(state: RailGameState, target: string): string | undefined {
+  const { network } = worldOf(state);
+  const states = [...new Set((network.railroads.get(target)?.segments ?? []).flatMap((s) => [s.from, s.to].map((x) => network.cities.get(x)?.state ?? '')))].filter((st) => LEGISLATURES[st] && st !== CONGRESS);
+  return states.sort((a, b) => milesInState(state, target, b) - milesInState(state, target, a))[0];
+}
+
+/** Whether joining these roads is waiting on a legislature now. */
+export function consentPending(state: Pick<RailGameState, 'stateBills'>, target: string): boolean {
+  const all = [...(state.stateBills?.open ?? []), ...(state.stateBills?.queue ?? [])];
+  return all.some((b) => b.merger && (b.merger.target === target || b.merger.buyer === target));
+}
+
+/**
+ * Two of your roads agree to join: the state where the road taken in runs
+ * must pass an act for it. Mutates the state; returns false if no
+ * legislature need consent (Britain, or a road with no state), and the
+ * caller joins them at once.
+ */
+export function askConsent(state: RailGameState, buyer: string, target: string, mix: MergerMix, name: string | undefined, news: RailNews[]): boolean {
+  if (isMania(state.scenarioId)) return false;
+  const st = consentState(state, target);
+  if (!st) return false;
+  const { network, scenario } = worldOf(state);
+  const a = network.railroads.get(buyer)!;
+  const z = network.railroads.get(target)!;
+  const against = scenario.barons.filter((bn) => Object.entries(state.companies).some(([id, c]) => c.controller === bn.id && milesInState(state, id, st) > 0)).map((bn) => bn.id);
+  const b: StateBill = {
+    id: 'consolidation', body: st, monthsLeft: CONSOLIDATION_MONTHS, mine: true,
+    support: Math.max(-0.9, Math.min(0.9, STATE_BILLS.consolidation.start + effectiveMood(state, st) * 0.3 + opinionIn(state, st) * 0.2 - against.length * 0.05)),
+    merger: { buyer, target, mix, ...(name ? { name } : {}), title: `The consolidation of the ${z.short} with the ${a.short}` },
+    ...(against.length ? { against } : {}),
+  };
+  const sb = stateBills(state);
+  const busy = sb.open.some((x) => x.body === st);
+  if (busy) (sb.queue ??= []).push(b);
+  else sb.open.push(b);
+  news.push({ kind: 'control', railroad: buyer, text: `The ${a.short} and ${z.short} boards agree to join, and ask the ${st} legislature for an act of consolidation${busy ? ', which will take it up when it has done with the bill before it' : `; it votes in ${CONSOLIDATION_MONTHS} months`}.${against.length ? ` ${against.map((id) => scenario.barons.find((x) => x.id === id)?.name).join(' and ')} will fight it.` : ''}` });
+  return true;
+}
+
+/** Pass every consolidation waiting on a legislature at once, as though the members had all said aye. For tests. Mutates the state. */
+export function passConsents(state: RailGameState, news: RailNews[] = state.news): RailGameState {
+  const sb = state.stateBills;
+  if (!sb) return state;
+  const all = [...sb.open, ...(sb.queue ?? [])].filter((b) => b.merger);
+  sb.open = sb.open.filter((b) => !b.merger);
+  sb.queue = (sb.queue ?? []).filter((b) => !b.merger);
+  for (const b of all) pass(state, b, news);
+  return state;
 }
 
 /** Support at which a legislature overrides a veto: two members in three. */
