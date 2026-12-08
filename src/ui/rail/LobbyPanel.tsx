@@ -9,8 +9,8 @@ import { billBefore, billTitle, wantOf } from '../../sim/rail/stateBills';
 import { FAVOURS, favourCost, grantProblem, iousIn } from '../../sim/rail/favours';
 import { GAIN_ORDER, gainNow, GAINS, influence } from '../../sim/rail/lobbying';
 import {
-  BUDGET_ORDER, BUDGETS, bodies, budgetOf, debates, hired, isTarget, LOBBYIST_ORDER, LOBBYISTS, lobbyCost, lobbyistName, lobbySpend, PRESET_ORDER,
-  PRESETS, presetBodies, PROJECT_GROUP_ORDER, PROJECT_GROUPS, projectCost, projectOdds, projectProblem, PROJECTS, projectsFor, type Debate, type ProjectKind,
+  budgetAt, budgetMonthly, BUDGETS, bodies, debates, hired, isTarget, LOBBYIST_ORDER, LOBBYISTS, lobbyCost, lobbyistName, lobbySpend, PRESET_ORDER,
+  LOBBY_SPEND_MAX, tierAt, PRESETS, presetBodies, PROJECT_GROUP_ORDER, PROJECT_GROUPS, projectCost, projectOdds, projectProblem, PROJECTS, projectsFor, type Debate, type ProjectKind,
 } from '../../sim/rail/lobbyist';
 import type { Network } from '../../sim/rail/network';
 import { CONGRESS } from '../../sim/rail/politics';
@@ -130,14 +130,13 @@ function Favours({ game, act }: { game: RailGameState; act: (a: RailAction) => v
 /** Hire, change or let go your lobbyist: one line once he is hired, the table of men otherwise. */
 export function LobbyistHire({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
   const l = hired(game);
-  const tier = budgetOf(game);
   // Once a man is hired, show only him until you ask to see the others.
   const [choosing, setChoosing] = useState(false);
   return (
     <>
       {!l && <p className="quiet small">Hire a man to work {isMania(game.scenarioId) ? 'Westminster' : 'the capitols'} for you.</p>}
       {l && !choosing ? (
-        <p className="lobby-hired small"><strong>{l.name}</strong>, {formatDollars(lobbyCost(game))} a month <span className="quiet">({formatDollars(l.salary)} salary, {formatDollars(BUDGETS[tier].monthly)} to spend)</span>
+        <p className="lobby-hired small"><strong>{l.name}</strong>, {formatDollars(lobbyCost(game))} a month <span className="quiet">({formatDollars(l.salary)} salary, {formatDollars(budgetMonthly(game))} to spend)</span>
           {' '}· <button className="link small" onClick={() => setChoosing(true)}>Change</button> · <button className="link small" onClick={() => act({ type: 'hireLobbyist', id: null })}>Let him go</button></p>
       ) : (
         <table className="accounts lobbyist-table" role="radiogroup" aria-label="Hire a lobbyist">
@@ -175,19 +174,21 @@ export function LobbyistHire({ game, act }: { game: RailGameState; act: (a: Rail
 /** How much the lobbyist has to spend each month, set from the Agents drawer. */
 export function LobbySpending({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
   const l = hired(game);
+  const saved = budgetMonthly(game);
+  const [amount, setAmount] = useState(saved);
+  useEffect(() => setAmount(saved), [saved]);
   if (!l) return null;
-  const tier = budgetOf(game);
+  const spec = budgetAt(amount);
+  const talk = Math.round(spec.risk * l.exposure * 100);
+  const tip = talk > 0 ? `${BUDGETS[tierAt(amount)].label}. About ${talk} months in 100 someone talks. Paid on top of his salary; special projects are paid separately.`
+    : `${BUDGETS[tierAt(amount)].label}. Dinners and cigars: nothing anyone could object to. Paid on top of his salary.`;
+  const commit = () => { if (amount !== saved) act({ type: 'lobbySpend', amount }); };
   return (
-    <div className="lobby-spending">
-      <h3 data-tip="Paid on top of his salary. Special projects are paid for separately.">Monthly Spending</h3>
-      <div className="tier-buttons five" role="radiogroup" aria-label="Lobbyist budget">
-        {BUDGET_ORDER.map((t) => (
-          <button key={t} role="radio" aria-checked={tier === t} data-tip={BUDGETS[t].risk ? `About ${Math.round(BUDGETS[t].risk * l.exposure * 100)} months in 100 someone talks.` : 'Dinners and cigars: nothing anyone could object to.'} className={tier === t ? 'active' : ''} onClick={() => act({ type: 'lobbyBudget', tier: t })}>
-            {BUDGETS[t].label}<span className="small">{BUDGETS[t].monthly ? `${formatDollars(BUDGETS[t].monthly)}/mo` : `${cur()}0`}</span>
-          </button>
-        ))}
-      </div>
-      {BUDGETS[tier].risk > 0 && <p className="quiet small">About {Math.round(BUDGETS[tier].risk * l.exposure * 100)} months in 100 someone talks.</p>}
+    <div className="lobby-spending" data-tip={tip}>
+      <h3>Monthly Spending <span className={`lobby-spend-amt${talk > 0 ? ' down' : ''}`}>{amount ? `${formatDollars(amount)}/mo` : `${cur()}0`} · {BUDGETS[tierAt(amount)].label}</span></h3>
+      <input type="range" min={0} max={LOBBY_SPEND_MAX} step={250} value={amount} aria-label="Lobbyist's monthly spending"
+        aria-valuetext={`${formatDollars(amount)} a month, ${BUDGETS[tierAt(amount)].label}`}
+        onChange={(e) => setAmount(Number(e.target.value))} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
     </div>
   );
 }

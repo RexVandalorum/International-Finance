@@ -1,4 +1,5 @@
 import { detectiveLegal } from './agents';
+import { noteIllicit } from './illicit';
 import { publicShares } from './control';
 import { defaulted, exchangeOf, instrument, listed, type Instrument } from './exchange';
 import { cur } from './money';
@@ -199,6 +200,7 @@ function unloadPool(state: RailGameState, s: Scheme, factor: number, why: string
   state.cash += back;
   setPrice(state, s.market, s.asset, t.price * (1 - drop));
   const gain = back - (s.stake ?? 0);
+  noteIllicit(state, 'pools', gain);
   news.push({ kind: 'market', text: `${why} The pool in ${t.name} sells out. Your half comes to ${money(back)} on the ${money(s.stake ?? 0)} you put in: ${gain >= 0 ? 'a profit' : 'a loss'} of ${money(gain)}.` });
 }
 
@@ -314,6 +316,7 @@ export function callCorner(state: RailGameState, market: SchemeMarket, asset: st
   const units = Math.min(shortInterest(state, market, asset), heldOf(state, market, asset));
   const amount = units * at * t.size;
   state.cash += amount;
+  noteIllicit(state, 'corners', units * (at - t.price) * t.size);
   if (market === 'rail') {
     state.holdings[asset] = (state.holdings[asset] ?? 0) - units;
     if (state.holdings[asset]! <= 0) delete state.holdings[asset];

@@ -1,4 +1,5 @@
 import type { Rng } from '../rng';
+import { noteIllicit } from './illicit';
 import { BOARD, controllerName, PLAYER } from './control';
 import { legalChance } from './difficulty';
 import { darkNotorietyTrait } from './traits';
@@ -273,6 +274,7 @@ function milkMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
     const skim = Math.round(Math.max(0, last?.gross ?? 0) * MILK_SHARE);
     c.treasury -= skim;
     state.cash += skim;
+    noteIllicit(state, 'milking', skim);
     c.milked = (c.milked ?? 0) + skim;
     c.condition = Math.max(0.2, c.condition - MILK_WEAR);
     state.notoriety = Math.min(100, state.notoriety + MILK_NOTORIETY * darkNotorietyTrait(state));

@@ -179,6 +179,7 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect, resumeSp
   ];
   const [tab0, setTab] = useState('you');
   const [householdOpen, setHouseholdOpen] = useState(false);
+  const [illicitOpen, setIllicitOpen] = useState(false);
   const tab = tabs.some((t) => t.id === tab0) ? tab0 : 'you';
   const [openLines, setOpenLines] = useState<Record<string, boolean>>({});
   const household = (
@@ -199,6 +200,22 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect, resumeSp
           ))}
           {r.spending.some((l) => !l.household) && <tr className="report-sub"><th scope="row">In all, with your men and your banker</th><td className="num quiet">{formatDollars(r.spending.reduce((s, l) => s + l.monthly, 0) * r.months)}</td><td /></tr>}
         </>)}
+    </>
+  );
+  const illicitTotal = r.illicit.reduce((s, l) => s + l.amount, 0);
+  const illicit = illicitTotal > 0 && (
+    <>
+      <tr className="report-illicit">
+        <th scope="row" data-tip="What your schemes put in your pocket. Already counted in your cash.">
+          <button type="button" className="link disclosure" aria-expanded={illicitOpen} onClick={() => setIllicitOpen(!illicitOpen)}>
+            <span aria-hidden="true">{illicitOpen ? '▾' : '▸'}</span> Illicit income, this {period.toLowerCase()}
+          </button>
+        </th>
+        <td className="num quiet">{formatDollars(illicitTotal)}</td><td />
+      </tr>
+      {illicitOpen && r.illicit.map((l) => (
+        <tr key={l.label} className="report-sub"><th scope="row">{l.label}</th><td className="num quiet">{formatDollars(l.amount)}</td><td /></tr>
+      ))}
     </>
   );
   return (
@@ -231,11 +248,11 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect, resumeSp
                   const debt = l.id === 'marginLoan' || l.id === 'personalLoan' || l.id === 'backers';
                   const first = debt && r.worthLines.find((x) => x.id === 'marginLoan' || x.id === 'personalLoan' || x.id === 'backers') === l;
                   return <Fragment key={l.id}>
-                    {first && household}
+                    {first && <>{illicit}{household}</>}
                     <WorthRow l={l} period={period} from={r.from} open={!!openLines[l.id]} onToggle={() => setOpenLines({ ...openLines, [l.id]: !openLines[l.id] })} />
                   </Fragment>;
                 })}
-                {!r.worthLines.some((x) => x.id === 'marginLoan' || x.id === 'personalLoan' || x.id === 'backers') && household}
+                {!r.worthLines.some((x) => x.id === 'marginLoan' || x.id === 'personalLoan' || x.id === 'backers') && <>{illicit}{household}</>}
                 <tr className="total"><th scope="row">Net worth</th><td className="num">{money(r.worth)}</td><td className={`num ${gain > 0 ? 'up' : gain < 0 ? 'down' : 'quiet'}`}>{signed(gain)}</td></tr>
                 <tr><th scope="row">Change over the {period.toLowerCase()}</th><td colSpan={2} className={`num ${gain >= 0 ? 'up' : 'down'}`}>{gain >= 0 ? '+' : '−'}{formatDollars(Math.abs(gain))} {r.worthBefore ? `(${pct(r.worth, r.worthBefore)})` : ''}</td></tr>
               </tbody>

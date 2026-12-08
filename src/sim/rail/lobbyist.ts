@@ -160,14 +160,47 @@ export function lobbyistName(state: RailGameState): string {
   return hired(state)?.name ?? 'Your lobbyist';
 }
 
+/** The most the spending slider goes to. */
+export const LOBBY_SPEND_MAX = BUDGETS.extraordinary.monthly;
+
+/** Dollars a month he has to spend: the slider, or else the old tier. */
+export function budgetMonthly(state: RailGameState): number {
+  if (!state.lobbyHire) return 0;
+  return state.lobbySpend ?? BUDGETS[state.lobbyBudget ?? 'none'].monthly;
+}
+
+/** Risk and odds for any monthly sum, drawn between the tiers. */
+export function budgetAt(monthly: number): { monthly: number; risk: number; odds: number } {
+  const pts = BUDGET_ORDER.map((t) => BUDGETS[t]);
+  if (monthly <= 0) return { monthly: 0, risk: pts[0]!.risk, odds: pts[0]!.odds };
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1]!, b = pts[i]!;
+    if (monthly <= b.monthly) {
+      const f = (monthly - a.monthly) / (b.monthly - a.monthly);
+      return { monthly, risk: a.risk + (b.risk - a.risk) * f, odds: a.odds + (b.odds - a.odds) * f };
+    }
+  }
+  const top = pts[pts.length - 1]!;
+  return { monthly, risk: top.risk, odds: top.odds };
+}
+
+export function budgetSpec(state: RailGameState): { monthly: number; risk: number; odds: number } {
+  return budgetAt(budgetMonthly(state));
+}
+
+/** The tier a sum falls in, for its name. */
+export function tierAt(monthly: number): BudgetTier {
+  return BUDGET_ORDER.find((t) => monthly <= BUDGETS[t].monthly) ?? 'extraordinary';
+}
+
 export function budgetOf(state: RailGameState): BudgetTier {
-  return state.lobbyHire ? state.lobbyBudget ?? 'none' : 'none';
+  return tierAt(budgetMonthly(state));
 }
 
 /** What he costs a month: salary and budget. */
 export function lobbyCost(state: RailGameState): number {
   const l = hired(state);
-  return l ? l.salary + BUDGETS[budgetOf(state)].monthly : 0;
+  return l ? l.salary + budgetMonthly(state) : 0;
 }
 
 /** Every body he could work: the state legislatures in the scenario, and Congress. */
@@ -206,7 +239,7 @@ export function lobbyShares(state: RailGameState): Map<string, number> {
 
 /** Dollars a month he spends in a body. */
 export function lobbySpend(state: RailGameState, body: string): number {
-  return Math.round(BUDGETS[budgetOf(state)].monthly * (lobbyShares(state).get(body) ?? 0));
+  return Math.round(budgetMonthly(state) * (lobbyShares(state).get(body) ?? 0));
 }
 
 /** How far his money goes in a body. */
@@ -225,7 +258,7 @@ export function setPreset(state: RailGameState, preset: LobbyPreset, on: boolean
 
 /** A month of his own work. Mutates the state. */
 function lobbyWork(state: RailGameState, l: Lobbyist, rng: Rng, news: RailNews[]): void {
-  const tier = BUDGETS[budgetOf(state)];
+  const tier = budgetSpec(state);
   const shares = lobbyShares(state);
   const inf = (state.lobbyInfluence ??= {});
   for (const b of Object.keys(inf)) {
@@ -358,7 +391,7 @@ export function projectOdds(state: RailGameState, o: { state: string }): number 
   const l = hired(state);
   if (!l) return 0;
   const friends = Math.min(1.5, state.lobbyInfluence?.[o.state] ?? 0) * 0.1;
-  return Math.min(0.95, BUDGETS[budgetOf(state)].odds * l.fixer + friends + (l.network.includes(o.state) ? 0.05 : 0));
+  return Math.min(0.95, budgetSpec(state).odds * l.fixer + friends + (l.network.includes(o.state) ? 0.05 : 0));
 }
 
 /** The projects that could do something in a body just now. */
@@ -562,8 +595,9 @@ export function lobbyistMonth(state: RailGameState, rng: Rng, news: RailNews[]):
   const l = hired(state);
   if (!l) return;
   if (state.cash < lobbyCost(state)) {
-    if (state.cash >= l.salary && budgetOf(state) !== 'none') {
+    if (state.cash >= l.salary && budgetMonthly(state) > 0) {
       state.lobbyBudget = 'none';
+      state.lobbySpend = 0;
       news.push({ kind: 'politics', text: `You cannot fund ${l.name}'s budget this month. He draws his salary and spends nothing.` });
     } else {
       state.lobbyHire = undefined;

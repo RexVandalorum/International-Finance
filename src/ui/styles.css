@@ -838,9 +838,10 @@ body.resizing .rail-map { pointer-events: none; }
 .report-table .num { text-align: right; white-space: nowrap; }
 .report-table tr.total th, .report-table tr.total td { font-weight: bold; border-top: 1px solid var(--ink); }
 .report-table .up, .report .facts .up { color: var(--up); }
-.report-table .report-household .disclosure { text-decoration: none; color: var(--ink-soft); font-style: italic; }
-.report-table .report-household .disclosure:hover { color: var(--accent); }
-.report-table .report-household .disclosure span { display: inline-block; width: 1em; font-style: normal; }
+.report-table :is(.report-household, .report-illicit) .disclosure { text-decoration: none; color: var(--ink-soft); font-style: italic; }
+.report-table :is(.report-household, .report-illicit) .disclosure:hover { color: var(--accent); }
+.report-table :is(.report-household, .report-illicit) .disclosure span { display: inline-block; width: 1em; font-style: normal; }
+.report-table .report-illicit .disclosure { color: var(--down, #8b1a1a); }
 .report-table tr.report-sub th { padding-left: 1.2em; font-size: 0.82rem; }
 .report-table .worth-line .disclosure { text-decoration: none; color: inherit; text-align: left; }
 .report-table .worth-line .disclosure:hover { color: var(--accent); }
@@ -1706,7 +1707,9 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .project-groups { display: grid; gap: 6px; margin: 8px 0 4px; }
 .project-group h4.label { margin: 0 0 3px; }
 .project-group .project-kinds { margin: 0; }
-.lobby-spending .tier-buttons { margin-top: 0; }
+.lobby-spending h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.lobby-spend-amt { font-size: 0.85rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+.lobby-spending input[type=range] { width: 100%; accent-color: var(--accent); }
 
 /* The Gazette, shortened: an icon for each kind of news, icon filters, and older months folded. */
 .news-kind .kind-mark { display: inline-flex; align-items: center; margin-right: 6px; color: var(--ink-soft); vertical-align: -2px; }
