@@ -1,5 +1,6 @@
 import { officerName } from './officerNames';
 import { noteIllicit } from './illicit';
+import { noteLoot } from './control';
 import { cover } from './complicity';
 import { difficultyOf } from './difficulty';
 import type { Rng } from '../rng';
@@ -373,6 +374,7 @@ export function takeMarginOn(state: RailGameState, railroad: string, markupName:
   if (shares > 0) (s.stock ??= {})[railroad] = (s.stock[railroad] ?? 0) + shares;
   s.profits += margin;
   s.skimmed[railroad] = (s.skimmed[railroad] ?? 0) + margin;
+  noteLoot(state, railroad, margin);
   s.exposure += (margin / 100_000) * heatOf(markup) * severityOf(s) * booksFactor(s) * cover(state, railroad, 'ring');
   s.worst = Math.max(s.worst ?? 1, markup);
 }

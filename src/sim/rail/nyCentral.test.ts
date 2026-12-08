@@ -73,6 +73,8 @@ describe('the New York Central scenario', () => {
   it('lets a road you run stay out', () => {
     let g = fresh();
     g.companies['albany-schenectady']!.controller = PLAYER;
+    // A president with no stock of his own would be voted out before the consolidation.
+    g.holdings['albany-schenectady'] = Math.round(g.companies['albany-schenectady']!.shares * 0.3);
     g = railStep(g, { type: 'stayOut', consolidation: 'ny-central', railroad: 'albany-schenectady', out: true });
     expect(g.stayOut?.['ny-central']).toEqual(['albany-schenectady']);
     // A road you do not run cannot be kept out.
