@@ -5,6 +5,8 @@ import { BILLS } from '../../sim/rail/federal';
 import { opinionWord } from '../../sim/rail/opinion';
 import { homeState, officeTitle, runCost, runProblem, winChance, type OfficeKind } from '../../sim/rail/office';
 import { isMania } from '../../sim/rail/era';
+import { BOSSES, bossesNow } from '../../sim/rail/bosses';
+import { BossRow } from './BossesPanel';
 import { iousIn } from '../../sim/rail/favours';
 import { GAIN_ORDER, gainLeft, GAINS, influence } from '../../sim/rail/lobbying';
 import { debates, hired, isTarget, lobbySpend } from '../../sim/rail/lobbyist';
@@ -126,6 +128,11 @@ export function StateDetail({ network, game, name, act, onSelect, controllers, o
               )}
             </li>
           ))}
+        </ul>
+      )}
+      {bossesNow(game).some((id) => BOSSES[id]!.body === name) && (
+        <ul className="plain bosses">
+          {bossesNow(game).filter((id) => BOSSES[id]!.body === name).map((id) => <BossRow key={id} game={game} act={act} id={id} />)}
         </ul>
       )}
       {(game.campaigns?.[name] ?? 0) > 0 && <p className="small">Given {formatDollars(game.campaigns![name]!)} so far, worth about +{Math.round(campaignLift(game, name) * 100)} in mood after the election.</p>}

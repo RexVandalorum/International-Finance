@@ -2260,3 +2260,10 @@ table.sheet.divisions .div-name { white-space: normal; min-width: 6.5em; }
 .favours .favour .body { font-weight: bold; font-size: 0.85rem; }
 .favours .favour-actions { display: inline-flex; gap: 4px; }
 .favours .owed { margin: 4px 0 0; }
+.bosses .boss { display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; align-items: baseline; padding: 4px 2px; border-bottom: 1px dotted var(--rule); }
+.bosses .boss.mine .who strong { color: var(--accent, inherit); }
+.bosses .boss.sold { opacity: 0.75; }
+.bosses .boss .who { display: flex; flex-direction: column; }
+.bosses .boss .traits { display: inline-flex; gap: 3px; flex-wrap: wrap; }
+.bosses .boss .tag.trait { font-size: 0.7rem; }
+.bosses .boss .tag.sold { color: var(--down, #a33); }

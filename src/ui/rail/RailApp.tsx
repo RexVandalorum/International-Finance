@@ -9,6 +9,7 @@ import { Help, Icon, IconButton, TooltipLayer, type IconName } from './Icons';
 import { routeMiles } from '../../sim/rail/network';
 import { healFoundersBasis, navigationOpen, newRailGame, RAIL_SCENARIOS, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { callRate } from '../../sim/rail/margin';
+import { BossesPanel } from './BossesPanel';
 import { grainWord, moneyWord } from '../../sim/rail/cycle';
 import { formatDate, formatDollars } from '../format';
 import { ClockControls, useClock } from './Clock';
@@ -855,6 +856,7 @@ function PoliticsDrawer({ network, game, act, onSelect, form, setForm, picking, 
       <LegalPanel network={network} game={game} act={act} />
       <LobbyPanel network={network} game={game} act={act} form={form} setForm={setForm} picking={picking} onPickMap={onPickMap} />
       <LegislaturesPanel network={network} game={game} onSelect={onSelect} />
+      <BossesPanel game={game} act={act} />
       <PoolsPanel network={network} game={game} act={act} onSelect={onSelect} />
     </>
   );

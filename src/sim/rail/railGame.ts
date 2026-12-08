@@ -80,6 +80,7 @@ import { federalBondDiscount, federalCostFactor, federalMonth, federalMove, fede
 import { gainsMonth, rightOfWayFactor, type GainKind } from './lobbying';
 import { opinionMonth } from './opinion';
 import { officeMonth, run, runProblem, type Candidacy, type Office, type OfficeKind } from './office';
+import { bossesMonth, dropBoss, retainBoss, retainProblem, type BossState } from './bosses';
 import { favoursMonth, grantFavour, grantProblem, refuseFavour, type Favours } from './favours';
 import { leaseDividend, leaseProblem, leasesMonth, signLease, surrenderLease, surrenderProblem, type Lease } from './leases';
 import { askConsent, consentPending, introduceBill, introduceProblem, stateBillsMonth, stateLawCostFactor, stateMove, stateMoveProblem, type RoadLaw, type StateBillId, type StateBills, type StateLawId } from './stateBills';
@@ -839,6 +840,8 @@ export interface RailGameState {
   office?: Office;
   /** The office you are standing for. */
   candidacy?: Candidacy;
+  /** City bosses on your retainer, sold to rivals, or fallen. */
+  bosses?: BossState;
   /** Shot by an enemy: the game ended with your death. */
   shot?: boolean;
   /** Fled abroad out of the courts' reach: the game ended with your flight. */
@@ -1092,6 +1095,8 @@ export type RailAction =
   | { type: 'runForOffice'; kind: OfficeKind; body: string }
   /** Back the railroads' man in a close race. */
   | { type: 'backRace'; index: number }
+  /** Put a city boss on your retainer, or let him go. */
+  | { type: 'boss'; id: string; retain: boolean }
   /** Grant or refuse a member's favour. */
   | { type: 'favour'; id: number; grant: boolean }
   /** Give a leased line back, paying a year's rental. */
@@ -2708,6 +2713,13 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       run(next, action.kind, action.body, next.news);
       return next;
     }
+    case 'boss': {
+      if (action.retain ? retainProblem(state, action.id) : !state.bosses?.mine[action.id]) return state;
+      const next = structuredClone(state);
+      if (action.retain) retainBoss(next, action.id, next.news);
+      else dropBoss(next, action.id, next.news);
+      return next;
+    }
     case 'backRace': {
       if (raceProblem(state, action.index)) return state;
       const next = structuredClone(state);
@@ -3481,6 +3493,7 @@ function endTurn(state: RailGameState): RailGameState {
   politicsMonth(next, news);
   federalMonth(next, rng, news);
   stateBillsMonth(next, rng, news);
+  bossesMonth(next, rng, news);
   favoursMonth(next, rng, news);
   electionsMonth(next, rng, news);
   officeMonth(next, rng, news);

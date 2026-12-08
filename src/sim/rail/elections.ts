@@ -1,3 +1,4 @@
+import { bossRaceLift } from './bossData';
 import type { Rng } from '../rng';
 import { OFFICIALS, type Temper } from './charters';
 import { CONGRESS, LEGISLATURES } from './politics';
@@ -124,7 +125,7 @@ export const raceCost = (body: string) => Math.round(((LEGISLATURES[body]?.price
 
 export function raceOdds(state: RailGameState, r: Race): number {
   const reform = state.notoriety >= 50 ? (state.notoriety - 50) / 200 : 0;
-  return Math.max(0.05, Math.min(0.95, RACE_ODDS + (r.backed ? RACE_BACKING : 0) + opinionIn(state, r.body) * 0.2 - reform));
+  return Math.max(0.05, Math.min(0.95, RACE_ODDS + (r.backed ? RACE_BACKING + bossRaceLift(state, r.body) : 0) + opinionIn(state, r.body) * 0.2 - reform));
 }
 
 export function raceProblem(state: RailGameState, i: number): string | null {
