@@ -45,7 +45,7 @@ function loadShut(): boolean {
 }
 
 /** One line on the account, for the folded header. */
-function brokerLine(game: RailGameState): string {
+export function brokerLine(game: RailGameState): string {
   const a = game.broker;
   if (!a) return 'No account';
   if (a.frozen) return `${BROKERS[a.house].name} failed`;
@@ -78,6 +78,11 @@ export function BrokerPanel({ game, act }: { game: RailGameState; act: (a: RailA
       {!shut && (game.broker ? <Account game={game} act={act} /> : <Hire game={game} act={act} />)}
     </section>
   );
+}
+
+/** The broker's desk without its panel: the account if you have one, else the houses to hire. */
+export function BrokerDesk({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
+  return game.broker ? <Account game={game} act={act} /> : <Hire game={game} act={act} />;
 }
 
 function Hire({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
