@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { candidates, VACANCY_TIP, MAX_POSTS, POST_DUTY, POST_LABEL, POSTS, postsHeld, SELF_SALARY, temperText, type Post } from '../../sim/rail/executives';
+import { candidates, VACANCY_TIP, MAX_POSTS, POST_DUTY, POST_LABEL, POSTS, postsHeld, SELF_SALARY, type Post } from '../../sim/rail/executives';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
-import { TraitTags } from './Officers';
-import { sketch } from '../../sim/rail/officerTraits';
+import { Bullets, TraitTags } from './OfficerTiles';
 
 const skillWord = (s: number) => (s >= 0.8 ? 'first rate' : s >= 0.6 ? 'able' : s >= 0.45 ? 'middling' : 'green');
 
@@ -50,7 +49,7 @@ export function HirePrompt({ game, railroad, name, act, onDone }: { game: RailGa
               </label>
               {typeof choice[post] === 'number' ? (() => {
                 const k = candidates(game, railroad, post)[choice[post] as number]!;
-                return <p className="quiet small" data-tip={sketch(k)}><TraitTags traits={k.traits} /> {temperText(post, k.temper)}</p>;
+                return <div className="quiet small"><TraitTags traits={k.traits} /><Bullets e={k} kind="road" /></div>;
               })() : <p className="quiet small" data-tip={choice[post] === undefined ? VACANCY_TIP[post] : undefined}>{POST_DUTY[post]}</p>}
             </li>
           ))}
