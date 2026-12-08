@@ -252,7 +252,8 @@ function BackgroundDesk({ game, act }: { game: RailGameState; act: (a: RailActio
   );
 }
 
-export function LoanDesk({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
+/** Your banker's desk. `bare` drops the panel and heading, for the Agents drawer's banker tile. */
+export function LoanDesk({ game, act, bare }: { game: RailGameState; act: (a: RailAction) => void; bare?: boolean }) {
   const loan = personalLoan(game);
   const room = loanRoom(game);
   const limit = loanLimit(game);
@@ -261,8 +262,8 @@ export function LoanDesk({ game, act }: { game: RailGameState; act: (a: RailActi
   const amount = Math.min(room, want || Math.min(room, 100_000));
   const steps = [...new Set([25_000, 50_000, 100_000, 250_000, 500_000, 1_000_000, 2_500_000].filter((n) => n < room).concat(room))].filter((n) => n >= LOAN_STEP);
   return (
-    <section className="panel loan-desk">
-      <h2>Your Banker<Help topic="loans" /></h2>
+    <section className={bare ? 'loan-desk' : 'panel loan-desk'}>
+      {!bare && <h2>Your Banker<Help topic="loans" /></h2>}
       <dl className="facts">
         <div><dt>Shares, less your broker's loan</dt><dd>{formatDollars(sec.shares)}</dd></div>
         <div><dt>Personal assets</dt><dd>{formatDollars(sec.goods)}</dd></div>
