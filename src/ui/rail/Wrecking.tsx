@@ -2,7 +2,7 @@ import { PLAYER } from '../../sim/rail/control';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import {
   bidCash, bidProblem, BOND_LOT, BOND_STEPS, bondBuyCost, bondQuote, bondsAvailable, bondsHeld, bondTradeProblem, COMMITTEE_SHARE, interestCover,
-  MILK_SHARE, milkProblem, passCouponProblem, rivalBidders, yourBondShare,
+  MILK_LEVELS, MILK_WEAR, milkExposure, milkProblem, milkRate, milkScale, passCouponProblem, rivalBidders, yourBondShare,
 } from '../../sim/rail/wrecking';
 import { formatDollars } from '../format';
 
@@ -35,7 +35,7 @@ export function Wrecking({ game, railroad, act }: Props) {
   const sale = c.sale;
   const rivals = sale ? rivalBidders(game, railroad) : [];
   const steps = BOND_STEPS.filter((f) => f <= Math.max(BOND_LOT, bondsAvailable(game, railroad)));
-  const milk = milkProblem(game, railroad, !c.milking);
+  const rate = milkRate(c);
   const pass = passCouponProblem(game, railroad);
 
   return (
@@ -62,15 +62,20 @@ export function Wrecking({ game, railroad, act }: Props) {
       </div>
 
       {mine && (
-        <div className="art">
-          <button className="secondary danger" disabled={!!milk} data-tip={milk ?? undefined} onClick={() => act({ type: 'milkRoad', railroad, on: !c.milking })}>
-            {c.milking ? 'End the supply contract' : 'Milk the road through a supply company of yours'}
-          </button>
-          <p className="quiet small">
-            {c.milking
-              ? `Skimming ${pct(MILK_SHARE)} of the receipts a month; ${formatDollars(c.milked ?? 0)} so far. Each month carries a risk of exposure and a suit.`
-              : `About ${pct(MILK_SHARE)} of the receipts come to you each month, the shops are starved, and the road slides toward default. Notoriety +1 a month.`}
-          </p>
+        <div className="art milk desk-row">
+          <span data-tip={`A supply company of yours takes the road's contracts for coal, ties and rails at padded prices, and that share of the receipts comes to you each month. The shops are starved and the road slides toward default. The heavier the padding, the faster the wear, the notoriety and the odds a clerk takes the invoices to the papers.${c.milking ? ` ${formatDollars(c.milked ?? 0)} taken so far.` : ''}`}>Milk the road</span>
+          <div className="segmented" role="radiogroup" aria-label="Share of the receipts to skim">
+            {MILK_LEVELS.map((r) => {
+              const on = !!c.milking && rate === r;
+              const problem = on ? null : milkProblem(game, railroad, true, r);
+              return (
+                <button key={r} role="radio" aria-checked={on} type="button" className={on ? 'active' : ''} disabled={!!problem}
+                  data-tip={problem ?? `${pct(r)} of the receipts a month. Wear ${(MILK_WEAR * milkScale(r) * 100).toFixed(1)}% of the plant, notoriety +${milkScale(r).toFixed(1)} and about a ${(milkExposure(r) * 100).toFixed(1)}% chance of exposure each month.`}
+                  onClick={() => act({ type: 'milkRoad', railroad, on: true, rate: r })}>{pct(r)}</button>
+              );
+            })}
+            <button role="radio" aria-checked={!c.milking} type="button" className={!c.milking ? 'active' : ''} data-tip="No skimming" onClick={() => act({ type: 'milkRoad', railroad, on: false })}>Off</button>
+          </div>
         </div>
       )}
       {mine && (

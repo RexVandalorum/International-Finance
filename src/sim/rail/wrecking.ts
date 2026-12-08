@@ -56,8 +56,10 @@ export const BOND_STEPS = [50_000, 250_000, 1_000_000];
 export const BOND_IMPACT = 0.25;
 /** Bondholders with this share of the bonds form a committee and can make the court sell the road. */
 export const COMMITTEE_SHARE = 0.25;
-/** A supply contract with your own firm skims this share of the road's gross each month. */
+/** A supply contract with your own firm skims this share of the road's gross each month, unless you set another. */
 export const MILK_SHARE = 0.15;
+/** The shares of the gross you can have the supply company take, from a little padding to bleeding the road. */
+export const MILK_LEVELS = [0.05, 0.1, 0.15, 0.2] as const;
 /** Extra wear each month while the shops are starved. */
 export const MILK_WEAR = 0.006;
 /** Notoriety each month the skimming runs. */
@@ -246,21 +248,37 @@ export function bondsIncome(state: RailGameState): number {
 
 // ─── Milking the road ─────────────────────────────────────────────
 
-export function milkProblem(state: RailGameState, id: string, on: boolean): string | null {
+/** The share of the receipts the road's supply contract skims. */
+export const milkRate = (c: { milkRate?: number }) => c.milkRate ?? MILK_SHARE;
+
+/** How a heavier skim scales the wear and notoriety (in step) and the odds of exposure (faster: fat invoices are noticed). */
+export const milkScale = (rate: number) => rate / MILK_SHARE;
+export const milkExposure = (rate: number) => MILK_EXPOSURE * milkScale(rate) ** 1.5;
+
+export function milkProblem(state: RailGameState, id: string, on: boolean, rate?: number): string | null {
+  if (rate !== undefined && !MILK_LEVELS.includes(rate as (typeof MILK_LEVELS)[number])) return 'No such contract.';
   if (!on) return state.companies[id]?.milking ? null : 'The road is not being milked.';
   if (!canManage(state, id)) return 'You must run the line.';
-  if (state.companies[id]!.milking) return 'Your supply company already has the contract.';
+  const c = state.companies[id]!;
+  if (c.milking && (rate === undefined || rate === milkRate(c))) return 'Your supply company already has the contract.';
   return null;
 }
 
-/** Let a supply company of yours skim the road, or end the contract. Mutates the state. */
-export function setMilking(state: RailGameState, id: string, on: boolean, news: RailNews[]): void {
+/** Let a supply company of yours skim the road at a rate, change the rate, or end the contract. Mutates the state. */
+export function setMilking(state: RailGameState, id: string, on: boolean, news: RailNews[], rate?: number): void {
   const c = state.companies[id]!;
   if (on) {
+    const was = c.milking ? milkRate(c) : 0;
+    const r = rate ?? MILK_SHARE;
     c.milking = true;
-    news.push({ kind: 'scandal', railroad: id, text: `A supply company in a cousin's name takes the ${short(state, id)}'s contracts for coal, ties and rails at prices nobody else would pay. About ${Math.round(MILK_SHARE * 100)}% of the receipts will find their way to you, and the shops make do.` });
+    if (r === MILK_SHARE) delete c.milkRate;
+    else c.milkRate = r;
+    const pctText = `${Math.round(r * 100)}%`;
+    if (!was) news.push({ kind: 'scandal', railroad: id, text: `A supply company in a cousin's name takes the ${short(state, id)}'s contracts for coal, ties and rails at prices nobody else would pay. About ${pctText} of the receipts will find their way to you, and the shops make do.` });
+    else news.push({ kind: 'finance', railroad: id, text: `Your cousin's firm ${r > was ? 'raises' : 'trims'} its prices to the ${short(state, id)}: about ${pctText} of the receipts now.` });
   } else {
     delete c.milking;
+    delete c.milkRate;
     news.push({ kind: 'finance', railroad: id, text: `The ${short(state, id)}'s supply contract with your cousin's firm is quietly let lapse.` });
   }
 }
@@ -269,18 +287,21 @@ export function setMilking(state: RailGameState, id: string, on: boolean, news: 
 function milkMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
   for (const [id, c] of Object.entries(state.companies)) {
     if (!c.milking) continue;
-    if (c.controller !== PLAYER || c.receivership > 0) { delete c.milking; continue; }
+    if (c.controller !== PLAYER || c.receivership > 0) { delete c.milking; delete c.milkRate; continue; }
+    const rate = milkRate(c);
+    const scale = milkScale(rate);
     const last = c.results[c.results.length - 1];
-    const skim = Math.round(Math.max(0, last?.gross ?? 0) * MILK_SHARE);
+    const skim = Math.round(Math.max(0, last?.gross ?? 0) * rate);
     c.treasury -= skim;
     state.cash += skim;
     noteIllicit(state, 'milking', skim);
     noteLoot(state, id, skim);
     c.milked = (c.milked ?? 0) + skim;
-    c.condition = Math.max(0.2, c.condition - MILK_WEAR);
-    state.notoriety = Math.min(100, state.notoriety + MILK_NOTORIETY * darkNotorietyTrait(state));
-    if (rng.chance(legalChance(state, MILK_EXPOSURE))) {
+    c.condition = Math.max(0.2, c.condition - MILK_WEAR * scale);
+    state.notoriety = Math.min(100, state.notoriety + MILK_NOTORIETY * scale * darkNotorietyTrait(state));
+    if (rng.chance(legalChance(state, milkExposure(rate)))) {
       delete c.milking;
+      delete c.milkRate;
       exposeMilking(state, rng, id, news, `A bookkeeper at the ${short(state, id)} takes the supply company's invoices to the papers.`, 1);
     }
   }

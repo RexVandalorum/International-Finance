@@ -3,7 +3,7 @@ import { Rng } from '../rng';
 import { BOARD, PLAYER } from './control';
 import { newRailGame, railNetWorth, railStep, type RailGameState, type RailNews } from './railGame';
 import {
-  BOND_COMMISSION_STREET, bondQuote, bondsAvailable, COMMITTEE_SHARE, foreclosureSale, MILK_SHARE, NEW_BOND_SHARE,
+  BOND_COMMISSION_STREET, bondQuote, bondsAvailable, COMMITTEE_SHARE, foreclosureSale, MILK_SHARE, milkExposure, milkRate, NEW_BOND_SHARE,
   passCouponProblem, PURCHASER_STOCK, upsetPrice, wreckingMonth, yourBondShare,
 } from './wrecking';
 
@@ -115,6 +115,30 @@ describe('milking the road', () => {
   it('is refused on a road you do not run', () => {
     const g = running();
     expect(railStep(g, { type: 'milkRoad', railroad: 'erie', on: true })).toBe(g);
+  });
+
+  it('skims at the level you choose, and a heavier skim wears faster and is likelier found out', () => {
+    let g = railStep(running(), { type: 'milkRoad', railroad: ROAD, on: true, rate: 0.05 });
+    expect(milkRate(g.companies[ROAD]!)).toBe(0.05);
+    expect(railStep(g, { type: 'milkRoad', railroad: ROAD, on: true, rate: 0.12 })).toBe(g);
+    expect(railStep(g, { type: 'milkRoad', railroad: ROAD, on: true, rate: 0.05 })).toBe(g);
+    const light = structuredClone(g);
+    g = railStep(g, { type: 'milkRoad', railroad: ROAD, on: true, rate: 0.2 });
+    expect(milkRate(g.companies[ROAD]!)).toBe(0.2);
+    const heavy = structuredClone(g);
+    const gross = heavy.companies[ROAD]!.results.at(-1)!.gross;
+    const before = { light: light.cash, heavy: heavy.cash, lc: light.companies[ROAD]!.condition, hc: heavy.companies[ROAD]!.condition };
+    wreckingMonth(light, fixed(0.99), []);
+    wreckingMonth(heavy, fixed(0.99), []);
+    expect(light.cash - before.light).toBe(Math.round(gross * 0.05));
+    expect(heavy.cash - before.heavy).toBe(Math.round(gross * 0.2));
+    expect(before.hc - heavy.companies[ROAD]!.condition).toBeGreaterThan(before.lc - light.companies[ROAD]!.condition);
+    expect(heavy.companies[ROAD]!.looted).toBeGreaterThan(light.companies[ROAD]!.looted ?? 0);
+    expect(milkExposure(0.2)).toBeGreaterThan(milkExposure(0.05) * 4);
+    expect(milkExposure(MILK_SHARE)).toBeCloseTo(0.04);
+    const off = railStep(g, { type: 'milkRoad', railroad: ROAD, on: false });
+    expect(off.companies[ROAD]!.milking).toBeUndefined();
+    expect(off.companies[ROAD]!.milkRate).toBeUndefined();
   });
 });
 

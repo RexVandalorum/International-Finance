@@ -22,11 +22,10 @@ import {
 import { behindWord } from './Plant';
 import { WORKS_BUDGET_LABEL, worksBudgetLevel } from '../../sim/rail/worksOfficer';
 import { worksBudgetNote } from './WorksAsk';
-import { corruptible, upright } from '../../sim/rail/officerTraits';
 import { railBoardPlan } from '../../sim/rail/boardHire';
 import { BoardTeam, ManCard, OfficeTiles, type OfficeTile } from './OfficerTiles';
 import type { IconName } from './Icons';
-import { cutDue, roadSchemes } from '../../sim/rail/complicity';
+import { cutDue, misreadOdds, readsLikely, roadSchemes } from '../../sim/rail/complicity';
 
 // The management tab: each officer's post, who holds it, and under it the
 // choices that belong to the post. A vacant post's choices are yours.
@@ -69,20 +68,23 @@ function budgetNote(network: Network, game: RailGameState, railroad: string, kin
 
 export { TraitTags } from './OfficerTiles';
 
-/** Whether to cut the road's corruptible officers in on the back-room work. */
+/** Whether to cut in the road's officers you judge likely to go along on the back-room work. */
 function CutThemIn({ game, railroad, act }: { game: RailGameState; railroad: string; act: Act }) {
   const c = game.companies[railroad]!;
   const hired = Object.values(c.execs ?? {}).filter((e): e is Executive => !!e && !e.self);
-  const crooked = hired.filter((e) => corruptible(e));
-  const straight = hired.filter((e) => upright(e));
-  if (!crooked.length && !straight.length && !c.officerCut) return null;
+  if (!hired.length && !c.officerCut) return null;
+  const likely = hired.filter((e) => readsLikely(game, railroad, e));
   const running = roadSchemes(game, railroad).length > 0;
   const due = cutDue(game, railroad);
-  const tip = `Men who can be bought cover for the back-room work on this road (cooked books, rebates, construction contracts, a bought judge) and keep quiet, so long as they get a cut: half their salary again, from your own pocket, while it runs. Leave them out and they may sell what they know.${straight.length ? ` ${straight.map((e) => e.name).join(' and ')} will have no part in it, and may go to the papers.` : ''}`;
+  const err = misreadOdds(game);
+  const read = game.agents?.detective && game.agents?.attorney ? 'Your detective and attorney have looked into them' : game.agents?.detective ? 'Your detective has looked into them' : game.agents?.attorney ? 'Your attorney has sounded them out' : 'Your own read of them';
+  const names = (xs: Executive[]) => xs.map((e) => e.name).join(' and ');
+  const refused = c.cutRefused?.length ? ` ${c.cutRefused.join(' and ')} turned it down and know${c.cutRefused.length === 1 ? 's' : ''} you asked.` : '';
+  const tip = `Sound out only the officers who look likely to go along with the back-room work (cooked books, rebates, construction contracts, a bought judge). Those who take a cut, half their salary again from your own pocket, cover for it and keep quiet. ${likely.length ? `Likely: ${names(likely)}.` : 'None look likely.'} ${read}; wrong about one man in ${Math.max(2, Math.round(1 / err))}. A man misjudged either turns the offer down and is likelier to talk, or is passed over and resents it. A detective or attorney sharpens the read and makes everyone in on it less likely to talk.${refused}`;
   return (
     <p className="small officer-cut">
       <label data-tip={tip}>
-        <input type="checkbox" checked={!!c.officerCut} disabled={!crooked.length && !c.officerCut} onChange={(e) => act({ type: 'setOfficerCut', railroad, on: e.target.checked })} /> Cut them in
+        <input type="checkbox" checked={!!c.officerCut} disabled={!likely.length && !c.officerCut} onChange={(e) => act({ type: 'setOfficerCut', railroad, on: e.target.checked })} /> Cut them in
       </label>
       {c.officerCut && running && due > 0 && <span className="quiet"> {formatDollars(due)} a month</span>}
       {c.cutUnpaid && <span className="down"> unpaid</span>}

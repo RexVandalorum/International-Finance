@@ -38,6 +38,42 @@ export const COVER_UPRIGHT = 1.2;
 export const INFORM_BASE = 0.004;
 export const INFORM_UPRIGHT = 5;
 export const INFORM_UNPAID = 3;
+/** A man you sounded out who would not go along knows you tried: this many times as likely to talk. */
+export const INFORM_REFUSED = 4;
+
+/** How often you misjudge whether a man will go along, with no one to look into him. */
+export const MISREAD = 0.25;
+/** A detective looks into each man's debts and habits: misjudge this much as often. */
+export const MISREAD_DETECTIVE = 0.45;
+/** An attorney sounds them out at one remove and frames the offer: misjudge this much as often. */
+export const MISREAD_ATTORNEY = 0.65;
+/** Each of them also leans on the men in on it, so fewer talk. */
+export const TALK_DETECTIVE = 0.7;
+export const TALK_ATTORNEY = 0.75;
+
+type Agents = Partial<Pick<RailGameState, 'agents'>>;
+
+/** How often your read of a man is wrong. */
+export function misreadOdds(state: Agents): number {
+  return MISREAD * (state.agents?.detective ? MISREAD_DETECTIVE : 1) * (state.agents?.attorney ? MISREAD_ATTORNEY : 1);
+}
+
+/** How your detective and attorney cut the odds that anyone talks. */
+export function talkFactor(state: Agents): number {
+  return (state.agents?.detective ? TALK_DETECTIVE : 1) * (state.agents?.attorney ? TALK_ATTORNEY : 1);
+}
+
+/**
+ * Whether you judge a man likely to go along. Fixed for each man, so the read
+ * does not shift month to month; a detective or attorney only ever corrects it.
+ * An upright man is harder to mistake for one who has his price.
+ */
+export function readsLikely(state: Agents & Pick<RailGameState, 'seed'>, where: string, e: Executive): boolean {
+  const roll = hash(`${state.seed}|${where}|${e.name}|${e.hired}|read`);
+  const err = misreadOdds(state);
+  if (corruptible(e)) return roll >= err;
+  return roll < err * (upright(e) ? 0.4 : 1);
+}
 
 /** The schemes running on a road you run. */
 export function roadSchemes(state: RailGameState, id: string): Scheme[] {
@@ -87,11 +123,31 @@ export const cutPaid = (c: Pick<CompanyState, 'officerCut' | 'cutUnpaid'>) => !!
 /** What a man's cut comes to a month. */
 export const cutOf = (e: Executive) => Math.round((e.salary * CUT_SHARE) / 12 / 50) * 50;
 
-/** The corrupt men in on this road's schemes, each once. */
-export function onTheTake(state: RailGameState, id: string): Knower[] {
+/** The men who know of this road's schemes, each once. */
+function allKnowers(state: RailGameState, id: string): Knower[] {
   const out: Knower[] = [];
-  for (const s of roadSchemes(state, id)) for (const k of knowers(state, id, s)) if (corruptible(k.e) && !out.some((o) => o.e === k.e)) out.push(k);
+  for (const s of roadSchemes(state, id)) for (const k of knowers(state, id, s)) if (!out.some((o) => o.e === k.e)) out.push(k);
   return out;
+}
+
+/** The men you would sound out about a cut: only those you judge likely to go along. */
+export function approached(state: RailGameState, id: string): Knower[] {
+  return allKnowers(state, id).filter((k) => readsLikely(state, k.where, k.e));
+}
+
+/** Of the men you sound out, those who take the cut. */
+export function onTheTake(state: RailGameState, id: string): Knower[] {
+  return approached(state, id).filter((k) => corruptible(k.e));
+}
+
+/** The men you sounded out who would not go along. */
+export function refusers(state: RailGameState, id: string): Knower[] {
+  return approached(state, id).filter((k) => !corruptible(k.e));
+}
+
+/** Whether this man was sounded out on this road's cut. */
+function wasApproached(state: RailGameState, id: string, k: Knower): boolean {
+  return !!state.companies[id]?.officerCut && readsLikely(state, k.where, k.e);
 }
 
 /** What cutting them in costs you a month. */
@@ -106,18 +162,23 @@ export function cover(state: RailGameState, id: string, scheme: Scheme): number 
   let f = 1;
   for (const k of knowers(state, id, scheme)) {
     if (upright(k.e)) f *= COVER_UPRIGHT;
-    else if (corruptible(k.e) && cutPaid(c)) f *= COVER_PAID;
+    else if (corruptible(k.e) && cutPaid(c) && readsLikely(state, k.where, k.e)) f *= COVER_PAID;
   }
   return Math.max(0.3, f);
 }
 
-/** Monthly odds that this man goes to the papers. */
-export function informOdds(c: Pick<CompanyState, 'officerCut' | 'cutUnpaid'>, e: Executive): number {
+/**
+ * Monthly odds that this man goes to the papers. `asked` says whether you
+ * sounded him out (by default, if he has his price and the cut is on); `talk`
+ * is what your detective and attorney take off.
+ */
+export function informOdds(c: Pick<CompanyState, 'officerCut' | 'cutUnpaid'>, e: Executive, asked = !!c.officerCut && corruptible(e), talk = 1): number {
   // A loyal man is half as likely to talk, on top of anything else that keeps him quiet.
-  const loyal = informFactor(e);
-  if (upright(e)) return INFORM_BASE * INFORM_UPRIGHT * loyal;
-  if (corruptible(e)) return cutPaid(c) ? 0 : INFORM_BASE * INFORM_UNPAID * loyal;
-  return INFORM_BASE * loyal;
+  const f = informFactor(e) * talk;
+  const offended = asked && !!c.officerCut && !corruptible(e) ? INFORM_REFUSED : 1;
+  if (upright(e)) return INFORM_BASE * INFORM_UPRIGHT * offended * f;
+  if (corruptible(e)) return asked && cutPaid(c) ? 0 : INFORM_BASE * INFORM_UNPAID * f;
+  return INFORM_BASE * offended * f;
 }
 
 /** Hooks each scheme's exposure, filled in by the modules that own them, so this one need not import them. */
@@ -149,11 +210,22 @@ export function complicityMonth(state: RailGameState, rng: Rng, news: RailNews[]
         news.push({ kind: 'personal', railroad: id, text: `You are short of the ${money(due)} the ${short(id)}'s officers expect for their silence. They notice.` });
       }
     }
+    if (c.officerCut) {
+      // A man sounded out who would not go along: you hear of it once.
+      const seen = new Set(c.cutRefused ?? []);
+      for (const k of refusers(state, id)) {
+        if (seen.has(k.e.name)) continue;
+        seen.add(k.e.name);
+        news.push({ kind: 'personal', railroad: id, text: `${k.e.name} hears out the offer of a cut on the ${short(id)} and turns it down. He knows now what you asked of him.` });
+      }
+      if (seen.size) c.cutRefused = [...seen];
+    }
+    const talk = talkFactor(state);
     for (const scheme of schemes) {
       if (scheme === 'stock') continue;
-      const talker = knowers(state, id, scheme).find((k) => hash(`${state.seed}|${id}|${k.e.name}|${state.year}|${state.month}|${scheme}|talks`) < informOdds(c, k.e));
+      const talker = knowers(state, id, scheme).find((k) => hash(`${state.seed}|${id}|${k.e.name}|${state.year}|${state.month}|${scheme}|talks`) < informOdds(c, k.e, wasApproached(state, id, k), talk));
       if (!talker) continue;
-      const why = upright(talker.e) ? 'will be no party to it' : 'has had no share of it';
+      const why = upright(talker.e) ? 'will be no party to it' : corruptible(talker.e) ? 'has had no share of it' : 'would not be bought';
       const title = talker.where === id ? `${POST_LABEL[talker.post].toLowerCase()} of your ${short(id)}` : `${POST_LABEL[talker.post].toLowerCase()} of ${talker.where}`;
       news.push({ kind: 'scandal', railroad: id, text: `${talker.e.name}, ${title}, ${why}. He resigns and takes what he knows of ${SCHEME_LABEL[scheme]} to the papers.` });
       if (talker.where === id) delete c.execs![talker.post];
