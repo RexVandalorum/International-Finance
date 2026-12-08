@@ -24,7 +24,8 @@ import { RailDetail, RoadTools, Swatch } from './RailDetail';
 import { RailMap, type MapMode, type MapRoads } from './RailMap';
 import { IndustryDrawer, NO_INDUSTRY, picksSite, type IndustryPick } from './IndustryDrawer';
 import { buildRoad, ConstructionDrawer, NO_PICK, pickCity, picksCities, trackPick, type BuildPick, type BuildTab } from './ConstructionMenu';
-import { LegislaturesPanel } from './LegislaturesPanel';
+import { LegislaturesBody, LegislaturesPanel } from './LegislaturesPanel';
+import { useLegisFloat } from './LegislatureMap';
 import { StateDetail } from './StateDetail';
 import { PoolsPanel } from './PoolsPanel';
 import { charterOddsPenalty, loyaltyPenalty, notorietyPremium, notorietyWord } from '../../sim/rail/darkArts';
@@ -479,6 +480,7 @@ export function RailApp() {
   }, [warnKey]);
   // A market opened from the Conditions boxes, in a window of its own.
   const [marketTopic, setMarketTopic] = useState<MarketTopic | null>(null);
+  const [legisFloat, setLegisFloat] = useLegisFloat();
   const [marketWake, setMarketWake] = useState(0);
   // Years the barons play before you arrive, while they are being played.
   const [warming, setWarming] = useState(0);
@@ -785,6 +787,11 @@ export function RailApp() {
         {marketTopic && (
           <FloatWindow title={TOPIC_LABEL[marketTopic]} onClose={() => setMarketTopic(null)} wake={marketWake} storeKey="market" start={{ x: 40, y: 40 }}>
             <MarketDetail game={game} topic={marketTopic} />
+          </FloatWindow>
+        )}
+        {legisFloat && (
+          <FloatWindow title={isMania(game.scenarioId) ? 'Parliament' : 'The Legislatures'} onClose={() => setLegisFloat(false)} storeKey="legislatures" start={{ x: 40, y: 60 }}>
+            <LegislaturesBody network={network} game={game} onSelect={select} />
           </FloatWindow>
         )}
         {showDetail && (

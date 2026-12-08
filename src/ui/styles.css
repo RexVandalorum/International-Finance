@@ -2202,3 +2202,31 @@ table.sheet.divisions .div-name { white-space: normal; min-width: 6.5em; }
 .board-briefs button { width: auto; flex: 1 1 0; }
 .board-team .pool-actions { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
 .board-team .pool-actions button { width: auto; flex: 0 0 auto; padding-inline: 24px; }
+
+/* The legislatures as a map: one overlay at a time, the states coloured by it. */
+.legislatures h2 .legis-float { margin-left: auto; float: right; font-family: var(--font-body); font-size: 0.78rem; letter-spacing: 0; text-transform: none; font-weight: normal; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.legis-body { display: grid; gap: 6px; }
+.legis-body .state-chips { align-items: center; margin: 0; }
+.legis-election { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; }
+.legis-map-wrap { display: grid; gap: 6px; }
+.legis-overlays { justify-self: start; }
+.legis-map { position: relative; width: 100%; justify-self: center; border: 1px solid var(--ink); border-radius: 3px; overflow: hidden; cursor: pointer; background: rgb(196 214 220); }
+.legis-map canvas, .legis-map svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.legis-map-wait { position: absolute; inset: 0; display: grid; place-items: center; }
+.legis-road { fill: none; stroke: #2b2318; stroke-width: 2px; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; pointer-events: none; }
+.legis-label { pointer-events: none; }
+.legis-label text { fill: #2b2318; font-family: var(--font-body); font-weight: bold; paint-order: stroke; stroke: rgb(255 250 236 / 0.75); stroke-width: 3px; stroke-linejoin: round; }
+.legis-label.on-dark text { fill: #fffaf0; stroke: rgb(30 24 16 / 0.55); }
+.legis-label.none text { fill: #8a8478; font-weight: normal; }
+.legis-label:focus { outline: none; }
+.legis-label:focus text { text-decoration: underline; }
+.legis-label.flash text { animation: legis-flash 1.2s ease-out; }
+@keyframes legis-flash { 0%, 40% { fill: var(--accent); } }
+.legis-label .legis-mark { fill: #8f1d1d; stroke-width: 2px; }
+.legis-bell { color: #4a3f2c; overflow: visible; }
+.legis-bell.mine { color: var(--accent); }
+.legis-key { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.legis-key span { display: inline-flex; align-items: center; gap: 4px; }
+.legis-key i { display: inline-block; width: 11px; height: 11px; border: 1px solid rgb(0 0 0 / 0.35); border-radius: 2px; }
+.legis-key .legis-key-road i { height: 0; width: 14px; border: none; border-top: 2px solid #2b2318; border-radius: 0; }
+.float-window.float-legislatures { width: 620px; height: auto; }

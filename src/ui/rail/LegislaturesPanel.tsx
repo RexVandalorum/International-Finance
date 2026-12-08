@@ -5,36 +5,37 @@ import { nextElection } from '../../sim/rail/elections';
 import { BILL_ORDER, BILLS, federalProblem, MOVES, movePush, passed, type FederalMove } from '../../sim/rail/federal';
 import { influence } from '../../sim/rail/lobbying';
 import { debates } from '../../sim/rail/lobbyist';
-import { CONGRESS, effectiveMood, LEGISLATURES, moodWord } from '../../sim/rail/politics';
+import { CONGRESS, effectiveMood, moodWord } from '../../sim/rail/politics';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
 import { legislatureAnchor } from './LobbyPanel';
 import type { Selection } from './selection';
 import type { Network } from '../../sim/rail/network';
-import { citiesServed } from '../../sim/rail/network';
-import { controlledBy, PLAYER } from '../../sim/rail/control';
 import { Icon } from './Icons';
+import { LegislatureMap, offMap, useLegisFloat } from './LegislatureMap';
 
-/** The states your roads run in or your charters would reach. */
-export function yourStates(network: Network, game: RailGameState): Set<string> {
-  const out = new Set<string>();
-  for (const id of controlledBy(game, PLAYER)) {
-    const rr = network.railroads.get(id);
-    if (rr) for (const c of citiesServed(rr)) { const st = network.cities.get(c)?.state; if (st) out.add(st); }
-  }
-  for (const p of game.projects) if ((p.owner ?? PLAYER) === PLAYER) for (const st of p.states ?? []) out.add(st);
-  return out;
+export function LegislaturesPanel({ network, game, onSelect }: { network: Network; game: RailGameState; onSelect: (s: Selection) => void }) {
+  const [floating, setFloating] = useLegisFloat();
+  return (
+    <section className="panel legislatures" aria-labelledby="legislatures-title">
+      <h2 id="legislatures-title">{isMania(game.scenarioId) ? 'Parliament' : 'The Legislatures'}<Help topic="legislatures" />
+        <label className="check legis-float" data-tip="Open the map in its own window over the main map">
+          <input type="checkbox" checked={floating} onChange={(e) => setFloating(e.target.checked)} /> Float
+        </label>
+      </h2>
+      {floating
+        ? <p className="quiet small">In its own window.</p>
+        : <LegislaturesBody network={network} game={game} onSelect={onSelect} />}
+    </section>
+  );
 }
 
 /**
- * A chip a legislature: its name, a dot for its mood, a bell when something is coming up, your friends there
- * as a thin bar. Congress and the states you deal with come first; the rest wait behind a fold.
+ * The legislatures as a map, coloured by the overlay chosen, with the national
+ * body (and any legislature the map does not show) as a chip above it: its
+ * name, a dot for its mood, a bell when something is coming up.
  */
-export function LegislaturesPanel({ network, game, onSelect }: { network: Network; game: RailGameState; onSelect: (s: Selection) => void }) {
-  const mine = yourStates(network, game);
-  const all = [CONGRESS, ...Object.keys(LEGISLATURES).filter((s) => s !== CONGRESS)].filter((n) => game.legislatures?.[n]);
-  const first = all.filter((n) => n === CONGRESS || mine.has(n) || game.legal?.warrants.some((w) => w.state === n));
-  const rest = all.filter((n) => !first.includes(n));
+export function LegislaturesBody({ network, game, onSelect }: { network: Network; game: RailGameState; onSelect: (s: Selection) => void }) {
   const next = nextElection(game);
   const coming = debates(game);
   const chip = (name: string) => {
@@ -58,21 +59,17 @@ export function LegislaturesPanel({ network, game, onSelect }: { network: Networ
       </button>
     );
   };
+  const election = isMania(game.scenarioId)
+    ? `Next general election: ${next.year}`
+    : `Next election: November ${next.year}: legislatures and Congress${next.governor ? ', and governors' : ''}${next.president ? ', and the President' : ''}`;
   return (
-    <section className="panel legislatures" aria-labelledby="legislatures-title">
-      <h2 id="legislatures-title">{isMania(game.scenarioId) ? 'Parliament' : 'The Legislatures'}<Help topic="legislatures" /></h2>
-      {isMania(game.scenarioId)
-        ? <p className="small"><strong>Next general election: {next.year}</strong>.</p>
-        : <p className="small"><strong>Next election: November {next.year}</strong>: legislatures and Congress{next.governor ? ', and governors' : ''}{next.president ? ', and the President' : ''}.</p>}
-      <div className="state-chips">{first.map(chip)}</div>
-      {rest.length > 0 && (
-        <details className="more-states">
-          <summary>All states <span className="quiet small">({rest.length} more)</span></summary>
-          <div className="state-chips">{rest.map(chip)}</div>
-        </details>
-      )}
-      <p className="quiet small chip-key"><span className="mood-dot warm" /> friendly <span className="mood-dot cool" /> open <span className="mood-dot cold" /> hostile · <Icon name="bell" size={12} /> something coming up · $ bought · R rate law</p>
-    </section>
+    <div className="legis-body">
+      <div className="state-chips">
+        {offMap(game).map(chip)}
+        <span className="legis-election quiet small" data-tip={election}><Icon name="meeting" size={12} /> {isMania(game.scenarioId) ? next.year : `Nov. ${next.year}`}</span>
+      </div>
+      <LegislatureMap network={network} game={game} onSelect={onSelect} />
+    </div>
   );
 }
 
