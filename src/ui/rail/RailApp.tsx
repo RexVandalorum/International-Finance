@@ -18,7 +18,7 @@ import { agentWordFor, AgentWordPopup, loadAgentWord } from './AgentWord';
 import { arrived, Gazette, GazetteOptions, pauseFor, stampToday, useGazettePrefs } from './Gazette';
 import { exchangeOf, exchangeWorth, weekOf } from '../../sim/rail/exchange';
 import { businessWord, MarketDetail, moodWord, TOPIC_LABEL, type MarketTopic } from './MarketDetail';
-import { arrestChance, CONTEMPT_FINE, GUARDS_MONTHLY, judgmentDue, payProblem, quashCost, quashProblem, saleableAssets, shotChance, suitWinChance } from '../../sim/rail/legal';
+import { arrestChance, CONTEMPT_FINE, judgmentDue, payProblem, quashCost, quashProblem, saleableAssets, shotChance, suitWinChance } from '../../sim/rail/legal';
 import { DebatesPanel, LobbyPanel, NO_FORM, type ProjectForm } from './LobbyPanel';
 import { RailDetail, RoadTools, Swatch } from './RailDetail';
 import { RailMap, type MapMode, type MapRoads } from './RailMap';
@@ -842,6 +842,8 @@ function PoliticsDrawer({ network, game, act, onSelect, form, setForm, picking, 
 }) {
   return (
     <>
+      <AgentsPanel game={game} act={act} posts={['lobby', 'attorney', 'press', 'guards']}
+        onPolitics={() => setForm({ ...form, focus: Date.now() })} />
       <DebatesPanel game={game} onOpen={setForm} />
       <LegalPanel network={network} game={game} act={act} />
       <LobbyPanel network={network} game={game} act={act} form={form} setForm={setForm} picking={picking} onPickMap={onPickMap} />
@@ -1048,10 +1050,6 @@ function LegalPanel({ network, game, act }: { network: ReturnType<typeof worldOf
           ))}
         </ul>
       )}
-      <label className="check small" data-tip={risk === 0 ? 'Nobody hates you enough to do anything about it.' : `You have made enemies. Jim Fisk was shot on a hotel staircase; there is about a ${(risk * 1200).toFixed(0)} in 100 chance a year one of them shoots you dead, and the game ends.`}>
-        <input type="checkbox" checked={!!l?.guards} onChange={(e) => act({ type: 'hireGuards', on: e.target.checked })} />
-        {isMania(game.scenarioId) ? 'Keep two retired constables at your side' : 'Keep Pinkerton men at your side'} ({formatDollars(GUARDS_MONTHLY)} a month)
-      </label>
       {risk > 0.004 && <p className="small down">Enemies: about {(risk * 1200).toFixed(0)} in 100 a year one of them shoots you dead.</p>}
     </section>
   );
