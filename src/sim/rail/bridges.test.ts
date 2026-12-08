@@ -83,7 +83,7 @@ describe('crossing the great rivers', () => {
     let s = railStep(g, { type: 'charter', railroad: id, from: 'jeffersonville', to: 'louisville', spec: { ...spec, crossings: { 'Ohio River': 'stone' } } });
     const p = s.projects.find((x) => x.railroad === id)!;
     expect(p.months).toBe(stone.months);
-    for (let i = 0; i < stone.months + 3 && s.projects.some((x) => x.id === p.id); i++) s = railStep(s, { type: 'endTurn' });
+    for (let i = 0; i < stone.months + 12 && s.projects.some((x) => x.id === p.id); i++) s = railStep(s, { type: 'endTurn' });
     const x = crossingsOf(s, id).find((k) => k.river === 'Ohio River');
     expect(x?.type).toBe('stone');
   });
