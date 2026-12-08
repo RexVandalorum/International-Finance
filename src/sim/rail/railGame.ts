@@ -73,7 +73,7 @@ import { pacificRace1864 } from './scenarios/pacificRace1864';
 import { raceMonth, type RaceState } from './race';
 import { nyCentral1853 } from './scenarios/nyCentral1853';
 import { consolidationsMonth, setStayOut } from './consolidation';
-import { campaign, CAMPAIGN_TIERS, campaignProblem, electionsMonth, type Officeholders } from './elections';
+import { backRace, campaign, CAMPAIGN_TIERS, campaignProblem, electionsMonth, raceProblem, type Officeholders, type Race } from './elections';
 import { AID_PAID, AID_PER_PERSON, DEPOT_COST, feederMiles, GRASPING_COST, hamletsOn, pointMiles, TRADE_LOCAL, townByName, townPopulation, townsBetween, townsOnRoute, villagesNear, type Town } from './towns';
 import { orderWork, rivalWorks, workProblem, worksBoost, worksCostFactor, worksMonth, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
 import { federalBondDiscount, federalCostFactor, federalMonth, federalMove, federalProblem, MOVES, type BillId, type FederalMove, type FederalState } from './federal';
@@ -832,6 +832,8 @@ export interface RailGameState {
   favours?: Favours;
   /** The public's feeling for you in each state where your roads run, -1 to 1. */
   opinion?: Record<string, number>;
+  /** Close races before the next legislative election. */
+  races?: Race[];
   /** Shot by an enemy: the game ended with your death. */
   shot?: boolean;
   /** Fled abroad out of the courts' reach: the game ended with your flight. */
@@ -1081,6 +1083,8 @@ export type RailAction =
   | { type: 'introduceBill'; body: string; bill: StateBillId; repeal?: StateLawId; railroad?: string }
   /** Lease another road's line to one you run, at its board's asking rental. */
   | { type: 'lease'; lessee: string; lessor: string }
+  /** Back the railroads' man in a close race. */
+  | { type: 'backRace'; index: number }
   /** Grant or refuse a member's favour. */
   | { type: 'favour'; id: number; grant: boolean }
   /** Give a leased line back, paying a year's rental. */
@@ -2689,6 +2693,12 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       const rng = new Rng(next.rngState);
       stateMove(next, action.body, action.move, action.side, rng, next.news);
       next.rngState = rng.state;
+      return next;
+    }
+    case 'backRace': {
+      if (raceProblem(state, action.index)) return state;
+      const next = structuredClone(state);
+      backRace(next, action.index, next.news);
       return next;
     }
     case 'favour': {

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { OFFICE_TITLE, officialsOf } from '../../sim/rail/charters';
-import { CAMPAIGN_TIERS, campaignCost, campaignLift, campaignProblem, nextElection, PRESIDENTS } from '../../sim/rail/elections';
+import { CAMPAIGN_TIERS, campaignCost, campaignLift, campaignProblem, nextElection, PRESIDENTS, raceCost, raceOdds, raceProblem } from '../../sim/rail/elections';
 import { BILLS } from '../../sim/rail/federal';
 import { opinionWord } from '../../sim/rail/opinion';
 import { iousIn } from '../../sim/rail/favours';
@@ -113,6 +113,19 @@ export function StateDetail({ network, game, name, act, onSelect, controllers, o
           </button>
         ))}
       </div>
+      {(game.races ?? []).some((r) => r.body === name) && (
+        <ul className="plain races">
+          {(game.races ?? []).map((r, i) => r.body !== name ? null : (
+            <li key={i}>
+              <span data-tip={`${r.friend}, friendly to the railroads, against ${r.foe}. A man you put in owes you a favour.`}>{r.seat.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())}: <strong>{r.friend}</strong></span>{' '}
+              <span className="quiet small">{Math.round(raceOdds(game, r) * 100)}%</span>{' '}
+              {r.backed ? <span className="tag mine">backed</span> : (
+                <button className="link small" disabled={!!raceProblem(game, i)} data-tip={raceProblem(game, i) ?? `Back him for ${formatDollars(raceCost(name))}`} onClick={() => act({ type: 'backRace', index: i })}>Back {formatDollars(raceCost(name))}</button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
       {(game.campaigns?.[name] ?? 0) > 0 && <p className="small">Given {formatDollars(game.campaigns![name]!)} so far, worth about +{Math.round(campaignLift(game, name) * 100)} in mood after the election.</p>}
       {!federal && l.bought === 0 && (
         <div className="pool-actions">

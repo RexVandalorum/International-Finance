@@ -85,10 +85,10 @@ export function influenceWord(inf: number): string {
 
 /** What a move is called on its button: the full name and what it does are in the tooltip. */
 const MOVE_SHORT: Record<FederalMove, string> = {
-  testify: 'Testify', press: 'Papers', dinners: 'Dinners', senator: 'Retainer', callIn: 'Call in', campaign: 'Your paper', amend: 'Amend', dirt: 'Dirt', gallery: 'Gallery',
+  testify: 'Testify', press: 'Papers', dinners: 'Dinners', senator: 'Retainer', governor: 'Governor', callIn: 'Call in', campaign: 'Your paper', amend: 'Amend', dirt: 'Dirt', gallery: 'Gallery',
 };
 const MOVE_ICON: Record<FederalMove, IconName> = {
-  testify: 'meeting', press: 'ledger', dinners: 'tophat', senator: 'bribe', callIn: 'heart', campaign: 'newspaper', amend: 'law', dirt: 'mask', gallery: 'shield',
+  testify: 'meeting', press: 'ledger', dinners: 'tophat', senator: 'bribe', governor: 'house', callIn: 'heart', campaign: 'newspaper', amend: 'law', dirt: 'mask', gallery: 'shield',
 };
 
 /**
@@ -123,7 +123,7 @@ export function BillCard({ game, body, title, blurb, ifPassed, lobby, track, wan
         <button role="radio" aria-checked={side === -1} className={side === -1 ? 'active' : ''} onClick={() => setSide(-1)}>Against</button>
       </div>
       <div className="bill-moves">
-        {MOVE_ORDER.map((m) => {
+        {MOVE_ORDER.filter((m) => !(MOVES[m].needs === 'state' && body === CONGRESS)).map((m) => {
           const why = problem(m);
           const push = movePush(game, m, body);
           const cost = moveCost(game, m, body);

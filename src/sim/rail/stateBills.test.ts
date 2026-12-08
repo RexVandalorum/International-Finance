@@ -7,9 +7,10 @@ import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { PLAYER } from './control';
 import { worldOf } from './railGame';
 import {
-  billBefore, hasLaw, roadLawsIn, introduceCost, introduceProblem, introducible, RAIL_TAX_PER_MILE, stateBillsMonth, stateLawCostFactor, stateMoveProblem, type StateBill,
+  billBefore, governorOf, hasLaw, roadLawsIn, vetoChance, introduceCost, introduceProblem, introducible, RAIL_TAX_PER_MILE, stateBillsMonth, stateLawCostFactor, stateMoveProblem, type StateBill,
 } from './stateBills';
 import { projectProblem } from './lobbyist';
+import { officialsOf } from './charters';
 
 /** A game with you in charge of the Erie, which runs in New York, Pennsylvania and Ohio. */
 function game(): RailGameState {
@@ -177,5 +178,43 @@ describe('Congress sunset clause', () => {
     for (let i = 0; i < SUNSET_MONTHS; i++) federalMonth(g, new Rng(2 + i), []);
     expect(g.federal.passed).not.toContain('safety');
     expect(billMoveProblem(g, 'Congress', undefined, 'press')).toMatch(/not before/);
+  });
+});
+
+describe('governors and close races', () => {
+  it('a venal governor you have seen vetoes a bill you want dead, unless the house overrides', () => {
+    const g = game();
+    const gov = governorOf(g, 'New York')!;
+    g.officeholders = { ...(g.officeholders ?? {}), [officialsOf('New York').find((o) => o.office === 'governor')!.id]: { name: gov.name, temper: 'venal' } };
+    const b = put(g, { id: 'railTax', body: 'New York', governor: -1 });
+    expect(vetoChance(g, b)).toBeGreaterThan(0.5);
+    let vetoed = 0;
+    for (let i = 0; i < 20; i++) {
+      const h = structuredClone(g);
+      h.stateBills!.open[0]!.support = 0.2;
+      h.stateBills!.open[0]!.monthsLeft = 1;
+      stateBillsMonth(h, new Rng(100 + i), []);
+      if (!hasLaw(h, 'New York', 'railTax')) vetoed += 1;
+    }
+    expect(vetoed).toBeGreaterThan(10);
+    const o = structuredClone(g);
+    o.stateBills!.open[0]!.support = 0.8;
+    o.stateBills!.open[0]!.monthsLeft = 1;
+    stateBillsMonth(o, new Rng(1), []);
+    expect(hasLaw(o, 'New York', 'railTax')).toBe(true);
+  });
+
+  it('close races are drawn in the summer, and a backed winner owes you', () => {
+    let g = game();
+    g.year = 1870;
+    g.month = 7;
+    while (g.month !== 9) g = railStep(g, { type: 'endTurn' });
+    const races = g.races!.filter((r) => r.body === 'New York');
+    expect(races.length).toBeGreaterThan(0);
+    for (let i = 0; i < g.races!.length; i++) g = railStep(g, { type: 'backRace', index: i });
+    expect(g.races!.every((r) => r.backed)).toBe(true);
+    while (g.month !== 12) g = railStep(g, { type: 'endTurn' });
+    expect(g.races ?? []).toHaveLength(0);
+    expect((g.favours?.ious ?? []).length).toBeGreaterThan(0);
   });
 });

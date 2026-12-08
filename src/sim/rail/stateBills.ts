@@ -6,6 +6,8 @@ import { AID_ACT_MONTHS, aidActPays, aidActPerMile, CONGRESS, effectiveMood, LEG
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
 import { PLAYER } from './control';
+import { officialsOf, type Official } from './charters';
+import { opinionIn } from './opinion';
 
 // The state houses' own railroad bills. Each session a legislature where you
 // run track may take one up: some you want (an aid act, a right-of-way act, a
@@ -408,7 +410,15 @@ export function stateBillsMonth(state: RailGameState, rng: Rng, news: RailNews[]
   }
   for (const b of sb.open.filter((x) => x.monthsLeft <= 0)) {
     sb.waiting[key(b.body, b.repeal ?? b.id)] = STATE_RETRY_MONTHS;
-    if (b.support + (rng.next() - 0.5) * 0.1 > 0) pass(state, b, news);
+    if (b.support + (rng.next() - 0.5) * 0.1 > 0) {
+      const gov = governorOf(state, b.body);
+      if (gov && b.support < OVERRIDE && rng.chance(vetoChance(state, b))) {
+        news.push({ kind: 'politics', text: `${billTitle(b)} passes the ${b.body} legislature, and Governor ${gov.name} vetoes it. The members have not the votes to override him.` });
+        continue;
+      }
+      if (gov && b.support >= OVERRIDE && rng.chance(vetoChance(state, b))) news.push({ kind: 'politics', text: `Governor ${gov.name} vetoes ${billTitle(b).toLowerCase()}, and the ${b.body} legislature passes it over his veto.` });
+      pass(state, b, news);
+    }
     else news.push({ kind: 'politics', text: `${billTitle(b)} fails in the ${b.body} legislature.` });
   }
   sb.open = sb.open.filter((x) => x.monthsLeft > 0);
@@ -454,6 +464,35 @@ function rivalBills(state: RailGameState, rng: Rng, news: RailNews[]): void {
       break;
     }
   }
+}
+
+/** Support at which a legislature overrides a veto: two members in three. */
+export const OVERRIDE = 0.34;
+
+/** The governor of a state, as he is now. */
+export function governorOf(state: RailGameState, st: string): Official | undefined {
+  if (isMania(state.scenarioId)) return undefined;
+  return officialsOf(st, state).find((o) => o.office === 'governor');
+}
+
+/**
+ * Odds the governor vetoes a bill that passes. A venal man does as he was
+ * asked, if he was asked; an ambitious one goes with the public; a
+ * principled one stands against the railroads when the people do.
+ */
+export function vetoChance(state: RailGameState, b: StateBill): number {
+  const gov = governorOf(state, b.body);
+  if (!gov) return 0;
+  const forRoads = wantOf(b) === 1;
+  const asked = b.governor;
+  const public_ = opinionIn(state, b.body);
+  let p: number;
+  if (gov.temper === 'venal') p = asked ? (asked === -1 ? 0.75 : 0) : forRoads ? 0.05 : 0.1;
+  else if (gov.temper === 'ambitious') {
+    p = forRoads ? (public_ < -0.15 ? 0.45 : 0.08) : public_ > 0.1 ? 0.35 : 0.05;
+    if (asked) p = asked === -1 ? Math.min(0.9, p + 0.25) : p / 2;
+  } else p = forRoads ? (public_ < 0 ? 0.4 : 0.12) : 0.05;
+  return p;
 }
 
 /** Your lobbyist's friends in a house lean its bills your way. Mutates the state. */
