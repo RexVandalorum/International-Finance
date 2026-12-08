@@ -482,7 +482,7 @@ function finance(state: RailGameState, news: RailNews[]): void {
  */
 export function rivalMeetings(state: RailGameState, scenario: RailScenario, news: RailNews[]): void {
   for (const [id, c] of Object.entries(state.companies)) {
-    if (c.meetingMonth !== state.month || c.controller === PLAYER || c.challenge || c.receivership > 0) continue;
+    if (c.meetingMonth !== state.month || c.controller === PLAYER || c.challenge || c.receivership > 0 || c.lease) continue;
     const enjoined = c.injunction && c.injunction.months > 0 ? c.injunction.against : null;
     const [raider, stake] = Object.entries(c.stakes).filter(([k]) => k !== c.controller && k !== BOARD && k !== enjoined).sort((a, b) => b[1] - a[1])[0] ?? [];
     if (!raider || !stake || stake < c.shares * 0.1) continue;

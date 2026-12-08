@@ -78,6 +78,7 @@ import { AID_PAID, AID_PER_PERSON, DEPOT_COST, feederMiles, GRASPING_COST, hamle
 import { orderWork, rivalWorks, workProblem, worksBoost, worksCostFactor, worksMonth, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
 import { federalBondDiscount, federalCostFactor, federalMonth, federalMove, federalProblem, MOVES, type BillId, type FederalMove, type FederalState } from './federal';
 import { gainsMonth, rightOfWayFactor, type GainKind } from './lobbying';
+import { leaseDividend, leaseProblem, leasesMonth, signLease, surrenderLease, surrenderProblem, type Lease } from './leases';
 import { introduceBill, introduceProblem, stateBillsMonth, stateLawCostFactor, stateMove, stateMoveProblem, type StateBillId, type StateBills, type StateLawId } from './stateBills';
 import { BUDGETS, bodies, isTarget, LOBBYISTS, lobbyistMonth, placeProject, PRESETS, projectProblem, setPreset, type BudgetTier, type LobbyistId, type LobbyPreset, type ProjectOrder } from './lobbyist';
 import { legalMonth, payJudgment, payProblem, quash, quashProblem, refuseJudgment, type LegalState } from './legal';
@@ -391,6 +392,8 @@ export interface CompanyState {
   defending?: boolean;
   /** Cash in hand; below zero it is floating debt, borrowed short at a stiff rate. */
   treasury: number;
+  /** Leased to another road, which runs the line and pays a fixed rental. */
+  lease?: Lease;
   /** Bonded debt outstanding, in dollars. */
   bonds: number;
   /** Interest on the bonds, dollars a year. */
@@ -1068,6 +1071,10 @@ export type RailAction =
   | { type: 'stateBill'; body: string; move: FederalMove; side: 1 | -1 }
   /** Have a friendly member bring in a bill, or a repeal. */
   | { type: 'introduceBill'; body: string; bill: StateBillId; repeal?: StateLawId }
+  /** Lease another road's line to one you run, at its board's asking rental. */
+  | { type: 'lease'; lessee: string; lessor: string }
+  /** Give a leased line back, paying a year's rental. */
+  | { type: 'surrenderLease'; lessor: string }
   | { type: 'setStock'; railroad: string; stock: RollingStock }
   | { type: 'setLabor'; railroad: string; policy: LaborPolicy }
   | { type: 'setSafety'; railroad: string; safety: Safety }
@@ -1533,9 +1540,10 @@ function closeHalf(state: RailGameState, news: RailNews[]): void {
     const c = state.companies[rr.id]!;
     const t = trailing(c.results, 6);
     const eps = (t.net / c.shares) * cookFactor(c);
-    let dividend = c.receivership > 0 ? 0 : c.controller === PLAYER && c.parRate !== undefined ? Math.round(PAR * c.parRate * 50) / 100 : Math.max(0, Math.floor(eps * c.payout * 2) / 2);
+    const leased = leaseDividend(state, rr.id);
+    let dividend = leased !== null ? leased : c.receivership > 0 ? 0 : c.controller === PLAYER && c.parRate !== undefined ? Math.round(PAR * c.parRate * 50) / 100 : Math.max(0, Math.floor(eps * c.payout * 2) / 2);
     // A careful board pays only what it has in the bank. You may borrow to pay.
-    if (c.controller !== PLAYER) {
+    if (c.controller !== PLAYER && leased === null) {
       dividend = Math.min(dividend, Math.max(0, Math.floor((c.treasury / c.shares) * 2) / 2));
       // And a road whose bondholders take most of what it earns pays its shareholders little or nothing, the more so in hard times.
       const cover = t.interest > 0 ? (t.net + t.interest) / t.interest : 99;
@@ -2673,6 +2681,18 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       next.rngState = rng.state;
       return next;
     }
+    case 'lease': {
+      if (leaseProblem(state, action.lessee, action.lessor)) return state;
+      const next = structuredClone(state);
+      signLease(next, action.lessee, action.lessor, next.news);
+      return next;
+    }
+    case 'surrenderLease': {
+      if (surrenderProblem(state, action.lessor)) return state;
+      const next = structuredClone(state);
+      surrenderLease(next, action.lessor, next.news);
+      return next;
+    }
     case 'introduceBill': {
       if (introduceProblem(state, action.body, action.bill, action.repeal)) return state;
       const next = structuredClone(state);
@@ -3421,6 +3441,7 @@ function endTurn(state: RailGameState): RailGameState {
   electionsMonth(next, rng, news);
   book('Politics');
   operate(next, rng);
+  leasesMonth(next, news);
   plantNews(next, news);
   timeline(next, news);
   consolidationsMonth(next, news);

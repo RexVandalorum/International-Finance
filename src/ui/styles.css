@@ -2250,3 +2250,7 @@ table.sheet.divisions .div-name { white-space: normal; min-width: 6.5em; }
 .legis-key i { display: inline-block; width: 11px; height: 11px; border: 1px solid rgb(0 0 0 / 0.35); border-radius: 2px; }
 .legis-key .legis-key-road i { height: 0; width: 14px; border: none; border-top: 2px solid #2b2318; border-radius: 0; }
 .float-window.float-legislatures { width: 620px; height: auto; }
+
+.lease-desk { margin-top: 10px; padding-top: 8px; border-top: 1px dotted var(--rule); }
+.lease-desk .lease-offer { display: flex; gap: 6px; align-items: center; }
+.lease-desk .lease-offer select { flex: 1; min-width: 0; }

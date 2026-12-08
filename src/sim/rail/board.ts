@@ -160,6 +160,12 @@ export function electBoard(state: RailGameState, id: string, news: RailNews[]): 
   const c = state.companies[id]!;
   const { network, scenario } = worldOf(state);
   const rr = network.railroads.get(id)!;
+  if (c.lease) {
+    // A leased road's shareholders only collect the rental: the lessee runs the line whoever they elect.
+    mark(c, state.year, 'vote');
+    c.challenge = false;
+    return;
+  }
   const name = (who: string) => controllerName(scenario, who);
   const cap = (s: string) => s.replace(/^./, (m) => m.toUpperCase());
   mark(c, state.year, 'vote');
