@@ -1,4 +1,5 @@
 import { officerName } from './officerNames';
+import { noteIllicit } from './illicit';
 import { cover } from './complicity';
 import { difficultyOf } from './difficulty';
 import type { Rng } from '../rng';
@@ -149,6 +150,7 @@ export function payOut(state: RailGameState, s: Shell, amount: number): number {
   if (amount <= 0) return 0;
   const yours = Math.round(amount * ownShare(s));
   state.cash += yours;
+  noteIllicit(state, 'ring', yours);
   s.paid = (s.paid ?? 0) + yours;
   s.paidOut = (s.paidOut ?? 0) + (amount - yours);
   return yours;

@@ -1,4 +1,5 @@
 import { snapTills, watchTills, type ReceiverWarning } from './receiverWatch';
+import type { IllicitMonth } from './illicit';
 import { BRIEFS, corpBoardHire, railBoardHire, type Brief } from './boardHire';
 import { actionCashLabel, cashClerk, keepWorthSnap, noteCash, type CashMonth, type WorthSnap } from './worthBook';
 import { newsEdgeMonth } from './newsEdge';
@@ -78,7 +79,7 @@ import { AID_PAID, AID_PER_PERSON, DEPOT_COST, feederMiles, GRASPING_COST, hamle
 import { orderWork, rivalWorks, workProblem, worksBoost, worksCostFactor, worksMonth, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
 import { federalBondDiscount, federalCostFactor, federalMonth, federalMove, federalProblem, MOVES, type BillId, type FederalMove, type FederalState } from './federal';
 import { gainsMonth, rightOfWayFactor, type GainKind } from './lobbying';
-import { BUDGETS, bodies, isTarget, LOBBYISTS, lobbyistMonth, placeProject, PRESETS, projectProblem, setPreset, type BudgetTier, type LobbyistId, type LobbyPreset, type ProjectOrder } from './lobbyist';
+import { budgetMonthly, BUDGETS, bodies, LOBBY_SPEND_MAX, tierAt, isTarget, LOBBYISTS, lobbyistMonth, placeProject, PRESETS, projectProblem, setPreset, type BudgetTier, type LobbyistId, type LobbyPreset, type ProjectOrder } from './lobbyist';
 import { legalMonth, payJudgment, payProblem, quash, quashProblem, refuseJudgment, type LegalState } from './legal';
 import { adviceMonth } from './advice';
 import { askFor, deferAsk, fundAsk, worksOfficerMonth, type WorkAsk } from './worksOfficer';
@@ -714,6 +715,8 @@ export interface RailGameState {
   worthBook?: WorthSnap[];
   /** Where your cash went each month, by what moved it. */
   cashBook?: CashMonth[];
+  /** What schemes put in your pocket, month by month, for the report. */
+  illicitBook?: IllicitMonth[];
   /** Track cut from the line it came with when spun off to a new company, by that line's id. */
   cut?: Record<string, string[]>;
   /** Fortunes and firsts already in the papers, so each is news once. */
@@ -780,6 +783,8 @@ export interface RailGameState {
   lobbyHire?: LobbyistId;
   /** His monthly budget, on top of his salary. */
   lobbyBudget?: BudgetTier;
+  /** Dollars a month for the lobbyist to spend, set by the slider; overrides lobbyBudget. */
+  lobbySpend?: number;
   /** Broad selections of where he works. */
   lobbyPresets?: LobbyPreset[];
   /** Capitols you ticked or unticked by hand, overriding the presets. */
@@ -1090,6 +1095,7 @@ export type RailAction =
   | { type: 'workOfficial'; project: string; official: string; move: OfficialMove }
   | { type: 'hireLobbyist'; id: LobbyistId | null }
   | { type: 'lobbyBudget'; tier: BudgetTier }
+  | { type: 'lobbySpend'; amount: number }
   | { type: 'lobbyPreset'; preset: LobbyPreset; on: boolean }
   | { type: 'lobbyTarget'; body: string; on: boolean }
   | ({ type: 'lobbyOrder' } & Omit<ProjectOrder, 'odds'>)
@@ -2608,8 +2614,15 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       return next;
     }
     case 'lobbyBudget': {
-      if (!(action.tier in BUDGETS) || !state.lobbyHire || (state.lobbyBudget ?? 'none') === action.tier) return state;
-      return { ...state, lobbyBudget: action.tier };
+      if (!(action.tier in BUDGETS) || !state.lobbyHire || budgetMonthly(state) === BUDGETS[action.tier].monthly) return state;
+      const { lobbySpend: _, ...rest } = state;
+      return { ...rest, lobbyBudget: action.tier };
+    }
+    case 'lobbySpend': {
+      if (!state.lobbyHire || !Number.isFinite(action.amount)) return state;
+      const amount = Math.max(0, Math.min(LOBBY_SPEND_MAX, Math.round(action.amount)));
+      if (budgetMonthly(state) === amount) return state;
+      return { ...state, lobbySpend: amount, lobbyBudget: tierAt(amount) };
     }
     case 'lobbyPreset': {
       if (!(action.preset in PRESETS) || (state.lobbyPresets ?? []).includes(action.preset) === action.on) return state;
@@ -2640,6 +2653,7 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       } else {
         delete next.lobbyHire;
         next.lobbyBudget = 'none';
+        delete next.lobbySpend;
       }
       return next;
     }
