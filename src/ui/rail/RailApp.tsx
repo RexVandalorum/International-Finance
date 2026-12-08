@@ -737,10 +737,10 @@ export function RailApp() {
             ) : (
               drawer === 'markets' ? null : jumps ? (
                 <div className="drawer-top">
-                  <AlertMenu drawer={drawer} prefs={alertPrefs} setAlert={setAlert} />
+                  {drawer !== 'personal' && <AlertMenu drawer={drawer} prefs={alertPrefs} setAlert={setAlert} />}
                   <JumpBar jumps={jumps} />
                 </div>
-              ) : <AlertMenu drawer={drawer} prefs={alertPrefs} setAlert={setAlert} />
+              ) : drawer === 'personal' ? null : <AlertMenu drawer={drawer} prefs={alertPrefs} setAlert={setAlert} />
             )}
             {fresh?.drawer === drawer && fresh.turn === turn && (
               <section className="alert-fresh" aria-label="New this month">

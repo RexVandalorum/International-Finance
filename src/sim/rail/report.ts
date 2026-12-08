@@ -1,4 +1,5 @@
 import { loansOutIncome } from './lending';
+import { illicitSince } from './illicit';
 import { PLAYER } from './control';
 import { callRate, holdingsValue } from './margin';
 import { loanRate } from './loans';
@@ -85,6 +86,8 @@ export interface Report {
   /** Each line of your own account, at the start and the end of the period, with what changed it. */
   worthLines: WorthLine[];
   household: number;
+  /** What schemes put in your pocket over the period, by scheme. Already in your cash. */
+  illicit: { label: string; amount: number }[];
   /** Where the household's money goes, and what else you pay from your own pocket each month. */
   spending: { label: string; monthly: number; household: boolean }[];
   dividends: number;
@@ -271,6 +274,7 @@ export function buildReport(state: RailGameState, months: number): Report {
     worthLines: worthLines(state, n, (id) => network.railroads.get(id)?.short ?? id),
     worth: railNetWorth(state), worthBefore: state.worthHistory.at(-1 - n) ?? state.worthHistory[0] ?? railNetWorth(state),
     household: upkeep(state) * n,
+    illicit: illicitSince(state, first).map(({ label, amount }) => ({ label, amount })),
     spending: [
       ...householdLines(state).map((l) => ({ ...l, household: true })),
       ...(hired(state) ? [{ label: `Your lobbyist, ${hired(state)!.name}`, monthly: lobbyCost(state), household: false }] : []),
