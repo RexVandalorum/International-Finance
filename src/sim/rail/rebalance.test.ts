@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { breathe } from './testYield';
 import { routeMiles } from './network';
 import { NEW_LINE_LOCAL, NEW_LINE_YEARS, operateMonth, settled } from './operations';
 import { networkFor, newRailGame, PAR, railStep, trailing, worldOf, YEARLY_COST_DRIFT, YEARLY_RATE_DRIFT } from './railGame';
@@ -26,12 +27,13 @@ describe('the balance of earnings', () => {
     expect(settled(seg, 1873)).toBeCloseTo(NEW_LINE_LOCAL + (1 - NEW_LINE_LOCAL) / 2);
     expect(settled(seg, 1870 + NEW_LINE_YEARS + 2)).toBe(1);
   });
-  it('keeps the roads\' return on capital near the historical 4 to 9% through 1880, with a slump after 1873', () => {
+  it('keeps the roads\' return on capital near the historical 4 to 9% through 1880, with a slump after 1873', async () => {
     let g = newRailGame(trunkLines1865.id, 3, { baron: 'vanderbilt' });
     const yearly: Record<number, { ret: number; gross: number }> = {};
     for (let m = 1; m <= 180; m++) {
       g = railStep(g, { type: 'endTurn' });
       if (m % 12) continue;
+      await breathe();
       const { network } = worldOf(g);
       let net = 0, cap = 0, gross = 0, miles = 0;
       for (const [id, c] of Object.entries(g.companies)) {

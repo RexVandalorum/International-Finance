@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { breathe } from './testYield';
 import { eraOf } from './era';
 import { cur } from './money';
 import { RIVERS } from './rivers';
@@ -62,7 +63,7 @@ describe('Railroad Fever', () => {
     expect(fever(1853)).toBeGreaterThan(fever(1858));
   });
 
-  it('plays from 1840 to 1869 with schemes, swindles, failures and consolidations', () => {
+  it('plays from 1840 to 1869 with schemes, swindles, failures and consolidations', async () => {
     let g: RailGameState = newRailGame(ID, 7);
     g.cash = 50_000_000;
     let receivers = 0;
@@ -74,6 +75,7 @@ describe('Railroad Fever', () => {
         if (/Ohio Life Insurance and Trust Company of Cincinnati has closed/.test(n.text)) panic = true;
       }
       for (const c of Object.values(g.companies)) expect(Number.isFinite(c.price), `${g.year}-${g.month}`).toBe(true);
+      if (i % 12 === 11) await breathe();
     }
     expect(g.year).toBeGreaterThanOrEqual(1869);
     expect(worldOf(g).scenario.id).toBe(ID);
