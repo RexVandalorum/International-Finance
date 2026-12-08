@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../rng';
 import { PLAYER } from './control';
-import { complicityMonth, cover, cutDue, informOdds, knowers, roadSchemes } from './complicity';
+import { approached, complicityMonth, cover, cutDue, informOdds, INFORM_REFUSED, knowers, misreadOdds, readsLikely, refusers, roadSchemes, talkFactor } from './complicity';
 import { corpAccidentFactor, corpCostFactor, corpSalesFactor, corpBondDiscount, corpCandidates, corpClaimFactor, corpOfficeCost, corpOfficersMonth, corpPayroll, corpPostPay, corpStaffSaving, CORP_MIN_PAY, CORP_POSTS, CORP_VACANT_CLAIMS, hireCorp, RAIL_AVG_SALARY } from './corpOfficers';
 import { candidates, constructionFactor, PATIENCE, POSTS, runningCostFactor, serviceFactor, treasurerDiscount, wreckFactor, type Executive } from './executives';
 import { drawBackground, drawTraits, OFFICER_TRAITS, corruptible, upright } from './officerTraits';
@@ -21,6 +21,15 @@ function running(seed = 4): RailGameState {
 
 const man = (post: Executive['post'], traits: Executive['traits'], extra: Partial<Executive> = {}): Executive =>
   ({ name: `Test ${post}`, post, temper: post === 'treasurer' ? 'cautious' : post === 'counsel' ? 'scrupulous' : 'sound', skill: 0.6, salary: 12_000, patience: PATIENCE, hired: 1865, age: 45, years: 20, traits, ...extra });
+
+/** A man of this sort whose nature you read right (or, with `wrong`, misread) on the road. */
+function readAs(g: RailGameState, post: Executive['post'], traits: Executive['traits'], wrong = false): Executive {
+  for (let i = 0; i < 500; i++) {
+    const e = man(post, traits, { name: `Test ${post} ${i}` });
+    if (readsLikely(g, 'harlem', e) === (corruptible(e) !== wrong)) return e;
+  }
+  throw new Error('no such man');
+}
 
 const deal: Rebate = { id: 1, railroad: 'harlem', city: 'new-york', freight: 'merchandise', cut: 0.2, since: [1865, 1], paid: 50_000 };
 
@@ -106,7 +115,7 @@ describe('officers and the back room', () => {
     g.rebates = { deals: [deal], next: 2 };
     c.execs = {};
     const bare = exposureOdds(g, deal);
-    c.execs = { treasurer: man('treasurer', ['hasHisPrice']) };
+    c.execs = { treasurer: readAs(g, 'treasurer', ['hasHisPrice']) };
     expect(cover(g, 'harlem', 'rebates')).toBe(1);
     c.officerCut = true;
     expect(cover(g, 'harlem', 'rebates')).toBeLessThan(1);
@@ -129,7 +138,7 @@ describe('officers and the back room', () => {
     let g = running();
     g = railStep(g, { type: 'setOfficerCut', railroad: 'harlem', on: true });
     const c = g.companies['harlem']!;
-    c.execs = { treasurer: man('treasurer', ['hasHisPrice']) };
+    c.execs = { treasurer: readAs(g, 'treasurer', ['hasHisPrice']) };
     c.cooked = 6;
     const due = cutDue(g, 'harlem');
     expect(due).toBe(500);
@@ -151,6 +160,68 @@ describe('officers and the back room', () => {
     expect(c.execs.president).toBeUndefined();
     expect(c.cooked).toBe(0);
     expect(news.some((n) => /papers/.test(n.text))).toBe(true);
+  });
+});
+
+describe('sounding men out for a cut', () => {
+  it('approaches only the men read as likely, and a detective and attorney sharpen the read', () => {
+    const g = running();
+    expect(misreadOdds(g)).toBeCloseTo(0.25);
+    g.agents = { detective: 'captain' };
+    const withDetective = misreadOdds(g);
+    expect(withDetective).toBeLessThan(0.25);
+    g.agents = { detective: 'captain', attorney: 'nassau' };
+    expect(misreadOdds(g)).toBeLessThan(withDetective);
+    expect(talkFactor(g)).toBeLessThan(1);
+    // Over many men the read is mostly right, and wrong about as often as it says.
+    g.agents = undefined;
+    let wrong = 0;
+    for (let i = 0; i < 400; i++) {
+      const crook = man('treasurer', ['hasHisPrice'], { name: `Crook ${i}` });
+      const saint = man('treasurer', ['honest'], { name: `Saint ${i}` });
+      if (!readsLikely(g, 'harlem', crook)) wrong++;
+      if (readsLikely(g, 'harlem', saint)) wrong++;
+    }
+    expect(wrong / 800).toBeGreaterThan(0.08);
+    expect(wrong / 800).toBeLessThan(0.25);
+  });
+
+  it('leaves an upright man alone unless misread, and a misread one turns it down and is likelier to talk', () => {
+    const g = running();
+    const c = g.companies['harlem']!;
+    c.cooked = 6;
+    c.officerCut = true;
+    const saint = readAs(g, 'president', ['honest']);
+    const crook = readAs(g, 'treasurer', ['hasHisPrice']);
+    c.execs = { president: saint, treasurer: crook };
+    expect(approached(g, 'harlem').map((k) => k.e.name)).toEqual([crook.name]);
+    expect(cutDue(g, 'harlem')).toBe(500);
+    const misread = readAs(g, 'president', ['honest'], true);
+    c.execs.president = misread;
+    expect(refusers(g, 'harlem').map((k) => k.e.name)).toEqual([misread.name]);
+    expect(cutDue(g, 'harlem')).toBe(500);
+    expect(informOdds(c, misread, true)).toBeCloseTo(informOdds(c, misread, false) * INFORM_REFUSED);
+    const news: { text: string }[] = [];
+    complicityMonth(g, new Rng(1), news as never, { books: () => {}, rebates: () => {}, ring: () => {}, judge: () => {} }, (id) => id);
+    expect(c.cutRefused).toContain(misread.name);
+    expect(news.some((n) => n.text.includes('turns it down'))).toBe(true);
+  });
+
+  it('passes over a man who has his price when he is misread, and he stays unpaid', () => {
+    const g = running();
+    const c = g.companies['harlem']!;
+    c.cooked = 6;
+    c.officerCut = true;
+    const missed = readAs(g, 'treasurer', ['hasHisPrice'], true);
+    c.execs = { treasurer: missed };
+    expect(cutDue(g, 'harlem')).toBe(0);
+    expect(informOdds(c, missed, false)).toBeGreaterThan(0);
+    expect(cover(g, 'harlem', 'books')).toBe(1);
+  });
+
+  it('a detective and attorney make every man less likely to talk', () => {
+    const plain = man('treasurer', []);
+    expect(informOdds({}, plain, false, 0.5)).toBeCloseTo(informOdds({}, plain) * 0.5);
   });
 });
 

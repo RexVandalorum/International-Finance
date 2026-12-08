@@ -99,9 +99,9 @@ export function corporateStep(state: RailGameState, action: RailAction): RailGam
       return next;
     }
     case 'milkRoad': {
-      if (milkProblem(state, action.railroad, action.on)) return state;
+      if (milkProblem(state, action.railroad, action.on, action.rate)) return state;
       const next = structuredClone(state);
-      setMilking(next, action.railroad, action.on, next.news);
+      setMilking(next, action.railroad, action.on, next.news, action.rate);
       return next;
     }
     case 'passCoupon': {

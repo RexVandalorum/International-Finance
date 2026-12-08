@@ -494,10 +494,14 @@ export interface CompanyState {
   officerCut?: boolean;
   /** You could not pay their cut last month. */
   cutUnpaid?: boolean;
+  /** Officers you sounded out about a cut who turned it down, by name. */
+  cutRefused?: string[];
   /** The last year the management printed shares against you. */
   printedYear?: number;
   /** A supply company of yours is skimming the road's receipts. */
   milking?: boolean;
+  /** The share of the receipts it skims; MILK_SHARE when unset. */
+  milkRate?: number;
   /** What the skimming has taken so far and not yet been found out. */
   milked?: number;
   /** A foreclosure sale the court has ordered for the end of the receivership. */
@@ -1153,7 +1157,7 @@ export type RailAction =
   | { type: 'tradeBonds'; railroad: string; face: number; side: 'buy' | 'sell' }
   | { type: 'buyBondBlock'; block: number; face: number }
   /** Let a supply company of yours skim a road you run, or end it. */
-  | { type: 'milkRoad'; railroad: string; on: boolean }
+  | { type: 'milkRoad'; railroad: string; on: boolean; rate?: number }
   /** Default on the coupon on purpose and hand the road to a receiver. */
   | { type: 'passCoupon'; railroad: string }
   /** A sealed bid at the foreclosure sale; 0 withdraws it. */
