@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
-import { hasLaw, LAW_TITLES, type StateLawId } from '../../sim/rail/stateBills';
+import { hasLaw, LAW_TITLES, roadLawsIn, roadLawTitle, type StateLawId } from '../../sim/rail/stateBills';
 import { createPortal } from 'react-dom';
 import { GAINS, influence, type GainKind } from '../../sim/rail/lobbying';
 import { debates } from '../../sim/rail/lobbyist';
@@ -120,7 +120,10 @@ function factsOf(game: RailGameState, name: string, coming: ReturnType<typeof de
     ...LAW_GAINS.filter((k) => (gains[k] ?? 0) > 0).map((k) => `${GAINS[k].label.toLowerCase()}, ${gains[k]} months`),
     ...(hasLaw(game, name, 'incorporation') ? [LAW_TITLES.incorporation.replace(/^the /, '')] : []),
   ];
-  const badLaws = BAD_LAWS.filter((k) => hasLaw(game, name, k)).map((k) => LAW_TITLES[k].replace(/^the /, ''));
+  const badLaws = [
+    ...BAD_LAWS.filter((k) => hasLaw(game, name, k)).map((k) => LAW_TITLES[k].replace(/^the /, '')),
+    ...roadLawsIn(game, name).map((l) => roadLawTitle(l.kind, l.road).replace(/^the /, '')),
+  ];
   return {
     mood: effectiveMood(game, name),
     bought: l?.bought ?? 0,

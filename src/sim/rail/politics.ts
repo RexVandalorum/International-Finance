@@ -3,7 +3,7 @@ import { AID_BOOST, AID_FLOOR, hasGain } from './lobbying';
 import { standardRate, worldOf, type RailGameState, type RailNews } from './railGame';
 import { isIndiana, isMania, isPacific, onEra, refill } from './era';
 import { WEST_LEGISLATURES } from './west';
-import { INCORPORATION_BONUS } from './stateBills';
+import { INCORPORATION_BONUS, roadRateLaw } from './stateBills';
 
 // The state legislatures and Congress. Each has a price and a mood toward
 // the railroads. Mood sets the odds of a charter, whether the towns vote aid
@@ -165,7 +165,7 @@ export function grangerStates(state: RailGameState, railroad: string): string[] 
 
 /** Highest share of the standard tariff a railroad may charge under the laws where it runs. */
 export function relativeRateCap(state: RailGameState, railroad: string): number {
-  return Math.min(grangerStates(state, railroad).length ? GRANGER_CAP : Infinity, federalRateCap(state));
+  return Math.min(grangerStates(state, railroad).length || roadRateLaw(state, railroad) ? GRANGER_CAP : Infinity, federalRateCap(state));
 }
 
 /** Highest rate index a railroad may charge under the laws where it runs: the law's share of this year's standard tariff. */

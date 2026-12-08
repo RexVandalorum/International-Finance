@@ -3,7 +3,7 @@ import { isMania } from '../../sim/rail/era';
 import { Help } from './Icons';
 import { nextElection } from '../../sim/rail/elections';
 import { BILL_ORDER, BILLS, federalProblem, MOVE_ORDER, moveCost, moveLabel, MOVES, movePush, passed, type BillId, type BillTrack, type FederalMove } from '../../sim/rail/federal';
-import { billBefore, billEffect, billTitle, hasLaw, introduceCost, introduceProblem, introducible, LAW_TITLES, lawLeft, STATE_BILLS, stateMoveProblem, wantOf, type StateBillId, type StateLawId } from '../../sim/rail/stateBills';
+import { billBefore, billEffect, billTitle, hasLaw, roadLawsIn, roadLawTitle, introduceCost, introduceProblem, introducible, LAW_TITLES, lawLeft, STATE_BILLS, stateMoveProblem, wantOf, type StateBillId, type StateLawId } from '../../sim/rail/stateBills';
 import { influence } from '../../sim/rail/lobbying';
 import { debates } from '../../sim/rail/lobbyist';
 import { CONGRESS, effectiveMood, moodWord } from '../../sim/rail/politics';
@@ -85,10 +85,10 @@ export function influenceWord(inf: number): string {
 
 /** What a move is called on its button: the full name and what it does are in the tooltip. */
 const MOVE_SHORT: Record<FederalMove, string> = {
-  testify: 'Testify', press: 'Papers', dinners: 'Dinners', senator: 'Retainer', campaign: 'Your paper', amend: 'Amend', dirt: 'Dirt', gallery: 'Gallery',
+  testify: 'Testify', press: 'Papers', dinners: 'Dinners', senator: 'Retainer', callIn: 'Call in', campaign: 'Your paper', amend: 'Amend', dirt: 'Dirt', gallery: 'Gallery',
 };
 const MOVE_ICON: Record<FederalMove, IconName> = {
-  testify: 'meeting', press: 'ledger', dinners: 'tophat', senator: 'bribe', campaign: 'newspaper', amend: 'law', dirt: 'mask', gallery: 'shield',
+  testify: 'meeting', press: 'ledger', dinners: 'tophat', senator: 'bribe', callIn: 'heart', campaign: 'newspaper', amend: 'law', dirt: 'mask', gallery: 'shield',
 };
 
 /**
@@ -96,9 +96,9 @@ const MOVE_ICON: Record<FederalMove, IconName> = {
  * you take, and the moves you and your agents can make. Its blurb, what it
  * would do and who pushes it are in tooltips.
  */
-export function BillCard({ game, body, title, blurb, ifPassed, lobby, track, want, mine, problem, onMove, extra }: {
+export function BillCard({ game, body, title, blurb, ifPassed, lobby, track, want, mine, by, problem, onMove, extra }: {
   game: RailGameState; body: string; title: string; blurb: string; ifPassed: string; lobby: { who: string; push: number }[];
-  track: BillTrack; want: 1 | -1; mine?: boolean; problem: (m: FederalMove) => string | null; onMove: (m: FederalMove, side: 1 | -1) => void; extra?: ReactNode;
+  track: BillTrack; want: 1 | -1; mine?: boolean; by?: string; problem: (m: FederalMove) => string | null; onMove: (m: FederalMove, side: 1 | -1) => void; extra?: ReactNode;
 }) {
   const [side, setSide] = useState<1 | -1>(want);
   const pct = Math.round(((track.support + 1) / 2) * 100);
@@ -109,6 +109,7 @@ export function BillCard({ game, body, title, blurb, ifPassed, lobby, track, wan
       <div className="project-head">
         <strong data-tip={`${blurb} If it passes: ${ifPassed}`}>{title}</strong>
         {mine && <span className="tag mine" data-tip="Brought in for you">yours</span>}
+        {by && <span className="tag rival" data-tip={`${by} is paying members to pass it`}>{by}</span>}
         {track.amended && <span className="tag" data-tip="Your attorney's amendments are in it: if it passes, a bad law lapses in two years">amended</span>}
         <span className="quiet small">{track.monthsLeft} mo.</span>
       </div>
@@ -174,7 +175,7 @@ export function StateBillCard({ game, act, body, extra }: { game: RailGameState;
   if (!b) return null;
   const spec = STATE_BILLS[b.id];
   return (
-    <BillCard game={game} body={body} title={billTitle(b)} blurb={b.repeal ? 'A repeal.' : spec.blurb} ifPassed={billEffect(b)} lobby={b.repeal ? [] : spec.lobby} track={b} want={wantOf(b)} mine={b.mine}
+    <BillCard game={game} body={body} title={billTitle(b)} blurb={b.repeal ? 'A repeal.' : spec.blurb} ifPassed={billEffect(b)} lobby={b.repeal ? [] : spec.lobby} track={b} want={wantOf(b)} mine={b.mine} by={b.repeal ? undefined : b.aim?.byName}
       problem={(m) => stateMoveProblem(game, body, m)} onMove={(m, side) => act({ type: 'stateBill', body, move: m, side })} extra={extra} />
   );
 }
@@ -184,15 +185,17 @@ export function StateBills({ game, act, body }: { game: RailGameState; act: (a: 
   const options = introducible(game, body);
   const [pick, setPick] = useState(0);
   const choice = options[Math.min(pick, options.length - 1)];
-  const why = choice ? introduceProblem(game, body, choice.id, choice.repeal) : null;
+  const why = choice ? introduceProblem(game, body, choice.id, choice.repeal, choice.railroad) : null;
   const laws = (Object.keys(LAW_TITLES) as StateLawId[]).filter((k) => hasLaw(game, body, k));
+  const aimed = roadLawsIn(game, body);
   const l = game.legislatures?.[body];
   return (
     <div className="federal state-bills">
       <ul className="plain bills"><StateBillCard game={game} act={act} body={body} /></ul>
       {(l?.lobbied ?? 0) > 0 && <p className="small" data-tip="He leans the house's bills your way">Member on retainer: {l!.lobbied} mo.</p>}
-      {laws.length > 0 && (
+      {laws.length + aimed.length > 0 && (
         <ul className="plain small state-laws">
+          {aimed.map((a) => <li key={`${a.kind}${a.railroad}`} className="down" data-tip={billEffect({ id: a.kind, aim: a })}><strong>{roadLawTitle(a.kind, a.road).replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())}</strong>{a.left > 0 ? <span className="quiet"> lapses in {a.left} mo.</span> : null}</li>)}
           {laws.map((k) => {
             const left = lawLeft(game, body, k);
             return <li key={k} data-tip={k === 'granger' ? 'Rates held to the commission\'s cap' : STATE_BILLS[k as StateBillId]?.ifPassed}><strong>{LAW_TITLES[k].replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())}</strong>{left > 0 ? <span className="quiet"> lapses in {left} mo.</span> : null}</li>;
@@ -205,7 +208,7 @@ export function StateBills({ game, act, body }: { game: RailGameState; act: (a: 
             {options.map((o, i) => <option key={`${o.id}${o.repeal ?? ''}`} value={i}>{o.title}</option>)}
           </select>
           <button className="small" disabled={!!why} data-tip={`A friendly member brings it in for ${formatDollars(introduceCost(body))}; it comes to a vote in six months.${why ? ` (${why})` : ''}`}
-            onClick={() => choice && act({ type: 'introduceBill', body, bill: choice.id, ...(choice.repeal ? { repeal: choice.repeal } : {}) })}>
+            onClick={() => choice && act({ type: 'introduceBill', body, bill: choice.id, ...(choice.repeal ? { repeal: choice.repeal } : {}), ...(choice.railroad ? { railroad: choice.railroad } : {}) })}>
             Bring in
           </button>
         </div>

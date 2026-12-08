@@ -610,6 +610,7 @@ body.resizing .rail-map { pointer-events: none; }
 .bill-move.danger:not(:disabled) { border-color: var(--down); color: var(--down); }
 .bill .project-head .tag { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; padding: 0 4px; border: 1px solid var(--rule); border-radius: 2px; }
 .bill .project-head .tag.mine { border-color: var(--up); color: var(--up); }
+.bill .project-head .tag.rival { border-color: var(--down); color: var(--down); }
 .debates .debate-bill { padding: 0 2px 6px; }
 .debates .debate-bill .bill { border-top: 0; padding-top: 2px; }
 .debates .debate-bill .project-head > strong { display: none; }
@@ -2254,3 +2255,8 @@ table.sheet.divisions .div-name { white-space: normal; min-width: 6.5em; }
 .lease-desk { margin-top: 10px; padding-top: 8px; border-top: 1px dotted var(--rule); }
 .lease-desk .lease-offer { display: flex; gap: 6px; align-items: center; }
 .lease-desk .lease-offer select { flex: 1; min-width: 0; }
+.favours { margin-top: 8px; border-top: 1px solid var(--rule); padding-top: 6px; }
+.favours .favour { display: grid; grid-template-columns: 7.5em 1fr auto; gap: 8px; align-items: baseline; padding: 4px 2px; }
+.favours .favour .body { font-weight: bold; font-size: 0.85rem; }
+.favours .favour-actions { display: inline-flex; gap: 4px; }
+.favours .owed { margin: 4px 0 0; }

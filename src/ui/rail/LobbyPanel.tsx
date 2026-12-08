@@ -6,6 +6,7 @@ import { PLAYER } from '../../sim/rail/control';
 import { BILLS, federalProblem, type BillId } from '../../sim/rail/federal';
 import { BillCard, StateBillCard } from './LegislaturesPanel';
 import { billBefore, billTitle, wantOf } from '../../sim/rail/stateBills';
+import { FAVOURS, favourCost, grantProblem, iousIn } from '../../sim/rail/favours';
 import { GAIN_ORDER, gainNow, GAINS, influence } from '../../sim/rail/lobbying';
 import {
   BUDGET_ORDER, BUDGETS, bodies, budgetOf, debates, hired, isTarget, LOBBYIST_ORDER, LOBBYISTS, lobbyCost, lobbyistName, lobbySpend, PRESET_ORDER,
@@ -90,7 +91,38 @@ export function DebatesPanel({ game, act, onOpen }: { game: RailGameState; act: 
           );
         })}
       </ul>
+      <Favours game={game} act={act} />
     </section>
+  );
+}
+
+/** Members' letters asking favours, and who owes you. */
+function Favours({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
+  const asks = game.favours?.asks ?? [];
+  const owed = [...new Set((game.favours?.ious ?? []).map((i) => i.body))];
+  if (!asks.length && !owed.length) return null;
+  return (
+    <div className="favours">
+      <h3 data-tip="Grant a favour and the member owes you: call it in on a bill with Call in. Refusing cools the house a little.">Favours</h3>
+      <ul className="plain">
+        {asks.map((a) => {
+          const spec = FAVOURS[a.kind];
+          const cost = favourCost(a.body, a.kind);
+          const why = grantProblem(game, a.id);
+          return (
+            <li key={a.id} className="favour">
+              <span className="body">{a.body}</span>
+              <span className="what" data-tip={`${a.member}: ${spec.blurb} Answer within ${a.months} mo.`}><strong>{spec.label}</strong> <span className="quiet small">{a.member}</span></span>
+              <span className="favour-actions">
+                <button className="bill-move" disabled={!!why} data-tip={why ?? `${cost ? formatDollars(cost) : 'Free'}${spec.road ? ' from your road' : ''}${spec.notoriety ? `, notoriety +${spec.notoriety}` : ''}${spec.exposure ? '; it may come out' : ''}`} onClick={() => act({ type: 'favour', id: a.id, grant: true })}>Grant</button>
+                <button className="bill-move" data-tip="The house cools a little" onClick={() => act({ type: 'favour', id: a.id, grant: false })}>Refuse</button>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {owed.length > 0 && <p className="small owed" data-tip="Members who owe you a favour; forgotten after three years, and half go home at each election">Owed: {owed.map((b) => `${b} ${iousIn(game, b)}`).join(', ')}</p>}
+    </div>
   );
 }
 

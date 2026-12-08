@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../rng';
 import { billMoveProblem, federalMonth, moveCost, MOVES, SUNSET_MONTHS } from './federal';
-import { charterMoodBonus } from './politics';
+import { charterMoodBonus, relativeRateCap } from './politics';
 import { newRailGame, railStep, type RailGameState, type RailNews } from './railGame';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { PLAYER } from './control';
 import { worldOf } from './railGame';
 import {
-  billBefore, hasLaw, introduceCost, introduceProblem, introducible, RAIL_TAX_PER_MILE, stateBillsMonth, stateLawCostFactor, stateMoveProblem, type StateBill,
+  billBefore, hasLaw, roadLawsIn, introduceCost, introduceProblem, introducible, RAIL_TAX_PER_MILE, stateBillsMonth, stateLawCostFactor, stateMoveProblem, type StateBill,
 } from './stateBills';
 import { projectProblem } from './lobbyist';
 
@@ -29,6 +29,7 @@ function put(g: RailGameState, b: Partial<StateBill> & Pick<StateBill, 'id' | 'b
 describe('state bills', () => {
   it('the house where your road runs takes up railroad bills', () => {
     const g = game();
+    for (const k of Object.keys(g.baronCash)) g.baronCash[k] = 0;
     const rng = new Rng(3);
     const news: RailNews[] = [];
     for (let i = 0; i < 60 && !g.stateBills?.open.length; i++) stateBillsMonth(g, rng, news);
@@ -124,6 +125,45 @@ describe('state bills', () => {
     expect(projectProblem(g, { kind: 'buyVotes', state: 'Ohio', side: -1 })).toMatch(/No railroad bill/);
     put(g, { id: 'railTax', body: 'Ohio' });
     expect(projectProblem(g, { kind: 'buyVotes', state: 'Ohio', side: -1 })).toBeNull();
+  });
+});
+
+describe('rival bills', () => {
+  it('a rival baron beside you brings in a bill aimed at your road, and pays to push it', () => {
+    const g = game();
+    g.notoriety = 60;
+    const rng = new Rng(7);
+    const news: RailNews[] = [];
+    for (let i = 0; i < 400 && !g.stateBills?.open.some((b) => b.aim); i++) {
+      stateBillsMonth(g, rng, news);
+      if (g.stateBills) g.stateBills.open = g.stateBills.open.filter((b) => b.aim);
+    }
+    const b = g.stateBills!.open.find((x) => x.aim)!;
+    expect(b.aim!.railroad).toBe('erie');
+    expect(b.body).toBe('New York');
+    const by = b.aim!.by!;
+    const cash = g.baronCash[by]!;
+    stateBillsMonth(g, rng, []);
+    expect(g.baronCash[by]!).toBeLessThan(cash);
+  });
+
+  it('a road rate law caps that road alone, and you can bring in its repeal', () => {
+    const g = game();
+    const cap = relativeRateCap(g, 'erie');
+    put(g, { id: 'roadRates', body: 'New York', support: 0.9, monthsLeft: 1, aim: { railroad: 'erie', road: 'Erie', by: 'vanderbilt', byName: 'Vanderbilt' } });
+    stateBillsMonth(g, new Rng(1), []);
+    expect(roadLawsIn(g, 'New York')).toHaveLength(1);
+    expect(relativeRateCap(g, 'erie')).toBeLessThan(cap);
+    expect(relativeRateCap(g, 'hudson-river')).toBe(relativeRateCap(game(), 'hudson-river'));
+    g.lobbyHire = 'weed';
+    g.stateBills!.waiting = {};
+    const n = railStep(g, { type: 'introduceBill', body: 'New York', bill: 'roadRates', repeal: 'roadRates' as never, railroad: 'erie' });
+    const r = billBefore(n, 'New York')!;
+    expect(r.repeal).toBe('roadRates');
+    r.support = 0.9;
+    r.monthsLeft = 1;
+    stateBillsMonth(n, new Rng(2), []);
+    expect(roadLawsIn(n, 'New York')).toHaveLength(0);
   });
 });
 

@@ -1,0 +1,170 @@
+import type { Rng } from '../rng';
+import { isMania } from './era';
+import { offence } from './legal';
+import { legalChance } from './difficulty';
+import { playerStates } from './lobbying';
+import { officerName } from './officerNames';
+import { CONGRESS, LEGISLATURES } from './politics';
+import { PLAYER } from './control';
+import { cur } from './money';
+import type { RailGameState, RailNews } from './railGame';
+
+// Favours. Members ask: a depot at their town, a clerkship for a nephew,
+// passes for the family, a word before you move your stock, shares at par in
+// the next venture. Grant one and the member owes you; call in what he owes
+// on a close vote. Refuse, or let the letter lie, and the house cools a
+// little. Debts are forgotten after a few years, and at the next election.
+
+export type FavourKind = 'depot' | 'nephew' | 'passes' | 'tip' | 'shares';
+
+export interface FavourSpec {
+  label: string;
+  /** What it costs you, in the national body; a state member asks less, by the house's price. */
+  cost: number;
+  notoriety: number;
+  /** Chance a granted favour comes out. */
+  exposure: number;
+  /** Paid by one of your roads rather than from your own pocket. */
+  road?: boolean;
+  blurb: string;
+}
+
+export const FAVOURS: Record<FavourKind, FavourSpec> = {
+  depot: { label: 'A depot at his town', cost: 40_000, notoriety: 0, exposure: 0, road: true, blurb: 'A station where no train needs to stop. Your road pays for it.' },
+  nephew: { label: 'A clerkship for his nephew', cost: 8_000, notoriety: 0, exposure: 0, blurb: 'A desk in your offices and a salary for a young man who will not come to it.' },
+  passes: { label: 'Passes for his family', cost: 2_000, notoriety: 1, exposure: 0.05, road: true, blurb: 'Free travel on your lines, for the member and all his relations.' },
+  tip: { label: 'A word before you move', cost: 0, notoriety: 2, exposure: 0.12, blurb: 'He would like to know before the papers do. If it comes out, it is a scandal.' },
+  shares: { label: 'Shares at par', cost: 30_000, notoriety: 3, exposure: 0.15, blurb: 'A block of your next venture\'s stock at par, as the Crédit Mobilier men had theirs. If it comes out, it is a scandal.' },
+};
+
+export const FAVOUR_ORDER = Object.keys(FAVOURS) as FavourKind[];
+
+export interface FavourAsk {
+  id: number;
+  body: string;
+  member: string;
+  kind: FavourKind;
+  /** Months left to answer. */
+  months: number;
+}
+
+export interface Iou {
+  body: string;
+  member: string;
+  /** Months before he forgets. */
+  left: number;
+}
+
+export interface Favours {
+  asks: FavourAsk[];
+  ious: Iou[];
+  next: number;
+}
+
+/** Odds a member of a house where you run track asks a favour, a month. */
+export const ASK_CHANCE = 1 / 30;
+export const MAX_ASKS = 3;
+export const ANSWER_MONTHS = 3;
+export const IOU_MONTHS = 36;
+/** What a refusal does to the house's feeling for the railroads. */
+export const REFUSE_MOOD = 0.03;
+
+export function favours(state: RailGameState): Favours {
+  return (state.favours ??= { asks: [], ious: [], next: 1 });
+}
+
+/** What members of a house owe you. */
+export function iousIn(state: Pick<RailGameState, 'favours'>, body: string): number {
+  return state.favours?.ious.filter((i) => i.body === body).length ?? 0;
+}
+
+export function favourCost(body: string, kind: FavourKind): number {
+  const scale = body === CONGRESS ? 1 : Math.max(0.15, (LEGISLATURES[body]?.price ?? 50_000) / (LEGISLATURES[CONGRESS]?.price ?? 250_000));
+  return Math.round((FAVOURS[kind].cost * scale) / 500) * 500;
+}
+
+/** Your road with the most track, to pay for a depot or passes. */
+function payingRoad(state: RailGameState): string | undefined {
+  return Object.entries(state.companies).filter(([, c]) => c.controller === PLAYER && c.receivership === 0).sort((a, b) => b[1].treasury - a[1].treasury)[0]?.[0];
+}
+
+export function grantProblem(state: RailGameState, id: number): string | null {
+  const a = state.favours?.asks.find((x) => x.id === id);
+  if (!a) return 'He has stopped asking.';
+  if (state.finished) return 'The game is over.';
+  const cost = favourCost(a.body, a.kind);
+  if (FAVOURS[a.kind].road) {
+    const road = payingRoad(state);
+    if (!road) return 'You run no road to do it.';
+    if (state.companies[road]!.treasury < cost) return 'Your road cannot spare the money.';
+  } else if (state.cash < cost) return 'You do not have the cash.';
+  return null;
+}
+
+/** Grant a favour: pay, and the member owes you. Mutates the state; the caller checks grantProblem. */
+export function grantFavour(state: RailGameState, id: number, rng: Rng, news: RailNews[]): void {
+  const f = favours(state);
+  const a = f.asks.find((x) => x.id === id)!;
+  f.asks = f.asks.filter((x) => x !== a);
+  const spec = FAVOURS[a.kind];
+  const cost = favourCost(a.body, a.kind);
+  if (spec.road) state.companies[payingRoad(state)!]!.treasury -= cost;
+  else state.cash -= cost;
+  state.notoriety = Math.min(100, state.notoriety + spec.notoriety);
+  f.ious.push({ body: a.body, member: a.member, left: IOU_MONTHS });
+  // Passes are no favour where the law forbids them.
+  const exposure = spec.exposure + (a.kind === 'passes' && state.stateLaws?.[a.body]?.antiPass ? 0.2 : 0);
+  if (exposure && rng.chance(legalChance(state, exposure))) {
+    state.notoriety = Math.min(100, state.notoriety + 6);
+    f.ious = f.ious.filter((i) => !(i.member === a.member && i.body === a.body));
+    const l = state.legislatures?.[a.body];
+    if (l) l.mood = Math.max(-1, l.mood - 0.1);
+    news.push({ kind: 'scandal', text: `The papers have it: ${a.member} of ${a.body === CONGRESS ? CONGRESS : `the ${a.body} legislature`} took ${spec.label.toLowerCase()} from you. He votes against you now, loudly, to save his seat.` });
+    offence(state, rng, news, { states: a.body === CONGRESS ? [] : [a.body], severity: 0.2, cause: a.body === CONGRESS ? `bribing ${CONGRESS}` : 'corrupting the legislature' });
+  }
+}
+
+/** Turn a member down. Mutates the state. */
+export function refuseFavour(state: RailGameState, id: number): void {
+  const f = favours(state);
+  const a = f.asks.find((x) => x.id === id);
+  if (!a) return;
+  f.asks = f.asks.filter((x) => x !== a);
+  const l = state.legislatures?.[a.body];
+  if (l) l.mood = Math.max(-1, l.mood - REFUSE_MOOD);
+}
+
+/** Call in one debt in a house: the member who owes you longest. Mutates the state; returns false if none. */
+export function callIn(state: RailGameState, body: string): boolean {
+  const f = state.favours;
+  const i = f?.ious.filter((x) => x.body === body).sort((a, b) => a.left - b.left)[0];
+  if (!f || !i) return false;
+  f.ious = f.ious.filter((x) => x !== i);
+  return true;
+}
+
+/** Members ask, letters lie unanswered, and debts are forgotten. Mutates the state. */
+export function favoursMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
+  const f = favours(state);
+  for (const a of f.asks) a.months -= 1;
+  for (const a of f.asks.filter((x) => x.months <= 0)) refuseFavour(state, a.id);
+  for (const i of f.ious) i.left -= 1;
+  f.ious = f.ious.filter((i) => i.left > 0);
+  // After the November elections, half the members who owed you have gone home.
+  if (state.month === 12 && state.year % 2 === 0 && f.ious.length) {
+    const before = f.ious.length;
+    f.ious = f.ious.filter((_, k) => k % 2 === 0);
+    if (f.ious.length < before) news.push({ kind: 'politics', text: `The elections send home ${before - f.ious.length} of the members who owed you favours.` });
+  }
+  if (f.asks.length >= MAX_ASKS) return;
+  const bodies = [...playerStates(state)].filter((s) => LEGISLATURES[s] && state.legislatures?.[s]);
+  if (state.lobbyHire) bodies.push(CONGRESS);
+  for (const body of bodies) {
+    if (f.asks.length >= MAX_ASKS || f.asks.some((a) => a.body === body) || !rng.chance(ASK_CHANCE)) continue;
+    const kinds = FAVOUR_ORDER.filter((k) => !(isMania(state.scenarioId) && k === 'depot' && body === CONGRESS));
+    const kind = kinds[Math.floor(rng.next() * kinds.length)]!;
+    const member = officerName(state.scenarioId, `member|${body}|${state.year}|${state.month}`, 0);
+    f.asks.push({ id: f.next++, body, member, kind, months: ANSWER_MONTHS });
+    news.push({ kind: 'politics', text: `${member}, ${body === CONGRESS ? (isMania(state.scenarioId) ? 'M.P.' : 'of the House') : `of the ${body} legislature`}, writes to ask a favour: ${FAVOURS[kind].label.toLowerCase()}.${FAVOURS[kind].cost ? ` It would cost ${cur()}${favourCost(body, kind).toLocaleString('en-US')}.` : ''}` });
+  }
+}

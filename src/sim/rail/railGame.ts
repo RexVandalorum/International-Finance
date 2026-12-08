@@ -78,8 +78,9 @@ import { AID_PAID, AID_PER_PERSON, DEPOT_COST, feederMiles, GRASPING_COST, hamle
 import { orderWork, rivalWorks, workProblem, worksBoost, worksCostFactor, worksMonth, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
 import { federalBondDiscount, federalCostFactor, federalMonth, federalMove, federalProblem, MOVES, type BillId, type FederalMove, type FederalState } from './federal';
 import { gainsMonth, rightOfWayFactor, type GainKind } from './lobbying';
+import { favoursMonth, grantFavour, grantProblem, refuseFavour, type Favours } from './favours';
 import { leaseDividend, leaseProblem, leasesMonth, signLease, surrenderLease, surrenderProblem, type Lease } from './leases';
-import { introduceBill, introduceProblem, stateBillsMonth, stateLawCostFactor, stateMove, stateMoveProblem, type StateBillId, type StateBills, type StateLawId } from './stateBills';
+import { introduceBill, introduceProblem, stateBillsMonth, stateLawCostFactor, stateMove, stateMoveProblem, type RoadLaw, type StateBillId, type StateBills, type StateLawId } from './stateBills';
 import { BUDGETS, bodies, isTarget, LOBBYISTS, lobbyistMonth, placeProject, PRESETS, projectProblem, setPreset, type BudgetTier, type LobbyistId, type LobbyPreset, type ProjectOrder } from './lobbyist';
 import { legalMonth, payJudgment, payProblem, quash, quashProblem, refuseJudgment, type LegalState } from './legal';
 import { adviceMonth } from './advice';
@@ -824,6 +825,10 @@ export interface RailGameState {
   stateBills?: StateBills;
   /** Standing railroad laws in each state: months left, or -1 until repealed. */
   stateLaws?: Record<string, Partial<Record<Exclude<StateLawId, 'granger'>, number>>>;
+  /** Laws a rival got passed against one of your roads. */
+  roadLaws?: RoadLaw[];
+  /** Favours members have asked, and those who owe you. */
+  favours?: Favours;
   /** Shot by an enemy: the game ended with your death. */
   shot?: boolean;
   /** Fled abroad out of the courts' reach: the game ended with your flight. */
@@ -1070,9 +1075,11 @@ export type RailAction =
   /** Work the railroad bill before a state house. */
   | { type: 'stateBill'; body: string; move: FederalMove; side: 1 | -1 }
   /** Have a friendly member bring in a bill, or a repeal. */
-  | { type: 'introduceBill'; body: string; bill: StateBillId; repeal?: StateLawId }
+  | { type: 'introduceBill'; body: string; bill: StateBillId; repeal?: StateLawId; railroad?: string }
   /** Lease another road's line to one you run, at its board's asking rental. */
   | { type: 'lease'; lessee: string; lessor: string }
+  /** Grant or refuse a member's favour. */
+  | { type: 'favour'; id: number; grant: boolean }
   /** Give a leased line back, paying a year's rental. */
   | { type: 'surrenderLease'; lessor: string }
   | { type: 'setStock'; railroad: string; stock: RollingStock }
@@ -2681,6 +2688,16 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       next.rngState = rng.state;
       return next;
     }
+    case 'favour': {
+      if (!state.favours?.asks.some((a) => a.id === action.id) || (action.grant && grantProblem(state, action.id))) return state;
+      const next = structuredClone(state);
+      if (action.grant) {
+        const rng = new Rng(next.rngState);
+        grantFavour(next, action.id, rng, next.news);
+        next.rngState = rng.state;
+      } else refuseFavour(next, action.id);
+      return next;
+    }
     case 'lease': {
       if (leaseProblem(state, action.lessee, action.lessor)) return state;
       const next = structuredClone(state);
@@ -2694,9 +2711,9 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       return next;
     }
     case 'introduceBill': {
-      if (introduceProblem(state, action.body, action.bill, action.repeal)) return state;
+      if (introduceProblem(state, action.body, action.bill, action.repeal, action.railroad)) return state;
       const next = structuredClone(state);
-      introduceBill(next, action.body, action.bill, action.repeal, next.news);
+      introduceBill(next, action.body, action.bill, action.repeal, next.news, action.railroad);
       return next;
     }
     case 'addStop': {
@@ -3438,6 +3455,7 @@ function endTurn(state: RailGameState): RailGameState {
   politicsMonth(next, news);
   federalMonth(next, rng, news);
   stateBillsMonth(next, rng, news);
+  favoursMonth(next, rng, news);
   electionsMonth(next, rng, news);
   book('Politics');
   operate(next, rng);
