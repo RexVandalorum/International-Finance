@@ -280,21 +280,28 @@ export interface ProjectSpec {
   where: 'state' | 'congress';
   /** What else it needs chosen. */
   needs?: 'ownCharter' | 'rivalCharter' | 'bill';
+  /** Which heading it sits under on the special-projects form. */
+  group: ProjectGroup;
 }
 
+/** The headings the special projects are sorted under. */
+export type ProjectGroup = 'charters' | 'business' | 'law' | 'rates' | 'votes';
+export const PROJECT_GROUPS: Record<ProjectGroup, string> = { charters: 'Charters', business: 'Business', law: 'Law', rates: 'Rates', votes: 'Votes' };
+export const PROJECT_GROUP_ORDER = Object.keys(PROJECT_GROUPS) as ProjectGroup[];
+
 export const PROJECTS: Record<ProjectKind, ProjectSpec> = {
-  passCharter: { label: 'Push your charter through', blurb: 'He buys enough members to see your charter passed.', share: 0.4, exposure: 0.12, notoriety: 6, where: 'state', needs: 'ownCharter' },
-  blockCharter: { label: 'Buy votes against a rival charter', blurb: 'He buys enough members to vote the charter down.', share: 0.5, exposure: 0.15, notoriety: 8, where: 'state', needs: 'rivalCharter' },
-  buyJudges: { label: 'Buy the judges', blurb: 'For two years warrants are hard to swear out against you there, and suits go your way.', share: 0.6, exposure: 0.2, notoriety: 10, where: 'state' },
-  stallGranger: { label: 'Bury the Granger bill', blurb: 'The rate bill stays in committee for a year, however the farmers feel.', share: 0.4, exposure: 0.12, notoriety: 6, where: 'state' },
-  repealGranger: { label: 'Repeal the Granger law', blurb: 'The legislature repeals the rate law. It takes a great many votes.', share: 0.9, exposure: 0.2, notoriety: 10, where: 'state' },
-  dropWarrant: { label: 'Have the prosecutor drop a warrant', blurb: 'The warrant against you there is quietly dropped. Contempt of court is beyond him.', share: 0.5, exposure: 0.2, notoriety: 8, where: 'state' },
-  aidBonds: { label: 'Get a bond issue voted', blurb: 'The towns may vote bigger aid bonds for your new lines there for a year and a half.', share: 0.35, exposure: 0.06, notoriety: 3, where: 'state' },
-  aidAct: { label: 'Pass a railroad aid act', blurb: 'For five years the state pays every new line built in it so much a mile, yours and your rivals\' alike, and its towns vote half as much again in bonds. A friendly legislature passes it more readily.', share: 0.9, exposure: 0.1, notoriety: 5, where: 'state' },
-  rightOfWay: { label: 'Pass a right-of-way act', blurb: 'For two years new lines into or out of the state cost 8% less.', share: 0.5, exposure: 0.08, notoriety: 4, where: 'state' },
-  taxRelief: { label: 'Win tax relief', blurb: 'A year of tax rebates on every mile of your track there.', share: 0.3, exposure: 0.06, notoriety: 3, where: 'state' },
-  smearRival: { label: 'Plant stories against your rivals', blurb: 'The state papers turn on your rivals: their charters there lose ground for a year.', share: 0.25, exposure: 0.1, notoriety: 5, where: 'state' },
-  buyVotes: { label: 'Buy votes on a bill', blurb: 'He buys members to swing a bill before Congress your way.', share: 0.4, exposure: 0.18, notoriety: 8, where: 'congress', needs: 'bill' },
+  passCharter: { label: 'Push your charter through', blurb: 'He buys enough members to see your charter passed.', share: 0.4, exposure: 0.12, notoriety: 6, where: 'state', needs: 'ownCharter', group: 'charters' },
+  blockCharter: { label: 'Buy votes against a rival charter', blurb: 'He buys enough members to vote the charter down.', share: 0.5, exposure: 0.15, notoriety: 8, where: 'state', needs: 'rivalCharter', group: 'charters' },
+  buyJudges: { label: 'Buy the judges', blurb: 'For two years warrants are hard to swear out against you there, and suits go your way.', share: 0.6, exposure: 0.2, notoriety: 10, where: 'state', group: 'law' },
+  stallGranger: { label: 'Bury the Granger bill', blurb: 'The rate bill stays in committee for a year, however the farmers feel.', share: 0.4, exposure: 0.12, notoriety: 6, where: 'state', group: 'rates' },
+  repealGranger: { label: 'Repeal the Granger law', blurb: 'The legislature repeals the rate law. It takes a great many votes.', share: 0.9, exposure: 0.2, notoriety: 10, where: 'state', group: 'rates' },
+  dropWarrant: { label: 'Have the prosecutor drop a warrant', blurb: 'The warrant against you there is quietly dropped. Contempt of court is beyond him.', share: 0.5, exposure: 0.2, notoriety: 8, where: 'state', group: 'law' },
+  aidBonds: { label: 'Get a bond issue voted', blurb: 'The towns may vote bigger aid bonds for your new lines there for a year and a half.', share: 0.35, exposure: 0.06, notoriety: 3, where: 'state', group: 'business' },
+  aidAct: { label: 'Pass a railroad aid act', blurb: 'For five years the state pays every new line built in it so much a mile, yours and your rivals\' alike, and its towns vote half as much again in bonds. A friendly legislature passes it more readily.', share: 0.9, exposure: 0.1, notoriety: 5, where: 'state', group: 'business' },
+  rightOfWay: { label: 'Pass a right-of-way act', blurb: 'For two years new lines into or out of the state cost 8% less.', share: 0.5, exposure: 0.08, notoriety: 4, where: 'state', group: 'business' },
+  taxRelief: { label: 'Win tax relief', blurb: 'A year of tax rebates on every mile of your track there.', share: 0.3, exposure: 0.06, notoriety: 3, where: 'state', group: 'business' },
+  smearRival: { label: 'Plant stories against your rivals', blurb: 'The state papers turn on your rivals: their charters there lose ground for a year.', share: 0.25, exposure: 0.1, notoriety: 5, where: 'state', group: 'charters' },
+  buyVotes: { label: 'Buy votes on a bill', blurb: 'He buys members to swing a bill before Congress your way.', share: 0.4, exposure: 0.18, notoriety: 8, where: 'congress', needs: 'bill', group: 'votes' },
 };
 
 export const PROJECT_ORDER = Object.keys(PROJECTS) as ProjectKind[];

@@ -14,7 +14,7 @@ import { BrokerDesk } from './BrokerPanel';
 import { BROKERS } from '../../sim/rail/broker';
 import { loanLimit, loanRate, personalLoan } from '../../sim/rail/loans';
 import { Help, Icon, type IconName } from './Icons';
-import { LobbyistHire } from './LobbyPanel';
+import { LobbyistHire, LobbySpending } from './LobbyPanel';
 import { LoanDesk } from './PersonalPanel';
 import { AgentWordBox } from './AgentWord';
 import type { HelpTopic } from './help';
@@ -25,7 +25,7 @@ import type { HelpTopic } from './help';
 // tile and that post opens underneath it, to choose the man and give him a
 // job on top of his standing work.
 
-type TileId = Post | 'lobby' | 'broker' | 'banker';
+export type TileId = Post | 'lobby' | 'broker' | 'banker';
 
 /** The men you could hire for a post, as a radio list. */
 function AgentChoice({ game, act, kind, ids, specs, title, effect }: {
@@ -66,7 +66,7 @@ function Tile({ id, open, setOpen, icon, title, who, cost, busy, flag, word }: {
   return (
     <section className={`agent-tile agent-${id}${isOpen ? ' open' : ''}${who ? ' filled' : ''}`}>
       <button type="button" className="agent-tile-head" aria-expanded={isOpen} aria-controls="agent-detail" onClick={() => setOpen(isOpen ? null : id)}
-        data-tip={isOpen ? undefined : who ? `${who}${cost ? `, ${formatDollars(cost)} a month` : ''}` : 'Vacant. Click to hire.'}>
+        data-tip={isOpen ? undefined : who ? `${title}: ${who}${cost ? `, ${formatDollars(cost)} a month` : ''}` : `${title}: vacant. Click to hire.`}>
         <Icon name={icon} size={16} />
         <span className="agent-tile-title">{title}</span>
         <span className="agent-tile-who small">{who ?? <span className="quiet">Vacant</span>}</span>
@@ -174,7 +174,13 @@ function Stories({ game, act }: { game: RailGameState; act: (a: RailAction) => v
 
 const pct = (x: number) => `${Math.round(Math.abs(1 - x) * 100)}%`;
 
-export function AgentsPanel({ game, act, onPolitics }: { game: RailGameState; act: (a: RailAction) => void; onPolitics?: () => void }) {
+/**
+ * The row of agent tiles. `posts` shows only those posts (the Politics drawer
+ * shows the lobbyist, newspaper man, attorney and bodyguards); `title` names the row.
+ */
+export function AgentsPanel({ game, act, onPolitics, posts, title = 'Your Agents' }: {
+  game: RailGameState; act: (a: RailAction) => void; onPolitics?: () => void; posts?: TileId[]; title?: string;
+}) {
   const [open, setOpen] = useState<TileId | null>(null);
   const mania = isMania(game.scenarioId);
   const guards = !!game.legal?.guards;
@@ -202,8 +208,9 @@ export function AgentsPanel({ game, act, onPolitics }: { game: RailGameState; ac
       body: () => (
         <>
           <LobbyistHire game={game} act={act} />
+          <LobbySpending game={game} act={act} />
           <div className="agent-jobs">
-            <h3 data-tip="Bribes, judges, charters and bills, paid for now and done next month. His spending and where he works are set there too.">Jobs</h3>
+            <h3 data-tip="Bribes, judges, charters and bills, paid for now and done next month, set in Politics with where he works.">Jobs</h3>
             <button type="button" className="secondary small" onClick={onPolitics} disabled={!onPolitics}><Icon name="lobby" size={14} /> Special projects</button>
           </div>
         </>
@@ -298,14 +305,16 @@ export function AgentsPanel({ game, act, onPolitics }: { game: RailGameState; ac
       body: () => <LoanDesk game={game} act={act} bare />,
     },
   ];
-  const shown = tiles.find((t) => t.tile.id === open);
+  const row = posts ? posts.map((p) => tiles.find((t) => t.tile.id === p)!).filter(Boolean) : tiles;
+  const rowTotal = posts ? row.reduce((sum, t) => sum + t.tile.cost, 0) : total;
+  const shown = row.find((t) => t.tile.id === open);
   const helpOf: Partial<Record<TileId, HelpTopic>> = { broker: 'broker', banker: 'loans' };
   return (
     <>
-      <section className="panel agents-sum">
-        <h2 data-tip={total ? 'Paid from your own pocket. A man who goes unpaid leaves.' : 'Click a post to hire a man and give him jobs.'}>Your Agents{total > 0 && <span className="num agents-total"> {formatDollars(total)}/mo</span>}</h2>
+      <section className={`panel agents-sum${posts ? ' agents-row' : ''}`}>
+        <h2 data-tip={rowTotal ? 'Paid from your own pocket. A man who goes unpaid leaves.' : 'Click a post to hire a man and give him jobs.'}>{title}{rowTotal > 0 && <span className="num agents-total"> {formatDollars(rowTotal)}/mo</span>}</h2>
         <div className="agent-tiles">
-          {tiles.map(({ tile }) => <Tile key={tile.id} {...tile} word={tile.word === undefined ? (tile.who ? tile.id as NewsFrom : null) : tile.word} open={open} setOpen={setOpen} />)}
+          {row.map(({ tile }) => <Tile key={tile.id} {...tile} word={tile.word === undefined ? (tile.who ? tile.id as NewsFrom : null) : tile.word} open={open} setOpen={setOpen} />)}
         </div>
       </section>
       {shown && (

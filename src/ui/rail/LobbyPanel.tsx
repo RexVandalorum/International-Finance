@@ -7,7 +7,7 @@ import { BILLS, type BillId } from '../../sim/rail/federal';
 import { GAIN_ORDER, gainNow, GAINS, influence } from '../../sim/rail/lobbying';
 import {
   BUDGET_ORDER, BUDGETS, bodies, budgetOf, debates, hired, isTarget, LOBBYIST_ORDER, LOBBYISTS, lobbyCost, lobbyistName, lobbySpend, PRESET_ORDER,
-  PRESETS, presetBodies, projectCost, projectOdds, projectProblem, PROJECTS, projectsFor, type ProjectKind,
+  PRESETS, presetBodies, PROJECT_GROUP_ORDER, PROJECT_GROUPS, projectCost, projectOdds, projectProblem, PROJECTS, projectsFor, type ProjectKind,
 } from '../../sim/rail/lobbyist';
 import type { Network } from '../../sim/rail/network';
 import { CONGRESS } from '../../sim/rail/politics';
@@ -115,12 +115,31 @@ export function LobbyistHire({ game, act }: { game: RailGameState; act: (a: Rail
   );
 }
 
+/** How much the lobbyist has to spend each month, set from the Agents drawer. */
+export function LobbySpending({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
+  const l = hired(game);
+  if (!l) return null;
+  const tier = budgetOf(game);
+  return (
+    <div className="lobby-spending">
+      <h3 data-tip="Paid on top of his salary. Special projects are paid for separately.">Monthly Spending</h3>
+      <div className="tier-buttons five" role="radiogroup" aria-label="Lobbyist budget">
+        {BUDGET_ORDER.map((t) => (
+          <button key={t} role="radio" aria-checked={tier === t} data-tip={BUDGETS[t].risk ? `About ${Math.round(BUDGETS[t].risk * l.exposure * 100)} months in 100 someone talks.` : 'Dinners and cigars: nothing anyone could object to.'} className={tier === t ? 'active' : ''} onClick={() => act({ type: 'lobbyBudget', tier: t })}>
+            {BUDGETS[t].label}<span className="small">{BUDGETS[t].monthly ? `${formatDollars(BUDGETS[t].monthly)}/mo` : `${cur()}0`}</span>
+          </button>
+        ))}
+      </div>
+      {BUDGETS[tier].risk > 0 && <p className="quiet small">About {Math.round(BUDGETS[tier].risk * l.exposure * 100)} months in 100 someone talks.</p>}
+    </div>
+  );
+}
+
 export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picking }: {
   network: Network; game: RailGameState; act: (a: RailAction) => void;
   form: ProjectForm; setForm: (f: ProjectForm) => void; onPickMap: () => void; picking: boolean;
 }) {
   const l = hired(game);
-  const tier = budgetOf(game);
   const presets = game.lobbyPresets ?? [];
   const who = lobbyistName(game);
   const name = (id: string) => network.cities.get(id)?.name ?? id;
@@ -145,21 +164,7 @@ export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picki
 
   return (
     <section className="panel lobbyist">
-      <h2>Your Lobbyist<Help topic="lobbyist" /></h2>
-      {l
-        ? <p className="lobby-hired small"><strong>{l.name}</strong>, {formatDollars(lobbyCost(game))} a month <span className="quiet">({formatDollars(l.salary)} salary, {formatDollars(BUDGETS[tier].monthly)} to spend)</span></p>
-        : <p className="quiet small">No lobbyist. Hire one under Agents (A).</p>}
-
-      <h3>Monthly Spending</h3>
-      <div className="tier-buttons five" role="radiogroup" aria-label="Lobbyist budget">
-        {BUDGET_ORDER.map((t) => (
-          <button key={t} role="radio" aria-checked={tier === t} disabled={!l} data-tip={l ? `Special projects are paid for separately. ${BUDGETS[t].risk ? `At this spending, about ${Math.round(BUDGETS[t].risk * l.exposure * 100)} months in 100 someone talks.` : 'Dinners and cigars: nothing anyone could object to.'}` : 'Hire a lobbyist first, under Agents'} className={tier === t ? 'active' : ''} onClick={() => act({ type: 'lobbyBudget', tier: t })}>
-            {BUDGETS[t].label}<span className="small">{BUDGETS[t].monthly ? `${formatDollars(BUDGETS[t].monthly)} a month` : `${cur()}0`}</span>
-          </button>
-        ))}
-      </div>
-      {l && BUDGETS[tier].risk > 0 && <p className="quiet small">About {Math.round(BUDGETS[tier].risk * l.exposure * 100)} months in 100 someone talks.</p>}
-
+      <h2>Lobbying<Help topic="lobbyist" /></h2>
       <h3 data-tip={`${who} will focus his actions on ${isMania(game.scenarioId) ? 'these committees and on Parliament' : 'these state and national governments'}`}>Where He Works</h3>
       <div className="tier-buttons presets" role="group" aria-label="Broad selections">
         {PRESET_ORDER.map((p) => {
@@ -195,14 +200,25 @@ export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picki
           </select>
           <button className={`secondary small${picking ? ' active' : ''}`} onClick={onPickMap}>{picking ? 'Click a city on the map…' : 'Pick on the map'}</button>
         </div>
-        <div className="project-kinds" role="radiogroup" aria-label="Project">
-          {kinds.map((k) => {
-            const p = projectProblem(game, { kind: k, state: body, ...(k === kind ? order : {}) });
-            const tip = `${PROJECTS[k].label}: ${formatDollars(projectCost({ kind: k, state: body }))}, notoriety +${PROJECTS[k].notoriety}. ${PROJECTS[k].blurb}${p ? ` ${p}` : ''}`;
+        <div className="project-groups" role="radiogroup" aria-label="Project">
+          {PROJECT_GROUP_ORDER.map((g) => {
+            const inGroup = kinds.filter((k) => PROJECTS[k].group === g);
+            if (!inGroup.length) return null;
             return (
-              <button key={k} role="radio" aria-checked={k === kind} data-tip={tip} className={`${k === kind ? 'active' : ''}${p && k !== kind ? ' unavailable' : ''}`} onClick={() => set({ kind: k, project: undefined })}>
-                <Icon name={PROJECT_ICON[k]} size={18} /><span>{PROJECTS[k].label}</span>
-              </button>
+              <div key={g} className="project-group">
+                <h4 className="label">{PROJECT_GROUPS[g]}</h4>
+                <div className="project-kinds">
+                  {inGroup.map((k) => {
+                    const p = projectProblem(game, { kind: k, state: body, ...(k === kind ? order : {}) });
+                    const tip = `${PROJECTS[k].label}: ${formatDollars(projectCost({ kind: k, state: body }))}, notoriety +${PROJECTS[k].notoriety}. ${PROJECTS[k].blurb}${p ? ` ${p}` : ''}`;
+                    return (
+                      <button key={k} role="radio" aria-checked={k === kind} data-tip={tip} className={`${k === kind ? 'active' : ''}${p && k !== kind ? ' unavailable' : ''}`} onClick={() => set({ kind: k, project: undefined })}>
+                        <Icon name={PROJECT_ICON[k]} size={18} /><span>{PROJECTS[k].label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             );
           })}
         </div>

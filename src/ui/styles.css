@@ -1688,6 +1688,10 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .project-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 5px; }
 .project-kinds button { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 7px 4px; font-size: 0.72rem; line-height: 1.2; text-align: center; min-height: 64px; }
 .project-kinds button.unavailable { opacity: 0.45; }
+.project-groups { display: grid; gap: 6px; margin: 8px 0 4px; }
+.project-group h4.label { margin: 0 0 3px; }
+.project-group .project-kinds { margin: 0; }
+.lobby-spending .tier-buttons { margin-top: 0; }
 
 /* The Gazette, shortened: an icon for each kind of news, icon filters, and older months folded. */
 .news-kind .kind-mark { display: inline-flex; align-items: center; margin-right: 6px; color: var(--ink-soft); vertical-align: -2px; }
@@ -1733,7 +1737,9 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .agents-sum h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
 .agents-total { font-size: 0.85rem; font-family: var(--font-body); }
 .agents-sum { position: sticky; top: 0; z-index: 2; }
-.agent-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 4px; }
+.agent-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 4px; }
+.agents-sum.agents-row { position: static; }
+.agents-row .agent-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .agent-tile { border: 1px solid var(--rule); border-radius: 3px; background: var(--paper); min-width: 0; }
 .agent-word { display: inline-flex; align-items: center; gap: 3px; color: var(--ink-soft); cursor: pointer; }
 .agent-word input { margin: 0; }
@@ -1747,7 +1753,7 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .agent-tile-head:hover { background: var(--paper-deep); }
 .agent-tile-head .icon { grid-area: icon; color: var(--ink-soft); }
 .agent-tile.filled .agent-tile-head .icon { color: var(--accent); }
-.agent-tile-title { grid-area: title; font-family: var(--font-display); font-weight: bold; font-size: 0.85rem; line-height: 1.1; overflow-wrap: anywhere; }
+.agent-tile-title { grid-area: title; min-width: 0; font-family: var(--font-display); font-weight: bold; font-size: 0.8rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .agent-tile-who { grid-area: who; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .agent-tile-foot { grid-area: foot; display: flex; align-items: center; gap: 6px; min-height: 1.2em; }
 .agent-busy, .agent-flag { padding: 0 5px; border-radius: 8px; background: var(--ink); color: var(--paper); font-size: 0.7rem; line-height: 1.5; }
