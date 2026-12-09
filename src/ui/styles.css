@@ -1529,6 +1529,14 @@ details.report-doings { display: block; border-top: 1px solid var(--rule); paddi
 .proof-head { display: grid; gap: 1px; padding: 8px 10px 6px; border-bottom: 3px double var(--ornament); }
 .proof-masthead { font-family: var(--font-display); font-size: 1.02rem; white-space: nowrap; font-weight: 700; color: var(--ink); letter-spacing: var(--display-track); }
 .theme-proof[data-theme='counting-house'] .proof-masthead { color: var(--accent); }
+.theme-proof:is([data-theme='private-car'], [data-theme='blueprint']) .proof-masthead { color: var(--accent); }
+.theme-proof[data-theme='foundry'] .proof-masthead { color: var(--bar-fg); }
+.theme-proof:is([data-theme='greenback']) .proof-masthead { color: var(--ornament); }
+.theme-proof[data-theme='broadside'] .proof-masthead { color: var(--accent); }
+.theme-proof:is([data-theme='private-car'], [data-theme='blueprint'], [data-theme='foundry'], [data-theme='ledger']) .proof-head { border-bottom: 1px solid var(--accent); }
+.theme-proof[data-theme='broadside'] .proof-head { border-bottom: 4px solid var(--ink); }
+.theme-proof[data-theme='greenback'] .proof-head { border-bottom: 0; box-shadow: 0 1px 0 var(--ornament); background: linear-gradient(var(--paper), var(--paper)) top / 100% calc(100% - 5px) no-repeat, var(--lathe); padding-bottom: 11px; }
+.theme-proof[data-theme='blueprint'] { background: linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px) 0 0 / 12px 12px, linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px) 0 0 / 12px 12px, var(--paper); }
 .theme-proof[data-theme='certificate'] .proof-masthead { color: var(--ornament); }
 .theme-proof[data-theme='counting-house'] .proof-head { border-bottom: 1px solid var(--accent); }
 .theme-proof[data-theme='certificate'] .proof-head { border-bottom: 0; box-shadow: 0 1px 0 var(--ornament); background: linear-gradient(var(--paper), var(--paper)) top / 100% calc(100% - 5px) no-repeat, var(--engraving); padding-bottom: 11px; }
