@@ -69,13 +69,13 @@ export function DebatesPanel({ game, act, onOpen }: { game: RailGameState; act: 
       <ul className="plain">
         {list.map((d, i) => {
           const id = `${d.body}:${d.kind}:${d.bill ?? d.projectId ?? ''}`;
-          const isOpen = d.kind === 'bill' && open === id;
+          const isOpen = d.kind === 'bill' && !d.waiting && open === id;
           return (
             <li key={i}>
-              <button className="debate" aria-expanded={d.kind === 'bill' ? isOpen : undefined} onClick={() => (d.kind === 'bill' ? setOpen(isOpen ? null : id) : project(d))}>
+              <button className={`debate${d.waiting ? ' waiting' : ''}`} aria-expanded={d.kind === 'bill' && !d.waiting ? isOpen : undefined} disabled={d.waiting} onClick={() => (d.kind === 'bill' ? setOpen(isOpen ? null : id) : project(d))}>
                 <span className="body">{d.body}</span>
                 <span className="what"><strong>{d.title}</strong> <span className="quiet small">{d.detail}</span></span>
-                <span className={`tag ${d.kind}${d.mine ? ' mine' : ''}`}>{d.kind === 'charter' ? (d.mine ? 'your charter' : 'rival charter') : d.kind === 'granger' ? 'rate law' : 'bill'}</span>
+                <span className={`tag ${d.kind}${d.mine ? ' mine' : ''}`}>{d.kind === 'charter' ? (d.mine ? 'your charter' : 'rival charter') : d.kind === 'granger' ? 'rate law' : d.waiting ? 'waiting' : 'bill'}</span>
               </button>
               {isOpen && (
                 <ul className="plain bills federal debate-bill">

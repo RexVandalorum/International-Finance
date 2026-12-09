@@ -407,9 +407,15 @@ export function stateBillsMonth(state: RailGameState, rng: Rng, news: RailNews[]
   }
   // Bills waiting on a busy house go before it once it is free.
   for (const q of [...(sb.queue ?? [])]) {
-    if (sb.open.some((b) => b.body === q.body)) continue;
-    sb.open.push(q);
+    const before = sb.open.find((b) => b.body === q.body);
+    // An act of consolidation goes ahead of a public bill (one queued behind one in an older save included).
+    if (before && (!q.merger || before.merger)) continue;
     sb.queue = sb.queue!.filter((x) => x !== q);
+    if (before) {
+      sb.open = sb.open.filter((x) => x !== before);
+      sb.queue.unshift(before);
+    }
+    sb.open.push(q);
     news.push({ kind: 'politics', text: `${billTitle(q)} goes before the ${q.body} legislature. It comes to a vote in ${q.monthsLeft} months.` });
   }
   // New bills, one at a time in each house.
@@ -544,10 +550,18 @@ export function askConsent(state: RailGameState, buyer: string, target: string, 
     ...(against.length ? { against } : {}),
   };
   const sb = stateBills(state);
-  const busy = sb.open.some((x) => x.body === st);
+  // Your act goes ahead of a public bill, which waits its turn; only another consolidation keeps it waiting.
+  const before = sb.open.find((x) => x.body === st);
+  const busy = !!before?.merger;
   if (busy) (sb.queue ??= []).push(b);
-  else sb.open.push(b);
-  news.push({ kind: 'control', railroad: buyer, text: `The ${a.short} and ${z.short} boards agree to join, and ask the ${st} legislature for an act of consolidation${busy ? ', which will take it up when it has done with the bill before it' : `; it votes in ${CONSOLIDATION_MONTHS} months`}.${against.length ? ` ${against.map((id) => scenario.barons.find((x) => x.id === id)?.name).join(' and ')} will fight it.` : ''}` });
+  else {
+    if (before) {
+      sb.open = sb.open.filter((x) => x !== before);
+      (sb.queue ??= []).unshift(before);
+    }
+    sb.open.push(b);
+  }
+  news.push({ kind: 'control', railroad: buyer, text: `The ${a.short} and ${z.short} boards agree to join, and ask the ${st} legislature for an act of consolidation${busy ? ', which will take it up when it has done with the act before it' : `; it votes in ${CONSOLIDATION_MONTHS} months${before ? `, and ${billTitle(before).replace(/^A /, 'the ')} waits until it has` : ''}`}. Work it under Before the Legislatures.${against.length ? ` ${against.map((id) => scenario.barons.find((x) => x.id === id)?.name).join(' and ')} will fight it.` : ''}` });
   return true;
 }
 

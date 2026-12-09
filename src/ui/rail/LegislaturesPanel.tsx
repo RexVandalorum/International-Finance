@@ -194,6 +194,9 @@ export function StateBills({ game, act, body }: { game: RailGameState; act: (a: 
   return (
     <div className="federal state-bills">
       <ul className="plain bills"><StateBillCard game={game} act={act} body={body} /></ul>
+      {(game.stateBills?.queue ?? []).filter((q) => q.body === body).map((q, i) => (
+        <p key={i} className="small quiet" data-tip="The house takes it up when it has voted on the bill before it">Waiting: {billTitle(q)}</p>
+      ))}
       {(l?.lobbied ?? 0) > 0 && <p className="small" data-tip="He leans the house's bills your way">Member on retainer: {l!.lobbied} mo.</p>}
       {laws.length + aimed.length > 0 && (
         <ul className="plain small state-laws">
