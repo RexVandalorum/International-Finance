@@ -1,4 +1,4 @@
-import type { Rng } from '../rng';
+import { Rng } from '../rng';
 import { legalChance } from './difficulty';
 import { BILLS } from './federal';
 import { offence } from './legal';
@@ -34,7 +34,7 @@ export const SOLD_MONTHS = 12;
 export const BOSS_MOOD = 0.01;
 export const BOSS_PUSH = 0.025;
 /** Odds a rich rival with track in a free boss's state takes him on, a month. */
-export const RIVAL_RETAIN_CHANCE = 0.015;
+export const RIVAL_RETAIN_CHANCE = 0.008;
 /** How long a rival keeps a boss he took on, at the least. */
 export const RIVAL_RETAIN_MONTHS = 12;
 
@@ -98,7 +98,8 @@ export function bossesMonth(state: RailGameState, rng: Rng, news: RailNews[]): v
     }
     if (sold.months <= 0) delete s.sold[id];
   }
-  rivalsRetain(state, rng, news);
+  // Drawn from their own stream, so the rest of the month's dice fall as before.
+  rivalsRetain(state, new Rng(((state.seed ?? 0) ^ ((state.year * 12 + state.month) * 2654435761)) >>> 0), news);
   for (const id of BOSS_ORDER) {
     const b = BOSSES[id]!;
     if (!LEGISLATURES[b.body] || s.fallen[id] || state.year < b.from) continue;
