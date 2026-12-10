@@ -14,7 +14,7 @@ import { grainWord, moneyWord } from '../../sim/rail/cycle';
 import { formatDate, formatDollars } from '../format';
 import { ClockControls, useClock } from './Clock';
 import { EventPopup, PopupSettings, popsUp, usePopPrefs } from './EventPopup';
-import { bridgeAskDay, claimDay, hasArrived, meetingDay, offerDay, warningDay, workAskDay } from './arrivals';
+import { bridgeAskDay, claimDay, hasArrived, meetingDay, offerDay, wagesDay, warningDay, workAskDay } from './arrivals';
 import { agentWordFor, AgentWordPopup, loadAgentWord } from './AgentWord';
 import { arrived, Gazette, GazetteOptions, pauseFor, stampToday, useGazettePrefs } from './Gazette';
 import { exchangeOf, exchangeWorth, weekOf } from '../../sim/rail/exchange';
@@ -40,6 +40,9 @@ import { ShortfallModal } from './ShortfallModal';
 import { MergerOfferModal } from './MergerOfferModal';
 import { ReceiverWarningModal } from './ReceiverWarning';
 import { liveWarnings } from '../../sim/rail/receiverWatch';
+import { liveWageWarning, wageForecast } from '../../sim/rail/wagesWatch';
+import { loadBankerLetters, wagesLetterWanted } from './BankerLetters';
+import { WageWarningModal } from './WageWarning';
 import { ClaimModal } from './ClaimModal';
 import { openClaims } from '../../sim/rail/claims';
 import { BankerNotice } from './BankerNotice';
@@ -461,6 +464,9 @@ export function RailApp() {
   const [warnsDone, setWarnsDone] = useState<{ turn: number; ids: string[] }>({ turn: -1, ids: [] });
   const receiverWarn = !report && !meeting && !staffing && !setup && !ending && !game.shortfall && !workAsk && !bridgeAsk && !mergerOffer && !claimUp ? liveWarnings(game).find((w) => here(warningDay(game, w)) && !(warnsDone.turn === turn && warnsDone.ids.includes(w.railroad))) : undefined;
   const doneWarn = (id: string) => setWarnsDone((d) => ({ turn, ids: d.turn === turn ? [...d.ids, id] : [id] }));
+  // The banker's warning that your cash will not meet your men's wages at the month's end: it stops the clock too, once a month.
+  const [wagesLater, setWagesLater] = useState(-1);
+  const wageWarn = wagesLater !== turn && !report && !meeting && !staffing && !setup && !ending && !game.shortfall && !overdrawn(game) && !workAsk && !bridgeAsk && !mergerOffer && !claimUp && !receiverWarn && !!liveWageWarning(game) && here(wagesDay(game)) && (() => { const f = wageForecast(game); return wagesLetterWanted(loadBankerLetters(), f.bills, f.gap); })();
   const askKey = workAsk ? `${workAsk.railroad}:${workAsk.city}:${workAsk.kind}` : bridgeAsk ? `${bridgeAsk.railroad}:${bridgeAsk.from}:${bridgeAsk.to}:${bridgeAsk.river}` : '';
   useEffect(() => {
     if (askKey) clock.pause();
@@ -475,6 +481,10 @@ export function RailApp() {
   useEffect(() => {
     if (claimKey) clock.pause();
   }, [claimKey]);
+  const wagesKey = wageWarn ? `wages:${turn}` : '';
+  useEffect(() => {
+    if (wagesKey) clock.pause();
+  }, [wagesKey]);
   const warnKey = receiverWarn ? `receiver:${turn}:${receiverWarn.railroad}` : '';
   useEffect(() => {
     if (warnKey) clock.pause();
@@ -704,6 +714,7 @@ export function RailApp() {
       {receiverWarn && !keys && (
         <ReceiverWarningModal key={warnKey} game={game} warning={receiverWarn} act={act} onBuild={() => { doneWarn(receiverWarn.railroad); goTo('construction', receiverWarn.railroad); }} onLater={() => doneWarn(receiverWarn.railroad)} />
       )}
+      {wageWarn && !keys && <WageWarningModal key={wagesKey} network={network} game={game} act={act} onLater={() => setWagesLater(turn)} />}
       {claimNow && <ClaimModal key={claimNow.id} game={game} claim={claimNow} act={act} onLater={() => setClaimsLater(turn)} />}
       {keys && <Shortcuts onClose={() => setKeys(false)} name={(t) => (t.kind === 'railroad' ? network.railroads.get(t.id)?.name : shareViewName(t.id))} />}
       {staffing && !report && (

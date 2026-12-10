@@ -1,4 +1,5 @@
 import { snapTills, watchTills } from './receiverWatch';
+import { watchWages } from './wagesWatch';
 import { cashClerk, keepWorthSnap } from './worthBook';
 import { newsEdgeMonth } from './newsEdge';
 import { claimsMonth } from './claims';
@@ -296,6 +297,7 @@ export function endTurn(state: RailGameState): RailGameState {
     openMeetings(next, news);
     callBoards(next, news);
     watchTills(next, tills, state.month, news);
+    watchWages(next, news);
     if (next.month === 1) {
       for (const c of Object.values(next.companies)) c.rateIndex *= YEARLY_RATE_DRIFT;
       next.costLevel *= YEARLY_COST_DRIFT;

@@ -53,6 +53,11 @@ export function warningDay(game: Game, w: ReceiverWarning): number {
   return dayOfWord(game, `receiver:${w.railroad}`, (n) => n.kind === 'finance' && has(n, w.railroad, /warns/));
 }
 
+/** The banker's letter on your men's wages is made at the settlement just past. */
+export function wagesDay(game: Game): number {
+  return dayOfWord(game, 'wages', (n) => n.kind === 'personal' && /will not meet the wages/.test(n.text));
+}
+
 /** The annual meeting sits from the day the call to it comes in. */
 export function meetingDay(game: Game, railroad: string): number {
   return dayOfWord(game, `meeting:${railroad}`, (n) => has(n, railroad, /sits this month/));
