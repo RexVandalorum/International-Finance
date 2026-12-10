@@ -156,5 +156,6 @@ describe('strikes and the timeline', () => {
     const g = await playMonths(newRailGame(SCENARIO, 1), 12 * 9 + 6);
     expect(g.companies['pennsylvania']!.controller).toBe('scott');
     expect(g.companies['pennsylvania']!.stakes['thomson']).toBeUndefined();
-  });
+    // Nine and a half years of the full map: about 27 s on a fast machine, more on the 2-core CI runner.
+  }, 120_000);
 });
