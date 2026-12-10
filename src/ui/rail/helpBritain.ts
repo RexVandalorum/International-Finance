@@ -53,7 +53,7 @@ export const BRITISH_HELP: Partial<Record<HelpTopic, Partial<HelpEntry>>> = {
   },
   legislatures: {
     title: 'Parliament',
-    game: 'One box for Parliament and one each for the committees on English, Welsh and Scottish bills: how friendly each is to the railways, a line for your influence there, and any bill coming up. Click a box for its people, its chairmen and what your money can do there.',
+    game: 'A map of the committees on English, Welsh and Scottish bills, with Parliament in a tile out at sea, coloured by the overlay you pick. Left-click one for its special projects and prices, its election agents and whether your lobbyist works there; right-click it for its people and chairmen. A scroll marks bills before it; a hat an election agent: green yours, gold to be had, red a rival\'s.',
     history: 'The Board of Trade under Dalhousie reported on every railway bill in 1845, but Parliament took no notice and threw its railway department over within the year.',
   },
   congress: {

@@ -4,7 +4,8 @@ import { PLAYER } from './control';
 import { BILLS, type BillId } from './federal';
 import { offence } from './legal';
 import { bringOff, GAIN_ORDER, GAINS, gainApplies, hasGain, NEIGHBORS, playerStates, type GainKind } from './lobbying';
-import { AID_ACT_MONTHS, aidActPays, aidActPerMile, CONGRESS, LEGISLATURES } from './politics';
+import { AID_ACT_MONTHS, aidActPays, aidActPerMile, CONGRESS, effectiveMood, LEGISLATURES } from './politics';
+import { charterSupport } from './charters';
 import { isMania, isPacific, onEra, refill } from './era';
 import { westLobbyists } from './west';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
@@ -624,6 +625,19 @@ export interface Debate {
   mine?: boolean;
   /** A bill waiting for the house to finish the one before it: nothing to work yet. */
   waiting?: boolean;
+  /** Rough odds, 0 to 1, that it passes when the house votes. */
+  odds?: number;
+}
+
+/**
+ * Rough odds a measure passes, from where its votes stand (above 0 it
+ * passes) and how long they have to move: the further off the vote, the
+ * less anyone can say.
+ */
+export function passOdds(support: number, monthsLeft: number): number {
+  const spread = 0.12 + 0.05 * Math.sqrt(Math.max(0, monthsLeft));
+  const p = 1 / (1 + Math.exp(-support / spread));
+  return Math.max(0.02, Math.min(0.98, p));
 }
 
 export function debates(state: RailGameState): Debate[] {
@@ -634,22 +648,25 @@ export function debates(state: RailGameState): Debate[] {
     const mine = (p.owner ?? PLAYER) === PLAYER;
     const rr = network.railroads.get(p.railroad)?.short ?? p.railroad;
     for (const st of p.states ?? []) {
-      out.push({ kind: 'charter', body: st, title: `${rr} charter, ${name(p.from)} to ${name(p.to)}`, detail: `${mine ? 'yours' : network.scenario.barons.find((b) => b.id === p.owner)?.name ?? 'a rival'}; vote in ${p.monthsLeft} month${p.monthsLeft === 1 ? '' : 's'}`, project: mine ? 'passCharter' : 'blockCharter', projectId: p.id, mine });
+      out.push({ kind: 'charter', body: st, title: `${rr} charter, ${name(p.from)} to ${name(p.to)}`, detail: `${mine ? 'yours' : network.scenario.barons.find((b) => b.id === p.owner)?.name ?? 'a rival'}; vote in ${p.monthsLeft} month${p.monthsLeft === 1 ? '' : 's'}`, project: mine ? 'passCharter' : 'blockCharter', projectId: p.id, mine, odds: passOdds(charterSupport(state, p), p.monthsLeft) });
     }
   }
   for (const [st, info] of Object.entries(LEGISLATURES)) {
     const leg = state.legislatures?.[st];
     if (!info.granger || state.year < info.granger - 1 || !leg || leg.granger) continue;
-    out.push({ kind: 'granger', body: st, title: 'A Granger rate bill', detail: (leg.stalled ?? 0) > 0 ? `buried in committee for ${leg.stalled} more months` : 'would cap railroad rates', project: 'stallGranger' });
+    // It passes in January if the house is against the railroads and it is not buried in committee.
+    const toJan = (13 - state.month) % 12 || 12;
+    const odds = (leg.stalled ?? 0) >= toJan ? 0.02 : passOdds(-effectiveMood(state, st), toJan);
+    out.push({ kind: 'granger', body: st, title: 'A Granger rate bill', detail: (leg.stalled ?? 0) > 0 ? `buried in committee for ${leg.stalled} more months` : 'would cap railroad rates', project: 'stallGranger', odds });
   }
   for (const b of state.stateBills?.open ?? []) {
-    out.push({ kind: 'bill', body: b.body, title: billTitle(b), detail: `vote in ${b.monthsLeft} month${b.monthsLeft === 1 ? '' : 's'}; ${b.support > 0.15 ? 'likely to pass' : b.support < -0.15 ? 'likely to fail' : 'too close to call'}`, project: 'buyVotes', side: wantOf(b), mine: b.mine });
+    out.push({ kind: 'bill', body: b.body, title: billTitle(b), detail: `vote in ${b.monthsLeft} month${b.monthsLeft === 1 ? '' : 's'}; ${b.support > 0.15 ? 'likely to pass' : b.support < -0.15 ? 'likely to fail' : 'too close to call'}`, project: 'buyVotes', side: wantOf(b), mine: b.mine, odds: passOdds(b.support, b.monthsLeft) });
   }
   for (const b of state.stateBills?.queue ?? []) {
     out.push({ kind: 'bill', body: b.body, title: billTitle(b), detail: 'waits for the bill before it', project: 'buyVotes', side: wantOf(b), mine: b.mine, waiting: true });
   }
   for (const b of state.federal?.bills ?? []) {
-    out.push({ kind: 'bill', body: CONGRESS, title: BILLS[b.id].title, detail: `vote in ${b.monthsLeft} month${b.monthsLeft === 1 ? '' : 's'}; ${b.support > 0.15 ? 'likely to pass' : b.support < -0.15 ? 'likely to fail' : 'too close to call'}`, project: 'buyVotes', bill: b.id, side: BILLS[b.id].good ? 1 : -1 });
+    out.push({ kind: 'bill', body: CONGRESS, title: BILLS[b.id].title, detail: `vote in ${b.monthsLeft} month${b.monthsLeft === 1 ? '' : 's'}; ${b.support > 0.15 ? 'likely to pass' : b.support < -0.15 ? 'likely to fail' : 'too close to call'}`, project: 'buyVotes', bill: b.id, side: BILLS[b.id].good ? 1 : -1, odds: passOdds(b.support, b.monthsLeft) });
   }
   return out;
 }

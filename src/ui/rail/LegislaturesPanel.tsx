@@ -4,74 +4,59 @@ import { Help } from './Icons';
 import { nextElection } from '../../sim/rail/elections';
 import { BILL_ORDER, BILLS, federalProblem, MOVE_ORDER, moveCost, moveLabel, MOVES, movePush, passed, type BillId, type BillTrack, type FederalMove } from '../../sim/rail/federal';
 import { billBefore, billEffect, billTitle, hasLaw, roadLawsIn, roadLawTitle, introduceCost, introduceProblem, introducible, LAW_TITLES, lawLeft, STATE_BILLS, stateMoveProblem, wantOf, type StateBillId, type StateLawId } from '../../sim/rail/stateBills';
-import { influence } from '../../sim/rail/lobbying';
-import { debates } from '../../sim/rail/lobbyist';
-import { CONGRESS, effectiveMood, moodWord } from '../../sim/rail/politics';
+import { CONGRESS } from '../../sim/rail/politics';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
-import { legislatureAnchor } from './LobbyPanel';
+import type { ProjectForm } from './LobbyPanel';
 import type { Selection } from './selection';
 import type { Network } from '../../sim/rail/network';
 import { Icon, type IconName } from './Icons';
-import { LegislatureMap, offMap, useLegisFloat } from './LegislatureMap';
+import { LegislatureMap, useLegisFloat } from './LegislatureMap';
 import { officeTitle } from '../../sim/rail/office';
 
-export function LegislaturesPanel({ network, game, onSelect }: { network: Network; game: RailGameState; onSelect: (s: Selection) => void }) {
+/**
+ * The legislatures map, where the lobbyist's "where he works" used to be: a
+ * heading, the Float box, and the map itself unless it floats in its own window.
+ */
+export function LegislaturesSection({ network, game, act, onSelect, onProject }: {
+  network: Network; game: RailGameState; act: (a: RailAction) => void; onSelect: (s: Selection) => void; onProject: (f: ProjectForm) => void;
+}) {
   const [floating, setFloating] = useLegisFloat();
   return (
-    <section className="panel legislatures" aria-labelledby="legislatures-title">
-      <h2 id="legislatures-title">{isMania(game.scenarioId) ? 'Parliament' : 'The Legislatures'}<Help topic="legislatures" />
+    <div className="legislatures">
+      <h3>{isMania(game.scenarioId) ? 'Parliament' : 'The Legislatures'}<Help topic="legislatures" />
         <label className="check legis-float" data-tip="Open the map in its own window over the main map">
           <input type="checkbox" checked={floating} onChange={(e) => setFloating(e.target.checked)} /> Float
         </label>
-      </h2>
+      </h3>
       {floating
         ? <p className="quiet small">In its own window.</p>
-        : <LegislaturesBody network={network} game={game} onSelect={onSelect} />}
-    </section>
+        : <LegislaturesBody network={network} game={game} act={act} onSelect={onSelect} onProject={onProject} />}
+    </div>
   );
 }
 
 /**
- * The legislatures as a map, coloured by the overlay chosen, with the national
- * body (and any legislature the map does not show) as a chip above it: its
- * name, a dot for its mood, a bell when something is coming up.
+ * The legislatures as a map, coloured by the overlay chosen, with Congress in
+ * a tile out at sea (or a chip above the map where there is no sea), your
+ * office, and the next election.
  */
-export function LegislaturesBody({ network, game, onSelect }: { network: Network; game: RailGameState; onSelect: (s: Selection) => void }) {
+export function LegislaturesBody({ network, game, act, onSelect, onProject }: {
+  network: Network; game: RailGameState; act: (a: RailAction) => void; onSelect: (s: Selection) => void; onProject: (f: ProjectForm) => void;
+}) {
   const next = nextElection(game);
-  const coming = debates(game);
-  const chip = (name: string) => {
-    const l = game.legislatures![name]!;
-    const mood = effectiveMood(game, name);
-    const inf = influence(game, name);
-    const up = coming.filter((d) => d.body === name);
-    const warrant = game.legal?.warrants.some((w) => w.state === name);
-    const act = game.aidActs?.[name] ?? 0;
-    const marks = [l.bought > 0 && `bought for ${l.bought} more months`, l.granger && 'a rate law in force', act > 0 && `a railroad aid act in force for ${act} more months`, warrant && 'a warrant out for you'].filter(Boolean);
-    const tip = `${name}: ${moodWord(mood).toLowerCase()}, ${up.length ? `${up.length} coming up: ${up.map((d) => d.title).join('; ')}` : 'nothing coming up'}. Your influence: ${influenceWord(inf)}${marks.length ? `. ${marks.join(', ')}` : ''}.`;
-    return (
-      <button key={name} id={legislatureAnchor(name)} className={`state-chip${name === CONGRESS ? ' congress' : ''}${warrant ? ' warrant' : ''}`} data-tip={tip} aria-label={tip} onClick={() => onSelect({ kind: 'state', id: name })}>
-        <span className={`mood-dot ${mood > 0.2 ? 'warm' : mood < -0.2 ? 'cold' : 'cool'}`} aria-hidden="true" />
-        <span className="state-name">{name}</span>
-        {up.length > 0 && <span className={`chip-bell${up.some((d) => d.mine) ? ' mine' : ''}`} aria-hidden="true"><Icon name="bell" size={12} />{up.length > 1 ? up.length : ''}</span>}
-        {l.bought > 0 && <span className="chip-mark mine" aria-hidden="true">$</span>}
-        {l.granger && <span className="chip-mark granger" aria-hidden="true">R</span>}
-        {act > 0 && <span className="chip-mark mine" aria-hidden="true">A</span>}
-        <span className="influence" aria-hidden="true"><span style={{ width: `${Math.min(100, inf * 50)}%` }} /></span>
-      </button>
-    );
-  };
   const election = isMania(game.scenarioId)
     ? `Next general election: ${next.year}`
     : `Next election: November ${next.year}: legislatures and Congress${next.governor ? ', and governors' : ''}${next.president ? ', and the President' : ''}`;
+  const head = (
+    <>
+      {game.office && <span className="tag mine legis-office" data-tip={`Until January ${game.office.until}`}>{officeTitle(game, game.office)}</span>}
+      <span className="legis-election quiet small" data-tip={election}><Icon name="meeting" size={12} /> {isMania(game.scenarioId) ? next.year : `Nov. ${next.year}`}</span>
+    </>
+  );
   return (
     <div className="legis-body">
-      <div className="state-chips">
-        {offMap(game).map(chip)}
-        {game.office && <span className="tag mine legis-office" data-tip={`Until January ${game.office.until}`}>{officeTitle(game, game.office)}</span>}
-        <span className="legis-election quiet small" data-tip={election}><Icon name="meeting" size={12} /> {isMania(game.scenarioId) ? next.year : `Nov. ${next.year}`}</span>
-      </div>
-      <LegislatureMap network={network} game={game} onSelect={onSelect} />
+      <LegislatureMap network={network} game={game} act={act} onSelect={onSelect} onProject={onProject} head={head} />
     </div>
   );
 }

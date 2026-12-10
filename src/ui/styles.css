@@ -2256,14 +2256,14 @@ table.sheet.divisions .div-name { white-space: normal; min-width: 6.5em; }
 .board-team .pool-actions button { width: auto; flex: 0 0 auto; padding-inline: 24px; }
 
 /* The legislatures as a map: one overlay at a time, the states coloured by it. */
-.legislatures h2 .legis-float { margin-left: auto; float: right; font-family: var(--font-body); font-size: 0.78rem; letter-spacing: 0; text-transform: none; font-weight: normal; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.legislatures h2 .legis-float, .legislatures h3 .legis-float { margin-left: auto; float: right; font-family: var(--font-body); font-size: 0.78rem; letter-spacing: 0; text-transform: none; font-weight: normal; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 .legis-body { display: grid; gap: 6px; }
 .legis-body .state-chips { align-items: center; margin: 0; }
 .legis-election { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; }
 .legis-map-wrap { display: grid; gap: 6px; }
 .legis-overlays { justify-self: start; }
 .legis-map { position: relative; width: 100%; justify-self: center; border: 1px solid var(--ink); border-radius: 3px; overflow: hidden; cursor: pointer; background: rgb(196 214 220); }
-.legis-map canvas, .legis-map svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.legis-map > canvas, .legis-map > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .legis-map-wait { position: absolute; inset: 0; display: grid; place-items: center; }
 .legis-road { fill: none; stroke: #2b2318; stroke-width: 2px; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; pointer-events: none; }
 .legis-label { pointer-events: none; }
@@ -2282,6 +2282,53 @@ table.sheet.divisions .div-name { white-space: normal; min-width: 6.5em; }
 .legis-key i { display: inline-block; width: 11px; height: 11px; border: 1px solid rgb(0 0 0 / 0.35); border-radius: 2px; }
 .legis-key .legis-key-road i { height: 0; width: 14px; border: none; border-top: 2px solid #2b2318; border-radius: 0; }
 .float-window.float-legislatures { width: 620px; height: auto; }
+.legis-overlay-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.legis-overlays button { padding-inline: 8px; }
+/* The glyphs under a state's name: a scroll for bills, a hat for each boss. */
+.legis-glyph { pointer-events: all; cursor: pointer; overflow: visible; }
+.legis-scroll .sheet { fill: #f6ecd0; stroke: #4a3f2c; stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; }
+.legis-scroll .lines { fill: none; stroke: #4a3f2c; stroke-width: 1; stroke-linecap: round; }
+.legis-scroll.mine .sheet { fill: #f2d27a; }
+.legis-hat path { fill: none; stroke: #2b2318; stroke-width: 1.2; stroke-linejoin: round; }
+.legis-hat .crown { fill: currentColor; }
+.legis-hat .band { stroke: #2b2318; stroke-width: 1.4; }
+.legis-hat.mine { color: #3f8a4a; }
+.legis-hat.free { color: #d9a730; }
+.legis-hat.rival { color: #b8432f; }
+.legis-glyph:hover .sheet, .legis-glyph:hover .crown { filter: brightness(1.15); }
+.legis-inline-glyphs { display: inline-flex; align-items: center; gap: 2px; }
+.legis-inline-glyphs svg.inline { display: block; }
+svg.inline { vertical-align: -2px; }
+.state-chip .legis-swatch { width: 9px; height: 9px; border: 1px solid rgb(0 0 0 / 0.45); border-radius: 50%; }
+/* Congress, out at sea. */
+.legis-congress { position: absolute; display: inline-flex; flex-direction: column; align-items: center; gap: 1px; min-width: 76px; padding: 3px 8px 4px; border: 1px solid #3c3428; border-radius: 3px; box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); font: inherit; font-size: 0.8rem; font-weight: bold; color: #2b2318; cursor: pointer; }
+.legis-congress .on-dark { color: #fffaf0; }
+.legis-congress:hover, .legis-congress.open { outline: 2px solid rgb(255 255 255 / 0.7); }
+.legis-key-glyph { display: inline-flex; align-items: center; gap: 2px; }
+.legis-key-glyph svg { display: block; }
+.legis-tip { text-align: left; max-width: 280px; }
+.legis-tip .legis-tip-bill { margin-top: 2px; }
+/* Broad selections of where the lobbyist works. */
+.legis-presets { position: relative; font-size: 0.8rem; }
+.legis-presets summary { cursor: pointer; padding: 3px 8px; border: 1px solid var(--rule); border-radius: 3px; background: var(--paper); list-style: none; }
+.legis-presets summary::after { content: ' ▾'; }
+.legis-presets[open] summary { border-color: var(--ink); }
+.legis-presets-pop { position: absolute; z-index: 20; top: calc(100% + 3px); left: 0; display: grid; gap: 4px; min-width: 210px; padding: 8px 10px; background: var(--paper); border: 1px solid var(--ink); border-radius: 3px; box-shadow: 0 4px 12px rgb(var(--shade) / 0.25); }
+/* A state's menu: where the lobbyist works, its special projects, its bills and bosses. */
+.legis-menu { position: fixed; z-index: 60; width: 340px; max-height: 70vh; overflow: auto; padding: 8px 10px 10px; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 4px; box-shadow: 0 6px 18px rgb(var(--shade) / 0.3); font-size: 0.85rem; }
+.legis-menu-head { display: flex; align-items: baseline; gap: 6px; margin-bottom: 6px; }
+.legis-menu-head strong { font-size: 1rem; white-space: nowrap; }
+.legis-menu-head > span, .legis-menu-head .link { white-space: nowrap; }
+.legis-menu-head .link { margin-left: auto; }
+.legis-menu-head .close { position: static; border: none; background: none; font-size: 1.1rem; line-height: 1; cursor: pointer; color: var(--ink); padding: 0 2px; }
+.legis-menu-works { display: flex; align-items: center; gap: 5px; padding: 4px 0 6px; border-bottom: 1px solid var(--rule); }
+.legis-menu h4 { margin: 8px 0 3px; }
+.legis-menu-projects li button { display: grid; grid-template-columns: 18px 1fr auto 34px; align-items: center; gap: 6px; width: 100%; padding: 3px 4px; border: none; border-radius: 3px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.legis-menu-projects li button:hover { background: rgb(var(--shade) / 0.08); }
+.legis-menu-projects li button.unavailable { opacity: 0.5; }
+.legis-menu-projects .odds { text-align: right; }
+.legis-menu-bills li { margin: 2px 0; }
+.legis-menu-bosses .boss { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 3px 0; }
 
 .lease-desk { margin-top: 10px; padding-top: 8px; border-top: 1px dotted var(--rule); }
 .lease-desk .lease-offer { display: flex; gap: 6px; align-items: center; }

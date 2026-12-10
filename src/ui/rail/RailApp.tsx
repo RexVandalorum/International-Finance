@@ -25,7 +25,7 @@ import { RailDetail, RoadTools, Swatch } from './RailDetail';
 import { RailMap, type MapMode, type MapRoads } from './RailMap';
 import { IndustryDrawer, NO_INDUSTRY, picksSite, type IndustryPick } from './IndustryDrawer';
 import { buildRoad, ConstructionDrawer, NO_PICK, pickCity, picksCities, trackPick, type BuildPick, type BuildTab } from './ConstructionMenu';
-import { LegislaturesBody, LegislaturesPanel } from './LegislaturesPanel';
+import { LegislaturesBody } from './LegislaturesPanel';
 import { useLegisFloat } from './LegislatureMap';
 import { StateDetail } from './StateDetail';
 import { PoolsPanel } from './PoolsPanel';
@@ -803,7 +803,7 @@ export function RailApp() {
         )}
         {legisFloat && (
           <FloatWindow title={isMania(game.scenarioId) ? 'Parliament' : 'The Legislatures'} onClose={() => setLegisFloat(false)} storeKey="legislatures" start={{ x: 40, y: 60 }}>
-            <LegislaturesBody network={network} game={game} onSelect={select} />
+            <LegislaturesBody network={network} game={game} act={act} onSelect={select} onProject={(f) => { setLobbyForm(f); setDrawer('politics'); }} />
           </FloatWindow>
         )}
         {showDetail && (
@@ -865,8 +865,7 @@ function PoliticsDrawer({ network, game, act, onSelect, form, setForm, picking, 
         onPolitics={() => setForm({ ...form, focus: Date.now() })} />
       <DebatesPanel game={game} act={act} onOpen={setForm} />
       <LegalPanel network={network} game={game} act={act} />
-      <LobbyPanel network={network} game={game} act={act} form={form} setForm={setForm} picking={picking} onPickMap={onPickMap} />
-      <LegislaturesPanel network={network} game={game} onSelect={onSelect} />
+      <LobbyPanel network={network} game={game} act={act} form={form} setForm={setForm} picking={picking} onPickMap={onPickMap} onSelect={onSelect} />
       <BossesPanel game={game} act={act} />
       <PoolsPanel network={network} game={game} act={act} onSelect={onSelect} />
     </>

@@ -13,7 +13,7 @@ import PaintWorker from './mapPaint.worker.ts?worker&inline';
 import { useMapStyle, type MapStyle } from '../mapStyle';
 import { RIVER_BANKS } from './riverBanks';
 import { avoidWater, type Shore } from './waterways';
-import { BOUNDS, LABELS, LAKES, MINOR_RIVERS, MOUNTAINS, PLACES, PRAIRIE, RIVER_LABELS, BORDER_RIVERS, RIVERS, SEAS, STATE_LINES, STATE_NAMES, STATE_PARTS, TERRAIN_LABELS, VILLAGES, WOODS } from './geography';
+import { BOUNDS, LABELS, LAKES, MINOR_RIVERS, MOUNTAINS, PLACES, PRAIRIE, RIVER_LABELS, BORDER_RIVERS, RIVERS, SEAS, STATE_LINES, STATE_NAMES, STATE_PARTS, QUIET_STATES, TERRAIN_LABELS, VILLAGES, WOODS } from './geography';
 import { baronColor, type Controllers, type Selection } from './selection';
 import { FILLED, MARK_COLOR, MARK_GLYPH, marksOf, markTitle, tradeScale } from './cityMarks';
 
@@ -231,7 +231,7 @@ export function paintInput(scenario: string, terrain = false): PaintInput {
       const border = BORDER_RIVERS.find((b) => b.name === r.name);
       return border ? within(r.line, border.box) : [];
     }),
-    seeds: [...STATE_NAMES, ...STATE_PARTS.filter((p) => STATE_NAMES.some((n) => n.name === p.name))].map((n) => ({ name: n.name, at: project(...n.at) })),
+    seeds: [...STATE_NAMES, ...QUIET_STATES, ...STATE_PARTS.filter((p) => STATE_NAMES.some((n) => n.name === p.name))].map((n) => ({ name: n.name, at: project(...n.at) })),
   };
 }
 

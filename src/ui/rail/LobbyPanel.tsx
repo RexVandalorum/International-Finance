@@ -4,13 +4,14 @@ import { isMania } from '../../sim/rail/era';
 import { Help, Icon, type IconName } from './Icons';
 import { PLAYER } from '../../sim/rail/control';
 import { BILLS, federalProblem, type BillId } from '../../sim/rail/federal';
-import { BillCard, StateBillCard } from './LegislaturesPanel';
+import { BillCard, LegislaturesSection, StateBillCard } from './LegislaturesPanel';
+import type { Selection } from './selection';
 import { billBefore, billTitle, wantOf } from '../../sim/rail/stateBills';
 import { FAVOURS, favourCost, grantProblem, iousIn } from '../../sim/rail/favours';
-import { GAIN_ORDER, gainNow, GAINS, influence } from '../../sim/rail/lobbying';
+import { GAIN_ORDER, gainNow, GAINS } from '../../sim/rail/lobbying';
 import {
-  budgetAt, budgetMonthly, BUDGETS, bodies, debates, hired, isTarget, LOBBYIST_ORDER, LOBBYISTS, lobbyCost, lobbyistName, lobbySpend, PRESET_ORDER,
-  LOBBY_SPEND_MAX, tierAt, PRESETS, presetBodies, PROJECT_GROUP_ORDER, PROJECT_GROUPS, projectCost, projectOdds, projectProblem, PROJECTS, projectsFor, type Debate, type ProjectKind,
+  budgetAt, budgetMonthly, BUDGETS, bodies, debates, hired, LOBBYIST_ORDER, LOBBYISTS, lobbyCost,
+  LOBBY_SPEND_MAX, tierAt, PROJECT_GROUP_ORDER, PROJECT_GROUPS, projectCost, projectOdds, projectProblem, PROJECTS, projectsFor, type Debate, type ProjectKind,
 } from '../../sim/rail/lobbyist';
 import type { Network } from '../../sim/rail/network';
 import { CONGRESS } from '../../sim/rail/politics';
@@ -18,7 +19,7 @@ import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
 
 /** A picture for each errand. */
-const PROJECT_ICON: Record<ProjectKind, IconName> = {
+export const PROJECT_ICON: Record<ProjectKind, IconName> = {
   passCharter: 'charter', blockCharter: 'veto', buyJudges: 'law', stallGranger: 'shelve', repealGranger: 'halt', dropWarrant: 'unlock',
   aidBonds: 'bonds', aidAct: 'bank', rightOfWay: 'route', taxRelief: 'pay', smearRival: 'newspaper', buyVotes: 'bribe',
 };
@@ -193,13 +194,11 @@ export function LobbySpending({ game, act }: { game: RailGameState; act: (a: Rai
   );
 }
 
-export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picking }: {
-  network: Network; game: RailGameState; act: (a: RailAction) => void;
+export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picking, onSelect }: {
+  network: Network; game: RailGameState; act: (a: RailAction) => void; onSelect: (s: Selection) => void;
   form: ProjectForm; setForm: (f: ProjectForm) => void; onPickMap: () => void; picking: boolean;
 }) {
   const l = hired(game);
-  const presets = game.lobbyPresets ?? [];
-  const who = lobbyistName(game);
   const name = (id: string) => network.cities.get(id)?.name ?? id;
 
   const projectsRef = useRef<HTMLDivElement>(null);
@@ -225,31 +224,7 @@ export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picki
   return (
     <section className="panel lobbyist">
       <h2>Lobbying<Help topic="lobbyist" /></h2>
-      <h3 data-tip={`${who} will focus his actions on ${isMania(game.scenarioId) ? 'these committees and on Parliament' : 'these state and national governments'}`}>Where He Works</h3>
-      <div className="tier-buttons presets" role="group" aria-label="Broad selections">
-        {PRESET_ORDER.map((p) => {
-          const on = presets.includes(p);
-          return (
-            <button key={p} aria-pressed={on} className={on ? 'active' : ''} title={`${PRESETS[p].blurb}: ${presetBodies(game, p).join(', ') || 'none just now'}`} onClick={() => act({ type: 'lobbyPreset', preset: p, on: !on })}>
-              {PRESETS[p].label}
-            </button>
-          );
-        })}
-      </div>
-      <div className="body-checks">
-        {bodies().map((b) => {
-          const on = isTarget(game, b);
-          const spend = lobbySpend(game, b);
-          const inf = influence(game, b);
-          return (
-            <label key={b} className={`check${on ? ' on' : ''}`} title={on && spend ? `${formatDollars(spend)} a month` : undefined}>
-              <input type="checkbox" checked={on} onChange={(e) => act({ type: 'lobbyTarget', body: b, on: e.target.checked })} />
-              <span>{b}</span>
-              {inf > 0.02 && <span className="friends" aria-label={`Friends: ${Math.round(inf * 50)}%`}><span style={{ width: `${Math.min(100, inf * 50)}%` }} /></span>}
-            </label>
-          );
-        })}
-      </div>
+      <LegislaturesSection network={network} game={game} act={act} onSelect={onSelect} onProject={(f) => setForm(f)} />
       <Results game={game} />
 
       <div ref={projectsRef} className="special-projects">
