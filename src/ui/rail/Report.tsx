@@ -149,12 +149,11 @@ function Road({ r, period, onOpen, link }: { r: RoadReport; period: string; onOp
         const all = r.actions.flatMap((g) => g.items.map((x) => ({ ...x, label: g.label })))
           .sort((a, b) => a.year * 12 + a.month - (b.year * 12 + b.month) || (a.day ?? 0) - (b.day ?? 0));
         return (
-          <details className="report-doings">
-            <summary>What the road did <span className="count">{all.length}</span></summary>
+          <div className="report-doings">
             <ul className="report-done small">
               {all.map((x, i) => <li key={i}><time>{x.day ? `${x.day} ` : ''}{MONTH_NAMES[x.month - 1]!.slice(0, 3)}{multiYear ? ` ${x.year}` : ''}</time><span><span className="quiet">{x.label}.</span> {link(x.text)}</span></li>)}
             </ul>
-          </details>
+          </div>
         );
       })()}
     </section>

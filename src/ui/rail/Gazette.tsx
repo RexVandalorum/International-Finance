@@ -350,49 +350,52 @@ function NewsLog({ game, network, day, prefs, setPrefs, onSelect }: { game: Rail
   );
 }
 
-/** Every item of the report's months, newest first, with the Gazette's own filters. */
-export function PeriodGazette({ game, network, months, prefs, setPrefs, onSelect }: {
-  game: RailGameState; network: Network; months: { year: number; month: number; items: RailNews[] }[]; prefs: GazettePrefs; setPrefs: (p: GazettePrefs) => void; onSelect?: (s: Selection) => void;
+/** Every item of the report's months, newest first, laid out as the Gazette lays them: the papers across the top and every item showing. */
+export function PeriodGazette({ game, network, months, prefs, onSelect }: {
+  game: RailGameState; network: Network; months: { year: number; month: number; items: RailNews[] }[]; prefs: GazettePrefs; setPrefs?: (p: GazettePrefs) => void; onSelect?: (s: Selection) => void;
 }) {
   const [side, setSide] = useState<'all' | Side>('all');
-  const keep = (n: RailNews) => shown(n, prefs, game, network) && (side === 'all' || sideOf(n, game, network) === side);
-  const total = months.reduce((s, m) => s + m.items.filter(keep).length, 0);
+  const [paper, setPaper] = useState<Paper>(loadPaper);
+  const mania = isMania(game.scenarioId);
+  const keep = (n: RailNews) => shown(n, prefs, game, network) && inPaper(paper, n) && (side === 'all' || sideOf(n, game, network) === side);
   const hidden = Object.values(prefs.hide).some((l) => l.length > 0);
   return (
-    <details className="period-gazette">
-      <summary>The whole Gazette for the period <span className="quiet small">{total} items</span></summary>
-      <div className="period-gazette-body">
-        <div className="period-gazette-bar">
-          <SideFilter side={side} setSide={setSide} />
-          <details className="period-gazette-filters">
-            <summary>Filters</summary>
-            <GazetteKinds prefs={prefs} setPrefs={setPrefs} />
-          </details>
-        </div>
-        {hidden && <p className="quiet small">Some kinds of news are left out.</p>}
-        {months.map((m) => {
-          const items = m.items.filter(keep);
-          return (
-            <div key={`${m.year}-${m.month}`} className="gazette-month">
-              <h4>{formatDate(m.year, m.month)}</h4>
-              {items.length === 0 ? <p className="quiet small">{hidden || side !== 'all' ? 'Nothing you asked to see.' : 'Quiet on the lines.'}</p> : (
-                <ol className="news-list log">
-                  {[...items].reverse().map((n, i) => (
-                    <li key={i} className={`news-item ${n.kind} ${sideOf(n, game, network)}`}>
-                      <span className="news-kind">
-                        {n.day ? <time>{n.day} {MONTH_NAMES[m.month - 1]!.slice(0, 3)}</time> : null}
-                        <KindMark kind={n.kind} />
-                      </span>
-                      <span className="news-text"><RoadText text={n.text} network={network} onSelect={onSelect} /></span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </div>
-          );
-        })}
+    <section className="period-gazette gazette-log">
+      <nav className="paper-stand" aria-label="Papers">
+        {PAPERS.map((p) => (
+          <button key={p.id} type="button" aria-pressed={paper === p.id} className={paper === p.id ? 'active' : ''} data-tip={p.tip} onClick={() => setPaper(p.id)}>
+            {mania ? p.mania : p.name}
+          </button>
+        ))}
+      </nav>
+      <div className="period-gazette-bar">
+        <SideFilter side={side} setSide={setSide} />
+        {hidden && <span className="quiet small" data-tip="Change which kinds of news show under Options.">Some kinds left out</span>}
       </div>
-    </details>
+      {months.map((m) => {
+        const items = m.items.filter(keep);
+        const deals = paper === 'economic' ? (game.ledger ?? []).filter((d) => d.year === m.year && d.month === m.month) : [];
+        return (
+          <div key={`${m.year}-${m.month}`} className="gazette-month">
+            <h4>{formatDate(m.year, m.month)}</h4>
+            {items.length === 0 ? <p className="quiet small">{hidden || side !== 'all' ? 'Nothing you asked to see.' : 'Quiet on the lines.'}</p> : (
+              <ol className="news-list log">
+                {[...items].reverse().map((n, i) => (
+                  <li key={i} className={`news-item ${n.kind} ${sideOf(n, game, network)}`}>
+                    <span className="news-kind">
+                      <KindMark kind={n.kind} />
+                      {n.day ? <time>{n.day} {MONTH_NAMES[m.month - 1]!.slice(0, 3)}</time> : null}
+                    </span>
+                    <span className="news-text"><RoadText text={n.text} network={network} onSelect={onSelect} /></span>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {deals.length > 0 && <DealRecord deals={deals} network={network} onSelect={onSelect} />}
+          </div>
+        );
+      })}
+    </section>
   );
 }
 

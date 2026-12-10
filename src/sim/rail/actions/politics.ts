@@ -13,7 +13,7 @@ import { dropBoss, retainBoss, retainProblem } from '../bosses';
 import { grantFavour, grantProblem, refuseFavour } from '../favours';
 import { introduceBill, introduceProblem, stateMove, stateMoveProblem } from '../stateBills';
 import { budgetMonthly, BUDGETS, bodies, LOBBY_SPEND_MAX, tierAt, isTarget, LOBBYISTS, placeProject, PRESETS, projectProblem, setPreset, type ProjectOrder } from '../lobbyist';
-import { payJudgment, payProblem, quash, quashProblem, refuseJudgment } from '../legal';
+import { GUARD_TIERS, guardTier, payJudgment, payProblem, quash, quashProblem, refuseJudgment } from '../legal';
 import { officialProblem, workOfficial } from '../charters';
 import { canManage, type RailGameState, type RailAction } from '../railGame';
 
@@ -61,9 +61,12 @@ export function politicsStep(state: RailGameState, action: RailAction): RailGame
       return next;
     }
     case 'hireGuards': {
-      if (!!state.legal?.guards === action.on) return state;
+      const tier = action.tier && GUARD_TIERS[action.tier] ? action.tier : undefined;
+      if (!!state.legal?.guards === action.on && (!action.on || !tier || guardTier(state) === tier)) return state;
       const next = structuredClone(state);
-      (next.legal ??= { suits: [], warrants: [] }).guards = action.on;
+      const l = (next.legal ??= { suits: [], warrants: [] });
+      l.guards = action.on;
+      if (action.on && tier) l.guardTier = tier;
       return next;
     }
     case 'lobbyBudget': {

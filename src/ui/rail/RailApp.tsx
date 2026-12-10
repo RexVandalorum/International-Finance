@@ -68,7 +68,7 @@ import { ResizeHandle, usePanelWidth } from './PanelResize';
 import { alertCount, alertItems, loadAlertPrefs, saveAlertPrefs, triggerOn, TRIGGERS, type AlertPrefs, type Drawer } from './alerts';
 import { JumpBar, type Jump } from './Controls';
 import { LendingDesk } from './LendingDesk';
-import { RailBondsHeld } from './RailBonds';
+import { heldRoadBonds } from './RailBonds';
 import { TradeSizeBar } from './TradeSize';
 import { SchemesList } from './SchemeDesk';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
@@ -951,8 +951,7 @@ function MarketsDrawer({ network, selection, onSelect, game, act, top, onCover, 
         <SchemesList game={game} act={act} />
         <StandingOrders game={game} act={act} />
         <ShareList flat mineOnly network={network} game={game} act={act} selection={selection} onSelect={onSelect} onCover={onCover} onWide={onWide} />
-        {(exchangeWorth(game) > 0 || Object.keys(exchangeOf(game).short ?? {}).length > 0) && <ExchangePanel game={game} act={act} mineOnly title="On the Exchange" />}
-        <RailBondsHeld game={game} act={act} onRoad={(id) => onSelect({ kind: 'railroad', id })} />
+        {(exchangeWorth(game) > 0 || Object.keys(exchangeOf(game).short ?? {}).length > 0 || heldRoadBonds(game).length > 0) && <ExchangePanel game={game} act={act} mineOnly title="On the Exchange" onRoad={(id) => onSelect({ kind: 'railroad', id })} />}
         {(game.loansOut?.length ?? 0) > 0 && <LendingDesk game={game} act={act} notesOnly />}
       </>}
       {tab === 'stocks' && <>

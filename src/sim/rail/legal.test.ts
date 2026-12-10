@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../rng';
-import { inquiryChance, inquiryThreshold, legalMonth, offence, paidInCapital, pullIn, quashCost, shotChance, suitChance, suitThreshold, warrantChance, warrantIn } from './legal';
+import { GUARD_TIERS, guardsMonthly, guardTier, inquiryChance, inquiryThreshold, legalMonth, offence, paidInCapital, pullIn, quashCost, shotChance, suitChance, suitThreshold, warrantChance, warrantIn } from './legal';
 import { newRailGame, railStep, type RailGameState } from './railGame';
 
 const SCENARIO = 'trunk-lines-1865';
@@ -87,6 +87,22 @@ describe('the law', () => {
     expect(bare).toBeGreaterThan(0);
     const guarded = railStep(g, { type: 'hireGuards', on: true });
     expect(shotChance(guarded)).toBeLessThan(bare);
+  });
+
+  it('offers three kinds of guard, the Pinkerton men best and dearest', () => {
+    const g = newRailGame(SCENARIO, 3);
+    g.notoriety = 100;
+    const pick = (tier: 'watchmen' | 'agency' | 'pinkerton') => railStep(g, { type: 'hireGuards', on: true, tier });
+    const [w, a, p] = [pick('watchmen'), pick('agency'), pick('pinkerton')];
+    expect(guardTier(w)).toBe('watchmen');
+    expect(shotChance(p)).toBeLessThan(shotChance(a));
+    expect(shotChance(a)).toBeLessThan(shotChance(w));
+    expect(guardsMonthly(p)).toBeGreaterThan(guardsMonthly(a));
+    expect(guardsMonthly(a)).toBeGreaterThan(guardsMonthly(w));
+    expect(guardsMonthly(p)).toBe(GUARD_TIERS.pinkerton.monthly);
+    // Changing to another kind keeps them on; letting them go clears them.
+    expect(guardTier(railStep(w, { type: 'hireGuards', on: true, tier: 'pinkerton' }))).toBe('pinkerton');
+    expect(guardsMonthly(railStep(w, { type: 'hireGuards', on: false }))).toBe(0);
   });
 
   it('ends the game if you are shot', () => {

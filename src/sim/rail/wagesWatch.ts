@@ -2,7 +2,7 @@ import { agentName, agentSalary, agentSpec, payOrder, type AgentKind } from './a
 import { BOSS_ORDER, BOSSES } from './bossData';
 import { bossPrice } from './bosses';
 import { isMania } from './era';
-import { GUARDS_MONTHLY } from './legal';
+import { guardsMonthly } from './legal';
 import { LOAN_STEP, loanProblem } from './loans';
 import { budgetMonthly, hired } from './lobbyist';
 import { cur } from './money';
@@ -53,7 +53,7 @@ export function wageForecast(state: RailGameState): WageForecast {
     const spec = id ? agentSpec(kind, id) : undefined;
     if (spec) raw.push({ post: kind, name: agentName(state, spec), amount: agentSalary(state, spec) });
   }
-  if (state.legal?.guards) raw.push({ post: 'guards', name: 'Your guards', amount: GUARDS_MONTHLY });
+  if (state.legal?.guards) raw.push({ post: 'guards', name: 'Your guards', amount: guardsMonthly(state) });
   let cash = state.cash;
   const bills: WageBill[] = raw.map((b) => {
     if (cash < b.amount) return { ...b, unpaid: true };
