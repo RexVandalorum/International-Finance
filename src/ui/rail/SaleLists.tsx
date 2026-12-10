@@ -1,6 +1,6 @@
 import { exchangeOf, instrument } from '../../sim/rail/exchange';
 import type { Network } from '../../sim/rail/network';
-import { ITEMS, type ItemId } from '../../sim/rail/personal';
+import { saleLots, type ItemId } from '../../sim/rail/personal';
 import { sellProceeds, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { closableShorts } from '../../sim/rail/shortfall';
 import { shortEquity } from '../../sim/rail/street';
@@ -8,7 +8,7 @@ import { formatDollars } from '../format';
 
 /** Everything you own that would fetch money, each with a button sized to raise `short`: shares, lots on the Exchange, shorts to buy in, possessions. */
 export function SaleLists({ network, game, short, act }: { network: Network; game: RailGameState; short: number; act: (a: RailAction) => void }) {
-  const owned = (Object.keys(game.personal?.owned ?? {}) as ItemId[]).filter((id) => ITEMS[id].resale > 0);
+  const owned = saleLots(game);
   const roads = Object.entries(game.holdings).filter(([id, n]) => n > 0 && game.companies[id]).sort((a, b) => b[1] * game.companies[b[0]]!.price - a[1] * game.companies[a[0]]!.price);
   const x = exchangeOf(game);
   const lots = Object.entries(x.held).filter(([id, n]) => n > 0 && instrument(id));
@@ -89,10 +89,10 @@ export function SaleLists({ network, game, short, act }: { network: Network; gam
           <>
             <h3>Possessions</h3>
             <ul className="plain sale-list">
-              {owned.map((id) => (
+              {owned.map(({ key: id, label, value, upkeep }) => (
                 <li key={id} className="sale-shares">
-                  <span>{ITEMS[id].label} <span className="quiet small">saves {formatDollars(ITEMS[id].upkeep)} a month, costs standing</span></span>
-                  <span className="sale-lot"><button className="secondary small" onClick={() => act({ type: 'sellItem', item: id })}>Sell for {formatDollars(ITEMS[id].cost * ITEMS[id].resale)}</button></span>
+                  <span>{label} <span className="quiet small">{upkeep ? `saves ${formatDollars(upkeep)} a month, ` : ''}costs standing</span></span>
+                  <span className="sale-lot"><button className="secondary small" onClick={() => act({ type: 'sellItem', item: id as ItemId })}>Sell for {formatDollars(value)}</button></span>
                 </li>
               ))}
             </ul>

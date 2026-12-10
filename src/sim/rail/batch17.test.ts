@@ -150,7 +150,8 @@ describe('short of money for the household', () => {
     meetHousehold(g, news);
     expect(g.shortfall).toBeUndefined();
     expect(g.personal!.standing).toBeLessThan(standing);
-    expect(Object.keys(g.personal!.owned).length).toBeLessThan(2);
+    // Something is sold up; a house sold leaves rooms at the hotel.
+    expect(g.personal!.owned.mansion && g.personal!.owned.yacht).toBeFalsy();
     expect(news.some((x) => /go to law/.test(x.text))).toBe(true);
   });
 });

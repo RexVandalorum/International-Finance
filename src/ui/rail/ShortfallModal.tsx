@@ -1,7 +1,7 @@
 import { cur } from '../../sim/rail/money';
 import { useState } from 'react';
 import type { Network } from '../../sim/rail/network';
-import { ITEMS, type ItemId } from '../../sim/rail/personal';
+import { saleLots } from '../../sim/rail/personal';
 import { sellProceeds, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { coverProblem, saleProceeds } from '../../sim/rail/shortfall';
 import { formatDollars } from '../format';
@@ -9,9 +9,9 @@ import { formatDollars } from '../format';
 /** The household bills are due and the banker will not lend: choose what to sell. */
 export function ShortfallModal({ network, game, act, onLater }: { network: Network; game: RailGameState; act: (a: RailAction) => void; onLater: () => void }) {
   const s = game.shortfall!;
-  const owned = (Object.keys(game.personal?.owned ?? {}) as ItemId[]).filter((id) => ITEMS[id].resale > 0);
+  const owned = saleLots(game);
   const roads = Object.entries(game.holdings).filter(([id, n]) => n > 0 && game.companies[id]).sort((a, b) => b[1] * game.companies[b[0]]!.price - a[1] * game.companies[a[0]]!.price);
-  const [items, setItems] = useState<ItemId[]>([]);
+  const [items, setItems] = useState<string[]>([]);
   const [shares, setShares] = useState<Record<string, number>>({});
   const sale = { items, shares };
   const got = saleProceeds(game, sale);
@@ -31,11 +31,11 @@ export function ShortfallModal({ network, game, act, onLater }: { network: Netwo
           <>
             <h3>Possessions</h3>
             <ul className="plain sale-list">
-              {owned.map((id) => (
+              {owned.map(({ key: id, label, value, upkeep, standing }) => (
                 <li key={id}>
                   <label className="check">
                     <input type="checkbox" checked={items.includes(id)} onChange={(e) => setItems(e.target.checked ? [...items, id] : items.filter((x) => x !== id))} />
-                    <span>{ITEMS[id].label} <span className="quiet small">fetches {formatDollars(ITEMS[id].cost * ITEMS[id].resale)}, saves {formatDollars(ITEMS[id].upkeep)} a month, costs {Math.round(ITEMS[id].standing / 2)} standing</span></span>
+                    <span>{label} <span className="quiet small">fetches {formatDollars(value)}{upkeep ? `, saves ${formatDollars(upkeep)} a month` : ''}, costs {Math.round(standing / 2)} standing</span></span>
                   </label>
                 </li>
               ))}

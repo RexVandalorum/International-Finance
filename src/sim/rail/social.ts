@@ -3,6 +3,7 @@ import { baronActive } from './rivals';
 import type { BackgroundId } from './backgrounds';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { isMania, onEra, refill } from './era';
+import { paintingsOf } from './personal';
 import { BRITISH_ALONE, BRITISH_WITH } from './socialBritain';
 
 // How you pass your evenings. Most months something of your private life gets
@@ -128,7 +129,7 @@ onEra((id) => {
 
 const fits = (e: Entry, state: RailGameState) =>
   (!e.months || e.months.includes(state.month))
-  && (!e.needs || !!state.personal?.owned[e.needs as keyof NonNullable<RailGameState['personal']>['owned']])
+  && (!e.needs || (e.needs === 'art' ? !!state.personal && paintingsOf(state.personal).length > 0 : !!state.personal?.owned[e.needs as keyof NonNullable<RailGameState['personal']>['owned']]))
   && (e.married === undefined || e.married === !!state.personal?.spouse)
   && (!e.background || e.background === state.player?.background)
   && (!e.backed || !!state.backers);

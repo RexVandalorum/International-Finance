@@ -1,7 +1,7 @@
 import { sellAssets } from './legal';
 import { LOAN_STEP, loanProblem, loanRoom as loanRoomOf, takeLoan } from './loans';
 import { repayFromSale } from './margin';
-import { ITEMS, sellItem, upkeep, type ItemId } from './personal';
+import { saleLots, sellLot, upkeep } from './personal';
 import { fillPrice, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
 import { shortEquity } from './street';
@@ -30,7 +30,7 @@ const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
 /** Whether you own anything that would fetch money. */
 export function saleable(state: RailGameState): boolean {
   const p = state.personal;
-  return Object.entries(state.holdings).some(([id, n]) => n > 0 && state.companies[id]) || (!!p && (Object.keys(p.owned) as ItemId[]).some((id) => ITEMS[id].resale > 0));
+  return Object.entries(state.holdings).some(([id, n]) => n > 0 && state.companies[id]) || (!!p && saleLots(state).length > 0);
 }
 
 /** Before the household's month: find the money, or put the question to you. Mutates the state. */
@@ -62,14 +62,16 @@ export function meetHousehold(state: RailGameState, news: RailNews[]): void {
 }
 
 export interface Sale {
-  items?: ItemId[];
+  /** Possessions by kind, paintings as 'art:mill'. */
+  items?: string[];
   shares?: Record<string, number>;
 }
 
 /** What a sale would bring in, before it is made. */
 export function saleProceeds(state: RailGameState, sale: Sale): number {
   let got = 0;
-  for (const id of sale.items ?? []) if (state.personal?.owned[id]) got += ITEMS[id].cost * ITEMS[id].resale;
+  const lots = saleLots(state);
+  for (const key of sale.items ?? []) got += lots.find((l) => l.key === key)?.value ?? 0;
   for (const [id, n] of Object.entries(sale.shares ?? {})) {
     const c = state.companies[id];
     const lot = Math.min(Math.floor(n), state.holdings[id] ?? 0);
@@ -91,10 +93,11 @@ export function coverShortfall(state: RailGameState, sale: Sale, news: RailNews[
   const p = state.personal;
   const { network } = worldOf(state);
   const goods: string[] = [];
-  for (const id of sale.items ?? []) {
-    if (!p?.owned[id] || ITEMS[id].resale <= 0) continue;
-    sellItem(state, id);
-    goods.push(ITEMS[id].label.replace(/^(A|An) /, 'the ').toLowerCase());
+  for (const key of sale.items ?? []) {
+    const lot = saleLots(state).find((l) => l.key === key);
+    if (!lot) continue;
+    sellLot(state, key);
+    goods.push(key.startsWith('art:') ? lot.label : lot.label.replace(/^(A|An) /, 'the ').toLowerCase());
   }
   const roads: string[] = [];
   for (const [id, n] of Object.entries(sale.shares ?? {})) {

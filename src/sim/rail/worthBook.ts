@@ -8,7 +8,7 @@ import { shellPortfolioWorth, ownShare } from './shell';
 import { monthIndex, worksOf, worksValue } from './industry';
 import { linesOf, lineWorth } from './shipping';
 import { bondQuote } from './wrecking';
-import { ITEMS, type ItemId } from './personal';
+import { ITEMS, saleLots, type ItemId } from './personal';
 import { backersCapital } from './backgrounds';
 import { cur } from './money';
 import { lotsOf, lotValue } from './townLots';
@@ -122,10 +122,7 @@ export function worthSnap(state: RailGameState, names: (railroad: string) => str
   put('pools', total(pools), pools);
 
   const things: Record<string, WorthItem> = {};
-  for (const id of Object.keys(state.personal?.owned ?? {}) as ItemId[]) {
-    const it = ITEMS[id];
-    if (it) add(things, id, { n: it.label, v: it.cost * it.resale });
-  }
+  for (const l of saleLots(state)) add(things, l.key, { n: l.label, v: l.value });
   put('possessions', total(things), things);
 
   put('marginLoan', -(state.marginLoan ?? 0));
@@ -180,8 +177,10 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
   switch (a.type) {
     case 'buy': return `Bought shares in the ${names(a.railroad)}`;
     case 'sell': return `Sold shares in the ${names(a.railroad)}`;
-    case 'buyItem': return `Bought ${ITEMS[a.item]?.label.replace(/^A /, 'a ') ?? 'for the household'}`;
-    case 'sellItem': return `Sold ${ITEMS[a.item]?.label.replace(/^A /, 'a ') ?? 'a possession'}`;
+    case 'buyItem': return `Bought ${ITEMS[a.item]?.label.replace(/^(A|An) /, (x) => x.toLowerCase()) ?? 'for the household'}`;
+    case 'sellItem': return a.item.startsWith('art:') ? 'Sold a painting' : `Sold ${ITEMS[a.item as ItemId]?.label.replace(/^(A|An) /, (x) => x.toLowerCase()) ?? 'a possession'}`;
+    case 'buyPainting': return 'Bought Old Masters';
+    case 'trip': return 'A season away';
     case 'tradeAsset': case 'exchangeWeek': return 'Bought and sold on the Exchange';
     case 'placeOrder': case 'cancelOrder': return 'Orders with your broker';
     case 'sellShort': case 'coverShort': case 'shortRail': case 'coverRail': return 'Short sales';
