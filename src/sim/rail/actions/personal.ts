@@ -1,4 +1,4 @@
-import { flee, fleeProblem, buyItem, charityProblem, giveCharity, itemProblem, marryProblem, propose, MOVE_COST, sellItem } from '../personal';
+import { flee, fleeProblem, buyItem, buyPainting, charityProblem, giveCharity, itemProblem, marryProblem, paintingProblem, propose, MOVE_COST, saleLots, sellLot, takeTrip, tripProblem } from '../personal';
 import { Rng } from '../../rng';
 import { worldOf, type RailGameState, type RailAction } from '../railGame';
 
@@ -6,21 +6,33 @@ import { worldOf, type RailGameState, type RailAction } from '../railGame';
 export function personalStep(state: RailGameState, action: RailAction): RailGameState | null {
   switch (action.type) {
     case 'buyItem': {
-      if (itemProblem(state, action.item)) return state;
+      if (itemProblem(state, action.item, action.variant)) return state;
       const next = structuredClone(state);
-      buyItem(next, action.item, worldOf(next).network.cities.get(next.personal!.home)?.name ?? 'town');
+      buyItem(next, action.item, worldOf(next).network.cities.get(next.personal!.home)?.name ?? 'town', action.variant);
       return next;
     }
     case 'sellItem': {
-      if (!state.personal?.owned[action.item]) return state;
+      if (!saleLots(state).some((l) => l.key === action.item)) return state;
       const next = structuredClone(state);
-      sellItem(next, action.item);
+      sellLot(next, action.item);
+      return next;
+    }
+    case 'buyPainting': {
+      if (paintingProblem(state, action.painting)) return state;
+      const next = structuredClone(state);
+      buyPainting(next, action.painting);
+      return next;
+    }
+    case 'trip': {
+      if (tripProblem(state, action.trip)) return state;
+      const next = structuredClone(state);
+      takeTrip(next, action.trip);
       return next;
     }
     case 'charity': {
-      if (charityProblem(state)) return state;
+      if (charityProblem(state, action.level)) return state;
       const next = structuredClone(state);
-      giveCharity(next);
+      giveCharity(next, action.level);
       return next;
     }
     case 'marry': {

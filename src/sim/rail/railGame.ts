@@ -982,9 +982,12 @@ export interface RailGameState {
 export type RailAction =
   | { type: 'buy'; railroad: string; shares: number; margin?: boolean }
   | { type: 'repayMargin'; amount: number }
-  | { type: 'buyItem'; item: ItemId }
-  | { type: 'sellItem'; item: ItemId }
-  | { type: 'charity' }
+  | { type: 'buyItem'; item: ItemId; variant?: string }
+  /** A possession by its kind, or a painting as 'art:mill'. */
+  | { type: 'sellItem'; item: ItemId | `art:${string}` }
+  | { type: 'buyPainting'; painting: string }
+  | { type: 'charity'; level?: string }
+  | { type: 'trip'; trip: string }
   | { type: 'marry'; match: Match }
   | { type: 'moveHome'; city: string }
   | { type: 'sell'; railroad: string; shares: number }
@@ -1011,7 +1014,7 @@ export type RailAction =
   | { type: 'shortRail'; railroad: string; shares: number }
   | { type: 'coverRail'; railroad: string; shares: number }
   | { type: 'lend'; request: number; amount: number }
-  | { type: 'coverShortfall'; items?: ItemId[]; shares?: Record<string, number> }
+  | { type: 'coverShortfall'; items?: string[]; shares?: Record<string, number> }
   | { type: 'boardDelegate'; railroad: string }
   /** Whether this road's annual meeting calls you in when it sits. */
   | { type: 'meetingCall'; railroad: string; call: boolean }

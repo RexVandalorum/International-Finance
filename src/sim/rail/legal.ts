@@ -10,7 +10,7 @@ import { CONGRESS, effectiveMood, LEGISLATURES } from './politics';
 import { baronActive } from './rivals';
 import { fillPrice, parOf, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
 import { repayFromSale } from './margin';
-import { ITEMS, type ItemId } from './personal';
+import { saleLots, sellLot } from './personal';
 import { cur } from './money';
 
 // When a scheme is revealed, the law follows. Shareholders sue for what they
@@ -240,8 +240,7 @@ export function judgmentDue(j: Judgment): number {
 /** What your shares and possessions would fetch if sold now. */
 export function saleableAssets(state: RailGameState): number {
   const shares = Object.entries(state.holdings).reduce((s, [id, n]) => s + (state.companies[id] ? sellProceeds(state.companies[id]!, n) : 0), 0);
-  const owned = Object.keys(state.personal?.owned ?? {}) as ItemId[];
-  return shares - (state.marginLoan ?? 0) + owned.reduce((s, id) => s + ITEMS[id].cost * ITEMS[id].resale, 0);
+  return shares - (state.marginLoan ?? 0) + saleLots(state).reduce((s, l) => s + l.value, 0);
 }
 
 /**
@@ -267,13 +266,10 @@ export function sellAssets(state: RailGameState, need: number): string[] {
   }
   const p = state.personal;
   if (p) {
-    const items = (Object.keys(p.owned) as ItemId[]).filter((id) => ITEMS[id].resale > 0).sort((a, b) => ITEMS[b].cost * ITEMS[b].resale - ITEMS[a].cost * ITEMS[a].resale);
-    for (const id of items) {
+    for (const lot of saleLots(state)) {
       if (state.cash >= need) break;
-      delete p.owned[id];
-      state.cash += ITEMS[id].cost * ITEMS[id].resale;
-      p.standing = Math.max(0, p.standing - ITEMS[id].standing / 2);
-      sold.push(ITEMS[id].label.replace(/^(A|An) /, 'the ').toLowerCase());
+      sellLot(state, lot.key);
+      sold.push(lot.key.startsWith('art:') ? lot.label : lot.label.replace(/^(A|An) /, 'the ').toLowerCase());
     }
   }
   return sold;

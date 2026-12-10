@@ -331,7 +331,7 @@ export const HELP = {
   },
   spending: {
     title: 'Spending your own money',
-    game: 'Houses, amusements and charity from your own fortune. They raise your standing in society, and charity lowers notoriety.',
+    game: 'Houses, amusements and good works from your own fortune. Each comes in several choices with their own price, upkeep and standing; trade a possession up or down and the old one is sold toward it. Old Masters are bought one at a time from what the dealers have each quarter, and every picture adds its standing. Churches and colleges can each be given once at every size, and count for ever. Charity and a season away are once a year; a tour of Europe gets the dealers\' best prices for a year.',
     history: 'Vanderbilt gave a million dollars to found Vanderbilt University in 1873, partly to mend his reputation.',
   },
   construction_rivals: {

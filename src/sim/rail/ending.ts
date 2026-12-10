@@ -2,7 +2,7 @@ import { controlledBy, PLAYER } from './control';
 import { isMania } from './era';
 import { BILL_ORDER, BILLS, passed } from './federal';
 import { routeMiles } from './network';
-import { ITEMS, type ItemId } from './personal';
+import { giftOf, giftsOf, isGift, ownedItem, paintingsOf, type ItemId } from './personal';
 import { railNetWorth, worldOf, type RailGameState, type RailNews } from './railGame';
 import { baronActive } from './rivals';
 import { cur } from './money';
@@ -93,7 +93,7 @@ export function exploits(state: RailGameState): { label: string; value: string }
   const miles = mine.reduce((s, id) => s + routeMiles(network.railroads.get(id)!), 0);
   const invested = mine.reduce((s, id) => s + (state.companies[id]?.invested ?? 0), 0);
   const p = state.personal;
-  const owned = Object.keys(p?.owned ?? {}) as ItemId[];
+  const owned = p ? [...(Object.keys(p.owned) as ItemId[]).filter((id) => !isGift(id) && id !== 'art').map((id) => ownedItem(p, id).label), ...giftsOf(p).map((g) => giftOf(g)?.v.name ?? ''), ...paintingsOf(p).map((pt) => `${pt.artist}'s ${pt.title}`)].filter(Boolean) : [];
   const laws = BILL_ORDER.filter((id) => passed(state, id));
   const out: { label: string; value: string }[] = [
     { label: 'Fortune', value: `${money(now)}, from ${money(start)}${now >= start ? ` (${(now / Math.max(1, start)).toFixed(1)} times over)` : ''}` },
@@ -103,7 +103,7 @@ export function exploits(state: RailGameState): { label: string; value: string }
     { label: 'Name in the papers', value: state.notoriety >= 60 ? 'Infamous' : state.notoriety >= 30 ? 'Notorious' : state.notoriety >= 10 ? 'Talked about' : 'Respected' },
   ];
   if (p) out.push({ label: 'Society', value: `Standing ${Math.round(p.standing)} of 100${p.spouse ? `, married to ${p.spouse.name}` : ''}${p.children.length ? `, ${p.children.length} child${p.children.length === 1 ? '' : 'ren'}` : ''}` });
-  if (owned.length) out.push({ label: 'Possessions', value: owned.map((id) => ITEMS[id].label.replace(/^(A|An) /, '').toLowerCase()).join(', ') });
+  if (owned.length) out.push({ label: 'Possessions', value: owned.map((l) => l.replace(/^(A|An) /, '')).join(', ') });
   const legal = state.legal;
   const troubles = [
     legal?.arrests ? `arrested ${legal.arrests === 1 ? 'once' : `${legal.arrests} times`}` : '',
