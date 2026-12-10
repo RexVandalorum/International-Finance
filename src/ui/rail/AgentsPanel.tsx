@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { BankerLetters } from './BankerLetters';
 import { agentName, agentProblem, agentSalary, agentSpec, agentsCost, ATTORNEY_ORDER, ATTORNEYS, DETECTIVE_ORDER, DETECTIVES, PRESS_MEN, PRESS_ORDER, WIRE_ORDER, WIRES, type AgentKind, type AgentSpec } from '../../sim/rail/agents';
 import { jobCost, jobOf, jobProblem, JOBS, jobsFor, type JobId, type Post } from '../../sim/rail/agentJobs';
 import { tipsFor } from '../../sim/rail/newsEdge';
@@ -302,7 +303,7 @@ export function AgentsPanel({ game, act, onPolitics, posts, title = 'Your Agents
     {
       tile: { id: 'banker', icon: 'bank', title: 'Banker', who: loan > 0 ? `Owed ${formatDollars(loan)}` : 'No debt', cost: loan > 0 ? (loan * loanRate(game)) / 12 : 0,
         flag: loan > loanLimit(game) ? 'You owe him more than he will lend on what you own.' : null, word: null },
-      body: () => <LoanDesk game={game} act={act} bare />,
+      body: () => <><LoanDesk game={game} act={act} bare /><BankerLetters /></>,
     },
   ];
   const row = posts ? posts.map((p) => tiles.find((t) => t.tile.id === p)!).filter(Boolean) : tiles;

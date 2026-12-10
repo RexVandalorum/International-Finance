@@ -1,4 +1,4 @@
-import { agentName, agentSalary, agentSpec, type AgentKind } from './agents';
+import { agentName, agentSalary, agentSpec, payOrder, type AgentKind } from './agents';
 import { BOSS_ORDER, BOSSES } from './bossData';
 import { bossPrice } from './bosses';
 import { isMania } from './era';
@@ -16,9 +16,11 @@ import { overdrawn } from './shortfall';
 // something. A man who goes unpaid leaves your service.
 
 /** One man's (or the guards') wages at the month's end, in the order they are paid. */
+export type WagePost = AgentKind | 'lobby' | 'guards' | 'boss';
+
 export interface WageBill {
   /** Where he works: an agent's post, 'lobby', 'guards', or 'boss'. */
-  post: AgentKind | 'lobby' | 'guards' | 'boss';
+  post: WagePost;
   name: string;
   amount: number;
   /** Your cash will not reach him on the banker's reckoning. */
@@ -46,7 +48,7 @@ export function wageForecast(state: RailGameState): WageForecast {
   for (const id of BOSS_ORDER) if (mine[id] && BOSSES[id]) raw.push({ post: 'boss', name: BOSSES[id]!.name, amount: bossPrice(state, id) });
   const l = hired(state);
   if (l) raw.push({ post: 'lobby', name: l.name, amount: l.salary });
-  for (const kind of ['press', 'detective', 'wire', 'attorney'] as AgentKind[]) {
+  for (const kind of payOrder(state)) {
     const id = state.agents?.[kind];
     const spec = id ? agentSpec(kind, id) : undefined;
     if (spec) raw.push({ post: kind, name: agentName(state, spec), amount: agentSalary(state, spec) });

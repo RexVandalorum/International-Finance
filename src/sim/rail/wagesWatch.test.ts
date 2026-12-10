@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { agentsMonth, ATTORNEYS, payOrder } from './agents';
 import { GUARDS_MONTHLY } from './legal';
 import { newRailGame, railStep, type RailGameState } from './railGame';
 import { liveWageWarning, wageForecast, wageNote, watchWages } from './wagesWatch';
@@ -63,6 +64,20 @@ describe("the banker's warning before your men go unpaid", () => {
     expect(wageNote(g, 0)).toBe(0);
     const n = wageNote(g, 2_500);
     expect([0, 10_000]).toContain(n);
+  });
+
+  it('pays the dearest man first, so a short purse loses the cheaper men', () => {
+    let g = staffed();
+    g = railStep(g, { type: 'hireAgent', kind: 'attorney', id: 'firm' });
+    expect(ATTORNEYS.firm.salary).toBeGreaterThan(1_000);
+    expect(payOrder(g)).toEqual(['attorney', 'press', 'detective']);
+    // Enough for the law firm and the captain, not for the man on the daily between them.
+    g.cash = 1_200 + 500;
+    expect(wageForecast(g).bills.filter((b) => b.unpaid).map((b) => b.post)).toEqual(['press', 'guards']);
+    agentsMonth(g, []);
+    expect(g.agents?.attorney).toBe('firm');
+    expect(g.agents?.press).toBeUndefined();
+    expect(g.agents?.detective).toBe('captain');
   });
 
   it('runs at every settlement', () => {

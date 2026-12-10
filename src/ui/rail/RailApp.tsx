@@ -40,7 +40,8 @@ import { ShortfallModal } from './ShortfallModal';
 import { MergerOfferModal } from './MergerOfferModal';
 import { ReceiverWarningModal } from './ReceiverWarning';
 import { liveWarnings } from '../../sim/rail/receiverWatch';
-import { liveWageWarning } from '../../sim/rail/wagesWatch';
+import { liveWageWarning, wageForecast } from '../../sim/rail/wagesWatch';
+import { loadBankerLetters, wagesLetterWanted } from './BankerLetters';
 import { WageWarningModal } from './WageWarning';
 import { ClaimModal } from './ClaimModal';
 import { openClaims } from '../../sim/rail/claims';
@@ -465,7 +466,7 @@ export function RailApp() {
   const doneWarn = (id: string) => setWarnsDone((d) => ({ turn, ids: d.turn === turn ? [...d.ids, id] : [id] }));
   // The banker's warning that your cash will not meet your men's wages at the month's end: it stops the clock too, once a month.
   const [wagesLater, setWagesLater] = useState(-1);
-  const wageWarn = wagesLater !== turn && !report && !meeting && !staffing && !setup && !ending && !game.shortfall && !overdrawn(game) && !workAsk && !bridgeAsk && !mergerOffer && !claimUp && !receiverWarn && !!liveWageWarning(game) && here(wagesDay(game));
+  const wageWarn = wagesLater !== turn && !report && !meeting && !staffing && !setup && !ending && !game.shortfall && !overdrawn(game) && !workAsk && !bridgeAsk && !mergerOffer && !claimUp && !receiverWarn && !!liveWageWarning(game) && here(wagesDay(game)) && (() => { const f = wageForecast(game); return wagesLetterWanted(loadBankerLetters(), f.bills, f.gap); })();
   const askKey = workAsk ? `${workAsk.railroad}:${workAsk.city}:${workAsk.kind}` : bridgeAsk ? `${bridgeAsk.railroad}:${bridgeAsk.from}:${bridgeAsk.to}:${bridgeAsk.river}` : '';
   useEffect(() => {
     if (askKey) clock.pause();
