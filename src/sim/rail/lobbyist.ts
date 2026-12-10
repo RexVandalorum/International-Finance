@@ -622,6 +622,8 @@ export interface Debate {
   /** For a bill: the side you want. */
   side?: 1 | -1;
   mine?: boolean;
+  /** A bill waiting for the house to finish the one before it: nothing to work yet. */
+  waiting?: boolean;
 }
 
 export function debates(state: RailGameState): Debate[] {
@@ -642,6 +644,9 @@ export function debates(state: RailGameState): Debate[] {
   }
   for (const b of state.stateBills?.open ?? []) {
     out.push({ kind: 'bill', body: b.body, title: billTitle(b), detail: `vote in ${b.monthsLeft} month${b.monthsLeft === 1 ? '' : 's'}; ${b.support > 0.15 ? 'likely to pass' : b.support < -0.15 ? 'likely to fail' : 'too close to call'}`, project: 'buyVotes', side: wantOf(b), mine: b.mine });
+  }
+  for (const b of state.stateBills?.queue ?? []) {
+    out.push({ kind: 'bill', body: b.body, title: billTitle(b), detail: 'waits for the bill before it', project: 'buyVotes', side: wantOf(b), mine: b.mine, waiting: true });
   }
   for (const b of state.federal?.bills ?? []) {
     out.push({ kind: 'bill', body: CONGRESS, title: BILLS[b.id].title, detail: `vote in ${b.monthsLeft} month${b.monthsLeft === 1 ? '' : 's'}; ${b.support > 0.15 ? 'likely to pass' : b.support < -0.15 ? 'likely to fail' : 'too close to call'}`, project: 'buyVotes', bill: b.id, side: BILLS[b.id].good ? 1 : -1 });

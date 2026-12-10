@@ -1,11 +1,11 @@
+import { debates } from './lobbyist';
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../rng';
 import { billMoveProblem, federalMonth, moveCost, MOVES, SUNSET_MONTHS } from './federal';
 import { charterMoodBonus, relativeRateCap } from './politics';
-import { newRailGame, railStep, type RailGameState, type RailNews } from './railGame';
+import { worldOf, newRailGame, railStep, type RailGameState, type RailNews } from './railGame';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { PLAYER } from './control';
-import { worldOf } from './railGame';
 import {
   billBefore, governorOf, hasLaw, roadLawsIn, vetoChance, introduceCost, introduceProblem, introducible, RAIL_TAX_PER_MILE, stateBillsMonth, stateLawCostFactor, stateMoveProblem, type StateBill,
 } from './stateBills';
@@ -241,5 +241,37 @@ describe('consolidation needs the state', () => {
     no.stateBills!.open.find((x) => x.merger)!.monthsLeft = 1;
     stateBillsMonth(no, new Rng(1), []);
     expect(no.companies['hudson-river']).toBeTruthy();
+  });
+
+  it('your act goes ahead of a public bill in a busy house, which waits and comes back as it was', () => {
+    const g = newRailGame(trunkLines1865.id, 9);
+    g.cash = 5_000_000;
+    g.companies['ny-central']!.controller = PLAYER;
+    g.companies['hudson-river']!.controller = PLAYER;
+    g.stateBills = { open: [{ id: 'railTax', body: 'New York', support: 0.2, monthsLeft: 3 }], waiting: {} };
+    const n = railStep(g, { type: 'absorb', buyer: 'ny-central', target: 'hudson-river', payment: 'shares' });
+    expect(n.stateBills!.open.filter((x) => x.body === 'New York')).toHaveLength(1);
+    expect(n.stateBills!.open[0]!.merger).toBeTruthy();
+    expect(n.stateBills!.queue).toEqual([{ id: 'railTax', body: 'New York', support: 0.2, monthsLeft: 3 }]);
+    expect(debates(n).some((d) => d.waiting && d.body === 'New York')).toBe(true);
+    const done = structuredClone(n);
+    done.stateBills!.open[0]!.support = 0.9;
+    done.stateBills!.open[0]!.monthsLeft = 1;
+    stateBillsMonth(done, new Rng(1), []);
+    stateBillsMonth(done, new Rng(2), []);
+    expect(done.stateBills!.open.find((x) => x.body === 'New York')?.id).toBe('railTax');
+  });
+
+  it('a consolidation stuck behind a public bill in an older save goes ahead next month', () => {
+    const g = newRailGame(trunkLines1865.id, 9);
+    g.companies['ny-central']!.controller = PLAYER;
+    g.companies['hudson-river']!.controller = PLAYER;
+    const n = railStep({ ...g, cash: 5_000_000 }, { type: 'absorb', buyer: 'ny-central', target: 'hudson-river', payment: 'shares' });
+    const act = n.stateBills!.open.find((x) => x.merger)!;
+    n.stateBills = { open: [{ id: 'railTax', body: 'New York', support: 0, monthsLeft: 5 }], queue: [act], waiting: {} };
+    for (const b of worldOf(n).scenario.barons) n.baronCash[b.id] = 0;
+    stateBillsMonth(n, new Rng(1), []);
+    expect(n.stateBills!.open.find((x) => x.body === 'New York')?.merger).toBeTruthy();
+    expect(n.stateBills!.queue?.[0]?.id).toBe('railTax');
   });
 });
