@@ -12,5 +12,7 @@ export default defineConfig({
     include: ['src/**/*.test.ts'],
     // The full map takes a while to settle a month, and some tests play out years of it.
     testTimeout: 30_000,
+    // Lets each worker answer the main process between tests (see the file).
+    setupFiles: ['./src/testSetup.ts'],
   },
 });
