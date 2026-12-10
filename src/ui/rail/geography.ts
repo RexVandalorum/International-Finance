@@ -139,7 +139,7 @@ export const MINOR_RIVERS: { name: string; points: Pt[]; wide?: boolean }[] = [
       [-74.95, 41.48], [-75.05, 41.62], [-75.08, 41.8], [-75.28, 41.95], [-75.4, 42.05],
     ],
   },
-  { name: 'Potomac', points: [[-77.045, 38.84], [-77.055, 38.875], [-77.08, 38.91], [-77.13, 38.95], [-77.5, 39.2], [-77.8, 39.5], [-78.4, 39.6], [-78.76, 39.65], [-79.2, 39.4]] },
+  { name: 'Potomac', points: [[-77.045, 38.84], [-77.055, 38.875], [-77.08, 38.91], [-77.13, 38.95], [-77.25, 39.0], [-77.54, 39.27], [-77.63, 39.31], [-77.73, 39.32], [-77.8, 39.43], [-77.82, 39.6], [-78.18, 39.69], [-78.46, 39.53], [-78.76, 39.65], [-78.98, 39.44], [-79.2, 39.4]] },
   { name: 'Mohawk', points: [[-73.75, 42.75], [-74.2, 42.85], [-74.9, 43.0], [-75.25, 43.1]] },
   { name: 'Genesee', points: [[-77.61, 43.25], [-77.75, 42.8], [-77.9, 42.3], [-78.0, 42.0]] },
   { name: 'Wabash', points: [[-84.8, 40.6], [-85.5, 40.86], [-86.37, 40.74], [-86.9, 40.43], [-87.42, 39.47], [-87.55, 38.68], [-88.0, 37.9]] },
@@ -173,8 +173,9 @@ export const STATE_LINES: Pt[][] = [
   // Virginia, from the ocean below Chincoteague to Pocomoke Sound.
   [[-75.7, 38.46], [-75.07, 38.45]],
   [[-75.29, 38.027], [-75.42, 38.02], [-75.63, 37.96], [-75.9, 37.95]],
-  [[-79.48, 39.72], [-79.48, 39.2], [-78.77, 39.65], [-78.34, 39.58], [-77.72, 39.32]],
-  [[-77.72, 39.32], [-78.1, 39.1], [-78.6, 38.9], [-79.3, 38.4], [-79.9, 38.0], [-80.3, 37.8]],
+  // Maryland's western line, down to the Fairfax Stone and across to the head of the Potomac, which is the line from there.
+  [[-79.48, 39.72], [-79.48, 39.2], [-79.2, 39.4]],
+  [[-77.73, 39.32], [-78.1, 39.1], [-78.6, 38.9], [-79.3, 38.4], [-79.9, 38.0], [-80.3, 37.8]],
   [[-84.82, 41.76], [-84.82, 39.1]],
   [[-84.82, 41.7], [-83.45, 41.73]],
   [[-84.82, 41.76], [-87.52, 41.76]],
@@ -228,6 +229,20 @@ export const STATE_NAMES: { name: string; at: Pt }[] = [
 export const STATE_PARTS: { name: string; at: Pt }[] = [
   { name: 'New York', at: [-72.9, 40.85] },
   { name: 'Virginia', at: [-75.85, 37.55] },
+  // Maryland's western panhandle, cut off from the rest at the narrows of Hancock.
+  { name: 'Maryland', at: [-79.2, 39.6] },
+  { name: 'Maryland', at: [-78.6, 39.66] },
+];
+
+/**
+ * States with land on the map but no room for their name on it: the strip of
+ * Missouri and Iowa west of the Mississippi, and little Delaware. They are
+ * tinted and drawn on the legislatures map, but the main map leaves them unnamed.
+ */
+export const QUIET_STATES: { name: string; at: Pt }[] = [
+  { name: 'Missouri', at: [-90.62, 37.75] },
+  { name: 'Iowa', at: [-90.8, 42.0] },
+  { name: 'Delaware', at: [-75.5, 38.95] },
 ];
 
 /**
@@ -336,10 +351,11 @@ export const TERRAIN_LABELS: { name: string; at: Pt; anchor: 'start' | 'middle' 
 const AMERICA = {
   bounds: { ...BOUNDS }, lakes: [...LAKES], seas: [...SEAS], mountains: [...MOUNTAINS], prairie: [...PRAIRIE], woods: [...WOODS],
   minor: [...MINOR_RIVERS], lines: [...STATE_LINES], names: [...STATE_NAMES], labels: { ...LABELS }, riverLabels: { ...RIVER_LABELS }, terrain: [...TERRAIN_LABELS],
+  quiet: [...QUIET_STATES] as { name: string; at: Pt }[],
 };
 const BRITAIN: typeof AMERICA = {
   bounds: BRITISH_BOUNDS, lakes: BRITISH_LAKES, seas: BRITISH_SEAS, mountains: BRITISH_MOUNTAINS, prairie: BRITISH_PRAIRIE, woods: BRITISH_WOODS,
-  minor: BRITISH_MINOR_RIVERS, lines: BRITISH_STATE_LINES, names: BRITISH_STATE_NAMES, labels: BRITISH_LABELS, riverLabels: BRITISH_RIVER_LABELS, terrain: BRITISH_TERRAIN_LABELS,
+  minor: BRITISH_MINOR_RIVERS, lines: BRITISH_STATE_LINES, names: BRITISH_STATE_NAMES, labels: BRITISH_LABELS, riverLabels: BRITISH_RIVER_LABELS, terrain: BRITISH_TERRAIN_LABELS, quiet: [],
 };
 // Railroad Fever is drawn on the American map, close in on Indiana and its neighbours. At this
 // scale the smaller rivers are drawn along their real courses, the lake shores are closer,
@@ -385,6 +401,9 @@ const INDIANA_RIVER_LABELS: typeof RIVER_LABELS = {
 };
 const INDIANA_MAP: typeof AMERICA = {
   ...AMERICA, bounds: { west: -88.8, east: -82.6, south: 37.75, north: 42.5 },
+  // Indiana's neighbours, named inside the close map's edges for the legislatures map.
+  names: AMERICA.names.filter((n) => !['Illinois', 'Ohio', 'Michigan', 'Kentucky'].includes(n.name)),
+  quiet: [...AMERICA.quiet, { name: 'Illinois', at: [-88.35, 40.2] }, { name: 'Ohio', at: [-84.35, 40.0] }, { name: 'Michigan', at: [-85.4, 42.15] }, { name: 'Kentucky', at: [-84.75, 38.35] }],
   // Names moved off their neighbours where the towns stand close.
   labels: {
     ...LABELS,
@@ -397,7 +416,7 @@ const INDIANA_MAP: typeof AMERICA = {
 };
 const WEST: typeof AMERICA = {
   bounds: WEST_BOUNDS, lakes: WEST_LAKES, seas: WEST_SEAS, mountains: WEST_MOUNTAINS, prairie: WEST_PRAIRIE, woods: WEST_WOODS,
-  minor: WEST_MINOR_RIVERS, lines: WEST_STATE_LINES, names: WEST_STATE_NAMES, labels: WEST_LABELS, riverLabels: WEST_RIVER_LABELS, terrain: WEST_TERRAIN_LABELS,
+  minor: WEST_MINOR_RIVERS, lines: WEST_STATE_LINES, names: WEST_STATE_NAMES, labels: WEST_LABELS, riverLabels: WEST_RIVER_LABELS, terrain: WEST_TERRAIN_LABELS, quiet: [],
 };
 onEra((id) => {
   const g = isMania(id) ? BRITAIN : isPacific(id) ? WEST : isIndiana(id) ? INDIANA_MAP : AMERICA;
@@ -411,6 +430,7 @@ onEra((id) => {
   refill(MINOR_RIVERS, g.minor);
   refill(STATE_LINES, g.lines);
   refill(STATE_NAMES, g.names);
+  refill(QUIET_STATES, g.quiet);
   refill(LABELS, g.labels);
   refill(RIVER_LABELS, g.riverLabels);
   refill(TERRAIN_LABELS, g.terrain);

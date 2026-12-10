@@ -221,7 +221,7 @@ export const HELP = {
   },
   legislatures: {
     title: 'The legislatures',
-    game: 'One box for Congress and each state: how friendly it is to the railroads, a line for your influence there, and any charter or law coming up. Click a box for its people, its party in control, its officials, the roads that run there, and the campaign gifts and sessions your money can buy. Friendly legislatures grant charters and kill hostile bills; hostile ones pass rate laws and open investigations. The people are counted from the censuses of 1860, 1870 and 1880. The party in control is settled at each election and is for your information: what moves a charter is the legislature\'s temper toward the railroads.',
+    game: 'A map of the states, coloured by the overlay you pick: mood, the public, laws, influence, where your lobbyist works, or warrants. Left-click a state (or the Congress tile out at sea) for its special projects and their prices, its bosses, and whether your lobbyist works there; right-click it for its page: its people, its party in control, its officials, the roads that run there. A scroll under a name means bills before the house: hover it for the odds each passes. A hat is a boss: green on your retainer, gold to be had, red working for a rival. Rival barons buy bosses too. Friendly legislatures grant charters and kill hostile bills; hostile ones pass rate laws and open investigations. The people are counted from the censuses of 1860, 1870 and 1880.',
     history: 'The Granger movement of farmers won railroad rate laws in Illinois, Iowa, Minnesota and Wisconsin between 1871 and 1874.',
   },
   congress: {

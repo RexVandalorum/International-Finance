@@ -17,8 +17,11 @@ export interface BossTie {
 export interface BossState {
   /** Bosses on your retainer. */
   mine: Record<string, BossTie>;
-  /** Bosses who sold you out, and to whom, and for how many more months. */
-  sold: Record<string, { baron: string; months: number }>;
+  /**
+   * Bosses working for a rival baron, and for how many more months: one who
+   * sold you out, or one a rival took on while he was free.
+   */
+  sold: Record<string, { baron: string; months: number; retained?: boolean }>;
   /** Bosses who have fallen, and when. */
   fallen: Record<string, number>;
 }
@@ -30,6 +33,10 @@ export const FALL_YEAR_CHANCE = 0.25;
 export const SOLD_MONTHS = 12;
 export const BOSS_MOOD = 0.01;
 export const BOSS_PUSH = 0.025;
+/** Odds a rich rival with track in a free boss's state takes him on, a month. */
+export const RIVAL_RETAIN_CHANCE = 0.015;
+/** How long a rival keeps a boss he took on, at the least. */
+export const RIVAL_RETAIN_MONTHS = 12;
 
 const has = (b: BossSpec, t: BossTrait) => b.traits.includes(t);
 
@@ -54,7 +61,8 @@ export function bossPrice(state: RailGameState, id: string): number {
 export function retainProblem(state: RailGameState, id: string): string | null {
   if (!BOSSES[id] || !bossesNow(state).includes(id)) return 'He is not to be had.';
   if (isMine(state, id)) return 'He is yours already.';
-  if (state.bosses?.sold[id]) return `He has sold himself to a rival for ${state.bosses.sold[id]!.months} more months.`;
+  const sold = state.bosses?.sold[id];
+  if (sold) return sold.retained ? `He is on a rival's retainer for ${sold.months} more months.` : `He has sold himself to a rival for ${sold.months} more months.`;
   if (state.cash < bossPrice(state, id) * 3) return 'He wants three months in hand.';
   return null;
 }
@@ -82,8 +90,15 @@ export function bossesMonth(state: RailGameState, rng: Rng, news: RailNews[]): v
   const { scenario } = worldOf(state);
   for (const [id, sold] of Object.entries(s.sold)) {
     sold.months -= 1;
+    // A rival who took a boss on pays him by the month, as you would.
+    if (sold.retained) {
+      const price = bossPrice(state, id);
+      if ((state.baronCash[sold.baron] ?? 0) < price) sold.months = 0;
+      else state.baronCash[sold.baron]! -= price;
+    }
     if (sold.months <= 0) delete s.sold[id];
   }
+  rivalsRetain(state, rng, news);
   for (const id of BOSS_ORDER) {
     const b = BOSSES[id]!;
     if (!LEGISLATURES[b.body] || s.fallen[id] || state.year < b.from) continue;
@@ -137,5 +152,34 @@ export function bossesMonth(state: RailGameState, rng: Rng, news: RailNews[]): v
   for (const [id] of Object.entries(s.sold)) {
     const b = BOSSES[id]!;
     for (const x of state.stateBills?.open ?? []) if (x.body === b.body) x.support = Math.max(-1, Math.min(1, x.support - wantOf(x) * BOSS_PUSH * b.reach));
+  }
+}
+
+/** The rival barons who run track in a state, or any rival for Congress. */
+function rivalsIn(state: RailGameState, body: string): string[] {
+  const { scenario, network } = worldOf(state);
+  if (body === CONGRESS) return scenario.barons.map((b) => b.id);
+  return scenario.barons.filter((bn) => Object.entries(state.companies).some(([id, c]) => c.controller === bn.id
+    && (network.railroads.get(id)?.segments ?? []).some((sg) => network.cities.get(sg.from)?.state === body || network.cities.get(sg.to)?.state === body))).map((b) => b.id);
+}
+
+/**
+ * Rival barons buy the bosses too. A free boss in a state where a rich rival
+ * runs track may go onto his retainer for a year or two, and works against
+ * you until the rival stops paying. Mutates the state.
+ */
+export function rivalsRetain(state: RailGameState, rng: Rng, news: RailNews[]): void {
+  const s = bosses(state);
+  const { scenario } = worldOf(state);
+  for (const id of bossesNow(state)) {
+    if (s.mine[id] || s.sold[id]) continue;
+    const b = BOSSES[id]!;
+    const price = bossPrice(state, id);
+    const rich = rivalsIn(state, b.body).filter((x) => (state.baronCash[x] ?? 0) > price * 36);
+    if (!rich.length || !rng.chance(RIVAL_RETAIN_CHANCE * (has(b, 'fickle') ? 1.5 : 1))) continue;
+    const baron = rich[Math.floor(rng.next() * rich.length)]!;
+    s.sold[id] = { baron, months: RIVAL_RETAIN_MONTHS + Math.floor(rng.next() * 13), retained: true };
+    const who = scenario.barons.find((x) => x.id === baron)?.name ?? 'A rival';
+    news.push({ kind: 'politics', text: `${who} has put ${b.name} of ${b.machine} on his retainer. ${b.body === CONGRESS ? 'His members' : `The ${b.body} members he owns`} will vote against your bills.` });
   }
 }
