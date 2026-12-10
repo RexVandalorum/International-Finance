@@ -1,4 +1,5 @@
 import { type ReceiverWarning } from './receiverWatch';
+import type { WageWarning } from './wagesWatch';
 import type { IllicitMonth } from './illicit';
 import { type Brief } from './boardHire';
 import { actionCashLabel, keepWorthSnap, noteCash, type CashMonth, type WorthSnap } from './worthBook';
@@ -941,6 +942,8 @@ export interface RailGameState {
   mergerOffers?: MergerOffer[];
   /** Your roads the treasurer expects to go to a receiver at the end of this month. */
   receiverWarnings?: ReceiverWarning[];
+  /** Your banker's warning that your cash will not meet your men's wages at the end of this month. */
+  wageWarning?: WageWarning;
   nextMergerOffer?: number;
   /** When a baron last asked to buy each of your roads, as year × 12 + month − 1. */
   mergerAsked?: Record<string, number>;
