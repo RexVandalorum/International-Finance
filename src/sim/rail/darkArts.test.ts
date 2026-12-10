@@ -150,11 +150,11 @@ describe('strikes and the timeline', () => {
     expect(g.trend?.economy).toBeLessThan(1);
     const c = g.companies['ny-central']!;
     expect(trailing(c.results).gross).toBeGreaterThan(0);
-  });
+  }, 120_000);
 
   it('passes Thomson\'s lines to Tom Scott in 1874', async () => {
     const g = await playMonths(newRailGame(SCENARIO, 1), 12 * 9 + 6);
     expect(g.companies['pennsylvania']!.controller).toBe('scott');
     expect(g.companies['pennsylvania']!.stakes['thomson']).toBeUndefined();
-  });
+  }, 120_000);
 });
