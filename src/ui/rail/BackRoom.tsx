@@ -4,7 +4,9 @@ import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
 import { cur } from '../../sim/rail/money';
-import { hasWrecking, Wrecking } from './Wrecking';
+import { hasWrecking, wreckingTiles } from './Wrecking';
+import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
+import type { IconName } from './Icons';
 import { useState } from 'react';
 import { FREIGHT_LABEL } from '../../sim/rail/traffic';
 import {
@@ -18,15 +20,15 @@ interface Props {
   act: (a: RailAction) => void;
 }
 
-/** One dark art: a button with its price in money and reputation. */
-function Art({ game, art, label, detail, notoriety, act }: { game: RailGameState; art: DarkArt; label: string; detail: string; notoriety: number; act: (a: RailAction) => void }) {
-  const problem = darkArtProblem(game, art);
-  return (
-    <div className="art">
-      <button className="secondary danger" disabled={!!problem} data-tip={problem ?? undefined} onClick={() => act(art)}>{label}</button>
-      <p className="quiet small">{detail} Notoriety +{notoriety}.{problem ? ` ${problem}` : ''}</p>
-    </div>
-  );
+/** One dark art as a tile: its price in the corner, what it does in the tooltip, the button underneath. */
+function art(game: RailGameState, act: (a: RailAction) => void, o: { id: string; a: DarkArt; icon: IconName; title: string; button: string; notoriety: number; cost?: number; lines: string[] }): ActionTile {
+  const problem = darkArtProblem(game, o.a);
+  return {
+    id: o.id, icon: o.icon, title: o.title, off: !!problem,
+    sub: problem ? <span className="quiet">Not now</span> : o.cost ? formatDollars(o.cost) : `Notoriety +${o.notoriety}`,
+    tip: bullets(...o.lines, `Notoriety +${o.notoriety}`, problem),
+    body: <button className="secondary danger" disabled={!!problem} data-tip={problem ?? undefined} onClick={() => act(o.a)}>{o.button}</button>,
+  };
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -39,7 +41,6 @@ function Rebates({ network, game, railroad, act }: Props) {
   const deals = dealsOf(game).filter((d) => d.railroad === railroad);
   const shippers = shippersFor(game, railroad, 4).filter((s) => !deals.some((d) => d.works === undefined && d.city === s.city && d.freight === s.freight));
   const works = worksFor(game, railroad).filter((w) => !dealsOf(game).some((d) => d.works === w.id));
-  const unlawful = rebatesUnlawful(game);
   const offerButtons = (base: Omit<RebateOffer, 'cut'>) => (
     <div className="cuts">
       {REBATE_CUTS.map((cut) => {
@@ -54,7 +55,6 @@ function Rebates({ network, game, railroad, act }: Props) {
   );
   return (
     <div className="rebates">
-      <h4 data-tip={`Pay a great shipper back part of what he pays, in cash and in private, and he sends his freight by your road wherever it goes his way. The posted tariff stays the same for everyone else. If it comes out, the papers and the Grange will have it${unlawful ? ', and since the Interstate Commerce Act it is a crime' : ''}.`}>Secret rebates</h4>
       {deals.map((d) => (
         <div className="art" key={d.id}>
           <p className="small"><strong>{rebateLine(game, d)}</strong></p>
@@ -103,7 +103,7 @@ export function hasBackRoom(network: Network, game: RailGameState, railroad: str
     || game.projects.some((p) => p.railroad === railroad && p.stage === 'charter' && (p.owner ?? PLAYER) !== PLAYER);
 }
 
-/** The back room tab: the tricks of the trade for a line, yours or a rival's. */
+/** The back room tab: the tricks of the trade for a line, yours or a rival's, as tiles. */
 export function BackRoom({ network, game, railroad, act }: Props) {
   const c = game.companies[railroad]!;
   const mine = c.controller === PLAYER;
@@ -121,46 +121,49 @@ export function BackRoom({ network, game, railroad, act }: Props) {
   if (mine && (c.cooked ?? 0) > 0) status.push(`The books are cooked for ${c.cooked} more months. Each month carries a risk of exposure.`);
 
   if (!hasBackRoom(network, game, railroad)) return null;
+  const wrecking = wreckingTiles({ game, railroad, act });
+  const tiles: ActionTile[] = [];
+  if (c.receivership > 0) tiles.push(...wrecking);
+  if (mine && (c.strike ?? 0) > 0) {
+    tiles.push(art(game, act, { id: 'strike', a: { type: 'breakStrike', railroad }, icon: 'shield', title: 'Break the strike', notoriety: DARK_ARTS.breakStrike.notoriety, cost: DARK_ARTS.breakStrike.cash,
+      button: `Send in Pinkertons (${formatDollars(DARK_ARTS.breakStrike.cash)})`, lines: ['Pinkertons end the strike at once', 'The papers hear of it'] }));
+  }
+  if (mine) {
+    const water = Math.round(c.shares * WATER_SHARE);
+    const print = Math.round(c.shares * PRINT_SHARE);
+    tiles.push(art(game, act, { id: 'water', a: { type: 'waterStock', railroad }, icon: 'stock', title: 'Water the stock', notoriety: DARK_ARTS.waterStock.notoriety,
+      button: `Take ${water.toLocaleString('en-US')} shares at ${cur()}${WATER_PRICE}`, lines: [`You take ${water.toLocaleString('en-US')} new shares at ${cur()}${WATER_PRICE}`, 'More votes for you and a quick profit', 'Every other holder pays for it'] }));
+    tiles.push(art(game, act, { id: 'print', a: { type: 'printShares', railroad }, icon: 'newspaper', title: 'Print shares', notoriety: DARK_ARTS.printShares.notoriety,
+      button: `Print ${print.toLocaleString('en-US')} shares and sell them`, lines: [`${print.toLocaleString('en-US')} new shares sold for the treasury`, 'A raider needs a quarter more stock to win'] }));
+    tiles.push(art(game, act, { id: 'cook', a: { type: 'cookBooks', railroad }, icon: 'ledger', title: 'Cook the books', notoriety: DARK_ARTS.cookBooks.notoriety, cost: DARK_ARTS.cookBooks.cash,
+      button: `Cook them for six months (${formatDollars(DARK_ARTS.cookBooks.cash)})`, lines: ['Published earnings rise 40% for six months', 'So do the shares, and the dividend you must pay', `${formatDollars(DARK_ARTS.cookBooks.cash)} for the accountants`, 'Each month carries a risk of exposure'] }));
+    const deals = dealsOf(game).filter((d) => d.railroad === railroad).length;
+    tiles.push({
+      id: 'rebates', icon: 'pay', title: 'Secret rebates', done: deals > 0, sub: deals ? `${deals} deal${deals === 1 ? '' : 's'}` : 'None',
+      tip: bullets('Pay a great shipper back part of what he pays, in cash and in private', 'He sends his freight by your road wherever it goes his way', 'The posted tariff stays the same for everyone else', 'If it comes out, the papers and the Grange will have it', rebatesUnlawful(game) && 'Since the Interstate Commerce Act it is a crime'),
+      body: <Rebates network={network} game={game} railroad={railroad} act={act} />,
+    });
+  }
+  if (target) {
+    const whom = who === 'its board' ? 'the board' : who;
+    tiles.push(art(game, act, { id: 'injunction', a: { type: 'injunction', railroad }, icon: 'law', title: 'Buy an injunction', notoriety: DARK_ARTS.injunction.notoriety, cost: DARK_ARTS.injunction.cash,
+      button: `Enjoin ${whom} (${formatDollars(DARK_ARTS.injunction.cash)})`,
+      lines: [`Against ${whom}, for six months`, mine ? 'Stops them buying more and bars their shares from the meeting' : 'Bars the management\'s own shares from the next meeting', `${formatDollars(DARK_ARTS.injunction.cash)} to the judge`] }));
+  }
+  for (const p of rivalProjects) {
+    tiles.push(art(game, act, { id: `bribe-${p.id}`, a: { type: 'bribe', project: p.id }, icon: 'bribe', title: `Block ${city(p.from)}–${city(p.to)}`, notoriety: DARK_ARTS.bribeBlock.notoriety, cost: DARK_ARTS.bribeBlock.cash,
+      button: `Pay the legislature (${formatDollars(DARK_ARTS.bribeBlock.cash)})`, lines: [`Pay the legislature to refuse the ${city(p.from)}–${city(p.to)} charter`, 'They may still be outbid'] }));
+  }
+  if (!mine && c.receivership === 0 && network.railroads.get(railroad)!.segments.length > 0) {
+    tiles.push(art(game, act, { id: 'sabotage', a: { type: 'sabotage', railroad }, icon: 'flame', title: 'Wreck a bridge', notoriety: DARK_ARTS.sabotage.notoriety, cost: DARK_ARTS.sabotage.cash,
+      button: `Send men to wreck a bridge (${formatDollars(DARK_ARTS.sabotage.cash)})`, lines: ['Wears out the line and costs it $100,000', 'A one in four chance someone talks'] }));
+  }
+  if (c.receivership === 0) tiles.push(...wrecking);
   return (
     <section className="back-room">
-      <h3 data-tip="The tricks of the trade. Each one is quicker than the honest way, and the papers keep count.">The Back Room</h3>
+      <h3 data-tip={bullets('The tricks of the trade', 'Each one is quicker than the honest way', 'The papers keep count')}>The Back Room</h3>
       {status.map((s) => <p key={s} className="small down">{s}</p>)}
-      {c.receivership > 0 && <Wrecking game={game} railroad={railroad} act={act} />}
-      {mine && (c.strike ?? 0) > 0 && (
-        <Art game={game} act={act} art={{ type: 'breakStrike', railroad }} notoriety={DARK_ARTS.breakStrike.notoriety}
-          label={`Send in Pinkertons to break the strike (${formatDollars(DARK_ARTS.breakStrike.cash)})`}
-          detail="The strike ends at once, and the papers hear of it." />
-      )}
-      {mine && (
-        <>
-          <Art game={game} act={act} art={{ type: 'waterStock', railroad }} notoriety={DARK_ARTS.waterStock.notoriety}
-            label={`Water the stock: take ${Math.round(c.shares * WATER_SHARE).toLocaleString('en-US')} shares at ${cur()}${WATER_PRICE}`}
-            detail="More votes for you and a quick profit, paid for by every other holder." />
-          <Art game={game} act={act} art={{ type: 'printShares', railroad }} notoriety={DARK_ARTS.printShares.notoriety}
-            label={`Print ${Math.round(c.shares * PRINT_SHARE).toLocaleString('en-US')} shares and sell them`}
-            detail="Cash for the treasury, and a raider needs a quarter more stock to win." />
-          <Art game={game} act={act} art={{ type: 'cookBooks', railroad }} notoriety={DARK_ARTS.cookBooks.notoriety}
-            label="Cook the books for six months"
-            detail={`Published earnings rise 40%, and so do the shares and the dividend you must pay. Costs ${formatDollars(DARK_ARTS.cookBooks.cash)} for the accountants.`} />
-          <Rebates network={network} game={game} railroad={railroad} act={act} />
-        </>
-      )}
-      {target && (
-        <Art game={game} act={act} art={{ type: 'injunction', railroad }} notoriety={DARK_ARTS.injunction.notoriety}
-          label={`Buy an injunction against ${who === 'its board' ? 'the board' : who}`}
-          detail={`${mine ? 'Stops them buying more and bars their shares from the meeting' : 'Bars the management\'s own shares from the next meeting'} for six months. ${formatDollars(DARK_ARTS.injunction.cash)} to the judge.`} />
-      )}
-      {rivalProjects.map((p) => (
-        <Art key={p.id} game={game} act={act} art={{ type: 'bribe', project: p.id }} notoriety={DARK_ARTS.bribeBlock.notoriety}
-          label={`Pay the legislature to refuse its ${city(p.from)}–${city(p.to)} charter`}
-          detail={`${formatDollars(DARK_ARTS.bribeBlock.cash)}. They may still be outbid.`} />
-      ))}
-      {!mine && c.receivership === 0 && network.railroads.get(railroad)!.segments.length > 0 && (
-        <Art game={game} act={act} art={{ type: 'sabotage', railroad }} notoriety={DARK_ARTS.sabotage.notoriety}
-          label="Send men to wreck a bridge"
-          detail={`Wears out the line and costs it $100,000. ${formatDollars(DARK_ARTS.sabotage.cash)}, and a one in four chance someone talks.`} />
-      )}
-      {c.receivership === 0 && <Wrecking game={game} railroad={railroad} act={act} />}
+      <ActionTiles label="The back room" key={railroad} tiles={tiles} />
     </section>
   );
 }
