@@ -9,6 +9,7 @@ import { cover } from './complicity';
 import { canManage, recordDeal, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import { offence, statesOf, yourStates } from './legal';
 import { cur } from './money';
+import { printIntoCorner } from './street';
 
 // The dark arts of the Gilded Age: watering stock, printing shares into a
 // raid, cooking the books, buying legislators and judges, breaking strikes
@@ -22,7 +23,9 @@ export type DarkArt =
   | { type: 'bribe'; project: string }
   | { type: 'injunction'; railroad: string }
   | { type: 'breakStrike'; railroad: string }
-  | { type: 'sabotage'; railroad: string };
+  | { type: 'sabotage'; railroad: string }
+  | { type: 'breakCorner'; railroad: string }
+  | { type: 'enjoinDividend'; railroad: string };
 
 /** What each art costs you in cash and in reputation. */
 export const DARK_ARTS = {
@@ -34,7 +37,13 @@ export const DARK_ARTS = {
   injunction: { cash: 40_000, notoriety: 10 },
   breakStrike: { cash: 30_000, notoriety: 12 },
   sabotage: { cash: 25_000, notoriety: 15 },
+  breakCorner: { cash: 0, notoriety: 12 },
+  enjoinDividend: { cash: 40_000, notoriety: 8 },
 } as const;
+
+/** Months a bought order keeps a rival road from paying its dividend, and how far the news knocks its shares. */
+export const DIV_ENJOIN_MONTHS = 6;
+export const DIV_ENJOIN_DROP = 0.1;
 
 /** Watered shares you take, as a share of the stock, and what you pay for each. */
 export const WATER_SHARE = 0.2;
@@ -128,6 +137,18 @@ export function darkArtProblem(state: RailGameState, a: DarkArt): string | null 
       if (!(state.companies[a.railroad]!.strike ?? 0)) return 'There is no strike.';
       return costOf('breakStrike');
     }
+    case 'breakCorner': {
+      if (!canManage(state, a.railroad)) return 'You must run the line.';
+      return state.railCorner?.railroad === a.railroad ? null : 'Nobody is cornering it.';
+    }
+    case 'enjoinDividend': {
+      const c = state.companies[a.railroad];
+      if (!c || c.controller === PLAYER) return 'Choose a rival line.';
+      if (c.receivership > 0) return 'It is in the hands of a receiver already.';
+      if (c.divEnjoined && c.divEnjoined.months > 0) return 'Its dividend is enjoined already.';
+      if (!(c.dividend > 0)) return 'It pays no dividend to stop.';
+      return costOf('enjoinDividend');
+    }
     case 'sabotage': {
       const c = state.companies[a.railroad];
       if (!c || c.controller === PLAYER) return 'Choose a rival line.';
@@ -205,6 +226,20 @@ export function applyDarkArt(next: RailGameState, a: DarkArt, rng: Rng): boolean
       next.news.push({ kind: 'scandal', text: `Pinkerton men and strikebreakers bring the trains back on your ${name(next, a.railroad)}.${violent ? ' There is shooting at the yards, and the papers print the names of the dead.' : ''}` });
       return true;
     }
+    case 'breakCorner': {
+      const c = next.companies[a.railroad]!;
+      printIntoCorner(next, Math.round(c.shares * PRINT_SHARE), next.news);
+      raise('breakCorner');
+      if (rng.chance(legalChance(next, 0.5 * cover(next, a.railroad, 'stock')))) offence(next, rng, next.news, { states: statesOf(next, a.railroad), severity: 0.2, cause: 'printing shares into a corner', suit: { railroad: a.railroad, damages: c0Value(next, a.railroad) * 0.05 } });
+      return true;
+    }
+    case 'enjoinDividend': {
+      const c = next.companies[a.railroad]!;
+      c.divEnjoined = { months: DIV_ENJOIN_MONTHS, fresh: true };
+      raise('enjoinDividend');
+      next.news.push({ kind: 'scandal', railroad: a.railroad, text: `A friendly judge enjoins the ${name(next, a.railroad)} from paying its dividend, on a suit by a holder of a few shares in your pay. The Street will hear of it within the month.` });
+      return true;
+    }
     case 'sabotage': {
       const c = next.companies[a.railroad]!;
       c.condition = Math.max(0.2, c.condition - 0.12);
@@ -249,6 +284,20 @@ export function reckoning(state: RailGameState, rng: Rng, news: RailNews[]): voi
       } else {
         c.cooked -= 1;
       }
+    }
+    if (c.divEnjoined && c.divEnjoined.months > 0) {
+      if (c.divEnjoined.fresh) {
+        c.divEnjoined.fresh = false;
+        c.price = Math.max(2, Math.round(c.price * (1 - DIV_ENJOIN_DROP) * 8) / 8);
+        news.push({ kind: 'market', railroad: id, text: `The ${name(state, id)}'s dividend is stopped by a court order, and its shares fall ${Math.round(DIV_ENJOIN_DROP * 100)}%.` });
+      }
+      c.divEnjoined.months -= 1;
+      if (c.divEnjoined.months > 0 && rng.chance(0.1 * cover(state, id, 'judge'))) {
+        c.divEnjoined.months = 0;
+        state.notoriety = Math.min(100, state.notoriety + 4);
+        news.push({ kind: 'scandal', railroad: id, text: `A higher court sets aside the order against the ${name(state, id)}'s dividend, and asks who paid for the suit.` });
+      }
+      if (c.divEnjoined.months <= 0) delete c.divEnjoined;
     }
     if (c.injunction && c.injunction.months > 0) {
       c.injunction.months -= 1;

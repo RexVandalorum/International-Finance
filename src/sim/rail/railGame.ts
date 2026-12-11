@@ -7,7 +7,8 @@ import { contractSplit, noteStock } from './contractPaper';
 import { type Claim, type ClaimChoice } from './claims';
 import { type RoadLogEntry } from './roadLog';
 import { poolStakes, type BogusCompany, type Speculator } from './speculators';
-import { type Scheme, type SchemeKind, type SchemeMarket } from './schemes';
+import { schemeStakes, type Scheme, type SchemeKind, type SchemeMarket } from './schemes';
+import type { ExchangeBan, RailCornerOp } from './street';
 import { type AgentKind, type Agents } from './agents';
 import { type AgentAfter, type AgentJob, type JobId } from './agentJobs';
 import { loansOutWorth, type LoanOut, type LoanRequest } from './lending';
@@ -493,6 +494,8 @@ export interface CompanyState {
   repudiated?: number;
   /** A court order barring someone's shares from voting or buying. */
   injunction?: { against: string; months: number; byPlayer?: boolean };
+  /** A court order you bought stopping the road's dividend: months left, and whether the market has yet to hear of it. */
+  divEnjoined?: { months: number; fresh?: boolean };
   /** You cut the road's corruptible officers in on the back-room work: see complicity. */
   officerCut?: boolean;
   /** You could not pay their cut last month. */
@@ -898,6 +901,12 @@ export interface RailGameState {
   nextScheme?: number;
   /** When you last called a corner in each thing, market:asset to the month's number. */
   corners?: Record<string, number>;
+  /** The Exchange's governing committee has suspended or expelled you for wash sales. */
+  exchangeBan?: ExchangeBan;
+  /** A baron cornering the stock of a road you run. */
+  railCorner?: RailCornerOp;
+  /** Months left on the man you keep at the Treasury, who tells you before it sells gold. */
+  treasuryMan?: number;
   /** The plungers: speculators who trade on the Exchange and never run a road. */
   speculators?: Speculator[];
   nextSpeculator?: number;
@@ -1013,6 +1022,9 @@ export type RailAction =
   | { type: 'startScheme'; kind: SchemeKind; market: SchemeMarket; asset: string; stake?: number }
   | { type: 'endScheme'; id: number }
   | { type: 'callCorner'; market: SchemeMarket; asset: string }
+  | { type: 'startSqueeze'; kind: 'squeeze' | 'flood'; railroad: string; freight: Freight; asset: string }
+  | { type: 'lockUp'; stake: number }
+  | { type: 'treasuryMan' }
   | { type: 'joinSpecPool'; spec: number; stake: number }
   | { type: 'decideClaim'; id: number; choice: ClaimChoice }
   | { type: 'tradeBogus'; id: number; shares: number; side: 'buy' | 'sell' }
@@ -1389,7 +1401,7 @@ export function shortName(name: string): string {
 export function railNetWorth(state: RailGameState): number {
   let worth = state.cash - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) - backersCapital(state) + possessionsValue(state);
   for (const [id, n] of Object.entries(state.holdings)) worth += n * (state.companies[id] ? markPrice(state.companies[id]!) : 0);
-  return worth + poolStakes(state) + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + directorLoansOwed(state) + brokerWorth(state) + (state.shell && !state.shell.exposed ? shellPortfolioWorth(state) * ownShare(state.shell) : 0) + industriesWorth(state) + shippingWorth(state) + bondsWorth(state) + lotsWorth(state);
+  return worth + poolStakes(state) + schemeStakes(state) + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + directorLoansOwed(state) + brokerWorth(state) + (state.shell && !state.shell.exposed ? shellPortfolioWorth(state) * ownShare(state.shell) : 0) + industriesWorth(state) + shippingWorth(state) + bondsWorth(state) + lotsWorth(state);
 }
 
 /** The gap between what the dealers bid for a share and what they ask, as a share of the price: half of it is paid on each side. */
@@ -1648,7 +1660,7 @@ export function closeHalf(state: RailGameState, news: RailNews[]): void {
     const t = trailing(c.results, 6);
     const eps = (t.net / c.shares) * cookFactor(c);
     const leased = leaseDividend(state, rr.id);
-    let dividend = leased !== null ? leased : c.receivership > 0 ? 0 : c.controller === PLAYER && c.parRate !== undefined ? Math.round(PAR * c.parRate * 50) / 100 : Math.max(0, Math.floor(eps * c.payout * 2) / 2);
+    let dividend = leased !== null ? leased : c.receivership > 0 || (c.divEnjoined?.months ?? 0) > 0 ? 0 : c.controller === PLAYER && c.parRate !== undefined ? Math.round(PAR * c.parRate * 50) / 100 : Math.max(0, Math.floor(eps * c.payout * 2) / 2);
     // A careful board pays only what it has in the bank. You may borrow to pay.
     if (c.controller !== PLAYER && leased === null) {
       dividend = Math.min(dividend, Math.max(0, Math.floor((c.treasury / c.shares) * 2) / 2));

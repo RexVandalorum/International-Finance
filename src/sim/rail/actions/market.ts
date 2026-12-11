@@ -1,5 +1,5 @@
 import { bogusProblem, joinPool, joinProblem, tradeBogus } from '../speculators';
-import { callCorner, cornerProblem, endScheme, schemeProblem, startScheme } from '../schemes';
+import { callCorner, cornerProblem, endScheme, hireTreasuryMan, lockupProblem, schemeProblem, squeezeProblem, startLockup, startScheme, startSqueeze, treasuryManProblem } from '../schemes';
 import { lend, lendProblem } from '../lending';
 import { coverRailShort, railCoverProblem, railShortProblem, sellRailShort } from '../railShort';
 import { coverProblem, coverShortfall } from '../shortfall';
@@ -206,6 +206,24 @@ export function marketStep(state: RailGameState, action: RailAction): RailGameSt
       if (cornerProblem(state, action.market, action.asset)) return state;
       const next = structuredClone(state);
       callCorner(next, action.market, action.asset, next.news);
+      return next;
+    }
+    case 'startSqueeze': {
+      if (squeezeProblem(state, action.kind, action.railroad, action.freight, action.asset)) return state;
+      const next = structuredClone(state);
+      startSqueeze(next, action.kind, action.railroad, action.freight, action.asset, next.news);
+      return next;
+    }
+    case 'lockUp': {
+      if (lockupProblem(state, action.stake)) return state;
+      const next = structuredClone(state);
+      startLockup(next, action.stake, next.news);
+      return next;
+    }
+    case 'treasuryMan': {
+      if (treasuryManProblem(state)) return state;
+      const next = structuredClone(state);
+      hireTreasuryMan(next, next.news);
       return next;
     }
     case 'joinSpecPool': {

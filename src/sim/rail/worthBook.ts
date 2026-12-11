@@ -192,7 +192,7 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'lend': case 'lendToRoad': return 'Money lent';
     case 'hireBroker': case 'brokerDeposit': case 'brokerWithdraw': case 'brokerSet': case 'brokerClose': return 'Your account with a broker';
     case 'joinPool': case 'leavePool': case 'joinSpecPool': case 'declinePool': return 'Plungers\' pools';
-    case 'found': case 'buyIn': case 'issueStock': case 'resellTreasury': case 'waterStock': case 'printShares': return 'Founding and issuing shares';
+    case 'found': case 'buyIn': case 'issueStock': case 'resellTreasury': case 'waterStock': case 'printShares': case 'breakCorner': return 'Founding and issuing shares';
     case 'foundWorks': case 'expandWorks': case 'sellWorks': case 'worksLevers': case 'buyRivalWorks': case 'survey': return 'Your works';
     case 'foundLine': case 'linePayIn': case 'sellLine': case 'orderVessel': case 'sellVessel': case 'lineCalls': case 'lineLevers': case 'lineBonds': case 'retireLineBonds': return 'Your shipping lines';
     case 'buyLots': case 'sellLots': return 'Town lots';
@@ -206,8 +206,8 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'lobbyBudget': case 'lobbySpend': case 'lobbyPreset': case 'lobbyTarget': case 'lobbyOrder': case 'hireLobbyist': case 'buyLegislature': case 'federal': case 'bribe': return 'Lobbying and bribes';
     case 'workOfficial': case 'quashWarrant': case 'payJudgment': case 'refuseJudgment': case 'hireGuards': case 'injunction': case 'decideClaim': return 'Lawyers, judges and claims';
     case 'shellHire': case 'shellFire': case 'shellAllot': case 'shellSell': case 'organizeShell': case 'shellCongress': return 'Your construction company';
-    case 'startScheme': case 'endScheme': case 'callCorner': case 'tradeBogus': return 'Schemes on the Street';
-    case 'cookBooks': case 'sabotage': case 'breakStrike': case 'milkRoad': case 'passCoupon': case 'setWages': return 'The dark arts';
+    case 'startScheme': case 'endScheme': case 'callCorner': case 'tradeBogus': case 'startSqueeze': case 'lockUp': case 'treasuryMan': return 'Schemes on the Street';
+    case 'cookBooks': case 'sabotage': case 'breakStrike': case 'enjoinDividend': case 'milkRoad': case 'passCoupon': case 'setWages': return 'The dark arts';
     case 'hireAgent': case 'story': return 'Your press men and detectives';
     case 'rebate': case 'endRebate': return 'Rebates';
     case 'coverShortfall': return 'Covering a shortfall';

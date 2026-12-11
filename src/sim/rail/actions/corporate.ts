@@ -91,6 +91,8 @@ export function corporateStep(state: RailGameState, action: RailAction): RailGam
     case 'bribe':
     case 'injunction':
     case 'breakStrike':
+    case 'breakCorner':
+    case 'enjoinDividend':
     case 'sabotage': {
       const next = structuredClone(state);
       const rng = new Rng(next.rngState);
