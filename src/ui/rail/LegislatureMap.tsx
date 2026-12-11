@@ -3,11 +3,10 @@ import { opinionTarget, opinionWord } from '../../sim/rail/opinion';
 import { hasLaw, LAW_TITLES, roadLawsIn, roadLawTitle, type StateLawId } from '../../sim/rail/stateBills';
 import { createPortal } from 'react-dom';
 import { GAINS, influence, type GainKind } from '../../sim/rail/lobbying';
-import { debates, hired, isTarget, lobbyistName, lobbySpend, PRESET_ORDER, PRESETS, presetBodies, projectCost, projectOdds, projectProblem, PROJECTS, projectsFor, type ProjectKind } from '../../sim/rail/lobbyist';
+import { debates, hired, isTarget, lobbyistName, lobbySpend, PRESET_ORDER, PRESETS, presetBodies, projectsFor } from '../../sim/rail/lobbyist';
 import { BOSSES, bossesNow, bossPrice } from '../../sim/rail/bosses';
 import { isMania } from '../../sim/rail/era';
 import { formatDollars } from '../format';
-import { Icon } from './Icons';
 import { BossRow } from './BossesPanel';
 import { CONGRESS, effectiveMood, LEGISLATURES, moodWord } from '../../sim/rail/politics';
 import { worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
@@ -15,7 +14,7 @@ import type { Network } from '../../sim/rail/network';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import { stateRegions, type StateRegions } from './mapPaint';
 import { mapSize, paintInput, project } from './RailMap';
-import { legislatureAnchor, PROJECT_ICON, ProjectOrder } from './LobbyPanel';
+import { legislatureAnchor, ProjectList } from './LobbyPanel';
 import { QUIET_STATES, STATE_NAMES } from './geography';
 import type { Selection } from './selection';
 
@@ -512,11 +511,11 @@ export function LegislatureMap({ network, game, act, onSelect, head }: {
   const inline = (body: string, f: Facts, live: boolean) => (
     <span className="legis-inline-glyphs" aria-hidden="true">
       {f.coming.length > 0 && (
-        <svg className={`legis-glyph legis-scroll inline${f.coming.some((d) => d.mine) ? ' mine' : ''}`} width="20" height="20" viewBox="0 0 16 16"
+        <svg className={`legis-glyph legis-scroll inline${f.coming.some((d) => d.mine) ? ' mine' : ''}`} width="18" height="18" viewBox="0 0 16 16"
           onPointerMove={live ? glyphHover('bills', body) : undefined} onPointerLeave={live ? () => setHover(null) : undefined}><ScrollGlyph /></svg>
       )}
       {f.bosses.map((b) => (
-        <svg key={b.id} className={`legis-glyph legis-hat inline ${b.stand}`} width="18" height="18" viewBox="0 0 16 16"
+        <svg key={b.id} className={`legis-glyph legis-hat inline ${b.stand}`} width="16" height="16" viewBox="0 0 16 16"
           onPointerMove={live ? glyphHover('boss', body, b.id) : undefined} onPointerLeave={live ? () => setHover(null) : undefined}><HatGlyph /></svg>
       ))}
     </span>
@@ -582,8 +581,8 @@ export function LegislatureMap({ network, game, act, onSelect, head }: {
             const body = bodyFor(s.name);
             const f = body ? facts.get(body) : undefined;
             const dark = f && overlay !== 'laws' ? luminance(colorOf(f, overlay)) < 0.45 : false;
-            const g = body && f ? glyphs(body, f, font * 1.625) : null;
-            const markY = g ? font * 2.85 : font * 1.05;
+            const g = body && f ? glyphs(body, f, font * 1.4625) : null;
+            const markY = g ? font * 2.7 : font * 1.05;
             return (
               <g key={s.name} id={body && s.name === labels.find((o) => bodyFor(o.name) === body)?.name ? legislatureAnchor(body) : undefined}
                 className={`legis-label${dark ? ' on-dark' : ''}${f ? '' : ' none'}`} transform={`translate(${LABEL_AT[s.name] ? project(...LABEL_AT[s.name]!).join(',') : `${s.at[0]},${s.at[1]}`})`}
@@ -667,7 +666,6 @@ function StateMenu({ network, game, act, body, x, y, facts, onClose, onPage }: {
   network: Network; game: RailGameState; act: (a: RailAction) => void; body: string; x: number; y: number; facts: Facts;
   onClose: () => void; onPage: () => void;
 }) {
-  const [picked, setPicked] = useState<ProjectKind | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: x + 8, top: y + 8 });
   useLayoutEffect(() => {
@@ -675,7 +673,7 @@ function StateMenu({ network, game, act, body, x, y, facts, onClose, onPage }: {
     if (!el) return;
     const w = el.offsetWidth, h = el.offsetHeight;
     setPos({ left: Math.max(8, Math.min(x + 8, window.innerWidth - w - 8)), top: Math.max(8, Math.min(y + 8, window.innerHeight - h - 8)) });
-  }, [x, y, body, picked]);
+  }, [x, y, body]);
   useEffect(() => {
     const away = (e: globalThis.MouseEvent) => {
       const t = e.target as Element;
@@ -706,25 +704,7 @@ function StateMenu({ network, game, act, body, x, y, facts, onClose, onPage }: {
         {who} works here{on && spend ? <span className="quiet small"> · {formatDollars(spend)}/mo</span> : null}
       </label>
       <h4 className="label">Special projects</h4>
-      <ul className="plain legis-menu-projects">
-        {kinds.map((k) => {
-          const order = { kind: k, state: body };
-          const why = projectProblem(game, order);
-          const needsPick = PROJECTS[k].needs === 'ownCharter' || PROJECTS[k].needs === 'rivalCharter' || PROJECTS[k].needs === 'bill';
-          const odds = !why ? Math.round(projectOdds(game, order) * 100) : null;
-          return (
-            <li key={k}>
-              <button className={`${why ? 'unavailable' : ''}${picked === k ? ' active' : ''}`} aria-expanded={picked === k} data-tip={`${PROJECTS[k].blurb}${why ? ` ${why}` : ''}`} onClick={() => setPicked(picked === k ? null : k)}>
-                <Icon name={PROJECT_ICON[k]} size={15} />
-                <span className="name">{PROJECTS[k].label}</span>
-                <span className="num">{formatDollars(projectCost(order))}</span>
-                <span className="quiet small odds">{odds !== null ? `${odds}%` : needsPick ? '' : '—'}</span>
-              </button>
-              {picked === k && <ProjectOrder key={`${body}:${k}`} network={network} game={game} act={act} start={{ body, kind: k }} onDone={() => setPicked(null)} />}
-            </li>
-          );
-        })}
-      </ul>
+      <ProjectList network={network} game={game} act={act} body={body} kinds={kinds} />
       {facts.coming.length > 0 && (
         <>
           <h4 className="label">Before the house</h4>

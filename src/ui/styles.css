@@ -2386,6 +2386,16 @@ svg.inline { vertical-align: -2px; }
 .agent-tile.tile-warrant .agent-tile-title { text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.72rem; }
 .politics-tiles .law-case { display: grid; gap: 6px; }
 .politics-tiles .action-detail .debate-bill { margin: 0; }
+.tile-menu { width: 380px; }
+.tile-menu .legis-menu-head { align-items: center; }
+.tile-menu .legis-menu-head .close { margin-left: auto; }
+.tile-menu .debate-bill { margin: 0 0 6px; }
+.tile-menu .law-case { display: grid; gap: 6px; }
+.tile-menu.menu-bill { border-color: #6f5228; background: color-mix(in srgb, #f2e2b8 45%, var(--paper)); }
+.tile-menu.menu-warrant { border: 2px solid #6e1616; }
+.tile-menu.menu-favour { border: 3px double #b08a2e; }
+.tile-menu.menu-suit { border: 3px double var(--ink-soft); }
+.politics-row .tile-state { font-weight: bold; }
 .project-order { display: grid; gap: 4px; padding: 4px 0 2px; }
 .legis-menu-projects .project-order { padding: 4px 6px 6px 24px; }
 .legis-menu-projects li > button.active { background: rgb(var(--shade) / 0.1); }
