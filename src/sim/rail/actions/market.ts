@@ -18,7 +18,7 @@ import { marginBuy, marginLoan, repayMargin } from '../margin';
 import { BROKERS, closeBroker, deposit, depositProblem, hireBroker, hireBrokerProblem, setBrokerProblem, withdraw, withdrawProblem, type BrokerAccount } from '../broker';
 import { cancelOrder, orderProblem, placeOrder, runOrders } from '../orders';
 import { assetProblem, exchangeWeek, tradeAsset } from '../exchange';
-import { buyCost, buyShares, recordDeal, fillPrice, sellShares, canManage, type RailGameState, type RailAction } from '../railGame';
+import { buyCost, buyShares, recordDeal, printTrade, sellShares, canManage, type RailGameState, type RailAction } from '../railGame';
 
 /** The market actions: the new state, the old one when refused, or null for an action not of this kind. */
 export function marketStep(state: RailGameState, action: RailAction): RailGameState | null {
@@ -42,7 +42,7 @@ export function marketStep(state: RailGameState, action: RailAction): RailGameSt
       next.holdings[action.railroad] = (next.holdings[action.railroad] ?? 0) + n;
       recordDeal(next, { side: 'buy', id: action.railroad, qty: n, amount: cost, ...(terms.loan > 0 ? { margin: true } : {}) });
       const nc = next.companies[action.railroad]!;
-      nc.price = Math.round(fillPrice(c, n, 'buy') * 8) / 8;
+      printTrade(nc, n, 'buy');
       return next;
     }
     case 'sell': {

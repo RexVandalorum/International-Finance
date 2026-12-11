@@ -69,7 +69,7 @@ export const BACKGROUNDS: Record<BackgroundId, Background> = {
   speculator: {
     id: 'speculator', label: 'Speculator', cash: 700_000,
     money: '$700,000, won on the gold room floor.',
-    edge: 'You trade at the inside price: every purchase and sale of shares goes a point better for you.',
+    edge: 'You trade at the inside price: every purchase and sale of shares goes half a point better for you.',
     catch: 'Bankers lend to a plunger reluctantly: less on your note, and two points dearer.',
     cast: 'Your broker, and the men you took the money from.',
   },
@@ -117,7 +117,7 @@ const BRITISH_BACKGROUNDS: Record<BackgroundId, Background> = {
   speculator: {
     id: 'speculator', label: 'Speculator', cash: 180_000,
     money: '£180,000, won in Spanish and Mexican bonds in Capel Court.',
-    edge: 'You deal at the jobber\'s price: every purchase and sale of shares goes a point better for you.',
+    edge: 'You deal at the jobber\'s price: every purchase and sale of shares goes half a point better for you.',
     catch: 'Bankers lend to a plunger reluctantly: less on your note, and two points dearer.',
     cast: 'Your broker, and the men you took the money from.',
   },
@@ -239,7 +239,7 @@ export const loanRateBackground = (s: RailGameState) => (is(s, 'heir') ? -0.01 :
 /** Multiplier on what a banker will lend on your note. */
 export const loanLimitBackground = (s: RailGameState) => (is(s, 'heir') ? 1.2 : is(s, 'speculator') ? 0.7 : 1);
 /** How much better than the tape your own trades go, as a share of the price. */
-export const tradeEdge = (s: RailGameState) => (is(s, 'speculator') ? 0.01 : 0);
+export const tradeEdge = (s: RailGameState) => (is(s, 'speculator') ? 0.005 : 0);
 /** The lowest your notoriety can fade to. */
 export const notorietyFloor = (s: RailGameState) => (is(s, 'profiteer') ? PROFITEER_FLOOR : 0);
 

@@ -1,7 +1,7 @@
 import { strainPremium } from './cycle';
 import { isMania } from './era';
 import { marginDownTrait } from './traits';
-import { sellProceeds, fillPrice, worldOf, type RailGameState, type RailNews } from './railGame';
+import { sellProceeds, printTrade, worldOf, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
 
 // Buying on margin, as on Broad Street in the sixties and seventies. You put
@@ -97,7 +97,7 @@ export function marginMonth(state: RailGameState, news: RailNews[]): void {
     const c = state.companies[id]!;
     const lot = Math.min(held, Math.max(100, Math.ceil(owed() / Math.max(1, c.price) / 50) * 10));
     const proceeds = sellProceeds(c, lot);
-    c.price = Math.max(2, Math.round(fillPrice(c, lot, 'sell') * 8) / 8);
+    printTrade(c, lot, 'sell');
     state.holdings[id] = held - lot;
     if (state.holdings[id] === 0) delete state.holdings[id];
     state.cash += repayFromSale(state, proceeds);

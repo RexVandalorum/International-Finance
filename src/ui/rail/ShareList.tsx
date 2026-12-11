@@ -11,7 +11,8 @@ import { CharterModal } from './CharterModal';
 import { Help, Icon, IconButton } from './Icons';
 import { controllerName, publicShares } from '../../sim/rail/control';
 import { routeMiles, type Network } from '../../sim/rail/network';
-import { buyCost, floatingDebt, operatingRatio, trailing, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { buyCost, floatingDebt, operatingRatio, sellProceeds, sharesCost, trailing, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { tradeEdge } from '../../sim/rail/backgrounds';
 import { relativeRate } from '../../sim/rail/rivals';
 import { FREIGHT_LABEL } from '../../sim/rail/traffic';
 import type { Railroad } from '../../sim/rail/types';
@@ -369,15 +370,15 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, on
                       </span>
                       <span className="icon-row trade">
                         <IconButton icon="buy" className="buy" disabled={!canBuy} label={`Buy ${lot} ${r.short}`}
-                          tip={canBuy ? `Buy ${lot.toLocaleString('en-US')} shares for about ${formatDollars(lot * c.price)}` : lot <= 0 ? NO_SIZE : lot > publicShares(game, r.id) ? 'Not that many shares in public hands' : `Not enough cash for ${lot.toLocaleString('en-US')} shares`}
+                          tip={canBuy ? `Buy ${lot.toLocaleString('en-US')} shares for about ${formatDollars(sharesCost(game, r.id, lot))}, your own buying and the broker's turn included` : lot <= 0 ? NO_SIZE : lot > publicShares(game, r.id) ? 'Not that many shares in public hands' : `Not enough cash for ${lot.toLocaleString('en-US')} shares`}
                           onClick={() => act({ type: 'buy', railroad: r.id, shares: lot })} />
                         <IconButton icon="sell" className="sell" disabled={game.finished || h === 0 || lot <= 0} label={`Sell ${Math.min(lot, h) || lot} ${r.short}`}
-                          tip={lot <= 0 ? NO_SIZE : h ? `Sell ${Math.min(lot, h).toLocaleString('en-US')} shares for about ${formatDollars(Math.min(lot, h) * c.price)}` : 'You hold no shares to sell'}
+                          tip={lot <= 0 ? NO_SIZE : h ? `Sell ${Math.min(lot, h).toLocaleString('en-US')} shares for about ${formatDollars(sellProceeds(c, Math.min(lot, h)) * (1 + tradeEdge(game)))}` : 'You hold no shares to sell'}
                           onClick={() => act({ type: 'sell', railroad: r.id, shares: Math.min(lot, h) })} />
                         <IconButton icon="sellAll" className={`sell${armed === r.id ? ' armed' : ''}`} disabled={game.finished || h === 0}
                           text={armed === r.id ? 'Sell all?' : undefined}
                           label={armed === r.id ? `Confirm: sell all ${h.toLocaleString('en-US')} ${r.short}` : `Sell all ${r.short}`}
-                          tip={!h ? 'You hold no shares to sell' : armed === r.id ? `Click again to sell all ${h.toLocaleString('en-US')} shares for about ${formatDollars(h * c.price)}${ctl(r.id) === 'player' ? '. You control this road, and without the shares you will lose it.' : ''}` : `Sell all ${h.toLocaleString('en-US')} shares at once, for about ${formatDollars(h * c.price)} before the market moves`}
+                          tip={!h ? 'You hold no shares to sell' : armed === r.id ? `Click again to sell all ${h.toLocaleString('en-US')} shares for about ${formatDollars(sellProceeds(c, h) * (1 + tradeEdge(game)))}${ctl(r.id) === 'player' ? '. You control this road, and without the shares you will lose it.' : ''}` : `Sell all ${h.toLocaleString('en-US')} shares at once, for about ${formatDollars(sellProceeds(c, h) * (1 + tradeEdge(game)))}`}
                           onClick={() => {
                             if (armed !== r.id) { setArmed(r.id); return; }
                             setArmed(null);

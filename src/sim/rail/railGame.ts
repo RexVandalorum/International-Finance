@@ -359,6 +359,8 @@ export interface CompanyState {
   /** The extra demand a split draws in: new small buyers, coming in over some months and then done. */
   splitBuzz?: number;
   price: number;
+  /** Your own dealing in it since prices last moved. */
+  tape?: Tape;
   priceHistory: number[];
   /** Current dividend rate, dollars a share a year. */
   dividend: number;
@@ -1386,25 +1388,93 @@ export function shortName(name: string): string {
 
 export function railNetWorth(state: RailGameState): number {
   let worth = state.cash - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) - backersCapital(state) + possessionsValue(state);
-  for (const [id, n] of Object.entries(state.holdings)) worth += n * (state.companies[id]?.price ?? 0);
+  for (const [id, n] of Object.entries(state.holdings)) worth += n * (state.companies[id] ? markPrice(state.companies[id]!) : 0);
   return worth + poolStakes(state) + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + directorLoansOwed(state) + brokerWorth(state) + (state.shell && !state.shell.exposed ? shellPortfolioWorth(state) * ownShare(state.shell) : 0) + industriesWorth(state) + shippingWorth(state) + bondsWorth(state) + lotsWorth(state);
 }
 
-/** Price per share a trade would fill at, after its own impact. */
-export function fillPrice(company: CompanyState, shares: number, side: 'buy' | 'sell'): number {
+/** The gap between what the dealers bid for a share and what they ask, as a share of the price: half of it is paid on each side. */
+export const SPREAD = 0.01;
+/** A thinly held new road is dealt in wider. */
+export const THIN_SPREAD = 0.03;
+
+/**
+ * Your own dealing in a stock since the market last moved: the price it stood at
+ * before you began and the shares you have bought, less those sold, since. The
+ * price follows your dealing along one curve, so selling back what you bought
+ * walks it back to where it was, however the lots were cut: no round trip made
+ * while the clock stands still can beat the price you started from. The tape is
+ * thrown away whenever time moves prices, so what you did is then just the price.
+ */
+export interface Tape {
+  base: number;
+  net: number;
+  /** The impact a share has, against the float, when the tape was begun. */
+  k: number;
+}
+
+const round8 = (p: number) => Math.max(0.125, Math.round(p * 8) / 8);
+
+function impactRate(company: CompanyState): number {
   // A new road is thinly held and seldom traded until the Street has seen a year of its earnings.
-  const float = company.shares * FLOAT_SHARE * (thin(company) ? THIN_FLOAT : 1);
-  const impact = Math.exp((MARKET_IMPACT * shares) / float) - 1;
-  // Average over the trade: half the full move.
-  return company.price * (side === 'buy' ? 1 + impact / 2 : Math.max(0.05, 1 - impact / 2));
+  const float = Math.max(1, company.shares * FLOAT_SHARE * (thin(company) ? THIN_FLOAT : 1));
+  return MARKET_IMPACT / float;
+}
+
+/** The tape a trade now would walk along: the one standing, or a new one at the quoted price if the price has moved since. */
+function tapeOf(company: CompanyState): Tape {
+  const k = impactRate(company);
+  const t = company.tape;
+  if (t && t.k === k && round8(t.base * Math.exp(k * t.net)) === company.price) return t;
+  return { base: company.price, net: 0, k };
+}
+
+/** What a trade comes to at the tape before fees, and the price it leaves. */
+function walk(company: CompanyState, shares: number, side: 'buy' | 'sell'): { gross: number; end: number; tape: Tape } {
+  const t = tapeOf(company);
+  const q1 = t.net + (side === 'buy' ? shares : -shares);
+  const p0 = t.base * Math.exp(t.k * t.net);
+  const end = t.base * Math.exp(t.k * q1);
+  const gross = shares <= 0 ? 0 : t.k * shares < 1e-9 ? p0 * shares : Math.abs(end - p0) / t.k;
+  return { gross, end, tape: { ...t, net: q1 } };
+}
+
+/** What your shares count for in your fortune: the price, but not what your own buying since the market last moved has put on it. */
+export function markPrice(company: CompanyState): number {
+  const t = company.tape;
+  if (!t || tapeOf(company) !== t) return company.price;
+  return Math.min(company.price, t.base);
+}
+
+/** Clear every tape: time has moved prices. */
+export function closeTapes(state: RailGameState): void {
+  for (const c of Object.values(state.companies)) delete c.tape;
+}
+
+/** Average price per share a trade would fill at, after its own impact, before the spread and commission. */
+export function fillPrice(company: CompanyState, shares: number, side: 'buy' | 'sell'): number {
+  if (shares <= 0) return company.price;
+  return walk(company, shares, side).gross / shares;
+}
+
+/** Commission and half the dealers' spread: what each side of a trade pays, as a share of its money. */
+export function dealingCost(company: CompanyState): number {
+  return COMMISSION + (thin(company) ? THIN_SPREAD : SPREAD) / 2;
 }
 
 export function buyCost(company: CompanyState, shares: number): number {
-  return fillPrice(company, shares, 'buy') * shares * (1 + COMMISSION);
+  return walk(company, shares, 'buy').gross * (1 + dealingCost(company));
 }
 
 export function sellProceeds(company: CompanyState, shares: number): number {
-  return fillPrice(company, shares, 'sell') * shares * (1 - COMMISSION);
+  return walk(company, shares, 'sell').gross * (1 - dealingCost(company));
+}
+
+/** Print a trade on the tape: the price moves the whole way the trade took it. Mutates the company. */
+export function printTrade(company: CompanyState, shares: number, side: 'buy' | 'sell'): void {
+  if (shares <= 0) return;
+  const { end, tape } = walk(company, shares, side);
+  company.price = round8(end);
+  company.tape = tape;
 }
 
 function rates(state: RailGameState): Rates {
@@ -1630,6 +1700,7 @@ export function closelyHeld(state: RailGameState, id: string): boolean {
 }
 
 export function movePrices(state: RailGameState, rng: Rng): void {
+  closeTapes(state);
   // Weeks already traded on the exchange this month have done part of the month's moving.
   const weeks = state.exchange?.week ?? 0;
   const pull = 0.25 - RAIL_WEEK_PULL * weeks;
@@ -2401,7 +2472,7 @@ export function buyShares(state: RailGameState, railroad: string, n: number): bo
   state.cash -= cost;
   state.holdings[railroad] = (state.holdings[railroad] ?? 0) + n;
   recordDeal(state, { side: 'buy', id: railroad, qty: n, amount: cost });
-  c.price = Math.round(fillPrice(c, n, 'buy') * 8) / 8;
+  printTrade(c, n, 'buy');
   return true;
 }
 
@@ -2416,7 +2487,7 @@ export function sellShares(state: RailGameState, railroad: string, n: number): n
   recordDeal(state, { side: 'sell', id: railroad, qty: k, amount: proceeds });
   state.holdings[railroad] = held - k;
   if (state.holdings[railroad] === 0) delete state.holdings[railroad];
-  c.price = Math.round(fillPrice(c, k, 'sell') * 8) / 8;
+  printTrade(c, k, 'sell');
   return proceeds;
 }
 

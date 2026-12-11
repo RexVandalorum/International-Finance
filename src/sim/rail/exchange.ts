@@ -154,6 +154,8 @@ export interface Exchange {
   cost: Record<string, number>;
   /** Weeks of this month the commodity pits have already traded. */
   week?: number;
+  /** Your own dealing since the prices last moved. */
+  tapes?: Record<string, AssetTape>;
   /** What you have sold short, by instrument. */
   short?: Record<string, { lots: number; proceeds: number; deposit: number }>;
   /** A baron's bear raid or corner now running. */
@@ -243,12 +245,46 @@ export function exchangeWorth(state: RailGameState): number {
   return worth;
 }
 
-/** The price a trade of so many lots would average, after its own weight on the market. */
-export function assetFill(state: RailGameState, id: string, lots: number): number {
+/** What each side of a trade on the Exchange pays in commission and half the dealers' spread, as a share of its money. */
+export const EXCHANGE_DEALING = 0.0025;
+
+/**
+ * Your own dealing in an instrument since its price last moved, as for railroad
+ * shares: the price before you began and the lots bought, less those sold (a
+ * short sale counts as a sale). The quotation follows one curve, so a round trip
+ * while the clock stands still comes back to where it began.
+ */
+export interface AssetTape { base: number; net: number }
+
+const impactPerLot = (i: Instrument) => 0.01 / Math.max(1, i.depth);
+
+function assetWalk(state: RailGameState, id: string, lots: number): { gross: number; end: number; tape: AssetTape } {
   const i = instrument(id)!;
-  const price = exchangeOf(state).prices[id] ?? i.base;
-  const move = (lots / i.depth) * 0.01;
-  return Math.max(price * 0.5, price * (1 + move / 2));
+  const x = exchangeOf(state);
+  const price = x.prices[id] ?? i.base;
+  const k = impactPerLot(i);
+  const t0 = x.tapes?.[id];
+  const t = t0 && tick(i, t0.base * Math.exp(k * t0.net)) === price ? t0 : { base: price, net: 0 };
+  const p0 = t.base * Math.exp(k * t.net);
+  const end = t.base * Math.exp(k * (t.net + lots));
+  const gross = lots === 0 ? 0 : Math.abs(end - p0) / k;
+  return { gross, end, tape: { base: t.base, net: t.net + lots } };
+}
+
+/** The price a trade of so many lots would average, after its own weight on the market and the dealing cost. Lots above zero buy; below, sell. */
+export function assetFill(state: RailGameState, id: string, lots: number): number {
+  if (lots === 0) return exchangeOf(state).prices[id] ?? instrument(id)!.base;
+  const avg = assetWalk(state, id, lots).gross / Math.abs(lots);
+  return avg * (lots > 0 ? 1 + EXCHANGE_DEALING : 1 - EXCHANGE_DEALING);
+}
+
+/** Print your trade on the quotation: it moves the whole way the trade took it. Mutates the exchange, which the caller has already copied. */
+export function printAsset(state: RailGameState, id: string, lots: number): void {
+  const i = instrument(id)!;
+  const { end, tape } = assetWalk(state, id, lots);
+  const x = state.exchange!;
+  x.prices[id] = tick(i, end);
+  (x.tapes ??= {})[id] = tape;
 }
 
 /** Why you cannot make this trade, or null. Lots above zero buy; below, sell. */
@@ -282,7 +318,7 @@ export function tradeAsset(state: RailGameState, id: string, lots: number, news:
     delete x.cost[id];
   }
   // Your order leaves its mark on the quotation.
-  x.prices[id] = tick(i, x.prices[id]! * (1 + (lots / i.depth) * 0.01));
+  printAsset(state, id, lots);
   const n = Math.abs(lots);
   news.push({ kind: 'market', text: `You ${lots > 0 ? 'buy' : 'sell'} ${n.toLocaleString('en-US')} ${n === 1 ? 'lot' : 'lots'} of ${i.short} at ${quote(i, fill)}, ${cur()}${Math.round(Math.abs(sum)).toLocaleString('en-US')} in all.` });
 }
@@ -337,10 +373,12 @@ export function exchangeWeek(state: RailGameState, week: number): void {
   const done = state.exchange?.week ?? 0;
   if (week <= done) return;
   const x = (state.exchange = structuredClone(exchangeOf(state)));
+  delete x.tapes;
   for (let w = done; w < Math.min(week, WEEKS - 1); w++) {
     for (const i of instrumentsOf(state)) if (weekly(i)) x.prices[i.id] = weekStep(state, x, i, w);
     // Railroad shares trade through the month too; the month's close still sets the chart.
     for (const [id, c] of Object.entries(state.companies)) {
+      delete c.tape;
       const p = closelyHeld(state, id) ? fairPrice(c, state.market) : c.price + RAIL_WEEK_PULL * (fairPrice(c, state.market) - c.price) + c.price * 0.0125 * (state.sandbox?.volatility ?? 1) * chance(state, `rr-${id}`, w + 1);
       c.price = Math.max(2, Math.round(p * 8) / 8);
     }
@@ -351,6 +389,7 @@ export function exchangeWeek(state: RailGameState, week: number): void {
 /** A month on the exchange: prices move, shocks land, and in June and December the coupons and dividends are paid. Mutates the state. */
 export function exchangeMonth(state: RailGameState, news: RailNews[]): void {
   const x = (state.exchange = structuredClone(exchangeOf(state)));
+  delete x.tapes;
   const wild = state.sandbox?.volatility ?? 1;
   const history = (!state.sandbox || state.sandbox.history) && !(state.sandbox?.shift ?? 0);
   for (const i of instrumentsOf(state)) if (weekly(i)) for (let w = x.week ?? 0; w < WEEKS - 1; w++) x.prices[i.id] = weekStep(state, x, i, w);
