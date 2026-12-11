@@ -3,6 +3,7 @@ import { isMania } from './era';
 import { marginDownTrait } from './traits';
 import { sellProceeds, printTrade, worldOf, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
+import { barredReason } from './street';
 
 // Buying on margin, as on Broad Street in the sixties and seventies. You put
 // up a fifth of the price and your broker lends the rest on call, against
@@ -43,6 +44,8 @@ export function callRate(state: RailGameState): number {
 export function marginBuy(state: RailGameState, railroad: string, cost: number): { cash: number; loan: number } | string {
   const c = state.companies[railroad];
   if (!c) return 'No such road.';
+  const barred = barredReason(state);
+  if (barred) return `${barred} No broker will carry you on margin.`;
   const cash = cost * marginDownTrait(state);
   const loan = cost - cash;
   if (cash > state.cash) return `You need ${Math.round(marginDownTrait(state) * 100)}% of the price in cash.`;

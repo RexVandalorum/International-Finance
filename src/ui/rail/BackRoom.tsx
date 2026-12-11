@@ -1,5 +1,7 @@
 import { PLAYER, controllerName } from '../../sim/rail/control';
-import { DARK_ARTS, darkArtProblem, injunctionTarget, PRINT_SHARE, WATER_PRICE, WATER_SHARE, type DarkArt } from '../../sim/rail/darkArts';
+import { DARK_ARTS, darkArtProblem, DIV_ENJOIN_DROP, DIV_ENJOIN_MONTHS, injunctionTarget, PRINT_SHARE, WATER_PRICE, WATER_SHARE, type DarkArt } from '../../sim/rail/darkArts';
+import { SCHEMES, squeezeOptions, squeezeProblem } from '../../sim/rail/schemes';
+import { instrument } from '../../sim/rail/exchange';
 import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
@@ -93,6 +95,29 @@ function Rebates({ network, game, railroad, act }: Props) {
   );
 }
 
+/** A rate squeeze or flood on a staple the road carries to market. */
+function Squeeze({ game, railroad, act }: Omit<Props, 'network'>) {
+  const opts = squeezeOptions(game, railroad);
+  const going = (game.schemes ?? []).find((s) => s.railroad === railroad);
+  if (going) return <p className="small">{SCHEMES[going.kind].label} on {going.freight}: {going.left} months to go. <button className="link small" onClick={() => act({ type: 'endScheme', id: going.id })}>Call it off</button></p>;
+  if (!opts.length) return <p className="quiet small">The road carries no staple dealt in on the Exchange.</p>;
+  return (
+    <div className="rebates">
+      {opts.map((o) => o.staples.map((asset) => (
+        <div className="art" key={`${o.freight}-${asset}`}>
+          <p className="small" data-tip={`The road earns about ${formatDollars(o.earnings)} a year on it. About ${pct(o.push)} a month on the price, for three months.`}><strong>{instrument(asset)?.short}</strong>, by {FREIGHT_LABEL[o.freight].toLowerCase()}</p>
+          <div className="cuts">
+            {(['squeeze', 'flood'] as const).map((kind) => {
+              const why = squeezeProblem(game, kind, railroad, o.freight, asset);
+              return <button key={kind} className="secondary danger small" disabled={!!why} data-tip={why ?? SCHEMES[kind].blurb} onClick={() => act({ type: 'startSqueeze', kind, railroad, freight: o.freight, asset })}>{kind === 'squeeze' ? 'Squeeze ▲' : 'Flood ▼'}</button>;
+            })}
+          </div>
+        </div>
+      )))}
+    </div>
+  );
+}
+
 /** Whether a line has anything for the back room: its own tab shows only then. */
 export function hasBackRoom(network: Network, game: RailGameState, railroad: string): boolean {
   const c = game.companies[railroad];
@@ -137,6 +162,17 @@ export function BackRoom({ network, game, railroad, act }: Props) {
       button: `Print ${print.toLocaleString('en-US')} shares and sell them`, lines: [`${print.toLocaleString('en-US')} new shares sold for the treasury`, 'A raider needs a quarter more stock to win'] }));
     tiles.push(art(game, act, { id: 'cook', a: { type: 'cookBooks', railroad }, icon: 'ledger', title: 'Cook the books', notoriety: DARK_ARTS.cookBooks.notoriety, cost: DARK_ARTS.cookBooks.cash,
       button: `Cook them for six months (${formatDollars(DARK_ARTS.cookBooks.cash)})`, lines: ['Published earnings rise 40% for six months', 'So do the shares, and the dividend you must pay', `${formatDollars(DARK_ARTS.cookBooks.cash)} for the accountants`, 'Each month carries a risk of exposure'] }));
+    if (game.railCorner?.railroad === railroad) {
+      const n = Math.round(c.shares * PRINT_SHARE);
+      tiles.push({ ...art(game, act, { id: 'breakCorner', a: { type: 'breakCorner', railroad }, icon: 'newspaper', title: 'Break the corner', notoriety: DARK_ARTS.breakCorner.notoriety,
+        button: `Print ${n.toLocaleString('en-US')} shares into his buying`, lines: ['A baron is cornering your stock', `Sell him ${n.toLocaleString('en-US')} new shares at his own price`, 'The treasury takes his money', 'The corner breaks and the price falls 30%'] }), flag: 'Your stock is being cornered' });
+    }
+    const squeezing = (game.schemes ?? []).some((s) => s.railroad === railroad);
+    tiles.push({
+      id: 'squeeze', icon: 'wheat', title: 'Rate squeeze', done: squeezing, off: !squeezeOptions(game, railroad).length, sub: squeezing ? 'Running' : `Notoriety +${SCHEMES.squeeze.notoriety}`,
+      tip: bullets('Buy or sell the staple on the Exchange first', 'Squeeze: rates up threefold, the staple rises', 'Flood: carry it for nothing, the staple falls', 'The road loses its earnings on it meanwhile', 'The Grange may take you to law'),
+      body: <Squeeze game={game} railroad={railroad} act={act} />,
+    });
     const deals = dealsOf(game).filter((d) => d.railroad === railroad).length;
     tiles.push({
       id: 'rebates', icon: 'pay', title: 'Secret rebates', done: deals > 0, sub: deals ? `${deals} deal${deals === 1 ? '' : 's'}` : 'None',
@@ -154,6 +190,11 @@ export function BackRoom({ network, game, railroad, act }: Props) {
     tiles.push(art(game, act, { id: `bribe-${p.id}`, a: { type: 'bribe', project: p.id }, icon: 'bribe', title: `Block ${city(p.from)}–${city(p.to)}`, notoriety: DARK_ARTS.bribeBlock.notoriety, cost: DARK_ARTS.bribeBlock.cash,
       button: `Pay the legislature (${formatDollars(DARK_ARTS.bribeBlock.cash)})`, lines: [`Pay the legislature to refuse the ${city(p.from)}–${city(p.to)} charter`, 'They may still be outbid'] }));
   }
+  if (!mine && c.receivership === 0 && c.dividend > 0) {
+    tiles.push(art(game, act, { id: 'enjoinDividend', a: { type: 'enjoinDividend', railroad }, icon: 'law', title: 'Enjoin its dividend', notoriety: DARK_ARTS.enjoinDividend.notoriety, cost: DARK_ARTS.enjoinDividend.cash,
+      button: `Have its dividend stopped (${formatDollars(DARK_ARTS.enjoinDividend.cash)})`, lines: ['Sell it short first', `A judge stops its dividend for ${DIV_ENJOIN_MONTHS} months`, `The shares fall ${pct(DIV_ENJOIN_DROP)} when the Street hears, next month`, 'A higher court may set it aside'] }));
+  }
+  if (c.divEnjoined && c.divEnjoined.months > 0) status.push(`Its dividend is enjoined for ${c.divEnjoined.months} more months.`);
   if (!mine && c.receivership === 0 && network.railroads.get(railroad)!.segments.length > 0) {
     tiles.push(art(game, act, { id: 'sabotage', a: { type: 'sabotage', railroad }, icon: 'flame', title: 'Wreck a bridge', notoriety: DARK_ARTS.sabotage.notoriety, cost: DARK_ARTS.sabotage.cash,
       button: `Send men to wreck a bridge (${formatDollars(DARK_ARTS.sabotage.cash)})`, lines: ['Wears out the line and costs it $100,000', 'A one in four chance someone talks'] }));

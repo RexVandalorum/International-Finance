@@ -3,7 +3,7 @@ import { cur } from './money';
 import { buyCost, printTrade, recordDeal, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
 import { hash } from './executives';
 import { SQUEEZE_BASE, SQUEEZE_PER_FLOAT, SQUEEZE_RISE, thin, THIN_BORROW, THIN_FEE } from './prospects';
-import { SHORT_FEE, SHORT_MAINTAIN, SHORT_MARGIN } from './street';
+import { barredReason, SHORT_FEE, SHORT_MAINTAIN, SHORT_MARGIN } from './street';
 
 // Selling a railroad's shares short: your broker borrows the shares from a
 // holder and sells them for you, and keeps what they bring with half as much
@@ -64,6 +64,8 @@ export function railShortProblem(state: RailGameState, id: string, n: number): s
   if (state.finished) return 'The game is over.';
   if (!Number.isInteger(n) || n <= 0) return 'Name a number of shares.';
   if (c.controller === 'player') return 'You cannot sell short a road you run.';
+  const barred = barredReason(state);
+  if (barred) return barred;
   if ((state.holdings[id] ?? 0) > 0) return 'Sell what you hold before you go short.';
   if (state.orders?.some((o) => o.market === 'rail' && o.asset === id && o.side === 'buy')) return 'You have an order on the book to buy it: cancel that before you go short.';
   const already = state.railShorts?.[id]?.shares ?? 0;

@@ -6,6 +6,7 @@ import { DEFAULT_PORTRAIT } from '../../sim/rail/player';
 import { plungerFaces } from '../paint/plungerFaces';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { targetOf } from '../../sim/rail/schemes';
+import { StreetMoves } from './SchemeDesk';
 import { cur } from '../../sim/rail/money';
 import { formatDollars } from '../format';
 import { Help, Icon } from './Icons';
@@ -22,6 +23,7 @@ export function StreetPanel({ game, act }: { game: RailGameState; act: (a: RailA
   const bogus = game.bogus ?? [];
   return (
     <>
+      <StreetMoves game={game} act={act} />
       <section className="panel street">
         <h2><Icon name="mask" /> The Plungers<Help topic="speculators" /></h2>
         {list.length === 0 ? <p className="quiet small">Nobody is working the Street just now. They come in with the next month&apos;s trading.</p> : (
