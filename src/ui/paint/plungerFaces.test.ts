@@ -43,9 +43,12 @@ describe('the plungers\' photographs', () => {
     expect(after.get(9)).not.toBe(before);
   });
 
-  it('show a man of history with no photograph by his initials, never a stranger\'s face', () => {
+  it('give a man of history his own photograph, or a stranger\'s when none survives', () => {
     const g = newRailGame(nyCentral1853.id, 3);
     const little = man(1, { name: 'Jacob Little', note: 'x' });
-    expect(STRANGERS).not.toContain(plungerFaces(g, [little]).get(1));
+    const morse = man(2, { name: 'Anthony W. Morse', note: 'x' });
+    const faces = plungerFaces(g, [little, morse]);
+    expect(faces.get(1)).toBe(NAMED_PLUNGERS['jacob-little']);
+    expect(STRANGERS).toContain(faces.get(2));
   });
 });
