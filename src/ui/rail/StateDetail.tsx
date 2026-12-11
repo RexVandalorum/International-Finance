@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { OFFICE_TITLE, officialsOf } from '../../sim/rail/charters';
 import { CAMPAIGN_TIERS, campaignCost, campaignLift, campaignProblem, nextElection, PRESIDENTS, raceCost, raceOdds, raceProblem } from '../../sim/rail/elections';
 import { BILLS } from '../../sim/rail/federal';
@@ -16,17 +16,18 @@ import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { milesInAll, partyControl, peopleIn, roadsIn, STATE_FACTS } from '../../sim/rail/states';
 import { formatDollars } from '../format';
 import { FederalBills, influenceWord, StateBills } from './LegislaturesPanel';
-import type { ProjectForm } from './LobbyPanel';
+import { ProjectOrder } from './LobbyPanel';
 import { Swatch } from './RailDetail';
 import { baronColor, type Controllers, type Selection } from './selection';
 
 const HOLD = { narrow: 'by a few seats', fair: 'by a fair majority', safe: 'by a wide majority' } as const;
 
 /** A state, or Congress, in full: its people, who runs it, what is before it and what your money can do there. */
-export function StateDetail({ network, game, name, act, onSelect, controllers, onProject }: {
+export function StateDetail({ network, game, name, act, onSelect, controllers }: {
   network: Network; game: RailGameState; name: string; act: (a: RailAction) => void; onSelect: (s: Selection) => void;
-  controllers: Controllers; onProject: (f: ProjectForm) => void;
+  controllers: Controllers;
 }) {
+  const [lobbying, setLobbying] = useState<number | null>(null);
   const info = LEGISLATURES[name];
   const l = game.legislatures?.[name];
   const facts = STATE_FACTS[name];
@@ -83,7 +84,9 @@ export function StateDetail({ network, game, name, act, onSelect, controllers, o
           {up.map((d, i) => (
             <li key={i}>
               <strong>{d.title}</strong> <span className="quiet small">{d.detail}</span>{' '}
-              <button className="link small" onClick={() => onProject({ body: d.body, kind: d.project, ...(d.projectId ? { project: d.projectId } : {}), ...(d.bill ? { bill: d.bill, side: BILLS[d.bill].good ? 1 : -1 } : {}), focus: Date.now() })}>Put your lobbyist on it</button>
+              <button className="link small" aria-expanded={lobbying === i} onClick={() => setLobbying(lobbying === i ? null : i)}>Put your lobbyist on it</button>
+              {lobbying === i && <ProjectOrder network={network} game={game} act={act} onDone={() => setLobbying(null)}
+                start={{ body: d.body, kind: d.project, ...(d.projectId ? { project: d.projectId } : {}), ...(d.bill ? { bill: d.bill, side: BILLS[d.bill].good ? 1 : -1 } : {}) }} />}
             </li>
           ))}
         </ul>

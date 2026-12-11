@@ -3,11 +3,10 @@ import { opinionTarget, opinionWord } from '../../sim/rail/opinion';
 import { hasLaw, LAW_TITLES, roadLawsIn, roadLawTitle, type StateLawId } from '../../sim/rail/stateBills';
 import { createPortal } from 'react-dom';
 import { GAINS, influence, type GainKind } from '../../sim/rail/lobbying';
-import { debates, hired, isTarget, lobbyistName, lobbySpend, PRESET_ORDER, PRESETS, presetBodies, projectCost, projectOdds, projectProblem, PROJECTS, projectsFor } from '../../sim/rail/lobbyist';
+import { debates, hired, isTarget, lobbyistName, lobbySpend, PRESET_ORDER, PRESETS, presetBodies, projectsFor } from '../../sim/rail/lobbyist';
 import { BOSSES, bossesNow, bossPrice } from '../../sim/rail/bosses';
 import { isMania } from '../../sim/rail/era';
 import { formatDollars } from '../format';
-import { Icon } from './Icons';
 import { BossRow } from './BossesPanel';
 import { CONGRESS, effectiveMood, LEGISLATURES, moodWord } from '../../sim/rail/politics';
 import { worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
@@ -15,7 +14,7 @@ import type { Network } from '../../sim/rail/network';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
 import { stateRegions, type StateRegions } from './mapPaint';
 import { mapSize, paintInput, project } from './RailMap';
-import { legislatureAnchor, PROJECT_ICON, type ProjectForm } from './LobbyPanel';
+import { legislatureAnchor, ProjectList } from './LobbyPanel';
 import { QUIET_STATES, STATE_NAMES } from './geography';
 import type { Selection } from './selection';
 
@@ -302,9 +301,9 @@ function waterCorner(reg: StateRegions, wFrac: number, hFrac: number): { left: n
  * before the house and a hat marks each boss. Congress sits in a tile out at
  * sea where the map has room for it.
  */
-export function LegislatureMap({ network, game, act, onSelect, onProject, head }: {
+export function LegislatureMap({ network, game, act, onSelect, head }: {
   network: Network; game: RailGameState; act: (a: RailAction) => void; onSelect: (s: Selection) => void;
-  onProject: (f: ProjectForm) => void; head?: ReactNode;
+  head?: ReactNode;
 }) {
   const [overlay, setOverlayState] = useState<Overlay>(() => (OVERLAYS.find((o) => o.id === read(OVERLAY_KEY))?.id ?? 'lobbyist'));
   const setOverlay = (o: Overlay) => { setOverlayState(o); write(OVERLAY_KEY, o); };
@@ -512,11 +511,11 @@ export function LegislatureMap({ network, game, act, onSelect, onProject, head }
   const inline = (body: string, f: Facts, live: boolean) => (
     <span className="legis-inline-glyphs" aria-hidden="true">
       {f.coming.length > 0 && (
-        <svg className={`legis-glyph legis-scroll inline${f.coming.some((d) => d.mine) ? ' mine' : ''}`} width="15" height="15" viewBox="0 0 16 16"
+        <svg className={`legis-glyph legis-scroll inline${f.coming.some((d) => d.mine) ? ' mine' : ''}`} width="18" height="18" viewBox="0 0 16 16"
           onPointerMove={live ? glyphHover('bills', body) : undefined} onPointerLeave={live ? () => setHover(null) : undefined}><ScrollGlyph /></svg>
       )}
       {f.bosses.map((b) => (
-        <svg key={b.id} className={`legis-glyph legis-hat inline ${b.stand}`} width="14" height="14" viewBox="0 0 16 16"
+        <svg key={b.id} className={`legis-glyph legis-hat inline ${b.stand}`} width="16" height="16" viewBox="0 0 16 16"
           onPointerMove={live ? glyphHover('boss', body, b.id) : undefined} onPointerLeave={live ? () => setHover(null) : undefined}><HatGlyph /></svg>
       ))}
     </span>
@@ -582,8 +581,8 @@ export function LegislatureMap({ network, game, act, onSelect, onProject, head }
             const body = bodyFor(s.name);
             const f = body ? facts.get(body) : undefined;
             const dark = f && overlay !== 'laws' ? luminance(colorOf(f, overlay)) < 0.45 : false;
-            const g = body && f ? glyphs(body, f, font * 1.25) : null;
-            const markY = g ? font * 2.45 : font * 1.05;
+            const g = body && f ? glyphs(body, f, font * 1.4625) : null;
+            const markY = g ? font * 2.7 : font * 1.05;
             return (
               <g key={s.name} id={body && s.name === labels.find((o) => bodyFor(o.name) === body)?.name ? legislatureAnchor(body) : undefined}
                 className={`legis-label${dark ? ' on-dark' : ''}${f ? '' : ' none'}`} transform={`translate(${LABEL_AT[s.name] ? project(...LABEL_AT[s.name]!).join(',') : `${s.at[0]},${s.at[1]}`})`}
@@ -624,8 +623,8 @@ export function LegislatureMap({ network, game, act, onSelect, onProject, head }
         document.body,
       )}
       {menu && facts.get(menu.body) && (
-        <StateMenu game={game} act={act} body={menu.body} x={menu.x} y={menu.y} facts={facts.get(menu.body)!} onClose={() => setMenu(null)}
-          onProject={(f) => { setMenu(null); onProject(f); }} onPage={() => { setMenu(null); onSelect({ kind: 'state', id: menu.body }); }} />
+        <StateMenu network={network} game={game} act={act} body={menu.body} x={menu.x} y={menu.y} facts={facts.get(menu.body)!} onClose={() => setMenu(null)}
+          onPage={() => { setMenu(null); onSelect({ kind: 'state', id: menu.body }); }} />
       )}
     </div>
   );
@@ -660,12 +659,12 @@ function PresetMenu({ game, act }: { game: RailGameState; act: (a: RailAction) =
 
 /**
  * A state's menu: whether your lobbyist works there, every special project
- * with its price and odds, and its bosses. Choosing a project opens it in the
- * special-projects form below, with the state and the errand filled in.
+ * with its price and odds, and its bosses. Choosing a project opens its order
+ * right under it, to pick a charter or a bill and pay for it.
  */
-function StateMenu({ game, act, body, x, y, facts, onClose, onProject, onPage }: {
-  game: RailGameState; act: (a: RailAction) => void; body: string; x: number; y: number; facts: Facts;
-  onClose: () => void; onProject: (f: ProjectForm) => void; onPage: () => void;
+function StateMenu({ network, game, act, body, x, y, facts, onClose, onPage }: {
+  network: Network; game: RailGameState; act: (a: RailAction) => void; body: string; x: number; y: number; facts: Facts;
+  onClose: () => void; onPage: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: x + 8, top: y + 8 });
@@ -705,24 +704,7 @@ function StateMenu({ game, act, body, x, y, facts, onClose, onProject, onPage }:
         {who} works here{on && spend ? <span className="quiet small"> · {formatDollars(spend)}/mo</span> : null}
       </label>
       <h4 className="label">Special projects</h4>
-      <ul className="plain legis-menu-projects">
-        {kinds.map((k) => {
-          const order = { kind: k, state: body };
-          const why = projectProblem(game, order);
-          const needsPick = PROJECTS[k].needs === 'ownCharter' || PROJECTS[k].needs === 'rivalCharter' || PROJECTS[k].needs === 'bill';
-          const odds = !why ? Math.round(projectOdds(game, order) * 100) : null;
-          return (
-            <li key={k}>
-              <button className={why ? 'unavailable' : ''} data-tip={`${PROJECTS[k].blurb}${why ? ` ${why}` : ''}`} onClick={() => onProject({ body, kind: k, focus: Date.now() })}>
-                <Icon name={PROJECT_ICON[k]} size={15} />
-                <span className="name">{PROJECTS[k].label}</span>
-                <span className="num">{formatDollars(projectCost(order))}</span>
-                <span className="quiet small odds">{odds !== null ? `${odds}%` : needsPick ? '' : '—'}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <ProjectList network={network} game={game} act={act} body={body} kinds={kinds} />
       {facts.coming.length > 0 && (
         <>
           <h4 className="label">Before the house</h4>
@@ -741,6 +723,9 @@ function StateMenu({ game, act, body, x, y, facts, onClose, onProject, onPage }:
     document.body,
   );
 }
+
+/** A body's short name, as the map writes it. */
+export const shortName = (body: string): string => SHORT[body] ?? body;
 
 const luminance = ([r, g, b]: RGB) => (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 
