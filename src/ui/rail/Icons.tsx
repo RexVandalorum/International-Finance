@@ -1,6 +1,6 @@
 import { eraOf, isMania } from '../../sim/rail/era';
 import { BRITISH_HELP } from './helpBritain';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { HELP, type HelpEntry, type HelpTopic } from './help';
 
@@ -120,16 +120,15 @@ export function IconButton({ icon, label, tip, onClick, disabled, className = ''
  * screen. Panels that scroll or clip cannot cut it off.
  */
 export function TooltipLayer() {
-  const [tip, setTip] = useState<{ text: string; x: number; y: number; below: boolean } | null>(null);
+  const [tip, setTip] = useState<{ text: string; r: DOMRect } | null>(null);
+  const box = useRef<HTMLDivElement>(null);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => {
     const find = (t: EventTarget | null) => (t instanceof Element ? t.closest('[data-tip]') : null);
     const show = (el: Element) => {
       const text = el.getAttribute('data-tip');
       if (!text) return;
-      const r = el.getBoundingClientRect();
-      const below = r.top < 60;
-      setTip({ text, x: Math.min(Math.max(r.left + r.width / 2, 130), window.innerWidth - 130), y: below ? r.bottom + 8 : r.top - 8, below });
+      setTip({ text, r: el.getBoundingClientRect() });
     };
     const over = (e: Event) => {
       const el = find(e.target);
@@ -154,9 +153,29 @@ export function TooltipLayer() {
       document.removeEventListener('scroll', hide, true);
     };
   }, []);
+  // Measure the tip once drawn, then place it: above the element if it fits, else below,
+  // else on whichever side has more room; always held inside the window.
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!tip || !el) return;
+    const { r } = tip;
+    const vw = document.documentElement.clientWidth || window.innerWidth;
+    const vh = document.documentElement.clientHeight || window.innerHeight;
+    const pad = 6, gap = 8;
+    const { width: w, height: h } = el.getBoundingClientRect();
+    const roomAbove = r.top - gap - pad, roomBelow = vh - r.bottom - gap - pad;
+    const below = h > roomAbove && (h <= roomBelow || roomBelow > roomAbove);
+    let top = below ? r.bottom + gap : r.top - gap - h;
+    top = Math.min(Math.max(top, pad), Math.max(pad, vh - h - pad));
+    let left = r.left + r.width / 2 - w / 2;
+    left = Math.min(Math.max(left, pad), Math.max(pad, vw - w - pad));
+    el.style.left = `${left}px`;
+    el.style.top = `${top}px`;
+    el.style.visibility = 'visible';
+  }, [tip]);
   if (!tip) return null;
   return createPortal(
-    <div className={`tooltip${tip.below ? ' below' : ''}${tip.text.includes('\n') ? ' list' : ''}`} role="tooltip" style={{ left: tip.x, top: tip.y }}>{tip.text}</div>,
+    <div ref={box} className={`tooltip${tip.text.includes('\n') ? ' list' : ''}`} role="tooltip" style={{ left: 0, top: 0, visibility: 'hidden' }}>{tip.text}</div>,
     document.body,
   );
 }
