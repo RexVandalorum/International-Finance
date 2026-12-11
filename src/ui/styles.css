@@ -2396,6 +2396,11 @@ svg.inline { vertical-align: -2px; }
 .tile-menu.menu-favour { border: 3px double #b08a2e; }
 .tile-menu.menu-suit { border: 3px double var(--ink-soft); }
 .politics-row .tile-state { font-weight: bold; }
+.odds-marks { font-weight: bold; letter-spacing: 0.08em; font-family: var(--font-body); }
+.odds-marks.up { color: #2e7d32; }
+.odds-marks.down { color: #b3261e; }
+.odds-marks.even { color: var(--ink); }
+.tooltip .icon { display: inline-block; vertical-align: -2px; margin: 0 2px; }
 .project-order { display: grid; gap: 4px; padding: 4px 0 2px; }
 .legis-menu-projects .project-order { padding: 4px 6px 6px 24px; }
 .legis-menu-projects li > button.active { background: rgb(var(--shade) / 0.1); }

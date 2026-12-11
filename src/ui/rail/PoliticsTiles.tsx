@@ -1,28 +1,34 @@
 import { isMania } from '../../sim/rail/era';
-import { BILLS, federalProblem, MOVE_ORDER, moveLabel, type FederalMove } from '../../sim/rail/federal';
+import { BILLS, federalProblem, MOVE_ORDER, type FederalMove } from '../../sim/rail/federal';
 import { FAVOURS, iousIn } from '../../sim/rail/favours';
 import { stateMoveProblem } from '../../sim/rail/stateBills';
 import { arrestChance, CONTEMPT_FINE, judgmentDue, payProblem, quashCost, quashProblem, saleableAssets, suitWinChance } from '../../sim/rail/legal';
-import { debates, projectCost, projectOdds, projectProblem, PROJECTS, projectsFor, type Debate, type ProjectKind } from '../../sim/rail/lobbyist';
+import { debates, projectCost, projectOdds, projectProblem, projectsFor, type Debate, type ProjectKind } from '../../sim/rail/lobbyist';
 import type { Network } from '../../sim/rail/network';
 import { CONGRESS } from '../../sim/rail/politics';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
 import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
-import { Help, IconButton, type IconName } from './Icons';
-import { BillCard, StateBillCard } from './LegislaturesPanel';
+import { Help, IconButton, tipIcon, type IconName } from './Icons';
+import { BillCard, MOVE_ICON, StateBillCard } from './LegislaturesPanel';
 import { shortName } from './LegislatureMap';
-import { Favours, ProjectList, type ProjectForm } from './LobbyPanel';
+import { Favours, PROJECT_ICON, ProjectList, type ProjectForm } from './LobbyPanel';
 
 const DEBATE_ICON: Record<Debate['kind'], IconName> = { charter: 'charter', granger: 'halt', bill: 'law' };
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
+/** A bill's chances as marks: two red crosses, one, an even dash, one green plus, or two. */
+export function OddsMarks({ odds }: { odds: number }) {
+  const [mark, n, word] = odds >= 0.65 ? ['+', 2, 'likely to pass'] : odds >= 0.55 ? ['+', 1, 'leaning to pass'] : odds >= 0.45 ? ['−', 1, 'too close to call'] : odds >= 0.35 ? ['✕', 1, 'leaning to fail'] : ['✕', 2, 'likely to fail'];
+  const tone = mark === '+' ? 'up' : mark === '✕' ? 'down' : 'even';
+  return <span className={`odds-marks ${tone}`} role="img" aria-label={word}>{mark.repeat(n as number)}</span>;
+}
+
 /** The projects open to you for something, as tooltip lines with price and odds. */
 function projectLines(game: RailGameState, body: string, kinds: ProjectKind[], start?: Partial<ProjectForm>): string[] {
-  return kinds.filter((k) => projectsFor(body).includes(k)).map((k) => {
+  return kinds.filter((k) => projectsFor(body).includes(k)).flatMap((k) => {
     const order = { kind: k, state: body, ...(start?.project ? { project: start.project } : {}), ...(start?.bill ? { bill: start.bill, side: start.side ?? 1 } : {}) };
-    const why = projectProblem(game, order);
-    return `Project: ${PROJECTS[k].label}, ${formatDollars(projectCost(order))}${why ? ` (${why.replace(/\.$/, '')})` : `, ${pct(projectOdds(game, order))}`}`;
+    return projectProblem(game, order) ? [] : [`${tipIcon(PROJECT_ICON[k])} ${formatDollars(projectCost(order))} · ${pct(projectOdds(game, order))}`];
   });
 }
 
@@ -63,11 +69,11 @@ function billTile(network: Network, game: RailGameState, act: (a: RailAction) =>
   };
   return {
     id, kind: 'bill', icon: DEBATE_ICON[d.kind], title: d.title,
-    sub: <><span className="tile-state">{where}</span>{d.waiting ? ' · waiting' : d.odds !== undefined ? ` · ${pct(d.odds)}` : ''}</>,
+    sub: <><span className="tile-state">{where}</span>{d.waiting ? ' · waiting' : d.odds !== undefined ? <> <OddsMarks odds={d.odds} /></> : ''}</>,
     tip: bullets(`Before ${federal ? CONGRESS : `the ${d.body} house`}`, d.detail,
       d.kind === 'charter' ? (d.mine ? 'Your charter' : 'A rival charter') : d.kind === 'granger' ? 'A rate law' : null,
       d.waiting && 'Waits for the bill before it',
-      moves.length > 0 && `Moves: ${moves.map((m) => moveLabel(game, m, d.body)).join(', ')}`,
+      moves.length > 0 && moves.map((m) => tipIcon(MOVE_ICON[m])).join(' '),
       ...(d.waiting ? [] : projectLines(game, d.body, [d.project], start)),
       'Click for moves and projects'),
     off: d.waiting,
@@ -91,7 +97,7 @@ function favoursTile(game: RailGameState, act: (a: RailAction) => void): ActionT
     tip: bullets(
       ...asks.map((a) => `Asked: ${a.member} (${a.body}), ${FAVOURS[a.kind].label.toLowerCase()}; answer within ${a.months} mo.`),
       ...owed.map((x) => `Owed: ${x.n} in ${x.b}`),
-      asks.length > 0 && 'Actions: grant or refuse each ask',
+      asks.length > 0 && `${tipIcon('heart')} ${tipIcon('refuse')}`,
       owed.length > 0 && 'Call in an IOU with the Call in move on a bill',
       'Refusing cools the house a little; IOUs are forgotten after three years',
       'Click to answer'),
@@ -114,7 +120,7 @@ function lawTiles(network: Network, game: RailGameState, act: (a: RailAction) =>
       title: j.contempt ? `Contempt, ${shortName(j.state)}` : `Judgment, ${shortName(j.state)}`,
       sub: j.contempt ? formatDollars(due) : `${formatDollars(due)} · ${j.months} mo.`,
       tip: bullets(`${short(j.railroad)} shareholders, for ${j.cause}`, j.contempt ? `A bench warrant is out: about ${pct(arrestChance(game))} a month you are arrested` : `${j.months} month${j.months === 1 ? '' : 's'} left to pay`,
-        `Actions: ${shortOf ? 'sell assets and pay' : 'pay'} ${formatDollars(due)}${j.contempt ? '' : ', or refuse'}`,
+        `${tipIcon(shortOf ? 'sell' : 'pay')} ${formatDollars(due)}${j.contempt ? '' : ` ${tipIcon('refuse')}`}`,
         ...projectLines(game, j.state, ['buyJudges']), 'Click to act'),
       flag: j.contempt || shortOf ? (j.contempt ? 'Bench warrant out' : 'Not enough cash') : null,
       body: (
@@ -141,7 +147,7 @@ function lawTiles(network: Network, game: RailGameState, act: (a: RailAction) =>
       id: `warrant:${w.state}:${w.cause}`, kind: 'warrant', icon: 'lock', title: `Warrant, ${shortName(w.state)}`,
       sub: w.contempt ? 'Until you pay' : `${w.months} mo.`,
       tip: bullets(`For ${w.cause}`, w.contempt ? 'Stands until the judgment is paid' : `Lapses in ${w.months} months`, `No lobbying, buying the house or calling on officials in ${w.state}`, `Your charters in ${w.state} suffer`,
-        !w.contempt && `Action: have a judge quash it, ${formatDollars(quashCost(w.state))}${why ? ` (${why.replace(/\.$/, '')})` : ', notoriety +5'}`,
+        !w.contempt && !why && `${tipIcon('law')} ${formatDollars(quashCost(w.state))}`,
         ...projectLines(game, w.state, ['dropWarrant']), 'Click to act'),
       flag: 'Wanted',
       body: (

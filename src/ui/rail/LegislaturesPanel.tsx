@@ -73,7 +73,7 @@ export function influenceWord(inf: number): string {
 const MOVE_SHORT: Record<FederalMove, string> = {
   testify: 'Testify', press: 'Papers', dinners: 'Dinners', senator: 'Retainer', governor: 'Governor', callIn: 'Call in', campaign: 'Your paper', amend: 'Amend', dirt: 'Dirt', gallery: 'Gallery',
 };
-const MOVE_ICON: Record<FederalMove, IconName> = {
+export const MOVE_ICON: Record<FederalMove, IconName> = {
   testify: 'meeting', press: 'ledger', dinners: 'tophat', senator: 'bribe', governor: 'house', callIn: 'heart', campaign: 'newspaper', amend: 'law', dirt: 'mask', gallery: 'shield',
 };
 

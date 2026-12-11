@@ -175,10 +175,19 @@ export function TooltipLayer() {
   }, [tip]);
   if (!tip) return null;
   return createPortal(
-    <div ref={box} className={`tooltip${tip.text.includes('\n') ? ' list' : ''}`} role="tooltip" style={{ left: 0, top: 0, visibility: 'hidden' }}>{tip.text}</div>,
+    <div ref={box} className={`tooltip${tip.text.includes('\n') ? ' list' : ''}`} role="tooltip" style={{ left: 0, top: 0, visibility: 'hidden' }}>{tipText(tip.text)}</div>,
     document.body,
   );
 }
+
+/** A tooltip's text, with each {icon:name} drawn as that icon. */
+function tipText(text: string): ReactNode {
+  if (!text.includes('{icon:')) return text;
+  return text.split(/\{icon:(\w+)\}/).map((part, i) => (i % 2 ? (part in PATHS ? <Icon key={i} name={part as IconName} size={14} /> : null) : part));
+}
+
+/** A tooltip mark for an icon. */
+export const tipIcon = (name: IconName) => `{icon:${name}}`;
 
 /** A small question mark that opens a note on what something means in the game, and in its history. */
 export function Help({ topic }: { topic: HelpTopic }) {
