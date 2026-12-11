@@ -9,7 +9,6 @@ import { Help, Icon, IconButton, TooltipLayer, type IconName } from './Icons';
 import { routeMiles } from '../../sim/rail/network';
 import { healFoundersBasis, navigationOpen, newRailGame, RAIL_SCENARIOS, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { callRate } from '../../sim/rail/margin';
-import { BossesPanel } from './BossesPanel';
 import { grainWord, moneyWord } from '../../sim/rail/cycle';
 import { formatDate, formatDollars } from '../format';
 import { ClockControls, useClock } from './Clock';
@@ -19,8 +18,8 @@ import { agentWordFor, AgentWordPopup, loadAgentWord } from './AgentWord';
 import { arrived, Gazette, GazetteOptions, pauseFor, stampToday, useGazettePrefs } from './Gazette';
 import { exchangeOf, exchangeWorth, weekOf } from '../../sim/rail/exchange';
 import { businessWord, MarketDetail, moodWord, TOPIC_LABEL, type MarketTopic } from './MarketDetail';
-import { arrestChance, CONTEMPT_FINE, judgmentDue, payProblem, quashCost, quashProblem, saleableAssets, shotChance, suitWinChance } from '../../sim/rail/legal';
-import { DebatesPanel, LobbyPanel, NO_FORM, type ProjectForm } from './LobbyPanel';
+import { LobbyPanel } from './LobbyPanel';
+import { PoliticsTiles } from './PoliticsTiles';
 import { RailDetail, RoadTools, Swatch } from './RailDetail';
 import { RailMap, type MapMode, type MapRoads } from './RailMap';
 import { IndustryDrawer, NO_INDUSTRY, picksSite, type IndustryPick } from './IndustryDrawer';
@@ -224,9 +223,6 @@ export function RailApp() {
   const setAlert = (id: string, on: boolean) => setAlertPrefs((p) => { const next = { ...p, [id]: on }; saveAlertPrefs(next); return next; });
   const [pick0, setPick] = useState<BuildPick>(NO_PICK);
   const [industryPick, setIndustryPick] = useState<IndustryPick>(NO_INDUSTRY);
-  /** The lobbyist's special-projects form, and whether a map click picks its state. */
-  const [lobbyForm, setLobbyForm] = useState<ProjectForm>(NO_FORM);
-  const [lobbyPicking, setLobbyPicking] = useState(false);
 
   useEffect(() => writeSave(game), [game]);
   useEffect(() => {
@@ -519,12 +515,7 @@ export function RailApp() {
   const picking = drawer === 'construction' && picksCities(pick, road);
   const pickingSite = drawer === 'industry' && picksSite(game, industryPick);
   const onMapSelect = (s: Selection) => {
-    if (lobbyPicking && s?.kind === 'city') {
-      const st = network.cities.get(s.id)?.state;
-      if (st) setLobbyForm({ ...lobbyForm, body: st, project: undefined, focus: Date.now() });
-      setLobbyPicking(false);
-      setDrawer('politics');
-    } else if (picking && s?.kind === 'city') setPick(pickCity({ ...pick, road }, s.id));
+    if (picking && s?.kind === 'city') setPick(pickCity({ ...pick, road }, s.id));
     else if (pickingSite && s?.kind === 'city') setIndustryPick({ ...industryPick, company: 'new', city: s.id });
     else select(s);
   };
@@ -598,14 +589,14 @@ export function RailApp() {
     railroads: () => <ShareList network={network} game={game} act={act} selection={selection} onSelect={select} onCover={onCover} expand={shareOpen} />,
     industry: () => <IndustryDrawer network={network} game={game} act={act} pick={industryPick} setPick={setIndustryPick} />,
     construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} pick={pick} setPick={setPick} />,
-    politics: () => <PoliticsDrawer network={network} game={game} act={act} onSelect={select} form={lobbyForm} setForm={setLobbyForm} picking={lobbyPicking} onPickMap={() => setLobbyPicking(!lobbyPicking)} />,
+    politics: () => <PoliticsDrawer network={network} game={game} act={act} onSelect={select} />,
     markets: () => (
       <MarketsDrawer network={network} selection={selection} onSelect={select} game={game} act={act} onCover={onCover} onWide={setWideMarkets} top={<>
         <AlertMenu drawer="markets" prefs={alertPrefs} setAlert={setAlert} />
         <MarketConditions game={game} topic={marketTopic} onTopic={(t) => { setMarketTopic(marketTopic === t ? null : t); setMarketWake((w) => w + 1); }} />
       </>} />
     ),
-    agents: () => <AgentsPanel game={game} act={act} onPolitics={() => { setDrawer('politics'); setLobbyForm({ ...lobbyForm, focus: Date.now() }); }} />,
+    agents: () => <AgentsPanel game={game} act={act} onPolitics={() => setDrawer('politics')} />,
     personal: () => <PersonalPanel network={network} game={game} act={act} />,
     gazette: () => <Gazette game={game} network={network} day={clock.day} prefs={gazettePrefs} setPrefs={setGazettePrefs} onSelect={select} />,
   };
@@ -803,14 +794,13 @@ export function RailApp() {
         )}
         {legisFloat && (
           <FloatWindow title={isMania(game.scenarioId) ? 'Parliament' : 'The Legislatures'} onClose={() => setLegisFloat(false)} storeKey="legislatures" start={{ x: 40, y: 60 }}>
-            <LegislaturesBody network={network} game={game} act={act} onSelect={select} onProject={(f) => { setLobbyForm(f); setDrawer('politics'); }} />
+            <LegislaturesBody network={network} game={game} act={act} onSelect={select} />
           </FloatWindow>
         )}
         {showDetail && (
           <FloatWindow title={selectionTitle(network, selection)} onClose={() => setSelection(null)} wake={wake} domId="detail-win">
             {selection?.kind === 'state' ? (
-              <StateDetail network={network} game={game} name={selection.id} act={act} onSelect={select} controllers={controllers}
-                onProject={(f) => { setLobbyForm(f); setDrawer('politics'); }} />
+              <StateDetail network={network} game={game} name={selection.id} act={act} onSelect={select} controllers={controllers} />
             ) : <RailDetail network={network} game={game} selection={selection} onSelect={select} act={act} />}
           </FloatWindow>
         )}
@@ -855,18 +845,14 @@ function AlertMenu({ drawer, prefs, setAlert }: { drawer: Drawer; prefs: AlertPr
   );
 }
 
-function PoliticsDrawer({ network, game, act, onSelect, form, setForm, picking, onPickMap }: {
+function PoliticsDrawer({ network, game, act, onSelect }: {
   network: ReturnType<typeof worldOf>['network']; game: RailGameState; act: (a: RailAction) => void; onSelect: (s: Selection) => void;
-  form: ProjectForm; setForm: (f: ProjectForm) => void; picking: boolean; onPickMap: () => void;
 }) {
   return (
     <>
-      <AgentsPanel game={game} act={act} posts={['lobby', 'attorney', 'press', 'guards']}
-        onPolitics={() => setForm({ ...form, focus: Date.now() })} />
-      <DebatesPanel game={game} act={act} onOpen={setForm} />
-      <LegalPanel network={network} game={game} act={act} />
-      <LobbyPanel network={network} game={game} act={act} form={form} setForm={setForm} picking={picking} onPickMap={onPickMap} onSelect={onSelect} />
-      <BossesPanel game={game} act={act} />
+      <AgentsPanel game={game} act={act} posts={['lobby', 'attorney', 'press', 'guards']} />
+      <PoliticsTiles network={network} game={game} act={act} />
+      <LobbyPanel network={network} game={game} act={act} onSelect={onSelect} />
       <PoolsPanel network={network} game={game} act={act} onSelect={onSelect} />
     </>
   );
@@ -1005,70 +991,3 @@ function notorietyEffects(game: RailGameState): string {
   return `${Math.round(game.notoriety)} out of 100. ${effects.length ? `For now, ${effects.join('; ')}.` : 'Your name is good on Wall Street and in the legislatures.'} It fades slowly if you keep your hands clean.`;
 }
 
-/** Lawsuits, warrants, and the men who might come for you. */
-function LegalPanel({ network, game, act }: { network: ReturnType<typeof worldOf>['network']; game: RailGameState; act: (a: RailAction) => void }) {
-  const l = game.legal;
-  const risk = shotChance(game);
-  return (
-    <section className="panel legal">
-      <h2>The Law<Help topic="law" /></h2>
-      {(l?.judgments?.length ?? 0) > 0 && (
-        <ul className="plain judgments">
-          {l!.judgments!.map((j, i) => {
-            const short = network.railroads.get(j.railroad)?.short ?? j.railroad;
-            const due = judgmentDue(j);
-            const short_ = game.cash < due;
-            return (
-              <li key={i} className={j.contempt ? 'contempt' : ''}>
-                <div>
-                  <strong>{j.contempt ? 'In contempt' : 'Judgment'} in {j.state}</strong>{' '}
-                  <span className="quiet small">
-                    {short} shareholders, {formatDollars(due)}{j.contempt ? ` with a ${Math.round(CONTEMPT_FINE * 100)}% fine` : ''} for {j.cause}
-                    {j.contempt ? '' : `; ${j.months} month${j.months === 1 ? '' : 's'} left to pay`}
-                  </span>
-                </div>
-                <p className={`small ${j.contempt ? 'down' : 'quiet'}`}>
-                  {j.contempt
-                    ? `A bench warrant is out. Each month there is about a ${Math.round(arrestChance(game) * 100)} in 100 chance the sheriff arrests you, and the court sells what it must.`
-                    : short_
-                      ? `You have ${formatDollars(Math.max(0, game.cash))} in cash. Sell shares or possessions to raise the rest, or the court holds you in contempt.`
-                      : 'Pay before the time runs out, or the court holds you in contempt.'}
-                </p>
-                <div className="pool-actions">
-                  {!short_ && <IconButton icon="pay" text={`Pay ${formatDollars(due)}`} label={`Pay ${formatDollars(due)}`} tip="Pay the judgment in full and close the case" onClick={() => act({ type: 'payJudgment', index: i })} />}
-                  {short_ && (
-                    <button className="secondary" disabled={!!payProblem(game, i, true)} data-tip={payProblem(game, i, true) ?? undefined} onClick={() => act({ type: 'payJudgment', index: i, sell: true })}>
-                      Sell assets and pay {formatDollars(due)}
-                    </button>
-                  )}
-                  {!j.contempt && <IconButton icon="refuse" className="danger" text="Refuse" label="Refuse to pay" tip="Refuse to pay: the court holds you in contempt and a warrant goes out" onClick={() => act({ type: 'refuseJudgment', index: i })} />}
-                </div>
-                {short_ && saleableAssets(game) + game.cash < due && <p className="small down">Everything you own would not cover it.</p>}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {!l?.warrants.length && !l?.suits.length && !l?.judgments?.length && <p className="quiet small">No suits and no warrants.</p>}
-      {(l?.warrants.length ?? 0) > 0 && (
-        <ul className="plain warrants">
-          {l!.warrants.map((w) => (
-            <li key={w.state}>
-              <div><strong>Warrant in {w.state}</strong> <span className="quiet small">for {w.cause}{w.contempt ? ', until you pay' : `, lapses in ${w.months} months`}</span></div>
-              <p className="quiet small">You cannot lobby, buy the legislature or call on officials there, and your charters in {w.state} suffer.</p>
-              {!w.contempt && <button className="link small" disabled={!!quashProblem(game, w.state)} data-tip={quashProblem(game, w.state) ?? undefined} onClick={() => act({ type: 'quashWarrant', state: w.state })}>Have a judge quash it ({formatDollars(quashCost(w.state))}, notoriety +5)</button>}
-            </li>
-          ))}
-        </ul>
-      )}
-      {(l?.suits.length ?? 0) > 0 && (
-        <ul className="plain suits">
-          {l!.suits.map((s, i) => (
-            <li key={i}><strong>{network.railroads.get(s.railroad)?.short ?? s.railroad} shareholders</strong> <span className="quiet small">sue in the {s.state ?? 'New York'} courts for {formatDollars(s.damages)} over {s.cause}; trial in {s.months} month{s.months === 1 ? '' : 's'}, about {Math.round(suitWinChance(game, { ...s, state: s.state ?? 'New York' }) * 100)} in 100 you win</span></li>
-          ))}
-        </ul>
-      )}
-      {risk > 0.004 && <p className="small down">Enemies: about {(risk * 1200).toFixed(0)} in 100 a year one of them shoots you dead.</p>}
-    </section>
-  );
-}

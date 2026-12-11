@@ -5,7 +5,8 @@ import { jobCost, jobOf, jobProblem, JOBS, jobsFor, type JobId, type Post } from
 import { tipsFor } from '../../sim/rail/newsEdge';
 import { isMania } from '../../sim/rail/era';
 import { GUARD_TIER_IDS, GUARD_TIERS, guardsMonthly, guardTier, shotChance } from '../../sim/rail/legal';
-import { hired as lobbyistHired, lobbyCost } from '../../sim/rail/lobbyist';
+import { hired as lobbyistHired, lobbyCost, PROJECTS } from '../../sim/rail/lobbyist';
+import { BILLS } from '../../sim/rail/federal';
 import { BOOM_MONTHS, STORIES, STORY_IDS, storyCost, storyProblem, type Story } from '../../sim/rail/press';
 import { worldOf, type NewsFrom, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { baronActive } from '../../sim/rail/rivals';
@@ -210,10 +211,16 @@ export function AgentsPanel({ game, act, onPolitics, posts, title = 'Your Agents
         <>
           <LobbyistHire game={game} act={act} />
           <LobbySpending game={game} act={act} />
-          <div className="agent-jobs">
-            <h3 data-tip="Bribes, judges, charters and bills, paid for now and done next month, set in Politics with where he works.">Jobs</h3>
-            <button type="button" className="secondary small" onClick={onPolitics} disabled={!onPolitics}><Icon name="lobby" size={14} /> Special projects</button>
-          </div>
+          {lobbyOrders > 0 && (
+            <ul className="plain small under-way">
+              {game.lobbyOrders!.map((o, i) => <li key={i}>Under way: {PROJECTS[o.kind]?.label.toLowerCase()} in {o.state}{o.bill ? ` (${BILLS[o.bill].title.toLowerCase()})` : ''}.</li>)}
+            </ul>
+          )}
+          {onPolitics && (
+            <div className="agent-jobs">
+              <button type="button" className="secondary small" onClick={onPolitics} data-tip="Special projects are ordered from a state on the Politics map"><Icon name="lobby" size={14} /> Politics map</button>
+            </div>
+          )}
         </>
       ),
     },

@@ -7,6 +7,8 @@ import { Icon, type IconName } from './Icons';
 
 export interface ActionTile {
   id: string;
+  /** What sort of thing it is, for its border: 'bill', 'favour', 'suit', 'warrant'. */
+  kind?: string;
   icon: IconName;
   title: string;
   /** A short line under the title: the price, the odds, or where it stands. */
@@ -39,7 +41,7 @@ export function ActionTiles({ tiles, label, start = null, className = '' }: { ti
         {tiles.map((t) => {
           const isOpen = shown?.id === t.id;
           return (
-            <section key={t.id} className={`agent-tile action-tile${isOpen ? ' open' : ''}${t.done ? ' filled' : ''}${t.off ? ' off' : ''}`}>
+            <section key={t.id} className={`agent-tile action-tile${t.kind ? ` tile-${t.kind}` : ''}${isOpen ? ' open' : ''}${t.done ? ' filled' : ''}${t.off ? ' off' : ''}`}>
               <button type="button" className="agent-tile-head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : t.id)} data-tip={t.tip || undefined}>
                 <Icon name={t.icon} size={16} />
                 <span className="agent-tile-title">{t.title}</span>

@@ -1,11 +1,6 @@
-import { useState } from 'react';
-import { isMania } from '../../sim/rail/era';
-import { BID_KEEP, bidCost, bidOdds, bidProblem, BOSS_TRAITS, BOSSES, bossesNow, bossPrice, isMine, retainProblem } from '../../sim/rail/bosses';
-import { playerStates } from '../../sim/rail/lobbying';
-import { CONGRESS } from '../../sim/rail/politics';
+import { BID_KEEP, bidCost, bidOdds, bidProblem, BOSS_TRAITS, BOSSES, bossPrice, isMine, retainProblem } from '../../sim/rail/bosses';
 import { worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
-import { Help } from './Icons';
 
 /** One boss: his name, machine, nature and price, and the button to take him on or let him go. */
 export function BossRow({ game, act, id }: { game: RailGameState; act: (a: RailAction) => void; id: string }) {
@@ -31,25 +26,5 @@ export function BossRow({ game, act, id }: { game: RailGameState; act: (a: RailA
           ? <button className="bill-move" onClick={() => act({ type: 'boss', id, retain: false })}>Let go</button>
           : <button className="bill-move" disabled={!!why} data-tip={why ?? 'Warms his house, pushes its bills your way, helps your men in close races'} onClick={() => act({ type: 'boss', id, retain: true })}>Retain</button>}
     </li>
-  );
-}
-
-/** The machines: the bosses at work now, yours first. */
-export function BossesPanel({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
-  const [all, setAll] = useState(false);
-  const now = bossesNow(game);
-  if (!now.length) return null;
-  const mineStates = playerStates(game);
-  const near = now.filter((id) => isMine(game, id) || game.bosses?.sold[id] || BOSSES[id]!.body === CONGRESS || mineStates.has(BOSSES[id]!.body));
-  const list = (all ? now : near).sort((a, b) => Number(isMine(game, b)) - Number(isMine(game, a)));
-  return (
-    <section className="panel bosses" aria-labelledby="bosses-title">
-      <h2 id="bosses-title">{isMania(game.scenarioId) ? 'Election Agents' : 'The Bosses'}<Help topic="bosses" /></h2>
-      {list.length === 0 && <p className="quiet small">No machine where your roads run.</p>}
-      <ul className="plain">
-        {list.map((id) => <BossRow key={id} game={game} act={act} id={id} />)}
-      </ul>
-      {near.length < now.length && <button className="link small" onClick={() => setAll(!all)}>{all ? 'Where your roads run' : `All ${now.length}`}</button>}
-    </section>
   );
 }

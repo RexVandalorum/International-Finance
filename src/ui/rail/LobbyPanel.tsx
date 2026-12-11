@@ -1,17 +1,17 @@
 import { cur } from '../../sim/rail/money';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { isMania } from '../../sim/rail/era';
-import { Help, Icon, type IconName } from './Icons';
+import { Icon, type IconName } from './Icons';
 import { PLAYER } from '../../sim/rail/control';
-import { BILLS, federalProblem, type BillId } from '../../sim/rail/federal';
-import { BillCard, LegislaturesSection, StateBillCard } from './LegislaturesPanel';
+import { BILLS, type BillId } from '../../sim/rail/federal';
+import { LegislaturesSection } from './LegislaturesPanel';
 import type { Selection } from './selection';
 import { billBefore, billTitle, wantOf } from '../../sim/rail/stateBills';
 import { FAVOURS, favourCost, grantProblem, iousIn } from '../../sim/rail/favours';
 import { GAIN_ORDER, gainNow, GAINS } from '../../sim/rail/lobbying';
 import {
-  budgetAt, budgetMonthly, BUDGETS, bodies, debates, hired, LOBBYIST_ORDER, LOBBYISTS, lobbyCost,
-  LOBBY_SPEND_MAX, tierAt, PROJECT_GROUP_ORDER, PROJECT_GROUPS, projectCost, projectOdds, projectProblem, PROJECTS, projectsFor, type Debate, type ProjectKind,
+  budgetAt, budgetMonthly, BUDGETS, bodies, hired, LOBBYIST_ORDER, LOBBYISTS, lobbyCost,
+  LOBBY_SPEND_MAX, tierAt, projectCost, projectOdds, projectProblem, PROJECTS, type ProjectKind,
 } from '../../sim/rail/lobbyist';
 import type { Network } from '../../sim/rail/network';
 import { CONGRESS } from '../../sim/rail/politics';
@@ -26,85 +26,22 @@ export const PROJECT_ICON: Record<ProjectKind, IconName> = {
 
 export const legislatureAnchor = (state: string) => `legis-${state.toLowerCase().replace(/\s+/g, '-')}`;
 
-/** Scroll the drawer to a state's legislature, and flash it. */
-export function showLegislature(state: string): void {
-  const el = document.getElementById(legislatureAnchor(state));
-  if (!el) return;
-  const fold = el.closest('details');
-  if (fold) fold.open = true;
-  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  el.classList.remove('flash');
-  void el.offsetWidth;
-  el.classList.add('flash');
-}
-
-/** What the special-projects form is set to: a body, a project, and what it acts on. */
+/** A special project as first chosen: a body, a project, and what it acts on. */
 export interface ProjectForm {
   body: string;
   kind: ProjectKind;
   project?: string;
   bill?: BillId;
   side?: 1 | -1;
-  /** Bumped to scroll the form into view. */
-  focus?: number;
-}
-
-export const NO_FORM: ProjectForm = { body: '', kind: 'buyJudges' };
-
-/**
- * The charters and laws before the legislatures and Congress. A charter or a
- * rate bill opens its special project; a bill opens its card, with your moves
- * on it and a link to have the lobbyist buy votes.
- */
-export function DebatesPanel({ game, act, onOpen }: { game: RailGameState; act: (a: RailAction) => void; onOpen: (f: ProjectForm) => void }) {
-  const list = debates(game);
-  const [open, setOpen] = useState<string | null>(null);
-  const project = (d: Debate) => onOpen({ body: d.body, kind: d.project, ...(d.projectId ? { project: d.projectId } : {}), ...(d.bill ? { bill: d.bill } : {}), ...(d.side ? { side: d.side } : {}), focus: Date.now() });
-  const buy = (d: Debate) => (
-    <button className="bill-move" data-tip="Have your lobbyist buy members on it (special project)" onClick={() => project(d)}><Icon name="lobby" size={14} /> Buy votes</button>
-  );
-  return (
-    <section className="panel debates" aria-labelledby="debates-title">
-      <h2 id="debates-title">{isMania(game.scenarioId) ? 'Before Parliament' : 'Before the Legislatures'}<Help topic="debates" /></h2>
-      {list.length === 0 && <p className="quiet small">Nothing that matters to you is up for debate.</p>}
-      <ul className="plain">
-        {list.map((d, i) => {
-          const id = `${d.body}:${d.kind}:${d.bill ?? d.projectId ?? ''}`;
-          const isOpen = d.kind === 'bill' && !d.waiting && open === id;
-          return (
-            <li key={i}>
-              <button className={`debate${d.waiting ? ' waiting' : ''}`} aria-expanded={d.kind === 'bill' && !d.waiting ? isOpen : undefined} disabled={d.waiting} onClick={() => (d.kind === 'bill' ? setOpen(isOpen ? null : id) : project(d))}>
-                <span className="body">{d.body}</span>
-                <span className="what"><strong>{d.title}</strong> <span className="quiet small">{d.detail}</span></span>
-                <span className={`tag ${d.kind}${d.mine ? ' mine' : ''}`}>{d.kind === 'charter' ? (d.mine ? 'your charter' : 'rival charter') : d.kind === 'granger' ? 'rate law' : d.waiting ? 'waiting' : 'bill'}</span>
-              </button>
-              {isOpen && (
-                <ul className="plain bills federal debate-bill">
-                  {d.body === CONGRESS && d.bill ? (() => {
-                    const b = game.federal?.bills.find((x) => x.id === d.bill);
-                    const spec = BILLS[d.bill];
-                    return b ? <BillCard game={game} body={CONGRESS} title={spec.title} blurb={spec.blurb} ifPassed={spec.ifPassed} lobby={spec.lobby} track={b} want={spec.good ? 1 : -1}
-                      problem={(m) => federalProblem(game, b.id, m)} onMove={(m, side) => act({ type: 'federal', bill: b.id, move: m, side })} extra={buy(d)} /> : null;
-                  })() : <StateBillCard game={game} act={act} body={d.body} extra={buy(d)} />}
-                </ul>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      <Favours game={game} act={act} />
-    </section>
-  );
 }
 
 /** Members' letters asking favours, and who owes you. */
-function Favours({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
+export function Favours({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
   const asks = game.favours?.asks ?? [];
   const owed = [...new Set((game.favours?.ious ?? []).map((i) => i.body))];
-  if (!asks.length && !owed.length) return null;
+  if (!asks.length && !owed.length) return <p className="quiet small">No member has asked, and none owes you.</p>;
   return (
     <div className="favours">
-      <h3 data-tip="Grant a favour and the member owes you: call it in on a bill with Call in. Refusing cools the house a little.">Favours</h3>
       <ul className="plain">
         {asks.map((a) => {
           const spec = FAVOURS[a.kind];
@@ -194,22 +131,19 @@ export function LobbySpending({ game, act }: { game: RailGameState; act: (a: Rai
   );
 }
 
-export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picking, onSelect }: {
-  network: Network; game: RailGameState; act: (a: RailAction) => void; onSelect: (s: Selection) => void;
-  form: ProjectForm; setForm: (f: ProjectForm) => void; onPickMap: () => void; picking: boolean;
+/**
+ * One special project, set up and paid for where it was chosen: on the map's
+ * state menu, a bill's tile, or a state's page. The state and the errand are
+ * fixed; a charter or a bill and the side are picked here.
+ */
+export function ProjectOrder({ network, game, act, start, onDone }: {
+  network: Network; game: RailGameState; act: (a: RailAction) => void; start: ProjectForm; onDone?: () => void;
 }) {
-  const l = hired(game);
-  const name = (id: string) => network.cities.get(id)?.name ?? id;
-
-  const projectsRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (form.focus) projectsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [form.focus]);
-
-  const body = form.body || bodies()[0]!;
-  const kinds = projectsFor(body);
-  const kind = kinds.includes(form.kind) ? form.kind : kinds[0]!;
+  const [form, setForm] = useState<ProjectForm>(start);
+  const body = form.body;
+  const kind = form.kind;
   const spec = PROJECTS[kind];
+  const name = (id: string) => network.cities.get(id)?.name ?? id;
   const charters = game.projects.filter((p) => p.stage === 'charter' && (p.states ?? []).includes(body) && (spec.needs === 'ownCharter' ? (p.owner ?? PLAYER) === PLAYER : (p.owner ?? PLAYER) !== PLAYER));
   const project = spec.needs === 'ownCharter' || spec.needs === 'rivalCharter' ? (charters.some((p) => p.id === form.project) ? form.project : charters[0]?.id) : undefined;
   const federal = body === CONGRESS;
@@ -219,78 +153,53 @@ export function LobbyPanel({ network, game, act, form, setForm, onPickMap, picki
   const side = form.side ?? (bill ? (BILLS[bill].good ? 1 : -1) : stateBill ? wantOf(stateBill) : 1);
   const order = { kind, state: body, ...(project ? { project } : {}), ...(bill ? { bill, side } : {}), ...(spec.needs === 'bill' && stateBill ? { side } : {}) };
   const problem = projectProblem(game, order);
-  const set = (f: Partial<ProjectForm>) => setForm({ ...form, body, kind, ...f, focus: undefined });
+  const set = (f: Partial<ProjectForm>) => setForm({ ...form, ...f });
+  const underWay = (game.lobbyOrders ?? []).filter((o) => o.state === body && o.kind === kind);
+  return (
+    <div className="project-order">
+      {(spec.needs === 'ownCharter' || spec.needs === 'rivalCharter') && (
+        charters.length ? (
+          <select aria-label="Charter" value={project} onChange={(e) => set({ project: e.target.value })}>
+            {charters.map((p) => <option key={p.id} value={p.id}>{network.railroads.get(p.railroad)?.short}: {name(p.from)} to {name(p.to)}</option>)}
+          </select>
+        ) : <p className="quiet small">No {spec.needs === 'ownCharter' ? 'charter of yours' : 'rival charter'} is before {body}.</p>
+      )}
+      {spec.needs === 'bill' && (
+        bills.length || stateBill ? (
+          <div className="lobby-order">
+            {stateBill ? <strong className="small">{billTitle(stateBill)}</strong> : (
+              <select aria-label="Bill" value={bill} onChange={(e) => set({ bill: e.target.value as BillId, side: undefined })}>
+                {bills.map((b) => <option key={b.id} value={b.id}>{BILLS[b.id].title}</option>)}
+              </select>
+            )}
+            <div className="segmented" role="radiogroup" aria-label="Which way">
+              <button role="radio" aria-checked={side === 1} className={side === 1 ? 'active' : ''} onClick={() => set({ side: 1 })}>For it</button>
+              <button role="radio" aria-checked={side === -1} className={side === -1 ? 'active' : ''} onClick={() => set({ side: -1 })}>Against it</button>
+            </div>
+          </div>
+        ) : <p className="quiet small">No railroad bill is before {body}.</p>
+      )}
+      <div className="lobby-order">
+        <button className="primary small" disabled={!!problem}
+          data-tip={problem ?? `${Math.round(projectOdds(game, order) * 100)} in 100 it comes off, next month. If it is revealed, notoriety +${spec.notoriety} and maybe a warrant.`}
+          onClick={() => { act({ type: 'lobbyOrder', ...order }); onDone?.(); }}>
+          <Icon name={PROJECT_ICON[kind]} size={14} /> {spec.label} ({formatDollars(projectCost(order))})
+        </button>
+        <span className="quiet small">{problem ?? `${Math.round(projectOdds(game, order) * 100)}%`}</span>
+      </div>
+      {underWay.length > 0 && <p className="quiet small">Under way: {underWay.length}.</p>}
+    </div>
+  );
+}
 
+/** The legislatures map and what his friends have done: the lobbyist's work, under the agents. */
+export function LobbyPanel({ network, game, act, onSelect }: {
+  network: Network; game: RailGameState; act: (a: RailAction) => void; onSelect: (s: Selection) => void;
+}) {
   return (
     <section className="panel lobbyist">
-      <h2>Lobbying<Help topic="lobbyist" /></h2>
-      <LegislaturesSection network={network} game={game} act={act} onSelect={onSelect} onProject={(f) => setForm(f)} />
+      <LegislaturesSection network={network} game={game} act={act} onSelect={onSelect} />
       <Results game={game} />
-
-      <div ref={projectsRef} className="special-projects">
-        <h3 data-tip={`Paid for now and done next month, on top of his budget. ${l ? `${l.name}'s odds depend on his skill, his budget and his friends there.` : 'Hire a lobbyist first.'}`}>Special Projects</h3>
-        <div className="lobby-order">
-          <select aria-label="Where" value={body} onChange={(e) => set({ body: e.target.value, project: undefined })}>
-            {bodies().map((b) => <option key={b} value={b}>{b}</option>)}
-          </select>
-          <button className={`secondary small${picking ? ' active' : ''}`} onClick={onPickMap}>{picking ? 'Click a city on the map…' : 'Pick on the map'}</button>
-        </div>
-        <div className="project-groups" role="radiogroup" aria-label="Project">
-          {PROJECT_GROUP_ORDER.map((g) => {
-            const inGroup = kinds.filter((k) => PROJECTS[k].group === g);
-            if (!inGroup.length) return null;
-            return (
-              <div key={g} className="project-group">
-                <h4 className="label">{PROJECT_GROUPS[g]}</h4>
-                <div className="project-kinds">
-                  {inGroup.map((k) => {
-                    const p = projectProblem(game, { kind: k, state: body, ...(k === kind ? order : {}) });
-                    const tip = `${PROJECTS[k].label}: ${formatDollars(projectCost({ kind: k, state: body }))}, notoriety +${PROJECTS[k].notoriety}. ${PROJECTS[k].blurb}${p ? ` ${p}` : ''}`;
-                    return (
-                      <button key={k} role="radio" aria-checked={k === kind} data-tip={tip} className={`${k === kind ? 'active' : ''}${p && k !== kind ? ' unavailable' : ''}`} onClick={() => set({ kind: k, project: undefined })}>
-                        <Icon name={PROJECT_ICON[k]} size={18} /><span>{PROJECTS[k].label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        {(spec.needs === 'ownCharter' || spec.needs === 'rivalCharter') && (
-          charters.length ? (
-            <select aria-label="Charter" value={project} onChange={(e) => set({ project: e.target.value })}>
-              {charters.map((p) => <option key={p.id} value={p.id}>{network.railroads.get(p.railroad)?.short}: {name(p.from)} to {name(p.to)}</option>)}
-            </select>
-          ) : <p className="quiet small">No {spec.needs === 'ownCharter' ? 'charter of yours' : 'rival charter'} is before {body}.</p>
-        )}
-        {spec.needs === 'bill' && (
-          bills.length || stateBill ? (
-            <div className="lobby-order">
-              {stateBill ? <strong className="small">{billTitle(stateBill)}</strong> : (
-                <select aria-label="Bill" value={bill} onChange={(e) => set({ bill: e.target.value as BillId, side: undefined })}>
-                  {bills.map((b) => <option key={b.id} value={b.id}>{BILLS[b.id].title}</option>)}
-                </select>
-              )}
-              <div className="segmented" role="radiogroup" aria-label="Which way">
-                <button role="radio" aria-checked={side === 1} className={side === 1 ? 'active' : ''} onClick={() => set({ side: 1 })}>For it</button>
-                <button role="radio" aria-checked={side === -1} className={side === -1 ? 'active' : ''} onClick={() => set({ side: -1 })}>Against it</button>
-              </div>
-            </div>
-          ) : <p className="quiet small">No railroad bill is before {body}.</p>
-        )}
-        <div className="lobby-order">
-          <button className="primary small" disabled={!!problem} data-tip={problem ?? undefined} onClick={() => act({ type: 'lobbyOrder', ...order })}>
-            Do it ({formatDollars(projectCost(order))})
-          </button>
-          <span className="quiet small">{problem ?? `${Math.round(projectOdds(game, order) * 100)} in 100 it comes off. If it is revealed, notoriety +${spec.notoriety} and maybe a warrant.`}</span>
-        </div>
-        {(game.lobbyOrders?.length ?? 0) > 0 && (
-          <ul className="plain small under-way">
-            {game.lobbyOrders!.map((o, i) => <li key={i}>Under way: {PROJECTS[o.kind]?.label.toLowerCase()} in {o.state}{o.bill ? ` (${BILLS[o.bill].title.toLowerCase()})` : ''}.</li>)}
-          </ul>
-        )}
-      </div>
     </section>
   );
 }

@@ -1,0 +1,143 @@
+import { isMania } from '../../sim/rail/era';
+import { BILLS, federalProblem } from '../../sim/rail/federal';
+import { iousIn } from '../../sim/rail/favours';
+import { arrestChance, CONTEMPT_FINE, judgmentDue, payProblem, quashCost, quashProblem, saleableAssets, suitWinChance } from '../../sim/rail/legal';
+import { debates, PROJECTS, type Debate } from '../../sim/rail/lobbyist';
+import type { Network } from '../../sim/rail/network';
+import { CONGRESS } from '../../sim/rail/politics';
+import type { RailAction, RailGameState } from '../../sim/rail/railGame';
+import { formatDollars } from '../format';
+import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
+import { Help, IconButton, type IconName } from './Icons';
+import { BillCard, StateBillCard } from './LegislaturesPanel';
+import { shortName } from './LegislatureMap';
+import { Favours, ProjectOrder } from './LobbyPanel';
+
+const DEBATE_ICON: Record<Debate['kind'], IconName> = { charter: 'charter', granger: 'halt', bill: 'law' };
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+/** A bill, a charter or a rate law before a house: its card and your moves on it, or the lobbyist's project for it. */
+function billTile(network: Network, game: RailGameState, act: (a: RailAction) => void, d: Debate): ActionTile {
+  const id = `bill:${d.body}:${d.kind}:${d.bill ?? d.projectId ?? d.title}`;
+  const where = d.body === CONGRESS ? (isMania(game.scenarioId) ? 'Parl.' : 'Cong.') : shortName(d.body);
+  const order = { body: d.body, kind: d.project, ...(d.projectId ? { project: d.projectId } : {}), ...(d.bill ? { bill: d.bill } : {}), ...(d.side ? { side: d.side } : {}) };
+  const card = () => {
+    if (d.kind !== 'bill' || d.waiting) return null;
+    if (d.body === CONGRESS && d.bill) {
+      const b = game.federal?.bills.find((x) => x.id === d.bill);
+      const spec = BILLS[d.bill];
+      return b ? (
+        <ul className="plain bills federal debate-bill">
+          <BillCard game={game} body={CONGRESS} title={spec.title} blurb={spec.blurb} ifPassed={spec.ifPassed} lobby={spec.lobby} track={b} want={spec.good ? 1 : -1}
+            problem={(m) => federalProblem(game, b.id, m)} onMove={(m, side) => act({ type: 'federal', bill: b.id, move: m, side })} />
+        </ul>
+      ) : null;
+    }
+    return <ul className="plain bills debate-bill"><StateBillCard game={game} act={act} body={d.body} /></ul>;
+  };
+  return {
+    id, kind: 'bill', icon: DEBATE_ICON[d.kind], title: d.title,
+    sub: d.waiting ? `${where} · waiting` : d.odds !== undefined ? `${where} · ${pct(d.odds)}` : where,
+    tip: bullets(`Before ${d.body === CONGRESS ? CONGRESS : `the ${d.body} house`}`, d.detail,
+      d.kind === 'charter' ? (d.mine ? 'Your charter' : 'A rival charter') : d.kind === 'granger' ? 'A rate law' : null,
+      d.waiting && 'Waits for the bill before it'),
+    off: d.waiting,
+    flag: d.mine && d.odds !== undefined && d.odds < 0.4 ? 'Short of votes' : null,
+    body: d.waiting ? <p className="quiet small">The house takes it up when it is done with the bill before it.</p> : (
+      <>
+        {card()}
+        <h3 className="label">{PROJECTS[d.project].label}</h3>
+        <ProjectOrder key={id} network={network} game={game} act={act} start={order} />
+      </>
+    ),
+  };
+}
+
+/** Members' asks and who owes you, as one tile with a short list of who owes what. */
+function favoursTile(game: RailGameState, act: (a: RailAction) => void): ActionTile {
+  const asks = game.favours?.asks ?? [];
+  const owed = [...new Set((game.favours?.ious ?? []).map((i) => i.body))].map((b) => ({ b, n: iousIn(game, b) })).filter((x) => x.n > 0);
+  return {
+    id: 'favours', kind: 'favour', icon: 'heart', title: 'Favours',
+    sub: owed.length ? owed.map((x) => `${x.b === CONGRESS ? 'Cong.' : shortName(x.b)} ${x.n}`).join(' · ') : 'None owed',
+    tip: bullets('Grant a favour and the member owes you', 'Call it in on a bill with Call in', 'Refusing cools the house a little', 'Forgotten after three years; half go home at each election'),
+    done: owed.length > 0,
+    flag: asks.length ? `${asks.length} member${asks.length === 1 ? ' asks' : 's ask'} a favour` : null,
+    body: <Favours game={game} act={act} />,
+  };
+}
+
+/** Each judgment, warrant and suit against you, as its own tile. */
+function lawTiles(network: Network, game: RailGameState, act: (a: RailAction) => void): ActionTile[] {
+  const l = game.legal;
+  const short = (r: string) => network.railroads.get(r)?.short ?? r;
+  const out: ActionTile[] = [];
+  (l?.judgments ?? []).forEach((j, i) => {
+    const due = judgmentDue(j);
+    const shortOf = game.cash < due;
+    out.push({
+      id: `judgment:${j.state}:${j.railroad}:${j.cause}`, kind: j.contempt ? 'warrant' : 'suit', icon: j.contempt ? 'lock' : 'pay',
+      title: j.contempt ? `Contempt, ${shortName(j.state)}` : `Judgment, ${shortName(j.state)}`,
+      sub: j.contempt ? formatDollars(due) : `${formatDollars(due)} · ${j.months} mo.`,
+      tip: bullets(`${short(j.railroad)} shareholders, for ${j.cause}`, j.contempt ? `A bench warrant is out: about ${pct(arrestChance(game))} a month you are arrested` : `${j.months} month${j.months === 1 ? '' : 's'} left to pay`),
+      flag: j.contempt || shortOf ? (j.contempt ? 'Bench warrant out' : 'Not enough cash') : null,
+      body: (
+        <div className="law-case">
+          <p className="small">{short(j.railroad)} shareholders, {formatDollars(due)}{j.contempt ? ` with a ${Math.round(CONTEMPT_FINE * 100)}% fine` : ''} for {j.cause}.</p>
+          <div className="pool-actions">
+            {!shortOf && <IconButton icon="pay" text={`Pay ${formatDollars(due)}`} label={`Pay ${formatDollars(due)}`} tip="Pay the judgment in full and close the case" onClick={() => act({ type: 'payJudgment', index: i })} />}
+            {shortOf && (
+              <button className="secondary" disabled={!!payProblem(game, i, true)} data-tip={payProblem(game, i, true) ?? 'Sell shares or possessions to raise the rest'} onClick={() => act({ type: 'payJudgment', index: i, sell: true })}>
+                Sell assets and pay {formatDollars(due)}
+              </button>
+            )}
+            {!j.contempt && <IconButton icon="refuse" className="danger" text="Refuse" label="Refuse to pay" tip="The court holds you in contempt and a warrant goes out" onClick={() => act({ type: 'refuseJudgment', index: i })} />}
+          </div>
+          {shortOf && saleableAssets(game) + game.cash < due && <p className="small down">Everything you own would not cover it.</p>}
+        </div>
+      ),
+    });
+  });
+  for (const w of l?.warrants ?? []) {
+    const why = quashProblem(game, w.state);
+    out.push({
+      id: `warrant:${w.state}:${w.cause}`, kind: 'warrant', icon: 'lock', title: `Warrant, ${shortName(w.state)}`,
+      sub: w.contempt ? 'Until you pay' : `${w.months} mo.`,
+      tip: bullets(`For ${w.cause}`, w.contempt ? 'Stands until the judgment is paid' : `Lapses in ${w.months} months`, `No lobbying, buying the house or calling on officials in ${w.state}`, `Your charters in ${w.state} suffer`),
+      flag: 'Wanted',
+      body: (
+        <div className="law-case">
+          <p className="small">For {w.cause}.</p>
+          {!w.contempt && <button className="secondary small" disabled={!!why} data-tip={why ?? 'Notoriety +5'} onClick={() => act({ type: 'quashWarrant', state: w.state })}>Have a judge quash it ({formatDollars(quashCost(w.state))})</button>}
+        </div>
+      ),
+    });
+  }
+  (l?.suits ?? []).forEach((s, i) => {
+    const venue = s.state ?? 'New York';
+    const win = suitWinChance(game, { ...s, state: venue });
+    out.push({
+      id: `suit:${i}:${s.railroad}:${s.cause}`, kind: 'suit', icon: 'law', title: `${short(s.railroad)} suit`,
+      sub: `${formatDollars(s.damages)} · ${s.months} mo.`,
+      tip: bullets(`${short(s.railroad)} shareholders sue in the ${venue} courts`, `Over ${s.cause}`, `Trial in ${s.months} month${s.months === 1 ? '' : 's'}`, `About ${pct(win)} you win`, 'A better attorney or detective raises the odds'),
+      flag: win < 0.5 ? 'Likely to lose' : null,
+      body: <p className="small">{formatDollars(s.damages)} over {s.cause}, in the {venue} courts. Trial in {s.months} month{s.months === 1 ? '' : 's'}; about {pct(win)} you win.</p>,
+    });
+  });
+  return out;
+}
+
+/** Under the agents in Politics: each bill as a scroll, the favours as one tile, each suit and warrant on its own. */
+export function PoliticsTiles({ network, game, act }: { network: Network; game: RailGameState; act: (a: RailAction) => void }) {
+  const tiles = [
+    ...debates(game).map((d) => billTile(network, game, act, d)),
+    favoursTile(game, act),
+    ...lawTiles(network, game, act),
+  ];
+  return (
+    <section className="panel politics-tiles">
+      <h2>{isMania(game.scenarioId) ? 'Parliament and the Courts' : 'The Houses and the Courts'}<Help topic="debates" /><Help topic="law" /></h2>
+      <ActionTiles tiles={tiles} label="Bills, favours and the law" className="politics-row" />
+    </section>
+  );
+}

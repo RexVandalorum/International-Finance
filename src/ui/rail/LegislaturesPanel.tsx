@@ -7,7 +7,6 @@ import { billBefore, billEffect, billTitle, hasLaw, roadLawsIn, roadLawTitle, in
 import { CONGRESS } from '../../sim/rail/politics';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
-import type { ProjectForm } from './LobbyPanel';
 import type { Selection } from './selection';
 import type { Network } from '../../sim/rail/network';
 import { Icon, type IconName } from './Icons';
@@ -18,8 +17,8 @@ import { officeTitle } from '../../sim/rail/office';
  * The legislatures map, where the lobbyist's "where he works" used to be: a
  * heading, the Float box, and the map itself unless it floats in its own window.
  */
-export function LegislaturesSection({ network, game, act, onSelect, onProject }: {
-  network: Network; game: RailGameState; act: (a: RailAction) => void; onSelect: (s: Selection) => void; onProject: (f: ProjectForm) => void;
+export function LegislaturesSection({ network, game, act, onSelect }: {
+  network: Network; game: RailGameState; act: (a: RailAction) => void; onSelect: (s: Selection) => void;
 }) {
   const [floating, setFloating] = useLegisFloat();
   return (
@@ -31,7 +30,7 @@ export function LegislaturesSection({ network, game, act, onSelect, onProject }:
       </h3>
       {floating
         ? <p className="quiet small">In its own window.</p>
-        : <LegislaturesBody network={network} game={game} act={act} onSelect={onSelect} onProject={onProject} />}
+        : <LegislaturesBody network={network} game={game} act={act} onSelect={onSelect} />}
     </div>
   );
 }
@@ -41,8 +40,8 @@ export function LegislaturesSection({ network, game, act, onSelect, onProject }:
  * a tile out at sea (or a chip above the map where there is no sea), your
  * office, and the next election.
  */
-export function LegislaturesBody({ network, game, act, onSelect, onProject }: {
-  network: Network; game: RailGameState; act: (a: RailAction) => void; onSelect: (s: Selection) => void; onProject: (f: ProjectForm) => void;
+export function LegislaturesBody({ network, game, act, onSelect }: {
+  network: Network; game: RailGameState; act: (a: RailAction) => void; onSelect: (s: Selection) => void;
 }) {
   const next = nextElection(game);
   const election = isMania(game.scenarioId)
@@ -56,7 +55,7 @@ export function LegislaturesBody({ network, game, act, onSelect, onProject }: {
   );
   return (
     <div className="legis-body">
-      <LegislatureMap network={network} game={game} act={act} onSelect={onSelect} onProject={onProject} head={head} />
+      <LegislatureMap network={network} game={game} act={act} onSelect={onSelect} head={head} />
     </div>
   );
 }
