@@ -9,7 +9,7 @@ import {
 import { backRace, campaign, CAMPAIGN_TIERS, campaignProblem, raceProblem } from '../elections';
 import { federalMove, federalProblem, MOVES } from '../federal';
 import { run, runProblem } from '../office';
-import { dropBoss, retainBoss, retainProblem } from '../bosses';
+import { bidForBoss, bidProblem, dropBoss, retainBoss, retainProblem } from '../bosses';
 import { grantFavour, grantProblem, refuseFavour } from '../favours';
 import { introduceBill, introduceProblem, stateMove, stateMoveProblem } from '../stateBills';
 import { budgetMonthly, BUDGETS, bodies, LOBBY_SPEND_MAX, tierAt, isTarget, LOBBYISTS, placeProject, PRESETS, projectProblem, setPreset, type ProjectOrder } from '../lobbyist';
@@ -145,6 +145,14 @@ export function politicsStep(state: RailGameState, action: RailAction): RailGame
       const next = structuredClone(state);
       if (action.retain) retainBoss(next, action.id, next.news);
       else dropBoss(next, action.id, next.news);
+      return next;
+    }
+    case 'bossBid': {
+      if (bidProblem(state, action.id, action.tier)) return state;
+      const next = structuredClone(state);
+      const rng = new Rng(next.rngState);
+      bidForBoss(next, action.id, action.tier, rng, next.news);
+      next.rngState = rng.state;
       return next;
     }
     case 'backRace': {

@@ -21,9 +21,21 @@ export interface BossState {
    * Bosses working for a rival baron, and for how many more months: one who
    * sold you out, or one a rival took on while he was free.
    */
-  sold: Record<string, { baron: string; months: number; retained?: boolean }>;
+  sold: Record<string, SoldTie>;
   /** Bosses who have fallen, and when. */
   fallen: Record<string, number>;
+}
+
+/** A boss working for a rival baron. */
+export interface SoldTie {
+  baron: string;
+  months: number;
+  /** Taken on by the rival while he was free, rather than bought away from you. */
+  retained?: boolean;
+  /** Sold you out: you may bid once to buy him back. */
+  defected?: boolean;
+  /** You bid for him and he turned you down. */
+  tried?: boolean;
 }
 
 export const DEFECT_CHANCE = 0.02;
@@ -136,8 +148,8 @@ export function bossesMonth(state: RailGameState, rng: Rng, news: RailNews[]): v
     const rival = scenario.barons.filter((x) => (state.baronCash[x.id] ?? 0) > price * 24).sort((a, c) => (state.baronCash[c.id] ?? 0) - (state.baronCash[a.id] ?? 0))[0];
     if (rival && rng.chance(DEFECT_CHANCE * (has(b, 'loyal') ? 0.3 : has(b, 'fickle') ? 2 : 1))) {
       delete s.mine[id];
-      s.sold[id] = { baron: rival.id, months: SOLD_MONTHS };
-      news.push({ pop: 'lost', kind: 'politics', text: `${b.name} has taken ${rival.name}'s money. ${b.machine} works against you now.` });
+      s.sold[id] = { baron: rival.id, months: SOLD_MONTHS, defected: true };
+      news.push({ pop: 'defected', boss: id, kind: 'politics', text: `${b.name} has taken ${rival.name}'s money. ${b.machine[0]!.toUpperCase()}${b.machine.slice(1)} works against you now.` });
       continue;
     }
     const l = state.legislatures?.[b.body];
@@ -183,4 +195,62 @@ export function rivalsRetain(state: RailGameState, rng: Rng, news: RailNews[]): 
     const who = scenario.barons.find((x) => x.id === baron)?.name ?? 'A rival';
     news.push({ kind: 'politics', text: `${who} has put ${b.name} of ${b.machine} on his retainer. ${b.body === CONGRESS ? 'His members' : `The ${b.body} members he owns`} will vote against your bills.` });
   }
+}
+
+/** The bids you may make to buy back a boss who sold you out: a lump sum of so many months of his price, and the odds he takes it. */
+export const BID_TIERS = [
+  { id: 'match', label: 'Match', months: 6, odds: 0.35 },
+  { id: 'better', label: 'Better', months: 12, odds: 0.6 },
+  { id: 'handsome', label: 'Handsome', months: 24, odds: 0.85 },
+] as const;
+export type BidTier = (typeof BID_TIERS)[number]['id'];
+/** What a boss keeps for his trouble when he turns your bid down. */
+export const BID_KEEP = 0.25;
+
+export function bidCost(state: RailGameState, id: string, tier: BidTier): number {
+  return bossPrice(state, id) * BID_TIERS.find((t) => t.id === tier)!.months;
+}
+
+/** The odds a boss who sold you out takes your bid and comes back. */
+export function bidOdds(state: RailGameState, id: string, tier: BidTier): number {
+  const b = BOSSES[id]!;
+  const sold = state.bosses?.sold[id];
+  let odds: number = BID_TIERS.find((t) => t.id === tier)!.odds;
+  // A fickle man goes to the last bidder; a loyal one half wants to come home; a feared one does not like to be seen to be bought twice.
+  if (has(b, 'fickle')) odds += 0.1;
+  if (has(b, 'loyal')) odds += 0.1;
+  if (has(b, 'feared')) odds -= 0.1;
+  // A rival with deep pockets can top you.
+  if (sold && (state.baronCash[sold.baron] ?? 0) > bidCost(state, id, tier) * 20) odds -= 0.1;
+  return Math.max(0.05, Math.min(0.95, odds));
+}
+
+export function bidProblem(state: RailGameState, id: string, tier: BidTier): string | null {
+  const sold = state.bosses?.sold[id];
+  if (!sold?.defected || !BOSSES[id]) return 'He is not to be bought back.';
+  if (sold.tried) return 'He has turned you down once.';
+  if (!BID_TIERS.some((t) => t.id === tier)) return 'No such bid.';
+  if (state.cash < bidCost(state, id, tier)) return 'You have not the cash.';
+  return null;
+}
+
+/** Up the ante for a boss who sold you out: he comes back, or keeps a part of it and stays sold. Mutates the state. */
+export function bidForBoss(state: RailGameState, id: string, tier: BidTier, rng: Rng, news: RailNews[]): boolean {
+  const s = bosses(state);
+  const sold = s.sold[id]!;
+  const b = BOSSES[id]!;
+  const cost = bidCost(state, id, tier);
+  const rival = worldOf(state).scenario.barons.find((x) => x.id === sold.baron)?.name ?? 'your rival';
+  if (rng.chance(bidOdds(state, id, tier))) {
+    state.cash -= cost;
+    delete s.sold[id];
+    s.mine[id] = { since: state.year };
+    news.push({ kind: 'politics', text: `${b.name} takes your ${cur()}${cost.toLocaleString('en-US')} and leaves ${rival} in the lurch. ${b.machine[0]!.toUpperCase()}${b.machine.slice(1)} is yours again.` });
+    return true;
+  }
+  const kept = Math.round(cost * BID_KEEP);
+  state.cash -= kept;
+  sold.tried = true;
+  news.push({ kind: 'politics', text: `${b.name} keeps ${cur()}${kept.toLocaleString('en-US')} for his trouble and stays with ${rival}.` });
+  return false;
 }

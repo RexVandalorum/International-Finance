@@ -661,7 +661,7 @@ export function RailApp() {
         resumeSpeed={reportResume.current} onResume={() => { setReport(false); clock.play(reportResume.current as Speed); }}
         gazettePrefs={gazettePrefs} setGazettePrefs={setGazettePrefs} />}
       {popQueue.length > 0 && !setup && (
-        <EventPopup queue={popQueue} resumeSpeed={popResume.current} onSettings={() => setPopSettings(true)}
+        <EventPopup game={game} act={act} queue={popQueue} resumeSpeed={popResume.current} onSettings={() => setPopSettings(true)}
           onNext={() => setPopQueue((q) => q.slice(1))}
           onResume={() => { setPopQueue([]); if (wordQueue.length) wordResume.current = popResume.current; else clock.play(popResume.current as Speed); }} />
       )}

@@ -70,7 +70,7 @@ import { worksBoost, worksCostFactor, yardCare, type Facility, type WorkKind, ty
 import { federalBondDiscount, federalCostFactor, type BillId, type FederalMove, type FederalState } from './federal';
 import { type GainKind } from './lobbying';
 import { type Candidacy, type Office, type OfficeKind } from './office';
-import { type BossState } from './bosses';
+import { type BidTier, type BossState } from './bosses';
 import { type Favours } from './favours';
 import { leaseDividend, type Lease } from './leases';
 import { stateLawCostFactor, type RoadLaw, type StateBillId, type StateBills, type StateLawId } from './stateBills';
@@ -659,6 +659,8 @@ export interface RailNews {
   pop?: PopId;
   /** Word of next month, from a source of yours, before the papers have it. */
   tip?: boolean;
+  /** The boss the item is about, for a defection you may bid against. */
+  boss?: string;
   /** The man in your pay who sends this word, so you can have his reports stop the clock. */
   from?: NewsFrom;
 }
@@ -677,6 +679,7 @@ export type PopId =
   | 'arrest' | 'warrant' | 'suit' | 'inquiry' | 'shot'
   | 'charter' | 'charterLost' | 'election'
   | 'won' | 'lost' | 'opened' | 'receiver' | 'wreck' | 'strike'
+  | 'defected'
   | 'margin' | 'panic'
   | 'fortune' | 'richest';
 
@@ -1123,6 +1126,8 @@ export type RailAction =
   | { type: 'backRace'; index: number }
   /** Put a city boss on your retainer, or let him go. */
   | { type: 'boss'; id: string; retain: boolean }
+  /** Bid to buy back a boss who sold you out to a rival. */
+  | { type: 'bossBid'; id: string; tier: BidTier }
   /** Grant or refuse a member's favour. */
   | { type: 'favour'; id: number; grant: boolean }
   /** Give a leased line back, paying a year's rental. */
