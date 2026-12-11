@@ -8,7 +8,7 @@ import { PLAYER } from './control';
 import { counselFactor } from './executives';
 import { CONGRESS, effectiveMood, LEGISLATURES } from './politics';
 import { baronActive } from './rivals';
-import { fillPrice, parOf, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
+import { printTrade, parOf, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
 import { repayFromSale } from './margin';
 import { saleLots, sellLot } from './personal';
 import { cur } from './money';
@@ -279,7 +279,7 @@ export function sellAssets(state: RailGameState, need: number): string[] {
     const c = state.companies[id]!;
     const lot = Math.min(held, Math.max(100, Math.ceil((need - state.cash) / Math.max(1, c.price) / 50) * 10));
     const proceeds = sellProceeds(c, lot);
-    c.price = Math.max(2, Math.round(fillPrice(c, lot, 'sell') * 8) / 8);
+    printTrade(c, lot, 'sell');
     state.holdings[id] = held - lot;
     if (state.holdings[id] === 0) delete state.holdings[id];
     state.cash += repayFromSale(state, proceeds);

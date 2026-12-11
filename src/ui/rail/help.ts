@@ -12,7 +12,7 @@ export interface HelpEntry {
 export const HELP = {
   shares: {
     title: 'The share list',
-    game: 'Every railroad on the map, with its share price, dividend and who controls it. Buy shares to earn dividends and, with enough, to win the vote at its annual meeting. Prices move each day with earnings, rumor and your own buying and selling.',
+    game: 'Every railroad on the map, with its share price, dividend and who controls it. Buy shares to earn dividends and, with enough, to win the vote at its annual meeting. Prices move each day with earnings, rumor and your own buying and selling. A big order walks the price against you, and selling back walks it down the same way, so shares bought and sold before the market moves on come back at a loss: the broker\'s commission and the dealers\' spread, a point a side and wider on a new road. A rise lasts only if the road earns it; otherwise the price drifts back toward what it is worth.',
     history: 'Railroad shares were the heart of the New York Stock Exchange after the Civil War. Erie, New York Central and Pacific Mail traded so wildly that newspapers printed their prices on the front page.',
   },
   margin: {

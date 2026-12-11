@@ -46,11 +46,11 @@ describe('backgrounds', () => {
     expect(start('heir').personal!.standing).toBe(30);
     expect(start('profiteer').notoriety).toBe(PROFITEER_START);
 
-    // The speculator buys and sells a point better.
+    // The speculator buys and sells half a point better.
     const buy = (g: RailGameState) => g.cash - railStep(g, { type: 'buy', railroad: 'erie', shares: 1000 }).cash;
     const spec = start('speculator');
     const other = start('profiteer');
-    expect(buy(spec)).toBeLessThan(buy(other) * 0.995);
+    expect(buy(spec)).toBeLessThan(buy(other) * 0.996);
 
     // The clerk's household costs half.
     const clerk = start('clerk');

@@ -1,5 +1,5 @@
 import { BROKERS } from './broker';
-import { assetFill, defaulted, exchangeOf, instrument, INSTRUMENTS, listed, quote, type Exchange, type Instrument } from './exchange';
+import { assetFill, printAsset, defaulted, exchangeOf, instrument, INSTRUMENTS, listed, quote, type Exchange, type Instrument } from './exchange';
 import { recordDeal, worldOf, type RailGameState, type RailNews } from './railGame';
 import { baronActive } from './rivals';
 import { cur } from './money';
@@ -102,7 +102,7 @@ export function sellShort(state: RailGameState, id: string, lots: number, news: 
   state.cash -= deposit;
   const p = (x.short ??= {})[id] ?? { lots: 0, proceeds: 0, deposit: 0 };
   x.short[id] = { lots: p.lots + lots, proceeds: p.proceeds + proceeds, deposit: p.deposit + deposit };
-  x.prices[id] = tick(i, x.prices[id]! * (1 - (lots / i.depth) * 0.01));
+  printAsset(state, id, -lots);
   recordDeal(state, { side: 'sell', id, qty: lots, amount: proceeds, exchange: true, short: true });
   news.push({ kind: 'market', text: `You sell ${lotsWord(lots)} of ${i.short} short at ${quote(i, fill)}. Your broker holds the ${money(proceeds)} it brings and ${money(deposit)} of your own against the day you buy it back.` });
 }
@@ -128,7 +128,7 @@ export function coverShort(state: RailGameState, id: string, lots: number, news:
   state.cash += back + sold - cost;
   if (lots >= p.lots) delete x.short![id];
   else x.short![id] = { lots: p.lots - lots, proceeds: p.proceeds - sold, deposit: p.deposit - back };
-  x.prices[id] = tick(i, x.prices[id]! * (1 + (lots / i.depth) * 0.01));
+  printAsset(state, id, lots);
   recordDeal(state, { side: 'buy', id, qty: lots, amount: cost, exchange: true, short: true });
   const gain = sold - cost;
   const result = `${gain >= 0 ? 'a profit' : 'a loss'} of ${money(gain)}`;

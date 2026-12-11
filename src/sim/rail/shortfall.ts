@@ -2,7 +2,7 @@ import { sellAssets } from './legal';
 import { LOAN_STEP, loanProblem, loanRoom as loanRoomOf, takeLoan } from './loans';
 import { repayFromSale } from './margin';
 import { saleLots, sellLot, upkeep } from './personal';
-import { fillPrice, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
+import { printTrade, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
 import { shortEquity } from './street';
 
@@ -107,7 +107,8 @@ export function coverShortfall(state: RailGameState, sale: Sale, news: RailNews[
     if (!c || lot <= 0) continue;
     state.cash += repayFromSale(state, sellProceeds(c, lot));
     // The Street knows why you are selling, and marks the shares down for it.
-    c.price = Math.max(2, Math.round(fillPrice(c, lot, 'sell') * (1 - PRESSED_PRICE) * 8) / 8);
+    printTrade(c, lot, 'sell');
+    c.price = Math.max(2, Math.round(c.price * (1 - PRESSED_PRICE) * 8) / 8);
     state.holdings[id] = held - lot;
     if (state.holdings[id] === 0) delete state.holdings[id];
     roads.push(network.railroads.get(id)?.short ?? id);

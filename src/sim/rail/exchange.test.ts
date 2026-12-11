@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assetFill, assetIncome, assetProblem, exchangeMonth, exchangeOf, exchangeWorth, instrument, instrumentsOf, INSTRUMENTS, trueValue } from './exchange';
+import { assetFill, assetIncome, assetProblem, EXCHANGE_DEALING, exchangeMonth, exchangeOf, exchangeWorth, instrument, instrumentsOf, INSTRUMENTS, trueValue } from './exchange';
 import { newRailGame, railNetWorth, railStep, type RailGameState, type RailNews } from './railGame';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 
@@ -57,8 +57,9 @@ describe('the exchange', () => {
     const g = { ...fresh(), cash: 5_000_000 };
     const thin = instrument('bank-commerce')!;
     const quoted = exchangeOf(g).prices[thin.id]!;
-    expect(assetFill(g, thin.id, 80)).toBeCloseTo(quoted * 1.005, 4);
-    expect(assetFill(g, thin.id, -80)).toBeCloseTo(quoted * 0.995, 4);
+    // The order walks the price a point, so it averages half that, and the dealing costs a quarter point a side.
+    expect(assetFill(g, thin.id, 80) / quoted).toBeCloseTo(1.005 * (1 + EXCHANGE_DEALING), 4);
+    expect(assetFill(g, thin.id, -80) / quoted).toBeCloseTo(0.995 * (1 - EXCHANGE_DEALING), 4);
     const after = railStep(g, { type: 'tradeAsset', id: thin.id, lots: 80 });
     expect(after.exchange!.prices[thin.id]).toBeCloseTo(quoted * 1.01, 0);
   });
