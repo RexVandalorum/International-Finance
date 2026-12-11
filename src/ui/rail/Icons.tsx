@@ -156,7 +156,7 @@ export function TooltipLayer() {
   }, []);
   if (!tip) return null;
   return createPortal(
-    <div className={`tooltip${tip.below ? ' below' : ''}`} role="tooltip" style={{ left: tip.x, top: tip.y }}>{tip.text}</div>,
+    <div className={`tooltip${tip.below ? ' below' : ''}${tip.text.includes('\n') ? ' list' : ''}`} role="tooltip" style={{ left: tip.x, top: tip.y }}>{tip.text}</div>,
     document.body,
   );
 }

@@ -171,26 +171,13 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
   const miles = routeMiles(rr);
   const controller = ctl(rr.id);
   const baron = network.scenario.barons.find((b) => b.id === controller);
-  const served = citiesServed(rr);
-  const connections = served
-    .map((cityId) => ({ cityId, others: railroadsAt(network, cityId).filter((o) => o.id !== rr.id) }))
-    .filter((c) => c.others.length);
-  // Each road it meets once, with the cities where they meet.
-  const meetAt = new Map<string, { road: (typeof connections)[number]['others'][number]; at: string[] }>();
-  for (const { cityId, others } of connections) for (const o of others) {
-    const m = meetAt.get(o.id) ?? { road: o, at: [] };
-    m.at.push(cityId);
-    meetAt.set(o.id, m);
-  }
-  const meets = [...meetAt.values()].sort((a, b) => b.at.length - a.at.length || a.road.short.localeCompare(b.road.short));
-
   const isMine = controller === 'player' && company.receivership === 0;
   const tabs: { id: RailTab; label: string; icon: IconName; tip: string }[] = [
     { id: 'overview', label: 'Overview', icon: 'control', tip: 'Overview: who runs it and who owns it' },
     ...(isMine ? [{ id: 'management' as const, label: 'Management', icon: 'hire' as IconName, tip: 'Management: officers, budgets and the board' }] : []),
     ...(isMine ? [{ id: 'labor' as const, label: 'Labor', icon: 'labor' as IconName, tip: 'Labor relations: the men, their pay, hours, benefits and the brotherhoods' }] : []),
     { id: 'finances', label: 'Finances', icon: 'pay', tip: 'Finances: capital, bonds, the last twelve months' },
-    { id: 'traffic', label: 'Traffic', icon: 'traffic', tip: 'Traffic: cargo, divisions and the lines it meets' },
+    { id: 'traffic', label: 'Traffic', icon: 'traffic', tip: 'Traffic: cargo and divisions' },
     { id: 'property', label: 'Property', icon: 'works', tip: 'Property: engines, cars, stations and works' },
     ...(hasBackRoom(network, game, rr.id) ? [{ id: 'backroom' as const, label: 'Back room', icon: 'mask' as IconName, tip: 'The back room: watered stock, injunctions, bribes and worse' }] : []),
     { id: 'log', label: 'Log', icon: 'ledger', tip: 'Log: the company\'s history, and everything that has happened to the road, newest first' },
@@ -225,18 +212,8 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
           <TrafficTiles game={game} network={network} railroad={rr.id} />
           <RatesLine game={game} railroad={rr.id} network={network} onSelect={onSelect} />
           <MoneyMix company={company} />
-          <Divisions network={network} game={game} railroad={rr.id} mine={isMine} act={act} link={link} />
+          <Divisions network={network} game={game} railroad={rr.id} link={link} />
           <TopFlows company={company} network={network} onSelect={onSelect} />
-          <p className="quiet small">Gauge: {GAUGE_LABEL[rr.gauge]}.</p>
-          {meets.length > 0 && (
-            <p className="small meets-line"><span className="label">Meets</span>{' '}
-              {meets.map(({ road: o, at }) => (
-                <span key={o.id} className="meet-chip" data-tip={`At ${at.map((c) => network.cities.get(c)!.name).join(', ')}${o.gauge !== rr.gauge ? '. A break of gauge: freight is shifted between cars' : ''}`}>
-                  {link({ kind: 'railroad', id: o.id }, o.short)}{o.gauge !== rr.gauge && <span className="gauge-break" aria-label="break of gauge">≠</span>}
-                </span>
-              ))}
-            </p>
-          )}
         </>
       )}
       {active === 'log' && (
@@ -474,8 +451,8 @@ function MoneyMix({ company: c }: { company: CompanyState }) {
 }
 
 /** The road's divisions as a sheet: one row a stretch of track, with what it carries and how full it runs. */
-function Divisions({ network, game, railroad, mine, act, link }: {
-  network: Network; game: RailGameState; railroad: string; mine: boolean; act: (a: RailAction) => void; link: (s: Selection, text: string) => ReactNode;
+function Divisions({ network, game, railroad, link }: {
+  network: Network; game: RailGameState; railroad: string; link: (s: Selection, text: string) => ReactNode;
 }) {
   const rr = network.railroads.get(railroad)!;
   const cap = plantOf(game, railroad).capacity;
@@ -500,7 +477,6 @@ function Divisions({ network, game, railroad, mine, act, link }: {
                 <th scope="col" className="num" data-tip="Stations between the two ends">Stops</th>
                 <th scope="col" className="num" data-tip="Tons and passengers carried last month">Traffic</th>
                 <th scope="col" className="num" data-tip={`How full the track is. With this road's engines and cars a single track carries about ${kilo(SINGLE_CAPACITY * cap)} a month, a double track three times that`}>Full</th>
-                {mine && <th scope="col"><span className="sr-only">Improve</span></th>}
               </tr>
             </thead>
             <tbody>
@@ -513,7 +489,6 @@ function Divisions({ network, game, railroad, mine, act, link }: {
                   <td className="num" data-tip={[s.towns && !s.stops?.length ? 'By way of the towns' : '', s.hamlets ? `Sidings at ${s.hamlets} hamlets` : ''].filter(Boolean).join('; ') || undefined}>{s.stops?.length ?? 0}</td>
                   <td className="num">{kilo(traffic)}</td>
                   <td className={`num div-load${load >= 1 ? ' down' : ''}`} data-tip={loadWord(load)}>{Math.round(load * 100)}%</td>
-                  {mine && <td className="div-improve"><UpgradeButtons game={game} railroad={railroad} s={s} act={act} /></td>}
                 </tr>
               ))}
             </tbody>
@@ -526,7 +501,6 @@ function Divisions({ network, game, railroad, mine, act, link }: {
                 <td className="num">{rows.reduce((a, r) => a + (r.s.stops?.length ?? 0), 0)}</td>
                 <td className="num">{kilo(rows.reduce((a, r) => a + r.traffic, 0))}</td>
                 <td className={`num${busiest >= 1 ? ' down' : ''}`} data-tip="The busiest division">{Math.round(busiest * 100)}%</td>
-                {mine && <td />}
               </tr>
             </tfoot>
           </table>
@@ -536,20 +510,36 @@ function Divisions({ network, game, railroad, mine, act, link }: {
   );
 }
 
-/** The largest flows over the road last month. */
+/** The largest flows over the road last month, as a sheet. */
 function TopFlows({ company: c, network, onSelect }: { company: CompanyState; network: Network; onSelect: (s: Selection) => void }) {
+  const city = (id: string) => <button className="link" onClick={() => onSelect({ kind: 'city', id })}>{network.cities.get(id)!.name}</button>;
   return c.topFlows.length > 0 ? (
     <>
       <h3>Biggest Traffic Last Month</h3>
-      <ul className="plain">
-        {c.topFlows.map((f) => (
-          <li key={`${f.from}-${f.to}-${f.freight}`}>
-            <button className="link" onClick={() => onSelect({ kind: 'city', id: f.from })}>{network.cities.get(f.from)!.name}</button> to{' '}
-            <button className="link" onClick={() => onSelect({ kind: 'city', id: f.to })}>{network.cities.get(f.to)!.name}</button>
-            <span className="quiet"> · {FREIGHT_LABEL[f.freight].toLowerCase()}, {Math.round(f.volume).toLocaleString('en-US')} {f.freight === 'passengers' ? 'passengers' : 'tons'}, {formatDollarsCompact(f.revenue)}</span>
-          </li>
-        ))}
-      </ul>
+      <div className="table-scroll sheet-scroll">
+        <table className="sheet flows">
+          <thead>
+            <tr>
+              <th scope="col">From</th>
+              <th scope="col">To</th>
+              <th scope="col">Cargo</th>
+              <th scope="col" className="num" data-tip="Tons of freight, or passengers">Volume</th>
+              <th scope="col" className="num" data-tip="What the road earned on it">Revenue</th>
+            </tr>
+          </thead>
+          <tbody>
+            {c.topFlows.map((f) => (
+              <tr key={`${f.from}-${f.to}-${f.freight}`}>
+                <td>{city(f.from)}</td>
+                <td>{city(f.to)}</td>
+                <td>{FREIGHT_LABEL[f.freight]}</td>
+                <td className="num">{Math.round(f.volume).toLocaleString('en-US')}<span className="quiet small"> {f.freight === 'passengers' ? 'pass.' : 'tons'}</span></td>
+                <td className="num">{formatDollarsCompact(f.revenue)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   ) : <p className="quiet small">No through traffic yet.</p>;
 }

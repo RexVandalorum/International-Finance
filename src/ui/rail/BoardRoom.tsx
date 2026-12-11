@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Help } from './Icons';
+import { Help, type IconName } from './Icons';
+import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
 import {
   BOARD_SEATS, BOARD_STAKE, boardOpen, callsYou, slateCost, voted, votedUnopposed, INJUNCTION_COST, injunctionChance, opposition, seatTable, mergeTargets, mergerChance, motionChance, motionDone, motionProblem, MOTIONS, onBoard, REVERSE_RATIOS, SPLIT_FLOOR, SPLIT_RATIOS, retireOffer, seatsFor, slateProblem, specialDividend, yourSeats,
   type Motion,
@@ -17,6 +18,9 @@ import { RailMap } from './RailMap';
 import { SpinOff } from './SpinOff';
 import { cur } from '../../sim/rail/money';
 import { splitWords } from '../../sim/rail/scrip';
+
+/** The icon for each motion's tile. */
+const MOTION_ICON: Record<Motion, IconName> = { retireDebt: 'repay', repudiate: 'refuse', dividend: 'pay', split: 'stock', reverseSplit: 'stock', merge: 'join' };
 
 const chanceWord = (p: number) => (p >= 1 ? 'Certain to carry' : p >= 0.6 ? 'Likely to carry' : p >= 0.35 ? 'An even chance' : p > 0.1 ? 'Unlikely to carry' : 'Almost no chance');
 
@@ -66,94 +70,105 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
           return <span key={i} className={who === PLAYER ? 'seat yours' : 'seat'} data-tip={nameOf(who)} style={who !== PLAYER && who !== 'board' ? { background: baronColor(network, who) } : undefined} />;
         })}
       </div>
-      <p className="small">
-        Your men hold <strong>{seats}</strong> of the {BOARD_SEATS} seats{others > 0 ? `; ${table.filter((t) => t.who !== PLAYER).map((t) => `${nameOf(t.who)} ${t.seats}`).join(', ')}` : ''}.
-        {canvasser && <> <strong>{canvasser.replace(/^./, (m) => m.toUpperCase())}</strong> {c.controller === c.rivalCanvass ? 'is canvassing the proxies to hold the chair.' : 'is canvassing the proxies against you this year.'}</>}
-        {meeting && <>{' '}The board sits in {MONTH_NAMES[c.meetingMonth - 1]}{open ? ', and is sitting now' : wait === 0 ? '' : `, ${wait} month${wait === 1 ? '' : 's'} from now`}.</>}
+      <p className="small" data-tip={bullets(
+        others > 0 && `Others: ${table.filter((t) => t.who !== PLAYER).map((t) => `${nameOf(t.who)} ${t.seats}`).join(', ')}`,
+        canvasser && `${canvasser.replace(/^./, (m) => m.toUpperCase())} ${c.controller === c.rivalCanvass ? 'is canvassing the proxies to hold the chair' : 'is canvassing the proxies against you this year'}`,
+        `The board sits in ${MONTH_NAMES[c.meetingMonth - 1]}${open ? ', and is sitting now' : wait === 0 ? '' : `, ${wait} month${wait === 1 ? '' : 's'} from now`}`,
+      ) || undefined}>
+        Your men hold <strong>{seats}</strong> of the {BOARD_SEATS} seats.
+        {canvasser && <> <strong className="down">{canvasser.replace(/^./, (m) => m.toUpperCase())} is canvassing.</strong></>}
       </p>
       {!onBoard(game, railroad) ? (
-        <p className="quiet small">With {formatPct(BOARD_STAKE, 0)} of the stock, {Math.ceil(c.shares * BOARD_STAKE).toLocaleString('en-US')} shares, you may put up directors of your own and lay motions before the board when it sits.</p>
+        <p className="quiet small" data-tip="With it you may put up directors of your own and lay motions before the board when it sits.">Not on the board: you need {formatPct(BOARD_STAKE, 0)} of the stock, {Math.ceil(c.shares * BOARD_STAKE).toLocaleString('en-US')} shares.</p>
       ) : !open ? (
         meeting ? <p className="quiet small">The board sits in the month of the annual meeting.</p> : null
       ) : (
         <div className="control-actions">
-          {!meeting && votedUnopposed(game, railroad) && <p className="small vote-auto"><strong>The vote went through unopposed.</strong> No baron holds stock enough to stand against you and the shareholders are content, so your men were returned without a contest.</p>}
-          {!isVoted && (
-            <div className="vote-first">
-              <p className="small"><strong>First, the vote.</strong> The shareholders choose the board before it takes up any business. {forecast}</p>
-              {c.controller !== PLAYER && (stood
-                ? <p className="small standing-slate">Your slate stands for the seats and the chair.</p>
-                : <button className="secondary" disabled={!!slateProblem(game, railroad)} data-tip={slateProblem(game, railroad) ?? `A vote today would seat ${seatsFor(game, railroad)} of your men`} onClick={() => act({ type: 'boardSlate', railroad })}>Put up your own directors ({formatDollars(slateCost(game, railroad))})</button>)}
-              {c.canvassed ? <p className="small">Your agents have canvassed the shareholders for their proxies.</p> : (
-                <button className="secondary" disabled={!canCanvass(game, railroad)} data-tip={canCanvass(game, railroad) ? (c.controller === PLAYER ? 'More of the public votes with you, for seats and for the chair' : 'More of the public votes for your men, for seats and for the chair') : game.cash < canvassCost(game, railroad) ? 'You do not have the cash' : undefined} onClick={() => act({ type: 'canvass', railroad })}>
-                  Canvass the shareholders for proxies ({formatDollars(canvassCost(game, railroad))})
-                </button>
-              )}
-              <button className="primary call-vote" onClick={() => act({ type: 'callVote', railroad })}>Call the vote</button>
-            </div>
-          )}
-          <ul className={`plain motions${isVoted ? '' : ' grayed'}`} aria-disabled={!isVoted}>
-            {(Object.keys(MOTIONS) as Motion[]).map((m) => {
+          {!meeting && votedUnopposed(game, railroad) && <p className="small vote-auto" data-tip="No baron holds stock enough to stand against you and the shareholders are content, so your men were returned without a contest."><strong>The vote went through unopposed.</strong></p>}
+          <ActionTiles label="Before the board" key={railroad} start={isVoted ? null : 'vote'} tiles={[
+            ...(!isVoted ? [{
+              id: 'vote', icon: 'meeting' as IconName, title: 'The vote', sub: `${seatsFor(game, railroad)} of ${BOARD_SEATS} seats`,
+              tip: bullets('The shareholders choose the board before it takes up any business', forecast, c.controller !== PLAYER && !stood && 'Put up a slate of your own to stand for more seats', !c.canvassed && 'Canvassing brings more of the public over to your men'),
+              body: (
+                <>
+                  <p className="small">{forecast}</p>
+                  <div className="wreck-row">
+                    {c.controller !== PLAYER && (stood
+                      ? <span className="small standing-slate">Your slate stands for the seats and the chair.</span>
+                      : <button className="secondary" disabled={!!slateProblem(game, railroad)} data-tip={slateProblem(game, railroad) ?? `A vote today would seat ${seatsFor(game, railroad)} of your men`} onClick={() => act({ type: 'boardSlate', railroad })}>Put up a slate ({formatDollars(slateCost(game, railroad))})</button>)}
+                    {c.canvassed ? <span className="small">Proxies canvassed.</span> : (
+                      <button className="secondary" disabled={!canCanvass(game, railroad)} data-tip={canCanvass(game, railroad) ? (c.controller === PLAYER ? 'More of the public votes with you, for seats and for the chair' : 'More of the public votes for your men, for seats and for the chair') : game.cash < canvassCost(game, railroad) ? 'You do not have the cash' : undefined} onClick={() => act({ type: 'canvass', railroad })}>
+                        Canvass for proxies ({formatDollars(canvassCost(game, railroad))})
+                      </button>
+                    )}
+                    <button className="primary call-vote" onClick={() => act({ type: 'callVote', railroad })}>Call the vote</button>
+                  </div>
+                </>
+              ),
+            }] : []),
+            ...(Object.keys(MOTIONS) as Motion[]).map((m): ActionTile => {
               const ratio = m === 'split' ? splitK : m === 'reverseSplit' ? reverseK : undefined;
               const why = m === 'merge' && !wholeMix(mix) ? 'Make the payment come to 100% of the price.' : motionProblem(game, railroad, m, m === 'merge' ? target : undefined, m === 'merge' ? mix : undefined, ratio);
               const put = motionDone(game, railroad, m);
               const terms = m === 'merge' && target ? mergerTerms(game, railroad, target, mix) : null;
-              return (
-                <li key={m}>
-                  <div className="project-head">
-                    <strong>{MOTIONS[m].label}</strong>
-                    <button className="secondary" disabled={!!why} data-tip={why ?? chanceWord(motionChance(game, railroad, m))} onClick={() => act({ type: 'boardMotion', railroad, motion: m, ...(m === 'merge' ? { target, mix, ...(newName.trim() && c.controller === PLAYER ? { name: newName } : {}) } : {}), ...(ratio !== undefined ? { ratio } : {}) })}>{put ? 'Voted on' : 'Move it'}</button>
-                  </div>
-                  <p className="quiet small">{MOTIONS[m].blurb} {!put && detail[m]}</p>
-                  {(m === 'split' || m === 'reverseSplit') && !put && (
-                    <label className="desk-row">
-                      <span>Ratio</span>
-                      <select value={ratio} onChange={(e) => (m === 'split' ? setSplitK : setReverseK)(Number(e.target.value))}>
-                        {(m === 'split' ? SPLIT_RATIOS : REVERSE_RATIOS).map((k) => <option key={k} value={k}>{splitWords(k)}</option>)}
-                      </select>
-                    </label>
-                  )}
-                  {m === 'merge' && !put && (targets.length ? (
-                    <details className="merge-fold">
-                      <summary>{target ? `Offer for the ${network.railroads.get(target)?.short ?? target}: choose the road and the terms` : 'Choose the road and the terms'}</summary>
+              const chance = chanceWord(motionChance(game, railroad, m));
+              const opp = !put && !why ? opposition(game, railroad, m, m === 'merge' ? target : undefined) : [];
+              const risk = opp.length ? injunctionChance(game, railroad, m, m === 'merge' ? target : undefined) : 0;
+              return {
+                id: m, icon: MOTION_ICON[m], title: MOTIONS[m].label, done: put, off: !put && !!why,
+                sub: put ? 'Voted on' : why ? <span className="quiet">Not now</span> : chance,
+                flag: opp.length ? `Opposed by ${opp.map((o) => controllerName(network.scenario, o.who)).join(' and ')}` : null,
+                tip: bullets(...MOTIONS[m].blurb.split(/(?<=\.) /), !put && detail[m], put ? 'The board has voted on it this year' : why ?? `${chance} with ${seats} of ${BOARD_SEATS} seats`),
+                body: (
+                  <>
+                    {!put && detail[m] && <p className="small">{detail[m]}</p>}
+                    {(m === 'split' || m === 'reverseSplit') && !put && (
                       <label className="desk-row">
-                        <span>Offer for</span>
-                        <select value={target} onChange={(e) => setPick(e.target.value)}>
-                          {targets.map((id) => <option key={id} value={id}>{network.railroads.get(id)?.name ?? id}</option>)}
+                        <span>Ratio</span>
+                        <select value={ratio} onChange={(e) => (m === 'split' ? setSplitK : setReverseK)(Number(e.target.value))}>
+                          {(m === 'split' ? SPLIT_RATIOS : REVERSE_RATIOS).map((k) => <option key={k} value={k}>{splitWords(k)}</option>)}
                         </select>
                       </label>
-                      {target && (
-                        <div className="charter-map merge-map">
-                          <RailMap fill network={network} selection={{ kind: 'railroad', id: target }} route={null} centerOn={target} resources={false}
-                            controllers={Object.fromEntries(Object.entries(game.companies).map(([id, k]) => [id, k.controller]))} onSelect={() => {}} />
-                        </div>
-                      )}
-                      {target && game.companies[target] && (
-                        <details className="meeting-books their-books">
-                          <summary>The {network.railroads.get(target)?.short}'s finances</summary>
-                          <RoadBooks c={game.companies[target]!} />
-                          {onSelect && <p className="small"><button className="link road-link" onClick={() => onSelect({ kind: 'railroad', id: target })}>Open the {network.railroads.get(target)?.short}'s window</button></p>}
-                        </details>
-                      )}
-                      {terms && <p className="small">The price is <strong>{formatDollars(terms.price)}</strong>, {cur()}{terms.perShare.toFixed(2)} for each of their {game.companies[target]!.shares.toLocaleString('en-US')} shares.</p>}
-                      {terms && <MixPicker mix={mix} setMix={setMix} terms={terms} buyerShort={rr.short} treasury={c.treasury} />}
-                      {c.controller === PLAYER && target && <NamePicker game={game} buyer={railroad} target={target} keep={rr.name} name={newName} setName={setNewName} />}
-                      {terms && <p className="quiet small">{terms.toYou > 0 ? `${formatDollars(terms.toYou)} in money would come to you for your own shares. ` : ''}You would hold {formatPct(terms.yourStakeAfter, 0)} of the joined road. Their board: {chanceWord(mergerChance(game, railroad, target, mix)).toLowerCase()}.</p>}
-                    </details>
-                  ) : <p className="quiet small">No solvent road of this gauge connects with the {rr.short}.</p>)}
-                  {!put && !why && seats < 5 && <p className="small">{chanceWord(motionChance(game, railroad, m))} with {seats} of {BOARD_SEATS} seats.</p>}
-                  {!put && !why && (() => {
-                    const opp = opposition(game, railroad, m, m === 'merge' ? target : undefined);
-                    if (!opp.length) return null;
-                    const risk = injunctionChance(game, railroad, m, m === 'merge' ? target : undefined);
-                    return <p className="small opposed">Opposed by {opp.map((o) => `${controllerName(network.scenario, o.who)} (${o.seats} seat${o.seats === 1 ? '' : 's'})`).join(' and ')}.{risk > 0 ? ` If it carries, ${formatPct(risk, 0)} that they go to court (${formatDollars(INJUNCTION_COST)}) and enjoin it for the year.` : ''}</p>;
-                  })()}
-                </li>
-              );
-            })}
-          </ul>
-          {isVoted && c.controller === PLAYER && <SpinOff network={network} game={game} railroad={railroad} act={act} />}
-          {!isVoted && c.controller === PLAYER && <p className="quiet small">Once the vote is in, you may also spin off part of the line as a new company.</p>}
+                    )}
+                    {m === 'merge' && !put && (targets.length ? (
+                      <>
+                        <label className="desk-row">
+                          <span>Offer for</span>
+                          <select value={target} onChange={(e) => setPick(e.target.value)}>
+                            {targets.map((id) => <option key={id} value={id}>{network.railroads.get(id)?.name ?? id}</option>)}
+                          </select>
+                        </label>
+                        {target && (
+                          <div className="charter-map merge-map">
+                            <RailMap fill network={network} selection={{ kind: 'railroad', id: target }} route={null} centerOn={target} resources={false}
+                              controllers={Object.fromEntries(Object.entries(game.companies).map(([id, k]) => [id, k.controller]))} onSelect={() => {}} />
+                          </div>
+                        )}
+                        {target && game.companies[target] && (
+                          <details className="meeting-books their-books">
+                            <summary>The {network.railroads.get(target)?.short}'s finances</summary>
+                            <RoadBooks c={game.companies[target]!} />
+                            {onSelect && <p className="small"><button className="link road-link" onClick={() => onSelect({ kind: 'railroad', id: target })}>Open the {network.railroads.get(target)?.short}'s window</button></p>}
+                          </details>
+                        )}
+                        {terms && <p className="small">The price is <strong>{formatDollars(terms.price)}</strong>, {cur()}{terms.perShare.toFixed(2)} for each of their {game.companies[target]!.shares.toLocaleString('en-US')} shares.</p>}
+                        {terms && <MixPicker mix={mix} setMix={setMix} terms={terms} buyerShort={rr.short} treasury={c.treasury} />}
+                        {c.controller === PLAYER && target && <NamePicker game={game} buyer={railroad} target={target} keep={rr.name} name={newName} setName={setNewName} />}
+                        {terms && <p className="quiet small" data-tip={terms.toYou > 0 ? `${formatDollars(terms.toYou)} in money would come to you for your own shares` : undefined}>You would hold {formatPct(terms.yourStakeAfter, 0)} of the joined road. Their board: {chanceWord(mergerChance(game, railroad, target, mix)).toLowerCase()}.</p>}
+                      </>
+                    ) : <p className="quiet small">No solvent road of this gauge connects with the {rr.short}.</p>)}
+                    {opp.length > 0 && <p className="small opposed" data-tip={risk > 0 ? `If it carries, ${formatPct(risk, 0)} that they go to court (${formatDollars(INJUNCTION_COST)}) and enjoin it for the year.` : undefined}>Opposed by {opp.map((o) => `${controllerName(network.scenario, o.who)} (${o.seats} seat${o.seats === 1 ? '' : 's'})`).join(' and ')}.</p>}
+                    <button className="secondary" disabled={!!why || put} data-tip={why ?? chance} onClick={() => act({ type: 'boardMotion', railroad, motion: m, ...(m === 'merge' ? { target, mix, ...(newName.trim() && c.controller === PLAYER ? { name: newName } : {}) } : {}), ...(ratio !== undefined ? { ratio } : {}) })}>{put ? 'Voted on' : 'Move it'}</button>
+                  </>
+                ),
+              };
+            }),
+            ...(c.controller === PLAYER ? [{
+              id: 'spinoff', icon: 'route' as IconName, title: 'Spin off', off: !isVoted, sub: isVoted ? 'Part of the line' : <span className="quiet">After the vote</span>,
+              tip: bullets('Send part of the line to a new company', !isVoted && 'Open once the vote is in'),
+              body: isVoted ? <SpinOff network={network} game={game} railroad={railroad} act={act} /> : <p className="quiet small">Call the vote first.</p>,
+            }] : []),
+          ]} />
         </div>
       )}
       {!meeting && <LeaseDesk network={network} game={game} railroad={railroad} act={act} />}

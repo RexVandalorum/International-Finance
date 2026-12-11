@@ -6,6 +6,7 @@ import { MONTH_NAMES, type RailAction, type RailGameState } from '../../sim/rail
 import { BoardRoom } from './BoardRoom';
 import { RoadBooks } from './MergerMix';
 import { RoadText } from './RoadText';
+import { bullets } from './ActionTiles';
 import type { Selection } from './selection';
 
 /** The annual meeting of a road you run or sit on: decide each matter yourself, or leave it all to your men. */
@@ -53,7 +54,7 @@ export function MeetingModal({ network, game, railroad, act, onDone, onSelect, w
         <div className="modal meeting" role="dialog" aria-modal="true" aria-labelledby="meeting-title">
           <p className="label">Annual meeting, {MONTH_NAMES[game.month - 1]} {game.year}</p>
           <h2 id="meeting-title">{rr.name}</h2>
-          <p className="small"><strong>The meeting is adjourned.</strong> {seats > 0 ? `Your men hold ${seats} of the ${BOARD_SEATS} seats until next year's meeting.` : 'Your men hold no seat on the board.'}</p>
+          <p className="small" data-tip={seats > 0 ? 'Until next year\'s meeting' : undefined}><strong>The meeting is adjourned.</strong> {seats > 0 ? `Your men hold ${seats} of the ${BOARD_SEATS} seats.` : 'Your men hold no seat on the board.'}</p>
           {minutesList}
           <div className="modal-actions">
             <button className="primary" autoFocus onClick={onDone}>{waiting > 0 ? `Close, ${waiting} more to come` : 'Close'}</button>
@@ -76,13 +77,17 @@ export function MeetingModal({ network, game, railroad, act, onDone, onSelect, w
         <button type="button" className="close minimize" aria-label="Minimize the meeting" data-tip="Minimize: the board waits while you look about" onClick={() => setSmall(true)}>–</button>
         <p className="label">Annual meeting, {MONTH_NAMES[game.month - 1]} {game.year}</p>
         <h2 id="meeting-title">{rr.name}</h2>
-        {votedUnopposed(game, railroad) && <p className="small vote-auto"><strong>The vote went through unopposed.</strong> No baron holds stock enough to stand against you and the shareholders are content, so your men were returned without a contest. The board turns straight to business.</p>}
-        <p className="small">
-          {mine ? 'You are in the chair.' : `You are heard as the holder of ${stake}% of the stock.`} Your men hold {seats} of the {BOARD_SEATS} seats.
-          {!isVoted && (after < seats
-            ? <> <strong className="down">A vote today would leave them only {after}.</strong>{!mine && !c.challenge ? ' Put up your own slate to stand for more of them.' : ''}</>
-            : ` A vote today would give them ${after}.`)}
-          {' '}Lay what you wish before the board, or leave the whole meeting to your men. <button className="link road-link" onClick={() => open({ kind: 'railroad', id: railroad })}>Open the road's window</button>
+        <p className="small meeting-status">
+          <span className="info-chip" tabIndex={0} data-tip={bullets(
+            mine ? 'You are in the chair' : `You are heard as the holder of ${stake}% of the stock`,
+            votedUnopposed(game, railroad) && 'The vote went through unopposed: no baron could stand against you and the shareholders are content',
+            !isVoted && (after < seats ? `A vote today would leave your men only ${after} seats` : `A vote today would give your men ${after} seats`),
+            !isVoted && after < seats && !mine && !c.challenge && 'Put up your own slate to stand for more of them',
+            'Lay what you wish before the board, or leave the whole meeting to your men',
+          )}>{mine ? 'In the chair' : `${stake}% of the stock`}</span>
+          {votedUnopposed(game, railroad) && <strong className="vote-auto">Returned unopposed</strong>}
+          {!isVoted && after < seats && <strong className="down">A vote would leave you {after} seats</strong>}
+          <button className="link road-link" onClick={() => open({ kind: 'railroad', id: railroad })}>Open the road's window</button>
         </p>
         {minutesList}
         <details className="meeting-books">
@@ -90,16 +95,9 @@ export function MeetingModal({ network, game, railroad, act, onDone, onSelect, w
           <RoadBooks c={c} />
         </details>
         <BoardRoom network={network} game={game} railroad={railroad} act={act} onSelect={open} meeting />
-        {!delegated && (
-          <p className="small delegate-plan">
-            <strong>Left to your men:</strong>{' '}
-            {steps.length ? `they would ${steps.join(', then ')}.` : 'they would find nothing that needs a vote.'}
-            {' '}They never repudiate a debt or offer for another road without you.
-          </p>
-        )}
         <div className="modal-actions">
-          {!delegated && <button className="primary" onClick={() => act({ type: 'boardDelegate', railroad })}>Leave it to my men</button>}
-          <button className={delegated ? 'primary' : 'secondary'} data-tip={isVoted ? 'Close the meeting for the year. Minimize it instead to look about first.' : 'The vote is held as the meeting stands, the seats are filled, and the board rises until next year. Minimize it instead to look about first.'} onClick={() => act({ type: 'adjournMeeting', railroad })}>{isVoted ? 'Adjourn' : 'Hold the vote and adjourn'}</button>
+          {!delegated && <button className="primary" data-tip={bullets(steps.length ? `They would ${steps.join(', then ')}` : 'They would find nothing that needs a vote', 'They never repudiate a debt or offer for another road without you')} onClick={() => act({ type: 'boardDelegate', railroad })}>Leave it to my men</button>}
+          <button className={delegated ? 'primary' : 'secondary'} data-tip={isVoted ? bullets('Close the meeting for the year', 'Minimize it instead to look about first') : bullets('The vote is held as the meeting stands', 'The seats are filled and the board rises until next year', 'Minimize it instead to look about first')} onClick={() => act({ type: 'adjournMeeting', railroad })}>{isVoted ? 'Adjourn' : 'Hold the vote and adjourn'}</button>
           <label className="check small"><input type="checkbox" checked={callsYou(game, railroad)} onChange={(e) => act({ type: 'meetingCall', railroad, call: e.target.checked })} /> Call me to the {rr.short}'s meetings</label>
         </div>
       </div>
