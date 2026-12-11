@@ -3,7 +3,7 @@ import { Rng } from '../rng';
 import { newRailGame, railStep, worldOf, type RailGameState } from './railGame';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { PLAYER } from './control';
-import { BOSS_PUSH, BOSSES, bossesMonth, bossesNow, bossPrice, retainProblem } from './bosses';
+import { BID_KEEP, bidCost, bidOdds, bidProblem, BOSS_PUSH, BOSSES, bossesMonth, bossesNow, bossPrice, retainProblem } from './bosses';
 import { raceOdds } from './elections';
 import type { StateBill } from './stateBills';
 
@@ -78,5 +78,52 @@ describe('city bosses', () => {
     const before = raceOdds(g, race);
     g.bosses = { mine: { conkling: { since: 1869 } }, sold: {}, fallen: {} };
     expect(raceOdds(g, race)).toBeGreaterThan(before);
+  });
+
+  it('a boss who sells you out comes as a defection you may bid against, once', () => {
+    const g = game();
+    const rival = worldOf(g).scenario.barons[0]!;
+    let sold: RailGameState | undefined;
+    let news: RailGameState['news'] = [];
+    for (let seed = 0; seed < 400 && !sold; seed++) {
+      const h = structuredClone(g);
+      h.bosses = { mine: { mclean: { since: 1868 } }, sold: {}, fallen: {} };
+      h.baronCash[rival.id] = 50_000_000;
+      news = [];
+      bossesMonth(h, new Rng(seed), news);
+      if (h.bosses!.sold.mclean) sold = h;
+    }
+    const item = news.find((x) => x.boss === 'mclean')!;
+    expect(item.pop).toBe('defected');
+    expect(sold!.bosses!.sold.mclean!.defected).toBe(true);
+    expect(bidOdds(sold!, 'mclean', 'handsome')).toBeGreaterThan(bidOdds(sold!, 'mclean', 'match'));
+    expect(bidCost(sold!, 'mclean', 'better')).toBe(bossPrice(sold!, 'mclean') * 12);
+    let won = 0;
+    let lost = 0;
+    for (let seed = 0; seed < 60; seed++) {
+      const h = structuredClone(sold!);
+      h.rngState = seed + 1;
+      const cash = h.cash;
+      const n = railStep(h, { type: 'bossBid', id: 'mclean', tier: 'better' });
+      if (n.bosses!.mine.mclean) {
+        won++;
+        expect(n.bosses!.sold.mclean).toBeUndefined();
+        expect(n.cash).toBe(cash - bidCost(h, 'mclean', 'better'));
+      } else {
+        lost++;
+        expect(n.cash).toBe(cash - Math.round(bidCost(h, 'mclean', 'better') * BID_KEEP));
+        expect(bidProblem(n, 'mclean', 'handsome')).toMatch(/turned you down/);
+        expect(railStep(n, { type: 'bossBid', id: 'mclean', tier: 'handsome' })).toBe(n);
+      }
+    }
+    expect(won).toBeGreaterThan(0);
+    expect(lost).toBeGreaterThan(0);
+  });
+
+  it('a boss a rival took on while free cannot be bid for', () => {
+    const g = game();
+    const rival = worldOf(g).scenario.barons[0]!;
+    g.bosses = { mine: {}, sold: { mclean: { baron: rival.id, months: 12, retained: true } }, fallen: {} };
+    expect(bidProblem(g, 'mclean', 'match')).toMatch(/not to be bought/);
   });
 });

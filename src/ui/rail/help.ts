@@ -216,7 +216,7 @@ export const HELP = {
   },
   bosses: {
     title: 'The bosses',
-    game: 'The city machines deliver a legislature\'s votes, its wards on election day and its judges, for a price by the month. A boss on your retainer warms his house toward the railroads, pushes its bills your way, and helps the men you back in its close races. Each has his nature: a grasping man costs more, a genial one warms the house faster, a feared one pushes harder, a careful one is less likely to be caught, a reckless one more, and a fickle one may sell you to a richer rival, who then has the machine against you for a year. When a boss is indicted, your name may be in his books.',
+    game: 'The city machines deliver a legislature\'s votes, its wards on election day and its judges, for a price by the month. A boss on your retainer warms his house toward the railroads, pushes its bills your way, and helps the men you back in its close races. Each has his nature: a grasping man costs more, a genial one warms the house faster, a feared one pushes harder, a careful one is less likely to be caught, a reckless one more, and a fickle one may sell you to a richer rival, who then has the machine against you for a year. When one sells you out you may up the ante once, a lump sum of six, twelve or twenty-four months of his price: the more you bid the likelier he comes back, a fickle or loyal man more readily, a feared one less, and if he turns you down he keeps a quarter of it. When a boss is indicted, your name may be in his books.',
     history: 'Tweed\'s Ring took perhaps $45 million from New York City before the Times printed its accounts in 1871. The Erie paid it handsomely for laws in Albany.',
   },
   legislatures: {

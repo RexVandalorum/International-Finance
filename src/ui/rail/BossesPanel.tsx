@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { isMania } from '../../sim/rail/era';
-import { BOSS_TRAITS, BOSSES, bossesNow, bossPrice, isMine, retainProblem } from '../../sim/rail/bosses';
+import { BID_KEEP, bidCost, bidOdds, bidProblem, BOSS_TRAITS, BOSSES, bossesNow, bossPrice, isMine, retainProblem } from '../../sim/rail/bosses';
 import { playerStates } from '../../sim/rail/lobbying';
 import { CONGRESS } from '../../sim/rail/politics';
 import { worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
@@ -21,6 +21,10 @@ export function BossRow({ game, act, id }: { game: RailGameState; act: (a: RailA
         {b.traits.map((t) => <span key={t} className={`tag trait ${t}`} data-tip={BOSS_TRAITS[t].tip}>{BOSS_TRAITS[t].label}</span>)}
       </span>
       <span className="num small" data-tip="A month">{formatDollars(bossPrice(game, id))}</span>
+      {sold?.defected && !sold.tried && !bidProblem(game, id, 'better') && (
+        <button className="bill-move" data-tip={`Bid ${formatDollars(bidCost(game, id, 'better'))}: ${Math.round(bidOdds(game, id, 'better') * 100)}% he comes back; if not he keeps ${formatDollars(Math.round(bidCost(game, id, 'better') * BID_KEEP))}. One bid only.`}
+          onClick={() => act({ type: 'bossBid', id, tier: 'better' })}>Buy back</button>
+      )}
       {sold
         ? <span className="tag sold" data-tip={`Works against you for ${sold.months} more months`}>{rival ? rival.name.split(' ').pop() : 'a rival'}'s</span>
         : mine

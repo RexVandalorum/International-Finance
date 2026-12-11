@@ -108,7 +108,7 @@ class Painter {
 }
 
 export type SceneId =
-  | 'charter' | 'won' | 'lost' | 'opened' | 'panic' | 'strike' | 'wreck' | 'court' | 'election'
+  | 'charter' | 'won' | 'lost' | 'opened' | 'panic' | 'strike' | 'wreck' | 'court' | 'election' | 'defected'
   | 'wedding' | 'birth' | 'mansion' | 'jail' | 'warrant' | 'hearing' | 'shot' | 'margin' | 'fortune' | 'richest';
 
 const SCENES: Record<SceneId, (p: Painter) => void> = {
@@ -208,6 +208,22 @@ const SCENES: Record<SceneId, (p: Painter) => void> = {
     p.r(64, 30, 18, 10, C.woodL).r(64, 30, 18, 1, C.woodD).r(70, 30, 6, 1, C.ink).r(68, 40, 2, 6, C.woodD).r(76, 40, 2, 6, C.woodD);
     p.r(71, 26, 4, 4, C.paper);
     for (let i = 0; i < 7; i++) p.man(4 + i * 8, 30, { face: 'right' });
+  },
+  // A back room at night: under the lamp the boss takes a rival's bag of gold, and you look in at the door.
+  defected: (p) => {
+    p.r(0, 0, W, H, C.woodD).r(0, 0, W, 30, mix(C.woodD, C.ink));
+    p.r(8, 6, 18, 14, C.night).r(8, 6, 18, 1, C.wood).r(16, 6, 1, 14, C.wood).r(8, 13, 18, 1, C.wood).dot(22, 9, C.white); // window, a star
+    p.r(80, 4, 14, 30, C.fireY).r(81, 5, 12, 29, mix(C.fireY, C.fire)); // door ajar, light behind
+    p.r(47, 0, 1, 8, C.ink).r(43, 8, 9, 3, C.gold).r(41, 11, 13, 2, mix(C.fireY, C.gold)); // lamp
+    p.r(26, 13, 44, 20, mix(C.woodD, C.fire)).r(32, 16, 32, 14, mix(C.wood, C.fire)); // lamplight
+    p.r(0, 34, W, 22, C.floor);
+    p.man(30, 22, { face: 'right', hat: 'none' }).r(29, 27, 7, 5, C.coat2); // the boss, stout
+    p.man(58, 22, { face: 'left', coat: C.ink });
+    p.r(24, 34, 48, 5, C.wood).r(24, 34, 48, 1, C.woodL).r(27, 39, 2, 10, C.woodD).r(67, 39, 2, 10, C.woodD); // table
+    p.r(43, 29, 8, 5, C.woodL).r(45, 28, 4, 1, C.woodD).r(46, 31, 2, 1, C.gold); // the bag
+    for (let i = 0; i < 4; i++) p.r(36 + i * 3, 33 - (i % 2), 2, 1, C.gold); // coins
+    p.r(38, 30, 3, 2, C.skin); // a hand out for it
+    p.man(84, 22, { coat: C.red, face: 'left' }); // you, at the door
   },
   // A church wedding: the window glows, the guests fill the pews, the couple stand at the rail.
   wedding: (p) => {

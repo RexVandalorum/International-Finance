@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import type { PopId, RailNews } from '../../sim/rail/railGame';
+import { BID_KEEP, BID_TIERS, bidCost, bidOdds, bidProblem, BOSSES } from '../../sim/rail/bosses';
+import { worldOf, type PopId, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
+import { formatDollars } from '../format';
 import { PixelScene, type SceneId } from './PixelScenes';
 
 // The biggest news comes as a picture in a window of its own, and the clock
@@ -15,7 +17,7 @@ export const GROUP_LABEL: Record<PopGroup, string> = {
 const GROUP_HINT: Record<PopGroup, string> = {
   personal: 'Your wedding, a child born, a mansion or a Newport cottage bought.',
   law: 'Suits, warrants, arrest, a committee looking into you or your construction company, and being shot.',
-  politics: 'Your charters granted or refused, and election day when you have backed candidates.',
+  politics: 'Your charters granted or refused, a boss of yours sold to a rival, and election day when you have backed candidates.',
   business: 'Winning or losing the chair of a road, a line opened, a road of yours in receivership, wrecks and strikes on your lines.',
   markets: 'A margin call that sells you out.',
   economy: 'Panics on Wall Street.',
@@ -45,6 +47,7 @@ export const POPS: Record<PopId, Pop> = {
   charter: { group: 'politics', scene: 'charter', title: 'In the Legislature', headline: 'Your charter is granted', mine: true },
   charterLost: { group: 'politics', scene: 'charter', title: 'In the Legislature', headline: 'Your charter is refused', mine: true },
   election: { group: 'politics', scene: 'election', title: 'Election Day', headline: 'The votes are counted', mine: true },
+  defected: { group: 'politics', scene: 'defected', title: 'Sold Out', headline: 'Your boss changes sides', mine: true },
   won: { group: 'business', scene: 'won', title: 'The Annual Meeting', headline: 'You take the chair', mine: true },
   lost: { group: 'business', scene: 'lost', title: 'The Annual Meeting', headline: 'You lose the chair', mine: true },
   opened: { group: 'business', scene: 'opened', title: 'The Line Is Open', headline: 'The first train runs', mine: true },
@@ -103,12 +106,48 @@ export function popsUp(n: RailNews, prefs: PopPrefs): boolean {
 export const SPEED_WORD: Record<number, string> = { 0.5: 'slow speed', 1: 'normal speed', 2: 'fast speed', 4: 'fastest speed' };
 
 /** One big event, with its picture, in a bevelled window. */
-export function EventPopup({ queue, onNext, resumeSpeed, onResume, onSettings }: {
+/** A boss who sold you out to a rival: who bought him, what he cost you, and bids to buy him back. */
+function Defection({ game, act, id }: { game: RailGameState; act: (a: RailAction) => void; id: string }) {
+  const b = BOSSES[id];
+  const sold = game.bosses?.sold[id];
+  if (!b) return null;
+  if (game.bosses?.mine[id]) return <p className="defect-result good">{b.name} is yours again.</p>;
+  if (!sold?.defected) return null;
+  const rival = worldOf(game).scenario.barons.find((x) => x.id === sold.baron);
+  if (sold.tried) return <p className="defect-result bad">He stays with {rival?.name.split(' ').pop() ?? 'your rival'}.</p>;
+  return (
+    <div className="defect">
+      <p className="defect-swap small">
+        <span data-tip={b.blurb}>{b.name}</span> → <span data-tip={`${rival?.name ?? 'A rival'} has him for ${sold.months} months. He pushes against your bills in ${b.body}.`}>{rival?.name ?? 'a rival'}</span>
+      </p>
+      <div className="defect-bids" role="group" aria-label="Bid to buy him back">
+        {BID_TIERS.map((t) => {
+          const why = bidProblem(game, id, t.id);
+          const odds = Math.round(bidOdds(game, id, t.id) * 100);
+          const cost = bidCost(game, id, t.id);
+          return (
+            <button key={t.id} className="bevel" disabled={!!why}
+              data-tip={why ?? `${t.months} months of his price in hand. ${odds}% he comes back; if he refuses he keeps ${formatDollars(Math.round(cost * BID_KEEP))}. One bid only.`}
+              onClick={() => act({ type: 'bossBid', id, tier: t.id })}>
+              {t.label} {formatDollars(cost)} <span className="quiet">{odds}%</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function EventPopup({ queue, onNext, resumeSpeed, onResume, onSettings, game, act }: {
   queue: RailNews[]; onNext: () => void; resumeSpeed: number; onResume: () => void; onSettings: () => void;
+  game: RailGameState; act: (a: RailAction) => void;
 }) {
   const n = queue[0]!;
   const pop = POPS[n.pop!];
   const last = queue.length === 1;
+  // A boss you may still bid for: closing the window lets him go.
+  const sold = n.pop === 'defected' && n.boss ? game.bosses?.sold[n.boss] : undefined;
+  const letGo = !!sold?.defected && !sold.tried;
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || document.querySelector('.popup90-settings')) return;
@@ -128,13 +167,14 @@ export function EventPopup({ queue, onNext, resumeSpeed, onResume, onSettings }:
         <div className="popup90-paper">
           <h3>{pop.headline}</h3>
           <p>{n.text}</p>
+          {n.pop === 'defected' && n.boss && <Defection game={game} act={act} id={n.boss} />}
         </div>
         <div className="popup90-buttons">
           {!last ? (
             <button className="bevel primary" autoFocus onClick={onNext}>Next ({queue.length - 1} more)</button>
           ) : (
             <>
-              <button className="bevel" autoFocus={!resumeSpeed} onClick={onNext}>Carry on, paused</button>
+              <button className="bevel" autoFocus={!resumeSpeed} onClick={onNext}>{letGo ? 'Let him go' : 'Carry on, paused'}</button>
               {resumeSpeed > 0 && <button className="bevel primary" autoFocus onClick={onResume}>Carry on at {SPEED_WORD[resumeSpeed] ?? 'speed'}</button>}
             </>
           )}
