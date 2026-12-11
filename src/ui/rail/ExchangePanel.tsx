@@ -11,7 +11,8 @@ import { OrderForm } from './Orders';
 import { SchemeDesk } from './SchemeDesk';
 import { cur } from '../../sim/rail/money';
 import { bondBlocks, listedRoadBonds } from '../../sim/rail/bondBlocks';
-import { OfferingRows, RoadBondRows } from './RailBonds';
+import { BOND_LOT, bondsIncome, bondsWorth } from '../../sim/rail/wrecking';
+import { heldRoadBonds, OfferingRows, RoadBondRows } from './RailBonds';
 import { ariaSort, nextSort, sortMark, sortRows, useTableSort, type TableSort } from './tableSort';
 
 // The Exchange's columns and the player's own views of them, kept like the
@@ -168,9 +169,11 @@ export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'Th
   const views = useExchangeViews();
   const view = views.view;
   const x = exchangeOf(game);
-  const held = exchangeWorth(game);
-  const cost = Object.values(x.cost).reduce((s, c) => s + c, 0);
-  const income = assetIncome(game);
+  // Showing only yours, the railroad bonds you hold count in with the rest.
+  const roadsHeld = mineOnly ? heldRoadBonds(game) : [];
+  const held = exchangeWorth(game) + (mineOnly ? bondsWorth(game) : 0);
+  const cost = Object.values(x.cost).reduce((s, c) => s + c, 0) + roadsHeld.reduce((s, id) => s + (game.bondsHeld?.[id]?.cost ?? 0), 0);
+  const income = assetIncome(game) + (mineOnly ? bondsIncome(game) : 0);
   const span = view.cols.length + 1;
   const [kept, setSort] = useTableSort(SORT_KEY);
   // A sort on a column the view no longer shows falls back to the listed order.
@@ -222,9 +225,10 @@ export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'Th
               // The banking houses' railroad bonds come under the corporate bonds, apart from those on the Exchange.
               const offers = g.id === 'corporate' && !mineOnly ? bondBlocks(game).length : 0;
               // So do the roads' bonds the houses have let go to the brokers, each with a line of its own.
-              const roads = g.id === 'corporate' && !mineOnly ? listedRoadBonds(game).length : 0;
+              const roadIds = g.id !== 'corporate' ? [] : mineOnly ? roadsHeld : listedRoadBonds(game);
+              const roads = roadIds.length;
               if (!items.length && !offers && !roads && !(g.id === 'corporate' && !mineOnly && groups)) return null;
-              const mine = items.filter(yours).length;
+              const mine = items.filter(yours).length + (mineOnly ? roads : roadIds.filter((id) => (game.bondsHeld?.[id]?.face ?? 0) >= BOND_LOT).length);
               // A group you hold nothing in stays folded until you open it; showing only yours opens them all.
               const shut = !mineOnly && (folded[g.id] ?? (mine === 0 && !groups));
               return (
@@ -247,7 +251,7 @@ export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'Th
                     </Fragment>
                   );
                 })}
-                {!shut && roads > 0 && <RoadBondRows game={game} act={act} cols={view.cols} lot={lot} onRoad={onRoad} sort={sort} />}
+                {!shut && roads > 0 && <RoadBondRows game={game} act={act} cols={view.cols} lot={lot} onRoad={onRoad} sort={sort} ids={roadIds} />}
                 {!shut && g.id === 'corporate' && !mineOnly && (offers > 0 || groups) && <OfferingRows game={game} act={act} span={span} onRoad={onRoad} />}
               </Fragment>
               );

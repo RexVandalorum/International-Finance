@@ -74,7 +74,7 @@ import { type Favours } from './favours';
 import { leaseDividend, type Lease } from './leases';
 import { stateLawCostFactor, type RoadLaw, type StateBillId, type StateBills, type StateLawId } from './stateBills';
 import { type BudgetTier, type LobbyistId, type LobbyPreset, type ProjectOrder } from './lobbyist';
-import { type LegalState } from './legal';
+import { type GuardTier, type LegalState } from './legal';
 import { type WorkAsk } from './worksOfficer';
 import { repayFromSale } from './margin';
 import { grantCharters, voteCharter, type OfficialMove } from './charters';
@@ -1150,7 +1150,7 @@ export type RailAction =
   /** Pay damages a court ordered; `sell` sells shares and possessions to raise what cash won't cover. */
   | { type: 'payJudgment'; index: number; sell?: boolean }
   | { type: 'refuseJudgment'; index: number }
-  | { type: 'hireGuards'; on: boolean }
+  | { type: 'hireGuards'; on: boolean; tier?: GuardTier }
   /** Keep playing after the scenario ends. */
   | { type: 'playOn' }
   | { type: 'campaign'; legislature: string; share: number }

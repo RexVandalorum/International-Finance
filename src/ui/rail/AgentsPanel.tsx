@@ -4,7 +4,7 @@ import { agentName, agentProblem, agentSalary, agentSpec, agentsCost, ATTORNEY_O
 import { jobCost, jobOf, jobProblem, JOBS, jobsFor, type JobId, type Post } from '../../sim/rail/agentJobs';
 import { tipsFor } from '../../sim/rail/newsEdge';
 import { isMania } from '../../sim/rail/era';
-import { GUARDS_MONTHLY, shotChance } from '../../sim/rail/legal';
+import { GUARD_TIER_IDS, GUARD_TIERS, guardsMonthly, guardTier, shotChance } from '../../sim/rail/legal';
 import { hired as lobbyistHired, lobbyCost } from '../../sim/rail/lobbyist';
 import { BOOM_MONTHS, STORIES, STORY_IDS, storyCost, storyProblem, type Story } from '../../sim/rail/press';
 import { worldOf, type NewsFrom, type RailAction, type RailGameState } from '../../sim/rail/railGame';
@@ -184,9 +184,9 @@ export function AgentsPanel({ game, act, onPolitics, posts, title = 'Your Agents
 }) {
   const [open, setOpen] = useState<TileId | null>(null);
   const mania = isMania(game.scenarioId);
-  const guards = !!game.legal?.guards;
+  const tier = guardTier(game);
   const lobby = lobbyistHired(game);
-  const total = agentsCost(game) + (game.lobbyHire ? lobbyCost(game) : 0) + (guards ? GUARDS_MONTHLY : 0);
+  const total = agentsCost(game) + (game.lobbyHire ? lobbyCost(game) : 0) + guardsMonthly(game);
   const risk = shotChance(game);
   const tips = game.agents?.wire ? tipsFor(game) : [];
   const busy = (post: Post) => {
@@ -282,14 +282,27 @@ export function AgentsPanel({ game, act, onPolitics, posts, title = 'Your Agents
     },
     {
       heading: 'Bodyguards',
-      tile: { id: 'guards', icon: 'shield', title: 'Guards', who: guards ? (mania ? 'Two retired constables' : 'Pinkerton men') : null, cost: guards ? GUARDS_MONTHLY : 0,
+      tile: { id: 'guards', icon: 'shield', title: 'Guards', who: tier ? (mania ? GUARD_TIERS[tier].mania : GUARD_TIERS[tier].name) : null, cost: guardsMonthly(game),
         busy: busy('guards'), flag: risk > 0.004 ? `About ${(risk * 1200).toFixed(0)} in 100 a year an enemy shoots you.` : null },
       body: () => (
         <>
-          <label className="check small" data-tip={`They cut the chance an enemy shoots you by two thirds. ${risk === 0 ? 'Nobody hates you enough to try just now.' : `Just now it is about ${(risk * 1200).toFixed(0)} in 100 a year.`}`}>
-            <input type="checkbox" checked={guards} onChange={(e) => act({ type: 'hireGuards', on: e.target.checked })} />
-            {mania ? 'Two retired constables at your side' : 'Pinkerton men at your side'} ({formatDollars(GUARDS_MONTHLY)}/mo)
-          </label>
+          <ul className="plain agent-list" role="radiogroup" aria-label="Bodyguards">
+            {GUARD_TIER_IDS.map((id) => {
+              const g = GUARD_TIERS[id];
+              const hired = tier === id;
+              return (
+                <li key={id} className={`agent-row${hired ? ' active' : ''}`}>
+                  <button type="button" role="radio" aria-checked={hired} className="agent-pick"
+                    data-tip={`They cut the chance an enemy shoots you by ${id === 'agency' ? 'half' : id === 'pinkerton' ? 'two thirds' : 'a third'}.${id === 'pinkerton' ? ' The best there are.' : ''} ${risk === 0 ? 'Nobody hates you enough to try just now.' : ''}${hired ? ' Click again to let them go.' : ''}`}
+                    onClick={() => act(hired ? { type: 'hireGuards', on: false } : { type: 'hireGuards', on: true, tier: id })}>
+                    <span className={`agent-dot${hired ? ' on' : ''}`} aria-hidden="true" />
+                    <span className="agent-name">{mania ? g.mania : g.name}</span>
+                    <span className="num">{formatDollars(g.monthly)}<span className="quiet small">/mo</span></span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
           {risk > 0.004 && <p className="small down">About {(risk * 1200).toFixed(0)} in 100 a year an enemy shoots you.</p>}
           <Jobs game={game} act={act} post="guards" />
         </>

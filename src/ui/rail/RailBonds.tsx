@@ -3,9 +3,8 @@ import { blockCost, blockLabel, blockMax, blockProblem, bondBlocks, listedRoadBo
 import { cur } from '../../sim/rail/money';
 import { Sparkline } from '../Sparkline';
 import { worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
-import { BOND_COMMISSION_STREET, BOND_LOT, BOND_STEPS, bondBuyCost, bondQuote, bondSellProceeds, bondsIncome, bondsWorth, bondTradeProblem } from '../../sim/rail/wrecking';
+import { BOND_COMMISSION_STREET, BOND_LOT, BOND_STEPS, bondBuyCost, bondQuote, bondSellProceeds, bondTradeProblem } from '../../sim/rail/wrecking';
 import { formatDollars } from '../format';
-import { FoldHead, useFold } from './Controls';
 import { Help, IconButton } from './Icons';
 import { sortRows, type TableSort } from './tableSort';
 
@@ -14,7 +13,6 @@ import { sortRows, type TableSort } from './tableSort';
 // bonds you hold.
 
 const pct = (x: number) => `${(x * 100).toFixed(1).replace(/\.0$/, '')}%`;
-const lot = (x: number) => Math.floor(x / BOND_LOT) * BOND_LOT;
 
 function roadShort(game: RailGameState, id: string): string {
   return worldOf(game).network.railroads.get(id)?.short ?? id;
@@ -67,11 +65,11 @@ function roadBondSortValue(game: RailGameState, id: string, k: string): number |
  * a line among the Exchange's corporate bonds, in the columns the player has
  * chosen. A lot is a parcel of the face the Street deals in.
  */
-export function RoadBondRows({ game, act, cols, lot, onRoad, sort }: { game: RailGameState; act: (a: RailAction) => void; cols: string[]; lot: number; onRoad?: (id: string) => void; sort?: TableSort }) {
+export function RoadBondRows({ game, act, cols, lot, onRoad, sort, ids }: { game: RailGameState; act: (a: RailAction) => void; cols: string[]; lot: number; onRoad?: (id: string) => void; sort?: TableSort; ids?: string[] }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <>
-      {sortRows(listedRoadBonds(game), sort ?? { key: null, desc: false }, (id, k) => roadBondSortValue(game, id, k)).map((id) => {
+      {sortRows(ids ?? listedRoadBonds(game), sort ?? { key: null, desc: false }, (id, k) => roadBondSortValue(game, id, k)).map((id) => {
         const c = game.companies[id]!;
         const q = bondQuote(game, id);
         const history = roadBondHistory(game, id);
@@ -130,7 +128,7 @@ export function RoadBondRows({ game, act, cols, lot, onRoad, sort }: { game: Rai
             {isOpen && (
               <tr className="desk"><td colSpan={cols.length + 1}>
                 <strong>{onRoad ? <button className="link" onClick={() => onRoad(id)}>{roadShort(game, id)}</button> : roadShort(game, id)} bonds</strong>
-                <div className="quiet small">The road's bonded debt of {formatDollars(c.bonds)}, quoted on the Exchange since a banking house let the last of its block go to the brokers.</div>
+                <div className="quiet small">The road's bonded debt of {formatDollars(c.bonds)}{listedRoadBonds(game).includes(id) ? ', quoted on the Exchange since a banking house let the last of its block go to the brokers' : ''}.</div>
                 <div className="small">
                   Priced for each {cur()}100 of face, at the month's end. A lot is {formatDollars(BOND_LOT)} of face, {formatDollars(BOND_LOT * q)} at today's price, and the broker takes {(BOND_COMMISSION_STREET * 100).toFixed(1)}% each way.
                   {dead ? ' The road is with a receiver and pays no coupons.' : ` They pay ${pct(coupon)} a year on the face, monthly.`}
@@ -207,51 +205,7 @@ function BlockCard({ game, act, b, onRoad }: { game: RailGameState; act: (a: Rai
   );
 }
 
-/** The railroad bonds you hold, for the Portfolio. */
-export function RailBondsHeld({ game, act, onRoad }: { game: RailGameState; act: (a: RailAction) => void; onRoad?: (id: string) => void }) {
-  const held = Object.entries(game.bondsHeld ?? {}).filter(([, h]) => h.face > 0).sort((x, y) => y[1].face - x[1].face);
-  const [shut, setShut] = useFold('rail-bonds-held', false);
-  if (!held.length) return null;
-  return (
-    <section className="panel lending rail-bonds">
-      <FoldHead shut={shut} setShut={setShut} title="Railroad bonds" help={<Help topic="bond_blocks" />}
-        sum={`${formatDollars(bondsWorth(game))}, ${formatDollars(bondsIncome(game))} a year`} />
-      {!shut && (
-        <table className="accounts lending-notes">
-          <thead>
-            <tr>
-              <th scope="col">Road</th>
-              <th scope="col" className="num" data-tip="Face value, and what you paid">Face</th>
-              <th scope="col" className="num" data-tip="What they fetch on the Street, for 100 of face">Price</th>
-              <th scope="col" className="num" data-tip="Coupons a year at the road's interest">A year</th>
-              <th scope="col" className="num" data-tip="Worth at the Street price">Worth</th>
-              <th scope="col" />
-            </tr>
-          </thead>
-          <tbody>
-            {held.map(([id, h]) => {
-              const c = game.companies[id];
-              const quote = bondQuote(game, id);
-              const face = lot(h.face);
-              const problem = face >= BOND_LOT ? bondTradeProblem(game, id, face, 'sell') : 'Too small a parcel for the Street.';
-              const stopped = !c || c.receivership > 0;
-              return (
-                <tr key={id} className={stopped ? 'down' : ''}>
-                  <th scope="row">{onRoad ? <button className="link" onClick={() => onRoad(id)}>{roadShort(game, id)}</button> : roadShort(game, id)}</th>
-                  <td className="num">{formatDollars(h.face)}<br /><span className="quiet small">cost {formatDollars(h.cost)}</span></td>
-                  <td className="num">{Math.round(quote * 100)}</td>
-                  <td className="num" data-tip={stopped ? 'With a receiver: no coupons until the road is reorganised' : undefined}>{stopped ? 'Stopped' : formatDollars(h.face * couponRate(game, id))}</td>
-                  <td className="num">{formatDollars(h.face * quote)}</td>
-                  <td className="num">
-                    <button className="secondary small" disabled={!!problem} data-tip={problem ?? `About ${formatDollars(bondSellProceeds(game, id, face))} after the commission`}
-                      onClick={() => act({ type: 'tradeBonds', railroad: id, face, side: 'sell' })}>Sell</button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      )}
-    </section>
-  );
+/** The roads whose bonds you hold, for the Portfolio's corporate bonds. */
+export function heldRoadBonds(game: RailGameState): string[] {
+  return Object.entries(game.bondsHeld ?? {}).filter(([id, h]) => h.face > 0 && !!game.companies[id]).map(([id]) => id);
 }

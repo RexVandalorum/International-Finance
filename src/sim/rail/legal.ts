@@ -56,13 +56,35 @@ export interface LegalState {
   judgments?: Judgment[];
   /** Times you have been arrested. */
   arrests?: number;
-  /** Pinkerton men at your side. */
+  /** Bodyguards at your side. */
   guards?: boolean;
+  /** Which bodyguards: watchmen, agency men or Pinkerton men. Missing means Pinkerton men, as before there was a choice. */
+  guardTier?: GuardTier;
 }
 
 export const SUIT_MONTHS = 6;
 export const WARRANT_MONTHS = 24;
-export const GUARDS_MONTHLY = 1_500;
+/** The three kinds of bodyguard, cheapest first. */
+export type GuardTier = 'watchmen' | 'agency' | 'pinkerton';
+export const GUARD_TIERS: Record<GuardTier, { name: string; mania: string; monthly: number; cut: number }> = {
+  watchmen: { name: 'Hired watchmen', mania: 'A pair of night watchmen', monthly: 400, cut: 1 / 3 },
+  agency: { name: 'Private agency men', mania: 'Two retired constables', monthly: 800, cut: 1 / 2 },
+  pinkerton: { name: 'Pinkerton men', mania: 'Men off Scotland Yard', monthly: 1_500, cut: 2 / 3 },
+};
+export const GUARD_TIER_IDS = Object.keys(GUARD_TIERS) as GuardTier[];
+/** What the best guards, the Pinkerton men, cost a month. */
+export const GUARDS_MONTHLY = GUARD_TIERS.pinkerton.monthly;
+
+/** The guards you keep, if any. */
+export function guardTier(state: Pick<RailGameState, 'legal'>): GuardTier | null {
+  return state.legal?.guards ? state.legal.guardTier ?? 'pinkerton' : null;
+}
+
+/** What your guards cost a month, nothing without them. */
+export function guardsMonthly(state: Pick<RailGameState, 'legal'>): number {
+  const t = guardTier(state);
+  return t ? GUARD_TIERS[t].monthly : 0;
+}
 export const QUASH_NOTORIETY = 5;
 /** Months the court gives you to pay damages. */
 export const PAY_MONTHS = 3;
@@ -340,7 +362,8 @@ export function arrestChance(state: RailGameState): number {
 export function shotChance(state: RailGameState): number {
   if (state.notoriety < 60) return 0;
   const base = ((state.notoriety - 60) / 40) * 0.006 + (state.legal?.warrants.length ?? 0) * 0.001;
-  return (state.legal?.guards ? base / 3 : base) * shotTrait(state) * huntFactor(state);
+  const t = guardTier(state);
+  return base * (t ? 1 - GUARD_TIERS[t].cut : 1) * shotTrait(state) * huntFactor(state);
 }
 
 /** Suits come to trial, warrants lapse, the guards are paid, and an enemy may be waiting. Mutates the state. */
@@ -379,7 +402,8 @@ export function legalMonth(state: RailGameState, rng: Rng, news: RailNews[]): vo
   }
   l.warrants = l.warrants.filter((w) => w.contempt || w.months > 0);
   if (l.guards) {
-    if (state.cash >= GUARDS_MONTHLY) state.cash -= GUARDS_MONTHLY;
+    const wage = guardsMonthly(state);
+    if (state.cash >= wage) state.cash -= wage;
     else l.guards = false;
   }
   if (!state.finished && rng.chance(shotChance(state))) {
