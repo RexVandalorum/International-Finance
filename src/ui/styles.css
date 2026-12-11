@@ -2350,3 +2350,8 @@ svg.inline { vertical-align: -2px; }
 .action-detail > button { justify-self: start; }
 .meeting-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .meeting-status .info-chip { cursor: help; border-bottom: 1px dotted var(--ink-soft); }
+.plunger.with-face { grid-template-columns: 44px 1fr; gap: 0 10px; align-items: start; }
+.plunger-body { display: grid; gap: 3px; min-width: 0; }
+.plunger-face { width: 44px; height: 53px; overflow: hidden; display: block; }
+.plunger-face .bio-photo-empty { font-size: 1rem; }
+.plunger-head .tag.temper { color: var(--ink-soft); font-style: italic; text-transform: none; letter-spacing: 0; }

@@ -1,5 +1,9 @@
 import { useState } from 'react';
-import { bogusProblem, joinProblem, knownFor, MIN_JOIN, specDoing, specEquity, STYLES, styleLabel, type Speculator } from '../../sim/rail/speculators';
+import { bioOf, bogusProblem, joinProblem, knownFor, MIN_JOIN, specDoing, specEquity, STYLES, styleLabel, temperOf, type Speculator } from '../../sim/rail/speculators';
+import { TEMPERS } from '../../sim/rail/plungerCharacter';
+import { Likeness } from '../paint/Likeness';
+import { DEFAULT_PORTRAIT } from '../../sim/rail/player';
+import { plungerFaces } from '../paint/plungerFaces';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { targetOf } from '../../sim/rail/schemes';
 import { cur } from '../../sim/rail/money';
@@ -14,6 +18,7 @@ const about = (n: number) => formatDollars(Math.round(n / 10_000) * 10_000);
 /** The plungers on the Street, the pools that ask you in, and the companies floated on nothing. */
 export function StreetPanel({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
   const list = game.speculators ?? [];
+  const faces = plungerFaces(game, list);
   const bogus = game.bogus ?? [];
   return (
     <>
@@ -21,7 +26,7 @@ export function StreetPanel({ game, act }: { game: RailGameState; act: (a: RailA
         <h2><Icon name="mask" /> The Plungers<Help topic="speculators" /></h2>
         {list.length === 0 ? <p className="quiet small">Nobody is working the Street just now. They come in with the next month&apos;s trading.</p> : (
           <ul className="plain plunger-list">
-            {list.map((s) => <Plunger key={s.id} game={game} act={act} s={s} />)}
+            {list.map((s) => <Plunger key={s.id} game={game} act={act} s={s} face={faces.get(s.id)} />)}
           </ul>
         )}
       </section>
@@ -37,21 +42,30 @@ export function StreetPanel({ game, act }: { game: RailGameState; act: (a: RailA
   );
 }
 
-function Plunger({ game, act, s }: { game: RailGameState; act: (a: RailAction) => void; s: Speculator }) {
+function Plunger({ game, act, s, face }: { game: RailGameState; act: (a: RailAction) => void; s: Speculator; face?: string }) {
   const [stake, setStake] = useState(25_000);
   const known = knownFor(game, s);
   const op = s.op;
   const opName = op ? targetOf(game, op.market, op.asset)?.name : undefined;
   const why = joinProblem(game, s.id, stake);
+  const bio = bioOf(game, s);
+  const temper = TEMPERS[temperOf(s)];
+  const ini = s.name.replace(/^(Mr\.|Captain) /, '').split(/\s+/).filter((w) => /^[A-Z][a-z]/.test(w)).map((w) => w[0]);
+  const initials = [ini[0], ini.length > 1 ? ini[ini.length - 1] : ''].join('');
   return (
-    <li className="plunger">
-      <div className="plunger-head">
-        <strong>{s.name}</strong>
-        <span className={`tag${known && !STYLES[s.style].honest ? ' crooked' : ''}`}>{styleLabel(game, s)}{s.exposed ? ', named in the papers' : ''}</span>
-        <span className="quiet small">about {about(specEquity(game, s))}</span>
-      </div>
-      <p className="small quiet">{s.note ?? (known ? STYLES[s.style].blurb : 'Nobody is sure what game he plays.')}</p>
-      <p className="small">Now: {specDoing(game, s)}.</p>
+    <li className="plunger with-face">
+      <span className="plunger-face" data-tip={bio}>
+        {face ? <Likeness p={{ ...DEFAULT_PORTRAIT, photo: { src: face, zoom: 1, x: 0, y: 0 } }} size={44} mount={false} label={s.name} /> : <span className="bio-photo-empty" aria-label={s.name}>{initials}</span>}
+      </span>
+      <div className="plunger-body">
+        <div className="plunger-head">
+          <strong data-tip={bio}>{s.name}</strong>
+          <span className={`tag${known && !STYLES[s.style].honest ? ' crooked' : ''}`} data-tip={known ? STYLES[s.style].blurb : 'Nobody is sure what game he plays.'}>{styleLabel(game, s)}{s.exposed ? ', named in the papers' : ''}</span>
+          <span className="tag temper" data-tip={temper.tip}>{temper.label}</span>
+          {s.grudge && temperOf(s) === 'vengeful' && <span className="tag crooked" data-tip="You have cost him money, and he means to be paid back: he goes after what you hold and will not ask you into a pool.">Grudge</span>}
+          <span className="quiet small">about {about(specEquity(game, s))}</span>
+        </div>
+        <p className="small">Now: {specDoing(game, s)}.</p>
       {op?.kind === 'pool' && op.invite && !op.yourStake && <p className="quiet small">He asks you into a pool in {opName}. At least {formatDollars(MIN_JOIN)}.</p>}
       {op?.kind === 'pool' && op.invite && !op.yourStake && (
         <div className="scheme-row">
@@ -62,6 +76,7 @@ function Plunger({ game, act, s }: { game: RailGameState; act: (a: RailAction) =
         </div>
       )}
       {op?.yourStake ? <p className="small">You are in his pool in {opName} for {formatDollars(op.yourStake)}, {op.left} {op.left === 1 ? 'month' : 'months'} to go.</p> : null}
+      </div>
     </li>
   );
 }
