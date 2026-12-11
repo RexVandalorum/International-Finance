@@ -12,23 +12,18 @@ import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
 import { Help, IconButton, tipIcon, type IconName } from './Icons';
 import { BillCard, MOVE_ICON, StateBillCard } from './LegislaturesPanel';
 import { shortName } from './LegislatureMap';
+import { OddsMarks, tipOdds } from './OddsMarks';
 import { Favours, PROJECT_ICON, ProjectList, type ProjectForm } from './LobbyPanel';
 
 const DEBATE_ICON: Record<Debate['kind'], IconName> = { charter: 'charter', granger: 'halt', bill: 'law' };
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
-/** A bill's chances as marks: two red crosses, one, an even dash, one green plus, or two. */
-export function OddsMarks({ odds }: { odds: number }) {
-  const [mark, n, word] = odds >= 0.65 ? ['+', 2, 'likely to pass'] : odds >= 0.55 ? ['+', 1, 'leaning to pass'] : odds >= 0.45 ? ['−', 1, 'too close to call'] : odds >= 0.35 ? ['✕', 1, 'leaning to fail'] : ['✕', 2, 'likely to fail'];
-  const tone = mark === '+' ? 'up' : mark === '✕' ? 'down' : 'even';
-  return <span className={`odds-marks ${tone}`} role="img" aria-label={word}>{mark.repeat(n as number)}</span>;
-}
 
 /** The projects open to you for something, as tooltip lines with price and odds. */
 function projectLines(game: RailGameState, body: string, kinds: ProjectKind[], start?: Partial<ProjectForm>): string[] {
   return kinds.filter((k) => projectsFor(body).includes(k)).flatMap((k) => {
     const order = { kind: k, state: body, ...(start?.project ? { project: start.project } : {}), ...(start?.bill ? { bill: start.bill, side: start.side ?? 1 } : {}) };
-    return projectProblem(game, order) ? [] : [`${tipIcon(PROJECT_ICON[k])} ${formatDollars(projectCost(order))} · ${pct(projectOdds(game, order))}`];
+    return projectProblem(game, order) ? [] : [`${tipIcon(PROJECT_ICON[k])} ${formatDollars(projectCost(order))} ${tipOdds(projectOdds(game, order))}`];
   });
 }
 

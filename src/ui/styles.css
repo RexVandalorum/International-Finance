@@ -2400,6 +2400,10 @@ svg.inline { vertical-align: -2px; }
 .odds-marks.up { color: #2e7d32; }
 .odds-marks.down { color: #b3261e; }
 .odds-marks.even { color: var(--ink); }
+.tooltip .odds-marks.up { color: #7fd884; }
+.tooltip .odds-marks.down { color: #ff8a80; }
+.tooltip .odds-marks.even { color: var(--paper); }
+.legis-menu-projects .odds .odds-marks { font-size: 0.9rem; }
 .tooltip .icon { display: inline-block; vertical-align: -2px; margin: 0 2px; }
 .project-order { display: grid; gap: 4px; padding: 4px 0 2px; }
 .legis-menu-projects .project-order { padding: 4px 6px 6px 24px; }

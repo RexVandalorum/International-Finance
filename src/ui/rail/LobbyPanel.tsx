@@ -5,6 +5,7 @@ import { Icon, type IconName } from './Icons';
 import { PLAYER } from '../../sim/rail/control';
 import { BILLS, type BillId } from '../../sim/rail/federal';
 import { LegislaturesSection } from './LegislaturesPanel';
+import { oddsBand, OddsMarks, tipOdds } from './OddsMarks';
 import type { Selection } from './selection';
 import { billBefore, billTitle, wantOf } from '../../sim/rail/stateBills';
 import { FAVOURS, favourCost, grantProblem, iousIn } from '../../sim/rail/favours';
@@ -181,11 +182,11 @@ export function ProjectOrder({ network, game, act, start, onDone }: {
       )}
       <div className="lobby-order">
         <button className="primary small" disabled={!!problem}
-          data-tip={problem ?? `${Math.round(projectOdds(game, order) * 100)} in 100 it comes off, next month. If it is revealed, notoriety +${spec.notoriety} and maybe a warrant.`}
+          data-tip={problem ?? `${tipOdds(projectOdds(game, order))} ${oddsBand(projectOdds(game, order)).word}, done next month. If it is revealed, notoriety +${spec.notoriety} and maybe a warrant.`}
           onClick={() => { act({ type: 'lobbyOrder', ...order }); onDone?.(); }}>
           <Icon name={PROJECT_ICON[kind]} size={14} /> {spec.label} ({formatDollars(projectCost(order))})
         </button>
-        <span className="quiet small">{problem ?? `${Math.round(projectOdds(game, order) * 100)}%`}</span>
+        {problem ? <span className="quiet small">{problem}</span> : <OddsMarks odds={projectOdds(game, order)} />}
       </div>
       {underWay.length > 0 && <p className="quiet small">Under way: {underWay.length}.</p>}
     </div>
@@ -205,15 +206,14 @@ export function ProjectList({ network, game, act, body, kinds, start }: {
       {kinds.map((k) => {
         const order = { kind: k, state: body, ...(start?.project ? { project: start.project } : {}), ...(start?.bill ? { bill: start.bill, side: start.side ?? 1 } : {}) };
         const why = projectProblem(game, order);
-        const needsPick = !start && (PROJECTS[k].needs === 'ownCharter' || PROJECTS[k].needs === 'rivalCharter' || PROJECTS[k].needs === 'bill');
-        const odds = !why ? Math.round(projectOdds(game, order) * 100) : null;
+        const odds = !why ? projectOdds(game, order) : null;
         return (
           <li key={k}>
             <button className={`${why ? 'unavailable' : ''}${picked === k ? ' active' : ''}`} aria-expanded={picked === k} data-tip={`${PROJECTS[k].blurb}${why ? ` ${why}` : ''}`} onClick={() => setPicked(picked === k ? null : k)}>
               <Icon name={PROJECT_ICON[k]} size={15} />
               <span className="name">{PROJECTS[k].label}</span>
               <span className="num">{formatDollars(projectCost(order))}</span>
-              <span className="quiet small odds">{odds !== null ? `${odds}%` : needsPick ? '' : '—'}</span>
+              <span className="quiet small odds">{odds !== null ? <OddsMarks odds={odds} /> : null}</span>
             </button>
             {picked === k && <ProjectOrder key={`${body}:${k}`} network={network} game={game} act={act} start={{ ...start, body, kind: k }} onDone={() => setPicked(null)} />}
           </li>

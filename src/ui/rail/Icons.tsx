@@ -2,6 +2,7 @@ import { eraOf, isMania } from '../../sim/rail/era';
 import { BRITISH_HELP } from './helpBritain';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { OddsMarks } from './OddsMarks';
 import { HELP, type HelpEntry, type HelpTopic } from './help';
 
 // Small drawn icons for the game's actions, a tooltip that follows any
@@ -182,8 +183,14 @@ export function TooltipLayer() {
 
 /** A tooltip's text, with each {icon:name} drawn as that icon. */
 function tipText(text: string): ReactNode {
-  if (!text.includes('{icon:')) return text;
-  return text.split(/\{icon:(\w+)\}/).map((part, i) => (i % 2 ? (part in PATHS ? <Icon key={i} name={part as IconName} size={14} /> : null) : part));
+  if (!text.includes('{icon:') && !text.includes('{odds:')) return text;
+  return text.split(/\{(icon|odds):([\w.]+)\}/).map((part, i, all) => {
+    if (i % 3 === 0) return part;
+    if (i % 3 === 2) return null;
+    const v = all[i + 1]!;
+    if (part === 'odds') return <OddsMarks key={i} odds={Number(v)} />;
+    return v in PATHS ? <Icon key={i} name={v as IconName} size={14} /> : null;
+  });
 }
 
 /** A tooltip mark for an icon. */
