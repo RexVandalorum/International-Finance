@@ -901,6 +901,8 @@ export interface RailGameState {
   nextSpeculator?: number;
   /** Plungers who have failed or left, so the same man does not come back. */
   specGone?: string[];
+  /** Men of history carried out before their time, and the month each may come back. */
+  specAway?: Record<string, number>;
   /** Companies floated on nothing, until they are found out. */
   bogus?: BogusCompany[];
   nextLoanRequest?: number;

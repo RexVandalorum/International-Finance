@@ -3,6 +3,7 @@ import { fileClaim } from './claims';
 import { isMania } from './era';
 import { defaulted, exchangeOf, instrumentsOf, listed } from './exchange';
 import { cur } from './money';
+import { figureOf, inventedBio, NEW_YORK, talkLine, TEMPER_LIST, TEMPERS, type Temper, type TemperSpec } from './plungerCharacter';
 import { closelyHeld, fairPrice, recordDeal, worldOf, type RailGameState, type RailNews } from './railGame';
 import { heldOf, setPrice, targetOf, type SchemeMarket } from './schemes';
 import { roll } from './street';
@@ -84,6 +85,16 @@ export interface Speculator {
   fails?: [number, number];
   /** What he is dealing in railroad bonds (bondMarket.ts). */
   bond?: SpecBond;
+  /** How he plays his game (plungerCharacter.ts). */
+  temper?: Temper;
+  /** Where an invented man comes from, and what he is like. */
+  bio?: string;
+  /** Which of the strangers' photographs is his: the UI keeps two men from wearing one face. */
+  face?: number;
+  /** You have cost him money, and a vengeful man goes after what you hold. */
+  grudge?: boolean;
+  /** He has used his one escape from a squeeze. */
+  dodged?: boolean;
 }
 
 /** A company floated on nothing. */
@@ -117,26 +128,6 @@ export const MIN_JOIN = 5_000;
 const money = (x: number) => `${cur()}${Math.round(Math.abs(x)).toLocaleString('en-US')}`;
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 
-interface Figure {
-  name: string;
-  style: SpecStyle;
-  from: number;
-  to: number;
-  cash: number;
-  note: string;
-  fails?: [number, number];
-}
-
-/** Men of the New York Street, in the years they worked it. */
-const NEW_YORK: Figure[] = [
-  { name: 'Jacob Little', style: 'bear', from: 1835, to: 1857, cash: 400_000, fails: [1857, 10], note: 'The Great Bear of Wall Street. He keeps the house of Jacob Little and Company, has failed three times, and has paid every debt in full.' },
-  { name: 'Addison Jerome', style: 'pool', from: 1850, to: 1857, cash: 300_000, fails: [1857, 9], note: 'The Napoleon of the Public Board, who runs pools in Michigan Southern.' },
-  { name: 'Leonard Jerome', style: 'trend', from: 1850, to: 1873, cash: 500_000, note: 'Addison\'s brother, a bull on everything, with a yacht, a racecourse and an opera house.' },
-  { name: 'Henry Keep', style: 'pool', from: 1855, to: 1869, cash: 400_000, note: 'Henry Keep the Silent, a poorhouse boy who gets up pools in the western roads and never says what he is doing.' },
-  { name: 'William R. Travers', style: 'floor', from: 1853, to: 1880, cash: 150_000, note: 'The wit of the Board. He stammers, and he is never wrong for long.' },
-  { name: 'Anthony W. Morse', style: 'trend', from: 1862, to: 1864, cash: 250_000, fails: [1864, 4], note: 'The young Napoleon of the bull market, buying everything on margin.' },
-];
-
 const FIRST_US = ['Silas', 'Ezra', 'Hiram', 'Josiah', 'Elisha', 'Gideon', 'Obadiah', 'Lucius', 'Cyrus', 'Thaddeus', 'Amos', 'Asa', 'Jared', 'Zenas', 'Horace', 'Erastus', 'Ichabod', 'Orrin'];
 const LAST_US = ['Pettibone', 'Kittredge', 'Bolt', 'Cutter', 'Treadwell', 'Sharpe', 'Penrose', 'Fairweather', 'Whitlock', 'Crane', 'Brigham', 'Pike', 'Hollister', 'Van Brunt', 'Stebbins', 'Coddington', 'Marvin', 'Ludlow'];
 const FIRST_UK = ['Mr. Bartholomew', 'Captain Rupert', 'Mr. Josiah', 'Mr. Ambrose', 'Mr. Septimus', 'Mr. Hezekiah', 'Mr. Lionel', 'Mr. Silas', 'Mr. Barnaby', 'Captain Horace', 'Mr. Augustus', 'Mr. Tobias'];
@@ -146,6 +137,18 @@ const HONEST: SpecStyle[] = ['value', 'trend', 'bear', 'floor'];
 const CROOKED: SpecStyle[] = ['pool', 'raider', 'painter', 'cornerer', 'promoter'];
 
 const monthIndex = (s: { year: number; month: number }) => s.year * 12 + s.month;
+
+/** His temper: chosen when he came, or for a man from an older game, by his name or his number. */
+export function temperOf(s: Speculator): Temper {
+  return s.temper ?? figureOf(s.name)?.temper ?? TEMPER_LIST[s.id % TEMPER_LIST.length]!;
+}
+
+const temperSpec = (s: Speculator): TemperSpec => TEMPERS[temperOf(s)];
+
+/** A short account of him: history's, or the one he came with. */
+export function bioOf(state: RailGameState, s: Speculator): string {
+  return s.note ?? s.bio ?? inventedBio(temperOf(s), ((s.id * 2654435761) >>> 0) / 2 ** 32, isMania(state.scenarioId));
+}
 
 /** Whether you can see a crooked man for what he is: he has been found out, or your clerk on the wires knows. */
 export function knownFor(state: RailGameState, s: Speculator): boolean {
@@ -280,11 +283,15 @@ function newcomer(state: RailGameState, salt: string): Speculator | null {
   const id = state.nextSpeculator ?? 1;
   const mania = isMania(state.scenarioId);
   const free = (n: string) => !present.has(n) && !gone.has(n) && !barons.has(n);
-  const real = mania ? [] : NEW_YORK.filter((f) => f.from <= state.year && state.year < f.to && free(f.name) && !(f.fails && monthIndex({ year: f.fails[0], month: f.fails[1] }) <= monthIndex(state)));
+  const away = state.specAway ?? {};
+  const now = monthIndex(state);
+  const real = mania ? [] : NEW_YORK.filter((f) => f.from <= state.year && state.year < f.to && free(f.name) && !((away[f.name] ?? 0) > now) && !(f.fails && monthIndex({ year: f.fails[0], month: f.fails[1] }) <= now));
   if (real.length > 0 && roll(state, `${salt}-real`) < 0.6) {
     const f = real[Math.floor(roll(state, `${salt}-who`) * real.length)]!;
     state.nextSpeculator = id + 1;
-    return { id, name: f.name, style: f.style, cash: f.cash, start: f.cash, positions: [], note: f.note, ...(f.fails ? { fails: f.fails } : {}) };
+    const back = f.name in away;
+    if (back) delete away[f.name];
+    return { id, name: f.name, style: f.style, temper: f.temper, cash: f.cash, start: f.cash, positions: [], note: f.note, ...(f.fails ? { fails: f.fails } : {}), ...(back ? { back: true } : {}) } as Speculator;
   }
   const [first, last] = mania ? [FIRST_UK, LAST_UK] : [FIRST_US, LAST_US];
   let name = '';
@@ -296,25 +303,41 @@ function newcomer(state: RailGameState, salt: string): Speculator | null {
   const crooked = roll(state, `${salt}-crook`) < (state.market > 1.05 ? 0.55 : 0.35);
   const list = crooked ? CROOKED : HONEST;
   const style = list[Math.floor(roll(state, `${salt}-style`) * list.length)]!;
+  const temper = TEMPER_LIST[Math.floor(roll(state, `${salt}-temper`) * TEMPER_LIST.length)]!;
   const cash = Math.round((60_000 + 340_000 * roll(state, `${salt}-cash`)) / 1000) * 1000 * (mania ? 0.2 : 1);
+  const bio = inventedBio(temper, roll(state, `${salt}-bio`), mania);
+  const face = Math.floor(roll(state, `${salt}-face`) * 1000);
   state.nextSpeculator = id + 1;
-  return { id, name, style, cash, start: cash, positions: [], rest: 2 };
+  return { id, name, style, temper, bio, face, cash, start: cash, positions: [], rest: 2 };
 }
 
 function arrive(state: RailGameState, news: RailNews[], quiet: boolean, salt: string): void {
-  const s = newcomer(state, salt);
+  const s = newcomer(state, salt) as (Speculator & { back?: boolean }) | null;
   if (!s) return;
+  const back = s.back;
+  delete s.back;
   (state.speculators ??= []).push(s);
   if (quiet) return;
-  const what = knownFor(state, s) ? STYLES[s.style].blurb : 'Nobody is sure what game he plays.';
-  news.push({ kind: 'market', text: `A new name on the Street: ${s.name}, with ${money(s.start)} to work with. ${s.note ?? what}` });
+  if (back) {
+    news.push({ kind: 'market', text: figureOf(s.name)?.backText ?? `${s.name} is back on the Street, his debts paid.` });
+    return;
+  }
+  if (s.note) {
+    news.push({ kind: 'market', text: `A new name on the Street: ${s.name}, with ${money(s.start)} to work with. ${s.note}` });
+    return;
+  }
+  const what = knownFor(state, s) ? ` ${STYLES[s.style].blurb}` : '';
+  news.push({ kind: 'market', text: `A new name on the Street: ${s.name}, with ${money(s.start)} to work with. ${bioOf(state, s)}${what}` });
 }
 
-function depart(state: RailGameState, s: Speculator, text: string, news: RailNews[]): void {
+/** He leaves the Street. A man of history carried out before his time may come back, his debts paid, unless this is the end of him. */
+function depart(state: RailGameState, s: Speculator, text: string, news: RailNews[], final = false): void {
   for (const p of [...s.positions]) close(state, s, p, 0.08);
   closeSpecBond(state, s, 0.08);
   state.speculators = (state.speculators ?? []).filter((x) => x.id !== s.id);
-  (state.specGone ??= []).push(s.name);
+  const back = figureOf(s.name)?.comeback;
+  if (!final && back && s.note) (state.specAway ??= {})[s.name] = monthIndex(state) + back;
+  else (state.specGone ??= []).push(s.name);
   if (s.op?.yourStake) {
     const back = Math.round(s.op.yourStake * 0.4);
     payOut(state, s, s.op, back);
@@ -333,16 +356,18 @@ function honestMonth(state: RailGameState, s: Speculator, news: RailNews[]): voi
     s.cash = Math.max(0, s.cash * (1 + (roll(state, `${salt}-floor`) - 0.47) * 0.04));
     return;
   }
-  // Out of what has done its work.
+  const t = temperSpec(s);
+  // Out of what has done its work, or has gone further against him than his temper will stand.
   for (const p of [...s.positions]) {
     const price = priceOf(state, p.market, p.asset);
     if (!price) continue;
     const gain = p.qty > 0 ? price / p.cost - 1 : 1 - price / p.cost;
     const m = momentum(state, p.market, p.asset);
+    const turn = 0.03 * t.stop;
     const done =
-      s.style === 'value' ? price >= worth(state, p.market, p.asset) * 1.05 || gain < -0.3
-      : s.style === 'trend' ? gain > 0.25 || (p.qty > 0 ? m < -0.03 : m > 0.03)
-      : gain > 0.12;
+      s.style === 'value' ? price >= worth(state, p.market, p.asset) * (1 + 0.05 * t.profit) || gain < -0.3 * t.stop
+      : s.style === 'trend' ? gain > 0.25 * t.profit || (p.qty > 0 ? m < -turn : m > turn)
+      : gain > 0.12 * t.profit || (t.stop < 1 && gain < -0.4 * t.stop);
     if (done) {
       close(state, s, p);
       return;
@@ -352,7 +377,9 @@ function honestMonth(state: RailGameState, s: Speculator, news: RailNews[]): voi
   // Into something new.
   const all = field(state).filter((f) => !s.positions.some((p) => p.market === f.market && p.asset === f.asset));
   if (all.length === 0) return;
-  const budget = s.cash * 0.25;
+  const budget = s.cash * Math.min(0.5, 0.25 * t.budget);
+  // A vengeful bear with a grudge sells what you hold, if it is at all dear.
+  const spite = s.grudge && s.style === 'bear' && temperOf(s) === 'vengeful';
   let pick: { market: SchemeMarket; asset: string; side: 1 | -1; score: number } | null = null;
   for (const f of all) {
     const price = priceOf(state, f.market, f.asset);
@@ -363,7 +390,7 @@ function honestMonth(state: RailGameState, s: Speculator, news: RailNews[]): voi
     if (s.style === 'value') score = 1 - price / w - 0.15;
     else if (s.style === 'bear') {
       side = -1;
-      score = price / w - 1.25;
+      score = spite && heldOf(state, f.market, f.asset) > 0 ? price / w - 1.02 + 0.3 : price / w - 1.25;
     } else {
       const m = momentum(state, f.market, f.asset);
       side = m >= 0 ? 1 : -1;
@@ -375,7 +402,10 @@ function honestMonth(state: RailGameState, s: Speculator, news: RailNews[]): voi
   const n = sizeFor(state, s, pick.market, pick.asset, budget);
   if (n <= 0) return;
   deal(state, s, pick.market, pick.asset, pick.side * n);
-  if (s.style === 'bear' && budget > 50_000) news.push({ kind: 'market', text: `${s.name} is selling ${nameOf(state, pick.market, pick.asset)} short. He says it has run too far.${youIn(state, pick.market, pick.asset)}` });
+  if (s.style === 'bear' && budget > 50_000) {
+    const why = spite && heldOf(state, pick.market, pick.asset) > 0 ? 'He has not forgotten what you cost him.' : temperOf(s) === 'silent' ? 'He does not say why.' : 'He says it has run too far.';
+    news.push({ kind: 'market', text: `${s.name} is selling ${nameOf(state, pick.market, pick.asset)} short. ${why}${youIn(state, pick.market, pick.asset)}` });
+  }
 }
 
 /** A bear caught in a rising market must buy at any price, and the price jumps. Mutates the state. */
@@ -384,6 +414,16 @@ function squeezeBears(state: RailGameState, s: Speculator, news: RailNews[]): vo
     if (p.qty >= 0) continue;
     const price = priceOf(state, p.market, p.asset);
     if (!price || price < p.cost * (1 + BEAR_PAIN)) continue;
+    const fig = figureOf(s.name);
+    if (fig?.converts && s.note && !s.dodged) {
+      // His old trick: he buys the company's convertible bonds, turns them into shares, and delivers. The squeeze breaks.
+      s.dodged = true;
+      s.cash -= p.qty * -p.cost * 1.05 * (targetOf(state, p.market, p.asset)?.size ?? 1);
+      s.positions = s.positions.filter((x) => x !== p);
+      setPrice(state, p.market, p.asset, price * 0.9);
+      news.push({ kind: 'market', text: `The shorts in ${nameOf(state, p.market, p.asset)} were to be squeezed, but ${s.name} has bought its convertible bonds, turned them into shares, and delivers every one. The price falls back 10%.${youIn(state, p.market, p.asset)}` });
+      continue;
+    }
     const before = price;
     close(state, s, p, 0.15);
     const after = priceOf(state, p.market, p.asset);
@@ -395,10 +435,10 @@ function squeezeBears(state: RailGameState, s: Speculator, news: RailNews[]): vo
 
 const OP_MONTHS: Record<SpecOpKind, number> = { pool: 4, raid: 3, wash: 3, corner: 3 };
 
-function pickTarget(state: RailGameState, salt: string, prefer?: (f: { market: SchemeMarket; asset: string }) => boolean): { market: SchemeMarket; asset: string } | null {
+function pickTarget(state: RailGameState, salt: string, prefer?: (f: { market: SchemeMarket; asset: string }) => boolean, odds = 0.4): { market: SchemeMarket; asset: string } | null {
   const all = field(state);
   const mine = prefer ? all.filter(prefer) : [];
-  const pool = mine.length > 0 && roll(state, `${salt}-you`) < 0.4 ? mine : all;
+  const pool = mine.length > 0 && roll(state, `${salt}-you`) < odds ? mine : all;
   return pool.length ? pool[Math.floor(roll(state, `${salt}-what`) * pool.length)]! : null;
 }
 
@@ -408,25 +448,33 @@ function startCrooked(state: RailGameState, s: Speculator, news: RailNews[]): vo
     float(state, s, news);
     return;
   }
-  const kind: SpecOpKind = s.style === 'pool' ? 'pool' : s.style === 'raider' ? 'raid' : s.style === 'painter' ? 'wash' : 'corner';
-  const f = pickTarget(state, salt, (x) => (kind === 'raid' ? heldOf(state, x.market, x.asset) > 0 : kind === 'corner' ? exposure(state, x.market, x.asset) < 0 : false));
+  const spite = !!s.grudge && temperOf(s) === 'vengeful';
+  // A man with a rival on the Street turns on his rival's pool, selling it short and hard.
+  const rivalName = figureOf(s.name)?.rival;
+  const rival = rivalName ? state.speculators?.find((x) => x.name === rivalName && x.op?.kind === 'pool') : undefined;
+  const kind: SpecOpKind = rival || (spite && s.style === 'pool') ? 'raid' : s.style === 'pool' ? 'pool' : s.style === 'raider' ? 'raid' : s.style === 'painter' ? 'wash' : 'corner';
+  const f = rival ? { market: rival.op!.market, asset: rival.op!.asset } : pickTarget(state, salt, (x) => (kind === 'raid' ? heldOf(state, x.market, x.asset) > 0 : kind === 'corner' ? exposure(state, x.market, x.asset) < 0 : false), spite ? 0.85 : 0.4);
   if (!f) return;
   const t = targetOf(state, f.market, f.asset)!;
   const size = roll(state, `${salt}-size`);
   const push = kind === 'raid' ? -(0.03 + 0.03 * size) : kind === 'corner' ? 0.05 + 0.04 * size : kind === 'pool' ? 0.025 + 0.025 * size : 0.02 + 0.015 * size;
   const op: SpecOp = { kind, market: f.market, asset: f.asset, left: OP_MONTHS[kind], push, started: t.price };
   // Each takes a position to profit by: long for a pool, the tape or a corner, short for a raid.
-  const n = sizeFor(state, s, f.market, f.asset, s.cash * (kind === 'corner' ? 0.6 : 0.35));
+  const n = sizeFor(state, s, f.market, f.asset, s.cash * Math.min(0.9, (kind === 'corner' ? 0.6 : 0.35) * temperSpec(s).budget));
   if (n > 0) deal(state, s, f.market, f.asset, kind === 'raid' ? -n : n);
   if (kind === 'corner') op.snap = exposure(state, f.market, f.asset);
-  if (kind === 'pool' && state.cash >= MIN_JOIN * 2 && roll(state, `${salt}-ask`) < 0.6) op.invite = true;
+  if (kind === 'pool' && !s.grudge && state.cash >= MIN_JOIN * 2 && roll(state, `${salt}-ask`) < 0.6) op.invite = true;
   s.op = op;
   const who = knownFor(state, s) ? s.name : 'Somebody';
   const you = youIn(state, f.market, f.asset);
+  if (rival) {
+    news.push({ kind: 'market', text: `${s.name} turns on ${rival.name}'s pool in ${t.name}, selling it short and hard. The Street settles in to watch.${you}` });
+    return;
+  }
   news.push({
     kind: 'market',
     text: kind === 'pool'
-      ? `${who} is getting up a pool in ${t.name}.${op.invite ? ` ${s.name}'s man calls: would you care to come in? Join it from the Street.` : ''}${you}`
+      ? `${who} is getting up a pool in ${t.name}.${op.invite ? ` ${who === s.name ? `${s.name}'s man` : 'A broker'} calls: would you care to come in? Join it from the Street.` : ''}${you}`
       : kind === 'raid'
         ? `${who} is hammering ${t.name}: heavy selling, and stories about its affairs in the evening papers.${you}`
         : kind === 'wash'
@@ -470,7 +518,7 @@ function crookedMonth(state: RailGameState, s: Speculator, news: RailNews[]): vo
   const floating = s.style === 'promoter' && (state.bogus ?? []).some((b) => b.spec === s.id);
   if (!op) {
     if ((s.rest ?? 0) > 0) s.rest = s.rest! - 1;
-    else if (!floating && roll(state, `spec-${s.id}-start`) < 0.25) startCrooked(state, s, news);
+    else if (!floating && roll(state, `spec-${s.id}-start`) < 0.25 * temperSpec(s).ops) startCrooked(state, s, news);
     return;
   }
   const t = targetOf(state, op.market, op.asset);
@@ -485,7 +533,7 @@ function crookedMonth(state: RailGameState, s: Speculator, news: RailNews[]): vo
   }
   const salt = `spec-${s.id}-${op.kind}-${op.left}`;
   // Found out: the price gives back half its move and he goes under cover.
-  if (roll(state, `${salt}-out`) < 0.05) {
+  if (roll(state, `${salt}-out`) < 0.05 * temperSpec(s).exposed) {
     s.exposed = true;
     setPrice(state, op.market, op.asset, t.price - (t.price - op.started) / 2);
     s.cash *= 0.6;
@@ -501,6 +549,7 @@ function crookedMonth(state: RailGameState, s: Speculator, news: RailNews[]): vo
   if (op.kind === 'corner') {
     const sold = Math.max(0, (op.snap ?? 0) - exposure(state, op.market, op.asset)) * t.price * t.size;
     if (sold > s.cash * 0.4 + 20_000) {
+      if (heldOf(state, op.market, op.asset) < (op.snap ?? 0)) s.grudge = true;
       breakCorner(state, s, op, news, `Sold more ${t.name} than he can pay for, much of it by you, ${s.name}'s corner breaks.`);
       return;
     }
@@ -511,7 +560,7 @@ function crookedMonth(state: RailGameState, s: Speculator, news: RailNews[]): vo
   delete s.op;
   s.rest = 4 + Math.floor(roll(state, `${salt}-rest`) * 6);
   if (op.kind === 'pool') {
-    const betray = roll(state, `${salt}-betray`) < 0.3;
+    const betray = roll(state, `${salt}-betray`) < Math.min(0.8, 0.3 * temperSpec(s).betray);
     endPool(state, s, op, news, betray ? `${s.name} sells out ahead of his partners, you among them.` : `${s.name}'s pool has run its time.`, betray);
     if (!op.yourStake) news.push({ kind: 'market', text: `The pool in ${t.name} sells out, and the price sags as it goes.` });
     return;
@@ -659,9 +708,28 @@ export function squeezedByYou(state: RailGameState, market: SchemeMarket, asset:
     if (!p) continue;
     s.cash += p.qty * at * t.size;
     s.positions = s.positions.filter((x) => x !== p);
+    s.grudge = true;
     if (specEquity(state, s) < s.start * FAIL_AT) depart(state, s, `${s.name} was short of ${t.name} when you cornered it, and it has ruined him.`, news);
-    else news.push({ kind: 'market', text: `${s.name} was short of ${t.name} and must settle with you. He will remember it.` });
+    else news.push({ kind: 'market', text: `${s.name} was short of ${t.name} and must settle with you. ${temperOf(s) === 'vengeful' ? 'He will remember it, and he means to be paid back.' : 'He takes it like a sportsman.'}` });
   }
+}
+
+// ---- The talk of the Street ----
+
+/** Now and then the papers print a word from one of them, by his temper and his history. Mutates the news. */
+function gossip(state: RailGameState, news: RailNews[]): void {
+  const list = state.speculators ?? [];
+  if (!list.length || roll(state, 'spec-gossip') >= 0.18) return;
+  const weight = (s: Speculator) => temperSpec(s).talk * (figureOf(s.name) && s.note ? 1.5 : 1);
+  const total = list.reduce((a, s) => a + weight(s), 0);
+  let r = roll(state, 'spec-gossip-who') * total;
+  const s = list.find((x) => (r -= weight(x)) < 0) ?? list[list.length - 1]!;
+  const draw = roll(state, 'spec-gossip-line');
+  const fig = s.note ? figureOf(s.name) : undefined;
+  const text = fig && !(s.grudge && temperOf(s) === 'vengeful')
+    ? fig.sayings[Math.floor(draw * fig.sayings.length)]!
+    : talkLine(temperOf(s), draw, s.name, isMania(state.scenarioId), !!s.grudge && temperOf(s) === 'vengeful');
+  news.push({ kind: 'market', text });
 }
 
 // ---- The month ----
@@ -675,9 +743,12 @@ export function speculatorsMonth(state: RailGameState, news: RailNews[]): void {
   for (const s of [...state.speculators]) {
     if (!state.speculators.includes(s)) continue;
     if (s.fails && monthIndex({ year: s.fails[0], month: s.fails[1] }) <= monthIndex(state)) {
-      depart(state, s, `${s.name} fails. ${s.style === 'bear' ? 'Caught short in a rising market and then long in the panic, he' : 'Bought to the hilt on margin, he'} cannot meet his differences, and his brokers sell him out.`, news);
+      depart(state, s, figureOf(s.name)?.failText ?? `${s.name} fails. ${s.style === 'bear' ? 'Caught short in a rising market and then long in the panic, he' : 'Bought to the hilt on margin, he'} cannot meet his differences, and his brokers sell him out.`, news, true);
       continue;
     }
+    // A man who lives high spends a little of his stake every month.
+    const spend = temperSpec(s).spend;
+    if (spend > 0) s.cash = Math.max(0, s.cash - s.cash * spend);
     squeezeBears(state, s, news);
     if (STYLES[s.style].honest) honestMonth(state, s, news);
     else crookedMonth(state, s, news);
@@ -687,11 +758,12 @@ export function speculatorsMonth(state: RailGameState, news: RailNews[]): void {
       continue;
     }
     if (eq > s.start * 2.5 && !s.op && roll(state, `spec-${s.id}-retire`) < 0.03) {
-      depart(state, s, `${s.name} has made his pile and leaves the Street for a house on the Hudson${isMania(state.scenarioId) ? ' — or rather, an estate in the shires' : ''}.`, news);
+      depart(state, s, `${s.name} has made his pile and leaves the Street for ${isMania(state.scenarioId) ? 'an estate in the shires' : 'a house on the Hudson'}.`, news, true);
       continue;
     }
-    if (s.exposed && !s.op && roll(state, `spec-${s.id}-flee`) < 0.1) depart(state, s, `${s.name}, whose name the papers will not leave alone, sails for Europe.`, news);
+    if (s.exposed && !s.op && roll(state, `spec-${s.id}-flee`) < 0.1) depart(state, s, `${s.name}, whose name the papers will not leave alone, sails for ${isMania(state.scenarioId) ? 'Boulogne' : 'Europe'}.`, news, true);
   }
+  gossip(state, news);
   bogusMonth(state, news);
   // New men come in with a rising market, and fewer after a fall.
   const room = streetRoom(state) - state.speculators.length;
