@@ -1146,6 +1146,7 @@ export type RailAction =
   | { type: 'answerMergerOffer'; id: number; accept: boolean }
   | { type: 'issueBonds'; railroad: string; amount: number; bank?: string }
   | { type: 'lendToRoad'; railroad: string; amount: number; rate: number; commission: number; months: number }
+  | { type: 'sellDirectorNote'; railroad: string; index: number; face: number }
   | { type: 'issueStock'; railroad: string; shares: number }
   | { type: 'buyIn'; railroad: string; shares: number }
   | { type: 'resellTreasury'; railroad: string; shares: number }
@@ -1360,7 +1361,7 @@ export function bondsMonth(state: RailGameState, news: RailNews[]): void {
         retire(issue, due);
         // A director's loan is paid back to you; its own month says so.
         if (isDirectorLoan(issue)) continue;
-        news.push({ kind: 'finance', text: issue.lender && !bank ? `${cur()}${Math.round(due).toLocaleString('en-US')} the ${short} owes ${issue.bank === 'street' ? 'on the Street' : issue.lender} falls due, and the road pays it out of the treasury.` : `${cur()}${Math.round(due).toLocaleString('en-US')} of ${short} bonds fall due and ${bank?.name ?? 'the bankers'} will not refund them. The road pays the principal out of the treasury.` });
+        news.push({ kind: 'finance', text: issue.lender && !bank ? `${cur()}${Math.round(due).toLocaleString('en-US')} the ${short} owes ${issue.bank === 'street' ? 'on the Street' : issue.bank === 'resold' ? 'the holders of your old note' : issue.lender} falls due, and the road pays it out of the treasury.` : `${cur()}${Math.round(due).toLocaleString('en-US')} of ${short} bonds fall due and ${bank?.name ?? 'the bankers'} will not refund them. The road pays the principal out of the treasury.` });
       }
     }
     c.issues = c.issues.filter((i) => i.amount > 0);
