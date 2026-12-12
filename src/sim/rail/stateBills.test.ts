@@ -7,10 +7,11 @@ import { worldOf, newRailGame, railStep, type RailGameState, type RailNews } fro
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { PLAYER } from './control';
 import {
-  billBefore, governorOf, hasLaw, roadLawsIn, vetoChance, introduceCost, introduceProblem, introducible, RAIL_TAX_PER_MILE, stateBillsMonth, stateLawCostFactor, stateMoveProblem, type StateBill,
+  askConsent, billBefore, governorOf, hasLaw, roadLawsIn, vetoChance, introduceCost, introduceProblem, introducible, RAIL_TAX_PER_MILE, stateBillsMonth, stateLawCostFactor, stateMoveProblem, type StateBill,
 } from './stateBills';
 import { projectProblem } from './lobbyist';
 import { officialsOf } from './charters';
+import { mergerTerms } from './merger';
 
 /** A game with you in charge of the Erie, which runs in New York, Pennsylvania and Ohio. */
 function game(): RailGameState {
@@ -273,5 +274,55 @@ describe('consolidation needs the state', () => {
     stateBillsMonth(n, new Rng(1), []);
     expect(n.stateBills!.open.find((x) => x.body === 'New York')?.merger).toBeTruthy();
     expect(n.stateBills!.queue?.[0]?.id).toBe('railTax');
+  });
+});
+
+describe('consolidation escrow', () => {
+  /** You run the Central; the Hudson River is someone else's. The Central has cash for the deal. */
+  function deal(): { g: RailGameState; cash: number; before: number } {
+    const g = newRailGame(trunkLines1865.id, 9);
+    g.cash = 5_000_000;
+    g.companies['ny-central']!.controller = PLAYER;
+    g.companies['hudson-river']!.controller = 'board';
+    const cash = mergerTerms(g, 'ny-central', 'hudson-river', { cash: 0.5, bonds: 0, stock: 0.5 })!.cash;
+    g.companies['ny-central']!.treasury = cash + 1_000_000;
+    const before = g.companies['ny-central']!.treasury;
+    expect(askConsent(g, 'ny-central', 'hudson-river', { cash: 0.5, bonds: 0, stock: 0.5 }, undefined, g.news)).toBe(true);
+    return { g, cash, before };
+  }
+  const decide = (g: RailGameState, support: number) => {
+    const b = g.stateBills!.open.find((x) => x.merger)!;
+    b.support = support;
+    b.monthsLeft = 1;
+    const news: RailNews[] = [];
+    stateBillsMonth(g, new Rng(1), news);
+    return news;
+  };
+
+  it('the cash part of the price leaves the treasury for escrow while the house sits', () => {
+    const { g, cash, before } = deal();
+    const b = g.stateBills!.open.find((x) => x.merger)!;
+    expect(b.merger!.escrow).toBe(cash);
+    expect(g.companies['ny-central']!.treasury).toBe(before - cash);
+  });
+
+  it('on passing, the escrow pays the agreed price, even for a road you do not run, and a picture comes', () => {
+    const { g, cash, before } = deal();
+    // The market moves while the house sits; the price agreed holds.
+    g.companies['hudson-river']!.price *= 1.5;
+    const news = decide(g, 0.9);
+    expect(g.companies['hudson-river']).toBeUndefined();
+    expect(news.some((n) => n.pop === 'consolidated')).toBe(true);
+    // Paid once: the escrow, and nothing more, plus the Hudson River's own treasury coming over.
+    const hr = newRailGame(trunkLines1865.id, 9).companies['hudson-river']!.treasury;
+    expect(g.companies['ny-central']!.treasury).toBeCloseTo(before - cash + hr, -1);
+  });
+
+  it('on refusal, the escrow goes back and a picture comes', () => {
+    const { g, before } = deal();
+    const news = decide(g, -0.9);
+    expect(g.companies['hudson-river']).toBeTruthy();
+    expect(g.companies['ny-central']!.treasury).toBe(before);
+    expect(news.some((n) => n.pop === 'unconsolidated' && /escrow/.test(n.text))).toBe(true);
   });
 });

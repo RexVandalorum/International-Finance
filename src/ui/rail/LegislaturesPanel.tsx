@@ -82,9 +82,9 @@ export const MOVE_ICON: Record<FederalMove, IconName> = {
  * you take, and the moves you and your agents can make. Its blurb, what it
  * would do and who pushes it are in tooltips.
  */
-export function BillCard({ game, body, title, blurb, ifPassed, lobby, track, want, mine, by, problem, onMove, extra }: {
+export function BillCard({ game, body, title, blurb, ifPassed, lobby, track, want, mine, by, escrow, problem, onMove, extra }: {
   game: RailGameState; body: string; title: string; blurb: string; ifPassed: string; lobby: { who: string; push: number }[];
-  track: BillTrack; want: 1 | -1; mine?: boolean; by?: string; problem: (m: FederalMove) => string | null; onMove: (m: FederalMove, side: 1 | -1) => void; extra?: ReactNode;
+  track: BillTrack; want: 1 | -1; mine?: boolean; by?: string; escrow?: number; problem: (m: FederalMove) => string | null; onMove: (m: FederalMove, side: 1 | -1) => void; extra?: ReactNode;
 }) {
   const [side, setSide] = useState<1 | -1>(want);
   const pct = Math.round(((track.support + 1) / 2) * 100);
@@ -96,6 +96,7 @@ export function BillCard({ game, body, title, blurb, ifPassed, lobby, track, wan
         <strong data-tip={`${blurb} If it passes: ${ifPassed}`}>{title}</strong>
         {mine && <span className="tag mine" data-tip="Brought in for you">yours</span>}
         {by && <span className="tag rival" data-tip={`${by} is paying members to pass it`}>{by}</span>}
+        {!!escrow && <span className="tag" data-tip="The cash part of the price, held out of the buyer's treasury until the vote. Paid over if the act passes, returned if it fails">{formatDollars(escrow)} in escrow</span>}
         {track.amended && <span className="tag" data-tip="Your attorney's amendments are in it: if it passes, a bad law lapses in two years">amended</span>}
         <span className="quiet small">{track.monthsLeft} mo.</span>
       </div>
@@ -161,7 +162,7 @@ export function StateBillCard({ game, act, body, extra }: { game: RailGameState;
   if (!b) return null;
   const spec = STATE_BILLS[b.id];
   return (
-    <BillCard game={game} body={body} title={billTitle(b)} blurb={b.repeal ? 'A repeal.' : spec.blurb} ifPassed={billEffect(b)} lobby={b.repeal ? [] : spec.lobby} track={b} want={wantOf(b)} mine={b.mine} by={b.repeal ? undefined : b.aim?.byName}
+    <BillCard game={game} body={body} title={billTitle(b)} blurb={b.repeal ? 'A repeal.' : spec.blurb} ifPassed={billEffect(b)} lobby={b.repeal ? [] : spec.lobby} track={b} want={wantOf(b)} mine={b.mine} by={b.repeal ? undefined : b.aim?.byName} escrow={b.merger?.escrow}
       problem={(m) => stateMoveProblem(game, body, m)} onMove={(m, side) => act({ type: 'stateBill', body, move: m, side })} extra={extra} />
   );
 }
@@ -179,7 +180,7 @@ export function StateBills({ game, act, body }: { game: RailGameState; act: (a: 
     <div className="federal state-bills">
       <ul className="plain bills"><StateBillCard game={game} act={act} body={body} /></ul>
       {(game.stateBills?.queue ?? []).filter((q) => q.body === body).map((q, i) => (
-        <p key={i} className="small quiet" data-tip="The house takes it up when it has voted on the bill before it">Waiting: {billTitle(q)}</p>
+        <p key={i} className="small quiet" data-tip="The house takes it up when it has voted on the bill before it">Waiting: {billTitle(q)}{q.merger?.escrow ? `, ${formatDollars(q.merger.escrow)} in escrow` : ''}</p>
       ))}
       {(l?.lobbied ?? 0) > 0 && <p className="small" data-tip="He leans the house's bills your way">Member on retainer: {l!.lobbied} mo.</p>}
       {laws.length + aimed.length > 0 && (

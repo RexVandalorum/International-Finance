@@ -677,7 +677,7 @@ export function sentBy(news: RailNews[], start: number, from: NewsFrom): void {
 export type PopId =
   | 'wedding' | 'birth' | 'mansion'
   | 'arrest' | 'warrant' | 'suit' | 'inquiry' | 'shot'
-  | 'charter' | 'charterLost' | 'election'
+  | 'charter' | 'charterLost' | 'election' | 'consolidated' | 'unconsolidated'
   | 'won' | 'lost' | 'opened' | 'receiver' | 'wreck' | 'strike'
   | 'defected'
   | 'margin' | 'panic'
