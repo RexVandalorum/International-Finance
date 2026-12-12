@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { termsFactor, type ContractTerms, type Upgrade } from '../../sim/rail/building';
 import { BRIDGE_TYPES } from '../../sim/rail/bridges';
 import { GAUGE_NAME, regaugeProblem, regaugeQuote, regaugeTerms } from '../../sim/rail/gauge';
@@ -7,6 +7,7 @@ import { delayAt, segmentLoad, STEEL_UPKEEP, UPKEEP_DOUBLE, UPKEEP_PER_MILE } fr
 import { plantOf, stopOptions, stopProblem, trailing, upgradeProblem, upgradeQuote, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { CHARACTER_WORD, TRADE_WORD } from '../../sim/rail/towns';
 import type { Gauge, Segment } from '../../sim/rail/types';
+import { steelTrainGain } from '../../sim/rail/steelGain';
 import { SHELL_MARKUPS } from '../../sim/rail/building';
 import { WORK_KINDS, WORKS, workCost, worksGain, workProblem, type WorkKind } from '../../sim/rail/works';
 import { worksBudget, worksBudgetLevel, worksOfficer, WORKS_BUDGET_LABEL, WORKS_BUDGET_SHARE } from '../../sim/rail/worksOfficer';
@@ -176,6 +177,8 @@ export function UpgradesDesk({ network, game, railroad, act, terms }: { network:
   const city = (id: string) => network.cities.get(id)?.name ?? id;
   const load = (s: Segment) => segmentLoad(game.density, railroad, s, plant);
   const quote = (s: Segment, k: Upgrade) => round(upgradeQuote(game, railroad, s.from, s.to, k) * factor);
+  // Heavy engines held back by iron: what steel lets them earn, worked out once a month.
+  const trainGain = useMemo(() => steelTrainGain(game, railroad), [game, game.year, game.month, railroad]);
   if (rr.segments.length === 0) return <p className="quiet small">No track to improve yet.</p>;
 
   // The advice: full single track first, the fuller the sooner; then steel where it pays back fastest.
@@ -188,10 +191,10 @@ export function UpgradesDesk({ network, game, railroad, act, terms }: { network:
       return { s, kind: 'double' as Upgrade, cost: quote(s, 'double'), why: `Load ${Math.round(now * 100)}% falls to ${Math.round(after * 100)}%${late > 0 ? `, and trains now ${Math.round(late * 100)}% late run on time` : ', before trains start to wait'}. No more meets on the sidings.` };
     });
   const steels = rr.segments.filter((s) => s.rail !== 'steel' && !upgradeProblem(game, railroad, s.from, s.to, 'steel'))
-    .map((s) => ({ s, kind: 'steel' as Upgrade, cost: quote(s, 'steel'), saving: steelSaving(game, s) }))
-    .filter((x) => x.saving > 0)
-    .sort((a, b) => b.saving / b.cost - a.saving / a.cost)
-    .map((x) => ({ ...x, why: `Saves about ${formatDollars(round(x.saving))} a year in upkeep, paying for itself in about ${Math.round(x.cost / x.saving)} years, and the rails last three times as long.` }));
+    .map((s) => ({ s, kind: 'steel' as Upgrade, cost: quote(s, 'steel'), saving: steelSaving(game, s), trains: trainGain(s.miles) }))
+    .filter((x) => x.saving + x.trains > 0)
+    .sort((a, b) => (b.saving + b.trains) / b.cost - (a.saving + a.trains) / a.cost)
+    .map((x) => ({ ...x, why: `${x.trains > 0 ? `Saves about ${formatDollars(round(x.saving))} a year in upkeep and earns about ${formatDollars(round(x.trains))} more from heavier, faster trains` : `Saves about ${formatDollars(round(x.saving))} a year in upkeep`}, paying for itself in about ${Math.round(x.cost / (x.saving + x.trains))} years.` }));
   const advice = [...doubles, ...steels].slice(0, 3);
 
   const value: Record<SortKey, (s: Segment) => number | string> = {
@@ -234,7 +237,7 @@ export function UpgradesDesk({ network, game, railroad, act, terms }: { network:
           ))}
         </ol>
       )}
-      <h4 className="label" data-tip="A second track triples what a division carries; past 85% load trains start to wait on the sidings. Steel lasts three times as long as iron and cuts upkeep by 40%.">Divisions</h4>
+      <h4 className="label" data-tip="A second track triples what a division carries; past 85% load trains start to wait on the sidings. Steel lasts three times as long as iron, cuts upkeep by 40%, and lets heavy engines haul full trains at speed.">Divisions</h4>
       <table className="accounts division-sheet">
         <thead>
           <tr>{head('division', 'Division')}{head('miles', 'Miles', true)}{head('stops', 'Stops', true)}{head('track', 'Track')}{head('rail', 'Rails')}{head('load', 'Load', true)}<th /></tr>

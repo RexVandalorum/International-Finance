@@ -55,7 +55,7 @@ import {
   ownShare, shellPortfolioWorth, shellActive, shellDividend, takeMarginOn,
   type Shell, type ShellRole,
 } from './shell';
-import { BOND_INTEREST, operateMonth, roadDelay, segmentLoad, type CarriedFlow, type MonthResult, type RevenueSource } from './operations';
+import { BOND_INTEREST, operateMonth, roadDelay, segmentLoad, type CarriedFlow, type MonthResult, type OperateInput, type RevenueSource } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
 import { indiana1840 } from './scenarios/indiana1840';
@@ -1564,22 +1564,24 @@ function renewals(state: RailGameState, id: string, miles: number): { equipment:
   const broke = c.treasury < 0;
   const equipment: Budget = mine ? asBudget(c.equipment) : broke ? 0 : 1;
   const facilities: Budget = mine ? asBudget(c.facilities) : broke ? 0 : 1;
-  const tech = c.tech!;
+  const tech = c.tech ?? plantOf(state, id).tech;
   const works = budgetCost('facilities', facilities, miles, state.costLevel, behind(tech, FACILITIES_PARTS, state.year));
   const cost = budgetCost('equipment', equipment, miles, state.costLevel, behind(tech, EQUIPMENT_PARTS, state.year)) + works;
   return { equipment, facilities, cost, works };
 }
 
-/** Runs one month of operations and records the results on each company. */
-export function operate(state: RailGameState, rng: Rng): void {
-  const world = worldOf(state);
+/** What each budget does to each road's plant this month. */
+export function monthBudgets(state: RailGameState, world: World = worldOf(state)): Record<string, ReturnType<typeof renewals>> {
+  const { network } = world;
+  return Object.fromEntries(Object.keys(state.companies).map((id) => [id, renewals(state, id, network.railroads.has(id) ? routeMiles(network.railroads.get(id)!) : 0)]));
+}
+
+/** Everything a month of operations is given, from the roads' plant and the month's wobble in trade. */
+export function monthInput(state: RailGameState, world: World, plants: Record<string, Plant>, budgets: Record<string, ReturnType<typeof renewals>>, freightNoise: Record<Freight, number>): OperateInput {
   const { scenario, network, flows } = world;
-  for (const [id, c] of Object.entries(state.companies)) c.tech ??= plantOf(state, id, world).tech;
-  const plants = Object.fromEntries(Object.keys(state.companies).map((id) => [id, plantOf(state, id, world)]));
-  const budgets = Object.fromEntries(Object.keys(state.companies).map((id) => [id, renewals(state, id, network.railroads.has(id) ? routeMiles(network.railroads.get(id)!) : 0)]));
   // Last month's traffic decides how crowded each road's single track is now.
   const delay = Object.fromEntries(Object.keys(state.companies).map((id) => [id, network.railroads.has(id) ? roadDelay(state.density, network.railroads.get(id)!, plants[id]!.capacity) : 0]));
-  const traffic = operateMonth({
+  return {
     network,
     flows,
     rates: rates(state),
@@ -1589,7 +1591,7 @@ export function operate(state: RailGameState, rng: Rng): void {
     growth: trafficGrowth(state),
     mix: tradeMix(state),
     economy: state.economy,
-    noise: grainNoise(noise(rng), grainTrade(state)),
+    noise: freightNoise,
     costLevel: state.costLevel,
     scale: state.eraScale ?? 1,
     rateLevel: Math.pow(YEARLY_RATE_DRIFT, Math.max(0, state.year - scenario.startYear)),
@@ -1605,7 +1607,16 @@ export function operate(state: RailGameState, rng: Rng): void {
     interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (c.bondInterest + floatingDebt(c) * FLOATING_RATE) / 12])),
     shipments: state.industries?.length || state.rivalWorks?.length ? [...(state.industries?.length ? industryShipments(state, world) : []), ...rivalShipments(state, world)] : undefined,
     rebates: state.rebates?.deals.length ? rebateDeals(state) : undefined,
-  });
+  };
+}
+
+/** Runs one month of operations and records the results on each company. */
+export function operate(state: RailGameState, rng: Rng): void {
+  const world = worldOf(state);
+  for (const [id, c] of Object.entries(state.companies)) c.tech ??= plantOf(state, id, world).tech;
+  const plants = Object.fromEntries(Object.keys(state.companies).map((id) => [id, plantOf(state, id, world)]));
+  const budgets = monthBudgets(state, world);
+  const traffic = operateMonth(monthInput(state, world, plants, budgets, grainNoise(noise(rng), grainTrade(state))));
   recordRebates(state, traffic.rebates);
   const level = difficultyOf(state).revenue;
   for (const [id, result] of Object.entries(traffic.results)) {

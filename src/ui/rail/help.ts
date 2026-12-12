@@ -57,7 +57,7 @@ export const HELP = {
   },
   improve: {
     title: 'Improving the line',
-    game: 'A second track triples what a division can carry and ends the waits on the sidings. Steel rails last three times as long as iron and cut upkeep. The same contractors who build new track bid for the work, and you can pay them in cash, bonds and stock as for a new line. Stations, yards and other works go to local builders or your own company, for cash.',
+    game: 'A second track triples what a division can carry and ends the waits on the sidings. Steel rails last three times as long as iron and cut upkeep, and engines too heavy for iron must run light and slow until enough of the road is relaid; the engineer's payback counts both. The same contractors who build new track bid for the work, and you can pay them in cash, bonds and stock as for a new line. Stations, yards and other works go to local builders or your own company, for cash.',
     history: 'Bessemer steel rails cost twice as much as iron in 1867 but fell below iron by 1883. The Pennsylvania and New York Central were among the first to double-track their main lines.',
   },
   plant: {
