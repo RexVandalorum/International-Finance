@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { bondLedger } from '../../sim/rail/banks';
 import { routeMiles, type Network } from '../../sim/rail/network';
 import {
@@ -8,7 +8,9 @@ import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { BondLedger } from './BondLedger';
 import { BondSale, BuyIn, StockIssue } from './FinanceDesk';
 import { treasuryShares } from '../../sim/rail/treasuryStock';
-import { Help, Icon, type IconName } from './Icons';
+import { Help, Icon, IconButton, type IconName } from './Icons';
+import { isDirectorLoan } from '../../sim/rail/directorLoans';
+import { notePrice, noteSaleProblem, noteSaleProceeds, noteSaleSizes } from '../../sim/rail/noteSale';
 import { cur } from '../../sim/rail/money';
 import { pledgedTo } from '../../sim/rail/pledges';
 import { WorkingExpenses } from './WorkingExpenses';
@@ -41,6 +43,7 @@ export function FinanceTab({ network, game, railroad, mine, act }: {
 }) {
   const c = game.companies[railroad]!;
   const [desk, setDesk] = useState<Desk | null>(null);
+  const [selling, setSelling] = useState<number | null>(null);
   const miles = routeMiles(network.railroads.get(railroad)!);
   const floating = floatingDebt(c);
   const pledged = pledgedTo(game, railroad);
@@ -108,18 +111,61 @@ export function FinanceTab({ network, game, railroad, mine, act }: {
           <table className="rail-table fin-bonds">
             <thead><tr><th>Holders</th><th className="num">Amount</th><th className="num">Rate</th><th className="num">Due</th></tr></thead>
             <tbody>
-              {ledger.map((l) => (
-                <tr key={l.index}>
-                  <td>{l.underwriter}{l.sinking > 0 ? <span className="quiet small"> · sinking fund</span> : null}</td>
-                  <td className="num">{formatDollarsCompact(l.amount)}</td>
-                  <td className="num">{formatPct(l.rate, 1)}</td>
-                  <td className="num">{l.due ? `${MONTHS[l.due.month - 1]} ${l.due.year}` : 'Various'}</td>
-                </tr>
-              ))}
+              {ledger.map((l) => {
+                const issue = l.index >= 0 ? c.issues?.[l.index] : undefined;
+                const yours = !!issue && isDirectorLoan(issue);
+                const isOpen = yours && selling === l.index;
+                return (
+                  <Fragment key={l.index}>
+                    <tr className={isOpen ? 'open' : undefined}>
+                      <td>
+                        {l.underwriter}{l.sinking > 0 ? <span className="quiet small"> · sinking fund</span> : null}
+                        {yours && (
+                          <IconButton icon="sell" className="sell" label={`Sell your note of ${formatDollars(l.amount)}`}
+                            tip={noteSaleProblem(game, railroad, l.index, l.amount) ?? `Sell your note to the Street, about ${formatDollars(noteSaleProceeds(game, railroad, l.index, l.amount))} for all of it`}
+                            onClick={() => setSelling(isOpen ? null : l.index)} />
+                        )}
+                      </td>
+                      <td className="num">{formatDollarsCompact(l.amount)}</td>
+                      <td className="num">{formatPct(l.rate, 1)}</td>
+                      <td className="num">{l.due ? `${MONTHS[l.due.month - 1]} ${l.due.year}` : 'Various'}</td>
+                    </tr>
+                    {isOpen && (
+                      <tr className="desk"><td colSpan={4}>
+                        <NoteSale game={game} railroad={railroad} index={l.index} amount={l.amount} act={(a) => { act(a); setSelling(null); }} />
+                      </td></tr>
+                    )}
+                  </Fragment>
+                );
+              })}
             </tbody>
           </table>
         </>
       )}
+    </div>
+  );
+}
+
+/** Selling your director's note to the Street, by the parcel or whole. */
+function NoteSale({ game, railroad, index, amount, act }: { game: RailGameState; railroad: string; index: number; amount: number; act: (a: RailAction) => void }) {
+  const price = notePrice(game, railroad, index, amount);
+  return (
+    <div className="note-sale">
+      <p className="small" data-tip="The Street pays what the road's bonds fetch, more for a note that pays a better rate than they do and less for a poorer one, and the broker takes his commission. The road then owes the buyers on the same terms.">
+        The Street would take all of it at <strong>{Math.round(price * 100)}</strong>.
+      </p>
+      <div className="chips">
+        {noteSaleSizes(amount).map((face) => {
+          const why = noteSaleProblem(game, railroad, index, face);
+          return (
+            <button key={face} type="button" className="chip" disabled={!!why}
+              data-tip={why ?? `About ${formatDollars(noteSaleProceeds(game, railroad, index, face))} after the commission`}
+              onClick={() => !why && act({ type: 'sellDirectorNote', railroad, index, face })}>
+              {face === amount ? `All ${formatDollars(face)}` : formatDollars(face)}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

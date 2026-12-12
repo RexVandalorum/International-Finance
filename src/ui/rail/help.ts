@@ -36,7 +36,7 @@ export const HELP = {
   },
   bonds: {
     title: 'Bonds',
-    game: 'A railroad borrows by selling bonds that pay a fixed interest each half-year. Bonds raise money for building without selling control, but missed interest puts the road into the hands of a receiver.',
+    game: 'A railroad borrows by selling bonds that pay a fixed interest each half-year. Bonds raise money for building without selling control, but missed interest puts the road into the hands of a receiver. A note you lent a road yourself can be sold to the Street from the Bonds table on its Finance tab, whether or not you still run the road: the buyers take it on the same terms, at what the road\'s bonds fetch, adjusted for the note\'s own rate.',
     history: 'Most American railroads were built on bonds sold in London, Amsterdam and Frankfurt. When European buyers lost faith in 1873, construction across the country stopped almost overnight.',
   },
   newTrack: {

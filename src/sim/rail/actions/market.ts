@@ -7,6 +7,7 @@ import { buyOut, buyOutProblem, tradeEdge } from '../backgrounds';
 import { loanProblem, repayLoan, takeLoan } from '../loans';
 import { coverProblem as shortCoverProblem, coverShort, sellShort, shortProblem } from '../street';
 import { directorLoanProblem, lendToRoad } from '../directorLoans';
+import { noteSaleProblem, sellNote } from '../noteSale';
 import { borrowPrivately, privateLoanProblem, privateOffers } from '../lenders';
 import {
 
@@ -144,6 +145,12 @@ export function marketStep(state: RailGameState, action: RailAction): RailGameSt
       if (directorLoanProblem(state, action.railroad, terms)) return state;
       const next = structuredClone(state);
       lendToRoad(next, action.railroad, terms, next.news);
+      return next;
+    }
+    case 'sellDirectorNote': {
+      if (noteSaleProblem(state, action.railroad, action.index, action.face)) return state;
+      const next = structuredClone(state);
+      sellNote(next, action.railroad, action.index, action.face, next.news);
       return next;
     }
     case 'tradeBonds': {
