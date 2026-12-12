@@ -112,8 +112,15 @@ export function corpCandidates(state: RailGameState, kind: CorpKind, id: number,
 /** Empty offices. */
 export const corpVacancies = (h: Holder) => CORP_POSTS.filter((p) => !h.officers?.[p]).length;
 
-/** What the offices cost a month: the salaries, and the clerks' waste with no treasurer. */
-export function corpOfficeCost(h: Holder, takings: number): number {
+/** Open for business: a works once it is built, a line once its first boat is afloat. Officers draw no pay before. */
+export function corpOpen(h: { building?: number; fleet?: { building?: number }[]; books?: { revenue: number }[] }): boolean {
+  if (h.fleet) return h.fleet.some((v) => !v.building) || !!h.books?.some((b) => b.revenue > 0);
+  return !(h.building && h.building > 0);
+}
+
+/** What the offices cost a month: the salaries, and the clerks' waste with no treasurer. Nothing until the company opens. */
+export function corpOfficeCost(h: Holder & Parameters<typeof corpOpen>[0], takings: number): number {
+  if (!corpOpen(h)) return 0;
   const salaries = Object.values(h.officers ?? {}).reduce((s, e) => s + (e?.salary ?? 0), 0) / 12;
   return salaries + (h.officers?.treasurer ? 0 : CORP_WASTE * Math.max(0, takings));
 }
