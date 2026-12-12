@@ -31,7 +31,7 @@ export const POST_DUTY: Record<Post, string> = {
   president: 'Sets the rates and the dividend, travels the line drumming up business, and talks the towns along a new line into voting it aid bonds. What he spends on business is his own affair: no one tells a president no, short of firing him.',
   superintendent: 'Runs the trains. Sets wages from a fifth under the going rate to a fifth over, sets the working conditions, and keeps the cars and engines, buying new ones as his budget allows. An able man has cars where the traffic will be; a poor one misses the harvest.',
   engineer: 'Sets what is spent on the track and engines, from half what holds them as they are to half as much again, on safety, and on the shops, stations and yards along the line. Within the works budget you give him he picks the stations, elevators, docks and cottages that will pay, lets the contracts himself, and asks you for the money for anything bigger. Skimp on safety and there are wrecks and injured men, and the suits that follow.',
-  treasurer: 'Deals with the bankers. Borrows short when the treasury has been in the red three months, at rates that depend on how good he is, and tells you when there is money to call in dear bonds. He holds the keys to the safe: an honest, able man catches other officers with their hands in it, and a sharp one may help himself.',
+  treasurer: 'Deals with the bankers. Borrows short when the treasury has been in the red three months, at rates that depend on how good he is, and tells you when there is money to call in costly bonds. He holds the keys to the safe: an honest, able man catches other officers with their hands in it, and a sharp one may help himself.',
   counsel: 'Heads off small suits, settles small claims, whittles down the big ones and softens fines, within the legal budget. Works best with a lobbyist in the capitals.',
 };
 
@@ -93,7 +93,7 @@ export const VACANCY = { revenue: 0.985, running: 1.02, build: 1.04, wreck: 1.1,
 export const VACANCY_TIP: Record<Post, string> = {
   president: 'No one drums up the traffic or minds the shippers: revenue 1.5% lower.',
   superintendent: 'The division clerks run the trains as they please: running costs 2% higher.',
-  engineer: 'No one checks the contractors or walks the track: new track 4% dearer and 10% more wrecks.',
+  engineer: 'No one checks the contractors or walks the track: new track 4% more costly and 10% more wrecks.',
   treasurer: 'The bankers see no one minding the books: bonds cost half a point more.',
   counsel: 'Claims go to whatever lawyer is handy: 15% more claims and suits go against the road.',
 };

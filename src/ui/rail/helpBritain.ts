@@ -87,7 +87,7 @@ export const BRITISH_HELP: Partial<Record<HelpTopic, Partial<HelpEntry>>> = {
   cityGrowth: {
     game: 'Every town grows by its own births, by the Irish who cross to Liverpool and the Clyde, and by country people coming to the mill towns and the ports. The towns keep to their census figures on average, with the famine years of 1847 to 1849 bringing the Irish over in hundreds of thousands. Every January the Gazette reports the year\'s crossings and the fastest-growing towns.',
     points: [
-      'Railways draw people by what they do for a town, its reach to markets: how cheaply a ton goes from it to every other place on the map, by rail, by canal and coaster where the water joins them, or by cart. A line that brings the cities nearer helps; so does a second company, which holds the first one\'s charges down. A company that charges its towns dear starves them.',
+      'Railways draw people by what they do for a town, its reach to markets: how cheaply a ton goes from it to every other place on the map, by rail, by canal and coaster where the water joins them, or by cart. A line that brings the cities nearer helps; so does a second company, which holds the first one\'s charges down. A company that overcharges its towns starves them.',
       'A town the railway reaches for the first time booms. One no line serves draws only half the newcomers it would.',
       'Works bring their hands, and each brings a family and the shopkeepers who live off the wages. They come over a year or so, and drift away when the works close.',
       'A new seam or bed of ore brings a rush of men for a year and a half.',

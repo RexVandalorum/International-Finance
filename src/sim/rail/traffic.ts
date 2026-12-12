@@ -6,7 +6,7 @@ import type { City, Freight, Route } from './types';
 // Each city sends out a yearly volume of each freight. A gravity model shares
 // it among the cities that want it, weighted by size, special draw and
 // distance. Each shipment then chooses among the competing routes by price:
-// the cheapest route gets the most, a dearer one still gets some. In open
+// the cheapest route gets the most, a more costly one still gets some. In open
 // season the lakes, the Erie Canal and the Hudson take part of the traffic
 // that water can reach.
 
@@ -44,7 +44,7 @@ export const GAUGE_BREAK_COST = 1.5;
 
 /** How sharply shippers favour the cheapest route. Smaller is sharper. */
 const ROUTE_SPREAD = 0.1;
-/** Routes dearer than this multiple of the cheapest are not considered. */
+/** Routes more costly than this multiple of the cheapest are not considered. */
 const ROUTE_CUTOFF = 1.3;
 /** How quickly the pull of a destination falls with distance. */
 const DISTANCE_DECAY = 0.6;
@@ -189,7 +189,7 @@ export function routesStillGood(book: RouteBook, network: Network, added: { from
     if (ia === undefined || ib === undefined) continue;
     // A route over the new track matters only if it could beat one of the routes found, or be
     // let in as an alternate (under 1.6 times the best route's miles). Either needs it shorter
-    // than the dearest route kept or that 1.6 times, and it is at least as long as its miles.
+    // than the most costly route kept or that 1.6 times, and it is at least as long as its miles.
     const cost = (r: Route) => r.miles + r.interchanges.length * INTERCHANGE_PENALTY + r.gaugeBreaks.length * GAUGE_BREAK_PENALTY;
     const limit = routes.length ? Math.max(1.6 * routes[0]!.miles, ...routes.map(cost)) + 1 : Infinity;
     let touched = false;

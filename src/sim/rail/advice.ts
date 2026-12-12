@@ -9,7 +9,7 @@ import { cur } from './money';
 
 // Good officers write to you. A capable chief engineer points out the stretch
 // of single track the trains queue for; a capable superintendent the engines
-// the builders sell that his road lacks; a treasurer the dear bonds that
+// the builders sell that his road lacks; a treasurer the costly bonds that
 // could be called in; counsel the warrant that a judge could quash. A
 // mediocre officer keeps his head down and says nothing.
 

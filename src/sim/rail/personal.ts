@@ -399,7 +399,7 @@ export function sellPainting(state: RailGameState, id: string): void {
 /** Something that could be sold: a possession, by its kind, or a painting, as 'art:mill'. */
 export interface Lot { key: string; label: string; value: number; upkeep: number; standing: number }
 
-/** Everything you own that would fetch money, dearest first. */
+/** Everything you own that would fetch money, most valuable first. */
 export function saleLots(state: RailGameState): Lot[] {
   const p = state.personal;
   if (!p) return [];

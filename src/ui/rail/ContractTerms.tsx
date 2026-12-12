@@ -30,7 +30,7 @@ function honestyWord(h: number): string {
 }
 
 export function contractorTerms(k: Contractor): string {
-  const price = k.price === 1 ? 'usual prices' : k.price > 1 ? `${pct(k.price - 1)} dearer` : `${pct(1 - k.price)} cheaper`;
+  const price = k.price === 1 ? 'usual prices' : k.price > 1 ? `${pct(k.price - 1)} more costly` : `${pct(1 - k.price)} cheaper`;
   const pace = `${Math.round(10 * k.pace)} miles a month`;
   const hills = k.hills < 1 ? ', half the hill premium' : k.hills > 1 ? ', slow in the hills' : '';
   return `${price}, ${pace}${hills}, ${honestyWord(k.honesty)}`;
@@ -89,7 +89,7 @@ export function ContractorPicker({ game, terms, setTerms, localOnly = false, quo
           data-tip={`${k.blurb} ${mine ? 'Its margin comes to you.' : `${contractorTerms(k)}.`}`}
           onClick={() => setTerms({ ...terms, contractor: k.id, markup: k.id === 'shell' ? terms.markup ?? '5' : undefined })}>
           <strong>{name}</strong>
-          <span className="contractor-bid">{q ? formatDollarsCompact(q.cost) : k.price === 1 ? 'Usual prices' : k.price > 1 ? `${pct(k.price - 1)} dearer` : `${pct(1 - k.price)} cheaper`}</span>
+          <span className="contractor-bid">{q ? formatDollarsCompact(q.cost) : k.price === 1 ? 'Usual prices' : k.price > 1 ? `${pct(k.price - 1)} more costly` : `${pct(1 - k.price)} cheaper`}</span>
           <span className="quiet small">{q ? `${q.months} months · ` : ''}{Math.round(10 * k.pace)} mi a month</span>
           <span className="quiet small">{mine ? 'yours' : honestyWord(k.honesty)}</span>
         </button>

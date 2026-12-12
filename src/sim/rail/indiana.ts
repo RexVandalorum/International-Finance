@@ -788,7 +788,7 @@ function history(state: RailGameState, news: RailNews[]): void {
   }
 }
 
-/** The price of labour, fuel and iron against the trunk line years: cheap in the hard forties, dear in the war. */
+/** The price of labour, fuel and iron against the trunk line years: cheap in the hard forties, costly in the war. */
 const PRICES: [number, number][] = [[1840, 0.72], [1843, 0.62], [1847, 0.68], [1853, 0.74], [1857, 0.76], [1859, 0.7], [1861, 0.7], [1863, 0.76], [1864, 0.84], [1865, 0.84], [1867, 0.78], [1869, 0.74]];
 
 export function priceLevel(year: number): number {

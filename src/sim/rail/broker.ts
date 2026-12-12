@@ -48,7 +48,7 @@ export const GOOD_TRAITS: Record<GoodTrait, { label: string; text: string }> = {
 export const BAD_TRAITS: Record<BadTrait, { label: string; text: string }> = {
   timid: { label: 'Timid', text: 'Will not go past a balanced account, whatever you tell him.' },
   churner: { label: 'Churns the account', text: 'Trades more than he needs to: three times the commissions.' },
-  miser: { label: 'Dear', text: 'Charges twice the usual fee.' },
+  miser: { label: 'Costly', text: 'Charges twice the usual fee.' },
   plunger: { label: 'A plunger', text: 'Runs the account a step bolder than you told him.' },
   slow: { label: 'Slow', text: 'Looks at your account only once a quarter.' },
   leaky: { label: 'Loose with money', text: 'Now and then a little of the account goes missing.' },

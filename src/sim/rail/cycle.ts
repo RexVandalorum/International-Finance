@@ -6,7 +6,7 @@ import { isMania } from './era';
 // The business cycle. Good times breed their own end: when trade is brisk,
 // shares are high and every promoter is laying track on borrowed money, the
 // money market tightens month by month until something gives. The strain
-// shows before it breaks, in dearer call money, gold going out to London, a
+// shows before it breaks, in more costly call money, gold going out to London, a
 // country bank shutting its doors, and the papers counting the new mileage.
 // A man who reads the signs can be in cash when the panic comes.
 //
@@ -132,7 +132,7 @@ function harvest(state: RailGameState, c: Cycle, news: RailNews[]): void {
       kind: 'market',
       text: isMania(state.scenarioId) ? (c.grain >= 1.1 ? `The harvest is in, ${word}. The barns are full from Kent to the Carse of Gowrie, the corn trains will run heavy all winter, and bread is cheap.`
         : c.grain > 0.92 ? `The harvest is in, ${word}. The corn trade will be about what it was${Math.abs(c.grain - before) > 0.12 ? ', which is a change from last year' : ''}.`
-        : `The harvest is in, ${word}. Bread is dear, the mills will buy abroad, and the trade of the country will be the poorer for it.`)
+        : `The harvest is in, ${word}. Bread is costly, the mills will buy abroad, and the trade of the country will be the poorer for it.`)
         : c.grain >= 1.1 ? `The harvest is in, ${word}${(c.abroad ?? 1) >= 1.1 ? ', and Europe is short' : ''}. The elevators at Chicago and Milwaukee are full, and the roads east will want every car they own until the spring.`
         : c.grain > 0.92 ? `The harvest is in, ${word}. The grain trade will be about what it was${Math.abs(c.grain - before) > 0.12 ? ', which is a change from last year' : ''}.`
         : `The harvest is in, ${word}${(c.abroad ?? 1) <= 0.93 ? ', and Europe does not want it' : ''}. Grain cars will stand empty this winter, and the country merchants will be slow to pay.`,

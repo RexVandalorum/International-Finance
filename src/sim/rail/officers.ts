@@ -161,7 +161,7 @@ export function officersMonth(state: RailGameState, news: RailNews[]): void {
           news.push({ kind: 'finance', railroad: id, text: `${tre.name} tries to sell bonds to clear the ${rr.short}'s floating debt, but no house will take them on its earnings.` });
         }
       } else if (state.month === 12 && c.issues?.length) {
-        // With money to spare at the year's end he calls in the dearest bonds.
+        // With money to spare at the year's end he calls in the most costly bonds.
         const reserve = 300_000 + c.bondInterest;
         const i = c.issues.reduce((best, x, k) => (x.rate > c.issues![best]!.rate ? k : best), 0);
         const issue = c.issues[i]!;

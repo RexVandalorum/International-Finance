@@ -181,7 +181,7 @@ export function Segmented<T extends string>({ label, value, options, set, tip }:
 
 const SUPPLY_RULES: Record<SupplyRule, { label: string; tip: string }> = {
   cheapest: { label: 'Cheapest', tip: 'Buy wherever its stuff lands cheapest, price and freight together: from your own works when they are as cheap as the market, else in the market.' },
-  prefer: { label: 'Ours within 10%', tip: 'Take its stuff from your own works unless it lands more than a tenth dearer than the cheapest market. Each works keeps its own books at the going price, but the money stays yours and the supply is sure.' },
+  prefer: { label: 'Ours within 10%', tip: 'Take its stuff from your own works unless it lands more than a tenth more costly than the cheapest market. Each works keeps its own books at the going price, but the money stays yours and the supply is sure.' },
   own: { label: 'Always ours', tip: 'Take all it needs from your own works that make it, whatever the freight, and buy in the market only what they cannot spare.' },
 };
 const STORE_KEYS = { no: STORE_RULES.no, yes: STORE_RULES.yes };
@@ -508,7 +508,7 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
             <span />
             <span className="contract-terms contract-steps">
               <button type="button" className="secondary" disabled={price <= 0.05} data-tip="One per cent cheaper a ton." onClick={() => setPrice(stepPrice(price, -0.01))}>−1%</button>
-              <button type="button" className="secondary" data-tip="One per cent dearer a ton." onClick={() => setPrice(stepPrice(price, 0.01))}>+1%</button>
+              <button type="button" className="secondary" data-tip="One per cent more a ton." onClick={() => setPrice(stepPrice(price, 0.01))}>+1%</button>
               {room && room.market > 0 ? <button type="button" className="secondary" disabled={Math.abs(price - centsOf(room.market)) < 0.005} data-tip={`The going price on the ${roadName(road)}'s line: ${perTon(room.market)} a ton.`} onClick={() => setPrice(centsOf(room.market))}>Market price</button> : null}
             </span>
           </div>
@@ -523,7 +523,7 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
               {quote.tons.toLocaleString('en-US')} tons a year at {perTon(quote.price)} a ton for {years} year{years === 1 ? '' : 's'}, {Math.round((quote.price / quote.market) * 100)}% of the going price: about {formatDollars(quote.tons * quote.price)} a year, {formatDollars(quote.tons * quote.price * years)} in all.
               {quote.shortfall > 0.5 ? <span className="down"> On its present levers it makes {Math.round(quote.shortfall).toLocaleString('en-US')} tons a year too few for this and what it has promised already: run it harder, or pay for the tons it misses.</span> : null}
               {quote.surplus > 0.5 ? <span className="down"> The {roadName(road)} uses only {Math.round(quote.need).toLocaleString('en-US')} of these tons: the other {Math.round(quote.surplus).toLocaleString('en-US')} it must sell to the dealers, losing about {formatDollars(quote.surplusLoss)} a year.</span> : null}
-              {quote.notoriety > 0 ? <span className="down"> Selling your own road so dear is self-dealing: about {quote.notoriety} notoriety, and its shareholders will hold it against your board.</span> : null}
+              {quote.notoriety > 0 ? <span className="down"> Charging your own road so much is self-dealing: about {quote.notoriety} notoriety, and its shareholders will hold it against your board.</span> : null}
             </p>
           ) : null}
           <div className="works-actions">

@@ -50,7 +50,7 @@ export type UnionStance = 'fight' | 'tolerate' | 'recognize';
 /** Where a works buys its stuff: wherever it lands cheapest, from your own works unless they cost a tenth more, or always from your own works. */
 export type SupplyRule = 'cheapest' | 'prefer' | 'own';
 
-/** How much dearer, landed, your own works' stuff may be than the cheapest market before a works buys in the market instead. */
+/** How much more costly, landed, your own works' stuff may be than the cheapest market before a works buys in the market instead. */
 export const SUPPLY_MARGIN: Record<SupplyRule, number> = { cheapest: 1, prefer: 1.1, own: Infinity };
 /** What a railroad buys that a works can sell it under contract. */
 export type ContractGood = 'fuel' | 'rails' | 'ties' | 'ballast';
@@ -300,7 +300,7 @@ export const WAGE_LEVELS: Record<WageLevel, { label: string; cost: number; outpu
 
 export const SHIPPING_RULES: Record<ShippingRule, { label: string; tip: string }> = {
   cheapest: { label: 'Cheapest way', tip: 'Ship by whichever road charges least. The works keeps the most.' },
-  own: { label: 'Our roads first', tip: 'Route the freight over the railroads you run wherever they offer a way, even at a dearer rate. The works pays more; your roads earn it.' },
+  own: { label: 'Our roads first', tip: 'Route the freight over the railroads you run wherever they offer a way, even at a more costly rate. The works pays more; your roads earn it.' },
 };
 
 // ---- The hands ----
@@ -989,9 +989,9 @@ export function roadLink(network: Network, cityId: string, railroad: string): { 
 
 /**
  * The integrated system: a works that needs what another of yours makes takes
- * it from yours, the cheapest landed first, as long as it lands no dearer than
- * its supply rule allows against the cheapest market: no dearer at all, a
- * tenth dearer, or at any price. What your works cannot spare after their
+ * it from yours, the cheapest landed first, as long as it lands no more costly than
+ * its supply rule allows against the cheapest market: no more costly at all, a
+ * tenth more costly, or at any price. What your works cannot spare after their
  * railroad contracts it buys in the market.
  */
 function integrate(ctx: PlanContext, list: Works[]): void {
@@ -1401,7 +1401,7 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
       ...(captive > 0 ? { captive: Math.round(captive) } : {}),
       ...(p.forfeits > 0 ? { forfeits: Math.round(p.forfeits) } : {}),
     };
-    // The president sells more or less of it, and dearer or cheaper; the manager runs it cheaper or dearer.
+    // The president sells more or less of it, and at better or worse prices; the manager runs it cheaper or more costly.
     const sales = Math.round(book.revenue * (corpSalesFactor(w) - 1));
     if (sales) {
       book.revenue += sales;

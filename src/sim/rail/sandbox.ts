@@ -34,7 +34,7 @@ export type Climate = 'boom' | 'steady' | 'slack' | 'depression';
 
 /** Business and the stock market when a game opens in each climate. */
 export const CLIMATES: Record<Climate, { label: string; economy: number; market: number; blurb: string }> = {
-  boom: { label: 'Boom', economy: 1.1, market: 1.15, blurb: 'Trade is brisk and shares are dear. Money is easy to raise and easy to lose.' },
+  boom: { label: 'Boom', economy: 1.1, market: 1.15, blurb: 'Trade is brisk and shares are high. Money is easy to raise and easy to lose.' },
   steady: { label: 'Steady', economy: 1, market: 1, blurb: 'Business as usual.' },
   slack: { label: 'Slack', economy: 0.93, market: 0.9, blurb: 'Trade is dull and buyers are wary.' },
   depression: { label: 'Depression', economy: 0.82, market: 0.72, blurb: 'Hard times: traffic is thin, shares are cheap and weak roads are close to the receiver.' },
