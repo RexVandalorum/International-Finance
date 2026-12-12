@@ -1,3 +1,5 @@
+import { NEIGHBOUR_CENSUS } from './scenarios/indianaNeighbours';
+
 // The census figures that city growth follows in a historic game, and the
 // tides of people that drive it: immigrants landing at the seaports, and
 // settlers moving west (in Britain, country people moving to the towns).
@@ -362,6 +364,7 @@ export const CENSUS: Record<string, Record<string, number[]>> = {
     kelso: [5, 5.2, 5.2, 5],
   },
   'indiana-1840': {
+    ...NEIGHBOUR_CENSUS,
     madison: [3.8, 8, 8.1, 10.7],
     lawrenceburg: [2, 2.7, 3.2, 3.2],
     'new-albany': [4.2, 8.2, 12.6, 15.4],

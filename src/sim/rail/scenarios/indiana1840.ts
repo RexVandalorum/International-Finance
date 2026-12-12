@@ -1,4 +1,5 @@
 import type { Baron, City, Railroad, RailScenario } from '../types';
+import { NEIGHBOUR_TOWNS } from './indianaNeighbours';
 
 // Railroad Fever: Indiana, 1840 to 1869.
 //
@@ -285,7 +286,7 @@ const listed: City[] = [
  * earned much more, being the only one.
  */
 const TRAFFIC = 0.3;
-const cities: City[] = listed.map((c) => (c.ships ? { ...c, ships: Object.fromEntries(Object.entries(c.ships).map(([k, v]) => [k, Math.round((v ?? 0) * TRAFFIC)])) } : c));
+const cities: City[] = [...listed, ...NEIGHBOUR_TOWNS].map((c) => (c.ships ? { ...c, ships: Object.fromEntries(Object.entries(c.ships).map(([k, v]) => [k, Math.round((v ?? 0) * TRAFFIC)])) } : c));
 
 const barons: Baron[] = [
   {
