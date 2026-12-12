@@ -6,10 +6,11 @@ import {
 import { privateLoanProblem, privateOffers, STREET } from '../../sim/rail/lenders';
 import { cur } from '../../sim/rail/money';
 import { isMania } from '../../sim/rail/era';
-import { HAMLET_UPKEEP, STOP_LEVELS, STOP_RULES, type StopLevel } from '../../sim/rail/towns';
+import type { StopLevel } from '../../sim/rail/towns';
+import { bestRoute, ROUTE_CHOICES, RouteTiles, useAutoRoute, useRouteEstimates, type RouteEstimates, type RouteTrial } from './RouteTiles';
 import { CharterSheet } from './CharterSheet';
 import { Help, Icon, IconButton, type IconName } from './Icons';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   bondSizes, CHARTER_COST, CHARTER_MONTHS, CONTRACTOR_CREDIT, contractorById,
   DEFAULT_SPEC, MAX_STOCK_ISSUE, payMix, termsFactor, QUALITY, specProblem, STEEL_YEAR, steelPremium, stopLevel, STOCK_ISSUE_DISCOUNT,
@@ -211,6 +212,21 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const withLine = useMemo(() => (action ? railStep(game, action) : game), [game, actionKey]);
   const needed = ready && stops.length > 1 ? [...new Set(stops.slice(1).flatMap((b, k) => chartersNeeded(game, railroad, stops[k]!, b)))] : [];
+  // The same line by each of the three routes, priced and run for a year to compare on the route tiles.
+  const trials = !s ? null : Object.fromEntries(ROUTE_CHOICES.flatMap((l) => {
+    const bid = { ...spec, stops: l };
+    const each = spur ? [surveySpur(network, rr, to, bid, game.year)] : stops.slice(1).map((b, k) => survey(network, stops[k]!, b, bid, game.year));
+    if (!each.every(Boolean)) return [];
+    const spec2 = { ...sent, stops: l };
+    const a: RailAction = spur ? { type: 'charterSpur', railroad, to, spec: spec2 } : stops.length > 2 ? { type: 'charterRoute', railroad, stops, spec: spec2 } : { type: 'charter', railroad, from, to, spec: spec2 };
+    const trial: RouteTrial = { cost: each.reduce((t, x) => t + x!.cost, 0) + CHARTER_COST * needed.length, key: JSON.stringify(a), make: () => railStep(game, a) };
+    return [[l, trial]];
+  })) as Partial<Record<StopLevel, RouteTrial>>;
+  const routes = useRouteEstimates(trials, railroad, game, served.size > 0 ? game : undefined);
+  const best = bestRoute(routes);
+  const lineKey = s ? (spur ? `spur:${to}` : stops.join('>')) : '';
+  const setStops = useCallback((l: StopLevel) => setSpec((sp) => ({ ...sp, stops: l })), []);
+  const pickRoute = useAutoRoute(best, lineKey, stopLevel(spec), setStops);
   const chartered = [...charteredStates(game, railroad)].sort();
   const name = (id: string) => network.cities.get(id)!.name;
   const left = buildingLeft(game, railroad);
@@ -226,7 +242,6 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
   const needsLine = `${mania ? 'Needs an Act' : 'Needs a charter'}: ${needed.map((st) => `${houseName(st)} ${moodWord(effectiveMood(game, st)).toLowerCase()}`).join(', ')}; ${CHARTER_MONTHS} months.`;
   return (
     <div className="build">
-      <h3>New Track<Help topic="newTrack" /></h3>
       {projects.length > 0 && (
         <ul className="plain projects">
           {projects.map((p) => (
@@ -308,12 +323,14 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
         </p>
         {(from || to) && <button className="link small" onClick={clear}>Clear</button>}
       </div>
-      <ContractForm spec={spec.contractor === 'shell' && !shellActive(game) ? DEFAULT_SPEC : spec} setSpec={setSpec} year={game.year} game={game} railroad={railroad} total={s?.cost ?? 0} quote={quote} />
+      <ContractForm spec={spec.contractor === 'shell' && !shellActive(game) ? DEFAULT_SPEC : spec} setSpec={setSpec} year={game.year} game={game} railroad={railroad} total={s?.cost ?? 0} quote={quote}
+        routes={routes} best={best} pickRoute={pickRoute} />
       {s && <CrossingPicker rivers={rivers} year={game.year} chosen={spec.crossings ?? {}} setChosen={(crossings) => setSpec({ ...spec, crossings })} quote={crossingQuoteFor} />}
       {problem && ready && <p className="small down">{problem}</p>}
       {s && (
         <CharterSheet legs={legs as Survey[]} stops={stops} cityName={name} charters={needed} charterFee={CHARTER_COST * needed.length}
-          game={withLine} base={served.size > 0 ? game : undefined} railroad={railroad} bondInterest={0} direct={stopLevel(spec) === 'direct'} />
+          game={withLine} base={served.size > 0 ? game : undefined} railroad={railroad} bondInterest={0} direct={stopLevel(spec) === 'direct'}
+          known={routes?.[stopLevel(spec)]} />
       )}
       <button className="secondary" disabled={!s} data-tip={s ? charterNote : spur ? 'Pick the town the spur is to reach first' : 'Pick the two ends of the line first'} onClick={() => { if (action) act(action); clear(); }}>
         {needed.length ? `Apply for a charter in ${needed.join(' and ')} (${formatDollars(CHARTER_COST * needed.length)})` : 'Start building'}
@@ -342,8 +359,8 @@ export function specSummary(spec: BuildSpec | undefined): string {
 
 const QUALITY_ICON: Record<BuildQuality, IconName> = { cheap: 'trackCheap', standard: 'trackStandard', 'first-class': 'trackFirst' };
 const QUALITY_SHORT: Record<BuildQuality, string> = { cheap: 'Cheap', standard: 'Standard', 'first-class': 'First class' };
-/** A cost against the usual, in a word or a per cent. */
-const relCost = (f: number) => (f === 1 ? 'usual' : f > 1 ? `+${pct(f - 1)}` : `−${pct(1 - f)}`);
+/** A cost against the usual, for a tooltip. */
+const costWord = (f: number) => (f === 1 ? 'the usual cost' : f > 1 ? `${pct(f - 1)} over the usual cost` : `${pct(1 - f)} under the usual cost`);
 
 /** A choice drawn as a row of small tiles: an icon, its name and its cost against the usual, beside it. */
 export function OptionTiles<T extends string>({ label, value, set, options }: { label: string; value: T; set: (v: T) => void; options: { id: T; icon: IconName; label: string; cost: string; tip: string; disabled?: boolean; current?: boolean }[] }) {
@@ -365,9 +382,17 @@ export function OptionTiles<T extends string>({ label, value, set, options }: { 
 }
 
 /** Contractor, payment and standard for a new line. */
-export function ContractForm({ spec, setSpec, year, game, railroad, total, quote }: { spec: BuildSpec; setSpec: (s: BuildSpec) => void; year: number; game: RailGameState; railroad: string; total: number; quote?: ContractorQuote }) {
+export function ContractForm({ spec, setSpec, year, game, railroad, total, quote, routes = null, best = null, pickRoute, bondInterest = 0 }: {
+  spec: BuildSpec; setSpec: (s: BuildSpec) => void; year: number; game: RailGameState; railroad: string; total: number; quote?: ContractorQuote;
+  /** Each route's cost and first year, for the route tiles. */
+  routes?: RouteEstimates | null;
+  best?: StopLevel | null;
+  pickRoute?: (l: StopLevel) => void;
+  bondInterest?: number;
+}) {
   const set = <K extends keyof BuildSpec>(key: K, v: BuildSpec[K]) => setSpec({ ...spec, [key]: v });
   const steel = year >= STEEL_YEAR;
+  const qualities = Object.keys(QUALITY) as BuildQuality[];
   return (
     <fieldset className="contract">
       <legend>The contract</legend>
@@ -375,39 +400,38 @@ export function ContractForm({ spec, setSpec, year, game, railroad, total, quote
         <ContractorPicker game={game} terms={spec} quote={quote} setTerms={(t) => setSpec({ ...spec, contractor: t.contractor, markup: t.markup })} />
       </div>
       <PayMixPicker mix={payMix(spec)} setMix={(mix) => setSpec({ ...spec, payment: 'cash', mix })} total={total} game={game} railroad={railroad} />
-      <OptionTiles label="Track" value={spec.quality} set={(q) => set('quality', q)} options={(Object.keys(QUALITY) as BuildQuality[]).map((q) => ({
-        id: q, icon: QUALITY_ICON[q], label: QUALITY_SHORT[q], cost: relCost(QUALITY[q].cost), tip: `${QUALITY[q].label}: ${QUALITY[q].text}`,
-      }))} />
-      <OptionTiles label="Rails" value={spec.rail} set={(r) => set('rail', r)} options={[
-        { id: 'iron', icon: 'iron', label: 'Iron', cost: 'usual', tip: 'Iron rails: the usual rail, worn out in ten years or so under heavy traffic.' },
-        { id: 'steel', icon: 'steel', label: 'Steel', cost: steel ? `+${pct(steelPremium(year))}` : `from ${STEEL_YEAR}`, disabled: !steel,
-          tip: steel ? 'Bessemer steel: outlasts iron three times over and cuts track upkeep.' : `Bessemer steel rails are not made until ${STEEL_YEAR}.` },
-      ]} />
+      <div className="span build-opts">
+        <span className="label" style={{ gridColumn: '1 / 4' }}>Track</span>
+        <span className="label" style={{ gridColumn: '5 / 7' }}>Rails</span>
+        <div role="radiogroup" aria-label="Track" className="build-opts-group">
+          {qualities.map((q) => (
+            <TrackTile key={q} on={spec.quality === q} icon={QUALITY_ICON[q]} label={QUALITY_SHORT[q]} pick={() => set('quality', q)}
+              tip={`${QUALITY[q].label}, ${costWord(QUALITY[q].cost)}: ${QUALITY[q].text}`} />
+          ))}
+        </div>
+        <span aria-hidden="true" />
+        <div role="radiogroup" aria-label="Rails" className="build-opts-group">
+          <TrackTile on={spec.rail === 'iron'} icon="iron" label="Iron" pick={() => set('rail', 'iron')} tip="Iron rails, the usual cost: the usual rail, worn out in ten years or so under heavy traffic." />
+          <TrackTile on={spec.rail === 'steel'} icon="steel" label="Steel" disabled={!steel} pick={() => set('rail', 'steel')}
+            tip={steel ? `Bessemer steel, ${pct(steelPremium(year))} over the usual cost: outlasts iron three times over and cuts track upkeep.` : `Bessemer steel rails are not made until ${STEEL_YEAR}.`} />
+        </div>
+      </div>
       <div className="checks span">
         <label data-tip="A second track costs more and is slower to lay, but trains no longer wait on sidings"><input type="checkbox" checked={spec.double} onChange={(e) => set('double', e.target.checked)} /> Double track</label>
       </div>
-      <RouteSlider level={stopLevel(spec)} set={(v) => set('stops', v)} mania={isMania(game.scenarioId)} />
+      <RouteTiles level={stopLevel(spec)} pick={pickRoute ?? ((l) => set('stops', l))} estimates={routes} best={best} bondInterest={bondInterest} mania={isMania(game.scenarioId)} />
     </fieldset>
   );
 }
 
-/** How closely the line keeps to the settlements on its way: five settings from an air line to every hamlet. */
-function RouteSlider({ level, set, mania }: { level: StopLevel; set: (v: StopLevel) => void; mania: boolean }) {
-  const i = STOP_LEVELS.indexOf(level);
-  const word = (l: StopLevel) => (mania && l === 'villages' ? 'Market towns' : STOP_RULES[l].label);
-  const about = (l: StopLevel) => {
-    const r = STOP_RULES[l];
-    return `${word(l)}. ${r.text}${r.pace < 1 ? ` The gangs lay about ${Math.round((1 - r.pace) * 100)}% fewer miles a month.` : ''}${r.hamlets > 0 ? ` Each hamlet siding costs ${formatDollars(HAMLET_UPKEEP)} a year to keep.` : ''}`;
-  };
+/** One tile of the track and rail choices: an icon and a name, with the cost in its tooltip. */
+function TrackTile({ on, icon, label, tip, pick, disabled }: { on: boolean; icon: IconName; label: string; tip: string; pick: () => void; disabled?: boolean }) {
   return (
-    <div className="span route-slider" data-tip={about(level)}>
-      <label className="label" htmlFor="route-level">Route</label>
-      <input id="route-level" type="range" min={0} max={STOP_LEVELS.length - 1} step={1} value={i}
-        aria-valuetext={word(level)} onChange={(e) => set(STOP_LEVELS[Number(e.target.value)]!)} />
-      <div className="route-ticks" aria-hidden>
-        {STOP_LEVELS.map((l) => <button type="button" tabIndex={-1} key={l} className={l === level ? 'active' : ''} data-tip={about(l)} onClick={() => set(l)}>{word(l)}</button>)}
-      </div>
-    </div>
+    <button type="button" role="radio" aria-checked={on} aria-disabled={disabled || undefined} data-tip={tip}
+      className={`option-tile bare${on ? ' active' : ''}`} onClick={() => !disabled && pick()}>
+      <Icon name={icon} size={20} />
+      <span className="option-name">{label}</span>
+    </button>
   );
 }
 

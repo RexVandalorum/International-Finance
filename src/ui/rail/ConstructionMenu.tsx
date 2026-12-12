@@ -144,9 +144,12 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick: pick0, 
               <RoadUnderWay network={network} game={game} railroad={road} act={act} />
               <nav className="detail-tabs" role="tablist" aria-label="Build options">
                 {TABS.map((t) => (
-                  <button key={t.id} role="tab" aria-selected={pick.tab === t.id} aria-label={t.label} data-tip={t.tip} className={pick.tab === t.id ? 'active' : ''} onClick={() => setPick({ ...pick, road, tab: t.id })}>
-                    <Icon name={t.icon} />{pick.tab === t.id && <span>{t.label}</span>}
-                  </button>
+                  <span key={t.id} role="presentation" className={`tab-wrap${t.id === 'track' && pick.tab === t.id ? ' has-help' : ''}`}>
+                    <button role="tab" aria-selected={pick.tab === t.id} aria-label={t.label} data-tip={t.tip} className={pick.tab === t.id ? 'active' : ''} onClick={() => setPick({ ...pick, road, tab: t.id })}>
+                      <Icon name={t.icon} />{pick.tab === t.id && <span>{t.label}</span>}
+                    </button>
+                    {t.id === 'track' && pick.tab === 'track' && <Help topic="newTrack" />}
+                  </span>
                 ))}
               </nav>
               {pick.tab === 'track' && (

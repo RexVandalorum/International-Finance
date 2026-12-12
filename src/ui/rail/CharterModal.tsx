@@ -1,5 +1,5 @@
 import { cur } from '../../sim/rail/money';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { RESERVE_CHOICES, reservedShares } from '../../sim/rail/treasuryStock';
 import { createPortal } from 'react-dom';
 import { bondSizes, CHARTER_COST, DEFAULT_SPEC, MIN_FOUNDING_CAPITAL, MIN_OWNERSHIP, specProblem, stopLevel, surveyRoute, type BuildSpec } from '../../sim/rail/building';
@@ -16,6 +16,8 @@ import { bankClosedReason, ContractForm } from './FinanceDesk';
 import { Help } from './Icons';
 import { RailMap } from './RailMap';
 import { CharterSheet } from './CharterSheet';
+import { bestRoute, ROUTE_CHOICES, useAutoRoute, useRouteEstimates, type RouteTrial } from './RouteTiles';
+import type { StopLevel } from '../../sim/rail/towns';
 
 /** Shares the company may be chartered with; at par each is its value. */
 const SHARE_COUNTS = [10_000, 15_000, 20_000, 25_000, 30_000, 40_000, 50_000, 75_000, 100_000, 150_000, 200_000]
@@ -96,6 +98,20 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
   );
   const offers = founded && bondSize > 0 ? bankOffers(withRoute, id, bondSize) : [];
   const offer = offers.find((o) => o.bank.id === bank)?.offer ?? null;
+  // The same line by each of the three routes, priced and run for a year to compare on the route tiles.
+  const trials = !s ? null : Object.fromEntries(ROUTE_CHOICES.flatMap((l) => {
+    const bid = { ...spec, stops: l };
+    const r = surveyRoute(network, stops, bid, game.year);
+    if (!r) return [];
+    const a: RailAction = stops.length > 2 ? { type: 'charterRoute', railroad: id, stops, spec: bid } : { type: 'charter', railroad: id, from, to, spec: bid };
+    const trial: RouteTrial = { cost: r.total.cost + CHARTER_COST * needed.length, key: JSON.stringify(a), make: () => railStep(base, a) };
+    return [[l, trial]];
+  })) as Partial<Record<StopLevel, RouteTrial>>;
+  const bondInterest = offer ? bondSize * offer.rate : 0;
+  const routes = useRouteEstimates(trials, id, base);
+  const best = bestRoute(routes, bondInterest);
+  const setStops = useCallback((l: StopLevel) => setSpec((sp) => ({ ...sp, stops: l })), []);
+  const pickRoute = useAutoRoute(best, s ? stops.join('>') : '', stopLevel(spec), setStops);
   const bondCash = offer ? bondSize * (1 - offer.commission) : 0;
   const treasury = capital + raised + bondCash - CHARTER_COST * needed.length;
 
@@ -186,11 +202,12 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
           </div>
           {from && to && (
             <>
-              <ContractForm spec={spec.contractor === 'shell' && !shellActive(game) ? DEFAULT_SPEC : spec} setSpec={setSpec} year={game.year} game={withRoute} railroad={id} total={s?.cost ?? 0} quote={quote} />
+              <ContractForm spec={spec.contractor === 'shell' && !shellActive(game) ? DEFAULT_SPEC : spec} setSpec={setSpec} year={game.year} game={withRoute} railroad={id} total={s?.cost ?? 0} quote={quote}
+                routes={routes} best={best} pickRoute={pickRoute} bondInterest={bondInterest} />
               {routeProblem && <p className="small down">{routeProblem}</p>}
               {s && route && (
                 <CharterSheet legs={route.legs} stops={stops} cityName={cityName} charters={needed} charterFee={CHARTER_COST * needed.length}
-                  game={withRoute} railroad={id} bondInterest={offer ? bondSize * offer.rate : 0} direct={stopLevel(spec) === 'direct'} />
+                  game={withRoute} railroad={id} bondInterest={bondInterest} direct={stopLevel(spec) === 'direct'} known={routes?.[stopLevel(spec)]} />
               )}
               {s && (
                 <label className="check small">
