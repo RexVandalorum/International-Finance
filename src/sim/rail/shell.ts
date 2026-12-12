@@ -392,6 +392,17 @@ export function shellWeight(state: RailGameState, s: Shell): number {
   return congress > 0 || states > 0 ? Math.max(1, w) : w;
 }
 
+/** The charges a committee on a construction company puts to you. */
+export function shellReasons(s: Shell, lines: string): string[] {
+  const { congress, states } = placedIn(s);
+  return [
+    `${cur()}${Math.round(s.profits).toLocaleString('en-US')} skimmed through ${s.name}${lines ? ` (${lines})` : ''}`,
+    ...(congress > 0 ? ['Congressmen held its shares'] : []),
+    ...(states > 0 ? ['State legislators held its shares'] : []),
+    ...(s.strikes ? ['A repeat offence'] : []),
+  ];
+}
+
 function expose(state: RailGameState, news: RailNews[], hearing: boolean): void {
   const s = state.shell!;
   const { network } = worldOf(state);
@@ -421,7 +432,7 @@ function expose(state: RailGameState, news: RailNews[], hearing: boolean): void 
   }
   const lines = Object.keys(s.skimmed).map((id) => network.railroads.get(id)?.short).filter(Boolean).join(', ');
   news.push({
-    ...(hearing ? { pop: 'inquiry' as const } : {}),
+    ...(hearing ? { pop: 'inquiry' as const, reasons: shellReasons(s, lines) } : {}),
     kind: 'scandal',
     text: `The Sun prints the books of ${s.name} and names you as its owner${s.strikes ? `, behind a straw man. It is the ${s.strikes === 1 ? 'second' : s.strikes === 2 ? 'third' : 'latest'} such company of yours, and the editors are merciless` : ''}. You have taken ${cur()}${Math.round(s.profits).toLocaleString('en-US')} out of the ${lines || 'railroads you run'} through padded construction contracts. ${congress > 0 ? 'Worse, it names the congressmen who took shares, and the House orders an inquiry. ' : hearing ? 'Congress orders an inquiry. ' : 'It is a sharp practice the papers enjoy for a week, but too small a sum for ${CONGRESS} to sit over. '}${states > 0 ? 'State legislators are on the list too. ' : ''}${hearing ? 'The shares fall and the shareholders want their money back.' : 'The shares dip.'}`,
   });
@@ -467,7 +478,8 @@ function inquiryMonth(state: RailGameState, s: Shell, news: RailNews[]): void {
         const c = state.companies[id];
         if (c && total > 0) c.treasury += (paid * amount) / total;
       }
-      news.push({ pop: 'inquiry', kind: 'scandal', text: `The committee reports on ${s.name}. ${placedIn(s).congress > 0 ? 'Two congressmen are censured and ' : ''}You are ordered to repay ${cur()}${owed.toLocaleString('en-US')} to the railroads${paid < owed ? `, and hand over the ${cur()}${paid.toLocaleString('en-US')} you have` : ''}. ${s.strikes ? 'The fines are heavier for a man who has done it before. ' : ''}${s.officers?.counsel ? `${s.officers.counsel.name} argues the sum down and keeps you out of the dock. ` : ''}No one goes to prison.` });
+      const lines = Object.keys(s.skimmed).map((id) => worldOf(state).network.railroads.get(id)?.short).filter(Boolean).join(', ');
+      news.push({ pop: 'inquiry', reasons: shellReasons(s, lines), kind: 'scandal', text: `The committee reports on ${s.name}. ${placedIn(s).congress > 0 ? 'Two congressmen are censured and ' : ''}You are ordered to repay ${cur()}${owed.toLocaleString('en-US')} to the railroads${paid < owed ? `, and hand over the ${cur()}${paid.toLocaleString('en-US')} you have` : ''}. ${s.strikes ? 'The fines are heavier for a man who has done it before. ' : ''}${s.officers?.counsel ? `${s.officers.counsel.name} argues the sum down and keeps you out of the dock. ` : ''}No one goes to prison.` });
     }
   }
 }

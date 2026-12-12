@@ -312,6 +312,7 @@ export function committeeHears(state: RailGameState, news: RailNews[], why: stri
   state.exchangeBan = { months: expelled ? EXPEL_MONTHS : SUSPEND_MONTHS, strikes, ...(expelled ? { expelled: true } : {}) };
   news.push({
     kind: 'scandal', pop: 'inquiry',
+    reasons: [why.charAt(0).toUpperCase() + why.slice(1), ...(expelled ? ['Second offence'] : [])],
     text: expelled
       ? `The Governing Committee expels you from the Exchange for ${why}, your second offence. For three years you may deal only for cash, through other men's brokers: no short sales, no margin, no pools or corners.`
       : `The Governing Committee suspends you from the Exchange for ${SUSPEND_MONTHS} months over ${why}, and fines you ${money(fine)}. Until then you deal only for cash: no short sales, no margin, no pools or corners.`,

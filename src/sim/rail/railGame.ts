@@ -659,6 +659,8 @@ export interface RailNews {
   pop?: PopId;
   /** Word of next month, from a source of yours, before the papers have it. */
   tip?: boolean;
+  /** A summons: the short charges, one per line, listed under the story. */
+  reasons?: string[];
   /** The boss the item is about, for a defection you may bid against. */
   boss?: string;
   /** The man in your pay who sends this word, so you can have his reports stop the clock. */

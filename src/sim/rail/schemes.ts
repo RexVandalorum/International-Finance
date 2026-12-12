@@ -604,7 +604,7 @@ export function treasuryManMonth(state: RailGameState, news: RailNews[]): void {
   if (roll(state, 'treasury-man') < TREASURY_MAN.heat * detectiveLegal(state)) {
     state.treasuryMan = 0;
     state.notoriety = Math.min(100, state.notoriety + TREASURY_MAN.notoriety);
-    news.push({ kind: 'scandal', pop: 'inquiry', text: 'The President learns that a Treasury man has a gold account in your pay. The man is dismissed, and Congress wants to know who else was in it.' });
+    news.push({ kind: 'scandal', pop: 'inquiry', reasons: ['A Treasury official in your pay', 'Gold sales tipped in advance'], text: 'The President learns that a Treasury man has a gold account in your pay. The man is dismissed, and Congress wants to know who else was in it.' });
     return;
   }
   state.treasuryMan -= 1;
