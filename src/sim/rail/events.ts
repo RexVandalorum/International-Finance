@@ -338,7 +338,7 @@ const TIMELINE: TimelineEvent[] = [
     run: (s, news) => {
       if (s.tariff === 'war') return;
       s.tariff = 'war';
-      news.push({ kind: 'politics', text: 'With the Treasury short of revenue in the depression, Congress restores the duties it cut in 1872. Iron is dear again.' });
+      news.push({ kind: 'politics', text: 'With the Treasury short of revenue in the depression, Congress restores the duties it cut in 1872. Iron is costly again.' });
     },
   },
   {

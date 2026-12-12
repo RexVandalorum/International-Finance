@@ -46,11 +46,11 @@ describe('cities and towns of the trunk line wars', () => {
     expect(TOWNS.length).toBeGreaterThan(0);
     expect(survey(network, 'albany', 'syracuse', DEFAULT_SPEC)!.towns.stops).toEqual([]);
     expect(survey(network, 'albany', 'syracuse', { ...DEFAULT_SPEC, stops: 'villages' })!.towns.stops.length).toBeGreaterThan(0);
-    for (const id of ['troy', 'pottsville', 'martinsburg', 'jeffersonville', 'logansport', 'rockford', 'alton', 'ottawa', 'guelph']) expect(network.cities.get(id), id).toBeDefined();
+    for (const id of ['troy', 'pottsville', 'martinsburg', 'logansport', 'rockford', 'alton', 'ottawa', 'guelph']) expect(network.cities.get(id), id).toBeDefined();
     // A village that became a station leaves the map's village list.
     for (const name of ['Troy', 'Pottsville', 'Logansport', 'Rockford', 'Guelph']) expect(VILLAGES.some((v) => v.name === name), name).toBe(false);
     // Auburn, New York, is off the map: the Central runs by Syracuse and Rochester, not the old Auburn road.
-    expect(trunkLines1865.cities.length).toBe(123);
+    expect(trunkLines1865.cities.length).toBe(122);
   });
 
   it('has the county seats of northern Indiana for a line to take in when asked', () => {

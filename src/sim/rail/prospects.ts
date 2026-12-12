@@ -12,7 +12,7 @@ import { bookValue, cookFactor, earningsPerShare, parOf, worldOf, type CompanySt
 // what it earns, and over a year the price comes to rest on its earnings.
 //
 // Such stock was thinly held and rarely traded. There was little of it to
-// borrow, the loan of it was dear, and the insiders could call it in and
+// borrow, the loan of it was costly, and the insiders could call it in and
 // corner a bear whenever they chose.
 
 /** How hard the speculative market lifts or sinks an unopened road against an established one: the price goes with the market to this power. */
@@ -59,7 +59,7 @@ export function unopened(c: CompanyState): boolean {
 
 /**
  * A road founded in the game that the Street has not yet seen a year of earnings from: before it opens and in its first
- * year of running. Its stock is closely held: thin to trade, dear to borrow, and the insiders may corner a bear.
+ * year of running. Its stock is closely held: thin to trade, costly to borrow, and the insiders may corner a bear.
  */
 export function thin(c: CompanyState): boolean {
   return !!c.founded && (c.openMonths === undefined || c.openMonths < SEASONING_MONTHS);

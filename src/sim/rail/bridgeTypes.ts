@@ -41,7 +41,7 @@ export const BRIDGE_TYPES: Record<BridgeType, BridgeTypeInfo> = {
   },
   stone: {
     label: 'Stone arches', durability: 'stands a century',
-    blurb: 'Masonry piers and arches, built to outlast the company. Floods and ice go round it. Slow to raise and very dear.',
+    blurb: 'Masonry piers and arches, built to outlast the company. Floods and ice go round it. Slow to raise and very costly.',
     cost: 1.7, months: 20, from: 0, washout: 0.004, ram: 0.004, fire: 0,
   },
   iron: {
@@ -51,7 +51,7 @@ export const BRIDGE_TYPES: Record<BridgeType, BridgeTypeInfo> = {
   },
   steel: {
     label: 'Steel spans', durability: 'the strongest made',
-    blurb: 'Bessemer steel spans on piers sunk by caisson to bedrock, as Captain Eads built at St. Louis. Dear at first, cheaper every year.',
+    blurb: 'Bessemer steel spans on piers sunk by caisson to bedrock, as Captain Eads built at St. Louis. Costly at first, cheaper every year.',
     cost: 1.25, months: 14, from: 1874, washout: 0.005, ram: 0.006, fire: 0,
   },
 };
@@ -85,7 +85,7 @@ export function defaultBridgeType(year: number): BridgeType {
   return bridgeTypeOpen('steel', year) && steelBridgeFactor(year) <= 1.05 ? 'steel' : bridgeTypeOpen('iron', year) ? 'iron' : 'wood';
 }
 
-/** Steel spans against iron: dear when Eads used them, about the same a dozen years on. */
+/** Steel spans against iron: costly when Eads used them, about the same a dozen years on. */
 function steelBridgeFactor(year: number): number {
   const t = Math.min(1, Math.max(0, (year - BRIDGE_TYPES.steel.from) / 12));
   return BRIDGE_TYPES.steel.cost - (BRIDGE_TYPES.steel.cost - 1) * t;

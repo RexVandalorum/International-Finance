@@ -378,7 +378,7 @@ function honestMonth(state: RailGameState, s: Speculator, news: RailNews[]): voi
   const all = field(state).filter((f) => !s.positions.some((p) => p.market === f.market && p.asset === f.asset));
   if (all.length === 0) return;
   const budget = s.cash * Math.min(0.5, 0.25 * t.budget);
-  // A vengeful bear with a grudge sells what you hold, if it is at all dear.
+  // A vengeful bear with a grudge sells what you hold, if it is at all high.
   const spite = s.grudge && s.style === 'bear' && temperOf(s) === 'vengeful';
   let pick: { market: SchemeMarket; asset: string; side: 1 | -1; score: number } | null = null;
   for (const f of all) {

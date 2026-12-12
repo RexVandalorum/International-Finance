@@ -459,7 +459,7 @@ export const CHARACTER_WORD: Record<TownCharacter, string> = {
   booster: 'boosters, keen for a railroad',
   growing: 'growing fast',
   steady: 'steady',
-  grasping: 'grasping: dear right of way',
+  grasping: 'grasping: costly right of way',
   fading: 'fading',
 };
 
@@ -514,8 +514,8 @@ export const STOP_RULES: Record<StopLevel, {
   direct: { label: 'Air line', text: 'Straight between stations on the easiest ground. The cheapest and quickest line, and it leaves the country between to the wagon roads.', per: Infinity, max: 0, reach: 0, hamlets: 0, pace: 1 },
   main: { label: 'Main villages', text: 'Bends only for the largest villages close to the line.', per: 40, max: 2, reach: 0.6, hamlets: 0, pace: 0.97 },
   villages: { label: 'Villages', text: 'Stops at the villages on its way, about one every twenty miles.', per: 20, max: 5, reach: 1, hamlets: 0, pace: 0.93 },
-  country: { label: 'Country stops', text: 'Takes in villages further off and puts sidings at the hamlets between. Dearer and slower; the hamlets pay if the country fills up.', per: 12, max: 8, reach: 1.5, hamlets: 1 / 14, pace: 0.82 },
-  every: { label: 'Every hamlet', text: 'Stops at every collection of shacks along the way, with short feeders to the ones off the line. Much dearer and slower to build. If the region grows it is a gold mine; if it does not, a money pit.', per: 8, max: 12, reach: 2, hamlets: 1 / 6, pace: 0.68 },
+  country: { label: 'Country stops', text: 'Takes in villages further off and puts sidings at the hamlets between. More costly and slower; the hamlets pay if the country fills up.', per: 12, max: 8, reach: 1.5, hamlets: 1 / 14, pace: 0.82 },
+  every: { label: 'Every hamlet', text: 'Stops at every collection of shacks along the way, with short feeders to the ones off the line. Much more costly and slower to build. If the region grows it is a gold mine; if it does not, a money pit.', per: 8, max: 12, reach: 2, hamlets: 1 / 6, pace: 0.68 },
 };
 
 /** Old saves and specs: towns or all stops meant the villages. */
@@ -651,7 +651,9 @@ const NORTH_INDIANA: { name: string; at: Pt }[] = [
   { name: 'Delphi', at: [-86.68, 40.59] }, { name: 'Winamac', at: [-86.6, 41.05] }, { name: 'Knox', at: [-86.62, 41.3] },
   { name: 'Crown Point', at: [-87.36, 41.42] },
 ];
-const TRUNK_VILLAGES = [...VILLAGES, ...NORTH_INDIANA].filter((v) => !isStation(v));
+// Jeffersonville is left off the trunk line map: its road runs on to Louisville by the ferry.
+const TRUNK_LEFT_OUT: { name: string; at: Pt }[] = [{ name: 'Jeffersonville', at: [-85.74, 38.28] }];
+const TRUNK_VILLAGES = [...VILLAGES, ...NORTH_INDIANA].filter((v) => !isStation(v) && !TRUNK_LEFT_OUT.some((x) => sameSpot(x, v)));
 const TRUNK = { places: PLACES.filter((p) => !isStation(p)), villages: TRUNK_VILLAGES, towns: townsOf(TRUNK_VILLAGES, trunkLines1865.cities) };
 refill(PLACES, TRUNK.places);
 refill(VILLAGES, TRUNK.villages);

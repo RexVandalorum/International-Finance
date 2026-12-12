@@ -70,7 +70,7 @@ export const BACKGROUNDS: Record<BackgroundId, Background> = {
     id: 'speculator', label: 'Speculator', cash: 700_000,
     money: '$700,000, won on the gold room floor.',
     edge: 'You trade at the inside price: every purchase and sale of shares goes half a point better for you.',
-    catch: 'Bankers lend to a plunger reluctantly: less on your note, and two points dearer.',
+    catch: 'Bankers lend to a plunger reluctantly: less on your note, and two points more costly.',
     cast: 'Your broker, and the men you took the money from.',
   },
 };
@@ -118,7 +118,7 @@ const BRITISH_BACKGROUNDS: Record<BackgroundId, Background> = {
     id: 'speculator', label: 'Speculator', cash: 180_000,
     money: '£180,000, won in Spanish and Mexican bonds in Capel Court.',
     edge: 'You deal at the jobber\'s price: every purchase and sale of shares goes half a point better for you.',
-    catch: 'Bankers lend to a plunger reluctantly: less on your note, and two points dearer.',
+    catch: 'Bankers lend to a plunger reluctantly: less on your note, and two points more costly.',
     cast: 'Your broker, and the men you took the money from.',
   },
 };

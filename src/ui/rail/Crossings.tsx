@@ -68,7 +68,7 @@ export function CrossingPicker({ rivers, year, chosen, setChosen, quote }: { riv
           <fieldset key={river} className="crossing-pick">
             <legend>Crossing the {river}</legend>
             <p className="quiet small">
-              {early ? `No railroad has bridged the ${river} yet; the first bridge came about ${early}. A bridge now is dearer and slower the further it runs ahead of the art, ` : `Choose how the line gets over the ${river}. `}
+              {early ? `No railroad has bridged the ${river} yet; the first bridge came about ${early}. A bridge now is more costly and slower the further it runs ahead of the art, ` : `Choose how the line gets over the ${river}. `}
               A cheap low bridge goes out with the first great flood; stone stands, at a price{year < BRIDGE_TYPES.iron.from ? ', until iron trusses come in' : ''}. A ferry cannot wash out, but every train waits on the boat.
             </p>
             <CrossingBoxes river={river} year={year} value={value} onPick={(t) => setChosen({ ...chosen, [river]: t })} quote={(t) => quote(river, t)} />
@@ -122,7 +122,7 @@ export function CrossingModal({ network, game, crossing, ask, act, onClose, onDo
           <CrossingBoxes river={river} year={game.year} value={type} onPick={setType} current={out ? undefined : crossing.type}
             quote={(t) => crossingQuote(game, river, t, 1, terms)} />
         )}
-        <p className="quiet small">{BRIDGE_TYPES[pickType].blurb}{early && pickType !== 'ferry' && !repair ? ` No railroad has bridged the ${river} yet, so the work is dearer and slower than it will be after about ${early}.` : ''}</p>
+        <p className="quiet small">{BRIDGE_TYPES[pickType].blurb}{early && pickType !== 'ferry' && !repair ? ` No railroad has bridged the ${river} yet, so the work is more costly and slower than it will be after about ${early}.` : ''}</p>
         <dl className="works-ask-terms small">
           <div><dt>{repair ? 'Repair' : 'Contract'}</dt><dd>{formatDollars(q.cost)}</dd></div>
           <div><dt>Building</dt><dd>{q.months} months, {formatDollars(Math.ceil(q.cost / q.months))} a month</dd></div>

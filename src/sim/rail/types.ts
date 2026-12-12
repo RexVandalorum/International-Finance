@@ -76,7 +76,7 @@ export interface Railroad {
   /** Approximate capital in dollars. */
   stock: number;
   bonds: number;
-  /** Charges against the regional standard: 1.4 means 40% dearer. */
+  /** Charges against the regional standard: 1.4 means 40% more costly. */
   rateIndex?: number;
   /** Running costs against a typical line: steep or badly kept lines cost more. */
   costFactor?: number;

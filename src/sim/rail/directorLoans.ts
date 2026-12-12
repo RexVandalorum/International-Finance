@@ -11,7 +11,7 @@ import { bankOffers, canManage, worldOf, type CompanyState, type RailGameState, 
 // your note with the rest.
 //
 // Terms that favour you over the road are self-dealing. A rate more than two
-// points dearer than a banking house would lend at, or a commission over 5%,
+// points more costly than a banking house would lend at, or a commission over 5%,
 // gets into the papers and sours the shareholders against your board.
 
 /** The bank id a director's loan goes by in a road's ledger. */
@@ -21,7 +21,7 @@ export const DIRECTOR_NAME = 'You, as director';
 export const DIRECTOR_STEPS = [10_000, 25_000, 50_000, 100_000];
 /** The least you may lend. */
 export const DIRECTOR_MIN = 10_000;
-/** The dearest rate you may set, a year. */
+/** The highest rate you may set, a year. */
 export const DIRECTOR_MAX_RATE = 0.25;
 /** The largest commission you may keep back. */
 export const DIRECTOR_MAX_COMMISSION = 0.1;

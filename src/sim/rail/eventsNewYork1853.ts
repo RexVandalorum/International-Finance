@@ -64,7 +64,7 @@ export const NEW_YORK_TIMELINE: NewYorkEvent[] = [
     run: (s, news) => {
       s.market *= 0.93;
       trend(s, 0.97, 0.94, 8);
-      news.push({ kind: 'event', text: 'The Parker Vein Coal Company is found to have sold far more stock than it had any right to, and its directors cannot find the coal. Money is tight all autumn, and dear money stops half the new railroad schemes in the state.' });
+      news.push({ kind: 'event', text: 'The Parker Vein Coal Company is found to have sold far more stock than it had any right to, and its directors cannot find the coal. Money is tight all autumn, and costly money stops half the new railroad schemes in the state.' });
     },
   },
   {

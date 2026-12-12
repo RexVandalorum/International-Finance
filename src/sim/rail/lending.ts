@@ -51,7 +51,7 @@ export interface Borrower {
   kind: BorrowerKind;
   id: string;
   name: string;
-  /** The dearest rate it will pay, a year. */
+  /** The highest rate it will pay, a year. */
   ceiling: number;
   /** The most it will borrow more from you. */
   room: number;

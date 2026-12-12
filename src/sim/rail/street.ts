@@ -430,6 +430,6 @@ export function printIntoCorner(state: RailGameState, n: number, news: RailNews[
   const lost = op.bought * (at - c.price);
   state.baronCash[op.baron] = Math.max(0, (state.baronCash[op.baron] ?? 0) - lost * 0.5);
   delete state.railCorner;
-  news.push({ kind: 'scandal', railroad: op.railroad, text: `The ${roadName(state, op.railroad)} prints ${n.toLocaleString('en-US')} new shares overnight and sells them into ${baronName(state, op.baron)}'s buying for ${money(proceeds)}. The corner breaks, the price falls 30%, and he is left holding ${op.bought.toLocaleString('en-US')} shares bought dear.` });
+  news.push({ kind: 'scandal', railroad: op.railroad, text: `The ${roadName(state, op.railroad)} prints ${n.toLocaleString('en-US')} new shares overnight and sells them into ${baronName(state, op.baron)}'s buying for ${money(proceeds)}. The corner breaks, the price falls 30%, and he is left holding ${op.bought.toLocaleString('en-US')} shares bought at the top.` });
   return proceeds;
 }

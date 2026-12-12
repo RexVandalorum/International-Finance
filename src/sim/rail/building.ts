@@ -1,5 +1,5 @@
 import { defaultStops, normalizeStops, pointMiles, STOP_RULES, stopsSurveyBetween, type StopLevel, type StopsSurvey } from './towns';
-import { eraOf, isMania, onEra } from './era';
+import { eraOf, isIndiana, isMania, onEra } from './era';
 import type { Network } from './network';
 import { bridgeBarred, bridgeFactor, bridgeOpens, isMajorRiver, RIVERS, riversCrossed, type River } from './rivers';
 import type { City, Railroad } from './types';
@@ -23,6 +23,8 @@ export const COST_PER_MILE = 32_000;
 export const HILL_FACTOR = 1.7;
 /** Miles of track laid in a month. */
 export const BUILD_PACE = 10;
+/** Railroad Fever's lines went up slowly, through the woods with strap iron and unpaid gangs: half as long again as the usual pace. */
+export const FEVER_PACE = 1 / 1.5;
 /** Track wanders: miles of road per mile on the map. */
 export const ROUTE_FACTOR = 1.25;
 /** Longest line that can be chartered in one go. */
@@ -211,7 +213,7 @@ export function stopLevel(spec: BuildSpec | undefined): StopLevel {
   return spec?.towns ? 'villages' : defaultStops(eraOf());
 }
 
-/** Steel against iron rails, as extra on the whole cost of a line: dear at first, then cheaper every year. */
+/** Steel against iron rails, as extra on the whole cost of a line: costly at first, then cheaper every year. */
 export function steelPremium(year: number): number {
   // Steel rails cost twice iron in 1867 and about 1.37 times by 1880.
   const t = Math.min(1, Math.max(0, (year - STEEL_YEAR) / (1880 - STEEL_YEAR)));
@@ -234,7 +236,7 @@ export function specProblem(spec: BuildSpec, year: number): string | null {
 /** Miles laid in a month under this spec. */
 export function buildPace(spec: BuildSpec | undefined): number {
   const s = spec ?? DEFAULT_SPEC;
-  return BUILD_PACE * contractorById(s.contractor).pace * (s.double ? DOUBLE_PACE : 1) * STOP_RULES[stopLevel(s)].pace;
+  return BUILD_PACE * (isIndiana(eraOf()) ? FEVER_PACE : 1) * contractorById(s.contractor).pace * (s.double ? DOUBLE_PACE : 1) * STOP_RULES[stopLevel(s)].pace;
 }
 
 export interface Project {
@@ -298,7 +300,7 @@ export interface Junction {
 /** Work on a line it already has: a second track, steel rails, or a new stop at a village it passed by. */
 export type Upgrade = 'double' | 'steel' | 'stop';
 
-/** Steel rails against iron, by price a ton: twice as dear in 1867, about 1.37 times by 1880. */
+/** Steel rails against iron, by price a ton: twice as costly in 1867, about 1.37 times by 1880. */
 export function steelRatio(year: number): number {
   const t = Math.min(1, Math.max(0, (year - STEEL_YEAR) / (1880 - STEEL_YEAR)));
   return 2 - 0.63 * t;

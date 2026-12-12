@@ -8,7 +8,7 @@ import { bankOffers, bondTerms, trailing, worldOf, type RailGameState, type Rail
 import type { Baron } from './types';
 
 // Money for a road the banking houses will not touch. A baron who deals in
-// money, a Drew or a Forbes, may lend it himself, dear, short and on his own
+// money, a Drew or a Forbes, may lend it himself, costly, short and on his own
 // terms; and failing everyone, there is always the Street, where a road can
 // borrow on its notes at a rate that would shame a pawnbroker, for two years,
 // with the principal due in a lump.
@@ -90,7 +90,7 @@ export function streetOffer(state: RailGameState, railroad: string, amount: numb
   };
 }
 
-/** Barons who would lend the road this sum themselves, dear and short, when no house will. */
+/** Barons who would lend the road this sum themselves, costly and short, when no house will. */
 export function baronOffers(state: RailGameState, railroad: string, amount: number): PrivateOffer[] {
   const c = state.companies[railroad];
   if (!c || c.receivership > 0 || amount <= 0) return [];

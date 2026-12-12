@@ -21,19 +21,18 @@ function jeffersonville(): { g: RailGameState; id: string } {
   return { g, id: 'jeffersonville' };
 }
 
-/** Lay the Jeffersonville to Louisville line over the Ohio as though it had just opened with this crossing. */
+/** The road's own line from Indianapolis over the Ohio to Louisville, as though its crossing had just opened as this. */
 function bridged(type: 'ferry' | 'wood' | 'stone' | 'iron'): { g: RailGameState; id: string } {
   const { g, id } = jeffersonville();
-  g.built.push({ railroad: id, from: 'jeffersonville', to: 'louisville', miles: 2, opened: 1865 });
-  setCrossing(g, { railroad: id, from: 'jeffersonville', to: 'louisville', river: 'Ohio River', type, built: 1865 });
+  setCrossing(g, { railroad: id, from: 'indianapolis', to: 'louisville', river: 'Ohio River', type, built: 1865 });
   return { g, id };
 }
 
 describe('crossing the great rivers', () => {
-  it('makes the Ohio at Louisville a crossing of the line to Jeffersonville', () => {
+  it('makes the Ohio at Louisville a crossing of a line from Madison', () => {
     setEra(SCENARIO);
     const { g } = jeffersonville();
-    const s = survey(worldOf(g).network, 'jeffersonville', 'louisville', DEFAULT_SPEC, 1865)!;
+    const s = survey(worldOf(g).network, 'madison-in', 'louisville', DEFAULT_SPEC, 1865)!;
     expect(s.crossings?.map((x) => x.river)).toEqual(['Ohio River']);
     // Five years before the Louisville bridge: allowed, at a premium, and slower.
     expect(s.early).toEqual({ river: 'Ohio River', opens: 1870 });
@@ -76,26 +75,26 @@ describe('crossing the great rivers', () => {
     setEra(SCENARIO);
     const { g, id } = jeffersonville();
     const spec = { ...DEFAULT_SPEC, crossings: { 'Ohio River': 'ferry' as const } };
-    const ferry = survey(worldOf(g).network, 'jeffersonville', 'louisville', spec, 1865)!;
-    const stone = survey(worldOf(g).network, 'jeffersonville', 'louisville', { ...spec, crossings: { 'Ohio River': 'stone' } }, 1865)!;
+    const ferry = survey(worldOf(g).network, 'louisville', 'madison-in', spec, 1865)!;
+    const stone = survey(worldOf(g).network, 'louisville', 'madison-in', { ...spec, crossings: { 'Ohio River': 'stone' } }, 1865)!;
     expect(ferry.cost).toBeLessThan(stone.cost);
     expect(stone.months).toBeGreaterThan(ferry.months);
-    let s = railStep(g, { type: 'charter', railroad: id, from: 'jeffersonville', to: 'louisville', spec: { ...spec, crossings: { 'Ohio River': 'stone' } } });
+    let s = railStep(g, { type: 'charter', railroad: id, from: 'louisville', to: 'madison-in', spec: { ...spec, crossings: { 'Ohio River': 'stone' } } });
     const p = s.projects.find((x) => x.railroad === id)!;
     expect(p.months).toBe(stone.months);
     for (let i = 0; i < stone.months + 12 && s.projects.some((x) => x.id === p.id); i++) s = railStep(s, { type: 'endTurn' });
-    const x = crossingsOf(s, id).find((k) => k.river === 'Ohio River');
+    const x = crossingsOf(s, id).find((k) => k.river === 'Ohio River' && (k.from === 'madison-in' || k.to === 'madison-in'));
     expect(x?.type).toBe('stone');
   });
 
-  it('slows a road that ferries its trains, and more with the bridge down', () => {
+  it('wins through trade by bridging the ferry a road began with, and loses it with the bridge down', () => {
     setEra(SCENARIO);
     const a = bridged('ferry');
     const b = bridged('iron');
     const n = worldOf(a.g).network;
-    expect(crossingService(a.g, a.id, worldOf(a.g).network)).toBeLessThan(1);
-    expect(crossingService(b.g, b.id, worldOf(b.g).network)).toBe(1);
-    setCrossing(b.g, { railroad: b.id, from: 'jeffersonville', to: 'louisville', river: 'Ohio River', type: 'iron', built: 1865, out: { damage: 0.4, cause: 'flood', turn: 0 } });
+    expect(crossingService(a.g, a.id, worldOf(a.g).network)).toBe(1);
+    expect(crossingService(b.g, b.id, worldOf(b.g).network)).toBeGreaterThan(1);
+    setCrossing(b.g, { railroad: b.id, from: 'indianapolis', to: 'louisville', river: 'Ohio River', type: 'iron', built: 1865, out: { damage: 0.4, cause: 'flood', turn: 0 } });
     expect(crossingService(b.g, b.id, worldOf(b.g).network)).toBeLessThan(crossingService(a.g, a.id, n));
   });
 
@@ -135,7 +134,7 @@ describe('crossing the great rivers', () => {
       let lost = 0;
       for (let seed = 0; seed < 40; seed++) {
         g.seed = seed;
-        setCrossing(g, { railroad: id, from: 'jeffersonville', to: 'louisville', river: 'Ohio River', type, built: 1865 });
+        setCrossing(g, { railroad: id, from: 'indianapolis', to: 'louisville', river: 'Ohio River', type, built: 1865 });
         for (let t = 0; t < 60; t++) {
           g.month = (t % 12) + 1;
           bridgesMonth(g, []);

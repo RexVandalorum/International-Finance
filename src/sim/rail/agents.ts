@@ -185,14 +185,14 @@ export function agentsCost(state: RailGameState): number {
   return n;
 }
 
-/** The men in your pay, dearest first: the order their wages are paid in, so the cash goes to the men who matter most. */
+/** The men in your pay, most costly first: the order their wages are paid in, so the cash goes to the men who matter most. */
 export function payOrder(state: RailGameState): AgentKind[] {
   const kinds = (['press', 'detective', 'wire', 'attorney'] as AgentKind[]).filter((k) => state.agents?.[k]);
   const pay = (k: AgentKind) => { const spec = agentSpec(k, state.agents![k]!); return spec ? agentSalary(state, spec) : 0; };
   return kinds.sort((x, y) => pay(y) - pay(x));
 }
 
-/** The month's wages, dearest man first. A man who goes unpaid leaves. Mutates the state. */
+/** The month's wages, most costly man first. A man who goes unpaid leaves. Mutates the state. */
 export function agentsMonth(state: RailGameState, news: RailNews[]): void {
   const a = state.agents;
   if (!a) return;

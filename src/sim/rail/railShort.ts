@@ -27,7 +27,7 @@ export function railShortOf(state: Pick<RailGameState, 'railShorts'>, id: string
   return state.railShorts?.[id];
 }
 
-/** What the loan of a road's shares costs a year, against their value: dearer for a road not yet open, whose stock is closely held. */
+/** What the loan of a road's shares costs a year, against their value: more costly for a road not yet open, whose stock is closely held. */
 export function railShortFee(state: RailGameState, id: string): number {
   const c = state.companies[id];
   return SHORT_FEE * (c && thin(c) ? THIN_FEE : 1);

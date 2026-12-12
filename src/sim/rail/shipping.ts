@@ -85,7 +85,7 @@ export const VESSELS: Record<VesselClass, VesselSpec> = {
   },
   bulker: {
     kind: 'lake', label: 'Iron bulk freighter', cost: 140_000, tons: 1_600, berths: 0, speed: 220, crew: 16_000, fuel: 16, life: 30, months: 6, risk: 0.0007, from: 1869,
-    tip: 'A long iron hull with the engines aft and hatches all along: ore, coal and grain in bulk. Dear to build, cheap to run, and it lasts.',
+    tip: 'A long iron hull with the engines aft and hatches all along: ore, coal and grain in bulk. Costly to build, cheap to run, and it lasts.',
   },
   sailPacket: {
     kind: 'ocean', label: 'Sailing packet', cost: 70_000, tons: 800, berths: 200, speed: 140, crew: 22_000, fuel: 0, life: 20, months: 6, risk: 0.0018, until: 1875,
@@ -892,7 +892,7 @@ export function lineBondRoom(state: Pick<RailGameState, 'year' | 'month'>, l: Sh
   return Math.max(0, Math.floor((fleetValue(l, monthIndex(state.year, state.month)) * LINE_BOND_SHARE - lineDebt(l)) / 1000) * 1000);
 }
 
-/** The rate the bankers ask on new fleet bonds: dearer for a new line, cheaper for one that earns its coupons well. */
+/** The rate the bankers ask on new fleet bonds: more costly for a new line, cheaper for one that earns its coupons well. */
 export function lineBondRate(l: ShippingLine): number {
   const base = l.books.length < 6 ? 0.09 : (() => {
     const cover = lineEarnings(l) / Math.max(1, (lineDebt(l) + 1) * 0.07);
@@ -1008,7 +1008,7 @@ export function shippingMonth(state: RailGameState, world: Pick<World, 'network'
       crew: Math.round(p.crew), fuel: Math.round(p.fuel), portDues: Math.round(p.portDues), repairs: Math.round(p.repairs), insurance: Math.round(p.insurance),
       agents: Math.round(p.agents), interest: Math.round(p.interest), net: Math.round(p.net), load: Math.round(p.load * 100) / 100,
     };
-    // The president fills the boats or lets them run light; the marine superintendent runs them cheaper or dearer.
+    // The president fills the boats or lets them run light; the marine superintendent runs them cheaper or more costly.
     const sales = corpSalesFactor(l) - 1;
     if (sales) {
       const f = Math.round(book.freightRevenue * sales);
@@ -1069,7 +1069,7 @@ export function shippingMonth(state: RailGameState, world: Pick<World, 'network'
     // The working: the book's net, before the written-off hull, moves the treasury.
     l.treasury += Math.round(p.net);
 
-    // Coupons are in the plan; bonds falling due are paid off or renewed dear.
+    // Coupons are in the plan; bonds falling due are paid off or renewed at a higher rate.
     for (const b of [...(l.bonds ?? [])]) {
       if (b.due > now) continue;
       if (l.treasury >= b.amount) {

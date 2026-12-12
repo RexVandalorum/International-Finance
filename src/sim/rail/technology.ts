@@ -216,7 +216,7 @@ export function plantGap(tech: Tech, year: number): number {
   return Math.max(0, TECH_PARTS.reduce((s, p) => s + Math.max(0, frontier(p, year) - tech[p]), 0) / TECH_PARTS.length);
 }
 
-/** Shippers and travellers count old engines and cars as a dearer rate: they are slow, and lose and break the goods. */
+/** Shippers and travellers count old engines and cars as a more costly rate: they are slow, and lose and break the goods. */
 export function appealFactor(tech: Tech, rails: number, year: number): number {
   // To the nearest per cent: shippers notice a generation, not a month's deliveries, and route shares are recomputed only when it moves.
   return Math.round(Math.min(1.2, 1 + 0.06 * serviceGap(tech, rails, year)) * 100) / 100;

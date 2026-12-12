@@ -58,7 +58,7 @@ export const BANKS: Bank[] = [
   },
   {
     id: 'cooke', name: 'Jay Cooke & Co.', city: 'Philadelphia',
-    blurb: 'Sells bonds to small savers by newspaper advertisement. Dear to deal with, but it loves a line under construction.',
+    blurb: 'Sells bonds to small savers by newspaper advertisement. Costly to deal with, but it loves a line under construction.',
     rate: 0.005, cover: 1, commission: 0.05, term: 30, sinking: 0, construction: -0.01,
     until: ym(1873, 8),
   },
@@ -99,7 +99,7 @@ export const BANKS: Bank[] = [
     rate: -0.005, cover: 0.8, commission: 0.03, term: 10, sinking: 0, construction: -0.005,
     until: ym(1847, 9),
   },
-  // Indiana and the West, 1840 to 1869. After the state's default no one in Europe will lend to a Hoosier, and the money is dear.
+  // Indiana and the West, 1840 to 1869. After the state's default no one in Europe will lend to a Hoosier, and the money is costly.
   {
     scenario: INDIANA, id: 'state-bank-indiana', name: 'State Bank of Indiana', city: 'Indianapolis',
     blurb: 'Hugh McCulloch\'s sound state bank, with branches in every town of size. It lends on a road that is earning, for a few years at a time, and on nothing else.',
@@ -142,7 +142,7 @@ export const BANKS: Bank[] = [
     rate: -0.005, cover: 1.5, commission: 0.03, term: 30, sinking: 0, construction: false,
     from: ym(1853, 1),
   },
-  // Wall Street and State Street, in the years of the Central. Money is easy in 1853 and very dear after the panic of 1857.
+  // Wall Street and State Street, in the years of the Central. Money is easy in 1853 and very costly after the panic of 1857.
   {
     scenario: NYC, id: 'ny53-brown', name: 'Brown Brothers & Co.', city: 'Wall Street and Liverpool',
     blurb: 'The cotton bankers, with a Liverpool house that sells American railroad bonds to English investors. Cheap money, for the strongest roads only.',
@@ -171,7 +171,7 @@ export const BANKS: Bank[] = [
   },
   {
     scenario: NYC, id: 'ny53-cooke', name: 'Jay Cooke & Co.', city: 'Philadelphia',
-    blurb: 'The man who sells the war loans to every farmer in the North by advertisement. Dear to deal with, but it loves a line under construction.',
+    blurb: 'The man who sells the war loans to every farmer in the North by advertisement. Costly to deal with, but it loves a line under construction.',
     rate: 0.005, cover: 1, commission: 0.05, term: 30, sinking: 0, construction: -0.01,
     from: ym(1861, 1),
   },

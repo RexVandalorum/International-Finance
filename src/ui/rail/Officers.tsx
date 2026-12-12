@@ -359,7 +359,7 @@ function TreasurerNotes({ game, railroad }: { game: RailGameState; railroad: str
   return (
     <p className="quiet small">
       {debt > 0 ? `${formatDollars(debt)} of floating debt${c.redMonths ? `, ${c.redMonths} month${c.redMonths === 1 ? '' : 's'} in the red` : ''}. ` : `${formatDollars(c.treasury)} in the treasury. `}
-      {tre && !tre.self ? `${tre.name} will borrow on three-year notes after three months in the red, and tells you at the year's end if dear bonds can be called in.` : 'With no treasurer, borrowing and calling in bonds are left to you, under Finances.'}
+      {tre && !tre.self ? `${tre.name} will borrow on three-year notes after three months in the red, and tells you at the year's end if costly bonds can be called in.` : 'With no treasurer, borrowing and calling in bonds are left to you, under Finances.'}
     </p>
   );
 }

@@ -36,7 +36,7 @@ export function PlantSection({ game, railroad, mine }: { game: RailGameState; ra
       <dl className="fin-tiles">
         <Tile label="Carries" value={`${Math.round(p.capacity * 100)}%`} tone={p.capacity < 0.9 ? 'down' : undefined} sub={`of the 1865 standard: about ${Math.round((SINGLE_CAPACITY * p.capacity) / 1000).toLocaleString('en-US')}k a month on single track`} />
         <Tile label="Engine runs" value={`${p.range} mi`} sub="before it is changed, coaled and watered" />
-        <Tile label="Shippers' view" value={appeal > 1.005 ? `${Math.round((appeal - 1) * 100)}% worse` : 'As good as any'} tone={appeal > 1.03 ? 'down' : undefined} sub={appeal > 1.005 ? 'They count old engines and cars as a dearer rate' : 'Engines and cars of the day'} />
+        <Tile label="Shippers' view" value={appeal > 1.005 ? `${Math.round((appeal - 1) * 100)}% worse` : 'As good as any'} tone={appeal > 1.03 ? 'down' : undefined} sub={appeal > 1.005 ? 'They count old engines and cars as a more costly rate' : 'Engines and cars of the day'} />
       </dl>
       <table className="accounts plant">
         <thead><tr><th>Plant</th><th className="num" data-tip="Rated 1 for the plant of 1830 to 5 for that of the 1880s">Rating</th><th>What the road runs</th><th className="num" data-tip="The best to be had this year">Best</th></tr></thead>

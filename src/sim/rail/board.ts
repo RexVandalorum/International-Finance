@@ -45,7 +45,7 @@ export const REVERSE_SPLIT_PRICE = 25;
 export const REVERSE_RATIOS = [0.5, 0.2, 0.1] as const;
 
 export const MOTIONS: Record<Motion, { label: string; blurb: string }> = {
-  retireDebt: { label: 'Retire debt', blurb: 'Call in the dearest bonds with the cash the treasury can spare, at a 5% premium.' },
+  retireDebt: { label: 'Retire debt', blurb: 'Call in the most costly bonds with the cash the treasury can spare, at a 5% premium.' },
   repudiate: { label: 'Repudiate debt', blurb: 'Refuse to pay half the bonds. The interest falls at once, the bondholders sue, and no house sells the road\'s bonds for six years.' },
   dividend: { label: 'Special dividend', blurb: 'Pay out a quarter of the treasury\'s spare cash to the shareholders, you among them.' },
   split: { label: 'Split the stock', blurb: 'Give every holder more shares for each one: three for two, two for one or three for one. The price falls to match and small buyers can afford it again, the road\'s nominal capital grows, and the papers call it water.' },
@@ -444,7 +444,7 @@ export function spareCash(c: CompanyState): number {
   return Math.max(0, c.treasury - Math.max(50_000, c.bondInterest / 2));
 }
 
-/** Bonds the board would call in: the dearest line, with half the spare cash. */
+/** Bonds the board would call in: the most costly line, with half the spare cash. */
 export function retireOffer(c: CompanyState): { index: number; amount: number; rate: number } | null {
   const line = bondLedger(c).sort((a, b) => b.rate - a.rate)[0];
   if (!line) return null;

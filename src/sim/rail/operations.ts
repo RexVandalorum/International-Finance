@@ -99,7 +99,7 @@ export interface RebateDeal {
 
 /** A great shipper under contract sends full trainloads every day, and they cost this much less to work than odd cars. */
 export const STEADY_COST = 0.8;
-/** He keeps his side of a deal so long as the road's way, at his rebated price, is no dearer than this multiple of the cheapest. */
+/** He keeps his side of a deal so long as the road's way, at his rebated price, is no more costly than this multiple of the cheapest. */
 export const SHIPPER_LOYALTY = 1.25;
 
 /** How a great shipper under contract to a road divides a flow: over that road wherever it offers a fair way, at his rebated price; by price alone where it does not. */
@@ -269,7 +269,7 @@ export interface OperateInput {
   service?: Record<string, number>;
   /** Revenue against the usual by source for each railroad, from its stations, elevators and other works. */
   boost?: Record<string, Partial<Record<RevenueSource, number>>>;
-  /** How late each railroad's trains run on crowded track; shippers count it as a dearer rate. */
+  /** How late each railroad's trains run on crowded track; shippers count it as a more costly rate. */
   delay?: Record<string, number>;
   /** How shippers rate each railroad's engines and cars, as a factor on its rate when they choose a route: above 1 for old plant. */
   appeal?: Record<string, number>;

@@ -125,7 +125,6 @@ const cities: City[] = [
   { id: 'connellsville', town: true, industry: 'coal', hilly: true, name: 'Connellsville', state: 'Pennsylvania', lat: 40.02, lon: -79.59, population: 1_300, note: 'Beehive coke ovens on the Youghiogheny, burning the best coking coal in the country for the Pittsburgh furnaces.', ships: { coal: 150, passengers: 10 } },
   { id: 'martinsburg', town: true, hilly: true, name: 'Martinsburg', state: 'West Virginia', lat: 39.46, lon: -77.96, population: 3_400, note: 'The B&O\'s shops in the Shenandoah valley, burned by Jackson\'s men in the war and rebuilt.', ships: { grain: 30, passengers: 15 } },
   { id: 'ironton', town: true, industry: 'iron', hilly: true, name: 'Ironton', state: 'Ohio', lat: 38.54, lon: -82.68, population: 3_700, port: 'river', note: 'The Hanging Rock iron furnaces, smelting charcoal iron in the hills along the Ohio.', ships: { merchandise: 60, passengers: 10 }, draws: { coal: 0.4 }, water: 'ohio' },
-  { id: 'jeffersonville', town: true, name: 'Jeffersonville', state: 'Indiana', lat: 38.305, lon: -85.73, population: 4_000, port: 'river', note: 'The ferry landing opposite Louisville, and the end of the Jeffersonville Railroad. No bridge crosses the Ohio at the Falls: freight for Louisville goes over by ferry until somebody builds one.', ships: { merchandise: 40, grain: 30, passengers: 25 }, west: true, water: 'ohio' },
   { id: 'madison-in', town: true, hilly: true, name: 'Madison', state: 'Indiana', lat: 38.74, lon: -85.38, population: 8_100, port: 'river', note: 'Pork packers on the Ohio. The Madison and Indianapolis climbs out of town up the steepest incline on any railroad in the country.', ships: { livestock: 40, grain: 30, passengers: 15 }, west: true, water: 'ohio' },
   { id: 'logansport', town: true, name: 'Logansport', state: 'Indiana', lat: 40.75, lon: -86.36, population: 4_300, note: 'Where the Eel River meets the Wabash and the canal, and the Toledo, Wabash and Western crosses the roads to Chicago.', ships: { grain: 70, livestock: 20, passengers: 15 }, west: true },
   { id: 'michigan-city', town: true, name: 'Michigan City', state: 'Indiana', lat: 41.71, lon: -86.9, population: 3_300, port: 'lake', note: 'Indiana\'s one harbor on the lake, where the Michigan Central meets the road up from New Albany. The dunes blow sand into the streets.', ships: { grain: 40, passengers: 15 }, west: true, water: 'lakes' },
@@ -468,8 +467,8 @@ const lines1865: Railroad[] = [
   {
     id: 'jeffersonville', name: 'Jeffersonville Railroad', short: 'Jeffersonville', gauge: 'standard', chartered: 1848,
     control: 'Indiana directors', stock: 2.0 * M, bonds: 1.0 * M, insiders: 0.1, condition: 0.6,
-    segments: [{ from: 'indianapolis', to: 'jeffersonville', miles: 108, via: [[-85.9, 39.2], [-85.89, 38.96]] }],
-    blurb: 'From Indianapolis to Jeffersonville, on the Ohio opposite Louisville. Freight crosses by ferry: Congress has only just licensed a bridge at the Falls, and nobody has begun it.',
+    segments: [{ from: 'indianapolis', to: 'louisville', miles: 110, via: [[-85.9, 39.2], [-85.89, 38.96], [-85.74, 38.3]] }],
+    blurb: 'From Indianapolis to the Ohio opposite Louisville, and over by car ferry. Congress has only just licensed a bridge at the Falls, and nobody has begun it.',
   },
   {
     id: 'louisville-lexington', name: 'Louisville and Lexington Railroad', short: 'Louisville & Lexington', gauge: 'standard', chartered: 1847,

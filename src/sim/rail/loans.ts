@@ -36,7 +36,7 @@ export function loanLimit(state: RailGameState): number {
   return Math.floor(((c.shares * LOAN_ON_SHARES + c.goods * LOAN_ON_GOODS) * loanLimitBackground(state) * standingLoanLimit(state)) / LOAN_STEP) * LOAN_STEP;
 }
 
-/** Interest a year: dearer for the notorious, when money is tight, and dearest in a crunch; cheaper for a man society receives. */
+/** Interest a year: more costly for the notorious, when money is tight, and most costly in a crunch; cheaper for a man society receives. */
 export function loanRate(state: RailGameState): number {
   return Math.max(0.03, LOAN_RATE + standingLoanRate(state) + (state.notoriety / 100) * 0.06 + (state.creditCrunch > 0 ? 0.06 : strainPremium(state)) + loanRateBackground(state));
 }

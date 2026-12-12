@@ -9,10 +9,10 @@ import type { WorksKind } from './industry';
 
 // What a works costs depends on where it goes up. Its price splits three ways:
 // the ground it stands on, the plant (iron, engines, brick and timber) and the
-// hands who raise it. Ground is dear in a big city with a railroad and cheap
+// hands who raise it. Ground is costly in a big city with a railroad and cheap
 // out on the prairie. The plant has to be brought from the foundries and the
 // machine shops of the big towns, and that is cheap by rail or boat and very
-// dear by wagon, so a mill a hundred miles from the nearest railhead costs far
+// costly by wagon, so a mill a hundred miles from the nearest railhead costs far
 // more than one beside a trunk line. The hands are easy to find in a city;
 // in a hamlet or on the frontier they must be fetched and housed.
 
@@ -52,7 +52,7 @@ const PLANT_MOST = 3;
 /** Machine shops in the town itself, and ore, coal or timber at hand, take this off the plant. */
 const SHOPS_AT_HAND = 0.05;
 const STUFF_AT_HAND = 0.06;
-/** Ground in a town of this many people is the usual price: dearer in bigger towns, cheaper in smaller. */
+/** Ground in a town of this many people is the usual price: more costly in bigger towns, cheaper in smaller. */
 const USUAL_TOWN = 15_000;
 const LAND_GEARING = 0.35;
 const LAND_LEAST = 0.35;
@@ -198,7 +198,7 @@ export function siteCost(state: RailGameState, network: Network, kind: WorksKind
   const lots = landIndex(state, cityId) / RAILROAD_LAND;
   const land = size * lots;
   const landWhy = [
-    `${Math.round(people / 100) * 100 >= 1000 ? `${(Math.round(people / 1000) * 1000).toLocaleString('en-US')} people` : `A few hundred people`}: ground ${size >= 1.05 ? `dearer than in a town of ${USUAL_TOWN.toLocaleString('en-US')}` : size <= 0.95 ? `cheaper than in a town of ${USUAL_TOWN.toLocaleString('en-US')}` : 'at the usual price'} (×${size.toFixed(2)}).`,
+    `${Math.round(people / 100) * 100 >= 1000 ? `${(Math.round(people / 1000) * 1000).toLocaleString('en-US')} people` : `A few hundred people`}: ground ${size >= 1.05 ? `more costly than in a town of ${USUAL_TOWN.toLocaleString('en-US')}` : size <= 0.95 ? `cheaper than in a town of ${USUAL_TOWN.toLocaleString('en-US')}` : 'at the usual price'} (×${size.toFixed(2)}).`,
     `Town lots stand at ×${lots.toFixed(2)} the usual for a railroad town${served ? '' : ', with no railroad yet'}.`,
   ];
 
@@ -227,7 +227,7 @@ export function siteCost(state: RailGameState, network: Network, kind: WorksKind
   const hands = 1 + hamlet + frontier + cut;
   const handsWhy: string[] = [];
   if (hamlet > 0.005) handsWhy.push(`A small place: masons and carpenters must be brought in and housed (${pctWord(1 + hamlet)}).`);
-  if (frontier) handsWhy.push(`On the frontier, where hands are scarce and dear (${pctWord(1 + frontier)}).`);
+  if (frontier) handsWhy.push(`On the frontier, where hands are scarce and costly (${pctWord(1 + frontier)}).`);
   if (cut) handsWhy.push(`No railroad to bring the gangs and their keep (${pctWord(1 + cut)}).`);
   if (!handsWhy.length) handsWhy.push('Hands enough in the town at the going wage.');
 

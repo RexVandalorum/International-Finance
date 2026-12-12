@@ -302,7 +302,7 @@ function FleetTab({ game, act, line: l, now }: { game: RailGameState; act: (a: R
                 <tr key={v.id}>
                   <td>{v.name}</td>
                   <td className="small" data-tip={s.tip}>{s.label}</td>
-                  <td className={`num${old ? ' down' : ''}`} data-tip={old ? 'Past its working life: dear to keep and apt to be lost' : `Lasts about ${s.life} years`}>{v.building ? `${v.building} mo` : `${Math.floor(age)} yr`}</td>
+                  <td className={`num${old ? ' down' : ''}`} data-tip={old ? 'Past its working life: costly to keep and apt to be lost' : `Lasts about ${s.life} years`}>{v.building ? `${v.building} mo` : `${Math.floor(age)} yr`}</td>
                   <td className="num">{formatDollarsCompact(vesselValue(v, now))}</td>
                   <td>{!v.building && <button type="button" className="link small" data-tip={`Sell for ${formatDollars(Math.round(vesselValue(v, now) * VESSEL_RESALE))} into the treasury`} onClick={() => act({ type: 'sellVessel', id: l.id, vessel: v.id })}>Sell</button>}</td>
                 </tr>
