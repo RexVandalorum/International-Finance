@@ -6,7 +6,7 @@ import { AID_ACT_MONTHS, aidActPays, aidActPerMile, CONGRESS, effectiveMood, LEG
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
 import { PLAYER } from './control';
-import { absorb, mergerProblem, type MergerMix } from './merger';
+import { absorb, MERGER_PREMIUM, mergerProblem, mergerTerms, type MergerMix } from './merger';
 import { officialsOf, type Official } from './charters';
 import { opinionIn } from './opinion';
 import { governs } from './office';
@@ -129,8 +129,12 @@ export interface StateBill extends BillTrack {
   body: string;
   /** Aimed at one road. */
   aim?: Aim;
-  /** A consolidation the state must consent to: the roads and the terms. */
-  merger?: { buyer: string; target: string; mix: MergerMix; name?: string; title: string };
+  /**
+   * A consolidation the state must consent to: the roads and the terms. The
+   * price is fixed the day the boards agree, and the cash part of it is held
+   * in escrow out of the buyer's treasury until the house decides.
+   */
+  merger?: { buyer: string; target: string; mix: MergerMix; name?: string; title: string; price?: number; escrow?: number };
   /** Rival barons whose roads run here, against a consolidation. */
   against?: string[];
   /** A bill to repeal a law: its id. */
@@ -307,17 +311,46 @@ export function stateLawCostFactor(state: RailGameState, railroad: string): numb
   return 1 + (STOCK_LAW_COST * covered) / all;
 }
 
+/** The road a company now is, after any joinings since. */
+function survivor(state: RailGameState, id: string): string {
+  for (let i = 0; i < 20 && !state.companies[id] && state.merged?.[id]; i++) id = state.merged[id]!;
+  return id;
+}
+
+/** Give the cash held for a consolidation back to the buyer's treasury. Returns what came back. Mutates the state. */
+export function releaseEscrow(state: RailGameState, m: NonNullable<StateBill['merger']>): number {
+  const held = m.escrow ?? 0;
+  if (held <= 0) return 0;
+  m.escrow = 0;
+  const co = state.companies[survivor(state, m.buyer)];
+  if (co) co.treasury += held;
+  return held;
+}
+
+const dollars = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
+
+/** The legislature will not have it: the escrow goes back, and the word comes as a picture. Mutates the state. */
+function refuseConsolidation(state: RailGameState, b: StateBill, how: string, news: RailNews[], released = 0): void {
+  const m = b.merger!;
+  const back = released + releaseEscrow(state, m);
+  news.push({ pop: 'unconsolidated', kind: 'control', railroad: m.buyer, text: `${how}${back > 0 ? ` The ${dollars(back)} held in escrow goes back to the ${roadShort(state, m.buyer)}'s treasury.` : ''}` });
+}
+
+const roadShort = (state: RailGameState, id: string) => worldOf(state).network.railroads.get(survivor(state, id))?.short ?? id;
+
 function pass(state: RailGameState, b: StateBill, news: RailNews[]): void {
   const st = b.body;
   if (b.merger) {
     const m = b.merger;
-    const why = mergerProblem(state, m.buyer, m.target, m.mix);
+    // The escrow goes back into the treasury, and the deal pays out of it at the price agreed.
+    const back = releaseEscrow(state, m);
+    const why = mergerProblem(state, m.buyer, m.target, m.mix, { price: m.price });
     if (why) {
-      news.push({ kind: 'control', railroad: m.buyer, text: `The ${st} legislature consents to ${m.title.toLowerCase().replace(/^the /, 'the ')}, but it falls through: ${why.charAt(0).toLowerCase()}${why.slice(1)}` });
+      refuseConsolidation(state, b, `The ${st} legislature consents to ${m.title.toLowerCase()}, but it falls through: ${why.charAt(0).toLowerCase()}${why.slice(1)}`, news, back);
       return;
     }
-    news.push({ kind: 'politics', railroad: m.buyer, text: `The ${st} legislature passes the act for ${m.title.toLowerCase()}.` });
-    absorb(state, m.buyer, m.target, m.mix, news, m.name);
+    news.push({ pop: 'consolidated', kind: 'politics', railroad: m.buyer, text: `The ${st} legislature passes the act for ${m.title.toLowerCase()}.${back > 0 ? ` The ${dollars(back)} held in escrow is paid over to the ${roadShort(state, m.target)}'s shareholders.` : ''}` });
+    absorb(state, m.buyer, m.target, m.mix, news, m.name, undefined, MERGER_PREMIUM, m.price);
     const cc = state.companies[m.buyer];
     if (cc && cc.controller !== PLAYER && (state.holdings[m.buyer] ?? 0) > cc.shares / 2) cc.controller = PLAYER;
     return;
@@ -458,13 +491,16 @@ export function stateBillsMonth(state: RailGameState, rng: Rng, news: RailNews[]
     if (b.support + (rng.next() - 0.5) * 0.1 > 0) {
       const gov = governorOf(state, b.body);
       if ((gov || governs(state, b.body)) && b.support < OVERRIDE && rng.chance(vetoChance(state, b))) {
-        news.push({ kind: 'politics', text: `${billTitle(b)} passes the ${b.body} legislature, and ${governs(state, b.body) ? 'you veto it' : `Governor ${gov!.name} vetoes it`}. The members have not the votes to override him.` });
+        const text = `${billTitle(b)} passes the ${b.body} legislature, and ${governs(state, b.body) ? 'you veto it' : `Governor ${gov!.name} vetoes it`}. The members have not the votes to override him.`;
+        if (b.merger) refuseConsolidation(state, b, text, news);
+        else news.push({ kind: 'politics', text });
         continue;
       }
       if (gov && b.support >= OVERRIDE && rng.chance(vetoChance(state, b))) news.push({ kind: 'politics', text: `Governor ${gov.name} vetoes ${billTitle(b).toLowerCase()}, and the ${b.body} legislature passes it over his veto.` });
       pass(state, b, news);
     }
-    else news.push({ kind: b.merger ? 'control' : 'politics', ...(b.merger ? { railroad: b.merger.buyer } : {}), text: b.merger ? `The ${b.body} legislature refuses its consent to ${b.merger.title.toLowerCase()}. The roads stay as they were.` : `${billTitle(b)} fails in the ${b.body} legislature.` });
+    else if (b.merger) refuseConsolidation(state, b, `The ${b.body} legislature refuses its consent to ${b.merger.title.toLowerCase()}. The roads stay as they were.`, news);
+    else news.push({ kind: 'politics', text: `${billTitle(b)} fails in the ${b.body} legislature.` });
   }
   sb.open = sb.open.filter((x) => x.monthsLeft > 0);
 }
@@ -530,8 +566,10 @@ export function consentPending(state: Pick<RailGameState, 'stateBills'>, target:
 }
 
 /**
- * Two of your roads agree to join: the state where the road taken in runs
- * must pass an act for it. Mutates the state; returns false if no
+ * Two roads' boards agree to join: the state where the road taken in runs
+ * must pass an act for it. You need not run both roads; the buyer's board
+ * made the offer and the target's took it. The cash part of the price is
+ * held in escrow out of the buyer's treasury until the vote. Mutates the state; returns false if no
  * legislature need consent (Britain, or a road with no state), and the
  * caller joins them at once.
  */
@@ -543,10 +581,14 @@ export function askConsent(state: RailGameState, buyer: string, target: string, 
   const a = network.railroads.get(buyer)!;
   const z = network.railroads.get(target)!;
   const against = scenario.barons.filter((bn) => Object.entries(state.companies).some(([id, c]) => c.controller === bn.id && milesInState(state, id, st) > 0)).map((bn) => bn.id);
+  // The price is fixed today, and the cash part of it leaves the buyer's treasury for escrow until the house decides.
+  const terms = mergerTerms(state, buyer, target, mix);
+  const escrow = Math.max(0, Math.min(terms?.cash ?? 0, state.companies[buyer]?.treasury ?? 0));
+  if (escrow > 0) state.companies[buyer]!.treasury -= escrow;
   const b: StateBill = {
     id: 'consolidation', body: st, monthsLeft: CONSOLIDATION_MONTHS, mine: true,
     support: Math.max(-0.9, Math.min(0.9, STATE_BILLS.consolidation.start + effectiveMood(state, st) * 0.3 + opinionIn(state, st) * 0.2 - against.length * 0.05)),
-    merger: { buyer, target, mix, ...(name ? { name } : {}), title: `The consolidation of the ${z.short} with the ${a.short}` },
+    merger: { buyer, target, mix, ...(name ? { name } : {}), title: `The consolidation of the ${z.short} with the ${a.short}`, ...(terms ? { price: terms.price } : {}), ...(escrow > 0 ? { escrow } : {}) },
     ...(against.length ? { against } : {}),
   };
   const sb = stateBills(state);
@@ -561,7 +603,7 @@ export function askConsent(state: RailGameState, buyer: string, target: string, 
     }
     sb.open.push(b);
   }
-  news.push({ kind: 'control', railroad: buyer, text: `The ${a.short} and ${z.short} boards agree to join, and ask the ${st} legislature for an act of consolidation${busy ? ', which will take it up when it has done with the act before it' : `; it votes in ${CONSOLIDATION_MONTHS} months${before ? `, and ${billTitle(before).replace(/^A /, 'the ')} waits until it has` : ''}`}. Work it under Before the Legislatures.${against.length ? ` ${against.map((id) => scenario.barons.find((x) => x.id === id)?.name).join(' and ')} will fight it.` : ''}` });
+  news.push({ kind: 'control', railroad: buyer, text: `The ${a.short} and ${z.short} boards agree to join, and ask the ${st} legislature for an act of consolidation${escrow > 0 ? `. The ${a.short} puts ${dollars(escrow)}, the cash part of the price, in escrow until the vote` : ''}${busy ? ', which will take it up when it has done with the act before it' : `; it votes in ${CONSOLIDATION_MONTHS} months${before ? `, and ${billTitle(before).replace(/^A /, 'the ')} waits until it has` : ''}`}. Work it under Before the Legislatures.${against.length ? ` ${against.map((id) => scenario.barons.find((x) => x.id === id)?.name).join(' and ')} will fight it.` : ''}` });
   return true;
 }
 

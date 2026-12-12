@@ -17,7 +17,7 @@ export const GROUP_LABEL: Record<PopGroup, string> = {
 const GROUP_HINT: Record<PopGroup, string> = {
   personal: 'Your wedding, a child born, a mansion or a Newport cottage bought.',
   law: 'Suits, warrants, arrest, a committee looking into you or your construction company, and being shot.',
-  politics: 'Your charters granted or refused, a boss of yours sold to a rival, and election day when you have backed candidates.',
+  politics: 'Your charters and consolidations granted or refused, a boss of yours sold to a rival, and election day when you have backed candidates.',
   business: 'Winning or losing the chair of a road, a line opened, a road of yours in receivership, wrecks and strikes on your lines.',
   markets: 'A margin call that sells you out.',
   economy: 'Panics on Wall Street.',
@@ -46,6 +46,8 @@ export const POPS: Record<PopId, Pop> = {
   shot: { group: 'law', scene: 'shot', title: 'Shot', headline: 'Murder on the hotel stairs', mine: true },
   charter: { group: 'politics', scene: 'charter', title: 'In the Legislature', headline: 'Your charter is granted', mine: true },
   charterLost: { group: 'politics', scene: 'charter', title: 'In the Legislature', headline: 'Your charter is refused', mine: true },
+  consolidated: { group: 'politics', scene: 'charter', title: 'In the Legislature', headline: 'Your consolidation is approved', mine: true },
+  unconsolidated: { group: 'politics', scene: 'charter', title: 'In the Legislature', headline: 'Your consolidation is refused', mine: true },
   election: { group: 'politics', scene: 'election', title: 'Election Day', headline: 'The votes are counted', mine: true },
   defected: { group: 'politics', scene: 'defected', title: 'Sold Out', headline: 'Your boss changes sides', mine: true },
   won: { group: 'business', scene: 'won', title: 'The Annual Meeting', headline: 'You take the chair', mine: true },
