@@ -14,6 +14,7 @@ import { bondBlocks, listedRoadBonds } from '../../sim/rail/bondBlocks';
 import { BOND_LOT, bondsIncome, bondsWorth } from '../../sim/rail/wrecking';
 import { heldRoadBonds, OfferingRows, RoadBondRows } from './RailBonds';
 import { ariaSort, nextSort, sortMark, sortRows, useTableSort, type TableSort } from './tableSort';
+import { useColumnWidths } from './colWidths';
 
 // The Exchange's columns and the player's own views of them, kept like the
 // railroad list's: a standard view, and up to eight of the player's making.
@@ -178,11 +179,13 @@ export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'Th
   const [kept, setSort] = useTableSort(SORT_KEY);
   // A sort on a column the view no longer shows falls back to the listed order.
   const sort: TableSort = kept.key === 'name' || view.cols.includes(kept.key as ExColId) ? kept : { key: null, desc: false };
+  const widths = useColumnWidths(WIDTH_KEY);
   const head = (key: string, label: string, cls: string, tip?: string, text = false) => (
-    <th key={key} scope="col" className={cls} aria-sort={ariaSort(sort, key)}>
+    <th key={key} scope="col" className={`${cls} resizable`} aria-sort={ariaSort(sort, key)} {...widths.head(key)}>
       <button type="button" className={`sort${sort.key === key ? ' active' : ''}`} data-tip={tip} onClick={() => setSort(nextSort(sort, key, text, key === 'name'))}>
         {label}{sortMark(sort, key)}
       </button>
+      {widths.grip(key, label)}
     </th>
   );
   const [folded, setFolded] = useState<Record<string, boolean>>(loadFolded);
@@ -208,7 +211,7 @@ export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'Th
       </div>
       {editing && view.id !== EX_STANDARD.id && <ViewEditor view={view} change={views.change} remove={() => { views.remove(view.id); setEditing(false); }} />}
       <div className={`scroll ${fill ? 'fill-scroll' : 'capped-scroll'}`}>
-        <table>
+        <table {...widths.table(['name', ...view.cols])}>
           <thead>
             <tr>
               {head('name', 'Name', '', 'In listed order, then A to Z, then Z to A', true)}
@@ -265,6 +268,7 @@ export function ExchangePanel({ game, act, mineOnly = false, groups, title = 'Th
 
 const FOLD_KEY = 'international-finance:rail:exchange-fold';
 const SORT_KEY = 'international-finance:rail:exchange-sort';
+const WIDTH_KEY = 'international-finance:rail:exchange-widths';
 const GROUP_ICON: Record<string, IconName> = { government: 'bonds', corporate: 'bonds', stock: 'stock', agriculture: 'wheat', metals: 'ingot', energy: 'flame' };
 
 /** The groups you have opened or rolled up yourself, kept between visits; the rest follow what you hold. */

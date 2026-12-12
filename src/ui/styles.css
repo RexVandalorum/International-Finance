@@ -2442,3 +2442,12 @@ svg.inline { vertical-align: -2px; }
 .tab-wrap { display: inline-flex; align-items: center; }
 .tab-wrap.has-help > button[role="tab"] { padding-right: 28px; }
 .detail-tabs .tab-wrap > .help-mark { display: inline-grid; margin-left: -24px; padding: 0; width: 16px; height: 16px; border: 1px solid var(--ink-soft); border-radius: 50%; position: relative; z-index: 1; margin-bottom: 0; }
+
+/* Column heads the player can drag wider or narrower (colWidths.tsx). */
+:where(th.resizable) { position: relative; }
+th.resizable > button.sort { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.col-grip { position: absolute; top: 0; right: 0; bottom: 0; width: 7px; cursor: col-resize; z-index: 4; touch-action: none; }
+.col-grip::after { content: ''; position: absolute; top: 20%; bottom: 20%; right: 0; width: 2px; border-radius: 1px; background: transparent; }
+th.resizable:hover > .col-grip::after, .col-grip:focus-visible::after, .col-grip.dragging::after { background: var(--accent); }
+.col-grip:focus-visible { outline: none; }
+table.cols-fixed > thead > tr > th, table.cols-fixed > tbody > tr > td:not([colspan]), table.cols-fixed > tbody > tr > th:not([colspan]) { overflow: hidden; text-overflow: ellipsis; }

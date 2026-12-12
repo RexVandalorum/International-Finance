@@ -121,7 +121,7 @@ export function IconButton({ icon, label, tip, onClick, disabled, className = ''
  * screen. Panels that scroll or clip cannot cut it off.
  */
 export function TooltipLayer() {
-  const [tip, setTip] = useState<{ text: string; r: DOMRect } | null>(null);
+  const [tip, setTip] = useState<{ text: string; r: DOMRect; under?: boolean } | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => {
@@ -129,7 +129,8 @@ export function TooltipLayer() {
     const show = (el: Element) => {
       const text = el.getAttribute('data-tip');
       if (!text) return;
-      setTip({ text, r: el.getBoundingClientRect() });
+      // data-tip-at="below" on the element or around it asks for the tip underneath, off what is above.
+      setTip({ text, r: el.getBoundingClientRect(), under: el.closest('[data-tip-at]')?.getAttribute('data-tip-at') === 'below' });
     };
     const over = (e: Event) => {
       const el = find(e.target);
@@ -154,7 +155,7 @@ export function TooltipLayer() {
       document.removeEventListener('scroll', hide, true);
     };
   }, []);
-  // Measure the tip once drawn, then place it: above the element if it fits, else below,
+  // Measure the tip once drawn, then place it: above the element if it fits (below if it asks), else the other side,
   // else on whichever side has more room; always held inside the window.
   useLayoutEffect(() => {
     const el = box.current;
@@ -165,7 +166,7 @@ export function TooltipLayer() {
     const pad = 6, gap = 8;
     const { width: w, height: h } = el.getBoundingClientRect();
     const roomAbove = r.top - gap - pad, roomBelow = vh - r.bottom - gap - pad;
-    const below = h > roomAbove && (h <= roomBelow || roomBelow > roomAbove);
+    const below = tip.under ? h <= roomBelow || roomBelow > roomAbove : h > roomAbove && (h <= roomBelow || roomBelow > roomAbove);
     let top = below ? r.bottom + gap : r.top - gap - h;
     top = Math.min(Math.max(top, pad), Math.max(pad, vh - h - pad));
     let left = r.left + r.width / 2 - w / 2;

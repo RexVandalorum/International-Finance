@@ -26,6 +26,7 @@ import { assignKey, hotkeysNow, keyOf, useHotkeys } from './hotkeys';
 import { KeyPicker } from './KeyPicker';
 import { col, COL_GROUPS, COLS, MAX_VIEWS, STANDARD, useShareViews, type ColId, type View } from './shareColumns';
 import { cur } from '../../sim/rail/money';
+import { useColumnWidths } from './colWidths';
 
 const PREFS_KEY = 'international-finance:rail:share-list';
 const FOLDED_KEY = 'international-finance:rail:share-list-folded';
@@ -215,12 +216,14 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, on
     return b ? { title: b.name, color: b.color } : { title: 'Independent boards', color: INDEPENDENT_COLOR };
   };
 
+  const widths = useColumnWidths('international-finance:rail:railroads-widths');
+  const fixedCols = widths.table(['name', ...shown]);
   const header = (id: ColId) => {
     const k = col(id);
     const key: SortKey = `col:${id}`;
     const active = prefs.key === key;
     return (
-      <th key={id} scope="col" className={k.text ? '' : 'num'} aria-sort={active ? (prefs.desc ? 'descending' : 'ascending') : 'none'}>
+      <th key={id} scope="col" className={`${k.text ? '' : 'num'} resizable`} aria-sort={active ? (prefs.desc ? 'descending' : 'ascending') : 'none'} {...widths.head(id)}>
         <button
           className={`sort${active ? ' active' : ''}`}
           data-tip={k.tip}
@@ -228,6 +231,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, on
         >
           {k.label}{active ? (prefs.desc ? ' ▾' : ' ▴') : ''}
         </button>
+        {widths.grip(id, k.label)}
       </th>
     );
   };
@@ -318,10 +322,10 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, on
       </div>
       {editing && view.id !== STANDARD.id && <ViewEditor view={view} change={shareViews.change} remove={() => { shareViews.remove(view.id); setEditing(false); setExpanded(false); }} />}
       <div className={`table-scroll share-scroll ${fill ? 'fill-scroll' : 'capped-scroll'}`} ref={scroller}>
-        <table className={`market-table rail-table${shown.length > 5 ? ' many-cols' : ''}`}>
+        <table className={`market-table rail-table${shown.length > 5 ? ' many-cols' : ''} ${fixedCols.className}`} style={fixedCols.style}>
           <thead>
             <tr>
-              <th scope="col" aria-sort={prefs.key === 'name' ? (prefs.desc ? 'descending' : 'ascending') : 'none'}>
+              <th scope="col" className="resizable" aria-sort={prefs.key === 'name' ? (prefs.desc ? 'descending' : 'ascending') : 'none'} {...widths.head('name')}>
                 <button
                   className={`sort${prefs.key === 'name' || prefs.key === 'owner' ? ' active' : ''}`}
                   title={flat ? 'A to Z, then Z to A' : 'Group by owner, then A to Z, then Z to A'}
@@ -329,6 +333,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, on
                 >
                   {`${british ? 'Railway' : 'Railroad'}${prefs.key === 'owner' ? ', by owner' : prefs.key === 'name' ? ` ${prefs.desc ? '▾' : '▴'}` : ''}`}
                 </button>
+                {widths.grip('name', british ? 'Railway' : 'Railroad')}
               </th>
               {shown.map(header)}
             </tr>
