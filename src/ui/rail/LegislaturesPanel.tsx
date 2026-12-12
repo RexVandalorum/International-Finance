@@ -100,16 +100,16 @@ export function BillCard({ game, body, title, blurb, ifPassed, lobby, track, wan
         {track.amended && <span className="tag" data-tip="Your attorney's amendments are in it: if it passes, a bad law lapses in two years">amended</span>}
         <span className="quiet small">{track.monthsLeft} mo.</span>
       </div>
-      <div className="bill-meter" role="meter" data-tip={`${odds}.${who ? ` ${who}.` : ''}`} aria-label={`Votes for ${title}: ${odds.toLowerCase()}`} aria-valuemin={-1} aria-valuemax={1} aria-valuenow={Math.round(track.support * 100) / 100}>
+      <div className="bill-meter" role="meter" data-tip-at="below" data-tip={`${odds}.${who ? ` ${who}.` : ''}`} aria-label={`Votes for ${title}: ${odds.toLowerCase()}`} aria-valuemin={-1} aria-valuemax={1} aria-valuenow={Math.round(track.support * 100) / 100}>
         <span className="against">Against</span>
         <div className="track"><span className={track.support >= 0 ? 'for' : 'against'} style={track.support >= 0 ? { left: '50%', width: `${pct - 50}%` } : { left: `${pct}%`, width: `${50 - pct}%` }} /></div>
         <span className="for">For</span>
       </div>
-      <div className="bill-side segmented" role="radiogroup" aria-label={`Your side on ${title}`}>
+      <div className="bill-side segmented" role="radiogroup" data-tip-at="below" aria-label={`Your side on ${title}`}>
         <button role="radio" aria-checked={side === 1} className={side === 1 ? 'active' : ''} onClick={() => setSide(1)}>For</button>
         <button role="radio" aria-checked={side === -1} className={side === -1 ? 'active' : ''} onClick={() => setSide(-1)}>Against</button>
       </div>
-      <div className="bill-moves">
+      <div className="bill-moves" data-tip-at="below">
         {MOVE_ORDER.filter((m) => !(MOVES[m].needs === 'state' && body === CONGRESS)).map((m) => {
           const why = problem(m);
           const push = movePush(game, m, body);
