@@ -9,6 +9,7 @@ import { cover } from './complicity';
 import { canManage, recordDeal, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import { offence, statesOf, yourStates } from './legal';
 import { cur } from './money';
+import { illicitSince } from './illicit';
 import { printIntoCorner } from './street';
 
 // The dark arts of the Gilded Age: watering stock, printing shares into a
@@ -275,6 +276,22 @@ export function judgeOut(state: RailGameState, id: string, rng: Rng, news: RailN
 }
 
 /** Monthly consequences: cooked books found out, court orders lapsing, investigations. Mutates the state. */
+/** The charges a legislature's committee on your dealings puts to you: your name, the books you cooked, the orders you bought, the year's illicit takings. */
+export function dealingsReasons(state: RailGameState): string[] {
+  const { network } = worldOf(state);
+  const short = (id: string) => network.railroads.get(id)?.short ?? id;
+  const mine = Object.entries(state.companies);
+  const cooked = mine.filter(([, c]) => c.controller === PLAYER && c.cooked).map(([id]) => short(id));
+  const orders = mine.filter(([, c]) => c.injunction?.byPlayer && c.injunction.months > 0).map(([id]) => short(id));
+  const from = state.month === 12 ? { year: state.year, month: 1 } : { year: state.year - 1, month: state.month + 1 };
+  return [
+    `${notorietyWord(state.notoriety)} name (${Math.round(state.notoriety)})`,
+    ...(cooked.length ? [`Cooked books: ${cooked.join(', ')}`] : []),
+    ...(orders.length ? [`Bought injunctions: ${orders.join(', ')}`] : []),
+    ...illicitSince(state, from).map((l) => `${l.label}: ${cur()}${Math.round(l.amount).toLocaleString('en-US')}`),
+  ];
+}
+
 export function reckoning(state: RailGameState, rng: Rng, news: RailNews[]): void {
   for (const [id, c] of Object.entries(state.companies)) {
     if (c.cooked && c.cooked > 0) {
@@ -313,10 +330,11 @@ export function reckoning(state: RailGameState, rng: Rng, news: RailNews[]): voi
   state.notoriety = Math.max(Math.min(state.notoriety, notorietyFloor(state)), state.notoriety - 0.5 * fadeTrait(state));
   if (state.notoriety > 60 && rng.chance((state.notoriety - 60) / 300)) {
     const fine = Math.round(Math.max(50_000, state.cash * 0.1) * counselFactor(state));
+    const reasons = dealingsReasons(state);
     state.cash -= fine;
     state.notoriety = Math.max(0, state.notoriety - 25);
     for (const c of Object.values(state.companies)) if (c.controller === PLAYER && c.cooked) c.cooked = 0;
-    news.push({ pop: 'inquiry', kind: 'scandal', text: `A committee of the legislature investigates your dealings. Your lawyers keep you out of prison, but the settlement costs ${cur()}${fine.toLocaleString('en-US')}.` });
+    news.push({ pop: 'inquiry', reasons, kind: 'scandal', text: `A committee of the legislature investigates your dealings. Your lawyers keep you out of prison, but the settlement costs ${cur()}${fine.toLocaleString('en-US')}.` });
     offence(state, rng, news, { states: yourStates(state), severity: 0.25, cause: 'your dealings' });
   }
 }

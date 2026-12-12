@@ -169,6 +169,11 @@ export function EventPopup({ queue, onNext, resumeSpeed, onResume, onSettings, g
         <div className="popup90-paper">
           <h3>{pop.headline}</h3>
           <p>{n.text}</p>
+          {n.reasons?.length ? (
+            <ul className="popup90-reasons" aria-label="Why you are called">
+              {n.reasons.map((r) => <li key={r}>{r}</li>)}
+            </ul>
+          ) : null}
           {n.pop === 'defected' && n.boss && <Defection game={game} act={act} id={n.boss} />}
         </div>
         <div className="popup90-buttons">

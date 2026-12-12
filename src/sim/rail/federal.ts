@@ -370,7 +370,7 @@ export function applyBillMove(state: RailGameState, body: string, b: BillTrack, 
           : body === CONGRESS
             ? `A House committee subpoenas the accounts: your money has been reaching members voting on ${what}. Members who took it now vote the other way to save their seats.`
             : `A clerk in the ${body} capitol talks: your money has been reaching members voting on ${what}. Those who took it now vote the other way to save their seats.`;
-    news.push({ ...(body === CONGRESS && (move === 'senator' || move === 'dinners') ? { pop: 'inquiry' as const } : {}), kind: 'scandal', text });
+    news.push({ ...(body === CONGRESS && (move === 'senator' || move === 'dinners') ? { pop: 'inquiry' as const, reasons: [move === 'senator' ? 'A member on retainer' : 'Dinners for the committee', `Money to members voting on ${what}`] } : {}), kind: 'scandal', text });
     offence(state, rng, news, {
       states: body === CONGRESS ? [] : [body],
       severity: move === 'dirt' ? 0.4 : 0.3,
