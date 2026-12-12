@@ -8,22 +8,23 @@ import { TownStops } from './TownStops';
 
 
 /** A year's traffic run in the background, after the route has stood still a moment, so clicking about the map stays quick. */
-function useFirstYear(state: RailGameState, railroad: string, base?: RailGameState): FirstYear | null | undefined {
+function useFirstYear(state: RailGameState, railroad: string, base?: RailGameState, skip = false): FirstYear | null | undefined {
   const [year, setYear] = useState<FirstYear | null | undefined>(undefined);
   useEffect(() => {
     setYear(undefined);
+    if (skip) return;
     const t = setTimeout(() => {
       const after = firstYearEstimate(state, railroad);
       const before = base ? firstYearEstimate(base, railroad) : null;
       setYear(after && before ? less(after, before) : after);
     }, 200);
     return () => clearTimeout(t);
-  }, [state, railroad, base]);
+  }, [state, railroad, base, skip]);
   return year;
 }
 
 /** What the line adds: the road's year with it, less its year without. */
-function less(a: FirstYear, b: FirstYear): FirstYear {
+export function less(a: FirstYear, b: FirstYear): FirstYear {
   const revenue = { ...a.revenue };
   for (const k of Object.keys(revenue) as (keyof FirstYear['revenue'])[]) revenue[k] -= b.revenue[k] ?? 0;
   return { revenue, gross: a.gross - b.gross, expenses: a.expenses - b.expenses, interest: a.interest - b.interest, net: a.net - b.net };
@@ -33,7 +34,7 @@ function less(a: FirstYear, b: FirstYear): FirstYear {
  * The first line of a new road as a sheet: each leg's miles, rivers and bid, the
  * charter fees, and what the line would earn in its first twelve months.
  */
-export function CharterSheet({ legs, stops, cityName, charters, charterFee, game, base, railroad, bondInterest, direct = false }: {
+export function CharterSheet({ legs, stops, cityName, charters, charterFee, game, base, railroad, bondInterest, direct = false, known }: {
   legs: Survey[];
   stops: string[];
   cityName: (id: string) => string;
@@ -49,8 +50,11 @@ export function CharterSheet({ legs, stops, cityName, charters, charterFee, game
   bondInterest: number;
   /** The route is set to run straight past the villages. */
   direct?: boolean;
+  /** The year already run for the route tiles, so it is not run twice. */
+  known?: { year: FirstYear | null | undefined };
 }) {
-  const year = useFirstYear(game, railroad, base);
+  const own = useFirstYear(game, railroad, base, !!known);
+  const year = known ? known.year : own;
   const sum = (f: (l: Survey) => number) => legs.reduce((t, l) => t + f(l), 0);
   const bid = sum((l) => l.cost);
   const total = bid + charterFee;
@@ -126,7 +130,7 @@ export function CharterSheet({ legs, stops, cityName, charters, charterFee, game
           <TownStops survey={l.towns} />
         </div>
       ))}
-      {!towns && <p className="quiet small">{direct ? 'No village stops: move the Route slider off Direct to stop at the villages on the way.' : 'No villages lie near enough to the route to stop at.'}</p>}
+      {!towns && <p className="quiet small">{direct ? 'No village stops: pick the Villages route to stop at the villages on the way.' : 'No villages lie near enough to the route to stop at.'}</p>}
 
       <div className="sheet-scroll">
         <table className="sheet earnings">

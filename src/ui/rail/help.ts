@@ -40,15 +40,15 @@ export const HELP = {
     history: 'Most American railroads were built on bonds sold in London, Amsterdam and Frankfurt. When European buyers lost faith in 1873, construction across the country stopped almost overnight.',
   },
   newTrack: {
-    title: 'New track',
+    title: 'New Track',
     game: '',
     points: [
-      'Click the two ends on the map. Miles, hills and rivers set the cost.',
-      'Spur: click one town and the branch leaves your track where the line passes nearest, so you build only the miles from there.',
-      'Route: slide from an air line (cheapest, fastest, no stops) to every hamlet (dearest and slowest, with sidings that pay only if the region grows).',
-      'Villages a line stops at grow faster, and one with a line that reaches 3,000 people (and twice its old size) becomes a town and a station; without a railroad it takes 8,000. Towns past 20,000 count as cities.',
-      'Pay the contractor in cash, bonds or new stock: paper costs more but asks no credit.',
-      'Track opens in sections. A new line starts with a third of its local trade and grows for six years.',
+      'New Line: Select a town on a route and then select additional desired destinations.',
+      'Spur: Select one town and the spur leaves your track where the line passes nearest.',
+      'Route: Select how direct you want the route from Air Line, Villages or Every Hamlet.',
+      'Villages with a line grow faster, and once the population doubles to at least 3,000 it becomes a town and a station. Towns past 20,000 become cities.',
+      'Pay the contractor in a mix of cash, bonds or new stock.',
+      'A new line starts with a third of its local trade and grows for six years.',
     ],
   },
   construction: {

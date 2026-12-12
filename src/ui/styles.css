@@ -2090,13 +2090,6 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 .option-name { font-size: 0.8rem; font-weight: bold; line-height: 1.15; }
 .option-cost { font-size: 0.78rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; line-height: 1.15; }
 .track-kind { margin: 6px 0; grid-template-columns: 1fr 1fr; }
-.route-slider { display: grid; gap: 3px; }
-.route-slider input[type="range"] { width: 100%; accent-color: var(--accent); margin: 2px 0 0; }
-.route-ticks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
-.route-ticks button { background: none; border: 0; padding: 0; font: inherit; font-size: 0.72rem; line-height: 1.1; color: var(--ink-soft); cursor: pointer; text-align: center; }
-.route-ticks button:first-child { text-align: left; }
-.route-ticks button:last-child { text-align: right; }
-.route-ticks button.active { color: var(--ink); font-weight: bold; }
 .option-tile.active .option-cost, .option-tile.current .option-cost { color: var(--ink); }
 /* The construction drawer, second pass: card names that open the company, reports and sheets. */
 div.company-card { cursor: pointer; }
@@ -2418,3 +2411,31 @@ svg.inline { vertical-align: -2px; }
 .plunger-face { width: 44px; height: 53px; overflow: hidden; display: block; }
 .plunger-face .bio-photo-empty { font-size: 1rem; }
 .plunger-head .tag.temper { color: var(--ink-soft); font-style: italic; text-transform: none; letter-spacing: 0; }
+/* Track and rails on one line: tiles of one size, as wide as the longest name. */
+.build-opts { display: inline-grid; justify-self: start; max-width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)) 4px repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto; gap: 3px 5px; }
+.build-opts > .label { grid-row: 1; }
+.build-opts-group { display: contents; }
+.build-opts-group > *, .build-opts > span[aria-hidden] { grid-row: 2; }
+.option-tile.bare { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 6px; text-align: center; min-width: 0; }
+.option-tile.bare .icon { grid-row: auto; }
+.option-tile.bare .option-name { font-size: 0.76rem; }
+/* The route as three tiles, each with its cost, revenue and profit; the most profitable outlined. */
+.route-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-items: start; }
+.route-tile { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 5px 6px; cursor: pointer; min-width: 0; }
+.route-tile.best { border: 2px solid var(--up); padding: 4px 5px; }
+.route-tile.best.active { box-shadow: 0 0 0 1px var(--up); }
+.route-figs { margin: 0; display: grid; gap: 1px; font-size: 0.74rem; font-variant-numeric: tabular-nums; }
+.route-figs > div { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; }
+.route-figs dd { white-space: nowrap; }
+.route-figs dt { color: var(--ink-soft); }
+.route-figs dd { margin: 0; text-align: right; }
+.route-figs .route-net { border-top: 1px solid var(--rule); padding-top: 2px; font-weight: bold; }
+.route-figs .route-net dt { color: inherit; }
+.route-figs .route-sub { font-size: 0.7rem; padding-left: 6px; }
+.route-tile .sheet-fold { border: none; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.route-tile .sheet-fold:hover:not(:disabled) { color: var(--accent); }
+.route-tile .sheet-fold:disabled { cursor: default; }
+/* The ? beside the Build track tab. */
+.tab-wrap { display: inline-flex; align-items: center; }
+.tab-wrap.has-help > button[role="tab"] { padding-right: 28px; }
+.detail-tabs .tab-wrap > .help-mark { display: inline-grid; margin-left: -24px; padding: 0; width: 16px; height: 16px; border: 1px solid var(--ink-soft); border-radius: 50%; position: relative; z-index: 1; margin-bottom: 0; }
