@@ -327,8 +327,8 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, o
           <>
             {back()}
             <h2>Options</h2>
-            <ThemeOptions />
             <MapStyleOptions />
+            <ThemeOptions />
           </>
         )}
 

@@ -140,8 +140,8 @@ export function GameMenu({ game, onNew, onLoad, onBiographies, onPictures, onMai
             {panel === 'options' && (
               <>
                 <h2 id="game-modal-title">Options</h2>
-                <ThemeOptions />
                 <MapStyleOptions />
+                <ThemeOptions />
               </>
             )}
             {panel === 'save' && (

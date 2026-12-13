@@ -1,6 +1,7 @@
-import { isIndiana, isMania, isPacific, onEra, refill } from '../../sim/rail/era';
+import { eraOf, isIndiana, isMania, isPacific, onEra, refill } from '../../sim/rail/era';
 import { WEST_BOUNDS, WEST_LABELS, WEST_LAKES, WEST_MINOR_RIVERS, WEST_MOUNTAINS, WEST_PRAIRIE, WEST_RIVER_LABELS, WEST_SEAS, WEST_STATE_LINES, WEST_STATE_NAMES, WEST_TERRAIN_LABELS, WEST_WOODS } from './geographyWest';
 import { RAIL_SCENARIOS } from '../../sim/rail/railGame';
+import { PLACES, VILLAGES } from '../../sim/rail/towns';
 import { BRITISH_BOUNDS, BRITISH_LABELS, BRITISH_LAKES, BRITISH_MINOR_RIVERS, BRITISH_MOUNTAINS, BRITISH_PRAIRIE, BRITISH_RIVER_LABELS, BRITISH_SEAS, BRITISH_STATE_LINES, BRITISH_STATE_NAMES, BRITISH_TERRAIN_LABELS, BRITISH_WOODS } from './geographyBritain';
 // Rough outlines of the water on the trunk line map, in [longitude, latitude].
 // Drawn by hand at the scale of a period railroad map, not a survey.
@@ -161,7 +162,7 @@ export const MINOR_RIVERS: { name: string; points: Pt[]; wide?: boolean }[] = [
   { name: 'Wisconsin', points: [[-89.45, 44.5], [-89.46, 43.54], [-90.0, 43.2], [-91.0, 43.0]] },
 ];
 
-export { PLACES, VILLAGES } from '../../sim/rail/towns';
+export { PLACES, VILLAGES };
 
 /** State lines, as drawn on a period map. Borders along the Ohio and Mississippi follow the rivers already drawn. */
 export const STATE_LINES: Pt[][] = [
@@ -418,10 +419,34 @@ const WEST: typeof AMERICA = {
   bounds: WEST_BOUNDS, lakes: WEST_LAKES, seas: WEST_SEAS, mountains: WEST_MOUNTAINS, prairie: WEST_PRAIRIE, woods: WEST_WOODS,
   minor: WEST_MINOR_RIVERS, lines: WEST_STATE_LINES, names: WEST_STATE_NAMES, labels: WEST_LABELS, riverLabels: WEST_RIVER_LABELS, terrain: WEST_TERRAIN_LABELS, quiet: [],
 };
+/** Room past the outermost towns, as a share of the map's span, so a town at the edge shows whole with its name. */
+const EDGE_ROOM = { x: 0.045, y: 0.035 };
+
+/**
+ * The map's edges pushed out where a town stands at or near one, so the map
+ * can be scrolled a little beyond the last town. Towns far off the map (the
+ * country-wide village list on a corner map) are left off it as before.
+ */
+export function roomy(bounds: typeof BOUNDS, id: string): typeof BOUNDS {
+  const dx = (bounds.east - bounds.west) * EDGE_ROOM.x;
+  const dy = (bounds.north - bounds.south) * EDGE_ROOM.y;
+  const cities = RAIL_SCENARIOS.find((s) => s.id === id)?.cities ?? [];
+  const pts: Pt[] = [...cities.map((c): Pt => [c.lon, c.lat]), ...PLACES.map((p) => p.at), ...VILLAGES.map((v) => v.at)]
+    .filter(([lon, lat]) => lon > bounds.west - dx && lon < bounds.east + dx && lat > bounds.south - dy && lat < bounds.north + dy);
+  const b = { ...bounds };
+  for (const [lon, lat] of pts) {
+    b.west = Math.min(b.west, lon - dx);
+    b.east = Math.max(b.east, lon + dx);
+    b.south = Math.min(b.south, lat - dy);
+    b.north = Math.max(b.north, lat + dy);
+  }
+  return b;
+}
+
 onEra((id) => {
   const g = isMania(id) ? BRITAIN : isPacific(id) ? WEST : isIndiana(id) ? INDIANA_MAP : AMERICA;
   // A scenario on part of the American map draws only its own corner of it.
-  refill(BOUNDS, RAIL_SCENARIOS.find((s) => s.id === id)?.bounds ?? g.bounds);
+  refill(BOUNDS, roomy(RAIL_SCENARIOS.find((s) => s.id === id)?.bounds ?? g.bounds, id));
   refill(LAKES, g.lakes);
   refill(SEAS, g.seas);
   refill(MOUNTAINS, g.mountains);
@@ -435,3 +460,5 @@ onEra((id) => {
   refill(RIVER_LABELS, g.riverLabels);
   refill(TERRAIN_LABELS, g.terrain);
 });
+// The opening map is drawn before any scenario is entered: give it the same room.
+if (eraOf() === 'trunk-lines-1865') refill(BOUNDS, roomy(AMERICA.bounds, 'trunk-lines-1865'));
