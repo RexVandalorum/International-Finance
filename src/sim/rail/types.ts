@@ -96,6 +96,10 @@ export interface Baron {
   born: number;
   /** The year they enter the game, if later than the start. */
   arrives?: number;
+  /** The month they arrive, 1 to 12. January when missing. */
+  arrivesMonth?: number;
+  /** How a baron new to a sandbox makes his entrance: chartering a road of his own, or buying control of an independent one. */
+  debut?: 'found' | 'takeover';
   /** What the papers say when they arrive, in place of the usual notice. */
   arrivesText?: string;
   /** Ink colour for this baron's lines on the map. */

@@ -10,12 +10,13 @@ const run = (g: RailGameState, months: number) => {
 };
 
 describe('a sandbox of your own making', () => {
-  it('opens on the calendar you choose, with history off and the barons moved to match', () => {
+  it('opens on the calendar you choose, with history on its own dates and the barons moved to match', () => {
     const g = newRailGame(SCENARIO, 7, { name: 'A. Tester', sandbox: { calendar: 1900 } });
     expect(g.year).toBe(1900);
     expect(g.month).toBe(1);
     expect(g.sandbox!.shift).toBe(35);
-    expect(g.sandbox!.history).toBe(false);
+    // The country's history runs on the calendar's own dates.
+    expect(g.sandbox!.history).toBe(true);
     expect(g.sandbox!.endYear).toBe(trunkLines1865.endYear + 35);
     const { scenario } = worldOf(g);
     const late = trunkLines1865.barons.find((b) => b.arrives)!;

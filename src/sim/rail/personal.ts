@@ -1,6 +1,6 @@
 import type { Rng } from '../rng';
 import type { RailGameState, RailNews } from './railGame';
-import { showmanCost } from './traits';
+import { retainerCost, showmanCost } from './traits';
 import { householdBackground } from './backgrounds';
 import { cur } from './money';
 import { isMania, onEra, refill } from './era';
@@ -528,7 +528,7 @@ export function standingTarget(state: RailGameState): number {
 export function upkeep(state: RailGameState): number {
   const p = state.personal;
   if (!p) return 0;
-  return (livingIn(p).reduce((s, id) => s + ownedItem(p, id).upkeep, 0) + showmanCost(state)) * householdBackground(state);
+  return (livingIn(p).reduce((s, id) => s + ownedItem(p, id).upkeep, 0) + showmanCost(state) + retainerCost(state)) * householdBackground(state);
 }
 
 /** The household's month, line by line: the upkeep of each thing you own, and a showman's evenings out. */
@@ -538,6 +538,7 @@ export function householdLines(state: RailGameState): { label: string; monthly: 
   const k = householdBackground(state);
   const lines = livingIn(p).map((id) => ownedItem(p, id)).filter((it) => it.upkeep > 0).map((it) => ({ label: it.label, monthly: it.upkeep * k }));
   if (showmanCost(state) > 0) lines.push({ label: isMania(state.scenarioId) ? 'Champagne, the opera and the theatre' : 'Champagne, the opera and the theatre', monthly: showmanCost(state) * k });
+  if (retainerCost(state) > 0) lines.push({ label: 'Your lawyers\' retainer', monthly: retainerCost(state) * k });
   return lines;
 }
 

@@ -1,6 +1,6 @@
 import { huntFactor } from './agentJobs';
 import { attorneyDefence, detectiveSuits } from './agents';
-import { difficultyOf } from './difficulty';
+import { difficultyOf, LITIGIOUS } from './difficulty';
 import { shotTrait } from './traits';
 import type { Rng } from '../rng';
 import { charteredStates } from './charters';
@@ -128,7 +128,7 @@ export function rivalJudges(state: RailGameState, stateName: string): boolean {
 /** Chance a prosecutor swears out a warrant for an offence of this weight in a state. */
 export function warrantChance(state: RailGameState, stateName: string, severity: number): number {
   if (!LEGISLATURES[stateName]) return 0;
-  return Math.min(0.95, severity * (1 - pullIn(state, stateName)) * (rivalJudges(state, stateName) ? 1.5 : 1) * counselFactor(state) * difficultyOf(state).legal);
+  return Math.min(0.95, severity * (1 - pullIn(state, stateName)) * (rivalJudges(state, stateName) ? 1.5 : 1) * counselFactor(state) * difficultyOf(state).legal * (state.player?.traits.includes('litigious') ? LITIGIOUS : 1));
 }
 
 export function quashCost(stateName: string): number {

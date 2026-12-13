@@ -2,7 +2,8 @@ import { useMemo, useRef, useState } from 'react';
 import { buildNetwork, routeMiles } from '../../sim/rail/network';
 import type { NewGameOptions } from '../../sim/rail/player';
 import { drawRoads, enterScenario, MONTH_NAMES, type RailGameState } from '../../sim/rail/railGame';
-import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATE_ORDER, CLIMATES, GROWTHS, LATE_STARTS, SANDBOX_FUNDS, VOLATILITIES, type Climate, type SandboxOptions } from '../../sim/rail/sandbox';
+import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATE_ORDER, CLIMATES, GROWTHS, LATE_STARTS, VOLATILITIES, type Climate, type SandboxOptions } from '../../sim/rail/sandbox';
+import { INTERVAL_MAX, INTERVAL_MIN, madeRoads, MAX_RIVALS, MAX_ROADS } from '../../sim/rail/sandboxSetup';
 import type { RailScenario } from '../../sim/rail/types';
 import { formatDollars } from '../format';
 import { loadSaves } from './GameMenu';
@@ -34,13 +35,14 @@ function ScenarioFacts({ scenario, plan, onPlay }: { scenario: RailScenario; pla
   enterScenario(scenario.id);
   // In a sandbox, only the roads that will exist are on the map: none at all on an empty one.
   const ids = plan ? new Set(plan.rules.roadIds ?? scenario.railroads.map((r) => r.id)) : null;
-  const roads = ids ? scenario.railroads.filter((r) => ids.has(r.id)) : scenario.railroads;
+  const roads = plan?.rules.roadKind === 'random' ? plan.rules.madeRoads ?? [] : ids ? scenario.railroads.filter((r) => ids.has(r.id)) : scenario.railroads;
   const network = useMemo(() => buildNetwork({ ...scenario, railroads: roads }), [scenario, roads.map((r) => r.id).join(',')]);
   const miles = roads.reduce((s, r) => s + routeMiles(r), 0);
   const chiefs = scenario.barons.filter((b) => !b.heirOf);
-  const playing = plan && plan.rules.rivals !== undefined ? chiefs.slice(0, plan.rules.rivals) : chiefs;
-  const first = playing.filter((b) => !b.arrives);
-  const later = playing.filter((b) => b.arrives);
+  const first = chiefs.filter((b) => !b.arrives);
+  const later = chiefs.filter((b) => b.arrives);
+  const rivals = plan?.rules.rivals ?? chiefs.length;
+  const starters = Math.min(rivals, plan?.rules.starters ?? first.length);
   const calendar = plan?.rules.calendar ?? scenario.startYear;
   const arrive = calendar + (plan?.head ?? 0);
   const end = plan ? (plan.rules.endYear === null ? null : plan.rules.endYear ?? arrive + (scenario.endYear - scenario.startYear)) : scenario.endYear;
@@ -53,25 +55,43 @@ function ScenarioFacts({ scenario, plan, onPlay }: { scenario: RailScenario; pla
       </figure>
       <div className="facts-head">
         <div>
-          <h3>{scenario.name}</h3>
-          <p className="quiet small">{scenario.region}</p>
+          <h3>{plan ? scenario.region : scenario.name}</h3>
+          {!plan && <p className="quiet small">{scenario.region}</p>}
         </div>
         {onPlay && <button className="primary" onClick={onPlay}>Who are you? ▸</button>}
       </div>
       <dl className="facts">
         <div><dt>The years</dt><dd>January {arrive} to {end === null ? 'no end' : `December ${end}`}</dd></div>
-        {plan && plan.head > 0 && <div><dt>Baron head start</dt><dd>The barons play from {calendar}, {plan.head} years before you</dd></div>}
-        <div><dt>Railroads</dt><dd>{roads.length ? `${roads.length} ${roads.length === 1 ? 'company' : 'companies'}, ${miles.toLocaleString('en-US')} miles` : 'None: an empty map, for others and you to build on'}</dd></div>
+        <div><dt>Railroads</dt><dd>{roads.length ? `${roads.length} ${roads.length === 1 ? 'company' : 'companies'}, ${miles.toLocaleString('en-US')} miles` : 'None: an empty map'}</dd></div>
         <div><dt>Cities</dt><dd>{scenario.cities.length}</dd></div>
-        <div><dt>At the table</dt><dd>{first.length ? first.map((b) => b.name).join(', ') : 'No rival barons'}</dd></div>
-        {later.length > 0 && <div><dt>Coming later</dt><dd>{later.map((b) => `${b.name} (${b.arrives! + shift})`).join(', ')}</dd></div>}
-        {plan && <div><dt>Business</dt><dd>{CLIMATES[plan.rules.economy ?? 'steady'].label}</dd></div>}
-        {plan && <div><dt>The market</dt><dd>{vol?.label ?? 'Historical'}</dd></div>}
-        {plan && <div><dt>History</dt><dd>{shift || plan.rules.history === false ? 'Left out: only the market and the weather' : 'The panics, fires and strikes, on their dates'}</dd></div>}
-        {plan?.rules.cash ? <div><dt>Starting money</dt><dd>{formatDollars(plan.rules.cash)}</dd></div> : null}
+        {plan ? (
+          <>
+            <div><dt>Rival barons</dt><dd>{rivals || 'None'}</dd></div>
+            {rivals > 0 && <div><dt>Baron starts</dt><dd>{plan.rules.starts === 'random' ? 'By chance' : `${starters} at first${starters < rivals ? `, then one every ${plan.rules.interval ?? 2}+ years` : ''}`}{plan.head > 0 ? `; ${plan.head} years' head start` : ''}</dd></div>}
+            <div><dt>Business</dt><dd>{CLIMATES[plan.rules.economy ?? 'steady'].label}</dd></div>
+            <div><dt>The market</dt><dd>{vol?.label ?? 'Historical'}</dd></div>
+            <div><dt>History</dt><dd>{plan.rules.history === 'random' || plan.rules.history === false ? 'Random' : 'Historic'}</dd></div>
+          </>
+        ) : (
+          <>
+            <div><dt>At the table</dt><dd>{first.length ? first.map((b) => b.name).join(', ') : 'No rival barons'}</dd></div>
+            {later.length > 0 && <div><dt>Coming later</dt><dd>{later.map((b) => `${b.name} (${b.arrives! + shift})`).join(', ')}</dd></div>}
+          </>
+        )}
       </dl>
       {!plan && <p className="quiet small">{scenario.sourceNote}</p>}
     </div>
+  );
+}
+
+/** A two-way toggle in a setup row. */
+function Pick<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string; tip?: string }[]; onChange: (v: T) => void; label: string }) {
+  return (
+    <span className="segmented" role="radiogroup" aria-label={label}>
+      {options.map((o) => (
+        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} className={value === o.value ? 'active' : ''} data-tip={o.tip} onClick={() => onChange(o.value)}>{o.label}</button>
+      ))}
+    </span>
   );
 }
 
@@ -80,42 +100,56 @@ function SandboxSetup({ scenarios, scenarioId, setScenarioId, rules, setRules, h
   rules: SandboxOptions; setRules: (r: SandboxOptions) => void; head: number; setHead: (n: number) => void;
 }) {
   const scenario = scenarios.find((s) => s.id === scenarioId) ?? scenarios[0]!;
-  const chiefs = scenario.barons.filter((b) => !b.heirOf).length;
+  const chiefs = scenario.barons.filter((b) => !b.heirOf);
+  const rivals = rules.rivals ?? chiefs.length;
   const calendar = rules.calendar ?? scenario.startYear;
   const span = scenario.endYear - scenario.startYear;
-  const moved = calendar !== scenario.startYear;
   const set = (patch: Partial<SandboxOptions>) => setRules({ ...rules, ...patch });
+  const random = rules.roadKind === 'random';
+  const most = random ? MAX_ROADS : Math.min(MAX_ROADS, scenario.railroads.length);
+  const roads = Math.min(most, rules.roads ?? most);
   // Which roads exist is drawn here, so the map beside it shows exactly the roads you will find.
-  const draw = (n: number) => set(n >= scenario.railroads.length ? { roads: n, roadIds: undefined } : { roads: n, roadIds: drawRoads(scenario, n, Math.floor(Math.random() * 2 ** 32)) });
+  const draw = (n: number, kind = rules.roadKind) => {
+    const seed = Math.floor(Math.random() * 2 ** 32);
+    if (kind === 'random') return set({ roadKind: kind, roads: n, roadIds: undefined, madeRoads: madeRoads(scenario, n, seed) });
+    return set({ roadKind: kind, roads: n, madeRoads: undefined, roadIds: n >= scenario.railroads.length ? undefined : drawRoads(scenario, n, seed) });
+  };
+  const starters = Math.min(rivals, rules.starters ?? chiefs.filter((b) => !b.arrives).length);
   const arrive = calendar + head;
   const ends = rules.endYear === null ? 'never' : String((rules.endYear ?? arrive + span) - arrive);
+  const setRivals = (n: number) => set({ rivals: n, starters: Math.min(n, starters) });
   return (
     <div className="sandbox-setup">
       <label className="desk-row"><span>The map</span>
         <select value={scenario.id} onChange={(e) => setScenarioId(e.target.value)}>
-          {scenarios.map((s) => <option key={s.id} value={s.id}>{s.region}: {s.railroads.length} railroads, {s.cities.length} cities</option>)}
+          {scenarios.map((s) => <option key={s.id} value={s.id}>{s.region}</option>)}
         </select>
       </label>
       <label className="desk-row"><span>Opens in</span>
         <span className="range-row">
           <input type="range" min={CALENDAR_FIRST} max={CALENDAR_LAST} step={1} value={calendar} aria-label="The year the game opens"
-            onChange={(e) => set({ calendar: Number(e.target.value), endYear: rules.endYear === null ? null : Number(e.target.value) + head + (ends === 'never' ? span : Number(ends)), ...(Number(e.target.value) !== scenario.startYear ? { history: false } : {}) })} />
+            onChange={(e) => set({ calendar: Number(e.target.value), endYear: rules.endYear === null ? null : Number(e.target.value) + head + (ends === 'never' ? span : Number(ends)) })} />
           <strong>January {calendar}</strong>
         </span>
       </label>
-      <label className="desk-row"><span>Rival barons</span>
+      <label className="desk-row" data-tip="The map's own barons come first; past them, newcomers of no history. Barons left out never come, and their roads answer to their boards."><span>Rival barons</span>
         <span className="range-row">
-          <input type="range" min={0} max={chiefs} step={1} value={rules.rivals ?? chiefs} aria-label="Number of rival barons" onChange={(e) => set({ rivals: Number(e.target.value) })} />
-          <strong>{(rules.rivals ?? chiefs) === chiefs ? `All ${chiefs}` : rules.rivals === 0 ? 'None' : rules.rivals}</strong>
+          <input type="range" min={0} max={MAX_RIVALS} step={1} value={rivals} aria-label="Number of rival barons" onChange={(e) => setRivals(Number(e.target.value))} />
+          <strong>{rivals === 0 ? 'None' : rivals}</strong>
         </span>
       </label>
-      <label className="desk-row"><span>Railroads</span>
-        <span className="range-row">
-          <input type="range" min={0} max={scenario.railroads.length} step={1} value={rules.roads ?? scenario.railroads.length} aria-label="Number of railroads at the start" onChange={(e) => draw(Number(e.target.value))} />
-          <strong>{(rules.roads ?? scenario.railroads.length) === scenario.railroads.length ? `All ${scenario.railroads.length}` : rules.roads === 0 ? 'None: an empty map' : `${rules.roads}, drawn at random`}</strong>
-          {(rules.roads ?? 0) > 0 && (rules.roads ?? 0) < scenario.railroads.length && <button type="button" className="link small" onClick={() => draw(rules.roads ?? 0)}>Draw again</button>}
+      <div className="desk-row"><span>Railroads</span>
+        <span className="setup-stack">
+          <Pick label="Railroads" value={random ? 'random' : 'historical'} onChange={(v) => draw(Math.min(v === 'random' ? MAX_ROADS : Math.min(MAX_ROADS, scenario.railroads.length), roads), v)}
+            options={[{ value: 'historical', label: 'Historical', tip: 'The roads that were really built here, drawn at random down to the number you choose.' }, { value: 'random', label: 'Random', tip: 'Roads of chance between the towns of the map, owned by no one in history.' }]} />
+          <span className="range-row">
+            <input type="range" min={0} max={most} step={1} value={roads} aria-label="Number of railroads at the start" onChange={(e) => draw(Number(e.target.value))} />
+            <strong>{roads === 0 ? 'None' : roads}
+              {roads > 0 && (random || roads < scenario.railroads.length) && <button type="button" className="link small" data-tip="Draw again" onClick={() => draw(roads)}> ↻</button>}
+            </strong>
+          </span>
         </span>
-      </label>
+      </div>
       <label className="desk-row"><span>Business</span>
         <select value={rules.economy ?? 'steady'} onChange={(e) => set({ economy: e.target.value as Climate })}>
           {CLIMATE_ORDER.map((c) => <option key={c} value={c}>{CLIMATES[c].label}: {CLIMATES[c].blurb}</option>)}
@@ -131,33 +165,39 @@ function SandboxSetup({ scenarios, scenarioId, setScenarioId, rules, setRules, h
           {GROWTHS.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
         </select>
       </label>
-      <label className="desk-row"><span>Starting money</span>
-        <select value={rules.cash ?? 0} onChange={(e) => set({ cash: Number(e.target.value) || undefined })}>
-          <option value={0}>What your man would have</option>
-          {SANDBOX_FUNDS.map((n) => <option key={n} value={n}>{formatDollars(n)}</option>)}
-        </select>
-      </label>
-      <label className="desk-row"><span>Baron head start</span>
-        <select value={head} onChange={(e) => { const n = Number(e.target.value); setHead(n); if (typeof rules.endYear === 'number') set({ endYear: rules.endYear + n - head }); }}>
-          {LATE_STARTS.map((n) => <option key={n} value={n}>{n ? `The barons play ${n} years before you arrive` : 'None: you start with the barons'}</option>)}
-        </select>
-      </label>
-      <label className="desk-row"><span>History</span>
-        <select value={moved || rules.history === false ? 'off' : 'on'} disabled={moved} onChange={(e) => set({ history: e.target.value === 'on' })}>
-          <option value="on">The panics, fires and strikes of history, on their dates</option>
-          <option value="off">No history: only what the market and the weather bring</option>
-        </select>
-      </label>
+      <div className="desk-row"><span>Baron starts</span>
+        <span className="setup-stack">
+          <Pick label="Baron starts" value={rules.starts === 'random' ? 'random' : 'set'} onChange={(v) => set({ starts: v, starters: v === 'set' ? starters : undefined, interval: v === 'set' ? rules.interval ?? 2 : undefined })}
+            options={[{ value: 'set', label: 'Set', tip: 'Choose how many barons start with a head start, and how often the rest arrive.' }, { value: 'random', label: 'Random', tip: 'The game draws which barons start and how often the rest arrive.' }]} />
+          {rules.starts !== 'random' && (
+            <span className="range-row" data-tip="Barons at work from the first. The rest arrive later, on dates of chance, each founding a road or buying control of an independent one.">
+              <input type="range" min={0} max={rivals} step={1} value={starters} aria-label="Barons with a head start" disabled={rivals === 0} onChange={(e) => set({ starters: Number(e.target.value), interval: rules.interval ?? 2 })} />
+              <strong>{starters === 0 ? 'None at first' : `${starters} at first`}</strong>
+            </span>
+          )}
+          <span className="range-row" data-tip="Years the barons at work play before you arrive. Only a man of your own making arrives late.">
+            <input type="range" min={0} max={LATE_STARTS.length - 1} step={1} value={Math.max(0, LATE_STARTS.indexOf(head))} aria-label="Head start in years"
+              onChange={(e) => { const n = LATE_STARTS[Number(e.target.value)] ?? 0; setHead(n); if (typeof rules.endYear === 'number') set({ endYear: rules.endYear + n - head }); }} />
+            <strong>{head ? `${head} years' head start` : 'No head start'}</strong>
+          </span>
+          {rules.starts !== 'random' && (
+            <span className="range-row" data-tip="The fewest years between one new baron's arrival and the next.">
+              <input type="range" min={INTERVAL_MIN} max={INTERVAL_MAX} step={1} value={rules.interval ?? 2} aria-label="Years between new barons" disabled={starters >= rivals} onChange={(e) => set({ interval: Number(e.target.value), starters })} />
+              <strong>{`A new one every ${rules.interval ?? 2}+ yr`}</strong>
+            </span>
+          )}
+        </span>
+      </div>
+      <div className="desk-row"><span>History</span>
+        <Pick label="History" value={rules.history === 'random' || rules.history === false ? 'random' : 'historic'} onChange={(v) => set({ history: v === 'random' ? 'random' : true })}
+          options={[{ value: 'historic', label: 'Historic', tip: 'The panics, wars, tariffs and laws of history happen on their dates, from the year the game opens.' }, { value: 'random', label: 'Random', tip: 'Downturns, wars and politics come by chance.' }]} />
+      </div>
       <label className="desk-row"><span>Play for</span>
         <select value={ends} onChange={(e) => set({ endYear: e.target.value === 'never' ? null : arrive + Number(e.target.value) })}>
           {[span, span + 10, span + 20, 50].map((n) => <option key={n} value={n}>{n} years from your arrival, to December {arrive + n}</option>)}
           <option value="never">No end</option>
         </select>
       </label>
-      <p className="quiet small">
-        The map and its companies are the scenario's, whatever year you open on. {moved ? 'On a calendar of your own the dated events of history are left out, and the barons come and go as many years later. ' : ''}
-        A head start is only for a man of your own making. Rivals left out never come to the Street, and their roads answer to their own boards.
-      </p>
     </div>
   );
 }
@@ -190,7 +230,11 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, o
   const calendar = rules.calendar ?? scenario.startYear;
   const span = scenario.endYear - scenario.startYear;
   // Play runs for its years from the day you arrive.
-  const sandboxRules: SandboxOptions | undefined = sandbox ? { ...rules, calendar, startYear: calendar + head, endYear: rules.endYear === null ? null : rules.endYear ?? calendar + head + span } : undefined;
+  // Arrivals are always the sandbox's own: those at work from the first, and a new man every so often after.
+  const chiefs = scenario.barons.filter((b) => !b.heirOf);
+  const rivals = rules.rivals ?? chiefs.length;
+  const arrivals: SandboxOptions = rules.starts === 'random' ? {} : { starters: Math.min(rivals, rules.starters ?? chiefs.filter((b) => !b.arrives).length), interval: rules.interval ?? 2 };
+  const sandboxRules: SandboxOptions | undefined = sandbox ? { ...rules, ...arrivals, calendar, startYear: calendar + head, endYear: rules.endYear === null ? null : rules.endYear ?? calendar + head + span } : undefined;
   const upload = async (f: File | undefined) => {
     if (!f) return;
     try {
@@ -243,7 +287,7 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, o
               </button>
               <button className="choice-card" onClick={() => { setSandbox(true); if (!sandboxScenarios.some((x) => x.id === scenarioId)) setScenarioId(sandboxScenarios[0]!.id); setPage('sandbox'); }}>
                 <strong>Sandbox</strong>
-                <span className="small">Take a scenario's map and set your own conditions: the year, from 1830 to 1930, the number of rivals and railroads, the state of business, how wild the market is, and more.</span>
+                <span className="small">Pick a map and set your own conditions: the year, from 1830 to 1930, the rivals and railroads, the state of business, how wild the market is, and more.</span>
               </button>
             </div>
           </>
@@ -283,7 +327,7 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, o
             {back('new')}
             <h2>Sandbox</h2>
             <div className="scenario-layout">
-              <SandboxSetup scenarios={sandboxScenarios} scenarioId={scenarioId} setScenarioId={(id) => { setScenarioId(id); const sc = scenarios.find((x) => x.id === id) ?? scenario; setRules({ ...rules, roadIds: rules.roads === undefined || rules.roads >= sc.railroads.length ? undefined : drawRoads(sc, rules.roads, Math.floor(Math.random() * 2 ** 32)) }); }} rules={rules} setRules={setRules} head={head} setHead={setHead} />
+              <SandboxSetup scenarios={sandboxScenarios} scenarioId={scenarioId} setScenarioId={(id) => { setScenarioId(id); const sc = scenarios.find((x) => x.id === id) ?? scenario; const seed = Math.floor(Math.random() * 2 ** 32); setRules(rules.roadKind === 'random' ? { ...rules, madeRoads: madeRoads(sc, rules.roads ?? 0, seed) } : { ...rules, roads: rules.roads === undefined ? undefined : Math.min(rules.roads, sc.railroads.length), roadIds: rules.roads === undefined || rules.roads >= sc.railroads.length ? undefined : drawRoads(sc, rules.roads, seed) }); }} rules={rules} setRules={setRules} head={head} setHead={setHead} />
               <ScenarioFacts scenario={scenario} plan={{ rules, head }} onPlay={() => setPage('who')} />
             </div>
           </>

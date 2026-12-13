@@ -1,3 +1,4 @@
+import { notYetArrived } from './arrival';
 import { BOARD, PLAYER } from './control';
 import { isIndiana } from './era';
 import { comingFor } from './consolidation';
@@ -60,7 +61,7 @@ interface Deal { baron: string; buyer: Railroad; target: Railroad; kind: 'own' |
 /** The deals open to the active barons this month, best first. */
 function deals(state: RailGameState): Deal[] {
   const { network, scenario } = worldOf(state);
-  const active = new Set(scenario.barons.filter((b) => state.playingAs !== b.id && !(b.arrives && state.year < b.arrives) && !(b.leaves && state.year > b.leaves)).map((b) => b.id));
+  const active = new Set(scenario.barons.filter((b) => state.playingAs !== b.id && !notYetArrived(b, state.year, state.month) && !(b.leaves && state.year > b.leaves)).map((b) => b.id));
   const now = ym(state.year, state.month);
   const ready = (r: Railroad) => {
     const c = state.companies[r.id];

@@ -65,7 +65,9 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
   const barons = playableBarons(scenario.barons);
   const [pick, setPick] = useState(barons[0]?.id ?? '');
   const [name, setName] = useState('');
-  const [born, setBorn] = useState(scenario.startYear - 35);
+  // A man of your own making is of the age to be on the Street the year he arrives.
+  const arrival = Math.max(rules?.calendar ?? scenario.startYear, rules?.startYear ?? 0);
+  const [born, setBorn] = useState(arrival - 35);
   // The big cities, or in a country of small towns the dozen largest.
   const bySize = [...scenario.cities].sort((a, b) => b.population - a.population);
   const big = bySize.filter((c) => c.population >= 40_000);
@@ -95,8 +97,8 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
   return (
     <div className="modal-back" role="presentation">
       <div className={`modal new-game${mode === 'baron' ? ' fit' : ''}`} role="dialog" aria-modal="true" aria-labelledby="new-game-title">
-        <h2 id="new-game-title">{scenario.name}</h2>
-        <p className="quiet small">{scenario.startYear} to {scenario.endYear}. Who are you?</p>
+        <h2 id="new-game-title">{rules ? scenario.region : scenario.name}</h2>
+        <p className="quiet small">{rules ? `${rules.calendar ?? scenario.startYear} to ${rules.endYear === null ? 'no end' : rules.endYear ?? scenario.endYear}` : `${scenario.startYear} to ${scenario.endYear}`}. Who are you?</p>
         <div className="segmented" role="tablist">
           <button role="tab" aria-selected={mode === 'baron'} className={mode === 'baron' ? 'active' : ''} onClick={() => setMode('baron')}>Play a baron of history</button>
           <button role="tab" aria-selected={mode === 'own'} className={mode === 'own' ? 'active' : ''} onClick={() => setMode('own')}>Make your own</button>
@@ -135,7 +137,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
                 <label className="desk-row"><span>Name</span><input value={name} maxLength={40} placeholder={scenario.currency === '£' ? 'Josiah Harkness' : 'Josiah Q. Harkness'} onChange={(e) => setName(e.target.value)} /></label>
                 <label className="desk-row"><span>Born</span>
                   <select value={born} onChange={(e) => setBorn(Number(e.target.value))}>
-                    {Array.from({ length: 31 }, (_, i) => scenario.startYear - 50 + i).map((y) => <option key={y} value={y}>{y}</option>)}
+                    {Array.from({ length: 31 }, (_, i) => arrival - 50 + i).map((y) => <option key={y} value={y}>{y}</option>)}
                   </select>
                 </label>
                 <label className="desk-row" data-tip="You start with no railroad and no wife. Living in a state makes its legislature a little kinder."><span>Home</span>
@@ -190,11 +192,9 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
           </div>
           <p className="quiet small">{DIFFICULTIES[difficulty].blurb}</p>
         </fieldset>
-        {rules && (
-          <p className="quiet small sandbox-note">
-            Sandbox: opens January {rules.calendar ?? scenario.startYear}{late ? `, and you arrive in ${rules.startYear}` : ''}.
-            {mode !== 'own' && (rules.startYear ?? 0) > (rules.calendar ?? scenario.startYear) ? ' A baron of history is at his desk from the first; make your own man to arrive late.' : ''}
-            {late ? ' The barons play out the years before you arrive, which takes a few seconds.' : ''}
+        {rules && (late || (mode !== 'own' && (rules.startYear ?? 0) > (rules.calendar ?? scenario.startYear))) && (
+          <p className="quiet small sandbox-note" data-tip={late ? 'The barons play out the years before you arrive, which takes a few seconds.' : 'A baron of history is at his desk from the first; make your own man to arrive late.'}>
+            {late ? `You arrive in January ${rules.startYear}.` : `No head start for a baron of history.`}
           </p>
         )}
         <div className="modal-actions">

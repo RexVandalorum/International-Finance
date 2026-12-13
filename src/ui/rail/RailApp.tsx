@@ -610,7 +610,7 @@ export function RailApp() {
         <GameMenu game={game} onNew={() => setSetup('menu')} onLoad={replaceGame} onBiographies={() => setBios(true)} onPictures={() => setPopSettings(true)} onMain={() => { clock.pause(); setSetup('main'); }} />
         <div className="brand">
           <h1>The Iron Barons</h1>
-          <p className="kicker">{scenario.region} · {scenario.name}</p>
+          <p className="kicker">{scenario.region} · {game.sandbox ? 'Sandbox' : scenario.name}</p>
         </div>
         <div className="dateline-wrap">
           <p className="dateline">{game.finished ? 'The game is over' : `${clock.day} ${formatDate(game.year, game.month)}`}</p>

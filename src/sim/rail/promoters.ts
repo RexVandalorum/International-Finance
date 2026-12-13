@@ -6,7 +6,7 @@ import { hash } from './executives';
 import { BOND_INTEREST } from './operations';
 import { bondRoom, PAR, PAYOUT, shortName, trailing, worldOf, type RailGameState, type RailNews } from './railGame';
 import { baronActive } from './rivals';
-import type { City, RailScenario } from './types';
+import type { Baron, City, RailScenario } from './types';
 import { cur } from './money';
 
 // New companies founded by others: the barons put their money into fresh roads, and the towns
@@ -78,20 +78,36 @@ export function promotersMonth(state: RailGameState, scenario: RailScenario, new
   if (promoted >= MAX_PROMOTED) return;
   const roads = Object.keys(state.companies).length;
   if (luck(state, 'found') >= foundingChance(roads)) return;
+  // A baron with the money puts it up; otherwise the towns raise it among themselves.
+  const backers = scenario.barons.filter((b) => baronActive(state, b));
+  foundRoad(state, news, luck(state, 'baron') < 0.65 ? backers : []);
+}
+
+/**
+ * Someone charters a new road from a town that wants one: one of the barons
+ * offered who has the money, or else the local men. Whether a road was
+ * founded. Mutates the state.
+ */
+export function foundRoad(state: RailGameState, news: RailNews[], offered: Baron[], arriving = false): boolean {
   const { network } = worldOf(state);
   // The towns that most want a road: the biggest, the fewer roads they have.
   const served = new Map<string, number>();
   for (const rr of network.railroads.values()) for (const s of rr.segments) for (const c of [s.from, s.to]) served.set(c, (served.get(c) ?? 0) + 1);
   const towns = [...network.cities.values()].sort((a, b) => b.population / (1 + (served.get(b.id) ?? 0)) - a.population / (1 + (served.get(a.id) ?? 0))).slice(0, 12);
-  const from = towns[Math.floor(luck(state, 'town') * towns.length)];
-  if (!from) return;
-  const line = bestLine(state, from);
-  if (!line) return;
+  let from: City | undefined;
+  let line: ReturnType<typeof bestLine> = null;
+  // A man who has come to found a road tries the towns in turn until one has a line to build.
+  const start = Math.floor(luck(state, arriving ? `town-${offered[0]?.id}` : 'town') * towns.length);
+  for (let k = 0; k < (arriving ? towns.length : 1) && !line; k++) {
+    from = towns[(start + k) % towns.length];
+    line = from ? bestLine(state, from) : null;
+  }
+  if (!from || !line) return false;
   const to = network.cities.get(line.to)!;
   const capital = Math.max(300_000, Math.round((line.cost * 0.5) / 100_000) * 100_000);
-  // A baron with the money puts it up; otherwise the towns raise it among themselves.
-  const backers = scenario.barons.filter((b) => baronActive(state, b) && (state.baronCash[b.id] ?? 0) >= capital * 0.6);
-  const baron = backers.length && luck(state, 'baron') < 0.65 ? backers[Math.floor(luck(state, 'which') * backers.length)]! : null;
+  const backers = offered.filter((b) => (state.baronCash[b.id] ?? 0) >= capital * 0.6);
+  const baron = backers.length ? backers[Math.floor(luck(state, 'which') * backers.length)]! : null;
+  if (arriving && !baron) return false;
   const id = `own-${state.nextId++}`;
   const name = roadName(state, from, to);
   const shares = capital / PAR;
@@ -112,6 +128,7 @@ export function promotersMonth(state: RailGameState, scenario: RailScenario, new
   news.push({ kind: 'building', railroad: id, text: baron
     ? `${baron.name} charters the ${name} with ${`${cur()}${capital.toLocaleString('en-US')}`} of stock, half of it his own, to build from ${from.name} to ${to.name}, ${line.miles} miles.`
     : `The merchants of ${from.name} charter the ${name}, ${cur()}${capital.toLocaleString('en-US')} of stock, to build ${line.miles} miles to ${to.name}.` });
+  return true;
 }
 
 function startLine(state: RailGameState, id: string, owner: string, from: string, to: string, line: { miles: number; cost: number }, borrow: number): void {

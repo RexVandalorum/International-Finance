@@ -4,24 +4,36 @@
 // fires of history or without them; and stop in 1880, later, or never.
 
 import type { GrowthMode } from './growth';
+import type { Arrivals } from './sandboxSetup';
+import type { Baron, Railroad } from './types';
 
 export interface SandboxOptions {
   /** The January you arrive. The barons play the years before it without you. */
   startYear?: number;
   /** Ready money, in place of what your baron or background would have. */
   cash?: number;
-  /** Whether the events of history happen on their dates. On when missing. */
-  history?: boolean;
+  /** History as it happened, on the dates of the calendar (true, the default), or the dice's wars, downturns and politics (false or 'random'). */
+  history?: boolean | 'random';
   /** The last year of play; null for a game with no end. */
   endYear?: number | null;
   /** The year the calendar opens on, in place of the scenario's own. The map and the companies are the scenario's. */
   calendar?: number;
-  /** How many rival barons take the field. The rest never come to the Street, and their roads answer to their boards. */
+  /** How many rival barons take the field, up to 20: the map's own men first, then newcomers of no history. The rest of the map's men never come. */
   rivals?: number;
-  /** How many of the scenario's railroads exist when the game opens: a random draw, and any you run. */
+  /** The map's own railroads, or ones of chance laid on it. */
+  roadKind?: 'historical' | 'random';
+  /** How many railroads exist when the game opens, up to 50: a random draw of the map's, or that many of chance, and any you run. */
   roads?: number;
-  /** Exactly which of the scenario's railroads exist, when the setup screen has drawn them. */
+  /** Exactly which of the map's railroads exist, when the setup screen has drawn them. */
   roadIds?: string[];
+  /** The railroads of chance, when the setup screen has drawn them. */
+  madeRoads?: Railroad[];
+  /** Whether you set who starts and how often the rest arrive, or the dice do. */
+  starts?: 'set' | 'random';
+  /** How many of the rivals are at work from the first, and have the head start. The rest arrive later. */
+  starters?: number;
+  /** The fewest years between one new baron's arrival and the next, 1 to 5. */
+  interval?: number;
   /** The state of business when the game opens. */
   economy?: Climate;
   /** How hard share prices and the market are thrown about: 1 is as the scenario has it. */
@@ -71,11 +83,18 @@ export interface Sandbox {
   volatility?: number;
   /** The cities grow by fortunes of their own, not as the census has them. */
   growth?: 'random';
+  /** Railroads of chance laid on the map. */
+  madeRoads?: Railroad[];
+  /** Barons of no history who join the game. */
+  newBarons?: Baron[];
+  /** When each late baron comes, and how; the rivals not named are at work from the first. Absent in a game that keeps the map's own calendar of barons. */
+  arrivals?: Arrivals;
+  /** History is the dice's: wars, downturns and politics come by chance. */
+  chance?: true;
 }
 
 /** Years after the scenario opens that you may arrive. */
 export const LATE_STARTS = [0, 2, 5, 10, 15, 20];
-export const SANDBOX_FUNDS = [250_000, 1_000_000, 5_000_000, 20_000_000];
 /** Years after the scenario's own end that a game may run to. */
 export const LATE_ENDS = [0, 10, 20];
 

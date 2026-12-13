@@ -49,7 +49,10 @@ export function difficultyOf(state: Pick<RailGameState, 'difficulty'>): Difficul
   return DIFFICULTIES[state.difficulty ?? 'executive'];
 }
 
+/** What a litigious man's lawyers do to the chance of exposure and suits. */
+export const LITIGIOUS = 2 / 3;
+
 /** A chance scaled by the legal risk of the level, kept below certainty. */
-export function legalChance(state: Pick<RailGameState, 'difficulty' | 'agents'> & Partial<Pick<RailGameState, 'office'>>, p: number): number {
-  return Math.min(0.95, p * difficultyOf(state).legal * detectiveLegal(state) * (state.office ? OFFICE_SCRUTINY : 1));
+export function legalChance(state: Pick<RailGameState, 'difficulty' | 'agents'> & Partial<Pick<RailGameState, 'office' | 'player'>>, p: number): number {
+  return Math.min(0.95, p * difficultyOf(state).legal * detectiveLegal(state) * (state.office ? OFFICE_SCRUTINY : 1) * (state.player?.traits.includes('litigious') ? LITIGIOUS : 1));
 }

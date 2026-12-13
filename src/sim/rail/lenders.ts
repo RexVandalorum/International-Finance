@@ -1,3 +1,4 @@
+import { notYetArrived } from './arrival';
 import type { BondIssue } from './banks';
 import { BOARD, PLAYER } from './control';
 import { notorietyPremium } from './darkArts';
@@ -43,7 +44,7 @@ function lendsMoney(b: Baron): boolean {
 
 function active(state: RailGameState, b: Baron): boolean {
   if (state.playingAs === b.id) return false;
-  if (b.arrives && state.year < b.arrives) return false;
+  if (notYetArrived(b, state.year, state.month)) return false;
   if (b.leaves && (state.year > b.leaves || (state.year === b.leaves && state.month > (b.leavesMonth ?? 8)))) return false;
   return true;
 }

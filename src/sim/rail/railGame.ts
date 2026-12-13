@@ -18,6 +18,8 @@ import { pressBoost, type Press, type Story } from './press';
 import { rebateDeals, recordRebates, type RebateOffer, type RebatesState } from './rebates';
 import { type Shortfall, checkRuin } from './shortfall';
 import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATES, eraScale, type Sandbox } from './sandbox';
+import type { ChanceHistory } from './randomHistory';
+import { arrivalPlan, INTERVAL_MAX, INTERVAL_MIN, madeBarons, madeRoads, MAX_RIVALS, MAX_ROADS, sandboxLuck, shuffled } from './sandboxSetup';
 import { backersCapital, backgroundOf, tradeEdge, type Backers } from './backgrounds';
 import { grainTrade, type Cycle } from './cycle';
 import { inDisgrace, type Motion } from './board';
@@ -28,7 +30,7 @@ import { fortuneScale, roundFortune } from './fortune';
 import { type MergerOffer } from './baronMergers';
 import { directorLoansOwed, isDirectorLoan } from './directorLoans';
 import { applyPlayer, type NewGameOptions, type PlayerProfile } from './player';
-import { bondTrait, buildCostTrait, premiumTrait, runningTrait } from './traits';
+import { bondTrait, buildCostTrait, premiumTrait, revenueTrait, runningTrait } from './traits';
 import { Rng } from '../rng';
 import {
   BOARD, conditionCost,
@@ -234,7 +236,11 @@ export function worldOf(state: { scenarioId: string; finds?: Find[]; promoted?: 
   const closed = state.wound?.length ? [...(state.sandbox?.closed ?? []), ...state.wound] : state.sandbox?.closed ?? [];
   const absent = state.sandbox?.absent ?? [];
   const shift = state.sandbox?.shift ?? 0;
-  const sandKey = closed.length || absent.length || shift ? `|sb:${shift}:${closed.join(',')}:${absent.join(',')}` : '';
+  const madeRoads = state.sandbox?.madeRoads ?? [];
+  const newBarons = state.sandbox?.newBarons ?? [];
+  const arrivals = state.sandbox?.arrivals;
+  const madeKey = madeRoads.length || newBarons.length || arrivals ? `|mk:${madeRoads.map((r) => r.id).join(',')}:${newBarons.map((b) => b.id).join(',')}:${arrivals ? Object.entries(arrivals).map(([k, v]) => `${k}@${v.join('.')}`).join(',') : '-'}` : '';
+  const sandKey = closed.length || absent.length || shift || madeKey ? `|sb:${shift}:${closed.join(',')}:${absent.join(',')}${madeKey}` : '';
   const built = state.built ?? [];
   const upgrades = state.upgrades ?? [];
   const merged = state.merged ?? {};
@@ -254,7 +260,7 @@ export function worldOf(state: { scenarioId: string; finds?: Find[]; promoted?: 
   let world = worlds.get(key);
   if (!world) {
     const base = getRailScenario(state.scenarioId);
-    const all = [...base.railroads, ...founded];
+    const all = [...base.railroads, ...madeRoads, ...founded];
     const railroads = all.filter((rr) => !merged[rr.id] && !closed.includes(rr.id)).map((rr0) => {
       const rr = renamed[rr0.id] ? { ...rr0, ...renamed[rr0.id]! } : rr0;
       const extra = built.filter((b) => b.railroad === rr.id);
@@ -272,13 +278,22 @@ export function worldOf(state: { scenarioId: string; finds?: Find[]; promoted?: 
       return { ...rr, gauge, segments };
     });
     // A sandbox may leave barons out and move the calendar: the men who remain come and go as many years later.
-    const barons = absent.length || shift
+    const barons0 = absent.length || shift
       ? base.barons.filter((b) => !absent.includes(b.id)).map((b) => (shift ? {
         ...b, born: b.born + shift,
         ...(b.arrives ? { arrives: b.arrives + shift } : {}), ...(b.leaves ? { leaves: b.leaves + shift } : {}),
         ...(b.takesOver ? { takesOver: takeOvers(b).map((t) => ({ ...t, year: t.year + shift })) } : {}),
       } : b))
       : base.barons;
+    // In a sandbox that sets its own arrivals, the men it names come when it says and the rest are there from the first.
+    const barons = arrivals ? [...barons0, ...newBarons].map((b) => {
+      if (b.heirOf) return b;
+      const at = arrivals[b.id];
+      const { arrives: _a, arrivesMonth: _m, arrivesText: _t, ...rest } = b;
+      if (!at) return rest;
+      const [year, month, debut] = at;
+      return { ...rest, arrives: year, arrivesMonth: month, debut, ...(b.leaves && b.leaves <= year ? { leaves: year + 12 } : {}) };
+    }) : newBarons.length ? [...barons0, ...newBarons] : barons0;
     const struckAt = new Map(struck.map((f) => [f.city, f.industry]));
     const cities0 = promoted.length ? [...base.cities, ...promotedCities(promoted)] : base.cities;
     const cities = struckAt.size ? cities0.map((c) => (struckAt.has(c.id) && !c.industry ? { ...c, industry: struckAt.get(c.id)! } : c)) : cities0;
@@ -940,6 +955,8 @@ export interface RailGameState {
   cycle?: Cycle;
   /** The rules of a sandbox game. */
   sandbox?: Sandbox;
+  /** The wars and fires of a sandbox whose history is the dice's. */
+  chanceHistory?: ChanceHistory;
   /** How far each city has grown since the game opened, and how fast it grows this year. */
   cityGrowth?: CityGrowthState;
   /** Villages that have grown into towns, and are stations now. */
@@ -970,6 +987,8 @@ export interface RailGameState {
   backgroundScale?: number;
   /** What your family or backers have already said to you. */
   backgroundFlags?: Record<string, boolean>;
+  /** The year an inventor's patent runs out, and its royalties with it. */
+  patentEnds?: number;
   /** Who you are. */
   player?: PlayerProfile;
   /** The baron of history you play, who no longer plays against you. */
@@ -1621,7 +1640,7 @@ export function operate(state: RailGameState, rng: Rng): void {
   const budgets = monthBudgets(state, world);
   const traffic = operateMonth(monthInput(state, world, plants, budgets, grainNoise(noise(rng), grainTrade(state))));
   recordRebates(state, traffic.rebates);
-  const level = difficultyOf(state).revenue;
+  const level = difficultyOf(state).revenue * revenueTrait(state);
   for (const [id, result] of Object.entries(traffic.results)) {
     const c = state.companies[id]!;
     const works = budgets[id]!.works;
@@ -2264,8 +2283,9 @@ export function startYearOf(state: RailGameState): number {
 }
 
 /** The opening line on the roads already at work. */
-function companiesAtWork(n: number): string {
-  return n === 0 ? 'No railroad yet runs between New York and Chicago: the map is open.' : n === 1 ? 'One company works the lines between New York and Chicago.' : `${n} companies work the lines between New York and Chicago.`;
+function companiesAtWork(n: number, region = 'New York to Chicago'): string {
+  const where = region === 'New York to Chicago' ? 'between New York and Chicago' : `in ${region.replace(/^The /, 'the ')}`;
+  return n === 0 ? `No railroad yet runs ${where}: the map is open.` : n === 1 ? `One company works the lines ${where}.` : `${n} companies work the lines ${where}.`;
 }
 
 /** A random draw of a scenario's railroads, the same for the same seed. */
@@ -2280,29 +2300,69 @@ export function drawRoads(scenario: RailScenario, n: number, seed: number): stri
   return ids.slice(0, Math.max(0, n));
 }
 
-/** The roads and barons a sandbox leaves out, and how far it moves the calendar. */
-function sandboxWorld(scenario: RailScenario, opts: NewGameOptions | undefined, seed: number): Pick<Sandbox, 'shift' | 'closed' | 'absent' | 'volatility' | 'growth'> {
+type SandboxWorld = Pick<Sandbox, 'shift' | 'closed' | 'absent' | 'volatility' | 'growth' | 'madeRoads' | 'newBarons' | 'arrivals'>;
+
+/** The roads and barons a sandbox leaves out or makes up, how far it moves the calendar, and when its rivals arrive. */
+function sandboxWorld(scenario: RailScenario, opts: NewGameOptions | undefined, seed: number): SandboxWorld {
   const sb = opts?.sandbox;
   if (!sb) return {};
-  const out: Pick<Sandbox, 'shift' | 'closed' | 'absent' | 'volatility' | 'growth'> = {};
+  const out: SandboxWorld = {};
   if (sb.growth === 'random') out.growth = 'random';
   if (sb.calendar !== undefined) {
     const shift = Math.min(CALENDAR_LAST, Math.max(CALENDAR_FIRST, Math.floor(sb.calendar))) - scenario.startYear;
     if (shift) out.shift = shift;
   }
+  const opening = scenario.startYear + (out.shift ?? 0);
+  // Heirs come and go with the men they follow.
+  const chiefs = scenario.barons.filter((b) => !b.heirOf && b.id !== opts?.baron);
+  const scheduled = sb.starts === 'random' || sb.starters !== undefined || sb.interval !== undefined;
+  // With arrivals of your own, the men at work from the first come before those history brought later.
+  const order = scheduled ? [...chiefs.filter((b) => !b.arrives), ...chiefs.filter((b) => b.arrives)] : chiefs;
+  let rivals = order;
   if (sb.rivals !== undefined) {
-    // Heirs come and go with the men they follow.
-    const chiefs = scenario.barons.filter((b) => !b.heirOf && b.id !== opts?.baron);
-    const out_ = new Set(chiefs.slice(Math.max(0, Math.floor(sb.rivals))).map((b) => b.id));
-    for (const b of scenario.barons) if (b.heirOf && out_.has(b.heirOf)) out_.add(b.id);
-    if (out_.size) out.absent = [...out_];
+    const n = Math.min(MAX_RIVALS, Math.max(0, Math.floor(sb.rivals)));
+    rivals = order.slice(0, n);
+    const gone = new Set(order.slice(n).map((b) => b.id));
+    for (const b of scenario.barons) if (b.heirOf && gone.has(b.heirOf)) gone.add(b.id);
+    if (gone.size) out.absent = [...gone];
+    if (n > order.length) {
+      out.newBarons = madeBarons(scenario, n - order.length, seed, opening);
+      rivals = [...rivals, ...out.newBarons];
+    }
   }
-  if (sb.roadIds || (sb.roads !== undefined && sb.roads < scenario.railroads.length)) {
+  const random = sb.roadKind === 'random';
+  if (random || sb.roadIds || (sb.roads !== undefined && sb.roads < scenario.railroads.length)) {
     // The roads of the baron you play are always there; past them, the roads drawn, down to none at all.
-    const keep = new Set(sb.roadIds ?? drawRoads(scenario, Math.floor(sb.roads ?? 0), seed));
+    const keep = new Set(random ? [] : sb.roadIds ?? drawRoads(scenario, Math.floor(sb.roads ?? 0), seed));
     for (const r of scenario.railroads) if (opts?.baron && r.baron === opts.baron) keep.add(r.id);
     const closed = scenario.railroads.filter((r) => !keep.has(r.id)).map((r) => r.id);
     if (closed.length) out.closed = closed;
+  }
+  if (random) {
+    const n = Math.min(MAX_ROADS, Math.max(0, Math.floor(sb.roads ?? 0)));
+    const made = (sb.madeRoads ?? madeRoads(scenario, n, seed)).slice(0, n).map(({ baron: _, ...r }) => ({ ...r }));
+    if (made.length) out.madeRoads = made;
+  }
+  if (scheduled) {
+    let list = rivals;
+    let starters = sb.starters ?? list.filter((b) => !b.arrives).length;
+    let interval = sb.interval ?? 2;
+    if (sb.starts === 'random') {
+      list = shuffled(list, seed);
+      starters = Math.floor(sandboxLuck(seed, 'starters') * (list.length + 1));
+      interval = INTERVAL_MIN + Math.floor(sandboxLuck(seed, 'interval') * (INTERVAL_MAX - INTERVAL_MIN + 1));
+    }
+    interval = Math.min(INTERVAL_MAX, Math.max(INTERVAL_MIN, Math.floor(interval)));
+    const open = new Set(scenario.railroads.filter((r) => !out.closed?.includes(r.id)).map((r) => r.baron));
+    out.arrivals = arrivalPlan(list, starters, interval, opening, seed, (id) => open.has(id));
+    // On a map of chance roads, each man at work from the first has one of them.
+    if (out.madeRoads) {
+      const first = list.slice(0, Math.max(0, starters));
+      first.forEach((b, i) => {
+        const r = out.madeRoads![i];
+        if (r) Object.assign(r, { baron: b.id, control: b.name, insiders: Math.max(r.insiders ?? 0.1, 0.25) });
+      });
+    }
   }
   if (sb.volatility !== undefined && sb.volatility !== 1) out.volatility = Math.min(4, Math.max(0.25, sb.volatility));
   return out;
@@ -2351,7 +2411,8 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
   };
   scenario.railroads.forEach((rr, i) => {
     const shares = Math.round(rr.stock / PAR);
-    const holder = rr.baron && scenario.barons.some((b) => b.id === rr.baron) ? rr.baron : BOARD;
+    // A baron who has yet to arrive finds his road in its board's hands.
+    const holder = rr.baron && scenario.barons.some((b) => b.id === rr.baron) && !rules.arrivals?.[rr.baron] ? rr.baron : BOARD;
     state.companies[rr.id] = {
       controller: holder,
       stakes: { [holder]: Math.round(shares * (rr.insiders ?? 0.1)) },
@@ -2410,7 +2471,9 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
     const startYear = opts?.baron ? scenario.startYear : Math.min(last - 1, Math.max(scenario.startYear, Math.floor(sb.startYear ?? scenario.startYear)));
     const endYear = sb.endYear === null ? null : Math.max(startYear + 1, Math.floor(sb.endYear ?? scenario.endYear));
     // The dated events of history belong to the scenario's own years.
-    state.sandbox = { ...rules, startYear, history: sb.history !== false && !rules.shift, endYear };
+    // History on the calendar's own dates, or the dice's.
+    const historic = sb.history !== false && sb.history !== 'random';
+    state.sandbox = { ...rules, startYear, history: historic, endYear, ...(historic ? {} : { chance: true as const }) };
     state.economy = climate.economy;
     state.market = climate.market;
     if (climate !== CLIMATES.steady) for (const c of Object.values(state.companies)) {
@@ -2421,17 +2484,17 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
     // The barons play the years before you arrive.
     while (state.year < startYear) state = railStep(state, { type: 'endTurn' });
   }
-  const scene = rules.shift ? 'The calendar is your own, and the roads are as the scenario found them.' : base.opening ?? 'The war is ending and the railroads are worn out from carrying it.';
+  const scene = rules.shift || rules.madeRoads ? 'The calendar and the roads are your own.' : base.opening ?? 'The war is ending and the railroads are worn out from carrying it.';
   const late = state.year > scenario.startYear;
   const opening = late ? `January ${state.year}. The barons have had ${state.year - scenario.startYear} years' start on you.` : `January ${scenario.startYear}. ${scene}`;
-  state.news = [{ kind: 'report', text: `January ${scenario.startYear}. ${scene} ${companiesAtWork(Object.keys(state.companies).length)} You have ${cur()}${Math.round(state.cash).toLocaleString('en-US')} and no railroad.` }];
+  state.news = [{ kind: 'report', text: `January ${scenario.startYear}. ${scene} ${companiesAtWork(Object.keys(state.companies).length, base.region)} You have ${cur()}${Math.round(state.cash).toLocaleString('en-US')} and no railroad.` }];
   applyPlayer(state, scenario.barons, opts ?? {}, Math.max(scenario.startYear, state.year));
   state.difficulty = opts?.difficulty ?? 'executive';
   if (sb?.cash !== undefined && sb.cash > 0) state.cash = Math.floor(sb.cash);
   const bg = backgroundOf(state);
-  if (late && !bg) state.news = [{ kind: 'report', text: `${opening} ${companiesAtWork(Object.keys(state.companies).length)} You have ${cur()}${Math.round(state.cash).toLocaleString('en-US')} and no railroad.` }];
-  else if (sb?.cash && !bg && !state.playingAs) state.news = [{ kind: 'report', text: `${opening} ${companiesAtWork(Object.keys(state.companies).length)} You have ${cur()}${Math.round(state.cash).toLocaleString('en-US')} and no railroad.` }];
-  if (bg) state.news = [{ kind: 'report', text: `${opening} ${companiesAtWork(Object.keys(state.companies).length)} You are ${state.player!.name === 'You' ? '' : `${state.player!.name}, `}${/^[aeiou]/i.test(bg.label) ? 'an' : 'a'} ${bg.label.toLowerCase()}, with ${cur()}${Math.round(state.cash).toLocaleString('en-US')} in hand${bg.backed ? `, of which ${cur()}${bg.backed.toLocaleString('en-US')} belongs to ${bg.backers}` : ''}, and no railroad.` }];
+  if (late && !bg) state.news = [{ kind: 'report', text: `${opening} ${companiesAtWork(Object.keys(state.companies).length, base.region)} You have ${cur()}${Math.round(state.cash).toLocaleString('en-US')} and no railroad.` }];
+  else if (sb?.cash && !bg && !state.playingAs) state.news = [{ kind: 'report', text: `${opening} ${companiesAtWork(Object.keys(state.companies).length, base.region)} You have ${cur()}${Math.round(state.cash).toLocaleString('en-US')} and no railroad.` }];
+  if (bg) state.news = [{ kind: 'report', text: `${opening} ${companiesAtWork(Object.keys(state.companies).length, base.region)} You are ${state.player!.name === 'You' ? '' : `${state.player!.name}, `}${/^[aeiou]/i.test(bg.label) ? 'an' : 'a'} ${bg.label.toLowerCase()}, with ${cur()}${Math.round(state.cash).toLocaleString('en-US')} in hand${bg.backed ? `, of which ${cur()}${bg.backed.toLocaleString('en-US')} belongs to ${bg.backers}` : ''}, and no railroad.` }];
   if (state.playingAs) {
     const mine = Object.entries(state.companies).filter(([, c]) => c.controller === PLAYER).map(([id]) => scenario.railroads.find((r) => r.id === id)?.short ?? id);
     state.news = [{ kind: 'report', text: `January ${scenario.startYear}. ${scene} You are ${state.player!.name}, with ${cur()}${Math.round(state.cash).toLocaleString('en-US')} in ready money${mine.length ? ` and the ${mine.join(' and the ')} in your hands` : ''}. History need not go the way it did.` }];
