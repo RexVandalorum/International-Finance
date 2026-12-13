@@ -173,7 +173,7 @@ export const FOUNDINGS: Founding[] = [
   },
   {
     id: 'ohio-mississippi', year: 1848, month: 3, gauge: 'broad', name: 'Ohio and Mississippi Railroad', short: 'Ohio & Mississippi', control: 'A Cincinnati and New York board',
-    capital: 3.0 * M, paid: 0.3, county: 0.2 * M, route: ['cincinnati', 'lawrenceburg', 'vernon', 'vincennes', 'olney'],
+    capital: 3.0 * M, paid: 0.3, county: 0.2 * M, route: ['cincinnati', 'lawrenceburg', 'north-vernon', 'vincennes', 'olney'],
     blurb: 'A straight line from Cincinnati to St. Louis, laid on a gauge of six feet so that no other road\'s cars can use it. Eastern capital, an engineer who promises everything, and the longest road in the West.',
     news: 'The Ohio and Mississippi Railroad is chartered in Indiana, to carry a six-foot track from Cincinnati through Lawrenceburg and Vincennes to the Illinois line and St. Louis. New York capitalists take a third of the stock.',
   },
@@ -253,7 +253,7 @@ export const FOUNDINGS: Founding[] = [
 
 const REVIVALS: Revival[] = [
   {
-    id: 'madison-indianapolis', year: 1842, month: 3, raise: 0.25 * M, route: ['vernon', 'columbus', 'franklin', 'indianapolis'],
+    id: 'madison-indianapolis', year: 1842, month: 3, raise: 0.25 * M, route: ['north-vernon', 'columbus', 'franklin', 'indianapolis'],
     news: 'The new Madison and Indianapolis company opens its books to carry the state\'s line on from Vernon to the capital. Merchants along the line subscribe in pork, wheat and promises.',
   },
   {

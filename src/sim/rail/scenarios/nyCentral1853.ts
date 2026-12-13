@@ -1,4 +1,5 @@
 import type { Baron, City, Consolidation, Railroad, RailScenario } from '../types';
+import { NYC_MORE_TOWNS } from './nyCentralTowns';
 
 // The New York Central: New York State, 1853 to 1869.
 //
@@ -25,7 +26,7 @@ const M = 1_000_000;
 
 export const NY_CENTRAL_1853 = 'ny-central-1853';
 
-const cities: City[] = [
+const listed: City[] = [
   // New York and the Hudson
   { id: 'new-york', name: 'New York', state: 'New York', lat: 40.71, lon: -74.01, population: 650_000, port: 'sea', note: 'With Brooklyn and Williamsburg. The port that takes the western trade, by the canal and the Hudson boats in summer and by whatever railroad can carry it in winter.', ships: { merchandise: 520, passengers: 1500 }, draws: { grain: 6, livestock: 5, coal: 3 }, water: 'river' },
   { id: 'newburgh', name: 'Newburgh', state: 'New York', lat: 41.5, lon: -74.01, population: 11_400, port: 'river', note: 'A Hudson river town of whaling money and flour mills. Homer Ramsdell\'s town, and the Erie\'s branch comes down to the river here.', ships: { merchandise: 25, passengers: 40 }, water: 'river' },
@@ -100,6 +101,9 @@ const cities: City[] = [
   { id: 'northampton-ma', town: true, water: 'river', name: 'Northampton', state: 'Massachusetts', lat: 42.32, lon: -72.63, population: 5_300, note: 'The Connecticut valley meadows and silk mills, north of Springfield.', ships: { grain: 20, merchandise: 15, passengers: 15 } },
   { id: 'akron', town: true, water: 'canal', name: 'Akron', state: 'Ohio', lat: 41.08, lon: -81.52, population: 3_300, note: 'At the summit of the Ohio Canal, with its flour mills and stoneware.', ships: { grain: 30, merchandise: 15, passengers: 10 } },
 ];
+
+// The towns beyond New York, and a few more in it, kept in their own file.
+const cities: City[] = [...listed, ...NYC_MORE_TOWNS];
 
 const barons: Baron[] = [
   {
