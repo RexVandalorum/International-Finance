@@ -1,3 +1,4 @@
+import { buildPrice } from './prices';
 import { bondOffer, CHARTER_COST, CHARTER_MONTHS, MAX_SURVEY_MILES, survey, surveyProblem } from './building';
 import { chartersNeeded } from './charters';
 import { BOARD, PLAYER } from './control';
@@ -478,7 +479,7 @@ function promote(state: RailGameState, news: RailNews[]): void {
   const name = forms[Math.floor(luck(state, 'name') * forms.length)] ?? `${from.name} and ${to.name} Railroad No. ${state.nextId}`;
 
   // The whole line, in round figures: what it says it will raise, and what it actually has.
-  const legs = route.slice(1).map((c, i) => survey(network, route[i]!, c, undefined, state.year)?.cost ?? 0);
+  const legs = route.slice(1).map((c, i) => survey(network, route[i]!, c, undefined, state.year, buildPrice(state))?.cost ?? 0);
   const total = legs.reduce((s, x) => s + x, 0);
   const capital = Math.max(200_000, Math.round((total * (0.35 + 0.4 * luck(state, 'capital'))) / 50_000) * 50_000);
   const paid = Math.round((capital * (0.1 + 0.2 * luck(state, 'paid'))) / 1000) * 1000;
@@ -824,7 +825,8 @@ export function indianaMonth(state: RailGameState, news: RailNews[]): void {
   consolidate(state, news);
   if (ind.reckoning && ind.reckoning > 0) ind.reckoning -= 1;
   // Wages and iron follow the country's prices, which the war doubled, rather than falling year by year.
-  if (state.month === 1 && historyOn(state)) {
+  // A game on another calendar follows the country's prices instead (prices.ts).
+  if (state.month === 1 && historyOn(state) && state.priceDrift === undefined) {
     state.costLevel = Math.round(priceLevel(state.year) * 1000) / 1000;
     // Rates came down slowly in these years, a point a year, not three.
     for (const c of Object.values(state.companies)) c.rateIndex = Math.round((c.rateIndex * RATE_EASING) * 1000) / 1000;

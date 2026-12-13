@@ -1,0 +1,93 @@
+// The country's prices over the century. Wages, iron, fuel and building follow
+// them, not one way only: cheap in the hard forties, doubled by the war, worn
+// down year by year to the bottom of 1896, then dearer again, and doubled once
+// more by the Great War. A game opening in another year than its map's starts
+// at that year's prices, and every January the year's change is passed on.
+
+import { hash } from './executives';
+import type { RailGameState } from './railGame';
+
+/**
+ * Wholesale prices, 1910–14 = 100: the Warren–Pearson index for the United
+ * States, and the Rousseaux and Sauerbeck figures for Britain. Rounded; the
+ * game takes only the movement from year to year.
+ */
+const INDEX: Record<'us' | 'gb', [number, number][]> = {
+  us: [
+    [1830, 91], [1834, 90], [1836, 114], [1837, 115], [1839, 112], [1840, 95], [1842, 82], [1843, 75], [1845, 83], [1847, 90],
+    [1849, 82], [1850, 84], [1852, 88], [1854, 108], [1855, 110], [1857, 111], [1858, 93], [1859, 95], [1860, 93], [1861, 89],
+    [1862, 104], [1863, 133], [1864, 193], [1865, 185], [1866, 174], [1867, 162], [1868, 158], [1869, 151], [1870, 135], [1871, 130],
+    [1872, 136], [1873, 133], [1874, 126], [1875, 118], [1876, 110], [1877, 106], [1878, 91], [1879, 90], [1880, 100], [1881, 103],
+    [1882, 108], [1883, 101], [1884, 93], [1885, 85], [1886, 82], [1887, 85], [1888, 86], [1889, 81], [1890, 82], [1891, 82],
+    [1892, 76], [1893, 78], [1894, 70], [1895, 71], [1896, 67], [1897, 67], [1898, 70], [1899, 75], [1900, 82], [1902, 86],
+    [1905, 86], [1907, 95], [1909, 99], [1910, 103], [1912, 101], [1913, 102], [1914, 98], [1915, 101], [1916, 127], [1917, 177],
+    [1918, 194], [1919, 202], [1920, 226], [1921, 143], [1922, 141], [1923, 147], [1924, 143], [1925, 151], [1926, 146], [1927, 139],
+    [1928, 141], [1929, 139], [1930, 126],
+  ],
+  gb: [
+    [1830, 98], [1835, 95], [1839, 114], [1840, 112], [1842, 99], [1843, 90], [1845, 95], [1847, 107], [1849, 85], [1850, 80],
+    [1851, 79], [1853, 95], [1854, 104], [1857, 105], [1860, 99], [1865, 101], [1870, 96], [1873, 111], [1875, 96], [1879, 83],
+    [1880, 88], [1885, 72], [1890, 72], [1895, 62], [1896, 61], [1900, 75], [1905, 72], [1910, 78], [1913, 85], [1915, 108],
+    [1917, 175], [1920, 251], [1921, 155], [1922, 131], [1925, 136], [1929, 115], [1930, 97],
+  ],
+};
+
+/**
+ * How much of a move in wholesale prices reaches a railroad's costs. Wages and
+ * contracts are stickier than the price of wheat: from 1865 to 1880 wholesale
+ * prices nearly halved, while a road's costs fell about a quarter.
+ */
+export const PRICE_PASS = 0.5;
+
+/** How far a year's random move in prices may go, when history is the dice's. */
+const RANDOM_SWING = 0.045;
+/** How strongly random prices drift back toward where the game opened. */
+const RANDOM_PULL = 0.15;
+
+export function priceIndex(country: 'us' | 'gb', year: number): number {
+  const t = INDEX[country];
+  if (year <= t[0]![0]) return t[0]![1];
+  for (let i = 1; i < t.length; i++) {
+    const [y1, v1] = t[i]!;
+    if (year <= y1) {
+      const [y0, v0] = t[i - 1]!;
+      return v0 + ((v1 - v0) * (year - y0)) / (y1 - y0);
+    }
+  }
+  return t[t.length - 1]![1];
+}
+
+/** A railroad's costs in one year against another, as far as prices pass through to them. */
+export function priceRatio(country: 'us' | 'gb', from: number, to: number): number {
+  if (from === to) return 1;
+  return Math.pow(priceIndex(country, to) / priceIndex(country, from), PRICE_PASS);
+}
+
+/** A standard normal number that depends only on the strings given. */
+function normal(key: string): number {
+  const u = Math.max(1e-9, hash(`${key}|a`));
+  const v = hash(`${key}|b`);
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+/**
+ * This January's change in the price level: the year's history, or, when the
+ * dice make history, a wander that drifts back toward where the game opened.
+ */
+export function yearlyPriceChange(state: Pick<RailGameState, 'year' | 'seed' | 'sandbox' | 'priceDrift' | 'priceOpen'>, country: 'us' | 'gb'): number {
+  if (state.sandbox?.chance) {
+    const from = (state.priceDrift ?? 1) / (state.priceOpen ?? 1);
+    const k = Math.exp(RANDOM_SWING * normal(`${state.seed}|prices|${state.year}`) - RANDOM_PULL * Math.log(from));
+    return Math.round(k * 10000) / 10000;
+  }
+  return priceRatio(country, state.year - 1, state.year);
+}
+
+/**
+ * What building costs against the map's opening year: track, depots, bridges
+ * and second tracks follow the price level. A game that keeps the old steady
+ * fall in costs, or Railroad Fever on its own calendar, builds at the map's prices.
+ */
+export function buildPrice(state: Pick<RailGameState, 'priceDrift'>): number {
+  return state.priceDrift ?? 1;
+}

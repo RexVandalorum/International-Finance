@@ -84,7 +84,9 @@ import { corpOfficersMonth } from './corpOfficers';
 import { industryMonth } from './industry';
 import { shippingMonth } from './shipping';
 import { roadUse } from './worksFinance';
-import { YEARLY_RATE_DRIFT, YEARLY_COST_DRIFT, worldOf, type RailNews, type NewsFrom, sentBy, stampDays, type RailGameState, bondsMonth, railNetWorth, fillPrice, roadDelays, operate, closeHalf, movePrices, moveConditions, rivalDoubling, plantNews, buildLines, checkSolvency, advance, endYearOf, roadNames, seasonNews } from './railGame';
+import { yearlyPriceChange } from './prices';
+import { isMania } from './era';
+import { YEARLY_RATE_DRIFT, YEARLY_COST_DRIFT, RATE_SQUEEZE, worldOf, type RailNews, type NewsFrom, sentBy, stampDays, type RailGameState, bondsMonth, railNetWorth, fillPrice, roadDelays, operate, closeHalf, movePrices, moveConditions, rivalDoubling, plantNews, buildLines, checkSolvency, advance, endYearOf, roadNames, seasonNews } from './railGame';
 
 /** What a stage of the month works on. */
 export interface MonthWork {
@@ -301,8 +303,16 @@ export function endTurn(state: RailGameState): RailGameState {
     watchTills(next, tills, state.month, news);
     watchWages(next, news);
     if (next.month === 1) {
-      for (const c of Object.values(next.companies)) c.rateIndex *= YEARLY_RATE_DRIFT;
-      next.costLevel *= YEARLY_COST_DRIFT;
+      if (next.priceDrift !== undefined) {
+        // The year's prices pass on to wages, iron and coal, and to the tariffs, which competition wears down besides.
+        const k = yearlyPriceChange(next, isMania(next.scenarioId) ? 'gb' : 'us');
+        next.priceDrift = Math.round(next.priceDrift * k * 100000) / 100000;
+        next.costLevel *= k;
+        for (const c of Object.values(next.companies)) c.rateIndex *= k * RATE_SQUEEZE;
+      } else {
+        for (const c of Object.values(next.companies)) c.rateIndex *= YEARLY_RATE_DRIFT;
+        next.costLevel *= YEARLY_COST_DRIFT;
+      }
     }
   }
   milestoneNews(next, news);

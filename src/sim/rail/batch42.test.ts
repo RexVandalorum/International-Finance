@@ -4,13 +4,14 @@ import { eraScale } from './sandbox';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 
 /** A year's gross on the whole map, opened on the calendar given. */
-const grossIn = (calendar?: number): { g: RailGameState; gross: number } => {
+const grossIn = (calendar?: number): { g: RailGameState; gross: number; tons: number } => {
   let g = newRailGame(trunkLines1865.id, 5, { baron: 'vanderbilt', sandbox: calendar ? { calendar } : undefined });
   const before = Object.fromEntries(Object.entries(g.companies).map(([id, c]) => [id, c.results.length]));
   for (let m = 0; m < 12; m++) g = railStep(g, { type: 'endTurn' });
   let gross = 0;
-  for (const [id, c] of Object.entries(g.companies)) for (const r of c.results.slice(before[id] ?? 0)) gross += r.gross;
-  return { g, gross };
+  let tons = 0;
+  for (const [id, c] of Object.entries(g.companies)) for (const r of c.results.slice(before[id] ?? 0)) { gross += r.gross; tons += r.tonMiles; }
+  return { g, gross, tons };
 };
 
 describe('traffic scaled to the year the game opens', () => {
@@ -30,8 +31,10 @@ describe('traffic scaled to the year the game opens', () => {
     const base = grossIn();
     const early = grossIn(1840);
     const late = grossIn(1900);
-    expect(early.gross / base.gross).toBeLessThan(0.6);
-    expect(late.gross / base.gross).toBeGreaterThan(1.4);
+    // The traffic, in ton-miles; the money it earns is at the year's prices besides (prices.test.ts).
+    expect(early.tons / base.tons).toBeLessThan(0.6);
+    expect(late.tons / base.tons).toBeGreaterThan(1.4);
+    expect(early.gross / base.gross).toBeLessThan(early.tons / base.tons);
     const bonds = (g: RailGameState) => Object.values(g.companies).reduce((s, c) => s + c.bonds, 0);
     expect(bonds(newRailGame(trunkLines1865.id, 5, { baron: 'vanderbilt', sandbox: { calendar: 1840 } }))).toBeLessThan(bonds(newRailGame(trunkLines1865.id, 5, { baron: 'vanderbilt' })));
   });

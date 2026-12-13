@@ -1,3 +1,4 @@
+import { buildPrice } from './prices';
 import { notYetArrived } from './arrival';
 import type { Rng } from '../rng';
 import { baronRescue } from './lenders';
@@ -472,7 +473,7 @@ export function startPlan(state: RailGameState, b: Baron, news: RailNews[]): boo
     const rr = network.railroads.get(rid);
     if (!c || !rr || c.controller !== b.id || c.receivership > 0) continue;
     if (surveyProblem(network, rr, state.projects, from, to, state.year)) continue;
-    const s = survey(network, from, to, undefined, state.year)!;
+    const s = survey(network, from, to, undefined, state.year, buildPrice(state))!;
     // No baron tries a river no one has bridged, where the map says none will.
     if (s.barred) continue;
     // Only when the bankers would carry most of it.
