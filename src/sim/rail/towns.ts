@@ -673,14 +673,13 @@ let britain: typeof AMERICA | undefined;
 // The villages of Railroad Fever: the American ones that are not towns of the game in 1840, and the county seats and river landings of Indiana.
 const INDIANA_VILLAGES: { name: string; at: Pt }[] = [
   { name: 'Rushville', at: [-85.45, 39.61] }, { name: 'Knightstown', at: [-85.53, 39.8] }, { name: 'Martinsville', at: [-86.43, 39.43] },
-  { name: 'Rising Sun', at: [-84.85, 38.95] }, { name: 'Aurora', at: [-84.9, 39.06] }, { name: 'Vevay', at: [-85.07, 38.75] },
+  { name: 'Rising Sun', at: [-84.85, 38.95] }, { name: 'Vevay', at: [-85.07, 38.75] },
   { name: 'Corydon', at: [-86.12, 38.21] }, { name: 'Paoli', at: [-86.47, 38.56] }, { name: 'Spencer', at: [-86.76, 39.29] },
   { name: 'Rockville', at: [-87.23, 39.76] }, { name: 'Covington', at: [-87.39, 40.14] }, { name: 'Attica', at: [-87.25, 40.29] },
   { name: 'Williamsport', at: [-87.29, 40.29] }, { name: 'Frankfort', at: [-86.51, 40.28] }, { name: 'Tipton', at: [-86.04, 40.28] },
   { name: 'Rochester', at: [-86.22, 41.06] }, { name: 'Crown Point', at: [-87.36, 41.42] }, { name: 'Mishawaka', at: [-86.16, 41.66] },
   { name: 'Bluffton', at: [-85.17, 40.74] }, { name: 'Decatur', at: [-84.93, 40.83] }, { name: 'Portland', at: [-84.98, 40.43] },
-  { name: 'Winchester', at: [-84.98, 40.17] }, { name: 'Liberty', at: [-84.93, 39.64] }, { name: 'Cambridge City', at: [-85.17, 39.81] },
-  { name: 'Centerville', at: [-84.99, 39.82] }, { name: 'Edinburgh', at: [-85.97, 39.35] }, { name: 'Brownstown', at: [-86.04, 38.88] },
+  { name: 'Winchester', at: [-84.98, 40.17] }, { name: 'Liberty', at: [-84.93, 39.64] }, { name: 'Edinburgh', at: [-85.97, 39.35] }, { name: 'Brownstown', at: [-86.04, 38.88] },
   { name: 'Washington', at: [-87.17, 38.66] }, { name: 'Jasper', at: [-86.93, 38.39] }, { name: 'Mount Vernon', at: [-87.9, 37.93] },
   { name: 'Boonville', at: [-87.27, 38.05] }, { name: 'Rockport', at: [-87.05, 37.88] }, { name: 'Sullivan', at: [-87.41, 39.1] },
   { name: 'Kendallville', at: [-85.26, 41.44] }, { name: 'Auburn', at: [-85.06, 41.37] }, { name: 'Angola', at: [-85.0, 41.63] },

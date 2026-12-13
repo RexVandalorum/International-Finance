@@ -5,11 +5,13 @@ import { nyCentral1853 } from './scenarios/nyCentral1853';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
 
 describe('places to build to', () => {
-  it('gives the Mania, the Central and Indiana half as many towns again as they had', () => {
+  it('gives the Mania, the Central and Indiana their towns to build to', () => {
     expect(railwayMania1844.cities.length).toBe(146);
-    expect(nyCentral1853.cities.length).toBe(65);
+    expect(nyCentral1853.cities.length).toBe(124);
+    // Most of the Central's added towns lie beyond New York.
+    expect(nyCentral1853.cities.filter((c) => c.state !== 'New York').length).toBeGreaterThan(70);
     // Indiana's neighbours have about seven tenths of its towns to the square mile.
-    expect(indiana1840.cities.length).toBe(443);
+    expect(indiana1840.cities.length).toBe(409);
     const indiana = indiana1840.cities.filter((c) => c.state === 'Indiana').length;
     expect(indiana1840.cities.length - indiana).toBeGreaterThan(200);
   });
