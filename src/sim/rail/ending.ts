@@ -1,3 +1,4 @@
+import { notYetArrived } from './arrival';
 import { controlledBy, PLAYER } from './control';
 import { isMania } from './era';
 import { BILL_ORDER, BILLS, passed } from './federal';
@@ -39,7 +40,7 @@ export function standings(state: RailGameState): Standing[] {
   ];
   for (const b of scenario.barons) {
     if (b.id === state.playingAs) continue;
-    if (b.arrives && state.year < b.arrives) continue;
+    if (notYetArrived(b, state.year, state.month)) continue;
     out.push({ id: b.id, name: b.name, worth: baronWorth(state, b.id), miles: miles(b.id), roads: controlledBy(state, b.id).length, player: false, ...(baronActive(state, b) ? {} : { gone: true }) });
   }
   return out.sort((a, b) => b.worth - a.worth);

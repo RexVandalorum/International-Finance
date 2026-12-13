@@ -9,6 +9,7 @@ import { hash, wageLevel, wagePressure, wreckFactor } from './executives';
 import { plantOf, worldOf, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
 import { INDIANA_TIMELINE } from './eventsIndiana';
+import { NATIONAL_TIMELINE } from './eventsNational';
 import { NEW_YORK_TIMELINE, SHARED_WITH_NEW_YORK } from './eventsNewYork1853';
 
 // The world outside the boardroom: the 1865–1880 timeline of panics, fires
@@ -370,13 +371,27 @@ const TIMELINE: TimelineEvent[] = [
 /** The scenarios that see an event: its own, the ones it names, and New York for the trunk line events it shares. */
 const seenIn = (e: TimelineEvent, here: string) => (e.scenario ?? 'trunk-lines-1865') === here || !!e.also?.includes(here) || (here === 'ny-central-1853' && !e.scenario && SHARED_WITH_NEW_YORK.includes(e.id));
 
+/** The events a game's history holds: its map's own, and in a sandbox the country's besides, where the map tells no version of them. */
+const historyCache = new Map<string, { id: string; year: number; month: number; run: (s: RailGameState, n: RailNews[]) => void }[]>();
+function historyOf(state: RailGameState): { id: string; year: number; month: number; run: (s: RailGameState, n: RailNews[]) => void }[] {
+  const here = worldOf(state).scenario.id;
+  const key = `${here}|${state.sandbox ? 'sb' : ''}`;
+  let list = historyCache.get(key);
+  if (!list) {
+    const own = TIMELINE.filter((e) => seenIn(e, here));
+    const ids = new Set(own.map((e) => e.id));
+    list = state.sandbox && !isMania(here) ? [...own, ...NATIONAL_TIMELINE.filter((e) => !e.covers?.some((id) => ids.has(id)))] : own;
+    historyCache.set(key, list);
+  }
+  return list;
+}
+
 /** Fire this month's historical events. */
 export function timeline(state: RailGameState, news: RailNews[]): void {
-  // A sandbox may be played without the events of history.
+  // A sandbox may be played with the dice's history in place of the calendar's.
   if (state.sandbox && !state.sandbox.history) return;
-  const here = worldOf(state).scenario.id;
-  for (const e of TIMELINE) {
-    if (seenIn(e, here) && e.year === state.year && e.month === state.month && !state.events.includes(e.id)) {
+  for (const e of historyOf(state)) {
+    if (e.year === state.year && e.month === state.month && !state.events.includes(e.id)) {
       state.events.push(e.id);
       e.run(state, news);
     }
@@ -386,11 +401,10 @@ export function timeline(state: RailGameState, news: RailNews[]): void {
 /** What the papers will print of the historical events that come at the end of this month, read off a copy so nothing here changes. */
 export function eventsDue(state: RailGameState): string[] {
   if (state.sandbox && !state.sandbox.history) return [];
-  const here = worldOf(state).scenario.id;
   const [y, m] = [state.year, state.month];
   const out: string[] = [];
-  for (const e of TIMELINE) {
-    if (!seenIn(e, here) || e.year !== y || e.month !== m || state.events.includes(e.id)) continue;
+  for (const e of historyOf(state)) {
+    if (e.year !== y || e.month !== m || state.events.includes(e.id)) continue;
     const copy = structuredClone(state);
     copy.year = y;
     copy.month = m;

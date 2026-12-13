@@ -6,12 +6,13 @@ import { eraOf, isMania, onEra, refill } from './era';
 import { fortuneScale, roundFortune } from './fortune';
 
 // Where your money came from. A baron of your own making is an heir, an
-// agent for other men's capital, a clerk who saved, a war contractor or a
+// agent for other men's capital, a war contractor, a railroad contractor, an
+// inventor living on his patent, a clerk who saved, a curb broker or a
 // speculator, and each start brings its own money, its own advantage and its
 // own people to answer to. Other men's capital must earn its return every
 // quarter and can be called home.
 
-export type BackgroundId = 'heir' | 'consortium' | 'clerk' | 'foreign' | 'profiteer' | 'speculator';
+export type BackgroundId = 'heir' | 'consortium' | 'foreign' | 'profiteer' | 'contractor' | 'inventor' | 'clerk' | 'broker' | 'speculator';
 
 export interface Background {
   id: BackgroundId;
@@ -45,13 +46,6 @@ export const BACKGROUNDS: Record<BackgroundId, Background> = {
     catch: 'The backers take 7% a year, paid each quarter. Miss two payments and they call their capital and sell you up to get it.',
     cast: 'Four backers, each with his own stake, and one who thinks he could do your work better.',
   },
-  clerk: {
-    id: 'clerk', label: 'Self-made clerk', cash: 150_000,
-    money: '$150,000: your savings, and $50,000 of it lent by your old employer, who will not call it.',
-    edge: 'You know where a railroad wastes money: running costs on your roads 3% lower, and your own household costs half.',
-    catch: 'No banker knows your name. None will lend on your note until you are worth $500,000.',
-    cast: 'Your old employer, a banker who likes you, and a rival clerk who does not.',
-  },
   foreign: {
     id: 'foreign', label: 'Foreign banker\'s agent', cash: 2_500_000, backed: 2_200_000, rate: 0.05, backers: 'the London house',
     money: '$2,500,000 in hand, of which $2,200,000 is the London house\'s.',
@@ -66,6 +60,34 @@ export const BACKGROUNDS: Record<BackgroundId, Background> = {
     catch: 'The shoddy blankets are remembered. You start talked about, and your name never quite comes clean.',
     cast: 'A quartermaster who knows what you sold, and a senator who knows what you paid.',
   },
+  contractor: {
+    id: 'contractor', label: 'Railroad contractor', cash: 600_000,
+    money: '$600,000, made grading and laying track for other men\'s railroads.',
+    edge: 'Your old crews and suppliers build for you: new track and line upgrades cost 10% less.',
+    catch: 'The padded estimates are remembered. You start a little talked about, and shareholders watch you at the annual meetings.',
+    cast: 'Your old foreman, an iron dealer who gives you credit, and a road whose directors say you robbed them.',
+  },
+  inventor: {
+    id: 'inventor', label: 'Inventor', cash: 200_000,
+    money: '$200,000 from selling rights to your patent, and $5,000 a month in royalties.',
+    edge: 'Royalties on your patent: $5,000 a month, every month, until it runs out after seventeen years.',
+    catch: 'Bankers lend on property, not on ideas: half as much on your note.',
+    cast: 'Your patent lawyer, the shop that makes your invention, and a rival who swears he thought of it first.',
+  },
+  clerk: {
+    id: 'clerk', label: 'Self-made clerk', cash: 150_000,
+    money: '$150,000: your savings, and $50,000 of it lent by your old employer, who will not call it.',
+    edge: 'You know where a railroad wastes money: running costs on your roads 3% lower, and your own household costs half.',
+    catch: 'No banker knows your name. None will lend on your note until you are worth $500,000.',
+    cast: 'Your old employer, a banker who likes you, and a rival clerk who does not.',
+  },
+  broker: {
+    id: 'broker', label: 'Curb broker', cash: 350_000,
+    money: '$350,000, made buying and selling for other men on the curb and keeping a little of every trade for yourself.',
+    edge: 'You know the Street: every purchase and sale of shares goes a quarter point better for you, and your broker lends on 15% down instead of a fifth.',
+    catch: 'Bankers take you for a gambler\'s clerk: they lend a fifth less on your note, and a point more costly.',
+    cast: 'Your old partner on the curb, and a customer who lost money on your advice.',
+  },
   speculator: {
     id: 'speculator', label: 'Speculator', cash: 700_000,
     money: '$700,000, won on the gold room floor.',
@@ -77,7 +99,7 @@ export const BACKGROUNDS: Record<BackgroundId, Background> = {
 
 export const BACKGROUND_IDS = Object.keys(BACKGROUNDS) as BackgroundId[];
 
-// The same six starts in the London of 1844, in pounds.
+// The same starts in the London of 1844, in pounds.
 const BRITISH_BACKGROUNDS: Record<BackgroundId, Background> = {
   heir: {
     id: 'heir', label: 'Old money heir', cash: 400_000,
@@ -85,13 +107,37 @@ const BRITISH_BACKGROUNDS: Record<BackgroundId, Background> = {
     edge: 'An old name: you start with standing in society, and bankers lend you more, a point cheaper.',
     catch: 'The family objects to trade, and to scandal more. A bad name stops the settlement, and a worse one costs you your standing.',
     cast: 'Your widowed mother, a cousin who sits on four provisional committees, and the family solicitor.',
-  },
-  consortium: {
+  },  consortium: {
     id: 'consortium', label: 'Syndicate agent', cash: 1_000_000, backed: 900_000, rate: 0.05, backers: 'the syndicate',
     money: '£1,000,000 in hand, of which £900,000 belongs to four backers.',
     edge: 'Big purchases from the first day.',
     catch: 'The backers take 5% a year, paid each quarter. Miss two payments and they call their capital and sell you up to get it.',
     cast: 'Four backers, each with his own stake, and one who thinks he could do your work better.',
+  },  foreign: {
+    id: 'foreign', label: 'Foreign banker\'s agent', cash: 600_000, backed: 530_000, rate: 0.04, backers: 'the Paris house',
+    money: '£600,000 in hand, of which £530,000 is the Paris house\'s.',
+    edge: 'Buyers on the Bourse for your debentures: your lines borrow three quarters of a point cheaper.',
+    catch: 'Paris takes 4% a year and wants no scandal: a bad name and the house calls its money home. Parliament and the press distrust foreign gold, so your agent moves fewer votes.',
+    cast: 'The Paris house and its London partner.',
+  },  profiteer: {
+    id: 'profiteer', label: 'War contractor', cash: 200_000,
+    money: '£200,000, made on commissariat contracts in the China war.',
+    edge: 'Friends at the Horse Guards and in the House: your agent moves a quarter more votes.',
+    catch: 'The rotten biscuit is remembered. You start talked about, and your name never quite comes clean.',
+    cast: 'A commissary officer who knows what you sold, and a member who knows what you paid.',
+  },  contractor: {
+    id: 'contractor', label: 'Railway contractor', cash: 150_000,
+    money: '£150,000, made cutting and embanking other men\'s railways with your gangs of navvies.',
+    edge: 'Your old gangs and ironmasters build for you: new lines and improvements cost 10% less.',
+    catch: 'The padded estimates are remembered. You start a little talked about, and proprietors watch you at the half-yearly meetings.',
+    cast: 'Your old ganger, an ironmaster who gives you credit, and a company whose directors say you robbed them.',
+  },
+  inventor: {
+    id: 'inventor', label: 'Inventor', cash: 50_000,
+    money: '£50,000 from selling rights to your patent, and £1,200 a month in royalties.',
+    edge: 'Royalties on your patent: £1,200 a month, every month, until it runs out after fourteen years.',
+    catch: 'Bankers lend on property, not on ideas: half as much on your note.',
+    cast: 'Your patent agent, the works that makes your invention, and a rival who swears he thought of it first.',
   },
   clerk: {
     id: 'clerk', label: 'Self-made clerk', cash: 40_000,
@@ -99,20 +145,12 @@ const BRITISH_BACKGROUNDS: Record<BackgroundId, Background> = {
     edge: 'You know where a railway wastes money: running costs on your lines 3% lower, and your own household costs half.',
     catch: 'No banker knows your name. None will lend on your note until you are worth £125,000.',
     cast: 'Your old employer, a banker who likes you, and a rival clerk who does not.',
-  },
-  foreign: {
-    id: 'foreign', label: 'Foreign banker\'s agent', cash: 600_000, backed: 530_000, rate: 0.04, backers: 'the Paris house',
-    money: '£600,000 in hand, of which £530,000 is the Paris house\'s.',
-    edge: 'Buyers on the Bourse for your debentures: your lines borrow three quarters of a point cheaper.',
-    catch: 'Paris takes 4% a year and wants no scandal: a bad name and the house calls its money home. Parliament and the press distrust foreign gold, so your agent moves fewer votes.',
-    cast: 'The Paris house and its London partner.',
-  },
-  profiteer: {
-    id: 'profiteer', label: 'War contractor', cash: 200_000,
-    money: '£200,000, made on commissariat contracts in the China war.',
-    edge: 'Friends at the Horse Guards and in the House: your agent moves a quarter more votes.',
-    catch: 'The rotten biscuit is remembered. You start talked about, and your name never quite comes clean.',
-    cast: 'A commissary officer who knows what you sold, and a member who knows what you paid.',
+  },  broker: {
+    id: 'broker', label: 'Share broker', cash: 90_000,
+    money: '£90,000, made dealing for other men in Capel Court and keeping a little of every bargain for yourself.',
+    edge: 'You know the House: every purchase and sale of shares goes a quarter point better for you, and your broker lends on 15% down instead of a fifth.',
+    catch: 'Bankers take you for a jobber\'s clerk: they lend a fifth less on your note, and a point more costly.',
+    cast: 'Your old partner in the House, and a client who lost money on your advice.',
   },
   speculator: {
     id: 'speculator', label: 'Speculator', cash: 180_000,
@@ -120,8 +158,7 @@ const BRITISH_BACKGROUNDS: Record<BackgroundId, Background> = {
     edge: 'You deal at the jobber\'s price: every purchase and sale of shares goes half a point better for you.',
     catch: 'Bankers lend to a plunger reluctantly: less on your note, and two points more costly.',
     cast: 'Your broker, and the men you took the money from.',
-  },
-};
+  },};
 const AMERICAN_BACKGROUNDS = Object.fromEntries(Object.entries(BACKGROUNDS).map(([k, v]) => [k, { ...v }])) as Record<BackgroundId, Background>;
 onEra((id) => {
   const uk = isMania(id);
@@ -129,6 +166,8 @@ onEra((id) => {
   TRUST_INCOME = uk ? 1_000 : 4_000;
   CLERK_DEBT = uk ? 12_000 : 50_000;
   CLERK_CREDIT = uk ? 125_000 : 500_000;
+  ROYALTY = uk ? 1_200 : 5_000;
+  PATENT_YEARS = uk ? 14 : 17;
 });
 
 /** Capital that is not yours, and how the men it belongs to feel about you. */
@@ -149,6 +188,11 @@ export let TRUST_INCOME = 4_000;
 export let CLERK_DEBT = 50_000;
 /** What a clerk must be worth before a banker will know him. */
 export let CLERK_CREDIT = 500_000;
+/** An inventor's royalties a month, and the years his patent runs. */
+export let ROYALTY = 5_000;
+export let PATENT_YEARS = 17;
+/** Where a railroad contractor's notoriety starts. */
+export const CONTRACTOR_START = 10;
 /** The lowest a war profiteer's notoriety will fade to, and where it starts. */
 export const PROFITEER_FLOOR = 10;
 export const PROFITEER_START = 20;
@@ -182,7 +226,7 @@ function americanEra(b: Background, year: number): Background {
   return b;
 }
 
-/** The six starts as they stood in a given year: the sums scaled to its money, and the story to its wars. */
+/** The starts as they stood in a given year: the sums scaled to its money, and the story to its wars. */
 export function backgroundsFor(year: number): Record<BackgroundId, Background> {
   const k = backgroundScale(year);
   const uk = isMania(eraOf());
@@ -235,11 +279,19 @@ export const bondBackground = (s: RailGameState) => (is(s, 'foreign') ? -0.0075 
 /** Multiplier on your lobbyist's effect. */
 export const lobbyBackground = (s: RailGameState) => (is(s, 'profiteer') ? 1.25 : is(s, 'foreign') ? 0.8 : 1);
 /** Change in the rate on your own note. */
-export const loanRateBackground = (s: RailGameState) => (is(s, 'heir') ? -0.01 : is(s, 'speculator') ? 0.02 : 0);
+export const loanRateBackground = (s: RailGameState) => (is(s, 'heir') ? -0.01 : is(s, 'speculator') ? 0.02 : is(s, 'broker') ? 0.01 : 0);
 /** Multiplier on what a banker will lend on your note. */
-export const loanLimitBackground = (s: RailGameState) => (is(s, 'heir') ? 1.2 : is(s, 'speculator') ? 0.7 : 1);
+export const loanLimitBackground = (s: RailGameState) => (is(s, 'heir') ? 1.2 : is(s, 'speculator') ? 0.7 : is(s, 'broker') ? 0.8 : is(s, 'inventor') ? 0.5 : 1);
 /** How much better than the tape your own trades go, as a share of the price. */
-export const tradeEdge = (s: RailGameState) => (is(s, 'speculator') ? 0.005 : 0);
+export const tradeEdge = (s: RailGameState) => (is(s, 'speculator') ? 0.005 : is(s, 'broker') ? 0.0025 : 0) - (s.player?.traits.includes('railroader') ? 0.0025 : 0);
+/** Share of the price your broker wants down on margin, if your background sets it. */
+export const marginDownBackground = (s: RailGameState) => (is(s, 'broker') ? 0.15 : 1);
+/** Multiplier on the cost of new track and upgrades. */
+export const buildBackground = (s: RailGameState) => (is(s, 'contractor') ? 0.9 : 1);
+/** Added to shareholder loyalty at meetings. */
+export const loyaltyBackground = (s: RailGameState) => (is(s, 'contractor') ? -0.03 : 0);
+/** What an inventor's patent pays a month, in the money of the year he began. */
+export const royalty = (state: RailGameState) => roundFortune(ROYALTY * scaleOf(state));
 /** The lowest your notoriety can fade to. */
 export const notorietyFloor = (s: RailGameState) => (is(s, 'profiteer') ? PROFITEER_FLOOR : 0);
 
@@ -269,6 +321,8 @@ export function applyBackground(state: RailGameState, id: BackgroundId, year?: n
   }
   if (id === 'clerk') state.personalLoan = clerkDebt(state);
   if (id === 'profiteer') state.notoriety = PROFITEER_START;
+  if (id === 'contractor') state.notoriety = CONTRACTOR_START;
+  if (id === 'inventor') state.patentEnds = (year ?? state.year) + PATENT_YEARS;
 }
 
 const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
@@ -329,6 +383,14 @@ export function backgroundMonth(state: RailGameState, news: RailNews[]): void {
   }
 
   if (bg.id === 'profiteer') state.notoriety = Math.max(state.notoriety, PROFITEER_FLOOR);
+
+  if (bg.id === 'inventor' && state.patentEnds) {
+    if (state.year < state.patentEnds) state.cash += royalty(state);
+    else if (!flags.patentRun) {
+      flags.patentRun = true;
+      news.push({ kind: 'personal', text: 'Your patent has run its term. Every shop in the country may make your invention now, and the royalties stop.' });
+    }
+  }
 
   const b = state.backers;
   if (!b) return;

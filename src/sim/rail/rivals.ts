@@ -1,5 +1,8 @@
+import { notYetArrived } from './arrival';
 import type { Rng } from '../rng';
 import { baronRescue } from './lenders';
+import { foundRoad } from './promoters';
+import { hash } from './executives';
 import { isMania } from './era';
 import { rateCap } from './politics';
 import { BOARD_SEATS } from './board';
@@ -136,7 +139,7 @@ export function competitors(state: RailGameState, id: string): { id: string; wei
 
 export function baronActive(state: RailGameState, b: Baron): boolean {
   if (state.playingAs === b.id) return false;
-  if (b.arrives && state.year < b.arrives) return false;
+  if (notYetArrived(b, state.year, state.month)) return false;
   if (b.leaves && (state.year > b.leaves || (state.year === b.leaves && state.month > (b.leavesMonth ?? 8)))) return false;
   return true;
 }
@@ -166,8 +169,9 @@ export function rivalsMonth(state: RailGameState, rng: Rng, news: RailNews[], bu
 function comingsAndGoings(state: RailGameState, scenario: RailScenario, news: RailNews[]): void {
   for (const b of scenario.barons) {
     if (state.playingAs === b.id) continue;
-    if (b.arrives === state.year && state.month === 1 && !b.heirOf) {
-      news.push({ kind: 'rivals', text: b.arrivesText ? `${b.arrivesText} ${b.aims?.summary ?? ''}`.trim() : `${b.name} arrives ${isMania(state.scenarioId) ? 'in Capel Court' : 'on Wall Street'}. ${b.aims?.summary ?? ''}`.trim() });
+    if (b.arrives === state.year && state.month === (b.arrivesMonth ?? 1) && !b.heirOf) {
+      const took = b.debut ? debut(state, b, news) : null;
+      if (took !== false) news.push({ kind: 'rivals', text: b.arrivesText ? `${b.arrivesText} ${aimsSaid(state, b)}`.trim() : `${b.name} arrives ${isMania(state.scenarioId) ? 'in Capel Court' : 'on Wall Street'}${took ? ` and buys control of the ${took}` : ''}. ${aimsSaid(state, b)}`.trim() });
     }
     if (b.leaves === state.year && state.month === (b.leavesMonth ?? 8)) {
       // Lines, stakes and money pass to the heir, or to the sitting boards.
@@ -198,6 +202,43 @@ function comingsAndGoings(state: RailGameState, scenario: RailScenario, news: Ra
       }
     }
   }
+}
+
+/** Share of a road a baron new to the sandbox buys to take control of it. */
+export const DEBUT_STAKE = 0.25;
+
+/**
+ * A baron new to a sandbox makes his entrance: buys control of an independent
+ * road (his own of history first), or charters one. The road he took, false
+ * when he chartered one (its news says so), null when he did neither.
+ * Mutates the state.
+ */
+function debut(state: RailGameState, b: Baron, news: RailNews[]): string | false | null {
+  const { network } = worldOf(state);
+  const open = Object.entries(state.companies).filter(([id, c]) => c.controller === BOARD && c.receivership === 0 && (network.railroads.get(id)?.segments.length ?? 0) > 0);
+  if (b.debut === 'takeover' && open.length) {
+    const own = open.filter(([id]) => network.railroads.get(id)?.baron === b.id);
+    const pool = own.length ? own : open;
+    const [id, c] = pool[Math.floor(hash(`${state.seed}|debut|${b.id}`) * pool.length)]!;
+    const cash = state.baronCash[b.id] ?? 0;
+    const want = Math.round(c.shares * DEBUT_STAKE);
+    const n = Math.max(0, Math.min(want, Math.floor((cash * 0.8) / Math.max(1, c.price))));
+    c.stakes[b.id] = (c.stakes[b.id] ?? 0) + n;
+    state.baronCash[b.id] = cash - n * c.price;
+    c.controller = b.id;
+    return network.railroads.get(id)!.short;
+  }
+  const charter: RailNews[] = [];
+  if (foundRoad(state, charter, [b], true)) {
+    news.push({ kind: 'rivals', text: `${b.name} arrives ${isMania(state.scenarioId) ? 'in Capel Court' : 'on Wall Street'} with a road of his own in mind. ${aimsSaid(state, b)}`.trim() }, ...charter);
+    return false;
+  }
+  return null;
+}
+
+/** What the papers say a baron is after: a man of history's aims name his roads of history, which a map of chance roads does not have. */
+function aimsSaid(state: RailGameState, b: Baron): string {
+  return state.sandbox?.madeRoads && !b.id.startsWith('rival-') ? '' : b.aims?.summary ?? '';
 }
 
 /** Business below this is a slump. */

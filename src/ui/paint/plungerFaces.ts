@@ -13,11 +13,9 @@ import type { Speculator } from '../../sim/rail/speculators';
 import { baronSitter } from './BaronPortrait';
 import { HISTORICAL_PHOTOS } from './photos';
 
-const files = import.meta.glob<string>('../../assets/portraits/plungers/*.jpg', { eager: true, query: '?inline', import: 'default' });
-const byName: Record<string, string> = Object.fromEntries(Object.entries(files).map(([path, src]) => [path.slice(path.lastIndexOf('/') + 1, -4), src]));
+import { PLUNGER_FILES as byName, STRANGERS } from './strangers';
 
-/** The strangers, in a fixed order. */
-export const STRANGERS: string[] = Object.keys(byName).filter((k) => k.startsWith('stranger-')).sort().map((k) => byName[k]!);
+export { STRANGERS };
 /** Men of history, by their key. */
 export const NAMED_PLUNGERS: Record<string, string> = Object.fromEntries(Object.entries(byName).filter(([k]) => !k.startsWith('stranger-')));
 

@@ -240,7 +240,7 @@ export const HELP = {
   },
   sandbox: {
     title: 'Sandbox',
-    game: 'Tick the sandbox box when starting a game to set your own rules on the same map. A man of your own making can arrive two, four or six years after the war, when the barons have had a start; the news of those years is in the Gazette when you come. You can bring any of four sums in place of your usual money, play with or without the events of history, let the cities grow as they did or by fortunes of their own, and run to 1880, to a later year, or with no end at all.',
+    game: 'Pick a map and set your own rules on it. Open the calendar in any year from 1830 to 1930. Choose up to 20 rival barons: the map\'s own men first, then newcomers of no history. Open with up to 50 railroads, either the map\'s real roads drawn at random or roads of chance between its towns. Under Baron starts, set how many barons are at work from the first and how many years they play before a man of your own making arrives; the rest come one by one on dates of chance, at least the interval you set apart, each founding a road or buying control of an independent one. Or let the game draw all that. History can be Historic, with the panics, wars, tariffs and laws of the country happening on their dates from whatever year you open in, or Random, with downturns, wars and elections coming by chance. Your money is what the man you play would have.',
   },
   cityGrowth: {
     title: 'How the cities grow',

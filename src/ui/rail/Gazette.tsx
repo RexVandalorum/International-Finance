@@ -215,7 +215,7 @@ export function estimate(n: number): number {
 function BaronsPage({ game, network, onSelect }: { game: RailGameState; network: Network; onSelect?: (s: Selection) => void }) {
   const list = standings(game);
   const top = Math.max(1, ...list.map((s) => s.worth));
-  const coming = network.scenario.barons.filter((b) => b.id !== game.playingAs && b.arrives && game.year < b.arrives);
+  const coming = network.scenario.barons.filter((b) => b.id !== game.playingAs && !b.debut && b.arrives && game.year < b.arrives);
   return (
     <section className="panel barons-page">
       <div className="panel-head"><h2>The Barons<Help topic="barons" /></h2></div>

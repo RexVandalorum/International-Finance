@@ -1,3 +1,4 @@
+import { chanceHistoryMonth } from './randomHistory';
 import { snapTills, watchTills } from './receiverWatch';
 import { watchWages } from './wagesWatch';
 import { cashClerk, keepWorthSnap } from './worthBook';
@@ -257,6 +258,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'loan', run: ({ next, news }) => loanMonth(next, news), book: 'Interest to your banker' },
   { name: 'backers', run: ({ next, news }) => backgroundMonth(next, news), book: 'Your backers and your trust' },
   { name: 'cycle', run: ({ next, news }) => cycleMonth(next, news) },
+  { name: 'chanceHistory', run: ({ next, news }) => chanceHistoryMonth(next, news) },
   { name: 'conditions', run: ({ next, rng, news }) => moveConditions(next, rng, news) },
   { name: 'ruin', run: ({ next, news }) => checkRuin(next, news), book: 'Sold up to meet your debts' },
 ];
