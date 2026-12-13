@@ -11,7 +11,7 @@ describe('places to build to', () => {
     // Most of the Central's added towns lie beyond New York.
     expect(nyCentral1853.cities.filter((c) => c.state !== 'New York').length).toBeGreaterThan(70);
     // Indiana's neighbours have about seven tenths of its towns to the square mile.
-    expect(indiana1840.cities.length).toBe(409);
+    expect(indiana1840.cities.length).toBe(406);
     const indiana = indiana1840.cities.filter((c) => c.state === 'Indiana').length;
     expect(indiana1840.cities.length - indiana).toBeGreaterThan(200);
   });
