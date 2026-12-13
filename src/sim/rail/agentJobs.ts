@@ -1,3 +1,4 @@
+import { priced } from './prices';
 import { ATTORNEYS, DETECTIVES, SWEEP_LEGAL, type AgentKind } from './agents';
 import { notorietyFloor } from './backgrounds';
 import { isMania } from './era';
@@ -97,7 +98,7 @@ const suits = (state: RailGameState) => (state.claims ?? []).filter((c) => c.sui
 /** What a job costs just now. */
 export function jobCost(state: RailGameState, job: JobId): number {
   const base = JOBS[job].cost * (job === 'hasten' ? Math.max(1, suits(state).length) : 1);
-  return isMania(state.scenarioId) ? Math.round(base / 5) : base;
+  return priced(state, isMania(state.scenarioId) ? Math.round(base / 5) : base);
 }
 
 /** Whether the man for this post is in your pay. */

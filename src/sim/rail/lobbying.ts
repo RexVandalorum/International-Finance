@@ -1,3 +1,4 @@
+import { priced } from './prices';
 import { charteredStates } from './charters';
 import { lobbyistName } from './lobbyist';
 import { PLAYER } from './control';
@@ -207,7 +208,7 @@ export function bringOff(state: RailGameState, st: string, kind: GainKind, news:
     }
     case 'landGrant': {
       const id = roadIn(state, st)!;
-      const amount = Math.round(((LEGISLATURES[st]?.price ?? 50_000) * LAND_GRANT_SHARE) / 1000) * 1000;
+      const amount = priced(state, Math.round(((LEGISLATURES[st]?.price ?? 50_000) * LAND_GRANT_SHARE) / 1000) * 1000);
       state.companies[id]!.treasury += amount;
       (state.landGrants ??= {})[st] = LAND_GRANT_WAIT;
       news.push({ kind: 'politics', text: `${st} grants the ${network.railroads.get(id)?.short ?? id} public land along its line. The company sells it to settlers for ${cur()}${amount.toLocaleString('en-US')}.` });

@@ -1,3 +1,4 @@
+import { priced } from './prices';
 import { huntFactor } from './agentJobs';
 import { attorneyDefence, detectiveSuits } from './agents';
 import { difficultyOf, LITIGIOUS } from './difficulty';
@@ -81,9 +82,9 @@ export function guardTier(state: Pick<RailGameState, 'legal'>): GuardTier | null
 }
 
 /** What your guards cost a month, nothing without them. */
-export function guardsMonthly(state: Pick<RailGameState, 'legal'>): number {
+export function guardsMonthly(state: Pick<RailGameState, 'legal' | 'priceDrift'>): number {
   const t = guardTier(state);
-  return t ? GUARD_TIERS[t].monthly : 0;
+  return t ? priced(state, GUARD_TIERS[t].monthly) : 0;
 }
 export const QUASH_NOTORIETY = 5;
 /** Months the court gives you to pay damages. */
@@ -131,8 +132,8 @@ export function warrantChance(state: RailGameState, stateName: string, severity:
   return Math.min(0.95, severity * (1 - pullIn(state, stateName)) * (rivalJudges(state, stateName) ? 1.5 : 1) * counselFactor(state) * difficultyOf(state).legal * (state.player?.traits.includes('litigious') ? LITIGIOUS : 1));
 }
 
-export function quashCost(stateName: string): number {
-  return Math.round(((LEGISLATURES[stateName]?.price ?? 50_000) * 0.5) / 1000) * 1000;
+export function quashCost(state: Pick<RailGameState, 'priceDrift'>, stateName: string): number {
+  return priced(state, Math.round(((LEGISLATURES[stateName]?.price ?? 50_000) * 0.5) / 1000) * 1000);
 }
 
 // ─── What is worth a lawsuit, and what is worth a hearing ─────────
@@ -446,13 +447,13 @@ function arrest(state: RailGameState, news: RailNews[]): void {
 export function quashProblem(state: RailGameState, stateName: string): string | null {
   if (!warrantIn(state, stateName)) return 'There is no warrant there.';
   if (warrantIn(state, stateName)?.contempt) return 'Only paying the judgment purges contempt.';
-  if (state.cash < quashCost(stateName)) return 'You do not have the cash.';
+  if (state.cash < quashCost(state, stateName)) return 'You do not have the cash.';
   return null;
 }
 
 /** Pay a judge to quash a warrant. Mutates the state. */
 export function quash(state: RailGameState, stateName: string, news: RailNews[]): void {
-  state.cash -= quashCost(stateName);
+  state.cash -= quashCost(state, stateName);
   state.notoriety = Math.min(100, state.notoriety + QUASH_NOTORIETY);
   state.legal!.warrants = state.legal!.warrants.filter((w) => w.state !== stateName);
   news.push({ kind: 'scandal', text: `A ${stateName} judge finds a flaw in the warrant and quashes it. Nobody asks how.` });

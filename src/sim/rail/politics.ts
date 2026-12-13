@@ -1,3 +1,4 @@
+import { priced } from './prices';
 import { federalRateCap } from './federal';
 import { AID_BOOST, AID_FLOOR, hasGain } from './lobbying';
 import { standardRate, worldOf, type RailGameState, type RailNews } from './railGame';
@@ -195,7 +196,7 @@ export function politicsProblem(state: RailGameState, kind: 'buy', name: string)
   if (!info || !l || kind !== 'buy') return 'Unknown legislature.';
   if (l.bought > 0) return 'You already own this session.';
   if (state.legal?.warrants.some((w) => w.state === name)) return `There is a warrant for your arrest in ${name}.`;
-  if (state.cash < info.price) return 'You do not have the cash.';
+  if (state.cash < priced(state, info.price)) return 'You do not have the cash.';
   return null;
 }
 
@@ -248,7 +249,7 @@ export function applyPolitics(next: RailGameState, kind: 'buy', name: string): b
   const info = LEGISLATURES[name]!;
   const l = next.legislatures[name]!;
   {
-    next.cash -= info.price;
+    next.cash -= priced(next, info.price);
     l.bought = SESSION_MONTHS;
     next.notoriety = Math.min(100, next.notoriety + BUY_NOTORIETY);
     if (l.granger) {

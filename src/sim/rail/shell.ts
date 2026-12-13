@@ -1,3 +1,4 @@
+import { priced } from './prices';
 import { officerName } from './officerNames';
 import { noteIllicit } from './illicit';
 import { noteLoot } from './control';
@@ -110,7 +111,7 @@ export function shellCandidates(state: RailGameState, role: ShellRole): ShellOff
     const r = (salt: number) => (((Math.imul(h ^ salt, 2246822519) >>> 0) ^ (h >>> 13)) >>> 0) / 2 ** 32;
     const skill = Math.round((0.3 + 0.6 * r(1)) * 100) / 100;
     const salary = Math.round((400 + skill * 1_600) / 50) * 50 * (role === 'counsel' ? 1.25 : 1);
-    out.push({ name: officerName(state.scenarioId, `${state.seed}|shell|${role}|${state.year}`, k), skill, salary: Math.round(salary), blurb: BLURBS[role][Math.floor(r(4) * 3)]! });
+    out.push({ name: officerName(state.scenarioId, `${state.seed}|shell|${role}|${state.year}`, k), skill, salary: priced(state, Math.round(salary)), blurb: BLURBS[role][Math.floor(r(4) * 3)]! });
   }
   return out;
 }
@@ -268,7 +269,7 @@ export function severityOf(s: Shell): number {
 
 /** A second company needs a straw man in front, and lawyers who charge for their nerve. */
 export function shellCost(state: RailGameState): number {
-  return SHELL_COST * (1 + strikesOf(state));
+  return priced(state, SHELL_COST * (1 + strikesOf(state)));
 }
 
 /** What the committee will take back from this company, as a share of its profits. */
@@ -345,7 +346,7 @@ export function shellProblem(state: RailGameState, name: string): string | null 
 export function congressProblem(state: RailGameState): string | null {
   if (!shellActive(state)) return 'You have no construction company.';
   if (state.shell!.congress) return 'The shares are already placed.';
-  if (state.cash < CONGRESS_COST) return 'You do not have the cash.';
+  if (state.cash < priced(state, CONGRESS_COST)) return 'You do not have the cash.';
   return null;
 }
 

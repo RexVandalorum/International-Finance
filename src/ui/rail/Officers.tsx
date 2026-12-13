@@ -1,3 +1,4 @@
+import { darkArtCash } from '../../sim/rail/darkArts';
 import { useState, type ReactNode } from 'react';
 import { Help, IconButton } from './Icons';
 import { DARK_ARTS } from '../../sim/rail/darkArts';
@@ -309,7 +310,7 @@ export function MenAndScale({ game, railroad, act }: { game: RailGameState; rail
         <div className="strike">
           <p className="small down"><strong>The men are on strike.</strong> Trains run at a third of normal until it ends.</p>
           <div className="pool-actions">
-            <button className="secondary danger" disabled={game.cash < DARK_ARTS.breakStrike.cash} data-tip={game.cash < DARK_ARTS.breakStrike.cash ? `You need ${formatDollars(DARK_ARTS.breakStrike.cash)} in cash` : 'The strike ends at once, and the papers hear of it'} onClick={() => act({ type: 'breakStrike', railroad })}>Send in Pinkertons ({formatDollars(DARK_ARTS.breakStrike.cash)}, notoriety +{DARK_ARTS.breakStrike.notoriety})</button>
+            <button className="secondary danger" disabled={game.cash < darkArtCash(game, 'breakStrike')} data-tip={game.cash < darkArtCash(game, 'breakStrike') ? `You need ${formatDollars(darkArtCash(game, 'breakStrike'))} in cash` : 'The strike ends at once, and the papers hear of it'} onClick={() => act({ type: 'breakStrike', railroad })}>Send in Pinkertons ({formatDollars(darkArtCash(game, 'breakStrike'))}, notoriety +{DARK_ARTS.breakStrike.notoriety})</button>
             <button className="secondary" onClick={() => set(act, railroad, 'wages')(0)}>Restore the wages</button>
           </div>
         </div>

@@ -23,7 +23,7 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 function projectLines(game: RailGameState, body: string, kinds: ProjectKind[], start?: Partial<ProjectForm>): string[] {
   return kinds.filter((k) => projectsFor(body).includes(k)).flatMap((k) => {
     const order = { kind: k, state: body, ...(start?.project ? { project: start.project } : {}), ...(start?.bill ? { bill: start.bill, side: start.side ?? 1 } : {}) };
-    return projectProblem(game, order) ? [] : [`${tipIcon(PROJECT_ICON[k])} ${formatDollars(projectCost(order))} ${tipOdds(projectOdds(game, order))}`];
+    return projectProblem(game, order) ? [] : [`${tipIcon(PROJECT_ICON[k])} ${formatDollars(projectCost(game, order))} ${tipOdds(projectOdds(game, order))}`];
   });
 }
 
@@ -142,13 +142,13 @@ function lawTiles(network: Network, game: RailGameState, act: (a: RailAction) =>
       id: `warrant:${w.state}:${w.cause}`, kind: 'warrant', icon: 'lock', title: `Warrant, ${shortName(w.state)}`,
       sub: w.contempt ? 'Until you pay' : `${w.months} mo.`,
       tip: bullets(`For ${w.cause}`, w.contempt ? 'Stands until the judgment is paid' : `Lapses in ${w.months} months`, `No lobbying, buying the house or calling on officials in ${w.state}`, `Your charters in ${w.state} suffer`,
-        !w.contempt && !why && `${tipIcon('law')} ${formatDollars(quashCost(w.state))}`,
+        !w.contempt && !why && `${tipIcon('law')} ${formatDollars(quashCost(game, w.state))}`,
         ...projectLines(game, w.state, ['dropWarrant']), 'Click to act'),
       flag: 'Wanted',
       body: (
         <div className="law-case">
           <p className="small">For {w.cause}.</p>
-          {!w.contempt && <button className="secondary small" disabled={!!why} data-tip={why ?? 'Notoriety +5'} onClick={() => act({ type: 'quashWarrant', state: w.state })}>Have a judge quash it ({formatDollars(quashCost(w.state))})</button>}
+          {!w.contempt && <button className="secondary small" disabled={!!why} data-tip={why ?? 'Notoriety +5'} onClick={() => act({ type: 'quashWarrant', state: w.state })}>Have a judge quash it ({formatDollars(quashCost(game, w.state))})</button>}
           <Projects network={network} game={game} act={act} body={w.state} kinds={['dropWarrant']} />
         </div>
       ),

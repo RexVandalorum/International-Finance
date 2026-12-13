@@ -1,3 +1,4 @@
+import { priced } from './prices';
 import type { Rng } from '../rng';
 import { isMania } from './era';
 import { iousIn } from './favours';
@@ -60,7 +61,7 @@ export function homeState(state: RailGameState): string | undefined {
   return home ? worldOf(state).network.cities.get(home)?.state : undefined;
 }
 
-export const runCost = (kind: OfficeKind, body: string) => Math.round(((LEGISLATURES[body]?.price ?? 50_000) * RUN_SHARE[kind]) / 1000) * 1000;
+export const runCost = (state: Pick<RailGameState, 'priceDrift'>, kind: OfficeKind, body: string) => priced(state, Math.round(((LEGISLATURES[body]?.price ?? 50_000) * RUN_SHARE[kind]) / 1000) * 1000);
 
 /** When the decision comes: the legislature's January session for a senator; the November election of a governor's year. */
 export function decidedWhen(state: Pick<RailGameState, 'year' | 'month'>, kind: OfficeKind): { year: number; month: number } {
@@ -91,13 +92,13 @@ export function runProblem(state: RailGameState, kind: OfficeKind, body: string)
   }
   if (isMania(state.scenarioId) && body !== 'England' && body !== 'Scotland' && body !== 'Wales') return 'Choose a country.';
   if (state.legal?.warrants.some((w) => w.state === body)) return `There is a warrant for your arrest in ${body}.`;
-  if (state.cash < runCost(kind, body)) return `It takes ${cur()}${runCost(kind, body).toLocaleString('en-US')} to run.`;
+  if (state.cash < runCost(state, kind, body)) return `It takes ${cur()}${runCost(state, kind, body).toLocaleString('en-US')} to run.`;
   return null;
 }
 
 /** Declare: the money goes now, the decision on its day. Mutates the state. */
 export function run(state: RailGameState, kind: OfficeKind, body: string, news: RailNews[]): void {
-  const cost = runCost(kind, body);
+  const cost = runCost(state, kind, body);
   const when = decidedWhen(state, kind);
   state.cash -= cost;
   state.candidacy = { kind, body, spent: cost, ...when };

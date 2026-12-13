@@ -1,3 +1,4 @@
+import { priced } from './prices';
 import { dirtPenalty } from './agentJobs';
 import { disaffection } from './directorLoans';
 import { loyaltyTrait } from './traits';
@@ -171,7 +172,7 @@ export function countVotes(state: RailGameState, id: string): VoteCount {
 export function canStand(state: RailGameState, id: string): boolean {
   const c = state.companies[id];
   if (!c || c.controller === PLAYER || c.challenge || c.receivership > 0 || state.finished) return false;
-  return (state.holdings[id] ?? 0) >= c.shares * MIN_STAKE_TO_STAND && state.cash >= STAND_COST;
+  return (state.holdings[id] ?? 0) >= c.shares * MIN_STAKE_TO_STAND && state.cash >= priced(state, STAND_COST);
 }
 
 /** The stake a board will hear: the same as the one that lets you put up directors. */

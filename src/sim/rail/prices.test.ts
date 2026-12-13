@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { newRailGame, railStep, worldOf, type RailGameState } from './railGame';
-import { buildPrice, priceRatio, yearlyPriceChange } from './prices';
+import { buildPrice, priced, priceRatio, yearlyPriceChange } from './prices';
+import { homeCost, MOVE_COST } from './personal';
+import { quashCost } from './legal';
+import { budgetAt } from './lobbyist';
 import { populationNow } from './growth';
 import { survey } from './building';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
@@ -75,5 +78,16 @@ describe('prices over the century', () => {
     while (g.year === 1865) g = railStep(g, { type: 'endTurn' });
     expect(g.costLevel).toBeCloseTo(priceRatio('us', 1865, 1866), 3);
     expect(g.companies[id]!.rateIndex).toBeLessThan(rate);
+  });
+
+  it('puts fixed sums at the year\'s prices: houses, moving, a judge, the lobby', () => {
+    const usual = newRailGame(ID, 3, { name: 'A', background: 'speculator' });
+    const early = newRailGame(ID, 3, { name: 'A', background: 'speculator', sandbox: { calendar: 1840 } });
+    expect(priced(usual, MOVE_COST)).toBe(MOVE_COST);
+    expect(priced(early, MOVE_COST)).toBeCloseTo(MOVE_COST * early.priceDrift!, -2);
+    expect(homeCost(early, 'mansion') / homeCost(usual, 'mansion')).toBeCloseTo(early.priceDrift!, 1);
+    expect(quashCost(early, 'Ohio') / quashCost(usual, 'Ohio')).toBeCloseTo(early.priceDrift!, 1);
+    // A dollar of 1840 buys as much influence as its worth in 1865 dollars.
+    expect(budgetAt(1_000 * early.priceDrift!, early.priceDrift!).odds).toBeCloseTo(budgetAt(1_000).odds, 6);
   });
 });

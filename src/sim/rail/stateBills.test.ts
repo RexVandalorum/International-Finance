@@ -104,7 +104,7 @@ describe('state bills', () => {
     const opt = introducible(g, 'Ohio').find((o) => o.repeal === 'railTax')!;
     expect(opt).toBeTruthy();
     const n = railStep(g, { type: 'introduceBill', body: 'Ohio', bill: opt.id, repeal: 'railTax' });
-    expect(n.cash).toBe(g.cash - introduceCost('Ohio'));
+    expect(n.cash).toBe(g.cash - introduceCost(g, 'Ohio'));
     const b = billBefore(n, 'Ohio')!;
     expect(b.mine && b.repeal).toBe('railTax');
     b.support = 0.9;

@@ -68,7 +68,7 @@ describe('the law', () => {
     g.cash = 1_000_000;
     g = railStep(g, { type: 'quashWarrant', state: 'Ohio' });
     expect(warrantIn(g, 'Ohio')).toBeUndefined();
-    expect(g.cash).toBe(1_000_000 - quashCost('Ohio'));
+    expect(g.cash).toBe(1_000_000 - quashCost(g, 'Ohio'));
   });
 
   it('brings suits to trial', () => {

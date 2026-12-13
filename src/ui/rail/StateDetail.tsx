@@ -1,3 +1,4 @@
+import { priced } from '../../sim/rail/prices';
 import { useState, type ReactNode } from 'react';
 import { OFFICE_TITLE, officialsOf } from '../../sim/rail/charters';
 import { CAMPAIGN_TIERS, campaignCost, campaignLift, campaignProblem, nextElection, PRESIDENTS, raceCost, raceOdds, raceProblem } from '../../sim/rail/elections';
@@ -116,7 +117,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
         <span className="quiet small">Give to friendly candidates:</span>
         {CAMPAIGN_TIERS.map((t) => (
           <button key={t} className="link small" disabled={!!campaignProblem(game, name, t)} data-tip={campaignProblem(game, name, t) ?? undefined} onClick={() => act({ type: 'campaign', legislature: name, share: t })}>
-            {formatDollars(campaignCost(name, t))}
+            {formatDollars(campaignCost(game, name, t))}
           </button>
         ))}
       </div>
@@ -127,7 +128,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
               <span data-tip={`${r.friend}, friendly to the railroads, against ${r.foe}. A man you put in owes you a favour.`}>{r.seat.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())}: <strong>{r.friend}</strong></span>{' '}
               <span className="quiet small">{Math.round(raceOdds(game, r) * 100)}%</span>{' '}
               {r.backed ? <span className="tag mine">backed</span> : (
-                <button className="link small" disabled={!!raceProblem(game, i)} data-tip={raceProblem(game, i) ?? `Back him for ${formatDollars(raceCost(name))}`} onClick={() => act({ type: 'backRace', index: i })}>Back {formatDollars(raceCost(name))}</button>
+                <button className="link small" disabled={!!raceProblem(game, i)} data-tip={raceProblem(game, i) ?? `Back him for ${formatDollars(raceCost(game, name))}`} onClick={() => act({ type: 'backRace', index: i })}>Back {formatDollars(raceCost(game, name))}</button>
               )}
             </li>
           ))}
@@ -150,7 +151,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
             const label = k === 'senator' ? (isMania(game.scenarioId) ? 'Stand for Parliament' : 'Run for the Senate') : 'Run for governor';
             const perk = k === 'senator' ? 'In office your moves in the national body go a quarter further and your vote leans every bill your way.' : 'In office you sign or veto every railroad bill in the state yourself.';
             return (
-              <button key={k} className="link small" disabled={!!why} data-tip={`${label}: ${formatDollars(runCost(k, name))}, about ${Math.round(winChance(game, k, name) * 100)} in 100 to win. ${perk} The papers watch an officeholder closer.${why ? ` (${why})` : ''}`}
+              <button key={k} className="link small" disabled={!!why} data-tip={`${label}: ${formatDollars(runCost(game, k, name))}, about ${Math.round(winChance(game, k, name) * 100)} in 100 to win. ${perk} The papers watch an officeholder closer.${why ? ` (${why})` : ''}`}
                 onClick={() => act({ type: 'runForOffice', kind: k, body: name })}>{label}</button>
             );
           })}
@@ -159,7 +160,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
       {!federal && l.bought === 0 && (
         <div className="pool-actions">
           <button className="link small danger" disabled={!!politicsProblem(game, 'buy', name)} data-tip={politicsProblem(game, 'buy', name) ?? undefined} onClick={() => act({ type: 'buyLegislature', legislature: name })}>
-            Buy the session ({formatDollars(info.price)}, notoriety +{BUY_NOTORIETY})
+            Buy the session ({formatDollars(priced(game, info.price))}, notoriety +{BUY_NOTORIETY})
           </button>
         </div>
       )}

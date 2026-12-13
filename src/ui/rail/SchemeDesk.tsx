@@ -1,3 +1,4 @@
+import { priced } from '../../sim/rail/prices';
 import { useState } from 'react';
 import { baronPress, CORNER_NEED, cornerChance, cornerProblem, floatShare, isGold, lockupProblem, lockupPush, MIN_LOCKUP, MIN_STAKE, poolPush, SCHEMES, schemeMonthly, schemeProblem, shortInterest, targetOf, TREASURY_MAN, treasuryManProblem, type Scheme, type SchemeKind, type SchemeMarket } from '../../sim/rail/schemes';
 import { barredReason } from '../../sim/rail/street';
@@ -112,9 +113,9 @@ export function StreetMoves({ game, act }: { game: RailGameState; act: (a: RailA
   }];
   if (gold) tiles.push({
     id: 'treasury', icon: 'bank', title: 'A man at the Treasury', done: (game.treasuryMan ?? 0) > 0, off: !!manWhy && !(game.treasuryMan ?? 0),
-    sub: (game.treasuryMan ?? 0) > 0 ? `${game.treasuryMan} months` : formatDollars(TREASURY_MAN.cash),
+    sub: (game.treasuryMan ?? 0) > 0 ? `${game.treasuryMan} months` : formatDollars(priced(game, TREASURY_MAN.cash)),
     tip: bullets(`${TREASURY_MAN.months} months of warning before the Government sells gold`, 'Your gold corner is likelier to hold', 'If it comes out, Congress asks questions', `Notoriety +${TREASURY_MAN.notoriety} if found out`),
-    body: <button type="button" className="secondary danger" disabled={!!manWhy} data-tip={manWhy ?? undefined} onClick={() => act({ type: 'treasuryMan' })}>Open a gold account in his name ({formatDollars(TREASURY_MAN.cash)})</button>,
+    body: <button type="button" className="secondary danger" disabled={!!manWhy} data-tip={manWhy ?? undefined} onClick={() => act({ type: 'treasuryMan' })}>Open a gold account in his name ({formatDollars(priced(game, TREASURY_MAN.cash))})</button>,
   });
   return (
     <section className="panel street-moves">

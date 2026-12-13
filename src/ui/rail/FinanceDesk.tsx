@@ -1,3 +1,4 @@
+import { darkArtCash } from '../../sim/rail/darkArts';
 import { buildPrice } from '../../sim/rail/prices';
 import { LEGISLATURES } from '../../sim/rail/politics';
 import {
@@ -269,7 +270,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
                             {(['lobby', 'cajole', 'bribe'] as OfficialMove[]).map((m) => (
                               <button key={m} className="link small" disabled={!!officialProblem(game, p.id, o.id, m)} onClick={() => act({ type: 'workOfficial', project: p.id, official: o.id, move: m })}
                                 data-tip={officialProblem(game, p.id, o.id, m) ?? (m === 'cajole' ? 'Promise a depot in his district: free, but adds 3% to the line' : m === 'bribe' ? 'Big effect on the venal; a principled man will expose you' : 'Make the case in person')}>
-                                {MOVE_LABEL[m]}{moveCost(o, m) ? ` ${formatDollars(moveCost(o, m))}` : ''}
+                                {MOVE_LABEL[m]}{moveCost(game, o, m) ? ` ${formatDollars(moveCost(game, o, m))}` : ''}
                               </button>
                             ))}
                           </div>
@@ -278,8 +279,8 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
                     ))}
                   </ul>
                   {!p.bribed && (
-                    <IconButton icon="bribe" className="danger" disabled={!!darkArtProblem(game, { type: 'bribe', project: p.id })} label="Buy the votes" text={`Buy the votes ${formatDollars(DARK_ARTS.bribePass.cash)}`}
-                      tip={darkArtProblem(game, { type: 'bribe', project: p.id }) ?? `Pay ${formatDollars(DARK_ARTS.bribePass.cash)} to pass the charter; notoriety +${DARK_ARTS.bribePass.notoriety}`}
+                    <IconButton icon="bribe" className="danger" disabled={!!darkArtProblem(game, { type: 'bribe', project: p.id })} label="Buy the votes" text={`Buy the votes ${formatDollars(darkArtCash(game, 'bribePass'))}`}
+                      tip={darkArtProblem(game, { type: 'bribe', project: p.id }) ?? `Pay ${formatDollars(darkArtCash(game, 'bribePass'))} to pass the charter; notoriety +${DARK_ARTS.bribePass.notoriety}`}
                       onClick={() => act({ type: 'bribe', project: p.id })} />
                   )}
                 </>

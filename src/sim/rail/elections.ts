@@ -1,3 +1,4 @@
+import { priced } from './prices';
 import { bossRaceLift } from './bossData';
 import type { Rng } from '../rng';
 import { OFFICIALS, type Temper } from './charters';
@@ -60,20 +61,20 @@ export const CAMPAIGN_TIERS = [0.1, 0.25, 0.5] as const;
 /** Gifts at or above this share of the price get noticed. */
 const CAMPAIGN_NOTICED = 0.5;
 
-export function campaignCost(name: string, share: number): number {
-  return Math.round(((LEGISLATURES[name]?.price ?? 0) * share) / 1000) * 1000;
+export function campaignCost(state: Pick<RailGameState, 'priceDrift'>, name: string, share: number): number {
+  return priced(state, Math.round(((LEGISLATURES[name]?.price ?? 0) * share) / 1000) * 1000);
 }
 
 export function campaignProblem(state: RailGameState, name: string, share: number): string | null {
   if (!LEGISLATURES[name]) return 'Unknown legislature.';
   if (state.legal?.warrants.some((w) => w.state === name)) return `There is a warrant for your arrest in ${name}.`;
-  if (state.cash < campaignCost(name, share)) return 'You do not have the cash.';
+  if (state.cash < campaignCost(state, name, share)) return 'You do not have the cash.';
   return null;
 }
 
 /** Give to friendly candidates before the next election. Mutates the state. */
 export function campaign(state: RailGameState, name: string, share: number, news: RailNews[]): void {
-  const cost = campaignCost(name, share);
+  const cost = campaignCost(state, name, share);
   state.cash -= cost;
   (state.campaigns ??= {})[name] = (state.campaigns[name] ?? 0) + cost;
   if (share >= CAMPAIGN_NOTICED) state.notoriety = Math.min(100, state.notoriety + 3);
@@ -82,7 +83,7 @@ export function campaign(state: RailGameState, name: string, share: number, news
 
 /** How far your campaign money will lift the next legislature's mood. */
 export function campaignLift(state: RailGameState, name: string): number {
-  const price = LEGISLATURES[name]?.price ?? 1;
+  const price = priced(state, LEGISLATURES[name]?.price ?? 1);
   return Math.min(0.6, ((state.campaigns?.[name] ?? 0) / price) * 0.8);
 }
 
@@ -121,7 +122,7 @@ export const RACE_BACKING = 0.25;
 /** What each friend you seat adds to the new house's mood. */
 export const SEAT_MOOD = 0.04;
 
-export const raceCost = (body: string) => Math.round(((LEGISLATURES[body]?.price ?? 50_000) * RACE_SHARE) / 500) * 500;
+export const raceCost = (state: Pick<RailGameState, 'priceDrift'>, body: string) => priced(state, Math.round(((LEGISLATURES[body]?.price ?? 50_000) * RACE_SHARE) / 500) * 500);
 
 export function raceOdds(state: RailGameState, r: Race): number {
   const reform = state.notoriety >= 50 ? (state.notoriety - 50) / 200 : 0;
@@ -133,16 +134,16 @@ export function raceProblem(state: RailGameState, i: number): string | null {
   if (!r) return 'No such race.';
   if (r.backed) return 'You are backing him already.';
   if (state.legal?.warrants.some((w) => w.state === r.body)) return `There is a warrant for your arrest in ${r.body}.`;
-  if (state.cash < raceCost(r.body)) return 'You do not have the cash.';
+  if (state.cash < raceCost(state, r.body)) return 'You do not have the cash.';
   return null;
 }
 
 /** Back the railroads' man in a close race. Mutates the state. */
 export function backRace(state: RailGameState, i: number, news: RailNews[]): void {
   const r = state.races![i]!;
-  state.cash -= raceCost(r.body);
+  state.cash -= raceCost(state, r.body);
   r.backed = true;
-  news.push({ kind: 'politics', text: `You put ${cur()}${raceCost(r.body).toLocaleString('en-US')} behind ${r.friend} in ${r.seat}.` });
+  news.push({ kind: 'politics', text: `You put ${cur()}${raceCost(state, r.body).toLocaleString('en-US')} behind ${r.friend} in ${r.seat}.` });
 }
 
 const ORDINAL = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth', 'Eleventh', 'Twelfth'];

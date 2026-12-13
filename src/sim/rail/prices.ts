@@ -91,3 +91,20 @@ export function yearlyPriceChange(state: Pick<RailGameState, 'year' | 'seed' | '
 export function buildPrice(state: Pick<RailGameState, 'priceDrift'>): number {
   return state.priceDrift ?? 1;
 }
+
+/**
+ * A sum fixed in the map's own money (a salary, a mansion, a legislature's
+ * price) at this year's prices, to three figures. Unchanged at the map's prices.
+ */
+export function priced(state: Pick<RailGameState, 'priceDrift'>, dollars: number): number {
+  const k = state.priceDrift ?? 1;
+  if (k === 1 || dollars === 0) return dollars;
+  const x = dollars * k;
+  const step = 10 ** Math.max(0, Math.floor(Math.log10(Math.abs(x))) - 2);
+  return Math.round(x / step) * step;
+}
+
+/** What a legislature's votes cost this year. */
+export function legislaturePrice(state: Pick<RailGameState, 'priceDrift'>, base: number): number {
+  return priced(state, base);
+}

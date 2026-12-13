@@ -1,3 +1,4 @@
+import { priced } from './prices';
 import { Rng } from '../rng';
 import { legalChance } from './difficulty';
 import { BILLS } from './federal';
@@ -66,8 +67,7 @@ export function bossesNow(state: RailGameState): string[] {
 
 export function bossPrice(state: RailGameState, id: string): number {
   const b = BOSSES[id]!;
-  void state;
-  return Math.round((b.price * (has(b, 'grasping') ? 1.5 : 1)) / 100) * 100;
+  return priced(state, Math.round((b.price * (has(b, 'grasping') ? 1.5 : 1)) / 100) * 100);
 }
 
 export function retainProblem(state: RailGameState, id: string): string | null {

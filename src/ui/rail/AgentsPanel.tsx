@@ -1,3 +1,4 @@
+import { priced } from '../../sim/rail/prices';
 import { useState, type ReactNode } from 'react';
 import { BankerLetters } from './BankerLetters';
 import { agentName, agentProblem, agentSalary, agentSpec, agentsCost, ATTORNEY_ORDER, ATTORNEYS, DETECTIVE_ORDER, DETECTIVES, PRESS_MEN, PRESS_ORDER, WIRE_ORDER, WIRES, type AgentKind, type AgentSpec } from '../../sim/rail/agents';
@@ -304,7 +305,7 @@ export function AgentsPanel({ game, act, onPolitics, posts, title = 'Your Agents
                     onClick={() => act(hired ? { type: 'hireGuards', on: false } : { type: 'hireGuards', on: true, tier: id })}>
                     <span className={`agent-dot${hired ? ' on' : ''}`} aria-hidden="true" />
                     <span className="agent-name">{mania ? g.mania : g.name}</span>
-                    <span className="num">{formatDollars(g.monthly)}<span className="quiet small">/mo</span></span>
+                    <span className="num">{formatDollars(priced(game, g.monthly))}<span className="quiet small">/mo</span></span>
                   </button>
                 </li>
               );

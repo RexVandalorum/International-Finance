@@ -1,3 +1,4 @@
+import { priced } from './prices';
 import { isMania } from './era';
 import { cur } from './money';
 import type { RailGameState, RailNews } from './railGame';
@@ -144,7 +145,7 @@ export function agentSpec(kind: AgentKind, id: string): AgentSpec | undefined {
 }
 
 export const agentName = (state: Pick<RailGameState, 'scenarioId'>, a: AgentSpec) => (isMania(state.scenarioId) ? a.mania : a.label);
-export const agentSalary = (state: Pick<RailGameState, 'scenarioId'>, a: AgentSpec) => (isMania(state.scenarioId) ? a.maniaSalary : a.salary);
+export const agentSalary = (state: Pick<RailGameState, 'scenarioId' | 'priceDrift'>, a: AgentSpec) => priced(state, isMania(state.scenarioId) ? a.maniaSalary : a.salary);
 
 /** Why this man cannot be hired, or null. */
 export function agentProblem(state: RailGameState, kind: AgentKind, id: string): string | null {

@@ -197,7 +197,7 @@ export function StateBills({ game, act, body }: { game: RailGameState; act: (a: 
           <select aria-label="Bill to bring in" value={Math.min(pick, options.length - 1)} onChange={(e) => setPick(Number(e.target.value))}>
             {options.map((o, i) => <option key={`${o.id}${o.repeal ?? ''}`} value={i}>{o.title}</option>)}
           </select>
-          <button className="small" disabled={!!why} data-tip={`A friendly member brings it in for ${formatDollars(introduceCost(body))}; it comes to a vote in six months.${why ? ` (${why})` : ''}`}
+          <button className="small" disabled={!!why} data-tip={`A friendly member brings it in for ${formatDollars(introduceCost(game, body))}; it comes to a vote in six months.${why ? ` (${why})` : ''}`}
             onClick={() => choice && act({ type: 'introduceBill', body, bill: choice.id, ...(choice.repeal ? { repeal: choice.repeal } : {}), ...(choice.railroad ? { railroad: choice.railroad } : {}) })}>
             Bring in
           </button>

@@ -1,3 +1,4 @@
+import { priced } from './prices';
 import { legalChance } from './difficulty';
 import { darkCashTrait, darkNotorietyTrait, fadeTrait } from './traits';
 import { notorietyFloor } from './backgrounds';
@@ -73,7 +74,7 @@ export function notorietyPremium(state: RailGameState): number {
 
 /** What an art costs you in cash, after your traits. */
 export function darkArtCash(state: RailGameState, k: keyof typeof DARK_ARTS): number {
-  return Math.round((DARK_ARTS[k].cash * darkCashTrait(state)) / 1000) * 1000;
+  return priced(state, Math.round((DARK_ARTS[k].cash * darkCashTrait(state)) / 1000) * 1000);
 }
 
 /** Legislators shy away from a notorious name unless paid. */
@@ -244,13 +245,13 @@ export function applyDarkArt(next: RailGameState, a: DarkArt, rng: Rng): boolean
     case 'sabotage': {
       const c = next.companies[a.railroad]!;
       c.condition = Math.max(0.2, c.condition - 0.12);
-      c.treasury -= 100_000;
+      c.treasury -= priced(next, 100_000);
       raise('sabotage');
       const exposed = rng.chance(legalChance(next, 0.25));
-      next.news.push({ kind: 'scandal', text: `A bridge gives way under a freight on the ${name(next, a.railroad)}. Repairs will cost the company $100,000.${exposed ? ' One of your men talks in a saloon, and the papers have the story.' : ''}` });
+      next.news.push({ kind: 'scandal', text: `A bridge gives way under a freight on the ${name(next, a.railroad)}. Repairs will cost the company ${cur()}${priced(next, 100_000).toLocaleString('en-US')}.${exposed ? ' One of your men talks in a saloon, and the papers have the story.' : ''}` });
       if (exposed) {
         next.notoriety = Math.min(100, next.notoriety + 20);
-        next.cash -= 100_000;
+        next.cash -= priced(next, 100_000);
       }
       return true;
     }
