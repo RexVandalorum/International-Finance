@@ -6,7 +6,9 @@ import { arrestChance, CONTEMPT_FINE, judgmentDue, payProblem, quashCost, quashP
 import { debates, projectCost, projectOdds, projectProblem, projectsFor, type Debate, type ProjectKind } from '../../sim/rail/lobbyist';
 import type { Network } from '../../sim/rail/network';
 import { CONGRESS } from '../../sim/rail/politics';
-import type { RailAction, RailGameState } from '../../sim/rail/railGame';
+import { canManage, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { hasRouteBills, installment, monthsLeft, received, ROUTE_BILLS, ROUTE_REPAY_YEARS, routeBillTitle, routeBonus, routeClaimProblem, type RouteBill } from '../../sim/rail/routeBills';
+import { useState } from 'react';
 import { formatDollars } from '../format';
 import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
 import { Help, IconButton, tipIcon, type IconName } from './Icons';
@@ -80,6 +82,55 @@ function billTile(network: Network, game: RailGameState, act: (a: RailAction) =>
       </>
     ),
   };
+}
+
+/** A Railroad Fever route bonus bill: claim it for a road of yours, or see how the claim stands. */
+function RouteBillBody({ network, game, act, bill }: { network: Network; game: RailGameState; act: (a: RailAction) => void; bill: RouteBill }) {
+  const roads = Object.keys(game.companies).filter((id) => canManage(game, id));
+  const [road, setRoad] = useState(roads[0] ?? '');
+  const claim = game.routeBills?.[bill.id];
+  if (claim) {
+    const short = network.railroads.get(claim.railroad)?.short ?? claim.railroad;
+    return (
+      <p className="small">
+        {short}: {formatDollars(received(claim))} of {formatDollars(claim.total)}
+        {claim.status === 'building' ? `, ${monthsLeft(game, bill.id)} mo. left` : claim.status === 'done' ? `, due ${Math.floor(claim.at / 12) + ROUTE_REPAY_YEARS}` : ', forfeit'}
+      </p>
+    );
+  }
+  const why = roads.length ? routeClaimProblem(game, bill.id, road) : 'You run no road.';
+  return (
+    <div className="pool-actions">
+      {roads.length > 1 && (
+        <select value={road} onChange={(e) => setRoad(e.target.value)} aria-label="Road">
+          {roads.map((id) => <option key={id} value={id}>{network.railroads.get(id)?.short ?? id}</option>)}
+        </select>
+      )}
+      <IconButton icon="law" text="Claim" label={`Claim for ${network.railroads.get(road)?.short ?? 'a road'}`} tip={why ?? `${formatDollars(installment(routeBonus(game, bill), 1))} now`} disabled={!!why} onClick={() => act({ type: 'claimRouteBill', bill: bill.id, railroad: road })} />
+    </div>
+  );
+}
+
+function routeBillTiles(network: Network, game: RailGameState, act: (a: RailAction) => void): ActionTile[] {
+  if (!hasRouteBills(game)) return [];
+  return ROUTE_BILLS.map((bill) => {
+    const claim = game.routeBills?.[bill.id];
+    const total = claim?.total ?? routeBonus(game, bill);
+    const years = bill.months / 12;
+    const by = claim && network.railroads.get(claim.railroad)?.short;
+    return {
+      id: `route:${bill.id}`, kind: 'bill', icon: 'charter', title: routeBillTitle(game, bill),
+      sub: claim ? (claim.status === 'forfeit' ? `${by} · forfeit` : `${by} · ${claim.paid}/3`) : `${formatDollars(total)} · ${years} yrs`,
+      tip: bullets('Indiana route bonus', `${formatDollars(total)} lent free of interest: 60% of a direct line`,
+        'A third on claiming, a third on the next track opened, a third on arrival',
+        `Must arrive within ${years} years, or forfeit and repay`, `Repaid ${ROUTE_REPAY_YEARS} years after claiming`,
+        claim ? null : 'Click to claim'),
+      done: claim?.status === 'done',
+      off: claim?.status === 'forfeit',
+      flag: claim?.status === 'building' && monthsLeft(game, bill.id) <= 6 ? 'Deadline near' : null,
+      body: <RouteBillBody network={network} game={game} act={act} bill={bill} />,
+    };
+  });
 }
 
 /** Members' asks and who owes you, as one tile with a short list of who owes what. */
@@ -178,6 +229,7 @@ function lawTiles(network: Network, game: RailGameState, act: (a: RailAction) =>
 export function PoliticsTiles({ network, game, act }: { network: Network; game: RailGameState; act: (a: RailAction) => void }) {
   const tiles = [
     ...debates(game).map((d) => billTile(network, game, act, d)),
+    ...routeBillTiles(network, game, act),
     favoursTile(game, act),
     ...lawTiles(network, game, act),
   ];

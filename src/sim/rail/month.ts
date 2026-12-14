@@ -1,3 +1,4 @@
+import { routeBillsMonth } from './routeBills';
 import { chanceHistoryMonth } from './randomHistory';
 import { snapTills, watchTills } from './receiverWatch';
 import { watchWages } from './wagesWatch';
@@ -156,6 +157,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'rivalWorks', run: ({ next, rng, news }) => rivalWorks(next, rng, news) },
   { name: 'rivalDoubling', run: ({ next, rng, news }) => rivalDoubling(next, rng, news) },
   { name: 'regauge', run: ({ next, news }) => regaugeMonth(next, news) },
+  { name: 'routeBills', run: ({ next, news }) => routeBillsMonth(next, news) },
   { name: 'bridges', run: ({ next, news }) => bridgesMonth(next, news), book: 'Building and charters' },
   { name: 'lenders', run: ({ next, news }) => lendersMonth(next, news) },
   { name: 'directorLoans', run: ({ next, news }) => directorLoansMonth(next, news), book: 'Interest and repayments on directors\' loans' },

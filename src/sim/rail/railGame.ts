@@ -49,6 +49,7 @@ import { type BondBlock } from './bondBlocks';
 import { beyondSaving, bondsWorth, foreclosureSale, frozenWorks, resumeWorks, windUp, writeDownBonds, type BondHolding, type ForeclosureSale } from './wrecking';
 import { COOK_FACTOR, notorietyPremium, type DarkArt } from './darkArts';
 import { strikeEffect } from './events';
+import type { RouteClaim } from './routeBills';
 import { aidFor, newLegislatures, TARIFF_FACTOR, type Legislature, type Tariff } from './politics';
 import {
   constructionFactor, overrule, runningCostFactor, safetyUpkeep, serviceFactor, stepCondition, upkeepFactor, wageCostFactor, treasurerDiscount,
@@ -1028,11 +1029,14 @@ export interface RailGameState {
   aidTally?: AidTally;
   /** Railroad aid acts in force, by state, with the months they have left. */
   aidActs?: Record<string, number>;
+  /** Railroad Fever's route bonus bills a road of yours has claimed, by bill. */
+  routeBills?: Record<string, RouteClaim>;
   /** Roads you run that you are keeping out of a consolidation to come, by its id. */
   stayOut?: Record<string, string[]>;
 }
 
 export type RailAction =
+  | { type: 'claimRouteBill'; bill: string; railroad: string }
   | { type: 'buy'; railroad: string; shares: number; margin?: boolean }
   | { type: 'repayMargin'; amount: number }
   | { type: 'buyItem'; item: ItemId; variant?: string }

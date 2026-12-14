@@ -16,11 +16,18 @@ import { introduceBill, introduceProblem, stateMove, stateMoveProblem } from '..
 import { budgetMonthly, BUDGETS, bodies, LOBBY_SPEND_MAX, tierAt, isTarget, LOBBYISTS, placeProject, PRESETS, projectProblem, setPreset, type ProjectOrder } from '../lobbyist';
 import { GUARD_TIERS, guardTier, payJudgment, payProblem, quash, quashProblem, refuseJudgment } from '../legal';
 import { officialProblem, workOfficial } from '../charters';
+import { claimRouteBill, routeClaimProblem } from '../routeBills';
 import { canManage, type RailGameState, type RailAction } from '../railGame';
 
 /** The politics actions: the new state, the old one when refused, or null for an action not of this kind. */
 export function politicsStep(state: RailGameState, action: RailAction): RailGameState | null {
   switch (action.type) {
+    case 'claimRouteBill': {
+      if (routeClaimProblem(state, action.bill, action.railroad)) return state;
+      const next = structuredClone(state);
+      claimRouteBill(next, action.bill, action.railroad, next.news);
+      return next;
+    }
     case 'startProject': {
       const p = state.projects.find((q) => q.id === action.project);
       if (!p?.held || !canManage(state, p.railroad)) return state;

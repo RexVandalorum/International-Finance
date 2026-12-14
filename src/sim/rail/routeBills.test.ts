@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import { newRailGame, railStep, worldOf, type RailGameState } from './railGame';
+import { PLAYER } from './control';
+import { installment, joins, received, ROUTE_BILLS, ROUTE_LENDER, routeBillById, routeBillsMonth, routeBonus, routeClaimProblem } from './routeBills';
+import { DEFAULT_SPEC, survey } from './building';
+import { buildPrice } from './prices';
+
+const ID = 'indiana-1840';
+const ROAD = 'madison-indianapolis';
+
+function game(): RailGameState {
+  const g = newRailGame(ID, 3);
+  g.companies[ROAD]!.controller = PLAYER;
+  return g;
+}
+
+describe('Railroad Fever route bonus bills', () => {
+  it('has five bills between towns on the map, each worth 60% of a direct line', () => {
+    const g = game();
+    const { network } = worldOf(g);
+    expect(ROUTE_BILLS).toHaveLength(5);
+    for (const b of ROUTE_BILLS) {
+      expect(network.cities.has(b.from) && network.cities.has(b.to), b.id).toBe(true);
+      const s = survey(network, b.from, b.to, { ...DEFAULT_SPEC, stops: 'direct' }, g.year, buildPrice(g))!;
+      expect(routeBonus(g, routeBillById(b.id)!)).toBe(Math.round((s.cost * 0.6) / 1000) * 1000);
+      expect(b.months).toBe(b.id === 'new-albany-lafayette' ? 60 : 36);
+    }
+  });
+
+  it('only exists in Railroad Fever, and only for roads you run', () => {
+    expect(routeClaimProblem(newRailGame('trunk-lines-1865', 3), 'lafayette-michigan-city', 'pennsylvania')).not.toBeNull();
+    const g = newRailGame(ID, 3);
+    expect(routeClaimProblem(g, 'lafayette-michigan-city', ROAD)).toBe('Not a road you run.');
+  });
+
+  it('pays a third on the claim, a third on new track and a third on arrival, interest free for twenty years', () => {
+    let g = game();
+    const c0 = g.companies[ROAD]!;
+    const cash = c0.treasury, bonds = c0.bonds, interest = c0.bondInterest;
+    g = railStep(g, { type: 'claimRouteBill', bill: 'jeffersonville-indianapolis', railroad: ROAD });
+    const claim = g.routeBills!['jeffersonville-indianapolis']!;
+    expect(claim.paid).toBe(1);
+    const c = g.companies[ROAD]!;
+    const first = installment(claim.total, 1);
+    expect(c.treasury).toBeCloseTo(cash + first);
+    expect(c.bonds).toBeCloseTo(bonds + first);
+    expect(c.bondInterest).toBe(interest);
+    const issue = c.issues!.find((i) => i.bank === ROUTE_LENDER)!;
+    expect(issue).toMatchObject({ rate: 0, year: 1840 + 20, amount: first });
+    // Nobody else can have it now.
+    expect(routeClaimProblem(g, 'jeffersonville-indianapolis', ROAD)).toBe('Already claimed.');
+
+    g = structuredClone(g);
+    routeBillsMonth(g, []);
+    expect(g.routeBills!['jeffersonville-indianapolis']!.paid).toBe(1);
+    g.built.push({ railroad: ROAD, from: 'jeffersonville', to: 'columbus', miles: 60 });
+    routeBillsMonth(g, []);
+    expect(g.routeBills!['jeffersonville-indianapolis']!.paid).toBe(2);
+    g.built.push({ railroad: ROAD, from: 'columbus', to: 'indianapolis', miles: 50 });
+    expect(joins(g, ROAD, 'jeffersonville', 'indianapolis')).toBe(true);
+    routeBillsMonth(g, []);
+    const done = g.routeBills!['jeffersonville-indianapolis']!;
+    expect(done.status).toBe('done');
+    expect(received(done)).toBe(done.total);
+    expect(g.companies[ROAD]!.issues!.find((i) => i.bank === ROUTE_LENDER)!.amount).toBe(done.total);
+  });
+
+  it('calls in what was lent when the road misses its deadline', () => {
+    let g = game();
+    g = railStep(g, { type: 'claimRouteBill', bill: 'lafayette-michigan-city', railroad: ROAD });
+    g = structuredClone(g);
+    const after = g.companies[ROAD]!.treasury;
+    const lent = installment(g.routeBills!['lafayette-michigan-city']!.total, 1);
+    g.year += 3;
+    const news: { text: string }[] = [];
+    routeBillsMonth(g, news as never);
+    expect(g.routeBills!['lafayette-michigan-city']!.status).toBe('forfeit');
+    expect(g.companies[ROAD]!.treasury).toBeCloseTo(after - lent);
+    expect(g.companies[ROAD]!.issues?.some((i) => i.bank === ROUTE_LENDER) ?? false).toBe(false);
+    expect(news[0]!.text).toContain('calls in');
+  });
+
+  it('gives New Albany to Lafayette five years', () => {
+    let g = game();
+    g = railStep(g, { type: 'claimRouteBill', bill: 'new-albany-lafayette', railroad: ROAD });
+    g = structuredClone(g);
+    g.year += 3;
+    routeBillsMonth(g, []);
+    expect(g.routeBills!['new-albany-lafayette']!.status).toBe('building');
+    g.year += 2;
+    routeBillsMonth(g, []);
+    expect(g.routeBills!['new-albany-lafayette']!.status).toBe('forfeit');
+  });
+});
