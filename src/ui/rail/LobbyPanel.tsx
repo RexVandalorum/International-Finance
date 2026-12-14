@@ -1,3 +1,4 @@
+import { priced } from '../../sim/rail/prices';
 import { cur } from '../../sim/rail/money';
 import { useEffect, useState, type ReactNode } from 'react';
 import { isMania } from '../../sim/rail/era';
@@ -46,7 +47,7 @@ export function Favours({ game, act }: { game: RailGameState; act: (a: RailActio
       <ul className="plain">
         {asks.map((a) => {
           const spec = FAVOURS[a.kind];
-          const cost = favourCost(a.body, a.kind);
+          const cost = favourCost(game, a.body, a.kind);
           const why = grantProblem(game, a.id);
           return (
             <li key={a.id} className="favour">
@@ -75,7 +76,7 @@ export function LobbyistHire({ game, act }: { game: RailGameState; act: (a: Rail
     <>
       {!l && <p className="quiet small">Hire a man to work {isMania(game.scenarioId) ? 'Westminster' : 'the capitols'} for you.</p>}
       {l && !choosing ? (
-        <p className="lobby-hired small"><strong>{l.name}</strong>, {formatDollars(lobbyCost(game))} a month <span className="quiet">({formatDollars(l.salary)} salary, {formatDollars(budgetMonthly(game))} to spend)</span>
+        <p className="lobby-hired small"><strong>{l.name}</strong>, {formatDollars(lobbyCost(game))} a month <span className="quiet">({formatDollars(priced(game, l.salary))} salary, {formatDollars(budgetMonthly(game))} to spend)</span>
           {' '}· <button className="link small" onClick={() => setChoosing(true)}>Change</button> · <button className="link small" onClick={() => act({ type: 'hireLobbyist', id: null })}>Let him go</button></p>
       ) : (
         <table className="accounts lobbyist-table" role="radiogroup" aria-label="Hire a lobbyist">
@@ -94,7 +95,7 @@ export function LobbyistHire({ game, act }: { game: RailGameState; act: (a: Rail
               return (
                 <tr key={id} className={on ? 'active' : ''}>
                   <td><button role="radio" aria-checked={on} className="link lobby-pick" data-tip={tip} onClick={() => { if (!on) act({ type: 'hireLobbyist', id }); setChoosing(false); }}>{x.name}</button></td>
-                  <td className="num">{formatDollars(x.salary)}</td>
+                  <td className="num">{formatDollars(priced(game, x.salary))}</td>
                   <td className="dots">{stars(x.reach)}</td>
                   <td className="dots">{stars(x.congress)}</td>
                   <td className="dots">{stars(x.fixer)}</td>
@@ -117,16 +118,16 @@ export function LobbySpending({ game, act }: { game: RailGameState; act: (a: Rai
   const [amount, setAmount] = useState(saved);
   useEffect(() => setAmount(saved), [saved]);
   if (!l) return null;
-  const spec = budgetAt(amount);
+  const spec = budgetAt(amount, game.priceDrift ?? 1);
   const talk = Math.round(spec.risk * l.exposure * 100);
-  const tip = talk > 0 ? `${BUDGETS[tierAt(amount)].label}. About ${talk} months in 100 someone talks. Paid on top of his salary; special projects are paid separately.`
-    : `${BUDGETS[tierAt(amount)].label}. Dinners and cigars: nothing anyone could object to. Paid on top of his salary.`;
+  const tip = talk > 0 ? `${BUDGETS[tierAt(amount, game.priceDrift ?? 1)].label}. About ${talk} months in 100 someone talks. Paid on top of his salary; special projects are paid separately.`
+    : `${BUDGETS[tierAt(amount, game.priceDrift ?? 1)].label}. Dinners and cigars: nothing anyone could object to. Paid on top of his salary.`;
   const commit = () => { if (amount !== saved) act({ type: 'lobbySpend', amount }); };
   return (
     <div className="lobby-spending" data-tip={tip}>
-      <h3>Monthly Spending <span className={`lobby-spend-amt${talk > 0 ? ' down' : ''}`}>{amount ? `${formatDollars(amount)}/mo` : `${cur()}0`} · {BUDGETS[tierAt(amount)].label}</span></h3>
-      <input type="range" min={0} max={LOBBY_SPEND_MAX} step={250} value={amount} aria-label="Lobbyist's monthly spending"
-        aria-valuetext={`${formatDollars(amount)} a month, ${BUDGETS[tierAt(amount)].label}`}
+      <h3>Monthly Spending <span className={`lobby-spend-amt${talk > 0 ? ' down' : ''}`}>{amount ? `${formatDollars(amount)}/mo` : `${cur()}0`} · {BUDGETS[tierAt(amount, game.priceDrift ?? 1)].label}</span></h3>
+      <input type="range" min={0} max={priced(game, LOBBY_SPEND_MAX)} step={250} value={amount} aria-label="Lobbyist's monthly spending"
+        aria-valuetext={`${formatDollars(amount)} a month, ${BUDGETS[tierAt(amount, game.priceDrift ?? 1)].label}`}
         onChange={(e) => setAmount(Number(e.target.value))} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
     </div>
   );
@@ -184,7 +185,7 @@ export function ProjectOrder({ network, game, act, start, onDone }: {
         <button className="primary small" disabled={!!problem}
           data-tip={problem ?? `${tipOdds(projectOdds(game, order))} ${oddsBand(projectOdds(game, order)).word}, done next month. If it is revealed, notoriety +${spec.notoriety} and maybe a warrant.`}
           onClick={() => { act({ type: 'lobbyOrder', ...order }); onDone?.(); }}>
-          <Icon name={PROJECT_ICON[kind]} size={14} /> {spec.label} ({formatDollars(projectCost(order))})
+          <Icon name={PROJECT_ICON[kind]} size={14} /> {spec.label} ({formatDollars(projectCost(game, order))})
         </button>
         {problem ? <span className="quiet small">{problem}</span> : <OddsMarks odds={projectOdds(game, order)} />}
       </div>
@@ -212,7 +213,7 @@ export function ProjectList({ network, game, act, body, kinds, start }: {
             <button className={`${why ? 'unavailable' : ''}${picked === k ? ' active' : ''}`} aria-expanded={picked === k} data-tip={`${PROJECTS[k].blurb}${why ? ` ${why}` : ''}`} onClick={() => setPicked(picked === k ? null : k)}>
               <Icon name={PROJECT_ICON[k]} size={15} />
               <span className="name">{PROJECTS[k].label}</span>
-              <span className="num">{formatDollars(projectCost(order))}</span>
+              <span className="num">{formatDollars(projectCost(game, order))}</span>
               <span className="quiet small odds">{odds !== null ? <OddsMarks odds={odds} /> : null}</span>
             </button>
             {picked === k && <ProjectOrder key={`${body}:${k}`} network={network} game={game} act={act} start={{ ...start, body, kind: k }} onDone={() => setPicked(null)} />}

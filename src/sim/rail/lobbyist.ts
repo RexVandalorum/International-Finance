@@ -1,3 +1,4 @@
+import { priced } from './prices';
 import { legalChance } from './difficulty';
 import type { Rng } from '../rng';
 import { PLAYER } from './control';
@@ -167,12 +168,13 @@ export const LOBBY_SPEND_MAX = BUDGETS.extraordinary.monthly;
 /** Dollars a month he has to spend: the slider, or else the old tier. */
 export function budgetMonthly(state: RailGameState): number {
   if (!state.lobbyHire) return 0;
-  return state.lobbySpend ?? BUDGETS[state.lobbyBudget ?? 'none'].monthly;
+  return state.lobbySpend ?? priced(state, BUDGETS[state.lobbyBudget ?? 'none'].monthly);
 }
 
 /** Risk and odds for any monthly sum, drawn between the tiers. */
-export function budgetAt(monthly: number): { monthly: number; risk: number; odds: number } {
-  const pts = BUDGET_ORDER.map((t) => BUDGETS[t]);
+export function budgetAt(monthly: number, price = 1): { monthly: number; risk: number; odds: number } {
+  // The tiers are in the map's own money: a sum this year is worth what it buys.
+  const pts = BUDGET_ORDER.map((t) => ({ ...BUDGETS[t], monthly: BUDGETS[t].monthly * price }));
   if (monthly <= 0) return { monthly: 0, risk: pts[0]!.risk, odds: pts[0]!.odds };
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1]!, b = pts[i]!;
@@ -186,22 +188,22 @@ export function budgetAt(monthly: number): { monthly: number; risk: number; odds
 }
 
 export function budgetSpec(state: RailGameState): { monthly: number; risk: number; odds: number } {
-  return budgetAt(budgetMonthly(state));
+  return budgetAt(budgetMonthly(state), state.priceDrift ?? 1);
 }
 
 /** The tier a sum falls in, for its name. */
-export function tierAt(monthly: number): BudgetTier {
-  return BUDGET_ORDER.find((t) => monthly <= BUDGETS[t].monthly) ?? 'extraordinary';
+export function tierAt(monthly: number, price = 1): BudgetTier {
+  return BUDGET_ORDER.find((t) => monthly <= BUDGETS[t].monthly * price) ?? 'extraordinary';
 }
 
 export function budgetOf(state: RailGameState): BudgetTier {
-  return tierAt(budgetMonthly(state));
+  return tierAt(budgetMonthly(state), state.priceDrift ?? 1);
 }
 
 /** What he costs a month: salary and budget. */
 export function lobbyCost(state: RailGameState): number {
   const l = hired(state);
-  return l ? l.salary + budgetMonthly(state) : 0;
+  return l ? priced(state, l.salary) + budgetMonthly(state) : 0;
 }
 
 /** Every body he could work: the state legislatures in the scenario, and Congress. */
@@ -269,7 +271,7 @@ function lobbyWork(state: RailGameState, l: Lobbyist, rng: Rng, news: RailNews[]
   if (!tier.monthly) return;
   const pending = state.projects.filter((p) => (p.owner ?? PLAYER) === PLAYER && p.stage === 'charter');
   for (const [b, w] of shares) {
-    const price = LEGISLATURES[b]!.price;
+    const price = priced(state, LEGISLATURES[b]!.price);
     // No free passes for the members: his friends come slower.
     const passes = state.stateLaws?.[b]?.antiPass ? ANTI_PASS_FACTOR : 1;
     inf[b] = (inf[b] ?? 0) + ((tier.monthly * w) / price) * reachIn(l, b) * lobbyTrait(state) * passes;
@@ -383,8 +385,8 @@ export const BLOCK_OPPOSITION = 0.6;
 export const PASS_SUPPORT = 0.6;
 export const BUY_VOTES = 0.35;
 
-export function projectCost(o: { kind: ProjectKind; state: string }): number {
-  return Math.round(((LEGISLATURES[o.state]?.price ?? 50_000) * PROJECTS[o.kind].share) / 1000) * 1000;
+export function projectCost(state: Pick<RailGameState, 'priceDrift'>, o: { kind: ProjectKind; state: string }): number {
+  return priced(state, Math.round(((LEGISLATURES[o.state]?.price ?? 50_000) * PROJECTS[o.kind].share) / 1000) * 1000);
 }
 
 /** Odds a project comes off: his skill, his budget, and his friends there. */
@@ -456,13 +458,13 @@ export function projectProblem(state: RailGameState, o: ProjectOrder): string | 
       if (o.side !== 1 && o.side !== -1) return 'Choose a side.';
       break;
   }
-  if (state.cash < projectCost(o)) return `It takes ${cur()}${projectCost(o).toLocaleString('en-US')}.`;
+  if (state.cash < projectCost(state, o)) return `It takes ${cur()}${projectCost(state, o).toLocaleString('en-US')}.`;
   return null;
 }
 
 /** Pay for a project: the money goes now, the work next month. Mutates the state; the caller checks projectProblem first. */
 export function placeProject(state: RailGameState, o: ProjectOrder): void {
-  state.cash -= projectCost(o);
+  state.cash -= projectCost(state, o);
   (state.lobbyOrders ??= []).push({ ...o, odds: projectOdds(state, o) });
 }
 
@@ -596,7 +598,7 @@ export function lobbyistMonth(state: RailGameState, rng: Rng, news: RailNews[]):
   const l = hired(state);
   if (!l) return;
   if (state.cash < lobbyCost(state)) {
-    if (state.cash >= l.salary && budgetMonthly(state) > 0) {
+    if (state.cash >= priced(state, l.salary) && budgetMonthly(state) > 0) {
       state.lobbyBudget = 'none';
       state.lobbySpend = 0;
       news.push({ kind: 'politics', text: `You cannot fund ${l.name}'s budget this month. He draws his salary and spends nothing.` });

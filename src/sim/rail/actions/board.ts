@@ -1,3 +1,4 @@
+import { priced } from '../prices';
 import { adjournBoard, boardOpen, electBoard, voteProblem, delegateBoard, motionDone, motionProblem, putMotion, runSlate, slateProblem } from '../board';
 import {
   canCanvass, canStand, canvassCost,
@@ -11,7 +12,7 @@ export function boardStep(state: RailGameState, action: RailAction): RailGameSta
     case 'stand': {
       if (!canStand(state, action.railroad)) return state;
       const next = structuredClone(state);
-      next.cash -= STAND_COST;
+      next.cash -= priced(state, STAND_COST);
       next.companies[action.railroad]!.challenge = true;
       return next;
     }

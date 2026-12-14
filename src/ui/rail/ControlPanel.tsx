@@ -1,3 +1,4 @@
+import { priced } from '../../sim/rail/prices';
 import { Help } from './Icons';
 import { BoardRoom } from './BoardRoom';
 import { BOARD_SEATS, seatTable } from '../../sim/rail/board';
@@ -107,7 +108,7 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership',
           ) : (
             <>
               <button className="secondary" disabled={!canStand(game, railroad)} data-tip={canStand(game, railroad) ? `Your men stand at the ${MONTH_NAMES[c.meetingMonth - 1]} meeting` : mine < c.shares * MIN_STAKE_TO_STAND ? `You need ${formatPct(MIN_STAKE_TO_STAND, 0)} of the stock` : 'You do not have the cash'} onClick={() => act({ type: 'stand', railroad })}>
-                Put up a slate of directors ({formatDollars(STAND_COST)})
+                Put up a slate of directors ({formatDollars(priced(game, STAND_COST))})
               </button>
               {mine < c.shares * MIN_STAKE_TO_STAND && <p className="quiet small">You need {formatPct(MIN_STAKE_TO_STAND, 0)} of the stock, {Math.ceil(c.shares * MIN_STAKE_TO_STAND).toLocaleString('en-US')} shares, to stand.</p>}
             </>

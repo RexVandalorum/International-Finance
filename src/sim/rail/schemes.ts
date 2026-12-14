@@ -1,3 +1,4 @@
+import { priced } from './prices';
 import { detectiveLegal } from './agents';
 import { noteIllicit } from './illicit';
 import { publicShares } from './control';
@@ -587,13 +588,13 @@ export function treasuryManProblem(state: RailGameState): string | null {
   if ((state.treasuryMan ?? 0) > 0) return 'You have your man there already.';
   const x = exchangeOf(state);
   if (!Object.keys(x.prices).some((id) => isGold('exchange', id) && listed(state, instrument(id)!))) return 'There is no gold dealt in here.';
-  if (state.cash < TREASURY_MAN.cash) return `It wants ${money(TREASURY_MAN.cash)}.`;
+  if (state.cash < priced(state, TREASURY_MAN.cash)) return `It wants ${money(priced(state, TREASURY_MAN.cash))}.`;
   return null;
 }
 
 /** Put a man at the Treasury on your books. Mutates the state; the caller checks first. */
 export function hireTreasuryMan(state: RailGameState, news: RailNews[]): void {
-  state.cash -= TREASURY_MAN.cash;
+  state.cash -= priced(state, TREASURY_MAN.cash);
   state.treasuryMan = TREASURY_MAN.months;
   news.push({ kind: 'market', text: `An official at the Treasury, and a relation of a man close to the President, agree to tell you before the Government sells gold, and to argue against selling at all. ${money(TREASURY_MAN.cash)}, in a gold account opened in their names.` });
 }

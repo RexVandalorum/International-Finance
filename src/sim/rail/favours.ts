@@ -1,3 +1,4 @@
+import { priced } from './prices';
 import type { Rng } from '../rng';
 import { isMania } from './era';
 import { offence } from './legal';
@@ -78,9 +79,9 @@ export function iousIn(state: Pick<RailGameState, 'favours'>, body: string): num
   return state.favours?.ious.filter((i) => i.body === body).length ?? 0;
 }
 
-export function favourCost(body: string, kind: FavourKind): number {
+export function favourCost(state: Pick<RailGameState, 'priceDrift'>, body: string, kind: FavourKind): number {
   const scale = body === CONGRESS ? 1 : Math.max(0.15, (LEGISLATURES[body]?.price ?? 50_000) / (LEGISLATURES[CONGRESS]?.price ?? 250_000));
-  return Math.round((FAVOURS[kind].cost * scale) / 500) * 500;
+  return priced(state, Math.round((FAVOURS[kind].cost * scale) / 500) * 500);
 }
 
 /** Your road with the most track, to pay for a depot or passes. */
@@ -92,7 +93,7 @@ export function grantProblem(state: RailGameState, id: number): string | null {
   const a = state.favours?.asks.find((x) => x.id === id);
   if (!a) return 'He has stopped asking.';
   if (state.finished) return 'The game is over.';
-  const cost = favourCost(a.body, a.kind);
+  const cost = favourCost(state, a.body, a.kind);
   if (FAVOURS[a.kind].road) {
     const road = payingRoad(state);
     if (!road) return 'You run no road to do it.';
@@ -107,7 +108,7 @@ export function grantFavour(state: RailGameState, id: number, rng: Rng, news: Ra
   const a = f.asks.find((x) => x.id === id)!;
   f.asks = f.asks.filter((x) => x !== a);
   const spec = FAVOURS[a.kind];
-  const cost = favourCost(a.body, a.kind);
+  const cost = favourCost(state, a.body, a.kind);
   if (spec.road) state.companies[payingRoad(state)!]!.treasury -= cost;
   else state.cash -= cost;
   state.notoriety = Math.min(100, state.notoriety + spec.notoriety);
@@ -165,6 +166,6 @@ export function favoursMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
     const kind = kinds[Math.floor(rng.next() * kinds.length)]!;
     const member = officerName(state.scenarioId, `member|${body}|${state.year}|${state.month}`, 0);
     f.asks.push({ id: f.next++, body, member, kind, months: ANSWER_MONTHS });
-    news.push({ kind: 'politics', text: `${member}, ${body === CONGRESS ? (isMania(state.scenarioId) ? 'M.P.' : 'of the House') : `of the ${body} legislature`}, writes to ask a favour: ${FAVOURS[kind].label.toLowerCase()}.${FAVOURS[kind].cost ? ` It would cost ${cur()}${favourCost(body, kind).toLocaleString('en-US')}.` : ''}` });
+    news.push({ kind: 'politics', text: `${member}, ${body === CONGRESS ? (isMania(state.scenarioId) ? 'M.P.' : 'of the House') : `of the ${body} legislature`}, writes to ask a favour: ${FAVOURS[kind].label.toLowerCase()}.${FAVOURS[kind].cost ? ` It would cost ${cur()}${favourCost(state, body, kind).toLocaleString('en-US')}.` : ''}` });
   }
 }

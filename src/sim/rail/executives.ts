@@ -1,3 +1,4 @@
+import { priced } from './prices';
 import { nextCondition, PLAYER, UPKEEP_FOR, type Maintenance } from './control';
 import { rateCap } from './politics';
 import { PAR, RATE_RANGE, standardRate, trailing, type CompanyState, type RailGameState, type RailNews } from './railGame';
@@ -283,7 +284,7 @@ export function temperText(post: Post, temper: string): string {
 }
 
 /** A man who would take the post, drawn from a key: his age and years first, then his skill, which the years raise, and his traits. */
-export function makeOfficer(state: Pick<RailGameState, 'year' | 'scenarioId'>, key: string, name: string, post: Post, i: number, payScale = 1): Executive {
+export function makeOfficer(state: Pick<RailGameState, 'year' | 'scenarioId' | 'priceDrift'>, key: string, name: string, post: Post, i: number, payScale = 1): Executive {
   const list = tempers(post);
   const b = drawBackground((salt) => hash(`${key}|bg-${salt}`));
   // Talent and the years each count: a green man is rarely first rate, an old hand rarely poor.
@@ -294,7 +295,7 @@ export function makeOfficer(state: Pick<RailGameState, 'year' | 'scenarioId'>, k
     post,
     temper: list[(i + Math.floor(hash(key + 't') * list.length)) % list.length]!,
     skill,
-    salary: Math.round(((4000 + skill * 20000) * payScale * fx({ traits }, 'salary')) / 500) * 500,
+    salary: priced(state, Math.round(((4000 + skill * 20000) * payScale * fx({ traits }, 'salary')) / 500) * 500),
     patience: PATIENCE,
     hired: state.year,
     age: b.age,

@@ -103,7 +103,7 @@ describe('special projects', () => {
   it('are paid now and done next month', () => {
     let g = railStep(game(), { type: 'hireLobbyist', id: 'weed' });
     expect(projectProblem(game(), { kind: 'taxRelief', state: 'New York' })).toMatch(/Hire/);
-    const cost = projectCost({ kind: 'taxRelief', state: 'New York' });
+    const cost = projectCost(g, { kind: 'taxRelief', state: 'New York' });
     const before = g.cash;
     g = railStep(g, { type: 'lobbyOrder', kind: 'taxRelief', state: 'New York' });
     expect(g.cash).toBe(before - cost);

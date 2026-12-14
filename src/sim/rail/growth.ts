@@ -286,14 +286,14 @@ function setRates(state: RailGameState): void {
   }
 }
 
-/** Start the cities growing when a game opens. */
-export function initGrowth(state: RailGameState): void {
+/** Start the cities growing when a game opens, at the sizes given against the map's (all 1 when none are given). */
+export function initGrowth(state: RailGameState, sizes?: Record<string, number>): void {
   const { network } = worldOf(state);
   const lines0: Record<string, number> = {};
   const index: Record<string, number> = {};
   for (const id of network.cities.keys()) {
     lines0[id] = railroadsAt(network, id).length;
-    index[id] = 1;
+    index[id] = sizes?.[id] ?? 1;
   }
   state.cityGrowth = { index, rate: {}, lines0 };
   setRates(state);
@@ -417,4 +417,71 @@ export function worksShare(state: Pick<RailGameState, 'cityGrowth'>, city: City)
 /** A city's people now, by the growth since the game opened. */
 export function populationNow(state: Pick<RailGameState, 'cityGrowth'>, city: City): number {
   return Math.round((city.population * (state.cityGrowth?.index[city.id] ?? 1)) / 100) * 100;
+}
+
+// A game opening in another year than its map's finds every place the size it
+// was that year. Where the census has a city, its own figures say so, carried
+// on past the tables at the country's pace; a place it lacks follows the
+// country. Towns grew faster than the country, and the West far faster: Chicago
+// had 4,500 people in 1840 and 112,000 in 1860.
+
+/** How many times faster than the country's people a town's grew. */
+const TOWN_PACE = 1.3;
+/** A western town before the census tables: most were villages a generation earlier. */
+const WEST_PACE = 3.5;
+/** A western town the census lacks, after the map's year. */
+const WEST_PACE_LATER = 2;
+/** The fewest people a place keeps, however early the calendar. */
+const FEWEST_PEOPLE = 200;
+/** The most a later calendar multiplies a place. */
+const MOST_GROWN = 25;
+
+function along(years: number[], values: number[], year: number): number {
+  for (let i = 1; i < years.length; i++) {
+    if (year <= years[i]!) {
+      const y0 = years[i - 1]!;
+      const t = (year - y0) / (years[i]! - y0);
+      return values[i - 1]! * Math.pow(values[i]! / values[i - 1]!, t);
+    }
+  }
+  return values[values.length - 1]!;
+}
+
+/** A place's people in a year, against some fixed measure, from its census row or the country's. */
+function peopleOf(scenarioId: string, city: City, year: number, mapYear: number, nation: (year: number) => number): number {
+  const years = CENSUS_YEARS[scenarioId];
+  const row = CENSUS[scenarioId]?.[city.id];
+  if (!years || !row || row.length !== years.length) {
+    const pace = !city.west ? TOWN_PACE : year < mapYear ? WEST_PACE : WEST_PACE_LATER;
+    return Math.pow(nation(year) / nation(mapYear), pace);
+  }
+  const first = years[0]!;
+  const last = years[years.length - 1]!;
+  // Past the last census the frontier has closed: a western city grows as the others do.
+  if (year < first) return row[0]! * Math.pow(nation(year) / nation(first), city.west ? WEST_PACE : TOWN_PACE);
+  if (year > last) return row[row.length - 1]! * Math.pow(nation(year) / nation(last), TOWN_PACE);
+  return along(years, row, year);
+}
+
+/** Each place's size in the year a game opens, against its size on the map. */
+export function startingSizes(state: RailGameState, mapYear: number, year: number, nation: (year: number) => number): Record<string, number> {
+  const { network } = worldOf(state);
+  const out: Record<string, number> = {};
+  for (const [id, c] of network.cities) {
+    const k = peopleOf(state.scenarioId, c, year, mapYear, nation) / peopleOf(state.scenarioId, c, mapYear, mapYear, nation);
+    const floor = Math.min(1, FEWEST_PEOPLE / Math.max(1, c.population));
+    out[id] = round(Math.min(MOST_GROWN, Math.max(floor, k)), 5);
+  }
+  return out;
+}
+
+/** How much the traffic of the map's flows moves when its places are these sizes: the flows' own weighting of the towns at either end. */
+export function sizesTraffic(flows: { from: string; to: string; volume: number }[], sizes: Record<string, number>): number {
+  let all = 0;
+  let moved = 0;
+  for (const f of flows) {
+    all += f.volume;
+    moved += f.volume * Math.sqrt((sizes[f.from] ?? 1) * (sizes[f.to] ?? 1));
+  }
+  return all > 0 ? moved / all : 1;
 }

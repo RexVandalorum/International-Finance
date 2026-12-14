@@ -374,11 +374,12 @@ function haversineMiles(a: City, b: City): number {
  * A line through several cities in order, surveyed leg by leg and let as one contract: the bill is
  * the legs' together, and as gangs work every leg at once, it takes as long as the longest.
  */
-export function surveyRoute(network: Network, stops: string[], spec: BuildSpec = DEFAULT_SPEC, year = 1865): { legs: Survey[]; total: Survey } | null {
+/** `price` is the game's price level (state.costLevel): what labour and iron cost against the map's opening year. */
+export function surveyRoute(network: Network, stops: string[], spec: BuildSpec = DEFAULT_SPEC, year = 1865, price = 1): { legs: Survey[]; total: Survey } | null {
   if (stops.length < 2) return null;
   const legs: Survey[] = [];
   for (let k = 1; k < stops.length; k++) {
-    const leg = survey(network, stops[k - 1]!, stops[k]!, spec, year);
+    const leg = survey(network, stops[k - 1]!, stops[k]!, spec, year, price);
     if (!leg) return null;
     legs.push(leg);
   }
@@ -401,15 +402,15 @@ export function surveyRoute(network: Network, stops: string[], spec: BuildSpec =
   return { legs, total };
 }
 
-export function survey(network: Network, from: string, to: string, spec: BuildSpec = DEFAULT_SPEC, year = 1865): Survey | null {
+export function survey(network: Network, from: string, to: string, spec: BuildSpec = DEFAULT_SPEC, year = 1865, price = 1): Survey | null {
   const a = network.cities.get(from);
   const b = network.cities.get(to);
   if (!a || !b || a.id === b.id) return null;
-  return surveyBetween(network, a, b, spec, year);
+  return surveyBetween(network, a, b, spec, year, price);
 }
 
 /** A line surveyed between two places: two stations, or a junction on the road's own line and a station. */
-function surveyBetween(network: Network, a: City, b: City, spec: BuildSpec, year: number): Survey {
+function surveyBetween(network: Network, a: City, b: City, spec: BuildSpec, year: number, price = 1): Survey {
   const k = contractorById(spec.contractor);
   const towns = stopsSurveyBetween(network, [a.lon, a.lat], [b.lon, b.lat], stopLevel(spec), Math.max(0, year - network.scenario.startYear));
   const miles = Math.round(haversineMiles(a, b) * ROUTE_FACTOR) + towns.extraMiles;
@@ -422,19 +423,20 @@ function surveyBetween(network: Network, a: City, b: City, spec: BuildSpec, year
   const crossings: CrossingSurvey[] = bridges.filter((x) => isMajorRiver(x.name)).map((x) => {
     const type = chosenType(spec.crossings, x.name, year);
     const opens = bridgeOpens(x.name, year);
-    return { river: x.name, type, cost: crossingCost(x.name, type, year), months: crossingMonths(x.name, type, year, spec.contractor), ...(opens !== null && type !== 'ferry' ? { early: opens } : {}) };
+    return { river: x.name, type, cost: crossingCost(x.name, type, year) * price, months: crossingMonths(x.name, type, year, spec.contractor), ...(opens !== null && type !== 'ferry' ? { early: opens } : {}) };
   });
-  const bridgeCosts = bridges.map((x) => ({ name: x.name, cost: (crossings.find((c) => c.river === x.name)?.cost ?? x.cost) * (spec.double ? 1.3 : 1) }));
+  const bridgeCosts = bridges.map((x) => ({ name: x.name, cost: (crossings.find((c) => c.river === x.name)?.cost ?? x.cost * price) * (spec.double ? 1.3 : 1) }));
   const bridgeCost = bridgeCosts.reduce((s, x) => s + x.cost, 0);
   const terms = termsFactor(spec);
-  const cost = Math.round(((miles * perMile + bridgeCost + towns.extraCost) * terms) / 1000) * 1000;
+  // Track and depots cost what labour and iron cost this year; the bridges are priced at it already.
+  const cost = Math.round(((miles * perMile * price + bridgeCost + towns.extraCost * price) * terms) / 1000) * 1000;
   const parts = {
-    track: Math.round(miles * perMile * terms),
+    track: Math.round(miles * perMile * price * terms),
     bridges: bridgeCosts.map((x) => ({ name: x.name, cost: Math.round(x.cost * terms) })),
-    stops: Math.round(towns.extraCost * terms),
+    stops: Math.round(towns.extraCost * price * terms),
   };
   // What each village adds on its own: its bend at the line's rate a mile, and its depot, on the same terms.
-  for (const x of towns.stops) x.cost = Math.round(((x.miles * perMile + x.site) * terms) / 100) * 100;
+  for (const x of towns.stops) x.cost = Math.round(((x.miles * perMile + x.site) * price * terms) / 100) * 100;
   const early = crossings.find((x) => x.early !== undefined);
   const shut = bridges.find((x) => bridgeBarred(x.name, year));
   const months = Math.max(Math.ceil(miles / buildPace(spec)), ...crossings.map((x) => x.months));
@@ -494,13 +496,13 @@ export function spurJunction(network: Network, railroad: Railroad, target: strin
 }
 
 /** A spur surveyed from the road's own line to a city, or null. */
-export function surveySpur(network: Network, railroad: Railroad, target: string, spec: BuildSpec = DEFAULT_SPEC, year = 1865): (Survey & { junction: Junction; from: string }) | null {
+export function surveySpur(network: Network, railroad: Railroad, target: string, spec: BuildSpec = DEFAULT_SPEC, year = 1865, price = 1): (Survey & { junction: Junction; from: string }) | null {
   const j = spurJunction(network, railroad, target);
   const b = network.cities.get(target);
   if (!j || !b) return null;
   const [p, q] = j.junction.on.map((id) => network.cities.get(id)!);
   const at: City = { ...network.cities.get(j.from)!, id: `${j.from}~junction`, lon: j.junction.at[0], lat: j.junction.at[1], hilly: !!(p?.hilly && q?.hilly), farBank: undefined };
-  return { ...surveyBetween(network, at, b, spec, year), junction: j.junction, from: j.from };
+  return { ...surveyBetween(network, at, b, spec, year, price), junction: j.junction, from: j.from };
 }
 
 /** Why a spur to this city can't be surveyed for the road, or null if it can. */

@@ -1,3 +1,4 @@
+import { priced } from '../prices';
 import { flee, fleeProblem, buyItem, buyPainting, charityProblem, giveCharity, itemProblem, marryProblem, paintingProblem, propose, MOVE_COST, saleLots, sellLot, takeTrip, tripProblem } from '../personal';
 import { Rng } from '../../rng';
 import { worldOf, type RailGameState, type RailAction } from '../railGame';
@@ -45,9 +46,9 @@ export function personalStep(state: RailGameState, action: RailAction): RailGame
     }
     case 'moveHome': {
       const p = state.personal;
-      if (!p || p.home === action.city || state.cash < MOVE_COST || !worldOf(state).network.cities.has(action.city)) return state;
+      if (!p || p.home === action.city || state.cash < priced(state, MOVE_COST) || !worldOf(state).network.cities.has(action.city)) return state;
       const next = structuredClone(state);
-      next.cash -= MOVE_COST;
+      next.cash -= priced(state, MOVE_COST);
       next.personal!.home = action.city;
       return next;
     }

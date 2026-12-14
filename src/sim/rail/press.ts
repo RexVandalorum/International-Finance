@@ -1,3 +1,4 @@
+import { priced } from './prices';
 import { pressTerms } from './agents';
 import { puffOpinion } from './opinion';
 import type { Rng } from '../rng';
@@ -50,8 +51,8 @@ export interface Press {
 const cut = (price: number, by: number) => Math.max(2, Math.round(price * (1 - by) * 8) / 8);
 
 /** What a story costs with the man you have. */
-export function storyCost(state: Pick<RailGameState, 'agents'>, story: Story): number {
-  return Math.round(STORIES[story].cost * (pressTerms(state)?.cost ?? 1));
+export function storyCost(state: Pick<RailGameState, 'agents' | 'priceDrift'>, story: Story): number {
+  return priced(state, Math.round(STORIES[story].cost * (pressTerms(state)?.cost ?? 1)));
 }
 
 export function storyProblem(state: RailGameState, story: Story, target?: string): string | null {

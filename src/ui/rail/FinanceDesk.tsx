@@ -1,3 +1,5 @@
+import { darkArtCash } from '../../sim/rail/darkArts';
+import { buildPrice } from '../../sim/rail/prices';
 import { LEGISLATURES } from '../../sim/rail/politics';
 import {
   bestBankRate, DIRECTOR_COMMISSION_STEP, DIRECTOR_DEFAULT_TERM, DIRECTOR_MAX_COMMISSION, DIRECTOR_MAX_RATE, DIRECTOR_MIN, DIRECTOR_RATE_STEP, DIRECTOR_STEPS, DIRECTOR_TERMS,
@@ -174,7 +176,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
   const [spec, setSpec] = useState<BuildSpec>(DEFAULT_SPEC);
   const projects = game.projects.filter((p) => p.railroad === railroad);
   // A spur is booked from the station nearer its junction, which the survey finds.
-  const branch = spur && to ? surveySpur(network, rr, to, spec, game.year) : null;
+  const branch = spur && to ? surveySpur(network, rr, to, spec, game.year, buildPrice(game)) : null;
   const stops = spur ? (branch ? [branch.from, to] : [to].filter(Boolean)) : [from, ...via, to].filter(Boolean);
   const problem = (spur ? (to ? spurProblem(network, rr, game.projects, to, game.year) : null)
     : (from || to ? (stops.length < 2 ? surveyProblem(network, rr, game.projects, from, to, game.year) : routeProblem(game, railroad, stops)) : null))
@@ -182,7 +184,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
     ?? (payMix(spec).stock > 0 && c.shares === 0 ? 'The company has no shares to pay in.' : null);
   const ready = spur ? !!to : !!(from && to);
   // Each leg surveyed on its own; the contract is the sum of them, built at once.
-  const legs = !ready || problem ? [] : spur ? [branch] : stops.slice(1).map((b, k) => survey(network, stops[k]!, b, spec, game.year));
+  const legs = !ready || problem ? [] : spur ? [branch] : stops.slice(1).map((b, k) => survey(network, stops[k]!, b, spec, game.year, buildPrice(game)));
   const s = legs.length && legs.every(Boolean) ? {
     ...legs[0]!,
     miles: legs.reduce((t, l) => t + l!.miles, 0),
@@ -201,7 +203,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
   // Each contractor's bid for the same line, for the boxes to compare.
   const quote: ContractorQuote | undefined = s ? (id) => {
     const bid = { ...spec, contractor: id, ...(id === 'shell' ? { markup: spec.markup ?? '5' } : {}) };
-    const each = spur ? [surveySpur(network, rr, to, bid, game.year)] : stops.slice(1).map((b, k) => survey(network, stops[k]!, b, bid, game.year));
+    const each = spur ? [surveySpur(network, rr, to, bid, game.year, buildPrice(game))] : stops.slice(1).map((b, k) => survey(network, stops[k]!, b, bid, game.year, buildPrice(game)));
     return each.every(Boolean) ? { cost: each.reduce((t, l) => t + l!.cost, 0), months: Math.max(...each.map((l) => l!.months)) } : null;
   } : undefined;
   const served = new Set(rr.segments.flatMap((seg) => [seg.from, seg.to]));
@@ -215,7 +217,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
   // The same line by each of the three routes, priced and run for a year to compare on the route tiles.
   const trials = !s ? null : Object.fromEntries(ROUTE_CHOICES.flatMap((l) => {
     const bid = { ...spec, stops: l };
-    const each = spur ? [surveySpur(network, rr, to, bid, game.year)] : stops.slice(1).map((b, k) => survey(network, stops[k]!, b, bid, game.year));
+    const each = spur ? [surveySpur(network, rr, to, bid, game.year, buildPrice(game))] : stops.slice(1).map((b, k) => survey(network, stops[k]!, b, bid, game.year, buildPrice(game)));
     if (!each.every(Boolean)) return [];
     const spec2 = { ...sent, stops: l };
     const a: RailAction = spur ? { type: 'charterSpur', railroad, to, spec: spec2 } : stops.length > 2 ? { type: 'charterRoute', railroad, stops, spec: spec2 } : { type: 'charter', railroad, from, to, spec: spec2 };
@@ -268,7 +270,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
                             {(['lobby', 'cajole', 'bribe'] as OfficialMove[]).map((m) => (
                               <button key={m} className="link small" disabled={!!officialProblem(game, p.id, o.id, m)} onClick={() => act({ type: 'workOfficial', project: p.id, official: o.id, move: m })}
                                 data-tip={officialProblem(game, p.id, o.id, m) ?? (m === 'cajole' ? 'Promise a depot in his district: free, but adds 3% to the line' : m === 'bribe' ? 'Big effect on the venal; a principled man will expose you' : 'Make the case in person')}>
-                                {MOVE_LABEL[m]}{moveCost(o, m) ? ` ${formatDollars(moveCost(o, m))}` : ''}
+                                {MOVE_LABEL[m]}{moveCost(game, o, m) ? ` ${formatDollars(moveCost(game, o, m))}` : ''}
                               </button>
                             ))}
                           </div>
@@ -277,8 +279,8 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
                     ))}
                   </ul>
                   {!p.bribed && (
-                    <IconButton icon="bribe" className="danger" disabled={!!darkArtProblem(game, { type: 'bribe', project: p.id })} label="Buy the votes" text={`Buy the votes ${formatDollars(DARK_ARTS.bribePass.cash)}`}
-                      tip={darkArtProblem(game, { type: 'bribe', project: p.id }) ?? `Pay ${formatDollars(DARK_ARTS.bribePass.cash)} to pass the charter; notoriety +${DARK_ARTS.bribePass.notoriety}`}
+                    <IconButton icon="bribe" className="danger" disabled={!!darkArtProblem(game, { type: 'bribe', project: p.id })} label="Buy the votes" text={`Buy the votes ${formatDollars(darkArtCash(game, 'bribePass'))}`}
+                      tip={darkArtProblem(game, { type: 'bribe', project: p.id }) ?? `Pay ${formatDollars(darkArtCash(game, 'bribePass'))} to pass the charter; notoriety +${DARK_ARTS.bribePass.notoriety}`}
                       onClick={() => act({ type: 'bribe', project: p.id })} />
                   )}
                 </>

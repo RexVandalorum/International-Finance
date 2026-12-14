@@ -98,7 +98,7 @@ function counselAdvice(state: RailGameState, id: string, e: Executive): Advice[]
   const rr = worldOf(state).network.railroads.get(id)!;
   const w = state.legal?.warrants[0];
   if (!w) return [];
-  return [{ key: `warrant:${w.state}`, tab: 'politics', text: `${e.name}, counsel to the ${rr.short}, advises that a friendly ${w.state} judge could quash the warrant against you for about ${money(quashCost(w.state))}. Until then you cannot work the ${w.state} legislature.` }];
+  return [{ key: `warrant:${w.state}`, tab: 'politics', text: `${e.name}, counsel to the ${rr.short}, advises that a friendly ${w.state} judge could quash the warrant against you for about ${money(quashCost(state, w.state))}. Until then you cannot work the ${w.state} legislature.` }];
 }
 
 const ADVISERS: Partial<Record<Post, (state: RailGameState, id: string, e: Executive) => Advice[]>> = {

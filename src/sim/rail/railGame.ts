@@ -17,7 +17,8 @@ import { capitaliseAtStart } from './scrip';
 import { pressBoost, type Press, type Story } from './press';
 import { rebateDeals, recordRebates, type RebateOffer, type RebatesState } from './rebates';
 import { type Shortfall, checkRuin } from './shortfall';
-import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATES, eraScale, type Sandbox } from './sandbox';
+import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATES, eraScale, peopleIn, type Sandbox } from './sandbox';
+import { buildPrice, priceRatio } from './prices';
 import type { ChanceHistory } from './randomHistory';
 import { arrivalPlan, INTERVAL_MAX, INTERVAL_MIN, madeBarons, madeRoads, MAX_RIVALS, MAX_ROADS, sandboxLuck, shuffled } from './sandboxSetup';
 import { backersCapital, backgroundOf, tradeEdge, type Backers } from './backgrounds';
@@ -92,12 +93,12 @@ import { type MergerMix, type MergerPayment } from './merger';
 import { trimSellOrders, type StandingOrder } from './orders';
 import { exchangeWorth, RAIL_WEEK_PULL, type Exchange } from './exchange';
 import { cur, setCurrency } from './money';
-import { initGrowth, tradeMix, trafficGrowth, type CityGrowthState } from './growth';
+import { initGrowth, sizesTraffic, startingSizes, tradeMix, trafficGrowth, type CityGrowthState } from './growth';
 import { publicFinds, type Find } from './resources';
 import { rivalShipments, type RivalWorks } from './capitalists';
 import { lotsWorth, type LotHolding } from './townLots';
 import { promotedCities, type PromotedTown } from './promotion';
-import { eraOf, isMania, marketOf, setEra } from './era';
+import { eraOf, isIndiana, isMania, marketOf, setEra } from './era';
 import { type CorpKind, type CorpPost } from './corpOfficers';
 import { industriesWorth, industryShipments, type HoursRule, type OutputLevel, type SafetyRule, type ShippingRule, type SupplyRule, type UnionStance, type WageLevel, type Works, type WorksKind } from './industry';
 import { shippingWorth, type LineKind, type LineLevers, type ShippingLine, type VesselClass } from './shipping';
@@ -148,9 +149,17 @@ export const YEARLY_RATE_DRIFT = 0.97;
 export function standardRate(state: RailGameState, id: string): number {
   const rr = worldOf(state).network.railroads.get(id);
   const years = state.year - worldOf(state).scenario.startYear;
-  return (rr?.rateIndex ?? 1) * Math.pow(YEARLY_RATE_DRIFT, Math.max(0, years));
+  return (rr?.rateIndex ?? 1) * rateDrift(state, years);
 }
 export const YEARLY_COST_DRIFT = 0.978;
+/** Rates fall this much faster than costs each year, from competition and cheaper working, whatever prices do. */
+export const RATE_SQUEEZE = YEARLY_RATE_DRIFT / YEARLY_COST_DRIFT;
+
+/** Where rates stand, this many years in, against the scenario's opening tariffs. */
+export function rateDrift(state: Pick<RailGameState, 'priceDrift'>, years: number): number {
+  const y = Math.max(0, years);
+  return state.priceDrift !== undefined ? state.priceDrift * Math.pow(RATE_SQUEEZE, y) : Math.pow(YEARLY_RATE_DRIFT, y);
+}
 
 const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844, [nyCentral1853.id]: nyCentral1853, [pacificRace1864.id]: pacificRace1864, [indiana1840.id]: indiana1840 };
 
@@ -736,6 +745,10 @@ export interface RailGameState {
   costLevel: number;
   /** A moved calendar: the country's trade against the scenario's own year, scaling traffic, upkeep and the opening roads' debts. */
   eraScale?: number;
+  /** How far prices have moved since the map's own opening year, as they reach a railroad's costs (prices.ts). Absent in a game that keeps the old steady fall. */
+  priceDrift?: number;
+  /** The price level the game opened at, against the map's own year. */
+  priceOpen?: number;
   companies: Record<string, CompanyState>;
   /** Each baron's ready money for buying shares. */
   baronCash: Record<string, number>;
@@ -1616,7 +1629,7 @@ export function monthInput(state: RailGameState, world: World, plants: Record<st
     noise: freightNoise,
     costLevel: state.costLevel,
     scale: state.eraScale ?? 1,
-    rateLevel: Math.pow(YEARLY_RATE_DRIFT, Math.max(0, state.year - scenario.startYear)),
+    rateLevel: rateDrift(state, state.year - scenario.startYear),
     costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * wageCostFactor(c) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * stateLawCostFactor(state, id) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0)) * fuelFactor(plants[id]!.tech, plants[id]!.rails, scenario.startYear)])),
     delay,
     appeal: Object.fromEntries(Object.keys(state.companies).map((id) => [id, appealFactor(plants[id]!.tech, plants[id]!.rails, state.year)])),
@@ -1808,7 +1821,7 @@ export function upgradeQuote(state: RailGameState, railroad: string, from: strin
   if (!seg) return 0;
   const hilly = !!(network.cities.get(seg.from)?.hilly && network.cities.get(seg.to)?.hilly);
   const c = state.companies[railroad]!;
-  return Math.round((upgradeCost(seg.miles, kind, state.year, hilly) * constructionFactor(c) * (c.controller === PLAYER ? buildCostTrait(state) : 1) * TARIFF_FACTOR[state.tariff ?? 'war']) / 1000) * 1000;
+  return Math.round((upgradeCost(seg.miles, kind, state.year, hilly) * buildPrice(state) * constructionFactor(c) * (c.controller === PLAYER ? buildCostTrait(state) : 1) * TARIFF_FACTOR[state.tariff ?? 'war']) / 1000) * 1000;
 }
 
 /** Why this stretch can't be upgraded this way, or null. */
@@ -1856,7 +1869,7 @@ export function stopOptions(state: RailGameState, railroad: string, from: string
   if (!a || !b) return [];
   const start: [number, number] = seg.junction?.at ?? [a.lon, a.lat];
   const hilly = !!(a.hilly && b.hilly);
-  const factor = constructionFactor(c) * (c.controller === PLAYER ? buildCostTrait(state) : 1) * TARIFF_FACTOR[state.tariff ?? 'war'];
+  const factor = buildPrice(state) * constructionFactor(c) * (c.controller === PLAYER ? buildCostTrait(state) : 1) * TARIFF_FACTOR[state.tariff ?? 'war'];
   const years = Math.max(0, state.year - startYearOf(state));
   return villagesNear(network, start, [b.lon, b.lat], seg.stops ?? []).map(({ town, off }) => {
     const feeder = feederMiles(off);
@@ -2438,14 +2451,27 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
       receivership: 0,
     };
   });
-  // A moved calendar opens on a country as big as it was that year: the roads' traffic and their debts with it.
-  const era = rules.shift ? eraScale(isMania(scenarioId) ? 'gb' : 'us', base.startYear, scenario.startYear) : 1;
-  if (era !== 1) {
-    state.eraScale = era;
+  // A moved calendar opens on a country as big as it was that year, at that year's prices: the roads' traffic, tariffs and debts with it.
+  const nation = isMania(scenarioId) ? 'gb' : 'us';
+  const era = rules.shift ? eraScale(nation, base.startYear, scenario.startYear) : 1;
+  const price = priceRatio(nation, base.startYear, scenario.startYear);
+  // Railroad Fever keeps its own prices on its own calendar (indiana.ts).
+  if (!(isIndiana(scenarioId) && !rules.shift)) {
+    state.priceDrift = price;
+    state.priceOpen = price;
+    state.costLevel = price;
+  }
+  // Every place is the size it was in the opening year; the country's trade is then what is left of the era's growth.
+  const sizes = rules.shift ? startingSizes(state, base.startYear, scenario.startYear, (y) => peopleIn(nation, y)) : undefined;
+  const traffic = era / (sizes ? sizesTraffic(worldOf(state).flows, sizes) : 1);
+  if (sizes) state.cityGrowth = { index: { ...sizes }, rate: {}, lines0: {} };
+  if (traffic !== 1) state.eraScale = Math.round(traffic * 10000) / 10000;
+  if (era !== 1 || price !== 1) {
     for (const c of Object.values(state.companies)) {
-      c.bonds = Math.round(c.bonds * era);
-      c.bondInterest *= era;
-      c.treasury = Math.round(c.treasury * era);
+      c.bonds = Math.round(c.bonds * era * price);
+      c.bondInterest *= era * price;
+      c.treasury = Math.round(c.treasury * era * price);
+      c.rateIndex *= price;
     }
   }
   // Run the year before the game so every company has a record to judge it by.
@@ -2463,7 +2489,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
   state.year = scenario.startYear;
   state.month = 1;
   state.rngState = rng.state;
-  initGrowth(state);
+  initGrowth(state, sizes);
   const sb = opts?.sandbox;
   if (sb) {
     // Only a man of your own making can arrive late: a baron of history is at his desk from the first.

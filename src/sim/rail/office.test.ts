@@ -22,7 +22,7 @@ describe('running for office', () => {
     g.legislatures['New York']!.mood = 1;
     g.lobbyInfluence = { 'New York': 2 };
     const n = railStep(g, { type: 'runForOffice', kind: 'senator', body: 'New York' });
-    expect(n.cash).toBe(g.cash - runCost('senator', 'New York'));
+    expect(n.cash).toBe(g.cash - runCost(g, 'senator', 'New York'));
     expect(n.candidacy).toMatchObject({ kind: 'senator', year: 1871, month: 1 });
     expect(runProblem(n, 'senator', 'Ohio')).toMatch(/already standing/);
     n.year = 1871;

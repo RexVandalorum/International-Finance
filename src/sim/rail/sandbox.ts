@@ -110,7 +110,8 @@ const PEOPLE: Record<'us' | 'gb', [number, number][]> = {
 /** Growth of what each person produced, a year. */
 const PER_HEAD: Record<'us' | 'gb', number> = { us: 0.015, gb: 0.01 };
 
-function peopleIn(country: 'us' | 'gb', year: number): number {
+/** The country's people in a year, in millions. */
+export function peopleIn(country: 'us' | 'gb', year: number): number {
   const t = PEOPLE[country];
   if (year <= t[0]![0]) return t[0]![1];
   for (let i = 1; i < t.length; i++) {

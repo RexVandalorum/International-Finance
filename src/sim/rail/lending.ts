@@ -1,3 +1,4 @@
+import { priced } from './prices';
 import { PLAYER } from './control';
 import { isMania } from './era';
 import { defaulted, fundamentals, instrument, instrumentsOf, listed } from './exchange';
@@ -104,7 +105,7 @@ export function borrowers(state: RailGameState): Borrower[] {
   const governments: Borrower[] = Object.keys(LEGISLATURES).filter((n) => state.legislatures?.[n] && (n === CONGRESS || !isMania(state.scenarioId))).map((n) => {
     const federal = n === CONGRESS;
     const ceiling = (federal ? 0.05 : 0.06) + (crunch ? 0.005 : 0);
-    const room = round((federal ? 2_000_000 : LEGISLATURES[n]!.price * 6) - owedBy(state, 'government', n));
+    const room = round((federal ? 2_000_000 : priced(state, LEGISLATURES[n]!.price * 6)) - owedBy(state, 'government', n));
     return { kind: 'government' as const, id: n, name: governmentName(state, n), ceiling, room, risk: federal ? 'As safe as money can be' : 'Safe, unless hard times bring repudiation' };
   });
   const companies: Borrower[] = instrumentsOf(state).filter((i) => i.kind === 'stock' && listed(state, i) && !defaulted(state, i)).map((i) => ({
@@ -160,7 +161,7 @@ export function lend(state: RailGameState, request: number, amount: number, news
   if (kind === 'government') {
     // A legislature remembers the man who lent the state money when the banks would not.
     const l = state.legislatures?.[id];
-    if (l) l.mood = Math.min(1, l.mood + 0.1 * Math.min(1, amount / ((LEGISLATURES[id]?.price ?? 100_000) * 4)));
+    if (l) l.mood = Math.min(1, l.mood + 0.1 * Math.min(1, amount / (priced(state, LEGISLATURES[id]?.price ?? 100_000) * 4)));
   }
   news.push({ kind: 'finance', text: `You lend ${borrowerName(state, kind, id)} ${money(amount)} for ${years} ${years === 1 ? 'year' : 'years'} at ${pct(rate)}.` });
 }

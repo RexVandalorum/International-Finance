@@ -1,3 +1,4 @@
+import { priced } from './prices';
 import { charterTrait } from './traits';
 import type { Rng } from '../rng';
 import type { Project } from './building';
@@ -106,8 +107,8 @@ export function officialById(state: RailGameState, id: string): Official | undef
   return o ? officialNow(o, state) : undefined;
 }
 
-export function officialPrice(o: Official): number {
-  return Math.round(((LEGISLATURES[o.state]?.price ?? 50_000) * OFFICE_PRICE[o.office]) / 1000) * 1000;
+export function officialPrice(state: Pick<RailGameState, 'priceDrift'>, o: Official): number {
+  return priced(state, Math.round(((LEGISLATURES[o.state]?.price ?? 50_000) * OFFICE_PRICE[o.office]) / 1000) * 1000);
 }
 
 /** The capital has no legislature of its own: Congress governs it, and a road needs no state charter to enter. */
@@ -201,9 +202,9 @@ export const EXPOSED_NOTORIETY = 10;
 /** Cajoling promises a depot or a spur in the official's district: it adds this share to the cost of the line. */
 export const CAJOLE_COST = 0.03;
 
-export function moveCost(o: Official, move: OfficialMove): number {
-  if (move === 'bribe') return officialPrice(o);
-  if (move === 'lobby') return Math.round((officialPrice(o) * 0.25) / 1000) * 1000;
+export function moveCost(state: Pick<RailGameState, 'priceDrift'>, o: Official, move: OfficialMove): number {
+  if (move === 'bribe') return officialPrice(state, o);
+  if (move === 'lobby') return Math.round((officialPrice(state, o) * 0.25) / 1000) * 1000;
   return 0;
 }
 
@@ -214,7 +215,7 @@ export function officialProblem(state: RailGameState, projectId: string, officia
   if (!(p.states ?? []).includes(o.state)) return 'That official has no say in this charter.';
   if ((p.worked ?? []).includes(o.id)) return 'You have already seen to this one.';
   if (warrantIn(state, o.state)) return `There is a warrant for your arrest in ${o.state}.`;
-  if (state.cash < moveCost(o, move)) return 'You do not have the cash.';
+  if (state.cash < moveCost(state, o, move)) return 'You do not have the cash.';
   return null;
 }
 
@@ -223,7 +224,7 @@ export function workOfficial(state: RailGameState, projectId: string, officialId
   const p = state.projects.find((x) => x.id === projectId)!;
   const o = officialById(state, officialId)!;
   const who = `${OFFICE_TITLE[o.office]} ${o.name}`;
-  state.cash -= moveCost(o, move);
+  state.cash -= moveCost(state, o, move);
   (p.worked ??= []).push(o.id);
   const effect = MOVE_EFFECT[move][o.temper];
   p.support = (p.support ?? 0) + effect;

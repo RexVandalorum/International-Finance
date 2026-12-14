@@ -1,3 +1,4 @@
+import { priced } from './prices';
 import { agentName, agentSalary, agentSpec, payOrder, type AgentKind } from './agents';
 import { BOSS_ORDER, BOSSES } from './bossData';
 import { bossPrice } from './bosses';
@@ -47,7 +48,7 @@ export function wageForecast(state: RailGameState): WageForecast {
   const mine = state.bosses?.mine ?? {};
   for (const id of BOSS_ORDER) if (mine[id] && BOSSES[id]) raw.push({ post: 'boss', name: BOSSES[id]!.name, amount: bossPrice(state, id) });
   const l = hired(state);
-  if (l) raw.push({ post: 'lobby', name: l.name, amount: l.salary });
+  if (l) raw.push({ post: 'lobby', name: l.name, amount: priced(state, l.salary) });
   for (const kind of payOrder(state)) {
     const id = state.agents?.[kind];
     const spec = id ? agentSpec(kind, id) : undefined;

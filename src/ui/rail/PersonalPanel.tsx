@@ -1,3 +1,4 @@
+import { priced } from '../../sim/rail/prices';
 import { useState, type ReactNode } from 'react';
 import { isMania } from '../../sim/rail/era';
 import { Help, Icon, type IconName } from './Icons';
@@ -128,11 +129,11 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
         <h2 data-tip={homeCity?.state === 'District of Columbia' ? 'Congress sits at your door, though no state legislature counts you as its own.' : isMania(game.scenarioId) ? `The committees on ${homeCity?.state === 'England' ? 'English' : homeCity?.state === 'Wales' ? 'Welsh' : 'Scottish'} bills are a little kinder to a man who lives there.` : `The ${homeCity?.state} legislature is a little kinder to a magnate who lives in the state.`}>Home<Help topic="home" /></h2>
         <label className="desk-row">
           <span>Move to</span>
-          <select value={p.home} onChange={(e) => act({ type: 'moveHome', city: e.target.value })} disabled={game.cash < MOVE_COST} data-tip={game.cash < MOVE_COST ? `Moving costs ${formatDollars(MOVE_COST)}` : `Moving costs ${formatDollars(MOVE_COST)}; the legislature of your home state is a little kinder`}>
+          <select value={p.home} onChange={(e) => act({ type: 'moveHome', city: e.target.value })} disabled={game.cash < priced(game, MOVE_COST)} data-tip={game.cash < priced(game, MOVE_COST) ? `Moving costs ${formatDollars(priced(game, MOVE_COST))}` : `Moving costs ${formatDollars(priced(game, MOVE_COST))}; the legislature of your home state is a little kinder`}>
             {homes.map((c) => <option key={c.id} value={c.id}>{c.name}, {c.state}</option>)}
           </select>
         </label>
-        <p className="quiet small">Moving costs {formatDollars(MOVE_COST)}.</p>
+        <p className="quiet small">Moving costs {formatDollars(priced(game, MOVE_COST))}.</p>
       </section>
 
       <FleeDesk game={game} act={act} />
@@ -164,10 +165,10 @@ function SpendingDesk({ game, act, home, toGallery }: { game: RailGameState; act
           const cost = homeCost(game, id);
           const label = id === 'mansion' && home && !isMania(game.scenarioId) ? `${it.label} in ${home}` : it.label;
           return (
-            <li key={id} className={`item-card${here ? ' owned' : ''}`} data-tip={`${it.blurb} Upkeep ${formatDollars(it.upkeep)} a month.`}>
+            <li key={id} className={`item-card${here ? ' owned' : ''}`} data-tip={`${it.blurb} Upkeep ${formatDollars(priced(game, it.upkeep))} a month.`}>
               <strong>{label}</strong>
               <TileArt src={tileArt(id)} alt="" />
-              <span className="small quiet">{it.cost ? formatDollars(it.cost) : 'Rented'} · standing +{it.standing}</span>
+              <span className="small quiet">{it.cost ? formatDollars(priced(game, it.cost)) : 'Rented'} · standing +{it.standing}</span>
               {here
                 ? <span className="small"><strong>You live here</strong></span>
                 : <button role="radio" aria-checked={false} className="secondary small" disabled={!!problem} data-tip={problem ?? (cost >= 0 ? `Costs ${formatDollars(cost)} after your present home is sold` : `Your present home sells for ${formatDollars(-cost)} more than this costs`)} onClick={() => act({ type: 'buyItem', item: id })}>
@@ -200,14 +201,14 @@ function ChoiceTile({ id, game, act }: { id: VariantKind; game: RailGameState; a
   const given = gift ? giftsOf(p).filter((g) => g.startsWith(`${id}:`)).map((g) => g.split(':')[1]) : [];
   const owned = !gift && p.owned[id] ? ownedVariant(p, id) : undefined;
   const choices = variantsOf(id).filter((v) => inYear(v, game.year) || v.id === owned?.id);
-  const first = owned?.id ?? (choices.find((v) => !given.includes(v.id) && v.cost <= game.cash) ?? choices.find((v) => !given.includes(v.id)) ?? choices[0])?.id;
+  const first = owned?.id ?? (choices.find((v) => !given.includes(v.id) && priced(game, v.cost) <= game.cash) ?? choices.find((v) => !given.includes(v.id)) ?? choices[0])?.id;
   const [pick, setPick] = useState<string | undefined>(undefined);
   const v = choices.find((x) => x.id === (pick ?? first)) ?? choices[0];
   if (!v) return null;
   const problem = itemProblem(game, id, v.id);
   const mine = owned?.id === v.id;
-  const cost = gift ? v.cost : swapCost(game, id, v);
-  const tip = `${v.blurb}${v.upkeep ? ` Upkeep ${formatDollars(v.upkeep)} a month.` : ''}${v.absolves ? ` Notoriety -${v.absolves}.` : ''}`;
+  const cost = gift ? priced(game, v.cost) : swapCost(game, id, v);
+  const tip = `${v.blurb}${v.upkeep ? ` Upkeep ${formatDollars(priced(game, v.upkeep))} a month.` : ''}${v.absolves ? ` Notoriety -${v.absolves}.` : ''}`;
   return (
     <li className={`item-card${owned || given.length ? ' owned' : ''}`} data-tip={tip}>
       <strong>{ITEMS[id].label}</strong>
@@ -215,9 +216,9 @@ function ChoiceTile({ id, game, act }: { id: VariantKind; game: RailGameState; a
       <select className="item-choice" value={v.id} aria-label={`Choose ${ITEMS[id].label.toLowerCase()}`} onChange={(e) => setPick(e.target.value)}>
         {choices.map((x) => <option key={x.id} value={x.id}>{optionText(x.name, x.id === owned?.id ? ' (yours)' : given.includes(x.id) ? ' (given)' : '')}</option>)}
       </select>
-      <span className="small quiet">{formatDollars(v.cost)} · standing +{v.standing}</span>
+      <span className="small quiet">{formatDollars(priced(game, v.cost))} · standing +{v.standing}</span>
       {mine
-        ? (v.resale > 0 ? <button className="link small" onClick={() => act({ type: 'sellItem', item: id })}>Sell ({formatDollars(v.cost * v.resale)})</button> : <span className="small quiet">Yours</span>)
+        ? (v.resale > 0 ? <button className="link small" onClick={() => act({ type: 'sellItem', item: id })}>Sell ({formatDollars(priced(game, v.cost) * v.resale)})</button> : <span className="small quiet">Yours</span>)
         : gift && given.includes(v.id)
           ? <span className="small quiet">Given</span>
           : <button className="secondary small" disabled={!!problem} data-tip={problem ?? (owned ? `${formatDollars(cost)} after the old one is sold` : undefined)} onClick={() => act({ type: 'buyItem', item: id, variant: v.id })}>
@@ -262,7 +263,7 @@ function CharityTile({ game, act }: { game: RailGameState; act: (a: RailAction) 
       <select className="item-choice" value={c.id} aria-label="Choose a gift" onChange={(e) => setPick(e.target.value)}>
         {CHARITIES.map((x) => <option key={x.id} value={x.id}>{optionText(x.name)}</option>)}
       </select>
-      <span className="small quiet">{formatDollars(c.cost)} · standing +{c.standing}</span>
+      <span className="small quiet">{formatDollars(priced(game, c.cost))} · standing +{c.standing}</span>
       <button className="secondary small" disabled={!!problem} data-tip={problem ?? undefined} onClick={() => act({ type: 'charity', level: c.id })}>Give</button>
     </li>
   );
@@ -282,7 +283,7 @@ function TripTile({ game, act }: { game: RailGameState; act: (a: RailAction) => 
       <select className="item-choice" value={t.id} aria-label="Choose a trip" onChange={(e) => setPick(e.target.value)}>
         {trips.map((x) => <option key={x.id} value={x.id}>{optionText(x.name)}</option>)}
       </select>
-      <span className="small quiet">{formatDollars(t.cost)} · standing +{t.standing}</span>
+      <span className="small quiet">{formatDollars(priced(game, t.cost))} · standing +{t.standing}</span>
       <button className="secondary small" disabled={!!problem} data-tip={problem ?? undefined} onClick={() => act({ type: 'trip', trip: t.id })}>Go</button>
     </li>
   );
@@ -293,7 +294,7 @@ function GalleryDesk({ game, act }: { game: RailGameState; act: (a: RailAction) 
   const p = game.personal!;
   const hung = paintingsOf(p);
   const market = artMarket(game);
-  const total = hung.reduce((s, x) => s + paintingValue(x), 0);
+  const total = hung.reduce((s, x) => s + paintingValue(game, x), 0);
   const frame = (pt: Painting, button: ReactNode) => (
     <figure key={pt.id} className="gallery-piece" data-tip={`${pt.artist}, ${pt.painted}. Standing +${pt.standing}.`}>
       <img src={paintingArt(pt.id)} alt={`${pt.title}, by ${pt.artist}`} />
@@ -308,7 +309,7 @@ function GalleryDesk({ game, act }: { game: RailGameState; act: (a: RailAction) 
           ? <p className="small">{hung.length} picture{hung.length === 1 ? '' : 's'}, worth {formatDollars(total)} · standing +{hung.reduce((s, x) => s + x.standing, 0)}</p>
           : <p className="small quiet">The walls are bare.</p>}
         <div className="gallery-wall">
-          {hung.map((pt) => frame(pt, <button className="link small" data-tip={`Sell for ${formatDollars(paintingValue(pt))}`} onClick={() => act({ type: 'sellItem', item: `art:${pt.id}` })}>Sell</button>))}
+          {hung.map((pt) => frame(pt, <button className="link small" data-tip={`Sell for ${formatDollars(paintingValue(game, pt))}`} onClick={() => act({ type: 'sellItem', item: `art:${pt.id}` })}>Sell</button>))}
         </div>
       </section>
       <section className="panel gallery">

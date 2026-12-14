@@ -3,6 +3,7 @@ import type { RailGameState, RailNews } from './railGame';
 import { retainerCost, showmanCost } from './traits';
 import { householdBackground } from './backgrounds';
 import { cur } from './money';
+import { priced } from './prices';
 import { isMania, onEra, refill } from './era';
 import { CHARITIES, TRIPS, inYear, LEGACY_VARIANT, PAINTINGS, PRICE_SCALE, VARIANTS, type Painting, type Variant, type VariantKind } from './spendingCatalog';
 export { CHARITIES, TRIPS, PAINTINGS, type Charity, type Trip, type Painting, type Variant, type VariantKind } from './spendingCatalog';
@@ -75,7 +76,7 @@ export function ensureHome(p: Pick<Personal, 'owned'>): void {
 export function homeCost(state: RailGameState, id: ItemId): number {
   const p = state.personal;
   const now = p ? homeOf(p) : 'rooms';
-  return ITEMS[id].cost - ITEMS[now].cost * ITEMS[now].resale;
+  return priced(state, ITEMS[id].cost) - priced(state, ITEMS[now].cost) * ITEMS[now].resale;
 }
 
 /** What a man of means bought in the London of the forties. The same nine things, as an Englishman had them. */
@@ -238,9 +239,9 @@ export function possessionsOf(p: Pick<Personal, 'owned'>): ItemId[] {
 /** What changing one possession for another choice costs: its price, less what the old one fetches. */
 export function swapCost(state: RailGameState, id: VariantKind, v: Variant): number {
   const p = state.personal;
-  if (!p?.owned[id]) return v.cost;
+  if (!p?.owned[id]) return priced(state, v.cost);
   const old = ownedItem(p, id);
-  return v.cost - old.cost * old.resale;
+  return priced(state, v.cost) - priced(state, old.cost) * old.resale;
 }
 
 export function itemProblem(state: RailGameState, id: ItemId, variant?: string): string | null {
@@ -257,13 +258,13 @@ export function itemProblem(state: RailGameState, id: ItemId, variant?: string):
     if (!inYear(v, state.year)) return v.from && state.year < v.from ? `Not until ${v.from}.` : 'No longer to be had.';
     if (isGift(id)) {
       if (giftsOf(p).includes(`${id}:${v.id}`)) return 'Already given.';
-      return state.cash < v.cost ? 'You do not have the cash.' : null;
+      return state.cash < priced(state, v.cost) ? 'You do not have the cash.' : null;
     }
     if (p.owned[id] && ownedVariant(p, id)?.id === v.id) return 'You own this one.';
     return state.cash < swapCost(state, id, v) ? 'You do not have the cash.' : null;
   }
   if (p.owned[id]) return 'You already own one.';
-  if (state.cash < ITEMS[id].cost) return 'You do not have the cash.';
+  if (state.cash < priced(state, ITEMS[id].cost)) return 'You do not have the cash.';
   return null;
 }
 
@@ -276,7 +277,7 @@ export function buyItem(state: RailGameState, id: ItemId, cityName: string, vari
   if (hasVariants(id)) {
     const v = VARIANTS[id].find((x) => x.id === (variant ?? LEGACY_VARIANT[id]))!;
     if (isGift(id)) {
-      state.cash -= v.cost;
+      state.cash -= priced(state, v.cost);
       (p.gifts ??= []).push(`${id}:${v.id}`);
       p.standing = Math.min(100, p.standing + v.standing / 2);
       if (v.absolves) state.notoriety = Math.max(0, state.notoriety - v.absolves);
@@ -301,7 +302,7 @@ export function buyItem(state: RailGameState, id: ItemId, cityName: string, vari
       trotters: `You buy ${name}.`,
       church: '', university: '',
     };
-    state.news.push({ kind: 'personal', text: `${text[id]}${had ? ` The old one fetches ${cash(had.cost * had.resale)}.` : ''}`, ...(id === 'newport' ? { pop: 'mansion' as const } : {}) });
+    state.news.push({ kind: 'personal', text: `${text[id]}${had ? ` The old one fetches ${cash(priced(state, had.cost) * had.resale)}.` : ''}`, ...(id === 'newport' ? { pop: 'mansion' as const } : {}) });
     return;
   }
   const item = ITEMS[id];
@@ -311,7 +312,7 @@ export function buyItem(state: RailGameState, id: ItemId, cityName: string, vari
     state.cash -= homeCost(state, id);
     delete p.owned[old];
     p.standing = Math.max(0, p.standing - ITEMS[old].standing / 2);
-  } else state.cash -= item.cost;
+  } else state.cash -= priced(state, item.cost);
   p.owned[id] = true;
   p.standing = Math.min(100, p.standing + item.standing / 2);
   if (item.absolves) state.notoriety = Math.max(0, state.notoriety - item.absolves);
@@ -333,23 +334,23 @@ export function sellItem(state: RailGameState, id: ItemId): void {
   if (hasVariants(id)) delete p.variant?.[id];
   // A house sold leaves you in rooms at the hotel.
   ensureHome(p);
-  state.cash += it.cost * it.resale;
+  state.cash += priced(state, it.cost) * it.resale;
   p.standing = Math.max(0, p.standing - it.standing / 2);
 }
 
 // The gallery. The dealers bring a few pictures each season; buy as many as
 // you like, and each adds its own standing.
 
-/** What a painting fetches, and what it costs before any dealer's price. */
-export function paintingValue(pt: Painting): number {
-  return Math.round(pt.cost * PRICE_SCALE);
+/** What a painting fetches, and what it costs before any dealer's price, at this year's prices. */
+export function paintingValue(state: Pick<RailGameState, 'priceDrift'>, pt: Painting): number {
+  return priced(state, Math.round(pt.cost * PRICE_SCALE));
 }
 
 /** What the dealers ask of you for a painting just now. */
 export function paintingPrice(state: RailGameState, pt: Painting): number {
   const d = state.personal?.dealers;
   const off = d && d.until >= state.year * 12 + state.month ? d.off : 0;
-  return Math.round(paintingValue(pt) * (1 - off));
+  return Math.round(paintingValue(state, pt) * (1 - off));
 }
 
 /** How many pictures the dealers show at once. */
@@ -392,7 +393,7 @@ export function sellPainting(state: RailGameState, id: string): void {
   const pt = PAINTINGS.find((x) => x.id === id);
   if (!pt || !p.paintings?.includes(id)) return;
   p.paintings = p.paintings.filter((x) => x !== id);
-  state.cash += paintingValue(pt);
+  state.cash += paintingValue(state, pt);
   p.standing = Math.max(0, p.standing - pt.standing / 2);
 }
 
@@ -405,8 +406,8 @@ export function saleLots(state: RailGameState): Lot[] {
   if (!p) return [];
   const goods = (Object.keys(p.owned) as ItemId[]).filter((id) => id !== 'art' && !isGift(id)).map((id) => ({ id, it: ownedItem(p, id) }))
     .filter(({ it }) => it.resale > 0)
-    .map(({ id, it }) => ({ key: id as string, label: it.label, value: it.cost * it.resale, upkeep: it.upkeep, standing: it.standing }));
-  const art = paintingsOf(p).map((pt) => ({ key: `art:${pt.id}`, label: `${pt.artist}'s ${pt.title}`, value: paintingValue(pt), upkeep: 0, standing: pt.standing }));
+    .map(({ id, it }) => ({ key: id as string, label: it.label, value: priced(state, it.cost) * it.resale, upkeep: priced(state, it.upkeep), standing: it.standing }));
+  const art = paintingsOf(p).map((pt) => ({ key: `art:${pt.id}`, label: `${pt.artist}'s ${pt.title}`, value: paintingValue(state, pt), upkeep: 0, standing: pt.standing }));
   return [...goods, ...art].sort((a, b) => b.value - a.value);
 }
 
@@ -423,14 +424,14 @@ export function charityProblem(state: RailGameState, id = 'hospital'): string | 
   if (state.personal.charityYear === state.year) return 'You have given this year.';
   const c = CHARITIES.find((x) => x.id === id);
   if (!c) return 'Not to be had.';
-  if (state.cash < c.cost) return 'You do not have the cash.';
+  if (state.cash < priced(state, c.cost)) return 'You do not have the cash.';
   return null;
 }
 
 export function giveCharity(state: RailGameState, id = 'hospital'): void {
   const p = state.personal!;
   const c = CHARITIES.find((x) => x.id === id)!;
-  state.cash -= c.cost;
+  state.cash -= priced(state, c.cost);
   p.charityYear = state.year;
   p.standing = Math.min(100, p.standing + c.standing);
   state.notoriety = Math.max(0, state.notoriety - c.absolves);
@@ -443,7 +444,7 @@ export function tripProblem(state: RailGameState, id: string): string | null {
   const t = TRIPS.find((x) => x.id === id);
   if (!t) return 'Not to be had.';
   if (!inYear(t, state.year)) return `Not until ${t.from}.`;
-  if (state.cash < t.cost) return 'You do not have the cash.';
+  if (state.cash < priced(state, t.cost)) return 'You do not have the cash.';
   return null;
 }
 
@@ -451,7 +452,7 @@ export function tripProblem(state: RailGameState, id: string): string | null {
 export function takeTrip(state: RailGameState, id: string): void {
   const p = state.personal!;
   const t = TRIPS.find((x) => x.id === id)!;
-  state.cash -= t.cost;
+  state.cash -= priced(state, t.cost);
   p.tripYear = state.year;
   p.standing = Math.min(100, p.standing + t.standing);
   if (t.absolves) state.notoriety = Math.max(0, state.notoriety - t.absolves);
@@ -510,7 +511,7 @@ export function marry(state: RailGameState, match: Match, rng: Rng): void {
   const p = state.personal!;
   const name = BRIDES[Math.floor(rng.next() * BRIDES.length)]!;
   p.spouse = { name, match };
-  if (match === 'heiress') state.cash += DOWRY;
+  if (match === 'heiress') state.cash += priced(state, DOWRY);
   p.standing = Math.min(100, p.standing + 5);
   state.news.push({ pop: 'wedding', kind: 'personal', text: `You marry ${name} at Grace Church. ${MATCHES[match].blurb}` });
 }
@@ -528,7 +529,7 @@ export function standingTarget(state: RailGameState): number {
 export function upkeep(state: RailGameState): number {
   const p = state.personal;
   if (!p) return 0;
-  return (livingIn(p).reduce((s, id) => s + ownedItem(p, id).upkeep, 0) + showmanCost(state) + retainerCost(state)) * householdBackground(state);
+  return (livingIn(p).reduce((s, id) => s + priced(state, ownedItem(p, id).upkeep), 0) + priced(state, showmanCost(state) + retainerCost(state))) * householdBackground(state);
 }
 
 /** The household's month, line by line: the upkeep of each thing you own, and a showman's evenings out. */
@@ -536,9 +537,9 @@ export function householdLines(state: RailGameState): { label: string; monthly: 
   const p = state.personal;
   if (!p) return [];
   const k = householdBackground(state);
-  const lines = livingIn(p).map((id) => ownedItem(p, id)).filter((it) => it.upkeep > 0).map((it) => ({ label: it.label, monthly: it.upkeep * k }));
-  if (showmanCost(state) > 0) lines.push({ label: isMania(state.scenarioId) ? 'Champagne, the opera and the theatre' : 'Champagne, the opera and the theatre', monthly: showmanCost(state) * k });
-  if (retainerCost(state) > 0) lines.push({ label: 'Your lawyers\' retainer', monthly: retainerCost(state) * k });
+  const lines = livingIn(p).map((id) => ownedItem(p, id)).filter((it) => it.upkeep > 0).map((it) => ({ label: it.label, monthly: priced(state, it.upkeep) * k }));
+  if (showmanCost(state) > 0) lines.push({ label: isMania(state.scenarioId) ? 'Champagne, the opera and the theatre' : 'Champagne, the opera and the theatre', monthly: priced(state, showmanCost(state)) * k });
+  if (retainerCost(state) > 0) lines.push({ label: 'Your lawyers\' retainer', monthly: priced(state, retainerCost(state)) * k });
   return lines;
 }
 

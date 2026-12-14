@@ -1,3 +1,4 @@
+import { priced } from '../prices';
 import { claimProblem, decideClaim } from '../claims';
 import { Rng } from '../../rng';
 import { applyPolitics } from '../politics';
@@ -76,9 +77,9 @@ export function politicsStep(state: RailGameState, action: RailAction): RailGame
     }
     case 'lobbySpend': {
       if (!state.lobbyHire || !Number.isFinite(action.amount)) return state;
-      const amount = Math.max(0, Math.min(LOBBY_SPEND_MAX, Math.round(action.amount)));
+      const amount = Math.max(0, Math.min(priced(state, LOBBY_SPEND_MAX), Math.round(action.amount)));
       if (budgetMonthly(state) === amount) return state;
-      return { ...state, lobbySpend: amount, lobbyBudget: tierAt(amount) };
+      return { ...state, lobbySpend: amount, lobbyBudget: tierAt(amount, state.priceDrift ?? 1) };
     }
     case 'lobbyPreset': {
       if (!(action.preset in PRESETS) || (state.lobbyPresets ?? []).includes(action.preset) === action.on) return state;
@@ -180,7 +181,7 @@ export function politicsStep(state: RailGameState, action: RailAction): RailGame
     case 'shellCongress': {
       if (congressProblem(state)) return state;
       const next = structuredClone(state);
-      next.cash -= CONGRESS_COST;
+      next.cash -= priced(state, CONGRESS_COST);
       next.shell!.congress = true;
       return next;
     }

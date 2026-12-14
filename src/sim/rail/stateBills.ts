@@ -1,3 +1,4 @@
+import { priced } from './prices';
 import type { Rng } from '../rng';
 import { isMania } from './era';
 import { applyBillMove, billMoveProblem, SUNSET_MONTHS, type BillTrack, type FederalMove } from './federal';
@@ -250,8 +251,8 @@ export function introducible(state: RailGameState, body: string): { id: StateBil
   return [...good, ...repeals, ...aimed];
 }
 
-export function introduceCost(body: string): number {
-  return Math.round(((LEGISLATURES[body]?.price ?? 50_000) * INTRODUCE_SHARE) / 500) * 500;
+export function introduceCost(state: Pick<RailGameState, 'priceDrift'>, body: string): number {
+  return priced(state, Math.round(((LEGISLATURES[body]?.price ?? 50_000) * INTRODUCE_SHARE) / 500) * 500);
 }
 
 export function introduceProblem(state: RailGameState, body: string, id: StateBillId, repeal?: StateLawId, railroad?: string): string | null {
@@ -263,13 +264,13 @@ export function introduceProblem(state: RailGameState, body: string, id: StateBi
   if ((state.stateBills?.waiting[key(body, repeal ?? id)] ?? 0) > 0) return 'It was voted on lately. The members will not hear it again so soon.';
   if (state.legal?.warrants.some((w) => w.state === body)) return `There is a warrant for your arrest in ${body}.`;
   if (!state.lobbyHire && influence(state, body) < 0.2 && effectiveMood(state, body) < 0.3) return 'You need a friend in the house: a lobbyist, or friends there.';
-  if (state.cash < introduceCost(body)) return 'You do not have the cash.';
+  if (state.cash < introduceCost(state, body)) return 'You do not have the cash.';
   return null;
 }
 
 /** A friendly member brings in your bill. Mutates the state; the caller checks introduceProblem. */
 export function introduceBill(state: RailGameState, body: string, id: StateBillId, repeal: StateLawId | undefined, news: RailNews[], railroad?: string): void {
-  state.cash -= introduceCost(body);
+  state.cash -= introduceCost(state, body);
   const friends = Math.min(0.2, influence(state, body) * 0.1);
   const support = repeal
     ? Math.max(-0.9, Math.min(0.9, -0.15 + effectiveMood(state, body) * 0.3 + friends))

@@ -1,3 +1,5 @@
+import { priced } from '../../sim/rail/prices';
+import { darkArtCash } from '../../sim/rail/darkArts';
 import { PLAYER, controllerName } from '../../sim/rail/control';
 import { DARK_ARTS, darkArtProblem, DIV_ENJOIN_DROP, DIV_ENJOIN_MONTHS, injunctionTarget, PRINT_SHARE, WATER_PRICE, WATER_SHARE, type DarkArt } from '../../sim/rail/darkArts';
 import { SCHEMES, squeezeOptions, squeezeProblem } from '../../sim/rail/schemes';
@@ -150,8 +152,8 @@ export function BackRoom({ network, game, railroad, act }: Props) {
   const tiles: ActionTile[] = [];
   if (c.receivership > 0) tiles.push(...wrecking);
   if (mine && (c.strike ?? 0) > 0) {
-    tiles.push(art(game, act, { id: 'strike', a: { type: 'breakStrike', railroad }, icon: 'shield', title: 'Break the strike', notoriety: DARK_ARTS.breakStrike.notoriety, cost: DARK_ARTS.breakStrike.cash,
-      button: `Send in Pinkertons (${formatDollars(DARK_ARTS.breakStrike.cash)})`, lines: ['Pinkertons end the strike at once', 'The papers hear of it'] }));
+    tiles.push(art(game, act, { id: 'strike', a: { type: 'breakStrike', railroad }, icon: 'shield', title: 'Break the strike', notoriety: DARK_ARTS.breakStrike.notoriety, cost: darkArtCash(game, 'breakStrike'),
+      button: `Send in Pinkertons (${formatDollars(darkArtCash(game, 'breakStrike'))})`, lines: ['Pinkertons end the strike at once', 'The papers hear of it'] }));
   }
   if (mine) {
     const water = Math.round(c.shares * WATER_SHARE);
@@ -160,8 +162,8 @@ export function BackRoom({ network, game, railroad, act }: Props) {
       button: `Take ${water.toLocaleString('en-US')} shares at ${cur()}${WATER_PRICE}`, lines: [`You take ${water.toLocaleString('en-US')} new shares at ${cur()}${WATER_PRICE}`, 'More votes for you and a quick profit', 'Every other holder pays for it'] }));
     tiles.push(art(game, act, { id: 'print', a: { type: 'printShares', railroad }, icon: 'newspaper', title: 'Print shares', notoriety: DARK_ARTS.printShares.notoriety,
       button: `Print ${print.toLocaleString('en-US')} shares and sell them`, lines: [`${print.toLocaleString('en-US')} new shares sold for the treasury`, 'A raider needs a quarter more stock to win'] }));
-    tiles.push(art(game, act, { id: 'cook', a: { type: 'cookBooks', railroad }, icon: 'ledger', title: 'Cook the books', notoriety: DARK_ARTS.cookBooks.notoriety, cost: DARK_ARTS.cookBooks.cash,
-      button: `Cook them for six months (${formatDollars(DARK_ARTS.cookBooks.cash)})`, lines: ['Published earnings rise 40% for six months', 'So do the shares, and the dividend you must pay', `${formatDollars(DARK_ARTS.cookBooks.cash)} for the accountants`, 'Each month carries a risk of exposure'] }));
+    tiles.push(art(game, act, { id: 'cook', a: { type: 'cookBooks', railroad }, icon: 'ledger', title: 'Cook the books', notoriety: DARK_ARTS.cookBooks.notoriety, cost: darkArtCash(game, 'cookBooks'),
+      button: `Cook them for six months (${formatDollars(darkArtCash(game, 'cookBooks'))})`, lines: ['Published earnings rise 40% for six months', 'So do the shares, and the dividend you must pay', `${formatDollars(darkArtCash(game, 'cookBooks'))} for the accountants`, 'Each month carries a risk of exposure'] }));
     if (game.railCorner?.railroad === railroad) {
       const n = Math.round(c.shares * PRINT_SHARE);
       tiles.push({ ...art(game, act, { id: 'breakCorner', a: { type: 'breakCorner', railroad }, icon: 'newspaper', title: 'Break the corner', notoriety: DARK_ARTS.breakCorner.notoriety,
@@ -182,22 +184,22 @@ export function BackRoom({ network, game, railroad, act }: Props) {
   }
   if (target) {
     const whom = who === 'its board' ? 'the board' : who;
-    tiles.push(art(game, act, { id: 'injunction', a: { type: 'injunction', railroad }, icon: 'law', title: 'Buy an injunction', notoriety: DARK_ARTS.injunction.notoriety, cost: DARK_ARTS.injunction.cash,
-      button: `Enjoin ${whom} (${formatDollars(DARK_ARTS.injunction.cash)})`,
-      lines: [`Against ${whom}, for six months`, mine ? 'Stops them buying more and bars their shares from the meeting' : 'Bars the management\'s own shares from the next meeting', `${formatDollars(DARK_ARTS.injunction.cash)} to the judge`] }));
+    tiles.push(art(game, act, { id: 'injunction', a: { type: 'injunction', railroad }, icon: 'law', title: 'Buy an injunction', notoriety: DARK_ARTS.injunction.notoriety, cost: darkArtCash(game, 'injunction'),
+      button: `Enjoin ${whom} (${formatDollars(darkArtCash(game, 'injunction'))})`,
+      lines: [`Against ${whom}, for six months`, mine ? 'Stops them buying more and bars their shares from the meeting' : 'Bars the management\'s own shares from the next meeting', `${formatDollars(darkArtCash(game, 'injunction'))} to the judge`] }));
   }
   for (const p of rivalProjects) {
-    tiles.push(art(game, act, { id: `bribe-${p.id}`, a: { type: 'bribe', project: p.id }, icon: 'bribe', title: `Block ${city(p.from)}–${city(p.to)}`, notoriety: DARK_ARTS.bribeBlock.notoriety, cost: DARK_ARTS.bribeBlock.cash,
-      button: `Pay the legislature (${formatDollars(DARK_ARTS.bribeBlock.cash)})`, lines: [`Pay the legislature to refuse the ${city(p.from)}–${city(p.to)} charter`, 'They may still be outbid'] }));
+    tiles.push(art(game, act, { id: `bribe-${p.id}`, a: { type: 'bribe', project: p.id }, icon: 'bribe', title: `Block ${city(p.from)}–${city(p.to)}`, notoriety: DARK_ARTS.bribeBlock.notoriety, cost: darkArtCash(game, 'bribeBlock'),
+      button: `Pay the legislature (${formatDollars(darkArtCash(game, 'bribeBlock'))})`, lines: [`Pay the legislature to refuse the ${city(p.from)}–${city(p.to)} charter`, 'They may still be outbid'] }));
   }
   if (!mine && c.receivership === 0 && c.dividend > 0) {
-    tiles.push(art(game, act, { id: 'enjoinDividend', a: { type: 'enjoinDividend', railroad }, icon: 'law', title: 'Enjoin its dividend', notoriety: DARK_ARTS.enjoinDividend.notoriety, cost: DARK_ARTS.enjoinDividend.cash,
-      button: `Have its dividend stopped (${formatDollars(DARK_ARTS.enjoinDividend.cash)})`, lines: ['Sell it short first', `A judge stops its dividend for ${DIV_ENJOIN_MONTHS} months`, `The shares fall ${pct(DIV_ENJOIN_DROP)} when the Street hears, next month`, 'A higher court may set it aside'] }));
+    tiles.push(art(game, act, { id: 'enjoinDividend', a: { type: 'enjoinDividend', railroad }, icon: 'law', title: 'Enjoin its dividend', notoriety: DARK_ARTS.enjoinDividend.notoriety, cost: darkArtCash(game, 'enjoinDividend'),
+      button: `Have its dividend stopped (${formatDollars(darkArtCash(game, 'enjoinDividend'))})`, lines: ['Sell it short first', `A judge stops its dividend for ${DIV_ENJOIN_MONTHS} months`, `The shares fall ${pct(DIV_ENJOIN_DROP)} when the Street hears, next month`, 'A higher court may set it aside'] }));
   }
   if (c.divEnjoined && c.divEnjoined.months > 0) status.push(`Its dividend is enjoined for ${c.divEnjoined.months} more months.`);
   if (!mine && c.receivership === 0 && network.railroads.get(railroad)!.segments.length > 0) {
-    tiles.push(art(game, act, { id: 'sabotage', a: { type: 'sabotage', railroad }, icon: 'flame', title: 'Wreck a bridge', notoriety: DARK_ARTS.sabotage.notoriety, cost: DARK_ARTS.sabotage.cash,
-      button: `Send men to wreck a bridge (${formatDollars(DARK_ARTS.sabotage.cash)})`, lines: ['Wears out the line and costs it $100,000', 'A one in four chance someone talks'] }));
+    tiles.push(art(game, act, { id: 'sabotage', a: { type: 'sabotage', railroad }, icon: 'flame', title: 'Wreck a bridge', notoriety: DARK_ARTS.sabotage.notoriety, cost: darkArtCash(game, 'sabotage'),
+      button: `Send men to wreck a bridge (${formatDollars(darkArtCash(game, 'sabotage'))})`, lines: [`Wears out the line and costs it ${formatDollars(priced(game, 100_000))}`, 'A one in four chance someone talks'] }));
   }
   if (c.receivership === 0) tiles.push(...wrecking);
   return (
