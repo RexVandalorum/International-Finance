@@ -7,7 +7,7 @@ import { debates, projectCost, projectOdds, projectProblem, projectsFor, type De
 import type { Network } from '../../sim/rail/network';
 import { CONGRESS } from '../../sim/rail/politics';
 import { canManage, type RailAction, type RailGameState } from '../../sim/rail/railGame';
-import { hasRouteBills, installment, monthsLeft, received, ROUTE_BILLS, ROUTE_REPAY_YEARS, routeBillTitle, routeBonus, routeClaimProblem, type RouteBill } from '../../sim/rail/routeBills';
+import { hasRouteBills, installment, openRouteBills, monthsLeft, received, ROUTE_BILLS, ROUTE_REPAY_YEARS, routeBillTitle, routeBonus, routeClaimProblem, type RouteBill } from '../../sim/rail/routeBills';
 import { useState } from 'react';
 import { formatDollars } from '../format';
 import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
@@ -113,7 +113,8 @@ function RouteBillBody({ network, game, act, bill }: { network: Network; game: R
 
 function routeBillTiles(network: Network, game: RailGameState, act: (a: RailAction) => void): ActionTile[] {
   if (!hasRouteBills(game)) return [];
-  return ROUTE_BILLS.map((bill) => {
+  const open = openRouteBills(game);
+  return ROUTE_BILLS.filter((b) => game.routeBills?.[b.id] || open.includes(b)).map((bill) => {
     const claim = game.routeBills?.[bill.id];
     const total = claim?.total ?? routeBonus(game, bill);
     const years = bill.months / 12;

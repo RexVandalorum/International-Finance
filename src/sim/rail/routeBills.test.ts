@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newRailGame, railStep, worldOf, type RailGameState } from './railGame';
 import { PLAYER } from './control';
-import { installment, joins, received, ROUTE_BILLS, ROUTE_LENDER, routeBillById, routeBillsMonth, routeBonus, routeClaimProblem } from './routeBills';
+import { installment, joins, openRouteBills, received, ROUTE_BILLS, ROUTE_LENDER, routeBillById, routeBillsMonth, routeBonus, routeClaimProblem } from './routeBills';
 import { DEFAULT_SPEC, survey } from './building';
 import { buildPrice } from './prices';
 
@@ -90,5 +90,20 @@ describe('Railroad Fever route bonus bills', () => {
     g.year += 2;
     routeBillsMonth(g, []);
     expect(g.routeBills!['new-albany-lafayette']!.status).toBe('forfeit');
+  });
+
+  it('withdraws an unclaimed bill for good once any road joins its towns', () => {
+    const g = structuredClone(game());
+    expect(openRouteBills(g)).toHaveLength(5);
+    g.built.push({ railroad: 'madison-indianapolis', from: 'terre-haute', to: 'indianapolis', miles: 90 });
+    expect(routeClaimProblem(g, 'terre-haute-indianapolis', ROAD)).toMatch(/Withdrawn/);
+    const news: { text: string }[] = [];
+    routeBillsMonth(g, news as never);
+    expect(g.routeBillsWithdrawn).toEqual(['terre-haute-indianapolis']);
+    expect(news[0]!.text).toContain('repeals');
+    // It stays gone even if that track is lost again.
+    g.built.pop();
+    expect(openRouteBills(g).map((b) => b.id)).not.toContain('terre-haute-indianapolis');
+    expect(routeClaimProblem(g, 'terre-haute-indianapolis', ROAD)).toMatch(/Withdrawn/);
   });
 });

@@ -96,6 +96,18 @@ export function joins(state: RailGameState, railroad: string, from: string, to: 
   return false;
 }
 
+/** The road whose own track already joins a bill's towns, if any: the state then has no reason to pay for the line. */
+export function routeJoinedBy(state: RailGameState, bill: RouteBill): string | undefined {
+  for (const id of worldOf(state).network.railroads.keys()) if (joins(state, id, bill.from, bill.to)) return id;
+  return undefined;
+}
+
+/** The bills still open to a claim: not claimed, not withdrawn, and no road joining their towns yet. */
+export function openRouteBills(state: RailGameState): RouteBill[] {
+  if (!hasRouteBills(state)) return [];
+  return ROUTE_BILLS.filter((b) => !state.routeBills?.[b.id] && !state.routeBillsWithdrawn?.includes(b.id) && !routeJoinedBy(state, b));
+}
+
 /** New lines a road has opened since the game began. */
 const linesOpened = (state: RailGameState, railroad: string) => state.built.filter((b) => b.railroad === railroad).length;
 
@@ -112,7 +124,7 @@ export function routeClaimProblem(state: RailGameState, billId: string, railroad
   if (!bill) return 'No such bill.';
   if (state.routeBills?.[billId]) return 'Already claimed.';
   if (!canManage(state, railroad)) return 'Not a road you run.';
-  if (joins(state, railroad, bill.from, bill.to)) return 'The road already joins them.';
+  if (state.routeBillsWithdrawn?.includes(billId) || routeJoinedBy(state, bill)) return 'Withdrawn: a road already joins them.';
   if (routeBonus(state, bill) <= 0) return 'No direct line can be surveyed.';
   return null;
 }
@@ -161,8 +173,17 @@ export function received(claim: RouteClaim): number {
 
 /** A month of the route bills: installments for track opened and ends reached, forfeits for deadlines missed. Mutates the state. */
 export function routeBillsMonth(state: RailGameState, news: RailNews[]): void {
-  if (!state.routeBills) return;
+  if (!hasRouteBills(state)) return;
   const { network } = worldOf(state);
+  // A bill nobody has claimed is withdrawn for good once any road joins its towns.
+  for (const bill of ROUTE_BILLS) {
+    if (state.routeBills?.[bill.id] || state.routeBillsWithdrawn?.includes(bill.id)) continue;
+    const by = routeJoinedBy(state, bill);
+    if (!by) continue;
+    (state.routeBillsWithdrawn ??= []).push(bill.id);
+    news.push({ kind: 'politics', text: `The ${network.railroads.get(by)?.short ?? by} now joins ${routeBillTitle(state, bill)}, and the legislature repeals the bonus for that line.` });
+  }
+  if (!state.routeBills) return;
   for (const [billId, claim] of Object.entries(state.routeBills)) {
     if (claim.status !== 'building') continue;
     const bill = routeBillById(billId);

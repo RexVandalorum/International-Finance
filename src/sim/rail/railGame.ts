@@ -1031,6 +1031,8 @@ export interface RailGameState {
   aidActs?: Record<string, number>;
   /** Railroad Fever's route bonus bills a road of yours has claimed, by bill. */
   routeBills?: Record<string, RouteClaim>;
+  /** Route bonus bills repealed unclaimed because a road already joined their towns. */
+  routeBillsWithdrawn?: string[];
   /** Roads you run that you are keeping out of a consolidation to come, by its id. */
   stayOut?: Record<string, string[]>;
 }
