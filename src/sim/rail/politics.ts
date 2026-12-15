@@ -1,7 +1,7 @@
 import { priced } from './prices';
 import { federalRateCap } from './federal';
 import { AID_BOOST, AID_FLOOR, hasGain } from './lobbying';
-import { standardRate, worldOf, type RailGameState, type RailNews } from './railGame';
+import { RAIL_SCENARIOS, standardRate, worldOf, type RailGameState, type RailNews } from './railGame';
 import { isGateway, isIndiana, isMania, isPacific, onEra, refill } from './era';
 import { WEST_LEGISLATURES } from './west';
 import { INCORPORATION_BONUS, roadRateLaw } from './stateBills';
@@ -78,9 +78,25 @@ const FEVER_WEST: Record<string, LegislatureInfo> = Object.fromEntries(Object.en
 /** The Gateway to Chicago: the same, with the new state of Iowa. */
 const GATEWAY_WEST: Record<string, LegislatureInfo> = { ...FEVER_WEST, Iowa: { ...WEST_LEGISLATURES.Iowa!, aid: 0 } };
 
+/**
+ * The states a scenario's map holds: those of its towns, leaving out the
+ * off-map termini at its edges. A state with no town on the map has no house
+ * to lobby and charters no road, in the scenario or in a sandbox of its map.
+ */
+export function mapStates(scenarioId: string): Set<string> | null {
+  const s = RAIL_SCENARIOS.find((x) => x.id === scenarioId);
+  return s ? new Set(s.cities.filter((c) => !c.edge && c.state).map((c) => c.state!)) : null;
+}
+
+/** A country's houses cut to the states on the scenario's map, with Congress (or Parliament) always sitting. */
+function onMap(houses: Record<string, LegislatureInfo>, scenarioId: string): Record<string, LegislatureInfo> {
+  const states = mapStates(scenarioId);
+  return states ? Object.fromEntries(Object.entries(houses).filter(([k]) => k === CONGRESS || states.has(k))) : houses;
+}
+
 onEra((id) => {
   CONGRESS = isMania(id) ? 'Parliament' : 'Congress';
-  refill(LEGISLATURES, isMania(id) ? BRITAIN : isPacific(id) ? WEST : isIndiana(id) ? FEVER_WEST : isGateway(id) ? GATEWAY_WEST : AMERICA);
+  refill(LEGISLATURES, onMap(isMania(id) ? BRITAIN : isPacific(id) ? WEST : isIndiana(id) ? FEVER_WEST : isGateway(id) ? GATEWAY_WEST : AMERICA, id));
 });
 
 /** Months a railroad aid act stays in force. */
@@ -205,6 +221,8 @@ export function politicsProblem(state: RailGameState, kind: 'buy', name: string)
 /** Moods drift, retainers and sessions run out, and the Granger states pass or repeal rate laws. Mutates the state. */
 export function politicsMonth(state: RailGameState, news: RailNews[]): void {
   if (!state.legislatures) return;
+  // A game saved before the houses were cut to the map's states drops the ones off it.
+  for (const name of Object.keys(state.legislatures)) if (!LEGISLATURES[name]) delete state.legislatures[name];
   for (const [name, l] of Object.entries(state.legislatures)) {
     const info = LEGISLATURES[name]!;
     let target = info.base;

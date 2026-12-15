@@ -193,7 +193,8 @@ export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[])
   const reform = state.notoriety >= 50 ? (state.notoriety - 50) / 100 : 0;
   const national = !britain && presidentYear(state.year) ? PRESIDENT_SWING[state.year] ?? 0 : 0;
   for (const [name, l] of Object.entries(state.legislatures)) {
-    const info = LEGISLATURES[name]!;
+    const info = LEGISLATURES[name];
+    if (!info) continue;
     const before = l.mood;
     let mood = info.base * 0.5 + l.mood * 0.3 + (rng.next() - 0.5) * 0.6 + campaignLift(state, name) - reform;
     if (info.granger && state.year >= info.granger) mood -= 0.15;
