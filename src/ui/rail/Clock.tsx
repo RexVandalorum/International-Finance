@@ -49,8 +49,13 @@ export function useClock(opts: { year: number; month: number; finished: boolean;
   monthEnd.current = opts.onMonthEnd;
   const days = daysIn(opts.year, opts.month);
 
+  // The month is being settled: the clock waits on its last day until the new month comes.
+  const ending = useRef(false);
   // A new month starts on the first.
-  useEffect(() => setDay(1), [opts.year, opts.month]);
+  useEffect(() => {
+    ending.current = false;
+    setDay(1);
+  }, [opts.year, opts.month]);
   useEffect(() => {
     if (opts.finished) setSpeed(0);
   }, [opts.finished]);
@@ -62,8 +67,8 @@ export function useClock(opts: { year: number; month: number; finished: boolean;
   }, [speed]);
 
   useEffect(() => {
-    if (day > days) {
-      setDay(1);
+    if (day > days && !ending.current) {
+      ending.current = true;
       monthEnd.current();
     }
   }, [day, days]);
@@ -110,7 +115,12 @@ export function useClock(opts: { year: number; month: number; finished: boolean;
     };
   });
 
-  return { speed, lastSpeed, day: Math.min(day, days), days, play, toggle, pause: () => setSpeed(0), autoPause, setAutoPause };
+  /** The month is settled: the clock starts the new one on its first day. Call it with the new month's state. */
+  const newMonth = () => {
+    ending.current = false;
+    setDay(1);
+  };
+  return { speed, lastSpeed, day: Math.min(day, days), days, play, toggle, pause: () => setSpeed(0), autoPause, setAutoPause, newMonth };
 }
 
 export type ClockState = ReturnType<typeof useClock>;
