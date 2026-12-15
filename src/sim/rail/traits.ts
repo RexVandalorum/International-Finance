@@ -62,6 +62,9 @@ export const BARON_TRAITS: Record<string, TraitId[]> = {
   'wh-vanderbilt': ['pennyPincher', 'banker'],
   // Railroad Fever.
   lanier: ['banker', 'upright'],
+  // The Gateway to Chicago.
+  ogden: ['builder', 'politician'],
+  litchfield: ['builder', 'speculator'],
   // The New York Central.
   corning: ['politician', 'banker'],
   sage: ['pennyPincher', 'speculator'],

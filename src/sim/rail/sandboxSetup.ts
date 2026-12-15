@@ -84,7 +84,7 @@ function short(name: string): string {
  */
 export function madeRoads(scenario: RailScenario, count: number, seed: number): Railroad[] {
   const network = buildNetwork({ ...scenario, railroads: [] });
-  const cities = [...network.cities.values()];
+  const cities = [...network.cities.values()].filter((c) => !c.edge);
   const weight = cities.map((c) => Math.sqrt(c.population));
   const total = weight.reduce((s, w) => s + w, 0);
   const joined = new Set<string>();

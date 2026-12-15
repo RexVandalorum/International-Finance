@@ -94,7 +94,7 @@ export function foundRoad(state: RailGameState, news: RailNews[], offered: Baron
   // The towns that most want a road: the biggest, the fewer roads they have.
   const served = new Map<string, number>();
   for (const rr of network.railroads.values()) for (const s of rr.segments) for (const c of [s.from, s.to]) served.set(c, (served.get(c) ?? 0) + 1);
-  const towns = [...network.cities.values()].sort((a, b) => b.population / (1 + (served.get(b.id) ?? 0)) - a.population / (1 + (served.get(a.id) ?? 0))).slice(0, 12);
+  const towns = [...network.cities.values()].filter((c) => !c.edge).sort((a, b) => b.population / (1 + (served.get(b.id) ?? 0)) - a.population / (1 + (served.get(a.id) ?? 0))).slice(0, 12);
   let from: City | undefined;
   let line: ReturnType<typeof bestLine> = null;
   // A man who has come to found a road tries the towns in turn until one has a line to build.

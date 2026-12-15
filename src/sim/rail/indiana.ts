@@ -42,12 +42,14 @@ import type { City, Gauge, Railroad } from './types';
 // disturbs the running dice of the rest of the month.
 
 export { INDIANA, isIndiana } from './era';
-import { isIndiana } from './era';
+import { INDIANA } from './era';
 
 /** What the game remembers of each road got up here. */
 export interface Scheme {
   /** The line it means to build, city by city. */
   route: string[];
+  /** Branches it means to build after, each city by city from a station on its line. */
+  more?: string[][];
   /** A road of history, as opposed to a scheme of the fever. */
   historic?: boolean;
   /** When its promoters mean to leave town with the money, as year × 12 + month; gone once they have, or been stopped. */
@@ -101,7 +103,7 @@ function crow(a: City, b: City): number {
 // ---------------------------------------------------------------------------
 // The roads of history.
 
-interface Founding {
+export interface Founding {
   id: string;
   year: number;
   month: number;
@@ -117,20 +119,34 @@ interface Founding {
   county?: number;
   gauge?: Gauge;
   route: string[];
+  /** Branches it means to build after the main line, each from a station on it. */
+  more?: string[][];
   blurb: string;
   news: string;
 }
 
+/** Track a road brings in finished on a date: a trunk line come over the mountains from beyond the map. */
+export interface Arrival {
+  from: string;
+  to: string;
+  miles: number;
+}
+
 /** A road already on the map that takes up its route on a date, with fresh subscriptions. */
-interface Revival {
+export interface Revival {
   id: string;
   year: number;
   month: number;
   /** New money paid in. */
   raise: number;
   route: string[];
+  more?: string[][];
   news: string;
   rename?: string;
+  /** Track that opens with the news, built beyond the map. */
+  track?: Arrival[];
+  /** Its own name in the record, where the road has more than one revival. */
+  key?: string;
 }
 
 const M = 1_000_000;
@@ -252,7 +268,7 @@ export const FOUNDINGS: Founding[] = [
   },
 ];
 
-const REVIVALS: Revival[] = [
+export const REVIVALS: Revival[] = [
   {
     id: 'madison-indianapolis', year: 1842, month: 3, raise: 0.25 * M, route: ['north-vernon', 'columbus', 'franklin', 'indianapolis'],
     news: 'The new Madison and Indianapolis company opens its books to carry the state\'s line on from Vernon to the capital. Merchants along the line subscribe in pork, wheat and promises.',
@@ -268,7 +284,7 @@ const REVIVALS: Revival[] = [
 ];
 
 /** Consolidations, leases and new names, on their dates. */
-interface Union {
+export interface Union {
   key: string;
   year: number;
   month: number;
@@ -280,7 +296,7 @@ interface Union {
   text: string;
 }
 
-const UNIONS: Union[] = [
+export const UNIONS: Union[] = [
   { key: 'ms-ek', year: 1849, month: 6, buyer: 'michigan-southern', target: 'erie-kalamazoo', text: 'The Michigan Southern takes the Erie and Kalamazoo on a perpetual lease, and with it the way into Toledo.' },
   { key: 'icin-name', year: 1853, month: 3, buyer: 'lawrenceburg-indianapolis', rename: 'Indianapolis and Cincinnati Railroad', text: 'The Lawrenceburg road takes the name it has always meant to deserve: the Indianapolis and Cincinnati.' },
   { key: 'msni-name', year: 1855, month: 4, buyer: 'michigan-southern', rename: 'Michigan Southern and Northern Indiana Railroad', text: 'The Michigan Southern and its Indiana company are joined as the Michigan Southern and Northern Indiana.' },
@@ -298,8 +314,37 @@ const UNIONS: Union[] = [
   { key: 'lsms-vanderbilt', year: 1869, month: 11, buyer: 'michigan-southern', lessee: 'vanderbilt', text: 'LeGrand Lockwood, ruined on Black Friday, must sell his Lake Shore shares, and Commodore Vanderbilt buys them. The Lake Shore is the New York Central\'s road to Chicago.' },
 ];
 
+/**
+ * A scenario's railroad fever: the roads of history got up on their dates, the
+ * old charters revived, the consolidations and leases, the towns that hold
+ * railroad meetings and the places their schemes are chartered to.
+ */
+export interface FeverPack {
+  foundings: Founding[];
+  revivals: Revival[];
+  unions: Union[];
+  /** The states whose towns get up schemes of their own. */
+  home: string[];
+  /** The places worth naming a railroad after. */
+  grand: string[];
+  /** The price of labour, fuel and iron by year, against the trunk line years. */
+  prices: [number, number][];
+  /** Roads too great for the fever's chance consolidations to swallow, beyond those history consolidates. */
+  kept?: string[];
+}
+
+/** Each fever scenario's pack, by scenario id. Other modules add theirs (gateway.ts). */
+export const PACKS: Record<string, FeverPack> = {};
+
+const packOf = (state: { scenarioId: string }): FeverPack | undefined => PACKS[state.scenarioId];
+
 /** Roads whose fate history has fixed: the fever's consolidations leave them alone. */
-const SCRIPTED = new Set(UNIONS.flatMap((u) => (u.target ? [u.target, u.buyer] : [u.buyer])));
+const scripted = new Map<FeverPack, Set<string>>();
+function scriptedIn(pack: FeverPack): Set<string> {
+  let s = scripted.get(pack);
+  if (!s) scripted.set(pack, (s = new Set([...pack.unions.flatMap((u) => (u.target ? [u.target, u.buyer] : [u.buyer])), ...(pack.kept ?? [])])));
+  return s;
+}
 
 function newCompany(state: RailGameState, shares: number, holder: string, stake: number, treasury: number): CompanyState {
   return {
@@ -337,7 +382,7 @@ function found(state: RailGameState, f: Founding, news: RailNews[]): void {
   });
   state.companies[f.id] = newCompany(state, shares, holder, stake, treasury);
   if (holder === PLAYER && stake > 0) recordDeal(state, { side: 'buy', id: f.id, qty: stake, amount: stake * PAR });
-  indianaOf(state).schemes[f.id] = { route: f.route, historic: true, born: now(state), promoter: f.control };
+  indianaOf(state).schemes[f.id] = { route: f.route, ...(f.more ? { more: f.more } : {}), historic: true, born: now(state), promoter: f.control };
   // The county bonds come in over the year, if the county pays them.
   if (county > 0) pledge(state, f.id, network.cities.get(f.route[0]!)!.name, county);
   news.push({ kind: 'building', railroad: f.id, text: `${f.news}${county > 0 ? ` The counties vote ${money(county)} in bonds.` : ''}${mine ? ` The road is yours to run.` : ''}` });
@@ -387,7 +432,7 @@ export const MAX_SCHEMES = 16;
 export const LOCAL_SWINDLE = 0.08;
 export const STRANGER_SWINDLE = 0.55;
 
-/** The places worth naming a railroad after. */
+/** The places worth naming a railroad after, in Indiana. */
 const GRAND = ['chicago', 'cincinnati', 'toledo', 'louisville', 'michigan-city', 'columbus-oh', 'bellefontaine', 'lima', 'danville', 'olney', 'mattoon', 'evansville', 'madison', 'indianapolis', 'fort-wayne', 'lafayette', 'terre-haute', 'dayton'];
 
 const LOCALS = [
@@ -437,7 +482,7 @@ function linked(state: RailGameState, a: string, b: string): boolean {
 }
 
 /** Someone may get up a railroad this month. Mutates the state. */
-function promote(state: RailGameState, news: RailNews[]): void {
+function promote(state: RailGameState, pack: FeverPack, news: RailNews[]): void {
   const ind = indianaOf(state);
   const live = Object.entries(ind.schemes).filter(([id, s]) => !s.historic && state.companies[id]).length;
   if (live >= MAX_SCHEMES) return;
@@ -445,8 +490,9 @@ function promote(state: RailGameState, news: RailNews[]): void {
   const chance = SCHEME_CHANCE * fever(state.year + (state.month - 1) / 12) * market * market * (state.creditCrunch > 0 ? 0.15 : 1);
   if (luck(state, 'scheme') >= chance) return;
   const { network } = worldOf(state);
-  const all = [...network.cities.values()];
-  const home = all.filter((c) => c.state === 'Indiana');
+  // Nobody gets up a road to the far ends of the trunk lines, off the map.
+  const all = [...network.cities.values()].filter((c) => !c.edge);
+  const home = all.filter((c) => pack.home.includes(c.state));
   // Any town may hold a railroad meeting; a bigger one is a little likelier to.
   const weights = home.map((c) => Math.sqrt(c.population) + 30);
   let pick = luck(state, 'town') * weights.reduce((s, w) => s + w, 0);
@@ -457,7 +503,7 @@ function promote(state: RailGameState, news: RailNews[]): void {
   }
   // Half the schemes aim at somewhere grand; the rest at a neighbour.
   const grand = luck(state, 'grand') < 0.5;
-  const pool = all.filter((c) => c.id !== from.id && (grand ? GRAND.includes(c.id) : true)).filter((c) => {
+  const pool = all.filter((c) => c.id !== from.id && (grand ? pack.grand.includes(c.id) : true)).filter((c) => {
     const d = crow(from, c);
     return d >= 25 && d <= (grand ? 230 : 110);
   });
@@ -504,10 +550,12 @@ function hasPair(rr: Railroad, a: string, b: string): boolean {
   return rr.segments.some((s) => (s.from === a && s.to === b) || (s.from === b && s.to === a));
 }
 
-/** The next leg a road means to build, or null when its route is done. */
-function nextLeg(rr: Railroad, route: string[]): [string, string] | null {
-  for (let i = 0; i + 1 < route.length; i++) {
-    if (!hasPair(rr, route[i]!, route[i + 1]!)) return [route[i]!, route[i + 1]!];
+/** The next leg a road means to build, its main line first and then its branches, or null when all are done. */
+function nextLeg(rr: Railroad, route: string[], more: string[][] = []): [string, string] | null {
+  for (const line of [route, ...more]) {
+    for (let i = 0; i + 1 < line.length; i++) {
+      if (!hasPair(rr, line[i]!, line[i + 1]!)) return [line[i]!, line[i + 1]!];
+    }
   }
   return null;
 }
@@ -521,7 +569,7 @@ function buildRoutes(state: RailGameState, news: RailNews[]): void {
     const rr = network.railroads.get(id);
     if (!c || !rr || c.controller === PLAYER || c.receivership > 0) continue;
     if (state.projects.some((p) => p.railroad === id)) continue;
-    const leg = nextLeg(rr, s.route);
+    const leg = nextLeg(rr, s.route, s.more);
     if (!leg) continue;
     const [from, to] = leg;
     if (surveyProblem(network, rr, state.projects, from, to, state.year)) continue;
@@ -691,14 +739,14 @@ const touches = (a: Railroad, b: Railroad) => {
 };
 
 /** A strong road swallows a weak one it meets, as long as you run neither. Mutates the state. */
-function consolidate(state: RailGameState, news: RailNews[]): void {
+function consolidate(state: RailGameState, pack: FeverPack, news: RailNews[]): void {
   if (luck(state, 'union') >= unionChance(state.year)) return;
   const { network, scenario } = worldOf(state);
   const rival = (id: string) => {
     const c = state.companies[id];
     return !!c && c.controller !== PLAYER && c.receivership === 0;
   };
-  const weak = [...network.railroads.values()].filter((r) => r.segments.length && rival(r.id) && !SCRIPTED.has(r.id) && !state.projects.some((p) => p.railroad === r.id && p.stage === 'charter')).filter((r) => {
+  const weak = [...network.railroads.values()].filter((r) => r.segments.length && rival(r.id) && !scriptedIn(pack).has(r.id) && !state.projects.some((p) => p.railroad === r.id && p.stage === 'charter')).filter((r) => {
     const c = state.companies[r.id]!;
     const t = trailing(c.results);
     return c.price < 45 || t.net <= 0 || c.distress;
@@ -727,10 +775,10 @@ function consolidate(state: RailGameState, news: RailNews[]): void {
 }
 
 /** The consolidations, leases and new names of history. Mutates the state. */
-function unions(state: RailGameState, news: RailNews[]): void {
+function unions(state: RailGameState, pack: FeverPack, news: RailNews[]): void {
   const ind = indianaOf(state);
   const { scenario } = worldOf(state);
-  for (const u of UNIONS) {
+  for (const u of pack.unions) {
     if (ind.done.includes(u.key) || ym(u.year, u.month) > now(state)) continue;
     ind.done.push(u.key);
     const b = state.companies[u.buyer];
@@ -769,39 +817,48 @@ function unions(state: RailGameState, news: RailNews[]): void {
 }
 
 /** The roads of history are got up, and the old charters revived, on their dates. Mutates the state. */
-function history(state: RailGameState, news: RailNews[]): void {
+function history(state: RailGameState, pack: FeverPack, news: RailNews[]): void {
   const ind = indianaOf(state);
-  for (const f of FOUNDINGS) {
+  for (const f of pack.foundings) {
     if (ind.done.includes(f.id) || ym(f.year, f.month) > now(state)) continue;
     ind.done.push(f.id);
     found(state, f, news);
   }
-  for (const r of REVIVALS) {
-    const key = `revive-${r.id}`;
+  for (const r of pack.revivals) {
+    const key = revivalKey(r);
     if (ind.done.includes(key) || ym(r.year, r.month) > now(state)) continue;
     ind.done.push(key);
     const c = state.companies[r.id];
     if (!c) continue;
     if (c.controller !== PLAYER) c.treasury += r.raise;
-    ind.schemes[r.id] = { route: r.route, historic: true, born: now(state), promoter: 'its board' };
+    // A trunk line's track comes in finished from beyond the map, whoever runs the road.
+    for (const t of r.track ?? []) {
+      if (!state.built.some((b) => b.railroad === r.id && ((b.from === t.from && b.to === t.to) || (b.from === t.to && b.to === t.from)))) {
+        state.built.push({ railroad: r.id, from: t.from, to: t.to, miles: t.miles, opened: state.year + (state.month - 1) / 12 });
+      }
+    }
+    if (r.route.length > 1) ind.schemes[r.id] = { route: r.route, ...(r.more ? { more: r.more } : {}), historic: true, born: now(state), promoter: 'its board' };
     if (r.rename) renameRoad(state, r.id, r.rename);
     news.push({ kind: 'building', railroad: r.id, text: c.controller === PLAYER ? `${r.news.split('.')[0]}. It is your road, and the decision is yours.` : r.news });
   }
 }
 
-/** The price of labour, fuel and iron against the trunk line years: cheap in the hard forties, costly in the war. */
-const PRICES: [number, number][] = [[1840, 0.72], [1843, 0.62], [1847, 0.68], [1853, 0.74], [1857, 0.76], [1859, 0.7], [1861, 0.7], [1863, 0.76], [1864, 0.84], [1865, 0.84], [1867, 0.78], [1869, 0.74]];
+/** How the game remembers a revival is done: by its road, or by its own key where a road takes up new routes more than once. */
+const revivalKey = (r: Revival) => r.key ?? `revive-${r.id}`;
 
-export function priceLevel(year: number): number {
-  if (year <= PRICES[0]![0]) return PRICES[0]![1];
-  for (let i = 1; i < PRICES.length; i++) {
-    const [y1, v1] = PRICES[i]!;
+/** The price of labour, fuel and iron against the trunk line years: cheap in the hard forties, costly in the war. */
+export const PRICES: [number, number][] = [[1840, 0.72], [1843, 0.62], [1847, 0.68], [1853, 0.74], [1857, 0.76], [1859, 0.7], [1861, 0.7], [1863, 0.76], [1864, 0.84], [1865, 0.84], [1867, 0.78], [1869, 0.74]];
+
+export function priceLevel(year: number, prices: [number, number][] = PRICES): number {
+  if (year <= prices[0]![0]) return prices[0]![1];
+  for (let i = 1; i < prices.length; i++) {
+    const [y1, v1] = prices[i]!;
     if (year <= y1) {
-      const [y0, v0] = PRICES[i - 1]!;
+      const [y0, v0] = prices[i - 1]!;
       return v0 + ((v1 - v0) * (year - y0)) / (y1 - y0);
     }
   }
-  return PRICES[PRICES.length - 1]![1];
+  return prices[prices.length - 1]![1];
 }
 
 /** Undoes most of the yearly fall in rates the trunk line wars were built on. */
@@ -809,28 +866,37 @@ const RATE_EASING = 0.99 / 0.97;
 
 /** A month of railroad fever. Mutates the state. */
 export function indianaMonth(state: RailGameState, news: RailNews[]): void {
-  if (!isIndiana(state.scenarioId) || state.finished) return;
+  const pack = packOf(state);
+  if (!pack || state.finished) return;
   const ind = indianaOf(state);
   if (historyOn(state)) {
-    history(state, news);
-    unions(state, news);
+    history(state, pack, news);
+    unions(state, pack, news);
   }
   swindles(state, news);
-  promote(state, news);
+  promote(state, pack, news);
   buildRoutes(state, news);
   // The towns vote bonds to every line let toward them, and pay them, or part of them, or not at all.
   townsVote(state, news, (city) => aidFactor(state, city.state));
   pledgesMonth(state, news);
   abandonments(state, news);
-  consolidate(state, news);
+  consolidate(state, pack, news);
   if (ind.reckoning && ind.reckoning > 0) ind.reckoning -= 1;
   // Wages and iron follow the country's prices, which the war doubled, rather than falling year by year.
   // A game on another calendar follows the country's prices instead (prices.ts).
   if (state.month === 1 && historyOn(state) && state.priceDrift === undefined) {
-    state.costLevel = Math.round(priceLevel(state.year) * 1000) / 1000;
+    state.costLevel = Math.round(priceLevel(state.year, pack.prices) * 1000) / 1000;
     // Rates came down slowly in these years, a point a year, not three.
     for (const c of Object.values(state.companies)) c.rateIndex = Math.round((c.rateIndex * RATE_EASING) * 1000) / 1000;
   }
+}
+
+PACKS[INDIANA] = { foundings: FOUNDINGS, revivals: REVIVALS, unions: UNIONS, home: ['Indiana'], grand: GRAND, prices: PRICES };
+
+/** The price level a fever scenario opens at, on its own calendar; undefined for any other scenario. */
+export function openingPriceLevel(scenarioId: string, year: number): number | undefined {
+  const pack = PACKS[scenarioId];
+  return pack ? Math.round(priceLevel(year, pack.prices) * 1000) / 1000 : undefined;
 }
 
 /** Roads still building toward somewhere, for the screens. */

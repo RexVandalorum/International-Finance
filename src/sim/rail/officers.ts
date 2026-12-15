@@ -1,4 +1,4 @@
-import { isIndiana } from './era';
+import { isFever } from './era';
 import { pledge, pledgeSize } from './pledges';
 import { PLAYER } from './control';
 import { isMania } from './era';
@@ -97,7 +97,7 @@ export function officersMonth(state: RailGameState, news: RailNews[]): void {
         const aid = townAid(town.population);
         p.townAid = true;
         // In the fever years a town's vote is a promise, paid in over a year, if at all.
-        if (isIndiana(state.scenarioId)) {
+        if (isFever(state.scenarioId)) {
           pledge(state, id, town.name, Math.round(pledgeSize(town.population) / 1000) * 1000);
           news.push({ kind: 'building', railroad: id, text: `${pres.self ? 'You go' : `${pres.name} goes`} before the town meeting at ${town.name}, which had turned the ${rr.short} down, and talks it round: it votes ${money(pledgeSize(town.population))} in bonds, to be paid in over the year.` });
           continue;

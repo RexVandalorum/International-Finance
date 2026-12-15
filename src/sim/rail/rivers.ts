@@ -1,7 +1,7 @@
 // The rivers new track has to bridge. Boats on them also compete for the
 // traffic of the river towns (see City.water). Points are [longitude, latitude].
 
-import { isIndiana, isMania, isPacific, onEra, refill } from './era';
+import { isGateway, isIndiana, isMania, isPacific, onEra, refill } from './era';
 import { BRITISH_RIVERS } from './riversBritain';
 import { WESTERN_RIVERS } from './riversWest';
 
@@ -92,7 +92,25 @@ const INDIANA_RIVERS: River[] = [
     ],
   },
 ];
-onEra((id) => refill(RIVERS, isMania(id) ? BRITISH_RIVERS : isPacific(id) ? WESTERN_RIVERS : isIndiana(id) ? INDIANA_RIVERS : AMERICAN_RIVERS));
+// The Gateway to Chicago: Railroad Fever's rivers on to Cairo, and the Mississippi drawn close from Prairie du Chien down, past the Iowa river towns on its west bank and Quincy on its east.
+const GATEWAY_RIVERS: River[] = INDIANA_RIVERS.map((r) => {
+  // The wider map draws Lafayette smaller: pass it a touch further west so it stays on the east bank.
+  if (r.name === 'Wabash River') return { ...r, points: r.points.map(([x, y]) => (x === -86.89 && y === 40.42 ? [-86.92, 40.43] : x === -86.8 && y === 40.48 ? [-86.87, 40.5] : [x, y])) as Pt[] };
+  if (r.name === 'Ohio River') return { ...r, points: [...r.points, [-88.45, 37.4], [-88.6, 37.12], [-88.75, 37.15], [-89.0, 37.08], [-89.17, 36.99]] as Pt[] };
+  if (r.name === 'Mississippi River') {
+    return {
+      ...r,
+      bridge: 1_500_000,
+      points: [
+        [-91.22, 43.8], [-91.2, 43.4], [-91.17, 43.05], [-91.05, 42.75], [-90.72, 42.58], [-90.62, 42.48], [-90.4, 42.2], [-90.17, 41.84], [-90.3, 41.62], [-90.58, 41.535],
+        [-91.04, 41.4], [-91.1, 41.1], [-91.08, 40.81], [-91.31, 40.6], [-91.39, 40.38], [-91.44, 39.94], [-91.34, 39.71], [-91.05, 39.45],
+        [-90.7, 39.2], [-90.18, 38.87], [-90.17, 38.63], [-90.3, 38.3], [-90.05, 37.97], [-89.52, 37.3], [-89.17, 36.99], [-89.12, 36.78], [-89.3, 36.58], [-89.5, 36.45],
+      ] as Pt[],
+    };
+  }
+  return r;
+});
+onEra((id) => refill(RIVERS, isMania(id) ? BRITISH_RIVERS : isPacific(id) ? WESTERN_RIVERS : isIndiana(id) ? INDIANA_RIVERS : isGateway(id) ? GATEWAY_RIVERS : AMERICAN_RIVERS));
 
 /**
  * A great river that tried the engineers: the year its first railroad bridge opened, and what bridging it costs around then.
@@ -128,6 +146,8 @@ const AMERICAN_RULES: Record<string, BridgeRule> = {
 /** The rivers on this map that wait for their first bridge: the trunk line map's until another scenario is in hand. */
 export const BRIDGE_RULES: Record<string, BridgeRule> = { ...AMERICAN_RULES };
 const INDIANA_RULES: Record<string, BridgeRule> = { 'Ohio River': { opens: 1866, premium: 3, years: 10, navigable: true, bar: true } };
+// The Rock Island's bridge at Davenport opened in April 1856, and the steamboat men sued to have it pulled down; Lincoln argued the road's case.
+const GATEWAY_RULES: Record<string, BridgeRule> = { ...INDIANA_RULES, 'Mississippi River': { opens: 1856, premium: 2, years: 12, navigable: true } };
 const WESTERN_RULES: Record<string, BridgeRule> = {
   'Mississippi River': { opens: 1865, premium: 1.5, years: 6, navigable: true },
   'Missouri River': { opens: 1869, premium: 2, years: 8, navigable: true },
@@ -144,7 +164,7 @@ const BRITISH_RULES: Record<string, BridgeRule> = {
   'Firth of Forth': { opens: 1890, premium: 2, years: 10, navigable: true },
   Humber: { opens: 1900, premium: 2, years: 10, navigable: true },
 };
-onEra((id) => refill(BRIDGE_RULES, isIndiana(id) ? INDIANA_RULES : isMania(id) ? BRITISH_RULES : isPacific(id) ? WESTERN_RULES : AMERICAN_RULES));
+onEra((id) => refill(BRIDGE_RULES, isIndiana(id) ? INDIANA_RULES : isGateway(id) ? GATEWAY_RULES : isMania(id) ? BRITISH_RULES : isPacific(id) ? WESTERN_RULES : AMERICAN_RULES));
 
 /** A river whose crossing a road chooses, and which can take its bridge away. */
 export function isMajorRiver(name: string): boolean {

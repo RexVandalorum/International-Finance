@@ -8,7 +8,7 @@ import { hired, reachIn } from './lobbyist';
 import { callIn, iousIn } from './favours';
 import { governorOf } from './stateBills';
 import { senateFactor } from './office';
-import { isMania, isPacific, onEra, refill } from './era';
+import { isGateway, isMania, isPacific, onEra, refill } from './era';
 import { WEST_LAND_GRANT_STATES } from './west';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
@@ -224,7 +224,7 @@ const WESTERN_BILLS: Record<BillId, BillSpec> = {
 
 onEra((id) => {
   refill(BILLS, isMania(id) ? BRITISH_BILLS : isPacific(id) ? WESTERN_BILLS : AMERICAN_BILLS);
-  refill(WESTERN_STATES, isPacific(id) ? WEST_LAND_GRANT_STATES : AMERICAN_WESTERN_STATES);
+  refill(WESTERN_STATES, isPacific(id) ? WEST_LAND_GRANT_STATES : isGateway(id) ? [...AMERICAN_WESTERN_STATES, 'Iowa'] : AMERICAN_WESTERN_STATES);
   refill(MOVES, isMania(id) ? BRITISH_MOVES : AMERICAN_MOVES);
 });
 

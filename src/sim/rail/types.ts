@@ -38,6 +38,8 @@ export interface City {
   town?: boolean;
   /** On the far bank of a river from the East: new track from the East must bridge it. */
   farBank?: string;
+  /** A far end off the edge of the map, as Philadelphia is to the Gateway to Chicago: a trunk line arrives from it on its date, and nobody builds to it. */
+  edge?: boolean;
 }
 
 /** A stretch of track between two cities on one railroad. */

@@ -113,6 +113,9 @@ export const BARON_PORTRAITS: Record<string, Portrait> = {
   denison: { face: 0, skin: 0, hair: 'short', hairColor: 'grey', whiskers: 'muttonchops', hat: 'none', collar: 'cravat' },
   // Railroad Fever.
   lanier: { face: 0, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'none', hat: 'none', collar: 'cravat' },
+  // The Gateway to Chicago.
+  ogden: { face: 1, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'chincurtain', hat: 'none', collar: 'cravat' },
+  litchfield: { face: 2, skin: 1, hair: 'short', hairColor: 'white', whiskers: 'none', hat: 'top', collar: 'cravat' },
   // The New York Central.
   corning: { face: 1, skin: 0, hair: 'short', hairColor: 'grey', whiskers: 'none', hat: 'none', collar: 'cravat' },
   sage: { face: 0, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'none', hat: 'none', collar: 'bowtie' },
@@ -137,6 +140,8 @@ export const BARON_FAMILIES: Record<string, { spouse?: string; children: { name:
   russell: { children: [] },
   chaplin: { children: [] },
   corning: { spouse: 'Harriet Weld Corning', children: [{ name: 'Erastus Jr.', born: 1827 }] },
+  ogden: { children: [] },
+  litchfield: { children: [] },
   sage: { spouse: 'Maria Winne Sage', children: [] },
   ramsdell: { spouse: 'Frances Powell Ramsdell', children: [] },
   schuyler: { children: [] },
@@ -147,7 +152,12 @@ export const BARON_HOMES: Record<string, string> = {
   vanderbilt: 'new-york', richmond: 'buffalo', drew: 'new-york', thomson: 'philadelphia', garrett: 'baltimore', lockwood: 'new-york', forbes: 'new-york',
   corning: 'albany', sage: 'troy', ramsdell: 'newburgh', schuyler: 'new-york',
   hudson: 'york', glyn: 'london', moss: 'liverpool', russell: 'reading', chaplin: 'london', pease: 'darlington', peto: 'london', denison: 'london',
-  lanier: 'madison',
+  lanier: 'madison', ogden: 'chicago', litchfield: 'detroit',
+};
+
+/** Where a baron lives on a map that leaves his own city off it. */
+const HOMES_BY_SCENARIO: Record<string, Record<string, string>> = {
+  'gateway-1847': { corning: 'east-central', thomson: 'east-pennsylvania', forbes: 'detroit', lanier: 'madison' },
 };
 
 export interface PlayerProfile {
@@ -210,7 +220,8 @@ export function applyPlayer(state: RailGameState, barons: Baron[], opts: NewGame
     const fam = BARON_FAMILIES[b.id];
     // The shares he starts with count as bought at today's price.
     state.shareBasis = Object.fromEntries(Object.entries(state.holdings).filter(([, n]) => n > 0).map(([id, n]) => [id, { shares: n, cost: n * (state.companies[id]?.price ?? 0) }]));
-    state.personal = { home: BARON_HOMES[b.id] ?? biggestCity(state), standing: 30, base: 25, owned: { [startingHome(state.cash)]: true }, children: fam?.children ?? [], ...(fam?.spouse ? { spouse: { name: fam.spouse, match: 'love' as const } } : {}) };
+    const home = HOMES_BY_SCENARIO[state.scenarioId]?.[b.id] ?? BARON_HOMES[b.id];
+    state.personal = { home: home && worldOf(state).network.cities.has(home) ? home : biggestCity(state), standing: 30, base: 25, owned: { [startingHome(state.cash)]: true }, children: fam?.children ?? [], ...(fam?.spouse ? { spouse: { name: fam.spouse, match: 'love' as const } } : {}) };
     return;
   }
   const traits = [...new Set(opts.traits ?? [])].filter((t) => TRAIT_IDS.includes(t)).slice(0, MAX_TRAITS);

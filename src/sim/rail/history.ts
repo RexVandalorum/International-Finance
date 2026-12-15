@@ -826,6 +826,47 @@ const H: Record<string, RoadHistory> = {
       [1870, 'Leased to the Pennsylvania.'],
     ],
   },
+  'mad-river': {
+    milestones: [
+      [1832, 'The Mad River and Lake Erie is chartered, the first railroad in Ohio.'],
+      [1838, 'Opens its first miles south from Sandusky; its engine, the Sandusky, is the first in America with a steam whistle.'],
+      [1848, 'Reaches Springfield and the Little Miami: the first line from the Ohio River to Lake Erie.'],
+      [1858, 'Sold under foreclosure and reorganized as the Sandusky, Dayton and Cincinnati.'],
+    ],
+  },
+  'mansfield-sandusky': {
+    milestones: [
+      [1836, 'The Mansfield and Sandusky City Railroad is chartered.'],
+      [1846, 'Opens from the lake to Mansfield, over the Mad River road\'s track out of Sandusky.'],
+      [1851, 'Joined to the Columbus and Lake Erie at Mansfield, reaching Newark.'],
+      [1869, 'Leased to the Baltimore and Ohio as the Sandusky, Mansfield and Newark.'],
+    ],
+  },
+  'northern-cross': {
+    milestones: [
+      [1837, 'Begun by the State of Illinois under its internal improvement act.'],
+      [1842, 'Opens from Meredosia to Springfield, worked with mules when the engines fail.'],
+      [1847, 'Sold by the state for twenty-one thousand dollars.'],
+      [1853, 'Reorganized as the Great Western Railroad of Illinois, to cross the state by Decatur.'],
+      [1865, 'Joined to the Toledo, Wabash and Western.'],
+    ],
+  },
+  'galena-chicago': {
+    milestones: [
+      [1836, 'The Galena and Chicago Union is chartered, and nothing is built.'],
+      [1848, 'William Ogden revives it; the Pioneer hauls the first train out of Chicago, to the Des Plaines.'],
+      [1853, 'Reaches Freeport, where the Illinois Central carries its trains on to Galena.'],
+      [1864, 'Merged into the Chicago and North Western.'],
+    ],
+  },
+  'detroit-pontiac': {
+    milestones: [
+      [1834, 'The Detroit and Pontiac is chartered.'],
+      [1843, 'Opens to Pontiac, on strap iron, after years of horse cars.'],
+      [1855, 'Joined to the Detroit and Milwaukee, with English money, to cross Michigan.'],
+      [1858, 'Opens to Grand Haven and the Milwaukee boats.'],
+    ],
+  },
   'columbus-indianapolis': {
     milestones: [
       [1864, 'Formed from the Columbus, Piqua and Indiana and the Indiana Central.'],

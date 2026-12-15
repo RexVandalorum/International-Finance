@@ -51,6 +51,7 @@ import {
   ringTalk,
 } from './shell';
 import { indianaMonth } from './indiana';
+import './gateway';
 import { raceMonth } from './race';
 import { consolidationsMonth } from './consolidation';
 import { electionsMonth } from './elections';

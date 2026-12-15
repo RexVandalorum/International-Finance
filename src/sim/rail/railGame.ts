@@ -63,8 +63,9 @@ import { BOND_INTEREST, operateMonth, roadDelay, segmentLoad, type CarriedFlow, 
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
 import { indiana1840 } from './scenarios/indiana1840';
+import { gateway1847 } from './scenarios/gateway1847';
 import { type AidTally, type Pledge } from './pledges';
-import { type IndianaState } from './indiana';
+import { openingPriceLevel, type IndianaState } from './indiana';
 import { pacificRace1864 } from './scenarios/pacificRace1864';
 import { type RaceState } from './race';
 import { nyCentral1853 } from './scenarios/nyCentral1853';
@@ -99,7 +100,7 @@ import { publicFinds, type Find } from './resources';
 import { rivalShipments, type RivalWorks } from './capitalists';
 import { lotsWorth, type LotHolding } from './townLots';
 import { promotedCities, type PromotedTown } from './promotion';
-import { eraOf, isIndiana, isMania, marketOf, setEra } from './era';
+import { eraOf, isFever, isGateway, isMania, marketOf, setEra } from './era';
 import { type CorpKind, type CorpPost } from './corpOfficers';
 import { industriesWorth, industryShipments, type HoursRule, type OutputLevel, type SafetyRule, type ShippingRule, type SupplyRule, type UnionStance, type WageLevel, type Works, type WorksKind } from './industry';
 import { shippingWorth, type LineKind, type LineLevers, type ShippingLine, type VesselClass } from './shipping';
@@ -162,7 +163,7 @@ export function rateDrift(state: Pick<RailGameState, 'priceDrift'>, years: numbe
   return state.priceDrift !== undefined ? state.priceDrift * Math.pow(RATE_SQUEEZE, y) : Math.pow(YEARLY_RATE_DRIFT, y);
 }
 
-const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844, [nyCentral1853.id]: nyCentral1853, [pacificRace1864.id]: pacificRace1864, [indiana1840.id]: indiana1840 };
+const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844, [nyCentral1853.id]: nyCentral1853, [pacificRace1864.id]: pacificRace1864, [indiana1840.id]: indiana1840, [gateway1847.id]: gateway1847 };
 
 export function getRailScenario(id: string): RailScenario {
   const s = SCENARIOS[id];
@@ -261,12 +262,14 @@ export function worldOf(state: { scenarioId: string; finds?: Find[]; promoted?: 
   const pair = (s: Segment) => (s.from < s.to ? `${s.from}~${s.to}` : `${s.to}~${s.from}`);
   // Track spun off to another company is cut from the line it came with.
   const kept = (x: Railroad) => (cut[x.id]?.length ? x.segments.filter((s) => !cut[x.id]!.includes(pair(s))) : x.segments);
-  const shapeKey = `${Object.entries(merged).map(([k, v]) => `${k}>${v}`).join(',')}|${Object.entries(gauges).map(([k, v]) => `${k}=${v}`).join(',')}${Object.keys(renamed).length ? `|${Object.entries(renamed).map(([k, v]) => `${k}:${v.name}`).join(',')}` : ''}${sandKey}${cutKey}`;
+  // A new name changes nothing about where traffic can go: the flows are kept by the shape of the track alone.
+  const shapeKey = `${Object.entries(merged).map(([k, v]) => `${k}>${v}`).join(',')}|${Object.entries(gauges).map(([k, v]) => `${k}=${v}`).join(',')}${sandKey}${cutKey}`;
+  const nameKey = Object.keys(renamed).length ? `|${Object.entries(renamed).map(([k, v]) => `${k}:${v.name}`).join(',')}` : '';
   const promoted = state.promoted ?? [];
   const trackKey = `${state.scenarioId}|${shapeKey}${promoted.length ? `|v:${promoted.map((p) => p.id).join(',')}` : ''}|${built.map((b) => `${b.railroad}:${b.from}-${b.to}${b.stops?.length ? `/${b.stops.join('/')}` : ''}`).join(',')}`;
   // Strikes the country knows of mark their towns for what they are now.
   const struck = publicFinds(state);
-  const key = `${trackKey}|${founded.map((r) => `${r.id}:${r.name}`).join(',')}|${upgrades.map((u) => `${u.railroad}:${u.from}-${u.to}:${u.double ? 'd' : ''}${u.rail ?? ''}${u.stop ? `@${u.stop}` : ''}`).join(',')}${struck.length ? `|f:${struck.map((f) => `${f.city}=${f.industry}`).join(',')}` : ''}`;
+  const key = `${trackKey}${nameKey}|${founded.map((r) => `${r.id}:${r.name}`).join(',')}|${upgrades.map((u) => `${u.railroad}:${u.from}-${u.to}:${u.double ? 'd' : ''}${u.rail ?? ''}${u.stop ? `@${u.stop}` : ''}`).join(',')}${struck.length ? `|f:${struck.map((f) => `${f.city}=${f.industry}`).join(',')}` : ''}`;
   let world = worlds.get(key);
   if (!world) {
     const base = getRailScenario(state.scenarioId);
@@ -307,7 +310,7 @@ export function worldOf(state: { scenarioId: string; finds?: Find[]; promoted?: 
     const struckAt = new Map(struck.map((f) => [f.city, f.industry]));
     const cities0 = promoted.length ? [...base.cities, ...promotedCities(promoted)] : base.cities;
     const cities = struckAt.size ? cities0.map((c) => (struckAt.has(c.id) && !c.industry ? { ...c, industry: struckAt.get(c.id)! } : c)) : cities0;
-    const scenario = founded.length || built.length || upgrades.length || promoted.length || struck.length || shapeKey !== '|' ? { ...base, railroads, barons, ...(cities !== base.cities ? { cities } : {}), ...(shift ? { startYear: base.startYear + shift, endYear: base.endYear + shift } : {}) } : base;
+    const scenario = founded.length || built.length || upgrades.length || promoted.length || struck.length || shapeKey !== '|' || nameKey ? { ...base, railroads, barons, ...(cities !== base.cities ? { cities } : {}), ...(shift ? { startYear: base.startYear + shift, endYear: base.endYear + shift } : {}) } : base;
     const network = buildNetwork(scenario);
     let plan = flowCache.get(trackKey);
     if (!plan) {
@@ -2461,12 +2464,12 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
   const nation = isMania(scenarioId) ? 'gb' : 'us';
   const era = rules.shift ? eraScale(nation, base.startYear, scenario.startYear) : 1;
   const price = priceRatio(nation, base.startYear, scenario.startYear);
-  // Railroad Fever keeps its own prices on its own calendar (indiana.ts).
-  if (!(isIndiana(scenarioId) && !rules.shift)) {
+  // Railroad Fever and the Gateway keep their own prices on their own calendar (indiana.ts).
+  if (!(isFever(scenarioId) && !rules.shift)) {
     state.priceDrift = price;
     state.priceOpen = price;
     state.costLevel = price;
-  }
+  } else if (isGateway(scenarioId)) state.costLevel = openingPriceLevel(scenarioId, scenario.startYear) ?? 1;
   // Every place is the size it was in the opening year; the country's trade is then what is left of the era's growth.
   const sizes = rules.shift ? startingSizes(state, base.startYear, scenario.startYear, (y) => peopleIn(nation, y)) : undefined;
   const traffic = era / (sizes ? sizesTraffic(worldOf(state).flows, sizes) : 1);
