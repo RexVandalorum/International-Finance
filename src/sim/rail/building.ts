@@ -511,6 +511,8 @@ export function spurProblem(network: Network, railroad: Railroad, projects: Proj
   if (!railroad.segments.length) return 'The road has no track yet to branch from.';
   if (railroad.segments.some((seg) => seg.from === target || seg.to === target)) return 'The road already reaches it.';
   if (projects.some((p) => p.railroad === railroad.id && (p.to === target || p.from === target))) return 'A line to it is already under way.';
+  const far = network.cities.get(target);
+  if (far?.edge) return offMap(far);
   const j = spurJunction(network, railroad, target);
   if (!j) return 'Unknown city.';
   const name = (id: string) => network.cities.get(id)?.name ?? id;
@@ -520,12 +522,17 @@ export function spurProblem(network: Network, railroad: Railroad, projects: Proj
   return null;
 }
 
+/** Why no line may be built to a far end off the map's edge. */
+const offMap = (c: City) => `${c.name} lies off the map, far to the east: its trunk line comes west on its own date, and no one builds to it from here.`;
+
 const samePair = (a1: string, b1: string, a2: string, b2: string) => (a1 === a2 && b1 === b2) || (a1 === b2 && b1 === a2);
 
 /** Why a line can't be surveyed for this railroad, or null if it can. */
 export function surveyProblem(network: Network, railroad: Railroad, projects: Project[], from: string, to: string, year?: number): string | null {
   if (!from || !to) return 'Choose both ends.';
   if (from === to) return 'Choose two different cities.';
+  const far = [from, to].map((id) => network.cities.get(id)).find((c) => c?.edge);
+  if (far) return offMap(far);
   const s = survey(network, from, to, DEFAULT_SPEC, year);
   if (!s) return 'Unknown city.';
   if (s.miles > MAX_SURVEY_MILES) return `That is ${s.miles} miles; charters run to ${MAX_SURVEY_MILES} at most.`;

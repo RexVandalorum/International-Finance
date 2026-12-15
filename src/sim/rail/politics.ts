@@ -2,7 +2,7 @@ import { priced } from './prices';
 import { federalRateCap } from './federal';
 import { AID_BOOST, AID_FLOOR, hasGain } from './lobbying';
 import { standardRate, worldOf, type RailGameState, type RailNews } from './railGame';
-import { isIndiana, isMania, isPacific, onEra, refill } from './era';
+import { isGateway, isIndiana, isMania, isPacific, onEra, refill } from './era';
 import { WEST_LEGISLATURES } from './west';
 import { INCORPORATION_BONUS, roadRateLaw } from './stateBills';
 import { OPINION_WEIGHT, opinionIn } from './opinion';
@@ -75,10 +75,12 @@ const WEST: Record<string, LegislatureInfo> = { ...WEST_LEGISLATURES, Congress: 
  * in 1840: no state gives a railroad anything unless a bill is got through.
  */
 const FEVER_WEST: Record<string, LegislatureInfo> = Object.fromEntries(Object.entries(AMERICA).map(([k, v]) => [k, { ...v, aid: 0 }]));
+/** The Gateway to Chicago: the same, with the new state of Iowa. */
+const GATEWAY_WEST: Record<string, LegislatureInfo> = { ...FEVER_WEST, Iowa: { ...WEST_LEGISLATURES.Iowa!, aid: 0 } };
 
 onEra((id) => {
   CONGRESS = isMania(id) ? 'Parliament' : 'Congress';
-  refill(LEGISLATURES, isMania(id) ? BRITAIN : isPacific(id) ? WEST : isIndiana(id) ? FEVER_WEST : AMERICA);
+  refill(LEGISLATURES, isMania(id) ? BRITAIN : isPacific(id) ? WEST : isIndiana(id) ? FEVER_WEST : isGateway(id) ? GATEWAY_WEST : AMERICA);
 });
 
 /** Months a railroad aid act stays in force. */
@@ -89,7 +91,7 @@ export const AID_ACT_PER_MILE = 6_000;
 /** Whether a state's aid act may still pay out: Indiana's constitution of 1851 forbids the state to lend its credit. */
 export function aidActPays(state: RailGameState, st: string): boolean {
   if ((state.aidActs?.[st] ?? 0) <= 0) return false;
-  return !(isIndiana(state.scenarioId) && st === 'Indiana' && state.year * 12 + state.month >= 1851 * 12 + 11);
+  return !((isIndiana(state.scenarioId) || isGateway(state.scenarioId)) && st === 'Indiana' && state.year * 12 + state.month >= 1851 * 12 + 11);
 }
 
 /** What a state's aid act pays a mile of new line. */

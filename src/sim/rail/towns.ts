@@ -1,6 +1,7 @@
 import type { Network } from './network';
-import { eraOf, isIndiana, isMania, isPacific, onEra, refill } from './era';
+import { eraOf, isGateway, isIndiana, isMania, isPacific, onEra, refill } from './era';
 import { indiana1840 } from './scenarios/indiana1840';
+import { gateway1847 } from './scenarios/gateway1847';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { NY_CENTRAL_1853, nyCentral1853 } from './scenarios/nyCentral1853';
@@ -700,6 +701,17 @@ function indianaTowns(): typeof AMERICA {
   const villages = [...AMERICA.villages.filter((v) => !taken(v) && !INDIANA_VILLAGES.some((i) => sameSpot(i, v, 0.5))), ...INDIANA_VILLAGES.filter((v) => !taken(v))];
   return { places: AMERICA.places, villages, towns: townsOf(villages, indiana1840.cities) };
 }
+// The Gateway to Chicago: Railroad Fever's villages and its towns that are not stations here, and the Iowa villages of the West.
+let gateway: typeof AMERICA | undefined;
+function gatewayTowns(): typeof AMERICA {
+  const fever = indianaTowns();
+  const taken = stationAt(gateway1847.cities);
+  const kept = new Set(gateway1847.cities.map((c) => c.id));
+  const dropped = indiana1840.cities.filter((c) => !kept.has(c.id)).map((c) => ({ name: c.name, at: [c.lon, c.lat] as Pt }));
+  const west = WEST_VILLAGES.filter((v) => v.at[0] < -90.3 && v.at[0] > -94.2 && v.at[1] > 38.5 && v.at[1] < 43.6);
+  const villages = [...fever.villages, ...dropped, ...west].filter((v, i, all) => !taken(v) && all.findIndex((o) => sameSpot(o, v, 0.1)) === i);
+  return { places: AMERICA.places, villages, towns: townsOf(villages, gateway1847.cities) };
+}
 // New York in the fifties: its stations at Rome, Batavia, Geneva and the like are not villages as well.
 let nyc: typeof AMERICA | undefined;
 function nyCentralTowns(): typeof AMERICA {
@@ -712,6 +724,7 @@ onEra((id) => {
   const g = isMania(id) ? (britain ??= britishTowns())
     : isPacific(id) ? (west ??= { places: WEST_PLACES, villages: WEST_VILLAGES, towns: townsOf(WEST_VILLAGES, pacificRace1864.cities) })
     : isIndiana(id) ? (indiana ??= indianaTowns())
+    : isGateway(id) ? (gateway ??= gatewayTowns())
     : id === TRUNK_LINES ? TRUNK
     : id === NY_CENTRAL_1853 ? (nyc ??= nyCentralTowns())
     : AMERICA;

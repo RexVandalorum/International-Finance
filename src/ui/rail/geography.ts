@@ -1,4 +1,4 @@
-import { eraOf, isIndiana, isMania, isPacific, onEra, refill } from '../../sim/rail/era';
+import { eraOf, isGateway, isIndiana, isMania, isPacific, onEra, refill } from '../../sim/rail/era';
 import { WEST_BOUNDS, WEST_LABELS, WEST_LAKES, WEST_MINOR_RIVERS, WEST_MOUNTAINS, WEST_PRAIRIE, WEST_RIVER_LABELS, WEST_SEAS, WEST_STATE_LINES, WEST_STATE_NAMES, WEST_TERRAIN_LABELS, WEST_WOODS } from './geographyWest';
 import { RAIL_SCENARIOS } from '../../sim/rail/railGame';
 import { PLACES, VILLAGES } from '../../sim/rail/towns';
@@ -415,6 +415,39 @@ const INDIANA_MAP: typeof AMERICA = {
   },
   minor: INDIANA_MINOR, lakes: INDIANA_LAKES, mountains: INDIANA_MOUNTAINS, riverLabels: INDIANA_RIVER_LABELS,
 };
+// The Gateway to Chicago is drawn on Railroad Fever's close map, carried west over Iowa and east to the Alleghenies.
+// The trunk lines' far ends stand at its east edge; New York, Pennsylvania's east and Maryland are off it.
+const GATEWAY_MAP: typeof AMERICA = {
+  ...INDIANA_MAP,
+  bounds: { west: -94.0, east: -78.5, south: 36.95, north: 43.65 },
+  lines: [
+    ...AMERICA.lines,
+    // Iowa: the Minnesota line, and the Missouri line from the Des Moines west.
+    [[-91.22, 43.5], [-96.45, 43.5]],
+    [[-91.42, 40.38], [-91.7, 40.6], [-95.77, 40.58]],
+  ],
+  names: [
+    ...AMERICA.names.filter((n) => ['Ohio', 'Indiana', 'Illinois', 'Michigan', 'Kentucky'].includes(n.name)),
+    { name: 'Wisconsin', at: [-89.6, 43.3] }, { name: 'Iowa', at: [-92.7, 42.15] }, { name: 'Missouri', at: [-92.6, 39.4] },
+    { name: 'Pennsylvania', at: [-79.35, 41.2] }, { name: 'Virginia', at: [-80.75, 38.75] },
+  ],
+  quiet: [{ name: 'New York', at: [-78.7, 42.6] }, { name: 'Maryland', at: [-78.6, 39.66] }],
+  prairie: [[-94.5, 44.6], [-89.5, 44.3], [-88.1, 43.6], [-87.95, 43.0], [-87.6, 41.7], [-86.6, 41.4], [-86.2, 40.5], [-86.9, 39.4], [-88, 38.6], [-90, 37.8], [-91, 38.6], [-92.5, 39.4], [-94.5, 39.8]],
+  minor: [
+    // At this scale the Maumee is drawn a little east of its mouth, so Toledo shows on its west bank.
+    ...INDIANA_MINOR.map((r) => (r.name === 'Maumee' ? { ...r, points: [...r.points.filter(([x]) => x < -83.7), [-83.6, 41.56], [-83.47, 41.6], [-83.43, 41.69]] as Pt[] } : r)),
+    { name: 'Des Moines', points: [[-91.43, 40.33], [-92.0, 40.7], [-92.42, 41.0], [-92.9, 41.2], [-93.6, 41.57], [-94.1, 41.95], [-94.2, 42.5]] },
+    { name: 'Cedar', points: [[-91.1, 41.17], [-91.4, 41.5], [-91.66, 41.97], [-92.44, 42.52], [-93.2, 43.5]] },
+  ],
+  riverLabels: { ...INDIANA_RIVER_LABELS, 'Mississippi River': [-91.3, 40.05, -80] },
+  terrain: [{ name: 'Prairie', at: [-92.4, 41.25], anchor: 'middle' }],
+  labels: {
+    ...INDIANA_MAP.labels,
+    davenport: { dx: -7, dy: -5, anchor: 'end' }, 'rock-island': { dx: 7, dy: 10, anchor: 'start' }, wheeling: { dx: 8, dy: -3, anchor: 'start' }, bellaire: { dx: -7, dy: 10, anchor: 'end' },
+    'east-st-louis': { dx: 7, dy: 4, anchor: 'start' }, 'st-louis': { dx: -8, dy: 4, anchor: 'end' }, 'east-erie': { dx: 7, dy: 4, anchor: 'start' }, 'east-central': { dx: 7, dy: 4, anchor: 'start' },
+    'east-pennsylvania': { dx: 7, dy: 4, anchor: 'start' }, 'east-baltimore': { dx: 7, dy: 4, anchor: 'start' }, buffalo: { dx: -8, dy: -8, anchor: 'end' },
+  },
+};
 const WEST: typeof AMERICA = {
   bounds: WEST_BOUNDS, lakes: WEST_LAKES, seas: WEST_SEAS, mountains: WEST_MOUNTAINS, prairie: WEST_PRAIRIE, woods: WEST_WOODS,
   minor: WEST_MINOR_RIVERS, lines: WEST_STATE_LINES, names: WEST_STATE_NAMES, labels: WEST_LABELS, riverLabels: WEST_RIVER_LABELS, terrain: WEST_TERRAIN_LABELS, quiet: [],
@@ -444,7 +477,7 @@ export function roomy(bounds: typeof BOUNDS, id: string): typeof BOUNDS {
 }
 
 onEra((id) => {
-  const g = isMania(id) ? BRITAIN : isPacific(id) ? WEST : isIndiana(id) ? INDIANA_MAP : AMERICA;
+  const g = isMania(id) ? BRITAIN : isPacific(id) ? WEST : isIndiana(id) ? INDIANA_MAP : isGateway(id) ? GATEWAY_MAP : AMERICA;
   // A scenario on part of the American map draws only its own corner of it.
   refill(BOUNDS, roomy(RAIL_SCENARIOS.find((s) => s.id === id)?.bounds ?? g.bounds, id));
   refill(LAKES, g.lakes);

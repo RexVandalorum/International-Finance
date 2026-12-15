@@ -44,9 +44,14 @@ export const isMania = (scenarioId: string) => scenarioId === MANIA;
 
 export const INDIANA = 'indiana-1840';
 export const isIndiana = (scenarioId: string) => scenarioId === INDIANA;
+/** The Gateway to Chicago: the old Northwest, 1847 to 1874, as the trunk lines come over the mountains. */
+export const GATEWAY = 'gateway-1847';
+export const isGateway = (scenarioId: string) => scenarioId === GATEWAY;
+/** The scenarios of the railroad fever, where roads of history are got up on their dates and the counties float schemes of their own (indiana.ts). */
+export const isFever = (scenarioId: string) => scenarioId === INDIANA || scenarioId === GATEWAY;
 /** The race for the Pacific: the West, 1864 to 1880. An American scenario, on a map of its own. */
 export const PACIFIC = 'pacific-race-1864';
 export const isPacific = (scenarioId: string) => scenarioId === PACIFIC;
 
-/** The scenario whose exchange, banks and brokers a game trades with: the race to the Pacific shares the trunk line market, and every other scenario keeps its own. */
-export const marketOf = (scenarioId: string) => (isPacific(scenarioId) ? 'trunk-lines-1865' : scenarioId);
+/** The scenario whose exchange, banks and brokers a game trades with: the race to the Pacific shares the trunk line market, the Gateway to Chicago Railroad Fever's, and every other scenario keeps its own. */
+export const marketOf = (scenarioId: string) => (isPacific(scenarioId) ? 'trunk-lines-1865' : isGateway(scenarioId) ? INDIANA : scenarioId);
