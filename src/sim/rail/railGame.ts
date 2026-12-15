@@ -1034,14 +1034,19 @@ export interface RailGameState {
   aidActs?: Record<string, number>;
   /** Railroad Fever's route bonus bills a road of yours has claimed, by bill. */
   routeBills?: Record<string, RouteClaim>;
-  /** Route bonus bills repealed unclaimed because a road already joined their towns. */
+  /** Route bonus bills repealed unclaimed because a road already joined their towns, or the state went bankrupt. */
   routeBillsWithdrawn?: string[];
+  /** The route bills have been repealed for the state's default. */
+  routeBillsBroke?: boolean;
+  /** States that have defaulted on their debts. */
+  defaulted?: string[];
   /** Roads you run that you are keeping out of a consolidation to come, by its id. */
   stayOut?: Record<string, string[]>;
 }
 
 export type RailAction =
   | { type: 'claimRouteBill'; bill: string; railroad: string }
+  | { type: 'pressRouteBill'; bill: string }
   | { type: 'buy'; railroad: string; shares: number; margin?: boolean }
   | { type: 'repayMargin'; amount: number }
   | { type: 'buyItem'; item: ItemId; variant?: string }

@@ -214,7 +214,8 @@ export function applyPlayer(state: RailGameState, barons: Baron[], opts: NewGame
         state.holdings[id] = (state.holdings[id] ?? 0) + held;
       }
     }
-    state.cash += state.baronCash[b.id] ?? 0;
+    // His own fortune, as his profile shows it: not that plus the newcomer's purse.
+    state.cash = state.baronCash[b.id] ?? 0;
     state.baronCash[b.id] = 0;
     state.player = { name: b.name, born: b.born, baron: b.id, traits: BARON_TRAITS[b.id] ?? [], portrait: BARON_PORTRAITS[b.id] ?? DEFAULT_PORTRAIT };
     const fam = BARON_FAMILIES[b.id];

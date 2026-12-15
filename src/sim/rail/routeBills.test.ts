@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { newRailGame, railStep, worldOf, type RailGameState } from './railGame';
 import { PLAYER } from './control';
-import { installment, joins, openRouteBills, received, ROUTE_BILLS, ROUTE_LENDER, routeBillById, routeBillsMonth, routeBonus, routeClaimProblem } from './routeBills';
+import { installment, joins, openRouteBills, PRESS_SHARE_MIN, pressProblem, received, ROUTE_BILLS, ROUTE_LENDER, routeBillById, routeBillsMonth, routeBonus, routeClaimProblem, stillOwed } from './routeBills';
+import { INDIANA_TIMELINE } from './eventsIndiana';
 import { DEFAULT_SPEC, survey } from './building';
 import { buildPrice } from './prices';
 
@@ -105,5 +106,61 @@ describe('Railroad Fever route bonus bills', () => {
     g.built.pop();
     expect(openRouteBills(g).map((b) => b.id)).not.toContain('terre-haute-indianapolis');
     expect(routeClaimProblem(g, 'terre-haute-indianapolis', ROAD)).toMatch(/Withdrawn/);
+  });
+
+  it('repeals every bill when Indiana defaults, and stops paying on claims', () => {
+    let g = game();
+    g = railStep(g, { type: 'claimRouteBill', bill: 'jeffersonville-indianapolis', railroad: ROAD });
+    g = structuredClone(g);
+    const lent = received(g.routeBills!['jeffersonville-indianapolis']!);
+    INDIANA_TIMELINE.find((e) => e.id === 'in-default')!.run(g, []);
+    expect(g.defaulted).toEqual(['Indiana']);
+    const news: { text: string }[] = [];
+    routeBillsMonth(g, news as never);
+    expect(openRouteBills(g)).toEqual([]);
+    expect(routeClaimProblem(g, 'lafayette-michigan-city', ROAD)).toMatch(/bankrupt/);
+    const claim = g.routeBills!['jeffersonville-indianapolis']!;
+    expect(claim.status).toBe('stopped');
+    expect(news).toHaveLength(1);
+    // New track and the deadline both pass without a dollar moving: the road keeps and owes what it had.
+    g.built.push({ railroad: ROAD, from: 'jeffersonville', to: 'columbus', miles: 60 });
+    g.year += 4;
+    routeBillsMonth(g, news as never);
+    expect(news).toHaveLength(1);
+    expect(claim.paid).toBe(1);
+    expect(g.companies[ROAD]!.issues!.find((i) => i.bank === ROUTE_LENDER)!.amount).toBe(lent);
+  });
+
+  it('lets a great lobbyist, a boss and friends in the house press once for part of what is owed', () => {
+    let g = game();
+    g = railStep(g, { type: 'claimRouteBill', bill: 'jeffersonville-indianapolis', railroad: ROAD });
+    g = structuredClone(g);
+    g.defaulted = ['Indiana'];
+    routeBillsMonth(g, []);
+    const id = 'jeffersonville-indianapolis';
+    expect(pressProblem(g, id)).toMatch(/lobbyist.*boss.*influence/);
+    g.lobbyHire = 'hanley';
+    g.bosses = { mine: { bright: { since: 0 } }, sold: {}, fallen: {} };
+    g.lobbyInfluence = { Indiana: 0.5 };
+    expect(pressProblem(g, id)).toMatch(/influence/);
+    g.lobbyInfluence = { Indiana: 1 };
+    expect(pressProblem(g, id)).toBeNull();
+    const owed = stillOwed(g.routeBills![id]!);
+    const before = g.companies[ROAD]!.treasury;
+    g = railStep(g, { type: 'pressRouteBill', bill: id });
+    const claim = g.routeBills![id]!;
+    expect(claim.pressed).toBeGreaterThanOrEqual(Math.round((owed * PRESS_SHARE_MIN) / 1000) * 1000);
+    expect(claim.pressed).toBeLessThan(owed);
+    expect(g.companies[ROAD]!.treasury).toBeCloseTo(before + claim.pressed!);
+    expect(g.companies[ROAD]!.issues!.find((i) => i.bank === ROUTE_LENDER)!.amount).toBe(received(claim));
+    expect(g.lobbyInfluence!.Indiana).toBe(0);
+    expect(pressProblem(g, id)).toBe('Already pressed.');
+  });
+
+  it('defaults in the July 1841 history of the scenario', () => {
+    let g = game();
+    while (g.year < 1841 || g.month < 8) g = railStep(g, { type: 'endTurn' });
+    expect(g.defaulted).toContain('Indiana');
+    expect(openRouteBills(g)).toEqual([]);
   });
 });

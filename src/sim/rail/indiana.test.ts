@@ -4,7 +4,7 @@ import { eraOf } from './era';
 import { cur } from './money';
 import { RIVERS } from './rivers';
 import { sameSpot, TOWNS } from './towns';
-import { getRailScenario, newRailGame, railStep, worldOf, type RailGameState } from './railGame';
+import { getRailScenario, newRailGame, RAIL_SCENARIOS, railStep, worldOf, type RailGameState } from './railGame';
 import { INSTRUMENTS, listed } from './exchange';
 import { bankOffers } from './railGame';
 import { BROKER_ORDER, BROKERS, houseOpen } from './broker';
@@ -56,6 +56,15 @@ describe('Railroad Fever', () => {
       for (const t of b.aims?.targets ?? []) expect(roads.has(t), `${b.id} target ${t}`).toBe(true);
     }
     expect(playableBarons(s.barons).map((b) => b.id)).toContain('lanier');
+  });
+
+  it('starts each historic baron with the fortune his profile shows, not that plus a newcomer\'s purse', () => {
+    expect(newRailGame(ID, 1, { baron: 'lanier' }).cash).toBe(350_000);
+    // Elsewhere he may have made or spent a little setting up the board; he still has only his own.
+    for (const sc of RAIL_SCENARIOS) {
+      const plain = newRailGame(sc.id, 1);
+      for (const b of playableBarons(sc.barons)) expect(newRailGame(sc.id, 1, { baron: b.id }).cash, `${sc.id} ${b.id}`).toBe(plain.baronCash[b.id]);
+    }
   });
 
   it('the fever rises to the early fifties and breaks after the panic', () => {
