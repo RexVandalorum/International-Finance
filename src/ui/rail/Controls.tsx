@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icons';
 
 // Small controls shared by the share list and the Exchange: a stepper for the
@@ -116,13 +116,6 @@ export function ColumnViewEditor<V extends { id: string; name: string; cols: str
 }) {
   const label = (id: string) => all.find((c) => c.id === id)?.label ?? id;
   const flip = (id: string) => change({ ...view, cols: view.cols.includes(id) ? view.cols.filter((c) => c !== id) : [...view.cols, id] });
-  const move = (id: string, by: -1 | 1) => {
-    const at = view.cols.indexOf(id);
-    const cols = [...view.cols];
-    cols.splice(at, 1);
-    cols.splice(at + by, 0, id);
-    change({ ...view, cols });
-  };
   return (
     <div className="view-editor">
       <div className="view-editor-head">
@@ -130,7 +123,7 @@ export function ColumnViewEditor<V extends { id: string; name: string; cols: str
         <button className="link small down" onClick={remove}>Delete this view</button>
       </div>
       <fieldset className="col-picker">
-        <legend data-tip="Tick the columns you want, then move them left and right in the row below">Columns</legend>
+        <legend data-tip="Tick the columns you want, then drag them into order in the row below">Columns</legend>
         <div className="col-group">
           {all.map((c) => (
             <label key={c.id} className="check small" data-tip={c.tip}>
@@ -138,18 +131,76 @@ export function ColumnViewEditor<V extends { id: string; name: string; cols: str
             </label>
           ))}
         </div>
-        {view.cols.length > 1 && (
-          <ol className="col-order" aria-label="Order of the columns, left to right">
-            {view.cols.map((id, k) => (
-              <li key={id}>
-                <button aria-label={`Move ${label(id)} left`} disabled={k === 0} onClick={() => move(id, -1)}>◂</button>
-                <span>{label(id)}</span>
-                <button aria-label={`Move ${label(id)} right`} disabled={k === view.cols.length - 1} onClick={() => move(id, 1)}>▸</button>
-              </li>
-            ))}
-          </ol>
-        )}
+        {view.cols.length > 1 && <ColumnOrder ids={view.cols} label={label} onOrder={(cols) => change({ ...view, cols })} />}
       </fieldset>
     </div>
+  );
+}
+
+/** Put a subset of a list into a new order, leaving the others where they were. */
+export function reorderWithin<T>(full: T[], order: T[]): T[] {
+  const set = new Set(order);
+  let k = 0;
+  return full.map((x) => (set.has(x) ? order[k++]! : x));
+}
+
+/**
+ * The columns of a view as a row of blocks, left to right. Drag a block to
+ * where it should go; the arrows either side nudge it one place.
+ */
+export function ColumnOrder({ ids, label, onOrder }: { ids: string[]; label: (id: string) => string; onOrder: (ids: string[]) => void }) {
+  const [drag, setDrag] = useState<{ id: string; order: string[]; pointer: number } | null>(null);
+  const list = useRef<HTMLOListElement>(null);
+  const order = drag?.order ?? ids;
+  const nudge = (id: string, by: -1 | 1) => {
+    const at = ids.indexOf(id);
+    const next = [...ids];
+    next.splice(at, 1);
+    next.splice(at + by, 0, id);
+    onOrder(next);
+  };
+  const start = (e: ReactPointerEvent<HTMLLIElement>, id: string) => {
+    if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    setDrag({ id, order: ids, pointer: e.pointerId });
+  };
+  const over = (e: ReactPointerEvent<HTMLLIElement>) => {
+    if (!drag || e.pointerId !== drag.pointer || !list.current) return;
+    const from = drag.order.indexOf(drag.id);
+    const mine = list.current.querySelector<HTMLElement>(`li[data-col="${CSS.escape(drag.id)}"]`)?.getBoundingClientRect();
+    for (const li of list.current.querySelectorAll<HTMLElement>('li[data-col]')) {
+      const id = li.dataset.col!;
+      if (id === drag.id) continue;
+      const r = li.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) continue;
+      const to = drag.order.indexOf(id);
+      // On the same line, only once past the middle of the block, so it does not swap back and forth.
+      const sameLine = mine && Math.abs(mine.top - r.top) < r.height / 2;
+      const mid = (r.left + r.right) / 2;
+      if (sameLine && (to > from ? e.clientX < mid : e.clientX > mid)) return;
+      const next = [...drag.order];
+      next.splice(from, 1);
+      next.splice(to, 0, drag.id);
+      setDrag({ ...drag, order: next });
+      return;
+    }
+  };
+  const end = () => {
+    if (!drag) return;
+    if (drag.order.some((id, k) => id !== ids[k])) onOrder(drag.order);
+    setDrag(null);
+  };
+  return (
+    <ol ref={list} className={`col-order${drag ? ' dragging' : ''}`} aria-label="Order of the columns, left to right">
+      {order.map((id, k) => (
+        <li key={id} data-col={id} className={drag?.id === id ? 'held' : ''} data-tip={drag ? undefined : 'Drag to move'}
+          onPointerDown={(e) => start(e, id)} onPointerMove={over} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}>
+          <button type="button" aria-label={`Move ${label(id)} left`} disabled={k === 0} onClick={() => nudge(id, -1)}>◂</button>
+          <span>{label(id)}</span>
+          <button type="button" aria-label={`Move ${label(id)} right`} disabled={k === order.length - 1} onClick={() => nudge(id, 1)}>▸</button>
+        </li>
+      ))}
+    </ol>
   );
 }

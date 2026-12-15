@@ -95,11 +95,19 @@ export function OfficeTiles({ tiles, open, setOpen, body, board }: { tiles: Offi
 }
 
 /** The board's team: pick an instruction, see who stays, who goes and who comes, and appoint them. */
-export function BoardTeam({ kind, plan, label, onAppoint }: { kind: OfficeKind; plan: (b: Brief) => BoardMove[]; label: (post: string) => string; onAppoint: (b: Brief) => void }) {
+export function BoardTeam({ kind, plan, label, onAppoint, appointTop }: { kind: OfficeKind; plan: (b: Brief) => BoardMove[]; label: (post: string) => string; onAppoint: (b: Brief) => void; appointTop?: boolean }) {
   const [brief, setBrief] = useState<Brief>('improve');
   const moves = plan(brief);
   const cost = planCost(moves);
   const idle = planIdle(moves);
+  const actions = (
+    <div className="pool-actions">
+      <button type="button" className="primary" disabled={idle}
+        data-tip={idle ? 'The board would change nothing.' : `Salaries ${cost.salaries >= 0 ? 'up' : 'down'} ${formatDollars(Math.abs(cost.salaries))} a year${cost.severance ? `; ${formatDollars(cost.severance)} severance` : ''}.`}
+        onClick={() => onAppoint(brief)}>Appoint</button>
+      {!idle && <span className="quiet small">{cost.salaries >= 0 ? '+' : '−'}{formatDollars(Math.abs(cost.salaries))}/yr{cost.severance ? `, ${formatDollars(cost.severance)} severance` : ''}</span>}
+    </div>
+  );
   return (
     <div className="board-team">
       <div className="board-briefs" role="radiogroup" aria-label="Instruction to the board">
@@ -107,6 +115,7 @@ export function BoardTeam({ kind, plan, label, onAppoint }: { kind: OfficeKind; 
           <button key={b} type="button" role="radio" aria-checked={brief === b} className={`secondary small${brief === b ? ' active' : ''}`} data-tip={BRIEF_TIP[b]} onClick={() => setBrief(b)}>{briefLabel(b, kind)}</button>
         ))}
       </div>
+      {appointTop && actions}
       <ul className="plain board-moves">
         {moves.map((m) => (
           <li key={m.post} className={`board-move${m.hire ? ' change' : ''}`}>
@@ -120,12 +129,7 @@ export function BoardTeam({ kind, plan, label, onAppoint }: { kind: OfficeKind; 
           </li>
         ))}
       </ul>
-      <div className="pool-actions">
-        <button type="button" className="primary" disabled={idle}
-          data-tip={idle ? 'The board would change nothing.' : `Salaries ${cost.salaries >= 0 ? 'up' : 'down'} ${formatDollars(Math.abs(cost.salaries))} a year${cost.severance ? `; ${formatDollars(cost.severance)} severance` : ''}.`}
-          onClick={() => onAppoint(brief)}>Appoint</button>
-        {!idle && <span className="quiet small">{cost.salaries >= 0 ? '+' : '−'}{formatDollars(Math.abs(cost.salaries))}/yr{cost.severance ? `, ${formatDollars(cost.severance)} severance` : ''}</span>}
-      </div>
+      {!appointTop && actions}
     </div>
   );
 }

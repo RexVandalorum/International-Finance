@@ -991,7 +991,10 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 /* The order of a view's columns. */
 .col-order { list-style: none; margin: 6px 0 2px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
 .col-order li { display: inline-flex; align-items: center; border: 1px solid var(--ink-soft); border-radius: 3px; background: var(--paper); font-size: 0.8rem; }
-.col-order li span { padding: 1px 4px; }
+.col-order li span { padding: 1px 4px; cursor: grab; user-select: none; }
+.col-order li { touch-action: none; }
+.col-order.dragging, .col-order.dragging li span { cursor: grabbing; }
+.col-order li.held { background: var(--paper-deep); border-color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); }
 .col-order button { border: none; background: none; padding: 1px 5px; color: var(--ink); line-height: 1.3; }
 .col-order button:hover:not(:disabled) { background: var(--paper-deep); }
 .col-order button:disabled { opacity: 0.25; }

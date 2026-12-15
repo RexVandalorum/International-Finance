@@ -45,7 +45,7 @@ export function CorpOfficers({ game, act, kind, id, officers }: { game: RailGame
       <h4 className="label" data-tip="Leave an office empty and the clerks run it, at a cost. Officers are paid on the scale of the company's payroll, and each one hired takes an average man's pay off the wage bill for the foremen and clerks he replaces. No one draws pay until the company opens.">Officers</h4>
       <div className="executives officers corp-officers">
         <OfficeTiles tiles={tiles} open={open} setOpen={setOpen} body={body}
-          board={<BoardTeam kind={kind} plan={(b) => corpBoardPlan(game, kind, id, b)} label={(p) => corpLabel(kind, p as CorpPost)} onAppoint={(brief) => { act({ type: 'corpBoardHire', kind, id, brief }); setOpen(null); }} />} />
+          board={<BoardTeam appointTop kind={kind} plan={(b) => corpBoardPlan(game, kind, id, b)} label={(p) => corpLabel(kind, p as CorpPost)} onAppoint={(brief) => { act({ type: 'corpBoardHire', kind, id, brief }); setOpen(null); }} />} />
       </div>
     </>
   );
