@@ -9,6 +9,7 @@ import { BOND_INTEREST } from './operations';
 import { bondRoom, PAR, PAYOUT, receivershipLimit, recordDeal, shortName, trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import { baronActive } from './rivals';
 import { pledge, pledgesMonth, townsVote } from './pledges';
+import { foundRoad } from './promoters';
 import type { City, Gauge, Railroad } from './types';
 
 // Railroad fever in Indiana, 1840 to 1869. Three things happen here that
@@ -72,6 +73,13 @@ export interface IndianaState {
   reckoning?: number;
   /** Roads robbed, given up and consolidated, for the papers' tallies. */
   tally?: { robbed: number; abandoned: number; consolidated: number };
+  /** Your lines the towns have already heard of, as railroad|from|to. */
+  heard?: string[];
+  /** Towns getting up a road of their own to answer one of yours, and when. */
+  answers?: { town: string; due: number; against: string }[];
+  /** When a town last answered, and how many have in all. */
+  lastAnswer?: number;
+  answered?: number;
 }
 
 const ym = (y: number, m: number) => y * 12 + m;
@@ -157,12 +165,6 @@ export const FOUNDINGS: Founding[] = [
     capital: 0.6 * M, paid: 0.25, county: 0.08 * M, route: ['indianapolis', 'noblesville', 'kokomo', 'peru'],
     blurb: 'Chartered to join the capital to the Wabash and Erie Canal at Peru. It means to lay wooden rails capped with strap iron, because it cannot afford anything else.',
     news: 'The legislature charters the Peru and Indianapolis Railroad, from the capital north through Noblesville to the canal at Peru. The subscription books are open at every crossroads store along the line.',
-  },
-  {
-    id: 'michigan-central', year: 1846, month: 9, baron: 'forbes', name: 'Michigan Central Railroad', short: 'Michigan Central', control: 'John Murray Forbes and the Boston associates',
-    capital: 2.5 * M, paid: 0.8, route: ['kalamazoo', 'niles', 'michigan-city', 'chicago'],
-    blurb: 'Bought from the State of Michigan by Boston money, with its rails already laid from Detroit to Kalamazoo. Its owners mean to reach Chicago, and the only way round the bottom of the lake is through Indiana.',
-    news: 'The Michigan Central passes from the State of Michigan to John Murray Forbes and his Boston associates. Its new owners mean to relay the line with heavy iron and carry it from Kalamazoo to Chicago.',
   },
   {
     id: 'terre-haute-richmond', year: 1847, month: 1, baron: 'rose', name: 'Terre Haute and Richmond Railroad', short: 'Terre Haute & Richmond', control: 'Chauncey Rose, president',
@@ -272,6 +274,31 @@ export const REVIVALS: Revival[] = [
   {
     id: 'madison-indianapolis', year: 1842, month: 3, raise: 0.25 * M, route: ['north-vernon', 'columbus', 'franklin', 'indianapolis'],
     news: 'The new Madison and Indianapolis company opens its books to carry the state\'s line on from Vernon to the capital. Merchants along the line subscribe in pork, wheat and promises.',
+  },
+  // The neighbours' roads of the hard years, building slowly on what their states and cities can still pay.
+  {
+    id: 'michigan-central', key: 'mc-state', year: 1840, month: 4, raise: 0.18 * M, route: ['ann-arbor', 'dexter-mi', 'chelsea-mi', 'jackson-mi', 'albion-mi', 'marshall-mi', 'battle-creek', 'galesburg-mi', 'kalamazoo'],
+    news: 'The Michigan legislature finds the money for another season on its Central road, west from Ann Arbor toward Jackson and Kalamazoo. The contractors are paid in state scrip.',
+  },
+  {
+    id: 'little-miami', year: 1840, month: 5, raise: 0.6 * M, route: ['cincinnati', 'morrow-oh', 'waynesville-oh', 'xenia'],
+    news: 'Cincinnati lends its credit to the Little Miami, and the company lets contracts up the valley toward Xenia.',
+  },
+  {
+    id: 'mad-river', key: 'mad-river-1', year: 1840, month: 6, raise: 0.1 * M, route: ['bellevue-oh', 'tiffin', 'carey-oh', 'kenton-oh', 'bellefontaine', 'west-liberty', 'urbana-oh', 'springfield-oh'],
+    news: 'The Mad River and Lake Erie raises what it can in Sandusky to carry its line south from Bellevue to Tiffin.',
+  },
+  {
+    id: 'little-miami', key: 'little-miami-2', year: 1845, month: 6, raise: 0.15 * M, route: ['cincinnati', 'morrow-oh', 'waynesville-oh', 'xenia', 'springfield-oh'],
+    news: 'The Little Miami, earning well up its valley, carries its line on from Xenia to Springfield, where the Mad River road is to meet it.',
+  },
+  {
+    id: 'mad-river', key: 'mad-river-2', year: 1846, month: 4, raise: 0.4 * M, route: ['bellevue-oh', 'tiffin', 'carey-oh', 'kenton-oh', 'bellefontaine', 'west-liberty', 'urbana-oh', 'springfield-oh'],
+    news: 'The Mad River road, stalled for years, finds new money in New York and pushes south again for Urbana and Springfield.',
+  },
+  {
+    id: 'michigan-central', key: 'mc-forbes', year: 1846, month: 9, raise: 2 * M, route: ['ann-arbor', 'dexter-mi', 'chelsea-mi', 'jackson-mi', 'albion-mi', 'marshall-mi', 'battle-creek', 'galesburg-mi', 'kalamazoo', 'niles', 'michigan-city', 'chicago'],
+    news: 'The Boston men put two millions into the Michigan Central. They mean to relay it with heavy iron and carry it from Kalamazoo round the bottom of the lake to Chicago, and Indiana will have to give them a charter.',
   },
   {
     id: 'michigan-southern', year: 1847, month: 1, raise: 1.2 * M, route: ['adrian', 'hillsdale', 'elkhart', 'south-bend', 'laporte', 'chicago'],
@@ -408,7 +435,7 @@ function countyAid(state: RailGameState, wanted: number): number {
 
 /** How hot the railroad fever runs in a year, from nothing to a mania. */
 const FEVER: [number, number][] = [
-  [1840, 0.03], [1843, 0.06], [1845, 0.2], [1847, 0.45], [1849, 0.8], [1850, 0.95], [1853, 1], [1854, 0.75],
+  [1840, 0.2], [1842, 0.35], [1844, 0.4], [1846, 0.45], [1847, 0.5], [1849, 0.8], [1850, 0.95], [1853, 1], [1854, 0.75],
   [1855, 0.35], [1857.5, 0.3], [1857.7, 0.04], [1860, 0.1], [1861.3, 0.03], [1863, 0.15], [1865, 0.4], [1867, 0.55], [1869.9, 0.6],
 ];
 
@@ -426,6 +453,8 @@ export function fever(year: number): number {
 
 /** Monthly chance of a new scheme at full fever and an ordinary market. */
 export const SCHEME_CHANCE = 0.3;
+/** Towns that may try in a month before the scheme is given up. */
+export const SCHEME_TRIES = 3;
 /** Most schemes of the fever alive at once. */
 export const MAX_SCHEMES = 16;
 /** Chance a scheme got up by local men is a swindle, and one got up by a stranger. */
@@ -495,26 +524,36 @@ function promote(state: RailGameState, pack: FeverPack, news: RailNews[]): void 
   const home = all.filter((c) => pack.home.includes(c.state));
   // Any town may hold a railroad meeting; a bigger one is a little likelier to.
   const weights = home.map((c) => Math.sqrt(c.population) + 30);
-  let pick = luck(state, 'town') * weights.reduce((s, w) => s + w, 0);
-  let from = home[0]!;
-  for (let i = 0; i < home.length; i++) {
-    pick -= weights[i]!;
-    if (pick <= 0) { from = home[i]!; break; }
-  }
-  // Half the schemes aim at somewhere grand; the rest at a neighbour.
-  const grand = luck(state, 'grand') < 0.5;
-  const pool = all.filter((c) => c.id !== from.id && (grand ? pack.grand.includes(c.id) : true)).filter((c) => {
-    const d = crow(from, c);
-    return d >= 25 && d <= (grand ? 230 : 110);
-  });
-  const to = pool[Math.floor(luck(state, 'dest') * pool.length)];
-  if (!to) return;
-  const route = routeBetween(all, from, to);
-  if (route.length < 2 || linked(state, route[0]!, route[1]!)) return;
-  const first = survey(network, route[0]!, route[1]!, undefined, state.year);
-  if (!first || first.miles > MAX_SURVEY_MILES) return;
-  // A scheme that must bridge a river no one may yet is not floated.
-  if (route.slice(1).some((c, i) => survey(network, route[i]!, c, undefined, state.year)?.barred)) return;
+  /** One meeting's idea of a road, or null when it comes to nothing: a line already built, too long to survey, or over a river no one may bridge yet. */
+  const meeting = (k: number): { from: City; to: City; route: string[] } | null => {
+    const tag = k ? `-${k}` : '';
+    let pick = luck(state, `town${tag}`) * weights.reduce((s, w) => s + w, 0);
+    let from = home[0]!;
+    for (let i = 0; i < home.length; i++) {
+      pick -= weights[i]!;
+      if (pick <= 0) { from = home[i]!; break; }
+    }
+    // Half the schemes aim at somewhere grand; the rest at a neighbour.
+    const grand = luck(state, `grand${tag}`) < 0.5;
+    const pool = all.filter((c) => c.id !== from.id && (grand ? pack.grand.includes(c.id) : true)).filter((c) => {
+      const d = crow(from, c);
+      return d >= 25 && d <= (grand ? 230 : 110);
+    });
+    const to = pool[Math.floor(luck(state, `dest${tag}`) * pool.length)];
+    if (!to) return null;
+    const route = routeBetween(all, from, to);
+    if (route.length < 2 || linked(state, route[0]!, route[1]!)) return null;
+    const first = survey(network, route[0]!, route[1]!, undefined, state.year);
+    if (!first || first.miles > MAX_SURVEY_MILES) return null;
+    // A scheme that must bridge a river no one may yet is not floated.
+    if (route.slice(1).some((c, i) => survey(network, route[i]!, c, undefined, state.year)?.barred)) return null;
+    return { from, to, route };
+  };
+  // When the fever is on, a meeting that comes to nothing is followed by another in the next county.
+  let got: ReturnType<typeof meeting> = null;
+  for (let k = 0; k < SCHEME_TRIES && !got; k++) got = meeting(k);
+  if (!got) return;
+  const { from, to, route } = got;
 
   const stranger = luck(state, 'stranger') < 0.35 + 0.2 * fever(state.year);
   const who = fill((stranger ? STRANGERS : LOCALS)[Math.floor(luck(state, 'who') * (stranger ? STRANGERS : LOCALS).length)]!, from.name, to.name, '');
@@ -541,6 +580,55 @@ function promote(state: RailGameState, pack: FeverPack, news: RailNews[]): void 
   if (county > 0) pledge(state, id, from.name, county);
   ind.schemes[id] = { route, born: now(state), promoter: who, ...(stranger ? { stranger: true } : {}), ...(swindle ? { bolts: now(state) + 3 + Math.floor(luck(state, 'bolt') * 12) } : {}) };
   news.push({ kind: 'building', railroad: id, text: `Railroad fever at ${from.name}. ${who[0]!.toUpperCase()}${who.slice(1)} ${stranger ? 'calls' : 'call'} a meeting and charter${stranger ? 's' : ''} the ${name}, to run ${Math.round(crow(from, to) * 1.25)} miles to ${to.name}. ${money(capital)} is subscribed in an evening, ${money(paid)} of it in cash${county ? `, and the county votes ${money(county)} in bonds` : ''}.` });
+}
+
+// ---------------------------------------------------------------------------
+// The towns answer.
+
+/** Chance a line you open into a town of some size is answered by a road the town gets up for itself. */
+export const ANSWER_CHANCE = 0.35;
+/** Fewest people in a town that answers, least months between answers, and most answers in a game. */
+export const ANSWER_TOWN = 800;
+export const ANSWER_GAP = 6;
+export const MAX_ANSWERS = 10;
+
+/**
+ * Where your road opens into a town, its merchants (or a baron with money
+ * there) may get up a road of their own out of it a few months later, so the
+ * town's trade is not yours alone. Mutates the state.
+ */
+export function answer(state: RailGameState, news: RailNews[]): void {
+  const ind = indianaOf(state);
+  const { network, scenario } = worldOf(state);
+  const at = state.year + (state.month - 1) / 12;
+  const heard = (ind.heard ??= []);
+  for (const b of state.built) {
+    if ((b.opened ?? 0) < at - 0.25) continue;
+    const c = state.companies[b.railroad];
+    if (!c || c.controller !== PLAYER) continue;
+    const key = `${b.railroad}|${b.from}|${b.to}`;
+    if (heard.includes(key)) continue;
+    heard.push(key);
+    const town = [b.from, b.to].map((id) => network.cities.get(id)).filter((t): t is City => !!t && !t.edge && t.population >= ANSWER_TOWN).sort((x, y) => y.population - x.population)[0];
+    if (!town || luck(state, `answer-${key}`) >= ANSWER_CHANCE) continue;
+    if ((ind.answers ??= []).some((a) => a.town === town.id)) continue;
+    ind.answers.push({ town: town.id, due: now(state) + 3 + Math.floor(luck(state, `answer-due-${key}`) * 6), against: b.railroad });
+  }
+  if (!ind.answers?.length) return;
+  // An answer a year stale is forgotten.
+  ind.answers = ind.answers.filter((a) => a.due > now(state) - 12);
+  if ((ind.answered ?? 0) >= MAX_ANSWERS || (ind.lastAnswer !== undefined && now(state) - ind.lastAnswer < ANSWER_GAP)) return;
+  const due = ind.answers.find((a) => a.due <= now(state));
+  if (!due) return;
+  ind.answers = ind.answers.filter((a) => a !== due);
+  const town = network.cities.get(due.town);
+  const yours = network.railroads.get(due.against)?.short ?? 'your road';
+  if (!town) return;
+  const backers = luck(state, `answer-baron-${due.town}`) < 0.5 ? scenario.barons.filter((b) => baronActive(state, b)) : [];
+  if (foundRoad(state, news, backers, false, { town: due.town, lead: `${town.name} will not leave its trade to the ${yours} alone.` })) {
+    ind.lastAnswer = now(state);
+    ind.answered = (ind.answered ?? 0) + 1;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -875,6 +963,7 @@ export function indianaMonth(state: RailGameState, news: RailNews[]): void {
   }
   swindles(state, news);
   promote(state, pack, news);
+  answer(state, news);
   buildRoutes(state, news);
   // The towns vote bonds to every line let toward them, and pay them, or part of them, or not at all.
   townsVote(state, news, (city) => aidFactor(state, city.state));
