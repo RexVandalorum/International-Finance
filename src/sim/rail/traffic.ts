@@ -136,9 +136,13 @@ export function candidateRoutes(network: Network, from: string, to: string): Rou
   const routes = [best];
   const seen = new Set([signature(best)]);
   const queue = [best];
+  // Each road is avoided once: asking again finds the same route, already taken or turned away.
+  const tried = new Set<string>();
   while (queue.length && routes.length < 5) {
     const base = queue.shift()!;
     for (const leg of base.legs) {
+      if (tried.has(leg.railroad)) continue;
+      tried.add(leg.railroad);
       const exclude = new Set([leg.railroad]);
       const alt = findRoute(network, from, to, exclude);
       if (alt && !seen.has(signature(alt)) && alt.miles < best.miles * 1.6) {
@@ -165,6 +169,8 @@ export function shareRoutes(network: Network, routes: Route[], freight: Freight,
 
 /** The smallest flow worth tracing over the map, in thousands a year. */
 const MIN_FLOW = 0.2;
+/** How far under the smallest flow a pair may look, at its most, and still have its routes traced. */
+const TRACE_MARGIN = 0.5;
 
 /** The routes found between each pair of cities, keyed "from>to". */
 export type RouteBook = Map<string, Route[]>;
@@ -223,21 +229,42 @@ export function planFlows(network: Network, known?: RouteBook): { flows: Flow[];
 
   const flows: Flow[] = [];
   for (const origin of cities) {
+    if (!FREIGHTS.some((f) => (origin.ships?.[f] ?? 0) > 0)) continue;
+    // The shortest track miles to every town bound each pair's pull from above (the route taken
+    // is never shorter), so the pairs too far apart to trade are known before any route is found.
+    const miles = milesFrom(network, origin.id);
     for (const freight of FREIGHTS) {
       const supply = (origin.ships?.[freight] ?? 0) * VOLUME_SCALE[freight];
       if (supply <= 0) continue;
-      const targets: { city: City; weight: number; routes: Route[] }[] = [];
+      const reach: { city: City; most: number }[] = [];
+      let most = 0;
       for (const dest of cities) {
         if (dest.id === origin.id) continue;
         const pull = draw(dest, freight);
         if (pull <= 0) continue;
-        const routes = routesFor(origin.id, dest.id);
+        const d = miles[cityNumber(network, dest.id)!]!;
+        if (!Number.isFinite(d)) continue;
+        const w = pull * Math.pow(Math.max(d, 40), -DISTANCE_DECAY);
+        if (w <= 0) continue;
+        reach.push({ city: dest, most: w });
+        most += w;
+      }
+      const targets: { city: City; weight: number; routes: Route[] }[] = [];
+      // What the pairs left untraced would have drawn, counted at their most.
+      let untraced = 0;
+      for (const r of reach) {
+        if ((supply * r.most) / most < MIN_FLOW * TRACE_MARGIN) {
+          untraced += r.most;
+          continue;
+        }
+        const routes = routesFor(origin.id, r.city.id);
         if (!routes.length) continue;
+        const pull = draw(r.city, freight);
         const w = pull * Math.pow(Math.max(routes[0]!.miles, 40), -DISTANCE_DECAY);
-        if (w > 0) targets.push({ city: dest, weight: w, routes });
+        if (w > 0) targets.push({ city: r.city, weight: w, routes });
       }
       // Trickles too small to matter are left out, and their share goes to the rest.
-      const total = targets.reduce((s, t) => s + t.weight, 0);
+      const total = targets.reduce((s, t) => s + t.weight, 0) + untraced;
       const kept = targets.filter((t) => (supply * t.weight) / total >= MIN_FLOW);
       const keptTotal = kept.reduce((s, t) => s + t.weight, 0);
       for (const t of kept) {

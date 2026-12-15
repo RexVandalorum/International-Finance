@@ -799,16 +799,17 @@ export function townsBetween(network: Network, from: Pt, to: Pt, level: StopLeve
   const len = Math.sqrt(len2);
   if (len < 15) return [];
   const limit = Math.min(15, Math.max(5, len * 0.08)) * rule.reach;
-  const stations = [...network.cities.values()].map((c) => toMiles([c.lon, c.lat], lat0));
+  let stations: [number, number][] | undefined;
+  // A village by a station is the station's own: looked for only among the few the line passes.
+  const nearStation = (x: number, y: number) => (stations ??= [...network.cities.values()].map((c) => toMiles([c.lon, c.lat], lat0))).some(([cx, cy]) => Math.hypot(cx - x, cy - y) < 8);
   return TOWNS
     .map((town) => {
       const [x, y] = toMiles(town.at, lat0);
       const t = ((x - ax) * dx + (y - ay) * dy) / len2;
       const off = Math.abs((x - ax) * dy - (y - ay) * dx) / len;
-      const nearStation = stations.some(([cx, cy]) => Math.hypot(cx - x, cy - y) < 8);
-      return { town, t, off, nearStation };
+      return { town, t, off, x, y };
     })
-    .filter(({ t, off, nearStation }) => t > 0.04 && t < 0.96 && off < limit && !nearStation)
+    .filter(({ t, off, x, y }) => t > 0.04 && t < 0.96 && off < limit && !nearStation(x, y))
     // The few stops of a sparing line are the biggest places; the rest are the nearest to the straight line.
     .sort((p, q) => (rule.max <= 2 ? q.town.population - p.town.population : p.off - q.off))
     .slice(0, all ? Infinity : Math.min(rule.max, Math.max(1, Math.round(len / rule.per))))
