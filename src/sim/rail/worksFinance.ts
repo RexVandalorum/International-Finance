@@ -296,6 +296,52 @@ export function signContract(state: RailGameState, id: number, t: ContractTermsI
   return true;
 }
 
+/** An amendment's terms against the contract it replaces: the quote on the new terms, and the damages owed the road for tons it gives up. */
+export interface AmendQuote extends ContractQuote {
+  /** Damages to the road for tons cut from the old terms: a quarter of what they would still have paid. */
+  damages: number;
+}
+
+/** What amending a live contract to these terms would be, or why it cannot be done. The old terms are set aside while the new ones are priced. */
+export function amendQuote(state: RailGameState, id: number, contract: number, t: Omit<ContractTermsInput, 'railroad'>): AmendQuote | string {
+  const w = worksOf(state).find((x) => x.id === id);
+  const old = w?.contracts?.find((x) => x.id === contract);
+  if (!w || !old || old.until <= monthIndex(state.year, state.month)) return 'No such contract.';
+  const view: RailGameState = { ...state, industries: worksOf(state).map((x) => (x === w ? { ...w, contracts: w.contracts!.filter((k) => k !== old) } : x)) };
+  const q = contractQuote(view, id, { ...t, railroad: old.railroad });
+  if (typeof q === 'string') return q;
+  if (q.tons === old.tons && Math.abs(q.price - old.price) < 0.005 && monthIndex(state.year, state.month) + t.years * 12 <= old.until) return 'These are the terms it has already.';
+  const left = Math.max(0, old.until - monthIndex(state.year, state.month));
+  const cut = Math.max(0, old.tons - q.tons);
+  const damages = q.yours ? 0 : Math.round(((cut * left) / 12) * old.price * 0.25);
+  // Raising your own road's price is self-dealing; keeping a price it already pays is not news again.
+  const raised = q.price > old.price + 0.005;
+  return { ...q, notoriety: raised ? q.notoriety : 0, loyalty: raised ? q.loyalty : 0, damages };
+}
+
+/** Amend a live contract: new tons, price and a fresh term from this month. Mutates the state; returns false if it cannot be done. */
+export function amendContract(state: RailGameState, id: number, contract: number, t: Omit<ContractTermsInput, 'railroad'>, news: RailNews[]): boolean {
+  const q = amendQuote(state, id, contract, t);
+  if (typeof q === 'string' || q.damages > state.cash) return false;
+  const w = worksOf(state).find((x) => x.id === id)!;
+  const c = w.contracts!.find((x) => x.id === contract)!;
+  const short = worldOf(state).network.railroads.get(c.railroad)?.short ?? c.railroad;
+  if (q.damages > 0) {
+    state.cash -= q.damages;
+    const road = state.companies[c.railroad];
+    if (road) road.treasury += q.damages;
+  }
+  Object.assign(c, { tons: q.tons, price: q.price, until: monthIndex(state.year, state.month) + t.years * 12, signed: [state.year, state.month] as [number, number] });
+  news.push({ kind: 'personal', tab: 'industry', railroad: c.railroad, text: `${w.name} amends its contract with the ${short}: ${q.tons.toLocaleString('en-US')} tons of ${q.label} a year for ${t.years} year${t.years === 1 ? '' : 's'}, at ${cur()}${q.price.toFixed(2)} a ton${q.damages > 0 ? `, paying ${money(q.damages)} for the tons given up` : ''}.` });
+  if (q.notoriety > 0) {
+    const road = state.companies[c.railroad]!;
+    state.notoriety = Math.min(100, state.notoriety + q.notoriety);
+    road.disaffection = Math.min(MAX_DISAFFECTION, disaffection(road) + q.loyalty);
+    news.push({ kind: 'scandal', railroad: c.railroad, text: `The Herald asks why the ${short} now pays its own president's works ${Math.round((q.price / q.market) * 100)}% of the going price for its ${q.label}. The shareholders will remember it at the next meeting.` });
+  }
+  return true;
+}
+
 /** What breaking a contract costs: a quarter of the money still to be paid under it, to the road. */
 export function breakCost(state: RailGameState, id: number, contract: number): number | null {
   const w = worksOf(state).find((x) => x.id === id);

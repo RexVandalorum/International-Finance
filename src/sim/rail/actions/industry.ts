@@ -9,7 +9,7 @@ import { buyLots, sellLots } from '../townLots';
 import { fireCorp, hireCorp } from '../corpOfficers';
 import { expandWorks, foundWorks, sellProblem, sellWorks, setLevers } from '../industry';
 import { foundLine, issueLineBonds, orderVessel, payIn, retireLineBonds, sellLine, sellLineProblem, sellVessel, setCalls, setLineLevers } from '../shipping';
-import { breakContract, issueWorksBonds, retireWorksBonds, signContract } from '../worksFinance';
+import { amendContract, breakContract, issueWorksBonds, retireWorksBonds, signContract } from '../worksFinance';
 import { worldOf, canManage, type RailGameState, type RailAction } from '../railGame';
 
 /** The industry actions: the new state, the old one when refused, or null for an action not of this kind. */
@@ -99,6 +99,10 @@ export function industryStep(state: RailGameState, action: RailAction): RailGame
     case 'worksContract': {
       const next = structuredClone(state);
       return signContract(next, action.id, { railroad: action.railroad, tons: action.tons, price: action.price, years: action.years }, next.news) ? next : state;
+    }
+    case 'amendWorksContract': {
+      const next = structuredClone(state);
+      return amendContract(next, action.id, action.contract, { tons: action.tons, price: action.price, years: action.years }, next.news) ? next : state;
     }
     case 'breakWorksContract': {
       const next = structuredClone(state);

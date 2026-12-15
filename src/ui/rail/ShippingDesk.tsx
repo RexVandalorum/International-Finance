@@ -184,6 +184,10 @@ const TABS: { id: LineTab; label: string; icon: IconName; tip: string }[] = [
   { id: 'log', label: 'Log', icon: 'ledger', tip: 'Log: what has happened to the line, newest first' },
 ];
 const MONTHS = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
+const RUNNING = {
+  officers: { label: 'Officers', tip: 'Twice a year the president moves the ports toward the best profit, and the treasurer buys another boat when the boats run full and the treasury or fleet bonds allow, or sells the oldest when they run light. An empty office makes none of these calls.' },
+  you: { label: 'You', tip: 'You set the ports and the fleet yourself; the officers leave them be.' },
+};
 const INSURE = { yes: { label: 'Insured', tip: 'Pay the underwriters a premium on the fleet\'s value; they pay most of a lost boat\'s worth.' }, no: { label: 'Own risk', tip: 'Save the premiums and carry the risk yourself: a lost boat is money gone.' } };
 
 /** One of your shipping lines, laid out like a railroad's report: overview, fleet, routes, finances and log. */
@@ -236,6 +240,7 @@ export function LineDesk({ network, game, act, line: l }: { network: Network; ga
           <Segmented label="Care" value={l.care} options={CARE} set={(care) => lever({ care })} tip="Boilers, hulls and lifeboats" />
           <Segmented label="Hulls" value={l.insured ? 'yes' : 'no'} options={INSURE} set={(v) => lever({ insured: v === 'yes' })} tip="Insure the fleet or carry the risk" />
           <Segmented label="Dividend" value={l.payout} options={PAYOUTS} set={(payout) => lever({ payout })} tip="What to pay you each half year, in June and December" />
+          <Segmented label="Running" value={l.keepHand ? 'you' : 'officers'} options={RUNNING} set={(v) => lever({ keepHand: v === 'you' })} tip="Who sets the ports and the fleet" />
         </>
       )}
 
