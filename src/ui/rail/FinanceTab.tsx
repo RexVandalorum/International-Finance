@@ -21,10 +21,10 @@ import { WorkingExpenses } from './WorkingExpenses';
 type Desk = 'stock' | 'buyin' | 'bonds' | 'repay';
 
 const DESKS: { id: Desk; icon: IconName; label: string; tip: string }[] = [
-  { id: 'stock', icon: 'stock', label: 'Issue shares', tip: 'Issue new shares, or sell those held in the treasury, to the public' },
-  { id: 'buyin', icon: 'buyin', label: 'Buy in shares', tip: 'Buy the road\'s shares back into its treasury' },
-  { id: 'bonds', icon: 'bonds', label: 'Sell bonds', tip: 'Borrow through a banking house' },
-  { id: 'repay', icon: 'repay', label: 'Pay off bonds', tip: 'Call in bonds before they fall due' },
+  { id: 'stock', icon: 'stock', label: 'Issue Shares', tip: 'Issue new shares, or sell those held in the treasury, to the public' },
+  { id: 'buyin', icon: 'buyin', label: 'Buy In Shares', tip: 'Buy the road\'s shares back into its treasury' },
+  { id: 'bonds', icon: 'bonds', label: 'Sell Bonds', tip: 'Borrow through a banking house' },
+  { id: 'repay', icon: 'repay', label: 'Pay Off Bonds', tip: 'Call in bonds before they fall due' },
 ];
 
 const MONTHS = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
@@ -75,19 +75,19 @@ export function FinanceTab({ network, game, railroad, mine, act }: {
           {open === 'stock' && <StockIssue game={game} railroad={railroad} act={act} />}
           {open === 'buyin' && <BuyIn game={game} railroad={railroad} act={act} />}
           {open === 'bonds' && <BondSale game={game} railroad={railroad} act={act} />}
-          {open === 'repay' && <BondLedger railroad={railroad} company={c} mine act={act} />}
+          {open === 'repay' && <BondLedger railroad={railroad} company={c} year={game.year} month={game.month} mine act={act} />}
         </div>
       )}
 
       <h3>Capital<Help topic="capital" /></h3>
       <dl className="fin-tiles">
-        <Tile label={floating > 0 ? 'Floating debt' : 'Cash in hand'} value={formatDollarsCompact(floating > 0 ? floating : c.treasury)} tone={floating > 0 ? 'down' : undefined} />
-        <Tile label="Bonded debt" value={formatDollarsCompact(c.bonds)} sub={c.bonds > 0 ? `${formatDollarsCompact(c.bondInterest)} a year, ${formatPct(c.bondInterest / c.bonds, 1)}` : 'None'} />
-        <Tile label="Capital stock" value={formatDollarsCompact(c.shares * PAR)} sub={`${c.shares.toLocaleString('en-US')} shares${treasuryShares(c) > 0 ? `, ${treasuryShares(c).toLocaleString('en-US')} more in the treasury` : ''}`} />
-        <Tile label="Market value" value={formatDollarsCompact(c.shares * c.price)} sub={`${cur()}${c.price.toFixed(2)} a share`} />
-        <Tile label="Capital a mile" value={miles > 0 ? formatDollarsCompact((c.shares * PAR + c.bonds) / miles) : '—'} sub={miles > 0 ? `${miles.toLocaleString('en-US')} miles` : 'No track yet'} />
-        <Tile label="Spent on track" value={formatDollarsCompact(c.invested)} />
-        {pledged > 0 && <Tile label="Town bonds to come" value={formatDollarsCompact(pledged)} sub={`${towns} town${towns === 1 ? '' : 's'} paying in, if they pay`} />}
+        <Tile label={floating > 0 ? 'Floating Debt' : 'Cash in Hand'} value={formatDollarsCompact(floating > 0 ? floating : c.treasury)} tone={floating > 0 ? 'down' : undefined} />
+        <Tile label="Bonded Debt" value={formatDollarsCompact(c.bonds)} sub={c.bonds > 0 ? `${formatDollarsCompact(c.bondInterest)} a year, ${formatPct(c.bondInterest / c.bonds, 1)}` : 'None'} />
+        <Tile label="Capital Stock" value={formatDollarsCompact(c.shares * PAR)} sub={`${c.shares.toLocaleString('en-US')} shares${treasuryShares(c) > 0 ? `, ${treasuryShares(c).toLocaleString('en-US')} more in the treasury` : ''}`} />
+        <Tile label="Market Value" value={formatDollarsCompact(c.shares * c.price)} sub={`${cur()}${c.price.toFixed(2)} a share`} />
+        <Tile label="Capital a Mile" value={miles > 0 ? formatDollarsCompact((c.shares * PAR + c.bonds) / miles) : '—'} sub={miles > 0 ? `${miles.toLocaleString('en-US')} miles` : 'No track yet'} />
+        <Tile label="Spent on Track" value={formatDollarsCompact(c.invested)} />
+        {pledged > 0 && <Tile label="Town Bonds to Come" value={formatDollarsCompact(pledged)} sub={`${towns} town${towns === 1 ? '' : 's'} paying in, if they pay`} />}
       </dl>
       {floating > 0 && (
         <p className={`small ${floating > limit * 0.6 ? 'down' : 'quiet'}`}>Floating debt costs 10% a year. Past {formatDollars(limit)} the creditors go to court and a receiver takes the line.</p>
@@ -99,7 +99,7 @@ export function FinanceTab({ network, game, railroad, mine, act }: {
         <Tile label="Expenses" value={formatDollarsCompact(t.expenses)} sub={`${formatPct(operatingRatio(c.results))} of gross`} />
         <Tile label="Interest" value={formatDollarsCompact(t.interest)} />
         <Tile label="Net" value={formatDollarsCompact(t.net)} tone={t.net < 0 ? 'down' : undefined} />
-        <Tile label="Net a share" value={`${cur()}${earningsPerShare(c).toFixed(2)}`} />
+        <Tile label="Net a Share" value={`${cur()}${earningsPerShare(c).toFixed(2)}`} />
         <Tile label="Dividend" value={c.dividend > 0 ? `${cur()}${c.dividend.toFixed(2)}` : 'None'} sub={c.dividend > 0 ? `${formatPct(c.dividend / c.price)} yield` : undefined} />
         <HalfYears company={c} />
       </dl>
@@ -178,7 +178,7 @@ function HalfYears({ company: c }: { company: CompanyState }) {
       <dd>
         {c.accounts.length === 0 ? <span className="quiet">No half-yearly accounts struck yet.</span> : (
           <details className="fin-more">
-            <summary>Half-yearly accounts</summary>
+            <summary>Half-Yearly Accounts</summary>
             <div className="table-scroll">
               <table className="accounts">
                 <thead>
