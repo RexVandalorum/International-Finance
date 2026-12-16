@@ -7,12 +7,14 @@ import {
   bestBankRate, DIRECTOR_COMMISSION_STEP, DIRECTOR_DEFAULT_TERM, DIRECTOR_MAX_COMMISSION, DIRECTOR_MAX_RATE, DIRECTOR_MIN, DIRECTOR_RATE_STEP, DIRECTOR_STEPS, DIRECTOR_TERMS,
   directorLoanProblem, directorLoansOwed, directorRate, disaffection, FAIR_COMMISSION, FAIR_RATE_MARGIN, selfDealing, selfDealingCost, termWord,
 } from '../../sim/rail/directorLoans';
-import { privateLoanProblem, privateOffers, STREET } from '../../sim/rail/lenders';
+import { privateLoanProblem, privateOffers } from '../../sim/rail/lenders';
 import { cur } from '../../sim/rail/money';
 import { isMania } from '../../sim/rail/era';
 import type { StopLevel } from '../../sim/rail/towns';
 import { bestRoute, ROUTE_CHOICES, RouteTiles, useAutoRoute, useRouteEstimates, type RouteEstimates, type RouteTrial } from './RouteTiles';
 import { CharterSheet } from './CharterSheet';
+import { BondTiles, dueWord, Terms } from './BondTiles';
+import { bullets } from './ActionTiles';
 import { Help, Icon, IconButton, type IconName } from './Icons';
 import { useCallback, useMemo, useState } from 'react';
 import {
@@ -61,7 +63,7 @@ export function BondSale({ game, railroad, act }: { game: RailGameState; railroa
   const anyOffer = offers.some((o) => o.offer);
   return (
     <div className="finance">
-      <h3 data-tip="Lower rates cost less each year, but watch the commission and the term. When bonds fall due the house refunds them at the going rate if it still likes the road; if not, the principal comes out of the treasury. A sinking fund retires part of the debt every month.">Sell Bonds<Help topic="bonds" /></h3>
+      <h3 data-tip={bullets('Lower rates cost less each year; watch the commission and the term', 'Click a house for its full terms', 'A sinking fund retires part of the debt every month', 'At maturity the house refunds the bonds if it still likes the road, else the treasury pays')}>Sell Bonds<Help topic="bonds" /></h3>
       <label className="desk-row">
         <span>Bond issue</span>
         <select value={bondSize} onChange={(e) => setBondSize(Number(e.target.value))}>
@@ -69,22 +71,35 @@ export function BondSale({ game, railroad, act }: { game: RailGameState; railroa
           {sizes.map((n) => <option key={n} value={n}>{formatDollars(n)}</option>)}
         </select>
       </label>
-      <ul className="bank-list">
-        {offers.map(({ bank, offer }) => (
-          <li key={bank.id} className={offer ? '' : 'declined'}>
-            <div className="bank-head">
-              <div><strong>{bank.name}</strong> <span className="quiet small">{bank.city}</span></div>
-              {offer && <IconButton icon="bonds" label={`Sell bonds through ${bank.name} at ${formatPct(offer.rate, 1)}`} text={formatPct(offer.rate, 1)} tip={`Sell ${formatDollars(bondSize)} of bonds through ${bank.name} at ${formatPct(offer.rate, 1)} a year`} onClick={() => act({ type: 'issueBonds', railroad, amount: bondSize, bank: bank.id })} />}
-            </div>
-            <div className="quiet small">{bank.blurb}</div>
-            <div className="small bank-terms">
-              {offer
-                ? `${offer.security === 'construction' ? 'Construction bonds. ' : ''}You get ${formatDollars(bondSize * (1 - offer.commission))} after a ${formatPct(offer.commission, 1)} commission. Due in ${offer.term} years${offer.sinking > 0 ? `, with ${formatPct(offer.sinking, 1)} retired each year through a sinking fund` : ''}.`
-                : bankClosedReason(bank.id, game.year, game.month)}
-            </div>
-          </li>
-        ))}
-      </ul>
+      <BondTiles label="Banking houses' offers" tiles={[...offers].sort((a, b) => Number(!a.offer) - Number(!b.offer) || (a.offer?.rate ?? 0) - (b.offer?.rate ?? 0)).map(({ bank, offer }) => {
+        const due = offer ? { year: game.year + offer.term, month: game.month } : undefined;
+        return {
+          id: bank.id,
+          name: bank.name,
+          rate: offer?.rate ?? 0,
+          due,
+          off: offer ? null : bankClosedReason(bank.id, game.year, game.month),
+          tip: offer ? `${bank.city}. You get ${formatDollars(bondSize * (1 - offer.commission))}` : undefined,
+          more: (
+            <>
+              <p className="small quiet">{bank.blurb}</p>
+              {offer && <Terms rows={[
+                ['House', `${bank.name}, ${bank.city}`],
+                ['You receive', <strong key="r">{formatDollars(bondSize * (1 - offer.commission))}</strong>],
+                ['Commission', `${formatPct(offer.commission, 1)}, ${formatDollars(bondSize * offer.commission)}`],
+                ['Interest a year', formatDollars(bondSize * offer.rate)],
+                ['Term', `${offer.term} years, due ${dueWord(due)}`],
+                ['Sinking fund', offer.sinking > 0 ? `${formatPct(offer.sinking, 1)} retired each year` : 'None'],
+                ['Security', offer.security === 'construction' ? 'Construction bonds, on the line building' : 'The road\'s earnings'],
+                ['At maturity', 'Refunded at the day\'s rate if the house still likes the road, else paid from the treasury'],
+              ]} />}
+              {offer && <button type="button" className="secondary" onClick={() => act({ type: 'issueBonds', railroad, amount: bondSize, bank: bank.id })}>
+                Sell {formatDollars(bondSize)} at {formatPct(offer.rate, 1)}
+              </button>}
+            </>
+          ),
+        };
+      })} />
       {!anyOffer && <PrivateLenders game={game} railroad={railroad} amount={bondSize} act={act} />}
       <DirectorLoan game={game} railroad={railroad} act={act} />
       {!anyOffer && <p className="quiet small">
@@ -163,7 +178,7 @@ export function BuyIn({ game, railroad, act }: { game: RailGameState; railroad: 
           {BUY_IN_SHARES.map((f) => <option key={f} value={f}>{Math.floor(c.shares * f).toLocaleString('en-US')} shares, {formatPct(f, 0)}</option>)}
         </select>
       </label>
-      <button className="secondary" disabled={!!problem} data-tip={problem ?? `The road bids ${formatPct(BUY_IN_PREMIUM - 1, 0)} over the market, out of its cash in hand. Shares in the treasury have no vote and draw no dividend, so the shares left count for more at the meeting and in the dividend. Sell them again from the Issue shares desk.`} onClick={() => act({ type: 'buyIn', railroad, shares: n })}>
+      <button className="secondary" disabled={!!problem} data-tip={problem ?? `The road bids ${formatPct(BUY_IN_PREMIUM - 1, 0)} over the market, out of its cash in hand. Shares in the treasury have no vote and draw no dividend, so the shares left count for more at the meeting and in the dividend. Sell them again from the Issue Shares desk.`} onClick={() => act({ type: 'buyIn', railroad, shares: n })}>
         Buy them from the public for about {formatDollars(buyInCost(c, n))}
       </button>
       {problem && <p className="small down">{problem}</p>}
@@ -460,23 +475,36 @@ function PrivateLenders({ game, railroad, amount, act }: { game: RailGameState; 
   return (
     <>
       <h4 className="label">Elsewhere</h4>
-      <ul className="bank-list private-lenders">
-        {offers.map((o) => {
-          // A lender who will not go to the full sum still offers what he will.
-          const n = Math.min(amount, o.max);
-          const why = privateLoanProblem(game, railroad, o.lender, n, amount);
-          return (
-            <li key={o.lender} className={why ? 'declined' : o.lender === STREET ? 'street' : ''}>
-              <div className="bank-head">
-                <div><strong>{o.name}</strong></div>
-                {!why && <IconButton icon="bonds" label={`Borrow from ${o.name} at ${formatPct(o.rate, 1)}`} text={formatPct(o.rate, 1)} tip={`Borrow ${formatDollars(n)} from ${o.name} at ${formatPct(o.rate, 1)} a year`} onClick={() => act({ type: 'borrowPrivately', railroad, lender: o.lender, amount: n, asked: amount })} />}
-              </div>
-              <div className="quiet small">{o.blurb}</div>
-              <div className="small bank-terms">{why ?? `${n < amount ? `Will go to ${formatDollars(n)}, no more. ` : ''}You get ${formatDollars(n * (1 - o.commission))} after ${formatPct(o.commission, 0)} kept back. ${formatDollars(n)} due in ${o.term} years, with nothing paid off before.`}</div>
-            </li>
-          );
-        })}
-      </ul>
+      <BondTiles label="Private lenders" tiles={offers.map((o) => {
+        // A lender who will not go to the full sum still offers what he will.
+        const n = Math.min(amount, o.max);
+        const why = privateLoanProblem(game, railroad, o.lender, n, amount);
+        const due = { year: game.year + o.term, month: game.month };
+        return {
+          id: o.lender,
+          name: o.name,
+          rate: o.rate,
+          due,
+          off: why,
+          tip: `You get ${formatDollars(n * (1 - o.commission))}`,
+          more: (
+            <>
+              <p className="small quiet">{o.blurb}</p>
+              <Terms rows={[
+                n < amount && ['Will lend', `${formatDollars(n)}, no more`],
+                ['You receive', <strong key="r">{formatDollars(n * (1 - o.commission))}</strong>],
+                ['Kept back', `${formatPct(o.commission, 0)}, ${formatDollars(n * o.commission)}`],
+                ['Interest a year', formatDollars(n * o.rate)],
+                ['Term', `${o.term} years, due ${dueWord(due)}`],
+                ['Sinking fund', 'None: all due in one sum'],
+              ]} />
+              {!why && <button type="button" className="secondary" onClick={() => act({ type: 'borrowPrivately', railroad, lender: o.lender, amount: n, asked: amount })}>
+                Borrow {formatDollars(n)} at {formatPct(o.rate, 1)}
+              </button>}
+            </>
+          ),
+        };
+      })} />
     </>
   );
 }

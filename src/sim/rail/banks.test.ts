@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bankOffer, BANKS, bankById } from './banks';
+import { bankOffer, BANKS, bankById, bondLife } from './banks';
 import { bankOffers, newRailGame, railStep, type RailGameState } from './railGame';
 
 const SCENARIO = 'trunk-lines-1865';
@@ -81,5 +81,30 @@ describe('banking houses', () => {
     const refunded = after.some((i) => i.year > g.year);
     expect(refunded || after.length === 0).toBe(true);
     expect(next.archive[0]!.items.concat(next.news).some((n) => /bonds/.test(n.text))).toBe(true);
+  });
+});
+
+describe('bondLife', () => {
+  it('sums interest and principal to the due date with no sinking fund', () => {
+    const life = bondLife({ amount: 1_000_000, rate: 0.06, sinking: 0, due: { year: 1875, month: 3 } }, 1870, 3);
+    expect(life.months).toBe(60);
+    expect(life.interestYear).toBeCloseTo(60_000);
+    expect(life.sinkingYear).toBe(0);
+    expect(life.interestToDue!).toBeCloseTo(300_000);
+    expect(life.paidToDue!).toBeCloseTo(1_300_000);
+  });
+
+  it('pays less interest when a sinking fund retires principal', () => {
+    const life = bondLife({ amount: 1_000_000, rate: 0.06, sinking: 0.02, due: { year: 1875, month: 3 } }, 1870, 3);
+    expect(life.sinkingYear).toBeGreaterThan(19_000);
+    expect(life.sinkingYear).toBeLessThan(20_001);
+    expect(life.interestToDue!).toBeLessThan(300_000);
+  });
+
+  it('has no life totals when the due date is unknown', () => {
+    const life = bondLife({ amount: 500_000, rate: 0.07, sinking: 0 }, 1870, 1);
+    expect(life.months).toBeNull();
+    expect(life.paidToDue).toBeNull();
+    expect(life.interestYear).toBeCloseTo(35_000);
   });
 });

@@ -273,3 +273,37 @@ export function retireBonds(c: { bonds: number; bondInterest: number; issues?: B
     c.issues = c.issues!.filter((i) => i.amount > 0.5);
   }
 }
+
+/** What an issue costs from now to its due date if it is held there: its interest, its sinking fund, and the whole sum paid. */
+export interface BondLife {
+  /** Months until it falls due; null when the date is not on record. */
+  months: number | null;
+  /** This year's interest at the present principal. */
+  interestYear: number;
+  /** Principal the sinking fund retires in the next twelve months. */
+  sinkingYear: number;
+  /** Interest from now until it falls due, as the sinking fund pays the principal down. */
+  interestToDue: number | null;
+  /** Interest and principal together, from now until it falls due. */
+  paidToDue: number | null;
+}
+
+/** Walks an issue month by month to its due date, as bondsMonth does: interest on what is left, the sinking fund, then the rest at the end. */
+export function bondLife(line: Pick<BondLine, 'amount' | 'rate' | 'sinking' | 'due'>, year: number, month: number): BondLife {
+  const months = line.due ? Math.max(0, (line.due.year - year) * 12 + (line.due.month - month)) : null;
+  let left = line.amount, interest = 0, sinkingYear = 0;
+  const span = months ?? 12;
+  for (let m = 0; m < span && left > 0; m++) {
+    interest += (left * line.rate) / 12;
+    const retire = line.sinking > 0 ? Math.min(left, Math.round((left * line.sinking) / 12)) : 0;
+    if (m < 12) sinkingYear += retire;
+    left -= retire;
+  }
+  return {
+    months,
+    interestYear: line.amount * line.rate,
+    sinkingYear,
+    interestToDue: months === null ? null : interest,
+    paidToDue: months === null ? null : interest + line.amount,
+  };
+}

@@ -1,59 +1,66 @@
 import { useState } from 'react';
 import { Help } from './Icons';
-import { bankById, bondLedger, RETIRE_PREMIUM, retireProblem } from '../../sim/rail/banks';
-import { MONTH_NAMES, type CompanyState, type RailAction } from '../../sim/rail/railGame';
-import { formatDollars } from '../format';
+import { bankById, bondLedger, bondLife, RETIRE_PREMIUM, retireProblem } from '../../sim/rail/banks';
+import type { CompanyState, RailAction } from '../../sim/rail/railGame';
+import { formatDollars, formatPct } from '../format';
+import { bullets } from './ActionTiles';
+import { BondTiles, Terms } from './BondTiles';
 
-const SHARES = [0.1, 0.25, 0.5, 1];
-const pct = (x: number, d = 1) => `${(x * 100).toFixed(d)}%`;
+/** How much of an issue to call in at once. */
+const SHARES = [0.1, 0.2, 0.3, 0.5, 0.75, 1];
+const yearsWord = (m: number) => m < 12 ? `${m} month${m === 1 ? '' : 's'}` : `${(m / 12).toFixed(m % 12 ? 1 : 0)} years`;
 
-/** Every issue of a road's bonds: who sold it, the rate, when it falls due, and how to retire it. */
-export function BondLedger({ railroad, company: c, mine, act }: { railroad: string; company: CompanyState; mine: boolean; act: (a: RailAction) => void }) {
+/** Every issue of a road's bonds as a tile: who holds it, the rate, when it falls due, and how much to call in. */
+export function BondLedger({ railroad, company: c, year, month, mine, act }: { railroad: string; company: CompanyState; year: number; month: number; mine: boolean; act: (a: RailAction) => void }) {
   const lines = bondLedger(c);
   const [share, setShare] = useState<Record<number, number>>({});
-  if (lines.length === 0) return <><h3>Bonds</h3><p className="quiet small">The road owes no bonds.</p></>;
+  if (lines.length === 0) return <><h3>Pay Off Bonds</h3><p className="quiet small">The road owes no bonds.</p></>;
   return (
     <>
-      <h3 data-tip="When an issue falls due, the house that sold it offers to refund it in new bonds at the day's rate. If it won't, the road pays the principal in cash.">Bonds<Help topic="bonds" /></h3>
-      <ul className="plain bond-ledger">
-        {lines.map((l) => {
-          const bank = l.index >= 0 ? bankById(c.issues![l.index]!.bank) : undefined;
-          const part = share[l.index] ?? 1;
-          const amount = Math.round(l.amount * part);
-          const problem = retireProblem(c, l.index, amount);
-          return (
-            <li key={l.index}>
-              <div className="bond-head">
-                <strong>{l.underwriter}</strong>
-                <span className="num">{formatDollars(l.amount)}</span>
-              </div>
-              <table className="kv">
-                <tbody>
-                  {bank && <tr><th>Holders</th><td>Sold by {bank.name} to its buyers in {bank.city}</td></tr>}
-                  {!bank && <tr><th>Holders</th><td>Old mortgage bondholders, and contractors paid in bonds</td></tr>}
-                  <tr><th>Interest</th><td>{pct(l.rate)}, {formatDollars(l.amount * l.rate)} a year</td></tr>
-                  <tr><th>Falls due</th><td>{l.due ? `${MONTH_NAMES[l.due.month - 1]} ${l.due.year}` : 'At various dates into the 1880s'}</td></tr>
-                  <tr><th>Sinking fund</th><td>{l.sinking > 0 ? `${pct(l.sinking)} of the principal retired each year` : 'None'}</td></tr>
-                  <tr><th>To retire early</th><td>{Math.round(RETIRE_PREMIUM * 100)}% over par, {formatDollars(Math.round(l.amount * (1 + RETIRE_PREMIUM)))} for all of it</td></tr>
-                </tbody>
-              </table>
-              {mine && (
-                <div className="bond-retire">
-                  <label className="small">Call in
-                    <select value={part} onChange={(e) => setShare({ ...share, [l.index]: Number(e.target.value) })}>
-                      {SHARES.map((f) => <option key={f} value={f}>{f === 1 ? 'all of it' : `${f * 100}%`}</option>)}
-                    </select>
-                  </label>
-                  <button className="link small" disabled={!!problem} data-tip={problem ?? undefined} onClick={() => act({ type: 'retireBonds', railroad, issue: l.index, amount })}>
-                    Pay {formatDollars(Math.round(amount * (1 + RETIRE_PREMIUM)))} from the treasury
-                  </button>
-                  {problem && <span className="quiet small">{problem}</span>}
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      <h3 data-tip={bullets(
+        `Calling bonds in early costs ${Math.round(RETIRE_PREMIUM * 100)}% over par, from the treasury`,
+        'When an issue falls due, its house offers to refund it at the day\'s rate',
+        'If the house won\'t, the road pays the principal in cash',
+      )}>Pay Off Bonds<Help topic="bonds" /></h3>
+      <BondTiles label="Bonds the road owes" tiles={lines.map((l) => {
+        const bank = l.index >= 0 ? bankById(c.issues![l.index]!.bank) : undefined;
+        const part = share[l.index] ?? 1;
+        const amount = Math.round(l.amount * part);
+        const cost = Math.round(amount * (1 + RETIRE_PREMIUM));
+        const problem = retireProblem(c, l.index, amount);
+        const life = bondLife(l, year, month);
+        return {
+          id: String(l.index),
+          name: l.underwriter,
+          amount: l.amount,
+          rate: l.rate,
+          due: l.due,
+          tip: bank ? `Sold by ${bank.name} to its buyers in ${bank.city}` : l.index < 0 ? 'Old mortgage bondholders, and contractors paid in bonds' : undefined,
+          foot: mine ? (
+            <>
+              <select aria-label={`Share of ${l.underwriter} bonds to call in`} value={part} onChange={(e) => setShare({ ...share, [l.index]: Number(e.target.value) })}>
+                {SHARES.map((f) => <option key={f} value={f}>{f === 1 ? 'All of It' : `${Math.round(f * 100)}%`}</option>)}
+              </select>
+              <button type="button" className="secondary small" disabled={!!problem}
+                data-tip={problem ?? `Call in ${formatDollars(amount)} for ${formatDollars(cost)} from the treasury`}
+                onClick={() => !problem && act({ type: 'retireBonds', railroad, issue: l.index, amount })}>
+                Pay {formatDollars(cost)}
+              </button>
+            </>
+          ) : undefined,
+          more: (
+            <Terms rows={[
+              ['Interest a year', formatDollars(life.interestYear)],
+              ['Sinking fund', l.sinking > 0 ? `${formatDollars(life.sinkingYear)} this year (${formatPct(l.sinking, 1)})` : 'None'],
+              life.months !== null && ['Left to run', yearsWord(life.months)],
+              life.interestToDue !== null && ['Interest to maturity', formatDollars(life.interestToDue)],
+              life.paidToDue !== null && ['Paid if held to maturity', <strong key="t">{formatDollars(life.paidToDue)}</strong>],
+              ['Call in all now', `${formatDollars(Math.round(l.amount * (1 + RETIRE_PREMIUM)))} (${Math.round(RETIRE_PREMIUM * 100)}% over par)`],
+              ['Holders', bank ? `${bank.name}'s buyers, ${bank.city}` : l.index < 0 ? 'Old mortgages and contractors' : l.underwriter],
+            ]} />
+          ),
+        };
+      })} />
     </>
   );
 }
