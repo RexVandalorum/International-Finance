@@ -51,7 +51,10 @@ const fever: City[] = indiana1840.cities.filter((c) => (!c.town || c.population 
 });
 const scaled = (c: City): City => (c.ships ? { ...c, ships: Object.fromEntries(Object.entries(c.ships).map(([k, v]) => [k, Math.round((v ?? 0) * TRAFFIC)])) } : c);
 
-const cities: City[] = [...fever, ...GATEWAY_TOWNS.map(scaled)];
+/** What a new road's own way into Chicago costs at the opening: lots along the river, a depot and a bridge over the Chicago River. */
+const CHICAGO_ENTRANCE = 250_000;
+
+const cities: City[] = [...fever, ...GATEWAY_TOWNS.map(scaled)].map((c) => (c.id === 'chicago' ? { ...c, terminal: CHICAGO_ENTRANCE } : c));
 
 const fromFever = (id: string, also: Partial<Baron>): Baron => ({ ...indiana1840.barons.find((b) => b.id === id)!, ...also });
 

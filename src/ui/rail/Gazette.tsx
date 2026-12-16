@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { gatewayGoals } from '../../sim/rail/trunks';
 import { Help, Icon, type IconName } from './Icons';
 import { PLAYER } from '../../sim/rail/control';
 import { isMania } from '../../sim/rail/era';
@@ -215,6 +216,7 @@ export function estimate(n: number): number {
 function BaronsPage({ game, network, onSelect }: { game: RailGameState; network: Network; onSelect?: (s: Selection) => void }) {
   const list = standings(game);
   const top = Math.max(1, ...list.map((s) => s.worth));
+  const goals = gatewayGoals(game);
   const coming = network.scenario.barons.filter((b) => b.id !== game.playingAs && !b.debut && b.arrives && game.year < b.arrives);
   return (
     <section className="panel barons-page">
@@ -243,6 +245,14 @@ function BaronsPage({ game, network, onSelect }: { game: RailGameState; network:
         </tbody>
       </table>
       {coming.length > 0 && <p className="quiet small">Not yet on the Street: {coming.map((b) => `${b.name} (${b.arrives})`).join(', ')}.</p>}
+      {goals.length > 0 && (
+        <>
+          <h3 data-tip="Besides your fortune, two ways to win the Gateway to Chicago, and they pull opposite ways: build a trunk line of your own, or sell the link everyone needs at the top of the bidding.">Goals</h3>
+          <dl className="exploits">
+            {goals.map((g) => <div key={g.label} data-tip={g.tip}><dt>{g.label}</dt><dd>{g.value}</dd></div>)}
+          </dl>
+        </>
+      )}
     </section>
   );
 }

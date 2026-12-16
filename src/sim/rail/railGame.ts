@@ -79,6 +79,7 @@ import { type BidTier, type BossState } from './bosses';
 import { type Favours } from './favours';
 import { leaseDividend, type Lease } from './leases';
 import type { TrunkState } from './trunks';
+import { openTenancy, type Tenancy } from './terminals';
 import { stateLawCostFactor, type RoadLaw, type StateBillId, type StateBills, type StateLawId } from './stateBills';
 import { type BudgetTier, type LobbyistId, type LobbyPreset, type ProjectOrder } from './lobbyist';
 import { type GuardTier, type LegalState } from './legal';
@@ -86,7 +87,9 @@ import { type WorkAsk } from './worksOfficer';
 import { repayFromSale } from './margin';
 import { grantCharters, voteCharter, type OfficialMove } from './charters';
 import { bankById, bankOffer, BANKS, type BankOffer, type BondIssue } from './banks';
-import { FREIGHTS, planFlows, routesStillGood, waterOpen, type Flow, type Rates, type RouteBook } from './traffic';
+import { FREIGHTS, planFlows, routesStillGood, type Flow, type Rates, type RouteBook } from './traffic';
+import { iceNews, openShare, variableWinters, type WinterGame } from './winter';
+import { RIOT_WORK, riotRoads } from './gaugeRiot';
 import type { Freight, Gauge, Railroad, RailScenario, Segment } from './types';
 import { takeOvers } from './types';
 import { type Regauge } from './gauge';
@@ -468,6 +471,10 @@ export interface CompanyState {
   accounts: HalfYearAccount[];
   rateIndex: number;
   topFlows: CarriedFlow[];
+  /** On maps with far ends off the edge: what the road earned on traffic to and from them, by the road that carries it over the edge, month by month for the last twelve (oldest first). */
+  through?: Record<string, number[]>;
+  /** What each road that carries traffic over the edge earned last month on the through traffic this road handed it, by that road. */
+  handed?: Record<string, number>;
   /** Who holds the chair: 'player', a baron's id, or 'board'. */
   controller: string;
   /** Blocks held by barons and sitting boards, in shares. */
@@ -1095,6 +1102,8 @@ export interface RailGameState {
   indiana?: IndianaState;
   /** Gateway to Chicago: the trunk lines' bids for leases, their traffic contracts and their quarrels. */
   trunks?: TrunkState;
+  /** Roads that rent their way into a great city through another road's terminal. */
+  terminals?: Tenancy[];
   /** Bonds the towns have voted the railroads and are paying in, or not. */
   pledges?: Pledge[];
   /** Every road and town that has voted it bonds, as railroad|town: a town votes a road aid once. */
@@ -1258,6 +1267,7 @@ export type RailAction =
   | { type: 'raiseLeaseBid'; road: string; trunk: string }
   | { type: 'answerContract'; road: string; trunk: string; sign: boolean }
   | { type: 'breakContract'; road: string }
+  | { type: 'ownTerminal'; road: string; city: string }
   | { type: 'setStock'; railroad: string; stock: RollingStock }
   | { type: 'setLabor'; railroad: string; policy: LaborPolicy }
   | { type: 'setSafety'; railroad: string; safety: Safety }
@@ -1727,13 +1737,17 @@ export function monthInput(state: RailGameState, world: World, plants: Record<st
     appeal: Object.fromEntries(Object.keys(state.companies).map((id) => [id, appealFactor(plants[id]!.tech, plants[id]!.rails, state.year)])),
     range: Object.fromEntries(Object.keys(state.companies).map((id) => [id, plants[id]!.range])),
     renewal: Object.fromEntries(Object.keys(state.companies).map((id) => [id, budgets[id]!.cost])),
-    disruption: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, strikeEffect(c.strike)])),
+    disruption: (() => {
+      const riot = new Set(riotRoads(state, world.network));
+      return Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, strikeEffect(c.strike) * (riot.has(id) ? RIOT_WORK : 1)]));
+    })(),
     service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c, state.month) * dilapidation(c.condition) * crossingService(state, id, network)])),
     boost: state.facilities?.length || state.press?.booms?.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, boomed(worksBoost(state, network, id), pressBoost(state, id))])) : undefined,
     upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, upkeepFactor(c) * safetyUpkeep(c)])),
     interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (c.bondInterest + floatingDebt(c) * FLOATING_RATE) / 12])),
     shipments: state.industries?.length || state.rivalWorks?.length ? [...(state.industries?.length ? industryShipments(state, world) : []), ...rivalShipments(state, world)] : undefined,
     rebates: state.rebates?.deals.length ? rebateDeals(state) : undefined,
+    water: openShare(state),
   };
 }
 
@@ -1754,6 +1768,9 @@ export function operate(state: RailGameState, rng: Rng): void {
     c.treasury += rounded.net;
     if (c.results.length > HISTORY) c.results.splice(0, c.results.length - HISTORY);
     c.topFlows = traffic.topFlows[id] ?? [];
+    if (traffic.through) keepThrough(c, traffic.through[id], c.controller === PLAYER ? level : 1);
+    if (traffic.handed?.[id]) c.handed = Object.fromEntries(Object.entries(traffic.handed[id]!).map(([k, v]) => [k, Math.round(v)]));
+    else delete c.handed;
     c.condition = Math.min(1, stepCondition(c) + yardCare(state, id));
     // New engines and cars bought, or old ones patched up, with the officer's skill in the buying.
     const b = budgets[id]!;
@@ -1766,6 +1783,24 @@ export function operate(state: RailGameState, rng: Rng): void {
     };
   }
   state.density = Object.fromEntries(Object.entries(traffic.density).map(([k, v]) => [k, Math.round(v)]));
+}
+
+/** Add a month to the road's record of traffic over the map's edge, by the road that carries it there. */
+function keepThrough(c: CompanyState, month: Record<string, number> | undefined, level: number): void {
+  const keys = new Set([...Object.keys(c.through ?? {}), ...Object.keys(month ?? {})]);
+  if (!keys.size) return;
+  const out: Record<string, number[]> = {};
+  for (const k of [...keys].sort()) {
+    const row = [...(c.through?.[k] ?? []), Math.round((month?.[k] ?? 0) * level)].slice(-12);
+    if (row.some((x) => x > 0)) out[k] = row;
+  }
+  if (Object.keys(out).length) c.through = out;
+  else delete c.through;
+}
+
+/** What a road earned last month and over the last twelve on traffic handed over the edge by each road. */
+export function throughOf(c: CompanyState): { road: string; month: number; year: number }[] {
+  return Object.entries(c.through ?? {}).map(([road, row]) => ({ road, month: row[row.length - 1] ?? 0, year: row.reduce((s, x) => s + x, 0) })).sort((a, b) => b.year - a.year);
 }
 
 /** A month's earnings with the revenue scaled, as the difficulty level asks; the shortfall comes off the net. */
@@ -2258,6 +2293,7 @@ export function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): vo
       c.condition = (c.condition * oldMiles + built * p.miles) / (oldMiles + p.miles);
       const { seg, onTheWay } = openedSegment(state, network, p);
       state.built.push(seg);
+      if (spec.terminal === 'share') openTenancy(state, network, p, news);
       recordCrossings(state, p.railroad, p.from, p.to, spec.crossings, p.junction?.at);
       townAid(state, rng, news, onTheWay, rr.short, mine);
       news.push({ ...(mine ? { pop: 'opened' as const } : {}), kind: 'building', text: p.junction ? `The ${rr.name} opens its spur to ${name(p.to)}, ${p.miles} miles from the junction on its ${name(p.junction.on[0])} and ${name(p.junction.on[1])} line. The first trains run next month.` : `The ${rr.name} opens its line from ${name(p.from)} to ${name(p.to)}, ${p.miles} miles. The first trains run next month.` });
@@ -2356,9 +2392,14 @@ export function putInReceiver(state: RailGameState, id: string, news: RailNews[]
   news.push({ ...(wasMine ? { pop: 'receiver' as const } : {}), kind: 'finance', text: `The ${rr.name} cannot meet its ${floatingDebt(c) > 0 ? `floating debt of ${cur()}${Math.round(floatingDebt(c)).toLocaleString('en-US')}` : 'coupons'}. Its creditors go to court and a receiver takes over the line${wasMine ? ' from you' : ''}. The shares collapse.${standing ? ` Work stops where it stands on ${standing === 1 ? 'the one job' : `the ${standing} jobs`} under way, until the road is reorganised.` : ''}` });
 }
 
-export function seasonNews(month: number): RailNews[] {
+export function seasonNews(month: number, state?: WinterGame): RailNews[] {
   // British canals and coasters run all year: only the harvest marks the seasons.
   if (isMania(eraOf()) && month !== 9) return [];
+  // Where the winters vary, the ice comes and goes on its own dates.
+  if (state && variableWinters(state) && month !== 9) {
+    const text = iceNews({ ...state, month });
+    return text ? [{ kind: 'season', text }] : [];
+  }
   if (month === 4) return [{ kind: 'season', text: 'Navigation opens on the lakes, the Erie Canal and the Hudson. Grain turns to the boats, and the railroads lose much of their through freight until winter.' }];
   if (month === 12) return [{ kind: 'season', text: 'Ice closes the canal and the Hudson. Through freight returns to the railroads for the winter.' }];
   if (month === 9) return [{ kind: 'season', text: 'The harvest is coming in. Grain shipments will build through the autumn.' }];
@@ -2663,7 +2704,7 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       next.finished = false;
       next.continued = true;
       advance(next);
-      next.news = [{ kind: 'report', text: `You are not done yet. The ${next.year} season opens with you still at your desk.` }, ...seasonNews(next.month)];
+      next.news = [{ kind: 'report', text: `You are not done yet. The ${next.year} season opens with you still at your desk.` }, ...seasonNews(next.month, next)];
       return next;
     }
     case 'endTurn':
@@ -2707,5 +2748,5 @@ export function sellShares(state: RailGameState, railroad: string, n: number): n
 
 /** Whether the boats are running this month, for the dateline. */
 export function navigationOpen(state: RailGameState): boolean {
-  return isMania(state.scenarioId) || waterOpen(state.month);
+  return openShare(state) >= 0.5;
 }

@@ -1,7 +1,7 @@
 import { PLAYER } from '../../sim/rail/control';
 import { leaseRental } from '../../sim/rail/leases';
 import type { Network } from '../../sim/rail/network';
-import { parOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { parOf, throughOf, trailing, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { bidProblem, breakProblem, contractProblem, EMBARGO_MONTHS, GATEWAY_TRUNKS, nextBid, takeBidProblem, topBid } from '../../sim/rail/trunks';
 import { cur } from '../../sim/rail/money';
 import { formatDollars } from '../format';
@@ -73,20 +73,23 @@ export function TrunkDesk({ network, game, railroad, act }: { network: Network; 
       )}
       {contract && (
         <>
-          <h3 data-tip="All the road's through freight goes by one trunk line, which pays it a share of its gross each month for it.">Traffic contract</h3>
-          <p className="small">With the {short(contract.trunk)}, {Math.round(contract.share * 100)}% of gross a month, to {yearOf(contract.until)}.</p>
+          <h3 data-tip="All the road's through freight goes by one trunk line, which pays it each month a share of what the trunk earns on that freight.">Traffic contract</h3>
+          <p className="small">
+            With the {short(contract.trunk)}, {Math.round(contract.share * 100)}% {contract.on === 'through' ? 'of what the trunk earns on its through freight' : 'of gross'} a month, to {yearOf(contract.until)}.
+            {contract.paid !== undefined && <span className="quiet"> Paid {formatDollars(contract.paid)} last month.</span>}
+          </p>
           {mine && <button className="link small" disabled={!!breakProblem(game, railroad)} data-tip={`Send the freight where it pays best. The ${short(contract.trunk)} will take none of this road's cars for ${EMBARGO_MONTHS / 12} years.`} onClick={() => act({ type: 'breakContract', road: railroad })}>Break it</button>}
         </>
       )}
       {offers.length > 0 && (
         <>
-          <h3 data-tip="A trunk line offers a share of this road's gross each month for sending it every through car, for ten years. The other trunks will find it costly to take the road's freight.">Contracts offered</h3>
+          <h3 data-tip="A trunk line offers the road a share of what it earns on every through car the road sends that way, for ten years. The other trunks will find it costly to take the road's freight.">Contracts offered</h3>
           <ul className="plain small">
             {offers.map((o) => {
               const why = contractProblem(game, railroad, o.trunk);
               return (
                 <li key={o.trunk}>
-                  <strong>{short(o.trunk)}</strong> {Math.round(o.share * 100)}% of gross{' '}
+                  <strong>{short(o.trunk)}</strong> {Math.round(o.share * 100)}% of its take <span className="quiet" data-tip="If all the through freight the road handed the trunk lines last month had gone this way, for a year">(about {formatDollars(o.share * 12 * Object.values(c.handed ?? {}).reduce((s, v) => s + v, 0))}/yr)</span>{' '}
                   <button className="link small" disabled={!!why} data-tip={why ?? 'Sign for ten years'} onClick={() => act({ type: 'answerContract', road: railroad, trunk: o.trunk, sign: true })}>Sign</button>{' '}
                   <button className="link small" data-tip="Turn it down" onClick={() => act({ type: 'answerContract', road: railroad, trunk: o.trunk, sign: false })}>Decline</button>
                 </li>
@@ -99,5 +102,44 @@ export function TrunkDesk({ network, game, railroad, act }: { network: Network; 
         <p key={e.trunk} className="small quiet" data-tip="The road broke its contract with this trunk line, which takes none of its cars.">Cut off by the {short(e.trunk)} until {yearOf(e.until)}.</p>
       ))}
     </div>
+  );
+}
+
+/**
+ * Gateway to Chicago: what the road earned on freight to and from the seaboard,
+ * by the trunk line that carried it over the edge of the map. For the Traffic tab.
+ */
+export function ThroughTraffic({ network, game, railroad }: { network: Network; game: RailGameState; railroad: string }) {
+  const c = game.companies[railroad];
+  const rows = c ? throughOf(c).filter((r) => r.road !== railroad && r.year > 0) : [];
+  if (!c || !rows.length) return null;
+  const gross = trailing(c.results, 12).gross;
+  const contract = game.trunks?.contracts.find((k) => k.road === railroad);
+  return (
+    <>
+      <h3 data-tip="What this road earned on its own miles of freight and passengers going to or from the seaboard, by the trunk line that carried them over the edge of the map. A road that meets no trunk line has none.">Through Traffic by Connecting Trunk</h3>
+      <div className="table-scroll sheet-scroll">
+        <table className="sheet">
+          <thead>
+            <tr>
+              <th scope="col">Trunk line</th>
+              <th scope="col" className="num">Last month</th>
+              <th scope="col" className="num">Last 12 months</th>
+              <th scope="col" className="num" data-tip="Of the road's gross over the last twelve months">Share</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.road}>
+                <td>{network.railroads.get(r.road)?.short ?? r.road}{contract?.trunk === r.road && <span className="quiet small"> (contract)</span>}</td>
+                <td className="num">{formatDollars(r.month)}</td>
+                <td className="num">{formatDollars(r.year)}</td>
+                <td className="num">{gross > 0 ? `${Math.round((r.year / gross) * 100)}%` : '–'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }

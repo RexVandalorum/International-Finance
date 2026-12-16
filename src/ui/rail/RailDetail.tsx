@@ -1,5 +1,7 @@
 import { placeKindNow } from '../../sim/rail/promotion';
 import { Help, Icon, IconButton } from './Icons';
+import { ThroughTraffic } from './TrunkDesk';
+import { Tenancies } from './TerminalDesk';
 import { facilitiesOf, WORKS } from '../../sim/rail/works';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { bridgesFor, type Upgrade } from '../../sim/rail/building';
@@ -213,6 +215,7 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
           <RatesLine game={game} railroad={rr.id} network={network} onSelect={onSelect} />
           <MoneyMix company={company} />
           <Divisions network={network} game={game} railroad={rr.id} link={link} />
+          <ThroughTraffic network={network} game={game} railroad={rr.id} />
           <TopFlows company={company} network={network} onSelect={onSelect} />
         </>
       )}
@@ -228,6 +231,7 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
           <PlantSection game={game} railroad={rr.id} mine={isMine} />
           {isMine && <><LineUpgrades network={network} game={game} railroad={rr.id} act={act} /></>}
           <Infrastructure network={network} game={game} railroad={rr.id} onSelect={onSelect} />
+          <Tenancies network={network} game={game} railroad={rr.id} act={act} />
         </>
       )}
     </section>

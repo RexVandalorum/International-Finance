@@ -49,6 +49,16 @@ describe('the trunk lines in Gateway to Chicago', () => {
     expect(next.trunks!.bestExit?.road).toBe(pick.road);
   });
 
+  it('count each road\'s through traffic by the trunk that carries it east, and pay contracts out of it', () => {
+    // The roads that meet a trunk earn on freight to the seaboard, by that trunk.
+    const feeders = Object.entries(played.companies).filter(([id, c]) => !GATEWAY_TRUNKS.includes(id) && Object.keys(c.through ?? {}).some((t) => GATEWAY_TRUNKS.includes(t)));
+    expect(feeders.length).toBeGreaterThan(2);
+    for (const [, c] of feeders) for (const row of Object.values(c.through!)) expect(row.length).toBeLessThanOrEqual(12);
+    const paid = played.trunks!.contracts.filter((k) => k.on === 'through');
+    expect(paid.length).toBeGreaterThan(0);
+    expect(paid.some((k) => (k.paid ?? 0) > 0)).toBe(true);
+  });
+
   it('cut off a road that breaks its contract', () => {
     const g = structuredClone(played);
     const k = g.trunks!.contracts[0]!;

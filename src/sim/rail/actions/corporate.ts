@@ -1,4 +1,5 @@
 import { endRebate, makeRebate, rebateProblem } from '../rebates';
+import { buyOwnTerminal, ownTerminalProblem } from '../terminals';
 import { spinOff, spinOffProblem } from '../spinoff';
 import { buyIn, buyInProblem, resaleProblem, resell } from '../treasuryStock';
 import { directorRepaid } from '../directorLoans';
@@ -47,6 +48,12 @@ export function corporateStep(state: RailGameState, action: RailAction): RailGam
       if (contractProblem(state, action.road, action.trunk)) return state;
       const next = structuredClone(state);
       answerContract(next, action.road, action.trunk, action.sign, next.news);
+      return next;
+    }
+    case 'ownTerminal': {
+      if (ownTerminalProblem(state, action.road, action.city)) return state;
+      const next = structuredClone(state);
+      buyOwnTerminal(next, action.road, action.city, next.news);
       return next;
     }
     case 'breakContract': {
