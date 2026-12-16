@@ -28,7 +28,9 @@ describe('the trunk lines in Gateway to Chicago', () => {
   it('let you take the best bid for a road of yours, and keep the price', () => {
     const g = structuredClone(played);
     const { network } = worldOf(g);
-    // A road some trunk would lease, put in your hands.
+    // A road some trunk would lease, put in your hands. The trunks are flush, so what a bid is
+    // depends on the road and not on how this game's dice left the trunks' treasuries.
+    for (const t of GATEWAY_TRUNKS) if (g.companies[t]) g.companies[t]!.treasury = Math.max(g.companies[t]!.treasury, 50_000_000);
     let pick: { road: string; trunk: string; worth: number } | undefined;
     for (const t of GATEWAY_TRUNKS) for (const road of Object.keys(g.companies)) {
       const worth = trunkValue(g, t, road, network);
