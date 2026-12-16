@@ -10,7 +10,7 @@ import {
   type HoursRule, type OutputLevel, type SafetyRule, type ShippingRule, type SupplyRule, type UnionStance, type WageLevel, type Works, type WorksKind,
 } from '../../sim/rail/industry';
 import {
-  breakCost, CALL_PREMIUM, CONTRACT_MIN_TONS, CONTRACT_YEARS, contractedTo, contractGood, contractQuote, contractRoom, contractsAtRisk, roadNeeds, retireProblem, worksBondOffer, worksBondRoom, WORKS_BOND_YEARS,
+  amendQuote, breakCost, CALL_PREMIUM, CONTRACT_MIN_TONS, CONTRACT_YEARS, contractedTo, contractGood, contractQuote, contractRoom, contractsAtRisk, roadNeeds, retireProblem, worksBondOffer, worksBondRoom, WORKS_BOND_YEARS,
 } from '../../sim/rail/worksFinance';
 import { FREIGHT_LABEL } from '../../sim/rail/traffic';
 import { PLAYER } from '../../sim/rail/control';
@@ -409,9 +409,17 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
   }, [game.companies, network]);
   const onLine = roads.find((id) => network.railroads.get(id)!.segments.some((s) => s.from === w.city || s.to === w.city));
   const [road, setRoad] = useState<string>(() => roads.find((id) => game.companies[id]!.controller === PLAYER) ?? onLine ?? roads[0] ?? '');
-  const room = useMemo(() => (road && good && w.building <= 0 ? contractRoom(game, w, road) : null), [game, w, road, good]);
-  /** What to offer by default: what the road still needs, as far as the works can spare it with a tenth in hand, at the going price. */
+  const now = monthIndex(game.year, game.month);
+  /** A live contract with the chosen road: the form then amends it. */
+  const existing = (w.contracts ?? []).find((c) => c.railroad === road && c.until > now);
+  const room = useMemo(() => {
+    const r = road && good && w.building <= 0 ? contractRoom(game, w, road) : null;
+    // Amending sets the old terms aside: their tons are free to promise again.
+    return r && existing ? { ...r, need: r.need + existing.tons, spare: r.spare + existing.tons } : r;
+  }, [game, w, road, good, existing]);
+  /** What to offer by default: what the road still needs, as far as the works can spare it with a tenth in hand, at the going price; or the terms it has. */
   const suggest = (r: typeof room): { tons: number; price: number } => {
+    if (existing) return { tons: existing.tons, price: existing.price };
     const base = r ? Math.min(r.need >= CONTRACT_MIN_TONS ? r.need : r.spare, r.spare * 0.9) : 0;
     return {
       tons: base >= 1000 ? Math.floor(base / 500) * 500 : Math.max(CONTRACT_MIN_TONS, Math.floor(base / 100) * 100),
@@ -432,9 +440,9 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
     return out;
   }, [game, w, good]);
   if (!good) return null;
-  const now = monthIndex(game.year, game.month);
   const live = (w.contracts ?? []).filter((c) => c.until > now);
-  const quote = road && w.building <= 0 ? contractQuote(game, w.id, { railroad: road, tons, price, years }) : null;
+  const quote = !road || w.building > 0 ? null : existing ? amendQuote(game, w.id, existing.id, { tons, price, years }) : contractQuote(game, w.id, { railroad: road, tons, price, years });
+  const damages: number = quote && typeof quote === 'object' && 'damages' in quote ? (quote as { damages: number }).damages : 0;
   const roadName = (id: string) => network.railroads.get(id)?.short ?? id;
   const glutted = [...needs.entries()].filter(([id, n]) => live.some((c) => c.railroad === id) && n.under > n.uses * 1.05 + 50);
   return (
@@ -459,7 +467,7 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
                         <button type="button" className="secondary" disabled={cost > game.cash} onClick={() => { act({ type: 'breakWorksContract', id: w.id, contract: c.id }); setBreaking(null); }}>Pay {formatDollarsCompact(cost)}</button>
                         <button type="button" className="link small" onClick={() => setBreaking(null)}>Keep</button>
                       </span>
-                    ) : <button type="button" className="link small" data-tip={`Breaking it costs ${formatDollars(cost)} in damages to the road: a quarter of what is still to be paid under it.`} onClick={() => setBreaking(c.id)}>Break</button>}
+                    ) : <><button type="button" className="link small" data-tip="Change its tons, price or term below." onClick={() => setRoad(c.railroad)}>Amend</button>{' '}<button type="button" className="link small" data-tip={`Breaking it costs ${formatDollars(cost)} in damages to the road: a quarter of what is still to be paid under it.`} onClick={() => setBreaking(c.id)}>Break</button></>}
                   </td>
                 </tr>
               );
@@ -523,11 +531,16 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
               {quote.tons.toLocaleString('en-US')} tons a year at {perTon(quote.price)} a ton for {years} year{years === 1 ? '' : 's'}, {Math.round((quote.price / quote.market) * 100)}% of the going price: about {formatDollars(quote.tons * quote.price)} a year, {formatDollars(quote.tons * quote.price * years)} in all.
               {quote.shortfall > 0.5 ? <span className="down"> On its present levers it makes {Math.round(quote.shortfall).toLocaleString('en-US')} tons a year too few for this and what it has promised already: run it harder, or pay for the tons it misses.</span> : null}
               {quote.surplus > 0.5 ? <span className="down"> The {roadName(road)} uses only {Math.round(quote.need).toLocaleString('en-US')} of these tons: the other {Math.round(quote.surplus).toLocaleString('en-US')} it must sell to the dealers, losing about {formatDollars(quote.surplusLoss)} a year.</span> : null}
+              {damages > 0 ? <span className="down"> Cutting the tons costs {formatDollars(damages)} in damages to the road.</span> : null}
               {quote.notoriety > 0 ? <span className="down"> Charging your own road so much is self-dealing: about {quote.notoriety} notoriety, and its shareholders will hold it against your board.</span> : null}
             </p>
           ) : null}
           <div className="works-actions">
-            <button type="button" className="secondary" disabled={typeof quote !== 'object' || !quote} onClick={() => act({ type: 'worksContract', id: w.id, railroad: road, tons, price, years })}>Sign the contract</button>
+            {existing ? (
+              <button type="button" className="secondary" disabled={typeof quote !== 'object' || !quote || damages > game.cash} data-tip={`Replaces its ${existing.tons.toLocaleString('en-US')} tons at ${perTon(existing.price)} with these terms, running from this month. Cutting tons pays the road a quarter of what they would still have paid.`} onClick={() => act({ type: 'amendWorksContract', id: w.id, contract: existing.id, tons, price, years })}>Amend the contract</button>
+            ) : (
+              <button type="button" className="secondary" disabled={typeof quote !== 'object' || !quote} onClick={() => act({ type: 'worksContract', id: w.id, railroad: road, tons, price, years })}>Sign the contract</button>
+            )}
           </div>
         </>
       )}

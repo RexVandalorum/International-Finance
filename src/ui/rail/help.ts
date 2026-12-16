@@ -104,6 +104,7 @@ export const HELP = {
       'Rates, pace, crews and care: cut rates fill your boats at the other lines\' expense; driving the boats hard makes more trips and bursts boilers; cheap crews and patched boilers lose boats, and the papers name the owner.',
       'Insurance: the underwriters charge a share of the fleet\'s value each year and pay most of a lost boat\'s worth. River boats cost the most to insure.',
       'Finance: pay in more capital, or sell mortgage bonds on the fleet up to half its worth. Floating debt costs 10% a year, and past its limit the creditors seize and sell the fleet.',
+      'Running: left to its officers, a line is reviewed twice a year. The president moves its ports toward the best profit (an able one trades a port for a better one), and the treasurer orders another boat when the fleet runs full and it would pay, borrowing on fleet bonds if the treasury is short, or sells the oldest boat when the fleet runs light. An empty office makes none of these calls. Set Running to You to keep them in your own hands.',
     ],
     history: 'Vanderbilt made his first fortune on Hudson and Long Island Sound steamboats and in the Nicaragua route to California before he bought a railroad. The Collins Line ran on mail subsidies and lost two great ships; the Inman Line carried emigrants in iron screw steamers. On the western rivers a packet might pay for itself in a season and be gone in five years.',
   },

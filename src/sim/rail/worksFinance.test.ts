@@ -285,3 +285,45 @@ describe('supply contracts with the railroads', () => {
     expect(g.companies.pennsylvania!.treasury - treasury).toBe(cash - g.cash);
   });
 });
+
+describe('amending a supply contract', () => {
+  it('raises the tons on a road you run, in place, with a fresh term', async () => {
+    const { amendQuote } = await import('./worksFinance');
+    let g = withWorks('colliery', 'harrisburg');
+    const id = g.industries![0]!.id;
+    const room = contractRoom(g, g.industries![0]!, 'pennsylvania')!;
+    const tons = Math.floor(Math.min(room.need, room.spare) * 0.4);
+    const price = Math.round(room.market * 100) / 100;
+    g = railStep(g, { type: 'worksContract', id, railroad: 'pennsylvania', tons, price, years: 3 });
+    const k = g.industries![0]!.contracts![0]!;
+    expect(amendQuote(g, id, k.id, { tons, price, years: 1 })).toMatch(/already/);
+    // The old tons are set aside while the new ones are priced: more than the spare alone is allowed.
+    const more = Math.floor(Math.min(room.need, room.spare) * 0.8);
+    const q = amendQuote(g, id, k.id, { tons: more, price, years: 5 });
+    expect(typeof q).toBe('object');
+    g = railStep(g, { type: 'amendWorksContract', id, contract: k.id, tons: more, price, years: 5 });
+    const after = g.industries![0]!.contracts!;
+    expect(after).toHaveLength(1);
+    expect(after[0]!.id).toBe(k.id);
+    expect(after[0]!.tons).toBe(more);
+    expect(after[0]!.until).toBe(monthIndex(g.year, g.month) + 60);
+  });
+
+  it('charges a road you do not run damages for tons cut', async () => {
+    const { amendQuote } = await import('./worksFinance');
+    let g = withWorks('colliery', 'harrisburg');
+    const id = g.industries![0]!.id;
+    const room = contractRoom(g, g.industries![0]!, 'pennsylvania')!;
+    const tons = Math.floor(Math.min(room.need, room.spare) * 0.8);
+    const price = Math.round(room.market * 100) / 100;
+    g = railStep(g, { type: 'worksContract', id, railroad: 'pennsylvania', tons, price, years: 3 });
+    const k = g.industries![0]!.contracts![0]!;
+    const q = amendQuote(g, id, k.id, { tons: Math.floor(tons / 2), price, years: 3 });
+    if (typeof q === 'string') throw new Error(q);
+    expect(q.yours).toBe(false);
+    expect(q.damages).toBeGreaterThan(0);
+    const cash = g.cash;
+    g = railStep(g, { type: 'amendWorksContract', id, contract: k.id, tons: Math.floor(tons / 2), price, years: 3 });
+    expect(cash - g.cash).toBe(q.damages);
+  });
+});

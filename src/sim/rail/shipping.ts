@@ -295,6 +295,8 @@ export interface ShippingLine {
   officers?: Partial<Record<CorpPost, Executive>>;
   /** Set once its officers' pay is on the company's scale (old saves paid them 40% of a railroad's). */
   officerPay?: number;
+  /** You set its ports and its fleet yourself; otherwise its officers do, twice a year (lineOfficers.ts). */
+  keepHand?: boolean;
 }
 
 const BOOK_MONTHS = 24;
@@ -854,7 +856,7 @@ export function setCalls(state: RailGameState, network: Network, id: number, cal
   return true;
 }
 
-export interface LineLevers { rates?: RateLevel; pace?: Pace; pay?: CrewPay; care?: Care; insured?: boolean; payout?: Payout }
+export interface LineLevers { rates?: RateLevel; pace?: Pace; pay?: CrewPay; care?: Care; insured?: boolean; payout?: Payout; keepHand?: boolean }
 
 export function setLineLevers(state: RailGameState, id: number, lv: LineLevers): boolean {
   const l = lineOf(state, id);
@@ -865,6 +867,7 @@ export function setLineLevers(state: RailGameState, id: number, lv: LineLevers):
   if (lv.care) l.care = lv.care;
   if (lv.insured !== undefined) l.insured = lv.insured;
   if (lv.payout) l.payout = lv.payout;
+  if (lv.keepHand !== undefined) l.keepHand = lv.keepHand;
   return true;
 }
 
