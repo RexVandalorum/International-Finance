@@ -53,5 +53,9 @@ export const isFever = (scenarioId: string) => scenarioId === INDIANA || scenari
 export const PACIFIC = 'pacific-race-1864';
 export const isPacific = (scenarioId: string) => scenarioId === PACIFIC;
 
-/** The scenario whose exchange, banks and brokers a game trades with: the race to the Pacific shares the trunk line market, the Gateway to Chicago Railroad Fever's, and every other scenario keeps its own. */
-export const marketOf = (scenarioId: string) => (isPacific(scenarioId) ? 'trunk-lines-1865' : isGateway(scenarioId) ? INDIANA : scenarioId);
+/** Reconstruction: the South, 1865 to 1894, from the wrecked roads of the war to Morgan's Southern Railway. */
+export const SOUTH = 'south-1865';
+export const isSouth = (scenarioId: string) => scenarioId === SOUTH;
+
+/** The scenario whose exchange, banks and brokers a game trades with: the race to the Pacific and the South share the trunk line market, the Gateway to Chicago Railroad Fever's, and every other scenario keeps its own. */
+export const marketOf = (scenarioId: string) => (isPacific(scenarioId) || isSouth(scenarioId) ? 'trunk-lines-1865' : isGateway(scenarioId) ? INDIANA : scenarioId);

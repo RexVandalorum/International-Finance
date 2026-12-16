@@ -2,7 +2,9 @@ import { hash } from './executives';
 import { sellAssets } from './legal';
 import type { RailGameState, RailNews } from './railGame';
 import { cur } from './money';
-import { eraOf, isMania, onEra, refill } from './era';
+import { eraOf, isMania, isSouth, onEra, refill } from './era';
+import { landIndex, lotRoom } from './townLots';
+import { worldOf } from './railGame';
 import { fortuneScale, roundFortune } from './fortune';
 
 // Where your money came from. A baron of your own making is an heir, an
@@ -12,7 +14,7 @@ import { fortuneScale, roundFortune } from './fortune';
 // own people to answer to. Other men's capital must earn its return every
 // quarter and can be called home.
 
-export type BackgroundId = 'heir' | 'consortium' | 'foreign' | 'profiteer' | 'contractor' | 'inventor' | 'clerk' | 'broker' | 'speculator';
+export type BackgroundId = 'heir' | 'consortium' | 'foreign' | 'profiteer' | 'contractor' | 'inventor' | 'clerk' | 'broker' | 'speculator' | 'planter' | 'northerner';
 
 export interface Background {
   id: BackgroundId;
@@ -95,9 +97,28 @@ export const BACKGROUNDS: Record<BackgroundId, Background> = {
     catch: 'Bankers lend to a plunger reluctantly: less on your note, and two points more costly.',
     cast: 'Your broker, and the men you took the money from.',
   },
+  // The two starts of the Reconstruction South, offered only there.
+  planter: {
+    id: 'planter', label: 'Planter-promoter', cash: 100_000,
+    money: '$100,000 in cash, and town lots worth about $250,000 in and around your home town.',
+    edge: 'Your county knows you: your lobbyist moves a fifth more votes, and your land rises when the railroad comes.',
+    catch: 'Land is not money, and no Northern banker lends much on a rebel\'s note: half as much, and a point more costly.',
+    cast: 'Your mother on what is left of the place, the cotton factor who carried you through the war, and the freedmen who work your land on shares and mean to be paid.',
+  },
+  northerner: {
+    id: 'northerner', label: 'Northern capitalist', cash: 1_200_000,
+    money: '$1,200,000 of your own, made in Boston and New York in the war years.',
+    edge: 'Northern buyers know your name: your roads sell bonds half a point cheaper.',
+    catch: 'A carpetbagger to every Conservative in the South: your lobbyist moves a fifth fewer votes.',
+    cast: 'A Boston partner who wants his ten per cent, a Union general who knows the governor, and a Southern lawyer who knows everyone else.',
+  },
 };
 
-export const BACKGROUND_IDS = Object.keys(BACKGROUNDS) as BackgroundId[];
+/** The starts on offer: the South adds its own two. */
+const COMMON_IDS: BackgroundId[] = ['heir', 'consortium', 'foreign', 'profiteer', 'contractor', 'inventor', 'clerk', 'broker', 'speculator'];
+export const BACKGROUND_IDS: BackgroundId[] = [...COMMON_IDS];
+/** What the planter's land is worth at the start, in the backgrounds' own money. */
+export const PLANTER_LAND = 250_000;
 
 // The same starts in the London of 1844, in pounds.
 const BRITISH_BACKGROUNDS: Record<BackgroundId, Background> = {
@@ -158,11 +179,12 @@ const BRITISH_BACKGROUNDS: Record<BackgroundId, Background> = {
     edge: 'You deal at the jobber\'s price: every purchase and sale of shares goes half a point better for you.',
     catch: 'Bankers lend to a plunger reluctantly: less on your note, and two points more costly.',
     cast: 'Your broker, and the men you took the money from.',
-  },};
+  },} as Record<BackgroundId, Background>;
 const AMERICAN_BACKGROUNDS = Object.fromEntries(Object.entries(BACKGROUNDS).map(([k, v]) => [k, { ...v }])) as Record<BackgroundId, Background>;
 onEra((id) => {
   const uk = isMania(id);
   refill(BACKGROUNDS, uk ? BRITISH_BACKGROUNDS : AMERICAN_BACKGROUNDS);
+  refill(BACKGROUND_IDS, isSouth(id) ? [...COMMON_IDS, 'planter', 'northerner'] : COMMON_IDS);
   TRUST_INCOME = uk ? 1_000 : 4_000;
   CLERK_DEBT = uk ? 12_000 : 50_000;
   CLERK_CREDIT = uk ? 125_000 : 500_000;
@@ -275,13 +297,13 @@ export const runningBackground = (s: RailGameState) => (is(s, 'clerk') ? 0.97 : 
 /** Multiplier on what your household costs. */
 export const householdBackground = (s: RailGameState) => (is(s, 'clerk') ? 0.5 : 1);
 /** Change in your roads' bond rate. */
-export const bondBackground = (s: RailGameState) => (is(s, 'foreign') ? -0.0075 : 0);
+export const bondBackground = (s: RailGameState) => (is(s, 'foreign') ? -0.0075 : is(s, 'northerner') ? -0.005 : 0);
 /** Multiplier on your lobbyist's effect. */
-export const lobbyBackground = (s: RailGameState) => (is(s, 'profiteer') ? 1.25 : is(s, 'foreign') ? 0.8 : 1);
+export const lobbyBackground = (s: RailGameState) => (is(s, 'profiteer') ? 1.25 : is(s, 'foreign') || is(s, 'northerner') ? 0.8 : is(s, 'planter') ? 1.2 : 1);
 /** Change in the rate on your own note. */
-export const loanRateBackground = (s: RailGameState) => (is(s, 'heir') ? -0.01 : is(s, 'speculator') ? 0.02 : is(s, 'broker') ? 0.01 : 0);
+export const loanRateBackground = (s: RailGameState) => (is(s, 'heir') ? -0.01 : is(s, 'speculator') ? 0.02 : is(s, 'broker') || is(s, 'planter') ? 0.01 : 0);
 /** Multiplier on what a banker will lend on your note. */
-export const loanLimitBackground = (s: RailGameState) => (is(s, 'heir') ? 1.2 : is(s, 'speculator') ? 0.7 : is(s, 'broker') ? 0.8 : is(s, 'inventor') ? 0.5 : 1);
+export const loanLimitBackground = (s: RailGameState) => (is(s, 'heir') ? 1.2 : is(s, 'speculator') ? 0.7 : is(s, 'broker') ? 0.8 : is(s, 'inventor') || is(s, 'planter') ? 0.5 : 1);
 /** How much better than the tape your own trades go, as a share of the price. */
 export const tradeEdge = (s: RailGameState) => (is(s, 'speculator') ? 0.005 : is(s, 'broker') ? 0.0025 : 0) - (s.player?.traits.includes('railroader') ? 0.0025 : 0);
 /** Share of the price your broker wants down on margin, if your background sets it. */
@@ -323,6 +345,28 @@ export function applyBackground(state: RailGameState, id: BackgroundId, year?: n
   if (id === 'profiteer') state.notoriety = PROFITEER_START;
   if (id === 'contractor') state.notoriety = CONTRACTOR_START;
   if (id === 'inventor') state.patentEnds = (year ?? state.year) + PATENT_YEARS;
+  if (id === 'planter') grantPlanterLand(state, roundFortune(PLANTER_LAND * (state.backgroundScale ?? 1)));
+}
+
+/** The planter's land: half in his home town, the rest in the two towns nearest it. Mutates the state. */
+function grantPlanterLand(state: RailGameState, worth: number): void {
+  const { network } = worldOf(state);
+  const home = state.personal?.home;
+  if (!home || !network.cities.has(home)) return;
+  const at = network.cities.get(home)!;
+  const far = (c: { lat: number; lon: number }) => Math.hypot(c.lat - at.lat, (c.lon - at.lon) * Math.cos((at.lat * Math.PI) / 180));
+  // Half in his own town if it will hold it, and the rest in the towns nearest, as far as their lots go.
+  const near = [...network.cities.values()].filter((c) => c.id !== home && !c.edge).sort((a, b) => far(a) - far(b)).slice(0, 5);
+  const lots = (state.lots ??= []);
+  let left = worth;
+  for (const city of [home, ...near.map((c) => c.id)]) {
+    const value = Math.min(city === home ? worth / 2 : left, lotRoom(state, city));
+    const k = landIndex(state, city) * state.costLevel;
+    if (value < 1_000 || !(k > 0)) continue;
+    left -= value;
+    lots.push({ city, units: value / k, paid: value, bought: [state.year, state.month], rent: 0 });
+  }
+  if (!lots.length) delete state.lots;
 }
 
 const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;

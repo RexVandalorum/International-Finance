@@ -90,6 +90,8 @@ export interface Railroad {
   insiders?: number;
   /** State of the track and equipment in 1865, from 0 (worn out) to 1 (first class). Defaults to 0.7. */
   condition?: number;
+  /** Share of the line out of service when the game opens: bridges burned, track torn up and twisted round trees by the armies. See reconstruction.ts. */
+  ruin?: number;
   segments: Segment[];
   blurb: string;
 }
@@ -208,6 +210,8 @@ export interface RailScenario {
   buildCost?: number;
   /** Companies joined on dates of history. */
   consolidations?: Consolidation[];
+  /** The month the game opens, when not January: the South opens in May 1865, as the armies give the roads back. */
+  startMonth?: number;
   /** The census the populations come from, when not 1860. */
   census?: number;
   /** The part of the country the map shows, when not the whole of the trunk line map. */

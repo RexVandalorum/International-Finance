@@ -1,12 +1,14 @@
 import type { Network } from './network';
-import { eraOf, isGateway, isIndiana, isMania, isPacific, onEra, refill } from './era';
+import { eraOf, isGateway, isIndiana, isMania, isPacific, isSouth, onEra, refill } from './era';
 import { indiana1840 } from './scenarios/indiana1840';
 import { gateway1847 } from './scenarios/gateway1847';
+import { south1865 } from './scenarios/south1865';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { NY_CENTRAL_1853, nyCentral1853 } from './scenarios/nyCentral1853';
 import { BRITISH_PLACES, BRITISH_VILLAGES } from './townsBritain';
 import { WEST_PLACES, WEST_VILLAGES } from './townsWest';
+import { SOUTH_VILLAGES } from './townsSouth';
 import { pacificRace1864 } from './scenarios/pacificRace1864';
 import type { City } from './types';
 
@@ -720,11 +722,20 @@ function nyCentralTowns(): typeof AMERICA {
   return { places: AMERICA.places.filter((p) => !taken(p)), villages, towns: townsOf(villages, nyCentral1853.cities) };
 }
 let west: typeof AMERICA | undefined;
+// The South: the old villages of Virginia, Kentucky and the Ohio shore, and the South's own.
+let south: typeof AMERICA | undefined;
+function southTowns(): typeof AMERICA {
+  const taken = stationAt(south1865.cities);
+  const old = AMERICA.villages.filter((v) => v.at[1] < 39.5);
+  const villages = [...old, ...SOUTH_VILLAGES].filter((v, i, all) => !taken(v) && all.findIndex((o) => sameSpot(o, v, 0.1)) === i);
+  return { places: AMERICA.places, villages, towns: townsOf(villages, south1865.cities) };
+}
 onEra((id) => {
   const g = isMania(id) ? (britain ??= britishTowns())
     : isPacific(id) ? (west ??= { places: WEST_PLACES, villages: WEST_VILLAGES, towns: townsOf(WEST_VILLAGES, pacificRace1864.cities) })
     : isIndiana(id) ? (indiana ??= indianaTowns())
     : isGateway(id) ? (gateway ??= gatewayTowns())
+    : isSouth(id) ? (south ??= southTowns())
     : id === TRUNK_LINES ? TRUNK
     : id === NY_CENTRAL_1853 ? (nyc ??= nyCentralTowns())
     : AMERICA;

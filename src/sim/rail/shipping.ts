@@ -341,6 +341,10 @@ const RIVER_SYSTEM: Record<string, string> = {
   'Ohio River': 'western', 'Mississippi River': 'western', 'Missouri River': 'western', 'Wabash River': 'western', 'White River': 'western',
   'Hudson River': 'hudson', 'Sacramento River': 'california', 'San Francisco Bay': 'california', 'Columbia River': 'columbia', 'Snake River': 'columbia',
   Thames: 'thames', Severn: 'severn', 'Severn Estuary': 'severn', Humber: 'humber', 'Yorkshire Ouse': 'humber', Trent: 'humber', Mersey: 'mersey',
+  // The South: the Tennessee, the Cumberland, the Red and the Arkansas are the western rivers' own; the rest run to their own ports.
+  'Tennessee River': 'western', 'Cumberland River': 'western', 'Red River': 'western', 'Arkansas River': 'western',
+  'Alabama River': 'alabama', 'Tombigbee River': 'alabama', 'Chattahoochee River': 'chattahoochee', 'Savannah River': 'savannah',
+  'James River': 'james', 'St. Johns River': 'st-johns', 'Potomac': 'potomac',
   Tees: 'tees', Tyne: 'tyne', Clyde: 'clyde', 'Firth of Forth': 'forth', Forth: 'forth', Tay: 'tay',
 };
 

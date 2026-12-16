@@ -1,5 +1,6 @@
 import { endRebate, makeRebate, rebateProblem } from '../rebates';
 import { buyOwnTerminal, ownTerminalProblem } from '../terminals';
+import { armyLotProblem, buyArmyLot, rushProblem, setRush } from '../reconstruction';
 import { spinOff, spinOffProblem } from '../spinoff';
 import { buyIn, buyInProblem, resaleProblem, resell } from '../treasuryStock';
 import { directorRepaid } from '../directorLoans';
@@ -48,6 +49,18 @@ export function corporateStep(state: RailGameState, action: RailAction): RailGam
       if (contractProblem(state, action.road, action.trunk)) return state;
       const next = structuredClone(state);
       answerContract(next, action.road, action.trunk, action.sign, next.news);
+      return next;
+    }
+    case 'armyLot': {
+      if (armyLotProblem(state, action.road)) return state;
+      const next = structuredClone(state);
+      buyArmyLot(next, action.road, next.news);
+      return next;
+    }
+    case 'rushRebuild': {
+      if (rushProblem(state, action.road)) return state;
+      const next = structuredClone(state);
+      setRush(next, action.road, action.on);
       return next;
     }
     case 'ownTerminal': {

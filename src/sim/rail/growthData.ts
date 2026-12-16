@@ -1,6 +1,7 @@
 import { NEIGHBOUR_CENSUS } from './scenarios/indianaNeighbours';
 import { NYC_MORE_CENSUS } from './scenarios/nyCentralTowns';
 import { GATEWAY_CENSUS } from './scenarios/gatewayTowns';
+import { SOUTH_CENSUS } from './scenarios/southTowns';
 
 // The census figures that city growth follows in a historic game, and the
 // tides of people that drive it: immigrants landing at the seaports, and
@@ -22,6 +23,7 @@ export const CENSUS_YEARS: Record<string, number[]> = {
   'gateway-1847': [1840, 1850, 1860, 1870],
   'ny-central-1853': [1850, 1860, 1870, 1880],
   'pacific-race-1864': [1860, 1870, 1880, 1890],
+  'south-1865': [1860, 1870, 1880, 1890],
 };
 
 export const CENSUS: Record<string, Record<string, number[]>> = {
@@ -631,6 +633,10 @@ export const SETTLERS: Record<string, Record<number, number>> = {
 CENSUS['gateway-1847'] = { ...CENSUS['indiana-1840']!, ...GATEWAY_CENSUS };
 ARRIVALS['gateway-1847'] = ARRIVALS['indiana-1840']!;
 SETTLERS['gateway-1847'] = { ...SETTLERS['trunk-lines-1865']!, ...SETTLERS['indiana-1840']! };
+// The South hears of the trunk line country's arrivals, though few of them come south.
+CENSUS['south-1865'] = SOUTH_CENSUS;
+ARRIVALS['south-1865'] = ARRIVALS['trunk-lines-1865']!;
+SETTLERS['south-1865'] = SETTLERS['trunk-lines-1865']!;
 // The West hears of the same arrivals and moves with the same tide as the trunk line country.
 ARRIVALS['pacific-race-1864'] = ARRIVALS['trunk-lines-1865']!;
 SETTLERS['pacific-race-1864'] = SETTLERS['trunk-lines-1865']!;
@@ -642,6 +648,7 @@ export const LANDINGS: Record<string, Record<string, number>> = {
   'railway-mania-1844': { liverpool: 0.6, glasgow: 0.2, london: 0.08, greenock: 0.04, bristol: 0.03, cardiff: 0.03, birkenhead: 0.02 },
   'indiana-1840': { cincinnati: 0.05, chicago: 0.03, louisville: 0.015, toledo: 0.01 },
   'gateway-1847': { 'east-erie': 0.5, 'east-pennsylvania': 0.06, 'east-baltimore': 0.05, chicago: 0.05, buffalo: 0.04, 'st-louis': 0.04, milwaukee: 0.03, cincinnati: 0.03 },
+  'south-1865': { baltimore: 0.04, 'new-orleans': 0.02, galveston: 0.01, charleston: 0.003, savannah: 0.002 },
   // The West: those who come on from the eastern ports, and the Chinese who land at San Francisco.
   'pacific-race-1864': { chicago: 0.14, 'st-louis': 0.04, milwaukee: 0.03, 'san-francisco': 0.04 },
 };
@@ -653,5 +660,6 @@ export const LANDING_PLACE: Record<string, Record<string, string>> = {
   'railway-mania-1844': { liverpool: 'the Clarence Dock', glasgow: 'the Broomielaw', london: 'the London docks', greenock: 'the Greenock quays', bristol: 'the Bristol quays', cardiff: 'the Cardiff docks', birkenhead: 'the Birkenhead ferries' },
   'indiana-1840': { cincinnati: 'the Cincinnati landing', chicago: 'the Chicago wharves', louisville: 'the Louisville landing', toledo: 'the Toledo wharves' },
   'gateway-1847': { 'east-erie': 'Castle Garden', 'east-pennsylvania': 'the Philadelphia docks', 'east-baltimore': 'Locust Point', chicago: 'the Chicago wharves', buffalo: 'the Buffalo docks', 'st-louis': 'the St. Louis levee', milwaukee: 'the Milwaukee docks', cincinnati: 'the Cincinnati landing' },
+  'south-1865': { baltimore: 'Locust Point', 'new-orleans': 'the New Orleans levee', galveston: 'the Galveston wharves', charleston: 'the Charleston wharves', savannah: 'the Savannah bluff' },
   'pacific-race-1864': { chicago: 'the emigrant trains at Chicago', 'st-louis': 'the St. Louis levee', milwaukee: 'the Milwaukee docks', 'san-francisco': 'the Pacific Mail wharf' },
 };

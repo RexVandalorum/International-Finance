@@ -4,7 +4,7 @@ import { BARON_PORTRAITS } from '../../sim/rail/player';
 import { BARON_TRAITS } from '../../sim/rail/traits';
 import type { RailScenario, Segment } from '../../sim/rail/types';
 import { BIOGRAPHIES, type Biography } from './biographies';
-import { FIGURES, ofScenario, RAIL_HISTORIES, type RailHistory } from './history';
+import { EPISODES, FIGURES, ofScenario, RAIL_HISTORIES, type Episode, type RailHistory } from './history';
 import { TraitChips } from './NewGame';
 import { BaronPortrait } from '../paint/BaronPortrait';
 import { HISTORICAL_PHOTOS } from '../paint/photos';
@@ -19,11 +19,16 @@ type Life = Biography & { name: string; role?: string; inGame: boolean };
 /** Lives of the barons in the game and of other railroad men, each with a place for a photograph. */
 export function BiographyPages({ network }: { network: Network }) {
   const lives: Life[] = useMemo(() => [
-    ...BIOGRAPHIES.filter((b) => network.scenario.barons.some((x) => x.id === b.id)).map((b) => ({ ...b, name: network.scenario.barons.find((x) => x.id === b.id)?.name ?? b.id, inGame: true })),
-    ...FIGURES.filter((f) => ofScenario(f, network.scenario.id)).map((f) => ({ ...f, inGame: false })),
+    // A baron's own life, or failing that his life among the others of another age.
+    ...network.scenario.barons.flatMap((x) => {
+      const b = BIOGRAPHIES.find((y) => y.id === x.id) ?? FIGURES.find((y) => y.id === x.id);
+      return b ? [{ ...b, name: x.name, inGame: true }] : [];
+    }),
+    ...FIGURES.filter((f) => ofScenario(f, network.scenario.id) && !network.scenario.barons.some((x) => x.id === f.id)).map((f) => ({ ...f, inGame: false })),
   ], [network]);
-  const [pick, setPick] = useState(lives[0]!.id);
-  const bio = lives.find((b) => b.id === pick) ?? lives[0]!;
+  const [pick, setPick] = useState(lives[0]?.id ?? '');
+  const bio = lives.find((b) => b.id === pick) ?? lives[0];
+  if (!bio) return <p className="quiet">No lives are written for this map yet.</p>;
   const initials = bio.name.split(' ').filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).join('');
   const index = (list: Life[]) => list.map((b) => (
     <button key={b.id} className={b.id === pick ? 'active' : ''} aria-current={b.id === pick} onClick={() => setPick(b.id)}>
@@ -92,11 +97,13 @@ function eraNetwork(scenario: RailScenario, road: RailHistory, links: [string, s
 /** Short histories of the great roads, each with its route at several dates. */
 export function RailroadPages({ scenario }: { scenario: RailScenario }) {
   const histories = useMemo(() => RAIL_HISTORIES.filter((r) => ofScenario(r, scenario.id)), [scenario]);
-  const [pick, setPick] = useState(histories[0]!.id);
-  const road = histories.find((r) => r.id === pick) ?? histories[0]!;
+  const [pick, setPick] = useState(histories[0]?.id ?? '');
+  const road = histories.find((r) => r.id === pick) ?? histories[0];
   const [at, setAt] = useState(0);
-  const era = road.eras[Math.min(at, road.eras.length - 1)]!;
-  const { network, miles } = useMemo(() => eraNetwork(scenario, road, era.links), [scenario, road, era]);
+  const era = road?.eras[Math.min(at, road.eras.length - 1)];
+  const drawn = useMemo(() => road && era ? eraNetwork(scenario, road, era.links) : null, [scenario, road, era]);
+  if (!road || !era || !drawn) return <p className="quiet">No railroad histories are written for this map yet.</p>;
+  const { network, miles } = drawn;
   return (
     <div className="bio-layout">
       <nav className="bio-index" aria-label="Railroads">
@@ -127,16 +134,44 @@ export function RailroadPages({ scenario }: { scenario: RailScenario }) {
   );
 }
 
-/** Both sets of pages, with a switch between them. */
+/** Episodes of the age, each a short history in its own right. */
+export function EpisodePages({ episodes }: { episodes: Episode[] }) {
+  const [pick, setPick] = useState(episodes[0]?.id ?? '');
+  const ep = episodes.find((e) => e.id === pick) ?? episodes[0];
+  if (!ep) return null;
+  return (
+    <div className="bio-layout">
+      <nav className="bio-index" aria-label="Episodes">
+        {episodes.map((e) => (
+          <button key={e.id} className={e.id === pick ? 'active' : ''} aria-current={e.id === pick} onClick={() => setPick(e.id)}>{e.title}</button>
+        ))}
+      </nav>
+      <article className="bio">
+        <h3>{ep.title}</h3>
+        <p className="small quiet">{ep.years}</p>
+        {ep.paragraphs.map((p, i) => <p key={i}>{p}</p>)}
+        <h4>Milestones</h4>
+        <dl className="milestones">
+          {ep.milestones.map(([y, t]) => <div key={y + t}><dt>{y}</dt><dd>{t}</dd></div>)}
+        </dl>
+      </article>
+    </div>
+  );
+}
+
+/** The sets of pages, with a switch between them. */
 export function HistoryPages({ network, scenario }: { network: Network; scenario: RailScenario }) {
-  const [page, setPage] = useState<'lives' | 'roads'>('lives');
+  const [page, setPage] = useState<'lives' | 'roads' | 'episodes'>('lives');
+  const episodes = useMemo(() => EPISODES.filter((e) => ofScenario(e, scenario.id)), [scenario]);
+  const tab = (id: typeof page, label: string) => <button role="tab" aria-selected={page === id} className={page === id ? 'active' : ''} onClick={() => setPage(id)}>{label}</button>;
   return (
     <div className="history-pages">
       <div className="segmented" role="tablist" aria-label="History">
-        <button role="tab" aria-selected={page === 'lives'} className={page === 'lives' ? 'active' : ''} onClick={() => setPage('lives')}>Biographies</button>
-        <button role="tab" aria-selected={page === 'roads'} className={page === 'roads' ? 'active' : ''} onClick={() => setPage('roads')}>Railroads</button>
+        {tab('lives', 'Biographies')}
+        {tab('roads', 'Railroads')}
+        {episodes.length > 0 && tab('episodes', 'The age')}
       </div>
-      {page === 'lives' ? <BiographyPages network={network} /> : <RailroadPages scenario={scenario} />}
+      {page === 'lives' ? <BiographyPages network={network} /> : page === 'roads' ? <RailroadPages scenario={scenario} /> : <EpisodePages episodes={episodes} />}
     </div>
   );
 }

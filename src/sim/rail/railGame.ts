@@ -65,6 +65,8 @@ import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
 import { indiana1840 } from './scenarios/indiana1840';
 import { gateway1847 } from './scenarios/gateway1847';
+import { ruinService, seedRuin } from './reconstruction';
+import { south1865 } from './scenarios/south1865';
 import { type AidTally, type Pledge } from './pledges';
 import { openingPriceLevel, type IndianaState } from './indiana';
 import { pacificRace1864 } from './scenarios/pacificRace1864';
@@ -168,7 +170,7 @@ export function rateDrift(state: Pick<RailGameState, 'priceDrift'>, years: numbe
   return state.priceDrift !== undefined ? state.priceDrift * Math.pow(RATE_SQUEEZE, y) : Math.pow(YEARLY_RATE_DRIFT, y);
 }
 
-const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844, [nyCentral1853.id]: nyCentral1853, [pacificRace1864.id]: pacificRace1864, [indiana1840.id]: indiana1840, [gateway1847.id]: gateway1847 };
+const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844, [nyCentral1853.id]: nyCentral1853, [pacificRace1864.id]: pacificRace1864, [indiana1840.id]: indiana1840, [gateway1847.id]: gateway1847, [south1865.id]: south1865 };
 
 export function getRailScenario(id: string): RailScenario {
   const s = SCENARIOS[id];
@@ -454,6 +456,8 @@ export interface HalfYearAccount {
 }
 
 export interface CompanyState {
+  /** Notes to the War Department for the army's engines and cars, each with its months left and monthly payment. */
+  armyNotes?: { left: number; monthly: number }[];
   /** Shares outstanding: those in the road's own treasury are not counted. */
   shares: number;
   /** The road's own shares, bought back and held in its treasury: no vote, no dividend. */
@@ -1109,6 +1113,12 @@ export interface RailGameState {
   trunks?: TrunkState;
   /** Roads that rent their way into a great city through another road's terminal. */
   terminals?: Tenancy[];
+  /** The South: share of each road's line out of service, wrecked in the war. */
+  ruin?: Record<string, number>;
+  /** Your wrecked roads you have put every gang on. */
+  rushing?: string[];
+  /** Lots of the army's engines and cars still for sale. */
+  armyLots?: number;
   /** Bonds the towns have voted the railroads and are paying in, or not. */
   pledges?: Pledge[];
   /** Every road and town that has voted it bonds, as railroad|town: a town votes a road aid once. */
@@ -1273,6 +1283,8 @@ export type RailAction =
   | { type: 'answerContract'; road: string; trunk: string; sign: boolean }
   | { type: 'breakContract'; road: string }
   | { type: 'ownTerminal'; road: string; city: string }
+  | { type: 'armyLot'; road: string }
+  | { type: 'rushRebuild'; road: string; on: boolean }
   | { type: 'setStock'; railroad: string; stock: RollingStock }
   | { type: 'setLabor'; railroad: string; policy: LaborPolicy }
   | { type: 'setSafety'; railroad: string; safety: Safety }
@@ -1737,7 +1749,7 @@ export function monthInput(state: RailGameState, world: World, plants: Record<st
     costLevel: state.costLevel,
     scale: state.eraScale ?? 1,
     rateLevel: rateDrift(state, state.year - scenario.startYear),
-    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * wageCostFactor(c) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * stateLawCostFactor(state, id) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0)) * fuelFactor(plants[id]!.tech, plants[id]!.rails, scenario.startYear)])),
+    costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * wageCostFactor(c) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * stateLawCostFactor(state, id) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0)) * fuelFactor(plants[id]!.tech, plants[id]!.rails, scenario.startYear) * ruinService(state, id)])),
     delay,
     appeal: Object.fromEntries(Object.keys(state.companies).map((id) => [id, appealFactor(plants[id]!.tech, plants[id]!.rails, state.year)])),
     range: Object.fromEntries(Object.keys(state.companies).map((id) => [id, plants[id]!.range])),
@@ -1746,9 +1758,10 @@ export function monthInput(state: RailGameState, world: World, plants: Record<st
       const riot = new Set(riotRoads(state, world.network));
       return Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, strikeEffect(c.strike) * (riot.has(id) ? RIOT_WORK : 1)]));
     })(),
-    service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c, state.month) * dilapidation(c.condition) * crossingService(state, id, network)])),
+    service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c, state.month) * dilapidation(c.condition) * crossingService(state, id, network) * ruinService(state, id)])),
     boost: state.facilities?.length || state.press?.booms?.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, boomed(worksBoost(state, network, id), pressBoost(state, id))])) : undefined,
-    upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, upkeepFactor(c) * safetyUpkeep(c)])),
+    // A wrecked stretch runs no trains and has no track to keep up.
+    upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, upkeepFactor(c) * safetyUpkeep(c) * ruinService(state, id)])),
     interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (c.bondInterest + floatingDebt(c) * FLOATING_RATE) / 12])),
     shipments: state.industries?.length || state.rivalWorks?.length ? [...(state.industries?.length ? industryShipments(state, world) : []), ...rivalShipments(state, world)] : undefined,
     rebates: state.rebates?.deals.length ? rebateDeals(state) : undefined,
@@ -2612,6 +2625,8 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
       c.rateIndex *= price;
     }
   }
+  // The war's wreck on the Southern roads, which their first year's record shows.
+  seedRuin(state);
   // Run the year before the game so every company has a record to judge it by.
   const rng = new Rng(state.rngState);
   for (let m = 1; m <= 12; m++) {
@@ -2625,7 +2640,8 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
   }
   capitaliseAtStart(state);
   state.year = scenario.startYear;
-  state.month = 1;
+  // A scenario may open in spring: the South's begins as the armies go home in May 1865.
+  state.month = base.startMonth ?? 1;
   state.rngState = rng.state;
   initGrowth(state, sizes);
   const sb = opts?.sandbox;
@@ -2650,8 +2666,9 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
   }
   const scene = rules.shift || rules.madeRoads ? 'The calendar and the roads are your own.' : base.opening ?? 'The war is ending and the railroads are worn out from carrying it.';
   const late = state.year > scenario.startYear;
-  const opening = late ? `January ${state.year}. The barons have had ${state.year - scenario.startYear} years' start on you.` : `January ${scenario.startYear}. ${scene}`;
-  state.news = [{ kind: 'report', text: `January ${scenario.startYear}. ${scene} ${companiesAtWork(Object.keys(state.companies).length, base.region)} You have ${cur()}${Math.round(state.cash).toLocaleString('en-US')} and no railroad.` }];
+  const opens = MONTH_NAMES[(late ? 1 : base.startMonth ?? 1) - 1];
+  const opening = late ? `January ${state.year}. The barons have had ${state.year - scenario.startYear} years' start on you.` : `${opens} ${scenario.startYear}. ${scene}`;
+  state.news = [{ kind: 'report', text: `${opens} ${scenario.startYear}. ${scene} ${companiesAtWork(Object.keys(state.companies).length, base.region)} You have ${cur()}${Math.round(state.cash).toLocaleString('en-US')} and no railroad.` }];
   applyPlayer(state, scenario.barons, opts ?? {}, Math.max(scenario.startYear, state.year));
   state.difficulty = opts?.difficulty ?? 'executive';
   if (sb?.cash !== undefined && sb.cash > 0) state.cash = Math.floor(sb.cash);
@@ -2661,7 +2678,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
   if (bg) state.news = [{ kind: 'report', text: `${opening} ${companiesAtWork(Object.keys(state.companies).length, base.region)} You are ${state.player!.name === 'You' ? '' : `${state.player!.name}, `}${/^[aeiou]/i.test(bg.label) ? 'an' : 'a'} ${bg.label.toLowerCase()}, with ${cur()}${Math.round(state.cash).toLocaleString('en-US')} in hand${bg.backed ? `, of which ${cur()}${bg.backed.toLocaleString('en-US')} belongs to ${bg.backers}` : ''}, and no railroad.` }];
   if (state.playingAs) {
     const mine = Object.entries(state.companies).filter(([, c]) => c.controller === PLAYER).map(([id]) => scenario.railroads.find((r) => r.id === id)?.short ?? id);
-    state.news = [{ kind: 'report', text: `January ${scenario.startYear}. ${scene} You are ${state.player!.name}, with ${cur()}${Math.round(state.cash).toLocaleString('en-US')} in ready money${mine.length ? ` and the ${mine.join(' and the ')} in your hands` : ''}. History need not go the way it did.` }];
+    state.news = [{ kind: 'report', text: `${opens} ${scenario.startYear}. ${scene} You are ${state.player!.name}, with ${cur()}${Math.round(state.cash).toLocaleString('en-US')} in ready money${mine.length ? ` and the ${mine.join(' and the ')} in your hands` : ''}. History need not go the way it did.` }];
   }
   state.worthHistory = [railNetWorth(state)];
   keepWorthSnap(state, roadNames(state));

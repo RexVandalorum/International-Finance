@@ -3,7 +3,8 @@ import { charteredStates } from './charters';
 import { lobbyistName } from './lobbyist';
 import { PLAYER } from './control';
 import { LEGISLATURES } from './politics';
-import { isGateway, isMania, isPacific, onEra, refill } from './era';
+import { isGateway, isMania, isPacific, isSouth, onEra, refill } from './era';
+import { southNeighbors } from './south';
 import { WEST_NEIGHBORS } from './west';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
@@ -48,7 +49,8 @@ const GATEWAY_NEIGHBORS: Record<string, string[]> = {
   Missouri: [...(AMERICAN_NEIGHBORS.Missouri ?? []), 'Iowa'],
   Iowa: ['Illinois', 'Wisconsin', 'Missouri'],
 };
-onEra((id) => refill(NEIGHBORS, isMania(id) ? BRITISH_NEIGHBORS : isPacific(id) ? WEST_NEIGHBORS : isGateway(id) ? GATEWAY_NEIGHBORS : AMERICAN_NEIGHBORS));
+const SOUTH_NEIGHBORS = southNeighbors(AMERICAN_NEIGHBORS);
+onEra((id) => refill(NEIGHBORS, isMania(id) ? BRITISH_NEIGHBORS : isPacific(id) ? WEST_NEIGHBORS : isGateway(id) ? GATEWAY_NEIGHBORS : isSouth(id) ? SOUTH_NEIGHBORS : AMERICAN_NEIGHBORS));
 
 /** What he can bring off in a state on his own. */
 export type GainKind = 'mood' | 'charters' | 'press' | 'aidBonds' | 'taxRelief' | 'rivalDelay' | 'rightOfWay' | 'granger' | 'judges' | 'prosecutor' | 'landGrant';

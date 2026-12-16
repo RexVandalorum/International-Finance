@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { historyOf } from './history';
 import { indiana1840 } from './scenarios/indiana1840';
 import { gateway1847 } from './scenarios/gateway1847';
+import { south1865 } from './scenarios/south1865';
 import { nyCentral1853 } from './scenarios/nyCentral1853';
 import { pacificRace1864 } from './scenarios/pacificRace1864';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 
 describe('company histories', () => {
-  const scenarios = [indiana1840, gateway1847, nyCentral1853, pacificRace1864, railwayMania1844, trunkLines1865];
+  const scenarios = [indiana1840, gateway1847, south1865, nyCentral1853, pacificRace1864, railwayMania1844, trunkLines1865];
 
   it('gives every historical road in every scenario a history, in order of date', () => {
     for (const sc of scenarios) {
