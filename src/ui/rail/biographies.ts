@@ -1,4 +1,5 @@
 import { BRITISH_BIOGRAPHIES } from './historyBritain';
+import { SOUTH_BIOGRAPHIES } from './historySouth';
 // Short lives of the rival barons, for the biographies page. Dates are as
 // the standard biographies give them. A photograph can be added to an entry
 // as `photo`, a small black-and-white image URL or data URI.
@@ -214,6 +215,6 @@ const AMERICAN: Biography[] = [
   },
 ];
 
-export const BIOGRAPHIES: Biography[] = [...AMERICAN, ...BRITISH_BIOGRAPHIES];
+export const BIOGRAPHIES: Biography[] = [...AMERICAN, ...BRITISH_BIOGRAPHIES, ...SOUTH_BIOGRAPHIES];
 
 export const biographyOf = (id: string) => BIOGRAPHIES.find((b) => b.id === id);

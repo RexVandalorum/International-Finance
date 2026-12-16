@@ -1,5 +1,6 @@
 import type { Biography } from './biographies';
 import { BRITISH_FIGURES, BRITISH_RAIL_HISTORIES } from './historyBritain';
+import { SOUTH_EPISODES, SOUTH_FIGURES, SOUTH_RAIL_HISTORIES } from './historySouth';
 
 // The History pages: lives of railroad men who do not sit across the table in
 // the game, and short histories of the great roads, each with its route drawn
@@ -122,6 +123,17 @@ export interface RailEra {
   note: string;
   /** Stretches open by this date, as pairs of cities on the game's map. */
   links: [string, string][];
+}
+
+/** An episode of the age that is neither a man nor a road: a practice, a law, a panic. */
+export interface Episode {
+  id: string;
+  title: string;
+  /** The years it ran, in words. */
+  years: string;
+  paragraphs: string[];
+  milestones: [string, string][];
+  scenario?: string;
 }
 
 export interface RailHistory {
@@ -306,8 +318,9 @@ const AMERICAN_HISTORIES: RailHistory[] = [
   },
 ];
 
-export const FIGURES: Figure[] = [...AMERICAN_FIGURES, ...BRITISH_FIGURES];
-export const RAIL_HISTORIES: RailHistory[] = [...AMERICAN_HISTORIES, ...BRITISH_RAIL_HISTORIES];
+export const FIGURES: Figure[] = [...AMERICAN_FIGURES, ...BRITISH_FIGURES, ...SOUTH_FIGURES];
+export const RAIL_HISTORIES: RailHistory[] = [...AMERICAN_HISTORIES, ...BRITISH_RAIL_HISTORIES, ...SOUTH_RAIL_HISTORIES];
+export const EPISODES: Episode[] = [...SOUTH_EPISODES];
 
 /** Whether a figure or history belongs to this scenario. */
 export const ofScenario = (x: { scenario?: string }, scenarioId: string) => (x.scenario ?? 'trunk-lines-1865') === scenarioId;

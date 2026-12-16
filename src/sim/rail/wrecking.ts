@@ -1,3 +1,4 @@
+import { ruinOf } from './reconstruction';
 import type { Rng } from '../rng';
 import { noteIllicit } from './illicit';
 import { BOARD, controllerName, noteLoot, PLAYER } from './control';
@@ -455,6 +456,8 @@ export function beyondSaving(state: RailGameState, id: string): boolean {
   const rr = worldOf(state).network.railroads.get(id);
   if (!c || !rr) return false;
   if (rr.segments.length) {
+    // A road still putting back what the war wrecked is worth more than its last year's record.
+    if (ruinOf(state, id) > 0) return false;
     const year = trailing(c.results, 12);
     return c.results.length >= 12 && year.gross - year.expenses <= 0;
   }

@@ -5,7 +5,8 @@ import type { Project } from './building';
 import { PLAYER } from './control';
 import { charterOddsPenalty } from './darkArts';
 import { effectiveMood, LEGISLATURES } from './politics';
-import { isGateway, isMania, isPacific, onEra, refill } from './era';
+import { isGateway, isMania, isPacific, isSouth, onEra, refill } from './era';
+import { SOUTH_OFFICIALS } from './south';
 import { WEST_OFFICIALS } from './west';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { offence, warrantIn } from './legal';
@@ -84,6 +85,7 @@ const BRITISH_OFFICIALS = officialsFrom(westminster);
 const WESTERN_OFFICIALS = officialsFrom([...people.filter(([st]) => ['Illinois', 'Wisconsin', 'Missouri'].includes(st)), ...WEST_OFFICIALS]);
 // The Gateway to Chicago adds the new state of Iowa to the old Northwest's.
 const GATEWAY_OFFICIALS = [...AMERICAN_OFFICIALS, ...officialsFrom(WEST_OFFICIALS.filter(([st]) => st === 'Iowa'))];
+const SOUTH_OFFICERS = [...AMERICAN_OFFICIALS, ...officialsFrom(SOUTH_OFFICIALS)];
 const AMERICAN_TITLES = { ...OFFICE_TITLE };
 const BRITISH_TITLES: Record<Office, string> = {
   governor: 'Board of Trade',
@@ -92,7 +94,7 @@ const BRITISH_TITLES: Record<Office, string> = {
 };
 
 onEra((id) => {
-  refill(OFFICIALS, isMania(id) ? BRITISH_OFFICIALS : isPacific(id) ? WESTERN_OFFICIALS : isGateway(id) ? GATEWAY_OFFICIALS : AMERICAN_OFFICIALS);
+  refill(OFFICIALS, isMania(id) ? BRITISH_OFFICIALS : isPacific(id) ? WESTERN_OFFICIALS : isGateway(id) ? GATEWAY_OFFICIALS : isSouth(id) ? SOUTH_OFFICERS : AMERICAN_OFFICIALS);
   refill(OFFICE_TITLE, isMania(id) ? BRITISH_TITLES : AMERICAN_TITLES);
 });
 

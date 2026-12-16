@@ -2,7 +2,8 @@ import { priced } from './prices';
 import { federalRateCap } from './federal';
 import { AID_BOOST, AID_FLOOR, hasGain } from './lobbying';
 import { RAIL_SCENARIOS, standardRate, worldOf, type RailGameState, type RailNews } from './railGame';
-import { isGateway, isIndiana, isMania, isPacific, onEra, refill } from './era';
+import { isGateway, isIndiana, isMania, isPacific, isSouth, onEra, refill } from './era';
+import { SOUTH_LEGISLATURES } from './south';
 import { WEST_LEGISLATURES } from './west';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { INCORPORATION_BONUS, roadRateLaw } from './stateBills';
@@ -80,6 +81,8 @@ const WEST: Record<string, LegislatureInfo> = { ...WEST_LEGISLATURES, Congress: 
 const FEVER_WEST: Record<string, LegislatureInfo> = Object.fromEntries(Object.entries(AMERICA).map(([k, v]) => [k, { ...v, aid: 0 }]));
 /** The Gateway to Chicago: the same, with the new state of Iowa. */
 const GATEWAY_WEST: Record<string, LegislatureInfo> = { ...FEVER_WEST, Iowa: { ...WEST_LEGISLATURES.Iowa!, aid: 0 } };
+/** The Reconstruction South: the legislatures of the rebuilt states, friendly to anything that promises to rebuild. */
+const SOUTH: Record<string, LegislatureInfo> = { ...AMERICA, ...SOUTH_LEGISLATURES };
 
 /**
  * The states a scenario's map holds: those of its towns, leaving out the
@@ -102,7 +105,7 @@ refill(LEGISLATURES, onMap(AMERICA, trunkLines1865.id));
 
 onEra((id) => {
   CONGRESS = isMania(id) ? 'Parliament' : 'Congress';
-  refill(LEGISLATURES, onMap(isMania(id) ? BRITAIN : isPacific(id) ? WEST : isIndiana(id) ? FEVER_WEST : isGateway(id) ? GATEWAY_WEST : AMERICA, id));
+  refill(LEGISLATURES, onMap(isMania(id) ? BRITAIN : isPacific(id) ? WEST : isIndiana(id) ? FEVER_WEST : isGateway(id) ? GATEWAY_WEST : isSouth(id) ? SOUTH : AMERICA, id));
 });
 
 /** Months a railroad aid act stays in force. */

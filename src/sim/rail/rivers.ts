@@ -1,9 +1,10 @@
 // The rivers new track has to bridge. Boats on them also compete for the
 // traffic of the river towns (see City.water). Points are [longitude, latitude].
 
-import { isGateway, isIndiana, isMania, isPacific, onEra, refill } from './era';
+import { isGateway, isIndiana, isMania, isPacific, isSouth, onEra, refill } from './era';
 import { BRITISH_RIVERS } from './riversBritain';
 import { WESTERN_RIVERS } from './riversWest';
+import { SOUTHERN_RIVERS, SOUTHERN_RULES } from './riversSouth';
 
 type Pt = [number, number];
 
@@ -110,7 +111,7 @@ const GATEWAY_RIVERS: River[] = INDIANA_RIVERS.map((r) => {
   }
   return r;
 });
-onEra((id) => refill(RIVERS, isMania(id) ? BRITISH_RIVERS : isPacific(id) ? WESTERN_RIVERS : isIndiana(id) ? INDIANA_RIVERS : isGateway(id) ? GATEWAY_RIVERS : AMERICAN_RIVERS));
+onEra((id) => refill(RIVERS, isMania(id) ? BRITISH_RIVERS : isPacific(id) ? WESTERN_RIVERS : isSouth(id) ? SOUTHERN_RIVERS : isIndiana(id) ? INDIANA_RIVERS : isGateway(id) ? GATEWAY_RIVERS : AMERICAN_RIVERS));
 
 /**
  * A great river that tried the engineers: the year its first railroad bridge opened, and what bridging it costs around then.
@@ -164,7 +165,7 @@ const BRITISH_RULES: Record<string, BridgeRule> = {
   'Firth of Forth': { opens: 1890, premium: 2, years: 10, navigable: true },
   Humber: { opens: 1900, premium: 2, years: 10, navigable: true },
 };
-onEra((id) => refill(BRIDGE_RULES, isIndiana(id) ? INDIANA_RULES : isGateway(id) ? GATEWAY_RULES : isMania(id) ? BRITISH_RULES : isPacific(id) ? WESTERN_RULES : AMERICAN_RULES));
+onEra((id) => refill(BRIDGE_RULES, isIndiana(id) ? INDIANA_RULES : isGateway(id) ? GATEWAY_RULES : isMania(id) ? BRITISH_RULES : isPacific(id) ? WESTERN_RULES : isSouth(id) ? SOUTHERN_RULES : AMERICAN_RULES));
 
 /** A river whose crossing a road chooses, and which can take its bridge away. */
 export function isMajorRiver(name: string): boolean {
