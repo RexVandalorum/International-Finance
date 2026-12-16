@@ -11,6 +11,7 @@ import {
 import { bidProblem, milkProblem, passCoupon, passCouponProblem, placeBid, setMilking } from '../wrecking';
 import { applyDarkArt } from '../darkArts';
 import { leaseProblem, signLease, surrenderLease, surrenderProblem } from '../leases';
+import { answerContract, bidProblem as leaseBidProblem, breakContract, breakProblem, contractProblem, raiseBid, takeBid, takeBidProblem } from '../trunks';
 import { bankById, bankOffer, RETIRE_PREMIUM, retireBonds, retireProblem } from '../banks';
 import { cur } from '../money';
 import { canManage, worldOf, bondInputs, bondTerms, roadShort, type RailGameState, type RailAction } from '../railGame';
@@ -28,6 +29,30 @@ export function corporateStep(state: RailGameState, action: RailAction): RailGam
       if (surrenderProblem(state, action.lessor)) return state;
       const next = structuredClone(state);
       surrenderLease(next, action.lessor, next.news);
+      return next;
+    }
+    case 'takeLeaseBid': {
+      if (takeBidProblem(state, action.road, action.trunk)) return state;
+      const next = structuredClone(state);
+      takeBid(next, action.road, action.trunk, next.news);
+      return next;
+    }
+    case 'raiseLeaseBid': {
+      if (leaseBidProblem(state, action.road, action.trunk)) return state;
+      const next = structuredClone(state);
+      raiseBid(next, action.road, action.trunk, next.news);
+      return next;
+    }
+    case 'answerContract': {
+      if (contractProblem(state, action.road, action.trunk)) return state;
+      const next = structuredClone(state);
+      answerContract(next, action.road, action.trunk, action.sign, next.news);
+      return next;
+    }
+    case 'breakContract': {
+      if (breakProblem(state, action.road)) return state;
+      const next = structuredClone(state);
+      breakContract(next, action.road, next.news);
       return next;
     }
     case 'retireBonds': {

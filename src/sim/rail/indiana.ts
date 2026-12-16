@@ -832,7 +832,7 @@ function consolidate(state: RailGameState, pack: FeverPack, news: RailNews[]): v
   const { network, scenario } = worldOf(state);
   const rival = (id: string) => {
     const c = state.companies[id];
-    return !!c && c.controller !== PLAYER && c.receivership === 0;
+    return !!c && c.controller !== PLAYER && c.receivership === 0 && !c.lease;
   };
   const weak = [...network.railroads.values()].filter((r) => r.segments.length && rival(r.id) && !scriptedIn(pack).has(r.id) && !state.projects.some((p) => p.railroad === r.id && p.stage === 'charter')).filter((r) => {
     const c = state.companies[r.id]!;
@@ -874,6 +874,8 @@ function unions(state: RailGameState, pack: FeverPack, news: RailNews[]): void {
     if (u.target) {
       const t = state.companies[u.target];
       if (!t) continue;
+      // A line a trunk has leased is the trunk's to run: its board cannot join it to another.
+      if (b.lease || t.lease) continue;
       if (b.controller === PLAYER || t.controller === PLAYER) {
         news.push({ kind: 'control', railroad: u.buyer, text: `${u.text.split('.')[0]}: so the bankers proposed, but you hold one of the roads and will not have it.` });
         continue;
@@ -885,6 +887,8 @@ function unions(state: RailGameState, pack: FeverPack, news: RailNews[]): void {
     }
     if (u.rename) renameRoad(state, u.buyer, u.rename);
     if (u.lessee) {
+      // A road already leased to another trunk is not history's to give.
+      if (b.lease) continue;
       const baron = scenario.barons.find((x) => x.id === u.lessee);
       if (b.controller === PLAYER) {
         news.push({ kind: 'control', railroad: u.buyer, text: `${baron?.name ?? 'The trunk line'} offers to lease your road for ever at a fixed rental. You decline, for now.` });

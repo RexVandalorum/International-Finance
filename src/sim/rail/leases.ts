@@ -68,15 +68,16 @@ export function leaseProblem(state: RailGameState, lessee: string, lessor: strin
   if (l.receivership > 0) return 'That road is in the hands of a receiver.';
   if (l.controller !== PLAYER && l.controller !== BOARD) return 'Its chair is held by a rival, who will not rent you his line.';
   if (!connected(state, lessee, lessor)) return 'The lines do not meet.';
+  if (state.trunks?.contests.some((c) => c.road === lessor)) return 'The trunk lines are bidding for its lease: bid against them.';
   const year = leaseRental(state, lessor, leaseAsk(state, lessor));
   if (e.treasury < year / 4) return `The ${worldOf(state).network.railroads.get(lessee)?.short ?? 'road'} should have a quarter's rental, ${cur()}${Math.round(year / 4).toLocaleString('en-US')}, in its treasury.`;
   return null;
 }
 
-/** Sign a lease at the board's asking rental. Mutates the state; the caller checks leaseProblem. */
-export function signLease(state: RailGameState, lessee: string, lessor: string, news: RailNews[]): void {
+/** Sign a lease at the board's asking rental, or at a rental bid for it. Mutates the state; the caller checks leaseProblem. */
+export function signLease(state: RailGameState, lessee: string, lessor: string, news: RailNews[], rate?: number): void {
   const { network } = worldOf(state);
-  const perShare = leaseAsk(state, lessor);
+  const perShare = rate ?? leaseAsk(state, lessor);
   const l = state.companies[lessor]!;
   l.lease = { to: lessee, rental: leaseRental(state, lessor, perShare), year: state.year, month: state.month };
   l.controller = state.companies[lessee]!.controller;

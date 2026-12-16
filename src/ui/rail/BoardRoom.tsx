@@ -14,6 +14,7 @@ import { MONTH_NAMES, type RailAction, type RailGameState } from '../../sim/rail
 import { formatDollars, formatPct } from '../format';
 import { MixPicker, RoadBooks, wholeMix } from './MergerMix';
 import { LeaseDesk } from './LeaseDesk';
+import { TrunkDesk } from './TrunkDesk';
 import { RailMap } from './RailMap';
 import { SpinOff } from './SpinOff';
 import { cur } from '../../sim/rail/money';
@@ -172,6 +173,7 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
         </div>
       )}
       {!meeting && <LeaseDesk network={network} game={game} railroad={railroad} act={act} />}
+      {!meeting && <TrunkDesk network={network} game={game} railroad={railroad} act={act} />}
       {onBoard(game, railroad) && !meeting && (
         <label className="check small"><input type="checkbox" checked={callsYou(game, railroad)} onChange={(e) => act({ type: 'meetingCall', railroad, call: e.target.checked })} /> Call me to this road's annual meeting when it sits</label>
       )}
