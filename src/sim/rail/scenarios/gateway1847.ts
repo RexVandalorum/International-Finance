@@ -65,7 +65,7 @@ const barons: Baron[] = [
     leavesText: 'Erastus Corning dies at Albany, the ironmonger who made the New York Central.',
   },
   {
-    ...fromFever('forbes', {}), arrives: undefined, arrivesText: undefined, cash: 1_500_000,
+    ...fromFever('forbes', {}), arrives: undefined, arrivesText: undefined, takesOver: undefined, cash: 1_500_000,
     blurb: 'A Boston China trader who has just bought the Michigan Central from the State of Michigan with his Boston friends. Careful, patient and rich, and certain the money of the future is in western railroads.',
     aims: { aggression: 0.3, raiding: 0.4, building: 0.7, pooling: 0.9, targets: ['cbq', 'burlington-missouri'], plans: [['michigan-central', 'kalamazoo', 'niles'], ['michigan-central', 'niles', 'michigan-city'], ['michigan-central', 'michigan-city', 'chicago']], summary: 'Carries the Michigan Central to Chicago, then buys the prairie roads that will feed it from the Mississippi.' },
   },

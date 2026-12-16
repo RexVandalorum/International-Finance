@@ -89,12 +89,15 @@ export function promotersMonth(state: RailGameState, scenario: RailScenario, new
  * offered who has the money, or else the local men. Whether a road was
  * founded. Mutates the state.
  */
-export function foundRoad(state: RailGameState, news: RailNews[], offered: Baron[], arriving = false): boolean {
+export function foundRoad(state: RailGameState, news: RailNews[], offered: Baron[], arriving = false, at?: { town: string; lead: string }): boolean {
   const { network } = worldOf(state);
   // The towns that most want a road: the biggest, the fewer roads they have.
   const served = new Map<string, number>();
   for (const rr of network.railroads.values()) for (const s of rr.segments) for (const c of [s.from, s.to]) served.set(c, (served.get(c) ?? 0) + 1);
-  const towns = [...network.cities.values()].filter((c) => !c.edge).sort((a, b) => b.population / (1 + (served.get(b.id) ?? 0)) - a.population / (1 + (served.get(a.id) ?? 0))).slice(0, 12);
+  // A town answering a rival's line founds its own road from home; otherwise the towns most in want of one.
+  const towns = at
+    ? [network.cities.get(at.town)].filter((c): c is City => !!c && !c.edge)
+    : [...network.cities.values()].filter((c) => !c.edge).sort((a, b) => b.population / (1 + (served.get(b.id) ?? 0)) - a.population / (1 + (served.get(a.id) ?? 0))).slice(0, 12);
   let from: City | undefined;
   let line: ReturnType<typeof bestLine> = null;
   // A man who has come to found a road tries the towns in turn until one has a line to build.
@@ -126,9 +129,9 @@ export function foundRoad(state: RailGameState, news: RailNews[], offered: Baron
     challenge: false, canvassed: false, treasury: capital, bonds: 0, bondInterest: 0, constructionBonds: 0, invested: 0, receivership: 0, founded: true, floated: state.market,
   };
   startLine(state, id, holder, from.id, to.id, line, line.cost * 1.15 - capital);
-  news.push({ kind: 'building', railroad: id, text: baron
+  news.push({ kind: 'building', railroad: id, text: (at ? `${at.lead} ` : '') + (baron
     ? `${baron.name} charters the ${name} with ${`${cur()}${capital.toLocaleString('en-US')}`} of stock, half of it his own, to build from ${from.name} to ${to.name}, ${line.miles} miles.`
-    : `The merchants of ${from.name} charter the ${name}, ${cur()}${capital.toLocaleString('en-US')} of stock, to build ${line.miles} miles to ${to.name}.` });
+    : `The merchants of ${from.name} charter the ${name}, ${cur()}${capital.toLocaleString('en-US')} of stock, to build ${line.miles} miles to ${to.name}.`) });
   return true;
 }
 

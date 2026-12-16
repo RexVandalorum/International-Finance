@@ -316,6 +316,7 @@ const barons: Baron[] = [
   {
     id: 'forbes', name: 'John Murray Forbes', born: 1813, arrives: 1846, color: '#1d7a5a', cash: 2_000_000,
     arrivesText: 'John Murray Forbes and his Boston friends buy the Michigan Central from the State of Michigan for two millions, with Erastus Corning of Albany beside them, and set out to carry it to Chicago.',
+    takesOver: { railroad: 'michigan-central', from: 'board', year: 1846, month: 9, text: 'The State of Michigan sells its Central railroad, Detroit to Kalamazoo, to John Murray Forbes and the Boston associates for two millions. The road is theirs from today.' },
     blurb: 'A Boston China trader who has decided the money of the future is in western railroads. Careful, patient, and rich.',
     aims: {
       aggression: 0.3, raiding: 0.3, building: 0.7, pooling: 0.9,
@@ -380,6 +381,23 @@ const lines1840: Railroad[] = [
     control: 'The State of Michigan, whose bonds are in default', stock: 0.9 * M, bonds: 0, insiders: 0.05, condition: 0.55,
     segments: [{ from: 'monroe', to: 'adrian', miles: 36 }],
     blurb: 'Built by the State of Michigan from Monroe to Adrian under its own improvement act, and stopped there when the money ran out. Its great rival, the state\'s Central road, is building west from Detroit.',
+  },  {
+    id: 'michigan-central', name: 'Michigan Central Railroad', short: 'Michigan Central', gauge: 'standard', chartered: 1837,
+    control: 'The State of Michigan, whose bonds are in default', stock: 1.2 * M, bonds: 0, insiders: 0.05, condition: 0.6,
+    segments: [{ from: 'detroit', to: 'ypsilanti', miles: 30 }, { from: 'ypsilanti', to: 'ann-arbor', miles: 8 }],
+    blurb: 'The State of Michigan\'s Central road, open from Detroit to Ann Arbor on strap iron and building west for Kalamazoo and the lake as fast as a bankrupt state can pay for it.',
+  },
+  {
+    id: 'little-miami', name: 'Little Miami Railroad', short: 'Little Miami', gauge: 'standard', chartered: 1836,
+    control: 'A Cincinnati board, with the city\'s credit behind it', stock: 0.5 * M, bonds: 0, insiders: 0.15, condition: 0.8,
+    segments: [],
+    blurb: 'Chartered to run up the valley of the Little Miami from Cincinnati to Springfield, and there meet the Mad River road from the lake. Graded out of Cincinnati; the iron is bought on the city\'s bonds.',
+  },
+  {
+    id: 'mad-river', name: 'Mad River and Lake Erie Railroad', short: 'Mad River', gauge: 'standard', chartered: 1832,
+    control: 'A Sandusky board, with Ohio state money in it', stock: 0.6 * M, bonds: 0, insiders: 0.15, condition: 0.6,
+    segments: [{ from: 'sandusky-oh', to: 'bellevue-oh', miles: 16 }],
+    blurb: 'The first railroad in Ohio, sixteen miles from Sandusky Bay to Bellevue, with a locomotive called the Sandusky. It means to reach Springfield and the Little Miami, and so make one line from the lake to the Ohio.',
   },
 ];
 
