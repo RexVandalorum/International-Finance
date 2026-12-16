@@ -20,9 +20,18 @@ export interface Network {
   railroads: Map<string, Railroad>;
   /** Edges leaving each city, in both directions along every segment. */
   edges: Map<string, Edge[]>;
+  /**
+   * What handing freight between two particular roads costs over the usual,
+   * in equivalent miles, keyed "a|b" with the ids in order: less where one is
+   * bound by contract to send its cars to the other, more where it may not.
+   */
+  interchange?: Record<string, number>;
 }
 
-export function buildNetwork(scenario: RailScenario): Network {
+/** The key of a pair of roads in a network's interchange costs, the same whichever way the freight goes. */
+export const roadPair = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+
+export function buildNetwork(scenario: RailScenario, interchange?: Record<string, number>): Network {
   const cities = new Map(scenario.cities.map((c) => [c.id, c]));
   const railroads = new Map(scenario.railroads.map((r) => [r.id, r]));
   const edges = new Map<string, Edge[]>(scenario.cities.map((c) => [c.id, []]));
@@ -43,7 +52,7 @@ export function buildNetwork(scenario: RailScenario): Network {
       });
     }
   }
-  return { scenario, cities, railroads, edges };
+  return { scenario, cities, railroads, edges, ...(interchange && Object.keys(interchange).length ? { interchange } : {}) };
 }
 
 export function routeMiles(railroad: Railroad): number {
@@ -142,6 +151,8 @@ interface NetworkIndex {
   roads: Railroad[];
   /** Edges leaving each numbered city: far city, road number, miles, and the edge itself. */
   out: { to: number; road: number; miles: number; edge: Edge }[][];
+  /** The extra cost of handing freight from one numbered road to another, road * roads + road; missing when there is none. */
+  extra?: Float64Array;
 }
 const indexes = new WeakMap<Network, NetworkIndex>();
 
@@ -153,7 +164,18 @@ function indexOf(network: Network): NetworkIndex {
   const roads = [...network.railroads.values()];
   const road = new Map(roads.map((r, i) => [r.id, i]));
   const out = ids.map((id) => (network.edges.get(id) ?? []).map((edge) => ({ to: city.get(edge.to)!, road: road.get(edge.railroad.id)!, miles: edge.miles, edge })));
-  ix = { city, road, roads, out };
+  let extra: Float64Array | undefined;
+  if (network.interchange) {
+    extra = new Float64Array(roads.length * roads.length);
+    for (const [k, v] of Object.entries(network.interchange)) {
+      const [a, b] = k.split('|') as [string, string];
+      const ia = road.get(a), ib = road.get(b);
+      if (ia === undefined || ib === undefined) continue;
+      extra[ia * roads.length + ib] = v;
+      extra[ib * roads.length + ia] = v;
+    }
+  }
+  ix = { city, road, roads, out, ...(extra ? { extra } : {}) };
   indexes.set(network, ix);
   return ix;
 }
@@ -228,6 +250,8 @@ function routeTree(network: Network, from: string, exclude?: ReadonlySet<string>
   if (cached) return cached;
   const ix = indexOf(network);
   const roadsN = ix.roads.length + 1;
+  const extra = ix.extra;
+  const roadsCount = ix.roads.length;
   // A state is a city and the road arrived on (0 for none), numbered city * roadsN + road + 1.
   const best = new Float64Array(ix.out.length * roadsN).fill(Infinity);
   const tree: RouteTree = { reached: new Int32Array(ix.out.length).fill(-1), city: [], miles: [], prev: [], via: [] };
@@ -265,6 +289,7 @@ function routeTree(network: Network, from: string, exclude?: ReadonlySet<string>
       if (arrivedOn && on !== e.road) {
         next += INTERCHANGE_PENALTY;
         if (arrivedOn.gauge !== e.edge.railroad.gauge) next += GAUGE_BREAK_PENALTY;
+        if (extra) next = Math.max(c + e.miles, next + extra[on * roadsCount + e.road]!);
       }
       const k = e.to * roadsN + e.road + 1;
       if (next < best[k]!) {

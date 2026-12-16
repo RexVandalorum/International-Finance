@@ -63,6 +63,7 @@ import { officeMonth } from './office';
 import { bossesMonth } from './bosses';
 import { favoursMonth } from './favours';
 import { leasesMonth } from './leases';
+import { trunksMonth } from './trunks';
 import { stateBillsMonth } from './stateBills';
 import { lobbyistMonth } from './lobbyist';
 import { legalMonth } from './legal';
@@ -176,6 +177,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   },
   { name: 'solvency', run: ({ next, rng, news }) => checkSolvency(next, rng, news) },
   { name: 'indiana', run: ({ next, news }) => indianaMonth(next, news) },
+  { name: 'trunks', run: ({ next, news }) => trunksMonth(next, news) },
   // The barons' consolidations come before anything that takes the roads as given this month.
   { name: 'baronMergers', run: ({ next, news }) => baronMergersMonth(next, news) },
   { name: 'rivals', run: ({ next, rng, news }) => rivalsMonth(next, rng, news, baronBuys(next)) },

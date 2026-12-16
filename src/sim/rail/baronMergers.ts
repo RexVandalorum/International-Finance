@@ -66,7 +66,8 @@ function deals(state: RailGameState): Deal[] {
   const ready = (r: Railroad) => {
     const c = state.companies[r.id];
     // A road history already has down for a joining waits for it.
-    return !!c && r.segments.length > 0 && c.receivership === 0 && c.price > 0 && !state.projects.some((p) => p.railroad === r.id && p.stage === 'charter') && !comingFor(state, r.id);
+    // A leased line is its lessee's to run, not its board's to sell.
+    return !!c && !c.lease && r.segments.length > 0 && c.receivership === 0 && c.price > 0 && !state.projects.some((p) => p.railroad === r.id && p.stage === 'charter') && !comingFor(state, r.id);
   };
   const roads = [...network.railroads.values()].filter(ready);
   const out: Deal[] = [];

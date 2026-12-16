@@ -78,6 +78,7 @@ import { type Candidacy, type Office, type OfficeKind } from './office';
 import { type BidTier, type BossState } from './bosses';
 import { type Favours } from './favours';
 import { leaseDividend, type Lease } from './leases';
+import type { TrunkState } from './trunks';
 import { stateLawCostFactor, type RoadLaw, type StateBillId, type StateBills, type StateLawId } from './stateBills';
 import { type BudgetTier, type LobbyistId, type LobbyPreset, type ProjectOrder } from './lobbyist';
 import { type GuardTier, type LegalState } from './legal';
@@ -248,7 +249,7 @@ const remember = <T,>(m: Map<string, T>, k: string, v: T) => {
  * again when these all match the last call's: the long key is built only when
  * something changed (or the state was copied, which gives new references).
  */
-type WorldInputs = { scenarioId: string; finds?: Find[]; promoted?: PromotedTown[]; cut?: Record<string, string[]>; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }>; sandbox?: Sandbox; wound?: string[] };
+type WorldInputs = { scenarioId: string; finds?: Find[]; promoted?: PromotedTown[]; cut?: Record<string, string[]>; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }>; sandbox?: Sandbox; wound?: string[]; trunks?: { pairs?: Record<string, number> } };
 let lastWorld: { sig: unknown[]; world: World } | undefined;
 function worldSignature(state: WorldInputs): unknown[] {
   const sig: unknown[] = [state.scenarioId];
@@ -271,6 +272,9 @@ function worldSignature(state: WorldInputs): unknown[] {
   for (const k in state.renamed ?? {}) sig.push(k, state.renamed![k]!.name, state.renamed![k]!.short);
   sig.push('|');
   for (const w of state.wound ?? []) sig.push(w);
+  sig.push('|');
+  const pairs = state.trunks?.pairs;
+  for (const k in pairs ?? {}) sig.push(k, pairs![k]);
   const sb = state.sandbox;
   if (sb) sig.push('|', sb, sb.shift, sb.closed, sb.closed?.length, sb.absent, sb.absent?.length, sb.madeRoads, sb.madeRoads?.length, sb.newBarons, sb.newBarons?.length, sb.arrivals);
   return sig;
@@ -308,7 +312,10 @@ function worldFor(state: WorldInputs): World {
   // Track spun off to another company is cut from the line it came with.
   const kept = (x: Railroad) => (cut[x.id]?.length ? x.segments.filter((s) => !cut[x.id]!.includes(pair(s))) : x.segments);
   // A new name changes nothing about where traffic can go: the flows are kept by the shape of the track alone.
-  const shapeKey = `${Object.entries(merged).map(([k, v]) => `${k}>${v}`).join(',')}|${Object.entries(gauges).map(([k, v]) => `${k}=${v}`).join(',')}${sandKey}${cutKey}`;
+  // Contracts and quarrels between roads change which way the freight goes, as a new shape of the track would.
+  const pairs = state.trunks?.pairs;
+  const pairKey = pairs && Object.keys(pairs).length ? `|ix:${Object.entries(pairs).map(([k, v]) => `${k}=${v}`).join(',')}` : '';
+  const shapeKey = `${Object.entries(merged).map(([k, v]) => `${k}>${v}`).join(',')}|${Object.entries(gauges).map(([k, v]) => `${k}=${v}`).join(',')}${sandKey}${cutKey}${pairKey}`;
   const nameKey = Object.keys(renamed).length ? `|${Object.entries(renamed).map(([k, v]) => `${k}:${v.name}`).join(',')}` : '';
   const promoted = state.promoted ?? [];
   const trackKey = `${state.scenarioId}|${shapeKey}${promoted.length ? `|v:${promoted.map((p) => p.id).join(',')}` : ''}|${built.map((b) => `${b.railroad}:${b.from}-${b.to}${b.stops?.length ? `/${b.stops.join('/')}` : ''}`).join(',')}`;
@@ -356,7 +363,7 @@ function worldFor(state: WorldInputs): World {
     const cities0 = promoted.length ? [...base.cities, ...promotedCities(promoted)] : base.cities;
     const cities = struckAt.size ? cities0.map((c) => (struckAt.has(c.id) && !c.industry ? { ...c, industry: struckAt.get(c.id)! } : c)) : cities0;
     const scenario = founded.length || built.length || upgrades.length || promoted.length || struck.length || shapeKey !== '|' || nameKey ? { ...base, railroads, barons, ...(cities !== base.cities ? { cities } : {}), ...(shift ? { startYear: base.startYear + shift, endYear: base.endYear + shift } : {}) } : base;
-    const network = buildNetwork(scenario);
+    const network = buildNetwork(scenario, pairs);
     let plan = flowCache.get(trackKey);
     if (!plan) {
       // New track only adds to the map: start from the routes of the last shape it grew from.
@@ -1086,6 +1093,8 @@ export interface RailGameState {
   events: string[];
   /** Railroad fever in Indiana: the schemes got up, and the history already done. */
   indiana?: IndianaState;
+  /** Gateway to Chicago: the trunk lines' bids for leases, their traffic contracts and their quarrels. */
+  trunks?: TrunkState;
   /** Bonds the towns have voted the railroads and are paying in, or not. */
   pledges?: Pledge[];
   /** Every road and town that has voted it bonds, as railroad|town: a town votes a road aid once. */
@@ -1245,6 +1254,10 @@ export type RailAction =
   | { type: 'favour'; id: number; grant: boolean }
   /** Give a leased line back, paying a year's rental. */
   | { type: 'surrenderLease'; lessor: string }
+  | { type: 'takeLeaseBid'; road: string; trunk: string }
+  | { type: 'raiseLeaseBid'; road: string; trunk: string }
+  | { type: 'answerContract'; road: string; trunk: string; sign: boolean }
+  | { type: 'breakContract'; road: string }
   | { type: 'setStock'; railroad: string; stock: RollingStock }
   | { type: 'setLabor'; railroad: string; policy: LaborPolicy }
   | { type: 'setSafety'; railroad: string; safety: Safety }
