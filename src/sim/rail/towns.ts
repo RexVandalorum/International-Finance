@@ -225,7 +225,7 @@ export const VILLAGES: { name: string; at: Pt }[] = [
   { name: 'Morgantown', at: [-79.96, 39.63] },
   { name: 'Point Pleasant', at: [-82.14, 38.84] },
   { name: 'Frankfort', at: [-84.87, 38.2] },
-  { name: 'Covington', at: [-84.51, 39.08] },
+  { name: 'Covington', at: [-84.5, 38.86] },
   { name: 'Paris', at: [-84.25, 38.21] },
   { name: 'Maysville', at: [-83.74, 38.64] },
   { name: 'Bardstown', at: [-85.47, 37.81] },

@@ -837,7 +837,7 @@ export function RailApp() {
           <FloatWindow title={selectionTitle(network, selection)} onClose={() => setSelection(null)} wake={wake} domId="detail-win">
             {selection?.kind === 'state' ? (
               <StateDetail network={network} game={game} name={selection.id} act={act} onSelect={select} controllers={controllers} />
-            ) : <RailDetail network={network} game={game} selection={selection} onSelect={select} act={act} />}
+            ) : <RailDetail network={network} game={game} selection={selection} onSelect={select} act={act} onBuild={(r, t) => goTo('construction', r, t)} />}
           </FloatWindow>
         )}
         {roads.filter((w) => network.railroads.has(w.id)).map((w) => (
@@ -845,7 +845,7 @@ export function RailApp() {
             storeKey={w.slot ? `road${w.slot + 1}` : undefined} start={w.slot ? { x: -1, y: 12 + 44 * w.slot } : undefined}
             z={7 + roads.filter((x) => x.top < w.top).length} domId={`road-win-${w.id}`} onFront={() => frontRoad(w.id)}
             tools={<RoadTools network={network} game={game} railroad={w.id} goTo={goTo} />}>
-            <RailDetail network={network} game={game} selection={{ kind: 'railroad', id: w.id }} onSelect={select} act={act} />
+            <RailDetail network={network} game={game} selection={{ kind: 'railroad', id: w.id }} onSelect={select} act={act} onBuild={(r, t) => goTo('construction', r, t)} />
           </FloatWindow>
         ))}
       </div>

@@ -29,9 +29,9 @@ const DESKS: { id: Desk; icon: IconName; label: string; tip: string }[] = [
 
 const MONTHS = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
 
-export function Tile({ label, value, sub, tone, tip }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'up' | 'down'; tip?: string }) {
+export function Tile({ label, value, sub, tone, tip, wide = false }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'up' | 'down'; tip?: string; wide?: boolean }) {
   return (
-    <div className="fin-tile" data-tip={tip}>
+    <div className={`fin-tile${wide ? ' fin-tile-wide fin-tile-row' : ''}`} data-tip={tip}>
       <dt>{label}</dt>
       <dd><strong className={tone ?? ''}>{value}</strong>{sub ? <span className="quiet">{sub}</span> : null}</dd>
     </div>

@@ -192,6 +192,22 @@ export function capacityFactor(tech: Tech, rails: number): number {
   return Math.round(along(CAPACITY_CURVE, r) * 100) / 100;
 }
 
+/** Years after steel rails first roll before a road of middling means has relaid with them. */
+const STEEL_SPREAD = 15;
+
+/** The plant a road of middling age and means runs this year: a little behind the best, on iron until steel has spread. */
+export function typicalPlant(year: number, steelYear: number | null): { tech: Tech; rails: number } {
+  const at = (p: TechPart) => Math.max(1, frontier(p, year) - TYPICAL_BEHIND);
+  const spread = steelYear === null ? 0 : Math.max(0, Math.min(1, (year - steelYear) / STEEL_SPREAD));
+  return { tech: { engines: at('engines'), cars: at('cars'), shops: at('shops') }, rails: RAIL_RATING.iron + spread * (RAIL_RATING.steel - RAIL_RATING.iron) };
+}
+
+/** What a typical road's track carried this year, against the 1865 standard: the yardstick a road's own plant is measured by. */
+export function typicalCapacity(year: number, steelYear: number | null): number {
+  const t = typicalPlant(year, steelYear);
+  return capacityFactor(t.tech, t.rails);
+}
+
 /** How far an engine runs before it must be changed, from the engines and the shops and stations along the line. */
 export function engineRange(tech: Tech, rails: number): number {
   return Math.round(along(RANGE_CURVE, 0.6 * effectiveEngines(tech, rails) + 0.4 * tech.shops));

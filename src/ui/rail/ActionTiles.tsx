@@ -23,8 +23,10 @@ export interface ActionTile {
   off?: boolean;
   /** A warning mark in the corner, with its reason. */
   flag?: string | null;
-  /** What opens underneath when the tile is clicked. */
+  /** What opens underneath when the tile is clicked; a tile with none only runs `onClick`. */
   body: ReactNode;
+  /** Run as the tile is opened, or clicked when it has no body. */
+  onClick?: () => void;
 }
 
 /** Lines as one tooltip of bullets. Empty and false lines are left out. */
@@ -46,7 +48,7 @@ export function ActionTiles({ tiles, label, start = null, className = '', menu =
           return (
             <section key={t.id} className={`agent-tile action-tile${t.kind ? ` tile-${t.kind}` : ''}${isOpen ? ' open' : ''}${t.done ? ' filled' : ''}${t.off ? ' off' : ''}`}>
               <button type="button" className="agent-tile-head" aria-expanded={isOpen} aria-haspopup={menu ? 'dialog' : undefined} data-tile={t.id}
-                onClick={(e) => { setAnchor(e.currentTarget.getBoundingClientRect()); setOpen(isOpen ? null : t.id); }} data-tip={t.tip || undefined}>
+                onClick={(e) => { if (!isOpen) t.onClick?.(); if (t.body == null) return; setAnchor(e.currentTarget.getBoundingClientRect()); setOpen(isOpen ? null : t.id); }} data-tip={t.tip || undefined}>
                 <Icon name={t.icon} size={16} />
                 <span className="agent-tile-title">{t.title}</span>
                 <span className="agent-tile-who small">{t.sub ?? ' '}</span>

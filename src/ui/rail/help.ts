@@ -62,8 +62,15 @@ export const HELP = {
   },
   plant: {
     title: 'Engines and plant',
-    game: 'Each road\'s engines, cars, and shops and stations are rated from 1, the little four-wheelers of 1830, to 5, the heavy engines of the 1880s; its rails from the iron or steel in its divisions. Better plant carries more on the same track, runs farther before the engines must be changed, and burns less coal. Old plant loses shippers to better-equipped rivals on the same route, and the men resent engines and couplers that maim them. The builders bring out something better every few years. The general superintendent\'s budget buys engines and cars and the chief engineer\'s builds shops and stations: replacing them as they wear out is part of ordinary running costs, making do saves money while the plant falls behind, and buying ahead catches up. Heavy engines need steel rails to pull full trains.',
-    history: 'In 1844 an English engine of twelve tons drew a train of a hundred tons. By 1865 an American 4-4-0 of thirty tons drew four hundred, and the Consolidation of 1866 twice that. The telegraph, the air brake of 1869 and the automatic coupler of 1873 changed how trains were run as much as the engines did.',
+    game: '',
+    points: [
+      'Engines, cars, and shops and stations are rated 1 (1830) to 5 (the 1880s); rails by their iron or steel.',
+      'Carries compares your track with a typical road of the same year: better plant hauls more on the same track.',
+      'Better engines run farther between changes and burn less coal.',
+      'Shippers leave old plant for better-equipped rivals, and the men resent engines and couplers that maim them.',
+      'The superintendent\'s budget buys engines and cars; the chief engineer\'s builds shops and stations.',
+      'Heavy engines need steel rails to pull full trains.',
+    ],
   },
   divisions: {
     title: 'Divisions',

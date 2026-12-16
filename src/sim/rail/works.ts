@@ -165,6 +165,25 @@ export function strikeFactor(state: RailGameState, railroad: string): number {
   return 0.5 ** facilitiesOf(state, railroad).filter((f) => f.kind === 'housing').length;
 }
 
+/** Upkeep a year, as a share of a work's smallest price: painting, roofs, boilers and the watchman. */
+export const WORK_UPKEEP = 0.04;
+
+/** What one work costs to keep up a year at its city: dearer where land and labour are dear. */
+export function workUpkeep(state: RailGameState, kind: WorkKind, people: number): number {
+  const city = 0.75 + 0.5 * Math.min(1, people / 100_000);
+  return WORKS[kind].floor * WORK_UPKEEP * city * state.costLevel;
+}
+
+/** What all a road's works cost to keep up, a month. */
+export function worksUpkeep(state: RailGameState, network: Network, railroad: string): number {
+  let s = 0;
+  for (const f of facilitiesOf(state, railroad)) {
+    const c = network.cities.get(f.city);
+    if (c && WORKS[f.kind]) s += workUpkeep(state, f.kind, populationNow(state, c));
+  }
+  return s / 12;
+}
+
 /** What a work in this city would add to the road's revenue or save it, a year. */
 export function worksGain(state: RailGameState, railroad: string, city: string, kind: WorkKind): number {
   const { network } = worldOf(state);
