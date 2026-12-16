@@ -94,11 +94,12 @@ export function findRoute(network: Network, from: string, to: string, exclude?: 
   if (from === to) return { from, to, miles: 0, legs: [], gaugeBreaks: [], interchanges: [] };
   // A place no track reaches has no route, and searching for one costs the whole map.
   if (!network.edges.get(from)?.length || !network.edges.get(to)?.length) return null;
-  const end = routeTree(network, from, exclude).get(to);
-  return end ? buildRoute(network, end) : null;
-  function buildRoute(net: Network, end: RouteState): Route {
+  const tree = routeTree(network, from, exclude);
+  const end = tree.reached[indexOf(network).city.get(to)!]!;
+  return end >= 0 ? buildRoute(network, tree, end) : null;
+  function buildRoute(net: Network, t: RouteTree, end: number): Route {
     const steps: { from: string; edge: Edge }[] = [];
-    for (let s: RouteState | null = end; s?.prev && s.via; s = s.prev) steps.unshift({ from: s.prev.city, edge: s.via });
+    for (let s = end; t.prev[s]! >= 0; s = t.prev[s]!) steps.unshift({ from: t.city[t.prev[s]!]!, edge: t.via[s]! });
     const legs: RouteLeg[] = [];
     const gaugeBreaks: string[] = [];
     const interchanges: string[] = [];
@@ -116,12 +117,23 @@ export function findRoute(network: Network, from: string, to: string, exclude?: 
         legs.push({ railroad: edge.railroad.id, from: stepFrom, to: edge.to, miles: edge.miles, cities: [stepFrom, edge.to] });
       }
     }
-    return { from, to, miles: end.miles, legs, gaugeBreaks, interchanges };
+    return { from, to, miles: t.miles[end]!, legs, gaugeBreaks, interchanges };
   }
 }
 
-type RouteState = { city: string; railroad: string | null; cost: number; miles: number; prev: RouteState | null; via: Edge | null };
-const routeTrees = new WeakMap<Network, Map<string, Map<string, RouteState>>>();
+/**
+ * The cheapest way into every city from one origin, kept as flat lists of search
+ * states: each state's city, miles so far, the state it came from (-1 at the
+ * origin) and the edge it came by. `reached` gives each numbered city's state, or -1.
+ */
+interface RouteTree {
+  reached: Int32Array;
+  city: string[];
+  miles: number[];
+  prev: number[];
+  via: (Edge | null)[];
+}
+const routeTrees = new WeakMap<Network, Map<string, RouteTree>>();
 
 /** The network with its cities and roads numbered, so the route search can keep its books in plain arrays. */
 interface NetworkIndex {
@@ -146,25 +158,31 @@ function indexOf(network: Network): NetworkIndex {
   return ix;
 }
 
-/** A binary heap of numbers ordered by a cost array, ties going to the one pushed first. */
+/** A binary heap of numbers ordered by a cost given with each, ties going to the one pushed first. */
 class Heap {
   private items: number[] = [];
+  private keys: number[] = [];
   private order: number[] = [];
   private seq = 0;
-  constructor(private cost: (n: number) => number) {}
   get size(): number {
     return this.items.length;
   }
   private less(i: number, j: number): boolean {
-    const a = this.cost(this.items[i]!), b = this.cost(this.items[j]!);
+    const a = this.keys[i]!, b = this.keys[j]!;
     return a < b || (a === b && this.order[i]! < this.order[j]!);
   }
   private swap(i: number, j: number): void {
-    [this.items[i], this.items[j]] = [this.items[j]!, this.items[i]!];
-    [this.order[i], this.order[j]] = [this.order[j]!, this.order[i]!];
+    const it = this.items[i]!, k = this.keys[i]!, o = this.order[i]!;
+    this.items[i] = this.items[j]!;
+    this.keys[i] = this.keys[j]!;
+    this.order[i] = this.order[j]!;
+    this.items[j] = it;
+    this.keys[j] = k;
+    this.order[j] = o;
   }
-  push(n: number): void {
+  push(n: number, cost: number): void {
     this.items.push(n);
+    this.keys.push(cost);
     this.order.push(this.seq++);
     for (let i = this.items.length - 1; i > 0; ) {
       const p = (i - 1) >> 1;
@@ -176,15 +194,18 @@ class Heap {
   pop(): number {
     const top = this.items[0]!;
     const last = this.items.pop()!;
+    const lastKey = this.keys.pop()!;
     const lastOrder = this.order.pop()!;
-    if (this.items.length) {
+    const size = this.items.length;
+    if (size) {
       this.items[0] = last;
+      this.keys[0] = lastKey;
       this.order[0] = lastOrder;
       for (let i = 0; ; ) {
         const l = 2 * i + 1, r = l + 1;
         let m = i;
-        if (l < this.items.length && this.less(l, m)) m = l;
-        if (r < this.items.length && this.less(r, m)) m = r;
+        if (l < size && this.less(l, m)) m = l;
+        if (r < size && this.less(r, m)) m = r;
         if (m === i) break;
         this.swap(i, m);
         i = m;
@@ -199,7 +220,7 @@ class Heap {
  * network. State = (city, railroad arrived on); the first time a city is
  * taken off the open list is its cheapest way in.
  */
-function routeTree(network: Network, from: string, exclude?: ReadonlySet<string>): Map<string, RouteState> {
+function routeTree(network: Network, from: string, exclude?: ReadonlySet<string>): RouteTree {
   let trees = routeTrees.get(network);
   if (!trees) routeTrees.set(network, (trees = new Map()));
   const treeKey = `${from}|${exclude ? [...exclude].sort().join(',') : ''}`;
@@ -209,49 +230,59 @@ function routeTree(network: Network, from: string, exclude?: ReadonlySet<string>
   const roadsN = ix.roads.length + 1;
   // A state is a city and the road arrived on (0 for none), numbered city * roadsN + road + 1.
   const best = new Float64Array(ix.out.length * roadsN).fill(Infinity);
-  const states: RouteState[] = [];
-  const heap = new Heap((n) => states[n]!.cost);
-  const done = new Uint8Array(ix.out.length);
+  const tree: RouteTree = { reached: new Int32Array(ix.out.length).fill(-1), city: [], miles: [], prev: [], via: [] };
+  const cost: number[] = [];
+  const at: number[] = [];
+  const roadNum: number[] = [];
+  const heap = new Heap();
   const barred = new Uint8Array(ix.roads.length);
   for (const id of exclude ?? []) {
     const r = ix.road.get(id);
     if (r !== undefined) barred[r] = 1;
   }
-  const reached = new Map<string, RouteState>();
   const origin = ix.city.get(from)!;
-  states.push({ city: from, railroad: null, cost: 0, miles: 0, prev: null, via: null });
+  tree.city.push(from);
+  tree.miles.push(0);
+  tree.prev.push(-1);
+  tree.via.push(null);
+  cost.push(0);
+  at.push(origin);
+  roadNum.push(-1);
   best[origin * roadsN] = 0;
-  heap.push(0);
-  const roadNum: number[] = [-1];
+  heap.push(0, 0);
   while (heap.size) {
     const n = heap.pop();
-    const current = states[n]!;
-    const here = ix.city.get(current.city)!;
+    const here = at[n]!;
+    const c = cost[n]!;
     const on = roadNum[n]!;
-    if (!done[here]) {
-      done[here] = 1;
-      reached.set(current.city, current);
-    }
-    if (best[here * roadsN + on + 1]! < current.cost) continue;
+    if (tree.reached[here]! < 0) tree.reached[here] = n;
+    if (best[here * roadsN + on + 1]! < c) continue;
     const arrivedOn = on >= 0 ? ix.roads[on]! : null;
+    const m = tree.miles[n]!;
     for (const e of ix.out[here]!) {
       if (barred[e.road]) continue;
-      let cost = current.cost + e.miles;
+      let next = c + e.miles;
       if (arrivedOn && on !== e.road) {
-        cost += INTERCHANGE_PENALTY;
-        if (arrivedOn.gauge !== e.edge.railroad.gauge) cost += GAUGE_BREAK_PENALTY;
+        next += INTERCHANGE_PENALTY;
+        if (arrivedOn.gauge !== e.edge.railroad.gauge) next += GAUGE_BREAK_PENALTY;
       }
       const k = e.to * roadsN + e.road + 1;
-      if (cost < best[k]!) {
-        best[k] = cost;
+      if (next < best[k]!) {
+        best[k] = next;
+        const s = cost.length;
+        cost.push(next);
+        at.push(e.to);
         roadNum.push(e.road);
-        states.push({ city: e.edge.to, railroad: e.edge.railroad.id, cost, miles: current.miles + e.miles, prev: current, via: e.edge });
-        heap.push(states.length - 1);
+        tree.city.push(e.edge.to);
+        tree.miles.push(m + e.miles);
+        tree.prev.push(n);
+        tree.via.push(e.edge);
+        heap.push(s, next);
       }
     }
   }
-  trees.set(treeKey, reached);
-  return reached;
+  trees.set(treeKey, tree);
+  return tree;
 }
 
 /** Shortest distance in miles from one city to every other, ignoring changes of company. Unreached cities are Infinity. */
@@ -261,8 +292,8 @@ export function milesFrom(network: Network, from: string): Float64Array {
   const start = ix.city.get(from);
   if (start === undefined) return dist;
   dist[start] = 0;
-  const heap = new Heap((n) => dist[n]!);
-  heap.push(start);
+  const heap = new Heap();
+  heap.push(start, 0);
   const done = new Uint8Array(ix.out.length);
   while (heap.size) {
     const here = heap.pop();
@@ -272,7 +303,7 @@ export function milesFrom(network: Network, from: string): Float64Array {
       const d = dist[here]! + e.miles;
       if (d < dist[e.to]!) {
         dist[e.to] = d;
-        heap.push(e.to);
+        heap.push(e.to, d);
       }
     }
   }

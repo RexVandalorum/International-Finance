@@ -15,6 +15,7 @@ import { ClockControls, useClock } from './Clock';
 import { EventPopup, PopupSettings, popsUp, usePopPrefs } from './EventPopup';
 import { bridgeAskDay, claimDay, hasArrived, meetingDay, offerDay, wagesDay, warningDay, workAskDay } from './arrivals';
 import { agentWordFor, AgentWordPopup, loadAgentWord } from './AgentWord';
+import { settleMonth } from './settleMonth';
 import { arrived, Gazette, GazetteOptions, pauseFor, stampToday, useGazettePrefs } from './Gazette';
 import { exchangeOf, exchangeWorth, weekOf } from '../../sim/rail/exchange';
 import { businessWord, MarketDetail, moodWord, TOPIC_LABEL, type MarketTopic } from './MarketDetail';
@@ -242,17 +243,47 @@ export function RailApp() {
     setSeen((s) => ({ ...s, [drawer]: turn }));
   }, [drawer, turn]);
 
-  const act = (a: RailAction) => setGame((g) => {
-    const next = stampToday(railStep(g, a), clock.day);
+  // The game as last set, ahead of the render that shows it, for the month's end to start from.
+  const latest = useRef(game);
+  latest.current = game;
+  /** The month being settled in the background, counted so a game loaded meanwhile is not overwritten. */
+  const settling = useRef<number | null>(null);
+  const settles = useRef(0);
+  /** Your moves made while the month settles, made as the new month opens. */
+  const held = useRef<RailAction[]>([]);
+  const step = (g: RailGameState, a: RailAction, day: number) => {
+    const next = stampToday(railStep(g, a), day);
     // A company you have just chartered asks for its officers at once.
     if (a.type === 'found' && next !== g) {
       const id = `own-${g.nextId}`;
       queueMicrotask(() => setToStaff((q) => (q.some((s) => s.id === id) ? q : [...q, { id, settled: false }])));
     }
     return next;
-  });
+  };
+  const act = (a: RailAction) => {
+    if (settling.current !== null) {
+      held.current.push(a);
+      return;
+    }
+    setGame((g) => (latest.current = step(g, a, clock.day)));
+  };
   // The month settles itself when the clock runs out its last day; there is no settling it early.
-  const settle = () => setGame((g) => (g.finished ? g : railStep(g, { type: 'endTurn' })));
+  // It is worked out in the background, so the page stays live while it is.
+  const settle = () => {
+    const g = latest.current;
+    if (g.finished || settling.current !== null) return;
+    const n = (settling.current = ++settles.current);
+    settleMonth(g, (next) => {
+      if (settling.current !== n) return;
+      settling.current = null;
+      const moves = held.current;
+      held.current = [];
+      const after = moves.reduce((s, a) => step(s, a, 1), next);
+      latest.current = after;
+      setGame(after);
+      clock.newMonth();
+    });
+  };
   const clock = useClock({ year: game.year, month: game.month, finished: game.finished, onMonthEnd: settle });
   const [gazettePrefs, setGazettePrefs] = useGazettePrefs();
   const [tickerPrefs, setTickerPrefs] = useTickerPrefs();
@@ -493,6 +524,10 @@ export function RailApp() {
   const [warming, setWarming] = useState(0);
   /** A new or loaded game: forget the old one's selection and the roads it had won. */
   const replaceGame = (g: RailGameState) => {
+    // A month settling for the game put away is dropped, and the moves held for it.
+    settling.current = null;
+    held.current = [];
+    clock.newMonth();
     known.current = null;
     popSeen.current = null;
     setPopQueue([]);
@@ -665,7 +700,7 @@ export function RailApp() {
       {bios && <Biographies network={network} scenario={network.scenario} onClose={() => setBios(false)} />}
       {ending && !setup && (
         <EndGame network={network} game={game}
-          onPlayOn={() => { setEndShown(null); setGame((g) => railStep(g, { type: 'playOn' })); }}
+          onPlayOn={() => { setEndShown(null); setGame((g) => (latest.current = railStep(g, { type: 'playOn' }))); }}
           onNew={() => { setEndShown(game.worthHistory.length); setSetup('menu'); }}
           onClose={() => setEndShown(game.worthHistory.length)} />
       )}

@@ -241,7 +241,52 @@ const remember = <T,>(m: Map<string, T>, k: string, v: T) => {
   m.set(k, v);
 };
 
-export function worldOf(state: { scenarioId: string; finds?: Find[]; promoted?: PromotedTown[]; cut?: Record<string, string[]>; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }>; sandbox?: Sandbox; wound?: string[] }): World {
+/**
+ * Everything the world is made from, read off the state as plain values and
+ * references without building any strings. Asked for the world thousands of
+ * times a month, nearly always of the same state, the last answer is given
+ * again when these all match the last call's: the long key is built only when
+ * something changed (or the state was copied, which gives new references).
+ */
+type WorldInputs = { scenarioId: string; finds?: Find[]; promoted?: PromotedTown[]; cut?: Record<string, string[]>; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }>; sandbox?: Sandbox; wound?: string[] };
+let lastWorld: { sig: unknown[]; world: World } | undefined;
+function worldSignature(state: WorldInputs): unknown[] {
+  const sig: unknown[] = [state.scenarioId];
+  for (const f of state.finds ?? []) sig.push(f.city, f.industry, f.secretUntil);
+  sig.push('|');
+  for (const p of state.promoted ?? []) sig.push(p.id);
+  sig.push('|');
+  for (const k in state.cut ?? {}) sig.push(k, state.cut![k], state.cut![k]!.length);
+  sig.push('|');
+  for (const r of state.founded ?? []) sig.push(r.id, r.name);
+  sig.push('|');
+  for (const b of state.built ?? []) sig.push(b.railroad, b.from, b.to, b.stops, b.stops?.length);
+  sig.push('|');
+  for (const u of state.upgrades ?? []) sig.push(u.railroad, u.from, u.to, u.double, u.rail, u.stop);
+  sig.push('|');
+  for (const k in state.merged ?? {}) sig.push(k, state.merged![k]);
+  sig.push('|');
+  for (const k in state.gauges ?? {}) sig.push(k, state.gauges![k]);
+  sig.push('|');
+  for (const k in state.renamed ?? {}) sig.push(k, state.renamed![k]!.name, state.renamed![k]!.short);
+  sig.push('|');
+  for (const w of state.wound ?? []) sig.push(w);
+  const sb = state.sandbox;
+  if (sb) sig.push('|', sb, sb.shift, sb.closed, sb.closed?.length, sb.absent, sb.absent?.length, sb.madeRoads, sb.madeRoads?.length, sb.newBarons, sb.newBarons?.length, sb.arrivals);
+  return sig;
+}
+const sameSignature = (a: unknown[], b: unknown[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+export function worldOf(state: WorldInputs): World {
+  enterScenario(state.scenarioId);
+  const sig = worldSignature(state);
+  if (lastWorld && sameSignature(lastWorld.sig, sig)) return lastWorld.world;
+  const world = worldFor(state);
+  lastWorld = { sig, world };
+  return world;
+}
+
+function worldFor(state: WorldInputs): World {
   enterScenario(state.scenarioId);
   const founded = state.founded ?? [];
   const closed = state.wound?.length ? [...(state.sandbox?.closed ?? []), ...state.wound] : state.sandbox?.closed ?? [];
@@ -332,9 +377,28 @@ export function worldOf(state: { scenarioId: string; finds?: Find[]; promoted?: 
     }
     const flows = plan.flows;
     world = { scenario, network, flows };
+    planOf.set(world, { key: trackKey, plan });
     remember(worlds, key, world);
   }
   return world;
+}
+
+/** The traffic plan each world was made with, under the key of its track. */
+const planOf = new WeakMap<World, FlowTrade>();
+/** A traffic plan as it passes between the page and the worker that settles the month. */
+export interface FlowTrade {
+  key: string;
+  plan: FlowPlan;
+}
+
+/** The traffic plan for the state's track, worked out if need be, to hand to another thread. */
+export function exportFlows(state: RailGameState): FlowTrade | undefined {
+  return planOf.get(worldOf(state));
+}
+
+/** Take in a traffic plan worked out on another thread, so the network it was made for is not planned again here. */
+export function importFlows(trade: FlowTrade | undefined): void {
+  if (trade && !flowCache.has(trade.key)) remember(flowCache, trade.key, trade.plan);
 }
 
 /**
