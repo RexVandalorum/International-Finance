@@ -33,6 +33,8 @@ export const STATE_FACTS: Record<string, StateFacts> = {
   'New York': { people: [3881, 4383, 5083], foreign: 26, towns: 50, trades: 'Commerce, the port, the canal, dairying and manufactures', lean: -0.02 },
   Pennsylvania: { people: [2906, 3522, 4283], foreign: 15, towns: 37, trades: 'Coal, iron, oil and manufactures', lean: 0.15 },
   Maryland: { people: [687, 781, 935], foreign: 11, towns: 38, trades: 'The port of Baltimore, tobacco, wheat and coal', lean: -0.2 },
+  'New Jersey': { people: [672, 906, 1131], foreign: 21, towns: 44, trades: 'The Camden and Amboy, Newark leather and jewellery, Paterson silk and locomotives, truck farms', lean: -0.08 },
+  Delaware: { people: [112, 125, 147], foreign: 7, towns: 32, trades: 'Du Pont powder on the Brandywine, Wilmington ships and cars, peaches and grain', lean: -0.3 },
   'West Virginia': { people: [377, 442, 618], foreign: 4, towns: 8, trades: 'Coal, salt, timber and hill farms', lean: -0.07 },
   Ohio: { people: [2340, 2665, 3198], foreign: 14, towns: 26, trades: 'Corn, wheat, wool, pork, coal and iron', lean: 0.08 },
   Indiana: { people: [1350, 1681, 1978], foreign: 8, towns: 15, trades: 'Corn, hogs, wheat and timber', lean: -0.02 },

@@ -40,6 +40,8 @@ const people: [string, [string, Temper], [string, Temper], [string, Temper]][] =
   ['New York', ['Ezra Whitcomb', 'ambitious'], ['Horace Van Wyck', 'venal'], ['Silas Burrell', 'venal']],
   ['Pennsylvania', ['Josiah Hartley Moore', 'ambitious'], ['Amos Kittredge', 'venal'], ['Daniel Rupp', 'ambitious']],
   ['Maryland', ['Thomas Calvert Hale', 'principled'], ['Ambrose Ridgely', 'ambitious'], ['Peregrine Lusby', 'venal']],
+  ['New Jersey', ['Garret Voorhees', 'ambitious'], ['Aaron Stockton Ogden', 'venal'], ['Jacob Van Syckel', 'venal']],
+  ['Delaware', ['Caesar Rodney Bayard', 'principled'], ['Eleazar Ponder', 'ambitious'], ['Whitely Cannon', 'venal']],
   ['West Virginia', ['Nathaniel Boggess', 'principled'], ['Jesse Vandal', 'venal'], ['Lemuel Hite', 'ambitious']],
   ['Ohio', ['Rutherford Glenn', 'principled'], ['Cyrus Hambleton', 'ambitious'], ['Erastus Pugh', 'venal']],
   ['Indiana', ['Oliver Pratt', 'ambitious'], ['Lucius Barbour', 'venal'], ['Wendell Shanks', 'venal']],
