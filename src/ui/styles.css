@@ -2473,6 +2473,15 @@ table.cols-fixed > thead > tr > th, table.cols-fixed > tbody > tr > td:not([cols
 .party-black { position: absolute; right: 0; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, rgb(0 0 0 / 0.45) 0 2px, transparent 2px 4px); }
 .party-half { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: rgb(0 0 0 / 0.55); pointer-events: none; }
 
+/* Property tab: the Under way box across the row, and the infrastructure sheet. */
+.fin-tile-row dd { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.property-tiles { margin: 4px 0 6px; }
+.infra-sheet .infra-group { cursor: pointer; }
+.infra-sheet .infra-toggle { font: inherit; color: inherit; text-decoration: none; padding: 0; }
+.infra-sheet .infra-caret { display: inline-block; width: 1em; color: var(--ink-soft); }
+.infra-sheet .infra-piece th { padding-left: 1.6em; white-space: normal; }
+.infra-sheet .infra-piece > * { font-size: 0.74rem; color: var(--ink-soft); }
+
 /* Bond offers and bonds owed, as tiles; the open one stretches across the row. */
 .bond-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin: 6px 0 10px; }
 .bond-tile { border: 1px solid var(--rule); border-radius: 3px; background: var(--paper); min-width: 0; display: flex; flex-direction: column; }

@@ -74,7 +74,7 @@ import { type RaceState } from './race';
 import { nyCentral1853 } from './scenarios/nyCentral1853';
 import { type Officeholders, type Race } from './elections';
 import { AID_PAID, AID_PER_PERSON, DEPOT_COST, feederMiles, GRASPING_COST, hamletsOn, pointMiles, TRADE_LOCAL, townByName, townPopulation, townsBetween, townsOnRoute, villagesNear, type Town } from './towns';
-import { worksBoost, worksCostFactor, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
+import { worksBoost, worksCostFactor, worksUpkeep, yardCare, type Facility, type WorkKind, type WorkOrder } from './works';
 import { federalBondDiscount, federalCostFactor, type BillId, type FederalMove, type FederalState } from './federal';
 import { type GainKind } from './lobbying';
 import { type Candidacy, type Office, type OfficeKind } from './office';
@@ -1759,6 +1759,7 @@ export function monthInput(state: RailGameState, world: World, plants: Record<st
       return Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, strikeEffect(c.strike) * (riot.has(id) ? RIOT_WORK : 1)]));
     })(),
     service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c, state.month) * dilapidation(c.condition) * crossingService(state, id, network) * ruinService(state, id)])),
+    worksUpkeep: state.facilities?.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, worksUpkeep(state, network, id)])) : undefined,
     boost: state.facilities?.length || state.press?.booms?.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, boomed(worksBoost(state, network, id), pressBoost(state, id))])) : undefined,
     // A wrecked stretch runs no trains and has no track to keep up.
     upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, upkeepFactor(c) * safetyUpkeep(c) * ruinService(state, id)])),

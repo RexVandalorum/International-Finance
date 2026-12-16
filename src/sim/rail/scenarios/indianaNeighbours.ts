@@ -205,7 +205,7 @@ const ILLINOIS: Row[] = [
 ];
 
 const KENTUCKY: Row[] = [
-  ['covington-ky', 'Covington', 39.077, -84.513, 2_000, [2, 9.4, 16.5, 24.5], 'Cincinnati\'s Kentucky suburb at the mouth of the Licking, with packing houses of its own.', { ...KENTUCKY_SHORE, ships: { merchandise: 20, livestock: 15, passengers: 30 } }],
+  ['covington-ky', 'Covington', 38.86, -84.5, 2_000, [2, 9.4, 16.5, 24.5], 'Cincinnati\'s Kentucky suburb at the mouth of the Licking, with packing houses of its own.', { ...KENTUCKY_SHORE, ships: { merchandise: 20, livestock: 15, passengers: 30 } }],
   ['williamstown-ky', 'Williamstown', 38.638, -84.56, 200, [0.2, 0.3, 0.4, 0.5], 'The Grant County seat on the road from Covington to Lexington.', { hilly: true }],
   ['falmouth-ky', 'Falmouth', 38.68, -84.33, 300, [0.3, 0.4, 0.5, 0.5], 'The Pendleton County seat on the Licking.', { hilly: true }],
   ['brooksville-ky', 'Brooksville', 38.683, -84.065, 200, [0.2, 0.3, 0.4, 0.5], 'The Bracken County seat above the Ohio.', { hilly: true }],

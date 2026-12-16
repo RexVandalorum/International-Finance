@@ -1,11 +1,10 @@
 import { placeKindNow } from '../../sim/rail/promotion';
-import { Help, Icon, IconButton } from './Icons';
+import { Help, Icon } from './Icons';
 import { ThroughTraffic } from './TrunkDesk';
 import { Tenancies } from './TerminalDesk';
 import { WarDamage } from './WarDamage';
-import { facilitiesOf, WORKS } from '../../sim/rail/works';
+import { facilitiesOf } from '../../sim/rail/works';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { bridgesFor, type Upgrade } from '../../sim/rail/building';
 import { delayAt, roadDelay, segmentDensity, segmentLoad, SINGLE_CAPACITY } from '../../sim/rail/operations';
 import { cur } from '../../sim/rail/money';
 import { growthMode, growthParts, populationNow, tradeMix, trafficGrowth, worksShare } from '../../sim/rail/growth';
@@ -18,13 +17,16 @@ export function loadWord(load: number): string {
   if (load >= 0.85) return `${pct}, nearly full`;
   return pct;
 }
-import { citiesServed, doubleTrackMiles, neighbours, railroadsAt, routeMiles, type Network } from '../../sim/rail/network';
+import { doubleTrackMiles, neighbours, railroadsAt, routeMiles, type Network } from '../../sim/rail/network';
 import type { RevenueSource } from '../../sim/rail/operations';
-import { earningsPerShare, floatingDebt, MONTH_NAMES, operatingRatio, PAR, plantOf, trailing, upgradeProblem, upgradeQuote, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { earningsPerShare, floatingDebt, MONTH_NAMES, operatingRatio, PAR, plantOf, trailing, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { roadLog } from '../../sim/rail/roadLog';
 import { historyOf } from '../../sim/rail/history';
 import { ControlPanel } from './ControlPanel';
 import { PlantSection } from './Plant';
+import { InfrastructureSheet } from './InfrastructureSheet';
+import { infrastructureOf } from '../../sim/rail/infrastructure';
+import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
 import { assignKey, DIGITS, keyOf, useHotkeys } from './hotkeys';
 import { freeDigit } from './Dock';
 import type { IconName } from './Icons';
@@ -40,9 +42,6 @@ import { baronColor, GAUGE_LABEL, type Selection } from './selection';
 import { FinanceTab, Tile } from './FinanceTab';
 import { LaborRelations } from './Labor';
 import { BackRoom, hasBackRoom } from './BackRoom';
-import { termsFactor, type ContractTerms } from '../../sim/rail/building';
-import { termsAction } from './ContractTerms';
-import { crossingState } from './Crossings';
 import { crossingsOf } from '../../sim/rail/bridges';
 import type { Drawer } from './alerts';
 import type { BuildTab } from './ConstructionMenu';
@@ -53,13 +52,15 @@ interface Props {
   selection: Selection;
   onSelect: (s: Selection) => void;
   act: (a: RailAction) => void;
+  /** Open the construction drawer for a road at a tab. */
+  onBuild?: (road: string, tab: BuildTab) => void;
 }
 
 const SOURCE_LABEL: Record<RevenueSource, string> = { ...FREIGHT_LABEL, local: 'Local traffic' };
 const SOURCES: RevenueSource[] = ['passengers', 'grain', 'livestock', 'coal', 'merchandise', 'local'];
 
 /** The side panel for whatever is picked on the map. */
-export function RailDetail({ network, game, selection, onSelect, act }: Props) {
+export function RailDetail({ network, game, selection, onSelect, act, onBuild }: Props) {
   const ctl = (id: string) => game.companies[id]?.controller;
   const [tab, setTab] = useState<RailTab>('overview');
   if (!selection) {
@@ -228,11 +229,10 @@ export function RailDetail({ network, game, selection, onSelect, act }: Props) {
       )}
       {active === 'property' && (
         <>
+          <PropertyActions network={network} game={game} railroad={rr.id} mine={isMine} onSelect={onSelect} onBuild={onBuild} />
           <PropertyTiles game={game} network={network} railroad={rr.id} />
           <WarDamage game={game} railroad={rr.id} mine={isMine} act={act} />
           <PlantSection game={game} railroad={rr.id} mine={isMine} />
-          {isMine && <><LineUpgrades network={network} game={game} railroad={rr.id} act={act} /></>}
-          <Infrastructure network={network} game={game} railroad={rr.id} onSelect={onSelect} />
           <Tenancies network={network} game={game} railroad={rr.id} act={act} />
         </>
       )}
@@ -280,109 +280,28 @@ const kilo = (n: number) => (n >= 10_000 ? `${Math.round(n / 1000)}k` : Math.rou
 
 type RailTab = 'overview' | 'management' | 'labor' | 'backroom' | 'finances' | 'traffic' | 'property' | 'log';
 
-/** Second tracks and steel for the stretches the line has. */
-export function LineUpgrades({ network, game, railroad, act, terms }: { network: Network; game: RailGameState; railroad: string; act: (a: RailAction) => void; terms?: ContractTerms }) {
+/** The tiles at the top of the Property tab: line upgrades and infrastructure, each opening its tab in the Construction drawer. */
+function PropertyActions({ network, game, railroad, mine, onSelect, onBuild }: {
+  network: Network; game: RailGameState; railroad: string; mine: boolean; onSelect: (s: Selection) => void; onBuild?: (road: string, tab: BuildTab) => void;
+}) {
   const rr = network.railroads.get(railroad)!;
-  const city = (id: string) => network.cities.get(id)!.name;
-  return (
-    <>
-      <h3 data-tip={`With the ${rr.short}'s engines and cars a single track fills up at about ${Math.round((SINGLE_CAPACITY * plantOf(game, railroad).capacity) / 1000).toLocaleString('en-US')} thousand tons and passengers a month; heavier engines and bigger cars carry more on the same track. Past that, trains wait on the sidings: freight runs late and shippers go elsewhere, running costs climb, and missed meets bring head-on collisions. A second track triples what a division carries. Steel rails last three times as long as iron and cut upkeep by 40%. The work is paid from the treasury as it goes.`}>Improve the Line<Help topic="improve" /></h3>
-      {rr.segments.length === 0 && <p className="quiet small">No track to improve yet.</p>}
-      <ul className="plain upgrades">
-        {rr.segments.map((s) => {
-          return (
-            <li key={`${s.from}-${s.to}`}>
-              <div><strong>{city(s.from)} to {city(s.to)}</strong><span className="quiet"> · {s.miles} miles, {s.double ? 'double' : 'single'}, {s.rail === 'steel' ? 'steel' : 'iron'}, </span><span className={segmentLoad(game.density, railroad, s, plantOf(game, railroad).capacity) >= 1 ? 'down' : 'quiet'}>load {loadWord(segmentLoad(game.density, railroad, s, plantOf(game, railroad).capacity))}</span></div>
-              <div className="pool-actions"><UpgradeButtons game={game} railroad={railroad} s={s} act={act} terms={terms} withCost /></div>
-            </li>
-          );
-        })}
-      </ul>
-    </>
-  );
-}
-
-/** The second-track and steel buttons for one division, each with its cost in the tooltip. */
-function UpgradeButtons({ game, railroad, s, act, terms, withCost = false }: { game: RailGameState; railroad: string; s: Segment; act: (a: RailAction) => void; terms?: ContractTerms; withCost?: boolean }) {
-  const factor = termsFactor(terms);
-  const how = terms ? termsAction(terms) : {};
-  const kinds: Upgrade[] = ['double', 'steel'];
-  return (
-    <span className="icon-row">
-      {kinds.map((k) => {
-        const done = (k === 'double' && s.double) || (k === 'steel' && s.rail === 'steel');
-        if (done) return null;
-        const problem = upgradeProblem(game, railroad, s.from, s.to, k);
-        const going = !!problem && problem.includes('under way');
-        const cost = formatDollars(Math.round((upgradeQuote(game, railroad, s.from, s.to, k) * factor) / 1000) * 1000);
-        const what = k === 'double' ? 'Lay a second track' : 'Relay with steel rails';
-        const why = k === 'double' ? 'triples what the division carries' : 'lasts three times as long and cuts upkeep';
-        return (
-          <IconButton key={k} icon={k === 'double' ? 'double' : 'steel'} className={going ? 'under-way' : ''} disabled={!!problem} label={`${what}, ${cost}`}
-            tip={going ? `${what}: under way` : problem ?? `${what}: ${cost}, ${why}`} text={withCost ? `${k === 'double' ? 'Second track' : 'Steel'} ${cost}` : undefined}
-            onClick={() => act({ type: 'upgrade', railroad, from: s.from, to: s.to, kind: k, ...how })} />
-        );
-      })}
-    </span>
-  );
-}
-
-const INDUSTRY_WORKS: Record<string, string> = { oil: 'oil wells', coal: 'coal mines', iron: 'iron works', lumber: 'sawmills', salt: 'salt works', stockyards: 'stockyards' };
-
-/** Yards, shops, bridges and wharves along the line. */
-function Infrastructure({ network, game, railroad, onSelect }: { network: Network; game: RailGameState; railroad: string; onSelect: (s: Selection) => void }) {
-  const built = facilitiesOf(game, railroad);
-  const rr = network.railroads.get(railroad)!;
-  const served = citiesServed(rr);
-  const degree = (id: string) => rr.segments.filter((s) => s.from === id || s.to === id).length;
-  const items: { city: string; what: string }[] = [];
-  for (const id of served) {
-    const c = network.cities.get(id)!;
-    const ends = degree(id) === 1;
-    const junction = railroadsAt(network, id).length >= 3;
-    if (ends || c.population >= 60_000) items.push({ city: id, what: c.population >= 60_000 ? 'Terminal, freight yard and engine shops' : 'Freight yard and engine house' });
-    else if (junction) items.push({ city: id, what: 'Junction with interchange tracks' });
-    if (c.port === 'lake') items.push({ city: id, what: 'Grain elevators and lake docks' });
-    if (c.port === 'sea') items.push({ city: id, what: 'Piers and ferry slips' });
-    if (c.port === 'river') items.push({ city: id, what: 'River wharves' });
-    if (c.industry) items.push({ city: id, what: `Sidings to the ${INDUSTRY_WORKS[c.industry]}` });
-  }
-  const bridges = rr.segments.flatMap((s) => bridgesFor(network.cities.get(s.from)!, network.cities.get(s.to)!).map((b) => ({ s, b })));
-  const crossings = crossingsOf(game, railroad, network);
-  return (
-    <>
-      {built.length > 0 && (
-        <>
-          <h3>Works Built by the Company<Help topic="works" /></h3>
-          <ul className="plain">
-            {built.map((f) => (
-              <li key={`${f.city}-${f.kind}`}><button className="link" onClick={() => onSelect({ kind: 'city', id: f.city })}>{network.cities.get(f.city)!.name}</button><span className="quiet"> · {WORKS[f.kind].label}</span></li>
-            ))}
-          </ul>
-        </>
-      )}
-      <h3>Yards, Shops and Stations<Help topic="infrastructure" /></h3>
-      {items.length === 0 ? <p className="quiet small">Nothing built yet.</p> : (
-        <ul className="plain">
-          {items.map((i, n) => (
-            <li key={n}><button className="link" onClick={() => onSelect({ kind: 'city', id: i.city })}>{network.cities.get(i.city)!.name}</button><span className="quiet"> · {i.what}</span></li>
-          ))}
-        </ul>
-      )}
-      <h3>Bridges</h3>
-      {bridges.length === 0 ? <p className="quiet small">The line crosses no major river.</p> : (
-        <ul className="plain crossing-list">
-          {bridges.map(({ s, b }) => {
-            const x = crossings.find((k) => k.river === b.name && ((k.from === s.from && k.to === s.to) || (k.from === s.to && k.to === s.from)));
-            return (
-              <li key={`${s.from}-${s.to}-${b.name}`}>Over the {b.name}<span className="quiet">, between {network.cities.get(s.from)!.name} and {network.cities.get(s.to)!.name}</span>{x && <span className={x.out ? 'out' : 'quiet'}> · {crossingState(x)}</span>}</li>
-            );
-          })}
-        </ul>
-      )}
-      <p className="quiet small">{doubleTrackMiles(rr).toLocaleString('en-US')} of {routeMiles(rr).toLocaleString('en-US')} miles are double track; {rr.segments.filter((s) => s.rail === 'steel').reduce((a, s) => a + s.miles, 0).toLocaleString('en-US')} miles are laid with steel.</p>
-    </>
-  );
+  const steel = rr.segments.filter((s) => s.rail === 'steel').reduce((a, s) => a + s.miles, 0);
+  const build = mine && onBuild ? (tab: BuildTab) => () => onBuild(railroad, tab) : undefined;
+  const pieces = infrastructureOf(game, network, railroad).reduce((n, g) => n + g.pieces.length, 0);
+  const tiles: ActionTile[] = [
+    ...(mine ? [{
+      id: 'upgrades', icon: 'double' as IconName, title: 'Line Upgrades',
+      sub: `${doubleTrackMiles(rr).toLocaleString('en-US')} dbl · ${steel.toLocaleString('en-US')} steel`,
+      tip: bullets('Second track, steel rail and village stops', 'Opens the Construction drawer'),
+      body: null, onClick: build?.('upgrades'),
+    }] : []),
+    {
+      id: 'infrastructure', icon: 'works', title: 'Infrastructure', sub: `${pieces} built`,
+      tip: bullets('Stations, yards, housing, bridges and more', mine ? 'Opens the Construction drawer and the list below' : 'Opens the list below'),
+      body: <InfrastructureSheet network={network} game={game} railroad={railroad} onSelect={onSelect} />, onClick: build?.('works'),
+    },
+  ];
+  return <ActionTiles tiles={tiles} label="Property" className="property-tiles" />;
 }
 
 /** The road's traffic in tiles: what it carried, what it earned, and how full its busiest division runs. */
@@ -419,7 +338,9 @@ function PropertyTiles({ game, network, railroad }: { game: RailGameState; netwo
   const rr = network.railroads.get(railroad)!;
   const miles = routeMiles(rr);
   const steel = rr.segments.filter((s) => s.rail === 'steel').reduce((a, s) => a + s.miles, 0);
-  const bridges = rr.segments.reduce((n, s) => n + bridgesFor(network.cities.get(s.from)!, network.cities.get(s.to)!).length, 0);
+  const crossings = crossingsOf(game, railroad, network);
+  const bridges = crossings.length;
+  const out = crossings.filter((x) => x.out).length;
   const building = game.projects.filter((p) => p.railroad === railroad);
   return (
     <>
@@ -429,8 +350,9 @@ function PropertyTiles({ game, network, railroad }: { game: RailGameState; netwo
         <Tile label="Double track" value={`${doubleTrackMiles(rr).toLocaleString('en-US')} mi`} sub={miles > 0 ? `${Math.round((doubleTrackMiles(rr) / miles) * 100)}% of the line` : undefined} />
         <Tile label="Steel rails" value={`${steel.toLocaleString('en-US')} mi`} sub={miles > 0 ? `${Math.round((steel / miles) * 100)}% of the line` : undefined} />
         <Tile label="Track and engines" value={`${Math.round(c.condition * 100)} of 100`} tone={c.condition < 0.55 ? 'down' : undefined} />
-        <Tile label="Works built" value={String(facilitiesOf(game, railroad).length)} sub={`${bridges} major bridge${bridges === 1 ? '' : 's'}`} />
-        <Tile label="Under way" value={building.length ? `${building.length} job${building.length === 1 ? '' : 's'}` : 'Nothing'} sub={building.length ? `${formatDollarsCompact(building.reduce((s, p) => s + p.cost - p.spent, 0))} to spend` : undefined} />
+        <Tile label="Works built" value={String(facilitiesOf(game, railroad).length)} />
+        <Tile label="Bridges" value={String(bridges)} tone={out > 0 ? 'down' : undefined} sub={out > 0 ? `${out} out of use` : undefined} tip="Major river crossings" />
+        <Tile wide label="Under way" value={building.length ? `${building.length} job${building.length === 1 ? '' : 's'}` : 'Nothing'} sub={building.length ? `${formatDollarsCompact(building.reduce((s, p) => s + p.cost - p.spent, 0))} to spend` : undefined} />
       </dl>
     </>
   );
