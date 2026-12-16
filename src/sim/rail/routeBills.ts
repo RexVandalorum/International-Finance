@@ -1,6 +1,9 @@
 import type { BondIssue } from './banks';
 import { DEFAULT_SPEC, survey } from './building';
 import { isIndiana } from './era';
+import { bossesIn } from './bossData';
+import { influence } from './lobbying';
+import { hired, reachIn } from './lobbyist';
 import { cur } from './money';
 import { buildPrice } from './prices';
 import { canManage, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
@@ -15,6 +18,12 @@ import { canManage, worldOf, type CompanyState, type RailGameState, type RailNew
 // The whole loan falls due twenty years after the claim. A road that has not
 // reached the far end by the bill's deadline forfeits what it has not been
 // paid and must give back at once what it has.
+//
+// When the state goes bankrupt (Indiana defaults in July 1841) the bills go
+// with it: the open ones are dropped, and a claim still building gets nothing
+// more. What it was lent it keeps, and still owes. A player with a great
+// lobbyist in Indianapolis, a boss there and a good many friends in the house
+// may press the legislature once for part of what the road was promised.
 
 export interface RouteBill {
   id: string;
@@ -42,6 +51,15 @@ export const ROUTE_REPAY_YEARS = 20;
 /** The lender's name and id in a road's bond ledger. */
 export const ROUTE_LENDER = 'state-aid';
 export const ROUTE_LENDER_NAME = 'State of Indiana';
+/** The state house that passed the bills. */
+export const ROUTE_STATE = 'Indiana';
+/** Influence there it takes to press a bankrupt legislature, and what pressing spends. */
+export const PRESS_INFLUENCE = 1;
+/** A lobbyist's reach there, by his skill as a fixer, that counts as great. */
+export const PRESS_LOBBYIST = 1.3;
+/** The least and most of what is still owed that pressing gets. */
+export const PRESS_SHARE_MIN = 0.25;
+export const PRESS_SHARE_MAX = 0.6;
 
 /** A bill claimed by a road. */
 export interface RouteClaim {
@@ -53,8 +71,10 @@ export interface RouteClaim {
   paid: number;
   /** New lines the road had opened when the claim was filed, to tell when it opens the next. */
   lines: number;
-  /** 'building' until it reaches the far end; 'done' after, 'forfeit' when it missed the deadline. */
-  status: 'building' | 'done' | 'forfeit';
+  /** 'building' until it reaches the far end; 'done' after, 'forfeit' when it missed the deadline, 'stopped' when the state went bankrupt first. */
+  status: 'building' | 'done' | 'forfeit' | 'stopped';
+  /** Pressed out of a bankrupt legislature, once. */
+  pressed?: number;
 }
 
 const money = (n: number) => `${cur()}${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
@@ -64,6 +84,9 @@ export const routeBillById = (id: string) => ROUTE_BILLS.find((b) => b.id === id
 
 /** Whether the scenario has the bills at all. */
 export const hasRouteBills = (state: Pick<RailGameState, 'scenarioId'>) => isIndiana(state.scenarioId);
+
+/** Whether the state behind the bills has defaulted. */
+export const stateBroke = (state: Pick<RailGameState, 'defaulted'>) => !!state.defaulted?.includes(ROUTE_STATE);
 
 /** The towns' names, "Lafayette to Michigan City". */
 export function routeBillTitle(state: RailGameState, bill: RouteBill): string {
@@ -104,7 +127,7 @@ export function routeJoinedBy(state: RailGameState, bill: RouteBill): string | u
 
 /** The bills still open to a claim: not claimed, not withdrawn, and no road joining their towns yet. */
 export function openRouteBills(state: RailGameState): RouteBill[] {
-  if (!hasRouteBills(state)) return [];
+  if (!hasRouteBills(state) || stateBroke(state)) return [];
   return ROUTE_BILLS.filter((b) => !state.routeBills?.[b.id] && !state.routeBillsWithdrawn?.includes(b.id) && !routeJoinedBy(state, b));
 }
 
@@ -123,6 +146,7 @@ export function routeClaimProblem(state: RailGameState, billId: string, railroad
   const bill = routeBillById(billId);
   if (!bill) return 'No such bill.';
   if (state.routeBills?.[billId]) return 'Already claimed.';
+  if (stateBroke(state)) return 'The state is bankrupt.';
   if (!canManage(state, railroad)) return 'Not a road you run.';
   if (state.routeBillsWithdrawn?.includes(billId) || routeJoinedBy(state, bill)) return 'Withdrawn: a road already joins them.';
   if (routeBonus(state, bill) <= 0) return 'No direct line can be surveyed.';
@@ -168,13 +192,99 @@ export function monthsLeft(state: RailGameState, billId: string): number {
 export function received(claim: RouteClaim): number {
   let s = 0;
   for (let k = 1; k <= claim.paid; k++) s += installment(claim.total, k);
-  return s;
+  return s + (claim.pressed ?? 0);
+}
+
+/** What a stopped claim was promised and never paid. */
+export const stillOwed = (claim: RouteClaim) => Math.max(0, claim.total - received(claim));
+
+/** How hard your lobbyist can push in the state house: his reach there by his skill as a fixer. */
+export function lobbyPull(state: RailGameState): number {
+  const l = hired(state);
+  return l ? reachIn(l, ROUTE_STATE) * l.fixer : 0;
+}
+
+/** The share of what is owed that pressing would get: more for more friends in the house. */
+export function pressShare(state: RailGameState): number {
+  const more = Math.max(0, influence(state, ROUTE_STATE) - PRESS_INFLUENCE);
+  return Math.min(PRESS_SHARE_MAX, PRESS_SHARE_MIN + 0.2 * more + 0.25 * Math.max(0, lobbyPull(state) - PRESS_LOBBYIST));
+}
+
+/** What pressing would get now, to the thousand. */
+export function pressAmount(state: RailGameState, claim: RouteClaim): number {
+  return Math.round((stillOwed(claim) * pressShare(state)) / 1000) * 1000;
+}
+
+/** The things a press needs that you lack, for a tooltip; empty when you have them all. */
+export function pressLacks(state: RailGameState): string[] {
+  const out: string[] = [];
+  if (lobbyPull(state) < PRESS_LOBBYIST) out.push(`A great lobbyist in ${ROUTE_STATE}`);
+  if (!bossesIn(state, ROUTE_STATE).length) out.push(`A boss in ${ROUTE_STATE}`);
+  if (influence(state, ROUTE_STATE) < PRESS_INFLUENCE) out.push(`More influence in ${ROUTE_STATE}`);
+  return out;
+}
+
+/** Why you can't press the legislature on this bill now, or null. */
+export function pressProblem(state: RailGameState, billId: string): string | null {
+  const claim = state.routeBills?.[billId];
+  if (!claim || claim.status !== 'stopped') return 'Nothing stopped to press for.';
+  if (claim.pressed !== undefined) return 'Already pressed.';
+  if (!canManage(state, claim.railroad)) return 'Not a road you run.';
+  const lacks = pressLacks(state);
+  if (lacks.length) return `Needs: ${lacks.join(', ').toLowerCase()}.`;
+  if (pressAmount(state, claim) <= 0) return 'Nothing left owed.';
+  return null;
+}
+
+/** Cajole the bankrupt legislature into paying part of what it promised, spending your friends there. Mutates the state; the caller checks pressProblem first. */
+export function pressRouteBill(state: RailGameState, billId: string, news: RailNews[]): void {
+  const claim = state.routeBills![billId]!;
+  const bill = routeBillById(billId)!;
+  const pay = pressAmount(state, claim);
+  const c = state.companies[claim.railroad];
+  if (c && pay > 0) {
+    c.treasury += pay;
+    c.bonds += pay;
+    const issue = stateIssue(c, billId);
+    if (issue) issue.amount += pay;
+    else (c.issues ??= []).push({ bank: ROUTE_LENDER, lender: `${ROUTE_LENDER_NAME} (${billId})`, amount: pay, rate: 0, year: Math.floor(claim.at / 12) + ROUTE_REPAY_YEARS, month: (claim.at % 12) + 1, sinking: 0 });
+  }
+  claim.pressed = pay;
+  (state.lobbyInfluence ??= {})[ROUTE_STATE] = Math.max(0, influence(state, ROUTE_STATE) - PRESS_INFLUENCE);
+  const short = worldOf(state).network.railroads.get(claim.railroad)?.short ?? claim.railroad;
+  news.push({ kind: 'politics', railroad: claim.railroad, text: `Your friends in the ${ROUTE_STATE} house find ${money(pay)} in an empty treasury for the ${short}'s ${routeBillTitle(state, bill)} bonus. It is all the state will ever pay on it.` });
+}
+
+/** The state has defaulted: drop the open bills and stop paying on the claimed ones. Mutates the state. */
+function bankruptBills(state: RailGameState, news: RailNews[]): void {
+  const open = openRouteBillsBeforeDefault(state);
+  const stopped: string[] = [];
+  for (const [billId, claim] of Object.entries(state.routeBills ?? {})) {
+    if (claim.status !== 'building') continue;
+    claim.status = 'stopped';
+    stopped.push(billId);
+  }
+  if (!open.length && !stopped.length) return;
+  (state.routeBillsWithdrawn ??= []).push(...open.map((b) => b.id));
+  news.push({ kind: 'politics', text: `The ${ROUTE_STATE} legislature, bankrupt, repeals its railroad bonus acts.${stopped.length ? ' Roads that claimed one keep what they were lent and owe it still, but will be paid nothing more.' : ''}` });
+}
+
+/** The bills that were open to a claim, ignoring the default. */
+function openRouteBillsBeforeDefault(state: RailGameState): RouteBill[] {
+  return ROUTE_BILLS.filter((b) => !state.routeBills?.[b.id] && !state.routeBillsWithdrawn?.includes(b.id));
 }
 
 /** A month of the route bills: installments for track opened and ends reached, forfeits for deadlines missed. Mutates the state. */
 export function routeBillsMonth(state: RailGameState, news: RailNews[]): void {
   if (!hasRouteBills(state)) return;
   const { network } = worldOf(state);
+  if (stateBroke(state)) {
+    if (!state.routeBillsBroke) {
+      state.routeBillsBroke = true;
+      bankruptBills(state, news);
+    }
+    return;
+  }
   // A bill nobody has claimed is withdrawn for good once any road joins its towns.
   for (const bill of ROUTE_BILLS) {
     if (state.routeBills?.[bill.id] || state.routeBillsWithdrawn?.includes(bill.id)) continue;

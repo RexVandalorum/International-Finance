@@ -7,7 +7,7 @@ import { debates, projectCost, projectOdds, projectProblem, projectsFor, type De
 import type { Network } from '../../sim/rail/network';
 import { CONGRESS } from '../../sim/rail/politics';
 import { canManage, type RailAction, type RailGameState } from '../../sim/rail/railGame';
-import { hasRouteBills, installment, openRouteBills, monthsLeft, received, ROUTE_BILLS, ROUTE_REPAY_YEARS, routeBillTitle, routeBonus, routeClaimProblem, type RouteBill } from '../../sim/rail/routeBills';
+import { hasRouteBills, installment, openRouteBills, monthsLeft, pressAmount, pressLacks, pressProblem, received, ROUTE_BILLS, ROUTE_REPAY_YEARS, ROUTE_STATE, routeBillTitle, routeBonus, routeClaimProblem, stateBroke, stillOwed, type RouteBill } from '../../sim/rail/routeBills';
 import { useState } from 'react';
 import { formatDollars } from '../format';
 import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
@@ -91,11 +91,22 @@ function RouteBillBody({ network, game, act, bill }: { network: Network; game: R
   const claim = game.routeBills?.[bill.id];
   if (claim) {
     const short = network.railroads.get(claim.railroad)?.short ?? claim.railroad;
-    return (
+    const line = (
       <p className="small">
         {short}: {formatDollars(received(claim))} of {formatDollars(claim.total)}
-        {claim.status === 'building' ? `, ${monthsLeft(game, bill.id)} mo. left` : claim.status === 'done' ? `, due ${Math.floor(claim.at / 12) + ROUTE_REPAY_YEARS}` : ', forfeit'}
+        {claim.status === 'building' ? `, ${monthsLeft(game, bill.id)} mo. left` : claim.status === 'done' ? `, due ${Math.floor(claim.at / 12) + ROUTE_REPAY_YEARS}` : claim.status === 'stopped' ? ', stopped' : ', forfeit'}
       </p>
+    );
+    if (claim.status !== 'stopped' || claim.pressed !== undefined) return line;
+    const why = pressProblem(game, bill.id);
+    const lacks = pressLacks(game);
+    return (
+      <div className="pool-actions">
+        {line}
+        <IconButton icon="law" text="Press" label="Press the legislature"
+          tip={why ? bullets('Press the legislature', ...(lacks.length ? lacks : [why])) : bullets('Press the legislature', `${formatDollars(pressAmount(game, claim))} of ${formatDollars(stillOwed(claim))} owed`, `Spends your influence in ${ROUTE_STATE}`, 'Once only')}
+          disabled={!!why} onClick={() => act({ type: 'pressRouteBill', bill: bill.id })} />
+      </div>
     );
   }
   const why = roads.length ? routeClaimProblem(game, bill.id, road) : 'You run no road.';
@@ -119,16 +130,21 @@ function routeBillTiles(network: Network, game: RailGameState, act: (a: RailActi
     const total = claim?.total ?? routeBonus(game, bill);
     const years = bill.months / 12;
     const by = claim && network.railroads.get(claim.railroad)?.short;
+    const stopped = claim?.status === 'stopped';
     return {
       id: `route:${bill.id}`, kind: 'bill', icon: 'charter', title: routeBillTitle(game, bill),
-      sub: claim ? (claim.status === 'forfeit' ? `${by} · forfeit` : `${by} · ${claim.paid}/3`) : `${formatDollars(total)} · ${years} yrs`,
-      tip: bullets('Indiana route bonus', `${formatDollars(total)} lent free of interest: 60% of a direct line`,
-        'A third on claiming, a third on the next track opened, a third on arrival',
-        `Must arrive within ${years} years, or forfeit and repay`, `Repaid ${ROUTE_REPAY_YEARS} years after claiming`,
-        claim ? null : 'Click to claim'),
+      sub: claim ? (claim.status === 'forfeit' ? `${by} · forfeit` : stopped ? `${by} · stopped` : `${by} · ${claim.paid}/3`) : `${formatDollars(total)} · ${years} yrs`,
+      tip: stopped
+        ? bullets('Indiana route bonus', `The state is bankrupt and pays nothing more`, `${formatDollars(received(claim!))} lent is still owed in ${Math.floor(claim!.at / 12) + ROUTE_REPAY_YEARS}`,
+          claim!.pressed === undefined ? 'A great lobbyist, a boss and influence there can press for part of the rest' : null)
+        : bullets('Indiana route bonus', `${formatDollars(total)} lent free of interest: 60% of a direct line`,
+          'A third on claiming, a third on the next track opened, a third on arrival',
+          `Must arrive within ${years} years, or forfeit and repay`, `Repaid ${ROUTE_REPAY_YEARS} years after claiming`,
+          stateBroke(game) ? null : 'Void if the state goes bankrupt',
+          claim ? null : 'Click to claim'),
       done: claim?.status === 'done',
-      off: claim?.status === 'forfeit',
-      flag: claim?.status === 'building' && monthsLeft(game, bill.id) <= 6 ? 'Deadline near' : null,
+      off: claim?.status === 'forfeit' || (stopped && claim!.pressed !== undefined),
+      flag: stopped && claim!.pressed === undefined && !pressProblem(game, bill.id) ? 'Can press' : claim?.status === 'building' && monthsLeft(game, bill.id) <= 6 ? 'Deadline near' : null,
       body: <RouteBillBody network={network} game={game} act={act} bill={bill} />,
     };
   });

@@ -32,6 +32,7 @@ export const INDIANA_TIMELINE: IndianaEvent[] = [
   at('in-default', 1841, 7, (s, news) => {
     s.market *= 0.9;
     s.creditCrunch = Math.max(s.creditCrunch, 12);
+    if (!s.defaulted?.includes('Indiana')) (s.defaulted ??= []).push('Indiana');
     news.push({ pop: 'panic', kind: 'event', text: 'Indiana cannot pay the interest on her bonds. The state defaults, and the London houses that bought them strike every Western name off their books. The legislature hands the unfinished works to anyone who will take them on: the Madison road to a company, the canal to the bondholders. No one in Europe will lend to a Hoosier for ten years.' });
   }),
   at('in-black-tariff', 1842, 8, (s, news) => {
