@@ -41,6 +41,7 @@ import { wreckingMonth } from './wrecking';
 import { booksOut, judgeOut, reckoning, rivalTricks } from './darkArts';
 import { accidents, timeline } from './events';
 import { politicsMonth } from './politics';
+import { partiesMonth } from './parties';
 import {
   executivesMonth, workforceMonth
   ,
@@ -138,6 +139,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'workforce', run: ({ next, news }) => workforceMonth(next, shorts(next), news) },
   { name: 'labor', run: ({ next }) => laborMonth(next) },
   { name: 'advice', run: ({ next, news }) => adviceMonth(next, news), book: 'Salaries and fees' },
+  { name: 'parties', run: ({ next, news }) => partiesMonth(next, news) },
   { name: 'politics', run: ({ next, news }) => politicsMonth(next, news) },
   { name: 'federal', run: ({ next, rng, news }) => federalMonth(next, rng, news) },
   { name: 'stateBills', run: ({ next, rng, news }) => stateBillsMonth(next, rng, news) },

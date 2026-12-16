@@ -32,7 +32,7 @@ describe('the states', () => {
     expect(peopleIn('Ohio', 1880)).toBe(3_198_000);
   });
 
-  it('names a party in control of each, steady within a session', () => {
+  it('names a party in control of each, from the record of its seats', () => {
     const g = newRailGame(SCENARIO, 5, { name: 'Josiah Harkness' });
     for (const name of Object.keys(LEGISLATURES)) {
       const now = partyControl(g, name)!;
@@ -40,10 +40,11 @@ describe('the states', () => {
       expect(now.since).toBeLessThanOrEqual(g.year);
     }
     expect(partyControl(g, 'Vermont')!.party).toBe('Republican');
-    expect(partyControl(g, 'Kentucky')!.party).toBe('Democratic');
+    expect(partyControl(g, 'Kentucky')!.party).toBe('Conservative');
+    expect(partyControl({ ...g, year: 1868 }, 'Kentucky')!.party).toBe('Democratic');
     expect(partyControl(g, CONGRESS)!.party).toMatch(/Republican/);
-    expect(partyControl({ ...g, year: 1876 }, CONGRESS)!.party).toMatch(/Democratic House/);
-    expect(partyControl({ ...g, year: 1869 }, 'Ohio')).toEqual(partyControl({ ...g, year: 1870 }, 'Ohio'));
+    expect(partyControl({ ...g, year: 1876 }, CONGRESS)!.party).toBe('Democratic');
+    expect(partyControl({ ...g, year: 1869 }, 'Ohio')!.party).toBe('Democratic');
   });
 
   it('lists the roads with track in a state', () => {

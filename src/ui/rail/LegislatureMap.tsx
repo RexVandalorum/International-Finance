@@ -17,6 +17,7 @@ import { mapSize, paintInput, project } from './RailMap';
 import { legislatureAnchor, ProjectList } from './LobbyPanel';
 import { QUIET_STATES, STATE_NAMES } from './geography';
 import type { Selection } from './selection';
+import { control, controlWords, houseOf, PARTIES, seatWords } from '../../sim/rail/parties';
 
 // The legislatures drawn as a map of the states, each state coloured by one of
 // four overlays: how friendly its legislature is, the laws in force there, how
@@ -24,9 +25,10 @@ import type { Selection } from './selection';
 // worked out once for each country, the same way the watercolor map tints them.
 
 type RGB = [number, number, number];
-export type Overlay = 'mood' | 'public' | 'laws' | 'influence' | 'lobbyist' | 'warrants';
+export type Overlay = 'mood' | 'party' | 'public' | 'laws' | 'influence' | 'lobbyist' | 'warrants';
 export const OVERLAYS: { id: Overlay; label: string; tip: string }[] = [
   { id: 'mood', label: 'Mood', tip: 'How friendly each legislature is to the railroads' },
+  { id: 'party', label: 'Party', tip: 'Which party holds each house, paler where its hold is narrow. Whigs and Republicans lean toward aid and the roads; Grangers, Greenbackers and Populists toward rate laws.' },
   { id: 'public', label: 'Public', tip: 'How the people feel about you where your roads run: your rates, wrecks, strikes and name. The legislatures lean their way.' },
   { id: 'laws', label: 'Laws', tip: 'Railroad laws in force: aid acts, rate laws, taxes, and what your lobbyist has got through' },
   { id: 'influence', label: 'Influence', tip: 'How many friends you have in each legislature' },
@@ -105,6 +107,8 @@ const LAW_GAINS: GainKind[] = ['aidBonds', 'taxRelief', 'rightOfWay', 'granger',
 
 interface Facts {
   mood: number;
+  /** The party holding the house, how firmly, and its seats in words. */
+  party: { key: string; margin: number; plurality: boolean; words: string; seats: string } | null;
   bought: number;
   inf: number;
   laws: string[];
@@ -141,7 +145,10 @@ function factsOf(game: RailGameState, name: string, coming: ReturnType<typeof de
     ...BAD_LAWS.filter((k) => hasLaw(game, name, k)).map((k) => LAW_TITLES[k].replace(/^the /, '')),
     ...roadLawsIn(game, name).map((l) => roadLawTitle(l.kind, l.road).replace(/^the /, '')),
   ];
+  const house = houseOf(game, name);
+  const c = house ? control(house) : null;
   return {
+    party: house && c ? { key: c.party, margin: c.margin, plurality: c.plurality, words: controlWords(house), seats: `${seatWords(house)}${house.black ? `; ${house.black} of them Black` : ''}` } : null,
     mood: effectiveMood(game, name),
     bought: l?.bought ?? 0,
     inf: influence(game, name),
@@ -175,6 +182,9 @@ function colorOf(f: Facts, overlay: Overlay): RGB {
     case 'mood':
       if (f.bought > 0) return OWNED;
       return f.mood >= 0 ? mix(NEUTRAL, FRIENDLY, Math.min(1, f.mood / 0.8)) : mix(NEUTRAL, HOSTILE, Math.min(1, -f.mood / 0.6));
+    case 'party':
+      if (!f.party) return PAPER;
+      return mix(PAPER, rgbOf(PARTIES[f.party.key]?.color ?? '#9a9a9a'), f.party.plurality ? 0.3 : Math.min(0.95, 0.45 + f.party.margin * 1.5));
     case 'influence':
       return mix(PAPER, INFLUENCE, Math.min(1, f.inf / 2) ** 0.7);
     case 'lobbyist':
@@ -201,6 +211,7 @@ function tipOf(name: string, f: Facts, overlay: Overlay, game: RailGameState): s
   const coming = f.coming.length ? ` Coming up: ${f.coming.map((d) => d.title).join('; ')}.` : '';
   switch (overlay) {
     case 'mood': return `${head}${coming}`;
+    case 'party': return f.party ? `${name}: ${f.party.words}. ${f.party.seats}.` : `${name}: no record.`;
     case 'influence': return `${name}: ${influenceWords(f.inf)}.${coming}`;
     case 'lobbyist': {
       const who = lobbyistName(game);
@@ -234,6 +245,7 @@ function influenceWords(inf: number): string {
 
 /** The key under the map: a swatch and a word for each colour the overlay uses. */
 const KEYS: Record<Overlay, [RGB, string][]> = {
+  party: [],
   mood: [[HOSTILE, 'Hostile'], [NEUTRAL, 'Wary'], [FRIENDLY, 'Friendly'], [OWNED, 'Bought']],
   public: [[HOSTILE, 'Angry'], [NEUTRAL, 'Grumbling'], [FRIENDLY, 'Content']],
   laws: [[GOOD_LAW, 'In your favour'], [RATE_LAW, 'Against you'], [MIXED, 'Both']],
@@ -241,6 +253,15 @@ const KEYS: Record<Overlay, [RGB, string][]> = {
   lobbyist: [[PAPER, 'Not worked'], [LOBBY_LIGHT, 'He works here'], [LOBBY_DARK, 'Much done']],
   warrants: [[WARRANT, 'Warrant'], [CONTEMPT, 'Contempt'], [SUIT, 'Suit or judgment'], [SHIELD, 'Friendly judges']],
 };
+
+const rgbOf = (hex: string): RGB => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+
+/** The Party key: the parties that hold a house on the map, most houses first. */
+function partyKey(facts: Map<string, Facts>): [RGB, string][] {
+  const n = new Map<string, number>();
+  for (const f of facts.values()) if (f.party) n.set(f.party.key, (n.get(f.party.key) ?? 0) + 1);
+  return [...n.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => [rgbOf(PARTIES[k]?.color ?? '#9a9a9a'), PARTIES[k]?.name ?? k]);
+}
 
 /** Where a boss stands with you, by the colour of his hat. */
 const BOSS_WORD: Record<BossStand, string> = { mine: 'on your retainer', free: 'to be had', rival: 'working for a rival' };
@@ -609,7 +630,7 @@ export function LegislatureMap({ network, game, act, onSelect, head }: {
         )}
       </div>
       <div className="legis-key quiet small" aria-label="Key">
-        {KEYS[overlay].map(([c, word]) => <span key={word}><i style={{ background: css(c) }} />{word}</span>)}
+        {(overlay === 'party' ? partyKey(facts) : KEYS[overlay]).map(([c, word]) => <span key={word}><i style={{ background: css(c) }} />{word}</span>)}
         <span className="legis-key-road"><i />Your roads</span>
         <span className="legis-key-glyph"><svg className="legis-scroll inline" width="13" height="13" viewBox="0 0 16 16"><ScrollGlyph /></svg>Bills</span>
         <span className="legis-key-glyph" data-tip="Green: yours. Gold: to be had. Red: a rival's.">

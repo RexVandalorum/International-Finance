@@ -19,6 +19,8 @@ import { formatDollars } from '../format';
 import { FederalBills, influenceWord, StateBills } from './LegislaturesPanel';
 import { ProjectOrder } from './LobbyPanel';
 import { Swatch } from './RailDetail';
+import { PartyStrip } from './PartyStrip';
+import { houseOf, PARTIES } from '../../sim/rail/parties';
 import { baronColor, type Controllers, type Selection } from './selection';
 
 const HOLD = { narrow: 'by a few seats', fair: 'by a fair majority', safe: 'by a wide majority' } as const;
@@ -37,6 +39,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
   const mood = effectiveMood(game, name);
   const inf = influence(game, name);
   const party = partyControl(game, name);
+  const house = houseOf(game, name);
   const next = nextElection(game);
   const up = debates(game).filter((d) => d.body === name);
   const officials = federal ? [] : officialsOf(name, game);
@@ -49,7 +52,9 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
   const working = isTarget(game, name);
   const president = [1880, 1876, 1872, 1868].find((y) => game.year > y);
   const rows: [string, ReactNode][] = [
-    ['Party in control', party ? `${party.party}${federal || name === 'Canada' ? '' : `, ${HOLD[party.hold]}`}, since ${party.since}` : 'Not known'],
+    ...(house && !isMania(game.scenarioId) ? [['The house', <PartyStrip house={house} />] as [string, ReactNode]]
+      : [['Party in control', party ? `${party.party}${federal || name === 'Canada' ? '' : `, ${HOLD[party.hold]}`}, since ${party.since}` : 'Not known'] as [string, ReactNode]]),
+    ...(house && isMania(game.scenarioId) ? [['The members', <PartyStrip house={house} />] as [string, ReactNode]] : []),
     ...(federal ? [['President', president ? PRESIDENTS[president]!.name : 'Andrew Johnson'] as [string, ReactNode]] : []),
     ['Toward the railroads', <span className={mood < -0.2 ? 'down' : ''}>{moodWord(mood)}</span>],
     ...(game.opinion?.[name] !== undefined ? [['The public', <span className={game.opinion[name]! < -0.15 ? 'down' : ''} data-tip="Your rates, wrecks, strikes and name; the legislature leans its way">{opinionWord(game.opinion[name]!)}</span>] as [string, ReactNode]] : []),
@@ -98,7 +103,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
         <>
           <h3>In Office</h3>
           <ul className="plain">
-            {officials.map((o) => <li key={o.id}><strong>{o.name}</strong> <span className="quiet small">{OFFICE_TITLE[o.office]}, {o.temper}</span></li>)}
+            {officials.map((o) => <li key={o.id}><strong>{o.name}</strong> <span className="quiet small">{OFFICE_TITLE[o.office]}, {o.temper}{o.party && PARTIES[o.party] ? `, ${PARTIES[o.party]!.name}` : ''}</span></li>)}
           </ul>
         </>
       )}
@@ -125,7 +130,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
         <ul className="plain races">
           {(game.races ?? []).map((r, i) => r.body !== name ? null : (
             <li key={i}>
-              <span data-tip={`${r.friend}, friendly to the railroads, against ${r.foe}. A man you put in owes you a favour.`}>{r.seat.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())}: <strong>{r.friend}</strong></span>{' '}
+              <span data-tip={`${r.friend}${r.friendParty ? ` (${PARTIES[r.friendParty]?.name})` : ''}, friendly to the railroads, against ${r.foe}${r.foeParty ? ` (${PARTIES[r.foeParty]?.name})` : ''}. A man you put in owes you a favour, and his seat counts for his party.`}>{r.seat.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())}: <strong>{r.friend}</strong></span>{' '}
               <span className="quiet small">{Math.round(raceOdds(game, r) * 100)}%</span>{' '}
               {r.backed ? <span className="tag mine">backed</span> : (
                 <button className="link small" disabled={!!raceProblem(game, i)} data-tip={raceProblem(game, i) ?? `Back him for ${formatDollars(raceCost(game, name))}`} onClick={() => act({ type: 'backRace', index: i })}>Back {formatDollars(raceCost(game, name))}</button>
