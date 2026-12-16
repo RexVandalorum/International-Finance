@@ -130,6 +130,10 @@ export interface MonthTraffic {
   topFlows: Record<string, CarriedFlow[]>;
   /** Tons (and passengers) over each segment this month, keyed railroad|from~to. */
   density: Record<string, number>;
+  /** On maps with far ends off the edge: what each road earned on traffic to and from them, by the road that carries it over the edge. */
+  through?: Record<string, Record<string, number>>;
+  /** And what the road that carried it over the edge earned on the same traffic, by the road that handed it on. */
+  handed?: Record<string, Record<string, number>>;
 }
 
 export function growthFactor(west: boolean | undefined, years: number): number {
@@ -287,6 +291,8 @@ export interface OperateInput {
   shipments?: Shipment[];
   /** Secret rebates to big shippers. */
   rebates?: RebateDeal[];
+  /** The share of the month the boats run on the lakes and canals, 0 to 1. By the fixed season when missing. */
+  water?: number;
 }
 
 /** One month of operations across the whole network. */
@@ -308,7 +314,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     carried[rr.id] = new Map();
   }
   // British canals and the coasting trade run all year: there is no freeze-up to wait for.
-  const open = isMania(network.scenario.id) || waterOpen(month);
+  const open = input.water ?? (isMania(network.scenario.id) || waterOpen(month) ? 1 : 0);
   const now = year + (month - 1) / 12;
   // Shippers choose routes by price and by how late the trains run.
   const routeRates: Rates = { ...rates };
@@ -331,10 +337,17 @@ export function operateMonth(input: OperateInput): MonthTraffic {
   const rawKept = deals.map(() => 0);
   /** Who takes a slice of a railroad's charges on a movement: a deal's index and the share. */
   type Slice = { idx: number; cut: number; kept?: boolean; steady?: boolean };
+  // Traffic to and from the far ends off the map, by the road that hands it over the edge.
+  const edges = network.scenario.cities.some((c) => c.edge);
+  const through: Record<string, Record<string, number>> = {};
+  const handed: Record<string, Record<string, number>> = {};
   const carry = (from: string, to: string, f: Freight, options: RouteOption[], volume: number, slices?: Slice[]) => {
     const ck = `${from}>${to}>${f}`;
+    const edge = !edges ? undefined : network.cities.get(from)?.edge ? from : network.cities.get(to)?.edge ? to : undefined;
     for (const option of options) {
       const v = volume * option.share;
+      const over = edge && option.route.legs.find((l) => l.from === edge || l.to === edge)?.railroad;
+      let overRevenue = 0;
       const taper = haulTaper(option.route.miles);
       const costTaper = Math.sqrt(taper);
       for (const leg of option.route.legs) {
@@ -350,6 +363,8 @@ export function operateMonth(input: OperateInput): MonthTraffic {
           if (sl.kept) rawKept[sl.idx]! += revenue;
         }
         res.revenue[f] += revenue;
+        if (over && over !== rr.id) (through[rr.id] ??= {})[over] = (through[rr.id]![over] ?? 0) + revenue;
+        else if (over) overRevenue += revenue;
         const steady = slices?.some((sl) => sl.steady && deals[sl.idx]!.railroad === rr.id) ? STEADY_COST : 1;
         res.runningCost += (v * leg.miles * BASE_COST[f] * (rr.costFactor ?? 1) * costMult(rr.id) * costTaper * costLevel * beyondRange(rr.id, leg.miles) * steady) / 100;
         if (f === 'passengers') res.passengerMiles += v * leg.miles;
@@ -360,12 +375,15 @@ export function operateMonth(input: OperateInput): MonthTraffic {
         c.revenue += revenue;
         carried[rr.id]!.set(ck, c);
       }
+      if (over && overRevenue > 0) {
+        for (const leg of option.route.legs) if (leg.railroad !== over) (handed[leg.railroad] ??= {})[over] = (handed[leg.railroad]![over] ?? 0) + overRevenue;
+      }
     }
   };
   for (const flow of flows) {
     const f = flow.freight;
     let volume = (flow.volume * 1000 * scale * SEASON[f][month - 1]! * economy * noise[f] * Math.sqrt(growth(flow.from) * growth(flow.to)) * (input.mix?.[flow.from]?.[f] ?? 1)) / 12;
-    if (flow.water && open) volume *= 1 - WATER_SHARE[f];
+    if (flow.water && open > 0) volume *= 1 - WATER_SHARE[f] * open;
     if (volume <= 0) continue;
     let rest: Slice[] | undefined;
     if (deals.length && f !== 'passengers') {
@@ -422,6 +440,8 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     }
     const sv = input.service?.[rr.id] ?? 1;
     if (sv !== 1) for (const k of Object.keys(res.revenue) as RevenueSource[]) res.revenue[k] *= sv;
+    const thru = through[rr.id];
+    if (thru && d * sv !== 1) for (const k of Object.keys(thru)) thru[k]! *= d * sv;
     for (const [k, b] of Object.entries(input.boost?.[rr.id] ?? {}) as [RevenueSource, number][]) res.revenue[k] *= b;
     res.gross = FREIGHTS.reduce((s, f) => s + res.revenue[f], 0) + res.revenue.local;
     const wear = res.runningCost * TRACK_WEAR;
@@ -439,5 +459,5 @@ export function operateMonth(input: OperateInput): MonthTraffic {
       return { paid: rawPaid[i]! * k, kept: rawKept[i]! * k };
     })
     : undefined;
-  return { results, topFlows, density, ...(rebates ? { rebates } : {}) };
+  return { results, topFlows, density, ...(rebates ? { rebates } : {}), ...(edges ? { through, handed } : {}) };
 }

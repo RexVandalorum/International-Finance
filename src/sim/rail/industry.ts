@@ -5,6 +5,7 @@ import { haulTaper, type Shipment } from './operations';
 import { pointMiles } from './towns';
 import { cur } from './money';
 import { BASE_RATE, candidateRoutes, draw, GAUGE_BREAK_COST, INTERCHANGE_COST, shareRoutes, WATER_SHARE, waterOpen, type Rates, type RouteOption } from './traffic';
+import { openShare } from './winter';
 import type { City, Freight, Route } from './types';
 import { PLAYER } from './control';
 import type { RailGameState, RailNews, World } from './railGame';
@@ -879,6 +880,8 @@ export interface PlanContext {
   captiveOut?: Map<number, { works: number; label: string; tons: number; revenue: number }[]>;
   /** A town's people now, when the game keeps its growth; its people at the opening when missing. */
   people?: (city: string) => number;
+  /** The share of the month the boats run, 0 to 1. By the fixed season when missing. */
+  water?: number;
 }
 
 /** The month counted from the year nought, for terms and due dates. */
@@ -892,7 +895,7 @@ export function planContext(state: RailGameState, world: Pick<World, 'network'>)
   // Other men's works crowd the same markets, though they sell through their own agents.
   for (const w of state.rivalWorks ?? []) if (w.building <= 0) others[w.kind] = (others[w.kind] ?? 0) + SIZES[w.size]!.scale * RIVAL_GLUT;
   const ctx: PlanContext = {
-    network: world.network, rates, economy: state.economy, costLevel: state.costLevel, year: state.year, month: state.month, scenarioId: state.scenarioId,
+    network: world.network, rates, economy: state.economy, costLevel: state.costLevel, year: state.year, month: state.month, scenarioId: state.scenarioId, water: openShare(state),
     mine: (id) => state.companies[id]?.controller === PLAYER, others,
     people: (id) => {
       const c = world.network.cities.get(id);
@@ -1109,12 +1112,12 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
   }
   const capacity = capacityOf(w);
   plan.capacity = capacity;
-  const open = isMania(ctx.scenarioId) || waterOpen(ctx.month);
+  const open = ctx.water ?? (isMania(ctx.scenarioId) || waterOpen(ctx.month) ? 1 : 0);
 
   if (s.trade) {
     // Wharves handle what the town's railroads bring to the water, and the boats while they run.
     const roads = railroadsAt(network, w.city).length;
-    const boats = open ? 1 : city.port === 'sea' ? 0.8 : 0.15;
+    const boats = open + (1 - open) * (city.port === 'sea' ? 0.8 : 0.15);
     const tons = capacity * Math.sqrt(Math.min(people, 400_000) / 30_000) * (0.4 + 0.6 * Math.min(roads, 4) / 2) * boats * ctx.economy;
     plan.tons = Math.min(tons, capacity * 2);
     plan.local = plan.tons;

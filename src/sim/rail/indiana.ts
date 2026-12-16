@@ -10,6 +10,7 @@ import { bondRoom, PAR, PAYOUT, receivershipLimit, recordDeal, shortName, traili
 import { baronActive } from './rivals';
 import { pledge, pledgesMonth, townsVote } from './pledges';
 import { foundRoad } from './promoters';
+import { rivalTerminal } from './terminals';
 import type { City, Gauge, Railroad } from './types';
 
 // Railroad fever in Indiana, 1840 to 1869. Three things happen here that
@@ -661,7 +662,8 @@ function buildRoutes(state: RailGameState, news: RailNews[]): void {
     if (!leg) continue;
     const [from, to] = leg;
     if (surveyProblem(network, rr, state.projects, from, to, state.year)) continue;
-    const line = survey(network, from, to, undefined, state.year);
+    const spec = rivalTerminal(state, network, id, from, to);
+    const line = survey(network, from, to, spec, state.year);
     if (!line) continue;
     // A road lets its contracts in the building season, and not every year it might.
     if (state.month < 3 || state.month > 9 || luck(state, `leg-${id}`) > (s.historic ? 0.5 : 0.35)) continue;
@@ -680,7 +682,7 @@ function buildRoutes(state: RailGameState, news: RailNews[]): void {
     }
     state.projects.push({
       id: `p${state.nextId++}`, railroad: id, owner: c.controller, from, to, miles: line.miles, cost: line.cost, spent: 0,
-      stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, ...(states.length ? { states } : {}),
+      stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, ...(states.length ? { states } : {}), ...(spec.terminal ? { spec } : {}),
     });
     const a = network.cities.get(from)!.name;
     const b = network.cities.get(to)!.name;

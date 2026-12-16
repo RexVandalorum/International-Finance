@@ -8,6 +8,7 @@ import { isMania } from './era';
 import { rateCap } from './politics';
 import { BOARD_SEATS } from './board';
 import { CHARTER_COST, CHARTER_MONTHS, survey, surveyProblem } from './building';
+import { rivalTerminal } from './terminals';
 import { BOARD, blockHeld, controllerName, PLAYER, poorResults, PUBLIC_TURNOUT, MANAGEMENT_LOYALTY, POOR_RESULTS_PENALTY, publicShares } from './control';
 import type { Network } from './network';
 import { BOND_COMMISSION, bondOffer, CONSTRUCTION_BOND_SHARE } from './building';
@@ -473,7 +474,8 @@ export function startPlan(state: RailGameState, b: Baron, news: RailNews[]): boo
     const rr = network.railroads.get(rid);
     if (!c || !rr || c.controller !== b.id || c.receivership > 0) continue;
     if (surveyProblem(network, rr, state.projects, from, to, state.year)) continue;
-    const s = survey(network, from, to, undefined, state.year, buildPrice(state))!;
+    const spec = rivalTerminal(state, network, rid, from, to);
+    const s = survey(network, from, to, spec, state.year, buildPrice(state))!;
     // No baron tries a river no one has bridged, where the map says none will.
     if (s.barred) continue;
     // Only when the bankers would carry most of it.
@@ -482,7 +484,7 @@ export function startPlan(state: RailGameState, b: Baron, news: RailNews[]): boo
     if (!offer && c.treasury < s.cost * 0.5) continue;
     c.treasury -= CHARTER_COST;
     const states = chartersNeeded(state, rid, from, to);
-    state.projects.push({ id: `p${state.nextId++}`, railroad: rid, owner: b.id, from, to, miles: s.miles, cost: s.cost, spent: 0, stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, ...(states.length ? { states } : {}) });
+    state.projects.push({ id: `p${state.nextId++}`, railroad: rid, owner: b.id, from, to, miles: s.miles, cost: s.cost, spent: 0, stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, ...(states.length ? { states } : {}), ...(spec.terminal ? { spec } : {}) });
     news.push({ kind: 'building', text: isMania(state.scenarioId) ? `${b.name}'s ${rr.short} deposits a bill in Parliament for a line from ${network.cities.get(from)!.name} to ${network.cities.get(to)!.name}, ${s.miles} miles.` : `${b.name}'s ${rr.short} applies for a charter to build from ${network.cities.get(from)!.name} to ${network.cities.get(to)!.name}, ${s.miles} miles.` });
     return true;
   }

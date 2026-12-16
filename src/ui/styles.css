@@ -2088,6 +2088,7 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 .crossing-boxes .contractor-box:disabled { opacity: 0.5; cursor: not-allowed; }
 .crossing-pick { margin: 8px 0; }
 .crossing-pick legend { font-weight: 600; }
+.terminal-pick label { display: block; margin: 2px 0; }
 .crossing-list li { margin-bottom: 6px; }
 .crossing-list .out { color: var(--down, #a33); font-weight: 600; }
 .modal.crossing-ask { max-width: 640px; }

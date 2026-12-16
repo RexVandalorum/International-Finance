@@ -62,7 +62,9 @@ export function CharterSheet({ legs, stops, cityName, charters, charterFee, game
   const bridgeCost = (l: Survey) => (l.parts?.bridges ?? []).reduce((t, b) => t + b.cost, 0);
   // Each village's bend and depot, as its own row below prices it; the rest of the bid is the track.
   const stopCost = (l: Survey) => l.towns.stops.reduce((t, x) => t + (x.cost ?? x.site), 0);
-  const trackCost = (l: Survey) => Math.max(0, l.cost - bridgeCost(l) - stopCost(l));
+  const terminalCost = (l: Survey) => l.parts?.terminal ?? 0;
+  const trackCost = (l: Survey) => Math.max(0, l.cost - bridgeCost(l) - stopCost(l) - terminalCost(l));
+  const terminalAt = legs.find((l) => l.parts?.terminal)?.terminal?.city;
   const crossingTip = (l: Survey) => l.bridges.map((r) => {
     const c = l.crossings?.find((x) => x.river === r);
     const b = l.parts?.bridges.find((x) => x.name === r);
@@ -104,6 +106,13 @@ export function CharterSheet({ legs, stops, cityName, charters, charterFee, game
             ))}
           </tbody>
           <tfoot>
+            {terminalAt && (
+              <tr>
+                <td colSpan={5} className="leg" data-tip="Lots, a depot and the river bridge for the road's own way in: part of the bid above">Terminal at {cityName(terminalAt)}</td>
+                <td className="num">{formatDollarsCompact(sum(terminalCost))}</td>
+                <td className="num" />
+              </tr>
+            )}
             {charterFee > 0 && (
               <tr>
                 <td colSpan={5} className="leg" data-tip={`The legislature votes ${CHARTER_MONTHS} months after you apply`}>Charter: {charters.join(', ')}</td>

@@ -1,4 +1,5 @@
 import { buildPrice } from '../prices';
+import { terminalProblem, withTerminal } from '../terminals';
 import { MAX_RESERVE, reservedShares } from '../treasuryStock';
 import { answerOffer, offerProblem } from '../baronMergers';
 import { buildCostTrait } from '../traits';
@@ -41,8 +42,8 @@ export function buildingStep(state: RailGameState, action: RailAction): RailGame
       const { network } = worldOf(state);
       const rr = network.railroads.get(action.railroad)!;
       if (surveyProblem(network, rr, state.projects, action.from, action.to, state.year)) return state;
-      const spec = { ...DEFAULT_SPEC, ...action.spec };
-      if (specProblem(spec, state.year)) return state;
+      const spec = withTerminal(network, action.railroad, [action.from, action.to], { ...DEFAULT_SPEC, ...action.spec });
+      if (specProblem(spec, state.year) || terminalProblem(state, network, action.railroad, [action.from, action.to], spec)) return state;
       if (spec.contractor === 'shell' && !shellActive(state)) return state;
       if (payMix(spec).stock > 0 && state.companies[action.railroad]!.shares === 0) return state;
       const s0 = survey(network, action.from, action.to, spec, state.year, buildPrice(state))!;
@@ -63,8 +64,8 @@ export function buildingStep(state: RailGameState, action: RailAction): RailGame
       const { network } = worldOf(state);
       const rr = network.railroads.get(action.railroad)!;
       if (spurProblem(network, rr, state.projects, action.to, state.year)) return state;
-      const spec = { ...DEFAULT_SPEC, ...action.spec };
-      if (specProblem(spec, state.year)) return state;
+      const spec = withTerminal(network, action.railroad, [action.to], { ...DEFAULT_SPEC, ...action.spec });
+      if (specProblem(spec, state.year) || terminalProblem(state, network, action.railroad, [action.to], spec)) return state;
       if (spec.contractor === 'shell' && !shellActive(state)) return state;
       if (payMix(spec).stock > 0 && state.companies[action.railroad]!.shares === 0) return state;
       const s0 = surveySpur(network, rr, action.to, spec, state.year, buildPrice(state))!;

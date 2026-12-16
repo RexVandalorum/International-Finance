@@ -178,6 +178,8 @@ export interface BuildSpec {
   mix?: PayMix;
   /** How each great river on the way is crossed; the engineer's choice for any not named. */
   crossings?: Record<string, BridgeType>;
+  /** At a great city's terminal (City.terminal): build the road's own way in, the default; rent a place in another road's ('share'); or none needed, as the road is there already ('have'). */
+  terminal?: 'own' | 'share' | 'have';
 }
 
 /** Who does a job and how they are paid: new track, a second track or steel, or a change of gauge. */
@@ -332,7 +334,9 @@ export interface Survey {
   /** The towns it stops at, and what they add. */
   towns: StopsSurvey;
   /** The bid split into its parts, each with the contractor's terms; they add up to the cost, give or take rounding. */
-  parts?: { track: number; bridges: { name: string; cost: number }[]; stops: number };
+  parts?: { track: number; bridges: { name: string; cost: number }[]; stops: number; terminal?: number };
+  /** A great city on the line whose entrance must be bought or rented, and what the road's own would cost. */
+  terminal?: { city: string; cost: number };
 }
 
 /** Rivers a new line between two cities must bridge, with what each bridge costs. */
@@ -395,7 +399,9 @@ export function surveyRoute(network: Network, stops: string[], spec: BuildSpec =
       track: legs.reduce((t, l) => t + (l.parts?.track ?? 0), 0),
       bridges: legs.flatMap((l) => l.parts?.bridges ?? []),
       stops: legs.reduce((t, l) => t + (l.parts?.stops ?? 0), 0),
+      ...(legs.some((l) => l.parts?.terminal) ? { terminal: legs.reduce((t, l) => t + (l.parts?.terminal ?? 0), 0) } : {}),
     },
+    ...(legs.find((l) => l.terminal) ? { terminal: legs.find((l) => l.terminal)!.terminal } : {}),
     ...(legs.find((l) => l.early) ? { early: legs.find((l) => l.early)!.early } : {}),
     ...(legs.find((l) => l.barred) ? { barred: legs.find((l) => l.barred)!.barred } : {}),
   };
@@ -428,12 +434,17 @@ function surveyBetween(network: Network, a: City, b: City, spec: BuildSpec, year
   const bridgeCosts = bridges.map((x) => ({ name: x.name, cost: (crossings.find((c) => c.river === x.name)?.cost ?? x.cost * price) * (spec.double ? 1.3 : 1) }));
   const bridgeCost = bridgeCosts.reduce((s, x) => s + x.cost, 0);
   const terms = termsFactor(spec);
+  // A great city's entrance: the road's own, unless it rents a place in another's or is there already.
+  const great = [b, a].find((x) => x.terminal);
+  const entrance = great ? terminalCost(great, year - network.scenario.startYear) * price : 0;
+  const terminal = spec.terminal === 'share' || spec.terminal === 'have' ? 0 : entrance;
   // Track and depots cost what labour and iron cost this year; the bridges are priced at it already.
-  const cost = Math.round(((miles * perMile * price + bridgeCost + towns.extraCost * price) * terms) / 1000) * 1000;
+  const cost = Math.round(((miles * perMile * price + bridgeCost + towns.extraCost * price + terminal) * terms) / 1000) * 1000;
   const parts = {
     track: Math.round(miles * perMile * price * terms),
     bridges: bridgeCosts.map((x) => ({ name: x.name, cost: Math.round(x.cost * terms) })),
     stops: Math.round(towns.extraCost * price * terms),
+    ...(terminal ? { terminal: Math.round(terminal * terms) } : {}),
   };
   // What each village adds on its own: its bend at the line's rate a mile, and its depot, on the same terms.
   for (const x of towns.stops) x.cost = Math.round(((x.miles * perMile + x.site) * price * terms) / 100) * 100;
@@ -442,10 +453,16 @@ function surveyBetween(network: Network, a: City, b: City, spec: BuildSpec, year
   const months = Math.max(Math.ceil(miles / buildPace(spec)), ...crossings.map((x) => x.months));
   return {
     miles, cost, months, hilly, bridges: bridges.map((x) => x.name), towns, parts,
+    ...(great && spec.terminal !== 'have' ? { terminal: { city: great.id, cost: Math.round(entrance * terms) } } : {}),
     ...(crossings.length ? { crossings } : {}),
     ...(early ? { early: { river: early.river, opens: early.early! } } : {}),
     ...(shut ? { barred: { river: shut.name, opens: bridgeOpens(shut.name, year)! } } : {}),
   };
+}
+
+/** What a road's own entrance to a great city costs, at the opening's prices, so many years in: it climbs as the city fills up. */
+export function terminalCost(city: City, years: number): number {
+  return (city.terminal ?? 0) * Math.min(3, 1 + 0.06 * Math.max(0, years));
 }
 
 /** A spur reaches at most this far from the line it leaves. */

@@ -1,4 +1,5 @@
 import type { Rng } from '../rng';
+import { openShare, variableWinters } from './winter';
 import { isMania, isPacific } from './era';
 import { cur } from './money';
 import { findRoute, type Network } from './network';
@@ -540,13 +541,14 @@ export function ferryTrips(state: RailGameState, network: Network, home: string)
 }
 
 /** Whether boats run on a kind's waters this month, and how fully. */
-export function seasonOf(kind: LineKind, waters: string | null, month: number): number {
+export function seasonOf(kind: LineKind, waters: string | null, month: number, ice?: number): number {
   if (kind === 'ocean') return 1;
   if (kind === 'ferry') return month <= 2 ? 0.85 : 1;
-  const frozen = month === 12 || month <= 3;
-  if (kind === 'lake') return frozen ? 0 : 1;
+  // `ice` is the share of the month the northern waters are open, where the winters vary.
+  const open = ice ?? (month === 12 || month <= 3 ? 0 : 1);
+  if (kind === 'lake') return open;
   if (waters === 'western') return month === 1 ? 0.5 : month === 8 || month === 9 ? 0.7 : 1;
-  if (waters === 'hudson' || waters === 'columbia') return frozen ? 0 : 1;
+  if (waters === 'hudson' || waters === 'columbia') return open;
   return 1;
 }
 
@@ -627,7 +629,7 @@ export function planLine(state: RailGameState, network: Network, l: LineShape, m
   const boats = afloat(l);
   const homeCity = network.cities.get(l.home);
   const waters = homeCity ? watersOf(homeCity, l.kind) : null;
-  const season = seasonOf(l.kind, waters, month);
+  const season = seasonOf(l.kind, waters, month, variableWinters(state) ? openShare(state, state.year, month) : undefined);
   const pace = PACES[l.pace];
   const rate = RATE_LEVELS[l.rates];
   const trade = tradeFactor(state.economy);

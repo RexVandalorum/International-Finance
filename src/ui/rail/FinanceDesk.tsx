@@ -1,4 +1,6 @@
 import { darkArtCash } from '../../sim/rail/darkArts';
+import { terminalProblem, withTerminal } from '../../sim/rail/terminals';
+import { TerminalPicker } from './TerminalDesk';
 import { buildPrice } from '../../sim/rail/prices';
 import { LEGISLATURES } from '../../sim/rail/politics';
 import {
@@ -173,7 +175,9 @@ export function BuyIn({ game, railroad, act }: { game: RailGameState; railroad: 
 export function BuildDesk({ network, game, railroad, act, from, to, via = [], clear, spur = false, setSpur }: Props & { from: string; to: string; via?: string[]; clear: () => void; spur?: boolean; setSpur?: (on: boolean) => void }) {
   const rr = network.railroads.get(railroad)!;
   const c = game.companies[railroad]!;
-  const [spec, setSpec] = useState<BuildSpec>(DEFAULT_SPEC);
+  const [picked, setSpec] = useState<BuildSpec>(DEFAULT_SPEC);
+  // No new entrance where the road is in the great city already.
+  const spec = withTerminal(network, railroad, spur ? [to] : [from, ...via, to].filter(Boolean), picked);
   const projects = game.projects.filter((p) => p.railroad === railroad);
   // A spur is booked from the station nearer its junction, which the survey finds.
   const branch = spur && to ? surveySpur(network, rr, to, spec, game.year, buildPrice(game)) : null;
@@ -181,6 +185,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
   const problem = (spur ? (to ? spurProblem(network, rr, game.projects, to, game.year) : null)
     : (from || to ? (stops.length < 2 ? surveyProblem(network, rr, game.projects, from, to, game.year) : routeProblem(game, railroad, stops)) : null))
     ?? specProblem(spec, game.year)
+    ?? terminalProblem(game, network, railroad, stops, spec)
     ?? (payMix(spec).stock > 0 && c.shares === 0 ? 'The company has no shares to pay in.' : null);
   const ready = spur ? !!to : !!(from && to);
   // Each leg surveyed on its own; the contract is the sum of them, built at once.
@@ -194,6 +199,8 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
     bridges: [...new Set(legs.flatMap((l) => l!.bridges))],
     crossings: legs.flatMap((l) => l!.crossings ?? []),
   } : null;
+  // A great city's entrance on the way, to buy or rent.
+  const great = legs.find((l) => l?.terminal)?.terminal;
   // The great rivers on the way, each once, for the choice of how to cross them.
   const rivers = s ? [...new Map(s.crossings.map((x) => [x.river, { river: x.river, early: x.early }])).values()] : [];
   const crossingQuoteFor = (river: string, t: BridgeType) => ({
@@ -328,6 +335,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
       <ContractForm spec={spec.contractor === 'shell' && !shellActive(game) ? DEFAULT_SPEC : spec} setSpec={setSpec} year={game.year} game={game} railroad={railroad} total={s?.cost ?? 0} quote={quote}
         routes={routes} best={best} pickRoute={pickRoute} />
       {s && <CrossingPicker rivers={rivers} year={game.year} chosen={spec.crossings ?? {}} setChosen={(crossings) => setSpec({ ...spec, crossings })} quote={crossingQuoteFor} />}
+      {great && <TerminalPicker network={network} game={game} railroad={railroad} city={great.city} own={great.cost} share={spec.terminal === 'share'} setShare={(on) => setSpec({ ...spec, terminal: on ? 'share' : undefined })} />}
       {problem && ready && <p className="small down">{problem}</p>}
       {s && (
         <CharterSheet legs={legs as Survey[]} stops={stops} cityName={name} charters={needed} charterFee={CHARTER_COST * needed.length}
