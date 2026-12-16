@@ -36,7 +36,12 @@ const ownShares = (total: number, pct: number) => Math.max(1, Math.round((total 
  */
 export function CharterModal({ game, act, onClose, onFounded }: { game: RailGameState; act: (a: RailAction) => void; onClose: () => void; onFounded: (id: string) => void }) {
   const [name, setName] = useState('');
-  const [home, setHome] = useState('Ohio');
+  // Only the states on the scenario's map charter roads: start at the magnate's own, else Ohio, else the first.
+  const [home, setHome] = useState(() => {
+    const states = Object.keys(LEGISLATURES).filter((st) => st !== CONGRESS);
+    const own = game.personal ? worldOf(game).network.cities.get(game.personal.home)?.state : undefined;
+    return [own, 'Ohio'].find((st) => st && states.includes(st)) ?? states[0] ?? '';
+  });
   const [total, setTotal] = useState(10_000);
   // As much of it as you can pay for, to begin with.
   const [pct, setPct] = useState(() => {

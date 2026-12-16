@@ -16,9 +16,11 @@ import { cur } from './money';
 
 /** States that share a border, for expansion. */
 export const NEIGHBORS: Record<string, string[]> = {
-  'New York': ['Pennsylvania', 'Vermont', 'Massachusetts', 'Connecticut', 'Canada'],
-  Pennsylvania: ['New York', 'Maryland', 'West Virginia', 'Ohio'],
-  Maryland: ['Pennsylvania', 'West Virginia', 'Virginia'],
+  'New York': ['Pennsylvania', 'New Jersey', 'Vermont', 'Massachusetts', 'Connecticut', 'Canada'],
+  Pennsylvania: ['New York', 'New Jersey', 'Delaware', 'Maryland', 'West Virginia', 'Ohio'],
+  'New Jersey': ['New York', 'Pennsylvania', 'Delaware'],
+  Delaware: ['Pennsylvania', 'New Jersey', 'Maryland'],
+  Maryland: ['Pennsylvania', 'Delaware', 'West Virginia', 'Virginia'],
   'West Virginia': ['Pennsylvania', 'Maryland', 'Ohio', 'Virginia', 'Kentucky'],
   Ohio: ['Pennsylvania', 'West Virginia', 'Indiana', 'Michigan', 'Kentucky'],
   Indiana: ['Ohio', 'Michigan', 'Illinois', 'Kentucky'],

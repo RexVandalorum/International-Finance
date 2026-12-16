@@ -1,9 +1,10 @@
 import { priced } from './prices';
 import { federalRateCap } from './federal';
 import { AID_BOOST, AID_FLOOR, hasGain } from './lobbying';
-import { standardRate, worldOf, type RailGameState, type RailNews } from './railGame';
+import { RAIL_SCENARIOS, standardRate, worldOf, type RailGameState, type RailNews } from './railGame';
 import { isGateway, isIndiana, isMania, isPacific, onEra, refill } from './era';
 import { WEST_LEGISLATURES } from './west';
+import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { INCORPORATION_BONUS, roadRateLaw } from './stateBills';
 import { OPINION_WEIGHT, opinionIn } from './opinion';
 
@@ -32,6 +33,8 @@ export const LEGISLATURES: Record<string, LegislatureInfo> = {
   'New York': { name: 'The Albany legislature', price: 120_000, base: 0.1 },
   Pennsylvania: { name: 'The Pennsylvania legislature', price: 90_000, base: 0.4 },
   Maryland: { name: 'The Maryland assembly', price: 50_000, base: 0.3 },
+  'New Jersey': { name: 'The New Jersey legislature', price: 50_000, base: 0.3 },
+  Delaware: { name: 'The Delaware general assembly', price: 15_000, base: 0.3 },
   'West Virginia': { name: 'The West Virginia legislature', price: 30_000, base: 0.2 },
   Ohio: { name: 'The Ohio general assembly', price: 60_000, base: 0.2, aid: 3000 },
   Indiana: { name: 'The Indiana general assembly', price: 40_000, base: 0.3, aid: 4000 },
@@ -78,9 +81,28 @@ const FEVER_WEST: Record<string, LegislatureInfo> = Object.fromEntries(Object.en
 /** The Gateway to Chicago: the same, with the new state of Iowa. */
 const GATEWAY_WEST: Record<string, LegislatureInfo> = { ...FEVER_WEST, Iowa: { ...WEST_LEGISLATURES.Iowa!, aid: 0 } };
 
+/**
+ * The states a scenario's map holds: those of its towns, leaving out the
+ * off-map termini at its edges. A state with no town on the map has no house
+ * to lobby and charters no road, in the scenario or in a sandbox of its map.
+ */
+export function mapStates(scenarioId: string): Set<string> | null {
+  const s = scenarioId === trunkLines1865.id ? trunkLines1865 : RAIL_SCENARIOS.find((x) => x.id === scenarioId);
+  return s ? new Set(s.cities.filter((c) => !c.edge && c.state).map((c) => c.state)) : null;
+}
+
+/** A country's houses cut to the states on the scenario's map, with Congress (or Parliament) always sitting. */
+function onMap(houses: Record<string, LegislatureInfo>, scenarioId: string): Record<string, LegislatureInfo> {
+  const states = mapStates(scenarioId);
+  return states ? Object.fromEntries(Object.entries(houses).filter(([k]) => k === CONGRESS || states.has(k))) : houses;
+}
+
+// The trunk line wars are the scenario in hand before any other is set, so their houses are cut now.
+refill(LEGISLATURES, onMap(AMERICA, trunkLines1865.id));
+
 onEra((id) => {
   CONGRESS = isMania(id) ? 'Parliament' : 'Congress';
-  refill(LEGISLATURES, isMania(id) ? BRITAIN : isPacific(id) ? WEST : isIndiana(id) ? FEVER_WEST : isGateway(id) ? GATEWAY_WEST : AMERICA);
+  refill(LEGISLATURES, onMap(isMania(id) ? BRITAIN : isPacific(id) ? WEST : isIndiana(id) ? FEVER_WEST : isGateway(id) ? GATEWAY_WEST : AMERICA, id));
 });
 
 /** Months a railroad aid act stays in force. */
@@ -205,6 +227,8 @@ export function politicsProblem(state: RailGameState, kind: 'buy', name: string)
 /** Moods drift, retainers and sessions run out, and the Granger states pass or repeal rate laws. Mutates the state. */
 export function politicsMonth(state: RailGameState, news: RailNews[]): void {
   if (!state.legislatures) return;
+  // A game saved before the houses were cut to the map's states drops the ones off it.
+  for (const name of Object.keys(state.legislatures)) if (!LEGISLATURES[name]) delete state.legislatures[name];
   for (const [name, l] of Object.entries(state.legislatures)) {
     const info = LEGISLATURES[name]!;
     let target = info.base;
