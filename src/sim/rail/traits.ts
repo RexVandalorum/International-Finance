@@ -70,6 +70,21 @@ export const BARON_TRAITS: Record<string, TraitId[]> = {
   sage: ['pennyPincher', 'speculator'],
   ramsdell: ['builder', 'speculator'],
   schuyler: ['showman', 'politician'],
+  // The Reconstruction South.
+  mahone: ['builder', 'politician'],
+  guthrie: ['banker', 'upright'],
+  kimball: ['showman', 'speculator'],
+  swepson: ['politician', 'ruthless'],
+  littlefield: ['showman', 'ruthless'],
+  stanton: ['speculator', 'politician'],
+  sloss: ['builder', 'pennyPincher'],
+  huntington: ['pennyPincher', 'politician'],
+  'joe-brown': ['politician', 'pennyPincher'],
+  plant: ['railroader', 'secretive'],
+  'milton-smith': ['railroader', 'litigious'],
+  flagler: ['builder', 'banker'],
+  inman: ['banker', 'speculator'],
+  morgan: ['banker', 'secretive'],
 };
 
 export function hasTrait(state: RailGameState, t: TraitId): boolean {

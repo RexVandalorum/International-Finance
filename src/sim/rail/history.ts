@@ -1,3 +1,4 @@
+import { SOUTH_HISTORIES } from './historySouth';
 // The real companies behind the scenarios' railroads: who started them, and
 // what became of them, for the Company History at the head of a road's log.
 // Dates run past the end of a game on purpose: this is the record as it was,
@@ -1021,6 +1022,9 @@ const H: Record<string, RoadHistory> = {
     ],
   },
 };
+
+// The roads of the Reconstruction South, kept apart for length.
+for (const [id, h] of Object.entries(SOUTH_HISTORIES)) H[id] ??= h;
 
 // The same companies under the ids other scenarios give them.
 H['western-ma'] = H.western!;

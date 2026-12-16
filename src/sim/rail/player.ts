@@ -121,6 +121,21 @@ export const BARON_PORTRAITS: Record<string, Portrait> = {
   sage: { face: 0, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'none', hat: 'none', collar: 'bowtie' },
   ramsdell: { face: 2, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'muttonchops', hat: 'none', collar: 'cravat' },
   schuyler: { face: 0, skin: 1, hair: 'short', hairColor: 'grey', whiskers: 'muttonchops', hat: 'top', collar: 'cravat' },
+  // The Reconstruction South.
+  mahone: { face: 0, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'full', hat: 'none', collar: 'cravat' },
+  guthrie: { face: 2, skin: 1, hair: 'short', hairColor: 'white', whiskers: 'none', hat: 'none', collar: 'cravat' },
+  kimball: { face: 1, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'mustache', hat: 'none', collar: 'bowtie' },
+  swepson: { face: 1, skin: 1, hair: 'short', hairColor: 'grey', whiskers: 'full', hat: 'none', collar: 'cravat' },
+  littlefield: { face: 0, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'full', hat: 'none', collar: 'cravat' },
+  stanton: { face: 2, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'muttonchops', hat: 'top', collar: 'cravat' },
+  sloss: { face: 1, skin: 1, hair: 'short', hairColor: 'grey', whiskers: 'full', hat: 'none', collar: 'cravat' },
+  huntington: { face: 2, skin: 1, hair: 'bald', hairColor: 'white', whiskers: 'full', hat: 'none', collar: 'cravat' },
+  'joe-brown': { face: 0, skin: 1, hair: 'parted', hairColor: 'grey', whiskers: 'chincurtain', hat: 'none', collar: 'cravat' },
+  plant: { face: 1, skin: 0, hair: 'short', hairColor: 'white', whiskers: 'full', hat: 'none', collar: 'cravat' },
+  'milton-smith': { face: 0, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'full', hat: 'none', collar: 'cravat' },
+  flagler: { face: 1, skin: 0, hair: 'short', hairColor: 'white', whiskers: 'mustache', hat: 'none', collar: 'cravat' },
+  inman: { face: 0, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'mustache', hat: 'none', collar: 'bowtie' },
+  morgan: { face: 2, skin: 1, hair: 'short', hairColor: 'grey', whiskers: 'mustache', hat: 'none', collar: 'cravat' },
 };
 
 /** Wives and children of the barons you can play, where the record is clear. */
@@ -153,11 +168,14 @@ export const BARON_HOMES: Record<string, string> = {
   corning: 'albany', sage: 'troy', ramsdell: 'newburgh', schuyler: 'new-york',
   hudson: 'york', glyn: 'london', moss: 'liverpool', russell: 'reading', chaplin: 'london', pease: 'darlington', peto: 'london', denison: 'london',
   lanier: 'madison', ogden: 'chicago', litchfield: 'detroit',
+  mahone: 'petersburg', guthrie: 'louisville', kimball: 'atlanta', swepson: 'raleigh', littlefield: 'raleigh', stanton: 'chattanooga', sloss: 'nashville',
+  huntington: 'richmond-va', 'joe-brown': 'atlanta', plant: 'savannah', 'milton-smith': 'louisville', flagler: 'st-augustine', inman: 'baltimore', morgan: 'baltimore', scott: 'philadelphia',
 };
 
 /** Where a baron lives on a map that leaves his own city off it. */
 const HOMES_BY_SCENARIO: Record<string, Record<string, string>> = {
   'gateway-1847': { corning: 'east-central', thomson: 'east-pennsylvania', forbes: 'detroit', lanier: 'madison' },
+  'south-1865': { thomson: 'baltimore', scott: 'baltimore' },
 };
 
 export interface PlayerProfile {

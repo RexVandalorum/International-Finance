@@ -1,5 +1,6 @@
 import { cityNumber, findRoute, GAUGE_BREAK_PENALTY, INTERCHANGE_PENALTY, milesFrom, type Network } from './network';
 import type { City, Freight, Route } from './types';
+import { isSouth, onEra } from './era';
 
 // How freight and passengers move across the network.
 //
@@ -19,6 +20,8 @@ export const FREIGHT_LABEL: Record<Freight, string> = {
   merchandise: 'Merchandise',
   passengers: 'Passengers',
 };
+// In the South the grain cars carry cotton: the bale moves at the grain rate.
+onEra((id) => { FREIGHT_LABEL.grain = isSouth(id) ? 'Cotton and grain' : 'Grain and flour'; });
 
 /** Standard charges in cents per ton-mile (passengers: per passenger-mile). */
 export const BASE_RATE: Record<Freight, number> = {

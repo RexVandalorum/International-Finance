@@ -1,4 +1,5 @@
-import { eraOf, isGateway, isIndiana, isMania, isPacific, onEra, refill } from '../../sim/rail/era';
+import { eraOf, isGateway, isIndiana, isMania, isPacific, isSouth, onEra, refill } from '../../sim/rail/era';
+import { SOUTH_BOUNDS, SOUTH_LABELS, SOUTH_LAKES, SOUTH_MINOR_RIVERS, SOUTH_MOUNTAINS, SOUTH_PRAIRIE, SOUTH_QUIET_STATES, SOUTH_RIVER_LABELS, SOUTH_SEAS, SOUTH_STATE_LINES, SOUTH_STATE_NAMES, SOUTH_TERRAIN_LABELS, SOUTH_WOODS } from './geographySouth';
 import { WEST_BOUNDS, WEST_LABELS, WEST_LAKES, WEST_MINOR_RIVERS, WEST_MOUNTAINS, WEST_PRAIRIE, WEST_RIVER_LABELS, WEST_SEAS, WEST_STATE_LINES, WEST_STATE_NAMES, WEST_TERRAIN_LABELS, WEST_WOODS } from './geographyWest';
 import { RAIL_SCENARIOS } from '../../sim/rail/railGame';
 import { PLACES, VILLAGES } from '../../sim/rail/towns';
@@ -254,7 +255,8 @@ export const QUIET_STATES: { name: string; at: Pt }[] = [
 export const BORDER_RIVERS: { name: string; box?: [number, number, number, number] }[] = [
   // Below the Pennsylvania line, and below the St. Croix.
   { name: 'Ohio River', box: [-91, 36, -80.52, 41] },
-  { name: 'Mississippi River', box: [-95, 29, -88, 44.76] },
+  // Below 31 degrees Louisiana holds both banks.
+  { name: 'Mississippi River', box: [-95, 31, -88, 44.76] },
   { name: 'Potomac' },
   // Pennsylvania and Delaware from New Jersey, from the head of the bay to Port Jervis.
   { name: 'Delaware', box: [-75.7, 39.55, -74.6, 41.38] },
@@ -271,6 +273,11 @@ export const BORDER_RIVERS: { name: string; box?: [number, number, number, numbe
   { name: 'Snake River', box: [-117.4, 44.2, -116.4, 46.45] },
   { name: 'Colorado River', box: [-115.5, 31.5, -114.0, 36.2] },
   { name: 'Red River of the South', box: [-100.1, 33, -94.04, 35] },
+  // The South: Georgia from South Carolina, from Alabama below West Point, and Texas from the Indian Territory and Louisiana.
+  { name: 'Savannah River' },
+  { name: 'Chattahoochee River', box: [-85.3, 30.95, -84.8, 32.9] },
+  { name: 'Red River', box: [-100.1, 33.5, -94.04, 35] },
+  { name: 'Sabine River', box: [-94.1, 29.6, -93.5, 32.0] },
 ];
 
 /** Where each city's name sits relative to its dot. */
@@ -448,6 +455,10 @@ const GATEWAY_MAP: typeof AMERICA = {
     'east-pennsylvania': { dx: 7, dy: 4, anchor: 'start' }, 'east-baltimore': { dx: 7, dy: 4, anchor: 'start' }, buffalo: { dx: -8, dy: -8, anchor: 'end' },
   },
 };
+const SOUTH: typeof AMERICA = {
+  bounds: SOUTH_BOUNDS, lakes: SOUTH_LAKES, seas: SOUTH_SEAS, mountains: SOUTH_MOUNTAINS, prairie: SOUTH_PRAIRIE, woods: SOUTH_WOODS,
+  minor: SOUTH_MINOR_RIVERS, lines: SOUTH_STATE_LINES, names: SOUTH_STATE_NAMES, labels: SOUTH_LABELS, riverLabels: SOUTH_RIVER_LABELS, terrain: SOUTH_TERRAIN_LABELS, quiet: SOUTH_QUIET_STATES,
+};
 const WEST: typeof AMERICA = {
   bounds: WEST_BOUNDS, lakes: WEST_LAKES, seas: WEST_SEAS, mountains: WEST_MOUNTAINS, prairie: WEST_PRAIRIE, woods: WEST_WOODS,
   minor: WEST_MINOR_RIVERS, lines: WEST_STATE_LINES, names: WEST_STATE_NAMES, labels: WEST_LABELS, riverLabels: WEST_RIVER_LABELS, terrain: WEST_TERRAIN_LABELS, quiet: [],
@@ -477,7 +488,7 @@ export function roomy(bounds: typeof BOUNDS, id: string): typeof BOUNDS {
 }
 
 onEra((id) => {
-  const g = isMania(id) ? BRITAIN : isPacific(id) ? WEST : isIndiana(id) ? INDIANA_MAP : isGateway(id) ? GATEWAY_MAP : AMERICA;
+  const g = isMania(id) ? BRITAIN : isPacific(id) ? WEST : isSouth(id) ? SOUTH : isIndiana(id) ? INDIANA_MAP : isGateway(id) ? GATEWAY_MAP : AMERICA;
   // A scenario on part of the American map draws only its own corner of it.
   refill(BOUNDS, roomy(RAIL_SCENARIOS.find((s) => s.id === id)?.bounds ?? g.bounds, id));
   refill(LAKES, g.lakes);

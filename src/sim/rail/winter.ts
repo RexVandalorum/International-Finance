@@ -1,4 +1,4 @@
-import { isGateway, isMania } from './era';
+import { isGateway, isMania, isSouth } from './era';
 import { hash } from './executives';
 import { waterOpen } from './traffic';
 
@@ -54,7 +54,7 @@ export function iceDates(state: WinterGame, winter: number): { close: number; op
 
 /** The share of a month the boats run, from 0 (laid up all month) to 1. */
 export function openShare(state: WinterGame, year = state.year, month = state.month): number {
-  if (isMania(state.scenarioId)) return 1;
+  if (isMania(state.scenarioId) || isSouth(state.scenarioId)) return 1;
   if (!variableWinters(state)) return waterOpen(month) ? 1 : 0;
   if (month >= 7) return clamp(iceDates(state, year).close - month);
   return clamp(month + 1 - iceDates(state, year - 1).open);
