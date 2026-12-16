@@ -39,12 +39,13 @@ describe("each scenario's legislatures", () => {
     for (const st of ['Indiana', 'Illinois', 'Michigan', 'Kentucky', 'Virginia', 'Maryland', 'Maine', 'Wisconsin', 'Missouri']) expect(LEGISLATURES[st], st).toBeUndefined();
   });
 
-  it('the trunk line wars stop at Wilmington, so Delaware sits', () => {
+  it('the trunk line wars stop at Wilmington and Trenton, so Delaware and New Jersey sit', () => {
     const g = newRailGame(trunkLines1865.id, 1);
     const w = worldOf(g).network;
     expect(w.cities.get('wilmington')?.state).toBe('Delaware');
     expect(w.railroads.get('pwb')!.segments.map((s) => [s.from, s.to])).toEqual([['philadelphia', 'wilmington'], ['wilmington', 'baltimore']]);
     expect(LEGISLATURES.Delaware).toBeDefined();
-    expect(LEGISLATURES['New Jersey']).toBeUndefined();
+    expect(w.railroads.get('camden-amboy')!.segments.map((s) => [s.from, s.to])).toEqual([['philadelphia', 'trenton'], ['trenton', 'new-york']]);
+    expect(LEGISLATURES['New Jersey']).toBeDefined();
   });
 });

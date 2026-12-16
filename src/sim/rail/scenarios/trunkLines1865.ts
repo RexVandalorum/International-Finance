@@ -26,6 +26,7 @@ const cities: City[] = [
   { id: 'philadelphia', name: 'Philadelphia', state: 'Pennsylvania', lat: 39.95, lon: -75.17, population: 565_000, port: 'sea', note: 'Home of the Pennsylvania Railroad and the largest manufacturing city in the country.', ships: { merchandise: 650, passengers: 1500 }, draws: { grain: 2, livestock: 2.5, coal: 2 } },
   { id: 'harrisburg', industry: 'coal', hilly: true, name: 'Harrisburg', state: 'Pennsylvania', lat: 40.27, lon: -76.88, population: 13_000, ships: { coal: 700, merchandise: 30, passengers: 70 } },
   { id: 'pittsburgh', industry: 'iron', hilly: true, name: 'Pittsburgh', state: 'Pennsylvania', lat: 40.44, lon: -80.0, population: 78_000, port: 'river', note: 'With Allegheny. Iron, glass and coal, at the head of the Ohio.', ships: { coal: 900, merchandise: 300, passengers: 300 }, draws: { livestock: 0.4 }, water: 'ohio' },
+  { id: 'trenton', name: 'Trenton', state: 'New Jersey', lat: 40.22, lon: -74.76, population: 17_000, port: 'river', note: 'The capital of New Jersey at the falls of the Delaware, with Roebling\'s wire-rope works and the potteries.', ships: { merchandise: 40, passengers: 50 } },
   { id: 'wilmington', name: 'Wilmington', state: 'Delaware', lat: 39.74, lon: -75.55, population: 21_000, port: 'sea', note: 'Du Pont powder mills on the Brandywine, and the iron ships and railroad cars of Harlan and Hollingsworth.', ships: { merchandise: 50, passengers: 60 } },
   { id: 'baltimore', name: 'Baltimore', state: 'Maryland', lat: 39.29, lon: -76.61, population: 212_000, port: 'sea', note: 'Home of the Baltimore and Ohio, the oldest railroad in the country.', ships: { merchandise: 260, passengers: 600 }, draws: { grain: 2, livestock: 1.2, coal: 1.5 } },
   { id: 'cumberland', industry: 'coal', hilly: true, name: 'Cumberland', state: 'Maryland', lat: 39.65, lon: -78.76, population: 7_300, note: 'Coal from the Cumberland field goes east from here to Baltimore by the B&O.', ships: { coal: 900, passengers: 30 } },
@@ -285,7 +286,10 @@ const lines1865: Railroad[] = [
   {
     id: 'camden-amboy', name: 'Camden and Amboy Railroad', short: 'Camden & Amboy', gauge: 'standard', chartered: 1830,
     control: 'The Stevens family, under a monopoly granted by New Jersey', stock: 11.0 * M, bonds: 10.0 * M, insiders: 0.3, condition: 0.75, rateIndex: 1.15,
-    segments: [{ from: 'philadelphia', to: 'new-york', miles: 90, double: true, via: [[-74.76, 40.22], [-74.45, 40.49], [-74.17, 40.73]] }],
+    segments: [
+      { from: 'philadelphia', to: 'trenton', miles: 30, double: true },
+      { from: 'trenton', to: 'new-york', miles: 60, double: true, via: [[-74.45, 40.49], [-74.17, 40.73]] },
+    ],
     blurb: 'Holds a legal monopoly of rail traffic across New Jersey between New York and Philadelphia, and charges for it.',
   },
   {

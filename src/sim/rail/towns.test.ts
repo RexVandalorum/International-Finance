@@ -50,8 +50,8 @@ describe('cities and towns of the trunk line wars', () => {
     // A village that became a station leaves the map's village list.
     for (const name of ['Troy', 'Pottsville', 'Logansport', 'Rockford', 'Guelph']) expect(VILLAGES.some((v) => v.name === name), name).toBe(false);
     // Auburn, New York, is off the map: the Central runs by Syracuse and Rochester, not the old Auburn road.
-    // Wilmington, Delaware is a station of the Philadelphia, Wilmington and Baltimore.
-    expect(trunkLines1865.cities.length).toBe(123);
+    // Wilmington, Delaware and Trenton, New Jersey are stations on the roads from Philadelphia.
+    expect(trunkLines1865.cities.length).toBe(124);
   });
 
   it('has the county seats of northern Indiana for a line to take in when asked', () => {
