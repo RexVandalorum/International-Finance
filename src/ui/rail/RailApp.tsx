@@ -714,7 +714,7 @@ export function RailApp() {
 
       <div
         className={`stage${drawer ? ' with-drawer' : ''}${drawer === 'railroads' || (drawer === 'markets' && (wideMarkets || cover)) ? ' wide-drawer' : ''}${drawer === 'markets' && (wideMarkets || cover) ? ' markets-wide' : ''}${cover && (drawer === 'railroads' || drawer === 'markets') ? ' cover-drawer' : ''}`}
-        style={{ '--drawer-w': `${drawerW}px`, '--wide-w': `${wideW}px` } as CSSProperties}
+        style={{ '--drawer-w': `${drawerW}px`, '--wide-w': `${drawer === 'railroads' ? drawerW : wideW}px` } as CSSProperties}
       >
         <nav className="drawer-rail" aria-label="Drawers">
           {DRAWERS.map((d) => {
@@ -760,8 +760,9 @@ export function RailApp() {
             {content[drawer]()}
           </aside>
         )}
-        {drawer && (drawer === 'railroads'
-          ? <ResizeHandle side="left" width={wideW} setWidth={setWideW} label="Drag to widen or narrow the share list" reset={1180} />
+        {/* Every drawer, the share list too, keeps one width, so the map holds still as you switch. */}
+        {drawer && (drawer === 'markets' && wideMarkets
+          ? <ResizeHandle side="left" width={wideW} setWidth={setWideW} label="Drag to widen or narrow the drawer" reset={1180} />
           : <ResizeHandle side="left" width={drawerW} setWidth={fitDrawer} label="Drag to widen or narrow the drawer" reset={420} />)}
 
         <main className="map-stage">

@@ -5,7 +5,7 @@ import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars, formatDollarsCompact } from '../format';
 import { Sparkline } from '../Sparkline';
 import { Help, Icon, IconButton, type IconName } from './Icons';
-import { ViewMenu } from './Controls';
+import { ColumnOrder, ViewMenu } from './Controls';
 import { useTradeSize } from './TradeSize';
 import { OrderForm } from './Orders';
 import { SchemeDesk } from './SchemeDesk';
@@ -350,13 +350,6 @@ function TradeButtons({ game, act, i, lot, extras, ordering, setOrdering, schemi
 
 function ViewEditor({ view, change, remove }: { view: ExView; change: (v: ExView) => void; remove: () => void }) {
   const flip = (id: ExColId) => change({ ...view, cols: view.cols.includes(id) ? view.cols.filter((c) => c !== id) : [...view.cols, id] });
-  const move = (id: ExColId, by: -1 | 1) => {
-    const at = view.cols.indexOf(id);
-    const cols = [...view.cols];
-    cols.splice(at, 1);
-    cols.splice(at + by, 0, id);
-    change({ ...view, cols });
-  };
   return (
     <div className="view-editor">
       <div className="view-editor-head">
@@ -364,7 +357,7 @@ function ViewEditor({ view, change, remove }: { view: ExView; change: (v: ExView
         <button className="link small down" onClick={remove}>Delete this view</button>
       </div>
       <fieldset className="col-picker">
-        <legend data-tip="Tick the columns you want, then move them left and right in the row below">Columns</legend>
+        <legend data-tip="Tick the columns you want, then drag them into order in the row below">Columns</legend>
         <div className="col-group">
           {ALL.map((id) => (
             <label key={id} className="check small" data-tip={col(id).tip}>
@@ -372,17 +365,7 @@ function ViewEditor({ view, change, remove }: { view: ExView; change: (v: ExView
             </label>
           ))}
         </div>
-        {view.cols.length > 1 && (
-          <ol className="col-order" aria-label="Order of the columns, left to right">
-            {view.cols.map((id, k) => (
-              <li key={id}>
-                <button aria-label={`Move ${col(id).label} left`} disabled={k === 0} onClick={() => move(id, -1)}>◂</button>
-                <span>{col(id).label}</span>
-                <button aria-label={`Move ${col(id).label} right`} disabled={k === view.cols.length - 1} onClick={() => move(id, 1)}>▸</button>
-              </li>
-            ))}
-          </ol>
-        )}
+        {view.cols.length > 1 && <ColumnOrder ids={view.cols} label={(id) => col(id as ExColId).label} onOrder={(cols) => change({ ...view, cols: cols as ExColId[] })} />}
       </fieldset>
     </div>
   );
