@@ -7,6 +7,7 @@ import { WEST_LEGISLATURES } from './west';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { INCORPORATION_BONUS, roadRateLaw } from './stateBills';
 import { OPINION_WEIGHT, opinionIn } from './opinion';
+import { houseOf, PARTIES, partyTilt, ranked, REFORM_BLOC, REFORMERS, reformShare } from './parties';
 
 // The state legislatures and Congress. Each has a price and a mood toward
 // the railroads. Mood sets the odds of a charter, whether the towns vote aid
@@ -236,6 +237,8 @@ export function politicsMonth(state: RailGameState, news: RailNews[]): void {
     if (state.creditCrunch > 0) target -= 0.15;
     // The members read their mail.
     target += opinionIn(state, name) * OPINION_WEIGHT;
+    // The parties in the house: Whigs and Republicans lean the roads' way, Grangers and Populists against.
+    target += partyTilt(state, name);
     // A legislature is kinder to a magnate who lives in the state.
     if (state.personal && worldOf(state).network.cities.get(state.personal.home)?.state === name) target += 0.1;
     l.mood += (target - l.mood) * 0.05;
@@ -244,12 +247,14 @@ export function politicsMonth(state: RailGameState, news: RailNews[]): void {
       l.bought -= 1;
       if (l.bought === 0) news.push({ kind: 'politics', text: `${info.name} adjourns. The members you bought go home, and the next session will want paying again.` });
     }
-    if (state.month === 1 && info.granger && state.year >= info.granger) {
+    // A reform bloc a third of the house strong brings in a rate law wherever it sits, Granger state or not.
+    const bloc = name !== CONGRESS && reformShare(state, name) >= REFORM_BLOC;
+    if (state.month === 1 && ((info.granger && state.year >= info.granger) || bloc)) {
       const m = effectiveMood(state, name);
-      if (!l.granger && m < 0 && !(l.stalled ?? 0)) {
+      if (!l.granger && (m < 0 || (bloc && m < 0.3)) && !(l.stalled ?? 0)) {
         l.granger = true;
-        news.push({ kind: 'politics', text: `${info.name} passes a Granger law. The farmers' Grange has its way: railroad rates in ${name} are fixed by a commission, and no road may charge more than ${Math.round(GRANGER_CAP * 100)}% of the tariff.` });
-      } else if (l.granger && m > 0.3) {
+        news.push({ kind: 'politics', text: `${info.name} passes a ${bloc && !(info.granger && state.year >= info.granger) ? 'rate law' : 'Granger law'}. ${bloc ? `The ${reformers(state, name)} have their way` : 'The farmers\' Grange has its way'}: railroad rates in ${name} are fixed by a commission, and no road may charge more than ${Math.round(GRANGER_CAP * 100)}% of the tariff.` });
+      } else if (l.granger && m > 0.3 && !bloc) {
         l.granger = false;
         news.push({ kind: 'politics', text: `${info.name} repeals its Granger law. The railroads may set their own rates in ${name} again.` });
       }
@@ -284,4 +289,11 @@ export function applyPolitics(next: RailGameState, kind: 'buy', name: string): b
     }
   }
   return true;
+}
+
+/** The reform party strongest in a house, as "Greenbackers". */
+function reformers(state: RailGameState, name: string): string {
+  const h = houseOf(state, name);
+  const k = h ? ranked(h.seats).find(([p]) => REFORMERS.has(p))?.[0] : undefined;
+  return k ? PARTIES[k]!.plural : 'reformers';
 }

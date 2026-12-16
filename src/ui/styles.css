@@ -2464,3 +2464,11 @@ th.resizable:hover > .col-grip::after, .col-grip:focus-visible::after, .col-grip
 .col-grip:focus-visible { outline: none; }
 table.cols-fixed > thead > tr > th, table.cols-fixed > tbody > tr > td:not([colspan]), table.cols-fixed > tbody > tr > th:not([colspan]) { overflow: hidden; text-overflow: ellipsis; }
 .sandbox-setup .range-row { grid-template-columns: 1fr 11.5em; }
+
+/* A house's seats, party by party (PartyStrip.tsx). */
+.party-row { display: inline-flex; align-items: center; gap: 8px; }
+.party-strip { position: relative; display: inline-flex; width: 120px; height: 10px; flex: none; border-radius: 2px; overflow: hidden; outline: 1px solid rgb(0 0 0 / 0.18); }
+.party-band { position: relative; display: block; height: 100%; }
+.party-band + .party-band { box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.55); }
+.party-black { position: absolute; right: 0; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, rgb(0 0 0 / 0.45) 0 2px, transparent 2px 4px); }
+.party-half { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: rgb(0 0 0 / 0.55); pointer-events: none; }

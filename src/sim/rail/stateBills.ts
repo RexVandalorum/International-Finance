@@ -11,6 +11,7 @@ import { absorb, MERGER_PREMIUM, mergerProblem, mergerTerms, type MergerMix } fr
 import { officialsOf, type Official } from './charters';
 import { opinionIn } from './opinion';
 import { governs } from './office';
+import { agendaOn, control, divided, houseOf } from './parties';
 
 // The state houses' own railroad bills. Each session a legislature where you
 // run track may take one up: some you want (an aid act, a right-of-way act, a
@@ -166,6 +167,11 @@ export const INCORPORATION_BONUS = 0.08;
 export const ANTI_PASS_FACTOR = 0.67;
 /** What a friendly member asks to bring in a bill, as a share of the legislature's price. */
 export const INTRODUCE_SHARE = 0.05;
+/** How far the parties' platforms move a bill where it starts, and a month. */
+export const PARTY_START = 0.1;
+export const PARTY_PUSH = 0.012;
+/** What a governor of the other party adds to his odds of vetoing a bill the house's parties want. */
+export const DIVIDED_VETO = 0.12;
 
 export function stateBills(state: RailGameState): StateBills {
   return (state.stateBills ??= { open: [], waiting: {} });
@@ -236,7 +242,7 @@ function watched(state: RailGameState): string[] {
 const key = (body: string, id: StateBillId | StateLawId) => `${body}:${id}`;
 
 function start(state: RailGameState, body: string, id: StateBillId, extra = 0): number {
-  return Math.max(-0.9, Math.min(0.9, STATE_BILLS[id].start + effectiveMood(state, body) * 0.3 * (STATE_BILLS[id].good ? 1 : -1) + extra));
+  return Math.max(-0.9, Math.min(0.9, STATE_BILLS[id].start + effectiveMood(state, body) * 0.3 * (STATE_BILLS[id].good ? 1 : -1) + agendaOn(state, body, id) * PARTY_START + extra));
 }
 
 /** The bills you could have a friendly member bring in: good ones that would do something, and repeals of laws in force. */
@@ -459,7 +465,8 @@ export function stateBillsMonth(state: RailGameState, rng: Rng, news: RailNews[]
     const pool = STATE_BILL_ORDER.filter((id) => billApplies(state, st, id) && !sb.waiting[key(st, id)]);
     if (!pool.length) continue;
     // A sour house takes up bills against the railroads; a friendly one, bills for them.
-    const weights = pool.map((id) => Math.max(0.1, 1 + (STATE_BILLS[id].good ? mood : -mood) * 1.5));
+    // And the parties bring in the bills of their platforms.
+    const weights = pool.map((id) => Math.max(0.1, 1 + (STATE_BILLS[id].good ? mood : -mood) * 1.5 + agendaOn(state, st, id) * 1.5));
     let r = rng.next() * weights.reduce((a, w) => a + w, 0);
     let id = pool[0]!;
     for (let i = 0; i < pool.length; i++) if ((r -= weights[i]!) <= 0) { id = pool[i]!; break; }
@@ -484,7 +491,9 @@ export function stateBillsMonth(state: RailGameState, rng: Rng, news: RailNews[]
     }
     const mood = effectiveMood(state, b.body);
     const retained = (state.legislatures?.[b.body]?.lobbied ?? 0) > 0 ? 0.015 * wantOf(b) : 0;
-    b.support = Math.max(-1, Math.min(1, b.support + lobby + (b.repeal || spec.good ? 1 : -1) * mood * 0.01 + retained + (rng.next() - 0.5) * 0.04));
+    // The parties whip their members.
+    const party = agendaOn(state, b.body, b.id, !!b.repeal) * PARTY_PUSH;
+    b.support = Math.max(-1, Math.min(1, b.support + lobby + (b.repeal || spec.good ? 1 : -1) * mood * 0.01 + retained + party + (rng.next() - 0.5) * 0.04));
     b.monthsLeft -= 1;
   }
   for (const b of sb.open.filter((x) => x.monthsLeft <= 0)) {
@@ -647,6 +656,9 @@ export function vetoChance(state: RailGameState, b: StateBill): number {
     p = forRoads ? (public_ < -0.15 ? 0.45 : 0.08) : public_ > 0.1 ? 0.35 : 0.05;
     if (asked) p = asked === -1 ? Math.min(0.9, p + 0.25) : p / 2;
   } else p = forRoads ? (public_ < 0 ? 0.4 : 0.12) : 0.05;
+  // A governor of the other party stands against what the majority wants.
+  const h = houseOf(state, b.body);
+  if (h && divided(state, b.body, gov.party) && agendaOn(state, b.body, b.id, !!b.repeal) > 0.05 && !control(h).plurality) p = Math.min(0.95, p + DIVIDED_VETO);
   return p;
 }
 

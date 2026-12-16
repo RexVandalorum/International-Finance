@@ -20,6 +20,7 @@ import { type Shortfall, checkRuin } from './shortfall';
 import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATES, eraScale, peopleIn, type Sandbox } from './sandbox';
 import { buildPrice, priceRatio } from './prices';
 import type { ChanceHistory } from './randomHistory';
+import type { House } from './parties';
 import { arrivalPlan, INTERVAL_MAX, INTERVAL_MIN, madeBarons, madeRoads, MAX_RIVALS, MAX_ROADS, sandboxLuck, shuffled } from './sandboxSetup';
 import { backersCapital, backgroundOf, tradeEdge, type Backers } from './backgrounds';
 import { grainTrade, type Cycle } from './cycle';
@@ -977,6 +978,10 @@ export interface RailGameState {
   campaigns?: Record<string, number>;
   /** Officials elected since the game began, by office. */
   officeholders?: Officeholders;
+  /** The seats in every house, party by party (parties.ts). */
+  houses?: Record<string, House>;
+  /** In a sandbox of chance history, how far each house has drifted from the record. */
+  partyDrift?: Record<string, number>;
   /** The duty on railroad iron. */
   tariff: Tariff;
   /** Companies you have founded. */

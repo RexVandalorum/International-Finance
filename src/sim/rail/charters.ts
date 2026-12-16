@@ -25,6 +25,8 @@ export interface Official {
   office: Office;
   name: string;
   temper: Temper;
+  /** His party, once an election has chosen him. */
+  party?: string;
 }
 
 export const OFFICE_TITLE: Record<Office, string> = {

@@ -3,14 +3,14 @@ import { CONGRESS } from './politics';
 import { isGateway, isMania, isPacific, onEra, refill } from './era';
 import { WEST_FACTS } from './west';
 import { worldOf, type RailGameState } from './railGame';
+import { control, houseOf, PARTIES, setLeanSource } from './parties';
 
 // What a railroad man would know of each state before he sent a lobbyist
 // there: how many people, how many of them in towns and how many born abroad,
 // what the place lives by, and which party holds the legislature. The census
 // figures are rounded from the counts of 1860, 1870 and 1880 (1861, 1871 and
-// 1881 for Canada). The party in control is the game's own: each state leans
-// one way, the national tide runs with the Republicans after the war and
-// against them in 1874, and each game adds a little chance of its own.
+// 1881 for Canada). The party in control comes from the seats (parties.ts);
+// a state's lean only matters for a house with no record.
 
 export interface StateFacts {
   /** Thousands of people at the three censuses. */
@@ -69,6 +69,8 @@ const WEST: Record<string, StateFacts> = { Illinois: AMERICA.Illinois!, Wisconsi
 
 const GATEWAY: Record<string, StateFacts> = { ...AMERICA, Iowa: WEST_FACTS.Iowa! };
 
+setLeanSource((n) => STATE_FACTS[n]?.lean);
+
 onEra((id) => refill(STATE_FACTS, isMania(id) ? BRITAIN : isPacific(id) ? WEST : isGateway(id) ? GATEWAY : AMERICA));
 
 /** The government of the day, for Parliament and every committee of it. */
@@ -78,9 +80,6 @@ function ministry(year: number): Control {
   if (year >= 1846.5) return { party: 'Whig, under Lord John Russell', since: 1846, hold: 'narrow' };
   return { party: 'Conservative, under Sir Robert Peel', since: 1841, hold: 'safe' };
 }
-
-/** How the country at large voted in each legislature year, toward the Republicans. */
-const TIDE: Record<number, number> = { 1864: 0.15, 1866: 0.2, 1868: 0.1, 1870: 0, 1872: 0.1, 1874: -0.25, 1876: -0.1, 1878: -0.05, 1880: 0.05 };
 
 /** People in a state this year, drawn between the censuses and carried on past the last at the same pace. */
 export function peopleIn(name: string, year: number): number {
@@ -92,15 +91,6 @@ export function peopleIn(name: string, year: number): number {
   return Math.round(k) * 1000;
 }
 
-function chance(seed: number, name: string, year: number): number {
-  let h = (seed ^ (year * 2654435761)) >>> 0;
-  for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 16777619) >>> 0;
-  h ^= h >>> 15;
-  h = Math.imul(h, 2246822519) >>> 0;
-  h ^= h >>> 13;
-  return (h >>> 0) / 2 ** 32;
-}
-
 export interface Control {
   /** The party with the majority. */
   party: string;
@@ -110,39 +100,15 @@ export interface Control {
   hold: 'narrow' | 'fair' | 'safe';
 }
 
-/** The legislature year whose members are sitting now: elected in November, seated in January. */
-function sittingFrom(year: number): number {
-  const y = year - 1;
-  return y % 2 === 0 ? y : y - 1;
-}
-
-function winner(state: RailGameState, name: string, election: number): { party: string; margin: number } {
-  const f = STATE_FACTS[name]!;
-  const score = f.lean + (TIDE[election] ?? 0) + (chance(state.seed, name, election) - 0.5) * 0.24;
-  return { party: score >= 0 ? 'Republican' : f.opposition ?? 'Democratic', margin: Math.abs(score) };
-}
-
-/** Which party holds a legislature now, and since when. Congress and Canada follow the record. */
+/** Which party holds a legislature now, and since when: Britain names the ministry; elsewhere the seats decide (parties.ts). */
 export function partyControl(state: RailGameState, name: string): Control | null {
   if (!STATE_FACTS[name]) return null;
-  const year = state.year;
-  if (STATE_FACTS[name]!.census === 1841) return ministry(year + (state.month - 1) / 12);
-  if (name === CONGRESS) {
-    if (year >= 1879) return { party: 'Democratic in both houses', since: 1879, hold: 'narrow' };
-    if (year >= 1875) return { party: 'Democratic House, Republican Senate', since: 1875, hold: 'fair' };
-    return { party: 'Republican in both houses', since: 1861, hold: 'safe' };
-  }
-  if (name === 'Canada') {
-    if (year >= 1879) return { party: 'Conservative, under Macdonald', since: 1878, hold: 'safe' };
-    if (year >= 1874) return { party: 'Liberal, under Mackenzie', since: 1873, hold: 'fair' };
-    if (year >= 1867) return { party: 'Conservative, under Macdonald', since: 1867, hold: 'fair' };
-    return { party: 'The Great Coalition', since: 1864, hold: 'narrow' };
-  }
-  const sitting = sittingFrom(year);
-  const now = winner(state, name, sitting);
-  let since = sitting;
-  while (since > 1864 && winner(state, name, since - 2).party === now.party) since -= 2;
-  return { party: now.party, since: since + 1, hold: now.margin < 0.08 ? 'narrow' : now.margin < 0.25 ? 'fair' : 'safe' };
+  if (STATE_FACTS[name]!.census === 1841) return ministry(state.year + (state.month - 1) / 12);
+  const h = houseOf(state, name);
+  if (!h) return null;
+  const c = control(h);
+  const p = PARTIES[c.party]?.name ?? c.party;
+  return { party: c.plurality ? `No majority, ${p} the largest` : p, since: c.since, hold: c.hold };
 }
 
 export interface StateRoad {

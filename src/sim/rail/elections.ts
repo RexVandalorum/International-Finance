@@ -9,6 +9,7 @@ import { playerStates } from './lobbying';
 import { opinionIn } from './opinion';
 import { favours, IOU_MONTHS } from './favours';
 import { cur } from './money';
+import { flipWords, governorParty, nowOf, partyTilt, racePartiesOf, seatFromRecord, shiftSeats, type SeatResult } from './parties';
 
 // Elections every November. State legislatures and Congress every two years,
 // governors and the President every four. A new legislature starts from the
@@ -94,7 +95,7 @@ const NEW_NAMES = [
 ];
 
 /** Officials who have replaced the ones the game began with, by office id. */
-export type Officeholders = Record<string, { name: string; temper: Temper }>;
+export type Officeholders = Record<string, { name: string; temper: Temper; party?: string }>;
 
 // Close races. In the summer before a legislature is chosen, a few seats in
 // each state where your roads run are too close to call. Back a candidate
@@ -109,6 +110,9 @@ export interface Race {
   friend: string;
   foe: string;
   backed?: boolean;
+  /** The parties they run for: the friendlier of the house's two leading parties, and the other. */
+  friendParty?: string;
+  foeParty?: string;
 }
 
 export const RACES_PER_STATE = 3;
@@ -158,7 +162,8 @@ function drawRaces(state: RailGameState, rng: Rng): void {
       const town = towns.length ? towns[Math.floor(rng.next() * Math.min(towns.length, 8))]! : undefined;
       const seat = town ? `the ${town.name} district` : `the ${ORDINAL[Math.floor(rng.next() * ORDINAL.length)]} district`;
       if (state.races.some((r) => r.body === body && r.seat === seat)) continue;
-      state.races.push({ body, seat, friend: NEW_NAMES[Math.floor(rng.next() * NEW_NAMES.length)]!, foe: NEW_NAMES[Math.floor(rng.next() * NEW_NAMES.length)]! });
+      const sides = racePartiesOf(state, body);
+      state.races.push({ body, seat, friend: NEW_NAMES[Math.floor(rng.next() * NEW_NAMES.length)]!, foe: NEW_NAMES[Math.floor(rng.next() * NEW_NAMES.length)]!, ...(sides ? { friendParty: sides.friend, foeParty: sides.foe } : {}) });
     }
   }
 }
@@ -173,6 +178,8 @@ function settleRaces(state: RailGameState, rng: Rng): { won: number; backed: num
     if (!win) continue;
     const l = state.legislatures?.[r.body];
     if (l) l.mood = Math.min(1, l.mood + SEAT_MOOD);
+    // The seat goes to the friendly man's party, against what the count would otherwise have been.
+    if (r.friendParty && r.foeParty) shiftSeats(state, r.body, r.foeParty, r.friendParty, 1);
     if (r.backed) {
       won += 1;
       favours(state).ious.push({ body: r.body, member: r.friend, left: IOU_MONTHS });
@@ -192,11 +199,17 @@ export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[])
   const cooler: string[] = [];
   const reform = state.notoriety >= 50 ? (state.notoriety - 50) / 100 : 0;
   const national = !britain && presidentYear(state.year) ? PRESIDENT_SWING[state.year] ?? 0 : 0;
+  // The new members, party by party: the record's, with this game's luck and your money.
+  const flips: SeatResult[] = [];
+  for (const name of Object.keys(state.legislatures)) {
+    const res = seatFromRecord(state, name, britain ? nowOf(state) + 0.05 : state.year + 1, true);
+    if (res?.from) flips.push(res);
+  }
   for (const [name, l] of Object.entries(state.legislatures)) {
     const info = LEGISLATURES[name];
     if (!info) continue;
     const before = l.mood;
-    let mood = info.base * 0.5 + l.mood * 0.3 + (rng.next() - 0.5) * 0.6 + campaignLift(state, name) - reform;
+    let mood = info.base * 0.5 + l.mood * 0.3 + (rng.next() - 0.5) * 0.6 + campaignLift(state, name) - reform + partyTilt(state, name) * 0.8;
     if (info.granger && state.year >= info.granger) mood -= 0.15;
     if (name === CONGRESS) mood += national;
     l.mood = Math.max(-1, Math.min(1, mood));
@@ -209,7 +222,8 @@ export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[])
         const backed = campaignLift(state, name) >= 0.3;
         const roll = rng.next();
         const temper: Temper = backed ? (roll < 0.6 ? 'ambitious' : 'venal') : roll < 0.4 ? 'principled' : roll < 0.75 ? 'ambitious' : 'venal';
-        (state.officeholders ??= {})[o.id] = { name: NEW_NAMES[Math.floor(rng.next() * NEW_NAMES.length)]!, temper };
+        const party = governorParty(state, name, (roll * 7.31) % 1);
+        (state.officeholders ??= {})[o.id] = { name: NEW_NAMES[Math.floor(rng.next() * NEW_NAMES.length)]!, temper, ...(party ? { party } : {}) };
       }
     }
   }
@@ -221,13 +235,13 @@ export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[])
     news.push({
       ...(backedAny ? { pop: 'election' as const } : {}),
       kind: 'politics',
-      text: `A general election. The hustings, the beer and the bribery are over, and a new Parliament is returned.${warmer.length ? ` Friendlier to the railways: ${list(warmer)}.` : ''}${cooler.length ? ` Cooler: ${list(cooler)}.` : ''}${reform > 0.1 ? ' Candidates who ran against the railway kings did well.' : ''} Any members you had bought must be bought again.`,
+      text: `A general election. The hustings, the beer and the bribery are over, and a new Parliament is returned.${flips.length ? ` ${flipWords(flips)}` : ''}${warmer.length ? ` Friendlier to the railways: ${list(warmer)}.` : ''}${cooler.length ? ` Cooler: ${list(cooler)}.` : ''}${reform > 0.1 ? ' Candidates who ran against the railway kings did well.' : ''} Any members you had bought must be bought again.`,
     });
     return;
   }
   news.push({
     ...(backedAny ? { pop: 'election' as const } : {}),
     kind: 'politics',
-    text: `Election day.${pres ? ` ${pres.name} is elected President. ${pres.note}` : ''} New legislatures${governorYear(state.year) ? ' and governors' : ''} are chosen.${warmer.length ? ` Friendlier to the railroads: ${list(warmer)}.` : ''}${cooler.length ? ` Cooler: ${list(cooler)}.` : ''}${reform > 0.1 ? ' Reform candidates ran against your name and did well.' : ''}${seats.backed ? ` Of the ${seats.backed} candidate${seats.backed === 1 ? '' : 's'} you backed, ${seats.won} won, and owe${seats.won === 1 ? 's' : ''} you.` : ''} Any members you had bought have gone home.`,
+    text: `Election day.${pres ? ` ${pres.name} is elected President. ${pres.note}` : ''} New legislatures${governorYear(state.year) ? ' and governors' : ''} are chosen.${flips.length ? ` ${flipWords(flips)}` : ''}${warmer.length ? ` Friendlier to the railroads: ${list(warmer)}.` : ''}${cooler.length ? ` Cooler: ${list(cooler)}.` : ''}${reform > 0.1 ? ' Reform candidates ran against your name and did well.' : ''}${seats.backed ? ` Of the ${seats.backed} candidate${seats.backed === 1 ? '' : 's'} you backed, ${seats.won} won, and owe${seats.won === 1 ? 's' : ''} you.` : ''} Any members you had bought have gone home.`,
   });
 }
