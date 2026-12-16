@@ -58,6 +58,7 @@ describe('the parties in play', () => {
     expect(g.houses!.Ohio).toEqual(ohio);
   });
 
+  // Twenty games built and run through an election: near 30 s on CI, so it gets a longer limit.
   it('lets money and close races move seats, and a narrow house can change hands', () => {
     let flipped = 0;
     for (let seed = 1; seed <= 20; seed++) {
@@ -74,7 +75,7 @@ describe('the parties in play', () => {
       if (leader(a, 'Ohio') !== leader(g, 'Ohio')) flipped++;
     }
     expect(flipped).toBeGreaterThan(0);
-  });
+  }, 90_000);
 
   it('drifts from the record in a sandbox of chance history', () => {
     let apart = 0;
