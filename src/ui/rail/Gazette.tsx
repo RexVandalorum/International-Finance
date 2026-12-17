@@ -10,7 +10,7 @@ import { instrument } from '../../sim/rail/exchange';
 import type { Network } from '../../sim/rail/network';
 import { formatDate } from '../format';
 import { RoadText } from './RoadText';
-import { baronColor, PLAYER_COLOR, type Selection } from './selection';
+import { baronColor, playerColor, type Selection } from './selection';
 import { formatDollarsCompact } from '../format';
 
 // The Gazette is the log of the game: everything any road or baron does, a
@@ -226,7 +226,7 @@ function BaronsPage({ game, network, onSelect }: { game: RailGameState; network:
         <tbody>
           {list.map((s, i) => {
             const doing = s.player || s.gone ? [] : baronActivity(game, s.id);
-            const color = s.player ? PLAYER_COLOR : baronColor(network, s.id);
+            const color = s.player ? playerColor() : baronColor(network, s.id);
             return (
               <tr key={s.id} className={s.player ? 'you' : s.gone ? 'gone' : ''}>
                 <td>{i + 1}</td>

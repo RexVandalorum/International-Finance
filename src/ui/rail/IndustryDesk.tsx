@@ -10,9 +10,10 @@ import {
   type HoursRule, type OutputLevel, type SafetyRule, type ShippingRule, type SupplyRule, type UnionStance, type WageLevel, type Works, type WorksKind,
 } from '../../sim/rail/industry';
 import {
-  amendQuote, breakCost, CALL_PREMIUM, CONTRACT_MIN_TONS, CONTRACT_YEARS, contractedTo, contractGood, contractQuote, contractRoom, contractsAtRisk, roadNeeds, retireProblem, worksBondOffer, worksBondRoom, WORKS_BOND_YEARS,
+  amendQuote, breakCost, CALL_PREMIUM, CONTRACT_GOODS, CONTRACT_MIN_TONS, CONTRACT_YEARS, contractedTo, contractGood, contractQuote, contractRoom, contractsAtRisk, offerPrice, roadNeeds, retireProblem, worksBondOffer, worksBondRoom, WORKS_BOND_YEARS,
 } from '../../sim/rail/worksFinance';
 import { FREIGHT_LABEL } from '../../sim/rail/traffic';
+import { COAL_YEAR } from '../../sim/rail/costs';
 import { PLAYER } from '../../sim/rail/control';
 import { formatDollars, formatDollarsCompact } from '../format';
 import { cur } from '../../sim/rail/money';
@@ -228,7 +229,7 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
     { id: 'labor', label: 'Hands', icon: 'labor', tip: 'The hands: pay, hours, housing, safety and the lodge' },
     { id: 'finances', label: 'Finances', icon: 'pay', tip: 'Finances: the books and its bonds' },
     { id: 'officers', label: 'Officers', icon: 'hire', tip: 'Officers: president, manager, treasurer and counsel' },
-    ...(contractGood(game, w.kind) ? [{ id: 'contracts' as const, label: 'Contracts', icon: 'charter' as IconName, tip: 'Contracts to supply the railroads' }] : []),
+    ...(CONTRACT_GOODS[w.kind] ? [{ id: 'contracts' as const, label: 'Contracts', icon: 'charter' as IconName, tip: 'Contracts to supply the railroads' }] : []),
     { id: 'log', label: 'Log', icon: 'ledger', tip: 'Log: everything that has happened at the works, newest first' },
   ];
   const active = tabs.some((t) => t.id === tab) ? tab : 'overview';
@@ -423,7 +424,7 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
     const base = r ? Math.min(r.need >= CONTRACT_MIN_TONS ? r.need : r.spare, r.spare * 0.9) : 0;
     return {
       tons: base >= 1000 ? Math.floor(base / 500) * 500 : Math.max(CONTRACT_MIN_TONS, Math.floor(base / 100) * 100),
-      price: r ? Math.round(r.market * 20) / 20 : 1,
+      price: r ? offerPrice(r.market) : 1,
     };
   };
   const [terms, setTerms] = useState<{ road: string; tons: number; price: number }>(() => ({ road, ...suggest(room) }));
@@ -439,7 +440,7 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
     for (const c of w.contracts ?? []) if (!out.has(c.railroad)) out.set(c.railroad, { uses: roadNeeds(game, c.railroad, w.kind), under: contractedTo(game, c.railroad, good.good) });
     return out;
   }, [game, w, good]);
-  if (!good) return null;
+  if (!good) return <p className="small quiet" data-tip={`American engines burn wood until ${COAL_YEAR}. From then the roads buy coal for them, and a colliery can sell it by contract.`}>The engines here still burn wood: no road buys coal for them yet.</p>;
   const live = (w.contracts ?? []).filter((c) => c.until > now);
   const quote = !road || w.building > 0 ? null : existing ? amendQuote(game, w.id, existing.id, { tons, price, years }) : contractQuote(game, w.id, { railroad: road, tons, price, years });
   const damages: number = quote && typeof quote === 'object' && 'damages' in quote ? (quote as { damages: number }).damages : 0;

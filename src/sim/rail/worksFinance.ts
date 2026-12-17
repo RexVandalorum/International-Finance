@@ -48,6 +48,7 @@ export interface WorksBondOffer {
 
 const money = (n: number) => `${cur()}${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
 const perTon = (n: number) => `${cur()}${n.toFixed(2)}`;
+const cents = (n: number) => Math.round(n * 100) / 100;
 const pct = (x: number) => `${(Math.round(x * 10000) / 100).toString()}%`;
 
 /** The most more a works may borrow on bonds. */
@@ -226,6 +227,9 @@ export function contractRoom(state: RailGameState, w: Works, railroad: string): 
   return { market: contractMarket(planContext(state, worldOf(state)), w.kind), need, spare: worksSpare(state, w), output: fullOutput(w) };
 }
 
+/** The price a ton the Contracts form offers first: the going price, in whole cents, which every road will sign at. */
+export const offerPrice = (market: number): number => cents(market);
+
 /** What a contract on these terms would be, or why it cannot be signed. */
 export function contractQuote(state: RailGameState, id: number, t: ContractTermsInput): ContractQuote | string {
   if (state.finished) return 'The game is over.';
@@ -250,8 +254,11 @@ export function contractQuote(state: RailGameState, id: number, t: ContractTerms
   const { market } = room;
   const price = Math.round(t.price * 100) / 100;
   const ratio = market > 0 ? price / market : Infinity;
-  if (ratio < CONTRACT_FLOOR - 1e-9) return `Under ${money(market * CONTRACT_FLOOR)} a ton, half the going price, the works would be giving it away.`;
-  if (ratio > CONTRACT_TOP + 1e-9) return `No board would put its name to ${perTon(price)} a ton, against a going price of ${perTon(market)}.`;
+  // Prices are named in whole cents, so each limit is the going price times its share, to the nearest cent:
+  // the going price itself, rounded, is always within a 100% limit.
+  const over = (share: number) => price > cents(market * share) + 1e-9;
+  if (price < cents(market * CONTRACT_FLOOR) - 1e-9) return `Under ${money(market * CONTRACT_FLOOR)} a ton, half the going price, the works would be giving it away.`;
+  if (over(CONTRACT_TOP)) return `No board would put its name to ${perTon(price)} a ton, against a going price of ${perTon(market)}.`;
   // Any works will promise only what it could make at full work; the purchasing agent checks.
   const spare = Math.floor(room.spare);
   if (tons > spare) return spare < CONTRACT_MIN_TONS ? `${w.name} has no tons to spare: its output is promised already. Enlarge it first.` : `${w.name} can make at most ${spare.toLocaleString('en-US')} more tons a year at full work.`;
@@ -261,12 +268,12 @@ export function contractQuote(state: RailGameState, id: number, t: ContractTerms
     if (need < CONTRACT_MIN_TONS) return `The ${rr.short} already has all the ${g.label} it needs under contract.`;
     if (tons > need) return `The ${rr.short}'s purchasing agent will take no more than ${need.toLocaleString('en-US')} tons a year: all it uses that is not under contract already.`;
     const ceiling = contractCeiling(state, w, t.railroad, t.years);
-    if (ratio > ceiling + 1e-9) return `The ${rr.short}'s purchasing agent will pay no more than ${perTon(market * ceiling)} a ton, ${Math.round(ceiling * 100)}% of the going price${t.years >= 10 ? ', for so long a term' : ''}.`;
+    if (over(ceiling)) return `The ${rr.short}'s purchasing agent will pay no more than ${perTon(market * ceiling)} a ton, ${Math.round(ceiling * 100)}% of the going price${t.years >= 10 ? ', for so long a term' : ''}.`;
   }
   const surplus = Math.max(0, tons - need);
   // What it makes on its present levers, which may be less than at full work.
   const onHand = Math.max(0, (w.output === 'shut' ? 0 : capacityOf({ ...w, strike: 0 })) * 12 - promised(state, w));
-  const points = yours && ratio > FAIR_CONTRACT + 1e-9 ? ((ratio - FAIR_CONTRACT) * 100) / 5 : 0;
+  const points = yours && over(FAIR_CONTRACT) ? ((ratio - FAIR_CONTRACT) * 100) / 5 : 0;
   return {
     good: g.good, label: g.label, tons, price, market, need, surplus,
     surplusLoss: surplus * (price - market * SURPLUS_RESALE),

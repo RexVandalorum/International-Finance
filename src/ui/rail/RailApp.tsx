@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { isMania } from '../../sim/rail/era';
 import { Ticker, useTickerPrefs } from './Ticker';
-import { ReportModal, useReportEvery } from './Report';
-import { REPORT_LABEL, reportDue } from '../../sim/rail/report';
+import { ReportPanel, useReportEvery } from './Report';
+import { reportDue } from '../../sim/rail/report';
 import type { Network } from '../../sim/rail/network';
 import { FloatWindow } from './FloatWindow';
 import { Help, Icon, IconButton, TooltipLayer, type IconName } from './Icons';
@@ -72,12 +72,13 @@ import { heldRoadBonds } from './RailBonds';
 import { TradeSizeBar } from './TradeSize';
 import { SchemesList } from './SchemeDesk';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
-import { INDEPENDENT_COLOR, PLAYER_COLOR, type Controllers, type Selection } from './selection';
+import { baronColor, INDEPENDENT_COLOR, PLAYER_COLOR, playerColor, setBaronColor, useBaronColors, type Controllers, type Selection } from './selection';
 
 const SCENARIO_ID = 'trunk-lines-1865';
 const SAVE_KEY = 'international-finance:rail:v6';
 const TERRAIN_KEY = 'trunk-lines-terrain';
 const VIEW_KEY = 'international-finance:rail:drawer';
+const NAMES_KEY = 'international-finance:rail:town-names';
 
 /** Road windows that may be open at once. */
 const MAX_ROAD_WINDOWS = 3;
@@ -92,6 +93,7 @@ interface RoadWin {
 
 const DRAWERS: { id: Drawer; label: string; key: string; icon: IconName }[] = [
   { id: 'gazette', label: 'Gazette', key: 'g', icon: 'newspaper' },
+  { id: 'report', label: 'Report', key: 'q', icon: 'ledger' },
   { id: 'markets', label: 'Markets', key: 'm', icon: 'chart' },
   { id: 'railroads', label: 'Railroads', key: 'r', icon: 'engine' },
   { id: 'industry', label: 'Industry', key: 'i', icon: 'industry' },
@@ -132,7 +134,8 @@ const SHORTCUTS: [string, string][] = [
   ['Q', 'The report'],
   ['W', 'Roll the open window up or down'],
   ['T', 'Terrain on or off'],
-  ['Esc', 'Close the report, this list or the open window'],
+  ['N', 'Town names on or off'],
+  ['Esc', 'Close this list or the open window'],
   ['?', 'This list'],
   ['1 to 0', 'Yours to set: a railroad\'s window or a view of the share list'],
   ['Shift 1 to 0', 'Give that number to the railroad whose window is open'],
@@ -205,6 +208,22 @@ export function RailApp() {
   const [mapRoads, setMapRoads] = useState<MapRoads>('all');
   const [resources, setResources] = useState(true);
   const [legend, setLegend] = useState(true);
+  const [names, setNames] = useState(() => {
+    try {
+      return localStorage.getItem(NAMES_KEY) !== 'off';
+    } catch {
+      return true;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(NAMES_KEY, names ? 'on' : 'off');
+    } catch {
+      // Only a convenience.
+    }
+  }, [names]);
+  // A colour picked for a baron redraws the map and every swatch.
+  useBaronColors();
   const [terrainColor, setTerrainColor] = useState(() => {
     try {
       return localStorage.getItem(TERRAIN_KEY) !== 'off';
@@ -289,6 +308,7 @@ export function RailApp() {
   const [tickerPrefs, setTickerPrefs] = useTickerPrefs();
   // The report comes at the turn of the month, quarter or year, and stops the clock.
   const [reportEvery, setReportEvery] = useReportEvery();
+  /** A report just come in, read before the month's meetings and letters. Starting the clock or leaving the drawer puts it by. */
   const [report, setReport] = useState(false);
   const reported = useRef(turn);
   /** The speed the clock ran at before the report stopped it. */
@@ -300,8 +320,12 @@ export function RailApp() {
       reportResume.current = clock.speed;
       clock.pause();
       setReport(true);
+      setDrawer('report');
     }
   }, [turn]);
+  useEffect(() => {
+    if (report && (clock.speed > 0 || drawer !== 'report')) setReport(false);
+  }, [clock.speed, drawer]);
   // News of a kind the Gazette's options pause for stops the clock on the day it comes in, once.
   const pausedOn = useRef('');
   useEffect(() => {
@@ -570,7 +594,6 @@ export function RailApp() {
     const k = e.key.toLowerCase();
     if (k === 'escape') {
       if (keys) setKeys(false);
-      else if (report) setReport(false);
       else if (topRoad()) closeRoad(topRoad()!);
       else if (selection && selection.kind !== 'railroad') setSelection(null);
       else return;
@@ -585,7 +608,7 @@ export function RailApp() {
     // A dialog that wants an answer takes no other keys.
     if (setup || ending || meeting || staffing || keys || workAsk || bridgeAsk || mergerOffer || claimUp || receiverWarn || overdrawn(game) || (game.shortfall && billsLater !== turn)) return;
     const digit = /^Digit\d$/.test(e.code) ? e.code.slice(5) : '';
-    if (digit && !report) {
+    if (digit) {
       if (e.shiftKey) {
         if (selection?.kind === 'railroad') assignKey(digit, { kind: 'railroad', id: selection.id });
       } else {
@@ -595,16 +618,12 @@ export function RailApp() {
       e.preventDefault();
       return;
     }
-    if (k === 'q' && !game.finished) {
-      if (!report) {
-        reportResume.current = clock.speed;
-        clock.pause();
-      }
-      setReport(!report);
-    } else if (report) {
-      return;
-    } else if (k === 't') {
+    if (k === 't') {
       setTerrainColor((v) => !v);
+    } else if (k === 'n') {
+      setNames((v) => !v);
+    } else if (k === 'q' && game.finished) {
+      return;
     } else if (k === 'w' && selection) {
       document.querySelector<HTMLButtonElement>(`#${selection.kind === 'railroad' ? `road-win-${selection.id}` : 'detail-win'} .float-min`)?.click();
     } else {
@@ -633,6 +652,9 @@ export function RailApp() {
     ),
     agents: () => <AgentsPanel game={game} act={act} onPolitics={() => setDrawer('politics')} />,
     personal: () => <PersonalPanel network={network} game={game} act={act} />,
+    report: () => <ReportPanel game={game} every={reportEvery} setEvery={setReportEvery} onSelect={select}
+      resumeSpeed={report ? reportResume.current : 0} onResume={() => { setReport(false); clock.play(reportResume.current as Speed); }}
+      gazettePrefs={gazettePrefs} setGazettePrefs={setGazettePrefs} />,
     gazette: () => <Gazette game={game} network={network} day={clock.day} prefs={gazettePrefs} setPrefs={setGazettePrefs} onSelect={select} />,
   };
 
@@ -680,12 +702,25 @@ export function RailApp() {
       <Ticker key={game.scenarioId} game={game} network={network} day={clock.day} prefs={tickerPrefs} setPrefs={setTickerPrefs} onSelect={select} />
       <div className="tab-row">
         <Dock network={network} game={game} onTarget={goToKey} />
-        {!game.finished && <IconButton icon="ledger" className="report-open" label={`${REPORT_LABEL[reportEvery]} report`} tip={`${REPORT_LABEL[reportEvery]} report: your own account and each road you run (Q)`} onClick={() => { reportResume.current = clock.speed; clock.pause(); setReport(true); }} />}
+        <div className="map-tools" role="toolbar" aria-label="Map controls" aria-orientation="horizontal">
+          <div className="tool-group" role="group" aria-label="Map view">
+            <MapTool icon="control" on={mapMode === 'control'} label="Who controls" tip="Color each road by who controls it" onClick={() => setMapMode('control')} />
+            <MapTool icon="traffic" on={mapMode === 'traffic'} label="Traffic" tip="Draw each road as wide as its traffic" onClick={() => setMapMode('traffic')} />
+          </div>
+          <div className="tool-group" role="group" aria-label="Roads shown">
+            <MapTool icon="allRoads" on={mapRoads === 'all'} label="All roads" tip="Show every road" onClick={() => setMapRoads('all')} />
+            <MapTool icon="yours" on={mapRoads === 'mine'} label="Your roads" tip="Show only the roads you control" onClick={() => setMapRoads('mine')} />
+            <MapTool icon="rivals" on={mapRoads === 'rivals'} label="Rivals' roads" tip="Show only your rivals' roads" onClick={() => setMapRoads('rivals')} />
+          </div>
+          <div className="tool-group" role="group" aria-label="Layers">
+            <MapTool icon="terrain" on={terrainColor} label="Terrain" tip="Show the mountains, prairie and woods" onClick={() => setTerrainColor(!terrainColor)} />
+            <MapTool icon="resources" on={resources} label="Resources" tip="Mark each city's mines and works, mills, ports, grain and livestock" onClick={() => setResources(!resources)} />
+            <MapTool icon="names" on={names} label="Town names" tip="Show the names of cities, towns and villages (N)" onClick={() => setNames(!names)} />
+            <MapTool icon="legend" on={legend} label="Legend" tip="Show which color belongs to which baron" onClick={() => setLegend(!legend)} />
+          </div>
+        </div>
         <IconButton icon="keyboard" className="keys-open" label="Keyboard shortcuts" tip="Keyboard shortcuts (?)" onClick={() => setKeys(true)} />
       </div>
-      {report && !setup && !ending && <ReportModal game={game} every={reportEvery} setEvery={setReportEvery} onClose={() => setReport(false)} onSelect={select}
-        resumeSpeed={reportResume.current} onResume={() => { setReport(false); clock.play(reportResume.current as Speed); }}
-        gazettePrefs={gazettePrefs} setGazettePrefs={setGazettePrefs} />}
       {popQueue.length > 0 && !setup && (
         <EventPopup game={game} act={act} queue={popQueue} resumeSpeed={popResume.current} onSettings={() => setPopSettings(true)}
           onNext={() => setPopQueue((q) => q.slice(1))}
@@ -778,7 +813,7 @@ export function RailApp() {
                   {drawer !== 'personal' && <AlertMenu drawer={drawer} prefs={alertPrefs} setAlert={setAlert} />}
                   <JumpBar jumps={jumps} />
                 </div>
-              ) : drawer === 'personal' ? null : <AlertMenu drawer={drawer} prefs={alertPrefs} setAlert={setAlert} />
+              ) : drawer === 'personal' || drawer === 'report' ? null : <AlertMenu drawer={drawer} prefs={alertPrefs} setAlert={setAlert} />
             )}
             {fresh?.drawer === drawer && fresh.turn === turn && (
               <section className="alert-fresh" aria-label="New this month">
@@ -801,23 +836,7 @@ export function RailApp() {
           : <ResizeHandle side="left" width={drawerW} setWidth={fitDrawer} label="Drag to widen or narrow the drawer" reset={420} />)}
 
         <main className="map-stage">
-          <RailMap fill network={network} selection={selection} route={null} onSelect={onMapSelect} pick={pickingSite ? { road: '', from: industryPick.city, to: '', via: [], spur: false } : picking ? ({ road, from: pick.tab === 'track' ? pick.from : pick.city, to: pick.tab === 'track' ? pick.to : '', via: pick.tab === 'track' ? pick.via ?? [] : [], spur: pick.tab === 'track' && !!pick.spur }) : undefined} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} midMonth={clock.day > 15} roads={mapRoads} terrainColor={terrainColor} resources={resources} grown={game.cityGrowth?.index} />
-          <div className="map-tools" role="toolbar" aria-label="Map controls" aria-orientation="vertical">
-            <div className="tool-group" role="group" aria-label="Map view">
-              <MapTool icon="control" on={mapMode === 'control'} label="Who controls" tip="Color each road by who controls it" onClick={() => setMapMode('control')} />
-              <MapTool icon="traffic" on={mapMode === 'traffic'} label="Traffic" tip="Draw each road as wide as its traffic" onClick={() => setMapMode('traffic')} />
-            </div>
-            <div className="tool-group" role="group" aria-label="Roads shown">
-              <MapTool icon="allRoads" on={mapRoads === 'all'} label="All roads" tip="Show every road" onClick={() => setMapRoads('all')} />
-              <MapTool icon="yours" on={mapRoads === 'mine'} label="Your roads" tip="Show only the roads you control" onClick={() => setMapRoads('mine')} />
-              <MapTool icon="rivals" on={mapRoads === 'rivals'} label="Rivals' roads" tip="Show only your rivals' roads" onClick={() => setMapRoads('rivals')} />
-            </div>
-            <div className="tool-group" role="group" aria-label="Layers">
-              <MapTool icon="terrain" on={terrainColor} label="Terrain" tip="Show the mountains, prairie and woods" onClick={() => setTerrainColor(!terrainColor)} />
-              <MapTool icon="resources" on={resources} label="Resources" tip="Mark each city's mines and works, mills, ports, grain and livestock" onClick={() => setResources(!resources)} />
-              <MapTool icon="legend" on={legend} label="Legend" tip="Show which color belongs to which baron" onClick={() => setLegend(!legend)} />
-            </div>
-          </div>
+          <RailMap fill network={network} selection={selection} route={null} onSelect={onMapSelect} pick={pickingSite ? { road: '', from: industryPick.city, to: '', via: [], spur: false } : picking ? ({ road, from: pick.tab === 'track' ? pick.from : pick.city, to: pick.tab === 'track' ? pick.to : '', via: pick.tab === 'track' ? pick.via ?? [] : [], spur: pick.tab === 'track' && !!pick.spur }) : undefined} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} midMonth={clock.day > 15} roads={mapRoads} terrainColor={terrainColor} resources={resources} names={names} grown={game.cityGrowth?.index} />
           <div className="map-chrome bottom">
             {mapMode === 'control' ? (legend && <MapKey game={game} />) : <p className="quiet small map-note">Line width is last month's tons and passengers.</p>}
           </div>
@@ -1001,20 +1020,40 @@ function selectionTitle(network: Network, s: Selection): string {
 }
 
 function MapKey({ game }: { game: RailGameState }) {
-  const { scenario } = worldOf(game);
+  const { scenario, network } = worldOf(game);
   return (
     <ul className="map-key" aria-label="Map key">
       {scenario.barons.filter((b) => baronActive(game, b) && Object.values(game.companies).some((c) => c.controller === b.id)).map((b) => (
-        <li key={b.id}><Swatch color={b.color} />{b.name.split(' ').slice(-1)[0]}</li>
+        <li key={b.id}><ColorPick id={b.id} color={baronColor(network, b.id)} own={b.color} name={b.name} />{b.name.split(' ').slice(-1)[0]}</li>
       ))}
-      <li><Swatch color={PLAYER_COLOR} />You</li>
+      <li><ColorPick id="player" color={playerColor()} own={PLAYER_COLOR} name="your roads" />You</li>
       <li><Swatch color={INDEPENDENT_COLOR} />Independent</li>
       <li><span className="key-broad" aria-hidden="true" />Non-standard gauge</li>
     </ul>
   );
 }
 
+/** A key's colour circle: double-click it to pick another colour for that baron's roads. */
+function ColorPick({ id, color, own, name }: { id: string; color: string; own: string; name: string }) {
+  const input = useRef<HTMLInputElement>(null);
+  const changed = color.toLowerCase() !== own.toLowerCase();
+  return (
+    <span className="color-pick" data-tip={`Double-click to recolour ${name}${changed ? '; right-click for the original' : ''}`}
+      onDoubleClick={() => input.current?.click()}
+      onContextMenu={(e) => { if (!changed) return; e.preventDefault(); setBaronColor(id, null); }}>
+      <Swatch color={color} />
+      <input ref={input} type="color" className="sr-only" tabIndex={-1} aria-label={`Colour for ${name}`} value={hex(color)}
+        onChange={(e) => setBaronColor(id, e.target.value.toLowerCase() === own.toLowerCase() ? null : e.target.value)} />
+    </span>
+  );
+}
 
+/** A colour input takes only #rrggbb. */
+function hex(c: string): string {
+  if (/^#[0-9a-f]{6}$/i.test(c)) return c;
+  const m = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(c);
+  return m ? `#${m[1]}${m[1]}${m[2]}${m[2]}${m[3]}${m[3]}` : '#000000';
+}
 
 /** What your notoriety is costing you, for the header's tooltip. */
 function notorietyEffects(game: RailGameState): string {

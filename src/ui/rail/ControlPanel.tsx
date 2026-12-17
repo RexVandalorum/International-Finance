@@ -9,7 +9,7 @@ import {
 import type { Network } from '../../sim/rail/network';
 import { MONTH_NAMES, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { formatDollars, formatPct } from '../format';
-import { baronColor, PLAYER_COLOR, type Selection } from './selection';
+import { baronColor, playerColor, type Selection } from './selection';
 
 interface Props {
   network: Network;
@@ -54,7 +54,7 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership',
   type Row = { id: string; name: string; n: number; color: string; seats: number };
   const holders: Row[] = [
     ...Object.entries(c.stakes).filter(([id]) => id !== PLAYER).map(([id, n]) => ({ id, name: label(id), n, color: baronColor(network, id), seats: seatsOf(id) })),
-    ...(mine ? [{ id: PLAYER, name: 'You', n: mine, color: PLAYER_COLOR, seats: seatsOf(PLAYER) }] : []),
+    ...(mine ? [{ id: PLAYER, name: 'You', n: mine, color: playerColor(), seats: seatsOf(PLAYER) }] : []),
   ].filter((r) => r.n > 0);
   const onBoardRows = holders.filter((r) => r.seats > 0).sort((a, b) => b.seats - a.seats);
   const offBoardRows = holders.filter((r) => r.seats === 0);
@@ -87,8 +87,8 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership',
       <h3>The Annual Meeting<Help topic="annualMeeting" /></h3>
       <p className="small" data-tip={meetingIn === 0 ? 'At the end of this month' : `In ${meetingIn} month${meetingIn === 1 ? '' : 's'}`}>The Board sits in {MONTH_NAMES[c.meetingMonth - 1]}</p>
       <div className="vote-bar" role="img" data-tip={`Votes if the meeting were held today. About ${formatPct(votes.loyalty, 0)} of the public's votes would go to the management.${cooling.length ? ` Fewer because ${cooling.join(', ')}.` : ''}${graceNote}`} aria-label={`Votes if the meeting were held today: ${managementName} ${Math.round(votes.management)}, ${challengerName} ${Math.round(votes.challenger)}. About ${formatPct(votes.loyalty, 0)} of the public's votes would go to the management.`}>
-        <span className="vote-mgmt" style={{ width: `${(votes.management / total) * 100}%`, background: isMine ? PLAYER_COLOR : baronColor(network, c.controller) }} />
-        <span className="vote-chal" style={{ width: `${(votes.challenger / total) * 100}%`, background: isMine ? 'var(--ink-soft)' : PLAYER_COLOR }} />
+        <span className="vote-mgmt" style={{ width: `${(votes.management / total) * 100}%`, background: isMine ? playerColor() : baronColor(network, c.controller) }} />
+        <span className="vote-chal" style={{ width: `${(votes.challenger / total) * 100}%`, background: isMine ? 'var(--ink-soft)' : playerColor() }} />
         <span className="vote-mid" />
       </div>
       <p className="small vote-legend">

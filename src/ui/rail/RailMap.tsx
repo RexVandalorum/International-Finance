@@ -301,6 +301,8 @@ interface Props {
   resources?: boolean;
   /** Color the mountains, prairie and woods. */
   terrainColor?: boolean;
+  /** Write the names of the cities, towns and villages. */
+  names?: boolean;
   /** A railroad to centre the view on and fit to, whenever it changes. */
   centerOn?: string;
   /** Fill the container, with zoom and pan. */
@@ -347,7 +349,7 @@ interface DrawnSegment {
 }
 
 /** A period railroad map of the network: water, track coloured by who controls it, and cities. */
-export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false, pick, midMonth = false, roads = 'all', terrainColor = true, resources = true, centerOn, grown }: Props) {
+export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false, pick, midMonth = false, roads = 'all', terrainColor = true, resources = true, names = true, centerOn, grown }: Props) {
   // The map draws the country of the network it is given, whatever game is in hand.
   enterScenario(network.scenario.id);
   const [mapStyle] = useMapStyle();
@@ -675,7 +677,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
         {shown.map((p) => (
           <g key={`${p.name}${p.x}`}>
             <circle cx={p.x} cy={p.y} r={(p.tier === 1 ? 1.6 : 1.1) * ink} fill="var(--ink)" opacity="0.6" />
-            <text x={p.x + 3.5 * ink} y={p.y + 2.5 * ink} className="place-label" style={{ fontSize: `${(p.tier === 1 ? 8.5 : 7) * ink}px` }}>{p.name}</text>
+            {names && <text x={p.x + 3.5 * ink} y={p.y + 2.5 * ink} className="place-label" style={{ fontSize: `${(p.tier === 1 ? 8.5 : 7) * ink}px` }}>{p.name}</text>}
           </g>
         ))}
       </g>
@@ -704,9 +706,9 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
               <circle cx={x} cy={y} r={Math.max(r + 6, 10)} fill="transparent" />
               <circle cx={x} cy={y} r={r} fill={selected || onRoute ? 'var(--accent)' : 'var(--paper)'} stroke="var(--ink)" strokeWidth="1.5" />
               {c.population > 150_000 && <circle cx={x} cy={y} r={r * 0.4} fill="var(--ink)" />}
-              <text x={x + label.dx} y={y + label.dy} textAnchor={label.anchor} className={`city-label${c.population > 100_000 ? ' big' : ''}${town ? ' town' : ''}`}>
+              {names && <text x={x + label.dx} y={y + label.dy} textAnchor={label.anchor} className={`city-label${c.population > 100_000 ? ' big' : ''}${town ? ' town' : ''}`}>
                 {c.name}
-              </text>
+              </text>}
               {resources && marks.map((k, i) => (
                 <g key={k} className={`resource mark-${k}`} transform={label.anchor === 'middle' ? `translate(${x + (i - (marks.length - 1) / 2) * 15} ${y + (label.dy < 0 ? r + 9 : -r - 9)})` : `translate(${x + (label.anchor === 'end' ? 1 : -1) * (r + 10 + i * 15)} ${y})`}>
                   <title>{markTitle(c, k)}</title>

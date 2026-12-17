@@ -21,7 +21,6 @@ export type TitlePage = 'home' | 'new' | 'scenario' | 'sandbox' | 'who' | 'load'
 
 /** Scenarios promised and not yet built, so the list shows where the game is going. */
 const TO_COME = [
-  { name: 'The Pacific Railroad', region: 'Omaha to Sacramento', years: '1862 to 1869' },
   { name: 'The Grand Campaign', region: 'North America', years: '1830 to 1930' },
 ];
 
@@ -260,7 +259,7 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, o
         {page === 'home' && (
           <>
             <header className="title-head">
-              <p className="kicker">A game of railroads and the men who fought over them</p>
+              <p className="kicker">A Game of 19th Century Finance, Schemes &amp; Wealth</p>
               <h1>The Iron Barons</h1>
             </header>
             <div className="title-plate"><TitleArt /></div>

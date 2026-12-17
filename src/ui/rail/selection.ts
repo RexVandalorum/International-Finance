@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import type { Network } from '../../sim/rail/network';
 
 export type Selection = { kind: 'city' | 'railroad' | 'baron' | 'state'; id: string } | null;
@@ -10,10 +11,44 @@ export const INDEPENDENT_COLOR = '#6b5843';
 /** Your lines are drawn in vermilion. */
 export const PLAYER_COLOR = '#e0420b';
 
+const COLORS_KEY = 'international-finance:rail:baron-colors';
+let chosen: Record<string, string> = (() => {
+  try {
+    return JSON.parse(localStorage.getItem(COLORS_KEY) ?? '{}') as Record<string, string>;
+  } catch {
+    return {};
+  }
+})();
+const listeners = new Set<() => void>();
+
+/** Colours the player picked in place of a baron's own, kept on this computer. */
+export function setBaronColor(baronId: string, color: string | null) {
+  const next = { ...chosen };
+  if (color) next[baronId] = color;
+  else delete next[baronId];
+  chosen = next;
+  try {
+    localStorage.setItem(COLORS_KEY, JSON.stringify(next));
+  } catch {
+    // Only a convenience.
+  }
+  listeners.forEach((f) => f());
+}
+
+/** Redraw when a colour changes: returns the current picks, a new object after each change. */
+export function useBaronColors(): Record<string, string> {
+  return useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, () => chosen, () => chosen);
+}
+
+/** Your own colour: vermilion unless you picked another. */
+export function playerColor(): string {
+  return chosen.player ?? PLAYER_COLOR;
+}
+
 export function baronColor(network: Network, baronId?: string): string {
-  if (baronId === 'player') return PLAYER_COLOR;
+  if (baronId === 'player') return playerColor();
   if (!baronId || baronId === 'board') return INDEPENDENT_COLOR;
-  return network.scenario.barons.find((b) => b.id === baronId)?.color ?? INDEPENDENT_COLOR;
+  return chosen[baronId] ?? network.scenario.barons.find((b) => b.id === baronId)?.color ?? INDEPENDENT_COLOR;
 }
 
 export const GAUGE_LABEL: Record<string, string> = {
