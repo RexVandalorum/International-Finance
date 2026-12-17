@@ -138,7 +138,7 @@ export function lotsMonth(state: RailGameState, news: RailNews[]): void {
       const yours = roads.find((r) => state.companies[r.id]?.controller === PLAYER);
       if (yours && value >= NOTICED) {
         state.notoriety = Math.min(100, state.notoriety + 1);
-        news.push({ kind: 'scandal', text: `The ${yours.short} opens its line to ${town}, and the papers find that its master bought up the town lots there beforehand. Your lots are worth ${cur()}${value.toLocaleString('en-US')} now.` });
+        news.push({ pop: 'exposed', kind: 'scandal', text: `The ${yours.short} opens its line to ${town}, and the papers find that its master bought up the town lots there beforehand. Your lots are worth ${cur()}${value.toLocaleString('en-US')} now.` });
       } else {
         news.push({ kind: 'personal', text: `The railroad reaches ${town}, and your lots there are worth ${cur()}${value.toLocaleString('en-US')} now.` });
       }

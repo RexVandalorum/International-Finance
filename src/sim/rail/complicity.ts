@@ -227,7 +227,7 @@ export function complicityMonth(state: RailGameState, rng: Rng, news: RailNews[]
       if (!talker) continue;
       const why = upright(talker.e) ? 'will be no party to it' : corruptible(talker.e) ? 'has had no share of it' : 'would not be bought';
       const title = talker.where === id ? `${POST_LABEL[talker.post].toLowerCase()} of your ${short(id)}` : `${POST_LABEL[talker.post].toLowerCase()} of ${talker.where}`;
-      news.push({ kind: 'scandal', railroad: id, text: `${talker.e.name}, ${title}, ${why}. He resigns and takes what he knows of ${SCHEME_LABEL[scheme]} to the papers.` });
+      news.push({ pop: 'exposed', kind: 'scandal', railroad: id, text: `${talker.e.name}, ${title}, ${why}. He resigns and takes what he knows of ${SCHEME_LABEL[scheme]} to the papers.` });
       if (talker.where === id) delete c.execs![talker.post];
       else for (const w of state.industries ?? []) for (const p of ['president', 'treasurer', 'counsel'] as const) if (w.officers?.[p] === talker.e) delete w.officers[p];
       whistles[scheme](state, id, rng, news);

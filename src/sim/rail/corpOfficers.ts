@@ -221,6 +221,6 @@ export function corpOfficersMonth(state: RailGameState, news: RailNews[]): void 
     if (kind === 'line') (h as ShippingLine).treasury -= taken;
     else state.cash -= taken;
     delete h.officers!.treasurer;
-    news.push({ kind: 'scandal', tab: 'industry', text: `${tre.name}, treasurer of ${kind === 'line' ? 'the ' : ''}${h.name}, is gone, and ${money(taken)} with him. The post is vacant.` });
+    news.push({ pop: 'embezzled', kind: 'scandal', tab: 'industry', text: `${tre.name}, treasurer of ${kind === 'line' ? 'the ' : ''}${h.name}, is gone, and ${money(taken)} with him. The post is vacant.` });
   }
 }

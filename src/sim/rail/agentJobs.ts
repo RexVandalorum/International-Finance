@@ -160,7 +160,7 @@ function finish(state: RailGameState, j: AgentJob, news: RailNews[]): void {
     const odds = DIG_TRACED * (id ? DETECTIVES[id].legal : 1);
     if (roll(state, `dig-${b}`) < odds) {
       state.notoriety = Math.min(100, state.notoriety + DIG_NOTORIETY);
-      news.push({ from: JOBS[j.job].post, kind: 'scandal', text: `${name}'s lawyers trace the stories to a detective in your pay. The papers enjoy it.` });
+      news.push({ from: JOBS[j.job].post, pop: 'exposed', kind: 'scandal', text: `${name}'s lawyers trace the stories to a detective in your pay. The papers enjoy it.` });
     }
   } else if (j.job === 'clean') {
     const id = state.agents?.attorney;

@@ -614,7 +614,7 @@ export function putMotion(state: RailGameState, id: string, motion: Motion, targ
       state.legal.suits.push({ railroad: id, damages, months: SUIT_MONTHS, cause: `the repudiation of the ${rr.short}'s bonds`, state: venue });
       suit = ` The bondholders' committee sues you in the ${venue} courts for ${money(damages)}.`;
     }
-    news.push({ kind: 'scandal', railroad: id, text: `The board of ${the} ${rr.short} repudiates ${money(struck)} of its bonds, declaring them issued without authority. The interest falls by half and the shares fall with the road's name. No banking house will sell its bonds for ${REPUDIATION_YEARS} years.${suit}` });
+    news.push({ ...(yours ? { pop: 'fraud' as const } : {}), kind: 'scandal', railroad: id, text: `The board of ${the} ${rr.short} repudiates ${money(struck)} of its bonds, declaring them issued without authority. The interest falls by half and the shares fall with the road's name. No banking house will sell its bonds for ${REPUDIATION_YEARS} years.${suit}` });
   } else {
     const z = network.railroads.get(target!)!;
     const t = state.companies[target!]!;

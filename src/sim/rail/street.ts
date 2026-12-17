@@ -302,6 +302,7 @@ export function barredReason(state: Pick<RailGameState, 'exchangeBan'>): string 
 /** Your wash sales are before the Governing Committee. Mutates the state. */
 export function committeeHears(state: RailGameState, news: RailNews[], why: string): void {
   if (roll(state, `committee-${state.exchangeBan?.strikes ?? 0}`) >= COMMITTEE_ACTS) {
+    // The Herald's story that brought this came with its own picture.
     news.push({ kind: 'scandal', text: `The Governing Committee of the Exchange looks into ${why} and lets it drop, this time.` });
     return;
   }
@@ -431,6 +432,6 @@ export function printIntoCorner(state: RailGameState, n: number, news: RailNews[
   const lost = op.bought * (at - c.price);
   state.baronCash[op.baron] = Math.max(0, (state.baronCash[op.baron] ?? 0) - lost * 0.5);
   delete state.railCorner;
-  news.push({ kind: 'scandal', railroad: op.railroad, text: `The ${roadName(state, op.railroad)} prints ${n.toLocaleString('en-US')} new shares overnight and sells them into ${baronName(state, op.baron)}'s buying for ${money(proceeds)}. The corner breaks, the price falls 30%, and he is left holding ${op.bought.toLocaleString('en-US')} shares bought at the top.` });
+  news.push({ pop: 'fraud', kind: 'scandal', railroad: op.railroad, text: `The ${roadName(state, op.railroad)} prints ${n.toLocaleString('en-US')} new shares overnight and sells them into ${baronName(state, op.baron)}'s buying for ${money(proceeds)}. The corner breaks, the price falls 30%, and he is left holding ${op.bought.toLocaleString('en-US')} shares bought at the top.` });
   return proceeds;
 }

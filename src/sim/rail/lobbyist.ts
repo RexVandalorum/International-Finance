@@ -299,7 +299,7 @@ function lobbyWork(state: RailGameState, l: Lobbyist, rng: Rng, news: RailNews[]
     const leg = state.legislatures?.[caught];
     if (leg) leg.mood = Math.max(-1, leg.mood - 0.15);
     if (inf[caught]) inf[caught] = inf[caught]! * 0.5;
-    news.push({ kind: 'scandal', text: `A clerk ${caught === CONGRESS ? (CONGRESS === 'Parliament' ? 'in the Committee Office at Westminster' : 'on Capitol Hill') : CONGRESS === 'Parliament' ? `of the ${caught} committees` : `in the ${caught} capitol`} talks: ${l.name} has been paying members' hotel bills on your account. Some of his friends there go quiet.` });
+    news.push({ pop: 'bribery', kind: 'scandal', text: `A clerk ${caught === CONGRESS ? (CONGRESS === 'Parliament' ? 'in the Committee Office at Westminster' : 'on Capitol Hill') : CONGRESS === 'Parliament' ? `of the ${caught} committees` : `in the ${caught} capitol`} talks: ${l.name} has been paying members' hotel bills on your account. Some of his friends there go quiet.` });
     offence(state, rng, news, { states: caught === CONGRESS ? [] : [caught], severity: 0.2, cause: 'corrupting the legislature' });
   }
 }
@@ -586,7 +586,7 @@ function runProjects(state: RailGameState, rng: Rng, news: RailNews[]): void {
     if (!ok && failed) news.push({ kind: 'politics', text: failed });
     if (rng.chance(legalChance(state, spec.exposure * (hired(state)?.exposure ?? 1)))) {
       state.notoriety = Math.min(100, state.notoriety + spec.notoriety);
-      news.push({ kind: 'scandal', text: `The papers have it: you paid ${who} to ${spec.label.toLowerCase()} ${o.state === CONGRESS ? (CONGRESS === 'Parliament' ? 'at Westminster' : 'in Washington') : `in ${o.state}`}.` });
+      news.push({ pop: 'bribery', kind: 'scandal', text: `The papers have it: you paid ${who} to ${spec.label.toLowerCase()} ${o.state === CONGRESS ? (CONGRESS === 'Parliament' ? 'at Westminster' : 'in Washington') : `in ${o.state}`}.` });
       offence(state, rng, news, { states: o.state === CONGRESS ? [] : [o.state], severity: o.kind === 'buyJudges' ? 0.5 : 0.35, cause: o.kind === 'buyJudges' ? 'corrupting the courts' : o.state === CONGRESS ? 'bribing Congress' : 'corrupting the legislature' });
       if (o.kind === 'buyJudges' && state.judges?.[o.state]) delete state.judges[o.state];
     }

@@ -452,8 +452,156 @@ def richest():
     for y in range(46, 52, 3): p.line([(20, y), (76, y)], '#8a8274')
     save(p, 'richest')
 
+def papers():
+    p = Pix(W, H); p.vgrad(0, 0, W - 1, 38, ['#3a3a52', '#6a5a6a', '#a8806a'])
+    # a brick front with a hoarding of bills, the biggest one yours
+    p.rect(0, 4, W, 38, '#7a4a3a'); p.dith(0, 4, W - 1, 38, '#7a4a3a', '#6a3e30', 0.3)
+    for y in range(6, 38, 4): p.line([(0, y), (W, y)], '#5a3428')
+    p.rect(0, 2, W, 4, '#4a2a20')
+    p.rect(26, 7, 70, 35, '#c8bc9c'); p.rect(27, 8, 69, 34, PAPER)
+    p.rect(30, 10, 66, 14, INK); p.rect(32, 11, 64, 12, '#a8302a')
+    p.rect(30, 16, 46, 31, '#a8a49a'); p.ell(34, 17, 42, 25, SKIN); p.rect(33, 16, 43, 18, INK); p.px(36, 21, INK); p.px(40, 21, INK)
+    p.poly([(31, 31), (45, 31), (43, 25), (33, 25)], YOU)
+    for y in range(17, 31, 3): p.line([(49, y), (66, y)], '#7a7468')
+    for x, y, c in ((4, 9, '#d8c890'), (78, 11, '#c8d0b8'), (6, 22, '#e0c8b0')):
+        p.rect(x, y, x + 13, y + 10, c)
+        for yy in range(y + 2, y + 9, 2): p.line([(x + 2, yy), (x + 11, yy)], '#7a7468')
+    p.rect(84, 26, 86, 38, '#1a1a1a'); p.poly([(81, 20), (89, 20), (88, 26), (82, 26)], '#1a1a1a'); p.rect(83, 21, 87, 25, '#ffe08a')
+    p.vgrad(0, 38, W - 1, H - 1, ['#6a625a', '#4a443e'])
+    for x in range(0, W, 10): p.line([(x, 38), (x - 4, H)], '#5a544e')
+    # the newsboy crying it, a paper held high
+    man(p, 44, 37, coat='#5a4a3a', hat='cap', arm=True, face='right')
+    p.rect(50, 30, 57, 36, PAPER); p.rect(51, 31, 56, 32, INK); p.line([(51, 34), (56, 34)], '#7a7468')
+    p.rect(40, 46, 46, 52, PAPER); p.rect(40, 46, 46, 46, '#c8bc9c')
+    # gentlemen reading, one turning away
+    for x, c in ((6, COAT), (18, COAT2), (64, '#3a2e26'), (76, COAT)):
+        man(p, x, 36, coat=c, face='right' if x < 40 else 'left')
+        px = x + (5 if x < 40 else -5)
+        p.rect(px, 44, px + 6, 49, PAPER); p.line([(px + 1, 46), (px + 5, 46)], '#7a7468')
+    save(p, 'papers')
+
+def bribe():
+    p = Pix(W, H); p.vgrad(0, 0, W - 1, 38, ['#2a2018', '#4a3426'])
+    for x in range(2, W, 12): p.rect(x, 2, x + 8, 36, '#3e2c20'); p.rect(x + 1, 3, x + 7, 35, '#4a3426')
+    # the capitol by night, through the window
+    p.rect(58, 4, 90, 30, WOOD_D); p.vgrad(60, 6, 88, 28, [NIGHT, '#2a3050'])
+    p.ell(68, 12, 80, 22, '#8a8ea0'); p.rect(73, 9, 75, 12, '#8a8ea0'); p.rect(64, 20, 84, 28, '#7a7e90')
+    for x in range(66, 84, 3): p.rect(x, 22, x, 27, '#4a4e60')
+    p.px(62, 9, '#ffffff'); p.px(86, 14, '#c8c8e0'); p.rect(74, 6, 74, 28, WOOD_D)
+    for y in range(8, 40):
+        half = (y - 6) * 10 // 20 + 3
+        glow(p, max(0, 30 - half), y, min(W - 1, 30 + half), y, (74, 52, 38), '#a8783a', 0.18)
+    p.poly([(25, 12), (35, 12), (33, 7), (27, 7)], '#3a6a3a'); p.rect(29, 13, 30, 25, GILT_D)
+    floor(p, 40, '#4a2e1e', '#2a1a10')
+    # the member at his desk, hand half out; you, leaning in with the envelope
+    man(p, 14, 11, coat='#141414', hat='bare', face='right'); p.rect(14, 25, 20, 27, '#141414')
+    p.rect(6, 26, 58, 31, WOOD); p.rect(6, 26, 58, 26, WOOD_L); p.rect(6, 31, 58, 32, WOOD_D)
+    p.rect(8, 33, 9, 46, WOOD_D); p.rect(55, 33, 56, 46, WOOD_D)
+    for x in (12, 20): p.rect(x, 24, x + 6, 25, PAPER)
+    p.rect(32, 21, 44, 27, '#e8dcb0'); p.rect(32, 21, 44, 21, '#c8bc90'); p.poly([(32, 21), (38, 25), (44, 21)], '#c8bc90'); p.ell(36, 23, 40, 27, '#a8201e')
+    for i in range(3): p.rect(34 + i * 4, 18 - i, 37 + i * 4, 20 - i, '#6a8a5a')
+    p.rect(23, 22, 30, 23, '#141414'); p.rect(29, 21, 31, 23, SKIN)
+    man(p, 48, 16, YOU, arm=False, face='left'); p.rect(42, 22, 47, 23, YOU); p.rect(41, 21, 43, 23, SKIN)
+    save(p, 'bribe')
+
+def fraud():
+    p = Pix(W, H); p.vgrad(0, 0, W - 1, 40, ['#4a4038', '#6a5a4a'])
+    # the board: one road's price falling off it
+    p.rect(4, 3, 50, 26, WOOD_L); p.vgrad(6, 5, 48, 24, ['#1e2a22', '#14201a'])
+    pts = [(8, 8), (14, 9), (19, 8), (24, 11), (29, 10), (33, 15), (38, 18), (42, 22), (46, 23)]
+    p.line(pts, '#c84a3a'); p.line([(x, y + 1) for x, y in pts], '#8a2a22')
+    for x in range(8, 48, 8): p.px(x, 6, '#5a6a5a')
+    # the cashier's grille, and the holders beating on it
+    p.rect(56, 2, 94, 30, '#3a2e26'); p.vgrad(58, 4, 92, 28, ['#7a6a52', '#5a4a3a'])
+    for x in range(58, 93, 3): p.rect(x, 4, x, 28, GILT_D)
+    p.rect(58, 15, 92, 15, GILT_D)
+    floor(p, 40, '#5a3a2a', '#3a2418')
+    for i in range(6): man(p, 54 + i * 7, 26 + (i % 2), coat=[COAT, COAT2, '#4a3a2a'][i % 3], arm=i % 2 == 0, face='left', hat='top' if i % 3 else 'bare')
+    # the ledger on the counting-desk, its figures scored through
+    p.rect(4, 36, 52, 40, WOOD); p.rect(4, 36, 52, 36, WOOD_L); p.rect(6, 41, 7, 52, WOOD_D); p.rect(49, 41, 50, 52, WOOD_D)
+    p.poly([(10, 34), (28, 32), (28, 37), (10, 38)], PAPER); p.poly([(28, 32), (46, 34), (46, 38), (28, 37)], '#e4dac2')
+    for k in range(4): p.line([(12, 34 + k), (26, 33 + k)], '#7a7468'); p.line([(30, 33 + k), (44, 35 + k)], '#7a7468')
+    p.line([(12, 37), (26, 33)], '#c8302a'); p.line([(30, 33), (44, 38)], '#c8302a')
+    p.rect(27, 31, 28, 38, '#5a2a1e')
+    p.rect(40, 30, 42, 33, INK); p.line([(41, 29), (44, 24)], PAPER)
+    for x, y in ((16, 46), (30, 50), (40, 44)): p.rect(x, y, x + 5, y + 3, PAPER); p.line([(x + 1, y + 1), (x + 4, y + 1)], '#7a7468')
+    save(p, 'fraud')
+
+def absconded():
+    p = Pix(W, H); p.vgrad(0, 0, W - 1, 34, ['#10121e', NIGHT, '#2e3050'])
+    p.ell(10, 4, 18, 12, '#f4ecc8'); p.ell(12, 4, 19, 11, '#10121e')
+    for x, y in ((30, 5), (44, 9), (52, 3), (90, 6), (24, 14)): p.px(x, y, '#c8c8e0')
+    p.vgrad(0, 34, W - 1, H - 1, ['#1e2a44', '#141a2a'])
+    for y in range(36, H, 3):
+        for x in range((y * 7) % 9, W, 13): p.line([(x, y), (x + 4, y)], '#3a4a6a')
+    # the night boat, lit and smoking
+    p.poly([(34, 26), (96, 26), (96, 38), (40, 38)], '#1a1a1e'); p.rect(34, 26, 96, 27, '#6a2a22')
+    p.rect(46, 18, 92, 26, '#d8d0c0'); p.rect(46, 18, 92, 19, '#a8a090')
+    for x in range(49, 90, 5): p.rect(x, 21, x + 2, 23, LAMP)
+    p.rect(64, 4, 68, 18, '#2a2a2e'); p.rect(64, 4, 68, 6, '#a8302a')
+    smoke(p, 62, 2, 5)
+    for x in range(42, 96, 6): p.ell(x, 30, x + 2, 32, '#f6e3a6')
+    # the gangway and the wharf
+    p.rect(0, 38, 30, 42, WOOD); p.rect(0, 38, 30, 38, WOOD_L); for_post = (4, 14, 24)
+    for x in for_post: p.rect(x, 42, x + 2, H, WOOD_D)
+    p.line([(26, 37), (40, 28)], WOOD_L); p.line([(26, 38), (40, 29)], WOOD_D)
+    p.line([(28, 33), (40, 25)], '#8a8a8a')
+    # the treasurer going aboard with his bag
+    man(p, 31, 15, coat='#3a3040', face='right'); p.rect(39, 26, 44, 30, '#6a3a22'); p.rect(40, 25, 43, 25, '#4a2a18'); p.px(41, 28, GOLD)
+    for x, y in ((37, 31), (34, 33)): p.px(x, y, GOLD)
+    # the lamp on the wharf, the open safe left behind
+    p.rect(6, 22, 7, 38, '#1a1a1a'); p.poly([(3, 16), (10, 16), (9, 22), (4, 22)], '#1a1a1a'); p.rect(4, 17, 9, 21, '#ffe08a')
+    p.rect(12, 28, 22, 38, '#3a3a40'); p.rect(13, 29, 21, 37, '#141418'); p.poly([(22, 28), (27, 26), (27, 36), (22, 38)], '#5a5a62'); p.ell(23, 31, 25, 33, GILT)
+    save(p, 'absconded')
+
+def mine():
+    p = Pix(W, H); p.vgrad(0, 0, W - 1, 34, ['#3a3040', '#7a5a4a', '#b8805a'])
+    smoke(p, 34, 14, 6, 1)
+    p.ell(-10, 24, 40, 44, '#3a3a36'); p.ell(60, 22, 110, 44, '#4a4640')
+    # the headframe and its wheel, the engine house beside
+    p.line([(48, 34), (56, 6)], '#2a2018'); p.line([(66, 34), (58, 6)], '#2a2018'); p.line([(52, 20), (62, 20)], '#2a2018'); p.line([(50, 27), (64, 27)], '#2a2018')
+    p.line([(49, 34), (57, 6)], '#4a3a2a'); p.line([(65, 34), (59, 6)], '#4a3a2a')
+    p.ell(52, 2, 62, 12, '#2a2018'); p.ell(54, 4, 60, 10, '#7a5a4a'); p.line([(57, 4), (57, 10)], '#2a2018'); p.line([(54, 7), (60, 7)], '#2a2018')
+    p.rect(70, 18, 92, 34, '#6a4a3a'); p.poly([(68, 18), (94, 18), (81, 11)], '#3a2a22'); p.rect(86, 4, 89, 14, '#4a3a2e')
+    for x in (73, 80): p.rect(x, 22, x + 4, 27, '#e8803a')
+    flame(p, 57, 34, 4)
+    p.vgrad(0, 34, W - 1, H - 1, ['#4a4038', '#2a241e'])
+    for x in range(0, W, 7): p.px(x, 40 + (x * 3) % 7, '#1a1612')
+    # the stretcher coming up, the women at the rope
+    man(p, 36, 35, hat='cap', coat='#3a3a3a', face='right'); man(p, 60, 35, hat='cap', coat='#3a3a3a', face='left')
+    p.rect(42, 44, 61, 46, WOOD_L); p.rect(43, 41, 60, 44, PAPER); p.ell(56, 40, 60, 44, PAPER)
+    for i in range(4): woman(p, 2 + i * 8, 33, ['#3a3a4a', '#4a3a3a', '#2a2a2a', '#4a4a3a'][i])
+    p.line([(0, 44), (34, 44)], '#8a7a5a'); p.line([(66, 44), (W, 44)], '#8a7a5a')
+    for i in range(3): man(p, 70 + i * 9, 36, hat='cap', coat=['#2a2a2a', '#3a3428', '#2a2a2a'][i], face='left', arm=i == 1)
+    save(p, 'mine')
+
+def pinkertons():
+    p = Pix(W, H); p.vgrad(0, 0, W - 1, 36, ['#4a4a52', '#7a6a62', '#9a7a62'])
+    smoke(p, 30, 10, 6)
+    # the works wall, its gates shut
+    p.rect(0, 12, W, 36, '#7a4a3a'); p.dith(0, 12, W - 1, 36, '#7a4a3a', '#6a3e30', 0.3)
+    for y in range(14, 36, 4): p.line([(0, y), (W, y)], '#5a3428')
+    p.rect(26, 2, 32, 12, '#5a3428'); p.rect(26, 2, 32, 3, '#3a2018')
+    p.rect(36, 14, 60, 36, '#2a2a2e')
+    for x in range(37, 60, 3): p.rect(x, 14, x, 36, '#5a5a62')
+    p.rect(36, 18, 60, 18, '#5a5a62'); p.ell(44, 10, 52, 16, '#2a2a2e')
+    p.vgrad(0, 36, W - 1, H - 1, ['#5a5048', '#3a322c'])
+    # the agents in a line before the gate, rifles up
+    for i in range(5):
+        x = 30 + i * 8
+        man(p, x, 30, coat='#141418', hat='top', face='right' if i < 2 else 'left')
+        p.line([(x + (7 if i < 2 else -2), 39), (x + (10 if i < 2 else -5), 36)], '#6a6a6a')
+    p.ell(77, 36, 82, 40, '#ffd84a'); p.px(80, 37, '#ffffff')
+    # the hands on either side, one down
+    for i in range(3): man(p, 2 + i * 8, 34 + (i % 2), hat='cap', coat=[WOOD_D, COAT2, '#4a3a2a'][i], arm=i != 1, face='right')
+    for i in range(2): man(p, 82 + i * 7, 34 + i, hat='cap', coat=[COAT2, WOOD_D][i], arm=True, face='left')
+    p.rect(14, 51, 26, 53, '#4a3a2a'); p.ell(24, 49, 28, 53, SKIN); p.rect(10, 52, 14, 53, '#3a2a1a'); p.ell(16, 54, 22, 55, '#7a1a16')
+    p.rect(66, 46, 72, 50, PAPER); p.line([(67, 48), (71, 48)], '#7a7468')
+    save(p, 'pinkertons')
+
 SCENES = [charter, won, lost, opened, panic, strike, wreck, court, election, defected,
-          wedding, birth, mansion, jail, warrant, hearing, shot, margin, fortune, richest]
+          wedding, birth, mansion, jail, warrant, hearing, shot, margin, fortune, richest,
+          papers, bribe, fraud, absconded, mine, pinkertons]
 
 if __name__ == '__main__':
     for f in SCENES: f()

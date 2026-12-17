@@ -10,7 +10,8 @@ export const PIX_H = 56;
 
 export type SceneId =
   | 'charter' | 'won' | 'lost' | 'opened' | 'panic' | 'strike' | 'wreck' | 'court' | 'election' | 'defected'
-  | 'wedding' | 'birth' | 'mansion' | 'jail' | 'warrant' | 'hearing' | 'shot' | 'margin' | 'fortune' | 'richest';
+  | 'wedding' | 'birth' | 'mansion' | 'jail' | 'warrant' | 'hearing' | 'shot' | 'margin' | 'fortune' | 'richest'
+  | 'papers' | 'bribe' | 'fraud' | 'absconded' | 'mine' | 'pinkertons';
 
 const files = import.meta.glob<string>('../../assets/events/*.png', { eager: true, query: '?inline', import: 'default' });
 

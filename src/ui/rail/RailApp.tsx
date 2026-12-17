@@ -369,7 +369,8 @@ export function RailApp() {
     const at = `${turn}:${clock.day}`;
     if (wordOn.current === at) return;
     wordOn.current = at;
-    const show = agentWordFor(game.news, clock.day, loadAgentWord());
+    // Word that comes as a picture of its own needs no second window.
+    const show = agentWordFor(game.news, clock.day, loadAgentWord()).filter((n) => !popsUp(n, popPrefs));
     if (!show.length) return;
     if (!wordQueue.length) wordResume.current = clock.speed;
     clock.pause();

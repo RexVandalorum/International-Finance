@@ -752,7 +752,7 @@ function swindles(state: RailGameState, news: RailNews[]): void {
     delete s.bolts;
     if (!c || !rr) continue;
     if (c.controller === PLAYER) {
-      news.push({ kind: 'scandal', railroad: id, text: `Your auditors find that the ${rr.short}'s founders had drawn its whole treasury on contracts with firms that do not exist. You stop the drafts in time. The founders leave town by the night boat, and the road is yours to finish honestly, if you can.` });
+      news.push({ pop: 'embezzled', kind: 'scandal', railroad: id, text: `Your auditors find that the ${rr.short}'s founders had drawn its whole treasury on contracts with firms that do not exist. You stop the drafts in time. The founders leave town by the night boat, and the road is yours to finish honestly, if you can.` });
       continue;
     }
     const taken = Math.max(0, Math.round(c.treasury * 0.85));
@@ -770,7 +770,7 @@ function swindles(state: RailGameState, news: RailNews[]): void {
       c.treasury -= taken + receivershipLimit(c) * 1.1;
       state.projects = state.projects.filter((p) => p.railroad !== id);
       tally(state, 'robbed');
-      news.push({ kind: 'scandal', railroad: id, text: `The president of the ${rr.short} has left for Texas with ${taken >= 5_000 ? `${money(taken)} of its money` : 'the last of its money'} and the key to the safe. The road's creditors are going to court.` });
+      news.push({ ...((state.holdings[id] ?? 0) > 0 ? { pop: 'embezzled' as const } : {}), kind: 'scandal', railroad: id, text: `The president of the ${rr.short} has left for Texas with ${taken >= 5_000 ? `${money(taken)} of its money` : 'the last of its money'} and the key to the safe. The road's creditors are going to court.` });
     }
   }
 }

@@ -433,7 +433,7 @@ function expose(state: RailGameState, news: RailNews[], hearing: boolean): void 
   }
   const lines = Object.keys(s.skimmed).map((id) => network.railroads.get(id)?.short).filter(Boolean).join(', ');
   news.push({
-    ...(hearing ? { pop: 'inquiry' as const, reasons: shellReasons(s, lines) } : {}),
+    ...(hearing ? { pop: 'inquiry' as const, reasons: shellReasons(s, lines) } : { pop: 'exposed' as const }),
     kind: 'scandal',
     text: `The Sun prints the books of ${s.name} and names you as its owner${s.strikes ? `, behind a straw man. It is the ${s.strikes === 1 ? 'second' : s.strikes === 2 ? 'third' : 'latest'} such company of yours, and the editors are merciless` : ''}. You have taken ${cur()}${Math.round(s.profits).toLocaleString('en-US')} out of the ${lines || 'railroads you run'} through padded construction contracts. ${congress > 0 ? 'Worse, it names the congressmen who took shares, and the House orders an inquiry. ' : hearing ? 'Congress orders an inquiry. ' : 'It is a sharp practice the papers enjoy for a week, but too small a sum for ${CONGRESS} to sit over. '}${states > 0 ? 'State legislators are on the list too. ' : ''}${hearing ? 'The shares fall and the shareholders want their money back.' : 'The shares dip.'}`,
   });
