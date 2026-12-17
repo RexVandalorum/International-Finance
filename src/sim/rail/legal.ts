@@ -323,7 +323,7 @@ export function payJudgment(state: RailGameState, index: number, sell: boolean, 
   const short = worldOf(state).network.railroads.get(j.railroad)?.short ?? j.railroad;
   if (j.contempt) l.warrants = l.warrants.filter((w) => !(w.contempt && w.state === j.state && !l.judgments!.some((x) => x.contempt && x.state === j.state)));
   news.push({
-    kind: 'scandal',
+    pop: 'verdict', kind: 'scandal',
     text: `${sold.length ? `You sell ${sold.join(', ')} and ` : 'You '}pay the ${short} shareholders ${formatMoney(due)}${j.contempt ? ', with the fine,' : ''} as the ${j.state} court ordered.${j.contempt ? ' The judge lifts the contempt order.' : ''}`,
   });
 }
@@ -378,11 +378,11 @@ export function legalMonth(state: RailGameState, rng: Rng, news: RailNews[]): vo
     const short = network.railroads.get(s.railroad)?.short ?? s.railroad;
     s.state ??= suitVenue(state, statesOf(state, s.railroad));
     if (rng.chance(suitWinChance(state, s))) {
-      news.push({ kind: 'scandal', text: `The ${s.state} court throws out the ${short} shareholders' suit. Your lawyers earn their fees.` });
+      news.push({ pop: 'verdict', kind: 'scandal', text: `The ${s.state} court throws out the ${short} shareholders' suit. Your lawyers earn their fees.` });
     } else {
       (l.judgments ??= []).push({ railroad: s.railroad, amount: s.damages, state: s.state, cause: s.cause, months: PAY_MONTHS });
       news.push({
-        kind: 'scandal',
+        pop: 'verdict', kind: 'scandal',
         text: `The ${s.state} jury finds for the ${short} shareholders: ${formatMoney(s.damages)} in damages. The court gives you ${PAY_MONTHS} months to pay${state.cash < s.damages ? ', and you will have to sell something to do it' : ''}.`,
       });
     }
@@ -456,7 +456,7 @@ export function quash(state: RailGameState, stateName: string, news: RailNews[])
   state.cash -= quashCost(state, stateName);
   state.notoriety = Math.min(100, state.notoriety + QUASH_NOTORIETY);
   state.legal!.warrants = state.legal!.warrants.filter((w) => w.state !== stateName);
-  news.push({ kind: 'scandal', text: `A ${stateName} judge finds a flaw in the warrant and quashes it. Nobody asks how.` });
+  news.push({ pop: 'verdict', kind: 'scandal', text: `A ${stateName} judge finds a flaw in the warrant and quashes it. Nobody asks how.` });
 }
 
 /** States where you run a line, for offences committed across your whole empire. */

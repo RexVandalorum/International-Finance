@@ -126,7 +126,7 @@ export function officersMonth(state: RailGameState, news: RailNews[]): void {
       const eye = tre ? (tre.self ? tre.skill : Math.min(0.95, tre.skill * (tre.temper === 'cautious' ? 1 : 0.6) * fx(tre, 'eye'))) : 0;
       if (luck(state, id, `caught-${post}`) < eye) {
         delete c.execs![post];
-        news.push({ kind: 'scandal', railroad: id, text: `${tre!.self ? 'Going over the books, you find' : `${tre!.name}, going over the books, finds`} that ${e.name} has been padding the ${post === 'engineer' ? 'repair' : 'payroll'} accounts of your ${rr.short}. The ${money(taken)} is recovered and he is dismissed.` });
+        news.push({ pop: 'embezzled', kind: 'scandal', railroad: id, text: `${tre!.self ? 'Going over the books, you find' : `${tre!.name}, going over the books, finds`} that ${e.name} has been padding the ${post === 'engineer' ? 'repair' : 'payroll'} accounts of your ${rr.short}. The ${money(taken)} is recovered and he is dismissed.` });
       } else {
         c.treasury -= taken;
       }
@@ -140,7 +140,7 @@ export function officersMonth(state: RailGameState, news: RailNews[]): void {
         c.treasury -= taken;
         delete c.execs!.treasurer;
         c.price = Math.max(2, Math.round(c.price * 0.95 * 8) / 8);
-        news.push({ kind: 'scandal', railroad: id, text: `${tre.name}, treasurer of your ${rr.short}, is gone, and ${money(taken)} of the company's money with him. He was last seen boarding a steamer for Montreal. The post is vacant.` });
+        news.push({ pop: 'embezzled', kind: 'scandal', railroad: id, text: `${tre.name}, treasurer of your ${rr.short}, is gone, and ${money(taken)} of the company's money with him. He was last seen boarding a steamer for Montreal. The post is vacant.` });
       } else if ((c.redMonths ?? 0) > RED_MONTHS || draining(c)) {
         // Enough to clear the floating debt and leave a little in the till; or, with the till draining, six months' losses.
         const early = (c.redMonths ?? 0) <= RED_MONTHS;

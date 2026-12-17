@@ -275,7 +275,7 @@ export function setMilking(state: RailGameState, id: string, on: boolean, news: 
     if (r === MILK_SHARE) delete c.milkRate;
     else c.milkRate = r;
     const pctText = `${Math.round(r * 100)}%`;
-    if (!was) news.push({ kind: 'scandal', railroad: id, text: `A supply company in a cousin's name takes the ${short(state, id)}'s contracts for coal, ties and rails at prices nobody else would pay. About ${pctText} of the receipts will find their way to you, and the shops make do.` });
+    if (!was) news.push({ pop: 'fraud', kind: 'scandal', railroad: id, text: `A supply company in a cousin's name takes the ${short(state, id)}'s contracts for coal, ties and rails at prices nobody else would pay. About ${pctText} of the receipts will find their way to you, and the shops make do.` });
     else news.push({ kind: 'finance', railroad: id, text: `Your cousin's firm ${r > was ? 'raises' : 'trims'} its prices to the ${short(state, id)}: about ${pctText} of the receipts now.` });
   } else {
     delete c.milking;
@@ -316,7 +316,7 @@ function exposeMilking(state: RailGameState, rng: Rng, id: string, news: RailNew
   state.notoriety = Math.min(100, state.notoriety + Math.round(15 * weight * stakes));
   c.disaffection = Math.min(MAX_DISAFFECTION, (c.disaffection ?? 0) + 0.1);
   c.price = Math.max(2, round8(c.price * 0.85));
-  news.push({ kind: 'scandal', railroad: id, text: `${lead} The road has paid ${money(taken)} to a firm of yours for supplies it never had. The shares fall and every paper calls you a wrecker.` });
+  news.push({ pop: 'fraud', kind: 'scandal', railroad: id, text: `${lead} The road has paid ${money(taken)} to a firm of yours for supplies it never had. The shares fall and every paper calls you a wrecker.` });
   offence(state, rng, news, { states: statesOf(state, id), severity: 0.3 * weight * stakes, cause: 'milking the road', suit: { railroad: id, damages: taken * (weight > 1 ? 1.5 : 1) } });
   c.milked = 0;
 }

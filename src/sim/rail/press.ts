@@ -117,7 +117,7 @@ export function runStory(state: RailGameState, story: Story, target: string | un
     state.notoriety = Math.min(100, state.notoriety + EXPOSED_NOTORIETY[story]);
     if (p) p.standing = Math.max(0, p.standing - EXPOSED_STANDING);
     news.push({
-      kind: 'scandal',
+      pop: 'exposed', kind: 'scandal',
       text: story === 'puff'
         ? 'The Herald prints the receipt: your flattering profile in the Tribune was bought and paid for. The clubs are amused.'
         : `The Herald traces the Tribune's stories about ${who} to a writer in your pay, and prints his receipts.`,

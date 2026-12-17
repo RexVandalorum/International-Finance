@@ -120,7 +120,7 @@ export function grantFavour(state: RailGameState, id: number, rng: Rng, news: Ra
     f.ious = f.ious.filter((i) => !(i.member === a.member && i.body === a.body));
     const l = state.legislatures?.[a.body];
     if (l) l.mood = Math.max(-1, l.mood - 0.1);
-    news.push({ kind: 'scandal', text: `The papers have it: ${a.member} of ${a.body === CONGRESS ? CONGRESS : `the ${a.body} legislature`} took ${spec.label.toLowerCase()} from you. He votes against you now, loudly, to save his seat.` });
+    news.push({ pop: 'bribery', kind: 'scandal', text: `The papers have it: ${a.member} of ${a.body === CONGRESS ? CONGRESS : `the ${a.body} legislature`} took ${spec.label.toLowerCase()} from you. He votes against you now, loudly, to save his seat.` });
     offence(state, rng, news, { states: a.body === CONGRESS ? [] : [a.body], severity: 0.2, cause: a.body === CONGRESS ? `bribing ${CONGRESS}` : 'corrupting the legislature' });
   }
 }

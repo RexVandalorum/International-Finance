@@ -240,7 +240,7 @@ export function workOfficial(state: RailGameState, projectId: string, officialId
   if (move === 'bribe') {
     if (effect < 0) {
       state.notoriety = Math.min(100, state.notoriety + EXPOSED_NOTORIETY);
-      news.push({ kind: 'scandal', text: `${who} of ${o.state} refuses your envelope and reads the offer into the record. The papers have it by morning.` });
+      news.push({ pop: 'bribery', kind: 'scandal', text: `${who} of ${o.state} refuses your envelope and reads the offer into the record. The papers have it by morning.` });
       if (rng) offence(state, rng, news, { states: [o.state], severity: 0.6, cause: 'attempted bribery' });
     } else {
       state.notoriety = Math.min(100, state.notoriety + BRIBE_NOTORIETY);

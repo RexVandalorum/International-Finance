@@ -352,7 +352,7 @@ export function expose(state: RailGameState, d: Rebate, rng: Rng, news: RailNews
       `${self ? 'Rebates to your own works' : `Secret rebate to ${who}`} on the ${short}: ${cur()}${d.paid.toLocaleString('en-US')}`,
       ...(d.drawback ? ['Drawbacks on other shippers'] : []),
       ...(self ? ['Self-dealing against shareholders'] : []),
-    ] } : {}), kind: 'scandal', railroad: d.railroad,
+    ] } : { pop: 'exposed' as const }), kind: 'scandal', railroad: d.railroad,
     text: (self
       ? `A clerk sells the Herald the ${short}'s private letters: the road has been paying ${who}, which is yours, ${Math.round(d.cut * 100)}% of its own freight bills${d.drawback ? ' and a cut of every other shipper\'s besides' : ''}, ${cur()}${d.paid.toLocaleString('en-US')} in all. The road's shareholders ask who has been robbing them.`
       : `The Herald prints the ${short}'s secret contract with ${who}: ${Math.round(d.cut * 100)}% of their charges back in cash while every other shipper in ${town} pays the full tariff. ${cur()}${d.paid.toLocaleString('en-US')} has been paid out. The deal is off, and the small shippers are holding meetings.`) + summons,

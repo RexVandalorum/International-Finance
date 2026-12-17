@@ -1446,7 +1446,7 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
       const dead = disaster ? 8 + Math.floor(rng.next() * 30) : 1 + Math.floor(rng.next() * 3);
       if (disaster && w.safety === 'skimp') {
         state.notoriety = Math.min(100, state.notoriety + 3);
-        news.push({ kind: 'scandal', tab: 'industry', text: `${what} ${dead} men at ${w.name}. The coroner's jury finds the owners saved on ${w.kind === 'colliery' || w.kind === 'mine' ? 'the timbering and the air' : 'the boilers and the guards'}, and the papers print your name. Compensation and repairs cost ${money(cost)}.` });
+        news.push({ pop: 'disaster', kind: 'scandal', tab: 'industry', text: `${what} ${dead} men at ${w.name}. The coroner's jury finds the owners saved on ${w.kind === 'colliery' || w.kind === 'mine' ? 'the timbering and the air' : 'the boilers and the guards'}, and the papers print your name. Compensation and repairs cost ${money(cost)}.` });
       } else {
         news.push({ kind: 'personal', tab: 'industry', text: `${what} ${dead} ${dead === 1 ? 'man' : 'men'} at ${w.name}. Compensation and repairs cost ${money(cost)}.` });
       }
@@ -1481,7 +1481,7 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
           w.strike = 1;
           w.morale = Math.max(0.05, moraleOf(w) - 0.08);
           state.notoriety = Math.min(100, state.notoriety + 1);
-          news.push({ kind: 'personal', tab: 'industry', text: `The lodge at ${w.name} calls the hands out. Your Pinkertons bring in strikebreakers and the works is going again within the month, but there is blood at the gates and the papers say so.` });
+          news.push({ pop: 'strikebreakers', kind: 'personal', tab: 'industry', text: `The lodge at ${w.name} calls the hands out. Your Pinkertons bring in strikebreakers and the works is going again within the month, but there is blood at the gates and the papers say so.` });
         } else {
           w.strike = 1 + Math.floor(rng.next() * (w.lodge ? 4 : 3));
           news.push({ kind: 'personal', tab: 'industry', text: `The hands at ${w.name} strike for better pay and walk out. ${w.wages === 'low' ? 'Paying the going rate would bring fewer such troubles.' : moraleOf(w) < 0.45 ? 'They are bitter about their hours and their treatment as much as their pay.' : ''}`.trim() });

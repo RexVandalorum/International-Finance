@@ -629,7 +629,7 @@ function bogusMonth(state: RailGameState, news: RailNews[]): void {
       s.rest = 10;
     }
     const lost = b.held > 0 ? ` You hold ${b.held.toLocaleString('en-US')} shares, now worth ${money(b.held * b.price)}.` : '';
-    news.push({ kind: 'scandal', text: `The ${b.name} is a sham: no line surveyed, no mine sunk, and the promoter's board never met. The shares fall from ${cur()}${was.toFixed(2)} to ${cur()}${b.price.toFixed(2)}.${lost}` });
+    news.push({ ...(b.held > 0 ? { pop: 'fraud' as const } : {}), kind: 'scandal', text: `The ${b.name} is a sham: no line surveyed, no mine sunk, and the promoter's board never met. The shares fall from ${cur()}${was.toFixed(2)} to ${cur()}${b.price.toFixed(2)}.${lost}` });
     if (b.held > 0) {
       if (s) fileClaim(state, { kind: 'speculator', against: String(s.id), name: s.name, amount: b.cost - b.held * b.price, cause: `for selling you shares in the ${b.name}, a sham` });
       state.cash += b.held * b.price;

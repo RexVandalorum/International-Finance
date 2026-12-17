@@ -284,7 +284,7 @@ export function schemesMonth(state: RailGameState, news: RailNews[], rng?: Rng):
       state.notoriety = Math.min(100, state.notoriety + spec.notoriety);
       const what = s.kind === 'pool' ? 'the pool' : s.kind === 'wash' ? 'the painted tape' : 'the raid';
       if (s.kind === 'pool') unloadPool(state, s, 0.85, `The Herald prints the names behind ${what} in ${t.name}, yours first, and the public sells.`, news);
-      else news.push({ kind: 'scandal', text: `The Herald prints the names behind ${what} in ${t.name}, yours first. Your men lie low.` });
+      else news.push({ pop: 'exposed', kind: 'scandal', text: `The Herald prints the names behind ${what} in ${t.name}, yours first. Your men lie low.` });
       // Wash sales are against the rules of the Board, and the committee reads the Herald.
       if (s.kind === 'wash') committeeHears(state, news, `wash sales in ${t.name}`);
       continue;
@@ -493,7 +493,7 @@ function squeezeMonth(state: RailGameState, s: Scheme, news: RailNews[], rng?: R
   const salt = `scheme-${s.id}-${s.left}`;
   if (roll(state, `${salt}-heat`) < SCHEMES[s.kind].heat * detectiveLegal(state)) {
     state.notoriety = Math.min(100, state.notoriety + SCHEMES[s.kind].notoriety);
-    news.push({ kind: 'scandal', railroad: s.railroad, text: `The papers trace the ${road}'s ${s.kind === 'squeeze' ? 'ruinous' : 'giveaway'} rate on ${s.freight} to your account in ${t.name}. The Grange meets, and the road puts its rate back.` });
+    news.push({ pop: 'exposed', kind: 'scandal', railroad: s.railroad, text: `The papers trace the ${road}'s ${s.kind === 'squeeze' ? 'ruinous' : 'giveaway'} rate on ${s.freight} to your account in ${t.name}. The Grange meets, and the road puts its rate back.` });
     if (rng && s.kind === 'squeeze' && rng.chance(legalChance(state, 0.5))) offence(state, rng, news, { states: statesOf(state, s.railroad!), severity: 0.2, cause: 'extortionate rates' });
     return false;
   }

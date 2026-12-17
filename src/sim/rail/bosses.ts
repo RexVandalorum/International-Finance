@@ -127,7 +127,7 @@ export function bossesMonth(state: RailGameState, rng: Rng, news: RailNews[]): v
         continue;
       }
       s.fallen[id] = state.year;
-      news.push({ kind: 'scandal', text: `${b.name} is indicted. ${b.machine === 'Tammany Hall' ? 'The Ring\'s accounts are in the Times, every forged voucher of them.' : `The books of ${b.machine} are in the papers.`}${yours ? ' Your name is in them.' : ''}` });
+      news.push({ ...(yours ? { pop: 'bribery' as const } : {}), kind: 'scandal', text: `${b.name} is indicted. ${b.machine === 'Tammany Hall' ? 'The Ring\'s accounts are in the Times, every forged voucher of them.' : `The books of ${b.machine} are in the papers.`}${yours ? ' Your name is in them.' : ''}` });
       if (yours) {
         state.notoriety = Math.min(100, state.notoriety + 8);
         const l = state.legislatures?.[b.body];

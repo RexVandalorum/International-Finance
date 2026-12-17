@@ -142,7 +142,7 @@ export function lendToRoad(state: RailGameState, railroad: string, t: DirectorTe
   if (harm.reasons.length) {
     state.notoriety = Math.min(100, state.notoriety + cost.notoriety);
     c.disaffection = Math.min(MAX_DISAFFECTION, disaffection(c) + cost.loyalty);
-    news.push({ kind: 'scandal', railroad, text: `The Herald asks why the president of the ${short} lends the road money on ${harm.reasons.join(' and ')}. The shareholders will remember it at the next meeting.` });
+    news.push({ pop: 'exposed', kind: 'scandal', railroad, text: `The Herald asks why the president of the ${short} lends the road money on ${harm.reasons.join(' and ')}. The shareholders will remember it at the next meeting.` });
   }
 }
 

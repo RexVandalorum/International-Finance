@@ -417,7 +417,7 @@ export function backgroundMonth(state: RailGameState, news: RailNews[]): void {
       }
     } else if (!flags.cutOff) {
       flags.cutOff = true;
-      news.push({ kind: 'personal', text: `Your mother has read the papers. The family ${isMania(state.scenarioId) ? 'solicitor' : 'lawyer'} calls to say the trustees will pay you nothing more until your name is out of them.` });
+      news.push({ pop: 'exposed', kind: 'personal', text: `Your mother has read the papers. The family ${isMania(state.scenarioId) ? 'solicitor' : 'lawyer'} calls to say the trustees will pay you nothing more until your name is out of them.` });
     }
     if (state.notoriety >= 60 && !flags.disowned && state.personal) {
       flags.disowned = true;

@@ -298,7 +298,7 @@ export function signContract(state: RailGameState, id: number, t: ContractTermsI
     const c = state.companies[t.railroad]!;
     state.notoriety = Math.min(100, state.notoriety + q.notoriety);
     c.disaffection = Math.min(MAX_DISAFFECTION, disaffection(c) + q.loyalty);
-    news.push({ kind: 'scandal', railroad: t.railroad, text: `The Herald asks why the ${short} buys its ${q.label} from its own president's works at ${Math.round((q.price / q.market) * 100)}% of the going price. The shareholders will remember it at the next meeting.` });
+    news.push({ pop: 'exposed', kind: 'scandal', railroad: t.railroad, text: `The Herald asks why the ${short} buys its ${q.label} from its own president's works at ${Math.round((q.price / q.market) * 100)}% of the going price. The shareholders will remember it at the next meeting.` });
   }
   return true;
 }
@@ -344,7 +344,7 @@ export function amendContract(state: RailGameState, id: number, contract: number
     const road = state.companies[c.railroad]!;
     state.notoriety = Math.min(100, state.notoriety + q.notoriety);
     road.disaffection = Math.min(MAX_DISAFFECTION, disaffection(road) + q.loyalty);
-    news.push({ kind: 'scandal', railroad: c.railroad, text: `The Herald asks why the ${short} now pays its own president's works ${Math.round((q.price / q.market) * 100)}% of the going price for its ${q.label}. The shareholders will remember it at the next meeting.` });
+    news.push({ pop: 'exposed', kind: 'scandal', railroad: c.railroad, text: `The Herald asks why the ${short} now pays its own president's works ${Math.round((q.price / q.market) * 100)}% of the going price for its ${q.label}. The shareholders will remember it at the next meeting.` });
   }
   return true;
 }
