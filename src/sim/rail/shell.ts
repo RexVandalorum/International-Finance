@@ -13,6 +13,11 @@ import { CONTRACTOR_BOND_RATE } from './building';
 import { CONGRESS, LEGISLATURES } from './politics';
 import { hired, lobbyTargets } from './lobbyist';
 import { cur } from './money';
+import { BOSSES } from './bossData';
+import { control, houseOf } from './parties';
+import { foundingHolders, foundingOffers, foundingSums, friendLabel, GIFT_CAP, GIFT_SHARES, type FoundingPlan, type ShellFriend } from './shellFounding';
+
+export type { ShellFriend } from './shellFounding';
 
 // A construction company of your own, after Crédit Mobilier. The railroads
 // you run award it their contracts at a markup, and the margin comes to you.
@@ -21,8 +26,6 @@ import { cur } from './money';
 // claws the money back. Shares placed with congressmen keep the story quiet
 // for longer, and make it far worse when it breaks.
 
-/** Lawyers and a Pennsylvania charter for a construction company. */
-export const SHELL_COST = 50_000;
 /** Shares placed with members of Congress, "where they will do most good". */
 export const CONGRESS_COST = 100_000;
 /** What your company charges the railroad against what the work really costs. */
@@ -71,6 +74,58 @@ export interface Shell {
   paid?: number;
   /** What it has paid out to the members who hold its shares. */
   paidOut?: number;
+  /** The house that granted its charter. */
+  charter?: string;
+  /** Bosses and parties who were given shares: fractions of the whole. */
+  friends?: ShellFriend[];
+  /** Cash in the company's own hands. */
+  treasury?: number;
+  /** Capital you have paid in, less what you have drawn out. */
+  capital?: number;
+  /** How much of what it earns it pays out at once. */
+  payout?: PayoutRule;
+  /** Its books, year by year. */
+  books?: Record<string, ShellYear>;
+}
+
+export type PayoutRule = 'all' | 'half' | 'none';
+export const PAYOUT_RATE: Record<PayoutRule, number> = { all: 1, half: 0.5, none: 0 };
+export const PAYOUT_LABEL: Record<PayoutRule, string> = { all: 'Pay out everything', half: 'Pay out half, keep half', none: 'Keep it all in the treasury' };
+
+/** A year of the company's books. */
+export interface ShellYear {
+  /** What it billed the railroads for work done. */
+  billed: number;
+  /** What the work really cost: the gangs, the iron and the subcontractors. */
+  work: number;
+  /** The difference, its margin. */
+  margin: number;
+  /** Of the margin, what it took in the roads' bonds and shares rather than cash. */
+  inPaper: number;
+  /** Coupons and dividends on the paper it holds. */
+  paper: number;
+  /** Paper it sold, and cash from mergers. */
+  sales: number;
+  /** Its officers' salaries. */
+  salaries: number;
+  /** Salaries you paid from your own pocket when the treasury ran dry. */
+  fromYou: number;
+  /** Paid out to you. */
+  toYou: number;
+  /** Paid out to the others who hold its shares. */
+  toOthers: number;
+  /** Earnings kept in the treasury. */
+  kept: number;
+  /** Capital you paid in. */
+  paidIn: number;
+}
+
+const blankYear = (): ShellYear => ({ billed: 0, work: 0, margin: 0, inPaper: 0, paper: 0, sales: 0, salaries: 0, fromYou: 0, toYou: 0, toOthers: 0, kept: 0, paidIn: 0 });
+
+/** This year's page of the books. */
+export function bookYear(state: RailGameState, s: Shell): ShellYear {
+  const b = (s.books ??= {});
+  return (b[state.year] ??= blankYear());
 }
 
 export type ShellRole = 'president' | 'treasurer' | 'counsel';
@@ -133,7 +188,12 @@ export function shellCounselWorth(state: RailGameState): number {
 
 /** Shares of the company placed with members, all told. */
 export function placedShare(s: Shell): number {
-  return Object.values(s.placed ?? {}).reduce((a, b) => a + b, 0) + (s.congress && !(s.placed?.[CONGRESS]) ? 0.1 : 0);
+  return Object.values(s.placed ?? {}).reduce((a, b) => a + b, 0) + (s.congress && !(s.placed?.[CONGRESS]) ? 0.1 : 0) + friendsShare(s);
+}
+
+/** Shares given to bosses and parties, all told. */
+export function friendsShare(s: Shell): number {
+  return (s.friends ?? []).reduce((a, f) => a + f.share, 0);
 }
 
 /** Your own share of the company, and of all it pays out. */
@@ -143,19 +203,102 @@ export function ownShare(s: Shell): number {
 
 /** Placed in Congress, and in the state houses. */
 export function placedIn(s: Shell): { congress: number; states: number } {
-  const congress = (s.placed?.[CONGRESS] ?? 0) + (s.congress && !(s.placed?.[CONGRESS]) ? 0.1 : 0);
+  const congress = (s.placed?.[CONGRESS] ?? 0) + (s.congress && !(s.placed?.[CONGRESS]) ? 0.1 : 0) + (s.friends ?? []).filter((f) => f.body === CONGRESS).reduce((a, f) => a + f.share, 0);
   return { congress, states: placedShare(s) - congress };
 }
 
-/** The company pays out everything it earns: your share to you, the rest to the members who hold its shares. Mutates the state. */
-export function payOut(state: RailGameState, s: Shell, amount: number): number {
+/** Money paid out of the company: your share to you, the rest to the others who hold its shares. Mutates the state. */
+export function distribute(state: RailGameState, s: Shell, amount: number): number {
   if (amount <= 0) return 0;
   const yours = Math.round(amount * ownShare(s));
   state.cash += yours;
   noteIllicit(state, 'ring', yours);
   s.paid = (s.paid ?? 0) + yours;
   s.paidOut = (s.paidOut ?? 0) + (amount - yours);
+  const y = bookYear(state, s);
+  y.toYou += yours;
+  y.toOthers += amount - yours;
   return yours;
+}
+
+/**
+ * Money the company earns: what its rule says is paid out at once, the rest kept in its treasury.
+ * Booked as coupons and dividends ('paper') or as sales; margins are booked where they are taken. Mutates the state.
+ */
+export function payOut(state: RailGameState, s: Shell, amount: number, kind?: 'paper' | 'sales'): number {
+  if (amount <= 0) return 0;
+  const y = bookYear(state, s);
+  if (kind) y[kind] += amount;
+  const kept = Math.round(amount * (1 - PAYOUT_RATE[s.payout ?? 'all']));
+  if (kept > 0) {
+    s.treasury = (s.treasury ?? 0) + kept;
+    y.kept += kept;
+  }
+  return distribute(state, s, amount - kept);
+}
+
+/** Why the treasury can't take or give so much, or null. Positive pays capital in, negative draws a dividend out. */
+export function capitalProblem(state: RailGameState, amount: number): string | null {
+  if (!shellActive(state)) return 'You have no construction company.';
+  if (!Number.isFinite(amount) || Math.round(amount) === 0) return 'Name a sum.';
+  if (amount > 0 && state.cash < amount) return 'You do not have the cash.';
+  if (amount < 0 && (state.shell!.treasury ?? 0) < -amount) return 'The treasury does not hold so much.';
+  return null;
+}
+
+/** Pay capital into the company, or draw a dividend from its treasury, shared among all who hold its shares. Mutates the state. */
+export function moveCapital(state: RailGameState, amount: number, news: RailNews[]): void {
+  const s = state.shell!;
+  const n = Math.round(amount);
+  if (n > 0) {
+    state.cash -= n;
+    s.treasury = (s.treasury ?? 0) + n;
+    s.capital = (s.capital ?? 0) + n;
+    bookYear(state, s).paidIn += n;
+    return;
+  }
+  s.treasury = (s.treasury ?? 0) + n;
+  s.capital = Math.max(0, (s.capital ?? 0) + n);
+  const yours = distribute(state, s, -n);
+  news.push({ kind: 'finance', text: `${s.name} pays a dividend of ${cur()}${(-n).toLocaleString('en-US')} from its treasury: ${cur()}${yours.toLocaleString('en-US')} to you${yours < -n ? ', the rest to the others who hold its shares' : ''}.` });
+}
+
+/** What the company is worth to you: your share of its treasury and the paper it holds. */
+export function shellWorth(state: RailGameState): number {
+  const s = state.shell;
+  if (!s || s.exposed) return 0;
+  return (shellPortfolioWorth(state) + (s.treasury ?? 0)) * ownShare(s);
+}
+
+/** Who may still be cut in, and for how much, after the founding. */
+export function giftOffers(state: RailGameState) {
+  const s = state.shell;
+  if (!s || s.exposed) return [];
+  return foundingOffers(state, s.charter ?? '').filter((o) => !o.required || !(s.friends ?? []).some((f) => f.kind === o.kind && f.id === o.id && f.body === o.body)).map((o) => ({ ...o, required: false }));
+}
+
+export function giftProblem(state: RailGameState, key: string, share: number): string | null {
+  const s = state.shell;
+  if (!s || s.exposed) return 'You have no construction company.';
+  const o = giftOffers(state).find((x) => x.key === key);
+  if (!o) return 'They are not to be had.';
+  if (!GIFT_SHARES.includes(share)) return 'Name a slice.';
+  if (placedShare(s) + Math.max(0, (s.allot ?? 0) - placedShare(s)) + share > GIFT_CAP + 1e-9) return `No more than ${Math.round(GIFT_CAP * 100)}% may be in other hands.`;
+  return null;
+}
+
+/** Cut a boss, a party or members in with a slice of the company, from your own share. Mutates the state. */
+export function giveShares(state: RailGameState, key: string, share: number, news: RailNews[]): void {
+  const s = state.shell!;
+  const o = giftOffers(state).find((x) => x.key === key)!;
+  if (o.kind === 'members') {
+    (s.placed ??= {})[o.body] = (s.placed[o.body] ?? 0) + share;
+  } else {
+    const f = (s.friends ??= []).find((x) => x.kind === o.kind && x.id === o.id && x.body === o.body);
+    if (f) f.share += share;
+    else s.friends.push({ kind: o.kind, id: o.id, body: o.body, share, since: state.year });
+  }
+  news.push({ kind: 'politics', text: `${o.label} take${o.kind === 'boss' ? 's' : ''} ${Math.round(share * 1000) / 10}% of ${s.name}. You keep ${Math.round(ownShare(s) * 1000) / 10}%.` });
 }
 
 /** Why it can't sell so many of the shares it holds, or null. */
@@ -178,9 +321,10 @@ export function shellSell(state: RailGameState, railroad: string, shares: number
   s.stock![railroad] = (s.stock![railroad] ?? 0) - shares;
   if (s.stock![railroad]! <= 0) delete s.stock![railroad];
   c.price = Math.max(1, Math.round(c.price * (1 - (shares / Math.max(1, c.shares)) * 0.3) * 8) / 8);
-  const yours = payOut(state, s, got);
+  const yours = payOut(state, s, got, 'sales');
   const short = worldOf(state).network.railroads.get(railroad)?.short ?? railroad;
-  news.push({ kind: 'finance', text: `${s.name} sells ${shares.toLocaleString('en-US')} ${short} shares for ${cur()}${got.toLocaleString('en-US')} and pays it all out: ${cur()}${yours.toLocaleString('en-US')} to you${yours < got ? ', the rest to the members who hold its shares' : ''}.` });
+  const kept = got - Math.round(got * PAYOUT_RATE[s.payout ?? 'all']);
+  news.push({ kind: 'finance', text: `${s.name} sells ${shares.toLocaleString('en-US')} ${short} shares for ${cur()}${got.toLocaleString('en-US')}: ${cur()}${yours.toLocaleString('en-US')} to you${yours + kept < got ? ', some to the others who hold its shares' : ''}${kept > 0 ? `, ${cur()}${kept.toLocaleString('en-US')} kept in its treasury` : ''}.` });
   return got;
 }
 
@@ -202,23 +346,29 @@ function shellCoupons(state: RailGameState, s: Shell): void {
     if (!c || c.receivership > 0) continue;
     due += (face * CONTRACTOR_BOND_RATE) / 12;
   }
-  payOut(state, s, Math.round(due));
+  payOut(state, s, Math.round(due), 'paper');
 }
 
 /** Dividends a road declares on the shares the company keeps. Mutates the state. */
 export function shellDividend(state: RailGameState, railroad: string, perShare: number): void {
   const s = state.shell;
   const n = s && !s.exposed ? s.stock?.[railroad] ?? 0 : 0;
-  if (n > 0 && perShare > 0) payOut(state, s!, Math.round(n * perShare));
+  if (n > 0 && perShare > 0) payOut(state, s!, Math.round(n * perShare), 'paper');
 }
 
-/** Officers are paid, or walk out. Mutates the state. */
+/** Officers are paid from the treasury, and from your pocket when it runs dry, or walk out. Mutates the state. */
 function payOfficers(state: RailGameState, s: Shell, news: RailNews[]): void {
   for (const role of SHELL_ROLES) {
     const o = s.officers?.[role];
     if (!o) continue;
-    if (state.cash >= o.salary) {
-      state.cash -= o.salary;
+    const fromCo = Math.min(o.salary, Math.max(0, s.treasury ?? 0));
+    const fromYou = o.salary - fromCo;
+    if (state.cash >= fromYou) {
+      s.treasury = (s.treasury ?? 0) - fromCo;
+      state.cash -= fromYou;
+      const y = bookYear(state, s);
+      y.salaries += o.salary;
+      y.fromYou += fromYou;
       continue;
     }
     delete s.officers![role];
@@ -255,6 +405,34 @@ function friendsInOffice(state: RailGameState, s: Shell): void {
     if (f <= 0) continue;
     inf[b] = Math.max(inf[b] ?? 0, Math.min(2, f * 25));
   }
+  for (const f of s.friends ?? []) {
+    if (f.fell || !LEGISLATURES[f.body]) continue;
+    inf[f.body] = Math.max(inf[f.body] ?? 0, Math.min(2, f.share * friendPull(state, f)));
+  }
+}
+
+/** How much a friend's slice moves his house: a party that holds it most, a boss still at work, a party out of power little. */
+export function friendPull(state: RailGameState, f: ShellFriend): number {
+  if (f.fell) return 0;
+  if (f.kind === 'boss') return state.bosses?.fallen[f.id] ? 0 : 30;
+  const h = houseOf(state, f.body);
+  return h && control(h).party === f.id ? 25 : 8;
+}
+
+/** Talk a fallen boss's books bring the company, for each point of it he held. */
+export const FALLEN_BOSS_TALK = 0.6;
+
+/** A boss who held shares falls, and his books name the company. Mutates the state. */
+function fallenFriends(state: RailGameState, s: Shell, news: RailNews[]): void {
+  for (const f of s.friends ?? []) {
+    if (f.kind !== 'boss' || f.fell || !state.bosses?.fallen[f.id]) continue;
+    f.fell = true;
+    const b = BOSSES[f.id];
+    // A boss who simply retired takes his secrets with him.
+    if (b && state.bosses.fallen[f.id]! > b.to) continue;
+    s.exposure += FALLEN_BOSS_TALK * f.share * 100 * severityOf(s);
+    news.push({ kind: 'scandal', text: `The papers have ${b?.name ?? 'the boss'}'s books, and ${s.name} is in them: ${Math.round(f.share * 1000) / 10}% of its shares in his name. Reporters start asking who else holds them.` });
+  }
 }
 
 /** Companies of yours the papers have already exposed. */
@@ -267,9 +445,9 @@ export function severityOf(s: Shell): number {
   return 1 + REPEAT_SEVERITY * (s.strikes ?? 0);
 }
 
-/** A second company needs a straw man in front, and lawyers who charge for their nerve. */
-export function shellCost(state: RailGameState): number {
-  return priced(state, SHELL_COST * (1 + strikesOf(state)));
+/** What organizing a company costs in cash, squaring those who must be squared with cash. A second company needs a straw man in front, and lawyers who charge for their nerve. */
+export function shellCost(state: RailGameState, plan: FoundingPlan = {}): number {
+  return foundingSums(state, plan, strikesOf(state)).cash;
 }
 
 /** What the committee will take back from this company, as a share of its profits. */
@@ -327,7 +505,7 @@ export function exposeChance(state: RailGameState): number {
 /** How much the members who hold its shares keep the story down: 1 for none, as low as 0.3. */
 export function quietFactor(s: Shell): number {
   const { congress, states } = placedIn(s);
-  return 1 - Math.min(0.5, congress * 4) - Math.min(0.2, states * 2);
+  return 1 - Math.min(0.5, congress * 4) - Math.min(0.25, states * 2);
 }
 
 /** How fast the talk builds for the books it keeps: a good treasurer slows it, none at all speeds it. */
@@ -335,12 +513,29 @@ export function booksFactor(s: Shell): number {
   return 1.4 - 0.8 * (s.officers?.treasurer?.skill ?? 0);
 }
 
-export function shellProblem(state: RailGameState, name: string): string | null {
+export function shellProblem(state: RailGameState, name: string, plan: FoundingPlan = {}): string | null {
   const s = state.shell;
   if (s && !s.exposed) return 'You already own a construction company.';
   if (!name.trim()) return 'Give it a name.';
-  if (state.cash < shellCost(state)) return 'You do not have the cash.';
-  return null;
+  return foundingSums(state, plan, strikesOf(state)).problem;
+}
+
+/** Organize the company: pay the lawyers, the fee and those squared in cash, cut the rest in, and pay in its capital. Mutates the state. */
+export function organizeShell(state: RailGameState, name: string, plan: FoundingPlan, news: RailNews[]): void {
+  const strikes = strikesOf(state);
+  const sums = foundingSums(state, plan, strikes);
+  const { friends, placed } = foundingHolders(state, plan, sums.charter);
+  state.cash -= sums.cash;
+  if (state.shell) (state.pastShells ??= []).push(state.shell);
+  const s: Shell = {
+    name: name.trim().slice(0, 48), founded: state.year, profits: 0, skimmed: {}, exposure: 0, congress: false, charter: sums.charter,
+    treasury: sums.capital, capital: sums.capital,
+    ...(friends.length ? { friends } : {}), ...(Object.keys(placed).length ? { placed } : {}), ...(strikes ? { strikes } : {}),
+  };
+  state.shell = s;
+  if (sums.capital > 0) bookYear(state, s).paidIn += sums.capital;
+  const names = [...friends.map(friendLabel), ...Object.keys(placed).map((b) => `members of ${b}`)];
+  news.push({ kind: 'personal', text: `${s.name} is organized under a ${sums.charter} charter${sums.squaring > 0 ? `, after ${cur()}${sums.squaring.toLocaleString('en-US')} changes hands in the right rooms` : ''}.${names.length ? ` Shares go to ${names.join(', ')}. You keep ${Math.round(ownShare(s) * 1000) / 10}%.` : ''}${sums.capital > 0 ? ` You pay in ${cur()}${sums.capital.toLocaleString('en-US')} of capital.` : ''}` });
 }
 
 export function congressProblem(state: RailGameState): string | null {
@@ -370,6 +565,11 @@ export function takeMarginOn(state: RailGameState, railroad: string, markupName:
   const shares = Math.round((paper?.shares ?? 0) * keep);
   const c = state.companies[railroad];
   const inPaper = bonds + shares * (c?.price ?? 0) * 0.75;
+  const y = bookYear(state, s);
+  y.billed += Math.round(spend);
+  y.work += Math.round(spend) - margin;
+  y.margin += margin;
+  y.inPaper += Math.min(margin, Math.round(inPaper));
   payOut(state, s, Math.max(0, margin - Math.round(inPaper)));
   if (bonds > 0) (s.bonds ??= {})[railroad] = (s.bonds[railroad] ?? 0) + bonds;
   if (shares > 0) (s.stock ??= {})[railroad] = (s.stock[railroad] ?? 0) + shares;
@@ -399,7 +599,8 @@ export function shellReasons(s: Shell, lines: string): string[] {
   return [
     `${cur()}${Math.round(s.profits).toLocaleString('en-US')} skimmed through ${s.name}${lines ? ` (${lines})` : ''}`,
     ...(congress > 0 ? ['Congressmen held its shares'] : []),
-    ...(states > 0 ? ['State legislators held its shares'] : []),
+    ...(states - friendsShare(s) > 1e-9 ? ['State legislators held its shares'] : []),
+    ...(s.friends ?? []).map((f) => `${friendLabel(f)} held ${Math.round(f.share * 1000) / 10}% of it`),
     ...(s.strikes ? ['A repeat offence'] : []),
   ];
 }
@@ -410,12 +611,18 @@ function expose(state: RailGameState, news: RailNews[], hearing: boolean): void 
   s.exposed = true;
   s.closedYear = state.year;
   if (hearing) s.inquiry = INQUIRY_MONTHS;
+  else if ((s.treasury ?? 0) > 0) {
+    // No committee sits: the company is wound up and its treasury shared among its owners.
+    const left = s.treasury!;
+    s.treasury = 0;
+    distribute(state, s, left);
+  }
   const { congress, states } = placedIn(s);
   const weight = shellWeight(state, s);
   state.notoriety = Math.min(100, state.notoriety + Math.round((15 + ((s.worst ?? 1.2) - 1) * 50 + (congress > 0 ? 15 : 0) + (states > 0 ? 8 : 0)) * severityOf(s) * weight));
   // The members who held its shares go quiet and stay away.
   const inf = state.lobbyInfluence ?? {};
-  for (const b of Object.keys(s.placed ?? {})) if (inf[b]) inf[b] = inf[b]! * 0.3;
+  for (const b of [...Object.keys(s.placed ?? {}), ...(s.friends ?? []).map((f) => f.body)]) if (inf[b]) inf[b] = inf[b]! * 0.3;
   for (const id of Object.keys(s.skimmed)) {
     const c = state.companies[id];
     if (c) c.price = Math.max(2, Math.round(c.price * (1 - 0.2 * Math.min(1, weight)) * 8) / 8);
@@ -435,7 +642,7 @@ function expose(state: RailGameState, news: RailNews[], hearing: boolean): void 
   news.push({
     ...(hearing ? { pop: 'inquiry' as const, reasons: shellReasons(s, lines) } : { pop: 'exposed' as const }),
     kind: 'scandal',
-    text: `The Sun prints the books of ${s.name} and names you as its owner${s.strikes ? `, behind a straw man. It is the ${s.strikes === 1 ? 'second' : s.strikes === 2 ? 'third' : 'latest'} such company of yours, and the editors are merciless` : ''}. You have taken ${cur()}${Math.round(s.profits).toLocaleString('en-US')} out of the ${lines || 'railroads you run'} through padded construction contracts. ${congress > 0 ? 'Worse, it names the congressmen who took shares, and the House orders an inquiry. ' : hearing ? 'Congress orders an inquiry. ' : 'It is a sharp practice the papers enjoy for a week, but too small a sum for ${CONGRESS} to sit over. '}${states > 0 ? 'State legislators are on the list too. ' : ''}${hearing ? 'The shares fall and the shareholders want their money back.' : 'The shares dip.'}`,
+    text: `The Sun prints the books of ${s.name} and names you as its owner${s.strikes ? `, behind a straw man. It is the ${s.strikes === 1 ? 'second' : s.strikes === 2 ? 'third' : 'latest'} such company of yours, and the editors are merciless` : ''}. You have taken ${cur()}${Math.round(s.profits).toLocaleString('en-US')} out of the ${lines || 'railroads you run'} through padded construction contracts. ${congress > 0 ? 'Worse, it names the congressmen who took shares, and the House orders an inquiry. ' : hearing ? 'Congress orders an inquiry. ' : 'It is a sharp practice the papers enjoy for a week, but too small a sum for ${CONGRESS} to sit over. '}${(s.friends ?? []).length ? `${friendLabel(s.friends![0]!)}${s.friends!.length > 1 ? ' and others' : ''} are named among its owners. ` : states > 0 ? 'State legislators are on the list too. ' : ''}${hearing ? 'The shares fall and the shareholders want their money back.' : 'The shares dip.'}`,
   });
 }
 
@@ -460,6 +667,7 @@ export function shellMonth(state: RailGameState, rng: Rng, news: RailNews[]): vo
   s.exposure *= 0.995;
   // Paper in a road that no longer exists, from before mergers paid the company: written off.
   for (const book of [s.stock, s.bonds]) for (const id of Object.keys(book ?? {})) if (!state.companies[id]) delete book![id];
+  fallenFriends(state, s, news);
   shellCoupons(state, s);
   payOfficers(state, s, news);
   spreadShares(state, s, news);
@@ -473,8 +681,17 @@ function inquiryMonth(state: RailGameState, s: Shell, news: RailNews[]): void {
     if (s.inquiry === 0) {
       const total = Object.values(s.skimmed).reduce((a, b) => a + b, 0);
       const owed = Math.round(s.profits * clawbackShare(s) * counselFactor(state));
-      const paid = Math.min(owed, Math.max(0, state.cash));
-      state.cash -= paid;
+      // The company's own treasury is seized first; you make up the rest.
+      const fromCo = Math.min(owed, Math.max(0, s.treasury ?? 0));
+      s.treasury = (s.treasury ?? 0) - fromCo;
+      const paid = fromCo + Math.min(owed - fromCo, Math.max(0, state.cash));
+      state.cash -= paid - fromCo;
+      // What is left in its treasury is wound up and shared among its owners.
+      if ((s.treasury ?? 0) > 0) {
+        const left = s.treasury!;
+        s.treasury = 0;
+        distribute(state, s, left);
+      }
       for (const [id, amount] of Object.entries(s.skimmed)) {
         const c = state.companies[id];
         if (c && total > 0) c.treasury += (paid * amount) / total;

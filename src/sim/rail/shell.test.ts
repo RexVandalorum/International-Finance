@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SPEC, survey } from './building';
 import { newRailGame, railStep, worldOf, type RailGameState } from './railGame';
-import { auditChance, clawbackFor, CONGRESS_COST, exposeChance, heatOf, INQUIRY_MONTHS, quietFactor, SHELL_COST } from './shell';
+import { auditChance, clawbackFor, CONGRESS_COST, exposeChance, heatOf, INQUIRY_MONTHS, quietFactor, shellCost } from './shell';
 
 const SCENARIO = 'trunk-lines-1865';
 
@@ -25,8 +25,10 @@ function skimming(markup: string, seed = 2): { game: RailGameState; id: string }
 describe('your own construction company', () => {
   it('costs money to organize, and only one at a time', () => {
     const g0 = newRailGame(SCENARIO, 1);
+    const price = shellCost(g0);
     const g = railStep(g0, { type: 'organizeShell', name: 'Crédit Lacustre' });
-    expect(g.cash).toBe(g0.cash - SHELL_COST);
+    expect(price).toBeGreaterThan(0);
+    expect(g.cash).toBe(g0.cash - price);
     expect(g.shell?.name).toBe('Crédit Lacustre');
     expect(railStep(g, { type: 'organizeShell', name: 'Another' })).toBe(g);
   });
@@ -105,11 +107,12 @@ describe('your own construction company', () => {
       expect(g.shell!.inquiry).toBe(0);
       if (profits > 0 && cash > profits) expect(g.companies[s.id]!.treasury).toBeGreaterThan(treasury - 1);
       g.cash = Math.max(g.cash, 1_000_000);
+      const fee = shellCost(g);
       const again = railStep(g, { type: 'organizeShell', name: 'Again' });
       expect(again.shell!.name).toBe('Again');
       expect(again.shell!.strikes).toBe(1);
       expect(again.pastShells).toHaveLength(1);
-      expect(again.cash).toBe(g.cash - 2 * SHELL_COST);
+      expect(again.cash).toBe(g.cash - fee);
     }
     expect(exposedOnce).toBe(true);
   });

@@ -57,9 +57,10 @@ import {
   type Executive, type Lever, type Post, type RollingStock, type Safety,
 } from './executives';
 import {
-  ownShare, shellPortfolioWorth, shellActive, shellDividend, takeMarginOn,
-  type Shell, type ShellRole,
+  shellWorth, shellActive, shellDividend, takeMarginOn,
+  type PayoutRule, type Shell, type ShellRole,
 } from './shell';
+import type { FoundingPlan } from './shellFounding';
 import { BOND_INTEREST, operateMonth, roadDelay, segmentLoad, type CarriedFlow, type MonthResult, type OperateInput, type RevenueSource } from './operations';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
@@ -1206,7 +1207,7 @@ export type RailAction =
   /** A spur from the road's own line, leaving it where it comes nearest the city. */
   | { type: 'charterSpur'; railroad: string; to: string; spec?: BuildSpec; hold?: boolean }
   | { type: 'startProject'; project: string }
-  | { type: 'organizeShell'; name: string }
+  | { type: 'organizeShell'; name: string; plan?: FoundingPlan }
   | { type: 'foundWorks'; kind: WorksKind; city: string; name?: string }
   | { type: 'setOfficerCut'; railroad: string; on: boolean }
   | { type: 'hireCorpOfficer'; kind: CorpKind; id: number; post: CorpPost; candidate: number }
@@ -1246,6 +1247,9 @@ export type RailAction =
   | { type: 'shellFire'; role: ShellRole }
   | { type: 'shellAllot'; share: number }
   | { type: 'shellSell'; railroad: string; shares: number }
+  | { type: 'shellPayout'; rule: PayoutRule }
+  | { type: 'shellCapital'; amount: number }
+  | { type: 'shellGift'; key: string; share: number }
   | { type: 'tradeAsset'; id: string; lots: number }
   | { type: 'sellShort'; id: string; lots: number }
   | { type: 'coverShort'; id: string; lots: number }
@@ -1569,7 +1573,7 @@ export function shortName(name: string): string {
 export function railNetWorth(state: RailGameState): number {
   let worth = state.cash - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) - backersCapital(state) + possessionsValue(state);
   for (const [id, n] of Object.entries(state.holdings)) worth += n * (state.companies[id] ? markPrice(state.companies[id]!) : 0);
-  return worth + poolStakes(state) + schemeStakes(state) + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + directorLoansOwed(state) + brokerWorth(state) + (state.shell && !state.shell.exposed ? shellPortfolioWorth(state) * ownShare(state.shell) : 0) + industriesWorth(state) + shippingWorth(state) + bondsWorth(state) + lotsWorth(state);
+  return worth + poolStakes(state) + schemeStakes(state) + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + directorLoansOwed(state) + brokerWorth(state) + shellWorth(state) + industriesWorth(state) + shippingWorth(state) + bondsWorth(state) + lotsWorth(state);
 }
 
 /** The gap between what the dealers bid for a share and what they ask, as a share of the price: half of it is paid on each side. */
