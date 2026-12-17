@@ -253,6 +253,46 @@ const barons: Baron[] = [
       summary: 'Means to carry the Madison road to Indianapolis, whatever it costs and however long it takes.',
     },
   },
+  // The men of 1840 who want the state's route bonuses for roads of their own.
+  {
+    id: 'fletcher', name: 'Calvin Fletcher', born: 1798, color: '#5b6b1f', cash: 180_000,
+    leaves: 1866, leavesMonth: 5,
+    leavesText: 'Calvin Fletcher dies at Indianapolis, the town he came to as its first lawyer when it was a clearing in the woods.',
+    blurb: 'A Vermont boy who walked to Indianapolis in 1821 and became its first lawyer, then a state senator and a director of the State Bank. He keeps a diary of every dollar and every sin, and owns half the farms round the capital.',
+    aims: {
+      aggression: 0.3, raiding: 0.3, building: 0.7, pooling: 0.7, bill: 'terre-haute-indianapolis',
+      targets: ['terre-haute-richmond', 'indiana-central'],
+      summary: 'Wants the capital joined to the Wabash at Terre Haute, at the state\'s expense if the legislature will vote it.',
+    },
+  },
+  {
+    id: 'guthrie', name: 'James Guthrie', born: 1792, color: '#1f4f7a', cash: 300_000,
+    blurb: 'A Louisville lawyer, banker and land man, for years the master of the Kentucky legislature, who built the canal round the Falls and means Louisville to have the trade of Indiana. Indiana roads are as good as Kentucky ones to him, if they end at his ferry.',
+    aims: {
+      aggression: 0.5, raiding: 0.5, building: 0.6, pooling: 0.5, bill: 'jeffersonville-indianapolis',
+      targets: ['jeffersonville', 'madison-indianapolis'],
+      summary: 'Means to run a road from the Jeffersonville ferry to Indianapolis with the state\'s money, and so make Louisville Indiana\'s market town.',
+    },
+  },
+  {
+    id: 'fowler', name: 'Moses Fowler', born: 1815, color: '#9c4a1a', cash: 140_000,
+    blurb: 'A young Lafayette dry-goods man who buys the farmers\' wheat and pork and ships them down the Wabash. He will be the richest banker and cattle king in that part of the state, and he wants Lafayette on Lake Michigan.',
+    aims: {
+      aggression: 0.4, raiding: 0.3, building: 0.8, pooling: 0.5, bill: 'lafayette-michigan-city',
+      summary: 'Wants the Wabash grain carried north to the lake at Michigan City, with the state paying for the rails.',
+    },
+  },
+  {
+    id: 'hartpence', name: 'Abel Hartpence', born: 1796, color: '#6d2f5e', cash: 160_000,
+    leaves: 1857, leavesMonth: 11,
+    leavesText: 'Abel Hartpence, ruined in the panic, sells his stills and his railroad stock and leaves Lawrenceburg for Kansas.',
+    blurb: 'A Lawrenceburg distiller and river merchant: a loud, open-handed man who has paid twice for grading on the Lawrenceburg road and seen it washed out both times. He means to have his line to the capital at last.',
+    aims: {
+      aggression: 0.6, raiding: 0.4, building: 0.7, pooling: 0.3, bill: 'lawrenceburg-indianapolis',
+      targets: ['lawrenceburg-indianapolis'],
+      summary: 'Wants the state\'s bonus for a road from Lawrenceburg to the capital, and does not much care who else gets hurt.',
+    },
+  },
   {
     id: 'brough', name: 'John Brough', born: 1811, heirOf: 'merrill', arrives: 1848, color: '#d08a00', cash: 150_000,
     leaves: 1863, leavesMonth: 10,

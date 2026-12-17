@@ -11,7 +11,7 @@ import { baronActive } from './rivals';
 import { pledge, pledgesMonth, townsVote } from './pledges';
 import { foundRoad } from './promoters';
 import { rivalTerminal } from './terminals';
-import type { City, Gauge, Railroad } from './types';
+import type { Baron, City, Gauge, Railroad } from './types';
 
 // Railroad fever in Indiana, 1840 to 1869. Three things happen here that
 // happen nowhere else in the game.
@@ -503,6 +503,42 @@ function routeBetween(cities: City[], from: City, to: City): string[] {
   }
   route.push(to);
   return route.map((c) => c.id);
+}
+
+/**
+ * A baron charters a road of his own to win a route bonus bill: the towns
+ * strung between the bill's two ends, built a leg at a time like a road of
+ * history. He takes up to three tenths of the stock, as much as he can pay
+ * for, and runs it. Its id, or null when he has not the money or the line
+ * cannot be surveyed. Mutates the state.
+ */
+export function foundForBill(state: RailGameState, baron: Baron, from: string, to: string, news: RailNews[]): string | null {
+  const { network } = worldOf(state);
+  const a = network.cities.get(from);
+  const b = network.cities.get(to);
+  if (!a || !b) return null;
+  const route = routeBetween([...network.cities.values()].filter((c) => !c.edge), a, b);
+  const legs = route.slice(1).map((c, i) => survey(network, route[i]!, c, undefined, state.year, buildPrice(state)));
+  if (legs.some((s) => !s || s.barred || s.miles > MAX_SURVEY_MILES)) return null;
+  const total = legs.reduce((sum, s) => sum + s!.cost, 0);
+  const capital = Math.max(300_000, Math.round((total * 0.5) / 100_000) * 100_000);
+  const shares = Math.round(capital / PAR);
+  const stake = Math.min(Math.round(shares * 0.3), Math.floor((Math.max(0, state.baronCash[baron.id] ?? 0) * 0.8) / PAR));
+  if (stake < shares * 0.05) return null;
+  state.baronCash[baron.id] = (state.baronCash[baron.id] ?? 0) - stake * PAR;
+  const id = `bill-${state.nextId++}`;
+  const taken = new Set([...network.railroads.values()].map((r) => r.name));
+  const name = [`${a.name} and ${b.name} Railroad`, `${b.name} and ${a.name} Railroad`, `${a.name}, ${b.name} and State Line Railroad`].find((n) => !taken.has(n)) ?? `${a.name} and ${b.name} Railroad No. ${state.nextId}`;
+  const via = route.slice(1, -1).map((c) => network.cities.get(c)!.name);
+  state.founded.push({
+    id, name, short: name.startsWith(a.name) || name.startsWith(b.name) ? name.replace(/ and /, ' & ').replace(/ Railroad.*$/, '') : shortName(name), gauge: 'standard', chartered: state.year, control: `${baron.name}, president`, baron: baron.id,
+    stock: capital, bonds: 0, insiders: stake / shares, condition: 1, segments: [],
+    blurb: `Chartered in ${state.year} by ${baron.name} to run from ${a.name}${via.length ? ` by ${via.join(', ')}` : ''} to ${b.name}, and to win the state's bonus for the line.`,
+  });
+  state.companies[id] = newCompany(state, shares, baron.id, stake, Math.max(stake * PAR, Math.round(capital * 0.4)));
+  indianaOf(state).schemes[id] = { route, historic: true, born: now(state), promoter: baron.name };
+  news.push({ kind: 'building', railroad: id, text: `${baron.name} charters the ${name}, ${money(capital)} of stock, ${money(stake * PAR)} of it his own, to build from ${a.name} to ${b.name}.` });
+  return id;
 }
 
 function linked(state: RailGameState, a: string, b: string): boolean {
