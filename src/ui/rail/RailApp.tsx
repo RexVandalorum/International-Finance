@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { isMania } from '../../sim/rail/era';
 import { Ticker, useTickerPrefs } from './Ticker';
-import { ReportPanel, useReportEvery } from './Report';
+import { ReportPanel, useReportEvery, useReportPopUp } from './Report';
 import { reportDue } from '../../sim/rail/report';
 import type { Network } from '../../sim/rail/network';
 import { FloatWindow } from './FloatWindow';
@@ -300,7 +300,8 @@ export function RailApp() {
       const after = moves.reduce((s, a) => step(s, a, 1), next);
       latest.current = after;
       setGame(after);
-      clock.newMonth();
+      // Should the month not have turned (the game over on its last day), lift the clock's wait now.
+      clock.newMonth(after.year === g.year && after.month === g.month);
     });
   };
   const clock = useClock({ year: game.year, month: game.month, finished: game.finished, onMonthEnd: settle });
@@ -310,6 +311,10 @@ export function RailApp() {
   const [reportEvery, setReportEvery] = useReportEvery();
   /** A report just come in, read before the month's meetings and letters. Starting the clock or leaving the drawer puts it by. */
   const [report, setReport] = useState(false);
+  /** Reports open as a window over the map rather than in their drawer, if the box on the report is ticked. */
+  const [reportPopUp, setReportPopUp] = useReportPopUp();
+  /** The report just come in is showing as that window. */
+  const [reportWindow, setReportWindow] = useState(false);
   const reported = useRef(turn);
   /** The speed the clock ran at before the report stopped it. */
   const reportResume = useRef<number>(0);
@@ -320,12 +325,17 @@ export function RailApp() {
       reportResume.current = clock.speed;
       clock.pause();
       setReport(true);
-      setDrawer('report');
+      if (reportPopUp) setReportWindow(true);
+      else setDrawer('report');
     }
   }, [turn]);
   useEffect(() => {
-    if (report && (clock.speed > 0 || drawer !== 'report')) setReport(false);
+    if (report && (clock.speed > 0 || (!reportWindow && drawer !== 'report'))) {
+      setReport(false);
+      setReportWindow(false);
+    }
   }, [clock.speed, drawer]);
+  const closeReport = () => { setReport(false); setReportWindow(false); };
   // News of a kind the Gazette's options pause for stops the clock on the day it comes in, once.
   const pausedOn = useRef('');
   useEffect(() => {
@@ -551,12 +561,12 @@ export function RailApp() {
     // A month settling for the game put away is dropped, and the moves held for it.
     settling.current = null;
     held.current = [];
-    clock.newMonth();
+    clock.newMonth(true);
     known.current = null;
     popSeen.current = null;
     setPopQueue([]);
     reported.current = g.worthHistory.length;
-    setReport(false);
+    closeReport();
     setToStaff([]);
     setMeetings([]);
     metTurn.current = g.worthHistory.length;
@@ -594,6 +604,7 @@ export function RailApp() {
     const k = e.key.toLowerCase();
     if (k === 'escape') {
       if (keys) setKeys(false);
+      else if (reportWindow) closeReport();
       else if (topRoad()) closeRoad(topRoad()!);
       else if (selection && selection.kind !== 'railroad') setSelection(null);
       else return;
@@ -606,7 +617,7 @@ export function RailApp() {
       return;
     }
     // A dialog that wants an answer takes no other keys.
-    if (setup || ending || meeting || staffing || keys || workAsk || bridgeAsk || mergerOffer || claimUp || receiverWarn || overdrawn(game) || (game.shortfall && billsLater !== turn)) return;
+    if (setup || ending || reportWindow || meeting || staffing || keys || workAsk || bridgeAsk || mergerOffer || claimUp || receiverWarn || overdrawn(game) || (game.shortfall && billsLater !== turn)) return;
     const digit = /^Digit\d$/.test(e.code) ? e.code.slice(5) : '';
     if (digit) {
       if (e.shiftKey) {
@@ -653,8 +664,8 @@ export function RailApp() {
     agents: () => <AgentsPanel game={game} act={act} onPolitics={() => setDrawer('politics')} />,
     personal: () => <PersonalPanel network={network} game={game} act={act} />,
     report: () => <ReportPanel game={game} every={reportEvery} setEvery={setReportEvery} onSelect={select}
-      resumeSpeed={report ? reportResume.current : 0} onResume={() => { setReport(false); clock.play(reportResume.current as Speed); }}
-      gazettePrefs={gazettePrefs} setGazettePrefs={setGazettePrefs} />,
+      resumeSpeed={report && !reportWindow ? reportResume.current : 0} onResume={() => { closeReport(); clock.play(reportResume.current as Speed); }}
+      gazettePrefs={gazettePrefs} setGazettePrefs={setGazettePrefs} popUp={reportPopUp} setPopUp={setReportPopUp} />,
     gazette: () => <Gazette game={game} network={network} day={clock.day} prefs={gazettePrefs} setPrefs={setGazettePrefs} onSelect={select} />,
   };
 
@@ -756,6 +767,15 @@ export function RailApp() {
       {warming > 0 && (
         <div className="modal-back" role="status">
           <div className="modal"><h2>The Barons Are at Work</h2><p>{warming} years pass on the Street before you arrive. This takes a few moments.</p></div>
+        </div>
+      )}
+      {report && reportWindow && !setup && !ending && (
+        <div className="modal-back" role="dialog" aria-modal="true" aria-label="Report">
+          <div className="modal report">
+            <ReportPanel game={game} every={reportEvery} setEvery={setReportEvery} onSelect={(s) => { select(s); closeReport(); }}
+              resumeSpeed={reportResume.current} onResume={() => { closeReport(); clock.play(reportResume.current as Speed); }} onClose={closeReport}
+              gazettePrefs={gazettePrefs} setGazettePrefs={setGazettePrefs} popUp={reportPopUp} setPopUp={setReportPopUp} />
+          </div>
         </div>
       )}
       {meeting && !setup && !ending && (

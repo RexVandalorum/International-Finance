@@ -115,9 +115,14 @@ export function useClock(opts: { year: number; month: number; finished: boolean;
     };
   });
 
-  /** The month is settled: the clock starts the new one on its first day. Call it with the new month's state. */
-  const newMonth = () => {
-    ending.current = false;
+  /**
+   * The month is settled: the clock starts the new one on its first day. Call it with the new month's state.
+   * The wait at the month's end is lifted when the new month renders, not here: a day tick from the old month
+   * whose effects have yet to run would otherwise see its last day passed and settle the new month at once.
+   * A game put away mid-settle passes `drop` to lift it now.
+   */
+  const newMonth = (drop = false) => {
+    if (drop) ending.current = false;
     setDay(1);
   };
   return { speed, lastSpeed, day: Math.min(day, days), days, play, toggle, pause: () => setSpeed(0), autoPause, setAutoPause, newMonth };

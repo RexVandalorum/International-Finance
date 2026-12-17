@@ -35,6 +35,28 @@ export function useReportEvery() {
   return [every, set] as const;
 }
 
+const POP_KEY = 'international-finance:rail:report-popup';
+
+/** Whether a report coming in opens as a window over the map instead of in its drawer. */
+export function useReportPopUp() {
+  const [on, setState] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(POP_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const set = (v: boolean) => {
+    setState(v);
+    try {
+      localStorage.setItem(POP_KEY, v ? '1' : '0');
+    } catch {
+      // Only a convenience.
+    }
+  };
+  return [on, set] as const;
+}
+
 const pct = (now: number, before: number) => (before ? `${now >= before ? '+' : '−'}${Math.abs(((now - before) / Math.abs(before)) * 100).toFixed(1)}%` : '');
 const tone = (now: number, before: number) => (now > before ? 'up' : now < before ? 'down' : '');
 const money = (n: number) => (n < 0 ? `−${formatDollars(-n)}` : formatDollars(n));
@@ -161,7 +183,7 @@ function Road({ r, period, onOpen, link }: { r: RoadReport; period: string; onOp
 }
 
 /** The report, in its drawer under the Gazette. One just come in stops the clock, and offers to start it again. */
-export function ReportPanel({ game, every, setEvery, onSelect, resumeSpeed = 0, onResume, gazettePrefs, setGazettePrefs }: { game: RailGameState; every: ReportEvery; setEvery: (e: ReportEvery) => void; onSelect: (s: Selection) => void; resumeSpeed?: number; onResume?: () => void; gazettePrefs: GazettePrefs; setGazettePrefs: (p: GazettePrefs) => void }) {
+export function ReportPanel({ game, every, setEvery, onSelect, resumeSpeed = 0, onResume, gazettePrefs, setGazettePrefs, popUp, setPopUp, onClose }: { game: RailGameState; every: ReportEvery; setEvery: (e: ReportEvery) => void; onSelect: (s: Selection) => void; resumeSpeed?: number; onResume?: () => void; gazettePrefs: GazettePrefs; setGazettePrefs: (p: GazettePrefs) => void; popUp?: boolean; setPopUp?: (v: boolean) => void; /** Given when the report is a pop-up window: put it away, the clock still stopped. */ onClose?: () => void }) {
   const r = buildReport(game, REPORT_MONTHS[every]);
   const period = every === 'monthly' ? 'Month' : every === 'quarterly' ? 'Quarter' : 'Year';
   const span = r.from.year === r.to.year && r.from.month === r.to.month
@@ -218,14 +240,22 @@ export function ReportPanel({ game, every, setEvery, onSelect, resumeSpeed = 0, 
     </>
   );
   return (
-    <section className="report report-drawer" aria-label={`${REPORT_LABEL[every]} report`}>
+    <section className={onClose ? 'report-window' : 'report report-drawer'} aria-label={`${REPORT_LABEL[every]} report`}>
         <header className="report-head">
           <div>
             <p className="label">{REPORT_LABEL[every]} report</p>
             <h2>{span}</h2>
           </div>
-          <div className="segmented" role="group" aria-label="How often the report comes">
-            {EVERY.map((e) => <button key={e} className={every === e ? 'active' : ''} aria-pressed={every === e} onClick={() => setEvery(e)}>{REPORT_LABEL[e]}</button>)}
+          <div className="report-head-tools">
+            {setPopUp && (
+              <label className="check small report-popup-box" data-tip="Tick to have each report open as a window over the map. Untick and it opens here in its drawer.">
+                <input type="checkbox" checked={!!popUp} onChange={(e) => setPopUp(e.target.checked)} />
+                Pop up
+              </label>
+            )}
+            <div className="segmented" role="group" aria-label="How often the report comes">
+              {EVERY.map((e) => <button key={e} className={every === e ? 'active' : ''} aria-pressed={every === e} onClick={() => setEvery(e)}>{REPORT_LABEL[e]}</button>)}
+            </div>
           </div>
         </header>
 
@@ -315,9 +345,10 @@ export function ReportPanel({ game, every, setEvery, onSelect, resumeSpeed = 0, 
           <Road key={road.id} r={road} period={period} link={link} onOpen={() => onSelect({ kind: 'railroad', id: road.id })} />
         ))}
 
-        {resumeSpeed > 0 && onResume && (
+        {(onClose || (resumeSpeed > 0 && onResume)) && (
           <div className="report-actions">
-            <button className="primary" autoFocus onClick={onResume} data-tip={`The clock stopped for the report. The next comes ${every === 'monthly' ? 'next month' : every === 'quarterly' ? 'next quarter' : 'in January'}.`}>Carry on at {SPEED_WORD[resumeSpeed] ?? 'speed'}</button>
+            {onClose && <button className={resumeSpeed > 0 && onResume ? 'secondary' : 'primary'} autoFocus={!(resumeSpeed > 0 && onResume)} onClick={onClose}>Carry on, paused</button>}
+            {resumeSpeed > 0 && onResume && <button className="primary" autoFocus onClick={onResume} data-tip={`The clock stopped for the report. The next comes ${every === 'monthly' ? 'next month' : every === 'quarterly' ? 'next quarter' : 'in January'}.`}>Carry on at {SPEED_WORD[resumeSpeed] ?? 'speed'}</button>}
           </div>
         )}
     </section>
