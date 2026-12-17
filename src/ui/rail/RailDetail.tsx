@@ -145,7 +145,7 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild }:
     return (
       <section className="panel rail-detail" aria-label={`${baron.name} details`}>
         <p className="label">Born {baron.born}{baron.arrives ? ` · enters the game in ${baron.arrives}` : ''}</p>
-        <h2><Swatch color={baron.color} />{baron.name}</h2>
+        <h2><Swatch color={baronColor(network, baron.id)} />{baron.name}</h2>
         <p>{baron.blurb}</p>
         {baron.aims && <p className="small"><strong>Aims.</strong> {baron.aims.summary}</p>}
         {baronActivity(game, baron.id).length > 0 && (

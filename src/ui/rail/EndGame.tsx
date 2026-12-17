@@ -3,7 +3,7 @@ import type { RailGameState } from '../../sim/rail/railGame';
 import type { Network } from '../../sim/rail/network';
 import { formatDollars } from '../format';
 import { Swatch } from './RailDetail';
-import { baronColor, PLAYER_COLOR } from './selection';
+import { baronColor, playerColor } from './selection';
 
 const ORDINAL = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'];
 
@@ -42,7 +42,7 @@ export function EndGame({ network, game, onPlayOn, onNew, onClose }: { network: 
             {table.map((s, i) => (
               <tr key={s.id} className={s.player ? 'you' : ''}>
                 <td>{i + 1}</td>
-                <td><Swatch color={s.player ? PLAYER_COLOR : baronColor(network, s.id)} /> {s.player ? `${s.name} (you)` : s.name}{s.gone ? <span className="quiet small"> · out of the game</span> : null}</td>
+                <td><Swatch color={s.player ? playerColor() : baronColor(network, s.id)} /> {s.player ? `${s.name} (you)` : s.name}{s.gone ? <span className="quiet small"> · out of the game</span> : null}</td>
                 <td className="num">{formatDollars(s.worth)}</td>
                 <td className="num">{s.roads}</td>
                 <td className="num">{s.miles.toLocaleString('en-US')}</td>

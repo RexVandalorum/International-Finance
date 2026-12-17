@@ -930,7 +930,6 @@ fieldset.sandbox .desk-row { margin-top: 6px; }
 
 /* Keyboard shortcuts. */
 .keys-open { margin-left: auto; margin-right: 8px; padding: 4px 10px; border: 1px solid var(--rule); border-radius: 3px; background: var(--paper); font-size: 0.8rem; color: var(--ink-soft); }
-.keys-open + .report-open { margin-left: 0; }
 .modal.shortcuts { width: min(420px, 100%); }
 .modal.shortcuts dl { margin: 8px 0; display: grid; gap: 4px; }
 .modal.shortcuts dl > div { display: grid; grid-template-columns: 6.5em 1fr; align-items: baseline; }
@@ -1617,7 +1616,18 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 
 .tab-row { align-items: center; gap: 6px; padding: 0 10px 0 6px; min-height: 38px; }
 .tab-row .icon-button { flex: none; margin: 0; padding: 5px 7px; }
-.tab-row .report-open, .tab-row .keys-open { margin: 0; font-size: 0.8rem; color: var(--ink); }
+.tab-row .keys-open { margin: 0; font-size: 0.8rem; color: var(--ink); }
+/* The map's controls sit in the row with the pinned roads, laid out side by side. */
+.tab-row .map-tools { position: static; display: flex; gap: 6px; flex: none; }
+.tab-row .map-tools .tool-group { display: flex; }
+.tab-row .map-tools button { width: 28px; height: 28px; border-bottom: 0; border-right: 1px solid var(--rule); }
+.tab-row .map-tools button:last-child { border-right: 0; }
+/* The report in its drawer: one column, the drawer's width. */
+.report-drawer .report-head h2 { font-size: 1.2rem; }
+.report-drawer .report-you, .report-drawer .report-cols { grid-template-columns: minmax(0, 1fr); }
+.report-drawer .report-tabs { flex-wrap: wrap; }
+.report-drawer .report-actions { position: sticky; bottom: -30px; margin: 6px -16px -30px; padding: 10px 16px; }
+.color-pick { position: relative; display: inline-flex; cursor: pointer; }
 .dock { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; border-radius: 3px; }
 .dock.drop-here { background: var(--paper-deep); box-shadow: inset 0 0 0 1px dashed var(--accent); outline: 1px dashed var(--accent); outline-offset: -3px; }
 .dock-row { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: nowrap; padding: 4px 0; }

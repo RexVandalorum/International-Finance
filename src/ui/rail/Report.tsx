@@ -160,8 +160,8 @@ function Road({ r, period, onOpen, link }: { r: RoadReport; period: string; onOp
   );
 }
 
-/** The report on your desk. The clock is stopped while you read it. */
-export function ReportModal({ game, every, setEvery, onClose, onSelect, resumeSpeed = 0, onResume, gazettePrefs, setGazettePrefs }: { game: RailGameState; every: ReportEvery; setEvery: (e: ReportEvery) => void; onClose: () => void; onSelect: (s: Selection) => void; resumeSpeed?: number; onResume?: () => void; gazettePrefs: GazettePrefs; setGazettePrefs: (p: GazettePrefs) => void }) {
+/** The report, in its drawer under the Gazette. One just come in stops the clock, and offers to start it again. */
+export function ReportPanel({ game, every, setEvery, onSelect, resumeSpeed = 0, onResume, gazettePrefs, setGazettePrefs }: { game: RailGameState; every: ReportEvery; setEvery: (e: ReportEvery) => void; onSelect: (s: Selection) => void; resumeSpeed?: number; onResume?: () => void; gazettePrefs: GazettePrefs; setGazettePrefs: (p: GazettePrefs) => void }) {
   const r = buildReport(game, REPORT_MONTHS[every]);
   const period = every === 'monthly' ? 'Month' : every === 'quarterly' ? 'Quarter' : 'Year';
   const span = r.from.year === r.to.year && r.from.month === r.to.month
@@ -169,7 +169,7 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect, resumeSp
     : `${MONTH_NAMES[r.from.month - 1]}${r.from.year === r.to.year ? '' : ` ${r.from.year}`} to ${MONTH_NAMES[r.to.month - 1]} ${r.to.year}`;
   const gain = r.worth - r.worthBefore;
   const { network } = worldOf(game);
-  const link = (text: string) => <RoadText text={text} network={network} onSelect={(s) => { onSelect(s); onClose(); }} />;
+  const link = (text: string) => <RoadText text={text} network={network} onSelect={onSelect} />;
   const tabs = [
     { id: 'you', label: 'You' },
     { id: 'dealings', label: 'Your dealings' },
@@ -218,8 +218,7 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect, resumeSp
     </>
   );
   return (
-    <div className="modal-back" role="dialog" aria-modal="true" aria-label={`${REPORT_LABEL[every]} report`}>
-      <div className="modal report">
+    <section className="report report-drawer" aria-label={`${REPORT_LABEL[every]} report`}>
         <header className="report-head">
           <div>
             <p className="label">{REPORT_LABEL[every]} report</p>
@@ -270,7 +269,7 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect, resumeSp
         </section>
         <section className="report-you">
           <div className="report-wide">
-              <Holdings positions={r.positions} onRoad={(id) => { onSelect({ kind: 'railroad', id }); onClose(); }} />
+              <Holdings positions={r.positions} onRoad={(id) => onSelect({ kind: 'railroad', id })} />
           </div>
         </section>
         </>}
@@ -289,7 +288,7 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect, resumeSp
                       <tr key={i}>
                         <td className="quiet">{MONTH_NAMES[d.month - 1]!.slice(0, 3)}</td>
                         <td className={d.side === 'buy' ? 'up' : 'down'}>{d.pool ? (d.side === 'buy' ? 'Put in' : 'Paid out') : d.short ? (d.side === 'buy' ? 'Covered' : 'Shorted') : d.side === 'buy' ? 'Bought' : 'Sold'}</td>
-                        <th scope="row">{d.railroad ? <button className="link" onClick={() => { onSelect({ kind: 'railroad', id: d.railroad! }); onClose(); }}>{d.name}</button> : d.name}</th>
+                        <th scope="row">{d.railroad ? <button className="link" onClick={() => onSelect({ kind: 'railroad', id: d.railroad! })}>{d.name}</button> : d.name}</th>
                         <td className="num">{d.qty}{d.margin ? ', margin' : ''}</td>
                         <td className="num">{formatDollars(d.amount)}</td>
                       </tr>
@@ -309,19 +308,18 @@ export function ReportModal({ game, every, setEvery, onClose, onSelect, resumeSp
           </div>
         </section>}
 
-        {tab === 'news' && <PeriodGazette game={game} network={network} months={game.archive.slice(0, r.months)} prefs={gazettePrefs} setPrefs={setGazettePrefs} onSelect={(sel) => { onSelect(sel); onClose(); }} />}
+        {tab === 'news' && <PeriodGazette game={game} network={network} months={game.archive.slice(0, r.months)} prefs={gazettePrefs} setPrefs={setGazettePrefs} onSelect={onSelect} />}
 
         {tab === 'roads' && r.roads.length === 0 && <p className="quiet">You run no railroad at present.</p>}
         {r.roads.filter((road) => tab === `road:${road.id}`).map((road) => (
-          <Road key={road.id} r={road} period={period} link={link} onOpen={() => { onSelect({ kind: 'railroad', id: road.id }); onClose(); }} />
+          <Road key={road.id} r={road} period={period} link={link} onOpen={() => onSelect({ kind: 'railroad', id: road.id })} />
         ))}
 
-        <div className="modal-actions report-actions">
-          <button className={resumeSpeed && onResume ? 'secondary' : 'primary'} autoFocus={!(resumeSpeed && onResume)} onClick={onClose}>Carry on, paused</button>
-          {resumeSpeed > 0 && onResume && <button className="primary" autoFocus onClick={onResume}>Carry on at {SPEED_WORD[resumeSpeed] ?? 'speed'}</button>}
-          <span className="quiet small">The clock is stopped while you read. The next report comes {every === 'monthly' ? 'next month' : every === 'quarterly' ? 'next quarter' : 'in January'}.</span>
-        </div>
-      </div>
-    </div>
+        {resumeSpeed > 0 && onResume && (
+          <div className="report-actions">
+            <button className="primary" autoFocus onClick={onResume} data-tip={`The clock stopped for the report. The next comes ${every === 'monthly' ? 'next month' : every === 'quarterly' ? 'next quarter' : 'in January'}.`}>Carry on at {SPEED_WORD[resumeSpeed] ?? 'speed'}</button>
+          </div>
+        )}
+    </section>
   );
 }
