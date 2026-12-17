@@ -6,8 +6,8 @@ import { SPEED_WORD } from './EventPopup';
 // broker, has a box: ticked, his reports come up in a window that stops the
 // clock on the day they arrive.
 
-const KEY = 'international-finance:rail:agent-word';
-
+// Every box starts ticked: what is kept is the posts you have unticked, so a new post starts ticked too.
+const KEY = 'international-finance:rail:agent-word-off';
 export const FROM_LABEL: Record<NewsFrom, string> = {
   lobby: 'Your Lobbyist',
   press: 'Your Newspaper Man',
@@ -18,8 +18,9 @@ export const FROM_LABEL: Record<NewsFrom, string> = {
   broker: 'Your Broker',
 };
 
-/** The posts whose word stops the clock. Read fresh each time, so every box and the clock agree. */
-export function loadAgentWord(): NewsFrom[] {
+const ALL = Object.keys(FROM_LABEL) as NewsFrom[];
+
+function loadOff(): NewsFrom[] {
   try {
     const p = JSON.parse(localStorage.getItem(KEY) ?? '[]') as unknown;
     return Array.isArray(p) ? p.filter((x): x is NewsFrom => typeof x === 'string' && x in FROM_LABEL) : [];
@@ -28,7 +29,13 @@ export function loadAgentWord(): NewsFrom[] {
   }
 }
 
-function saveAgentWord(list: NewsFrom[]): void {
+/** The posts whose word stops the clock. Read fresh each time, so every box and the clock agree. */
+export function loadAgentWord(): NewsFrom[] {
+  const off = loadOff();
+  return ALL.filter((f) => !off.includes(f));
+}
+
+function saveOff(list: NewsFrom[]): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(list));
   } catch {
@@ -46,8 +53,8 @@ export function agentWordFor(news: RailNews[], day: number, on: NewsFrom[]): Rai
 export function AgentWordBox({ from }: { from: NewsFrom }) {
   const [on, setOn] = useState(() => loadAgentWord().includes(from));
   const flip = (v: boolean) => {
-    const rest = loadAgentWord().filter((x) => x !== from);
-    saveAgentWord(v ? [...rest, from] : rest);
+    const rest = loadOff().filter((x) => x !== from);
+    saveOff(v ? rest : [...rest, from]);
     setOn(v);
   };
   return (

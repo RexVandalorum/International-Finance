@@ -859,6 +859,10 @@ body.resizing .rail-map { pointer-events: none; }
 .report-notes { margin: 6px 0 0; padding-left: 18px; color: var(--ink-soft); }
 .report-actions { position: sticky; bottom: -18px; margin: 6px -26px -18px; padding: 12px 26px; background: var(--paper); border-top: 1px solid var(--ink); }
 .report-actions .primary { width: auto; margin: 0; padding: 8px 22px; }
+.report-actions { display: flex; gap: 10px; align-items: center; }
+.report-actions .secondary { width: auto; margin: 0; padding: 8px 18px; }
+.report-head-tools { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.report-popup-box { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
 @media (max-width: 760px) { .report-you, .report-cols { grid-template-columns: 1fr; } .modal.report { padding: 16px 14px 14px; } .report-actions { margin: 6px -14px -14px; padding: 10px 14px; bottom: -14px; } }
 
 /* Backgrounds */
