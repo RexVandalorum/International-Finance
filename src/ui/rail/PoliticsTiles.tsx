@@ -7,7 +7,7 @@ import { debates, projectCost, projectOdds, projectProblem, projectsFor, type De
 import type { Network } from '../../sim/rail/network';
 import { CONGRESS } from '../../sim/rail/politics';
 import { canManage, type RailAction, type RailGameState } from '../../sim/rail/railGame';
-import { hasRouteBills, installment, openRouteBills, monthsLeft, pressAmount, pressLacks, pressProblem, received, ROUTE_BILLS, ROUTE_REPAY_YEARS, ROUTE_STATE, routeBillTitle, routeBonus, routeClaimProblem, stateBroke, stillOwed, type RouteBill } from '../../sim/rail/routeBills';
+import { hasRouteBills, installment, openRouteBills, rivalsFor, ROUTE_VOTE_MONTHS, routeVoteOdds, monthsLeft, pressAmount, pressLacks, pressProblem, received, ROUTE_BILLS, ROUTE_REPAY_YEARS, ROUTE_STATE, routeBillTitle, routeBonus, routeClaimProblem, stateBroke, stillOwed, type RouteBill } from '../../sim/rail/routeBills';
 import { useState } from 'react';
 import { formatDollars } from '../format';
 import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
@@ -89,6 +89,12 @@ function RouteBillBody({ network, game, act, bill }: { network: Network; game: R
   const roads = Object.keys(game.companies).filter((id) => canManage(game, id));
   const [road, setRoad] = useState(roads[0] ?? '');
   const claim = game.routeBills?.[bill.id];
+  const ask = game.routeAsks?.[bill.id];
+  if (ask && !claim) {
+    const short = network.railroads.get(ask.railroad)?.short ?? ask.railroad;
+    const left = Math.max(0, ask.filed + ROUTE_VOTE_MONTHS - (game.year * 12 + game.month - 1));
+    return <p className="small">{short}: before the house, votes in {left} mo. <OddsMarks odds={routeVoteOdds(game, bill.id, ask.railroad)} /></p>;
+  }
   if (claim) {
     const short = network.railroads.get(claim.railroad)?.short ?? claim.railroad;
     const line = (
@@ -117,7 +123,10 @@ function RouteBillBody({ network, game, act, bill }: { network: Network; game: R
           {roads.map((id) => <option key={id} value={id}>{network.railroads.get(id)?.short ?? id}</option>)}
         </select>
       )}
-      <IconButton icon="law" text="Claim" label={`Claim for ${network.railroads.get(road)?.short ?? 'a road'}`} tip={why ?? `${formatDollars(installment(routeBonus(game, bill), 1))} now`} disabled={!!why} onClick={() => act({ type: 'claimRouteBill', bill: bill.id, railroad: road })} />
+      <IconButton icon="law" text="Ask" label={`Ask the house for ${network.railroads.get(road)?.short ?? 'a road'}`}
+        tip={why ?? bullets('Ask the house', `Votes in ${ROUTE_VOTE_MONTHS} months ${tipOdds(routeVoteOdds(game, bill.id, road))}`, `${formatDollars(installment(routeBonus(game, bill), 1))} if it passes`,
+          ...rivalsFor(game, bill.id, road).map((n) => `${n} works against it`))}
+        disabled={!!why} onClick={() => act({ type: 'claimRouteBill', bill: bill.id, railroad: road })} />
     </div>
   );
 }
@@ -125,8 +134,24 @@ function RouteBillBody({ network, game, act, bill }: { network: Network; game: R
 function routeBillTiles(network: Network, game: RailGameState, act: (a: RailAction) => void): ActionTile[] {
   if (!hasRouteBills(game)) return [];
   const open = openRouteBills(game);
-  return ROUTE_BILLS.filter((b) => game.routeBills?.[b.id] || open.includes(b)).map((bill) => {
+  return ROUTE_BILLS.filter((b) => game.routeBills?.[b.id] || game.routeAsks?.[b.id] || open.includes(b)).map((bill) => {
     const claim = game.routeBills?.[bill.id];
+    const ask = claim ? undefined : game.routeAsks?.[bill.id];
+    if (ask) {
+      const asker = network.railroads.get(ask.railroad)?.short ?? ask.railroad;
+      const odds = routeVoteOdds(game, bill.id, ask.railroad);
+      const mine = canManage(game, ask.railroad);
+      const left = Math.max(0, ask.filed + ROUTE_VOTE_MONTHS - (game.year * 12 + game.month - 1));
+      return {
+        id: `route:${bill.id}`, kind: 'bill', icon: 'charter', title: routeBillTitle(game, bill),
+        sub: <>{asker} · vote {left} mo. <OddsMarks odds={odds} /></>,
+        tip: bullets(`Before the ${ROUTE_STATE} house`, `${asker} asks for ${formatDollars(routeBonus(game, bill))}`, `Votes in ${left} mo. ${tipOdds(odds)}`,
+          ...rivalsFor(game, bill.id, ask.railroad).map((n) => `${n} works against it`),
+          mine ? 'Friends, influence, a lobbyist and a boss in the house help' : 'Refused, it opens again to any road'),
+        flag: mine && odds < 0.45 ? 'Short of votes' : null,
+        body: <RouteBillBody network={network} game={game} act={act} bill={bill} />,
+      };
+    }
     const total = claim?.total ?? routeBonus(game, bill);
     const years = bill.months / 12;
     const by = claim && network.railroads.get(claim.railroad)?.short;
@@ -141,7 +166,8 @@ function routeBillTiles(network: Network, game: RailGameState, act: (a: RailActi
           'A third on claiming, a third on the next track opened, a third on arrival',
           `Must arrive within ${years} years, or forfeit and repay`, `Repaid ${ROUTE_REPAY_YEARS} years after claiming`,
           stateBroke(game) ? null : 'Void if the state goes bankrupt',
-          claim ? null : 'Click to claim'),
+          claim ? null : `The house votes on a claim in ${ROUTE_VOTE_MONTHS} months`,
+          claim ? null : 'Click to ask'),
       done: claim?.status === 'done',
       off: claim?.status === 'forfeit' || (stopped && claim!.pressed !== undefined),
       flag: stopped && claim!.pressed === undefined && !pressProblem(game, bill.id) ? 'Can press' : claim?.status === 'building' && monthsLeft(game, bill.id) <= 6 ? 'Deadline near' : null,

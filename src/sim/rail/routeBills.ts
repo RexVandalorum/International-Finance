@@ -3,6 +3,12 @@ import { DEFAULT_SPEC, survey } from './building';
 import { isIndiana } from './era';
 import { bossesIn } from './bossData';
 import { influence } from './lobbying';
+import { PLAYER } from './control';
+import { hash } from './executives';
+import { foundForBill } from './indiana';
+import { opinionIn } from './opinion';
+import { effectiveMood } from './politics';
+import { baronActive } from './rivals';
 import { hired, reachIn } from './lobbyist';
 import { cur } from './money';
 import { buildPrice } from './prices';
@@ -24,6 +30,10 @@ import { canManage, worldOf, type CompanyState, type RailGameState, type RailNew
 // more. What it was lent it keeps, and still owes. A player with a great
 // lobbyist in Indianapolis, a boss there and a good many friends in the house
 // may press the legislature once for part of what the road was promised.
+//
+// The barons want the money too. Each of the Indiana men of 1840 has his eye
+// on one bill, and will charter a road of his own to ask for it if he has
+// none that reaches its towns; and he works against anyone else's claim on it.
 
 export interface RouteBill {
   id: string;
@@ -60,6 +70,25 @@ export const PRESS_LOBBYIST = 1.3;
 /** The least and most of what is still owed that pressing gets. */
 export const PRESS_SHARE_MIN = 0.25;
 export const PRESS_SHARE_MAX = 0.6;
+
+/** Months a claim waits before the house votes on it. */
+export const ROUTE_VOTE_MONTHS = 2;
+/** Months a road the house refused must wait to ask for the same bill again. */
+export const ROUTE_RETRY_MONTHS = 6;
+/** Odds a month that a baron after a bill asks for it, and that any other baron whose road reaches a bill's town does. */
+export const BARON_ASK_CHANCE = 0.3;
+export const OPPORTUNE_ASK_CHANCE = 0.04;
+/** What each baron who wants the bill for himself takes off another's odds in the vote. */
+export const RIVAL_OPPOSITION = 0.12;
+
+/** A claim before the legislature. */
+export interface RouteAsk {
+  railroad: string;
+  /** Months since year 0 when it went before the house. */
+  filed: number;
+  /** The baron who asked, when it was not you. */
+  by?: string;
+}
 
 /** A bill claimed by a road. */
 export interface RouteClaim {
@@ -128,7 +157,7 @@ export function routeJoinedBy(state: RailGameState, bill: RouteBill): string | u
 /** The bills still open to a claim: not claimed, not withdrawn, and no road joining their towns yet. */
 export function openRouteBills(state: RailGameState): RouteBill[] {
   if (!hasRouteBills(state) || stateBroke(state)) return [];
-  return ROUTE_BILLS.filter((b) => !state.routeBills?.[b.id] && !state.routeBillsWithdrawn?.includes(b.id) && !routeJoinedBy(state, b));
+  return ROUTE_BILLS.filter((b) => !state.routeBills?.[b.id] && !state.routeAsks?.[b.id] && !state.routeBillsWithdrawn?.includes(b.id) && !routeJoinedBy(state, b));
 }
 
 /** New lines a road has opened since the game began. */
@@ -148,6 +177,9 @@ export function routeClaimProblem(state: RailGameState, billId: string, railroad
   if (state.routeBills?.[billId]) return 'Already claimed.';
   if (stateBroke(state)) return 'The state is bankrupt.';
   if (!canManage(state, railroad)) return 'Not a road you run.';
+  if (state.routeAsks?.[billId]) return 'Already before the house.';
+  const wait = (state.routeRefused?.[`${railroad}|${billId}`] ?? 0) - monthsOf(state);
+  if (wait > 0) return `The house refused it; ask again in ${wait} mo.`;
   if (state.routeBillsWithdrawn?.includes(billId) || routeJoinedBy(state, bill)) return 'Withdrawn: a road already joins them.';
   if (routeBonus(state, bill) <= 0) return 'No direct line can be surveyed.';
   return null;
@@ -170,7 +202,120 @@ function lend(state: RailGameState, claim: RouteClaim, billId: string, amount: n
   claim.paid += 1;
 }
 
-/** File the claim and pay the first third. Mutates the state; the caller checks routeClaimProblem first. */
+/** Follow a road through the mergers that folded it into another. */
+function survivorOf(state: RailGameState, id: string): string {
+  for (let k = 0; k < 10 && state.merged?.[id]; k++) id = state.merged[id]!;
+  return id;
+}
+
+/** The barons who want this bill for a road of their own, and will work against anyone else's claim on it. */
+export function rivalsFor(state: RailGameState, billId: string, railroad: string): string[] {
+  const owner = state.companies[railroad]?.controller;
+  return worldOf(state).scenario.barons.filter((b) => b.aims?.bill === billId && b.id !== owner && baronActive(state, b)).map((b) => b.name);
+}
+
+/** The odds the house grants this road the bill: a friendly house, and for you your friends, people and agents there; less for every baron who wants it himself. */
+export function routeVoteOdds(state: RailGameState, billId: string, railroad: string): number {
+  let p = 0.55 + 0.25 * effectiveMood(state, ROUTE_STATE);
+  if (state.companies[railroad]?.controller === PLAYER || canManage(state, railroad)) {
+    p += 0.15 * opinionIn(state, ROUTE_STATE) + 0.08 * Math.min(3, influence(state, ROUTE_STATE));
+    if (lobbyPull(state) >= 1) p += 0.08;
+    if (bossesIn(state, ROUTE_STATE).length) p += 0.05;
+  } else p += 0.05;
+  p -= RIVAL_OPPOSITION * rivalsFor(state, billId, railroad).length;
+  return Math.max(0.1, Math.min(0.95, p));
+}
+
+/** Put a claim before the house, which votes on it in two months. Mutates the state; for you, the caller checks routeClaimProblem first. */
+export function askRouteBill(state: RailGameState, billId: string, railroad: string, news: RailNews[], by?: string): void {
+  const bill = routeBillById(billId)!;
+  (state.routeAsks ??= {})[billId] = { railroad, filed: monthsOf(state), ...(by ? { by } : {}) };
+  const short = worldOf(state).network.railroads.get(railroad)?.short ?? railroad;
+  const against = rivalsFor(state, billId, railroad);
+  news.push({ kind: 'politics', railroad, text: `The ${short} asks the ${ROUTE_STATE} legislature for the state's bonus on a line from ${routeBillTitle(state, bill)}, ${money(routeBonus(state, bill))}. The house votes in ${ROUTE_VOTE_MONTHS} months.${against.length ? ` ${against.join(' and ')} will work against it.` : ''}` });
+}
+
+/** Grant every claim before the house at once, as though the members had all said aye. For tests. Mutates the state. */
+export function grantRouteAsks(state: RailGameState, news: RailNews[] = []): RailGameState {
+  for (const [billId, ask] of Object.entries(state.routeAsks ?? {})) claimRouteBill(state, billId, ask.railroad, news);
+  delete state.routeAsks;
+  return state;
+}
+
+/** The house votes on the claims whose time has come. Mutates the state. */
+function routeVotes(state: RailGameState, news: RailNews[]): void {
+  if (!state.routeAsks) return;
+  const { network } = worldOf(state);
+  for (const [billId, ask] of Object.entries(state.routeAsks)) {
+    const bill = routeBillById(billId);
+    const id = survivorOf(state, ask.railroad);
+    if (!bill || !state.companies[id] || state.routeBills?.[billId] || state.routeBillsWithdrawn?.includes(billId)) {
+      delete state.routeAsks[billId];
+      continue;
+    }
+    if (monthsOf(state) < ask.filed + ROUTE_VOTE_MONTHS) continue;
+    delete state.routeAsks[billId];
+    const odds = routeVoteOdds(state, billId, id);
+    if (hash(`${state.seed}|routeVote|${billId}|${ask.filed}|${id}`) < odds) claimRouteBill(state, billId, id, news);
+    else {
+      (state.routeRefused ??= {})[`${id}|${billId}`] = monthsOf(state) + ROUTE_RETRY_MONTHS;
+      const against = rivalsFor(state, billId, id);
+      news.push({ kind: 'politics', railroad: id, text: `The ${ROUTE_STATE} legislature refuses the ${network.railroads.get(id)?.short ?? id} the bonus for ${routeBillTitle(state, bill)}${against.length ? `, ${against.join(' and ')} having seen to it` : ''}. The bill stays open to any road that asks.` });
+    }
+  }
+  if (!Object.keys(state.routeAsks).length) delete state.routeAsks;
+}
+
+/** Whether a road's track, or the route it means to build, reaches a town. */
+function reaches(state: RailGameState, railroad: string, town: string): boolean {
+  if (state.indiana?.schemes[railroad]?.route.includes(town)) return true;
+  return !!worldOf(state).network.railroads.get(railroad)?.segments.some((s) => s.from === town || s.to === town);
+}
+
+/**
+ * The barons go after the bills: each who has none in hand or before the
+ * house asks for the one he wants (or, when it is gone, any still open) with
+ * a road of his that reaches its towns, chartering one if he has none. Any
+ * other baron whose road reaches a bill's town may now and then ask for it.
+ * Mutates the state.
+ */
+function baronsAsk(state: RailGameState, news: RailNews[]): void {
+  const open = openRouteBills(state);
+  if (!open.length) return;
+  const { scenario } = worldOf(state);
+  const at = monthsOf(state);
+  for (const b of scenario.barons) {
+    if (!open.length) return;
+    if (!baronActive(state, b)) continue;
+    const his = (id: string) => state.companies[id]?.controller === b.id;
+    if (Object.values(state.routeBills ?? {}).some((c) => c.status === 'building' && his(c.railroad))) continue;
+    if (Object.values(state.routeAsks ?? {}).some((a) => his(a.railroad))) continue;
+    const roads = Object.keys(state.companies).filter(his);
+    const touching = (bill: RouteBill) => roads.find((id) => (reaches(state, id, bill.from) || reaches(state, id, bill.to)) && (state.routeRefused?.[`${id}|${bill.id}`] ?? 0) <= at);
+    const roll = hash(`${state.seed}|routeAsk|${b.id}|${at}`);
+    let bill: RouteBill | undefined;
+    let road: string | undefined;
+    if (b.aims?.bill) {
+      if (roll >= BARON_ASK_CHANCE) continue;
+      // The bill he wants, or failing that the nearest thing to it still open.
+      bill = open.find((x) => x.id === b.aims!.bill) ?? open.find((x) => touching(x)) ?? open[Math.floor(hash(`${state.seed}|routeAskPick|${b.id}|${at}`) * open.length)];
+      if (!bill) continue;
+      road = touching(bill);
+      // A road the house turned down waits; a man without one charters one.
+      if (!road && roads.some((id) => (state.routeRefused?.[`${id}|${bill!.id}`] ?? 0) > at)) continue;
+      road ??= foundForBill(state, b, bill.from, bill.to, news) ?? undefined;
+    } else {
+      if (roll >= OPPORTUNE_ASK_CHANCE) continue;
+      bill = open.find((x) => touching(x));
+      road = bill && touching(bill);
+    }
+    if (!bill || !road) continue;
+    askRouteBill(state, bill.id, road, news, b.id);
+    open.splice(open.indexOf(bill), 1);
+  }
+}
+
+/** File the claim and pay the first third: the house has voted it. Mutates the state. */
 export function claimRouteBill(state: RailGameState, billId: string, railroad: string, news: RailNews[]): void {
   const bill = routeBillById(billId)!;
   const total = routeBonus(state, bill);
@@ -178,7 +323,7 @@ export function claimRouteBill(state: RailGameState, billId: string, railroad: s
   (state.routeBills ??= {})[billId] = claim;
   lend(state, claim, billId, installment(total, 1));
   const short = worldOf(state).network.railroads.get(railroad)?.short ?? railroad;
-  news.push({ kind: 'politics', railroad, text: `The ${short} claims the state's bonus for a line from ${routeBillTitle(state, bill)}: ${money(total)} lent free of interest, ${money(installment(total, 1))} now. It must reach ${worldOf(state).network.cities.get(bill.to)?.name} within ${bill.months / 12} years.` });
+  news.push({ kind: 'politics', railroad, text: `The ${ROUTE_STATE} legislature votes the ${short} the state's bonus for a line from ${routeBillTitle(state, bill)}: ${money(total)} lent free of interest, ${money(installment(total, 1))} now. It must reach ${worldOf(state).network.cities.get(bill.to)?.name} within ${bill.months / 12} years.` });
 }
 
 /** The months a claim has left before its deadline. */
@@ -264,7 +409,9 @@ function bankruptBills(state: RailGameState, news: RailNews[]): void {
     claim.status = 'stopped';
     stopped.push(billId);
   }
-  if (!open.length && !stopped.length) return;
+  const asked = Object.keys(state.routeAsks ?? {});
+  delete state.routeAsks;
+  if (!open.length && !stopped.length && !asked.length) return;
   (state.routeBillsWithdrawn ??= []).push(...open.map((b) => b.id));
   news.push({ kind: 'politics', text: `The ${ROUTE_STATE} legislature, bankrupt, repeals its railroad bonus acts.${stopped.length ? ' Roads that claimed one keep what they were lent and owe it still, but will be paid nothing more.' : ''}` });
 }
@@ -289,18 +436,21 @@ export function routeBillsMonth(state: RailGameState, news: RailNews[]): void {
   for (const bill of ROUTE_BILLS) {
     if (state.routeBills?.[bill.id] || state.routeBillsWithdrawn?.includes(bill.id)) continue;
     const by = routeJoinedBy(state, bill);
+    // A claim before the house is decided first: the road that asked may be the one that joined them.
+    if (by && state.routeAsks?.[bill.id] && survivorOf(state, state.routeAsks[bill.id]!.railroad) === by) continue;
     if (!by) continue;
     (state.routeBillsWithdrawn ??= []).push(bill.id);
     news.push({ kind: 'politics', text: `The ${network.railroads.get(by)?.short ?? by} now joins ${routeBillTitle(state, bill)}, and the legislature repeals the bonus for that line.` });
   }
+  routeVotes(state, news);
+  baronsAsk(state, news);
   if (!state.routeBills) return;
   for (const [billId, claim] of Object.entries(state.routeBills)) {
     if (claim.status !== 'building') continue;
     const bill = routeBillById(billId);
     if (!bill) continue;
     // A road folded into another carries its bill with it.
-    let id = claim.railroad;
-    for (let k = 0; k < 10 && state.merged?.[id]; k++) id = state.merged[id]!;
+    const id = survivorOf(state, claim.railroad);
     if (id !== claim.railroad) Object.assign(claim, { railroad: id, lines: linesOpened(state, id) });
     const c = state.companies[id];
     if (!c) continue;

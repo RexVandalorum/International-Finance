@@ -113,6 +113,9 @@ export const BARON_PORTRAITS: Record<string, Portrait> = {
   denison: { face: 0, skin: 0, hair: 'short', hairColor: 'grey', whiskers: 'muttonchops', hat: 'none', collar: 'cravat' },
   // Railroad Fever.
   lanier: { face: 0, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'none', hat: 'none', collar: 'cravat' },
+  fletcher: { face: 1, skin: 0, hair: 'short', hairColor: 'brown', whiskers: 'chincurtain', hat: 'none', collar: 'cravat' },
+  fowler: { face: 0, skin: 1, hair: 'parted', hairColor: 'black', whiskers: 'none', hat: 'none', collar: 'cravat' },
+  hartpence: { face: 2, skin: 1, hair: 'wild', hairColor: 'brown', whiskers: 'muttonchops', hat: 'top', collar: 'cravat' },
   // The Gateway to Chicago.
   ogden: { face: 1, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'chincurtain', hat: 'none', collar: 'cravat' },
   litchfield: { face: 2, skin: 1, hair: 'short', hairColor: 'white', whiskers: 'none', hat: 'top', collar: 'cravat' },
@@ -167,7 +170,7 @@ export const BARON_HOMES: Record<string, string> = {
   vanderbilt: 'new-york', richmond: 'buffalo', drew: 'new-york', thomson: 'philadelphia', garrett: 'baltimore', lockwood: 'new-york', forbes: 'new-york',
   corning: 'albany', sage: 'troy', ramsdell: 'newburgh', schuyler: 'new-york',
   hudson: 'york', glyn: 'london', moss: 'liverpool', russell: 'reading', chaplin: 'london', pease: 'darlington', peto: 'london', denison: 'london',
-  lanier: 'madison', ogden: 'chicago', litchfield: 'detroit',
+  lanier: 'madison', fletcher: 'indianapolis', fowler: 'lafayette', hartpence: 'lawrenceburg', ogden: 'chicago', litchfield: 'detroit',
   mahone: 'petersburg', guthrie: 'louisville', kimball: 'atlanta', swepson: 'raleigh', littlefield: 'raleigh', stanton: 'chattanooga', sloss: 'nashville',
   huntington: 'richmond-va', 'joe-brown': 'atlanta', plant: 'savannah', 'milton-smith': 'louisville', flagler: 'st-augustine', inman: 'baltimore', morgan: 'baltimore', scott: 'philadelphia',
 };

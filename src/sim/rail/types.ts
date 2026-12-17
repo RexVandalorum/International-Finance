@@ -187,6 +187,8 @@ export interface BaronAims {
   targets?: string[];
   /** Lines the baron means to build, in order: railroad, from, to. */
   plans?: [string, string, string][];
+  /** A Railroad Fever route bonus bill the baron means to win for a road of his (routeBills.ts), by id. */
+  bill?: string;
   /** One sentence on what the baron is after, for the player. */
   summary: string;
 }

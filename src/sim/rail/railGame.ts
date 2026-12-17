@@ -50,7 +50,7 @@ import { type BondBlock } from './bondBlocks';
 import { beyondSaving, bondsWorth, foreclosureSale, frozenWorks, resumeWorks, windUp, writeDownBonds, type BondHolding, type ForeclosureSale } from './wrecking';
 import { COOK_FACTOR, notorietyPremium, type DarkArt } from './darkArts';
 import { strikeEffect } from './events';
-import type { RouteClaim } from './routeBills';
+import type { RouteAsk, RouteClaim } from './routeBills';
 import { aidFor, newLegislatures, TARIFF_FACTOR, type Legislature, type Tariff } from './politics';
 import {
   constructionFactor, overrule, runningCostFactor, safetyUpkeep, serviceFactor, stepCondition, upkeepFactor, wageCostFactor, treasurerDiscount,
@@ -1131,12 +1131,16 @@ export interface RailGameState {
   aidTally?: AidTally;
   /** Railroad aid acts in force, by state, with the months they have left. */
   aidActs?: Record<string, number>;
-  /** Railroad Fever's route bonus bills a road of yours has claimed, by bill. */
+  /** Railroad Fever's route bonus bills a road has won from the legislature, by bill. */
   routeBills?: Record<string, RouteClaim>;
   /** Route bonus bills repealed unclaimed because a road already joined their towns, or the state went bankrupt. */
   routeBillsWithdrawn?: string[];
   /** The route bills have been repealed for the state's default. */
   routeBillsBroke?: boolean;
+  /** Claims on route bonus bills before the legislature, by bill, yours and the barons'. */
+  routeAsks?: Record<string, RouteAsk>;
+  /** When a road the house refused may ask for a bill again, as railroad|bill to months since year 0. */
+  routeRefused?: Record<string, number>;
   /** States that have defaulted on their debts. */
   defaulted?: string[];
   /** Roads you run that you are keeping out of a consolidation to come, by its id. */
