@@ -5,7 +5,7 @@ import { Rng } from '../rng';
 import {
   capacityOf, contractMarket, FORFEIT, forfeitPerTon, industriesWorth, monthIndex, SURPLUS_RESALE, industryMonth, MORALE_START, moraleTarget, planContext, planWorks, salePrice, strikeOdds, worksDebt, worksValue, type Works,
 } from './industry';
-import { contractQuote, contractRoom, worksBondOffer, CALL_PREMIUM, WORKS_BOND_COMMISSION } from './worksFinance';
+import { CONTRACT_YEARS, contractQuote, contractRoom, offerPrice, worksBondOffer, CALL_PREMIUM, WORKS_BOND_COMMISSION } from './worksFinance';
 
 const TRUNK = 'trunk-lines-1865';
 
@@ -193,6 +193,19 @@ describe('supply contracts with the railroads', () => {
     // A works that makes nothing the roads buy is refused.
     const g2 = withWorks('saltworks', 'syracuse');
     expect(contractQuote(g2, g2.industries![0]!.id, { railroad: 'ny-central', tons: 1000, price: 4, years: 3 })).toMatch(/nothing the railroads buy/);
+  });
+
+  it('signs at the price the Contracts form offers first, for any term', () => {
+    // The form once offered the going price to the nearest five cents, which a road off the works's line,
+    // or on it for ten years, refused as over the market: no colliery could sign with it.
+    const g = withWorks('colliery', 'harrisburg');
+    const w = g.industries![0]!;
+    const room = contractRoom(g, w, 'pennsylvania')!;
+    const tons = Math.floor(Math.min(room.need, room.spare) / 2);
+    const price = offerPrice(room.market);
+    expect(Math.abs(price - room.market)).toBeLessThan(0.005 + 1e-9);
+    for (const years of CONTRACT_YEARS) expect(typeof contractQuote(g, w.id, { railroad: 'pennsylvania', tons, price, years })).toBe('object');
+    expect(contractQuote(g, w.id, { railroad: 'pennsylvania', tons, price: price + 0.01, years: 10 })).toMatch(/purchasing agent will pay/);
   });
 
   it('refuses a road you do not run more than it uses', () => {
