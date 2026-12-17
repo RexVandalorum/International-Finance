@@ -527,6 +527,8 @@ export interface CompanyState {
   paperShares?: { since: number; base: number; issued: number };
   /** A company you founded during the game. */
   founded?: boolean;
+  /** When you chartered it, as year × 12 + month − 1. */
+  charteredAt?: number;
   /** Months since a founded road's first line opened; missing while it has none. */
   openMonths?: number;
   /** Interest and charges of building carried to the cost of a founded road before its line opens. */
@@ -2212,6 +2214,18 @@ export function firstYearEstimate(state: RailGameState, railroad: string): First
   return { revenue, gross: sum((r) => r.gross), expenses: sum((r) => r.expenses), interest: sum((r) => r.interest), net: sum((r) => r.net) };
 }
 
+/**
+ * A change of management takes up the work under way on its road: the job becomes the new
+ * controller's, and a board (unlike you) lets the contracts on a charter held on paper. Mutates the job.
+ */
+export function takeUpWork(job: { owner?: string; held?: boolean }, controller: string): void {
+  if (controller === PLAYER) delete job.owner;
+  else {
+    job.owner = controller;
+    delete job.held;
+  }
+}
+
 /** A month of chartering and construction. */
 export function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): void {
   const { network } = worldOf(state);
@@ -2226,8 +2240,12 @@ export function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): vo
       continue;
     }
     if (c.controller !== (p.owner ?? PLAYER)) {
-      if ((p.owner ?? PLAYER) === PLAYER) news.push({ kind: 'building', text: `Work stops on the ${rr.short} line from ${name(p.from)} to ${name(p.to)}. The new management has no use for it.` });
-      continue;
+      // The new management takes the work over where it stands: a road half built is worth nothing until it is finished.
+      const mineBefore = (p.owner ?? PLAYER) === PLAYER;
+      takeUpWork(p, c.controller);
+      if (mineBefore || !p.owner) news.push({ kind: 'building', railroad: p.railroad, text: c.controller === PLAYER
+        ? `You take up the ${rr.short} ${p.upgrade ? 'work' : 'line'} from ${name(p.from)} to ${name(p.to)} where the old management left it.`
+        : `The new management of the ${rr.short} carries on with the ${p.upgrade ? 'work' : 'line'} from ${name(p.from)} to ${name(p.to)}.` });
     }
     if (p.stage === 'charter') {
       p.monthsLeft -= 1;

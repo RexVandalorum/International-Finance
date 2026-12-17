@@ -337,7 +337,8 @@ export function openMeetings(state: RailGameState, news: RailNews[]): void {
     if (c.controller === PLAYER) {
       // The biggest baron on the list canvasses against you when the proxies would put him in reach.
       const rival = standingBarons(state, id).sort((a, b) => (c.stakes[b] ?? 0) - (c.stakes[a] ?? 0))[0];
-      if (rival && (state.baronCash[rival] ?? 0) >= cost * 2 && v.challenger + 2 * swing > v.management) {
+      // On a road you have just chartered the shareholders give you time to build: no baron canvasses against you yet.
+      if (rival && !v.grace && (state.baronCash[rival] ?? 0) >= cost * 2 && v.challenger + 2 * swing > v.management) {
         state.baronCash[rival] = (state.baronCash[rival] ?? 0) - cost;
         c.rivalCanvass = rival;
         news.push({ kind: 'control', railroad: id, tab: 'railroads', text: `${name(rival)}'s agents are going round the ${rr.short} shareholders for their proxies, to vote against you at this month's meeting. Canvass them yourself, or buy more stock, before the meeting closes.` });

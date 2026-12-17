@@ -72,6 +72,8 @@ describe('the board is elected first, and barons fight for it', () => {
     g.holdings[id] = (g.holdings[id] ?? 0) - Math.round(c.shares * 0.25);
     g.baronCash[baron] = 5_000_000;
     c.meetingMonth = g.month;
+    // A road with a year of trains behind it: past the founders' grace.
+    c.openMonths = 12;
     const cash = g.baronCash[baron]!;
     const news: RailNews[] = [];
     openMeetings(g, news);
