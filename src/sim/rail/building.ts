@@ -51,6 +51,8 @@ export const MIN_FOUNDING_SHARES = 10_000;
 export const MIN_FOUNDING_CAPITAL = MIN_FOUNDING_SHARES * 100;
 /** The least of a new road's stock you may subscribe for yourself. */
 export const MIN_OWNERSHIP = 0.05;
+/** The least cash that charters a road of your own: your smallest stake in the smallest company. */
+export const MIN_CHARTER_CASH = MIN_FOUNDING_CAPITAL * MIN_OWNERSHIP;
 /** Bond issues a house will quote, smallest first; a road is offered only those its charter allows. */
 export const BOND_LADDER = [100_000, 250_000, 500_000, 750_000, 1_000_000, 1_500_000, 2_000_000, 3_000_000, 4_000_000, 5_000_000, 7_500_000, 10_000_000, 15_000_000, 20_000_000, 30_000_000, 40_000_000];
 /** The issue sizes open to a road with this much bond room left. */

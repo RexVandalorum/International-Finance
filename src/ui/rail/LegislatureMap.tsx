@@ -640,7 +640,7 @@ export function LegislatureMap({ network, game, act, onSelect, head }: {
         </span>
       </div>
       {hover && !menu && facts.get(hover.name) && createPortal(
-        <div className="tooltip legis-tip" role="tooltip" style={{ left: Math.min(Math.max(hover.x, 130), window.innerWidth - 130), top: hover.y - 14 }}>{tipFor(hover)}</div>,
+        <LegisTip x={hover.x} y={hover.y}>{tipFor(hover)}</LegisTip>,
         document.body,
       )}
       {menu && facts.get(menu.body) && (
@@ -755,4 +755,23 @@ export function offMap(game: RailGameState): string[] {
   const { width, height } = mapSize();
   const drawn = new Set([...STATE_NAMES, ...QUIET_STATES].filter((s) => { const [x, y] = project(...s.at); return x >= 0 && y >= 0 && x <= width && y <= height; }).map((s) => bodyFor(s.name)).filter(Boolean));
   return Object.keys(LEGISLATURES).filter((n) => game.legislatures?.[n] && (n === CONGRESS || !drawn.has(n)));
+}
+
+/** The map's hover tip, centred above the cursor so it never hides the state pointed at; below only where the top of the window leaves no room. */
+function LegisTip({ x, y, children }: { x: number; y: number; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const left = Math.max(6, Math.min(x - w / 2, window.innerWidth - w - 6));
+    const above = y - h - 16;
+    const top = above >= 6 ? above : Math.min(y + 20, window.innerHeight - h - 6);
+    setPos((p) => (p && p.left === left && p.top === top ? p : { left, top }));
+  }, [x, y, children]);
+  return (
+    <div ref={ref} className="tooltip legis-tip" role="tooltip" style={pos ?? { left: x, top: y, visibility: 'hidden' }}>{children}</div>
+  );
 }
