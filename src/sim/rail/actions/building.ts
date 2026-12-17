@@ -141,7 +141,7 @@ export function buildingStep(state: RailGameState, action: RailAction): RailGame
         shares, price: PAR, priceHistory: [PAR], dividend: 0, results: [], accounts: [],
         rateIndex: Math.pow(YEARLY_RATE_DRIFT, state.year - base.startYear), topFlows: [],
         controller: PLAYER, stakes: {}, condition: 1, maintenance: 'normal', payout: 0, meetingMonth: state.month,
-        challenge: false, canvassed: false, treasury: capital + raised, bonds: 0, bondInterest: 0, constructionBonds: 0, invested: 0, receivership: 0, founded: true, floated: state.market,
+        challenge: false, canvassed: false, treasury: capital + raised, bonds: 0, bondInterest: 0, constructionBonds: 0, invested: 0, receivership: 0, founded: true, charteredAt: state.year * 12 + state.month - 1, floated: state.market,
         tech: newTech(state.year),
       };
       next.founded.at(-1)!.stock = shares * PAR;

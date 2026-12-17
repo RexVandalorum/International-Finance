@@ -4,7 +4,7 @@ import { PLAYER } from './control';
 import { cashMonths, executive, hash, postFor } from './executives';
 import { cur } from './money';
 import { routeMiles, type Network } from './network';
-import { canManage, cashDue, payContract, receivershipLimit, worldOf, type RailGameState, type RailNews } from './railGame';
+import { canManage, cashDue, payContract, receivershipLimit, takeUpWork, worldOf, type RailGameState, type RailNews } from './railGame';
 import { BRIDGE_RULES, bridgeOpens, isMajorRiver, nearRiver } from './rivers';
 import type { City, Railroad, Segment } from './types';
 
@@ -315,8 +315,10 @@ function workOnCrossings(state: RailGameState, news: RailNews[]): void {
       continue;
     }
     if (c.controller !== (w.owner ?? PLAYER)) {
-      if ((w.owner ?? PLAYER) === PLAYER) news.push({ kind: 'building', railroad: w.railroad, text: `Work stops on the ${rr.short}'s ${w.river} crossing between ${where}. The new management has no use for it.` });
-      continue;
+      // The new management carries the crossing on: the line is no use without it.
+      const mineBefore = (w.owner ?? 'player') === 'player';
+      takeUpWork(w, c.controller);
+      if (mineBefore || !w.owner) news.push({ kind: 'building', railroad: w.railroad, text: c.controller === PLAYER ? `You take up the ${rr.short}'s ${w.river} crossing between ${where} where the old management left it.` : `The new management of the ${rr.short} carries on with its ${w.river} crossing between ${where}.` });
     }
     const terms = bridgeTerms(w);
     const spend = Math.min(w.cost - w.spent, Math.ceil(w.cost / w.months));

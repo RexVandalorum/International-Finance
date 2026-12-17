@@ -8,7 +8,7 @@ import { takeMarginOn } from './shell';
 import { citiesServed } from './network';
 import { TRACK_WEAR, type RevenueSource } from './operations';
 import type { Rng } from '../rng';
-import { cashDue, payContract, receivershipLimit, worldOf, type RailGameState, type RailNews } from './railGame';
+import { cashDue, payContract, receivershipLimit, takeUpWork, worldOf, type RailGameState, type RailNews } from './railGame';
 import type { Network } from './network';
 import type { City, Industry, Railroad } from './types';
 import { cur } from './money';
@@ -267,8 +267,10 @@ export function worksMonth(state: RailGameState, news: RailNews[]): void {
       continue;
     }
     if (c.controller !== (w.owner ?? 'player')) {
-      news.push({ kind: 'building', text: `Work stops on the ${rr.short}'s ${label} at ${where}. The new management has no use for it.` });
-      continue;
+      // The new management carries the work on where it stands.
+      const mineBefore = (w.owner ?? 'player') === 'player';
+      takeUpWork(w, c.controller);
+      if (mineBefore || !w.owner) news.push({ kind: 'building', railroad: w.railroad, text: c.controller === 'player' ? `You take up the ${rr.short}'s ${label} at ${where} where the old management left it.` : `The new management of the ${rr.short} carries on with its ${label} at ${where}.` });
     }
     const terms = workTerms(w);
     const paper = !w.owner && (w.mix || (w.contractor && w.contractor !== 'local'));

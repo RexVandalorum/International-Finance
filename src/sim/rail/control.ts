@@ -44,6 +44,12 @@ export const LOOT_MAX = 0.45;
 export const LOOT_FADE = 0.4;
 /** Loot, as a share of paid-in capital, that sets the shareholders organising a committee against you. */
 export const COMMITTEE_LOOT = 0.02;
+/** The longest the shareholders of a road you chartered leave you the chair, from the charter. */
+export const FOUNDER_GRACE_MONTHS = 36;
+/** Months of running trains the shareholders give a founder before they judge him on the road's earnings. */
+export const FOUNDER_TRIAL_MONTHS = 12;
+/** The least of a road you chartered you must keep to hold the founders' grace: the founding minimum. */
+export const FOUNDER_GRACE_STAKE = 0.05;
 
 /** A baron starts buying to defend his line once you hold this share of it. */
 export const DEFENSE_TRIGGER = 0.1;
@@ -108,6 +114,33 @@ export function noteLoot(state: RailGameState, id: string, amount: number): void
   if (c && amount > 0) c.looted = (c.looted ?? 0) + amount;
 }
 
+/** Month count, for reckoning the founders' grace. */
+const monthNo = (year: number, month: number) => year * 12 + month - 1;
+
+/**
+ * The last month (as year × 12 + month − 1) the shareholders of a road you chartered will leave you
+ * the chair whatever the vote: while its first line is building and through its first year of trains,
+ * never more than three years from the charter. Null when there is no grace: not your road, not one you
+ * founded, too little of it left in your hands, or your firms caught bleeding it.
+ */
+export function founderGraceUntil(state: RailGameState, id: string): number | null {
+  const c = state.companies[id];
+  if (!c || !c.founded || c.controller !== PLAYER) return null;
+  if ((state.holdings[id] ?? 0) < c.shares * FOUNDER_GRACE_STAKE) return null;
+  if (lootShare(state, id) >= COMMITTEE_LOOT) return null;
+  const at = c.charteredAt ?? monthNo(state.founded.find((f) => f.id === id)?.chartered ?? state.year, 1);
+  const now = monthNo(state.year, state.month);
+  const cap = at + FOUNDER_GRACE_MONTHS - 1;
+  // Building, the trial lasts until the cap; once trains run, a year of them or the cap, whichever comes first.
+  const until = c.openMonths === undefined ? cap : Math.min(cap, now + FOUNDER_TRIAL_MONTHS - 1 - c.openMonths);
+  return now <= until ? until : null;
+}
+
+/** Whether the shareholders leave you the chair of a road you chartered this month, however they vote. */
+export function founderGrace(state: RailGameState, id: string): boolean {
+  return founderGraceUntil(state, id) !== null;
+}
+
 /** Why the public is cooling on your management, for a tooltip. */
 export function loyaltyReasons(state: RailGameState, id: string): string[] {
   const c = state.companies[id];
@@ -132,6 +165,8 @@ export interface VoteCount {
   publicVotes: number;
   /** Whether you are the challenger in this count. */
   playerChallenging: boolean;
+  /** The shareholders of a road you chartered leave you the chair however the count goes. */
+  grace?: boolean;
 }
 
 /** How a meeting held today would go. */
@@ -156,7 +191,9 @@ export function countVotes(state: RailGameState, id: string): VoteCount {
     loyalty = Math.max(0.05, Math.min(0.95, loyalty));
     const management = mine + publicVotes * loyalty;
     const challenger = block + publicVotes * (1 - loyalty);
-    return { management, challenger, winner: challenger > management ? 'challenger' : 'management', loyalty, publicVotes, playerChallenging: false };
+    // A road you have just chartered is given time to build and run before its shareholders judge you.
+    const grace = founderGrace(state, id);
+    return { management, challenger, winner: challenger > management && !grace ? 'challenger' : 'management', loyalty, publicVotes, playerChallenging: false, ...(grace ? { grace } : {}) };
   }
   if (c.canvassed) loyalty -= CANVASS_SWING;
   // The baron in the chair has canvassed to hold it.
