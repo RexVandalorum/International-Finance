@@ -1,7 +1,6 @@
 import { BRIEFS, corpBoardHire } from '../boardHire';
 import {
-  ALLOTS, shellActive, shellCandidates, shellCost, shellSell, shellSellProblem, strikesOf, shellProblem, ROLE_LABEL, SHELL_ROLES
-  ,
+  ALLOTS, capitalProblem, giftProblem, giveShares, moveCapital, organizeShell, PAYOUT_RATE, shellActive, shellCandidates, shellSell, shellSellProblem, shellProblem, ROLE_LABEL, SHELL_ROLES,
 } from '../shell';
 import { cur } from '../money';
 import { buyOut as buyRivalWorks } from '../capitalists';
@@ -44,12 +43,27 @@ export function industryStep(state: RailGameState, action: RailAction): RailGame
       return next;
     }
     case 'organizeShell': {
-      if (shellProblem(state, action.name)) return state;
+      if (shellProblem(state, action.name, action.plan)) return state;
       const next = structuredClone(state);
-      const strikes = strikesOf(state);
-      next.cash -= shellCost(state);
-      if (next.shell) (next.pastShells ??= []).push(next.shell);
-      next.shell = { name: action.name.trim().slice(0, 48), founded: state.year, profits: 0, skimmed: {}, exposure: 0, congress: false, ...(strikes ? { strikes } : {}) };
+      organizeShell(next, action.name, action.plan ?? {}, next.news);
+      return next;
+    }
+    case 'shellPayout': {
+      if (!shellActive(state) || !(action.rule in PAYOUT_RATE)) return state;
+      const next = structuredClone(state);
+      next.shell!.payout = action.rule;
+      return next;
+    }
+    case 'shellCapital': {
+      if (capitalProblem(state, action.amount)) return state;
+      const next = structuredClone(state);
+      moveCapital(next, action.amount, next.news);
+      return next;
+    }
+    case 'shellGift': {
+      if (giftProblem(state, action.key, action.share)) return state;
+      const next = structuredClone(state);
+      giveShares(next, action.key, action.share, next.news);
       return next;
     }
     case 'foundWorks': {

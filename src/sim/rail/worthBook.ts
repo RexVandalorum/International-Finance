@@ -4,7 +4,7 @@ import { railShortEquity } from './railShort';
 import { borrowerShort, loansOut, RECEIVER_SETTLES } from './lending';
 import { isDirectorLoan } from './directorLoans';
 import { brokerWorth } from './broker';
-import { shellPortfolioWorth, ownShare } from './shell';
+import { shellWorth } from './shell';
 import { monthIndex, worksOf, worksValue } from './industry';
 import { linesOf, lineWorth } from './shipping';
 import { bondQuote } from './wrecking';
@@ -102,7 +102,7 @@ export function worthSnap(state: RailGameState, names: (railroad: string) => str
   put('lent', total(lent), lent);
 
   put('broker', brokerWorth(state));
-  put('shell', state.shell && !state.shell.exposed ? shellPortfolioWorth(state) * ownShare(state.shell) : 0);
+  put('shell', shellWorth(state));
 
   const works: Record<string, WorthItem> = {};
   for (const w of worksOf(state)) add(works, String(w.id), { n: w.name, v: worksValue(w) });
@@ -205,7 +205,7 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'absorb': case 'stayOut': case 'answerMergerOffer': case 'spinOff': case 'foreclosureBid': return 'Mergers and foreclosures';
     case 'lobbyBudget': case 'lobbySpend': case 'lobbyPreset': case 'lobbyTarget': case 'lobbyOrder': case 'hireLobbyist': case 'buyLegislature': case 'federal': case 'bribe': return 'Lobbying and bribes';
     case 'workOfficial': case 'quashWarrant': case 'payJudgment': case 'refuseJudgment': case 'hireGuards': case 'injunction': case 'decideClaim': return 'Lawyers, judges and claims';
-    case 'shellHire': case 'shellFire': case 'shellAllot': case 'shellSell': case 'organizeShell': case 'shellCongress': return 'Your construction company';
+    case 'shellHire': case 'shellFire': case 'shellAllot': case 'shellSell': case 'organizeShell': case 'shellCongress': case 'shellPayout': case 'shellCapital': case 'shellGift': return 'Your construction company';
     case 'startScheme': case 'endScheme': case 'callCorner': case 'tradeBogus': case 'startSqueeze': case 'lockUp': case 'treasuryMan': return 'Schemes on the Street';
     case 'cookBooks': case 'sabotage': case 'breakStrike': case 'enjoinDividend': case 'milkRoad': case 'passCoupon': case 'setWages': return 'The dark arts';
     case 'hireAgent': case 'story': return 'Your press men and detectives';

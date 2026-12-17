@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { adviceMonth, ADVICE_SKILL, BUSY_DENSITY } from './advice';
 import { densityKey } from './operations';
 import { newRailGame, railStep, worldOf, type RailGameState, type RailNews } from './railGame';
-import { SHELL_COST, shellCost, strikesOf } from './shell';
+import { shellCost, strikesOf } from './shell';
+import { LAWYERS_COST } from './shellFounding';
 import { smoothPath } from '../../ui/rail/RailMap';
 
 const SCENARIO = 'trunk-lines-1865';
@@ -19,7 +20,10 @@ describe('a second construction company', () => {
     g.shell!.exposed = true;
     g.shell!.closedYear = g.year;
     expect(strikesOf(g)).toBe(1);
-    expect(shellCost(g)).toBe(2 * SHELL_COST);
+    const first = shellCost(g);
+    g.shell!.strikes = 0;
+    // The straw man doubles the lawyers' bill.
+    expect(first - shellCost({ ...g, pastShells: [], shell: undefined })).toBe(LAWYERS_COST);
     const next = railStep(g, { type: 'organizeShell', name: 'Straw Man & Co.' });
     expect(next.shell!.name).toBe('Straw Man & Co.');
     expect(next.shell!.strikes).toBe(1);
