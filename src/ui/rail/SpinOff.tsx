@@ -5,7 +5,7 @@ import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { pairKey, spinOffProblem, spinOffTerms } from '../../sim/rail/spinoff';
 import { formatDollars, formatPct } from '../format';
 import { project } from './RailMap';
-import { PLAYER_COLOR } from './selection';
+import { playerColor } from './selection';
 
 /** The road's own line on a small map: click a stretch to send it to the new company. */
 function SpinMap({ network, railroad, picked, toggle }: { network: Network; railroad: string; picked: Set<string>; toggle: (k: string) => void }) {
@@ -41,7 +41,7 @@ function SpinMap({ network, railroad, picked, toggle }: { network: Network; rail
           <g key={l.key} className={`spin-seg${on ? ' on' : ''}`} onClick={() => toggle(l.key)} role="checkbox" aria-checked={on} aria-label={`${l.a.name} to ${l.b.name}, ${Math.round(l.s.miles)} miles`} tabIndex={0}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(l.key); } }}>
             <path d={d} className="spin-hit" strokeWidth={14 * scale} />
-            <path d={d} className="spin-line" strokeWidth={(on ? 5 : 3.5) * scale} style={on ? { stroke: PLAYER_COLOR } : undefined} />
+            <path d={d} className="spin-line" strokeWidth={(on ? 5 : 3.5) * scale} style={on ? { stroke: playerColor() } : undefined} />
           </g>
         );
       })}

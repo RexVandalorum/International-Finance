@@ -21,7 +21,7 @@ import { Sparkline } from '../Sparkline';
 import { Swatch } from './RailDetail';
 import { marginDownTrait } from '../../sim/rail/traits';
 import { callRate, MARGIN_MAINT, marginBuy, marginEquity, marginLoan } from '../../sim/rail/margin';
-import { baronColor, INDEPENDENT_COLOR, PLAYER_COLOR, type Selection } from './selection';
+import { baronColor, INDEPENDENT_COLOR, playerColor, type Selection } from './selection';
 import { assignKey, hotkeysNow, keyOf, useHotkeys } from './hotkeys';
 import { KeyPicker } from './KeyPicker';
 import { col, COL_GROUPS, COLS, MAX_VIEWS, STANDARD, useShareViews, type ColId, type View } from './shareColumns';
@@ -210,10 +210,10 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, on
   const groupOf = (id: string): { title: string; color: string } | null => {
     if (flat) return null;
     const c = ctl(id);
-    if (c === 'player') return { title: 'Your lines', color: PLAYER_COLOR };
-    if (held(id) > 0) return { title: 'Roads you hold shares in', color: PLAYER_COLOR };
+    if (c === 'player') return { title: 'Your lines', color: playerColor() };
+    if (held(id) > 0) return { title: 'Roads you hold shares in', color: playerColor() };
     const b = network.scenario.barons.find((x) => x.id === c);
-    return b ? { title: b.name, color: b.color } : { title: 'Independent boards', color: INDEPENDENT_COLOR };
+    return b ? { title: b.name, color: baronColor(network, b.id) } : { title: 'Independent boards', color: INDEPENDENT_COLOR };
   };
 
   const widths = useColumnWidths('international-finance:rail:railroads-widths');
