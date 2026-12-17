@@ -19,9 +19,9 @@ export function loadMapStyle(): MapStyle {
     const s = localStorage.getItem(KEY);
     if (MAP_STYLES.some((x) => x.id === s)) return s as MapStyle;
   } catch {
-    // Storage can be unavailable; the plain map stands.
+    // Storage can be unavailable; the default map stands.
   }
-  return 'simple';
+  return 'watercolor';
 }
 
 const listeners = new Set<(s: MapStyle) => void>();

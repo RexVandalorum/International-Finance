@@ -13,6 +13,7 @@ import { fortuneScale, roundFortune } from '../../sim/rail/fortune';
 import type { SandboxOptions } from '../../sim/rail/sandbox';
 import type { RailScenario } from '../../sim/rail/types';
 import { formatDollars } from '../format';
+import { MIN_CHARTER_CASH, MIN_FOUNDING_CAPITAL, MIN_OWNERSHIP } from '../../sim/rail/building';
 import { gallery } from '../paint/sitters';
 import { BaronPortrait } from '../paint/BaronPortrait';
 import { BIOGRAPHIES } from './biographies';
@@ -30,6 +31,16 @@ export function TraitChips({ traits }: { traits: TraitId[] }) {
 }
 
 /** The chosen baron in full: his likeness, what he starts with, his traits and a short life. */
+/** A red mark on a start whose money cannot yet charter a road of its own, with the sum it needs in the tip. */
+function ShortOfCharter({ cash }: { cash: number }) {
+  if (cash >= MIN_CHARTER_CASH) return null;
+  return (
+    <span className="down small short-charter" data-tip={`A charter needs ${formatDollars(MIN_CHARTER_CASH)} of your own: ${Math.round(MIN_OWNERSHIP * 100)}% of the smallest company, ${formatDollars(MIN_FOUNDING_CAPITAL)}. This start has ${formatDollars(cash)}, so build up money on the market or buy into a road before founding one.`}>
+      ⚠ Can't charter a road yet
+    </span>
+  );
+}
+
 function BaronSheet({ scenario, baron, scale = 1 }: { scenario: RailScenario; baron: Baron; scale?: number }) {
   const bio = BIOGRAPHIES.find((x) => x.id === baron.id);
   const roads = scenario.railroads.filter((r) => r.baron === baron.id);
@@ -115,6 +126,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
                       <span className="baron-row-text">
                         <strong>{b.name}</strong>
                         <span className="small quiet">{formatDollars(roundFortune((b.cash ?? 0) * scale))}</span>
+                        {!scenario.railroads.some((r) => r.baron === b.id) && <ShortOfCharter cash={roundFortune((b.cash ?? 0) * scale)} />}
                       </span>
                     </button>
                   </li>
@@ -155,6 +167,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
                   <button type="button" role="radio" aria-checked={background === id} className={`background-card${background === id ? ' active' : ''}`} onClick={() => setBackground(id)}>
                     <strong>{BACKGROUNDS[id].label}</strong>
                     <span className="small quiet">{formatDollars(BACKGROUNDS[id].cash)}{BACKGROUNDS[id].backed ? ', mostly not yours' : ''}</span>
+                    <ShortOfCharter cash={BACKGROUNDS[id].cash} />
                   </button>
                 </li>
               ))}
