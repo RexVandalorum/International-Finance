@@ -5,9 +5,10 @@ import { RESERVE_CHOICES, reservedShares } from '../../sim/rail/treasuryStock';
 import { createPortal } from 'react-dom';
 import { bondSizes, CHARTER_COST, DEFAULT_SPEC, MIN_FOUNDING_CAPITAL, MIN_OWNERSHIP, specProblem, stopLevel, surveyRoute, type BuildSpec } from '../../sim/rail/building';
 import { chartersNeeded } from '../../sim/rail/charters';
+import { CHARTER_CREDIT_MAX, CHARTER_CREDIT_MIN, charterBondLimit, charterCredit, ownBuilder } from '../../sim/rail/charterCredit';
 import { CONGRESS, LEGISLATURES } from '../../sim/rail/politics';
 import {
-  BOND_LIMIT, bankOffers, foundingProblem, PAR, railStep, routeProblem as routeProblemOf, subscriptionProceeds, worldOf, type RailAction, type RailGameState,
+  bankOffers, foundingProblem, PAR, railStep, routeProblem as routeProblemOf, subscriptionProceeds, worldOf, type RailAction, type RailGameState,
 } from '../../sim/rail/railGame';
 import { pickCity } from './ConstructionMenu';
 import type { ContractorQuote } from './ContractTerms';
@@ -15,6 +16,7 @@ import { shellActive } from '../../sim/rail/shell';
 import { formatDollars, formatPct } from '../format';
 import { bankClosedReason, ContractForm } from './FinanceDesk';
 import { Help } from './Icons';
+import { bullets } from './ActionTiles';
 import { RailMap } from './RailMap';
 import { CharterSheet } from './CharterSheet';
 import { bestRoute, ROUTE_CHOICES, useAutoRoute, useRouteEstimates, type RouteTrial } from './RouteTiles';
@@ -61,9 +63,6 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
   const capital = mine * PAR;
   const publicShares = total - mine;
   const value = total * PAR;
-  // A house lends no more than the charter allows on the company's capital.
-  const sizes = bondSizes(BOND_LIMIT * value);
-  const bondSize = sizes.includes(bondPick) ? bondPick : 0;
   const raised = subscriptionProceeds(game, publicShares);
   const id = `own-${game.nextId}`;
   const problem = foundingProblem(game, name, capital, publicShares);
@@ -102,6 +101,12 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [base, routeOk, id, stops.join(), spec],
   );
+  // The houses lend a new road on your name and its first line; with your own construction company, without limit.
+  const credit = charterCredit(game);
+  const bondLimit = founded ? charterBondLimit(withRoute, id) ?? 0 : 0;
+  const ownBuild = founded && ownBuilder(withRoute, id);
+  const sizes = bondSizes(bondLimit);
+  const bondSize = sizes.includes(bondPick) ? bondPick : 0;
   const offers = founded && bondSize > 0 ? bankOffers(withRoute, id, bondSize) : [];
   const offer = offers.find((o) => o.bank.id === bank)?.offer ?? null;
   // The same line by each of the three routes, priced and run for a year to compare on the route tiles.
@@ -153,7 +158,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
 
         <fieldset className="charter-part">
           <legend>Stock subscriptions</legend>
-          <label className="desk-row" data-tip={`Shares go at par, ${cur()}${PAR}, so the company starts out worth ${cur()}${PAR} a share. Its charter lets it borrow up to ${BOND_LIMIT} times that in bonds.`}><span>Shares</span>
+          <label className="desk-row" data-tip={`Shares go at par, ${cur()}${PAR}, so the company starts out worth ${cur()}${PAR} a share. The bond houses lend a new road ${credit.multiple} times its share capital on your name.`}><span>Shares</span>
             <select value={total} onChange={(e) => setTotal(Number(e.target.value))}>
               {SHARE_COUNTS.map((n) => <option key={n} value={n}>{n.toLocaleString('en-US')}, worth {formatDollars(n * PAR)}</option>)}
             </select>
@@ -175,9 +180,11 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
           </label>
         </fieldset>
 
-        <details className="charter-part" open={bondSize > 0}>
-          <summary>Bonds <span className="quiet small">{offer ? `${formatDollars(bondSize)} at ${formatPct(offer.rate, 1)}` : 'none'}</span></summary>
-          <label className="desk-row" data-tip={`Up to ${BOND_LIMIT} times the share capital: ${formatDollars(BOND_LIMIT * value)} here. Bonds beyond the share capital cost more interest.`}><span>Issue</span>
+        <fieldset className="charter-part">
+          <legend>Bonds</legend>
+          <label className="desk-row" data-tip={bullets(...(ownBuild
+            ? ['Your own construction company builds the line and takes the bonds, so you may sell as many as you like.', 'Bonds beyond the share capital cost more interest.']
+            : [`On your name the houses lend ${credit.multiple}× the share capital, ${formatDollars(credit.multiple * value)} here.`, `Every road can borrow ${CHARTER_CREDIT_MIN}×. Roads of yours that pay, standing and a banker's friendship raise it up to ${CHARTER_CREDIT_MAX}×, and notoriety lowers it.`, `Construction bonds on the first line come on top, up to ${CHARTER_CREDIT_MAX}× in all${from && to ? `, ${formatDollars(bondLimit)} here` : ''}.`, 'Bonds beyond the share capital cost more interest.']))}><span>Issue</span>
             <select value={bondSize} onChange={(e) => { setBondSize(Number(e.target.value)); setBank(''); }}>
               <option value={0}>No bonds</option>
               {sizes.map((n) => <option key={n} value={n}>{formatDollars(n)}</option>)}
@@ -195,8 +202,8 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
               ))}
             </ul>
           )}
-          {bondSize > 0 && !offers.some((o) => o.offer) && <p className="small quiet">A new road has no earnings to lend on. Houses will take construction bonds against a first line, so pick the route below.</p>}
-        </details>
+          {bondSize > 0 && !offers.some((o) => o.offer) && <p className="small quiet">No house is lending on new roads this month.</p>}
+        </fieldset>
 
         <fieldset className="charter-part">
           <legend data-tip="Optional. You can also lay the first line later from the Construction drawer. Scroll to zoom and drag to move about.">The first line</legend>
