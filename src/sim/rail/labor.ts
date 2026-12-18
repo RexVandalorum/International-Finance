@@ -52,7 +52,7 @@ export const CRAFTS: Craft[] = [
   { id: 'telegraphers', label: 'Telegraph operators', british: 'Telegraph clerks', department: 'transportation', group: 'stations', share: 0.03, pay: 1.85, payGB: 0.15, from: 1851 },
   { id: 'stationmen', label: 'Station hands and freight handlers', british: 'Porters', department: 'transportation', group: 'stations', share: 0.11, pay: 1.5, payGB: 0.1 },
   { id: 'machinists', label: 'Machinists and boilermakers', british: 'Fitters and boilersmiths', department: 'motive', group: 'shops', share: 0.04, pay: 2.2, payGB: 0.25 },
-  { id: 'roundhouse', label: 'Roundhouse men and shop helpers', british: 'Engine cleaners and shop labourers', department: 'motive', group: 'shops', share: 0.05, pay: 1.6, payGB: 0.12 },
+  { id: 'roundhouse', label: 'Roundhouse men and shop helpers', british: 'Engine cleaners and shop laborers', department: 'motive', group: 'shops', share: 0.05, pay: 1.6, payGB: 0.12 },
   { id: 'carpenters', label: 'Car builders and carpenters', british: 'Carriage builders', department: 'cars', group: 'shops', share: 0.045, pay: 2.0, payGB: 0.22 },
   { id: 'carmen', label: 'Car repairers and inspectors', british: 'Wagon examiners', department: 'cars', group: 'shops', share: 0.06, pay: 1.6, payGB: 0.12 },
   { id: 'bridgemen', label: 'Bridge and building carpenters', british: 'Works carpenters', department: 'way', group: 'track', share: 0.02, pay: 1.9, payGB: 0.2 },
@@ -196,7 +196,7 @@ export type UnionPolicy = 'blacklist' | 'tolerate' | 'recognize';
 export const UNION_LABEL: Record<UnionPolicy, string> = {
   blacklist: 'The ironclad oath, spotters and the blacklist',
   tolerate: 'Leave the brotherhoods alone',
-  recognize: 'Recognise the brotherhoods and sign schedules',
+  recognize: 'Recognize the brotherhoods and sign schedules',
 };
 
 /** When each trade's brotherhood was founded in America, and the share of the group it came to hold. */
@@ -465,7 +465,7 @@ export function laborPolicyProblem(state: RailGameState, railroad: string, p: La
       return p.on && !benefitAvailable(state, p.benefit) ? 'No road offers that yet.' : null;
     case 'unions':
       if (!(p.value in UNION_LABEL)) return 'Not a policy.';
-      return p.value === 'recognize' && !canRecognize(state) ? 'There are no brotherhoods yet to recognise.' : null;
+      return p.value === 'recognize' && !canRecognize(state) ? 'There are no brotherhoods yet to recognize.' : null;
   }
 }
 

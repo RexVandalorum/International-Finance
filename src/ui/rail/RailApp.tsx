@@ -1059,11 +1059,11 @@ function ColorPick({ id, color, own, name }: { id: string; color: string; own: s
   const input = useRef<HTMLInputElement>(null);
   const changed = color.toLowerCase() !== own.toLowerCase();
   return (
-    <span className="color-pick" data-tip={`Double-click to recolour ${name}${changed ? '; right-click for the original' : ''}`}
+    <span className="color-pick" data-tip={`Double-click to recolor ${name}${changed ? '; right-click for the original' : ''}`}
       onDoubleClick={() => input.current?.click()}
       onContextMenu={(e) => { if (!changed) return; e.preventDefault(); setBaronColor(id, null); }}>
       <Swatch color={color} />
-      <input ref={input} type="color" className="sr-only" tabIndex={-1} aria-label={`Colour for ${name}`} value={hex(color)}
+      <input ref={input} type="color" className="sr-only" tabIndex={-1} aria-label={`Color for ${name}`} value={hex(color)}
         onChange={(e) => setBaronColor(id, e.target.value.toLowerCase() === own.toLowerCase() ? null : e.target.value)} />
     </span>
   );

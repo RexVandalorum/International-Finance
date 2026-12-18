@@ -63,7 +63,7 @@ export const INDIANA_TIMELINE: IndianaEvent[] = [
     news.push({ kind: 'politics', text: 'The Butler Bill: Indiana settles with her bondholders, who take half the debt in canal lands and tolls and the rest in new bonds. The state\'s name is good again, or good enough, and the railroad charters pour out of the legislature at forty a session.' });
   }),
   at('in-madison-boom', 1848, 6, (_s, news) => {
-    news.push({ kind: 'event', text: 'Madison is the largest town in Indiana and the Madison road is paying twelve per cent. Every county seat that has no railroad means to have one by next year.' });
+    news.push({ kind: 'event', text: 'Madison is the largest town in Indiana and the Madison road is paying twelve percent. Every county seat that has no railroad means to have one by next year.' });
   }),
   at('in-gold', 1849, 3, (s, news) => {
     trend(s, 1.05, 1.1, 24);

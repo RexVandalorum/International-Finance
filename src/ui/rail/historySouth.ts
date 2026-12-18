@@ -32,7 +32,7 @@ export const SOUTH_BIOGRAPHIES: Biography[] = [
       'Kentucky stayed in the Union, and so did his road. It carried the Union armies south to Nashville and Chattanooga at government rates, and came out of the war with money in the bank while every road south of it lay in ruins. He went to the Senate in 1865 and resigned for his health in 1868.',
     ],
     accomplishments: ['Kept the Louisville and Nashville running for the Union through the war', 'Left the road the strongest in the South'],
-    scandals: ['Accused by Confederate sympathisers of profiting from the Union\'s war trade'],
+    scandals: ['Accused by Confederate sympathizers of profiting from the Union\'s war trade'],
   },
   {
     id: 'kimball', scenario: S,
@@ -42,7 +42,7 @@ export const SOUTH_BIOGRAPHIES: Biography[] = [
       'A carriage maker who sold sleeping cars for George Pullman, Kimball came to Atlanta in 1867 and charmed it. He built the Kimball House hotel, an opera house that became the state capitol, and railroads on the credit of the State of Georgia.',
       'Governor Rufus Bullock\'s legislature endorsed his bonds at fifteen thousand dollars a mile. When Bullock fled the state in 1871, Kimball\'s companies failed and he left too. The Redeemers repudiated the endorsements. He came back to Atlanta in 1874 and was forgiven enough to run its Cotton Exposition in 1881.',
     ],
-    accomplishments: ['Built the Kimball House, the grandest hotel in the South', 'Organised the International Cotton Exposition of 1881'],
+    accomplishments: ['Built the Kimball House, the grandest hotel in the South', 'Organized the International Cotton Exposition of 1881'],
     scandals: ['The Brunswick and Albany\'s endorsed bonds were repudiated by Georgia', 'The legislature\'s committee found the state had endorsed bonds on track that was never laid'],
   },
   {
@@ -153,9 +153,9 @@ export const SOUTH_FIGURES: Figure[] = [
     roads: ['Baltimore and Ohio', 'Louisville and Nashville', 'Southern Railway and Steamship Association'],
     paragraphs: [
       'A German engineer who built bridges for the Baltimore and Ohio on a truss of his own design, Fink went to the Louisville and Nashville and built its great bridge over the Green River. He rebuilt the road through the war and ran it after Guthrie.',
-      'He was the first to work out what it cost to carry a ton a mile. In 1875 he organised the Southern Railway and Steamship Association, a pool that set the rates on the cotton and divided the traffic, and in 1877 the Northern trunk lines made him their commissioner.',
+      'He was the first to work out what it cost to carry a ton a mile. In 1875 he organized the Southern Railway and Steamship Association, a pool that set the rates on the cotton and divided the traffic, and in 1877 the Northern trunk lines made him their commissioner.',
     ],
-    accomplishments: ['Invented the Fink truss', 'Organised the Southern Railway and Steamship Association in 1875'],
+    accomplishments: ['Invented the Fink truss', 'Organized the Southern Railway and Steamship Association in 1875'],
     scandals: ['Farmers and shippers called his pools a conspiracy to hold up rates'],
   },
   {
@@ -210,13 +210,13 @@ export const SOUTH_RAIL_HISTORIES: RailHistory[] = [
     ],
   },
   {
-    id: 'southern', scenario: S, name: 'Southern Railway', began: '1847, as the Richmond and Danville; reorganised 1894',
+    id: 'southern', scenario: S, name: 'Southern Railway', began: '1847, as the Richmond and Danville; reorganized 1894',
     people: ['John H. Inman', 'Thomas A. Scott', 'J. Pierpont Morgan', 'Samuel Spencer'],
     paragraphs: [
       'The Richmond and Danville was a modest Virginia road until the Pennsylvania\'s Southern Railway Security Company took it in 1871 and leased the North Carolina Railroad to carry it to Charlotte. When the Security Company broke up, John Inman\'s Richmond and West Point Terminal made it the head of the largest system in the South, with the East Tennessee, the Central of Georgia and the roads to Atlanta.',
-      'The Terminal was a holding company that milked its roads, and it failed in 1892. J. P. Morgan\'s firm reorganised it in 1894 as the Southern Railway, under Samuel Spencer.',
+      'The Terminal was a holding company that milked its roads, and it failed in 1892. J. P. Morgan\'s firm reorganized it in 1894 as the Southern Railway, under Samuel Spencer.',
     ],
-    milestones: [['1856', 'The Richmond and Danville opens'], ['1871', 'Leases the North Carolina Railroad'], ['1881', 'Richmond Terminal formed'], ['1886', 'The Terminal takes the East Tennessee, Virginia and Georgia'], ['1888', 'Takes the Central of Georgia'], ['1892', 'Into receivership'], ['1894', 'Reorganised by Morgan as the Southern Railway']],
+    milestones: [['1856', 'The Richmond and Danville opens'], ['1871', 'Leases the North Carolina Railroad'], ['1881', 'Richmond Terminal formed'], ['1886', 'The Terminal takes the East Tennessee, Virginia and Georgia'], ['1888', 'Takes the Central of Georgia'], ['1892', 'Into receivership'], ['1894', 'Reorganized by Morgan as the Southern Railway']],
     eras: [
       { year: 1856, title: 'Richmond to Danville', note: 'By Burkeville, across the South Side.', links: RD_1856 },
       { year: 1871, title: 'Into Carolina', note: 'The Piedmont link and the North Carolina Railroad under lease.', links: RD_1871 },
@@ -231,7 +231,7 @@ export const SOUTH_RAIL_HISTORIES: RailHistory[] = [
       'Savannah built the Central to bring the cotton of middle Georgia to its wharves instead of Charleston\'s. It was a bank as well as a railroad, and the richest company in the state when the war came.',
       'Sherman\'s march to the sea followed its track and destroyed it. William Wadley had it running again within a year, and gathered the roads to Atlanta, Columbus and Montgomery around it. The Richmond Terminal took it in 1888, and it went down with the Terminal.',
     ],
-    milestones: [['1843', 'Opens from Savannah to Macon'], ['1864', 'Torn up by Sherman\'s march'], ['1866', 'Running again to Macon'], ['1881', 'Leases the Georgia Railroad with the Louisville and Nashville'], ['1888', 'Bought by the Richmond Terminal'], ['1895', 'Reorganised as the Central of Georgia Railway']],
+    milestones: [['1843', 'Opens from Savannah to Macon'], ['1864', 'Torn up by Sherman\'s march'], ['1866', 'Running again to Macon'], ['1881', 'Leases the Georgia Railroad with the Louisville and Nashville'], ['1888', 'Bought by the Richmond Terminal'], ['1895', 'Reorganized as the Central of Georgia Railway']],
     eras: [
       { year: 1843, title: 'Savannah to Macon', note: 'Two hundred miles up the Ogeechee and across the pine barrens.', links: CG_1843 },
       { year: 1860, title: 'The Central system', note: 'Augusta, Atlanta, Columbus and Albany, by its own roads and its allies\'.', links: CG_1860 },
@@ -284,9 +284,9 @@ export const SOUTH_EPISODES: Episode[] = [
   {
     id: 'convict-leasing', scenario: S, title: 'Convict leasing', years: '1866 to 1928',
     paragraphs: [
-      'After emancipation the Southern states wrote Black Codes and vagrancy laws that sent freedmen to prison for small offences, or for none: for being out of work, for a debt, for walking on the road at night. The war had wrecked the penitentiaries and the states had no money to rebuild them. They leased the prisoners instead, to whoever would pay for them, and nine in ten of those leased were Black.',
+      'After emancipation the Southern states wrote Black Codes and vagrancy laws that sent freedmen to prison for small offenses, or for none: for being out of work, for a debt, for walking on the road at night. The war had wrecked the penitentiaries and the states had no money to rebuild them. They leased the prisoners instead, to whoever would pay for them, and nine in ten of those leased were Black.',
       'The lessees were railroad contractors, coal and iron companies, turpentine camps and planters. Convict gangs graded the roads of the Reconstruction South and dug the coal of Alabama and Tennessee. Georgia leased its first convicts in 1868 to build a railroad. North Carolina sent hers to tunnel the Western North Carolina through the Blue Ridge, where many of them died. Joseph E. Brown\'s Dade Coal Company, the Tennessee Coal, Iron and Railroad Company and the Sloss furnaces all worked leased men.',
-      'The lessee paid the state for each man and owned his labour; he had no reason to keep him alive past the end of the lease. Death rates ran far above those of any prison in the North, and in some states and years more than one leased convict in ten died. Reformers called it worse than slavery, because no one owned the men.',
+      'The lessee paid the state for each man and owned his labor; he had no reason to keep him alive past the end of the lease. Death rates ran far above those of any prison in the North, and in some states and years more than one leased convict in ten died. Reformers called it worse than slavery, because no one owned the men.',
       'Free miners in Tennessee, whose wages the convicts undercut, freed the convicts from the stockades in the Coal Creek War of 1891 and 1892, and Tennessee ended its lease in 1896. Others held on: Florida stopped in 1923 after a young prisoner from North Dakota was flogged to death in a turpentine camp, and Alabama, the last, in 1928.',
     ],
     milestones: [['1866', 'Mississippi and Alabama lease their first freedmen convicts'], ['1868', 'Georgia leases convicts to build a railroad'], ['1879', 'Convict gangs finish the Swannanoa tunnel on the Western North Carolina'], ['1891', 'The Coal Creek War in Tennessee'], ['1896', 'Tennessee ends convict leasing'], ['1923', 'Florida ends it'], ['1928', 'Alabama, the last state, ends it']],

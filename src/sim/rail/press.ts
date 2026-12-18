@@ -19,7 +19,7 @@ export const STORIES: Record<Story, { label: string; blurb: string; cost: number
   puff: { label: 'A flattering profile of you', blurb: 'Your charities, your church and your fair dealing, over three columns. Society thinks better of you and the papers forget a little.', cost: 15_000, target: 'none', exposure: 0.1 },
   smear: { label: 'A campaign against a rival', blurb: 'His stock watering and his bought judges, week after week for a year. The public cools on his management at the meetings of his roads, and their shares mark down.', cost: 25_000, target: 'baron', exposure: 0.2 },
   boom: { label: 'Boom the country along a road', blurb: 'Letters from settlers on land that grows forty bushels to the acre. Traffic on the road runs heavier for most of a year and its shares mark up. When the settlers see the land, the shares give some of it back.', cost: 30_000, target: 'road', exposure: 0.2 },
-  bear: { label: 'Rumours that a road is short of money', blurb: 'A paragraph that its paper is being refused at the banks. The shares break at once and take months to recover.', cost: 25_000, target: 'road', exposure: 0.25 },
+  bear: { label: 'Rumors that a road is short of money', blurb: 'A paragraph that its paper is being refused at the banks. The shares break at once and take months to recover.', cost: 25_000, target: 'road', exposure: 0.25 },
 };
 
 export const STORY_IDS = Object.keys(STORIES) as Story[];

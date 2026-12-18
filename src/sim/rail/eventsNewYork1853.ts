@@ -178,7 +178,7 @@ export const NEW_YORK_TIMELINE: NewYorkEvent[] = [
       const nyc = s.companies['utica-schenectady'];
       if (!hr || !nyc || hr.controller !== 'vanderbilt' || nyc.controller === 'vanderbilt') return;
       nyc.price = Math.max(2, Math.round(nyc.price * 0.85 * 8) / 8);
-      news.push({ kind: 'event', text: 'Vanderbilt stops his Hudson River trains at East Albany, two miles short of the bridge, and will not take the Central\'s passengers or freight. Travellers walk across the ice with their bags in a snowstorm, and the Central\'s freight piles up at Albany with the river frozen. Central shares fall every day of the blockade.' });
+      news.push({ kind: 'event', text: 'Vanderbilt stops his Hudson River trains at East Albany, two miles short of the bridge, and will not take the Central\'s passengers or freight. Travelers walk across the ice with their bags in a snowstorm, and the Central\'s freight piles up at Albany with the river frozen. Central shares fall every day of the blockade.' });
     },
   },
 ];

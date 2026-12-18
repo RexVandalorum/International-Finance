@@ -370,7 +370,7 @@ function CounselChoices({ network, game, railroad, act }: { network: Network; ga
   const rr = network.railroads.get(railroad);
   const level = c.legal ?? 0;
   return (
-    <Choice label="Legal budget" tip="Retainers, defence and keeping to the statutes. A lean budget saves the fees but loses more cases, pays more in claims and runs foul of state laws; an ample one wins more and settles cheaper. Counsel does best with a lobbyist in the capitals." game={game} railroad={railroad} lever="legal" act={act}
+    <Choice label="Legal budget" tip="Retainers, defense and keeping to the statutes. A lean budget saves the fees but loses more cases, pays more in claims and runs foul of state laws; an ample one wins more and settles cheaper. Counsel does best with a lobbyist in the capitals." game={game} railroad={railroad} lever="legal" act={act}
       note={rr ? `${formatDollars(legalCost(c, routeMiles(rr)))} a month.` : undefined}>
       <select value={level} onChange={(e) => set(act, railroad, 'legal')(Number(e.target.value))}>
         {LEVER_VALUES.legal!.map((l) => <option key={l} value={l}>{LEGAL_LABEL[l]}</option>)}

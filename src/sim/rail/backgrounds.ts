@@ -110,7 +110,7 @@ export const BACKGROUNDS: Record<BackgroundId, Background> = {
     money: '$1,200,000 of your own, made in Boston and New York in the war years.',
     edge: 'Northern buyers know your name: your roads sell bonds half a point cheaper.',
     catch: 'A carpetbagger to every Conservative in the South: your lobbyist moves a fifth fewer votes.',
-    cast: 'A Boston partner who wants his ten per cent, a Union general who knows the governor, and a Southern lawyer who knows everyone else.',
+    cast: 'A Boston partner who wants his ten percent, a Union general who knows the governor, and a Southern lawyer who knows everyone else.',
   },
 };
 

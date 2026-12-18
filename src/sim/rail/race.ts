@@ -169,8 +169,8 @@ function checkWinner(state: RailGameState, rules: RaceRules, r: RaceState, news:
   news.push({
     ...(mine ? { pop: 'opened' as const } : {}), kind: 'building', railroad: rr.id,
     text: port
-      ? `${rules.title} is won. The ${rr.name}, ${who}, runs its own cars into ${at}, on the Pacific. Its shares jump ${Math.round(WINNER_PREMIUM * 100)} per cent on the news.`
-      : `${rules.title} is won. The ${rr.name}, ${who}, is the first road from the East to meet the Pacific road, at ${at}. Its shares jump ${Math.round(WINNER_PREMIUM * 100)} per cent, and its rivals will have to take what traffic it leaves them.`,
+      ? `${rules.title} is won. The ${rr.name}, ${who}, runs its own cars into ${at}, on the Pacific. Its shares jump ${Math.round(WINNER_PREMIUM * 100)} percent on the news.`
+      : `${rules.title} is won. The ${rr.name}, ${who}, is the first road from the East to meet the Pacific road, at ${at}. Its shares jump ${Math.round(WINNER_PREMIUM * 100)} percent, and its rivals will have to take what traffic it leaves them.`,
   });
 }
 

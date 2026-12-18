@@ -40,7 +40,7 @@ export const TEMPERS: Record<Temper, TemperSpec> = {
   braggart: { label: 'Talker', tip: 'Tells anyone who will listen what he holds. Often in the papers, and easily found out.', budget: 1.1, profit: 1, stop: 1, ops: 1.1, exposed: 2, betray: 1, spend: 0.002, talk: 3 },
   vengeful: { label: 'Vengeful', tip: 'Never forgets a man who costs him money. Cross him and he goes after what you hold, and will not ask you into a pool.', budget: 1.1, profit: 1, stop: 1, ops: 1.2, exposed: 1, betray: 1.3, spend: 0, talk: 1 },
   pious: { label: 'Pious', tip: 'Prays on Sunday and sells his partners out on Monday. Twice as likely to sell a pool out from under you.', budget: 1, profit: 0.9, stop: 1, ops: 1, exposed: 0.8, betray: 2, spend: 0, talk: 1.2 },
-  nervous: { label: 'Nervous', tip: 'Sells at the first bad rumour. Quick out of a falling market, and seldom in a corner.', budget: 0.8, profit: 0.7, stop: 0.45, ops: 0.6, exposed: 1, betray: 1, spend: 0, talk: 0.8 },
+  nervous: { label: 'Nervous', tip: 'Sells at the first bad rumor. Quick out of a falling market, and seldom in a corner.', budget: 0.8, profit: 0.7, stop: 0.45, ops: 0.6, exposed: 1, betray: 1, spend: 0, talk: 0.8 },
 };
 
 export const TEMPER_LIST = Object.keys(TEMPERS) as Temper[];
@@ -200,7 +200,7 @@ const HABIT: Record<Temper, string> = {
   braggart: 'who tells every room what he holds',
   vengeful: 'who keeps a list of the men who have crossed him',
   pious: 'who teaches Sunday school',
-  nervous: 'who sleeps badly and sells at a rumour',
+  nervous: 'who sleeps badly and sells at a rumor',
 };
 
 /** A line on where an invented man comes from and what he is like. */
@@ -219,7 +219,7 @@ const TALK: Record<Temper, string[]> = {
   braggart: ['{n} tells the whole of {club} what he is buying and why.', '{n} gives a reporter the names of three roads that will double by spring.'],
   vengeful: ['{n} has not forgotten a man who sold him a bad stock ten years ago.', '{n} says he settles every account in the end.'],
   pious: ['{n} gives a new organ to his church, and sells short on Monday morning.', '{n} quotes Scripture on the floor of the Exchange.'],
-  nervous: ['{n} sold everything on a rumour yesterday, and is buying it back today.', '{n} has heard something, and will not say what, and is selling.'],
+  nervous: ['{n} sold everything on a rumor yesterday, and is buying it back today.', '{n} has heard something, and will not say what, and is selling.'],
 };
 
 /** What a vengeful man says when you are on his list. */

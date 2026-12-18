@@ -2412,7 +2412,7 @@ export function checkSolvency(state: RailGameState, rng: Rng, news: RailNews[]):
       const share = floatingDebt(c) / receivershipLimit(c);
       if (share > DISTRESS && !c.distress) {
         c.distress = true;
-        news.push({ kind: 'finance', railroad: rr.id, text: `The ${rr.name} is said to be borrowing at two per cent a month to meet its coupons. Its floating debt stands at ${cur()}${Math.round(floatingDebt(c)).toLocaleString('en-US')}, and the Street is asking how long it can go on.` });
+        news.push({ kind: 'finance', railroad: rr.id, text: `The ${rr.name} is said to be borrowing at two percent a month to meet its coupons. Its floating debt stands at ${cur()}${Math.round(floatingDebt(c)).toLocaleString('en-US')}, and the Street is asking how long it can go on.` });
       } else if (share < DISTRESS / 2) c.distress = false;
       continue;
     }
@@ -2435,7 +2435,7 @@ export function putInReceiver(state: RailGameState, id: string, news: RailNews[]
   c.price = Math.max(2, Math.round(c.price * 0.4 * 8) / 8);
   // Whatever is building stays as it stands, the grading open and the contracts unpaid, until the court decides the road's fate.
   const standing = frozenWorks(state, id);
-  news.push({ ...(wasMine ? { pop: 'receiver' as const } : {}), kind: 'finance', text: `The ${rr.name} cannot meet its ${floatingDebt(c) > 0 ? `floating debt of ${cur()}${Math.round(floatingDebt(c)).toLocaleString('en-US')}` : 'coupons'}. Its creditors go to court and a receiver takes over the line${wasMine ? ' from you' : ''}. The shares collapse.${standing ? ` Work stops where it stands on ${standing === 1 ? 'the one job' : `the ${standing} jobs`} under way, until the road is reorganised.` : ''}` });
+  news.push({ ...(wasMine ? { pop: 'receiver' as const } : {}), kind: 'finance', text: `The ${rr.name} cannot meet its ${floatingDebt(c) > 0 ? `floating debt of ${cur()}${Math.round(floatingDebt(c)).toLocaleString('en-US')}` : 'coupons'}. Its creditors go to court and a receiver takes over the line${wasMine ? ' from you' : ''}. The shares collapse.${standing ? ` Work stops where it stands on ${standing === 1 ? 'the one job' : `the ${standing} jobs`} under way, until the road is reorganized.` : ''}` });
 }
 
 export function seasonNews(month: number, state?: WinterGame): RailNews[] {

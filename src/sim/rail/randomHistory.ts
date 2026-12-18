@@ -81,7 +81,7 @@ export function chanceHistoryMonth(state: RailGameState, news: RailNews[]): void
   // Reformers in the legislatures.
   if (roll(state, 'reform') < REFORM_CHANCE) {
     for (const c of Object.values(state.companies)) c.rateIndex = Math.min(c.rateIndex, 1.15);
-    news.push({ kind: 'politics', text: 'The farmers have organised against the railroads, and the legislatures pass laws holding rates down. The highest-charging roads must cut.' });
+    news.push({ kind: 'politics', text: 'The farmers have organized against the railroads, and the legislatures pass laws holding rates down. The highest-charging roads must cut.' });
   }
 
   // Booms and downturns with no date on them.

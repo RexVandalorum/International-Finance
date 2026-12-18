@@ -131,7 +131,7 @@ const AMERICAN: Biography[] = [
     paragraphs: [
       'James Fisk was a peddler and a circus hand before he sold dry goods for Jordan Marsh in Boston, making a fortune in cotton during the Civil War. Daniel Drew brought him to Wall Street.',
       'He joined Gould on the Erie board in 1867 and was the showman of the pair. He bought Pike\'s Opera House and put the Erie offices in it, wore a colonel\'s uniform at the head of the Ninth Regiment, and was called Jubilee Jim.',
-      'He quarrelled with Edward Stokes over the actress Josie Mansfield. Stokes shot him on the stairs of the Grand Central Hotel on 6 January 1872, and he died the next day.',
+      'He quarreled with Edward Stokes over the actress Josie Mansfield. Stokes shot him on the stairs of the Grand Central Hotel on 6 January 1872, and he died the next day.',
     ],
     accomplishments: ['Ran the Erie\'s steamboats and its public face'],
     scandals: ['The Erie War of 1868', 'The gold corner of Black Friday, 1869', 'His affair with Josie Mansfield, which got him killed'],
@@ -173,7 +173,7 @@ const AMERICAN: Biography[] = [
       'He was president of the Utica and Schenectady from its opening, and he led the men who joined the roads between Albany and Buffalo into the New York Central in 1853. He was its president for eleven years, and all that time his firm sold the Central its iron.',
       'The town of Corning, in the Southern Tier, was named for him; he had bought the land.',
     ],
-    accomplishments: ['Organised the New York Central and was its first president', 'Built the Albany Iron Works into one of the largest in the country', 'Backed the Michigan Central and the canal at Sault Ste. Marie'],
+    accomplishments: ['Organized the New York Central and was its first president', 'Built the Albany Iron Works into one of the largest in the country', 'Backed the Michigan Central and the canal at Sault Ste. Marie'],
     scandals: ['Sold rails and supplies to the Central while he was its president', 'Paid the consolidation premiums in bonds on which the Central paid interest for decades'],
   },
   {
@@ -208,7 +208,7 @@ const AMERICAN: Biography[] = [
     roads: ['New York and New Haven', 'New York and Harlem'],
     paragraphs: [
       'Robert Schuyler was a grandson of General Philip Schuyler of the Revolution and one of the most trusted railroad men in New York, president of the New York and New Haven and a director of half a dozen other roads.',
-      'He was also the New Haven\'s transfer agent, and kept its stock book himself. In the summer of 1854 it came out that he had issued nearly twenty thousand shares beyond the company\'s authorised capital, sold or borrowed on them, and spent the money. He resigned and fled abroad, and died in Italy the next year. The courts spent years deciding whether the shares were good.',
+      'He was also the New Haven\'s transfer agent, and kept its stock book himself. In the summer of 1854 it came out that he had issued nearly twenty thousand shares beyond the company\'s authorized capital, sold or borrowed on them, and spent the money. He resigned and fled abroad, and died in Italy the next year. The courts spent years deciding whether the shares were good.',
     ],
     accomplishments: ['Built the New Haven into a sound and popular road'],
     scandals: ['The overissue of New Haven stock in 1854, the greatest railroad fraud of its day'],

@@ -219,7 +219,7 @@ export const NATIONAL_TIMELINE: NationalEvent[] = [
     run: (s, news) => {
       s.market *= 0.9;
       s.creditCrunch = Math.max(s.creditCrunch, 6);
-      news.push({ kind: 'event', text: 'Baring Brothers of London is found to be ruined by Argentine loans, and the Bank of England must save it. London sells American railroad shares to raise money, and call money in New York touches 186 per cent.' });
+      news.push({ kind: 'event', text: 'Baring Brothers of London is found to be ruined by Argentine loans, and the Bank of England must save it. London sells American railroad shares to raise money, and call money in New York touches 186 percent.' });
     },
   },
   {
@@ -269,7 +269,7 @@ export const NATIONAL_TIMELINE: NationalEvent[] = [
     id: 'us-panic-1907', year: 1907, month: 10,
     run: (s, news) => {
       panic(s, 0.8, 18);
-      news.push({ pop: 'panic', kind: 'event', text: 'Panic. A corner in copper fails, the Knickerbocker Trust closes its doors, and call money touches a hundred per cent. Mr. Morgan locks the bankers in his library until they find the money to stop it.' });
+      news.push({ pop: 'panic', kind: 'event', text: 'Panic. A corner in copper fails, the Knickerbocker Trust closes its doors, and call money touches a hundred percent. Mr. Morgan locks the bankers in his library until they find the money to stop it.' });
     },
   },
   {

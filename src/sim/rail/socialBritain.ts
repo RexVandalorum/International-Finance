@@ -55,7 +55,7 @@ export const BRITISH_ALONE: Entry[] = [
   { text: 'Had your head read by a phrenologist, who found the organ of acquisitiveness very large.', cash: -1 },
   { text: 'Spent a week in bed with the influenza. The doctor prescribed port and no letters from the City.' },
   { text: 'Went down to Croydon to see the atmospheric railway. The engines pump, the pipe hisses, and the rats eat the leather flaps.', months: [5, 6, 7, 8, 9] },
-  { text: 'Travelled third class on a Parliamentary train to see what it was like. It was like a cattle truck with a roof.' },
+  { text: 'Traveled third class on a Parliamentary train to see what it was like. It was like a cattle truck with a roof.' },
   { text: 'Found your name on the provisional committee of a line to somewhere in Wales. You did not put it there, but the scrip came all the same.', cash: 100 },
   { text: 'Stood godfather to a director\'s son and gave the child fifty shares, which is how these things are done.', cash: -500, standing: 0.3 },
   { text: 'Cruised to Cowes in the yacht for the Squadron\'s regatta, and dined aboard with a peer who wants a seat on your board.', needs: 'yacht', months: [7, 8], standing: 0.5 },

@@ -13,7 +13,7 @@ const fresh = (): RailGameState => {
 };
 
 describe('a committee summons lists why you are called', () => {
-  it('names the wash sales, and a second offence', () => {
+  it('names the wash sales, and a second offense', () => {
     const g = fresh();
     let tries = 0;
     while ((g.exchangeBan?.strikes ?? 0) < 2 && tries++ < 100) {
@@ -22,7 +22,7 @@ describe('a committee summons lists why you are called', () => {
     }
     const pops = g.news.filter((n) => n.pop === 'inquiry');
     expect(pops[0]!.reasons).toEqual(['Wash sales in Erie']);
-    expect(pops[1]!.reasons).toEqual(['Wash sales in Erie', 'Second offence']);
+    expect(pops[1]!.reasons).toEqual(['Wash sales in Erie', 'Second offense']);
   });
 
   it('a legislature on your dealings lists your name, cooked books and the year\'s takings', () => {

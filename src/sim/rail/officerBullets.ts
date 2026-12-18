@@ -48,7 +48,7 @@ const ORIGINS: Record<OfficeKind, Record<Post, string[]>> = {
     superintendent: ['Was a steamboat captain', 'Came up as a mate', 'Ran a repair yard'],
     engineer: ['Trained in the machine shops'],
     treasurer: ['Clerked for a shipping house', 'Was cashier of a port bank'],
-    counsel: ['Practised admiralty law', 'Fought collision claims for the underwriters'],
+    counsel: ['Practiced admiralty law', 'Fought collision claims for the underwriters'],
   },
 };
 

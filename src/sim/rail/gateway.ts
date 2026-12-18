@@ -102,7 +102,7 @@ const FOUNDED: Founding[] = [
     id: 'illinois-central', year: 1851, month: 2, name: 'Illinois Central Railroad', short: 'Illinois Central', control: 'Robert Rantoul, Robert Schuyler and a board of New York and Boston capitalists',
     capital: 9 * M, paid: 0.3, route: ['cairo', 'centralia', 'vandalia', 'pana', 'decatur-il', 'bloomington-il', 'lasalle', 'mendota', 'dixon', 'freeport', 'galena'],
     more: [['centralia', 'effingham', 'mattoon', 'urbana-il', 'kankakee', 'chicago']],
-    blurb: 'The first land-grant railroad: two and a half million acres from Congress, alternate sections along seven hundred miles from Cairo to Galena with a branch to Chicago. The longest railroad in the world when it is finished, and seven per cent of its earnings go to the state for ever.',
+    blurb: 'The first land-grant railroad: two and a half million acres from Congress, alternate sections along seven hundred miles from Cairo to Galena with a branch to Chicago. The longest railroad in the world when it is finished, and seven percent of its earnings go to the state for ever.',
     news: 'The Illinois Central Railroad is chartered and given two and a half million acres of the public land. Its Boston and New York directors mean to sell the land to pay for the road, and Illinois to settlers who will pay its freights.',
   },
   {

@@ -265,7 +265,7 @@ export function LineDesk({ network, game, act, line: l }: { network: Network; ga
                 <tr><th scope="row" data-tip={`${n(sum('passengers'))} passengers`}>Passengers</th><td className="num">{formatDollars(sum('passengerRevenue'))}</td></tr>
                 <tr><th scope="row" data-tip="Masters, mates, engineers, firemen, deckhands and stewards, less the shore clerks whose work your officers now do">Crews</th><td className="num">−{formatDollars(sum('crew'))}</td></tr>
                 <tr><th scope="row">Coal</th><td className="num">−{formatDollars(sum('fuel'))}</td></tr>
-                <tr><th scope="row" data-tip="Wharfage, pilotage and harbour dues">Port dues</th><td className="num">−{formatDollars(sum('portDues'))}</td></tr>
+                <tr><th scope="row" data-tip="Wharfage, pilotage and harbor dues">Port dues</th><td className="num">−{formatDollars(sum('portDues'))}</td></tr>
                 <tr><th scope="row" data-tip="More for older boats">Repairs</th><td className="num">−{formatDollars(sum('repairs'))}</td></tr>
                 {sum('insurance') > 0 && <tr><th scope="row">Insurance</th><td className="num">−{formatDollars(sum('insurance'))}</td></tr>}
                 <tr><th scope="row" data-tip="Freight agents and ticket brokers">Agents</th><td className="num">−{formatDollars(sum('agents'))}</td></tr>
@@ -355,7 +355,7 @@ function RoutesTab({ network, game, act, line: l, plan }: { network: Network; ga
         <tbody>
           {lanes.map((ln) => (
             <tr key={`${ln.from}-${ln.to}`}>
-              <td>{portName(network, ln.from)} – {portName(network, ln.to)}{ln.rail && <span className="quiet" data-tip="A railroad runs between them and takes most travellers and much freight"> ⇌</span>}</td>
+              <td>{portName(network, ln.from)} – {portName(network, ln.to)}{ln.rail && <span className="quiet" data-tip="A railroad runs between them and takes most travelers and much freight"> ⇌</span>}</td>
               <td className="num">{n(ln.miles)}</td>
               <td className="num">{formatDollarsCompact(ln.tons).replace(/^\D/, '')} t · {formatDollarsCompact(ln.passengers).replace(/^\D/, '')}</td>
               <td className="num">{n(ln.ourTons)} t · {n(ln.ourPassengers)}</td>

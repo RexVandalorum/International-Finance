@@ -84,7 +84,7 @@ export function OrderForm({ game, act, market, asset, qty: start }: { game: Rail
           <label>Trail by <select value={trail} onChange={(e) => setTrail(Number(e.target.value))}>{TRAILS.map((t) => <option key={t} value={t}>{Math.round(t * 100)}%</option>)}</select></label>
         )}
         <label>Good for <select value={good} onChange={(e) => setGood(e.target.value as 'gtc' | 'month')}>
-          <option value="gtc">Until cancelled</option>
+          <option value="gtc">Until canceled</option>
           <option value="month">This month only</option>
         </select></label>
       </div>

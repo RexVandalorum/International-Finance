@@ -70,7 +70,7 @@ export interface VesselSpec {
 export const VESSELS: Record<VesselClass, VesselSpec> = {
   packet: {
     kind: 'river', label: 'Sidewheel packet', cost: 40_000, tons: 350, berths: 160, speed: 140, crew: 24_000, fuel: 25, life: 6, months: 3, risk: 0.0035,
-    tip: 'A floating palace with cabins, a bar and a band: travellers and freight together. Fast, grand and short-lived; snags, fires and bursting boilers take them by the dozen.',
+    tip: 'A floating palace with cabins, a bar and a band: travelers and freight together. Fast, grand and short-lived; snags, fires and bursting boilers take them by the dozen.',
   },
   towboat: {
     kind: 'river', label: 'Towboat and barges', cost: 32_000, tons: 1_200, berths: 0, speed: 60, crew: 14_000, fuel: 14, life: 12, months: 3, risk: 0.001, from: 1855,
@@ -90,7 +90,7 @@ export const VESSELS: Record<VesselClass, VesselSpec> = {
   },
   sailPacket: {
     kind: 'ocean', label: 'Sailing packet', cost: 70_000, tons: 800, berths: 200, speed: 140, crew: 22_000, fuel: 0, life: 20, months: 6, risk: 0.0018, until: 1875,
-    tip: 'A square-rigger sailing on a fixed day: cotton and goods one way, steerage passengers the other. No coal, but the steamers take the travellers.',
+    tip: 'A square-rigger sailing on a fixed day: cotton and goods one way, steerage passengers the other. No coal, but the steamers take the travelers.',
   },
   coaster: {
     kind: 'ocean', label: 'Coastal steamer', cost: 90_000, tons: 700, berths: 120, speed: 220, crew: 22_000, fuel: 18, life: 18, months: 7, risk: 0.001, from: 1835,
@@ -152,7 +152,7 @@ export const KIND_SPECS: Record<LineKind, KindSpec> = {
     circuity: 1.2, freightRate: [1, 0.0008], fareRate: [2, 0.003], waterFreight: 0.3, waterPassengers: 0.12, premium: 0.045, maxCalls: 4, portDays: 5, decay: 0.4,
   },
   ferry: {
-    label: 'Ferries', blurb: 'Steam ferries across a city\'s river or harbour, on a penny or two a head.',
+    label: 'Ferries', blurb: 'Steam ferries across a city\'s river or harbor, on a penny or two a head.',
     circuity: 1, freightRate: [0, 0], fareRate: [0.02, 0], waterFreight: 0, waterPassengers: 0, premium: 0.02, maxCalls: 0, portDays: 0, decay: 1,
   },
 };

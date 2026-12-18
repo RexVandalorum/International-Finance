@@ -65,7 +65,7 @@ export const PARTIES: Record<string, PartySpec> = {
   L: { name: 'Liberal', plural: 'Liberals', color: '#c07a1c', rail: 0.15, aid: 0, reg: 0.1, corp: 0.2, tip: 'Free trade and reform; friendly to railways, wary of monopolies' },
   PL: { name: 'Peelite', plural: 'Peelites', color: '#7f7fb0', rail: 0.3, aid: 0, reg: 0.2, corp: 0, tip: 'Peel\'s free-trading Conservatives: Gladstone\'s railway act is theirs' },
   RP: { name: 'Irish', plural: 'the Irish members', color: '#3d8b3d', rail: 0, aid: 0, reg: 0, corp: 0, tip: 'Repeal and Home Rule; they vote with whoever offers Ireland most' },
-  LB: { name: 'Labour', plural: 'Labour', color: '#c0392b', rail: -0.4, aid: 0, reg: 0.6, corp: 0, tip: 'The railwaymen\'s unions; nationalization' },
+  LB: { name: 'Labor', plural: 'Labor', color: '#c0392b', rail: -0.4, aid: 0, reg: 0.6, corp: 0, tip: 'The railwaymen\'s unions; nationalization' },
   CO: { name: 'Coalition', plural: 'the Great Coalition', color: '#7d6b5d', rail: 0.3, aid: 0.5, reg: 0, corp: 0, tip: 'Macdonald, Cartier and Brown together for Confederation and the Intercolonial' },
   UN: { name: 'Unionist', plural: 'Unionists', color: '#4b5d7a', rail: 0.2, aid: 0.2, reg: 0, corp: 0, tip: 'The war government; it nationalizes the bankrupt roads' },
   PR: { name: 'Progressive', plural: 'Progressives', color: '#5a8f5a', rail: -0.4, aid: -0.2, reg: 0.7, corp: 0, tip: 'The prairie farmers: the Crow\'s Nest rates and no more' },

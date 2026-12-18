@@ -313,7 +313,7 @@ const barons: Baron[] = [
       aggression: 0.3, raiding: 0.3, building: 0.8, pooling: 0.8,
       targets: ['evansville-illinois'],
       plans: [['terre-haute-richmond', 'terre-haute', 'mattoon']],
-      summary: 'Builds one good road cheaply, runs it honestly and pays ten per cent. Has no use for speculators.',
+      summary: 'Builds one good road cheaply, runs it honestly and pays ten percent. Has no use for speculators.',
     },
   },
   {

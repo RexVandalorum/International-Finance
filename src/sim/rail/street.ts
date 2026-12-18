@@ -313,9 +313,9 @@ export function committeeHears(state: RailGameState, news: RailNews[], why: stri
   state.exchangeBan = { months: expelled ? EXPEL_MONTHS : SUSPEND_MONTHS, strikes, ...(expelled ? { expelled: true } : {}) };
   news.push({
     kind: 'scandal', pop: 'inquiry',
-    reasons: [why.charAt(0).toUpperCase() + why.slice(1), ...(expelled ? ['Second offence'] : [])],
+    reasons: [why.charAt(0).toUpperCase() + why.slice(1), ...(expelled ? ['Second offense'] : [])],
     text: expelled
-      ? `The Governing Committee expels you from the Exchange for ${why}, your second offence. For three years you may deal only for cash, through other men's brokers: no short sales, no margin, no pools or corners.`
+      ? `The Governing Committee expels you from the Exchange for ${why}, your second offense. For three years you may deal only for cash, through other men's brokers: no short sales, no margin, no pools or corners.`
       : `The Governing Committee suspends you from the Exchange for ${SUSPEND_MONTHS} months over ${why}, and fines you ${money(fine)}. Until then you deal only for cash: no short sales, no margin, no pools or corners.`,
   });
 }
@@ -324,7 +324,7 @@ function banMonth(state: RailGameState, news: RailNews[]): void {
   const b = state.exchangeBan;
   if (!b || b.months <= 0) return;
   b.months -= 1;
-  if (b.months === 0) news.push({ kind: 'market', text: b.expelled ? 'The Exchange readmits you, on a promise of good behaviour.' : 'Your suspension from the Exchange is over.' });
+  if (b.months === 0) news.push({ kind: 'market', text: b.expelled ? 'The Exchange readmits you, on a promise of good behavior.' : 'Your suspension from the Exchange is over.' });
 }
 
 // ---- A baron corners your road ----

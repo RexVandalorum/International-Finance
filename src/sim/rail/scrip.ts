@@ -97,7 +97,7 @@ export function scripHalf(state: RailGameState, news: RailNews[]): void {
           : trouble.mood > 0
             ? `The farmers' papers print the figure beside its freight rates, and the Grange sends it to the legislature.`
             : `The farmers' papers print the figure beside its freight rates and ask the legislature what it means to do.`;
-        if (state.month === 12) news.push({ kind: 'politics', railroad: id, text: `Your ${rr.short} pays ${pct} per cent on its stock, ${cur()}${c.dividend.toFixed(2)} a share. ${say} A stock dividend, and a smaller rate on the larger number of shares, would quiet them.` });
+        if (state.month === 12) news.push({ kind: 'politics', railroad: id, text: `Your ${rr.short} pays ${pct} percent on its stock, ${cur()}${c.dividend.toFixed(2)} a share. ${say} A stock dividend, and a smaller rate on the larger number of shares, would quiet them.` });
       }
       continue;
     }
@@ -107,6 +107,6 @@ export function scripHalf(state: RailGameState, news: RailNews[]): void {
     stockDividend(state, id, ratio);
     const pct = Math.round((ratio - 1) * 100);
     const mine = state.holdings[id] ?? 0;
-    news.push({ kind: 'finance', railroad: id, text: `The ${rr.name} splits its stock ${splitWords(ratio)}, a ${pct}% stock dividend capitalising its earnings: ${c.shares.toLocaleString('en-US')} shares now stand where there were fewer, quoted at ${cur()}${c.price.toFixed(2)}.${yours > 0 ? ` Your ${yours.toLocaleString('en-US')} shares become ${mine.toLocaleString('en-US')}, worth what they were before the split; your cost a share falls to match.` : ''}` });
+    news.push({ kind: 'finance', railroad: id, text: `The ${rr.name} splits its stock ${splitWords(ratio)}, a ${pct}% stock dividend capitalizing its earnings: ${c.shares.toLocaleString('en-US')} shares now stand where there were fewer, quoted at ${cur()}${c.price.toFixed(2)}.${yours > 0 ? ` Your ${yours.toLocaleString('en-US')} shares become ${mine.toLocaleString('en-US')}, worth what they were before the split; your cost a share falls to match.` : ''}` });
   }
 }

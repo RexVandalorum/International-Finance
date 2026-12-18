@@ -229,7 +229,7 @@ export function lendingMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
       const c = state.companies[l.borrower];
       if (!c) continue;
       if (c.receivership > 0) {
-        if (!l.frozen) news.push({ kind: 'finance', railroad: l.borrower, text: `The receiver of the ${name} stops payment on your note of ${money(l.principal)}. You will get what the court allows when the road is reorganised.` });
+        if (!l.frozen) news.push({ kind: 'finance', railroad: l.borrower, text: `The receiver of the ${name} stops payment on your note of ${money(l.principal)}. You will get what the court allows when the road is reorganized.` });
         l.frozen = true;
         keep.push(l);
         continue;
@@ -237,7 +237,7 @@ export function lendingMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
       if (l.frozen) {
         const got = Math.round(l.principal * RECEIVER_SETTLES);
         state.cash += got;
-        news.push({ kind: 'finance', railroad: l.borrower, text: `The ${name} is reorganised and settles your note at ${Math.round(RECEIVER_SETTLES * 100)} cents on the dollar: ${money(got)} of ${money(l.principal)}.` });
+        news.push({ kind: 'finance', railroad: l.borrower, text: `The ${name} is reorganized and settles your note at ${Math.round(RECEIVER_SETTLES * 100)} cents on the dollar: ${money(got)} of ${money(l.principal)}.` });
         fileClaim(state, { kind: 'road', against: l.borrower, name: claimName(state, 'road', l.borrower), amount: l.principal - got, cause: 'the rest of the note its receiver would not pay' });
         continue;
       }

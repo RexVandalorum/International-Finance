@@ -203,7 +203,7 @@ export function startScheme(state: RailGameState, kind: SchemeKind, market: Sche
     s.stake = stake;
     s.units = (2 * stake) / (t.price * t.size);
     s.push = poolPush(stake, t);
-    news.push({ kind: 'market', text: `You organise a pool in ${t.name}: ${money(stake)} of yours and as much again from the boys. The brokers begin to buy.` });
+    news.push({ kind: 'market', text: `You organize a pool in ${t.name}: ${money(stake)} of yours and as much again from the boys. The brokers begin to buy.` });
   } else {
     state.cash -= s.monthly;
     s.push = kind === 'wash' ? 0.025 : -0.04;

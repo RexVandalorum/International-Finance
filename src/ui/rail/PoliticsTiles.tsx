@@ -181,7 +181,7 @@ function favoursTile(game: RailGameState, act: (a: RailAction) => void): ActionT
   const asks = game.favours?.asks ?? [];
   const owed = [...new Set((game.favours?.ious ?? []).map((i) => i.body))].map((b) => ({ b, n: iousIn(game, b) })).filter((x) => x.n > 0);
   return {
-    id: 'favours', kind: 'favour', icon: 'heart', title: 'Favours',
+    id: 'favours', kind: 'favour', icon: 'heart', title: 'Favors',
     sub: owed.length ? owed.map((x) => `${x.b === CONGRESS ? 'Cong.' : shortName(x.b)} ${x.n}`).join(' · ') : 'None owed',
     tip: bullets(
       ...asks.map((a) => `Asked: ${a.member} (${a.body}), ${FAVOURS[a.kind].label.toLowerCase()}; answer within ${a.months} mo.`),
@@ -191,7 +191,7 @@ function favoursTile(game: RailGameState, act: (a: RailAction) => void): ActionT
       'Refusing cools the house a little; IOUs are forgotten after three years',
       'Click to answer'),
     done: owed.length > 0,
-    flag: asks.length ? `${asks.length} member${asks.length === 1 ? ' asks' : 's ask'} a favour` : null,
+    flag: asks.length ? `${asks.length} member${asks.length === 1 ? ' asks' : 's ask'} a favor` : null,
     body: <Favours game={game} act={act} />,
   };
 }
@@ -279,7 +279,7 @@ export function PoliticsTiles({ network, game, act }: { network: Network; game: 
   return (
     <section className="panel politics-tiles">
       <h2>{isMania(game.scenarioId) ? 'Parliament and the Courts' : 'The Houses and the Courts'}<Help topic="debates" /><Help topic="law" /></h2>
-      <ActionTiles tiles={tiles} label="Bills, favours and the law" className="politics-row" menu />
+      <ActionTiles tiles={tiles} label="Bills, favors and the law" className="politics-row" menu />
     </section>
   );
 }

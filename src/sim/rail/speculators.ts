@@ -593,7 +593,7 @@ function breakCorner(state: RailGameState, s: Speculator, op: SpecOp, news: Rail
 // ---- Flotations ----
 
 const FLOAT_US = ['Air Line Railroad', 'Silver Mining Company', 'Canal and Banking Company', 'Petroleum Company', 'Land and Improvement Company', 'Coal and Iron Company'];
-const FLOAT_UK = ['Direct Railway', 'Atmospheric Railway', 'Grand Junction Railway', 'Copper Mining Company', 'Harbour and Dock Company', 'Extension Railway'];
+const FLOAT_UK = ['Direct Railway', 'Atmospheric Railway', 'Grand Junction Railway', 'Copper Mining Company', 'Harbor and Dock Company', 'Extension Railway'];
 
 function float(state: RailGameState, s: Speculator, news: RailNews[]): void {
   const salt = `spec-${s.id}-float`;

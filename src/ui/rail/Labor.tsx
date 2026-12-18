@@ -117,7 +117,7 @@ export function LaborRelations({ game, railroad, act }: { game: RailGameState; r
           : 'There are no railroad men\'s unions yet, but the men can still walk out.'}
       </p>
       <label className="desk-row">
-        <span data-tip="Spotters and the blacklist keep the men quiet for a while, and make every strike long and bitter. Recognised brotherhoods settle grievances at the table, so long as the road keeps to the schedules it signs.">Policy</span>
+        <span data-tip="Spotters and the blacklist keep the men quiet for a while, and make every strike long and bitter. Recognized brotherhoods settle grievances at the table, so long as the road keeps to the schedules it signs.">Policy</span>
         <select value={policy} onChange={(e) => set({ kind: 'unions', value: e.target.value as UnionPolicy })}>
           {(Object.keys(UNION_LABEL) as UnionPolicy[]).map((u) => <option key={u} value={u} disabled={u === 'recognize' && !canRecognize(game)}>{UNION_LABEL[u]}</option>)}
         </select>

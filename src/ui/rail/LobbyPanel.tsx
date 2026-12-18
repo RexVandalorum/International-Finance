@@ -61,7 +61,7 @@ export function Favours({ game, act }: { game: RailGameState; act: (a: RailActio
           );
         })}
       </ul>
-      {owed.length > 0 && <p className="small owed" data-tip="Members who owe you a favour; forgotten after three years, and half go home at each election">Owed: {owed.map((b) => `${b} ${iousIn(game, b)}`).join(', ')}</p>}
+      {owed.length > 0 && <p className="small owed" data-tip="Members who owe you a favor; forgotten after three years, and half go home at each election">Owed: {owed.map((b) => `${b} ${iousIn(game, b)}`).join(', ')}</p>}
     </div>
   );
 }

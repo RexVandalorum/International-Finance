@@ -9,7 +9,7 @@ function Proof({ id }: { id: ThemeId }) {
         <span className="proof-masthead">The Railway Times</span>
         <span className="proof-date">1 March 1845</span>
       </div>
-      <div className="proof-tape"><span>The Money Market</span> Call money 4 per cent · Shares buoyant</div>
+      <div className="proof-tape"><span>The Money Market</span> Call money 4 percent · Shares buoyant</div>
       <div className="proof-row">
         <span>London &amp; Birmingham</span>
         <span className="up">£224 +3</span>

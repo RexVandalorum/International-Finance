@@ -155,7 +155,7 @@ export function favoursMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
   if (state.month === 12 && state.year % 2 === 0 && f.ious.length) {
     const before = f.ious.length;
     f.ious = f.ious.filter((_, k) => k % 2 === 0);
-    if (f.ious.length < before) news.push({ kind: 'politics', text: `The elections send home ${before - f.ious.length} of the members who owed you favours.` });
+    if (f.ious.length < before) news.push({ kind: 'politics', text: `The elections send home ${before - f.ious.length} of the members who owed you favors.` });
   }
   if (f.asks.length >= MAX_ASKS) return;
   const bodies = [...playerStates(state)].filter((s) => LEGISLATURES[s] && state.legislatures?.[s]);
@@ -166,6 +166,6 @@ export function favoursMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
     const kind = kinds[Math.floor(rng.next() * kinds.length)]!;
     const member = officerName(state.scenarioId, `member|${body}|${state.year}|${state.month}`, 0);
     f.asks.push({ id: f.next++, body, member, kind, months: ANSWER_MONTHS });
-    news.push({ kind: 'politics', text: `${member}, ${body === CONGRESS ? (isMania(state.scenarioId) ? 'M.P.' : 'of the House') : `of the ${body} legislature`}, writes to ask a favour: ${FAVOURS[kind].label.toLowerCase()}.${FAVOURS[kind].cost ? ` It would cost ${cur()}${favourCost(state, body, kind).toLocaleString('en-US')}.` : ''}` });
+    news.push({ kind: 'politics', text: `${member}, ${body === CONGRESS ? (isMania(state.scenarioId) ? 'M.P.' : 'of the House') : `of the ${body} legislature`}, writes to ask a favor: ${FAVOURS[kind].label.toLowerCase()}.${FAVOURS[kind].cost ? ` It would cost ${cur()}${favourCost(state, body, kind).toLocaleString('en-US')}.` : ''}` });
   }
 }

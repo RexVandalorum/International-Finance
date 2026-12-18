@@ -496,8 +496,8 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
             <div className="desk-row works-lever">
               <span />
               <span className="contract-terms contract-steps">
-                <button type="button" className="secondary" disabled={tons <= CONTRACT_MIN_TONS} data-tip={`Five per cent less of what it makes a year: ${Math.round(room.output * 0.05).toLocaleString('en-US')} tons.`} onClick={() => setTons(Math.max(CONTRACT_MIN_TONS, Math.round(tons - room.output * 0.05)))}>−5%</button>
-                <button type="button" className="secondary" disabled={tons >= Math.floor(room.spare)} data-tip={`Five per cent more of what it makes a year: ${Math.round(room.output * 0.05).toLocaleString('en-US')} tons.`} onClick={() => setTons(Math.min(Math.floor(room.spare), Math.round(tons + room.output * 0.05)))}>+5%</button>
+                <button type="button" className="secondary" disabled={tons <= CONTRACT_MIN_TONS} data-tip={`Five percent less of what it makes a year: ${Math.round(room.output * 0.05).toLocaleString('en-US')} tons.`} onClick={() => setTons(Math.max(CONTRACT_MIN_TONS, Math.round(tons - room.output * 0.05)))}>−5%</button>
+                <button type="button" className="secondary" disabled={tons >= Math.floor(room.spare)} data-tip={`Five percent more of what it makes a year: ${Math.round(room.output * 0.05).toLocaleString('en-US')} tons.`} onClick={() => setTons(Math.min(Math.floor(room.spare), Math.round(tons + room.output * 0.05)))}>+5%</button>
                 {([0.25, 0.5, 0.75, 1] as const).map((x) => {
                   const t = Math.min(Math.floor(room.spare), Math.round(room.output * x));
                   return <button key={x} type="button" className="secondary" disabled={t < CONTRACT_MIN_TONS} data-tip={x === 1 ? `All it can still promise: ${Math.floor(room.spare).toLocaleString('en-US')} tons a year.` : `${Math.round(x * 100)}% of the ${Math.round(room.output).toLocaleString('en-US')} tons it makes a year at full work${t < Math.round(room.output * x) ? ', as far as it has tons unpromised' : ''}.`} onClick={() => setTons(t)}>{x === 1 ? 'All production' : `${Math.round(x * 100)}%`}</button>;
@@ -516,8 +516,8 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
           <div className="desk-row works-lever">
             <span />
             <span className="contract-terms contract-steps">
-              <button type="button" className="secondary" disabled={price <= 0.05} data-tip="One per cent cheaper a ton." onClick={() => setPrice(stepPrice(price, -0.01))}>−1%</button>
-              <button type="button" className="secondary" data-tip="One per cent more a ton." onClick={() => setPrice(stepPrice(price, 0.01))}>+1%</button>
+              <button type="button" className="secondary" disabled={price <= 0.05} data-tip="One percent cheaper a ton." onClick={() => setPrice(stepPrice(price, -0.01))}>−1%</button>
+              <button type="button" className="secondary" data-tip="One percent more a ton." onClick={() => setPrice(stepPrice(price, 0.01))}>+1%</button>
               {room && room.market > 0 ? <button type="button" className="secondary" disabled={Math.abs(price - centsOf(room.market)) < 0.005} data-tip={`The going price on the ${roadName(road)}'s line: ${perTon(room.market)} a ton.`} onClick={() => setPrice(centsOf(room.market))}>Market price</button> : null}
             </span>
           </div>

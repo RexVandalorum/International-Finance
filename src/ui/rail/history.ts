@@ -17,14 +17,14 @@ export interface Figure extends Biography {
 
 const AMERICAN_FIGURES: Figure[] = [
   {
-    id: 'morgan', name: 'J. Pierpont Morgan', role: 'Banker and reorganiser',
+    id: 'morgan', name: 'J. Pierpont Morgan', role: 'Banker and reorganizer',
     born: '17 April 1837, Hartford, Connecticut', died: '31 March 1913, Rome',
     roads: ['New York Central', 'Erie', 'Reading', 'Southern', 'Northern Pacific'],
     paragraphs: [
       'The son of a banker in the London trade, Morgan came into railroads through their bonds. In 1879 he sold a great block of William H. Vanderbilt\'s New York Central stock in London without breaking the price, and took a seat on the board as the buyers\' man.',
-      'After the panic of 1893 a third of the country\'s mileage was in the hands of receivers, and Morgan\'s house reorganised road after road: cutting the fixed charges, assessing the shareholders, and putting its own men in a voting trust until the dividends came back. The papers called the process Morganization.',
+      'After the panic of 1893 a third of the country\'s mileage was in the hands of receivers, and Morgan\'s house reorganized road after road: cutting the fixed charges, assessing the shareholders, and putting its own men in a voting trust until the dividends came back. The papers called the process Morganization.',
     ],
-    accomplishments: ['Made peace between the Central and the Pennsylvania aboard his yacht Corsair in 1885', 'Reorganised the Erie, the Reading, the Southern and the Northern Pacific in the 1890s', 'Formed the Northern Securities Company with James J. Hill in 1901'],
+    accomplishments: ['Made peace between the Central and the Pennsylvania aboard his yacht Corsair in 1885', 'Reorganized the Erie, the Reading, the Southern and the Northern Pacific in the 1890s', 'Formed the Northern Securities Company with James J. Hill in 1901'],
     scandals: ['Northern Securities was dissolved by the Supreme Court in 1904 as a combination in restraint of trade', 'Called before the Pujo Committee in 1912 to answer for the "money trust"'],
   },
   {
@@ -77,9 +77,9 @@ const AMERICAN_FIGURES: Figure[] = [
     roads: ['Pullman\'s Palace Car Company'],
     paragraphs: [
       'Pullman made his first money raising Chicago\'s buildings out of the mud. In 1864 he built the Pioneer, a sleeping car wider, higher and far finer than any before it, and from 1867 his company kept ownership of its cars and hired them to the railroads with their porters and conductors.',
-      'In 1880 he built a model town south of Chicago for his workmen, with rents set to pay six per cent.',
+      'In 1880 he built a model town south of Chicago for his workmen, with rents set to pay six percent.',
     ],
-    accomplishments: ['Put sleeping, dining and parlour cars on nearly every through train in the country', 'Introduced the enclosed vestibule in 1887'],
+    accomplishments: ['Put sleeping, dining and parlor cars on nearly every through train in the country', 'Introduced the enclosed vestibule in 1887'],
     scandals: ['Cut wages in 1894 without cutting the rents in his town; the strike that followed stopped the western railroads until federal troops were sent in', 'The Illinois courts ordered the company to sell the town'],
   },
   {
@@ -109,11 +109,11 @@ const AMERICAN_FIGURES: Figure[] = [
     born: '6 February 1820, Lee, Massachusetts', died: '5 October 1885, North Creek, New York',
     roads: ['Mississippi and Missouri', 'Union Pacific', 'Adirondack'],
     paragraphs: [
-      'A doctor who never practised, Durant built the Rock Island\'s line across Iowa and in 1863 took hold of the Union Pacific as its vice-president and general manager.',
+      'A doctor who never practiced, Durant built the Rock Island\'s line across Iowa and in 1863 took hold of the Union Pacific as its vice-president and general manager.',
       'He had the road built by a construction company, the Crédit Mobilier of America, owned by the Union Pacific\'s own insiders, which was paid in the railroad\'s stock and bonds at whatever the work was said to cost.',
     ],
     accomplishments: ['Drove the Union Pacific more than a thousand miles from Omaha to Promontory in four years'],
-    scandals: ['Organised the Crédit Mobilier, whose profits and whose gifts of stock to congressmen came out in 1872', 'Was held in his car by unpaid workmen on his way to the last spike until their wages were wired'],
+    scandals: ['Organized the Crédit Mobilier, whose profits and whose gifts of stock to congressmen came out in 1872', 'Was held in his car by unpaid workmen on his way to the last spike until their wages were wired'],
   },
 ];
 
@@ -194,7 +194,7 @@ const AMERICAN_HISTORIES: RailHistory[] = [
     people: ['J. Edgar Thomson', 'Thomas A. Scott', 'George B. Roberts', 'Alexander Cassatt'],
     paragraphs: [
       'Philadelphia chartered the Pennsylvania in 1846 to keep the western trade from going to Baltimore and New York. J. Edgar Thomson, its chief engineer and then its president for twenty-two years, carried it over the Alleghenies by the Horseshoe Curve and reached Pittsburgh in 1854.',
-      'Thomson built in stone and iron and paid for betterments out of earnings. After the war he and Thomas Scott leased the Fort Wayne to Chicago and the Panhandle to St. Louis and Cincinnati, and in 1871 the United Companies of New Jersey for a line to New York harbour.',
+      'Thomson built in stone and iron and paid for betterments out of earnings. After the war he and Thomas Scott leased the Fort Wayne to Chicago and the Panhandle to St. Louis and Cincinnati, and in 1871 the United Companies of New Jersey for a line to New York harbor.',
       'It called itself the Standard Railroad of the World, and paid a dividend every year from 1856 until its merger in 1968.',
     ],
     milestones: [['1846', 'Chartered'], ['1854', 'Open through to Pittsburgh over the Horseshoe Curve'], ['1857', 'Buys the state\'s Main Line of Public Works'], ['1869', 'Leases the Pittsburgh, Fort Wayne and Chicago'], ['1871', 'Leases the United New Jersey roads to Jersey City'], ['1877', 'The Pittsburgh riots destroy its yards and roundhouses'], ['1881', 'Buys the Philadelphia, Wilmington and Baltimore from under the B&O'], ['1910', 'Pennsylvania Station opens in New York']],
@@ -211,7 +211,7 @@ const AMERICAN_HISTORIES: RailHistory[] = [
     people: ['Philip E. Thomas', 'Benjamin Latrobe II', 'John W. Garrett', 'Robert Garrett'],
     paragraphs: [
       'The Baltimore and Ohio was the first common-carrier railroad chartered in America, begun on the Fourth of July 1828 to give Baltimore a road to the western waters. It took twenty-five years to reach the Ohio at Wheeling.',
-      'John W. Garrett, president from 1858, kept it running through a war fought along its tracks, then pushed it to Chicago in 1874 and fought the Pennsylvania for every city it tried to enter. He paid ten per cent while borrowing to do it, and his successors found the cupboard bare.',
+      'John W. Garrett, president from 1858, kept it running through a war fought along its tracks, then pushed it to Chicago in 1874 and fought the Pennsylvania for every city it tried to enter. He paid ten percent while borrowing to do it, and his successors found the cupboard bare.',
     ],
     milestones: [['1827', 'Chartered'], ['1830', 'First thirteen miles open to Ellicott\'s Mills; the Tom Thumb races a horse'], ['1835', 'The Washington branch opens'], ['1853', 'Reaches the Ohio River at Wheeling'], ['1874', 'Reaches Chicago'], ['1877', 'The great strike begins at Martinsburg'], ['1886', 'Opens its own line to Philadelphia'], ['1896', 'Goes to a receiver']],
     eras: [
@@ -295,7 +295,7 @@ const AMERICAN_HISTORIES: RailHistory[] = [
     id: 'ba', name: 'Boston and Albany', began: '1831, as the Boston and Worcester',
     people: ['Nathan Hale', 'George Washington Whistler', 'Chester W. Chapin'],
     paragraphs: [
-      'Boston\'s answer to the Erie Canal: the Boston and Worcester of 1835, and beyond it the Western Railroad, which Major Whistler carried over the Berkshires on grades that engineers of the day thought no engine could climb. The two quarrelled over the division of through rates for twenty-five years before they merged in 1867.',
+      'Boston\'s answer to the Erie Canal: the Boston and Worcester of 1835, and beyond it the Western Railroad, which Major Whistler carried over the Berkshires on grades that engineers of the day thought no engine could climb. The two quarreled over the division of through rates for twenty-five years before they merged in 1867.',
       'The New York Central leased it in 1900.',
     ],
     milestones: [['1835', 'Boston to Worcester open'], ['1841', 'The Western Railroad open to the Hudson'], ['1867', 'Consolidated as the Boston and Albany'], ['1900', 'Leased to the New York Central']],
@@ -308,7 +308,7 @@ const AMERICAN_HISTORIES: RailHistory[] = [
     id: 'ca', name: 'Chicago and Alton', began: '1847, as the Alton and Sangamon',
     people: ['Benjamin Godfrey', 'Timothy Blackstone', 'Edward H. Harriman'],
     paragraphs: [
-      'Built to bring the trade of central Illinois to the river at Alton, it became under Timothy Blackstone the best-run road between Chicago and St. Louis. He was president for thirty-five years, paid eight per cent, and owed little.',
+      'Built to bring the trade of central Illinois to the river at Alton, it became under Timothy Blackstone the best-run road between Chicago and St. Louis. He was president for thirty-five years, paid eight percent, and owed little.',
       'George Pullman\'s first sleeping car ran on it in 1859. In 1899 a syndicate led by Harriman bought it and laid some sixty millions of new securities on a property that had carried forty.',
     ],
     milestones: [['1847', 'Chartered'], ['1854', 'Trains run from Alton to Joliet'], ['1859', 'Pullman\'s first rebuilt sleeper runs on the line'], ['1864', 'Timothy Blackstone becomes president'], ['1899', 'Bought by the Harriman syndicate']],

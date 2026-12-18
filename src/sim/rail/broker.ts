@@ -93,7 +93,7 @@ export const BROKERS: Record<BrokerId, BrokerHouse> = {
   },
   capel: {
     scenario: 'railway-mania-1844', id: 'capel', name: 'James Capel and Company', good: 'connected', bad: 'miser', fee: 0.01, commission: 0.0025, minimum: 10_000,
-    blurb: 'An old house with friends at the Bank and in the great banking parlours. It hears things a week before the newspapers, and charges as if it knew it.',
+    blurb: 'An old house with friends at the Bank and in the great banking parlors. It hears things a week before the newspapers, and charges as if it knew it.',
   },
   hobbs: {
     scenario: 'railway-mania-1844', id: 'hobbs', name: 'Hobbs and Rennard, of Liverpool', good: 'bold', bad: 'plunger', fee: 0.0075, commission: 0.0025, minimum: 2_000,

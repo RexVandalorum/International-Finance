@@ -517,7 +517,7 @@ export function windUp(state: RailGameState, id: string, news: RailNews[]): void
     ...(held || got ? { pop: 'receiver' as const } : {}),
     kind: 'finance',
     text: track
-      ? `The receiver of the ${rr.name} reports that the road cannot pay its running expenses, let alone its interest, and no one will reorganise it. The court orders it wound up. The trains stop, the rails and engines are sold for what they will fetch, and the creditors get ${Math.round(SALVAGE * 100)} cents on the dollar.${got ? ` Your share comes to ${money(got)}.` : ''}${held ? ` Your ${held.toLocaleString('en-US')} shares are waste paper.` : ''}`
+      ? `The receiver of the ${rr.name} reports that the road cannot pay its running expenses, let alone its interest, and no one will reorganize it. The court orders it wound up. The trains stop, the rails and engines are sold for what they will fetch, and the creditors get ${Math.round(SALVAGE * 100)} cents on the dollar.${got ? ` Your share comes to ${money(got)}.` : ''}${held ? ` Your ${held.toLocaleString('en-US')} shares are waste paper.` : ''}`
       : `The receiver of the ${rr.name} finds nothing worth finishing: a charter, some grading and a stack of unpaid bills. The court orders the company wound up, and its creditors get ${Math.round(SALVAGE * 100)} cents on the dollar.${got ? ` Your share comes to ${money(got)}.` : ''}${held ? ` Your ${held.toLocaleString('en-US')} shares are waste paper.` : ''}`,
   });
 }
@@ -576,7 +576,7 @@ export function foreclosureSale(state: RailGameState, rng: Rng, id: string, news
     c.controller = PLAYER;
     c.directors = 9;
     state.notoriety = Math.min(100, state.notoriety + (sale.forced ? BUYBACK_NOTORIETY : 2) * darkNotorietyTrait(state));
-    news.push({ pop: 'won', kind: 'finance', railroad: id, text: `The ${rrName} is knocked down to you at the courthouse door for ${money(price)}${rival ? `, over ${rival.name}'s ${money(rival.bid)}` : ''}. ${h > 0 ? `Your bonds pay for ${money(price - paid)} of it and you put up ${money(paid)} in cash. ` : ''}The old stock is wiped out. The reorganised company owes ${money(newBonds)} on new first-mortgage bonds, all of them yours, and you hold ${kept.toLocaleString('en-US')} of its ${c.shares.toLocaleString('en-US')} shares.` });
+    news.push({ pop: 'won', kind: 'finance', railroad: id, text: `The ${rrName} is knocked down to you at the courthouse door for ${money(price)}${rival ? `, over ${rival.name}'s ${money(rival.bid)}` : ''}. ${h > 0 ? `Your bonds pay for ${money(price - paid)} of it and you put up ${money(paid)} in cash. ` : ''}The old stock is wiped out. The reorganized company owes ${money(newBonds)} on new first-mortgage bonds, all of them yours, and you hold ${kept.toLocaleString('en-US')} of its ${c.shares.toLocaleString('en-US')} shares.` });
     return;
   }
   const back = Math.round(h * Math.min(price, B));

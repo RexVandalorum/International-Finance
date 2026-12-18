@@ -601,7 +601,7 @@ export function shellReasons(s: Shell, lines: string): string[] {
     ...(congress > 0 ? ['Congressmen held its shares'] : []),
     ...(states - friendsShare(s) > 1e-9 ? ['State legislators held its shares'] : []),
     ...(s.friends ?? []).map((f) => `${friendLabel(f)} held ${Math.round(f.share * 1000) / 10}% of it`),
-    ...(s.strikes ? ['A repeat offence'] : []),
+    ...(s.strikes ? ['A repeat offense'] : []),
   ];
 }
 

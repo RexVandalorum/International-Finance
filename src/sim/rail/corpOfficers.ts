@@ -25,7 +25,7 @@ export function corpLabel(kind: CorpKind, post: CorpPost): string {
 }
 export function corpDuty(kind: CorpKind, post: CorpPost): string {
   return {
-    president: kind === 'line' ? 'Calls on the shippers and the travelling public and keeps the agents up to the mark. An able man fills the boats.' : 'Finds the buyers and holds them. An able man sells more of the output, and at better prices.',
+    president: kind === 'line' ? 'Calls on the shippers and the traveling public and keeps the agents up to the mark. An able man fills the boats.' : 'Finds the buyers and holds them. An able man sells more of the output, and at better prices.',
     manager: kind === 'line' ? 'Runs the boats: crews, coal and the repair yards. An able man runs them cheaper and loses fewer.' : 'Runs the works: the hands, the stuff and the plant. An able man runs it cheaper and has fewer accidents.',
     treasurer: 'Keeps the books, deals with the bond houses and holds the keys to the safe. An able man borrows cheaper; a light-fingered one helps himself.',
     counsel: 'Fights the claims after an accident or a wreck, and settles for less the abler he is.',

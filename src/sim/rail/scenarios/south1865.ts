@@ -130,7 +130,7 @@ const railroads: Railroad[] = [
     id: 'atlantic-nc', name: 'Atlantic and North Carolina Railroad', short: 'Atlantic & N.C.', gauge: NORTHERN, chartered: 1852,
     control: 'The State of North Carolina', stock: 1.6 * M, bonds: 0.2 * M, insiders: 0.65, condition: 0.42, ruin: 0.4,
     segments: [seg('goldsboro', 'new-bern', 59), seg('new-bern', 'morehead-city', 36)],
-    blurb: 'Governor Morehead\'s road to the sea, built to make Beaufort harbour a great port. Union and Confederate armies held each end of it for three years.',
+    blurb: 'Governor Morehead\'s road to the sea, built to make Beaufort harbor a great port. Union and Confederate armies held each end of it for three years.',
   },
   {
     id: 'western-nc', name: 'Western North Carolina Railroad', short: 'Western N.C.', gauge: NORTHERN, chartered: 1855,
@@ -228,7 +228,7 @@ const railroads: Railroad[] = [
     id: 'brunswick-albany', name: 'Brunswick and Albany Railroad', short: 'Brunswick & Albany', gauge: SOUTHERN, chartered: 1856,
     control: 'A charter and a few miles of rusting grade', stock: 1 * M, bonds: 0, insiders: 0.3, condition: 0.6,
     segments: [],
-    blurb: 'A charter to join the harbour at Brunswick to the cotton country of southwest Georgia. Its rails were taken up in the war to mend other roads.',
+    blurb: 'A charter to join the harbor at Brunswick to the cotton country of southwest Georgia. Its rails were taken up in the war to mend other roads.',
   },
   // Florida.
   {
@@ -528,7 +528,7 @@ const barons: Baron[] = [
   },
   {
     id: 'morgan', name: 'J. Pierpont Morgan', born: 1837, arrives: 1893, arrivesMonth: 5, color: '#232323', cash: 10_000_000,
-    blurb: 'The New York banker who reorganises bankrupt roads. When the Richmond Terminal fails, its creditors will come to him.',
+    blurb: 'The New York banker who reorganizes bankrupt roads. When the Richmond Terminal fails, its creditors will come to him.',
     arrivesText: 'With the Richmond Terminal in receivership, its bondholders bring in Drexel, Morgan and Company to reorganize it.',
     aims: { aggression: 0.2, raiding: 1, building: 0, pooling: 0.9, targets: ['richmond-danville', 'east-tennessee-georgia', 'east-tennessee-virginia', 'central-georgia', 'charlotte-sc', 'georgia-rr'], summary: 'Buys the bankrupt roads out of receivership and joins them into one Southern Railway under a voting trust.' },
   },

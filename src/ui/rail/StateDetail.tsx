@@ -58,7 +58,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
     ...(federal ? [['President', president ? PRESIDENTS[president]!.name : 'Andrew Johnson'] as [string, ReactNode]] : []),
     ['Toward the railroads', <span className={mood < -0.2 ? 'down' : ''}>{moodWord(mood)}</span>],
     ...(game.opinion?.[name] !== undefined ? [['The public', <span className={game.opinion[name]! < -0.15 ? 'down' : ''} data-tip="Your rates, wrecks, strikes and name; the legislature leans its way">{opinionWord(game.opinion[name]!)}</span>] as [string, ReactNode]] : []),
-    ...(iousIn(game, name) ? [['Owed favours', iousIn(game, name)] as [string, ReactNode]] : []),
+    ...(iousIn(game, name) ? [['Owed favors', iousIn(game, name)] as [string, ReactNode]] : []),
     ['Your influence', <span className="influence-row"><span className="influence"><span style={{ width: `${Math.min(100, inf * 50)}%` }} /></span> {influenceWord(inf)}</span>],
     ['Next election', `November ${next.year}`],
   ];
@@ -130,7 +130,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
         <ul className="plain races">
           {(game.races ?? []).map((r, i) => r.body !== name ? null : (
             <li key={i}>
-              <span data-tip={`${r.friend}${r.friendParty ? ` (${PARTIES[r.friendParty]?.name})` : ''}, friendly to the railroads, against ${r.foe}${r.foeParty ? ` (${PARTIES[r.foeParty]?.name})` : ''}. A man you put in owes you a favour, and his seat counts for his party.`}>{r.seat.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())}: <strong>{r.friend}</strong></span>{' '}
+              <span data-tip={`${r.friend}${r.friendParty ? ` (${PARTIES[r.friendParty]?.name})` : ''}, friendly to the railroads, against ${r.foe}${r.foeParty ? ` (${PARTIES[r.foeParty]?.name})` : ''}. A man you put in owes you a favor, and his seat counts for his party.`}>{r.seat.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())}: <strong>{r.friend}</strong></span>{' '}
               <span className="quiet small">{Math.round(raceOdds(game, r) * 100)}%</span>{' '}
               {r.backed ? <span className="tag mine">backed</span> : (
                 <button className="link small" disabled={!!raceProblem(game, i)} data-tip={raceProblem(game, i) ?? `Back him for ${formatDollars(raceCost(game, name))}`} onClick={() => act({ type: 'backRace', index: i })}>Back {formatDollars(raceCost(game, name))}</button>

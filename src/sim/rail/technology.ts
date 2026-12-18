@@ -34,7 +34,7 @@ export interface Generation {
 const AMERICAN: Record<TechPart, Generation[]> = {
   engines: [
     { year: 1835, rating: 1.6, name: 'Old wood-burners', blurb: 'Light four-wheel and six-wheel engines of ten or twelve tons, good for a few cars at a time.' },
-    { year: 1850, rating: 2.3, name: 'Light American engines', blurb: 'The 4-4-0 of twenty tons, burning wood, with a swivelling truck for rough track.' },
+    { year: 1850, rating: 2.3, name: 'Light American engines', blurb: 'The 4-4-0 of twenty tons, burning wood, with a swiveling truck for rough track.' },
     { year: 1860, rating: 3, name: 'Heavy coal-burning Americans', blurb: 'The 4-4-0 grown to thirty tons, burning coal, pulling thirty loaded cars.' },
     { year: 1866, rating: 4, name: 'Moguls and Consolidations', blurb: 'Six and eight driving wheels for freight. A Consolidation hauls twice what an American does, if the rails will bear it.' },
     { year: 1875, rating: 4.5, name: 'Heavy Consolidations and Ten-wheelers', blurb: 'Forty-ton engines with steel boilers and fireboxes, for long trains at a steady pace.' },
@@ -78,7 +78,7 @@ const BRITISH: Record<TechPart, Generation[]> = {
     { year: 1838, rating: 1.6, name: 'Repair shops', blurb: 'Shops that can mend an engine without sending it back to the makers.' },
     { year: 1845, rating: 2, name: 'The electric telegraph', blurb: 'Cooke and Wheatstone\'s needles let the stations warn each other of trains on the line.' },
     { year: 1847, rating: 2.3, name: 'Central works and goods depots', blurb: 'Works like Crewe and Swindon that build engines, and depots with hydraulic cranes.' },
-    { year: 1855, rating: 2.8, name: 'Block working and great goods yards', blurb: 'One train to a section at a time, and yards for marshalling long goods trains.' },
+    { year: 1855, rating: 2.8, name: 'Block working and great goods yards', blurb: 'One train to a section at a time, and yards for marshaling long goods trains.' },
   ],
 };
 

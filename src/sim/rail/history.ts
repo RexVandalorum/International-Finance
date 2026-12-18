@@ -393,7 +393,7 @@ const H: Record<string, RoadHistory> = {
     founders: 'Theodore Judah, engineer, and the Big Four of Sacramento: Leland Stanford, Collis P. Huntington, Mark Hopkins and Charles Crocker.',
     milestones: [
       [1861, 'Incorporated in June, on Judah\'s survey over the Sierra Nevada.'],
-      [1863, 'Ground is broken at Sacramento in January; Judah dies of fever in November after quarrelling with the Four.'],
+      [1863, 'Ground is broken at Sacramento in January; Judah dies of fever in November after quarreling with the Four.'],
       [1865, 'Crocker begins hiring Chinese workers, who soon make up most of its force.'],
       [1867, 'The Summit Tunnel is holed through the granite of the Sierra.'],
       [1869, 'Meets the Union Pacific at Promontory Summit on May 10.'],
@@ -680,7 +680,7 @@ const H: Record<string, RoadHistory> = {
     milestones: [
       [1836, 'Its Act passes.'],
       [1841, 'Opens from Merthyr Tydfil to Cardiff, to carry iron and coal to the sea.'],
-      [1901, 'The Taff Vale case: the Lords make a trade union pay for a strike, and the Labour Party grows out of the anger.'],
+      [1901, 'The Taff Vale case: the Lords make a trade union pay for a strike, and the Labor Party grows out of the anger.'],
     ],
   },
   'edinburgh-glasgow': {

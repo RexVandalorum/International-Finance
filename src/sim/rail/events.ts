@@ -160,7 +160,7 @@ const MANIA_TIMELINE: TimelineEvent[] = [
       s.market *= 0.85;
       trend(s, 0.99, 0.9, 10);
       if (s.cycle) s.cycle.strain = Math.max(s.cycle.strain, 0.5);
-      news.push({ pop: 'panic', kind: 'event', text: 'The Bank of England raises its rate to three per cent, and then to three and a half. The Times calls the railway mania a delusion and counts the money the schemes before Parliament would need: more than the whole country has. Scrip falls by half in a fortnight, and the potato crop in Ireland is reported rotten in the ground.' });
+      news.push({ pop: 'panic', kind: 'event', text: 'The Bank of England raises its rate to three percent, and then to three and a half. The Times calls the railway mania a delusion and counts the money the schemes before Parliament would need: more than the whole country has. Scrip falls by half in a fortnight, and the potato crop in Ireland is reported rotten in the ground.' });
     },
   },
   {
@@ -187,7 +187,7 @@ const MANIA_TIMELINE: TimelineEvent[] = [
     scenario: MANIA, id: 'calls', year: 1846, month: 10,
     run: (s, news) => {
       trend(s, 0.98, 0.9, 14);
-      news.push({ kind: 'event', text: 'The calls come in. The lines authorised last year want their money, and holders of scrip must find five pounds a share, then five more. Men sell their good stock to pay the calls on their bad, and the market sags under it.' });
+      news.push({ kind: 'event', text: 'The calls come in. The lines authorized last year want their money, and holders of scrip must find five pounds a share, then five more. Men sell their good stock to pay the calls on their bad, and the market sags under it.' });
     },
   },
   {
@@ -203,7 +203,7 @@ const MANIA_TIMELINE: TimelineEvent[] = [
       s.market *= 0.93;
       s.economy = Math.max(0.85, s.economy - 0.03);
       if (s.cycle) s.cycle.strain = Math.max(s.cycle.strain, 0.7);
-      news.push({ pop: 'panic', kind: 'event', text: 'The Bank raises its rate to five per cent and will discount nothing longer than a month. Bills are hawked about Lombard Street at nine and ten per cent. Wheat stands at a hundred shillings.' });
+      news.push({ pop: 'panic', kind: 'event', text: 'The Bank raises its rate to five percent and will discount nothing longer than a month. Bills are hawked about Lombard Street at nine and ten percent. Wheat stands at a hundred shillings.' });
     },
   },
   {
@@ -221,7 +221,7 @@ const MANIA_TIMELINE: TimelineEvent[] = [
       s.creditCrunch = 14;
       trend(s, 0.85, 0.85, 24);
       if (s.cycle) Object.assign(s.cycle, { strain: 0.05, warned: -1 });
-      news.push({ pop: 'panic', kind: 'event', text: 'Panic. The Royal Bank of Liverpool stops, then the Newcastle Union Bank and a dozen country banks. The Bank of England\'s rate goes to eight per cent and its reserve to almost nothing. On the twenty-fifth the Government writes to the Bank that it may break the Act of 1844; the panic stops, but no one will lend on a railway for a year.' });
+      news.push({ pop: 'panic', kind: 'event', text: 'Panic. The Royal Bank of Liverpool stops, then the Newcastle Union Bank and a dozen country banks. The Bank of England\'s rate goes to eight percent and its reserve to almost nothing. On the twenty-fifth the Government writes to the Bank that it may break the Act of 1844; the panic stops, but no one will lend on a railway for a year.' });
     },
   },
   {

@@ -16,7 +16,7 @@ const LAKE: Extra = { port: 'lake', water: 'lakes' };
 const CANAL: Extra = { water: 'canal' };
 
 const NEW_JERSEY: Row[] = [
-  ['newark', 'Newark', 40.735, -74.17, 38_900, [38.9, 71.9, 105.1, 136.5], 'Leather, hats, jewellery and carriages on the Passaic, with the Morris Canal at its back door and New York across the meadows.', { merchandise: 80, passengers: 90 }, { draws: { coal: 0.4 } }],
+  ['newark', 'Newark', 40.735, -74.17, 38_900, [38.9, 71.9, 105.1, 136.5], 'Leather, hats, jewelry and carriages on the Passaic, with the Morris Canal at its back door and New York across the meadows.', { merchandise: 80, passengers: 90 }, { draws: { coal: 0.4 } }],
   ['paterson', 'Paterson', 40.92, -74.17, 11_300, [11.3, 19.6, 33.6, 51], 'The Great Falls of the Passaic turn the cotton mills, and Rogers builds locomotives for half the country.', { merchandise: 40, passengers: 25 }, { industry: 'iron' }],
   ['new-brunswick', 'New Brunswick', 40.49, -74.45, 10_000, [10, 11.3, 15.1, 17.2], 'Rutgers College and the India rubber works, where the Delaware and Raritan Canal meets tidewater.', { merchandise: 30, passengers: 25 }, CANAL],
   ['morristown', 'Morristown', 40.8, -74.48, 3_000, [3, 4, 5.7, 6.8], 'Washington\'s winter quarters, in the iron hills along the Morris Canal.', { merchandise: 10, grain: 10, passengers: 10 }, { hilly: true }],
@@ -40,11 +40,11 @@ const PENNSYLVANIA: Row[] = [
 
 const OHIO: Row[] = [
   ['youngstown', 'Youngstown', 41.1, -80.65, 2_800, [2.8, 2.8, 8.1, 15.4], 'Blast furnaces on the Mahoning, burning the block coal dug beside them.', { merchandise: 20, coal: 60, passengers: 10 }, { industry: 'iron', water: 'canal' }],
-  ['ashtabula', 'Ashtabula', 41.87, -80.79, 1_300, [1.3, 1.5, 1.9, 4.4], 'A lake harbour on the road from Erie to Cleveland.', { grain: 20, passengers: 5 }, LAKE],
+  ['ashtabula', 'Ashtabula', 41.87, -80.79, 1_300, [1.3, 1.5, 1.9, 4.4], 'A lake harbor on the road from Erie to Cleveland.', { grain: 20, passengers: 5 }, LAKE],
   ['painesville', 'Painesville', 41.72, -81.25, 2_600, [2.6, 2.6, 3.7, 3.8], 'The Lake County seat, among the nurseries and the Western Reserve dairies.', { grain: 20, livestock: 15, passengers: 10 }],
   ['canton', 'Canton', 40.8, -81.38, 2_600, [2.6, 4, 8.7, 12.3], 'The Stark County seat, with wheat farms around it and reapers made in its shops.', { grain: 30, merchandise: 10, passengers: 10 }],
   ['wooster', 'Wooster', 40.8, -81.94, 2_800, [2.8, 3.6, 5.4, 5.8], 'The Wayne County seat, in rich wheat country on the Killbuck.', { grain: 30, livestock: 15, passengers: 10 }],
-  ['steubenville', 'Steubenville', 40.36, -80.63, 6_100, [6.1, 6.2, 8.1, 12.1], 'Woollen mills, glass and coal on the Ohio below Wheeling.', { coal: 60, merchandise: 20, passengers: 15 }, { port: 'river', water: 'ohio' }],
+  ['steubenville', 'Steubenville', 40.36, -80.63, 6_100, [6.1, 6.2, 8.1, 12.1], 'Woolen mills, glass and coal on the Ohio below Wheeling.', { coal: 60, merchandise: 20, passengers: 15 }, { port: 'river', water: 'ohio' }],
 ];
 
 const CONNECTICUT: Row[] = [
@@ -55,7 +55,7 @@ const CONNECTICUT: Row[] = [
 ];
 
 const RHODE_ISLAND: Row[] = [
-  ['providence', 'Providence', 41.82, -71.41, 41_500, [41.5, 50.7, 68.9, 104.9], 'Jewellery, screws, steam engines and the Browns\' cotton mills, at the head of Narragansett Bay. Its own road runs to Boston and Stonington.', { merchandise: 130, passengers: 120 }, { ...SEA, draws: { coal: 0.5, grain: 1 } }],
+  ['providence', 'Providence', 41.82, -71.41, 41_500, [41.5, 50.7, 68.9, 104.9], 'Jewelry, screws, steam engines and the Browns\' cotton mills, at the head of Narragansett Bay. Its own road runs to Boston and Stonington.', { merchandise: 130, passengers: 120 }, { ...SEA, draws: { coal: 0.5, grain: 1 } }],
 ];
 
 const MASSACHUSETTS: Row[] = [
@@ -94,7 +94,7 @@ const CANADA: Row[] = [
   ['brantford', 'Brantford', 43.14, -80.26, 3_900, [3.9, 6.3, 8.1, 9.6], 'Joseph Brant\'s ford on the Grand River, with stove foundries and a canal to Lake Erie.', { grain: 25, merchandise: 10, passengers: 10 }],
   ['london-on', 'London', 42.98, -81.25, 7_000, [7, 11.6, 15.8, 19.7], 'The market of the western peninsula of Canada West, on the Thames.', { grain: 40, livestock: 15, passengers: 20 }],
   ['guelph', 'Guelph', 43.55, -80.25, 1_900, [1.9, 5.1, 6.9, 9.9], 'The Canada Company\'s town on the Speed, among wheat farms and Scotch settlers.', { grain: 25, livestock: 10, passengers: 5 }],
-  ['cobourg', 'Cobourg', 43.96, -78.17, 3_900, [3.9, 5, 4.4, 5], 'A Lake Ontario harbour that is building a railroad north to Peterborough and a fine town hall it cannot pay for.', { grain: 30, passengers: 10 }, LAKE],
+  ['cobourg', 'Cobourg', 43.96, -78.17, 3_900, [3.9, 5, 4.4, 5], 'A Lake Ontario harbor that is building a railroad north to Peterborough and a fine town hall it cannot pay for.', { grain: 30, passengers: 10 }, LAKE],
   ['belleville', 'Belleville', 44.16, -77.38, 4_600, [4.6, 6.3, 7.3, 9.5], 'Lumber and flour on the Bay of Quinte.', { grain: 25, merchandise: 10, passengers: 10 }, LAKE],
 ];
 

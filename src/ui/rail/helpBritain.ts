@@ -5,7 +5,7 @@ import type { HelpEntry, HelpTopic } from './help';
 // here, the note on the game is replaced as well.
 
 export const BRITISH_HELP: Partial<Record<HelpTopic, Partial<HelpEntry>>> = {
-  shares: { history: 'Railway shares were sold in instalments: you paid a deposit for scrip and the company called the rest as it built. In 1845 the newspapers carried pages of new schemes every week, and clerks, curates and widows bought scrip they could never pay up.' },
+  shares: { history: 'Railway shares were sold in installments: you paid a deposit for scrip and the company called the rest as it built. In 1845 the newspapers carried pages of new schemes every week, and clerks, curates and widows bought scrip they could never pay up.' },
   margin: { history: 'Brokers lent on railway scrip at the height of the Mania. When the calls came in 1846 and 1847, men who had bought on credit had to sell, and the prices of even the best lines fell by half.' },
   notoriety: { history: 'Hudson was the most famous man in England in 1845 and its most notorious in 1849, when the shareholders\' committees found what he had done with their money. Thackeray, Punch and the Times made the Railway King a byword.' },
   gazette: { history: 'The Railway Times, Herapath\'s Railway Journal and the Railway Chronicle carried prospectuses, share lists and gossip, and lived on the advertising of new schemes. In the autumn of 1845 they printed supplements to fit them all.' },
@@ -52,7 +52,7 @@ export const BRITISH_HELP: Partial<Record<HelpTopic, Partial<HelpEntry>>> = {
   },
   legislatures: {
     title: 'Parliament',
-    game: 'A map of the committees on English, Welsh and Scottish bills, with Parliament in a tile out at sea, coloured by the overlay you pick. Left-click one for its special projects and prices, its election agents and whether your lobbyist works there; right-click it for its people and chairmen. A scroll marks bills before it; a hat an election agent: green yours, gold to be had, red a rival\'s.',
+    game: 'A map of the committees on English, Welsh and Scottish bills, with Parliament in a tile out at sea, colored by the overlay you pick. Left-click one for its special projects and prices, its election agents and whether your lobbyist works there; right-click it for its people and chairmen. A scroll marks bills before it; a hat an election agent: green yours, gold to be had, red a rival\'s.',
     history: 'The Board of Trade under Dalhousie reported on every railway bill in 1845, but Parliament took no notice and threw its railway department over within the year.',
   },
   congress: {
@@ -65,7 +65,7 @@ export const BRITISH_HELP: Partial<Record<HelpTopic, Partial<HelpEntry>>> = {
   backgrounds: { history: 'The Mania drew money from every class: country gentlemen, City men, Liverpool merchants, Quaker bankers, and the clerks and curates who put their savings into scrip.' },
   exchange: {
     game: 'What your own money can buy besides railway shares: Consols and foreign stocks, the shares of the canals, docks, gas and steamship companies, and the produce of the world on the London market. Prices move with the harvest, the money market and the news.',
-    history: 'Consols were the safe money of the country, paying three per cent. Foreign loans, the Spanish and Mexican especially, had ruined their buyers in the twenties and still traded at a fraction of their face.',
+    history: 'Consols were the safe money of the country, paying three percent. Foreign loans, the Spanish and Mexican especially, had ruined their buyers in the twenties and still traded at a fraction of their face.',
   },
   broker: { history: 'Railway shares were first dealt in Liverpool, Manchester and Leeds, where new stock exchanges were opened in 1844 and 1845. The London house was slower to take them up.' },
   orders: { history: 'Brokers took orders to buy or sell at a price, and jobbers made the market in the House.' },

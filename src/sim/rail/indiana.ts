@@ -177,7 +177,7 @@ export const FOUNDINGS: Founding[] = [
     id: 'new-albany-salem', year: 1847, month: 7, baron: 'brooks', name: 'New Albany and Salem Railroad', short: 'New Albany & Salem', control: 'James Brooks and the New Albany merchants',
     capital: 1.0 * M, paid: 0.3, county: 0.2 * M, route: ['new-albany', 'salem', 'bedford', 'bloomington', 'greencastle', 'crawfordsville', 'lafayette', 'michigan-city'],
     blurb: 'Chartered to run thirty-five miles into the knobs and meant to run nearly three hundred, from the Ohio across the whole length of the state to Lake Michigan. New Albany will pay for it with bonds, and so will every county it touches.',
-    news: 'The New Albany and Salem Railroad is organised at New Albany, with James Brooks in the chair. The county votes it two hundred thousand dollars of bonds before a mile is surveyed.',
+    news: 'The New Albany and Salem Railroad is organized at New Albany, with James Brooks in the chair. The county votes it two hundred thousand dollars of bonds before a mile is surveyed.',
   },
   {
     id: 'jeffersonville', year: 1848, month: 1, name: 'Jeffersonville Railroad', short: 'Jeffersonville', control: 'A Jeffersonville board, with Louisville money behind it',
@@ -219,7 +219,7 @@ export const FOUNDINGS: Founding[] = [
     id: 'columbus-piqua', year: 1849, month: 8, name: 'Columbus, Piqua and Indiana Railroad', short: 'Columbus, Piqua & Ind.', control: 'A Columbus board',
     capital: 1.4 * M, paid: 0.3, route: ['columbus-oh', 'union-city'],
     blurb: 'A road from the Ohio capital due west through Urbana and Piqua to the Indiana line at Union City. The Pennsylvania men watch it closely: it is the straight road from Pittsburgh to Indianapolis.',
-    news: 'The Columbus, Piqua and Indiana Railroad is organised at Columbus to build west to the Indiana line at Union City.',
+    news: 'The Columbus, Piqua and Indiana Railroad is organized at Columbus to build west to the Indiana line at Union City.',
   },
   {
     id: 'dayton-western', year: 1850, month: 6, name: 'Dayton and Western Railroad', short: 'Dayton & Western', control: 'A Dayton board',
@@ -231,13 +231,13 @@ export const FOUNDINGS: Founding[] = [
     id: 'ohio-indiana', year: 1850, month: 9, name: 'Ohio and Indiana Railroad', short: 'Ohio & Indiana', control: 'A board of Pittsburgh and Crestline men',
     capital: 1.5 * M, paid: 0.4, route: ['lima', 'fort-wayne'],
     blurb: 'The Pittsburgh road\'s way west: from Crestline across the Black Swamp by Lima to Fort Wayne. Pittsburgh money and Pittsburgh iron.',
-    news: 'The Ohio and Indiana Railroad is organised to carry the Pittsburgh road west from Crestline through Lima to Fort Wayne.',
+    news: 'The Ohio and Indiana Railroad is organized to carry the Pittsburgh road west from Crestline through Lima to Fort Wayne.',
   },
   {
     id: 'indiana-central', year: 1851, month: 2, name: 'Indiana Central Railway', short: 'Indiana Central', control: 'An Indianapolis and Richmond board',
     capital: 0.9 * M, paid: 0.5, county: 0.1 * M, route: ['indianapolis', 'greenfield', 'richmond'],
     blurb: 'The National Road by rail: due east from the capital through Greenfield and Knightstown to Richmond, to meet the Dayton road at the Ohio line.',
-    news: 'The Indiana Central Railway is organised to build from Indianapolis east along the National Road to Richmond.',
+    news: 'The Indiana Central Railway is organized to build from Indianapolis east along the National Road to Richmond.',
   },
   {
     id: 'fort-wayne-chicago', year: 1852, month: 5, name: 'Fort Wayne and Chicago Railroad', short: 'Fort Wayne & Chicago', control: 'A Fort Wayne board, with Pittsburgh friends',
@@ -255,7 +255,7 @@ export const FOUNDINGS: Founding[] = [
     id: 'cincinnati-chicago', year: 1853, month: 8, name: 'Cincinnati, Logansport and Chicago Railway', short: 'Cincinnati & Chicago', control: 'A Richmond and Logansport board',
     capital: 1.2 * M, paid: 0.25, county: 0.1 * M, route: ['richmond', 'new-castle', 'anderson', 'kokomo', 'logansport'],
     blurb: 'A road diagonally across the state from Richmond to Logansport, on the way from Cincinnati to Chicago. It has the longest name and the least money of any road in Indiana.',
-    news: 'The Cincinnati, Logansport and Chicago Railway is organised to cross the state from Richmond to Logansport by New Castle, Anderson and Kokomo.',
+    news: 'The Cincinnati, Logansport and Chicago Railway is organized to cross the state from Richmond to Logansport by New Castle, Anderson and Kokomo.',
   },
   {
     id: 'terre-haute-alton', year: 1854, month: 3, name: 'Terre Haute, Alton and St. Louis Railroad', short: 'Terre Haute & Alton', control: 'A Terre Haute and Alton board',
@@ -336,9 +336,9 @@ export const UNIONS: Union[] = [
   { key: 'icl', year: 1867, month: 6, buyer: 'lawrenceburg-indianapolis', target: 'lafayette-indianapolis', rename: 'Indianapolis, Cincinnati and Lafayette Railroad', text: 'Consolidation. The Indianapolis and Cincinnati and the Lafayette road are joined as one line from the Ohio to the Wabash through the capital.' },
   { key: 'panhandle', year: 1868, month: 2, buyer: 'columbus-piqua', target: 'cincinnati-chicago', rename: 'Columbus, Chicago and Indiana Central Railway', lessee: 'thomson', text: 'Consolidation. The Columbus and Indianapolis Central and the Chicago and Great Eastern are made one company of six hundred miles, and the Pennsylvania takes it, through its Pan Handle road, as the western end of its line from Pittsburgh.' },
   { key: 'bee-line', year: 1868, month: 5, buyer: 'bellefontaine', rename: 'Cleveland, Columbus, Cincinnati and Indianapolis Railway', text: 'The Bee Line is made one company from Cleveland to Indianapolis, with Cleveland men in charge of all of it.' },
-  { key: 'pfwc-lease', year: 1869, month: 7, buyer: 'ohio-indiana', lessee: 'thomson', text: 'The Pennsylvania Railroad takes the Pittsburgh, Fort Wayne and Chicago on a lease of nine hundred and ninety-nine years, at twelve per cent on its stock. Pittsburgh to Chicago is one road.' },
+  { key: 'pfwc-lease', year: 1869, month: 7, buyer: 'ohio-indiana', lessee: 'thomson', text: 'The Pennsylvania Railroad takes the Pittsburgh, Fort Wayne and Chicago on a lease of nine hundred and ninety-nine years, at twelve percent on its stock. Pittsburgh to Chicago is one road.' },
   { key: 'lsms-name', year: 1869, month: 8, buyer: 'michigan-southern', rename: 'Lake Shore and Michigan Southern Railway', text: 'The roads from Buffalo by the lake shore to Toledo and Chicago are joined as the Lake Shore and Michigan Southern.' },
-  { key: 'lnac-name', year: 1869, month: 10, buyer: 'new-albany-salem', rename: 'Louisville, New Albany and Chicago Railway', text: 'The old New Albany and Salem, three times reorganised, takes the name of the Louisville, New Albany and Chicago.' },
+  { key: 'lnac-name', year: 1869, month: 10, buyer: 'new-albany-salem', rename: 'Louisville, New Albany and Chicago Railway', text: 'The old New Albany and Salem, three times reorganized, takes the name of the Louisville, New Albany and Chicago.' },
   { key: 'lsms-vanderbilt', year: 1869, month: 11, buyer: 'michigan-southern', lessee: 'vanderbilt', text: 'LeGrand Lockwood, ruined on Black Friday, must sell his Lake Shore shares, and Commodore Vanderbilt buys them. The Lake Shore is the New York Central\'s road to Chicago.' },
 ];
 
@@ -472,7 +472,7 @@ const LOCALS = [
 
 const STRANGERS = [
   'Colonel Hiram Pettengill, lately of New Orleans', 'Major Asa Boggs of Cincinnati, who says he built half the roads in Ohio', 'Dr. Elias Throckmorton, a physician no one in {A} has consulted',
-  'the Honourable Lucius Fairweather of New York', 'General Amos Q. Higbee, of no particular army', 'Judge Ransom Tuttle, who arrived in {A} last month', 'Captain Orrin Blodgett, a steamboat man between boats',
+  'the Honorable Lucius Fairweather of New York', 'General Amos Q. Higbee, of no particular army', 'Judge Ransom Tuttle, who arrived in {A} last month', 'Captain Orrin Blodgett, a steamboat man between boats',
   'Mr. Silas Gookin, a New York broker with letters from everyone', 'Professor Thaddeus Quill, engineer, of Philadelphia',
 ];
 

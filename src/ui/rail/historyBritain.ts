@@ -148,7 +148,7 @@ export const BRITISH_FIGURES: Figure[] = [
     roads: ['Glasgow, Paisley and Greenock', 'Grand Junction', 'London and North Western'],
     paragraphs: [
       'A captain of the East India Company\'s army who became secretary of the Glasgow, Paisley and Greenock and in 1841 of the Grand Junction. He was the first great professional manager of a railway, a master of statistics and of the treaty, the rate agreement and the threat.',
-      'As general manager of the London and North Western from 1846 he held the company\'s traffic against all comers by a web of agreements with its neighbours, until the Great Northern and his own board broke him in 1858.',
+      'As general manager of the London and North Western from 1846 he held the company\'s traffic against all comers by a web of agreements with its neighbors, until the Great Northern and his own board broke him in 1858.',
     ],
     accomplishments: ['Wrote the first papers on depreciation and costing for a railway', 'Kept the North Western the most profitable large company in the kingdom for a decade'],
     scandals: ['Ran the "Euston Square Confederacy", a ring of companies to keep the Great Northern out of the North West'],

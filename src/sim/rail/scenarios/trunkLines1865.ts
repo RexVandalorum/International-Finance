@@ -49,7 +49,7 @@ const cities: City[] = [
   { id: 'springfield', town: true, name: 'Springfield', state: 'Illinois', lat: 39.8, lon: -89.65, population: 9_300, note: 'Lincoln\'s town, in the corn country.', ships: { grain: 130, livestock: 30, passengers: 40 }, west: true },
   { id: 'peoria', town: true, name: 'Peoria', state: 'Illinois', lat: 40.69, lon: -89.59, population: 14_000, note: 'Distilleries and grain on the Illinois River.', ships: { grain: 160, livestock: 30, passengers: 40 }, west: true },
   // Towns on the map in 1865: some on a line already, most waiting for one.
-  { id: 'utica', town: true, name: 'Utica', state: 'New York', lat: 43.1, lon: -75.23, population: 22_500, note: 'Woollen mills and the Mohawk valley dairies.', ships: { merchandise: 40, livestock: 20, passengers: 40 } },
+  { id: 'utica', town: true, name: 'Utica', state: 'New York', lat: 43.1, lon: -75.23, population: 22_500, note: 'Woolen mills and the Mohawk valley dairies.', ships: { merchandise: 40, livestock: 20, passengers: 40 } },
   { id: 'schenectady', town: true, name: 'Schenectady', state: 'New York', lat: 42.81, lon: -73.94, population: 9_600, note: 'Locomotive works and broom-corn on the Mohawk flats.', ships: { merchandise: 30, passengers: 30 } },
   { id: 'poughkeepsie', town: true, name: 'Poughkeepsie', state: 'New York', lat: 41.7, lon: -73.92, population: 14_700, port: 'river', note: 'A Hudson river town of breweries and carriage shops.', ships: { merchandise: 25, passengers: 35 }, water: 'river' },
   { id: 'ithaca', town: true, hilly: true, name: 'Ithaca', state: 'New York', lat: 42.44, lon: -76.5, population: 6_800, note: 'At the head of Cayuga Lake. Ezra Cornell is founding a university here.', ships: { grain: 30, passengers: 20 } },
@@ -60,7 +60,7 @@ const cities: City[] = [
   { id: 'johnstown', town: true, industry: 'iron', hilly: true, name: 'Johnstown', state: 'Pennsylvania', lat: 40.33, lon: -78.92, population: 4_200, note: 'The Cambria Iron Works, rolling rails for half the country.', ships: { merchandise: 60, passengers: 15 }, draws: { coal: 0.6 } },
   { id: 'meadville', town: true, name: 'Meadville', state: 'Pennsylvania', lat: 41.64, lon: -80.15, population: 3_800, note: 'Close to the oil regions, and filling with oil men.', ships: { grain: 20, passengers: 20 } },
   { id: 'wilkes-barre', town: true, industry: 'coal', hilly: true, name: 'Wilkes-Barre', state: 'Pennsylvania', lat: 41.25, lon: -75.88, population: 4_300, note: 'Anthracite from the Wyoming valley.', ships: { coal: 600, passengers: 20 } },
-  { id: 'steubenville', town: true, industry: 'coal', name: 'Steubenville', state: 'Ohio', lat: 40.36, lon: -80.63, population: 6_200, port: 'river', note: 'Coal and woollen mills on the upper Ohio.', ships: { coal: 200, merchandise: 20, passengers: 15 }, water: 'ohio' },
+  { id: 'steubenville', town: true, industry: 'coal', name: 'Steubenville', state: 'Ohio', lat: 40.36, lon: -80.63, population: 6_200, port: 'river', note: 'Coal and woolen mills on the upper Ohio.', ships: { coal: 200, merchandise: 20, passengers: 15 }, water: 'ohio' },
   { id: 'zanesville', town: true, name: 'Zanesville', state: 'Ohio', lat: 39.94, lon: -82.01, population: 9_200, note: 'Potteries and flour mills on the Muskingum.', ships: { merchandise: 30, grain: 40, passengers: 20 } },
   { id: 'dayton', town: true, name: 'Dayton', state: 'Ohio', lat: 39.76, lon: -84.19, population: 20_100, note: 'Car works, paper mills and the Miami canal.', ships: { merchandise: 50, grain: 60, livestock: 20, passengers: 40 }, west: true },
   { id: 'mansfield', town: true, name: 'Mansfield', state: 'Ohio', lat: 40.76, lon: -82.52, population: 4_600, ships: { grain: 50, livestock: 15, passengers: 15 } },
@@ -87,7 +87,7 @@ const cities: City[] = [
   { id: 'portland', name: 'Portland', state: 'Maine', lat: 43.66, lon: -70.26, population: 26_000, port: 'sea', note: 'Canada\'s winter port: when the St. Lawrence freezes, the Grand Trunk brings the grain here.', ships: { merchandise: 100, passengers: 120 }, draws: { grain: 1.2 } },
   { id: 'worcester', town: true, name: 'Worcester', state: 'Massachusetts', lat: 42.26, lon: -71.8, population: 25_000, note: 'Wire mills and machine shops in the middle of the state.', ships: { merchandise: 80, passengers: 60 } },
   { id: 'springfield-ma', town: true, name: 'Springfield', state: 'Massachusetts', lat: 42.1, lon: -72.59, population: 15_200, note: 'The national armory, and the crossing of the Connecticut.', ships: { merchandise: 50, passengers: 60 } },
-  { id: 'pittsfield', town: true, hilly: true, name: 'Pittsfield', state: 'Massachusetts', lat: 42.45, lon: -73.25, population: 8_000, note: 'Woollen and paper mills in the Berkshires.', ships: { merchandise: 30, passengers: 15 } },
+  { id: 'pittsfield', town: true, hilly: true, name: 'Pittsfield', state: 'Massachusetts', lat: 42.45, lon: -73.25, population: 8_000, note: 'Woolen and paper mills in the Berkshires.', ships: { merchandise: 30, passengers: 15 } },
   { id: 'lowell', town: true, name: 'Lowell', state: 'Massachusetts', lat: 42.64, lon: -71.32, population: 36_800, note: 'The mill city on the Merrimack, the biggest cotton works in the country.', ships: { merchandise: 140, passengers: 50 }, draws: { coal: 0.5 } },
   { id: 'concord-nh', town: true, name: 'Concord', state: 'New Hampshire', lat: 43.21, lon: -71.54, population: 10_900, note: 'The state capital, where the Concord coaches are built.', ships: { merchandise: 25, passengers: 25 } },
   { id: 'bridgeport', town: true, name: 'Bridgeport', state: 'Connecticut', lat: 41.18, lon: -73.19, population: 13_300, port: 'sea', note: 'Sewing machines, carriages and P. T. Barnum.', ships: { merchandise: 50, passengers: 35 } },
@@ -138,7 +138,7 @@ const cities: City[] = [
   { id: 'decatur-il', town: true, name: 'Decatur', state: 'Illinois', lat: 39.84, lon: -88.95, population: 3_800, note: 'Where the Illinois Central crosses the Great Western on the Sangamon prairie.', ships: { grain: 90, livestock: 25, passengers: 10 }, west: true },
   { id: 'ottawa', town: true, industry: 'lumber', name: 'Ottawa', state: 'Canada', lat: 45.42, lon: -75.7, population: 14_700, note: 'The lumber town on the Ottawa River that the Queen chose for the capital. The Parliament buildings are going up on the hill, and the mills at the Chaudière cut more pine than any in the world.', ships: { merchandise: 120, passengers: 30 } },
   { id: 'st-catharines', town: true, name: 'St. Catharines', state: 'Canada', lat: 43.16, lon: -79.24, population: 6_300, port: 'lake', note: 'Shipyards and mills on the Welland Canal, which carries the upper lakes\' grain round Niagara.', ships: { grain: 40, passengers: 20 }, water: 'lakes' },
-  { id: 'brantford', town: true, name: 'Brantford', state: 'Canada', lat: 43.14, lon: -80.26, population: 6_300, note: 'Stove foundries and plough works on the Grand River, on the Buffalo and Lake Huron.', ships: { merchandise: 30, grain: 40, passengers: 15 } },
+  { id: 'brantford', town: true, name: 'Brantford', state: 'Canada', lat: 43.14, lon: -80.26, population: 6_300, note: 'Stove foundries and plow works on the Grand River, on the Buffalo and Lake Huron.', ships: { merchandise: 30, grain: 40, passengers: 15 } },
   { id: 'guelph', town: true, name: 'Guelph', state: 'Canada', lat: 43.55, lon: -80.25, population: 5_100, note: 'A Grand Trunk town in the best wheat country in Canada West.', ships: { grain: 50, passengers: 15 } },
 ];
 
@@ -254,7 +254,7 @@ const lines1865: Railroad[] = [
       { from: 'pittsburgh', to: 'fort-wayne', miles: 320, via: [[-80.29, 40.71], [-81.1, 40.92], [-81.38, 40.8], [-81.94, 40.8], [-82.74, 40.79], [-82.98, 40.81], [-83.28, 40.83], [-84.58, 40.87]] },
       { from: 'fort-wayne', to: 'chicago', miles: 148, via: [[-85.85, 41.24], [-86.31, 41.34], [-87.06, 41.47], [-87.4, 41.6]] },
     ],
-    blurb: 'Carries the Pennsylvania\'s traffic on to Chicago. Reorganised after its 1859 bankruptcy and heavily bonded.',
+    blurb: 'Carries the Pennsylvania\'s traffic on to Chicago. Reorganized after its 1859 bankruptcy and heavily bonded.',
   },
   {
     id: 'baltimore-ohio', name: 'Baltimore and Ohio Railroad', short: 'B&O', gauge: 'standard', chartered: 1827,

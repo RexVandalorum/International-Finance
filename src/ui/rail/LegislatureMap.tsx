@@ -248,7 +248,7 @@ const KEYS: Record<Overlay, [RGB, string][]> = {
   party: [],
   mood: [[HOSTILE, 'Hostile'], [NEUTRAL, 'Wary'], [FRIENDLY, 'Friendly'], [OWNED, 'Bought']],
   public: [[HOSTILE, 'Angry'], [NEUTRAL, 'Grumbling'], [FRIENDLY, 'Content']],
-  laws: [[GOOD_LAW, 'In your favour'], [RATE_LAW, 'Against you'], [MIXED, 'Both']],
+  laws: [[GOOD_LAW, 'In your favor'], [RATE_LAW, 'Against you'], [MIXED, 'Both']],
   influence: [[mix(PAPER, INFLUENCE, 0.35), 'A few friends'], [INFLUENCE, 'The state house']],
   lobbyist: [[PAPER, 'Not worked'], [LOBBY_LIGHT, 'He works here'], [LOBBY_DARK, 'Much done']],
   warrants: [[WARRANT, 'Warrant'], [CONTEMPT, 'Contempt'], [SUIT, 'Suit or judgment'], [SHIELD, 'Friendly judges']],

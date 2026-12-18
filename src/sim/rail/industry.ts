@@ -208,7 +208,7 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
   },
   farm: {
     label: 'Grain farm', product: 'wheat and corn', freight: 'grain', mark: 'grain',
-    blurb: 'Thousands of acres under the plough with hired gangs and reapers. Grain is the railroads\' greatest freight, and it moves after the harvest.',
+    blurb: 'Thousands of acres under the plow with hired gangs and reapers. Grain is the railroads\' greatest freight, and it moves after the harvest.',
     output: 7_000, price: 22, swing: 0.7, supplies: 6.5, labor: 66_000, cost: 90_000, months: 9,
     site: (c, country) => country === 'us' && c.population < 15_000 && !c.hilly && FARMING.has(c.state), siteWhy: 'Grain farms want the open prairie around a small town.',
     countries: ['us'],
@@ -228,7 +228,7 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
     site: (c) => !!c.water || !!c.port || c.population >= 8_000, siteWhy: 'A mill wants water power or a town of some size.',
   },
   packing: {
-    label: 'Packing house', product: 'barrelled pork and beef', freight: 'merchandise', mark: 'stockyards',
+    label: 'Packing house', product: 'barreled pork and beef', freight: 'merchandise', mark: 'stockyards',
     blurb: 'Killing floors and smoke houses by the stockyards. It buys stock by the trainload and ships meat east.',
     output: 2_400, price: 150, swing: 0.6, supplies: 17, labor: 52_000, cost: 145_000, months: 7,
     inputs: [{ label: 'Livestock', own: ['ranch', 'stockfarm'], freight: 'livestock', per: 1.8, price: 50, from: cattleCountry }],
@@ -269,7 +269,7 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
     label: 'Wharves and warehouses', product: 'tons handled', freight: 'merchandise', mark: 'port',
     blurb: 'Piers, sheds and an elevator where the railroads meet the boats. It earns on every ton that changes hands here, more for every railroad that reaches the water.',
     output: 60_000, price: 0.5, swing: 0.9, supplies: 0, labor: 24_000, cost: 110_000, months: 6, trade: true,
-    site: (c) => !!c.port, siteWhy: 'Wharves need a harbour or a landing.',
+    site: (c) => !!c.port, siteWhy: 'Wharves need a harbor or a landing.',
   },
 };
 
@@ -333,7 +333,7 @@ export const SAFETY_RULES: Record<SafetyRule, { label: string; upkeep: number; d
 export const UNION_STANCES: Record<UnionStance, { label: string; tip: string }> = {
   fight: { label: 'Break it', tip: 'Discharge the leaders, blacklist the members and bring in Pinkertons and strikebreakers when they walk. Strikes are short, but the hands are bitter and the papers notice.' },
   tolerate: { label: 'Ignore it', tip: 'Neither treat with the lodge nor fight it. It calls strikes when it can win them.' },
-  recognize: { label: 'Recognise it', tip: 'Treat with the lodge over pay and grievances. A twentieth more on the wage bill, but the hands are content and seldom strike.' },
+  recognize: { label: 'Recognize it', tip: 'Treat with the lodge over pay and grievances. A twentieth more on the wage bill, but the hands are content and seldom strike.' },
 };
 /** What recognising the lodge adds to the wage bill. */
 const UNION_WAGES = 1.05;
@@ -504,7 +504,7 @@ export function steelYear(scenarioId: string): number {
 /** What a works is called in this year and country. */
 export function worksLabel(kind: WorksKind, year: number, scenarioId: string): string {
   if (kind === 'rollingmill' && year >= steelYear(scenarioId)) return 'Bessemer steel works';
-  if (kind === 'textile' && countryOf(scenarioId) === 'us') return 'Woollen and cotton mill';
+  if (kind === 'textile' && countryOf(scenarioId) === 'us') return 'Woolen and cotton mill';
   if (kind === 'stockfarm' && countryOf(scenarioId) === 'gb') return 'Grazing farm';
   if (kind === 'distillery' && countryOf(scenarioId) === 'gb') return 'Distillery and maltings';
   return WORKS_SPECS[kind].label;
@@ -1466,7 +1466,7 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
     }
     if (!w.lodge && moraleOf(w) < LODGE_LINE && rng.chance((LODGE_LINE - moraleOf(w)) * LODGE_ODDS)) {
       w.lodge = true;
-      news.push({ kind: 'personal', tab: 'industry', text: `The hands at ${w.name} have formed a lodge of their own and send a committee to ask for better terms. You may recognise it, ignore it or break it.` });
+      news.push({ kind: 'personal', tab: 'industry', text: `The hands at ${w.name} have formed a lodge of their own and send a committee to ask for better terms. You may recognize it, ignore it or break it.` });
     }
     if (w.strike && w.strike > 0) {
       w.strike -= 1;
