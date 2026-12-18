@@ -369,11 +369,15 @@ export function operateMonth(input: OperateInput): MonthTraffic {
         else if (over) overRevenue += revenue;
         const steady = slices?.some((sl) => sl.steady && deals[sl.idx]!.railroad === rr.id) ? STEADY_COST : 1;
         res.runningCost += (v * leg.miles * BASE_COST[f] * (rr.costFactor ?? 1) * costMult(rr.id) * costTaper * costLevel * beyondRange(rr.id, leg.miles) * steady) / 100;
-        if (f === 'passengers') res.passengerMiles += v * leg.miles;
-        else res.tonMiles += v * leg.miles;
-        for (const k of keysOf(leg)) density[k] = (density[k] ?? 0) + v;
+        // A disruption reduces the work this road actually performs. Keep
+        // its reported miles, map traffic and carried flows on that same basis.
+        // Service and price boosts change receipts, not physical volume.
+        const carriedVolume = v * (input.disruption?.[rr.id] ?? 1);
+        if (f === 'passengers') res.passengerMiles += carriedVolume * leg.miles;
+        else res.tonMiles += carriedVolume * leg.miles;
+        for (const k of keysOf(leg)) density[k] = (density[k] ?? 0) + carriedVolume;
         const c = carried[rr.id]!.get(ck) ?? { from, to, freight: f, volume: 0, revenue: 0 };
-        c.volume += v;
+        c.volume += carriedVolume;
         c.revenue += revenue;
         carried[rr.id]!.set(ck, c);
       }
@@ -453,7 +457,10 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     res.expenses = res.runningCost + res.upkeep;
     res.interest = input.interest?.[rr.id] ?? (rr.bonds * BOND_INTEREST) / 12;
     res.net = res.gross - res.expenses - res.interest;
-    topFlows[rr.id] = [...carried[rr.id]!.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 6);
+    topFlows[rr.id] = [...carried[rr.id]!.values()]
+      .filter((flow) => flow.volume > 0)
+      .map((flow) => ({ ...flow, revenue: flow.revenue * d * sv * (input.boost?.[rr.id]?.[flow.freight] ?? 1) }))
+      .sort((a, b) => b.revenue - a.revenue).slice(0, 6);
   }
   // What the deals came to, after the same strikes, service and boosts as the rest of the road's freight.
   const rebates = deals.length

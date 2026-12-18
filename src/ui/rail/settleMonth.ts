@@ -1,7 +1,7 @@
 // The month's end, worked out in a worker where the browser allows one and on
 // the page where it does not. Either way the answer is the same state that
 // railStep(state, endTurn) gives.
-import { importFlows, railStep, type RailGameState } from '../../sim/rail/railGame';
+import { cachedFlowKeys, importFlows, railStep, type RailGameState } from '../../sim/rail/railGame';
 import SettleWorker from './settle.worker.ts?worker&inline';
 import type { SettleAnswer, SettleAsk } from './settle.worker';
 
@@ -55,7 +55,7 @@ export function settleMonth(state: RailGameState, done: (next: RailGameState) =>
   const id = ++asked;
   waiting.set(id, { state, done });
   try {
-    w.postMessage({ id, state } satisfies SettleAsk);
+    w.postMessage({ id, state, knownFlowKeys: cachedFlowKeys() } satisfies SettleAsk);
   } catch {
     // A state the browser will not copy across: settle it here.
     waiting.delete(id);

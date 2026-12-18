@@ -407,8 +407,14 @@ export interface FlowTrade {
 }
 
 /** The traffic plan for the state's track, worked out if need be, to hand to another thread. */
-export function exportFlows(state: RailGameState): FlowTrade | undefined {
-  return planOf.get(worldOf(state));
+export function exportFlows(state: RailGameState, knownKeys: readonly string[] = []): FlowTrade | undefined {
+  const trade = planOf.get(worldOf(state));
+  return trade && !knownKeys.includes(trade.key) ? trade : undefined;
+}
+
+/** Plans this thread already has, so the settlement worker need not send them again. */
+export function cachedFlowKeys(): string[] {
+  return Array.from(flowCache.keys());
 }
 
 /** Take in a traffic plan worked out on another thread, so the network it was made for is not planned again here. */
@@ -2776,9 +2782,9 @@ export function sharesCost(state: RailGameState, railroad: string, n: number): n
 /** Buy shares for cash. Mutates the state; false, and nothing done, if you have not the cash or the shares are not to be had. */
 export function buyShares(state: RailGameState, railroad: string, n: number): boolean {
   const c = state.companies[railroad];
-  if (!c || n <= 0 || n > publicShares(state, railroad)) return false;
+  if (!c || !Number.isSafeInteger(n) || n <= 0 || n > publicShares(state, railroad)) return false;
   const cost = sharesCost(state, railroad, n);
-  if (cost > state.cash) return false;
+  if (!Number.isFinite(cost) || cost <= 0 || cost > state.cash) return false;
   state.cash -= cost;
   state.holdings[railroad] = (state.holdings[railroad] ?? 0) + n;
   recordDeal(state, { side: 'buy', id: railroad, qty: n, amount: cost });
@@ -2788,11 +2794,13 @@ export function buyShares(state: RailGameState, railroad: string, n: number): bo
 
 /** Sell shares you hold. Mutates the state; returns what they fetched. */
 export function sellShares(state: RailGameState, railroad: string, n: number): number {
-  const c = state.companies[railroad]!;
+  const c = state.companies[railroad];
+  if (!c || !Number.isSafeInteger(n) || n <= 0) return 0;
   const held = state.holdings[railroad] ?? 0;
   const k = Math.min(n, held);
-  if (k <= 0) return 0;
+  if (!Number.isSafeInteger(k) || k <= 0) return 0;
   const proceeds = sellProceeds(c, k) * (1 + tradeEdge(state));
+  if (!Number.isFinite(proceeds) || proceeds <= 0) return 0;
   state.cash += repayFromSale(state, proceeds);
   recordDeal(state, { side: 'sell', id: railroad, qty: k, amount: proceeds });
   state.holdings[railroad] = held - k;
