@@ -1,3 +1,4 @@
+import { daysIn, exchangeDay, newClock, type SimulationClock } from './calendar';
 import { financialStateValid, validAction } from './actionValidation';
 import { type ReceiverWarning } from './receiverWatch';
 import type { WageWarning } from './wagesWatch';
@@ -833,6 +834,7 @@ export interface RailGameState {
   experience?: Partial<Record<Post, number>>;
   year: number;
   month: number;
+  clock: SimulationClock;
   rngState: number;
   cash: number;
   holdings: Record<string, number>;
@@ -2466,6 +2468,7 @@ export function seasonNews(month: number, state?: WinterGame): RailNews[] {
 }
 
 export function advance(state: RailGameState): void {
+  state.clock = { ...newClock(), sequence: state.clock.sequence };
   state.month += 1;
   if (state.month > 12) {
     state.month = 1;
@@ -2588,6 +2591,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
     ...(world ? { sandbox: world } : {}),
     year: scenario.startYear - 1,
     month: 1,
+    clock: newClock(),
     rngState: seed >>> 0,
     cash: roundFortune(scenario.startingCash * fortuneScale(base.startYear, scenario.startYear)),
     holdings: {},
@@ -2721,6 +2725,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
     const mine = Object.entries(state.companies).filter(([, c]) => c.controller === PLAYER).map(([id]) => scenario.railroads.find((r) => r.id === id)?.short ?? id);
     state.news = [{ kind: 'report', text: `${opens} ${scenario.startYear}. ${scene} You are ${state.player!.name}, with ${cur()}${Math.round(state.cash).toLocaleString('en-US')} in ready money${mine.length ? ` and the ${mine.join(' and the ')} in your hands` : ''}. History need not go the way it did.` }];
   }
+  state.news = state.news.map(n => ({ ...n, day: n.day ?? 1 }));
   state.worthHistory = [railNetWorth(state)];
   keepWorthSnap(state, roadNames(state));
   return state;
@@ -2748,6 +2753,17 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
     if (next !== state && action.type !== 'endTurn' && stepDepth === 1 && !financialStateValid(next)) return state;
     // The month's end books itself as it goes; your own moves are booked here.
     if (next !== state && action.type !== 'endTurn' && stepDepth === 1) noteCash(next, actionCashLabel(action, roadNames(next)), next.cash - state.cash, state);
+    if (next !== state && stepDepth === 1) {
+      const clock = { ...next.clock, sequence: state.clock.sequence + 1 };
+      // The low-level weekly and monthly actions remain usable by legacy tests
+      // and prehistory. Only the scheduler exposes normal live day advancement.
+      if (action.type === 'exchangeWeek') clock.day = Math.max(clock.day, exchangeDay(action.week));
+      if (action.type === 'endTurn' && next.finished) {
+        clock.day = daysIn(next.year, next.month);
+        clock.phase = 'monthClosed';
+      }
+      next.clock = clock;
+    }
     return next;
   } finally {
     stepDepth--;

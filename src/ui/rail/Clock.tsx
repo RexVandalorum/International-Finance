@@ -1,22 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
+import { daysIn } from '../../sim/rail/calendar';
+export { daysIn } from '../../sim/rail/calendar';
 import type { RailNews } from '../../sim/rail/railGame';
 
-// Real time on top of the monthly simulation. The clock walks the days of the
-// month and settles the month when it runs out, never sooner; every action
-// works whether the clock is running or paused.
+// The UI controls pacing only. The simulation owns every committed day.
 
 export type Speed = 0 | 0.5 | 1 | 2 | 4;
 /** Slowest first, each twice the one before. */
 export const SPEEDS: Speed[] = [0.5, 1, 2, 4];
 const speedName = (s: Speed) => (s === 0.5 ? '½×' : `${s}×`);
 
-/** Milliseconds a day takes at 1×: a month in about fifteen seconds. */
+/** Milliseconds a simulated day takes at 1×, excluding processing time. */
 const DAY_MS = 750;
 const PREFS_KEY = 'international-finance:rail:clock';
-
-export function daysIn(year: number, month: number): number {
-  return new Date(year, month, 0).getDate();
-}
 
 /** The first piece of news big enough to stop the clock for, or null. */
 export function urgentNews(news: RailNews[]): RailNews | null {
@@ -37,46 +33,41 @@ function loadAutoPause(): boolean {
 }
 
 /**
- * Days ticking forward at the chosen speed; calls onMonthEnd when the month
- * runs out. Always starts paused.
+ * Request one day after the previous committed day renders. A slow worker or
+ * hidden tab never creates a backlog. Always start paused; the date comes
+ * from the saved simulation, not from an interval counter.
  */
-export function useClock(opts: { year: number; month: number; finished: boolean; onMonthEnd: () => void }) {
+export function useClock(opts: { year: number; month: number; day: number; finished: boolean; onDay: () => void }) {
   const [speed, setSpeed] = useState<Speed>(0);
-  const [day, setDay] = useState(1);
+  const speedRef = useRef<Speed>(0);
   const [lastSpeed, setLastSpeed] = useState<Speed>(1);
   const [autoPause, setAutoPauseState] = useState(loadAutoPause);
-  const monthEnd = useRef(opts.onMonthEnd);
-  monthEnd.current = opts.onMonthEnd;
+  const [visible, setVisible] = useState(() => !document.hidden);
+  const onDay = useRef(opts.onDay);
+  onDay.current = opts.onDay;
   const days = daysIn(opts.year, opts.month);
-
-  // The month is being settled: the clock waits on its last day until the new month comes.
-  const ending = useRef(false);
-  // A new month starts on the first.
-  useEffect(() => {
-    ending.current = false;
-    setDay(1);
-  }, [opts.year, opts.month]);
-  useEffect(() => {
-    if (opts.finished) setSpeed(0);
-  }, [opts.finished]);
-
-  useEffect(() => {
-    if (speed === 0) return;
-    const id = window.setInterval(() => setDay((d) => d + 1), DAY_MS / speed);
-    return () => window.clearInterval(id);
-  }, [speed]);
-
-  useEffect(() => {
-    if (day > days && !ending.current) {
-      ending.current = true;
-      monthEnd.current();
-    }
-  }, [day, days]);
-
   const play = (s: Speed) => {
+    speedRef.current = s;
     setSpeed(s);
     if (s) setLastSpeed(s);
   };
+  useEffect(() => {
+    const visibility = () => setVisible(!document.hidden);
+    document.addEventListener('visibilitychange', visibility);
+    return () => document.removeEventListener('visibilitychange', visibility);
+  }, []);
+  useEffect(() => {
+    if (opts.finished) play(0);
+  }, [opts.finished]);
+
+  useEffect(() => {
+    if (speed === 0 || opts.finished || !visible) return;
+    const id = window.setTimeout(() => {
+      if (speedRef.current === speed && !document.hidden) onDay.current();
+    }, DAY_MS / speed);
+    return () => window.clearTimeout(id);
+  }, [speed, opts.year, opts.month, opts.day, opts.finished, visible]);
+
   const toggle = () => play(speed ? 0 : lastSpeed);
   const setAutoPause = (on: boolean) => {
     setAutoPauseState(on);
@@ -115,17 +106,7 @@ export function useClock(opts: { year: number; month: number; finished: boolean;
     };
   });
 
-  /**
-   * The month is settled: the clock starts the new one on its first day. Call it with the new month's state.
-   * The wait at the month's end is lifted when the new month renders, not here: a day tick from the old month
-   * whose effects have yet to run would otherwise see its last day passed and settle the new month at once.
-   * A game put away mid-settle passes `drop` to lift it now.
-   */
-  const newMonth = (drop = false) => {
-    if (drop) ending.current = false;
-    setDay(1);
-  };
-  return { speed, lastSpeed, day: Math.min(day, days), days, play, toggle, pause: () => setSpeed(0), autoPause, setAutoPause, newMonth };
+  return { speed, lastSpeed, day: opts.day, days, play, toggle, pause: () => play(0), autoPause, setAutoPause };
 }
 
 export type ClockState = ReturnType<typeof useClock>;

@@ -11,9 +11,9 @@ import { loadSlots, MAX_SAVES, previousAutosave, storeSlots, type SavedGame } fr
 
 // The game menu: start over, keep a copy of the game, or read about the rivals.
 
-const when = (g: { year: number; month: number }) => `${MONTH_NAMES[g.month - 1]} ${g.year}`;
+const when = (g: RailGameState) => `${g.clock.day} ${MONTH_NAMES[g.month - 1]} ${g.year}`;
 
-export function GameMenu({ game, saveNotice, onNew, onLoad, onBiographies, onPictures, onMain }: { game: RailGameState; saveNotice?: string; onNew: () => void; onLoad: (g: RailGameState) => void; onBiographies: () => void; onPictures: () => void; onMain: () => void }) {
+export function GameMenu({ game, snapshot, saveNotice, onNew, onLoad, onBiographies, onPictures, onMain }: { game: RailGameState; snapshot: () => RailGameState | null; saveNotice?: string; onNew: () => void; onLoad: (g: RailGameState) => void; onBiographies: () => void; onPictures: () => void; onMain: () => void }) {
   const [panel, setPanel] = useState<'save' | 'load' | 'new' | 'options' | null>(null);
   const [slots, setSlots] = useState(() => ({ saves: [] as SavedGame[], notice: undefined as string | undefined }));
   const saves = slots.saves;
@@ -53,6 +53,8 @@ export function GameMenu({ game, saveNotice, onNew, onLoad, onBiographies, onPic
   };
 
   const save = () => {
+    const game = snapshot();
+    if (!game) { setNote('The month is settling. Wait for the new date before saving.'); return; }
     const entry: SavedGame = { name: name.trim() || `Game of ${when(game)}`, savedAt: new Date().toISOString(), year: game.year, month: game.month, worth: railNetWorth(game), state: game };
     const loaded = loadSlots();
     if (loaded.notice) { setNote(loaded.notice); return; }
@@ -65,11 +67,13 @@ export function GameMenu({ game, saveNotice, onNew, onLoad, onBiographies, onPic
     }
   };
   const download = () => {
+    const game = snapshot();
+    if (!game) { setNote('The month is settling. Wait for the new date before saving.'); return; }
     try {
       const blob = new Blob([stringifySave(game)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'iron-barons-' + game.year + '-' + String(game.month).padStart(2, '0') + '.json';
+      a.download = 'iron-barons-' + game.year + '-' + String(game.month).padStart(2, '0') + '-' + String(game.clock.day).padStart(2, '0') + '.json';
       a.click();
       const url = a.href;
       setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -154,7 +158,7 @@ export function GameMenu({ game, saveNotice, onNew, onLoad, onBiographies, onPic
                       <li key={s.name}>
                         <div>
                           <strong>{s.name}</strong>
-                          <span className="quiet small"> · {when(s)}, worth {formatDollars(s.worth)} · saved {new Date(s.savedAt).toLocaleDateString()}</span>
+                          <span className="quiet small"> · {when(s.state)}, worth {formatDollars(s.worth)} · saved {new Date(s.savedAt).toLocaleDateString()}</span>
                         </div>
                         <div className="pool-actions">
                           <button className="link small" onClick={() => { onLoad(s.state); setPanel(null); }}>Load</button>
