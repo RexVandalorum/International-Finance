@@ -84,7 +84,7 @@ export function IndustryDrawer({ network, game, act, pick, setPick }: Props) {
             return (
               <li key={`works-${w.id}`}>
                 <button type="button" role="radio" aria-checked={on} className={`company-card works-card${on ? ' active' : ''}${w.strike ? ' down' : ''}`} onClick={() => open(`works:${w.id}`)}
-                  data-tip={`${w.name}: ${worksLabel(w.kind, game.year, game.scenarioId).toLowerCase()} at ${network.cities.get(w.city)?.name ?? w.city}`}>
+                  data-tip={`${w.name}, ${worksLabel(w.kind, game.year, game.scenarioId).toLowerCase()} at ${network.cities.get(w.city)?.name ?? w.city}`}>
                   <span className="company-name"><WorksGlyph kind={w.kind} size={13} />{w.name}</span>
                   <span className={`company-meta${last && last.net < 0 ? ' down' : ''}`}>{w.building > 0 ? `Opens in ${w.building} mo` : w.strike ? 'On strike' : last ? `${last.net < 0 ? '' : '+'}${formatDollarsCompact(last.net)} last month` : 'Open'}</span>
                 </button>
@@ -98,7 +98,7 @@ export function IndustryDrawer({ network, game, act, pick, setPick }: Props) {
             return (
               <li key={`line-${l.id}`}>
                 <button type="button" role="radio" aria-checked={on} className={`company-card works-card${on ? ' active' : ''}${owes ? ' down' : ''}`} onClick={() => open(`line:${l.id}`)}
-                  data-tip={`${l.name}: ${KIND_SPECS[l.kind].label.toLowerCase()} from ${network.cities.get(l.home)?.name ?? l.home}`}>
+                  data-tip={`${l.name}, ${KIND_SPECS[l.kind].label.toLowerCase()} from ${network.cities.get(l.home)?.name ?? l.home}`}>
                   <span className="company-name"><LineGlyph kind={l.kind} size={13} />{l.name}</span>
                   <span className={`company-meta${last && last.net < 0 ? ' down' : ''}`}>{!last ? `${l.fleet.length} on order` : `${last.net < 0 ? '' : '+'}${formatDollarsCompact(last.net)} last month`}</span>
                 </button>

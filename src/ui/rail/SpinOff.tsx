@@ -32,7 +32,7 @@ function SpinMap({ network, railroad, picked, toggle }: { network: Network; rail
   const y0 = cy - h / 2;
   const scale = h / 260;
   return (
-    <svg className="spin-map" viewBox={`${x0} ${y0} ${w} ${h}`} role="group" aria-label={`The ${rr.short}'s line: click a stretch to spin it off`}>
+    <svg className="spin-map" viewBox={`${x0} ${y0} ${w} ${h}`} role="group" aria-label={`The ${rr.short}'s line. Click a stretch to spin it off`}>
       <rect x={x0} y={y0} width={w} height={h} className="spin-map-ground" />
       {lines.map((l) => {
         const on = picked.has(l.key);
@@ -83,7 +83,7 @@ export function SpinOff({ network, game, railroad, act }: { network: Network; ga
       <label className="desk-row"><span>Shares</span><input type="number" min={1000} step={100} value={shares} placeholder={suggested ? String(suggested) : 'Pick track first'} onChange={(e) => setShares(e.target.value)} /></label>
       {real && (
         <p className="small">
-          {Math.round(real.miles)} miles, {formatPct(real.share, 0)} of the {rr.short}'s line. {n.toLocaleString('en-US')} shares open at about {cur()}{real.price.toFixed(2)}, {formatDollars(real.price * n)} in all; {real.yours.toLocaleString('en-US')} of them are yours.
+          {Math.round(real.miles)} miles, {formatPct(real.share, 0)} of the {rr.short}'s line. {n.toLocaleString('en-US')} shares open at about {cur()}{real.price.toFixed(2)}, {formatDollars(real.price * n)} in all, and {real.yours.toLocaleString('en-US')} of them are yours.
           {c.treasury > 0 ? ` It takes ${formatDollars(c.treasury * real.share)} of the treasury.` : ''}
         </p>
       )}

@@ -24,20 +24,20 @@ export const INDIANA_TIMELINE: IndianaEvent[] = [
     s.creditCrunch = Math.max(s.creditCrunch, 10);
     s.tariff = 'reduced';
     trend(s, 0.92, 0.88, 24);
-    news.push({ kind: 'event', text: 'Hard times. The banks of Philadelphia have stopped paying specie a second time, cotton is down by half, and the state of Indiana owes thirteen millions for canals, roads and railroads that are not half finished. The Mammoth Internal Improvement Act of 1836 promised a work through every county; the work has stopped in all of them.' });
+    news.push({ kind: 'event', text: 'Hard times. The banks of Philadelphia have stopped paying specie a second time, cotton is down by half, and the state of Indiana owes thirteen millions for canals, roads and railroads that are not half finished. The Mammoth Internal Improvement Act of 1836 promised a work through every county, and the work has stopped in all of them.' });
   }),
   at('in-harrison', 1840, 11, (_s, news) => {
-    news.push({ kind: 'politics', text: 'Log cabins and hard cider: General Harrison of Tippecanoe is elected President, and Indiana goes Whig with him. The Whigs promise a national bank and roads and canals at the general expense. In April he is dead of a cold caught at his inauguration.' });
+    news.push({ kind: 'politics', text: 'Log cabins and hard cider. General Harrison of Tippecanoe is elected President, and Indiana goes Whig with him. The Whigs promise a national bank and roads and canals at the general expense. In April he is dead of a cold caught at his inauguration.' });
   }),
   at('in-default', 1841, 7, (s, news) => {
     s.market *= 0.9;
     s.creditCrunch = Math.max(s.creditCrunch, 12);
     if (!s.defaulted?.includes('Indiana')) (s.defaulted ??= []).push('Indiana');
-    news.push({ pop: 'panic', kind: 'event', text: 'Indiana cannot pay the interest on her bonds. The state defaults, and the London houses that bought them strike every Western name off their books. The legislature hands the unfinished works to anyone who will take them on: the Madison road to a company, the canal to the bondholders. No one in Europe will lend to a Hoosier for ten years.' });
+    news.push({ pop: 'panic', kind: 'event', text: 'Indiana cannot pay the interest on her bonds. The state defaults, and the London houses that bought them strike every Western name off their books. The legislature hands the unfinished works to anyone who will take them on, the Madison road to a company, the canal to the bondholders. No one in Europe will lend to a Hoosier for ten years.' });
   }),
   at('in-black-tariff', 1842, 8, (s, news) => {
     s.tariff = 'war';
-    news.push({ kind: 'politics', text: 'The Whig tariff of 1842 doubles the duty on iron. Pennsylvania cheers; every railroad in the West that must buy its rails in Wales pays the difference.' });
+    news.push({ kind: 'politics', text: 'The Whig tariff of 1842 doubles the duty on iron. Pennsylvania cheers, and every railroad in the West that must buy its rails in Wales pays the difference.' });
   }),
   at('in-canal-lafayette', 1843, 7, (_s, news) => {
     news.push({ kind: 'event', text: 'The Wabash and Erie Canal is open from Toledo to Lafayette. Wheat that went down the Wabash to New Orleans now goes north to the lake by boat, and the towns of the upper Wabash expect to be cities.' });
@@ -60,14 +60,14 @@ export const INDIANA_TIMELINE: IndianaEvent[] = [
   }),
   at('in-butler-bill', 1847, 1, (s, news) => {
     s.market *= 1.05;
-    news.push({ kind: 'politics', text: 'The Butler Bill: Indiana settles with her bondholders, who take half the debt in canal lands and tolls and the rest in new bonds. The state\'s name is good again, or good enough, and the railroad charters pour out of the legislature at forty a session.' });
+    news.push({ kind: 'politics', text: 'The Butler Bill. Indiana settles with her bondholders, who take half the debt in canal lands and tolls and the rest in new bonds. The state\'s name is good again, or good enough, and the railroad charters pour out of the legislature at forty a session.' });
   }),
   at('in-madison-boom', 1848, 6, (_s, news) => {
     news.push({ kind: 'event', text: 'Madison is the largest town in Indiana and the Madison road is paying twelve percent. Every county seat that has no railroad means to have one by next year.' });
   }),
   at('in-gold', 1849, 3, (s, news) => {
     trend(s, 1.05, 1.1, 24);
-    news.push({ kind: 'event', text: 'Gold in California. The coin comes east by the steamer-load and prices rise; money is easy, and a railroad charter is worth more than a farm.' });
+    news.push({ kind: 'event', text: 'Gold in California. The coin comes east by the steamer-load and prices rise. Money is easy, and a railroad charter is worth more than a farm.' });
   }),
   at('in-constitution', 1851, 11, (s, news) => {
     if ((s.aidActs?.Indiana ?? 0) > 0) news.push({ kind: 'politics', text: 'The state railroad aid act falls with the old constitution. The towns may still vote bonds under it, but the state will pay no more.' });
@@ -75,7 +75,7 @@ export const INDIANA_TIMELINE: IndianaEvent[] = [
   }),
   at('in-free-banking', 1852, 5, (s, news) => {
     trend(s, 1.06, 1.12, 24);
-    news.push({ kind: 'politics', text: 'The Free Banking Act. Any man who deposits state bonds with the auditor may open a bank and issue notes against them. Banks open in villages that have no other building of brick, in places a stranger cannot find, and some of them are a room over a tavern with a sign on the door: wildcat banks.' });
+    news.push({ kind: 'politics', text: 'The Free Banking Act. Any man who deposits state bonds with the auditor may open a bank and issue notes against them. Banks open in villages that have no other building of brick, in places a stranger cannot find, and some of them are a room over a tavern with a sign on the door. They are wildcat banks.' });
   }),
   at('in-union-depot', 1853, 9, (_s, news) => {
     news.push({ kind: 'event', text: 'The Union Depot opens at Indianapolis, the first in the country to take the trains of every road under one roof. Seven railroads meet there, and the capital is becoming the Railroad City.' });
@@ -101,7 +101,7 @@ export const INDIANA_TIMELINE: IndianaEvent[] = [
     reckoning(s, 24, 0.12, news);
   }),
   at('in-receiverships', 1858, 6, (_s, news) => {
-    news.push({ kind: 'finance', text: 'The courts at Indianapolis have more railroads in their keeping than the railroads have engines running. Bondholders in New York and Amsterdam send agents west to see what they own: a road bed, some rusting strap iron, and a debt.' });
+    news.push({ kind: 'finance', text: 'The courts at Indianapolis have more railroads in their keeping than the railroads have engines running. Bondholders in New York and Amsterdam send agents west to see what they own, a road bed, some rusting strap iron, and a debt.' });
   }),
   at('in-lincoln', 1860, 11, (s, news) => {
     s.market *= 0.93;

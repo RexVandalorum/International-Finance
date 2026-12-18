@@ -76,7 +76,7 @@ export function orderProblem(state: RailGameState, o: Omit<StandingOrder, 'id' |
   if (o.side === 'sell' && o.market === 'exchange' && (exchangeOf(state).held[o.asset] ?? 0) <= 0) return 'You hold none of it to sell.';
   const short = o.market === 'exchange' ? shortOf(state, o.asset) : undefined;
   const railShort = o.market === 'rail' ? railShortOf(state, o.asset) : undefined;
-  if (o.side === 'buy' && (short || railShort)) return 'You are short of it: leave a cover order to buy back your short at a price.';
+  if (o.side === 'buy' && (short || railShort)) return 'You are short of it, so leave a cover order to buy back your short at a price.';
   if (o.side === 'cover') {
     if (railShort) {
       if (o.qty > railShort.shares) return `You are short only ${railShort.shares.toLocaleString('en-US')} shares.`;
@@ -87,7 +87,7 @@ export function orderProblem(state: RailGameState, o: Omit<StandingOrder, 'id' |
   }
   // An order that would fill at once is a market order: say so rather than take it.
   const buy = o.side !== 'sell';
-  if (o.type === 'limit' && (buy ? price <= o.limit! : price >= o.limit!)) return `The price is ${buy ? 'already at or below' : 'already at or above'} your limit: deal at the market instead.`;
+  if (o.type === 'limit' && (buy ? price <= o.limit! : price >= o.limit!)) return `The price is ${buy ? 'already at or below' : 'already at or above'} your limit, so deal at the market instead.`;
   if ((o.type === 'stop' || o.type === 'stopLimit') && (buy ? price >= o.stop! : price <= o.stop!)) return `The price is already past your stop.`;
   return null;
 }
@@ -126,7 +126,7 @@ export function runOrders(state: RailGameState, news: RailNews[]): void {
     const price = orderPrice(state, o);
     const name = orderAssetName(state, o);
     if (price === null) {
-      news.push({ kind: 'market', text: `Your broker cancels your order in ${name}: it is no longer dealt in.` });
+      news.push({ kind: 'market', text: `Your broker cancels your order in ${name}, as it is no longer dealt in.` });
       continue;
     }
     if (!due(o, price)) {
@@ -138,7 +138,7 @@ export function runOrders(state: RailGameState, news: RailNews[]): void {
       const n = Math.min(o.qty, railShortOf(state, o.asset)?.shares ?? 0);
       const why = n <= 0 ? 'You are no longer short of it' : railCoverProblem(state, o.asset, n);
       if (why) {
-        news.push({ kind: 'market', text: `Your ${what} ${name} comes due at ${cur()}${price.toFixed(2)}, but it cannot be filled: ${why.replace(/\.$/, '').toLowerCase()}. Your broker cancels it.` });
+        news.push({ kind: 'market', text: `Your ${what} ${name} comes due at ${cur()}${price.toFixed(2)}, but it cannot be filled (${why.replace(/\.$/, '').toLowerCase()}). Your broker cancels it.` });
         continue;
       }
       coverRailShort(state, o.asset, n, news);
@@ -156,7 +156,7 @@ export function runOrders(state: RailGameState, news: RailNews[]): void {
           news.push({ kind: 'market', text: `Your ${what} ${n.toLocaleString('en-US')} ${name} comes due at ${cur()}${price.toFixed(2)}, but you have not the ${money(cost)} it would take. Your broker cancels it.` });
           continue;
         }
-        news.push({ kind: 'market', text: `Your broker fills your ${what} ${n.toLocaleString('en-US')} ${name} shares at about ${cur()}${price.toFixed(2)}: ${money(cost)}.` });
+        news.push({ kind: 'market', text: `Your broker fills your ${what} ${n.toLocaleString('en-US')} ${name} shares at about ${cur()}${price.toFixed(2)}, for ${money(cost)}.` });
       } else {
         const got = sellShares(state, o.asset, n);
         news.push({ kind: 'market', text: `Your broker fills your ${what} ${n.toLocaleString('en-US')} ${name} shares at about ${cur()}${price.toFixed(2)}, for ${money(got)}.` });
@@ -168,7 +168,7 @@ export function runOrders(state: RailGameState, news: RailNews[]): void {
       const n = Math.min(o.qty, shortOf(state, o.asset)?.lots ?? 0);
       const why = n <= 0 ? 'You are no longer short of it' : coverProblem(state, o.asset, n);
       if (why) {
-        news.push({ kind: 'market', text: `Your ${what} ${name} comes due at ${quote(i, price)}, but it cannot be filled: ${why.replace(/\.$/, '').toLowerCase()}. Your broker cancels it.` });
+        news.push({ kind: 'market', text: `Your ${what} ${name} comes due at ${quote(i, price)}, but it cannot be filled (${why.replace(/\.$/, '').toLowerCase()}). Your broker cancels it.` });
         continue;
       }
       coverShort(state, o.asset, n, news);
@@ -177,7 +177,7 @@ export function runOrders(state: RailGameState, news: RailNews[]): void {
     const lots = o.side === 'sell' ? -Math.min(o.qty, exchangeOf(state).held[o.asset] ?? 0) : o.qty;
     const why = lots === 0 ? 'You no longer hold any' : assetProblem(state, o.asset, lots);
     if (why) {
-      news.push({ kind: 'market', text: `Your ${what} ${name} comes due at ${quote(i, price)}, but it cannot be filled: ${why.replace(/\.$/, '').toLowerCase()}. Your broker cancels it.` });
+      news.push({ kind: 'market', text: `Your ${what} ${name} comes due at ${quote(i, price)}, but it cannot be filled (${why.replace(/\.$/, '').toLowerCase()}). Your broker cancels it.` });
       continue;
     }
     tradeAsset(state, o.asset, lots, news);
@@ -219,5 +219,5 @@ export function lapseOrders(state: RailGameState, news: RailNews[]): void {
   const lapsed = state.orders.filter((o) => o.good === 'month');
   if (!lapsed.length) return;
   state.orders = state.orders.filter((o) => o.good !== 'month');
-  news.push({ kind: 'market', text: `${lapsed.length === 1 ? 'An order' : `${lapsed.length} orders`} left with your broker for the month ${lapsed.length === 1 ? 'lapses' : 'lapse'} unfilled: ${lapsed.map((o) => `${o.side} ${orderAssetName(state, o)}`).join(', ')}.` });
+  news.push({ kind: 'market', text: `${lapsed.length === 1 ? 'An order' : `${lapsed.length} orders`} left with your broker for the month ${lapsed.length === 1 ? 'lapses' : 'lapse'} unfilled, for ${lapsed.map((o) => `${o.side} ${orderAssetName(state, o)}`).join(', ')}.` });
 }

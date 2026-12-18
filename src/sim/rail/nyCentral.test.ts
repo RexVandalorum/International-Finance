@@ -67,7 +67,7 @@ describe('the New York Central scenario', () => {
     expect(g.holdings['utica-schenectady']).toBe(held);
     expect(g.news.some((n) => n.text.includes(`Your share of the premium bonds sells for ${cur()}${(held * 50).toLocaleString('en-US')}`))).toBe(true);
     expect(g.companies['utica-schenectady']!.bonds).toBeGreaterThan(9_000_000);
-    expect(g.news.some((n) => n.text.includes('New York Central Railroad is organised'))).toBe(true);
+    expect(g.news.some((n) => n.text.includes('New York Central Railroad is organized'))).toBe(true);
   });
 
   it('lets a road you run stay out', () => {

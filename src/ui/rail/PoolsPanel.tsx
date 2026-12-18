@@ -29,8 +29,8 @@ export function PoolsPanel({ network, game, act, onSelect }: Props) {
               <div key={id}>
                 <p className="small"><strong>Your {name(id)} is invited to join.</strong> It would charge the standard tariff and stop the members cutting against it.</p>
                 <div className="pool-actions">
-                  <IconButton icon="join" text="Join" disabled={game.finished} label={`Join the pool with the ${name(id)}`} tip="Join: charge the pool's tariff and share the traffic" onClick={() => act({ type: 'joinPool', pool: p.id, railroad: id })} />
-                  <IconButton icon="refuse" text="Refuse" disabled={game.finished} label="Refuse the pool" tip="Refuse: stay free to cut rates, and be cut against" onClick={() => act({ type: 'declinePool', pool: p.id, railroad: id })} />
+                  <IconButton icon="join" text="Join" disabled={game.finished} label={`Join the pool with the ${name(id)}`} tip="Join to charge the pool's tariff and share the traffic" onClick={() => act({ type: 'joinPool', pool: p.id, railroad: id })} />
+                  <IconButton icon="refuse" text="Refuse" disabled={game.finished} label="Refuse the pool" tip="Refuse and stay free to cut rates, and be cut against" onClick={() => act({ type: 'declinePool', pool: p.id, railroad: id })} />
                 </div>
               </div>
             ))}

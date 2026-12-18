@@ -343,7 +343,7 @@ function contempt(state: RailGameState, j: Judgment, news: RailNews[], lead: str
     l.warrants = l.warrants.filter((w) => w.state !== j.state);
     l.warrants.push({ state: j.state, cause: 'contempt of court', months: 0, contempt: true });
   }
-  news.push({ pop: 'warrant', kind: 'scandal', text: `${lead} The judge holds you in contempt and issues a bench warrant: the ${j.state} sheriff may arrest you any day until you pay ${formatMoney(judgmentDue(j))}, the damages and a fine.` });
+  news.push({ pop: 'warrant', kind: 'scandal', text: `${lead} The judge holds you in contempt and issues a bench warrant. The ${j.state} sheriff may arrest you any day until you pay ${formatMoney(judgmentDue(j))}, the damages and a fine.` });
 }
 
 /** Monthly chance the sheriff arrests you for contempt. */
@@ -383,7 +383,7 @@ export function legalMonth(state: RailGameState, rng: Rng, news: RailNews[]): vo
       (l.judgments ??= []).push({ railroad: s.railroad, amount: s.damages, state: s.state, cause: s.cause, months: PAY_MONTHS });
       news.push({
         pop: 'verdict', kind: 'scandal',
-        text: `The ${s.state} jury finds for the ${short} shareholders: ${formatMoney(s.damages)} in damages. The court gives you ${PAY_MONTHS} months to pay${state.cash < s.damages ? ', and you will have to sell something to do it' : ''}.`,
+        text: `The ${s.state} jury finds for the ${short} shareholders, with ${formatMoney(s.damages)} in damages. The court gives you ${PAY_MONTHS} months to pay${state.cash < s.damages ? ', and you will have to sell something to do it' : ''}.`,
       });
     }
   }

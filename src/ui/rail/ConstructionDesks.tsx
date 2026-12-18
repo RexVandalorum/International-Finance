@@ -55,7 +55,7 @@ export function RoadUnderWay({ network, game, railroad, act }: { network: Networ
               <td className={`progress-col${p.stalled ? ' down' : ''}`}>
                 {p.stage === 'charter' ? <span className="small quiet">vote in {p.monthsLeft} mo{p.held ? ', then held' : ''}</span>
                   : p.held ? <button className="secondary small" onClick={() => act({ type: 'startProject', project: p.id })}>Begin construction</button>
-                  : p.stalled ? <span className="small">stopped: no money</span> : <Bar spent={p.spent} cost={p.cost} />}
+                  : p.stalled ? <span className="small">stopped for want of money</span> : <Bar spent={p.spent} cost={p.cost} />}
               </td>
             </tr>
           ))}
@@ -63,24 +63,24 @@ export function RoadUnderWay({ network, game, railroad, act }: { network: Networ
             <tr key={w.id}>
               <td>
                 {WORKS[w.kind].label} at {city(w.city)}{w.auto && <span className="quiet small"> · the engineers' order</span>}
-                {' '}<button className="link small" data-tip="Halt work; what is spent is lost" onClick={() => act({ type: 'cancelWork', id: w.id })}>halt</button>
+                {' '}<button className="link small" data-tip="Halt work, and what is spent is lost" onClick={() => act({ type: 'cancelWork', id: w.id })}>halt</button>
               </td>
               <td className="num">{formatDollarsCompact(w.cost)}</td>
-              <td className={`progress-col${w.stalled ? ' down' : ''}`}>{w.stalled ? <span className="small">stopped: no money</span> : <Bar spent={w.spent} cost={w.cost} />}</td>
+              <td className={`progress-col${w.stalled ? ' down' : ''}`}>{w.stalled ? <span className="small">stopped for want of money</span> : <Bar spent={w.spent} cost={w.cost} />}</td>
             </tr>
           ))}
           {bridges.map((b) => (
             <tr key={b.id}>
               <td>{b.repair ? `Repairing the ${b.river} crossing` : `${BRIDGE_TYPES[b.type].label} over the ${b.river}`}, {city(b.from)} to {city(b.to)}</td>
               <td className="num">{formatDollarsCompact(b.cost)}</td>
-              <td className={`progress-col${b.stalled ? ' down' : ''}`}>{b.stalled ? <span className="small">stopped: no money</span> : <Bar spent={b.spent} cost={b.cost} />}</td>
+              <td className={`progress-col${b.stalled ? ' down' : ''}`}>{b.stalled ? <span className="small">stopped for want of money</span> : <Bar spent={b.spent} cost={b.cost} />}</td>
             </tr>
           ))}
           {gauges.map((r) => (
             <tr key={r.id}>
               <td>Changing to {GAUGE_NAME[r.gauge]}</td>
               <td className="num">{formatDollarsCompact(r.cost)}</td>
-              <td className={`progress-col${r.stalled ? ' down' : ''}`}>{r.stalled ? <span className="small">stopped: no money</span> : <Bar spent={r.spent} cost={r.cost} />}</td>
+              <td className={`progress-col${r.stalled ? ' down' : ''}`}>{r.stalled ? <span className="small">stopped for want of money</span> : <Bar spent={r.spent} cost={r.cost} />}</td>
             </tr>
           ))}
         </tbody>
@@ -129,7 +129,7 @@ export function WorksReport({ network, game, railroad, act, markup }: { network:
         <tbody>
           <tr><th scope="row">Budget set</th><td>{WORKS_BUDGET_LABEL[level]}</td></tr>
           <tr><th scope="row">Gross, last 12 months</th><td className="num">{formatDollars(gross)}</td></tr>
-          <tr><th scope="row">Budget for the year</th><td className="num">{level === 0 ? 'none: he asks first' : `${formatDollars(budget)} (${Math.round(WORKS_BUDGET_SHARE[level]! * 100)}%)`}</td></tr>
+          <tr><th scope="row">Budget for the year</th><td className="num">{level === 0 ? 'none, as he asks first' : `${formatDollars(budget)} (${Math.round(WORKS_BUDGET_SHARE[level]! * 100)}%)`}</td></tr>
           <tr><th scope="row">Let in the last 12 months</th><td className="num">{formatDollars(spent)}</td></tr>
           <tr><th scope="row">Left to let</th><td className={`num${room <= 0 && level > 0 ? ' down' : ''}`}>{level === 0 ? '—' : formatDollars(room)}</td></tr>
         </tbody>
@@ -148,7 +148,7 @@ export function WorksReport({ network, game, railroad, act, markup }: { network:
                 <td className="num">{formatDollarsCompact(w.gain)}</td>
                 <td className={`num${w.ret >= 0.2 ? ' up' : ''}`}>{Math.round(w.ret * 100)}%</td>
                 <td className="trade">
-                  <IconButton icon="shovel" label={`Build the ${WORKS[w.kind].label.toLowerCase()} at ${city(w.city)}`} tip={`Build it: ${formatDollars(w.cost)}, ${WORKS[w.kind].months} months, paid from the treasury`}
+                  <IconButton icon="shovel" label={`Build the ${WORKS[w.kind].label.toLowerCase()} at ${city(w.city)}`} tip={`Build it for ${formatDollars(w.cost)}, ${WORKS[w.kind].months} months, paid from the treasury`}
                     onClick={() => act({ type: 'orderWork', railroad, city: w.city, kind: w.kind, ...(markup ? { markup } : {}) })} />
                 </td>
               </tr>
@@ -222,7 +222,7 @@ export function UpgradesDesk({ network, game, railroad, act, terms }: { network:
     <div className="upgrades-desk">
       <h3>The Engineer's Report<Help topic="improve" /></h3>
       {advice.length === 0 ? (
-        <p className="quiet small">{reporter(game, railroad)} {worksOfficer(game.companies[railroad]!) ? 'sees' : 'see'} nothing pressing: every division has room{game.year < 1867 ? ', and steel rails are not yet made' : ''}.</p>
+        <p className="quiet small">{reporter(game, railroad)} {worksOfficer(game.companies[railroad]!) ? 'sees' : 'see'} nothing pressing, as every division has room{game.year < 1867 ? ', and steel rails are not yet made' : ''}.</p>
       ) : (
         <ol className="report-advice">
           {advice.map((a) => (
@@ -237,7 +237,7 @@ export function UpgradesDesk({ network, game, railroad, act, terms }: { network:
           ))}
         </ol>
       )}
-      <h4 className="label" data-tip="A second track triples what a division carries; past 85% load trains start to wait on the sidings. Steel lasts three times as long as iron, cuts upkeep by 40%, and lets heavy engines haul full trains at speed.">Divisions</h4>
+      <h4 className="label" data-tip="A second track triples what a division carries, and past 85% load trains start to wait on the sidings. Steel lasts three times as long as iron, cuts upkeep by 40%, and lets heavy engines haul full trains at speed.">Divisions</h4>
       <table className="accounts division-sheet">
         <thead>
           <tr>{head('division', 'Division')}{head('miles', 'Miles', true)}{head('stops', 'Stops', true)}{head('track', 'Track')}{head('rail', 'Rails')}{head('load', 'Load', true)}<th /></tr>
@@ -259,7 +259,7 @@ export function UpgradesDesk({ network, game, railroad, act, terms }: { network:
                     const problem = upgradeProblem(game, railroad, s.from, s.to, k);
                     const cost = formatDollars(quote(s, k));
                     const what = k === 'double' ? 'Lay a second track' : 'Relay with steel rails';
-                    return <IconButton key={k} icon={k} disabled={!!problem} className={problem?.includes('under way') ? 'under-way' : ''} label={`${what}, ${cost}`} tip={problem ?? `${what}: ${cost}`}
+                    return <IconButton key={k} icon={k} disabled={!!problem} className={problem?.includes('under way') ? 'under-way' : ''} label={`${what}, ${cost}`} tip={problem ?? `${what}, ${cost}`}
                       onClick={() => act({ type: 'upgrade', railroad, from: s.from, to: s.to, kind: k, ...how })} />;
                   })}
                 </td>
@@ -293,7 +293,7 @@ function VillageStops({ network, game, railroad, act, terms }: { network: Networ
   const shown = all ? options : options.slice(0, 8);
   return (
     <>
-      <h4 className="label" data-tip="Villages the line passes without stopping. A depot and a short feeder bring each onto the line: its people and trade become local business, and a booster village may vote aid bonds.">Village stops</h4>
+      <h4 className="label" data-tip="Villages the line passes without stopping. A depot and a short feeder bring each onto the line. Its people and trade become local business, and a booster village may vote aid bonds.">Village stops</h4>
       <table className="accounts division-sheet village-stops">
         <thead>
           <tr><th>Village</th><th className="num">People</th><th>Living</th><th className="num" data-tip="Local business a year, to start">A year</th><th /></tr>
@@ -302,12 +302,12 @@ function VillageStops({ network, game, railroad, act, terms }: { network: Networ
           {shown.map((o) => {
             const problem = stopProblem(game, railroad, o.s.from, o.s.to, o.town.name);
             const what = `Build a depot at ${o.town.name}`;
-            const tip = problem ?? `${what}: ${formatDollars(o.cost)}, ${o.feeder} mile${o.feeder === 1 ? '' : 's'} of feeder, about ${o.months} months${o.aid ? `. Promises ${formatDollars(o.aid)} in aid bonds` : ''}${o.town.character === 'grasping' ? '. Holds out for a high price on its right of way' : ''}`;
+            const tip = problem ?? `${what}, ${formatDollars(o.cost)}, ${o.feeder} mile${o.feeder === 1 ? '' : 's'} of feeder, about ${o.months} months${o.aid ? `. Promises ${formatDollars(o.aid)} in aid bonds` : ''}${o.town.character === 'grasping' ? '. Holds out for a high price on its right of way' : ''}`;
             return (
               <tr key={o.town.name}>
                 <td data-tip={`On the ${city(o.s.from)} – ${city(o.s.to)} division, ${Math.round(o.off)} miles off the line`}>{o.town.name}</td>
                 <td className="num">{o.people.toLocaleString('en-US')}</td>
-                <td className={MOOD_CLASS[o.town.character] ?? ''} data-tip={`${TRADE_WORD[o.town.trade]}; ${CHARACTER_WORD[o.town.character]}${o.aid ? `, promises ${formatDollars(o.aid)} in aid` : ''}`}>{LIVING[o.town.trade]}</td>
+                <td className={MOOD_CLASS[o.town.character] ?? ''} data-tip={`${TRADE_WORD[o.town.trade]}, ${CHARACTER_WORD[o.town.character]}${o.aid ? `, promises ${formatDollars(o.aid)} in aid` : ''}`}>{LIVING[o.town.trade]}</td>
                 <td className="num">{formatDollarsCompact(o.business)}</td>
                 <td className="trade">
                   <IconButton icon="depot" disabled={!!problem} className={problem?.includes('being built') ? 'under-way' : ''} label={`${what}, ${formatDollars(o.cost)}`} tip={tip} text={formatDollarsCompact(o.cost)}

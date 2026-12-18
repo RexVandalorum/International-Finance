@@ -99,7 +99,7 @@ export function officersMonth(state: RailGameState, news: RailNews[]): void {
         // In the fever years a town's vote is a promise, paid in over a year, if at all.
         if (isFever(state.scenarioId)) {
           pledge(state, id, town.name, Math.round(pledgeSize(town.population) / 1000) * 1000);
-          news.push({ kind: 'building', railroad: id, text: `${pres.self ? 'You go' : `${pres.name} goes`} before the town meeting at ${town.name}, which had turned the ${rr.short} down, and talks it round: it votes ${money(pledgeSize(town.population))} in bonds, to be paid in over the year.` });
+          news.push({ kind: 'building', railroad: id, text: `${pres.self ? 'You go' : `${pres.name} goes`} before the town meeting at ${town.name}, which had turned the ${rr.short} down, and talks it round. It votes ${money(pledgeSize(town.population))} in bonds, to be paid in over the year.` });
           continue;
         }
         c.treasury += aid;
@@ -156,7 +156,7 @@ export function officersMonth(state: RailGameState, news: RailNews[]): void {
           const note = c.issues?.at(-1);
           if (note) note.year = state.year + 3;
           delete c.redMonths;
-          news.push({ kind: 'finance', railroad: id, text: `${tre.name} ${early ? `sees the ${rr.short}'s cash running out within two months and goes to the bankers before it does` : `has had the ${rr.short} in the red for ${RED_MONTHS} months and goes to the bankers`}: ${money(need)} of three-year notes through ${best.bank.name} at ${(best.offer!.rate * 100).toFixed(1)}%.` });
+          news.push({ kind: 'finance', railroad: id, text: `${tre.name} ${early ? `sees the ${rr.short}'s cash running out within two months and goes to the bankers before it does` : `has had the ${rr.short} in the red for ${RED_MONTHS} months and goes to the bankers`}, for ${money(need)} of three-year notes through ${best.bank.name} at ${(best.offer!.rate * 100).toFixed(1)}%.` });
         } else if (c.redMonths === RED_MONTHS + 1) {
           news.push({ kind: 'finance', railroad: id, text: `${tre.name} tries to sell bonds to clear the ${rr.short}'s floating debt, but no house will take them on its earnings.` });
         }
@@ -185,7 +185,7 @@ export function officersMonth(state: RailGameState, news: RailNews[]): void {
       news.push({
         kind: 'event', railroad: id,
         text: law
-          ? `${law.self ? 'You settle' : `${law.name} settles`} with ${who} on your ${rr.short} for ${money(paid)}; ${money(asked)} was asked.`
+          ? `${law.self ? 'You settle' : `${law.name} settles`} with ${who} on your ${rr.short} for ${money(paid)}, though ${money(asked)} was asked.`
           : `Your ${rr.short} has no counsel, and pays ${money(paid)} in full to ${who}.`,
       });
     }

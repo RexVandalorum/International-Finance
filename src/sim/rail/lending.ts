@@ -100,7 +100,7 @@ export function borrowers(state: RailGameState): Borrower[] {
     // A road with floating debt pays near the floating rate; a sound one only what its bonds cost.
     const ceiling = Math.min(FLOATING_RATE - 0.005, floating > 0 ? 0.075 + strain * 0.02 : bondRate + 0.005) + (crunch ? 0.01 : 0);
     const room = round(Math.max(floating * 1.1, (c.shares * PAR) / (c.split ?? 1) * 0.08) - owedBy(state, 'road', rr.id));
-    return [{ kind: 'road' as const, id: rr.id, name: rr.name, ceiling, room, risk: strain > 0.5 ? 'In difficulties: a receiver may take it' : floating > 0 ? 'Carries floating debt' : 'Sound' }];
+    return [{ kind: 'road' as const, id: rr.id, name: rr.name, ceiling, room, risk: strain > 0.5 ? 'In difficulties, and a receiver may take it' : floating > 0 ? 'Carries floating debt' : 'Sound' }];
   });
   const governments: Borrower[] = Object.keys(LEGISLATURES).filter((n) => state.legislatures?.[n] && (n === CONGRESS || !isMania(state.scenarioId))).map((n) => {
     const federal = n === CONGRESS;
@@ -237,7 +237,7 @@ export function lendingMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
       if (l.frozen) {
         const got = Math.round(l.principal * RECEIVER_SETTLES);
         state.cash += got;
-        news.push({ kind: 'finance', railroad: l.borrower, text: `The ${name} is reorganized and settles your note at ${Math.round(RECEIVER_SETTLES * 100)} cents on the dollar: ${money(got)} of ${money(l.principal)}.` });
+        news.push({ kind: 'finance', railroad: l.borrower, text: `The ${name} is reorganized and settles your note at ${Math.round(RECEIVER_SETTLES * 100)} cents on the dollar, ${money(got)} of ${money(l.principal)}.` });
         fileClaim(state, { kind: 'road', against: l.borrower, name: claimName(state, 'road', l.borrower), amount: l.principal - got, cause: 'the rest of the note its receiver would not pay' });
         continue;
       }
@@ -329,7 +329,7 @@ export function borrowerReport(state: RailGameState, kind: BorrowerKind, id: str
       title: name,
       lines: [
         ...(id !== CONGRESS ? [{ label: 'The legislature', value: mood }] : []),
-        { label: 'Times', value: state.creditCrunch > 0 ? 'Hard: money is tight' : 'Ordinary' },
+        { label: 'Times', value: state.creditCrunch > 0 ? 'Hard, with money tight' : 'Ordinary' },
         { label: 'Chance of default', value: id === CONGRESS ? 'None' : state.creditCrunch > 0 ? 'About 2 in 100 a year' : 'About 1 in 200 a year', bad: id !== CONGRESS && state.creditCrunch > 0 },
         owes,
       ],

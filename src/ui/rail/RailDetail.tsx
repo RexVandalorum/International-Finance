@@ -94,7 +94,7 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild }:
         <Facts rows={[
           [`Population, ${network.scenario.census ?? (network.scenario.id === 'railway-mania-1844' ? 1841 : network.scenario.id === 'indiana-1840' ? 1840 : 1860)}`, city.population.toLocaleString('en-US')],
           ...(game.cityGrowth ? [['Population now, about', populationNow(game, city).toLocaleString('en-US')] as [string, string]] : []),
-          ['Kind of place', placeKindNow(game, city) === 'city' ? 'A city with industry, banks and the merchandise trade' : worksShare(game, city) >= 0.15 ? 'A works town: its mills and pits keep it' : city.industry ? 'A town, with its own industry' : 'A town: some mills and shops, and the farm trade'],
+          ['Kind of place', placeKindNow(game, city) === 'city' ? 'A city with industry, banks and the merchandise trade' : worksShare(game, city) >= 0.15 ? 'A works town, kept by its mills and pits' : city.industry ? 'A town, with its own industry' : 'A town with some mills and shops, and the farm trade'],
           ['Port', city.port ? { sea: 'Seaport', lake: 'Lake port', river: 'River port' }[city.port] : 'None'],
           ['Railroads', lines.length ? String(lines.length) : 'No railroads serve this area'],
           ...(city.industry ? [['Industry', { oil: 'Oil wells', coal: 'Coal mines', iron: 'Iron works', lumber: 'Sawmills', salt: 'Salt works', stockyards: 'Stockyards and packing houses' }[city.industry]] as [string, string]] : []),
@@ -177,14 +177,14 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild }:
   const baron = network.scenario.barons.find((b) => b.id === controller);
   const isMine = controller === 'player' && company.receivership === 0;
   const tabs: { id: RailTab; label: string; icon: IconName; tip: string }[] = [
-    { id: 'overview', label: 'Overview', icon: 'control', tip: 'Overview: who runs it and who owns it' },
-    ...(isMine ? [{ id: 'management' as const, label: 'Management', icon: 'hire' as IconName, tip: 'Management: officers, budgets and the board' }] : []),
-    ...(isMine ? [{ id: 'labor' as const, label: 'Labor', icon: 'labor' as IconName, tip: 'Labor relations: the men, their pay, hours, benefits and the brotherhoods' }] : []),
-    { id: 'finances', label: 'Finances', icon: 'pay', tip: 'Finances: capital, bonds, the last twelve months' },
-    { id: 'traffic', label: 'Traffic', icon: 'traffic', tip: 'Traffic: cargo and divisions' },
-    { id: 'property', label: 'Property', icon: 'works', tip: 'Property: engines, cars, stations and works' },
-    ...(hasBackRoom(network, game, rr.id) ? [{ id: 'backroom' as const, label: 'Back room', icon: 'mask' as IconName, tip: 'The back room: watered stock, injunctions, bribes and worse' }] : []),
-    { id: 'log', label: 'Log', icon: 'ledger', tip: 'Log: the company\'s history, and everything that has happened to the road, newest first' },
+    { id: 'overview', label: 'Overview', icon: 'control', tip: 'Who runs it and who owns it' },
+    ...(isMine ? [{ id: 'management' as const, label: 'Management', icon: 'hire' as IconName, tip: 'Officers, budgets and the board' }] : []),
+    ...(isMine ? [{ id: 'labor' as const, label: 'Labor', icon: 'labor' as IconName, tip: 'The men, their pay, hours, benefits and the brotherhoods' }] : []),
+    { id: 'finances', label: 'Finances', icon: 'pay', tip: 'Capital, bonds, the last twelve months' },
+    { id: 'traffic', label: 'Traffic', icon: 'traffic', tip: 'Cargo and divisions' },
+    { id: 'property', label: 'Property', icon: 'works', tip: 'Engines, cars, stations and works' },
+    ...(hasBackRoom(network, game, rr.id) ? [{ id: 'backroom' as const, label: 'Back room', icon: 'mask' as IconName, tip: 'Watered stock, injunctions, bribes and worse' }] : []),
+    { id: 'log', label: 'Log', icon: 'ledger', tip: 'The company\'s history, and everything that has happened to the road, newest first' },
   ];
   const active = tabs.some((t) => t.id === tab) ? tab : 'overview';
 
@@ -267,7 +267,7 @@ function ExecutiveSummary({ game, network, railroad }: { game: RailGameState; ne
       <Tile label="Debt" value={formatDollarsCompact(debt)} sub={debt > 0 ? `${formatDollarsCompact(c.bonds)} in bonds${floating > 0 ? `, ${formatDollarsCompact(floating)} floating` : ''}` : 'None'} />
       <Tile label="Interest" value={formatDollarsCompact(t.interest)} sub={c.bonds > 0 ? `Bonds at ${formatPct(c.bondInterest / c.bonds, 1)}` : undefined} tip="Last 12 months" />
       <Tile label="Employee mood" value={striking ? 'On strike' : moraleWord(morale)} tone={striking || morale < 0.45 ? 'down' : undefined} sub={`${Math.round(morale * 100)} of 100`} />
-      <Tile label="Line condition" value={`${Math.round(line.score * 100)} of 100`} tone={line.score < 0.6 ? 'down' : undefined} sub={line.parts[weakest] >= 0.99 ? 'Everything first class' : `Weakest: ${LINE_PART_LABEL[weakest]}, ${Math.round(line.parts[weakest] * 100)}`} />
+      <Tile label="Line condition" value={`${Math.round(line.score * 100)} of 100`} tone={line.score < 0.6 ? 'down' : undefined} sub={line.parts[weakest] >= 0.99 ? 'Everything first class' : `Weakest is ${LINE_PART_LABEL[weakest].toLowerCase()}, ${Math.round(line.parts[weakest] * 100)}`} />
       <Tile label="Late trains" value={late > 0 ? `${Math.round(late * 100)}%` : 'On time'} tone={late > 0 ? 'down' : undefined} sub={late > 0 ? 'On average, from crowding' : 'No division overcrowded'} />
     </dl>
   );
@@ -414,7 +414,7 @@ function Divisions({ network, game, railroad, link }: {
                   <td className="num">{s.miles}</td>
                   <td className={s.double ? '' : 'quiet'}>{s.double ? 'Double' : 'Single'}</td>
                   <td className={s.rail === 'steel' ? '' : 'quiet'}>{s.rail === 'steel' ? 'Steel' : 'Iron'}</td>
-                  <td className="num" data-tip={[s.towns && !s.stops?.length ? 'By way of the towns' : '', s.hamlets ? `Sidings at ${s.hamlets} hamlets` : ''].filter(Boolean).join('; ') || undefined}>{s.stops?.length ?? 0}</td>
+                  <td className="num" data-tip={[s.towns && !s.stops?.length ? 'By way of the towns' : '', s.hamlets ? `Sidings at ${s.hamlets} hamlets` : ''].filter(Boolean).join(', ') || undefined}>{s.stops?.length ?? 0}</td>
                   <td className="num">{kilo(traffic)}</td>
                   <td className={`num div-load${load >= 1 ? ' down' : ''}`} data-tip={loadWord(load)}>{Math.round(load * 100)}%</td>
                 </tr>
@@ -593,7 +593,7 @@ export function RoadTools({ network, game, railroad, goTo }: {
       <button type="button" aria-label={`Build for the ${rr.short}`} aria-disabled={!isMine || undefined} data-tip={isMine ? `Build track, stations and works for the ${rr.short}` : 'Only a road you run can build'} onClick={() => isMine && goTo('construction', railroad, 'track')}><Icon name="shovel" size={14} /></button>
       <button type="button" aria-label={`Politics for the ${rr.short}`} data-tip={`Charters and lobbying in the states the ${rr.short} runs through`} onClick={() => goTo('politics', railroad)}><Icon name="lobby" size={14} /></button>
       <button type="button" className={`pin-main${pinned ? ' pinned' : ''}`} aria-label={pinned ? `Unpin from key ${pinned}` : 'Pin to a number key'} aria-disabled={(!pinned && !free) || undefined}
-        data-tip={pinned ? `Pinned to key ${pinned}: click to unpin` : free ? `Pin to key ${free}, on the dock` : 'Every number key is taken: choose one from the arrow'}
+        data-tip={pinned ? `Pinned to key ${pinned}. Click to unpin` : free ? `Pin to key ${free}, on the dock` : 'Every number key is taken, so choose one from the arrow'}
         onClick={() => { if (pinned) assignKey(pinned, null); else if (free) assignKey(free, { kind: 'railroad', id: railroad }); }}>
         {pinned ? <span className="pin-digit">{pinned}</span> : <Icon name="pin" size={14} />}
       </button>
@@ -637,7 +637,7 @@ function PinPicker({ network, railroad, pinned }: { network: Network; railroad: 
               <button key={d} type="button" role="menuitem" className={here ? 'on' : ''}
                 onClick={() => { assignKey(d, here ? null : { kind: 'railroad', id: railroad }); setOpen(false); }}>
                 <span className="pin-menu-key">{d}</span>
-                <span className="pin-menu-who">{here ? 'Pinned here: unpin' : who ? `In place of ${who}` : 'Free'}</span>
+                <span className="pin-menu-who">{here ? 'Pinned here, so unpin' : who ? `In place of ${who}` : 'Free'}</span>
               </button>
             );
           })}

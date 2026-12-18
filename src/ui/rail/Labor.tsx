@@ -36,7 +36,7 @@ export function LaborRelations({ game, railroad, act }: { game: RailGameState; r
   const policy = c.unions ?? 'tolerate';
   return (
     <section className="labor">
-      <h3 data-tip="The men by trade, what each is paid, and the terms they work on. The general wage scale and conditions are the superintendent's; the rest are yours.">Labor Relations<Help topic="labor" /></h3>
+      <h3 data-tip="The men by trade, what each is paid, and the terms they work on. The general wage scale and conditions are the superintendent's, and the rest are yours.">Labor Relations<Help topic="labor" /></h3>
       {lines.length > 0 && men > 0 && (
         <p className="small">
           {men.toLocaleString('en-US')} men on the payroll, paid {formatDollars(payroll)} last month.
@@ -66,7 +66,7 @@ export function LaborRelations({ game, railroad, act }: { game: RailGameState; r
         </>
       ) : <p className="quiet small">The payroll is counted after the road's first month of working.</p>}
 
-      <h4 data-tip={`Each trade's pay against the general scale the superintendent sets${c.wageLevel ? `, now ${signed(c.wageLevel).replace('the scale', 'the going rate')}` : ''}. Paying one trade above the rest keeps its men; paying one below the rest invites a walkout that the others join.`}>Pay scales</h4>
+      <h4 data-tip={`Each trade's pay against the general scale the superintendent sets${c.wageLevel ? `, now ${signed(c.wageLevel).replace('the scale', 'the going rate')}` : ''}. Paying one trade above the rest keeps its men, while paying one below the rest invites a walkout that the others join.`}>Pay scales</h4>
       {GROUPS.map((g) => (
         <label key={g} className="desk-row">
           <span>{label[g]}</span>

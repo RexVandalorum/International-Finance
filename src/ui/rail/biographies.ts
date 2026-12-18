@@ -51,7 +51,7 @@ const AMERICAN: Biography[] = [
     died: '18 September 1879, New York',
     roads: ['Erie'],
     paragraphs: [
-      'Daniel Drew began as a cattle drover. The story told about him is that he fed his herds salt and let them drink before the sale, so they weighed more; that is said to be where "watered stock" comes from. He ran steamboats on the Hudson against Vanderbilt and moved to Wall Street in 1844.',
+      'Daniel Drew began as a cattle drover. The story told about him is that he fed his herds salt and let them drink before the sale, so they weighed more, and that is said to be where "watered stock" comes from. He ran steamboats on the Hudson against Vanderbilt and moved to Wall Street in 1844.',
       'As a director and treasurer of the Erie he used the road as his private trading account, lending it money and selling its stock short. In the Erie War of 1868 he, Jay Gould and James Fisk printed new Erie shares faster than Vanderbilt could buy them, then fled across the river to Jersey City with the money.',
       'Gould and Fisk later turned on him. The Panic of 1873 broke him, and he filed for bankruptcy in 1876. He died poor.',
     ],
@@ -104,7 +104,7 @@ const AMERICAN: Biography[] = [
     roads: ['Michigan Central', 'Chicago, Burlington and Quincy'],
     paragraphs: [
       'John Murray Forbes went to Canton as a teenager to work for Russell and Company in the China trade, and came home rich. In 1846 he and other Boston investors bought the unfinished Michigan Central from the state of Michigan.',
-      'He ran it and the Burlington with Boston caution: little debt, steady dividends, and as few fights as possible. He disliked speculators and preferred pools to rate wars.',
+      'He ran it and the Burlington with Boston caution, little debt, steady dividends, and as few fights as possible. He disliked speculators and preferred pools to rate wars.',
       'He was an abolitionist. He met John Brown, and in the war he helped raise the 54th Massachusetts.',
     ],
     accomplishments: ['Bought the Michigan Central and carried it to Chicago in 1852', 'Built up the Chicago, Burlington and Quincy'],
@@ -171,7 +171,7 @@ const AMERICAN: Biography[] = [
     paragraphs: [
       'Erastus Corning came to Albany at nineteen as a clerk in a hardware store, and within twenty years owned it, the Albany Iron Works and a bank. He was mayor of Albany in the 1830s, a pillar of the Albany Regency that ran the Democratic party in the state, and later a congressman.',
       'He was president of the Utica and Schenectady from its opening, and he led the men who joined the roads between Albany and Buffalo into the New York Central in 1853. He was its president for eleven years, and all that time his firm sold the Central its iron.',
-      'The town of Corning, in the Southern Tier, was named for him; he had bought the land.',
+      'The town of Corning, in the Southern Tier, was named for him, as he had bought the land.',
     ],
     accomplishments: ['Organized the New York Central and was its first president', 'Built the Albany Iron Works into one of the largest in the country', 'Backed the Michigan Central and the canal at Sault Ste. Marie'],
     scandals: ['Sold rails and supplies to the Central while he was its president', 'Paid the consolidation premiums in bonds on which the Central paid interest for decades'],
@@ -184,7 +184,7 @@ const AMERICAN: Biography[] = [
     paragraphs: [
       'Russell Sage started as an errand boy in his brother\'s grocery at Troy, owned his own store at twenty-one, and was an alderman and a Whig congressman by forty. As a member of the city\'s committee he saw to the sale of the Schenectady and Troy, which Troy had built for some six hundred and fifty thousand dollars, to the New York Central for a fraction of it.',
       'He moved to New York and became the greatest money lender on Wall Street, dealing in puts and calls, lending on call at whatever the market would bear, and later standing behind Jay Gould in most of his campaigns.',
-      'He was famously mean. In 1891 a man walked into his office with a bomb; Sage survived by holding a clerk in front of him, and the clerk sued.',
+      'He was famously mean. In 1891 a man walked into his office with a bomb. Sage survived by holding a clerk in front of him, and the clerk sued.',
     ],
     accomplishments: ['Made one of the largest fortunes of the century out of lending', 'His widow gave most of it away through the Russell Sage Foundation'],
     scandals: ['The sale of the Troy road to the Central', 'Convicted of usury in 1869'],

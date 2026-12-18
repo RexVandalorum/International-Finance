@@ -165,7 +165,7 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
     blurb: 'A blast furnace on the local ore, burning coal. Iron fetches a fine price in good times and nothing in a slump.',
     output: 5_000, price: 36, swing: 1.6, supplies: 2, labor: 70_000, cost: 190_000, months: 10,
     inputs: [{ label: 'Coal', own: ['colliery'], freight: 'coal', per: 2, price: 2.2, from: (c) => c.industry === 'coal' || ships(c, 'coal', 40) }],
-    site: (c) => c.industry === 'iron' || (c.industry === 'coal' && !!c.hilly), siteWhy: 'No iron ore here: furnaces go where the ore is, in the iron towns and the hill coal country.',
+    site: (c) => c.industry === 'iron' || (c.industry === 'coal' && !!c.hilly), siteWhy: 'No iron ore here. Furnaces go where the ore is, in the iron towns and the hill coal country.',
   },
   sawmill: {
     label: 'Lumber camp and sawmill', product: 'lumber', freight: 'merchandise', mark: 'lumber',
@@ -176,7 +176,7 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
   },
   oilwells: {
     label: 'Oil wells', product: 'crude oil', freight: 'merchandise', mark: 'oil',
-    blurb: 'Derricks over the oil pool. A rich well pays for itself in a season; they all run dry in time, and the price of crude is wild.',
+    blurb: 'Derricks over the oil pool. A rich well pays for itself in a season, but they all run dry in time, and the price of crude is wild.',
     output: 6_000, price: 20, swing: 1.4, supplies: 1, labor: 22_000, cost: 70_000, months: 3, from: 1859, decline: 0.012, luck: [0.4, 2.2],
     site: (c) => c.industry === 'oil', siteWhy: 'There is no oil here.', countries: ['us'],
   },
@@ -195,7 +195,7 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
   },
   ranch: {
     label: 'Cattle ranch', product: 'cattle', freight: 'livestock', mark: 'livestock',
-    blurb: 'Longhorns on the open range, driven to the railhead and shipped east to the packers. Cheap to start; it lives on its railroad.',
+    blurb: 'Longhorns on the open range, driven to the railhead and shipped east to the packers. Cheap to start, it lives on its railroad.',
     output: 3_000, price: 38, swing: 0.8, supplies: 11, labor: 34_000, cost: 65_000, months: 4, drive: 320,
     site: (c, country) => country === 'us' && !!c.west && (PLAINS.has(c.state) || c.industry === 'stockyards') && c.population < 20_000, siteWhy: 'Ranches belong on the western plains.',
     countries: ['us'],
@@ -215,9 +215,9 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
   },
   mine: {
     label: 'Silver and gold mine', product: 'ore and bullion', freight: 'merchandise', mark: 'iron',
-    blurb: 'A lode in the mountains. Most pay little; one in a few is a bonanza. Every lode gives out in the end.',
+    blurb: 'A lode in the mountains. Most pay little, but one in a few is a bonanza. Every lode gives out in the end.',
     output: 400, price: 300, swing: 0.1, supplies: 80, labor: 80_000, cost: 145_000, months: 8, decline: 0.006, luck: [0.3, 2.6], wagon: true,
-    site: (c, country, id) => country === 'us' && isPacific(id) && !!c.hilly && LODES.has(c.state), siteWhy: 'No lode here: try the mountain towns of the West.',
+    site: (c, country, id) => country === 'us' && isPacific(id) && !!c.hilly && LODES.has(c.state), siteWhy: 'No lode here. Try the mountain towns of the West.',
     countries: ['us'],
   },
   flourmill: {
@@ -236,7 +236,7 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
   },
   rollingmill: {
     label: 'Rolling mill', product: 'rails and bar iron', freight: 'merchandise', mark: 'iron',
-    blurb: 'Puddling furnaces and rolls, turning pig iron into rails, bar and plate. Every new railroad is a customer; every panic empties the order book.',
+    blurb: 'Puddling furnaces and rolls, turning pig iron into rails, bar and plate. Every new railroad is a customer, and every panic empties the order book.',
     output: 3_000, price: 90, swing: 1.6, supplies: 4, labor: 70_000, cost: 255_000, months: 10,
     inputs: [
       { label: 'Pig iron', own: ['furnace'], freight: 'merchandise', per: 1.15, price: 30, from: (c) => c.industry === 'iron' },
@@ -246,7 +246,7 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
   },
   refinery: {
     label: 'Oil refinery', product: 'kerosene', freight: 'merchandise', mark: 'oil',
-    blurb: 'Stills turning crude into kerosene for the lamps of the world. It buys crude from the oil country; the nearer and cheaper the railroad, the fatter the margin.',
+    blurb: 'Stills turning crude into kerosene for the lamps of the world. It buys crude from the oil country, and the nearer and cheaper the railroad, the fatter the margin.',
     output: 5_000, price: 52, swing: 0.9, supplies: 3, labor: 34_000, cost: 110_000, months: 5, from: 1862,
     inputs: [{ label: 'Crude oil', own: ['oilwells'], freight: 'merchandise', per: 1.2, price: 20, from: (c) => c.industry === 'oil' }],
     site: (c) => c.industry === 'oil' || c.population >= 25_000, siteWhy: 'A refinery wants the oil country or a city.', countries: ['us'],
@@ -290,18 +290,18 @@ export const OUTPUT_LEVELS: Record<OutputLevel, { label: string; output: number;
   shut: { label: 'Shut', output: 0, wages: 0.12, tip: 'Stop work and keep only the watchmen. Nothing made, almost nothing paid.' },
   half: { label: 'Half time', output: 0.5, wages: 0.56, tip: 'Half the hands, half the output. For a slump, when the price is poor.' },
   full: { label: 'Full time', output: 1, wages: 1, tip: 'Every hand at work.' },
-  push: { label: 'Push it', output: 1.25, wages: 1.45, tip: 'Night shifts and overtime: a quarter more output for nearly half again the wages. For a boom.' },
+  push: { label: 'Push it', output: 1.25, wages: 1.45, tip: 'Night shifts and overtime give a quarter more output for nearly half again the wages. For a boom.' },
 };
 
 export const WAGE_LEVELS: Record<WageLevel, { label: string; cost: number; output: number; strike: number; tip: string }> = {
   low: { label: 'Low', cost: 0.82, output: 0.93, strike: 0.035, tip: 'Pay a fifth less. The hands work slower, and they may walk out.' },
   fair: { label: 'Going rate', cost: 1, output: 1, strike: 0.006, tip: 'Pay what the trade pays.' },
-  high: { label: 'High', cost: 1.18, output: 1.06, strike: 0, tip: 'Pay above the trade: you get the best hands, and they work harder and stay.' },
+  high: { label: 'High', cost: 1.18, output: 1.06, strike: 0, tip: 'Pay above the trade and you get the best hands, and they work harder and stay.' },
 };
 
 export const SHIPPING_RULES: Record<ShippingRule, { label: string; tip: string }> = {
   cheapest: { label: 'Cheapest way', tip: 'Ship by whichever road charges least. The works keeps the most.' },
-  own: { label: 'Our roads first', tip: 'Route the freight over the railroads you run wherever they offer a way, even at a more costly rate. The works pays more; your roads earn it.' },
+  own: { label: 'Our roads first', tip: 'Route the freight over the railroads you run wherever they offer a way, even at a more costly rate. The works pays more, and your roads earn it.' },
 };
 
 // ---- The hands ----
@@ -315,7 +315,7 @@ const MORALE_OUTPUT = 0.2;
 
 export const HOURS_RULES: Record<HoursRule, { label: string; output: number; morale: number; danger: number; tip: string }> = {
   long: { label: 'Dawn to dark', output: 1.08, morale: -0.14, danger: 1.25, tip: 'Twelve hours and more, six days a week, at the same day\'s pay. More out of every hand, tired men get hurt, and they hate it.' },
-  usual: { label: 'The usual day', output: 1, morale: 0, danger: 1, tip: 'The hours the trade works: ten or eleven a day.' },
+  usual: { label: 'The usual day', output: 1, morale: 0, danger: 1, tip: 'The hours the trade works, ten or eleven a day.' },
   short: { label: 'Short hours', output: 0.91, morale: 0.12, danger: 0.85, tip: 'Eight or nine hours for the same day\'s pay, as the labor reformers ask. Less made, but the hands are loyal and careful.' },
 };
 
@@ -325,9 +325,9 @@ export const STORE_RULES: Record<'no' | 'yes', { label: string; wages: number; m
 };
 
 export const SAFETY_RULES: Record<SafetyRule, { label: string; upkeep: number; danger: number; morale: number; tip: string }> = {
-  skimp: { label: 'Skimp', upkeep: 0.85, danger: 2.2, morale: -0.08, tip: 'Cut the timbering, the ventilation and the guards on the machinery. Upkeep falls by a sixth; accidents come twice as often, and a coroner\'s jury may name you.' },
+  skimp: { label: 'Skimp', upkeep: 0.85, danger: 2.2, morale: -0.08, tip: 'Cut the timbering, the ventilation and the guards on the machinery. Upkeep falls by a sixth, but accidents come twice as often, and a coroner\'s jury may name you.' },
   ordinary: { label: 'Ordinary care', upkeep: 1, danger: 1, morale: 0, tip: 'What the trade does.' },
-  careful: { label: 'Every care', upkeep: 1.2, danger: 0.35, morale: 0.08, tip: 'Safety lamps, fans, fenced shafting and an inspector of your own. A fifth more upkeep; accidents become rare.' },
+  careful: { label: 'Every care', upkeep: 1.2, danger: 0.35, morale: 0.08, tip: 'Safety lamps, fans, fenced shafting and an inspector of your own. A fifth more upkeep, and accidents become rare.' },
 };
 
 export const UNION_STANCES: Record<UnionStance, { label: string; tip: string }> = {
@@ -590,7 +590,7 @@ export function foundProblem(state: RailGameState, network: Network, kind: Works
   if (state.finished) return 'The game is over.';
   const site = siteProblemFor(state, network, kind, cityId);
   if (site) return site;
-  if (worksOf(state).some((w) => w.kind === kind && w.city === cityId)) return 'You already run one here: enlarge it instead.';
+  if (worksOf(state).some((w) => w.kind === kind && w.city === cityId)) return 'You already run one here. Enlarge it instead.';
   if (foundingCostAt(state, network, kind, cityId) > state.cash) return 'You have not the cash.';
   return null;
 }
@@ -675,7 +675,7 @@ export function sellProblem(state: RailGameState, id: number): string | null {
   const w = worksOf(state).find((x) => x.id === id);
   if (!w) return 'No such works.';
   const got = salePrice(w);
-  if (got < 0 && state.cash < -got) return `Its bonds are more than a buyer would pay: you would have to put up ${cur()}${(-got).toLocaleString('en-US')} to be rid of it.`;
+  if (got < 0 && state.cash < -got) return `Its bonds are more than a buyer would pay, so you would have to put up ${cur()}${(-got).toLocaleString('en-US')} to be rid of it.`;
   return null;
 }
 
@@ -1123,7 +1123,7 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
     plan.local = plan.tons;
     plan.revenue = plan.tons * price;
     plan.wages = fullWages * lever.wages * (IDLE_WAGES + (1 - IDLE_WAGES) * Math.min(1, plan.tons / Math.max(capacity, 1)));
-    if (!roads) plan.idle = 'No railroad reaches the wharves yet: they handle only the river trade.';
+    if (!roads) plan.idle = 'No railroad reaches the wharves yet, so they handle only the river trade.';
     return close();
   }
 
@@ -1142,7 +1142,7 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
       }
       plan.wages = fullWages * lever.wages * IDLE_WAGES;
       if (supplier) plan.suppliers.push({ label: input.label, city: supplier.city, charge });
-      plan.idle = !supplier ? `No ${input.label.toLowerCase()} can be had.` : `${input.label} costs too much to bring from ${network.cities.get(supplier.city)?.name ?? supplier.city}: the freight is more than the stuff.`;
+      plan.idle = !supplier ? `No ${input.label.toLowerCase()} can be had.` : `${input.label} costs too much to bring from ${network.cities.get(supplier.city)?.name ?? supplier.city}, since the freight is more than the stuff.`;
       allShort();
       return close();
     }
@@ -1210,7 +1210,7 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
   plan.byRail = free * railShare;
   if (!markets.length && free > 0) {
     const why = !network.edges.get(w.city)?.length ? (s.drive ? 'No railhead within a drive of the range' : 'No railroad reaches it') : 'No market within reach pays the freight';
-    plan.idle = s.wagon ? `${why}: the stage and the wagons carry it, at a price.` : water ? `${why}: it sells what the town and the boats can take.` : `${why}: it sells only what the town and the wagons can take.`;
+    plan.idle = s.wagon ? `${why}, so the stage and the wagons carry it, at a price.` : water ? `${why}, so it sells what the town and the boats can take.` : `${why}, so it sells only what the town and the wagons can take.`;
   }
 
   plan.revenue += free * localShare * price * LOCAL_PRICE + free * wagonShare * price * (1 - WAGON_COST) + (plan.byWater + plan.byRail) * price;
@@ -1461,7 +1461,7 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
       if (w.expanding <= 0) {
         delete w.expanding;
         w.size = Math.min(SIZES.length - 1, w.size + 1);
-        news.push({ kind: 'personal', tab: 'industry', text: `The new plant at ${w.name} is finished: it is now a ${SIZES[w.size]!.label.toLowerCase()} ${label.toLowerCase()}.` });
+        news.push({ kind: 'personal', tab: 'industry', text: `The new plant at ${w.name} is finished, and it is now a ${SIZES[w.size]!.label.toLowerCase()} ${label.toLowerCase()}.` });
       }
     }
     if (!w.lodge && moraleOf(w) < LODGE_LINE && rng.chance((LODGE_LINE - moraleOf(w)) * LODGE_ODDS)) {
@@ -1492,7 +1492,7 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
     if (s.decline && w.output !== 'shut') {
       const before = w.yield;
       w.yield = Math.max(0.05, w.yield * (1 - s.decline * OUTPUT_LEVELS[w.output].output));
-      if (before >= 0.3 && w.yield < 0.3) news.push({ kind: 'personal', tab: 'industry', text: `${w.name} is giving out: what is left is poor stuff and costly to get. Sell it while it still earns, or shut it.` });
+      if (before >= 0.3 && w.yield < 0.3) news.push({ kind: 'personal', tab: 'industry', text: `${w.name} is giving out. What is left is poor stuff and costly to get. Sell it while it still earns, or shut it.` });
     }
 
     // Bonds falling due: paid off if you have the cash, else renewed at a stiff rate.

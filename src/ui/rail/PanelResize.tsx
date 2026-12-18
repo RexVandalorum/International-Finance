@@ -60,7 +60,7 @@ export function ResizeHandle({ side, width, setWidth, label, reset }: { side: 'l
       tabIndex={0}
       onPointerDown={down}
       onDoubleClick={() => setWidth(reset)}
-      title="Drag to resize; double-click to reset"
+      title="Drag to resize, or double-click to reset"
       onKeyDown={(e) => {
         const step = e.shiftKey ? 60 : 20;
         if (e.key === 'ArrowLeft') setWidth(width + (side === 'left' ? -step : step));

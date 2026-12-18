@@ -199,7 +199,7 @@ function checkSpan(state: RailGameState, rules: RaceRules, r: RaceState, news: R
       const roads = [...new Set(route.legs.map((l) => network.railroads.get(l.railroad)?.short ?? l.railroad))];
       const a = network.cities.get(from)!.name;
       const z = network.cities.get(to)!.name;
-      news.push({ kind: 'event', text: `The continent is spanned. The last rail is laid, and a passenger can ride the cars from ${a} to ${z}, ${route.miles.toLocaleString('en-US')} miles by the ${roads.join(', the ')}${route.ferry ? `, with the ferry over the river at ${route.ferry}` : ''}, in under a week. The telegraph sends one word East: "Done." The government will pay no more bonds by the mile.` });
+      news.push({ kind: 'event', text: `The continent is spanned. The last rail is laid, and a passenger can ride the cars from ${a} to ${z}, ${route.miles.toLocaleString('en-US')} miles by the ${roads.join(', the ')}${route.ferry ? `, with the ferry over the river at ${route.ferry}` : ''}, in under a week. The telegraph sends one word East, "Done." The government will pay no more bonds by the mile.` });
       return;
     }
   }
@@ -214,5 +214,5 @@ export function raceSummary(state: RailGameState): { label: string; value: strin
   const s = state.race?.spanned;
   const city = (id: string) => worldOf(state).network.cities.get(id)?.name ?? id;
   const won = w ? `Won by the ${w.name}${w.controller === PLAYER ? ', your road,' : ''} at ${city(w.at)} in ${MONTHS[w.month - 1]} ${w.year}` : 'No road from the East reached the Pacific road';
-  return { label: rules.title.replace(/^./, (m) => m.toUpperCase()), value: `${won}${s ? `; the continent spanned in ${MONTHS[s.month - 1]} ${s.year}` : '; the continent never spanned'}` };
+  return { label: rules.title.replace(/^./, (m) => m.toUpperCase()), value: `${won}${s ? `, and the continent spanned in ${MONTHS[s.month - 1]} ${s.year}` : ', and the continent never spanned'}` };
 }

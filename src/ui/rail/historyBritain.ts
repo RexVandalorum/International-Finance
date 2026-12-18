@@ -53,7 +53,7 @@ export const BRITISH_BIOGRAPHIES: Biography[] = [
     roads: ['Great Western'],
     paragraphs: [
       'Charles Russell was a soldier\'s son and the member for Reading, who took the chair of the Great Western in 1839 when its shareholders were close to throwing Brunel and his broad gauge out. He kept them both.',
-      'Under him the Great Western fought the gauge war: before the Gauge Commission in 1845, in the committee rooms of every session, and on the ground in the Midlands and South Wales, where it backed broad-gauge lines into country the narrow gauge claimed. He was chairman for seventeen years.',
+      'Under him the Great Western fought the gauge war, before the Gauge Commission in 1845, in the committee rooms of every session, and on the ground in the Midlands and South Wales, where it backed broad-gauge lines into country the narrow gauge claimed. He was chairman for seventeen years.',
     ],
     accomplishments: ['Held the Great Western together through the shareholders\' revolt of 1838 and 1839', 'Carried the broad gauge to Birmingham, Wolverhampton and South Wales'],
     scandals: ['Lost the gauge war in Parliament with the Gauge Act of 1846'],
@@ -64,7 +64,7 @@ export const BRITISH_BIOGRAPHIES: Biography[] = [
     died: '24 April 1859, London',
     roads: ['London and South Western'],
     paragraphs: [
-      'William Chaplin inherited a small coaching business and made it the greatest in England: by the 1830s he owned sixty-four coaches and some two thousand horses, and ran them out of the Swan with Two Necks in Lad Lane and four other London inns.',
+      'William Chaplin inherited a small coaching business and made it the greatest in England. By the 1830s he owned sixty-four coaches and some two thousand horses, and ran them out of the Swan with Two Necks in Lad Lane and four other London inns.',
       'He saw what the railways would do to the coaches and sold out before they did it, putting his money into the London and Southampton, which became the London and South Western. He was its chairman through the mania and the fight to keep the broad gauge out of Hampshire and Dorset, and he sat in Parliament for Salisbury.',
     ],
     accomplishments: ['Took the South Western to Salisbury, Portsmouth and Dorchester', 'Founded the carriers Chaplin and Horne, the railways\' agents for parcels'],
@@ -101,7 +101,7 @@ export const BRITISH_BIOGRAPHIES: Biography[] = [
     roads: ['London and York', 'Great Northern'],
     paragraphs: [
       'Edmund Beckett Denison was a banker\'s son, a Yorkshire landowner and the member for the West Riding. In 1844 he took up the scheme for a direct line from London to York by Peterborough and Doncaster, which would take the York traffic from Hudson\'s roundabout route by Derby.',
-      'The bill was the greatest fight of the mania: Hudson opposed it in committee for two sessions and it cost more than half a million pounds to pass. It became the Great Northern Railway in 1846, and Denison was its chairman for nearly twenty years.',
+      'The bill was the greatest fight of the mania. Hudson opposed it in committee for two sessions and it cost more than half a million pounds to pass. It became the Great Northern Railway in 1846, and Denison was its chairman for nearly twenty years.',
     ],
     accomplishments: ['Carried the London and York bill through Parliament in 1846', 'Brought the Great Northern into King\'s Cross in 1852'],
     scandals: ['Presided over the board when the Great Northern\'s registrar, Leopold Redpath, was found in 1856 to have forged a quarter of a million pounds of stock'],
@@ -115,7 +115,7 @@ export const BRITISH_FIGURES: Figure[] = [
     roads: ['Great Western', 'Bristol and Exeter', 'South Devon', 'Taff Vale', 'South Wales'],
     paragraphs: [
       'The son of the French engineer Marc Brunel, he worked on his father\'s Thames Tunnel and was appointed engineer of the Great Western at twenty-seven. He laid it on a gauge of seven feet and a quarter inch for speed and steadiness, and built it as near level as he could, through the Box Tunnel and across the Thames at Maidenhead on the flattest brick arches in the world.',
-      'He built the South Devon as an atmospheric railway, pulled by pistons in a pipe, which failed within a year; and the steamships Great Western, Great Britain and Great Eastern, each the largest in the world when launched.',
+      'He built the South Devon as an atmospheric railway, pulled by pistons in a pipe, which failed within a year, and the steamships Great Western, Great Britain and Great Eastern, each the largest in the world when launched.',
     ],
     accomplishments: ['Built the Great Western from London to Bristol, opened in 1841', 'Built the Clifton Suspension Bridge and the Royal Albert Bridge at Saltash'],
     scandals: ['The atmospheric railway cost the South Devon\'s shareholders nearly half a million pounds'],
@@ -181,10 +181,10 @@ const MID_1846 = [...MID_1844, ...chain('birmingham', 'cheltenham', 'gloucester'
 
 export const BRITISH_RAIL_HISTORIES: RailHistory[] = [
   {
-    scenario: MANIA, id: 'lnwr', name: 'London and North Western', began: '1830, as the Liverpool and Manchester; amalgamated 1846',
+    scenario: MANIA, id: 'lnwr', name: 'London and North Western', began: '1830, as the Liverpool and Manchester, amalgamated 1846',
     people: ['George Carr Glyn', 'John Moss', 'Mark Huish', 'Richard Moon'],
     paragraphs: [
-      'Three companies made it: the London and Birmingham, Robert Stephenson\'s line out of Euston; the Grand Junction, which had absorbed the Liverpool and Manchester in 1845; and the Manchester and Birmingham. They joined in July 1846 as the London and North Western, the largest joint-stock company in the world.',
+      'Three companies made it. They were the London and Birmingham, Robert Stephenson\'s line out of Euston, the Grand Junction, which had absorbed the Liverpool and Manchester in 1845, and the Manchester and Birmingham. They joined in July 1846 as the London and North Western, the largest joint-stock company in the world.',
       'Under Captain Huish it held the traffic from London to Lancashire and the Scottish border against every rival, and with the Lancaster and Carlisle and the Caledonian it made the West Coast route to Glasgow. It called itself the Premier Line.',
     ],
     milestones: [['1830', 'The Liverpool and Manchester opens'], ['1837', 'The Grand Junction opens, Birmingham to Newton'], ['1838', 'The London and Birmingham opens throughout'], ['1846', 'The London and North Western is formed'], ['1847', 'The Trent Valley line opens, Rugby to Stafford'], ['1850', 'The Britannia Bridge opens the Irish Mail route to Holyhead']],
@@ -209,7 +209,7 @@ export const BRITISH_RAIL_HISTORIES: RailHistory[] = [
     ],
   },
   {
-    scenario: MANIA, id: 'midland', name: 'Midland', began: '1839, as the Midland Counties; amalgamated 1844',
+    scenario: MANIA, id: 'midland', name: 'Midland', began: '1839, as the Midland Counties, amalgamated 1844',
     people: ['George Hudson', 'John Ellis', 'James Allport'],
     paragraphs: [
       'The North Midland, the Midland Counties and the Birmingham and Derby Junction met at Derby and fought each other for the traffic between London and the North. George Hudson made them one company in May 1844, and in 1845 snatched the Birmingham and Gloucester and the Bristol and Gloucester from under the nose of the Great Western, carrying the narrow gauge to Bristol.',

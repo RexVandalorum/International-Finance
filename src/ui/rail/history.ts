@@ -22,7 +22,7 @@ const AMERICAN_FIGURES: Figure[] = [
     roads: ['New York Central', 'Erie', 'Reading', 'Southern', 'Northern Pacific'],
     paragraphs: [
       'The son of a banker in the London trade, Morgan came into railroads through their bonds. In 1879 he sold a great block of William H. Vanderbilt\'s New York Central stock in London without breaking the price, and took a seat on the board as the buyers\' man.',
-      'After the panic of 1893 a third of the country\'s mileage was in the hands of receivers, and Morgan\'s house reorganized road after road: cutting the fixed charges, assessing the shareholders, and putting its own men in a voting trust until the dividends came back. The papers called the process Morganization.',
+      'After the panic of 1893 a third of the country\'s mileage was in the hands of receivers, and Morgan\'s house reorganized road after road, cutting the fixed charges, assessing the shareholders, and putting its own men in a voting trust until the dividends came back. The papers called the process Morganization.',
     ],
     accomplishments: ['Made peace between the Central and the Pennsylvania aboard his yacht Corsair in 1885', 'Reorganized the Erie, the Reading, the Southern and the Northern Pacific in the 1890s', 'Formed the Northern Securities Company with James J. Hill in 1901'],
     scandals: ['Northern Securities was dissolved by the Supreme Court in 1904 as a combination in restraint of trade', 'Called before the Pujo Committee in 1912 to answer for the "money trust"'],
@@ -80,7 +80,7 @@ const AMERICAN_FIGURES: Figure[] = [
       'In 1880 he built a model town south of Chicago for his workmen, with rents set to pay six percent.',
     ],
     accomplishments: ['Put sleeping, dining and parlor cars on nearly every through train in the country', 'Introduced the enclosed vestibule in 1887'],
-    scandals: ['Cut wages in 1894 without cutting the rents in his town; the strike that followed stopped the western railroads until federal troops were sent in', 'The Illinois courts ordered the company to sell the town'],
+    scandals: ['Cut wages in 1894 without cutting the rents in his town, and the strike that followed stopped the western railroads until federal troops were sent in', 'The Illinois courts ordered the company to sell the town'],
   },
   {
     id: 'westinghouse', name: 'George Westinghouse', role: 'Inventor of the air brake',
@@ -174,14 +174,14 @@ const ERIE_1883 = [...ERIE_1865, ...chain('hornellsville', 'meadville', 'youngst
 
 const AMERICAN_HISTORIES: RailHistory[] = [
   {
-    id: 'nyc', name: 'New York Central', began: '1826, as the Mohawk and Hudson; consolidated 1853',
+    id: 'nyc', name: 'New York Central', began: '1826, as the Mohawk and Hudson, consolidated 1853',
     people: ['Erastus Corning', 'Dean Richmond', 'Cornelius Vanderbilt', 'William H. Vanderbilt', 'Chauncey Depew'],
     paragraphs: [
       'The Central began as ten short roads laid end to end along the Erie Canal, the first of them the Mohawk and Hudson of 1831 between Albany and Schenectady. Erastus Corning, an Albany iron merchant, joined them into one company in 1853.',
       'It had no rails of its own into New York. Cornelius Vanderbilt, who held the Hudson River and the Harlem, stopped exchanging freight at Albany in January 1867 with the river frozen, and by the end of the year the Central\'s shareholders had asked him to take it. He joined it to the Hudson River road in 1869 and reached Chicago by buying into the Lake Shore and, after his death, the Michigan Central.',
       'With its water-level route and four tracks from Albany to Buffalo, it was the Pennsylvania\'s great rival for sixty years.',
     ],
-    milestones: [['1831', 'The Mohawk and Hudson opens, Albany to Schenectady'], ['1853', 'Ten roads consolidated as the New York Central'], ['1867', 'Vanderbilt takes the presidency'], ['1869', 'Merged with the Hudson River Railroad; the stock is nearly doubled'], ['1871', 'Grand Central Depot opens'], ['1874', 'Four tracks complete from Albany to Buffalo'], ['1885', 'The West Shore is leased, ending the war with the Pennsylvania'], ['1902', 'The Twentieth Century Limited begins running'], ['1914', 'The Lake Shore is merged into the New York Central Railroad']],
+    milestones: [['1831', 'The Mohawk and Hudson opens, Albany to Schenectady'], ['1853', 'Ten roads consolidated as the New York Central'], ['1867', 'Vanderbilt takes the presidency'], ['1869', 'Merged with the Hudson River Railroad, and the stock is nearly doubled'], ['1871', 'Grand Central Depot opens'], ['1874', 'Four tracks complete from Albany to Buffalo'], ['1885', 'The West Shore is leased, ending the war with the Pennsylvania'], ['1902', 'The Twentieth Century Limited begins running'], ['1914', 'The Lake Shore is merged into the New York Central Railroad']],
     eras: [
       { year: 1853, title: 'The consolidation', note: 'Albany to Buffalo, by the old main line and the Auburn road.', links: NYC_1853 },
       { year: 1869, title: 'To New York', note: 'The Hudson River Railroad brings the Central down to the city.', links: NYC_1869 },
@@ -213,7 +213,7 @@ const AMERICAN_HISTORIES: RailHistory[] = [
       'The Baltimore and Ohio was the first common-carrier railroad chartered in America, begun on the Fourth of July 1828 to give Baltimore a road to the western waters. It took twenty-five years to reach the Ohio at Wheeling.',
       'John W. Garrett, president from 1858, kept it running through a war fought along its tracks, then pushed it to Chicago in 1874 and fought the Pennsylvania for every city it tried to enter. He paid ten percent while borrowing to do it, and his successors found the cupboard bare.',
     ],
-    milestones: [['1827', 'Chartered'], ['1830', 'First thirteen miles open to Ellicott\'s Mills; the Tom Thumb races a horse'], ['1835', 'The Washington branch opens'], ['1853', 'Reaches the Ohio River at Wheeling'], ['1874', 'Reaches Chicago'], ['1877', 'The great strike begins at Martinsburg'], ['1886', 'Opens its own line to Philadelphia'], ['1896', 'Goes to a receiver']],
+    milestones: [['1827', 'Chartered'], ['1830', 'First thirteen miles open to Ellicott\'s Mills, and the Tom Thumb races a horse'], ['1835', 'The Washington branch opens'], ['1853', 'Reaches the Ohio River at Wheeling'], ['1874', 'Reaches Chicago'], ['1877', 'The great strike begins at Martinsburg'], ['1886', 'Opens its own line to Philadelphia'], ['1896', 'Goes to a receiver']],
     eras: [
       { year: 1831, title: 'The first road', note: 'Baltimore to Frederick, worked at first by horses.', links: BO_1831 },
       { year: 1853, title: 'To the Ohio', note: 'Over the mountains to Wheeling, with the branch to Washington.', links: BO_1853 },
@@ -237,7 +237,7 @@ const AMERICAN_HISTORIES: RailHistory[] = [
     ],
   },
   {
-    id: 'lsms', name: 'Lake Shore and Michigan Southern', began: '1833, as the Erie and Kalamazoo; formed 1869',
+    id: 'lsms', name: 'Lake Shore and Michigan Southern', began: '1833, as the Erie and Kalamazoo, formed 1869',
     people: ['Amasa Stone', 'LeGrand Lockwood', 'Horace Clark', 'Cornelius Vanderbilt'],
     paragraphs: [
       'A chain of short roads along the south shore of Lake Erie, with the Michigan Southern beyond Toledo, joined in 1869 into one company from Buffalo to Chicago. LeGrand Lockwood, who had financed the joining, failed on Black Friday that September and his shares went to Vanderbilt.',
@@ -250,7 +250,7 @@ const AMERICAN_HISTORIES: RailHistory[] = [
     ],
   },
   {
-    id: 'mc', name: 'Michigan Central', began: '1836, as a state work; sold 1846',
+    id: 'mc', name: 'Michigan Central', began: '1836, as a state work, sold 1846',
     people: ['John W. Brooks', 'John Murray Forbes', 'James F. Joy', 'William H. Vanderbilt'],
     paragraphs: [
       'The State of Michigan began it and ran out of money at Kalamazoo. John Murray Forbes and his Boston friends bought it in 1846, relaid it with heavy rail and reached Chicago in 1852, a day ahead of the Michigan Southern.',
@@ -270,7 +270,7 @@ const AMERICAN_HISTORIES: RailHistory[] = [
       'Chartered by the Province of Canada and financed in London, the Grand Trunk was built by English contractors to an English standard and a provincial gauge of five feet six. It joined Montreal to Toronto in 1856 and crossed the St. Lawrence by the Victoria Bridge in 1859.',
       'It seldom paid its ordinary shareholders anything. In 1880 it reached Chicago over a line of its own through Michigan, and in 1882 it swallowed its old rival the Great Western.',
     ],
-    milestones: [['1852', 'Chartered'], ['1853', 'Leases the line from Montreal to Portland, Maine'], ['1856', 'Montreal to Toronto open'], ['1859', 'The Victoria Bridge opens; trains run through to Sarnia'], ['1873', 'Begins changing to standard gauge'], ['1880', 'Reaches Chicago'], ['1882', 'Absorbs the Great Western']],
+    milestones: [['1852', 'Chartered'], ['1853', 'Leases the line from Montreal to Portland, Maine'], ['1856', 'Montreal to Toronto open'], ['1859', 'The Victoria Bridge opens, and trains run through to Sarnia'], ['1873', 'Begins changing to standard gauge'], ['1880', 'Reaches Chicago'], ['1882', 'Absorbs the Great Western']],
     eras: [
       { year: 1856, title: 'Montreal to Toronto', note: 'With the leased line to the winter port at Portland.', links: [...chain('montreal', 'kingston', 'toronto'), ...chain('montreal', 'portland')] },
       { year: 1859, title: 'To Lake Huron', note: 'On through Toronto to Sarnia.', links: [...chain('montreal', 'kingston', 'toronto', 'sarnia'), ...chain('montreal', 'portland')] },
@@ -282,9 +282,9 @@ const AMERICAN_HISTORIES: RailHistory[] = [
     people: ['Edmund Fontaine', 'Williams C. Wickham', 'Collis P. Huntington', 'Melville Ingalls'],
     paragraphs: [
       'The Virginia Central, grown from the little Louisa Railroad, ran from Richmond over the Blue Ridge to the Shenandoah Valley and was wrecked in the war. Renamed the Chesapeake and Ohio in 1868, it found the money to finish in Collis Huntington, who carried it down the New River gorge to the Ohio in 1873.',
-      'It failed that same year, and came back as a coal road: the New River and Kanawha fields made it rich, with tidewater piers at Newport News.',
+      'It failed that same year, and came back as a coal road. The New River and Kanawha fields made it rich, with tidewater piers at Newport News.',
     ],
-    milestones: [['1836', 'The Louisa Railroad chartered'], ['1850', 'Renamed the Virginia Central'], ['1868', 'Becomes the Chesapeake and Ohio'], ['1873', 'Open to the Ohio River at Huntington; first receivership'], ['1881', 'Extended down the Peninsula to Newport News'], ['1888', 'Reaches Cincinnati']],
+    milestones: [['1836', 'The Louisa Railroad chartered'], ['1850', 'Renamed the Virginia Central'], ['1868', 'Becomes the Chesapeake and Ohio'], ['1873', 'Open to the Ohio River at Huntington, and first receivership'], ['1881', 'Extended down the Peninsula to Newport News'], ['1888', 'Reaches Cincinnati']],
     eras: [
       { year: 1857, title: 'The Virginia Central', note: 'Richmond to Staunton and the foot of the Alleghenies.', links: chain('richmond-va', 'charlottesville', 'staunton') },
       { year: 1873, title: 'To the Ohio', note: 'Through the New River gorge and down the Kanawha.', links: chain('richmond-va', 'charlottesville', 'staunton', 'charleston-wv') },
@@ -295,7 +295,7 @@ const AMERICAN_HISTORIES: RailHistory[] = [
     id: 'ba', name: 'Boston and Albany', began: '1831, as the Boston and Worcester',
     people: ['Nathan Hale', 'George Washington Whistler', 'Chester W. Chapin'],
     paragraphs: [
-      'Boston\'s answer to the Erie Canal: the Boston and Worcester of 1835, and beyond it the Western Railroad, which Major Whistler carried over the Berkshires on grades that engineers of the day thought no engine could climb. The two quarreled over the division of through rates for twenty-five years before they merged in 1867.',
+      'Boston\'s answer to the Erie Canal, the Boston and Worcester of 1835, and beyond it the Western Railroad, which Major Whistler carried over the Berkshires on grades that engineers of the day thought no engine could climb. The two quarreled over the division of through rates for twenty-five years before they merged in 1867.',
       'The New York Central leased it in 1900.',
     ],
     milestones: [['1835', 'Boston to Worcester open'], ['1841', 'The Western Railroad open to the Hudson'], ['1867', 'Consolidated as the Boston and Albany'], ['1900', 'Leased to the New York Central']],

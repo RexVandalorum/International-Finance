@@ -69,11 +69,11 @@ export const SOUTH_BIOGRAPHIES: Biography[] = [
   },
   {
     id: 'stanton', scenario: S,
-    born: 'Massachusetts; dates not certain', died: 'Not known',
+    born: 'Massachusetts, dates not certain', died: 'Not known',
     roads: ['Alabama and Chattanooga'],
     paragraphs: [
       'John C. Stanton and his brother Daniel were Boston promoters who took up the Alabama and Chattanooga in 1868. Alabama\'s Republican legislature endorsed its bonds at sixteen thousand dollars a mile, and lent it two millions more in state bonds.',
-      'The road opened from Chattanooga to Meridian in 1871 and defaulted on its interest within weeks. The governor seized it; the state was left owing for it. Stanton was accused of having paid for every vote that endorsed it.',
+      'The road opened from Chattanooga to Meridian in 1871 and defaulted on its interest within weeks. The governor seized it, and the state was left owing for it. Stanton was accused of having paid for every vote that endorsed it.',
     ],
     accomplishments: ['Ran the first through line from Chattanooga to Meridian'],
     scandals: ['The Alabama and Chattanooga\'s default left the state with millions of endorsed bonds', 'Accused of bribing the Alabama legislature'],
@@ -200,9 +200,9 @@ export const SOUTH_RAIL_HISTORIES: RailHistory[] = [
     people: ['James Guthrie', 'Albert Fink', 'Milton H. Smith', 'August Belmont'],
     paragraphs: [
       'The Louisville and Nashville opened in 1859, just in time for the war. Kentucky stayed in the Union and so did the road, carrying the armies south at government rates. In 1865 it was the one strong road in the South.',
-      'It spent the next twenty years buying the roads below it: to Decatur and Montgomery in 1871, through the new mineral town of Birmingham in 1872, to Mobile, Pensacola and New Orleans by 1880. Under Milton Smith it owned the coal and iron country of Alabama and fought every rate commission in the South.',
+      'It spent the next twenty years buying the roads below it, to Decatur and Montgomery in 1871, through the new mineral town of Birmingham in 1872, to Mobile, Pensacola and New Orleans by 1880. Under Milton Smith it owned the coal and iron country of Alabama and fought every rate commission in the South.',
     ],
-    milestones: [['1859', 'Opens from Louisville to Nashville'], ['1871', 'Leases the Nashville and Decatur and buys toward Montgomery'], ['1872', 'Finishes the South and North Alabama through Birmingham'], ['1880', 'Reaches New Orleans and Pensacola; buys the Nashville, Chattanooga and St. Louis stock'], ['1882', 'Milton Smith becomes president'], ['1902', 'Control bought by the Atlantic Coast Line']],
+    milestones: [['1859', 'Opens from Louisville to Nashville'], ['1871', 'Leases the Nashville and Decatur and buys toward Montgomery'], ['1872', 'Finishes the South and North Alabama through Birmingham'], ['1880', 'Reaches New Orleans and Pensacola, and buys the Nashville, Chattanooga and St. Louis stock'], ['1882', 'Milton Smith becomes president'], ['1902', 'Control bought by the Atlantic Coast Line']],
     eras: [
       { year: 1859, title: 'Louisville to Nashville', note: 'By Elizabethtown, Bowling Green and Gallatin.', links: LN_1859 },
       { year: 1872, title: 'Into Alabama', note: 'Through Decatur and the new town of Birmingham to Montgomery.', links: LN_1872 },
@@ -210,7 +210,7 @@ export const SOUTH_RAIL_HISTORIES: RailHistory[] = [
     ],
   },
   {
-    id: 'southern', scenario: S, name: 'Southern Railway', began: '1847, as the Richmond and Danville; reorganized 1894',
+    id: 'southern', scenario: S, name: 'Southern Railway', began: '1847, as the Richmond and Danville, reorganized 1894',
     people: ['John H. Inman', 'Thomas A. Scott', 'J. Pierpont Morgan', 'Samuel Spencer'],
     paragraphs: [
       'The Richmond and Danville was a modest Virginia road until the Pennsylvania\'s Southern Railway Security Company took it in 1871 and leased the North Carolina Railroad to carry it to Charlotte. When the Security Company broke up, John Inman\'s Richmond and West Point Terminal made it the head of the largest system in the South, with the East Tennessee, the Central of Georgia and the roads to Atlanta.',
@@ -284,20 +284,20 @@ export const SOUTH_EPISODES: Episode[] = [
   {
     id: 'convict-leasing', scenario: S, title: 'Convict leasing', years: '1866 to 1928',
     paragraphs: [
-      'After emancipation the Southern states wrote Black Codes and vagrancy laws that sent freedmen to prison for small offenses, or for none: for being out of work, for a debt, for walking on the road at night. The war had wrecked the penitentiaries and the states had no money to rebuild them. They leased the prisoners instead, to whoever would pay for them, and nine in ten of those leased were Black.',
+      'After emancipation the Southern states wrote Black Codes and vagrancy laws that sent freedmen to prison for small offenses, or for none, for being out of work, for a debt, for walking on the road at night. The war had wrecked the penitentiaries and the states had no money to rebuild them. They leased the prisoners instead, to whoever would pay for them, and nine in ten of those leased were Black.',
       'The lessees were railroad contractors, coal and iron companies, turpentine camps and planters. Convict gangs graded the roads of the Reconstruction South and dug the coal of Alabama and Tennessee. Georgia leased its first convicts in 1868 to build a railroad. North Carolina sent hers to tunnel the Western North Carolina through the Blue Ridge, where many of them died. Joseph E. Brown\'s Dade Coal Company, the Tennessee Coal, Iron and Railroad Company and the Sloss furnaces all worked leased men.',
-      'The lessee paid the state for each man and owned his labor; he had no reason to keep him alive past the end of the lease. Death rates ran far above those of any prison in the North, and in some states and years more than one leased convict in ten died. Reformers called it worse than slavery, because no one owned the men.',
-      'Free miners in Tennessee, whose wages the convicts undercut, freed the convicts from the stockades in the Coal Creek War of 1891 and 1892, and Tennessee ended its lease in 1896. Others held on: Florida stopped in 1923 after a young prisoner from North Dakota was flogged to death in a turpentine camp, and Alabama, the last, in 1928.',
+      'The lessee paid the state for each man and owned his labor, and he had no reason to keep him alive past the end of the lease. Death rates ran far above those of any prison in the North, and in some states and years more than one leased convict in ten died. Reformers called it worse than slavery, because no one owned the men.',
+      'Free miners in Tennessee, whose wages the convicts undercut, freed the convicts from the stockades in the Coal Creek War of 1891 and 1892, and Tennessee ended its lease in 1896. Others held on. Florida stopped in 1923 after a young prisoner from North Dakota was flogged to death in a turpentine camp, and Alabama, the last, in 1928.',
     ],
     milestones: [['1866', 'Mississippi and Alabama lease their first freedmen convicts'], ['1868', 'Georgia leases convicts to build a railroad'], ['1879', 'Convict gangs finish the Swannanoa tunnel on the Western North Carolina'], ['1891', 'The Coal Creek War in Tennessee'], ['1896', 'Tennessee ends convict leasing'], ['1923', 'Florida ends it'], ['1928', 'Alabama, the last state, ends it']],
   },
   {
     id: 'endorsements', scenario: S, title: 'Endorsed bonds and repudiation', years: '1866 to 1884',
     paragraphs: [
-      'The Reconstruction legislatures wanted the railroads rebuilt and new ones built to every county seat. They had no money, so they lent the states\' credit: a road that graded and laid so many miles could have its bonds endorsed by the state at so many thousand dollars a mile. Alabama endorsed at sixteen thousand, Georgia at fifteen, and North Carolina issued special tax bonds outright.',
+      'The Reconstruction legislatures wanted the railroads rebuilt and new ones built to every county seat. They had no money, so they lent the states\' credit. A road that graded and laid so many miles could have its bonds endorsed by the state at so many thousand dollars a mile. Alabama endorsed at sixteen thousand, Georgia at fifteen, and North Carolina issued special tax bonds outright.',
       'The bonds sold in New York and London, because a state stood behind them. Much of the money was stolen, and much of the track was never laid. When the panic of 1873 came, the roads defaulted and the states were left with the debts.',
-      'The Redeemer Democrats who took back the states from the Republicans called the debts fraudulent, and repudiated them: Georgia in 1872 and in its constitution of 1877, North Carolina in 1879, Arkansas in 1884. Alabama settled at a fraction. In Virginia William Mahone\'s Readjusters scaled the old debt down. A Southern state\'s bond was not worth much in Europe for fifty years.',
+      'The Redeemer Democrats who took back the states from the Republicans called the debts fraudulent, and repudiated them, Georgia in 1872 and in its constitution of 1877, North Carolina in 1879, Arkansas in 1884. Alabama settled at a fraction. In Virginia William Mahone\'s Readjusters scaled the old debt down. A Southern state\'s bond was not worth much in Europe for fifty years.',
     ],
-    milestones: [['1868', 'North Carolina\'s legislature votes millions in special tax bonds for railroads'], ['1870', 'Alabama endorses the Alabama and Chattanooga at sixteen thousand dollars a mile'], ['1871', 'The Alabama and Chattanooga defaults; Georgia\'s governor Bullock flees'], ['1872', 'Georgia repudiates its endorsements'], ['1879', 'North Carolina repudiates the special tax bonds; the Readjusters win Virginia'], ['1884', 'Arkansas repudiates its railroad bonds']],
+    milestones: [['1868', 'North Carolina\'s legislature votes millions in special tax bonds for railroads'], ['1870', 'Alabama endorses the Alabama and Chattanooga at sixteen thousand dollars a mile'], ['1871', 'The Alabama and Chattanooga defaults, and Georgia\'s governor Bullock flees'], ['1872', 'Georgia repudiates its endorsements'], ['1879', 'North Carolina repudiates the special tax bonds, and the Readjusters win Virginia'], ['1884', 'Arkansas repudiates its railroad bonds']],
   },
 ];

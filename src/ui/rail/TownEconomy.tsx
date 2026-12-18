@@ -42,7 +42,7 @@ export function TownWorks({ network, game, city, act }: Props) {
               {r.building <= 0 && (
                 <>
                   {' '}
-                  <button type="button" className="link small" disabled={!!problem} data-tip={problem ?? `The owners would sell it to you for ${formatDollars(price)}: its plant and a few years of what it earns, and a fifth over for their trouble.`}
+                  <button type="button" className="link small" disabled={!!problem} data-tip={problem ?? `The owners would sell it to you for ${formatDollars(price)}, its plant and a few years of what it earns, and a fifth over for their trouble.`}
                     onClick={() => act({ type: 'buyRivalWorks', id: r.id })}>
                     Buy it for {formatDollarsCompact(price)}
                   </button>
@@ -70,7 +70,7 @@ export function TownGround({ network, game, city, act }: Props) {
       {find ? (
         <p className="small">
           {find.secretUntil !== undefined
-            ? <>Your prospectors found {DEPOSIT_LABEL[find.industry]} here. Nobody else knows yet: found works or buy lots before word gets out.</>
+            ? <>Your prospectors found {DEPOSIT_LABEL[find.industry]} here. Nobody else knows yet, so found works or buy lots before word gets out.</>
             : <>{DEPOSIT_LABEL[find.industry][0]!.toUpperCase() + DEPOSIT_LABEL[find.industry].slice(1)}, struck in {find.year}.</>}
         </p>
       ) : looked ? (

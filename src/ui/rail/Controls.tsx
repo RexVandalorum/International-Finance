@@ -9,9 +9,9 @@ export function LotStepper({ sizes, value, set, label, tip }: { sizes: number[];
   const i = Math.max(0, sizes.indexOf(value));
   return (
     <span className="lot-stepper" role="group" aria-label={label} data-tip={tip}>
-      <button type="button" aria-label={`Smaller: ${sizes[i - 1]?.toLocaleString('en-US') ?? 'none'}`} disabled={i === 0} onClick={() => set(sizes[i - 1]!)}>−</button>
+      <button type="button" aria-label={`Smaller, ${sizes[i - 1]?.toLocaleString('en-US') ?? 'none'}`} disabled={i === 0} onClick={() => set(sizes[i - 1]!)}>−</button>
       <output aria-live="polite">{value.toLocaleString('en-US')}</output>
-      <button type="button" aria-label={`Larger: ${sizes[i + 1]?.toLocaleString('en-US') ?? 'none'}`} disabled={i === sizes.length - 1} onClick={() => set(sizes[i + 1]!)}>+</button>
+      <button type="button" aria-label={`Larger, ${sizes[i + 1]?.toLocaleString('en-US') ?? 'none'}`} disabled={i === sizes.length - 1} onClick={() => set(sizes[i + 1]!)}>+</button>
     </span>
   );
 }
@@ -30,13 +30,13 @@ export function ViewMenu({ views, current, pick, onNew, onEdit, editing }: {
 }) {
   return (
     <span className="view-bar" role="group" aria-label="Views of the list">
-      <span className="label" data-tip="Views: the columns shown">View</span>
+      <span className="label" data-tip="Views, the columns shown">View</span>
       {views.map((v) => (
         <button key={v.id} type="button" className={v.id === current ? 'chip active' : 'chip'} aria-pressed={v.id === current} onClick={() => pick(v.id)}>
           {v.name}{v.key && <kbd>{v.key}</kbd>}
         </button>
       ))}
-      {onNew && <button type="button" className="link small" data-tip="Make a view of your own: choose its columns" onClick={onNew}>+ New view</button>}
+      {onNew && <button type="button" className="link small" data-tip="Make a view of your own and choose its columns" onClick={onNew}>+ New view</button>}
       {onEdit && <button type="button" className="link small" aria-expanded={!!editing} onClick={onEdit}>{editing ? 'Done' : 'Edit this view'}</button>}
     </span>
   );

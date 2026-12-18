@@ -299,7 +299,7 @@ function lobbyWork(state: RailGameState, l: Lobbyist, rng: Rng, news: RailNews[]
     const leg = state.legislatures?.[caught];
     if (leg) leg.mood = Math.max(-1, leg.mood - 0.15);
     if (inf[caught]) inf[caught] = inf[caught]! * 0.5;
-    news.push({ pop: 'bribery', kind: 'scandal', text: `A clerk ${caught === CONGRESS ? (CONGRESS === 'Parliament' ? 'in the Committee Office at Westminster' : 'on Capitol Hill') : CONGRESS === 'Parliament' ? `of the ${caught} committees` : `in the ${caught} capitol`} talks: ${l.name} has been paying members' hotel bills on your account. Some of his friends there go quiet.` });
+    news.push({ pop: 'bribery', kind: 'scandal', text: `A clerk ${caught === CONGRESS ? (CONGRESS === 'Parliament' ? 'in the Committee Office at Westminster' : 'on Capitol Hill') : CONGRESS === 'Parliament' ? `of the ${caught} committees` : `in the ${caught} capitol`} talks. ${l.name} has been paying members' hotel bills on your account. Some of his friends there go quiet.` });
     offence(state, rng, news, { states: caught === CONGRESS ? [] : [caught], severity: 0.2, cause: 'corrupting the legislature' });
   }
 }
@@ -341,7 +341,7 @@ export const PROJECTS: Record<ProjectKind, ProjectSpec> = {
   aidAct: { label: 'Pass a railroad aid act', blurb: 'For five years the state pays every new line built in it so much a mile, yours and your rivals\' alike, and its towns vote half as much again in bonds. A friendly legislature passes it more readily.', share: 0.9, exposure: 0.1, notoriety: 5, where: 'state', group: 'business' },
   rightOfWay: { label: 'Pass a right-of-way act', blurb: 'For two years new lines into or out of the state cost 8% less.', share: 0.5, exposure: 0.08, notoriety: 4, where: 'state', group: 'business' },
   taxRelief: { label: 'Win tax relief', blurb: 'A year of tax rebates on every mile of your track there.', share: 0.3, exposure: 0.06, notoriety: 3, where: 'state', group: 'business' },
-  smearRival: { label: 'Plant stories against your rivals', blurb: 'The state papers turn on your rivals: their charters there lose ground for a year.', share: 0.25, exposure: 0.1, notoriety: 5, where: 'state', group: 'charters' },
+  smearRival: { label: 'Plant stories against your rivals', blurb: 'The state papers turn on your rivals, and their charters there lose ground for a year.', share: 0.25, exposure: 0.1, notoriety: 5, where: 'state', group: 'charters' },
   buyVotes: { label: 'Buy votes on a bill', blurb: 'He buys members to swing a bill before Congress or a state house your way.', share: 0.4, exposure: 0.18, notoriety: 8, where: 'any', needs: 'bill', group: 'votes' },
 };
 
@@ -360,7 +360,7 @@ const BRITISH_WORDS: Partial<Record<ProjectKind, { label: string; blurb: string 
   aidBonds: { label: 'Win over the landowners', blurb: 'For a year and a half the landowners on your new lines there take shares for their land, and the towns subscribe more.' },
   rightOfWay: { label: 'Ease the land clauses', blurb: 'For two years the land for new lines into or out of the country costs 8% less.' },
   taxRelief: { label: 'Lower the parish rates', blurb: 'A year of relief from the poor-rate on every mile of your track there.' },
-  smearRival: { label: 'Plant stories against your rivals', blurb: 'The papers turn on your rivals: their bills there lose ground for a year.' },
+  smearRival: { label: 'Plant stories against your rivals', blurb: 'The papers turn on your rivals, and their bills there lose ground for a year.' },
   buyVotes: { label: 'Buy votes on a bill', blurb: 'He buys members to swing a bill before Parliament your way.' },
 };
 onEra((id) => {
@@ -493,14 +493,14 @@ function runProjects(state: RailGameState, rng: Rng, news: RailNews[]): void {
         }
         if (o.kind === 'passCharter') {
           if (ok) p.support = (p.support ?? 0) + PASS_SUPPORT;
-          done = `${who} has the votes in ${o.state}: your ${rr} charter will pass there.`;
+          done = `${who} has the votes in ${o.state}, and your ${rr} charter will pass there.`;
           failed = `${who} could not find enough ${o.state} members for your ${rr} charter. Your rivals got to them first.`;
         } else {
           if (ok) {
             p.opposition = (p.opposition ?? 0) + BLOCK_OPPOSITION;
             (p.blocked ??= []).push(o.state);
           }
-          done = `${who} has the votes in ${o.state}: the ${rr} charter will find the committee room cold.`;
+          done = `${who} has the votes in ${o.state}, and the ${rr} charter will find the committee room cold.`;
           failed = `${who} could not buy enough of the ${o.state} members to stop the ${rr} charter. Someone outbid him.`;
         }
         break;
@@ -586,7 +586,7 @@ function runProjects(state: RailGameState, rng: Rng, news: RailNews[]): void {
     if (!ok && failed) news.push({ kind: 'politics', text: failed });
     if (rng.chance(legalChance(state, spec.exposure * (hired(state)?.exposure ?? 1)))) {
       state.notoriety = Math.min(100, state.notoriety + spec.notoriety);
-      news.push({ pop: 'bribery', kind: 'scandal', text: `The papers have it: you paid ${who} to ${spec.label.toLowerCase()} ${o.state === CONGRESS ? (CONGRESS === 'Parliament' ? 'at Westminster' : 'in Washington') : `in ${o.state}`}.` });
+      news.push({ pop: 'bribery', kind: 'scandal', text: `The papers have it. You paid ${who} to ${spec.label.toLowerCase()} ${o.state === CONGRESS ? (CONGRESS === 'Parliament' ? 'at Westminster' : 'in Washington') : `in ${o.state}`}.` });
       offence(state, rng, news, { states: o.state === CONGRESS ? [] : [o.state], severity: o.kind === 'buyJudges' ? 0.5 : 0.35, cause: o.kind === 'buyJudges' ? 'corrupting the courts' : o.state === CONGRESS ? 'bribing Congress' : 'corrupting the legislature' });
       if (o.kind === 'buyJudges' && state.judges?.[o.state]) delete state.judges[o.state];
     }
@@ -651,7 +651,7 @@ export function debates(state: RailGameState): Debate[] {
     const mine = (p.owner ?? PLAYER) === PLAYER;
     const rr = network.railroads.get(p.railroad)?.short ?? p.railroad;
     for (const st of p.states ?? []) {
-      out.push({ kind: 'charter', body: st, title: `${rr} charter, ${name(p.from)} to ${name(p.to)}`, detail: `${mine ? 'yours' : network.scenario.barons.find((b) => b.id === p.owner)?.name ?? 'a rival'}; vote in ${p.monthsLeft} month${p.monthsLeft === 1 ? '' : 's'}`, project: mine ? 'passCharter' : 'blockCharter', projectId: p.id, mine, odds: passOdds(charterSupport(state, p), p.monthsLeft) });
+      out.push({ kind: 'charter', body: st, title: `${rr} charter, ${name(p.from)} to ${name(p.to)}`, detail: `${mine ? 'yours' : network.scenario.barons.find((b) => b.id === p.owner)?.name ?? 'a rival'}, vote in ${p.monthsLeft} month${p.monthsLeft === 1 ? '' : 's'}`, project: mine ? 'passCharter' : 'blockCharter', projectId: p.id, mine, odds: passOdds(charterSupport(state, p), p.monthsLeft) });
     }
   }
   for (const [st, info] of Object.entries(LEGISLATURES)) {
@@ -663,13 +663,13 @@ export function debates(state: RailGameState): Debate[] {
     out.push({ kind: 'granger', body: st, title: 'A Granger rate bill', detail: (leg.stalled ?? 0) > 0 ? `buried in committee for ${leg.stalled} more months` : 'would cap railroad rates', project: 'stallGranger', odds });
   }
   for (const b of state.stateBills?.open ?? []) {
-    out.push({ kind: 'bill', body: b.body, title: billTitle(b), detail: `vote in ${b.monthsLeft} month${b.monthsLeft === 1 ? '' : 's'}; ${b.support > 0.15 ? 'likely to pass' : b.support < -0.15 ? 'likely to fail' : 'too close to call'}`, project: 'buyVotes', side: wantOf(b), mine: b.mine, odds: passOdds(b.support, b.monthsLeft) });
+    out.push({ kind: 'bill', body: b.body, title: billTitle(b), detail: `vote in ${b.monthsLeft} month${b.monthsLeft === 1 ? '' : 's'}, ${b.support > 0.15 ? 'likely to pass' : b.support < -0.15 ? 'likely to fail' : 'too close to call'}`, project: 'buyVotes', side: wantOf(b), mine: b.mine, odds: passOdds(b.support, b.monthsLeft) });
   }
   for (const b of state.stateBills?.queue ?? []) {
     out.push({ kind: 'bill', body: b.body, title: billTitle(b), detail: 'waits for the bill before it', project: 'buyVotes', side: wantOf(b), mine: b.mine, waiting: true });
   }
   for (const b of state.federal?.bills ?? []) {
-    out.push({ kind: 'bill', body: CONGRESS, title: BILLS[b.id].title, detail: `vote in ${b.monthsLeft} month${b.monthsLeft === 1 ? '' : 's'}; ${b.support > 0.15 ? 'likely to pass' : b.support < -0.15 ? 'likely to fail' : 'too close to call'}`, project: 'buyVotes', bill: b.id, side: BILLS[b.id].good ? 1 : -1, odds: passOdds(b.support, b.monthsLeft) });
+    out.push({ kind: 'bill', body: CONGRESS, title: BILLS[b.id].title, detail: `vote in ${b.monthsLeft} month${b.monthsLeft === 1 ? '' : 's'}, ${b.support > 0.15 ? 'likely to pass' : b.support < -0.15 ? 'likely to fail' : 'too close to call'}`, project: 'buyVotes', bill: b.id, side: BILLS[b.id].good ? 1 : -1, odds: passOdds(b.support, b.monthsLeft) });
   }
   return out;
 }

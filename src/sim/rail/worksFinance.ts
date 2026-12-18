@@ -77,8 +77,8 @@ export function worksBondOffer(state: RailGameState, w: Works, amount: number): 
     return { rate: r, proceeds: Math.round(amount * (1 - WORKS_BOND_COMMISSION)), security: 'plant' };
   }
   return w.books.length < RECORD_MONTHS
-    ? `With no record of earnings yet, the houses lend only on the plant: up to ${money(Math.max(0, w.invested * PLANT_MORTGAGE - worksDebt(w)))} more.`
-    : 'The works does not earn enough to cover the coupons: no house will take more.';
+    ? `With no record of earnings yet, the houses lend only on the plant, up to ${money(Math.max(0, w.invested * PLANT_MORTGAGE - worksDebt(w)))} more.`
+    : 'The works does not earn enough to cover the coupons, so no house will take more.';
 }
 
 /** Sell bonds on a works. Mutates the state; returns false if no house will take them. */
@@ -236,7 +236,7 @@ export function contractQuote(state: RailGameState, id: number, t: ContractTerms
   const w = worksOf(state).find((x) => x.id === id);
   if (!w) return 'No such works.';
   const g = contractGood(state, w.kind);
-  if (!g) return `A ${worksLabel(w.kind, state.year, state.scenarioId).toLowerCase()} makes nothing the railroads buy by contract${CONTRACT_GOODS[w.kind]?.good === 'fuel' ? ' yet: the engines here still burn wood' : ''}.`;
+  if (!g) return `A ${worksLabel(w.kind, state.year, state.scenarioId).toLowerCase()} makes nothing the railroads buy by contract${CONTRACT_GOODS[w.kind]?.good === 'fuel' ? ' yet, as the engines here still burn wood' : ''}.`;
   if (w.building > 0) return 'It is not open yet.';
   if (!(CONTRACT_YEARS as readonly number[]).includes(t.years)) return 'Choose the term.';
   if (!Number.isFinite(t.tons) || !Number.isFinite(t.price) || t.price <= 0) return 'Name the tons and the price.';
@@ -261,12 +261,12 @@ export function contractQuote(state: RailGameState, id: number, t: ContractTerms
   if (over(CONTRACT_TOP)) return `No board would put its name to ${perTon(price)} a ton, against a going price of ${perTon(market)}.`;
   // Any works will promise only what it could make at full work; the purchasing agent checks.
   const spare = Math.floor(room.spare);
-  if (tons > spare) return spare < CONTRACT_MIN_TONS ? `${w.name} has no tons to spare: its output is promised already. Enlarge it first.` : `${w.name} can make at most ${spare.toLocaleString('en-US')} more tons a year at full work.`;
+  if (tons > spare) return spare < CONTRACT_MIN_TONS ? `${w.name} has no tons to spare, as its output is promised already. Enlarge it first.` : `${w.name} can make at most ${spare.toLocaleString('en-US')} more tons a year at full work.`;
   const yours = canManage(state, t.railroad);
   const need = Math.floor(room.need);
   if (!yours) {
     if (need < CONTRACT_MIN_TONS) return `The ${rr.short} already has all the ${g.label} it needs under contract.`;
-    if (tons > need) return `The ${rr.short}'s purchasing agent will take no more than ${need.toLocaleString('en-US')} tons a year: all it uses that is not under contract already.`;
+    if (tons > need) return `The ${rr.short}'s purchasing agent will take no more than ${need.toLocaleString('en-US')} tons a year, all it uses that is not under contract already.`;
     const ceiling = contractCeiling(state, w, t.railroad, t.years);
     if (over(ceiling)) return `The ${rr.short}'s purchasing agent will pay no more than ${perTon(market * ceiling)} a ton, ${Math.round(ceiling * 100)}% of the going price${t.years >= 10 ? ', for so long a term' : ''}.`;
   }
@@ -339,7 +339,7 @@ export function amendContract(state: RailGameState, id: number, contract: number
     if (road) road.treasury += q.damages;
   }
   Object.assign(c, { tons: q.tons, price: q.price, until: monthIndex(state.year, state.month) + t.years * 12, signed: [state.year, state.month] as [number, number] });
-  news.push({ kind: 'personal', tab: 'industry', railroad: c.railroad, text: `${w.name} amends its contract with the ${short}: ${q.tons.toLocaleString('en-US')} tons of ${q.label} a year for ${t.years} year${t.years === 1 ? '' : 's'}, at ${cur()}${q.price.toFixed(2)} a ton${q.damages > 0 ? `, paying ${money(q.damages)} for the tons given up` : ''}.` });
+  news.push({ kind: 'personal', tab: 'industry', railroad: c.railroad, text: `${w.name} amends its contract with the ${short} for ${q.tons.toLocaleString('en-US')} tons of ${q.label} a year for ${t.years} year${t.years === 1 ? '' : 's'}, at ${cur()}${q.price.toFixed(2)} a ton${q.damages > 0 ? `, paying ${money(q.damages)} for the tons given up` : ''}.` });
   if (q.notoriety > 0) {
     const road = state.companies[c.railroad]!;
     state.notoriety = Math.min(100, state.notoriety + q.notoriety);

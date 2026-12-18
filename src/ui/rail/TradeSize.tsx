@@ -97,7 +97,7 @@ export function TradeSizeBar({ unit = 'Shares or lots' }: { unit?: string }) {
   };
   return (
     <div className="trade-size" role="group" aria-label="Trade size" onKeyDown={onKey}>
-      <span className="label" data-tip={`Every buy, sell, short and cover button deals in this many ${what}. A chip adds itself and becomes the step for − and +; the arrows, or the left and right keys, move the step.`}>{unit}</span>
+      <span className="label" data-tip={`Every buy, sell, short and cover button deals in this many ${what}. A chip adds itself and becomes the step for − and +, and the arrows, or the left and right keys, move the step.`}>{unit}</span>
       {TRADE_SIZES.map((s) => (
         <button key={s} type="button" className={`chip${s === st ? ' active' : ''}`} aria-pressed={s === st} aria-label={`Add ${s.toLocaleString('en-US')}`} data-tip={`Add ${s.toLocaleString('en-US')}, and step by ${s.toLocaleString('en-US')}`}
           onClick={() => { setTradeStep(s); setTradeSize(n + s); }}>{short(s)}</button>
@@ -105,7 +105,7 @@ export function TradeSizeBar({ unit = 'Shares or lots' }: { unit?: string }) {
       <span className="trade-total">
         <button type="button" className="step-arrow" aria-label="Smaller step" data-tip="Move the step to the smaller chip" disabled={st === TRADE_SIZES[0]} onClick={() => setTradeStep(nextStep(st, -1))}>‹</button>
         <button type="button" aria-label={`Take away ${by}`} data-tip={`Take away ${by}`} disabled={n <= 0} onClick={() => setTradeSize(n - st)}>−</button>
-        <input type="number" min={0} max={MAX_SIZE} step={st} inputMode="numeric" aria-label={`${unit} a trade`} data-tip={`${unit} a trade: type any number, or up and down to step by ${by}`} value={n}
+        <input type="number" min={0} max={MAX_SIZE} step={st} inputMode="numeric" aria-label={`${unit} a trade`} data-tip={`${unit} a trade. Type any number, or up and down to step by ${by}`} value={n}
           onChange={(e) => setTradeSize(Number(e.target.value))} onFocus={(e) => e.target.select()} />
         <button type="button" aria-label={`Add ${by} more`} data-tip={`Add ${by}`} disabled={n >= MAX_SIZE} onClick={() => setTradeSize(n + st)}>+</button>
         <button type="button" className="step-arrow" aria-label="Larger step" data-tip="Move the step to the larger chip" disabled={st === TRADE_SIZES[TRADE_SIZES.length - 1]} onClick={() => setTradeStep(nextStep(st, 1))}>›</button>

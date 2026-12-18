@@ -19,7 +19,7 @@ export function LeaseDesk({ network, game, railroad, act }: { network: Network; 
     const why = surrenderProblem(game, railroad);
     return (
       <div className="lease-desk">
-        <h3 data-tip="The lessee runs the line and keeps what it earns; this road's shareholders get the rental as their dividend">Leased</h3>
+        <h3 data-tip="The lessee runs the line and keeps what it earns, and this road's shareholders get the rental as their dividend">Leased</h3>
         <p className="small">To the {short(lease.to)} since {lease.year}, {formatDollars(lease.rental)} a year.</p>
         <button className="link small" disabled={!!why} data-tip={why ?? `Give the line back to its board for a year's rental, ${formatDollars(surrenderCost(game, railroad))}`} onClick={() => act({ type: 'surrenderLease', lessor: railroad })}>Give it up</button>
       </div>
@@ -31,7 +31,7 @@ export function LeaseDesk({ network, game, railroad, act }: { network: Network; 
   const tc = target ? game.companies[target] : undefined;
   return (
     <div className="lease-desk">
-      <h3 data-tip="Rent a connecting road's whole line for 999 years: you run it and keep what it earns, and pay its shareholders a fixed rental whatever it earns. Control without buying its stock.">Leases</h3>
+      <h3 data-tip="Rent a connecting road's whole line for 999 years. You run it and keep what it earns, and pay its shareholders a fixed rental whatever it earns. Control without buying its stock.">Leases</h3>
       {held.length > 0 && (
         <ul className="plain small">
           {held.map((id) => {
@@ -50,7 +50,7 @@ export function LeaseDesk({ network, game, railroad, act }: { network: Network; 
           <select aria-label="Road to lease" value={target} onChange={(e) => setPick(e.target.value)}>
             {candidates.map((id) => <option key={id} value={id}>{short(id)}</option>)}
           </select>
-          {tc && <span className="small quiet" data-tip={`Its board asks ${formatDollars(ask)} a share a year, ${Math.round((ask / parOf(tc)) * 100)}% on par; it pays ${formatDollars(tc.dividend)} now`}>{formatDollars(leaseRental(game, target, ask))}/yr</span>}
+          {tc && <span className="small quiet" data-tip={`Its board asks ${formatDollars(ask)} a share a year, ${Math.round((ask / parOf(tc)) * 100)}% on par, and it pays ${formatDollars(tc.dividend)} now`}>{formatDollars(leaseRental(game, target, ask))}/yr</span>}
           <button className="small" disabled={!!why} data-tip={why ?? 'Sign for 999 years at the asking rental'} onClick={() => act({ type: 'lease', lessee: railroad, lessor: target })}>Lease</button>
         </div>
       )}

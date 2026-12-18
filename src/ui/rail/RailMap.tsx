@@ -632,7 +632,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
           const name = network.railroads.get(s.railroad)!.name;
           return (
             <g key={s.key} opacity={faded} className="segment" onClick={(e) => { e.stopPropagation(); onSelect({ kind: 'railroad', id: s.railroad }); }}>
-              <title>{mode === 'traffic' ? `${name}: ${Math.round(density[s.key] ?? 0).toLocaleString('en-US')} tons and passengers last month` : name}</title>
+              <title>{mode === 'traffic' ? `${name}, ${Math.round(density[s.key] ?? 0).toLocaleString('en-US')} tons and passengers last month` : name}</title>
               {onRoute && <path d={s.d} fill="none" strokeLinejoin="round" stroke="var(--accent)" strokeWidth="9" strokeLinecap="round" opacity="0.35" />}
               {mode === 'traffic' ? (
                 <path d={s.d} fill="none" strokeLinejoin="round" strokeLinecap="round" stroke={color} strokeWidth={trafficWidth(density[s.key] ?? 0) + (selected ? 2 : 0)} opacity="0.85" />

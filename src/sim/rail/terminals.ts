@@ -73,7 +73,7 @@ export function openTenancy(state: RailGameState, network: Network, p: Project, 
   const host = hostWithRoom(state, network, city, p.railroad);
   const c = network.cities.get(city)!;
   if (!host) {
-    news.push({ kind: 'building', railroad: p.railroad, text: `There is no room left in any terminal at ${c.name}: the ${network.railroads.get(p.railroad)?.short} must buy its own way in before its trains can use the new line there.` });
+    news.push({ kind: 'building', railroad: p.railroad, text: `There is no room left in any terminal at ${c.name}, so the ${network.railroads.get(p.railroad)?.short} must buy its own way in before its trains can use the new line there.` });
     return;
   }
   const rent = Math.round((TERMINAL_RENT * terminalCost(c, state.year - network.scenario.startYear) * buildPrice(state)) / 100) * 100;

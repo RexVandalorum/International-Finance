@@ -172,7 +172,7 @@ export function prospectsMonth(state: RailGameState, news: RailNews[]): void {
         shake(c, RIVAL_SHOCK);
         const them = network.railroads.get(p.railroad)?.short ?? p.railroad;
         const town = network.cities.get(p.to)?.name ?? p.to;
-        news.push({ kind: 'market', railroad: id, text: `The ${them} files for a line over the same ground as the ${name}, to ${town}. ${name} stock falls: the traffic its prospectus promised will be shared.` });
+        news.push({ kind: 'market', railroad: id, text: `The ${them} files for a line over the same ground as the ${name}, to ${town}. ${name} stock falls, since the traffic its prospectus promised will be shared.` });
       }
       if (seen.size) c.rivals = [...seen];
     }
@@ -185,7 +185,7 @@ export function extrasShock(c: CompanyState, extra: number, name: string, news: 
   const hit = Math.min(MAX_EXTRAS_HIT, (EXTRAS_SHOCK * extra) / Math.max(1, c.shares * parOf(c)));
   if (hit < 0.01) return;
   shake(c, hit);
-  news.push({ kind: 'market', railroad: id, text: `${name} stock is offered down on the news of extras: ${cur()}${Math.round(extra).toLocaleString('en-US')} the survey never counted, and holders ask what else it missed.` });
+  news.push({ kind: 'market', railroad: id, text: `${name} stock is offered down on the news of extras, ${cur()}${Math.round(extra).toLocaleString('en-US')} the survey never counted, and holders ask what else it missed.` });
 }
 
 /** Work stopped on an unopened road for want of money. Mutates the company. */

@@ -17,7 +17,7 @@ export function MixPicker({ mix, setMix, terms, buyerShort, treasury }: {
   };
   return (
     <MixSliders mix={mix} setMix={setMix} label={label} whole="the price" className="tight" legend="Pay with"
-      legendTip="Any mix will do: moving one slider takes the difference from the others, shares first, then bonds, then cash. Lock a part to hold it where it is while you move the others."
+      legendTip="Any mix will do. Moving one slider takes the difference from the others, shares first, then bonds, then cash. Lock a part to hold it where it is while you move the others."
       note={(p) => (mix[p] > 0 ? note[p] : '')} />
   );
 }

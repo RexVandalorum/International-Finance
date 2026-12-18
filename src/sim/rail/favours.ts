@@ -120,7 +120,7 @@ export function grantFavour(state: RailGameState, id: number, rng: Rng, news: Ra
     f.ious = f.ious.filter((i) => !(i.member === a.member && i.body === a.body));
     const l = state.legislatures?.[a.body];
     if (l) l.mood = Math.max(-1, l.mood - 0.1);
-    news.push({ pop: 'bribery', kind: 'scandal', text: `The papers have it: ${a.member} of ${a.body === CONGRESS ? CONGRESS : `the ${a.body} legislature`} took ${spec.label.toLowerCase()} from you. He votes against you now, loudly, to save his seat.` });
+    news.push({ pop: 'bribery', kind: 'scandal', text: `The papers have it. ${a.member} of ${a.body === CONGRESS ? CONGRESS : `the ${a.body} legislature`} took ${spec.label.toLowerCase()} from you. He votes against you now, loudly, to save his seat.` });
     offence(state, rng, news, { states: a.body === CONGRESS ? [] : [a.body], severity: 0.2, cause: a.body === CONGRESS ? `bribing ${CONGRESS}` : 'corrupting the legislature' });
   }
 }
@@ -166,6 +166,6 @@ export function favoursMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
     const kind = kinds[Math.floor(rng.next() * kinds.length)]!;
     const member = officerName(state.scenarioId, `member|${body}|${state.year}|${state.month}`, 0);
     f.asks.push({ id: f.next++, body, member, kind, months: ANSWER_MONTHS });
-    news.push({ kind: 'politics', text: `${member}, ${body === CONGRESS ? (isMania(state.scenarioId) ? 'M.P.' : 'of the House') : `of the ${body} legislature`}, writes to ask a favor: ${FAVOURS[kind].label.toLowerCase()}.${FAVOURS[kind].cost ? ` It would cost ${cur()}${favourCost(state, body, kind).toLocaleString('en-US')}.` : ''}` });
+    news.push({ kind: 'politics', text: `${member}, ${body === CONGRESS ? (isMania(state.scenarioId) ? 'M.P.' : 'of the House') : `of the ${body} legislature`}, writes to ask a favor (${FAVOURS[kind].label.toLowerCase()}).${FAVOURS[kind].cost ? ` It would cost ${cur()}${favourCost(state, body, kind).toLocaleString('en-US')}.` : ''}` });
   }
 }

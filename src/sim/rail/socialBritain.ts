@@ -51,7 +51,7 @@ export const BRITISH_ALONE: Entry[] = [
   { text: 'Heard the Bishop of London preach against speculation. The congregation looked at its boots.', standing: 0.2 },
   { text: 'Saw Mr. Macready play Macbeth at the Haymarket.' },
   { text: 'Read the Times leader on the railway mania over breakfast and threw it in the fire.' },
-  { text: 'Read Mr. Thackeray in Punch: Jeames the footman has made thirty thousand pounds in scrip and means to marry a lady.' },
+  { text: 'Read Mr. Thackeray in Punch, where Jeames the footman has made thirty thousand pounds in scrip and means to marry a lady.' },
   { text: 'Had your head read by a phrenologist, who found the organ of acquisitiveness very large.', cash: -1 },
   { text: 'Spent a week in bed with the influenza. The doctor prescribed port and no letters from the City.' },
   { text: 'Went down to Croydon to see the atmospheric railway. The engines pump, the pipe hisses, and the rats eat the leather flaps.', months: [5, 6, 7, 8, 9] },

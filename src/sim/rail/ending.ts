@@ -54,7 +54,7 @@ const FORTUNES: [string, number, string][] = [
 ];
 
 const BRITISH_FORTUNES: [string, number, string][] = [
-  ['plum', 100_000, 'You are worth a plum, as the City says: a hundred thousand pounds. Your tailor extends your credit without being asked.'],
+  ['plum', 100_000, 'You are worth a plum, as the City says, a hundred thousand pounds. Your tailor extends your credit without being asked.'],
   ['million', 1_000_000, 'Your fortune passes a million pounds. The Morning Post calls you a millionaire, a word the French made and the English do not quite like.'],
   ['five-million', 5_000_000, 'Five millions. The papers set your fortune beside the Rothschilds\' and the Barings\', and the Bishop of London takes it for a text.'],
 ];
@@ -100,7 +100,7 @@ export function exploits(state: RailGameState): { label: string; value: string }
   const out: { label: string; value: string }[] = [
     { label: 'Fortune', value: `${money(now)}, from ${money(start)}${now >= start ? ` (${(now / Math.max(1, start)).toFixed(1)} times over)` : ''}` },
     { label: 'At its height', value: money(peak) },
-    { label: 'Railroads you control', value: mine.length ? `${mine.map((id) => network.railroads.get(id)?.short ?? id).join(', ')}: ${miles.toLocaleString('en-US')} miles` : 'None' },
+    { label: 'Railroads you control', value: mine.length ? `${mine.map((id) => network.railroads.get(id)?.short ?? id).join(', ')}, ${miles.toLocaleString('en-US')} miles` : 'None' },
     { label: 'Spent on new track', value: money(invested) },
     { label: 'Name in the papers', value: state.notoriety >= 60 ? 'Infamous' : state.notoriety >= 30 ? 'Notorious' : state.notoriety >= 10 ? 'Talked about' : 'Respected' },
   ];
@@ -113,8 +113,8 @@ export function exploits(state: RailGameState): { label: string; value: string }
     legal?.warrants.length ? `${legal.warrants.length} warrant${legal.warrants.length === 1 ? '' : 's'} still out` : '',
     legal?.judgments?.length ? `${legal.judgments.length} judgment${legal.judgments.length === 1 ? '' : 's'} unpaid` : '',
   ].filter(Boolean);
-  out.push({ label: 'With the law', value: troubles.length ? troubles.join('; ') : 'Never troubled' });
-  if (laws.length) out.push({ label: 'Acts of Congress', value: laws.map((id) => BILLS[id].title.toLowerCase()).join('; ') });
+  out.push({ label: 'With the law', value: troubles.length ? troubles.join(', ') : 'Never troubled' });
+  if (laws.length) out.push({ label: 'Acts of Congress', value: laws.map((id) => BILLS[id].title.toLowerCase()).join(', ') });
   const race = raceSummary(state);
   if (race) out.push(race);
   out.push(...gatewayGoals(state).map(({ label, value }) => ({ label, value })));

@@ -104,7 +104,7 @@ export const MATCHES: Record<Match, { label: string; blurb: string }> = {
   heiress: { label: 'An heiress', blurb: 'Her father settles $300,000 on the marriage.' },
   banker: { label: "A banker's daughter", blurb: 'Her family\'s bank sells your roads\' bonds a quarter-point cheaper.' },
   political: { label: "A senator's daughter", blurb: 'Her father\'s friends in the legislatures look kindly on your charters.' },
-  love: { label: 'A love match', blurb: 'No money and no connections, but a happy home: a steadier name, and notoriety fades faster.' },
+  love: { label: 'A love match', blurb: 'No money and no connections, but a happy home, a steadier name, and notoriety fades faster.' },
 };
 
 export const DOWRY = 300_000;
@@ -112,7 +112,7 @@ const BRITISH_MATCHES: typeof MATCHES = {
   heiress: { label: 'An heiress', blurb: 'Her father, a Manchester cottonspinner, settles a fortune on the marriage.' },
   banker: { label: "A banker's daughter", blurb: 'Her family\'s bank places your lines\' debentures a quarter-point cheaper.' },
   political: { label: "A peer's daughter", blurb: 'Her father\'s friends in both Houses look kindly on your bills.' },
-  love: { label: 'A love match', blurb: 'No money and no connections, but a happy home: a steadier name, and notoriety fades faster.' },
+  love: { label: 'A love match', blurb: 'No money and no connections, but a happy home, a steadier name, and notoriety fades faster.' },
 };
 const AMERICAN_MATCHES = { ...MATCHES };
 
@@ -665,5 +665,5 @@ export function flee(state: RailGameState, news: RailNews[]): void {
   state.finished = true;
   const law = state.legal;
   const why = law?.warrants.length ? 'with the sheriff at your door' : law?.judgments?.length ? 'with the judgments unpaid' : 'before the law can catch up with you';
-  news.push({ kind: 'personal', text: `You take the night steamer for Havana, and from there a ship for Spain, ${why}. ${left > 0 ? `Your houses and possessions, worth about ${cur()}${Math.round(left).toLocaleString('en-US')}, are left to your creditors. ` : ''}Passage and a hurried sale cost you ${cur()}${cost.toLocaleString('en-US')}. Your shares go with you, in a banker's strongbox. The papers call it a flight; the courts can reach you no more.` });
+  news.push({ kind: 'personal', text: `You take the night steamer for Havana, and from there a ship for Spain, ${why}. ${left > 0 ? `Your houses and possessions, worth about ${cur()}${Math.round(left).toLocaleString('en-US')}, are left to your creditors. ` : ''}Passage and a hurried sale cost you ${cur()}${cost.toLocaleString('en-US')}. Your shares go with you, in a banker's strongbox. The papers call it a flight, and the courts can reach you no more.` });
 }

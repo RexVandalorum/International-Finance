@@ -145,7 +145,7 @@ export const ROLE_LABEL: Record<ShellRole, string> = { president: 'President', t
 export const ROLE_DUTY: Record<ShellRole, string> = {
   president: 'Sees the company\'s shares into the hands of members of Congress, where they will do most good. Without him none go to Washington.',
   treasurer: 'Keeps two sets of books, so the contracts look above board and reporters find less to print. Without him the talk builds half as fast again.',
-  counsel: 'Fights the suits and the committee: keeps you out of jail, and talks the fines and the clawback down. He helps with every suit against you, not only this company\'s.',
+  counsel: 'Fights the suits and the committee, keeps you out of jail, and talks the fines and the clawback down. He helps with every suit against you, not only this company\'s.',
 };
 
 /** How far your company may be placed with members, all told. */
@@ -260,7 +260,7 @@ export function moveCapital(state: RailGameState, amount: number, news: RailNews
   s.treasury = (s.treasury ?? 0) + n;
   s.capital = Math.max(0, (s.capital ?? 0) + n);
   const yours = distribute(state, s, -n);
-  news.push({ kind: 'finance', text: `${s.name} pays a dividend of ${cur()}${(-n).toLocaleString('en-US')} from its treasury: ${cur()}${yours.toLocaleString('en-US')} to you${yours < -n ? ', the rest to the others who hold its shares' : ''}.` });
+  news.push({ kind: 'finance', text: `${s.name} pays a dividend of ${cur()}${(-n).toLocaleString('en-US')} from its treasury, ${cur()}${yours.toLocaleString('en-US')} to you${yours < -n ? ', the rest to the others who hold its shares' : ''}.` });
 }
 
 /** What the company is worth to you: your share of its treasury and the paper it holds. */
@@ -324,7 +324,7 @@ export function shellSell(state: RailGameState, railroad: string, shares: number
   const yours = payOut(state, s, got, 'sales');
   const short = worldOf(state).network.railroads.get(railroad)?.short ?? railroad;
   const kept = got - Math.round(got * PAYOUT_RATE[s.payout ?? 'all']);
-  news.push({ kind: 'finance', text: `${s.name} sells ${shares.toLocaleString('en-US')} ${short} shares for ${cur()}${got.toLocaleString('en-US')}: ${cur()}${yours.toLocaleString('en-US')} to you${yours + kept < got ? ', some to the others who hold its shares' : ''}${kept > 0 ? `, ${cur()}${kept.toLocaleString('en-US')} kept in its treasury` : ''}.` });
+  news.push({ kind: 'finance', text: `${s.name} sells ${shares.toLocaleString('en-US')} ${short} shares for ${cur()}${got.toLocaleString('en-US')}, ${cur()}${yours.toLocaleString('en-US')} to you${yours + kept < got ? ', some to the others who hold its shares' : ''}${kept > 0 ? `, ${cur()}${kept.toLocaleString('en-US')} kept in its treasury` : ''}.` });
   return got;
 }
 
@@ -431,7 +431,7 @@ function fallenFriends(state: RailGameState, s: Shell, news: RailNews[]): void {
     // A boss who simply retired takes his secrets with him.
     if (b && state.bosses.fallen[f.id]! > b.to) continue;
     s.exposure += FALLEN_BOSS_TALK * f.share * 100 * severityOf(s);
-    news.push({ kind: 'scandal', text: `The papers have ${b?.name ?? 'the boss'}'s books, and ${s.name} is in them: ${Math.round(f.share * 1000) / 10}% of its shares in his name. Reporters start asking who else holds them.` });
+    news.push({ kind: 'scandal', text: `The papers have ${b?.name ?? 'the boss'}'s books, and ${s.name} is in them, with ${Math.round(f.share * 1000) / 10}% of its shares in his name. Reporters start asking who else holds them.` });
   }
 }
 

@@ -200,7 +200,7 @@ export const FOUNDINGS: Founding[] = [
   {
     id: 'bellefontaine', year: 1848, month: 5, baron: 'smith', name: 'Indianapolis and Bellefontaine Railroad', short: 'Bellefontaine', control: 'Oliver H. Smith, president',
     capital: 1.0 * M, paid: 0.35, county: 0.12 * M, route: ['indianapolis', 'anderson', 'muncie', 'union-city', 'bellefontaine'],
-    blurb: 'The Bee Line: a road as straight as a bee flies from Indianapolis to the Ohio line, where Cleveland roads will meet it and carry the traffic to the lake and the Erie Canal.',
+    blurb: 'The Bee Line, a road as straight as a bee flies from Indianapolis to the Ohio line, where Cleveland roads will meet it and carry the traffic to the lake and the Erie Canal.',
     news: 'Oliver H. Smith opens the books of the Indianapolis and Bellefontaine Railroad at Indianapolis, for a straight line north east through Anderson and Muncie to the Ohio line. The farmers pay in notes, a few shares at a time.',
   },
   {
@@ -218,7 +218,7 @@ export const FOUNDINGS: Founding[] = [
   {
     id: 'columbus-piqua', year: 1849, month: 8, name: 'Columbus, Piqua and Indiana Railroad', short: 'Columbus, Piqua & Ind.', control: 'A Columbus board',
     capital: 1.4 * M, paid: 0.3, route: ['columbus-oh', 'union-city'],
-    blurb: 'A road from the Ohio capital due west through Urbana and Piqua to the Indiana line at Union City. The Pennsylvania men watch it closely: it is the straight road from Pittsburgh to Indianapolis.',
+    blurb: 'A road from the Ohio capital due west through Urbana and Piqua to the Indiana line at Union City. The Pennsylvania men watch it closely, for it is the straight road from Pittsburgh to Indianapolis.',
     news: 'The Columbus, Piqua and Indiana Railroad is organized at Columbus to build west to the Indiana line at Union City.',
   },
   {
@@ -230,19 +230,19 @@ export const FOUNDINGS: Founding[] = [
   {
     id: 'ohio-indiana', year: 1850, month: 9, name: 'Ohio and Indiana Railroad', short: 'Ohio & Indiana', control: 'A board of Pittsburgh and Crestline men',
     capital: 1.5 * M, paid: 0.4, route: ['lima', 'fort-wayne'],
-    blurb: 'The Pittsburgh road\'s way west: from Crestline across the Black Swamp by Lima to Fort Wayne. Pittsburgh money and Pittsburgh iron.',
+    blurb: 'The Pittsburgh road\'s way west, from Crestline across the Black Swamp by Lima to Fort Wayne. Pittsburgh money and Pittsburgh iron.',
     news: 'The Ohio and Indiana Railroad is organized to carry the Pittsburgh road west from Crestline through Lima to Fort Wayne.',
   },
   {
     id: 'indiana-central', year: 1851, month: 2, name: 'Indiana Central Railway', short: 'Indiana Central', control: 'An Indianapolis and Richmond board',
     capital: 0.9 * M, paid: 0.5, county: 0.1 * M, route: ['indianapolis', 'greenfield', 'richmond'],
-    blurb: 'The National Road by rail: due east from the capital through Greenfield and Knightstown to Richmond, to meet the Dayton road at the Ohio line.',
+    blurb: 'The National Road by rail, due east from the capital through Greenfield and Knightstown to Richmond, to meet the Dayton road at the Ohio line.',
     news: 'The Indiana Central Railway is organized to build from Indianapolis east along the National Road to Richmond.',
   },
   {
     id: 'fort-wayne-chicago', year: 1852, month: 5, name: 'Fort Wayne and Chicago Railroad', short: 'Fort Wayne & Chicago', control: 'A Fort Wayne board, with Pittsburgh friends',
     capital: 2.0 * M, paid: 0.25, county: 0.15 * M, route: ['fort-wayne', 'warsaw', 'plymouth', 'valparaiso', 'chicago'],
-    blurb: 'A hundred and fifty miles across the empty lake country of northern Indiana, from Fort Wayne to Chicago. Nobody lives along it, and the Pennsylvania men who are behind it do not care: they want Chicago.',
+    blurb: 'A hundred and fifty miles across the empty lake country of northern Indiana, from Fort Wayne to Chicago. Nobody lives along it, and the Pennsylvania men who are behind it do not care. They want Chicago.',
     news: 'The Fort Wayne and Chicago Railroad is chartered to carry the Pittsburgh road from Fort Wayne across northern Indiana to Chicago.',
   },
   {
@@ -266,7 +266,7 @@ export const FOUNDINGS: Founding[] = [
   {
     id: 'indianapolis-vincennes', year: 1865, month: 6, baron: 'thomson', name: 'Indianapolis and Vincennes Railroad', short: 'Indianapolis & Vincennes', control: 'General Burnside, president, for the Pennsylvania',
     capital: 2.0 * M, paid: 0.6, route: ['indianapolis', 'vincennes'],
-    blurb: 'The first Indiana road built by an eastern trunk line from the start: Pennsylvania money, a general for president, and a line down the White River valley to the lower Wabash.',
+    blurb: 'The first Indiana road built by an eastern trunk line from the start, with Pennsylvania money, a general for president, and a line down the White River valley to the lower Wabash.',
     news: 'General Ambrose Burnside, lately of the Army of the Potomac, is made president of the Indianapolis and Vincennes Railroad. The money behind it is the Pennsylvania\'s.',
   },
 ];
@@ -326,13 +326,13 @@ export interface Union {
 
 export const UNIONS: Union[] = [
   { key: 'ms-ek', year: 1849, month: 6, buyer: 'michigan-southern', target: 'erie-kalamazoo', text: 'The Michigan Southern takes the Erie and Kalamazoo on a perpetual lease, and with it the way into Toledo.' },
-  { key: 'icin-name', year: 1853, month: 3, buyer: 'lawrenceburg-indianapolis', rename: 'Indianapolis and Cincinnati Railroad', text: 'The Lawrenceburg road takes the name it has always meant to deserve: the Indianapolis and Cincinnati.' },
+  { key: 'icin-name', year: 1853, month: 3, buyer: 'lawrenceburg-indianapolis', rename: 'Indianapolis and Cincinnati Railroad', text: 'The Lawrenceburg road takes the name it has always meant to deserve, the Indianapolis and Cincinnati.' },
   { key: 'msni-name', year: 1855, month: 4, buyer: 'michigan-southern', rename: 'Michigan Southern and Northern Indiana Railroad', text: 'The Michigan Southern and its Indiana company are joined as the Michigan Southern and Northern Indiana.' },
   { key: 'pfwc', year: 1856, month: 8, buyer: 'ohio-indiana', target: 'fort-wayne-chicago', rename: 'Pittsburgh, Fort Wayne and Chicago Railroad', text: 'Consolidation. The Ohio and Indiana, the Fort Wayne and Chicago and the Ohio and Pennsylvania are made one company, the Pittsburgh, Fort Wayne and Chicago, under Pittsburgh management, from the Monongahela to Lake Michigan.' },
   { key: 'tww-name', year: 1858, month: 10, buyer: 'toledo-wabash', rename: 'Toledo, Wabash and Western Railway', text: 'The Toledo road and its Indiana partner come out of the courts as one company, the Toledo, Wabash and Western, owned by the men who held its bonds.' },
   { key: 'cic', year: 1864, month: 6, buyer: 'columbus-piqua', target: 'indiana-central', rename: 'Columbus and Indianapolis Central Railway', text: 'Consolidation. The Columbus and Indianapolis and the Indiana Central are made one road from the Ohio capital to the Indiana capital.' },
-  { key: 'thi-name', year: 1865, month: 3, buyer: 'terre-haute-richmond', rename: 'Terre Haute and Indianapolis Railroad', text: 'The Terre Haute and Richmond, which never went near Richmond, takes the name of the two towns it joins: the Terre Haute and Indianapolis.' },
-  { key: 'jmi', year: 1866, month: 4, buyer: 'jeffersonville', target: 'madison-indianapolis', rename: 'Jeffersonville, Madison and Indianapolis Railroad', text: 'Consolidation. The Jeffersonville road swallows the old Madison and Indianapolis, the first railroad in Indiana. Madison\'s monopoly lasted five years; its company outlived it by fourteen.' },
+  { key: 'thi-name', year: 1865, month: 3, buyer: 'terre-haute-richmond', rename: 'Terre Haute and Indianapolis Railroad', text: 'The Terre Haute and Richmond, which never went near Richmond, takes the name of the two towns it joins, the Terre Haute and Indianapolis.' },
+  { key: 'jmi', year: 1866, month: 4, buyer: 'jeffersonville', target: 'madison-indianapolis', rename: 'Jeffersonville, Madison and Indianapolis Railroad', text: 'Consolidation. The Jeffersonville road swallows the old Madison and Indianapolis, the first railroad in Indiana. Madison\'s monopoly lasted five years, and its company outlived it by fourteen.' },
   { key: 'icl', year: 1867, month: 6, buyer: 'lawrenceburg-indianapolis', target: 'lafayette-indianapolis', rename: 'Indianapolis, Cincinnati and Lafayette Railroad', text: 'Consolidation. The Indianapolis and Cincinnati and the Lafayette road are joined as one line from the Ohio to the Wabash through the capital.' },
   { key: 'panhandle', year: 1868, month: 2, buyer: 'columbus-piqua', target: 'cincinnati-chicago', rename: 'Columbus, Chicago and Indiana Central Railway', lessee: 'thomson', text: 'Consolidation. The Columbus and Indianapolis Central and the Chicago and Great Eastern are made one company of six hundred miles, and the Pennsylvania takes it, through its Pan Handle road, as the western end of its line from Pittsburgh.' },
   { key: 'bee-line', year: 1868, month: 5, buyer: 'bellefontaine', rename: 'Cleveland, Columbus, Cincinnati and Indianapolis Railway', text: 'The Bee Line is made one company from Cleveland to Indianapolis, with Cleveland men in charge of all of it.' },
@@ -611,7 +611,7 @@ function promote(state: RailGameState, pack: FeverPack, news: RailNews[]): void 
   const stake = Math.round(shares * 0.15);
   state.founded.push({
     id, name, short: shortName(name), gauge: 'standard', chartered: state.year, control: `Got up by ${who}`, stock: capital, bonds: 0, insiders: stake / shares, condition: 1, segments: [],
-    blurb: `Chartered in ${state.year} by ${who}, to run from ${from.name}${route.length > 2 ? ` by ${route.slice(1, -1).map((c) => network.cities.get(c)!.name).join(', ')}` : ''} to ${to.name}. ${money(capital)} of stock is subscribed, mostly in farmers' notes; ${money(paid)} of it has been paid in.`,
+    blurb: `Chartered in ${state.year} by ${who}, to run from ${from.name}${route.length > 2 ? ` by ${route.slice(1, -1).map((c) => network.cities.get(c)!.name).join(', ')}` : ''} to ${to.name}. ${money(capital)} of stock is subscribed, mostly in farmers' notes, and ${money(paid)} of it has been paid in.`,
   });
   state.companies[id] = newCompany(state, shares, BOARD, stake, paid);
   if (county > 0) pledge(state, id, from.name, county);
@@ -727,7 +727,7 @@ function buildRoutes(state: RailGameState, news: RailNews[]): void {
     if (!again) s.tried.push(key);
     const how = `${money(line.cost)}${offer ? ', with bonds sold in New York for most of it' : c.treasury < line.cost ? ', with less than half of it in hand' : ''}`;
     news.push({ kind: 'building', railroad: id, text: again
-      ? `The ${rr.short} tries again from ${a} to ${b}. The old grading has washed out and the first contractors were never paid; new ones take the work for ${how}.`
+      ? `The ${rr.short} tries again from ${a} to ${b}. The old grading has washed out and the first contractors were never paid. New ones take the work for ${how}.`
       : `The ${rr.short} lets contracts for ${line.miles} miles from ${a} to ${b}, ${how}.` });
   }
 }
@@ -798,7 +798,7 @@ function swindles(state: RailGameState, news: RailNews[]): void {
       const held = dissolve(state, id);
       tally(state, 'robbed');
       const what = taken >= 5_000
-        ? `${Who} has gone, and the company's money with him: ${money(taken)} of subscriptions, drawn on contracts for grading that was never done.`
+        ? `${Who} has gone, and the company's money with him, ${money(taken)} of subscriptions, drawn on contracts for grading that was never done.`
         : `${Who} has gone. The ${rr.name}'s books show its subscriptions spent on surveys, banquets and a printed map, and nothing left in the safe.`;
       news.push({ ...(held ? { pop: 'receiver' as const } : {}), kind: 'scandal', text: `${what} The company is a charter and a seal, and the farmers along the line are still to be sued on their notes.${yours(held)}` });
     } else {
@@ -915,7 +915,7 @@ function unions(state: RailGameState, pack: FeverPack, news: RailNews[]): void {
       // A line a trunk has leased is the trunk's to run: its board cannot join it to another.
       if (b.lease || t.lease) continue;
       if (b.controller === PLAYER || t.controller === PLAYER) {
-        news.push({ kind: 'control', railroad: u.buyer, text: `${u.text.split('.')[0]}: so the bankers proposed, but you hold one of the roads and will not have it.` });
+        news.push({ kind: 'control', railroad: u.buyer, text: `${u.text.split('.')[0]}, or so the bankers proposed, but you hold one of the roads and will not have it.` });
         continue;
       }
       if (t.receivership > 0) t.receivership = 0;

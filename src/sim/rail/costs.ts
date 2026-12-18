@@ -21,7 +21,7 @@ export const DEPARTMENTS: Department[] = ['way', 'motive', 'cars', 'transportati
 export const DEPARTMENT_LABEL: Record<Department, { us: string; uk: string; blurb: string }> = {
   way: { us: 'Maintenance of Way and Structures', uk: 'Maintenance of Way and Works', blurb: 'The section gangs, and the rails, ties, ballast, bridges and buildings they keep up.' },
   motive: { us: 'Motive Power', uk: 'Locomotive Power', blurb: 'The engine crews and roundhouse men, the fuel the engines burn, and the repair of the engines.' },
-  cars: { us: 'Maintenance of Cars', uk: 'Carriage and Wagon Repairs', blurb: 'The car shops: carpenters, painters and smiths, and the timber, iron and paint they use.' },
+  cars: { us: 'Maintenance of Cars', uk: 'Carriage and Wagon Repairs', blurb: 'The car shops, with their carpenters, painters and smiths, and the timber, iron and paint they use.' },
   transportation: { us: 'Conducting Transportation', uk: 'Traffic Charges', blurb: 'The train and station men, oil, lamps and tickets, and what the road pays out for goods lost and people hurt.' },
   general: { us: 'General Expenses', uk: 'General Charges', blurb: 'The officers and the general office, counsel, insurance, rents, and the taxes on the property.' },
 };
@@ -63,8 +63,8 @@ export function trackUpkeep(r: Pick<MonthResult, 'upkeep' | 'renewal'>): number 
 type Goods = 'fuel' | 'engineRepairs' | 'carRepairs' | 'supplies' | 'claims' | 'taxes' | 'sundries';
 const RUNNING_GOODS: Record<Goods, { weight: number; department: Department; label: string; ukLabel?: string; blurb: string }> = {
   fuel: { weight: 0.2, department: 'motive', label: 'Fuel for engines', blurb: 'Burned in the fireboxes. Newer engines burn less for the same work.' },
-  engineRepairs: { weight: 0.07, department: 'motive', label: 'Engine repairs: materials', blurb: 'Tubes, tires, boiler plate, brass and castings for the shops.' },
-  carRepairs: { weight: 0.06, department: 'cars', label: 'Car repairs: materials', ukLabel: 'Carriage and wagon repairs: materials', blurb: 'Lumber, wheels, axles, couplers, glass and paint.' },
+  engineRepairs: { weight: 0.07, department: 'motive', label: 'Engine repair materials', blurb: 'Tubes, tires, boiler plate, brass and castings for the shops.' },
+  carRepairs: { weight: 0.06, department: 'cars', label: 'Car repair materials', ukLabel: 'Carriage and wagon repair materials', blurb: 'Lumber, wheels, axles, couplers, glass and paint.' },
   supplies: { weight: 0.07, department: 'transportation', label: 'Oil, waste, lamps and stationery', blurb: 'Lubricating oil and cotton waste for the journals, lamp oil, tickets and way-bills.' },
   claims: { weight: 0.05, department: 'transportation', label: 'Loss, damage and injuries', blurb: 'Goods lost or spoiled in the cars, stock killed on the track, and men and passengers hurt.' },
   taxes: { weight: 0.06, department: 'general', label: 'Taxes', blurb: 'On the road\'s property in the counties and states it crosses.' },

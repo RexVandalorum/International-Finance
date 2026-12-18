@@ -45,27 +45,27 @@ export function PayMixPicker({ mix, setMix, total, game, railroad }: { mix: PayM
   // What the contractors would take in paper today, and why not.
   const bondQuote = c ? contractorBondTerms(game, railroad, Math.max(100_000, Math.round(total * mix.bonds))) : { why: 'The contractors will name their terms once the company is founded.' };
   const bondRate = 'rate' in bondQuote ? bondQuote.rate : null;
-  const bondNote = bondRate === null ? `refused: ${'why' in bondQuote ? bondQuote.why : ''}` : `${pct1(bondRate)} interest`;
+  const bondNote = bondRate === null ? `refused (${'why' in bondQuote ? bondQuote.why : ''})` : `${pct1(bondRate)} interest`;
   const stockWhy = c ? stockProblem(game, railroad) : null;
   const refusal: Record<Part, string | null> = {
     cash: null,
     bonds: mix.bonds > 0 && 'why' in bondQuote ? bondQuote.why : null,
-    stock: mix.stock > 0 && stockWhy ? stockWhy : mix.stock > 0 && c ? (stockLeft(game, railroad) < shareCount(total * mix.stock) ? `They will take about ${stockLeft(game, railroad).toLocaleString('en-US')} more shares this year; the rest in cash.` : null) : null,
+    stock: mix.stock > 0 && stockWhy ? stockWhy : mix.stock > 0 && c ? (stockLeft(game, railroad) < shareCount(total * mix.stock) ? `They will take about ${stockLeft(game, railroad).toLocaleString('en-US')} more shares this year, and the rest in cash.` : null) : null,
   };
   const shares = c && c.price > 0 ? Math.round((total * mix.stock) / (c.price * CONTRACTOR_STOCK_PRICE)) : 0;
   const note: Record<Part, string> = total > 0 ? {
     cash: `${formatDollars(total * mix.cash)}, paid as the work goes, of ${formatDollars(Math.max(0, c?.treasury ?? 0))} in the treasury`,
-    bonds: `${formatDollars(total * mix.bonds)} of bonds at par, ${bondNote}; they add ${pct(PAYMENT_PREMIUM.bonds - 1)} to their part`,
-    stock: `about ${shares.toLocaleString('en-US')} new shares at ${pct(CONTRACTOR_STOCK_PRICE)} of the market${c ? `, against ${c.shares.toLocaleString('en-US')} now` : ''}; they add ${pct(PAYMENT_PREMIUM.stock - 1)} to their part`,
+    bonds: `${formatDollars(total * mix.bonds)} of bonds at par, ${bondNote}, and they add ${pct(PAYMENT_PREMIUM.bonds - 1)} to their part`,
+    stock: `about ${shares.toLocaleString('en-US')} new shares at ${pct(CONTRACTOR_STOCK_PRICE)} of the market${c ? `, against ${c.shares.toLocaleString('en-US')} now` : ''}, and they add ${pct(PAYMENT_PREMIUM.stock - 1)} to their part`,
   } : {
     cash: `paid as the work goes, from ${formatDollars(Math.max(0, c?.treasury ?? 0))} in the treasury`,
-    bonds: `bonds at par, ${bondNote}; they add ${pct(PAYMENT_PREMIUM.bonds - 1)} to their part`,
-    stock: `new shares at ${pct(CONTRACTOR_STOCK_PRICE)} of the market; they add ${pct(PAYMENT_PREMIUM.stock - 1)} to their part`,
+    bonds: `bonds at par, ${bondNote}, and they add ${pct(PAYMENT_PREMIUM.bonds - 1)} to their part`,
+    stock: `new shares at ${pct(CONTRACTOR_STOCK_PRICE)} of the market, and they add ${pct(PAYMENT_PREMIUM.stock - 1)} to their part`,
   };
   return (
     <MixSliders mix={mix} setMix={setMix} label={label} whole="the bill" className="span" legend="Pay with" barred={(p) => p === 'stock' && noStock}
       legendTip="Contractors paid in cash give the road credit only so far, and stop when the treasury and its credit run out. Paid in paper, they ask no credit. Lock a part to hold it where it is while you move the others. Hover a row for its terms."
-      tip={(p) => `${label[p]}: ${note[p]}`}
+      tip={(p) => `${label[p]}, ${note[p]}`}
       note={(p) => `${mix[p] > 0 && total > 0 ? formatDollarsCompact(total * mix[p]) : ''}${p === 'bonds' && bondRate !== null && mix.bonds > 0 ? ` at ${pct1(bondRate)}` : ''}`}
       refusal={(p) => (refusal[p] ? `${refusal[p]} What they refuse is paid in cash.` : null)} />
   );
@@ -107,7 +107,7 @@ export function ContractorPicker({ game, terms, setTerms, localOnly = false, quo
         <>
           <label className="road-pick" data-tip={`${SHELL_CONTRACTOR.blurb} Paid in bonds or stock, it keeps its margin in that paper, for you to hold or sell from its charter.`}>Markup
             <select value={terms.markup ?? '5'} onChange={(e) => setTerms({ ...terms, markup: e.target.value })}>
-              {Object.entries(SHELL_MARKUPS).map(([m, x]) => <option key={m} value={m}>{m}% over cost: keep {pct(1 - 1 / x)}, {MARKUP_RISK[m] ?? ''}</option>)}
+              {Object.entries(SHELL_MARKUPS).map(([m, x]) => <option key={m} value={m}>{m}% over cost, keeping {pct(1 - 1 / x)}, {MARKUP_RISK[m] ?? ''}</option>)}
             </select>
           </label>
         </>

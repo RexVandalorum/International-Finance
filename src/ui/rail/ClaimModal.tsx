@@ -30,22 +30,22 @@ export function ClaimModal({ game, claim: c, act, onLater }: { game: RailGameSta
             </p>
             {c.kind !== 'government' && lawyer && (
               <ul className="plain small claim-odds">
-                <li>Dismissed: {pc(odds.dismissed)}</li>
-                <li>Part of it, 40 to 80 cents on the dollar: {pc(odds.partial)}</li>
-                <li>The whole of it, with costs: {pc(odds.full)}</li>
-                <li>Their property seized, worth more than the debt: {pc(odds.seize)}</li>
+                <li>Dismissed, {pc(odds.dismissed)}</li>
+                <li>Part of it, 40 to 80 cents on the dollar, {pc(odds.partial)}</li>
+                <li>The whole of it, with costs, {pc(odds.full)}</li>
+                <li>Their property seized, worth more than the debt, {pc(odds.seize)}</li>
               </ul>
             )}
             <button className="primary" disabled={!!sueWhy} data-tip={sueWhy ?? undefined} onClick={() => decide('sue')}>Bring suit</button>
           </div>
           <div className="claim-choice">
             <h3>Arbitrate</h3>
-            <p className="small">An arbitrator splits the difference and it is paid at once: <strong>{formatDollars(award)}</strong>, {Math.round(arbitrateShare(game, c) * 100)} cents on the dollar.</p>
+            <p className="small">An arbitrator splits the difference and it is paid at once, for <strong>{formatDollars(award)}</strong>, {Math.round(arbitrateShare(game, c) * 100)} cents on the dollar.</p>
             <button className="secondary" onClick={() => decide('arbitrate')}>Settle for {formatDollars(award)}</button>
           </div>
           <div className="claim-choice">
             <h3>Forgive</h3>
-            <p className="small">Write it off. Society thinks it handsome: <strong>+{standing}</strong> standing, and the papers forget a little of what they know of you.{c.kind === 'government' ? ' The legislature will remember it kindly.' : ''}</p>
+            <p className="small">Write it off. Society thinks it handsome, for <strong>+{standing}</strong> standing, and the papers forget a little of what they know of you.{c.kind === 'government' ? ' The legislature will remember it kindly.' : ''}</p>
             <button className="secondary" onClick={() => decide('forgive')}>Forgive the debt</button>
           </div>
         </div>

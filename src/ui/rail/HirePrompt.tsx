@@ -37,10 +37,10 @@ export function HirePrompt({ game, railroad, name, act, onDone }: { game: RailGa
     <div className="modal-back" role="presentation">
       <div className="modal hire-prompt" role="dialog" aria-modal="true" aria-labelledby="hire-title">
         <h2 id="hire-title">{fresh ? `Officers for the ${name}` : `The ${name} Is Yours`}</h2>
-        <p className="small">{fresh ? 'A new company needs its officers before it lays a rail. ' : ''}Running every office yourself soon gets cumbersome. Choose officers for the posts now; each runs his own levers and adds what he is good at. Take a post yourself to draw its salary and learn the job, or leave it vacant to set its levers without anyone's help.</p>
+        <p className="small">{fresh ? 'A new company needs its officers before it lays a rail. ' : ''}Running every office yourself soon gets cumbersome. Choose officers for the posts now. Each runs his own levers and adds what he is good at. Take a post yourself to draw its salary and learn the job, or leave it vacant to set its levers without anyone's help.</p>
         <div className="hire-mode" role="radiogroup" aria-label="Who picks the officers">
           <button type="button" role="radio" aria-checked={!byBoard} className={`secondary small${!byBoard ? ' active' : ''}`} onClick={() => setByBoard(false)}>Pick them myself</button>
-          <button type="button" role="radio" aria-checked={byBoard} className={`secondary small${byBoard ? ' active' : ''}`} data-tip="Ask the board to hire a management team to an instruction of yours" onClick={() => setByBoard(true)}><Icon name="meeting" size={14} /> Board: appoint officers</button>
+          <button type="button" role="radio" aria-checked={byBoard} className={`secondary small${byBoard ? ' active' : ''}`} data-tip="Ask the board to hire a management team to an instruction of yours" onClick={() => setByBoard(true)}><Icon name="meeting" size={14} /> Board appoints officers</button>
         </div>
         {byBoard ? (
           <BoardTeam kind="road" plan={(b) => railBoardPlan(game, railroad, b)} label={(p) => POST_LABEL[p as Post]}
@@ -66,7 +66,7 @@ export function HirePrompt({ game, railroad, name, act, onDone }: { game: RailGa
             </li>
           ))}
         </ul>
-        <p className="small">Salaries: <strong>{formatDollars(salaries)}</strong> a year, paid by the company.</p>
+        <p className="small">Salaries come to <strong>{formatDollars(salaries)}</strong> a year, paid by the company.</p>
         </>}
         <div className="modal-actions">
           {!byBoard && <button className="primary" onClick={hire}>Appoint them</button>}

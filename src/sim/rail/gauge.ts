@@ -75,7 +75,7 @@ export function orderRegauge(state: RailGameState, railroad: string, gauge: Gaug
     ...(t.mix ? { mix: t.mix } : {}),
   });
   const rr = worldOf(state).network.railroads.get(railroad)!;
-  news.push({ kind: 'building', text: `The ${rr.short} lets contracts to change over to ${GAUGE_NAME[gauge]}: ${cur()}${cost.toLocaleString('en-US')}, ${regaugeMonths(t.contractor)} months of preparation before the day the rails are moved.` });
+  news.push({ kind: 'building', text: `The ${rr.short} lets contracts to change over to ${GAUGE_NAME[gauge]} for ${cur()}${cost.toLocaleString('en-US')}, with ${regaugeMonths(t.contractor)} months of preparation before the day the rails are moved.` });
 }
 
 /** A month of preparation; on the last, the road changes over. Mutates the state. */

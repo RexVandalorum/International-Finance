@@ -64,7 +64,7 @@ export interface Instrument {
 }
 
 const NEW_YORK: Instrument[] = [
-  { id: 'us-520', name: 'United States 6% Five-Twenties', short: 'US 5-20s', kind: 'government', unit: '$100 bond', lot: 10, base: 104, path: [[1865, 104], [1869, 115], [1873, 114], [1876, 118], [1880, 104]], income: 6, vol: 0.008, market: 0.1, depth: 4000, blurb: 'The war loan Jay Cooke sold to the whole North. Interest in gold; the safest paper on the Street.' },
+  { id: 'us-520', name: 'United States 6% Five-Twenties', short: 'US 5-20s', kind: 'government', unit: '$100 bond', lot: 10, base: 104, path: [[1865, 104], [1869, 115], [1873, 114], [1876, 118], [1880, 104]], income: 6, vol: 0.008, market: 0.1, depth: 4000, blurb: 'The war loan Jay Cooke sold to the whole North. Interest in gold, and the safest paper on the Street.' },
   { id: 'us-1040', name: 'United States 5% Ten-Forties', short: 'US 10-40s', kind: 'government', unit: '$100 bond', lot: 10, base: 97, path: [[1865, 97], [1869, 106], [1873, 110], [1880, 108]], income: 5, vol: 0.008, market: 0.1, depth: 3000, blurb: 'A longer loan at a lower rate, redeemable after ten years.' },
   { id: 'consols', name: 'British 3% Consols', short: 'Consols', kind: 'government', unit: '£100 stock, in dollars', lot: 10, base: 440, path: [[1865, 440], [1870, 455], [1875, 460], [1880, 480]], income: 14.6, vol: 0.006, depth: 6000, blurb: 'The debt of England, bought through London. It moves little and pays without fail.' },
   { id: 'virginia', name: 'Virginia State 6% Bonds', short: 'Virginia 6s', kind: 'government', unit: '$100 bond', lot: 10, base: 48, path: [[1865, 48], [1868, 56], [1871, 64], [1874, 40], [1880, 32]], income: 3, vol: 0.035, market: 0.3, depth: 600, blurb: 'The debt of a beaten state, paid when it can be. Cheap, and deserves to be.' },
@@ -74,7 +74,7 @@ const NEW_YORK: Instrument[] = [
   { id: 'georgia', name: 'Georgia State 7% Bonds', short: 'Georgia 7s', kind: 'government', unit: '$100 bond', lot: 10, base: 78, path: [[1865, 78], [1868, 88], [1872, 85], [1876, 102], [1880, 108]], income: 7, vol: 0.025, market: 0.2, depth: 500, blurb: 'The state repudiates the carpetbag issues and pays these. Knowing which is which is the trade.' },
 
   { id: 'cp-6', name: 'Central Pacific 6% First Mortgage Gold Bonds', short: 'Central Pac. 6s', kind: 'corporate', unit: '$100 bond', lot: 10, base: 92, path: [[1865, 92], [1869, 98], [1873, 95], [1876, 106], [1880, 113]], income: 6, vol: 0.015, market: 0.3, depth: 800, blurb: 'Secured on the line over the Sierra. The four Sacramento merchants who own it pay in gold.' },
-  { id: 'up-6', name: 'Union Pacific 6% First Mortgage Bonds', short: 'Union Pac. 6s', kind: 'corporate', unit: '$100 bond', lot: 10, base: 95, from: 1867, path: [[1867, 95], [1869, 86], [1872, 90], [1874, 95], [1877, 105], [1880, 113]], income: 6, vol: 0.02, market: 0.4, depth: 700, blurb: 'Ahead of the government\'s own loan on the Pacific road. The Crédit Mobilier scandal shakes them; the line holds.' },
+  { id: 'up-6', name: 'Union Pacific 6% First Mortgage Bonds', short: 'Union Pac. 6s', kind: 'corporate', unit: '$100 bond', lot: 10, base: 95, from: 1867, path: [[1867, 95], [1869, 86], [1872, 90], [1874, 95], [1877, 105], [1880, 113]], income: 6, vol: 0.02, market: 0.4, depth: 700, blurb: 'Ahead of the government\'s own loan on the Pacific road. The Crédit Mobilier scandal shakes them, but the line holds.' },
   { id: 'np-73', name: 'Northern Pacific 7-3/10% Gold Bonds', short: 'Northern Pac. 7.3s', kind: 'corporate', unit: '$100 bond', lot: 10, base: 100, from: 1870, path: [[1870, 100], [1872, 98], [1873.6, 92], [1873.8, 50], [1874, 15], [1876, 12], [1878, 25], [1880, 30]], income: 7.3, vol: 0.03, market: 0.6, depth: 500, blurb: 'Jay Cooke\'s great issue, sold to clerks and parsons by the thousand. A road from Lake Superior to Puget Sound, mostly on paper.', defaults: 1874 },
   { id: 'mkt-7', name: 'Missouri, Kansas & Texas 7% Gold Bonds', short: 'Katy 7s', kind: 'corporate', unit: '$100 bond', lot: 10, base: 85, from: 1871, path: [[1871, 85], [1873, 70], [1874, 40], [1876, 35], [1878, 45], [1880, 70]], income: 7, vol: 0.04, market: 0.6, depth: 300, blurb: 'Sold in Holland and New England on a road racing for the Indian Territory. It stops paying in the panic.', defaults: 1874.5 },
   { id: 'ac-8', name: 'Alabama & Chattanooga 8% Endorsed Bonds', short: 'Ala. & Chatt. 8s', kind: 'corporate', unit: '$100 bond', lot: 10, base: 90, from: 1869, path: [[1869, 90], [1870, 85], [1871, 50], [1872, 25], [1875, 15], [1880, 10]], income: 8, vol: 0.05, market: 0.4, depth: 200, blurb: 'Endorsed by the State of Alabama, which is to say by the men the road bought in Montgomery.', defaults: 1871.5 },
@@ -129,9 +129,9 @@ export const GROUPS: { id: string; label: string; has: (i: Instrument) => boolea
   { id: 'government', label: KIND_LABEL.government, has: (i) => i.kind === 'government' },
   { id: 'corporate', label: KIND_LABEL.corporate, has: (i) => i.kind === 'corporate' },
   { id: 'stock', label: KIND_LABEL.stock, has: (i) => i.kind === 'stock' },
-  { id: 'agriculture', label: 'Commodities: agriculture', has: (i) => i.sector === 'agriculture' },
-  { id: 'metals', label: 'Commodities: metals', has: (i) => i.sector === 'metals' },
-  { id: 'energy', label: 'Commodities: energy', has: (i) => i.sector === 'energy' },
+  { id: 'agriculture', label: 'Farm commodities', has: (i) => i.sector === 'agriculture' },
+  { id: 'metals', label: 'Metal commodities', has: (i) => i.sector === 'metals' },
+  { id: 'energy', label: 'Energy commodities', has: (i) => i.sector === 'energy' },
 ];
 
 /** Whether an instrument is dealt in yet, by the scenario's own clock. */
@@ -294,7 +294,7 @@ export function assetProblem(state: RailGameState, id: string, lots: number): st
   if (!Number.isInteger(lots) || lots === 0) return 'Name a number of lots.';
   if (lots > 0 && !listed(state, i)) return 'Not yet issued.';
   const x = exchangeOf(state);
-  if (lots > 0 && x.short?.[id]) return 'You are short of it: buy in your short first.';
+  if (lots > 0 && x.short?.[id]) return 'You are short of it, so buy in your short first.';
   if (lots < 0 && (x.held[id] ?? 0) < -lots) return 'You do not hold so many.';
   if (Math.abs(lots) > i.depth * 20) return 'The market will not take so much at once.';
   if (lots > 0 && state.cash < assetFill(state, id, lots) * lots * i.lot) return 'You do not have the cash.';

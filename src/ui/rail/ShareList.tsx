@@ -294,7 +294,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, on
       {mineOnly && rows.length === 0 && <p className="quiet small">You hold no railroad shares and are short of none.</p>}
       <div className="panel-head">
         {!flat && <h2 id="roads-title">The Share List<Help topic="shares" /></h2>}
-        {!flat && !game.finished && <IconButton icon="charter" text={british ? 'Promote a new railway' : 'Charter a new railroad'} label={british ? 'Promote a new railway' : 'Charter a new railroad'} tip="Found a company of your own: shares, bonds and its first line" onClick={() => setChartering(true)} />}
+        {!flat && !game.finished && <IconButton icon="charter" text={british ? 'Promote a new railway' : 'Charter a new railroad'} label={british ? 'Promote a new railway' : 'Charter a new railroad'} tip="Found a company of your own, with shares, bonds and its first line" onClick={() => setChartering(true)} />}
         {!flat && <TradeSizeBar unit="Shares" />}
         {groupStats.size > 0 && (
           <button className="link small" onClick={() => setFolded(allFolded ? new Set() : new Set(groupStats.keys()))}>
@@ -305,7 +305,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, on
       {loan > 0 && (
         <p className={`small broker${marginEquity(game) < MARGIN_MAINT * 1.5 ? ' down' : ''}`}>
           {loan > 0
-            ? <>You owe your broker <strong>{formatDollars(loan)}</strong> at {Math.round(callRate(game) * 100)}% call money. Your equity is {Math.round(marginEquity(game) * 100)}% of your shares' value; below {Math.round(MARGIN_MAINT * 100)}% he calls for more, and sells you out if you can't pay. Sales go to him first.{' '}
+            ? <>You owe your broker <strong>{formatDollars(loan)}</strong> at {Math.round(callRate(game) * 100)}% call money. Your equity is {Math.round(marginEquity(game) * 100)}% of your shares' value. Below {Math.round(MARGIN_MAINT * 100)}% he calls for more, and sells you out if you can't pay. Sales go to him first.{' '}
                 <button className="link small" disabled={game.cash <= 0} data-tip={game.cash <= 0 ? 'You have no cash to pay with' : `Leaves ${formatDollars(Math.max(0, loan - game.cash))} owing`} onClick={() => act({ type: 'repayMargin', amount: loan })}>Pay {formatDollars(Math.min(loan, Math.max(0, game.cash)))} down</button></>
             : <>On margin you put up {Math.round(marginDownTrait(game) * 100)}% and your broker lends the rest at {Math.round(callRate(game) * 100)}% a year, against all your shares. If prices fall until your equity is under {Math.round(MARGIN_MAINT * 100)}%, he calls for more money or sells you out.</>}
         </p>
@@ -315,7 +315,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, on
           onNew={shareViews.views.length < MAX_VIEWS ? () => { shareViews.add(); setExpanded(false); setEditing(true); } : undefined}
           onEdit={view.id !== STANDARD.id ? () => setEditing(!editing) : undefined} editing={editing} />
         {view.expandable && (
-          <button type="button" className={`icon-button expand-view${expanded ? ' on' : ''}`} aria-pressed={expanded} aria-label={expanded ? 'Collapse' : 'Expand'} data-tip={expanded ? 'Back to the columns always shown' : view.cover ? `Show every column, over the whole screen${view.pause ? ', with the clock stopped' : ''}` : 'Show every column; scroll sideways to see them'} onClick={() => setExpanded(!expanded)}>
+          <button type="button" className={`icon-button expand-view${expanded ? ' on' : ''}`} aria-pressed={expanded} aria-label={expanded ? 'Collapse' : 'Expand'} data-tip={expanded ? 'Back to the columns always shown' : view.cover ? `Show every column, over the whole screen${view.pause ? ', with the clock stopped' : ''}` : 'Show every column, and scroll sideways to see them'} onClick={() => setExpanded(!expanded)}>
             <Icon name="expand" />
           </button>
         )}
@@ -382,7 +382,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, on
                           onClick={() => act({ type: 'sell', railroad: r.id, shares: Math.min(lot, h) })} />
                         <IconButton icon="sellAll" className={`sell${armed === r.id ? ' armed' : ''}`} disabled={game.finished || h === 0}
                           text={armed === r.id ? 'Sell all?' : undefined}
-                          label={armed === r.id ? `Confirm: sell all ${h.toLocaleString('en-US')} ${r.short}` : `Sell all ${r.short}`}
+                          label={armed === r.id ? `Confirm selling all ${h.toLocaleString('en-US')} ${r.short}` : `Sell all ${r.short}`}
                           tip={!h ? 'You hold no shares to sell' : armed === r.id ? `Click again to sell all ${h.toLocaleString('en-US')} shares for about ${formatDollars(sellProceeds(c, h) * (1 + tradeEdge(game)))}${ctl(r.id) === 'player' ? '. You control this road, and without the shares you will lose it.' : ''}` : `Sell all ${h.toLocaleString('en-US')} shares at once, for about ${formatDollars(sellProceeds(c, h) * (1 + tradeEdge(game)))}`}
                           onClick={() => {
                             if (armed !== r.id) { setArmed(r.id); return; }
@@ -437,7 +437,7 @@ function RailExtras({ game, act, id, n, marginWhy, ordering, setOrdering, schemi
         tip={marginWhy ?? `Buy ${fmt(n)} shares for about ${formatDollars(n * c.price)}, putting up ${Math.round(marginDownTrait(game) * 100)}% and borrowing the rest from your broker`}
         onClick={() => act({ type: 'buy', railroad: id, shares: n, margin: true })} />
       <IconButton icon="short" className="sell" disabled={!!shortWhy} label={`Sell ${fmt(n)} short`}
-        tip={shortWhy ?? `Sell ${fmt(n)} borrowed shares, putting up ${formatDollars(railShortDeposit(game, id, n))}; buy them back cheaper later to profit`}
+        tip={shortWhy ?? `Sell ${fmt(n)} borrowed shares, putting up ${formatDollars(railShortDeposit(game, id, n))}. Buy them back cheaper later to profit`}
         onClick={() => act({ type: 'shortRail', railroad: id, shares: n })} />
       <IconButton icon="cover" className="buy" disabled={!!coverWhy} label={`Buy in ${fmt(back || n)}`}
         tip={coverWhy ?? `Buy back ${fmt(back)} of the shares you sold short, for about ${formatDollars(buyCost(c, back))}`}
@@ -487,7 +487,7 @@ function ViewEditor({ view, change, remove }: { view: View; change: (v: View) =>
     <div className="view-editor">
       <div className="view-editor-head">
         <label className="small">Name <input type="text" value={view.name} maxLength={24} onChange={(e) => change({ ...view, name: e.target.value })} /></label>
-        <label className="check small"><input type="checkbox" checked={view.expandable} onChange={(e) => change({ ...view, expandable: e.target.checked })} /> Expandable: a second set of columns behind an Expand button</label>
+        <label className="check small"><input type="checkbox" checked={view.expandable} onChange={(e) => change({ ...view, expandable: e.target.checked })} /> Expandable, with a second set of columns behind an Expand button</label>
         <KeyPicker target={{ kind: 'view', id: view.id }} />
         <button className="link small down" onClick={() => { assignKey(keyOf(hotkeysNow(), { kind: 'view', id: view.id }), null); remove(); }}>Delete this view</button>
       </div>

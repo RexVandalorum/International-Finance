@@ -31,7 +31,7 @@ const ROWS: Row[] = [
   ['dunkirk', 'Dunkirk', 'New York', 42.48, -79.33, [0.5, 1, 4.8, 5.2], 'A harbor of a few houses on the lake, chosen by the New York and Erie for its western end because Buffalo would not have it.', LAKE],
   ['erie', 'Erie', 'Pennsylvania', 42.13, -80.09, [3.4, 5.9, 9.4, 19.6], 'Perry\'s harbor on Presque Isle Bay, Pennsylvania\'s only port on the lakes, and jealous of it.', { ...LAKE, ships: { merchandise: 20, grain: 15, passengers: 30 } }],
   ['meadville', 'Meadville', 'Pennsylvania', 41.64, -80.15, [1.3, 2.6, 3.7, 7.1], 'The Crawford County seat on French Creek, among hills where oil seeps into the springs.', { hilly: true }],
-  ['pittsburgh', 'Pittsburgh', 'Pennsylvania', 40.44, -80.0, [31.2, 67.9, 77.9, 139], 'The iron city at the forks of the Ohio, with Allegheny across the river. Glass, iron, coal and steamboats, under a pall of smoke; the Pennsylvania canal and its incline planes bring Philadelphia\'s goods over the mountains to the wharf.', { ...OHIO, hilly: true, industry: 'iron', ships: { coal: 400, merchandise: 150, passengers: 120 }, draws: { livestock: 0.4 } }],
+  ['pittsburgh', 'Pittsburgh', 'Pennsylvania', 40.44, -80.0, [31.2, 67.9, 77.9, 139], 'The iron city at the forks of the Ohio, with Allegheny across the river. Glass, iron, coal and steamboats, under a pall of smoke. The Pennsylvania canal and its incline planes bring Philadelphia\'s goods over the mountains to the wharf.', { ...OHIO, hilly: true, industry: 'iron', ships: { coal: 400, merchandise: 150, passengers: 120 }, draws: { livestock: 0.4 } }],
   ['wheeling', 'Wheeling', 'Virginia', 40.06, -80.72, [7.9, 11.4, 14.1, 19.3], 'Where the National Road crosses the Ohio, by the suspension bridge Pittsburgh is suing to pull down. The Baltimore and Ohio means to end here.', { ...OHIO, hilly: true, industry: 'coal', ships: { coal: 120, merchandise: 30, passengers: 30 } }],
   ['parkersburg', 'Parkersburg', 'Virginia', 39.27, -81.56, [1, 1.2, 2.5, 5.5], 'A landing at the mouth of the Little Kanawha, opposite Belpre.', { ...OHIO, hilly: true }],
   // The Western Reserve and eastern Ohio.
@@ -95,7 +95,7 @@ const ROWS: Row[] = [
   ['prairie-du-chien', 'Prairie du Chien', 'Wisconsin', 43.05, -91.14, [0.5, 1.4, 2.4, 2.7], 'The old French fur post at the mouth of the Wisconsin.', RIVER],
   // Iowa and Missouri.
   ['dubuque', 'Dubuque', 'Iowa', 42.5, -90.66, [1, 3.1, 13, 18.4], 'Julien Dubuque\'s lead mines, and a river town of miners and Irishmen.', { ...IOWA, ships: { grain: 20, merchandise: 15, passengers: 15 } }],
-  ['clinton', 'Clinton', 'Iowa', 41.84, -90.2, [0.05, 0.1, 2.5, 6.1], 'New York City, Iowa: a town site at the narrows of the Mississippi, waiting for a railroad to make it worth something.', IOWA],
+  ['clinton', 'Clinton', 'Iowa', 41.84, -90.2, [0.05, 0.1, 2.5, 6.1], 'New York City, Iowa, a town site at the narrows of the Mississippi, waiting for a railroad to make it worth something.', IOWA],
   ['davenport', 'Davenport', 'Iowa', 41.56, -90.6, [0.6, 1.8, 11.3, 20], 'A river town across from Rock Island, at the foot of the upper rapids, where a railroad bridge might one day cross.', { ...IOWA, ships: { grain: 30, passengers: 20 } }],
   ['muscatine', 'Muscatine', 'Iowa', 41.43, -91.07, [0.5, 2.5, 5.3, 6.7], 'Bloomington, a lumber and pork landing at the bend of the river.', IOWA],
   ['burlington', 'Burlington', 'Iowa', 40.81, -91.12, [1.3, 4.1, 6.7, 14.9], 'The first capital of Iowa territory, on its hills above the river.', { ...IOWA, ships: { grain: 20, passengers: 15 } }],

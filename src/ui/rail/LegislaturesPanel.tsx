@@ -45,8 +45,8 @@ export function LegislaturesBody({ network, game, act, onSelect }: {
 }) {
   const next = nextElection(game);
   const election = isMania(game.scenarioId)
-    ? `Next general election: ${next.year}`
-    : `Next election: November ${next.year}: legislatures and Congress${next.governor ? ', and governors' : ''}${next.president ? ', and the President' : ''}`;
+    ? `Next general election in ${next.year}`
+    : `Next election in November ${next.year}, for legislatures and Congress${next.governor ? ', and governors' : ''}${next.president ? ', and the President' : ''}`;
   const head = (
     <>
       {game.office && <span className="tag mine legis-office" data-tip={`Until January ${game.office.until}`}>{officeTitle(game, game.office)}</span>}
@@ -89,18 +89,18 @@ export function BillCard({ game, body, title, blurb, ifPassed, lobby, track, wan
   const [side, setSide] = useState<1 | -1>(want);
   const pct = Math.round(((track.support + 1) / 2) * 100);
   const odds = track.support > 0.15 ? 'Likely to pass' : track.support < -0.15 ? 'Likely to fail' : 'Too close to call';
-  const who = lobby.map((l) => `${l.who} ${l.push > 0 ? 'push for it' : 'work against it'}`).join('; ');
+  const who = lobby.map((l) => `${l.who} ${l.push > 0 ? 'push for it' : 'work against it'}`).join(', and ');
   return (
     <li className="bill">
       <div className="project-head">
-        <strong data-tip={`${blurb} If it passes: ${ifPassed}`}>{title}</strong>
+        <strong data-tip={`${blurb} If it passes, ${ifPassed.charAt(0).toLowerCase()}${ifPassed.slice(1)}`}>{title}</strong>
         {mine && <span className="tag mine" data-tip="Brought in for you">yours</span>}
         {by && <span className="tag rival" data-tip={`${by} is paying members to pass it`}>{by}</span>}
         {!!escrow && <span className="tag" data-tip="The cash part of the price, held out of the buyer's treasury until the vote. Paid over if the act passes, returned if it fails">{formatDollars(escrow)} in escrow</span>}
-        {track.amended && <span className="tag" data-tip="Your attorney's amendments are in it: if it passes, a bad law lapses in two years">amended</span>}
+        {track.amended && <span className="tag" data-tip="Your attorney's amendments are in it, so if it passes, a bad law lapses in two years">amended</span>}
         <span className="quiet small">{track.monthsLeft} mo.</span>
       </div>
-      <div className="bill-meter" role="meter" data-tip-at="below" data-tip={`${odds}.${who ? ` ${who}.` : ''}`} aria-label={`Votes for ${title}: ${odds.toLowerCase()}`} aria-valuemin={-1} aria-valuemax={1} aria-valuenow={Math.round(track.support * 100) / 100}>
+      <div className="bill-meter" role="meter" data-tip-at="below" data-tip={`${odds}.${who ? ` ${who}.` : ''}`} aria-label={`Votes for ${title}, ${odds.toLowerCase()}`} aria-valuemin={-1} aria-valuemax={1} aria-valuenow={Math.round(track.support * 100) / 100}>
         <span className="against">Against</span>
         <div className="track"><span className={track.support >= 0 ? 'for' : 'against'} style={track.support >= 0 ? { left: '50%', width: `${pct - 50}%` } : { left: `${pct}%`, width: `${50 - pct}%` }} /></div>
         <span className="for">For</span>
@@ -115,7 +115,7 @@ export function BillCard({ game, body, title, blurb, ifPassed, lobby, track, wan
           const push = movePush(game, m, body);
           const cost = moveCost(game, m, body);
           const spec = MOVES[m];
-          const tip = `${moveLabel(game, m, body)}: ${cost ? formatDollars(cost) : 'free'}${spec.notoriety ? `, notoriety +${spec.notoriety}` : ''}. ${spec.blurb}${push < 0 ? ' Just now it would backfire.' : ''}${why ? ` (${why})` : ''}`;
+          const tip = `${moveLabel(game, m, body)}, ${cost ? formatDollars(cost) : 'free'}${spec.notoriety ? `, notoriety +${spec.notoriety}` : ''}. ${spec.blurb}${push < 0 ? ' Just now it would backfire.' : ''}${why ? ` (${why})` : ''}`;
           return (
             <button key={m} className={`bill-move${spec.exposure >= 0.1 ? ' danger' : ''}`} disabled={!!why} data-tip={tip} aria-label={tip} onClick={() => onMove(m, side)}>
               <Icon name={MOVE_ICON[m]} size={14} /> {MOVE_SHORT[m]}
@@ -145,7 +145,7 @@ export function FederalBills({ game, act, extra }: { game: RailGameState; act: (
           );
         })}
       </ul>
-      {(f?.senators ?? 0) > 0 && <p className="small" data-tip="He leans every bill your way">Senator on retainer: {f!.senators} mo.</p>}
+      {(f?.senators ?? 0) > 0 && <p className="small" data-tip="He leans every bill your way">Senator on retainer for {f!.senators} mo.</p>}
       <h3>Federal Law</h3>
       {laws.length === 0 ? <p className="quiet small">Nothing passed yet.</p> : (
         <ul className="plain small">
@@ -180,9 +180,9 @@ export function StateBills({ game, act, body }: { game: RailGameState; act: (a: 
     <div className="federal state-bills">
       <ul className="plain bills"><StateBillCard game={game} act={act} body={body} /></ul>
       {(game.stateBills?.queue ?? []).filter((q) => q.body === body).map((q, i) => (
-        <p key={i} className="small quiet" data-tip="The house takes it up when it has voted on the bill before it">Waiting: {billTitle(q)}{q.merger?.escrow ? `, ${formatDollars(q.merger.escrow)} in escrow` : ''}</p>
+        <p key={i} className="small quiet" data-tip="The house takes it up when it has voted on the bill before it">Waiting is {billTitle(q)}{q.merger?.escrow ? `, ${formatDollars(q.merger.escrow)} in escrow` : ''}</p>
       ))}
-      {(l?.lobbied ?? 0) > 0 && <p className="small" data-tip="He leans the house's bills your way">Member on retainer: {l!.lobbied} mo.</p>}
+      {(l?.lobbied ?? 0) > 0 && <p className="small" data-tip="He leans the house's bills your way">Member on retainer for {l!.lobbied} mo.</p>}
       {laws.length + aimed.length > 0 && (
         <ul className="plain small state-laws">
           {aimed.map((a) => <li key={`${a.kind}${a.railroad}`} className="down" data-tip={billEffect({ id: a.kind, aim: a })}><strong>{roadLawTitle(a.kind, a.road).replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())}</strong>{a.left > 0 ? <span className="quiet"> lapses in {a.left} mo.</span> : null}</li>)}
@@ -197,7 +197,7 @@ export function StateBills({ game, act, body }: { game: RailGameState; act: (a: 
           <select aria-label="Bill to bring in" value={Math.min(pick, options.length - 1)} onChange={(e) => setPick(Number(e.target.value))}>
             {options.map((o, i) => <option key={`${o.id}${o.repeal ?? ''}`} value={i}>{o.title}</option>)}
           </select>
-          <button className="small" disabled={!!why} data-tip={`A friendly member brings it in for ${formatDollars(introduceCost(game, body))}; it comes to a vote in six months.${why ? ` (${why})` : ''}`}
+          <button className="small" disabled={!!why} data-tip={`A friendly member brings it in for ${formatDollars(introduceCost(game, body))}, and it comes to a vote in six months.${why ? ` (${why})` : ''}`}
             onClick={() => choice && act({ type: 'introduceBill', body, bill: choice.id, ...(choice.repeal ? { repeal: choice.repeal } : {}), ...(choice.railroad ? { railroad: choice.railroad } : {}) })}>
             Bring in
           </button>

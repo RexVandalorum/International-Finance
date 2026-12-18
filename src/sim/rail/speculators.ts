@@ -323,11 +323,11 @@ function arrive(state: RailGameState, news: RailNews[], quiet: boolean, salt: st
     return;
   }
   if (s.note) {
-    news.push({ kind: 'market', text: `A new name on the Street: ${s.name}, with ${money(s.start)} to work with. ${s.note}` });
+    news.push({ kind: 'market', text: `A new name on the Street is ${s.name}, with ${money(s.start)} to work with. ${s.note}` });
     return;
   }
   const what = knownFor(state, s) ? ` ${STYLES[s.style].blurb}` : '';
-  news.push({ kind: 'market', text: `A new name on the Street: ${s.name}, with ${money(s.start)} to work with. ${bioOf(state, s)}${what}` });
+  news.push({ kind: 'market', text: `A new name on the Street is ${s.name}, with ${money(s.start)} to work with. ${bioOf(state, s)}${what}` });
 }
 
 /** He leaves the Street. A man of history carried out before his time may come back, his debts paid, unless this is the end of him. */
@@ -474,9 +474,9 @@ function startCrooked(state: RailGameState, s: Speculator, news: RailNews[]): vo
   news.push({
     kind: 'market',
     text: kind === 'pool'
-      ? `${who} is getting up a pool in ${t.name}.${op.invite ? ` ${who === s.name ? `${s.name}'s man` : 'A broker'} calls: would you care to come in? Join it from the Street.` : ''}${you}`
+      ? `${who} is getting up a pool in ${t.name}.${op.invite ? ` ${who === s.name ? `${s.name}'s man` : 'A broker'} calls to ask if you would care to come in. Join it from the Street.` : ''}${you}`
       : kind === 'raid'
-        ? `${who} is hammering ${t.name}: heavy selling, and stories about its affairs in the evening papers.${you}`
+        ? `${who} is hammering ${t.name} with heavy selling, and stories about its affairs in the evening papers.${you}`
         : kind === 'wash'
           ? `${t.name} is busy on the tape, sale after sale, and the public is beginning to notice.${you}`
           : `${who} is buying every ${t.unit === 'lots' ? 'lot' : 'share'} of ${t.name} offered. The shorts are uneasy. Sell enough into him and the corner breaks.${you}`,
@@ -508,7 +508,7 @@ function endPool(state: RailGameState, s: Speculator, op: SpecOp, news: RailNews
   if (!op.yourStake) return;
   const back = Math.round(op.yourStake * Math.max(0.5, 1 + 0.9 * rise) * (betray ? 0.6 : 1));
   payOut(state, s, op, back);
-  news.push({ kind: 'market', text: `${why} Your share of ${s.name}'s pool in ${t?.name ?? 'it'} comes to ${money(back)} on the ${money(op.yourStake)} you put in: ${back >= op.yourStake ? 'a profit' : 'a loss'} of ${money(back - op.yourStake)}.` });
+  news.push({ kind: 'market', text: `${why} Your share of ${s.name}'s pool in ${t?.name ?? 'it'} comes to ${money(back)} on the ${money(op.yourStake)} you put in, ${back >= op.yourStake ? 'a profit' : 'a loss'} of ${money(back - op.yourStake)}.` });
   if (betray && back < op.yourStake) fileClaim(state, { kind: 'speculator', against: String(s.id), name: s.name, amount: op.yourStake - back, cause: 'for selling his pool out from under you' });
 }
 
@@ -577,7 +577,7 @@ function crookedMonth(state: RailGameState, s: Speculator, news: RailNews[]): vo
   }
   // A raid buys in; painted tape sells to the believers. Either way the price gives some back.
   for (const p of s.positions.filter((x) => x.market === op.market && x.asset === op.asset)) close(state, s, p, 0.06);
-  news.push({ kind: 'market', text: op.kind === 'raid' ? `The selling in ${t.name} stops: the bears have bought in.` : `The tape in ${t.name} goes quiet, and those who bought on it find few buyers.` });
+  news.push({ kind: 'market', text: op.kind === 'raid' ? `The selling in ${t.name} stops, as the bears have bought in.` : `The tape in ${t.name} goes quiet, and those who bought on it find few buyers.` });
 }
 
 function breakCorner(state: RailGameState, s: Speculator, op: SpecOp, news: RailNews[], text: string): void {
@@ -629,7 +629,7 @@ function bogusMonth(state: RailGameState, news: RailNews[]): void {
       s.rest = 10;
     }
     const lost = b.held > 0 ? ` You hold ${b.held.toLocaleString('en-US')} shares, now worth ${money(b.held * b.price)}.` : '';
-    news.push({ ...(b.held > 0 ? { pop: 'fraud' as const } : {}), kind: 'scandal', text: `The ${b.name} is a sham: no line surveyed, no mine sunk, and the promoter's board never met. The shares fall from ${cur()}${was.toFixed(2)} to ${cur()}${b.price.toFixed(2)}.${lost}` });
+    news.push({ ...(b.held > 0 ? { pop: 'fraud' as const } : {}), kind: 'scandal', text: `The ${b.name} is a sham, with no line surveyed, no mine sunk, and the promoter's board never met. The shares fall from ${cur()}${was.toFixed(2)} to ${cur()}${b.price.toFixed(2)}.${lost}` });
     if (b.held > 0) {
       if (s) fileClaim(state, { kind: 'speculator', against: String(s.id), name: s.name, amount: b.cost - b.held * b.price, cause: `for selling you shares in the ${b.name}, a sham` });
       state.cash += b.held * b.price;

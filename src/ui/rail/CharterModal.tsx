@@ -158,7 +158,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
               {SHARE_COUNTS.map((n) => <option key={n} value={n}>{n.toLocaleString('en-US')}, worth {formatDollars(n * PAR)}</option>)}
             </select>
           </label>
-          <label className="desk-row own-row" data-tip={`You pay par for your part; the public takes the rest. The brokers keep 5% of the public's money${game.notoriety > 0 ? ', and a promoter with your name gets less again' : ''}. Under half, a rival who buys up the public's shares could take the road at its annual meeting.`}><span>You own</span>
+          <label className="desk-row own-row" data-tip={`You pay par for your part, and the public takes the rest. The brokers keep 5% of the public's money${game.notoriety > 0 ? ', and a promoter with your name gets less again' : ''}. Under half, a rival who buys up the public's shares could take the road at its annual meeting.`}><span>You own</span>
             <input type="range" min={OWN_MIN} max={100} step={OWN_STEP} value={pct} aria-label="Your part of the stock" onChange={(e) => setPct(Number(e.target.value))} />
             <strong className={pct < 50 ? 'down' : undefined}>{pct}%</strong>
           </label>
@@ -170,14 +170,14 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
           </table>
           <label className="desk-row" data-tip="Shares authorized but not sold. They sit in the company's treasury with no vote and no dividend, and cost nothing now. Sell them from the finance tab when the road needs money, at the market price of the day."><span>Held back</span>
             <select value={reserve} onChange={(e) => setReserve(Number(e.target.value))}>
-              {RESERVE_CHOICES.map((r) => <option key={r} value={r}>{r === 0 ? 'None: every share is subscribed' : `${reservedShares(mine + publicShares, r).toLocaleString('en-US')} shares, ${formatPct(r, 0)} of the stock`}</option>)}
+              {RESERVE_CHOICES.map((r) => <option key={r} value={r}>{r === 0 ? 'None, as every share is subscribed' : `${reservedShares(mine + publicShares, r).toLocaleString('en-US')} shares, ${formatPct(r, 0)} of the stock`}</option>)}
             </select>
           </label>
         </fieldset>
 
         <details className="charter-part" open={bondSize > 0}>
           <summary>Bonds <span className="quiet small">{offer ? `${formatDollars(bondSize)} at ${formatPct(offer.rate, 1)}` : 'none'}</span></summary>
-          <label className="desk-row" data-tip={`Up to ${BOND_LIMIT} times the share capital: ${formatDollars(BOND_LIMIT * value)} here. Bonds beyond the share capital cost more interest.`}><span>Issue</span>
+          <label className="desk-row" data-tip={`Up to ${BOND_LIMIT} times the share capital, ${formatDollars(BOND_LIMIT * value)} here. Bonds beyond the share capital cost more interest.`}><span>Issue</span>
             <select value={bondSize} onChange={(e) => { setBondSize(Number(e.target.value)); setBank(''); }}>
               <option value={0}>No bonds</option>
               {sizes.map((n) => <option key={n} value={n}>{formatDollars(n)}</option>)}
@@ -189,7 +189,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
                 <li key={b.id}>
                   <label className={`check small${o ? '' : ' quiet'}`}>
                     <input type="radio" name="charter-bank" disabled={!o} checked={bank === b.id} onChange={() => setBank(b.id)} />
-                    <span><strong>{b.name}</strong>{o ? `: ${formatPct(o.rate, 1)} for ${o.term} years, ${formatPct(o.commission, 1)} commission${o.security === 'construction' ? ', construction bonds' : ''}` : `: ${bankClosedReason(b.id, game.year, game.month)}`}</span>
+                    <span><strong>{b.name}</strong>{o ? `, ${formatPct(o.rate, 1)} for ${o.term} years, ${formatPct(o.commission, 1)} commission${o.security === 'construction' ? ', construction bonds' : ''}` : `, ${bankClosedReason(b.id, game.year, game.month)}`}</span>
                   </label>
                 </li>
               ))}
@@ -218,7 +218,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
               {s && (
                 <label className="check small">
                   <input type="checkbox" checked={buildNow} onChange={(e) => setBuildNow(e.target.checked)} />
-                  <span>Begin construction right away{needed.length ? ' once the charter passes' : ''}. Leave this unticked to hold the line as a charter on paper; you can let the contracts later from the Construction drawer.</span>
+                  <span>Begin construction right away{needed.length ? ' once the charter passes' : ''}. Leave this unticked to hold the line as a charter on paper. You can let the contracts later from the Construction drawer.</span>
                 </label>
               )}
             </>
@@ -231,7 +231,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
           <div><span>Bonds</span><strong>{formatDollars(bondCash)}</strong></div>
           {needed.length > 0 && <div><span>Charter fees</span><strong>−{formatDollars(CHARTER_COST * needed.length)}</strong></div>}
           <div className="total"><span>Treasury to start</span><strong>{formatDollars(treasury)}</strong></div>
-          {s && <p className="small quiet">{treasury >= s.cost ? 'Enough to pay for the line as it is built.' : `${formatDollars(s.cost - treasury)} short of the line's cost: earnings, more bonds or floating debt must cover the rest.`}</p>}
+          {s && <p className="small quiet">{treasury >= s.cost ? 'Enough to pay for the line as it is built.' : `${formatDollars(s.cost - treasury)} short of the line's cost, so earnings, more bonds or floating debt must cover the rest.`}</p>}
         </div>
 
         {problem && name && <p className="small down">{problem}</p>}

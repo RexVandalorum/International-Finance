@@ -107,6 +107,6 @@ export function scripHalf(state: RailGameState, news: RailNews[]): void {
     stockDividend(state, id, ratio);
     const pct = Math.round((ratio - 1) * 100);
     const mine = state.holdings[id] ?? 0;
-    news.push({ kind: 'finance', railroad: id, text: `The ${rr.name} splits its stock ${splitWords(ratio)}, a ${pct}% stock dividend capitalizing its earnings: ${c.shares.toLocaleString('en-US')} shares now stand where there were fewer, quoted at ${cur()}${c.price.toFixed(2)}.${yours > 0 ? ` Your ${yours.toLocaleString('en-US')} shares become ${mine.toLocaleString('en-US')}, worth what they were before the split; your cost a share falls to match.` : ''}` });
+    news.push({ kind: 'finance', railroad: id, text: `The ${rr.name} splits its stock ${splitWords(ratio)}, a ${pct}% stock dividend capitalizing its earnings. ${c.shares.toLocaleString('en-US')} shares now stand where there were fewer, quoted at ${cur()}${c.price.toFixed(2)}.${yours > 0 ? ` Your ${yours.toLocaleString('en-US')} shares become ${mine.toLocaleString('en-US')}, worth what they were before the split, and your cost a share falls to match.` : ''}` });
   }
 }

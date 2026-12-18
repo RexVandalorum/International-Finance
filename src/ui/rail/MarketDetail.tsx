@@ -126,7 +126,7 @@ function MarketChart({ game, items, trade = false }: { game: RailGameState; item
           );
         })}
       </div>
-      {metric !== 'price' && metric !== 'volume' && <p className="quiet small">Trade figures are for the crops the country grows or buys; the rest draw no line.</p>}
+      {metric !== 'price' && metric !== 'volume' && <p className="quiet small">Trade figures are for the crops the country grows or buys, and the rest draw no line.</p>}
     </div>
   );
 }
@@ -199,7 +199,7 @@ export function MarketDetail({ game, topic }: { game: RailGameState; topic: Mark
           <div><dt>The grain trade</dt><dd>{grainWord(game)}</dd></div>
           <div><dt>Money</dt><dd>{moneyWord(game)}</dd></div>
         </dl>
-        <p className="small">Railroad shares on average, against par:</p>
+        <p className="small">Railroad shares on average, against par.</p>
         <LineChart series={[{ label: 'Railroad shares', values: idx }]} labels={idx.map((_, k) => { const m = monthBack(game, idx.length - 1 - k); return `${MONTH_NAMES[m.month - 1]!.slice(0, 3)} ${String(m.year).slice(2)}`; })} format={(n) => n.toFixed(0)} />
       </div>
     );
@@ -212,7 +212,7 @@ export function MarketDetail({ game, topic }: { game: RailGameState; topic: Mark
           <div><dt>The money market</dt><dd>{moneyWord(game)}, strain {Math.round(strain(game) * 100)} of 100</dd></div>
           <div><dt>Credit</dt><dd>{game.creditCrunch > 0 ? `Shut for about ${game.creditCrunch} more months` : 'To be had'}</dd></div>
         </dl>
-        <p className="small">When money tightens, gold goes out to London and the safe bonds are sold to raise cash. Watch them together:</p>
+        <p className="small">When money tightens, gold goes out to London and the safe bonds are sold to raise cash. Watch them together.</p>
         <MarketChart game={game} items={of((i) => i.id === 'gold' || i.kind === 'government')} />
       </div>
     );

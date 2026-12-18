@@ -117,7 +117,7 @@ export type BuildQuality = 'cheap' | 'standard' | 'first-class';
 
 export const QUALITY: Record<BuildQuality, { label: string; cost: number; condition: number; text: string }> = {
   cheap: { label: 'Cheap and quick', cost: 0.75, condition: 0.45, text: 'Light rail on unballasted dirt, with wooden trestles. It wears out fast and wrecks trains.' },
-  standard: { label: 'Standard', cost: 1, condition: 0.7, get text() { return isMania(eraOf()) ? 'A sound English line: well ballasted, with stone bridges and work left for later.' : 'The usual American road: sound enough, with work left for later.'; } },
+  standard: { label: 'Standard', cost: 1, condition: 0.7, get text() { return isMania(eraOf()) ? 'A sound English line, well ballasted, with stone bridges and work left for later.' : 'The usual American road, sound enough, with work left for later.'; } },
   'first-class': { label: 'First class', cost: 1.3, condition: 0.92, text: 'Stone ballast, heavy rail and iron bridges, built to the English standard.' },
 };
 
@@ -535,14 +535,14 @@ export function spurProblem(network: Network, railroad: Railroad, projects: Proj
   const j = spurJunction(network, railroad, target);
   if (!j) return 'Unknown city.';
   const name = (id: string) => network.cities.get(id)?.name ?? id;
-  if (Math.min(...j.junction.along) < 4) return `The line comes nearest at ${name(j.from)} itself: build an ordinary line from there.`;
-  if (j.miles > MAX_SPUR_MILES) return `It lies ${j.miles} miles from the nearest of the road's track; a spur runs to ${MAX_SPUR_MILES} at most.`;
+  if (Math.min(...j.junction.along) < 4) return `The line comes nearest at ${name(j.from)} itself, so build an ordinary line from there.`;
+  if (j.miles > MAX_SPUR_MILES) return `It lies ${j.miles} miles from the nearest of the road's track, and a spur runs to ${MAX_SPUR_MILES} at most.`;
   void year;
   return null;
 }
 
 /** Why no line may be built to a far end off the map's edge. */
-const offMap = (c: City) => `${c.name} lies off the map, far to the east: its trunk line comes west on its own date, and no one builds to it from here.`;
+const offMap = (c: City) => `${c.name} lies off the map, far to the east. Its trunk line comes west on its own date, and no one builds to it from here.`;
 
 const samePair = (a1: string, b1: string, a2: string, b2: string) => (a1 === a2 && b1 === b2) || (a1 === b2 && b1 === a2);
 
@@ -554,7 +554,7 @@ export function surveyProblem(network: Network, railroad: Railroad, projects: Pr
   if (far) return offMap(far);
   const s = survey(network, from, to, DEFAULT_SPEC, year);
   if (!s) return 'Unknown city.';
-  if (s.miles > MAX_SURVEY_MILES) return `That is ${s.miles} miles; charters run to ${MAX_SURVEY_MILES} at most.`;
+  if (s.miles > MAX_SURVEY_MILES) return `That is ${s.miles} miles, and charters run to ${MAX_SURVEY_MILES} at most.`;
   if (railroad.segments.some((seg) => samePair(seg.from, seg.to, from, to))) return 'The line already runs there.';
   if (projects.some((p) => p.railroad === railroad.id && samePair(p.from, p.to, from, to))) return 'That line is already under way.';
   if (railroad.segments.length > 0) {

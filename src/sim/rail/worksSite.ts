@@ -198,7 +198,7 @@ export function siteCost(state: RailGameState, network: Network, kind: WorksKind
   const lots = landIndex(state, cityId) / RAILROAD_LAND;
   const land = size * lots;
   const landWhy = [
-    `${Math.round(people / 100) * 100 >= 1000 ? `${(Math.round(people / 1000) * 1000).toLocaleString('en-US')} people` : `A few hundred people`}: ground ${size >= 1.05 ? `more costly than in a town of ${USUAL_TOWN.toLocaleString('en-US')}` : size <= 0.95 ? `cheaper than in a town of ${USUAL_TOWN.toLocaleString('en-US')}` : 'at the usual price'} (×${size.toFixed(2)}).`,
+    `${Math.round(people / 100) * 100 >= 1000 ? `${(Math.round(people / 1000) * 1000).toLocaleString('en-US')} people` : `A few hundred people`}, with ground ${size >= 1.05 ? `more costly than in a town of ${USUAL_TOWN.toLocaleString('en-US')}` : size <= 0.95 ? `cheaper than in a town of ${USUAL_TOWN.toLocaleString('en-US')}` : 'at the usual price'} (×${size.toFixed(2)}).`,
     `Town lots stand at ×${lots.toFixed(2)} the usual for a railroad town${served ? '' : ', with no railroad yet'}.`,
   ];
 
@@ -213,11 +213,11 @@ export function siteCost(state: RailGameState, network: Network, kind: WorksKind
   if (haul.how === 'here') plantWhy.push(`The foundries and machine shops are in the town (${pctWord(1 - shops)}).`);
   else if (haul.how === 'rail') plantWhy.push(`Iron, engines and brick come by rail from ${name(haul.from)}, at ${haul.perTon < 10 ? `${cur()}${haul.perTon.toFixed(2)}` : `${cur()}${Math.round(haul.perTon)}`} a ton.`);
   else if (haul.how === 'water') plantWhy.push(`Iron, engines and brick come by boat from ${name(haul.from)}, at ${cur()}${haul.perTon.toFixed(2)} a ton.`);
-  else if (haul.how === 'wagon') plantWhy.push(`No railroad near: iron, engines and brick are hauled ${haul.wagonMiles} miles by wagon from ${name(haul.from)}, at ${cur()}${Math.round(haul.perTon)} a ton.`);
-  else plantWhy.push(`No railroad here: the plant leaves the cars at ${name(haul.railhead)} and is hauled ${haul.wagonMiles} miles by wagon, ${cur()}${Math.round(haul.perTon)} a ton from ${name(haul.from)} in all.`);
+  else if (haul.how === 'wagon') plantWhy.push(`No railroad near, so iron, engines and brick are hauled ${haul.wagonMiles} miles by wagon from ${name(haul.from)}, at ${cur()}${Math.round(haul.perTon)} a ton.`);
+  else plantWhy.push(`No railroad here, so the plant leaves the cars at ${name(haul.railhead)} and is hauled ${haul.wagonMiles} miles by wagon, ${cur()}${Math.round(haul.perTon)} a ton from ${name(haul.from)} in all.`);
   if (freight > 0) plantWhy.push(`Freight over ${cur()}${FREE_HAUL} a ton adds ${Math.round(freight * 100)}% to the plant.`);
-  else if (haul.how !== 'here') plantWhy.push('A short haul: no more than any builder pays.');
-  if (plantRaw > PLANT_MOST) plantWhy.push(`No builder would pay more than ×${PLANT_MOST}: past that they burn the brick, cut the timber and forge what they can on the spot.`);
+  else if (haul.how !== 'here') plantWhy.push('A short haul, no more than any builder pays.');
+  if (plantRaw > PLANT_MOST) plantWhy.push(`No builder would pay more than ×${PLANT_MOST}. Past that they burn the brick, cut the timber and forge what they can on the spot.`);
   if (stuff) plantWhy.push(`${here.industry === 'lumber' ? 'Timber' : here.industry === 'iron' ? 'Ore and iron' : 'Coal'} at hand (${pctWord(1 - stuff)}).`);
 
   // The hands.
@@ -226,7 +226,7 @@ export function siteCost(state: RailGameState, network: Network, kind: WorksKind
   const cut = served ? 0 : NO_RAILROAD;
   const hands = 1 + hamlet + frontier + cut;
   const handsWhy: string[] = [];
-  if (hamlet > 0.005) handsWhy.push(`A small place: masons and carpenters must be brought in and housed (${pctWord(1 + hamlet)}).`);
+  if (hamlet > 0.005) handsWhy.push(`A small place, so masons and carpenters must be brought in and housed (${pctWord(1 + hamlet)}).`);
   if (frontier) handsWhy.push(`On the frontier, where hands are scarce and costly (${pctWord(1 + frontier)}).`);
   if (cut) handsWhy.push(`No railroad to bring the gangs and their keep (${pctWord(1 + cut)}).`);
   if (!handsWhy.length) handsWhy.push('Hands enough in the town at the going wage.');

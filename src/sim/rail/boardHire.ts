@@ -22,7 +22,7 @@ export function briefLabel(brief: Brief, kind: OfficeKind): string {
 export const BRIEF_TIP: Record<Brief, string> = {
   improve: 'The ablest men, and those whose habits build the business up, whatever they ask.',
   steady: 'Sound, middling men who will run things as they run now and not rock the boat.',
-  cut: 'Cheap men who run lean: lower salaries, lower running costs, and no spending ahead of the traffic.',
+  cut: 'Cheap men who run lean, with lower salaries, lower running costs, and no spending ahead of the traffic.',
 };
 
 /** How many men the board weighs for each office. */

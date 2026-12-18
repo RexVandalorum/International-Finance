@@ -63,7 +63,7 @@ const railroads: Railroad[] = [
     id: 'rfp', name: 'Richmond, Fredericksburg and Potomac Railroad', short: 'Richmond, F. & P.', gauge: NORTHERN, chartered: 1834,
     control: 'Peter V. Daniel Jr., president, and a Richmond board', stock: 1.5 * M, bonds: 0.5 * M, insiders: 0.2, condition: 0.4, ruin: 0.35,
     segments: [seg('richmond-va', 'fredericksburg', 61)],
-    blurb: 'The short line north from Richmond, fought over its whole length. It ends at Aquia Creek, where a steamboat takes passengers on to Washington; nothing but a charter covers the gap to Alexandria.',
+    blurb: 'The short line north from Richmond, fought over its whole length. It ends at Aquia Creek, where a steamboat takes passengers on to Washington, and nothing but a charter covers the gap to Alexandria.',
   },
   {
     id: 'virginia-central', name: 'Virginia Central Railroad', short: 'Virginia Central', gauge: NORTHERN, chartered: 1836,
@@ -87,7 +87,7 @@ const railroads: Railroad[] = [
     id: 'richmond-danville', name: 'Richmond and Danville Railroad', short: 'Richmond & Danville', gauge: NORTHERN, chartered: 1847,
     control: 'A Richmond board', stock: 3 * M, bonds: 1.2 * M, insiders: 0.15, condition: 0.4, ruin: 0.35,
     segments: [seg('richmond-va', 'burkeville', 53), seg('burkeville', 'danville', 88), seg('danville', 'greensboro', 48)],
-    blurb: 'The Confederacy\'s last line of supply, and the line Jefferson Davis fled by. With the Piedmont road, built in the war, it reaches the North Carolina Railroad at Greensboro: the core of every Southern system to come.',
+    blurb: 'The Confederacy\'s last line of supply, and the line Jefferson Davis fled by. With the Piedmont road, built in the war, it reaches the North Carolina Railroad at Greensboro, the core of every Southern system to come.',
   },
   {
     id: 'south-side', name: 'South Side Railroad', short: 'South Side', gauge: SOUTHERN, chartered: 1846,
@@ -118,7 +118,7 @@ const railroads: Railroad[] = [
     id: 'wilmington-weldon', name: 'Wilmington and Weldon Railroad', short: 'Wilmington & Weldon', gauge: NORTHERN, chartered: 1834,
     control: 'R. R. Bridgers, president', stock: 2 * M, bonds: 1 * M, insiders: 0.15, condition: 0.4, ruin: 0.35,
     segments: [seg('wilmington-nc', 'goldsboro', 84), seg('goldsboro', 'weldon', 78)],
-    blurb: 'The lifeline of Lee\'s army: everything the blockade runners brought into Wilmington came north by this road. When it opened in 1840 it was the longest railroad in the world.',
+    blurb: 'The lifeline of Lee\'s army. Everything the blockade runners brought into Wilmington came north by this road. When it opened in 1840 it was the longest railroad in the world.',
   },
   {
     id: 'north-carolina', name: 'North Carolina Railroad', short: 'North Carolina', gauge: NORTHERN, chartered: 1849,
@@ -180,7 +180,7 @@ const railroads: Railroad[] = [
     id: 'georgia-rr', name: 'Georgia Railroad and Banking Company', short: 'Georgia', gauge: SOUTHERN, chartered: 1833,
     control: 'John P. King, president, and an Augusta board', stock: 4.2 * M, bonds: 1 * M, insiders: 0.15, condition: 0.35, ruin: 0.45,
     segments: [seg('augusta', 'athens-ga', 110), seg('augusta', 'atlanta', 171)],
-    blurb: 'A railroad that is also a bank, and paid dividends through the war. Sherman tore up sixty miles of it east of Atlanta; its bank\'s notes still pass in Augusta.',
+    blurb: 'A railroad that is also a bank, and paid dividends through the war. Sherman tore up sixty miles of it east of Atlanta, but its bank\'s notes still pass in Augusta.',
   },
   {
     id: 'central-georgia', name: 'Central Railroad and Banking Company of Georgia', short: 'Central of Georgia', gauge: SOUTHERN, chartered: 1833,
@@ -198,7 +198,7 @@ const railroads: Railroad[] = [
     id: 'southwestern-ga', name: 'South Western Railroad of Georgia', short: 'South Western', gauge: SOUTHERN, chartered: 1845,
     control: 'A Macon board, close to the Central', stock: 3 * M, bonds: 0.5 * M, insiders: 0.15, condition: 0.53, ruin: 0.05,
     segments: [seg('macon', 'americus', 71), seg('americus', 'albany-ga', 35), seg('macon', 'columbus-ga', 100)],
-    blurb: 'Into the plantation country of southwest Georgia, which the armies never reached: worn out, but whole, and earning.',
+    blurb: 'Into the plantation country of southwest Georgia, which the armies never reached, worn out, but whole, and earning.',
   },
   {
     id: 'western-atlantic', name: 'Western and Atlantic Railroad', short: 'Western & Atlantic', gauge: SOUTHERN, chartered: 1836,
@@ -235,7 +235,7 @@ const railroads: Railroad[] = [
     id: 'florida-rr', name: 'Florida Railroad', short: 'Florida', gauge: SOUTHERN, chartered: 1853,
     control: 'David Levy Yulee, president', stock: 2.5 * M, bonds: 3 * M, insiders: 0.25, condition: 0.35, ruin: 0.6,
     segments: [seg('fernandina', 'gainesville-fl', 95), seg('gainesville-fl', 'cedar-key', 60)],
-    blurb: 'Senator Yulee\'s road across the peninsula from the Atlantic to the Gulf, finished in 1861 just in time for the blockade. The Confederate army took its rails for other roads; Yulee is in a federal prison.',
+    blurb: 'Senator Yulee\'s road across the peninsula from the Atlantic to the Gulf, finished in 1861 just in time for the blockade. The Confederate army took its rails for other roads, and Yulee is in a federal prison.',
   },
   {
     id: 'florida-atlantic-gulf', name: 'Florida, Atlantic and Gulf Central Railroad', short: 'Florida Central', gauge: SOUTHERN, chartered: 1855,
@@ -309,7 +309,7 @@ const railroads: Railroad[] = [
     id: 'memphis-charleston', name: 'Memphis and Charleston Railroad', short: 'Memphis & Charleston', gauge: SOUTHERN, chartered: 1846,
     control: 'Sam Tate, president, and a Memphis board', stock: 5 * M, bonds: 3 * M, insiders: 0.15, condition: 0.35, ruin: 0.5,
     segments: [seg('memphis', 'grand-junction', 52), seg('grand-junction', 'corinth', 41), seg('corinth', 'tuscumbia', 50), seg('tuscumbia', 'decatur', 44), seg('decatur', 'huntsville', 24), seg('huntsville', 'stevenson', 61)],
-    blurb: 'The backbone of the Confederacy, the Confederate Secretary of War called it: the only line from the Mississippi to the Atlantic. Fought along for its whole length for three years.',
+    blurb: 'The backbone of the Confederacy, the Confederate Secretary of War called it, the only line from the Mississippi to the Atlantic. Fought along for its whole length for three years.',
   },
   {
     id: 'east-tennessee-virginia', name: 'East Tennessee and Virginia Railroad', short: 'East Tenn. & Virginia', gauge: SOUTHERN, chartered: 1849,
@@ -328,7 +328,7 @@ const railroads: Railroad[] = [
     id: 'mobile-ohio', name: 'Mobile and Ohio Railroad', short: 'Mobile & Ohio', gauge: SOUTHERN, chartered: 1848,
     control: 'Milton Brown, president, and a Mobile board', stock: 5 * M, bonds: 6 * M, insiders: 0.15, condition: 0.38, ruin: 0.45,
     segments: [seg('mobile', 'meridian', 135), seg('meridian', 'columbus-ms', 90), seg('columbus-ms', 'corinth', 110), seg('corinth', 'jackson-tn', 60), seg('jackson-tn', 'columbus-ky', 100)],
-    blurb: 'Mobile\'s land-grant road north to the Ohio, finished in 1861 and fought over ever since: Forrest\'s men and the Union cavalry took turns burning its bridges. It ends at Columbus, twenty miles short of the Ohio.',
+    blurb: 'Mobile\'s land-grant road north to the Ohio, finished in 1861 and fought over ever since. Forrest\'s men and the Union cavalry took turns burning its bridges. It ends at Columbus, twenty miles short of the Ohio.',
   },
   {
     id: 'southern-mississippi', name: 'Southern Railroad of Mississippi', short: 'Southern of Mississippi', gauge: SOUTHERN, chartered: 1846,
@@ -359,13 +359,13 @@ const railroads: Railroad[] = [
     id: 'new-orleans-opelousas', name: 'New Orleans, Opelousas and Great Western Railroad', short: 'New Orleans, O. & G.W.', gauge: SOUTHERN, chartered: 1852,
     control: 'A New Orleans board', stock: 3 * M, bonds: 2 * M, insiders: 0.15, condition: 0.42, ruin: 0.3,
     segments: [seg('new-orleans', 'brashear', 80)],
-    blurb: 'Out of Algiers through the sugar parishes to Berwick Bay, run by the Union army since 1862. Meant for Texas; its Opelousas end was never built.',
+    blurb: 'Out of Algiers through the sugar parishes to Berwick Bay, run by the Union army since 1862. Meant for Texas, its Opelousas end was never built.',
   },
   {
     id: 'memphis-little-rock', name: 'Memphis and Little Rock Railroad', short: 'Memphis & Little Rock', gauge: SOUTHERN, chartered: 1853,
     control: 'A Memphis and Little Rock board', stock: 1.5 * M, bonds: 1 * M, insiders: 0.15, condition: 0.45, ruin: 0.2,
     segments: [seg('devalls-bluff', 'little-rock', 49)],
-    blurb: 'Two pieces with a swamp between: from Hopefield opposite Memphis to the St. Francis, and from DeValls Bluff on the White River to Little Rock. Passengers go between by steamboat.',
+    blurb: 'Two pieces with a swamp between, from Hopefield opposite Memphis to the St. Francis, and from DeValls Bluff on the White River to Little Rock. Passengers go between by steamboat.',
   },
   {
     id: 'southern-pacific-tx', name: 'Southern Pacific Railroad', short: 'Southern Pacific (Texas)', gauge: SOUTHERN, chartered: 1856,
@@ -395,7 +395,7 @@ const railroads: Railroad[] = [
     id: 'texas-new-orleans', name: 'Texas and New Orleans Railroad', short: 'Texas & New Orleans', gauge: SOUTHERN, chartered: 1856,
     control: 'A Houston board, with nothing in the treasury', stock: 1 * M, bonds: 0.6 * M, insiders: 0.15, condition: 0.3, ruin: 0.85,
     segments: [seg('houston', 'beaumont', 85)],
-    blurb: 'Meant for the Sabine and New Orleans. The Confederate army ran it into the ground and took up its rails; what is left is a grade through the marsh.',
+    blurb: 'Meant for the Sabine and New Orleans. The Confederate army ran it into the ground and took up its rails, and what is left is a grade through the marsh.',
   },
 ];
 
@@ -409,7 +409,7 @@ const barons: Baron[] = [
       { railroad: 'virginia-tennessee', from: 'board', year: 1867, month: 3, text: 'With the state\'s votes, William Mahone is elected president of the Virginia and Tennessee. One man now runs the line from Norfolk to Bristol.' },
     ],
     leaves: 1881, leavesMonth: 2,
-    leavesText: 'The Atlantic, Mississippi and Ohio\'s bondholders take it out of William Mahone\'s hands. The Philadelphia men will call it the Norfolk and Western; Mahone goes to the Senate.',
+    leavesText: 'The Atlantic, Mississippi and Ohio\'s bondholders take it out of William Mahone\'s hands. The Philadelphia men will call it the Norfolk and Western, and Mahone goes to the Senate.',
     aims: { aggression: 0.5, raiding: 0.7, building: 0.4, pooling: 0.4, targets: ['south-side', 'virginia-tennessee', 'east-tennessee-virginia'], summary: 'Joins the roads from Norfolk to Bristol into one, and fights the Baltimore and Northern men for the trade of the Southwest.' },
   },
   {
@@ -435,7 +435,7 @@ const barons: Baron[] = [
     arrivesText: 'George Swepson, a Haw River mill owner and banker, takes up the Western North Carolina, which the new legislature is about to give a great many bonds.',
     takesOver: { railroad: 'western-nc', from: 'board', year: 1868, month: 9, text: 'George Swepson is elected president of the Western North Carolina, and the legislature votes it six million dollars in state bonds.' },
     leaves: 1870, leavesMonth: 8,
-    leavesText: 'George Swepson goes home to Alamance County. The state bonds he sold for the Western North Carolina went to Florida railroads and the Raleigh lobby; the mountain line is not much longer.',
+    leavesText: 'George Swepson goes home to Alamance County. The state bonds he sold for the Western North Carolina went to Florida railroads and the Raleigh lobby, and the mountain line is not much longer.',
     aims: { aggression: 0.2, raiding: 0.4, building: 0.5, pooling: 0.3, plans: [['western-nc', 'morganton', 'asheville']], summary: 'Sells North Carolina\'s railroad bonds and spends the money where it will do him most good.' },
   },
   {
@@ -542,7 +542,7 @@ const consolidations: Consolidation[] = [
     premiumIn: 'stock',
     members: [{ railroad: 'east-tennessee-georgia', premium: 0 }, { railroad: 'east-tennessee-virginia', premium: 0.05 }],
     announce: { year: 1869, month: 8, text: 'The two East Tennessee roads agree to join as one company, the East Tennessee, Virginia and Georgia, from Bristol to Chattanooga and Dalton.' },
-    text: 'The East Tennessee, Virginia and Georgia Railroad is organized: two hundred and seventy miles down the Great Valley from Bristol to Chattanooga and Dalton.',
+    text: 'The East Tennessee, Virginia and Georgia Railroad is organized, two hundred and seventy miles down the Great Valley from Bristol to Chattanooga and Dalton.',
   },
   {
     id: 'amo', year: 1870, month: 11, into: 'virginia-tennessee',

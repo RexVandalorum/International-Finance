@@ -49,13 +49,13 @@ export const CLIMATES: Record<Climate, { label: string; economy: number; market:
   boom: { label: 'Boom', economy: 1.1, market: 1.15, blurb: 'Trade is brisk and shares are high. Money is easy to raise and easy to lose.' },
   steady: { label: 'Steady', economy: 1, market: 1, blurb: 'Business as usual.' },
   slack: { label: 'Slack', economy: 0.93, market: 0.9, blurb: 'Trade is dull and buyers are wary.' },
-  depression: { label: 'Depression', economy: 0.82, market: 0.72, blurb: 'Hard times: traffic is thin, shares are cheap and weak roads are close to the receiver.' },
+  depression: { label: 'Depression', economy: 0.82, market: 0.72, blurb: 'Hard times. Traffic is thin, shares are cheap and weak roads are close to the receiver.' },
 };
 export const CLIMATE_ORDER: Climate[] = ['boom', 'steady', 'slack', 'depression'];
 
 export const GROWTHS: { value: GrowthMode; label: string }[] = [
-  { value: 'historic', label: 'Historic: the cities grow as the census has them, with immigration and the westward tide in the years they ran' },
-  { value: 'random', label: 'Random: every city has fortunes of its own, and the tides of immigrants and settlers rise and fall unpredictably' },
+  { value: 'historic', label: 'Historic, with the cities growing as the census has them, with immigration and the westward tide in the years they ran' },
+  { value: 'random', label: 'Random, where every city has fortunes of its own, and the tides of immigrants and settlers rise and fall unpredictably' },
 ];
 
 export const VOLATILITIES: { value: number; label: string }[] = [

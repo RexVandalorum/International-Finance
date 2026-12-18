@@ -462,7 +462,7 @@ export const CHARACTER_WORD: Record<TownCharacter, string> = {
   booster: 'boosters, keen for a railroad',
   growing: 'growing fast',
   steady: 'steady',
-  grasping: 'grasping: costly right of way',
+  grasping: 'grasping, with costly right of way',
   fading: 'fading',
 };
 
@@ -517,8 +517,8 @@ export const STOP_RULES: Record<StopLevel, {
   direct: { label: 'Air line', text: 'Straight between stations on the easiest ground. The cheapest and quickest line, and it leaves the country between to the wagon roads.', per: Infinity, max: 0, reach: 0, hamlets: 0, pace: 1 },
   main: { label: 'Main villages', text: 'Bends only for the largest villages close to the line.', per: 40, max: 2, reach: 0.6, hamlets: 0, pace: 0.97 },
   villages: { label: 'Villages', text: 'Stops at the villages on its way, about one every twenty miles.', per: 20, max: 5, reach: 1, hamlets: 0, pace: 0.93 },
-  country: { label: 'Country stops', text: 'Takes in villages further off and puts sidings at the hamlets between. More costly and slower; the hamlets pay if the country fills up.', per: 12, max: 8, reach: 1.5, hamlets: 1 / 14, pace: 0.82 },
-  every: { label: 'Every hamlet', text: 'Stops at every collection of shacks along the way, with short feeders to the ones off the line. Much more costly and slower to build. If the region grows it is a gold mine; if it does not, a money pit.', per: 8, max: 12, reach: 2, hamlets: 1 / 6, pace: 0.68 },
+  country: { label: 'Country stops', text: 'Takes in villages further off and puts sidings at the hamlets between. More costly and slower, but the hamlets pay if the country fills up.', per: 12, max: 8, reach: 1.5, hamlets: 1 / 14, pace: 0.82 },
+  every: { label: 'Every hamlet', text: 'Stops at every collection of shacks along the way, with short feeders to the ones off the line. Much more costly and slower to build. If the region grows it is a gold mine, and if it does not, a money pit.', per: 8, max: 12, reach: 2, hamlets: 1 / 6, pace: 0.68 },
 };
 
 /** Old saves and specs: towns or all stops meant the villages. */

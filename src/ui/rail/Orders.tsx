@@ -74,7 +74,7 @@ export function OrderForm({ game, act, market, asset, qty: start }: { game: Rail
       <div className="order-grid">
         <span className="seg" role="group" aria-label={short ? 'Cover your short' : 'Buy or sell'}>
           {sides.map((s) => <button key={s} type="button" className={side === s ? 'chip active' : 'chip'} aria-pressed={side === s} onClick={() => turn(s)}
-            data-tip={s === 'cover' ? 'Buy back what you sold short. A limit takes the profit as it falls; a stop cuts the loss as it rises.' : undefined}>{SIDE_LABEL[s]}</button>)}
+            data-tip={s === 'cover' ? 'Buy back what you sold short. A limit takes the profit as it falls, and a stop cuts the loss as it rises.' : undefined}>{SIDE_LABEL[s]}</button>)}
         </span>
         <label>Type <select value={type} onChange={(e) => setType(e.target.value as OrderType)}>{TYPES.map((t) => <option key={t} value={t}>{ORDER_LABEL[t]}</option>)}</select></label>
         <label>{market === 'rail' ? 'Shares' : 'Lots'} <input type="number" min={1} step={market === 'rail' ? 10 : 1} value={qty} onChange={(e) => setQty(Number(e.target.value))} /></label>
@@ -92,7 +92,7 @@ export function OrderForm({ game, act, market, asset, qty: start }: { game: Rail
         <button className="place-order" disabled={!!problem} data-tip={problem ?? 'It waits on the book until the price is reached, or you cancel it'} onClick={() => act({ type: 'placeOrder', order })}>Place the Order</button>
         <span className="small">{words}</span>
       </div>
-      <p className="quiet small">{TYPE_HELP[type]} The price now: <strong>{fmt(price)}</strong>{held ? `. You hold ${held.toLocaleString('en-US')} ${unit}` : ''}{short ? `. You are short ${short.lots.toLocaleString('en-US')} ${short.lots === 1 ? 'lot' : 'lots'}` : ''}.</p>
+      <p className="quiet small">{TYPE_HELP[type]} The price now is <strong>{fmt(price)}</strong>{held ? `. You hold ${held.toLocaleString('en-US')} ${unit}` : ''}{short ? `. You are short ${short.lots.toLocaleString('en-US')} ${short.lots === 1 ? 'lot' : 'lots'}` : ''}.</p>
       {problem && <p className="small down">{problem}</p>}
       {mine.length > 0 && <OrderTable game={game} act={act} orders={mine} />}
     </div>
@@ -169,7 +169,7 @@ export function StandingOrders({ game, act }: { game: RailGameState; act: (a: Ra
     <>
       {orders.length} {orders.length === 1 ? 'order' : 'orders'}, {formatDollars(onBook)}
       {' · '}positions {formatDollars(sum.value)}, <span className={sum.gain < 0 ? 'down' : sum.gain > 0 ? 'up' : ''}>{sum.gain < 0 ? '−' : '+'}{formatDollars(Math.abs(sum.gain))} ({sum.gain < 0 ? '−' : '+'}{(Math.abs(pct) * 100).toFixed(1)}%)</span>
-      {sum.atRisk.length > 0 && <strong className="risk-flag" data-tip={`Near a buy-in: ${sum.atRisk.join(', ')}. Your broker buys a short in if the price climbs much further.`} aria-label={`Shorts near a buy-in: ${sum.atRisk.join(', ')}`}> !</strong>}
+      {sum.atRisk.length > 0 && <strong className="risk-flag" data-tip={`Near a buy-in are ${sum.atRisk.join(', ')}. Your broker buys a short in if the price climbs much further.`} aria-label={`Shorts near a buy-in, ${sum.atRisk.join(', ')}`}> !</strong>}
     </>
   );
   return (
@@ -186,8 +186,8 @@ export function StandingOrders({ game, act }: { game: RailGameState; act: (a: Ra
             <p className="quiet small" data-tip="Your broker looks at the book each week and at the month's close. Leave a new order from the order form under any stock, bond or commodity.">{orders.length} of {MAX_ORDERS} at most.</p>
             <OrderTable game={game} act={act} orders={orders} />
           </>
-        : <p className="quiet small" data-tip="Leave one from the order form under any stock, bond or commodity; your broker looks at the book each week and at the month's close.">No orders on the book.</p>)}
-      {!shut && sum.atRisk.length > 0 && <p className="small down">Near a buy-in: {sum.atRisk.join(', ')}. Your broker buys a short in, without asking, if the price climbs much further.</p>}
+        : <p className="quiet small" data-tip="Leave one from the order form under any stock, bond or commodity. Your broker looks at the book each week and at the month's close.">No orders on the book.</p>)}
+      {!shut && sum.atRisk.length > 0 && <p className="small down">Near a buy-in are {sum.atRisk.join(', ')}. Your broker buys a short in, without asking, if the price climbs much further.</p>}
     </section>
   );
 }

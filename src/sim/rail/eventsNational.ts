@@ -43,7 +43,7 @@ export const NATIONAL_TIMELINE: NationalEvent[] = [
     id: 'us-specie-circular', year: 1836, month: 7,
     run: (s, news) => {
       if (s.cycle) s.cycle.strain = Math.min(1, s.cycle.strain + 0.2);
-      news.push({ kind: 'politics', text: 'The Specie Circular: the land offices will take nothing but gold and silver for public land. Gold drains west out of the Eastern banks, and the land boom stops dead.' });
+      news.push({ kind: 'politics', text: 'The Specie Circular. The land offices will take nothing but gold and silver for public land. Gold drains west out of the Eastern banks, and the land boom stops dead.' });
     },
   },
   {
@@ -68,7 +68,7 @@ export const NATIONAL_TIMELINE: NationalEvent[] = [
     id: 'us-tariff-1842', year: 1842, month: 8, covers: ['in-black-tariff'],
     run: (s, news) => {
       s.tariff = 'war';
-      news.push({ kind: 'politics', text: 'The Whig tariff of 1842 doubles the duty on iron. The ironmasters of Pennsylvania cheer; every road that buys its rails in Wales pays the difference.' });
+      news.push({ kind: 'politics', text: 'The Whig tariff of 1842 doubles the duty on iron. The ironmasters of Pennsylvania cheer, and every road that buys its rails in Wales pays the difference.' });
     },
   },
   {
@@ -133,7 +133,7 @@ export const NATIONAL_TIMELINE: NationalEvent[] = [
       s.market *= 0.9;
       s.tariff = 'war';
       trend(s, 1.05, 1.05, 36);
-      news.push({ kind: 'event', text: 'Fort Sumter is fired on, and the President calls for seventy-five thousand volunteers. The Mississippi is closed to Northern trade; the war will move men and supplies by rail as no war has before, and the government will pay for the carriage.' });
+      news.push({ kind: 'event', text: 'Fort Sumter is fired on, and the President calls for seventy-five thousand volunteers. The Mississippi is closed to Northern trade. The war will move men and supplies by rail as no war has before, and the government will pay for the carriage.' });
     },
   },
   {
@@ -146,7 +146,7 @@ export const NATIONAL_TIMELINE: NationalEvent[] = [
   {
     id: 'us-pacific-act', year: 1862, month: 7, covers: ['pacific-act'],
     run: (_s, news) => {
-      news.push({ kind: 'politics', text: 'The Pacific Railway Act: Congress charters the Union Pacific and the Central Pacific to build to California, with bonds and land for every mile.' });
+      news.push({ kind: 'politics', text: 'The Pacific Railway Act. Congress charters the Union Pacific and the Central Pacific to build to California, with bonds and land for every mile.' });
     },
   },
   {
@@ -211,7 +211,7 @@ export const NATIONAL_TIMELINE: NationalEvent[] = [
     id: 'us-sherman-act', year: 1890, month: 7,
     run: (s, news) => {
       s.market *= 0.97;
-      news.push({ kind: 'politics', text: 'The Sherman Antitrust Act: every contract or combination in restraint of trade is a crime. Nobody yet knows what it forbids, and the lawyers of every great road are reading it.' });
+      news.push({ kind: 'politics', text: 'The Sherman Antitrust Act. Every contract or combination in restraint of trade is a crime. Nobody yet knows what it forbids, and the lawyers of every great road are reading it.' });
     },
   },
   {

@@ -22,7 +22,7 @@ export const TRIGGERS: AlertTrigger[] = [
   { id: 'opened', drawer: 'construction', label: 'Lines opened and works finished', on: true, test: (n) => n.kind === 'building' && /opens|finishes|second track/i.test(n.text) },
   { id: 'stopped', drawer: 'construction', label: 'Work stopped for want of money', on: true, test: (n) => n.kind === 'building' && /stops|want paying/i.test(n.text) },
   { id: 'charters', drawer: 'construction', label: 'Charter votes', on: true, test: (n) => /charter/i.test(n.text) && /grants|passes|turns down|hearings/i.test(n.text) },
-  { id: 'works', drawer: 'industry', label: 'Your works: openings, strikes, accidents and bonds', on: true, test: (n) => n.tab === 'industry' && n.kind !== 'event' },
+  { id: 'works', drawer: 'industry', label: 'Your works, with openings, strikes, accidents and bonds', on: true, test: (n) => n.tab === 'industry' && n.kind !== 'event' },
   { id: 'strikes-found', drawer: 'industry', label: 'Coal, ore and oil struck', on: false, test: (n) => n.tab === 'industry' && n.kind === 'event' },
   { id: 'scandal', drawer: 'politics', label: 'Scandals, suits and warrants', on: true, test: (n) => n.kind === 'scandal' },
   { id: 'elections', drawer: 'politics', label: 'Elections', on: true, test: (n) => n.kind === 'politics' && /election/i.test(n.text) },

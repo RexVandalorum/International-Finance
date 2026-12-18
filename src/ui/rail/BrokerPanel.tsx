@@ -166,7 +166,7 @@ function Account({ game, act }: { game: RailGameState; act: (a: RailAction) => v
         </div>
       )}
       <p className="quiet small">{(['government', 'corporate', 'stock', 'commodity'] as AssetKind[]).filter((k) => byKind.get(k)).map((k) => `${KIND_LABEL[k]} ${formatPct((byKind.get(k) ?? 0) / worth, 0)}`).join(' · ') || 'All in cash for now.'}
-        {worth > 0 && a.cash / worth > 0.1 ? ' Everything is dealt in whole lots, so a small account cannot hold some of everything: what he cannot place waits in cash.' : ''}</p>
+        {worth > 0 && a.cash / worth > 0.1 ? ' Everything is dealt in whole lots, so a small account cannot hold some of everything, and what he cannot place waits in cash.' : ''}</p>
       <div className="broker-form">
         <RiskSlider risk={a.risk} setRisk={(r) => act({ type: 'brokerSet', risk: r, monthly: a.monthly })} />
         {risk !== a.risk && <p className="small down">He runs it as {RISK_LEVELS[risk - 1]!.label.toLowerCase()}, whatever you say.</p>}

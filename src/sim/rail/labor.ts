@@ -118,7 +118,7 @@ export function differentialCost(c: CompanyState): number {
 // Working conditions.
 
 export type Hours = 0 | 1 | 2;
-export const HOURS_LABEL: Record<Hours, string> = { 0: 'Until the work is done: fourteen hours and more', 1: 'A twelve-hour day', 2: 'A ten-hour day' };
+export const HOURS_LABEL: Record<Hours, string> = { 0: 'Until the work is done, fourteen hours and more', 1: 'A twelve-hour day', 2: 'A ten-hour day' };
 const HOURS = {
   0: { cost: 0.97, morale: -0.07, wreck: 1.3 },
   1: { cost: 1, morale: 0, wreck: 1 },
@@ -129,7 +129,7 @@ export type Discipline = 'fines' | 'suspension' | 'brown';
 export const DISCIPLINE_LABEL: Record<Discipline, string> = {
   fines: 'Fines from the pay and dismissal on the spot',
   suspension: 'Suspension without pay',
-  brown: 'Brown\'s system: demerits on the record, no lost time',
+  brown: 'Brown\'s system of demerits on the record, with no lost time',
 };
 /** George Brown of the Fall Brook road first kept his men's records instead of laying them off, in 1885. */
 export const BROWN_FROM = 1885;

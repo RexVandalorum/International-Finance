@@ -111,7 +111,7 @@ export function infrastructureOf(state: RailGameState, network: Network, railroa
   const crossings = crossingsOf(state, railroad, network);
   if (crossings.length) {
     groups.push({
-      id: 'bridges', label: 'Bridges', tip: 'Crossings of the major rivers. Kept up with the track; a flood, ice, fire or a steamboat can take one out.',
+      id: 'bridges', label: 'Bridges', tip: 'Crossings of the major rivers. Kept up with the track, and a flood, ice, fire or a steamboat can take one out.',
       pieces: crossings.map((x) => ({
         key: `${x.from}-${x.to}-${x.river}`, where: `${x.river}, ${between(x)}`,
         upkeep: null, gain: null, condition: x.out ? Math.max(0, 1 - x.out.damage) : 1, note: x.out ? 'Out of use' : undefined,
@@ -125,7 +125,7 @@ export function infrastructureOf(state: RailGameState, network: Network, railroa
   const junctions: InfraPiece[] = [];
   const wharves: InfraPiece[] = [];
   const spurs: InfraPiece[] = [];
-  const piece = (id: string, what: string): InfraPiece => ({ key: `${id}-${what}`, city: id, where: `${city(id)}: ${what}`, upkeep: null, gain: null, condition: track });
+  const piece = (id: string, what: string): InfraPiece => ({ key: `${id}-${what}`, city: id, where: `${city(id)}, ${what}`, upkeep: null, gain: null, condition: track });
   for (const id of citiesServed(rr)) {
     const at = network.cities.get(id);
     if (!at) continue;

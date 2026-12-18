@@ -369,7 +369,7 @@ function censusNews(state: RailGameState): string {
     ? `Some ${thousands.toLocaleString('en-GB')} Irish crossed last year, most of them by ${place ?? 'Liverpool'}.`
     : `${thousands.toLocaleString('en-US')} immigrants landed last year, ${atPort.toLocaleString('en-US')} of them at ${place ?? 'New York'}.`;
   const tide = last.wave > 1.15 ? ' A heavy year.' : last.wave < 0.85 ? ' A thin year.' : '';
-  const growing = fastest.length ? ` Growing fastest: ${fastest.map((c) => `${c.name}, ${pct(g.rate[c.id] ?? 0)} a year`).join(', and ')}.` : '';
+  const growing = fastest.length ? ` Growing fastest are ${fastest.map((c) => `${c.name}, ${pct(g.rate[c.id] ?? 0)} a year`).join(', and ')}.` : '';
   return `${landed}${tide}${growing}`;
 }
 

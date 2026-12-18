@@ -113,7 +113,7 @@ export function buyOutProblem(state: RailGameState, id: number): string | null {
   if (state.finished) return 'The game is over.';
   const r = rivalWorksOf(state).find((x) => x.id === id);
   if (!r) return 'No such works.';
-  if (r.building > 0) return 'It is not open yet: the owners will not sell before they have seen it work.';
+  if (r.building > 0) return 'It is not open yet, and the owners will not sell before they have seen it work.';
   if (worksOf(state).some((w) => w.kind === r.kind && w.city === r.city)) return 'You already run works of this kind here.';
   if (state.cash < buyOutPrice(r)) return 'You have not the cash.';
   return null;
@@ -180,10 +180,10 @@ export function capitalistsMonth(state: RailGameState, rng: Rng, news: RailNews[
       const cost = siteCostOf(state, network, r.kind, r.city, (SIZES[r.size + 1]!.scale - SIZES[r.size]!.scale) * 0.9).total;
       r.size += 1;
       r.invested += cost;
-      news.push({ kind: 'report', text: `The ${r.owner} enlarge ${r.name}: it is now a ${SIZES[r.size]!.label.toLowerCase()} works.` });
+      news.push({ kind: 'report', text: `The ${r.owner} enlarge ${r.name}, and it is now a ${SIZES[r.size]!.label.toLowerCase()} works.` });
     } else if (age >= 12 && yearly < CLOSE_AT && rng.chance(CLOSE_ODDS)) {
       state.rivalWorks = rivalWorksOf(state).filter((x) => x.id !== r.id);
-      news.push({ kind: 'report', text: `${r.name} at ${town(r.city)} shuts its gates: it never paid its owners, and the hands are let go.` });
+      news.push({ kind: 'report', text: `${r.name} at ${town(r.city)} shuts its gates. It never paid its owners, and the hands are let go.` });
     }
   }
 

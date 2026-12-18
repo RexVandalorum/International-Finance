@@ -61,7 +61,7 @@ const listed: City[] = [
   { id: 'hornellsville', hilly: true, name: 'Hornellsville', state: 'New York', lat: 42.33, lon: -77.66, population: 2_000, note: 'An Erie junction in the hills, where the Buffalo branch leaves the main line for Dunkirk.', ships: { passengers: 10 } },
   { id: 'dunkirk', name: 'Dunkirk', state: 'New York', lat: 42.48, lon: -79.33, population: 2_500, port: 'lake', note: 'The Erie\'s lake terminus, chosen because nobody else had a claim on it. A fine harbor on paper.', ships: { grain: 40, passengers: 25 }, water: 'lakes' },
   // Along the lake to Ohio
-  { id: 'erie', name: 'Erie', state: 'Pennsylvania', lat: 42.13, lon: -80.09, population: 5_900, port: 'lake', note: 'Where the six-foot gauge from the east meets the four-foot-ten of Ohio, and the town means to keep it that way: every passenger and every barrel changes cars here, and spends money doing it.', ships: { merchandise: 15, grain: 20, passengers: 40 }, water: 'lakes' },
+  { id: 'erie', name: 'Erie', state: 'Pennsylvania', lat: 42.13, lon: -80.09, population: 5_900, port: 'lake', note: 'Where the six-foot gauge from the east meets the four-foot-ten of Ohio, and the town means to keep it that way. Every passenger and every barrel changes cars here, and spends money doing it.', ships: { merchandise: 15, grain: 20, passengers: 40 }, water: 'lakes' },
   { id: 'cleveland', name: 'Cleveland', state: 'Ohio', lat: 41.5, lon: -81.69, population: 17_000, port: 'lake', note: 'The Ohio Canal and the new railroads to Columbus and Cincinnati. The western trade the New York roads are reaching for.', ships: { grain: 160, merchandise: 40, livestock: 20, passengers: 90 }, west: true, water: 'lakes' },
   // New England
   { id: 'boston', name: 'Boston', state: 'Massachusetts', lat: 42.36, lon: -71.06, population: 137_000, port: 'sea', note: 'The money behind the Western Railroad, which was built over the Berkshires to take the trade of the Erie Canal away from New York at Albany.', ships: { merchandise: 420, passengers: 1100 }, draws: { grain: 4, livestock: 3, coal: 1 } },
@@ -122,7 +122,7 @@ const barons: Baron[] = [
   },
   {
     id: 'sage', name: 'Russell Sage', born: 1816, color: '#5b7d2a', cash: 500_000,
-    blurb: 'A Troy grocer, alderman and Whig congressman-to-be. The city of Troy built the Schenectady and Troy road and has lost money on it every year; Mr. Sage sits on its committee and has friends in Albany who would buy it.',
+    blurb: 'A Troy grocer, alderman and Whig congressman-to-be. The city of Troy built the Schenectady and Troy road and has lost money on it every year. Mr. Sage sits on its committee and has friends in Albany who would buy it.',
     aims: { aggression: 0.3, raiding: 0.5, building: 0.1, pooling: 0.5, targets: ['troy-greenbush', 'rensselaer-saratoga'], summary: 'Sells what the city owns to the men who will pay him for it, and lends the money out again at a high rate.' },
   },
   {
@@ -190,7 +190,7 @@ const lines1853: Railroad[] = [
       { from: 'utica', to: 'rome', miles: 15 },
       { from: 'rome', to: 'syracuse', miles: 38 },
     ],
-    blurb: 'Runs by way of Rome to the salt works. Rich, short and well kept; its shareholders will want a good price to come in.',
+    blurb: 'Runs by way of Rome to the salt works. Rich, short and well kept, its shareholders will want a good price to come in.',
   },
   {
     id: 'rochester-syracuse', name: 'Rochester and Syracuse Railroad', short: 'Rochester & Syracuse', gauge: 'standard', chartered: 1850,
@@ -369,7 +369,7 @@ const consolidations: Consolidation[] = [
     paper: 'The Mohawk Valley, the Syracuse and Utica Direct and the Buffalo and Lockport, three companies with charters and no rails, come in too, at a price their promoters will not discuss.',
     announce: {
       year: 1853, month: 4,
-      text: 'The Consolidation Act passes the legislature. The roads from Albany to Buffalo may join into one company, the New York Central, if their shareholders agree by July. Erastus Corning\'s committee publishes the terms: every share comes in at par for a share of the new stock, and on top of it a premium in six percent bonds of the Central. The fat roads ask the most.',
+      text: 'The Consolidation Act passes the legislature. The roads from Albany to Buffalo may join into one company, the New York Central, if their shareholders agree by July. Erastus Corning\'s committee publishes the terms. Every share comes in at par for a share of the new stock, and on top of it a premium in six percent bonds of the Central. The fat roads ask the most.',
     },
     text: 'The New York Central Railroad is organized, with Erastus Corning president and John V. L. Pruyn its counsel. Ten companies and five hundred and forty miles become one, and the premiums add some nine million dollars of bonds that no one paid in a dollar for. Fares are held to two cents a mile by the Act.',
   },
@@ -381,7 +381,7 @@ const consolidations: Consolidation[] = [
       { railroad: 'utica-schenectady', premium: 0.8 },
       { railroad: 'hudson-river', premium: 0.85 },
     ],
-    text: 'The New York Central and the Hudson River are joined into one company, the New York Central and Hudson River Railroad. Central shareholders receive eighty dollars of new scrip for every hundred they hold and Hudson River shareholders eighty-five: some forty-four millions of water, on which the joined road will be expected to pay eight percent.',
+    text: 'The New York Central and the Hudson River are joined into one company, the New York Central and Hudson River Railroad. Central shareholders receive eighty dollars of new scrip for every hundred they hold and Hudson River shareholders eighty-five, some forty-four millions of water, on which the joined road will be expected to pay eight percent.',
   },
 ];
 

@@ -64,7 +64,7 @@ const WITH: Record<string, { call: string; entries: Entry[] }> = {
     { text: 'Passed an evening with $ at Batavia. Nobody can read his handwriting, and nobody in Albany moves without it.' },
   ] },
   lockwood: { call: 'LeGrand Lockwood', entries: [
-    { text: 'Was shown over $\'s new mansion at Norwalk: marble from Italy, gaslight in every room, and a mortgage to match.', standing: 0.2 },
+    { text: 'Was shown over $\'s new mansion at Norwalk, with marble from Italy, gaslight in every room, and a mortgage to match.', standing: 0.2 },
   ] },
   forbes: { call: 'John Murray Forbes', entries: [
     { text: 'Sailed to Naushon with $. Plain living, a deer hunt, and the soundest talk on railroad bonds you have heard.', standing: 0.4 },

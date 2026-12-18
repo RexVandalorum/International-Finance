@@ -50,7 +50,7 @@ export const reviewDue = (l: Pick<ShippingLine, 'id' | 'founded'>, year: number,
 function note(state: RailGameState, l: ShippingLine, news: RailNews[], text: string): void {
   (l.log ??= []).push({ year: state.year, month: state.month, text });
   if (l.log.length > 30) l.log.splice(0, l.log.length - 30);
-  news.push({ kind: 'personal', tab: 'industry', text: `${l.name}: ${text}` });
+  news.push({ kind: 'personal', tab: 'industry', text: `${l.name} — ${text}` });
 }
 
 /** The route the president would choose: the best single change to the ports, or null to keep them. */
@@ -138,11 +138,11 @@ export function lineOfficersMonth(state: RailGameState, network: Network, news: 
         l.treasury += order.borrow;
       }
       if (orderVessel(state, l.id, order.cls, network)) {
-        note(state, l, news, `The treasurer orders a ${VESSELS[order.cls].label.toLowerCase()} for ${money(order.cost)}${order.borrow > 0 ? `, selling ${money(order.borrow)} of fleet bonds at ${(rate * 100).toFixed(1)}%` : ''}: the boats run full.`);
+        note(state, l, news, `The treasurer orders a ${VESSELS[order.cls].label.toLowerCase()} for ${money(order.cost)}${order.borrow > 0 ? `, selling ${money(order.borrow)} of fleet bonds at ${(rate * 100).toFixed(1)}%` : ''}, as the boats run full.`);
       }
       continue;
     }
     const sale = fleetSale(state, network, l);
-    if (sale && sellVessel(state, l.id, sale.id)) note(state, l, news, `The treasurer sells the ${sale.name}: the boats run light.`);
+    if (sale && sellVessel(state, l.id, sale.id)) note(state, l, news, `The treasurer sells the ${sale.name}, as the boats run light.`);
   }
 }

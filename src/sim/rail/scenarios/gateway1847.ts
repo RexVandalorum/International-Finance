@@ -62,7 +62,7 @@ const barons: Baron[] = [
   // The men you may play from the first day.
   {
     id: 'corning', name: 'Erastus Corning', born: 1794, color: '#1f5fa8', cash: 1_500_000,
-    blurb: 'An Albany ironmonger and banker, president of the Utica and Schenectady and the man who sells every road west of Albany its rails. The chain of little roads from Albany to Buffalo is his to marshal; what lies west of Buffalo is not yet anyone\'s.',
+    blurb: 'An Albany ironmonger and banker, president of the Utica and Schenectady and the man who sells every road west of Albany its rails. The chain of little roads from Albany to Buffalo is his to marshal, but what lies west of Buffalo is not yet anyone\'s.',
     aims: { aggression: 0.4, raiding: 0.6, building: 0.4, pooling: 0.8, targets: ['buffalo-state-line', 'cpa', 'cleveland-toledo', 'michigan-central'], summary: 'Means the grain of the West to come to Buffalo by rail along the lake shore, and go on to Albany by his roads.' },
     leaves: 1872, leavesMonth: 4,
     leavesText: 'Erastus Corning dies at Albany, the ironmonger who made the New York Central.',
@@ -212,7 +212,7 @@ const lines1847: Railroad[] = [
     id: 'northern-cross', name: 'Northern Cross Railroad', short: 'Northern Cross', gauge: 'standard', chartered: 1837,
     control: 'The State of Illinois, which cannot pay for its engines and works the line with mules', stock: 0.4 * M, bonds: 0, insiders: 0.05, condition: 0.3, costFactor: 1.4,
     segments: [{ from: 'meredosia', to: 'jacksonville-il', miles: 24 }, { from: 'jacksonville-il', to: 'springfield', miles: 33 }],
-    blurb: 'The only railroad the Illinois internal improvement act of 1837 ever finished: strap iron from the Illinois River at Meredosia to Springfield. Its earnings do not pay its repairs, and the state means to sell it to whoever will bid.',
+    blurb: 'The only railroad the Illinois internal improvement act of 1837 ever finished, strap iron from the Illinois River at Meredosia to Springfield. Its earnings do not pay its repairs, and the state means to sell it to whoever will bid.',
   },
   {
     id: 'galena-chicago', name: 'Galena and Chicago Union Railroad', short: 'Galena & Chicago', gauge: 'standard', chartered: 1836, baron: 'ogden',
@@ -224,7 +224,7 @@ const lines1847: Railroad[] = [
     id: 'louisville-lexington', name: 'Lexington and Ohio Railroad', short: 'Lexington & Ohio', gauge: 'standard', chartered: 1830,
     control: 'The Commonwealth of Kentucky and a Lexington board', stock: 0.6 * M, bonds: 0, insiders: 0.1, condition: 0.35, costFactor: 1.3,
     segments: [{ from: 'lexington-ky', to: 'frankfort-ky', miles: 28 }],
-    blurb: 'The first railroad in the West, from Lexington to the Kentucky River at Frankfort, worn out and half worked by horses. It was meant to go on to Louisville and the Ohio; Louisville men are talking of finishing it.',
+    blurb: 'The first railroad in the West, from Lexington to the Kentucky River at Frankfort, worn out and half worked by horses. It was meant to go on to Louisville and the Ohio, and Louisville men are talking of finishing it.',
   },
 ];
 

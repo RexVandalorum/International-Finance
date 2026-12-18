@@ -45,7 +45,7 @@ const AMERICAN: Record<TechPart, Generation[]> = {
     { year: 1850, rating: 2.3, name: 'Eight-wheel cars', blurb: 'Cars on two four-wheel trucks, eight tons to a car.' },
     { year: 1860, rating: 3, name: 'Ten-ton boxcars and iron trucks', blurb: 'Bigger cars on iron trucks, and long coaches for the passengers.' },
     { year: 1868, rating: 4, name: 'Fifteen-ton cars, stock cars and refrigerators', blurb: 'Heavier cars, and special ones for cattle and dressed beef.' },
-    { year: 1875, rating: 4.5, name: 'Twenty-ton cars with automatic couplers', blurb: 'The Janney coupler and the air brake: bigger trains, and fewer brakemen crushed between the cars.' },
+    { year: 1875, rating: 4.5, name: 'Twenty-ton cars with automatic couplers', blurb: 'The Janney coupler and the air brake, for bigger trains, and fewer brakemen crushed between the cars.' },
     { year: 1885, rating: 5, name: 'Steel-framed cars and vestibuled trains', blurb: 'Thirty tons to a car, and sleeping cars joined end to end for the limiteds.' },
   ],
   shops: [
@@ -62,8 +62,8 @@ const BRITISH: Record<TechPart, Generation[]> = {
   engines: [
     { year: 1830, rating: 1, name: 'Four-wheelers of the Planet and Bury pattern', blurb: 'Engines of eight or ten tons on four wheels, good for eight or ten carriages.' },
     { year: 1837, rating: 1.6, name: 'Six-wheel Patentees', blurb: 'Stephenson\'s six-wheel engine, steadier at speed and a little stronger.' },
-    { year: 1845, rating: 2, name: 'Long-boiler engines', blurb: 'A longer boiler gets more from the coke; goods engines with six wheels coupled.' },
-    { year: 1847, rating: 2.3, name: 'Express singles and heavy goods engines', blurb: 'The Crampton and the Jenny Lind run at sixty miles an hour; goods engines pull forty wagons.' },
+    { year: 1845, rating: 2, name: 'Long-boiler engines', blurb: 'A longer boiler gets more from the coke, and goods engines with six wheels coupled.' },
+    { year: 1847, rating: 2.3, name: 'Express singles and heavy goods engines', blurb: 'The Crampton and the Jenny Lind run at sixty miles an hour, and goods engines pull forty wagons.' },
     { year: 1855, rating: 2.8, name: 'Coal-burning engines', blurb: 'Fireboxes that burn coal without smoke, at half what coke costs.' },
   ],
   cars: [

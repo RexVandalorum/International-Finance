@@ -100,6 +100,6 @@ export function marksOf(c: City, scale: number): CityMark[] {
 
 /** The words for a mark on one city, for its tooltip. */
 export function markTitle(c: City, k: CityMark): string {
-  if (k === 'port') return `${c.name}: ${c.port === 'sea' ? 'seaport' : c.port === 'lake' ? 'lake port' : 'river port'}`;
-  return `${c.name}: ${MARK_LABEL[k].toLowerCase()}`;
+  if (k === 'port') return `${c.name}, ${c.port === 'sea' ? 'seaport' : c.port === 'lake' ? 'lake port' : 'river port'}`;
+  return `${c.name}, ${MARK_LABEL[k].toLowerCase()}`;
 }

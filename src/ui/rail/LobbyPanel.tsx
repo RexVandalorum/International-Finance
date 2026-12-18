@@ -52,16 +52,16 @@ export function Favours({ game, act }: { game: RailGameState; act: (a: RailActio
           return (
             <li key={a.id} className="favour">
               <span className="body">{a.body}</span>
-              <span className="what" data-tip={`${a.member}: ${spec.blurb} Answer within ${a.months} mo.`}><strong>{spec.label}</strong> <span className="quiet small">{a.member}</span></span>
+              <span className="what" data-tip={`${a.member}. ${spec.blurb} Answer within ${a.months} mo.`}><strong>{spec.label}</strong> <span className="quiet small">{a.member}</span></span>
               <span className="favour-actions">
-                <button className="bill-move" disabled={!!why} data-tip={why ?? `${cost ? formatDollars(cost) : 'Free'}${spec.road ? ' from your road' : ''}${spec.notoriety ? `, notoriety +${spec.notoriety}` : ''}${spec.exposure ? '; it may come out' : ''}`} onClick={() => act({ type: 'favour', id: a.id, grant: true })}>Grant</button>
+                <button className="bill-move" disabled={!!why} data-tip={why ?? `${cost ? formatDollars(cost) : 'Free'}${spec.road ? ' from your road' : ''}${spec.notoriety ? `, notoriety +${spec.notoriety}` : ''}${spec.exposure ? ', and it may come out' : ''}`} onClick={() => act({ type: 'favour', id: a.id, grant: true })}>Grant</button>
                 <button className="bill-move" data-tip="The house cools a little" onClick={() => act({ type: 'favour', id: a.id, grant: false })}>Refuse</button>
               </span>
             </li>
           );
         })}
       </ul>
-      {owed.length > 0 && <p className="small owed" data-tip="Members who owe you a favor; forgotten after three years, and half go home at each election">Owed: {owed.map((b) => `${b} ${iousIn(game, b)}`).join(', ')}</p>}
+      {owed.length > 0 && <p className="small owed" data-tip="Members who owe you a favor, forgotten after three years, and half go home at each election">Owed by {owed.map((b) => `${b} ${iousIn(game, b)}`).join(', ')}</p>}
     </div>
   );
 }
@@ -120,8 +120,8 @@ export function LobbySpending({ game, act }: { game: RailGameState; act: (a: Rai
   if (!l) return null;
   const spec = budgetAt(amount, game.priceDrift ?? 1);
   const talk = Math.round(spec.risk * l.exposure * 100);
-  const tip = talk > 0 ? `${BUDGETS[tierAt(amount, game.priceDrift ?? 1)].label}. About ${talk} months in 100 someone talks. Paid on top of his salary; special projects are paid separately.`
-    : `${BUDGETS[tierAt(amount, game.priceDrift ?? 1)].label}. Dinners and cigars: nothing anyone could object to. Paid on top of his salary.`;
+  const tip = talk > 0 ? `${BUDGETS[tierAt(amount, game.priceDrift ?? 1)].label}. About ${talk} months in 100 someone talks. Paid on top of his salary, while special projects are paid separately.`
+    : `${BUDGETS[tierAt(amount, game.priceDrift ?? 1)].label}. Dinners and cigars, nothing anyone could object to. Paid on top of his salary.`;
   const commit = () => { if (amount !== saved) act({ type: 'lobbySpend', amount }); };
   return (
     <div className="lobby-spending" data-tip={tip}>
@@ -189,7 +189,7 @@ export function ProjectOrder({ network, game, act, start, onDone }: {
         </button>
         {problem ? <span className="quiet small">{problem}</span> : <OddsMarks odds={projectOdds(game, order)} />}
       </div>
-      {underWay.length > 0 && <p className="quiet small">Under way: {underWay.length}.</p>}
+      {underWay.length > 0 && <p className="quiet small">Under way, {underWay.length}.</p>}
     </div>
   );
 }
@@ -250,7 +250,7 @@ function Results({ game }: { game: RailGameState }) {
       <h4>What His Friends Have Done</h4>
       <ul className="plain small">
         {rows.map((r) => (
-          <li key={r.b}><strong>{r.b}:</strong> {r.done.map((d) => <span key={d.k} title={GAINS[d.k].effect}>{GAINS[d.k].label.toLowerCase()} ({d.now})</span>).reduce<ReactNode[]>((a, x, i) => (i ? [...a, '; ', x] : [x]), [])}</li>
+          <li key={r.b}><strong>{r.b}</strong> {r.done.map((d) => <span key={d.k} title={GAINS[d.k].effect}>{GAINS[d.k].label.toLowerCase()} ({d.now})</span>).reduce<ReactNode[]>((a, x, i) => (i ? [...a, ', ', x] : [x]), [])}</li>
         ))}
       </ul>
     </div>

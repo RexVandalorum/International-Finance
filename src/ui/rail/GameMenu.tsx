@@ -112,12 +112,12 @@ export function GameMenu({ game, onNew, onLoad, onBiographies, onPictures, onMai
   return (
     <>
       <details className="game-menu" ref={menu}>
-        <summary aria-label="Game menu" data-tip="Game: save, load, options"><Icon name="menu" size={18} /></summary>
+        <summary aria-label="Game menu" data-tip="Game menu to save, load and set options"><Icon name="menu" size={18} /></summary>
         <div className="game-menu-pop" role="menu">
           <button role="menuitem" onClick={() => open('new')}>Start a new game</button>
           <button role="menuitem" onClick={() => open('save')}>Save the game</button>
           <button role="menuitem" onClick={() => open('load')}>Load a saved game</button>
-          <button role="menuitem" onClick={() => { close(); onBiographies(); }}>History: biographies and railroads</button>
+          <button role="menuitem" onClick={() => { close(); onBiographies(); }}>History of the barons and railroads</button>
           <button role="menuitem" onClick={() => { close(); onPictures(); }}>Event pictures…</button>
           <button role="menuitem" onClick={() => open('options')}>Options…</button>
           <button role="menuitem" onClick={() => { close(); onMain(); }}>Main menu</button>

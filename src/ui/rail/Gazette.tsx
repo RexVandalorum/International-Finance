@@ -244,10 +244,10 @@ function BaronsPage({ game, network, onSelect }: { game: RailGameState; network:
           })}
         </tbody>
       </table>
-      {coming.length > 0 && <p className="quiet small">Not yet on the Street: {coming.map((b) => `${b.name} (${b.arrives})`).join(', ')}.</p>}
+      {coming.length > 0 && <p className="quiet small">Not yet on the Street are {coming.map((b) => `${b.name} (${b.arrives})`).join(', ')}.</p>}
       {goals.length > 0 && (
         <>
-          <h3 data-tip="Besides your fortune, two ways to win the Gateway to Chicago, and they pull opposite ways: build a trunk line of your own, or sell the link everyone needs at the top of the bidding.">Goals</h3>
+          <h3 data-tip="Besides your fortune, two ways to win the Gateway to Chicago, and they pull opposite ways. Build a trunk line of your own, or sell the link everyone needs at the top of the bidding.">Goals</h3>
           <dl className="exploits">
             {goals.map((g) => <div key={g.label} data-tip={g.tip}><dt>{g.label}</dt><dd>{g.value}</dd></div>)}
           </dl>

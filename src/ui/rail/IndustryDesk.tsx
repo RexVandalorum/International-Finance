@@ -87,7 +87,7 @@ export function FoundWorks({ network, game, act, kind, setKind, city, setCity, o
           <h4 className="label">The best places, as things stand</h4>
           {sites.length === 0 ? <p className="quiet small">There is nowhere on the map for one now.</p> : (
             <table className="accounts report-table works-sites">
-              <thead><tr><th>Town</th><th className="num" data-tip="Railroads with track into the town">Roads</th><th className="num" data-tip="What it costs to found there: the ground, the plant brought in, and the hands">Cost</th><th className="num" data-tip="What a small works would clear in a year, at full time and the going wage">A year</th><th className="num" data-tip="A year's earnings against what it costs to found">Return</th></tr></thead>
+              <thead><tr><th>Town</th><th className="num" data-tip="Railroads with track into the town">Roads</th><th className="num" data-tip="What it costs to found there, counting the ground, the plant brought in, and the hands">Cost</th><th className="num" data-tip="What a small works would clear in a year, at full time and the going wage">A year</th><th className="num" data-tip="A year's earnings against what it costs to found">Return</th></tr></thead>
               <tbody>
                 {shown.map((s) => (
                   <tr key={s.id} className={s.id === city ? 'picked' : undefined} onClick={() => setCity(s.id)}>
@@ -101,7 +101,7 @@ export function FoundWorks({ network, game, act, kind, setKind, city, setCity, o
               </tbody>
             </table>
           )}
-          {!city && <p className="quiet small" data-tip="A town no railroad reaches sells little: build a line to it, and the works and the road feed each other.">Pick a town here or on the map.</p>}
+          {!city && <p className="quiet small" data-tip="A town no railroad reaches sells little. Build a line to it, and the works and the road feed each other.">Pick a town here or on the map.</p>}
           {city && (
             <>
               <h4 className="label">At {cityName(city)}</h4>
@@ -152,11 +152,11 @@ function SiteReckoning({ e, network }: { e: WorksEstimate; network: Network }) {
       <table className="report-table site-year">
         <tbody>
           <tr><th scope="row">Sales<div className="quiet small">{e.tons.toLocaleString('en-US')} tons at about {perTon(e.price)} a ton in the markets{e.local > 0 ? `, ${pct(e.tons ? e.local / e.tons : 0)} of it sold in the town and by wagon for less` : ''}</div></th><td className="num">{formatDollars(e.revenue)}</td></tr>
-          <tr><th scope="row">Freight<div className="quiet small">{e.byRail > 0 ? `${pct(e.railShare)} goes by rail` : 'Nothing goes by rail'}{e.byWater > 0 ? `, ${pct(e.tons ? e.byWater / e.tons : 0)} by boat` : ''}{e.drive ? `; the herds are driven ${e.drive.miles} miles to ${town(e.drive.to)}` : ''}{e.suppliers.length ? `; its stuff comes in from ${e.suppliers.map((x) => `${town(x.city)} (${perTon(x.charge)} a ton)`).join(', ')}` : ''}</div></th><td className="num down">−{formatDollars(e.freight)}</td></tr>
+          <tr><th scope="row">Freight<div className="quiet small">{e.byRail > 0 ? `${pct(e.railShare)} goes by rail` : 'Nothing goes by rail'}{e.byWater > 0 ? `, ${pct(e.tons ? e.byWater / e.tons : 0)} by boat` : ''}{e.drive ? `, and the herds are driven ${e.drive.miles} miles to ${town(e.drive.to)}` : ''}{e.suppliers.length ? `. Its stuff comes in from ${e.suppliers.map((x) => `${town(x.city)} (${perTon(x.charge)} a ton)`).join(', ')}` : ''}</div></th><td className="num down">−{formatDollars(e.freight)}</td></tr>
           <tr><th scope="row">Stuff and supplies<div className="quiet small">{e.suppliers.length ? `${e.suppliers.map((x) => x.label).join(', ')} at the market price, and feed` : 'Feed'}, powder, barrels and the like bought locally</div></th><td className="num down">−{formatDollars(e.inputs)}</td></tr>
           <tr><th scope="row">Wages</th><td className="num down">−{formatDollars(e.wages)}</td></tr>
           <tr><th scope="row">Upkeep<div className="quiet small">Repairs and wear on the plant, a share of what it cost to raise here</div></th><td className="num down">−{formatDollars(e.upkeep)}</td></tr>
-          <tr className="total"><th scope="row">Clears in a year<div className="quiet small">{pct(ret)} on its cost{e.net > 0 ? `; it pays for itself in about ${Math.max(1, Math.round(e.cost / e.net))} year${Math.round(e.cost / e.net) === 1 ? '' : 's'}` : ''}</div></th><td className={`num${e.net < 0 ? ' down' : ''}`}>{formatDollars(e.net)}</td></tr>
+          <tr className="total"><th scope="row">Clears in a year<div className="quiet small">{pct(ret)} on its cost{e.net > 0 ? `, paying for itself in about ${Math.max(1, Math.round(e.cost / e.net))} year${Math.round(e.cost / e.net) === 1 ? '' : 's'}` : ''}</div></th><td className={`num${e.net < 0 ? ' down' : ''}`}>{formatDollars(e.net)}</td></tr>
         </tbody>
       </table>
       {e.markets.length > 0 && (
@@ -181,7 +181,7 @@ export function Segmented<T extends string>({ label, value, options, set, tip }:
 }
 
 const SUPPLY_RULES: Record<SupplyRule, { label: string; tip: string }> = {
-  cheapest: { label: 'Cheapest', tip: 'Buy wherever its stuff lands cheapest, price and freight together: from your own works when they are as cheap as the market, else in the market.' },
+  cheapest: { label: 'Cheapest', tip: 'Buy wherever its stuff lands cheapest, price and freight together, from your own works when they are as cheap as the market, else in the market.' },
   prefer: { label: 'Ours within 10%', tip: 'Take its stuff from your own works unless it lands more than a tenth more costly than the cheapest market. Each works keeps its own books at the going price, but the money stays yours and the supply is sure.' },
   own: { label: 'Always ours', tip: 'Take all it needs from your own works that make it, whatever the freight, and buy in the market only what they cannot spare.' },
 };
@@ -224,13 +224,13 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
   const seam = spec.luck ? `${w.yield >= 1.3 ? 'Rich' : w.yield >= 0.9 ? 'Fair' : w.yield >= 0.4 ? 'Poor' : 'Exhausted'} ${w.kind === 'oilwells' ? 'pool' : w.kind === 'mine' ? 'lode' : 'seam'}` : undefined;
 
   const tabs: { id: WorksTab; label: string; icon: IconName; tip: string }[] = [
-    { id: 'overview', label: 'Overview', icon: 'control', tip: 'Overview: how it stands' },
-    { id: 'trade', label: 'Trade', icon: 'traffic', tip: 'Trade: how hard it works, where it sells and buys' },
-    { id: 'labor', label: 'Hands', icon: 'labor', tip: 'The hands: pay, hours, housing, safety and the lodge' },
-    { id: 'finances', label: 'Finances', icon: 'pay', tip: 'Finances: the books and its bonds' },
-    { id: 'officers', label: 'Officers', icon: 'hire', tip: 'Officers: president, manager, treasurer and counsel' },
+    { id: 'overview', label: 'Overview', icon: 'control', tip: 'How it stands' },
+    { id: 'trade', label: 'Trade', icon: 'traffic', tip: 'How hard it works, where it sells and buys' },
+    { id: 'labor', label: 'Hands', icon: 'labor', tip: 'The hands\' pay, hours, housing, safety and the lodge' },
+    { id: 'finances', label: 'Finances', icon: 'pay', tip: 'The books and its bonds' },
+    { id: 'officers', label: 'Officers', icon: 'hire', tip: 'President, manager, treasurer and counsel' },
     ...(CONTRACT_GOODS[w.kind] ? [{ id: 'contracts' as const, label: 'Contracts', icon: 'charter' as IconName, tip: 'Contracts to supply the railroads' }] : []),
-    { id: 'log', label: 'Log', icon: 'ledger', tip: 'Log: everything that has happened at the works, newest first' },
+    { id: 'log', label: 'Log', icon: 'ledger', tip: 'Everything that has happened at the works, newest first' },
   ];
   const active = tabs.some((t) => t.id === tab) ? tab : 'overview';
 
@@ -273,7 +273,7 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
           <div className="works-actions">
             <IconButton icon="shovel" text={grow === null ? 'At its largest' : `Enlarge, ${formatDollarsCompact(grow)}`} disabled={!!growProblem}
               label={grow === null ? 'It is as large as it gets' : `Enlarge it to ${SIZES[w.size + 1]!.label.toLowerCase()}`}
-              tip={growProblem ?? `Enlarge it to a ${SIZES[w.size + 1]!.label.toLowerCase()} works, ${(SIZES[w.size + 1]!.scale / SIZES[w.size]!.scale).toFixed(1)} times the output and the hands, for ${formatDollars(grow!)}. The new plant takes ${EXPAND_MONTHS} months; it keeps working meanwhile.`}
+              tip={growProblem ?? `Enlarge it to a ${SIZES[w.size + 1]!.label.toLowerCase()} works, ${(SIZES[w.size + 1]!.scale / SIZES[w.size]!.scale).toFixed(1)} times the output and the hands, for ${formatDollars(grow!)}. The new plant takes ${EXPAND_MONTHS} months, and it keeps working meanwhile.`}
               onClick={() => act({ type: 'expandWorks', id: w.id })} />
             {selling ? (
               <span className="works-sell">
@@ -440,7 +440,7 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
     for (const c of w.contracts ?? []) if (!out.has(c.railroad)) out.set(c.railroad, { uses: roadNeeds(game, c.railroad, w.kind), under: contractedTo(game, c.railroad, good.good) });
     return out;
   }, [game, w, good]);
-  if (!good) return <p className="small quiet" data-tip={`American engines burn wood until ${COAL_YEAR}. From then the roads buy coal for them, and a colliery can sell it by contract.`}>The engines here still burn wood: no road buys coal for them yet.</p>;
+  if (!good) return <p className="small quiet" data-tip={`American engines burn wood until ${COAL_YEAR}. From then the roads buy coal for them, and a colliery can sell it by contract.`}>The engines here still burn wood, and no road buys coal for them yet.</p>;
   const live = (w.contracts ?? []).filter((c) => c.until > now);
   const quote = !road || w.building > 0 ? null : existing ? amendQuote(game, w.id, existing.id, { tons, price, years }) : contractQuote(game, w.id, { railroad: road, tons, price, years });
   const damages: number = quote && typeof quote === 'object' && 'damages' in quote ? (quote as { damages: number }).damages : 0;
@@ -448,7 +448,7 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
   const glutted = [...needs.entries()].filter(([id, n]) => live.some((c) => c.railroad === id) && n.under > n.uses * 1.05 + 50);
   return (
     <>
-      <h4 className="label" data-tip={`It can sell the roads ${good.label} by contract: so many tons a year, at so much a ton, for a term of years, delivered on the road's line. Contract tons come out of its output first. For each ton it fails to deliver it pays the road what the road must pay over the contract price to buy it in the market, or ${Math.round(FORFEIT * 100)}% of the contract price, whichever is more. The road pays for every ton it signed for: what it cannot use it sells to the dealers at ${Math.round(SURPLUS_RESALE * 100)}% of the going price, and books the loss. What it uses beyond its contracts it buys in the market.`}>Contracts with the railroads</h4>
+      <h4 className="label" data-tip={`It can sell the roads ${good.label} by contract, so many tons a year, at so much a ton, for a term of years, delivered on the road's line. Contract tons come out of its output first. For each ton it fails to deliver it pays the road what the road must pay over the contract price to buy it in the market, or ${Math.round(FORFEIT * 100)}% of the contract price, whichever is more. The road pays for every ton it signed for, and what it cannot use it sells to the dealers at ${Math.round(SURPLUS_RESALE * 100)}% of the going price, and books the loss. What it uses beyond its contracts it buys in the market.`}>Contracts with the railroads</h4>
       {contractsAtRisk(game, w) && <p className="small down">On its present levers it cannot make what it has promised the roads.</p>}
       {live.length > 0 && (
         <table className="accounts report-table">
@@ -468,7 +468,7 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
                         <button type="button" className="secondary" disabled={cost > game.cash} onClick={() => { act({ type: 'breakWorksContract', id: w.id, contract: c.id }); setBreaking(null); }}>Pay {formatDollarsCompact(cost)}</button>
                         <button type="button" className="link small" onClick={() => setBreaking(null)}>Keep</button>
                       </span>
-                    ) : <><button type="button" className="link small" data-tip="Change its tons, price or term below." onClick={() => setRoad(c.railroad)}>Amend</button>{' '}<button type="button" className="link small" data-tip={`Breaking it costs ${formatDollars(cost)} in damages to the road: a quarter of what is still to be paid under it.`} onClick={() => setBreaking(c.id)}>Break</button></>}
+                    ) : <><button type="button" className="link small" data-tip="Change its tons, price or term below." onClick={() => setRoad(c.railroad)}>Amend</button>{' '}<button type="button" className="link small" data-tip={`Breaking it costs ${formatDollars(cost)} in damages to the road, a quarter of what is still to be paid under it.`} onClick={() => setBreaking(c.id)}>Break</button></>}
                   </td>
                 </tr>
               );
@@ -476,7 +476,7 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
           </tbody>
         </table>
       )}
-      {glutted.map(([id, n]) => <p key={id} className="small down">The {roadName(id)} uses about {Math.round(n.uses).toLocaleString('en-US')} tons a year but has {Math.round(n.under).toLocaleString('en-US')} under contract: it sells the rest to the dealers at a loss.</p>)}
+      {glutted.map(([id, n]) => <p key={id} className="small down">The {roadName(id)} uses about {Math.round(n.uses).toLocaleString('en-US')} tons a year but has {Math.round(n.under).toLocaleString('en-US')} under contract, so it sells the rest to the dealers at a loss.</p>)}
       {w.building <= 0 && roads.length > 0 && (
         <>
           <div className="desk-row works-lever">
@@ -496,11 +496,11 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
             <div className="desk-row works-lever">
               <span />
               <span className="contract-terms contract-steps">
-                <button type="button" className="secondary" disabled={tons <= CONTRACT_MIN_TONS} data-tip={`Five percent less of what it makes a year: ${Math.round(room.output * 0.05).toLocaleString('en-US')} tons.`} onClick={() => setTons(Math.max(CONTRACT_MIN_TONS, Math.round(tons - room.output * 0.05)))}>−5%</button>
-                <button type="button" className="secondary" disabled={tons >= Math.floor(room.spare)} data-tip={`Five percent more of what it makes a year: ${Math.round(room.output * 0.05).toLocaleString('en-US')} tons.`} onClick={() => setTons(Math.min(Math.floor(room.spare), Math.round(tons + room.output * 0.05)))}>+5%</button>
+                <button type="button" className="secondary" disabled={tons <= CONTRACT_MIN_TONS} data-tip={`Five percent less of what it makes a year, or ${Math.round(room.output * 0.05).toLocaleString('en-US')} tons.`} onClick={() => setTons(Math.max(CONTRACT_MIN_TONS, Math.round(tons - room.output * 0.05)))}>−5%</button>
+                <button type="button" className="secondary" disabled={tons >= Math.floor(room.spare)} data-tip={`Five percent more of what it makes a year, or ${Math.round(room.output * 0.05).toLocaleString('en-US')} tons.`} onClick={() => setTons(Math.min(Math.floor(room.spare), Math.round(tons + room.output * 0.05)))}>+5%</button>
                 {([0.25, 0.5, 0.75, 1] as const).map((x) => {
                   const t = Math.min(Math.floor(room.spare), Math.round(room.output * x));
-                  return <button key={x} type="button" className="secondary" disabled={t < CONTRACT_MIN_TONS} data-tip={x === 1 ? `All it can still promise: ${Math.floor(room.spare).toLocaleString('en-US')} tons a year.` : `${Math.round(x * 100)}% of the ${Math.round(room.output).toLocaleString('en-US')} tons it makes a year at full work${t < Math.round(room.output * x) ? ', as far as it has tons unpromised' : ''}.`} onClick={() => setTons(t)}>{x === 1 ? 'All production' : `${Math.round(x * 100)}%`}</button>;
+                  return <button key={x} type="button" className="secondary" disabled={t < CONTRACT_MIN_TONS} data-tip={x === 1 ? `All it can still promise, ${Math.floor(room.spare).toLocaleString('en-US')} tons a year.` : `${Math.round(x * 100)}% of the ${Math.round(room.output).toLocaleString('en-US')} tons it makes a year at full work${t < Math.round(room.output * x) ? ', as far as it has tons unpromised' : ''}.`} onClick={() => setTons(t)}>{x === 1 ? 'All production' : `${Math.round(x * 100)}%`}</button>;
                 })}
               </span>
             </div>
@@ -518,7 +518,7 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
             <span className="contract-terms contract-steps">
               <button type="button" className="secondary" disabled={price <= 0.05} data-tip="One percent cheaper a ton." onClick={() => setPrice(stepPrice(price, -0.01))}>−1%</button>
               <button type="button" className="secondary" data-tip="One percent more a ton." onClick={() => setPrice(stepPrice(price, 0.01))}>+1%</button>
-              {room && room.market > 0 ? <button type="button" className="secondary" disabled={Math.abs(price - centsOf(room.market)) < 0.005} data-tip={`The going price on the ${roadName(road)}'s line: ${perTon(room.market)} a ton.`} onClick={() => setPrice(centsOf(room.market))}>Market price</button> : null}
+              {room && room.market > 0 ? <button type="button" className="secondary" disabled={Math.abs(price - centsOf(room.market)) < 0.005} data-tip={`The going price on the ${roadName(road)}'s line is ${perTon(room.market)} a ton.`} onClick={() => setPrice(centsOf(room.market))}>Market price</button> : null}
             </span>
           </div>
           <div className="desk-row works-lever">
@@ -529,11 +529,11 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
           </div>
           {typeof quote === 'string' ? <p className="small down">{quote}</p> : quote ? (
             <p className="small">
-              {quote.tons.toLocaleString('en-US')} tons a year at {perTon(quote.price)} a ton for {years} year{years === 1 ? '' : 's'}, {Math.round((quote.price / quote.market) * 100)}% of the going price: about {formatDollars(quote.tons * quote.price)} a year, {formatDollars(quote.tons * quote.price * years)} in all.
-              {quote.shortfall > 0.5 ? <span className="down"> On its present levers it makes {Math.round(quote.shortfall).toLocaleString('en-US')} tons a year too few for this and what it has promised already: run it harder, or pay for the tons it misses.</span> : null}
-              {quote.surplus > 0.5 ? <span className="down"> The {roadName(road)} uses only {Math.round(quote.need).toLocaleString('en-US')} of these tons: the other {Math.round(quote.surplus).toLocaleString('en-US')} it must sell to the dealers, losing about {formatDollars(quote.surplusLoss)} a year.</span> : null}
+              {quote.tons.toLocaleString('en-US')} tons a year at {perTon(quote.price)} a ton for {years} year{years === 1 ? '' : 's'}, {Math.round((quote.price / quote.market) * 100)}% of the going price, for about {formatDollars(quote.tons * quote.price)} a year, {formatDollars(quote.tons * quote.price * years)} in all.
+              {quote.shortfall > 0.5 ? <span className="down"> On its present levers it makes {Math.round(quote.shortfall).toLocaleString('en-US')} tons a year too few for this and what it has promised already. Run it harder, or pay for the tons it misses.</span> : null}
+              {quote.surplus > 0.5 ? <span className="down"> The {roadName(road)} uses only {Math.round(quote.need).toLocaleString('en-US')} of these tons. The other {Math.round(quote.surplus).toLocaleString('en-US')} it must sell to the dealers, losing about {formatDollars(quote.surplusLoss)} a year.</span> : null}
               {damages > 0 ? <span className="down"> Cutting the tons costs {formatDollars(damages)} in damages to the road.</span> : null}
-              {quote.notoriety > 0 ? <span className="down"> Charging your own road so much is self-dealing: about {quote.notoriety} notoriety, and its shareholders will hold it against your board.</span> : null}
+              {quote.notoriety > 0 ? <span className="down"> Charging your own road so much is self-dealing. It costs about {quote.notoriety} notoriety, and its shareholders will hold it against your board.</span> : null}
             </p>
           ) : null}
           <div className="works-actions">
@@ -574,7 +574,7 @@ function BondsDesk({ game, act, works: w }: { game: RailGameState; act: (a: Rail
   if (!bonds.length && !steps.length) return null;
   return (
     <>
-      <h4 className="label" data-tip="Sell bonds on the works through a banking house, as a railroad does. The money comes to you; the coupons come out of the works every month, and the principal falls due at the end of the term. A buyer of the works takes its bonds over.">Bonds</h4>
+      <h4 className="label" data-tip="Sell bonds on the works through a banking house, as a railroad does. The money comes to you, and the coupons come out of the works every month, and the principal falls due at the end of the term. A buyer of the works takes its bonds over.">Bonds</h4>
       {bonds.length > 0 && (
         <table className="accounts report-table">
           <thead><tr><th className="num">Face</th><th className="num">Rate</th><th className="num">Due in</th><th /></tr></thead>

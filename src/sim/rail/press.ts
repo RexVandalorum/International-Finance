@@ -98,7 +98,7 @@ export function runStory(state: RailGameState, story: Story, target: string | un
     who = baron.name;
     (press.smears ??= {})[baron.id] = SMEAR_MONTHS;
     for (const c of Object.values(state.companies)) if (c.controller === baron.id) c.price = cut(c.price, SMEAR_PRICE);
-    news.push({ kind: 'rivals', text: `The Tribune opens a series on ${baron.name}: watered stock, bought judges and dividends paid out of capital. His roads' shares mark down and their shareholders begin to ask questions.` });
+    news.push({ kind: 'rivals', text: `The Tribune opens a series on ${baron.name}, on watered stock, bought judges and dividends paid out of capital. His roads' shares mark down and their shareholders begin to ask questions.` });
   } else if (story === 'boom') {
     const rr = network.railroads.get(target!)!;
     who = `the ${rr.short}`;
@@ -119,7 +119,7 @@ export function runStory(state: RailGameState, story: Story, target: string | un
     news.push({
       pop: 'exposed', kind: 'scandal',
       text: story === 'puff'
-        ? 'The Herald prints the receipt: your flattering profile in the Tribune was bought and paid for. The clubs are amused.'
+        ? 'The Herald prints the receipt. Your flattering profile in the Tribune was bought and paid for. The clubs are amused.'
         : `The Herald traces the Tribune's stories about ${who} to a writer in your pay, and prints his receipts.`,
     });
   }

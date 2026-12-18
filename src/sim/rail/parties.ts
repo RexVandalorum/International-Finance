@@ -37,38 +37,38 @@ export interface PartySpec {
 }
 
 export const PARTIES: Record<string, PartySpec> = {
-  D: { name: 'Democratic', plural: 'Democrats', color: '#3b5b92', rail: 0, aid: -0.5, reg: 0.2, corp: 0.5, tip: 'Against state debts and special charters; for general laws and low taxes' },
+  D: { name: 'Democratic', plural: 'Democrats', color: '#3b5b92', rail: 0, aid: -0.5, reg: 0.2, corp: 0.5, tip: 'Against state debts and special charters, and for general laws and low taxes' },
   W: { name: 'Whig', plural: 'Whigs', color: '#c9a227', rail: 0.4, aid: 0.7, reg: -0.3, corp: -0.2, tip: 'For internal improvements, state aid and the charters that go with them' },
-  NR: { name: 'National Republican', plural: 'National Republicans', color: '#b8892e', rail: 0.4, aid: 0.7, reg: -0.3, corp: -0.2, tip: 'Clay\'s men: roads, canals and a national bank' },
+  NR: { name: 'National Republican', plural: 'National Republicans', color: '#b8892e', rail: 0.4, aid: 0.7, reg: -0.3, corp: -0.2, tip: 'Clay\'s men, for roads, canals and a national bank' },
   AM: { name: 'Anti-Masonic', plural: 'Anti-Masons', color: '#7a5c99', rail: 0.3, aid: 0.4, reg: 0, corp: 0.1, tip: 'Against the Lodge, and for the improvements the Whigs want' },
-  FS: { name: 'Free Soil', plural: 'Free Soilers', color: '#4f8a5b', rail: 0, aid: 0, reg: 0.2, corp: 0.3, tip: 'Against slavery in the territories; wary of corporations' },
-  LP: { name: 'Liberty', plural: 'Liberty men', color: '#6a9a6f', rail: 0, aid: 0, reg: 0.2, corp: 0.3, tip: 'Abolitionists; railroads are not their business' },
-  KN: { name: 'American', plural: 'Know-Nothings', color: '#8b5a2b', rail: 0.1, aid: 0.2, reg: 0.1, corp: 0, tip: 'Against the immigrant and the Pope; new men, easily bought' },
-  Opp: { name: 'Opposition', plural: 'the Opposition', color: '#c0603f', rail: 0.25, aid: 0.4, reg: 0, corp: 0.2, tip: 'Anti-Nebraska and People\'s fusion: Whigs, Free Soilers and bolting Democrats' },
-  R: { name: 'Republican', plural: 'Republicans', color: '#a23b3b', rail: 0.3, aid: 0.5, reg: -0.1, corp: 0.3, tip: 'For land grants, the tariff and development; friendly to railroads' },
+  FS: { name: 'Free Soil', plural: 'Free Soilers', color: '#4f8a5b', rail: 0, aid: 0, reg: 0.2, corp: 0.3, tip: 'Against slavery in the territories, and wary of corporations' },
+  LP: { name: 'Liberty', plural: 'Liberty men', color: '#6a9a6f', rail: 0, aid: 0, reg: 0.2, corp: 0.3, tip: 'Abolitionists. Railroads are not their business' },
+  KN: { name: 'American', plural: 'Know-Nothings', color: '#8b5a2b', rail: 0.1, aid: 0.2, reg: 0.1, corp: 0, tip: 'Against the immigrant and the Pope. New men, easily bought' },
+  Opp: { name: 'Opposition', plural: 'the Opposition', color: '#c0603f', rail: 0.25, aid: 0.4, reg: 0, corp: 0.2, tip: 'Anti-Nebraska and People\'s fusion of Whigs, Free Soilers and bolting Democrats' },
+  R: { name: 'Republican', plural: 'Republicans', color: '#a23b3b', rail: 0.3, aid: 0.5, reg: -0.1, corp: 0.3, tip: 'For land grants, the tariff and development, and friendly to railroads' },
   U: { name: 'Union', plural: 'Unionists', color: '#9c4f4f', rail: 0.25, aid: 0.4, reg: -0.1, corp: 0.2, tip: 'The war coalition of Republicans and War Democrats' },
   C: { name: 'Conservative', plural: 'Conservatives', color: '#556b8f', rail: 0.15, aid: 0, reg: 0.1, corp: 0.2, tip: 'Southern and border Democrats under another name, for home rule' },
-  RD: { name: 'Redeemer Democratic', plural: 'Redeemers', color: '#1f3c6b', rail: 0.15, aid: -0.7, reg: -0.1, corp: 0.3, tip: 'Retrenchment: no more endorsements, sell the state\'s roads, repudiate the bonds' },
+  RD: { name: 'Redeemer Democratic', plural: 'Redeemers', color: '#1f3c6b', rail: 0.15, aid: -0.7, reg: -0.1, corp: 0.3, tip: 'Retrenchment. No more endorsements, sell the state\'s roads, repudiate the bonds' },
   RA: { name: 'Readjuster', plural: 'Readjusters', color: '#7c8a2e', rail: -0.1, aid: -0.2, reg: 0.4, corp: 0.2, tip: 'Scale down the state debt and tax the railroads to pay for schools' },
-  G: { name: 'Greenback', plural: 'Greenbackers', color: '#3f7f3f', rail: -0.5, aid: -0.3, reg: 0.8, corp: 0.2, tip: 'Paper money and rate laws: against the bondholders and the roads' },
-  AX: { name: 'Anti-Monopoly', plural: 'Anti-Monopolists', color: '#5f8f3f', rail: -0.5, aid: -0.4, reg: 0.9, corp: 0.3, tip: 'The Granger and Reform parties: rate laws, commissions, no free passes' },
+  G: { name: 'Greenback', plural: 'Greenbackers', color: '#3f7f3f', rail: -0.5, aid: -0.3, reg: 0.8, corp: 0.2, tip: 'Paper money and rate laws, against the bondholders and the roads' },
+  AX: { name: 'Anti-Monopoly', plural: 'Anti-Monopolists', color: '#5f8f3f', rail: -0.5, aid: -0.4, reg: 0.9, corp: 0.3, tip: 'The Granger and Reform parties, for rate laws, commissions and no free passes' },
   LR: { name: 'Liberal Republican', plural: 'Liberal Republicans', color: '#b07a5a', rail: 0, aid: -0.2, reg: 0.3, corp: 0.4, tip: 'Reform, free trade and an end to the land grants' },
-  P: { name: 'Populist', plural: 'Populists', color: '#2e8b74', rail: -0.7, aid: -0.2, reg: 1, corp: 0, tip: 'The farmers\' alliance: state ownership of the railroads if it comes to that' },
+  P: { name: 'Populist', plural: 'Populists', color: '#2e8b74', rail: -0.7, aid: -0.2, reg: 1, corp: 0, tip: 'The farmers\' alliance, for state ownership of the railroads if it comes to that' },
   SL: { name: 'Silver', plural: 'Silverites', color: '#8a8f99', rail: -0.2, aid: 0, reg: 0.5, corp: 0.2, tip: 'Free silver first, and the roads that freight the ore second' },
   PG: { name: 'Progressive', plural: 'Progressives', color: '#5e9e9e', rail: -0.3, aid: -0.2, reg: 0.7, corp: 0.3, tip: 'Commissions, valuations and an end to the railroad machine' },
   SO: { name: 'Socialist', plural: 'Socialists', color: '#c2410c', rail: -0.8, aid: -0.5, reg: 1, corp: 0, tip: 'Public ownership of the railroads' },
-  FL: { name: 'Farmer-Labor', plural: 'Farmer-Laborites', color: '#6b8e23', rail: -0.6, aid: -0.3, reg: 0.9, corp: 0, tip: 'The Nonpartisan League and its heirs: state elevators, state banks, state rates' },
-  WP: { name: 'Workingmen\'s', plural: 'Workingmen', color: '#a0522d', rail: -0.6, aid: -0.5, reg: 0.8, corp: 0, tip: 'Kearney\'s sandlot party: against the Central Pacific and the Chinese' },
-  PP: { name: 'People\'s', plural: 'the People\'s Party', color: '#4a6d8c', rail: 0.1, aid: 0.2, reg: 0, corp: 0, tip: 'The Church\'s party: the bishops decide, and Brigham Young builds railroads' },
+  FL: { name: 'Farmer-Labor', plural: 'Farmer-Laborites', color: '#6b8e23', rail: -0.6, aid: -0.3, reg: 0.9, corp: 0, tip: 'The Nonpartisan League and its heirs, for state elevators, state banks, state rates' },
+  WP: { name: 'Workingmen\'s', plural: 'Workingmen', color: '#a0522d', rail: -0.6, aid: -0.5, reg: 0.8, corp: 0, tip: 'Kearney\'s sandlot party, against the Central Pacific and the Chinese' },
+  PP: { name: 'People\'s', plural: 'the People\'s Party', color: '#4a6d8c', rail: 0.1, aid: 0.2, reg: 0, corp: 0, tip: 'The Church\'s party. The bishops decide, and Brigham Young builds railroads' },
   LU: { name: 'Liberal', plural: 'Liberals', color: '#b5838d', rail: 0.2, aid: 0.3, reg: 0, corp: 0.2, tip: 'The Gentiles\' party, of the mines and the railroad men' },
-  T: { name: 'Conservative', plural: 'Conservatives', color: '#2c4a7c', rail: 0.25, aid: 0, reg: 0.2, corp: 0, tip: 'The landed interest; sits on railway boards and passes railway acts' },
-  L: { name: 'Liberal', plural: 'Liberals', color: '#c07a1c', rail: 0.15, aid: 0, reg: 0.1, corp: 0.2, tip: 'Free trade and reform; friendly to railways, wary of monopolies' },
-  PL: { name: 'Peelite', plural: 'Peelites', color: '#7f7fb0', rail: 0.3, aid: 0, reg: 0.2, corp: 0, tip: 'Peel\'s free-trading Conservatives: Gladstone\'s railway act is theirs' },
-  RP: { name: 'Irish', plural: 'the Irish members', color: '#3d8b3d', rail: 0, aid: 0, reg: 0, corp: 0, tip: 'Repeal and Home Rule; they vote with whoever offers Ireland most' },
-  LB: { name: 'Labor', plural: 'Labor', color: '#c0392b', rail: -0.4, aid: 0, reg: 0.6, corp: 0, tip: 'The railwaymen\'s unions; nationalization' },
+  T: { name: 'Conservative', plural: 'Conservatives', color: '#2c4a7c', rail: 0.25, aid: 0, reg: 0.2, corp: 0, tip: 'The landed interest. It sits on railway boards and passes railway acts' },
+  L: { name: 'Liberal', plural: 'Liberals', color: '#c07a1c', rail: 0.15, aid: 0, reg: 0.1, corp: 0.2, tip: 'Free trade and reform, friendly to railways, wary of monopolies' },
+  PL: { name: 'Peelite', plural: 'Peelites', color: '#7f7fb0', rail: 0.3, aid: 0, reg: 0.2, corp: 0, tip: 'Peel\'s free-trading Conservatives. Gladstone\'s railway act is theirs' },
+  RP: { name: 'Irish', plural: 'the Irish members', color: '#3d8b3d', rail: 0, aid: 0, reg: 0, corp: 0, tip: 'Repeal and Home Rule. They vote with whoever offers Ireland most' },
+  LB: { name: 'Labor', plural: 'Labor', color: '#c0392b', rail: -0.4, aid: 0, reg: 0.6, corp: 0, tip: 'The railwaymen\'s unions, for nationalization' },
   CO: { name: 'Coalition', plural: 'the Great Coalition', color: '#7d6b5d', rail: 0.3, aid: 0.5, reg: 0, corp: 0, tip: 'Macdonald, Cartier and Brown together for Confederation and the Intercolonial' },
-  UN: { name: 'Unionist', plural: 'Unionists', color: '#4b5d7a', rail: 0.2, aid: 0.2, reg: 0, corp: 0, tip: 'The war government; it nationalizes the bankrupt roads' },
-  PR: { name: 'Progressive', plural: 'Progressives', color: '#5a8f5a', rail: -0.4, aid: -0.2, reg: 0.7, corp: 0, tip: 'The prairie farmers: the Crow\'s Nest rates and no more' },
+  UN: { name: 'Unionist', plural: 'Unionists', color: '#4b5d7a', rail: 0.2, aid: 0.2, reg: 0, corp: 0, tip: 'The war government, which nationalizes the bankrupt roads' },
+  PR: { name: 'Progressive', plural: 'Progressives', color: '#5a8f5a', rail: -0.4, aid: -0.2, reg: 0.7, corp: 0, tip: 'The prairie farmers, for the Crow\'s Nest rates and no more' },
   X: { name: 'Independent', plural: 'Independents', color: '#9a9a9a', rail: 0, aid: 0, reg: 0.2, corp: 0, tip: 'Members of no party, or of a party of one' },
 };
 
@@ -467,7 +467,7 @@ export function flipWords(flips: SeatResult[]): string {
   const by = new Map<string, string[]>();
   for (const f of flips) by.set(f.to, [...(by.get(f.to) ?? []), f.body]);
   const list = (xs: string[]) => (xs.length < 2 ? xs[0]! : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
-  return [...by.entries()].map(([p, bodies]) => `The ${PARTIES[p]?.plural ?? p} take ${list(bodies)}`).join('; ') + '.';
+  return [...by.entries()].map(([p, bodies]) => `The ${PARTIES[p]?.plural ?? p} take ${list(bodies)}`).join('. ') + '.';
 }
 
 /** "58 Republican, 41 Democratic, 9 Greenback". */
@@ -479,5 +479,5 @@ export function seatWords(house: House): string {
 export function controlWords(house: House): string {
   const c = control(house);
   const p = PARTIES[c.party];
-  return c.plurality ? `No majority; the ${p?.plural ?? c.party} lead with ${c.seats} of ${c.of}` : `${p?.name ?? c.party}, ${c.seats} of ${c.of}, since ${c.since}`;
+  return c.plurality ? `No majority, the ${p?.plural ?? c.party} leading with ${c.seats} of ${c.of}` : `${p?.name ?? c.party}, ${c.seats} of ${c.of}, since ${c.since}`;
 }

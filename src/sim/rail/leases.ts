@@ -68,7 +68,7 @@ export function leaseProblem(state: RailGameState, lessee: string, lessor: strin
   if (l.receivership > 0) return 'That road is in the hands of a receiver.';
   if (l.controller !== PLAYER && l.controller !== BOARD) return 'Its chair is held by a rival, who will not rent you his line.';
   if (!connected(state, lessee, lessor)) return 'The lines do not meet.';
-  if (state.trunks?.contests.some((c) => c.road === lessor)) return 'The trunk lines are bidding for its lease: bid against them.';
+  if (state.trunks?.contests.some((c) => c.road === lessor)) return 'The trunk lines are bidding for its lease, so bid against them.';
   const year = leaseRental(state, lessor, leaseAsk(state, lessor));
   if (e.treasury < year / 4) return `The ${worldOf(state).network.railroads.get(lessee)?.short ?? 'road'} should have a quarter's rental, ${cur()}${Math.round(year / 4).toLocaleString('en-US')}, in its treasury.`;
   return null;
@@ -84,7 +84,7 @@ export function signLease(state: RailGameState, lessee: string, lessor: string, 
   l.challenge = false;
   const a = network.railroads.get(lessee)!;
   const z = network.railroads.get(lessor)!;
-  news.push({ kind: 'control', railroad: lessor, text: `The ${a.name} leases the ${z.name} for 999 years, at a rental of ${cur()}${perShare.toFixed(2)} a share a year: ${Math.round((perShare / parOf(l)) * 100)}% on its stock, guaranteed. The ${a.short} runs the line from today.` });
+  news.push({ kind: 'control', railroad: lessor, text: `The ${a.name} leases the ${z.name} for 999 years, at a rental of ${cur()}${perShare.toFixed(2)} a share a year, or ${Math.round((perShare / parOf(l)) * 100)}% on its stock, guaranteed. The ${a.short} runs the line from today.` });
 }
 
 export function surrenderCost(state: Pick<RailGameState, 'companies'>, lessor: string): number {

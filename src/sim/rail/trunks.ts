@@ -230,8 +230,8 @@ function contestsMonth(state: RailGameState, network: Network, news: RailNews[])
     const par = parOf(l);
     if (raises.length) {
       c.quiet = 0;
-      const said = raises.join('; ');
-      news.push({ kind: 'rivals', railroad: c.road, text: `The bidding for the lease of the ${network.railroads.get(c.road)?.name}: ${said} a share a year. The best bid is ${Math.round((top.bid / par) * 1000) / 10}% on its stock.${l.controller === PLAYER ? ' It is your road: the board waits on your word.' : ''}` });
+      const said = raises.join(', ');
+      news.push({ kind: 'rivals', railroad: c.road, text: `The bidding for the lease of the ${network.railroads.get(c.road)?.name} reaches ${said} a share a year. The best bid is ${Math.round((top.bid / par) * 1000) / 10}% on its stock.${l.controller === PLAYER ? ' It is your road, and the board waits on your word.' : ''}` });
     } else c.quiet += 1;
     if (l.controller === PLAYER) {
       // Your road: the bids stand until you take one, or the trunks tire of waiting.
@@ -315,11 +315,11 @@ function offerContracts(state: RailGameState, network: Network, news: RailNews[]
     const name = network.railroads.get(road)?.name;
     if (state.companies[road]!.controller === PLAYER) {
       for (const o of mine) ts.offers.push({ ...o, until: now + OFFER_MONTHS });
-      news.push({ kind: 'advice', tab: 'railroads', railroad: road, text: `${mine.map((o) => `The ${short(o.trunk)}`).join(' and ')} ${mine.length > 1 ? 'offer' : 'offers'} your ${name} a traffic contract: ${Math.round(best.share * 100)}% of what they earn on every through car it sends their way, for ten years. Answer from the road's window.` });
+      news.push({ kind: 'advice', tab: 'railroads', railroad: road, text: `${mine.map((o) => `The ${short(o.trunk)}`).join(' and ')} ${mine.length > 1 ? 'offer' : 'offers'} your ${name} a traffic contract, ${Math.round(best.share * 100)}% of what they earn on every through car it sends their way, for ten years. Answer from the road's window.` });
       continue;
     }
     ts.contracts.push(best);
-    news.push({ kind: 'rivals', railroad: road, text: `The ${name} signs a traffic contract with the ${network.railroads.get(best.trunk)?.name}: all its through freight goes by the ${short(best.trunk)} for ten years.` });
+    news.push({ kind: 'rivals', railroad: road, text: `The ${name} signs a traffic contract with the ${network.railroads.get(best.trunk)?.name}, and all its through freight goes by the ${short(best.trunk)} for ten years.` });
   }
 }
 
@@ -396,7 +396,7 @@ export function trunksMonth(state: RailGameState, news: RailNews[]): void {
     const way = ownWay(state, network);
     if (way) {
       ts.ownWay = state.year;
-      news.push({ kind: 'personal', text: `Your roads now run unbroken from ${network.cities.get(way.from)?.name} into Chicago: ${way.roads.map((r) => `the ${network.railroads.get(r)?.short}`).join(', ')}. You are a trunk line of your own, and the others must reckon with you.` });
+      news.push({ kind: 'personal', text: `Your roads now run unbroken from ${network.cities.get(way.from)?.name} into Chicago, by ${way.roads.map((r) => `the ${network.railroads.get(r)?.short}`).join(', ')}. You are a trunk line of your own, and the others must reckon with you.` });
     }
   }
 }
@@ -448,7 +448,7 @@ export function gatewayGoals(state: RailGameState): { label: string; value: stri
     {
       label: 'Your own way to Chicago',
       value: way
-        ? `Yes: from ${network.cities.get(way.from)?.name} by ${way.roads.map((r) => `the ${network.railroads.get(r)?.short}`).join(', ')}${ts?.ownWay ? `, since ${ts.ownWay}` : ''}`
+        ? `Yes, from ${network.cities.get(way.from)?.name} by ${way.roads.map((r) => `the ${network.railroads.get(r)?.short}`).join(', ')}${ts?.ownWay ? `, since ${ts.ownWay}` : ''}`
         : ts?.ownWay ? `Held in ${ts.ownWay}, but lost since` : 'Not yet',
       tip: 'Control an unbroken line of your own roads, and the roads they lease, from a railhead in the East (Buffalo, Dunkirk, Pittsburgh, Wheeling or Meadville) into Chicago.',
     },
@@ -531,7 +531,7 @@ export function answerContract(state: RailGameState, road: string, trunk: string
   if (sign) {
     ts.contracts.push({ ...offer, until: ym(state) + CONTRACT_MONTHS });
     ts.offers = ts.offers.filter((o) => o.road !== road);
-    news.push({ kind: 'control', railroad: road, text: `The ${network.railroads.get(road)?.name} signs with the ${network.railroads.get(trunk)?.name}: ${Math.round(offer.share * 100)}% of what the ${network.railroads.get(trunk)?.short} earns on every through car, for ten years.` });
+    news.push({ kind: 'control', railroad: road, text: `The ${network.railroads.get(road)?.name} signs with the ${network.railroads.get(trunk)?.name} for ${Math.round(offer.share * 100)}% of what the ${network.railroads.get(trunk)?.short} earns on every through car, for ten years.` });
   } else {
     ts.offers = ts.offers.filter((o) => o !== offer);
   }

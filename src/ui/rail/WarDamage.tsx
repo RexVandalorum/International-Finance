@@ -24,13 +24,13 @@ export function WarDamage({ game, railroad, mine, act }: { game: RailGameState; 
     <>
       <h3>The war's damage</h3>
       <dl className="fin-tiles">
-        {ruin > 0 && <Tile label="Out of service" value={`${Math.round(ruin * 100)}%`} tone="down" sub={`about ${months} months to put back`} tip="Burned bridges and torn-up track: the road carries only on what is left. Repairs come out of the treasury." />}
+        {ruin > 0 && <Tile label="Out of service" value={`${Math.round(ruin * 100)}%`} tone="down" sub={`about ${months} months to put back`} tip="Burned bridges and torn-up track, so the road carries only on what is left. Repairs come out of the treasury." />}
         {ruin > 0 && <Tile label="To rebuild" value={formatDollars(rebuildLeft(game, railroad))} />}
         {owed > 0 && <Tile label="Owed the army" value={formatDollars(owed)} sub={`${formatDollars(c.armyNotes!.reduce((t, n) => t + n.monthly, 0))} a month`} tip="Two-year notes to the War Department for its engines and cars, at seven-thirty" />}
       </dl>
       {mine && ruin > 0 && (
         <p className="small">
-          <label data-tip={rushProblem(game, railroad) ?? `Every gang you can hire: about ${Math.ceil(ruin / RUSH_PACE)} months instead of ${Math.ceil(ruin / SLOW_PACE)}, at the same cost in all but paid faster`}>
+          <label data-tip={rushProblem(game, railroad) ?? `Every gang you can hire, for about ${Math.ceil(ruin / RUSH_PACE)} months instead of ${Math.ceil(ruin / SLOW_PACE)}, at the same cost in all but paid faster`}>
             <input type="checkbox" checked={rushing} onChange={(e) => act({ type: 'rushRebuild', road: railroad, on: e.target.checked })} /> Rebuild with every gang
           </label>
         </p>

@@ -276,7 +276,7 @@ export function setMilking(state: RailGameState, id: string, on: boolean, news: 
     else c.milkRate = r;
     const pctText = `${Math.round(r * 100)}%`;
     if (!was) news.push({ pop: 'fraud', kind: 'scandal', railroad: id, text: `A supply company in a cousin's name takes the ${short(state, id)}'s contracts for coal, ties and rails at prices nobody else would pay. About ${pctText} of the receipts will find their way to you, and the shops make do.` });
-    else news.push({ kind: 'finance', railroad: id, text: `Your cousin's firm ${r > was ? 'raises' : 'trims'} its prices to the ${short(state, id)}: about ${pctText} of the receipts now.` });
+    else news.push({ kind: 'finance', railroad: id, text: `Your cousin's firm ${r > was ? 'raises' : 'trims'} its prices to the ${short(state, id)}, about ${pctText} of the receipts now.` });
   } else {
     delete c.milking;
     delete c.milkRate;
@@ -338,7 +338,7 @@ export function passCouponProblem(state: RailGameState, id: string): string | nu
   if (!canManage(state, id)) return 'You must run the line.';
   const c = state.companies[id]!;
   if (c.bonds <= 0) return 'The road has no bonds to default on.';
-  if (!c.distress && interestCover(c) >= 1) return 'The road earns its coupons and owes little on the street. No court would believe it cannot pay: starve it first.';
+  if (!c.distress && interestCover(c) >= 1) return 'The road earns its coupons and owes little on the street. No court would believe it cannot pay, so starve it first.';
   return null;
 }
 
@@ -429,7 +429,7 @@ function cancelOldStock(state: RailGameState, id: string, news: RailNews[]): voi
     state.cash += s.deposit + s.proceeds;
     recordDeal(state, { side: 'buy', id, qty: s.shares, amount: 0, short: true });
     delete state.railShorts![id];
-    news.push({ kind: 'market', railroad: id, text: `The old ${short(state, id)} stock is worthless, so your short of ${s.shares.toLocaleString('en-US')} shares closes for nothing: a profit of ${money(s.proceeds)}.` });
+    news.push({ kind: 'market', railroad: id, text: `The old ${short(state, id)} stock is worthless, so your short of ${s.shares.toLocaleString('en-US')} shares closes for nothing, a profit of ${money(s.proceeds)}.` });
   }
   if (state.orders) state.orders = state.orders.filter((o) => !(o.market === 'rail' && o.asset === id));
   c.stakes = {};
@@ -483,7 +483,7 @@ export function resumeWorks(state: RailGameState, id: string, news: RailNews[]):
   }
   // A change of gauge is your own undertaking: another management gives it up.
   if (c.controller === PLAYER) n += (state.regauges ?? []).filter((r) => r.railroad === id).length;
-  if (n) news.push({ kind: 'building', railroad: id, text: `${c.controller === PLAYER ? 'You take' : `The new management of the ${short(state, id)} takes`} up the work its receiver left standing: ${n === 1 ? 'the one job' : `${n} jobs`} under way go on from where they stopped.` });
+  if (n) news.push({ kind: 'building', railroad: id, text: `${c.controller === PLAYER ? 'You take' : `The new management of the ${short(state, id)} takes`} up the work its receiver left standing, and ${n === 1 ? 'the one job' : `${n} jobs`} under way go on from where they stopped.` });
 }
 
 /**
@@ -518,7 +518,7 @@ export function windUp(state: RailGameState, id: string, news: RailNews[]): void
     kind: 'finance',
     text: track
       ? `The receiver of the ${rr.name} reports that the road cannot pay its running expenses, let alone its interest, and no one will reorganize it. The court orders it wound up. The trains stop, the rails and engines are sold for what they will fetch, and the creditors get ${Math.round(SALVAGE * 100)} cents on the dollar.${got ? ` Your share comes to ${money(got)}.` : ''}${held ? ` Your ${held.toLocaleString('en-US')} shares are waste paper.` : ''}`
-      : `The receiver of the ${rr.name} finds nothing worth finishing: a charter, some grading and a stack of unpaid bills. The court orders the company wound up, and its creditors get ${Math.round(SALVAGE * 100)} cents on the dollar.${got ? ` Your share comes to ${money(got)}.` : ''}${held ? ` Your ${held.toLocaleString('en-US')} shares are waste paper.` : ''}`,
+      : `The receiver of the ${rr.name} finds nothing worth finishing, only a charter, some grading and a stack of unpaid bills. The court orders the company wound up, and its creditors get ${Math.round(SALVAGE * 100)} cents on the dollar.${got ? ` Your share comes to ${money(got)}.` : ''}${held ? ` Your ${held.toLocaleString('en-US')} shares are waste paper.` : ''}`,
   });
 }
 
@@ -541,7 +541,7 @@ export function foreclosureSale(state: RailGameState, rng: Rng, id: string, news
     if (!rival || bid > rival.bid) rival = { id: b.id, name: b.name, bid };
   }
   let mineBid = sale.bid && bidCash(state, id, sale.bid) <= state.cash ? sale.bid : 0;
-  if (sale.bid && !mineBid) news.push({ kind: 'finance', railroad: id, text: `Your bid for the ${short(state, id)} is thrown out: you have not the cash to make it good.` });
+  if (sale.bid && !mineBid) news.push({ kind: 'finance', railroad: id, text: `Your bid for the ${short(state, id)} is thrown out, as you have not the cash to make it good.` });
   const winner: 'player' | 'rival' | 'committee' = mineBid && mineBid >= (rival?.bid ?? 0) ? 'player' : rival ? 'rival' : 'committee';
   const price = winner === 'player' ? mineBid : winner === 'rival' ? rival!.bid : sale.upset;
 
@@ -584,7 +584,7 @@ export function foreclosureSale(state: RailGameState, rng: Rng, id: string, news
     state.cash += back;
     c.stakes = { [rival!.id]: kept };
     c.controller = rival!.id;
-    news.push({ kind: 'finance', railroad: id, text: `${rival!.name} buys the ${rrName} at the foreclosure sale for ${money(price)}${mineBid ? `, beating your ${money(mineBid)}` : ''}. The old stock is wiped out.${back > 0 ? ` Your bonds are paid off at their share of the price: ${money(back)} for what cost you ${money(heldCost)}.` : ''}` });
+    news.push({ kind: 'finance', railroad: id, text: `${rival!.name} buys the ${rrName} at the foreclosure sale for ${money(price)}${mineBid ? `, beating your ${money(mineBid)}` : ''}. The old stock is wiped out.${back > 0 ? ` Your bonds are paid off at their share of the price, ${money(back)} for what cost you ${money(heldCost)}.` : ''}` });
     return;
   }
   // No one bid over the upset price: the bondholders take the road for their bonds, new bonds and new stock pro rata.
@@ -599,7 +599,7 @@ export function foreclosureSale(state: RailGameState, rng: Rng, id: string, news
   c.price = Math.max(2, round8(equity / c.shares));
   c.treasury = 0;
   c.controller = myShares > c.shares * 0.2 ? PLAYER : BOARD;
-  news.push({ kind: 'finance', railroad: id, text: `Nobody bids over the upset price for the ${rrName}, so the bondholders' committee takes it for their bonds. The old stock is wiped out; the bondholders get ${money(newBonds)} in new bonds and all the new stock between them${myShares > 0 ? `, ${myShares.toLocaleString('en-US')} shares of it yours` : ''}. ${c.controller === PLAYER ? 'You take the chair.' : `${controllerName(scenario, c.controller).replace(/^./, (m) => m.toUpperCase())} takes the chair.`}` });
+  news.push({ kind: 'finance', railroad: id, text: `Nobody bids over the upset price for the ${rrName}, so the bondholders' committee takes it for their bonds. The old stock is wiped out, and the bondholders get ${money(newBonds)} in new bonds and all the new stock between them${myShares > 0 ? `, ${myShares.toLocaleString('en-US')} shares of it yours` : ''}. ${c.controller === PLAYER ? 'You take the chair.' : `${controllerName(scenario, c.controller).replace(/^./, (m) => m.toUpperCase())} takes the chair.`}` });
 }
 
 /**

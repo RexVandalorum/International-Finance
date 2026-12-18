@@ -14,11 +14,11 @@ export interface RoadHistory {
 const H: Record<string, RoadHistory> = {
   // Indiana, 1840
   'madison-indianapolis': {
-    founders: 'The State of Indiana, under the Mammoth Internal Improvement Act of 1836; taken over by Madison men when the state went broke.',
+    founders: 'The State of Indiana, under the Mammoth Internal Improvement Act of 1836, and taken over by Madison men when the state went broke.',
     milestones: [
       [1836, 'Begun by the state as the first of its railroads, from the Ohio River at Madison to the new capital.'],
       [1838, 'The first train in Indiana runs out of North Madison, in November.'],
-      [1841, 'The cut up the river bluff behind Madison is finished: at 5.89%, the steepest grade on any standard-gauge main line in America.'],
+      [1841, 'The cut up the river bluff behind Madison is finished. At 5.89%, it is the steepest grade on any standard-gauge main line in America.'],
       [1842, 'The bankrupt state hands the road to a private company to finish.'],
       [1847, 'Reaches Indianapolis in October, the first railroad into the capital.'],
       [1866, 'Merged with the Jeffersonville Railroad as the Jeffersonville, Madison and Indianapolis, later part of the Pennsylvania system.'],
@@ -39,14 +39,14 @@ const H: Record<string, RoadHistory> = {
     founders: 'Promoters of Adrian, Michigan, and of Port Lawrence, the village that became Toledo.',
     milestones: [
       [1833, 'Chartered by the Territory of Michigan, to run from the Maumee to the Kalamazoo River.'],
-      [1835, 'The Toledo War: Ohio and Michigan call out their militias over the strip of land the road runs through.'],
+      [1835, 'In the Toledo War, Ohio and Michigan call out their militias over the strip of land the road runs through.'],
       [1836, 'Opens from Toledo to Adrian with horse-drawn cars, the first railroad in the Old Northwest.'],
       [1837, 'Its first steam engine, the Adrian, goes into service.'],
       [1849, 'Leased to the Michigan Southern. The lease ran on for more than a century.'],
     ],
   },
   'michigan-southern': {
-    founders: 'Begun by the State of Michigan; bought in 1846 by New York investors led by the brothers Elisha C. and Edwin C. Litchfield.',
+    founders: 'Begun by the State of Michigan and bought in 1846 by New York investors led by the brothers Elisha C. and Edwin C. Litchfield.',
     milestones: [
       [1837, 'The state lays out its Southern Railroad from Monroe toward the Lake Michigan shore.'],
       [1843, 'Reaches Hillsdale, and stops there for want of money.'],
@@ -62,7 +62,7 @@ const H: Record<string, RoadHistory> = {
     founders: 'Stephen Van Rensselaer III, the last patroon of Rensselaerswyck, and the geologist George W. Featherstonhaugh.',
     milestones: [
       [1826, 'Chartered as the Mohawk and Hudson Railroad, the first railroad chartered in New York State.'],
-      [1831, 'The DeWitt Clinton pulls the first train in August; the line opens in September, with inclined planes at both ends. John B. Jervis is the engineer.'],
+      [1831, 'The DeWitt Clinton pulls the first train in August, and the line opens in September, with inclined planes at both ends. John B. Jervis is the engineer.'],
       [1847, 'Renamed the Albany and Schenectady.'],
       [1853, 'One of the ten roads joined as the New York Central.'],
     ],
@@ -113,14 +113,14 @@ const H: Record<string, RoadHistory> = {
   },
   'lockport-niagara': {
     milestones: [
-      [1834, 'The first Lockport and Niagara Falls Railroad is chartered; it runs horse cars on strap rails.'],
+      [1834, 'The first Lockport and Niagara Falls Railroad is chartered. It runs horse cars on strap rails.'],
       [1850, 'Reorganized to reach Rochester.'],
       [1852, 'Opens from Rochester to the Falls by Lockport.'],
       [1853, 'Joins the New York Central.'],
     ],
   },
   'hudson-river': {
-    founders: 'James Boorman, New York merchant and its first president, with Poughkeepsie men; John B. Jervis as chief engineer.',
+    founders: 'James Boorman, New York merchant and its first president, with Poughkeepsie men. John B. Jervis is chief engineer.',
     milestones: [
       [1846, 'Chartered, over the howls of the river steamboat men.'],
       [1851, 'Opens through to East Albany in October, along the water level all the way.'],
@@ -186,7 +186,7 @@ const H: Record<string, RoadHistory> = {
     milestones: [
       [1849, 'Chartered, to carry the lake shore line from Buffalo to the Pennsylvania border.'],
       [1852, 'Opens in January.'],
-      [1853, 'The Erie Gauge War: the people of Erie tear up the tracks rather than lose the break of gauge in their town.'],
+      [1853, 'In the Erie Gauge War, the people of Erie tear up the tracks rather than lose the break of gauge in their town.'],
       [1867, 'Merged with the Erie and North East as the Buffalo and Erie.'],
       [1869, 'Joins the Lake Shore and Michigan Southern.'],
     ],
@@ -195,17 +195,17 @@ const H: Record<string, RoadHistory> = {
     milestones: [
       [1842, 'Chartered in Pennsylvania, across the narrow strip of the state on Lake Erie.'],
       [1852, 'Opens, on a six-foot gauge that makes every through passenger change cars at Erie.'],
-      [1853, 'Changing the gauge sets off the "Peanut War": the town\'s mob burns bridges and pulls up track for weeks.'],
+      [1853, 'Changing the gauge sets off the "Peanut War," and the town\'s mob burns bridges and pulls up track for weeks.'],
       [1867, 'Merged with the Buffalo and State Line as the Buffalo and Erie.'],
     ],
   },
   cpa: {
-    founders: 'Alfred Kelley, the father of Ohio\'s canals, its president; Amasa Stone, builder and later president.',
+    founders: 'Alfred Kelley, the father of Ohio\'s canals, is its president, with Amasa Stone, builder and later president.',
     milestones: [
       [1848, 'Chartered.'],
       [1852, 'Opens from Cleveland to the Pennsylvania line in November.'],
       [1869, 'Becomes part of the Lake Shore and Michigan Southern.'],
-      [1876, 'Stone\'s iron bridge at Ashtabula gives way under a train in a December blizzard: 92 dead.'],
+      [1876, 'Stone\'s iron bridge at Ashtabula gives way under a train in a December blizzard, killing 92.'],
     ],
   },
   erie: {
@@ -213,8 +213,8 @@ const H: Record<string, RoadHistory> = {
     milestones: [
       [1832, 'Chartered as the New York and Erie, to give the southern counties a road of their own.'],
       [1851, 'Opens from Piermont on the Hudson to Dunkirk on Lake Erie, the longest railroad in the world. Daniel Webster rides the opening train in a rocking chair on a flatcar.'],
-      [1859, 'Bankrupt; reorganized in 1861 as the Erie Railway.'],
-      [1868, 'The Erie War: Daniel Drew, Jim Fisk and Jay Gould print new stock faster than Vanderbilt can buy it, and flee to New Jersey with the proceeds.'],
+      [1859, 'Bankrupt, and reorganized in 1861 as the Erie Railway.'],
+      [1868, 'In the Erie War, Daniel Drew, Jim Fisk and Jay Gould print new stock faster than Vanderbilt can buy it, and flee to New Jersey with the proceeds.'],
       [1880, 'Its six-foot gauge is finally narrowed to standard.'],
     ],
   },
@@ -227,7 +227,7 @@ const H: Record<string, RoadHistory> = {
     ],
   },
   western: {
-    founders: 'Boston merchants, with the Commonwealth of Massachusetts as its largest shareholder; George Washington Whistler, father of the painter, as engineer.',
+    founders: 'Boston merchants, with the Commonwealth of Massachusetts as its largest shareholder, and George Washington Whistler, father of the painter, as engineer.',
     milestones: [
       [1833, 'Chartered, to carry Boston\'s trade over the Berkshires to the Hudson.'],
       [1839, 'Opens from Worcester to Springfield.'],
@@ -256,7 +256,7 @@ const H: Record<string, RoadHistory> = {
     milestones: [
       [1844, 'Chartered.'],
       [1848, 'Opens in December, running into New York over the Harlem\'s tracks.'],
-      [1853, 'A train runs through an open drawbridge at Norwalk in May: 46 dead.'],
+      [1853, 'A train runs through an open drawbridge at Norwalk in May, killing 46.'],
       [1854, 'Schuyler is found to have issued some two million dollars of forged stock, and flees to Europe.'],
       [1872, 'Merged with the Hartford and New Haven as the New York, New Haven and Hartford.'],
     ],
@@ -276,7 +276,7 @@ const H: Record<string, RoadHistory> = {
     milestones: [
       [1860, 'Chartered to carry the line on across Iowa from Cedar Rapids.'],
       [1862, 'Leased to the Galena and Chicago Union, soon the North Western.'],
-      [1867, 'Reaches Council Bluffs on the Missouri; Blair founds towns along it every few miles.'],
+      [1867, 'Reaches Council Bluffs on the Missouri, and Blair founds towns along it every few miles.'],
     ],
   },
   'chicago-milwaukee': {
@@ -291,9 +291,9 @@ const H: Record<string, RoadHistory> = {
     founders: 'Henry Farnam, engineer, and Joseph Sheffield, contractor, both of New Haven.',
     milestones: [
       [1847, 'Chartered as the Rock Island and La Salle.'],
-      [1852, 'Renamed the Chicago and Rock Island; its first train runs to Joliet in October.'],
+      [1852, 'Renamed the Chicago and Rock Island. Its first train runs to Joliet in October.'],
       [1854, 'Reaches Rock Island in February, the first railroad from the East to the Mississippi.'],
-      [1856, 'Opens the first railroad bridge across the Mississippi; weeks later the steamboat Effie Afton hits it and burns.'],
+      [1856, 'Opens the first railroad bridge across the Mississippi. Weeks later the steamboat Effie Afton hits it and burns.'],
       [1857, 'Abraham Lincoln defends the bridge in court against the river men.'],
       [1866, 'Becomes the Chicago, Rock Island and Pacific.'],
     ],
@@ -307,7 +307,7 @@ const H: Record<string, RoadHistory> = {
     ],
   },
   'burlington-missouri': {
-    founders: 'John Murray Forbes and his Boston friends; Charles E. Perkins its rising manager.',
+    founders: 'John Murray Forbes and his Boston friends, with Charles E. Perkins as its rising manager.',
     milestones: [
       [1852, 'Chartered to build across southern Iowa.'],
       [1856, 'Granted federal land along its route.'],
@@ -317,7 +317,7 @@ const H: Record<string, RoadHistory> = {
     ],
   },
   'hannibal-st-joseph': {
-    founders: 'Robert M. Stewart, later governor of Missouri; it was first planned at a meeting in the Hannibal office of John M. Clemens, Mark Twain\'s father.',
+    founders: 'Robert M. Stewart, later governor of Missouri. It was first planned at a meeting in the Hannibal office of John M. Clemens, Mark Twain\'s father.',
     milestones: [
       [1847, 'Chartered.'],
       [1859, 'Completed in February, the first railroad across Missouri.'],
@@ -332,7 +332,7 @@ const H: Record<string, RoadHistory> = {
       [1849, 'Chartered.'],
       [1851, 'Ground is broken at St. Louis on the Fourth of July.'],
       [1852, 'Runs the first locomotive west of the Mississippi in December.'],
-      [1855, 'The Gasconade bridge collapses under the opening excursion to Jefferson City: 31 dead, the chief engineer among them.'],
+      [1855, 'The Gasconade bridge collapses under the opening excursion to Jefferson City, killing 31, the chief engineer among them.'],
       [1865, 'Reaches Kansas City.'],
       [1876, 'Reorganized as the Missouri Pacific, soon Jay Gould\'s.'],
     ],
@@ -346,7 +346,7 @@ const H: Record<string, RoadHistory> = {
     ],
   },
   'chicago-alton': {
-    founders: 'Alton promoters; from 1864 Timothy B. Blackstone, president for thirty-five years.',
+    founders: 'Alton promoters, and from 1864 Timothy B. Blackstone, president for thirty-five years.',
     milestones: [
       [1847, 'Chartered as the Alton and Sangamon.'],
       [1852, 'Opens from Alton to Springfield.'],
@@ -361,7 +361,7 @@ const H: Record<string, RoadHistory> = {
       [1850, 'Congress gives it 2.6 million acres, the first federal land grant to a railroad.'],
       [1851, 'Chartered by Illinois in February.'],
       [1856, 'All 705 miles open, the longest railroad in the world.'],
-      [1857, 'George B. McClellan is its chief engineer; Abraham Lincoln is among its lawyers.'],
+      [1857, 'George B. McClellan is its chief engineer, and Abraham Lincoln is among its lawyers.'],
     ],
   },
   'dubuque-sioux-city': {
@@ -384,16 +384,16 @@ const H: Record<string, RoadHistory> = {
     milestones: [
       [1862, 'Chartered by Congress under the Pacific Railway Act, signed by Lincoln on July 1.'],
       [1863, 'Ground is broken at Omaha in December.'],
-      [1866, 'Grenville Dodge is made chief engineer; the Casement brothers\' gangs lay a mile or more a day across Nebraska.'],
+      [1866, 'Grenville Dodge is made chief engineer, and the Casement brothers\' gangs lay a mile or more a day across Nebraska.'],
       [1869, 'Meets the Central Pacific at Promontory Summit, Utah, on May 10.'],
-      [1872, 'The Crédit Mobilier scandal: its construction company is found to have bought congressmen with its stock.'],
+      [1872, 'In the Crédit Mobilier scandal, its construction company is found to have bought congressmen with its stock.'],
     ],
   },
   'central-pacific': {
-    founders: 'Theodore Judah, engineer, and the Big Four of Sacramento: Leland Stanford, Collis P. Huntington, Mark Hopkins and Charles Crocker.',
+    founders: 'Theodore Judah, engineer, and the Big Four of Sacramento, Leland Stanford, Collis P. Huntington, Mark Hopkins and Charles Crocker.',
     milestones: [
       [1861, 'Incorporated in June, on Judah\'s survey over the Sierra Nevada.'],
-      [1863, 'Ground is broken at Sacramento in January; Judah dies of fever in November after quarreling with the Four.'],
+      [1863, 'Ground is broken at Sacramento in January, and Judah dies of fever in November after quarreling with the Four.'],
       [1865, 'Crocker begins hiring Chinese workers, who soon make up most of its force.'],
       [1867, 'The Summit Tunnel is holed through the granite of the Sierra.'],
       [1869, 'Meets the Union Pacific at Promontory Summit on May 10.'],
@@ -416,11 +416,11 @@ const H: Record<string, RoadHistory> = {
     ],
   },
   'kansas-pacific': {
-    founders: 'Leavenworth promoters; later Samuel Hallett and John C. Frémont, then St. Louis and Philadelphia money.',
+    founders: 'Leavenworth promoters, later Samuel Hallett and John C. Frémont, then St. Louis and Philadelphia money.',
     milestones: [
       [1855, 'Chartered as the Leavenworth, Pawnee and Western.'],
       [1863, 'Becomes the Union Pacific, Eastern Division.'],
-      [1867, 'Reaches Abilene, where Joseph McCoy builds stockyards for the Texas cattle drives; William F. Cody hunts buffalo to feed its builders and earns his name.'],
+      [1867, 'Reaches Abilene, where Joseph McCoy builds stockyards for the Texas cattle drives. William F. Cody hunts buffalo to feed its builders and earns his name.'],
       [1869, 'Renamed the Kansas Pacific.'],
       [1870, 'Completed to Denver in August.'],
       [1880, 'Jay Gould merges it into the Union Pacific.'],
@@ -448,7 +448,7 @@ const H: Record<string, RoadHistory> = {
     ],
   },
   'northern-pacific': {
-    founders: 'Josiah Perham of Boston, its first president; later Jay Cooke, and then Henry Villard.',
+    founders: 'Josiah Perham of Boston, its first president, later Jay Cooke, and then Henry Villard.',
     milestones: [
       [1864, 'Chartered by Congress on July 2, with the largest land grant ever made.'],
       [1870, 'Jay Cooke takes up its bonds and starts building west from Duluth.'],
@@ -459,7 +459,7 @@ const H: Record<string, RoadHistory> = {
 
   // Railway Mania, 1844
   'london-birmingham': {
-    founders: 'George Carr Glyn, banker, its chairman; Robert Stephenson, engineer.',
+    founders: 'George Carr Glyn, banker, as its chairman and Robert Stephenson as engineer.',
     milestones: [
       [1833, 'Its Act passes Parliament.'],
       [1837, 'The first section opens from Euston, through the great Doric arch.'],
@@ -468,20 +468,20 @@ const H: Record<string, RoadHistory> = {
     ],
   },
   'grand-junction': {
-    founders: 'Liverpool and Birmingham men; Joseph Locke as engineer, after George Stephenson.',
+    founders: 'Liverpool and Birmingham men, with Joseph Locke as engineer, after George Stephenson.',
     milestones: [
       [1833, 'Its Act passes Parliament.'],
-      [1837, 'Opens on July 4 from Birmingham to Warrington: the first trunk railway in the world.'],
+      [1837, 'Opens on July 4 from Birmingham to Warrington, the first trunk railway in the world.'],
       [1843, 'Moves its works to a green field at Crewe and builds a town round it.'],
       [1845, 'Absorbs the Liverpool and Manchester.'],
       [1846, 'Merged into the London and North Western.'],
     ],
   },
   'liverpool-manchester': {
-    founders: 'Joseph Sandars and Henry Booth, Liverpool merchants; George Stephenson, engineer.',
+    founders: 'Joseph Sandars and Henry Booth, Liverpool merchants, with George Stephenson as engineer.',
     milestones: [
       [1826, 'Its Act passes at the second attempt.'],
-      [1829, 'The Rainhill Trials: Stephenson\'s Rocket wins the prize for the best engine.'],
+      [1829, 'At the Rainhill Trials, Stephenson\'s Rocket wins the prize for the best engine.'],
       [1830, 'Opens on September 15, the first railway between two cities worked wholly by steam. William Huskisson MP is run down by the Rocket on the opening day.'],
       [1845, 'Absorbed by the Grand Junction.'],
     ],
@@ -577,10 +577,10 @@ const H: Record<string, RoadHistory> = {
     ],
   },
   'stockton-darlington': {
-    founders: 'Edward Pease, Quaker wool merchant of Darlington; George Stephenson, engineer.',
+    founders: 'Edward Pease, Quaker wool merchant of Darlington, with George Stephenson as engineer.',
     milestones: [
       [1821, 'Its Act passes.'],
-      [1825, 'Opens on September 27, with Locomotion No. 1: the first public railway to use steam engines.'],
+      [1825, 'Opens on September 27, with Locomotion No. 1, the first public railway to use steam engines.'],
       [1830, 'Its owners found Middlesbrough to ship coal.'],
       [1863, 'Merged into the North Eastern.'],
     ],
@@ -593,7 +593,7 @@ const H: Record<string, RoadHistory> = {
     ],
   },
   'manchester-leeds': {
-    founders: 'Manchester and Rochdale men; George Stephenson, engineer.',
+    founders: 'Manchester and Rochdale men, with George Stephenson as engineer.',
     milestones: [
       [1836, 'Its Act passes.'],
       [1841, 'Opens throughout through the Summit Tunnel, at over a mile and a half the longest railway tunnel in the world.'],
@@ -601,7 +601,7 @@ const H: Record<string, RoadHistory> = {
     ],
   },
   'great-western': {
-    founders: 'Bristol merchants; Isambard Kingdom Brunel, engineer, aged 27.',
+    founders: 'Bristol merchants, with Isambard Kingdom Brunel, aged 27, as engineer.',
     milestones: [
       [1835, 'Its Act passes in August.'],
       [1838, 'Opens from Paddington, on Brunel\'s broad gauge of seven feet and a quarter inch.'],
@@ -613,7 +613,7 @@ const H: Record<string, RoadHistory> = {
   },
   'bristol-exeter': {
     milestones: [
-      [1836, 'Its Act passes; Brunel is the engineer.'],
+      [1836, 'Its Act passes, with Brunel as the engineer.'],
       [1844, 'Opens to Exeter in May, on the broad gauge.'],
       [1876, 'Merged into the Great Western.'],
     ],
@@ -633,7 +633,7 @@ const H: Record<string, RoadHistory> = {
     ],
   },
   'south-western': {
-    founders: 'Southampton and London men; Joseph Locke, engineer.',
+    founders: 'Southampton and London men, with Joseph Locke as engineer.',
     milestones: [
       [1834, 'Its Act passes as the London and Southampton.'],
       [1839, 'Renamed the London and South Western.'],
@@ -659,7 +659,7 @@ const H: Record<string, RoadHistory> = {
     ],
   },
   'eastern-counties': {
-    founders: 'John Braithwaite, engineer; George Hudson its chairman from 1845.',
+    founders: 'John Braithwaite as engineer, and George Hudson its chairman from 1845.',
     milestones: [
       [1836, 'Its Act passes.'],
       [1843, 'Reaches Colchester, on a gauge of five feet.'],
@@ -676,18 +676,18 @@ const H: Record<string, RoadHistory> = {
     ],
   },
   'taff-vale': {
-    founders: 'Josiah John Guest, ironmaster of Dowlais, its chairman; Brunel, engineer.',
+    founders: 'Josiah John Guest, ironmaster of Dowlais, as its chairman and Brunel as engineer.',
     milestones: [
       [1836, 'Its Act passes.'],
       [1841, 'Opens from Merthyr Tydfil to Cardiff, to carry iron and coal to the sea.'],
-      [1901, 'The Taff Vale case: the Lords make a trade union pay for a strike, and the Labor Party grows out of the anger.'],
+      [1901, 'In the Taff Vale case, the Lords make a trade union pay for a strike, and the Labor Party grows out of the anger.'],
     ],
   },
   'edinburgh-glasgow': {
     founders: 'John Miller, engineer.',
     milestones: [
       [1838, 'Its Act passes.'],
-      [1842, 'Opens in February; trains are hauled up the Cowlairs incline into Glasgow by rope.'],
+      [1842, 'Opens in February. Trains are hauled up the Cowlairs incline into Glasgow by rope.'],
       [1865, 'Absorbed by the North British.'],
     ],
   },
@@ -725,7 +725,7 @@ const H: Record<string, RoadHistory> = {
     ],
   },
   'michigan-central': {
-    founders: 'Begun by the State of Michigan; bought in 1846 by John Murray Forbes, James F. Joy and Erastus Corning.',
+    founders: 'Begun by the State of Michigan and bought in 1846 by John Murray Forbes, James F. Joy and Erastus Corning.',
     milestones: [
       [1837, 'The state starts its Central Railroad at Detroit.'],
       [1846, 'Sold to the Boston men for two million dollars.'],
@@ -739,18 +739,18 @@ const H: Record<string, RoadHistory> = {
       [1834, 'Chartered as the London and Gore.'],
       [1845, 'Renamed the Great Western.'],
       [1854, 'Opens from Niagara Falls to Windsor, opposite Detroit.'],
-      [1857, 'A train falls through the Desjardins Canal bridge near Hamilton: 59 dead.'],
+      [1857, 'A train falls through the Desjardins Canal bridge near Hamilton, killing 59.'],
       [1882, 'Merged into the Grand Trunk.'],
     ],
   },
   pennsylvania: {
-    founders: 'Philadelphia merchants; J. Edgar Thomson, chief engineer and from 1852 president.',
+    founders: 'Philadelphia merchants, with J. Edgar Thomson as chief engineer and from 1852 president.',
     milestones: [
       [1846, 'Chartered in April, to keep Philadelphia\'s western trade from Baltimore.'],
       [1854, 'Opens the Horseshoe Curve and runs through from Philadelphia to Pittsburgh.'],
       [1857, 'Buys the state\'s Main Line of canals and railroads.'],
       [1869, 'Leases the Fort Wayne road for 999 years and reaches Chicago.'],
-      [1874, 'Thomson dies; Thomas A. Scott succeeds him. It is soon the largest corporation in the world.'],
+      [1874, 'Thomson dies, and Thomas A. Scott succeeds him. It is soon the largest corporation in the world.'],
     ],
   },
   'fort-wayne': {
@@ -780,7 +780,7 @@ const H: Record<string, RoadHistory> = {
     ],
   },
   'northern-central': {
-    founders: 'Built on the old Baltimore and Susquehanna; Simon Cameron of Pennsylvania among its backers.',
+    founders: 'Built on the old Baltimore and Susquehanna, with Simon Cameron of Pennsylvania among its backers.',
     milestones: [
       [1854, 'Formed from the roads between Baltimore, Harrisburg and Sunbury.'],
       [1861, 'Control passes to the Pennsylvania.'],
@@ -791,7 +791,7 @@ const H: Record<string, RoadHistory> = {
     founders: 'Robert L. Stevens and Edwin A. Stevens, of Hoboken.',
     milestones: [
       [1830, 'Chartered in February, with a monopoly of the New York to Philadelphia traffic across New Jersey.'],
-      [1831, 'Robert Stevens designs the T-rail; its engine John Bull arrives from England.'],
+      [1831, 'Robert Stevens designs the T-rail, and its engine John Bull arrives from England.'],
       [1832, 'Pays the state a transit tax on every passenger, which earns New Jersey the name "the State of Camden and Amboy".'],
       [1871, 'Leased to the Pennsylvania with the rest of the United New Jersey companies.'],
     ],
@@ -823,15 +823,15 @@ const H: Record<string, RoadHistory> = {
   'little-miami': {
     milestones: [
       [1836, 'Chartered.'],
-      [1846, 'Opens from Cincinnati to Springfield; with the Mad River road it reaches Lake Erie in 1848.'],
+      [1846, 'Opens from Cincinnati to Springfield. With the Mad River road it reaches Lake Erie in 1848.'],
       [1870, 'Leased to the Pennsylvania.'],
     ],
   },
   'mad-river': {
     milestones: [
       [1832, 'The Mad River and Lake Erie is chartered, the first railroad in Ohio.'],
-      [1838, 'Opens its first miles south from Sandusky; its engine, the Sandusky, is the first in America with a steam whistle.'],
-      [1848, 'Reaches Springfield and the Little Miami: the first line from the Ohio River to Lake Erie.'],
+      [1838, 'Opens its first miles south from Sandusky. Its engine, the Sandusky, is the first in America with a steam whistle.'],
+      [1848, 'Reaches Springfield and the Little Miami, the first line from the Ohio River to Lake Erie.'],
       [1858, 'Sold under foreclosure and reorganized as the Sandusky, Dayton and Cincinnati.'],
     ],
   },
@@ -855,7 +855,7 @@ const H: Record<string, RoadHistory> = {
   'galena-chicago': {
     milestones: [
       [1836, 'The Galena and Chicago Union is chartered, and nothing is built.'],
-      [1848, 'William Ogden revives it; the Pioneer hauls the first train out of Chicago, to the Des Plaines.'],
+      [1848, 'William Ogden revives it, and the Pioneer hauls the first train out of Chicago, to the Des Plaines.'],
       [1853, 'Reaches Freeport, where the Illinois Central carries its trains on to Galena.'],
       [1864, 'Merged into the Chicago and North Western.'],
     ],
@@ -900,7 +900,7 @@ const H: Record<string, RoadHistory> = {
   'boston-providence': {
     milestones: [
       [1831, 'Chartered.'],
-      [1835, 'Opens; its stone Canton Viaduct, built that year, still carries trains.'],
+      [1835, 'Opens. Its stone Canton Viaduct, built that year, still carries trains.'],
       [1888, 'Leased to the Old Colony.'],
     ],
   },
@@ -939,7 +939,7 @@ const H: Record<string, RoadHistory> = {
     milestones: [
       [1852, 'Incorporated.'],
       [1853, 'Takes over the line to Portland, Maine, its ice-free winter port.'],
-      [1859, 'The Victoria Bridge at Montreal is finished, opened by the Prince of Wales the next year; the line reaches Sarnia, the longest railway in the world.'],
+      [1859, 'The Victoria Bridge at Montreal is finished, opened by the Prince of Wales the next year. The line reaches Sarnia, the longest railway in the world.'],
       [1882, 'Absorbs the Great Western of Canada.'],
       [1923, 'Taken over by the government as part of the Canadian National.'],
     ],
@@ -970,7 +970,7 @@ const H: Record<string, RoadHistory> = {
     milestones: [
       [1846, 'Chartered.'],
       [1854, 'Opens from Petersburg to Lynchburg.'],
-      [1865, 'The last supply line into Petersburg; Grant cuts it on April 2 and Lee leaves the city that night.'],
+      [1865, 'The last supply line into Petersburg. Grant cuts it on April 2 and Lee leaves the city that night.'],
       [1870, 'Joined by William Mahone into the Atlantic, Mississippi and Ohio, later the Norfolk and Western.'],
     ],
   },

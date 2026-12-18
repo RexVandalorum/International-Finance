@@ -30,7 +30,7 @@ export function MergerOfferModal({ game, offer, act, onLater }: { game: RailGame
           <div><dt>You would receive</dt><dd><strong>{t.toYou > 0 ? formatDollars(t.toYou) : `${shares.toLocaleString('en-US')} ${buyer.short} shares`}</strong>{t.toYou > 0 && shares > 0 ? ` and ${shares.toLocaleString('en-US')} ${buyer.short} shares` : ''}</dd></div>
           <div><dt>Worth at market</dt><dd>{formatDollars(mine * t.perShare)}, against {formatDollars(mine * c.price)} today</dd></div>
         </dl>
-        <p className="quiet small">The {target.short}&rsquo;s track, treasury and debts go to the {buyer.short}, and you no longer run it. He wants an answer this month; left unanswered, the offer lapses.</p>
+        <p className="quiet small">The {target.short}&rsquo;s track, treasury and debts go to the {buyer.short}, and you no longer run it. He wants an answer this month, and left unanswered, the offer lapses.</p>
         <div className="modal-actions">
           <button className="primary" onClick={() => answer(true)}>Sell the {target.short}</button>
           <button className="secondary" onClick={() => answer(false)}>Refuse</button>

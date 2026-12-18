@@ -189,7 +189,7 @@ export function promotePlaces(state: RailGameState, news: RailNews[]): void {
     risenNow++;
     news.push({ kind: 'report', text: served
       ? `${town.name} has grown to ${p.population.toLocaleString('en-US')} people since the railroad came, with elevators, a bank and a newspaper of its own. It is a town now, and a station where lines may be built.`
-      : `${town.name} has grown to ${p.population.toLocaleString('en-US')} people and is a town now: a station where lines may be built.` });
+      : `${town.name} has grown to ${p.population.toLocaleString('en-US')} people and is a town now, a station where lines may be built.` });
   }
   // Towns that have grown into cities.
   const risen = new Set(state.risen ?? []);
@@ -198,7 +198,7 @@ export function promotePlaces(state: RailGameState, news: RailNews[]): void {
     const now = populationNow(state, c);
     if (now < CITY_SIZE) continue;
     risen.add(c.id);
-    news.push({ kind: 'report', text: `${c.name} has passed ${CITY_SIZE.toLocaleString('en-US')} people, about ${now.toLocaleString('en-US')} now, and is counted a city: big enough for a union station and the merchandise trade.` });
+    news.push({ kind: 'report', text: `${c.name} has passed ${CITY_SIZE.toLocaleString('en-US')} people, about ${now.toLocaleString('en-US')} now, and is counted a city, big enough for a union station and the merchandise trade.` });
   }
   if (risen.size) state.risen = [...risen];
 }

@@ -389,7 +389,7 @@ function TickerWindow({ item, game, network, onSelect, onClose }: { item: Item; 
         <ul className="plain small">
           <li>Call money at {Math.round(callRate(game) * 100)}%, {game.creditCrunch > 0 ? `scarce, and the bond market shut about ${game.creditCrunch} more months` : moneyWord(game).toLowerCase()}.</li>
           <li>Grain trade {grainWord(game).toLowerCase()}; {navigationOpen(game) ? 'boats running on the lakes and canal' : 'the canal and lakes closed by ice'}.</li>
-          {strain(game) >= PANIC_STRAIN && <li className="down">The Street is strained to breaking: a panic could come any week.</li>}
+          {strain(game) >= PANIC_STRAIN && <li className="down">The Street is strained to breaking, and a panic could come any week.</li>}
         </ul>
       )}
       <p className="quiet small">The tape waits while this is open.</p>

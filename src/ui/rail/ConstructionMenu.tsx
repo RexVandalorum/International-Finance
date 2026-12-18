@@ -35,10 +35,10 @@ export interface BuildPick {
 export const NO_PICK: BuildPick = { road: '', tab: 'track', from: '', to: '', city: '' };
 
 const TABS: { id: BuildTab; label: string; icon: IconName; tip: string }[] = [
-  { id: 'track', label: 'Build track', icon: 'shovel', tip: 'Build track: a new line between two cities' },
-  { id: 'upgrades', label: 'Line upgrades', icon: 'double', tip: 'Line upgrades: second track, steel rail and village stops' },
-  { id: 'works', label: 'Infrastructure', icon: 'works', tip: 'Infrastructure: stations, yards, shops and bridges' },
-  { id: 'gauge', label: 'Gauge', icon: 'gauge', tip: 'Gauge: change a line to the standard gauge' },
+  { id: 'track', label: 'Build track', icon: 'shovel', tip: 'Build track for a new line between two cities' },
+  { id: 'upgrades', label: 'Line upgrades', icon: 'double', tip: 'Line upgrades, from second track and steel rail to village stops' },
+  { id: 'works', label: 'Infrastructure', icon: 'works', tip: 'Infrastructure, such as stations, yards, shops and bridges' },
+  { id: 'gauge', label: 'Gauge', icon: 'gauge', tip: 'Change a line to the standard gauge' },
 ];
 
 /** The road the drawer works on: the one picked if you still run it, or else your first. */
@@ -129,7 +129,7 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick: pick0, 
             return (
               <li key={id}>
                 <div role="radio" tabIndex={0} aria-checked={on} className={`company-card${on ? ' active' : ''}`} onClick={() => openRoad(id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openRoad(id); } }}
-                  data-tip={`${rr.name}: ${routeMiles(rr)} miles, ${formatDollars(Math.max(0, c.treasury))} in the treasury${n ? `, ${n} job${n === 1 ? '' : 's'} under way` : ''}`}>
+                  data-tip={`${rr.name}, ${routeMiles(rr)} miles, ${formatDollars(Math.max(0, c.treasury))} in the treasury${n ? `, ${n} job${n === 1 ? '' : 's'} under way` : ''}`}>
                   <button type="button" className="link company-name" data-tip={`Open the ${rr.name}'s window`} onClick={(e) => { e.stopPropagation(); openRoad(id); onSelect({ kind: 'railroad', id }); }}>{rr.short}</button>
                   <span className="company-meta">{routeMiles(rr)} mi · {formatDollarsCompact(Math.max(0, c.treasury))}{n > 0 && <span className="company-jobs"> · {n} building</span>}</span>
                 </div>
@@ -212,7 +212,7 @@ function WorksDesk({ network, game, railroad, act, markup, city, setCity }: { ne
   const asks = (game.worksAsks ?? []).filter((a) => a.railroad === railroad);
   const built = facilitiesOf(game, railroad);
   const name = (id: string) => network.cities.get(id)!.name;
-  if (served.length === 0) return <p className="quiet small">Lay some track first: works go in the cities the road reaches.</p>;
+  if (served.length === 0) return <p className="quiet small">Lay some track first, as works go in the cities the road reaches.</p>;
   return (
     <div className="works">
       {asks.length > 0 && <h3>Waiting on Your Answer</h3>}
@@ -252,7 +252,7 @@ function WorksDesk({ network, game, railroad, act, markup, city, setCity }: { ne
                 {!done && !going && (
                   <div className="pool-actions">
                     <IconButton icon="shovel" disabled={!!problem} label={`Build the ${WORKS[k].label.toLowerCase()}`} text={formatDollars(Math.round(workCost(game, railroad, here, k) * factor))}
-                      tip={problem ?? `Build it: ${formatDollars(Math.round(workCost(game, railroad, here, k) * factor))}, ${WORKS[k].months} months, paid from the treasury`}
+                      tip={problem ?? `Build it for ${formatDollars(Math.round(workCost(game, railroad, here, k) * factor))}, ${WORKS[k].months} months, paid from the treasury`}
                       onClick={() => act({ type: 'orderWork', railroad, city: here, kind: k, ...(markup ? { markup } : {}) })} />
                     <span className="quiet small">{problem ?? (gain > 0 ? `worth about ${formatDollars(Math.round(gain / 1000) * 1000)} a year${WORKS[k].saving ? ' in savings' : ''}` : 'little business yet to judge by')}</span>
                   </div>
@@ -263,7 +263,7 @@ function WorksDesk({ network, game, railroad, act, markup, city, setCity }: { ne
         </ul>
       )}
       {built.length > 0 && (
-        <p className="quiet small">Built: {built.map((f) => `${WORKS[f.kind].label.toLowerCase()} at ${name(f.city)}`).join('; ')}.</p>
+        <p className="quiet small">Already built are {built.map((f) => `${WORKS[f.kind].label.toLowerCase()} at ${name(f.city)}`).join(', ')}.</p>
       )}
       <CrossingsDesk network={network} game={game} railroad={railroad} act={act} />
     </div>
