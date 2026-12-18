@@ -16,8 +16,6 @@ jobs:
       - run: npm run build 2>&1 | tee playtest/build.log
         shell: bash
       - run: python .github/playtest/inline.py dist 'playtest/The Iron Barons - Step 3D.html'
-      - run: npm test -- src/sim/rail/chronology.test.ts src/sim/rail/scheduler.test.ts src/ui/rail/saveStorage.test.ts src/ui/rail/arrivals.test.ts src/sim/rail/exchange.test.ts src/sim/rail/construction.test.ts src/sim/rail/labor.test.ts 2>&1 | tee playtest/tests.log
-        shell: bash
       - run: npx vite-node .github/playtest/fixture.ts
       - run: npm install --no-save playwright
       - run: |

@@ -5,11 +5,12 @@ const html=path.join(dir,'The Iron Barons - Step 3D.html');
 const AUTO='international-finance:rail:save:v3';
 const readAuto=page=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),AUTO);
 const date=page=>page.locator('.dateline').innerText();
+const selectFile=(page,file)=>page.locator('input[type=file]').setInputFiles({name:path.basename(file),mimeType:'application/json',buffer:fs.readFileSync(file)});
 const pause=async page=>{await page.getByRole('button',{name:'Pause',exact:true}).click();};
 async function upload(page,file){
  await page.goto(pathToFileURL(html).href);
  await page.getByRole('button',{name:'Load a Saved Game',exact:true}).click();
- await page.locator('input[type=file]').setInputFiles(file);
+ await selectFile(page,file);
  await page.locator('.title-card').waitFor({state:'detached'});
  await page.locator('summary[aria-label^="Game menu"]').waitFor();
 }
@@ -28,15 +29,15 @@ const errors=[];
 const newPage=async fallback=>{
  const context=await browser.newContext({viewport:{width:1440,height:900},acceptDownloads:true});
  if(fallback) await context.addInitScript(()=>Object.defineProperty(window,'Worker',{value:undefined}));
- const page=await context.newPage(); page.setDefaultTimeout(30000);page.on('pageerror',e=>errors.push(e.message));return page;
+ const page=await context.newPage(); page.setDefaultTimeout(30000);page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message)});return page;
 };
 try{
  const page=await newPage(false);
  await page.goto(pathToFileURL(html).href);
  await page.getByRole('button',{name:'Load a Saved Game',exact:true}).click();
- await page.locator('input[type=file]').setInputFiles(path.join(dir,'damaged.json'));
- await page.getByText('The saved game is not valid JSON.',{exact:false}).waitFor();
- await page.locator('input[type=file]').setInputFiles(path.join(dir,'legacy.json'));
+ await selectFile(page,path.join(dir,'damaged.json'));
+ try { await page.getByText('The saved game is not valid JSON.',{exact:false}).waitFor({timeout:15000}); } catch(e) { console.log('Invalid upload page:',(await page.locator('body').innerText()).slice(0,3000)); throw e; }
+ await selectFile(page,path.join(dir,'legacy.json'));
  await page.locator('.title-card').waitFor({state:'detached'});
  await page.locator('summary[aria-label^="Game menu"]').waitFor();
  await page.waitForFunction(key=>!!localStorage.getItem(key),AUTO);
@@ -89,6 +90,21 @@ try{
  for(const s of states) delete s.clock;
  assert.deepEqual(states[0],states[1]);
  console.log('PASS: worker and fallback month-boundary state are identical (excluding pacing field)');
+ // Exercise the actual event date in the compiled game.
+ const pilot=await newPage(false);
+ await upload(pilot,path.join(dir,'black-friday.json'));
+ await pilot.waitForFunction(key=>!!localStorage.getItem(key),AUTO);
+ let beforePilot=await readAuto(pilot);
+ assert.equal(beforePilot.state.clock.day,23);
+ assert.equal(beforePilot.state.events.includes('black-friday'),false);
+ await pilot.getByRole('button',{name:'1× speed',exact:true}).click();
+ await pilot.waitForFunction(key=>JSON.parse(localStorage.getItem(key)||'null')?.state?.events?.includes('black-friday'),AUTO,{timeout:30000});
+ let event=await readAuto(pilot);
+ const stories=event.state.news.filter(n=>n.text.includes('Black Friday.')||n.text.includes('Gold is run up to 162'));
+ assert.equal(stories.length,2);
+ assert.ok(stories.every(n=>n.day===24&&n.id&&n.occurred.day===24&&n.arrival.day===24));
+ assert.ok(event.state.events.includes('exchange-shock:gold:1869-9'));
+ console.log('PASS: compiled game commits both Black Friday notices and prices on the 24th');
  assert.deepEqual(errors,[]);
  console.log('PASS: no uncaught browser exceptions');
 }finally{await browser.close();}
