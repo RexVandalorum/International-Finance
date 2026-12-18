@@ -35,7 +35,7 @@ try{
  await page.goto(pathToFileURL(html).href);
  await page.getByRole('button',{name:'Load a Saved Game',exact:true}).click();
  await page.locator('input[type=file]').setInputFiles(path.join(dir,'damaged.json'));
- await page.getByText('The saved game is not valid JSON.',{exact:false}).waitFor();
+ await page.getByText(/saved game is not valid JSON/i).waitFor();
  await page.locator('input[type=file]').setInputFiles(path.join(dir,'legacy.json'));
  await page.locator('.title-card').waitFor({state:'detached'});
  await page.locator('summary[aria-label^="Game menu"]').waitFor();
@@ -91,5 +91,5 @@ try{
  console.log('PASS: worker and fallback month-boundary state are identical (excluding pacing field)');
  assert.deepEqual(errors,[]);
  console.log('PASS: no uncaught browser exceptions');
-}finally{await browser.close();}
+}catch(error){for(const context of browser.contexts()){for(const p of context.pages()){console.error('Page:', (await p.locator('body').innerText().catch(()=>'' )).slice(0,1800));}}console.error('Browser errors:',errors);throw error;}finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
