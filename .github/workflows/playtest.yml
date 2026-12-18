@@ -1,0 +1,69 @@
+name: Standalone playtest
+
+on:
+  push:
+    branches: [iron-barons/playtest]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-playtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Bundle a portable HTML game
+        shell: bash
+        run: |
+          cat > vite.playtest.config.ts <<'CONFIG'
+          import { mergeConfig } from 'vite';
+          import base from './vite.config';
+          export default mergeConfig(base, {
+            build: {
+              assetsInlineLimit: 104857600,
+              cssCodeSplit: false,
+              modulePreload: false,
+              rollupOptions: { output: { inlineDynamicImports: true } },
+            },
+          });
+          CONFIG
+          npm exec vite -- build --config vite.playtest.config.ts --outDir dist-playtest
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          root = Path('dist-playtest')
+          html = (root / 'index.html').read_text(encoding='utf-8')
+
+          def inline_script(match):
+              js = (root / match.group(1)).read_text(encoding='utf-8')
+              js = re.sub(r'</script', lambda m: '<\\/script', js, flags=re.I)
+              return '<script type="module">' + js + '</script>'
+
+          def inline_style(match):
+              css = (root / match.group(1)).read_text(encoding='utf-8')
+              css = re.sub(r'</style', lambda m: '<\\/style', css, flags=re.I)
+              return '<style>' + css + '</style>'
+
+          html, scripts = re.subn(r'<script\b[^>]*\bsrc="([^"]+)"[^>]*>\s*</script>', inline_script, html)
+          html, styles = re.subn(r'<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"[^>]*>', inline_style, html)
+          assert scripts == 1, f'Expected one entry script, found {scripts}'
+          assert styles == 1, f'Expected one stylesheet, found {styles}'
+          output = Path('playtest/The Iron Barons - Stabilization.html')
+          output.parent.mkdir(exist_ok=True)
+          output.write_text(html, encoding='utf-8')
+          print(f'{output}: {output.stat().st_size:,} bytes')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: The-Iron-Barons-Stabilization
+          path: playtest/The Iron Barons - Stabilization.html
+          if-no-files-found: error
+          retention-days: 30
