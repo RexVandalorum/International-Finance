@@ -346,7 +346,7 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, s
                   <li key={s.name}>
                     <div>
                       <strong>{s.name}</strong>
-                      <span className="quiet small"> · {MONTH_NAMES[s.month - 1]} {s.year}, worth {formatDollars(s.worth)} · saved {new Date(s.savedAt).toLocaleDateString()}</span>
+                      <span className="quiet small"> · {s.state.clock.day} {MONTH_NAMES[s.month - 1]} {s.year}, worth {formatDollars(s.worth)} · saved {new Date(s.savedAt).toLocaleDateString()}</span>
                     </div>
                     <div className="pool-actions"><button className="link small" onClick={() => onLoad(s.state)}>Load</button></div>
                   </li>
@@ -354,7 +354,7 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, s
               </ul>
             )}
             {slots.notice && <p className="small" role="status">{slots.notice}</p>}
-            {backup && <p><button className="secondary" onClick={() => onLoad(backup)}>Restore previous autosave ({MONTH_NAMES[backup.month - 1]} {backup.year})</button></p>}
+            {backup && <p><button className="secondary" onClick={() => onLoad(backup)}>Restore previous autosave ({backup.clock.day} {MONTH_NAMES[backup.month - 1]} {backup.year})</button></p>}
             <div className="modal-actions">
               <button className="secondary" onClick={() => file.current?.click()}>Load from a file</button>
               <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => upload(e.target.files?.[0])} />

@@ -3,11 +3,14 @@
 import { makeSave, parseSave, readSave, saveMessage, SaveError, stringifySave } from '../../sim/rail/saveGame';
 import type { RailGameState } from '../../sim/rail/railGame';
 
-export const AUTO_KEY = 'international-finance:rail:save:v1';
-export const BACKUP_KEY = 'international-finance:rail:backup:v1';
-export const RECOVERY_KEY = 'international-finance:rail:damaged:v1';
+export const AUTO_KEY = 'international-finance:rail:save:v2';
+export const V1_AUTO_KEY = 'international-finance:rail:save:v1';
+export const BACKUP_KEY = 'international-finance:rail:backup:v2';
+export const V1_BACKUP_KEY = 'international-finance:rail:backup:v1';
+export const RECOVERY_KEY = 'international-finance:rail:damaged:v2';
 export const LEGACY_AUTO_KEY = 'international-finance:rail:v6';
-export const SLOTS_KEY = 'international-finance:rail:saves:v1';
+export const SLOTS_KEY = 'international-finance:rail:saves:v2';
+export const V1_SLOTS_KEY = 'international-finance:rail:saves:v1';
 export const LEGACY_SLOTS_KEY = 'international-finance:rail:saves';
 export const MAX_SAVES = 6;
 
@@ -25,7 +28,7 @@ function browserStorage(): StorageLike { return globalThis.localStorage; }
 export function loadAutoSave(storage?: StorageLike): AutoSave {
   try {
     const s = storage ?? browserStorage();
-    const raw = s.getItem(AUTO_KEY) ?? s.getItem(LEGACY_AUTO_KEY);
+    const raw = s.getItem(AUTO_KEY) ?? s.getItem(V1_AUTO_KEY) ?? s.getItem(LEGACY_AUTO_KEY);
     if (raw !== null) {
       try { return { state: parseSave(raw) }; }
       catch (err) {
@@ -34,13 +37,13 @@ export function loadAutoSave(storage?: StorageLike): AutoSave {
         // be replaced by a previous month in an older build.
         if (err instanceof SaveError && err.unsupported) return { state: null, notice: reason + ' The original save has been kept.' };
         try {
-          const backup = s.getItem(BACKUP_KEY);
+          const backup = s.getItem(BACKUP_KEY) ?? s.getItem(V1_BACKUP_KEY);
           if (backup !== null) return { state: parseSave(backup), notice: reason + ' Recovered the previous autosave; review the game date before continuing.' };
         } catch { /* The original is kept even if the backup is bad too. */ }
         return { state: null, notice: reason + ' No usable backup was found. The original save has been kept.' };
       }
     }
-    const backup = s.getItem(BACKUP_KEY);
+    const backup = s.getItem(BACKUP_KEY) ?? s.getItem(V1_BACKUP_KEY);
     if (backup !== null) return { state: parseSave(backup), notice: 'Recovered the previous autosave. Review the game date before continuing.' };
     return { state: null };
   } catch (err) {
@@ -56,7 +59,7 @@ export function writeAutoSave(state: RailGameState, storage?: StorageLike): stri
     const raw = stringifySave(state);
     const s = storage ?? browserStorage();
     const stored = s.getItem(AUTO_KEY);
-    const previous = stored ?? s.getItem(LEGACY_AUTO_KEY);
+    const previous = stored ?? s.getItem(V1_AUTO_KEY) ?? s.getItem(LEGACY_AUTO_KEY);
     let warning: string | undefined;
     if (previous !== null && previous !== raw) {
       let old: RailGameState | undefined;
@@ -83,7 +86,8 @@ export function writeAutoSave(state: RailGameState, storage?: StorageLike): stri
 
 export function previousAutosave(storage?: StorageLike): AutoSave {
   try {
-    const raw = (storage ?? browserStorage()).getItem(BACKUP_KEY);
+    const s = storage ?? browserStorage();
+    const raw = s.getItem(BACKUP_KEY) ?? s.getItem(V1_BACKUP_KEY);
     return { state: raw === null ? null : parseSave(raw) };
   } catch (err) { return { state: null, notice: saveMessage(err) }; }
 }
@@ -100,7 +104,7 @@ function slot(value: unknown): SavedGame {
 export function loadSlots(storage?: StorageLike): Slots {
   try {
     const s = storage ?? browserStorage();
-    const raw = s.getItem(SLOTS_KEY) ?? s.getItem(LEGACY_SLOTS_KEY);
+    const raw = s.getItem(SLOTS_KEY) ?? s.getItem(V1_SLOTS_KEY) ?? s.getItem(LEGACY_SLOTS_KEY);
     if (raw === null) return { saves: [] };
     const data: unknown = JSON.parse(raw);
     if (!Array.isArray(data)) throw new SaveError('Invalid save list.');

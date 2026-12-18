@@ -7,7 +7,7 @@ import type { Network } from '../../sim/rail/network';
 import { FloatWindow } from './FloatWindow';
 import { Help, Icon, IconButton, TooltipLayer, type IconName } from './Icons';
 import { routeMiles } from '../../sim/rail/network';
-import { navigationOpen, newRailGame, RAIL_SCENARIOS, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
+import { navigationOpen, newRailGame, RAIL_SCENARIOS, worldOf, railNetWorth, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { callRate } from '../../sim/rail/margin';
 import { grainWord, moneyWord } from '../../sim/rail/cycle';
 import { formatDate, formatDollars } from '../format';
@@ -15,9 +15,11 @@ import { ClockControls, useClock } from './Clock';
 import { EventPopup, PopupSettings, popsUp, usePopPrefs } from './EventPopup';
 import { bridgeAskDay, claimDay, hasArrived, meetingDay, offerDay, wagesDay, warningDay, workAskDay } from './arrivals';
 import { agentWordFor, AgentWordPopup, loadAgentWord } from './AgentWord';
+import { closesMonth, nextDay, SimulationSession } from '../../sim/rail/scheduler';
+import { legacyDateNotice } from '../../sim/rail/saveGame';
 import { settleMonth } from './settleMonth';
-import { arrived, Gazette, GazetteOptions, pauseFor, stampToday, useGazettePrefs } from './Gazette';
-import { exchangeOf, exchangeWorth, weekOf } from '../../sim/rail/exchange';
+import { arrived, Gazette, GazetteOptions, pauseFor, useGazettePrefs } from './Gazette';
+import { exchangeOf, exchangeWorth } from '../../sim/rail/exchange';
 import { businessWord, MarketDetail, moodWord, TOPIC_LABEL, type MarketTopic } from './MarketDetail';
 import { LobbyPanel } from './LobbyPanel';
 import { PoliticsTiles } from './PoliticsTiles';
@@ -240,49 +242,40 @@ export function RailApp() {
     setSeen((s) => ({ ...s, [drawer]: turn }));
   }, [drawer, turn]);
 
-  // The game as last set, ahead of the render that shows it, for the month's end to start from.
-  const latest = useRef(game);
-  latest.current = game;
-  /** The month being settled in the background, counted so a game loaded meanwhile is not overwritten. */
-  const settling = useRef<number | null>(null);
-  const settles = useRef(0);
-  /** Your moves made while the month settles, made as the new month opens. */
-  const held = useRef<RailAction[]>([]);
-  const step = (g: RailGameState, a: RailAction, day: number) => {
-    const next = stampToday(railStep(g, a), day);
-    // A company you have just chartered asks for its officers at once.
-    if (a.type === 'found' && next !== g) {
-      const id = `own-${g.nextId}`;
-      queueMicrotask(() => setToStaff((q) => (q.some((s) => s.id === id) ? q : [...q, { id, settled: false }])));
-    }
-    return next;
+  // The session owns the latest committed snapshot (including date), not a
+  // React updater. This prevents stale renders from reverting a command.
+  const [simulationNotice, setSimulationNotice] = useState<string>();
+  const pauseClock = useRef<() => void>(() => {});
+  const sessionRef = useRef<SimulationSession | null>(null);
+  const blocked = useRef(false);
+  if (!sessionRef.current) {
+    sessionRef.current = new SimulationSession(game, setGame,
+      (before, after, action) => {
+        // A newly chartered company asks for its officers at once.
+        if (action.type === 'found' && after !== before) {
+          const id = `own-${before.nextId}`;
+          setToStaff(q => q.some(s => s.id === id) ? q : [...q, { id, settled: false }]);
+        }
+      },
+      action => setSimulationNotice(`A queued ${action.type} order was no longer valid when processed. Review it and try again.`),
+      error => {
+        console.error('Day settlement failed', error);
+        setSimulationNotice('The day could not be settled. The last committed date is safe; pause and try resuming.');
+        pauseClock.current();
+      },
+    );
+  }
+  const session = sessionRef.current;
+  const act = (a: RailAction) => session.submit(a);
+  const tick = () => {
+    if (blocked.current) { clock.pause(); return; }
+    if (session.busy) return;
+    // Only expensive month closes cross the worker boundary. Ordinary days
+    // and weekly exchange events use the identical pure scheduler on-page.
+    session.tick(closesMonth(session.state) ? settleMonth : (state, done) => done(nextDay(state)));
   };
-  const act = (a: RailAction) => {
-    if (settling.current !== null) {
-      held.current.push(a);
-      return;
-    }
-    setGame((g) => (latest.current = step(g, a, clock.day)));
-  };
-  // The month settles itself when the clock runs out its last day; there is no settling it early.
-  // It is worked out in the background, so the page stays live while it is.
-  const settle = () => {
-    const g = latest.current;
-    if (g.finished || settling.current !== null) return;
-    const n = (settling.current = ++settles.current);
-    settleMonth(g, (next) => {
-      if (settling.current !== n) return;
-      settling.current = null;
-      const moves = held.current;
-      held.current = [];
-      const after = moves.reduce((s, a) => step(s, a, 1), next);
-      latest.current = after;
-      setGame(after);
-      // Should the month not have turned (the game over on its last day), lift the clock's wait now.
-      clock.newMonth(after.year === g.year && after.month === g.month);
-    });
-  };
-  const clock = useClock({ year: game.year, month: game.month, finished: game.finished, onMonthEnd: settle });
+  const clock = useClock({ year: game.year, month: game.month, day: game.clock.day, finished: game.finished, onDay: tick });
+  pauseClock.current = clock.pause;
   const [gazettePrefs, setGazettePrefs] = useGazettePrefs();
   const [tickerPrefs, setTickerPrefs] = useTickerPrefs();
   // The report comes at the turn of the month, quarter or year, and stops the clock.
@@ -364,11 +357,6 @@ export function RailApp() {
     clock.pause();
     setWordQueue((q) => [...q, ...show]);
   }, [clock.day, turn]);
-  // The commodity pits trade every week.
-  useEffect(() => {
-    const week = weekOf(clock.day);
-    if (week > (game.exchange?.week ?? 0)) act({ type: 'exchangeWeek', week });
-  }, [clock.day]);
   const worth = railNetWorth(game);
   const controllers: Controllers = useMemo(() => Object.fromEntries(Object.entries(game.companies).map(([id, c]) => [id, c.controller])), [game.companies]);
   // A road newly won or founded: offer to fill its offices.
@@ -488,10 +476,35 @@ export function RailApp() {
   const ending = game.finished && endShown !== game.worthHistory.length;
   /** Choosing who to play: at the first visit, or from the Game menu. */
   const [setup, setSetup] = useState<'first' | 'menu' | 'main' | null>('first');
+  const lastSaved = useRef<{ game: RailGameState; at: number } | null>(null);
   useEffect(() => {
     if (setup === 'first') return;
+    const previous = lastSaved.current;
+    const onlyClock = previous && previous.game.year === game.year && previous.game.month === game.month &&
+      previous.game.clock.sequence + (game.clock.day - previous.game.clock.day) === game.clock.sequence &&
+      previous.game.companies === game.companies && previous.game.news === game.news;
+    const now = Date.now();
+    if (clock.speed && onlyClock && previous && now - previous.at < 1500) return;
+    if (previous?.game === game) return;
     setSaveNotice(writeAutoSave(game));
-  }, [game, setup]);
+    lastSaved.current = { game, at: now };
+  }, [game, setup, clock.speed]);
+  useEffect(() => {
+    if (setup === 'first') return;
+    const flush = () => { writeAutoSave(session.state); };
+    const visibility = () => { if (document.hidden) flush(); };
+    const warn = (event: BeforeUnloadEvent) => {
+      if (session.queuedCount) { event.preventDefault(); event.returnValue = ''; }
+    };
+    window.addEventListener('beforeunload', warn);
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', visibility);
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', visibility);
+    };
+  }, [setup, session]);
   // An officer's request for money for works: it stops the clock on the day it comes in, and once a month after until you answer it or say later.
   // Every request, offer, claim and warning below waits for its own day of the month: nothing made at the settlement comes up all at once.
   const here = (due: number) => hasArrived(game, due, clock.day);
@@ -533,6 +546,7 @@ export function RailApp() {
   useEffect(() => {
     if (warnKey) clock.pause();
   }, [warnKey]);
+  blocked.current = !!(setup || ending || staffing || meeting || owing || workAsk || bridgeAsk || mergerOffer || claimUp || receiverWarn || wageWarn || popQueue.length || wordQueue.length);
   // A market opened from the Conditions boxes, in a window of its own.
   const [marketTopic, setMarketTopic] = useState<MarketTopic | null>(null);
   const [legisFloat, setLegisFloat] = useLegisFloat();
@@ -541,10 +555,10 @@ export function RailApp() {
   const [warming, setWarming] = useState(0);
   /** A new or loaded game: forget the old one's selection and the roads it had won. */
   const replaceGame = (g: RailGameState) => {
-    // A month settling for the game put away is dropped, and the moves held for it.
-    settling.current = null;
-    held.current = [];
-    clock.newMonth(true);
+    clock.pause();
+    lastSaved.current = null;
+    const discarded = session.replace(g);
+    setSimulationNotice(discarded ? `${discarded} queued command(s) belonged to the game you replaced and were discarded.` : undefined);
     known.current = null;
     popSeen.current = null;
     setPopQueue([]);
@@ -555,7 +569,12 @@ export function RailApp() {
     metTurn.current = g.worthHistory.length;
     setSelection(null);
     setRoads([]);
-    setGame(g);
+    setWordQueue([]);
+    setEndShown(null);
+    setWarnsDone({ turn: -1, ids: [] });
+    setAsksLater(-1); setOffersLater(-1); setClaimsLater(-1); setWagesLater(-1);
+    pausedOn.current = "";
+    wordOn.current = "";
   };
   // A road bought by another of yours is gone: its panel goes with it.
   useEffect(() => {
@@ -658,13 +677,13 @@ export function RailApp() {
     <div className="desk map-first">
       <TooltipLayer />
       <header className="topbar">
-        <GameMenu game={game} saveNotice={saveNotice} onNew={() => setSetup('menu')} onLoad={replaceGame} onBiographies={() => setBios(true)} onPictures={() => setPopSettings(true)} onMain={() => { clock.pause(); setSetup('main'); }} />
+        <GameMenu game={game} snapshot={() => session.busy ? null : session.state} saveNotice={simulationNotice ?? legacyDateNotice(game) ?? saveNotice} onNew={() => { clock.pause(); setSetup('menu'); }} onLoad={replaceGame} onBiographies={() => setBios(true)} onPictures={() => setPopSettings(true)} onMain={() => { clock.pause(); setSetup('main'); }} />
         <div className="brand">
           <h1>The Iron Barons</h1>
           <p className="kicker">{scenario.region} · {game.sandbox ? 'Sandbox' : scenario.name}</p>
         </div>
-        <div className="dateline-wrap">
-          <p className="dateline">{game.finished ? 'The game is over' : `${clock.day} ${formatDate(game.year, game.month)}`}</p>
+        <div className="dateline-wrap" title={simulationNotice ?? legacyDateNotice(game)}>
+          <p className="dateline">{game.finished ? 'The game is over' : `${clock.day} ${formatDate(game.year, game.month)}`}{game.clock.legacyMonth && <small role="status" title={legacyDateNotice(game)}> (estimated day)</small>}</p>
           {!game.finished && <div className="month-progress" aria-hidden="true"><span style={{ width: `${(100 * (clock.day - 1)) / clock.days}%` }} /></div>}
         </div>
         <dl className="stats">
@@ -729,12 +748,12 @@ export function RailApp() {
       {bios && <Biographies network={network} scenario={network.scenario} onClose={() => setBios(false)} />}
       {ending && !setup && (
         <EndGame network={network} game={game}
-          onPlayOn={() => { setEndShown(null); setGame((g) => (latest.current = railStep(g, { type: 'playOn' }))); }}
+          onPlayOn={() => { setEndShown(null); act({ type: 'playOn' }); }}
           onNew={() => { setEndShown(game.worthHistory.length); setSetup('menu'); }}
           onClose={() => setEndShown(game.worthHistory.length)} />
       )}
       {setup && (
-        <TitleScreen scenarios={RAIL_SCENARIOS} start={setup === 'menu' ? 'new' : 'home'} canContinue={hadSave || setup !== 'first'} current={game} saveNotice={saveNotice}
+        <TitleScreen scenarios={RAIL_SCENARIOS} start={setup === 'menu' ? 'new' : 'home'} canContinue={hadSave || setup !== 'first'} current={game} saveNotice={simulationNotice ?? legacyDateNotice(game) ?? saveNotice}
           onContinue={() => setSetup(null)} onCancel={setup === 'first' ? undefined : () => setSetup(null)}
           onLoad={(g) => { replaceGame(g); setSetup(null); }}
           onStart={(id, o) => {

@@ -62,7 +62,7 @@ describe('browser save recovery', () => {
     expect(storeSlots([saved], s)).toBeUndefined();
     expect(s.getItem(LEGACY_SLOTS_KEY)).toBe(raw);
     const good = s.getItem(SLOTS_KEY)!;
-    expect(JSON.parse(good)[0].state.version).toBe(1);
+    expect(JSON.parse(good)[0].state.version).toBe(2);
     s.setItem(SLOTS_KEY, JSON.stringify([...JSON.parse(good), { name: 'bad', state: null }]));
     const damaged = s.getItem(SLOTS_KEY);
     expect(loadSlots(s).saves).toHaveLength(1);

@@ -1,10 +1,12 @@
 // A save is untrusted JSON, not a RailGameState until checked. Version 0 is
 // the raw state written by older versions; version 1 wraps the same state.
+import { daysIn, exchangeDay, newClock } from './calendar';
+import { weekOf } from './exchange';
 import { validOrderInput } from './actionValidation';
 import { healFoundersBasis, RAIL_SCENARIOS, type RailGameState } from './railGame';
 
 export const SAVE_FORMAT = 'iron-barons';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 const MAX_SAVE_CHARS = 64 * 1024 * 1024;
 
 export class SaveError extends Error {
@@ -166,6 +168,13 @@ export function validateGame(value: unknown): asserts value is RailGameState {
     if ((state.holdings[id] ?? 0) > c.shares) fail('state.holdings.' + id);
   }
   for (const [id, shares] of Object.entries(state.holdings)) if (shares && !active.has(id)) fail('state.holdings.' + id);
+  shape({ day: shareCount, phase: oneOf('open', 'monthClosed'), sequence: count, legacyMonth: optional(oneOf(true)) })(state.clock, 'state.clock');
+  if (state.clock.day > daysIn(state.year, state.month)) fail('state.clock.day');
+  const week = state.exchange?.week ?? 0;
+  if (week > 3) fail('state.exchange.week');
+  if (state.clock.phase === 'monthClosed') {
+    if (!state.finished || state.clock.day !== daysIn(state.year, state.month) || week !== 0) fail('state.clock.phase');
+  } else if (week !== weekOf(state.clock.day)) fail('state.clock.day (exchange week mismatch)');
   if (state.worthHistory.length === 0) fail('state.worthHistory');
 }
 
@@ -176,22 +185,41 @@ export function makeSave(state: RailGameState): SaveEnvelope {
   return { format: SAVE_FORMAT, version: SAVE_VERSION, state };
 }
 
+// The exact day was never recorded in v0/v1. The exchange week is the
+// earliest day that can be recovered without repeating already committed work.
+function migrateClock(value: unknown): RailGameState {
+  jsonValues(value, 'state');
+  stateShape(value, 'state');
+  const old = value as RailGameState;
+  const week = old.exchange?.week ?? 0;
+  if (week > 3) fail('state.exchange.week');
+  const migrated = { ...structuredClone(old), clock: { ...newClock(), day: exchangeDay(week), legacyMonth: true as const } };
+  validateGame(migrated);
+  return migrated;
+}
+
 /** Decode stored values as well as imported files, without mutating the input. */
 export function readSave(value: unknown): RailGameState {
   const entry = dict(value, 'save');
   if ('format' in entry || 'version' in entry) {
     if (entry.format !== SAVE_FORMAT) throw new SaveError('That file is not an Iron Barons saved game.', true);
+    if (entry.version === 1) return migrateClock(entry.state);
     if (entry.version !== SAVE_VERSION) throw new SaveError('This saved game was written in an unsupported version (' + String(entry.version) + '). Use a compatible game build.', true);
     const state = entry.state;
     validateGame(state);
     return state;
   }
-  validateGame(entry);
-  // Existing legacy migration: repair missing founder purchase basis on a copy
-  // only for version 0. Versioned saves preserve the exact recorded basis.
-  const migrated = healFoundersBasis(structuredClone(entry));
+  // Raw v0 saves also need the historical founder-basis repair. A raw
+  // current state can be read for compatibility with previous export tools.
+  const candidate = 'clock' in entry ? entry : migrateClock(entry);
+  validateGame(candidate);
+  const migrated = healFoundersBasis(structuredClone(candidate));
   validateGame(migrated);
   return migrated;
+}
+
+export function legacyDateNotice(state: RailGameState): string | undefined {
+  return state.clock.legacyMonth ? 'Older save: the exact day was not recorded. Restored the earliest day consistent with its completed exchange week; this month uses the existing settlement rules.' : undefined;
 }
 
 export function parseSave(raw: string): RailGameState {
