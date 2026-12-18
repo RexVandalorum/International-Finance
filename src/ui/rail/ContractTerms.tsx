@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import {
   CONTRACTOR_STOCK_PRICE, contractorById, CONTRACTORS, PAYMENT_PREMIUM, payMix, SHELL_CONTRACTOR, SHELL_MARKUPS,
-  type Contractor, type ContractTerms, type PayMix,
+  type Contractor, type ContractTerms, type PayMix, type Payment,
 } from '../../sim/rail/building';
 import type { RailGameState } from '../../sim/rail/railGame';
 import { shellActive } from '../../sim/rail/shell';
 import { formatDollars, formatDollarsCompact } from '../format';
-import { MixSliders, type MixPart as Part } from './MixSliders';
-import { contractorBondTerms, stockLeft, stockProblem } from '../../sim/rail/contractPaper';
+import { MixSliders, wholeMix, type MixPart as Part } from './MixSliders';
+import { contractorBondTerms, paperLimits, stockLeft, stockProblem } from '../../sim/rail/contractPaper';
 
 // Who builds and how the company pays: the same choices for new track, a
 // second track or steel, and a change of gauge.
@@ -36,7 +36,17 @@ export function contractorTerms(k: Contractor): string {
   return `${price}, ${pace}${hills}, ${honestyWord(k.honesty)}`;
 }
 
-/** Cash, bonds and new stock, each with a tick and a slider, always adding to the whole bill. */
+/** The mix as the player set it, before the sim evens it out to the whole: the sliders show this, so one moves without the others. */
+export function rawMix(spec: { payment?: Payment; mix?: PayMix } | undefined): PayMix {
+  return spec?.mix ? { cash: spec.mix.cash, bonds: spec.mix.bonds, stock: spec.mix.stock } : payMix(spec);
+}
+
+/** Why a contract cannot be let on these terms of payment, or null: the three parts must come to the whole bill. */
+export function mixProblem(spec: { payment?: Payment; mix?: PayMix } | undefined): string | null {
+  return wholeMix(rawMix(spec)) ? null : 'The contract needs to equal 100%.';
+}
+
+/** Cash, bonds and new stock, each a slider with a lock, and a warning until they come to the whole bill. */
 export function PayMixPicker({ mix, setMix, total, game, railroad }: { mix: PayMix; setMix: (m: PayMix) => void; total: number; game: RailGameState; railroad: string }) {
   const c = game.companies[railroad];
   const noStock = !!c && !c.shares;
@@ -45,28 +55,32 @@ export function PayMixPicker({ mix, setMix, total, game, railroad }: { mix: PayM
   // What the contractors would take in paper today, and why not.
   const bondQuote = c ? contractorBondTerms(game, railroad, Math.max(100_000, Math.round(total * mix.bonds))) : { why: 'The contractors will name their terms once the company is founded.' };
   const bondRate = 'rate' in bondQuote ? bondQuote.rate : null;
-  const bondNote = bondRate === null ? `refused: ${'why' in bondQuote ? bondQuote.why : ''}` : `${pct1(bondRate)} interest`;
+  const bondNote = bondRate === null ? null : `${pct1(bondRate)} interest`;
+  const bondWhy = 'why' in bondQuote ? bondQuote.why : '';
   const stockWhy = c ? stockProblem(game, railroad) : null;
   const refusal: Record<Part, string | null> = {
     cash: null,
-    bonds: mix.bonds > 0 && 'why' in bondQuote ? bondQuote.why : null,
-    stock: mix.stock > 0 && stockWhy ? stockWhy : mix.stock > 0 && c ? (stockLeft(game, railroad) < shareCount(total * mix.stock) ? `They will take about ${stockLeft(game, railroad).toLocaleString('en-US')} more shares this year; the rest in cash.` : null) : null,
+    bonds: null,
+    stock: mix.stock > 0 && stockWhy ? stockWhy : mix.stock > 0 && c ? (stockLeft(game, railroad) < shareCount(total * mix.stock) ? `They will take about ${stockLeft(game, railroad).toLocaleString('en-US')} more shares this year.` : null) : null,
   };
   const shares = c && c.price > 0 ? Math.round((total * mix.stock) / (c.price * CONTRACTOR_STOCK_PRICE)) : 0;
+  const bondAdd = `They add ${pct(PAYMENT_PREMIUM.bonds - 1)} to their part.`;
+  const stockAdd = `They add ${pct(PAYMENT_PREMIUM.stock - 1)} to their part.`;
   const note: Record<Part, string> = total > 0 ? {
-    cash: `${formatDollars(total * mix.cash)}, paid as the work goes, of ${formatDollars(Math.max(0, c?.treasury ?? 0))} in the treasury`,
-    bonds: `${formatDollars(total * mix.bonds)} of bonds at par, ${bondNote}; they add ${pct(PAYMENT_PREMIUM.bonds - 1)} to their part`,
-    stock: `about ${shares.toLocaleString('en-US')} new shares at ${pct(CONTRACTOR_STOCK_PRICE)} of the market${c ? `, against ${c.shares.toLocaleString('en-US')} now` : ''}; they add ${pct(PAYMENT_PREMIUM.stock - 1)} to their part`,
+    cash: `${formatDollars(total * mix.cash)} paid as the work goes, from ${formatDollars(Math.max(0, c?.treasury ?? 0))} in the treasury`,
+    bonds: bondNote ? `${formatDollars(total * mix.bonds)} of bonds at par and ${bondNote}. ${bondAdd}` : `Refused. ${bondWhy} Bonds asked for are paid in cash.`,
+    stock: `About ${shares.toLocaleString('en-US')} new shares at ${pct(CONTRACTOR_STOCK_PRICE)} of the market${c ? `, against ${c.shares.toLocaleString('en-US')} now` : ''}. ${stockAdd}`,
   } : {
-    cash: `paid as the work goes, from ${formatDollars(Math.max(0, c?.treasury ?? 0))} in the treasury`,
-    bonds: `bonds at par, ${bondNote}; they add ${pct(PAYMENT_PREMIUM.bonds - 1)} to their part`,
-    stock: `new shares at ${pct(CONTRACTOR_STOCK_PRICE)} of the market; they add ${pct(PAYMENT_PREMIUM.stock - 1)} to their part`,
+    cash: `Paid as the work goes, from ${formatDollars(Math.max(0, c?.treasury ?? 0))} in the treasury`,
+    bonds: bondNote ? `Bonds at par and ${bondNote}. ${bondAdd}` : `Refused. ${bondWhy} Bonds asked for are paid in cash.`,
+    stock: `New shares at ${pct(CONTRACTOR_STOCK_PRICE)} of the market. ${stockAdd}`,
   };
+  const limits = paperLimits(game, railroad, total);
   return (
-    <MixSliders mix={mix} setMix={setMix} label={label} whole="the bill" className="span" legend="Pay with" barred={(p) => p === 'stock' && noStock}
-      legendTip="Contractors paid in cash give the road credit only so far, and stop when the treasury and its credit run out. Paid in paper, they ask no credit. Lock a part to hold it where it is while you move the others. Hover a row for its terms."
-      tip={(p) => `${label[p]}: ${note[p]}`}
-      note={(p) => `${mix[p] > 0 && total > 0 ? formatDollarsCompact(total * mix[p]) : ''}${p === 'bonds' && bondRate !== null && mix.bonds > 0 ? ` at ${pct1(bondRate)}` : ''}`}
+    <MixSliders mix={mix} setMix={setMix} label={label} whole="the bill" wholeName="The contract" className="span" legend="Pay with" barred={(p) => p === 'stock' && noStock}
+      legendTip="Contractors paid in cash give the road credit only so far, and stop when the treasury and its credit run out. Paid in paper, they ask no credit. The three parts must come to 100%. Lock a part, or double-click its slider, to hold it where it is. A small line on a slider marks the most the contractors will take."
+      limit={(p) => (p === 'cash' ? null : limits[p])}
+      note={(p) => note[p]}
       refusal={(p) => (refusal[p] ? `${refusal[p]} What they refuse is paid in cash.` : null)} />
   );
 }
@@ -148,7 +162,7 @@ export function ContractOptions({ game, railroad, terms, setTerms, total, quote 
       ) : (
         <>
           <ContractorPicker game={game} terms={terms} quote={quote} setTerms={(t) => setTerms({ ...terms, contractor: t.contractor, markup: t.markup })} />
-          <PayMixPicker key={railroad} mix={payMix(terms)} setMix={(mix) => setTerms({ ...terms, mix })} total={total} game={game} railroad={railroad} />
+          <PayMixPicker key={railroad} mix={rawMix(terms)} setMix={(mix) => setTerms({ ...terms, mix })} total={total} game={game} railroad={railroad} />
         </>
       )}
     </fieldset>

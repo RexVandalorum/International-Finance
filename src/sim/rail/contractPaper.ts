@@ -107,3 +107,17 @@ export function noteStock(state: RailGameState, c: CompanyState, shares: number)
   const w = stockYear(state, c);
   c.paperShares = { ...w, issued: w.issued + shares };
 }
+
+/**
+ * The most of a bill of `total` the contractors will take in each kind of paper, as a share of the bill:
+ * the bonds the charter still allows and the shares left in this year's room. Null where there is no such limit.
+ */
+export function paperLimits(state: RailGameState, railroad: string, total: number): { bonds: number | null; stock: number | null } {
+  const c = state.companies[railroad];
+  if (!c || total <= 0) return { bonds: null, stock: null };
+  const share = (dollars: number) => (dollars >= total ? null : Math.max(0, dollars / total));
+  const bondQuote = contractorBondTerms(state, railroad, total);
+  const bonds = 'why' in bondQuote ? 0 : share(Math.floor(bondRoom(c)));
+  const stock = stockProblem(state, railroad) ? 0 : share(Math.floor(stockLeft(state, railroad) * Math.max(1, c.price) * CONTRACTOR_STOCK_PRICE));
+  return { bonds, stock };
+}

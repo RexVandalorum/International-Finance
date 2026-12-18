@@ -3,8 +3,9 @@ import { earningsPerShare, operatingRatio, trailing, type CompanyState } from '.
 import { formatDollars, formatPct } from '../format';
 import { cur } from '../../sim/rail/money';
 import { MixSliders } from './MixSliders';
+export { wholeMix } from './MixSliders';
 
-/** Three ways to pay, each a slider with a lock, always making the whole price between them: the same sliders that pay for new construction. */
+/** Three ways to pay, each a slider with a lock, which must come to the whole price between them: the same sliders that pay for new construction. */
 export function MixPicker({ mix, setMix, terms, buyerShort, treasury }: {
   mix: MergerMix; setMix: (m: MergerMix) => void;
   terms: MergerTerms; buyerShort: string; treasury: number;
@@ -16,16 +17,12 @@ export function MixPicker({ mix, setMix, terms, buyerShort, treasury }: {
     stock: terms.newShares > 0 ? `${terms.newShares.toLocaleString('en-US')} new shares, ${terms.ratio.toFixed(2)} for each of theirs` : 'None',
   };
   return (
-    <MixSliders mix={mix} setMix={setMix} label={label} whole="the price" className="tight" legend="Pay with"
-      legendTip="Any mix will do: moving one slider takes the difference from the others, shares first, then bonds, then cash. Lock a part to hold it where it is while you move the others."
+    <MixSliders mix={mix} setMix={setMix} label={label} whole="the price" wholeName="The offer" className="tight" legend="Pay with"
+      legendTip="Any mix will do, so long as the three parts come to 100% of the price. Lock a part, or double-click its slider, to hold it where it is."
       note={(p) => (mix[p] > 0 ? note[p] : '')} />
   );
 }
 
-/** Whether a mix pays the whole price, no more and no less. */
-export function wholeMix(mix: MergerMix): boolean {
-  return Math.round((mix.cash + mix.bonds + mix.stock) * 100) === 100;
-}
 
 /** A road's books in two small tables: a year's earnings against the year before, and the balance as it stands. */
 export function RoadBooks({ c }: { c: CompanyState }) {

@@ -1046,9 +1046,17 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 .mix-row .mix-note { grid-column: 2 / 4; min-height: 1em; }
 .mix-row.off { opacity: 0.55; }
 .mix-bar { display: flex; height: 6px; border: 1px solid var(--ink-soft); border-radius: 3px; overflow: hidden; margin-top: 2px; }
-.mix-bar .cash { background: var(--up); }
-.mix-bar .bonds { background: var(--ink-soft); }
-.mix-bar .stock { background: var(--accent); }
+.mix-bar .cash { background: var(--mix-cash); }
+.mix-bar .bonds { background: var(--mix-bonds); }
+.mix-bar .stock { background: var(--mix-stock); }
+/* Cash green, bonds blue, shares red, the same in every theme. */
+:root { --mix-cash: #3f8f4e; --mix-bonds: #3a6fb0; --mix-stock: #b8403a; }
+.mix-slide { position: relative; display: block; }
+.mix-cap { position: absolute; top: 50%; width: 3px; height: 16px; margin: -8px 0 0 -1.5px; background: var(--mix-stock); box-shadow: 0 0 0 1px var(--paper); border-radius: 1px; pointer-events: none; }
+.mix-bonds .mix-cap { background: var(--mix-bonds); }
+.mix-picker.mix-off { border-color: var(--down); box-shadow: 0 0 0 1px var(--down); }
+.mix-picker.mix-off .mix-bar { border-color: var(--down); }
+.mix-warn { margin: 2px 0 0; }
 .their-books { margin: 6px 0; }
 
 /* The opening menu. */
@@ -2002,7 +2010,7 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 .mix-lock:hover:not(:disabled) { opacity: 1; }
 .mix-lock.on { opacity: 1; background: var(--accent); border-color: var(--accent); color: var(--paper); }
 .mix-lock:disabled { cursor: default; opacity: 0.3; }
-.mix-row.locked input[type='range'] { opacity: 0.6; }
+.mix-row.locked input[type='range'] { opacity: 0.6; cursor: not-allowed; }
 .mix-row .mix-refused { grid-column: 1 / 4; }
 /* A baron's offer for one of your roads. */
 .modal.merger-offer { width: min(620px, 100%); }
