@@ -16,7 +16,7 @@ import { introduceBill, introduceProblem, stateMove, stateMoveProblem } from '..
 import { budgetMonthly, BUDGETS, bodies, LOBBY_SPEND_MAX, tierAt, isTarget, LOBBYISTS, placeProject, PRESETS, projectProblem, setPreset, type ProjectOrder } from '../lobbyist';
 import { GUARD_TIERS, guardTier, payJudgment, payProblem, quash, quashProblem, refuseJudgment } from '../legal';
 import { officialProblem, workOfficial } from '../charters';
-import { askRouteBill, pressProblem, pressRouteBill, routeClaimProblem } from '../routeBills';
+import { askRouteBill, routeMove, routeMoveProblem, pressProblem, pressRouteBill, routeClaimProblem } from '../routeBills';
 import { canManage, type RailGameState, type RailAction } from '../railGame';
 
 /** The politics actions: the new state, the old one when refused, or null for an action not of this kind. */
@@ -26,6 +26,14 @@ export function politicsStep(state: RailGameState, action: RailAction): RailGame
       if (routeClaimProblem(state, action.bill, action.railroad)) return state;
       const next = structuredClone(state);
       askRouteBill(next, action.bill, action.railroad, next.news);
+      return next;
+    }
+    case 'routeBillMove': {
+      if ((action.side !== 1 && action.side !== -1) || !(action.move in MOVES) || routeMoveProblem(state, action.bill, action.move)) return state;
+      const next = structuredClone(state);
+      const rng = new Rng(next.rngState);
+      routeMove(next, action.bill, action.move, action.side, rng, next.news);
+      next.rngState = rng.state;
       return next;
     }
     case 'pressRouteBill': {
