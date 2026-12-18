@@ -39,7 +39,7 @@ const AUTO='international-finance:rail:save:v1',BACK='international-finance:rail
  console.log('PASS: versioned import and previous-autosave rotation');
  await page.evaluate(key=>localStorage.setItem(key,'{broken'),AUTO);
  await page.reload();
- await page.getByText(/Recovered the previous autosave/).waitFor();
+ await page.getByRole('dialog',{name:'The Iron Barons'}).getByText(/Recovered the previous autosave/).waitFor();
  await page.getByRole('button',{name:/Continue the Game/}).click();
  await page.waitForFunction(key=>localStorage.getItem(key)==='{broken',REC);
  auto=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),AUTO);
