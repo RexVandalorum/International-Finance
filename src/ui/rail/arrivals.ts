@@ -5,10 +5,10 @@ import type { MergerOffer } from '../../sim/rail/baronMergers';
 import type { Claim } from '../../sim/rail/claims';
 import type { ReceiverWarning } from '../../sim/rail/receiverWatch';
 
-// The month is settled all at once, but what it brings reaches your desk a day at a time. A request,
-// offer or warning made at the settlement comes up on the day its news comes in, never all on the first.
+// New settlement notices arrive as soon as the next month opens. Legacy saves
+// retain their recorded delivery days and fallback schedule.
 
-type Game = Pick<RailGameState, 'year' | 'month' | 'seed' | 'news' | 'finished'>;
+type Game = Pick<RailGameState, 'year' | 'month' | 'seed' | 'news' | 'finished'> & Partial<Pick<RailGameState, 'clock'>>;
 
 const ym = (year: number, month: number) => year * 12 + month;
 
@@ -19,6 +19,7 @@ const fresh = (game: Game, made: number | undefined) => made !== undefined && ma
 export function dayOfWord(game: Game, key: string, match: (n: RailNews) => boolean): number {
   const days = game.news.filter(match).map((n) => n.day ?? 1);
   if (days.length) return Math.min(...days);
+  if (game.clock?.events === 'dated') return 1;
   const length = new Date(game.year, game.month, 0).getDate();
   let h = (game.seed ^ (ym(game.year, game.month) * 2654435761)) >>> 0;
   for (let k = 0; k < key.length; k++) h = Math.imul(h ^ key.charCodeAt(k), 16777619) >>> 0;

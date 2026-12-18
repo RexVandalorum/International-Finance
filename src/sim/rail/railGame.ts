@@ -1,3 +1,4 @@
+import { datedNews, dateAt, lastDate, type NewsDate } from './chronology';
 import { daysIn, exchangeDay, newClock, type SimulationClock } from './calendar';
 import { financialStateValid, validAction } from './actionValidation';
 import { type ReceiverWarning } from './receiverWatch';
@@ -778,6 +779,10 @@ export interface RailNews {
   railroad?: string;
   /** Day of the month it comes over the wire. */
   day?: number;
+  /** Stable identity and dates for newly committed notices. Older saves lack these. */
+  id?: string;
+  occurred?: NewsDate;
+  arrival?: NewsDate;
   /** A big event, which comes with a picture. */
   pop?: PopId;
   /** Word of next month, from a source of yours, before the papers have it. */
@@ -1266,6 +1271,7 @@ export type RailAction =
   | { type: 'coverShort'; id: string; lots: number }
   /** The commodity pits trade up to this week of the month (0 to 3). */
   | { type: 'exchangeWeek'; week: number }
+  | { type: 'datedEvents' }
   | { type: 'placeOrder'; order: Omit<StandingOrder, 'id' | 'placed' | 'mark' | 'armed'> }
   | { type: 'cancelOrder'; id: string }
   | { type: 'absorb'; buyer: string; target: string; payment: MergerPayment | MergerMix; name?: string }
@@ -2468,7 +2474,7 @@ export function seasonNews(month: number, state?: WinterGame): RailNews[] {
 }
 
 export function advance(state: RailGameState): void {
-  state.clock = { ...newClock(), sequence: state.clock.sequence };
+  state.clock = { ...newClock(), sequence: state.clock.sequence, ...(state.clock.events ? { events: 'dated' as const } : {}) };
   state.month += 1;
   if (state.month > 12) {
     state.month = 1;
@@ -2725,7 +2731,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
     const mine = Object.entries(state.companies).filter(([, c]) => c.controller === PLAYER).map(([id]) => scenario.railroads.find((r) => r.id === id)?.short ?? id);
     state.news = [{ kind: 'report', text: `${opens} ${scenario.startYear}. ${scene} You are ${state.player!.name}, with ${cur()}${Math.round(state.cash).toLocaleString('en-US')} in ready money${mine.length ? ` and the ${mine.join(' and the ')} in your hands` : ''}. History need not go the way it did.` }];
   }
-  state.news = state.news.map(n => ({ ...n, day: n.day ?? 1 }));
+  state.news = datedNews(state.news, dateAt(state), dateAt(state), 'start');
   state.worthHistory = [railNetWorth(state)];
   keepWorthSnap(state, roadNames(state));
   return state;
@@ -2763,6 +2769,11 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
         clock.phase = 'monthClosed';
       }
       next.clock = clock;
+      if (action.type === 'endTurn' && state.clock.events) {
+        const arrival = dateAt(next);
+        const extra = next.news.filter(n => !n.id);
+        if (extra.length) next.news = [...next.news.filter(n => n.id), ...datedNews(extra, lastDate(state), arrival, 'close-extra')];
+      }
     }
     return next;
   } finally {

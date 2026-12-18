@@ -1,3 +1,4 @@
+import { newsIdentity } from '../../sim/rail/chronology';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { isMania } from '../../sim/rail/era';
 import { Ticker, useTickerPrefs } from './Ticker';
@@ -308,16 +309,16 @@ export function RailApp() {
   }, [clock.speed, drawer]);
   const closeReport = () => { setReport(false); setReportWindow(false); };
   // News of a kind the Gazette's options pause for stops the clock on the day it comes in, once.
-  const pausedOn = useRef('');
+  const pausedOn = useRef(new Set<string>());
   useEffect(() => {
     if (!clock.speed) return;
-    const at = `${turn}:${clock.day}`;
-    if (pausedOn.current === at) return;
-    if (pauseFor(game.news, clock.day, gazettePrefs, game, network)) {
-      pausedOn.current = at;
+    const fresh = game.news.filter(n => !pausedOn.current.has(newsIdentity(game.news, n, turn))
+      && pauseFor([n], clock.day, gazettePrefs, game, network));
+    if (fresh.length) {
+      for (const n of fresh) pausedOn.current.add(newsIdentity(game.news, n, turn));
       clock.pause();
     }
-  }, [clock.day, turn]);
+  }, [clock.day, turn, game.news]);
   // The biggest news comes as a picture, on the day it arrives, and stops the clock.
   const [popPrefs, setPopPrefs] = usePopPrefs();
   const [popQueue, setPopQueue] = useState<RailNews[]>([]);
@@ -325,7 +326,7 @@ export function RailApp() {
   const popResume = useRef<number>(0);
   const popSeen = useRef<Set<string> | null>(null);
   useEffect(() => {
-    const key = (n: RailNews) => `${turn}|${n.text}`;
+    const key = (n: RailNews) => newsIdentity(game.news, n, turn);
     const now = game.finished ? game.news : arrived(game.news, clock.day);
     const seen = popSeen.current;
     // A game just opened shows nothing it already had.
@@ -340,23 +341,23 @@ export function RailApp() {
     if (!popQueue.length) popResume.current = clock.speed;
     clock.pause();
     setPopQueue((q) => [...q, ...show]);
-  }, [clock.day, turn, game.news.length]);
+  }, [clock.day, turn, game.news]);
   // Word from a man whose box is ticked in the Agents drawer comes up in a window, on the day it arrives, and stops the clock.
   const [wordQueue, setWordQueue] = useState<RailNews[]>([]);
   const wordResume = useRef<number>(0);
-  const wordOn = useRef('');
+  const wordOn = useRef(new Set<string>());
   useEffect(() => {
     if (!clock.speed || game.finished) return;
-    const at = `${turn}:${clock.day}`;
-    if (wordOn.current === at) return;
-    wordOn.current = at;
     // Word that comes as a picture of its own needs no second window.
-    const show = agentWordFor(game.news, clock.day, loadAgentWord()).filter((n) => !popsUp(n, popPrefs));
+    const fresh = agentWordFor(game.news, clock.day, loadAgentWord())
+      .filter(n => !wordOn.current.has(newsIdentity(game.news, n, turn)));
+    for (const n of fresh) wordOn.current.add(newsIdentity(game.news, n, turn));
+    const show = fresh.filter((n) => !popsUp(n, popPrefs));
     if (!show.length) return;
     if (!wordQueue.length) wordResume.current = clock.speed;
     clock.pause();
     setWordQueue((q) => [...q, ...show]);
-  }, [clock.day, turn]);
+  }, [clock.day, turn, game.news]);
   const worth = railNetWorth(game);
   const controllers: Controllers = useMemo(() => Object.fromEntries(Object.entries(game.companies).map(([id, c]) => [id, c.controller])), [game.companies]);
   // A road newly won or founded: offer to fill its offices.
@@ -573,8 +574,8 @@ export function RailApp() {
     setEndShown(null);
     setWarnsDone({ turn: -1, ids: [] });
     setAsksLater(-1); setOffersLater(-1); setClaimsLater(-1); setWagesLater(-1);
-    pausedOn.current = "";
-    wordOn.current = "";
+    pausedOn.current.clear();
+    wordOn.current.clear();
   };
   // A road bought by another of yours is gone: its panel goes with it.
   useEffect(() => {

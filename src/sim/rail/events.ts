@@ -3,7 +3,8 @@ import { strikeTrait } from './traits';
 import { aggrieved, GROUP_LABEL, GROUP_LABEL_GB, groupPay, laborWreckFactor, scheduleBroken, strikeLength, unionStrikeFactor } from './labor';
 import { isMania } from './era';
 import { strikeFactor } from './works';
-import type { Rng } from '../rng';
+import { Rng } from '../rng';
+import { datedPilot } from './chronology';
 import { PLAYER } from './control';
 import { hash, wageLevel, wagePressure, wreckFactor } from './executives';
 import { plantOf, worldOf, type RailGameState, type RailNews } from './railGame';
@@ -387,11 +388,11 @@ function historyOf(state: RailGameState): { id: string; year: number; month: num
 }
 
 /** Fire this month's historical events. */
-export function timeline(state: RailGameState, news: RailNews[]): void {
+export function timeline(state: RailGameState, news: RailNews[], only?: string): void {
   // A sandbox may be played with the dice's history in place of the calendar's.
   if (state.sandbox && !state.sandbox.history) return;
   for (const e of historyOf(state)) {
-    if (e.year === state.year && e.month === state.month && !state.events.includes(e.id)) {
+    if ((!only || e.id === only) && e.year === state.year && e.month === state.month && !state.events.includes(e.id)) {
       state.events.push(e.id);
       e.run(state, news);
     }
@@ -429,6 +430,41 @@ export function strikeChance(state: RailGameState): number {
   return 0.015 + (state.economy < 0.95 ? 0.02 : 0);
 }
 
+/** Pilot: Black Friday's date is already explicit in the exchange's own
+ * historical copy. Other month-only entries keep their original settlement. */
+export function blackFridayDue(state: RailGameState): boolean {
+  return datedPilot(state) && state.year === 1869 && state.month === 9 && state.clock.day === 24
+    && !state.events.includes('black-friday');
+}
+
+export function strikeReviewDue(state: RailGameState): boolean {
+  return datedPilot(state) && state.clock.day === 15 && !state.clock.strikeReviewed;
+}
+
+/** The original monthly probability and duration, shared by both paths. */
+export function assessWageStrike(state: RailGameState, id: string, rng: Rng, news: RailNews[]): void {
+  const c = state.companies[id]!;
+  const rr = worldOf(state).network.railroads.get(id)!;
+  if ((c.strike ?? 0) > 0 || c.controller !== PLAYER || wagePressure(c) <= 0 || !rr.segments.length
+      || !rng.chance(strikeChance(state) * strikeFactor(state, id) * strikeTrait(state) * wagePressure(c) * unionStrikeFactor(c, state))) return;
+  c.strike = Math.max(1, 2 + Math.floor(rng.next() * 3) + strikeLength(c));
+  const g = aggrieved(c);
+  const who = (isMania(state.scenarioId) ? GROUP_LABEL_GB : GROUP_LABEL)[g].toLowerCase();
+  const why = scheduleBroken(c) ? 'the broken schedule' : groupPay(c, g) < -0.02 ? (wageLevel(c) < -0.02 ? 'the wage cut' : 'their pay, cut below the rest') : 'the way they are worked';
+  news.push({ pop: 'strike', kind: 'event', railroad: id, text: `The ${who} strike on your ${rr.short} over ${why}, and the rest come out with them. Trains are stopped all along the line.${(c.unions ?? 'tolerate') === 'blacklist' ? ' With every leader on the blacklist, the men have nothing to lose and dig in.' : ''}` });
+}
+
+/** An independent, repeatable monthly draw for each road. Do not consume
+ * the settlement's RNG, or roll another chance on every elapsed day. */
+export function reviewWageStrikes(state: RailGameState, news: RailNews[]): void {
+  if (!strikeReviewDue(state)) return;
+  state.clock.strikeReviewed = true;
+  for (const id of Object.keys(state.companies)) {
+    const seed = Math.floor(hash(`${state.seed}|${state.year}|${state.month}|${id}|wage-strike`) * 0x100000000);
+    assessWageStrike(state, id, new Rng(seed), news);
+  }
+}
+
 /** Wrecks on worn track, and walkouts over cut wages. Mutates the state. */
 export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): void {
   const world = worldOf(state);
@@ -438,12 +474,8 @@ export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): voi
     if (c.strike && c.strike > 0) {
       c.strike -= 1;
       if (c.strike === 0 && c.controller === PLAYER) news.push({ kind: 'event', text: `The strike on your ${rr.short} peters out and the men drift back to work.` });
-    } else if (c.controller === PLAYER && wagePressure(c) > 0 && rr.segments.length && rng.chance(strikeChance(state) * strikeFactor(state, id) * strikeTrait(state) * wagePressure(c) * unionStrikeFactor(c, state))) {
-      c.strike = Math.max(1, 2 + Math.floor(rng.next() * 3) + strikeLength(c));
-      const g = aggrieved(c);
-      const who = (isMania(state.scenarioId) ? GROUP_LABEL_GB : GROUP_LABEL)[g].toLowerCase();
-      const why = scheduleBroken(c) ? 'the broken schedule' : groupPay(c, g) < -0.02 ? (wageLevel(c) < -0.02 ? 'the wage cut' : 'their pay, cut below the rest') : 'the way they are worked';
-      news.push({ pop: 'strike', kind: 'event', text: `The ${who} strike on your ${rr.short} over ${why}, and the rest come out with them. Trains are stopped all along the line.${(c.unions ?? 'tolerate') === 'blacklist' ? ' With every leader on the blacklist, the men have nothing to lose and dig in.' : ''}` });
+    } else if (!(datedPilot(state) && state.clock.strikeReviewed)) {
+      assessWageStrike(state, id, rng, news);
     }
     // Too many trains on one track make for missed meets and head-on collisions.
     if (rr.segments.length && rng.chance(COLLISION_CHANCE * overloadShare(state.density, rr, plantOf(state, id, world).capacity) * wreckFactor(c) * laborWreckFactor(c))) {
