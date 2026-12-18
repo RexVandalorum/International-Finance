@@ -1,6 +1,6 @@
 import { contractorById, termsFactor, type ContractTerms } from '../../sim/rail/building';
 import { GAUGE_NAME, regaugeMonths, regaugeProblem, regaugeQuote, regaugeTerms } from '../../sim/rail/gauge';
-import { termsAction } from './ContractTerms';
+import { mixProblem, termsAction } from './ContractTerms';
 import { mergerNames, nameProblem, shortName } from '../../sim/rail/merger';
 import { routeMiles, type Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
@@ -32,7 +32,7 @@ export function GaugeDesk({ network, game, railroad, act, terms }: { network: Ne
       ) : (
         <ul className="plain work-list">
           {(Object.keys(GAUGE_LABEL) as Gauge[]).filter((g) => g !== rr.gauge).map((g) => {
-            const problem = regaugeProblem(game, railroad, g, markup);
+            const problem = mixProblem(terms) ?? regaugeProblem(game, railroad, g, markup);
             const joins = neighbours(g);
             return (
               <li key={g}>

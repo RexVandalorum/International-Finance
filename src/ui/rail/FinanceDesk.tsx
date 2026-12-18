@@ -1,3 +1,4 @@
+import { roadBondRoom } from '../../sim/rail/charterCredit';
 import { darkArtCash } from '../../sim/rail/darkArts';
 import { terminalProblem, withTerminal } from '../../sim/rail/terminals';
 import { TerminalPicker } from './TerminalDesk';
@@ -22,7 +23,7 @@ import {
   DEFAULT_SPEC, MAX_STOCK_ISSUE, payMix, termsFactor, QUALITY, specProblem, STEEL_YEAR, steelPremium, stopLevel, STOCK_ISSUE_DISCOUNT,
   survey, surveyProblem, surveySpur, spurProblem, type BuildQuality, type BuildSpec, type Project, type Survey,
 } from '../../sim/rail/building';
-import { ContractorPicker, PayMixPicker, type ContractorQuote } from './ContractTerms';
+import { ContractorPicker, mixProblem, PayMixPicker, rawMix, type ContractorQuote } from './ContractTerms';
 import { CrossingPicker } from './Crossings';
 import { BRIDGE_TYPES, crossingCost, crossingMonths, type BridgeType } from '../../sim/rail/bridges';
 import type { Network } from '../../sim/rail/network';
@@ -56,7 +57,7 @@ interface Props {
 export function BondSale({ game, railroad, act }: { game: RailGameState; railroad: string; act: (a: RailAction) => void }) {
   const company = game.companies[railroad];
   // Only the issues the charter still allows: a small road is not quoted a large one.
-  const sizes = company ? bondSizes(bondRoom(company)) : [];
+  const sizes = company ? bondSizes(roadBondRoom(game, railroad)) : [];
   const [bondPick, setBondSize] = useState(1_000_000);
   const bondSize = sizes.includes(bondPick) ? bondPick : sizes.filter((n) => n <= bondPick).at(-1) ?? sizes[0] ?? 0;
   const offers = bankOffers(game, railroad, bondSize);
@@ -103,7 +104,7 @@ export function BondSale({ game, railroad, act }: { game: RailGameState; railroa
       {!anyOffer && <PrivateLenders game={game} railroad={railroad} amount={bondSize} act={act} />}
       <DirectorLoan game={game} railroad={railroad} act={act} />
       {!anyOffer && <p className="quiet small">
-        {bondSize > bondRoom(game.companies[railroad]!) ? `Its charter allows bonds up to twice its share capital, ${formatDollars(bondRoom(game.companies[railroad]!))} more. Sell new stock to raise the limit.` : 'No house will take bonds of that size. Bankers lend on earnings that cover the interest, or on a line under construction.'}
+        {bondSize > roadBondRoom(game, railroad) ? `Its charter allows bonds up to twice its share capital, ${formatDollars(bondRoom(game.companies[railroad]!))} more. Sell new stock to raise the limit.` : 'No house will take bonds of that size. Bankers lend on earnings that cover the interest, or on a line under construction.'}
       </p>}
     </div>
   );
@@ -201,7 +202,8 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
     : (from || to ? (stops.length < 2 ? surveyProblem(network, rr, game.projects, from, to, game.year) : routeProblem(game, railroad, stops)) : null))
     ?? specProblem(spec, game.year)
     ?? terminalProblem(game, network, railroad, stops, spec)
-    ?? (payMix(spec).stock > 0 && c.shares === 0 ? 'The company has no shares to pay in.' : null);
+    ?? (payMix(spec).stock > 0 && c.shares === 0 ? 'The company has no shares to pay in.' : null)
+    ?? mixProblem(spec);
   const ready = spur ? !!to : !!(from && to);
   // Each leg surveyed on its own; the contract is the sum of them, built at once.
   const legs = !ready || problem ? [] : spur ? [branch] : stops.slice(1).map((b, k) => survey(network, stops[k]!, b, spec, game.year, buildPrice(game)));
@@ -263,7 +265,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
     needed.length ? `The ${needed.map((st) => `${houseName(st)} ${mania ? 'are' : 'is'} ${moodWord(effectiveMood(game, st))}`).join(' and the ')}. Rivals may fight it. A weak case is held for hearings and passed with costly conditions, and only a bought opposition kills one.` : '',
     served.size > 0 ? 'A new line must start from a city the railroad reaches, or branch from its track as a spur.' : 'A new company can start anywhere.',
   ].filter(Boolean).join(' ');
-  const needsLine = `${mania ? 'Needs an Act' : 'Needs a charter'} from the ${needed.map((st) => `${houseName(st)} (${moodWord(effectiveMood(game, st)).toLowerCase()})`).join(' and the ')}, taking ${CHARTER_MONTHS} months.`;
+  const needsLine = `${mania ? 'Needs an Act' : 'Needs a charter'} from ${needed.map((st) => `${houseName(st)} ${moodWord(effectiveMood(game, st)).toLowerCase()}`).join(', ')}, taking ${CHARTER_MONTHS} months.`;
   return (
     <div className="build">
       {projects.length > 0 && (
@@ -424,7 +426,7 @@ export function ContractForm({ spec, setSpec, year, game, railroad, total, quote
       <div className="span contract-who">
         <ContractorPicker game={game} terms={spec} quote={quote} setTerms={(t) => setSpec({ ...spec, contractor: t.contractor, markup: t.markup })} />
       </div>
-      <PayMixPicker mix={payMix(spec)} setMix={(mix) => setSpec({ ...spec, payment: 'cash', mix })} total={total} game={game} railroad={railroad} />
+      <PayMixPicker mix={rawMix(spec)} setMix={(mix) => setSpec({ ...spec, payment: 'cash', mix })} total={total} game={game} railroad={railroad} />
       <div className="span build-opts">
         <span className="label" style={{ gridColumn: '1 / 4' }}>Track</span>
         <span className="label" style={{ gridColumn: '5 / 7' }}>Rails</span>

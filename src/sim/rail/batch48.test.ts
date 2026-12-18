@@ -31,7 +31,7 @@ describe('fortunes by the year', () => {
     const b1865 = backgroundsFor(1865);
     expect(b1840.consortium.cash).toBeLessThan(b1865.consortium.cash / 3);
     expect(b1840.consortium.money).not.toMatch(/4,000,000/);
-    expect(b1840.profiteer.label).toBe('Army contractor');
+    expect(b1840.profiteer.label).toBe('Army Contractor');
     expect(b1840.speculator.money).not.toMatch(/gold room/);
     const g = newRailGame(indiana1840.id, 3, { name: 'Test', background: 'consortium' });
     expect(g.cash).toBe(b1840.consortium.cash);

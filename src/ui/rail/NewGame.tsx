@@ -43,6 +43,9 @@ function ShortOfCharter({ cash }: { cash: number }) {
 
 function BaronSheet({ scenario, baron, scale = 1 }: { scenario: RailScenario; baron: Baron; scale?: number }) {
   const bio = BIOGRAPHIES.find((x) => x.id === baron.id);
+  // A life written for another scenario tells the same story as this one's
+  // blurb from a later year, so only the blurb shows (Guthrie in Fever).
+  const life = bio && (!bio.scenario || bio.scenario === scenario.id || !baron.blurb) ? bio.paragraphs[0] : undefined;
   const roads = scenario.railroads.filter((r) => r.baron === baron.id);
   const miles = roads.reduce((s, r) => s + routeMiles(r), 0);
   return (
@@ -63,8 +66,8 @@ function BaronSheet({ scenario, baron, scale = 1 }: { scenario: RailScenario; ba
       <ul className="plain baron-traits">
         {(BARON_TRAITS[baron.id] ?? []).map((t) => <li key={t} className="pro-con"><strong>{TRAITS[t].label}</strong><span className="up">{TRAITS[t].good}</span><span className="down">{TRAITS[t].bad}</span></li>)}
       </ul>
-      <p>{bio?.paragraphs[0] ?? baron.blurb}</p>
-      {bio && bio.paragraphs[0] !== baron.blurb && <p className="quiet">{baron.blurb}</p>}
+      <p>{life ?? baron.blurb}</p>
+      {life && baron.blurb && baron.blurb !== life && <p className="quiet">{baron.blurb}</p>}
     </div>
   );
 }

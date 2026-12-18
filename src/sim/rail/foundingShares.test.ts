@@ -30,7 +30,11 @@ describe('setting a new road\'s shares and your part of them', () => {
     expect(bondRoom(c)).toBe(2_000_000);
     expect(bondSizes(bondRoom(c)).at(-1)).toBe(2_000_000);
     expect(bondSizes(bondRoom(c))).not.toContain(5_000_000);
-    expect(bankOffers(g, id, 5_000_000).every((o) => !o.offer)).toBe(true);
+    // Past the charter month only the charter's room is left.
+    const later = structuredClone(g);
+    later.month = later.month === 12 ? 1 : later.month + 1;
+    if (later.month === 1) later.year++;
+    expect(bankOffers(later, id, 5_000_000).every((o) => !o.offer)).toBe(true);
   });
 
   it('charges more for bonds beyond the share capital', () => {

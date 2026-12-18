@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { gatewayGoals } from '../../sim/rail/trunks';
 import { Help, Icon, type IconName } from './Icons';
 import { PLAYER } from '../../sim/rail/control';
@@ -285,6 +285,9 @@ function NewsItemWindow({ item, side, prefs, setPrefs, network, onClose }: {
 }
 
 /** The log: this month so far, then the months before it. */
+/** How long a fresh item keeps its arrival class: longer than its slide and fade in the stylesheet. */
+const NEWS_IN_MS = 5000;
+
 function NewsLog({ game, network, day, prefs, setPrefs, onSelect }: { game: RailGameState; network: Network; day: number; prefs: GazettePrefs; setPrefs: (p: GazettePrefs) => void; onSelect?: (s: Selection) => void }) {
   const [side, setSide] = useState<'all' | Side>('all');
   const [paper, setPaperState] = useState<Paper>(loadPaper);
@@ -306,6 +309,15 @@ function NewsLog({ game, network, day, prefs, setPrefs, onSelect }: { game: Rail
     ...game.archive.map((a) => ({ ...a, items: a.items.filter(keep), now: false })),
   ];
   const hidden = Object.values(prefs.hide).some((l) => l.length > 0);
+  // When each of this month's items first came in while the paper was open. What was there when it opened has no time and
+  // simply stands; what comes in after slides the list down slowly and fades in.
+  const seenAt = useRef<Map<string, number> | null>(null);
+  const keyOf = (n: RailNews) => `${game.year}-${game.month}-${game.news.indexOf(n)}`;
+  const now = Date.now();
+  const nowItems = game.finished ? game.news : arrived(game.news, day);
+  if (!seenAt.current) seenAt.current = new Map(nowItems.map((n) => [keyOf(n), 0]));
+  for (const n of nowItems) if (!seenAt.current.has(keyOf(n))) seenAt.current.set(keyOf(n), now);
+  const isNew = (n: RailNews) => now - (seenAt.current!.get(keyOf(n)) ?? 0) < NEWS_IN_MS;
   return (
     <section className="panel news gazette-log">
       <nav className="paper-stand" aria-label="Papers">
@@ -326,13 +338,15 @@ function NewsLog({ game, network, day, prefs, setPrefs, onSelect }: { game: Rail
         ) : (
           <ol className="news-list log">
             {[...m.items].reverse().map((n, i) => (
-              <li key={i} className={`news-item clickable ${n.kind} ${sideOf(n, game, network)}${n === open ? ' open' : ''}`} title="Click for how this kind of news is shown"
+              <li key={m.now ? keyOf(n) : i} className={`news-item clickable ${n.kind} ${sideOf(n, game, network)}${n === open ? ' open' : ''}${m.now && isNew(n) ? ' news-new' : ''}`} title="Click for how this kind of news is shown"
                 onClick={(e) => { if ((e.target as HTMLElement).closest('button, a')) return; setOpen(n === open ? null : n); }}>
-                <span className="news-kind">
-                  <KindMark kind={n.kind} />
-                  {n.day ? <time>{n.day} {MONTH_NAMES[m.month - 1]!.slice(0, 3)}</time> : null}
-                </span>
-                <span className="news-text"><RoadText text={n.text} network={network} onSelect={onSelect} /></span>
+                <div className="news-body">
+                  <span className="news-kind">
+                    <KindMark kind={n.kind} />
+                    {n.day ? <time>{n.day} {MONTH_NAMES[m.month - 1]!.slice(0, 3)}</time> : null}
+                  </span>
+                  <span className="news-text"><RoadText text={n.text} network={network} onSelect={onSelect} /></span>
+                </div>
               </li>
             ))}
           </ol>

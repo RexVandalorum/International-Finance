@@ -367,7 +367,7 @@ export function startRailCorner(state: RailGameState, baron: string, railroad: s
   const size = roll(state, 'rail-corner-size');
   state.railCorner = { baron, railroad, left: 3 + Math.floor(size * 2), push: 0.06 + 0.04 * size, bought: 0, started: c.price };
   const by = wellConnected(state) ? baronName(state, baron) : 'Somebody';
-  news.push({ kind: 'rivals', railroad, pop: 'lost', text: `${by} is taking every share of your ${roadName(state, railroad)} that is offered, and the price climbs. A corner, and a block of votes with it. You may print shares into his buying from the road's back room.` });
+  news.push({ kind: 'rivals', railroad, pop: 'cornered', text: `${by} is taking every share of your ${roadName(state, railroad)} that is offered, and the price climbs. A corner, and a block of votes with it. You may print shares into his buying from the road's back room.` });
 }
 
 function railCornerMonth(state: RailGameState, news: RailNews[]): void {

@@ -12,7 +12,7 @@ import { SHELL_MARKUPS } from '../../sim/rail/building';
 import { WORK_KINDS, WORKS, workCost, worksGain, workProblem, type WorkKind } from '../../sim/rail/works';
 import { worksBudget, worksBudgetLevel, worksOfficer, WORKS_BUDGET_LABEL, WORKS_BUDGET_SHARE } from '../../sim/rail/worksOfficer';
 import { formatDollars, formatDollarsCompact } from '../format';
-import { termsAction } from './ContractTerms';
+import { mixProblem, termsAction } from './ContractTerms';
 import { OptionTiles } from './FinanceDesk';
 import { Help, IconButton } from './Icons';
 import { loadWord } from './RailDetail';
@@ -174,6 +174,7 @@ export function UpgradesDesk({ network, game, railroad, act, terms }: { network:
   const plant = plantOf(game, railroad).capacity;
   const factor = termsFactor(terms);
   const how = termsAction(terms);
+  const off = mixProblem(terms);
   const city = (id: string) => network.cities.get(id)?.name ?? id;
   const load = (s: Segment) => segmentLoad(game.density, railroad, s, plant);
   const quote = (s: Segment, k: Upgrade) => round(upgradeQuote(game, railroad, s.from, s.to, k) * factor);
@@ -229,7 +230,7 @@ export function UpgradesDesk({ network, game, railroad, act, terms }: { network:
             <li key={`${a.kind}:${a.s.from}:${a.s.to}`}>
               <div className="advice-head">
                 <strong>{a.kind === 'double' ? 'Second track' : 'Steel rails'}, {city(a.s.from)} to {city(a.s.to)}</strong>
-                <IconButton icon={a.kind === 'double' ? 'double' : 'steel'} label={`${a.kind === 'double' ? 'Lay a second track' : 'Relay with steel'}, ${formatDollars(a.cost)}`} text={formatDollarsCompact(a.cost)}
+                <IconButton icon={a.kind === 'double' ? 'double' : 'steel'} disabled={!!off} tip={off ?? undefined} label={`${a.kind === 'double' ? 'Lay a second track' : 'Relay with steel'}, ${formatDollars(a.cost)}`} text={formatDollarsCompact(a.cost)}
                   onClick={() => act({ type: 'upgrade', railroad, from: a.s.from, to: a.s.to, kind: a.kind, ...how })} />
               </div>
               <p className="quiet small">{a.why}</p>
@@ -256,7 +257,7 @@ export function UpgradesDesk({ network, game, railroad, act, terms }: { network:
                 <td className="trade">
                   {(['double', 'steel'] as Upgrade[]).map((k) => {
                     if ((k === 'double' && s.double) || (k === 'steel' && s.rail === 'steel')) return null;
-                    const problem = upgradeProblem(game, railroad, s.from, s.to, k);
+                    const problem = off ?? upgradeProblem(game, railroad, s.from, s.to, k);
                     const cost = formatDollars(quote(s, k));
                     const what = k === 'double' ? 'Lay a second track' : 'Relay with steel rails';
                     return <IconButton key={k} icon={k} disabled={!!problem} className={problem?.includes('under way') ? 'under-way' : ''} label={`${what}, ${cost}`} tip={problem ?? `${what}, ${cost}`}
@@ -282,6 +283,7 @@ function VillageStops({ network, game, railroad, act, terms }: { network: Networ
   const rr = network.railroads.get(railroad)!;
   const factor = termsFactor(terms);
   const how = termsAction(terms);
+  const off = mixProblem(terms);
   const city = (id: string) => network.cities.get(id)?.name ?? id;
   const seen = new Set<string>();
   const options = rr.segments.flatMap((s) => stopOptions(game, railroad, s.from, s.to).map((o) => ({ ...o, s, cost: round(o.cost * factor) })))
@@ -300,7 +302,7 @@ function VillageStops({ network, game, railroad, act, terms }: { network: Networ
         </thead>
         <tbody>
           {shown.map((o) => {
-            const problem = stopProblem(game, railroad, o.s.from, o.s.to, o.town.name);
+            const problem = off ?? stopProblem(game, railroad, o.s.from, o.s.to, o.town.name);
             const what = `Build a depot at ${o.town.name}`;
             const tip = problem ?? `${what}, ${formatDollars(o.cost)}, ${o.feeder} mile${o.feeder === 1 ? '' : 's'} of feeder, about ${o.months} months${o.aid ? `. Promises ${formatDollars(o.aid)} in aid bonds` : ''}${o.town.character === 'grasping' ? '. Holds out for a high price on its right of way' : ''}`;
             return (
@@ -348,7 +350,7 @@ export function GaugeOrder({ network, game, railroad, act, terms, gauge }: { net
   if (going) return <p className="small">Changing to {GAUGE_NAME[going.gauge]}{regaugeTerms(going).contractor === 'shell' ? ', by your own company' : ''}: see Under Way above.</p>;
   const target = gauge && gauge !== rr.gauge ? gauge : '';
   const cost = round(regaugeQuote(game, railroad) * termsFactor(terms));
-  const problem = target ? regaugeProblem(game, railroad, target, terms.contractor === 'shell' ? terms.markup : undefined) : 'Pick a gauge to change to.';
+  const problem = target ? mixProblem(terms) ?? regaugeProblem(game, railroad, target, terms.contractor === 'shell' ? terms.markup : undefined) : 'Pick a gauge to change to.';
   return (
     <>
       <button className="secondary" disabled={!!problem} data-tip={problem ?? 'Freight changing to a road of another gauge has to be unloaded and reloaded, so through shippers avoid it. The change is prepared for months, then every mile of rail is moved in a single day.'} onClick={() => target && act({ type: 'regauge', railroad, gauge: target, ...termsAction(terms) })}>

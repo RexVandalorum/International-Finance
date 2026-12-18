@@ -6,8 +6,8 @@ import { arrestChance, CONTEMPT_FINE, judgmentDue, payProblem, quashCost, quashP
 import { debates, projectCost, projectOdds, projectProblem, projectsFor, type Debate, type ProjectKind } from '../../sim/rail/lobbyist';
 import type { Network } from '../../sim/rail/network';
 import { CONGRESS } from '../../sim/rail/politics';
-import { canManage, type RailAction, type RailGameState } from '../../sim/rail/railGame';
-import { hasRouteBills, installment, openRouteBills, rivalsFor, ROUTE_VOTE_MONTHS, routeVoteOdds, monthsLeft, pressAmount, pressLacks, pressProblem, received, ROUTE_BILLS, ROUTE_REPAY_YEARS, ROUTE_STATE, routeBillTitle, routeBonus, routeClaimProblem, stateBroke, stillOwed, type RouteBill } from '../../sim/rail/routeBills';
+import { canManage, worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { hasRouteBills, installment, openRouteBills, rivalsFor, ROUTE_VOTE_MONTHS, routeMoveProblem, routeVoteOdds, supportFromOdds, monthsLeft, pressAmount, pressLacks, pressProblem, received, ROUTE_BILLS, ROUTE_REPAY_YEARS, ROUTE_STATE, routeBillTitle, routeBonus, routeClaimProblem, stateBroke, stillOwed, type RouteBill } from '../../sim/rail/routeBills';
 import { useState } from 'react';
 import { formatDollars } from '../format';
 import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
@@ -93,7 +93,18 @@ function RouteBillBody({ network, game, act, bill }: { network: Network; game: R
   if (ask && !claim) {
     const short = network.railroads.get(ask.railroad)?.short ?? ask.railroad;
     const left = Math.max(0, ask.filed + ROUTE_VOTE_MONTHS - (game.year * 12 + game.month - 1));
-    return <p className="small">{short}: before the house, votes in {left} mo. <OddsMarks odds={routeVoteOdds(game, bill.id, ask.railroad)} /></p>;
+    const odds = routeVoteOdds(game, bill.id, ask.railroad);
+    const asker = ask.by ? worldOf(game).scenario.barons.find((b) => b.id === ask.by)?.name : undefined;
+    const lobby = [...(asker ? [{ who: asker, push: 1 }] : []), ...rivalsFor(game, bill.id, ask.railroad).map((who) => ({ who, push: -1 }))];
+    return (
+      <ul className="plain bills debate-bill">
+        <BillCard game={game} body={ROUTE_STATE} title={`${short} bonus, ${routeBillTitle(game, bill)}`}
+          blurb={`The ${short} asks the state to lend it ${formatDollars(routeBonus(game, bill))} free of interest for the line.`}
+          ifPassed={`The ${short} gets the bonus, a third at once, and must reach ${network.cities.get(bill.to)?.name ?? bill.to} within ${bill.months / 12} years.`}
+          lobby={lobby} track={{ ...ask, support: supportFromOdds(odds), monthsLeft: left }} want={canManage(game, ask.railroad) ? 1 : -1} by={asker}
+          problem={(m) => routeMoveProblem(game, bill.id, m)} onMove={(m, side) => act({ type: 'routeBillMove', bill: bill.id, move: m, side })} />
+      </ul>
+    );
   }
   if (claim) {
     const short = network.railroads.get(claim.railroad)?.short ?? claim.railroad;
@@ -147,7 +158,8 @@ function routeBillTiles(network: Network, game: RailGameState, act: (a: RailActi
         sub: <>{asker} · vote {left} mo. <OddsMarks odds={odds} /></>,
         tip: bullets(`Before the ${ROUTE_STATE} house`, `${asker} asks for ${formatDollars(routeBonus(game, bill))}`, `Votes in ${left} mo. ${tipOdds(odds)}`,
           ...rivalsFor(game, bill.id, ask.railroad).map((n) => `${n} works against it`),
-          mine ? 'Friends, influence, a lobbyist and a boss in the house help' : 'Refused, it opens again to any road'),
+          mine ? 'Work it like any bill, with testimony, dinners, the papers and favors' : 'Work against it like any bill, or let it pass',
+          'Click for moves'),
         flag: mine && odds < 0.45 ? 'Short of votes' : null,
         body: <RouteBillBody network={network} game={game} act={act} bill={bill} />,
       };

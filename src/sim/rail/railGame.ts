@@ -32,6 +32,7 @@ import { fortuneScale, roundFortune } from './fortune';
 import { type MergerOffer } from './baronMergers';
 import { directorLoansOwed, isDirectorLoan } from './directorLoans';
 import { applyPlayer, type NewGameOptions, type PlayerProfile } from './player';
+import { charterBondLimit } from './charterCredit';
 import { bondTrait, buildCostTrait, premiumTrait, revenueTrait, runningTrait } from './traits';
 import { Rng } from '../rng';
 import {
@@ -795,7 +796,7 @@ export type PopId =
   | 'arrest' | 'warrant' | 'suit' | 'inquiry' | 'shot'
   | 'exposed' | 'bribery' | 'fraud' | 'injunction' | 'verdict' | 'embezzled' | 'disaster' | 'strikebreakers' | 'sabotage' | 'diluted'
   | 'charter' | 'charterLost' | 'election' | 'consolidated' | 'unconsolidated'
-  | 'won' | 'lost' | 'opened' | 'receiver' | 'wreck' | 'strike'
+  | 'won' | 'lost' | 'cornered' | 'opened' | 'receiver' | 'wreck' | 'strike'
   | 'defected'
   | 'margin' | 'panic'
   | 'fortune' | 'richest';
@@ -1151,6 +1152,7 @@ export interface RailGameState {
 
 export type RailAction =
   | { type: 'claimRouteBill'; bill: string; railroad: string }
+  | { type: 'routeBillMove'; bill: string; move: FederalMove; side: 1 | -1 }
   | { type: 'pressRouteBill'; bill: string }
   | { type: 'buy'; railroad: string; shares: number; margin?: boolean }
   | { type: 'repayMargin'; amount: number }
@@ -1479,6 +1481,8 @@ export function bondInputs(state: RailGameState, railroad: string, amount: numbe
   const c = state.companies[railroad];
   if (!c || inDisgrace(c, state.year)) return null;
   const t = trailing(c.results);
+  // In the month it is chartered, a road of yours borrows on your name and its first line.
+  const charter = charterBondLimit(state, railroad);
   return ({
     operatingIncome: t.gross - t.expenses,
     bondInterest: c.bondInterest,
@@ -1488,9 +1492,10 @@ export function bondInputs(state: RailGameState, railroad: string, amount: numbe
     constructionBonds: c.constructionBonds,
     crunch: state.creditCrunch > 0,
     premium: c.controller === PLAYER ? notorietyPremium(state) * premiumTrait(state) + bondTrait(state) - treasurerDiscount(c) - federalBondDiscount(state) : 0,
-    room: bondRoom(c),
+    room: charter === null ? bondRoom(c) : Math.max(bondRoom(c), charter - c.bonds),
     capital: c.shares * parOf(c),
     debt: c.bonds,
+    ...(charter === null ? {} : { charter }),
   });
 }
 

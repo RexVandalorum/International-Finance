@@ -8,7 +8,7 @@ import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { bridgeOpens } from '../../sim/rail/rivers';
 import { formatDollars, formatDollarsCompact } from '../format';
-import { ContractOptions, termsAction, type ContractorQuote } from './ContractTerms';
+import { ContractOptions, mixProblem, termsAction, type ContractorQuote } from './ContractTerms';
 import { IconButton } from './Icons';
 
 // Crossing the great rivers: choosing a bridge or a ferry for a new line,
@@ -94,7 +94,7 @@ export function CrossingModal({ network, game, crossing, ask, act, onClose, onDo
   const pickType = repair ? crossing.type : type;
   const damage = repair && out ? out.damage : 1;
   const q = crossingQuote(game, river, pickType, damage, terms);
-  const problem = crossingProblem(game, railroad, from, to, river, pickType, repair);
+  const problem = crossingProblem(game, railroad, from, to, river, pickType, repair) ?? mixProblem(terms);
   const quote: ContractorQuote = (id) => crossingQuote(game, river, pickType, damage, { ...terms, contractor: id, ...(id === 'shell' ? { markup: terms.markup ?? '5' } : {}) });
   const early = bridgeOpens(river, game.year);
   const asked = ask ?? bridgeAskFor(game, railroad, from, to, river);

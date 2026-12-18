@@ -24,7 +24,7 @@ describe('agents', () => {
     const g = fresh();
     g.cash = 500_000;
     g.player = { ...g.player!, traits: [] };
-    expect(agentProblem(g, 'press', 'editor')).toMatch(/Showman or Friend of the legislature/);
+    expect(agentProblem(g, 'press', 'editor')).toMatch(/Showman or Friend of the Legislature/);
     expect(agentProblem(g, 'detective', 'informers')).toMatch(/Speculator or Ruthless/);
     g.player = { ...g.player!, traits: ['showman'] };
     expect(agentProblem(g, 'press', 'editor')).toBeNull();

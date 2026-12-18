@@ -709,6 +709,14 @@ body.resizing .rail-map { pointer-events: none; }
 .gazette-log .gazette-month h3 { margin: 6px 0 6px; font-size: 0.95rem; border-bottom: 1px solid var(--rule); padding-bottom: 2px; }
 .news-list.log { gap: 7px; }
 .news-list.log .news-item { padding: 3px 8px; border-radius: 3px; }
+.news-list.log .news-item { grid-template-rows: 1fr; }
+.news-list.log .news-body { display: grid; gap: 2px; min-height: 0; }
+/* News that comes in while the Gazette is open: the list slides down slowly to make room, then the item fades in. */
+.news-list.log .news-item.news-new { animation: news-room 1.6s ease-in-out both, news-fade 2.4s ease-in 0.9s both; }
+.news-list.log .news-item.news-new .news-body { overflow: hidden; }
+@keyframes news-room { from { grid-template-rows: 0fr; padding-top: 0; padding-bottom: 0; margin-bottom: -7px; } to { grid-template-rows: 1fr; padding-top: 3px; padding-bottom: 3px; margin-bottom: 0; } }
+@keyframes news-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .news-list.log .news-item.news-new { animation: news-fade 1.2s ease-in both; } }
 .news-list.log .news-item.yours { background: color-mix(in srgb, var(--accent) 8%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent); }
 .news-kind time { color: var(--ink); margin-right: 8px; letter-spacing: 0.04em; }
 
@@ -1046,9 +1054,17 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 .mix-row .mix-note { grid-column: 2 / 4; min-height: 1em; }
 .mix-row.off { opacity: 0.55; }
 .mix-bar { display: flex; height: 6px; border: 1px solid var(--ink-soft); border-radius: 3px; overflow: hidden; margin-top: 2px; }
-.mix-bar .cash { background: var(--up); }
-.mix-bar .bonds { background: var(--ink-soft); }
-.mix-bar .stock { background: var(--accent); }
+.mix-bar .cash { background: var(--mix-cash); }
+.mix-bar .bonds { background: var(--mix-bonds); }
+.mix-bar .stock { background: var(--mix-stock); }
+/* Cash green, bonds blue, shares red, the same in every theme. */
+:root { --mix-cash: #3f8f4e; --mix-bonds: #3a6fb0; --mix-stock: #b8403a; }
+.mix-slide { position: relative; display: block; }
+.mix-cap { position: absolute; top: 50%; width: 3px; height: 16px; margin: -8px 0 0 -1.5px; background: var(--mix-stock); box-shadow: 0 0 0 1px var(--paper); border-radius: 1px; pointer-events: none; }
+.mix-bonds .mix-cap { background: var(--mix-bonds); }
+.mix-picker.mix-off { border-color: var(--down); box-shadow: 0 0 0 1px var(--down); }
+.mix-picker.mix-off .mix-bar { border-color: var(--down); }
+.mix-warn { margin: 2px 0 0; }
 .their-books { margin: 6px 0; }
 
 /* The opening menu. */
@@ -1601,6 +1617,9 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 .new-game.fit .difficulty { margin-top: 8px; gap: 4px; }
 .new-game.fit .difficulty .segmented { margin: 0; }
 .new-game.fit .modal-actions { margin-top: 8px; }
+/* Picking another baron must not move the box or the button: a set height, and room for a long name. */
+.new-game.fit { height: min(680px, calc(100dvh - 24px)); }
+.new-game.fit .modal-actions .primary { min-width: 21rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 600px) { .new-game.fit .baron-picker { grid-template-rows: minmax(90px, 32%) minmax(0, 1fr); } .new-game.fit .baron-list { max-height: none; } }
 .new-game.fit > .segmented { align-self: flex-start; }
 .new-game.fit .baron-sheet-head .portrait { width: 84px; height: auto; }
@@ -1999,7 +2018,7 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 .mix-lock:hover:not(:disabled) { opacity: 1; }
 .mix-lock.on { opacity: 1; background: var(--accent); border-color: var(--accent); color: var(--paper); }
 .mix-lock:disabled { cursor: default; opacity: 0.3; }
-.mix-row.locked input[type='range'] { opacity: 0.6; }
+.mix-row.locked input[type='range'] { opacity: 0.6; cursor: not-allowed; }
 .mix-row .mix-refused { grid-column: 1 / 4; }
 /* A baron's offer for one of your roads. */
 .modal.merger-offer { width: min(620px, 100%); }

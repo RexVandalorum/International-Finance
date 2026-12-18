@@ -316,6 +316,10 @@ interface Props {
 interface View { x: number; y: number; w: number; h: number }
 let FULL: View = { x: 0, y: 0, w: WIDTH, h: HEIGHT };
 const MIN_ZOOM_W = WIDTH / 6;
+/** Screen width (px) at which town names show at their designed size. */
+const NAME_REF_W = 900;
+/** How far a small map may hold names back; villages must still show at full zoom (2.4 × this ≤ 6). */
+const MAX_SMALL_MAP = 2.5;
 
 /**
  * Keep the view on the map: never wider or taller than the map, and never
@@ -366,6 +370,8 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
   useEffect(() => setView(clampView(FULL, aspect.current)), [network.scenario.id]);
   // The screen's shape, so the view can match it and fill it with map.
   const aspect = useRef(WIDTH / HEIGHT);
+  // The map's width on screen, so names keep a readable size in a small map (the charter form's).
+  const [boxW, setBoxW] = useState(NAME_REF_W);
   useEffect(() => {
     const el = svgRef.current;
     if (!fill || !el) return;
@@ -373,6 +379,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       const r = el.getBoundingClientRect();
       if (r.width < 10 || r.height < 10) return;
       aspect.current = r.width / r.height;
+      setBoxW(r.width);
       setView((v) => clampView(v, aspect.current));
     };
     fit();
@@ -474,7 +481,9 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
   const places = useMemo(() => smallPlaces(network), [network]);
   const scale = useMemo(() => tradeScale(network.scenario.cities), [network]);
   // Towns show at one zoom in, villages further in.
-  const zoom = fill ? WIDTH / view.w : 1;
+  // A map narrower than NAME_REF_W counts as less zoomed in, so names and
+  // marks come in later and then hold the size they have on a full-width map.
+  const zoom = fill ? WIDTH / view.w / Math.min(MAX_SMALL_MAP, Math.max(1, NAME_REF_W / boxW)) : 1;
   const shown = places.filter((p) => zoom >= (p.tier === 1 ? 1.35 : 2.4));
   const ink = Math.min(1, 1.6 / zoom);
   const routeKeys = useMemo(() => {

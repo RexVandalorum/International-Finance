@@ -7,9 +7,9 @@ import { controlledBy, PLAYER } from '../../sim/rail/control';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { facilitiesOf, siteProblem, WORK_KINDS, WORKS, workCost, worksGain, workProblem } from '../../sim/rail/works';
 import { formatDollars, formatDollarsCompact } from '../format';
-import { payMix, SHELL_MARKUPS, type ContractTerms } from '../../sim/rail/building';
+import { SHELL_MARKUPS, type ContractTerms } from '../../sim/rail/building';
 import { shellActive } from '../../sim/rail/shell';
-import { ContractorPicker, PayMixPicker } from './ContractTerms';
+import { ContractorPicker, PayMixPicker, rawMix } from './ContractTerms';
 import { BuildDesk } from './FinanceDesk';
 import { Swatch } from './RailDetail';
 import { GaugeOrder, GaugeTiles, RoadUnderWay, UpgradesDesk, WorksReport } from './ConstructionDesks';
@@ -162,7 +162,7 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick: pick0, 
                 <fieldset className="contract terms">
                   <legend>The contract</legend>
                   <ContractorPicker game={game} terms={terms} setTerms={setTerms} />
-                  <PayMixPicker key={road} mix={payMix(terms)} setMix={(mix) => setTerms({ ...terms, mix })} total={0} game={game} railroad={road} />
+                  <PayMixPicker key={road} mix={rawMix(terms)} setMix={(mix) => setTerms({ ...terms, mix })} total={0} game={game} railroad={road} />
                 </fieldset>
               )}
               {pick.tab === 'gauge' && <GaugeOrder network={network} game={game} railroad={road} act={act} terms={terms} gauge={gauge} />}

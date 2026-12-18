@@ -136,6 +136,7 @@ describe('a corner on your own road', () => {
     expect(cornerable(g)).toContain('hudson-river');
     expect(darkArtProblem(g, { type: 'breakCorner', railroad: 'hudson-river' })).toMatch(/Nobody/);
     startRailCorner(g, 'drew', 'hudson-river', g.news);
+    expect(g.news.at(-1)!.pop).toBe('cornered');
     const c0 = structuredClone(g.companies['hudson-river']!);
     streetMonth(g, g.news);
     const c1 = g.companies['hudson-river']!;
