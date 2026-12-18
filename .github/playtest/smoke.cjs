@@ -36,7 +36,7 @@ try{
  await page.goto(pathToFileURL(html).href);
  await page.getByRole('button',{name:'Load a Saved Game',exact:true}).click();
  await selectFile(page,path.join(dir,'damaged.json'));
- try { await page.getByText('The saved game is not valid JSON.',{exact:false}).waitFor({timeout:15000}); } catch(e) { console.log('Invalid upload page:',(await page.locator('body').innerText()).slice(0,3000)); throw e; }
+ try { await page.getByText('That saved game is not valid JSON.',{exact:false}).waitFor({timeout:15000}); } catch(e) { console.log('Invalid upload page:',(await page.locator('body').innerText()).slice(0,3000)); throw e; }
  await selectFile(page,path.join(dir,'legacy.json'));
  await page.locator('.title-card').waitFor({state:'detached'});
  await page.locator('summary[aria-label^="Game menu"]').waitFor();
