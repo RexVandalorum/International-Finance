@@ -7,7 +7,7 @@ import type { Network } from '../../sim/rail/network';
 import { FloatWindow } from './FloatWindow';
 import { Help, Icon, IconButton, TooltipLayer, type IconName } from './Icons';
 import { routeMiles } from '../../sim/rail/network';
-import { healFoundersBasis, navigationOpen, newRailGame, RAIL_SCENARIOS, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
+import { navigationOpen, newRailGame, RAIL_SCENARIOS, worldOf, railNetWorth, railStep, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
 import { callRate } from '../../sim/rail/margin';
 import { grainWord, moneyWord } from '../../sim/rail/cycle';
 import { formatDate, formatDollars } from '../format';
@@ -55,6 +55,7 @@ import { RoadText } from './RoadText';
 import { Dock } from './Dock';
 import { Biographies, GameMenu } from './GameMenu';
 import { TitleScreen } from './TitleScreen';
+import { loadAutoSave, writeAutoSave } from './saveStorage';
 import { ExchangePanel } from './ExchangePanel';
 import { AgentsPanel } from './AgentsPanel';
 import { standingWord } from './PersonalPanel';
@@ -75,7 +76,6 @@ import { controlledBy, PLAYER } from '../../sim/rail/control';
 import { baronColor, INDEPENDENT_COLOR, PLAYER_COLOR, playerColor, setBaronColor, useBaronColors, type Controllers, type Selection } from './selection';
 
 const SCENARIO_ID = 'trunk-lines-1865';
-const SAVE_KEY = 'international-finance:rail:v6';
 const TERRAIN_KEY = 'trunk-lines-terrain';
 const VIEW_KEY = 'international-finance:rail:drawer';
 const NAMES_KEY = 'international-finance:rail:town-names';
@@ -163,30 +163,14 @@ function Shortcuts({ onClose, name }: { onClose: () => void; name: (t: KeyTarget
   );
 }
 
-function loadSave(): RailGameState | null {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    return raw ? healFoundersBasis(JSON.parse(raw) as RailGameState) : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeSave(state: RailGameState) {
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
-  } catch {
-    // Storage can be unavailable; the game still plays.
-  }
-}
-
-
 const freshGame = () => newRailGame(SCENARIO_ID, Math.floor(Math.random() * 2 ** 32));
 
 /** The railroad empire: the map fills the screen, with drawers for everything else. */
 export function RailApp() {
-  const [hadSave] = useState(() => !!loadSave());
-  const [game, setGame] = useState<RailGameState>(() => loadSave() ?? freshGame());
+  const [initialSave] = useState(loadAutoSave);
+  const hadSave = !!initialSave.state;
+  const [saveNotice, setSaveNotice] = useState(initialSave.notice);
+  const [game, setGame] = useState<RailGameState>(() => initialSave.state ?? freshGame());
   const { network } = worldOf(game);
   const scenario = network.scenario;
   const [selection, setSelection] = useState<Selection>(null);
@@ -239,7 +223,6 @@ export function RailApp() {
   const [pick0, setPick] = useState<BuildPick>(NO_PICK);
   const [industryPick, setIndustryPick] = useState<IndustryPick>(NO_INDUSTRY);
 
-  useEffect(() => writeSave(game), [game]);
   useEffect(() => {
     try {
       localStorage.setItem(VIEW_KEY, drawer ?? 'none');
@@ -505,6 +488,10 @@ export function RailApp() {
   const ending = game.finished && endShown !== game.worthHistory.length;
   /** Choosing who to play: at the first visit, or from the Game menu. */
   const [setup, setSetup] = useState<'first' | 'menu' | 'main' | null>('first');
+  useEffect(() => {
+    if (setup === 'first') return;
+    setSaveNotice(writeAutoSave(game));
+  }, [game, setup]);
   // An officer's request for money for works: it stops the clock on the day it comes in, and once a month after until you answer it or say later.
   // Every request, offer, claim and warning below waits for its own day of the month: nothing made at the settlement comes up all at once.
   const here = (due: number) => hasArrived(game, due, clock.day);
@@ -568,7 +555,7 @@ export function RailApp() {
     metTurn.current = g.worthHistory.length;
     setSelection(null);
     setRoads([]);
-    setGame(healFoundersBasis(g));
+    setGame(g);
   };
   // A road bought by another of yours is gone: its panel goes with it.
   useEffect(() => {
@@ -671,7 +658,7 @@ export function RailApp() {
     <div className="desk map-first">
       <TooltipLayer />
       <header className="topbar">
-        <GameMenu game={game} onNew={() => setSetup('menu')} onLoad={replaceGame} onBiographies={() => setBios(true)} onPictures={() => setPopSettings(true)} onMain={() => { clock.pause(); setSetup('main'); }} />
+        <GameMenu game={game} saveNotice={saveNotice} onNew={() => setSetup('menu')} onLoad={replaceGame} onBiographies={() => setBios(true)} onPictures={() => setPopSettings(true)} onMain={() => { clock.pause(); setSetup('main'); }} />
         <div className="brand">
           <h1>The Iron Barons</h1>
           <p className="kicker">{scenario.region} · {game.sandbox ? 'Sandbox' : scenario.name}</p>
@@ -747,7 +734,7 @@ export function RailApp() {
           onClose={() => setEndShown(game.worthHistory.length)} />
       )}
       {setup && (
-        <TitleScreen scenarios={RAIL_SCENARIOS} start={setup === 'menu' ? 'new' : 'home'} canContinue={hadSave || setup !== 'first'} current={game}
+        <TitleScreen scenarios={RAIL_SCENARIOS} start={setup === 'menu' ? 'new' : 'home'} canContinue={hadSave || setup !== 'first'} current={game} saveNotice={saveNotice}
           onContinue={() => setSetup(null)} onCancel={setup === 'first' ? undefined : () => setSetup(null)}
           onLoad={(g) => { replaceGame(g); setSetup(null); }}
           onStart={(id, o) => {

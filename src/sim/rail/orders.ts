@@ -1,3 +1,4 @@
+import { validOrderInput } from './actionValidation';
 import { assetProblem, exchangeOf, instrument, quote, tradeAsset } from './exchange';
 import { buyShares, sellShares, sharesCost, worldOf, type RailGameState, type RailNews } from './railGame';
 import { cur } from './money';
@@ -65,6 +66,7 @@ export function orderAssetName(state: RailGameState, o: Pick<StandingOrder, 'mar
 
 export function orderProblem(state: RailGameState, o: Omit<StandingOrder, 'id' | 'placed' | 'mark' | 'armed'>): string | null {
   if (state.finished) return 'The game is over.';
+  if (!validOrderInput(o)) return 'Name valid order terms and a whole quantity.';
   if ((state.orders?.length ?? 0) >= MAX_ORDERS) return `Your broker holds ${MAX_ORDERS} orders at most.`;
   const price = orderPrice(state, o);
   if (price === null) return 'Nothing of that name is dealt in.';

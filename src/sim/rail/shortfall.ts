@@ -71,7 +71,7 @@ export interface Sale {
 export function saleProceeds(state: RailGameState, sale: Sale): number {
   let got = 0;
   const lots = saleLots(state);
-  for (const key of sale.items ?? []) got += lots.find((l) => l.key === key)?.value ?? 0;
+  for (const key of new Set(sale.items ?? [])) got += lots.find((l) => l.key === key)?.value ?? 0;
   for (const [id, n] of Object.entries(sale.shares ?? {})) {
     const c = state.companies[id];
     const lot = Math.min(Math.floor(n), state.holdings[id] ?? 0);
@@ -83,6 +83,8 @@ export function saleProceeds(state: RailGameState, sale: Sale): number {
 export function coverProblem(state: RailGameState, sale: Sale): string | null {
   const s = state.shortfall;
   if (!s) return 'No bills are waiting.';
+  if (sale.items && new Set(sale.items).size !== sale.items.length) return 'A possession can be sold only once.';
+  if (sale.shares && !Object.values(sale.shares).every(n => Number.isSafeInteger(n) && n >= 0)) return 'Name whole, nonnegative share quantities.';
   if (state.cash + saleProceeds(state, sale) < s.due) return `That would not meet the ${money(s.due)} that is due.`;
   return null;
 }

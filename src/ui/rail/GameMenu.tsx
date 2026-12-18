@@ -6,44 +6,18 @@ import type { RailScenario } from '../../sim/rail/types';
 import { HistoryPages } from './History';
 import { MONTH_NAMES, railNetWorth, type RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
+import { parseSave, saveMessage, stringifySave } from '../../sim/rail/saveGame';
+import { loadSlots, MAX_SAVES, previousAutosave, storeSlots, type SavedGame } from './saveStorage';
 
 // The game menu: start over, keep a copy of the game, or read about the rivals.
 
-const SAVES_KEY = 'international-finance:rail:saves';
-const MAX_SAVES = 6;
-
-interface SavedGame {
-  name: string;
-  savedAt: string;
-  year: number;
-  month: number;
-  worth: number;
-  state: RailGameState;
-}
-
-export function loadSaves(): SavedGame[] {
-  try {
-    const raw = localStorage.getItem(SAVES_KEY);
-    return raw ? (JSON.parse(raw) as SavedGame[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function storeSaves(saves: SavedGame[]): boolean {
-  try {
-    localStorage.setItem(SAVES_KEY, JSON.stringify(saves));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 const when = (g: { year: number; month: number }) => `${MONTH_NAMES[g.month - 1]} ${g.year}`;
 
-export function GameMenu({ game, onNew, onLoad, onBiographies, onPictures, onMain }: { game: RailGameState; onNew: () => void; onLoad: (g: RailGameState) => void; onBiographies: () => void; onPictures: () => void; onMain: () => void }) {
+export function GameMenu({ game, saveNotice, onNew, onLoad, onBiographies, onPictures, onMain }: { game: RailGameState; saveNotice?: string; onNew: () => void; onLoad: (g: RailGameState) => void; onBiographies: () => void; onPictures: () => void; onMain: () => void }) {
   const [panel, setPanel] = useState<'save' | 'load' | 'new' | 'options' | null>(null);
-  const [saves, setSaves] = useState<SavedGame[]>(loadSaves);
+  const [slots, setSlots] = useState(() => ({ saves: [] as SavedGame[], notice: undefined as string | undefined }));
+  const saves = slots.saves;
+  const [backup, setBackup] = useState<RailGameState | null>(null);
   const [name, setName] = useState('');
   const [note, setNote] = useState('');
   const menu = useRef<HTMLDetailsElement>(null);
@@ -71,49 +45,61 @@ export function GameMenu({ game, onNew, onLoad, onBiographies, onPictures, onMai
   const open = (p: typeof panel) => {
     close();
     setNote('');
-    setSaves(loadSaves());
+    const loaded = loadSlots();
+    setSlots({ saves: loaded.saves, notice: loaded.notice });
+    setBackup(previousAutosave().state);
     setName(`Game of ${when(game)}`);
     setPanel(p);
   };
 
   const save = () => {
     const entry: SavedGame = { name: name.trim() || `Game of ${when(game)}`, savedAt: new Date().toISOString(), year: game.year, month: game.month, worth: railNetWorth(game), state: game };
-    const next = [entry, ...saves.filter((s) => s.name !== entry.name)].slice(0, MAX_SAVES);
-    if (storeSaves(next)) {
-      setSaves(next);
-      setNote(`Saved as "${entry.name}".`);
-    } else setNote('The browser has no room for another save. Delete one, or download the game as a file.');
+    const loaded = loadSlots();
+    if (loaded.notice) { setNote(loaded.notice); return; }
+    const next = [entry, ...loaded.saves.filter((s) => s.name !== entry.name)].slice(0, MAX_SAVES);
+    const error = storeSlots(next);
+    if (error) setNote(error);
+    else {
+      setSlots({ saves: next, notice: undefined });
+      setNote('Saved as "' + entry.name + '".');
+    }
   };
   const download = () => {
-    const blob = new Blob([JSON.stringify(game)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `trunk-line-wars-${game.year}-${String(game.month).padStart(2, '0')}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    try {
+      const blob = new Blob([stringifySave(game)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'iron-barons-' + game.year + '-' + String(game.month).padStart(2, '0') + '.json';
+      a.click();
+      const url = a.href;
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) { setNote(saveMessage(err)); }
   };
   const upload = async (f: File | undefined) => {
     if (!f) return;
     try {
-      const g = JSON.parse(await f.text()) as RailGameState;
-      if (!g.companies || !g.scenarioId || typeof g.year !== 'number') throw new Error('not a game');
+      const g = parseSave(await f.text());
       onLoad(g);
       setPanel(null);
-    } catch {
-      setNote('That file is not a saved game.');
-    }
+    } catch (err) {
+      setNote(saveMessage(err));
+    } finally { if (file.current) file.current.value = ''; }
   };
   const remove = (n: string) => {
-    const next = saves.filter((s) => s.name !== n);
-    storeSaves(next);
-    setSaves(next);
+    const loaded = loadSlots();
+    if (loaded.notice) { setNote(loaded.notice); return; }
+    const next = loaded.saves.filter((s) => s.name !== n);
+    const error = storeSlots(next);
+    if (error) setNote(error);
+    else setSlots({ saves: next, notice: undefined });
   };
 
   return (
     <>
       <details className="game-menu" ref={menu}>
-        <summary aria-label="Game menu" data-tip="Game menu to save, load and set options"><Icon name="menu" size={18} /></summary>
+        <summary aria-label={saveNotice ? "Game menu — save warning" : "Game menu"} data-tip={saveNotice ?? "Game menu to save, load and set options"}><Icon name="menu" size={18} />{saveNotice && <strong aria-hidden="true">!</strong>}</summary>
         <div className="game-menu-pop" role="menu">
+          {saveNotice && <p className="small" role="status">{saveNotice}</p>}
           <button role="menuitem" onClick={() => open('new')}>Start a new game</button>
           <button role="menuitem" onClick={() => open('save')}>Save the game</button>
           <button role="menuitem" onClick={() => open('load')}>Load a saved game</button>
@@ -151,9 +137,11 @@ export function GameMenu({ game, onNew, onLoad, onBiographies, onPictures, onMai
                   <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
                 </label>
                 <div className="modal-actions">
-                  <button className="primary" onClick={save}>Save</button>
+                  <button className="primary" disabled={!!slots.notice} onClick={save}>Save</button>
                   <button className="secondary" onClick={download}>Download as a file</button>
                 </div>
+                {slots.notice && <p className="small" role="status">{slots.notice}</p>}
+                {saveNotice && <p className="small" role="status">{saveNotice}</p>}
                 {note && <p className="small" role="status">{note}</p>}
               </>
             )}
@@ -170,12 +158,14 @@ export function GameMenu({ game, onNew, onLoad, onBiographies, onPictures, onMai
                         </div>
                         <div className="pool-actions">
                           <button className="link small" onClick={() => { onLoad(s.state); setPanel(null); }}>Load</button>
-                          <button className="link small" onClick={() => remove(s.name)}>Delete</button>
+                          <button className="link small" disabled={!!slots.notice} onClick={() => remove(s.name)}>Delete</button>
                         </div>
                       </li>
                     ))}
                   </ul>
                 )}
+                {slots.notice && <p className="small" role="status">{slots.notice}</p>}
+                {backup && <p><button className="secondary" onClick={() => { onLoad(backup); setPanel(null); }}>Restore previous autosave ({when(backup)})</button></p>}
                 <div className="modal-actions">
                   <button className="secondary" onClick={() => file.current?.click()}>Load from a file</button>
                   <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => upload(e.target.files?.[0])} />

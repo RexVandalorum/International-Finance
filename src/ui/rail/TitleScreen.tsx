@@ -6,7 +6,8 @@ import { CALENDAR_FIRST, CALENDAR_LAST, CLIMATE_ORDER, CLIMATES, GROWTHS, LATE_S
 import { INTERVAL_MAX, INTERVAL_MIN, madeRoads, MAX_RIVALS, MAX_ROADS } from '../../sim/rail/sandboxSetup';
 import type { RailScenario } from '../../sim/rail/types';
 import { formatDollars } from '../format';
-import { loadSaves } from './GameMenu';
+import { loadSlots, previousAutosave } from './saveStorage';
+import { parseSave, saveMessage } from '../../sim/rail/saveGame';
 import { HistoryPages } from './History';
 import { NewGame } from './NewGame';
 import { RailMap } from './RailMap';
@@ -201,12 +202,13 @@ function SandboxSetup({ scenarios, scenarioId, setScenarioId, rules, setRules, h
   );
 }
 
-export function TitleScreen({ scenarios, start = 'home', canContinue, current, onContinue, onStart, onLoad, onCancel }: {
+export function TitleScreen({ scenarios, start = 'home', canContinue, current, saveNotice, onContinue, onStart, onLoad, onCancel }: {
   scenarios: RailScenario[];
   start?: TitlePage;
   /** A game is already on the table. */
   canContinue: boolean;
   current?: RailGameState;
+  saveNotice?: string;
   onContinue: () => void;
   onStart: (scenarioId: string, o: NewGameOptions) => void;
   onLoad: (g: RailGameState) => void;
@@ -225,7 +227,9 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, o
   // The sandbox is built on the American map for now: its calendar runs over the American century.
   const sandboxScenarios = scenarios.filter((x) => !x.currency || x.currency === '$');
   const network = useMemo(() => buildNetwork(scenario), [scenario]);
-  const saves = useMemo(() => (page === 'load' ? loadSaves() : []), [page]);
+  const slots = useMemo(() => (page === 'load' ? loadSlots() : { saves: [], notice: undefined }), [page]);
+  const saves = slots.saves;
+  const backup = useMemo(() => page === 'load' ? previousAutosave().state : null, [page]);
   const calendar = rules.calendar ?? scenario.startYear;
   const span = scenario.endYear - scenario.startYear;
   // Play runs for its years from the day you arrive.
@@ -237,12 +241,11 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, o
   const upload = async (f: File | undefined) => {
     if (!f) return;
     try {
-      const g = JSON.parse(await f.text()) as RailGameState;
-      if (!g.companies || !g.scenarioId || typeof g.year !== 'number') throw new Error('not a game');
+      const g = parseSave(await f.text());
       onLoad(g);
-    } catch {
-      setNote('That file is not a saved game.');
-    }
+    } catch (err) {
+      setNote(saveMessage(err));
+    } finally { if (file.current) file.current.value = ''; }
   };
   const back = (to: TitlePage = 'home') => <button className="link title-back" onClick={() => setPage(to)}>◂ Back</button>;
 
@@ -263,6 +266,7 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, o
               <h1>The Iron Barons</h1>
             </header>
             <div className="title-plate"><TitleArt /></div>
+            {saveNotice && <p className="small" role="status">{saveNotice}</p>}
             <nav className="title-menu" aria-label="Main menu">
               {canContinue && current && <button className="primary" onClick={onContinue}>Continue the Game <span className="small">{MONTH_NAMES[current.month - 1]} {current.year}</span></button>}
               <button className={canContinue ? 'secondary' : 'primary'} onClick={() => setPage('new')}>Start a New Game</button>
@@ -349,6 +353,8 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, o
                 ))}
               </ul>
             )}
+            {slots.notice && <p className="small" role="status">{slots.notice}</p>}
+            {backup && <p><button className="secondary" onClick={() => onLoad(backup)}>Restore previous autosave ({MONTH_NAMES[backup.month - 1]} {backup.year})</button></p>}
             <div className="modal-actions">
               <button className="secondary" onClick={() => file.current?.click()}>Load from a file</button>
               <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => upload(e.target.files?.[0])} />
