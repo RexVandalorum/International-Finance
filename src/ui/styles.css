@@ -709,6 +709,14 @@ body.resizing .rail-map { pointer-events: none; }
 .gazette-log .gazette-month h3 { margin: 6px 0 6px; font-size: 0.95rem; border-bottom: 1px solid var(--rule); padding-bottom: 2px; }
 .news-list.log { gap: 7px; }
 .news-list.log .news-item { padding: 3px 8px; border-radius: 3px; }
+.news-list.log .news-item { grid-template-rows: 1fr; }
+.news-list.log .news-body { display: grid; gap: 2px; min-height: 0; }
+/* News that comes in while the Gazette is open: the list slides down slowly to make room, then the item fades in. */
+.news-list.log .news-item.news-new { animation: news-room 1.6s ease-in-out both, news-fade 2.4s ease-in 0.9s both; }
+.news-list.log .news-item.news-new .news-body { overflow: hidden; }
+@keyframes news-room { from { grid-template-rows: 0fr; padding-top: 0; padding-bottom: 0; margin-bottom: -7px; } to { grid-template-rows: 1fr; padding-top: 3px; padding-bottom: 3px; margin-bottom: 0; } }
+@keyframes news-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .news-list.log .news-item.news-new { animation: news-fade 1.2s ease-in both; } }
 .news-list.log .news-item.yours { background: color-mix(in srgb, var(--accent) 8%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent); }
 .news-kind time { color: var(--ink); margin-right: 8px; letter-spacing: 0.04em; }
 
