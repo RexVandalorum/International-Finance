@@ -795,7 +795,7 @@ export type PopId =
   | 'arrest' | 'warrant' | 'suit' | 'inquiry' | 'shot'
   | 'exposed' | 'bribery' | 'fraud' | 'injunction' | 'verdict' | 'embezzled' | 'disaster' | 'strikebreakers' | 'sabotage' | 'diluted'
   | 'charter' | 'charterLost' | 'election' | 'consolidated' | 'unconsolidated'
-  | 'won' | 'lost' | 'opened' | 'receiver' | 'wreck' | 'strike'
+  | 'won' | 'lost' | 'cornered' | 'opened' | 'receiver' | 'wreck' | 'strike'
   | 'defected'
   | 'margin' | 'panic'
   | 'fortune' | 'richest';
