@@ -20,7 +20,7 @@ const AUTO='international-finance:rail:save:v1',BACK='international-finance:rail
  console.log('PASS: legacy import, malformed file reports error, versioned autosave');
  await page.locator('summary[aria-label^="Game menu"]').click();
  await page.getByRole('menuitem',{name:'Save the game'}).click();
- await page.getByLabel('Name').fill('Smoke campaign');
+ await page.getByRole('textbox',{name:'Name',exact:true}).fill('Smoke campaign');
  await page.getByRole('button',{name:'Save',exact:true}).click();
  await page.waitForFunction(key=>!!localStorage.getItem(key),SLOTS);
  const slot=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),SLOTS);
