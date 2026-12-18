@@ -343,6 +343,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
   const edges = network.scenario.cities.some((c) => c.edge);
   const through: Record<string, Record<string, number>> = {};
   const handed: Record<string, Record<string, number>> = {};
+  const revenueFactor = (road: string, f: Freight) => (input.disruption?.[road] ?? 1) * (input.service?.[road] ?? 1) * (input.boost?.[road]?.[f] ?? 1);
   const carry = (from: string, to: string, f: Freight, options: RouteOption[], volume: number, slices?: Slice[]) => {
     const ck = `${from}>${to}>${f}`;
     const edge = !edges ? undefined : network.cities.get(from)?.edge ? from : network.cities.get(to)?.edge ? to : undefined;
@@ -350,6 +351,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
       const v = volume * option.share;
       const over = edge && option.route.legs.find((l) => l.from === edge || l.to === edge)?.railroad;
       let overRevenue = 0;
+      const roadsCarried = new Set<string>();
       const taper = haulTaper(option.route.miles);
       const costTaper = Math.sqrt(taper);
       for (const leg of option.route.legs) {
@@ -365,8 +367,8 @@ export function operateMonth(input: OperateInput): MonthTraffic {
           if (sl.kept) rawKept[sl.idx]! += revenue;
         }
         res.revenue[f] += revenue;
-        if (over && over !== rr.id) (through[rr.id] ??= {})[over] = (through[rr.id]![over] ?? 0) + revenue;
-        else if (over) overRevenue += revenue;
+        if (over && over !== rr.id) (through[rr.id] ??= {})[over] = (through[rr.id]![over] ?? 0) + revenue * revenueFactor(rr.id, f);
+        else if (over) overRevenue += revenue * revenueFactor(rr.id, f);
         const steady = slices?.some((sl) => sl.steady && deals[sl.idx]!.railroad === rr.id) ? STEADY_COST : 1;
         res.runningCost += (v * leg.miles * BASE_COST[f] * (rr.costFactor ?? 1) * costMult(rr.id) * costTaper * costLevel * beyondRange(rr.id, leg.miles) * steady) / 100;
         // A disruption reduces the work this road actually performs. Keep
@@ -377,12 +379,19 @@ export function operateMonth(input: OperateInput): MonthTraffic {
         else res.tonMiles += carriedVolume * leg.miles;
         for (const k of keysOf(leg)) density[k] = (density[k] ?? 0) + carriedVolume;
         const c = carried[rr.id]!.get(ck) ?? { from, to, freight: f, volume: 0, revenue: 0 };
-        c.volume += carriedVolume;
+        if (!roadsCarried.has(rr.id)) {
+          c.volume += carriedVolume;
+          roadsCarried.add(rr.id);
+        }
         c.revenue += revenue;
         carried[rr.id]!.set(ck, c);
       }
       if (over && overRevenue > 0) {
-        for (const leg of option.route.legs) if (leg.railroad !== over) (handed[leg.railroad] ??= {})[over] = (handed[leg.railroad]![over] ?? 0) + overRevenue;
+        // A route can revisit a road. Attribute the edge road's earnings to
+        // each distinct feeding road once, not once per leg.
+        for (const feeder of new Set(option.route.legs.map(leg => leg.railroad))) {
+          if (feeder !== over) (handed[feeder] ??= {})[over] = (handed[feeder]![over] ?? 0) + overRevenue;
+        }
       }
     }
   };
@@ -447,8 +456,6 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     }
     const sv = input.service?.[rr.id] ?? 1;
     if (sv !== 1) for (const k of Object.keys(res.revenue) as RevenueSource[]) res.revenue[k] *= sv;
-    const thru = through[rr.id];
-    if (thru && d * sv !== 1) for (const k of Object.keys(thru)) thru[k]! *= d * sv;
     for (const [k, b] of Object.entries(input.boost?.[rr.id] ?? {}) as [RevenueSource, number][]) res.revenue[k] *= b;
     res.gross = FREIGHTS.reduce((s, f) => s + res.revenue[f], 0) + res.revenue.local;
     const wear = res.runningCost * TRACK_WEAR;
@@ -459,7 +466,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     res.net = res.gross - res.expenses - res.interest;
     topFlows[rr.id] = [...carried[rr.id]!.values()]
       .filter((flow) => flow.volume > 0)
-      .map((flow) => ({ ...flow, revenue: flow.revenue * d * sv * (input.boost?.[rr.id]?.[flow.freight] ?? 1) }))
+      .map((flow) => ({ ...flow, revenue: flow.revenue * revenueFactor(rr.id, flow.freight) }))
       .sort((a, b) => b.revenue - a.revenue).slice(0, 6);
   }
   // What the deals came to, after the same strikes, service and boosts as the rest of the road's freight.

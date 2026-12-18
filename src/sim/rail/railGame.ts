@@ -1,3 +1,4 @@
+import { financialStateValid, validAction } from './actionValidation';
 import { type ReceiverWarning } from './receiverWatch';
 import type { WageWarning } from './wagesWatch';
 import type { IllicitMonth } from './illicit';
@@ -1808,9 +1809,10 @@ export function operate(state: RailGameState, rng: Rng): void {
     c.results.push(rounded);
     c.treasury += rounded.net;
     if (c.results.length > HISTORY) c.results.splice(0, c.results.length - HISTORY);
-    c.topFlows = traffic.topFlows[id] ?? [];
+    const roadLevel = c.controller === PLAYER ? level : 1;
+    c.topFlows = (traffic.topFlows[id] ?? []).map(flow => ({ ...flow, revenue: flow.revenue * roadLevel }));
     if (traffic.through) keepThrough(c, traffic.through[id], c.controller === PLAYER ? level : 1);
-    if (traffic.handed?.[id]) c.handed = Object.fromEntries(Object.entries(traffic.handed[id]!).map(([k, v]) => [k, Math.round(v)]));
+    if (traffic.handed?.[id]) c.handed = Object.fromEntries(Object.entries(traffic.handed[id]!).map(([k, v]) => [k, Math.round(v * (state.companies[k]?.controller === PLAYER ? level : 1))]));
     else delete c.handed;
     c.condition = Math.min(1, stepCondition(c) + yardCare(state, id));
     // New engines and cars bought, or old ones patched up, with the officer's skill in the buying.
@@ -2734,13 +2736,16 @@ export function roadNames(state: RailGameState): (id: string) => string {
 }
 
 export function railStep(state: RailGameState, action: RailAction): RailGameState {
+  if (!validAction(action)) return state;
   stepDepth++;
   try {
     const next = stepOnce(state, action);
+    if (next !== state && action.type !== 'endTurn' && stepDepth === 1 && !financialStateValid(next)) return state;
     // Whatever moved, a sell order is never left for more than you hold.
     if (next !== state && next.orders?.some((o) => o.side !== 'buy')) trimSellOrders(next, next.news);
     // Overdrawn after a sale, with nothing left and no banker: the end.
     if (next !== state && action.type !== 'endTurn') checkRuin(next, next.news);
+    if (next !== state && action.type !== 'endTurn' && stepDepth === 1 && !financialStateValid(next)) return state;
     // The month's end books itself as it goes; your own moves are booked here.
     if (next !== state && action.type !== 'endTurn' && stepDepth === 1) noteCash(next, actionCashLabel(action, roadNames(next)), next.cash - state.cash, state);
     return next;
