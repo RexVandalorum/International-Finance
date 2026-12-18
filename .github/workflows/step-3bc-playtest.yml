@@ -1,0 +1,30 @@
+name: Step 3B-3C playtest
+on:
+  push:
+    branches: [iron-barons/step-3bc-playtest]
+jobs:
+  playtest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iron-barons-step-3bc
+          path: dist/
+          retention-days: 7
+  focused-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run src/sim/rail/scheduler.test.ts src/ui/rail/saveStorage.test.ts src/ui/rail/clock.test.ts
