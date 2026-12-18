@@ -1601,6 +1601,9 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 .new-game.fit .difficulty { margin-top: 8px; gap: 4px; }
 .new-game.fit .difficulty .segmented { margin: 0; }
 .new-game.fit .modal-actions { margin-top: 8px; }
+/* Picking another baron must not move the box or the button: a set height, and room for a long name. */
+.new-game.fit { height: min(680px, calc(100dvh - 24px)); }
+.new-game.fit .modal-actions .primary { min-width: 21rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 600px) { .new-game.fit .baron-picker { grid-template-rows: minmax(90px, 32%) minmax(0, 1fr); } .new-game.fit .baron-list { max-height: none; } }
 .new-game.fit > .segmented { align-self: flex-start; }
 .new-game.fit .baron-sheet-head .portrait { width: 84px; height: auto; }

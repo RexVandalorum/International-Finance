@@ -35,35 +35,35 @@ export interface Background {
 
 export const BACKGROUNDS: Record<BackgroundId, Background> = {
   heir: {
-    id: 'heir', label: 'Old money heir', cash: 1_500_000,
+    id: 'heir', label: 'Old Money Heir', cash: 1_500_000,
     money: '$1,500,000 of your own, and $4,000 a month from the family trust.',
     edge: 'An old name: you start with standing in society, and bankers lend you more, a point cheaper.',
     catch: 'The family objects to scandal. A bad name stops the trust, and a worse one costs you your standing.',
     cast: 'Your widowed mother, a cousin who sits on boards, and the family lawyer.',
   },
   consortium: {
-    id: 'consortium', label: 'Consortium agent', cash: 4_000_000, backed: 3_600_000, rate: 0.07, backers: 'the syndicate',
+    id: 'consortium', label: 'Consortium Agent', cash: 4_000_000, backed: 3_600_000, rate: 0.07, backers: 'the syndicate',
     money: '$4,000,000 in hand, of which $3,600,000 belongs to four backers.',
     edge: 'Big purchases from the first day.',
     catch: 'The backers take 7% a year, paid each quarter. Miss two payments and they call their capital and sell you up to get it.',
     cast: 'Four backers, each with his own stake, and one who thinks he could do your work better.',
   },
   foreign: {
-    id: 'foreign', label: 'Foreign banker\'s agent', cash: 2_500_000, backed: 2_200_000, rate: 0.05, backers: 'the London house',
+    id: 'foreign', label: 'Foreign Banker\'s Agent', cash: 2_500_000, backed: 2_200_000, rate: 0.05, backers: 'the London house',
     money: '$2,500,000 in hand, of which $2,200,000 is the London house\'s.',
     edge: 'European buyers for your bonds: your roads borrow three quarters of a point cheaper.',
     catch: 'London takes 5% a year and wants no scandal: a bad name and the house calls its money home. Congress and the press distrust foreign gold, so your lobbyist moves fewer votes.',
     cast: 'The London house and its New York partner.',
   },
   profiteer: {
-    id: 'profiteer', label: 'War profiteer', cash: 800_000,
+    id: 'profiteer', label: 'War Profiteer', cash: 800_000,
     money: '$800,000, made on army contracts.',
     edge: 'Friends in Washington and the state capitals: your lobbyist moves a quarter more votes.',
     catch: 'The shoddy blankets are remembered. You start talked about, and your name never quite comes clean.',
     cast: 'A quartermaster who knows what you sold, and a senator who knows what you paid.',
   },
   contractor: {
-    id: 'contractor', label: 'Railroad contractor', cash: 600_000,
+    id: 'contractor', label: 'Railroad Contractor', cash: 600_000,
     money: '$600,000, made grading and laying track for other men\'s railroads.',
     edge: 'Your old crews and suppliers build for you: new track and line upgrades cost 10% less.',
     catch: 'The padded estimates are remembered. You start a little talked about, and shareholders watch you at the annual meetings.',
@@ -77,14 +77,14 @@ export const BACKGROUNDS: Record<BackgroundId, Background> = {
     cast: 'Your patent lawyer, the shop that makes your invention, and a rival who swears he thought of it first.',
   },
   clerk: {
-    id: 'clerk', label: 'Self-made clerk', cash: 150_000,
+    id: 'clerk', label: 'Self-Made Clerk', cash: 150_000,
     money: '$150,000: your savings, and $50,000 of it lent by your old employer, who will not call it.',
     edge: 'You know where a railroad wastes money: running costs on your roads 3% lower, and your own household costs half.',
     catch: 'No banker knows your name. None will lend on your note until you are worth $500,000.',
     cast: 'Your old employer, a banker who likes you, and a rival clerk who does not.',
   },
   broker: {
-    id: 'broker', label: 'Curb broker', cash: 350_000,
+    id: 'broker', label: 'Curb Broker', cash: 350_000,
     money: '$350,000, made buying and selling for other men on the curb and keeping a little of every trade for yourself.',
     edge: 'You know the Street: every purchase and sale of shares goes a quarter point better for you, and your broker lends on 15% down instead of a fifth.',
     catch: 'Bankers take you for a gambler\'s clerk: they lend a fifth less on your note, and a point more costly.',
@@ -99,14 +99,14 @@ export const BACKGROUNDS: Record<BackgroundId, Background> = {
   },
   // The two starts of the Reconstruction South, offered only there.
   planter: {
-    id: 'planter', label: 'Planter-promoter', cash: 100_000,
+    id: 'planter', label: 'Planter-Promoter', cash: 100_000,
     money: '$100,000 in cash, and town lots worth about $250,000 in and around your home town.',
     edge: 'Your county knows you: your lobbyist moves a fifth more votes, and your land rises when the railroad comes.',
     catch: 'Land is not money, and no Northern banker lends much on a rebel\'s note: half as much, and a point more costly.',
     cast: 'Your mother on what is left of the place, the cotton factor who carried you through the war, and the freedmen who work your land on shares and mean to be paid.',
   },
   northerner: {
-    id: 'northerner', label: 'Northern capitalist', cash: 1_200_000,
+    id: 'northerner', label: 'Northern Capitalist', cash: 1_200_000,
     money: '$1,200,000 of your own, made in Boston and New York in the war years.',
     edge: 'Northern buyers know your name: your roads sell bonds half a point cheaper.',
     catch: 'A carpetbagger to every Conservative in the South: your lobbyist moves a fifth fewer votes.',
@@ -123,31 +123,31 @@ export const PLANTER_LAND = 250_000;
 // The same starts in the London of 1844, in pounds.
 const BRITISH_BACKGROUNDS: Record<BackgroundId, Background> = {
   heir: {
-    id: 'heir', label: 'Old money heir', cash: 400_000,
+    id: 'heir', label: 'Old Money Heir', cash: 400_000,
     money: '£400,000 of your own, and £1,000 a month from the settlement.',
     edge: 'An old name: you start with standing in society, and bankers lend you more, a point cheaper.',
     catch: 'The family objects to trade, and to scandal more. A bad name stops the settlement, and a worse one costs you your standing.',
     cast: 'Your widowed mother, a cousin who sits on four provisional committees, and the family solicitor.',
   },  consortium: {
-    id: 'consortium', label: 'Syndicate agent', cash: 1_000_000, backed: 900_000, rate: 0.05, backers: 'the syndicate',
+    id: 'consortium', label: 'Syndicate Agent', cash: 1_000_000, backed: 900_000, rate: 0.05, backers: 'the syndicate',
     money: '£1,000,000 in hand, of which £900,000 belongs to four backers.',
     edge: 'Big purchases from the first day.',
     catch: 'The backers take 5% a year, paid each quarter. Miss two payments and they call their capital and sell you up to get it.',
     cast: 'Four backers, each with his own stake, and one who thinks he could do your work better.',
   },  foreign: {
-    id: 'foreign', label: 'Foreign banker\'s agent', cash: 600_000, backed: 530_000, rate: 0.04, backers: 'the Paris house',
+    id: 'foreign', label: 'Foreign Banker\'s Agent', cash: 600_000, backed: 530_000, rate: 0.04, backers: 'the Paris house',
     money: '£600,000 in hand, of which £530,000 is the Paris house\'s.',
     edge: 'Buyers on the Bourse for your debentures: your lines borrow three quarters of a point cheaper.',
     catch: 'Paris takes 4% a year and wants no scandal: a bad name and the house calls its money home. Parliament and the press distrust foreign gold, so your agent moves fewer votes.',
     cast: 'The Paris house and its London partner.',
   },  profiteer: {
-    id: 'profiteer', label: 'War contractor', cash: 200_000,
+    id: 'profiteer', label: 'War Contractor', cash: 200_000,
     money: '£200,000, made on commissariat contracts in the China war.',
     edge: 'Friends at the Horse Guards and in the House: your agent moves a quarter more votes.',
     catch: 'The rotten biscuit is remembered. You start talked about, and your name never quite comes clean.',
     cast: 'A commissary officer who knows what you sold, and a member who knows what you paid.',
   },  contractor: {
-    id: 'contractor', label: 'Railway contractor', cash: 150_000,
+    id: 'contractor', label: 'Railway Contractor', cash: 150_000,
     money: '£150,000, made cutting and embanking other men\'s railways with your gangs of navvies.',
     edge: 'Your old gangs and ironmasters build for you: new lines and improvements cost 10% less.',
     catch: 'The padded estimates are remembered. You start a little talked about, and proprietors watch you at the half-yearly meetings.',
@@ -161,13 +161,13 @@ const BRITISH_BACKGROUNDS: Record<BackgroundId, Background> = {
     cast: 'Your patent agent, the works that makes your invention, and a rival who swears he thought of it first.',
   },
   clerk: {
-    id: 'clerk', label: 'Self-made clerk', cash: 40_000,
+    id: 'clerk', label: 'Self-Made Clerk', cash: 40_000,
     money: '£40,000: your savings, and £12,000 of it lent by your old employer in Lothbury, who will not call it.',
     edge: 'You know where a railway wastes money: running costs on your lines 3% lower, and your own household costs half.',
     catch: 'No banker knows your name. None will lend on your note until you are worth £125,000.',
     cast: 'Your old employer, a banker who likes you, and a rival clerk who does not.',
   },  broker: {
-    id: 'broker', label: 'Share broker', cash: 90_000,
+    id: 'broker', label: 'Share Broker', cash: 90_000,
     money: '£90,000, made dealing for other men in Capel Court and keeping a little of every bargain for yourself.',
     edge: 'You know the House: every purchase and sale of shares goes a quarter point better for you, and your broker lends on 15% down instead of a fifth.',
     catch: 'Bankers take you for a jobber\'s clerk: they lend a fifth less on your note, and a point more costly.',
@@ -236,7 +236,7 @@ function americanEra(b: Background, year: number): Background {
     const mexico = year >= 1849;
     return {
       ...b,
-      label: 'Army contractor',
+      label: 'Army Contractor',
       money: b.money.replace('made on army contracts', mexico ? 'made supplying the army in Mexico' : 'made supplying the army in the Seminole war and the Indian removals'),
       catch: mexico ? 'The wormy pork sent to Vera Cruz is remembered. You start talked about, and your name never quite comes clean.' : 'The spoiled rations sent to Florida are remembered. You start talked about, and your name never quite comes clean.',
       cast: mexico ? 'A quartermaster who knows what you sold in Mexico, and a senator who knows what you paid.' : 'An Indian agent who knows what you sold, and a congressman who knows what you paid.',
