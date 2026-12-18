@@ -140,7 +140,7 @@ export function Holdings({ positions, onRoad }: { positions: Position[]; onRoad?
                   <tr key={`${p.short ? 'short:' : ''}${p.kind}:${p.asset ?? p.railroad ?? p.name}`} className={p.short ? 'short' : undefined}>
                     <th scope="row">
                       {p.railroad && onRoad ? <button className="link" onClick={() => onRoad(p.railroad!)}>{p.name}</button> : p.name}
-                      {p.short && <span className="badge" data-tip="Sold short: its value is what buying it back would cost, its cost what the sale brought">short</span>}
+                      {p.short && <span className="badge" data-tip="Sold short, so its value is what buying it back would cost, its cost what the sale brought">short</span>}
                     </th>
                     {view.cols.map((id) => {
                       const col: Col = COLS[id];

@@ -181,7 +181,7 @@ function BlockCard({ game, act, b, onRoad }: { game: RailGameState; act: (a: Rai
     <div className="loan-request">
       <div>
         {onRoad ? <button className="link" onClick={() => onRoad(b.railroad)}><strong>{name} bonds</strong></button> : <strong>{name} bonds</strong>}
-        <span className="offer-tag" data-tip={b.assignees ? 'The house has failed: its assignees sell its paper for the creditors' : 'Sold by the house at its own counter, not on the Exchange'}>{blockLabel(b)}</span>
+        <span className="offer-tag" data-tip={b.assignees ? 'The house has failed, and its assignees sell its paper for the creditors' : 'Sold by the house at its own counter, not on the Exchange'}>{blockLabel(b)}</span>
         {' '}<span className="quiet small">· {b.seller} · {b.months} {b.months === 1 ? 'month' : 'months'} left</span>
       </div>
       <p className="small">

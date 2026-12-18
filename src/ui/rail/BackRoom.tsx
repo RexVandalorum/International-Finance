@@ -75,7 +75,7 @@ function Rebates({ network, game, railroad, act }: Props) {
           <div className="art" key={`${s.city}|${s.freight}`}>
             <p className="small"><strong>{s.name.replace(/^./, (m) => m.toUpperCase())}</strong>: {FREIGHT_LABEL[s.freight].toLowerCase()}, {s.tons.toLocaleString('en-US')} thousand tons a year by rail{s.contested ? ', some of it by your rivals' : ', nearly all of it yours already'}.</p>
             <p className="quiet small" data-tip={`The road earns about ${formatDollars(e.before)} a year on their freight now. At 20% back it would carry ${pct(e.shareAfter)} of it, against ${pct(e.shareBefore)}, pay back ${formatDollars(e.paid)}, and come out ${e.gain >= 0 ? `about ${formatDollars(e.gain)} a year ahead` : `about ${formatDollars(-e.gain)} a year behind`} after hauling it.`}>
-              At 20% back: <span className={e.gain >= 0 ? 'up' : 'down'}>{e.gain >= 0 ? '+' : '−'}{formatDollars(Math.abs(e.gain))}</span> a year.
+              At 20% back, <span className={e.gain >= 0 ? 'up' : 'down'}>{e.gain >= 0 ? '+' : '−'}{formatDollars(Math.abs(e.gain))}</span> a year.
             </p>
             {offerButtons({ railroad, city: s.city, freight: s.freight })}
           </div>
@@ -83,7 +83,7 @@ function Rebates({ network, game, railroad, act }: Props) {
       })}
       {works.length > 0 && (
         <label className="small">
-          <input type="checkbox" checked={drawback} onChange={(e) => setDrawback(e.target.checked)} /> With a drawback: your works also takes {pct(DRAWBACK)} of what every other shipper of its kind pays the road from the town
+          <input type="checkbox" checked={drawback} onChange={(e) => setDrawback(e.target.checked)} /> With a drawback, your works also takes {pct(DRAWBACK)} of what every other shipper of its kind pays the road from the town
         </label>
       )}
       {works.map((w) => (
@@ -172,7 +172,7 @@ export function BackRoom({ network, game, railroad, act }: Props) {
     const squeezing = (game.schemes ?? []).some((s) => s.railroad === railroad);
     tiles.push({
       id: 'squeeze', icon: 'wheat', title: 'Rate squeeze', done: squeezing, off: !squeezeOptions(game, railroad).length, sub: squeezing ? 'Running' : `Notoriety +${SCHEMES.squeeze.notoriety}`,
-      tip: bullets('Buy or sell the staple on the Exchange first', 'Squeeze: rates up threefold, the staple rises', 'Flood: carry it for nothing, the staple falls', 'The road loses its earnings on it meanwhile', 'The Grange may take you to law'),
+      tip: bullets('Buy or sell the staple on the Exchange first', 'Squeeze, with rates up threefold and the staple rising', 'Flood, carrying it for nothing so the staple falls', 'The road loses its earnings on it meanwhile', 'The Grange may take you to law'),
       body: <Squeeze game={game} railroad={railroad} act={act} />,
     });
     const deals = dealsOf(game).filter((d) => d.railroad === railroad).length;

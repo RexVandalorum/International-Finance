@@ -45,7 +45,7 @@ export function wreckingTiles({ game, railroad, act }: Props): ActionTile[] {
       'Buy the bonds cheap, starve the road until it cannot pay',
       'Buy it back at the foreclosure sale with the old stock wiped out',
       `${pct(COMMITTEE_SHARE)} of the bonds makes you chairman of the bondholders' committee`,
-      !sale && c.receivership > 0 && share < COMMITTEE_SHARE && `The road is with a receiver: hold ${pct(COMMITTEE_SHARE)} and your committee can ask the court to sell it`,
+      !sale && c.receivership > 0 && share < COMMITTEE_SHARE && `The road is with a receiver. Hold ${pct(COMMITTEE_SHARE)} and your committee can ask the court to sell it`,
     ),
     body: (
       <>
@@ -74,7 +74,7 @@ export function wreckingTiles({ game, railroad, act }: Props): ActionTile[] {
         "A supply company of yours takes the road's contracts at padded prices",
         'That share of the receipts comes to you each month',
         'The shops are starved and the road slides toward default',
-        'Heavier padding: faster wear, more notoriety, likelier exposure',
+        'Heavier padding, with faster wear, more notoriety, likelier exposure',
         c.milking && `${formatDollars(c.milked ?? 0)} taken so far`,
       ),
       body: (
@@ -94,7 +94,7 @@ export function wreckingTiles({ game, railroad, act }: Props): ActionTile[] {
     });
     tiles.push({
       id: 'coupon', icon: 'halt', title: 'Pass the coupon', off: !!pass, sub: pass ? <span className="quiet">Not now</span> : 'Notoriety +12',
-      tip: bullets('The road defaults and the court orders it sold', 'You lose the chair until the sale', 'A judge of your own names your man receiver; otherwise the receiver reads the books', 'Notoriety +12', pass),
+      tip: bullets('The road defaults and the court orders it sold', 'You lose the chair until the sale', 'A judge of your own names your man receiver, otherwise the receiver reads the books', 'Notoriety +12', pass),
       body: <button className="secondary danger" disabled={!!pass} data-tip={pass ?? undefined} onClick={() => act({ type: 'passCoupon', railroad })}>Pass the coupon and call in a receiver</button>,
     });
   }
@@ -104,13 +104,13 @@ export function wreckingTiles({ game, railroad, act }: Props): ActionTile[] {
       tip: bullets(
         `Upset price ${formatDollars(sale.upset)}`,
         sale.friendly && 'The receiver is your man',
-        rivals.length ? `Barons who may bid: ${rivals.map((r) => r.name).join(', ')}` : 'No baron is likely to bid',
+        rivals.length ? `Barons who may bid are ${rivals.map((r) => r.name).join(', ')}` : 'No baron is likely to bid',
         'The old stock, yours too, is wiped out at the sale',
         'Your bonds count toward your bid at their share of the price',
       ),
       body: (
         <>
-          <p className="small">{sale.bid ? `Your sealed bid: ${formatDollars(sale.bid)}, needing ${formatDollars(bidCash(game, railroad, sale.bid))} in cash.` : 'You have no bid in.'}</p>
+          <p className="small">{sale.bid ? `Your sealed bid is ${formatDollars(sale.bid)}, needing ${formatDollars(bidCash(game, railroad, sale.bid))} in cash.` : 'You have no bid in.'}</p>
           <div className="wreck-row">
             {BID_STEPS.map((k) => {
               const amount = Math.ceil((sale.upset * k) / BOND_LOT) * BOND_LOT;

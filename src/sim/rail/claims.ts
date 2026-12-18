@@ -200,15 +200,15 @@ export function claimsMonth(state: RailGameState, news: RailNews[]): void {
       const got = Math.round(c.amount * share);
       state.cash += got;
       takeFrom(state, c, got);
-      news.push({ kind: 'personal', text: `The court finds for you against ${c.name}, in part: ${money(got)} of the ${money(c.amount)}, about ${Math.round(share * 100)} cents on the dollar.` });
+      news.push({ kind: 'personal', text: `The court finds for you against ${c.name}, in part, for ${money(got)} of the ${money(c.amount)}, about ${Math.round(share * 100)} cents on the dollar.` });
     } else if (r < odds.dismissed + odds.partial + odds.full) {
       const got = c.amount + c.suit.fee;
       state.cash += got;
       takeFrom(state, c, got);
-      news.push({ kind: 'personal', text: `The court finds for you against ${c.name} on every count: the ${money(c.amount)} in full, with your costs.` });
+      news.push({ kind: 'personal', text: `The court finds for you against ${c.name} on every count, for the ${money(c.amount)} in full, with your costs.` });
     } else {
       const s = seize(state, c, c.amount * 1.25);
-      news.push({ kind: 'personal', text: `The court finds for you against ${c.name} and, since there is no money to pay, orders its property seized: you receive ${s.what}, worth about ${money(s.value)} on a claim of ${money(c.amount)}.` });
+      news.push({ kind: 'personal', text: `The court finds for you against ${c.name} and, since there is no money to pay, orders its property seized. You receive ${s.what}, worth about ${money(s.value)} on a claim of ${money(c.amount)}.` });
     }
   }
   state.claims = keep;

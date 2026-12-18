@@ -68,7 +68,7 @@ export function CharterSheet({ legs, stops, cityName, charters, charterFee, game
   const crossingTip = (l: Survey) => l.bridges.map((r) => {
     const c = l.crossings?.find((x) => x.river === r);
     const b = l.parts?.bridges.find((x) => x.name === r);
-    return `${r}: ${c ? `${BRIDGE_TYPES[c.type].label.toLowerCase()}, ${c.months} months, ` : ''}${formatDollars(b?.cost ?? 0)}`;
+    return `${r}, ${c ? `${BRIDGE_TYPES[c.type].label.toLowerCase()}, ${c.months} months, ` : ''}${formatDollars(b?.cost ?? 0)}`;
   }).join('. ');
 
   const operating = year ? year.gross - year.expenses : 0;
@@ -86,8 +86,8 @@ export function CharterSheet({ legs, stops, cityName, charters, charterFee, game
               <th scope="col">Leg</th>
               <th scope="col" className="num">Miles</th>
               <th scope="col" className="num" data-tip="Grading, ties and rails, with the contractor's terms">Track</th>
-              <th scope="col" className="num" data-tip="Bridges over the rivers on the way: hover a figure for the river and how it is crossed">Bridges</th>
-              <th scope="col" className="num" data-tip="The village stops: the bend out of the straight line, and the depots and right of way">Stops</th>
+              <th scope="col" className="num" data-tip="Bridges over the rivers on the way. Hover a figure for the river and how it is crossed">Bridges</th>
+              <th scope="col" className="num" data-tip="The village stops, with the bend out of the straight line, and the depots and right of way">Stops</th>
               <th scope="col" className="num">Bid</th>
               <th scope="col" className="num">Months</th>
             </tr>
@@ -95,7 +95,7 @@ export function CharterSheet({ legs, stops, cityName, charters, charterFee, game
           <tbody>
             {legs.map((l, k) => (
               <tr key={k}>
-                <td className="leg">{cityName(stops[k]!)} – {cityName(stops[k + 1]!)}{l.hilly ? <span className="quiet" data-tip="Hill country: cuts, fills and grades"> ⛰</span> : null}</td>
+                <td className="leg">{cityName(stops[k]!)} – {cityName(stops[k + 1]!)}{l.hilly ? <span className="quiet" data-tip="Hill country cuts, fills and grades"> ⛰</span> : null}</td>
                 <td className="num">{l.miles}</td>
                 <td className="num">{formatDollarsCompact(trackCost(l))}</td>
                 <td className="num" data-tip={l.bridges.length ? crossingTip(l) : undefined}>{bridgeCost(l) ? formatDollarsCompact(bridgeCost(l)) : '—'}</td>
@@ -108,14 +108,14 @@ export function CharterSheet({ legs, stops, cityName, charters, charterFee, game
           <tfoot>
             {terminalAt && (
               <tr>
-                <td colSpan={5} className="leg" data-tip="Lots, a depot and the river bridge for the road's own way in: part of the bid above">Terminal at {cityName(terminalAt)}</td>
+                <td colSpan={5} className="leg" data-tip="Lots, a depot and the river bridge for the road's own way in, part of the bid above">Terminal at {cityName(terminalAt)}</td>
                 <td className="num">{formatDollarsCompact(sum(terminalCost))}</td>
                 <td className="num" />
               </tr>
             )}
             {charterFee > 0 && (
               <tr>
-                <td colSpan={5} className="leg" data-tip={`The legislature votes ${CHARTER_MONTHS} months after you apply`}>Charter: {charters.join(', ')}</td>
+                <td colSpan={5} className="leg" data-tip={`The legislature votes ${CHARTER_MONTHS} months after you apply`}>Charter from {charters.join(', ')}</td>
                 <td className="num">{formatDollarsCompact(charterFee)}</td>
                 <td className="num">{CHARTER_MONTHS}</td>
               </tr>
@@ -139,13 +139,13 @@ export function CharterSheet({ legs, stops, cityName, charters, charterFee, game
           <TownStops survey={l.towns} />
         </div>
       ))}
-      {!towns && <p className="quiet small">{direct ? 'No village stops: pick the Villages route to stop at the villages on the way.' : 'No villages lie near enough to the route to stop at.'}</p>}
+      {!towns && <p className="quiet small">{direct ? 'No village stops. Pick the Villages route to stop at the villages on the way.' : 'No villages lie near enough to the route to stop at.'}</p>}
 
       <div className="sheet-scroll">
         <table className="sheet earnings">
           <thead>
             <tr>
-              <th scope="col" data-tip={`A dry run of the traffic model as if the line opened today, in an average season.${base ? ' What the road earns with the line, less what it earns without: traffic the line takes from your other lines is counted against it.' : ''} Rivals, rates and the times may change before it does.`}>{base ? 'Added by the line, first 12 months' : 'First 12 months, estimated'}</th>
+              <th scope="col" data-tip={`A dry run of the traffic model as if the line opened today, in an average season.${base ? ' What the road earns with the line, less what it earns without. Traffic the line takes from your other lines is counted against it.' : ''} Rivals, rates and the times may change before it does.`}>{base ? 'Added by the line, first 12 months' : 'First 12 months, estimated'}</th>
               <th scope="col" className="num">A year</th>
             </tr>
           </thead>

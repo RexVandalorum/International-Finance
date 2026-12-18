@@ -121,7 +121,7 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
           </>
         )}
         {p.children.length > 0
-          ? <p className="small">Children: {p.children.map((c) => `${c.name} (${game.year - c.born < 1 ? 'an infant' : game.year - c.born})`).join(', ')}.</p>
+          ? <p className="small">Your children are {p.children.map((c) => `${c.name} (${game.year - c.born < 1 ? 'an infant' : game.year - c.born})`).join(', ')}.</p>
           : p.spouse && <p className="small quiet">No children yet.</p>}
       </section>
 
@@ -129,7 +129,7 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
         <h2 data-tip={homeCity?.state === 'District of Columbia' ? 'Congress sits at your door, though no state legislature counts you as its own.' : isMania(game.scenarioId) ? `The committees on ${homeCity?.state === 'England' ? 'English' : homeCity?.state === 'Wales' ? 'Welsh' : 'Scottish'} bills are a little kinder to a man who lives there.` : `The ${homeCity?.state} legislature is a little kinder to a magnate who lives in the state.`}>Home<Help topic="home" /></h2>
         <label className="desk-row">
           <span>Move to</span>
-          <select value={p.home} onChange={(e) => act({ type: 'moveHome', city: e.target.value })} disabled={game.cash < priced(game, MOVE_COST)} data-tip={game.cash < priced(game, MOVE_COST) ? `Moving costs ${formatDollars(priced(game, MOVE_COST))}` : `Moving costs ${formatDollars(priced(game, MOVE_COST))}; the legislature of your home state is a little kinder`}>
+          <select value={p.home} onChange={(e) => act({ type: 'moveHome', city: e.target.value })} disabled={game.cash < priced(game, MOVE_COST)} data-tip={game.cash < priced(game, MOVE_COST) ? `Moving costs ${formatDollars(priced(game, MOVE_COST))}` : `Moving costs ${formatDollars(priced(game, MOVE_COST))}, and the legislature of your home state is a little kinder`}>
             {homes.map((c) => <option key={c.id} value={c.id}>{c.name}, {c.state}</option>)}
           </select>
         </label>
@@ -237,7 +237,7 @@ function ArtTile({ game, act, toGallery }: { game: RailGameState; act: (a: RailA
   const pt = market.find((x) => x.id === pick) ?? market[0];
   const problem = pt ? paintingProblem(game, pt.id) : 'The dealers have nothing this season.';
   return (
-    <li className={`item-card${hung.length ? ' owned' : ''}`} data-tip={`${ITEMS.art.blurb} The dealers bring new pictures each quarter; each adds its own standing.${p.dealers && p.dealers.until >= game.year * 12 + game.month ? ` They give you ${Math.round(p.dealers.off * 100)}% off after your tour.` : ''}`}>
+    <li className={`item-card${hung.length ? ' owned' : ''}`} data-tip={`${ITEMS.art.blurb} The dealers bring new pictures each quarter, and each adds its own standing.${p.dealers && p.dealers.until >= game.year * 12 + game.month ? ` They give you ${Math.round(p.dealers.off * 100)}% off after your tour.` : ''}`}>
       <strong>{ITEMS.art.label}</strong>
       <TileArt src={tileArt('art')} alt="" />
       {pt && (
@@ -412,7 +412,7 @@ export function LoanDesk({ game, act, bare }: { game: RailGameState; act: (a: Ra
           <span className="label">Pay back</span>
           {[0.1, 0.2, 0.35, 0.5, 0.75, 1].map((f) => {
             const sum = Math.round(loan * f);
-            return <button key={f} className="chip" disabled={sum > game.cash || sum < 1} data-tip={sum > game.cash ? `${formatDollars(sum)}: more than your cash` : `${formatDollars(sum)} of the ${formatDollars(loan)} you owe`} onClick={() => act({ type: 'repayLoan', amount: sum })}>{Math.round(f * 100)}%</button>;
+            return <button key={f} className="chip" disabled={sum > game.cash || sum < 1} data-tip={sum > game.cash ? `${formatDollars(sum)} is more than your cash` : `${formatDollars(sum)} of the ${formatDollars(loan)} you owe`} onClick={() => act({ type: 'repayLoan', amount: sum })}>{Math.round(f * 100)}%</button>;
           })}
         </div>
       ) : <p className="quiet small">You owe him nothing.</p>}

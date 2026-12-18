@@ -39,7 +39,7 @@ const listed: City[] = [
   { id: 'indianapolis', name: 'Indianapolis', state: 'Indiana', lat: 39.77, lon: -86.16, population: 2_700, note: 'The state capital, laid out in the woods in 1821 on a river no boat can use. Two thousand people, the National Road, and nothing else to bring trade in or take it out. Every railroad in Indiana will want to end here.', ships: { merchandise: 30, grain: 40, passengers: 80 }, draws: { merchandise: 1.2 } },
   { id: 'columbus', name: 'Columbus', state: 'Indiana', lat: 39.2, lon: -85.92, population: 800, note: 'A Bartholomew County market town on the East Fork of White River, on the surveyed line of the Madison road.', ships: { grain: 25, livestock: 20, passengers: 10 } },
   { id: 'franklin', name: 'Franklin', state: 'Indiana', lat: 39.48, lon: -86.05, population: 900, note: 'The seat of Johnson County and its Baptist college, twenty miles short of Indianapolis.', ships: { grain: 25, livestock: 20, passengers: 10 } },
-  { id: 'shelbyville', name: 'Shelbyville', state: 'Indiana', lat: 39.52, lon: -85.78, population: 1_000, note: 'Indiana\'s first railroad ran here in 1834: a mile and a quarter of wooden rails, with a horse, for the Fourth of July. The town wants a real one.', ships: { grain: 25, livestock: 20, passengers: 10 } },
+  { id: 'shelbyville', name: 'Shelbyville', state: 'Indiana', lat: 39.52, lon: -85.78, population: 1_000, note: 'Indiana\'s first railroad ran here in 1834, a mile and a quarter of wooden rails, with a horse, for the Fourth of July. The town wants a real one.', ships: { grain: 25, livestock: 20, passengers: 10 } },
   { id: 'greensburg', name: 'Greensburg', state: 'Indiana', lat: 39.34, lon: -85.48, population: 900, note: 'Decatur County seat, on the way from Lawrenceburg to the capital, with a tree growing out of the courthouse tower.', ships: { grain: 25, livestock: 20, passengers: 10 } },
   { id: 'greenfield', name: 'Greenfield', state: 'Indiana', lat: 39.79, lon: -85.77, population: 400, note: 'A Hancock County village on the National Road east of the capital.', ships: { grain: 15, livestock: 10, passengers: 10 } },
   { id: 'greencastle', name: 'Greencastle', state: 'Indiana', lat: 39.64, lon: -86.86, population: 1_000, note: 'The Methodists\' Asbury University, in the rolling country west of Indianapolis.', ships: { grain: 25, livestock: 15, passengers: 15 } },
@@ -60,7 +60,7 @@ const listed: City[] = [
   { id: 'lebanon', name: 'Lebanon', state: 'Indiana', lat: 40.05, lon: -86.47, population: 400, note: 'Boone County seat, half way from the capital to Lafayette across the wet prairie.', ships: { grain: 20, livestock: 15, passengers: 10 } },
   { id: 'crawfordsville', name: 'Crawfordsville', state: 'Indiana', lat: 40.04, lon: -86.87, population: 1_300, note: 'Wabash College and the Montgomery County wheat.', ships: { grain: 30, livestock: 20, passengers: 15 } },
   // The Wabash and Erie Canal.
-  { id: 'fort-wayne', name: 'Fort Wayne', state: 'Indiana', lat: 41.08, lon: -85.14, population: 2_100, water: 'canal', note: 'The old fort at the head of the Maumee, and the summit of the Wabash and Erie Canal. Boats run west to Huntington now; the canal to Toledo is three years from done.', ships: { merchandise: 25, grain: 30, passengers: 20 }, draws: { merchandise: 0.6 } },
+  { id: 'fort-wayne', name: 'Fort Wayne', state: 'Indiana', lat: 41.08, lon: -85.14, population: 2_100, water: 'canal', note: 'The old fort at the head of the Maumee, and the summit of the Wabash and Erie Canal. Boats run west to Huntington now, and the canal to Toledo is three years from done.', ships: { merchandise: 25, grain: 30, passengers: 20 }, draws: { merchandise: 0.6 } },
   { id: 'huntington', name: 'Huntington', state: 'Indiana', lat: 40.88, lon: -85.5, population: 500, water: 'canal', note: 'Lime kilns and a canal basin on the Little River.', ships: { grain: 15, livestock: 10, passengers: 5 } },
   { id: 'wabash', name: 'Wabash', state: 'Indiana', lat: 40.8, lon: -85.82, population: 400, water: 'canal', note: 'A canal town where the treaty of Paradise Springs was signed with the Miamis.', ships: { grain: 15, livestock: 10, passengers: 5 } },
   { id: 'peru', name: 'Peru', state: 'Indiana', lat: 40.75, lon: -86.07, population: 800, water: 'canal', note: 'A canal port on the Wabash at the mouth of the Mississinewa, where the Miamis still trade.', ships: { grain: 20, livestock: 10, passengers: 10 } },
@@ -80,7 +80,7 @@ const listed: City[] = [
   { id: 'warsaw', town: true, name: 'Warsaw', state: 'Indiana', lat: 41.24, lon: -85.85, population: 300, note: 'Kosciusko County seat among the lakes, on the straight line from Fort Wayne to Chicago.', ships: { grain: 15, livestock: 10, passengers: 5 } },
   { id: 'plymouth', town: true, name: 'Plymouth', state: 'Indiana', lat: 41.34, lon: -86.31, population: 300, note: 'Where the Michigan Road crosses the Yellow River.', ships: { grain: 10, livestock: 10, passengers: 5 } },
   // Ohio, and the roads to the East.
-  { id: 'cincinnati', name: 'Cincinnati', state: 'Ohio', lat: 39.1, lon: -84.51, population: 46_000, port: 'river', water: 'ohio', industry: 'stockyards', note: 'Porkopolis, the Queen City of the West: the largest town beyond the mountains, packing more hogs than anywhere on earth. Its banks, its merchants and its steamboats rule the trade of southern Indiana.', ships: { merchandise: 300, passengers: 400 }, draws: { livestock: 4, grain: 2.5, coal: 1 } },
+  { id: 'cincinnati', name: 'Cincinnati', state: 'Ohio', lat: 39.1, lon: -84.51, population: 46_000, port: 'river', water: 'ohio', industry: 'stockyards', note: 'Porkopolis, the Queen City of the West, the largest town beyond the mountains, packing more hogs than anywhere on earth. Its banks, its merchants and its steamboats rule the trade of southern Indiana.', ships: { merchandise: 300, passengers: 400 }, draws: { livestock: 4, grain: 2.5, coal: 1 } },
   { id: 'dayton', name: 'Dayton', state: 'Ohio', lat: 39.76, lon: -84.19, population: 6_100, water: 'canal', note: 'Mills and machine shops on the Miami Canal, and the meeting of roads from Cincinnati, Richmond and the north.', ships: { merchandise: 50, grain: 30, passengers: 50 }, draws: { grain: 0.5 } },
   { id: 'columbus-oh', name: 'Columbus', state: 'Ohio', lat: 39.96, lon: -83.0, population: 6_000, note: 'The capital of Ohio, on the National Road. The roads from Pittsburgh, Baltimore and the seaboard will come through here, and whoever holds the line west from it holds Indiana\'s door to the East.', ships: { merchandise: 120, passengers: 120 }, draws: { grain: 2, livestock: 2 } },
   { id: 'bellefontaine', name: 'Bellefontaine', state: 'Ohio', lat: 40.36, lon: -83.76, population: 1_000, note: 'A county seat on the high ground of western Ohio, on the way to Cleveland, Buffalo and the Erie Canal. The Cleveland men call the straight line from here to Indianapolis the Bee Line.', ships: { merchandise: 100, passengers: 80 }, draws: { grain: 1.8, livestock: 1.5 } },
@@ -286,7 +286,7 @@ const barons: Baron[] = [
     id: 'hartpence', name: 'Abel Hartpence', born: 1796, color: '#6d2f5e', cash: 160_000,
     leaves: 1857, leavesMonth: 11,
     leavesText: 'Abel Hartpence, ruined in the panic, sells his stills and his railroad stock and leaves Lawrenceburg for Kansas.',
-    blurb: 'A Lawrenceburg distiller and river merchant: a loud, open-handed man who has paid twice for grading on the Lawrenceburg road and seen it washed out both times. He means to have his line to the capital at last.',
+    blurb: 'A Lawrenceburg distiller and river merchant, a loud, open-handed man who has paid twice for grading on the Lawrenceburg road and seen it washed out both times. He means to have his line to the capital at last.',
     aims: {
       aggression: 0.6, raiding: 0.4, building: 0.7, pooling: 0.3, bill: 'lawrenceburg-indianapolis',
       targets: ['lawrenceburg-indianapolis'],
@@ -313,7 +313,7 @@ const barons: Baron[] = [
       aggression: 0.3, raiding: 0.3, building: 0.8, pooling: 0.8,
       targets: ['evansville-illinois'],
       plans: [['terre-haute-richmond', 'terre-haute', 'mattoon']],
-      summary: 'Builds one good road cheaply, runs it honestly and pays ten per cent. Has no use for speculators.',
+      summary: 'Builds one good road cheaply, runs it honestly and pays ten percent. Has no use for speculators.',
     },
   },
   {
@@ -414,7 +414,7 @@ const lines1840: Railroad[] = [
     id: 'erie-kalamazoo', name: 'Erie and Kalamazoo Railroad', short: 'Erie & Kalamazoo', gauge: 'standard', chartered: 1833,
     control: 'A Toledo and Adrian board, with the Erie and Kalamazoo Bank behind it', stock: 0.35 * M, bonds: 0.05 * M, insiders: 0.2, condition: 0.45, costFactor: 1.15,
     segments: [{ from: 'toledo', to: 'adrian', miles: 33 }],
-    blurb: 'The first railroad west of the Alleghenies, from the Maumee to Adrian. Its horse cars gave way to a locomotive, the Adrian, in 1837; the strap iron curls up through the floors of the cars, and the passengers call them snakeheads.',
+    blurb: 'The first railroad west of the Alleghenies, from the Maumee to Adrian. Its horse cars gave way to a locomotive, the Adrian, in 1837. The strap iron curls up through the floors of the cars, and the passengers call them snakeheads.',
   },
   {
     id: 'michigan-southern', name: 'Michigan Southern Railroad', short: 'Michigan Southern', gauge: 'standard', chartered: 1837,
@@ -431,7 +431,7 @@ const lines1840: Railroad[] = [
     id: 'little-miami', name: 'Little Miami Railroad', short: 'Little Miami', gauge: 'standard', chartered: 1836,
     control: 'A Cincinnati board, with the city\'s credit behind it', stock: 0.5 * M, bonds: 0, insiders: 0.15, condition: 0.8,
     segments: [],
-    blurb: 'Chartered to run up the valley of the Little Miami from Cincinnati to Springfield, and there meet the Mad River road from the lake. Graded out of Cincinnati; the iron is bought on the city\'s bonds.',
+    blurb: 'Chartered to run up the valley of the Little Miami from Cincinnati to Springfield, and there meet the Mad River road from the lake. Graded out of Cincinnati, and the iron is bought on the city\'s bonds.',
   },
   {
     id: 'mad-river', name: 'Mad River and Lake Erie Railroad', short: 'Mad River', gauge: 'standard', chartered: 1832,

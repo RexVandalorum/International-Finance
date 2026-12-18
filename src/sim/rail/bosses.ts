@@ -83,7 +83,7 @@ export function retainProblem(state: RailGameState, id: string): string | null {
 export function retainBoss(state: RailGameState, id: string, news: RailNews[]): void {
   bosses(state).mine[id] = { since: state.year };
   const b = BOSSES[id]!;
-  news.push({ kind: 'politics', text: `${b.name} of ${b.machine} takes your money: ${cur()}${bossPrice(state, id).toLocaleString('en-US')} a month. ${b.body === CONGRESS ? 'His members' : `The ${b.body} members he owns`} are yours to call on.` });
+  news.push({ kind: 'politics', text: `${b.name} of ${b.machine} takes your money, ${cur()}${bossPrice(state, id).toLocaleString('en-US')} a month. ${b.body === CONGRESS ? 'His members' : `The ${b.body} members he owns`} are yours to call on.` });
 }
 
 export function dropBoss(state: RailGameState, id: string, news: RailNews[]): void {

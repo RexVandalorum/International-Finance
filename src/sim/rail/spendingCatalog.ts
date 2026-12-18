@@ -50,8 +50,8 @@ const AMERICAN_VARIANTS: Record<VariantKind, Variant[]> = {
   ],
   railcar: [
     { id: 'business', name: 'A Business Car', blurb: 'An office, a berth and a galley on wheels, such as a superintendent rides in. Useful, not admired.', cost: 15_000, upkeep: 150, standing: 3, resale: 0.5 },
-    { id: 'palace', name: 'A Palace Car', blurb: 'Walnut panelling, a parlour and a cook. You arrive everywhere rested.', cost: 30_000, upkeep: 300, standing: 5, resale: 0.5 },
-    { id: 'hotel', name: 'A Hotel on Wheels', blurb: 'Two cars: a drawing room with a piano and an observation platform, and a dining car with a French chef and a wine cellar.', cost: 80_000, upkeep: 800, standing: 9, resale: 0.5 },
+    { id: 'palace', name: 'A Palace Car', blurb: 'Walnut paneling, a parlor and a cook. You arrive everywhere rested.', cost: 30_000, upkeep: 300, standing: 5, resale: 0.5 },
+    { id: 'hotel', name: 'A Hotel on Wheels', blurb: 'Two cars, a drawing room with a piano and an observation platform, and a dining car with a French chef and a wine cellar.', cost: 80_000, upkeep: 800, standing: 9, resale: 0.5 },
   ],
   opera: [
     { id: 'park', name: 'The Park Theatre', blurb: 'The old playhouse on Park Row, where Kean and Kemble played.', cost: 6_000, upkeep: 150, standing: 3, resale: 0, to: 1848 },

@@ -256,7 +256,7 @@ export function politicsMonth(state: RailGameState, news: RailNews[]): void {
       const m = effectiveMood(state, name);
       if (!l.granger && (m < 0 || (bloc && m < 0.3)) && !(l.stalled ?? 0)) {
         l.granger = true;
-        news.push({ kind: 'politics', text: `${info.name} passes a ${bloc && !(info.granger && state.year >= info.granger) ? 'rate law' : 'Granger law'}. ${bloc ? `The ${reformers(state, name)} have their way` : 'The farmers\' Grange has its way'}: railroad rates in ${name} are fixed by a commission, and no road may charge more than ${Math.round(GRANGER_CAP * 100)}% of the tariff.` });
+        news.push({ kind: 'politics', text: `${info.name} passes a ${bloc && !(info.granger && state.year >= info.granger) ? 'rate law' : 'Granger law'}. ${bloc ? `The ${reformers(state, name)} have their way` : 'The farmers\' Grange has its way'}. Railroad rates in ${name} are fixed by a commission, and no road may charge more than ${Math.round(GRANGER_CAP * 100)}% of the tariff.` });
       } else if (l.granger && m > 0.3 && !bloc) {
         l.granger = false;
         news.push({ kind: 'politics', text: `${info.name} repeals its Granger law. The railroads may set their own rates in ${name} again.` });

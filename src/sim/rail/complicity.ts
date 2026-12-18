@@ -203,7 +203,7 @@ export function complicityMonth(state: RailGameState, rng: Rng, news: RailNews[]
       const due = cutDue(state, id);
       if (due > 0 && state.cash >= due) {
         state.cash -= due;
-        if (c.cutUnpaid) news.push({ kind: 'personal', railroad: id, text: `The ${short(id)}'s officers have their cut again: ${money(due)} this month.` });
+        if (c.cutUnpaid) news.push({ kind: 'personal', railroad: id, text: `The ${short(id)}'s officers have their cut again, ${money(due)} this month.` });
         delete c.cutUnpaid;
       } else if (due > 0 && !c.cutUnpaid) {
         c.cutUnpaid = true;

@@ -42,7 +42,7 @@ export function TrunkDesk({ network, game, railroad, act }: { network: Network; 
               return (
                 <li key={t}>
                   <strong>{short(t)}</strong> {rate(bid)}/share <span className="quiet">({Math.round((bid / par) * 1000) / 10}% on par, {formatDollars(leaseRental(game, railroad, bid))}/yr)</span>{' '}
-                  {mine && t !== railroad && <button className="link small" disabled={!!why} data-tip={why ?? 'Lease the line to this trunk for 999 years at this rental. You keep your shares and their guaranteed dividend; the trunk runs the line.'} onClick={() => act({ type: 'takeLeaseBid', road: railroad, trunk: t })}>Take it</button>}
+                  {mine && t !== railroad && <button className="link small" disabled={!!why} data-tip={why ?? 'Lease the line to this trunk for 999 years at this rental. You keep your shares and their guaranteed dividend, and the trunk runs the line.'} onClick={() => act({ type: 'takeLeaseBid', road: railroad, trunk: t })}>Take it</button>}
                 </li>
               );
             })}

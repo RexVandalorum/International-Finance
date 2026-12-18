@@ -108,7 +108,7 @@ describe('the goals of the Gateway', () => {
     const way = ownWay(g);
     expect(way?.from).toBe('pittsburgh');
     expect(way?.roads).toEqual([road]);
-    expect(gatewayGoals(g)[0]!.value).toMatch(/^Yes: from Pittsburgh/);
+    expect(gatewayGoals(g)[0]!.value).toMatch(/^Yes, from Pittsburgh/);
     expect(gatewayGoals(g)[1]!.value).toBe('Not yet');
   });
 });

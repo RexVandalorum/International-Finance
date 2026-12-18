@@ -17,7 +17,7 @@ export function BossRow({ game, act, id }: { game: RailGameState; act: (a: RailA
       </span>
       <span className="num small" data-tip="A month">{formatDollars(bossPrice(game, id))}</span>
       {sold?.defected && !sold.tried && !bidProblem(game, id, 'better') && (
-        <button className="bill-move" data-tip={`Bid ${formatDollars(bidCost(game, id, 'better'))}: ${Math.round(bidOdds(game, id, 'better') * 100)}% he comes back; if not he keeps ${formatDollars(Math.round(bidCost(game, id, 'better') * BID_KEEP))}. One bid only.`}
+        <button className="bill-move" data-tip={`Bid ${formatDollars(bidCost(game, id, 'better'))} for a ${Math.round(bidOdds(game, id, 'better') * 100)}% chance he comes back. If not he keeps ${formatDollars(Math.round(bidCost(game, id, 'better') * BID_KEEP))}. One bid only.`}
           onClick={() => act({ type: 'bossBid', id, tier: 'better' })}>Buy back</button>
       )}
       {sold

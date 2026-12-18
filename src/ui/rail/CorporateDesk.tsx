@@ -27,7 +27,7 @@ export function GaugeDesk({ network, game, railroad, act, terms }: { network: Ne
           <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((going.spent / going.cost) * 100)}>
             <span style={{ width: `${(going.spent / going.cost) * 100}%` }} />
           </div>
-          <p className={`small ${going.stalled ? 'down' : 'quiet'}`}>{going.stalled ? 'Stopped: the contractors want paying. ' : ''}{formatDollars(going.spent)} of {formatDollars(going.cost)}.</p>
+          <p className={`small ${going.stalled ? 'down' : 'quiet'}`}>{going.stalled ? 'Stopped, as the contractors want paying. ' : ''}{formatDollars(going.spent)} of {formatDollars(going.cost)}.</p>
         </>
       ) : (
         <ul className="plain work-list">

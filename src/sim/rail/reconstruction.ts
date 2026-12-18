@@ -99,7 +99,7 @@ export function rebuildMonth(state: RailGameState, news: RailNews[]): void {
     delete state.ruin[id];
     state.rushing = state.rushing?.filter((x) => x !== id);
     if (!state.rushing?.length) delete state.rushing;
-    news.push({ kind: mine ? 'report' : 'rivals', railroad: id, text: mine ? `The last of the ${rr.short}'s bridges is up and its track relaid: trains run through again from end to end.` : `The ${rr.short} runs through again from end to end, its bridges rebuilt and its track relaid.` });
+    news.push({ kind: mine ? 'report' : 'rivals', railroad: id, text: mine ? `The last of the ${rr.short}'s bridges is up and its track relaid, and trains run through again from end to end.` : `The ${rr.short} runs through again from end to end, its bridges rebuilt and its track relaid.` });
   }
   if (!Object.keys(state.ruin).length) delete state.ruin;
 }

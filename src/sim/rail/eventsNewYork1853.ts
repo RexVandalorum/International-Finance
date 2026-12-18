@@ -26,7 +26,7 @@ export const NEW_YORK_TIMELINE: NewYorkEvent[] = [
   {
     scenario: NYC, id: 'canal-enlargement', year: 1853, month: 2,
     run: (_s, news) => {
-      news.push({ kind: 'politics', text: 'The legislature votes nine millions more to enlarge the Erie Canal. The canal men want the railroads made to pay tolls on their freight again, as they did until 1851; the railroad men want the canal men drowned in it.' });
+      news.push({ kind: 'politics', text: 'The legislature votes nine millions more to enlarge the Erie Canal. The canal men want the railroads made to pay tolls on their freight again, as they did until 1851, and the railroad men want the canal men drowned in it.' });
     },
   },
   {
@@ -89,7 +89,7 @@ export const NEW_YORK_TIMELINE: NewYorkEvent[] = [
       s.creditCrunch = 14;
       trend(s, 0.86, 0.85, 20);
       if (s.cycle) Object.assign(s.cycle, { strain: 0.05, warned: -1 });
-      news.push({ pop: 'panic', kind: 'event', text: 'Panic. The New York office of the Ohio Life Insurance and Trust Company stops payment: its cashier has lent the whole of its capital on railroad bonds. The Illinois Central, the Michigan Central and the Erie cannot pay their floating debts. The ship Central America goes down off Hatteras with a year\'s gold from California, and western land is unsaleable at any price.' });
+      news.push({ pop: 'panic', kind: 'event', text: 'Panic. The New York office of the Ohio Life Insurance and Trust Company stops payment. Its cashier has lent the whole of its capital on railroad bonds. The Illinois Central, the Michigan Central and the Erie cannot pay their floating debts. The ship Central America goes down off Hatteras with a year\'s gold from California, and western land is unsaleable at any price.' });
     },
   },
   {
@@ -134,7 +134,7 @@ export const NEW_YORK_TIMELINE: NewYorkEvent[] = [
     scenario: NYC, id: 'greenbacks', year: 1862, month: 2,
     run: (s, news) => {
       trend(s, 1.08, 1.12, 30);
-      news.push({ kind: 'event', text: 'The Legal Tender Act: the Government will pay its way in greenbacks, paper money that no one has to redeem in gold. Prices rise, the roads carry soldiers, supplies and the western grain that can no longer go down the Mississippi, and railroad shares go up and up.' });
+      news.push({ kind: 'event', text: 'The Legal Tender Act. The Government will pay its way in greenbacks, paper money that no one has to redeem in gold. Prices rise, the roads carry soldiers, supplies and the western grain that can no longer go down the Mississippi, and railroad shares go up and up.' });
     },
   },
   {
@@ -178,7 +178,7 @@ export const NEW_YORK_TIMELINE: NewYorkEvent[] = [
       const nyc = s.companies['utica-schenectady'];
       if (!hr || !nyc || hr.controller !== 'vanderbilt' || nyc.controller === 'vanderbilt') return;
       nyc.price = Math.max(2, Math.round(nyc.price * 0.85 * 8) / 8);
-      news.push({ kind: 'event', text: 'Vanderbilt stops his Hudson River trains at East Albany, two miles short of the bridge, and will not take the Central\'s passengers or freight. Travellers walk across the ice with their bags in a snowstorm, and the Central\'s freight piles up at Albany with the river frozen. Central shares fall every day of the blockade.' });
+      news.push({ kind: 'event', text: 'Vanderbilt stops his Hudson River trains at East Albany, two miles short of the bridge, and will not take the Central\'s passengers or freight. Travelers walk across the ice with their bags in a snowstorm, and the Central\'s freight piles up at Albany with the river frozen. Central shares fall every day of the blockade.' });
     },
   },
 ];

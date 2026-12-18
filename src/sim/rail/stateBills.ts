@@ -48,7 +48,7 @@ export const STATE_BILLS: Record<StateBillId, StateBillSpec> = {
   },
   rightOfWay: {
     title: 'A right-of-way act', good: true, from: 1840, start: 0,
-    blurb: 'Condemnation made easy: farmers who will not sell their land to a railroad can be made to.',
+    blurb: 'Condemnation made easy, so farmers who will not sell their land to a railroad can be made to.',
     ifPassed: 'For two years new lines into or out of the state cost 8% less.',
     lobby: [{ who: 'The farmers on the surveyed lines', push: -0.02 }, { who: 'The railroad men', push: 0.01 }],
   },
@@ -60,7 +60,7 @@ export const STATE_BILLS: Record<StateBillId, StateBillSpec> = {
   },
   railTax: {
     title: 'A tax on railroad earnings', good: false, from: 1850, start: -0.05,
-    blurb: 'The farmers pay a property tax on every acre; the railroads, the bill says, should pay on every dollar they take.',
+    blurb: 'The farmers pay a property tax on every acre, and the railroads, the bill says, should pay on every dollar they take.',
     ifPassed: 'Every road pays a tax on each mile it runs in the state, every month.',
     lobby: [{ who: 'The farmers and the county treasurers', push: 0.025 }, { who: 'The railroad presidents', push: -0.015 }],
   },
@@ -72,7 +72,7 @@ export const STATE_BILLS: Record<StateBillId, StateBillSpec> = {
   },
   consolidation: {
     title: 'A consolidation act', good: true, from: 1800, start: 0.1,
-    blurb: 'Two roads would become one, and the state must consent: the members ask who gains, and the roads shut out ask loudest.',
+    blurb: 'Two roads would become one, and the state must consent. The members ask who gains, and the roads shut out ask loudest.',
     ifPassed: 'The roads are joined on the terms the boards agreed.',
     lobby: [],
   },
@@ -269,7 +269,7 @@ export function introduceProblem(state: RailGameState, body: string, id: StateBi
   if (state.stateBills?.open.some((b) => b.body === body)) return 'The legislature has a railroad bill before it already.';
   if ((state.stateBills?.waiting[key(body, repeal ?? id)] ?? 0) > 0) return 'It was voted on lately. The members will not hear it again so soon.';
   if (state.legal?.warrants.some((w) => w.state === body)) return `There is a warrant for your arrest in ${body}.`;
-  if (!state.lobbyHire && influence(state, body) < 0.2 && effectiveMood(state, body) < 0.3) return 'You need a friend in the house: a lobbyist, or friends there.';
+  if (!state.lobbyHire && influence(state, body) < 0.2 && effectiveMood(state, body) < 0.3) return 'You need a friend in the house, either a lobbyist or friends there.';
   if (state.cash < introduceCost(state, body)) return 'You do not have the cash.';
   return null;
 }
@@ -353,7 +353,7 @@ function pass(state: RailGameState, b: StateBill, news: RailNews[]): void {
     const back = releaseEscrow(state, m);
     const why = mergerProblem(state, m.buyer, m.target, m.mix, { price: m.price });
     if (why) {
-      refuseConsolidation(state, b, `The ${st} legislature consents to ${m.title.toLowerCase()}, but it falls through: ${why.charAt(0).toLowerCase()}${why.slice(1)}`, news, back);
+      refuseConsolidation(state, b, `The ${st} legislature consents to ${m.title.toLowerCase()}, but it falls through. ${why}`, news, back);
       return;
     }
     news.push({ pop: 'consolidated', kind: 'politics', railroad: m.buyer, text: `The ${st} legislature passes the act for ${m.title.toLowerCase()}.${back > 0 ? ` The ${dollars(back)} held in escrow is paid over to the ${roadShort(state, m.target)}'s shareholders.` : ''}` });
@@ -389,7 +389,7 @@ function pass(state: RailGameState, b: StateBill, news: RailNews[]): void {
       (state.aidActs ??= {})[st] = AID_ACT_MONTHS;
       news.push({ kind: 'politics', text: aidActPays(state, st)
         ? `The ${st} legislature passes a railroad aid act. For five years every new line in ${st} gets ${cur()}${aidActPerMile(state).toLocaleString('en-US')} a mile from the state.`
-        : `The ${st} legislature passes a township aid law: its towns may vote more in bonds for anyone's road.` });
+        : `The ${st} legislature passes a township aid law, so its towns may vote more in bonds for anyone's road.` });
       return;
     case 'rightOfWay':
       ((state.lobbyGains ??= {})[st] ??= {}).rightOfWay = GAINS.rightOfWay.months;
@@ -472,7 +472,7 @@ export function stateBillsMonth(state: RailGameState, rng: Rng, news: RailNews[]
     for (let i = 0; i < pool.length; i++) if ((r -= weights[i]!) <= 0) { id = pool[i]!; break; }
     const b: StateBill = { id, body: st, support: start(state, st, id), monthsLeft: STATE_SESSION_MONTHS };
     sb.open.push(b);
-    news.push({ kind: 'politics', text: `Before the ${st} legislature: ${STATE_BILLS[id].title.toLowerCase()}. ${STATE_BILLS[id].blurb} It comes to a vote in ${STATE_SESSION_MONTHS} months.` });
+    news.push({ kind: 'politics', text: `Now before the ${st} legislature is ${STATE_BILLS[id].title.toLowerCase()}. ${STATE_BILLS[id].blurb} It comes to a vote in ${STATE_SESSION_MONTHS} months.` });
   }
   rivalBills(state, rng, news);
   // Friends and enemies push; a member on your retainer leans your way.
@@ -613,7 +613,7 @@ export function askConsent(state: RailGameState, buyer: string, target: string, 
     }
     sb.open.push(b);
   }
-  news.push({ kind: 'control', railroad: buyer, text: `The ${a.short} and ${z.short} boards agree to join, and ask the ${st} legislature for an act of consolidation${escrow > 0 ? `. The ${a.short} puts ${dollars(escrow)}, the cash part of the price, in escrow until the vote` : ''}${busy ? ', which will take it up when it has done with the act before it' : `; it votes in ${CONSOLIDATION_MONTHS} months${before ? `, and ${billTitle(before).replace(/^A /, 'the ')} waits until it has` : ''}`}. Work it under Before the Legislatures.${against.length ? ` ${against.map((id) => scenario.barons.find((x) => x.id === id)?.name).join(' and ')} will fight it.` : ''}` });
+  news.push({ kind: 'control', railroad: buyer, text: `The ${a.short} and ${z.short} boards agree to join, and ask the ${st} legislature for an act of consolidation${escrow > 0 ? `. The ${a.short} puts ${dollars(escrow)}, the cash part of the price, in escrow until the vote` : ''}${busy ? ', which will take it up when it has done with the act before it' : `, and it votes in ${CONSOLIDATION_MONTHS} months${before ? `, and ${billTitle(before).replace(/^A /, 'the ')} waits until it has` : ''}`}. Work it under Before the Legislatures.${against.length ? ` ${against.map((id) => scenario.barons.find((x) => x.id === id)?.name).join(' and ')} will fight it.` : ''}` });
   return true;
 }
 

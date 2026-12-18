@@ -81,7 +81,7 @@ export function iceNews(state: WinterGame): string | null {
     const { open, severity } = iceDates(state, state.year - 1);
     if (Math.floor(open) !== m) return null;
     if (severity > 0.35) return `The ice holds late on the lakes this year. Navigation opens about ${dateOf(open)}, and the railroads keep the grain until then.`;
-    if (severity < -0.35) return `An early spring: the ice goes out and the first boats leave Buffalo about ${dateOf(open)}. Grain turns to the boats.`;
+    if (severity < -0.35) return `An early spring. The ice goes out and the first boats leave Buffalo about ${dateOf(open)}. Grain turns to the boats.`;
     return `Navigation opens on the lakes, the Erie Canal and the Hudson about ${dateOf(open)}. Grain turns to the boats, and the railroads lose much of their through freight until winter.`;
   }
   return null;

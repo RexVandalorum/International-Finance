@@ -35,12 +35,12 @@ export const TEMPERS: Record<Temper, TemperSpec> = {
   bold: { label: 'Bold', tip: 'Stakes half again what other men do and gets up operations often. His swings are bigger both ways.', budget: 1.6, profit: 1.3, stop: 1.2, ops: 1.5, exposed: 1.2, betray: 1, spend: 0, talk: 1 },
   cautious: { label: 'Cautious', tip: 'Stakes little, takes a profit early and cuts a loss quickly. Seldom found out, seldom ruined.', budget: 0.6, profit: 0.6, stop: 0.6, ops: 0.7, exposed: 0.7, betray: 0.6, spend: 0, talk: 0.7 },
   stubborn: { label: 'Stubborn', tip: 'Will not sell at a loss, and rides a turn in the market rather than admit it.', budget: 1, profit: 1.2, stop: 2, ops: 1, exposed: 1, betray: 1, spend: 0, talk: 1 },
-  flash: { label: 'Flash', tip: 'Lives high: horses, yachts, balls and the opera. Spends a little of his stake every month and plays big.', budget: 1.3, profit: 1.1, stop: 1, ops: 1.2, exposed: 1, betray: 1, spend: 0.006, talk: 1.6 },
+  flash: { label: 'Flash', tip: 'Lives high on horses, yachts, balls and the opera. Spends a little of his stake every month and plays big.', budget: 1.3, profit: 1.1, stop: 1, ops: 1.2, exposed: 1, betray: 1, spend: 0.006, talk: 1.6 },
   silent: { label: 'Silent', tip: 'Says nothing to anybody. Hard for the papers to find out, and seldom in the news.', budget: 1, profit: 1, stop: 1, ops: 1, exposed: 0.35, betray: 1, spend: 0, talk: 0.2 },
   braggart: { label: 'Talker', tip: 'Tells anyone who will listen what he holds. Often in the papers, and easily found out.', budget: 1.1, profit: 1, stop: 1, ops: 1.1, exposed: 2, betray: 1, spend: 0.002, talk: 3 },
   vengeful: { label: 'Vengeful', tip: 'Never forgets a man who costs him money. Cross him and he goes after what you hold, and will not ask you into a pool.', budget: 1.1, profit: 1, stop: 1, ops: 1.2, exposed: 1, betray: 1.3, spend: 0, talk: 1 },
   pious: { label: 'Pious', tip: 'Prays on Sunday and sells his partners out on Monday. Twice as likely to sell a pool out from under you.', budget: 1, profit: 0.9, stop: 1, ops: 1, exposed: 0.8, betray: 2, spend: 0, talk: 1.2 },
-  nervous: { label: 'Nervous', tip: 'Sells at the first bad rumour. Quick out of a falling market, and seldom in a corner.', budget: 0.8, profit: 0.7, stop: 0.45, ops: 0.6, exposed: 1, betray: 1, spend: 0, talk: 0.8 },
+  nervous: { label: 'Nervous', tip: 'Sells at the first bad rumor. Quick out of a falling market, and seldom in a corner.', budget: 0.8, profit: 0.7, stop: 0.45, ops: 0.6, exposed: 1, betray: 1, spend: 0, talk: 0.8 },
 };
 
 export const TEMPER_LIST = Object.keys(TEMPERS) as Temper[];
@@ -81,7 +81,7 @@ export const NEW_YORK: Figure[] = [
     note: 'The Great Bear of Wall Street. He sells seller-sixty what he has not got, has failed and paid every debt in full, and once broke a corner in Erie by delivering shares converted from its bonds.',
     backText: 'Jacob Little is back on the Street. He has paid every creditor in full, and his paper is as good as ever.',
     sayings: [
-      'Jacob Little sells seller-sixty again: shares he has not got, to deliver in sixty days, at prices he means to see lower.',
+      'Jacob Little sells seller-sixty again, selling shares he has not got, to deliver in sixty days, at prices he means to see lower.',
       'Jacob Little walks the Street alone, thin and stooped, and the brokers stand aside for him.',
       'Jacob Little says a man who will not go short is only half a speculator.',
     ],
@@ -117,8 +117,8 @@ export const NEW_YORK: Figure[] = [
     key: 'william-travers', name: 'William R. Travers', style: 'floor', temper: 'cautious', from: 1853, to: 1880, cash: 150_000,
     note: 'The wit of the Board. He stammers, he founded a racecourse at Saratoga, and he is never wrong for long.',
     sayings: [
-      'Asked why he stammers more in New York than in Baltimore, William R. Travers says: "B-b-bigger place."',
-      'Shown the brokers\' yachts at Newport, William R. Travers asks: "And wh-where are the customers\' yachts?"',
+      'Asked why he stammers more in New York than in Baltimore, William R. Travers says, "B-b-bigger place."',
+      'Shown the brokers\' yachts at Newport, William R. Travers asks, "And wh-where are the customers\' yachts?"',
       'William R. Travers says a plunger is a man who buys what he cannot afford from a man who does not own it.',
     ],
   },
@@ -200,7 +200,7 @@ const HABIT: Record<Temper, string> = {
   braggart: 'who tells every room what he holds',
   vengeful: 'who keeps a list of the men who have crossed him',
   pious: 'who teaches Sunday school',
-  nervous: 'who sleeps badly and sells at a rumour',
+  nervous: 'who sleeps badly and sells at a rumor',
 };
 
 /** A line on where an invented man comes from and what he is like. */
@@ -219,7 +219,7 @@ const TALK: Record<Temper, string[]> = {
   braggart: ['{n} tells the whole of {club} what he is buying and why.', '{n} gives a reporter the names of three roads that will double by spring.'],
   vengeful: ['{n} has not forgotten a man who sold him a bad stock ten years ago.', '{n} says he settles every account in the end.'],
   pious: ['{n} gives a new organ to his church, and sells short on Monday morning.', '{n} quotes Scripture on the floor of the Exchange.'],
-  nervous: ['{n} sold everything on a rumour yesterday, and is buying it back today.', '{n} has heard something, and will not say what, and is selling.'],
+  nervous: ['{n} sold everything on a rumor yesterday, and is buying it back today.', '{n} has heard something, and will not say what, and is selling.'],
 };
 
 /** What a vengeful man says when you are on his list. */

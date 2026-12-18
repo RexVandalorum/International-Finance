@@ -28,11 +28,11 @@ type RGB = [number, number, number];
 export type Overlay = 'mood' | 'party' | 'public' | 'laws' | 'influence' | 'lobbyist' | 'warrants';
 export const OVERLAYS: { id: Overlay; label: string; tip: string }[] = [
   { id: 'mood', label: 'Mood', tip: 'How friendly each legislature is to the railroads' },
-  { id: 'party', label: 'Party', tip: 'Which party holds each house, paler where its hold is narrow. Whigs and Republicans lean toward aid and the roads; Grangers, Greenbackers and Populists toward rate laws.' },
-  { id: 'public', label: 'Public', tip: 'How the people feel about you where your roads run: your rates, wrecks, strikes and name. The legislatures lean their way.' },
-  { id: 'laws', label: 'Laws', tip: 'Railroad laws in force: aid acts, rate laws, taxes, and what your lobbyist has got through' },
+  { id: 'party', label: 'Party', tip: 'Which party holds each house, paler where its hold is narrow. Whigs and Republicans lean toward aid and the roads, and Grangers, Greenbackers and Populists toward rate laws.' },
+  { id: 'public', label: 'Public', tip: 'How the people feel about you where your roads run, by your rates, wrecks, strikes and name. The legislatures lean their way.' },
+  { id: 'laws', label: 'Laws', tip: 'Railroad laws in force, such as aid acts, rate laws, taxes, and what your lobbyist has got through' },
   { id: 'influence', label: 'Influence', tip: 'How many friends you have in each legislature' },
-  { id: 'lobbyist', label: 'Lobbyist', tip: 'Where your lobbyist works, darker where he has done more. Click a state to send him there or call him off; the drop-down sets broad selections.' },
+  { id: 'lobbyist', label: 'Lobbyist', tip: 'Where your lobbyist works, darker where he has done more. Click a state to send him there or call him off. The drop-down sets broad selections.' },
   { id: 'warrants', label: 'Warrants', tip: 'Where there are warrants out for you, suits against you, or judges in your pocket' },
 ];
 
@@ -148,7 +148,7 @@ function factsOf(game: RailGameState, name: string, coming: ReturnType<typeof de
   const house = houseOf(game, name);
   const c = house ? control(house) : null;
   return {
-    party: house && c ? { key: c.party, margin: c.margin, plurality: c.plurality, words: controlWords(house), seats: `${seatWords(house)}${house.black ? `; ${house.black} of them Black` : ''}` } : null,
+    party: house && c ? { key: c.party, margin: c.margin, plurality: c.plurality, words: controlWords(house), seats: `${seatWords(house)}${house.black ? `, ${house.black} of them Black` : ''}` } : null,
     mood: effectiveMood(game, name),
     bought: l?.bought ?? 0,
     inf: influence(game, name),
@@ -207,30 +207,30 @@ function colorOf(f: Facts, overlay: Overlay): RGB {
 }
 
 function tipOf(name: string, f: Facts, overlay: Overlay, game: RailGameState): string {
-  const head = `${name}: ${f.bought > 0 ? `bought for ${f.bought} more months` : moodWord(f.mood).toLowerCase()}.`;
-  const coming = f.coming.length ? ` Coming up: ${f.coming.map((d) => d.title).join('; ')}.` : '';
+  const head = `${name} ${f.bought > 0 ? `is bought for ${f.bought} more months` : `is ${moodWord(f.mood).toLowerCase()}`}.`;
+  const coming = f.coming.length ? ` Coming up soon, ${f.coming.map((d) => d.title).join(', ')}.` : '';
   switch (overlay) {
     case 'mood': return `${head}${coming}`;
-    case 'party': return f.party ? `${name}: ${f.party.words}. ${f.party.seats}.` : `${name}: no record.`;
-    case 'influence': return `${name}: ${influenceWords(f.inf)}.${coming}`;
+    case 'party': return f.party ? `${name} — ${f.party.words}. ${f.party.seats}.` : `No record for ${name}.`;
+    case 'influence': return `${name} — ${influenceWords(f.inf)}.${coming}`;
     case 'lobbyist': {
       const who = lobbyistName(game);
       const spend = lobbySpend(game, name);
-      return `${name}: ${f.target ? `${who} works here${spend ? `, ${formatDollars(spend)} a month` : ''}` : `${who} does not work here`}; ${influenceWords(f.inf)}.`;
+      return `${name} — ${f.target ? `${who} works here${spend ? `, ${formatDollars(spend)} a month` : ''}` : `${who} does not work here`}, ${influenceWords(f.inf)}.`;
     }
-    case 'public': return f.opinion === null ? `${name}: none of your roads run here.` : `${name}: the public is ${opinionWord(f.opinion)}${f.opinionWhy ? ` (${f.opinionWhy})` : ''}.`;
+    case 'public': return f.opinion === null ? `None of your roads run in ${name}.` : `In ${name} the public is ${opinionWord(f.opinion)}${f.opinionWhy ? ` (${f.opinionWhy})` : ''}.`;
     case 'laws': {
       const all = [...(f.rateLaw ? ['a rate law caps your rates'] : []), ...f.badLaws, ...f.laws];
-      return `${name}: ${all.length ? all.join('; ') : 'no railroad law in force'}.`;
+      return `${name} — ${all.length ? all.join(', ') : 'no railroad law in force'}.`;
     }
     case 'warrants': {
       const bits = [
-        ...f.warrants.map((w) => `${w.contempt ? 'a bench warrant for contempt' : 'a warrant'}: ${w.cause}`),
+        ...f.warrants.map((w) => `${w.contempt ? 'a bench warrant for contempt' : 'a warrant'} (${w.cause})`),
         ...(f.judgments ? [`${f.judgments} judgment${f.judgments > 1 ? 's' : ''} to pay`] : []),
         ...(f.suits ? [`${f.suits} suit${f.suits > 1 ? 's' : ''} before the courts`] : []),
         ...(f.judges ? ['the judges are friendly'] : []),
       ];
-      return `${name}: ${bits.length ? bits.join('; ') : 'nothing against you'}.`;
+      return `${name} — ${bits.length ? bits.join(', ') : 'nothing against you'}.`;
     }
   }
 }
@@ -248,7 +248,7 @@ const KEYS: Record<Overlay, [RGB, string][]> = {
   party: [],
   mood: [[HOSTILE, 'Hostile'], [NEUTRAL, 'Wary'], [FRIENDLY, 'Friendly'], [OWNED, 'Bought']],
   public: [[HOSTILE, 'Angry'], [NEUTRAL, 'Grumbling'], [FRIENDLY, 'Content']],
-  laws: [[GOOD_LAW, 'In your favour'], [RATE_LAW, 'Against you'], [MIXED, 'Both']],
+  laws: [[GOOD_LAW, 'In your favor'], [RATE_LAW, 'Against you'], [MIXED, 'Both']],
   influence: [[mix(PAPER, INFLUENCE, 0.35), 'A few friends'], [INFLUENCE, 'The state house']],
   lobbyist: [[PAPER, 'Not worked'], [LOBBY_LIGHT, 'He works here'], [LOBBY_DARK, 'Much done']],
   warrants: [[WARRANT, 'Warrant'], [CONTEMPT, 'Contempt'], [SUIT, 'Suit or judgment'], [SHIELD, 'Friendly judges']],
@@ -569,7 +569,7 @@ export function LegislatureMap({ network, game, act, onSelect, head }: {
     if (!f) return null;
     const warrant = f.warrants.length > 0;
     return (
-      <button key={name} id={legislatureAnchor(name)} className={`state-chip${name === CONGRESS ? ' congress' : ''}${warrant ? ' warrant' : ''}`} aria-label={`${tipOf(name, f, overlay, game)} Click for its projects; right-click for its page.`}
+      <button key={name} id={legislatureAnchor(name)} className={`state-chip${name === CONGRESS ? ' congress' : ''}${warrant ? ' warrant' : ''}`} aria-label={`${tipOf(name, f, overlay, game)} Click for its projects, or right-click for its page.`}
         onClick={(e) => { const rc = e.currentTarget.getBoundingClientRect(); open(name, rc.left + rc.width / 2, rc.bottom); }}
         onContextMenu={(e) => { e.preventDefault(); onSelect({ kind: 'state', id: name }); }}
         onPointerMove={(e) => { if (!(e.target as Element).closest('.legis-glyph')) setHover({ kind: 'state', name, x: e.clientX, y: e.clientY }); }} onPointerLeave={() => setHover(null)}>
@@ -619,7 +619,7 @@ export function LegislatureMap({ network, game, act, onSelect, head }: {
         </svg>
         {tile && congress && (
           <button id={legislatureAnchor(CONGRESS)} className={`legis-congress${menu?.body === CONGRESS ? ' open' : ''}`} style={{ left: `${tile.left * 100}%`, top: `${tile.top * 100}%`, background: css(colorOf(congress, overlay)) }}
-            aria-label={`${tipOf(CONGRESS, congress, overlay, game)} Click for its projects; right-click for its page.`}
+            aria-label={`${tipOf(CONGRESS, congress, overlay, game)} Click for its projects, or right-click for its page.`}
             onClick={(e) => { e.stopPropagation(); open(CONGRESS, e.clientX, e.clientY); }}
             onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); setMenu(null); onSelect({ kind: 'state', id: CONGRESS }); }}
             onPointerMove={(e) => { if (!(e.target as Element).closest('.legis-glyph')) setHover({ kind: 'state', name: CONGRESS, x: e.clientX, y: e.clientY }); }}
@@ -633,7 +633,7 @@ export function LegislatureMap({ network, game, act, onSelect, head }: {
         {(overlay === 'party' ? partyKey(facts) : KEYS[overlay]).map(([c, word]) => <span key={word}><i style={{ background: css(c) }} />{word}</span>)}
         <span className="legis-key-road"><i />Your roads</span>
         <span className="legis-key-glyph"><svg className="legis-scroll inline" width="13" height="13" viewBox="0 0 16 16"><ScrollGlyph /></svg>Bills</span>
-        <span className="legis-key-glyph" data-tip="Green: yours. Gold: to be had. Red: a rival's.">
+        <span className="legis-key-glyph" data-tip="Green is yours, gold is to be had, and red is a rival's.">
           <svg className="legis-hat inline mine" width="12" height="12" viewBox="0 0 16 16"><HatGlyph /></svg>
           <svg className="legis-hat inline free" width="12" height="12" viewBox="0 0 16 16"><HatGlyph /></svg>
           <svg className="legis-hat inline rival" width="12" height="12" viewBox="0 0 16 16"><HatGlyph /></svg>Bosses
@@ -668,7 +668,7 @@ function PresetMenu({ game, act }: { game: RailGameState; act: (a: RailAction) =
           const on = presets.includes(p);
           const list = presetBodies(game, p);
           return (
-            <label key={p} className="check" data-tip={`${PRESETS[p].blurb}: ${list.join(', ') || 'none just now'}`}>
+            <label key={p} className="check" data-tip={`${PRESETS[p].blurb} (${list.join(', ') || 'none just now'})`}>
               <input type="checkbox" checked={on} onChange={() => act({ type: 'lobbyPreset', preset: p, on: !on })} /> {PRESETS[p].label}
             </label>
           );
@@ -713,14 +713,14 @@ function StateMenu({ network, game, act, body, x, y, facts, onClose, onPage }: {
   const kinds = projectsFor(body);
   const bosses = facts.bosses;
   return createPortal(
-    <div ref={ref} className="legis-menu" role="dialog" aria-label={`${body}: special projects`} style={pos}>
+    <div ref={ref} className="legis-menu" role="dialog" aria-label={`${body} special projects`} style={pos}>
       <div className="legis-menu-head">
         <strong>{body}</strong>
         <span className="quiet small">{facts.bought > 0 ? `bought, ${facts.bought} mo.` : moodWord(facts.mood).toLowerCase()}</span>
         <button className="link small" onClick={onPage} data-tip="Its people, officials, roads and laws (or right-click the state)">Open page</button>
         <button className="close" aria-label="Close" onClick={onClose}>×</button>
       </div>
-      <label className="check legis-menu-works" data-tip={l ? `${who} spends his budget where he works. ${influenceWords(facts.inf)}.` : 'Hire a lobbyist from your agents; he will start here'}>
+      <label className="check legis-menu-works" data-tip={l ? `${who} spends his budget where he works. ${influenceWords(facts.inf)}.` : 'Hire a lobbyist from your agents, and he will start here'}>
         <input type="checkbox" checked={on} onChange={(e) => act({ type: 'lobbyTarget', body, on: e.target.checked })} />
         {who} works here{on && spend ? <span className="quiet small"> · {formatDollars(spend)}/mo</span> : null}
       </label>

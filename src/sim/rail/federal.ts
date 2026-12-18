@@ -61,8 +61,8 @@ export const BILLS: Record<BillId, BillSpec> = {
   },
   resumption: {
     title: 'Resuming specie payments',
-    blurb: 'Back to gold: greenbacks redeemed at par. London likes it, and will lend more cheaply to American roads.',
-    ifPassed: 'Your bonds sell for a little more: interest a quarter point lower.',
+    blurb: 'Back to gold, with greenbacks redeemed at par. London likes it, and will lend more cheaply to American roads.',
+    ifPassed: 'Your bonds sell for a little more, at interest a quarter point lower.',
     from: 1869, good: true, start: -0.1,
     lobby: [{ who: 'The greenbackers', push: -0.02 }, { who: 'The New York banks', push: 0.02 }],
   },
@@ -108,7 +108,7 @@ const BRITISH_BILLS: Record<BillId, BillSpec> = {
   resumption: {
     title: 'Registration of joint-stock companies',
     blurb: 'Mr. Gladstone\'s bill would make every company register its directors and its accounts, so that the public can tell a railway from a bubble.',
-    ifPassed: 'Your bonds sell for a little more: interest a quarter point lower.',
+    ifPassed: 'Your bonds sell for a little more, at interest a quarter point lower.',
     from: 1844, good: true, start: 0.05,
     lobby: [{ who: 'The promoters of bubbles', push: -0.015 }, { who: 'The banks', push: 0.015 }],
   },
@@ -181,11 +181,11 @@ export const MOVES: Record<FederalMove, MoveSpec> = {
   press: { label: 'Buy space in the Washington papers', cost: 20_000, push: 0.06, notoriety: 0, exposure: 0, blurb: 'Letters and editorials. Slow but safe.' },
   dinners: { label: "Dinners at Willard's", cost: 40_000, push: 0.12, notoriety: 1, exposure: 0.03, blurb: 'Terrapin, canvasback and champagne for the committee. Your lobbyist\'s friends make them go further.' },
   senator: { label: 'Put a senator on retainer', cost: 150_000, push: 0.3, notoriety: 4, exposure: 0.15, blurb: 'Legal fees, they call it. For a year he leans every bill your way. If it is revealed, it is another Crédit Mobilier.' },
-  governor: { label: 'See the governor', cost: 60_000, push: 0, notoriety: 2, exposure: 0.08, needs: 'state', once: true, blurb: 'Ask him to sign it or veto it, as you want. A venal man obliges; an ambitious one minds the public; a principled one may tell the papers.' },
-  callIn: { label: 'Call in a favour', cost: 0, push: 0.15, notoriety: 0, exposure: 0, needs: 'iou', blurb: 'A member who owes you votes your way, and brings a friend. Each favour is good once.' },
+  governor: { label: 'See the governor', cost: 60_000, push: 0, notoriety: 2, exposure: 0.08, needs: 'state', once: true, blurb: 'Ask him to sign it or veto it, as you want. A venal man obliges, an ambitious one minds the public, and a principled one may tell the papers.' },
+  callIn: { label: 'Call in a favor', cost: 0, push: 0.15, notoriety: 0, exposure: 0, needs: 'iou', blurb: 'A member who owes you votes your way, and brings a friend. Each favor is good once.' },
   campaign: { label: 'Have your paper take it up', cost: 15_000, push: 0.15, notoriety: 1, exposure: 0.05, needs: 'press', blurb: 'Your newspaper man runs leaders and letters for a month, at his price and his risk.' },
-  amend: { label: 'Have your attorney draft amendments', cost: 10_000, push: 0.08, notoriety: 0, exposure: 0, needs: 'attorney', once: true, blurb: 'Clauses that blunt it: a bad law passed with his amendments lapses after two years. A better lawyer moves more votes.' },
-  dirt: { label: 'Have your detective find something on the chairman', cost: 25_000, push: 0.25, notoriety: 2, exposure: 0.12, needs: 'detective', once: true, blurb: 'A letter, a woman, a note of hand. The chairman votes as he is told; if it comes out, it is blackmail.' },
+  amend: { label: 'Have your attorney draft amendments', cost: 10_000, push: 0.08, notoriety: 0, exposure: 0, needs: 'attorney', once: true, blurb: 'Clauses that blunt it. A bad law passed with his amendments lapses after two years. A better lawyer moves more votes.' },
+  dirt: { label: 'Have your detective find something on the chairman', cost: 25_000, push: 0.25, notoriety: 2, exposure: 0.12, needs: 'detective', once: true, blurb: 'A letter, a woman, a note of hand. The chairman votes as he is told, and if it comes out, it is blackmail.' },
   gallery: { label: 'Pack the gallery', cost: 5_000, push: 0.1, notoriety: 3, exposure: 0.1, needs: 'guards', once: true, blurb: 'Your guards and their friends fill the gallery and the lobby. The members notice, and so do the papers.' },
 };
 
@@ -198,10 +198,10 @@ const BRITISH_MOVES: typeof MOVES = {
   dinners: { label: 'Dinners at the Carlton and the Reform', cost: 10_000, push: 0.12, notoriety: 1, exposure: 0.03, blurb: 'Turtle, venison and claret for the members of the committee, of both parties. Your agent\'s friends make them go further.' },
   senator: { label: 'Put a member on retainer', cost: 40_000, push: 0.3, notoriety: 4, exposure: 0.15, blurb: 'A seat on a provisional committee, with scrip allotted at par. For a year he leans every bill your way. If it is revealed, the House will have a select committee on it.' },
   governor: { label: 'See the governor', cost: 15_000, push: 0, notoriety: 2, exposure: 0.08, needs: 'state', once: true, blurb: 'Not in England.' },
-  callIn: { label: 'Call in a favour', cost: 0, push: 0.15, notoriety: 0, exposure: 0, needs: 'iou', blurb: 'A member who owes you votes your way, and brings a friend. Each favour is good once.' },
+  callIn: { label: 'Call in a favor', cost: 0, push: 0.15, notoriety: 0, exposure: 0, needs: 'iou', blurb: 'A member who owes you votes your way, and brings a friend. Each favor is good once.' },
   campaign: { label: 'Have your journal take it up', cost: 4_000, push: 0.15, notoriety: 1, exposure: 0.05, needs: 'press', blurb: 'Your journalist runs leaders and letters for a month, at his price and his risk.' },
-  amend: { label: 'Have counsel draft amendments', cost: 2_500, push: 0.08, notoriety: 0, exposure: 0, needs: 'attorney', once: true, blurb: 'Clauses that blunt it: a bad act passed with his amendments lapses after two years. Better counsel moves more votes.' },
-  dirt: { label: 'Have your inquiry agent find something on the chairman', cost: 6_000, push: 0.25, notoriety: 2, exposure: 0.12, needs: 'detective', once: true, blurb: 'A letter, a debt, a lady in St. John\'s Wood. The chairman votes as he is told; if it comes out, it is blackmail.' },
+  amend: { label: 'Have counsel draft amendments', cost: 2_500, push: 0.08, notoriety: 0, exposure: 0, needs: 'attorney', once: true, blurb: 'Clauses that blunt it. A bad act passed with his amendments lapses after two years. Better counsel moves more votes.' },
+  dirt: { label: 'Have your inquiry agent find something on the chairman', cost: 6_000, push: 0.25, notoriety: 2, exposure: 0.12, needs: 'detective', once: true, blurb: 'A letter, a debt, a lady in St. John\'s Wood. The chairman votes as he is told, and if it comes out, it is blackmail.' },
   gallery: { label: 'Fill the committee room', cost: 1_000, push: 0.1, notoriety: 3, exposure: 0.1, needs: 'guards', once: true, blurb: 'Your men and their friends crowd the committee room and the lobby. The members notice, and so do the papers.' },
 };
 
@@ -291,7 +291,7 @@ export function moveNeedProblem(state: RailGameState, move: FederalMove): string
 /** Why a move cannot be made in this body for want of someone who owes you, or null. */
 function owedProblem(state: RailGameState, body: string, move: FederalMove): string | null {
   if (MOVES[move].needs === 'state' && (body === CONGRESS || isMania(state.scenarioId))) return 'Only a state has a governor to sign it.';
-  return MOVES[move].needs === 'iou' && iousIn(state, body) === 0 ? 'No member there owes you a favour.' : null;
+  return MOVES[move].needs === 'iou' && iousIn(state, body) === 0 ? 'No member there owes you a favor.' : null;
 }
 
 /** Why a move cannot be made on a bill in a body just now, or null. */
@@ -342,10 +342,10 @@ export function applyBillMove(state: RailGameState, body: string, b: BillTrack, 
       break;
     case 'callIn':
       callIn(state, body);
-      news.push({ kind: 'politics', text: `You call in a favour on ${what}. A member who owes you votes your way, and brings a friend.` });
+      news.push({ kind: 'politics', text: `You call in a favor on ${what}. A member who owes you votes your way, and brings a friend.` });
       break;
     case 'campaign':
-      news.push({ kind: 'politics', text: `Your paper takes up ${what}: leaders, letters from "A Farmer" and "A Taxpayer", and a cartoon.` });
+      news.push({ kind: 'politics', text: `Your paper takes up ${what} with leaders, letters from "A Farmer" and "A Taxpayer", and a cartoon.` });
       break;
     case 'dirt':
       news.push({ kind: 'politics', text: `Your detective calls on the committee chairman in ${body === CONGRESS ? 'Washington' : body} with copies of some letters. He finds he sees ${what} quite differently now.` });
@@ -363,14 +363,14 @@ export function applyBillMove(state: RailGameState, body: string, b: BillTrack, 
     const text = move === 'governor'
       ? `The governor of ${body} tells the papers you came to him about ${what}. He will do the opposite now, he says, and the members who were wavering agree with him.`
       : move === 'dirt'
-      ? `The chairman goes to the papers himself: your detective tried to blackmail him over ${what}. Members who were wavering vote the other way to show they cannot be frightened.`
+      ? `The chairman goes to the papers himself. Your detective tried to blackmail him over ${what}. Members who were wavering vote the other way to show they cannot be frightened.`
       : move === 'gallery'
         ? `A fight breaks out in the gallery during the debate on ${what}, and the papers trace the roughs to your pay. The members vote the other way to show they cannot be bullied.`
         : move === 'campaign'
           ? `A rival paper prints who paid for the leaders on ${what}. Members who were moved by them now vote the other way.`
           : body === CONGRESS
-            ? `A House committee subpoenas the accounts: your money has been reaching members voting on ${what}. Members who took it now vote the other way to save their seats.`
-            : `A clerk in the ${body} capitol talks: your money has been reaching members voting on ${what}. Those who took it now vote the other way to save their seats.`;
+            ? `A House committee subpoenas the accounts. Your money has been reaching members voting on ${what}. Members who took it now vote the other way to save their seats.`
+            : `A clerk in the ${body} capitol talks. Your money has been reaching members voting on ${what}. Those who took it now vote the other way to save their seats.`;
     news.push({ ...(body === CONGRESS && (move === 'senator' || move === 'dinners') ? { pop: 'inquiry' as const, reasons: [move === 'senator' ? 'A member on retainer' : 'Dinners for the committee', `Money to members voting on ${what}`] } : {}), kind: 'scandal', text });
     offence(state, rng, news, {
       states: body === CONGRESS ? [] : [body],
@@ -414,7 +414,7 @@ export function federalMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
   for (const id of BILL_ORDER) {
     if (state.year < BILLS[id].from || passed(state, id) || f.waiting[id] || f.bills.some((b) => b.id === id)) continue;
     f.bills.push({ id, support: BILLS[id].start, monthsLeft: SESSION_MONTHS });
-    news.push({ kind: 'politics', text: `Before ${CONGRESS}: ${BILLS[id].title.toLowerCase()}. ${BILLS[id].blurb} It comes to a vote in ${SESSION_MONTHS} months.` });
+    news.push({ kind: 'politics', text: `Now before ${CONGRESS} is ${BILLS[id].title.toLowerCase()}. ${BILLS[id].blurb} It comes to a vote in ${SESSION_MONTHS} months.` });
     break;
   }
   const mood = effectiveMood(state, CONGRESS);

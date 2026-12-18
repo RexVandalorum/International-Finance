@@ -55,7 +55,7 @@ function engineerAdvice(state: RailGameState, id: string, e: Executive): Advice[
   }
   // Heavy engines on light iron: they must run slow and short until the line is relaid.
   if (plant.tech.engines > plant.rails + RAIL_HEADROOM + 0.05) {
-    out.push({ key: `${id}:rails`, tab: 'construction', text: `${e.name}, chief engineer of the ${rr.short}, reports that the new engines are too heavy for the iron rails: they break them, and must be run light and slow. He asks that the busiest divisions be relaid with steel.` });
+    out.push({ key: `${id}:rails`, tab: 'construction', text: `${e.name}, chief engineer of the ${rr.short}, reports that the new engines are too heavy for the iron rails. They break them, and must be run light and slow. He asks that the busiest divisions be relaid with steel.` });
   }
   if (asBudget(c.facilities) <= 1 && plant.tech.shops < frontier('shops', state.year) - 0.8) {
     out.push({ key: `${id}:shops`, tab: 'railroads', text: `${e.name}, chief engineer of the ${rr.short}, writes that the road still works with ${generationAt('shops', plant.tech.shops).name.toLowerCase()} while its rivals have ${generationAt('shops', frontier('shops', state.year)).name.toLowerCase()}. He asks for money for new shops and stations.` });

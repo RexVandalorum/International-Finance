@@ -16,9 +16,9 @@ import type { ContractTerms } from './building';
 export const WORKS_BUDGET_SHARE = [0, 0.03, 0.06, 0.12] as const;
 export const WORKS_BUDGET_LABEL: Record<number, string> = {
   0: 'Ask me before each one',
-  1: 'A modest sum: 3% of gross',
-  2: 'A liberal sum: 6% of gross',
-  3: 'Build all that pays: 12% of gross',
+  1: 'A modest sum, 3% of gross',
+  2: 'A liberal sum, 6% of gross',
+  3: 'Build all that pays, 12% of gross',
 };
 /** The setting when none has been chosen. */
 export const WORKS_BUDGET_DEFAULT = 1;

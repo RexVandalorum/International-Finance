@@ -118,7 +118,7 @@ function jumpsFor(drawer: Drawer, mania: boolean): Jump[] | undefined {
 /** The keys, as the list of them shows. */
 const SHORTCUTS: [string, string][] = [
   ['Space', 'Stop or start the clock'],
-  ['↑  ↓', 'Faster, slower; slower than slow stops the clock'],
+  ['↑  ↓', 'Faster or slower, and slower than slow stops the clock'],
   ['G', 'Gazette'],
   ['R', 'Railroads'],
   ['I', 'Industry'],
@@ -132,7 +132,7 @@ const SHORTCUTS: [string, string][] = [
   ['N', 'Town names on or off'],
   ['Esc', 'Close this list or the open window'],
   ['?', 'This list'],
-  ['1 to 0', 'Yours to set: a railroad\'s window or a view of the share list'],
+  ['1 to 0', 'Yours to set, as a railroad\'s window or a view of the share list'],
   ['Shift 1 to 0', 'Give that number to the railroad whose window is open'],
 ];
 
@@ -151,7 +151,7 @@ function Shortcuts({ onClose, name }: { onClose: () => void; name: (t: KeyTarget
             <h3>Your Number Keys</h3>
             <dl>
               {set.map((d) => (
-                <div key={d}><dt><kbd>{d}</kbd></dt><dd>{mine[d]!.kind === 'view' ? 'Share list: ' : ''}{name(mine[d]!)} <button className="link small" onClick={() => assignKey(d, null)}>Clear</button></dd></div>
+                <div key={d}><dt><kbd>{d}</kbd></dt><dd>{mine[d]!.kind === 'view' ? 'Share list, ' : ''}{name(mine[d]!)} <button className="link small" onClick={() => assignKey(d, null)}>Clear</button></dd></div>
               ))}
             </dl>
           </>
@@ -682,16 +682,16 @@ export function RailApp() {
         </div>
         <dl className="stats">
           <div data-tip={`Cash in hand ${formatDollars(game.cash)}`}><dt><Icon name="pay" /><span className="sr-only">Cash</span></dt><dd>{formatDollars(game.cash)}</dd></div>
-          <div data-tip={`Miles you control: ${myMiles.toLocaleString('en-US')}`}><dt><Icon name="route" /><span className="sr-only">Miles you control</span></dt><dd>{myMiles.toLocaleString('en-US')}</dd></div>
+          <div data-tip={`You control ${myMiles.toLocaleString('en-US')} miles`}><dt><Icon name="route" /><span className="sr-only">Miles you control</span></dt><dd>{myMiles.toLocaleString('en-US')}</dd></div>
           <div data-tip={`Net worth ${formatDollars(worth)} (start ${formatDollars(start)})`}><dt><Icon name="chart" /><span className="sr-only">Net worth</span></dt><dd className={worth < start ? 'down' : ''}>{formatDollars(worth)}</dd></div>
           {game.personal && (
-            <div className="notoriety-stat society-stat" data-tip={`Society: ${standingWord(game.personal.standing)}, standing ${Math.round(game.personal.standing)} of 100, heading for ${Math.round(standingTarget(game))}. Houses, amusements, a family and good works raise it; a bad name pulls it down.`}>
+            <div className="notoriety-stat society-stat" data-tip={`Society. ${standingWord(game.personal.standing)}, standing ${Math.round(game.personal.standing)} of 100, heading for ${Math.round(standingTarget(game))}. Houses, amusements, a family and good works raise it, and a bad name pulls it down.`}>
               <dt><Icon name="tophat" /><span className="sr-only">Society standing</span></dt>
               <dd>{standingWord(game.personal.standing)}</dd>
               <div className="progress notoriety-bar society-bar" role="img" aria-label={`Standing ${Math.round(game.personal.standing)} out of 100`}><span style={{ width: `${game.personal.standing}%` }} /></div>
             </div>
           )}
-          <div className="notoriety-stat" data-tip={`Notoriety: ${notorietyEffects(game)}`}>
+          <div className="notoriety-stat" data-tip={`Notoriety ${notorietyEffects(game)}`}>
             <dt><Icon name="mask" /><span className="sr-only">Notoriety</span></dt>
             <dd className={game.notoriety >= 50 ? 'down' : ''}>{notorietyWord(game.notoriety)}<Help topic="notoriety" /></dd>
             <div className="progress notoriety-bar" role="img" aria-label={`Notoriety ${Math.round(game.notoriety)} out of 100`}><span style={{ width: `${game.notoriety}%` }} /></div>
@@ -891,7 +891,7 @@ export function RailApp() {
 /** One of the map's controls: an icon, its name in the tooltip. */
 function MapTool({ icon, on, label, tip, onClick }: { icon: IconName; on: boolean; label: string; tip: string; onClick: () => void }) {
   return (
-    <button type="button" className={on ? 'active' : ''} aria-pressed={on} aria-label={label} data-tip={`${label}: ${tip.charAt(0).toLowerCase()}${tip.slice(1)}`} onClick={onClick}>
+    <button type="button" className={on ? 'active' : ''} aria-pressed={on} aria-label={label} data-tip={`${label}. ${tip}`} onClick={onClick}>
       <Icon name={icon} size={18} />
     </button>
   );
@@ -904,7 +904,7 @@ function AlertMenu({ drawer, prefs, setAlert }: { drawer: Drawer; prefs: AlertPr
     <details className="alert-menu">
       <summary>Alerts</summary>
       <div className="alert-pop">
-        <p className="quiet small">Put a red bubble on this tab for:</p>
+        <p className="quiet small">Choose the news that puts a red bubble on this tab.</p>
         {triggers.map((t) => (
           <label key={t.id} className="check">
             <input type="checkbox" checked={triggerOn(prefs, t)} onChange={(e) => setAlert(t.id, e.target.checked)} />
@@ -946,7 +946,7 @@ function MarketConditions({ game, onTopic, topic }: { game: RailGameState; onTop
   return (
     <div className="condition-boxes" role="group" aria-label="Conditions">
       {boxes.map((b) => (
-        <button key={b.id} className={`condition-box${topic === b.id ? ' active' : ''}`} aria-pressed={topic === b.id} aria-label={`${TOPIC_LABEL[b.id]}: ${b.full}`} onClick={() => onTopic(b.id)} data-tip={`${TOPIC_LABEL[b.id]}: ${b.full}. Click to open it in its own window.`}>
+        <button key={b.id} className={`condition-box${topic === b.id ? ' active' : ''}`} aria-pressed={topic === b.id} aria-label={`${TOPIC_LABEL[b.id]}, ${b.full}`} onClick={() => onTopic(b.id)} data-tip={`${TOPIC_LABEL[b.id]}, ${b.full}. Click to open it in its own window.`}>
           <Icon name={b.icon} />
           <strong>{b.status}</strong>
         </button>
@@ -968,7 +968,7 @@ function MarketsDrawer({ network, selection, onSelect, game, act, top, onCover, 
   const tabs: { id: MarketTab; label: string; icon: IconName; tip: string }[] = [
     { id: 'portfolio', label: 'Portfolio', icon: 'yours', tip: 'Everything you hold or are short of, your orders, and the notes you have lent' },
     { id: 'stocks', label: mania ? 'Railways' : 'Railroads', icon: 'engine', tip: mania ? 'Railway shares' : 'Railroad stocks' },
-    { id: 'companies', label: 'Companies', icon: 'works', tip: 'Other companies on the Exchange: telegraph, steamships, mines and the like' },
+    { id: 'companies', label: 'Companies', icon: 'works', tip: 'Other companies on the Exchange, such as telegraph, steamships, mines and the like' },
     { id: 'bonds', label: 'Bonds and Loans', icon: 'bonds', tip: 'Government and corporate bonds, with the banking houses\' offerings of railroad bonds, and lending your own money' },
     { id: 'commodities', label: 'Commodities', icon: 'wheat', tip: 'Grain, metals and fuel, priced every week' },
     { id: 'street', label: 'The Street', icon: 'mask', tip: 'The plungers who trade beside you, the pools they ask you into, and the companies floated on nothing' },
@@ -1054,11 +1054,11 @@ function ColorPick({ id, color, own, name }: { id: string; color: string; own: s
   const input = useRef<HTMLInputElement>(null);
   const changed = color.toLowerCase() !== own.toLowerCase();
   return (
-    <span className="color-pick" data-tip={`Double-click to recolour ${name}${changed ? '; right-click for the original' : ''}`}
+    <span className="color-pick" data-tip={`Double-click to recolor ${name}${changed ? ', or right-click for the original' : ''}`}
       onDoubleClick={() => input.current?.click()}
       onContextMenu={(e) => { if (!changed) return; e.preventDefault(); setBaronColor(id, null); }}>
       <Swatch color={color} />
-      <input ref={input} type="color" className="sr-only" tabIndex={-1} aria-label={`Colour for ${name}`} value={hex(color)}
+      <input ref={input} type="color" className="sr-only" tabIndex={-1} aria-label={`Color for ${name}`} value={hex(color)}
         onChange={(e) => setBaronColor(id, e.target.value.toLowerCase() === own.toLowerCase() ? null : e.target.value)} />
     </span>
   );
@@ -1079,6 +1079,6 @@ function notorietyEffects(game: RailGameState): string {
     loyaltyPenalty(game) > 0 && 'shareholders trust you less at meetings',
     game.notoriety > 60 && 'investigators are taking an interest',
   ].filter(Boolean) as string[];
-  return `${Math.round(game.notoriety)} out of 100. ${effects.length ? `For now, ${effects.join('; ')}.` : 'Your name is good on Wall Street and in the legislatures.'} It fades slowly if you keep your hands clean.`;
+  return `${Math.round(game.notoriety)} out of 100. ${effects.length ? `For now, ${effects.join(', ')}.` : 'Your name is good on Wall Street and in the legislatures.'} It fades slowly if you keep your hands clean.`;
 }
 

@@ -21,7 +21,7 @@ export function BankerNotice({ network, game, act }: { network: Network; game: R
         <p className="label"><Icon name="bank" /> A letter from {name.toLowerCase().startsWith('your') ? 'your banker' : name}</p>
         <h2 id="banker-title">Your Account Is Overdrawn</h2>
         <p className="small">
-          You are <strong className="down">{formatDollars(short)}</strong> short. {name === 'Your banker' ? 'He' : 'They'} will honour no more of your drafts until the account is square: sell something, or sign a note.
+          You are <strong className="down">{formatDollars(short)}</strong> short. {name === 'Your banker' ? 'He' : 'They'} will honor no more of your drafts until the account is square. Sell something, or sign a note.
           {' '}Nothing else can be done until then.
         </p>
         {loan > 0 && (

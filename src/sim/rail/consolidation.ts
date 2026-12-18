@@ -78,7 +78,7 @@ function announce(state: RailGameState, c: Consolidation, news: RailNews[]): voi
   const held = c.members.filter((m) => (state.holdings[m.railroad] ?? 0) > 0).map((m) => name(m.railroad));
   news.push({
     kind: 'politics',
-    text: `${c.announce!.text} The premiums: ${terms.join(', ')}. The roads join in ${monthName(c.month)}.${mine.length ? ` You run the ${mine.join(' and the ')}: it comes in unless you keep it out.` : ''}${held.length && !mine.length ? ` You hold shares in the ${held.join(' and the ')}.` : ''}`,
+    text: `${c.announce!.text} The premiums are ${terms.join(', ')}. The roads join in ${monthName(c.month)}.${mine.length ? ` You run the ${mine.join(' and the ')}, and it comes in unless you keep it out.` : ''}${held.length && !mine.length ? ` You hold shares in the ${held.join(' and the ')}.` : ''}`,
   });
 }
 
@@ -114,12 +114,12 @@ export function consolidate(state: RailGameState, c: Consolidation, news: RailNe
   if (c.sameController) {
     const who = new Set(joining.map((m) => state.companies[m.railroad]!.controller));
     if (who.size > 1 || who.has('board')) {
-      news.push({ kind: 'control', text: `There is talk of joining the ${here.map((m) => name(m.railroad)).join(' and the ')} into one company, the ${c.name}. It comes to nothing: no one man holds them all.` });
+      news.push({ kind: 'control', text: `There is talk of joining the ${here.map((m) => name(m.railroad)).join(' and the ')} into one company, the ${c.name}. It comes to nothing, since no one man holds them all.` });
       return;
     }
   }
   if (!core0 || joining.length < 2) {
-    news.push({ kind: 'control', text: `The ${c.name} is never formed: ${out.length ? `with your ${out.map((m) => name(m.railroad)).join(' and ')} kept out, ` : ''}too few of the roads will come in.` });
+    news.push({ kind: 'control', text: `The ${c.name} is never formed, as ${out.length ? `with your ${out.map((m) => name(m.railroad)).join(' and ')} kept out, ` : ''}too few of the roads will come in.` });
     return;
   }
   const coreId = core0.railroad;

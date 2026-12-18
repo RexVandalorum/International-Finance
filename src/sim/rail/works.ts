@@ -42,7 +42,7 @@ export interface WorkInfo {
 
 export const WORKS: Record<WorkKind, WorkInfo> = {
   station: { label: 'Union station', blurb: 'A grand depot with a train shed draws passengers and the express trade.', months: 8, floor: 40_000, boost: { passengers: 0.2, local: 0.12 }, payback: 4.5 },
-  yard: { label: 'Rail yard and shops', blurb: 'Room to sort cars and repair engines: lower running costs and track kept in better order.', months: 6, floor: 60_000, saving: 0.03, payback: 3.5, max: 3 },
+  yard: { label: 'Rail yard and shops', blurb: 'Room to sort cars and repair engines, for lower running costs and track kept in better order.', months: 6, floor: 60_000, saving: 0.03, payback: 3.5, max: 3 },
   elevator: { label: 'Grain elevators', blurb: 'Steam elevators load a car in minutes. Grain shippers come to the road that has them.', months: 5, floor: 40_000, boost: { grain: 0.25 }, payback: 4 },
   docks: { label: 'Docks and wharves', blurb: 'Your own piers, so cargo moves straight from ship to car.', months: 7, floor: 50_000, boost: { merchandise: 0.15, coal: 0.15 }, payback: 4 },
   mills: { label: 'Mills and factories', blurb: 'Land and cheap rates for a rolling mill or a factory on your sidings. Industry brings freight.', months: 10, floor: 60_000, boost: { merchandise: 0.1, local: 0.12, coal: 0.05 }, payback: 5 },
@@ -58,7 +58,7 @@ export const WORKS: Record<WorkKind, WorkInfo> = {
 const AMERICAN_WORKS = Object.fromEntries(Object.entries(WORKS).map(([k, v]) => [k, { label: v.label, blurb: v.blurb }])) as Record<WorkKind, { label: string; blurb: string }>;
 const BRITISH_WORKS: Partial<Record<WorkKind, { label: string; blurb: string }>> = {
   station: { label: 'Grand terminus', blurb: 'An arch, a portico and a train shed of iron and glass draw the first-class passengers and the parcels trade.' },
-  yard: { label: 'Engine works and sheds', blurb: 'Room to marshal wagons and repair engines: lower running costs and the road kept in better order.' },
+  yard: { label: 'Engine works and sheds', blurb: 'Room to marshal wagons and repair engines, for lower running costs and the road kept in better order.' },
   elevator: { label: 'Corn warehouses', blurb: 'Warehouses and hoists beside the line. The corn factors send by the company that has them.' },
   docks: { label: 'Docks and staithes', blurb: 'Your own quays and coal staithes, so cargo moves straight from ship to wagon.' },
   colliery: { label: 'A colliery', blurb: 'Sink a pit of the company\'s own beside the line. Every ton it raises rides your wagons.' },
@@ -248,7 +248,7 @@ export function orderWork(state: RailGameState, railroad: string, city: string, 
     ...(t?.mix ? { mix: t.mix } : {}),
   });
   const { network } = worldOf(state);
-  news.push({ kind: 'building', text: `The ${network.railroads.get(railroad)!.short} lets contracts for ${WORKS[kind].label.toLowerCase()} at ${network.cities.get(city)!.name}: ${cur()}${cost.toLocaleString('en-US')}, ${workMonths(kind, t?.contractor)} months.` });
+  news.push({ kind: 'building', text: `The ${network.railroads.get(railroad)!.short} lets contracts for ${WORKS[kind].label.toLowerCase()} at ${network.cities.get(city)!.name}, for ${cur()}${cost.toLocaleString('en-US')} over ${workMonths(kind, t?.contractor)} months.` });
 }
 
 /** A month of work on the works. Mutates the state. */

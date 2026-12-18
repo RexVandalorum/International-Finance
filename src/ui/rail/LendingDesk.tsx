@@ -35,7 +35,7 @@ export function LendingDesk({ game, act, notesOnly = false }: { game: RailGameSt
                         <td className="num">{formatDollars(l.principal)}<br /><span className="quiet small">at {pct(l.rate)}</span></td>
                         <td className="num">{formatDollars(noteYearly(l))}</td>
                         <td className="num">{formatDollars(l.earned ?? 0)}</td>
-                        <td className="num" data-tip={l.frozen ? 'With a receiver: no interest until the road is reorganised' : `${l.months} ${l.months === 1 ? 'month' : 'months'} left`}>{l.frozen ? 'Stopped' : `${MONTH_NAMES[due % 12]!.slice(0, 3)} ${Math.floor(due / 12)}`}</td>
+                        <td className="num" data-tip={l.frozen ? 'With a receiver, no interest until the road is reorganized' : `${l.months} ${l.months === 1 ? 'month' : 'months'} left`}>{l.frozen ? 'Stopped' : `${MONTH_NAMES[due % 12]!.slice(0, 3)} ${Math.floor(due / 12)}`}</td>
                       </tr>
                     </Fragment>
                   );

@@ -37,7 +37,7 @@ const NYC = 'ny-central-1853';
 export const BANKS: Bank[] = [
   {
     id: 'drexel', name: 'Drexel & Co.', city: 'Philadelphia',
-    blurb: 'Old Philadelphia money. Cheap and careful: it wants solid earnings and a sinking fund.',
+    blurb: 'Old Philadelphia money. Cheap and careful, it wants solid earnings and a sinking fund.',
     rate: -0.005, cover: 1.25, commission: 0.015, term: 20, sinking: 0.01, construction: false,
   },
   {

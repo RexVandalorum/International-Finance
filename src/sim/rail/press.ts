@@ -19,7 +19,7 @@ export const STORIES: Record<Story, { label: string; blurb: string; cost: number
   puff: { label: 'A flattering profile of you', blurb: 'Your charities, your church and your fair dealing, over three columns. Society thinks better of you and the papers forget a little.', cost: 15_000, target: 'none', exposure: 0.1 },
   smear: { label: 'A campaign against a rival', blurb: 'His stock watering and his bought judges, week after week for a year. The public cools on his management at the meetings of his roads, and their shares mark down.', cost: 25_000, target: 'baron', exposure: 0.2 },
   boom: { label: 'Boom the country along a road', blurb: 'Letters from settlers on land that grows forty bushels to the acre. Traffic on the road runs heavier for most of a year and its shares mark up. When the settlers see the land, the shares give some of it back.', cost: 30_000, target: 'road', exposure: 0.2 },
-  bear: { label: 'Rumours that a road is short of money', blurb: 'A paragraph that its paper is being refused at the banks. The shares break at once and take months to recover.', cost: 25_000, target: 'road', exposure: 0.25 },
+  bear: { label: 'Rumors that a road is short of money', blurb: 'A paragraph that its paper is being refused at the banks. The shares break at once and take months to recover.', cost: 25_000, target: 'road', exposure: 0.25 },
 };
 
 export const STORY_IDS = Object.keys(STORIES) as Story[];
@@ -98,7 +98,7 @@ export function runStory(state: RailGameState, story: Story, target: string | un
     who = baron.name;
     (press.smears ??= {})[baron.id] = SMEAR_MONTHS;
     for (const c of Object.values(state.companies)) if (c.controller === baron.id) c.price = cut(c.price, SMEAR_PRICE);
-    news.push({ kind: 'rivals', text: `The Tribune opens a series on ${baron.name}: watered stock, bought judges and dividends paid out of capital. His roads' shares mark down and their shareholders begin to ask questions.` });
+    news.push({ kind: 'rivals', text: `The Tribune opens a series on ${baron.name}, on watered stock, bought judges and dividends paid out of capital. His roads' shares mark down and their shareholders begin to ask questions.` });
   } else if (story === 'boom') {
     const rr = network.railroads.get(target!)!;
     who = `the ${rr.short}`;
@@ -119,7 +119,7 @@ export function runStory(state: RailGameState, story: Story, target: string | un
     news.push({
       pop: 'exposed', kind: 'scandal',
       text: story === 'puff'
-        ? 'The Herald prints the receipt: your flattering profile in the Tribune was bought and paid for. The clubs are amused.'
+        ? 'The Herald prints the receipt. Your flattering profile in the Tribune was bought and paid for. The clubs are amused.'
         : `The Herald traces the Tribune's stories about ${who} to a writer in your pay, and prints his receipts.`,
     });
   }

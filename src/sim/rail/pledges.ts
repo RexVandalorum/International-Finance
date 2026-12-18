@@ -106,7 +106,7 @@ export function townsVote(state: RailGameState, news: RailNews[], aidFactor: (ci
     if (voted.length && mine) {
       p.townAid = true;
       const list = voted.map((v) => `${v.name} ${money(v.amount)}`).join(' and ');
-      news.push({ kind: 'politics', railroad: p.railroad, text: `The towns vote bonds to bring your ${rr.short} to them: ${list}. They will pay it in over the year, or say they will.` });
+      news.push({ kind: 'politics', railroad: p.railroad, text: `The towns vote bonds to bring your ${rr.short} to them, ${list}. They will pay it in over the year, or say they will.` });
     }
   }
   // Remember only the work still going on.
@@ -158,7 +158,7 @@ export function pledgesMonth(state: RailGameState, news: RailNews[]): void {
     }
     if (p.fate === 'part') {
       t.refused += p.amount - p.paid;
-      if (mine) news.push({ kind: 'politics', railroad: p.railroad, text: `${p.town} has paid ${money(p.paid)} of the ${money(p.amount)} it voted your ${short}, and says that is all it owes: the road did not come by the court house as promised. The rest is for the lawyers.` });
+      if (mine) news.push({ kind: 'politics', railroad: p.railroad, text: `${p.town} has paid ${money(p.paid)} of the ${money(p.amount)} it voted your ${short}, and says that is all it owes, since the road did not come by the court house as promised. The rest is for the lawyers.` });
     } else if (mine) {
       news.push({ kind: 'politics', railroad: p.railroad, text: `${p.town} pays the last of the ${money(p.amount)} it voted your ${short}, every dollar of it.` });
     }

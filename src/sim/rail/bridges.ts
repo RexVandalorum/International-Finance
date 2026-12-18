@@ -243,8 +243,8 @@ export function orderCrossing(state: RailGameState, railroad: string, from: stri
   news.push({
     kind: 'building', railroad,
     text: opts.repair
-      ? `The ${rr.short} lets contracts to repair its ${river} crossing between ${where}: ${money(q.cost)}, ${q.months} months.`
-      : `The ${rr.short} lets contracts for ${type === 'ferry' ? 'a car ferry' : lower(type)} over the ${river} between ${where}: ${money(q.cost)}, ${q.months} months.${bridgeOpens(river, state.year) !== null && type !== 'ferry' ? ' No one has yet bridged the river, and the engineers will be learning as they go.' : ''}`,
+      ? `The ${rr.short} lets contracts to repair its ${river} crossing between ${where}, for ${money(q.cost)} over ${q.months} months.`
+      : `The ${rr.short} lets contracts for ${type === 'ferry' ? 'a car ferry' : lower(type)} over the ${river} between ${where}, for ${money(q.cost)} over ${q.months} months.${bridgeOpens(river, state.year) !== null && type !== 'ferry' ? ' No one has yet bridged the river, and the engineers will be learning as they go.' : ''}`,
   });
 }
 
@@ -389,7 +389,7 @@ function disasters(state: RailGameState, news: RailNews[]): void {
       setCrossing(state, { railroad: id, from: x.from, to: x.to, river: x.river, type: x.type, ...(x.built ? { built: x.built } : {}), out: { damage, cause, turn: now } });
       const where = `${network.cities.get(x.from)?.name ?? x.from} and ${network.cities.get(x.to)?.name ?? x.to}`;
       const mine = c.controller === PLAYER;
-      const train = hash(`${state.seed}|train|${now}|${id}`) < 0.2 ? ' A freight train goes into the river with it; the crew jump clear.' : '';
+      const train = hash(`${state.seed}|train|${now}|${id}`) < 0.2 ? ' A freight train goes into the river with it, and the crew jump clear.' : '';
       news.push({
         kind: 'event', railroad: id, ...(mine ? { pop: 'wreck' as const } : {}),
         text: `${CAUSE_WORDS[cause](x.river, x.type, where, `${mine ? 'your ' : ''}${rr.short}`)}${train} ${mine ? 'Until it is put back, the road ferries what traffic it can across in hired boats.' : 'The road ferries its traffic over in hired boats.'}`,

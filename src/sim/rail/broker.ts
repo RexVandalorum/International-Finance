@@ -47,7 +47,7 @@ export const GOOD_TRAITS: Record<GoodTrait, { label: string; text: string }> = {
 
 export const BAD_TRAITS: Record<BadTrait, { label: string; text: string }> = {
   timid: { label: 'Timid', text: 'Will not go past a balanced account, whatever you tell him.' },
-  churner: { label: 'Churns the account', text: 'Trades more than he needs to: three times the commissions.' },
+  churner: { label: 'Churns the account', text: 'Trades more than he needs to, for three times the commissions.' },
   miser: { label: 'Costly', text: 'Charges twice the usual fee.' },
   plunger: { label: 'A plunger', text: 'Runs the account a step bolder than you told him.' },
   slow: { label: 'Slow', text: 'Looks at your account only once a quarter.' },
@@ -93,7 +93,7 @@ export const BROKERS: Record<BrokerId, BrokerHouse> = {
   },
   capel: {
     scenario: 'railway-mania-1844', id: 'capel', name: 'James Capel and Company', good: 'connected', bad: 'miser', fee: 0.01, commission: 0.0025, minimum: 10_000,
-    blurb: 'An old house with friends at the Bank and in the great banking parlours. It hears things a week before the newspapers, and charges as if it knew it.',
+    blurb: 'An old house with friends at the Bank and in the great banking parlors. It hears things a week before the newspapers, and charges as if it knew it.',
   },
   hobbs: {
     scenario: 'railway-mania-1844', id: 'hobbs', name: 'Hobbs and Rennard, of Liverpool', good: 'bold', bad: 'plunger', fee: 0.0075, commission: 0.0025, minimum: 2_000,
@@ -120,7 +120,7 @@ export const BROKERS: Record<BrokerId, BrokerHouse> = {
   },
   groesbeck: {
     scenario: 'indiana-1840', id: 'groesbeck', name: 'Groesbeck and Company, Third Street', good: 'bold', bad: 'plunger', fee: 0.0075, commission: 0.0025, minimum: 1_000,
-    blurb: 'Cincinnati brokers who deal in everything the city deals in: pork, flour, bank notes and the stock of every railroad chartered in three states. Their customers have done very well in the good years.',
+    blurb: 'Cincinnati brokers who deal in everything the city deals in, from pork, flour and bank notes to and the stock of every railroad chartered in three states. Their customers have done very well in the good years.',
     fails: { year: 1857, month: 8, recovers: 0.3, text: 'Groesbeck and Company of Cincinnati stop payment the week the Ohio Life closes, with their customers\' money in its stock and in railroad bonds nobody will buy. They will pay about thirty cents on the dollar, in six months.' },
   },
   shaver: {
@@ -265,7 +265,7 @@ export function hireBroker(state: RailGameState, id: BrokerId, amount: number, r
 export function depositProblem(state: RailGameState, amount: number): string | null {
   const a = state.broker;
   if (!a) return 'You have no broker.';
-  if (a.frozen) return 'The house has failed: the receiver has your account.';
+  if (a.frozen) return 'The house has failed, and the receiver has your account.';
   if (!(amount > 0)) return 'Name a sum.';
   if (state.cash < amount) return 'You do not have the cash.';
   return null;
@@ -282,7 +282,7 @@ export function deposit(state: RailGameState, amount: number): void {
 export function withdrawProblem(state: RailGameState, amount: number): string | null {
   const a = state.broker;
   if (!a) return 'You have no broker.';
-  if (a.frozen) return 'The house has failed: the receiver has your account.';
+  if (a.frozen) return 'The house has failed, and the receiver has your account.';
   if (!(amount > 0)) return 'Name a sum.';
   if (amount > brokerWorth(state) * 0.999 + 1) return 'The account is not worth so much.';
   return null;

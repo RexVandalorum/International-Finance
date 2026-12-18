@@ -160,12 +160,12 @@ function fieldProblem(state: RailGameState, market: SchemeMarket, asset: string)
   if (state.finished) return 'The game is over.';
   if (market === 'rail') {
     if (!state.companies[asset]) return 'No such road.';
-    if (closelyHeld(state, asset)) return 'It is too closely held: the public owns too little of it to fool.';
+    if (closelyHeld(state, asset)) return 'It is too closely held, and the public owns too little of it to fool.';
     return null;
   }
   const i = instrument(asset);
   if (!i) return 'Nothing of that name is dealt in.';
-  if (i.kind !== 'stock' && i.kind !== 'commodity') return 'Bonds are too sober for it: only shares and commodities.';
+  if (i.kind !== 'stock' && i.kind !== 'commodity') return 'Bonds are too sober for it, so only shares and commodities.';
   if (!listed(state, i) || defaulted(state, i)) return 'It is not dealt in now.';
   return null;
 }
@@ -185,7 +185,7 @@ export function schemeProblem(state: RailGameState, kind: SchemeKind, market: Sc
     if (stake > state.cash) return 'You have not got that much cash.';
     return null;
   }
-  if (kind === 'raid' && !shortIn(state, market, asset)) return 'Sell it short first: a raid pays only the bears.';
+  if (kind === 'raid' && !shortIn(state, market, asset)) return 'Sell it short first, since a raid pays only the bears.';
   const m = schemeMonthly(kind, t);
   if (state.cash < m) return `It wants ${money(m)} a month, and you have not got the first month.`;
   return null;
@@ -203,13 +203,13 @@ export function startScheme(state: RailGameState, kind: SchemeKind, market: Sche
     s.stake = stake;
     s.units = (2 * stake) / (t.price * t.size);
     s.push = poolPush(stake, t);
-    news.push({ kind: 'market', text: `You organise a pool in ${t.name}: ${money(stake)} of yours and as much again from the boys. The brokers begin to buy.` });
+    news.push({ kind: 'market', text: `You organize a pool in ${t.name}, with ${money(stake)} of yours and as much again from the boys. The brokers begin to buy.` });
   } else {
     state.cash -= s.monthly;
     s.push = kind === 'wash' ? 0.025 : -0.04;
     news.push({ kind: 'market', text: kind === 'wash'
       ? `Your brokers begin to trade ${t.name} back and forth between your accounts, ${money(s.monthly)} a month in commissions. The tape will show a busy stock.`
-      : `Your men go to work on ${t.name}: heavy selling, and stories about its affairs, at ${money(s.monthly)} a month.` });
+      : `Your men go to work on ${t.name} with heavy selling, and stories about its affairs, at ${money(s.monthly)} a month.` });
   }
   (state.schemes ??= []).push(s);
 }
@@ -226,7 +226,7 @@ function unloadPool(state: RailGameState, s: Scheme, factor: number, why: string
   setPrice(state, s.market, s.asset, t.price * (1 - drop));
   const gain = back - (s.stake ?? 0);
   noteIllicit(state, 'pools', gain);
-  news.push({ kind: 'market', text: `${why} The pool in ${t.name} sells out. Your half comes to ${money(back)} on the ${money(s.stake ?? 0)} you put in: ${gain >= 0 ? 'a profit' : 'a loss'} of ${money(gain)}.` });
+  news.push({ kind: 'market', text: `${why} The pool in ${t.name} sells out. Your half comes to ${money(back)} on the ${money(s.stake ?? 0)} you put in, ${gain >= 0 ? 'a profit' : 'a loss'} of ${money(gain)}.` });
 }
 
 /** End a scheme early, at your word. Mutates the state. */
@@ -355,7 +355,7 @@ export function cornerProblem(state: RailGameState, market: SchemeMarket, asset:
   const barred = barredReason(state);
   if (barred) return barred;
   const last = state.corners?.[`${market}:${asset}`];
-  if (last !== undefined && state.year * 12 + state.month - last < CORNER_WAIT) return 'The shorts are still licking their wounds: wait a year.';
+  if (last !== undefined && state.year * 12 + state.month - last < CORNER_WAIT) return 'The shorts are still licking their wounds, so wait a year.';
   const share = floatShare(state, market, asset);
   if (share < CORNER_NEED) return `You must hold ${Math.round(CORNER_NEED * 100)}% of the floating supply. You hold ${Math.round(share * 100)}%.`;
   if (shortInterest(state, market, asset) <= 0) return 'Nobody is short of it.';
@@ -409,7 +409,7 @@ export function callCorner(state: RailGameState, market: SchemeMarket, asset: st
   squeezedByYou(state, market, asset, at, news);
   setPrice(state, market, asset, t.price * (1 + squeeze / 2));
   state.notoriety = Math.min(100, state.notoriety + CORNER_NOTORIETY.made);
-  news.push({ kind: 'market', text: `You have ${t.name} cornered. The shorts must buy ${units.toLocaleString('en-US')} ${t.unit} from you at ${cur()}${at.toFixed(2)}, ${Math.round(squeeze * 100)}% over the market: ${money(amount)}. The Street will not forget it.` });
+  news.push({ kind: 'market', text: `You have ${t.name} cornered. The shorts must buy ${units.toLocaleString('en-US')} ${t.unit} from you at ${cur()}${at.toFixed(2)}, ${Math.round(squeeze * 100)}% over the market, for ${money(amount)}. The Street will not forget it.` });
 }
 
 

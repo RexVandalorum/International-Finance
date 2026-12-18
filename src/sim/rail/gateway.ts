@@ -102,7 +102,7 @@ const FOUNDED: Founding[] = [
     id: 'illinois-central', year: 1851, month: 2, name: 'Illinois Central Railroad', short: 'Illinois Central', control: 'Robert Rantoul, Robert Schuyler and a board of New York and Boston capitalists',
     capital: 9 * M, paid: 0.3, route: ['cairo', 'centralia', 'vandalia', 'pana', 'decatur-il', 'bloomington-il', 'lasalle', 'mendota', 'dixon', 'freeport', 'galena'],
     more: [['centralia', 'effingham', 'mattoon', 'urbana-il', 'kankakee', 'chicago']],
-    blurb: 'The first land-grant railroad: two and a half million acres from Congress, alternate sections along seven hundred miles from Cairo to Galena with a branch to Chicago. The longest railroad in the world when it is finished, and seven per cent of its earnings go to the state for ever.',
+    blurb: 'The first land-grant railroad, with two and a half million acres from Congress, alternate sections along seven hundred miles from Cairo to Galena with a branch to Chicago. The longest railroad in the world when it is finished, and seven percent of its earnings go to the state for ever.',
     news: 'The Illinois Central Railroad is chartered and given two and a half million acres of the public land. Its Boston and New York directors mean to sell the land to pay for the road, and Illinois to settlers who will pay its freights.',
   },
   {
@@ -194,7 +194,7 @@ const REVIVED: Revival[] = [
   // The trunk lines arrive.
   {
     id: 'erie', year: 1851, month: 5, raise: 0, route: [], track: [{ from: 'east-erie', to: 'dunkirk', miles: 446 }],
-    news: 'The New York and Erie opens to Dunkirk, four hundred and forty-six miles from the Hudson: the longest railroad in the world. President Fillmore and Daniel Webster ride the first train, Webster in a rocking chair on a flat car so he can see the country. The West has its first through line to the sea.',
+    news: 'The New York and Erie opens to Dunkirk, four hundred and forty-six miles from the Hudson, the longest railroad in the world. President Fillmore and Daniel Webster ride the first train, Webster in a rocking chair on a flat car so he can see the country. The West has its first through line to the sea.',
   },
   {
     id: 'pennsylvania', year: 1852, month: 12, raise: 0, route: [], track: [{ from: 'east-pennsylvania', to: 'pittsburgh', miles: 355 }],
@@ -233,7 +233,7 @@ const JOINED: Union[] = [
   { key: 'cbq-name', year: 1855, month: 2, buyer: 'cbq', rename: 'Chicago, Burlington and Quincy Railroad', text: 'The Chicago and Aurora and the roads it has gathered beyond it are joined as the Chicago, Burlington and Quincy, from Chicago to the Mississippi at Burlington and Quincy.' },
   { key: 'pfwc', year: 1856, month: 8, buyer: 'ohio-pennsylvania', target: 'ohio-indiana', rename: 'Pittsburgh, Fort Wayne and Chicago Railroad', text: 'Consolidation. The Ohio and Pennsylvania, the Ohio and Indiana and the Fort Wayne and Chicago are made one company, the Pittsburgh, Fort Wayne and Chicago, under Pittsburgh management, from the Monongahela to Lake Michigan.' },
   { key: 'pfwc-2', year: 1856, month: 8, buyer: 'ohio-pennsylvania', target: 'fort-wayne-chicago', text: 'The Fort Wayne and Chicago\'s unfinished line across northern Indiana goes into the consolidated road.' },
-  { key: 'ca-name', year: 1857, month: 10, buyer: 'chicago-alton', rename: 'Chicago, Alton and St. Louis Railroad', text: 'The Alton road, reorganized after the panic by its bondholders, takes the name of the cities it joins: the Chicago, Alton and St. Louis.' },
+  { key: 'ca-name', year: 1857, month: 10, buyer: 'chicago-alton', rename: 'Chicago, Alton and St. Louis Railroad', text: 'The Alton road, reorganized after the panic by its bondholders, takes the name of the cities it joins, the Chicago, Alton and St. Louis.' },
   fromFever('tww-name'),
   { key: 'cnw', year: 1859, month: 6, buyer: 'chicago-north-western', rename: 'Chicago and North Western Railway', lessee: 'ogden', text: 'The bankrupt Chicago, St. Paul and Fond du Lac is sold under foreclosure and bought by its bondholders, who make William B. Ogden president and call it the Chicago and North Western.' },
   fromFever('cic'),
@@ -253,7 +253,7 @@ const JOINED: Union[] = [
   fromFever('lnac-name'),
   { key: 'bo-sm', year: 1869, month: 11, buyer: 'baltimore-ohio', target: 'mansfield-sandusky', text: 'The Baltimore and Ohio leases the Sandusky, Mansfield and Newark, and has its own way from the Ohio to the lake.' },
   fromFever('lsms-vanderbilt'),
-  { key: 'pr-lm', year: 1869, month: 12, buyer: 'little-miami', lessee: 'thomson', text: 'The Pennsylvania takes the Little Miami, with the Columbus and Xenia, on a lease of ninety-nine years: its own way into Cincinnati.' },
+  { key: 'pr-lm', year: 1869, month: 12, buyer: 'little-miami', lessee: 'thomson', text: 'The Pennsylvania takes the Little Miami, with the Columbus and Xenia, on a lease of ninety-nine years, its own way into Cincinnati.' },
   { key: 'pr-cp', year: 1871, month: 12, buyer: 'cleveland-pittsburgh', lessee: 'thomson', text: 'The Pennsylvania leases the Cleveland and Pittsburgh for nine hundred and ninety-nine years, and has the coal road to the lake.' },
 ];
 

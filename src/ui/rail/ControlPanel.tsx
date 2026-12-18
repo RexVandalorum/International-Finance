@@ -43,7 +43,7 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership',
   const votes = countVotes(game, railroad);
   const cooling = loyaltyReasons(game, railroad);
   const graceUntil = founderGraceUntil(game, railroad);
-  const graceNote = graceUntil === null ? '' : ` You chartered it: the shareholders leave you the chair while it builds and through its first year of trains, until ${MONTH_NAMES[graceUntil % 12]} ${Math.floor(graceUntil / 12)} at the latest.`;
+  const graceNote = graceUntil === null ? '' : ` You chartered it, so the shareholders leave you the chair while it builds and through its first year of trains, until ${MONTH_NAMES[graceUntil % 12]} ${Math.floor(graceUntil / 12)} at the latest.`;
   const isMine = c.controller === PLAYER;
   // Who sits on the board now: the directors' own shares are the sitting board's, whoever's men they are.
   const seated = new Map(seatTable(game, railroad).map((t) => [t.who, t.seats]));
@@ -75,7 +75,7 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership',
       )}
       <div className="stake-bar" role="img" aria-label={`Shareholdings. The sitting board's directors hold ${formatPct(boardShares / c.shares, 0)}.`}>
         {rows.map((r) => (
-          <span key={r.id} className={r.seats > 0 ? 'seated' : undefined} style={{ width: `${(r.n / c.shares) * 100}%`, background: r.color }} title={`${r.name}: ${formatPct(r.n / c.shares)}${r.seats ? `, ${r.seats} seat${r.seats === 1 ? '' : 's'}` : ''}`} />
+          <span key={r.id} className={r.seats > 0 ? 'seated' : undefined} style={{ width: `${(r.n / c.shares) * 100}%`, background: r.color }} title={`${r.name}, ${formatPct(r.n / c.shares)}${r.seats ? `, ${r.seats} seat${r.seats === 1 ? '' : 's'}` : ''}`} />
         ))}
       </div>
       <ul className="plain stake-list">
@@ -86,7 +86,7 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership',
 
       <h3>The Annual Meeting<Help topic="annualMeeting" /></h3>
       <p className="small" data-tip={meetingIn === 0 ? 'At the end of this month' : `In ${meetingIn} month${meetingIn === 1 ? '' : 's'}`}>The Board sits in {MONTH_NAMES[c.meetingMonth - 1]}</p>
-      <div className="vote-bar" role="img" data-tip={`Votes if the meeting were held today. About ${formatPct(votes.loyalty, 0)} of the public's votes would go to the management.${cooling.length ? ` Fewer because ${cooling.join(', ')}.` : ''}${graceNote}`} aria-label={`Votes if the meeting were held today: ${managementName} ${Math.round(votes.management)}, ${challengerName} ${Math.round(votes.challenger)}. About ${formatPct(votes.loyalty, 0)} of the public's votes would go to the management.`}>
+      <div className="vote-bar" role="img" data-tip={`Votes if the meeting were held today. About ${formatPct(votes.loyalty, 0)} of the public's votes would go to the management.${cooling.length ? ` Fewer because ${cooling.join(', ')}.` : ''}${graceNote}`} aria-label={`Votes if the meeting were held today, ${managementName} ${Math.round(votes.management)}, ${challengerName} ${Math.round(votes.challenger)}. About ${formatPct(votes.loyalty, 0)} of the public's votes would go to the management.`}>
         <span className="vote-mgmt" style={{ width: `${(votes.management / total) * 100}%`, background: isMine ? playerColor() : baronColor(network, c.controller) }} />
         <span className="vote-chal" style={{ width: `${(votes.challenger / total) * 100}%`, background: isMine ? 'var(--ink-soft)' : playerColor() }} />
         <span className="vote-mid" />
@@ -99,7 +99,7 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership',
       <BoardRoom network={network} game={game} railroad={railroad} act={act} onSelect={onSelect} />
 
       {c.receivership > 0 ? (
-        <p className="small down receiver">In the hands of a receiver for {c.receivership} more month{c.receivership === 1 ? '' : 's'}. No dividends, no meetings and no deals, and any work under way stands where it stopped. Then the court reorganises the company under an independent board, which takes up the work again, or winds it up if it cannot pay its way.</p>
+        <p className="small down receiver">In the hands of a receiver for {c.receivership} more month{c.receivership === 1 ? '' : 's'}. No dividends, no meetings and no deals, and any work under way stands where it stopped. Then the court reorganizes the company under an independent board, which takes up the work again, or winds it up if it cannot pay its way.</p>
       ) : isMine ? null : (
         <div className="control-actions">
           {canTakeControl(game, railroad) && (

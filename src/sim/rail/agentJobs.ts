@@ -51,7 +51,7 @@ export const JOBS: Record<JobId, JobSpec> = {
   },
   dig: {
     post: 'detective', label: "Dig into a rival's past", cost: 10_000, months: 3, target: 'baron', icon: 'mask',
-    blurb: `Three months among his old partners and his discharged clerks. What he finds reaches the shareholders: his roads' shares mark down ${Math.round(DIG_PRICE * 100)}% and the public cools on his management for a year. He may be traced to you.`,
+    blurb: `Three months among his old partners and his discharged clerks. What he finds reaches the shareholders. His roads' shares mark down ${Math.round(DIG_PRICE * 100)}% and the public cools on his management for a year. He may be traced to you.`,
   },
   clean: {
     post: 'attorney', label: 'Settle old scores quietly', cost: 12_000, months: 4, icon: 'law',
@@ -121,7 +121,7 @@ export function jobProblem(state: RailGameState, job: JobId, target?: string): s
   if (!spec) return 'No such job.';
   if (!postFilled(state, spec.post)) return spec.post === 'guards' ? 'Hire the bodyguards first.' : 'Hire a man for this first.';
   const on = jobOf(state, spec.post);
-  if (on) return `He is busy: ${JOBS[on.job].label.toLowerCase()}, ${on.months} month${on.months === 1 ? '' : 's'} left.`;
+  if (on) return `He is busy (${JOBS[on.job].label.toLowerCase()}), with ${on.months} month${on.months === 1 ? '' : 's'} left.`;
   if (spec.target === 'baron') {
     const b = target ? worldOf(state).scenario.barons.find((x) => x.id === target) : undefined;
     if (!b || b.id === state.playingAs || !baronActive(state, b)) return 'Name the rival.';
@@ -146,7 +146,7 @@ export function giveJob(state: RailGameState, job: JobId, target: string | undef
     return;
   }
   (state.agentJobs ??= []).push({ job, months: spec.months, ...(target ? { target } : {}) });
-  news.push({ kind: 'personal', text: `You set your man to work: ${spec.label.toLowerCase()}${spec.target === 'baron' ? ` (${baronName(state, target)})` : ''}.` });
+  news.push({ kind: 'personal', text: `You set your man to work (${spec.label.toLowerCase()}${spec.target === 'baron' ? ` , ${baronName(state, target)}` : ''}).` });
 }
 
 function finish(state: RailGameState, j: AgentJob, news: RailNews[]): void {
@@ -155,7 +155,7 @@ function finish(state: RailGameState, j: AgentJob, news: RailNews[]): void {
     const name = baronName(state, b);
     (((state.agentAfter ??= {}).dirt ??= {})[b] = DIG_MONTHS);
     for (const c of Object.values(state.companies)) if (c.controller === b) c.price = Math.max(2, Math.round(c.price * (1 - DIG_PRICE) * 8) / 8);
-    news.push({ from: JOBS[j.job].post, kind: 'rivals', text: `Your detective's findings on ${name} reach the shareholders: a partner ruined, a judge on his payroll. His roads' shares mark down.` });
+    news.push({ from: JOBS[j.job].post, kind: 'rivals', text: `Your detective's findings on ${name} reach the shareholders, from a partner ruined to a judge on his payroll. His roads' shares mark down.` });
     const id = state.agents?.detective;
     const odds = DIG_TRACED * (id ? DETECTIVES[id].legal : 1);
     if (roll(state, `dig-${b}`) < odds) {
@@ -174,7 +174,7 @@ function finish(state: RailGameState, j: AgentJob, news: RailNews[]): void {
     (state.agentAfter ??= {}).calm = HUNT_MONTHS;
     news.push({ from: JOBS[j.job].post, kind: 'personal', text: 'Your guards find the men who meant you harm and warn them off.' });
   } else {
-    news.push({ from: JOBS[j.job].post, kind: 'personal', text: `Your man is done: ${JOBS[j.job].label.toLowerCase()}.` });
+    news.push({ from: JOBS[j.job].post, kind: 'personal', text: `Your man is done (${JOBS[j.job].label.toLowerCase()}).` });
   }
 }
 

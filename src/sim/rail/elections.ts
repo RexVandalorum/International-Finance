@@ -235,13 +235,13 @@ export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[])
     news.push({
       ...(backedAny ? { pop: 'election' as const } : {}),
       kind: 'politics',
-      text: `A general election. The hustings, the beer and the bribery are over, and a new Parliament is returned.${flips.length ? ` ${flipWords(flips)}` : ''}${warmer.length ? ` Friendlier to the railways: ${list(warmer)}.` : ''}${cooler.length ? ` Cooler: ${list(cooler)}.` : ''}${reform > 0.1 ? ' Candidates who ran against the railway kings did well.' : ''} Any members you had bought must be bought again.`,
+      text: `A general election. The hustings, the beer and the bribery are over, and a new Parliament is returned.${flips.length ? ` ${flipWords(flips)}` : ''}${warmer.length ? ` ${list(warmer)} turn friendlier to the railways.` : ''}${cooler.length ? ` ${list(cooler)} turn cooler.` : ''}${reform > 0.1 ? ' Candidates who ran against the railway kings did well.' : ''} Any members you had bought must be bought again.`,
     });
     return;
   }
   news.push({
     ...(backedAny ? { pop: 'election' as const } : {}),
     kind: 'politics',
-    text: `Election day.${pres ? ` ${pres.name} is elected President. ${pres.note}` : ''} New legislatures${governorYear(state.year) ? ' and governors' : ''} are chosen.${flips.length ? ` ${flipWords(flips)}` : ''}${warmer.length ? ` Friendlier to the railroads: ${list(warmer)}.` : ''}${cooler.length ? ` Cooler: ${list(cooler)}.` : ''}${reform > 0.1 ? ' Reform candidates ran against your name and did well.' : ''}${seats.backed ? ` Of the ${seats.backed} candidate${seats.backed === 1 ? '' : 's'} you backed, ${seats.won} won, and owe${seats.won === 1 ? 's' : ''} you.` : ''} Any members you had bought have gone home.`,
+    text: `Election day.${pres ? ` ${pres.name} is elected President. ${pres.note}` : ''} New legislatures${governorYear(state.year) ? ' and governors' : ''} are chosen.${flips.length ? ` ${flipWords(flips)}` : ''}${warmer.length ? ` ${list(warmer)} turn friendlier to the railroads.` : ''}${cooler.length ? ` ${list(cooler)} turn cooler.` : ''}${reform > 0.1 ? ' Reform candidates ran against your name and did well.' : ''}${seats.backed ? ` Of the ${seats.backed} candidate${seats.backed === 1 ? '' : 's'} you backed, ${seats.won} won, and owe${seats.won === 1 ? 's' : ''} you.` : ''} Any members you had bought have gone home.`,
   });
 }

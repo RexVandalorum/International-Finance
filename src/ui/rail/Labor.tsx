@@ -36,7 +36,7 @@ export function LaborRelations({ game, railroad, act }: { game: RailGameState; r
   const policy = c.unions ?? 'tolerate';
   return (
     <section className="labor">
-      <h3 data-tip="The men by trade, what each is paid, and the terms they work on. The general wage scale and conditions are the superintendent's; the rest are yours.">Labor Relations<Help topic="labor" /></h3>
+      <h3 data-tip="The men by trade, what each is paid, and the terms they work on. The general wage scale and conditions are the superintendent's, and the rest are yours.">Labor Relations<Help topic="labor" /></h3>
       {lines.length > 0 && men > 0 && (
         <p className="small">
           {men.toLocaleString('en-US')} men on the payroll, paid {formatDollars(payroll)} last month.
@@ -66,7 +66,7 @@ export function LaborRelations({ game, railroad, act }: { game: RailGameState; r
         </>
       ) : <p className="quiet small">The payroll is counted after the road's first month of working.</p>}
 
-      <h4 data-tip={`Each trade's pay against the general scale the superintendent sets${c.wageLevel ? `, now ${signed(c.wageLevel).replace('the scale', 'the going rate')}` : ''}. Paying one trade above the rest keeps its men; paying one below the rest invites a walkout that the others join.`}>Pay scales</h4>
+      <h4 data-tip={`Each trade's pay against the general scale the superintendent sets${c.wageLevel ? `, now ${signed(c.wageLevel).replace('the scale', 'the going rate')}` : ''}. Paying one trade above the rest keeps its men, while paying one below the rest invites a walkout that the others join.`}>Pay scales</h4>
       {GROUPS.map((g) => (
         <label key={g} className="desk-row">
           <span>{label[g]}</span>
@@ -117,7 +117,7 @@ export function LaborRelations({ game, railroad, act }: { game: RailGameState; r
           : 'There are no railroad men\'s unions yet, but the men can still walk out.'}
       </p>
       <label className="desk-row">
-        <span data-tip="Spotters and the blacklist keep the men quiet for a while, and make every strike long and bitter. Recognised brotherhoods settle grievances at the table, so long as the road keeps to the schedules it signs.">Policy</span>
+        <span data-tip="Spotters and the blacklist keep the men quiet for a while, and make every strike long and bitter. Recognized brotherhoods settle grievances at the table, so long as the road keeps to the schedules it signs.">Policy</span>
         <select value={policy} onChange={(e) => set({ kind: 'unions', value: e.target.value as UnionPolicy })}>
           {(Object.keys(UNION_LABEL) as UnionPolicy[]).map((u) => <option key={u} value={u} disabled={u === 'recognize' && !canRecognize(game)}>{UNION_LABEL[u]}</option>)}
         </select>

@@ -120,7 +120,7 @@ export function FoundLine({ network, game, act, kind, setKind, home, setHome, on
                 {shown.map((h) => (
                   <tr key={h.id} className={h.id === home ? 'picked' : undefined} onClick={() => pickHome(h.id)}>
                     <td><button type="button" className="link" onClick={() => pickHome(h.id)}>{portName(network, h.id)}</button></td>
-                    <td className="small quiet line-run" data-tip={`${VESSELS[h.cls].label}${kind === 'ferry' ? '' : `, to ${h.calls.map((c) => portName(network, c)).join('; ')}`}`}>{kind === 'ferry' ? VESSELS[h.cls].label : h.calls.map((c) => shortPort(network, c)).join(', ')}</td>
+                    <td className="small quiet line-run" data-tip={`${VESSELS[h.cls].label}${kind === 'ferry' ? '' : `, to ${h.calls.map((c) => portName(network, c)).join(', ')}`}`}>{kind === 'ferry' ? VESSELS[h.cls].label : h.calls.map((c) => shortPort(network, c)).join(', ')}</td>
                     <td className={`num${h.net < 0 ? ' down' : ''}`}>{formatDollarsCompact(h.net)}</td>
                     <td className={`num${h.net / h.cost >= 0.2 ? ' up' : h.net < 0 ? ' down' : ''}`}>{pct(h.net / h.cost)}</td>
                   </tr>
@@ -150,7 +150,7 @@ export function FoundLine({ network, game, act, kind, setKind, home, setHome, on
                 ))}
               </div>
               {est && (
-                <p className="small" data-tip={`Freight ${formatDollars(est.freightRevenue)}, passengers ${formatDollars(est.passengerRevenue)}; expenses ${formatDollars(est.revenue - est.net)}. ${pct(est.load)} of what it could carry in the open season.`}>
+                <p className="small" data-tip={`Freight ${formatDollars(est.freightRevenue)}, passengers ${formatDollars(est.passengerRevenue)}, expenses ${formatDollars(est.revenue - est.net)}. ${pct(est.load)} of what it could carry in the open season.`}>
                   One boat clears about <strong className={est.net < 0 ? 'down' : ''}>{formatDollars(Math.round(est.net / 1000) * 1000)}</strong> a year, <strong>{pct(est.net / Math.max(1, boatCost))}</strong> on its cost.
                 </p>
               )}
@@ -176,19 +176,19 @@ export function FoundLine({ network, game, act, kind, setKind, home, setHome, on
 
 type LineTab = 'overview' | 'fleet' | 'routes' | 'finances' | 'officers' | 'log';
 const TABS: { id: LineTab; label: string; icon: IconName; tip: string }[] = [
-  { id: 'overview', label: 'Overview', icon: 'control', tip: 'Overview: its earnings and how it is run' },
-  { id: 'fleet', label: 'Fleet', icon: 'boat', tip: 'Fleet: its boats, and boats on order' },
-  { id: 'routes', label: 'Routes', icon: 'route', tip: 'Routes: the ports it calls at and the trade between them' },
-  { id: 'finances', label: 'Finances', icon: 'pay', tip: 'Finances: capital, treasury, bonds and the last twelve months' },
-  { id: 'officers', label: 'Officers', icon: 'hire', tip: 'Officers: president, marine superintendent, treasurer and counsel' },
-  { id: 'log', label: 'Log', icon: 'ledger', tip: 'Log: what has happened to the line, newest first' },
+  { id: 'overview', label: 'Overview', icon: 'control', tip: 'Its earnings and how it is run' },
+  { id: 'fleet', label: 'Fleet', icon: 'boat', tip: 'Its boats, and boats on order' },
+  { id: 'routes', label: 'Routes', icon: 'route', tip: 'The ports it calls at and the trade between them' },
+  { id: 'finances', label: 'Finances', icon: 'pay', tip: 'Capital, treasury, bonds and the last twelve months' },
+  { id: 'officers', label: 'Officers', icon: 'hire', tip: 'President, marine superintendent, treasurer and counsel' },
+  { id: 'log', label: 'Log', icon: 'ledger', tip: 'What has happened to the line, newest first' },
 ];
 const MONTHS = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
 const RUNNING = {
   officers: { label: 'Officers', tip: 'Twice a year the president moves the ports toward the best profit, and the treasurer buys another boat when the boats run full and the treasury or fleet bonds allow, or sells the oldest when they run light. An empty office makes none of these calls.' },
-  you: { label: 'You', tip: 'You set the ports and the fleet yourself; the officers leave them be.' },
+  you: { label: 'You', tip: 'You set the ports and the fleet yourself, and the officers leave them be.' },
 };
-const INSURE = { yes: { label: 'Insured', tip: 'Pay the underwriters a premium on the fleet\'s value; they pay most of a lost boat\'s worth.' }, no: { label: 'Own risk', tip: 'Save the premiums and carry the risk yourself: a lost boat is money gone.' } };
+const INSURE = { yes: { label: 'Insured', tip: 'Pay the underwriters a premium on the fleet\'s value, and they pay most of a lost boat\'s worth.' }, no: { label: 'Own risk', tip: 'Save the premiums and carry the risk yourself, since a lost boat is money gone.' } };
 
 /** One of your shipping lines, laid out like a railroad's report: overview, fleet, routes, finances and log. */
 export function LineDesk({ network, game, act, line: l }: { network: Network; game: RailGameState; act: (a: RailAction) => void; line: ShippingLine }) {
@@ -228,9 +228,9 @@ export function LineDesk({ network, game, act, line: l }: { network: Network; ga
             <Tile label="Fleet" value={`${afloat.length} boat${afloat.length === 1 ? '' : 's'}`} sub={onOrder.length ? `${onOrder.length} on order` : formatDollarsCompact(fleetValue(l, now))} tip="Boats in service, and what they are worth after wear" />
             <Tile label="Net, 12 mo" value={formatDollarsCompact(sum('net'))} tone={sum('net') < 0 ? 'down' : undefined} sub={year.length < 12 ? `${year.length} mo of books` : undefined} />
             <Tile label={floating ? 'Floating debt' : 'Treasury'} value={formatDollarsCompact(floating || l.treasury)} tone={floating ? 'down' : undefined} tip={floating ? `Costs 10% a year. Past ${formatDollars(limit)} the creditors seize the fleet.` : 'The line\'s own cash, for boats, coupons and dividends'} />
-            <Tile label="Load" value={pct(loadAvg || plan.load)} tip="Share of what the fleet could carry that it filled, in the months it ran. Low: too many boats or too few ports. Full: room for another boat." />
+            <Tile label="Load" value={pct(loadAvg || plan.load)} tip="Share of what the fleet could carry that it filled, in the months it ran. Low means too many boats or too few ports, and full means room for another boat." />
             <Tile label="Paid you" value={formatDollarsCompact(l.paid)} sub={l.capital > 0 ? `on ${formatDollarsCompact(l.capital)} paid in` : undefined} />
-            <Tile label="Worth" value={formatDollarsCompact(lineValue(l, now) - debt)} tip="What a buyer would give, less its bonds: treasury, boats and a few years of earnings" />
+            <Tile label="Worth" value={formatDollarsCompact(lineValue(l, now) - debt)} tip="What a buyer would give, less its bonds, counting treasury, boats and a few years of earnings" />
           </dl>
           {plan.season === 0 && <p className="small quiet">Laid up for the winter.</p>}
           {floating > limit * 0.6 && <p className="small down">Floating debt near the limit.</p>}
@@ -265,7 +265,7 @@ export function LineDesk({ network, game, act, line: l }: { network: Network; ga
                 <tr><th scope="row" data-tip={`${n(sum('passengers'))} passengers`}>Passengers</th><td className="num">{formatDollars(sum('passengerRevenue'))}</td></tr>
                 <tr><th scope="row" data-tip="Masters, mates, engineers, firemen, deckhands and stewards, less the shore clerks whose work your officers now do">Crews</th><td className="num">−{formatDollars(sum('crew'))}</td></tr>
                 <tr><th scope="row">Coal</th><td className="num">−{formatDollars(sum('fuel'))}</td></tr>
-                <tr><th scope="row" data-tip="Wharfage, pilotage and harbour dues">Port dues</th><td className="num">−{formatDollars(sum('portDues'))}</td></tr>
+                <tr><th scope="row" data-tip="Wharfage, pilotage and harbor dues">Port dues</th><td className="num">−{formatDollars(sum('portDues'))}</td></tr>
                 <tr><th scope="row" data-tip="More for older boats">Repairs</th><td className="num">−{formatDollars(sum('repairs'))}</td></tr>
                 {sum('insurance') > 0 && <tr><th scope="row">Insurance</th><td className="num">−{formatDollars(sum('insurance'))}</td></tr>}
                 <tr><th scope="row" data-tip="Freight agents and ticket brokers">Agents</th><td className="num">−{formatDollars(sum('agents'))}</td></tr>
@@ -307,7 +307,7 @@ function FleetTab({ game, act, line: l, now }: { game: RailGameState; act: (a: R
                 <tr key={v.id}>
                   <td>{v.name}</td>
                   <td className="small" data-tip={s.tip}>{s.label}</td>
-                  <td className={`num${old ? ' down' : ''}`} data-tip={old ? 'Past its working life: costly to keep and apt to be lost' : `Lasts about ${s.life} years`}>{v.building ? `${v.building} mo` : `${Math.floor(age)} yr`}</td>
+                  <td className={`num${old ? ' down' : ''}`} data-tip={old ? 'Past its working life, costly to keep and apt to be lost' : `Lasts about ${s.life} years`}>{v.building ? `${v.building} mo` : `${Math.floor(age)} yr`}</td>
                   <td className="num">{formatDollarsCompact(vesselValue(v, now))}</td>
                   <td>{!v.building && <button type="button" className="link small" data-tip={`Sell for ${formatDollars(Math.round(vesselValue(v, now) * VESSEL_RESALE))} into the treasury`} onClick={() => act({ type: 'sellVessel', id: l.id, vessel: v.id })}>Sell</button>}</td>
                 </tr>
@@ -355,7 +355,7 @@ function RoutesTab({ network, game, act, line: l, plan }: { network: Network; ga
         <tbody>
           {lanes.map((ln) => (
             <tr key={`${ln.from}-${ln.to}`}>
-              <td>{portName(network, ln.from)} – {portName(network, ln.to)}{ln.rail && <span className="quiet" data-tip="A railroad runs between them and takes most travellers and much freight"> ⇌</span>}</td>
+              <td>{portName(network, ln.from)} – {portName(network, ln.to)}{ln.rail && <span className="quiet" data-tip="A railroad runs between them and takes most travelers and much freight"> ⇌</span>}</td>
               <td className="num">{n(ln.miles)}</td>
               <td className="num">{formatDollarsCompact(ln.tons).replace(/^\D/, '')} t · {formatDollarsCompact(ln.passengers).replace(/^\D/, '')}</td>
               <td className="num">{n(ln.ourTons)} t · {n(ln.ourPassengers)}</td>
@@ -400,7 +400,7 @@ function LineBonds({ game, act, line: l }: { game: RailGameState; act: (a: RailA
   const take = Math.min(room, amount || room);
   return (
     <>
-      <h4 className="label" data-tip="Mortgage bonds on the fleet, up to half its worth. The money goes to the line's treasury; the coupons come out of its earnings.">Fleet bonds</h4>
+      <h4 className="label" data-tip="Mortgage bonds on the fleet, up to half its worth. The money goes to the line's treasury, and the coupons come out of its earnings.">Fleet bonds</h4>
       {(l.bonds ?? []).length > 0 && (
         <table className="accounts report-table">
           <thead><tr><th className="num">Amount</th><th className="num">Rate</th><th className="num">Due</th><th /></tr></thead>
@@ -413,7 +413,7 @@ function LineBonds({ game, act, line: l }: { game: RailGameState; act: (a: RailA
                   <td className="num">{formatDollarsCompact(b.amount)}</td>
                   <td className="num">{(b.rate * 100).toFixed(1)}%</td>
                   <td className="num">{MONTHS[due % 12]} {Math.floor(due / 12)}</td>
-                  <td><button type="button" className="link small" aria-disabled={!ok || undefined} data-tip={ok ? `Call in at 2% over par: ${formatDollars(b.amount * 1.02)} from the treasury` : 'The treasury has not the money'} onClick={() => ok && act({ type: 'retireLineBonds', id: l.id, bond: b.id })}>Call in</button></td>
+                  <td><button type="button" className="link small" aria-disabled={!ok || undefined} data-tip={ok ? `Call in at 2% over par, ${formatDollars(b.amount * 1.02)} from the treasury` : 'The treasury has not the money'} onClick={() => ok && act({ type: 'retireLineBonds', id: l.id, bond: b.id })}>Call in</button></td>
                 </tr>
               );
             })}

@@ -144,20 +144,20 @@ function harvest(state: RailGameState, c: Cycle, news: RailNews[]): void {
 
 /** What the papers print as the money market tightens, each once in a boom. */
 const SIGNALS: { at: number; text: (state: RailGameState, rate: number) => string }[] = [
-  { at: 0.3, text: (_s, rate) => `Money is in good demand. Call loans are made at ${rate} per cent, and the banks are lending freely on railroad shares.` },
+  { at: 0.3, text: (_s, rate) => `Money is in good demand. Call loans are made at ${rate} percent, and the banks are lending freely on railroad shares.` },
   { at: 0.45, text: () => 'Gold is going out. The Liverpool steamers took two millions in specie this week, and the bank statement shows reserves lower than a year ago.' },
-  { at: 0.58, text: (_s, rate) => `Money is tight at ${rate} per cent. The Chronicle counts the miles of new road built on bonds this year and asks who is to ride on them.` },
+  { at: 0.58, text: (_s, rate) => `Money is tight at ${rate} percent. The Chronicle counts the miles of new road built on bonds this year and asks who is to ride on them.` },
   { at: 0.7, text: () => 'A country bank in Ohio shuts its doors, and a trust company in New York is said to be carrying more railroad paper than it can sell. The Clearing House sees no cause for alarm.' },
-  { at: 0.85, text: (_s, rate) => `Call money touches ${rate} per cent. Foreign houses are sending American bonds home, two brokers have failed to meet their contracts, and prudent men are selling.` },
+  { at: 0.85, text: (_s, rate) => `Call money touches ${rate} percent. Foreign houses are sending American bonds home, two brokers have failed to meet their contracts, and prudent men are selling.` },
 ];
 
 /** The same signs in the City. */
 const CITY_SIGNALS: typeof SIGNALS = [
-  { at: 0.3, text: (_s, rate) => `Money is in good demand. Bills are discounted at ${rate} per cent in Lombard Street, and the banks are lending freely on railway scrip.` },
+  { at: 0.3, text: (_s, rate) => `Money is in good demand. Bills are discounted at ${rate} percent in Lombard Street, and the banks are lending freely on railway scrip.` },
   { at: 0.45, text: () => 'Gold is leaving the Bank. The bullion office paid out half a million this week, and the reserve is lower than a year ago.' },
-  { at: 0.58, text: (_s, rate) => `Money is tight at ${rate} per cent. The Economist counts the calls that will fall due on the lines authorised this session and asks where the money is to come from.` },
+  { at: 0.58, text: (_s, rate) => `Money is tight at ${rate} percent. The Economist counts the calls that will fall due on the lines authorized this session and asks where the money is to come from.` },
   { at: 0.7, text: () => 'A country bank in Cornwall stops payment, and a great house in Mark Lane is said to be carrying more bills than it can meet. The Bank sees no cause for alarm.' },
-  { at: 0.85, text: (_s, rate) => `Bills are refused at ${rate} per cent. The Bank will discount nothing beyond a month, two share brokers have failed to settle on the account day, and prudent men are selling.` },
+  { at: 0.85, text: (_s, rate) => `Bills are refused at ${rate} percent. The Bank will discount nothing beyond a month, two share brokers have failed to settle on the account day, and prudent men are selling.` },
 ];
 
 const CITY_FAILED = ['Gower, Nephews and Company', 'Sanderson and Company', 'the Newcastle Union Bank', 'Reid, Irving and Company', 'the North and South Wales Bank', 'Cockburn and Company', 'the Liverpool Borough Bank'];
@@ -235,7 +235,7 @@ const BRITISH_SHOCKS: Shock[] = [
     id: 'epizootic',
     run: (s, _c, news) => {
       s.economy = Math.max(0.72, s.economy - 0.05);
-      news.push({ kind: 'event', text: 'Cholera has come back from the Continent. It is in the courts of Glasgow, Leeds and Bermondsey, the excursion trains are cancelled, and trade goes quiet while it lasts.' });
+      news.push({ kind: 'event', text: 'Cholera has come back from the Continent. It is in the courts of Glasgow, Leeds and Bermondsey, the excursion trains are canceled, and trade goes quiet while it lasts.' });
     },
   },
   {

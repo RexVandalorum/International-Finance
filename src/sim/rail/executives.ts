@@ -29,10 +29,10 @@ export const POST_LEVERS: Record<Post, Lever[]> = {
   president: ['rates', 'payout', 'business', 'aid'], superintendent: ['wages', 'conditions', 'stock', 'equipment'], engineer: ['maintenance', 'safety', 'facilities', 'works'], treasurer: [], counsel: ['legal'],
 };
 export const POST_DUTY: Record<Post, string> = {
-  president: 'Sets the rates and the dividend, travels the line drumming up business, and talks the towns along a new line into voting it aid bonds. What he spends on business is his own affair: no one tells a president no, short of firing him.',
-  superintendent: 'Runs the trains. Sets wages from a fifth under the going rate to a fifth over, sets the working conditions, and keeps the cars and engines, buying new ones as his budget allows. An able man has cars where the traffic will be; a poor one misses the harvest.',
+  president: 'Sets the rates and the dividend, travels the line drumming up business, and talks the towns along a new line into voting it aid bonds. What he spends on business is his own affair, and no one tells a president no, short of firing him.',
+  superintendent: 'Runs the trains. Sets wages from a fifth under the going rate to a fifth over, sets the working conditions, and keeps the cars and engines, buying new ones as his budget allows. An able man has cars where the traffic will be, while a poor one misses the harvest.',
   engineer: 'Sets what is spent on the track and engines, from half what holds them as they are to half as much again, on safety, and on the shops, stations and yards along the line. Within the works budget you give him he picks the stations, elevators, docks and cottages that will pay, lets the contracts himself, and asks you for the money for anything bigger. Skimp on safety and there are wrecks and injured men, and the suits that follow.',
-  treasurer: 'Deals with the bankers. Borrows short when the treasury has been in the red three months, at rates that depend on how good he is, and tells you when there is money to call in costly bonds. He holds the keys to the safe: an honest, able man catches other officers with their hands in it, and a sharp one may help himself.',
+  treasurer: 'Deals with the bankers. Borrows short when the treasury has been in the red three months, at rates that depend on how good he is, and tells you when there is money to call in costly bonds. He holds the keys to the safe. An honest, able man catches other officers with their hands in it, and a sharp one may help himself.',
   counsel: 'Heads off small suits, settles small claims, whittles down the big ones and softens fines, within the legal budget. Works best with a lobbyist in the capitals.',
 };
 
@@ -58,7 +58,7 @@ const CONDITIONS_COST: Record<number, number> = { [-2]: 0.93, [-1]: 0.965, 0: 1,
 export const BUSINESS_LABEL: Record<number, string> = { 0: 'Nothing beyond the timetable', 1: 'Calls on the shippers', 2: 'Agents in every town', 3: 'Excursions, bands and banquets' };
 /** What drumming up business costs a month, before the road's size. */
 const BUSINESS_BASE = [0, 1500, 4000, 9000];
-export const LEGAL_LABEL: Record<number, string> = { [-1]: 'Lean: settle what we must', 0: 'The usual retainers', 1: 'Ample: the best firms in every state' };
+export const LEGAL_LABEL: Record<number, string> = { [-1]: 'Lean, settling what we must', 0: 'The usual retainers', 1: 'Ample, with the best firms in every state' };
 
 /** Whether a value is one the lever takes. */
 export function leverValueOk(lever: Lever, value: number): boolean {
@@ -92,11 +92,11 @@ export function setLeverValue(state: RailGameState, railroad: string, lever: Lev
 /** What each empty office costs a road you run. */
 export const VACANCY = { revenue: 0.985, running: 1.02, build: 1.04, wreck: 1.1, bond: 0.005, legal: 1.15 } as const;
 export const VACANCY_TIP: Record<Post, string> = {
-  president: 'No one drums up the traffic or minds the shippers: revenue 1.5% lower.',
-  superintendent: 'The division clerks run the trains as they please: running costs 2% higher.',
-  engineer: 'No one checks the contractors or walks the track: new track 4% more costly and 10% more wrecks.',
-  treasurer: 'The bankers see no one minding the books: bonds cost half a point more.',
-  counsel: 'Claims go to whatever lawyer is handy: 15% more claims and suits go against the road.',
+  president: 'No one drums up the traffic or minds the shippers. Revenue 1.5% lower.',
+  superintendent: 'The division clerks run the trains as they please. Running costs 2% higher.',
+  engineer: 'No one checks the contractors or walks the track. New track 4% more costly and 10% more wrecks.',
+  treasurer: 'The bankers see no one minding the books. Bonds cost half a point more.',
+  counsel: 'Claims go to whatever lawyer is handy. 15% more claims and suits go against the road.',
 };
 
 /** The post is empty on a road you run. */
@@ -177,11 +177,11 @@ export const patienceOf = (e: Executive) => Math.max(1, PATIENCE + fx(e, 'patien
 
 /** Traits a president may bring, and what each spends drumming up business (0 to 3). */
 export const PRESIDENT_TRAITS: { trait?: TraitId; business: number; text: string }[] = [
-  { trait: 'pennyPincher', business: 0, text: 'A penny-pincher: spends nothing on drumming up business.' },
+  { trait: 'pennyPincher', business: 0, text: 'A penny-pincher. Spends nothing on drumming up business.' },
   { business: 1, text: 'Calls on the shippers himself.' },
-  { trait: 'politician', business: 1, text: 'A politician: does well with the town meetings.' },
-  { trait: 'builder', business: 2, text: 'A builder: keeps agents in every town, and spends to do it.' },
-  { trait: 'showman', business: 3, text: 'A showman: excursions, bands and banquets, at a great cost.' },
+  { trait: 'politician', business: 1, text: 'A politician. Does well with the town meetings.' },
+  { trait: 'builder', business: 2, text: 'A builder. Keeps agents in every town, and spends to do it.' },
+  { trait: 'showman', business: 3, text: 'A showman, with excursions, bands and banquets, at a great cost.' },
 ];
 export const presidentTrait = (e: Executive) => PRESIDENT_TRAITS.find((t) => t.trait === e.trait) ?? PRESIDENT_TRAITS[1]!;
 

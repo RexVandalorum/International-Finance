@@ -70,7 +70,7 @@ export function Dock({ network, game, onTarget }: {
       return [{ digit: d, target: t, label: rr.short, tip: `${rr.name} (${d})${alert ? `. ${alert}` : ''}`, color: baronColor(network, c?.controller), alert }];
     }
     const name = shareViewName(t.id) ?? t.id;
-    return [{ digit: d, target: t, label: name, tip: `Share list: ${name} (${d})` }];
+    return [{ digit: d, target: t, label: name, tip: `Share list, ${name} (${d})` }];
   });
   const items = slots.length + parked.length;
   const shown = items > room ? Math.max(0, room - 1) : items;
@@ -131,7 +131,7 @@ export function Dock({ network, game, onTarget }: {
   );
 
   return (
-    <div ref={box} className={`dock${over ? ' drop-here' : ''}`} role="toolbar" aria-label="Dock: pinned roads and parked windows"
+    <div ref={box} className={`dock${over ? ' drop-here' : ''}`} role="toolbar" aria-label="Dock for pinned roads and parked windows"
       onDragOver={(e) => { if (accepts(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; setOver(true); } }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false); }}
       onDrop={(e) => drop(e)}>

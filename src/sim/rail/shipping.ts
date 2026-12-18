@@ -70,11 +70,11 @@ export interface VesselSpec {
 export const VESSELS: Record<VesselClass, VesselSpec> = {
   packet: {
     kind: 'river', label: 'Sidewheel packet', cost: 40_000, tons: 350, berths: 160, speed: 140, crew: 24_000, fuel: 25, life: 6, months: 3, risk: 0.0035,
-    tip: 'A floating palace with cabins, a bar and a band: travellers and freight together. Fast, grand and short-lived; snags, fires and bursting boilers take them by the dozen.',
+    tip: 'A floating palace with cabins, a bar and a band, carrying travelers and freight together. Fast, grand and short-lived, snags, fires and bursting boilers take them by the dozen.',
   },
   towboat: {
     kind: 'river', label: 'Towboat and barges', cost: 32_000, tons: 1_200, berths: 0, speed: 60, crew: 14_000, fuel: 14, life: 12, months: 3, risk: 0.001, from: 1855,
-    tip: 'A sternwheeler pushing a raft of barges: coal and grain by the thousand tons, slow and cheap. No passengers.',
+    tip: 'A sternwheeler pushing a raft of barges, with coal and grain by the thousand tons, slow and cheap. No passengers.',
   },
   schooner: {
     kind: 'lake', label: 'Lake schooner', cost: 16_000, tons: 400, berths: 0, speed: 90, crew: 5_000, fuel: 0, life: 16, months: 3, risk: 0.003,
@@ -82,15 +82,15 @@ export const VESSELS: Record<VesselClass, VesselSpec> = {
   },
   propeller: {
     kind: 'lake', label: 'Propeller', cost: 55_000, tons: 550, berths: 100, speed: 190, crew: 14_000, fuel: 11, life: 14, months: 4, risk: 0.0015, from: 1841,
-    tip: 'A screw steamer with freight below and cabins above: the packages, the emigrants and the grain.',
+    tip: 'A screw steamer with freight below and cabins above, for the packages, the emigrants and the grain.',
   },
   bulker: {
     kind: 'lake', label: 'Iron bulk freighter', cost: 140_000, tons: 1_600, berths: 0, speed: 220, crew: 16_000, fuel: 16, life: 30, months: 6, risk: 0.0007, from: 1869,
-    tip: 'A long iron hull with the engines aft and hatches all along: ore, coal and grain in bulk. Costly to build, cheap to run, and it lasts.',
+    tip: 'A long iron hull with the engines aft and hatches all along, for ore, coal and grain in bulk. Costly to build, cheap to run, and it lasts.',
   },
   sailPacket: {
     kind: 'ocean', label: 'Sailing packet', cost: 70_000, tons: 800, berths: 200, speed: 140, crew: 22_000, fuel: 0, life: 20, months: 6, risk: 0.0018, until: 1875,
-    tip: 'A square-rigger sailing on a fixed day: cotton and goods one way, steerage passengers the other. No coal, but the steamers take the travellers.',
+    tip: 'A square-rigger sailing on a fixed day, with cotton and goods one way, steerage passengers the other. No coal, but the steamers take the travelers.',
   },
   coaster: {
     kind: 'ocean', label: 'Coastal steamer', cost: 90_000, tons: 700, berths: 120, speed: 220, crew: 22_000, fuel: 18, life: 18, months: 7, risk: 0.001, from: 1835,
@@ -102,11 +102,11 @@ export const VESSELS: Record<VesselClass, VesselSpec> = {
   },
   screwLiner: {
     kind: 'ocean', label: 'Iron screw liner', cost: 380_000, tons: 2_400, berths: 700, speed: 300, crew: 80_000, fuel: 60, life: 28, months: 12, risk: 0.0006, from: 1850,
-    tip: 'An iron hull and a screw: cargo and a steerage full of emigrants at a price the sailing packets cannot touch.',
+    tip: 'An iron hull and a screw, with cargo and a steerage full of emigrants at a price the sailing packets cannot touch.',
   },
   ferryboat: {
     kind: 'ferry', label: 'Ferryboat', cost: 35_000, tons: 0, berths: 600, speed: 0, crew: 5_000, fuel: 2, life: 20, months: 3, risk: 0.0003,
-    tip: 'A double-ended steam ferry: walk on at either end, carriages and teams in the middle.',
+    tip: 'A double-ended steam ferry. Walk on at either end, carriages and teams in the middle.',
   },
   ironFerry: {
     kind: 'ferry', label: 'Iron ferry', cost: 60_000, tons: 0, berths: 1_000, speed: 0, crew: 6_500, fuel: 3, life: 30, months: 4, risk: 0.0002, from: 1860,
@@ -152,7 +152,7 @@ export const KIND_SPECS: Record<LineKind, KindSpec> = {
     circuity: 1.2, freightRate: [1, 0.0008], fareRate: [2, 0.003], waterFreight: 0.3, waterPassengers: 0.12, premium: 0.045, maxCalls: 4, portDays: 5, decay: 0.4,
   },
   ferry: {
-    label: 'Ferries', blurb: 'Steam ferries across a city\'s river or harbour, on a penny or two a head.',
+    label: 'Ferries', blurb: 'Steam ferries across a city\'s river or harbor, on a penny or two a head.',
     circuity: 1, freightRate: [0, 0], fareRate: [0.02, 0], waterFreight: 0, waterPassengers: 0, premium: 0.02, maxCalls: 0, portDays: 0, decay: 1,
   },
 };
@@ -200,27 +200,27 @@ export type Care = 'skimp' | 'ordinary' | 'careful';
 export type Payout = 'none' | 'half' | 'all';
 
 export const RATE_LEVELS: Record<RateLevel, { label: string; price: number; pull: number; tip: string }> = {
-  cut: { label: 'Cut', price: 0.8, pull: 1.6, tip: 'A fifth under the other lines: you fill your boats at their expense.' },
+  cut: { label: 'Cut', price: 0.8, pull: 1.6, tip: 'A fifth under the other lines, so you fill your boats at their expense.' },
   usual: { label: 'Usual', price: 1, pull: 1, tip: 'What the other lines charge.' },
-  high: { label: 'High', price: 1.2, pull: 0.6, tip: 'A fifth over the other lines: more a ton, fewer tons.' },
+  high: { label: 'High', price: 1.2, pull: 0.6, tip: 'A fifth over the other lines, for more a ton but fewer tons.' },
 };
 export const PACES: Record<Pace, { label: string; trips: number; fuel: number; wear: number; danger: number; tip: string }> = {
-  easy: { label: 'Easy', trips: 0.85, fuel: 0.7, wear: 0.85, danger: 0.8, tip: 'Steam easy: less coal and wear, fewer trips.' },
+  easy: { label: 'Easy', trips: 0.85, fuel: 0.7, wear: 0.85, danger: 0.8, tip: 'Steam easy, for less coal and wear but fewer trips.' },
   usual: { label: 'Usual', trips: 1, fuel: 1, wear: 1, danger: 1, tip: 'The usual pace.' },
-  hard: { label: 'Hard', trips: 1.15, fuel: 1.45, wear: 1.3, danger: 1.8, tip: 'Hang a weight on the safety valve and race: more trips, far more coal, and boilers burst.' },
+  hard: { label: 'Hard', trips: 1.15, fuel: 1.45, wear: 1.3, danger: 1.8, tip: 'Hang a weight on the safety valve and race, for more trips, far more coal, and burst boilers.' },
 };
 export const CREW_PAY: Record<CrewPay, { label: string; cost: number; danger: number; tip: string }> = {
-  low: { label: 'Low', cost: 0.82, danger: 1.25, tip: 'Ship what the crimps bring you: cheap, drunk and careless.' },
+  low: { label: 'Low', cost: 0.82, danger: 1.25, tip: 'Ship what the crimps bring you, cheap, drunk and careless.' },
   fair: { label: 'Going rate', cost: 1, danger: 1, tip: 'The going wage.' },
   high: { label: 'High', cost: 1.18, danger: 0.85, tip: 'The best masters, mates and engineers.' },
 };
 export const CARE: Record<Care, { label: string; upkeep: number; danger: number; tip: string }> = {
-  skimp: { label: 'Skimp', upkeep: 0.8, danger: 2, tip: 'Patch the boilers and let the inspector be paid. Repairs fall by a fifth; boats are lost twice as often, and when they go down the papers name the owner.' },
+  skimp: { label: 'Skimp', upkeep: 0.8, danger: 2, tip: 'Patch the boilers and let the inspector be paid. Repairs fall by a fifth, but boats are lost twice as often, and when they go down the papers name the owner.' },
   ordinary: { label: 'Ordinary', upkeep: 1, danger: 1, tip: 'What the trade does.' },
   careful: { label: 'Every care', upkeep: 1.25, danger: 0.4, tip: 'New boilers on time, good charts, lifeboats and a surveyor of your own.' },
 };
 export const PAYOUTS: Record<Payout, { label: string; share: number; tip: string }> = {
-  none: { label: 'Keep it', share: 0, tip: 'Pay no dividend: the earnings stay in the treasury to buy boats.' },
+  none: { label: 'Keep it', share: 0, tip: 'Pay no dividend, so the earnings stay in the treasury to buy boats.' },
   half: { label: 'Half', share: 0.5, tip: 'Pay out half of each half-year\'s earnings.' },
   all: { label: 'All', share: 1, tip: 'Pay out everything earned, keeping only a working reserve.' },
 };
@@ -814,7 +814,7 @@ export function orderProblem(state: RailGameState, id: number, cls: VesselClass)
   const l = lineOf(state, id);
   if (!l) return 'No such line.';
   if (VESSELS[cls].kind !== l.kind || !vesselOpen(cls, state.year)) return 'The yards do not build that for this line.';
-  if (vesselCost(state, cls) > l.treasury) return 'The treasury has not the money: pay in more capital or sell bonds.';
+  if (vesselCost(state, cls) > l.treasury) return 'The treasury has not the money, so pay in more capital or sell bonds.';
   return null;
 }
 
@@ -958,7 +958,7 @@ export function sellLineProblem(state: RailGameState, id: number): string | null
   const l = lineOf(state, id);
   if (!l) return 'No such line.';
   const got = lineSalePrice(l, monthIndex(state.year, state.month));
-  if (got < 0 && state.cash < -got) return `Its debts are more than a buyer would pay: you would have to put up ${money(-got)} to be rid of it.`;
+  if (got < 0 && state.cash < -got) return `Its debts are more than a buyer would pay, so you would have to put up ${money(-got)} to be rid of it.`;
   return null;
 }
 
@@ -1123,7 +1123,7 @@ export function shippingMonth(state: RailGameState, world: Pick<World, 'network'
         continue;
       }
       if (-l.treasury > limit * 0.6 && state.month % 3 === 1) {
-        news.push({ kind: 'finance', tab: 'industry', text: `The ${l.name} owes ${money(-l.treasury)} on its notes. Past ${money(limit)} its creditors will seize the fleet: pay in capital, sell bonds or sell boats.` });
+        news.push({ kind: 'finance', tab: 'industry', text: `The ${l.name} owes ${money(-l.treasury)} on its notes. Past ${money(limit)} its creditors will seize the fleet, so pay in capital, sell bonds or sell boats.` });
       }
     }
   }

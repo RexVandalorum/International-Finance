@@ -286,7 +286,7 @@ export function makeRebate(state: RailGameState, o: RebateOffer, news: RailNews[
     kind: 'personal', railroad: o.railroad,
     text: o.works !== undefined
       ? `In a private letter the ${short} agrees to pay ${who} back ${Math.round(o.cut * 100)}% of its freight charges${o.drawback ? `, and ${Math.round(DRAWBACK * 100)}% of what every other shipper of its kind pays from the town` : ''}. The money comes to you.`
-      : `The ${short}'s freight agent agrees with ${who}: ${Math.round(o.cut * 100)}% of their charges back in cash each month, and in return they ship by the ${short}. The posted tariff does not change.`,
+      : `The ${short}'s freight agent agrees with ${who} to pay ${Math.round(o.cut * 100)}% of their charges back in cash each month, and in return they ship by the ${short}. The posted tariff does not change.`,
   });
 }
 
@@ -349,13 +349,13 @@ export function expose(state: RailGameState, d: Rebate, rng: Rng, news: RailNews
   const summons = hearing ? ` The legislature's railroad committee calls you to explain the ${short}'s tariffs under oath.` : '';
   news.push({
     ...(hearing ? { pop: 'inquiry' as const, reasons: [
-      `${self ? 'Rebates to your own works' : `Secret rebate to ${who}`} on the ${short}: ${cur()}${d.paid.toLocaleString('en-US')}`,
+      `${self ? 'Rebates to your own works' : `Secret rebate to ${who}`} on the ${short}, ${cur()}${d.paid.toLocaleString('en-US')}`,
       ...(d.drawback ? ['Drawbacks on other shippers'] : []),
       ...(self ? ['Self-dealing against shareholders'] : []),
     ] } : { pop: 'exposed' as const }), kind: 'scandal', railroad: d.railroad,
     text: (self
-      ? `A clerk sells the Herald the ${short}'s private letters: the road has been paying ${who}, which is yours, ${Math.round(d.cut * 100)}% of its own freight bills${d.drawback ? ' and a cut of every other shipper\'s besides' : ''}, ${cur()}${d.paid.toLocaleString('en-US')} in all. The road's shareholders ask who has been robbing them.`
-      : `The Herald prints the ${short}'s secret contract with ${who}: ${Math.round(d.cut * 100)}% of their charges back in cash while every other shipper in ${town} pays the full tariff. ${cur()}${d.paid.toLocaleString('en-US')} has been paid out. The deal is off, and the small shippers are holding meetings.`) + summons,
+      ? `A clerk sells the Herald the ${short}'s private letters. The road has been paying ${who}, which is yours, ${Math.round(d.cut * 100)}% of its own freight bills${d.drawback ? ' and a cut of every other shipper\'s besides' : ''}, ${cur()}${d.paid.toLocaleString('en-US')} in all. The road's shareholders ask who has been robbing them.`
+      : `The Herald prints the ${short}'s secret contract with ${who}, paying ${Math.round(d.cut * 100)}% of their charges back in cash while every other shipper in ${town} pays the full tariff. ${cur()}${d.paid.toLocaleString('en-US')} has been paid out. The deal is off, and the small shippers are holding meetings.`) + summons,
   });
   // The Grange has its proof.
   const home = network.cities.get(d.city)?.state ?? '';
@@ -393,7 +393,7 @@ export function rebateLine(state: RailGameState, d: Rebate): string {
     const w = worksOf(state).find((x) => x.id === d.works);
     return w ? worksLabel(w.kind, state.year, state.scenarioId).toLowerCase() : 'works';
   })() : '';
-  return `${dealShipper(state, d).replace(/^./, (m) => m.toUpperCase())}${label ? ` (your ${label})` : ''}: ${Math.round(d.cut * 100)}% back${d.drawback ? `, and a ${Math.round(DRAWBACK * 100)}% drawback on the rest` : ''}`;
+  return `${dealShipper(state, d).replace(/^./, (m) => m.toUpperCase())}${label ? ` (your ${label})` : ''}, ${Math.round(d.cut * 100)}% back${d.drawback ? `, and a ${Math.round(DRAWBACK * 100)}% drawback on the rest` : ''}`;
 }
 
 /** One of the road's deals comes out because a man who knew of it talked. Mutates the state. */

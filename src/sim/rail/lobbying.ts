@@ -68,11 +68,11 @@ export interface GainSpec {
 export const GAINS: Record<GainKind, GainSpec> = {
   mood: { label: 'Warming the legislature', effect: 'The members think better of your roads every month he spends there.', needs: 0, months: 0 },
   charters: { label: 'Votes for your charters', effect: 'He counts heads for every charter you have before the legislature.', needs: 0, months: 0 },
-  press: { label: 'Friendly editors', effect: 'The state papers go easy on you: notoriety fades faster.', needs: 0.3, months: 12 },
+  press: { label: 'Friendly editors', effect: 'The state papers go easy on you. Notoriety fades faster.', needs: 0.3, months: 12 },
   aidBonds: { label: 'A favorable bond issue', effect: 'The towns vote half as much again in aid bonds for your new lines, and $2,000 a mile where they voted none.', needs: 0.4, months: 18 },
-  taxRelief: { label: 'Tax relief', effect: 'The legislature abates the tax on your roads there: a rebate every month for each mile of track.', needs: 0.5, months: 12 },
+  taxRelief: { label: 'Tax relief', effect: 'The legislature abates the tax on your roads there, with a rebate every month for each mile of track.', needs: 0.5, months: 12 },
   rivalDelay: { label: 'Rival charters stuck in committee', effect: 'Rival charters before the legislature lose ground every month.', needs: 0.5, months: 12 },
-  rightOfWay: { label: 'A right-of-way act', effect: 'Condemnation made easy: new lines into or out of the state cost 8% less.', needs: 0.7, months: 24 },
+  rightOfWay: { label: 'A right-of-way act', effect: 'Condemnation made easy, so new lines into or out of the state cost 8% less.', needs: 0.7, months: 24 },
   granger: { label: 'The Granger bill buried', effect: 'The rate bill stays in committee, however the farmers feel.', needs: 0.8, months: 12 },
   judges: { label: 'Friendly judges', effect: 'Warrants are hard to swear out there, and suits there go your way.', needs: 1, months: 12 },
   prosecutor: { label: 'A prosecutor who looks away', effect: 'Any warrant against you there is quietly dropped. Contempt of court is beyond him.', needs: 1.2, months: 0 },
@@ -176,7 +176,7 @@ export function gainNow(state: RailGameState, stateName: string, kind: GainKind)
   if (kind === 'judges') return (state.judges?.[stateName] ?? 0) > 0 ? `${state.judges![stateName]} more months` : null;
   if (kind === 'granger') return (state.legislatures?.[stateName]?.stalled ?? 0) > 0 ? `${state.legislatures![stateName]!.stalled} more months` : null;
   if (kind === 'taxRelief' && hasGain(state, stateName, kind)) return `${cur()}${(milesIn(state, stateName) * TAX_REBATE).toLocaleString('en-US')} a month, ${gainLeft(state, stateName, kind)} more months`;
-  if (kind === 'landGrant') return (state.landGrants?.[stateName] ?? 0) > 0 ? `Granted; no more for ${state.landGrants![stateName]} months` : null;
+  if (kind === 'landGrant') return (state.landGrants?.[stateName] ?? 0) > 0 ? `Granted, with no more for ${state.landGrants![stateName]} months` : null;
   const left = gainLeft(state, stateName, kind);
   return left > 0 ? `${left} more months` : null;
 }

@@ -48,7 +48,7 @@ export const MOTIONS: Record<Motion, { label: string; blurb: string }> = {
   retireDebt: { label: 'Retire debt', blurb: 'Call in the most costly bonds with the cash the treasury can spare, at a 5% premium.' },
   repudiate: { label: 'Repudiate debt', blurb: 'Refuse to pay half the bonds. The interest falls at once, the bondholders sue, and no house sells the road\'s bonds for six years.' },
   dividend: { label: 'Special dividend', blurb: 'Pay out a quarter of the treasury\'s spare cash to the shareholders, you among them.' },
-  split: { label: 'Split the stock', blurb: 'Give every holder more shares for each one: three for two, two for one or three for one. The price falls to match and small buyers can afford it again, the road\'s nominal capital grows, and the papers call it water.' },
+  split: { label: 'Split the stock', blurb: 'Give every holder more shares for each one, three for two, two for one or three for one. The price falls to match and small buyers can afford it again, the road\'s nominal capital grows, and the papers call it water.' },
   reverseSplit: { label: 'Reverse split', blurb: 'Call in the shares and give one new share for every two, five or ten. The price rises to match, the stock looks respectable again, and holders of odd shares are paid for them in cash.' },
   merge: { label: 'Offer a merger', blurb: 'Offer for a connecting road of the same gauge, at 15% over the market, in treasury cash, the proceeds of a bond issue, this road\'s shares, or a mixture. The other board must accept, and likes money better than paper.' },
 };
@@ -176,7 +176,7 @@ export function electBoard(state: RailGameState, id: string, news: RailNews[]): 
   const barons = () => seatTable(state, id).filter((s) => s.who !== PLAYER && s.who !== BOARD && s.who !== c.controller);
   const baronLine = () => {
     const b = barons();
-    return b.length ? ` ${b.map((x) => `${cap(name(x.who))}'s men take ${x.seats}`).join('; ')}.` : '';
+    return b.length ? ` ${b.map((x) => `${cap(name(x.who))}'s men take ${x.seats}`).join(', ')}.` : '';
   };
   if (c.controller === PLAYER) {
     if (votes.winner === 'challenger') {
@@ -437,7 +437,7 @@ export function runSlate(state: RailGameState, id: string, news: RailNews[]): vo
   state.cash -= slateCost(state, id);
   mark(c, state.year, 'slate');
   c.challenge = true;
-  news.push({ kind: 'control', railroad: id, text: `You put up your own slate for the ${rr.short} board. The shareholders decide it when the vote is called; a vote today would seat ${seatsFor(state, id)} of your men.` });
+  news.push({ kind: 'control', railroad: id, text: `You put up your own slate for the ${rr.short} board. The shareholders decide it when the vote is called. A vote today would seat ${seatsFor(state, id)} of your men.` });
 }
 
 /** Cash a road could part with and still meet its interest. */
@@ -513,7 +513,7 @@ export function motionProblem(state: RailGameState, id: string, motion: Motion, 
   if (c.receivership > 0) return 'A receiver answers to the court, not to a board.';
   if (!onBoard(state, id)) return `You need ${Math.round(BOARD_STAKE * 100)}% of the stock to be heard.`;
   if (c.meetingMonth !== state.month) return `The ${rr.short} board sits in ${MONTH_NAMES[c.meetingMonth - 1]}.`;
-  if (!done(c, state.year, 'vote')) return 'Call the vote first: the shareholders choose the board before it takes up any business.';
+  if (!done(c, state.year, 'vote')) return 'Call the vote first. The shareholders choose the board before it takes up any business.';
   if (yourSeats(state, id) < 1) return 'You have no director on this board. Put up a slate before the vote next year.';
   if (done(c, state.year, motion)) return 'The board has voted on this already this year.';
   if (motion === 'retireDebt') {

@@ -149,7 +149,7 @@ export function RouteTiles({ level, pick, estimates, best, bondInterest = 0, man
                 <div><dt>Revenue</dt><dd>{!e ? '—' : y === null ? 'n/a' : fig(y?.gross)}</dd></div>
                 <div className="route-net">
                   <dt><button type="button" className="sheet-fold" aria-expanded={open} disabled={!y}
-                    data-tip={open ? 'Hide the revenue and expenses' : 'Net earnings a year: show the revenue by traffic and the expenses'}
+                    data-tip={open ? 'Hide the revenue and expenses' : 'Net earnings a year. Show the revenue by traffic and the expenses'}
                     onClick={(ev) => { ev.stopPropagation(); setOpen(!open); }}>{open ? '▾' : '▸'} Profit</button></dt>
                   <dd className={profit !== undefined && profit < 0 ? 'down' : undefined}>{!e ? '—' : y === null ? 'n/a' : fig(profit)}</dd>
                 </div>

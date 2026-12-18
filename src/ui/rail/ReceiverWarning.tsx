@@ -38,7 +38,7 @@ export function ReceiverWarningModal({ game, warning, act, onBuild, onLater }: {
           <div data-tip="The treasury now, with this month's cash flow on the treasurer's reckoning (the worse of last month and the last three), less any dividend due.">
             <dt>Debt at month end</dt><dd className={f.debt > f.limit ? 'down' : undefined}>{formatDollars(f.debt)}</dd>
           </div>
-          <div data-tip={`The floating debt the creditors will stand: a share of the road's bonds and capital. The treasurer wants it under ${Math.round(SAFE_SHARE * 100)}% of this.`}>
+          <div data-tip={`The floating debt the creditors will stand, a share of the road's bonds and capital. The treasurer wants it under ${Math.round(SAFE_SHARE * 100)}% of this.`}>
             <dt>Creditors stand</dt><dd>{formatDollars(f.limit)}</dd>
           </div>
           {!safe && <div><dt>To find</dt><dd><strong>{formatDollars(f.gap)}</strong></dd></div>}

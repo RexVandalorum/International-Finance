@@ -153,7 +153,7 @@ function marketItems(game: RailGameState, topics: TickerTopic[]): Item[] {
   const mood = game.market > 1.08 ? 'buoyant' : game.market < 0.85 ? 'panicky' : game.market < 0.95 ? 'weak' : 'steady';
   return [{
     key: 'm', label: 'The Money Market',
-    text: `Call money ${Math.round(callRate(game) * 100)} per cent${game.creditCrunch > 0 ? ', and scarce at that' : `, ${moneyWord(game).toLowerCase()}`}   ·   Trade ${trade}   ·   Grain ${grainWord(game).toLowerCase()}   ·   Shares ${mood}`,
+    text: `Call money ${Math.round(callRate(game) * 100)} percent${game.creditCrunch > 0 ? ', and scarce at that' : `, ${moneyWord(game).toLowerCase()}`}   ·   Trade ${trade}   ·   Grain ${grainWord(game).toLowerCase()}   ·   Shares ${mood}`,
     tone: game.creditCrunch > 0 || strain(game) >= PANIC_STRAIN ? 'hot' : undefined,
   }];
 }
@@ -327,8 +327,8 @@ export function Ticker({ game, network, day, prefs, setPrefs, onSelect }: { game
             </div>
           </fieldset>
           <fieldset>
-            <legend>Colours</legend>
-            <div className="ticker-swatches" role="group" aria-label="Ready-made colours">
+            <legend>Colors</legend>
+            <div className="ticker-swatches" role="group" aria-label="Ready-made colors">
               {TICKER_COLORS.map((c) => (
                 <button key={c.label} type="button" className="ticker-swatch" aria-label={c.label} data-tip={c.label} aria-pressed={(prefs.bg ?? TICKER_COLORS[0]!.bg) === c.bg && (prefs.fg ?? TICKER_COLORS[0]!.fg) === c.fg}
                   style={{ background: c.bg, color: c.fg }} onClick={() => setPrefs({ ...prefs, bg: c.bg, fg: c.fg })}>Aa</button>
@@ -389,7 +389,7 @@ function TickerWindow({ item, game, network, onSelect, onClose }: { item: Item; 
         <ul className="plain small">
           <li>Call money at {Math.round(callRate(game) * 100)}%, {game.creditCrunch > 0 ? `scarce, and the bond market shut about ${game.creditCrunch} more months` : moneyWord(game).toLowerCase()}.</li>
           <li>Grain trade {grainWord(game).toLowerCase()}; {navigationOpen(game) ? 'boats running on the lakes and canal' : 'the canal and lakes closed by ice'}.</li>
-          {strain(game) >= PANIC_STRAIN && <li className="down">The Street is strained to breaking: a panic could come any week.</li>}
+          {strain(game) >= PANIC_STRAIN && <li className="down">The Street is strained to breaking, and a panic could come any week.</li>}
         </ul>
       )}
       <p className="quiet small">The tape waits while this is open.</p>

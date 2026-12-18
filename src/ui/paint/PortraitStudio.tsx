@@ -123,7 +123,7 @@ export function PortraitStudio({ value: p, onChange, name, exclude = [] }: { val
             <label className="desk-row"><span>Facing the other way</span><input type="checkbox" checked={!!print.mirror} onChange={(e) => setPrint({ mirror: e.target.checked })} /></label>
           </>}
           {tab === 'Photograph' && <>
-            <p className="small quiet">Use a photograph of your own instead: yourself, or an old public-domain likeness. It stays in this game and is never sent anywhere.</p>
+            <p className="small quiet">Use a photograph of your own instead, of yourself or an old public-domain likeness. It stays in this game and is never sent anywhere.</p>
             <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => {
               const f = e.target.files?.[0];
               e.target.value = '';

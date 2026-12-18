@@ -136,7 +136,7 @@ export function survey(state: RailGameState, cityId: string, news: RailNews[]): 
     return null;
   }
   (state.finds ??= []).push({ city: cityId, industry: d, year: state.year, month: state.month, secretUntil: monthIndex(state.year, state.month) + SECRET_MONTHS });
-  news.push({ kind: 'personal', tab: 'industry', text: `Your prospectors report ${DEPOSIT_LABEL[d]} at ${city.name}. Nobody else knows it yet: you may found works there, or buy the town lots, before word gets out.` });
+  news.push({ kind: 'personal', tab: 'industry', text: `Your prospectors report ${DEPOSIT_LABEL[d]} at ${city.name}. Nobody else knows it yet, so you may found works there, or buy the town lots, before word gets out.` });
   return d;
 }
 
@@ -167,7 +167,7 @@ export function resourcesMonth(state: RailGameState, rng: Rng, news: RailNews[])
     if (worked || f.secretUntil <= now || rng.chance(LEAK_ODDS)) {
       delete f.secretUntil;
       const town = network.cities.get(f.city)?.name ?? f.city;
-      news.push({ kind: 'event', tab: 'industry', text: `${worked ? 'Your works there give it away: ' : 'Word gets out: '}${strikeNews(f.industry, town)}` });
+      news.push({ kind: 'event', tab: 'industry', text: `${worked ? 'Your works there give it away. ' : 'Word gets out. '}${strikeNews(f.industry, town)}` });
       startRush(state, f.city);
     }
   }

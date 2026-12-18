@@ -18,11 +18,11 @@ const skillWord = (s: number) => (s >= 0.8 ? 'first rate' : s >= 0.6 ? 'able' : 
 
 type ShellTab = 'overview' | 'shares' | 'officers' | 'finances' | 'holdings';
 const TABS: { id: ShellTab; label: string; icon: IconName; tip: string }[] = [
-  { id: 'overview', label: 'Overview', icon: 'control', tip: 'Overview: what it has paid and how much talk there is' },
-  { id: 'shares', label: 'Shares', icon: 'stock', tip: 'Shares: who holds the company, and who else to cut in' },
-  { id: 'officers', label: 'Officers', icon: 'hire', tip: 'Officers: president, treasurer and counsel' },
-  { id: 'finances', label: 'Finances', icon: 'pay', tip: 'Finances: treasury, capital, what it pays out, and its books by year' },
-  { id: 'holdings', label: 'Holdings', icon: 'bonds', tip: 'Holdings: railroad shares and bonds it took in payment' },
+  { id: 'overview', label: 'Overview', icon: 'control', tip: 'What it has paid and how much talk there is' },
+  { id: 'shares', label: 'Shares', icon: 'stock', tip: 'Who holds the company, and who else to cut in' },
+  { id: 'officers', label: 'Officers', icon: 'hire', tip: 'President, treasurer and counsel' },
+  { id: 'finances', label: 'Finances', icon: 'pay', tip: 'Treasury, capital, what it pays out, and its books by year' },
+  { id: 'holdings', label: 'Holdings', icon: 'bonds', tip: 'Railroad shares and bonds it took in payment' },
 ];
 
 /** Your own construction company, after Crédit Mobilier: how it stands, its owners, its officers, its books and the paper it holds. */
@@ -56,7 +56,7 @@ export function ShellDesk({ game, act }: { game: RailGameState; act: (a: RailAct
           <dl className="fin-tiles">
             <Tile label="Paid you" value={formatDollarsCompact(s.paid ?? s.profits)} sub={(s.paidOut ?? 0) > 0 ? `${formatDollarsCompact(s.paidOut!)} to others` : undefined} tip="Everything it has paid out to you, all told" />
             <Tile label="Margin" value={formatDollarsCompact(s.profits)} sub={y?.margin ? `${formatDollarsCompact(y.margin)} this year` : undefined} tip="All it has taken on its contracts, all told" />
-            <Tile label="Treasury" value={formatDollarsCompact(s.treasury ?? 0)} tip="The company's own cash: it pays the officers first, and the committee would seize it first" />
+            <Tile label="Treasury" value={formatDollarsCompact(s.treasury ?? 0)} tip="The company's own cash. It pays the officers first, and the committee would seize it first" />
             <Tile label="Your share" value={formatPct(ownShare(s), 1)} tip="Of everything it pays out, and of what it is worth" />
           </dl>
           <p className={`small ${s.exposure >= 4 ? 'down' : 'quiet'}`} data-tip={`About a ${formatPct(exposeChance(game), 1)} chance a month the story breaks.`}>{exposureWord(s.exposure)}</p>
@@ -97,7 +97,7 @@ export function FoundCompany({ game, act, onFounded }: { game: RailGameState; ac
         <>
           {strikesOf(game) > 0 && (
             <p className="small down" data-tip="A straw man must stand in front, and the lawyers charge for their nerve.">
-              The papers know your methods now: a new company would draw talk {Math.round(REPEAT_SEVERITY * strikesOf(game) * 100)}% faster, and a second scandal would cost more.
+              The papers know your methods now, and a new company would draw talk {Math.round(REPEAT_SEVERITY * strikesOf(game) * 100)}% faster, and a second scandal would cost more.
             </p>
           )}
           <label className="desk-row">
@@ -216,7 +216,7 @@ function Books({ game, s, act }: { game: RailGameState; s: Shell; act: (a: RailA
         <Tile label="Worth to you" value={formatDollarsCompact(shellWorth(game))} tip="Your share of its treasury and paper" />
       </dl>
       <Segmented label="Pay out" value={s.payout ?? 'all'} options={rules} set={(rule) => act({ type: 'shellPayout', rule })} tip="How much of what it earns it pays out at once. What it keeps pays the officers, and is seized first if the story breaks." />
-      <div className="found-row" data-tip="Pay more capital in from your pocket, or draw a dividend out of the treasury: your share to you, the rest to the others who hold its shares.">
+      <div className="found-row" data-tip="Pay more capital in from your pocket, or draw a dividend out of the treasury, your share to you and the rest to the others who hold its shares.">
         <input type="number" min={0} step={1000} value={amount} aria-label="Sum" onChange={(e) => setAmount(Math.max(0, Number(e.target.value)))} />
         <button className="secondary" disabled={!!payIn} data-tip={payIn ?? undefined} onClick={() => act({ type: 'shellCapital', amount })}>Pay in</button>
         <button className="secondary" disabled={!!draw} data-tip={draw ?? undefined} onClick={() => act({ type: 'shellCapital', amount: -amount })}>Draw dividend</button>
@@ -265,7 +265,7 @@ function Ownership({ game, s, act }: { game: RailGameState; s: Shell; act: (a: R
             const pull = friendPull(game, f);
             return (
               <tr key={`f-${f.kind}-${f.id}-${f.body}`} className={pull === 0 ? 'quiet' : undefined}>
-                <td data-tip={pull === 0 ? (f.fell ? 'Fallen: his books named the company.' : 'Gone from the scene: no pull left.') : pull < 20 ? 'Out of power in that house: little pull.' : `A friend in ${f.body}.`}>{friendLabel(f)}{pull === 0 ? ' (fallen)' : pull < 20 ? ' (out of power)' : ''}</td>
+                <td data-tip={pull === 0 ? (f.fell ? 'Fallen, and his books named the company.' : 'Gone from the scene, with no pull left.') : pull < 20 ? 'Out of power in that house, with little pull.' : `A friend in ${f.body}.`}>{friendLabel(f)}{pull === 0 ? ' (fallen)' : pull < 20 ? ' (out of power)' : ''}</td>
                 <td className="num">{formatPct(f.share, 1)}</td>
                 <td className="num">{formatDollars((s.paidOut ?? 0) * (f.share / Math.max(1e-9, placedShare(s))))}</td>
               </tr>
@@ -273,7 +273,7 @@ function Ownership({ game, s, act }: { game: RailGameState; s: Shell; act: (a: R
           })}
         </tbody>
       </table>
-      <label className="desk-row" data-tip="Its president places shares in Congress, a little each month, and your lobbyist in the state houses he works. Members who hold them are your friends where they sit, and keep the story down: Congress most of all. They also take their share of everything it pays out. If the story breaks, their names make it far worse.">
+      <label className="desk-row" data-tip="Its president places shares in Congress, a little each month, and your lobbyist in the state houses he works. Members who hold them are your friends where they sit, and keep the story down, in Congress most of all. They also take their share of everything it pays out. If the story breaks, their names make it far worse.">
         <span>Place up to</span>
         <select value={s.allot ?? 0} onChange={(e) => act({ type: 'shellAllot', share: Number(e.target.value) })}>
           {ALLOTS.map((a) => <option key={a} value={a}>{a === 0 ? 'No more' : `${formatPct(a, 0)} of the company, all told`}</option>)}
@@ -341,7 +341,7 @@ function Holdings({ game, s, act }: { game: RailGameState; s: Shell; act: (a: Ra
   const bonds = Object.entries(s.bonds ?? {}).filter(([, n]) => n > 0);
   return (
     <div className="shell-block">
-      <h3 data-tip={`Dividends, coupons and the money from any sale are paid straight out: your ${formatPct(ownShare(s), 0)} to you, the rest to the members who hold its shares. Selling a big block weighs on the road's price.`}>What It Holds</h3>
+      <h3 data-tip={`Dividends, coupons and the money from any sale are paid straight out, your ${formatPct(ownShare(s), 0)} to you and the rest to the members who hold its shares. Selling a big block weighs on the road's price.`}>What It Holds</h3>
       {stock.length + bonds.length === 0 ? (
         <p className="quiet small" data-tip="Let it a contract paid partly in a road's bonds or new stock, and it keeps its margin in that paper.">Nothing yet.</p>
       ) : (

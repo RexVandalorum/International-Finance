@@ -30,12 +30,12 @@ export interface Item {
 }
 
 export const ITEMS: Record<ItemId, Item> = {
-  rooms: { label: 'Rooms at the Fifth Avenue Hotel', blurb: 'A suite with a parlour, the hotel\'s table and its servants. Respectable, and nobody calls on you there.', cost: 0, upkeep: 300, standing: 0, resale: 0 },
-  townhouse: { label: 'A Brownstone House', blurb: 'Four storeys on a good side street, a cook, a maid and a coachman. A man of business lives so.', cost: 60_000, upkeep: 800, standing: 8, resale: 0.7 },
+  rooms: { label: 'Rooms at the Fifth Avenue Hotel', blurb: 'A suite with a parlor, the hotel\'s table and its servants. Respectable, and nobody calls on you there.', cost: 0, upkeep: 300, standing: 0, resale: 0 },
+  townhouse: { label: 'A Brownstone House', blurb: 'Four stories on a good side street, a cook, a maid and a coachman. A man of business lives so.', cost: 60_000, upkeep: 800, standing: 8, resale: 0.7 },
   mansion: { label: 'A Mansion', blurb: 'Brownstone and marble on the best street in town, with a ballroom for two hundred.', cost: 400_000, upkeep: 3_000, standing: 20, resale: 0.6 },
   newport: { label: 'A Summer Cottage', blurb: 'Forty rooms on the cliffs. Society spends July and August there, and so must you.', cost: 250_000, upkeep: 2_000, standing: 15, resale: 0.6 },
   yacht: { label: 'A Steam Yacht', blurb: 'Teak decks and a crew of twenty, for the races and for entertaining senators.', cost: 150_000, upkeep: 1_500, standing: 10, resale: 0.5 },
-  railcar: { label: 'A Private Railroad Car', blurb: 'Walnut panelling, a parlour and a cook. You arrive everywhere rested.', cost: 30_000, upkeep: 300, standing: 5, resale: 0.5 },
+  railcar: { label: 'A Private Railroad Car', blurb: 'Walnut paneling, a parlor and a cook. You arrive everywhere rested.', cost: 30_000, upkeep: 300, standing: 5, resale: 0.5 },
   art: { label: 'Old Masters', blurb: 'Paintings bought in Paris and London. They hold their value.', cost: 100_000, upkeep: 0, standing: 8, resale: 1 },
   opera: { label: 'A Box at the Theater', blurb: 'Where the old families can see you, and you them.', cost: 20_000, upkeep: 500, standing: 6, resale: 0 },
   trotters: { label: 'A Stable of Horses', blurb: 'The Commodore races his trotters up Harlem Lane. So can you.', cost: 60_000, upkeep: 800, standing: 7, resale: 0.5 },
@@ -88,7 +88,7 @@ const BRITISH_ITEMS: Record<ItemId, Item> = {
   yacht: { label: 'A Yacht', blurb: 'A schooner of two hundred tons, and the Royal Yacht Squadron to sail her with, if they will have you.', cost: 30_000, upkeep: 400, standing: 10, resale: 0.5 },
   railcar: { label: 'A Private Saloon Carriage', blurb: 'Your own carriage, coupled to any express. You arrive everywhere rested.', cost: 5_000, upkeep: 75, standing: 5, resale: 0.5 },
   art: { label: 'Old Masters', blurb: 'Paintings bought from impoverished Italian princes. They hold their value.', cost: 25_000, upkeep: 0, standing: 8, resale: 1 },
-  opera: { label: 'A Box at the Theatre', blurb: 'In the Haymarket, where the old families can see you, and you them.', cost: 5_000, upkeep: 125, standing: 6, resale: 0 },
+  opera: { label: 'A Box at the Theater', blurb: 'In the Haymarket, where the old families can see you, and you them.', cost: 5_000, upkeep: 125, standing: 6, resale: 0 },
   trotters: { label: 'A Stable of Horses', blurb: 'A string at Newmarket and hunters at Melton Mowbray. Lords will talk to a man about horses who will talk to him of nothing else.', cost: 15_000, upkeep: 200, standing: 7, resale: 0.5 },
   church: { label: 'Build a Church', blurb: 'A Gothic church for a new railway town, with your name on the foundation stone. The pious forgive a great deal.', cost: 25_000, upkeep: 0, standing: 5, resale: 0, absolves: 6 },
   university: { label: 'Endow a College', blurb: 'A college at Oxford or Cambridge, or a Mechanics\' Institute in every town on your line, that bears your name for ever.', cost: 250_000, upkeep: 0, standing: 25, resale: 0, absolves: 15 },
@@ -104,7 +104,7 @@ export const MATCHES: Record<Match, { label: string; blurb: string }> = {
   heiress: { label: 'An heiress', blurb: 'Her father settles $300,000 on the marriage.' },
   banker: { label: "A banker's daughter", blurb: 'Her family\'s bank sells your roads\' bonds a quarter-point cheaper.' },
   political: { label: "A senator's daughter", blurb: 'Her father\'s friends in the legislatures look kindly on your charters.' },
-  love: { label: 'A love match', blurb: 'No money and no connections, but a happy home: a steadier name, and notoriety fades faster.' },
+  love: { label: 'A love match', blurb: 'No money and no connections, but a happy home, a steadier name, and notoriety fades faster.' },
 };
 
 export const DOWRY = 300_000;
@@ -112,7 +112,7 @@ const BRITISH_MATCHES: typeof MATCHES = {
   heiress: { label: 'An heiress', blurb: 'Her father, a Manchester cottonspinner, settles a fortune on the marriage.' },
   banker: { label: "A banker's daughter", blurb: 'Her family\'s bank places your lines\' debentures a quarter-point cheaper.' },
   political: { label: "A peer's daughter", blurb: 'Her father\'s friends in both Houses look kindly on your bills.' },
-  love: { label: 'A love match', blurb: 'No money and no connections, but a happy home: a steadier name, and notoriety fades faster.' },
+  love: { label: 'A love match', blurb: 'No money and no connections, but a happy home, a steadier name, and notoriety fades faster.' },
 };
 const AMERICAN_MATCHES = { ...MATCHES };
 
@@ -538,7 +538,7 @@ export function householdLines(state: RailGameState): { label: string; monthly: 
   if (!p) return [];
   const k = householdBackground(state);
   const lines = livingIn(p).map((id) => ownedItem(p, id)).filter((it) => it.upkeep > 0).map((it) => ({ label: it.label, monthly: priced(state, it.upkeep) * k }));
-  if (showmanCost(state) > 0) lines.push({ label: isMania(state.scenarioId) ? 'Champagne, the opera and the theatre' : 'Champagne, the opera and the theatre', monthly: priced(state, showmanCost(state)) * k });
+  if (showmanCost(state) > 0) lines.push({ label: isMania(state.scenarioId) ? 'Champagne, the opera and the theater' : 'Champagne, the opera and the theater', monthly: priced(state, showmanCost(state)) * k });
   if (retainerCost(state) > 0) lines.push({ label: 'Your lawyers\' retainer', monthly: priced(state, retainerCost(state)) * k });
   return lines;
 }
@@ -665,5 +665,5 @@ export function flee(state: RailGameState, news: RailNews[]): void {
   state.finished = true;
   const law = state.legal;
   const why = law?.warrants.length ? 'with the sheriff at your door' : law?.judgments?.length ? 'with the judgments unpaid' : 'before the law can catch up with you';
-  news.push({ kind: 'personal', text: `You take the night steamer for Havana, and from there a ship for Spain, ${why}. ${left > 0 ? `Your houses and possessions, worth about ${cur()}${Math.round(left).toLocaleString('en-US')}, are left to your creditors. ` : ''}Passage and a hurried sale cost you ${cur()}${cost.toLocaleString('en-US')}. Your shares go with you, in a banker's strongbox. The papers call it a flight; the courts can reach you no more.` });
+  news.push({ kind: 'personal', text: `You take the night steamer for Havana, and from there a ship for Spain, ${why}. ${left > 0 ? `Your houses and possessions, worth about ${cur()}${Math.round(left).toLocaleString('en-US')}, are left to your creditors. ` : ''}Passage and a hurried sale cost you ${cur()}${cost.toLocaleString('en-US')}. Your shares go with you, in a banker's strongbox. The papers call it a flight, and the courts can reach you no more.` });
 }

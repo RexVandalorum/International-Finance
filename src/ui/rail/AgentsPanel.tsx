@@ -69,13 +69,13 @@ function Tile({ id, open, setOpen, icon, title, who, cost, busy, flag, word }: {
   return (
     <section className={`agent-tile agent-${id}${isOpen ? ' open' : ''}${who ? ' filled' : ''}`}>
       <button type="button" className="agent-tile-head" aria-expanded={isOpen} aria-controls="agent-detail" onClick={() => setOpen(isOpen ? null : id)}
-        data-tip={isOpen ? undefined : who ? `${title}: ${who}${cost ? `, ${formatDollars(cost)} a month` : ''}` : `${title}: vacant. Click to hire.`}>
+        data-tip={isOpen ? undefined : who ? `${title}, ${who}${cost ? `, ${formatDollars(cost)} a month` : ''}` : `${title} post vacant. Click to hire.`}>
         <Icon name={icon} size={16} />
         <span className="agent-tile-title">{title}</span>
         <span className="agent-tile-who small">{who ?? <span className="quiet">Vacant</span>}</span>
         <span className="agent-tile-foot small">
           {cost > 0 && <span className="num">{formatDollars(cost)}/mo</span>}
-          {busy && <span className="agent-busy" data-tip={`${busy.label}: ${busy.months} month${busy.months === 1 ? '' : 's'} left`}>{busy.months}mo</span>}
+          {busy && <span className="agent-busy" data-tip={`${busy.label}, ${busy.months} month${busy.months === 1 ? '' : 's'} left`}>{busy.months}mo</span>}
           {flag && <span className="agent-flag" data-tip={flag}>!</span>}
         </span>
       </button>
@@ -140,8 +140,8 @@ function Stories({ game, act }: { game: RailGameState; act: (a: RailAction) => v
   };
   const ran = game.press?.last?.year === game.year && game.press?.last?.month === game.month;
   const runningList = [
-    ...(game.press?.booms ?? []).map((b) => `Boom on the ${network.railroads.get(b.railroad)?.short ?? b.railroad}: ${b.months} of ${BOOM_MONTHS} months left`),
-    ...Object.entries(game.press?.smears ?? {}).map(([id, m]) => `Campaign against ${scenario.barons.find((b) => b.id === id)?.name ?? id}: ${m} month${m === 1 ? '' : 's'} left`),
+    ...(game.press?.booms ?? []).map((b) => `Boom on the ${network.railroads.get(b.railroad)?.short ?? b.railroad}, ${b.months} of ${BOOM_MONTHS} months left`),
+    ...Object.entries(game.press?.smears ?? {}).map(([id, m]) => `Campaign against ${scenario.barons.find((b) => b.id === id)?.name ?? id}, ${m} month${m === 1 ? '' : 's'} left`),
   ];
   const running = runningList.length;
   return (
@@ -214,7 +214,7 @@ export function AgentsPanel({ game, act, onPolitics, posts, title = 'Your Agents
           <LobbySpending game={game} act={act} />
           {lobbyOrders > 0 && (
             <ul className="plain small under-way">
-              {game.lobbyOrders!.map((o, i) => <li key={i}>Under way: {PROJECTS[o.kind]?.label.toLowerCase()} in {o.state}{o.bill ? ` (${BILLS[o.bill].title.toLowerCase()})` : ''}.</li>)}
+              {game.lobbyOrders!.map((o, i) => <li key={i}>Under way, {PROJECTS[o.kind]?.label.toLowerCase()} in {o.state}{o.bill ? ` (${BILLS[o.bill].title.toLowerCase()})` : ''}.</li>)}
             </ul>
           )}
           {onPolitics && (
@@ -246,7 +246,7 @@ export function AgentsPanel({ game, act, onPolitics, posts, title = 'Your Agents
           <AgentChoice game={game} act={act} kind="detective" ids={DETECTIVE_ORDER} specs={DETECTIVES} title="Private Detective"
             effect={(id) => {
               const d = DETECTIVES[id as keyof typeof DETECTIVES];
-              return `Standing work: your schemes are revealed ${pct(d.legal)} less often, and you win suits ${Math.round(d.suits * 100)} in 100 more often.`;
+              return `On standing work, your schemes are revealed ${pct(d.legal)} less often, and you win suits ${Math.round(d.suits * 100)} in 100 more often.`;
             }} />
           <Jobs game={game} act={act} post="detective" />
         </>
@@ -260,7 +260,7 @@ export function AgentsPanel({ game, act, onPolitics, posts, title = 'Your Agents
           <AgentChoice game={game} act={act} kind="attorney" ids={ATTORNEY_ORDER} specs={ATTORNEYS} title="Personal Attorney"
             effect={(id) => {
               const a = ATTORNEYS[id as keyof typeof ATTORNEYS];
-              return `Standing work: sues those who default on you or swindle you, pressing at ${Math.round(a.power * 100)} in 100, and wins suits against you ${Math.round(a.defence * 100)} in 100 more often. A road's counsel beside him adds to both.`;
+              return `On standing work, he sues those who default on you or swindle you, pressing at ${Math.round(a.power * 100)} in 100, and wins suits against you ${Math.round(a.defence * 100)} in 100 more often. A road's counsel beside him adds to both.`;
             }} />
           <SuitsPending game={game} />
           <Jobs game={game} act={act} post="attorney" />
@@ -276,7 +276,7 @@ export function AgentsPanel({ game, act, onPolitics, posts, title = 'Your Agents
             effect={(id) => {
               const w = WIRES[id as keyof typeof WIRES];
               const hears = [w.events && 'great events and Exchange shocks', w.street && 'the barons\' raids and corners', w.panics && 'a panic'].filter(Boolean).join(', ');
-              return `Standing work: as each month opens he tells you what it will bring: ${hears}.${w.caught ? ` He may be caught, about ${Math.round(w.caught * 1200)} in 100 a year.` : ''}`;
+              return `On standing work, as each month opens he tells you what it will bring, ${hears}.${w.caught ? ` He may be caught, about ${Math.round(w.caught * 1200)} in 100 a year.` : ''}`;
             }} />
           {game.agents?.wire && (
             <div className="agent-tips">

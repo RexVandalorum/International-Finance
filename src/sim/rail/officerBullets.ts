@@ -48,7 +48,7 @@ const ORIGINS: Record<OfficeKind, Record<Post, string[]>> = {
     superintendent: ['Was a steamboat captain', 'Came up as a mate', 'Ran a repair yard'],
     engineer: ['Trained in the machine shops'],
     treasurer: ['Clerked for a shipping house', 'Was cashier of a port bank'],
-    counsel: ['Practised admiralty law', 'Fought collision claims for the underwriters'],
+    counsel: ['Practiced admiralty law', 'Fought collision claims for the underwriters'],
   },
 };
 
@@ -104,7 +104,7 @@ export function officerBullets(e: Executive, kind: OfficeKind = 'road', year?: n
     const line = LIKELY[t];
     if (line && !out.includes(line) && out.length < 4) out.push(line);
   }
-  if (out.length < 2) out.push(`${skillWord(e.skill)}: ${SKILL_LINE[kind][e.post]}`);
+  if (out.length < 2) out.push(`${skillWord(e.skill)}, so he ${SKILL_LINE[kind][e.post]}`);
   return out.slice(0, 4);
 }
 

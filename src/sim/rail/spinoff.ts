@@ -50,7 +50,7 @@ export function spinOffProblem(state: RailGameState, id: string, pairs: string[]
   if (!chosen.length) return 'Pick the stretches of line that go to the new company.';
   if (chosen.length !== new Set(pairs).size) return 'Pick only the road\'s own track.';
   if (chosen.length === rr.segments.length) return 'Leave the old road some line of its own.';
-  if (!contiguous(chosen)) return 'The new company\'s line must run unbroken: pick stretches that join.';
+  if (!contiguous(chosen)) return 'The new company\'s line must run unbroken, so pick stretches that join.';
   if (!Number.isInteger(shares) || shares < SPINOFF_MIN_SHARES || shares > SPINOFF_MAX_SHARES) return `Issue between ${SPINOFF_MIN_SHARES.toLocaleString('en-US')} and ${SPINOFF_MAX_SHARES.toLocaleString('en-US')} shares.`;
   return nameProblem(state, '', name);
 }
@@ -132,7 +132,7 @@ export function spinOff(state: RailGameState, id: string, pairs: string[], share
   if (state.charters?.[id]) state.charters = { ...state.charters, [childId]: [...state.charters[id]!] };
   news.push({
     kind: 'control', railroad: id,
-    text: `The ${rr.short} board spins off ${Math.round(terms.miles)} miles of its line as the ${n}, with ${shares.toLocaleString('en-US')} shares at about ${cur()}${terms.price.toFixed(2)}. Every holder of the ${rr.short} gets the same share of the new company; yours come to ${terms.yours.toLocaleString('en-US')}. ${cash > 0 ? `It takes ${cur()}${cash.toLocaleString('en-US')} of the treasury with it; the debts stay with the ${rr.short}.` : `The debts stay with the ${rr.short}.`}`,
+    text: `The ${rr.short} board spins off ${Math.round(terms.miles)} miles of its line as the ${n}, with ${shares.toLocaleString('en-US')} shares at about ${cur()}${terms.price.toFixed(2)}. Every holder of the ${rr.short} gets the same share of the new company, and yours come to ${terms.yours.toLocaleString('en-US')}. ${cash > 0 ? `It takes ${cur()}${cash.toLocaleString('en-US')} of the treasury with it, and the debts stay with the ${rr.short}.` : `The debts stay with the ${rr.short}.`}`,
   });
   return childId;
 }

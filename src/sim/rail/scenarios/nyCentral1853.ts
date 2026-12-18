@@ -38,7 +38,7 @@ const listed: City[] = [
   { id: 'saratoga', name: 'Saratoga Springs', state: 'New York', lat: 43.08, lon: -73.78, population: 4_700, note: 'The springs, the hotels and, in August, the whole of society.', ships: { passengers: 80 } },
   // The Mohawk valley and the Central's road west
   { id: 'schenectady', name: 'Schenectady', state: 'New York', lat: 42.81, lon: -73.94, population: 8_900, note: 'Union College, the locomotive works, and a junction of four railroads, none of which will sell a through ticket on the others.', ships: { merchandise: 20, passengers: 40 }, water: 'canal' },
-  { id: 'utica', name: 'Utica', state: 'New York', lat: 43.1, lon: -75.23, population: 17_600, note: 'Woollen mills and the Mohawk valley dairies, and the end of the Utica and Schenectady, the richest of the little roads.', ships: { merchandise: 30, livestock: 20, passengers: 60 }, water: 'canal' },
+  { id: 'utica', name: 'Utica', state: 'New York', lat: 43.1, lon: -75.23, population: 17_600, note: 'Woolen mills and the Mohawk valley dairies, and the end of the Utica and Schenectady, the richest of the little roads.', ships: { merchandise: 30, livestock: 20, passengers: 60 }, water: 'canal' },
   { id: 'rome', name: 'Rome', state: 'New York', lat: 43.21, lon: -75.46, population: 7_900, note: 'Where the canal was begun in 1817. The Watertown road leaves the line west here for the north country.', ships: { grain: 10, livestock: 10, passengers: 20 }, water: 'canal' },
   { id: 'syracuse', industry: 'salt', name: 'Syracuse', state: 'New York', lat: 43.05, lon: -76.15, population: 22_300, note: 'The salt springs, the canal, and the junction of the Auburn road with the line to Utica.', ships: { merchandise: 35, passengers: 90 }, water: 'canal' },
   { id: 'auburn', name: 'Auburn', state: 'New York', lat: 42.93, lon: -76.56, population: 9_500, note: 'The state prison, Governor Seward\'s house, and the reason the road west from Syracuse goes nowhere near the canal.', ships: { merchandise: 20, grain: 20, passengers: 25 } },
@@ -59,15 +59,15 @@ const listed: City[] = [
   { id: 'elmira', hilly: true, name: 'Elmira', state: 'New York', lat: 42.09, lon: -76.81, population: 8_200, note: 'Coal from Pennsylvania comes north here, by the Chemung Canal and the road to Canandaigua.', ships: { coal: 160, passengers: 25 } },
   { id: 'corning', hilly: true, name: 'Corning', state: 'New York', lat: 42.14, lon: -77.05, population: 3_000, note: 'Named for Erastus Corning, who bought the land and laid out the town. Coal from Blossburg comes in here.', ships: { coal: 120, passengers: 10 } },
   { id: 'hornellsville', hilly: true, name: 'Hornellsville', state: 'New York', lat: 42.33, lon: -77.66, population: 2_000, note: 'An Erie junction in the hills, where the Buffalo branch leaves the main line for Dunkirk.', ships: { passengers: 10 } },
-  { id: 'dunkirk', name: 'Dunkirk', state: 'New York', lat: 42.48, lon: -79.33, population: 2_500, port: 'lake', note: 'The Erie\'s lake terminus, chosen because nobody else had a claim on it. A fine harbour on paper.', ships: { grain: 40, passengers: 25 }, water: 'lakes' },
+  { id: 'dunkirk', name: 'Dunkirk', state: 'New York', lat: 42.48, lon: -79.33, population: 2_500, port: 'lake', note: 'The Erie\'s lake terminus, chosen because nobody else had a claim on it. A fine harbor on paper.', ships: { grain: 40, passengers: 25 }, water: 'lakes' },
   // Along the lake to Ohio
-  { id: 'erie', name: 'Erie', state: 'Pennsylvania', lat: 42.13, lon: -80.09, population: 5_900, port: 'lake', note: 'Where the six-foot gauge from the east meets the four-foot-ten of Ohio, and the town means to keep it that way: every passenger and every barrel changes cars here, and spends money doing it.', ships: { merchandise: 15, grain: 20, passengers: 40 }, water: 'lakes' },
+  { id: 'erie', name: 'Erie', state: 'Pennsylvania', lat: 42.13, lon: -80.09, population: 5_900, port: 'lake', note: 'Where the six-foot gauge from the east meets the four-foot-ten of Ohio, and the town means to keep it that way. Every passenger and every barrel changes cars here, and spends money doing it.', ships: { merchandise: 15, grain: 20, passengers: 40 }, water: 'lakes' },
   { id: 'cleveland', name: 'Cleveland', state: 'Ohio', lat: 41.5, lon: -81.69, population: 17_000, port: 'lake', note: 'The Ohio Canal and the new railroads to Columbus and Cincinnati. The western trade the New York roads are reaching for.', ships: { grain: 160, merchandise: 40, livestock: 20, passengers: 90 }, west: true, water: 'lakes' },
   // New England
   { id: 'boston', name: 'Boston', state: 'Massachusetts', lat: 42.36, lon: -71.06, population: 137_000, port: 'sea', note: 'The money behind the Western Railroad, which was built over the Berkshires to take the trade of the Erie Canal away from New York at Albany.', ships: { merchandise: 420, passengers: 1100 }, draws: { grain: 4, livestock: 3, coal: 1 } },
   { id: 'worcester', name: 'Worcester', state: 'Massachusetts', lat: 42.26, lon: -71.8, population: 17_000, note: 'Wire mills and machine shops, and the change of cars from the Boston and Worcester to the Western.', ships: { merchandise: 50, passengers: 50 } },
   { id: 'springfield-ma', name: 'Springfield', state: 'Massachusetts', lat: 42.1, lon: -72.59, population: 11_800, note: 'The national armory, and the crossing of the Connecticut.', ships: { merchandise: 35, passengers: 50 } },
-  { id: 'pittsfield', hilly: true, name: 'Pittsfield', state: 'Massachusetts', lat: 42.45, lon: -73.25, population: 5_900, note: 'Woollen and paper mills in the Berkshires, at the top of the Western\'s long grades.', ships: { merchandise: 20, passengers: 15 } },
+  { id: 'pittsfield', hilly: true, name: 'Pittsfield', state: 'Massachusetts', lat: 42.45, lon: -73.25, population: 5_900, note: 'Woolen and paper mills in the Berkshires, at the top of the Western\'s long grades.', ships: { merchandise: 20, passengers: 15 } },
   { id: 'hartford', name: 'Hartford', state: 'Connecticut', lat: 41.76, lon: -72.68, population: 13_600, note: 'The insurance companies and Colt\'s new armory.', ships: { merchandise: 40, passengers: 60 } },
   { id: 'new-haven', name: 'New Haven', state: 'Connecticut', lat: 41.31, lon: -72.93, population: 20_300, port: 'sea', note: 'Carriage works, clocks and Yale College. The New Haven road runs its trains into New York over the Harlem\'s rails.', ships: { merchandise: 45, passengers: 90 } },
   // Towns no railroad reaches in 1853
@@ -76,7 +76,7 @@ const listed: City[] = [
   { id: 'scranton', town: true, industry: 'coal', hilly: true, name: 'Scranton', state: 'Pennsylvania', lat: 41.41, lon: -75.66, population: 3_000, note: 'The Scrantons\' iron furnaces and the Lackawanna anthracite, waiting for a railroad north to the Erie and the lakes.', ships: { coal: 500, passengers: 10 } },
   { id: 'kingston', town: true, name: 'Kingston', state: 'New York', lat: 41.93, lon: -74.0, population: 6_000, port: 'river', note: 'Where the Delaware and Hudson Canal brings the anthracite down to the Hudson.', ships: { coal: 200, passengers: 15 }, water: 'river' },
   { id: 'cooperstown', town: true, name: 'Cooperstown', state: 'New York', lat: 42.7, lon: -74.92, population: 1_500, note: 'Fenimore Cooper\'s village, at the foot of Otsego Lake, in good dairy and hop country.', ships: { livestock: 15, grain: 10, passengers: 5 } },
-  { id: 'jamestown', town: true, name: 'Jamestown', state: 'New York', lat: 42.1, lon: -79.24, population: 2_500, note: 'Furniture and woollen mills at the foot of Chautauqua Lake.', ships: { merchandise: 10, passengers: 5 } },
+  { id: 'jamestown', town: true, name: 'Jamestown', state: 'New York', lat: 42.1, lon: -79.24, population: 2_500, note: 'Furniture and woolen mills at the foot of Chautauqua Lake.', ships: { merchandise: 10, passengers: 5 } },
   // More towns off the lines: the North Country, the lakes and the coal fields.
   { id: 'glens-falls', town: true, water: 'canal', name: 'Glens Falls', state: 'New York', lat: 43.31, lon: -73.64, population: 3_400, note: 'Lumber off the Hudson at the falls, and the feeder canal to Lake Champlain.', ships: { merchandise: 10, passengers: 10 } },
   { id: 'plattsburgh', town: true, port: 'lake', water: 'lakes', name: 'Plattsburgh', state: 'New York', lat: 44.7, lon: -73.45, population: 5_600, note: 'On Lake Champlain, where the steamboats run to Whitehall and to Canada.', ships: { merchandise: 15, grain: 20, passengers: 20 } },
@@ -122,7 +122,7 @@ const barons: Baron[] = [
   },
   {
     id: 'sage', name: 'Russell Sage', born: 1816, color: '#5b7d2a', cash: 500_000,
-    blurb: 'A Troy grocer, alderman and Whig congressman-to-be. The city of Troy built the Schenectady and Troy road and has lost money on it every year; Mr. Sage sits on its committee and has friends in Albany who would buy it.',
+    blurb: 'A Troy grocer, alderman and Whig congressman-to-be. The city of Troy built the Schenectady and Troy road and has lost money on it every year. Mr. Sage sits on its committee and has friends in Albany who would buy it.',
     aims: { aggression: 0.3, raiding: 0.5, building: 0.1, pooling: 0.5, targets: ['troy-greenbush', 'rensselaer-saratoga'], summary: 'Sells what the city owns to the men who will pay him for it, and lends the money out again at a high rate.' },
   },
   {
@@ -181,7 +181,7 @@ const lines1853: Railroad[] = [
     id: 'utica-schenectady', name: 'Utica and Schenectady Railroad', short: 'Utica & Schenectady', gauge: 'standard', chartered: 1833,
     control: 'Erastus Corning, president since it opened in 1836', baron: 'corning', stock: 4.5 * M, bonds: 0.3 * M, insiders: 0.22, condition: 0.8, localFactor: 1.3,
     segments: [{ from: 'schenectady', to: 'utica', miles: 78, double: true }],
-    blurb: 'Up the Mohawk beside the canal. Forbidden to carry freight until 1844 and made to pay the canal\'s tolls on it until 1851, it has paid ten per cent on its passengers alone.',
+    blurb: 'Up the Mohawk beside the canal. Forbidden to carry freight until 1844 and made to pay the canal\'s tolls on it until 1851, it has paid ten percent on its passengers alone.',
   },
   {
     id: 'syracuse-utica', name: 'Syracuse and Utica Railroad', short: 'Syracuse & Utica', gauge: 'standard', chartered: 1836,
@@ -190,7 +190,7 @@ const lines1853: Railroad[] = [
       { from: 'utica', to: 'rome', miles: 15 },
       { from: 'rome', to: 'syracuse', miles: 38 },
     ],
-    blurb: 'Runs by way of Rome to the salt works. Rich, short and well kept; its shareholders will want a good price to come in.',
+    blurb: 'Runs by way of Rome to the salt works. Rich, short and well kept, its shareholders will want a good price to come in.',
   },
   {
     id: 'rochester-syracuse', name: 'Rochester and Syracuse Railroad', short: 'Rochester & Syracuse', gauge: 'standard', chartered: 1850,
@@ -347,7 +347,7 @@ const lines1853: Railroad[] = [
     id: 'new-haven', name: 'New York and New Haven Railroad', short: 'New Haven', gauge: 'standard', chartered: 1844,
     control: 'Robert Schuyler, president and transfer agent', baron: 'schuyler', stock: 3.0 * M, bonds: 2.0 * M, insiders: 0.15, condition: 0.75, localFactor: 1.3,
     segments: [{ from: 'new-york', to: 'new-haven', miles: 76, opened: 1849 }],
-    blurb: 'Along the Sound shore, running into New York over the Harlem\'s rails from Williams Bridge. Popular, well run, and a favourite of widows and trustees.',
+    blurb: 'Along the Sound shore, running into New York over the Harlem\'s rails from Williams Bridge. Popular, well run, and a favorite of widows and trustees.',
   },
 ];
 
@@ -369,9 +369,9 @@ const consolidations: Consolidation[] = [
     paper: 'The Mohawk Valley, the Syracuse and Utica Direct and the Buffalo and Lockport, three companies with charters and no rails, come in too, at a price their promoters will not discuss.',
     announce: {
       year: 1853, month: 4,
-      text: 'The Consolidation Act passes the legislature. The roads from Albany to Buffalo may join into one company, the New York Central, if their shareholders agree by July. Erastus Corning\'s committee publishes the terms: every share comes in at par for a share of the new stock, and on top of it a premium in six per cent bonds of the Central. The fat roads ask the most.',
+      text: 'The Consolidation Act passes the legislature. The roads from Albany to Buffalo may join into one company, the New York Central, if their shareholders agree by July. Erastus Corning\'s committee publishes the terms. Every share comes in at par for a share of the new stock, and on top of it a premium in six percent bonds of the Central. The fat roads ask the most.',
     },
-    text: 'The New York Central Railroad is organised, with Erastus Corning president and John V. L. Pruyn its counsel. Ten companies and five hundred and forty miles become one, and the premiums add some nine million dollars of bonds that no one paid in a dollar for. Fares are held to two cents a mile by the Act.',
+    text: 'The New York Central Railroad is organized, with Erastus Corning president and John V. L. Pruyn its counsel. Ten companies and five hundred and forty miles become one, and the premiums add some nine million dollars of bonds that no one paid in a dollar for. Fares are held to two cents a mile by the Act.',
   },
   {
     id: 'ny-central-hudson', year: 1869, month: 11, into: 'utica-schenectady',
@@ -381,7 +381,7 @@ const consolidations: Consolidation[] = [
       { railroad: 'utica-schenectady', premium: 0.8 },
       { railroad: 'hudson-river', premium: 0.85 },
     ],
-    text: 'The New York Central and the Hudson River are joined into one company, the New York Central and Hudson River Railroad. Central shareholders receive eighty dollars of new scrip for every hundred they hold and Hudson River shareholders eighty-five: some forty-four millions of water, on which the joined road will be expected to pay eight per cent.',
+    text: 'The New York Central and the Hudson River are joined into one company, the New York Central and Hudson River Railroad. Central shareholders receive eighty dollars of new scrip for every hundred they hold and Hudson River shareholders eighty-five, some forty-four millions of water, on which the joined road will be expected to pay eight percent.',
   },
 ];
 

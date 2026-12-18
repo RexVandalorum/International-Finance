@@ -1429,7 +1429,7 @@ export function routeProblem(state: RailGameState, railroad: string, stops: stri
   const pending = [...state.projects];
   for (let k = 1; k < stops.length; k++) {
     const why = surveyProblem(network, rr, pending, stops[k - 1]!, stops[k]!, state.year);
-    if (why) return stops.length > 2 ? `${network.cities.get(stops[k - 1]!)?.name} to ${network.cities.get(stops[k]!)?.name}: ${why}` : why;
+    if (why) return stops.length > 2 ? `${network.cities.get(stops[k - 1]!)?.name} to ${network.cities.get(stops[k]!)?.name}, ${why}` : why;
     pending.push({ id: `leg${k}`, railroad, from: stops[k - 1]!, to: stops[k]!, miles: 0, cost: 0, spent: 0, stage: 'building', monthsLeft: 0 } as Project);
   }
   return null;
@@ -1561,7 +1561,7 @@ export function foundingProblem(state: RailGameState, name: string, capital: num
   const mine = Math.floor(capital / PAR);
   const total = mine + publicShares;
   if (publicShares < 0 || mine <= 0) return 'Subscribe for some of the stock yourself.';
-  if (total * PAR < MIN_FOUNDING_CAPITAL) return `A charter needs at least ${(MIN_FOUNDING_CAPITAL / PAR).toLocaleString('en-US')} shares, ${cur()}${MIN_FOUNDING_CAPITAL.toLocaleString('en-US')} of capital: less could hardly build a line.`;
+  if (total * PAR < MIN_FOUNDING_CAPITAL) return `A charter needs at least ${(MIN_FOUNDING_CAPITAL / PAR).toLocaleString('en-US')} shares, ${cur()}${MIN_FOUNDING_CAPITAL.toLocaleString('en-US')} of capital, since less could hardly build a line.`;
   if (capital > state.cash) return 'You do not have that much cash.';
   if (mine / total < MIN_OWNERSHIP - 1e-9) return `You must take at least ${Math.round(MIN_OWNERSHIP * 100)}% of the stock yourself.`;
   const lower = name.trim().toLowerCase();
@@ -2105,7 +2105,7 @@ export function rivalDoubling(state: RailGameState, rng: Rng, news: RailNews[]):
     if (c.treasury < cost * 0.6) continue;
     state.projects.push({ id: `p${state.nextId++}`, railroad: id, owner: c.controller, from: seg.from, to: seg.to, miles: seg.miles, cost, spent: 0, stage: 'building', monthsLeft: 0, spec: { ...DEFAULT_SPEC, double: true }, upgrade: 'double' });
     const name = (x: string) => network.cities.get(x)!.name;
-    news.push({ kind: 'building', railroad: id, text: `The ${rr.short} lets contracts for a second track from ${name(seg.from)} to ${name(seg.to)}, ${seg.miles} miles: ${cur()}${cost.toLocaleString('en-US')}. Its single track is full.` });
+    news.push({ kind: 'building', railroad: id, text: `The ${rr.short} lets contracts for a second track from ${name(seg.from)} to ${name(seg.to)}, ${seg.miles} miles, for ${cur()}${cost.toLocaleString('en-US')}. Its single track is full.` });
   }
 }
 
@@ -2117,7 +2117,7 @@ export function plantNews(state: RailGameState, news: RailNews[]): void {
     const g = newThisYear(part, state.year);
     if (!g || state.year <= startYearOf(state)) continue;
     const yours = Object.entries(state.companies).filter(([, c]) => c.controller === PLAYER && c.tech).map(([id]) => network.railroads.get(id)?.short ?? id);
-    news.push({ kind: 'advice', tab: 'railroads', text: `${PART_LABEL[part]}: ${g.name} come into use this year. ${g.blurb}${yours.length ? ` Roads that keep the old ${part === 'shops' ? 'works' : part} will fall behind their rivals; the ${part === 'shops' ? 'chief engineer' : 'superintendent'}'s budget decides how fast ${yours.length === 1 ? `the ${yours[0]}` : 'your roads'} catch up.` : ''}` });
+    news.push({ kind: 'advice', tab: 'railroads', text: `In ${PART_LABEL[part].toLowerCase()}, ${g.name} come into use this year. ${g.blurb}${yours.length ? ` Roads that keep the old ${part === 'shops' ? 'works' : part} will fall behind their rivals, and the ${part === 'shops' ? 'chief engineer' : 'superintendent'}'s budget decides how fast ${yours.length === 1 ? `the ${yours[0]}` : 'your roads'} catch up.` : ''}` });
   }
 }
 
@@ -2275,11 +2275,11 @@ export function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): vo
           const uk = isMania(state.scenarioId);
         news.push({ ...(mine ? { pop: 'charter' as const } : {}), kind: 'building', text: uk
           ? (outcome === 'granted'
-            ? `The ${rr.name} Act passes, for its line from ${name(p.from)} to ${name(p.to)}.${p.held ? ' The contracts are not yet let: work waits on your word.' : ' The surveyors and the navvies go out.'}`
+            ? `The ${rr.name} Act passes, for its line from ${name(p.from)} to ${name(p.to)}.${p.held ? ' The contracts are not yet let, and work waits on your word.' : ' The surveyors and the navvies go out.'}`
             : `The ${rr.short} bill for the line from ${name(p.from)} to ${name(p.to)} passes, but the committee has written in a station at every market town and a cheap train more each day. The line will cost ${cur()}${p.cost.toLocaleString('en-US')}.`)
           : outcome === 'granted'
-            ? `${where} grants the ${rr.name} a charter for its line from ${name(p.from)} to ${name(p.to)}.${p.held ? ' The contracts are not yet let: work waits on your word.' : ' Survey crews and graders go out.'}`
-            : `${where} passes the ${rr.short} charter from ${name(p.from)} to ${name(p.to)}, but with conditions: a depot in every county seat and a tax on gross earnings. The line will cost ${cur()}${p.cost.toLocaleString('en-US')}.` });
+            ? `${where} grants the ${rr.name} a charter for its line from ${name(p.from)} to ${name(p.to)}.${p.held ? ' The contracts are not yet let, and work waits on your word.' : ' Survey crews and graders go out.'}`
+            : `${where} passes the ${rr.short} charter from ${name(p.from)} to ${name(p.to)}, but with conditions, a depot in every county seat and a tax on gross earnings. The line will cost ${cur()}${p.cost.toLocaleString('en-US')}.` });
           keep.push(p);
         } else if (outcome === 'delayed') {
           news.push({ kind: 'politics', text: `The committee holds the ${rr.short} ${isMania(state.scenarioId) ? 'bill' : 'charter'} over for hearings. ${mine ? 'There are two more months to work the officials.' : 'It will be decided in two months.'}` });
@@ -2303,7 +2303,7 @@ export function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): vo
       const extra = Math.round((p.cost * (0.03 + rng.next() * 0.05)) / 1000) * 1000;
       p.cost += extra;
       p.padded = (p.padded ?? 0) + extra;
-      news.push({ kind: 'building', text: `${contractor.name} send in a bill for extras on the ${rr.short} line to ${name(p.to)}: rock cuts, culverts and fill the survey never mentioned. It adds ${cur()}${extra.toLocaleString('en-US')}.` });
+      news.push({ kind: 'building', text: `${contractor.name} send in a bill for extras on the ${rr.short} line to ${name(p.to)}, for rock cuts, culverts and fill the survey never mentioned. It adds ${cur()}${extra.toLocaleString('en-US')}.` });
       extrasShock(c, extra, rr.short, news, p.railroad);
     }
     const spend = Math.min(p.cost - p.spent, p.months ? Math.ceil(p.cost / p.months) : Math.round((p.cost * buildPace(spec)) / p.miles));
@@ -2417,7 +2417,7 @@ export function checkSolvency(state: RailGameState, rng: Rng, news: RailNews[]):
       const share = floatingDebt(c) / receivershipLimit(c);
       if (share > DISTRESS && !c.distress) {
         c.distress = true;
-        news.push({ kind: 'finance', railroad: rr.id, text: `The ${rr.name} is said to be borrowing at two per cent a month to meet its coupons. Its floating debt stands at ${cur()}${Math.round(floatingDebt(c)).toLocaleString('en-US')}, and the Street is asking how long it can go on.` });
+        news.push({ kind: 'finance', railroad: rr.id, text: `The ${rr.name} is said to be borrowing at two percent a month to meet its coupons. Its floating debt stands at ${cur()}${Math.round(floatingDebt(c)).toLocaleString('en-US')}, and the Street is asking how long it can go on.` });
       } else if (share < DISTRESS / 2) c.distress = false;
       continue;
     }
@@ -2440,7 +2440,7 @@ export function putInReceiver(state: RailGameState, id: string, news: RailNews[]
   c.price = Math.max(2, Math.round(c.price * 0.4 * 8) / 8);
   // Whatever is building stays as it stands, the grading open and the contracts unpaid, until the court decides the road's fate.
   const standing = frozenWorks(state, id);
-  news.push({ ...(wasMine ? { pop: 'receiver' as const } : {}), kind: 'finance', text: `The ${rr.name} cannot meet its ${floatingDebt(c) > 0 ? `floating debt of ${cur()}${Math.round(floatingDebt(c)).toLocaleString('en-US')}` : 'coupons'}. Its creditors go to court and a receiver takes over the line${wasMine ? ' from you' : ''}. The shares collapse.${standing ? ` Work stops where it stands on ${standing === 1 ? 'the one job' : `the ${standing} jobs`} under way, until the road is reorganised.` : ''}` });
+  news.push({ ...(wasMine ? { pop: 'receiver' as const } : {}), kind: 'finance', text: `The ${rr.name} cannot meet its ${floatingDebt(c) > 0 ? `floating debt of ${cur()}${Math.round(floatingDebt(c)).toLocaleString('en-US')}` : 'coupons'}. Its creditors go to court and a receiver takes over the line${wasMine ? ' from you' : ''}. The shares collapse.${standing ? ` Work stops where it stands on ${standing === 1 ? 'the one job' : `the ${standing} jobs`} under way, until the road is reorganized.` : ''}` });
 }
 
 export function seasonNews(month: number, state?: WinterGame): RailNews[] {
@@ -2482,7 +2482,7 @@ export function startYearOf(state: RailGameState): number {
 /** The opening line on the roads already at work. */
 function companiesAtWork(n: number, region = 'New York to Chicago'): string {
   const where = region === 'New York to Chicago' ? 'between New York and Chicago' : `in ${region.replace(/^The /, 'the ')}`;
-  return n === 0 ? `No railroad yet runs ${where}: the map is open.` : n === 1 ? `One company works the lines ${where}.` : `${n} companies work the lines ${where}.`;
+  return n === 0 ? `No railroad yet runs ${where}, and the map is open.` : n === 1 ? `One company works the lines ${where}.` : `${n} companies work the lines ${where}.`;
 }
 
 /** A random draw of a scenario's railroads, the same for the same seed. */

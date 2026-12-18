@@ -98,7 +98,7 @@ function RouteBillBody({ network, game, act, bill }: { network: Network; game: R
     const lobby = [...(asker ? [{ who: asker, push: 1 }] : []), ...rivalsFor(game, bill.id, ask.railroad).map((who) => ({ who, push: -1 }))];
     return (
       <ul className="plain bills debate-bill">
-        <BillCard game={game} body={ROUTE_STATE} title={`${short}: ${routeBillTitle(game, bill)} bonus`}
+        <BillCard game={game} body={ROUTE_STATE} title={`${short} bonus, ${routeBillTitle(game, bill)}`}
           blurb={`The ${short} asks the state to lend it ${formatDollars(routeBonus(game, bill))} free of interest for the line.`}
           ifPassed={`The ${short} gets the bonus, a third at once, and must reach ${network.cities.get(bill.to)?.name ?? bill.to} within ${bill.months / 12} years.`}
           lobby={lobby} track={{ ...ask, support: supportFromOdds(odds), monthsLeft: left }} want={canManage(game, ask.railroad) ? 1 : -1} by={asker}
@@ -158,7 +158,7 @@ function routeBillTiles(network: Network, game: RailGameState, act: (a: RailActi
         sub: <>{asker} · vote {left} mo. <OddsMarks odds={odds} /></>,
         tip: bullets(`Before the ${ROUTE_STATE} house`, `${asker} asks for ${formatDollars(routeBonus(game, bill))}`, `Votes in ${left} mo. ${tipOdds(odds)}`,
           ...rivalsFor(game, bill.id, ask.railroad).map((n) => `${n} works against it`),
-          mine ? 'Work it like any bill: testimony, dinners, the papers, favours' : 'Work against it like any bill, or let it pass',
+          mine ? 'Work it like any bill, with testimony, dinners, the papers and favors' : 'Work against it like any bill, or let it pass',
           'Click for moves'),
         flag: mine && odds < 0.45 ? 'Short of votes' : null,
         body: <RouteBillBody network={network} game={game} act={act} bill={bill} />,
@@ -174,7 +174,7 @@ function routeBillTiles(network: Network, game: RailGameState, act: (a: RailActi
       tip: stopped
         ? bullets('Indiana route bonus', `The state is bankrupt and pays nothing more`, `${formatDollars(received(claim!))} lent is still owed in ${Math.floor(claim!.at / 12) + ROUTE_REPAY_YEARS}`,
           claim!.pressed === undefined ? 'A great lobbyist, a boss and influence there can press for part of the rest' : null)
-        : bullets('Indiana route bonus', `${formatDollars(total)} lent free of interest: 60% of a direct line`,
+        : bullets('Indiana route bonus', `${formatDollars(total)} lent free of interest, 60% of a direct line`,
           'A third on claiming, a third on the next track opened, a third on arrival',
           `Must arrive within ${years} years, or forfeit and repay`, `Repaid ${ROUTE_REPAY_YEARS} years after claiming`,
           stateBroke(game) ? null : 'Void if the state goes bankrupt',
@@ -193,17 +193,17 @@ function favoursTile(game: RailGameState, act: (a: RailAction) => void): ActionT
   const asks = game.favours?.asks ?? [];
   const owed = [...new Set((game.favours?.ious ?? []).map((i) => i.body))].map((b) => ({ b, n: iousIn(game, b) })).filter((x) => x.n > 0);
   return {
-    id: 'favours', kind: 'favour', icon: 'heart', title: 'Favours',
+    id: 'favours', kind: 'favour', icon: 'heart', title: 'Favors',
     sub: owed.length ? owed.map((x) => `${x.b === CONGRESS ? 'Cong.' : shortName(x.b)} ${x.n}`).join(' · ') : 'None owed',
     tip: bullets(
-      ...asks.map((a) => `Asked: ${a.member} (${a.body}), ${FAVOURS[a.kind].label.toLowerCase()}; answer within ${a.months} mo.`),
-      ...owed.map((x) => `Owed: ${x.n} in ${x.b}`),
+      ...asks.map((a) => `Asked by ${a.member} (${a.body}), ${FAVOURS[a.kind].label.toLowerCase()}, to answer within ${a.months} mo.`),
+      ...owed.map((x) => `Owed ${x.n} in ${x.b}`),
       asks.length > 0 && `${tipIcon('heart')} ${tipIcon('refuse')}`,
       owed.length > 0 && 'Call in an IOU with the Call in move on a bill',
-      'Refusing cools the house a little; IOUs are forgotten after three years',
+      'Refusing cools the house a little, and IOUs are forgotten after three years',
       'Click to answer'),
     done: owed.length > 0,
-    flag: asks.length ? `${asks.length} member${asks.length === 1 ? ' asks' : 's ask'} a favour` : null,
+    flag: asks.length ? `${asks.length} member${asks.length === 1 ? ' asks' : 's ask'} a favor` : null,
     body: <Favours game={game} act={act} />,
   };
 }
@@ -220,7 +220,7 @@ function lawTiles(network: Network, game: RailGameState, act: (a: RailAction) =>
       id: `judgment:${j.state}:${j.railroad}:${j.cause}`, kind: j.contempt ? 'warrant' : 'suit', icon: j.contempt ? 'lock' : 'pay',
       title: j.contempt ? `Contempt, ${shortName(j.state)}` : `Judgment, ${shortName(j.state)}`,
       sub: j.contempt ? formatDollars(due) : `${formatDollars(due)} · ${j.months} mo.`,
-      tip: bullets(`${short(j.railroad)} shareholders, for ${j.cause}`, j.contempt ? `A bench warrant is out: about ${pct(arrestChance(game))} a month you are arrested` : `${j.months} month${j.months === 1 ? '' : 's'} left to pay`,
+      tip: bullets(`${short(j.railroad)} shareholders, for ${j.cause}`, j.contempt ? `A bench warrant is out, with about ${pct(arrestChance(game))} a month you are arrested` : `${j.months} month${j.months === 1 ? '' : 's'} left to pay`,
         `${tipIcon(shortOf ? 'sell' : 'pay')} ${formatDollars(due)}${j.contempt ? '' : ` ${tipIcon('refuse')}`}`,
         ...projectLines(game, j.state, ['buyJudges']), 'Click to act'),
       flag: j.contempt || shortOf ? (j.contempt ? 'Bench warrant out' : 'Not enough cash') : null,
@@ -291,7 +291,7 @@ export function PoliticsTiles({ network, game, act }: { network: Network; game: 
   return (
     <section className="panel politics-tiles">
       <h2>{isMania(game.scenarioId) ? 'Parliament and the Courts' : 'The Houses and the Courts'}<Help topic="debates" /><Help topic="law" /></h2>
-      <ActionTiles tiles={tiles} label="Bills, favours and the law" className="politics-row" menu />
+      <ActionTiles tiles={tiles} label="Bills, favors and the law" className="politics-row" menu />
     </section>
   );
 }

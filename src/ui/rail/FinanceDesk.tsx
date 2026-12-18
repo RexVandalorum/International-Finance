@@ -64,11 +64,11 @@ export function BondSale({ game, railroad, act }: { game: RailGameState; railroa
   const anyOffer = offers.some((o) => o.offer);
   return (
     <div className="finance">
-      <h3 data-tip={bullets('Lower rates cost less each year; watch the commission and the term', 'Click a house for its full terms', 'A sinking fund retires part of the debt every month', 'At maturity the house refunds the bonds if it still likes the road, else the treasury pays')}>Sell Bonds<Help topic="bonds" /></h3>
+      <h3 data-tip={bullets('Lower rates cost less each year, but watch the commission and the term', 'Click a house for its full terms', 'A sinking fund retires part of the debt every month', 'At maturity the house refunds the bonds if it still likes the road, else the treasury pays')}>Sell Bonds<Help topic="bonds" /></h3>
       <label className="desk-row">
         <span>Bond issue</span>
         <select value={bondSize} onChange={(e) => setBondSize(Number(e.target.value))}>
-          {sizes.length === 0 && <option value={0}>None: the charter's limit is reached</option>}
+          {sizes.length === 0 && <option value={0}>None, the charter's limit is reached</option>}
           {sizes.map((n) => <option key={n} value={n}>{formatDollars(n)}</option>)}
         </select>
       </label>
@@ -104,7 +104,7 @@ export function BondSale({ game, railroad, act }: { game: RailGameState; railroa
       {!anyOffer && <PrivateLenders game={game} railroad={railroad} amount={bondSize} act={act} />}
       <DirectorLoan game={game} railroad={railroad} act={act} />
       {!anyOffer && <p className="quiet small">
-        {bondSize > roadBondRoom(game, railroad) ? `Its charter allows bonds up to twice its share capital: ${formatDollars(bondRoom(game.companies[railroad]!))} more. Sell new stock to raise the limit.` : 'No house will take bonds of that size. Bankers lend on earnings that cover the interest, or on a line under construction.'}
+        {bondSize > roadBondRoom(game, railroad) ? `Its charter allows bonds up to twice its share capital, ${formatDollars(bondRoom(game.companies[railroad]!))} more. Sell new stock to raise the limit.` : 'No house will take bonds of that size. Bankers lend on earnings that cover the interest, or on a line under construction.'}
       </p>}
     </div>
   );
@@ -261,11 +261,11 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
   const mania = isMania(game.scenarioId);
   const houseName = (st: string) => (mania ? (LEGISLATURES[st]?.name ?? st).replace(/^The /, '') : `${st} legislature`);
   const charterNote = [
-    mania ? `Every new line needs its own Act. Its bill goes before the committees for the country it runs in and waits ${CHARTER_MONTHS} months for them.` : `Chartered in ${chartered.length ? chartered.join(', ') : 'no state yet'}. A line inside those states starts at once; one that crosses into a new state waits ${CHARTER_MONTHS} months for that legislature.`,
-    needed.length ? `The ${needed.map((st) => `${houseName(st)} ${mania ? 'are' : 'is'} ${moodWord(effectiveMood(game, st))}`).join(' and the ')}. Rivals may fight it; a weak case is held for hearings and passed with costly conditions, and only a bought opposition kills one.` : '',
+    mania ? `Every new line needs its own Act. Its bill goes before the committees for the country it runs in and waits ${CHARTER_MONTHS} months for them.` : `Chartered in ${chartered.length ? chartered.join(', ') : 'no state yet'}. A line inside those states starts at once, and one that crosses into a new state waits ${CHARTER_MONTHS} months for that legislature.`,
+    needed.length ? `The ${needed.map((st) => `${houseName(st)} ${mania ? 'are' : 'is'} ${moodWord(effectiveMood(game, st))}`).join(' and the ')}. Rivals may fight it. A weak case is held for hearings and passed with costly conditions, and only a bought opposition kills one.` : '',
     served.size > 0 ? 'A new line must start from a city the railroad reaches, or branch from its track as a spur.' : 'A new company can start anywhere.',
   ].filter(Boolean).join(' ');
-  const needsLine = `${mania ? 'Needs an Act' : 'Needs a charter'}: ${needed.map((st) => `${houseName(st)} ${moodWord(effectiveMood(game, st)).toLowerCase()}`).join(', ')}; ${CHARTER_MONTHS} months.`;
+  const needsLine = `${mania ? 'Needs an Act' : 'Needs a charter'} from ${needed.map((st) => `${houseName(st)} ${moodWord(effectiveMood(game, st)).toLowerCase()}`).join(', ')}, taking ${CHARTER_MONTHS} months.`;
   return (
     <div className="build">
       {projects.length > 0 && (
@@ -274,7 +274,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
             <li key={p.id}>
               <div className="project-head">
                 <span>{name(p.from)} to {name(p.to)}<span className="quiet">, {p.miles} miles</span></span>
-                <IconButton icon="halt" className="halt-btn" text={p.stage === 'charter' ? 'Withdraw' : 'Halt work'} label={p.stage === 'charter' ? 'Withdraw the charter' : 'Halt work'} tip={p.stage === 'charter' ? 'Withdraw the charter bill' : 'Halt work; track already laid stays, the rest is not built'} onClick={() => act({ type: 'halt', project: p.id })} />
+                <IconButton icon="halt" className="halt-btn" text={p.stage === 'charter' ? 'Withdraw' : 'Halt work'} label={p.stage === 'charter' ? 'Withdraw the charter' : 'Halt work'} tip={p.stage === 'charter' ? 'Withdraw the charter bill' : 'Halt work. Track already laid stays, and the rest is not built'} onClick={() => act({ type: 'halt', project: p.id })} />
               </div>
               <ProjectNote p={p} />
               {p.stage === 'charter' ? (
@@ -293,7 +293,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
                           <div className="moves">
                             {(['lobby', 'cajole', 'bribe'] as OfficialMove[]).map((m) => (
                               <button key={m} className="link small" disabled={!!officialProblem(game, p.id, o.id, m)} onClick={() => act({ type: 'workOfficial', project: p.id, official: o.id, move: m })}
-                                data-tip={officialProblem(game, p.id, o.id, m) ?? (m === 'cajole' ? 'Promise a depot in his district: free, but adds 3% to the line' : m === 'bribe' ? 'Big effect on the venal; a principled man will expose you' : 'Make the case in person')}>
+                                data-tip={officialProblem(game, p.id, o.id, m) ?? (m === 'cajole' ? 'Promise a depot in his district. It is free, but adds 3% to the line' : m === 'bribe' ? 'Big effect on the venal, but a principled man will expose you' : 'Make the case in person')}>
                                 {MOVE_LABEL[m]}{moveCost(game, o, m) ? ` ${formatDollars(moveCost(game, o, m))}` : ''}
                               </button>
                             ))}
@@ -304,7 +304,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
                   </ul>
                   {!p.bribed && (
                     <IconButton icon="bribe" className="danger" disabled={!!darkArtProblem(game, { type: 'bribe', project: p.id })} label="Buy the votes" text={`Buy the votes ${formatDollars(darkArtCash(game, 'bribePass'))}`}
-                      tip={darkArtProblem(game, { type: 'bribe', project: p.id }) ?? `Pay ${formatDollars(darkArtCash(game, 'bribePass'))} to pass the charter; notoriety +${DARK_ARTS.bribePass.notoriety}`}
+                      tip={darkArtProblem(game, { type: 'bribe', project: p.id }) ?? `Pay ${formatDollars(darkArtCash(game, 'bribePass'))} to pass the charter, for notoriety +${DARK_ARTS.bribePass.notoriety}`}
                       onClick={() => act({ type: 'bribe', project: p.id })} />
                   )}
                 </>
@@ -314,7 +314,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
                     <span style={{ width: `${(p.spent / p.cost) * 100}%` }} />
                   </div>
                   <p className={`small ${p.stalled ? 'down' : 'quiet'}`}>
-                    {p.stalled ? 'Work stopped: the contractors want paying. ' : ''}
+                    {p.stalled ? 'Work stopped, as the contractors want paying. ' : ''}
                     {Math.round((p.spent / p.cost) * p.miles)} of {p.miles} miles laid, {formatDollars(p.spent)} of {formatDollars(p.cost)}.
                   </p>
                 </>
@@ -325,7 +325,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
       )}
       {left > 0 && (
         <p className="small">
-          Still to pay for: {formatDollars(left)}.{projects.some((p) => payMix(p.spec).cash > 0) ? ` Contractors paid in cash will carry you to about ${formatDollars(credit)} of floating debt and then stop.` : ' The contractors are taking paper, so they ask no credit.'}
+          Still {formatDollars(left)} to pay.{projects.some((p) => payMix(p.spec).cash > 0) ? ` Contractors paid in cash will carry you to about ${formatDollars(credit)} of floating debt and then stop.` : ' The contractors are taking paper, so they ask no credit.'}
         </p>
       )}
       {setSpur && served.size > 0 && (
@@ -433,14 +433,14 @@ export function ContractForm({ spec, setSpec, year, game, railroad, total, quote
         <div role="radiogroup" aria-label="Track" className="build-opts-group">
           {qualities.map((q) => (
             <TrackTile key={q} on={spec.quality === q} icon={QUALITY_ICON[q]} label={QUALITY_SHORT[q]} pick={() => set('quality', q)}
-              tip={`${QUALITY[q].label}, ${costWord(QUALITY[q].cost)}: ${QUALITY[q].text}`} />
+              tip={`${QUALITY[q].label}, ${costWord(QUALITY[q].cost)}. ${QUALITY[q].text}`} />
           ))}
         </div>
         <span aria-hidden="true" />
         <div role="radiogroup" aria-label="Rails" className="build-opts-group">
-          <TrackTile on={spec.rail === 'iron'} icon="iron" label="Iron" pick={() => set('rail', 'iron')} tip="Iron rails, the usual cost: the usual rail, worn out in ten years or so under heavy traffic." />
+          <TrackTile on={spec.rail === 'iron'} icon="iron" label="Iron" pick={() => set('rail', 'iron')} tip="Iron rails at the usual cost, the usual rail, worn out in ten years or so under heavy traffic." />
           <TrackTile on={spec.rail === 'steel'} icon="steel" label="Steel" disabled={!steel} pick={() => set('rail', 'steel')}
-            tip={steel ? `Bessemer steel, ${pct(steelPremium(year))} over the usual cost: outlasts iron three times over and cuts track upkeep.` : `Bessemer steel rails are not made until ${STEEL_YEAR}.`} />
+            tip={steel ? `Bessemer steel, ${pct(steelPremium(year))} over the usual cost. It outlasts iron three times over and cuts track upkeep.` : `Bessemer steel rails are not made until ${STEEL_YEAR}.`} />
         </div>
       </div>
       <div className="checks span">
@@ -465,7 +465,7 @@ function TrackTile({ on, icon, label, tip, pick, disabled }: { on: boolean; icon
 function ProjectNote({ p }: { p: Project }) {
   return (
     <p className="quiet small">
-      {specSummary(p.spec)}.{p.padded ? <span className="down"> Extras billed so far: {formatDollars(p.padded)}.</span> : null}
+      {specSummary(p.spec)}.{p.padded ? <span className="down"> Extras billed so far come to {formatDollars(p.padded)}.</span> : null}
     </p>
   );
 }
@@ -498,7 +498,7 @@ function PrivateLenders({ game, railroad, amount, act }: { game: RailGameState; 
                 ['Kept back', `${formatPct(o.commission, 0)}, ${formatDollars(n * o.commission)}`],
                 ['Interest a year', formatDollars(n * o.rate)],
                 ['Term', `${o.term} years, due ${dueWord(due)}`],
-                ['Sinking fund', 'None: all due in one sum'],
+                ['Sinking fund', 'None, all due in one sum'],
               ]} />
               {!why && <button type="button" className="secondary" onClick={() => act({ type: 'borrowPrivately', railroad, lender: o.lender, amount: n, asked: amount })}>
                 Borrow {formatDollars(n)} at {formatPct(o.rate, 1)}
@@ -519,7 +519,7 @@ function PctStepper({ value, set, step, max, label, warn }: { value: number; set
   const by = formatPct(step, 2).replace(/0+%$/, '%').replace(/\.%$/, '%');
   return (
     <span className={`loan-amount loan-pct${warn ? ' warn' : ''}`}>
-      <button type="button" aria-label={`${label}: down ${by}`} data-tip={`Down ${by}`} disabled={value <= 0} onClick={() => set(clamp(value - step))}>−</button>
+      <button type="button" aria-label={`${label} down ${by}`} data-tip={`Down ${by}`} disabled={value <= 0} onClick={() => set(clamp(value - step))}>−</button>
       <input type="text" inputMode="decimal" aria-label={label} value={shown}
         onChange={(e) => {
           setText(e.target.value);
@@ -535,7 +535,7 @@ function PctStepper({ value, set, step, max, label, warn }: { value: number; set
         }}
         onFocus={(e) => e.target.select()} />
       <span className="loan-unit" aria-hidden="true">%</span>
-      <button type="button" aria-label={`${label}: up ${by}`} data-tip={`Up ${by}`} disabled={value >= max} onClick={() => set(clamp(value + step))}>+</button>
+      <button type="button" aria-label={`${label} up ${by}`} data-tip={`Up ${by}`} disabled={value >= max} onClick={() => set(clamp(value + step))}>+</button>
     </span>
   );
 }
@@ -566,7 +566,7 @@ function DirectorLoan({ game, railroad, act }: { game: RailGameState; railroad: 
       <h4 className="label" data-tip={`Put your own money into the road on terms you set. It owes you as it owes its bondholders. ${bank !== null
         ? `The banks would lend this at ${formatPct(bank, 2)}. Charge more than ${formatPct(bank + FAIR_RATE_MARGIN, 2)}, or keep back more than ${formatPct(FAIR_COMMISSION, 0)}, and the papers and the shareholders will call it self-dealing.`
         : `No bank will lend this, so any rate is fair game. Keep back more than ${formatPct(FAIR_COMMISSION, 0)} and the papers and the shareholders will call it self-dealing.`}`}>Lend It Yourself</h4>
-      <p className="quiet small">{bank !== null ? <>Fair: up to {formatPct(bank + FAIR_RATE_MARGIN, 2)}, {formatPct(FAIR_COMMISSION, 0)} kept back.</> : <>No bank will lend this. Fair: up to {formatPct(FAIR_COMMISSION, 0)} kept back.</>}</p>
+      <p className="quiet small">{bank !== null ? <>Fair is up to {formatPct(bank + FAIR_RATE_MARGIN, 2)}, with {formatPct(FAIR_COMMISSION, 0)} kept back.</> : <>No bank will lend this. Fair is up to {formatPct(FAIR_COMMISSION, 0)} kept back.</>}</p>
       <div className="loan-grid">
         <span className="quiet small">Amount</span>
         <div className="loan-entry" role="group" aria-label="Sum to lend">
@@ -617,7 +617,7 @@ function DirectorLoan({ game, railroad, act }: { game: RailGameState; railroad: 
         {owed > 0 ? ` It owes you ${formatDollars(owed)} already.` : ''}
       </div>
       {dealing.reasons.length > 0 && (
-        <p className="small down">Self-dealing: {dealing.reasons.join(' and ')}. It would cost you {cost.notoriety} notoriety and {Math.round(cost.loyalty * 100)} points of the shareholders’ loyalty at the next meeting.</p>
+        <p className="small down">This is self-dealing, with {dealing.reasons.join(' and ')}. It would cost you {cost.notoriety} notoriety and {Math.round(cost.loyalty * 100)} points of the shareholders’ loyalty at the next meeting.</p>
       )}
       {sore > 0 && <p className="small quiet">The shareholders still hold {Math.round(sore * 100)} points of loyalty back over your past loans. It fades month by month.</p>}
     </div>

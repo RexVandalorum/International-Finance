@@ -17,14 +17,14 @@ export interface Figure extends Biography {
 
 const AMERICAN_FIGURES: Figure[] = [
   {
-    id: 'morgan', name: 'J. Pierpont Morgan', role: 'Banker and reorganiser',
+    id: 'morgan', name: 'J. Pierpont Morgan', role: 'Banker and reorganizer',
     born: '17 April 1837, Hartford, Connecticut', died: '31 March 1913, Rome',
     roads: ['New York Central', 'Erie', 'Reading', 'Southern', 'Northern Pacific'],
     paragraphs: [
       'The son of a banker in the London trade, Morgan came into railroads through their bonds. In 1879 he sold a great block of William H. Vanderbilt\'s New York Central stock in London without breaking the price, and took a seat on the board as the buyers\' man.',
-      'After the panic of 1893 a third of the country\'s mileage was in the hands of receivers, and Morgan\'s house reorganised road after road: cutting the fixed charges, assessing the shareholders, and putting its own men in a voting trust until the dividends came back. The papers called the process Morganization.',
+      'After the panic of 1893 a third of the country\'s mileage was in the hands of receivers, and Morgan\'s house reorganized road after road, cutting the fixed charges, assessing the shareholders, and putting its own men in a voting trust until the dividends came back. The papers called the process Morganization.',
     ],
-    accomplishments: ['Made peace between the Central and the Pennsylvania aboard his yacht Corsair in 1885', 'Reorganised the Erie, the Reading, the Southern and the Northern Pacific in the 1890s', 'Formed the Northern Securities Company with James J. Hill in 1901'],
+    accomplishments: ['Made peace between the Central and the Pennsylvania aboard his yacht Corsair in 1885', 'Reorganized the Erie, the Reading, the Southern and the Northern Pacific in the 1890s', 'Formed the Northern Securities Company with James J. Hill in 1901'],
     scandals: ['Northern Securities was dissolved by the Supreme Court in 1904 as a combination in restraint of trade', 'Called before the Pujo Committee in 1912 to answer for the "money trust"'],
   },
   {
@@ -77,10 +77,10 @@ const AMERICAN_FIGURES: Figure[] = [
     roads: ['Pullman\'s Palace Car Company'],
     paragraphs: [
       'Pullman made his first money raising Chicago\'s buildings out of the mud. In 1864 he built the Pioneer, a sleeping car wider, higher and far finer than any before it, and from 1867 his company kept ownership of its cars and hired them to the railroads with their porters and conductors.',
-      'In 1880 he built a model town south of Chicago for his workmen, with rents set to pay six per cent.',
+      'In 1880 he built a model town south of Chicago for his workmen, with rents set to pay six percent.',
     ],
-    accomplishments: ['Put sleeping, dining and parlour cars on nearly every through train in the country', 'Introduced the enclosed vestibule in 1887'],
-    scandals: ['Cut wages in 1894 without cutting the rents in his town; the strike that followed stopped the western railroads until federal troops were sent in', 'The Illinois courts ordered the company to sell the town'],
+    accomplishments: ['Put sleeping, dining and parlor cars on nearly every through train in the country', 'Introduced the enclosed vestibule in 1887'],
+    scandals: ['Cut wages in 1894 without cutting the rents in his town, and the strike that followed stopped the western railroads until federal troops were sent in', 'The Illinois courts ordered the company to sell the town'],
   },
   {
     id: 'westinghouse', name: 'George Westinghouse', role: 'Inventor of the air brake',
@@ -109,11 +109,11 @@ const AMERICAN_FIGURES: Figure[] = [
     born: '6 February 1820, Lee, Massachusetts', died: '5 October 1885, North Creek, New York',
     roads: ['Mississippi and Missouri', 'Union Pacific', 'Adirondack'],
     paragraphs: [
-      'A doctor who never practised, Durant built the Rock Island\'s line across Iowa and in 1863 took hold of the Union Pacific as its vice-president and general manager.',
+      'A doctor who never practiced, Durant built the Rock Island\'s line across Iowa and in 1863 took hold of the Union Pacific as its vice-president and general manager.',
       'He had the road built by a construction company, the Crédit Mobilier of America, owned by the Union Pacific\'s own insiders, which was paid in the railroad\'s stock and bonds at whatever the work was said to cost.',
     ],
     accomplishments: ['Drove the Union Pacific more than a thousand miles from Omaha to Promontory in four years'],
-    scandals: ['Organised the Crédit Mobilier, whose profits and whose gifts of stock to congressmen came out in 1872', 'Was held in his car by unpaid workmen on his way to the last spike until their wages were wired'],
+    scandals: ['Organized the Crédit Mobilier, whose profits and whose gifts of stock to congressmen came out in 1872', 'Was held in his car by unpaid workmen on his way to the last spike until their wages were wired'],
   },
 ];
 
@@ -174,14 +174,14 @@ const ERIE_1883 = [...ERIE_1865, ...chain('hornellsville', 'meadville', 'youngst
 
 const AMERICAN_HISTORIES: RailHistory[] = [
   {
-    id: 'nyc', name: 'New York Central', began: '1826, as the Mohawk and Hudson; consolidated 1853',
+    id: 'nyc', name: 'New York Central', began: '1826, as the Mohawk and Hudson, consolidated 1853',
     people: ['Erastus Corning', 'Dean Richmond', 'Cornelius Vanderbilt', 'William H. Vanderbilt', 'Chauncey Depew'],
     paragraphs: [
       'The Central began as ten short roads laid end to end along the Erie Canal, the first of them the Mohawk and Hudson of 1831 between Albany and Schenectady. Erastus Corning, an Albany iron merchant, joined them into one company in 1853.',
       'It had no rails of its own into New York. Cornelius Vanderbilt, who held the Hudson River and the Harlem, stopped exchanging freight at Albany in January 1867 with the river frozen, and by the end of the year the Central\'s shareholders had asked him to take it. He joined it to the Hudson River road in 1869 and reached Chicago by buying into the Lake Shore and, after his death, the Michigan Central.',
       'With its water-level route and four tracks from Albany to Buffalo, it was the Pennsylvania\'s great rival for sixty years.',
     ],
-    milestones: [['1831', 'The Mohawk and Hudson opens, Albany to Schenectady'], ['1853', 'Ten roads consolidated as the New York Central'], ['1867', 'Vanderbilt takes the presidency'], ['1869', 'Merged with the Hudson River Railroad; the stock is nearly doubled'], ['1871', 'Grand Central Depot opens'], ['1874', 'Four tracks complete from Albany to Buffalo'], ['1885', 'The West Shore is leased, ending the war with the Pennsylvania'], ['1902', 'The Twentieth Century Limited begins running'], ['1914', 'The Lake Shore is merged into the New York Central Railroad']],
+    milestones: [['1831', 'The Mohawk and Hudson opens, Albany to Schenectady'], ['1853', 'Ten roads consolidated as the New York Central'], ['1867', 'Vanderbilt takes the presidency'], ['1869', 'Merged with the Hudson River Railroad, and the stock is nearly doubled'], ['1871', 'Grand Central Depot opens'], ['1874', 'Four tracks complete from Albany to Buffalo'], ['1885', 'The West Shore is leased, ending the war with the Pennsylvania'], ['1902', 'The Twentieth Century Limited begins running'], ['1914', 'The Lake Shore is merged into the New York Central Railroad']],
     eras: [
       { year: 1853, title: 'The consolidation', note: 'Albany to Buffalo, by the old main line and the Auburn road.', links: NYC_1853 },
       { year: 1869, title: 'To New York', note: 'The Hudson River Railroad brings the Central down to the city.', links: NYC_1869 },
@@ -194,7 +194,7 @@ const AMERICAN_HISTORIES: RailHistory[] = [
     people: ['J. Edgar Thomson', 'Thomas A. Scott', 'George B. Roberts', 'Alexander Cassatt'],
     paragraphs: [
       'Philadelphia chartered the Pennsylvania in 1846 to keep the western trade from going to Baltimore and New York. J. Edgar Thomson, its chief engineer and then its president for twenty-two years, carried it over the Alleghenies by the Horseshoe Curve and reached Pittsburgh in 1854.',
-      'Thomson built in stone and iron and paid for betterments out of earnings. After the war he and Thomas Scott leased the Fort Wayne to Chicago and the Panhandle to St. Louis and Cincinnati, and in 1871 the United Companies of New Jersey for a line to New York harbour.',
+      'Thomson built in stone and iron and paid for betterments out of earnings. After the war he and Thomas Scott leased the Fort Wayne to Chicago and the Panhandle to St. Louis and Cincinnati, and in 1871 the United Companies of New Jersey for a line to New York harbor.',
       'It called itself the Standard Railroad of the World, and paid a dividend every year from 1856 until its merger in 1968.',
     ],
     milestones: [['1846', 'Chartered'], ['1854', 'Open through to Pittsburgh over the Horseshoe Curve'], ['1857', 'Buys the state\'s Main Line of Public Works'], ['1869', 'Leases the Pittsburgh, Fort Wayne and Chicago'], ['1871', 'Leases the United New Jersey roads to Jersey City'], ['1877', 'The Pittsburgh riots destroy its yards and roundhouses'], ['1881', 'Buys the Philadelphia, Wilmington and Baltimore from under the B&O'], ['1910', 'Pennsylvania Station opens in New York']],
@@ -211,9 +211,9 @@ const AMERICAN_HISTORIES: RailHistory[] = [
     people: ['Philip E. Thomas', 'Benjamin Latrobe II', 'John W. Garrett', 'Robert Garrett'],
     paragraphs: [
       'The Baltimore and Ohio was the first common-carrier railroad chartered in America, begun on the Fourth of July 1828 to give Baltimore a road to the western waters. It took twenty-five years to reach the Ohio at Wheeling.',
-      'John W. Garrett, president from 1858, kept it running through a war fought along its tracks, then pushed it to Chicago in 1874 and fought the Pennsylvania for every city it tried to enter. He paid ten per cent while borrowing to do it, and his successors found the cupboard bare.',
+      'John W. Garrett, president from 1858, kept it running through a war fought along its tracks, then pushed it to Chicago in 1874 and fought the Pennsylvania for every city it tried to enter. He paid ten percent while borrowing to do it, and his successors found the cupboard bare.',
     ],
-    milestones: [['1827', 'Chartered'], ['1830', 'First thirteen miles open to Ellicott\'s Mills; the Tom Thumb races a horse'], ['1835', 'The Washington branch opens'], ['1853', 'Reaches the Ohio River at Wheeling'], ['1874', 'Reaches Chicago'], ['1877', 'The great strike begins at Martinsburg'], ['1886', 'Opens its own line to Philadelphia'], ['1896', 'Goes to a receiver']],
+    milestones: [['1827', 'Chartered'], ['1830', 'First thirteen miles open to Ellicott\'s Mills, and the Tom Thumb races a horse'], ['1835', 'The Washington branch opens'], ['1853', 'Reaches the Ohio River at Wheeling'], ['1874', 'Reaches Chicago'], ['1877', 'The great strike begins at Martinsburg'], ['1886', 'Opens its own line to Philadelphia'], ['1896', 'Goes to a receiver']],
     eras: [
       { year: 1831, title: 'The first road', note: 'Baltimore to Frederick, worked at first by horses.', links: BO_1831 },
       { year: 1853, title: 'To the Ohio', note: 'Over the mountains to Wheeling, with the branch to Washington.', links: BO_1853 },
@@ -237,7 +237,7 @@ const AMERICAN_HISTORIES: RailHistory[] = [
     ],
   },
   {
-    id: 'lsms', name: 'Lake Shore and Michigan Southern', began: '1833, as the Erie and Kalamazoo; formed 1869',
+    id: 'lsms', name: 'Lake Shore and Michigan Southern', began: '1833, as the Erie and Kalamazoo, formed 1869',
     people: ['Amasa Stone', 'LeGrand Lockwood', 'Horace Clark', 'Cornelius Vanderbilt'],
     paragraphs: [
       'A chain of short roads along the south shore of Lake Erie, with the Michigan Southern beyond Toledo, joined in 1869 into one company from Buffalo to Chicago. LeGrand Lockwood, who had financed the joining, failed on Black Friday that September and his shares went to Vanderbilt.',
@@ -250,7 +250,7 @@ const AMERICAN_HISTORIES: RailHistory[] = [
     ],
   },
   {
-    id: 'mc', name: 'Michigan Central', began: '1836, as a state work; sold 1846',
+    id: 'mc', name: 'Michigan Central', began: '1836, as a state work, sold 1846',
     people: ['John W. Brooks', 'John Murray Forbes', 'James F. Joy', 'William H. Vanderbilt'],
     paragraphs: [
       'The State of Michigan began it and ran out of money at Kalamazoo. John Murray Forbes and his Boston friends bought it in 1846, relaid it with heavy rail and reached Chicago in 1852, a day ahead of the Michigan Southern.',
@@ -270,7 +270,7 @@ const AMERICAN_HISTORIES: RailHistory[] = [
       'Chartered by the Province of Canada and financed in London, the Grand Trunk was built by English contractors to an English standard and a provincial gauge of five feet six. It joined Montreal to Toronto in 1856 and crossed the St. Lawrence by the Victoria Bridge in 1859.',
       'It seldom paid its ordinary shareholders anything. In 1880 it reached Chicago over a line of its own through Michigan, and in 1882 it swallowed its old rival the Great Western.',
     ],
-    milestones: [['1852', 'Chartered'], ['1853', 'Leases the line from Montreal to Portland, Maine'], ['1856', 'Montreal to Toronto open'], ['1859', 'The Victoria Bridge opens; trains run through to Sarnia'], ['1873', 'Begins changing to standard gauge'], ['1880', 'Reaches Chicago'], ['1882', 'Absorbs the Great Western']],
+    milestones: [['1852', 'Chartered'], ['1853', 'Leases the line from Montreal to Portland, Maine'], ['1856', 'Montreal to Toronto open'], ['1859', 'The Victoria Bridge opens, and trains run through to Sarnia'], ['1873', 'Begins changing to standard gauge'], ['1880', 'Reaches Chicago'], ['1882', 'Absorbs the Great Western']],
     eras: [
       { year: 1856, title: 'Montreal to Toronto', note: 'With the leased line to the winter port at Portland.', links: [...chain('montreal', 'kingston', 'toronto'), ...chain('montreal', 'portland')] },
       { year: 1859, title: 'To Lake Huron', note: 'On through Toronto to Sarnia.', links: [...chain('montreal', 'kingston', 'toronto', 'sarnia'), ...chain('montreal', 'portland')] },
@@ -282,9 +282,9 @@ const AMERICAN_HISTORIES: RailHistory[] = [
     people: ['Edmund Fontaine', 'Williams C. Wickham', 'Collis P. Huntington', 'Melville Ingalls'],
     paragraphs: [
       'The Virginia Central, grown from the little Louisa Railroad, ran from Richmond over the Blue Ridge to the Shenandoah Valley and was wrecked in the war. Renamed the Chesapeake and Ohio in 1868, it found the money to finish in Collis Huntington, who carried it down the New River gorge to the Ohio in 1873.',
-      'It failed that same year, and came back as a coal road: the New River and Kanawha fields made it rich, with tidewater piers at Newport News.',
+      'It failed that same year, and came back as a coal road. The New River and Kanawha fields made it rich, with tidewater piers at Newport News.',
     ],
-    milestones: [['1836', 'The Louisa Railroad chartered'], ['1850', 'Renamed the Virginia Central'], ['1868', 'Becomes the Chesapeake and Ohio'], ['1873', 'Open to the Ohio River at Huntington; first receivership'], ['1881', 'Extended down the Peninsula to Newport News'], ['1888', 'Reaches Cincinnati']],
+    milestones: [['1836', 'The Louisa Railroad chartered'], ['1850', 'Renamed the Virginia Central'], ['1868', 'Becomes the Chesapeake and Ohio'], ['1873', 'Open to the Ohio River at Huntington, and first receivership'], ['1881', 'Extended down the Peninsula to Newport News'], ['1888', 'Reaches Cincinnati']],
     eras: [
       { year: 1857, title: 'The Virginia Central', note: 'Richmond to Staunton and the foot of the Alleghenies.', links: chain('richmond-va', 'charlottesville', 'staunton') },
       { year: 1873, title: 'To the Ohio', note: 'Through the New River gorge and down the Kanawha.', links: chain('richmond-va', 'charlottesville', 'staunton', 'charleston-wv') },
@@ -295,7 +295,7 @@ const AMERICAN_HISTORIES: RailHistory[] = [
     id: 'ba', name: 'Boston and Albany', began: '1831, as the Boston and Worcester',
     people: ['Nathan Hale', 'George Washington Whistler', 'Chester W. Chapin'],
     paragraphs: [
-      'Boston\'s answer to the Erie Canal: the Boston and Worcester of 1835, and beyond it the Western Railroad, which Major Whistler carried over the Berkshires on grades that engineers of the day thought no engine could climb. The two quarrelled over the division of through rates for twenty-five years before they merged in 1867.',
+      'Boston\'s answer to the Erie Canal, the Boston and Worcester of 1835, and beyond it the Western Railroad, which Major Whistler carried over the Berkshires on grades that engineers of the day thought no engine could climb. The two quarreled over the division of through rates for twenty-five years before they merged in 1867.',
       'The New York Central leased it in 1900.',
     ],
     milestones: [['1835', 'Boston to Worcester open'], ['1841', 'The Western Railroad open to the Hudson'], ['1867', 'Consolidated as the Boston and Albany'], ['1900', 'Leased to the New York Central']],
@@ -308,7 +308,7 @@ const AMERICAN_HISTORIES: RailHistory[] = [
     id: 'ca', name: 'Chicago and Alton', began: '1847, as the Alton and Sangamon',
     people: ['Benjamin Godfrey', 'Timothy Blackstone', 'Edward H. Harriman'],
     paragraphs: [
-      'Built to bring the trade of central Illinois to the river at Alton, it became under Timothy Blackstone the best-run road between Chicago and St. Louis. He was president for thirty-five years, paid eight per cent, and owed little.',
+      'Built to bring the trade of central Illinois to the river at Alton, it became under Timothy Blackstone the best-run road between Chicago and St. Louis. He was president for thirty-five years, paid eight percent, and owed little.',
       'George Pullman\'s first sleeping car ran on it in 1859. In 1899 a syndicate led by Harriman bought it and laid some sixty millions of new securities on a property that had carried forty.',
     ],
     milestones: [['1847', 'Chartered'], ['1854', 'Trains run from Alton to Joliet'], ['1859', 'Pullman\'s first rebuilt sleeper runs on the line'], ['1864', 'Timothy Blackstone becomes president'], ['1899', 'Bought by the Harriman syndicate']],

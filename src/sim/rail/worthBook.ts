@@ -297,7 +297,7 @@ function changesOf(id: PartId, then: WorthSnap, now: WorthSnap, deals: NonNullab
     }
     for (const [label, amount] of Object.entries(lines)) if (Math.abs(amount) >= 0.5) out.push({ label, amount });
     const rest = v1 - v0 - out.reduce((s, c) => s + c.amount, 0);
-    if (Math.abs(rest) >= 1) out.push({ label: 'Not itemised', amount: rest });
+    if (Math.abs(rest) >= 1) out.push({ label: 'Not itemized', amount: rest });
     return sorted(out);
   }
   const verbs = VERBS[id];

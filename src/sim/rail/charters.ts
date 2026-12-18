@@ -163,7 +163,7 @@ export function supportWord(s: number): string {
   if (s >= 0.6) return 'sure to pass';
   if (s >= 0.2) return 'likely to pass';
   if (s >= 0) return 'close';
-  if (s >= -0.35) return 'in trouble: expect hearings and conditions';
+  if (s >= -0.35) return 'in trouble, so expect hearings and conditions';
   return 'facing defeat';
 }
 

@@ -40,9 +40,9 @@ export function SchemeDesk({ game, act, market, asset }: { game: RailGameState; 
               {STAKES.map((n) => <button key={n} type="button" className={`chip${stake === n ? ' active' : ''}`} aria-pressed={stake === n} disabled={n > game.cash} onClick={() => setStake(n)}>{stakeLabel(n)}</button>)}
             </span>
           </li>
-          {row('pool', `${formatDollars(stake)} of yours and as much from the boys, for ${SCHEMES.pool.months} months: about ${pct(poolPush(Math.max(stake, MIN_STAKE), t))} a month up.`)}
-          {row('wash', `${formatDollars(schemeMonthly('wash', t))} a month for ${SCHEMES.wash.months} months: about 2½% a month up. Against the Exchange's rules.`)}
-          {row('raid', `${formatDollars(schemeMonthly('raid', t))} a month for ${SCHEMES.raid.months} months: about 4% a month down. You must be short of it.`)}
+          {row('pool', `${formatDollars(stake)} of yours and as much from the boys, for ${SCHEMES.pool.months} months, about ${pct(poolPush(Math.max(stake, MIN_STAKE), t))} a month up.`)}
+          {row('wash', `${formatDollars(schemeMonthly('wash', t))} a month for ${SCHEMES.wash.months} months, about 2½% a month up. Against the Exchange's rules.`)}
+          {row('raid', `${formatDollars(schemeMonthly('raid', t))} a month for ${SCHEMES.raid.months} months, about 4% a month down. You must be short of it.`)}
         </ul>
       )}
       <div className="scheme-row corner-row">
@@ -50,7 +50,7 @@ export function SchemeDesk({ game, act, market, asset }: { game: RailGameState; 
           onClick={() => act({ type: 'callCorner', market, asset })}>Call a corner</button>
         <span className="quiet small">You hold {pct(share)} of the floating supply and need {pct(CORNER_NEED)}.{!corner ? ` About ${pct(cornerChance(game, market, asset))} it holds.` : ''}</span>
         {baronPress(game, market, asset) && <span className="small down" data-tip="He will print shares into your corner if it fails"> {baronPress(game, market, asset)!.name} has a printing press.</span>}
-        {isGold(market, asset) && (game.treasuryMan ?? 0) > 0 && <span className="small up" data-tip="He holds the Treasury back from selling gold"> Your man at the Treasury: {game.treasuryMan} months.</span>}
+        {isGold(market, asset) && (game.treasuryMan ?? 0) > 0 && <span className="small up" data-tip="He holds the Treasury back from selling gold"> Your man at the Treasury for {game.treasuryMan} months.</span>}
       </div>
     </div>
   );
@@ -101,7 +101,7 @@ export function StreetMoves({ game, act }: { game: RailGameState; act: (a: RailA
   const tiles: ActionTile[] = [{
     id: 'lockup', icon: 'lock', title: SCHEMES.lockup.label, done: !!locked, off: !locked && !!lockWhy,
     sub: locked ? formatDollars(locked.stake ?? 0) : `from ${stakeLabel(MIN_LOCKUP)}`,
-    tip: bullets('Sell short first', 'Draw greenbacks out of the banks and sit on them', `Every stock falls each month, for ${SCHEMES.lockup.months} months`, 'You pay 1% a month interest; the money comes back', 'The Treasury may ease money and name you', lockWhy !== `It wants at least ${formatDollars(MIN_LOCKUP)}.` && !locked && lockWhy),
+    tip: bullets('Sell short first', 'Draw greenbacks out of the banks and sit on them', `Every stock falls each month, for ${SCHEMES.lockup.months} months`, 'You pay 1% a month interest, and the money comes back', 'The Treasury may ease money and name you', lockWhy !== `It wants at least ${formatDollars(MIN_LOCKUP)}.` && !locked && lockWhy),
     body: locked ? <SchemeLine game={game} act={act} s={locked} /> : (
       <div className="scheme-row">
         <span className="chips" role="group" aria-label="How much to lock up">

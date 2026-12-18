@@ -35,7 +35,7 @@ export function TraitChips({ traits }: { traits: TraitId[] }) {
 function ShortOfCharter({ cash }: { cash: number }) {
   if (cash >= MIN_CHARTER_CASH) return null;
   return (
-    <span className="down small short-charter" data-tip={`A charter needs ${formatDollars(MIN_CHARTER_CASH)} of your own: ${Math.round(MIN_OWNERSHIP * 100)}% of the smallest company, ${formatDollars(MIN_FOUNDING_CAPITAL)}. This start has ${formatDollars(cash)}, so build up money on the market or buy into a road before founding one.`}>
+    <span className="down small short-charter" data-tip={`A charter needs ${formatDollars(MIN_CHARTER_CASH)} of your own, ${Math.round(MIN_OWNERSHIP * 100)}% of the smallest company, ${formatDollars(MIN_FOUNDING_CAPITAL)}. This start has ${formatDollars(cash)}, so build up money on the market or buy into a road before founding one.`}>
       ⚠ Can't charter a road yet
     </span>
   );
@@ -178,7 +178,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
             <div className="baron-pick small">
               <p><strong>{BACKGROUNDS[background].money}</strong></p>
               <p className="pro-con"><span className="up">{BACKGROUNDS[background].edge}</span><span className="down">{BACKGROUNDS[background].catch}</span></p>
-              <p className="quiet">With you from the first month: {BACKGROUNDS[background].cast.replace(/^./, (c) => c.toLowerCase())}</p>
+              <p className="quiet">With you from the first month are {BACKGROUNDS[background].cast.replace(/^./, (c) => c.toLowerCase())}</p>
             </div>
             <p className="small">Pick up to {MAX_TRAITS} traits ({traits.length} chosen).</p>
             <ul className="plain trait-cards" role="group" aria-label="Traits">
@@ -210,7 +210,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
           <p className="quiet small">{DIFFICULTIES[difficulty].blurb}</p>
         </fieldset>
         {rules && (late || (mode !== 'own' && (rules.startYear ?? 0) > (rules.calendar ?? scenario.startYear))) && (
-          <p className="quiet small sandbox-note" data-tip={late ? 'The barons play out the years before you arrive, which takes a few seconds.' : 'A baron of history is at his desk from the first; make your own man to arrive late.'}>
+          <p className="quiet small sandbox-note" data-tip={late ? 'The barons play out the years before you arrive, which takes a few seconds.' : 'A baron of history is at his desk from the first. Make your own man to arrive late.'}>
             {late ? `You arrive in January ${rules.startYear}.` : `No head start for a baron of history.`}
           </p>
         )}

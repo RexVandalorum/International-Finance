@@ -265,7 +265,7 @@ function setRates(state: RailGameState, scenario: RailScenario, rng: Rng, news: 
     c.rateIndex = Math.max(RATE_RANGE.min, standardRate(state, pick.id) * 0.82);
     // The aggressor holds the cut for months, whatever the others do.
     c.warHold = 6 + Math.round(b.aims.aggression * 8);
-    news.push({ kind: 'rivals', text: `${b.name} opens a rate war: the ${name(pick.id)} cuts its rates 18% to take traffic from the ${name(pick.foe)}.` });
+    news.push({ kind: 'rivals', text: `${b.name} opens a rate war. The ${name(pick.id)} cuts its rates 18% to take traffic from the ${name(pick.foe)}.` });
   }
 
   for (const [id, c] of Object.entries(state.companies)) {
@@ -549,10 +549,10 @@ export function baronActivity(state: RailGameState, baronId: string): string[] {
   const r = state.raids[baronId];
   if (r) {
     const c = state.companies[r.target]!;
-    out.push(`Buying ${name(r.target)} shares: holds ${pct((c.stakes[baronId] ?? 0) / c.shares)}`);
+    out.push(`Buying ${name(r.target)} shares, holding ${pct((c.stakes[baronId] ?? 0) / c.shares)}`);
   }
   for (const p of state.projects.filter((x) => x.owner === baronId)) {
-    out.push(`${p.stage === 'charter' ? 'Seeking a charter' : 'Building'}: ${network.cities.get(p.from)!.name} to ${network.cities.get(p.to)!.name}`);
+    out.push(`${p.stage === 'charter' ? 'Seeking a charter' : 'Building'} from ${network.cities.get(p.from)!.name} to ${network.cities.get(p.to)!.name}`);
   }
   for (const [id, c] of Object.entries(state.companies)) {
     if (c.controller !== baronId) continue;

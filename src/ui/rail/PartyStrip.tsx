@@ -25,7 +25,7 @@ export function PartyStrip({ house }: { house: House }) {
         })}
         <i className="party-half" aria-hidden="true" />
       </span>{' '}
-      <span className="small" data-tip={c.plurality ? 'No party has half the seats: the smaller parties decide' : `Since ${c.since}`}>
+      <span className="small" data-tip={c.plurality ? 'No party has half the seats, so the smaller parties decide' : `Since ${c.since}`}>
         {c.plurality ? 'No majority' : lead?.name ?? c.party}
       </span>
     </span>

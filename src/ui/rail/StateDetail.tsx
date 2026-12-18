@@ -57,8 +57,8 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
     ...(house && isMania(game.scenarioId) ? [['The members', <PartyStrip house={house} />] as [string, ReactNode]] : []),
     ...(federal ? [['President', president ? PRESIDENTS[president]!.name : 'Andrew Johnson'] as [string, ReactNode]] : []),
     ['Toward the railroads', <span className={mood < -0.2 ? 'down' : ''}>{moodWord(mood)}</span>],
-    ...(game.opinion?.[name] !== undefined ? [['The public', <span className={game.opinion[name]! < -0.15 ? 'down' : ''} data-tip="Your rates, wrecks, strikes and name; the legislature leans its way">{opinionWord(game.opinion[name]!)}</span>] as [string, ReactNode]] : []),
-    ...(iousIn(game, name) ? [['Owed favours', iousIn(game, name)] as [string, ReactNode]] : []),
+    ...(game.opinion?.[name] !== undefined ? [['The public', <span className={game.opinion[name]! < -0.15 ? 'down' : ''} data-tip="Your rates, wrecks, strikes and name, and the legislature leans its way">{opinionWord(game.opinion[name]!)}</span>] as [string, ReactNode]] : []),
+    ...(iousIn(game, name) ? [['Owed favors', iousIn(game, name)] as [string, ReactNode]] : []),
     ['Your influence', <span className="influence-row"><span className="influence"><span style={{ width: `${Math.min(100, inf * 50)}%` }} /></span> {influenceWord(inf)}</span>],
     ['Next election', `November ${next.year}`],
   ];
@@ -77,7 +77,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
       <dl className="facts">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       {l.bought > 0 && <p className="small">You have bought this session, for {l.bought} more month{l.bought === 1 ? '' : 's'}: your charters pass and your rivals' do not.</p>}
       {l.granger ? <p className="small down">A Granger law holds rates here to {Math.round(GRANGER_CAP * 100)}% of the tariff.</p>
-        : info.granger && game.year < info.granger ? <p className="small quiet">The Grange is organizing among the farmers; expect a rate bill from {info.granger}.</p> : null}
+        : info.granger && game.year < info.granger ? <p className="small quiet">The Grange is organizing among the farmers, so expect a rate bill from {info.granger}.</p> : null}
       {warrant && <p className="small down">There is a warrant for your arrest here, for {warrant.cause}. You cannot lobby, campaign or buy the session until it is lifted.</p>}
       {suits.length > 0 && <p className="small">{suits.length === 1 ? 'A suit against you is' : `${suits.length} suits against you are`} before the courts here.</p>}
 
@@ -119,7 +119,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
         </ul>
       )}
       <div className="pool-actions campaign">
-        <span className="quiet small">Give to friendly candidates:</span>
+        <span className="quiet small">Give to friendly candidates</span>
         {CAMPAIGN_TIERS.map((t) => (
           <button key={t} className="link small" disabled={!!campaignProblem(game, name, t)} data-tip={campaignProblem(game, name, t) ?? undefined} onClick={() => act({ type: 'campaign', legislature: name, share: t })}>
             {formatDollars(campaignCost(game, name, t))}
@@ -130,7 +130,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
         <ul className="plain races">
           {(game.races ?? []).map((r, i) => r.body !== name ? null : (
             <li key={i}>
-              <span data-tip={`${r.friend}${r.friendParty ? ` (${PARTIES[r.friendParty]?.name})` : ''}, friendly to the railroads, against ${r.foe}${r.foeParty ? ` (${PARTIES[r.foeParty]?.name})` : ''}. A man you put in owes you a favour, and his seat counts for his party.`}>{r.seat.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())}: <strong>{r.friend}</strong></span>{' '}
+              <span data-tip={`${r.friend}${r.friendParty ? ` (${PARTIES[r.friendParty]?.name})` : ''}, friendly to the railroads, against ${r.foe}${r.foeParty ? ` (${PARTIES[r.foeParty]?.name})` : ''}. A man you put in owes you a favor, and his seat counts for his party.`}>{r.seat.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())}: <strong>{r.friend}</strong></span>{' '}
               <span className="quiet small">{Math.round(raceOdds(game, r) * 100)}%</span>{' '}
               {r.backed ? <span className="tag mine">backed</span> : (
                 <button className="link small" disabled={!!raceProblem(game, i)} data-tip={raceProblem(game, i) ?? `Back him for ${formatDollars(raceCost(game, name))}`} onClick={() => act({ type: 'backRace', index: i })}>Back {formatDollars(raceCost(game, name))}</button>
@@ -156,7 +156,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
             const label = k === 'senator' ? (isMania(game.scenarioId) ? 'Stand for Parliament' : 'Run for the Senate') : 'Run for governor';
             const perk = k === 'senator' ? 'In office your moves in the national body go a quarter further and your vote leans every bill your way.' : 'In office you sign or veto every railroad bill in the state yourself.';
             return (
-              <button key={k} className="link small" disabled={!!why} data-tip={`${label}: ${formatDollars(runCost(game, k, name))}, about ${Math.round(winChance(game, k, name) * 100)} in 100 to win. ${perk} The papers watch an officeholder closer.${why ? ` (${why})` : ''}`}
+              <button key={k} className="link small" disabled={!!why} data-tip={`${label} for ${formatDollars(runCost(game, k, name))}, about ${Math.round(winChance(game, k, name) * 100)} in 100 to win. ${perk} The papers watch an officeholder closer.${why ? ` (${why})` : ''}`}
                 onClick={() => act({ type: 'runForOffice', kind: k, body: name })}>{label}</button>
             );
           })}

@@ -124,14 +124,14 @@ const MANIA_TIMELINE: TimelineEvent[] = [
   {
     scenario: MANIA, id: 'bank-charter-act', year: 1844, month: 7,
     run: (_s, news) => {
-      news.push({ kind: 'politics', text: 'Sir Robert Peel\'s Bank Charter Act becomes law. The Bank of England may issue notes beyond fourteen millions only against gold in its vaults. Sound money, says the City; and if the gold ever runs out, says Lombard Street, the Act will have to be broken.' });
+      news.push({ kind: 'politics', text: 'Sir Robert Peel\'s Bank Charter Act becomes law. The Bank of England may issue notes beyond fourteen millions only against gold in its vaults. Sound money, says the City, and if the gold ever runs out, says Lombard Street, the Act will have to be broken.' });
     },
   },
   {
     scenario: MANIA, id: 'railway-act', year: 1844, month: 8,
     run: (s, news) => {
       for (const c of Object.values(s.companies)) c.rateIndex = Math.round(c.rateIndex * 0.99 * 1000) / 1000;
-      news.push({ kind: 'politics', text: 'Mr. Gladstone\'s Railway Regulation Act passes. Every line must run one train a day each way at a penny a mile, with seats and a roof, for the poorer classes: the Parliamentary train. The State may buy any new line after twenty-one years. Fares come down a shade.' });
+      news.push({ kind: 'politics', text: 'Mr. Gladstone\'s Railway Regulation Act passes. Every line must run one train a day each way at a penny a mile, with seats and a roof, for the poorer classes, the Parliamentary train. The State may buy any new line after twenty-one years. Fares come down a shade.' });
     },
   },
   {
@@ -160,14 +160,14 @@ const MANIA_TIMELINE: TimelineEvent[] = [
       s.market *= 0.85;
       trend(s, 0.99, 0.9, 10);
       if (s.cycle) s.cycle.strain = Math.max(s.cycle.strain, 0.5);
-      news.push({ pop: 'panic', kind: 'event', text: 'The Bank of England raises its rate to three per cent, and then to three and a half. The Times calls the railway mania a delusion and counts the money the schemes before Parliament would need: more than the whole country has. Scrip falls by half in a fortnight, and the potato crop in Ireland is reported rotten in the ground.' });
+      news.push({ pop: 'panic', kind: 'event', text: 'The Bank of England raises its rate to three percent, and then to three and a half. The Times calls the railway mania a delusion and counts the money the schemes before Parliament would need, more than the whole country has. Scrip falls by half in a fortnight, and the potato crop in Ireland is reported rotten in the ground.' });
     },
   },
   {
     scenario: MANIA, id: 'deposit-day', year: 1845, month: 11,
     run: (s, news) => {
       s.market *= 0.96;
-      news.push({ kind: 'politics', text: 'The thirtieth of November: plans of eight hundred lines must be lodged with the Board of Trade by midnight. Lithographers work for a week without sleep, special trains are run through the fog, and a crowd stands outside Whitehall Place until the doors shut. Each scheme must pay down a tenth of its capital before Parliament will hear it.' });
+      news.push({ kind: 'politics', text: 'It is the thirtieth of November, and plans of eight hundred lines must be lodged with the Board of Trade by midnight. Lithographers work for a week without sleep, special trains are run through the fog, and a crowd stands outside Whitehall Place until the doors shut. Each scheme must pay down a tenth of its capital before Parliament will hear it.' });
     },
   },
   {
@@ -180,14 +180,14 @@ const MANIA_TIMELINE: TimelineEvent[] = [
   {
     scenario: MANIA, id: 'gauge-act', year: 1846, month: 8,
     run: (_s, news) => {
-      news.push({ kind: 'politics', text: 'The Gauge Act: every new line built for passengers must be laid at four feet eight and a half inches, except in the Great Western\'s own country. The broad gauge has lost, though it will run for forty years yet.' });
+      news.push({ kind: 'politics', text: 'Under the Gauge Act, every new line built for passengers must be laid at four feet eight and a half inches, except in the Great Western\'s own country. The broad gauge has lost, though it will run for forty years yet.' });
     },
   },
   {
     scenario: MANIA, id: 'calls', year: 1846, month: 10,
     run: (s, news) => {
       trend(s, 0.98, 0.9, 14);
-      news.push({ kind: 'event', text: 'The calls come in. The lines authorised last year want their money, and holders of scrip must find five pounds a share, then five more. Men sell their good stock to pay the calls on their bad, and the market sags under it.' });
+      news.push({ kind: 'event', text: 'The calls come in. The lines authorized last year want their money, and holders of scrip must find five pounds a share, then five more. Men sell their good stock to pay the calls on their bad, and the market sags under it.' });
     },
   },
   {
@@ -203,14 +203,14 @@ const MANIA_TIMELINE: TimelineEvent[] = [
       s.market *= 0.93;
       s.economy = Math.max(0.85, s.economy - 0.03);
       if (s.cycle) s.cycle.strain = Math.max(s.cycle.strain, 0.7);
-      news.push({ pop: 'panic', kind: 'event', text: 'The Bank raises its rate to five per cent and will discount nothing longer than a month. Bills are hawked about Lombard Street at nine and ten per cent. Wheat stands at a hundred shillings.' });
+      news.push({ pop: 'panic', kind: 'event', text: 'The Bank raises its rate to five percent and will discount nothing longer than a month. Bills are hawked about Lombard Street at nine and ten percent. Wheat stands at a hundred shillings.' });
     },
   },
   {
     scenario: MANIA, id: 'corn-crash', year: 1847, month: 8,
     run: (s, news) => {
       s.market *= 0.96;
-      news.push({ kind: 'event', text: 'A great harvest is coming in, and the price of wheat has halved since May. The corn merchants who bought at the top are failing one after another: Gower, Nephews and Company, and Sanderson, and the Governor of the Bank\'s own house.' });
+      news.push({ kind: 'event', text: 'A great harvest is coming in, and the price of wheat has halved since May. The corn merchants who bought at the top are failing one after another, Gower, Nephews and Company, and Sanderson, and the Governor of the Bank\'s own house.' });
     },
   },
   {
@@ -221,14 +221,14 @@ const MANIA_TIMELINE: TimelineEvent[] = [
       s.creditCrunch = 14;
       trend(s, 0.85, 0.85, 24);
       if (s.cycle) Object.assign(s.cycle, { strain: 0.05, warned: -1 });
-      news.push({ pop: 'panic', kind: 'event', text: 'Panic. The Royal Bank of Liverpool stops, then the Newcastle Union Bank and a dozen country banks. The Bank of England\'s rate goes to eight per cent and its reserve to almost nothing. On the twenty-fifth the Government writes to the Bank that it may break the Act of 1844; the panic stops, but no one will lend on a railway for a year.' });
+      news.push({ pop: 'panic', kind: 'event', text: 'Panic. The Royal Bank of Liverpool stops, then the Newcastle Union Bank and a dozen country banks. The Bank of England\'s rate goes to eight percent and its reserve to almost nothing. On the twenty-fifth the Government writes to the Bank that it may break the Act of 1844. The panic stops, but no one will lend on a railway for a year.' });
     },
   },
   {
     scenario: MANIA, id: 'paris-revolution', year: 1848, month: 3,
     run: (s, news) => {
       s.market *= 0.95;
-      news.push({ kind: 'event', text: 'Revolution in Paris. King Louis-Philippe flees to England, and the thrones of Europe shake one after another: Vienna, Berlin, Milan. English money comes home from the Continent.' });
+      news.push({ kind: 'event', text: 'Revolution in Paris. King Louis-Philippe flees to England, and the thrones of Europe shake one after another, in Vienna, Berlin and Milan. English money comes home from the Continent.' });
     },
   },
   {
@@ -313,7 +313,7 @@ const TIMELINE: TimelineEvent[] = [
     run: (s, news) => {
       s.market *= 0.95;
       s.notoriety = Math.min(100, s.notoriety + (s.notoriety > 30 ? 10 : 0));
-      news.push({ kind: 'event', text: 'The Sun exposes Crédit Mobilier: Union Pacific insiders paid themselves through a construction company and handed shares to congressmen. Every railroad financier is under suspicion.' });
+      news.push({ kind: 'event', text: 'The Sun exposes Crédit Mobilier. Union Pacific insiders paid themselves through a construction company and handed shares to congressmen. Every railroad financier is under suspicion.' });
     },
   },
   {
@@ -452,7 +452,7 @@ export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): voi
       const load = (s: Parameters<typeof segmentDensity>[2]) => segmentDensity(state.density, id, s);
       const crowded = rr.segments.filter((s) => !s.double).sort((a, b) => load(b) - load(a))[0] ?? rr.segments[0]!;
       const yours = c.controller === PLAYER ? 'your ' : 'the ';
-      news.push({ ...(c.controller === PLAYER ? { pop: 'wreck' as const } : {}), kind: 'event', railroad: id, text: `A head-on collision on ${yours}${rr.short} between ${network.cities.get(crowded.from)!.name} and ${network.cities.get(crowded.to)!.name}: two trains met on the single track where a meet order went astray. Damages cost ${cur()}${cost.toLocaleString('en-US')}.` });
+      news.push({ ...(c.controller === PLAYER ? { pop: 'wreck' as const } : {}), kind: 'event', railroad: id, text: `A head-on collision on ${yours}${rr.short} between ${network.cities.get(crowded.from)!.name} and ${network.cities.get(crowded.to)!.name}. Two trains met on the single track where a meet order went astray. Damages cost ${cur()}${cost.toLocaleString('en-US')}.` });
       if (c.controller === PLAYER) state.notoriety = Math.min(100, state.notoriety + 3);
     } else if (rr.segments.length && rng.chance(wreckChance(c.condition) * wreckFactor(c) * laborWreckFactor(c))) {
       const cost = Math.round((50_000 + rng.next() * 100_000) / 1000) * 1000;
@@ -460,7 +460,7 @@ export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): voi
       const seg = rr.segments[Math.floor(rng.next() * rr.segments.length)]!;
       const where = network.cities.get(rng.chance(0.5) ? seg.from : seg.to)!.name;
       const yours = c.controller === PLAYER ? 'your ' : 'the ';
-      news.push({ ...(c.controller === PLAYER ? { pop: 'wreck' as const } : {}), kind: 'event', text: `A wreck on ${yours}${rr.short} near ${where}: rotten ties spread the rails under an express. Damages and repairs cost ${cur()}${cost.toLocaleString('en-US')}.` });
+      news.push({ ...(c.controller === PLAYER ? { pop: 'wreck' as const } : {}), kind: 'event', text: `A wreck on ${yours}${rr.short} near ${where}. Rotten ties spread the rails under an express. Damages and repairs cost ${cur()}${cost.toLocaleString('en-US')}.` });
       if (c.controller === PLAYER) state.notoriety = Math.min(100, state.notoriety + 3);
       // Men killed on a road that skimps on safety do not go quietly back to work.
       if (c.controller === PLAYER && wreckFactor(c) >= 1.25 && !(c.strike ?? 0) && hash(`${state.seed}|${id}|${state.year}|${state.month}|walkout`) < INJURY_STRIKE) {

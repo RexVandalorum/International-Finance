@@ -59,7 +59,7 @@ export function chanceHistoryMonth(state: RailGameState, news: RailNews[]): void
     state.market *= 0.9;
     state.tariff = 'war';
     state.trend = { economy: 1.05, market: 0.97, months: Math.min(months, 24) };
-    news.push({ pop: 'panic', kind: 'event', text: foe.startsWith('a rebellion') ? 'Civil war: the Southern states take up arms against the government. The roads that serve the armies will carry all they can, and the rest will lose their Southern trade.' : `War with ${foe}. Congress votes the men and the money, duties go up to pay for it, and the roads that serve the armies will carry all they can.` });
+    news.push({ pop: 'panic', kind: 'event', text: foe.startsWith('a rebellion') ? 'Civil war. The Southern states take up arms against the government. The roads that serve the armies will carry all they can, and the rest will lose their Southern trade.' : `War with ${foe}. Congress votes the men and the money, duties go up to pay for it, and the roads that serve the armies will carry all they can.` });
     return;
   }
 
@@ -71,7 +71,7 @@ export function chanceHistoryMonth(state: RailGameState, news: RailNews[]): void
       news.push({ kind: 'politics', text: 'The low-tariff party carries the election and promises to cut the duties. Iron rails from Wales will be cheaper, and so will new track.' });
     } else if (r > 0.75 && state.tariff !== 'war') {
       state.tariff = 'war';
-      news.push({ kind: 'politics', text: 'The protectionists carry the election and raise the duty on iron. The furnaces are glad; every road buying rails pays more.' });
+      news.push({ kind: 'politics', text: 'The protectionists carry the election and raise the duty on iron. The furnaces are glad, and every road buying rails pays more.' });
     } else if (r > 0.45 && r < 0.55) {
       state.market *= 0.94;
       news.push({ kind: 'politics', text: 'The soft-money men carry the election on a promise of cheap money. Gold goes to a premium and the banks are nervous.' });
@@ -81,7 +81,7 @@ export function chanceHistoryMonth(state: RailGameState, news: RailNews[]): void
   // Reformers in the legislatures.
   if (roll(state, 'reform') < REFORM_CHANCE) {
     for (const c of Object.values(state.companies)) c.rateIndex = Math.min(c.rateIndex, 1.15);
-    news.push({ kind: 'politics', text: 'The farmers have organised against the railroads, and the legislatures pass laws holding rates down. The highest-charging roads must cut.' });
+    news.push({ kind: 'politics', text: 'The farmers have organized against the railroads, and the legislatures pass laws holding rates down. The highest-charging roads must cut.' });
   }
 
   // Booms and downturns with no date on them.

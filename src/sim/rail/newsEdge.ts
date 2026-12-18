@@ -61,8 +61,8 @@ export function newsEdgeMonth(state: RailGameState, news: RailNews[]): void {
       : 'Your friend in the Treasury is found out and resigns. The papers print your name beside his.' });
     return;
   }
-  const voice = id === 'courier' ? 'Your couriers bring word ahead of the papers'
-    : id === 'clerk' ? 'Your clerk on the wires reports'
-    : isMania(state.scenarioId) ? 'Your friend at the Bank says' : 'Your friend in the Treasury says';
-  for (const t of tipsFor(state)) news.push({ kind: 'market', tip: true, text: `${voice}: ${t}` });
+  const voice = id === 'courier' ? 'Word from your couriers, ahead of the papers.'
+    : id === 'clerk' ? 'Word from your clerk on the wires.'
+    : isMania(state.scenarioId) ? 'Word from your friend at the Bank.' : 'Word from your friend in the Treasury.';
+  for (const t of tipsFor(state)) news.push({ kind: 'market', tip: true, text: `${voice} ${t}` });
 }

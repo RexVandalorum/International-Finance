@@ -129,7 +129,7 @@ export function privateLoanProblem(state: RailGameState, railroad: string, lende
   if (state.finished) return 'The game is over.';
   if (amount <= 0 || amount > asked) return 'Choose a sum.';
   const offer = privateOffers(state, railroad, asked).find((o) => o.lender === lender);
-  if (!offer) return housesWill(state, railroad, asked) ? 'The banking houses will take this issue: sell bonds through them.' : 'That lender will not put up the money.';
+  if (!offer) return housesWill(state, railroad, asked) ? 'The banking houses will take this issue, so sell bonds through them.' : 'That lender will not put up the money.';
   if (amount > offer.max) return `${offer.name} will lend ${money(offer.max)} at most.`;
   return null;
 }

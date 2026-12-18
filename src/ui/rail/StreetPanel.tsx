@@ -64,10 +64,10 @@ function Plunger({ game, act, s, face }: { game: RailGameState; act: (a: RailAct
           <strong data-tip={bio}>{s.name}</strong>
           <span className={`tag${known && !STYLES[s.style].honest ? ' crooked' : ''}`} data-tip={known ? STYLES[s.style].blurb : 'Nobody is sure what game he plays.'}>{styleLabel(game, s)}{s.exposed ? ', named in the papers' : ''}</span>
           <span className="tag temper" data-tip={temper.tip}>{temper.label}</span>
-          {s.grudge && temperOf(s) === 'vengeful' && <span className="tag crooked" data-tip="You have cost him money, and he means to be paid back: he goes after what you hold and will not ask you into a pool.">Grudge</span>}
+          {s.grudge && temperOf(s) === 'vengeful' && <span className="tag crooked" data-tip="You have cost him money, and he means to be paid back. He goes after what you hold and will not ask you into a pool.">Grudge</span>}
           <span className="quiet small">about {about(specEquity(game, s))}</span>
         </div>
-        <p className="small">Now: {specDoing(game, s)}.</p>
+        <p className="small">Just now, {specDoing(game, s)}.</p>
       {op?.kind === 'pool' && op.invite && !op.yourStake && <p className="quiet small">He asks you into a pool in {opName}. At least {formatDollars(MIN_JOIN)}.</p>}
       {op?.kind === 'pool' && op.invite && !op.yourStake && (
         <div className="scheme-row">

@@ -48,10 +48,10 @@ export function WorkingExpenses({ game, railroad, miles }: { game: RailGameState
           </details>
         ))}
       </div>
-      {b.benefits > 0 && <p className="small">Relief fund, hospital and pensions: {formatDollarsCompact(b.benefits)} {b.months < 12 ? 'so far' : 'a year'}, paid from the treasury besides the working expenses.</p>}
+      {b.benefits > 0 && <p className="small">Relief fund, hospital and pensions cost {formatDollarsCompact(b.benefits)} {b.months < 12 ? 'so far' : 'a year'}, paid from the treasury besides the working expenses.</p>}
       {b.months < 12 && <p className="quiet small">The road has run {b.months} month{b.months === 1 ? '' : 's'}; the figures are for that time.</p>}
       {b.works.length > 0 && (
-        <p className="quiet small">Works kept up under maintenance of way: {b.works.map((w) => `${w.label.toLowerCase()} at ${w.city}`).join('; ')}.</p>
+        <p className="quiet small">Works kept up under maintenance of way are {b.works.map((w) => `${w.label.toLowerCase()} at ${w.city}`).join(', ')}.</p>
       )}
     </>
   );

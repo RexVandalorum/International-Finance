@@ -89,7 +89,7 @@ export function shortProblem(state: RailGameState, id: string, lots: number): st
   if (!listed(state, i) || defaulted(state, i)) return 'It is not dealt in now.';
   const x = exchangeOf(state);
   if ((x.held[id] ?? 0) > 0) return 'Sell what you hold before you go short.';
-  if (state.orders?.some((o) => o.market === 'exchange' && o.asset === id && o.side === 'buy')) return 'You have an order on the book to buy it: cancel that before you go short.';
+  if (state.orders?.some((o) => o.market === 'exchange' && o.asset === id && o.side === 'buy')) return 'You have an order on the book to buy it, so cancel that before you go short.';
   if (lots > i.depth * 20) return 'The market will not take so much at once.';
   const deposit = assetFill(state, id, -lots) * lots * i.lot * SHORT_MARGIN;
   if (state.cash < deposit) return `Your broker wants ${money(deposit)} of your own money put up, and you have not got it.`;
@@ -137,8 +137,8 @@ export function coverShort(state: RailGameState, id: string, lots: number, news:
   const gain = sold - cost;
   const result = `${gain >= 0 ? 'a profit' : 'a loss'} of ${money(gain)}`;
   news.push(forced
-    ? { kind: 'market', pop: 'margin', text: `${i.short} has run against you. Your broker buys in your ${lotsWord(lots)} at ${quote(i, fill)} without waiting to be asked: ${result}.` }
-    : { kind: 'market', text: `You buy in ${lotsWord(lots)} of ${i.short} at ${quote(i, fill)} and close ${lots >= p.lots ? 'your short' : 'part of your short'}: ${result}.` });
+    ? { kind: 'market', pop: 'margin', text: `${i.short} has run against you. Your broker buys in your ${lotsWord(lots)} at ${quote(i, fill)} without waiting to be asked (${result}).` }
+    : { kind: 'market', text: `You buy in ${lotsWord(lots)} of ${i.short} at ${quote(i, fill)} and close ${lots >= p.lots ? 'your short' : 'part of your short'} (${result}).` });
 }
 
 /** The month's reckoning on your shorts: the loan of the paper, the dividends you owe, and the broker's patience. Mutates the state. */
@@ -154,7 +154,7 @@ export function shortMonth(state: RailGameState, news: RailNews[]): void {
     if ((state.month === 6 || state.month === 12) && i.income && !defaulted(state, i)) owed += (p.lots * i.lot * i.income) / 2;
   }
   state.cash -= fee + owed;
-  if (owed > 0) news.push({ kind: 'market', text: `You owe the dividends and coupons on what you have sold short: ${money(owed)} this half year, paid to those who lent you the paper.` });
+  if (owed > 0) news.push({ kind: 'market', text: `You owe the dividends and coupons on what you have sold short, ${money(owed)} this half year, paid to those who lent you the paper.` });
   for (const id of Object.keys(x.short)) {
     const value = shortValue(state.exchange!, id);
     if (shortEquity(state.exchange!, id) < value * SHORT_MAINTAIN) coverShort(state, id, state.exchange!.short![id]!.lots, news, true);
@@ -222,7 +222,7 @@ function startOp(state: RailGameState, x: Exchange, news: RailNews[]): void {
   news.push({
     kind: 'market',
     text: kind === 'raid'
-      ? `A bear party is at work in ${i.short}: heavy selling for an account nobody will name, and ugly stories going round with it.${by}${you}`
+      ? `A bear party is at work in ${i.short}, with heavy selling for an account nobody will name, and ugly stories going round with it.${by}${you}`
       : `Somebody is taking all the ${i.short} that is offered, and the price climbs. The shorts are uneasy.${by}${you}`,
   });
 }
@@ -295,8 +295,8 @@ export function barredReason(state: Pick<RailGameState, 'exchangeBan'>): string 
   const b = state.exchangeBan;
   if (!b || b.months <= 0) return null;
   return b.expelled
-    ? `The Exchange has expelled you for wash sales: ${b.months} more months before it will hear an appeal.`
-    : `The Exchange has suspended you for wash sales: ${b.months} more months.`;
+    ? `The Exchange has expelled you for wash sales, with ${b.months} more months before it will hear an appeal.`
+    : `The Exchange has suspended you for wash sales for ${b.months} more months.`;
 }
 
 /** Your wash sales are before the Governing Committee. Mutates the state. */
@@ -313,10 +313,10 @@ export function committeeHears(state: RailGameState, news: RailNews[], why: stri
   state.exchangeBan = { months: expelled ? EXPEL_MONTHS : SUSPEND_MONTHS, strikes, ...(expelled ? { expelled: true } : {}) };
   news.push({
     kind: 'scandal', pop: 'inquiry',
-    reasons: [why.charAt(0).toUpperCase() + why.slice(1), ...(expelled ? ['Second offence'] : [])],
+    reasons: [why.charAt(0).toUpperCase() + why.slice(1), ...(expelled ? ['Second offense'] : [])],
     text: expelled
-      ? `The Governing Committee expels you from the Exchange for ${why}, your second offence. For three years you may deal only for cash, through other men's brokers: no short sales, no margin, no pools or corners.`
-      : `The Governing Committee suspends you from the Exchange for ${SUSPEND_MONTHS} months over ${why}, and fines you ${money(fine)}. Until then you deal only for cash: no short sales, no margin, no pools or corners.`,
+      ? `The Governing Committee expels you from the Exchange for ${why}, your second offense. For three years you may deal only for cash, through other men's brokers, with no short sales, no margin, no pools or corners.`
+      : `The Governing Committee suspends you from the Exchange for ${SUSPEND_MONTHS} months over ${why}, and fines you ${money(fine)}. Until then you deal only for cash, with no short sales, no margin, no pools or corners.`,
   });
 }
 
@@ -324,7 +324,7 @@ function banMonth(state: RailGameState, news: RailNews[]): void {
   const b = state.exchangeBan;
   if (!b || b.months <= 0) return;
   b.months -= 1;
-  if (b.months === 0) news.push({ kind: 'market', text: b.expelled ? 'The Exchange readmits you, on a promise of good behaviour.' : 'Your suspension from the Exchange is over.' });
+  if (b.months === 0) news.push({ kind: 'market', text: b.expelled ? 'The Exchange readmits you, on a promise of good behavior.' : 'Your suspension from the Exchange is over.' });
 }
 
 // ---- A baron corners your road ----
@@ -415,7 +415,7 @@ function railCornerMonth(state: RailGameState, news: RailNews[]): void {
   if (c.priceHistory.length) c.priceHistory[c.priceHistory.length - 1] = c.price;
   const raid = !state.raids[op.baron] && roll(state, 'rail-corner-raid') < 0.5;
   if (raid) state.raids[op.baron] = { target: op.railroad, months: 0, reported: 0 };
-  news.push({ kind: 'rivals', railroad: op.railroad, text: `${name} has your ${roadName(state, op.railroad)} cornered. The shorts settle at his price and he keeps ${op.bought.toLocaleString('en-US')} shares.${raid ? ' He means to use them: he is still buying, for control.' : ''}` });
+  news.push({ kind: 'rivals', railroad: op.railroad, text: `${name} has your ${roadName(state, op.railroad)} cornered. The shorts settle at his price and he keeps ${op.bought.toLocaleString('en-US')} shares.${raid ? ' He means to use them, and he is still buying, for control.' : ''}` });
 }
 
 /** Print new shares into a baron's corner on your road: the treasury takes his money and the corner breaks. Mutates the state; the caller checks first. */

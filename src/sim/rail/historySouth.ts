@@ -8,7 +8,7 @@ export const SOUTH_HISTORIES: Record<string, RoadHistory> = {
     founders: 'The Baltimore and Ohio, under a Maryland charter, to bring the capital\'s trade to Baltimore.',
     milestones: [
       [1835, 'Opens from Relay to Washington, the first railroad into the capital.'],
-      [1861, 'The only rail line into Washington when the war begins; troops are rushed down it in April.'],
+      [1861, 'The only rail line into Washington when the war begins, and troops are rushed down it in April.'],
       [1872, 'The Pennsylvania\'s Baltimore and Potomac opens a rival line into the city.'],
     ],
   },
@@ -24,7 +24,7 @@ export const SOUTH_HISTORIES: Record<string, RoadHistory> = {
     founders: 'Petersburg merchants, to take the Roanoke valley trade away from Norfolk.',
     milestones: [
       [1833, 'Opens from Petersburg to the Roanoke at Weldon.'],
-      [1864, 'Cut by Grant\'s armies in the siege of Petersburg; the Weldon Railroad battles are fought over it.'],
+      [1864, 'Cut by Grant\'s armies in the siege of Petersburg, and the Weldon Railroad battles are fought over it.'],
       [1898, 'Merged into the Atlantic Coast Line.'],
     ],
   },
@@ -59,7 +59,7 @@ export const SOUTH_HISTORIES: Record<string, RoadHistory> = {
     founders: 'Wilmington merchants, chartered as the Wilmington and Raleigh.',
     milestones: [
       [1840, 'Opens 161 miles from Wilmington to Weldon, for a time the longest railroad in the world.'],
-      [1865, 'Wilmington falls in February; the road is the last to carry supplies from the blockade runners.'],
+      [1865, 'Wilmington falls in February, and the road is the last to carry supplies from the blockade runners.'],
       [1898, 'The heart of the Atlantic Coast Line.'],
     ],
   },
@@ -75,7 +75,7 @@ export const SOUTH_HISTORIES: Record<string, RoadHistory> = {
     founders: 'The State of North Carolina and the eastern counties.',
     milestones: [
       [1858, 'Opens from Goldsboro to New Bern and the sea at Morehead City.'],
-      [1862, 'New Bern falls to the Union; the road is cut for the rest of the war.'],
+      [1862, 'New Bern falls to the Union, and the road is cut for the rest of the war.'],
       [1904, 'Leased to the Norfolk and Southern.'],
     ],
   },
@@ -83,8 +83,8 @@ export const SOUTH_HISTORIES: Record<string, RoadHistory> = {
     founders: 'The State of North Carolina, to cross the Blue Ridge to Tennessee.',
     milestones: [
       [1861, 'Reaches Morganton, and stops for the war.'],
-      [1868, 'Its special tax bonds are sold by George Swepson and Milton Littlefield; most of the money never reaches the road.'],
-      [1879, 'Convict gangs finish the Swannanoa tunnel; the road reaches Asheville in 1880.'],
+      [1868, 'Its special tax bonds are sold by George Swepson and Milton Littlefield, and most of the money never reaches the road.'],
+      [1879, 'Convict gangs finish the Swannanoa tunnel, and the road reaches Asheville in 1880.'],
       [1881, 'Sold to the Richmond and Danville.'],
     ],
   },
@@ -109,7 +109,7 @@ export const SOUTH_HISTORIES: Record<string, RoadHistory> = {
       [1833, 'The Charleston and Hamburg opens 136 miles to the Savannah, then the longest railroad in the world. Its Best Friend of Charleston was the first American-built engine in regular service.'],
       [1842, 'The branch to Columbia opens.'],
       [1865, 'Sherman\'s army tears up most of the line and burns Columbia.'],
-      [1881, 'Sold under foreclosure; later the South Carolina and Georgia, and in 1902 part of the Southern.'],
+      [1881, 'Sold under foreclosure, later the South Carolina and Georgia, and in 1902 part of the Southern.'],
     ],
   },
   'charlotte-sc': {
@@ -130,8 +130,8 @@ export const SOUTH_HISTORIES: Record<string, RoadHistory> = {
     founders: 'Charleston and Savannah men, to join the two ports.',
     milestones: [
       [1860, 'Opens along the coast between the two cities.'],
-      [1865, 'Burned and broken by Sherman\'s march and the Union raids; hardly a bridge left standing.'],
-      [1880, 'Bought by Henry Plant; part of the Plant System and in 1902 of the Atlantic Coast Line.'],
+      [1865, 'Burned and broken by Sherman\'s march and the Union raids, with hardly a bridge left standing.'],
+      [1880, 'Bought by Henry Plant, and part of the Plant System and in 1902 of the Atlantic Coast Line.'],
     ],
   },
   'georgia-rr': {
@@ -200,7 +200,7 @@ export const SOUTH_HISTORIES: Record<string, RoadHistory> = {
     ],
   },
   'brunswick-albany': {
-    founders: 'Brunswick promoters; after the war Hannibal Kimball, with Georgia\'s endorsement.',
+    founders: 'Brunswick promoters, and after the war Hannibal Kimball, with Georgia\'s endorsement.',
     milestones: [
       [1856, 'Chartered as the Brunswick and Florida.'],
       [1869, 'Kimball takes it up with a state endorsement of fifteen thousand dollars a mile.'],
@@ -211,7 +211,7 @@ export const SOUTH_HISTORIES: Record<string, RoadHistory> = {
     founders: 'David Levy Yulee, Florida\'s senator, with Northern money.',
     milestones: [
       [1861, 'Opens across the peninsula from Fernandina to Cedar Key.'],
-      [1866, 'Sold at foreclosure; Yulee keeps it.'],
+      [1866, 'Sold at foreclosure, but Yulee keeps it.'],
       [1881, 'Becomes the Florida Transit, later part of the Seaboard Air Line.'],
     ],
   },
@@ -227,7 +227,7 @@ export const SOUTH_HISTORIES: Record<string, RoadHistory> = {
     milestones: [
       [1860, 'Opens from Tallahassee to Lake City.'],
       [1869, 'Taken into the Jacksonville, Pensacola and Mobile, whose state bonds were sold by Milton Littlefield.'],
-      [1879, 'Sold under foreclosure; later part of the Seaboard.'],
+      [1879, 'Sold under foreclosure, later part of the Seaboard.'],
     ],
   },
   'jacksonville-st-augustine': {
@@ -256,7 +256,7 @@ export const SOUTH_HISTORIES: Record<string, RoadHistory> = {
     founders: 'John C. Stanton and his Boston backers, with Alabama\'s endorsement of sixteen thousand dollars a mile.',
     milestones: [
       [1868, 'Formed from the Wills Valley and the Northeast and Southwest Alabama.'],
-      [1871, 'Opens to Meridian and defaults within months; the state takes it over.'],
+      [1871, 'Opens to Meridian and defaults within months, and the state takes it over.'],
       [1877, 'Sold to Emile Erlanger\'s London group as the Alabama Great Southern.'],
     ],
   },
@@ -269,12 +269,12 @@ export const SOUTH_HISTORIES: Record<string, RoadHistory> = {
     ],
   },
   'louisville-nashville': {
-    founders: 'Louisville merchants, with the city\'s subscription; James Guthrie its president from 1860.',
+    founders: 'Louisville merchants, with the city\'s subscription, with James Guthrie its president from 1860.',
     milestones: [
       [1859, 'Opens from Louisville to Nashville.'],
       [1865, 'Comes out of the war richer than it went in, having carried for the Union armies.'],
       [1871, 'Buys the roads south of Nashville to Decatur and Montgomery.'],
-      [1880, 'Reaches New Orleans, Pensacola and Mobile; Milton Smith becomes its master.'],
+      [1880, 'Reaches New Orleans, Pensacola and Mobile, and Milton Smith becomes its master.'],
       [1902, 'Control passes to the Atlantic Coast Line.'],
     ],
   },
@@ -305,7 +305,7 @@ export const SOUTH_HISTORIES: Record<string, RoadHistory> = {
     founders: 'Memphis and north Alabama men, to give Memphis a line to the Atlantic.',
     milestones: [
       [1857, 'Opens from Memphis to Stevenson, meeting the Nashville and Chattanooga for the East.'],
-      [1862, 'The Confederacy\'s only east-west line across the Mississippi valley; Corinth is fought over it.'],
+      [1862, 'The Confederacy\'s only east-west line across the Mississippi valley, and Corinth is fought over it.'],
       [1877, 'Leased to the East Tennessee, Virginia and Georgia.'],
     ],
   },

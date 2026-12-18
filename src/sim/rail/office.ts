@@ -106,7 +106,7 @@ export function run(state: RailGameState, kind: OfficeKind, body: string, news: 
   news.push({ kind: 'politics', text: kind === 'senator'
     ? isMania(state.scenarioId)
       ? `You stand for Parliament at the next by-election in ${body}. Your agents treat the electors, and the poll is in January ${when.year}.`
-      : `You let it be known you want the ${body} Senate seat. Your friends in the legislature begin counting heads; it chooses in January ${when.year}.`
+      : `You let it be known you want the ${body} Senate seat. Your friends in the legislature begin counting heads, and it chooses in January ${when.year}.`
     : `You stand for governor of ${body}. The election is in November ${when.year}.` });
 }
 

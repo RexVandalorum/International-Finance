@@ -74,7 +74,7 @@ export function MixSliders<M extends Mix>({ mix, setMix, label, note, refusal, l
               {label[p]}
             </span>
             <span className="mix-slide">
-              <input type="range" min={0} max={100} step={5} aria-label={`${label[p]}, per cent of ${whole}`} disabled={!!barred?.(p)} aria-readonly={locked[p] || undefined}
+              <input type="range" min={0} max={100} step={5} aria-label={`${label[p]}, percent of ${whole}`} disabled={!!barred?.(p)} aria-readonly={locked[p] || undefined}
                 value={Math.round(mix[p] * 100)}
                 onChange={(e) => setMix(moveMix(mix, p, Number(e.target.value) / 100, held))}
                 onDoubleClick={() => toggle(p)} />

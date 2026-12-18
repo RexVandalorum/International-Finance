@@ -61,12 +61,12 @@ function ScenarioFacts({ scenario, plan, onPlay }: { scenario: RailScenario; pla
       </div>
       <dl className="facts">
         <div><dt>The years</dt><dd>January {arrive} to {end === null ? 'no end' : `December ${end}`}</dd></div>
-        <div><dt>Railroads</dt><dd>{roads.length ? `${roads.length} ${roads.length === 1 ? 'company' : 'companies'}, ${miles.toLocaleString('en-US')} miles` : 'None: an empty map'}</dd></div>
+        <div><dt>Railroads</dt><dd>{roads.length ? `${roads.length} ${roads.length === 1 ? 'company' : 'companies'}, ${miles.toLocaleString('en-US')} miles` : 'None, an empty map'}</dd></div>
         <div><dt>Cities</dt><dd>{scenario.cities.length}</dd></div>
         {plan ? (
           <>
             <div><dt>Rival barons</dt><dd>{rivals || 'None'}</dd></div>
-            {rivals > 0 && <div><dt>Baron starts</dt><dd>{plan.rules.starts === 'random' ? 'By chance' : `${starters} at first${starters < rivals ? `, then one every ${plan.rules.interval ?? 2}+ years` : ''}`}{plan.head > 0 ? `; ${plan.head} years' head start` : ''}</dd></div>}
+            {rivals > 0 && <div><dt>Baron starts</dt><dd>{plan.rules.starts === 'random' ? 'By chance' : `${starters} at first${starters < rivals ? `, then one every ${plan.rules.interval ?? 2}+ years` : ''}`}{plan.head > 0 ? `, with a ${plan.head} years' head start` : ''}</dd></div>}
             <div><dt>Business</dt><dd>{CLIMATES[plan.rules.economy ?? 'steady'].label}</dd></div>
             <div><dt>The market</dt><dd>{vol?.label ?? 'Historical'}</dd></div>
             <div><dt>History</dt><dd>{plan.rules.history === 'random' || plan.rules.history === false ? 'Random' : 'Historic'}</dd></div>
@@ -131,7 +131,7 @@ function SandboxSetup({ scenarios, scenarioId, setScenarioId, rules, setRules, h
           <strong>January {calendar}</strong>
         </span>
       </label>
-      <label className="desk-row" data-tip="The map's own barons come first; past them, newcomers of no history. Barons left out never come, and their roads answer to their boards."><span>Rival barons</span>
+      <label className="desk-row" data-tip="The map's own barons come first, and past them, newcomers of no history. Barons left out never come, and their roads answer to their boards."><span>Rival barons</span>
         <span className="range-row">
           <input type="range" min={0} max={MAX_RIVALS} step={1} value={rivals} aria-label="Number of rival barons" onChange={(e) => setRivals(Number(e.target.value))} />
           <strong>{rivals === 0 ? 'None' : rivals}</strong>
@@ -156,7 +156,7 @@ function SandboxSetup({ scenarios, scenarioId, setScenarioId, rules, setRules, h
       </label>
       <label className="desk-row"><span>The market</span>
         <select value={rules.volatility ?? 1} onChange={(e) => set({ volatility: Number(e.target.value) })}>
-          {VOLATILITIES.map((v) => <option key={v.value} value={v.value}>{v.label}{v.value === 1 ? ': prices move as they did' : `: prices move ${v.value < 1 ? 'half' : `${v.value} times`} as hard`}</option>)}
+          {VOLATILITIES.map((v) => <option key={v.value} value={v.value}>{v.label}{v.value === 1 ? ', prices moving as they did' : `, prices moving ${v.value < 1 ? 'half' : `${v.value} times`} as hard`}</option>)}
         </select>
       </label>
       <label className="desk-row"><span>City growth</span>
@@ -286,7 +286,7 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, o
               </button>
               <button className="choice-card" onClick={() => { setSandbox(true); if (!sandboxScenarios.some((x) => x.id === scenarioId)) setScenarioId(sandboxScenarios[0]!.id); setPage('sandbox'); }}>
                 <strong>Sandbox</strong>
-                <span className="small">Pick a map and set your own conditions: the year, from 1830 to 1930, the rivals and railroads, the state of business, how wild the market is, and more.</span>
+                <span className="small">Pick a map and set your own conditions, such as the year, from 1830 to 1930, the rivals and railroads, the state of business, how wild the market is, and more.</span>
               </button>
             </div>
           </>

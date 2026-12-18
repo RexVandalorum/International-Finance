@@ -66,7 +66,7 @@ export function MeetingModal({ network, game, railroad, act, onDone, onSelect, w
   if (small) {
     return (
       <aside className="meeting-min" aria-label="Annual meeting, set aside">
-        <span>Annual meeting: <strong>{rr.short}</strong></span>
+        <span>Annual meeting of the <strong>{rr.short}</strong></span>
         <button type="button" className="secondary small" onClick={() => setSmall(false)}>Return to the meeting</button>
       </aside>
     );
@@ -74,13 +74,13 @@ export function MeetingModal({ network, game, railroad, act, onDone, onSelect, w
   return (
     <div className="modal-back" role="presentation">
       <div className="modal meeting" role="dialog" aria-modal="true" aria-labelledby="meeting-title">
-        <button type="button" className="close minimize" aria-label="Minimize the meeting" data-tip="Minimize: the board waits while you look about" onClick={() => setSmall(true)}>–</button>
+        <button type="button" className="close minimize" aria-label="Minimize the meeting" data-tip="Minimize, and the board waits while you look about" onClick={() => setSmall(true)}>–</button>
         <p className="label">Annual meeting, {MONTH_NAMES[game.month - 1]} {game.year}</p>
         <h2 id="meeting-title">{rr.name}</h2>
         <p className="small meeting-status">
           <span className="info-chip" tabIndex={0} data-tip={bullets(
             mine ? 'You are in the chair' : `You are heard as the holder of ${stake}% of the stock`,
-            votedUnopposed(game, railroad) && 'The vote went through unopposed: no baron could stand against you and the shareholders are content',
+            votedUnopposed(game, railroad) && 'The vote went through unopposed, as no baron could stand against you and the shareholders are content',
             !isVoted && (after < seats ? `A vote today would leave your men only ${after} seats` : `A vote today would give your men ${after} seats`),
             !isVoted && after < seats && !mine && !c.challenge && 'Put up your own slate to stand for more of them',
             'Lay what you wish before the board, or leave the whole meeting to your men',

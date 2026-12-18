@@ -16,7 +16,7 @@ export const GROUP_LABEL: Record<PopGroup, string> = {
 
 const GROUP_HINT: Record<PopGroup, string> = {
   personal: 'Your wedding, a child born, a mansion or a Newport cottage bought.',
-  law: 'Every scandal with your name in it: exposés, bribes, frauds, court orders, embezzlers, deaths at your works, suits, warrants, arrest and inquiries.',
+  law: 'Every scandal with your name in it, from exposés, bribes, frauds, court orders, embezzlers, deaths at your works, suits, warrants, arrest and inquiries.',
   politics: 'Your charters and consolidations granted or refused, a boss of yours sold to a rival, and election day when you have backed candidates.',
   business: 'Winning or losing the chair of a road, a rival cornering your stock, a line opened, a road of yours in receivership, wrecks and strikes on your lines.',
   markets: 'A margin call that sells you out.',
@@ -140,7 +140,7 @@ function Defection({ game, act, id }: { game: RailGameState; act: (a: RailAction
           const cost = bidCost(game, id, t.id);
           return (
             <button key={t.id} className="bevel" disabled={!!why}
-              data-tip={why ?? `${t.months} months of his price in hand. ${odds}% he comes back; if he refuses he keeps ${formatDollars(Math.round(cost * BID_KEEP))}. One bid only.`}
+              data-tip={why ?? `${t.months} months of his price in hand. ${odds}% he comes back. If he refuses he keeps ${formatDollars(Math.round(cost * BID_KEEP))}. One bid only.`}
               onClick={() => act({ type: 'bossBid', id, tier: t.id })}>
               {t.label} {formatDollars(cost)} <span className="quiet">{odds}%</span>
             </button>

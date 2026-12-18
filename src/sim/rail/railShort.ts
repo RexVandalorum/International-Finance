@@ -67,11 +67,11 @@ export function railShortProblem(state: RailGameState, id: string, n: number): s
   const barred = barredReason(state);
   if (barred) return barred;
   if ((state.holdings[id] ?? 0) > 0) return 'Sell what you hold before you go short.';
-  if (state.orders?.some((o) => o.market === 'rail' && o.asset === id && o.side === 'buy')) return 'You have an order on the book to buy it: cancel that before you go short.';
+  if (state.orders?.some((o) => o.market === 'rail' && o.asset === id && o.side === 'buy')) return 'You have an order on the book to buy it, so cancel that before you go short.';
   const already = state.railShorts?.[id]?.shares ?? 0;
   // A new road is closely held: there is little of its stock about to borrow.
   const close = thin(c);
-  if (already + n > Math.floor(publicShares(state, id) * (close ? THIN_BORROW : 0.25))) return close ? 'The stock of a new road is closely held: your broker cannot find so many shares to borrow.' : 'Your broker cannot find so many shares to borrow.';
+  if (already + n > Math.floor(publicShares(state, id) * (close ? THIN_BORROW : 0.25))) return close ? 'The stock of a new road is closely held, and your broker cannot find so many shares to borrow.' : 'Your broker cannot find so many shares to borrow.';
   const deposit = railShortDeposit(state, id, n);
   if (state.cash < deposit) return `Your broker wants ${money(deposit)} of your own money put up, and you have not got it.`;
   return null;
@@ -115,8 +115,8 @@ export function coverRailShort(state: RailGameState, id: string, n: number, news
   const gain = sold - cost;
   const result = `${gain >= 0 ? 'a profit' : 'a loss'} of ${money(gain)}`;
   news.push(forced
-    ? { kind: 'market', railroad: id, pop: 'margin', text: `The ${short(state, id)} has run against you. Your broker buys in your ${sharesWord(n)} without waiting to be asked: ${result}.` }
-    : { kind: 'market', railroad: id, text: `You buy in ${sharesWord(n)} of the ${short(state, id)} and close ${n >= p.shares ? 'your short' : 'part of your short'}: ${result}.` });
+    ? { kind: 'market', railroad: id, pop: 'margin', text: `The ${short(state, id)} has run against you. Your broker buys in your ${sharesWord(n)} without waiting to be asked (${result}).` }
+    : { kind: 'market', railroad: id, text: `You buy in ${sharesWord(n)} of the ${short(state, id)} and close ${n >= p.shares ? 'your short' : 'part of your short'} (${result}).` });
 }
 
 /** The chance this month that the insiders of a new road call in the stock lent to you. */
@@ -135,7 +135,7 @@ function squeeze(state: RailGameState, id: string, news: RailNews[]): void {
   if (!(odds > 0) || hash(`${state.seed}|squeeze|${id}|${state.year}|${state.month}`) >= odds) return;
   const c = state.companies[id]!;
   c.price = Math.round(c.price * (1 + SQUEEZE_RISE) * 8) / 8;
-  news.push({ kind: 'market', railroad: id, pop: 'margin', text: `The ${short(state, id)} insiders call in the stock they lent and bid for what is left. There is none to be had: the bears are cornered, and the price runs up ${Math.round(SQUEEZE_RISE * 100)}% before your broker can buy you in.` });
+  news.push({ kind: 'market', railroad: id, pop: 'margin', text: `The ${short(state, id)} insiders call in the stock they lent and bid for what is left. There is none to be had. The bears are cornered, and the price runs up ${Math.round(SQUEEZE_RISE * 100)}% before your broker can buy you in.` });
   coverRailShort(state, id, p.shares, news, true);
 }
 

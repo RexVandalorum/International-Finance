@@ -25,11 +25,11 @@ export function RailShortDesk({ game, act, railroad, n, statusOnly = false }: { 
       )}
       {thin(c) && (
         <div className="small quiet">
-          {unopened(c) ? 'This road has no trains running yet.' : 'This road has run its trains less than a year.'} Its stock is closely held: there is little to borrow, the loan costs {Math.round(railShortFee(game, railroad) * 100)}% a year, and the insiders may call it in and corner you{p ? ` (about a ${Math.max(1, Math.round(squeezeChance(game, railroad) * 100))}% chance this month)` : ''}.
+          {unopened(c) ? 'This road has no trains running yet.' : 'This road has run its trains less than a year.'} Its stock is closely held. There is little to borrow, the loan costs {Math.round(railShortFee(game, railroad) * 100)}% a year, and the insiders may call it in and corner you{p ? ` (about a ${Math.max(1, Math.round(squeezeChance(game, railroad) * 100))}% chance this month)` : ''}.
         </div>
       )}
       {!statusOnly && <div className="desk-row short-buttons">
-        <button className="secondary" disabled={!!why} data-tip={why ?? 'Your broker borrows the shares and sells them; buy them back cheaper later to profit'} onClick={() => act({ type: 'shortRail', railroad, shares: n })}>
+        <button className="secondary" disabled={!!why} data-tip={why ?? 'Your broker borrows the shares and sells them. Buy them back cheaper later to profit'} onClick={() => act({ type: 'shortRail', railroad, shares: n })}>
           Sell {n.toLocaleString('en-US')} short, putting up {formatDollars(railShortDeposit(game, railroad, n))}
         </button>
         {p && <button className="secondary" disabled={!!railCoverProblem(game, railroad, back)} data-tip={railCoverProblem(game, railroad, back) ?? undefined} onClick={() => act({ type: 'coverRail', railroad, shares: back })}>Buy in {back.toLocaleString('en-US')} for {formatDollars(buyCost(c, back))}</button>}

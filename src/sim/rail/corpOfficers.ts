@@ -25,16 +25,16 @@ export function corpLabel(kind: CorpKind, post: CorpPost): string {
 }
 export function corpDuty(kind: CorpKind, post: CorpPost): string {
   return {
-    president: kind === 'line' ? 'Calls on the shippers and the travelling public and keeps the agents up to the mark. An able man fills the boats.' : 'Finds the buyers and holds them. An able man sells more of the output, and at better prices.',
-    manager: kind === 'line' ? 'Runs the boats: crews, coal and the repair yards. An able man runs them cheaper and loses fewer.' : 'Runs the works: the hands, the stuff and the plant. An able man runs it cheaper and has fewer accidents.',
-    treasurer: 'Keeps the books, deals with the bond houses and holds the keys to the safe. An able man borrows cheaper; a light-fingered one helps himself.',
+    president: kind === 'line' ? 'Calls on the shippers and the traveling public and keeps the agents up to the mark. An able man fills the boats.' : 'Finds the buyers and holds them. An able man sells more of the output, and at better prices.',
+    manager: kind === 'line' ? 'Runs the boats, with their crews, coal and the repair yards. An able man runs them cheaper and loses fewer.' : 'Runs the works, with the hands, the stuff and the plant. An able man runs it cheaper and has fewer accidents.',
+    treasurer: 'Keeps the books, deals with the bond houses and holds the keys to the safe. An able man borrows cheaper, and a light-fingered one helps himself.',
     counsel: 'Fights the claims after an accident or a wreck, and settles for less the abler he is.',
   }[post];
 }
 export const CORP_VACANCY_TIP: Record<CorpPost, string> = {
-  president: 'No one minds the buyers: takings 1.5% lower.',
-  manager: 'The foremen run things as they please: working costs 2% higher and 10% more accidents.',
-  treasurer: 'Clerks keep the books with no one over them: 1.5% of takings goes astray, and bonds cost half a point more.',
+  president: 'No one minds the buyers. Takings 1.5% lower.',
+  manager: 'The foremen run things as they please. Working costs 2% higher and 10% more accidents.',
+  treasurer: 'Clerks keep the books with no one over them. 1.5% of takings goes astray, and bonds cost half a point more.',
   counsel: 'Every claim is paid at the asking price, and 15% more besides.',
 };
 /** Takings with no president, and working costs and accidents with no manager. */

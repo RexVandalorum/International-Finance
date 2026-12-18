@@ -121,7 +121,7 @@ export function ContractorPicker({ game, terms, setTerms, localOnly = false, quo
         <>
           <label className="road-pick" data-tip={`${SHELL_CONTRACTOR.blurb} Paid in bonds or stock, it keeps its margin in that paper, for you to hold or sell from its charter.`}>Markup
             <select value={terms.markup ?? '5'} onChange={(e) => setTerms({ ...terms, markup: e.target.value })}>
-              {Object.entries(SHELL_MARKUPS).map(([m, x]) => <option key={m} value={m}>{m}% over cost: keep {pct(1 - 1 / x)}, {MARKUP_RISK[m] ?? ''}</option>)}
+              {Object.entries(SHELL_MARKUPS).map(([m, x]) => <option key={m} value={m}>{m}% over cost, keeping {pct(1 - 1 / x)}, {MARKUP_RISK[m] ?? ''}</option>)}
             </select>
           </label>
         </>

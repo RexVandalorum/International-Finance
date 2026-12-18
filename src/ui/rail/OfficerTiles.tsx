@@ -103,7 +103,7 @@ export function BoardTeam({ kind, plan, label, onAppoint, appointTop }: { kind: 
   const actions = (
     <div className="pool-actions">
       <button type="button" className="primary" disabled={idle}
-        data-tip={idle ? 'The board would change nothing.' : `Salaries ${cost.salaries >= 0 ? 'up' : 'down'} ${formatDollars(Math.abs(cost.salaries))} a year${cost.severance ? `; ${formatDollars(cost.severance)} severance` : ''}.`}
+        data-tip={idle ? 'The board would change nothing.' : `Salaries ${cost.salaries >= 0 ? 'up' : 'down'} ${formatDollars(Math.abs(cost.salaries))} a year${cost.severance ? `, with ${formatDollars(cost.severance)} severance` : ''}.`}
         onClick={() => onAppoint(brief)}>Appoint</button>
       {!idle && <span className="quiet small">{cost.salaries >= 0 ? '+' : '−'}{formatDollars(Math.abs(cost.salaries))}/yr{cost.severance ? `, ${formatDollars(cost.severance)} severance` : ''}</span>}
     </div>

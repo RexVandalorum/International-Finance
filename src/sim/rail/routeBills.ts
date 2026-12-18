@@ -186,8 +186,8 @@ export function routeClaimProblem(state: RailGameState, billId: string, railroad
   if (!canManage(state, railroad)) return 'Not a road you run.';
   if (state.routeAsks?.[billId]) return 'Already before the house.';
   const wait = (state.routeRefused?.[`${railroad}|${billId}`] ?? 0) - monthsOf(state);
-  if (wait > 0) return `The house refused it; ask again in ${wait} mo.`;
-  if (state.routeBillsWithdrawn?.includes(billId) || routeJoinedBy(state, bill)) return 'Withdrawn: a road already joins them.';
+  if (wait > 0) return `The house refused it, so ask again in ${wait} mo.`;
+  if (state.routeBillsWithdrawn?.includes(billId) || routeJoinedBy(state, bill)) return 'Withdrawn, as a road already joins them.';
   if (routeBonus(state, bill) <= 0) return 'No direct line can be surveyed.';
   return null;
 }
@@ -259,7 +259,7 @@ export function askRouteBill(state: RailGameState, billId: string, railroad: str
   (state.routeAsks ??= {})[billId] = { railroad, filed: monthsOf(state), support: supportFromOdds(startOdds(state, billId, railroad)), monthsLeft: ROUTE_VOTE_MONTHS, ...(by ? { by } : {}) };
   const short = worldOf(state).network.railroads.get(railroad)?.short ?? railroad;
   const against = rivalsFor(state, billId, railroad);
-  news.push({ kind: 'politics', railroad, text: `The ${short} asks the ${ROUTE_STATE} legislature for the state's bonus on a line from ${routeBillTitle(state, bill)}, ${money(routeBonus(state, bill))}. The house votes in ${ROUTE_VOTE_MONTHS} months; work it from the bill's tile under Politics.${against.length ? ` ${against.join(' and ')} will work against it.` : ''}` });
+  news.push({ kind: 'politics', railroad, text: `The ${short} asks the ${ROUTE_STATE} legislature for the state's bonus on a line from ${routeBillTitle(state, bill)}, ${money(routeBonus(state, bill))}. The house votes in ${ROUTE_VOTE_MONTHS} months. Work it from the bill's tile under Politics.${against.length ? ` ${against.join(' and ')} will work against it.` : ''}` });
 }
 
 /** Why you can't make this move on the claim before the house now, or null. */
@@ -369,7 +369,7 @@ export function claimRouteBill(state: RailGameState, billId: string, railroad: s
   (state.routeBills ??= {})[billId] = claim;
   lend(state, claim, billId, installment(total, 1));
   const short = worldOf(state).network.railroads.get(railroad)?.short ?? railroad;
-  news.push({ kind: 'politics', railroad, text: `The ${ROUTE_STATE} legislature votes the ${short} the state's bonus for a line from ${routeBillTitle(state, bill)}: ${money(total)} lent free of interest, ${money(installment(total, 1))} now. It must reach ${worldOf(state).network.cities.get(bill.to)?.name} within ${bill.months / 12} years.` });
+  news.push({ kind: 'politics', railroad, text: `The ${ROUTE_STATE} legislature votes the ${short} the state's bonus for a line from ${routeBillTitle(state, bill)}, ${money(total)} lent free of interest, ${money(installment(total, 1))} now. It must reach ${worldOf(state).network.cities.get(bill.to)?.name} within ${bill.months / 12} years.` });
 }
 
 /** The months a claim has left before its deadline. */
@@ -422,7 +422,7 @@ export function pressProblem(state: RailGameState, billId: string): string | nul
   if (claim.pressed !== undefined) return 'Already pressed.';
   if (!canManage(state, claim.railroad)) return 'Not a road you run.';
   const lacks = pressLacks(state);
-  if (lacks.length) return `Needs: ${lacks.join(', ').toLowerCase()}.`;
+  if (lacks.length) return `Still needs ${lacks.join(', ').toLowerCase()}.`;
   if (pressAmount(state, claim) <= 0) return 'Nothing left owed.';
   return null;
 }
@@ -510,7 +510,7 @@ export function routeBillsMonth(state: RailGameState, news: RailNews[]): void {
     if (reached) {
       lend(state, claim, billId, installment(claim.total, 3));
       claim.status = 'done';
-      news.push({ kind: 'politics', railroad: id, text: `The ${short} joins ${title}. The state pays the last of its bonus, ${money(installment(claim.total, 3))}; the ${money(claim.total)} falls due in ${Math.floor(claim.at / 12) + ROUTE_REPAY_YEARS}.` });
+      news.push({ kind: 'politics', railroad: id, text: `The ${short} joins ${title}. The state pays the last of its bonus, ${money(installment(claim.total, 3))}, and the ${money(claim.total)} falls due in ${Math.floor(claim.at / 12) + ROUTE_REPAY_YEARS}.` });
       continue;
     }
     if (monthsOf(state) >= claim.at + bill.months) {

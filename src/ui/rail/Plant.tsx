@@ -42,7 +42,7 @@ export function PlantSection({ game, railroad, mine }: { game: RailGameState; ra
       <h3>Engines and Plant<Help topic="plant" /></h3>
       <dl className="fin-tiles">
         <Tile label="Carries" value={`${Math.round(carries * 100)}%`} tone={carries < 0.9 ? 'down' : undefined}
-          tip={`Of what a typical road's track carries in ${year}: about ${Math.round((SINGLE_CAPACITY * p.capacity) / 1000).toLocaleString('en-US')}k tons and passengers a month on single track, where a typical road carries ${Math.round((SINGLE_CAPACITY * typical) / 1000).toLocaleString('en-US')}k`} />
+          tip={`Of what a typical road's track carries in ${year}, about ${Math.round((SINGLE_CAPACITY * p.capacity) / 1000).toLocaleString('en-US')}k tons and passengers a month on single track, where a typical road carries ${Math.round((SINGLE_CAPACITY * typical) / 1000).toLocaleString('en-US')}k`} />
         <Tile label="Engine runs" value={`${p.range} mi`} tip="Before the engine is changed, coaled and watered" />
         <Tile label="Shippers' view" value={appeal > 1.005 ? `${Math.round((appeal - 1) * 100)}% worse` : 'As good as any'} tone={appeal > 1.03 ? 'down' : undefined}
           tip={appeal > 1.005 ? 'Shippers count old engines and cars as a costlier rate' : 'Engines and cars of the day'} />
@@ -72,7 +72,7 @@ export function PlantSection({ game, railroad, mine }: { game: RailGameState; ra
         </tbody>
       </table>
       {mine && gap > 0.5 && <p className={`small${gap > 1 ? ' down' : ''}`}>The men grumble at the old engines and couplers that maim them, and it tells on their temper.</p>}
-      {heavy && <p className="small down">The engines are too heavy for the iron rails and must run light and slow: they work as if rated {rating(effectiveEngines(p.tech, p.rails))}. Relaying with steel lets them pull full trains.</p>}
+      {heavy && <p className="small down">The engines are too heavy for the iron rails and must run light and slow, working as if rated {rating(effectiveEngines(p.tech, p.rails))}. Relaying with steel lets them pull full trains.</p>}
     </>
   );
 }

@@ -68,8 +68,8 @@ export function CrossingPicker({ rivers, year, chosen, setChosen, quote }: { riv
           <fieldset key={river} className="crossing-pick">
             <legend>Crossing the {river}</legend>
             <p className="quiet small">
-              {early ? `No railroad has bridged the ${river} yet; the first bridge came about ${early}. A bridge now is more costly and slower the further it runs ahead of the art, ` : `Choose how the line gets over the ${river}. `}
-              A cheap low bridge goes out with the first great flood; stone stands, at a price{year < BRIDGE_TYPES.iron.from ? ', until iron trusses come in' : ''}. A ferry cannot wash out, but every train waits on the boat.
+              {early ? `No railroad has bridged the ${river} yet, and the first bridge came about ${early}. A bridge now is more costly and slower the further it runs ahead of the art, ` : `Choose how the line gets over the ${river}. `}
+              A cheap low bridge goes out with the first great flood, while stone stands, at a price{year < BRIDGE_TYPES.iron.from ? ', until iron trusses come in' : ''}. A ferry cannot wash out, but every train waits on the boat.
             </p>
             <CrossingBoxes river={river} year={year} value={value} onPick={(t) => setChosen({ ...chosen, [river]: t })} quote={(t) => quote(river, t)} />
           </fieldset>
@@ -161,7 +161,7 @@ export function CrossingsDesk({ network, game, railroad, act }: { network: Netwo
   if (!xs.length && !under.length) return null;
   return (
     <div className="crossings">
-      <h3 data-tip="Where the road crosses a great river. Cheap bridges go out in floods and to steamboats; the engineers write when one does.">Bridges and Ferries</h3>
+      <h3 data-tip="Where the road crosses a great river. Cheap bridges go out in floods and to steamboats, and the engineers write when one does.">Bridges and Ferries</h3>
       <ul className="plain crossing-list">
         {xs.map((x) => {
           const going = under.find((w) => w.river === x.river && ((w.from === x.from && w.to === x.to) || (w.from === x.to && w.to === x.from)));
@@ -185,12 +185,12 @@ export function CrossingsDesk({ network, game, railroad, act }: { network: Netwo
             <li key={w.id}>
               <div className="project-head">
                 <span>{w.repair ? 'Repairing the' : `${BRIDGE_TYPES[w.type].label} over the`} {w.repair ? `${w.river} crossing` : w.river}, {name(w.from)} to {name(w.to)}</span>
-                <IconButton icon="halt" className="halt-btn" text="Halt work" label="Halt work" tip="Halt work; what is spent is lost" onClick={() => act({ type: 'cancelCrossing', id: w.id })} />
+                <IconButton icon="halt" className="halt-btn" text="Halt work" label="Halt work" tip="Halt work, and what is spent is lost" onClick={() => act({ type: 'cancelCrossing', id: w.id })} />
               </div>
               <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((w.spent / w.cost) * 100)}>
                 <span style={{ width: `${(w.spent / w.cost) * 100}%` }} />
               </div>
-              <p className={`small ${w.stalled ? 'down' : 'quiet'}`}>{w.stalled ? 'Stopped: the contractors want paying. ' : ''}{formatDollars(w.spent)} of {formatDollars(w.cost)}.</p>
+              <p className={`small ${w.stalled ? 'down' : 'quiet'}`}>{w.stalled ? 'Stopped, as the contractors want paying. ' : ''}{formatDollars(w.spent)} of {formatDollars(w.cost)}.</p>
             </li>
           ))}
         </ul>

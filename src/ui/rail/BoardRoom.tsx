@@ -46,7 +46,7 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
   const isVoted = voted(game, railroad);
   const v = countVotes(game, railroad);
   const forecast = c.controller === PLAYER
-    ? (v.winner === 'management' ? `A vote now keeps you in the chair with ${seatsFor(game, railroad)} of the ${BOARD_SEATS} seats.` : 'A vote now would take the chair from you: canvass, or buy stock, before you call it.')
+    ? (v.winner === 'management' ? `A vote now keeps you in the chair with ${seatsFor(game, railroad)} of the ${BOARD_SEATS} seats.` : 'A vote now would take the chair from you. Canvass, or buy stock, before you call it.')
     : stood
       ? (v.winner === 'challenger' || seatsFor(game, railroad) > BOARD_SEATS / 2 ? 'A vote now carries your slate into the chair.' : `A vote now seats ${seatsFor(game, railroad)} of your men, short of a majority.`)
       : `Without a slate your men keep at most ${Math.min(c.directors ?? 0, seatsFor(game, railroad))} seats.`;
@@ -72,7 +72,7 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
         })}
       </div>
       <p className="small" data-tip={bullets(
-        others > 0 && `Others: ${table.filter((t) => t.who !== PLAYER).map((t) => `${nameOf(t.who)} ${t.seats}`).join(', ')}`,
+        others > 0 && `Others hold ${table.filter((t) => t.who !== PLAYER).map((t) => `${nameOf(t.who)} ${t.seats}`).join(', ')}`,
         canvasser && `${canvasser.replace(/^./, (m) => m.toUpperCase())} ${c.controller === c.rivalCanvass ? 'is canvassing the proxies to hold the chair' : 'is canvassing the proxies against you this year'}`,
         `The board sits in ${MONTH_NAMES[c.meetingMonth - 1]}${open ? ', and is sitting now' : wait === 0 ? '' : `, ${wait} month${wait === 1 ? '' : 's'} from now`}`,
       ) || undefined}>
@@ -80,7 +80,7 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
         {canvasser && <> <strong className="down">{canvasser.replace(/^./, (m) => m.toUpperCase())} is canvassing.</strong></>}
       </p>
       {!onBoard(game, railroad) ? (
-        <p className="quiet small" data-tip="With it you may put up directors of your own and lay motions before the board when it sits.">Not on the board: you need {formatPct(BOARD_STAKE, 0)} of the stock, {Math.ceil(c.shares * BOARD_STAKE).toLocaleString('en-US')} shares.</p>
+        <p className="quiet small" data-tip="With it you may put up directors of your own and lay motions before the board when it sits.">Not on the board, as you need {formatPct(BOARD_STAKE, 0)} of the stock, {Math.ceil(c.shares * BOARD_STAKE).toLocaleString('en-US')} shares.</p>
       ) : !open ? (
         meeting ? <p className="quiet small">The board sits in the month of the annual meeting.</p> : null
       ) : (
@@ -155,7 +155,7 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
                         {terms && <p className="small">The price is <strong>{formatDollars(terms.price)}</strong>, {cur()}{terms.perShare.toFixed(2)} for each of their {game.companies[target]!.shares.toLocaleString('en-US')} shares.</p>}
                         {terms && <MixPicker mix={mix} setMix={setMix} terms={terms} buyerShort={rr.short} treasury={c.treasury} />}
                         {c.controller === PLAYER && target && <NamePicker game={game} buyer={railroad} target={target} keep={rr.name} name={newName} setName={setNewName} />}
-                        {terms && <p className="quiet small" data-tip={terms.toYou > 0 ? `${formatDollars(terms.toYou)} in money would come to you for your own shares` : undefined}>You would hold {formatPct(terms.yourStakeAfter, 0)} of the joined road. Their board: {chanceWord(mergerChance(game, railroad, target, mix)).toLowerCase()}.</p>}
+                        {terms && <p className="quiet small" data-tip={terms.toYou > 0 ? `${formatDollars(terms.toYou)} in money would come to you for your own shares` : undefined}>You would hold {formatPct(terms.yourStakeAfter, 0)} of the joined road. Their board is {chanceWord(mergerChance(game, railroad, target, mix)).toLowerCase()}.</p>}
                       </>
                     ) : <p className="quiet small">No solvent road of this gauge connects with the {rr.short}.</p>)}
                     {opp.length > 0 && <p className="small opposed" data-tip={risk > 0 ? `If it carries, ${formatPct(risk, 0)} that they go to court (${formatDollars(INJUNCTION_COST)}) and enjoin it for the year.` : undefined}>Opposed by {opp.map((o) => `${controllerName(network.scenario, o.who)} (${o.seats} seat${o.seats === 1 ? '' : 's'})`).join(' and ')}.</p>}
