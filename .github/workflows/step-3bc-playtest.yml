@@ -1,9 +1,9 @@
-name: Step 3B-3C playtest
+name: Step 3B-3C browser smoke
 on:
   push:
     branches: [iron-barons/step-3bc-playtest]
 jobs:
-  playtest:
+  browser-smoke:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -13,18 +13,19 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - run: mkdir -p playtest && python .github/playtest/inline.py dist 'playtest/The Iron Barons - Steps 3B and 3C.html'
+      - run: npx vite-node .github/playtest/fixture.ts
+      - run: npm install --no-save playwright
+      - run: |
+          if command -v google-chrome >/dev/null; then
+            CHROME_BIN="$(command -v google-chrome)" node .github/playtest/smoke.cjs
+          else
+            npx playwright install chromium --with-deps
+            CHROME_BIN="$(node -e "console.log(require('playwright').chromium.executablePath())")" node .github/playtest/smoke.cjs
+          fi
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: iron-barons-step-3bc
-          path: dist/
+          name: iron-barons-standalone-3bc
+          path: playtest/The Iron Barons - Steps 3B and 3C.html
           retention-days: 7
-  focused-test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npx vitest run src/sim/rail/scheduler.test.ts src/ui/rail/saveStorage.test.ts src/ui/rail/clock.test.ts
