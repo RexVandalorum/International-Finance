@@ -26,15 +26,15 @@ export function marketStep(state: RailGameState, action: RailAction): RailGameSt
   switch (action.type) {
     case 'buy': {
       const c = state.companies[action.railroad];
-      const n = Math.floor(action.shares);
-      if (!c || n <= 0 || n > publicShares(state, action.railroad) || state.railShorts?.[action.railroad]) return state;
+      const n = action.shares;
+      if (!c || !Number.isSafeInteger(n) || n <= 0 || n > publicShares(state, action.railroad) || state.railShorts?.[action.railroad]) return state;
       const cost = buyCost(c, n) * (1 - tradeEdge(state));
+      if (!Number.isFinite(cost) || cost <= 0) return state;
       const terms = action.margin ? marginBuy(state, action.railroad, cost) : cost > state.cash ? 'short' : { cash: cost, loan: 0 };
       if (!action.margin) {
         if (terms === 'short') return state;
         const next = structuredClone(state);
-        buyShares(next, action.railroad, n);
-        return next;
+        return buyShares(next, action.railroad, n) ? next : state;
       }
       if (typeof terms === 'string') return state;
       const next = structuredClone(state);
@@ -49,14 +49,14 @@ export function marketStep(state: RailGameState, action: RailAction): RailGameSt
     case 'sell': {
       const c = state.companies[action.railroad];
       const held = state.holdings[action.railroad] ?? 0;
-      const n = Math.min(Math.floor(action.shares), held);
-      if (!c || n <= 0) return state;
+      if (!c || !Number.isSafeInteger(action.shares) || action.shares <= 0) return state;
+      const n = Math.min(action.shares, held);
+      if (!Number.isSafeInteger(n) || n <= 0) return state;
       const next = structuredClone(state);
-      sellShares(next, action.railroad, n);
-      return next;
+      return sellShares(next, action.railroad, n) > 0 ? next : state;
     }
     case 'repayMargin': {
-      if (marginLoan(state) <= 0 || state.cash <= 0) return state;
+      if (!Number.isFinite(action.amount) || action.amount <= 0 || marginLoan(state) <= 0 || state.cash <= 0) return state;
       const next = structuredClone(state);
       repayMargin(next, action.amount);
       return next;
