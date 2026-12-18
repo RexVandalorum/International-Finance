@@ -61,6 +61,12 @@ jobs:
           output.write_text(html, encoding='utf-8')
           print(f'{output}: {output.stat().st_size:,} bytes')
           PY
+      - name: Test save and recovery controls in Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright tsx
+          npx playwright install --with-deps chromium
+          npx tsx scripts/step2-fixtures.ts
+          node scripts/step2-smoke.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: The-Iron-Barons-Step-2
