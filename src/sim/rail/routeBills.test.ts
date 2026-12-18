@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newRailGame, railStep, worldOf, type RailGameState } from './railGame';
 import { PLAYER } from './control';
 import { baronActive } from './rivals';
-import { BARON_ASK_CHANCE, grantRouteAsks, installment, RIVAL_OPPOSITION, ROUTE_RETRY_MONTHS, ROUTE_VOTE_MONTHS, routeVoteOdds, joins, openRouteBills, PRESS_SHARE_MIN, pressProblem, received, ROUTE_BILLS, ROUTE_LENDER, routeBillById, routeBillsMonth, routeBonus, routeClaimProblem, stillOwed } from './routeBills';
+import { routeMoveProblem, BARON_ASK_CHANCE, grantRouteAsks, installment, RIVAL_OPPOSITION, ROUTE_RETRY_MONTHS, ROUTE_VOTE_MONTHS, routeVoteOdds, joins, openRouteBills, PRESS_SHARE_MIN, pressProblem, received, ROUTE_BILLS, ROUTE_LENDER, routeBillById, routeBillsMonth, routeBonus, routeClaimProblem, stillOwed } from './routeBills';
 import { INDIANA_TIMELINE } from './eventsIndiana';
 import { DEFAULT_SPEC, survey } from './building';
 import { buildPrice } from './prices';
@@ -215,5 +215,35 @@ describe('Railroad Fever route bonus bills', () => {
       const route = g.indiana!.schemes[claim.railroad]!.route;
       expect([route[0], route[route.length - 1]]).toEqual([bill.from, bill.to]);
     }
+  });
+
+  it('lets you work a claim before the house with the same moves as any bill, for it or against it', () => {
+    let g = game();
+    g.cash = 1_000_000;
+    g = railStep(g, { type: 'claimRouteBill', bill: 'new-albany-lafayette', railroad: ROAD });
+    const before = routeVoteOdds(g, 'new-albany-lafayette', ROAD);
+    expect(routeMoveProblem(g, 'new-albany-lafayette', 'governor')).toMatch(/Not on a bonus claim/);
+    expect(routeMoveProblem(g, 'new-albany-lafayette', 'press')).toBeNull();
+    g = railStep(g, { type: 'routeBillMove', bill: 'new-albany-lafayette', move: 'testify', side: 1 });
+    g = railStep(g, { type: 'routeBillMove', bill: 'new-albany-lafayette', move: 'press', side: 1 });
+    const after = routeVoteOdds(g, 'new-albany-lafayette', ROAD);
+    expect(after).toBeGreaterThan(before);
+    expect(routeMoveProblem(g, 'new-albany-lafayette', 'testify')).toMatch(/testified/);
+    // Enough work carries the vote.
+    g.routeAsks!['new-albany-lafayette']!.support = 0.3;
+    g = structuredClone(g);
+    g.month += ROUTE_VOTE_MONTHS;
+    routeBillsMonth(g, []);
+    expect(g.routeBills!['new-albany-lafayette']!.railroad).toBe(ROAD);
+  });
+
+  it("lets you work against a baron's claim", () => {
+    let g = newRailGame(ID, 4);
+    g.cash = 1_000_000;
+    while (!Object.keys(g.routeAsks ?? {}).length) g = railStep(g, { type: 'endTurn' });
+    const [billId, ask] = Object.entries(g.routeAsks!)[0]!;
+    const before = routeVoteOdds(g, billId, ask.railroad);
+    g = railStep(g, { type: 'routeBillMove', bill: billId, move: 'dinners', side: -1 });
+    expect(routeVoteOdds(g, billId, ask.railroad)).toBeLessThan(before);
   });
 });

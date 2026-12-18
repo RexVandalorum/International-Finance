@@ -1152,6 +1152,7 @@ export interface RailGameState {
 
 export type RailAction =
   | { type: 'claimRouteBill'; bill: string; railroad: string }
+  | { type: 'routeBillMove'; bill: string; move: FederalMove; side: 1 | -1 }
   | { type: 'pressRouteBill'; bill: string }
   | { type: 'buy'; railroad: string; shares: number; margin?: boolean }
   | { type: 'repayMargin'; amount: number }

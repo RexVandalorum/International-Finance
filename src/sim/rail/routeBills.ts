@@ -9,6 +9,8 @@ import { foundForBill } from './indiana';
 import { opinionIn } from './opinion';
 import { effectiveMood } from './politics';
 import { baronActive } from './rivals';
+import { applyBillMove, billMoveProblem, type BillTrack, type FederalMove } from './federal';
+import type { Rng } from '../rng';
 import { hired, reachIn } from './lobbyist';
 import { cur } from './money';
 import { buildPrice } from './prices';
@@ -81,8 +83,13 @@ export const OPPORTUNE_ASK_CHANCE = 0.04;
 /** What each baron who wants the bill for himself takes off another's odds in the vote. */
 export const RIVAL_OPPOSITION = 0.12;
 
-/** A claim before the legislature. */
-export interface RouteAsk {
+/** How far the members' feeling can carry a vote either way: the vote passes when support plus a draw within this of nothing is over 0. */
+export const ROUTE_VOTE_SWING = 0.25;
+/** Moves that mean nothing on a bonus claim: there is no veto to ask the governor for, and nothing to amend. */
+export const ROUTE_NO_MOVES: FederalMove[] = ['governor', 'amend'];
+
+/** A claim before the legislature, worked like any bill with the same moves. */
+export interface RouteAsk extends BillTrack {
   railroad: string;
   /** Months since year 0 when it went before the house. */
   filed: number;
@@ -214,8 +221,28 @@ export function rivalsFor(state: RailGameState, billId: string, railroad: string
   return worldOf(state).scenario.barons.filter((b) => b.aims?.bill === billId && b.id !== owner && baronActive(state, b)).map((b) => b.name);
 }
 
-/** The odds the house grants this road the bill: a friendly house, and for you your friends, people and agents there; less for every baron who wants it himself. */
+/** Support for a claim from its odds, and back: the vote is support plus an even draw within the swing either way. */
+export const supportFromOdds = (odds: number) => (odds - 0.5) * 2 * ROUTE_VOTE_SWING;
+export const oddsFromSupport = (support: number) => Math.max(0, Math.min(1, 0.5 + support / (2 * ROUTE_VOTE_SWING)));
+
+/**
+ * The odds the house grants this road the bill. Before the house, what its
+ * support says, moved by everyone's work on it; otherwise where a claim would
+ * start: a friendly house, and for you your friends, people and agents there;
+ * less for every baron who wants it himself.
+ */
 export function routeVoteOdds(state: RailGameState, billId: string, railroad: string): number {
+  const ask = state.routeAsks?.[billId];
+  if (ask && ask.railroad === railroad) return oddsFromSupport(askSupport(state, billId, ask));
+  return startOdds(state, billId, railroad);
+}
+
+/** A claim's support, for a claim filed before support was kept. */
+function askSupport(state: RailGameState, billId: string, ask: RouteAsk): number {
+  return ask.support ?? supportFromOdds(startOdds(state, billId, ask.railroad));
+}
+
+function startOdds(state: RailGameState, billId: string, railroad: string): number {
   let p = 0.55 + 0.25 * effectiveMood(state, ROUTE_STATE);
   if (state.companies[railroad]?.controller === PLAYER || canManage(state, railroad)) {
     p += 0.15 * opinionIn(state, ROUTE_STATE) + 0.08 * Math.min(3, influence(state, ROUTE_STATE));
@@ -229,10 +256,26 @@ export function routeVoteOdds(state: RailGameState, billId: string, railroad: st
 /** Put a claim before the house, which votes on it in two months. Mutates the state; for you, the caller checks routeClaimProblem first. */
 export function askRouteBill(state: RailGameState, billId: string, railroad: string, news: RailNews[], by?: string): void {
   const bill = routeBillById(billId)!;
-  (state.routeAsks ??= {})[billId] = { railroad, filed: monthsOf(state), ...(by ? { by } : {}) };
+  (state.routeAsks ??= {})[billId] = { railroad, filed: monthsOf(state), support: supportFromOdds(startOdds(state, billId, railroad)), monthsLeft: ROUTE_VOTE_MONTHS, ...(by ? { by } : {}) };
   const short = worldOf(state).network.railroads.get(railroad)?.short ?? railroad;
   const against = rivalsFor(state, billId, railroad);
-  news.push({ kind: 'politics', railroad, text: `The ${short} asks the ${ROUTE_STATE} legislature for the state's bonus on a line from ${routeBillTitle(state, bill)}, ${money(routeBonus(state, bill))}. The house votes in ${ROUTE_VOTE_MONTHS} months.${against.length ? ` ${against.join(' and ')} will work against it.` : ''}` });
+  news.push({ kind: 'politics', railroad, text: `The ${short} asks the ${ROUTE_STATE} legislature for the state's bonus on a line from ${routeBillTitle(state, bill)}, ${money(routeBonus(state, bill))}. The house votes in ${ROUTE_VOTE_MONTHS} months; work it from the bill's tile under Politics.${against.length ? ` ${against.join(' and ')} will work against it.` : ''}` });
+}
+
+/** Why you can't make this move on the claim before the house now, or null. */
+export function routeMoveProblem(state: RailGameState, billId: string, move: FederalMove): string | null {
+  if (ROUTE_NO_MOVES.includes(move)) return 'Not on a bonus claim.';
+  const ask = state.routeAsks?.[billId];
+  if (!ask) return 'No claim on it before the house.';
+  return billMoveProblem(state, ROUTE_STATE, { ...ask, support: askSupport(state, billId, ask) }, move);
+}
+
+/** Work the house on a claim before it, for it or against it, as on any bill. Mutates the state; the caller checks routeMoveProblem. */
+export function routeMove(state: RailGameState, billId: string, move: FederalMove, side: 1 | -1, rng: Rng, news: RailNews[]): void {
+  const ask = state.routeAsks![billId]!;
+  ask.support = askSupport(state, billId, ask);
+  const short = worldOf(state).network.railroads.get(ask.railroad)?.short ?? ask.railroad;
+  applyBillMove(state, ROUTE_STATE, ask, `The ${short}'s claim on the ${routeBillTitle(state, routeBillById(billId)!)} bonus`, move, side, rng, news);
 }
 
 /** Grant every claim before the house at once, as though the members had all said aye. For tests. Mutates the state. */
@@ -253,10 +296,13 @@ function routeVotes(state: RailGameState, news: RailNews[]): void {
       delete state.routeAsks[billId];
       continue;
     }
-    if (monthsOf(state) < ask.filed + ROUTE_VOTE_MONTHS) continue;
+    ask.support = askSupport(state, billId, ask);
+    // A member on your retainer leans the house your way: for your claim, against a baron's.
+    if ((state.legislatures?.[ROUTE_STATE]?.lobbied ?? 0) > 0) ask.support = Math.max(-1, Math.min(1, ask.support + (canManage(state, id) ? 0.015 : -0.015)));
+    ask.monthsLeft = ask.filed + ROUTE_VOTE_MONTHS - monthsOf(state);
+    if (ask.monthsLeft > 0) continue;
     delete state.routeAsks[billId];
-    const odds = routeVoteOdds(state, billId, id);
-    if (hash(`${state.seed}|routeVote|${billId}|${ask.filed}|${id}`) < odds) claimRouteBill(state, billId, id, news);
+    if (ask.support + (hash(`${state.seed}|routeVote|${billId}|${ask.filed}|${id}`) - 0.5) * 2 * ROUTE_VOTE_SWING > 0) claimRouteBill(state, billId, id, news);
     else {
       (state.routeRefused ??= {})[`${id}|${billId}`] = monthsOf(state) + ROUTE_RETRY_MONTHS;
       const against = rivalsFor(state, billId, id);
