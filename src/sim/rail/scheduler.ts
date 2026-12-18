@@ -1,18 +1,23 @@
+import { dateAt, datedNews } from './chronology';
+import { blackFridayDue, strikeReviewDue } from './events';
 import { daysIn } from './calendar';
 import { weekOf } from './exchange';
 import { railStep, type RailAction, type RailGameState } from './railGame';
 
-/** Stamp desk transactions and weekly brokerage news on their effective day.
- * Preserve the existing, deliberately delayed monthly news until Step 3D. */
+ /** Stamp new desk transactions and scheduled events on their effective day.
+ * Existing notices (including older saves' historical delivery days) stay intact. */
 function stamp(g: RailGameState): RailGameState {
   if (g.news.every(n => n.day)) return g;
-  return { ...g, news: g.news.map(n => n.day ? n : { ...n, day: n.kind === 'report' ? 1 : g.clock.day }) };
+  const at = dateAt(g);
+  const fresh = datedNews(g.news.filter(n => !n.day), at, at, `command:${g.clock.sequence}`);
+  let i = 0;
+  return { ...g, news: g.news.map(n => n.day ? n : fresh[i++]!) };
 }
 
 /** All external commands enter here, even while paused. A caller cannot
  * manufacture an exchange tick or skip the current month. */
 export function command(state: RailGameState, action: RailAction): RailGameState {
-  if (action.type === 'endTurn' || action.type === 'exchangeWeek') return state;
+  if (action.type === 'endTurn' || action.type === 'exchangeWeek' || action.type === 'datedEvents') return state;
   const next = railStep(state, action);
   return next === state ? state : stamp(next);
 }
@@ -31,7 +36,7 @@ export function nextDay(state: RailGameState): RailGameState {
   const day = state.clock.day + 1;
   let next: RailGameState = {
     ...state,
-    clock: { ...state.clock, day, sequence: state.clock.sequence + 1 },
+    clock: { ...state.clock, day, sequence: state.clock.sequence + 1, events: state.clock.events ?? (state.clock.legacyMonth ? 'legacy' : 'dated') },
   };
   const week = weekOf(day);
   // An old save can start on any completed week. Never repeat it.
@@ -39,6 +44,11 @@ export function nextDay(state: RailGameState): RailGameState {
     const traded = railStep(next, { type: 'exchangeWeek', week });
     if (traded === next) throw new Error('The scheduled exchange event could not be committed.');
     next = stamp(traded);
+  }
+  if (blackFridayDue(next) || strikeReviewDue(next)) {
+    const committed = railStep(next, { type: 'datedEvents' });
+    if (committed === next) throw new Error('The scheduled dated event could not be committed.');
+    next = stamp(committed);
   }
   return next;
 }

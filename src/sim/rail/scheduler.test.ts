@@ -81,14 +81,14 @@ describe('authoritative simulation calendar', () => {
   }
 });
 
-describe('save v2 calendar migration', () => {
+describe('save calendar migration', () => {
   it('recovers the earliest consistent day for v1 and raw v0; never reruns completed weeks', () => {
     for (const day of [1, 8, 15, 22]) {
       const state = until(fresh(), day);
       const { clock: _clock, ...old } = state;
       for (const raw of [old, { format: SAVE_FORMAT, version: 1, state: old }]) {
         const migrated = readSave(JSON.parse(JSON.stringify(raw)));
-        expect(migrated.clock).toEqual({ day, phase: 'open', sequence: 0, legacyMonth: true });
+        expect(migrated.clock).toEqual({ day, phase: 'open', sequence: 0, legacyMonth: true, events: 'legacy' });
         expect(migrated.exchange).toEqual(clean(state).exchange);
         expect(migrated.cash).toBe(state.cash);
         const tomorrow = nextDay(migrated);
@@ -99,10 +99,10 @@ describe('save v2 calendar migration', () => {
     }
   });
 
-  it('rejects a bad date, cursor, phase, sequence or absent v2 clock', () => {
+  it('rejects a bad date, cursor, phase, sequence or absent v3 clock', () => {
     const state = until(fresh(), 15);
     const save = makeSave(state);
-    expect(save.version).toBe(2);
+    expect(save.version).toBe(3);
     for (const clock of [
       undefined, { ...state.clock, day: 0 }, { ...state.clock, day: 32 },
       { ...state.clock, day: 8 }, { ...state.clock, sequence: -1 },

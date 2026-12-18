@@ -312,7 +312,7 @@ function NewsLog({ game, network, day, prefs, setPrefs, onSelect }: { game: Rail
   // When each of this month's items first came in while the paper was open. What was there when it opened has no time and
   // simply stands; what comes in after slides the list down slowly and fades in.
   const seenAt = useRef<Map<string, number> | null>(null);
-  const keyOf = (n: RailNews) => `${game.year}-${game.month}-${game.news.indexOf(n)}`;
+  const keyOf = (n: RailNews) => n.id ?? `${game.year}-${game.month}-${game.news.indexOf(n)}`;
   const now = Date.now();
   const nowItems = game.finished ? game.news : arrived(game.news, day);
   if (!seenAt.current) seenAt.current = new Map(nowItems.map((n) => [keyOf(n), 0]));
@@ -338,12 +338,12 @@ function NewsLog({ game, network, day, prefs, setPrefs, onSelect }: { game: Rail
         ) : (
           <ol className="news-list log">
             {[...m.items].reverse().map((n, i) => (
-              <li key={m.now ? keyOf(n) : i} className={`news-item clickable ${n.kind} ${sideOf(n, game, network)}${n === open ? ' open' : ''}${m.now && isNew(n) ? ' news-new' : ''}`} title="Click for how this kind of news is shown"
+              <li key={m.now ? keyOf(n) : (n.id ?? i)} className={`news-item clickable ${n.kind} ${sideOf(n, game, network)}${n === open ? ' open' : ''}${m.now && isNew(n) ? ' news-new' : ''}`} title="Click for how this kind of news is shown"
                 onClick={(e) => { if ((e.target as HTMLElement).closest('button, a')) return; setOpen(n === open ? null : n); }}>
                 <div className="news-body">
                   <span className="news-kind">
                     <KindMark kind={n.kind} />
-                    {n.day ? <time>{n.day} {MONTH_NAMES[m.month - 1]!.slice(0, 3)}</time> : null}
+                    {n.day ? <time title={n.occurred && n.arrival ? `Occurred ${n.occurred.day} ${MONTH_NAMES[n.occurred.month - 1]} ${n.occurred.year}; reported ${n.arrival.day} ${MONTH_NAMES[n.arrival.month - 1]} ${n.arrival.year}` : undefined}>{n.day} {MONTH_NAMES[m.month - 1]!.slice(0, 3)}</time> : null}
                   </span>
                   <span className="news-text"><RoadText text={n.text} network={network} onSelect={onSelect} /></span>
                 </div>
@@ -408,7 +408,7 @@ export function PeriodGazette({ game, network, months, prefs, onSelect }: {
                   <li key={i} className={`news-item ${n.kind} ${sideOf(n, game, network)}`}>
                     <span className="news-kind">
                       <KindMark kind={n.kind} />
-                      {n.day ? <time>{n.day} {MONTH_NAMES[m.month - 1]!.slice(0, 3)}</time> : null}
+                      {n.day ? <time title={n.occurred && n.arrival ? `Occurred ${n.occurred.day} ${MONTH_NAMES[n.occurred.month - 1]} ${n.occurred.year}; reported ${n.arrival.day} ${MONTH_NAMES[n.arrival.month - 1]} ${n.arrival.year}` : undefined}>{n.day} {MONTH_NAMES[m.month - 1]!.slice(0, 3)}</time> : null}
                     </span>
                     <span className="news-text"><RoadText text={n.text} network={network} onSelect={onSelect} /></span>
                   </li>

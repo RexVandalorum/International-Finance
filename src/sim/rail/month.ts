@@ -1,3 +1,4 @@
+import { datedNews, dateAt, lastDate } from './chronology';
 import { routeBillsMonth } from './routeBills';
 import { chanceHistoryMonth } from './randomHistory';
 import { snapTills, watchTills } from './receiverWatch';
@@ -302,12 +303,15 @@ export function endTurn(state: RailGameState): RailGameState {
     } else stage.run(work);
     if (stage.book) book(stage.book);
   }
+  const closing = state.clock.events ? lastDate(state) : undefined;
+  const closingCount = news.length;
   if (next.finished) {
     // Ruined this month: the game ends where it stands.
   } else if (next.shot || (!next.continued && next.year === endYearOf(next) && next.month === 12)) {
     next.finished = true;
   } else {
     advance(next);
+    if (closing) news.splice(0, closingCount, ...datedNews(news.slice(0, closingCount), closing, dateAt(next), 'settlement'));
     growCities(next, news);
     if (next.month === 1) promotePlaces(next, news);
     { const at = news.length; newsEdgeMonth(next, news); sentBy(news, at, 'wire'); }
@@ -333,7 +337,11 @@ export function endTurn(state: RailGameState): RailGameState {
   logRoads(next, state.year, state.month, state.news);
   next.archive.unshift({ year: state.year, month: state.month, items: state.news });
   if (next.archive.length > 36) next.archive.length = 36;
-  next.news = stampDays(news, next.year, next.month, next.seed);
+  if (closing) {
+    // On a terminal month, the final settlement is visible on its final day.
+    const arrival = next.finished ? closing : dateAt(next);
+    next.news = datedNews(news, arrival, arrival, next.finished ? 'settlement' : 'opening');
+  } else next.news = stampDays(news, next.year, next.month, next.seed);
   book('Other business');
   next.worthHistory.push(railNetWorth(next));
   keepWorthSnap(next, roadNames(next));

@@ -1,12 +1,13 @@
 // A save is untrusted JSON, not a RailGameState until checked. Version 0 is
 // the raw state written by older versions; version 1 wraps the same state.
+import { compareDates, dateAt, lastDate, type NewsDate } from './chronology';
 import { daysIn, exchangeDay, newClock } from './calendar';
 import { weekOf } from './exchange';
 import { validOrderInput } from './actionValidation';
 import { healFoundersBasis, RAIL_SCENARIOS, type RailGameState } from './railGame';
 
 export const SAVE_FORMAT = 'iron-barons';
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 const MAX_SAVE_CHARS = 64 * 1024 * 1024;
 
 export class SaveError extends Error {
@@ -57,7 +58,12 @@ const datePair: Check = (v, p) => {
   if (!Array.isArray(v) || v.length !== 2) fail(p);
   integer(v[0], p + '[0]'); month(v[1], p + '[1]');
 };
-const news = shape({ kind: str, text: str });
+const newsDate: Check = (v, p) => {
+  shape({ ...date, day: shareCount })(v, p);
+  const d = v as NewsDate;
+  if (d.day > daysIn(d.year, d.month)) fail(p + '.day');
+};
+const news = shape({ kind: str, text: str, id: optional(str), occurred: optional(newsDate), arrival: optional(newsDate) });
 const freight = oneOf('grain', 'livestock', 'coal', 'merchandise', 'passengers');
 const revenues = shape({ grain: num, livestock: num, coal: num, merchandise: num, passengers: num, local: num });
 const result = shape({ ...date, revenue: revenues, gross: num, runningCost: num, upkeep: num, expenses: num, interest: num, net: num, tonMiles: nonneg, passengerMiles: nonneg, renewal: optional(num), renewalWorks: optional(num) });
@@ -168,13 +174,26 @@ export function validateGame(value: unknown): asserts value is RailGameState {
     if ((state.holdings[id] ?? 0) > c.shares) fail('state.holdings.' + id);
   }
   for (const [id, shares] of Object.entries(state.holdings)) if (shares && !active.has(id)) fail('state.holdings.' + id);
-  shape({ day: shareCount, phase: oneOf('open', 'monthClosed'), sequence: count, legacyMonth: optional(oneOf(true)) })(state.clock, 'state.clock');
+  shape({ day: shareCount, phase: oneOf('open', 'monthClosed'), sequence: count, legacyMonth: optional(oneOf(true)), events: optional(oneOf('dated', 'legacy')), strikeReviewed: optional(oneOf(true)) })(state.clock, 'state.clock');
   if (state.clock.day > daysIn(state.year, state.month)) fail('state.clock.day');
   const week = state.exchange?.week ?? 0;
   if (week > 3) fail('state.exchange.week');
   if (state.clock.phase === 'monthClosed') {
     if (!state.finished || state.clock.day !== daysIn(state.year, state.month) || week !== 0) fail('state.clock.phase');
   } else if (week !== weekOf(state.clock.day)) fail('state.clock.day (exchange week mismatch)');
+  if (state.clock.strikeReviewed && (state.clock.events !== 'dated' || state.clock.day < 15)) fail('state.clock.strikeReviewed');
+  const ids = new Set<string>();
+  const checkNews = (items: RailGameState['news'], latest: NewsDate, path: string) => {
+    for (const n of items) {
+      if (n.id === undefined && !n.occurred && !n.arrival) continue; // genuinely undated legacy item
+      if (!n.id || !n.occurred || !n.arrival || ids.has(n.id) ||
+          n.day !== n.arrival.day || compareDates(n.occurred, n.arrival) > 0 ||
+          compareDates(n.arrival, latest) > 0) fail(path + ' (invalid event identity or chronology)');
+      ids.add(n.id);
+    }
+  };
+  checkNews(state.news, dateAt(state), 'state.news');
+  for (const a of state.archive) checkNews(a.items, lastDate(a), 'state.archive');
   if (state.worthHistory.length === 0) fail('state.worthHistory');
 }
 
@@ -193,7 +212,7 @@ function migrateClock(value: unknown): RailGameState {
   const old = value as RailGameState;
   const week = old.exchange?.week ?? 0;
   if (week > 3) fail('state.exchange.week');
-  const migrated = { ...structuredClone(old), clock: { ...newClock(), day: exchangeDay(week), legacyMonth: true as const } };
+  const migrated = { ...structuredClone(old), clock: { ...newClock(), day: exchangeDay(week), legacyMonth: true as const, events: 'legacy' as const } };
   validateGame(migrated);
   return migrated;
 }
@@ -204,6 +223,11 @@ export function readSave(value: unknown): RailGameState {
   if ('format' in entry || 'version' in entry) {
     if (entry.format !== SAVE_FORMAT) throw new SaveError('That file is not an Iron Barons saved game.', true);
     if (entry.version === 1) return migrateClock(entry.state);
+    if (entry.version === 2) {
+      validateGame(entry.state);
+      const old = entry.state;
+      return { ...old, clock: { ...old.clock, events: 'legacy', strikeReviewed: undefined } };
+    }
     if (entry.version !== SAVE_VERSION) throw new SaveError('This saved game was written in an unsupported version (' + String(entry.version) + '). Use a compatible game build.', true);
     const state = entry.state;
     validateGame(state);
@@ -214,12 +238,13 @@ export function readSave(value: unknown): RailGameState {
   const candidate = 'clock' in entry ? entry : migrateClock(entry);
   validateGame(candidate);
   const migrated = healFoundersBasis(structuredClone(candidate));
+  if (!migrated.clock.events && migrated.clock.day > 1) migrated.clock.events = 'legacy';
   validateGame(migrated);
   return migrated;
 }
 
 export function legacyDateNotice(state: RailGameState): string | undefined {
-  return state.clock.legacyMonth ? 'Older save: the exact day was not recorded. Restored the earliest day consistent with its completed exchange week; this month uses the existing settlement rules.' : undefined;
+  return state.clock.legacyMonth ? 'Older save: the exact day was not recorded. Restored the earliest day consistent with its completed exchange week; this month uses the existing settlement rules.' : state.clock.events === 'legacy' ? 'Older save: this month retains its original event schedule; dated events begin next month.' : undefined;
 }
 
 export function parseSave(raw: string): RailGameState {

@@ -37,6 +37,13 @@ describe('requests and offers come up on their own day', () => {
     expect(dayOfWord(g, 'claim:3', () => false)).toBe(d);
   });
 
+  it('makes newly committed offers and warnings available on the opening day in dated mode', () => {
+    const dated = { ...g, news: [], clock: { day: 1, sequence: 30, phase: 'open' as const, events: 'dated' as const } };
+    expect(dayOfWord(dated, 'offer:7', () => false)).toBe(1);
+    expect(warningDay(dated, { railroad: 'erie', flow: -1, turn: 3 })).toBe(1);
+    expect(offerDay(dated, { id: 7, baron: 'gould', buyer: 'ls', target: 'erie', premium: 0.3, mix: { cash: 1, bonds: 0, stock: 0 }, year: 1866, month: 4 })).toBe(1);
+  });
+
   it('waits for its day, unless the game is over', () => {
     expect(hasArrived(g, 9, 8)).toBe(false);
     expect(hasArrived(g, 9, 9)).toBe(true);

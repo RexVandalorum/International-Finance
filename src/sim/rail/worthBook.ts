@@ -181,7 +181,7 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'sellItem': return a.item.startsWith('art:') ? 'Sold a painting' : `Sold ${ITEMS[a.item as ItemId]?.label.replace(/^(A|An) /, (x) => x.toLowerCase()) ?? 'a possession'}`;
     case 'buyPainting': return 'Bought Old Masters';
     case 'trip': return 'A season away';
-    case 'tradeAsset': case 'exchangeWeek': return 'Bought and sold on the Exchange';
+    case 'tradeAsset': case 'exchangeWeek': case 'datedEvents': return 'Bought and sold on the Exchange';
     case 'placeOrder': case 'cancelOrder': return 'Orders with your broker';
     case 'sellShort': case 'coverShort': case 'shortRail': case 'coverRail': return 'Short sales';
     case 'tradeBonds': case 'retireBonds': case 'buyBondBlock': case 'sellDirectorNote': return 'Bought and sold railroad bonds';

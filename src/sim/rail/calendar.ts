@@ -6,6 +6,10 @@ export interface SimulationClock {
   sequence: number;
   /** Old saves cannot tell us their exact day. Cleared at the next month. */
   legacyMonth?: true;
+  /** Imported pre-3D months settle once under their original event rules. */
+  events?: 'dated' | 'legacy';
+  /** The single monthly wage-strike assessment has already run. */
+  strikeReviewed?: true;
 }
 
 export const newClock = (): SimulationClock => ({ day: 1, phase: 'open', sequence: 0 });

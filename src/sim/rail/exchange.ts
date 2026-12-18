@@ -351,10 +351,29 @@ const SHOCKS: { scenario?: string; year: number; month: number; id?: string; kin
   { scenario: 'railway-mania-1844', year: 1848, month: 3, id: 'french-rentes', by: -0.15, text: 'The King of the French has fled to England as plain Mr. Smith. The Bourse is shut for a week, and the Rentes open at fifty when it is not.' },
 ];
 
-/** The Exchange's dated shocks due at the end of this month, as the tape will tell them. */
+const BLACK_FRIDAY_SHOCK = 'exchange-shock:gold:1869-9';
+const processedShock = (state: RailGameState, s: typeof SHOCKS[number]) =>
+  s === SHOCKS[0] && state.events.includes(BLACK_FRIDAY_SHOCK);
+
+/** Commit the gold quotation and its bulletin together on Black Friday.
+ * A ledger entry prevents the monthly residual from applying the shock again. */
+export function blackFridayGold(state: RailGameState, news: RailNews[]): void {
+  const s = SHOCKS[0]!;
+  if (processedShock(state, s)) return;
+  const i = instrumentsOf(state).find(i => i.id === s.id);
+  if (!i) return;
+  const x = (state.exchange = structuredClone(exchangeOf(state)));
+  delete x.tapes;
+  const p = x.prices[i.id] ?? trueValue(state, i);
+  x.prices[i.id] = Math.max(i.base * 0.02, tick(i, p * (1 + s.by)));
+  state.events.push(BLACK_FRIDAY_SHOCK);
+  news.push({ kind: 'market', text: s.text });
+}
+
+/** The Exchange's scheduled shocks not yet committed this month. */
 export function shocksDue(state: RailGameState): string[] {
   if (!((!state.sandbox || state.sandbox.history) && !(state.sandbox?.shift ?? 0))) return [];
-  return SHOCKS.filter((s) => (s.scenario ?? TRUNK) === marketOf(state.scenarioId) && s.year === state.year && s.month === state.month && s.by !== 0).map((s) => s.text);
+  return SHOCKS.filter((s) => (s.scenario ?? TRUNK) === marketOf(state.scenarioId) && s.year === state.year && s.month === state.month && s.by !== 0 && !processedShock(state, s)).map((s) => s.text);
 }
 
 /** One week's trading in the commodity pits: a quarter of a month's pull toward value, and half its noise. */
@@ -400,7 +419,7 @@ export function exchangeMonth(state: RailGameState, news: RailNews[]): void {
     const p = x.prices[i.id] ?? value;
     let next = weekly(i) ? weekStep(state, x, i, WEEKS - 1) : p + 0.3 * (value - p) + p * i.vol * wild * chance(state, i.id);
     if (history) for (const s of SHOCKS) {
-      if ((s.scenario ?? TRUNK) !== marketOf(state.scenarioId) || s.year !== state.year || s.month !== state.month || (s.id ? s.id !== i.id : s.kind !== i.kind)) continue;
+      if (processedShock(state, s) || (s.scenario ?? TRUNK) !== marketOf(state.scenarioId) || s.year !== state.year || s.month !== state.month || (s.id ? s.id !== i.id : s.kind !== i.kind)) continue;
       next *= 1 + s.by;
       if (s.id || i.id === here.find((k) => k.kind === s.kind)!.id) news.push({ kind: 'market', text: s.text });
     }
