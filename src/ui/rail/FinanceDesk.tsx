@@ -22,7 +22,7 @@ import {
   DEFAULT_SPEC, MAX_STOCK_ISSUE, payMix, termsFactor, QUALITY, specProblem, STEEL_YEAR, steelPremium, stopLevel, STOCK_ISSUE_DISCOUNT,
   survey, surveyProblem, surveySpur, spurProblem, type BuildQuality, type BuildSpec, type Project, type Survey,
 } from '../../sim/rail/building';
-import { ContractorPicker, PayMixPicker, type ContractorQuote } from './ContractTerms';
+import { ContractorPicker, mixProblem, PayMixPicker, rawMix, type ContractorQuote } from './ContractTerms';
 import { CrossingPicker } from './Crossings';
 import { BRIDGE_TYPES, crossingCost, crossingMonths, type BridgeType } from '../../sim/rail/bridges';
 import type { Network } from '../../sim/rail/network';
@@ -201,7 +201,8 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
     : (from || to ? (stops.length < 2 ? surveyProblem(network, rr, game.projects, from, to, game.year) : routeProblem(game, railroad, stops)) : null))
     ?? specProblem(spec, game.year)
     ?? terminalProblem(game, network, railroad, stops, spec)
-    ?? (payMix(spec).stock > 0 && c.shares === 0 ? 'The company has no shares to pay in.' : null);
+    ?? (payMix(spec).stock > 0 && c.shares === 0 ? 'The company has no shares to pay in.' : null)
+    ?? mixProblem(spec);
   const ready = spur ? !!to : !!(from && to);
   // Each leg surveyed on its own; the contract is the sum of them, built at once.
   const legs = !ready || problem ? [] : spur ? [branch] : stops.slice(1).map((b, k) => survey(network, stops[k]!, b, spec, game.year, buildPrice(game)));
@@ -424,7 +425,7 @@ export function ContractForm({ spec, setSpec, year, game, railroad, total, quote
       <div className="span contract-who">
         <ContractorPicker game={game} terms={spec} quote={quote} setTerms={(t) => setSpec({ ...spec, contractor: t.contractor, markup: t.markup })} />
       </div>
-      <PayMixPicker mix={payMix(spec)} setMix={(mix) => setSpec({ ...spec, payment: 'cash', mix })} total={total} game={game} railroad={railroad} />
+      <PayMixPicker mix={rawMix(spec)} setMix={(mix) => setSpec({ ...spec, payment: 'cash', mix })} total={total} game={game} railroad={railroad} />
       <div className="span build-opts">
         <span className="label" style={{ gridColumn: '1 / 4' }}>Track</span>
         <span className="label" style={{ gridColumn: '5 / 7' }}>Rails</span>

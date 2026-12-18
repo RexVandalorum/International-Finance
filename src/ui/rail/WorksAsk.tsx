@@ -3,7 +3,7 @@ import type { ContractTerms } from '../../sim/rail/building';
 import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { WORKS, workMonths, workQuote } from '../../sim/rail/works';
-import { ContractOptions, termsAction, type ContractorQuote } from './ContractTerms';
+import { ContractOptions, mixProblem, termsAction, type ContractorQuote } from './ContractTerms';
 import { worksBudget, worksBudgetLevel, worksOfficer, type WorkAsk } from '../../sim/rail/worksOfficer';
 import { formatDollars } from '../format';
 
@@ -52,7 +52,7 @@ export function WorksAskModal({ network, game, ask, act, onLater }: { network: N
         </dl>
         <ContractOptions game={game} railroad={railroad} terms={terms} setTerms={setTerms} total={cost} quote={quote} />
         <div className="modal-actions">
-          <button className="primary" onClick={() => act({ type: 'fundWork', railroad, city, kind, ...termsAction(terms) })}>Fund it</button>
+          <button className="primary" disabled={!!mixProblem(terms)} data-tip={mixProblem(terms) ?? undefined} onClick={() => act({ type: 'fundWork', railroad, city, kind, ...termsAction(terms) })}>Fund it</button>
           <button className="secondary" data-tip="Not asked for again for a year" onClick={() => act({ type: 'deferWork', railroad, city, kind })}>Put it off a year</button>
           <button className="link small" onClick={onLater}>Decide later{more > 0 ? ` (${more} more waiting)` : ''}</button>
         </div>
