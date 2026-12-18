@@ -45,11 +45,12 @@ export function validOrderInput(v: unknown): boolean {
 }
 
 export function validAction(action: RailAction): boolean {
-  if (!record(action) || !safeValues(action)) return false;
+  const raw: unknown = action;
+  if (!record(raw) || !safeValues(raw)) return false;
   // Prevent inherited object members from being mistaken for road, market,
   // broker or other lookup identifiers.
   for (const k of ['railroad', 'buyer', 'target', 'road', 'trunk', 'city', 'asset', 'house', 'lender', 'id', 'key', 'body', 'legislature']) {
-    const value = (action as unknown as Record<string, unknown>)[k];
+    const value = raw[k];
     if (typeof value === 'string' && !cleanKey(value)) return false;
   }
   switch (action.type) {
