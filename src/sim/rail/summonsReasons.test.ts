@@ -34,7 +34,7 @@ describe('a committee summons lists why you are called', () => {
     noteIllicit(g, 'rebates', 120_000);
     const r = dealingsReasons(g);
     expect(r[0]).toMatch(/^Infamous name \(75\)/);
-    expect(r.some((x) => x.startsWith('Cooked books:'))).toBe(true);
+    expect(r.some((x) => x.startsWith('Cooked books on'))).toBe(true);
     expect(r.some((x) => /Secret rebates.*120,000/.test(x))).toBe(true);
   });
 });

@@ -263,7 +263,7 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
     needed.length ? `The ${needed.map((st) => `${houseName(st)} ${mania ? 'are' : 'is'} ${moodWord(effectiveMood(game, st))}`).join(' and the ')}. Rivals may fight it. A weak case is held for hearings and passed with costly conditions, and only a bought opposition kills one.` : '',
     served.size > 0 ? 'A new line must start from a city the railroad reaches, or branch from its track as a spur.' : 'A new company can start anywhere.',
   ].filter(Boolean).join(' ');
-  const needsLine = `${mania ? 'Needs an Act' : 'Needs a charter'} from ${needed.map((st) => `${houseName(st)} ${moodWord(effectiveMood(game, st)).toLowerCase()}`).join(', ')}, taking ${CHARTER_MONTHS} months.`;
+  const needsLine = `${mania ? 'Needs an Act' : 'Needs a charter'} from the ${needed.map((st) => `${houseName(st)} (${moodWord(effectiveMood(game, st)).toLowerCase()})`).join(' and the ')}, taking ${CHARTER_MONTHS} months.`;
   return (
     <div className="build">
       {projects.length > 0 && (

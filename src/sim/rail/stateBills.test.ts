@@ -37,7 +37,7 @@ describe('state bills', () => {
     for (let i = 0; i < 60 && !g.stateBills?.open.length; i++) stateBillsMonth(g, rng, news);
     const b = g.stateBills!.open[0]!;
     expect(b.body).toBe('New York');
-    expect(news.some((n) => n.text.includes(`Before the ${b.body} legislature`))).toBe(true);
+    expect(news.some((n) => n.text.includes(`before the ${b.body} legislature`))).toBe(true);
     // Never two in one house.
     for (let i = 0; i < 3; i++) stateBillsMonth(g, rng, news);
     expect(g.stateBills!.open.filter((x) => x.body === b.body).length).toBe(1);

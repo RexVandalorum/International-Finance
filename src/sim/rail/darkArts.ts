@@ -287,8 +287,8 @@ export function dealingsReasons(state: RailGameState): string[] {
   const from = state.month === 12 ? { year: state.year, month: 1 } : { year: state.year - 1, month: state.month + 1 };
   return [
     `${notorietyWord(state.notoriety)} name (${Math.round(state.notoriety)})`,
-    ...(cooked.length ? [`Cooked books on the ${cooked.join(', ')}`] : []),
-    ...(orders.length ? [`Bought injunctions against ${orders.join(', ')}`] : []),
+    ...(cooked.length ? [`Cooked books on the ${cooked.join(', the ')}`] : []),
+    ...(orders.length ? [`Bought injunctions against the ${orders.join(', the ')}`] : []),
     ...illicitSince(state, from).map((l) => `${l.label}, ${cur()}${Math.round(l.amount).toLocaleString('en-US')}`),
   ];
 }
