@@ -12,6 +12,8 @@ const founded = (): { g: RailGameState; id: string } => {
 describe('what the contractors take in paper', () => {
   it('refuses bonds no house would take, and pays them in cash', () => {
     const { g, id } = founded();
+    // A month after the charter, when the promoter's charter credit is spent.
+    g.companies[id]!.charteredAt! -= 1;
     const s = contractSplit(g, id, { contractor: 'local', mix: { cash: 0, bonds: 1, stock: 0 } } as never, 100_000);
     expect(s.bonds).toBe(0);
     expect(s.cash).toBe(100_000);

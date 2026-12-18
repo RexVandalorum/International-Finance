@@ -1,3 +1,4 @@
+import { roadBondRoom } from '../../sim/rail/charterCredit';
 import { darkArtCash } from '../../sim/rail/darkArts';
 import { terminalProblem, withTerminal } from '../../sim/rail/terminals';
 import { TerminalPicker } from './TerminalDesk';
@@ -56,7 +57,7 @@ interface Props {
 export function BondSale({ game, railroad, act }: { game: RailGameState; railroad: string; act: (a: RailAction) => void }) {
   const company = game.companies[railroad];
   // Only the issues the charter still allows: a small road is not quoted a large one.
-  const sizes = company ? bondSizes(bondRoom(company)) : [];
+  const sizes = company ? bondSizes(roadBondRoom(game, railroad)) : [];
   const [bondPick, setBondSize] = useState(1_000_000);
   const bondSize = sizes.includes(bondPick) ? bondPick : sizes.filter((n) => n <= bondPick).at(-1) ?? sizes[0] ?? 0;
   const offers = bankOffers(game, railroad, bondSize);
@@ -103,7 +104,7 @@ export function BondSale({ game, railroad, act }: { game: RailGameState; railroa
       {!anyOffer && <PrivateLenders game={game} railroad={railroad} amount={bondSize} act={act} />}
       <DirectorLoan game={game} railroad={railroad} act={act} />
       {!anyOffer && <p className="quiet small">
-        {bondSize > bondRoom(game.companies[railroad]!) ? `Its charter allows bonds up to twice its share capital: ${formatDollars(bondRoom(game.companies[railroad]!))} more. Sell new stock to raise the limit.` : 'No house will take bonds of that size. Bankers lend on earnings that cover the interest, or on a line under construction.'}
+        {bondSize > roadBondRoom(game, railroad) ? `Its charter allows bonds up to twice its share capital: ${formatDollars(bondRoom(game.companies[railroad]!))} more. Sell new stock to raise the limit.` : 'No house will take bonds of that size. Bankers lend on earnings that cover the interest, or on a line under construction.'}
       </p>}
     </div>
   );

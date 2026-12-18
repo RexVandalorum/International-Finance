@@ -112,8 +112,9 @@ describe('building a line', () => {
     expect(found).toBe(true);
   });
 
-  it('sells construction bonds on a line being built, but not on an empty company', () => {
+  it('sells construction bonds on a line being built, but not on an empty company past its charter month', () => {
     const { game, id } = withCompany(2);
+    game.companies[id]!.charteredAt! -= 1;
     expect(bondTerms(game, id, 500_000)).toBeNull();
     const g = railStep(game, { type: 'charter', railroad: id, from: 'toledo', to: 'detroit' });
     const offer = bondTerms(g, id, 1_000_000);

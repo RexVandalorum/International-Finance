@@ -13,6 +13,8 @@ describe('the charter limit on bonds', () => {
   it('allows bonds up to twice the share capital, and no house takes more', () => {
     const { g, id } = founded();
     const c = g.companies[id]!;
+    // A month after the charter, when the promoter's charter credit is spent.
+    c.charteredAt! -= 1;
     expect(bondRoom(c)).toBe(2 * c.shares * PAR - c.bonds);
     expect(bankOffers(g, id, bondRoom(c)).some((o) => o.offer)).toBe(true);
     expect(bankOffers(g, id, bondRoom(c) + 100_000).some((o) => o.offer)).toBe(false);

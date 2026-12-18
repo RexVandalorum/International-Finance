@@ -594,6 +594,8 @@ export function bondOffer(opts: {
   /** Share capital at par, and the bonds already out: debt beyond the capital costs more. */
   capital?: number;
   debt?: number;
+  /** In a new road's charter month: the most bonded debt the houses allow on the promoter's credit and the line. */
+  charter?: number;
 }): BondOffer | null {
   const { operatingIncome, bondInterest, amount, market, buildingLeft } = opts;
   if (amount <= 0) return null;
@@ -604,6 +606,8 @@ export function bondOffer(opts: {
     const r = rate + premium;
     if (operatingIncome > 0 && operatingIncome / (bondInterest + amount * r) >= cover * tighten) return { rate: r, security: 'earnings' };
   }
+  // A road on paper borrows on its promoter's name and its first line, even after a panic, at a price.
+  if (opts.charter !== undefined && (opts.debt ?? 0) + amount <= opts.charter) return { rate: 0.09 + premium + (opts.crunch ? 0.01 : 0), security: 'construction' };
   if (opts.crunch) return null;
   if (buildingLeft > 0 && opts.constructionBonds + amount <= buildingLeft * CONSTRUCTION_BOND_SHARE + Math.max(0, operatingIncome) * 5) {
     return { rate: 0.09 + premium, security: 'construction' };
