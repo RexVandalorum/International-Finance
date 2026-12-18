@@ -112,11 +112,6 @@ function jumpsFor(drawer: Drawer, mania: boolean): Jump[] | undefined {
     { icon: 'charter', label: mania ? 'Parliament' : 'Legislatures', sel: '.legislatures' },
     { icon: 'join', label: 'Pools', sel: '.pools' },
   ];
-  if (drawer === 'agents') return [
-    { icon: 'agents', label: 'Your agents', sel: '.agents-sum' },
-    { icon: 'chart', label: 'Your broker', sel: '.broker' },
-    { icon: 'bank', label: 'Your banker', sel: '.loan-desk' },
-  ];
   return undefined;
 }
 
