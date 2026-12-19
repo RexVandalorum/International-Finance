@@ -1,3 +1,4 @@
+import { mergeLocalAccrual } from './localAccrual';
 import { routeMiles } from './network';
 import { BOND_COMMISSION } from './building';
 import { bondTerms, canManage, moveBasis, plantOf, worldOf, type RailGameState, type RailNews } from './railGame';
@@ -254,6 +255,7 @@ export function absorb(state: RailGameState, buyer: string, target: string, paym
     b.tech = { engines: mix('engines'), cars: mix('cars'), shops: mix('shops') };
   }
   b.treasury += t.treasury;
+  mergeLocalAccrual(state, buyer, target);
   b.bonds += t.bonds;
   b.bondInterest += t.bondInterest;
   b.constructionBonds += t.constructionBonds;

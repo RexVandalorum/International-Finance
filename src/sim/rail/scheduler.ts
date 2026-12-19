@@ -1,3 +1,4 @@
+import { accrueOperatingDay } from './localAccrual';
 import { dateAt, datedNews } from './chronology';
 import { blackFridayDue, strikeReviewDue } from './events';
 import { daysIn } from './calendar';
@@ -28,15 +29,17 @@ export function closesMonth(state: RailGameState): boolean {
 
 /** One committed day. Finish the old interval, then open the new date and
  * execute that date's market event before any new player action. The final
- * interval closes the month in the original 89-stage order. No daily accrual
- * is posted yet. No wall clock, UI, or worker-specific randomness. */
+ * interval closes the month in the original stage order. The local pilot
+ * earns cash for the elapsed day before the next day's events or commands.
+ * No wall clock, UI, or worker-specific randomness. */
 export function nextDay(state: RailGameState): RailGameState {
   if (state.finished || state.clock.phase !== 'open') return state;
   if (closesMonth(state)) return railStep(state, { type: 'endTurn' });
   const day = state.clock.day + 1;
+  const accrued = accrueOperatingDay(state);
   let next: RailGameState = {
-    ...state,
-    clock: { ...state.clock, day, sequence: state.clock.sequence + 1, events: state.clock.events ?? (state.clock.legacyMonth ? 'legacy' : 'dated') },
+    ...accrued,
+    clock: { ...accrued.clock, day, sequence: state.clock.sequence + 1, events: state.clock.events ?? (state.clock.legacyMonth ? 'legacy' : 'dated') },
   };
   const week = weekOf(day);
   // An old save can start on any completed week. Never repeat it.

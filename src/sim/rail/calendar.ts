@@ -10,6 +10,8 @@ export interface SimulationClock {
   events?: 'dated' | 'legacy';
   /** The single monthly wage-strike assessment has already run. */
   strikeReviewed?: true;
+  /** Daily local accrual starts at a clean opening, not midway through an old month. */
+  operations?: 'daily' | 'legacy';
 }
 
 export const newClock = (): SimulationClock => ({ day: 1, phase: 'open', sequence: 0 });

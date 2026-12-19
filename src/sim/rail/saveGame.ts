@@ -1,5 +1,6 @@
 // A save is untrusted JSON, not a RailGameState until checked. Version 0 is
 // the raw state written by older versions; version 1 wraps the same state.
+import { isOperatingPilot } from './localAccrual';
 import { compareDates, dateAt, lastDate, type NewsDate } from './chronology';
 import { daysIn, exchangeDay, newClock } from './calendar';
 import { weekOf } from './exchange';
@@ -7,7 +8,7 @@ import { validOrderInput } from './actionValidation';
 import { healFoundersBasis, RAIL_SCENARIOS, type RailGameState } from './railGame';
 
 export const SAVE_FORMAT = 'iron-barons';
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 const MAX_SAVE_CHARS = 64 * 1024 * 1024;
 
 export class SaveError extends Error {
@@ -112,6 +113,7 @@ const sandbox = shape({ startYear: integer, endYear: nullable(integer), history:
   madeRoads: optional(array(railroad)), newBarons: optional(array(shape({ id: str, name: str, born: integer, color: str, blurb: str }))), arrivals: optional(record(array((v, p) => { if (typeof v !== 'string') num(v, p); }))) });
 
 const stateShape = shape({
+  operatingAccrual: optional(shape({ ...date, days: shareCount, roads: record(shape({ revenue: nonneg, runningCost: nonneg, wear: nonneg, payable: num, posted: integer })) })),
   scenarioId: str, seed: uint32, rngState: uint32, ...date, cash: num, holdings: record(count),
   economy: positive, market: positive, costLevel: positive, companies: record(company), baronCash: numbers,
   density: record(nonneg), news: array(news), archive: array(shape({ ...date, items: array(news) })), worthHistory: array(num),
@@ -174,7 +176,7 @@ export function validateGame(value: unknown): asserts value is RailGameState {
     if ((state.holdings[id] ?? 0) > c.shares) fail('state.holdings.' + id);
   }
   for (const [id, shares] of Object.entries(state.holdings)) if (shares && !active.has(id)) fail('state.holdings.' + id);
-  shape({ day: shareCount, phase: oneOf('open', 'monthClosed'), sequence: count, legacyMonth: optional(oneOf(true)), events: optional(oneOf('dated', 'legacy')), strikeReviewed: optional(oneOf(true)) })(state.clock, 'state.clock');
+  shape({ day: shareCount, phase: oneOf('open', 'monthClosed'), sequence: count, legacyMonth: optional(oneOf(true)), events: optional(oneOf('dated', 'legacy')), strikeReviewed: optional(oneOf(true)), operations: optional(oneOf('daily', 'legacy')) })(state.clock, 'state.clock');
   if (state.clock.day > daysIn(state.year, state.month)) fail('state.clock.day');
   const week = state.exchange?.week ?? 0;
   if (week > 3) fail('state.exchange.week');
@@ -182,6 +184,23 @@ export function validateGame(value: unknown): asserts value is RailGameState {
     if (!state.finished || state.clock.day !== daysIn(state.year, state.month) || week !== 0) fail('state.clock.phase');
   } else if (week !== weekOf(state.clock.day)) fail('state.clock.day (exchange week mismatch)');
   if (state.clock.strikeReviewed && (state.clock.events !== 'dated' || state.clock.day < 15)) fail('state.clock.strikeReviewed');
+  const ledger = state.operatingAccrual;
+  if (ledger) {
+    if (!isOperatingPilot(state) || state.clock.operations !== 'daily' || state.clock.phase !== 'open' ||
+        state.clock.legacyMonth || state.clock.events === 'legacy' || ledger.year !== state.year ||
+        ledger.month !== state.month || ledger.days !== state.clock.day - 1) fail('state.operatingAccrual (date mismatch)');
+    for (const rr of scenario.railroads) {
+      if (state.companies[rr.id] && !ledger.roads[rr.id]) fail('state.operatingAccrual.roads.' + rr.id + ' (missing road)');
+    }
+    // Each amalgamated road can carry its own half-dollar rounding remainder.
+    const rounding = 0.500001 * (1 + Object.keys(state.merged ?? {}).length);
+    for (const [id, row] of Object.entries(ledger.roads)) {
+      if (!state.companies[id] || !Number.isSafeInteger(row.posted) ||
+          Math.abs(row.posted - row.payable) > rounding ||
+          row.payable > row.revenue + 0.0001 || row.payable < -row.runningCost - row.wear - 0.0001)
+        fail('state.operatingAccrual.roads.' + id);
+    }
+  } else if (state.clock.operations === 'daily') fail('state.operatingAccrual (missing daily ledger)');
   const ids = new Set<string>();
   const checkNews = (items: RailGameState['news'], latest: NewsDate, path: string) => {
     for (const n of items) {
@@ -210,6 +229,7 @@ function migrateClock(value: unknown): RailGameState {
   jsonValues(value, 'state');
   stateShape(value, 'state');
   const old = value as RailGameState;
+  if (old.operatingAccrual) fail('state.operatingAccrual (not part of a legacy save)');
   const week = old.exchange?.week ?? 0;
   if (week > 3) fail('state.exchange.week');
   const migrated = { ...structuredClone(old), clock: { ...newClock(), day: exchangeDay(week), legacyMonth: true as const, events: 'legacy' as const } };
@@ -226,7 +246,18 @@ export function readSave(value: unknown): RailGameState {
     if (entry.version === 2) {
       validateGame(entry.state);
       const old = entry.state;
+      if (old.operatingAccrual || old.clock.operations === 'daily') fail('state.operatingAccrual (not part of v2)');
       return { ...old, clock: { ...old.clock, events: 'legacy', strikeReviewed: undefined } };
+    }
+    if (entry.version === 3) {
+      validateGame(entry.state);
+      const old = entry.state;
+      if (old.operatingAccrual || old.clock.operations === 'daily') fail('state.operatingAccrual (not part of v3)');
+      // Exact dates and already committed 3D events survive. An elapsed
+      // month without a local ledger cannot be reconstructed safely.
+      return isOperatingPilot(old) && old.clock.day > 1
+        ? { ...old, clock: { ...old.clock, operations: 'legacy' } }
+        : old;
     }
     if (entry.version !== SAVE_VERSION) throw new SaveError('This saved game was written in an unsupported version (' + String(entry.version) + '). Use a compatible game build.', true);
     const state = entry.state;
@@ -239,12 +270,13 @@ export function readSave(value: unknown): RailGameState {
   validateGame(candidate);
   const migrated = healFoundersBasis(structuredClone(candidate));
   if (!migrated.clock.events && migrated.clock.day > 1) migrated.clock.events = 'legacy';
+  if (isOperatingPilot(migrated) && !migrated.operatingAccrual && migrated.clock.day > 1 && migrated.clock.events !== 'legacy') migrated.clock.operations = 'legacy';
   validateGame(migrated);
   return migrated;
 }
 
 export function legacyDateNotice(state: RailGameState): string | undefined {
-  return state.clock.legacyMonth ? 'Older save: the exact day was not recorded. Restored the earliest day consistent with its completed exchange week; this month uses the existing settlement rules.' : state.clock.events === 'legacy' ? 'Older save: this month retains its original event schedule; dated events begin next month.' : undefined;
+  return state.clock.legacyMonth ? 'Older save: the exact day was not recorded. Restored the earliest day consistent with its completed exchange week; this month uses the existing settlement rules.' : state.clock.events === 'legacy' ? 'Older save: this month retains its original event schedule; dated events begin next month.' : state.clock.operations === 'legacy' ? 'Older save: this month settles operations as before; daily local receipts begin next month.' : undefined;
 }
 
 export function parseSave(raw: string): RailGameState {

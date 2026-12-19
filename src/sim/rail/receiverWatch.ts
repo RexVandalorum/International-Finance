@@ -1,3 +1,4 @@
+import { postedLocal } from './localAccrual';
 import { BOND_COMMISSION, MAX_STOCK_ISSUE, RECEIVERSHIP_LIMIT, STOCK_ISSUE_DISCOUNT } from './building';
 import { PLAYER } from './control';
 import { DIRECTOR_DEFAULT_TERM, DIRECTOR_MIN, directorLoanProblem, directorRate } from './directorLoans';
@@ -31,7 +32,7 @@ export interface TillSnap {
 }
 
 export function snapTills(state: RailGameState): Record<string, TillSnap> {
-  return Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, { treasury: c.treasury, bonds: c.bonds }]));
+  return Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, { treasury: c.treasury - postedLocal(state, id), bonds: c.bonds }]));
 }
 
 /** The dividend a road would pay at the end of this month, in dollars: nothing outside June and December. */
@@ -98,7 +99,8 @@ export function receiverForecast(state: RailGameState, w: ReceiverWarning): Rece
   const c = state.companies[w.railroad];
   if (!c || c.controller !== PLAYER || c.receivership > 0) return null;
   const dividend = dividendDue(state, c);
-  const debt = Math.max(0, -(c.treasury + w.flow - dividend));
+  // The forecast is a full month's flow: remove the slice already in cash.
+  const debt = Math.max(0, -(c.treasury + w.flow - postedLocal(state, w.railroad) - dividend));
   const limit = receivershipLimit(c);
   return { debt, limit, dividend, gap: Math.max(0, Math.round(debt - SAFE_SHARE * limit)) };
 }

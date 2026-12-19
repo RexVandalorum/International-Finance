@@ -1,3 +1,4 @@
+import { accrueOperatingDay } from './localAccrual';
 import { datedNews, dateAt, lastDate } from './chronology';
 import { routeBillsMonth } from './routeBills';
 import { chanceHistoryMonth } from './randomHistory';
@@ -288,7 +289,10 @@ export function watchStages(watch: ((name: string, ms: number) => void) | null):
 
 /** The month's end: every stage in turn, then the calendar turns over. */
 export function endTurn(state: RailGameState): RailGameState {
-  const next = structuredClone(state);
+  // The legacy low-level monthly API/prehistory never starts a daily ledger.
+  // The live scheduler has already closed every interval but the final day.
+  const clone = structuredClone(state);
+  const next = clone.operatingAccrual ? accrueOperatingDay(clone) : clone;
   const rng = new Rng(next.rngState);
   const news: RailNews[] = [];
   // Each stage of the month books what it did to your cash.
