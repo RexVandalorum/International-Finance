@@ -1,4 +1,6 @@
 import { datedNews, dateAt, lastDate, type NewsDate } from './chronology';
+import { localOperatingRate, type LocalRateInput, type LocalOperatingRate } from './operations';
+import { postedLocal, reconcileLocalResult, type OperatingAccrual } from './localAccrual';
 import { daysIn, exchangeDay, newClock, type SimulationClock } from './calendar';
 import { financialStateValid, validAction } from './actionValidation';
 import { type ReceiverWarning } from './receiverWatch';
@@ -840,6 +842,8 @@ export interface RailGameState {
   year: number;
   month: number;
   clock: SimulationClock;
+  /** Step 3E: local operating receipts and costs accrued in this open month. */
+  operatingAccrual?: OperatingAccrual;
   rngState: number;
   cash: number;
   holdings: Record<string, number>;
@@ -1746,7 +1750,7 @@ export function bestRails(state: RailGameState): number {
 function renewals(state: RailGameState, id: string, miles: number): { equipment: Budget; facilities: Budget; cost: number; works: number } {
   const c = state.companies[id]!;
   const mine = c.controller === PLAYER;
-  const broke = c.treasury < 0;
+  const broke = c.treasury - postedLocal(state, id) < 0;
   const equipment: Budget = mine ? asBudget(c.equipment) : broke ? 0 : 1;
   const facilities: Budget = mine ? asBudget(c.facilities) : broke ? 0 : 1;
   const tech = c.tech ?? plantOf(state, id).tech;
@@ -1761,40 +1765,66 @@ export function monthBudgets(state: RailGameState, world: World = worldOf(state)
   return Object.fromEntries(Object.keys(state.companies).map((id) => [id, renewals(state, id, network.railroads.has(id) ? routeMiles(network.railroads.get(id)!) : 0)]));
 }
 
-/** Everything a month of operations is given, from the roads' plant and the month's wobble in trade. */
-export function monthInput(state: RailGameState, world: World, plants: Record<string, Plant>, budgets: Record<string, ReturnType<typeof renewals>>, freightNoise: Record<Freight, number>): OperateInput {
-  const { scenario, network, flows } = world;
+/** Operating inputs shared by the monthly engine and the local daily pilot.
+ * The daily slice never evaluates through-traffic routes or contract shipments. */
+function localInputs(state: RailGameState, world: World, plants: Record<string, Plant>): LocalRateInput & { delay: Record<string, number> } {
+  const { scenario, network } = world;
   // Last month's traffic decides how crowded each road's single track is now.
   const delay = Object.fromEntries(Object.keys(state.companies).map((id) => [id, network.railroads.has(id) ? roadDelay(state.density, network.railroads.get(id)!, plants[id]!.capacity) : 0]));
   return {
     network,
-    flows,
-    rates: rates(state),
     year: state.year,
     month: state.month,
     years: state.year - scenario.startYear + (state.month - 1) / 12,
     growth: trafficGrowth(state),
-    mix: tradeMix(state),
     economy: state.economy,
-    noise: freightNoise,
     costLevel: state.costLevel,
     scale: state.eraScale ?? 1,
     rateLevel: rateDrift(state, state.year - scenario.startYear),
     costMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, conditionCost(c.condition) * wageCostFactor(c) * doubleTrackSaving(network.railroads.get(id)!) * runningCostFactor(c) * worksCostFactor(state, id) * federalCostFactor(state) * stateLawCostFactor(state, id) * (c.controller === PLAYER ? runningTrait(state) : 1) * (1 + DELAY_COST * (delay[id] ?? 0)) * fuelFactor(plants[id]!.tech, plants[id]!.rails, scenario.startYear) * ruinService(state, id)])),
     delay,
-    appeal: Object.fromEntries(Object.keys(state.companies).map((id) => [id, appealFactor(plants[id]!.tech, plants[id]!.rails, state.year)])),
-    range: Object.fromEntries(Object.keys(state.companies).map((id) => [id, plants[id]!.range])),
-    renewal: Object.fromEntries(Object.keys(state.companies).map((id) => [id, budgets[id]!.cost])),
     disruption: (() => {
       const riot = new Set(riotRoads(state, world.network));
       return Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, strikeEffect(c.strike) * (riot.has(id) ? RIOT_WORK : 1)]));
     })(),
     service: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, serviceFactor(c, state.month) * dilapidation(c.condition) * crossingService(state, id, network) * ruinService(state, id)])),
-    worksUpkeep: state.facilities?.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, worksUpkeep(state, network, id)])) : undefined,
     boost: state.facilities?.length || state.press?.booms?.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, boomed(worksBoost(state, network, id), pressBoost(state, id))])) : undefined,
-    // A wrecked stretch runs no trains and has no track to keep up.
+  };
+}
+
+/** Cache only the pure local rate calculation, keyed by all of its computed
+ * inputs, network identity and player revenue modifiers. Recompute on a
+ * changed material input; cash payments and stock prices alone are irrelevant. */
+let lastLocalRates: { network: Network; key: string; rates: Record<string, LocalOperatingRate> } | undefined;
+export function localMonthlyRates(state: RailGameState): Record<string, LocalOperatingRate> {
+  const world = worldOf(state);
+  const plants = Object.fromEntries(Object.keys(state.companies).map(id => [id, plantOf(state, id, world)]));
+  const { network, ...inputs } = localInputs(state, world, plants);
+  const level = difficultyOf(state).revenue * revenueTrait(state);
+  const levels = Object.fromEntries(Object.entries(state.companies).map(([id,c]) => [id, c.controller === PLAYER ? level : 1]));
+  const key = JSON.stringify([inputs, levels]);
+  if (lastLocalRates?.network === network && lastLocalRates.key === key) return lastLocalRates.rates;
+  const rates = Object.fromEntries(world.scenario.railroads.map(rr => [rr.id, localOperatingRate({ network, ...inputs }, rr, levels[rr.id] ?? 1)]));
+  lastLocalRates = { network, key, rates };
+  return rates;
+}
+
+/** Everything a month of operations is given, from the roads' plant and the month's wobble in trade. */
+export function monthInput(state: RailGameState, world: World, plants: Record<string, Plant>, budgets: Record<string, ReturnType<typeof renewals>>, freightNoise: Record<Freight, number>): OperateInput {
+  const { network, flows } = world;
+  return {
+    ...localInputs(state, world, plants),
+    flows,
+    rates: rates(state),
+    mix: tradeMix(state),
+    noise: freightNoise,
+    appeal: Object.fromEntries(Object.keys(state.companies).map((id) => [id, appealFactor(plants[id]!.tech, plants[id]!.rails, state.year)])),
+    range: Object.fromEntries(Object.keys(state.companies).map((id) => [id, plants[id]!.range])),
+    renewal: Object.fromEntries(Object.keys(state.companies).map((id) => [id, budgets[id]!.cost])),
+    worksUpkeep: state.facilities?.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, worksUpkeep(state, network, id)])) : undefined,
     upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, upkeepFactor(c) * safetyUpkeep(c) * ruinService(state, id)])),
-    interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (c.bondInterest + floatingDebt(c) * FLOATING_RATE) / 12])),
+    // Floating debt is still assessed on the pre-operating settlement basis.
+    interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (c.bondInterest + Math.max(0, -(c.treasury - postedLocal(state, id))) * FLOATING_RATE) / 12])),
     shipments: state.industries?.length || state.rivalWorks?.length ? [...(state.industries?.length ? industryShipments(state, world) : []), ...rivalShipments(state, world)] : undefined,
     rebates: state.rebates?.deals.length ? rebateDeals(state) : undefined,
     water: openShare(state),
@@ -1807,17 +1837,24 @@ export function operate(state: RailGameState, rng: Rng): void {
   for (const [id, c] of Object.entries(state.companies)) c.tech ??= plantOf(state, id, world).tech;
   const plants = Object.fromEntries(Object.keys(state.companies).map((id) => [id, plantOf(state, id, world)]));
   const budgets = monthBudgets(state, world);
-  const traffic = operateMonth(monthInput(state, world, plants, budgets, grainNoise(noise(rng), grainTrade(state))));
+  const input = monthInput(state, world, plants, budgets, grainNoise(noise(rng), grainTrade(state)));
+  const traffic = operateMonth(input);
+  const accrued = state.operatingAccrual;
+  if (accrued && (accrued.year !== state.year || accrued.month !== state.month || accrued.days !== daysIn(state.year, state.month))) throw new Error('Cannot settle an incomplete daily operating ledger.');
   recordRebates(state, traffic.rebates);
   const level = difficultyOf(state).revenue * revenueTrait(state);
   for (const [id, result] of Object.entries(traffic.results)) {
     const c = state.companies[id]!;
     const works = budgets[id]!.works;
-    const rounded = roundResult({ ...(c.controller === PLAYER && level !== 1 ? scaleRevenue(result, level) : result), ...(works ? { renewalWorks: works } : {}) });
-    c.results.push(rounded);
-    c.treasury += rounded.net;
-    if (c.results.length > HISTORY) c.results.splice(0, c.results.length - HISTORY);
     const roadLevel = c.controller === PLAYER ? level : 1;
+    const scaled = { ...(roadLevel !== 1 ? scaleRevenue(result, roadLevel) : result), ...(works ? { renewalWorks: works } : {}) };
+    // The local slice is replaced, never layered over the legacy local result.
+    // Other receipts, fixed costs, debt and settlement stages are still monthly.
+    const local = accrued?.roads[id];
+    const rounded = roundResult(accrued ? reconcileLocalResult(scaled, localOperatingRate(input, world.network.railroads.get(id)!, roadLevel), local) : scaled);
+    c.results.push(rounded);
+    c.treasury += rounded.net - (local?.posted ?? 0);
+    if (c.results.length > HISTORY) c.results.splice(0, c.results.length - HISTORY);
     c.topFlows = (traffic.topFlows[id] ?? []).map(flow => ({ ...flow, revenue: flow.revenue * roadLevel }));
     if (traffic.through) keepThrough(c, traffic.through[id], c.controller === PLAYER ? level : 1);
     if (traffic.handed?.[id]) c.handed = Object.fromEntries(Object.entries(traffic.handed[id]!).map(([k, v]) => [k, Math.round(v * (state.companies[k]?.controller === PLAYER ? level : 1))]));
@@ -1834,6 +1871,12 @@ export function operate(state: RailGameState, rng: Rng): void {
     };
   }
   state.density = Object.fromEntries(Object.entries(traffic.density).map(([k, v]) => [k, Math.round(v)]));
+  // Consume the complete ledger only after the monthly result and residual
+  // have been committed. Never carry a posted balance into a new month.
+  if (accrued) {
+    delete state.operatingAccrual;
+    delete state.clock.operations;
+  }
 }
 
 /** Add a month to the road's record of traffic over the map's edge, by the road that carries it there. */
@@ -2225,6 +2268,10 @@ export function firstYearEstimate(state: RailGameState, railroad: string): First
   const projects = state.projects.filter((p) => p.railroad === railroad && !p.upgrade);
   if (!state.companies[railroad]) return null;
   const trial: RailGameState = structuredClone(state);
+  // This is a prospective full-month estimate, not settlement of the live ledger.
+  // Keep the real cash already earned, but not its open accounting cursor.
+  delete trial.operatingAccrual;
+  delete trial.clock.operations;
   const { network } = worldOf(trial);
   for (const p of projects) trial.built = [...trial.built, openedSegment(trial, network, p).seg];
   trial.projects = trial.projects.filter((p) => p.railroad !== railroad || p.upgrade);
@@ -2474,6 +2521,7 @@ export function seasonNews(month: number, state?: WinterGame): RailNews[] {
 }
 
 export function advance(state: RailGameState): void {
+  delete state.operatingAccrual;
   state.clock = { ...newClock(), sequence: state.clock.sequence, ...(state.clock.events ? { events: 'dated' as const } : {}) };
   state.month += 1;
   if (state.month > 12) {

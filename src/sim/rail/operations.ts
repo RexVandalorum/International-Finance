@@ -297,6 +297,57 @@ export interface OperateInput {
   water?: number;
 }
 
+/** Only the inputs needed by local traffic, independent of the route solver. */
+export type LocalRateInput = Pick<OperateInput, 'network' | 'year' | 'month' | 'years' | 'economy' | 'costLevel' | 'rateLevel' |
+  'costMultiplier' | 'disruption' | 'service' | 'boost' | 'scale' | 'growth'>;
+
+export interface LocalOperatingRate {
+  revenue: number;
+  /** Running cost after the existing division of working expenses. */
+  runningCost: number;
+  /** The part of working costs booked as maintenance of way. */
+  wear: number;
+}
+
+/** Shared with the full monthly engine; returns the unadjusted local basis. */
+function localBasis(input: LocalRateInput, rr: Railroad, growth: (id: string) => number): { revenue: number; cost: number } {
+  const { network, years, year, month, economy, costLevel } = input;
+  const now = year + (month - 1) / 12;
+  const scale = input.scale ?? 1;
+  const served = citiesServed(rr);
+  const avgGrowth = served.length ? served.reduce((s, id) => s + growth(id), 0) / served.length : 1;
+  const localMiles = rr.segments.reduce((s, seg) => s + seg.miles * (seg.towns ? TOWNS_LOCAL : 1) * settled(seg, now), 0);
+  // The hamlets of a line fare with their region since it opened: its towns' growth over those years, taken as steady.
+  const region = (seg: Segment) => {
+    const g = Math.sqrt(growth(seg.from) * growth(seg.to));
+    const age = Math.max(0, now - (seg.opened ?? now));
+    return years > 0 ? g ** Math.min(1, age / years) : 1;
+  };
+  const ends = (seg: Segment): [[number, number], [number, number]] | undefined => {
+    const a = network.cities.get(seg.from);
+    const b = network.cities.get(seg.to);
+    return a && b ? [seg.junction?.at ?? [a.lon, a.lat], [b.lon, b.lat]] : undefined;
+  };
+  const towns = rr.segments.reduce((s, seg) => s + townsLocal(seg.stops, years, ends(seg)) + hamletsLocal(seg, now, region(seg)), 0);
+  const revenue = ((localMiles * localRevenuePerMile(network, rr) * avgGrowth + towns) * economy * scale * (input.rateLevel ?? 1)) / 12;
+  // The work of carrying it costs what it costs, whatever the tariff has fallen to.
+  const cost = (revenue / (input.rateLevel ?? 1)) * LOCAL_COST_RATIO * (rr.costFactor ?? 1) * (input.costMultiplier?.[rr.id] ?? 1) * costLevel;
+  return { revenue, cost };
+}
+
+/** Monthly-equivalent local receipts and directly attributable working costs.
+ * Fixed upkeep, plant renewals and interest are deliberately excluded. */
+export function localOperatingRate(input: LocalRateInput, rr: Railroad, revenueLevel = 1): LocalOperatingRate {
+  const { revenue, cost } = localBasis(input, rr, id => input.growth?.[id] ?? growthFactor(input.network.cities.get(id)!.west, input.years));
+  const d = input.disruption?.[rr.id] ?? 1;
+  const working = cost * d;
+  const wear = working * TRACK_WEAR;
+  let gross = revenue * d * (input.service?.[rr.id] ?? 1) * (input.boost?.[rr.id]?.local ?? 1);
+  // Match the difficulty/trait adjustment of monthly reports.
+  if (revenueLevel !== 1) gross *= revenueLevel;
+  return { revenue: gross, runningCost: working - wear, wear };
+}
+
 /** One month of operations across the whole network. */
 export function operateMonth(input: OperateInput): MonthTraffic {
   const { network, flows, rates, year, month, years, economy, noise, costLevel } = input;
@@ -317,7 +368,6 @@ export function operateMonth(input: OperateInput): MonthTraffic {
   }
   // British canals and the coasting trade run all year: there is no freeze-up to wait for.
   const open = input.water ?? (isMania(network.scenario.id) || waterOpen(month) ? 1 : 0);
-  const now = year + (month - 1) / 12;
   // Shippers choose routes by price and by how late the trains run.
   const routeRates: Rates = { ...rates };
   for (const [id, d] of Object.entries(input.delay ?? {})) {
@@ -425,25 +475,10 @@ export function operateMonth(input: OperateInput): MonthTraffic {
   const topFlows: Record<string, CarriedFlow[]> = {};
   for (const rr of network.scenario.railroads) {
     const res = results[rr.id]!;
-    const served = citiesServed(rr);
-    const avgGrowth = served.length ? served.reduce((s, id) => s + growth(id), 0) / served.length : 1;
-    const localMiles = rr.segments.reduce((s, seg) => s + seg.miles * (seg.towns ? TOWNS_LOCAL : 1) * settled(seg, now), 0);
-    // The hamlets of a line fare with their region since it opened: its towns' growth over those years, taken as steady.
-    const region = (seg: Segment) => {
-      const g = Math.sqrt(growth(seg.from) * growth(seg.to));
-      const age = Math.max(0, now - (seg.opened ?? now));
-      return years > 0 ? g ** Math.min(1, age / years) : 1;
-    };
-    const ends = (seg: Segment): [[number, number], [number, number]] | undefined => {
-      const a = network.cities.get(seg.from);
-      const b = network.cities.get(seg.to);
-      return a && b ? [seg.junction?.at ?? [a.lon, a.lat], [b.lon, b.lat]] : undefined;
-    };
-    const towns = rr.segments.reduce((s, seg) => s + townsLocal(seg.stops, years, ends(seg)) + hamletsLocal(seg, now, region(seg)), 0);
+    const local = localBasis(input, rr, growth);
     const hamletUpkeep = rr.segments.reduce((s, seg) => s + (seg.hamlets ?? 0) * HAMLET_UPKEEP, 0);
-    res.revenue.local = ((localMiles * localRevenuePerMile(network, rr) * avgGrowth + towns) * economy * scale * (input.rateLevel ?? 1)) / 12;
-    // The work of carrying it costs what it costs, whatever the tariff has fallen to.
-    res.runningCost += (res.revenue.local / (input.rateLevel ?? 1)) * LOCAL_COST_RATIO * (rr.costFactor ?? 1) * costMult(rr.id) * costLevel;
+    res.revenue.local = local.revenue;
+    res.runningCost += local.cost;
     res.upkeep = (rr.segments.reduce((s, seg) => s + seg.miles * (UPKEEP_PER_MILE + (seg.double ? UPKEEP_DOUBLE : 0)) * (seg.rail === 'steel' ? STEEL_UPKEEP : 1), 0) * costLevel * scale * upkeepMult(rr.id)) / 12
       + (hamletUpkeep * costLevel * scale) / 12
       + (input.renewal?.[rr.id] ?? 0)

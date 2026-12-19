@@ -1,3 +1,4 @@
+import { localNet } from '../../sim/rail/localAccrual';
 import { Fragment, useState, type ReactNode } from 'react';
 import { bondLedger } from '../../sim/rail/banks';
 import { routeMiles, type Network } from '../../sim/rail/network';
@@ -53,6 +54,7 @@ export function FinanceTab({ network, game, railroad, mine, act }: {
   const t = trailing(c.results);
   const open = mine ? desk : null;
   const noBonds = ledger.length === 0;
+  const local = game.operatingAccrual?.roads[railroad];
 
   return (
     <div className="fin-tab">
@@ -93,6 +95,18 @@ export function FinanceTab({ network, game, railroad, mine, act }: {
         <p className={`small ${floating > limit * 0.6 ? 'down' : 'quiet'}`}>Floating debt costs 10% a year. Past {formatDollars(limit)} the creditors go to court and a receiver takes the line.</p>
       )}
 
+      {local && (
+        <>
+          <h3>This Month — Local Traffic</h3>
+          <p className="quiet small">Through {game.operatingAccrual!.days} completed {game.operatingAccrual!.days === 1 ? 'day' : 'days'}. Through traffic, fixed upkeep, interest and leases still settle monthly.</p>
+          <dl className="fin-tiles">
+            <Tile label="Local receipts" value={formatDollars(Math.round(local.revenue))} />
+            <Tile label="Local working costs" value={formatDollars(Math.round(local.runningCost + local.wear))} sub="Including track wear" />
+            <Tile label="Local contribution" value={formatDollars(Math.round(localNet(local)))} tone={localNet(local) < 0 ? 'down' : 'up'} />
+            <Tile label="Posted to treasury" value={formatDollars(local.posted)} sub={c.lease ? 'Leased earnings settle monthly' : 'Already included in cash in hand'} />
+          </dl>
+        </>
+      )}
       <h3>Last 12 Months</h3>
       <dl className="fin-tiles">
         <Tile label="Gross" value={formatDollarsCompact(t.gross)} />

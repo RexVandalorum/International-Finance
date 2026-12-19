@@ -24,7 +24,9 @@ describe('authoritative simulation calendar', () => {
       expect(state.clock.day).toBe(day);
       expect(state.exchange?.week ?? 0).toBe(Math.min(3, Math.floor((day - 1) / 7)));
       expect(state.worthHistory).toEqual(initial.worthHistory);
-      if (![8, 15, 22].includes(day)) expect(state.companies).toBe(before.companies);
+      expect(state.operatingAccrual?.days).toBe(day - 1);
+      // Daily local cash can change; the monthly result is still not published.
+      expect(state.companies[purchase.railroad]!.results).toEqual(before.companies[purchase.railroad]!.results);
     }
     expect(clean(initial)).toEqual(saved);
     const closed = nextDay(state);
@@ -84,7 +86,9 @@ describe('authoritative simulation calendar', () => {
 describe('save calendar migration', () => {
   it('recovers the earliest consistent day for v1 and raw v0; never reruns completed weeks', () => {
     for (const day of [1, 8, 15, 22]) {
-      const state = until(fresh(), day);
+      const yesterday = fresh();
+      yesterday.clock.events = 'legacy';
+      const state = until(yesterday, day);
       const { clock: _clock, ...old } = state;
       for (const raw of [old, { format: SAVE_FORMAT, version: 1, state: old }]) {
         const migrated = readSave(JSON.parse(JSON.stringify(raw)));
@@ -99,10 +103,10 @@ describe('save calendar migration', () => {
     }
   });
 
-  it('rejects a bad date, cursor, phase, sequence or absent v3 clock', () => {
+  it('rejects a bad date, cursor, phase, sequence or absent v4 clock', () => {
     const state = until(fresh(), 15);
     const save = makeSave(state);
-    expect(save.version).toBe(3);
+    expect(save.version).toBe(4);
     for (const clock of [
       undefined, { ...state.clock, day: 0 }, { ...state.clock, day: 32 },
       { ...state.clock, day: 8 }, { ...state.clock, sequence: -1 },
