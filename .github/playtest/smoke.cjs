@@ -104,7 +104,12 @@ try{
  await finance.getByRole('tab',{name:'Finances',exact:true}).click();
  await finance.getByRole('heading',{name:'This Month — Local Traffic',exact:true}).waitFor();
  assert.match(await finance.innerText(),/Through 22 completed days/);
- assert.match(await finance.innerText(),/Posted to treasury/);
+ assert.match(await finance.innerText(),/Posted to treasury/i);
+ assert.match(await finance.innerText(),/Local receipts/i);
+ assert.match(await finance.innerText(),/Local working costs/i);
+ const postedTile=finance.locator('.fin-tile').filter({hasText:/Posted to treasury/i});
+ const expectedPosted=beforePilot.state.operatingAccrual.roads['ny-central'].posted;
+ assert.ok((await postedTile.innerText()).includes(expectedPosted.toLocaleString('en-US')));
  console.log('PASS: Finance report displays elapsed days, local receipts, expenses and posted cash');
 
  await pilot.getByRole('button',{name:'1× speed',exact:true}).click();
