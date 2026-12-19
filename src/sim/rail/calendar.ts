@@ -12,6 +12,8 @@ export interface SimulationClock {
   strikeReviewed?: true;
   /** Daily local accrual starts at a clean opening, not midway through an old month. */
   operations?: 'daily' | 'legacy';
+  /** Imported pre-3F months do not invent earlier construction progress. */
+  construction?: 'daily' | 'legacy';
 }
 
 export const newClock = (): SimulationClock => ({ day: 1, phase: 'open', sequence: 0 });

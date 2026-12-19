@@ -1,3 +1,4 @@
+import { constructionEnabled, dailyConstructionProject, postedConstruction, type ConstructionAccrual } from './constructionAccrual';
 import { datedNews, dateAt, lastDate, type NewsDate } from './chronology';
 import { localOperatingRate, type LocalRateInput, type LocalOperatingRate } from './operations';
 import { postedLocal, reconcileLocalResult, type OperatingAccrual } from './localAccrual';
@@ -213,6 +214,8 @@ export interface BuiltSegment {
   via?: [number, number][];
   /** When it opened, as a year with the month as a fraction. */
   opened?: number;
+  /** Daily-pilot opening: local service starts next day; through service next month. */
+  openedOn?: NewsDate;
   hamlets?: number;
   junction?: Segment['junction'];
 }
@@ -844,6 +847,8 @@ export interface RailGameState {
   clock: SimulationClock;
   /** Step 3E: local operating receipts and costs accrued in this open month. */
   operatingAccrual?: OperatingAccrual;
+  /** Actual daily construction cash changes during this open month. */
+  constructionAccrual?: ConstructionAccrual;
   rngState: number;
   cash: number;
   holdings: Record<string, number>;
@@ -1750,7 +1755,7 @@ export function bestRails(state: RailGameState): number {
 function renewals(state: RailGameState, id: string, miles: number): { equipment: Budget; facilities: Budget; cost: number; works: number } {
   const c = state.companies[id]!;
   const mine = c.controller === PLAYER;
-  const broke = c.treasury - postedLocal(state, id) < 0;
+  const broke = c.treasury - postedLocal(state, id) - postedConstruction(state, id) < 0;
   const equipment: Budget = mine ? asBudget(c.equipment) : broke ? 0 : 1;
   const facilities: Budget = mine ? asBudget(c.facilities) : broke ? 0 : 1;
   const tech = c.tech ?? plantOf(state, id).tech;
@@ -1824,7 +1829,7 @@ export function monthInput(state: RailGameState, world: World, plants: Record<st
     worksUpkeep: state.facilities?.length ? Object.fromEntries(Object.keys(state.companies).map((id) => [id, worksUpkeep(state, network, id)])) : undefined,
     upkeepMultiplier: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, upkeepFactor(c) * safetyUpkeep(c) * ruinService(state, id)])),
     // Floating debt is still assessed on the pre-operating settlement basis.
-    interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (c.bondInterest + Math.max(0, -(c.treasury - postedLocal(state, id))) * FLOATING_RATE) / 12])),
+    interest: Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, (c.bondInterest + Math.max(0, -(c.treasury - postedLocal(state, id) - postedConstruction(state, id))) * FLOATING_RATE) / 12])),
     shipments: state.industries?.length || state.rivalWorks?.length ? [...(state.industries?.length ? industryShipments(state, world) : []), ...rivalShipments(state, world)] : undefined,
     rebates: state.rebates?.deals.length ? rebateDeals(state) : undefined,
     water: openShare(state),
@@ -1833,7 +1838,11 @@ export function monthInput(state: RailGameState, world: World, plants: Record<st
 
 /** Runs one month of operations and records the results on each company. */
 export function operate(state: RailGameState, rng: Rng): void {
-  const world = worldOf(state);
+  // Through routes, shipments and nonlocal upkeep are still monthly. Track
+  // that opened in this period carries local traffic prospectively (the daily
+  // ledger), but must not earn a whole month of through revenue retroactively.
+  const current = state.constructionAccrual && state.built.some(b => b.openedOn?.year === state.year && b.openedOn.month === state.month);
+  const world = current ? worldOf({ ...state, built: state.built.filter(b => b.openedOn?.year !== state.year || b.openedOn.month !== state.month) }) : worldOf(state);
   for (const [id, c] of Object.entries(state.companies)) c.tech ??= plantOf(state, id, world).tech;
   const plants = Object.fromEntries(Object.keys(state.companies).map((id) => [id, plantOf(state, id, world)]));
   const budgets = monthBudgets(state, world);
@@ -2272,6 +2281,8 @@ export function firstYearEstimate(state: RailGameState, railroad: string): First
   // Keep the real cash already earned, but not its open accounting cursor.
   delete trial.operatingAccrual;
   delete trial.clock.operations;
+  delete trial.constructionAccrual;
+  delete trial.clock.construction;
   const { network } = worldOf(trial);
   for (const p of projects) trial.built = [...trial.built, openedSegment(trial, network, p).seg];
   trial.projects = trial.projects.filter((p) => p.railroad !== railroad || p.upgrade);
@@ -2301,6 +2312,140 @@ export function takeUpWork(job: { owner?: string; held?: boolean }, controller: 
     job.owner = controller;
     delete job.held;
   }
+}
+
+/** The identical completion transaction is used by the daily and monthly builders. */
+function completeNewLine(state: RailGameState, network: Network, p: Project, rng: Rng, news: RailNews[], daily = false): void {
+  const c = state.companies[p.railroad]!;
+  const rr = network.railroads.get(p.railroad)!;
+  const spec = p.spec ?? DEFAULT_SPEC;
+  const contractor = contractorById(spec.contractor);
+  const mine = (p.owner ?? PLAYER) === PLAYER;
+  const name = (id: string) => network.cities.get(id)!.name;
+  // The new track joins the line in the state it was built to.
+  const oldMiles = routeMiles(rr);
+  const built = Math.max(0.2, QUALITY[spec.quality].condition - (1 - contractor.honesty) * 0.2);
+  c.condition = (c.condition * oldMiles + built * p.miles) / (oldMiles + p.miles);
+  const { seg, onTheWay } = openedSegment(state, network, p);
+  state.built.push(daily ? { ...seg, openedOn: dateAt(state) } : seg);
+  if (spec.terminal === 'share') openTenancy(state, network, p, news);
+  recordCrossings(state, p.railroad, p.from, p.to, spec.crossings, p.junction?.at);
+  townAid(state, rng, news, onTheWay, rr.short, mine);
+  news.push({ ...(mine ? { pop: 'opened' as const } : {}), kind: 'building', text: p.junction ? `The ${rr.name} opens its spur to ${name(p.to)}, ${p.miles} miles from the junction on its ${name(p.junction.on[0])} and ${name(p.junction.on[1])} line. ${daily ? 'Local trains run from the next day; through service next month.' : 'The first trains run next month.'}` : `The ${rr.name} opens its line from ${name(p.from)} to ${name(p.to)}, ${p.miles} miles. ${daily ? 'Local trains run from the next day; through service next month.' : 'The first trains run next month.'}` });
+  const aid = aidFor(state, p.from, p.to, p.miles, mine);
+  if (aid > 0) {
+    c.treasury += aid;
+    news.push({ kind: 'politics', text: `The towns along the new ${rr.short} line vote ${cur()}${aid.toLocaleString('en-US')} in aid bonds, payable to the company.` });
+  }
+}
+
+/** Once per active month: the old contractor risk, not a daily reroll. */
+function reviewConstructionExtras(state: RailGameState, network: Network, p: Project, rng: Rng, news: RailNews[]): void {
+  const c = state.companies[p.railroad]!;
+  const rr = network.railroads.get(p.railroad)!;
+  const name = (id: string) => network.cities.get(id)!.name;
+  const contractor = contractorById(p.spec?.contractor);
+  // A crooked contractor finds extras the survey never mentioned.
+  if (p.spent > 0 && rng.chance((1 - contractor.honesty) * 0.2)) {
+    const extra = Math.round((p.cost * (0.03 + rng.next() * 0.05)) / 1000) * 1000;
+    p.cost += extra;
+    p.padded = (p.padded ?? 0) + extra;
+    news.push({ kind: 'building', text: `${contractor.name} send in a bill for extras on the ${rr.short} line to ${name(p.to)}, for rock cuts, culverts and fill the survey never mentioned. It adds ${cur()}${extra.toLocaleString('en-US')}.` });
+    extrasShock(c, extra, rr.short, news, p.railroad);
+  }
+}
+
+/** Stable project/month side stream: one cost-overrun review, and a
+ * separate completion draw, never daily attempts at a monthly chance. */
+function constructionRng(state: RailGameState, p: Project, salt: number): Rng {
+  let seed = (state.seed ^ Math.imul(state.year * 12 + state.month, 0x9e3779b1) ^ salt) >>> 0;
+  for (const ch of p.id) seed = Math.imul(seed ^ ch.charCodeAt(0), 16777619) >>> 0;
+  return new Rng(seed);
+}
+
+/** Close one elapsed construction interval. Only real paid work is committed.
+ * All paper contracts, upgrades, insider contracts and charter votes are left
+ * to the original monthly stages. The returned notices are stamped by the
+ * scheduler with the elapsed day and the next visible date. */
+export function accrueConstructionDay(state: RailGameState): { state: RailGameState; news: RailNews[] } {
+  const old = state.constructionAccrual;
+  if (state.clock.construction === 'daily' && !old) throw new Error('Missing daily construction ledger.');
+  if (!constructionEnabled(state)) return { state, news: [] };
+  const length = daysIn(state.year, state.month);
+  const day = state.clock.day;
+  if (day < 1 || day > length || (old ? old.year !== state.year || old.month !== state.month || old.days !== day - 1 : day !== 1)) throw new Error('Daily construction ledger date mismatch.');
+  const news: RailNews[] = [];
+  const ledger: ConstructionAccrual = { year: state.year, month: state.month, days: day, roads: { ...old?.roads } };
+  // Most days have no eligible construction. Avoid copying the whole game.
+  const eligible = state.projects.some(p => dailyConstructionProject(p) && state.companies[p.railroad] && !state.companies[p.railroad]!.receivership);
+  const next = eligible ? structuredClone(state) : { ...state };
+  next.clock = { ...next.clock, construction: 'daily' };
+  next.constructionAccrual = ledger;
+  if (!eligible) return { state: next, news };
+  const keep: Project[] = [];
+  const completed = new Set<string>();
+  for (const p of next.projects) {
+    const c = next.companies[p.railroad];
+    if (!dailyConstructionProject(p) || !c || c.receivership > 0) { keep.push(p); continue; }
+    const { network } = worldOf(next);
+    const rr = network.railroads.get(p.railroad)!;
+    const name = (id: string) => network.cities.get(id)!.name;
+    if (c.controller !== (p.owner ?? PLAYER)) {
+      const mineBefore = (p.owner ?? PLAYER) === PLAYER;
+      takeUpWork(p, c.controller);
+      if (mineBefore || !p.owner) news.push({ kind: 'building', railroad: p.railroad, text: c.controller === PLAYER
+        ? `You take up the ${rr.short} line from ${name(p.from)} to ${name(p.to)} where the old management left it.`
+        : `The new management of the ${rr.short} carries on with the line from ${name(p.from)} to ${name(p.to)}.` });
+    }
+    if (p.held) { keep.push(p); continue; }
+    const before = c.treasury;
+    const period = next.year * 12 + next.month;
+    if (p.workReview !== period) {
+      reviewConstructionExtras(next, network, p, constructionRng(next, p, 0x4255494c), news);
+      p.workReview = period;
+    }
+    const spec = p.spec ?? DEFAULT_SPEC;
+    const monthly = p.months ? Math.ceil(p.cost / p.months) : Math.round(p.cost * buildPace(spec) / Math.max(1, p.miles));
+    const fraction = (p.workCarry ?? 0) + monthly / length;
+    const remaining = Math.max(0, p.cost - p.spent);
+    const spend = Math.min(remaining, Math.max(0, Math.floor(fraction + 1e-8)));
+    // Reuse the cash credit ceiling, as for the legacy monthly bill. An
+    // unaffordable day earns neither progress nor extra catch-up work later.
+    if (spend > 0 && spend - c.treasury > receivershipLimit(c) * CONTRACTOR_CREDIT) {
+      if (!p.stalled) {
+        stallShock(c, rr.short, news, p.railroad);
+        news.push({ kind: 'building', railroad: p.railroad, text: `Work stops on the ${rr.short} line from ${name(p.from)} to ${name(p.to)}. The contractors want paying before they lay another mile.` });
+      }
+      p.stalled = true;
+      keep.push(p);
+      continue;
+    }
+    if (p.stalled && spend > 0) news.push({ kind: 'building', railroad: p.railroad, text: `The contractors are back at work on the ${rr.short} line to ${name(p.to)}.` });
+    if (spend > 0) {
+      p.stalled = false;
+      p.spent += spend;
+      payContract(next, p.railroad, spec, spend, (p.owner ?? PLAYER) === PLAYER);
+      c.invested += spend;
+    }
+    p.workCarry = Math.max(0, fraction - spend);
+    if (p.spent >= p.cost) {
+      completeNewLine(next, network, p, constructionRng(next, p, 0x4f50454e), news, true);
+      completed.add(p.railroad);
+    } else {
+      // Fraction is less than one dollar except when a project has completed.
+      p.workCarry = Math.min(p.workCarry, 1 - Number.EPSILON);
+      keep.push(p);
+    }
+    const change = c.treasury - before;
+    const delta = Math.round(change);
+    if (!Number.isFinite(change) || Math.abs(change - delta) > 1e-4 || !Number.isSafeInteger((ledger.roads[p.railroad] ?? 0) + delta)) throw new Error('Invalid daily construction cash.');
+    if (delta) ledger.roads[p.railroad] = (ledger.roads[p.railroad] ?? 0) + delta;
+  }
+  next.projects = keep;
+  // Clear construction credit at actual completion just as the old monthly
+  // builder does. Other projects (including paper) keep the balance alive.
+  for (const id of completed) if (!keep.some(p => p.railroad === id)) next.companies[id]!.constructionBonds = 0;
+  return { state: next, news };
 }
 
 /** A month of chartering and construction. */
@@ -2353,22 +2498,20 @@ export function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): vo
       }
       continue;
     }
+    // The live daily pilot already paid for every eligible elapsed interval.
+    // New jobs chartered this close start work tomorrow, never retroactively.
+    if (state.clock.construction === 'daily' && dailyConstructionProject(p)) {
+      keep.push(p);
+      continue;
+    }
     // A charter on paper: nothing is spent until the company lets the contracts.
     if (p.held) {
       keep.push(p);
       continue;
     }
     const spec = p.spec ?? DEFAULT_SPEC;
-    const contractor = contractorById(spec.contractor);
     const mine = (p.owner ?? PLAYER) === PLAYER;
-    // A crooked contractor finds extras the survey never mentioned.
-    if (p.spent > 0 && rng.chance((1 - contractor.honesty) * 0.2)) {
-      const extra = Math.round((p.cost * (0.03 + rng.next() * 0.05)) / 1000) * 1000;
-      p.cost += extra;
-      p.padded = (p.padded ?? 0) + extra;
-      news.push({ kind: 'building', text: `${contractor.name} send in a bill for extras on the ${rr.short} line to ${name(p.to)}, for rock cuts, culverts and fill the survey never mentioned. It adds ${cur()}${extra.toLocaleString('en-US')}.` });
-      extrasShock(c, extra, rr.short, news, p.railroad);
-    }
+    reviewConstructionExtras(state, network, p, rng, news);
     const spend = Math.min(p.cost - p.spent, p.months ? Math.ceil(p.cost / p.months) : Math.round((p.cost * buildPace(spec)) / p.miles));
     // Contractors give a company credit, but not without end. Paid in paper, they ask no credit.
     const split = contractSplit(state, p.railroad, spec, spend);
@@ -2401,21 +2544,7 @@ export function buildLines(state: RailGameState, rng: Rng, news: RailNews[]): vo
       }
       news.push({ kind: 'building', text: p.upgrade === 'double' ? `The second track opens on the ${rr.short} from ${name(p.from)} to ${name(p.to)}. Trains no longer wait on the sidings.` : `The ${rr.short} finishes relaying ${name(p.from)} to ${name(p.to)} with Bessemer steel.` });
     } else if (p.spent >= p.cost) {
-      // The new track joins the line in the state it was built to.
-      const oldMiles = routeMiles(rr);
-      const built = Math.max(0.2, QUALITY[spec.quality].condition - (1 - contractor.honesty) * 0.2);
-      c.condition = (c.condition * oldMiles + built * p.miles) / (oldMiles + p.miles);
-      const { seg, onTheWay } = openedSegment(state, network, p);
-      state.built.push(seg);
-      if (spec.terminal === 'share') openTenancy(state, network, p, news);
-      recordCrossings(state, p.railroad, p.from, p.to, spec.crossings, p.junction?.at);
-      townAid(state, rng, news, onTheWay, rr.short, mine);
-      news.push({ ...(mine ? { pop: 'opened' as const } : {}), kind: 'building', text: p.junction ? `The ${rr.name} opens its spur to ${name(p.to)}, ${p.miles} miles from the junction on its ${name(p.junction.on[0])} and ${name(p.junction.on[1])} line. The first trains run next month.` : `The ${rr.name} opens its line from ${name(p.from)} to ${name(p.to)}, ${p.miles} miles. The first trains run next month.` });
-      const aid = aidFor(state, p.from, p.to, p.miles, mine);
-      if (aid > 0) {
-        c.treasury += aid;
-        news.push({ kind: 'politics', text: `The towns along the new ${rr.short} line vote ${cur()}${aid.toLocaleString('en-US')} in aid bonds, payable to the company.` });
-      }
+      completeNewLine(state, network, p, rng, news);
     } else {
       keep.push(p);
     }
@@ -2522,6 +2651,7 @@ export function seasonNews(month: number, state?: WinterGame): RailNews[] {
 
 export function advance(state: RailGameState): void {
   delete state.operatingAccrual;
+  delete state.constructionAccrual;
   state.clock = { ...newClock(), sequence: state.clock.sequence, ...(state.clock.events ? { events: 'dated' as const } : {}) };
   state.month += 1;
   if (state.month > 12) {
