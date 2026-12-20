@@ -1,0 +1,81 @@
+name: Step 3J release gate
+on:
+  push:
+    branches: [iron-barons/step-3j]
+  workflow_dispatch:
+jobs:
+  focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: mkdir -p playtest
+      - run: npm test -- src/sim/rail/step3Regression.test.ts src/sim/rail/scheduler.test.ts src/sim/rail/chronology.test.ts src/sim/rail/localAccrual.test.ts src/sim/rail/constructionAccrual.test.ts src/sim/rail/construction.test.ts src/sim/rail/strategicReview.test.ts src/sim/rail/monthClose.test.ts src/sim/rail/financialIntegrity.test.ts src/sim/rail/stabilization.test.ts src/sim/rail/receiverWatch.test.ts src/sim/rail/leases.test.ts src/sim/rail/worldCache.test.ts src/ui/rail/pauseGate.test.ts src/ui/rail/pauseNews.test.ts src/ui/rail/clock.test.ts src/ui/rail/arrivals.test.ts src/ui/rail/saveStorage.test.ts src/ui/rail/trackWorks.test.ts 2>&1 | tee playtest/focused.log
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iron-barons-step-3j-focused
+          path: playtest/focused.log
+          retention-days: 14
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: mkdir -p playtest
+      - run: npx vite-node scripts/step3j/benchmark.ts playtest/engine-metrics.json 2>&1 | tee playtest/engine.log
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iron-barons-step-3j-engine
+          path: |
+            playtest/engine.log
+            playtest/engine-metrics.json
+          retention-days: 14
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: mkdir -p playtest
+      - run: npm run build 2>&1 | tee playtest/build.log
+        shell: bash
+      - run: python scripts/step3j/inline.py dist 'playtest/The Iron Barons - Step 3J.html'
+      - run: npx vite-node scripts/step3j/fixture.ts
+      - run: npm install --no-save playwright
+      - run: |
+          if command -v google-chrome >/dev/null; then
+            export CHROME_BIN="$(command -v google-chrome)"
+          else
+            npx playwright install chromium --with-deps
+            export CHROME_BIN="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          fi
+          node scripts/step3j/pause-smoke.cjs 2>&1 | tee playtest/pause-browser.log
+          node scripts/step3j/browser.cjs 2>&1 | tee playtest/browser.log
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iron-barons-step-3j-browser
+          path: |
+            playtest/The Iron Barons - Step 3J.html
+            playtest/*.log
+            playtest/browser-metrics.json
+          retention-days: 14
