@@ -1,4 +1,4 @@
-name: Graphics G3 checks
+name: Graphics G4 checks
 on:
   push:
     branches: [iron-barons/graphics-upgrade]
@@ -18,7 +18,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - run: python scripts/graphics/inline.py dist 'playtest/The Iron Barons - G3.html'
+      - run: python scripts/graphics/inline.py dist 'playtest/The Iron Barons - G4.html'
       - run: npx vite-node scripts/graphics/fixture.ts
       - run: npm install --no-save playwright
       - run: |
@@ -34,6 +34,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iron-barons-g3-playtest
+          name: iron-barons-g4-playtest
           path: playtest/
           retention-days: 14
