@@ -13,6 +13,30 @@ const report=p=>p.getByRole('dialog',{name:'Report',exact:true});
 const date=p=>p.locator('.dateline').innerText();
 const waitClose=async(p,n)=>{await p.waitForFunction(({key,n})=>JSON.parse(localStorage.getItem(key))?.state?.worthHistory?.length===n,{key:auto,n},{timeout:120000});};
 const stats=(a)=>{const sorted=[...a].sort((x,y)=>x-y),at=f=>sorted.length?+sorted[Math.max(0,Math.ceil(f*sorted.length)-1)].toFixed(3):null;return {count:a.length,p50:at(.5),p95:at(.95),max:at(1)};};
+// Node and Chromium may differ by a few floating-point ULPs (e.g. Math.pow).
+// Preserve exact structure, discrete integers, dates and identities. Bound any
+// continuous-number roundoff both relatively and absolutely; record it.
+function referenceMatch(actual,expected) {
+ const summary={roundedValues:0,maxAbs:0,maxRelative:0};
+ function compare(a,b,path) {
+   if(a===b)return;
+   if(typeof a==='number'&&typeof b==='number'&&Number.isFinite(a)&&Number.isFinite(b)&&!(Number.isInteger(a)&&Number.isInteger(b))){
+     const abs=Math.abs(a-b),scale=Math.max(Math.abs(a),Math.abs(b));
+     assert.ok(abs<=Math.min(.001,Math.max(1e-9,scale*1e-12)),path+': '+a+' != '+b);
+     summary.roundedValues++;summary.maxAbs=Math.max(summary.maxAbs,abs);summary.maxRelative=Math.max(summary.maxRelative,scale?abs/scale:0);return;
+   }
+   if(a&&b&&typeof a==='object'&&typeof b==='object'){
+     assert.equal(Array.isArray(a),Array.isArray(b),path);
+     if(Array.isArray(a))assert.equal(a.length,b.length,path);
+     assert.deepEqual(Object.keys(a).sort(),Object.keys(b).sort(),path+' keys');
+     for(const k of Object.keys(b))compare(a[k],b[k],path+'.'+k);
+     return;
+   }
+   assert.equal(a,b,path);
+ }
+ compare(actual,expected,'state');
+ return summary;
+}
 async function upload(p,f) {
  await p.goto(html);
  await p.getByRole('button',{name:'Load a Saved Game',exact:true}).click();
@@ -81,6 +105,7 @@ function init({prefix,mode}) {
   return p;
  };
  const result={matrix,queue:null,replace:null,performance:null};
+ let pilotBrowserState;
  try{
    for(const fixture of manifest){
      const p=await newPage();
@@ -90,14 +115,15 @@ function init({prefix,mode}) {
      await speed(p,'4×').click();
      await waitClose(p,fixture.worthCount);
      await report(p).waitFor();
-     assert.deepEqual(await current(p),readState(fixture.expected));
+     const actual=await current(p),roundoff=referenceMatch(actual,readState(fixture.expected));
+     if(fixture.label==='trunk-lines-1865')pilotBrowserState=actual;
      assert.equal(await p.getByRole('button',{name:'Pause',exact:true}).getAttribute('aria-pressed'),'true');
      const transport=await p.evaluate(()=>({sent:window.__releaseMetrics.sent,received:window.__releaseMetrics.received}));
      assert.equal(transport.sent.length,1);
      assert.equal(transport.received.length,1);
      assert.equal(transport.received[0].error,false);
-     matrix.push({scenario:fixture.label,roads:fixture.roads,speed:4,mode:'worker',result:'exact state match',workerMs:transport.received[0].roundTripMs});
-     console.log('PASS',fixture.label,'paused load, actual worker close, exact expected state');
+     matrix.push({scenario:fixture.label,roads:fixture.roads,speed:4,mode:'worker',result:'reference match',roundoff,workerMs:transport.received[0].roundTripMs});
+     console.log('PASS',fixture.label,'paused load, actual worker close, reference match',JSON.stringify(roundoff));
      await p.context().close();
    }
    const pilot=manifest.find(f=>f.label==='trunk-lines-1865');
@@ -107,8 +133,9 @@ function init({prefix,mode}) {
      await speed(p,s).click();
      await waitClose(p,pilot.worthCount);
      await report(p).waitFor();
-     assert.deepEqual(await current(p),readState(pilot.expected));
-     matrix.push({scenario:pilot.label,roads:pilot.roads,speed:s,mode,result:'exact state match'});
+     const actual=await current(p),roundoff=referenceMatch(actual,readState(pilot.expected));
+     assert.deepEqual(actual,pilotBrowserState);
+     matrix.push({scenario:pilot.label,roads:pilot.roads,speed:s,mode,result:'exact Chromium state match',roundoff});
      console.log('PASS',s,mode,'exact pilot close');
      await p.context().close();
    }
@@ -128,8 +155,8 @@ function init({prefix,mode}) {
    await q.evaluate(()=>window.__releaseMetrics.deliver());
    await waitClose(q,pilot.worthCount);
    await report(q).waitFor();
-   assert.deepEqual(await current(q),readState('queued-'+lot+'.json'));
-   result.queue={commands:3,lot,observedBeforeCommit:0,result:'FIFO commands applied once after close'};
+   const roundoff=referenceMatch(await current(q),readState('queued-'+lot+'.json'));
+   result.queue={commands:3,lot,observedBeforeCommit:0,roundoff,result:'FIFO commands applied once after close'};
    console.log('PASS actual worker wait: three queued player purchases processed once, in order');
    await q.context().close();
 
