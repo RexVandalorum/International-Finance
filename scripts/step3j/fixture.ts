@@ -40,6 +40,10 @@ const manifest: { label: string; start: string; expected: string; roads: number;
 const cases: { label: string; state: ReturnType<typeof newRailGame> }[] = RAIL_SCENARIOS.map(s => ({ label: s.id, state: newRailGame(s.id, 271) }));
 let zero = newRailGame('trunk-lines-1865', 271, { sandbox: { roads: 0, roadIds: [], history: 'random', endYear: null, cash: 5_000_000 } });
 zero = railStep(zero, { type: 'found', name: 'Browser Founding Railway', capital: 800000, publicShares: 8000 });
+// The road is chartered in January and its normal annual meeting would hold
+// the clock. Configure the existing optional attendance preference to isolate
+// settlement without silently bypassing an actual required board decision.
+zero = command(zero, { type: 'meetingCall', railroad: zero.founded[0]!.id, call: false });
 cases.push({ label: 'founding-sandbox', state: zero });
 for (const { label, state } of cases) {
   let last = state;
