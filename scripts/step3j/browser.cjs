@@ -79,7 +79,9 @@ function init({prefix,mode}) {
  window.Worker=class extends Native {
    constructor(...args){
      super(...args);
+     this.releaseCloseIds=new Set();
      this.addEventListener('message',e=>{
+       if(!this.releaseCloseIds.delete(e.data?.id))return;
        const end=performance.now(),req=m.sent.find(x=>x.id===e.data.id);
        const rec={id:e.data.id,at:end,roundTripMs:req?end-req.at:null,hasFlow:!!e.data.flows,key:e.data.flows?.key,error:!!e.data.error};
        if(m.active)Object.assign(rec,measure(e.data));m.received.push(rec);
@@ -87,9 +89,13 @@ function init({prefix,mode}) {
      });
    }
    postMessage(msg,...args){
-     const rec={id:msg.id,knownKeys:msg.knownFlowKeys?.length??0};
+     // The map has its own worker with independent request IDs. Do not
+     // intercept or count its unrelated messages.
+     if(!msg?.state||!Array.isArray(msg.knownFlowKeys))return super.postMessage(msg,...args);
+     this.releaseCloseIds.add(msg.id);
+     const rec={id:msg.id,knownKeys:msg.knownFlowKeys.length};
      if(m.active)Object.assign(rec,measure(msg));rec.at=performance.now();m.sent.push(rec);
-     if(mode==='throw')throw new Error('Regression fixture forces postMessage failure');
+     if(mode==='throw'){this.releaseCloseIds.delete(msg.id);throw new Error('Regression fixture forces postMessage failure');}
      return super.postMessage(msg,...args);
    }
  };
