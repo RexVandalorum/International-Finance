@@ -161,7 +161,8 @@ try{
  const stake=(s,road,actor)=>s.companies[road].stakes[actor]||0;
  assert.equal(oldStrategy.clock.day,7);
  assert.equal(oldStrategy.strategicLedger,undefined);
- await strategy.getByRole('navigation',{name:'Drawers'}).getByRole('button',{name:'Gazette',exact:true}).click();
+ const gazetteButton=strategy.getByRole('navigation',{name:'Drawers'}).getByRole('button',{name:'Gazette',exact:true});
+ if(await gazetteButton.getAttribute('aria-pressed')!=='true') await gazetteButton.click();
  await strategy.getByRole('tab',{name:'The barons',exact:true}).click();
  await strategy.getByText(/Rival stock reviews: 0 of 4 this month/).waitFor();
  await strategy.getByRole('button',{name:'1× speed',exact:true}).click();
