@@ -183,7 +183,7 @@ function Road({ r, period, onOpen, link }: { r: RoadReport; period: string; onOp
 }
 
 /** The report, in its drawer under the Gazette. One just come in stops the clock, and offers to start it again. */
-export function ReportPanel({ game, every, setEvery, onSelect, resumeSpeed = 0, onResume, gazettePrefs, setGazettePrefs, popUp, setPopUp, onClose }: { game: RailGameState; every: ReportEvery; setEvery: (e: ReportEvery) => void; onSelect: (s: Selection) => void; resumeSpeed?: number; onResume?: () => void; gazettePrefs: GazettePrefs; setGazettePrefs: (p: GazettePrefs) => void; popUp?: boolean; setPopUp?: (v: boolean) => void; /** Given when the report is a pop-up window: put it away, the clock still stopped. */ onClose?: () => void }) {
+export function ReportPanel({ game, every, setEvery, onSelect, resumeSpeed = 0, morePending = false, onResume, gazettePrefs, setGazettePrefs, popUp, setPopUp, onClose }: { game: RailGameState; every: ReportEvery; setEvery: (e: ReportEvery) => void; onSelect: (s: Selection) => void; resumeSpeed?: number; morePending?: boolean; onResume?: () => void; gazettePrefs: GazettePrefs; setGazettePrefs: (p: GazettePrefs) => void; popUp?: boolean; setPopUp?: (v: boolean) => void; /** Given when the report is a pop-up window: put it away, the clock still stopped. */ onClose?: () => void }) {
   const r = buildReport(game, REPORT_MONTHS[every]);
   const period = every === 'monthly' ? 'Month' : every === 'quarterly' ? 'Quarter' : 'Year';
   const span = r.from.year === r.to.year && r.from.month === r.to.month
@@ -359,7 +359,7 @@ export function ReportPanel({ game, every, setEvery, onSelect, resumeSpeed = 0, 
         {(onClose || (resumeSpeed > 0 && onResume)) && (
           <div className="report-actions">
             {onClose && <button className={resumeSpeed > 0 && onResume ? 'secondary' : 'primary'} autoFocus={!(resumeSpeed > 0 && onResume)} onClick={onClose}>Carry on, paused</button>}
-            {resumeSpeed > 0 && onResume && <button className="primary" autoFocus onClick={onResume} data-tip={`The clock stopped for the report. The next comes ${every === 'monthly' ? 'next month' : every === 'quarterly' ? 'next quarter' : 'in January'}.`}>Carry on at {SPEED_WORD[resumeSpeed] ?? 'speed'}</button>}
+            {resumeSpeed > 0 && onResume && <button className="primary" autoFocus onClick={onResume} data-tip={`The clock stopped for the report. The next comes ${every === 'monthly' ? 'next month' : every === 'quarterly' ? 'next quarter' : 'in January'}.`}>{morePending ? 'Review next notice' : `Carry on at ${SPEED_WORD[resumeSpeed] ?? 'speed'}`}</button>}
           </div>
         )}
     </section>

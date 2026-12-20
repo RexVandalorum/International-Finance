@@ -1,3 +1,4 @@
+import { arrivalDay, arrivedNews } from './pauseNews';
 import { strategicEnabled, STRATEGIC_DAYS } from '../../sim/rail/strategicTrades';
 import { useEffect, useRef, useState } from 'react';
 import { gatewayGoals } from '../../sim/rail/trunks';
@@ -137,7 +138,7 @@ export function shown(n: RailNews, prefs: GazettePrefs, game: RailGameState, net
 /** The first item coming in on this day that the options say to stop the clock for, or null. */
 export function pauseFor(news: RailNews[], day: number, prefs: GazettePrefs, game: RailGameState, network: Network): RailNews | null {
   if (!prefs.pause.length) return null;
-  return news.find((n) => (n.day ?? 1) === day && prefs.pause.includes(n.kind) && shown(n, prefs, game, network)) ?? null;
+  return news.find((n) => arrivalDay(n, game) === day && prefs.pause.includes(n.kind) && shown(n, prefs, game, network)) ?? null;
 }
 
 /** Give a day to anything that happened just now, at your desk. */
@@ -147,7 +148,8 @@ export function stampToday(g: RailGameState, day: number): RailGameState {
 }
 
 /** The month's news that has come in by this day. */
-export function arrived(news: RailNews[], day: number): RailNews[] {
+export function arrived(news: RailNews[], day: number, month?: { year: number; month: number }): RailNews[] {
+  if (month) return arrivedNews(news, { ...month, day });
   return news.filter((n) => (n.day ?? 1) <= day);
 }
 
@@ -311,7 +313,7 @@ function NewsLog({ game, network, day, prefs, setPrefs, onSelect }: { game: Rail
   const keep = (n: RailNews) => (n === open || (shown(n, prefs, game, network) && inPaper(paper, n))) && (side === 'all' || sideOf(n, game, network) === side);
   const terminal = game.finished ? game.archive.find(a => a.year === game.year && a.month === game.month) : undefined;
   const months = [
-    { year: game.year, month: game.month, items: [...(terminal?.items ?? []), ...(game.finished ? game.news : arrived(game.news, day))].filter(keep), now: true },
+    { year: game.year, month: game.month, items: [...(terminal?.items ?? []), ...(game.finished ? game.news : arrived(game.news, day, game))].filter(keep), now: true },
     ...game.archive.filter(a => a !== terminal).map((a) => ({ ...a, items: a.items.filter(keep), now: false })),
   ];
   const hidden = Object.values(prefs.hide).some((l) => l.length > 0);
@@ -320,7 +322,7 @@ function NewsLog({ game, network, day, prefs, setPrefs, onSelect }: { game: Rail
   const seenAt = useRef<Map<string, number> | null>(null);
   const keyOf = (n: RailNews) => n.id ?? `${game.year}-${game.month}-${game.news.indexOf(n)}`;
   const now = Date.now();
-  const nowItems = game.finished ? game.news : arrived(game.news, day);
+  const nowItems = game.finished ? game.news : arrived(game.news, day, game);
   if (!seenAt.current) seenAt.current = new Map(nowItems.map((n) => [keyOf(n), 0]));
   for (const n of nowItems) if (!seenAt.current.has(keyOf(n))) seenAt.current.set(keyOf(n), now);
   const isNew = (n: RailNews) => now - (seenAt.current!.get(keyOf(n)) ?? 0) < NEWS_IN_MS;

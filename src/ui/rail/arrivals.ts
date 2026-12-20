@@ -4,6 +4,7 @@ import type { BridgeAsk } from '../../sim/rail/bridges';
 import type { MergerOffer } from '../../sim/rail/baronMergers';
 import type { Claim } from '../../sim/rail/claims';
 import type { ReceiverWarning } from '../../sim/rail/receiverWatch';
+import { arrivalDay } from './pauseNews';
 
 // New settlement notices arrive as soon as the next month opens. Legacy saves
 // retain their recorded delivery days and fallback schedule.
@@ -17,7 +18,7 @@ const fresh = (game: Game, made: number | undefined) => made !== undefined && ma
 
 /** The day of this month word of something comes in: the first matching news, or a fixed day of its own. */
 export function dayOfWord(game: Game, key: string, match: (n: RailNews) => boolean): number {
-  const days = game.news.filter(match).map((n) => n.day ?? 1);
+  const days = game.news.filter(match).map((n) => arrivalDay(n, game));
   if (days.length) return Math.min(...days);
   if (game.clock?.events === 'dated') return 1;
   const length = new Date(game.year, game.month, 0).getDate();

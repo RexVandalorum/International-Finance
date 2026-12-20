@@ -1,5 +1,5 @@
-import { newsIdentity } from '../../sim/rail/chronology';
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { dateAt } from '../../sim/rail/chronology';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { isMania } from '../../sim/rail/era';
 import { Ticker, useTickerPrefs } from './Ticker';
 import { ReportPanel, useReportEvery, useReportPopUp } from './Report';
@@ -13,9 +13,11 @@ import { callRate } from '../../sim/rail/margin';
 import { grainWord, moneyWord } from '../../sim/rail/cycle';
 import { formatDate, formatDollars } from '../format';
 import { ClockControls, useClock } from './Clock';
+import { orderedReasons, type PauseReason } from './pauseGate';
+import { arrivalDay, collectNewsPauses } from './pauseNews';
 import { EventPopup, PopupSettings, popsUp, usePopPrefs } from './EventPopup';
 import { bridgeAskDay, claimDay, hasArrived, meetingDay, offerDay, wagesDay, warningDay, workAskDay } from './arrivals';
-import { agentWordFor, AgentWordPopup, loadAgentWord } from './AgentWord';
+import { AgentWordPopup, loadAgentWord } from './AgentWord';
 import { closesMonth, nextDay, SimulationSession } from '../../sim/rail/scheduler';
 import { legacyDateNotice } from '../../sim/rail/saveGame';
 import { settleMonth } from './settleMonth';
@@ -36,7 +38,6 @@ import { charterOddsPenalty, loyaltyPenalty, notorietyPremium, notorietyWord } f
 import { baronActive } from '../../sim/rail/rivals';
 import { ShareList } from './ShareList';
 import { HirePrompt } from './HirePrompt';
-import type { Speed } from './Clock';
 import { assignKey, DIGITS, hotkeysNow, useHotkeys, type KeyTarget } from './hotkeys';
 import { pickShareView, shareViewName } from './shareColumns';
 import { ShortfallModal } from './ShortfallModal';
@@ -238,7 +239,7 @@ export function RailApp() {
   const [fresh, setFresh] = useState<{ drawer: Drawer; turn: number; items: RailNews[] } | null>(null);
   useEffect(() => {
     if (!drawer || seen[drawer] === turn) return;
-    const items = drawer === 'gazette' ? [] : alertItems(arrived(game.news, clock.day), drawer, alertPrefs);
+    const items = drawer === 'gazette' ? [] : alertItems(arrived(game.news, clock.day, game), drawer, alertPrefs);
     setFresh(items.length ? { drawer, turn, items } : null);
     setSeen((s) => ({ ...s, [drawer]: turn }));
   }, [drawer, turn]);
@@ -248,7 +249,6 @@ export function RailApp() {
   const [simulationNotice, setSimulationNotice] = useState<string>();
   const pauseClock = useRef<() => void>(() => {});
   const sessionRef = useRef<SimulationSession | null>(null);
-  const blocked = useRef(false);
   if (!sessionRef.current) {
     sessionRef.current = new SimulationSession(game, setGame,
       (before, after, action) => {
@@ -269,13 +269,14 @@ export function RailApp() {
   const session = sessionRef.current;
   const act = (a: RailAction) => session.submit(a);
   const tick = () => {
-    if (blocked.current) { clock.pause(); return; }
-    if (session.busy) return;
+    // A command or worker may have committed since the last render; let its
+    // notices and required decisions reconcile before requesting another day.
+    if (session.busy || session.state !== game) return;
     // Only expensive month closes cross the worker boundary. Ordinary days
     // and weekly exchange events use the identical pure scheduler on-page.
     session.tick(closesMonth(session.state) ? settleMonth : (state, done) => done(nextDay(state)));
   };
-  const clock = useClock({ year: game.year, month: game.month, day: game.clock.day, finished: game.finished, onDay: tick });
+  const clock = useClock({ year: game.year, month: game.month, day: game.clock.day, finished: game.finished, revision: game, onDay: tick });
   pauseClock.current = clock.pause;
   const [gazettePrefs, setGazettePrefs] = useGazettePrefs();
   const [tickerPrefs, setTickerPrefs] = useTickerPrefs();
@@ -288,76 +289,44 @@ export function RailApp() {
   /** The report just come in is showing as that window. */
   const [reportWindow, setReportWindow] = useState(false);
   const reported = useRef(turn);
-  /** The speed the clock ran at before the report stopped it. */
-  const reportResume = useRef<number>(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (reported.current === turn) return;
     reported.current = turn;
     if (reportDue(game, reportEvery)) {
-      reportResume.current = clock.speed;
-      clock.pause();
       setReport(true);
       if (reportPopUp) setReportWindow(true);
       else setDrawer('report');
     }
   }, [turn]);
-  useEffect(() => {
-    if (report && (clock.speed > 0 || (!reportWindow && drawer !== 'report'))) {
+  useLayoutEffect(() => {
+    if (report && !reportWindow && drawer !== 'report') {
       setReport(false);
-      setReportWindow(false);
-    }
-  }, [clock.speed, drawer]);
-  const closeReport = () => { setReport(false); setReportWindow(false); };
-  // News of a kind the Gazette's options pause for stops the clock on the day it comes in, once.
-  const pausedOn = useRef(new Set<string>());
-  useEffect(() => {
-    if (!clock.speed) return;
-    const fresh = game.news.filter(n => !pausedOn.current.has(newsIdentity(game.news, n, turn))
-      && pauseFor([n], clock.day, gazettePrefs, game, network));
-    if (fresh.length) {
-      for (const n of fresh) pausedOn.current.add(newsIdentity(game.news, n, turn));
       clock.pause();
     }
-  }, [clock.day, turn, game.news]);
-  // The biggest news comes as a picture, on the day it arrives, and stops the clock.
+  }, [report, reportWindow, drawer]);
+  const closeReport = () => { setReport(false); setReportWindow(false); };
+  const dismissReport = () => { clock.pause(); closeReport(); };
+  const resumeReport = () => { closeReport(); clock.resumeAfter(clock.resumeSpeed); };
+  // A single arrival cursor for all three optional news channels. A notice
+  // cannot be lost simply because a report or another popup already stopped us.
   const [popPrefs, setPopPrefs] = usePopPrefs();
   const [popQueue, setPopQueue] = useState<RailNews[]>([]);
   const [popSettings, setPopSettings] = useState(false);
-  const popResume = useRef<number>(0);
-  const popSeen = useRef<Set<string> | null>(null);
-  useEffect(() => {
-    const key = (n: RailNews) => newsIdentity(game.news, n, turn);
-    const now = game.finished ? game.news : arrived(game.news, clock.day);
-    const seen = popSeen.current;
-    // A game just opened shows nothing it already had.
-    if (!seen) {
-      popSeen.current = new Set(now.map(key));
-      return;
-    }
-    const fresh = now.filter((n) => n.pop && !seen.has(key(n)));
-    for (const n of fresh) seen.add(key(n));
-    const show = fresh.filter((n) => popsUp(n, popPrefs));
-    if (!show.length) return;
-    if (!popQueue.length) popResume.current = clock.speed;
-    clock.pause();
-    setPopQueue((q) => [...q, ...show]);
-  }, [clock.day, turn, game.news]);
-  // Word from a man whose box is ticked in the Agents drawer comes up in a window, on the day it arrives, and stops the clock.
   const [wordQueue, setWordQueue] = useState<RailNews[]>([]);
-  const wordResume = useRef<number>(0);
-  const wordOn = useRef(new Set<string>());
-  useEffect(() => {
-    if (!clock.speed || game.finished) return;
-    // Word that comes as a picture of its own needs no second window.
-    const fresh = agentWordFor(game.news, clock.day, loadAgentWord())
-      .filter(n => !wordOn.current.has(newsIdentity(game.news, n, turn)));
-    for (const n of fresh) wordOn.current.add(newsIdentity(game.news, n, turn));
-    const show = fresh.filter((n) => !popsUp(n, popPrefs));
-    if (!show.length) return;
-    if (!wordQueue.length) wordResume.current = clock.speed;
-    clock.pause();
-    setWordQueue((q) => [...q, ...show]);
-  }, [clock.day, turn, game.news]);
+  const [gazettePause, setGazettePause] = useState(false);
+  const newsSeen = useRef<Set<string> | null>(null);
+  useLayoutEffect(() => {
+    const agents = loadAgentWord();
+    const notices = collectNewsPauses(game.news, dateAt(game), turn, newsSeen.current, {
+      picture: n => !!n.pop && popsUp(n, popPrefs),
+      agent: n => !!n.from && agents.includes(n.from),
+      gazette: n => !!pauseFor([n], arrivalDay(n, game), gazettePrefs, game, network),
+    }, game.finished);
+    newsSeen.current = notices.seen;
+    if (notices.pictures.length) setPopQueue(q => [...q, ...notices.pictures]);
+    if (notices.agents.length) setWordQueue(q => [...q, ...notices.agents]);
+    if (notices.gazette.length) setGazettePause(true);
+  }, [clock.day, turn, game.news, game.finished]);
   const worth = railNetWorth(game);
   const controllers: Controllers = useMemo(() => Object.fromEntries(Object.entries(game.companies).map(([id, c]) => [id, c.controller])), [game.companies]);
   // A road newly won or founded: offer to fill its offices.
@@ -365,7 +334,7 @@ export function RailApp() {
   const staffTurn = useRef(turn);
   const mineNow = controlledBy(game, PLAYER).filter((id) => game.companies[id]!.receivership === 0);
   const known = useRef<Set<string> | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const prev = known.current;
     known.current = new Set(mineNow);
     if (!prev) return;
@@ -374,41 +343,33 @@ export function RailApp() {
     const settled = staffTurn.current !== turn;
     if (won.length) setToStaff((q) => [...q, ...won.filter((id) => !q.some((s) => s.id === id)).map((id) => ({ id, settled }))]);
   }, [mineNow.join(',')]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     staffTurn.current = turn;
   }, [turn]);
   // A road you take at your desk is offered for staffing at once. One won at the month's settlement
   // waits for the day the news of it comes in.
   const newsDay = (id: string) => {
     const rr = network.railroads.get(id);
-    const days = game.news.filter((x) => x.kind === 'control' && (x.railroad === id || (!!rr && (x.text.includes(rr.name) || x.text.includes(rr.short))))).map((x) => x.day ?? 1);
+    const days = game.news.filter((x) => x.kind === 'control' && (x.railroad === id || (!!rr && (x.text.includes(rr.name) || x.text.includes(rr.short))))).map((x) => arrivalDay(x, game));
     return days.length ? Math.min(...days) : 1;
   };
   const staffing = toStaff.find((s) => game.companies[s.id]?.controller === PLAYER && (!s.settled || hasArrived(game, newsDay(s.id), clock.day)))?.id;
-  useEffect(() => {
-    if (staffing) clock.pause();
-  }, [staffing]);
   // The annual meetings of the month call you in, each road unless you have told it not to, each on the day its call comes, one after another, once the report and any new officers are dealt with.
-  const [meetings, setMeetings] = useState<string[]>([]);
+  const meetingCalls = (g: RailGameState) => Object.keys(g.companies).filter(id => boardOpen(g, id) && callsYou(g, id));
+  const [meetings, setMeetings] = useState<string[]>(() => meetingCalls(game));
   const metTurn = useRef(turn);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (metTurn.current === turn) return;
     metTurn.current = turn;
-    setMeetings(Object.keys(game.companies).filter((id) => boardOpen(game, id) && callsYou(game, id)));
+    setMeetings(meetingCalls(game));
   }, [turn]);
   // An adjourned meeting stays up to show its minutes until you close it.
-  const meeting = !report && !staffing ? meetings.find((id) => adjourned(game, id) || (boardOpen(game, id) && hasArrived(game, meetingDay(game, id), clock.day))) : undefined;
-  useEffect(() => {
-    if (meeting) clock.pause();
-  }, [meeting]);
+  const meeting = meetings.find((id) => adjourned(game, id) || (boardOpen(game, id) && hasArrived(game, meetingDay(game, id), clock.day)));
   // Overdrawn: the clock stops until your banker is satisfied.
   const owing = overdrawn(game);
-  useEffect(() => {
-    if (owing) clock.pause();
-  }, [owing]);
   const myMiles = controlledBy(game, PLAYER).reduce((s, id) => s + routeMiles(network.railroads.get(id)!), 0);
   const start = game.worthHistory[0] ?? scenario.startingCash;
-  const bubble = (d: Drawer) => (drawer !== d && seen[d] !== turn ? alertCount(arrived(game.news, clock.day), d, alertPrefs) : 0);
+  const bubble = (d: Drawer) => (drawer !== d && seen[d] !== turn ? alertCount(arrived(game.news, clock.day, game), d, alertPrefs) : 0);
   // A name clicked anywhere opens its window, and unrolls the window if it was rolled up.
   const [wake, setWake] = useState(0);
   // Up to three road windows stay open at once; the last one picked lies on top.
@@ -456,18 +417,10 @@ export function RailApp() {
   const [cover, setCover] = useState(false);
   // The stock list in Markets, expanded, widens its drawer as the Railroads drawer is wide.
   const [wideMarkets, setWideMarkets] = useState(false);
-  const stoppedFor = useRef<Speed | null>(null);
+  const [coverPause, setCoverPause] = useState(false);
   const onCover = (on: boolean, pause: boolean) => {
     setCover(on);
-    if (on && pause) {
-      if (clock.speed) {
-        stoppedFor.current = clock.speed;
-        clock.pause();
-      }
-    } else if (stoppedFor.current) {
-      clock.play(stoppedFor.current);
-      stoppedFor.current = null;
-    }
+    setCoverPause(on && pause);
   };
   const [keys, setKeys] = useState(false);
   const [billsLater, setBillsLater] = useState(-1);
@@ -509,45 +462,59 @@ export function RailApp() {
   // An officer's request for money for works: it stops the clock on the day it comes in, and once a month after until you answer it or say later.
   // Every request, offer, claim and warning below waits for its own day of the month: nothing made at the settlement comes up all at once.
   const here = (due: number) => hasArrived(game, due, clock.day);
-  const [asksLater, setAsksLater] = useState(-1);
-  const [offersLater, setOffersLater] = useState(-1);
-  const [claimsLater, setClaimsLater] = useState(-1);
-  const workAsk = asksLater !== turn && !report && !meeting && !staffing && !setup && !ending && !game.shortfall ? game.worksAsks?.find((a) => here(workAskDay(game, a))) : undefined;
-  // A bridge lost or a ferry to replace: the engineers' other kind of request, after any for works.
-  const bridgeAsk = asksLater !== turn && !workAsk && !report && !meeting && !staffing && !setup && !ending && !game.shortfall ? game.bridgeAsks?.find((a) => here(bridgeAskDay(game, a))) : undefined;
-  const mergerOffer = offersLater !== turn && !report && !meeting && !staffing && !setup && !ending && !game.shortfall && !workAsk && !bridgeAsk && !game.finished ? game.mergerOffers?.find((o) => here(offerDay(game, o))) : undefined;
-  const claimNow = claimsLater !== turn && !report && !meeting && !staffing && !setup && !ending && !game.shortfall && !workAsk && !bridgeAsk && !mergerOffer && !game.finished ? openClaims(game).find((c) => here(claimDay(game, c))) : undefined;
-  const claimUp = !!claimNow;
-  // The treasurer's warning that a road will go to a receiver at the month's end: it stops the clock, one road at a time.
+  const [deferred, setDeferred] = useState<{ turn: number; ids: string[] }>({ turn: -1, ids: [] });
+  const deferredThisTurn = (id: string) => deferred.turn === turn && deferred.ids.includes(id);
+  const defer = (id: string) => setDeferred(d => ({ turn, ids: d.turn === turn ? [...d.ids, id] : [id] }));
+  const worksId = (a: NonNullable<RailGameState['worksAsks']>[number]) => `works:${a.railroad}:${a.city}:${a.kind}`;
+  const bridgeId = (a: NonNullable<RailGameState['bridgeAsks']>[number]) => `bridge:${a.railroad}:${a.from}:${a.to}:${a.river}`;
+  const workAsk = !game.finished ? game.worksAsks?.find(a => !deferredThisTurn(worksId(a)) && here(workAskDay(game, a))) : undefined;
+  const bridgeAsk = !game.finished ? game.bridgeAsks?.find(a => !deferredThisTurn(bridgeId(a)) && here(bridgeAskDay(game, a))) : undefined;
+  const mergerOffer = !game.finished ? game.mergerOffers?.find(o => !deferredThisTurn(`offer:${o.id}`) && here(offerDay(game, o))) : undefined;
+  const claimNow = !game.finished ? openClaims(game).find(c => !deferredThisTurn(`claim:${c.id}`) && here(claimDay(game, c))) : undefined;
   const [warnsDone, setWarnsDone] = useState<{ turn: number; ids: string[] }>({ turn: -1, ids: [] });
-  const receiverWarn = !report && !meeting && !staffing && !setup && !ending && !game.shortfall && !workAsk && !bridgeAsk && !mergerOffer && !claimUp ? liveWarnings(game).find((w) => here(warningDay(game, w)) && !(warnsDone.turn === turn && warnsDone.ids.includes(w.railroad))) : undefined;
-  const doneWarn = (id: string) => setWarnsDone((d) => ({ turn, ids: d.turn === turn ? [...d.ids, id] : [id] }));
-  // The banker's warning that your cash will not meet your men's wages at the month's end: it stops the clock too, once a month.
+  const receiverWarn = !game.finished ? liveWarnings(game).find(w => here(warningDay(game, w)) && !(warnsDone.turn === turn && warnsDone.ids.includes(w.railroad))) : undefined;
+  const doneWarn = (id: string) => setWarnsDone(d => ({ turn, ids: d.turn === turn ? [...d.ids, id] : [id] }));
   const [wagesLater, setWagesLater] = useState(-1);
-  const wageWarn = wagesLater !== turn && !report && !meeting && !staffing && !setup && !ending && !game.shortfall && !overdrawn(game) && !workAsk && !bridgeAsk && !mergerOffer && !claimUp && !receiverWarn && !!liveWageWarning(game) && here(wagesDay(game)) && (() => { const f = wageForecast(game); return wagesLetterWanted(loadBankerLetters(), f.bills, f.gap); })();
-  const askKey = workAsk ? `${workAsk.railroad}:${workAsk.city}:${workAsk.kind}` : bridgeAsk ? `${bridgeAsk.railroad}:${bridgeAsk.from}:${bridgeAsk.to}:${bridgeAsk.river}` : '';
-  useEffect(() => {
-    if (askKey) clock.pause();
-  }, [askKey]);
-  // A baron's offer for one of your roads wants an answer this month, so it stops the clock too.
-  const offerKey = mergerOffer ? `offer:${mergerOffer.id}` : '';
-  useEffect(() => {
-    if (offerKey) clock.pause();
-  }, [offerKey]);
-  // So does a debt unpaid, once for each claim that comes up.
-  const claimKey = claimNow ? `claim:${claimNow.id}` : '';
-  useEffect(() => {
-    if (claimKey) clock.pause();
-  }, [claimKey]);
-  const wagesKey = wageWarn ? `wages:${turn}` : '';
-  useEffect(() => {
-    if (wagesKey) clock.pause();
-  }, [wagesKey]);
+  const wageWarn = wagesLater !== turn && !game.finished && !owing && !!liveWageWarning(game) && here(wagesDay(game)) && (() => { const f = wageForecast(game); return wagesLetterWanted(loadBankerLetters(), f.bills, f.gap); })();
+  const shortfall = !!game.shortfall && billsLater !== turn && !game.finished;
+  const askKey = workAsk ? worksId(workAsk) : '';
+  const bridgeKey = bridgeAsk ? bridgeId(bridgeAsk) : '';
+  const wagesKey = `wages:${turn}`;
   const warnKey = receiverWarn ? `receiver:${turn}:${receiverWarn.railroad}` : '';
-  useEffect(() => {
-    if (warnKey) clock.pause();
-  }, [warnKey]);
-  blocked.current = !!(setup || ending || staffing || meeting || owing || workAsk || bridgeAsk || mergerOffer || claimUp || receiverWarn || wageWarn || popQueue.length || wordQueue.length);
+  // Resolve the complete priority list once, before paint and before the next
+  // timer can run. While a decision is pending, normal speeds cannot clear it.
+  const reasons: PauseReason[] = [];
+  if (setup) reasons.push('setup');
+  if (ending) reasons.push('ending');
+  if (popSettings) reasons.push('picture-settings');
+  if (bios) reasons.push('biographies');
+  if (keys) reasons.push('shortcuts');
+  if (!game.finished) {
+    if (owing) reasons.push('banker');
+    if (shortfall) reasons.push('shortfall');
+    if (report) reasons.push(reportWindow ? 'report-window' : 'report');
+    if (popQueue.length) reasons.push('picture');
+    if (wordQueue.length) reasons.push('agent');
+    if (staffing) reasons.push('staffing');
+    if (meeting) reasons.push('meeting');
+    if (workAsk) reasons.push('works');
+    if (bridgeAsk) reasons.push('bridge');
+    if (mergerOffer) reasons.push('offer');
+    if (claimNow) reasons.push('claim');
+    if (receiverWarn) reasons.push('receiver');
+    if (wageWarn) reasons.push('wages');
+    if (gazettePause) reasons.push('gazette');
+    if (coverPause) reasons.push('share-cover');
+  }
+  const primaryPause = orderedReasons(reasons)[0];
+  useLayoutEffect(() => {
+    clock.sync(reasons, reason => {
+      if (reason === 'report') closeReport();
+      if (reason === 'gazette') setGazettePause(false);
+    });
+  });
+  const nextPicture = () => { if (popQueue.length === 1) clock.pause(); setPopQueue(q => q.slice(1)); };
+  const nextWord = () => { if (wordQueue.length === 1) clock.pause(); setWordQueue(q => q.slice(1)); };
   // A market opened from the Conditions boxes, in a window of its own.
   const [marketTopic, setMarketTopic] = useState<MarketTopic | null>(null);
   const [legisFloat, setLegisFloat] = useLegisFloat();
@@ -556,26 +523,33 @@ export function RailApp() {
   const [warming, setWarming] = useState(0);
   /** A new or loaded game: forget the old one's selection and the roads it had won. */
   const replaceGame = (g: RailGameState) => {
-    clock.pause();
+    clock.reset();
     lastSaved.current = null;
     const discarded = session.replace(g);
     setSimulationNotice(discarded ? `${discarded} queued command(s) belonged to the game you replaced and were discarded.` : undefined);
-    known.current = null;
-    popSeen.current = null;
+    known.current = new Set(controlledBy(g, PLAYER).filter(id => g.companies[id]!.receivership === 0));
+    staffTurn.current = g.worthHistory.length;
+    newsSeen.current = null;
+    setGazettePause(false);
+    setCoverPause(false);
+    setCover(false);
+    setKeys(false);
+    setBios(false);
+    setPopSettings(false);
+    setBillsLater(-1);
     setPopQueue([]);
     reported.current = g.worthHistory.length;
     closeReport();
     setToStaff([]);
-    setMeetings([]);
+    setMeetings(meetingCalls(g));
     metTurn.current = g.worthHistory.length;
     setSelection(null);
     setRoads([]);
     setWordQueue([]);
     setEndShown(null);
     setWarnsDone({ turn: -1, ids: [] });
-    setAsksLater(-1); setOffersLater(-1); setClaimsLater(-1); setWagesLater(-1);
-    pausedOn.current.clear();
-    wordOn.current.clear();
+    setDeferred({ turn: -1, ids: [] }); setWagesLater(-1);
+
   };
   // A road bought by another of yours is gone: its panel goes with it.
   useEffect(() => {
@@ -606,8 +580,9 @@ export function RailApp() {
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
     const k = e.key.toLowerCase();
     if (k === 'escape') {
-      if (keys) setKeys(false);
-      else if (reportWindow) closeReport();
+      if (primaryPause === 'shortcuts') setKeys(false);
+      else if (primaryPause === 'report-window') dismissReport();
+      else if (primaryPause && primaryPause !== 'report' && primaryPause !== 'gazette' && primaryPause !== 'share-cover') return;
       else if (topRoad()) closeRoad(topRoad()!);
       else if (selection && selection.kind !== 'railroad') setSelection(null);
       else return;
@@ -615,12 +590,13 @@ export function RailApp() {
       return;
     }
     if (k === '?' || (k === '/' && e.shiftKey)) {
+      if (primaryPause && !['report', 'gazette', 'share-cover'].includes(primaryPause)) return;
       setKeys((v) => !v);
       e.preventDefault();
       return;
     }
     // A dialog that wants an answer takes no other keys.
-    if (setup || ending || reportWindow || meeting || staffing || keys || workAsk || bridgeAsk || mergerOffer || claimUp || receiverWarn || overdrawn(game) || (game.shortfall && billsLater !== turn)) return;
+    if (keys || (primaryPause && !['report', 'gazette', 'share-cover'].includes(primaryPause))) return;
     const digit = /^Digit\d$/.test(e.code) ? e.code.slice(5) : '';
     if (digit) {
       if (e.shiftKey) {
@@ -667,7 +643,7 @@ export function RailApp() {
     agents: () => <AgentsPanel game={game} act={act} onPolitics={() => setDrawer('politics')} />,
     personal: () => <PersonalPanel network={network} game={game} act={act} />,
     report: () => <ReportPanel game={game} every={reportEvery} setEvery={setReportEvery} onSelect={select}
-      resumeSpeed={report && !reportWindow ? reportResume.current : 0} onResume={() => { closeReport(); clock.play(reportResume.current as Speed); }}
+      resumeSpeed={primaryPause === 'report' ? clock.resumeSpeed : 0} morePending={reasons.length > 1} onResume={resumeReport}
       gazettePrefs={gazettePrefs} setGazettePrefs={setGazettePrefs} popUp={reportPopUp} setPopUp={setReportPopUp} />,
     gazette: () => <Gazette game={game} network={network} day={clock.day} prefs={gazettePrefs} setPrefs={setGazettePrefs} onSelect={select} />,
   };
@@ -735,18 +711,18 @@ export function RailApp() {
         </div>
         <IconButton icon="keyboard" className="keys-open" label="Keyboard shortcuts" tip="Keyboard shortcuts (?)" onClick={() => setKeys(true)} />
       </div>
-      {popQueue.length > 0 && !setup && (
-        <EventPopup game={game} act={act} queue={popQueue} resumeSpeed={popResume.current} onSettings={() => setPopSettings(true)}
-          onNext={() => setPopQueue((q) => q.slice(1))}
-          onResume={() => { setPopQueue([]); if (wordQueue.length) wordResume.current = popResume.current; else clock.play(popResume.current as Speed); }} />
+      {primaryPause === 'picture' && (
+        <EventPopup game={game} act={act} queue={popQueue} resumeSpeed={clock.resumeSpeed} morePending={reasons.length > 1} onSettings={() => setPopSettings(true)}
+          onNext={nextPicture}
+          onResume={() => { setPopQueue([]); clock.resumeAfter(clock.resumeSpeed); }} />
       )}
-      {wordQueue.length > 0 && !popQueue.length && !setup && (
-        <AgentWordPopup queue={wordQueue} resumeSpeed={wordResume.current}
-          onNext={() => setWordQueue((q) => q.slice(1))}
-          onResume={() => { setWordQueue([]); clock.play(wordResume.current as Speed); }} />
+      {primaryPause === 'agent' && (
+        <AgentWordPopup queue={wordQueue} resumeSpeed={clock.resumeSpeed} morePending={reasons.length > 1}
+          onNext={nextWord}
+          onResume={() => { setWordQueue([]); clock.resumeAfter(clock.resumeSpeed); }} />
       )}
-      {popSettings && <PopupSettings prefs={popPrefs} setPrefs={setPopPrefs} onClose={() => setPopSettings(false)} />}
-      {bios && <Biographies network={network} scenario={network.scenario} onClose={() => setBios(false)} />}
+      {primaryPause === 'picture-settings' && <PopupSettings prefs={popPrefs} setPrefs={setPopPrefs} onClose={() => setPopSettings(false)} />}
+      {primaryPause === 'biographies' && <Biographies network={network} scenario={network.scenario} onClose={() => setBios(false)} />}
       {ending && !setup && (
         <EndGame network={network} game={game}
           onPlayOn={() => { setEndShown(null); act({ type: 'playOn' }); }}
@@ -772,36 +748,36 @@ export function RailApp() {
           <div className="modal"><h2>The Barons Are at Work</h2><p>{warming} years pass on the Street before you arrive. This takes a few moments.</p></div>
         </div>
       )}
-      {report && reportWindow && !setup && !ending && (
+      {primaryPause === 'report-window' && (
         <div className="modal-back" role="dialog" aria-modal="true" aria-label="Report">
           <div className="modal report">
-            <ReportPanel game={game} every={reportEvery} setEvery={setReportEvery} onSelect={(s) => { select(s); closeReport(); }}
-              resumeSpeed={reportResume.current} onResume={() => { closeReport(); clock.play(reportResume.current as Speed); }} onClose={closeReport}
+            <ReportPanel game={game} every={reportEvery} setEvery={setReportEvery} onSelect={(s) => { select(s); dismissReport(); }}
+              resumeSpeed={clock.resumeSpeed} morePending={reasons.length > 1} onResume={resumeReport} onClose={dismissReport}
               gazettePrefs={gazettePrefs} setGazettePrefs={setGazettePrefs} popUp={reportPopUp} setPopUp={setReportPopUp} />
           </div>
         </div>
       )}
-      {meeting && !setup && !ending && (
+      {primaryPause === 'meeting' && meeting && (
         <MeetingModal key={meeting} network={network} game={game} railroad={meeting} act={act} onSelect={select} waiting={meetings.filter((id) => id !== meeting && boardOpen(game, id)).length} onDone={() => setMeetings((q) => q.filter((id) => id !== meeting))} />
       )}
-      {overdrawn(game) && !setup && !ending && <BankerNotice network={network} game={game} act={act} />}
-      {game.shortfall && billsLater !== turn && !report && !meeting && !staffing && !setup && !ending && (
+      {primaryPause === 'banker' && <BankerNotice network={network} game={game} act={act} />}
+      {primaryPause === 'shortfall' && (
         <ShortfallModal network={network} game={game} act={act} onLater={() => setBillsLater(turn)} />
       )}
-      {workAsk && !keys && (
-        <WorksAskModal key={askKey} network={network} game={game} ask={workAsk} act={act} onLater={() => setAsksLater(turn)} />
+      {primaryPause === 'works' && workAsk && (
+        <WorksAskModal key={askKey} network={network} game={game} ask={workAsk} act={act} onLater={() => defer(askKey)} />
       )}
-      {bridgeAsk && !keys && (
-        <BridgeAskModal key={askKey} network={network} game={game} ask={bridgeAsk} act={act} onLater={() => setAsksLater(turn)} />
+      {primaryPause === 'bridge' && bridgeAsk && (
+        <BridgeAskModal key={bridgeKey} network={network} game={game} ask={bridgeAsk} act={act} onLater={() => defer(bridgeKey)} />
       )}
-      {mergerOffer && !keys && <MergerOfferModal key={mergerOffer.id} game={game} offer={mergerOffer} act={act} onLater={() => setOffersLater(turn)} />}
-      {receiverWarn && !keys && (
+      {primaryPause === 'offer' && mergerOffer && <MergerOfferModal key={mergerOffer.id} game={game} offer={mergerOffer} act={act} onLater={() => defer(`offer:${mergerOffer.id}`)} />}
+      {primaryPause === 'receiver' && receiverWarn && (
         <ReceiverWarningModal key={warnKey} game={game} warning={receiverWarn} act={act} onBuild={() => { doneWarn(receiverWarn.railroad); goTo('construction', receiverWarn.railroad); }} onLater={() => doneWarn(receiverWarn.railroad)} />
       )}
-      {wageWarn && !keys && <WageWarningModal key={wagesKey} network={network} game={game} act={act} onLater={() => setWagesLater(turn)} />}
-      {claimNow && <ClaimModal key={claimNow.id} game={game} claim={claimNow} act={act} onLater={() => setClaimsLater(turn)} />}
-      {keys && <Shortcuts onClose={() => setKeys(false)} name={(t) => (t.kind === 'railroad' ? network.railroads.get(t.id)?.name : shareViewName(t.id))} />}
-      {staffing && !report && (
+      {primaryPause === 'wages' && wageWarn && <WageWarningModal key={wagesKey} network={network} game={game} act={act} onLater={() => setWagesLater(turn)} />}
+      {primaryPause === 'claim' && claimNow && <ClaimModal key={claimNow.id} game={game} claim={claimNow} act={act} onLater={() => defer(`claim:${claimNow.id}`)} />}
+      {primaryPause === 'shortcuts' && <Shortcuts onClose={() => setKeys(false)} name={(t) => (t.kind === 'railroad' ? network.railroads.get(t.id)?.name : shareViewName(t.id))} />}
+      {primaryPause === 'staffing' && staffing && (
         <HirePrompt key={staffing} game={game} railroad={staffing} name={network.railroads.get(staffing)!.name} act={act} onDone={() => setToStaff((q) => q.filter((s) => s.id !== staffing))} />
       )}
 

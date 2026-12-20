@@ -66,8 +66,8 @@ export function AgentWordBox({ from }: { from: NewsFrom }) {
 }
 
 /** The window that shows his word, one item at a time, with the clock stopped. */
-export function AgentWordPopup({ queue, onNext, resumeSpeed, onResume }: {
-  queue: RailNews[]; onNext: () => void; resumeSpeed: number; onResume: () => void;
+export function AgentWordPopup({ queue, onNext, resumeSpeed, morePending = false, onResume }: {
+  queue: RailNews[]; onNext: () => void; resumeSpeed: number; morePending?: boolean; onResume: () => void;
 }) {
   const n = queue[0]!;
   const last = queue.length === 1;
@@ -91,7 +91,7 @@ export function AgentWordPopup({ queue, onNext, resumeSpeed, onResume }: {
           ) : (
             <>
               <button className="bevel" autoFocus={!resumeSpeed} onClick={onNext}>Carry on, paused</button>
-              {resumeSpeed > 0 && <button className="bevel primary" autoFocus onClick={onResume}>Carry on at {SPEED_WORD[resumeSpeed] ?? 'speed'}</button>}
+              {resumeSpeed > 0 && <button className="bevel primary" autoFocus onClick={onResume}>{morePending ? 'Review next notice' : `Carry on at ${SPEED_WORD[resumeSpeed] ?? 'speed'}`}</button>}
             </>
           )}
         </div>

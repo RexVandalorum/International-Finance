@@ -151,8 +151,8 @@ function Defection({ game, act, id }: { game: RailGameState; act: (a: RailAction
   );
 }
 
-export function EventPopup({ queue, onNext, resumeSpeed, onResume, onSettings, game, act }: {
-  queue: RailNews[]; onNext: () => void; resumeSpeed: number; onResume: () => void; onSettings: () => void;
+export function EventPopup({ queue, onNext, resumeSpeed, morePending = false, onResume, onSettings, game, act }: {
+  queue: RailNews[]; onNext: () => void; resumeSpeed: number; morePending?: boolean; onResume: () => void; onSettings: () => void;
   game: RailGameState; act: (a: RailAction) => void;
 }) {
   const n = queue[0]!;
@@ -193,7 +193,7 @@ export function EventPopup({ queue, onNext, resumeSpeed, onResume, onSettings, g
           ) : (
             <>
               <button className="bevel" autoFocus={!resumeSpeed} onClick={onNext}>{letGo ? 'Let him go' : 'Carry on, paused'}</button>
-              {resumeSpeed > 0 && <button className="bevel primary" autoFocus onClick={onResume}>Carry on at {SPEED_WORD[resumeSpeed] ?? 'speed'}</button>}
+              {resumeSpeed > 0 && <button className="bevel primary" autoFocus onClick={onResume}>{morePending ? 'Review next notice' : `Carry on at ${SPEED_WORD[resumeSpeed] ?? 'speed'}`}</button>}
             </>
           )}
         </div>

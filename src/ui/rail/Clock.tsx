@@ -2,12 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { daysIn } from '../../sim/rail/calendar';
 export { daysIn } from '../../sim/rail/calendar';
 import type { RailNews } from '../../sim/rail/railGame';
+import { PauseGate, PAUSE_LABEL, softPause, SPEEDS, type Speed, type PauseReason } from './pauseGate';
+export { SPEEDS, type Speed } from './pauseGate';
 
 // The UI controls pacing only. The simulation owns every committed day.
 
-export type Speed = 0 | 0.5 | 1 | 2 | 4;
-/** Slowest first, each twice the one before. */
-export const SPEEDS: Speed[] = [0.5, 1, 2, 4];
 const speedName = (s: Speed) => (s === 0.5 ? '½×' : `${s}×`);
 
 /** Milliseconds a simulated day takes at 1×, excluding processing time. */
@@ -37,20 +36,32 @@ function loadAutoPause(): boolean {
  * hidden tab never creates a backlog. Always start paused; the date comes
  * from the saved simulation, not from an interval counter.
  */
-export function useClock(opts: { year: number; month: number; day: number; finished: boolean; onDay: () => void }) {
-  const [speed, setSpeed] = useState<Speed>(0);
-  const speedRef = useRef<Speed>(0);
-  const [lastSpeed, setLastSpeed] = useState<Speed>(1);
+export function useClock(opts: { year: number; month: number; day: number; finished: boolean; revision: unknown; onDay: () => void }) {
+  const gate = useRef(new PauseGate()).current;
+  const [, redraw] = useState(0);
+  const publish = () => redraw(n => n + 1);
+  const sync = (reasons: readonly PauseReason[], acknowledge: (reason: PauseReason) => void) => {
+    ack.current = acknowledge;
+    const before = [gate.speed, gate.resumeSpeed, ...gate.reasons].join(',');
+    gate.sync(reasons);
+    if (before !== [gate.speed, gate.resumeSpeed, ...gate.reasons].join(',')) publish();
+  };
+  const ack = useRef<(reason: PauseReason) => void>(() => {});
+  const speed = gate.speed;
+  const lastSpeed = gate.lastSpeed;
   const [autoPause, setAutoPauseState] = useState(loadAutoPause);
   const [visible, setVisible] = useState(() => !document.hidden);
   const onDay = useRef(opts.onDay);
   onDay.current = opts.onDay;
   const days = daysIn(opts.year, opts.month);
   const play = (s: Speed) => {
-    speedRef.current = s;
-    setSpeed(s);
-    if (s) setLastSpeed(s);
+    if (opts.finished && s) return;
+    const reason = gate.play(s);
+    if (reason) ack.current(reason);
+    publish();
   };
+  const resumeAfter = (s: Speed) => { gate.resumeAfter(s); publish(); };
+  const reset = () => { gate.reset(); publish(); };
   useEffect(() => {
     const visibility = () => setVisible(!document.hidden);
     document.addEventListener('visibilitychange', visibility);
@@ -63,10 +74,10 @@ export function useClock(opts: { year: number; month: number; day: number; finis
   useEffect(() => {
     if (speed === 0 || opts.finished || !visible) return;
     const id = window.setTimeout(() => {
-      if (speedRef.current === speed && !document.hidden) onDay.current();
+      if (gate.speed === speed && gate.canTick && !document.hidden) onDay.current();
     }, DAY_MS / speed);
     return () => window.clearTimeout(id);
-  }, [speed, opts.year, opts.month, opts.day, opts.finished, visible]);
+  }, [speed, opts.year, opts.month, opts.day, opts.finished, visible, opts.revision]);
 
   const toggle = () => play(speed ? 0 : lastSpeed);
   const setAutoPause = (on: boolean) => {
@@ -106,7 +117,7 @@ export function useClock(opts: { year: number; month: number; day: number; finis
     };
   });
 
-  return { speed, lastSpeed, day: opts.day, days, play, toggle, pause: () => play(0), autoPause, setAutoPause };
+  return { speed, lastSpeed, resumeSpeed: gate.resumeSpeed, reason: gate.primary, day: opts.day, days, play, toggle, pause: () => play(0), resumeAfter, sync, reset, autoPause, setAutoPause };
 }
 
 export type ClockState = ReturnType<typeof useClock>;
@@ -120,11 +131,12 @@ export function ClockControls({ clock }: { clock: ClockState }) {
           ❚❚
         </button>
         {SPEEDS.map((s, i) => (
-          <button key={s} className={clock.speed === s ? 'active' : ''} aria-pressed={clock.speed === s} onClick={() => clock.play(s)} title={`${speedName(s)} speed`} aria-label={`${speedName(s)} speed`}>
+          <button key={s} className={clock.speed === s ? 'active' : ''} aria-pressed={clock.speed === s} onClick={() => clock.play(s)} disabled={!!clock.reason && !softPause(clock.reason)} title={`${speedName(s)} speed`} aria-label={`${speedName(s)} speed`}>
             {'▶'.repeat(i + 1)}
           </button>
         ))}
       </div>
+      {clock.reason && <small className="quiet" role="status" aria-label="Clock pause reason" style={{ display: 'block', textAlign: 'center', fontSize: 11, lineHeight: 1.2 }}>Paused: {PAUSE_LABEL[clock.reason]}</small>}
     </div>
   );
 }
