@@ -1,3 +1,4 @@
+import { strategicEnabled, STRATEGIC_DAYS } from '../../sim/rail/strategicTrades';
 import { useEffect, useRef, useState } from 'react';
 import { gatewayGoals } from '../../sim/rail/trunks';
 import { Help, Icon, type IconName } from './Icons';
@@ -217,10 +218,14 @@ function BaronsPage({ game, network, onSelect }: { game: RailGameState; network:
   const list = standings(game);
   const top = Math.max(1, ...list.map((s) => s.worth));
   const goals = gatewayGoals(game);
+  const nextReview = STRATEGIC_DAYS.find(day => day > game.clock.day);
   const coming = network.scenario.barons.filter((b) => b.id !== game.playingAs && !b.debut && b.arrives && game.year < b.arrives);
   return (
     <section className="panel barons-page">
       <div className="panel-head"><h2>The Barons<Help topic="barons" /></h2></div>
+      {strategicEnabled(game) && <p className="quiet small" data-tip="Rival share purchases and defensive buying are reviewed on the 8th, 15th, 22nd and 28th. Rates, dividends, meetings and other monthly business retain their usual schedules.">
+        Rival stock reviews: {game.strategicLedger?.reviews ?? 0} of 4 this month{nextReview ? ` · next: ${MONTH_NAMES[game.month - 1]} ${nextReview}` : ' · complete'}.
+      </p>}
       <table className="standings">
         <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col" className="num">Worth</th><th scope="col" className="num">Roads</th><th scope="col" className="num">Miles</th></tr></thead>
         <tbody>

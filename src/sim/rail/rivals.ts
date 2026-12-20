@@ -1,3 +1,4 @@
+import { reviewChance, strategicBuy, type StrategicReview } from './strategicTrades';
 import { buildPrice } from './prices';
 import { notYetArrived } from './arrival';
 import type { Rng } from '../rng';
@@ -146,6 +147,12 @@ export function baronActive(state: RailGameState, b: Baron): boolean {
   return true;
 }
 
+/** Scheduled stock decisions cannot precede a historical arrival or succession. */
+export function strategicActorActive(state: RailGameState, b: Baron): boolean {
+  return baronActive(state, b) &&
+    !(b.arrives === state.year && (b.arrivesMonth ?? 1) === state.month);
+}
+
 function aimsOf(scenario: RailScenario, controller: string): BaronAims {
   return scenario.barons.find((b) => b.id === controller)?.aims ?? BOARD_AIMS;
 }
@@ -162,7 +169,7 @@ export function rivalsMonth(state: RailGameState, rng: Rng, news: RailNews[], bu
   comingsAndGoings(state, scenario, news);
   setRates(state, scenario, rng, news);
   managePools(state, scenario, rng, news);
-  raid(state, scenario, rng, news, buy);
+  if (!state.strategicLedger) raid(state, scenario, rng, news, buy);
   build(state, scenario, rng, news);
   finance(state, news);
 }
@@ -374,39 +381,52 @@ function managePools(state: RailGameState, scenario: RailScenario, rng: Rng, new
 }
 
 /** Barons buy into lines they want, and take the chair when they have the votes. */
-function raid(state: RailGameState, scenario: RailScenario, rng: Rng, news: RailNews[], buy: (id: string, shares: number) => number): void {
+export function raid(state: RailGameState, scenario: RailScenario, rng: Rng, news: RailNews[], buy?: (id: string, shares: number) => number, review?: StrategicReview): void {
   const { network } = worldOf(state);
   const name = (id: string) => network.railroads.get(id)!.short;
   for (const b of scenario.barons) {
     if (!b.aims || !baronActive(state, b) || b.aims.raiding <= 0) continue;
+    const account = review?.ledger.accounts[b.id];
+    if (review && (!review.active.has(b.id) || !account)) continue;
     let r = state.raids[b.id];
     const cash = state.baronCash[b.id] ?? 0;
     if (!r) {
-      if (cash < 500_000 || !rng.chance(b.aims.raiding * 0.08)) continue;
+      // A raid that ended or was absorbed this month cannot restart at
+      // the next weekly review. Unsuccessful initiation rolls can retry.
+      if (account?.aged || cash < 500_000 || !rng.chance(review ? reviewChance(b.aims.raiding * 0.08) : b.aims.raiding * 0.08)) continue;
       const target = chooseTarget(state, b, network);
       if (!target) continue;
       r = state.raids[b.id] = { target, months: 0, reported: 0 };
     }
     const c = state.companies[r.target]!;
-    r.months += 1;
-    if (c.controller === b.id || c.receivership > 0 || r.months > 48) {
+    if (!account || !account.aged) {
+      r.months += 1;
+      if (account) account.aged = true;
+    }
+    if (!c || c.controller === b.id || c.receivership > 0 || r.months > 48) {
       delete state.raids[b.id];
       continue;
     }
     if (c.injunction && c.injunction.months > 0 && c.injunction.against === b.id) continue;
     const held = c.stakes[b.id] ?? 0;
-    const n = Math.floor(Math.min(c.shares * 0.02, publicShares(state, r.target) * 0.4, cash / (c.price * 1.05)));
-    if (n < 10) {
+    const firstWeeklyFill = account?.raid === 0;
+    const desired = Math.floor(Math.min(c.shares * 0.02, publicShares(state, r.target) * 0.4, cash / (c.price * 1.05)));
+    // Keep the old minimum for the monthly decision; smaller whole lots
+    // can divide an eligible order among four reviews.
+    const n = review && desired >= 10 ? strategicBuy(state, review, b.id, r.target, 'raid', desired) : desired;
+    if (review ? desired < 10 || n === 0 : n < 10) {
       if (cash < c.price * 500) delete state.raids[b.id];
       continue;
     }
-    const cost = buy(r.target, n);
-    state.baronCash[b.id] = cash - cost;
-    c.stakes[b.id] = held + n;
+    if (!review) {
+      const cost = buy!(r.target, n);
+      state.baronCash[b.id] = cash - cost;
+      c.stakes[b.id] = held + n;
+    }
     const share = (held + n) / c.shares;
     const yours = c.controller === PLAYER || (state.holdings[r.target] ?? 0) > 0;
     const tenth = Math.floor(share * 10);
-    if (r.months === 1 && !yours) {
+    if (r.months === 1 && !yours && (!review || firstWeeklyFill)) {
       news.push({ kind: 'rivals', text: `${b.name} is buying ${name(r.target)} shares.` });
     } else if (yours && tenth > r.reported) {
       news.push({ kind: 'rivals', text: `${b.name} now holds ${pct(share)} of the ${name(r.target)}${c.controller === PLAYER ? ' and is gathering votes against you' : ''}.` });

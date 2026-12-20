@@ -1,3 +1,4 @@
+import type { StrategicLedger } from './strategicTrades';
 import { constructionEnabled, dailyConstructionProject, postedConstruction, type ConstructionAccrual } from './constructionAccrual';
 import { datedNews, dateAt, lastDate, type NewsDate } from './chronology';
 import { localOperatingRate, type LocalRateInput, type LocalOperatingRate } from './operations';
@@ -849,6 +850,8 @@ export interface RailGameState {
   operatingAccrual?: OperatingAccrual;
   /** Actual daily construction cash changes during this open month. */
   constructionAccrual?: ConstructionAccrual;
+  /** Actual rival review cursor and cash/share budgets for the open month. */
+  strategicLedger?: StrategicLedger;
   rngState: number;
   cash: number;
   holdings: Record<string, number>;
@@ -1281,6 +1284,7 @@ export type RailAction =
   /** The commodity pits trade up to this week of the month (0 to 3). */
   | { type: 'exchangeWeek'; week: number }
   | { type: 'datedEvents' }
+  | { type: 'strategicReview' }
   | { type: 'placeOrder'; order: Omit<StandingOrder, 'id' | 'placed' | 'mark' | 'armed'> }
   | { type: 'cancelOrder'; id: string }
   | { type: 'absorb'; buyer: string; target: string; payment: MergerPayment | MergerMix; name?: string }
@@ -1621,6 +1625,8 @@ export const THIN_SPREAD = 0.03;
 export interface Tape {
   base: number;
   net: number;
+  /** Net shares bought by rival market participants, not the player. */
+  external?: number;
   /** The impact a share has, against the float, when the tape was begun. */
   k: number;
 }
@@ -1655,7 +1661,11 @@ function walk(company: CompanyState, shares: number, side: 'buy' | 'sell'): { gr
 export function markPrice(company: CompanyState): number {
   const t = company.tape;
   if (!t || tapeOf(company) !== t) return company.price;
-  return Math.min(company.price, t.base);
+  // The player's own price impact is not wealth. Actual rival buying is
+  // external market demand and must be recognized without legitimizing
+  // the player's preceding self-induced price rise.
+  const externalMark = t.external ? round8(t.base * Math.exp(t.k * t.external)) : t.base;
+  return Math.min(company.price, externalMark);
 }
 
 /** Clear every tape: time has moved prices. */
@@ -1683,10 +1693,11 @@ export function sellProceeds(company: CompanyState, shares: number): number {
 }
 
 /** Print a trade on the tape: the price moves the whole way the trade took it. Mutates the company. */
-export function printTrade(company: CompanyState, shares: number, side: 'buy' | 'sell'): void {
+export function printTrade(company: CompanyState, shares: number, side: 'buy' | 'sell', external = false): void {
   if (shares <= 0) return;
   const { end, tape } = walk(company, shares, side);
   company.price = round8(end);
+  if (external) tape.external = (tape.external ?? 0) + (side === 'buy' ? shares : -shares);
   company.tape = tape;
 }
 
@@ -2652,6 +2663,7 @@ export function seasonNews(month: number, state?: WinterGame): RailNews[] {
 export function advance(state: RailGameState): void {
   delete state.operatingAccrual;
   delete state.constructionAccrual;
+  delete state.strategicLedger;
   state.clock = { ...newClock(), sequence: state.clock.sequence, ...(state.clock.events ? { events: 'dated' as const } : {}) };
   state.month += 1;
   if (state.month > 12) {

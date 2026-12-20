@@ -1,3 +1,4 @@
+import { strategicReviewDue } from './strategicTrades';
 import { accrueOperatingDay } from './localAccrual';
 import { dateAt, datedNews } from './chronology';
 import { blackFridayDue, strikeReviewDue } from './events';
@@ -18,7 +19,7 @@ function stamp(g: RailGameState): RailGameState {
 /** All external commands enter here, even while paused. A caller cannot
  * manufacture an exchange tick or skip the current month. */
 export function command(state: RailGameState, action: RailAction): RailGameState {
-  if (action.type === 'endTurn' || action.type === 'exchangeWeek' || action.type === 'datedEvents') return state;
+  if (action.type === 'endTurn' || action.type === 'exchangeWeek' || action.type === 'datedEvents' || action.type === 'strategicReview') return state;
   const next = railStep(state, action);
   return next === state ? state : stamp(next);
 }
@@ -53,6 +54,11 @@ export function nextDay(state: RailGameState): RailGameState {
     const committed = railStep(next, { type: 'datedEvents' });
     if (committed === next) throw new Error('The scheduled dated event could not be committed.');
     next = stamp(committed);
+  }
+  if (strategicReviewDue(next)) {
+    const reviewed = railStep(next, { type: 'strategicReview' });
+    if (reviewed === next) throw new Error('The scheduled strategic review could not be committed.');
+    next = stamp(reviewed);
   }
   return next;
 }
