@@ -1,0 +1,38 @@
+name: Step 3G focused checks and playtest
+on:
+  push:
+    branches: [iron-barons/step-3g-playtest]
+jobs:
+  focused:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: mkdir -p playtest
+      - run: npm run build 2>&1 | tee playtest/build.log
+        shell: bash
+      - run: python .github/playtest/inline.py dist 'playtest/The Iron Barons - Step 3G.html'
+      - run: npm test -- src/sim/rail/strategicReview.test.ts src/sim/rail/constructionAccrual.test.ts src/sim/rail/construction.test.ts src/sim/rail/localAccrual.test.ts src/sim/rail/scheduler.test.ts src/sim/rail/chronology.test.ts src/sim/rail/receiverWatch.test.ts src/sim/rail/leases.test.ts src/sim/rail/stabilization.test.ts src/ui/rail/saveStorage.test.ts 2>&1 | tee playtest/focused.log
+        shell: bash
+      - run: npx vite-node .github/playtest/fixture.ts
+      - run: npm install --no-save playwright
+      - run: |
+          if command -v google-chrome >/dev/null; then
+            CHROME_BIN="$(command -v google-chrome)" node .github/playtest/smoke.cjs 2>&1 | tee playtest/browser.log
+          else
+            npx playwright install chromium --with-deps
+            CHROME_BIN="$(node -e "console.log(require('playwright').chromium.executablePath())")" node .github/playtest/smoke.cjs 2>&1 | tee playtest/browser.log
+          fi
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iron-barons-step-3g-playtest
+          path: |
+            playtest/The Iron Barons - Step 3G.html
+            playtest/*.log
+          retention-days: 7
