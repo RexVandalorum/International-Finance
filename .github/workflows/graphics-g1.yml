@@ -1,0 +1,39 @@
+name: Graphics G1 checks
+on:
+  push:
+    branches: [iron-barons/graphics-upgrade]
+  workflow_dispatch:
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: mkdir -p playtest
+      - run: npm run typecheck
+      - run: npm test -- src/ui/rail/PixelScenes.test.ts src/sim/rail/scandalPops.test.ts src/ui/rail/pauseGate.test.ts src/ui/rail/pauseNews.test.ts
+      - run: npm run build
+      - run: python scripts/graphics/inline.py dist 'playtest/The Iron Barons - G1.html'
+      - run: npx vite-node scripts/graphics/fixture.ts
+      - run: npm install --no-save playwright
+      - run: |
+          if command -v google-chrome >/dev/null; then
+            export CHROME_BIN="$(command -v google-chrome)"
+          else
+            npx playwright install chromium --with-deps
+            export CHROME_BIN="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          fi
+          set -o pipefail
+          node scripts/graphics/smoke.cjs | tee playtest/smoke.log
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iron-barons-g1-playtest
+          path: playtest/
+          retention-days: 14

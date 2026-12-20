@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 
-// Little pictures for big news, drawn by scripts/event-art.py in the same
-// early-2000s pixel manner as the Spending tiles: a 96 × 56 grid, a muted
-// palette, dithered seams, no smoothing. Inlined so the single-file build
-// carries them.
+// Little pictures for big news. G1 introduces painted scenes alongside the
+// legacy 96 × 56 PNGs; the remaining scenes keep their original treatment.
+// Both sets are inlined so the single-file build works offline.
 
 export const PIX_W = 96;
 export const PIX_H = 56;
@@ -19,7 +18,15 @@ const ART: Record<string, string> = Object.fromEntries(
   Object.entries(files).map(([path, src]) => [path.slice(path.lastIndexOf('/') + 1, -4), src]),
 );
 
-/** One scene, drawn at whatever size its box gives it. */
+export const PAINTED_W = 1152;
+export const PAINTED_H = 672;
+const paintedFiles = import.meta.glob<string>('../../assets/events/*.webp', { eager: true, query: '?inline', import: 'default' });
+const PAINTED: Record<string, string> = Object.fromEntries(
+  Object.entries(paintedFiles).map(([path, src]) => [path.slice(path.lastIndexOf('/') + 1, -5), src]),
+);
+
+/** A painted scene takes priority if available; the legacy art stays as fallback. */
 export function PixelScene({ scene, label }: { scene: SceneId; label: string }): ReactNode {
-  return <img className="pixel-scene" src={ART[scene]} alt={label} width={PIX_W} height={PIX_H} />;
+  const painted = PAINTED[scene];
+  return <img className={painted ? 'pixel-scene painted-scene' : 'pixel-scene'} src={painted ?? ART[scene]} alt={label} width={painted ? PAINTED_W : PIX_W} height={painted ? PAINTED_H : PIX_H} />;
 }

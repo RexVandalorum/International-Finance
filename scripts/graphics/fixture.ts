@@ -1,0 +1,9 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { newRailGame, type RailNews } from '../../src/sim/rail/railGame';
+import { stringifySave } from '../../src/sim/rail/saveGame';
+const g = newRailGame('trunk-lines-1865', 271);
+const d = { year: g.year, month: g.month, day: 2 };
+const cases: [NonNullable<RailNews['pop']>, RailNews['kind']][] = [['charter','politics'],['opened','building'],['strike','event'],['fortune','personal'],['birth','personal'],['charterLost','politics'],['consolidated','politics'],['unconsolidated','politics'],['panic','market']];
+for (const [i,[pop,kind]] of cases.entries()) g.news.push({ kind, pop, text: `G1 artwork review — ${pop}. This notice is a synthetic visual test, not a simulated result.`, id: `g1-preview:${i}:${pop}`, occurred:d, arrival:d, day:d.day });
+mkdirSync('playtest', { recursive: true });
+writeFileSync('playtest/The Iron Barons - G1 Artwork Review.json', stringifySave(g));
