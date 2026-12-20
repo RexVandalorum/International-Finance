@@ -1,4 +1,4 @@
-name: Graphics G1 checks
+name: Graphics G2 checks
 on:
   push:
     branches: [iron-barons/graphics-upgrade]
@@ -18,7 +18,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test -- src/ui/rail/PixelScenes.test.ts src/sim/rail/scandalPops.test.ts src/ui/rail/pauseGate.test.ts src/ui/rail/pauseNews.test.ts
       - run: npm run build
-      - run: python scripts/graphics/inline.py dist 'playtest/The Iron Barons - G1.html'
+      - run: python scripts/graphics/inline.py dist 'playtest/The Iron Barons - G2.html'
       - run: npx vite-node scripts/graphics/fixture.ts
       - run: npm install --no-save playwright
       - run: |
@@ -34,6 +34,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iron-barons-g1-playtest
+          name: iron-barons-g2-playtest
           path: playtest/
           retention-days: 14

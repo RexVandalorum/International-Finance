@@ -4,14 +4,15 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { PixelScene, type SceneId } from './PixelScenes';
 import { POPS } from './EventPopup';
 
-const pilots: SceneId[] = ['charter', 'opened', 'strike', 'fortune', 'birth'];
+const pilots: SceneId[] = ["charter","opened","strike","fortune","birth","won","lost","election","defected","margin","panic","richest"];
 const webps = Object.keys(import.meta.glob('../../assets/events/*.webp')).map(path => path.split('/').pop()!.slice(0, -5));
 
-describe('G1 painted event pictures', () => {
-  it('contains exactly the five pilot images', () => {
+describe('G2 painted event pictures', () => {
+  it('contains exactly the twelve approved and G2 images', () => {
     expect([...webps].sort()).toEqual([...pilots].sort());
   });
   it('renders every registered event with correct art treatment and proportions', () => {
+    expect(Object.keys(POPS)).toHaveLength(35);
     for (const [id, pop] of Object.entries(POPS)) {
       const markup = renderToStaticMarkup(createElement(PixelScene, { scene: pop.scene, label: pop.title }));
       const painted = pilots.includes(pop.scene);
