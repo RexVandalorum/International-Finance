@@ -37,11 +37,11 @@ export function noteIllicit(state: RailGameState, id: IllicitId, amount: number)
 }
 
 /** Each scheme's take since a month, largest first. */
-export function illicitSince(state: RailGameState, from: { year: number; month: number }): { id: IllicitId; label: string; amount: number }[] {
+export function illicitSince(state: RailGameState, from: { year: number; month: number }, through?: { year: number; month: number }): { id: IllicitId; label: string; amount: number }[] {
   const start = from.year * 12 + from.month;
   const sums: Partial<Record<IllicitId, number>> = {};
   for (const m of state.illicitBook ?? []) {
-    if (m.year * 12 + m.month < start) continue;
+    if (m.year * 12 + m.month < start || (through && m.year * 12 + m.month > through.year * 12 + through.month)) continue;
     for (const [k, a] of Object.entries(m.lines) as [IllicitId, number][]) sums[k] = (sums[k] ?? 0) + a;
   }
   return (Object.entries(sums) as [IllicitId, number][])

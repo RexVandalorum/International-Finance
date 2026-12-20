@@ -1,3 +1,5 @@
+import { captureOperatingClose, publishClose, type RoadClose } from './monthClose';
+import { daysIn } from './calendar';
 import { accrueOperatingDay } from './localAccrual';
 import { datedNews, dateAt, lastDate } from './chronology';
 import { routeBillsMonth } from './routeBills';
@@ -302,12 +304,20 @@ export function endTurn(state: RailGameState): RailGameState {
   const book = cashClerk(next);
   const tills = snapTills(next);
   const work: MonthWork = { next, state, rng, news };
+  const actualClose = state.clock.phase === 'open' && state.clock.day === daysIn(state.year, state.month);
+  const posted = Object.fromEntries(Object.entries(next.operatingAccrual?.roads ?? {}).map(([id, row]) => [id, row.posted]));
+  const construction = { ...next.constructionAccrual?.roads };
+  let roads: Record<string, RoadClose> = {};
+  delete next.monthClose; // a legacy direct settlement cannot reuse stale close data.
+
   for (const stage of MONTH_STAGES) {
+    const before = actualClose && stage.name === 'operate' ? Object.fromEntries(Object.entries(next.companies).map(([id, c]) => [id, c.treasury])) : undefined;
     if (stageWatch) {
       const t = performance.now();
       stage.run(work);
       stageWatch(stage.name, performance.now() - t);
     } else stage.run(work);
+    if (before) roads = captureOperatingClose(next, state, before, posted, construction);
     if (stage.book) book(stage.book);
   }
   // The daily bills were paid earlier; the monthly builder did not repeat them.
@@ -358,5 +368,6 @@ export function endTurn(state: RailGameState): RailGameState {
   next.worthHistory.push(railNetWorth(next));
   keepWorthSnap(next, roadNames(next));
   next.rngState = rng.state;
+  if (actualClose) publishClose(state, next, roads);
   return next;
 }

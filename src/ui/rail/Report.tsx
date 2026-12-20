@@ -1,7 +1,7 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import type { WorthLine } from '../../sim/rail/worthBook';
 import { MONTH_NAMES, type RailGameState } from '../../sim/rail/railGame';
-import { buildReport, REPORT_LABEL, REPORT_MONTHS, type ReportEvery, type RoadReport, type Sums } from '../../sim/rail/report';
+import { buildReport, reportNewsPeriods, REPORT_LABEL, REPORT_MONTHS, type ReportEvery, type RoadReport, type Sums } from '../../sim/rail/report';
 import { formatDollars } from '../format';
 import { eighths } from './Ticker';
 import type { Selection } from './selection';
@@ -153,7 +153,7 @@ function Road({ r, period, onOpen, link }: { r: RoadReport; period: string; onOp
                   <span className={`quiet small${b.stalled ? ' down' : ''}`}>
                     {b.waiting ? 'Waiting on its charter' : `${formatDollars(b.spent)} of ${formatDollars(b.cost)} spent${b.stalled ? ', and stopped for want of money' : ''}`}
                   </span>
-                  {!b.waiting && <div className="progress" role="img" aria-label={`${Math.round((b.spent / Math.max(1, b.cost)) * 100)}% built`}><span style={{ width: `${Math.min(100, (b.spent / Math.max(1, b.cost)) * 100)}%` }} /></div>}
+                  {!b.waiting && <div className="progress" role="img" aria-label={`${Math.round((b.spent / Math.max(1, b.cost)) * 100)}% of budget paid`}><span style={{ width: `${Math.min(100, (b.spent / Math.max(1, b.cost)) * 100)}%` }} /></div>}
                 </li>
               ))}
             </ul>
@@ -208,18 +208,18 @@ export function ReportPanel({ game, every, setEvery, onSelect, resumeSpeed = 0, 
       <tr className="report-household">
         <th scope="row">
           <button type="button" className="link disclosure" aria-expanded={householdOpen} onClick={() => setHouseholdOpen(!householdOpen)}>
-            <span aria-hidden="true">{householdOpen ? '▾' : '▸'}</span> Household costs, this {period.toLowerCase()}
+            <span aria-hidden="true">{householdOpen ? '▾' : '▸'}</span> Household and financing (net cash), this {period.toLowerCase()}
           </button>
         </th>
-        <td className="num quiet">{formatDollars(r.household)}</td><td />
+        <td className="num quiet">{signed(r.household)}</td><td />
       </tr>
       {householdOpen && (r.spending.length === 0
-        ? <tr className="report-sub"><th scope="row" colSpan={3} className="quiet small">Nothing but board and lodging.</th></tr>
+        ? <tr className="report-sub"><th scope="row" colSpan={3} className="quiet small">No spending rates recorded.</th></tr>
         : <>
           {r.spending.map((l) => (
-            <tr key={l.label} className="report-sub"><th scope="row">{l.label}{l.household ? '' : <span className="quiet small"> · not household</span>}<span className="quiet small"> · {formatDollars(l.monthly)} a month</span></th><td className="num quiet">{formatDollars(l.monthly * r.months)}</td><td /></tr>
+            <tr key={l.label} className="report-sub"><th scope="row">{l.label}{l.household ? '' : <span className="quiet small"> · not household</span>}<span className="quiet small"> · closing monthly rate</span></th><td className="num quiet">{formatDollars(l.monthly)}</td><td /></tr>
           ))}
-          {r.spending.some((l) => !l.household) && <tr className="report-sub"><th scope="row">In all, with your men and your banker</th><td className="num quiet">{formatDollars(r.spending.reduce((s, l) => s + l.monthly, 0) * r.months)}</td><td /></tr>}
+          {r.spending.some((l) => !l.household) && <tr className="report-sub"><th scope="row">Total monthly rate at close</th><td className="num quiet">{formatDollars(r.spending.reduce((s, l) => s + l.monthly, 0))}</td><td /></tr>}
         </>)}
     </>
   );
@@ -245,6 +245,7 @@ export function ReportPanel({ game, every, setEvery, onSelect, resumeSpeed = 0, 
           <div>
             <p className="label">{REPORT_LABEL[every]} report</p>
             <h2>{span}</h2>
+            <p className="quiet small">{game.monthClose?.reports ? 'Completed accounts — balances fixed at close' : game.archive.length ? 'Older accounts — historic results, live balances until the next close' : 'No completed month yet — live account'}</p>
           </div>
           <div className="report-head-tools">
             {setPopUp && (
@@ -269,8 +270,17 @@ export function ReportPanel({ game, every, setEvery, onSelect, resumeSpeed = 0, 
         <section className="report-you">
           <div>
             <h3>Your Own Account</h3>
+            {every === 'monthly' && game.monthClose && (
+              <dl className="facts" aria-label="Monthly cash reconciliation">
+                <div><dt>Opening cash</dt><dd>{game.monthClose.cash.opening === null ? 'Not recorded' : formatDollars(game.monthClose.cash.opening)}</dd></div>
+                <div><dt>Booked cash movements</dt><dd>{signed(Object.values(game.monthClose.cash.lines).reduce((sum, amount) => sum + amount, 0))}</dd></div>
+                {game.monthClose.cash.unitemized !== null && Math.abs(game.monthClose.cash.unitemized) >= 0.005 &&
+                  <div><dt>Unitemized difference</dt><dd>{signed(game.monthClose.cash.unitemized)}</dd></div>}
+                <div><dt>Closing cash</dt><dd>{formatDollars(game.monthClose.cash.closing)}</dd></div>
+              </dl>
+            )}
             <table className="report-table worth-lines">
-              <thead><tr><th scope="col"><span className="sr-only">Line</span></th><th scope="col" className="num">Now</th><th scope="col" className="num">This {period.toLowerCase()}</th></tr></thead>
+              <thead><tr><th scope="col"><span className="sr-only">Line</span></th><th scope="col" className="num">{game.monthClose?.reports ? "At close" : "Now"}</th><th scope="col" className="num">This {period.toLowerCase()}</th></tr></thead>
               <tbody>
                 {r.worthLines.map((l) => {
                   const debt = l.id === 'marginLoan' || l.id === 'personalLoan' || l.id === 'backers';
@@ -287,7 +297,7 @@ export function ReportPanel({ game, every, setEvery, onSelect, resumeSpeed = 0, 
             </table>
           </div>
           <div>
-              <h3>A Year at Present Rates</h3>
+              <h3>A Year at the Shown Rates</h3>
               <table className="report-table">
                 <tbody>
                   {r.yearly.map((y) => <tr key={y.label}><th scope="row">{y.label}</th><td className={`num${y.amount < 0 ? ' down' : ''}`}>{money(y.amount)}</td></tr>)}
@@ -299,6 +309,7 @@ export function ReportPanel({ game, every, setEvery, onSelect, resumeSpeed = 0, 
         </section>
         <section className="report-you">
           <div className="report-wide">
+              <p className="quiet small">Holdings at quoted prices; the net worth account excludes your own immediate price impact.</p>
               <Holdings positions={r.positions} onRoad={(id) => onSelect({ kind: 'railroad', id })} />
           </div>
         </section>
@@ -338,7 +349,7 @@ export function ReportPanel({ game, every, setEvery, onSelect, resumeSpeed = 0, 
           </div>
         </section>}
 
-        {tab === 'news' && <PeriodGazette game={game} network={network} months={game.archive.slice(0, r.months)} prefs={gazettePrefs} setPrefs={setGazettePrefs} onSelect={onSelect} />}
+        {tab === 'news' && <PeriodGazette game={game} network={network} months={reportNewsPeriods(game, r.months)} prefs={gazettePrefs} setPrefs={setGazettePrefs} onSelect={onSelect} />}
 
         {tab === 'roads' && r.roads.length === 0 && <p className="quiet">You run no railroad at present.</p>}
         {r.roads.filter((road) => tab === `road:${road.id}`).map((road) => (

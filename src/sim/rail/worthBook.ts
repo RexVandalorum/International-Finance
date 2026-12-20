@@ -1,4 +1,4 @@
-import { worldOf, type RailAction, type RailGameState } from './railGame';
+import { markPrice, worldOf, type RailAction, type RailGameState } from './railGame';
 import { exchangeOf, instrument } from './exchange';
 import { railShortEquity } from './railShort';
 import { borrowerShort, loansOut, RECEIVER_SETTLES } from './lending';
@@ -12,6 +12,7 @@ import { ITEMS, saleLots, type ItemId } from './personal';
 import { backersCapital } from './backgrounds';
 import { cur } from './money';
 import { lotsOf, lotValue } from './townLots';
+import { SCHEMES } from './schemes';
 
 // The book behind the net worth in the report: what each line of your own
 // account stood at as each month closed, item by item, and where your cash
@@ -52,7 +53,7 @@ export interface CashMonth {
 const KEEP = 14;
 
 const add = (items: Record<string, WorthItem>, key: string, item: WorthItem) => {
-  if (Math.abs(item.v) >= 0.5) items[key] = item;
+  if (item.v !== 0) items[key] = item;
 };
 const total = (items: Record<string, WorthItem> | undefined) => Object.values(items ?? {}).reduce((s, x) => s + x.v, 0);
 
@@ -62,13 +63,13 @@ export function worthSnap(state: RailGameState, names: (railroad: string) => str
   const parts: WorthSnap['parts'] = {};
   const put = (id: PartId, value: number, list?: Record<string, WorthItem>) => {
     if (list && Object.keys(list).length) items[id] = list;
-    if (Math.abs(value) >= 0.5) parts[id] = value;
+    if (value !== 0) parts[id] = value;
   };
   put('cash', state.cash);
 
   const shares: Record<string, WorthItem> = {};
   for (const [id, n] of Object.entries(state.holdings)) {
-    const p = state.companies[id]?.price ?? 0;
+    const p = state.companies[id] ? markPrice(state.companies[id]!) : 0;
     if (n > 0) add(shares, id, { n: names(id), v: n * p, q: n, p });
   }
   put('shares', total(shares), shares);
@@ -119,6 +120,7 @@ export function worthSnap(state: RailGameState, names: (railroad: string) => str
 
   const pools: Record<string, WorthItem> = {};
   for (const s of state.speculators ?? []) if (s.op?.yourStake) add(pools, String(s.id), { n: `${s.name}'s pool`, v: s.op.yourStake });
+  for (const s of state.schemes ?? []) if ((s.kind === 'pool' || s.kind === 'lockup') && s.stake) add(pools, `scheme:${s.id}`, { n: SCHEMES[s.kind].label, v: s.stake });
   put('pools', total(pools), pools);
 
   const things: Record<string, WorthItem> = {};
@@ -230,7 +232,7 @@ export const PART_LABEL: Record<PartId, string> = {
   works: 'Your works',
   shipping: 'Your shipping lines',
   lots: 'Town lots',
-  pools: 'In a plunger\'s pool',
+  pools: 'Pools and schemes',
   possessions: 'Personal assets',
   marginLoan: 'Owed to your broker',
   personalLoan: 'Owed to your banker',
@@ -271,29 +273,30 @@ const dollars = (n: number) => Math.round(Math.abs(n)).toLocaleString('en-US');
 const price = (p: number) => (p >= 1 ? (Math.round(p * 8) / 8).toString() : p.toFixed(2));
 
 /** For each line of your own account, where it stood n months ago, where it stands, and what moved it. */
-export function worthLines(state: RailGameState, n: number, names: (railroad: string) => string = (id) => id): WorthLine[] {
+export function worthLines(state: RailGameState, n: number, names: (railroad: string) => string = (id) => id, through?: { year: number; month: number }): WorthLine[] {
   const now = worthSnap(state, names);
   const then = snapBefore(state, n);
   const from = then ? then.year * 12 + then.month : Infinity;
-  const deals = (state.ledger ?? []).filter((d) => d.year * 12 + d.month >= from);
+  const end = through ? through.year * 12 + through.month : Infinity;
+  const deals = (state.ledger ?? []).filter((d) => d.year * 12 + d.month >= from && d.year * 12 + d.month <= end);
   const lines: WorthLine[] = [];
   for (const id of PART_ORDER) {
     const v1 = now.parts[id] ?? 0;
     const v0 = then?.parts[id] ?? 0;
     if (Math.abs(v1) < 0.5 && Math.abs(v0) < 0.5) continue;
-    lines.push({ id, label: PART_LABEL[id], now: v1, before: then ? v0 : v1, changes: then ? changesOf(id, then, now, deals, state) : null });
+    lines.push({ id, label: PART_LABEL[id], now: v1, before: then ? v0 : v1, changes: then ? changesOf(id, then, now, deals, state, end) : null });
   }
   return lines;
 }
 
-function changesOf(id: PartId, then: WorthSnap, now: WorthSnap, deals: NonNullable<RailGameState['ledger']>, state: RailGameState): WorthChange[] {
+function changesOf(id: PartId, then: WorthSnap, now: WorthSnap, deals: NonNullable<RailGameState['ledger']>, state: RailGameState, end: number): WorthChange[] {
   const v1 = now.parts[id] ?? 0;
   const v0 = then.parts[id] ?? 0;
   const out: WorthChange[] = [];
   if (id === 'cash') {
     const lines: Record<string, number> = {};
     for (const m of state.cashBook ?? []) {
-      if (m.year * 12 + m.month < then.year * 12 + then.month) continue;
+      if (m.year * 12 + m.month < then.year * 12 + then.month || m.year * 12 + m.month > end) continue;
       for (const [k, a] of Object.entries(m.lines)) lines[k] = (lines[k] ?? 0) + a;
     }
     for (const [label, amount] of Object.entries(lines)) if (Math.abs(amount) >= 0.5) out.push({ label, amount });

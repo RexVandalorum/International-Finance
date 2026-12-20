@@ -1,3 +1,5 @@
+import { compareDates, dateAt } from './chronology';
+import { periodIndex, samePeriod } from './monthClose';
 import { loansOutIncome } from './lending';
 import { illicitSince } from './illicit';
 import { PLAYER } from './control';
@@ -88,7 +90,7 @@ export interface Report {
   household: number;
   /** What schemes put in your pocket over the period, by scheme. Already in your cash. */
   illicit: { label: string; amount: number }[];
-  /** Where the household's money goes, and what else you pay from your own pocket each month. */
+  /** Closing monthly rates, not reconstructed historical bills. */
   spending: { label: string; monthly: number; household: boolean }[];
   dividends: number;
   diary: { year: number; month: number; day?: number; text: string }[];
@@ -124,12 +126,49 @@ function sums(rows: { gross: number; expenses: number; interest: number; net: nu
 }
 
 /** The report on the months just ended. */
+/** An occurrence-based view for the report, not a second news archive.
+ * The live Gazette remains grouped by arrival. A close notice delivered on
+ * the first belongs in the just-ended report, once it has actually arrived. */
+export function reportNewsPeriods(state: RailGameState, months: number): RailGameState['archive'] {
+  const periods = state.archive.slice(0, months).map(m => ({ year: m.year, month: m.month, items: [] as RailNews[] }));
+  const byPeriod = new Map(periods.map(p => [periodIndex(p), p]));
+  const ids = new Set<string>();
+  for (const m of [...state.archive].reverse().concat([{ year: state.year, month: state.month, items: state.news }])) {
+    for (const n of m.items) {
+      if (n.arrival && compareDates(n.arrival, dateAt(state)) > 0) continue;
+      if (!n.arrival && samePeriod(m, state) && !state.finished && (n.day ?? 1) > state.clock.day) continue;
+      const at = n.occurred ?? m;
+      const p = byPeriod.get(periodIndex(at));
+      if (!p || (n.id && ids.has(n.id))) continue;
+      if (n.id) ids.add(n.id);
+      p.items.push(n);
+    }
+  }
+  for (const p of periods) p.items.sort((a, b) => newsDay(a) - newsDay(b));
+  return periods;
+}
+const newsDay = (n: RailNews) => n.occurred?.day ?? n.day ?? 1;
+
 export function buildReport(state: RailGameState, months: number): Report {
+  const snapshots = state.monthClose?.reports;
+  if (snapshots && (months === 1 || months === 3 || months === 12)) return snapshots[months];
+  return computeReport(state, months);
+}
+
+/** Called once after the whole close (including the opening postlude and
+ * dated notices) commits. No live position or cash references are kept. */
+export function freezeReports(state: RailGameState): void {
+  if (!state.monthClose) return;
+  state.monthClose.reports = structuredClone({ '1': computeReport(state, 1, true), '3': computeReport(state, 3, true), '12': computeReport(state, 12, true) });
+}
+function computeReport(state: RailGameState, months: number, frozen = false): Report {
   const { network } = worldOf(state);
   const n = Math.max(1, Math.min(months, state.archive.length || 1));
-  const past = state.archive.slice(0, n);
+  const past = reportNewsPeriods(state, n);
   const first = past.at(-1) ?? { year: state.year, month: state.month };
   const last = past[0] ?? { year: state.year, month: state.month };
+  const start = periodIndex(first), end = periodIndex(last);
+  const inPeriod = (d: { year: number; month: number }) => periodIndex(d) >= start && periodIndex(d) <= end;
   const name = (id: string) => network.cities.get(id)?.name ?? id;
   const roads: RoadReport[] = [];
   const others: Report['others'] = [];
@@ -153,21 +192,20 @@ export function buildReport(state: RailGameState, months: number): Report {
     const about = (x: RailNews) => x.railroad === id || x.text.includes(rr.name) || x.text.includes(`the ${rr.short}`) || x.text.includes(`The ${rr.short}`) || x.text.includes(`our ${rr.short}`);
     const actions: RoadReport['actions'] = REPORT_GROUPS.map((g) => ({
       id: g.id, label: g.label,
-      items: [...past].reverse().flatMap((m) => m.items.filter((x) => g.kinds.includes(x.kind) && about(x)).map((x) => ({ year: m.year, month: m.month, day: x.day, text: x.text }))),
+      items: [...past].reverse().flatMap((m) => m.items.filter((x) => g.kinds.includes(x.kind) && about(x)).map((x) => ({ year: m.year, month: m.month, day: newsDay(x), text: x.text }))),
     })).filter((g) => g.items.length > 0);
     roads.push({
       id, name: rr.name, short: rr.short, miles: routeMiles(rr),
-      now: sums(c.results.slice(-n)),
-      before: c.results.length >= 2 * n ? sums(c.results.slice(-2 * n, -n)) : null,
+      now: sums(c.results.filter(inPeriod)),
+      before: c.results.filter(r => periodIndex(r) >= start - n && periodIndex(r) < start).length >= n ? sums(c.results.filter(r => periodIndex(r) >= start - n && periodIndex(r) < start)) : null,
       treasury: c.treasury, bonds: c.bonds, bondInterest: c.bondInterest, dividend: c.dividend, condition: c.condition, strike: (c.strike ?? 0) > 0,
       building, actions,
       price: c.price, priceBefore, high: Math.max(c.price, ...span), low: Math.min(c.price, ...span),
       yours, shares: c.shares, income: yours * c.dividend,
     });
   }
-  const start = first.year * 12 + first.month;
   const dealings: Report['dealings'] = (state.ledger ?? [])
-    .filter((d) => d.year * 12 + d.month >= start)
+    .filter(d => periodIndex(d) >= start && (!frozen || periodIndex(d) <= end))
     .map((d) => {
       if (d.pool) return { year: d.year, month: d.month, side: d.side, amount: d.amount, margin: false, name: d.pool, qty: '', pool: true };
       const i = d.exchange ? instrument(d.id) : undefined;
@@ -257,11 +295,11 @@ export function buildReport(state: RailGameState, months: number): Report {
     ...((state.marginLoan ?? 0) > 0 ? [{ label: 'Interest to your broker', amount: -(state.marginLoan ?? 0) * callRate(state) }] : []),
     ...((state.personalLoan ?? 0) > 0 ? [{ label: 'Interest to your banker', amount: -(state.personalLoan ?? 0) * loanRate(state) }] : []),
   ];
-  const diary = past.flatMap((m) => m.items.filter((x) => x.kind === 'personal').map((x) => ({ year: m.year, month: m.month, day: x.day, text: x.text })));
+  const diary = past.flatMap((m) => m.items.filter((x) => x.kind === 'personal').map((x) => ({ year: m.year, month: m.month, day: newsDay(x), text: x.text })));
   // The Gazette in brief: the big events first, then the country's news and the barons' doings.
   const rank = (n: RailNews) => (n.pop ? 0 : n.kind === 'event' ? 1 : n.kind === 'politics' || n.kind === 'scandal' ? 2 : n.kind === 'rivals' || n.kind === 'control' ? 3 : ['building', 'finance', 'pool', 'dividend', 'market'].includes(n.kind) ? 4 : 9);
   const headlines = past
-    .flatMap((m) => m.items.map((n) => ({ year: m.year, month: m.month, ...(n.day ? { day: n.day } : {}), text: n.text, kind: n.kind, big: !!n.pop, r: rank(n) })))
+    .flatMap((m) => m.items.map((n) => ({ year: m.year, month: m.month, ...(n.day || n.occurred ? { day: newsDay(n) } : {}), text: n.text, kind: n.kind, big: !!n.pop, r: rank(n) })))
     .filter((h) => h.r < 9)
     .sort((x, y) => x.r - y.r || y.year - x.year || y.month - x.month || (y.day ?? 0) - (x.day ?? 0))
     .slice(0, 10)
@@ -271,10 +309,10 @@ export function buildReport(state: RailGameState, months: number): Report {
     headlines,
     months: n, from: { year: first.year, month: first.month }, to: { year: last.year, month: last.month },
     cash: state.cash, shares: holdingsValue(state), possessions: possessionsValue(state), marginLoan: state.marginLoan ?? 0, personalLoan: state.personalLoan ?? 0, backers: state.backers?.capital ?? 0,
-    worthLines: worthLines(state, n, (id) => network.railroads.get(id)?.short ?? id),
+    worthLines: worthLines(state, n, (id) => network.railroads.get(id)?.short ?? id, frozen ? last : undefined),
     worth: railNetWorth(state), worthBefore: state.worthHistory.at(-1 - n) ?? state.worthHistory[0] ?? railNetWorth(state),
-    household: upkeep(state) * n,
-    illicit: illicitSince(state, first).map(({ label, amount }) => ({ label, amount })),
+    household: (state.cashBook ?? []).filter(inPeriod).reduce((sum, m) => sum + (m.lines['The household'] ?? 0), 0),
+    illicit: illicitSince(state, first, frozen ? last : undefined).map(({ label, amount }) => ({ label, amount })),
     spending: [
       ...householdLines(state).map((l) => ({ ...l, household: true })),
       ...(hired(state) ? [{ label: `Your lobbyist, ${hired(state)!.name}`, monthly: lobbyCost(state), household: false }] : []),

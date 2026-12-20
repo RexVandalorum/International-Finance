@@ -309,9 +309,10 @@ function NewsLog({ game, network, day, prefs, setPrefs, onSelect }: { game: Rail
   // The item whose window is open. Its own kind stays in the log while the window is open, so unticking a box does not pull it away.
   const [open, setOpen] = useState<RailNews | null>(null);
   const keep = (n: RailNews) => (n === open || (shown(n, prefs, game, network) && inPaper(paper, n))) && (side === 'all' || sideOf(n, game, network) === side);
+  const terminal = game.finished ? game.archive.find(a => a.year === game.year && a.month === game.month) : undefined;
   const months = [
-    { year: game.year, month: game.month, items: (game.finished ? game.news : arrived(game.news, day)).filter(keep), now: true },
-    ...game.archive.map((a) => ({ ...a, items: a.items.filter(keep), now: false })),
+    { year: game.year, month: game.month, items: [...(terminal?.items ?? []), ...(game.finished ? game.news : arrived(game.news, day))].filter(keep), now: true },
+    ...game.archive.filter(a => a !== terminal).map((a) => ({ ...a, items: a.items.filter(keep), now: false })),
   ];
   const hidden = Object.values(prefs.hide).some((l) => l.length > 0);
   // When each of this month's items first came in while the paper was open. What was there when it opened has no time and
@@ -343,7 +344,7 @@ function NewsLog({ game, network, day, prefs, setPrefs, onSelect }: { game: Rail
         ) : (
           <ol className="news-list log">
             {[...m.items].reverse().map((n, i) => (
-              <li key={m.now ? keyOf(n) : (n.id ?? i)} className={`news-item clickable ${n.kind} ${sideOf(n, game, network)}${n === open ? ' open' : ''}${m.now && isNew(n) ? ' news-new' : ''}`} title="Click for how this kind of news is shown"
+              <li key={m.now ? (n.id ?? `${keyOf(n)}:${i}`) : (n.id ?? i)} className={`news-item clickable ${n.kind} ${sideOf(n, game, network)}${n === open ? ' open' : ''}${m.now && isNew(n) ? ' news-new' : ''}`} title="Click for how this kind of news is shown"
                 onClick={(e) => { if ((e.target as HTMLElement).closest('button, a')) return; setOpen(n === open ? null : n); }}>
                 <div className="news-body">
                   <span className="news-kind">
@@ -410,10 +411,10 @@ export function PeriodGazette({ game, network, months, prefs, onSelect }: {
             {items.length === 0 ? <p className="quiet small">{hidden || side !== 'all' ? 'Nothing you asked to see.' : 'Quiet on the lines.'}</p> : (
               <ol className="news-list log">
                 {[...items].reverse().map((n, i) => (
-                  <li key={i} className={`news-item ${n.kind} ${sideOf(n, game, network)}`}>
+                  <li key={n.id ?? i} className={`news-item ${n.kind} ${sideOf(n, game, network)}`}>
                     <span className="news-kind">
                       <KindMark kind={n.kind} />
-                      {n.day ? <time title={n.occurred && n.arrival ? `Occurred ${n.occurred.day} ${MONTH_NAMES[n.occurred.month - 1]} ${n.occurred.year}; reported ${n.arrival.day} ${MONTH_NAMES[n.arrival.month - 1]} ${n.arrival.year}` : undefined}>{n.day} {MONTH_NAMES[m.month - 1]!.slice(0, 3)}</time> : null}
+                      {n.day ? <time title={n.occurred && n.arrival ? `Occurred ${n.occurred.day} ${MONTH_NAMES[n.occurred.month - 1]} ${n.occurred.year}; reported ${n.arrival.day} ${MONTH_NAMES[n.arrival.month - 1]} ${n.arrival.year}` : undefined}>{n.occurred?.day ?? n.day} {MONTH_NAMES[m.month - 1]!.slice(0, 3)}</time> : null}
                     </span>
                     <span className="news-text"><RoadText text={n.text} network={network} onSelect={onSelect} /></span>
                   </li>

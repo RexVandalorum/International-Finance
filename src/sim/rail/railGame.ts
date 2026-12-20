@@ -1,3 +1,6 @@
+import type { MonthClose } from './monthClose';
+import { freezeReports } from './report';
+import { logRoads } from './roadLog';
 import type { StrategicLedger } from './strategicTrades';
 import { constructionEnabled, dailyConstructionProject, postedConstruction, type ConstructionAccrual } from './constructionAccrual';
 import { datedNews, dateAt, lastDate, type NewsDate } from './chronology';
@@ -848,6 +851,8 @@ export interface RailGameState {
   clock: SimulationClock;
   /** Step 3E: local operating receipts and costs accrued in this open month. */
   operatingAccrual?: OperatingAccrual;
+  /** Latest committed month close and immutable reports. Older saves lack this. */
+  monthClose?: MonthClose;
   /** Actual daily construction cash changes during this open month. */
   constructionAccrual?: ConstructionAccrual;
   /** Actual rival review cursor and cash/share budgets for the open month. */
@@ -2964,6 +2969,7 @@ export function railStep(state: RailGameState, action: RailAction): RailGameStat
         const extra = next.news.filter(n => !n.id);
         if (extra.length) next.news = [...next.news.filter(n => n.id), ...datedNews(extra, lastDate(state), arrival, 'close-extra')];
       }
+      if (action.type === 'endTurn' && next.monthClose) freezeReports(next);
     }
     return next;
   } finally {
@@ -2986,6 +2992,13 @@ function stepOnce(state: RailGameState, action: RailAction): RailGameState {
       const next = structuredClone(state);
       next.finished = false;
       next.continued = true;
+      // A terminal close's final notices were still on the desk. Preserve
+      // them before play-on replaces the live paper with the new opening.
+      const archived = next.archive.find(a => a.year === next.year && a.month === next.month);
+      if (archived && next.news.length) {
+        logRoads(next, next.year, next.month, next.news);
+        archived.items = [...archived.items, ...next.news];
+      }
       advance(next);
       next.news = [{ kind: 'report', text: `You are not done yet. The ${next.year} season opens with you still at your desk.` }, ...seasonNews(next.month, next)];
       return next;

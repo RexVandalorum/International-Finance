@@ -1,5 +1,5 @@
 import { placeKind } from '../../sim/rail/towns';
-import { buildPace, spurJunction, type BuildSpec } from '../../sim/rail/building';
+import { spurJunction, type BuildSpec } from '../../sim/rail/building';
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent, type KeyboardEvent } from 'react';
 import type { Network } from '../../sim/rail/network';
 import type { City, Route, Segment } from '../../sim/rail/types';
@@ -293,7 +293,7 @@ interface Props {
   controllers?: Controllers;
   /** Lines being chartered or built, drawn as dashes. */
   projects?: { id: string; owner?: string; from: string; to: string; stage: 'charter' | 'building'; spent: number; cost: number; miles: number; spec?: BuildSpec; junction?: { at: [number, number] }; railroad?: string; upgrade?: 'double' | 'steel' | 'stop' }[];
-  /** Past the middle of the month: draw half a month more of each line's progress. */
+  /** Deprecated compatibility prop; progress is always paid work. */
   midMonth?: boolean;
   /** Which roads to draw. */
   roads?: MapRoads;
@@ -353,7 +353,7 @@ interface DrawnSegment {
 }
 
 /** A period railroad map of the network: water, track coloured by who controls it, and cities. */
-export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false, pick, midMonth = false, roads = 'all', terrainColor = true, resources = true, names = true, centerOn, grown }: Props) {
+export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false, pick, roads = 'all', terrainColor = true, resources = true, names = true, centerOn, grown }: Props) {
   // The map draws the country of the network it is given, whatever game is in hand.
   enterScenario(network.scenario.id);
   const [mapStyle] = useMapStyle();
@@ -474,7 +474,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
   const works = new Map<string, { kind: 'double' | 'steel'; done: number }[]>();
   for (const p of projects) {
     if (!p.upgrade || p.upgrade === 'stop' || !p.railroad) continue;
-    const done = upgradeDone(p, midMonth);
+    const done = upgradeDone(p);
     const key = `${p.railroad}|${pairKey(p.from, p.to)}`;
     works.set(key, [...(works.get(key) ?? []), { kind: p.upgrade, done }]);
   }
@@ -667,8 +667,7 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
           // A spur is drawn from its junction on the line.
           const [ax, ay] = p.junction ? project(p.junction.at[0], p.junction.at[1]) : project(a.lon, a.lat);
           const [bx, by] = project(b.lon, b.lat);
-          const pace = (p.cost * buildPace(p.spec)) / p.miles;
-          const done = p.stage === 'building' ? Math.min(1, (p.spent + (midMonth ? pace / 2 : 0)) / p.cost) : 0;
+          const done = p.stage === 'building' ? upgradeDone(p) : 0;
           const ink = baronColor(network, p.owner ?? 'player');
           return (
             <g key={p.id} className="project-line">
@@ -749,10 +748,9 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
 }
 
 /** How far along a second track or steel relaying is, from 0 to 1. */
-export function upgradeDone(p: { spent: number; cost: number; miles: number; spec?: BuildSpec; stalled?: boolean }, midMonth: boolean): number {
+export function upgradeDone(p: { spent: number; cost: number; miles: number; spec?: BuildSpec; stalled?: boolean }, _midMonth?: boolean): number {
   if (p.cost <= 0) return 1;
-  const pace = p.miles > 0 && !p.stalled ? (p.cost * buildPace(p.spec)) / p.miles : 0;
-  return Math.min(1, Math.max(0, (p.spent + (midMonth ? pace / 2 : 0)) / p.cost));
+  return Math.min(1, Math.max(0, p.spent / p.cost));
 }
 
 /** Rails going down along a road's own line, as a steel blue for steel and the paper for a second track. */

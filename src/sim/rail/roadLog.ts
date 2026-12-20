@@ -51,7 +51,7 @@ export function logRoads(state: RailGameState, year: number, month: number, item
 
 /** A road's log, newest first, with this month's news on top. */
 export function roadLog(state: RailGameState, id: string): RoadLogEntry[] {
-  const now = [...state.news].sort((a, b) => (b.day ?? 0) - (a.day ?? 0)).filter((n) => roadsIn(state, n).includes(id))
+  const now = state.news.filter(n => state.finished || (n.day ?? 1) <= state.clock.day).sort((a, b) => (b.day ?? 0) - (a.day ?? 0)).filter((n) => roadsIn(state, n).includes(id))
     .map((n) => ({ year: state.year, month: state.month, ...(n.day ? { day: n.day } : {}), kind: n.kind, text: n.text }));
   return [...now, ...((state.roadLog ?? seed(state))[id] ?? [])];
 }

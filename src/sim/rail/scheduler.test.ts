@@ -103,10 +103,10 @@ describe('save calendar migration', () => {
     }
   });
 
-  it('rejects a bad date, cursor, phase, sequence or absent v6 clock', () => {
+  it('rejects a bad date, cursor, phase, sequence or absent v7 clock', () => {
     const state = until(fresh(), 15);
     const save = makeSave(state);
-    expect(save.version).toBe(6);
+    expect(save.version).toBe(7);
     for (const clock of [
       undefined, { ...state.clock, day: 0 }, { ...state.clock, day: 32 },
       { ...state.clock, day: 8 }, { ...state.clock, sequence: -1 },
