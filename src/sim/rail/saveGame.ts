@@ -11,7 +11,7 @@ import { validOrderInput } from './actionValidation';
 import { healFoundersBasis, RAIL_SCENARIOS, type RailGameState } from './railGame';
 
 export const SAVE_FORMAT = 'iron-barons';
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 const MAX_SAVE_CHARS = 64 * 1024 * 1024;
 
 export class SaveError extends Error {
@@ -116,7 +116,30 @@ const shipping = shape({ id: count, kind: str, name: str, home: str, calls: stri
 const sandbox = shape({ startYear: integer, endYear: nullable(integer), history: bool, shift: optional(integer), closed: optional(strings), absent: optional(strings),
   madeRoads: optional(array(railroad)), newBarons: optional(array(shape({ id: str, name: str, born: integer, color: str, blurb: str }))), arrivals: optional(record(array((v, p) => { if (typeof v !== 'string') num(v, p); }))) });
 
+const sumShape = shape({ gross: num, expenses: num, interest: num, net: num });
+const reportItem = shape({ ...date, day: optional(count), text: str });
+const reportShape = shape({
+  months: shareCount, from: shape(date), to: shape(date),
+  cash: num, shares: num, possessions: num, marginLoan: num, personalLoan: num, backers: num,
+  worth: num, worthBefore: num, household: num, dividends: num, exchange: num, pools: num,
+  worthLines: array(shape({ id: str, label: str, now: num, before: num, changes: nullable(array(shape({ label: str, amount: num, detail: optional(str) }))) })),
+  illicit: array(shape({ label: str, amount: num })), spending: array(shape({ label: str, monthly: num, household: bool })),
+  diary: array(reportItem), headlines: array(shape({ ...date, day: optional(count), text: str, kind: str, big: bool })),
+  dealings: array(shape({ ...date, side: oneOf('buy', 'sell'), name: str, qty: str, amount: num, margin: bool, railroad: optional(str), pool: optional(bool), short: optional(bool) })),
+  positions: array(shape({ name: str, qty: str, value: num, income: num, cost: optional(num), railroad: optional(str), asset: optional(str), kind: str, units: num, price: num, priceBefore: num, short: optional(bool) })),
+  yearly: array(shape({ label: str, amount: num })),
+  roads: array(shape({ id: str, name: str, short: str, miles: nonneg, now: sumShape, before: nullable(sumShape), treasury: num, bonds: num, bondInterest: num, dividend: num, condition: num, strike: bool,
+    building: array(shape({ what: str, spent: num, cost: nonneg, stalled: bool, waiting: bool })),
+    actions: array(shape({ id: str, label: str, items: array(reportItem) })), price: num, priceBefore: num, high: num, low: num, yours: count, shares: shareCount, income: num })),
+  others: array(shape({ id: str, short: str, yours: count, shares: shareCount, price: num, priceBefore: num })),
+});
+const closeShape = shape({
+  ...date, days: shareCount, cash: shape({ opening: nullable(num), closing: num, lines: numbers, unitemized: nullable(num) }),
+  roads: record(shape({ operatingNet: num, localPosted: num, settlement: num, constructionCash: num, result })),
+  reports: shape({ '1': reportShape, '3': reportShape, '12': reportShape }),
+});
 const stateShape = shape({
+  monthClose: optional(closeShape),
   strategicLedger: optional(shape({ ...date, reviews: shareCount, accounts: record(shape({
     budget: nonneg, spent: nonneg, raid: nonneg, defense: record(nonneg), aged: optional(oneOf(true)),
   })) })),
@@ -249,6 +272,25 @@ export function validateGame(value: unknown): asserts value is RailGameState {
   checkNews(state.news, dateAt(state), 'state.news');
   for (const a of state.archive) checkNews(a.items, lastDate(a), 'state.archive');
   if (state.worthHistory.length === 0) fail('state.worthHistory');
+  const close = state.monthClose;
+  if (close) {
+    const p = close.year * 12 + close.month;
+    const now = state.year * 12 + state.month;
+    if (close.days !== daysIn(close.year, close.month) || (p !== now - 1 && !(state.finished && p === now)) ||
+        state.archive[0]?.year !== close.year || state.archive[0]?.month !== close.month) fail('state.monthClose (date mismatch)');
+    const { opening, closing, lines, unitemized } = close.cash;
+    if (opening === null ? unitemized !== null : unitemized === null || Math.abs(opening + Object.values(lines).reduce((sum, a) => sum + a, 0) + unitemized - closing) > 1e-6)
+      fail('state.monthClose.cash (unreconciled)');
+    for (const [id, row] of Object.entries(close.roads)) {
+      if (row.result.year !== close.year || row.result.month !== close.month || Math.abs(row.operatingNet - row.localPosted - row.settlement) > 1e-6)
+        fail('state.monthClose.roads.' + id);
+    }
+    for (const n of [1, 3, 12] as const) {
+      const r = close.reports![n];
+      if (r.months > n || r.to.year !== close.year || r.to.month !== close.month ||
+          state.archive[r.months - 1]?.year !== r.from.year || state.archive[r.months - 1]?.month !== r.from.month || r.cash !== closing) fail('state.monthClose.reports.' + n);
+    }
+  }
 }
 
 export interface SaveEnvelope { format: typeof SAVE_FORMAT; version: typeof SAVE_VERSION; state: RailGameState }
@@ -326,6 +368,12 @@ export function readSave(value: unknown): RailGameState {
       // AI decision cannot be safely reconstructed within an elapsed month.
       return strategicPilot(old) && old.clock.day > 1 && old.clock.phase === 'open'
         ? { ...old, clock: { ...old.clock, strategy: 'legacy' } } : old;
+    }
+    if (entry.version === 6) {
+      validateGame(entry.state);
+      validateLiveStrategy(entry.state);
+      if (entry.state.monthClose) fail('state.monthClose (not part of v6)');
+      return entry.state;
     }
     if (entry.version !== SAVE_VERSION) throw new SaveError('This saved game was written in an unsupported version (' + String(entry.version) + '). Use a compatible game build.', true);
     const state = entry.state;

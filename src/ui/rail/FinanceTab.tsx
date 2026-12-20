@@ -55,6 +55,7 @@ export function FinanceTab({ network, game, railroad, mine, act }: {
   const open = mine ? desk : null;
   const noBonds = ledger.length === 0;
   const local = game.operatingAccrual?.roads[railroad];
+  const close = game.monthClose?.roads[railroad];
 
   return (
     <div className="fin-tab">
@@ -107,7 +108,19 @@ export function FinanceTab({ network, game, railroad, mine, act }: {
           </dl>
         </>
       )}
-      <h3>Last 12 Months</h3>
+      {close && game.monthClose && (
+        <>
+          <h3>Last Closed Month — {MONTHS[game.monthClose.month - 1]} {game.monthClose.year}</h3>
+          <dl className="fin-tiles">
+            <Tile label="Operating net" value={formatDollars(close.operatingNet)} />
+            <Tile label="Posted during month" value={formatDollars(close.localPosted)} sub="Local operating cash" />
+            <Tile label="Posted at settlement" value={formatDollars(close.settlement)} sub="Remaining operating cash" />
+            <Tile label="Final reported net" value={formatDollars(close.result.net)} sub="After monthly adjustments" />
+            <Tile label="Daily construction cash" value={formatDollars(close.constructionCash)} sub="Net of aid received; separate from earnings" />
+          </dl>
+        </>
+      )}
+      <h3>Last 12 Completed Months</h3>
       <dl className="fin-tiles">
         <Tile label="Gross" value={formatDollarsCompact(t.gross)} />
         <Tile label="Expenses" value={formatDollarsCompact(t.expenses)} sub={`${formatPct(operatingRatio(c.results))} of gross`} />

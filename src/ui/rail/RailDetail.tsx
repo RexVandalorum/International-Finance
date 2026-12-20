@@ -319,14 +319,14 @@ function TrafficTiles({ game, network, railroad }: { game: RailGameState; networ
   const city = (id: string) => network.cities.get(id)!.name;
   return (
     <>
-      <h3>Traffic, 12 Months</h3>
+      <h3>Traffic, Last 12 Completed Months</h3>
       <dl className="fin-tiles">
         <Tile label="Freight" value={`${Math.round(tonMiles / 1e6).toLocaleString('en-US')}M`} sub="ton-miles" />
         <Tile label="Passengers" value={`${Math.round(paxMiles / 1e6).toLocaleString('en-US')}M`} sub="passenger-miles" />
         <Tile label="Gross a mile" value={miles > 0 ? formatDollarsCompact(gross / miles) : '—'} sub={`${formatDollarsCompact(gross)} in all`} />
         <Tile label="Divisions" value={String(rr.segments.length)} sub={`${miles.toLocaleString('en-US')} miles`} />
-        <Tile label="Busiest" value={busiest ? `${Math.round(busiest.load * 100)}% full` : '—'} tone={busiest && busiest.load >= 1 ? 'down' : undefined} sub={busiest ? `${city(busiest.s.from)} – ${city(busiest.s.to)}` : 'No track'} />
-        <Tile label="Trains late" value={late > 0 ? `${Math.round(late * 100)}%` : 'On time'} tone={late > 0 ? 'down' : undefined} sub={late > 0 ? 'on average, from crowding' : undefined} />
+        <Tile label="Estimated busiest load" value={busiest ? `${Math.round(busiest.load * 100)}% full` : '—'} tone={busiest && busiest.load >= 1 ? 'down' : undefined} sub={busiest ? `${city(busiest.s.from)} – ${city(busiest.s.to)}` : 'No track'} />
+        <Tile label="Estimated delay" value={late > 0 ? `${Math.round(late * 100)}%` : 'On time'} tone={late > 0 ? 'down' : undefined} sub="Last month's traffic at current capacity" />
       </dl>
     </>
   );

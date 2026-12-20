@@ -29,5 +29,7 @@ describe('a second track or steel going down on a line already built', () => {
     expect(upgradeDone({ spent: 50, cost: 100, miles: 10 }, false)).toBe(0.5);
     expect(upgradeDone({ spent: 150, cost: 100, miles: 10 }, false)).toBe(1);
     expect(upgradeDone({ spent: 50, cost: 100, miles: 10, stalled: true }, true)).toBe(0.5);
+    expect(upgradeDone({ spent: 50, cost: 100, miles: 10 }, true)).toBe(0.5);
+    expect(upgradeDone({ spent: 0, cost: 100, miles: 10 }, true)).toBe(0);
   });
 });
