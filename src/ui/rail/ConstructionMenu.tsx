@@ -1,3 +1,4 @@
+import { constructionEnabled, dailyConstructionProject } from '../../sim/rail/constructionAccrual';
 import { populationNow } from '../../sim/rail/growth';
 import { FoldHead, useFold } from './Controls';
 import { useState } from 'react';
@@ -190,7 +191,7 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick: pick0, 
                     <td><Swatch color={baronColor(network, p.owner ?? PLAYER)} /><button className="link" onClick={() => onSelect({ kind: 'railroad', id: p.railroad })}>{rr.short}</button></td>
                     <td>{p.upgrade === 'double' ? 'Second track, ' : p.upgrade === 'steel' ? 'Steel, ' : p.upgrade === 'stop' ? `Depot at ${p.stop}, ` : ''}{city(p.from)} to {city(p.to)}</td>
                     <td className="num">{p.miles}</td>
-                    <td className={`progress-col small${p.stalled ? ' down' : ' quiet'}`}>{p.stage === 'charter' ? `vote in ${p.monthsLeft} mo` : p.held ? 'chartered, not building' : p.stalled ? 'stopped, no money' : `${Math.round((p.spent / p.cost) * 100)}% built`}</td>
+                    <td className={`progress-col small${p.stalled ? ' down' : ' quiet'}`}>{p.stage === 'charter' ? `vote in ${p.monthsLeft} mo` : p.held ? 'chartered, not building' : p.stalled ? 'stopped, no money' : `${Math.round(p.cost > 0 ? (p.spent / p.cost) * 100 : 0)}% built · ${constructionEnabled(game) && dailyConstructionProject(p) ? 'daily' : 'monthly'}`}</td>
                   </tr>
                 );
               })}

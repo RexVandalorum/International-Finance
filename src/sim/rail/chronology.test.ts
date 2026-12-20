@@ -49,6 +49,7 @@ describe('Step 3D dated event pilot', () => {
     const id = g.founded[0]!.id;
     g.projects.push({ id: 'test-completion', railroad: id, owner: PLAYER, from: 'toledo', to: 'detroit', miles: 55,
       cost: 1, spent: 0, stage: 'building', monthsLeft: 0, months: 1 });
+    g.clock.construction = 'legacy'; // exercise the retained monthly opening path
     g = until(g, 31);
     expect(g.built.some(x => x.railroad === id)).toBe(false);
     expect(g.news.some(n => n.text.includes('opens its line from Toledo to Detroit'))).toBe(false);

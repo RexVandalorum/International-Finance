@@ -95,7 +95,7 @@ import { lineOfficersMonth } from './lineOfficers';
 import { roadUse } from './worksFinance';
 import { yearlyPriceChange } from './prices';
 import { isMania } from './era';
-import { YEARLY_RATE_DRIFT, YEARLY_COST_DRIFT, RATE_SQUEEZE, worldOf, type RailNews, type NewsFrom, sentBy, stampDays, type RailGameState, bondsMonth, railNetWorth, fillPrice, roadDelays, operate, closeHalf, movePrices, moveConditions, rivalDoubling, plantNews, buildLines, checkSolvency, advance, endYearOf, roadNames, seasonNews } from './railGame';
+import { YEARLY_RATE_DRIFT, YEARLY_COST_DRIFT, RATE_SQUEEZE, worldOf, type RailNews, type NewsFrom, sentBy, stampDays, type RailGameState, bondsMonth, railNetWorth, fillPrice, roadDelays, operate, closeHalf, movePrices, moveConditions, rivalDoubling, plantNews, buildLines, accrueConstructionDay, checkSolvency, advance, endYearOf, roadNames, seasonNews } from './railGame';
 
 /** What a stage of the month works on. */
 export interface MonthWork {
@@ -292,9 +292,12 @@ export function endTurn(state: RailGameState): RailGameState {
   // The legacy low-level monthly API/prehistory never starts a daily ledger.
   // The live scheduler has already closed every interval but the final day.
   const clone = structuredClone(state);
-  const next = clone.operatingAccrual ? accrueOperatingDay(clone) : clone;
+  const accrued = clone.operatingAccrual ? accrueOperatingDay(clone) : clone;
+  // A direct legacy monthly settlement never starts a daily construction ledger.
+  const closed = accrued.constructionAccrual ? accrueConstructionDay(accrued) : { state: accrued, news: [] };
+  const next = closed.state;
   const rng = new Rng(next.rngState);
-  const news: RailNews[] = [];
+  const news: RailNews[] = closed.news;
   // Each stage of the month books what it did to your cash.
   const book = cashClerk(next);
   const tills = snapTills(next);
@@ -307,6 +310,9 @@ export function endTurn(state: RailGameState): RailGameState {
     } else stage.run(work);
     if (stage.book) book(stage.book);
   }
+  // The daily bills were paid earlier; the monthly builder did not repeat them.
+  delete next.constructionAccrual;
+  delete next.clock.construction;
   const closing = state.clock.events ? lastDate(state) : undefined;
   const closingCount = news.length;
   if (next.finished) {

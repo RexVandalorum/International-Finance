@@ -3,7 +3,7 @@ import { dateAt, datedNews } from './chronology';
 import { blackFridayDue, strikeReviewDue } from './events';
 import { daysIn } from './calendar';
 import { weekOf } from './exchange';
-import { railStep, type RailAction, type RailGameState } from './railGame';
+import { accrueConstructionDay, railStep, type RailAction, type RailGameState } from './railGame';
 
  /** Stamp new desk transactions and scheduled events on their effective day.
  * Existing notices (including older saves' historical delivery days) stay intact. */
@@ -36,11 +36,12 @@ export function nextDay(state: RailGameState): RailGameState {
   if (state.finished || state.clock.phase !== 'open') return state;
   if (closesMonth(state)) return railStep(state, { type: 'endTurn' });
   const day = state.clock.day + 1;
-  const accrued = accrueOperatingDay(state);
+  const { state: accrued, news } = accrueConstructionDay(accrueOperatingDay(state));
   let next: RailGameState = {
     ...accrued,
     clock: { ...accrued.clock, day, sequence: state.clock.sequence + 1, events: state.clock.events ?? (state.clock.legacyMonth ? 'legacy' : 'dated') },
   };
+  if (news.length) next.news = [...next.news, ...datedNews(news, dateAt(state), dateAt(next), `construction:${state.clock.sequence}`)];
   const week = weekOf(day);
   // An old save can start on any completed week. Never repeat it.
   if (week > (next.exchange?.week ?? 0)) {

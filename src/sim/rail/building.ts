@@ -255,6 +255,10 @@ export interface Project {
   miles: number;
   cost: number;
   spent: number;
+  /** Fraction of a dollar earned but not paid yet by the daily cash pilot. */
+  workCarry?: number;
+  /** Last month the daily cost-overrun review was made (year × 12 + month). */
+  workReview?: number;
   stage: 'charter' | 'building';
   /** Months until the legislature votes, while chartering. */
   monthsLeft: number;
