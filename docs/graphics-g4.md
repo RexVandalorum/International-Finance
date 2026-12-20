@@ -7,3 +7,5 @@ The existing G1 loader and styling automatically pick up these files: no product
 The G4 review fixture includes all 35 current popup IDs, with the five G4 notices first, and uses synthetic visual-review text. The workflow runs typecheck, the full test suite and production build, then packages the game for offline review. It checks that each popup selects the exact expected WebP and matches the established 12:7 dimensions, smooth image rendering and pause/day behavior on desktop and narrow viewports. G4 popup screenshots are included in the Actions playtest artifact.
 
 The event art replacement is complete pending visual sign-off. Optional personal spending/gallery art and lower-priority baron portraits / hybrid portrait creation are outside G4. Main integration requires separate approval.
+
+The full regression suite and focused graphics/build/browser checks run as independent jobs, with an extended regression timeout, so a slow simulation run cannot prevent checking the visual package.
