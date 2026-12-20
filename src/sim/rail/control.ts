@@ -1,3 +1,4 @@
+import { strategicBuy, type StrategicReview } from './strategicTrades';
 import { priced } from './prices';
 import { dirtPenalty } from './agentJobs';
 import { disaffection } from './directorLoans';
@@ -247,11 +248,11 @@ export function controlledBy(state: RailGameState, who: string): string[] {
 }
 
 /** Barons buy shares when you or a rival build a stake in one of their lines. Mutates the state. */
-export function defendLines(state: RailGameState, scenario: RailScenario, news: RailNews[], buy: (id: string, shares: number) => number): void {
+export function defendLines(state: RailGameState, scenario: RailScenario, news: RailNews[], buy?: (id: string, shares: number) => number, review?: StrategicReview): void {
   for (const rr of scenario.railroads) {
     const c = state.companies[rr.id]!;
     const baron = c.controller;
-    if (!baron || baron === PLAYER || baron === BOARD || c.receivership > 0) continue;
+    if (!baron || baron === PLAYER || baron === BOARD || c.receivership > 0 || (review && !review.active.has(baron))) continue;
     // The biggest outside holder: you, or another baron.
     const rival = Object.entries(c.stakes).filter(([k]) => k !== baron && k !== BOARD).sort((a, b) => b[1] - a[1])[0];
     const mine = state.holdings[rr.id] ?? 0;
@@ -261,11 +262,15 @@ export function defendLines(state: RailGameState, scenario: RailScenario, news: 
     const wanted = threat + c.shares * 0.05 - held;
     if (wanted <= 0) continue;
     const cash = state.baronCash[baron] ?? 0;
-    const shares = Math.floor(Math.min(wanted, c.shares * DEFENSE_PACE, publicShares(state, rr.id) * 0.5, cash / (c.price * 1.05)));
-    if (shares < 10) continue;
-    const cost = buy(rr.id, shares);
-    state.baronCash[baron] = cash - cost;
-    c.stakes[baron] = held + shares;
+    const desired = Math.floor(Math.min(wanted, c.shares * DEFENSE_PACE, publicShares(state, rr.id) * 0.5, cash / (c.price * 1.05)));
+    if (desired < 10) continue;
+    const shares = review ? strategicBuy(state, review, baron, rr.id, 'defense', desired) : desired;
+    if (!shares) continue;
+    if (!review) {
+      const cost = buy!(rr.id, shares);
+      state.baronCash[baron] = cash - cost;
+      c.stakes[baron] = held + shares;
+    }
     if (!c.defending) {
       c.defending = true;
       const against = mine >= (rival?.[1] ?? 0) ? 'your raid' : `${controllerName(scenario, rival![0])}`;

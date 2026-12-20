@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newRailGame, railStep } from '../../sim/rail/railGame';
 import { parseSave, SAVE_FORMAT, stringifySave } from '../../sim/rail/saveGame';
-import { AUTO_KEY, V2_AUTO_KEY, V3_AUTO_KEY, V4_AUTO_KEY, BACKUP_KEY, LEGACY_AUTO_KEY, LEGACY_SLOTS_KEY, loadAutoSave, loadSlots, previousAutosave, RECOVERY_KEY, SLOTS_KEY, storeSlots, writeAutoSave } from './saveStorage';
+import { AUTO_KEY, V2_AUTO_KEY, V3_AUTO_KEY, V4_AUTO_KEY, V5_AUTO_KEY, BACKUP_KEY, LEGACY_AUTO_KEY, LEGACY_SLOTS_KEY, loadAutoSave, loadSlots, previousAutosave, RECOVERY_KEY, SLOTS_KEY, storeSlots, writeAutoSave } from './saveStorage';
 
 const fresh = () => newRailGame('trunk-lines-1865', 3);
 const storage = () => {
@@ -64,6 +64,16 @@ describe('browser save recovery', () => {
     expect(parseSave(s.getItem(AUTO_KEY)!).clock.day).toBe(1);
   });
 
+  it('reads v5 autosaves without overwriting their storage key', () => {
+    const s = storage(), g = fresh();
+    const old = JSON.stringify({ format: SAVE_FORMAT, version: 5, state: g });
+    s.setItem(V5_AUTO_KEY, old);
+    const migrated = loadAutoSave(s).state!;
+    expect(writeAutoSave(migrated, s)).toBeUndefined();
+    expect(s.getItem(V5_AUTO_KEY)).toBe(old);
+    expect(parseSave(s.getItem(AUTO_KEY)!).clock.day).toBe(1);
+  });
+
   it('preserves a newer-version save rather than reverting to the backup or overwriting it', () => {
     const s = storage(), g = fresh();
     const future = JSON.stringify({ format: SAVE_FORMAT, version: 99, state: g });
@@ -93,7 +103,7 @@ describe('browser save recovery', () => {
     expect(storeSlots([saved], s)).toBeUndefined();
     expect(s.getItem(LEGACY_SLOTS_KEY)).toBe(raw);
     const good = s.getItem(SLOTS_KEY)!;
-    expect(JSON.parse(good)[0].state.version).toBe(5);
+    expect(JSON.parse(good)[0].state.version).toBe(6);
     s.setItem(SLOTS_KEY, JSON.stringify([...JSON.parse(good), { name: 'bad', state: null }]));
     const damaged = s.getItem(SLOTS_KEY);
     expect(loadSlots(s).saves).toHaveLength(1);

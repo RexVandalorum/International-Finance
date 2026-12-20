@@ -193,7 +193,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'promoters', run: ({ next, news }) => promotersMonth(next, worldOf(next).scenario, news) },
   { name: 'race', run: ({ next, news }) => raceMonth(next, news) },
   { name: 'rivalTricks', run: ({ next, rng, news }) => rivalTricks(next, rng, news) },
-  { name: 'defendLines', run: ({ next, news }) => defendLines(next, worldOf(next).scenario, news, baronBuys(next)), book: 'Mergers and foreclosures' },
+  { name: 'defendLines', run: ({ next, news }) => { if (!next.strategicLedger) defendLines(next, worldOf(next).scenario, news, baronBuys(next)); }, book: 'Mergers and foreclosures' },
   { name: 'prospects', run: ({ next, news }) => prospectsMonth(next, news) },
   { name: 'prices', run: ({ next, rng }) => movePrices(next, rng) },
   { name: 'splits', run: ({ next, news }) => autoSplits(next, news), book: 'Other business' },
@@ -313,6 +313,8 @@ export function endTurn(state: RailGameState): RailGameState {
   // The daily bills were paid earlier; the monthly builder did not repeat them.
   delete next.constructionAccrual;
   delete next.clock.construction;
+  delete next.strategicLedger;
+  delete next.clock.strategy;
   const closing = state.clock.events ? lastDate(state) : undefined;
   const closingCount = news.length;
   if (next.finished) {

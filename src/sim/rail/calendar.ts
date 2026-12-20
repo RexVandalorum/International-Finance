@@ -14,6 +14,8 @@ export interface SimulationClock {
   operations?: 'daily' | 'legacy';
   /** Imported pre-3F months do not invent earlier construction progress. */
   construction?: 'daily' | 'legacy';
+  /** Older saves complete the current month's rival decisions on the old schedule. */
+  strategy?: 'weekly' | 'legacy';
 }
 
 export const newClock = (): SimulationClock => ({ day: 1, phase: 'open', sequence: 0 });

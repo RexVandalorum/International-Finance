@@ -1,3 +1,4 @@
+import { reviewStrategy } from '../strategicReview';
 import { bogusProblem, joinPool, joinProblem, tradeBogus } from '../speculators';
 import { callCorner, cornerProblem, endScheme, hireTreasuryMan, lockupProblem, schemeProblem, squeezeProblem, startLockup, startScheme, startSqueeze, treasuryManProblem } from '../schemes';
 import { lend, lendProblem } from '../lending';
@@ -93,6 +94,7 @@ export function marketStep(state: RailGameState, action: RailAction): RailGameSt
       closeBroker(next, next.news);
       return next;
     }
+    case 'strategicReview': return reviewStrategy(state);
     case 'datedEvents': {
       const shock = blackFridayDue(state), strike = strikeReviewDue(state);
       if (!shock && !strike) return state;
