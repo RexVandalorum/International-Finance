@@ -99,16 +99,29 @@ export function neighbours(network: Network, cityId: string): { city: string; ra
  * Returns null when no track joins them. Railroads in `exclude` are not used.
  */
 export function findRoute(network: Network, from: string, to: string, exclude?: ReadonlySet<string>): Route | null {
+  return findRouteIn(network, from, to, exclude);
+}
+
+/** The traffic planner needs all of one origin's trees, but never another
+ * origin's. Keep these private to that origin, so a route book retains routes,
+ * not the intermediate Dijkstra states used to discover them. */
+export function routeFinderForOrigin(network: Network, from: string): (to: string, exclude?: ReadonlySet<string>) => Route | null {
+  const trees = new Map<string, RouteTree>();
+  return (to, exclude) => findRouteIn(network, from, to, exclude, trees);
+}
+
+function findRouteIn(network: Network, from: string, to: string, exclude?: ReadonlySet<string>, scope?: Map<string, RouteTree>): Route | null {
   if (!network.cities.has(from) || !network.cities.has(to)) return null;
   if (from === to) return { from, to, miles: 0, legs: [], gaugeBreaks: [], interchanges: [] };
   // A place no track reaches has no route, and searching for one costs the whole map.
   if (!network.edges.get(from)?.length || !network.edges.get(to)?.length) return null;
-  const tree = routeTree(network, from, exclude);
+  const tree = routeTree(network, from, exclude, scope);
   const end = tree.reached[indexOf(network).city.get(to)!]!;
   return end >= 0 ? buildRoute(network, tree, end) : null;
   function buildRoute(net: Network, t: RouteTree, end: number): Route {
     const steps: { from: string; edge: Edge }[] = [];
-    for (let s = end; t.prev[s]! >= 0; s = t.prev[s]!) steps.unshift({ from: t.city[t.prev[s]!]!, edge: t.via[s]! });
+    for (let s = end; t.prev[s]! >= 0; s = t.prev[s]!) steps.push({ from: t.city[t.prev[s]!]!, edge: t.via[s]! });
+    steps.reverse();
     const legs: RouteLeg[] = [];
     const gaugeBreaks: string[] = [];
     const interchanges: string[] = [];
@@ -142,7 +155,20 @@ interface RouteTree {
   prev: number[];
   via: (Edge | null)[];
 }
+// Interactive and reachability queries reuse recent origins, but must not
+// pin an ever-growing set of exclusion trees for a live world. The bulk
+// traffic planner has its own origin-scoped cache, so this limit cannot
+// cause repeated searches inside the planner.
 const routeTrees = new WeakMap<Network, Map<string, RouteTree>>();
+export const ROUTE_TREE_CACHE_LIMIT = 32;
+
+/** Diagnostic counts only; no search internals or mutable cache are exposed. */
+export function routeTreeCacheStats(network: Network): { trees: number; states: number } {
+  const trees = routeTrees.get(network);
+  let states = 0;
+  for (const tree of trees?.values() ?? []) states += tree.prev.length;
+  return { trees: trees?.size ?? 0, states };
+}
 
 /** The network with its cities and roads numbered, so the route search can keep its books in plain arrays. */
 interface NetworkIndex {
@@ -242,12 +268,18 @@ class Heap {
  * network. State = (city, railroad arrived on); the first time a city is
  * taken off the open list is its cheapest way in.
  */
-function routeTree(network: Network, from: string, exclude?: ReadonlySet<string>): RouteTree {
-  let trees = routeTrees.get(network);
+function routeTree(network: Network, from: string, exclude?: ReadonlySet<string>, scope?: Map<string, RouteTree>): RouteTree {
+  let trees = scope ?? routeTrees.get(network);
   if (!trees) routeTrees.set(network, (trees = new Map()));
-  const treeKey = `${from}|${exclude ? [...exclude].sort().join(',') : ''}`;
+  const treeKey = JSON.stringify([from, exclude?.size ? [...exclude].sort() : []]);
   const cached = trees.get(treeKey);
-  if (cached) return cached;
+  if (cached) {
+    if (!scope) {
+      trees.delete(treeKey);
+      trees.set(treeKey, cached);
+    }
+    return cached;
+  }
   const ix = indexOf(network);
   const roadsN = ix.roads.length + 1;
   const extra = ix.extra;
@@ -306,6 +338,7 @@ function routeTree(network: Network, from: string, exclude?: ReadonlySet<string>
       }
     }
   }
+  if (!scope && trees.size >= ROUTE_TREE_CACHE_LIMIT) trees.delete(trees.keys().next().value!);
   trees.set(treeKey, tree);
   return tree;
 }
