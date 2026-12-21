@@ -1,0 +1,153 @@
+{
+  "description": "Authentic gallery reproductions; no crop, WebP resize only. Catalog metadata unchanged.",
+  "artworks": [
+    {
+      "id": "mill",
+      "title": "The Mill",
+      "artist": "Rembrandt",
+      "file": "Rembrandt_van_Rijn,_The_Mill,_1645-1648,_NGA_1201.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Rembrandt_van_Rijn%2C_The_Mill%2C_1645-1648%2C_NGA_1201.jpg",
+      "rights": "CC0"
+    },
+    {
+      "id": "aristotle",
+      "title": "Aristotle with a Bust of Homer",
+      "artist": "Rembrandt",
+      "file": "Aristotle_with_a_Bust_of_Homer_MET_DP319026.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Aristotle_with_a_Bust_of_Homer_MET_DP319026.jpg",
+      "rights": "CC0"
+    },
+    {
+      "id": "selfportrait",
+      "title": "Self-Portrait",
+      "artist": "Rembrandt",
+      "file": "Rembrandt_-_Zelfportret_-_Google_Art_Project.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Rembrandt_-_Zelfportret_-_Google_Art_Project.jpg",
+      "rights": "PD-Art / public domain (US)"
+    },
+    {
+      "id": "pitcher",
+      "title": "Young Woman with a Water Pitcher",
+      "artist": "Johannes Vermeer",
+      "file": "Young_Woman_with_a_Water_Pitcher_MET_DP353257.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Young_Woman_with_a_Water_Pitcher_MET_DP353257.jpg",
+      "rights": "CC0"
+    },
+    {
+      "id": "europa",
+      "title": "The Rape of Europa",
+      "artist": "Titian",
+      "file": "Titian_-_The_Rape_of_Europa.jpeg",
+      "source": "https://commons.wikimedia.org/wiki/File:Titian_-_The_Rape_of_Europa.jpeg",
+      "rights": "PD-Art / public domain (US)"
+    },
+    {
+      "id": "halsman",
+      "title": "Portrait of a Man",
+      "artist": "Frans Hals",
+      "file": "Frans_Hals,_Portrait_of_a_Man,_1648-1650,_NGA_1167.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Frans_Hals%2C_Portrait_of_a_Man%2C_1648-1650%2C_NGA_1167.jpg",
+      "rights": "CC0",
+      "notes": "NGA, dated 1648–1650."
+    },
+    {
+      "id": "grimaldi",
+      "title": "Marchesa Elena Grimaldi Cattaneo",
+      "artist": "Anthony van Dyck",
+      "file": "Sir_Anthony_van_Dyck,_Marchesa_Elena_Grimaldi_Cattaneo,_1623,_NGA_1231.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Sir_Anthony_van_Dyck%2C_Marchesa_Elena_Grimaldi_Cattaneo%2C_1623%2C_NGA_1231.jpg",
+      "rights": "CC0"
+    },
+    {
+      "id": "blueboy",
+      "title": "The Blue Boy",
+      "artist": "Thomas Gainsborough",
+      "file": "Thomas_Gainsborough_-_The_Blue_Boy_(1770).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Thomas_Gainsborough_-_The_Blue_Boy_(1770).jpg",
+      "rights": "PD-Art / public domain (US)"
+    },
+    {
+      "id": "holyfamily",
+      "title": "The Holy Family Surrounded by Saints",
+      "artist": "Peter Paul Rubens",
+      "file": "Peter_Paul_Rubens_-_La_Sagrada_Familia_rodeada_de_santos,_1630.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Peter_Paul_Rubens_-_La_Sagrada_Familia_rodeada_de_santos%2C_1630.jpg",
+      "rights": "PD-Art / public domain (US)",
+      "notes": "The Prado's 1630 painting; catalog uses shortened title."
+    },
+    {
+      "id": "philip",
+      "title": "Philip IV of Spain",
+      "artist": "Diego Velázquez",
+      "file": "Philip_IV_of_Spain_-_Velázquez_1644.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Philip_IV_of_Spain_-_Vel%C3%A1zquez_1644.jpg",
+      "rights": "PD-Art / public domain (US)"
+    },
+    {
+      "id": "colonna",
+      "title": "The Colonna Madonna",
+      "artist": "Raphael",
+      "file": "Raffael_028.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Raffael_028.jpg",
+      "rights": "PD-Art / public domain (US)",
+      "notes": "Dated approximately 1507–1508 in source; catalog's approximate year retained."
+    },
+    {
+      "id": "more",
+      "title": "Sir Thomas More",
+      "artist": "Hans Holbein the Younger",
+      "file": "Hans_Holbein,_the_Younger_-_Sir_Thomas_More_-_Google_Art_Project.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Hans_Holbein%2C_the_Younger_-_Sir_Thomas_More_-_Google_Art_Project.jpg",
+      "rights": "PD-Art / public domain (US)"
+    },
+    {
+      "id": "slaveship",
+      "title": "The Slave Ship",
+      "artist": "J. M. W. Turner",
+      "file": "Slave-ship.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Slave-ship.jpg",
+      "rights": "PD-Art / public domain (US)"
+    },
+    {
+      "id": "wheat",
+      "title": "Wheat Fields",
+      "artist": "Jacob van Ruisdael",
+      "file": "Wheat_Fields_MET_DP145911.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Wheat_Fields_MET_DP145911.jpg",
+      "rights": "CC0"
+    },
+    {
+      "id": "pastoral",
+      "title": "Pastoral Landscape",
+      "artist": "Claude Lorrain",
+      "file": "Claude_Lorrain_-_Pastoral_Landscape_-_BF78_-_Barnes_Foundation.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Claude_Lorrain_-_Pastoral_Landscape_-_BF78_-_Barnes_Foundation.jpg",
+      "rights": "PD-Art / public domain (US)",
+      "notes": "Barnes Foundation BF78, dated 1644–1645."
+    },
+    {
+      "id": "eucharist",
+      "title": "Madonna of the Eucharist",
+      "artist": "Sandro Botticelli",
+      "file": "Botticelli_-_Madone_de_l'Eucharistie.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Botticelli_-_Madone_de_l'Eucharistie.jpg",
+      "rights": "PD-Art / public domain (US)"
+    },
+    {
+      "id": "immaculate",
+      "title": "The Immaculate Conception of the Venerables",
+      "artist": "Bartolomé Esteban Murillo",
+      "file": "Murillo_-_Inmaculada_Concepción_de_los_Venerables_o_de_Soult_(Museo_del_Prado,_1678).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Murillo_-_Inmaculada_Concepci%C3%B3n_de_los_Venerables_o_de_Soult_(Museo_del_Prado%2C_1678).jpg",
+      "rights": "PD-Art / public domain (US)"
+    },
+    {
+      "id": "cavalier",
+      "title": "The Laughing Cavalier",
+      "artist": "Frans Hals",
+      "file": "Frans_Hals_–_The_Laughing_Cavalier.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Frans_Hals_%E2%80%93_The_Laughing_Cavalier.jpg",
+      "rights": "PD-Art / public domain (US)"
+    }
+  ]
+}
