@@ -297,7 +297,7 @@ function GalleryDesk({ game, act }: { game: RailGameState; act: (a: RailAction) 
   const total = hung.reduce((s, x) => s + paintingValue(game, x), 0);
   const frame = (pt: Painting, button: ReactNode) => (
     <figure key={pt.id} className="gallery-piece" data-tip={`${pt.artist}, ${pt.painted}. Standing +${pt.standing}.`}>
-      <img src={paintingArt(pt.id)} alt={`${pt.title}, by ${pt.artist}`} />
+      <img src={paintingArt(pt.id)} className={isPaintedSpendingArt(paintingArt(pt.id)) ? "painted-gallery-art" : undefined} alt={`${pt.title}, by ${pt.artist}`} />
       <figcaption><strong>{pt.title}</strong><span>{pt.artist}</span>{button}</figcaption>
     </figure>
   );

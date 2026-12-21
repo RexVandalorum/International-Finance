@@ -7,7 +7,13 @@
       "artist": "Rembrandt",
       "file": "Rembrandt_van_Rijn,_The_Mill,_1645-1648,_NGA_1201.jpg",
       "source": "https://commons.wikimedia.org/wiki/File:Rembrandt_van_Rijn%2C_The_Mill%2C_1645-1648%2C_NGA_1201.jpg",
-      "rights": "CC0"
+      "rights": "CC0",
+      "output": {
+        "width": 540,
+        "height": 451,
+        "bytes": 18406,
+        "sha256": "3d5555184322593c1cb3b96d2c47ee1db9bdfc9fbb760759f8702ecfda1ac60c"
+      }
     },
     {
       "id": "aristotle",
@@ -15,7 +21,13 @@
       "artist": "Rembrandt",
       "file": "Aristotle_with_a_Bust_of_Homer_MET_DP319026.jpg",
       "source": "https://commons.wikimedia.org/wiki/File:Aristotle_with_a_Bust_of_Homer_MET_DP319026.jpg",
-      "rights": "CC0"
+      "rights": "CC0",
+      "output": {
+        "width": 513,
+        "height": 540,
+        "bytes": 13820,
+        "sha256": "bb052d40bb09be0082adbc3d8e5fe6ee3f62288cc6ae74b83cdcd83329355429"
+      }
     },
     {
       "id": "selfportrait",
@@ -23,7 +35,13 @@
       "artist": "Rembrandt",
       "file": "Rembrandt_-_Zelfportret_-_Google_Art_Project.jpg",
       "source": "https://commons.wikimedia.org/wiki/File:Rembrandt_-_Zelfportret_-_Google_Art_Project.jpg",
-      "rights": "PD-Art / public domain (US)"
+      "rights": "PD-Art / public domain (US)",
+      "output": {
+        "width": 423,
+        "height": 540,
+        "bytes": 13258,
+        "sha256": "3d63f2f746a51a16d65799429d810034426a6c5749c29729b3b7d319d1f42c38"
+      }
     },
     {
       "id": "pitcher",
@@ -31,7 +49,13 @@
       "artist": "Johannes Vermeer",
       "file": "Young_Woman_with_a_Water_Pitcher_MET_DP353257.jpg",
       "source": "https://commons.wikimedia.org/wiki/File:Young_Woman_with_a_Water_Pitcher_MET_DP353257.jpg",
-      "rights": "CC0"
+      "rights": "CC0",
+      "output": {
+        "width": 480,
+        "height": 540,
+        "bytes": 26130,
+        "sha256": "6a898eda3800de88ebd61ccf36e15276aab58af990da983ae1228e934358ff5b"
+      }
     },
     {
       "id": "europa",
@@ -39,7 +63,13 @@
       "artist": "Titian",
       "file": "Titian_-_The_Rape_of_Europa.jpeg",
       "source": "https://commons.wikimedia.org/wiki/File:Titian_-_The_Rape_of_Europa.jpeg",
-      "rights": "PD-Art / public domain (US)"
+      "rights": "PD-Art / public domain (US)",
+      "output": {
+        "width": 540,
+        "height": 473,
+        "bytes": 39452,
+        "sha256": "38278a9647f7d82fd2e38801eb82afb7f270f62a71d691af6f80a9221982c7d3"
+      }
     },
     {
       "id": "halsman",
@@ -48,7 +78,13 @@
       "file": "Frans_Hals,_Portrait_of_a_Man,_1648-1650,_NGA_1167.jpg",
       "source": "https://commons.wikimedia.org/wiki/File:Frans_Hals%2C_Portrait_of_a_Man%2C_1648-1650%2C_NGA_1167.jpg",
       "rights": "CC0",
-      "notes": "NGA, dated 1648–1650."
+      "notes": "NGA, dated 1648–1650.",
+      "output": {
+        "width": 448,
+        "height": 540,
+        "bytes": 16640,
+        "sha256": "5dad3b2d8220f8421806a5c2c5495b2d281e87a11296bea771cbe36248fe22ca"
+      }
     },
     {
       "id": "grimaldi",
@@ -56,7 +92,13 @@
       "artist": "Anthony van Dyck",
       "file": "Sir_Anthony_van_Dyck,_Marchesa_Elena_Grimaldi_Cattaneo,_1623,_NGA_1231.jpg",
       "source": "https://commons.wikimedia.org/wiki/File:Sir_Anthony_van_Dyck%2C_Marchesa_Elena_Grimaldi_Cattaneo%2C_1623%2C_NGA_1231.jpg",
-      "rights": "CC0"
+      "rights": "CC0",
+      "output": {
+        "width": 305,
+        "height": 540,
+        "bytes": 18500,
+        "sha256": "5ba4429daf1befcc77c7e0d7eba030991b7dbbf4c5b698139e30ca0d3a6f5e09"
+      }
     },
     {
       "id": "blueboy",
@@ -64,7 +106,13 @@
       "artist": "Thomas Gainsborough",
       "file": "Thomas_Gainsborough_-_The_Blue_Boy_(1770).jpg",
       "source": "https://commons.wikimedia.org/wiki/File:Thomas_Gainsborough_-_The_Blue_Boy_(1770).jpg",
-      "rights": "PD-Art / public domain (US)"
+      "rights": "PD-Art / public domain (US)",
+      "output": {
+        "width": 368,
+        "height": 540,
+        "bytes": 47626,
+        "sha256": "ee22c17e27603a80559d68ac9b5f8dbc5fe82f9752ed99a7e2613eaf9e0a3c83"
+      }
     },
     {
       "id": "holyfamily",
@@ -73,7 +121,13 @@
       "file": "Peter_Paul_Rubens_-_La_Sagrada_Familia_rodeada_de_santos,_1630.jpg",
       "source": "https://commons.wikimedia.org/wiki/File:Peter_Paul_Rubens_-_La_Sagrada_Familia_rodeada_de_santos%2C_1630.jpg",
       "rights": "PD-Art / public domain (US)",
-      "notes": "The Prado's 1630 painting; catalog uses shortened title."
+      "notes": "The Prado's 1630 painting; catalog uses shortened title.",
+      "output": {
+        "width": 434,
+        "height": 540,
+        "bytes": 41110,
+        "sha256": "8befce896f6ca74ffeef84d0ed15b5c96bfcd23bdab1e618acb6b7c78a197225"
+      }
     },
     {
       "id": "philip",
@@ -81,7 +135,13 @@
       "artist": "Diego Velázquez",
       "file": "Philip_IV_of_Spain_-_Velázquez_1644.jpg",
       "source": "https://commons.wikimedia.org/wiki/File:Philip_IV_of_Spain_-_Vel%C3%A1zquez_1644.jpg",
-      "rights": "PD-Art / public domain (US)"
+      "rights": "PD-Art / public domain (US)",
+      "output": {
+        "width": 413,
+        "height": 540,
+        "bytes": 25426,
+        "sha256": "e82b4e62a7bf6cf2237c041fcc29331ea0e221c10a1662a18a5bd6ec3041a602"
+      }
     },
     {
       "id": "colonna",
@@ -90,7 +150,13 @@
       "file": "Raffael_028.jpg",
       "source": "https://commons.wikimedia.org/wiki/File:Raffael_028.jpg",
       "rights": "PD-Art / public domain (US)",
-      "notes": "Dated approximately 1507–1508 in source; catalog's approximate year retained."
+      "notes": "Dated approximately 1507–1508 in source; catalog's approximate year retained.",
+      "output": {
+        "width": 404,
+        "height": 540,
+        "bytes": 41956,
+        "sha256": "dc1cea884b352fa6c3821f0a53a816bd192fec2602bdab26a6a0db3acb5f274f"
+      }
     },
     {
       "id": "more",
@@ -98,7 +164,13 @@
       "artist": "Hans Holbein the Younger",
       "file": "Hans_Holbein,_the_Younger_-_Sir_Thomas_More_-_Google_Art_Project.jpg",
       "source": "https://commons.wikimedia.org/wiki/File:Hans_Holbein%2C_the_Younger_-_Sir_Thomas_More_-_Google_Art_Project.jpg",
-      "rights": "PD-Art / public domain (US)"
+      "rights": "PD-Art / public domain (US)",
+      "output": {
+        "width": 434,
+        "height": 540,
+        "bytes": 31922,
+        "sha256": "cbe0789b659e0427a1b7defbcdc37463c2aedbfbfc66caeae525a65f4c195c34"
+      }
     },
     {
       "id": "slaveship",
@@ -106,7 +178,13 @@
       "artist": "J. M. W. Turner",
       "file": "Slave-ship.jpg",
       "source": "https://commons.wikimedia.org/wiki/File:Slave-ship.jpg",
-      "rights": "PD-Art / public domain (US)"
+      "rights": "PD-Art / public domain (US)",
+      "output": {
+        "width": 540,
+        "height": 406,
+        "bytes": 36262,
+        "sha256": "eac1e1a641744598648e456e9a915863db4989d24fc0a17f33f6bba93ea8c846"
+      }
     },
     {
       "id": "wheat",
@@ -114,7 +192,13 @@
       "artist": "Jacob van Ruisdael",
       "file": "Wheat_Fields_MET_DP145911.jpg",
       "source": "https://commons.wikimedia.org/wiki/File:Wheat_Fields_MET_DP145911.jpg",
-      "rights": "CC0"
+      "rights": "CC0",
+      "output": {
+        "width": 540,
+        "height": 418,
+        "bytes": 22400,
+        "sha256": "d086dace03aabd6221e90d95bca45f89f2c686fd598c62e735b7e8f13a96bd04"
+      }
     },
     {
       "id": "pastoral",
@@ -123,7 +207,13 @@
       "file": "Claude_Lorrain_-_Pastoral_Landscape_-_BF78_-_Barnes_Foundation.jpg",
       "source": "https://commons.wikimedia.org/wiki/File:Claude_Lorrain_-_Pastoral_Landscape_-_BF78_-_Barnes_Foundation.jpg",
       "rights": "PD-Art / public domain (US)",
-      "notes": "Barnes Foundation BF78, dated 1644–1645."
+      "notes": "Barnes Foundation BF78, dated 1644–1645.",
+      "output": {
+        "width": 540,
+        "height": 398,
+        "bytes": 20814,
+        "sha256": "abdc175ea5848e784ce44a32f392cee64417d2450a59605c13ab2f2b58001631"
+      }
     },
     {
       "id": "eucharist",
@@ -131,7 +221,13 @@
       "artist": "Sandro Botticelli",
       "file": "Botticelli_-_Madone_de_l'Eucharistie.jpg",
       "source": "https://commons.wikimedia.org/wiki/File:Botticelli_-_Madone_de_l'Eucharistie.jpg",
-      "rights": "PD-Art / public domain (US)"
+      "rights": "PD-Art / public domain (US)",
+      "output": {
+        "width": 413,
+        "height": 540,
+        "bytes": 37842,
+        "sha256": "4d6577646127809b29061f2955800d251f4bcf40975be00d30db189166353613"
+      }
     },
     {
       "id": "immaculate",
@@ -139,7 +235,13 @@
       "artist": "Bartolomé Esteban Murillo",
       "file": "Murillo_-_Inmaculada_Concepción_de_los_Venerables_o_de_Soult_(Museo_del_Prado,_1678).jpg",
       "source": "https://commons.wikimedia.org/wiki/File:Murillo_-_Inmaculada_Concepci%C3%B3n_de_los_Venerables_o_de_Soult_(Museo_del_Prado%2C_1678).jpg",
-      "rights": "PD-Art / public domain (US)"
+      "rights": "PD-Art / public domain (US)",
+      "output": {
+        "width": 368,
+        "height": 540,
+        "bytes": 27806,
+        "sha256": "db10ba4940090ca31e22da32782cc028a355aabf198466832ff8a02d931c0343"
+      }
     },
     {
       "id": "cavalier",
@@ -147,7 +249,13 @@
       "artist": "Frans Hals",
       "file": "Frans_Hals_–_The_Laughing_Cavalier.jpg",
       "source": "https://commons.wikimedia.org/wiki/File:Frans_Hals_%E2%80%93_The_Laughing_Cavalier.jpg",
-      "rights": "PD-Art / public domain (US)"
+      "rights": "PD-Art / public domain (US)",
+      "output": {
+        "width": 442,
+        "height": 540,
+        "bytes": 32150,
+        "sha256": "7718762f4dc32ae738b31e4721173f5dcecd9cfbac6eda3566b3a86ef86d2548"
+      }
     }
   ]
 }

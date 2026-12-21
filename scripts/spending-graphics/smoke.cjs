@@ -3,7 +3,7 @@ const { pathToFileURL } = require('url');
 const path = require('path');
 const fs = require('fs');
 const assert = require('node:assert/strict');
-const url = pathToFileURL(path.resolve('playtest/The Iron Barons - G5C.html')).href;
+const url = pathToFileURL(path.resolve('playtest/The Iron Barons - G5D.html')).href;
 const expected = ['rooms','townhouse','mansion','newport','yacht-0','railcar-0','opera','trotters-0','art','church-0','university-0','charity-0','trip-0'];
 const series = [
   {index:4,kind:'yacht',choices:['launch','coastal','ocean']},
@@ -68,6 +68,34 @@ async function checkImage(img,id,viewport){
       assert.deepEqual(errors,[]);
       console.log('PASS',viewport.width,'all 13 spending tiles, every one of 30 painted illustrations, smooth rendering');
       await context.close();
+      const galleryContext = await browser.newContext({viewport,offline:true});
+      const galleryPage = await galleryContext.newPage();
+      const galleryErrors = [];
+      galleryPage.on('pageerror', e => galleryErrors.push(e.message));
+      await galleryPage.goto(url);
+      await galleryPage.getByRole('button',{name:'Load a Saved Game',exact:true}).click();
+      await galleryPage.locator('input[type=file]').setInputFiles(path.resolve('playtest/gallery-review.json'));
+      await galleryPage.locator('.title-card').waitFor({state:'detached'});
+      await galleryPage.getByRole('button',{name:'Private life',exact:true}).click();
+      await galleryPage.getByRole('tab',{name:'Gallery',exact:true}).click();
+      await galleryPage.getByRole('heading',{name:'Your Gallery'}).waitFor();
+      const galleryImages=galleryPage.locator('.gallery-piece img');
+      assert.equal(await galleryImages.count(),18);
+      const expectedGallery=new Set(["mill","aristotle","selfportrait","pitcher","europa","halsman","grimaldi","blueboy","holyfamily","philip","colonna","more","slaveship","wheat","pastoral","eucharist","immaculate","cavalier"].map(id=>'data:image/webp;base64,'+fs.readFileSync('src/assets/spending/painting-'+id+'.webp').toString('base64')));
+      for(const image of await galleryImages.all()){
+        await image.evaluate(el=>el.decode());
+        const actual=await image.evaluate(el=>({src:el.src,w:el.naturalWidth,h:el.naturalHeight,width:el.clientWidth,height:el.clientHeight,mode:getComputedStyle(el).imageRendering,painted:el.classList.contains('painted-gallery-art'),alt:el.alt}));
+        assert.ok(expectedGallery.delete(actual.src),'Unexpected or duplicate gallery painting');
+        assert.ok(actual.alt.includes(', by '));
+        assert.equal(actual.mode,'auto');assert.equal(actual.painted,true);
+        assert.ok(actual.w>0&&actual.h>0&&actual.width>0&&actual.width<=150&&actual.height<=120);
+        assert.ok(Math.abs(actual.width/actual.height-actual.w/actual.h)<0.06,'Distorted gallery painting');
+      }
+      assert.equal(expectedGallery.size,0);
+      await galleryPage.screenshot({path:'playtest/gallery-'+viewport.width+'.png',fullPage:true});
+      assert.deepEqual(galleryErrors,[]);
+      console.log('PASS',viewport.width,'all 18 authentic gallery paintings, no distortion, offline');
+      await galleryContext.close();
     }
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1});

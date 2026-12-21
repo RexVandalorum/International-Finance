@@ -1875,6 +1875,7 @@ kbd { padding: 1px 6px; border: 1px solid var(--ink-soft); border-bottom-width: 
 .item-art.painted-item-art { image-rendering: auto; }
 .gallery-piece { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 150px; }
 .gallery-piece img { height: 120px; width: auto; image-rendering: pixelated; box-shadow: 0 4px 8px rgb(0 0 0 / 45%); }
+.gallery-piece img.painted-gallery-art { box-sizing: border-box; height: auto; width: auto; max-height: 120px; max-width: 100%; image-rendering: auto; border: 4px ridge #a88642; }
 .gallery-piece figcaption { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 8px; background: #d8c48a; color: #20160f; border: 1px solid #8a6420; font-size: 0.74rem; text-align: center; }
 .gallery-piece figcaption span { font-style: italic; }
 .personal-tabs button, .report-tabs button { display: inline-flex; align-items: center; gap: 5px; }
