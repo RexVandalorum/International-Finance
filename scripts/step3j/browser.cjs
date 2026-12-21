@@ -54,7 +54,7 @@ async function loadOver(p,f) {
 function init({prefix,mode}) {
  const items={'agent-word-off':['lobby','press','detective','attorney','wire','guards','broker'],popups:{on:false,off:[],mineOnly:false},gazette:{hide:{yours:[],others:[]},pause:[]},report:'monthly','report-popup':'1','trade-size':'1'};
  for(const [k,v] of Object.entries(items)) localStorage.setItem(prefix+k,typeof v==='string'?v:JSON.stringify(v));
- const m=window.__releaseMetrics={active:false,hold:false,held:false,sent:[],received:[],ticks:[],dates:[],storage:[],mutations:0};
+ const m=window.__releaseMetrics={active:false,hold:false,held:false,sent:[],received:[],ticks:[],dates:[],storage:[],mutations:0,settlementLabels:[]};
  const encoder=new TextEncoder();
  const measure=(v)=>{const t=performance.now();let bytes=null;try{bytes=encoder.encode(JSON.stringify(v)).byteLength}catch{}return {bytes,measurementMs:performance.now()-t};};
  const nativeSet=Storage.prototype.setItem;
@@ -70,6 +70,8 @@ function init({prefix,mode}) {
  let last='';
  const observer=new MutationObserver(()=>{
    const text=document.querySelector('.dateline')?.textContent??'';
+   const settlement=document.querySelector('.settlement-feedback')?.textContent;
+   if(settlement && m.settlementLabels.at(-1)!==settlement)m.settlementLabels.push(settlement);
    if(m.active)m.mutations++;
    if(text&&text!==last){last=text;if(m.active)m.dates.push({text,at:performance.now()});}
  });
@@ -141,10 +143,38 @@ function init({prefix,mode}) {
      await report(p).waitFor();
      const actual=await current(p),roundoff=referenceMatch(actual,readState(pilot.expected));
      assert.deepEqual(actual,pilotBrowserState);
+     if(mode!=='worker')assert.ok((await p.evaluate(()=>window.__releaseMetrics.settlementLabels)).some(x=>x.includes('Closing books locally')),'visible local fallback');
      matrix.push({scenario:pilot.label,roads:pilot.roads,speed:s,mode,result:'exact Chromium state match',roundoff});
      console.log('PASS',s,mode,'exact pilot close');
      await p.context().close();
    }
+   // A failed local settlement must leave the last committed date visible,
+   // pause, and allow the exact same month to complete on retry.
+   const failed=await newPage('fallback');
+   await upload(failed,pilot.start);
+   await failed.evaluate(()=>{
+     const native=window.structuredClone;
+     let armed=true;
+     window.structuredClone=(value,...args)=>{
+       if(armed&&value?.clock&&value?.companies&&value?.scenarioId==='trunk-lines-1865'){
+         armed=false;throw new Error('Regression fixture forces one local settlement failure');
+       }
+       return native(value,...args);
+     };
+   });
+   await speed(failed,'4×').click();
+   await failed.locator('.settlement-error').waitFor({state:'visible'});
+   assert.match(await failed.locator('.settlement-error').innerText(),/Resume to retry/);
+   assert.equal(await failed.getByRole('button',{name:'Pause',exact:true}).getAttribute('aria-pressed'),'true');
+   assert.deepEqual(await current(failed),readState(pilot.start));
+   await speed(failed,'4×').click();
+   await waitClose(failed,pilot.worthCount);await report(failed).waitFor();
+   assert.deepEqual(await current(failed),pilotBrowserState);
+   await failed.locator('.settlement-error').waitFor({state:'detached'});
+   result.retry={result:'forced local failure pauses, preserves last state, and retries exactly'};
+   console.log('PASS local settlement failure, visible pause and exact retry');
+   await failed.context().close();
+
    const q=await newPage();
    await upload(q,pilot.start);
    await q.getByRole('navigation',{name:'Drawers'}).getByRole('button',{name:'Railroads',exact:true}).click();
@@ -155,12 +185,17 @@ function init({prefix,mode}) {
    await speed(q,'4×').click();
    await q.waitForFunction(()=>window.__releaseMetrics.held,{},{timeout:120000});
    const lastDate=await date(q);
+   assert.match(await q.locator('.settlement-feedback').innerText(), /Closing monthly books/);
    for(let i=0;i<3;i++)await buy.click();
+   await q.waitForFunction(()=>document.querySelector('.settlement-feedback')?.textContent.includes('3 queued'));
+   await pause(q);
    assert.equal(await date(q),lastDate);
    assert.deepEqual(await current(q),readState(pilot.start));
    await q.evaluate(()=>window.__releaseMetrics.deliver());
    await waitClose(q,pilot.worthCount);
    await report(q).waitFor();
+   assert.equal(await q.locator('.settlement-feedback').innerText(),'');
+   assert.equal(await q.getByRole('button',{name:'Pause',exact:true}).getAttribute('aria-pressed'),'true');
    const roundoff=referenceMatch(await current(q),readState('queued-'+lot+'.json'));
    result.queue={commands:3,lot,observedBeforeCommit:0,roundoff,result:'FIFO commands applied once after close'};
    console.log('PASS actual worker wait: three queued player purchases processed once, in order');
@@ -174,7 +209,9 @@ function init({prefix,mode}) {
    await loadOver(r,'replacement.json');
    await r.waitForFunction(key=>JSON.parse(localStorage.getItem(key))?.state?.seed===3,auto);
    const replacement=await current(r),replacementDate=await date(r);
+   assert.equal(await r.locator('.settlement-feedback').innerText(),'');
    await r.evaluate(()=>window.__releaseMetrics.deliver());await r.waitForTimeout(1000);
+   assert.equal(await r.locator('.settlement-feedback').innerText(),'');
    assert.equal(await date(r),replacementDate);assert.deepEqual(await current(r),replacement);
    result.replace={result:'stale real worker reply ignored after load'};
    console.log('PASS replacing game during pending worker reply preserves replacement');
@@ -216,6 +253,14 @@ function init({prefix,mode}) {
      firstDate:first.text,lastDate:last.text
    };
    console.log('PERFORMANCE',JSON.stringify(result.performance));
+   await report(perf).getByRole('button',{name:'Carry on, paused',exact:true}).click();
+   await perf.getByRole('button',{name:'Traffic',exact:true}).click();
+   await perf.waitForFunction(()=>document.querySelector('.map-stage .track .segment title')?.textContent.includes('tons and passengers'));
+   await perf.getByRole('button',{name:'Town names',exact:true}).click();
+   await perf.waitForFunction(()=>document.querySelectorAll('.map-stage .city-label').length===0);
+   await perf.getByRole('button',{name:'Town names',exact:true}).click();
+   await perf.waitForFunction(()=>document.querySelectorAll('.map-stage .city-label').length>0);
+   console.log('PASS memoized map switches traffic and town names');
    await perf.context().close();
    assert.deepEqual(errors,[]);
    console.log('PASS zero uncaught browser errors');

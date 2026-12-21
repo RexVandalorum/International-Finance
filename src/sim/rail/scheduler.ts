@@ -65,7 +65,15 @@ export function nextDay(state: RailGameState): RailGameState {
 
 type Result = (next: RailGameState) => void;
 type Failure = (error: unknown) => void;
-export type DayExecutor = (state: RailGameState, done: Result, failed: Failure) => void;
+export type SettlementPhase = 'background' | 'local';
+export interface SettlementActivity { phase: SettlementPhase; queued: number }
+/** Transport feedback only. The generation guard also prevents an obsolete
+ * transport from starting expensive fallback work or importing its routes. */
+export interface DayExecutionContext {
+  isCurrent: () => boolean;
+  progress: (phase: SettlementPhase) => void;
+}
+export type DayExecutor = (state: RailGameState, done: Result, failed: Failure, context: DayExecutionContext) => void;
 
 /** One authoritative session, shared by immediate and asynchronous commits.
  * Only complete snapshots are published. Revalidate FIFO commands on the
@@ -74,6 +82,7 @@ export class SimulationSession {
   private generation = 0;
   private flight: number | null = null;
   private queue: RailAction[] = [];
+  private settlementPhase: SettlementPhase | null = null;
 
   constructor(
     public state: RailGameState,
@@ -81,14 +90,24 @@ export class SimulationSession {
     private readonly applied: (before: RailGameState, after: RailGameState, action: RailAction) => void = () => {},
     private readonly refused: (action: RailAction) => void = () => {},
     private readonly failure: Failure = () => {},
+    private readonly activity: (activity: SettlementActivity | null) => void = () => {},
   ) {}
 
   get busy(): boolean { return this.flight !== null; }
   get queuedCount(): number { return this.queue.length; }
+  private reportActivity() {
+    this.activity(this.settlementPhase ? { phase: this.settlementPhase, queued: this.queue.length } : null);
+  }
+  private endActivity() {
+    if (this.settlementPhase === null) return;
+    this.settlementPhase = null;
+    this.reportActivity();
+  }
 
   submit(action: RailAction): void {
     if (this.busy) {
       this.queue.push(structuredClone(action));
+      if (this.settlementPhase) this.reportActivity();
       return;
     }
     const before = this.state;
@@ -105,6 +124,18 @@ export class SimulationSession {
     const id = ++this.generation;
     this.flight = id;
     const before = this.state;
+    if (closesMonth(before)) {
+      this.settlementPhase = 'background';
+      this.reportActivity();
+    }
+    const context: DayExecutionContext = {
+      isCurrent: () => this.flight === id,
+      progress: phase => {
+        if (this.flight !== id || !this.settlementPhase || this.settlementPhase === phase) return;
+        this.settlementPhase = phase;
+        this.reportActivity();
+      },
+    };
     const finish = (next: RailGameState) => {
       if (this.flight !== id) return;
       this.flight = null;
@@ -119,6 +150,7 @@ export class SimulationSession {
         else this.refused(action);
       }
       this.publish(this.state);
+      this.endActivity();
     };
     const failed = (error: unknown) => {
       if (this.flight !== id) return;
@@ -133,8 +165,9 @@ export class SimulationSession {
         this.submit(action);
         if (prev === this.state) this.refused(action);
       }
+      this.endActivity();
     };
-    try { execute(before, finish, failed); } catch (error) { failed(error); }
+    try { execute(before, finish, failed, context); } catch (error) { failed(error); }
   }
 
   /** Loading/new game is an intentional branch: never replay old commands. */
@@ -143,6 +176,7 @@ export class SimulationSession {
     this.generation++;
     this.flight = null;
     this.queue = [];
+    this.endActivity();
     this.state = state;
     this.publish(state);
     return discarded;

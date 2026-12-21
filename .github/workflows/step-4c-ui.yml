@@ -1,0 +1,94 @@
+name: Step 4C interface responsiveness
+on:
+  push:
+    branches: [iron-barons/step-4c]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  paired-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+      - uses: actions/checkout@v4
+        with:
+          ref: 8ef426e0c506553ff5f43c6d0440e79727ecde2e
+          path: baseline
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: candidate/package-lock.json
+      - run: npm ci
+        working-directory: candidate
+      - run: npm ci
+        working-directory: baseline
+      - name: Build benchmark-only instrumented copies
+        run: |
+          mkdir -p results
+          for variant in baseline candidate; do
+            python candidate/scripts/step4c/instrument.py "$variant"
+            (cd "$variant" && npm run build && mkdir -p playtest && python scripts/graphics/inline.py dist playtest/benchmark.html)
+          done
+      - run: npx --no-install vite-node scripts/step3j/fixture.ts
+        working-directory: candidate
+      - run: npm install --no-save playwright
+        working-directory: candidate
+      - name: Three matched UI trials and exact state/map comparison
+        working-directory: candidate
+        shell: bash
+        run: |
+          if command -v google-chrome >/dev/null; then
+            export CHROME_BIN="$(command -v google-chrome)"
+          else
+            npx playwright install chromium --with-deps
+            export CHROME_BIN="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          fi
+          set -o pipefail
+          node scripts/step4c/benchmark.cjs ../baseline/playtest/benchmark.html playtest/benchmark.html playtest/perf-start.json ../results/paired.json | tee ../results/paired.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iron-barons-step-4c-paired-ui
+          path: results/
+          retention-days: 14
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test -- src/ui/rail/mapPresentation.test.ts src/sim/rail/settlementActivity.test.ts src/sim/rail/scheduler.test.ts src/sim/rail/step3Regression.test.ts src/sim/rail/stabilization.test.ts
+      - run: npm run build
+      - run: mkdir -p playtest && python scripts/graphics/inline.py dist 'playtest/The Iron Barons - Step 3J.html'
+      - run: npx --no-install vite-node scripts/step3j/fixture.ts
+      - run: npm install --no-save playwright
+      - name: Actual Chromium regression and uninstrumented release measurements
+        shell: bash
+        run: |
+          if command -v google-chrome >/dev/null; then
+            export CHROME_BIN="$(command -v google-chrome)"
+          else
+            npx playwright install chromium --with-deps
+            export CHROME_BIN="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          fi
+          set -o pipefail
+          node scripts/step3j/pause-smoke.cjs | tee playtest/pause-browser.log
+          node scripts/step3j/browser.cjs | tee playtest/browser.log
+          cp 'playtest/The Iron Barons - Step 3J.html' 'playtest/The Iron Barons - Step 4C.html'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iron-barons-step-4c-browser
+          path: |
+            playtest/The Iron Barons - Step 4C.html
+            playtest/browser-metrics.json
+            playtest/*.log
+          retention-days: 14
