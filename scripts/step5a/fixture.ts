@@ -7,7 +7,9 @@ writeFileSync('playtest/desk-start.json',stringifySave(newRailGame('trunk-lines-
 writeFileSync('playtest/desk-empty.json',stringifySave(newRailGame('trunk-lines-1865',271,{sandbox:{roads:0,roadIds:[],history:'random',endYear:null,cash:5_000_000}})));
 
 // Real quarter and year closings, including the actual committed monthly books.
-let state = newRailGame('trunk-lines-1865',271,{baron:'vanderbilt'});
+// A cash-only sandbox avoids unrelated board, works and receivership decisions
+// in this isolated test of the report delivery gate. Other cases test controlled roads.
+let state = newRailGame('trunk-lines-1865',271,{sandbox:{roads:0,roadIds:[],history:'random',endYear:null,cash:5_000_000}});
 for (let i=0;i<370;i++) {
   if (closesMonth(state) && state.month===3) writeFileSync('playtest/desk-quarter-end.json',stringifySave(state));
   if (closesMonth(state) && state.month===12) {

@@ -27,6 +27,8 @@ async function load(p,file){
 const popup=p=>p.getByRole('dialog',{name:'Report',exact:true});
 async function testScheduled(p,file,frequency,pop){
  await load(p,file);
+ const before=await current(p);
+ assert.equal(await p.locator('.modal-back:visible').count(),0,'report-gate test must not start with an unrelated required decision');
  await openReports(p);
  await desk(p).getByRole('group',{name:'How often the report comes'}).getByRole('button',{name:frequency,exact:true}).click();
  await desk(p).getByRole('checkbox',{name:'Pop up automatically'}).setChecked(pop);
@@ -34,6 +36,7 @@ async function testScheduled(p,file,frequency,pop){
  await p.getByRole('button',{name:'4× speed',exact:true}).click();
  const panel=pop?popup(p):desk(p);
  await panel.getByRole('region',{name:frequency+' report',exact:true}).waitFor({timeout:120000});
+ await p.waitForFunction(({key,n})=>JSON.parse(localStorage.getItem(key))?.state?.worthHistory?.length===n,{key:auto,n:before.worthHistory.length+1},{timeout:120000});
  const closed=await current(p);assert.equal(closed.clock.day,1);
  assert.ok(closed.monthClose?.reports,'actual completed accounts must be recorded');
  const date=await p.locator('.dateline').innerText();
@@ -80,6 +83,8 @@ async function testScheduled(p,file,frequency,pop){
    await companies.getByRole('button',{name:'Done',exact:true}).click();
    const cols=await companies.locator('thead th').allTextContents();
    assert.ok(cols.includes('Bonded debt')&&!cols.includes('Dividend cover'));
+   await companies.scrollIntoViewIfNeeded();
+   await p.screenshot({path:path.join(dir,'desk-companies.png')});
    await openReports(p);
    await desk(p).getByRole('tab',{name:'Your roads',exact:true}).click();
    const periodic=desk(p).locator('.company-accounts');

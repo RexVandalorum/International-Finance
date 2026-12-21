@@ -55,7 +55,8 @@ export function BaronsDesk({game,network,worth,onTarget,onSelect,reportEvery,rep
           <SectionHead title={`Controlled ${roads}`} action="Company list" onClick={()=>onTarget({drawer:'railroads'})}/>
           {model.roads.length===0 ? <div className="baron-empty"><p>You do not control a {isMania(game.scenarioId)?'railway':'railroad'} at present.</p><button type="button" className="link" onClick={()=>onTarget({drawer:'railroads'})}>Review shareholdings</button><button type="button" className="link" onClick={()=>onTarget({drawer:'construction'})}>Review construction &amp; charters</button></div> : <>
             <CompanyAccounts mode="live" rows={model.roads.map(r=>({...r,
-              constructionRemaining:r.construction?.remaining,constructionProgress:r.construction?.completion,
+              constructionRemaining:r.construction?.remaining,constructionProgress:r.construction?.completion,constructionCount:r.construction?.count??0,
+              nextDebt:r.nextIssue?.amount,nextDebtDate:r.nextIssue?formatDate(r.nextIssue.year,r.nextIssue.month):undefined,
               status:r.receivership>0?'Receivership':r.strike>0?'Strike':r.construction?.stalled?'Works stalled':'Operating',
             }))} onRoad={id=>onTarget({road:id,tab:'finances'})}/>
             <div className="baron-road-briefs">{model.roads.filter(r=>r.construction||r.nextIssue).map(r=><article key={r.id} className="baron-road-brief">

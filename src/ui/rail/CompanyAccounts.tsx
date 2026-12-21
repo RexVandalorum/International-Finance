@@ -11,7 +11,8 @@ export type CompanyRow = {
   gross?: number; expenses?: number; interest?: number; ratio?: number;
   dividendCoverage?: number; bonds?: number; price?: number; dividend?: number;
   condition?: number; miles?: number; constructionRemaining?: number;
-  constructionProgress?: number; resultDate?: string; coverageDate?: string;
+  constructionProgress?: number; constructionCount?: number; nextDebt?: number; nextDebtDate?: string;
+  priorNet?: number; priceChange?: number; resultDate?: string; coverageDate?: string;
   status?: string;
 };
 type Mode = 'live' | 'period';
@@ -23,6 +24,8 @@ const COLS: Record<string, Col> = {
   ownership: { label: 'Your shares', tip: 'Your ownership as a share of the company', show: r => pct(r.ownership) },
   treasury: { label: 'Treasury', tip: 'Corporate cash, not personal cash', show: r => money(r.treasury), tone: r => tone(r.treasury) },
   net: { label: 'Net earnings', tip: 'Net earnings for the dated accounting period', show: r => <>{money(r.net)}{r.resultDate && <small>{r.resultDate}</small>}</>, tone: r => tone(r.net) },
+  priorNet: { label: 'Prior net earnings', tip: 'Net earnings for the preceding period of the same length', show:r=>money(r.priorNet) },
+  priceChange: { label: 'Share price change', tip: 'Quoted price movement over the completed period', show:r=>pct(r.priceChange),tone:r=>tone(r.priceChange) },
   gross: { label: 'Gross earnings', tip: 'Gross receipts for the accounting period', show: r => money(r.gross) },
   expenses: { label: 'Working expenses', tip: 'Recorded working expenses', show: r => money(r.expenses) },
   interest: { label: 'Interest', tip: 'Recorded interest expense', show: r => money(r.interest) },
@@ -35,11 +38,13 @@ const COLS: Record<string, Col> = {
   miles: { label: 'Miles', tip: 'Route miles', show: r => r.miles===undefined?'—':r.miles.toLocaleString('en-US') },
   constructionRemaining: { label: 'Works budget left', tip: 'Recorded budget less expenditure for active works', show: r => money(r.constructionRemaining) },
   constructionProgress: { label: 'Works budget spent', tip: 'Share of active construction budget paid; not physical progress', show: r => pct(r.constructionProgress) },
+  constructionCount: { label: 'Active works', tip: 'Count of recorded active construction contracts', show:r=>r.constructionCount===undefined?'—':r.constructionCount.toLocaleString('en-US') },
+  nextDebt: { label: 'Next principal due', tip: 'Next recorded corporate principal maturity and date', show:r=><>{money(r.nextDebt)}{r.nextDebtDate&&<small>{r.nextDebtDate}</small>}</> },
   status: { label: 'Status', tip: 'Recorded status of the railroad', show: r => r.status ?? '—' },
 };
 const CHOICES: Record<Mode,string[]> = {
-  live: ['ownership','treasury','net','gross','expenses','interest','ratio','dividendCoverage','bonds','price','constructionRemaining','constructionProgress','status'],
-  period: ['ownership','treasury','net','gross','expenses','interest','ratio','bonds','price','dividend','condition','miles','status'],
+  live: ['ownership','treasury','net','gross','expenses','interest','ratio','dividendCoverage','bonds','price','constructionCount','constructionRemaining','constructionProgress','nextDebt','status'],
+  period: ['ownership','treasury','net','gross','expenses','interest','ratio','bonds','price','dividend','condition','miles','priorNet','priceChange','constructionCount','constructionRemaining','constructionProgress','status'],
 };
 type View = { id:string; name:string; cols:string[] };
 type Store = { views:View[]; active:string };

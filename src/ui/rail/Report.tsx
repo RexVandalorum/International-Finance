@@ -356,12 +356,16 @@ export function ReportPanel({ game, every, setEvery, onSelect, resumeSpeed = 0, 
         {tab === 'roads' && <section aria-label="Company comparison" className="report-company-comparison">
           <h3>Your roads · {period.toLowerCase()} accounts</h3>
           <p className="quiet small">{game.monthClose?.reports ? 'Completed period results and balances fixed at close.' : 'Historic results; balances may be live until the next close.'} Select a company for its full report.</p>
-          <CompanyAccounts mode="period" rows={r.roads.map(road=>({
+          <CompanyAccounts mode="period" rows={r.roads.map(road=>{
+            const works=road.building.filter(b=>!b.waiting),budget=works.reduce((sum,b)=>sum+Math.max(0,b.cost),0),spent=works.reduce((sum,b)=>sum+Math.max(0,b.spent),0);
+            return ({
             id:road.id,name:road.name,ownership:road.shares>0?road.yours/road.shares:undefined,
             treasury:road.treasury,net:road.now.net,gross:road.now.gross,expenses:road.now.expenses,interest:road.now.interest,
             ratio:road.now.gross>0?road.now.expenses/road.now.gross:undefined,bonds:road.bonds,price:road.price,
-            dividend:road.dividend,condition:road.condition,miles:road.miles,status:road.strike?'Strike':'—',
-          }))} onRoad={id=>setTab(`road:${id}`)}/>
+            dividend:road.dividend,condition:road.condition,miles:road.miles,status:road.strike?'Strike':'No strike recorded',
+            priorNet:road.before?.net,priceChange:road.priceBefore>0?road.price/road.priceBefore-1:undefined,
+            constructionCount:works.length,constructionRemaining:budget>0?Math.max(0,budget-spent):undefined,constructionProgress:budget>0?Math.min(1,spent/budget):undefined,
+          });})} onRoad={id=>setTab(`road:${id}`)}/>
         </section>}
         {r.roads.filter((road) => tab === `road:${road.id}`).map((road) => (
           <Road key={road.id} r={road} period={period} link={link} onOpen={() => onSelect({ kind: 'railroad', id: road.id })} />

@@ -40,11 +40,16 @@
 .baron-empty{padding:15px 0}.baron-empty button{margin-right:12px}
 /* Both desk views occupy the original left drawer; the map is never replaced. */
 .stage .drawer.baron-drawer{padding:12px 12px 24px;gap:10px;overflow-x:hidden;container-type:inline-size}
-.stage .drawer.baron-drawer>.close{display:block;z-index:6;margin:0;position:sticky;top:0}
-.baron-desk-tabs{position:sticky;top:0;z-index:4;background:var(--paper);padding-right:42px;margin-top:-42px;min-height:34px;display:flex;flex-wrap:wrap}
+.stage .drawer.baron-drawer>.close{display:block;z-index:6;margin:0;position:sticky;top:0;grid-row:1;grid-column:1;align-self:start;justify-self:end}
+.baron-desk-tabs{position:sticky;top:0;z-index:4;background:var(--paper);padding-right:42px;margin:0;min-height:34px;display:flex;flex-wrap:wrap;grid-row:1;grid-column:1;align-self:start}
 .baron-desk-tabs button{min-height:34px}
 .baron-metric:nth-child(2n){border-right:0}
-.baron-summary-foot{display:grid;gap:3px}
+.baron-summary-foot{display:flex;flex-wrap:wrap;gap:2px 10px}
+.baron-summary-foot>span{flex-basis:100%}
+.baron-summary-foot button.link{min-height:26px}
+.baron-metric:last-child{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;align-items:baseline;border-top:1px solid color-mix(in srgb,var(--bar-fg) 30%,var(--bar-bg));padding:7px 0 0}
+.baron-metric:last-child dd{margin:0;text-align:right}
+.baron-metric:last-child .baron-metric-note{grid-column:1/-1}
 .baron-panel .company-accounts{margin-bottom:8px}
 .company-accounts{min-width:0;container-type:inline-size}
 .company-view-tools{padding:3px 0 7px}
@@ -77,5 +82,5 @@
   .baron-desk-title h2{font-size:1.45rem}
   .baron-summary,.baron-panel{padding:8px}
   .baron-metric dd{font-size:1.04rem}
-  .baron-desk-tabs{padding-right:34px;margin-top:-42px}
+  .baron-desk-tabs{padding-right:35px}
 }
