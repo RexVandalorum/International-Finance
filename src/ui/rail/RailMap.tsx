@@ -1,6 +1,6 @@
 import { placeKind } from '../../sim/rail/towns';
 import { spurJunction, type BuildSpec } from '../../sim/rail/building';
-import { useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent, type KeyboardEvent } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent, type KeyboardEvent } from 'react';
 import type { Network } from '../../sim/rail/network';
 import type { City, Route, Segment } from '../../sim/rail/types';
 import { eraOf, onEra } from '../../sim/rail/era';
@@ -14,7 +14,8 @@ import { useMapStyle, type MapStyle } from '../mapStyle';
 import { RIVER_BANKS } from './riverBanks';
 import { avoidWater, type Shore } from './waterways';
 import { BOUNDS, LABELS, LAKES, MINOR_RIVERS, MOUNTAINS, PLACES, PRAIRIE, RIVER_LABELS, BORDER_RIVERS, RIVERS, SEAS, STATE_LINES, STATE_NAMES, STATE_PARTS, QUIET_STATES, TERRAIN_LABELS, VILLAGES, WOODS } from './geography';
-import { baronColor, type Controllers, type Selection } from './selection';
+import { baronColor, useBaronColors, type Controllers, type Selection } from './selection';
+import { sameMapPresentation } from './mapPresentation';
 import { FILLED, MARK_COLOR, MARK_GLYPH, marksOf, markTitle, tradeScale } from './cityMarks';
 
 const WIDTH = 1300;
@@ -282,7 +283,7 @@ export type MapMode = 'control' | 'traffic';
 /** Which roads the map draws: all of them, only yours, or only your rivals'. */
 export type MapRoads = 'all' | 'mine' | 'rivals';
 
-interface Props {
+export interface RailMapProps {
   network: Network;
   selection: Selection;
   route: Route | null;
@@ -353,9 +354,10 @@ interface DrawnSegment {
 }
 
 /** A period railroad map of the network: water, track coloured by who controls it, and cities. */
-export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false, pick, roads = 'all', terrainColor = true, resources = true, names = true, centerOn, grown }: Props) {
+export function RailMap({ network, selection, route, onSelect, mode = 'control', density = {}, controllers, projects = [], fill = false, pick, roads = 'all', terrainColor = true, resources = true, names = true, centerOn, grown }: RailMapProps) {
   // The map draws the country of the network it is given, whatever game is in hand.
   enterScenario(network.scenario.id);
+  useBaronColors();
   const [mapStyle] = useMapStyle();
   const painting = usePainting(mapStyle, terrainColor, network.scenario.id);
   /** The look in force: the plain map until the painting is ready. */
@@ -746,6 +748,10 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
     </div>
   );
 }
+
+/** The constantly ticking desk, unlike other map previews, supplies a
+ * stable event handler and can skip renders with unchanged visual inputs. */
+export const DeskRailMap = memo(RailMap, sameMapPresentation);
 
 /** How far along a second track or steel relaying is, from 0 to 1. */
 export function upgradeDone(p: { spent: number; cost: number; miles: number; spec?: BuildSpec; stalled?: boolean }, _midMonth?: boolean): number {

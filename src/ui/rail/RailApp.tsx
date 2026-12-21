@@ -1,5 +1,5 @@
 import { dateAt } from '../../sim/rail/chronology';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { isMania } from '../../sim/rail/era';
 import { Ticker, useTickerPrefs } from './Ticker';
 import { ReportPanel, useReportEvery, useReportPopUp } from './Report';
@@ -18,16 +18,17 @@ import { arrivalDay, collectNewsPauses } from './pauseNews';
 import { EventPopup, PopupSettings, popsUp, usePopPrefs } from './EventPopup';
 import { bridgeAskDay, claimDay, hasArrived, meetingDay, offerDay, wagesDay, warningDay, workAskDay } from './arrivals';
 import { AgentWordPopup, loadAgentWord } from './AgentWord';
-import { closesMonth, nextDay, SimulationSession } from '../../sim/rail/scheduler';
+import { closesMonth, nextDay, SimulationSession, type SettlementActivity } from '../../sim/rail/scheduler';
 import { legacyDateNotice } from '../../sim/rail/saveGame';
 import { settleMonth } from './settleMonth';
+import { SettlementFeedback } from './SettlementFeedback';
 import { arrived, Gazette, GazetteOptions, pauseFor, useGazettePrefs } from './Gazette';
 import { exchangeOf, exchangeWorth } from '../../sim/rail/exchange';
 import { businessWord, MarketDetail, moodWord, TOPIC_LABEL, type MarketTopic } from './MarketDetail';
 import { LobbyPanel } from './LobbyPanel';
 import { PoliticsTiles } from './PoliticsTiles';
 import { RailDetail, RoadTools, Swatch } from './RailDetail';
-import { RailMap, type MapMode, type MapRoads } from './RailMap';
+import { DeskRailMap, type MapMode, type MapRoads } from './RailMap';
 import { IndustryDrawer, NO_INDUSTRY, picksSite, type IndustryPick } from './IndustryDrawer';
 import { buildRoad, ConstructionDrawer, NO_PICK, pickCity, picksCities, trackPick, type BuildPick, type BuildTab } from './ConstructionMenu';
 import { LegislaturesBody } from './LegislaturesPanel';
@@ -235,11 +236,12 @@ export function RailApp() {
     }
   }, [drawer]);
   const turn = game.worthHistory.length;
+  const arrivedToday = useMemo(() => arrived(game.news, game.clock.day, game), [game.news, game.clock.day, game.year, game.month]);
   // What raised a tab's bubble, kept at the top of the tab when you open it.
   const [fresh, setFresh] = useState<{ drawer: Drawer; turn: number; items: RailNews[] } | null>(null);
   useEffect(() => {
     if (!drawer || seen[drawer] === turn) return;
-    const items = drawer === 'gazette' ? [] : alertItems(arrived(game.news, clock.day, game), drawer, alertPrefs);
+    const items = drawer === 'gazette' ? [] : alertItems(arrivedToday, drawer, alertPrefs);
     setFresh(items.length ? { drawer, turn, items } : null);
     setSeen((s) => ({ ...s, [drawer]: turn }));
   }, [drawer, turn]);
@@ -247,6 +249,8 @@ export function RailApp() {
   // The session owns the latest committed snapshot (including date), not a
   // React updater. This prevents stale renders from reverting a command.
   const [simulationNotice, setSimulationNotice] = useState<string>();
+  const [settlementActivity, setSettlementActivity] = useState<SettlementActivity | null>(null);
+  const [settlementError, setSettlementError] = useState<string>();
   const pauseClock = useRef<() => void>(() => {});
   const sessionRef = useRef<SimulationSession | null>(null);
   if (!sessionRef.current) {
@@ -261,22 +265,24 @@ export function RailApp() {
       action => setSimulationNotice(`A queued ${action.type} order was no longer valid when processed. Review it and try again.`),
       error => {
         console.error('Day settlement failed', error);
-        setSimulationNotice('The day could not be settled. The last committed date is safe; pause and try resuming.');
+        setSettlementError('The day could not be settled. The last committed date is safe. Resume the clock to retry.');
         pauseClock.current();
       },
+      setSettlementActivity,
     );
   }
   const session = sessionRef.current;
-  const act = (a: RailAction) => session.submit(a);
+  const act = useCallback((a: RailAction) => session.submit(a), [session]);
   const tick = () => {
     // A command or worker may have committed since the last render; let its
     // notices and required decisions reconcile before requesting another day.
     if (session.busy || session.state !== game) return;
+    if (settlementError) setSettlementError(undefined);
     // Only expensive month closes cross the worker boundary. Ordinary days
     // and weekly exchange events use the identical pure scheduler on-page.
     session.tick(closesMonth(session.state) ? settleMonth : (state, done) => done(nextDay(state)));
   };
-  const clock = useClock({ year: game.year, month: game.month, day: game.clock.day, finished: game.finished, revision: game, onDay: tick });
+  const clock = useClock({ year: game.year, month: game.month, day: game.clock.day, finished: game.finished, busy: !!settlementActivity, revision: game, onDay: tick });
   pauseClock.current = clock.pause;
   const [gazettePrefs, setGazettePrefs] = useGazettePrefs();
   const [tickerPrefs, setTickerPrefs] = useTickerPrefs();
@@ -327,12 +333,13 @@ export function RailApp() {
     if (notices.agents.length) setWordQueue(q => [...q, ...notices.agents]);
     if (notices.gazette.length) setGazettePause(true);
   }, [clock.day, turn, game.news, game.finished]);
-  const worth = railNetWorth(game);
+  const worth = useMemo(() => railNetWorth(game), [game]);
   const controllers: Controllers = useMemo(() => Object.fromEntries(Object.entries(game.companies).map(([id, c]) => [id, c.controller])), [game.companies]);
   // A road newly won or founded: offer to fill its offices.
   const [toStaff, setToStaff] = useState<{ id: string; settled: boolean }[]>([]);
   const staffTurn = useRef(turn);
-  const mineNow = controlledBy(game, PLAYER).filter((id) => game.companies[id]!.receivership === 0);
+  const myRoads = controlledBy(game, PLAYER);
+  const mineNow = myRoads.filter((id) => game.companies[id]!.receivership === 0);
   const known = useRef<Set<string> | null>(null);
   useLayoutEffect(() => {
     const prev = known.current;
@@ -367,9 +374,9 @@ export function RailApp() {
   const meeting = meetings.find((id) => adjourned(game, id) || (boardOpen(game, id) && hasArrived(game, meetingDay(game, id), clock.day)));
   // Overdrawn: the clock stops until your banker is satisfied.
   const owing = overdrawn(game);
-  const myMiles = controlledBy(game, PLAYER).reduce((s, id) => s + routeMiles(network.railroads.get(id)!), 0);
+  const myMiles = myRoads.reduce((s, id) => s + routeMiles(network.railroads.get(id)!), 0);
   const start = game.worthHistory[0] ?? scenario.startingCash;
-  const bubble = (d: Drawer) => (drawer !== d && seen[d] !== turn ? alertCount(arrived(game.news, clock.day, game), d, alertPrefs) : 0);
+  const bubble = (d: Drawer) => (drawer !== d && seen[d] !== turn ? alertCount(arrivedToday, d, alertPrefs) : 0);
   // A name clicked anywhere opens its window, and unrolls the window if it was rolled up.
   const [wake, setWake] = useState(0);
   // Up to three road windows stay open at once; the last one picked lies on top.
@@ -526,6 +533,7 @@ export function RailApp() {
     clock.reset();
     lastSaved.current = null;
     const discarded = session.replace(g);
+    setSettlementError(undefined);
     setSimulationNotice(discarded ? `${discarded} queued command(s) belonged to the game you replaced and were discarded.` : undefined);
     known.current = new Set(controlledBy(g, PLAYER).filter(id => g.companies[id]!.receivership === 0));
     staffTurn.current = g.worthHistory.length;
@@ -565,6 +573,12 @@ export function RailApp() {
     else if (pickingSite && s?.kind === 'city') setIndustryPick({ ...industryPick, company: 'new', city: s.id });
     else select(s);
   };
+
+  // Do not pin an old construction/industry picker in a memoized SVG.
+  // The stable DOM handler delegates to the latest committed React view.
+  const mapSelectRef = useRef(onMapSelect);
+  useLayoutEffect(() => { mapSelectRef.current = onMapSelect; });
+  const selectFromMap = useCallback((s: Selection) => mapSelectRef.current(s), []);
 
   /** What a number key, or its chip on the dock, opens. */
   const goToKey = (t: KeyTarget) => {
@@ -654,14 +668,15 @@ export function RailApp() {
     <div className="desk map-first">
       <TooltipLayer />
       <header className="topbar">
-        <GameMenu game={game} snapshot={() => session.busy ? null : session.state} saveNotice={simulationNotice ?? legacyDateNotice(game) ?? saveNotice} onNew={() => { clock.pause(); setSetup('menu'); }} onLoad={replaceGame} onBiographies={() => setBios(true)} onPictures={() => setPopSettings(true)} onMain={() => { clock.pause(); setSetup('main'); }} />
+        <GameMenu game={game} snapshot={() => session.busy ? null : session.state} saveNotice={settlementError ?? simulationNotice ?? legacyDateNotice(game) ?? saveNotice} onNew={() => { clock.pause(); setSetup('menu'); }} onLoad={replaceGame} onBiographies={() => setBios(true)} onPictures={() => setPopSettings(true)} onMain={() => { clock.pause(); setSetup('main'); }} />
         <div className="brand">
           <h1>The Iron Barons</h1>
           <p className="kicker">{scenario.region} · {game.sandbox ? 'Sandbox' : scenario.name}</p>
         </div>
-        <div className="dateline-wrap" title={simulationNotice ?? legacyDateNotice(game)}>
+        <div className="dateline-wrap" title={settlementError ?? simulationNotice ?? legacyDateNotice(game)}>
           <p className="dateline">{game.finished ? 'The game is over' : `${clock.day} ${formatDate(game.year, game.month)}`}{game.clock.legacyMonth && <small role="status" title={legacyDateNotice(game)}> (estimated day)</small>}</p>
           {!game.finished && <div className="month-progress" aria-hidden="true"><span style={{ width: `${(100 * (clock.day - 1)) / clock.days}%` }} /></div>}
+          <SettlementFeedback activity={settlementActivity} error={settlementError} />
         </div>
         <dl className="stats">
           <div data-tip={`Cash in hand ${formatDollars(game.cash)}`}><dt><Icon name="pay" /><span className="sr-only">Cash</span></dt><dd>{formatDollars(game.cash)}</dd></div>
@@ -730,7 +745,7 @@ export function RailApp() {
           onClose={() => setEndShown(game.worthHistory.length)} />
       )}
       {setup && (
-        <TitleScreen scenarios={RAIL_SCENARIOS} start={setup === 'menu' ? 'new' : 'home'} canContinue={hadSave || setup !== 'first'} current={game} saveNotice={simulationNotice ?? legacyDateNotice(game) ?? saveNotice}
+        <TitleScreen scenarios={RAIL_SCENARIOS} start={setup === 'menu' ? 'new' : 'home'} canContinue={hadSave || setup !== 'first'} current={game} saveNotice={settlementError ?? simulationNotice ?? legacyDateNotice(game) ?? saveNotice}
           onContinue={() => setSetup(null)} onCancel={setup === 'first' ? undefined : () => setSetup(null)}
           onLoad={(g) => { replaceGame(g); setSetup(null); }}
           onStart={(id, o) => {
@@ -835,7 +850,7 @@ export function RailApp() {
           : <ResizeHandle side="left" width={drawerW} setWidth={fitDrawer} label="Drag to widen or narrow the drawer" reset={420} />)}
 
         <main className="map-stage">
-          <RailMap fill network={network} selection={selection} route={null} onSelect={onMapSelect} pick={pickingSite ? { road: '', from: industryPick.city, to: '', via: [], spur: false } : picking ? ({ road, from: pick.tab === 'track' ? pick.from : pick.city, to: pick.tab === 'track' ? pick.to : '', via: pick.tab === 'track' ? pick.via ?? [] : [], spur: pick.tab === 'track' && !!pick.spur }) : undefined} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} roads={mapRoads} terrainColor={terrainColor} resources={resources} names={names} grown={game.cityGrowth?.index} />
+          <DeskRailMap fill network={network} selection={selection} route={null} onSelect={selectFromMap} pick={pickingSite ? { road: '', from: industryPick.city, to: '', via: [], spur: false } : picking ? ({ road, from: pick.tab === 'track' ? pick.from : pick.city, to: pick.tab === 'track' ? pick.to : '', via: pick.tab === 'track' ? pick.via ?? [] : [], spur: pick.tab === 'track' && !!pick.spur }) : undefined} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} roads={mapRoads} terrainColor={terrainColor} resources={resources} names={names} grown={game.cityGrowth?.index} />
           <div className="map-chrome bottom">
             {mapMode === 'control' ? (legend && <MapKey game={game} />) : <p className="quiet small map-note">Line width is last month's tons and passengers.</p>}
           </div>

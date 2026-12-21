@@ -36,7 +36,7 @@ function loadAutoPause(): boolean {
  * hidden tab never creates a backlog. Always start paused; the date comes
  * from the saved simulation, not from an interval counter.
  */
-export function useClock(opts: { year: number; month: number; day: number; finished: boolean; revision: unknown; onDay: () => void }) {
+export function useClock(opts: { year: number; month: number; day: number; finished: boolean; busy?: boolean; revision: unknown; onDay: () => void }) {
   const gate = useRef(new PauseGate()).current;
   const [, redraw] = useState(0);
   const publish = () => redraw(n => n + 1);
@@ -72,12 +72,12 @@ export function useClock(opts: { year: number; month: number; day: number; finis
   }, [opts.finished]);
 
   useEffect(() => {
-    if (speed === 0 || opts.finished || !visible) return;
+    if (speed === 0 || opts.finished || !visible || opts.busy) return;
     const id = window.setTimeout(() => {
       if (gate.speed === speed && gate.canTick && !document.hidden) onDay.current();
     }, DAY_MS / speed);
     return () => window.clearTimeout(id);
-  }, [speed, opts.year, opts.month, opts.day, opts.finished, visible, opts.revision]);
+  }, [speed, opts.year, opts.month, opts.day, opts.finished, visible, opts.busy, opts.revision]);
 
   const toggle = () => play(speed ? 0 : lastSpeed);
   const setAutoPause = (on: boolean) => {
