@@ -17,8 +17,8 @@ const expected = ['rooms','townhouse','mansion','newport',null,null,'opera',null
       await page.getByRole('button',{name:'Load a Saved Game',exact:true}).click();
       await page.locator('input[type=file]').setInputFiles(path.resolve('playtest/spending-review.json'));
       await page.locator('.title-card').waitFor({state:'detached'});
-      await page.getByText('Private life',{exact:true}).first().click();
-      await page.getByText('Spending',{exact:true}).first().click();
+      await page.getByRole('button',{name:'Private life',exact:true}).click();
+      await page.getByRole('tab',{name:'Spending',exact:true}).click();
       await page.getByRole('heading',{name:'Spending Your Own Money'}).waitFor();
       const images = page.locator('.item-card img.item-art');
       assert.equal(await images.count(), expected.length);
