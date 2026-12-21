@@ -3,12 +3,15 @@ const { pathToFileURL } = require('url');
 const path = require('path');
 const fs = require('fs');
 const assert = require('node:assert/strict');
-const url = pathToFileURL(path.resolve('playtest/The Iron Barons - G5B.html')).href;
-const expected = ['rooms','townhouse','mansion','newport','yacht-0','railcar-0','opera','trotters-0','art',null,null,null,'trip-0'];
+const url = pathToFileURL(path.resolve('playtest/The Iron Barons - G5C.html')).href;
+const expected = ['rooms','townhouse','mansion','newport','yacht-0','railcar-0','opera','trotters-0','art','church-0','university-0','charity-0','trip-0'];
 const series = [
   {index:4,kind:'yacht',choices:['launch','coastal','ocean']},
   {index:5,kind:'railcar',choices:['business','palace','hotel']},
   {index:7,kind:'trotters',choices:['saddle','pair','stable']},
+  {index:9,kind:'church',choices:['parsonage','chapel','brownstone','cathedral']},
+  {index:10,kind:'university',choices:['womens','institute','university','ivy']},
+  {index:11,kind:'charity',choices:['alms','hospital','asylum']},
   {index:12,kind:'trip',choices:['saratoga','europe','nile','alaska']}
 ];
 async function checkImage(img,id,viewport){
@@ -63,7 +66,7 @@ async function checkImage(img,id,viewport){
       }
       await page.screenshot({path:'playtest/spending-'+viewport.width+'.png',fullPage:true});
       assert.deepEqual(errors,[]);
-      console.log('PASS',viewport.width,'all 13 spending tiles, every one of 19 painted illustrations, three visible legacy fallbacks, smooth/pixel render modes');
+      console.log('PASS',viewport.width,'all 13 spending tiles, every one of 30 painted illustrations, smooth rendering');
       await context.close();
     }
   } finally { await browser.close(); }
