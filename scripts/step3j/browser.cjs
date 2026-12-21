@@ -148,6 +148,33 @@ function init({prefix,mode}) {
      console.log('PASS',s,mode,'exact pilot close');
      await p.context().close();
    }
+   // A failed local settlement must leave the last committed date visible,
+   // pause, and allow the exact same month to complete on retry.
+   const failed=await newPage('fallback');
+   await upload(failed,pilot.start);
+   await failed.evaluate(()=>{
+     const native=window.structuredClone;
+     let armed=true;
+     window.structuredClone=(value,...args)=>{
+       if(armed&&value?.clock&&value?.companies&&value?.scenarioId==='trunk-lines-1865'){
+         armed=false;throw new Error('Regression fixture forces one local settlement failure');
+       }
+       return native(value,...args);
+     };
+   });
+   await speed(failed,'4×').click();
+   await failed.locator('.settlement-error').waitFor({state:'visible'});
+   assert.match(await failed.locator('.settlement-error').innerText(),/Resume to retry/);
+   assert.equal(await failed.getByRole('button',{name:'Pause',exact:true}).getAttribute('aria-pressed'),'true');
+   assert.deepEqual(await current(failed),readState(pilot.start));
+   await speed(failed,'4×').click();
+   await waitClose(failed,pilot.worthCount);await report(failed).waitFor();
+   assert.deepEqual(await current(failed),pilotBrowserState);
+   await failed.locator('.settlement-error').waitFor({state:'detached'});
+   result.retry={result:'forced local failure pauses, preserves last state, and retries exactly'};
+   console.log('PASS local settlement failure, visible pause and exact retry');
+   await failed.context().close();
+
    const q=await newPage();
    await upload(q,pilot.start);
    await q.getByRole('navigation',{name:'Drawers'}).getByRole('button',{name:'Railroads',exact:true}).click();
@@ -226,6 +253,14 @@ function init({prefix,mode}) {
      firstDate:first.text,lastDate:last.text
    };
    console.log('PERFORMANCE',JSON.stringify(result.performance));
+   await report(perf).getByRole('button',{name:'Carry on, paused',exact:true}).click();
+   await perf.getByRole('button',{name:'Traffic',exact:true}).click();
+   await perf.waitForFunction(()=>document.querySelector('.map-stage .track .segment title')?.textContent.includes('tons and passengers'));
+   await perf.getByRole('button',{name:'Town names',exact:true}).click();
+   await perf.waitForFunction(()=>document.querySelectorAll('.map-stage .city-label').length===0);
+   await perf.getByRole('button',{name:'Town names',exact:true}).click();
+   await perf.waitForFunction(()=>document.querySelectorAll('.map-stage .city-label').length>0);
+   console.log('PASS memoized map switches traffic and town names');
    await perf.context().close();
    assert.deepEqual(errors,[]);
    console.log('PASS zero uncaught browser errors');

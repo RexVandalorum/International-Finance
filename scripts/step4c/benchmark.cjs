@@ -52,7 +52,7 @@ const stat=a=>{const s=[...a].sort((a,b)=>a-b);return {count:s.length,p50:s[Math
    await report.getByRole('button',{name:'Carry on, paused',exact:true}).click();
    await p.waitForTimeout(250);
    // Semantic SVG presentation, excluding generated IDs and animation styles.
-   const map=await p.evaluate(()=>Array.from(document.querySelectorAll('.map-stage svg .track .segment,.map-stage svg .cities .city,.map-stage svg .city-label')).map(e=>({tag:e.tagName,cls:e.getAttribute('class'),d:e.getAttribute('d'),label:e.getAttribute('aria-label'),title:e.querySelector('title')?.textContent,text:e.textContent,children:Array.from(e.querySelectorAll('path,circle,line')).map(x=>['d','r','cx','cy','stroke','fill','stroke-width'].map(k=>x.getAttribute(k)))})));
+   const map=await p.evaluate(()=>Array.from(document.querySelectorAll('.map-stage svg .track .segment,.map-stage svg .cities .city,.map-stage svg .city-label,.map-stage svg .projects .project-line')).map(e=>({tag:e.tagName,cls:e.getAttribute('class'),d:e.getAttribute('d'),label:e.getAttribute('aria-label'),title:e.querySelector('title')?.textContent,text:e.textContent,children:Array.from(e.querySelectorAll('path,circle,line')).map(x=>['d','r','cx','cy','x1','y1','x2','y2','stroke','fill','stroke-width'].map(k=>x.getAttribute(k)))})));
    assert.ok(map.length>0,'map elements present');
    const intervals=raw.dates.slice(1).flatMap((d,i)=>parseInt(d.text,10)===parseInt(raw.dates[i].text,10)+1?[d.at-raw.dates[i].at]:[]);
    assert.ok(intervals.length>=50,'ordinary dates observed');assert.ok(raw.mapRenders>0);assert.deepEqual(errors,[]);

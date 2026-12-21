@@ -15,20 +15,22 @@ describe('desk map visual identity', () => {
     expect(sameMapPresentation(p,{...clone(),density:{'a|u~v':50}})).toBe(true);
   });
   it('redraws actual changes in ownership, growth, project progress, junction and construction pick', () => {
-    for (const b of [
+    const changes: RailMapProps[] = [
       {...clone(),controllers:{a:'board'}}, {...clone(),grown:{u:1.3}}, {...clone(),grown:{u:1.2,v:1}},
       {...clone(),projects:[]}, {...clone(),projects:[{...p.projects![0]!,spent:31}]},
       {...clone(),projects:[{...p.projects![0]!,owner:'board'}]}, {...clone(),projects:[{...p.projects![0]!,stage:'charter' as const}]},
       {...clone(),projects:[{...p.projects![0]!,junction:{at:[2,2] as [number,number]}}]},
       {...clone(),pick:{...p.pick!,via:['other']}}, {...clone(),pick:undefined},
-    ]) expect(sameMapPresentation(p,b)).toBe(false);
+    ];
+    for (const b of changes) expect(sameMapPresentation(p,b)).toBe(false);
   });
   it('honors network, handler, layers, selection and traffic changes', () => {
-    for (const b of [
+    const changes: RailMapProps[] = [
       {...clone(),network:{} as Network}, {...clone(),onSelect:()=>{}}, {...clone(),selection:{kind:'city' as const,id:'u'}},
       {...clone(),roads:'mine' as const}, {...clone(),names:false}, {...clone(),terrainColor:false}, {...clone(),resources:false},
       {...clone(),mode:'traffic' as const}, {...clone(),centerOn:'a'}, {...clone(),fill:false},
-    ]) expect(sameMapPresentation(p,b)).toBe(false);
+    ];
+    for (const b of changes) expect(sameMapPresentation(p,b)).toBe(false);
     const traffic: RailMapProps = {...p,mode:'traffic'};
     expect(sameMapPresentation(traffic,{...traffic,density:{'a|u~v':31}})).toBe(false);
     expect(sameMapPresentation(traffic,{...traffic,density:{...traffic.density}})).toBe(true);
