@@ -3,8 +3,27 @@ const { pathToFileURL } = require('url');
 const path = require('path');
 const fs = require('fs');
 const assert = require('node:assert/strict');
-const url = pathToFileURL(path.resolve('playtest/The Iron Barons - G5A.html')).href;
-const expected = ['rooms','townhouse','mansion','newport',null,null,'opera',null,'art',null,null,null,null];
+const url = pathToFileURL(path.resolve('playtest/The Iron Barons - G5B.html')).href;
+const expected = ['rooms','townhouse','mansion','newport','yacht-0','railcar-0','opera','trotters-0','art',null,null,null,'trip-0'];
+const series = [
+  {index:4,kind:'yacht',choices:['launch','coastal','ocean']},
+  {index:5,kind:'railcar',choices:['business','palace','hotel']},
+  {index:7,kind:'trotters',choices:['saddle','pair','stable']},
+  {index:12,kind:'trip',choices:['saratoga','europe','nile','alaska']}
+];
+async function checkImage(img,id,viewport){
+  await img.evaluate(el=>el.decode());
+  const actual=await img.evaluate(el=>({src:el.src,w:el.naturalWidth,h:el.naturalHeight,mode:getComputedStyle(el).imageRendering,width:el.getBoundingClientRect().width,painted:el.classList.contains('painted-item-art')}));
+  if(id){
+    assert.equal(actual.src,'data:image/webp;base64,'+fs.readFileSync('src/assets/spending/'+id+'.webp').toString('base64'));
+    assert.equal(actual.w,440);assert.equal(actual.h,260);
+    assert.equal(actual.mode,'auto');assert.equal(actual.painted,true);
+  }else{
+    assert.match(actual.src,/^data:image\/png;base64,/);
+    assert.equal(actual.mode,'pixelated');assert.equal(actual.painted,false);
+  }
+  assert.ok(actual.width>0&&actual.width<=viewport.width);
+}
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: ['--no-sandbox'] });
   try {
@@ -22,19 +41,19 @@ const expected = ['rooms','townhouse','mansion','newport',null,null,'opera',null
       await page.getByRole('heading',{name:'Spending Your Own Money'}).waitFor();
       const images = page.locator('.item-card img.item-art');
       assert.equal(await images.count(), expected.length);
-      for(let i=0;i<expected.length;i++){
-        const img=images.nth(i); await img.evaluate(el => el.decode());
-        const actual=await img.evaluate(el=>({src:el.src, w:el.naturalWidth,h:el.naturalHeight,mode:getComputedStyle(el).imageRendering,width:el.getBoundingClientRect().width,painted:el.classList.contains('painted-item-art')}));
-        const id=expected[i];
-        if(id){
-          assert.equal(actual.src, 'data:image/webp;base64,'+fs.readFileSync('src/assets/spending/'+id+'.webp').toString('base64'));
-          assert.equal(actual.w,440);assert.equal(actual.h,260);
-          assert.equal(actual.mode,'auto');assert.equal(actual.painted,true);
-        }else{
-          assert.match(actual.src,/^data:image\/png;base64,/);
-          assert.equal(actual.mode,'pixelated');assert.equal(actual.painted,false);
+      // Explicitly choose the first entry before checking each series.
+      for(const entry of series){
+        await page.locator('.item-card').nth(entry.index).locator('select').selectOption(entry.choices[0]);
+      }
+      for(let i=0;i<expected.length;i++) await checkImage(images.nth(i),expected[i],viewport);
+      // Every variant, including Alaska, is visible in the synthetic 1870 review save.
+      for(const entry of series){
+        const select=page.locator('.item-card').nth(entry.index).locator('select');
+        assert.deepEqual(await select.locator('option').evaluateAll(els=>els.map(el=>el.value)),entry.choices);
+        for(let i=0;i<entry.choices.length;i++){
+          await select.selectOption(entry.choices[i]);
+          await checkImage(images.nth(entry.index),entry.kind+'-'+i,viewport);
         }
-        assert.ok(actual.width>0&&actual.width<=viewport.width);
       }
       const before = await images.nth(3).getAttribute('src');
       const resort = page.locator('.item-card').nth(3).locator('select');
@@ -44,7 +63,7 @@ const expected = ['rooms','townhouse','mansion','newport',null,null,'opera',null
       }
       await page.screenshot({path:'playtest/spending-'+viewport.width+'.png',fullPage:true});
       assert.deepEqual(errors,[]);
-      console.log('PASS',viewport.width,'all 13 spending tiles, six exact painted images, seven legacy fallbacks, smooth/pixel render modes');
+      console.log('PASS',viewport.width,'all 13 spending tiles, every one of 19 painted illustrations, three visible legacy fallbacks, smooth/pixel render modes');
       await context.close();
     }
   } finally { await browser.close(); }
