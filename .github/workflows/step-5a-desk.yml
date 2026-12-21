@@ -44,4 +44,5 @@ jobs:
             playtest/desk-browser.log
             playtest/desk-desktop.png
             playtest/desk-narrow.png
+            playtest/desk-report.png
           retention-days: 14

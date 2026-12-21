@@ -1,12 +1,11 @@
-# Step 5A — Baron’s Desk (Concept C)
+# Step 5A — The Baron’s Desk (revised Concept C)
 
-The first player-interface delivery is a live, read-only landing workspace using the selected command-desk arrangement and correspondence-style notices. Main was the merged Step 4D commit at the start of work.
-
-- Personal funds: live net worth, cash, bank borrowing room (subject to existing loan eligibility), margin loan/equity, booked dividends and coupons from the last closed cash ledger when available; staff wages and household upkeep are clearly estimates, not a complete cash forecast.
-- Corporate: player-controlled roads, existing treasury, ownership, latest operating income and ratio, recorded dividend coverage, construction budget expenditure and recorded debt maturity.
-- Priority queue: actual current repayment/solvency risks, existing receiver warnings and merger offers only after their arrival, strikes, stalled construction and pending votes. Existing required decisions remain authoritative.
-- Market and political briefs: existing conditions, movements relative to recorded quotes, pending bills and arrived political/rival news.
-- The existing map, drawers, keyboard shortcuts, clock and simulation remain available. Direct links use the original screens (banker and financial/labor tabs where relevant); no commands are issued by the dashboard.
-- Theme variables, font and currency conventions are inherited. The desktop command layout adapts to smaller windows. Switching workspace remounts the map/drawers; no unsent form inputs are persisted by the desk.
-- No simulation or save schema changes. Missing historical data is displayed as unavailable. The desk does not introduce daily due dates, made-up signals, comprehensive forecasts, new economics, or navigation restructuring.
-- Existing performance browser workload explicitly selects Map to retain comparability. Independent UI/model gates exercise the desk.
+## Approved player workflow
+- The left-hand Desk is the first drawer when starting or loading a game. The same map component stays mounted while opening, closing, or switching drawers. The usual resize handle, close button, and D shortcut make the live overview accessible; Q opens Reports inside that same drawer. On phones the Desk uses a partial-width overlay instead of consuming the entire map.
+- Overview shows live personal balances, borrowing room, margin equity, booked income, estimated monthly commitments, the controlled railroad comparison, existing arrived/urgent correspondence, market and political conditions, and direct management links.
+- Reports retains the entire existing monthly, quarterly, and annual report, including holdings, detailed accounting explanations, private dealings, period news, and individual railroad reports. Current information is never substituted for frozen close snapshots; legacy fallback remains labelled.
+- The existing report frequency and automatic Pop up preference are retained at their existing browser keys. With Pop up enabled, due reports interrupt play over the map, even when another drawer is active; otherwise the Reports tab opens and the existing clock pause/continue gate applies. No new pause priority or simulation calculations.
+- Company summaries on Overview and Reports > Your roads use the same ViewMenu and ColumnViewEditor controls as Holdings: Standard plus up to eight named views each, editable columns, ordering, deletion, persistent local preferences. Live and historical view preferences are separate because not all fields have the same availability. Selecting a live company opens its financial window; selecting a period company opens its detailed period report. The fixed detail report/account breakdowns remain available and the existing Holdings customizations are untouched.
+- All game actions still go through the existing command screens; no simulation or save schema changes. Game state is not altered by opening/closing the drawer, reports, or creating company views.
+- Missing records are unavailable, not reconstructed; estimated upkeep is explicitly limited in scope and works budget spent is not physical completion.
+- Regression includes actual map DOM persistence and controls, layout bounds, company view editing and persistence, direct commands, real quarter/year close pop-ups, in-drawer report delivery, and read-only state checks.

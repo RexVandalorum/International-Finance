@@ -54,7 +54,7 @@ export function buildDeskModel(game: RailGameState, network: Network, worth = ra
       const spent = construction.reduce((sum,p) => sum+Math.max(0,p.spent),0);
       return {
         id, name: name(id), ownership: c.shares > 0 ? (game.holdings[id] ?? 0) / c.shares : undefined,
-        treasury: c.treasury, net: result?.net, resultDate: result ? formatDate(result.year,result.month) : undefined,
+        treasury: c.treasury, net: result?.net, gross: result?.gross, expenses: result?.expenses, interest: result?.interest, price: c.price, resultDate: result ? formatDate(result.year,result.month) : undefined,
         ratio: result && result.gross > 0 ? operatingRatio(c.results, 1) : undefined,
         dividendCoverage: account && account.dividend > 0 ? account.earningsPerShare/account.dividend : undefined,
         coverageDate: account ? `${account.year} · ${account.half === 1 ? 'first' : 'second'} half` : undefined,

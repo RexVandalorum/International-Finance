@@ -6,6 +6,8 @@ import { formatDate, formatDollars, formatPct } from '../format';
 import { buildDeskModel, when, type DeskTarget } from './deskModel';
 import { businessWord, moodWord } from './MarketDetail';
 import { RoadText } from './RoadText';
+import { CompanyAccounts } from './CompanyAccounts';
+import type { ReportEvery } from '../../sim/rail/report';
 import type { Selection } from './selection';
 import './baronsDesk.css';
 
@@ -22,13 +24,14 @@ function Metric({label,value,children}: {label:string;value:string;children?:Rea
 function SectionHead({title,action,onClick}: {title:string;action:string;onClick:()=>void}) {
   return <div className="baron-section-head"><h3>{title}</h3><button type="button" className="link" onClick={onClick}>{action}</button></div>;
 }
-export function BaronsDesk({game,network,worth,onTarget,onSelect}: {
+export function BaronsDesk({game,network,worth,onTarget,onSelect,reportEvery,reportPopUp}: {
   game:RailGameState;network:Network;worth:number;
   onTarget:(target:DeskTarget)=>void;onSelect:(s:Selection)=>void;
+  reportEvery:ReportEvery; reportPopUp:boolean;
 }) {
   const model=useMemo(()=>buildDeskModel(game,network,worth),[game,network,worth]);
   const roads=isMania(game.scenarioId)?'railways':'railroads';
-  return <main className="barons-desk" aria-label="Baron's Desk">
+  return <section className="barons-desk" aria-label="Live overview">
     <div className="baron-desk-sheet">
       <header className="baron-desk-title">
         <div><h2>The Baron’s Desk</h2><p>{game.player?.name ? `${game.player.name} · ` : ''}{network.scenario.name}</p></div>
@@ -44,22 +47,17 @@ export function BaronsDesk({game,network,worth,onTarget,onSelect}: {
         </dl>
         <div className="baron-summary-foot"><span>Estimated monthly staff wages &amp; household upkeep: <strong>{money(model.commitments)}</strong></span><span>Staff {money(model.wages)} · Household {money(model.household)}</span>
           <button type="button" className="link" onClick={()=>onTarget({drawer:'personal',section:'banker'})}>Your banker</button>
-          <button type="button" className="link" onClick={()=>onTarget({drawer:'report'})}>Personal report</button>
+          <button type="button" className="link" onClick={()=>onTarget({drawer:'report'})}>Periodic reports · {reportEvery} {reportPopUp?'pop-up':'in drawer'}</button>
         </div>
       </section>
       <div className="baron-grid">
         <section className="baron-panel baron-companies" aria-label={`Controlled ${roads}`}>
           <SectionHead title={`Controlled ${roads}`} action="Company list" onClick={()=>onTarget({drawer:'railroads'})}/>
           {model.roads.length===0 ? <div className="baron-empty"><p>You do not control a {isMania(game.scenarioId)?'railway':'railroad'} at present.</p><button type="button" className="link" onClick={()=>onTarget({drawer:'railroads'})}>Review shareholdings</button><button type="button" className="link" onClick={()=>onTarget({drawer:'construction'})}>Review construction &amp; charters</button></div> : <>
-            <div className="baron-table-wrap" tabIndex={0} role="region" aria-label="Company accounts table, scroll horizontally if needed">
-              <table className="baron-table"><thead><tr><th scope="col">Company</th><th scope="col">Your shares</th><th scope="col">Treasury</th><th scope="col">Last net income</th><th scope="col">Operating ratio</th><th scope="col">Dividend cover</th></tr></thead>
-              <tbody>{model.roads.map(r=><tr key={r.id}>
-                <th scope="row"><button type="button" className="link" onClick={()=>onTarget({road:r.id,tab:'finances'})}>{r.name}</button>{r.receivership>0&&<small className="down">In receivership</small>}</th>
-                <td>{pct(r.ownership)}</td><td className={tone(r.treasury)}>{money(r.treasury)}</td>
-                <td className={tone(r.net)}>{money(r.net)}{r.resultDate&&<small>{r.resultDate}</small>}</td><td>{pct(r.ratio)}</td>
-                <td>{r.dividendCoverage===undefined?'—':`${r.dividendCoverage.toFixed(1)}×`}{r.dividendCoverage!==undefined&&<small>{r.coverageDate}</small>}</td>
-              </tr>)}</tbody></table>
-            </div>
+            <CompanyAccounts mode="live" rows={model.roads.map(r=>({...r,
+              constructionRemaining:r.construction?.remaining,constructionProgress:r.construction?.completion,
+              status:r.receivership>0?'Receivership':r.strike>0?'Strike':r.construction?.stalled?'Works stalled':'Operating',
+            }))} onRoad={id=>onTarget({road:id,tab:'finances'})}/>
             <div className="baron-road-briefs">{model.roads.filter(r=>r.construction||r.nextIssue).map(r=><article key={r.id} className="baron-road-brief">
               <h4>{r.name}</h4>
               {r.construction&&<div className="baron-job">
@@ -71,7 +69,7 @@ export function BaronsDesk({game,network,worth,onTarget,onSelect}: {
               {r.nextIssue&&<div className="baron-job"><span>Next recorded principal maturity</span><strong>{money(r.nextIssue.amount)} · {formatDate(r.nextIssue.year,r.nextIssue.month)}</strong><button type="button" className="link" onClick={()=>onTarget({road:r.id,tab:'finances'})}>Review debt</button></div>}
             </article>)}</div>
           </>}
-          <p className="baron-note">Treasury is company money. Income and operating ratio use the last available operating result; dividend cover uses the last declared half-year account. A dash means the record is unavailable.</p>
+          <p className="baron-note">Live treasury and ownership. Earnings and operating ratio use the last posted result; dividend cover uses the last half-year account. A dash means unavailable.</p>
         </section>
         <section className="baron-panel baron-notices" id="baron-notices" aria-label="Matters of importance" tabIndex={-1}>
           <SectionHead title="Matters of importance" action="Read Gazette" onClick={()=>onTarget({drawer:'gazette'})}/>
@@ -99,5 +97,5 @@ export function BaronsDesk({game,network,worth,onTarget,onSelect}: {
         </section>
       </div>
     </div>
-  </main>;
+  </section>;
 }

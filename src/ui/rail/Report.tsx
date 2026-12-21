@@ -11,6 +11,7 @@ import { SPEED_WORD } from './EventPopup';
 import { PeriodGazette, type GazettePrefs } from './Gazette';
 import { cur } from '../../sim/rail/money';
 import { Holdings } from './Holdings';
+import { CompanyAccounts } from './CompanyAccounts';
 
 const KEY = 'international-finance:rail:report';
 const EVERY: ReportEvery[] = ['monthly', 'quarterly', 'yearly'];
@@ -196,7 +197,8 @@ export function ReportPanel({ game, every, setEvery, onSelect, resumeSpeed = 0, 
     { id: 'you', label: 'You' },
     { id: 'dealings', label: 'Your dealings' },
     { id: 'news', label: 'The news' },
-    ...(r.roads.length ? r.roads.map((road) => ({ id: `road:${road.id}`, label: road.short ?? road.name })) : [{ id: 'roads', label: 'Your roads' }]),
+    { id: 'roads', label: 'Your roads' },
+    ...r.roads.map((road) => ({ id: `road:${road.id}`, label: road.short ?? road.name })),
   ];
   const [tab0, setTab] = useState('you');
   const [householdOpen, setHouseholdOpen] = useState(false);
@@ -249,9 +251,9 @@ export function ReportPanel({ game, every, setEvery, onSelect, resumeSpeed = 0, 
           </div>
           <div className="report-head-tools">
             {setPopUp && (
-              <label className="check small report-popup-box" data-tip="Tick to have each report open as a window over the map. Untick and it opens here in its drawer.">
+              <label className="check small report-popup-box" data-tip="Automatically pause and open a report window at the selected reporting interval. Untick to open the Reports tab of the Baron’s Desk instead.">
                 <input type="checkbox" checked={!!popUp} onChange={(e) => setPopUp(e.target.checked)} />
-                Pop up
+                Pop up automatically
               </label>
             )}
             <div className="segmented" role="group" aria-label="How often the report comes">
@@ -351,7 +353,16 @@ export function ReportPanel({ game, every, setEvery, onSelect, resumeSpeed = 0, 
 
         {tab === 'news' && <PeriodGazette game={game} network={network} months={reportNewsPeriods(game, r.months)} prefs={gazettePrefs} setPrefs={setGazettePrefs} onSelect={onSelect} />}
 
-        {tab === 'roads' && r.roads.length === 0 && <p className="quiet">You run no railroad at present.</p>}
+        {tab === 'roads' && <section aria-label="Company comparison" className="report-company-comparison">
+          <h3>Your roads · {period.toLowerCase()} accounts</h3>
+          <p className="quiet small">{game.monthClose?.reports ? 'Completed period results and balances fixed at close.' : 'Historic results; balances may be live until the next close.'} Select a company for its full report.</p>
+          <CompanyAccounts mode="period" rows={r.roads.map(road=>({
+            id:road.id,name:road.name,ownership:road.shares>0?road.yours/road.shares:undefined,
+            treasury:road.treasury,net:road.now.net,gross:road.now.gross,expenses:road.now.expenses,interest:road.now.interest,
+            ratio:road.now.gross>0?road.now.expenses/road.now.gross:undefined,bonds:road.bonds,price:road.price,
+            dividend:road.dividend,condition:road.condition,miles:road.miles,status:road.strike?'Strike':'—',
+          }))} onRoad={id=>setTab(`road:${id}`)}/>
+        </section>}
         {r.roads.filter((road) => tab === `road:${road.id}`).map((road) => (
           <Road key={road.id} r={road} period={period} link={link} onOpen={() => onSelect({ kind: 'railroad', id: road.id })} />
         ))}

@@ -219,8 +219,8 @@ function init({prefix,mode}) {
 
    const perf=await newPage();
    await upload(perf,'perf-start.json');
-   // The Step 4D budget was measured in the map workspace, not the new landing desk.
-   await perf.getByRole('group',{name:'Workspace'}).getByRole('button',{name:'Map',exact:true}).click();
+   // The Step 4D budget was measured with the ordinary map/Gazette drawer, not the new landing desk.
+   await perf.getByRole('navigation',{name:'Drawers',exact:true}).getByRole('button',{name:'Gazette',exact:true}).click();
    const cdp=await perf.context().newCDPSession(perf);
    await cdp.send('Performance.enable');
    const metrics=async()=>Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x=>[x.name,x.value]));
