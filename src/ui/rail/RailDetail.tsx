@@ -54,15 +54,18 @@ interface Props {
   act: (a: RailAction) => void;
   /** Open the construction drawer for a road at a tab. */
   onBuild?: (road: string, tab: BuildTab) => void;
+  /** An explicit navigation request from the Baron’s Desk. */
+  requestedTab?: { tab: 'finances' | 'labor'; at: number };
 }
 
 const SOURCE_LABEL: Record<RevenueSource, string> = { ...FREIGHT_LABEL, local: 'Local traffic' };
 const SOURCES: RevenueSource[] = ['passengers', 'grain', 'livestock', 'coal', 'merchandise', 'local'];
 
 /** The side panel for whatever is picked on the map. */
-export function RailDetail({ network, game, selection, onSelect, act, onBuild }: Props) {
+export function RailDetail({ network, game, selection, onSelect, act, onBuild, requestedTab }: Props) {
   const ctl = (id: string) => game.companies[id]?.controller;
-  const [tab, setTab] = useState<RailTab>('overview');
+  const [tab, setTab] = useState<RailTab>(requestedTab?.tab ?? 'overview');
+  useEffect(() => { if (requestedTab) setTab(requestedTab.tab); }, [requestedTab]);
   if (!selection) {
     return (
       <section className="panel rail-detail" aria-label="Details">

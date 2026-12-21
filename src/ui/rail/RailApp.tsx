@@ -1,3 +1,5 @@
+import { BaronsDesk } from './BaronsDesk';
+import type { DeskTarget } from './deskModel';
 import { dateAt } from '../../sim/rail/chronology';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { isMania } from '../../sim/rail/era';
@@ -182,7 +184,13 @@ export function RailApp() {
   /** A road the share list should open out, when its window's Shares button sends you there. */
   const [shareOpen, setShareOpen] = useState<{ id: string; at: number } | null>(null);
   // A drawer is always open beside the map; only on a phone can it be put away.
-  const [drawer, setDrawer] = useState<Drawer | null>('gazette');
+  const [drawer, setDrawerState] = useState<Drawer | null>('gazette');
+  // The landing dashboard is a client-only workspace. The map and original
+  // drawer remain the destinations for all existing game commands.
+  const [deskOpen, setDeskOpen] = useState(true);
+  const [personalRequest, setPersonalRequest] = useState<'banker' | 'spending' | undefined>();
+  const setDrawer = (d: Drawer | null) => { setPersonalRequest(undefined); setDeskOpen(false); setDrawerState(d); };
+  const [roadRequest, setRoadRequest] = useState<{ id: string; tab: 'finances' | 'labor'; at: number } | null>(null);
   // The panels' widths, dragged by their inner edges and kept in this browser.
   const [drawerW, setDrawerW] = usePanelWidth('international-finance:rail:drawer-w', 420);
   const [wideW, setWideW] = usePanelWidth('international-finance:rail:wide-w', 1180);
@@ -240,11 +248,11 @@ export function RailApp() {
   // What raised a tab's bubble, kept at the top of the tab when you open it.
   const [fresh, setFresh] = useState<{ drawer: Drawer; turn: number; items: RailNews[] } | null>(null);
   useEffect(() => {
-    if (!drawer || seen[drawer] === turn) return;
+    if (deskOpen || !drawer || seen[drawer] === turn) return;
     const items = drawer === 'gazette' ? [] : alertItems(arrivedToday, drawer, alertPrefs);
     setFresh(items.length ? { drawer, turn, items } : null);
     setSeen((s) => ({ ...s, [drawer]: turn }));
-  }, [drawer, turn]);
+  }, [drawer, turn, deskOpen]);
 
   // The session owns the latest committed snapshot (including date), not a
   // React updater. This prevents stale renders from reverting a command.
@@ -376,7 +384,7 @@ export function RailApp() {
   const owing = overdrawn(game);
   const myMiles = myRoads.reduce((s, id) => s + routeMiles(network.railroads.get(id)!), 0);
   const start = game.worthHistory[0] ?? scenario.startingCash;
-  const bubble = (d: Drawer) => (drawer !== d && seen[d] !== turn ? alertCount(arrivedToday, d, alertPrefs) : 0);
+  const bubble = (d: Drawer) => ((deskOpen || drawer !== d) && seen[d] !== turn ? alertCount(arrivedToday, d, alertPrefs) : 0);
   // A name clicked anywhere opens its window, and unrolls the window if it was rolled up.
   const [wake, setWake] = useState(0);
   // Up to three road windows stay open at once; the last one picked lies on top.
@@ -385,6 +393,7 @@ export function RailApp() {
   const select = (s: Selection) => {
     setSelection(s);
     if (!s) return;
+    setDeskOpen(false);
     if (s.kind !== 'railroad') {
       setWake((n) => n + 1);
       return;
@@ -514,6 +523,29 @@ export function RailApp() {
     if (coverPause) reasons.push('share-cover');
   }
   const primaryPause = orderedReasons(reasons)[0];
+  // A Gazette stop must show the original paper, not hide it behind the desk.
+  useLayoutEffect(() => {
+    if (deskOpen && primaryPause === 'gazette') setDrawer('gazette');
+  }, [deskOpen, primaryPause]);
+  const openDesk = () => {
+    if (report && !reportWindow) dismissReport();
+    setCover(false);
+    setCoverPause(false);
+    setDeskOpen(true);
+  };
+  const deskTarget = (target: DeskTarget) => {
+    if ('drawer' in target) {
+      if (target.road) goTo(target.drawer, target.road);
+      else if (target.drawer === 'personal' && target.section) {
+        setDrawer(game.personal && game.player ? 'personal' : 'agents');
+        setPersonalRequest(target.section);
+      } else setDrawer(target.drawer);
+      return;
+    }
+    if (!network.railroads.has(target.road)) return;
+    if (target.tab) setRoadRequest({id:target.road, tab:target.tab, at:++wakes.current});
+    select({kind:'railroad',id:target.road});
+  };
   useLayoutEffect(() => {
     clock.sync(reasons, reason => {
       if (reason === 'report') closeReport();
@@ -553,6 +585,10 @@ export function RailApp() {
     metTurn.current = g.worthHistory.length;
     setSelection(null);
     setRoads([]);
+    setRoadRequest(null);
+    setPersonalRequest(undefined);
+    setDrawerState('gazette');
+    setDeskOpen(true);
     setWordQueue([]);
     setEndShown(null);
     setWarnsDone({ turn: -1, ids: [] });
@@ -597,6 +633,7 @@ export function RailApp() {
       if (primaryPause === 'shortcuts') setKeys(false);
       else if (primaryPause === 'report-window') dismissReport();
       else if (primaryPause && primaryPause !== 'report' && primaryPause !== 'gazette' && primaryPause !== 'share-cover') return;
+      else if (deskOpen) setDeskOpen(false);
       else if (topRoad()) closeRoad(topRoad()!);
       else if (selection && selection.kind !== 'railroad') setSelection(null);
       else return;
@@ -655,7 +692,7 @@ export function RailApp() {
       </>} />
     ),
     agents: () => <AgentsPanel game={game} act={act} onPolitics={() => setDrawer('politics')} />,
-    personal: () => <PersonalPanel network={network} game={game} act={act} />,
+    personal: () => <PersonalPanel network={network} game={game} act={act} requestedTab={personalRequest} />,
     report: () => <ReportPanel game={game} every={reportEvery} setEvery={setReportEvery} onSelect={select}
       resumeSpeed={primaryPause === 'report' ? clock.resumeSpeed : 0} morePending={reasons.length > 1} onResume={resumeReport}
       gazettePrefs={gazettePrefs} setGazettePrefs={setGazettePrefs} popUp={reportPopUp} setPopUp={setReportPopUp} />,
@@ -706,8 +743,12 @@ export function RailApp() {
       </header>
       <Ticker key={game.scenarioId} game={game} network={network} day={clock.day} prefs={tickerPrefs} setPrefs={setTickerPrefs} onSelect={select} />
       <div className="tab-row">
+        <div className="baron-workspace-toggle" role="group" aria-label="Workspace">
+          <button type="button" aria-pressed={deskOpen} onClick={openDesk}>Baron’s Desk</button>
+          <button type="button" aria-pressed={!deskOpen} onClick={() => setDeskOpen(false)}>Map</button>
+        </div>
         <Dock network={network} game={game} onTarget={goToKey} />
-        <div className="map-tools" role="toolbar" aria-label="Map controls" aria-orientation="horizontal">
+        <div className="map-tools" role="toolbar" aria-label="Map controls" aria-orientation="horizontal" onClickCapture={() => setDeskOpen(false)}>
           <div className="tool-group" role="group" aria-label="Map view">
             <MapTool icon="control" on={mapMode === 'control'} label="Who controls" tip="Color each road by who controls it" onClick={() => setMapMode('control')} />
             <MapTool icon="traffic" on={mapMode === 'traffic'} label="Traffic" tip="Draw each road as wide as its traffic" onClick={() => setMapMode('traffic')} />
@@ -797,7 +838,7 @@ export function RailApp() {
       )}
 
       <div
-        className={`stage${drawer ? ' with-drawer' : ''}${drawer === 'railroads' || (drawer === 'markets' && (wideMarkets || cover)) ? ' wide-drawer' : ''}${drawer === 'markets' && (wideMarkets || cover) ? ' markets-wide' : ''}${cover && (drawer === 'railroads' || drawer === 'markets') ? ' cover-drawer' : ''}`}
+        className={deskOpen ? 'stage baron-stage' : `stage${drawer ? ' with-drawer' : ''}${drawer === 'railroads' || (drawer === 'markets' && (wideMarkets || cover)) ? ' wide-drawer' : ''}${drawer === 'markets' && (wideMarkets || cover) ? ' markets-wide' : ''}${cover && (drawer === 'railroads' || drawer === 'markets') ? ' cover-drawer' : ''}`}
         style={{ '--drawer-w': `${drawerW}px`, '--wide-w': `${drawer === 'railroads' ? drawerW : wideW}px` } as CSSProperties}
       >
         <nav className="drawer-rail" aria-label="Drawers">
@@ -805,8 +846,8 @@ export function RailApp() {
             const n = bubble(d.id);
             const label = d.id === 'railroads' && isMania(game.scenarioId) ? 'Railways' : d.label;
             return (
-              <button key={d.id} type="button" className={drawer === d.id ? 'active' : ''} aria-pressed={drawer === d.id} aria-keyshortcuts={d.key} aria-label={label}
-                data-tip={`${label} (${d.key.toUpperCase()})`} onClick={() => setDrawer(drawer === d.id ? null : d.id)}>
+              <button key={d.id} type="button" className={!deskOpen && drawer === d.id ? 'active' : ''} aria-pressed={!deskOpen && drawer === d.id} aria-keyshortcuts={d.key} aria-label={label}
+                data-tip={`${label} (${d.key.toUpperCase()})`} onClick={() => setDrawer(!deskOpen && drawer === d.id ? null : d.id)}>
                 <Icon name={d.icon} size={20} />
                 <span className="rail-word" aria-hidden="true">{label}</span>
                 {n > 0 && <span className="badge-count" aria-label={`${n} new`}>{n}</span>}
@@ -815,7 +856,7 @@ export function RailApp() {
           })}
         </nav>
 
-        {drawer && (
+        {!deskOpen && drawer && (
           <aside className="drawer" aria-label={DRAWERS.find((d) => d.id === drawer)!.label}>
             <button className="close" aria-label="Close drawer" onClick={() => setDrawer(null)}>×</button>
             {drawer === 'gazette' ? (
@@ -845,40 +886,40 @@ export function RailApp() {
           </aside>
         )}
         {/* Every drawer, the share list too, keeps one width, so the map holds still as you switch. */}
-        {drawer && (drawer === 'markets' && wideMarkets
+        {!deskOpen && drawer && (drawer === 'markets' && wideMarkets
           ? <ResizeHandle side="left" width={wideW} setWidth={setWideW} label="Drag to widen or narrow the drawer" reset={1180} />
           : <ResizeHandle side="left" width={drawerW} setWidth={fitDrawer} label="Drag to widen or narrow the drawer" reset={420} />)}
 
-        <main className="map-stage">
+        {deskOpen ? <BaronsDesk game={game} network={network} worth={worth} onTarget={deskTarget} onSelect={select} /> : <main className="map-stage">
           <DeskRailMap fill network={network} selection={selection} route={null} onSelect={selectFromMap} pick={pickingSite ? { road: '', from: industryPick.city, to: '', via: [], spur: false } : picking ? ({ road, from: pick.tab === 'track' ? pick.from : pick.city, to: pick.tab === 'track' ? pick.to : '', via: pick.tab === 'track' ? pick.via ?? [] : [], spur: pick.tab === 'track' && !!pick.spur }) : undefined} mode={mapMode} density={game.density} controllers={controllers} projects={game.projects} roads={mapRoads} terrainColor={terrainColor} resources={resources} names={names} grown={game.cityGrowth?.index} />
           <div className="map-chrome bottom">
             {mapMode === 'control' ? (legend && <MapKey game={game} />) : <p className="quiet small map-note">Line width is last month's tons and passengers.</p>}
           </div>
-        </main>
+        </main>}
 
-        {marketTopic && (
+        {!deskOpen && marketTopic && (
           <FloatWindow title={TOPIC_LABEL[marketTopic]} onClose={() => setMarketTopic(null)} wake={marketWake} storeKey="market" start={{ x: 40, y: 40 }}>
             <MarketDetail game={game} topic={marketTopic} />
           </FloatWindow>
         )}
-        {legisFloat && (
+        {!deskOpen && legisFloat && (
           <FloatWindow title={isMania(game.scenarioId) ? 'Parliament' : 'The Legislatures'} onClose={() => setLegisFloat(false)} storeKey="legislatures" start={{ x: 40, y: 60 }}>
             <LegislaturesBody network={network} game={game} act={act} onSelect={select} />
           </FloatWindow>
         )}
-        {showDetail && (
+        {!deskOpen && showDetail && (
           <FloatWindow title={selectionTitle(network, selection)} onClose={() => setSelection(null)} wake={wake} domId="detail-win">
             {selection?.kind === 'state' ? (
               <StateDetail network={network} game={game} name={selection.id} act={act} onSelect={select} controllers={controllers} />
             ) : <RailDetail network={network} game={game} selection={selection} onSelect={select} act={act} onBuild={(r, t) => goTo('construction', r, t)} />}
           </FloatWindow>
         )}
-        {roads.filter((w) => network.railroads.has(w.id)).map((w) => (
+        {!deskOpen && roads.filter((w) => network.railroads.has(w.id)).map((w) => (
           <FloatWindow key={w.id} title={network.railroads.get(w.id)!.name} onClose={() => closeRoad(w.id)} wake={w.wake}
             storeKey={w.slot ? `road${w.slot + 1}` : undefined} start={w.slot ? { x: -1, y: 12 + 44 * w.slot } : undefined}
             z={7 + roads.filter((x) => x.top < w.top).length} domId={`road-win-${w.id}`} onFront={() => frontRoad(w.id)}
             tools={<RoadTools network={network} game={game} railroad={w.id} goTo={goTo} />}>
-            <RailDetail network={network} game={game} selection={{ kind: 'railroad', id: w.id }} onSelect={select} act={act} onBuild={(r, t) => goTo('construction', r, t)} />
+            <RailDetail network={network} game={game} selection={{ kind: 'railroad', id: w.id }} requestedTab={roadRequest?.id===w.id ? roadRequest : undefined} onSelect={select} act={act} onBuild={(r, t) => goTo('construction', r, t)} />
           </FloatWindow>
         ))}
       </div>

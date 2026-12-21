@@ -1,0 +1,47 @@
+name: Step 5A Baron’s Desk
+on:
+  pull_request:
+    paths:
+      - 'src/ui/rail/**'
+      - 'scripts/step5a/**'
+      - '.github/workflows/step-5a-desk.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test -- src/ui/rail/deskModel.test.ts
+      - run: npm run build
+      - run: mkdir -p playtest && python scripts/graphics/inline.py dist 'playtest/The Iron Barons - Step 5A.html'
+      - run: npx --no-install vite-node scripts/step5a/fixture.ts
+      - run: npm install --no-save playwright
+      - name: Live Chromium desk navigation
+        shell: bash
+        run: |
+          if command -v google-chrome >/dev/null; then
+            export CHROME_BIN="$(command -v google-chrome)"
+          else
+            npx playwright install chromium --with-deps
+            export CHROME_BIN="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          fi
+          set -o pipefail
+          node scripts/step5a/browser.cjs | tee playtest/desk-browser.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iron-barons-step-5a
+          path: |
+            playtest/The Iron Barons - Step 5A.html
+            playtest/desk-browser.log
+            playtest/desk-desktop.png
+            playtest/desk-narrow.png
+          retention-days: 14
