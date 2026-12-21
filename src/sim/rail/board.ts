@@ -671,12 +671,6 @@ export function splitShares(state: RailGameState, id: string, k = 2): number {
     if (exact - whole > 1e-9) {
       paid = (exact - whole) * c.price;
       state.cash += paid;
-      const basis = state.shareBasis?.[id];
-      if (basis && basis.shares > 0) {
-        if (whole > 0) basis.cost *= whole / basis.shares;
-        basis.shares = whole;
-        if (whole <= 0) delete state.shareBasis![id];
-      }
       if (whole <= 0) {
         delete state.holdings[id];
         if (state.shareIncome?.[id] !== undefined) delete state.shareIncome[id];

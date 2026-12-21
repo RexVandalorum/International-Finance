@@ -724,7 +724,20 @@ export function recordDeal(state: RailGameState, d: Omit<Deal, 'year' | 'month'>
 export function rescaleHolding(state: RailGameState, id: string, k: number): void {
   if (!(k > 0) || k === 1) return;
   const basis = state.shareBasis?.[id];
-  if (basis) basis.shares *= k;
+  if (basis) {
+    // Holdings are certificates, not fractional shares. Match the whole-share
+    // rounding used by stock dividends, forward splits and consolidations.
+    // On a reverse split the discarded fraction is cashed out, so only its
+    // proportional known cost leaves the basis. Do not invent a basis for
+    // shares whose original purchase price was not recorded.
+    const exact = basis.shares * k;
+    const whole = k > 1 ? Math.round(exact) : Math.floor(exact + 1e-9);
+    if (whole <= 0) delete state.shareBasis![id];
+    else {
+      if (k < 1 && exact - whole > 1e-9) basis.cost *= whole / exact;
+      basis.shares = whole;
+    }
+  }
   const short = state.railShorts?.[id];
   if (short) short.shares = Math.round(short.shares * k);
   for (const o of state.orders ?? []) {
