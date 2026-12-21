@@ -1,0 +1,24 @@
+name: G5D gallery asset acquisition
+on:
+  push:
+    branches: [iron-barons/spending-graphics]
+    paths: [docs/gallery-sources.json, scripts/spending-graphics/fetch-gallery.py, .github/workflows/gallery-assets.yml]
+permissions:
+  contents: read
+jobs:
+  gallery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - run: python scripts/spending-graphics/fetch-gallery.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g5d-gallery-assets
+          path: src/assets/spending/painting-*.webp
+          if-no-files-found: error
+          retention-days: 14
