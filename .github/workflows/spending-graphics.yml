@@ -1,0 +1,38 @@
+name: Spending graphics checks
+on:
+  push:
+    branches: [iron-barons/spending-graphics]
+  workflow_dispatch:
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test -- src/sim/rail/spending.test.ts src/ui/rail/spendingArt.test.ts
+      - run: npm run build
+      - run: mkdir -p playtest && python scripts/graphics/inline.py dist 'playtest/The Iron Barons - G5A.html'
+      - run: npx vite-node scripts/spending-graphics/fixture.ts
+      - run: npm install --no-save playwright
+      - run: |
+          if command -v google-chrome >/dev/null; then
+            export CHROME_BIN="$(command -v google-chrome)"
+          else
+            npx playwright install chromium --with-deps
+            export CHROME_BIN="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          fi
+          set -o pipefail
+          node scripts/spending-graphics/smoke.cjs | tee playtest/spending-smoke.log
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iron-barons-g5a-playtest
+          path: playtest/
+          retention-days: 14

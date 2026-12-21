@@ -1,11 +1,19 @@
-// Pixel pictures for the Spending tiles and the gallery, drawn by
-// scripts/spending-art.py. Inlined so the single-file build carries them.
+// Painted spending illustrations take precedence over legacy pixel pictures.
+// Both are inlined so the single-file build carries them and remains offline.
 
 const files = import.meta.glob<string>('../../assets/spending/*.png', { eager: true, query: '?inline', import: 'default' });
 
-const ART: Record<string, string> = Object.fromEntries(
-  Object.entries(files).map(([path, src]) => [path.slice(path.lastIndexOf('/') + 1, -4), src]),
-);
+const paintedFiles = import.meta.glob<string>('../../assets/spending/*.webp', { eager: true, query: '?inline', import: 'default' });
+
+const ART: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(files).map(([path, src]) => [path.slice(path.lastIndexOf('/') + 1, -4), src])),
+  ...Object.fromEntries(Object.entries(paintedFiles).map(([path, src]) => [path.slice(path.lastIndexOf('/') + 1, -5), src])),
+};
+const PAINTED = new Set(Object.values(paintedFiles));
+
+export function isPaintedSpendingArt(src?: string): boolean {
+  return src !== undefined && PAINTED.has(src);
+}
 
 /** Which picture of a kind each choice shows, by its place in the series. */
 const SERIES: Record<string, string[]> = {
@@ -30,7 +38,7 @@ export function tileArt(kind: string, choice?: string): string | undefined {
   return ART[kind];
 }
 
-/** A painting's pixel rendering in its frame. */
+/** A painting's rendering in its frame. */
 export function paintingArt(id: string): string | undefined {
   return ART[`painting-${id}`];
 }

@@ -8,7 +8,7 @@ import {
   artMarket, giftsOf, isGift, ownedVariant, paintingPrice, paintingProblem, paintingsOf, paintingValue, swapCost, tripProblem, variantsOf, type Painting, type VariantKind,
 } from '../../sim/rail/personal';
 import { inYear } from '../../sim/rail/spendingCatalog';
-import { paintingArt, tileArt } from './spendingArt';
+import { isPaintedSpendingArt, paintingArt, tileArt } from './spendingArt';
 import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { TRAITS } from '../../sim/rail/traits';
@@ -144,7 +144,7 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
 
 /** A tile's picture, drawn in pixels and scaled up crisp. */
 function TileArt({ src, alt }: { src?: string; alt: string }) {
-  return src ? <img className="item-art" src={src} alt={alt} width={88} height={52} /> : null;
+  return src ? <img className={isPaintedSpendingArt(src) ? 'item-art painted-item-art' : 'item-art'} src={src} alt={alt} width={88} height={52} /> : null;
 }
 
 const optionText = (name: string, extra = '') => `${name}${extra}`;

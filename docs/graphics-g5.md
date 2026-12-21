@@ -1,0 +1,14 @@
+# G5 — Personal spending and art gallery
+
+The approved G1–G4 visual standard is flat semi-realistic hand-painted 19th-century strategy-game art, with muted colors and no 3D or pixelation. The existing 48 spending/gallery PNGs are kept as offline fallbacks. New WebP tiles map to the existing artwork keys without changing the catalog, choices, price, standing, upkeep, gifts, trip logic, resale, or save schema. Each generic tile uses 440 × 260 pixels (same 88:52 ratio as the existing UI), inline encoding, and smooth browser scaling.
+
+| Batch | Scope | Count |
+|---|---|---:|
+| G5A | rooms, townhouse, mansion, newport, opera, art | 6 |
+| G5B | yacht 0–2, railcar 0–2, trotters 0–2, trip 0–3 | 13 |
+| G5C | church 0–3, university 0–3, charity 0–2 | 11 |
+| G5D | 18 named gallery paintings | 18 |
+
+G5A replaces six generic illustrations. Newport and opera continue to use one generic image across their existing American and British choices. G5B and G5C will follow the original series-key mapping and retain British choice fallbacks. G5D should use authentic public-domain reproductions with individual title/artist/source/rights documentation rather than generated imitations of named historical works. Baron portraits and the proposed hybrid portrait builder remain separate, lower-priority work.
+
+Validation: targeted spending simulation and graphics lookup tests, source build, and offline desktop/mobile spending-panel browser smoke. No simulation source or gameplay settings are modified. Main remains untouched until explicit merge approval.
