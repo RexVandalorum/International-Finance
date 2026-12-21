@@ -1,0 +1,89 @@
+name: Step 4A performance
+on:
+  push:
+    branches: [iron-barons/step-4a]
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: "Reference commit SHA to benchmark"
+        required: true
+        default: "f9300eb9d45607b552c1da4cbfabc08ed3c95f3e"
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.baseline || 'f9300eb9d45607b552c1da4cbfabc08ed3c95f3e' }}
+          path: baseline
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: candidate/package-lock.json
+      - run: npm ci
+        working-directory: candidate
+      - run: npm ci
+        working-directory: baseline
+      - name: Matched engine measurements and exact state checks
+        shell: bash
+        run: |
+          mkdir -p results baseline/scripts/step4
+          cp candidate/scripts/step4/profile.ts baseline/scripts/step4/profile.ts
+          for i in 1 2 3; do
+            if (( i % 2 )); then order="baseline candidate"; else order="candidate baseline"; fi
+            for variant in $order; do
+              (cd "$variant" && npx --no-install vite-node scripts/step4/profile.ts "../results/$variant-$i.json" 1)
+            done
+          done
+          python candidate/scripts/step4/compare.py results/paired.json results/baseline-1.json,results/baseline-2.json,results/baseline-3.json results/candidate-1.json,results/candidate-2.json,results/candidate-3.json
+          (cd candidate && npx --no-install vite-node scripts/step4/selection.ts ../results/selection.json)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iron-barons-step-4a-engine
+          path: results/
+          retention-days: 14
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test -- src/sim/rail/operationsPerformance.test.ts src/sim/rail/stabilization.test.ts src/sim/rail/financialIntegrity.test.ts src/sim/rail/localAccrual.test.ts src/sim/rail/step3Regression.test.ts src/sim/rail/worldCache.test.ts
+      - run: npm run build
+      - run: mkdir -p playtest && python scripts/graphics/inline.py dist 'playtest/The Iron Barons - Step 3J.html'
+      - run: npx --no-install vite-node scripts/step3j/fixture.ts
+      - run: npm install --no-save playwright
+      - name: Actual Chromium regression and current UI measurements
+        shell: bash
+        run: |
+          if command -v google-chrome >/dev/null; then
+            export CHROME_BIN="$(command -v google-chrome)"
+          else
+            npx playwright install chromium --with-deps
+            export CHROME_BIN="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          fi
+          set -o pipefail
+          node scripts/step3j/pause-smoke.cjs | tee playtest/pause-browser.log
+          node scripts/step3j/browser.cjs | tee playtest/browser.log
+          cp 'playtest/The Iron Barons - Step 3J.html' 'playtest/The Iron Barons - Step 4A.html'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iron-barons-step-4a-browser
+          path: |
+            playtest/The Iron Barons - Step 4A.html
+            playtest/browser-metrics.json
+            playtest/*.log
+          retention-days: 14

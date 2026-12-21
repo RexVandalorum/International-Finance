@@ -230,6 +230,25 @@ function sharesFor(network: Network, routes: Route[], freight: Freight, rates: R
   return (byFreight[freight] ??= shareRoutes(network, routes, freight, rates));
 }
 
+/** Select the six highest reported receipts in original arrival order on
+ * ties. The old stable sort allocated and sorted a copy of every carried
+ * flow, although only six per railroad are ever returned. Keep the exact
+ * adjusted revenue and never mutate the underlying accumulation rows. */
+export function largestCarriedFlows(flows: Iterable<CarriedFlow>, factor: (freight: Freight) => number): CarriedFlow[] {
+  const best: CarriedFlow[] = [];
+  for (const flow of flows) {
+    if (!(flow.volume > 0)) continue;
+    const revenue = flow.revenue * factor(flow.freight);
+    if (best.length === 6 && revenue <= best[5]!.revenue) continue;
+    // Insert after equal revenues, preserving the stable sort's tie order.
+    let at = best.length;
+    while (at > 0 && revenue > best[at - 1]!.revenue) at--;
+    best.splice(at, 0, { ...flow, revenue });
+    if (best.length > 6) best.pop();
+  }
+  return best;
+}
+
 export function densityKey(railroad: string, a: string, b: string): string {
   return `${railroad}|${pairKey(a, b)}`;
 }
@@ -394,6 +413,13 @@ export function operateMonth(input: OperateInput): MonthTraffic {
   const through: Record<string, Record<string, number>> = {};
   const handed: Record<string, Record<string, number>> = {};
   const revenueFactor = (road: string, f: Freight) => (input.disruption?.[road] ?? 1) * (input.service?.[road] ?? 1) * (input.boost?.[road]?.[f] ?? 1);
+  // Only the current settlement's rates and factors are used. Resolve
+  // these once per road instead of looking them up on each route leg.
+  const roadWork = new Map(network.scenario.railroads.map(rr => [rr.id, {
+    id: rr.id, result: results[rr.id]!, rows: carried[rr.id]!,
+    rate: rates[rr.id] ?? rr.rateIndex ?? 1, factor: rr.costFactor ?? 1,
+    cost: costMult(rr.id), disruption: input.disruption?.[rr.id] ?? 1,
+  }]));
   const carry = (from: string, to: string, f: Freight, options: RouteOption[], volume: number, slices?: Slice[]) => {
     const ck = `${from}>${to}>${f}`;
     const edge = !edges ? undefined : network.cities.get(from)?.edge ? from : network.cities.get(to)?.edge ? to : undefined;
@@ -405,12 +431,11 @@ export function operateMonth(input: OperateInput): MonthTraffic {
       const taper = haulTaper(option.route.miles);
       const costTaper = Math.sqrt(taper);
       for (const leg of option.route.legs) {
-        const rr = network.railroads.get(leg.railroad);
+        const rr = roadWork.get(leg.railroad);
         if (!rr) continue;
-        const res = results[rr.id]!;
-        const index = rates[rr.id] ?? rr.rateIndex ?? 1;
-        let revenue = (v * leg.miles * BASE_RATE[f] * index * taper) / 100;
-        for (const sl of slices ?? []) {
+        const res = rr.result;
+        let revenue = (v * leg.miles * BASE_RATE[f] * rr.rate * taper) / 100;
+        if (slices) for (const sl of slices) {
           if (deals[sl.idx]!.railroad !== rr.id) continue;
           rawPaid[sl.idx]! += revenue * sl.cut;
           revenue *= 1 - sl.cut;
@@ -420,21 +445,25 @@ export function operateMonth(input: OperateInput): MonthTraffic {
         if (over && over !== rr.id) (through[rr.id] ??= {})[over] = (through[rr.id]![over] ?? 0) + revenue * revenueFactor(rr.id, f);
         else if (over) overRevenue += revenue * revenueFactor(rr.id, f);
         const steady = slices?.some((sl) => sl.steady && deals[sl.idx]!.railroad === rr.id) ? STEADY_COST : 1;
-        res.runningCost += (v * leg.miles * BASE_COST[f] * (rr.costFactor ?? 1) * costMult(rr.id) * costTaper * costLevel * beyondRange(rr.id, leg.miles) * steady) / 100;
+        res.runningCost += (v * leg.miles * BASE_COST[f] * rr.factor * rr.cost * costTaper * costLevel * beyondRange(rr.id, leg.miles) * steady) / 100;
         // A disruption reduces the work this road actually performs. Keep
         // its reported miles, map traffic and carried flows on that same basis.
         // Service and price boosts change receipts, not physical volume.
-        const carriedVolume = v * (input.disruption?.[rr.id] ?? 1);
+        const carriedVolume = v * rr.disruption;
         if (f === 'passengers') res.passengerMiles += carriedVolume * leg.miles;
         else res.tonMiles += carriedVolume * leg.miles;
         for (const k of keysOf(leg)) density[k] = (density[k] ?? 0) + carriedVolume;
-        const c = carried[rr.id]!.get(ck) ?? { from, to, freight: f, volume: 0, revenue: 0 };
+        const rows = rr.rows;
+        let c = rows.get(ck);
+        if (!c) {
+          c = { from, to, freight: f, volume: 0, revenue: 0 };
+          rows.set(ck, c);
+        }
         if (!roadsCarried.has(rr.id)) {
           c.volume += carriedVolume;
           roadsCarried.add(rr.id);
         }
         c.revenue += revenue;
-        carried[rr.id]!.set(ck, c);
       }
       if (over && overRevenue > 0) {
         // A route can revisit a road. Attribute the edge road's earnings to
@@ -499,10 +528,7 @@ export function operateMonth(input: OperateInput): MonthTraffic {
     res.expenses = res.runningCost + res.upkeep;
     res.interest = input.interest?.[rr.id] ?? (rr.bonds * BOND_INTEREST) / 12;
     res.net = res.gross - res.expenses - res.interest;
-    topFlows[rr.id] = [...carried[rr.id]!.values()]
-      .filter((flow) => flow.volume > 0)
-      .map((flow) => ({ ...flow, revenue: flow.revenue * revenueFactor(rr.id, flow.freight) }))
-      .sort((a, b) => b.revenue - a.revenue).slice(0, 6);
+    topFlows[rr.id] = largestCarriedFlows(carried[rr.id]!.values(), f => revenueFactor(rr.id, f));
   }
   // What the deals came to, after the same strikes, service and boosts as the rest of the road's freight.
   const rebates = deals.length
