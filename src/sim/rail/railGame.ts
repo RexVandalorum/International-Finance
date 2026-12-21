@@ -253,7 +253,7 @@ interface FlowPlan {
   book: RouteBook;
   base: string;
   built: BuiltSegment[];
-  /** Towns grown from villages when it was planned. */
+  /** Ordered demand/geometry signatures for towns grown from villages. */
   promoted: string[];
 }
 const flowCache = new Map<string, FlowPlan>();
@@ -271,17 +271,32 @@ const remember = <T,>(m: Map<string, T>, k: string, v: T) => {
  */
 type WorldInputs = { scenarioId: string; finds?: Find[]; promoted?: PromotedTown[]; cut?: Record<string, string[]>; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }>; sandbox?: Sandbox; wound?: string[]; trunks?: { pairs?: Record<string, number> } };
 let lastWorld: { sig: unknown[]; world: World } | undefined;
+// A route shape includes weights and spur endpoints, not just company and
+// station ids. Sandbox roads reuse ids between seeds; spun-off roads may
+// begin with their own track. These keys are never serialized in saves.
+const segmentShape = (s: Segment) => [s.from, s.to, s.miles, s.junction?.on[0], s.junction?.on[1], s.junction?.along[0], s.junction?.along[1]];
+const builtShape = (s: BuiltSegment) => JSON.stringify([s.railroad, ...segmentShape(s), s.stops ?? []]);
+const roadShape = (r: Railroad) => [r.id, r.gauge, r.segments.map(segmentShape)];
+const townShape = (p: PromotedTown) => JSON.stringify([p.id, p.population, p.trade, p.west, p.at, p.name, p.state, p.year, p.hilly]);
+const addSegmentSignature = (sig: unknown[], s: Segment) => {
+  sig.push(s.from, s.to, s.miles, s.junction?.on[0], s.junction?.on[1], s.junction?.along[0], s.junction?.along[1], s.stops?.length);
+  for (const stop of s.stops ?? []) sig.push(stop);
+};
+const addRoadSignature = (sig: unknown[], r: Railroad) => {
+  sig.push(r.id, r.name, r.short, r.gauge, r.segments.length);
+  for (const s of r.segments) addSegmentSignature(sig, s);
+};
 function worldSignature(state: WorldInputs): unknown[] {
   const sig: unknown[] = [state.scenarioId];
   for (const f of state.finds ?? []) sig.push(f.city, f.industry, f.secretUntil);
   sig.push('|');
-  for (const p of state.promoted ?? []) sig.push(p.id);
+  for (const p of state.promoted ?? []) sig.push(p.id, p.population, p.trade, p.west, p.at[0], p.at[1], p.name, p.state, p.year, p.hilly);
   sig.push('|');
-  for (const k in state.cut ?? {}) sig.push(k, state.cut![k], state.cut![k]!.length);
+  for (const k in state.cut ?? {}) sig.push(k, state.cut![k]!.length, ...state.cut![k]!);
   sig.push('|');
-  for (const r of state.founded ?? []) sig.push(r.id, r.name);
+  for (const r of state.founded ?? []) addRoadSignature(sig, r);
   sig.push('|');
-  for (const b of state.built ?? []) sig.push(b.railroad, b.from, b.to, b.stops, b.stops?.length);
+  for (const b of state.built ?? []) { sig.push(b.railroad); addSegmentSignature(sig, b); }
   sig.push('|');
   for (const u of state.upgrades ?? []) sig.push(u.railroad, u.from, u.to, u.double, u.rail, u.stop);
   sig.push('|');
@@ -296,7 +311,10 @@ function worldSignature(state: WorldInputs): unknown[] {
   const pairs = state.trunks?.pairs;
   for (const k in pairs ?? {}) sig.push(k, pairs![k]);
   const sb = state.sandbox;
-  if (sb) sig.push('|', sb, sb.shift, sb.closed, sb.closed?.length, sb.absent, sb.absent?.length, sb.madeRoads, sb.madeRoads?.length, sb.newBarons, sb.newBarons?.length, sb.arrivals);
+  if (sb) {
+    sig.push('|', sb, sb.shift, sb.closed?.length, ...(sb.closed ?? []), sb.absent?.length, ...(sb.absent ?? []), sb.madeRoads?.length, sb.newBarons, sb.newBarons?.length, sb.arrivals);
+    for (const r of sb.madeRoads ?? []) addRoadSignature(sig, r);
+  }
   return sig;
 }
 const sameSignature = (a: unknown[], b: unknown[]) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -319,7 +337,7 @@ function worldFor(state: WorldInputs): World {
   const madeRoads = state.sandbox?.madeRoads ?? [];
   const newBarons = state.sandbox?.newBarons ?? [];
   const arrivals = state.sandbox?.arrivals;
-  const madeKey = madeRoads.length || newBarons.length || arrivals ? `|mk:${madeRoads.map((r) => r.id).join(',')}:${newBarons.map((b) => b.id).join(',')}:${arrivals ? Object.entries(arrivals).map(([k, v]) => `${k}@${v.join('.')}`).join(',') : '-'}` : '';
+  const madeKey = madeRoads.length || newBarons.length || arrivals ? `|mk:${JSON.stringify(madeRoads.map(roadShape))}:${newBarons.map((b) => b.id).join(',')}:${arrivals ? Object.entries(arrivals).map(([k, v]) => `${k}@${v.join('.')}`).join(',') : '-'}` : '';
   const sandKey = closed.length || absent.length || shift || madeKey ? `|sb:${shift}:${closed.join(',')}:${absent.join(',')}${madeKey}` : '';
   const built = state.built ?? [];
   const upgrades = state.upgrades ?? [];
@@ -335,13 +353,16 @@ function worldFor(state: WorldInputs): World {
   // Contracts and quarrels between roads change which way the freight goes, as a new shape of the track would.
   const pairs = state.trunks?.pairs;
   const pairKey = pairs && Object.keys(pairs).length ? `|ix:${Object.entries(pairs).map(([k, v]) => `${k}=${v}`).join(',')}` : '';
-  const shapeKey = `${Object.entries(merged).map(([k, v]) => `${k}>${v}`).join(',')}|${Object.entries(gauges).map(([k, v]) => `${k}=${v}`).join(',')}${sandKey}${cutKey}${pairKey}`;
-  const nameKey = Object.keys(renamed).length ? `|${Object.entries(renamed).map(([k, v]) => `${k}:${v.name}`).join(',')}` : '';
+  const foundedTrack = founded.filter(r => r.segments.length);
+  const foundedShape = foundedTrack.length ? `|ft:${JSON.stringify(foundedTrack.map(roadShape))}` : '';
+  const shapeKey = `${Object.entries(merged).map(([k, v]) => `${k}>${v}`).join(',')}|${Object.entries(gauges).map(([k, v]) => `${k}=${v}`).join(',')}${sandKey}${cutKey}${pairKey}${foundedShape}`;
+  const nameKey = Object.keys(renamed).length ? `|${Object.entries(renamed).map(([k, v]) => `${k}:${v.name}:${v.short}`).join(',')}` : '';
   const promoted = state.promoted ?? [];
-  const trackKey = `${state.scenarioId}|${shapeKey}${promoted.length ? `|v:${promoted.map((p) => p.id).join(',')}` : ''}|${built.map((b) => `${b.railroad}:${b.from}-${b.to}${b.stops?.length ? `/${b.stops.join('/')}` : ''}`).join(',')}`;
+  const trackKey = `${state.scenarioId}|${shapeKey}${promoted.length ? `|v:${JSON.stringify(promoted.map(townShape))}` : ''}|${JSON.stringify(built.map(builtShape))}`;
   // Strikes the country knows of mark their towns for what they are now.
   const struck = publicFinds(state);
-  const key = `${trackKey}${nameKey}|${founded.map((r) => `${r.id}:${r.name}`).join(',')}|${upgrades.map((u) => `${u.railroad}:${u.from}-${u.to}:${u.double ? 'd' : ''}${u.rail ?? ''}${u.stop ? `@${u.stop}` : ''}`).join(',')}${struck.length ? `|f:${struck.map((f) => `${f.city}=${f.industry}`).join(',')}` : ''}`;
+  const madeDetails = madeRoads.length ? `|md:${JSON.stringify(madeRoads)}` : '';
+  const key = `${trackKey}${nameKey}${madeDetails}|${founded.map((r) => `${r.id}:${r.name}`).join(',')}|${upgrades.map((u) => `${u.railroad}:${u.from}-${u.to}:${u.double ? 'd' : ''}${u.rail ?? ''}${u.stop ? `@${u.stop}` : ''}`).join(',')}${struck.length ? `|f:${struck.map((f) => `${f.city}=${f.industry}`).join(',')}` : ''}`;
   let world = worlds.get(key);
   if (!world) {
     const base = getRailScenario(state.scenarioId);
@@ -388,9 +409,9 @@ function worldFor(state: WorldInputs): World {
     if (!plan) {
       // New track only adds to the map: start from the routes of the last shape it grew from.
       const base = `${state.scenarioId}|${shapeKey}`;
-      const sameKey = (a: BuiltSegment, b: BuiltSegment) => a.railroad === b.railroad && a.from === b.from && a.to === b.to;
+      const sameKey = (a: BuiltSegment, b: BuiltSegment) => builtShape(a) === builtShape(b);
       // A village grown into a town only adds a place: the routes already found between the others still hold.
-      const ids = promoted.map((p) => p.id);
+      const ids = promoted.map(townShape);
       const grewFrom = (p: FlowPlan) => p.promoted.length <= ids.length && p.promoted.every((id, i) => id === ids[i]);
       const growth = (p: FlowPlan) => p.built.length + p.promoted.length;
       let older: FlowPlan | undefined;
@@ -399,7 +420,10 @@ function worldFor(state: WorldInputs): World {
       }
       const known = older ? routesStillGood(older.book, network, built.slice(older.built.length).flatMap((b) => b.junction ? b.junction.on.map((end, i) => ({ from: end, to: b.to, miles: b.miles + b.junction!.along[i]! })) : [b])) : undefined;
       const { flows, book } = planFlows(network, known);
-      plan = { flows, book, base, built, promoted: ids };
+      // Snapshot the route inputs, so an in-place correction cannot turn
+      // an older route book into an apparent prefix of different track.
+      const snapshot = built.map(b => ({ ...b, ...(b.stops ? { stops: [...b.stops] } : {}), ...(b.junction ? { junction: { on: [...b.junction.on] as [string, string], at: [...b.junction.at] as [number, number], along: [...b.junction.along] as [number, number] } } : {}) }));
+      plan = { flows, book, base, built: snapshot, promoted: ids };
       remember(flowCache, trackKey, plan);
     }
     const flows = plan.flows;

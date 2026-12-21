@@ -1,4 +1,4 @@
-import { cityNumber, findRoute, GAUGE_BREAK_PENALTY, INTERCHANGE_PENALTY, milesFrom, type Network } from './network';
+import { cityNumber, findRoute, routeFinderForOrigin, GAUGE_BREAK_PENALTY, INTERCHANGE_PENALTY, milesFrom, type Network } from './network';
 import type { City, Freight, Route } from './types';
 import { isSouth, onEra } from './era';
 
@@ -134,7 +134,11 @@ export function routeCost(network: Network, route: Route, freight: Freight, rate
 
 /** A handful of distinct routes between two cities: the best, then the best avoiding each railroad it uses. */
 export function candidateRoutes(network: Network, from: string, to: string): Route[] {
-  const best = findRoute(network, from, to);
+  return candidates(to, (dest, exclude) => findRoute(network, from, dest, exclude));
+}
+
+function candidates(to: string, find: (to: string, exclude?: ReadonlySet<string>) => Route | null): Route[] {
+  const best = find(to);
   if (!best) return [];
   const routes = [best];
   const seen = new Set([signature(best)]);
@@ -147,7 +151,7 @@ export function candidateRoutes(network: Network, from: string, to: string): Rou
       if (tried.has(leg.railroad)) continue;
       tried.add(leg.railroad);
       const exclude = new Set([leg.railroad]);
-      const alt = findRoute(network, from, to, exclude);
+      const alt = find(to, exclude);
       if (alt && !seen.has(signature(alt)) && alt.miles < best.miles * 1.6) {
         seen.add(signature(alt));
         routes.push(alt);
@@ -223,16 +227,16 @@ export function buildFlows(network: Network, known?: RouteBook): Flow[] {
 export function planFlows(network: Network, known?: RouteBook): { flows: Flow[]; book: RouteBook } {
   const cities = network.scenario.cities;
   const routeCache: RouteBook = new Map();
-  const routesFor = (a: string, b: string) => {
-    const k = `${a}>${b}`;
-    let r = routeCache.get(k);
-    if (!r) routeCache.set(k, (r = known?.get(k) ?? candidateRoutes(network, a, b)));
-    return r;
-  };
-
   const flows: Flow[] = [];
   for (const origin of cities) {
     if (!FREIGHTS.some((f) => (origin.ships?.[f] ?? 0) > 0)) continue;
+    const find = routeFinderForOrigin(network, origin.id);
+    const routesFor = (to: string) => {
+      const k = `${origin.id}>${to}`;
+      let r = routeCache.get(k);
+      if (!r) routeCache.set(k, (r = known?.get(k) ?? candidates(to, find)));
+      return r;
+    };
     // The shortest track miles to every town bound each pair's pull from above (the route taken
     // is never shorter), so the pairs too far apart to trade are known before any route is found.
     const miles = milesFrom(network, origin.id);
@@ -260,7 +264,7 @@ export function planFlows(network: Network, known?: RouteBook): { flows: Flow[];
           untraced += r.most;
           continue;
         }
-        const routes = routesFor(origin.id, r.city.id);
+        const routes = routesFor(r.city.id);
         if (!routes.length) continue;
         const pull = draw(r.city, freight);
         const w = pull * Math.pow(Math.max(routes[0]!.miles, 40), -DISTANCE_DECAY);
