@@ -34,7 +34,7 @@
 .barons-desk .desk-continue .primary{white-space:nowrap;padding:4px 10px}
 .barons-desk .desk-delivery label{white-space:nowrap;cursor:pointer}
 .barons-desk .desk-delivery select{width:auto}
-.barons-desk .desk-edit button,.barons-desk .tile-editor button:not(.link),.barons-desk .desk-continue button:not(.primary){border:1px solid var(--rule);border-radius:3px;background:var(--paper-row);color:var(--ink);padding:4px 9px}
+.barons-desk .desk-edit button,.barons-desk .tile-editor button:not(.link),.barons-desk .desk-continue>button:not(.primary){border:1px solid var(--rule);border-radius:3px;background:var(--paper-row);color:var(--ink);padding:4px 9px}
 .barons-desk .desk-edit button:hover,.barons-desk .tile-editor button:not(.link):hover{border-color:var(--ink)}
 .desk-tabs{position:sticky;top:0;background:var(--ground);z-index:3;grid-template-columns:repeat(6,minmax(0,1fr));border-block:3px double var(--ornament);padding:6px 0}
 .baron-drawer .desk-tabs{padding-right:32px}
