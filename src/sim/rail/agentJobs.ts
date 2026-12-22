@@ -124,7 +124,7 @@ export function jobProblem(state: RailGameState, job: JobId, target?: string): s
   if (on) return `He is busy (${JOBS[on.job].label.toLowerCase()}), with ${on.months} month${on.months === 1 ? '' : 's'} left.`;
   if (spec.target === 'baron') {
     const b = target ? worldOf(state).scenario.barons.find((x) => x.id === target) : undefined;
-    if (!b || b.id === state.playingAs || !baronActive(state, b)) return 'Name the rival.';
+    if (!b || b.firm || b.id === state.playingAs || !baronActive(state, b)) return 'Name the rival.';
     if (job === 'dig' && (state.agentAfter?.dirt?.[b.id] ?? 0) > 0) return 'His past is out already.';
   }
   if (job === 'hasten' && !suits(state).length) return 'No suit of yours is waiting on a verdict.';

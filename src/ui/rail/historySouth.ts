@@ -300,4 +300,22 @@ export const SOUTH_EPISODES: Episode[] = [
     ],
     milestones: [['1868', 'North Carolina\'s legislature votes millions in special tax bonds for railroads'], ['1870', 'Alabama endorses the Alabama and Chattanooga at sixteen thousand dollars a mile'], ['1871', 'The Alabama and Chattanooga defaults, and Georgia\'s governor Bullock flees'], ['1872', 'Georgia repudiates its endorsements'], ['1879', 'North Carolina repudiates the special tax bonds, and the Readjusters win Virginia'], ['1884', 'Arkansas repudiates its railroad bonds']],
   },
+  {
+    id: 'holding-companies', scenario: S, title: 'The holding companies', years: '1871 to 1894',
+    paragraphs: [
+      'A railroad\'s charter usually did not let it own the stock of another. The Pennsylvania\'s Tom Scott and his friends found the way around it in 1871, when they put the shares of Southern roads in a separate company, the Southern Railway Security Company. The South had no capital and its shares were cheap. Within two years the company had an interest in lines from Richmond to Atlanta and west to Memphis. The panic of 1873 cut off its money, and it sold nearly everything over the next few years.',
+      'The Richmond and West Point Terminal Railway and Warehouse Company was chartered in Virginia in 1880 for the Richmond and Danville, whose own charter let it buy only the roads it touched. In 1886 the Terminal bought the Richmond and Danville itself, and soon after the East Tennessee, Virginia and Georgia and the Central of Georgia. John Inman of Tennessee, a cotton broker in New York, was its president from 1888.',
+      'It was built on bonds secured by the stock of its own roads, and the roads could not earn the interest. A committee of investigation reported in 1892, receivers followed, and in 1894 J. P. Morgan put the wreck together again as the Southern Railway.',
+    ],
+    milestones: [['1871', 'The Southern Railway Security Company is formed'], ['1873', 'The panic ends its buying'], ['1880', 'The Richmond Terminal is chartered'], ['1886', 'It buys the Richmond and Danville'], ['1888', 'It buys the Central of Georgia, and John Inman is president'], ['1892', 'It goes to receivers'], ['1894', 'Morgan forms the Southern Railway']],
+  },
+  {
+    id: 'fink-pool', scenario: S, title: 'Albert Fink\'s association', years: '1875 to 1887',
+    paragraphs: [
+      'After the war too many roads and steamship lines wanted the same cotton, and they cut rates until none of them earned its interest. Albert Fink, a German engineer who had built the bridges of the Louisville and Nashville and become its vice president, worked out what a ton cost to carry and showed that the rate wars were ruinous.',
+      'In 1875 the Southern roads formed the Southern Railway and Steamship Association with Fink as its commissioner. It published one tariff, and gave each road a share of the business to each competitive town. A road that carried more than its share paid part of the money over to the others. Members put down deposits against cheating, and cheated all the same, with rebates, false weights and false classes of freight.',
+      'Fink went to New York in 1877 to do the same for the trunk lines. The Southern association was reckoned the best run pool in the country, and lasted until the Interstate Commerce Act forbade pooling in 1887.',
+    ],
+    milestones: [['1875', 'The association is formed at Atlanta'], ['1877', 'Fink leaves for the trunk lines\' pool in New York'], ['1887', 'The Interstate Commerce Act forbids pooling']],
+  },
 ];

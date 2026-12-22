@@ -127,6 +127,38 @@ export interface Baron {
   leavesText?: string;
   /** A line the baron takes over from another in a given year, if it is still theirs; or several, each in its year. */
   takesOver?: TakeOver | TakeOver[];
+  /** A holding company and not a man: how it raises its money and what it buys (holding.ts). */
+  firm?: HoldingRules;
+}
+
+/** How a holding company lives and dies. Its founding is the arrival of the baron it stands for. */
+export interface HoldingRules {
+  /** Its name on the map's key. */
+  short: string;
+  /** Who runs it, first to last: the first still in the game is named. */
+  sponsors: string[];
+  /** Money paid in by its subscribers, on the calendar. The first founds it. */
+  calls: { at: [number, number]; amount: number; text?: string }[];
+  /** The roads it most wants, in order. */
+  targets: string[];
+  /** Roads it goes after on dates of history, if it can. */
+  dated?: { railroad: string; at: [number, number] }[];
+  /** What the bankers lend it on its stocks, as a share of their price. It buys only with its own money when missing. */
+  borrows?: number;
+  /** From this date it pays its holders out of new borrowing, this share of its stocks' price each half-year. */
+  milks?: { at: [number, number]; share: number };
+  /** When it stops buying, and whether a panic stops it sooner. */
+  until: [number, number];
+  stopsInPanic?: boolean;
+  stopText: string;
+  /** When it begins to sell, after it has stopped. */
+  sells?: { at: [number, number]; text: string };
+  /** When it fails, if it is deep enough in debt. It fails sooner if it cannot meet its interest. */
+  fails?: { at: [number, number]; text: string };
+  /** How far under the market it sells. */
+  discount: number;
+  /** The baron who takes what nobody else does. */
+  heir?: string;
 }
 
 /** A line passing from one baron (or the board) to another on the historical calendar. */
@@ -220,8 +252,22 @@ export interface RailScenario {
   bounds?: { west: number; east: number; south: number; north: number };
   /** Charters the roads hold when the game opens, beyond the states they run in: an Act of Congress for the Pacific roads. */
   charters?: Record<string, string[]>;
+  /** A rate pool of the whole region, formed on a date of history (association.ts). */
+  association?: AssociationRules;
   /** A race to a goal on the map, with its rules. */
   race?: RaceRules;
+}
+
+/** A pool of every road in a region, with a commissioner over it. */
+export interface AssociationRules {
+  name: string;
+  short: string;
+  commissioner: string;
+  /** When it forms, and when the law ends it. */
+  from: [number, number];
+  until: [number, number];
+  text: string;
+  endText: string;
 }
 
 /**

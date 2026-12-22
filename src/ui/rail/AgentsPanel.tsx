@@ -86,7 +86,7 @@ function Tile({ id, open, setOpen, icon, title, who, cost, busy, flag, word }: {
 
 /** The jobs a post can be given, with a rival to name where one is wanted. */
 function Jobs({ game, act, post }: { game: RailGameState; act: (a: RailAction) => void; post: Post }) {
-  const barons = worldOf(game).scenario.barons.filter((b) => b.id !== game.playingAs && baronActive(game, b));
+  const barons = worldOf(game).scenario.barons.filter((b) => b.id !== game.playingAs && !b.firm && baronActive(game, b));
   const [baron, setBaron] = useState('');
   const theBaron = barons.some((b) => b.id === baron) ? baron : barons[0]?.id ?? '';
   const on = jobOf(game, post);
@@ -130,7 +130,7 @@ function Jobs({ game, act, post }: { game: RailGameState; act: (a: RailAction) =
 /** The newspaper man's jobs are the stories he writes for money. */
 function Stories({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
   const { network, scenario } = worldOf(game);
-  const barons = scenario.barons.filter((b) => b.id !== game.playingAs && baronActive(game, b));
+  const barons = scenario.barons.filter((b) => b.id !== game.playingAs && !b.firm && baronActive(game, b));
   const roads = [...network.railroads.values()].filter((r) => game.companies[r.id] && game.companies[r.id]!.receivership === 0).sort((a, b) => a.short.localeCompare(b.short));
   const [pick, setPick] = useState<Partial<Record<Story, string>>>({});
   const targetOf = (s: Story) => {

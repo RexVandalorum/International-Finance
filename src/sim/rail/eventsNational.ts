@@ -1,4 +1,5 @@
 import { PLAYER } from './control';
+import { federal, passed } from './federal';
 import type { RailGameState, RailNews } from './railGame';
 
 // The country's history from Jackson's war on the Bank to the Crash, for a
@@ -202,8 +203,14 @@ export const NATIONAL_TIMELINE: NationalEvent[] = [
   {
     id: 'us-interstate-commerce', year: 1887, month: 2,
     run: (s, news) => {
+      // Congress may have passed it already, on its own motion or yours.
+      if (passed(s, 'interstate')) return;
+      const f = federal(s);
+      f.passed.push('interstate');
+      f.bills = f.bills.filter((b) => b.id !== 'interstate');
       for (const c of Object.values(s.companies)) if (c.controller !== PLAYER) c.rateIndex = Math.min(c.rateIndex, 1.1);
-      s.pools = [];
+      // A regional pool has deposits to give back, and closes its own books at the month's end.
+      s.pools = s.pools.filter((p) => p.assoc);
       news.push({ kind: 'politics', text: 'The Interstate Commerce Act. Rates must be reasonable and published, the long haul may not be charged less than the short, and pooling is forbidden. Every pool in the country is dissolved.' });
     },
   },

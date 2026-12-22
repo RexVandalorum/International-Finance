@@ -11,7 +11,7 @@ type Props = {
 export function PaintedPortraitControls({value,onChange,name,age,years,filters,onFiltersChange,matches}:Props) {
   const signature=JSON.stringify([age,filters]);
   const [pageState,setPage]=useState({signature:'',page:0});
-  const page=pageState.signature===signature?Math.min(pageState.page,Math.max(0,Math.ceil(matches.length/CATALOG_PAGE_SIZE)-1)):0;
+  const page=pageState.signature===signature?Math.min(pageState.page,Math.max(0,Math.ceil(matches.length/CATALOG_PAGE_SIZE)-1)):Math.max(0,Math.floor(matches.findIndex(s=>s.id===value?.painted?.sitter)/CATALOG_PAGE_SIZE));
   const offset=page*CATALOG_PAGE_SIZE;
   const design=value?.painted;
   const setDesign=(change:Partial<PaintedPortrait>)=>{ if(value && design) onChange({...value,painted:{...design,...change}}); };

@@ -9,6 +9,7 @@ import {
   SHELL_MARKUPS, payMix, termsFactor, type BuildSpec,
 } from '../building';
 import { laborPolicyProblem, setLaborPolicy } from '../labor';
+import { enroll, strike, type Association } from '../association';
 import { rateCap } from '../politics';
 import {
   candidates, leverValueOk, refreshSelf, setLeverValue, takePost, takePostProblem, POST_LABEL, POST_LEVERS, POSTS, SEVERANCE
@@ -223,17 +224,21 @@ export function roadsStep(state: RailGameState, action: RailAction): RailGameSta
       const np = next.pools.find((p) => p.id === action.pool)!;
       np.invited = np.invited.filter((id) => id !== action.railroad);
       if (action.type === 'joinPool') {
-        np.members.push(action.railroad);
+        if (np.assoc) enroll(next, np as Association, action.railroad);
+        else np.members.push(action.railroad);
         const rr = worldOf(state).network.railroads.get(action.railroad)!;
         next.companies[action.railroad]!.rateIndex = (rr.rateIndex ?? 1) * Math.pow(YEARLY_RATE_DRIFT, Math.max(0, state.year - worldOf(state).scenario.startYear));
-        next.news.push({ kind: 'pool', text: `Your ${rr.short} joins the pool and charges the standard tariff. Cutting below it will break the pool.` });
+        next.news.push({ kind: 'pool', text: `Your ${rr.short} joins the pool and charges the standard tariff. ${np.assoc ? `It is allotted ${((np.assoc.allot[action.railroad] ?? 0) * 100).toFixed(1)}% of the traffic the members compete for.` : 'Cutting below it will break the pool.'}` });
       }
       return next;
     }
     case 'leavePool': {
       if (!canManage(state, action.railroad) || !state.pools.some((p) => p.members.includes(action.railroad))) return state;
       const next = structuredClone(state);
-      for (const p of next.pools) p.members = p.members.filter((id) => id !== action.railroad);
+      for (const p of next.pools) {
+        if (p.assoc && p.members.includes(action.railroad)) strike(next, p as Association, action.railroad);
+        else p.members = p.members.filter((id) => id !== action.railroad);
+      }
       next.pools = next.pools.filter((p) => p.members.length >= 2);
       return next;
     }
