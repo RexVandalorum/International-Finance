@@ -144,7 +144,7 @@ export interface ShellOfficer {
 
 export const ROLE_LABEL: Record<ShellRole, string> = { president: 'President', treasurer: 'Treasurer', counsel: 'Counsel' };
 export const ROLE_DUTY: Record<ShellRole, string> = {
-  get president() { return isGermany(eraOf()) ? 'Sees the company\'s shares into the hands of the men who decide for the Customs Union, where they will do most good. Without him none go to them.' : `Sees the company's shares into the hands of members of ${CONGRESS}, where they will do most good. Without him none go to ${inNation(eraOf(), 'Washington', 'Westminster', 'Berlin')}.`; },
+  get president() { return isGermany(eraOf()) ? 'Sees the company\'s shares into the hands of the men who decide for the Customs Union, or later in the Reichstag, where they will do most good. Without him none go to them.' : `Sees the company's shares into the hands of members of ${CONGRESS}, where they will do most good. Without him none go to ${inNation(eraOf(), 'Washington', 'Westminster', 'Berlin')}.`; },
   treasurer: 'Keeps two sets of books, so the contracts look above board and reporters find less to print. Without him the talk builds half as fast again.',
   counsel: 'Fights the suits and the committee, keeps you out of jail, and talks the fines and the clawback down. He helps with every suit against you, not only this company\'s.',
 };

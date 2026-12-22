@@ -7,7 +7,7 @@ import { legalChance } from './difficulty';
 import { attorneyOf, pressTerms } from './agents';
 import { hired, reachIn } from './lobbyist';
 import { callIn, iousIn } from './favours';
-import { governorOf } from './stateBills';
+import { governorOf, theHouse } from './stateBills';
 import { senateFactor } from './office';
 import { isGateway, isMania, isPacific, isSouth, onEra, refill, inNation, nationOf, isGermany } from './era';
 import { SOUTH_LAND_GRANT_STATES } from './south';
@@ -320,7 +320,7 @@ export function applyBillMove(state: RailGameState, body: string, b: BillTrack, 
   const push = movePush(state, move, body);
   b.support = Math.max(-1, Math.min(1, b.support + push * side));
   if (m.once && move !== 'testify') (b.used ??= []).push(move);
-  const where = body === CONGRESS ? CONGRESS : `the ${body} legislature`;
+  const where = body === CONGRESS ? CONGRESS : theHouse(body);
   // A title that names a road keeps its capitals.
   const what = /^(The|Honoring) /.test(title) ? title.charAt(0).toLowerCase() + title.slice(1) : title.toLowerCase();
   switch (move) {
@@ -375,7 +375,7 @@ export function applyBillMove(state: RailGameState, body: string, b: BillTrack, 
           ? `A rival paper prints who paid for the leaders on ${what}. Members who were moved by them now vote the other way.`
           : body === CONGRESS
             ? `${inNation(state.scenarioId, 'A House committee subpoenas the accounts.', 'A select committee calls for the accounts.', 'A dismissed clerk sends copies of the accounts to the ministers.')} Your money has been reaching members voting on ${what}. Members who took it now vote the other way to save their seats.`
-            : `A clerk in the ${body} capitol talks. Your money has been reaching members voting on ${what}. Those who took it now vote the other way to save their seats.`;
+            : `A clerk ${isGermany(state.scenarioId) ? 'of the chamber' : `in the ${body} capitol`} talks. Your money has been reaching members voting on ${what}. Those who took it now vote the other way to save their seats.`;
     news.push({ ...(body === CONGRESS && (move === 'senator' || move === 'dinners') ? { pop: 'inquiry' as const, reasons: [move === 'senator' ? 'A member on retainer' : 'Dinners for the committee', `Money to members voting on ${what}`] } : {}), kind: 'scandal', text });
     offence(state, rng, news, {
       states: body === CONGRESS ? [] : [body],

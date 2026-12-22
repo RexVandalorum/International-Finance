@@ -128,6 +128,8 @@ export interface BridgeRule {
   years: number;
   /** Steamboats work it, and now and then run into the piers. */
   navigable?: boolean;
+  /** Ground the army holds: what its towers, gates and mine chambers add to a bridge's cost, and the months its engineers take over the plans. */
+  forts?: { cost: number; months: number };
   /** No promoter or baron tries it before the first bridge opens. */
   bar?: boolean;
 }

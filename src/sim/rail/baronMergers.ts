@@ -1,6 +1,7 @@
 import { notYetArrived } from './arrival';
 import { BOARD, PLAYER } from './control';
-import { isFever } from './era';
+import { historyOn } from './germany';
+import { isGermany, isFever } from './era';
 import { comingFor } from './consolidation';
 import { absorb, mergerTerms, mixProblem, type MergerMix } from './merger';
 import { coin } from './money';
@@ -112,8 +113,10 @@ export function baronMergersMonth(state: RailGameState, news: RailNews[]): void 
   }
   // The barons take the measure of the field for a year before they start buying it up.
   if (state.worthHistory.length < 12 || roll(state, 'baron-merger') >= CHANCE) return;
-  // Railroad Fever has consolidations of its own among the rival roads; there the barons only come for yours.
-  const list = deals(state).filter((d) => !isFever(state.scenarioId) || d.kind === 'yours');
+  // Railroad Fever has consolidations of its own among the rival roads, and in Germany the ministries let two roads join only when
+  // history did (germanCalendar.ts); there the barons only come for yours.
+  const kept = isFever(state.scenarioId) || (isGermany(state.scenarioId) && historyOn(state));
+  const list = deals(state).filter((d) => !kept || d.kind === 'yours');
   const d = list[0];
   if (!d) return;
   if (d.kind === 'yours') {

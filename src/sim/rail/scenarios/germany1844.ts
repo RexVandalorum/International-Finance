@@ -357,7 +357,7 @@ export const germany1844: RailScenario = {
   name: 'Iron and Empire',
   region: 'Germany',
   startYear: 1844,
-  endYear: 1865,
+  endYear: 1871,
   startingCash: 200_000,
   currency: 'ℳ',
   opening: 'There is no Germany. There are thirty-nine governments, a customs union, and twenty short railroads that stop at each other\'s borders.',

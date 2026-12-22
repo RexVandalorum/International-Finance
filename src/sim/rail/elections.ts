@@ -1,4 +1,4 @@
-import { noChamber, PRUSSIAN_ELECTIONS } from './germanPolitics';
+import { noChamber, PRUSSIAN_ELECTIONS, REICHSTAG, REICHSTAG_ELECTIONS } from './germanPolitics';
 import { priced } from './prices';
 import { bossRaceLift } from './bossData';
 import type { Rng } from '../rng';
@@ -68,6 +68,11 @@ function prussiaVotes(state: RailGameState, rng: Rng, news: RailNews[]): void {
     kind: 'politics',
     text: `Prussia chooses a new chamber.${note}${res?.from && !note ? ` ${flipWords([res])}` : ''}${l.mood > before + 0.1 ? ' Berlin turns friendlier to the railroads.' : l.mood < before - 0.1 ? ' Berlin turns cooler to the railroads.' : ''} Any officials you had bought must be bought again.`,
   });
+}
+
+/** The year the Reichstag is next chosen, once there is one. */
+export function nextReichstag(state: RailGameState): number | undefined {
+  return state.legislatures?.[REICHSTAG] ? REICHSTAG_ELECTIONS.find(([y, m]) => y * 12 + m >= state.year * 12 + state.month)?.[0] : undefined;
 }
 
 /** Year and month of the next November election. */
@@ -222,6 +227,11 @@ function settleRaces(state: RailGameState, rng: Rng): { won: number; backed: num
 export function electionsMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
   if (isGermany(state.scenarioId)) {
     if (state.legislatures && generalElectionNow(state)) prussiaVotes(state, rng, news);
+    if (state.legislatures?.[REICHSTAG] && REICHSTAG_ELECTIONS.some(([y, m]) => y === state.year && m === state.month)) {
+      seatFromRecord(state, REICHSTAG, nowOf(state) + 0.05, true);
+      state.legislatures[REICHSTAG]!.bought = 0;
+      delete state.campaigns?.[REICHSTAG];
+    }
     return;
   }
   const britain = isMania(state.scenarioId);

@@ -36,12 +36,12 @@ export const GERMAN_HELP: Partial<Record<HelpTopic, Partial<HelpEntry>>> = {
   capital: { history: 'A share had to be paid in full before it could be traded, after 1844. The state liked a round capital that matched the engineer\'s estimate, and was slow to allow more when the estimate proved wrong.' },
   pools: { history: 'The Union of German Railroad Administrations, begun by ten Prussian roads in 1846, agreed on couplings, tickets and the division of through receipts across thirty governments. The North German Union of 1848 and others after it shared the traffic itself.' },
   lobbyist: {
-    game: 'A man who knows the ministries. Spend on him each month and point him at the governments you need, and he opens doors for your concessions, shuts them on your rivals\', and speaks up in the committees of the Customs Union.',
+    game: 'A man who knows the ministries. Spend on him each month and point him at the governments you need, and he opens doors for your concessions, shuts them on your rivals\', and speaks up in the committees of the Customs Union, and later of the Reichstag.',
     history: 'Nobody in a German ministry took a bribe, and nearly everybody took advice from a friend. A seat on a board after retirement was thought quite proper.',
   },
   debates: {
     title: 'Before the governments',
-    game: 'Measures before the Customs Union that touch the railroads, and concessions before each government. Click a measure to work it. Give evidence, take up the newspapers, give dinners, or set your men on it. A concession is worked from its own row.',
+    game: 'Measures before the Customs Union, and from 1866 the Reichstag, that touch the railroads, bills before the Prussian chamber, and concessions before each government. Click a measure to work it. Give evidence, take up the newspapers, give dinners, or set your men on it. A concession is worked from its own row.',
     history: 'The Customs Union met once a year in a different capital, and any one of its members could stop anything. It lowered the duty on iron, raised it, and lowered it again, and never once discussed a railroad.',
   },
   bosses: {
@@ -50,12 +50,12 @@ export const GERMAN_HELP: Partial<Record<HelpTopic, Partial<HelpEntry>>> = {
   },
   legislatures: {
     title: 'The governments',
-    game: 'A map of the German states, with the Customs Union in a tile out at sea, colored by the overlay you pick. Left-click one for its special projects and prices and whether your lobbyist works there. Right-click for its page. Only Prussia has a chamber that votes on railroads, from 1849.',
+    game: 'A map of the German states, with the Customs Union, and later the Reichstag, in a tile out at sea, colored by the overlay you pick. Left-click one for its special projects and prices and whether your lobbyist works there. Right-click for its page. Only Prussia has a chamber that takes up bills on railroads, from 1849, and from the autumn of 1854 a house of lords may throw out what it passes. In October 1866 Prussia takes Hanover, Electoral Hesse, Nassau, Frankfurt and Holstein, and what you had bought there is worth nothing.',
     history: 'In 1844 there were thirty-nine governments between the Alps and the Baltic, from the Emperor of Austria to the Prince of Schaumburg-Lippe. A railroad from Berlin to Frankfurt crossed nine of them. Some wanted the line in order to have it, and some in order that a neighbor should not.',
   },
   congress: {
-    title: 'The Customs Union',
-    game: 'The one body in which the German governments decide anything together. It sets the duties on iron and the rules of trade that bind every road in it.',
+    title: 'The Customs Union and the Reichstag',
+    game: 'The Customs Union is the one body in which the German governments decide anything together. It sets the duties on iron and the rules of trade that bind every road in it. From the end of 1866 that work passes to a Reichstag, elected by every man of twenty-five, with parties of its own.',
     history: 'Prussia drew the other states into one tariff between 1828 and 1834. Hanover and Oldenburg joined in 1854, the Hanse towns not for another thirty years. Austria was never asked.',
   },
   law: { history: 'The Rhineland kept the French code, with juries and open courts, and the rest of Prussia tried a man on paper behind closed doors until 1849. Debtors went to prison everywhere. Those who could reach Bremen went to America.' },

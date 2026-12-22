@@ -245,4 +245,33 @@ export const GERMAN_EPISODES: Episode[] = [
     ],
     milestones: [['1838', 'The Prussian railroad law'], ['1842', 'Prussia guarantees interest on five lines'], ['1852', 'The state buys the Lower Silesian-Märkisch'], ['1853', 'The railroad tax'], ['1859', 'The tax money is turned to other uses'], ['1862', 'Von der Heydt leaves the ministry of trade']],
   },
+  {
+    id: 'railroad-tax', scenario: S, title: 'The Crown\'s railroad shares', years: '1842 to 1870',
+    paragraphs: [
+      'In 1842 Prussia, which could not borrow without calling a parliament, found another way to have railroads. It set aside a fund, took a seventh of the stock of the lines it wanted, and guaranteed the other shareholders three and a half percent. The Cologne and Minden, the Lower Silesian and the Upper Silesian were built on that promise.',
+      'August von der Heydt, a banker from Elberfeld and minister of trade from the end of 1848, saw what could be done with it. When a road had to call on the guarantee he put in royal directors. When one asked for a loan, he asked for the management. By 1857 he ran the Lower Silesian, the Bergisch-Märkisch, the Aachen and Düsseldorf, the Stargard and Posen, the Wilhelm and the Upper Silesian.',
+      'The law of May 30, 1853, taxed the private railroads by their profits, and spent the money on their own shares. Von der Heydt reckoned that in some decades the state would own them all, and that they would have paid for it. The liberals who came in with the New Era did not care for the idea, and in 1859 the money went into the budget with the rest.',
+      'Bismarck cared for it still less when he needed cash. On July 18, 1865, the Cologne and Minden paid thirteen million thalers to be rid of the Crown\'s right to buy it. The next year he had his war.',
+    ],
+    milestones: [['1842', 'The railroad fund'], ['1850', 'Royal directors on the Lower Silesian'], ['1853', 'The railroad tax'], ['1857', 'The Upper Silesian goes the same way'], ['1859', 'The tax goes to the budget'], ['1865', 'The Cologne and Minden buys its freedom']],
+  },
+  {
+    id: 'war-by-timetable', scenario: S, title: 'War by timetable', years: '1859 to 1871',
+    paragraphs: [
+      'Helmuth von Moltke wrote about railroads before there were many to write about, and sat on the board of the Berlin and Hamburg. As chief of the General Staff he gave them an office of their own. It wanted to know of every line how many trains a day it could pass, where they could be watered, and how long a corps took to get off them.',
+      'In 1866 the Prussians had five lines to the border of Saxony and Bohemia, and the Austrians had one. A hundred and ninety-seven thousand men came up in three weeks. Behind them it went badly. Stores were sent forward that nobody could unload, and thousands of loaded cars stood on the sidings, so the men in front went hungry.',
+      'By 1870 there was a plan for every day. Six lines from the north and three from the south ran without a halt, and in eighteen days the German armies stood on the French frontier. The French had double track nearly all the way and no plan at all. Generals telegraphed to Paris to ask where their brigades were.',
+      'The peace brought the first railroad that belonged to all Germany, the lines of the French Eastern Company in Alsace and Lorraine. They were counted as three hundred and twenty-five million francs of the five thousand million that France had to pay.',
+    ],
+    milestones: [['1864', 'Troop trains to Holstein'], ['1866', 'Five lines to Bohemia'], ['1870', 'Nine lines to the Rhine'], ['1871', 'The Imperial Railways in Alsace-Lorraine']],
+  },
+  {
+    id: 'empire-1871', scenario: S, title: 'From thirty-nine states to one Empire', years: '1864 to 1871',
+    paragraphs: [
+      'Prussia and Austria took Schleswig and Holstein from Denmark in 1864, and could not agree what to do with them. Two years later they fought, and most of the other governments took the Austrian side. It cost four of them their existence. Hanover, Electoral Hesse, Nassau and the free city of Frankfurt became Prussian, and for the first time the two halves of the kingdom touched.',
+      'The rest of the north joined a Confederation with a Reichstag elected by every man of twenty-five. The south kept its kings and its railroads, and sent deputies to Berlin to talk about tariffs. In the summer of 1870 it went to war beside Prussia, and in January 1871 William became German Emperor, in the palace of the kings of France.',
+      'The new constitution gave the Empire a watch over the railroads and hardly any power to use it. Some fifty managements still set their own rates. Bismarck thought the Empire should buy them all, and spent the next years finding out how many kings would rather it did not.',
+    ],
+    milestones: [['1864', 'War with Denmark'], ['1866', 'Königgrätz and the annexations'], ['1867', 'The North German Confederation'], ['1870', 'War with France'], ['1871', 'The Empire']],
+  },
 ];

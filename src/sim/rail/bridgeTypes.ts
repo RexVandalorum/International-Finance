@@ -105,7 +105,7 @@ export function crossingCost(river: string, type: BridgeType, year: number): num
   const base = riverNamed(river)?.bridge ?? 0;
   if (type === 'ferry') return Math.round((base * BRIDGE_TYPES.ferry.cost) / 1000) * 1000;
   const k = type === 'steel' ? steelBridgeFactor(year) : BRIDGE_TYPES[type].cost;
-  return Math.round((base * k * bridgeFactor(river, year)) / 1000) * 1000;
+  return Math.round((base * k * bridgeFactor(river, year) * (BRIDGE_RULES[river]?.forts?.cost ?? 1)) / 1000) * 1000;
 }
 
 /** Months to build it: longer over a wide river, and longer ahead of the art. */
@@ -115,7 +115,7 @@ export function crossingMonths(river: string, type: BridgeType, year: number, co
   if (type === 'ferry') return t.months;
   const size = Math.min(2.5, 0.7 + (0.3 * base) / 1_000_000);
   const pace = contractor ? Math.max(0.8, Math.min(1.25, contractorById(contractor).pace)) : 1;
-  return Math.max(2, Math.round((t.months * size * bridgeTimeFactor(river, year)) / pace));
+  return Math.max(2, Math.round((t.months * size * bridgeTimeFactor(river, year)) / pace)) + (BRIDGE_RULES[river]?.forts?.months ?? 0);
 }
 
 /** Chance in a year that the crossing is lost, all causes, on a road kept in the usual order. */

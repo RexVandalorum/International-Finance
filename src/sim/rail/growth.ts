@@ -1,3 +1,4 @@
+import { coalPull } from './coalRate';
 import { railroadsAt, type Network } from './network';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { marketAccess } from './access';
@@ -278,6 +279,7 @@ export function growthParts(state: RailGameState, cityId: string, lines?: number
   // Hard times keep people at home; good times bring them.
   newcomers *= Math.min(1.3, Math.max(0.6, 1 + (state.economy - 1)));
   newcomers *= cottonDraw(state, city);
+  newcomers += coalPull(state, city, () => railroadsAt(network, cityId));
   if (census !== null) newcomers *= boomRoom(state, city, people, year);
   const share = immigrantShare(state.scenarioId, city);
   const tide = (w: number) => 1 + WAVE * (w - 1);

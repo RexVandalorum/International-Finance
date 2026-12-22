@@ -76,7 +76,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
   ] : [];
   return (
     <section className="panel rail-detail state-detail" aria-label={`${name} details`}>
-      <p className="label">{federal ? inNation(game.scenarioId, 'The national legislature', 'The national legislature', 'The league of governments') : info.name}</p>
+      <p className="label">{federal ? inNation(game.scenarioId, 'The national legislature', 'The national legislature', game.germany?.stage ? 'The parliament of the Reich' : 'The league of governments') : info.name}</p>
       <h2>{federal ? CONGRESS.replace(/^the /, 'The ') : name}</h2>
       <dl className="facts">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       {l.bought > 0 && <p className="small">You have bought this session, for {l.bought} more month{l.bought === 1 ? '' : 's'}: your charters pass and your rivals' do not.</p>}
@@ -89,7 +89,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
       <dl className="facts">{people.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
 
       <h3>Coming Up</h3>
-      {up.length === 0 ? <p className="quiet small">No charter or law that matters to you is before {federal ? CONGRESS : isGermany(game.scenarioId) ? 'the government' : 'the legislature'}.</p> : (
+      {up.length === 0 ? <p className="quiet small">No charter or law that matters to you is before {federal ? CONGRESS : isGermany(game.scenarioId) ? (name === 'Prussia' ? 'the chamber' : 'the government') : 'the legislature'}.</p> : (
         <ul className="plain coming-list">
           {up.map((d, i) => (
             <li key={i}>

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { isMania, inNation, nationOf, isGermany, eraOf } from '../../sim/rail/era';
 import { Help } from './Icons';
-import { nextElection } from '../../sim/rail/elections';
+import { nextElection, nextReichstag } from '../../sim/rail/elections';
 import { BILL_ORDER, BILLS, federalProblem, MOVE_ORDER, moveCost, moveLabel, MOVES, movePush, passed, type BillId, type BillTrack, type FederalMove } from '../../sim/rail/federal';
 import { billBefore, billEffect, billTitle, hasLaw, roadLawsIn, roadLawTitle, introduceCost, introduceProblem, introducible, LAW_TITLES, lawLeft, STATE_BILLS, stateMoveProblem, wantOf, type StateBillId, type StateLawId } from '../../sim/rail/stateBills';
 import { CONGRESS } from '../../sim/rail/politics';
@@ -44,7 +44,8 @@ export function LegislaturesBody({ network, game, act, onSelect }: {
   network: Network; game: RailGameState; act: (a: RailAction) => void; onSelect: (s: Selection) => void;
 }) {
   const next = nextElection(game);
-  const election = isGermany(game.scenarioId) ? `Prussia chooses its next chamber in ${next.year}. Nobody else here votes on railroads` : isMania(game.scenarioId)
+  const reich = nextReichstag(game);
+  const election = isGermany(game.scenarioId) ? `Prussia chooses its next chamber in ${next.year}${reich ? `, and the next Reichstag is elected in ${reich}` : '. Nobody else here votes on railroads'}` : isMania(game.scenarioId)
     ? `Next general election in ${next.year}`
     : `Next election in November ${next.year}, for legislatures and Congress${next.governor ? ', and governors' : ''}${next.president ? ', and the President' : ''}`;
   const head = (

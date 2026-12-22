@@ -5,6 +5,7 @@ import { placeKindNow } from '../../sim/rail/promotion';
 import { Help, Icon } from './Icons';
 import { ThroughTraffic } from './TrunkDesk';
 import { Tenancies } from './TerminalDesk';
+import { ArmyLines, CoalRate } from './CrownPanel';
 import { WarDamage } from './WarDamage';
 import { HoldingPage } from './HoldingPanel';
 import { facilitiesOf } from '../../sim/rail/works';
@@ -245,6 +246,8 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild, r
           <PropertyActions network={network} game={game} railroad={rr.id} mine={isMine} onSelect={onSelect} onBuild={onBuild} />
           <PropertyTiles game={game} network={network} railroad={rr.id} />
           <WarDamage game={game} railroad={rr.id} mine={isMine} act={act} />
+          <ArmyLines game={game} railroad={rr.id} act={act} />
+          <CoalRate game={game} railroad={rr.id} act={act} />
           <PlantSection game={game} railroad={rr.id} mine={isMine} />
           <Tenancies network={network} game={game} railroad={rr.id} act={act} />
         </>

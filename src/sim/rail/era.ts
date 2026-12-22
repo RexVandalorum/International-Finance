@@ -10,10 +10,20 @@ type Fill = (scenarioId: string) => void;
 
 const fills: Fill[] = [];
 let current = 'trunk-lines-1865';
+let stage = 0;
 
 /** The scenario whose tables are filled in now. */
 export function eraOf(): string {
   return current;
+}
+
+/**
+ * How far the map of the country in hand has moved since the scenario began.
+ * Only Germany's does: 0 is the Germany of 1844, 1 the one Prussia made in
+ * 1866, and 2 the Empire of 1871 (germanBorders.ts).
+ */
+export function stageOf(): number {
+  return stage;
 }
 
 /** Register how a module fills its tables for a scenario. It is filled at once for the scenario in hand. */
@@ -22,10 +32,12 @@ export function onEra(fill: Fill): void {
   if (current !== 'trunk-lines-1865') fill(current);
 }
 
-/** Fill every table for this scenario, if they are not already. */
-export function setEra(scenarioId: string): void {
-  if (scenarioId === current) return;
+/** Fill every table for this scenario, if they are not already. With no stage given, the one in hand stands. */
+export function setEra(scenarioId: string, at?: number): void {
+  const next = at ?? (scenarioId === current ? stage : 0);
+  if (scenarioId === current && next === stage) return;
   current = scenarioId;
+  stage = next;
   for (const f of fills) f(scenarioId);
 }
 
@@ -57,7 +69,7 @@ export const isPacific = (scenarioId: string) => scenarioId === PACIFIC;
 export const SOUTH = 'south-1865';
 export const isSouth = (scenarioId: string) => scenarioId === SOUTH;
 
-/** Germany before there was one: thirty-nine governments, state railroads and private ones, 1844 to 1865. */
+/** Germany before there was one: thirty-nine governments, state railroads and private ones, 1844 to 1871. */
 export const GERMANY = 'germany-1844';
 export const isGermany = (scenarioId: string) => scenarioId === GERMANY;
 

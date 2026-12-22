@@ -342,4 +342,49 @@ export const GERMAN_HISTORIES: Record<string, RoadHistory> = {
     founders: 'The Duke of Nassau, after two companies had failed him.',
     milestones: [[1861, 'The Duke takes over the unfinished lines on the Rhine and the Lahn.'], [1866, 'Becomes Prussian with the duchy.']],
   },
+  'berlin-gorlitz': {
+    founders: 'Bethel Henry Strousberg, who built it for shares in place of money.',
+    milestones: [
+      [1866, 'Opens from Berlin to Cottbus.'],
+      [1867, 'Reaches Görlitz on the last day of the year.'],
+      [1882, 'Bought by the Prussian state.'],
+    ],
+  },
+  'right-oder': {
+    founders: 'The coal and iron lords of Upper Silesia, against the rates of the Upper Silesian.',
+    milestones: [
+      [1868, 'Opens from Breslau to Beuthen, on the right bank of the river.'],
+      [1883, 'Bought by the Prussian state.'],
+    ],
+  },
+  'oldenburg-state': {
+    founders: 'Grand Duke Peter of Oldenburg.',
+    milestones: [
+      [1864, 'Prussia promises the lines in return for a road across the duchy to its harbor on the Jade.'],
+      [1867, 'Opens from Bremen by Oldenburg to Heppens, soon renamed Wilhelmshaven.'],
+      [1920, 'Joins the Reich\'s railroads.'],
+    ],
+  },
+  'nordhausen-erfurt': {
+    founders: 'The distillers and millers of Nordhausen.',
+    milestones: [
+      [1869, 'Opens from Nordhausen by Sondershausen to Erfurt.'],
+      [1887, 'Bought by the Prussian state.'],
+    ],
+  },
+  'markisch-posen': {
+    founders: 'Berlin contractors and landowners of the province of Posen.',
+    milestones: [
+      [1870, 'Opens from Frankfurt on the Oder to Posen, and from Guben to join it, three weeks before the war.'],
+      [1882, 'Bought by the Prussian state.'],
+    ],
+  },
+  'halle-sorau': {
+    founders: 'Strousberg again, with the towns along the line.',
+    milestones: [
+      [1871, 'Opens its first piece, from Guben to Cottbus.'],
+      [1872, 'Opens to Halle, while its builder is running out of money.'],
+      [1875, 'Strousberg is bankrupt, and the state soon has to run the road for him.'],
+    ],
+  },
 };

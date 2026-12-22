@@ -376,3 +376,43 @@ export const GERMAN_STATE_PARTS: { name: string; at: Pt }[] = [
 /** Where each city's name sits relative to its dot, where the default would crowd. */
 export const GERMAN_LABELS: Record<string, { dx: number; dy: number; anchor: 'start' | 'middle' | 'end' }> = {
 };
+
+/** The lines Prussia rubbed out in 1866, by where each begins and turns. */
+const RUBBED_OUT: Pt[][] = [
+  [[11.45, 53.05], [11.3, 52.88]], // Hanover and the Altmark
+  [[10.55, 52.02], [10.62, 51.8]], // Hanover and the Harz
+  [[9.85, 51.37], [9.6, 51.38]], // Hanover and Westphalia
+  [[9.85, 51.37], [10.0, 51.2]], // Electoral Hesse and Erfurt
+  [[8.5, 50.74], [8.25, 50.7]], // Nassau and the Rhine Province
+];
+/** Lines that end sooner than they did: Electoral Hesse no longer parts from Westphalia, nor Nassau from Frankfurt. */
+const CUT_SHORT: { from: Pt; next: Pt; to: Pt }[] = [
+  { from: [10.05, 50.65], next: [9.93, 50.42], to: [8.5, 50.74] },
+  { from: [8.5, 50.74], next: [8.48, 50.55], to: [8.52, 50.17] },
+];
+/** France's new border of 1871, from Luxembourg west of Metz and along the Vosges to Switzerland. */
+const VOSGES: Pt[] = [
+  [5.93, 49.48], [5.97, 49.33], [5.93, 49.22], [6.0, 49.12], [6.02, 48.98], [6.25, 48.93], [6.38, 48.83], [6.62, 48.72], [6.88, 48.66], [7.02, 48.55],
+  [7.17, 48.5], [7.12, 48.33], [7.08, 48.17], [7.0, 48.0], [6.9, 47.85], [6.98, 47.72], [7.1, 47.62], [7.14, 47.5], [7.17, 47.44],
+];
+
+const samePt = (a: Pt | undefined, b: Pt) => !!a && a[0] === b[0] && a[1] === b[1];
+const begins = (l: Pt[], a: Pt, b: Pt) => samePt(l[0], a) && samePt(l[1], b);
+const PRUSSIAN = new Set(['Hanover', 'Holstein', 'Hesse-Kassel', 'Nassau', 'Frankfurt']);
+
+/** The borders and names of Germany as they stand: 0 the map of 1844, 1 after the war with Austria, 2 after the war with France. */
+export function germanBorders(stage: number): { lines: Pt[][]; names: { name: string; at: Pt }[]; quiet: { name: string; at: Pt }[]; parts: { name: string; at: Pt }[] } {
+  if (stage < 1) return { lines: GERMAN_STATE_LINES, names: GERMAN_STATE_NAMES, quiet: GERMAN_QUIET_STATES, parts: GERMAN_STATE_PARTS };
+  const lines = GERMAN_STATE_LINES.filter((l) => !RUBBED_OUT.some(([a, b]) => begins(l, a!, b!))).map((l) => {
+    const cut = CUT_SHORT.find((c) => begins(l, c.from, c.next));
+    return cut ? l.slice(0, l.findIndex((p) => samePt(p, cut.to)) + 1) : l;
+  });
+  const taken = [...GERMAN_STATE_NAMES, ...GERMAN_QUIET_STATES].filter((n) => PRUSSIAN.has(n.name));
+  return {
+    lines: stage >= 2 ? [...lines, VOSGES] : lines,
+    names: GERMAN_STATE_NAMES.filter((n) => !PRUSSIAN.has(n.name)),
+    quiet: [...GERMAN_QUIET_STATES.filter((n) => !PRUSSIAN.has(n.name)), ...(stage >= 2 ? [{ name: 'Alsace-Lorraine', at: [7.3, 48.75] as Pt }] : [])],
+    // The new provinces carry Prussia's color.
+    parts: [...GERMAN_STATE_PARTS, ...taken.map((n) => ({ name: 'Prussia', at: n.at }))],
+  };
+}
