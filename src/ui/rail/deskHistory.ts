@@ -35,16 +35,16 @@ export function deskHistory(game:RailGameState,network:Network,range:Range){
   return {periods,news,actions,cash,totals};
 }
 
-type Book=Period & {revenue?:number;gross?:number;expenses?:number;interest?:number;net:number};
+type Book=Period & {interest?:number;net:number} & ({gross:number;expenses:number}|{revenue:number});
 function accounts(all:Book[],range:Range) {
   const rows=all.filter(inRange(range));
   if(!rows.length)return {resultDate:'No posted accounts'};
   let gross=0,net=0,interest=0,expenses=0;
   for(const b of rows){
-    gross+=b.gross??b.revenue??0;
+    gross+='gross' in b?b.gross:b.revenue;
     net+=b.net;
     interest+=b.interest??0;
-    expenses+=b.expenses??((b.revenue??0)-b.net-(b.interest??0));
+    expenses+='expenses' in b?b.expenses:b.revenue-b.net-(b.interest??0);
   }
   return {gross,net,interest,expenses,ratio:gross>0?expenses/gross:undefined,
     resultDate:rows.length+' posted month'+(rows.length===1?'':'s')};

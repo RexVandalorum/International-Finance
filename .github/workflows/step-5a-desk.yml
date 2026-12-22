@@ -20,7 +20,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test -- src/ui/rail/deskModel.test.ts
+      - run: npm test -- src/ui/rail/deskModel.test.ts src/ui/rail/deskHistory.test.ts
       - run: npm run build
       - run: mkdir -p playtest && python scripts/graphics/inline.py dist 'playtest/The Iron Barons - Step 5A.html'
       - run: npx --no-install vite-node scripts/step5a/fixture.ts
@@ -42,6 +42,7 @@ jobs:
           name: iron-barons-step-5a
           path: |
             playtest/The Iron Barons - Step 5A.html
+            playtest/desk-*.json
             playtest/desk-browser.log
             playtest/desk-desktop.png
             playtest/desk-narrow.png
