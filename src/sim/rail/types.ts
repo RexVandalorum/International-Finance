@@ -240,6 +240,8 @@ export interface RailScenario {
   railroads: Railroad[];
   barons: Baron[];
   sourceNote: string;
+  /** The smallest flow between two towns worth following, where the usual one would follow too many: a country of close-set towns trades every one with every other. */
+  minFlow?: number;
   /** The money the scenario counts in: '$' when missing. */
   currency?: string;
   /** A sentence on the state of things in the first January, for the opening report. */

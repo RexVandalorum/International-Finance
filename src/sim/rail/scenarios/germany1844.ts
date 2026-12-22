@@ -353,6 +353,7 @@ const barons: Baron[] = [
 
 export const germany1844: RailScenario = {
   id: 'germany-1844',
+  minFlow: 0.55,
   name: 'Iron and Empire',
   region: 'Germany',
   startYear: 1844,
