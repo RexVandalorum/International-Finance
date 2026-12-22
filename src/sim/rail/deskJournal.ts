@@ -33,9 +33,10 @@ export function recordOrder(entries:DeskEntry[], before:RailGameState, after:Rai
   const kind=a.kind==='line'||/line|vessel/i.test(action.type)?'line':a.kind==='works'||/works/i.test(action.type)?'works':undefined;
   const firm=kind==='line'?(action.type==='foundLine'?after.shippingLines?.at(-1):before.shippingLines?.find(f=>f.id===a.id)):
     kind==='works'?(action.type==='foundWorks'?after.industries?.at(-1):before.industries?.find(f=>f.id===a.id)):undefined;
-  const company=firm?kind+'-'+firm.id:typeof a.railroad==='string'?a.railroad:action.type==='found'?'own-'+before.nextId:/shell/i.test(action.type)?'shell':undefined;
+  const project=typeof a.project==='string'?before.projects.find(x=>x.id===a.project)?.railroad:undefined;
+  const company=firm?kind+'-'+firm.id:typeof a.railroad==='string'?a.railroad:typeof a.road==='string'?a.road:project??(action.type==='found'?'own-'+before.nextId:/shell/i.test(action.type)?'shell':undefined);
   const details=Object.entries(a).flatMap(([k,v])=>{
-    if (['type','railroad','id','amount'].includes(k)||v==null||typeof v==='object'||(k==='name'&&firm)) return [];
+    if (['type','railroad','id','road','project'].includes(k)||(k==='amount'&&before.cash!==after.cash)||v==null||typeof v==='object'||(k==='name'&&firm)) return [];
     const info=typeof v==='boolean'?(v?'yes':'no'):typeof v==='number'?v.toLocaleString('en-US'):words(String(v));
     return [(['name','item','job','kind','motion','policy'].includes(k)?'':words(k)+' ')+info];
   });

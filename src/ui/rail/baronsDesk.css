@@ -15,15 +15,19 @@
 .barons-desk button.link{font-size:inherit;text-align:left;text-decoration:underline;text-underline-offset:3px}
 .barons-desk summary{cursor:pointer;padding:6px 0;font-weight:600}
 .barons-desk :is(button,select,summary,input):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.desk-row{display:flex;align-items:center;justify-content:space-between;gap:3px 8px;flex-wrap:wrap}
-.desk-head{display:grid;gap:7px;padding:1px 0 9px}
+.barons-desk .baron-row{display:flex;align-items:center;justify-content:space-between;gap:3px 8px;flex-wrap:wrap}
+.desk-head{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding:1px 0 9px}
 .desk-period,.desk-range,.desk-tabs,.desk-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 .desk-range,.desk-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
 .desk-range label{display:grid;gap:2px}
 .desk-delivery{font-size:.86rem}
+.barons-desk .desk-delivery label{white-space:nowrap;cursor:pointer}
+.barons-desk .desk-delivery select{width:auto}
+.barons-desk .desk-edit button,.barons-desk .tile-editor button:not(.link),.barons-desk .desk-continue button:not(.primary){border:1px solid var(--rule);border-radius:3px;background:var(--paper-row);color:var(--ink);padding:4px 9px}
+.barons-desk .desk-edit button:hover,.barons-desk .tile-editor button:not(.link):hover{border-color:var(--ink)}
 .desk-tabs{position:sticky;top:0;background:var(--ground);z-index:3;grid-template-columns:repeat(6,minmax(0,1fr));border-block:3px double var(--ornament);padding:6px 0}
 .baron-drawer .desk-tabs{padding-right:32px}
-.desk-tabs button,.desk-period button{font-size:.87rem;min-height:33px;padding:4px 2px;letter-spacing:0;text-transform:none;line-height:1.1}
+.desk-tabs button,.desk-period button{font-size:.87rem;min-height:33px;background:var(--paper-row);border:1px solid var(--rule);border-radius:3px;color:var(--ink);padding:4px 2px;letter-spacing:0;text-transform:none;line-height:1.1}
 .desk-tabs button{grid-column:span 2;background:var(--paper-row);color:var(--ink);box-shadow:none;border:1px solid var(--rule)}
 .desk-tabs button:nth-child(-n+2){grid-column:span 3}
 .barons-desk button:is([aria-selected=true],[aria-pressed=true]){background:var(--bar-bg);color:var(--bar-fg);border-color:var(--bar-bg)}
@@ -32,7 +36,7 @@
 .desk-edit button{font-size:.86rem}
 .tile-editor,.desk-tile,.desk-books,.desk-company{border:1px solid var(--rule);background:var(--paper);padding:10px;min-width:0}
 .tile-editor{margin:0 0 10px}
-.tile-editor .desk-row{padding:5px 0;border-bottom:1px solid var(--rule)}
+.tile-editor .baron-row{padding:5px 0;border-bottom:1px solid var(--rule)}
 .tile-editor button{min-width:32px}
 .tile-editor span{display:flex;gap:4px}
 .desk-tiles,.desk-facts,.desk-balances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -41,7 +45,7 @@
 .desk-tile h3 svg{flex-shrink:0}
 .desk-tile>button.link{margin-top:auto;align-self:flex-start}
 .tile-figure,.desk-balances strong{font-size:clamp(1rem,5cqw,1.35rem);line-height:1.25}
-.desk-tile .desk-row{font-size:.85rem}
+.desk-tile .baron-row{font-size:.85rem}
 .tile-wealth,.tile-priority,.tile-press{grid-column:1/-1}
 .tile-wealth{background:var(--bar-bg);color:var(--bar-fg);border:3px double var(--ornament);padding:10px 12px}
 .tile-wealth :is(h3,small,strong,button.link){color:inherit}
@@ -73,7 +77,8 @@
   .desk-tile{padding:7px}
   .desk-tile h3{font-size:.91rem}
   .desk-tile h3 svg{display:none}
-  .desk-delivery{font-size:.8rem}
+  .desk-delivery{font-size:.77rem}
+  .barons-desk .desk-delivery select{padding:3px 1px}
   .desk-filters{grid-template-columns:1fr}
 }
 @media (max-width:760px){

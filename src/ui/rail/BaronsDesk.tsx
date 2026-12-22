@@ -28,12 +28,12 @@ type Props={
   resumeSpeed:number;morePending:boolean;onResume:()=>void;onClose?:()=>void;
 };
 const delta=(v:number)=><span className={v<0?'down':v>0?'up':''}>{v>0?'+':''}{money(v)}</span>;
-const line=(label:string,value:ReactNode)=><div className="desk-row" key={label}><span>{label}</span><strong>{value}</strong></div>;
+const line=(label:string,value:ReactNode)=><div className="baron-row" key={label}><span>{label}</span><strong>{value}</strong></div>;
 type History=ReturnType<typeof deskHistory>;
 function Orders({items}:{items:History['actions']}){
   return <ol className="desk-list">{items.map((a,i)=><li key={i}>
     <small>{a.day?a.day+' ':''}{monthName(a.month)}</small>
-    <div className="desk-row"><strong>{a.title}</strong>{a.cash!==0&&delta(a.cash)}</div>{a.detail}
+    <div className="baron-row"><strong>{a.title}</strong>{a.cash!==0&&delta(a.cash)}</div>{a.detail}
   </li>)}</ol>;
 }
 export function BaronsDesk(p:Props){
@@ -80,12 +80,12 @@ export function BaronsDesk(p:Props){
   const showNotice=(n:typeof notices[number])=><div key={n.id} className="desk-notice">
     <strong className={n.priority===0?'down':''}>{n.title}</strong><small>{n.context}</small><p>{n.detail}</p>{nav(n.action,n.target)}
   </div>;
-  const reportName=closed?REPORT_LABEL[p.every]+' report':'Baron’s Desk';
-  const caption=range.end===today?'through today':'posted months';
+  const reportName=closed?(period==='custom'?'Custom report':REPORT_LABEL[period]+' report'):'Baron’s Desk';
+  const caption=range.end===today?'Through today':'Closed months';
   return <section className={'barons-desk'+(modal?' desk-modal':'')} aria-label={reportName}>
     <header className="desk-head">
       <h2>{closed?reportName:'The Baron’s Desk'}</h2>
-      <div className="desk-row"><strong>{span}</strong><small>{caption}</small></div>
+      <div className="baron-row"><strong>{span}</strong><small>{caption}</small></div>
       <div role="group" className="desk-period" aria-label="Time period">
         {(Object.keys(periods) as (keyof typeof periods)[]).map(k=><button key={k} aria-pressed={period===k} onClick={()=>{
           if(k==='custom'&&period!=='custom')setCustom(range);
@@ -94,19 +94,20 @@ export function BaronsDesk(p:Props){
       </div>
       {period==='custom'&&<div className="desk-range">
         {(['start','end'] as const).map(key=><label key={key}>{key==='start'?'From':'Through'}
-          <select value={range[key]} onChange={e=>{
+          <select aria-label={key==='start'?'From':'Through'} value={range[key]} onChange={e=>{
             const v=Number(e.target.value);
             setCustom(key==='start'?{start:v,end:Math.max(v,range.end)}:{start:Math.min(range.start,v),end:v});
           }}>{options.map(i=><option value={i} key={i}>{monthName(i)}</option>)}</select></label>)}
       </div>}
-      <div className="desk-row desk-delivery">
+      <div className="baron-row desk-delivery">
         <label><input type="checkbox" checked={p.popUp} onChange={e=>p.setPopUp(e.target.checked)}/>Pop up automatically</label>
         <select value={p.every} aria-label="Report frequency" onChange={e=>p.setEvery(e.target.value as ReportEvery)}>
           {(Object.keys(REPORT_LABEL) as ReportEvery[]).map(k=><option key={k} value={k}>{REPORT_LABEL[k]}</option>)}
         </select>
       </div>
       {!p.popUp&&<small>Reports will pause the game in this drawer.</small>}
-      {p.onClose&&<div className="desk-row desk-continue">
+      {closed&&!p.onClose&&<button className="link" onClick={()=>onTarget({drawer:'desk'})}>← Return to live Desk</button>}
+      {p.onClose&&<div className="baron-row desk-continue">
         <button onClick={p.onClose}>Carry on, paused</button>
         {p.resumeSpeed>0&&<button className="primary" onClick={p.onResume}>{p.morePending?'Review next notice':'Carry on at '+(SPEED_WORD[p.resumeSpeed]??'speed')}</button>}
       </div>}
@@ -121,16 +122,16 @@ export function BaronsDesk(p:Props){
         wealth:<>
           <div className="desk-balances"><div><small>Net worth · {stamps}</small><strong>{money(snapshot?.worth??worth)}</strong></div>
             <div><small>Cash in hand · {stamps}</small><strong>{money(snapshot?.cash??game.cash)}</strong></div></div>
-          {line('Dividends & coupons',booked?money(income):'No close yet')}
+          {line('Dividends & coupons',booked?money(income):'No entries')}
           {booked&&<details><summary>Cash movements · {cash.length} mo.</summary>{[...totals].map(([k,v])=>line(k,money(v)))}</details>}
-          <div className="desk-row">{nav('Your banker',{drawer:'personal',section:'banker'})}
-            {!closed&&nav('Last report',{drawer:'report'})}</div>
+          <div className="baron-row">{nav('Your banker',{drawer:'personal',section:'banker'})}
+            {(!closed&&game.archive.length>0)&&nav('Last report',{drawer:'report'})}</div>
         </>,
         priority:!notices.length?<p>No decisions pending today.</p>:<>
           {notices.slice(0,2).map(showNotice)}{notices.length>2&&<details><summary>{notices.length-2} more matters</summary>{notices.slice(2).map(showNotice)}</details>}</>,
         spending:<><strong className="tile-figure">{money(model.commitments)}</strong><small>Estimated per month now</small>
           {line('Staff',money(model.wages))}{line('Home',money(model.household))}
-          {booked&&line('Booked home',money(totals.get('The household')??0))}
+          {booked&&line('Household in range',money(totals.get('The household')??0))}
           {nav('Review spending',{drawer:'personal',section:'spending'})}</>,
         politics:<><strong className="tile-figure">{bills.length} pending</strong><small>Votes & charters today</small>
           {bills[0]&&<p>{bills[0].title} · {when(bills[0].months)}</p>}
@@ -175,10 +176,10 @@ export function BaronsDesk(p:Props){
           {road&&period!=='custom'&&<Road r={road} period={periods[period]} link={link} onOpen={manage}/>}
         </>;
       }}/>}
-      <div className="desk-row">{nav('All railroads',{drawer:'railroads'})}{nav('Industry & shipping',{drawer:'industry'})}</div>
+      <div className="baron-row">{nav('All railroads',{drawer:'railroads'})}{nav('Industry & shipping',{drawer:'industry'})}</div>
     </section>}
     {tab==='Investments'&&<section className="desk-page">
-      <div className="desk-row"><h3>Investments</h3>{nav('Open markets',{drawer:'markets'})}</div>
+      <div className="baron-row"><h3>Investments</h3>{nav('Open markets',{drawer:'markets'})}</div>
       <p>{stamps} · {money(portfolio)} net at quoted prices</p>
       {positions.length>0&&<div className="desk-filters">{search}
         <select aria-label="Investment type" value={kind} onChange={e=>setKind(e.target.value)}><option value="">All types</option>
@@ -190,9 +191,9 @@ export function BaronsDesk(p:Props){
       </details>
     </section>}
     {tab==='Agents'&&<section className="desk-page">
-      <div className="desk-row"><h3>Agents</h3>{nav('Manage agents',{drawer:'agents'})}</div>
+      <div className="baron-row"><h3>Agents</h3>{nav('Manage agents',{drawer:'agents'})}</div>
       <h4>Active today</h4>
-      {jobs.length?jobs.map((j,i)=><p key={i}>{JOBS[j.job].label} · {j.months} mo. left<small>{FROM_LABEL[JOBS[j.job].post]} {j.target}</small></p>):<p>No assignments in progress.</p>}
+      {jobs.length?jobs.map((j,i)=><p key={i}>{JOBS[j.job].label} · {j.months} mo. left<small>{FROM_LABEL[JOBS[j.job].post]} {network.scenario.barons.find(b=>b.id===j.target)?.name??j.target}</small></p>):<p>No assignments in progress.</p>}
       {actions.some(x=>x.agent)&&<details><summary>Orders you gave</summary><Orders items={actions.filter(x=>x.agent)}/></details>}
       <h4>Reports · {span}</h4>
       {!!staff.length&&<div className="desk-filters">{search}

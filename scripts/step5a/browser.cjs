@@ -61,7 +61,7 @@ async function testScheduled(p,file,frequency,pop){
    for (const [k,v] of Object.entries({'agent-word-off':['lobby','press','detective','attorney','wire','guards','broker'],popups:{on:false,off:[],mineOnly:false},gazette:{hide:{yours:[],others:[]},pause:[]},report:'quarterly','report-popup':'1'}))
      if(localStorage.getItem(prefix+k)===null)localStorage.setItem(prefix+k,typeof v==='string'?v:JSON.stringify(v));
  },prefix);
- const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(45000);
+ const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(12000);
  try{
    await load(p,'desk-start.json');
    const original=await current(p);
@@ -85,7 +85,7 @@ async function testScheduled(p,file,frequency,pop){
    await overview(p).getByRole('button',{name:'Done',exact:true}).click();
    assert.equal(await overview(p).locator('.tile-spending').count(),0);
    await desk(p).getByRole('button',{name:'Custom',exact:true}).click();
-   await tab(p,'Your Dealings');await desk(p).getByLabel('From',{exact:true}).waitFor();
+   await tab(p,'Your Dealings');await desk(p).getByRole('combobox',{name:'From',exact:true}).waitFor();
    await tab(p,'Agents');await desk(p).getByText('Active today',{exact:true}).waitFor();
    await tab(p,'Investments');await desk(p).locator('.holdings').waitFor();
    await desk(p).getByRole('button',{name:'Year',exact:true}).click();
@@ -140,8 +140,8 @@ async function testScheduled(p,file,frequency,pop){
    await tab(empty,'Companies');await desk(empty).getByText('No controlled companies recorded.',{exact:true}).waitFor();
    const custom=await ctx.newPage();await load(custom,'desk-year-end.json');
    await desk(custom).getByRole('button',{name:'Custom',exact:true}).click();
-   await desk(custom).getByLabel('From',{exact:true}).selectOption({label:'Oct 1865'});
-   await desk(custom).getByLabel('Through',{exact:true}).selectOption({label:'Nov 1865'});
+   await desk(custom).getByRole('combobox',{name:'From',exact:true}).selectOption({label:'Oct 1865'});
+   await desk(custom).getByRole('combobox',{name:'Through',exact:true}).selectOption({label:'Nov 1865'});
    for(const name of ['Companies','Investments','Agents','Your Dealings','Overview']){
      await tab(custom,name);await desk(custom).getByText('Oct 1865 – Nov 1865',{exact:true}).waitFor();
    }
@@ -152,5 +152,8 @@ async function testScheduled(p,file,frequency,pop){
    }
    assert.deepEqual(errors,[]);
    console.log('PASS unified drawer, map identity and controls, column views and persistence, report drilldown, direct actions, narrow layout, reload and no state mutation');
+ }catch(e){
+   await p.screenshot({path:path.join(dir,'desk-error.png')});
+   console.error(errors,await desk(p).innerText({timeout:1000}).catch(()=>'Drawer closed'));throw e;
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
