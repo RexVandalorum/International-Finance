@@ -2603,3 +2603,20 @@ table.cols-fixed > thead > tr > th, table.cols-fixed > tbody > tr > td:not([cols
 .float-window.float-compare { width: min(760px, calc(100% - 16px)); height: auto; max-height: calc(100% - 24px); }
 .compare-add { max-width: 11rem; font: inherit; font-size: 0.85rem; }
 .compare-empty { padding: 8px 4px; }
+
+/* Narrow screens: the rail's names give way to icons on a phone, the map tools wrap, and the map's zoom stays under an open drawer. */
+@media (max-width: 760px) {
+  .tab-row { flex-wrap: wrap; row-gap: 4px; padding-top: 3px; padding-bottom: 3px; }
+  .tab-row > .dock { flex: 0 1 auto; }
+  .stage.with-drawer .map-stage .zoom, .stage.with-drawer .map-stage .map-chrome { display: none; }
+  .drawer > .close { margin-right: 0; }
+  .drawer-rail button { min-width: 0; }
+  .drawer .table-bar .table-find { flex: 1 1 7rem; }
+}
+@media (max-width: 520px) {
+  .drawer-rail .rail-word { display: none; }
+  .drawer-rail button { height: 44px; }
+  .stage .drawer, .stage.wide-drawer .drawer, .stage.cover-drawer .drawer { top: 45px; }
+  .stage > .float-window { top: 45px !important; height: calc(100% - 45px) !important; }
+}
+@media (max-width: 520px) { .tab-row .keys-open { display: none; } }
