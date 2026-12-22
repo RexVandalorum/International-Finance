@@ -1,0 +1,39 @@
+name: Portrait studio checks
+on:
+  push:
+    branches: [iron-barons/portrait-studio]
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test -- src/ui/paint/portrait.test.ts src/ui/paint/paintedPortrait.test.ts
+      - run: npm run build
+      - run: mkdir -p playtest && python scripts/graphics/inline.py dist 'playtest/The Iron Barons - Portrait Pilot.html'
+      - run: npx vite-node scripts/portrait-studio/npc-preview.ts
+      - run: npm install --no-save playwright
+      - run: |
+          if command -v google-chrome >/dev/null; then
+            export CHROME_BIN="$(command -v google-chrome)"
+          else
+            npx playwright install chromium --with-deps
+            export CHROME_BIN="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          fi
+          set -o pipefail
+          node scripts/portrait-studio/smoke.cjs | tee playtest/portrait-smoke.log
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iron-barons-portrait-pilot
+          path: playtest/
+          retention-days: 14

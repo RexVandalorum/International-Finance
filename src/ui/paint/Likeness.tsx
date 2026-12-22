@@ -1,6 +1,7 @@
 import type { Portrait } from '../../sim/rail/player';
 import { sitterUrl } from './sitter';
 import { HISTORICAL_PHOTOS } from './photos';
+import { paintedLayers } from './paintedAssets';
 
 /**
  * A likeness on a card mount, as a carte de visite: a photograph of your own, fitted as you set it; a
@@ -9,6 +10,7 @@ import { HISTORICAL_PHOTOS } from './photos';
 export function Likeness({ p, size = 120, label, mount = true }: { p: Portrait; size?: number; label?: string; mount?: boolean }) {
   const ph = p.photo;
   const sitter = !ph && p.sitter ? HISTORICAL_PHOTOS[p.sitter] : undefined;
+  const painted = !ph && !sitter ? paintedLayers(p.painted) : undefined;
   const zoom = Math.max(1, Math.min(3, ph?.zoom || 1));
   const tone = Math.max(0, Math.min(1, p.print?.tone ?? 0.5));
   const oval = (ph || sitter) && p.print?.oval;
@@ -22,7 +24,10 @@ export function Likeness({ p, size = 120, label, mount = true }: { p: Portrait; 
           ? <img src={ph.src} alt={label ?? 'Photograph'} style={{ ...style, transform: `translate(${-(ph.x || 0) * 50 * (zoom - 1)}%, ${-(ph.y || 0) * 50 * (zoom - 1)}%) scale(${zoom})${flip}` }} />
           : sitter
             ? <img src={sitter} alt={label ?? 'Portrait'} style={{ ...style, transform: flip || undefined }} />
-            : <img src={sitterUrl(p, 240)} alt={label ?? 'Portrait'} />}
+            : painted ? <>
+              <img className="painted-portrait-backdrop" src={painted.backdrop} alt="" aria-hidden="true" />
+              <img className="painted-portrait-sitter" src={painted.sitter} alt={label ?? 'Painted portrait'} style={{ transform: `scale(${painted.design.framing === 'close' ? 1.18 : 1}) scaleX(${painted.design.mirror ? -1 : 1})` }} />
+            </> : <img src={sitterUrl(p, 240)} alt={label ?? 'Portrait'} />}
       </span>
     </span>
   );

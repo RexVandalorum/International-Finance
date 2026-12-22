@@ -1,0 +1,60 @@
+const { chromium } = require('playwright');
+const { pathToFileURL } = require('url');
+const path = require('path');
+const assert = require('node:assert/strict');
+const url = pathToFileURL(path.resolve('playtest/The Iron Barons - Portrait Pilot.html')).href;
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: ['--no-sandbox'] });
+  try {
+    for (const viewport of [{width:1440,height:900},{width:390,height:844}]) {
+      const ctx = await browser.newContext({ viewport, offline:true });
+      const page = await ctx.newPage();
+      const errors=[];page.on('pageerror', e => errors.push(e.message));
+      await page.goto(url);
+      await page.getByRole('button',{name:'Start a New Game',exact:true}).click();
+      await page.getByRole('button',{name:'Choose a Scenario'}).click();
+      await page.locator('.scenario-play').first().click();
+      await page.getByRole('tab',{name:'Make your own',exact:true}).click();
+      const preview=page.locator('.studio-easel .painted-portrait-sitter');
+      await preview.waitFor();
+      const initial=await preview.getAttribute('src');
+      const faces=page.getByRole('radiogroup',{name:'Painted likeness'}).getByRole('radio');
+      assert.equal(await faces.count(),12);
+      await faces.nth(3).click();
+      assert.notEqual(await preview.getAttribute('src'),initial);
+      await preview.evaluate(el=>el.decode());
+      const back=page.locator('.studio-easel .painted-portrait-backdrop');
+      const b=await back.getAttribute('src');
+      await page.getByLabel('Setting',{exact:true}).selectOption('works');
+      assert.notEqual(await back.getAttribute('src'),b);
+      await back.evaluate(el=>el.decode());
+      await page.getByLabel('Framing',{exact:true}).selectOption('close');
+      await page.getByLabel('Face the other way',{exact:true}).check();
+      assert.match(await preview.getAttribute('style'),/scale\(1.18\).*scaleX\(-1\)/);
+      await page.getByRole('button',{name:'Randomize portrait'}).click();
+      assert.equal(await page.locator('.painted-sitter-grid [aria-checked=true]').count(),1);
+      await page.getByRole('tab',{name:'Sitter',exact:true}).click();
+      const historical=page.getByRole('radiogroup',{name:'Sitter',exact:true}).getByRole('radio');
+      assert.ok(await historical.count()>0);
+      await historical.first().click();
+      assert.equal(await preview.count(),0);
+      await page.getByRole('tab',{name:'Painted',exact:true}).click();
+      await faces.nth(8).click(); await page.getByLabel('Setting',{exact:true}).selectOption('library');
+      await page.screenshot({path:'playtest/studio-'+viewport.width+'.png',fullPage:true});
+      const chosen=await preview.getAttribute('src');
+      const chosenBg=await back.getAttribute('src');
+      await page.getByLabel('Name',{exact:true}).fill('Portrait Pilot');
+      await page.getByRole('button',{name:'Begin',exact:true}).click();
+      await page.locator('.title-card').waitFor({state:'detached'});
+      await page.getByRole('button',{name:'Private life',exact:true}).click();
+      const live=page.locator('.painted-portrait-sitter').first();
+      await live.waitFor();
+      assert.equal(await live.getAttribute('src'),chosen);
+      assert.equal(await page.locator('.painted-portrait-backdrop').first().getAttribute('src'),chosenBg);
+      assert.equal(await live.evaluate(el=>getComputedStyle(el).imageRendering),'auto');
+      assert.deepEqual(errors,[]);
+      console.log('PASS',viewport.width,'portrait creation, randomize, historical fallback, face/setting controls and in-game persistence, offline');
+      await ctx.close();
+    }
+  } finally { await browser.close(); }
+})().catch(e=>{console.error(e);process.exitCode=1});

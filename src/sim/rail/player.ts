@@ -1,4 +1,5 @@
 import { startingHome } from './personal';
+import type { PaintedPortrait } from './portraitDesign';
 import type { Difficulty } from './difficulty';
 import { PLAYER } from './control';
 import { worldOf, type RailGameState } from './railGame';
@@ -25,6 +26,8 @@ export interface Portrait {
   whiskers: Whiskers;
   hat: Hat;
   collar: Collar;
+  /** A versioned painted likeness; optional for all existing saves. */
+  painted?: PaintedPortrait;
   /** The fine work of a sitter of your own: features, colours and the light. */
   tune?: PortraitTune;
   /** A photograph, in place of the drawn face. */
