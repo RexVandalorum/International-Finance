@@ -38,8 +38,9 @@ const PERSONAL_TABS: { id: PersonalTab; label: string; icon: IconName; tip: stri
 ];
 const TAB_KEY = 'international-finance:rail:personal-tab';
 
-export function PersonalPanel({ network, game, act }: { network: Network; game: RailGameState; act: (a: RailAction) => void }) {
+export function PersonalPanel({ network, game, act, requestedTab }: { network: Network; game: RailGameState; act: (a: RailAction) => void; requestedTab?: 'banker' | 'spending' }) {
   const [tab, setTabState] = useState<PersonalTab>(() => {
+    if (requestedTab) return requestedTab;
     try {
       const t = localStorage.getItem(TAB_KEY);
       return t === 'banker' || t === 'spending' || t === 'gallery' ? t : 'society';

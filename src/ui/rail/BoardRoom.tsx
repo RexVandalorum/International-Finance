@@ -8,7 +8,7 @@ import {
 import { BOARD, canCanvass, canvassCost, controllerName, countVotes, PLAYER } from '../../sim/rail/control';
 import { ALL_STOCK, mergerTerms, type MergerMix } from '../../sim/rail/merger';
 import { NamePicker } from './CorporateDesk';
-import { baronColor, type Selection } from './selection';
+import { baronColor, playerColor, useBaronColors, type Selection } from './selection';
 import type { Network } from '../../sim/rail/network';
 import { MONTH_NAMES, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { formatDollars, formatPct } from '../format';
@@ -27,6 +27,7 @@ const chanceWord = (p: number) => (p >= 1 ? 'Certain to carry' : p >= 0.6 ? 'Lik
 
 /** The directors, and what you can lay before them when they sit. */
 export function BoardRoom({ network, game, railroad, act, onSelect, meeting = false }: { network: Network; game: RailGameState; railroad: string; act: (a: RailAction) => void; onSelect?: (s: Selection) => void; meeting?: boolean }) {
+  useBaronColors();
   const c = game.companies[railroad]!;
   const rr = network.railroads.get(railroad)!;
   const targets = mergeTargets(game, railroad);
@@ -68,7 +69,7 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
       <div className="seats" role="img" aria-label={table.map((t) => `${nameOf(t.who)} ${t.seats}`).join(', ')}>
         {Array.from({ length: BOARD_SEATS }, (_, i) => {
           const who = colored[i] ?? 'board';
-          return <span key={i} className={who === PLAYER ? 'seat yours' : 'seat'} data-tip={nameOf(who)} style={who !== PLAYER && who !== 'board' ? { background: baronColor(network, who) } : undefined} />;
+          return <span key={i} className={who === PLAYER ? 'seat yours' : 'seat'} data-tip={nameOf(who)} style={who === PLAYER ? { background: playerColor() } : who !== 'board' ? { background: baronColor(network, who) } : undefined} />;
         })}
       </div>
       <p className="small" data-tip={bullets(
@@ -180,3 +181,4 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
     </div>
   );
 }
+

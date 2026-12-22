@@ -1,3 +1,4 @@
+import { journalFor, restoreJournal, type DeskEntry } from './deskJournal';
 import { strategicActorActive } from './rivals';
 import { strategicCount, STRATEGIC_MONTH_PACE } from './strategicTrades';
 // A save is untrusted JSON, not a RailGameState until checked. Only the
@@ -288,11 +289,12 @@ export function validateGame(value: unknown): asserts value is RailGameState {
   }
 }
 
-export interface SaveEnvelope { format: typeof SAVE_FORMAT; version: typeof SAVE_VERSION; state: RailGameState }
+export interface SaveEnvelope { format: typeof SAVE_FORMAT; version: typeof SAVE_VERSION; state: RailGameState; deskJournal?: DeskEntry[] }
 
 export function makeSave(state: RailGameState): SaveEnvelope {
   validateGame(state);
-  return { format: SAVE_FORMAT, version: SAVE_VERSION, state };
+  const deskJournal = journalFor(state);
+  return { format: SAVE_FORMAT, version: SAVE_VERSION, state, ...(deskJournal.length ? {deskJournal} : {}) };
 }
 
 /** Decode stored values as well as imported files, without mutating the input. */
@@ -307,6 +309,7 @@ export function readSave(value: unknown): RailGameState {
   }
   const state = withoutOldMarks(entry.state);
   validateGame(state);
+  restoreJournal(state, entry.deskJournal);
   return state;
 }
 

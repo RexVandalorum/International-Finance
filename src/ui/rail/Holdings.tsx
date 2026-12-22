@@ -112,7 +112,7 @@ function useHoldingsViews() {
 }
 
 /** Everything you hold, one line each, in the columns of the view you choose. */
-export function Holdings({ positions, onRoad }: { positions: Position[]; onRoad?: (id: string) => void }) {
+export function Holdings({ positions, onRoad, showChange=true }: { positions: Position[]; showChange?:boolean; onRoad?: (id: string) => void }) {
   const views = useHoldingsViews();
   const view = views.view;
   const [editing, setEditing] = useState(false);
@@ -144,7 +144,7 @@ export function Holdings({ positions, onRoad }: { positions: Position[]; onRoad?
                     </th>
                     {view.cols.map((id) => {
                       const col: Col = COLS[id];
-                      return <td key={id} className={`${id === 'kind' ? '' : 'num '}${col.cls?.(c) ?? ''}`}>{col.show(c)}</td>;
+                      return <td key={id} className={`${id === 'kind' ? '' : 'num '}${col.cls?.(c) ?? ''}`}>{id==='change'&&(!showChange||p.kind==='Railroad bonds')?'—':col.show(c)}</td>;
                     })}
                   </tr>
                 );

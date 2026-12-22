@@ -55,7 +55,8 @@ const referenceMatch=(actual,expected)=>{
   const report=p.getByRole('dialog',{name:'Report',exact:true});await report.waitFor();
   const roundoff=referenceMatch(await current(p),expected);
   assert.equal(await p.getByRole('button',{name:'Pause',exact:true}).getAttribute('aria-pressed'),'true');
-  await report.getByRole('button',{name:'Carry on, paused',exact:true}).click();
+  await report.getByRole('button',{name:'Pause after report',exact:true}).click();
+  await report.getByRole('button',{name:'Carry On',exact:true}).click();
   await p.waitForTimeout(1000);
   const actual=await current(p);
   referenceMatch(actual,expected);assert.deepEqual(errors,[]);
