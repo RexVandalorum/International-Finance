@@ -1,5 +1,6 @@
 import { harvestPriceFactor } from './economy';
 import { LONDON_INSTRUMENTS } from './exchangeLondon';
+import { BERLIN_INSTRUMENTS } from './exchangeBerlin';
 import { INDIANA_INSTRUMENTS } from './exchangeIndiana';
 import { NEW_YORK_1853_INSTRUMENTS } from './exchangeNewYork1853';
 import { closelyHeld, fairPrice, recordDeal, type RailGameState, type RailNews } from './railGame';
@@ -108,7 +109,7 @@ const NEW_YORK: Instrument[] = [
 ];
 
 /** Every instrument of every scenario; a game deals only in its own (see instrumentsOf). */
-export const INSTRUMENTS: Instrument[] = [...NEW_YORK, ...LONDON_INSTRUMENTS, ...NEW_YORK_1853_INSTRUMENTS, ...INDIANA_INSTRUMENTS];
+export const INSTRUMENTS: Instrument[] = [...NEW_YORK, ...LONDON_INSTRUMENTS, ...NEW_YORK_1853_INSTRUMENTS, ...INDIANA_INSTRUMENTS, ...BERLIN_INSTRUMENTS];
 
 const TRUNK = 'trunk-lines-1865';
 
@@ -194,7 +195,7 @@ export function trueValue(state: RailGameState, i: Instrument): number {
       const [y1, v1] = p[k]!;
       v = v0 + ((v1 - v0) * (y - y0)) / (y1 - y0);
     }
-  } else if (i.drift) v = i.base * (1 + i.drift) ** Math.max(0, y - (i.scenario === 'railway-mania-1844' ? 1844 : 1865));
+  } else if (i.drift) v = i.base * (1 + i.drift) ** Math.max(0, y - (i.scenario === 'railway-mania-1844' || i.scenario === 'germany-1844' ? 1844 : 1865));
   // A big harvest cheapens the crop, a short one dears it.
   return v * (1 + (i.market ?? 0) * (state.market - 1)) * (1 + (i.trade ?? 0) * (state.economy - 1)) * harvestPriceFactor(state, i.id);
 }
@@ -349,6 +350,11 @@ const SHOCKS: { scenario?: string; year: number; month: number; day?: number; id
   { scenario: 'railway-mania-1844', year: 1847, month: 10, day: 25, kind: 'stock', by: -0.12, text: 'The Bank will not discount on Consols. Everything on the list is offered in Capel Court and the jobbers will not make a price.' },
   { scenario: 'railway-mania-1844', year: 1847, month: 10, day: 25, id: 'gb-consols', by: -0.03, text: 'Consols touch seventy-nine. Men are selling the funds to meet their calls.' },
   { scenario: 'railway-mania-1844', year: 1848, month: 3, id: 'french-rentes', by: -0.15, text: 'The King of the French has fled to England as plain Mr. Smith. The Bourse is shut for a week, and the Rentes open at fifty when it is not.' },
+  { scenario: 'germany-1844', year: 1846, month: 2, id: 'de-polish', by: -0.06, text: 'There is a rising in Cracow, and the peasants of Galicia are killing their landlords. Polish bonds are sold in Berlin and Breslau at whatever they will bring.' },
+  { scenario: 'germany-1844', year: 1848, month: 3, day: 18, kind: 'stock', by: -0.15, text: 'With barricades in the Breite Strasse the Berlin Exchange does no business at all. When it opens nobody bids.' },
+  { scenario: 'germany-1844', year: 1848, month: 3, day: 18, id: 'de-metalliques', by: -0.25, text: 'Prince Metternich has fled Vienna in a laundry cart. Frankfurt, which holds more Metalliques than anyone, sells them at half what it gave.' },
+  { scenario: 'germany-1844', year: 1857, month: 11, day: 23, kind: 'stock', by: -0.12, text: 'Hamburg has stopped paying. In Berlin the new banks\' shares are offered from the opening bell and there are no takers.' },
+  { scenario: 'germany-1844', year: 1859, month: 4, day: 29, id: 'de-metalliques', by: -0.25, text: 'The Austrians have crossed into Piedmont and mean to fight France. Metalliques fall to a quarter of their face.' },
 ];
 
 const shockKey = (s: typeof SHOCKS[number]) => `exchange-shock:${s.id ?? s.kind}:${s.year}-${s.month}`;

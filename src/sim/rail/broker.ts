@@ -13,7 +13,8 @@ import { marketOf } from './era';
 
 export type BrokerId = 'fisk' | 'clews' | 'sage' | 'lockwood' | 'drexel' | 'pettibone' | 'mullens' | 'foster' | 'capel' | 'hobbs' | 'pike'
   | 'clark-dodge' | 'vermilye' | 'little' | 'jerome' | 'coddington'
-  | 'prime' | 'in-corcoran' | 'in-lanier' | 'groesbeck' | 'shaver';
+  | 'prime' | 'in-corcoran' | 'in-lanier' | 'groesbeck' | 'shaver'
+  | 'mendelssohn' | 'warschauer' | 'erlanger' | 'haber' | 'krause';
 export type GoodTrait = 'governments' | 'connected' | 'shrewd' | 'bold' | 'cheap';
 export type BadTrait = 'timid' | 'churner' | 'miser' | 'plunger' | 'slow' | 'leaky';
 
@@ -126,6 +127,28 @@ export const BROKERS: Record<BrokerId, BrokerHouse> = {
   shaver: {
     scenario: 'indiana-1840', id: 'shaver', name: 'Abner Tuttle, note shaver', good: 'cheap', bad: 'leaky', fee: 0.0025, commission: 0.001, minimum: 200,
     blurb: 'Buys bank notes at a discount in the back of a dry-goods store on Washington Street, Indianapolis, and will buy or sell anything else for a little. He keeps a copy of the Bank Note Detector, and a little of most accounts.',
+  },
+  // The Burgstrasse in Berlin and the Exchange at Frankfurt.
+  mendelssohn: {
+    scenario: 'germany-1844', id: 'mendelssohn', name: 'Mendelssohn and Company', good: 'governments', bad: 'timid', fee: 0.005, commission: 0.00125, minimum: 10_000,
+    blurb: 'The philosopher\'s family, and the composer\'s, who have sold Russian and Prussian loans in the Jägerstrasse since 1815. They would rather play a quartet than a rising market.',
+  },
+  warschauer: {
+    scenario: 'germany-1844', id: 'warschauer', name: 'Robert Warschauer and Company', good: 'shrewd', bad: 'slow', fee: 0.0075, commission: 0.0025, minimum: 10_000, from: 1849,
+    blurb: 'Came to Berlin from Königsberg with an eye for what a thing is worth. He looks at an account once a quarter and is usually right about it.',
+  },
+  erlanger: {
+    scenario: 'germany-1844', id: 'erlanger', name: 'Raphael Erlanger, of Frankfurt', good: 'connected', bad: 'churner', fee: 0.0075, commission: 0.0025, minimum: 10_000,
+    blurb: 'Learned his trade at the Rothschilds\' and left to compete with them. He dines with envoys to the Diet and trades on what they say over the fish.',
+  },
+  haber: {
+    scenario: 'germany-1844', id: 'haber', name: 'S. von Haber and Sons, of Karlsruhe', good: 'bold', bad: 'plunger', fee: 0.0075, commission: 0.0025, minimum: 5_000,
+    blurb: 'Bankers to the court of Baden, with the three biggest factories in the duchy on their books. Their customers have done very well so far.',
+    fails: { year: 1847, month: 12, recovers: 0.4, text: 'S. von Haber and Sons of Karlsruhe stop payment, and the three great factories of Baden with them. Customers will get about forty in the hundred, in six months.' },
+  },
+  krause: {
+    scenario: 'germany-1844', id: 'krause', name: 'August Krause, corner broker', good: 'cheap', bad: 'leaky', fee: 0.0025, commission: 0.001, minimum: 500,
+    blurb: 'Not sworn, and not admitted to the floor. He deals in a coffee-house under the Stechbahn arcade for clerks, coachmen and lieutenants, and keeps a little of most of them.',
   },
   // Wall Street, in the years of the Central.
   'clark-dodge': {

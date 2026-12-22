@@ -1,4 +1,4 @@
-import { isMania, onEra, refill } from './era';
+import { inNation, onEra, refill } from './era';
 import type { Railroad } from './types';
 
 // The machinery of a railroad, and how fast it falls behind. Each road's
@@ -82,10 +82,41 @@ const BRITISH: Record<TechPart, Generation[]> = {
   ],
 };
 
+const GERMAN: Record<TechPart, Generation[]> = {
+  engines: [
+    { year: 1835, rating: 1.4, name: 'English Patentees', blurb: 'Six-wheel engines shipped in crates from Newcastle and Manchester, with an Englishman to drive them.' },
+    { year: 1841, rating: 1.8, name: 'Norris and Borsig engines', blurb: 'The bogie engine from Philadelphia, and Mr. Borsig\'s copies of it from the Chausseestrasse, which beat it in a race to Jüterbog.' },
+    { year: 1846, rating: 2.2, name: 'Long-boiler engines', blurb: 'German works build them by the dozen now. Six wheels, a long boiler, and coke by the wagonload.' },
+    { year: 1853, rating: 2.7, name: 'Cramptons and six-coupled goods engines', blurb: 'One great pair of wheels at the back for the expresses, and three small pairs for the coal.' },
+    { year: 1860, rating: 3.1, name: 'Coal-burning standard engines', blurb: 'Ruhr coal in place of coke, crucible steel axles from Essen, and forty loaded wagons.' },
+    { year: 1870, rating: 3.8, name: 'Heavy six-coupled goods engines', blurb: 'Steel tires and thirty-five tons. The pattern that will become the Prussian standard.' },
+    { year: 1880, rating: 4.3, name: 'Prussian standard engines', blurb: 'One set of drawings for every works in the kingdom.' },
+    { year: 1893, rating: 5, name: 'Compound and eight-coupled engines', blurb: 'The steam is used twice, and eight wheels pull a coal train a kilometer long.' },
+  ],
+  cars: [
+    { year: 1835, rating: 1.4, name: 'Coach bodies and open trucks', blurb: 'Three classes, and the third has no roof.' },
+    { year: 1843, rating: 1.8, name: 'Covered coaches and four-ton wagons', blurb: 'A roof for everybody, and a fourth class with no seats that pays better than the first.' },
+    { year: 1850, rating: 2.2, name: 'Five-ton wagons on Union couplings', blurb: 'Every road in the Union can couple to every other, so a wagon loaded at Leipzig is unloaded at Aachen.' },
+    { year: 1857, rating: 2.7, name: 'Ten-ton coal wagons and compartment coaches', blurb: 'Iron underframes, tipping ends for the coal, and steam heat promised for the second class.' },
+    { year: 1867, rating: 3.4, name: 'Steel-wheeled wagons', blurb: 'Cast steel wheels that do not burst in a frost, and brakes on every fourth wagon.' },
+    { year: 1880, rating: 4.2, name: 'Standard wagons and continuous brakes', blurb: 'One pattern of wagon for the whole kingdom, and a brake the engineman works for the whole train.' },
+    { year: 1892, rating: 5, name: 'Corridor trains and twenty-ton wagons', blurb: 'Bogie coaches joined end to end for the expresses, and coal in wagons of twenty tons.' },
+  ],
+  shops: [
+    { year: 1835, rating: 1.4, name: 'Engine sheds and water cranes', blurb: 'A shed at each end, coke and water between, and a man on a tower with a basket to signal with.' },
+    { year: 1843, rating: 1.8, name: 'Repair shops', blurb: 'Shops that can mend an engine without sending to England for the part or the man.' },
+    { year: 1849, rating: 2.2, name: 'Siemens\' telegraph and line bells', blurb: 'Mr. Siemens\' dials and bells tell every line keeper which train is coming, and from which side.' },
+    { year: 1856, rating: 2.7, name: 'Central workshops', blurb: 'Works that rebuild engines, turn wheels and train apprentices, at Witten, Karlsruhe and Esslingen.' },
+    { year: 1866, rating: 3.4, name: 'Marshaling yards and coal stages', blurb: 'Yards where a train is broken up and made again down a slope, with no engine at all.' },
+    { year: 1873, rating: 4, name: 'Siemens block and interlocking', blurb: 'No train may enter a section until the last has left it, and no signal can say otherwise.' },
+    { year: 1888, rating: 5, name: 'Electric light and great yards', blurb: 'Yards that work all night, and shops run to a single book of rules.' },
+  ],
+};
+
 /** The generations on offer in the country of the game in hand. */
 export const GENERATIONS: Record<TechPart, Generation[]> = { engines: [], cars: [], shops: [] };
 refill(GENERATIONS, AMERICAN);
-onEra((id) => refill(GENERATIONS, isMania(id) ? BRITISH : AMERICAN));
+onEra((id) => refill(GENERATIONS, inNation(id, AMERICAN, BRITISH, GERMAN)));
 
 /** Iron and steel rails, on the same scale. */
 export const RAIL_RATING = { iron: 2.5, steel: 4.5 } as const;

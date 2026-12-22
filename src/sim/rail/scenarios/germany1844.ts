@@ -61,6 +61,11 @@ const STATES: Railroad[] = [
     blurb: 'A state line from Frankfurt up the Lahn to Kassel, talked of by three governments that do not trust each other.',
   },
   {
+    id: 'nassau-state', name: 'Ducal Nassau State Railway', short: 'Nassau State', gauge: 'standard', chartered: 1857, control: 'The Duke of Nassau', crown: 'Nassau',
+    stock: 3 * M, bonds: 0, insiders: 1, condition: 0.85, segments: [],
+    blurb: 'The Duke would like a railroad down the right bank of the Rhine and up the Lahn, past his spas and his iron. Two companies have tried it and stopped.',
+  },
+  {
     id: 'prussian-eastern', name: 'Prussian Eastern Railway', short: 'Prussian Eastern', gauge: 'standard', chartered: 1842, control: 'The Kingdom of Prussia', crown: 'Prussia',
     stock: 8 * M, bonds: 0, insiders: 1, condition: 0.85, segments: [],
     blurb: 'The King wants a railroad from Berlin to Königsberg. No private company will build through three hundred miles of rye and sand, and he may not borrow without a parliament.',

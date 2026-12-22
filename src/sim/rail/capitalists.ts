@@ -1,3 +1,4 @@
+import { inNation } from './era';
 import type { Rng } from '../rng';
 import { railroadsAt } from './network';
 import { pointMiles } from './towns';
@@ -137,7 +138,7 @@ export function buyOut(state: RailGameState, id: number, news: RailNews[]): bool
 }
 
 /** The big city nearest a town, whose men put their money into works there. */
-function ownersFor(world: World, cityId: string, gb: boolean): string {
+function ownersFor(world: World, cityId: string): string {
   const here = world.network.cities.get(cityId)!;
   const big = world.scenario.cities.filter((c) => c.population >= 100_000);
   const pool = big.length ? big : [...world.scenario.cities].sort((a, b) => b.population - a.population).slice(0, 3);
@@ -147,7 +148,7 @@ function ownersFor(world: World, cityId: string, gb: boolean): string {
     const m = pointMiles([here.lon, here.lat], [c.lon, c.lat]);
     if (m < near) { near = m; best = c; }
   }
-  return gb ? `${best.name} men` : `${best.name} capitalists`;
+  return `${best.name} ${inNation(world.scenario.id, 'capitalists', 'men', 'merchants')}`;
 }
 
 /** A year of what a small works of this kind would earn here, to other men, on the times as they are. */
@@ -161,7 +162,6 @@ function theirYear(ctx: PlanContext, kind: WorksKind, city: string, cost: number
 export function capitalistsMonth(state: RailGameState, rng: Rng, news: RailNews[]): void {
   const world = worldOf(state);
   const { network } = world;
-  const gb = state.scenarioId === 'railway-mania-1844';
   const list = rivalWorksOf(state);
   const ctx = list.length ? theirContext(state, world) : null;
   const town = (id: string) => network.cities.get(id)?.name ?? id;
@@ -223,7 +223,7 @@ export function capitalistsMonth(state: RailGameState, rng: Rng, news: RailNews[
   if (!best) return;
   const id = state.nextRivalWorks ?? 1;
   state.nextRivalWorks = id + 1;
-  const owner = ownersFor(world, best.city, gb);
+  const owner = ownersFor(world, best.city);
   const label = worksLabel(best.kind, state.year, state.scenarioId);
   const yieldK = Math.round((0.8 + 0.4 * rng.next()) * 100) / 100;
   (state.rivalWorks ??= []).push({

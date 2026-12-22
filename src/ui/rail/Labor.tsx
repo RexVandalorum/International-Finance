@@ -1,6 +1,6 @@
 import { isMania } from '../../sim/rail/era';
 import {
-  benefitAvailable, benefitFrom, benefitLabel, BENEFITS, BROWN_FROM, brotherhoods, canRecognize, DIFFERENTIALS, DISCIPLINE_LABEL, GROUP_LABEL, GROUP_LABEL_GB, groupMorale, groupPay,
+  benefitAvailable, benefitFrom, benefitLabel, BENEFITS, BROWN_FROM, brotherhoods, canRecognize, DIFFERENTIALS, DISCIPLINE_LABEL, groupLabels, groupMorale, groupPay,
   GROUPS, HOURS_LABEL, organizedShare, scheduleBroken, totalPayroll, turnover, UNION_LABEL, USUAL_TURNOVER, workforce, benefitsCost,
   type CraftGroup, type Discipline, type Hours, type LaborPolicy, type UnionPolicy,
 } from '../../sim/rail/labor';
@@ -24,7 +24,7 @@ const dayPay = (x: number) => (cur() === '£' ? `${Math.round(x * 20)}s` : `${co
 export function LaborRelations({ game, railroad, act }: { game: RailGameState; railroad: string; act: Act }) {
   const c = game.companies[railroad]!;
   const mania = isMania(game.scenarioId);
-  const label = mania ? GROUP_LABEL_GB : GROUP_LABEL;
+  const label = groupLabels(game.scenarioId);
   const set = (policy: LaborPolicy) => act({ type: 'setLabor', railroad, policy });
   const lines = workforce(game, railroad);
   const men = lines.reduce((s, l) => s + l.headcount, 0);

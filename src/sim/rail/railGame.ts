@@ -2928,7 +2928,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
     projects: [],
     built: [],
     legislatures: newLegislatures(),
-    tariff: 'war',
+    tariff: isGermany(scenario.id) ? 'reduced' : 'war',
     founded: [],
     nextId: 1,
     pools: [],

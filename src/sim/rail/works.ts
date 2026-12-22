@@ -1,6 +1,6 @@
 import { populationNow } from './growth';
 import { PLAYER } from './control';
-import { isMania, onEra } from './era';
+import { inNation, onEra } from './era';
 import { difficultyOf } from './difficulty';
 import { placeKind } from './towns';
 import { contractorById, CONTRACTOR_CREDIT, termsFactor, type ContractTerms, type PayMix } from './building';
@@ -67,8 +67,20 @@ const BRITISH_WORKS: Partial<Record<WorkKind, { label: string; blurb: string }>>
   stockpens: { label: 'Cattle pens and a market', blurb: 'Pens and a cattle dock on the line. The drovers bring their beasts to the company that can take them.' },
   housing: { label: 'Company cottages', blurb: 'Cottages for the men near the works. They stay on, work steadier, and are slower to strike.' },
 };
+const GERMAN_WORKS: typeof BRITISH_WORKS = {
+  station: { label: 'Grand station', blurb: 'Round arches, two towers and a hall of iron and glass, with a waiting room for princes. It draws the first class and the express trade.' },
+  yard: { label: 'Goods yard and workshops', blurb: 'Room to sort wagons and mend engines, for lower running costs and the road kept in better order.' },
+  elevator: { label: 'Granaries', blurb: 'Brick granaries with hoists beside the line. The grain dealers send by the road that has them.' },
+  docks: { label: 'Harbor and coal quays', blurb: 'Your own basin and quays, so cargo moves straight from barge to wagon.' },
+  colliery: { label: 'Coal mine', blurb: 'Sink a shaft of the company\'s own beside the line, and leave the mines office its tithe. Every ton it raises rides your wagons.' },
+  furnace: { label: 'Coke furnace and rail mill', blurb: 'A furnace on your sidings takes ore and coke in and sends pig iron and rails out, all of it over your line.' },
+  sawmill: { label: 'Sawmill and timber yard', blurb: 'Steam saws at the foot of the forest. The boards go by rail and no longer by raft, and your sleeper contractor is next door.' },
+  saltworks: { label: 'Salt works', blurb: 'Pans and graduation houses on your own ground. The state buys every sack, sets the price, and ships it by your road.' },
+  stockpens: { label: 'Cattle yard and market hall', blurb: 'Pens and a covered market on the line. The Holstein and Pomeranian drovers bring their beasts to the road that can take them.' },
+  housing: { label: 'Workers\' colony', blurb: 'Company cottages, each with a garden and a pig. The men stay on, work steadier, and are slower to strike.' },
+};
 onEra((id) => {
-  for (const k of Object.keys(WORKS) as WorkKind[]) Object.assign(WORKS[k], AMERICAN_WORKS[k], isMania(id) ? BRITISH_WORKS[k] ?? {} : {});
+  for (const k of Object.keys(WORKS) as WorkKind[]) Object.assign(WORKS[k], AMERICAN_WORKS[k], inNation(id, {}, BRITISH_WORKS, GERMAN_WORKS)[k] ?? {});
 });
 
 

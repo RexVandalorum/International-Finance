@@ -2,7 +2,7 @@ import { hash } from './executives';
 import { sellAssets } from './legal';
 import type { RailGameState, RailNews } from './railGame';
 import { coin } from './money';
-import { eraOf, isMania, isSouth, onEra, refill } from './era';
+import { eraOf, inNation, isGermany, isMania, isSouth, nationOf, onEra, refill } from './era';
 import { landIndex, lotRoom } from './townLots';
 import { worldOf } from './railGame';
 import { fortuneScale, roundFortune } from './fortune';
@@ -14,7 +14,7 @@ import { fortuneScale, roundFortune } from './fortune';
 // own people to answer to. Other men's capital must earn its return every
 // quarter and can be called home.
 
-export type BackgroundId = 'heir' | 'consortium' | 'foreign' | 'profiteer' | 'contractor' | 'inventor' | 'clerk' | 'broker' | 'speculator' | 'planter' | 'northerner';
+export type BackgroundId = 'heir' | 'consortium' | 'foreign' | 'profiteer' | 'contractor' | 'inventor' | 'clerk' | 'broker' | 'speculator' | 'planter' | 'northerner' | 'rhinelander' | 'berlinBanker' | 'junker';
 
 export interface Background {
   id: BackgroundId;
@@ -112,6 +112,28 @@ export const BACKGROUNDS: Record<BackgroundId, Background> = {
     catch: 'A carpetbagger to every Conservative in the South. Your lobbyist moves a fifth fewer votes.',
     cast: 'A Boston partner who wants his ten percent, a Union general who knows the governor, and a Southern lawyer who knows everyone else.',
   },
+  // The three starts of the German states, offered only there. The sums are written in marks, and the books kept in thalers of three.
+  rhinelander: {
+    id: 'rhinelander', label: 'Rhineland Merchant', cash: 300_000,
+    money: 'ℳ900,000 of your own, made in coffee, sugar and cotton on the quay at Cologne.',
+    edge: 'You have dined with every banker from Aachen to Elberfeld. Your roads sell bonds half a point cheaper.',
+    catch: 'Berlin takes a Rhinelander for a liberal, and is usually right. Your lobbyist moves a fifth fewer votes.',
+    cast: 'Your brother at the counting-house, the president of the Cologne chamber of commerce, and a shipper on the Rhine who says you will ruin him.',
+  },
+  berlinBanker: {
+    id: 'berlinBanker', label: 'Berlin Banker', cash: 700_000, backed: 500_000, rate: 0.045, backers: 'the Frankfurt partners',
+    money: 'ℳ2,100,000 in hand, of which ℳ1,500,000 belongs to your partners in Frankfurt.',
+    edge: 'Your word is good. A banker lends you half as much again on your note, a point cheaper, and your correspondents write you of great events a month before the papers have them.',
+    catch: 'Frankfurt takes 4.5% a year, paid each quarter, and wants no scandal. A bad name and the partners call their money home.',
+    cast: 'Three partners in Frankfurt, a privy counselor who asks what one ought to buy, and a clerk who has been with the house longer than you have.',
+  },
+  junker: {
+    id: 'junker', label: 'Junker', cash: 70_000,
+    money: 'ℳ210,000 in cash, and land worth about ℳ600,000 in and around your home town.',
+    edge: 'You were at school with half the ministry and you sit with your own kind in the upper house. Your lobbyist moves a quarter more votes, your name opens doors, and your land rises when the railroad comes.',
+    catch: 'Rye is not money, and the estate is pledged to the land bank already. Half as much on your note, and a point more costly.',
+    cast: 'Your mother, who thinks railroads bring strangers, a bailiff who wants a new roof, and six cousins in the Guards.',
+  },
 };
 
 /** The starts on offer: the South adds its own two. */
@@ -119,6 +141,8 @@ const COMMON_IDS: BackgroundId[] = ['heir', 'consortium', 'foreign', 'profiteer'
 export const BACKGROUND_IDS: BackgroundId[] = [...COMMON_IDS];
 /** What the planter's land is worth at the start, in the backgrounds' own money. */
 export const PLANTER_LAND = 250_000;
+/** What the Junker's is worth, in thalers. */
+export const JUNKER_LAND = 200_000;
 
 // The same starts in the London of 1844, in pounds.
 const BRITISH_BACKGROUNDS: Record<BackgroundId, Background> = {
@@ -180,16 +204,48 @@ const BRITISH_BACKGROUNDS: Record<BackgroundId, Background> = {
     catch: 'Bankers lend to a plunger reluctantly. Less on your note, and two points more costly.',
     cast: 'Your broker, and the men you took the money from.',
   },} as Record<BackgroundId, Background>;
+
+// The trades that any country has, in the Germany of 1844.
+const GERMAN_BACKGROUNDS = {
+  contractor: {
+    id: 'contractor', label: 'Railroad Contractor', cash: 150_000,
+    money: 'ℳ450,000, made digging cuttings and piling embankments for other men\'s railroads with a thousand barrows.',
+    edge: 'Your old gangs and ironmasters build for you. New track and line upgrades cost 10% less.',
+    catch: 'The padded estimates are remembered. You start a little talked about, and shareholders watch you at the annual meetings.',
+    cast: 'Your old shaft master, an ironmaster who gives you credit, and a road whose directors say you robbed them.',
+  },
+  inventor: {
+    id: 'inventor', label: 'Inventor', cash: 50_000,
+    money: 'ℳ150,000 from selling rights to your patent, and ℳ3,600 a month in royalties.',
+    edge: 'Royalties on your patent. ℳ3,600 a month, every month, until it runs out after fifteen years.',
+    catch: 'Bankers lend on property, not on ideas. Half as much on your note.',
+    cast: 'A professor at the Trade Institute, the works that makes your invention, and a rival who holds a patent for the same thing in Saxony.',
+  },
+  clerk: {
+    id: 'clerk', label: 'Self-Made Clerk', cash: 40_000,
+    money: 'ℳ120,000. Your savings, and ℳ36,000 of it lent by your old employer, who will not call it.',
+    edge: 'You know where a railroad wastes money. Running costs on your roads 3% lower, and your own household costs half.',
+    catch: 'No banker knows your name. None will lend on your note until you are worth ℳ375,000.',
+    cast: 'Your old employer, a banker who likes you, and a rival clerk who does not.',
+  },
+  speculator: {
+    id: 'speculator', label: 'Speculator', cash: 180_000,
+    money: 'ℳ540,000, won in Spanish bonds and railroad receipts on the Berlin Exchange.',
+    edge: 'You trade at the inside price. Every purchase and sale of shares goes half a point better for you.',
+    catch: 'Bankers lend to a plunger reluctantly. Less on your note, and two points more costly.',
+    cast: 'Your broker, and the men you took the money from.',
+  },
+} as Partial<Record<BackgroundId, Background>>;
+const GERMAN_IDS: BackgroundId[] = ['rhinelander', 'berlinBanker', 'junker', 'contractor', 'inventor', 'clerk', 'speculator'];
 const AMERICAN_BACKGROUNDS = Object.fromEntries(Object.entries(BACKGROUNDS).map(([k, v]) => [k, { ...v }])) as Record<BackgroundId, Background>;
 onEra((id) => {
-  const uk = isMania(id);
-  refill(BACKGROUNDS, uk ? BRITISH_BACKGROUNDS : AMERICAN_BACKGROUNDS);
-  refill(BACKGROUND_IDS, isSouth(id) ? [...COMMON_IDS, 'planter', 'northerner'] : COMMON_IDS);
-  TRUST_INCOME = uk ? 1_000 : 4_000;
-  CLERK_DEBT = uk ? 12_000 : 50_000;
-  CLERK_CREDIT = uk ? 125_000 : 500_000;
-  ROYALTY = uk ? 1_200 : 5_000;
-  PATENT_YEARS = uk ? 14 : 17;
+  refill(BACKGROUNDS, inNation(id, AMERICAN_BACKGROUNDS, BRITISH_BACKGROUNDS, { ...AMERICAN_BACKGROUNDS, ...GERMAN_BACKGROUNDS }));
+  refill(BACKGROUND_IDS, isGermany(id) ? GERMAN_IDS : isSouth(id) ? [...COMMON_IDS, 'planter', 'northerner'] : COMMON_IDS);
+  TRUST_INCOME = inNation(id, 4_000, 1_000, 1_000);
+  CLERK_DEBT = inNation(id, 50_000, 12_000, 12_000);
+  CLERK_CREDIT = inNation(id, 500_000, 125_000, 125_000);
+  ROYALTY = inNation(id, 5_000, 1_200, 1_200);
+  PATENT_YEARS = inNation(id, 17, 14, 15);
 });
 
 /** Capital that is not yours, and how the men it belongs to feel about you. */
@@ -221,14 +277,14 @@ export const PROFITEER_START = 20;
 /** Payments the backers will see missed before they act. */
 export const MISSED_LIMIT = 2;
 
-/** The year the backgrounds are written for: 1865 in America, 1844 in Britain. */
-const baseYear = () => (isMania(eraOf()) ? 1844 : 1865);
+/** The year the backgrounds are written for: 1865 in America, 1844 in Britain and Germany. */
+const baseYear = () => inNation(eraOf(), 1865, 1844, 1844);
 
 /** How a fortune of the backgrounds' own year compares with one of this year. */
 export const backgroundScale = (year: number) => fortuneScale(baseYear(), year);
 
 /** Every sum of money in a sentence, scaled and put in round figures. */
-const rescale = (text: string, k: number) => (k === 1 ? text : text.replace(/([$£])([\d,]+)/g, (_, c: string, n: string) => `${c}${roundFortune(Number(n.replace(/,/g, '')) * k).toLocaleString('en-US')}`));
+const rescale = (text: string, k: number) => (k === 1 ? text : text.replace(/([$£ℳ])([\d,]+)/g, (_, c: string, n: string) => `${c}${roundFortune(Number(n.replace(/,/g, '')) * k).toLocaleString('en-US')}`));
 
 /** The war a contractor made his money in, and the bonds a speculator won on, in an American year. */
 function americanEra(b: Background, year: number): Background {
@@ -251,11 +307,11 @@ function americanEra(b: Background, year: number): Background {
 /** The starts as they stood in a given year: the sums scaled to its money, and the story to its wars. */
 export function backgroundsFor(year: number): Record<BackgroundId, Background> {
   const k = backgroundScale(year);
-  const uk = isMania(eraOf());
+  const us = nationOf(eraOf()) === 'us';
   const out = {} as Record<BackgroundId, Background>;
   for (const id of BACKGROUND_IDS) {
     const b0 = BACKGROUNDS[id];
-    const b = uk ? b0 : americanEra(b0, year);
+    const b = us ? americanEra(b0, year) : b0;
     out[id] = {
       ...b,
       cash: roundFortune(b.cash * k),
@@ -297,13 +353,15 @@ export const runningBackground = (s: RailGameState) => (is(s, 'clerk') ? 0.97 : 
 /** Multiplier on what your household costs. */
 export const householdBackground = (s: RailGameState) => (is(s, 'clerk') ? 0.5 : 1);
 /** Change in your roads' bond rate. */
-export const bondBackground = (s: RailGameState) => (is(s, 'foreign') ? -0.0075 : is(s, 'northerner') ? -0.005 : 0);
+export const bondBackground = (s: RailGameState) => (is(s, 'foreign') ? -0.0075 : is(s, 'northerner') || is(s, 'rhinelander') ? -0.005 : 0);
 /** Multiplier on your lobbyist's effect. */
-export const lobbyBackground = (s: RailGameState) => (is(s, 'profiteer') ? 1.25 : is(s, 'foreign') || is(s, 'northerner') ? 0.8 : is(s, 'planter') ? 1.2 : 1);
+export const lobbyBackground = (s: RailGameState) => (is(s, 'profiteer') || is(s, 'junker') ? 1.25 : is(s, 'foreign') || is(s, 'northerner') || is(s, 'rhinelander') ? 0.8 : is(s, 'planter') ? 1.2 : 1);
 /** Change in the rate on your own note. */
-export const loanRateBackground = (s: RailGameState) => (is(s, 'heir') ? -0.01 : is(s, 'speculator') ? 0.02 : is(s, 'broker') || is(s, 'planter') ? 0.01 : 0);
+export const loanRateBackground = (s: RailGameState) => (is(s, 'heir') || is(s, 'berlinBanker') ? -0.01 : is(s, 'speculator') ? 0.02 : is(s, 'broker') || is(s, 'planter') || is(s, 'junker') ? 0.01 : 0);
 /** Multiplier on what a banker will lend on your note. */
-export const loanLimitBackground = (s: RailGameState) => (is(s, 'heir') ? 1.2 : is(s, 'speculator') ? 0.7 : is(s, 'broker') ? 0.8 : is(s, 'inventor') || is(s, 'planter') ? 0.5 : 1);
+export const loanLimitBackground = (s: RailGameState) => (is(s, 'berlinBanker') ? 1.5 : is(s, 'heir') ? 1.2 : is(s, 'speculator') ? 0.7 : is(s, 'broker') ? 0.8 : is(s, 'inventor') || is(s, 'planter') || is(s, 'junker') ? 0.5 : 1);
+/** Whether your own letters bring great events a month early, with no man hired to send them. */
+export const earlyWordBackground = (s: Pick<RailGameState, 'player'>) => s.player?.background === 'berlinBanker';
 /** How much better than the tape your own trades go, as a share of the price. */
 export const tradeEdge = (s: RailGameState) => (is(s, 'speculator') ? 0.005 : is(s, 'broker') ? 0.0025 : 0) - (s.player?.traits.includes('railroader') ? 0.0025 : 0);
 /** Share of the price your broker wants down on margin, if your background sets it. */
@@ -345,10 +403,15 @@ export function applyBackground(state: RailGameState, id: BackgroundId, year?: n
   if (id === 'profiteer') state.notoriety = PROFITEER_START;
   if (id === 'contractor') state.notoriety = CONTRACTOR_START;
   if (id === 'inventor') state.patentEnds = (year ?? state.year) + PATENT_YEARS;
+  if (id === 'junker' && p) {
+    p.base = 20;
+    p.standing = 20;
+  }
+  if (id === 'junker') grantPlanterLand(state, roundFortune(JUNKER_LAND * (state.backgroundScale ?? 1)));
   if (id === 'planter') grantPlanterLand(state, roundFortune(PLANTER_LAND * (state.backgroundScale ?? 1)));
 }
 
-/** The planter's land: half in his home town, the rest in the two towns nearest it. Mutates the state. */
+/** The planter's or the squire's land: half in his home town, the rest in the two towns nearest it. Mutates the state. */
 function grantPlanterLand(state: RailGameState, worth: number): void {
   const { network } = worldOf(state);
   const home = state.personal?.home;
@@ -384,7 +447,7 @@ export function buyOut(state: RailGameState, news: RailNews[]): void {
   const who = backgroundOf(state)?.backers ?? 'your backers';
   state.cash -= b.capital;
   delete state.backers;
-  news.push({ kind: 'personal', text: `You pay ${who} ${money(b.capital)}, every ${isMania(state.scenarioId) ? 'penny' : 'dollar'} of the capital, and answer to no one now.` });
+  news.push({ kind: 'personal', text: `You pay ${who} ${money(b.capital)}, every ${inNation(state.scenarioId, 'dollar', 'penny', 'mark')} of the capital, and answer to no one now.` });
 }
 
 /** The backers take their money home, selling you up if they must. Mutates the state. */
@@ -439,14 +502,14 @@ export function backgroundMonth(state: RailGameState, news: RailNews[]): void {
   const b = state.backers;
   if (!b) return;
   const who = bg.backers ?? 'your backers';
-  if (bg.id === 'foreign') {
+  if (bg.id === 'foreign' || bg.id === 'berlinBanker') {
     if (state.notoriety >= RECALL) {
-      recall(state, news, 'The London house has had the New York papers by the mail steamer, and has read enough.');
+      recall(state, news, bg.id === 'berlinBanker' ? 'Frankfurt reads the Berlin papers a day late and believes all of them.' : 'The London house has had the New York papers by the mail steamer, and has read enough.');
       return;
     }
     if (state.notoriety >= SCANDAL && !flags.uneasy) {
       flags.uneasy = true;
-      news.push({ kind: 'personal', text: isMania(state.scenarioId) ? 'The London partner of the Paris house asks you to dine, and over the port reads you a letter from Paris. The house is uneasy at what it hears, and trusts it will hear no more.' : 'The New York partner of the London house asks you to dine, and over the port reads you a cable. The house is uneasy at what it hears, and trusts it will hear no more.' });
+      news.push({ kind: 'personal', text: bg.id === 'berlinBanker' ? 'The senior partner comes up from Frankfurt, dines with you, and over the port reads you what the Vossische Zeitung has printed. The partners are uneasy at what they hear, and trust they will hear no more.' : isMania(state.scenarioId) ? 'The London partner of the Paris house asks you to dine, and over the port reads you a letter from Paris. The house is uneasy at what it hears, and trusts it will hear no more.' : 'The New York partner of the London house asks you to dine, and over the port reads you a cable. The house is uneasy at what it hears, and trusts it will hear no more.' });
     } else if (state.notoriety < SCANDAL - 10) flags.uneasy = false;
   }
   if (state.month % 3 !== 0) return;
@@ -465,5 +528,6 @@ export function backgroundMonth(state: RailGameState, news: RailNews[]): void {
   const plotter = ['Mr. Aspinwall', 'Mr. Phelps', 'Mr. Dodge', 'Mr. Tracy'][Math.floor(hash(`${state.seed}|plotter`) * 4)]!;
   news.push({ kind: 'personal', text: bg.id === 'consortium'
     ? `You have not the ${money(due)} the syndicate is owed this quarter. Three of the backers will wait. ${plotter} is telling the others that another man could do your work, and one more missed payment will prove him right.`
+    : bg.id === 'berlinBanker' ? `You have not the ${money(due)} the Frankfurt partners are owed this quarter. They write that they are sure it is an oversight. Miss another and the capital will be called.`
     : `You have not the ${money(due)} the London house is owed this quarter. The New York partner cables home for instructions. Miss another and the capital will be called.` });
 }

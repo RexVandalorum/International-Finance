@@ -70,6 +70,11 @@ export const GROUP_LABEL: Record<CraftGroup, string> = {
 export const GROUP_LABEL_GB: Record<CraftGroup, string> = {
   enginemen: 'Enginemen', trainmen: 'Guards and pointsmen', stations: 'Station staff', shops: 'Shopmen', track: 'Platelayers', office: 'Clerks',
 };
+const GROUP_LABEL_DE: Record<CraftGroup, string> = {
+  enginemen: 'Enginemen', trainmen: 'Guards and brakemen', stations: 'Station officials', shops: 'Workshop men', track: 'Line keepers', office: 'Clerks',
+};
+/** What the crafts are called in the country of the game. */
+export const groupLabels = (scenarioId: string) => inNation(scenarioId, GROUP_LABEL, GROUP_LABEL_GB, GROUP_LABEL_DE);
 
 /**
  * Share of the whole cost of working a road, before track wear is booked to

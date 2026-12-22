@@ -1,7 +1,7 @@
 import { overloadShare, segmentDensity } from './operations';
 import { strikeTrait } from './traits';
-import { aggrieved, GROUP_LABEL, GROUP_LABEL_GB, groupPay, laborWreckFactor, scheduleBroken, strikeLength, unionStrikeFactor } from './labor';
-import { isMania, isSouth } from './era';
+import { aggrieved, groupLabels, groupPay, laborWreckFactor, scheduleBroken, strikeLength, unionStrikeFactor } from './labor';
+import { isSouth, nationOf } from './era';
 import { strikeFactor } from './works';
 import { Rng } from '../rng';
 import { datedPlay } from './chronology';
@@ -11,6 +11,7 @@ import { PLAYER } from './control';
 import { hash, wageLevel, wagePressure, wreckFactor } from './executives';
 import { plantOf, worldOf, type RailGameState, type RailNews } from './railGame';
 import { coin } from './money';
+import { GERMAN_TIMELINE } from './eventsGermany';
 import { INDIANA_TIMELINE } from './eventsIndiana';
 import { NATIONAL_TIMELINE } from './eventsNational';
 import { NEW_YORK_TIMELINE, SHARED_WITH_NEW_YORK } from './eventsNewYork1853';
@@ -366,6 +367,7 @@ const TIMELINE: TimelineEvent[] = [
     },
   },
   ...MANIA_TIMELINE,
+  ...GERMAN_TIMELINE,
   ...INDIANA_TIMELINE,
   ...NEW_YORK_TIMELINE,
   ...PACIFIC_TIMELINE,
@@ -384,7 +386,7 @@ function historyOf(state: RailGameState): Dated[] {
   if (!list) {
     const own = TIMELINE.filter((e) => seenIn(e, here));
     const ids = new Set(own.map((e) => e.id));
-    const all: Dated[] = (state.sandbox || isSouth(here)) && !isMania(here) ? [...own, ...NATIONAL_TIMELINE.filter((e) => !e.covers?.some((id) => ids.has(id)))] : own;
+    const all: Dated[] = (state.sandbox || isSouth(here)) && nationOf(here) === 'us' ? [...own, ...NATIONAL_TIMELINE.filter((e) => !e.covers?.some((id) => ids.has(id)))] : own;
     list = all.map((e) => ({ ...e, day: historyDay(here, e.id) }));
     historyCache.set(key, list);
   }
@@ -459,7 +461,7 @@ export function assessWageStrike(state: RailGameState, id: string, rng: Rng, new
       || !rng.chance(strikeChance(state) * strikeFactor(state, id) * strikeTrait(state) * wagePressure(c) * unionStrikeFactor(c, state))) return;
   c.strike = Math.max(1, 2 + Math.floor(rng.next() * 3) + strikeLength(c));
   const g = aggrieved(c);
-  const who = (isMania(state.scenarioId) ? GROUP_LABEL_GB : GROUP_LABEL)[g].toLowerCase();
+  const who = groupLabels(state.scenarioId)[g].toLowerCase();
   const why = scheduleBroken(c) ? 'the broken schedule' : groupPay(c, g) < -0.02 ? (wageLevel(c) < -0.02 ? 'the wage cut' : 'their pay, cut below the rest') : 'the way they are worked';
   news.push({ pop: 'strike', kind: 'event', railroad: id, text: `The ${who} strike on your ${rr.short} over ${why}, and the rest come out with them. Trains are stopped all along the line.${(c.unions ?? 'tolerate') === 'blacklist' ? ' With every leader on the blacklist, the men have nothing to lose and dig in.' : ''}` });
 }
