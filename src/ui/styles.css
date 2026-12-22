@@ -2575,3 +2575,14 @@ table.cols-fixed > thead > tr > th, table.cols-fixed > tbody > tr > td:not([cols
 .painted-pagination .secondary { padding: 3px 5px; white-space: normal; }
 .own-portrait .studio-pane { max-height: none; overflow-y: visible; }
 @media (max-width: 560px) { .painted-pagination .secondary { font-size: .72rem; padding: 3px; } }
+
+/* The drawer rail in groups by task, a rule between each group. */
+.drawer-rail .rail-group { display: flex; flex-direction: column; gap: 2px; }
+.drawer-rail .rail-group + .rail-group { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--rule); }
+.drawer .drawer-back { display: block; margin: -4px 0 6px; font-size: 0.85rem; }
+.map-first .topbar > .stats > .urgent-stat dt .icon, .map-first .topbar > .stats > .urgent-stat .link { color: var(--down); }
+.map-first .topbar > .stats > .urgent-stat .link { font: inherit; font-weight: bold; padding: 0; max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+@media (max-width: 760px) {
+  .drawer-rail .rail-group { flex-direction: row; flex: 1 1 auto; }
+  .drawer-rail .rail-group + .rail-group { margin: 6px 0 6px 0; padding: 0 0 0 0; border-top: none; border-left: 1px solid var(--rule); }
+}
