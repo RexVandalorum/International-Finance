@@ -1,3 +1,4 @@
+import { agentRosterPortrait } from './npcPortraits';
 import { priced } from './prices';
 import { isMania } from './era';
 import { cur } from './money';
@@ -208,7 +209,7 @@ export function agentsMonth(state: RailGameState, news: RailNews[]): void {
     if (state.cash >= pay) state.cash -= pay;
     else {
       delete a[kind];
-      news.push({ kind: 'personal', from: kind, text: `${agentName(state, spec)} goes unpaid this month, and leaves your service.` });
+      news.push({ kind: 'personal', from: kind, reporterPortrait:agentRosterPortrait(state,kind,id), text: `${agentName(state, spec)} goes unpaid this month, and leaves your service.` });
     }
   }
 }

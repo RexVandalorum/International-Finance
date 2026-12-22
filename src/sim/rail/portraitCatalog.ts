@@ -70,8 +70,9 @@ export function selectCatalogPortrait(design: PaintedPortrait, entries: readonly
 // Keep the initial 60 IDs fixed for this generator revision; persist the chosen
 // design when creating a new character. No simulation RNG or display names.
 const REVISION_ONE = PORTRAIT_CATALOG.slice(0,60);
+export function catalogRevisionOne(filters: CatalogFilters = {}) { return REVISION_ONE.filter(s=>matches(s,filters)); }
 export function generateCatalogPortrait(seed: number|string, characterId: string, role: PortraitRole='npc', filters: CatalogFilters={}): PaintedPortrait | undefined {
-  const pool=REVISION_ONE.filter(s=>matches(s,filters));
+  const pool=catalogRevisionOne(filters);
   if (!pool.length) return undefined;
   let hash=2166136261;
   for (const c of JSON.stringify(['catalog-v1',seed,characterId])) hash=Math.imul(hash^c.charCodeAt(0),16777619);

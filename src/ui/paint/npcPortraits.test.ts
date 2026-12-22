@@ -1,12 +1,12 @@
 import { describe,expect,it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { agentRosterPortrait,officerPortrait } from '../../sim/rail/npcPortraits';
+import { agentRosterPortrait,officerPortrait,distinctOfficerFace,occupiedOfficerFaces,reporterPortrait } from '../../sim/rail/npcPortraits';
 import { filterPortraitCatalog,portraitAgeAt } from '../../sim/rail/portraitCatalog';
 import { candidates } from '../../sim/rail/executives';
 import { railBoardPlan } from '../../sim/rail/boardHire';
 import { PLAYER } from '../../sim/rail/control';
-import { newRailGame,railStep } from '../../sim/rail/railGame';
+import { newRailGame,railStep,sentBy,type RailNews } from '../../sim/rail/railGame';
 import { stringifySave,parseSave } from '../../sim/rail/saveGame';
 import { ManCard,OfficeTiles } from '../rail/OfficerTiles';
 import { AgentsPanel } from '../rail/AgentsPanel';
@@ -55,5 +55,40 @@ describe('P3B live NPC portrait integration',()=>{
     expect(officerPortrait({...legacy,age:70,skill:.9})).toEqual(officerPortrait(legacy));
     expect(officerPortrait({...e,self:true})).toBeUndefined();
     expect(officerPortrait({...e,portrait:{...e.portrait!,sitter:'bad' as never}})).toEqual(officerPortrait(legacy));
+  });
+});
+
+describe('P3C identity and correspondence',()=>{
+  it('reserves an alternate face without changing the officer or exhausting gameplay choices',()=>{
+    const game=newRailGame(GAME,271,{name:'Portrait Test'});
+    const original=candidates(game,'harlem','engineer')[0]!;
+    const used=new Set([original.portrait!.sitter]);
+    const alternate=distinctOfficerFace(original,used);
+    expect(alternate.portrait!.sitter).not.toBe(original.portrait!.sitter);
+    expect({...alternate,portrait:original.portrait}).toEqual(original);
+    expect(alternate.portrait).toEqual({...original.portrait,sitter:alternate.portrait!.sitter});
+    const pool=filterPortraitCatalog({gender:'male',age:portraitAgeAt(original.age!,0)});
+    expect(distinctOfficerFace(original,new Set(pool.map(s=>s.id)))).toEqual(original);
+    game.companies.harlem!.execs={engineer:original};
+    expect(occupiedOfficerFaces(game).has(original.portrait!.sitter)).toBe(true);
+    expect(officerPortrait(original)).toEqual(original.portrait);
+    const offers=candidates(game,'harlem','engineer');
+    expect(offers[0]!.portrait!.sitter).not.toBe(original.portrait!.sitter);
+    expect(new Set(offers.map(o=>o.portrait!.sitter)).size).toBe(3);
+  });
+  it('keeps source portrait snapshots even after the sender is dismissed',()=>{
+    const game=newRailGame(GAME,271,{name:'Portrait Test'});
+    game.agents={attorney:'nassau'};
+    const p=reporterPortrait(game,'attorney');
+    const news: RailNews[]=[{kind:'personal',text:'A letter'},{kind:'personal',text:'Different source',from:'broker'}];
+    sentBy(news,0,'attorney',p);
+    expect(news[0]!.reporterPortrait).toEqual(p);
+    expect(news[1]!.reporterPortrait).toBeUndefined();
+    game.news=news;
+    game.agents={};
+    const saved=parseSave(stringifySave(game));
+    expect(saved.news[0]!.reporterPortrait).toEqual(p);
+    expect(reporterPortrait(saved,'attorney')).toBeUndefined();
+    expect(reporterPortrait(saved,'broker')).toBeUndefined();
   });
 });
