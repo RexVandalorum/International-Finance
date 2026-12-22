@@ -1,6 +1,7 @@
 import type { Portrait } from '../../sim/rail/player';
 import { sitterUrl } from './sitter';
 import { HISTORICAL_PHOTOS } from './photos';
+import { usePaintedFace } from './usePaintedFace';
 import { paintedLayers } from './paintedAssets';
 
 /**
@@ -11,6 +12,7 @@ export function Likeness({ p, size = 120, label, mount = true }: { p: Portrait; 
   const ph = p.photo;
   const sitter = !ph && p.sitter ? HISTORICAL_PHOTOS[p.sitter] : undefined;
   const painted = !ph && !sitter ? paintedLayers(p.painted) : undefined;
+  const editedSitter = usePaintedFace(painted?.sitter, painted?.design);
   const zoom = Math.max(1, Math.min(3, ph?.zoom || 1));
   const tone = Math.max(0, Math.min(1, p.print?.tone ?? 0.5));
   const oval = (ph || sitter) && p.print?.oval;
@@ -27,8 +29,8 @@ export function Likeness({ p, size = 120, label, mount = true }: { p: Portrait; 
             : painted ? <>
               <img className="painted-portrait-backdrop" src={painted.backdrop} alt="" aria-hidden="true" />
               <span className="painted-portrait-figure" style={{ transform: `scale(${painted.design.framing === 'close' ? 1.18 : 1}) scaleX(${painted.design.mirror ? -1 : 1})` }}>
-                <img className="painted-portrait-sitter" src={painted.sitter} alt={label ?? 'Painted portrait'} />
-                {painted.design.version === 2 && painted.design.fabric !== 'original' && <img className={`painted-portrait-fabric fabric-${painted.design.fabric}`} src={painted.sitter} alt="" aria-hidden="true" />}
+                <img className="painted-portrait-sitter" src={editedSitter} alt={label ?? 'Painted portrait'} />
+                {painted.design.version >= 2 && painted.design.fabric !== 'original' && <img className={`painted-portrait-fabric fabric-${painted.design.fabric}`} src={editedSitter} alt="" aria-hidden="true" />}
                 {painted.ornament && <img className="painted-portrait-ornament" src={painted.ornament} alt="" aria-hidden="true" />}
               </span>
             </> : <img src={sitterUrl(p, 240)} alt={label ?? 'Portrait'} />}
@@ -36,3 +38,4 @@ export function Likeness({ p, size = 120, label, mount = true }: { p: Portrait; 
     </span>
   );
 }
+
