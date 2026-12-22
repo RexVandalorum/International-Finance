@@ -1,6 +1,6 @@
 import { hash, makeOfficer, SEVERANCE, fillIn, type Executive, type Post } from './executives';
 import { fx } from './officerTraits';
-import { officerName } from './officerNames';
+import { officerIdentity } from './officerNames';
 import type { RailGameState, RailNews } from './railGame';
 import { SIZES, WORKS_SPECS, type Works } from './industry';
 import { VESSELS, type ShippingLine } from './shipping';
@@ -103,7 +103,7 @@ export function corpCandidates(state: RailGameState, kind: CorpKind, id: number,
   const h = corpOf(state, kind, id);
   const scale = h ? corpPostPay(h as Sized, state.costLevel ?? 1) / RAIL_AVG_SALARY : CORP_MIN_PAY / RAIL_AVG_SALARY;
   return Array.from({ length: n }, (_, i) => {
-    const e = makeOfficer(state, `${base}|${i}`, officerName(state.scenarioId, base, i), CORP_AS[post], i);
+    const e = makeOfficer(state, `${base}|${i}`, officerIdentity(state.scenarioId, base, i, state.year), CORP_AS[post], i);
     e.salary = Math.max(100, Math.round((e.salary * scale) / 50) * 50);
     return e;
   });

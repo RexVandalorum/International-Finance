@@ -1,6 +1,6 @@
 import type { RailGameState, RailNews } from './railGame';
 import { makeOfficer, POST_LABEL, POST_LEVERS, POSTS, SEVERANCE, type Executive, type Post } from './executives';
-import { officerName } from './officerNames';
+import { officerIdentity } from './officerNames';
 import { fx } from './officerTraits';
 import { appointCorp, CORP_POSTS, corpCandidates, corpLabel, corpOf, fireCorp, type CorpKind, type CorpPost } from './corpOfficers';
 import type { OfficeKind } from './officerBullets';
@@ -91,7 +91,7 @@ function decide<P extends string>(posts: P[], sitting: Partial<Record<P, Executi
 /** The men the board weighs for a railroad office. */
 function railPool(state: RailGameState, railroad: string, post: Post): Executive[] {
   const base = `${state.seed}|${railroad}|${post}|${state.year}|board`;
-  return Array.from({ length: BOARD_POOL }, (_, i) => makeOfficer(state, `${base}|${i}`, officerName(state.scenarioId, base, i), post, i));
+  return Array.from({ length: BOARD_POOL }, (_, i) => makeOfficer(state, `${base}|${i}`, officerIdentity(state.scenarioId, base, i, state.year), post, i));
 }
 
 export function railBoardPlan(state: RailGameState, railroad: string, brief: Brief): BoardMove<Post>[] {

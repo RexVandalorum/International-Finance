@@ -26,7 +26,7 @@ const url=pathToFileURL(path.resolve('playtest/The Iron Barons - Portrait Catalo
   assert.ok(await faces.count()<=8);
   const toolbar=page.locator('.catalog-toolbar');
   const buttons=await toolbar.locator('button').evaluateAll(els=>els.map(el=>{const r=el.getBoundingClientRect();return {top:r.top,width:r.width,right:r.right};}));
-  assert.equal(buttons.length,5);assert.ok(buttons.every(b=>Math.abs(b.top-buttons[0].top)<1 && b.width<100));
+  assert.equal(buttons.length,3);assert.ok(buttons.every(b=>Math.abs(b.top-buttons[0].top)<1 && b.width<100));
   assert.ok(buttons.at(-1).right<=await toolbar.evaluate(el=>el.getBoundingClientRect().right)+1);
   const next=page.getByRole('button',{name:'Next portraits',exact:true}),prev=page.getByRole('button',{name:'Previous portraits',exact:true});
   assert.equal(await prev.isDisabled(),true);
@@ -39,6 +39,7 @@ const url=pathToFileURL(path.resolve('playtest/The Iron Barons - Portrait Catalo
   await birth.selectOption(String(arrival-20));assert.match(await page.locator('.catalog-age output').textContent(),/Young/);
   await birth.selectOption(String(arrival-60));assert.match(await page.locator('.catalog-age output').textContent(),/Elderly/);
   await birth.selectOption(String(arrival-35));assert.match(await page.locator('.catalog-age output').textContent(),/Middle-aged/);
+  await page.locator('.catalog-more > summary').click();
   await filter('Ancestry','African');await filter('Hair color','Black');await filter('Hair style','Short curls');await filter('Facial hair','Handlebar mustache');
   assert.equal(await faces.count(),1);assert.equal(await faces.first().getAttribute('data-sitter'),'04');
   await filter('Ancestry','Indigenous American');
