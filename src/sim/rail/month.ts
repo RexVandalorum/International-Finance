@@ -73,6 +73,8 @@ import { terminalsMonth } from './terminals';
 import { armyMonth, rebuildMonth } from './reconstruction';
 import { endorsementsMonth, redemptionMonth } from './endorsements';
 import { convictsMonth } from './convicts';
+import { associationMonth } from './association';
+import { holdingsMonth } from './holding';
 import { stateBillsMonth } from './stateBills';
 import { lobbyistMonth } from './lobbyist';
 import { legalMonth } from './legal';
@@ -204,6 +206,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   // The barons' consolidations come before anything that takes the roads as given this month.
   { name: 'baronMergers', run: ({ next, news }) => baronMergersMonth(next, news) },
   { name: 'rivals', run: ({ next, rng, news }) => rivalsMonth(next, rng, news, baronBuys(next)) },
+  { name: 'holdings', run: ({ next, news }) => holdingsMonth(next, news), book: 'Holding company shares' },
   { name: 'promoters', run: ({ next, news }) => promotersMonth(next, worldOf(next).scenario, news) },
   { name: 'race', run: ({ next, news }) => raceMonth(next, news) },
   { name: 'rivalTricks', run: ({ next, rng, news }) => rivalTricks(next, rng, news) },
@@ -242,6 +245,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'seatDirectors', run: ({ next, news }) => seatDirectors(next, worldOf(next).scenario, news) },
   { name: 'rivalMeetings', run: ({ next, news }) => rivalMeetings(next, worldOf(next).scenario, news), book: 'The boardroom' },
   { name: 'reckoning', run: ({ next, rng, news }) => reckoning(next, rng, news), book: 'Other business' },
+  { name: 'association', run: ({ next, news }) => associationMonth(next, news) },
   { name: 'rebates', run: ({ next, rng, news }) => rebatesMonth(next, rng, news) },
   {
     name: 'complicity',

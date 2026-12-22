@@ -38,7 +38,7 @@ function ScenarioFacts({ scenario, plan, onPlay }: { scenario: RailScenario; pla
   const roads = plan?.rules.roadKind === 'random' ? plan.rules.madeRoads ?? [] : ids ? scenario.railroads.filter((r) => ids.has(r.id)) : scenario.railroads;
   const network = useMemo(() => buildNetwork({ ...scenario, railroads: roads }), [scenario, roads.map((r) => r.id).join(',')]);
   const miles = roads.reduce((s, r) => s + routeMiles(r), 0);
-  const chiefs = scenario.barons.filter((b) => !b.heirOf);
+  const chiefs = scenario.barons.filter((b) => !b.heirOf && !b.firm);
   const first = chiefs.filter((b) => !b.arrives);
   const later = chiefs.filter((b) => b.arrives);
   const rivals = plan?.rules.rivals ?? chiefs.length;
@@ -100,7 +100,7 @@ function SandboxSetup({ scenarios, scenarioId, setScenarioId, rules, setRules, h
   rules: SandboxOptions; setRules: (r: SandboxOptions) => void; head: number; setHead: (n: number) => void;
 }) {
   const scenario = scenarios.find((s) => s.id === scenarioId) ?? scenarios[0]!;
-  const chiefs = scenario.barons.filter((b) => !b.heirOf);
+  const chiefs = scenario.barons.filter((b) => !b.heirOf && !b.firm);
   const rivals = rules.rivals ?? chiefs.length;
   const calendar = rules.calendar ?? scenario.startYear;
   const span = scenario.endYear - scenario.startYear;
@@ -234,7 +234,7 @@ export function TitleScreen({ scenarios, start = 'home', canContinue, current, s
   const span = scenario.endYear - scenario.startYear;
   // Play runs for its years from the day you arrive.
   // Arrivals are always the sandbox's own: those at work from the first, and a new man every so often after.
-  const chiefs = scenario.barons.filter((b) => !b.heirOf);
+  const chiefs = scenario.barons.filter((b) => !b.heirOf && !b.firm);
   const rivals = rules.rivals ?? chiefs.length;
   const arrivals: SandboxOptions = rules.starts === 'random' ? {} : { starters: Math.min(rivals, rules.starters ?? chiefs.filter((b) => !b.arrives).length), interval: rules.interval ?? 2 };
   const sandboxRules: SandboxOptions | undefined = sandbox ? { ...rules, ...arrivals, calendar, startYear: calendar + head, endYear: rules.endYear === null ? null : rules.endYear ?? calendar + head + span } : undefined;

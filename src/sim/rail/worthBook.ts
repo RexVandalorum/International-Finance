@@ -72,6 +72,9 @@ export function worthSnap(state: RailGameState, names: (railroad: string) => str
     const p = state.companies[id] ? markPrice(state.companies[id]!) : 0;
     if (n > 0) add(shares, id, { n: names(id), v: n * p, q: n, p });
   }
+  for (const [id, co] of Object.entries(state.holdingCos ?? {})) {
+    if (co.mine > 0) add(shares, `firm:${id}`, { n: worldOf(state).scenario.barons.find((b) => b.id === id)?.firm?.short ?? id, v: co.mine * co.price, q: co.mine, p: co.price });
+  }
   put('shares', total(shares), shares);
 
   const x = state.exchange ? exchangeOf(state) : undefined;
@@ -213,6 +216,9 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'cookBooks': case 'sabotage': case 'breakStrike': case 'enjoinDividend': case 'milkRoad': case 'passCoupon': case 'setWages': return 'The dark arts';
     case 'hireAgent': case 'story': return 'Your press men and detectives';
     case 'rebate': case 'endRebate': return 'Rebates';
+    case 'holdingStock': return 'Holding company shares';
+    case 'holdingTender': return `Sold shares in the ${names(a.railroad)}`;
+    case 'holdingOutbid': case 'holdingBlock': return 'Bought control of a road';
     case 'leaseConvicts': return 'Leased convicts';
     case 'coverShortfall': return 'Covering a shortfall';
     default: return 'Other business';

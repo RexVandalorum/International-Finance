@@ -10,6 +10,7 @@ import { formatDollars } from '../format';
 import { cur } from '../../sim/rail/money';
 import { hasWrecking, wreckingTiles } from './Wrecking';
 import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
+import { associationOf, associationRules, caughtOdds } from '../../sim/rail/association';
 import type { IconName } from './Icons';
 import { useState } from 'react';
 import { FREIGHT_LABEL } from '../../sim/rail/traffic';
@@ -178,7 +179,9 @@ export function BackRoom({ network, game, railroad, act }: Props) {
     const deals = dealsOf(game).filter((d) => d.railroad === railroad).length;
     tiles.push({
       id: 'rebates', icon: 'pay', title: 'Secret rebates', done: deals > 0, sub: deals ? `${deals} deal${deals === 1 ? '' : 's'}` : 'None',
-      tip: bullets('Pay a great shipper back part of what he pays, in cash and in private', 'He sends his freight by your road wherever it goes his way', 'The posted tariff stays the same for everyone else', 'If it comes out, the papers and the Grange will have it', rebatesUnlawful(game) && 'Since the Interstate Commerce Act it is a crime'),
+      tip: bullets('Pay a great shipper back part of what he pays, in cash and in private', 'He sends his freight by your road wherever it goes his way', 'The posted tariff stays the same for everyone else', 'If it comes out, the papers and the Grange will have it', rebatesUnlawful(game) && 'Since the Interstate Commerce Act it is a crime',
+        associationOf(game)?.members.includes(railroad) && `The pool's inspectors read the waybills. ${deals ? `The odds they find you out are ${pct(caughtOdds(game, railroad))} a month` : 'If they find you out, you are put out of it'}`),
+      flag: deals && associationOf(game)?.members.includes(railroad) ? `Cheating the ${associationRules(game)?.short ?? 'pool'}` : null,
       body: <Rebates network={network} game={game} railroad={railroad} act={act} />,
     });
   }

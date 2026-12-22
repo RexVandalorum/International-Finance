@@ -4,6 +4,7 @@ import { notYetArrived } from './arrival';
 import type { Rng } from '../rng';
 import { baronRescue } from './lenders';
 import { foundRoad } from './promoters';
+import type { AssocBooks } from './association';
 import { hash } from './executives';
 import { isMania } from './era';
 import { rateCap } from './politics';
@@ -30,6 +31,8 @@ import { bondRoom, buildingLeft, RATE_RANGE, standardRate, trailing, worldOf, ty
 export interface Pool {
   id: string;
   members: string[];
+  /** The books of a pool that covers a whole region, with a commissioner over it (association.ts). */
+  assoc?: AssocBooks;
   /** Your lines asked to join. */
   invited: string[];
   formed: { year: number; month: number };
@@ -143,6 +146,7 @@ export function competitors(state: RailGameState, id: string): { id: string; wei
 
 export function baronActive(state: RailGameState, b: Baron): boolean {
   if (state.playingAs === b.id) return false;
+  if (b.firm && state.holdingCos?.[b.id]?.ended) return false;
   if (notYetArrived(b, state.year, state.month)) return false;
   if (b.leaves && (state.year > b.leaves || (state.year === b.leaves && state.month > (b.leavesMonth ?? 8)))) return false;
   return true;
@@ -280,7 +284,13 @@ function setRates(state: RailGameState, scenario: RailScenario, rng: Rng, news: 
     if (c.controller === PLAYER || c.receivership > 0) continue;
     const rel = relativeRate(state, id);
     c.warMonths = rel < WAR_LEVEL ? (c.warMonths ?? 0) + 1 : 0;
-    if (poolOf(state, id)) {
+    const pool = poolOf(state, id);
+    if (pool) {
+      // A member of a regional pool sent against a road put out of it keeps its cut while that lasts.
+      if (pool.assoc && (c.warHold ?? 0) > 0) {
+        c.warHold! -= 1;
+        continue;
+      }
       // Pooled lines hold the standard tariff, or what the law allows.
       c.rateIndex = lawfulStandard(state, id);
       c.warHold = 0;
@@ -323,6 +333,8 @@ function managePools(state: RailGameState, scenario: RailScenario, rng: Rng, new
 
   // Breaking.
   for (const pool of [...state.pools]) {
+    // A regional pool keeps its own discipline.
+    if (pool.assoc) continue;
     let breaker: string | null = null;
     let why = '';
     for (const id of pool.members) {

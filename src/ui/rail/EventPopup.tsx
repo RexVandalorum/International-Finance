@@ -44,6 +44,7 @@ export const POPS: Record<PopId, Pop> = {
   arrest: { group: 'law', scene: 'jail', title: 'Arrested', headline: 'A week in Ludlow Street', mine: true },
   inquiry: { group: 'law', scene: 'hearing', title: 'The Inquiry', headline: 'Called before the committee', mine: true },
   shot: { group: 'law', scene: 'shot', title: 'Shot', headline: 'Murder on the hotel stairs', mine: true },
+  expelled: { group: 'business', scene: 'hearing', title: 'Out of the Pool', headline: 'The commissioner shuts his books to you', mine: true },
   exposed: { group: 'law', scene: 'papers', title: 'In the Papers', headline: 'Your name on every front page', mine: true },
   bribery: { group: 'law', scene: 'bribe', title: 'Bribery', headline: 'Money in the capitol', mine: true },
   fraud: { group: 'law', scene: 'fraud', title: 'Fraud', headline: 'Wall Street cries swindle', mine: true },
