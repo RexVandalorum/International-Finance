@@ -1,3 +1,4 @@
+import { distinctOfficerOffers, officerPortrait } from './npcPortraits';
 import { hash, makeOfficer, SEVERANCE, fillIn, type Executive, type Post } from './executives';
 import { fx } from './officerTraits';
 import { officerIdentity } from './officerNames';
@@ -102,11 +103,12 @@ export function corpCandidates(state: RailGameState, kind: CorpKind, id: number,
   const base = `${state.seed}|${kind}-${id}|${post}|${state.year}${salt ? `|${salt}` : ''}`;
   const h = corpOf(state, kind, id);
   const scale = h ? corpPostPay(h as Sized, state.costLevel ?? 1) / RAIL_AVG_SALARY : CORP_MIN_PAY / RAIL_AVG_SALARY;
-  return Array.from({ length: n }, (_, i) => {
+  const offers = Array.from({ length: n }, (_, i) => {
     const e = makeOfficer(state, `${base}|${i}`, officerIdentity(state.scenarioId, base, i, state.year), CORP_AS[post], i);
     e.salary = Math.max(100, Math.round((e.salary * scale) / 50) * 50);
     return e;
   });
+  return salt === 'board' ? offers : distinctOfficerOffers(state,offers);
 }
 
 /** Empty offices. */
@@ -221,6 +223,6 @@ export function corpOfficersMonth(state: RailGameState, news: RailNews[]): void 
     if (kind === 'line') (h as ShippingLine).treasury -= taken;
     else state.cash -= taken;
     delete h.officers!.treasurer;
-    news.push({ pop: 'embezzled', kind: 'scandal', tab: 'industry', text: `${tre.name}, treasurer of ${kind === 'line' ? 'the ' : ''}${h.name}, is gone, and ${money(taken)} with him. The post is vacant.` });
+    news.push({ pop: 'embezzled', kind: 'scandal', tab: 'industry', subjectPortrait: officerPortrait(tre), text: `${tre.name}, treasurer of ${kind === 'line' ? 'the ' : ''}${h.name}, is gone, and ${money(taken)} with him. The post is vacant.` });
   }
 }

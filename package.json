@@ -2,13 +2,23 @@
   "name": "international-finance",
   "private": true,
   "version": "0.1.0",
+  "description": "A game of railroads and high finance in nineteenth-century America",
+  "author": {
+    "name": "The Iron Barons",
+    "email": "iron-barons@users.noreply.github.com"
+  },
   "type": "module",
+  "main": "desktop/main.cjs",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b",
-    "test": "vitest run"
+    "test": "vitest run",
+    "desktop": "vite build && electron .",
+    "desktop:win": "vite build && electron-builder --win --x64",
+    "desktop:mac": "vite build && electron-builder --mac --arm64 --x64",
+    "desktop:linux": "vite build && electron-builder --linux"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -18,8 +28,69 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.2.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "resedit": "^3.1.1",
     "typescript": "~5.9",
     "vite": "^7.3.7",
     "vitest": "^3.2.7"
-  }
+  },
+  "build": {
+    "appId": "com.ironbarons.game",
+    "productName": "The Iron Barons",
+    "copyright": "The Iron Barons",
+    "directories": {
+      "output": "release",
+      "buildResources": "desktop"
+    },
+    "files": [
+      "dist/**/*",
+      "desktop/main.cjs",
+      "desktop/icon.png",
+      "package.json"
+    ],
+    "icon": "desktop/icon.png",
+    "win": {
+      "target": [
+        "portable",
+        "zip"
+      ],
+      "signAndEditExecutable": false,
+      "icon": "desktop/icon.ico",
+      "artifactName": "Iron-Barons-Windows-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Iron-Barons-${version}.exe"
+    },
+    "mac": {
+      "target": [
+        "zip"
+      ],
+      "category": "public.app-category.strategy-games",
+      "identity": null,
+      "artifactName": "Iron-Barons-Mac-${arch}-${version}.${ext}"
+    },
+    "linux": {
+      "target": [
+        "deb",
+        "AppImage"
+      ],
+      "category": "Game",
+      "executableName": "iron-barons",
+      "synopsis": "Railroads and high finance in nineteenth-century America",
+      "artifactName": "Iron-Barons-${version}-${arch}.${ext}",
+      "desktop": {
+        "entry": {
+          "Name": "The Iron Barons",
+          "StartupWMClass": "The Iron Barons"
+        }
+      }
+    },
+    "afterPack": "desktop/afterPack.mjs",
+    "publish": null,
+    "deb": {
+      "packageName": "iron-barons"
+    }
+  },
+  "homepage": "https://github.com/RexVandalorum/International-Finance"
 }
