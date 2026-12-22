@@ -1,5 +1,7 @@
 import { officerPortrait } from '../../sim/rail/npcPortraits';
 import { NpcPortrait } from '../paint/NpcPortrait';
+import { PlayerPortrait } from '../paint/PlayerPortrait';
+import type { PlayerProfile } from '../../sim/rail/player';
 import { useState, type ReactNode } from 'react';
 import type { Executive } from '../../sim/rail/executives';
 import { BRIEF_TIP, BRIEFS, briefLabel, planCost, planIdle, type BoardMove, type Brief } from '../../sim/rail/boardHire';
@@ -60,7 +62,7 @@ export function ManCard({ e, kind, year, children }: { e: Executive; kind: Offic
 }
 
 /** The row of tiles, with the open one's body under the row. */
-export function OfficeTiles({ tiles, open, setOpen, body, board }: { tiles: OfficeTile[]; open: string | null; setOpen: (id: string | null) => void; body: (id: string) => ReactNode; board?: ReactNode }) {
+export function OfficeTiles({ tiles, open, setOpen, body, board, me }: { tiles: OfficeTile[]; open: string | null; setOpen: (id: string | null) => void; body: (id: string) => ReactNode; board?: ReactNode; me?: PlayerProfile }) {
   return (
     <div className="officer-tile-set">
       <div className="agent-tiles officer-tiles">
@@ -70,9 +72,9 @@ export function OfficeTiles({ tiles, open, setOpen, body, board }: { tiles: Offi
           return (
             <section key={t.id} className={`agent-tile${isOpen ? ' selected' : ''}${e ? ' filled' : ''}`}>
               <button type="button" className="agent-tile-head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : t.id)} data-tip={e ? undefined : t.vacantTip}>
-                {e && !e.self ? <NpcPortrait portrait={officerPortrait(e)} size={30} /> : <Icon name={t.icon} size={22} />}
+                {e && !e.self ? <NpcPortrait portrait={officerPortrait(e)} size={30} /> : e && me ? <PlayerPortrait me={me} size={30} /> : <Icon name={t.icon} size={22} />}
                 <span className="agent-tile-title" data-tip={t.tip}>{t.title}</span>
-                <span className="agent-tile-who small">{e ? e.name : <span className="quiet down">Vacant</span>}</span>
+                <span className="agent-tile-who small">{e ? (e.self && me ? me.name : e.name) : <span className="quiet down">Vacant</span>}</span>
                 <span className="agent-tile-foot small">
                   {e && <span className="num">{e.self ? 'You' : cap(skillWord(e.skill))}</span>}
                   {e && <span className="num quiet">{formatDollarsCompact(e.salary)}/yr</span>}
@@ -100,7 +102,7 @@ export function OfficeTiles({ tiles, open, setOpen, body, board }: { tiles: Offi
 }
 
 /** The board's team: pick an instruction, see who stays, who goes and who comes, and appoint them. */
-export function BoardTeam({ kind, plan, label, onAppoint, appointTop }: { kind: OfficeKind; plan: (b: Brief) => BoardMove[]; label: (post: string) => string; onAppoint: (b: Brief) => void; appointTop?: boolean }) {
+export function BoardTeam({ kind, plan, label, onAppoint, me }: { kind: OfficeKind; plan: (b: Brief) => BoardMove[]; label: (post: string) => string; onAppoint: (b: Brief) => void; me?: PlayerProfile }) {
   const [brief, setBrief] = useState<Brief>('improve');
   const moves = plan(brief);
   const cost = planCost(moves);
@@ -120,12 +122,12 @@ export function BoardTeam({ kind, plan, label, onAppoint, appointTop }: { kind: 
           <button key={b} type="button" role="radio" aria-checked={brief === b} className={`secondary small${brief === b ? ' active' : ''}`} data-tip={BRIEF_TIP[b]} onClick={() => setBrief(b)}>{briefLabel(b, kind)}</button>
         ))}
       </div>
-      {appointTop && actions}
+      {actions}
       <ul className="plain board-moves">
         {moves.map((m) => (
           <li key={m.post} className={`board-move${m.hire ? ' change' : ''}`}>
             <span className="board-post">{label(m.post)}</span>
-            {m.self ? <span className="quiet small">You</span>
+            {m.self ? <span className="small npc-agent-name">{me && <PlayerPortrait me={me} size={28} />}You</span>
               : m.keep ? <span className="small npc-agent-name"><NpcPortrait portrait={officerPortrait(m.keep)} size={28} />{m.keep.name} <span className="quiet">stays</span></span>
               : <div>
                   {m.out && <p className="small down board-out">{m.out.name} dismissed</p>}
@@ -134,7 +136,6 @@ export function BoardTeam({ kind, plan, label, onAppoint, appointTop }: { kind: 
           </li>
         ))}
       </ul>
-      {!appointTop && actions}
     </div>
   );
 }

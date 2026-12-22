@@ -43,7 +43,7 @@ export function HirePrompt({ game, railroad, name, act, onDone }: { game: RailGa
           <button type="button" role="radio" aria-checked={byBoard} className={`secondary small${byBoard ? ' active' : ''}`} data-tip="Ask the board to hire a management team to an instruction of yours" onClick={() => setByBoard(true)}><Icon name="meeting" size={14} /> Board appoints officers</button>
         </div>
         {byBoard ? (
-          <BoardTeam kind="road" plan={(b) => railBoardPlan(game, railroad, b)} label={(p) => POST_LABEL[p as Post]}
+          <BoardTeam me={game.player} kind="road" plan={(b) => railBoardPlan(game, railroad, b)} label={(p) => POST_LABEL[p as Post]}
             onAppoint={(brief) => { act({ type: 'boardHire', railroad, brief }); onDone(); }} />
         ) : <>
         <ul className="plain">
