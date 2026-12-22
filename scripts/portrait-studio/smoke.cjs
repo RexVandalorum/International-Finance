@@ -17,6 +17,7 @@ const url=pathToFileURL(path.resolve('playtest/The Iron Barons - Portrait Catalo
   const preview=page.locator('.studio-easel .painted-portrait-sitter');
   await preview.waitFor();
   const birth=page.getByLabel('Year of birth',{exact:true});
+  await birth.waitFor();
   const years=await birth.locator('option').evaluateAll(o=>o.map(x=>Number(x.value)));
   const arrival=Math.max(...years)+20;
   const faces=page.getByRole('radiogroup',{name:'Painted likeness'}).getByRole('radio');
@@ -24,9 +25,9 @@ const url=pathToFileURL(path.resolve('playtest/The Iron Barons - Portrait Catalo
   assert.ok(await page.locator('.catalog-identity').evaluate(el=>el.getBoundingClientRect().top)<await page.locator('.catalog-filters').first().evaluate(el=>el.getBoundingClientRect().top));
   assert.ok(await faces.count()<=8);
   assert.equal(await page.getByRole('tab',{name:'Sitter',exact:true}).count(),0);
-  await birth.selectOption(String(arrival-20));assert.match(await page.getByLabel('Portrait age',{exact:true}).textContent(),/Young/);
-  await birth.selectOption(String(arrival-60));assert.match(await page.getByLabel('Portrait age',{exact:true}).textContent(),/Elderly/);
-  await birth.selectOption(String(arrival-35));assert.match(await page.getByLabel('Portrait age',{exact:true}).textContent(),/Middle-aged/);
+  await birth.selectOption(String(arrival-20));assert.match(await page.locator('.catalog-age output').textContent(),/Young/);
+  await birth.selectOption(String(arrival-60));assert.match(await page.locator('.catalog-age output').textContent(),/Elderly/);
+  await birth.selectOption(String(arrival-35));assert.match(await page.locator('.catalog-age output').textContent(),/Middle-aged/);
   await filter('Ancestry','African');await filter('Hair color','Black');await filter('Hair style','Short curls');await filter('Facial hair','Handlebar mustache');
   assert.equal(await faces.count(),1);assert.equal(await faces.first().getAttribute('data-sitter'),'04');
   await filter('Ancestry','Indigenous American');

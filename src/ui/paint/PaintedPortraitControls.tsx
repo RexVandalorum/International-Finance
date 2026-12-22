@@ -17,14 +17,14 @@ export function PaintedPortraitControls({value,onChange,name,age,years,filters,o
   const setDesign=(change:Partial<PaintedPortrait>)=>{ if(value && design) onChange({...value,painted:{...design,...change}}); };
   const setPageNumber=(n:number)=>setPage({signature,page:n});
   const filter=<K extends 'ancestry'|'hairColor'|'hairStyle'|'facialHair'>(key:K,label:string,options:readonly NonNullable<CatalogFilters[K]>[])=>(
-    <label><span>{label}</span><select value={filters[key]??''} onChange={e=>onFiltersChange({...filters,[key]:e.target.value||undefined})}>
+    <label><span>{label}</span><select aria-label={label} value={filters[key]??''} onChange={e=>onFiltersChange({...filters,[key]:e.target.value||undefined})}>
       <option value="">Any</option>{options.map(x=><option key={x} value={x}>{x}</option>)}
     </select></label>
   );
   return <section className="portrait-catalog" aria-label="Portrait catalog">
     <div className="catalog-filters">
       <div className="catalog-age"><span>Portrait age</span><output aria-label="Portrait age">{AGE_LABELS[age]} ({years} years)</output></div>
-      <label><span>Gender</span><select value={filters.gender??'male'} onChange={e=>onFiltersChange({...filters,gender:e.target.value as 'male'|'female',facialHair:undefined,hairStyle:undefined})}>
+      <label><span>Gender</span><select aria-label="Gender" value={filters.gender??'male'} onChange={e=>onFiltersChange({...filters,gender:e.target.value as 'male'|'female',facialHair:undefined,hairStyle:undefined})}>
         <option value="male">Male</option><option value="female">Female</option>
       </select></label>
       {filter('ancestry','Ancestry',ANCESTRIES)}
@@ -57,10 +57,10 @@ export function PaintedPortraitControls({value,onChange,name,age,years,filters,o
     <fieldset className="catalog-finish" disabled={!design}>
       <legend>Portrait finish</legend>
       <div className="catalog-filters">
-        <label><span>Backdrop</span><select value={design?.backdrop??'walnut'} onChange={e=>setDesign({backdrop:e.target.value as PaintedPortrait['backdrop']})}>{PAINTED_BACKDROPS.map(b=><option key={b.id} value={b.id}>{b.label}</option>)}</select></label>
-        <label><span>Cloth tone</span><select value={design?.fabric??'original'} onChange={e=>setDesign({fabric:e.target.value as PaintedPortrait['fabric']})}>{PAINTED_FABRICS.map(b=><option key={b.id} value={b.id}>{b.label}</option>)}</select></label>
-        <label><span>Accessory</span><select value={design?.ornament??'none'} onChange={e=>setDesign({ornament:e.target.value as PaintedPortrait['ornament']})}>{PAINTED_ORNAMENTS.map(b=><option key={b.id} value={b.id}>{b.label}</option>)}</select></label>
-        <label><span>Framing</span><select value={design?.framing??'bust'} onChange={e=>setDesign({framing:e.target.value as PaintedPortrait['framing']})}><option value="bust">Bust</option><option value="close">Close</option></select></label>
+        <label><span>Backdrop</span><select aria-label="Backdrop" value={design?.backdrop??'walnut'} onChange={e=>setDesign({backdrop:e.target.value as PaintedPortrait['backdrop']})}>{PAINTED_BACKDROPS.map(b=><option key={b.id} value={b.id}>{b.label}</option>)}</select></label>
+        <label><span>Cloth tone</span><select aria-label="Cloth tone" value={design?.fabric??'original'} onChange={e=>setDesign({fabric:e.target.value as PaintedPortrait['fabric']})}>{PAINTED_FABRICS.map(b=><option key={b.id} value={b.id}>{b.label}</option>)}</select></label>
+        <label><span>Accessory</span><select aria-label="Accessory" value={design?.ornament??'none'} onChange={e=>setDesign({ornament:e.target.value as PaintedPortrait['ornament']})}>{PAINTED_ORNAMENTS.map(b=><option key={b.id} value={b.id}>{b.label}</option>)}</select></label>
+        <label><span>Framing</span><select aria-label="Framing" value={design?.framing??'bust'} onChange={e=>setDesign({framing:e.target.value as PaintedPortrait['framing']})}><option value="bust">Bust</option><option value="close">Close</option></select></label>
         <label className="catalog-mirror"><input type="checkbox" checked={design?.mirror??false} onChange={e=>setDesign({mirror:e.target.checked})}/> Face the other way</label>
       </div>
     </fieldset>

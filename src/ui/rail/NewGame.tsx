@@ -148,12 +148,12 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
             <div className="catalog-identity">
                 <label className="desk-row"><span>Name</span><input value={name} maxLength={40} placeholder={scenario.currency === '£' ? 'Josiah Harkness' : 'Josiah Q. Harkness'} onChange={(e) => setName(e.target.value)} /></label>
                 <label className="desk-row"><span>Year of birth</span>
-                  <select value={born} onChange={(e) => setBorn(Number(e.target.value))}>
+                  <select aria-label="Year of birth" value={born} onChange={(e) => setBorn(Number(e.target.value))}>
                     {Array.from({ length: 61 }, (_, i) => arrival - 80 + i).map((y) => <option key={y} value={y}>{y}</option>)}
                   </select>
                 </label>
                 <label className="desk-row" data-tip="You start with no railroad and no wife. Living in a state makes its legislature a little kinder."><span>Hometown</span>
-                  <select value={home} onChange={(e) => setHome(e.target.value)}>
+                  <select aria-label="Hometown" value={home} onChange={(e) => setHome(e.target.value)}>
                     {homes.map((c) => <option key={c.id} value={c.id}>{c.name}, {c.state}</option>)}
                   </select>
                 </label>
