@@ -40,7 +40,7 @@ export function standings(state: RailGameState): Standing[] {
     { id: PLAYER, name: state.player?.name ?? 'You', worth: Math.round(railNetWorth(state)), miles: miles(PLAYER), roads: controlledBy(state, PLAYER).length, player: true },
   ];
   for (const b of scenario.barons) {
-    if (b.id === state.playingAs) continue;
+    if (b.id === state.playingAs || b.firm) continue;
     if (notYetArrived(b, state.year, state.month)) continue;
     out.push({ id: b.id, name: b.name, worth: baronWorth(state, b.id), miles: miles(b.id), roads: controlledBy(state, b.id).length, player: false, ...(baronActive(state, b) ? {} : { gone: true }) });
   }

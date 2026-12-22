@@ -482,21 +482,21 @@ const barons: Baron[] = [
     aims: { aggression: 0.2, raiding: 0.1, building: 0.2, pooling: 0.7, targets: ['western-atlantic'], summary: 'Holds the state road and collects the toll on every car between Chattanooga and Atlanta.' },
   },
   {
-    id: 'thomson', name: 'J. Edgar Thomson', born: 1808, arrives: 1871, arrivesMonth: 3, color: '#2f2f6b', cash: 2_000_000, heir: 'scott',
+    id: 'thomson', name: 'J. Edgar Thomson', born: 1808, arrives: 1871, arrivesMonth: 3, color: '#2f2f6b', cash: 800_000, heir: 'scott',
     blurb: 'President of the Pennsylvania Railroad. His Southern Railway Security Company buys control of Southern roads quietly, as an investment of the Pennsylvania\'s friends.',
     arrivesText: 'J. Edgar Thomson of the Pennsylvania Railroad lends his name and his company\'s friends to a holding company for the Southern roads.',
     leaves: 1874, leavesMonth: 5,
     leavesText: 'J. Edgar Thomson dies at Philadelphia. His holdings in the Southern Railway Security Company pass to Tom Scott.',
-    aims: { aggression: 0.3, raiding: 0.8, building: 0.2, pooling: 0.7, targets: ['richmond-danville', 'north-carolina', 'charlotte-sc', 'atlanta-west-point', 'east-tennessee-virginia'], summary: 'Buys control of the roads from Washington to Atlanta for the Pennsylvania\'s friends.' },
+    aims: { aggression: 0.3, raiding: 0.2, building: 0.2, pooling: 0.7, summary: 'Stands behind the Security Company, which buys the roads from Washington to Atlanta for the Pennsylvania\'s friends.' },
   },
   {
-    id: 'scott', name: 'Thomas A. Scott', born: 1823, arrives: 1871, arrivesMonth: 3, color: '#1c4a52', cash: 3_000_000,
+    id: 'scott', name: 'Thomas A. Scott', born: 1823, arrives: 1871, arrivesMonth: 3, color: '#1c4a52', cash: 1_500_000,
     blurb: 'Vice-president of the Pennsylvania and Thomson\'s right hand. He means to run a road from the Atlantic to San Diego along the thirty-second parallel, and has friends in Congress to grant it.',
-    arrivesText: 'Tom Scott of the Pennsylvania forms the Southern Railway Security Company to buy into every weak Southern road, and takes up a charter for a Texas and Pacific.',
+    arrivesText: 'Tom Scott of the Pennsylvania comes south, for the new Security Company and for himself, and takes up a charter for a Texas and Pacific.',
     takesOver: { railroad: 'southern-pacific-tx', from: 'board', year: 1872, month: 3, text: 'Tom Scott\'s Texas and Pacific takes in the Southern Pacific of Texas. He means to build to San Diego on a federal subsidy.' },
     leaves: 1880, leavesMonth: 6,
     leavesText: 'Tom Scott, worn out and his subsidy bill dead in Congress, sells the Texas and Pacific to Jay Gould.',
-    aims: { aggression: 0.5, raiding: 0.9, building: 0.7, pooling: 0.6, targets: ['richmond-danville', 'north-carolina', 'charlotte-sc', 'georgia-rr', 'atlanta-west-point', 'east-tennessee-georgia'], plans: [['southern-pacific-tx', 'marshall', 'dallas'], ['southern-pacific-tx', 'dallas', 'fort-worth'], ['southern-pacific-tx', 'marshall', 'texarkana']], summary: 'Buys the roads from Richmond to Atlanta for the Security Company, and builds the Texas and Pacific west on the government\'s credit.' },
+    aims: { aggression: 0.5, raiding: 0.3, building: 0.7, pooling: 0.6, targets: ['texas-new-orleans', 'houston-texas-central'], plans: [['southern-pacific-tx', 'marshall', 'dallas'], ['southern-pacific-tx', 'dallas', 'fort-worth'], ['southern-pacific-tx', 'marshall', 'texarkana']], summary: 'Runs the Security Company, and builds the Texas and Pacific west on the government\'s credit.' },
   },
   {
     id: 'plant', name: 'Henry B. Plant', born: 1819, arrives: 1879, arrivesMonth: 11, color: '#3a7a3a', cash: 2_000_000,
@@ -520,17 +520,55 @@ const barons: Baron[] = [
     aims: { aggression: 0.2, raiding: 0.4, building: 0.9, pooling: 0.4, plans: [['jacksonville-st-augustine', 'jacksonville', 'st-augustine']], summary: 'Builds Florida a railroad and a coast of hotels, with Standard Oil money and no hurry for a return.' },
   },
   {
-    id: 'inman', name: 'John H. Inman', born: 1844, arrives: 1886, arrivesMonth: 1, color: '#5a1f4f', cash: 3_000_000,
+    id: 'inman', name: 'John H. Inman', born: 1844, arrives: 1886, arrivesMonth: 1, color: '#5a1f4f', cash: 1_000_000,
     blurb: 'A Tennessee boy who clerked in Augusta before the war and made a fortune in New York cotton after it. He and his friends gather the Richmond and Danville, the East Tennessee and the Central of Georgia into one holding company.',
     arrivesText: 'John Inman, a Tennessee boy who made a fortune in cotton in New York, takes charge of the Richmond Terminal.',
-    takesOver: { railroad: 'richmond-danville', from: 'board', year: 1886, month: 12, text: 'John Inman\'s Richmond and West Point Terminal company takes control of the Richmond and Danville, and with it most of the roads from Washington to Atlanta.' },
-    aims: { aggression: 0.5, raiding: 1, building: 0.3, pooling: 0.6, targets: ['east-tennessee-georgia', 'central-georgia', 'georgia-rr', 'north-carolina', 'charlotte-sc'], summary: 'Buys up a Southern system on credit, faster than it can earn its interest.' },
+    aims: { aggression: 0.5, raiding: 0.2, building: 0.3, pooling: 0.6, summary: 'Runs the Richmond Terminal, which buys up a Southern system on credit faster than it can earn its interest.' },
   },
   {
     id: 'morgan', name: 'J. Pierpont Morgan', born: 1837, arrives: 1893, arrivesMonth: 5, color: '#232323', cash: 10_000_000,
     blurb: 'The New York banker who reorganizes bankrupt roads. When the Richmond Terminal fails, its creditors will come to him.',
     arrivesText: 'With the Richmond Terminal in receivership, its bondholders bring in Drexel, Morgan and Company to reorganize it.',
     aims: { aggression: 0.2, raiding: 1, building: 0, pooling: 0.9, targets: ['richmond-danville', 'east-tennessee-georgia', 'east-tennessee-virginia', 'central-georgia', 'charlotte-sc', 'georgia-rr'], summary: 'Buys the bankrupt roads out of receivership and joins them into one Southern Railway under a voting trust.' },
+  },
+  // The holding companies, which sit in a road's chair as a baron does (holding.ts).
+  {
+    id: 'security-co', name: 'The Security Company', born: 1871, arrives: 1871, arrivesMonth: 3, color: '#3f86b5', cash: 0,
+    blurb: 'The Southern Railway Security Company, chartered in Pennsylvania. It builds nothing and runs no trains. It buys control of Southern roads for the Pennsylvania Railroad\'s friends, with their money and in its own name.',
+    arrivesText: 'The Southern Railway Security Company opens its books in Philadelphia. Tom Scott and J. Edgar Thomson of the Pennsylvania are behind it, with six million dollars to buy the weak roads of the South.',
+    firm: {
+      short: 'Security Co.', sponsors: ['thomson', 'scott'],
+      calls: [
+        { at: [1871, 3], amount: 6 * M },
+        { at: [1872, 4], amount: 5 * M, text: 'The Security Company calls on its subscribers for five million dollars more. No one in the South has seen so much money since the war.' },
+      ],
+      targets: ['richmond-danville', 'charlotte-sc', 'east-tennessee-georgia', 'wilmington-weldon', 'wilmington-manchester', 'atlanta-west-point', 'greenville-columbia', 'raleigh-gaston', 'memphis-charleston'],
+      dated: [{ railroad: 'richmond-danville', at: [1871, 8] }, { railroad: 'east-tennessee-georgia', at: [1872, 5] }],
+      until: [1873, 12], stopsInPanic: true,
+      stopText: 'The Security Company stops buying. Its subscribers have troubles of their own since the panic, and they answer no more calls.',
+      sells: { at: [1875, 3], text: 'The Pennsylvania\'s friends have had enough of the South. The Security Company will sell its roads one by one, for what they bring.' },
+      discount: 0.3,
+    },
+  },
+  {
+    id: 'richmond-terminal', name: 'The Richmond Terminal', born: 1880, arrives: 1880, arrivesMonth: 3, color: '#8a2f55', cash: 0,
+    blurb: 'The Richmond and West Point Terminal Railway and Warehouse Company. Virginia chartered it to run a wharf. It holds railroad stocks, borrows on them to buy more, and pays the interest out of whatever its roads can be made to pay.',
+    arrivesText: 'Virginia charters the Richmond and West Point Terminal Railway and Warehouse Company. The name says a wharf and a shed. The charter lets it hold the stock of any railroad in the South.',
+    firm: {
+      short: 'Terminal', sponsors: ['inman'],
+      calls: [
+        { at: [1880, 3], amount: 3 * M },
+        { at: [1882, 2], amount: 2 * M },
+        { at: [1886, 10], amount: 5 * M, text: 'The Richmond Terminal sells five million dollars of new stock in New York. John Inman and his friends mean to have every road from the Potomac to the Mississippi.' },
+      ],
+      targets: ['charlotte-sc', 'greenville-columbia', 'orange-alexandria', 'western-nc', 'richmond-danville', 'east-tennessee-georgia', 'central-georgia', 'georgia-rr', 'memphis-charleston', 'southwestern-ga', 'raleigh-gaston'],
+      dated: [{ railroad: 'richmond-danville', at: [1886, 11] }, { railroad: 'east-tennessee-georgia', at: [1887, 1] }, { railroad: 'central-georgia', at: [1888, 10] }],
+      borrows: 0.6, milks: { at: [1887, 6], share: 0.05 },
+      until: [1891, 12],
+      stopText: 'The Richmond Terminal stops buying. The bankers have asked to see its books.',
+      fails: { at: [1892, 3], text: 'The Richmond Terminal fails. A committee finds that it has paid its dividends by borrowing, and that its presidents sold it their own roads at their own prices. Its bonds go unpaid, and the shares of its roads fall with it.' },
+      discount: 0.4, heir: 'morgan',
+    },
   },
 ];
 
@@ -567,6 +605,12 @@ export const south1865: RailScenario = {
   railroads,
   barons,
   consolidations,
+  association: {
+    name: 'Southern Railway and Steamship Association', short: 'Southern Association', commissioner: 'Albert Fink',
+    from: [1875, 10], until: [1887, 2],
+    text: 'The roads of the South, worn out with cutting one another\'s rates, meet at Atlanta and form the Southern Railway and Steamship Association. Albert Fink of the Louisville and Nashville is its commissioner. Every member charges one tariff, and he divides the traffic among them.',
+    endText: 'The Interstate Commerce Act takes force, and pooling is a crime. The Southern Railway and Steamship Association gives back its members\' deposits. It will go on publishing rates, and hopes that they will be kept.',
+  },
   bounds: { west: -99.0, east: -75.3, south: 27.3, north: 39.45 },
   sourceNote: 'Routes and mileages follow the lines as they stood when the armies gave them back in 1865, and the plans of each company as they were carried out. Capital figures are approximate, chosen to show each company\'s size against the others. Populations are reckoned between the censuses of 1860 and 1870.',
 };

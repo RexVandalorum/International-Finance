@@ -1,6 +1,7 @@
 import { endRebate, makeRebate, rebateProblem } from '../rebates';
 import { buyOwnTerminal, ownTerminalProblem } from '../terminals';
 import { armyLotProblem, buyArmyLot, rushProblem, setRush } from '../reconstruction';
+import { outbid, outbidFor, saleOf, steerProblem, stockDeal, takeBlock, tenderFor, tenderShares, tradeStock } from '../holding';
 import { spinOff, spinOffProblem } from '../spinoff';
 import { buyIn, buyInProblem, resaleProblem, resell } from '../treasuryStock';
 import { directorRepaid } from '../directorLoans';
@@ -21,6 +22,40 @@ import { canManage, worldOf, bondInputs, bondTerms, roadShort, type RailGameStat
 /** The corporate actions: the new state, the old one when refused, or null for an action not of this kind. */
 export function corporateStep(state: RailGameState, action: RailAction): RailGameState | null {
   switch (action.type) {
+    case 'holdingStock': {
+      if (typeof stockDeal(state, action.firm, action.shares) === 'string') return state;
+      const next = structuredClone(state);
+      tradeStock(next, action.firm, action.shares, next.news);
+      return next;
+    }
+    case 'holdingTender': {
+      if (typeof tenderFor(state, action.firm, action.railroad) === 'string') return state;
+      const next = structuredClone(state);
+      tenderShares(next, action.firm, action.railroad, next.news);
+      return next;
+    }
+    case 'holdingOutbid': {
+      const o = outbidFor(state, action.firm);
+      if (!o || o.why) return state;
+      const next = structuredClone(state);
+      outbid(next, action.firm, next.news);
+      return next;
+    }
+    case 'holdingBlock': {
+      const s = saleOf(state, action.firm);
+      if (!s || s.why) return state;
+      const next = structuredClone(state);
+      takeBlock(next, action.firm, next.news);
+      return next;
+    }
+    case 'holdingSteer': {
+      const co = state.holdingCos?.[action.firm];
+      if (!co || (action.railroad !== null && steerProblem(state, action.firm, action.railroad))) return state;
+      const next = structuredClone(state);
+      if (action.railroad === null) delete next.holdingCos![action.firm]!.next;
+      else next.holdingCos![action.firm]!.next = action.railroad;
+      return next;
+    }
     case 'lease': {
       if (leaseProblem(state, action.lessee, action.lessor)) return state;
       const next = structuredClone(state);

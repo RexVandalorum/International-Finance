@@ -64,6 +64,7 @@ import { strikeEffect } from './events';
 import type { RouteAsk, RouteClaim } from './routeBills';
 import type { DebtCommission, EndorseAsk, Endorsement, Side } from './endorsements';
 import type { ConvictLease, Keep } from './convicts';
+import { holdingStockWorth, type HoldingCo } from './holding';
 import { aidFor, newLegislatures, TARIFF_FACTOR, type Legislature, type Tariff } from './politics';
 import {
   constructionFactor, overrule, runningCostFactor, safetyUpkeep, serviceFactor, stepCondition, upkeepFactor, wageCostFactor, treasurerDiscount,
@@ -840,7 +841,7 @@ export function sentBy(news: RailNews[], start: number, from: NewsFrom): void {
 export type PopId =
   | 'wedding' | 'birth' | 'mansion'
   | 'arrest' | 'warrant' | 'suit' | 'inquiry' | 'shot'
-  | 'exposed' | 'bribery' | 'fraud' | 'injunction' | 'verdict' | 'embezzled' | 'disaster' | 'strikebreakers' | 'sabotage' | 'diluted'
+  | 'expelled' | 'exposed' | 'bribery' | 'fraud' | 'injunction' | 'verdict' | 'embezzled' | 'disaster' | 'strikebreakers' | 'sabotage' | 'diluted'
   | 'charter' | 'charterLost' | 'election' | 'consolidated' | 'unconsolidated'
   | 'won' | 'lost' | 'cornered' | 'opened' | 'receiver' | 'wreck' | 'strike'
   | 'defected'
@@ -1213,6 +1214,8 @@ export interface RailGameState {
   debtCommissions?: Record<string, DebtCommission>;
   /** Your leases of convicts, by state. */
   convicts?: Record<string, ConvictLease>;
+  /** The holding companies in the field, by their id among the barons. */
+  holdingCos?: Record<string, HoldingCo>;
   /** Men who died under leases you have given up. */
   convictDead?: number;
   /** States that have defaulted on their debts. */
@@ -1233,6 +1236,11 @@ export type RailAction =
   | { type: 'commissionMove'; railroad: string; state: string; move: FederalMove; side: 1 | -1 }
   | { type: 'leaseConvicts'; state: string; men: number; keep: Keep }
   | { type: 'endConvicts'; state: string }
+  | { type: 'holdingStock'; firm: string; shares: number }
+  | { type: 'holdingTender'; firm: string; railroad: string }
+  | { type: 'holdingOutbid'; firm: string }
+  | { type: 'holdingBlock'; firm: string }
+  | { type: 'holdingSteer'; firm: string; railroad: string | null }
   | { type: 'buy'; railroad: string; shares: number; margin?: boolean }
   | { type: 'repayMargin'; amount: number }
   | { type: 'buyItem'; item: ItemId; variant?: string }
@@ -1659,7 +1667,7 @@ export function shortName(name: string): string {
 export function railNetWorth(state: RailGameState): number {
   let worth = state.cash - (state.marginLoan ?? 0) - (state.personalLoan ?? 0) - backersCapital(state) + possessionsValue(state);
   for (const [id, n] of Object.entries(state.holdings)) worth += n * (state.companies[id] ? markPrice(state.companies[id]!) : 0);
-  return worth + poolStakes(state) + schemeStakes(state) + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + directorLoansOwed(state) + brokerWorth(state) + shellWorth(state) + industriesWorth(state) + shippingWorth(state) + bondsWorth(state) + lotsWorth(state);
+  return worth + poolStakes(state) + schemeStakes(state) + exchangeWorth(state) + railShortsWorth(state) + loansOutWorth(state) + directorLoansOwed(state) + brokerWorth(state) + shellWorth(state) + industriesWorth(state) + shippingWorth(state) + bondsWorth(state) + lotsWorth(state) + holdingStockWorth(state);
 }
 
 /** The gap between what the dealers bid for a share and what they ask, as a share of the price: half of it is paid on each side. */
@@ -2788,7 +2796,7 @@ function sandboxWorld(scenario: RailScenario, opts: NewGameOptions | undefined, 
   }
   const opening = scenario.startYear + (out.shift ?? 0);
   // Heirs come and go with the men they follow.
-  const chiefs = scenario.barons.filter((b) => !b.heirOf && b.id !== opts?.baron);
+  const chiefs = scenario.barons.filter((b) => !b.heirOf && !b.firm && b.id !== opts?.baron);
   const scheduled = sb.starts === 'random' || sb.starters !== undefined || sb.interval !== undefined;
   // With arrivals of your own, the men at work from the first come before those history brought later.
   const order = scheduled ? [...chiefs.filter((b) => !b.arrives), ...chiefs.filter((b) => b.arrives)] : chiefs;
@@ -2837,6 +2845,11 @@ function sandboxWorld(scenario: RailScenario, opts: NewGameOptions | undefined, 
         if (r) Object.assign(r, { baron: b.id, control: b.name, insiders: Math.max(r.insiders ?? 0.1, 0.25) });
       });
     }
+  }
+  // Holding companies belong to history's own roads and calendar.
+  if (Object.keys(out).length) {
+    const firms = scenario.barons.filter((b) => b.firm).map((b) => b.id);
+    if (firms.length) out.absent = [...(out.absent ?? []), ...firms];
   }
   if (sb.volatility !== undefined && sb.volatility !== 1) out.volatility = Math.min(4, Math.max(0.25, sb.volatility));
   return out;

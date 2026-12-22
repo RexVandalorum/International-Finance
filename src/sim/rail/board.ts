@@ -569,7 +569,7 @@ export function putMotion(state: RailGameState, id: string, motion: Motion, targ
       news.push({ kind: 'control', railroad: id, text: `The ${rr.short} board votes to ${what}, but ${controllerName(scenario, fighter.who)}'s directors go to court the same afternoon. A judge enjoins it, and the motion is dead for the year.` });
       return;
     }
-    news.push({ kind: 'control', railroad: id, text: `${controllerName(scenario, fighter.who)}'s men on the ${rr.short} board vote against the motion to ${what} and enter their protest in the minutes.` });
+    news.push({ kind: 'control', railroad: id, text: `${controllerName(scenario, fighter.who).replace(/^t/, 'T')}'s men on the ${rr.short} board vote against the motion to ${what} and enter their protest in the minutes.` });
   }
   if (motion === 'retireDebt') {
     const offer = retireOffer(c)!;

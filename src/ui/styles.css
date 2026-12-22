@@ -2620,3 +2620,10 @@ table.cols-fixed > thead > tr > th, table.cols-fixed > tbody > tr > td:not([cols
   .stage > .float-window { top: 45px !important; height: calc(100% - 45px) !important; }
 }
 @media (max-width: 520px) { .tab-row .keys-open { display: none; } }
+
+/* The regional pool's books. */
+.pool-books { width: 100%; border-collapse: collapse; margin: 6px 0; }
+.pool-books th { text-align: left; font-weight: normal; color: var(--ink-soft); }
+.pool-books th, .pool-books td { padding: 2px 4px; border-bottom: 1px solid var(--rule); }
+.pool-books .num { text-align: right; font-variant-numeric: tabular-nums; }
+.pool-books tr.you td { font-weight: 600; }

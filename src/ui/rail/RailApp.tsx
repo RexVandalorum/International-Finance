@@ -39,6 +39,7 @@ import { LegislaturesBody } from './LegislaturesPanel';
 import { useLegisFloat } from './LegislatureMap';
 import { StateDetail } from './StateDetail';
 import { PoolsPanel } from './PoolsPanel';
+import { HoldingsPanel } from './HoldingPanel';
 import { charterOddsPenalty, loyaltyPenalty, notorietyPremium, notorietyWord } from '../../sim/rail/darkArts';
 import { baronActive } from '../../sim/rail/rivals';
 import { ShareList } from './ShareList';
@@ -1024,6 +1025,7 @@ function PoliticsDrawer({ network, game, act, onSelect }: {
       <PoliticsTiles network={network} game={game} act={act} />
       <LobbyPanel network={network} game={game} act={act} onSelect={onSelect} />
       <PoolsPanel network={network} game={game} act={act} onSelect={onSelect} />
+      <HoldingsPanel network={network} game={game} act={act} onSelect={onSelect} />
     </>
   );
 }
@@ -1139,7 +1141,7 @@ function MapKey({ game }: { game: RailGameState }) {
   return (
     <ul className="map-key" aria-label="Map key">
       {scenario.barons.filter((b) => baronActive(game, b) && Object.values(game.companies).some((c) => c.controller === b.id)).map((b) => (
-        <li key={b.id}><ColorPick id={b.id} color={baronColor(network, b.id)} own={b.color} name={b.name} />{b.name.split(' ').slice(-1)[0]}</li>
+        <li key={b.id}><ColorPick id={b.id} color={baronColor(network, b.id)} own={b.color} name={b.name} />{b.firm?.short ?? b.name.split(' ').slice(-1)[0]}</li>
       ))}
       <li><ColorPick id="player" color={playerColor()} own={PLAYER_COLOR} name="your roads" />You</li>
       <li><Swatch color={INDEPENDENT_COLOR} />Independent</li>

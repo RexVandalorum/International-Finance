@@ -4,6 +4,7 @@ import { Help, Icon } from './Icons';
 import { ThroughTraffic } from './TrunkDesk';
 import { Tenancies } from './TerminalDesk';
 import { WarDamage } from './WarDamage';
+import { HoldingPage } from './HoldingPanel';
 import { facilitiesOf } from '../../sim/rail/works';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { delayAt, roadDelay, segmentDensity, segmentLoad, SINGLE_CAPACITY } from '../../sim/rail/operations';
@@ -31,6 +32,7 @@ import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
 import { assignKey, DIGITS, keyOf, useHotkeys } from './hotkeys';
 import { freeDigit } from './Dock';
 import type { IconName } from './Icons';
+import { associationRules } from '../../sim/rail/association';
 import { baronActivity, poolOf, relativeRate } from '../../sim/rail/rivals';
 import { comingFor, staysOut } from '../../sim/rail/consolidation';
 import { FREIGHT_LABEL, VOLUME_SCALE } from '../../sim/rail/traffic';
@@ -145,6 +147,7 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild, r
 
   if (selection.kind === 'baron') {
     const baron = network.scenario.barons.find((b) => b.id === selection.id)!;
+    if (baron.firm) return <HoldingPage network={network} game={game} act={act} onSelect={onSelect} firm={baron.id} />;
     const lines = network.scenario.railroads.filter((r) => ctl(r.id) === baron.id);
     return (
       <section className="panel rail-detail" aria-label={`${baron.name} details`}>
@@ -503,7 +506,7 @@ function RatesLine({ game, railroad, network, onSelect }: { game: RailGameState;
   return (
     <p className="small rates-line">
       Rates at <strong>{Math.round(rel * 100)}%</strong> of the standard tariff
-      {pool ? <>, pooled with the {others.map((m, i) => <span key={m}>{i > 0 && ', '}<button className="link road-link" onClick={() => onSelect({ kind: 'railroad', id: m })}>{network.railroads.get(m)!.short}</button></span>)}</> : rel < 0.9 ? ', in a rate war' : ''}.
+      {pool?.assoc ? `, in the ${associationRules(game)?.short ?? 'pool'}` : pool ? <>, pooled with the {others.map((m, i) => <span key={m}>{i > 0 && ', '}<button className="link road-link" onClick={() => onSelect({ kind: 'railroad', id: m })}>{network.railroads.get(m)!.short}</button></span>)}</> : rel < 0.9 ? ', in a rate war' : ''}.
     </p>
   );
 }

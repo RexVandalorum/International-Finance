@@ -239,7 +239,8 @@ export function canTakeControl(state: RailGameState, id: string): boolean {
 export function controllerName(scenario: RailScenario, controller: string | null): string {
   if (controller === PLAYER) return 'you';
   if (!controller || controller === BOARD) return 'its board';
-  return scenario.barons.find((b) => b.id === controller)?.name ?? 'its board';
+  // A company's name takes a small article inside a sentence.
+  return scenario.barons.find((b) => b.id === controller)?.name.replace(/^The /, 'the ') ?? 'its board';
 }
 
 /** Railroads you control. */
@@ -274,7 +275,7 @@ export function defendLines(state: RailGameState, scenario: RailScenario, news: 
     if (!c.defending) {
       c.defending = true;
       const against = mine >= (rival?.[1] ?? 0) ? 'your raid' : `${controllerName(scenario, rival![0])}`;
-      news.push({ kind: 'control', text: `${controllerName(scenario, baron)} is buying ${rr.short} shares to hold off ${against}.` });
+      news.push({ kind: 'control', text: `${controllerName(scenario, baron).replace(/^t/, 'T')} is buying ${rr.short} shares to hold off ${against}.` });
     }
   }
 }

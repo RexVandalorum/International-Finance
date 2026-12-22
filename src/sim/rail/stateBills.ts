@@ -534,7 +534,7 @@ function rivalBills(state: RailGameState, rng: Rng, news: RailNews[]): void {
   const mine = Object.entries(state.companies).filter(([, c]) => c.controller === PLAYER && !c.lease).map(([id]) => id);
   if (!mine.length) return;
   for (const baron of scenario.barons) {
-    if ((state.baronCash[baron.id] ?? 0) < 200_000) continue;
+    if (baron.firm || (state.baronCash[baron.id] ?? 0) < 200_000) continue;
     const his = Object.entries(state.companies).filter(([, c]) => c.controller === baron.id).map(([id]) => id);
     const where = new Set(his.flatMap((id) => (network.railroads.get(id)?.segments ?? []).flatMap((s) => [s.from, s.to].map((x) => network.cities.get(x)?.state ?? ''))));
     for (const st of where) {
