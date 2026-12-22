@@ -1,0 +1,27 @@
+# P4 portrait production plan (P3C baseline)
+
+The 60 current fictional faces use provisional visual tags. Audit the tags against each finished illustration before expanding them. Do not generate any final artwork as part of P3C.
+
+## Baseline coverage
+
+There are 36 gender × age × ancestry cohorts. Target eight per cohort (288 usable portraits); the current catalog needs 229 additional correctly tagged faces to meet this baseline. 11 cohorts currently have no matching face. Hair and facial-hair combinations are secondary coverage, not a promise of eight matches for every mathematically possible combination.
+
+| Ancestry | Male young | Male middle | Male elderly | Female young | Female middle | Female elderly |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| European | 4 | 8 | 6 | 3 | 3 | 4 |
+| African | 2 | 3 | 1 | 1 | 1 | 2 |
+| Middle Eastern | 0 | 3 | 0 | 0 | 2 | 0 |
+| South Asian | 1 | 1 | 3 | 1 | 1 | 1 |
+| East Asian | 2 | 1 | 1 | 2 | 2 | 0 |
+| Indigenous American | 0 | 0 | 0 | 0 | 0 | 0 |
+
+## Production and quality gate
+
+1. Fill empty cohorts first, then the remaining eight-per-cohort gaps. Prioritize diverse facial structures, historically appropriate hair, and age-appropriate hair colors; avoid stereotypes and misleading tags.
+2. Use the five approved demographic illustrations as style anchors: flat hand-painted 2D, muted palette, period costume, comparable pose, transparent backdrop with clean silhouette, no 3D/pixel effects. Preserve existing composition/finish compatibility.
+3. Use remaining capacity in a 300–400 total-face target for commonly selected hair/facial hair combinations; select distribution from the coverage report, not a Cartesian product.
+4. Add unique append-only sitter IDs and verified tags. Do not alter the first 60 ID ordering or the v1 generator, which existing agent and legacy-officer identities depend on. Introduce a new generator revision for newly created characters only with explicit persistence/migration. Saved designs must retain their exact ID.
+5. Historical barons: separately commissioned, historically researched individual likenesses under `src/assets/portraits/historical-painted/<baron-id>.webp`. Keep current photos until approved; do not use fictional portraits as historical likenesses.
+6. Run the catalog report, browser checks at desktop and mobile, offline HTML build, and save/reload tests. Measure compressed asset size, decode latency, startup and page transitions with the real expanded art; P3C only verifies the existing 60-face baseline.
+
+Run `npx vite-node scripts/portrait-studio/coverage.ts` for the live count and deficits. Empty or very narrow filters remain explicit rather than substituting a nonmatching face. Existing agents and saved employees keep their identity even if a face has already been reused; new staff recruitment avoids occupied faces when suitable alternatives exist.

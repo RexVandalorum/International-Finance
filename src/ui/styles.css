@@ -2680,3 +2680,6 @@ table.cols-fixed > thead > tr > th, table.cols-fixed > tbody > tr > td:not([cols
 .npc-man-card > .man-card-text { flex:1; min-width:0; }
 .lobby-pick .npc-portrait { margin-right:5px; }
 .lobby-hired .npc-portrait { margin-right:4px; }
+
+.portrait-correspondence { display:flex; align-items:flex-start; gap:10px; }
+.portrait-correspondence > p { flex:1; min-width:0; }

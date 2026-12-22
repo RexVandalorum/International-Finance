@@ -1,3 +1,5 @@
+import { NpcPortrait } from '../paint/NpcPortrait';
+import { readPaintedPortrait } from '../../sim/rail/portraitDesign';
 import { useEffect, useState } from 'react';
 import type { NewsFrom, RailNews } from '../../sim/rail/railGame';
 import { SPEED_WORD } from './EventPopup';
@@ -83,7 +85,7 @@ export function AgentWordPopup({ queue, onNext, resumeSpeed, morePending = false
           <h2 id="agent-word-title">{FROM_LABEL[n.from!]}</h2>
         </div>
         <div className="popup90-paper">
-          <p>{n.text}</p>
+          <div className="portrait-correspondence"><NpcPortrait portrait={readPaintedPortrait(n.reporterPortrait)} size={72} representative /><p>{n.text}</p></div>
         </div>
         <div className="popup90-buttons">
           {!last ? (
