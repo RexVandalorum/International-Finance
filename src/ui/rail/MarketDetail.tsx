@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { isMania } from '../../sim/rail/era';
+import { isMania, isGermany } from '../../sim/rail/era';
 import { callRate } from '../../sim/rail/margin';
 import { grainWord, moneyWord, strain } from '../../sim/rail/cycle';
 import { agricultureNow, CROPS, cropMonth, cropOf } from '../../sim/rail/economy';
@@ -181,6 +181,12 @@ export function MarketDetail({ game, topic }: { game: RailGameState; topic: Mark
       <div className="market-detail">
         <p><strong>Running all year.</strong> The canals seldom freeze for long, and the coasting trade never stops.</p>
         <p className="small">Coal comes to London by sea from the Tyne and the Wear, and the canals carry the heavy goods of the Midlands and the North. Both take bulk traffic at rates the railways must meet, in every month.</p>
+      </div>
+    );
+    if (isGermany(game.scenarioId)) return (
+      <div className="market-detail">
+        <p><strong>{open ? 'Barges running.' : 'Closed by ice.'}</strong> The Oder, the Vistula and the upper Elbe freeze from about December to March, and the Rhine only in the hardest winters.</p>
+        <p className="small">While the rivers are shut the railroads have the coal and the grain to themselves, and charge for it. When the ice goes out the barges take the bulk traffic back at a fraction of the rate, and the lines along the rivers feel it.</p>
       </div>
     );
     return (

@@ -4,7 +4,7 @@ import { officerIdentity } from './officerNames';
 import { newOfficerPortrait } from './npcPortraits';
 import { PORTRAIT_CATALOG, type CatalogAge } from './portraitCatalog';
 
-const SCENARIOS = ['railway-mania-1844', 'ny-central-1853', 'trunk-lines-1865', 'indiana-1840', 'gateway-1847', 'south-1865', 'pacific-race-1864'];
+const SCENARIOS = ['railway-mania-1844', 'ny-central-1853', 'trunk-lines-1865', 'indiana-1840', 'gateway-1847', 'south-1865', 'pacific-race-1864', 'germany-1844'];
 const share = (scenario: string, year: number, origins: Origin[]) => {
   const w = originWeights(scenario, year), total = w.reduce((s, [, n]) => s + n, 0);
   return w.filter(([o]) => origins.includes(o)).reduce((s, [, n]) => s + n, 0) / total;
@@ -40,6 +40,7 @@ describe('names and faces from one origin', () => {
     expect(share('south-1865', 1872, ['freedman'])).toBeGreaterThan(share('south-1865', 1885, ['freedman']));
     expect(share('railway-mania-1844', 1844, ['english', 'scottish'])).toBeGreaterThan(0.9);
     expect(share('ny-central-1853', 1853, ['freedman'])).toBeLessThan(0.01);
+    expect(share('germany-1844', 1850, ['reichGerman', 'nobleGerman', 'jewishGerman'])).toBe(1);
   });
 
   it('spreads a list of candidates over different faces', () => {

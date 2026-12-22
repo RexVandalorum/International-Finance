@@ -1,12 +1,12 @@
 import { contractorById, CONTRACTOR_CREDIT, SHELL_MARKUPS, termsFactor, type ContractTerms, type PayMix } from './building';
-import { isMania, isSouth, onEra } from './era';
+import { isMania, isSouth, onEra, isGermany } from './era';
 import { gaugeDayAhead, southernPerMile } from './gaugeDay';
 import { routeMiles } from './network';
 import { billDue, billingOf, opensNow, type Billing } from './constructionAccrual';
 import { canManage, cashDue, payContract, receivershipLimit, worldOf, type RailGameState, type RailNews } from './railGame';
 import { shellActive } from './shell';
 import type { Gauge } from './types';
-import { cur } from './money';
+import { coin } from './money';
 
 // Changing gauge: new ties where the rail moves, every car and engine
 // trucked or rebuilt, and on the day itself the whole road shifts one rail.
@@ -48,7 +48,7 @@ export function regaugeMonths(contractor: string | undefined): number {
 
 export const GAUGE_NAME: Record<Gauge, string> = { standard: 'standard gauge', broad: 'the six-foot gauge', provincial: 'the Canadian gauge' };
 // In Britain the broad gauge is Mr. Brunel's seven feet, and the standard is the narrow gauge of the north.
-onEra((id) => Object.assign(GAUGE_NAME, isMania(id) ? { standard: 'the narrow gauge', broad: 'the broad gauge' } : isSouth(id) ? { standard: 'standard gauge', broad: 'the five-foot gauge' } : { standard: 'standard gauge', broad: 'the six-foot gauge' }));
+onEra((id) => Object.assign(GAUGE_NAME, isMania(id) ? { standard: 'the narrow gauge', broad: 'the broad gauge' } : isSouth(id) ? { standard: 'standard gauge', broad: 'the five-foot gauge' } : isGermany(id) ? { standard: 'standard gauge', broad: 'the Baden gauge' } : { standard: 'standard gauge', broad: 'the six-foot gauge' }));
 
 /** A road's gauge now, after any change. */
 export function gaugeOf(state: RailGameState, railroad: string): Gauge | undefined {
@@ -84,7 +84,7 @@ export function orderRegauge(state: RailGameState, railroad: string, gauge: Gaug
     ...(gaugeDayAhead(state) && gauge === 'standard' ? { shared: true } : {}),
   });
   const rr = worldOf(state).network.railroads.get(railroad)!;
-  news.push({ kind: 'building', text: `The ${rr.short} lets contracts to change over to ${GAUGE_NAME[gauge]} for ${cur()}${cost.toLocaleString('en-US')}, with ${regaugeMonths(t.contractor)} months of preparation before the day the rails are moved.` });
+  news.push({ kind: 'building', text: `The ${rr.short} lets contracts to change over to ${GAUGE_NAME[gauge]} for ${coin(cost)}, with ${regaugeMonths(t.contractor)} months of preparation before the day the rails are moved.` });
 }
 
 /** Preparation for the change, billed by the month or by the day. When it is paid for, the road changes over at the month's end. Mutates the state. */

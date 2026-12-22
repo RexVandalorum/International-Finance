@@ -2,13 +2,13 @@ import { notYetArrived } from './arrival';
 import { southGoals } from './morgan';
 import { gatewayGoals } from './trunks';
 import { controlledBy, PLAYER } from './control';
-import { isMania } from './era';
+import { isMania, inNation, isGermany } from './era';
 import { BILL_ORDER, BILLS, passed } from './federal';
 import { routeMiles } from './network';
 import { giftOf, giftsOf, isGift, ownedItem, paintingsOf, type ItemId } from './personal';
 import { railNetWorth, worldOf, type RailGameState, type RailNews } from './railGame';
 import { baronActive } from './rivals';
-import { cur } from './money';
+import { coin } from './money';
 import { baronBondsWorth } from './wrecking';
 import { raceSummary } from './race';
 
@@ -60,13 +60,20 @@ const BRITISH_FORTUNES: [string, number, string][] = [
   ['five-million', 5_000_000, 'Five millions. The papers set your fortune beside the Rothschilds\' and the Barings\', and the Bishop of London takes it for a text.'],
 ];
 
+/** Sums in thalers: a million marks is a third of a million of them. */
+const GERMAN_FORTUNES: [string, number, string][] = [
+  ['million', 333_334, 'You are worth a million marks. The Exchange lifts its hats to you, and a privy councilor asks you to dinner.'],
+  ['ten-million', 3_333_334, 'Your fortune passes ten million marks. Only a handful of bankers and princes can say as much, and there is talk of a title.'],
+  ['fifty-million', 16_666_667, 'Fifty million marks. The papers set your fortune beside the Rothschilds\' and the Elector of Hesse\'s, and preachers take it for a text.'],
+];
+
 /** Fortunes passed and the top of the table reached, each once. Mutates the state and the news. */
 export function milestoneNews(state: RailGameState, news: RailNews[]): void {
   if (state.finished) return;
   const done = (state.milestones ??= []);
   const start = state.worthHistory[0] ?? 0;
   const worth = railNetWorth(state);
-  for (const [key, at, text] of isMania(state.scenarioId) ? BRITISH_FORTUNES : FORTUNES) {
+  for (const [key, at, text] of inNation(state.scenarioId, FORTUNES, BRITISH_FORTUNES, GERMAN_FORTUNES)) {
     if (worth < at || start >= at || done.includes(key)) continue;
     done.push(key);
     news.push({ pop: 'fortune', kind: 'personal', text });
@@ -75,7 +82,7 @@ export function milestoneNews(state: RailGameState, news: RailNews[]): void {
     const top = standings(state).find((s) => !s.gone);
     if (top?.player) {
       done.push('richest');
-      news.push({ pop: 'richest', kind: 'personal', text: isMania(state.scenarioId) ? 'The Illustrated London News prints a list of the great railway fortunes, with your name at the head of it. You are the richest railway man in England.' : 'The Tribune\'s list of the great fortunes puts your name at the head of it. You are the richest railroad man in America.' });
+      news.push({ pop: 'richest', kind: 'personal', text: isGermany(state.scenarioId) ? 'A Leipzig yearbook prints a list of the great railroad fortunes, with your name at the head of it. You are the richest railroad man in Germany.' : isMania(state.scenarioId) ? 'The Illustrated London News prints a list of the great railway fortunes, with your name at the head of it. You are the richest railway man in England.' : 'The Tribune\'s list of the great fortunes puts your name at the head of it. You are the richest railroad man in America.' });
     }
   }
 }
@@ -88,7 +95,7 @@ export function playerRank(state: RailGameState): number {
 /** The lines of your career, for the summing up. */
 export function exploits(state: RailGameState): { label: string; value: string }[] {
   const { network, scenario } = worldOf(state);
-  const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
+  const money = (n: number) => `${coin(n)}`;
   const start = state.worthHistory[0] ?? scenario.startingCash;
   const now = railNetWorth(state);
   const peak = Math.max(now, ...state.worthHistory);
@@ -115,7 +122,7 @@ export function exploits(state: RailGameState): { label: string; value: string }
     legal?.judgments?.length ? `${legal.judgments.length} judgment${legal.judgments.length === 1 ? '' : 's'} unpaid` : '',
   ].filter(Boolean);
   out.push({ label: 'With the law', value: troubles.length ? troubles.join(', ') : 'Never troubled' });
-  if (laws.length) out.push({ label: 'Acts of Congress', value: laws.map((id) => BILLS[id].title.toLowerCase()).join(', ') });
+  if (laws.length) out.push({ label: inNation(state.scenarioId, 'Acts of Congress', 'Acts of Parliament', 'Customs Union measures'), value: laws.map((id) => BILLS[id].title.toLowerCase()).join(', ') });
   const race = raceSummary(state);
   if (race) out.push(race);
   out.push(...[...gatewayGoals(state), ...southGoals(state)].map(({ label, value }) => ({ label, value })));

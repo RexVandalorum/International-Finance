@@ -3,7 +3,7 @@ import { BOARD, PLAYER } from './control';
 import { isFever } from './era';
 import { comingFor } from './consolidation';
 import { absorb, mergerTerms, mixProblem, type MergerMix } from './merger';
-import { cur } from './money';
+import { coin } from './money';
 import { trailing, worldOf, type RailGameState, type RailNews } from './railGame';
 import { roll } from './street';
 import type { Railroad } from './types';
@@ -33,7 +33,7 @@ const CHANCE = 0.06;
 const ASK_AGAIN = 24;
 
 const ym = (y: number, m: number) => y * 12 + m - 1;
-const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(n)}`;
 
 const touches = (a: Railroad, b: Railroad) => {
   const at = new Set(a.segments.flatMap((s) => [s.from, s.to]));

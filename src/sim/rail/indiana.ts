@@ -4,7 +4,7 @@ import { chartersNeeded } from './charters';
 import { BOARD, PLAYER } from './control';
 import { hash } from './executives';
 import { absorb, renameRoad } from './merger';
-import { cur } from './money';
+import { coin } from './money';
 import { BOND_INTEREST } from './operations';
 import { bondRoom, PAR, PAYOUT, receivershipLimit, recordDeal, shortName, trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import { baronActive } from './rivals';
@@ -99,7 +99,7 @@ function indianaOf(state: RailGameState): IndianaState {
   return (state.indiana ??= { schemes: {}, done: [] });
 }
 
-const money = (x: number) => `${cur()}${Math.round(x).toLocaleString('en-US')}`;
+const money = (x: number) => `${coin(x)}`;
 
 /** Miles as the crow flies. */
 function crow(a: City, b: City): number {

@@ -1,7 +1,7 @@
 import { PLAYER } from './control';
 import { hash } from './executives';
 import { passed } from './federal';
-import { cur } from './money';
+import { coin } from './money';
 import { competitors, poolOf, relativeRate, standardRate, type Pool } from './rivals';
 import { rateCap } from './politics';
 import { dealsOf } from './rebates';
@@ -58,7 +58,7 @@ const FEWEST = 3;
 
 const monthNo = (year: number, month: number) => year * 12 + month - 1;
 const nowOf = (s: Pick<RailGameState, 'year' | 'month'>) => monthNo(s.year, s.month);
-const money = (n: number) => `${cur()}${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(Math.abs(n))}`;
 const shortOf = (state: RailGameState, id: string) => worldOf(state).network.railroads.get(id)?.short ?? id;
 const sum = (r: Record<string, number>) => Object.values(r).reduce((a, b) => a + b, 0);
 

@@ -1,6 +1,6 @@
 import { roadBondName } from './bondBlocks';
-import { isMania } from './era';
-import { cur } from './money';
+import { inNation } from './era';
+import { coin } from './money';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { knownFor, type Speculator } from './speculators';
 import { roll } from './street';
@@ -47,7 +47,7 @@ export const SPEC_BOND_CAP = 0.12;
 /** A plunger lets go of a bond position after this many months whatever it has done. */
 export const SPEC_BOND_MONTHS = 8;
 
-const money = (x: number) => `${cur()}${Math.round(Math.abs(x)).toLocaleString('en-US')}`;
+const money = (x: number) => `${coin(Math.abs(x))}`;
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 const lot = (x: number) => Math.floor(Math.abs(x) / BOND_LOT) * BOND_LOT * Math.sign(x);
 const monthIndex = (s: { year: number; month: number }) => s.year * 12 + s.month;
@@ -95,6 +95,11 @@ const UP_FLOWS_UK = [
   (r: string) => `An insurance office takes a large parcel of ${r}.`,
   (r: string) => `Dutch money is coming into ${r}.`,
 ];
+const UP_FLOWS_DE = [
+  (r: string) => `The Cologne houses are buying ${r} for their clients.`,
+  (r: string) => `The savings banks and the orphans' trustees are putting money into ${r}.`,
+  (r: string) => `Frankfurt takes a large parcel of ${r}.`,
+];
 const DOWN_FLOWS = [
   (r: string) => `The executors of an estate put a parcel of ${r} on the market.`,
   (r: string) => `A German syndicate is unloading ${r}.`,
@@ -103,6 +108,12 @@ const DOWN_FLOWS = [
 const DOWN_FLOWS_UK = [
   (r: string) => `The executors of an estate put a parcel of ${r} on the market.`,
   (r: string) => `A country bank short of cash sells ${r} at whatever they will fetch.`,
+];
+
+const DOWN_FLOWS_DE = [
+  (r: string) => `The heirs of an estate put a parcel of ${r} on the market.`,
+  (r: string) => `Dutch holders are unloading ${r}.`,
+  (r: string) => `A private bank short of cash sells ${r} at whatever they will fetch.`,
 ];
 
 /** The temper of the market, the shake in every road's bonds, and the odd big buyer or seller. Mutates the state. */
@@ -114,7 +125,6 @@ function streetMonth(state: RailGameState, news: RailNews[]): void {
   const ids = bonded(state);
   const tone = (state.bondTone ??= {});
   for (const id of Object.keys(tone)) if (!ids.includes(id)) delete tone[id];
-  const uk = isMania(state.scenarioId);
   for (const id of ids) {
     const c = state.companies[id]!;
     // Thin bonds of a weak road jump about; a sound road's hardly stir.
@@ -125,7 +135,7 @@ function streetMonth(state: RailGameState, news: RailNews[]): void {
       const push = (0.025 + 0.025 * roll(state, `bond-flow-size-${id}`)) * (up ? 1 : -1);
       t += push;
       if (yours(state, id)) {
-        const list = up ? (uk ? UP_FLOWS_UK : UP_FLOWS) : uk ? DOWN_FLOWS_UK : DOWN_FLOWS;
+        const list = up ? inNation(state.scenarioId, UP_FLOWS, UP_FLOWS_UK, UP_FLOWS_DE) : inNation(state.scenarioId, DOWN_FLOWS, DOWN_FLOWS_UK, DOWN_FLOWS_DE);
         const say = list[Math.floor(roll(state, `bond-flow-say-${id}`) * list.length)]!;
         news.push({ kind: 'market', railroad: id, text: `${say(`the ${roadBondName(state, id)}`)} They go ${up ? 'up' : 'down'} ${Math.round(Math.abs(push) * 100)} points.${youIn(state, id)}` });
       }

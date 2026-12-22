@@ -10,7 +10,9 @@ import type { Ancestry } from './portraitCatalog';
 export type Origin =
   | 'yankee' | 'knickerbocker' | 'pennDutch' | 'scotsIrish' | 'southern'
   | 'irish' | 'german' | 'jewish' | 'scandinavian' | 'freedman'
-  | 'english' | 'scottish';
+  | 'english' | 'scottish'
+  // Germans at home, who spell their names the German way.
+  | 'reichGerman' | 'nobleGerman' | 'jewishGerman';
 
 interface OriginSpec {
   first: readonly string[];
@@ -99,9 +101,30 @@ export const ORIGINS: Record<Origin, OriginSpec> = {
       'Gilmour', 'Baird'],
     faces: ['European'], initial: 0.15,
   },
+  reichGerman: {
+    first: ['Friedrich', 'Wilhelm', 'Heinrich', 'Karl', 'Johann', 'August', 'Ludwig', 'Ernst', 'Georg', 'Hermann', 'Gustav', 'Eduard', 'Julius', 'Otto', 'Theodor', 'Rudolf',
+      'Ferdinand', 'Franz', 'Joseph', 'Anton', 'Peter', 'Gottfried', 'Christian', 'Adolf', 'Albert', 'Moritz', 'Emil', 'Hugo', 'Konrad', 'Leopold', 'Matthias', 'Robert',
+      'Gottlieb', 'Philipp', 'Jakob', 'Bernhard', 'Alexander', 'Viktor', 'Max', 'Leonhard', 'Benedikt'],
+    last: ['Achenbach', 'Bachmann', 'Baumgarten', 'Behrends', 'Biedermann', 'Brandis', 'Brockhoff', 'Brüggemann', 'Clausen', 'Crusius', 'Dahlmann', 'Ebeling', 'Eichhorn', 'Falkenberg',
+      'Fassbender', 'Gebhardt', 'Gerlach', 'Grothe', 'Hagedorn', 'Heidenreich', 'Heyden', 'Holtzendorff', 'Immermann', 'Jansen', 'Kaltenbach', 'Kestner', 'Kirchhoff', 'Klingemann', 'Koppen',
+      'Kramer', 'Kretschmer', 'Lindau', 'Lorenz', 'Lüdecke', 'Merkel', 'Mittweide', 'Neuhaus', 'Oppermann', 'Osterwald', 'Petersen', 'Pfeiffer', 'Quandt', 'Rabe', 'Reichenbach', 'Reinhold',
+      'Riedel', 'Rosenkranz', 'Sandkuhl', 'Schlegel', 'Schmitz', 'Schönfeld', 'Schrader', 'Siebel', 'Steinhäuser', 'Strack', 'Tillmanns', 'Uhlig', 'Vogelsang', 'Wegener', 'Weidenmüller',
+      'Wolters', 'Zimmermann'],
+    faces: ['European'], initial: 0,
+  },
+  nobleGerman: {
+    first: ['Friedrich', 'Wilhelm', 'Karl', 'August', 'Albrecht', 'Joachim', 'Bogislav', 'Leopold', 'Ernst', 'Heinrich', 'Kuno', 'Botho', 'Achim', 'Ewald', 'Hans', 'Otto'],
+    last: ['von Arnstedt', 'von der Recke', 'von Lettow', 'von Quast', 'von Seydlitz', 'von Winterfeld', 'von Wallenrodt', 'von Zitzewitz', 'von Rohr', 'von Kleist', 'von der Marwitz', 'von Puttkamer'],
+    faces: ['European'], initial: 0,
+  },
+  jewishGerman: {
+    first: ['Moritz', 'Joseph', 'Samuel', 'Salomon', 'Ludwig', 'Jakob', 'Meyer', 'Julius', 'Heinrich', 'Simon', 'Abraham', 'Isidor', 'Bernhard', 'Wolf'],
+    last: ['Friedländer', 'Lazarus', 'Oppenfeld', 'Ephraim', 'Liebermann', 'Magnus', 'Heymann', 'Goldschmidt', 'Marcuse', 'Reichenheim', 'Ladenburg'],
+    faces: ['European', 'Middle Eastern'], initial: 0,
+  },
 };
 
-type Region = 'britain' | 'northeast' | 'midwest' | 'south' | 'west';
+type Region = 'britain' | 'germany' | 'northeast' | 'midwest' | 'south' | 'west';
 
 const SCENARIOS: Record<string, { region: Region; start: number }> = {
   'railway-mania-1844': { region: 'britain', start: 1844 },
@@ -110,6 +133,7 @@ const SCENARIOS: Record<string, { region: Region; start: number }> = {
   'indiana-1840': { region: 'midwest', start: 1840 },
   'gateway-1847': { region: 'midwest', start: 1847 },
   'south-1865': { region: 'south', start: 1865 },
+  'germany-1844': { region: 'germany', start: 1844 },
   'pacific-race-1864': { region: 'west', start: 1864 },
 };
 
@@ -130,6 +154,7 @@ export function originWeights(scenarioId: string, year: number): [Origin, number
   const reconstruction = year >= 1867 && year <= 1877 ? 1 : 0.1;
   const w: Partial<Record<Origin, number>> =
     region === 'britain' ? { english: 78, scottish: 16, irish: 4, jewish: 2 }
+    : region === 'germany' ? { reichGerman: 86, nobleGerman: 8, jewishGerman: 6 }
     : region === 'south' ? { southern: 55, scotsIrish: 22, yankee: 4 + 10 * reconstruction, german: 3 + 4 * german, irish: 1 + 4 * irish, jewish: 1 + 3 * jews, freedman: 0.5 + 4 * reconstruction }
     : region === 'midwest' ? { yankee: 40, scotsIrish: 20, pennDutch: 12, southern: 7, knickerbocker: 3, german: 2 + 12 * german, irish: 1 + 8 * irish, scandinavian: 6 * nordic, jewish: 2 * jews, freedman: 0.3 }
     : region === 'west' ? { yankee: 40, scotsIrish: 12, knickerbocker: 4, southern: 6, pennDutch: 4, irish: 4 + 10 * irish, german: 3 + 8 * german, jewish: 1 + 4 * jews, scandinavian: 3 * nordic, freedman: 0.3 }
@@ -153,9 +178,10 @@ export function drawOrigin(scenarioId: string, year: number, roll: number): Orig
   return list[list.length - 1]![0];
 }
 
-/** The origin a generated name came from, by its surname. Unknown names count as Yankee (or English in Britain). */
+/** The origin a generated name came from, by its surname. Unknown names count as Yankee (or English in Britain, or German in Germany). */
 export function originOfName(name: string, scenarioId = ''): Origin {
   const last = name.replace(/^(Col|Major|Capt|Gen|Judge|Dr|Rev)\.? /, '').split(' ').filter((w) => !/^[A-Z]\.$/.test(w)).slice(1).join(' ');
   for (const [b, spec] of Object.entries(ORIGINS) as [Origin, OriginSpec][]) if (spec.last.includes(last)) return b;
-  return SCENARIOS[scenarioId]?.region === 'britain' ? 'english' : 'yankee';
+  const region = SCENARIOS[scenarioId]?.region;
+  return region === 'britain' ? 'english' : region === 'germany' ? 'reichGerman' : 'yankee';
 }

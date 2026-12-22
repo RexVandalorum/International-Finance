@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { surveyProblem } from './building';
 import { BEYOND, edgeMonth, edgeSide, lineKey, onMapCities } from './edgeTowns';
 import { GATEWAY_HISTORY } from './gateway';
+import { GERMAN_OPENINGS } from './scenarios/germanCalendar';
 import { findRoute, railroadsAt } from './network';
 import { getRailScenario, newRailGame, RAIL_SCENARIOS, worldOf } from './railGame';
 import { endTurn } from './month';
@@ -15,6 +16,7 @@ const SIDES: Record<string, Record<string, string>> = {
   'south-1865': { 'edge-philadelphia': 'north', 'edge-new-york': 'northeast', 'edge-chicago': 'north', 'edge-monterrey': 'south' },
   'indiana-1840': { 'edge-new-york': 'east', 'edge-baltimore': 'east', 'edge-st-louis': 'west', 'edge-nashville': 'south' },
   'gateway-1847': { 'east-erie': 'east', 'east-central': 'east', 'east-pennsylvania': 'east', 'east-baltimore': 'east', 'edge-nashville': 'south', 'edge-kansas-city': 'west', 'edge-omaha': 'west' },
+  'germany-1844': { amsterdam: 'west', antwerp: 'west', paris: 'west', basel: 'south', prague: 'south', vienna: 'south', warsaw: 'east' },
 };
 
 describe.each(RAIL_SCENARIOS.map((s) => s.id))('the edge towns of %s', (id) => {
@@ -27,9 +29,10 @@ describe.each(RAIL_SCENARIOS.map((s) => s.id))('the edge towns of %s', (id) => {
     expect(ids.size).toBe(s.cities.length);
     const sides = Object.fromEntries(edges.map((c) => [c.id, edgeSide(s.cities, c)]));
     expect(sides).toEqual(SIDES[id]);
-    // Gateway's trunk-line ends come over the edge as its roads' track, or its revivals'.
+    // Gateway's trunk-line ends come over the edge as its roads' track, or its revivals'. Germany's come on its calendar of openings.
     const revived = new Set([
       ...(id === 'gateway-1847' ? GATEWAY_HISTORY.revivals.flatMap((r) => (r.track ?? []).flatMap((t) => [t.from, t.to])) : []),
+      ...(id === 'germany-1844' ? GERMAN_OPENINGS.flatMap((o) => [o[1], o[2]]) : []),
       ...s.railroads.flatMap((r) => r.segments.flatMap((seg) => [seg.from, seg.to])),
     ]);
     for (const c of edges) expect(revived.has(c.id) || (s.edgeLines ?? []).some((l) => l.edge === c.id), c.id).toBe(true);

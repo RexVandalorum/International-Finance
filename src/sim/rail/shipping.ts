@@ -1,7 +1,7 @@
 import type { Rng } from '../rng';
 import { openShare, variableWinters } from './winter';
-import { isMania, isPacific } from './era';
-import { cur } from './money';
+import { isGermany, isMania, isPacific } from './era';
+import { coin } from './money';
 import { findRoute, type Network } from './network';
 import { RIVERS } from './rivers';
 import { cityNow, monthIndex, type WorksBond } from './industry';
@@ -170,7 +170,7 @@ export interface ForeignPort {
   from?: number;
   until?: number;
   /** The waters it trades on: a map's ocean coast, or a river system. */
-  coast: 'atlantic' | 'pacific' | 'britain' | 'western';
+  coast: 'atlantic' | 'pacific' | 'britain' | 'western' | 'germany';
   /** Left off a map that has this town on it already. */
   unless?: string;
 }
@@ -186,6 +186,10 @@ export const FOREIGN_PORTS: ForeignPort[] = [
   { id: 'abroad:new-york', name: 'New York', lat: 40.7, lon: -74, freight: 500, passengers: 120, coast: 'britain' },
   { id: 'abroad:dublin', name: 'Dublin', lat: 53.35, lon: -6.25, freight: 260, passengers: 160, coast: 'britain' },
   { id: 'abroad:hamburg-gb', name: 'Hamburg and Rotterdam', lat: 53.55, lon: 9.99, freight: 320, passengers: 40, coast: 'britain' },
+  { id: 'abroad:hull', name: 'Hull and London', lat: 53.75, lon: -0.33, freight: 420, passengers: 60, coast: 'germany' },
+  { id: 'abroad:new-york-de', name: 'New York', lat: 40.7, lon: -74, freight: 380, passengers: 220, coast: 'germany' },
+  { id: 'abroad:st-petersburg', name: 'Riga and St. Petersburg', lat: 59.95, lon: 30.3, freight: 200, passengers: 25, coast: 'germany' },
+  { id: 'abroad:copenhagen', name: 'Copenhagen and the Sound', lat: 55.68, lon: 12.6, freight: 120, passengers: 40, coast: 'germany' },
   { id: 'abroad:lisbon', name: 'Lisbon and Gibraltar', lat: 38.7, lon: -9.14, freight: 120, passengers: 15, coast: 'britain' },
   { id: 'abroad:alexandria', name: 'Alexandria, for India', lat: 31.2, lon: 29.9, freight: 120, passengers: 20, coast: 'britain' },
   { id: 'abroad:new-orleans', name: 'New Orleans', lat: 29.95, lon: -90.07, freight: 500, passengers: 60, coast: 'western' },
@@ -346,6 +350,7 @@ const RIVER_SYSTEM: Record<string, string> = {
   'Tennessee River': 'western', 'Cumberland River': 'western', 'Red River': 'western', 'Arkansas River': 'western',
   'Alabama River': 'alabama', 'Tombigbee River': 'alabama', 'Chattahoochee River': 'chattahoochee', 'Savannah River': 'savannah',
   'James River': 'james', 'St. Johns River': 'st-johns', 'Potomac': 'potomac',
+  Rhine: 'rhine', Main: 'rhine', Neckar: 'rhine', Moselle: 'rhine', Weser: 'weser', Elbe: 'elbe', 'Lower Elbe': 'elbe', Oder: 'oder', Vistula: 'vistula', Danube: 'danube',
   Tees: 'tees', Tyne: 'tyne', Clyde: 'clyde', 'Firth of Forth': 'forth', Forth: 'forth', Tay: 'tay',
 };
 
@@ -374,7 +379,7 @@ export function riverSystemOf(c: City): string | null {
   return best?.sys ?? null;
 }
 
-const coastOf = (scenarioId: string): ForeignPort['coast'] => (isMania(scenarioId) ? 'britain' : isPacific(scenarioId) ? 'pacific' : 'atlantic');
+const coastOf = (scenarioId: string): ForeignPort['coast'] => (isMania(scenarioId) ? 'britain' : isGermany(scenarioId) ? 'germany' : isPacific(scenarioId) ? 'pacific' : 'atlantic');
 
 /** Which waters a port is on for a kind of line, or null if such a line cannot use it. */
 export function watersOf(c: City, kind: LineKind): string | null {
@@ -804,7 +809,7 @@ export function defaultLineName(kind: LineKind, homeName: string): string {
   return kind === 'river' ? `${homeName} Packet Company` : kind === 'lake' ? `${homeName} Lake Transportation Company` : kind === 'ocean' ? `${homeName} Steamship Company` : `${homeName} Ferry Company`;
 }
 
-const money = (n: number) => `${cur()}${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(Math.abs(n))}`;
 
 function logLine(l: ShippingLine, state: Pick<RailGameState, 'year' | 'month'>, text: string): void {
   (l.log ??= []).push({ year: state.year, month: state.month, text });

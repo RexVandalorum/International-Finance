@@ -1,3 +1,4 @@
+import { inNation } from '../../sim/rail/era';
 import { darkArtCash } from '../../sim/rail/darkArts';
 import { useState, type ReactNode } from 'react';
 import { Help, IconButton } from './Icons';
@@ -14,7 +15,7 @@ import { floatingDebt, operatingRatio, PAR, trailing, type RailAction, type Rail
 import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { Tile } from './FinanceTab';
 import { relativeRate } from '../../sim/rail/rivals';
-import { cur } from '../../sim/rail/money';
+import { coin } from '../../sim/rail/money';
 import { dividendTrouble } from '../../sim/rail/scrip';
 import { plantOf } from '../../sim/rail/railGame';
 import {
@@ -231,10 +232,10 @@ function PresidentChoices({ game, railroad, act }: { game: RailGameState; railro
           {rates.map((r) => <option key={r} value={r}>{pctOf(r)} of the standard tariff</option>)}
         </select>
       </Choice>
-      <Choice label="Dividend" tip={`Declared as a yearly rate on the ${cur()}100 face of each share, half paid after June and half after December. A split is a stock dividend. Every new certificate still says ${cur()}100, so the same rate pays out on more shares. Over 10% the farmers' papers take notice, over 12% the Grange carries it to the legislatures where the road runs, and 15% brings talk of a rate commission. A passed dividend lowers the share price and the public's loyalty at the next meeting.`} game={game} railroad={railroad} lever="payout" act={act}
-        note={<>The last twelve months earned {eps >= 0 ? `${cur()}${eps.toFixed(2)}` : `−${cur()}${Math.abs(eps).toFixed(2)}`} a share, {pctOf(Math.max(0, eps) / par)} on par. {rate * par > eps && rate > 0 ? <span className="down">This rate pays out more than the road earns.</span> : ''}</>}>
+      <Choice label="Dividend" tip={`Declared as a yearly rate on the ${coin(PAR)} face of each share, half paid after June and half after December. A split is a stock dividend. Every new certificate still says ${coin(PAR)}, so the same rate pays out on more shares. Over 10% the farmers' papers take notice, over 12% the Grange carries it to the legislatures where the road runs, and 15% brings talk of a rate commission. A passed dividend lowers the share price and the public's loyalty at the next meeting.`} game={game} railroad={railroad} lever="payout" act={act}
+        note={<>The last twelve months earned {eps >= 0 ? `${coin(eps, 2)}` : `−${coin(Math.abs(eps), 2)}`} a share, {pctOf(Math.max(0, eps) / par)} on par. {rate * par > eps && rate > 0 ? <span className="down">This rate pays out more than the road earns.</span> : ''}</>}>
         <select value={rate} onChange={(e) => set(act, railroad, 'payout')(Number(e.target.value))}>
-          {payouts.map((p) => <option key={p} value={p}>{p === 0 ? 'Pass the dividend' : `${Math.round(p * 100)}% a year on par, ${cur()}${(p * par).toFixed(2)} a share a year${troubleWord(p)}`}</option>)}
+          {payouts.map((p) => <option key={p} value={p}>{p === 0 ? 'Pass the dividend' : `${Math.round(p * 100)}% a year on par, ${coin(p * par, 2)} a share a year${troubleWord(p)}`}</option>)}
         </select>
       </Choice>
       <Choice label="Drumming up business" tip="Agents, calls on shippers, excursions and advertising. Each step brings more traffic, the more so under an able president, and costs more. A hired president spends as his nature tells him." game={game} railroad={railroad} lever="business" act={act}
@@ -245,7 +246,7 @@ function PresidentChoices({ game, railroad, act }: { game: RailGameState; railro
           </select>
         )}
       </Choice>
-      <Choice label="Aid from the towns" tip="The president travels the line of each new road, at about $1,500 a month a line, asking town meetings to vote bonds. An able man, and a politician most of all, brings home more of them. Without a president no one goes." game={game} railroad={railroad} lever="aid" act={act}>
+      <Choice label="Aid from the towns" tip={`The president travels the line of each new road, at about ${coin(1_500)} a month a line, asking town meetings to vote bonds. An able man, and a politician most of all, brings home more of them. Without a president no one goes.`} game={game} railroad={railroad} lever="aid" act={act}>
         <input type="checkbox" disabled={!pres} checked={!!pres && c.aid !== false} onChange={(e) => set(act, railroad, 'aid')(e.target.checked ? 1 : 0)} />
       </Choice>
     </>
@@ -310,7 +311,7 @@ export function MenAndScale({ game, railroad, act }: { game: RailGameState; rail
         <div className="strike">
           <p className="small down"><strong>The men are on strike.</strong> Trains run at a third of normal until it ends.</p>
           <div className="pool-actions">
-            <button className="secondary danger" disabled={game.cash < darkArtCash(game, 'breakStrike')} data-tip={game.cash < darkArtCash(game, 'breakStrike') ? `You need ${formatDollars(darkArtCash(game, 'breakStrike'))} in cash` : 'The strike ends at once, and the papers hear of it'} onClick={() => act({ type: 'breakStrike', railroad })}>Send in Pinkertons ({formatDollars(darkArtCash(game, 'breakStrike'))}, notoriety +{DARK_ARTS.breakStrike.notoriety})</button>
+            <button className="secondary danger" disabled={game.cash < darkArtCash(game, 'breakStrike')} data-tip={game.cash < darkArtCash(game, 'breakStrike') ? `You need ${formatDollars(darkArtCash(game, 'breakStrike'))} in cash` : 'The strike ends at once, and the papers hear of it'} onClick={() => act({ type: 'breakStrike', railroad })}>Send in {inNation(game.scenarioId, 'Pinkertons', 'constables', 'watchmen')} ({formatDollars(darkArtCash(game, 'breakStrike'))}, notoriety +{DARK_ARTS.breakStrike.notoriety})</button>
             <button className="secondary" onClick={() => set(act, railroad, 'wages')(0)}>Restore the wages</button>
           </div>
         </div>
@@ -393,8 +394,8 @@ function ManagementTiles({ game, railroad }: { game: RailGameState; railroad: st
       <h3>The Road at a Glance</h3>
       <dl className="fin-tiles">
         <Tile label="Officers" value={`${filled} of ${POSTS.length} posts`} tone={filled < POSTS.length ? 'down' : undefined} sub={salaries > 0 ? `${formatDollarsCompact(salaries)} a year` : 'No salaries'} tip={filled < POSTS.length ? `Empty offices cost the road. ${POSTS.filter((p) => !c.execs?.[p]).map((p) => VACANCY_TIP[p]).join(' ')}` : undefined} />
-        <Tile label="Share price" value={`${cur()}${c.price.toFixed(2)}`} sub={`Par ${cur()}${PAR}`} />
-        <Tile label="Dividend" value={c.dividend > 0 ? `${cur()}${c.dividend.toFixed(2)}` : 'None'} sub={c.parRate !== undefined ? `Set at ${pctOf(c.parRate)} on par` : `Pays out ${pctOf(c.payout)} of earnings`} />
+        <Tile label="Share price" value={`${coin(c.price, 2)}`} sub={`Par ${coin(PAR)}`} />
+        <Tile label="Dividend" value={c.dividend > 0 ? `${coin(c.dividend, 2)}` : 'None'} sub={c.parRate !== undefined ? `Set at ${pctOf(c.parRate)} on par` : `Pays out ${pctOf(c.payout)} of earnings`} />
         <Tile label="Operating ratio" value={formatPct(operatingRatio(c.results), 0)} sub="Expenses to gross" />
         <Tile label="Rates" value={`${Math.round(relativeRate(game, railroad) * 100)}%`} sub="Of the standard tariff" />
         <Tile label="The men" value={(c.strike ?? 0) > 0 ? 'On strike' : moraleWord(morale)} tone={(c.strike ?? 0) > 0 || morale < 0.45 ? 'down' : undefined} sub={`Wages ${signedPct(wage)}`} />

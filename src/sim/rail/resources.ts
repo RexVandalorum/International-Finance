@@ -1,8 +1,8 @@
 import type { Rng } from '../rng';
 import { hash } from './executives';
-import { isMania } from './era';
+import { isGermany, isMania } from './era';
 import { railroadsAt } from './network';
-import { cur } from './money';
+import { coin } from './money';
 import { tradeToCome } from './newSouth';
 import { RUSH_MONTHS } from './growth';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
@@ -67,6 +67,15 @@ function likely(c: City, scenarioId: string): Deposit[] {
     if (c.state === 'Wales' || c.state === 'Scotland' || (north && c.hilly)) out.push('coal');
     if (c.hilly) out.push('iron');
     if (c.lat > 52.9 && c.lat < 53.4 && c.lon > -2.9 && c.lon < -2.1) out.push('salt');
+    return out;
+  }
+  if (isGermany(scenarioId)) {
+    // Germany: the Ruhr, Aachen, the Saar, Saxony and the two Silesian fields for coal, the ore of the hills, the salt between the Harz and Halle and in the Alps, and the forests.
+    const within = (w: number, e: number, s: number, n: number) => c.lon >= w && c.lon <= e && c.lat >= s && c.lat <= n;
+    if (within(6.6, 8, 51.35, 51.75) || within(5.9, 6.4, 50.7, 50.95) || within(6.6, 7.3, 49.1, 49.5) || within(12.2, 13.8, 50.65, 51.05) || within(15.9, 16.6, 50.5, 50.9) || within(18.3, 19.3, 49.9, 50.5)) out.push('coal');
+    if (within(7.4, 9, 50.3, 51.2) || within(18.3, 19.2, 50.3, 50.7) || within(11.4, 12.2, 49.2, 49.9) || within(10, 11, 51.5, 52.2)) out.push('iron');
+    if (within(10.8, 12.2, 51.2, 52.1) || within(12.6, 13.2, 47.5, 47.9) || within(10.2, 10.6, 53.1, 53.4)) out.push('salt');
+    if (c.hilly || c.lon > 16.5) out.push('lumber');
     return out;
   }
   // Indiana's coal lies in the southwest of the state.
@@ -193,5 +202,5 @@ export function resourcesMonth(state: RailGameState, rng: Rng, news: RailNews[])
 
 /** The cost of a party, in words, for the button. */
 export function surveyWords(state: RailGameState): string {
-  return `${cur()}${surveyCost(state).toLocaleString('en-US')}`;
+  return `${coin(surveyCost(state))}`;
 }

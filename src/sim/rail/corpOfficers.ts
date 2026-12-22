@@ -5,7 +5,7 @@ import { officerIdentity } from './officerNames';
 import type { RailGameState, RailNews } from './railGame';
 import { SIZES, WORKS_SPECS, type Works } from './industry';
 import { VESSELS, type ShippingLine } from './shipping';
-import { cur } from './money';
+import { coin } from './money';
 
 // The officers of your other corporations: a president, a manager, a
 // treasurer and a counsel for each works and each shipping line. The
@@ -177,7 +177,7 @@ export function hireCorp(state: RailGameState, kind: CorpKind, id: number, post:
   if (!e) return false;
   appointCorp(state, kind, id, post, e);
   const h = corpOf(state, kind, id)!;
-  state.news.push({ kind: 'personal', tab: 'industry', text: `${e.name} becomes ${corpLabel(kind, post).toLowerCase()} of ${kind === 'line' ? 'the ' : ''}${h.name}, at ${cur()}${e.salary.toLocaleString('en-US')} a year.` });
+  state.news.push({ kind: 'personal', tab: 'industry', text: `${e.name} becomes ${corpLabel(kind, post).toLowerCase()} of ${kind === 'line' ? 'the ' : ''}${h.name}, at ${coin(e.salary)} a year.` });
   return true;
 }
 
@@ -200,7 +200,7 @@ export function fireCorp(state: RailGameState, kind: CorpKind, id: number, post:
   return true;
 }
 
-const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(n)}`;
 
 /** The officers' year and their temptations. Mutates the state. */
 export function corpOfficersMonth(state: RailGameState, news: RailNews[]): void {

@@ -12,7 +12,7 @@ import { treasuryShares } from '../../sim/rail/treasuryStock';
 import { Help, Icon, IconButton, type IconName } from './Icons';
 import { isDirectorLoan } from '../../sim/rail/directorLoans';
 import { notePrice, noteSaleProblem, noteSaleProceeds, noteSaleSizes } from '../../sim/rail/noteSale';
-import { cur } from '../../sim/rail/money';
+import { coin } from '../../sim/rail/money';
 import { pledgedTo } from '../../sim/rail/pledges';
 import { WorkingExpenses } from './WorkingExpenses';
 
@@ -87,7 +87,7 @@ export function FinanceTab({ network, game, railroad, mine, act }: {
         <Tile label={floating > 0 ? 'Floating Debt' : 'Cash in Hand'} value={formatDollarsCompact(floating > 0 ? floating : c.treasury)} tone={floating > 0 ? 'down' : undefined} />
         <Tile label="Bonded Debt" value={formatDollarsCompact(c.bonds)} sub={c.bonds > 0 ? `${formatDollarsCompact(c.bondInterest)} a year, ${formatPct(c.bondInterest / c.bonds, 1)}` : 'None'} />
         <Tile label="Capital Stock" value={formatDollarsCompact(c.shares * PAR)} sub={`${c.shares.toLocaleString('en-US')} shares${treasuryShares(c) > 0 ? `, ${treasuryShares(c).toLocaleString('en-US')} more in the treasury` : ''}`} />
-        <Tile label="Market Value" value={formatDollarsCompact(c.shares * c.price)} sub={`${cur()}${c.price.toFixed(2)} a share`} />
+        <Tile label="Market Value" value={formatDollarsCompact(c.shares * c.price)} sub={`${coin(c.price, 2)} a share`} />
         <Tile label="Capital a Mile" value={miles > 0 ? formatDollarsCompact((c.shares * PAR + c.bonds) / miles) : '—'} sub={miles > 0 ? `${miles.toLocaleString('en-US')} miles` : 'No track yet'} />
         <Tile label="Spent on Track" value={formatDollarsCompact(c.invested)} />
         {pledged > 0 && <Tile label="Town Bonds to Come" value={formatDollarsCompact(pledged)} sub={`${towns} town${towns === 1 ? '' : 's'} paying in, if they pay`} />}
@@ -126,8 +126,8 @@ export function FinanceTab({ network, game, railroad, mine, act }: {
         <Tile label="Expenses" value={formatDollarsCompact(t.expenses)} sub={`${formatPct(operatingRatio(c.results))} of gross`} />
         <Tile label="Interest" value={formatDollarsCompact(t.interest)} />
         <Tile label="Net" value={formatDollarsCompact(t.net)} tone={t.net < 0 ? 'down' : undefined} />
-        <Tile label="Net a Share" value={`${cur()}${earningsPerShare(c).toFixed(2)}`} />
-        <Tile label="Dividend" value={c.dividend > 0 ? `${cur()}${c.dividend.toFixed(2)}` : 'None'} sub={c.dividend > 0 ? `${formatPct(c.dividend / c.price)} yield` : undefined} />
+        <Tile label="Net a Share" value={`${coin(earningsPerShare(c), 2)}`} />
+        <Tile label="Dividend" value={c.dividend > 0 ? `${coin(c.dividend, 2)}` : 'None'} sub={c.dividend > 0 ? `${formatPct(c.dividend / c.price)} yield` : undefined} />
         <HalfYears company={c} />
       </dl>
       <WorkingExpenses game={game} railroad={railroad} miles={miles} />
@@ -217,8 +217,8 @@ function HalfYears({ company: c }: { company: CompanyState }) {
                       <td>{a.half === 1 ? 'Jan–Jun' : 'Jul–Dec'} {a.year}</td>
                       <td className="num">{formatDollarsCompact(a.gross)}</td>
                       <td className={`num ${a.net < 0 ? 'down' : ''}`}>{formatDollarsCompact(a.net)}</td>
-                      <td className="num">{cur()}{a.earningsPerShare.toFixed(2)}</td>
-                      <td className="num">{cur()}{a.dividend.toFixed(2)}</td>
+                      <td className="num">{coin(a.earningsPerShare, 2)}</td>
+                      <td className="num">{coin(a.dividend, 2)}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -1,3 +1,5 @@
+import { unpaidShares } from '../../sim/rail/germany';
+import { inNation } from '../../sim/rail/era';
 import { toggleCompare, useCompare } from './compare';
 import { placeKindNow } from '../../sim/rail/promotion';
 import { Help, Icon } from './Icons';
@@ -8,7 +10,7 @@ import { HoldingPage } from './HoldingPanel';
 import { facilitiesOf } from '../../sim/rail/works';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { delayAt, roadDelay, segmentDensity, segmentLoad, SINGLE_CAPACITY } from '../../sim/rail/operations';
-import { cur } from '../../sim/rail/money';
+import { coin } from '../../sim/rail/money';
 import { growthMode, growthParts, populationNow, tradeMix, trafficGrowth, worksShare } from '../../sim/rail/growth';
 import { TownGround, TownLots, TownWorks } from './TownEconomy';
 
@@ -102,7 +104,7 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild, r
         <h2>{city.name}</h2>
         {city.note && <p>{city.note}</p>}
         <Facts rows={[
-          [`Population, ${network.scenario.census ?? (network.scenario.id === 'railway-mania-1844' ? 1841 : network.scenario.id === 'indiana-1840' ? 1840 : 1860)}`, city.population.toLocaleString('en-US')],
+          [`Population, ${network.scenario.census ?? (network.scenario.id === 'railway-mania-1844' ? 1841 : network.scenario.id === 'germany-1844' ? 1843 : network.scenario.id === 'indiana-1840' ? 1840 : 1860)}`, city.population.toLocaleString('en-US')],
           ...(game.cityGrowth ? [['Population now, about', populationNow(game, city).toLocaleString('en-US')] as [string, string]] : []),
           ['Kind of place', placeKindNow(game, city) === 'city' ? 'A city with industry, banks and the merchandise trade' : worksShare(game, city) >= 0.15 ? 'A works town, kept by its mills and pits' : city.industry ? 'A town, with its own industry' : 'A town with some mills and shops, and the farm trade'],
           ['Port', city.port ? { sea: 'Seaport', lake: 'Lake port', river: 'River port' }[city.port] : 'None'],
@@ -214,8 +216,8 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild, r
         <>
           <JoiningNote game={game} railroad={rr.id} mine={isMine} act={act} />
           <ExecutiveSummary game={game} network={network} railroad={rr.id} />
-          <p className="small route-line"><span className="label">Controlled by</span> {controller === 'player' ? 'You' : baron ? link({ kind: 'baron', id: baron.id }, baron.name) : 'An independent board'}<span className="quiet"> · {miles.toLocaleString('en-US')} miles of road, {doubleTrackMiles(rr).toLocaleString('en-US')} double track</span></p>
-          <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="ownership" onSelect={onSelect} />
+          <p className="small route-line"><span className="label">Controlled by</span> {controller === 'player' ? 'You' : baron ? link({ kind: 'baron', id: baron.id }, baron.name) : company.crown ? `The government of ${company.crown.replace('Netherlands', 'the Netherlands')}` : 'An independent board'}<span className="quiet"> · {miles.toLocaleString('en-US')} miles of road, {doubleTrackMiles(rr).toLocaleString('en-US')} double track</span></p>
+          {!company.crown && <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="ownership" onSelect={onSelect} />}
         </>
       )}
       {active === 'management' && <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="management" onSelect={onSelect} />}
@@ -258,6 +260,7 @@ function ExecutiveSummary({ game, network, railroad }: { game: RailGameState; ne
   const t = trailing(c.results);
   const ratio = operatingRatio(c.results);
   const floating = floatingDebt(c);
+  const unpaid = unpaidShares(game, railroad);
   const debt = c.bonds + floating;
   const morale = c.morale ?? MORALE_START;
   const striking = (c.strike ?? 0) > 0;
@@ -268,10 +271,11 @@ function ExecutiveSummary({ game, network, railroad }: { game: RailGameState; ne
       <Tile label="Revenue" value={formatDollarsCompact(t.gross)} tip="Last 12 months" />
       <Tile label="Expenses" value={formatDollarsCompact(t.expenses)} tip="Running and upkeep, last 12 months" />
       <Tile label="Net" value={formatDollarsCompact(t.net)} tone={t.net < 0 ? 'down' : undefined} tip="After interest, last 12 months" />
-      <Tile label="Share price" value={`${cur()}${c.price.toFixed(2)}`} tip={`Par ${cur()}${PAR}`} />
-      <Tile label="Earnings a share" value={`${cur()}${earningsPerShare(c).toFixed(2)}`} tone={earningsPerShare(c) < 0 ? 'down' : undefined} tip="Last 12 months" />
-      <Tile label="Dividend" value={c.dividend > 0 ? `${cur()}${c.dividend.toFixed(2)}` : 'None'} sub={c.dividend > 0 && c.price > 0 ? `${formatPct(c.dividend / c.price)} yield` : 'Nothing paid'} />
-      <Tile label="Market value" value={formatDollarsCompact(c.shares * c.price)} sub={`${c.shares.toLocaleString('en-US')} shares`} />
+      {!c.crown && <Tile label="Share price" value={`${coin(c.price, 2)}`} tip={`Par ${coin(PAR)}`} />}
+      {!c.crown && <Tile label="Earnings a share" value={`${coin(earningsPerShare(c), 2)}`} tone={earningsPerShare(c) < 0 ? 'down' : undefined} tip="Last 12 months" />}
+      {!c.crown && <Tile label="Dividend" value={c.dividend > 0 ? `${coin(c.dividend, 2)}` : 'None'} sub={c.dividend > 0 && c.price > 0 ? `${formatPct(c.dividend / c.price)} yield` : 'Nothing paid'} />}
+      {unpaid > 0 && <Tile label="Still to be called" value={formatDollarsCompact(unpaid)} tip="What the shareholders have signed for and not yet paid. It is called in as the line is built" />}
+      {!c.crown && <Tile label="Market value" value={formatDollarsCompact(c.shares * c.price)} sub={`${c.shares.toLocaleString('en-US')} shares`} />}
       <Tile label="Operating ratio" value={t.gross > 0 ? formatPct(ratio, 0) : '—'} tone={ratio > 1 ? 'down' : undefined} tip="Expenses to gross" />
       <Tile label="Rates" value={`${Math.round(relativeRate(game, railroad) * 100)}%`} tip="Of the standard tariff" />
       <Tile label={floating > 0 ? 'Floating debt' : 'Cash in hand'} value={formatDollarsCompact(floating > 0 ? floating : c.treasury)} tone={floating > 0 ? 'down' : undefined} sub={floating > 0 ? 'At 10% a year' : undefined} />
@@ -595,11 +599,11 @@ function CityGrowth({ game, city }: { game: RailGameState; city: string }) {
   const p = growthParts(game, city);
   const reach = p.access === undefined ? null : p.access >= 1 ? `Reach to markets ${Math.round((p.access - 1) * 100)}% better than when the railroad came` : `Reach to markets ${Math.round((1 - p.access) * 100)}% worse than when the railroad came`;
   const pct = (r: number) => `${r >= 0 ? '' : '\u2212'}${(Math.round(Math.abs(r) * 1000) / 10).toFixed(1)}%`;
-  const gb = game.scenarioId === 'railway-mania-1844';
+  const words = inNation(game.scenarioId, ['Immigrants', 'Settlers from the East and the farms'], ['Irish and other newcomers', 'Country people coming to town'], ['Newcomers from abroad', 'Country people coming to town']);
   const rows: [string, number][] = [
     ['Births over deaths', p.natural],
-    [gb ? 'Irish and other newcomers' : 'Immigrants', p.immigrants],
-    [p.settlers < 0 ? 'People moving away' : gb ? 'Country people coming to town' : 'Settlers from the East and the farms', p.settlers],
+    [p.immigrants < 0 ? 'Emigrants to America' : words[0]!, p.immigrants],
+    [p.settlers < 0 ? 'People moving away' : words[1]!, p.settlers],
     [p.railroads >= 0 ? 'Drawn by its railroads and their reach to markets' : 'Lost for want of railroads, or by costly ones', p.railroads],
     [p.works >= 0 ? 'Hands coming to its works, with their families' : 'Hands leaving works that have closed', p.works],
     ['Fortune seekers after the strike', p.rush],

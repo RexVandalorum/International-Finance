@@ -1,11 +1,11 @@
-import { isMania } from '../../sim/rail/era';
+import { inNation, nationOf } from '../../sim/rail/era';
 import {
-  benefitAvailable, benefitFrom, benefitLabel, BENEFITS, BROWN_FROM, brotherhoods, canRecognize, DIFFERENTIALS, DISCIPLINE_LABEL, GROUP_LABEL, GROUP_LABEL_GB, groupMorale, groupPay,
+  benefitAvailable, benefitFrom, benefitLabel, benefitText, BENEFITS, BROWN_FROM, brotherhoods, canRecognize, DIFFERENTIALS, DISCIPLINE_LABEL, groupLabels, groupMorale, groupPay,
   GROUPS, HOURS_LABEL, organizedShare, scheduleBroken, totalPayroll, turnover, UNION_LABEL, USUAL_TURNOVER, workforce, benefitsCost,
   type CraftGroup, type Discipline, type Hours, type LaborPolicy, type UnionPolicy,
 } from '../../sim/rail/labor';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
-import { cur } from '../../sim/rail/money';
+import { coin, cur } from '../../sim/rail/money';
 import { formatDollars } from '../format';
 import { Help } from './Icons';
 import { MenAndScale, moraleWord } from './Officers';
@@ -19,12 +19,11 @@ import { MenAndScale, moraleWord } from './Officers';
 type Act = (a: RailAction) => void;
 
 const signed = (x: number) => (Math.abs(x) < 0.001 ? 'the scale' : `${x > 0 ? '+' : '−'}${Math.round(Math.abs(x) * 100)}%`);
-const dayPay = (x: number) => (cur() === '£' ? `${Math.round(x * 20)}s` : `${cur()}${x.toFixed(2)}`);
+const dayPay = (x: number) => (cur() === '£' ? `${Math.round(x * 20)}s` : `${coin(x, 2)}`);
 
 export function LaborRelations({ game, railroad, act }: { game: RailGameState; railroad: string; act: Act }) {
   const c = game.companies[railroad]!;
-  const mania = isMania(game.scenarioId);
-  const label = mania ? GROUP_LABEL_GB : GROUP_LABEL;
+  const label = groupLabels(game.scenarioId);
   const set = (policy: LaborPolicy) => act({ type: 'setLabor', railroad, policy });
   const lines = workforce(game, railroad);
   const men = lines.reduce((s, l) => s + l.headcount, 0);
@@ -87,7 +86,7 @@ export function LaborRelations({ game, railroad, act }: { game: RailGameState; r
         <span data-tip="Fines and dismissal keep the men in fear and drive the good ones off. Brown's system keeps a record of demerits instead, and dismisses only those who earn too many.">Discipline</span>
         <select value={c.discipline ?? 'suspension'} onChange={(e) => set({ kind: 'discipline', value: e.target.value as Discipline })}>
           {(Object.keys(DISCIPLINE_LABEL) as Discipline[]).map((d) => (
-            <option key={d} value={d} disabled={d === 'brown' && !mania && game.year < BROWN_FROM}>{DISCIPLINE_LABEL[d]}{d === 'brown' && !mania && game.year < BROWN_FROM ? ` (from ${BROWN_FROM})` : ''}</option>
+            <option key={d} value={d} disabled={d === 'brown' && nationOf(game.scenarioId) === 'us' && game.year < BROWN_FROM}>{DISCIPLINE_LABEL[d]}{d === 'brown' && nationOf(game.scenarioId) === 'us' && game.year < BROWN_FROM ? ` (from ${BROWN_FROM})` : ''}</option>
           ))}
         </select>
       </label>
@@ -100,7 +99,7 @@ export function LaborRelations({ game, railroad, act }: { game: RailGameState; r
           const on = !!c.benefits?.includes(b.id);
           return (
             <li key={b.id}>
-              <label className="small" data-tip={b.text}>
+              <label className="small" data-tip={benefitText(b, game.scenarioId)}>
                 <input type="checkbox" checked={on} disabled={!ok && !on} onChange={(e) => set({ kind: 'benefit', benefit: b.id, on: e.target.checked })} />
                 {' '}{benefitLabel(b, game.scenarioId)}
                 <span className="quiet">{ok ? `, about ${formatDollars(payroll * b.cost)} a month` : `, from ${benefitFrom(b, game.scenarioId)}`}</span>
@@ -110,7 +109,7 @@ export function LaborRelations({ game, railroad, act }: { game: RailGameState; r
         })}
       </ul>
 
-      <h4>The brotherhoods</h4>
+      <h4>{inNation(game.scenarioId, 'The brotherhoods', 'The brotherhoods', 'The men\'s union')}</h4>
       <p className="quiet small">
         {unions.length
           ? `${unions.length === 1 ? cap(unions[0]!) : `${cap(unions.slice(0, -1).join(', '))} and ${unions.at(-1)}`} ${unions.length === 1 ? 'has' : 'have'} signed up about ${Math.round(org * 100)}% of the men.`

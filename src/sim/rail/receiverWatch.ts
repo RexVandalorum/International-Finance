@@ -4,7 +4,7 @@ import { BOND_COMMISSION, MAX_STOCK_ISSUE, RECEIVERSHIP_LIMIT, STOCK_ISSUE_DISCO
 import { PLAYER } from './control';
 import { DIRECTOR_DEFAULT_TERM, DIRECTOR_MIN, directorLoanProblem, directorRate } from './directorLoans';
 import { executive } from './executives';
-import { cur } from './money';
+import { coin } from './money';
 import { bondRoom, bondTerms, PAR, receivershipLimit, trailing, worldOf, type CompanyState, type RailAction, type RailGameState, type RailNews } from './railGame';
 
 // The treasurer watches the till. When a road you run looks set to pass the
@@ -71,7 +71,7 @@ export function watchTills(state: RailGameState, before: Record<string, TillSnap
     if (f && f.debt > f.limit) {
       warnings.push(w);
       const rr = worldOf(state).network.railroads.get(id);
-      news.push({ kind: 'finance', railroad: id, text: `${treasurerName(c)} warns that the ${rr?.short ?? id} will owe ${cur()}${Math.round(f.debt).toLocaleString('en-US')} at the end of the month, past the ${cur()}${Math.round(f.limit).toLocaleString('en-US')} its creditors will stand, and go to a receiver unless money is found.` });
+      news.push({ kind: 'finance', railroad: id, text: `${treasurerName(c)} warns that the ${rr?.short ?? id} will owe ${coin(f.debt)} at the end of the month, past the ${coin(f.limit)} its creditors will stand, and go to a receiver unless money is found.` });
     }
   }
   if (warnings.length) state.receiverWarnings = warnings;

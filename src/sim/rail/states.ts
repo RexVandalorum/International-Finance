@@ -1,8 +1,9 @@
 import { routeMiles } from './network';
 import { CONGRESS } from './politics';
-import { isGateway, isMania, isPacific, isSouth, onEra, refill } from './era';
+import { isGateway, isMania, isPacific, isSouth, onEra, refill, isGermany } from './era';
 import { SOUTH_FACTS } from './south';
 import { WEST_FACTS } from './west';
+import { GERMAN_FACTS } from './germanPolitics';
 import { worldOf, type RailGameState } from './railGame';
 import { control, houseOf, PARTIES, setLeanSource } from './parties';
 
@@ -75,7 +76,7 @@ setLeanSource((n) => STATE_FACTS[n]?.lean);
 /** The Reconstruction South: the old states, with the Confederacy and Texas. */
 const SOUTH: Record<string, StateFacts> = { ...AMERICA, ...SOUTH_FACTS };
 
-onEra((id) => refill(STATE_FACTS, isMania(id) ? BRITAIN : isPacific(id) ? WEST : isGateway(id) ? GATEWAY : isSouth(id) ? SOUTH : AMERICA));
+onEra((id) => refill(STATE_FACTS, isMania(id) ? BRITAIN : isGermany(id) ? GERMAN_FACTS : isPacific(id) ? WEST : isGateway(id) ? GATEWAY : isSouth(id) ? SOUTH : AMERICA));
 
 /** The government of the day, for Parliament and every committee of it. */
 function ministry(year: number): Control {

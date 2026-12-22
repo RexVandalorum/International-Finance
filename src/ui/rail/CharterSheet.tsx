@@ -1,4 +1,4 @@
-import { cur } from '../../sim/rail/money';
+import { coin } from '../../sim/rail/money';
 import { useEffect, useState } from 'react';
 import { BRIDGE_TYPES } from '../../sim/rail/bridgeTypes';
 import { firstYearEstimate, type FirstYear, type RailGameState } from '../../sim/rail/railGame';
@@ -94,7 +94,7 @@ export function CharterSheet({ legs, stops, cityName, charters, charterFee, game
   const [low, high] = year ? netRange(year.gross, year.expenses, bondInterest) : [0, 0];
   const rough = (n: number) => {
     const r = Math.round(n / 1000) * 1000;
-    return r === 0 ? `${cur()}0` : `${r < 0 ? '−' : ''}${formatDollarsCompact(Math.abs(r))}`;
+    return r === 0 ? coin(0) : `${r < 0 ? '−' : ''}${formatDollarsCompact(Math.abs(r))}`;
   };
   const range = (a: number, b: number) => `${rough(a)} to ${rough(b)}`;
   const draw = funding ? (bid * funding.cash) / Math.max(1, months) : 0;

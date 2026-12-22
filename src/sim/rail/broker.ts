@@ -1,6 +1,6 @@
 import { defaulted, exchangeOf, INSTRUMENTS, listed, trueValue, type AssetKind, type Instrument } from './exchange';
 import type { RailGameState, RailNews } from './railGame';
-import { cur } from './money';
+import { coin } from './money';
 import { marketOf } from './era';
 
 // A broker you hire to manage money for you. You give him a sum to begin
@@ -13,7 +13,8 @@ import { marketOf } from './era';
 
 export type BrokerId = 'fisk' | 'clews' | 'sage' | 'lockwood' | 'drexel' | 'pettibone' | 'mullens' | 'foster' | 'capel' | 'hobbs' | 'pike'
   | 'clark-dodge' | 'vermilye' | 'little' | 'jerome' | 'coddington'
-  | 'prime' | 'in-corcoran' | 'in-lanier' | 'groesbeck' | 'shaver';
+  | 'prime' | 'in-corcoran' | 'in-lanier' | 'groesbeck' | 'shaver'
+  | 'mendelssohn' | 'warschauer' | 'erlanger' | 'haber' | 'krause';
 export type GoodTrait = 'governments' | 'connected' | 'shrewd' | 'bold' | 'cheap';
 export type BadTrait = 'timid' | 'churner' | 'miser' | 'plunger' | 'slow' | 'leaky';
 
@@ -126,6 +127,28 @@ export const BROKERS: Record<BrokerId, BrokerHouse> = {
   shaver: {
     scenario: 'indiana-1840', id: 'shaver', name: 'Abner Tuttle, note shaver', good: 'cheap', bad: 'leaky', fee: 0.0025, commission: 0.001, minimum: 200,
     blurb: 'Buys bank notes at a discount in the back of a dry-goods store on Washington Street, Indianapolis, and will buy or sell anything else for a little. He keeps a copy of the Bank Note Detector, and a little of most accounts.',
+  },
+  // The Burgstrasse in Berlin and the Exchange at Frankfurt.
+  mendelssohn: {
+    scenario: 'germany-1844', id: 'mendelssohn', name: 'Mendelssohn and Company', good: 'governments', bad: 'timid', fee: 0.005, commission: 0.00125, minimum: 10_000,
+    blurb: 'The philosopher\'s family, and the composer\'s, who have sold Russian and Prussian loans in the Jägerstrasse since 1815. They would rather play a quartet than a rising market.',
+  },
+  warschauer: {
+    scenario: 'germany-1844', id: 'warschauer', name: 'Robert Warschauer and Company', good: 'shrewd', bad: 'slow', fee: 0.0075, commission: 0.0025, minimum: 10_000, from: 1849,
+    blurb: 'Came to Berlin from Königsberg with an eye for what a thing is worth. He looks at an account once a quarter and is usually right about it.',
+  },
+  erlanger: {
+    scenario: 'germany-1844', id: 'erlanger', name: 'Raphael Erlanger, of Frankfurt', good: 'connected', bad: 'churner', fee: 0.0075, commission: 0.0025, minimum: 10_000,
+    blurb: 'Learned his trade at the Rothschilds\' and left to compete with them. He dines with envoys to the Diet and trades on what they say over the fish.',
+  },
+  haber: {
+    scenario: 'germany-1844', id: 'haber', name: 'S. von Haber and Sons, of Karlsruhe', good: 'bold', bad: 'plunger', fee: 0.0075, commission: 0.0025, minimum: 5_000,
+    blurb: 'Bankers to the court of Baden, with the three biggest factories in the duchy on their books. Their customers have done very well so far.',
+    fails: { year: 1847, month: 12, recovers: 0.4, text: 'S. von Haber and Sons of Karlsruhe stop payment, and the three great factories of Baden with them. Customers will get about forty in the hundred, in six months.' },
+  },
+  krause: {
+    scenario: 'germany-1844', id: 'krause', name: 'August Krause, corner broker', good: 'cheap', bad: 'leaky', fee: 0.0025, commission: 0.001, minimum: 500,
+    blurb: 'Not sworn, and not admitted to the floor. He deals in a coffee-house under the Stechbahn arcade for clerks, coachmen and lieutenants, and keeps a little of most of them.',
   },
   // Wall Street, in the years of the Central.
   'clark-dodge': {
@@ -249,7 +272,7 @@ export function hireBrokerProblem(state: RailGameState, id: BrokerId, amount: nu
   if (state.finished) return 'The game is over.';
   if (state.broker) return 'You already have a broker. Close that account first.';
   if (!houseOpen(state, h)) return h.from !== undefined && clock(state) < h.from ? `Not in business until ${h.from}.` : 'The house has failed.';
-  if (!(amount >= h.minimum)) return `${h.name} will not open an account for less than ${cur()}${h.minimum.toLocaleString('en-US')}.`;
+  if (!(amount >= h.minimum)) return `${h.name} will not open an account for less than ${coin(h.minimum)}.`;
   if (state.cash < amount) return 'You do not have the cash.';
   return null;
 }
@@ -258,7 +281,7 @@ export function hireBrokerProblem(state: RailGameState, id: BrokerId, amount: nu
 export function hireBroker(state: RailGameState, id: BrokerId, amount: number, risk: number, monthly: number, news: RailNews[]): void {
   state.cash -= amount;
   state.broker = { house: id, cash: amount, held: {}, risk: Math.max(1, Math.min(5, Math.round(risk))), monthly: Math.max(0, Math.round(monthly)), paidIn: amount, takenOut: 0, fees: 0 };
-  news.push({ kind: 'market', text: `You open an account with ${BROKERS[id].name} for ${cur()}${Math.round(amount).toLocaleString('en-US')}, to be run ${RISK_LEVELS[state.broker.risk - 1]!.label.toLowerCase()}.` });
+  news.push({ kind: 'market', text: `You open an account with ${BROKERS[id].name} for ${coin(amount)}, to be run ${RISK_LEVELS[state.broker.risk - 1]!.label.toLowerCase()}.` });
   rebalance(state, state.broker, true);
 }
 
@@ -317,7 +340,7 @@ export function closeBroker(state: RailGameState, news: RailNews[]): number {
   const out = Math.round(a.cash);
   state.cash += out;
   const gain = out + a.takenOut - a.paidIn;
-  news.push({ kind: 'market', text: `You close your account with ${h.name} and take ${cur()}${out.toLocaleString('en-US')}. All told it has ${gain >= 0 ? 'made' : 'lost'} you ${cur()}${Math.abs(Math.round(gain)).toLocaleString('en-US')}.` });
+  news.push({ kind: 'market', text: `You close your account with ${h.name} and take ${coin(out)}. All told it has ${gain >= 0 ? 'made' : 'lost'} you ${coin(Math.abs(Math.round(gain)))}.` });
   state.broker = undefined;
   return out;
 }
@@ -449,7 +472,7 @@ export function brokerMonth(state: RailGameState, news: RailNews[], chance: () =
     if (a.frozen.months <= 0) {
       state.cash += a.frozen.pays;
       a.takenOut += a.frozen.pays;
-      news.push({ kind: 'market', text: `The receiver of ${h.name} pays you ${cur()}${Math.round(a.frozen.pays).toLocaleString('en-US')} on your account. It is closed.` });
+      news.push({ kind: 'market', text: `The receiver of ${h.name} pays you ${coin(a.frozen.pays)} on your account. It is closed.` });
       state.broker = undefined;
     }
     return;
@@ -471,7 +494,7 @@ export function brokerMonth(state: RailGameState, news: RailNews[], chance: () =
       state.cash -= a.monthly;
       a.cash += a.monthly;
       a.paidIn += a.monthly;
-    } else news.push({ kind: 'market', text: `You have not the ${cur()}${a.monthly.toLocaleString('en-US')} to send ${h.name} this month.` });
+    } else news.push({ kind: 'market', text: `You have not the ${coin(a.monthly)} to send ${h.name} this month.` });
   }
   a.cash += brokerIncome(state) / 12;
   const fee = (brokerWorth(state) * feeRate(h)) / 12;
@@ -483,7 +506,7 @@ export function brokerMonth(state: RailGameState, news: RailNews[], chance: () =
       // He sells what he must to cover it.
       if (a.cash < lost) withdraw(state, 0);
       a.cash -= lost;
-      news.push({ kind: 'market', text: `Your statement from ${h.name} is ${cur()}${lost.toLocaleString('en-US')} short. He calls it an error of the clerks and promises it will not happen again.` });
+      news.push({ kind: 'market', text: `Your statement from ${h.name} is ${coin(lost)} short. He calls it an error of the clerks and promises it will not happen again.` });
     }
   }
   if (h.bad !== 'slow' || state.month % 3 === 0 || a.monthly > 0) rebalance(state, a, h.bad === 'slow' ? false : a.cash > brokerWorth(state) * 0.08);

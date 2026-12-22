@@ -1,7 +1,7 @@
 import { hash } from './executives';
 import { BOARD_SEATS } from './board';
 import { BOARD, PLAYER, publicShares } from './control';
-import { cur } from './money';
+import { coin } from './money';
 import type { Network } from './network';
 import { baronActive } from './rivals';
 import type { Baron, HoldingRules } from './types';
@@ -109,7 +109,7 @@ export const STOCK_COST = 0.0075;
 const monthNo = (year: number, month: number) => year * 12 + month - 1;
 const nowOf = (s: Pick<RailGameState, 'year' | 'month'>) => monthNo(s.year, s.month);
 const after = (s: Pick<RailGameState, 'year' | 'month'>, at: readonly [number, number]) => nowOf(s) >= monthNo(at[0], at[1]);
-const money = (n: number) => `${cur()}${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(Math.abs(n))}`;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const shortOf = (state: RailGameState, id: string) => worldOf(state).network.railroads.get(id)?.short ?? id;
 const milesOf = (network: Network, id: string) => (network.railroads.get(id)?.segments ?? []).reduce((s, x) => s + x.miles, 0);
@@ -414,7 +414,7 @@ function payHolders(state: RailGameState, f: Baron & { firm: HoldingRules }, new
   state.baronCash[f.id] = (state.baronCash[f.id] ?? 0) - each * co.shares;
   if (co.mine <= 0) return;
   state.cash += co.mine * each;
-  news.push({ kind: 'dividend', text: `${f.name} pays ${cur()}${each.toFixed(2)} a share for the half-year, ${money(co.mine * each)} of it to you.` });
+  news.push({ kind: 'dividend', text: `${f.name} pays ${coin(each, 2)} a share for the half-year, ${money(co.mine * each)} of it to you.` });
 }
 
 /** A month of the holding companies. Mutates the state. */

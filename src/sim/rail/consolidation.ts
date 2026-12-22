@@ -1,6 +1,6 @@
 import { PLAYER } from './control';
 import { ALL_STOCK, absorb } from './merger';
-import { cur } from './money';
+import { coin } from './money';
 import type { MonthResult } from './operations';
 import { canManage, getRailScenario, parOf, rescaleHolding, worldOf, type RailGameState, type RailNews } from './railGame';
 import type { Consolidation } from './types';
@@ -57,7 +57,7 @@ export function setStayOut(state: RailGameState, id: string, railroad: string, o
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
-const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(n)}`;
 
 /** The month's consolidations: the terms when they are published, and the joining on its day. Mutates the state. */
 export function consolidationsMonth(state: RailGameState, news: RailNews[]): void {

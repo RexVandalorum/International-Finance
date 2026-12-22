@@ -5,7 +5,7 @@ import { nextCondition, PLAYER, UPKEEP_FOR, type Maintenance } from './control';
 import { rateCap } from './politics';
 import { PAR, RATE_RANGE, standardRate, trailing, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import type { TraitId } from './traits';
-import { cur } from './money';
+import { coin } from './money';
 import { aggrieved, groupPay, LABOR_COST_SHARE, laborCostFactor, laborMorale } from './labor';
 import { officerWorksBudget } from './worksOfficer';
 import { drawBackground, drawTraits, fx, roadFx, type OfficerTraitId } from './officerTraits';
@@ -426,7 +426,7 @@ export function workforceMonth(state: RailGameState, names: Record<string, strin
       const cost = Math.round((10_000 + hash(`${state.seed}|${id}|${state.year}|${state.month}|sabotage-cost`) * 30_000) / 1000) * 1000;
       c.treasury -= cost;
       c.condition = Math.max(0.2, c.condition - 0.02);
-      news.push({ kind: 'event', railroad: id, text: `Someone has pulled spikes and fouled switches on your ${names[id] ?? id}. The men say nothing. Repairs cost ${cur()}${cost.toLocaleString('en-US')}.` });
+      news.push({ kind: 'event', railroad: id, text: `Someone has pulled spikes and fouled switches on your ${names[id] ?? id}. The men say nothing. Repairs cost ${coin(cost)}.` });
     }
   }
 }

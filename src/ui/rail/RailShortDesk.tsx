@@ -1,7 +1,7 @@
 import { buyCost, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { thin, unopened } from '../../sim/rail/prospects';
 import { railBuyInPrice, railShortFee, squeezeChance, railCoverProblem, railShortDeposit, railShortEquity, railShortOf, railShortProblem, railShortValue } from '../../sim/rail/railShort';
-import { cur } from '../../sim/rail/money';
+import { coin } from '../../sim/rail/money';
 import { formatDollars } from '../format';
 import { Help } from './Icons';
 
@@ -20,7 +20,7 @@ export function RailShortDesk({ game, act, railroad, n, statusOnly = false }: { 
         <div className="small">
           You are short {p.shares.toLocaleString('en-US')} shares, sold for {formatDollars(p.proceeds)}. To buy them back today would cost {formatDollars(railShortValue(game, railroad))}:{' '}
           {Math.abs(gain) < 1 ? <span>about even</span> : <span className={gain < 0 ? 'down' : 'up'}>{gain < 0 ? 'a loss' : 'a gain'} of {formatDollars(Math.abs(gain))}</span>}.
-          {' '}Your broker holds {formatDollars(p.deposit)} of yours, and buys you in if the price reaches {cur()}{railBuyInPrice(game, railroad).toFixed(2)}. You owe the dividends while you are short.
+          {' '}Your broker holds {formatDollars(p.deposit)} of yours, and buys you in if the price reaches {coin(railBuyInPrice(game, railroad), 2)}. You owe the dividends while you are short.
         </div>
       )}
       {thin(c) && (

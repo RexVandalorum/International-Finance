@@ -32,7 +32,7 @@ export function CompareRoads({ network, game, act, onSelect }: {
   const ids = kept.filter((id) => network.railroads.has(id) && game.companies[id]);
   const british = isMania(game.scenarioId);
   const word = british ? 'railway' : 'railroad';
-  const others = [...network.scenario.railroads].filter((r) => !ids.includes(r.id) && game.companies[r.id]).sort((a, b) => a.short.localeCompare(b.short));
+  const others = [...network.scenario.railroads].filter((r) => !ids.includes(r.id) && game.companies[r.id] && !game.companies[r.id]!.crown).sort((a, b) => a.short.localeCompare(b.short));
   const ctx = (id: string) => ({ game, network, r: network.railroads.get(id)!, c: game.companies[id]!, act });
   const bestOf = (id: ColId, best: 'high' | 'low' | undefined): string | null => {
     if (!best || ids.length < 2) return null;

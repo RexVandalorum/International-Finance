@@ -5,7 +5,7 @@ import { citiesServed } from './network';
 import { haulTaper, shipperShares, STEADY_COST, type RebateDeal, type RebateMonth } from './operations';
 import { BASE_COST, BASE_RATE, shareRoutes, WATER_SHARE, type Rates, type RouteOption } from './traffic';
 import type { Freight } from './types';
-import { isMania } from './era';
+import { isMania, inNation, isGermany } from './era';
 import { legalChance } from './difficulty';
 import { pressTerms } from './agents';
 import { trafficGrowth } from './growth';
@@ -14,7 +14,7 @@ import { LEGISLATURES, GRANGER_CAP } from './politics';
 import { inquiryChance, offence, stakesWeight, statesOf } from './legal';
 import { worksOf, worksLabel, WORKS_SPECS } from './industry';
 import { canManage, worldOf, type RailGameState, type RailNews } from './railGame';
-import { cur } from './money';
+import { coin } from './money';
 import { cover } from './complicity';
 
 // Secret rebates. A road agrees privately to hand a big shipper back part of
@@ -80,8 +80,9 @@ export const RUMOUR_MOOD = 0.01;
 
 /** Who the great shipper in a town is, by what he ships. */
 export function shipperName(state: Pick<RailGameState, 'scenarioId'>, cityName: string, freight: Freight): string {
-  const gb = isMania(state.scenarioId);
-  const who: Record<Freight, string> = gb
+  const who: Record<Freight, string> = isGermany(state.scenarioId)
+    ? { grain: 'grain dealers', livestock: 'cattle dealers', coal: 'mine owners', merchandise: 'forwarding houses', passengers: 'excursion agents' }
+    : isMania(state.scenarioId)
     ? { grain: 'corn factors', livestock: 'cattle dealers', coal: 'colliery owners', merchandise: 'warehousemen', passengers: 'excursion agents' }
     : { grain: 'elevator men', livestock: 'stockyard men', coal: 'coal operators', merchandise: 'wholesale houses', passengers: 'excursion agents' };
   return `the ${cityName} ${who[freight]}`;
@@ -133,7 +134,7 @@ export function recordRebates(state: RailGameState, months: RebateMonth[] | unde
 function townTons(state: RailGameState, city: string, freight: Freight): number {
   const { flows } = worldOf(state);
   const g = trafficGrowth(state);
-  const water = isMania(state.scenarioId) ? 1 : 8 / 12;
+  const water = inNation(state.scenarioId, 8, 12, 10) / 12;
   return flows
     .filter((f) => f.from === city && f.freight === freight)
     .reduce((s, f) => s + f.volume * (state.eraScale ?? 1) * Math.sqrt((g?.[f.from] ?? 1) * (g?.[f.to] ?? 1)) * (f.water ? 1 - WATER_SHARE[freight] * water : 1), 0);
@@ -169,7 +170,7 @@ export function estimateRebate(state: RailGameState, railroad: string, city: str
   if (!rr) return out;
   const rates = ratesOf(state);
   const g = trafficGrowth(state);
-  const water = isMania(state.scenarioId) ? 1 : 8 / 12;
+  const water = inNation(state.scenarioId, 8, 12, 10) / 12;
   const unit = state.costLevel * (rr.costFactor ?? 1);
   let tonMilesBefore = 0;
   let tonMilesAfter = 0;
@@ -349,13 +350,13 @@ export function expose(state: RailGameState, d: Rebate, rng: Rng, news: RailNews
   const summons = hearing ? ` The legislature's railroad committee calls you to explain the ${short}'s tariffs under oath.` : '';
   news.push({
     ...(hearing ? { pop: 'inquiry' as const, reasons: [
-      `${self ? 'Rebates to your own works' : `Secret rebate to ${who}`} on the ${short}, ${cur()}${d.paid.toLocaleString('en-US')}`,
+      `${self ? 'Rebates to your own works' : `Secret rebate to ${who}`} on the ${short}, ${coin(d.paid)}`,
       ...(d.drawback ? ['Drawbacks on other shippers'] : []),
       ...(self ? ['Self-dealing against shareholders'] : []),
     ] } : { pop: 'exposed' as const }), kind: 'scandal', railroad: d.railroad,
     text: (self
-      ? `A clerk sells the Herald the ${short}'s private letters. The road has been paying ${who}, which is yours, ${Math.round(d.cut * 100)}% of its own freight bills${d.drawback ? ' and a cut of every other shipper\'s besides' : ''}, ${cur()}${d.paid.toLocaleString('en-US')} in all. The road's shareholders ask who has been robbing them.`
-      : `The Herald prints the ${short}'s secret contract with ${who}, paying ${Math.round(d.cut * 100)}% of their charges back in cash while every other shipper in ${town} pays the full tariff. ${cur()}${d.paid.toLocaleString('en-US')} has been paid out. The deal is off, and the small shippers are holding meetings.`) + summons,
+      ? `A clerk sells the Herald the ${short}'s private letters. The road has been paying ${who}, which is yours, ${Math.round(d.cut * 100)}% of its own freight bills${d.drawback ? ' and a cut of every other shipper\'s besides' : ''}, ${coin(d.paid)} in all. The road's shareholders ask who has been robbing them.`
+      : `The Herald prints the ${short}'s secret contract with ${who}, paying ${Math.round(d.cut * 100)}% of their charges back in cash while every other shipper in ${town} pays the full tariff. ${coin(d.paid)} has been paid out. The deal is off, and the small shippers are holding meetings.`) + summons,
   });
   // The Grange has its proof.
   const home = network.cities.get(d.city)?.state ?? '';

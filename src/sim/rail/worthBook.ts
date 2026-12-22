@@ -10,7 +10,7 @@ import { linesOf, lineWorth } from './shipping';
 import { bondQuote } from './wrecking';
 import { ITEMS, saleLots, type ItemId } from './personal';
 import { backersCapital } from './backgrounds';
-import { cur } from './money';
+import { coin } from './money';
 import { lotsOf, lotValue } from './townLots';
 import { SCHEMES } from './schemes';
 
@@ -277,7 +277,6 @@ const VERBS: Partial<Record<PartId, { came: string; went: string; moved: string 
   possessions: { came: 'bought', went: 'sold or lost', moved: 'valued again' },
 };
 
-const dollars = (n: number) => Math.round(Math.abs(n)).toLocaleString('en-US');
 const price = (p: number) => (p >= 1 ? (Math.round(p * 8) / 8).toString() : p.toFixed(2));
 
 /** For each line of your own account, where it stood n months ago, where it stands, and what moved it. */
@@ -350,7 +349,7 @@ function changesOf(id: PartId, then: WorthSnap, now: WorthSnap, deals: NonNullab
       traded += k * amt;
       q += k * qty;
       if (side === 'buy' && qty > 0) paid = amt / qty / (id === 'exchange' ? (instrument(key)?.lot ?? 1) : 1);
-      out.push({ label: `${side === 'buy' ? 'Bought' : 'Sold'} ${name}`, amount: k * amt, detail: `${qty.toLocaleString('en-US')} ${qty === 1 ? unit.slice(0, -1) : unit} for ${cur()}${dollars(amt)}` });
+      out.push({ label: `${side === 'buy' ? 'Bought' : 'Sold'} ${name}`, amount: k * amt, detail: `${qty.toLocaleString('en-US')} ${qty === 1 ? unit.slice(0, -1) : unit} for ${coin(Math.abs(amt))}` });
     }
     const rest = w1 - w0 - traded;
     if (Math.abs(rest) < 0.5) continue;

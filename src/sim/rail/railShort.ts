@@ -1,5 +1,5 @@
 import { publicShares } from './control';
-import { cur } from './money';
+import { coin } from './money';
 import { buyCost, printTrade, recordDeal, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
 import { hash } from './executives';
 import { SQUEEZE_BASE, SQUEEZE_PER_FLOAT, SQUEEZE_RISE, thin, THIN_BORROW, THIN_FEE } from './prospects';
@@ -19,7 +19,7 @@ export interface RailShort {
   deposit: number;
 }
 
-const money = (x: number) => `${cur()}${Math.round(Math.abs(x)).toLocaleString('en-US')}`;
+const money = (x: number) => `${coin(Math.abs(x))}`;
 const sharesWord = (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'share' : 'shares'}`;
 const short = (state: RailGameState, id: string) => worldOf(state).network.railroads.get(id)?.short ?? id;
 

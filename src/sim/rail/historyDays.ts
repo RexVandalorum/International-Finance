@@ -17,6 +17,11 @@ const DAYS: Record<string, number> = {
   // Indiana.
   'in-black-tariff': 30, 'in-texas-war': 13, 'in-walker-tariff': 30, 'in-union-depot': 28, 'in-panic-1857': 24,
   'in-lincoln': 7, 'in-war': 15, 'in-morgan': 13, 'in-peace': 15, 'in-spike': 10, 'in-black-friday': 24,
+  // Germany.
+  'de-ban': 24, 'de-weavers': 6, 'de-royal-bank': 5, 'de-union': 10, 'de-hunger': 23, 'de-united-diet': 8, 'de-paris': 24, 'de-march': 18,
+  'de-ministry': 29, 'de-paulskirche': 18, 'de-von-der-heydt': 5, 'de-crown-refused': 3, 'de-baden-rising': 23, 'de-east-voted': 7, 'de-olmutz': 29,
+  'de-mines': 12, 'de-darmstadt': 2, 'de-railroad-tax': 30, 'de-crimea': 28, 'de-hamburg': 23, 'de-regency': 7, 'de-villafranca': 11,
+  'de-french-treaty': 29, 'de-bismarck': 30, 'de-danish-war': 2, 'de-duppel': 18, 'de-gastein': 14,
   // The country at large, in a sandbox.
   'us-specie-circular': 11, 'us-panic-1837': 10, 'us-suspension-1839': 9, 'us-tariff-1842': 30, 'us-mexican-war': 13,
   'us-walker-tariff': 30, 'us-panic-1857': 24, 'us-secession': 20, 'us-civil-war': 15, 'us-greenbacks': 25,

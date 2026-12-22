@@ -3,7 +3,7 @@ import { Rng } from '../rng';
 import { setEra } from './era';
 import { electionsMonth } from './elections';
 import { CONGRESS, LEGISLATURES } from './politics';
-import { agendaOn, control, houseOf, partiesMonth, PARTIES, partyTilt, ranked, reformShare, registerPartyRecord, seatHouse, shiftSeats } from './parties';
+import { agendaOn, control, hasPartyRecord, houseOf, partiesMonth, PARTIES, partyTilt, ranked, reformShare, registerPartyRecord, seatHouse, shiftSeats } from './parties';
 import { PARTY_RECORD } from './partyRecord';
 import { newRailGame, RAIL_SCENARIOS, type RailGameState } from './railGame';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
@@ -17,7 +17,7 @@ describe('the party record', () => {
   it('covers every house of every scenario, with known parties', () => {
     for (const s of [...RAIL_SCENARIOS, trunkLines1865]) {
       setEra(s.id);
-      for (const body of Object.keys(LEGISLATURES)) expect(PARTY_RECORD[body], `${s.id}: ${body}`).toBeDefined();
+      for (const body of Object.keys(LEGISLATURES)) expect(hasPartyRecord(s.id, body), `${s.id}: ${body}`).toBe(true);
     }
     setEra(TRUNK);
     for (const [body, text] of Object.entries(PARTY_RECORD)) {

@@ -1,5 +1,5 @@
 import { buildPrice } from '../../sim/rail/prices';
-import { cur } from '../../sim/rail/money';
+import { coin } from '../../sim/rail/money';
 import { useCallback, useMemo, useState } from 'react';
 import { RESERVE_CHOICES, reservedShares } from '../../sim/rail/treasuryStock';
 import { createPortal } from 'react-dom';
@@ -158,7 +158,7 @@ export function CharterModal({ game, act, onClose, onFounded }: { game: RailGame
 
         <fieldset className="charter-part">
           <legend>Stock subscriptions</legend>
-          <label className="desk-row" data-tip={`Shares go at par, ${cur()}${PAR}, so the company starts out worth ${cur()}${PAR} a share. The bond houses lend a new road ${credit.multiple} times its share capital on your name.`}><span>Shares</span>
+          <label className="desk-row" data-tip={`Shares go at par, ${coin(PAR)}, so the company starts out worth ${coin(PAR)} a share. The bond houses lend a new road ${credit.multiple} times its share capital on your name.`}><span>Shares</span>
             <select value={total} onChange={(e) => setTotal(Number(e.target.value))}>
               {SHARE_COUNTS.map((n) => <option key={n} value={n}>{n.toLocaleString('en-US')}, worth {formatDollars(n * PAR)}</option>)}
             </select>

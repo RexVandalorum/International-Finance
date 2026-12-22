@@ -2,7 +2,7 @@ import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { formatDollars, formatPct } from '../format';
 import { ColumnViewEditor, ViewMenu } from './Controls';
 import { eighths } from './Ticker';
-import { cur } from '../../sim/rail/money';
+import { coin } from '../../sim/rail/money';
 
 /** Company comparisons use either live/last-posted accounts or a closed report,
  * never a mixture of dates. The two sets of views have separate preferences. */
@@ -33,7 +33,7 @@ const COLS: Record<string, Col> = {
   dividendCoverage: { label: 'Dividend cover', tip: 'Latest declared half-year earnings per share divided by dividend per share', show: r => <>{r.dividendCoverage===undefined?'—':r.dividendCoverage.toFixed(1)+'×'}{r.dividendCoverage!==undefined&&r.coverageDate&&<small>{r.coverageDate}</small>}</> },
   bonds: { label: 'Bonded debt', tip: 'Recorded outstanding bonded debt', show: r => money(r.bonds) },
   price: { label: 'Share price', tip: 'Quoted share price', show: r => r.price===undefined?'—':eighths(r.price) },
-  dividend: { label: 'Dividend / year', tip: 'Annual dividend per share at the recorded rate', show: r => r.dividend===undefined?'—':cur()+r.dividend.toFixed(2) },
+  dividend: { label: 'Dividend / year', tip: 'Annual dividend per share at the recorded rate', show: r => r.dividend===undefined?'—':coin(r.dividend, 2) },
   condition: { label: 'Condition', tip: 'Track and engines, out of 100', show: r => r.condition===undefined?'—':Math.round(r.condition*100).toString() },
   miles: { label: 'Miles', tip: 'Route miles', show: r => r.miles===undefined?'—':r.miles.toLocaleString('en-US') },
   constructionRemaining: { label: 'Works budget left', tip: 'Recorded budget less expenditure for active works', show: r => money(r.constructionRemaining) },

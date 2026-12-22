@@ -1,8 +1,8 @@
 import { closeSpecBond, specBondDoing, specBondValue, type SpecBond } from './bondMarket';
 import { fileClaim } from './claims';
-import { isMania } from './era';
+import { inNation, nationOf } from './era';
 import { defaulted, exchangeOf, instrumentsOf, listed } from './exchange';
-import { cur } from './money';
+import { coin } from './money';
 import { figureOf, inventedBio, NEW_YORK, talkLine, TEMPER_LIST, TEMPERS, type Temper, type TemperSpec } from './plungerCharacter';
 import { closelyHeld, fairPrice, recordDeal, worldOf, type RailGameState, type RailNews } from './railGame';
 import { heldOf, setPrice, targetOf, type SchemeMarket } from './schemes';
@@ -126,13 +126,16 @@ export const FAIL_AT = 0.2;
 /** The least you may put into a pool or a flotation. */
 export const MIN_JOIN = 5_000;
 
-const money = (x: number) => `${cur()}${Math.round(Math.abs(x)).toLocaleString('en-US')}`;
+const money = (x: number) => `${coin(Math.abs(x))}`;
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 
 const FIRST_US = ['Silas', 'Ezra', 'Hiram', 'Josiah', 'Elisha', 'Gideon', 'Obadiah', 'Lucius', 'Cyrus', 'Thaddeus', 'Amos', 'Asa', 'Jared', 'Zenas', 'Horace', 'Erastus', 'Ichabod', 'Orrin'];
 const LAST_US = ['Pettibone', 'Kittredge', 'Bolt', 'Cutter', 'Treadwell', 'Sharpe', 'Penrose', 'Fairweather', 'Whitlock', 'Crane', 'Brigham', 'Pike', 'Hollister', 'Van Brunt', 'Stebbins', 'Coddington', 'Marvin', 'Ludlow'];
 const FIRST_UK = ['Mr. Bartholomew', 'Captain Rupert', 'Mr. Josiah', 'Mr. Ambrose', 'Mr. Septimus', 'Mr. Hezekiah', 'Mr. Lionel', 'Mr. Silas', 'Mr. Barnaby', 'Captain Horace', 'Mr. Augustus', 'Mr. Tobias'];
 const LAST_UK = ['Quince', 'Ashby', 'Gedge', 'Pelham', 'Clegg', 'Pratt', 'Dashwood', 'Mudge', 'Tull', 'Vane', 'Rudd', 'Pinchbeck'];
+
+const FIRST_DE = ['Adalbert', 'Baron Egon', 'Leopold', 'Traugott', 'Gottlieb', 'Rittmeister Kuno', 'Emil', 'Ferdinand', 'Hieronymus', 'Balthasar', 'Theodor', 'Ignaz', 'Counselor Anton', 'Wolfgang', 'Eduard', 'Ottokar'];
+const LAST_DE = ['Stelzer', 'Rautenberg', 'Kniephof', 'Zumbusch', 'Perleberg', 'Dornbach', 'Quast', 'Schimmelfeld', 'Wackernagel', 'Lindenau', 'Pfannenstiel', 'Ackerknecht', 'Vossberg', 'Kleinschmidt', 'Hagelstange', 'Rohrbeck'];
 
 const HONEST: SpecStyle[] = ['value', 'trend', 'bear', 'floor'];
 const CROOKED: SpecStyle[] = ['pool', 'raider', 'painter', 'cornerer', 'promoter'];
@@ -148,7 +151,7 @@ const temperSpec = (s: Speculator): TemperSpec => TEMPERS[temperOf(s)];
 
 /** A short account of him: history's, or the one he came with. */
 export function bioOf(state: RailGameState, s: Speculator): string {
-  return s.note ?? s.bio ?? inventedBio(temperOf(s), ((s.id * 2654435761) >>> 0) / 2 ** 32, isMania(state.scenarioId));
+  return s.note ?? s.bio ?? inventedBio(temperOf(s), ((s.id * 2654435761) >>> 0) / 2 ** 32, nationOf(state.scenarioId));
 }
 
 /** Whether you can see a crooked man for what he is: he has been found out, or your clerk on the wires knows. */
@@ -282,11 +285,10 @@ function newcomer(state: RailGameState, salt: string): Speculator | null {
   const gone = new Set(state.specGone ?? []);
   const barons = new Set(worldOf(state).scenario.barons.map((b) => b.name));
   const id = state.nextSpeculator ?? 1;
-  const mania = isMania(state.scenarioId);
   const free = (n: string) => !present.has(n) && !gone.has(n) && !barons.has(n);
   const away = state.specAway ?? {};
   const now = monthIndex(state);
-  const real = mania ? [] : NEW_YORK.filter((f) => f.from <= state.year && state.year < f.to && free(f.name) && !((away[f.name] ?? 0) > now) && !(f.fails && monthIndex({ year: f.fails[0], month: f.fails[1] }) <= now));
+  const real = nationOf(state.scenarioId) !== 'us' ? [] : NEW_YORK.filter((f) => f.from <= state.year && state.year < f.to && free(f.name) && !((away[f.name] ?? 0) > now) && !(f.fails && monthIndex({ year: f.fails[0], month: f.fails[1] }) <= now));
   if (real.length > 0 && roll(state, `${salt}-real`) < 0.6) {
     const f = real[Math.floor(roll(state, `${salt}-who`) * real.length)]!;
     state.nextSpeculator = id + 1;
@@ -294,7 +296,7 @@ function newcomer(state: RailGameState, salt: string): Speculator | null {
     if (back) delete away[f.name];
     return { id, name: f.name, style: f.style, temper: f.temper, cash: f.cash, start: f.cash, positions: [], note: f.note, ...(f.fails ? { fails: f.fails } : {}), ...(back ? { back: true } : {}) } as Speculator;
   }
-  const [first, last] = mania ? [FIRST_UK, LAST_UK] : [FIRST_US, LAST_US];
+  const [first, last] = inNation(state.scenarioId, [FIRST_US, LAST_US], [FIRST_UK, LAST_UK], [FIRST_DE, LAST_DE]) as [string[], string[]];
   let name = '';
   for (let k = 0; k < 12 && !name; k++) {
     const n = `${first[Math.floor(roll(state, `${salt}-first-${k}`) * first.length)]!} ${last[Math.floor(roll(state, `${salt}-last-${k}`) * last.length)]!}`;
@@ -305,8 +307,8 @@ function newcomer(state: RailGameState, salt: string): Speculator | null {
   const list = crooked ? CROOKED : HONEST;
   const style = list[Math.floor(roll(state, `${salt}-style`) * list.length)]!;
   const temper = TEMPER_LIST[Math.floor(roll(state, `${salt}-temper`) * TEMPER_LIST.length)]!;
-  const cash = Math.round((60_000 + 340_000 * roll(state, `${salt}-cash`)) / 1000) * 1000 * (mania ? 0.2 : 1);
-  const bio = inventedBio(temper, roll(state, `${salt}-bio`), mania);
+  const cash = Math.round((60_000 + 340_000 * roll(state, `${salt}-cash`)) / 1000) * 1000 * inNation(state.scenarioId, 1, 0.2, 0.5);
+  const bio = inventedBio(temper, roll(state, `${salt}-bio`), nationOf(state.scenarioId));
   const face = Math.floor(roll(state, `${salt}-face`) * 1000);
   state.nextSpeculator = id + 1;
   return { id, name, style, temper, bio, face, cash, start: cash, positions: [], rest: 2 };
@@ -539,7 +541,7 @@ function crookedMonth(state: RailGameState, s: Speculator, news: RailNews[]): vo
     setPrice(state, op.market, op.asset, t.price - (t.price - op.started) / 2);
     s.cash *= 0.6;
     const what = op.kind === 'pool' ? 'pool' : op.kind === 'raid' ? 'bear raid' : op.kind === 'wash' ? 'painted tape' : 'corner';
-    news.push({ kind: 'scandal', text: `The Herald names ${s.name} as the man behind the ${what} in ${t.name}. The price gives back half its move.${youIn(state, op.market, op.asset)}` });
+    news.push({ kind: 'scandal', text: `${inNation(state.scenarioId, 'The Herald', 'The Times', 'The Vossische Zeitung')} names ${s.name} as the man behind the ${what} in ${t.name}. The price gives back half its move.${youIn(state, op.market, op.asset)}` });
     if (op.kind === 'pool') endPool(state, s, op, news, 'The pool breaks up in the scandal.', true);
     else for (const p of s.positions.filter((x) => x.market === op.market && x.asset === op.asset)) close(state, s, p);
     delete s.op;
@@ -595,19 +597,20 @@ function breakCorner(state: RailGameState, s: Speculator, op: SpecOp, news: Rail
 
 const FLOAT_US = ['Air Line Railroad', 'Silver Mining Company', 'Canal and Banking Company', 'Petroleum Company', 'Land and Improvement Company', 'Coal and Iron Company'];
 const FLOAT_UK = ['Direct Railway', 'Atmospheric Railway', 'Grand Junction Railway', 'Copper Mining Company', 'Harbor and Dock Company', 'Extension Railway'];
+const FLOAT_DE = ['Direct Railway', 'Silver Mining Union', 'Commission and Credit Bank', 'Coal and Smelting Company', 'Beet Sugar Company', 'Connecting Railway'];
 
 function float(state: RailGameState, s: Speculator, news: RailNews[]): void {
   const salt = `spec-${s.id}-float`;
   const cities = onMapCities(worldOf(state).network.cities.values());
   if (!cities.length) return;
   const city = cities[Math.floor(roll(state, `${salt}-city`) * cities.length)]!;
-  const kinds = isMania(state.scenarioId) ? FLOAT_UK : FLOAT_US;
+  const kinds = inNation(state.scenarioId, FLOAT_US, FLOAT_UK, FLOAT_DE);
   const name = `${city.name} ${kinds[Math.floor(roll(state, `${salt}-kind`) * kinds.length)]!}`;
   const id = state.nextSpeculator ?? 1;
   state.nextSpeculator = id + 1;
-  const offered = isMania(state.scenarioId) ? 10 : 50;
+  const offered = inNation(state.scenarioId, 50, 10, 50);
   (state.bogus ??= []).push({ id, spec: s.id, promoter: s.name, name, price: offered, offered, left: 3 + Math.floor(roll(state, `${salt}-long`) * 5), held: 0, cost: 0 });
-  news.push({ kind: 'market', text: `${s.name} brings out the ${name}, at ${cur()}${offered} a share, with a prospectus of great promise and a board of names. Subscribe from the Street.` });
+  news.push({ kind: 'market', text: `${s.name} brings out the ${name}, at ${coin(offered)} a share, with a prospectus of great promise and a board of names. Subscribe from the Street.` });
 }
 
 function bogusMonth(state: RailGameState, news: RailNews[]): void {
@@ -630,7 +633,7 @@ function bogusMonth(state: RailGameState, news: RailNews[]): void {
       s.rest = 10;
     }
     const lost = b.held > 0 ? ` You hold ${b.held.toLocaleString('en-US')} shares, now worth ${money(b.held * b.price)}.` : '';
-    news.push({ ...(b.held > 0 ? { pop: 'fraud' as const } : {}), kind: 'scandal', text: `The ${b.name} is a sham, with no line surveyed, no mine sunk, and the promoter's board never met. The shares fall from ${cur()}${was.toFixed(2)} to ${cur()}${b.price.toFixed(2)}.${lost}` });
+    news.push({ ...(b.held > 0 ? { pop: 'fraud' as const } : {}), kind: 'scandal', text: `The ${b.name} is a sham, with no line surveyed, no mine sunk, and the promoter's board never met. The shares fall from ${coin(was, 2)} to ${coin(b.price, 2)}.${lost}` });
     if (b.held > 0) {
       if (s) fileClaim(state, { kind: 'speculator', against: String(s.id), name: s.name, amount: b.cost - b.held * b.price, cause: `for selling you shares in the ${b.name}, a sham` });
       state.cash += b.held * b.price;
@@ -657,7 +660,7 @@ export function tradeBogus(state: RailGameState, id: number, shares: number, sid
     state.cash -= shares * b.price;
     b.cost += shares * b.price;
     b.held += shares;
-    news.push({ kind: 'market', text: `You take ${shares.toLocaleString('en-US')} shares of the ${b.name} at ${cur()}${b.price.toFixed(2)}.` });
+    news.push({ kind: 'market', text: `You take ${shares.toLocaleString('en-US')} shares of the ${b.name} at ${coin(b.price, 2)}.` });
     return;
   }
   // Few buyers for the thing but the promoter's friends: they pay a little under the quote.
@@ -666,7 +669,7 @@ export function tradeBogus(state: RailGameState, id: number, shares: number, sid
   state.cash += shares * at;
   b.cost -= b.cost * part;
   b.held -= shares;
-  news.push({ kind: 'market', text: `You sell ${shares.toLocaleString('en-US')} shares of the ${b.name} at ${cur()}${at.toFixed(2)}.` });
+  news.push({ kind: 'market', text: `You sell ${shares.toLocaleString('en-US')} shares of the ${b.name} at ${coin(at, 2)}.` });
 }
 
 // ---- Joining a pool ----
@@ -729,7 +732,7 @@ function gossip(state: RailGameState, news: RailNews[]): void {
   const fig = s.note ? figureOf(s.name) : undefined;
   const text = fig && !(s.grudge && temperOf(s) === 'vengeful')
     ? fig.sayings[Math.floor(draw * fig.sayings.length)]!
-    : talkLine(temperOf(s), draw, s.name, isMania(state.scenarioId), !!s.grudge && temperOf(s) === 'vengeful');
+    : talkLine(temperOf(s), draw, s.name, nationOf(state.scenarioId), !!s.grudge && temperOf(s) === 'vengeful');
   news.push({ kind: 'market', text });
 }
 
@@ -759,10 +762,10 @@ export function speculatorsMonth(state: RailGameState, news: RailNews[]): void {
       continue;
     }
     if (eq > s.start * 2.5 && !s.op && roll(state, `spec-${s.id}-retire`) < 0.03) {
-      depart(state, s, `${s.name} has made his pile and leaves the Street for ${isMania(state.scenarioId) ? 'an estate in the shires' : 'a house on the Hudson'}.`, news, true);
+      depart(state, s, `${s.name} has made his pile and leaves the Street for ${inNation(state.scenarioId, 'a house on the Hudson', 'an estate in the shires', 'a villa on the Rhine')}.`, news, true);
       continue;
     }
-    if (s.exposed && !s.op && roll(state, `spec-${s.id}-flee`) < 0.1) depart(state, s, `${s.name}, whose name the papers will not leave alone, sails for ${isMania(state.scenarioId) ? 'Boulogne' : 'Europe'}.`, news, true);
+    if (s.exposed && !s.op && roll(state, `spec-${s.id}-flee`) < 0.1) depart(state, s, `${s.name}, whose name the papers will not leave alone, sails for ${inNation(state.scenarioId, 'Europe', 'Boulogne', 'New York')}.`, news, true);
   }
   gossip(state, news);
   bogusMonth(state, news);

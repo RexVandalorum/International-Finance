@@ -1,8 +1,8 @@
 import { strainPremium } from './cycle';
-import { isMania } from './era';
+import { inNation } from './era';
 import { marginDownTrait } from './traits';
 import { sellProceeds, printTrade, worldOf, type RailGameState, type RailNews } from './railGame';
-import { cur } from './money';
+import { coin } from './money';
 import { barredReason } from './street';
 
 // Buying on margin, as on Broad Street in the sixties and seventies. You put
@@ -37,7 +37,7 @@ export function marginEquity(state: RailGameState): number {
 
 export function callRate(state: RailGameState): number {
   // Money was cheaper in London in the forties than in New York after the war.
-  return state.creditCrunch > 0 ? CRUNCH_RATE : (isMania(state.scenarioId) ? 0.035 : CALL_RATE) + strainPremium(state);
+  return state.creditCrunch > 0 ? CRUNCH_RATE : inNation(state.scenarioId, CALL_RATE, 0.035, 0.045) + strainPremium(state);
 }
 
 /** Cash and loan for a margin purchase of this many shares at this cost, or a reason it can't be done. */
@@ -87,7 +87,7 @@ export function marginMonth(state: RailGameState, news: RailNews[]): void {
   const fromCash = Math.min(Math.max(0, state.cash), Math.max(0, owed()));
   repayMargin(state, fromCash);
   if (owed() <= 1) {
-    news.push({ kind: 'finance', text: `Your broker calls for more margin. You send him ${cur()}${Math.round(fromCash).toLocaleString('en-US')} before the market opens.` });
+    news.push({ kind: 'finance', text: `Your broker calls for more margin. You send him ${coin(fromCash)} before the market opens.` });
     return;
   }
   // Sold out: the biggest lines first, a lot at a time.
@@ -112,6 +112,6 @@ export function marginMonth(state: RailGameState, news: RailNews[]): void {
   news.push({
     pop: 'margin',
     kind: 'finance',
-    text: `Margin call. You cannot cover it${fromCash > 0 ? ` with the ${cur()}${Math.round(fromCash).toLocaleString('en-US')} you have` : ''}, and your broker sells you out of ${sold.join(', ')} at the market. The selling knocks the price down further.`,
+    text: `Margin call. You cannot cover it${fromCash > 0 ? ` with the ${coin(fromCash)} you have` : ''}, and your broker sells you out of ${sold.join(', ')} at the market. The selling knocks the price down further.`,
   });
 }

@@ -9,7 +9,7 @@ import { ColumnOrder, ViewMenu } from './Controls';
 import { useTradeSize } from './TradeSize';
 import { OrderForm } from './Orders';
 import { SchemeDesk } from './SchemeDesk';
-import { cur } from '../../sim/rail/money';
+import { coin } from '../../sim/rail/money';
 import { bondBlocks, listedRoadBonds } from '../../sim/rail/bondBlocks';
 import { BOND_LOT, bondsIncome, bondsWorth } from '../../sim/rail/wrecking';
 import { heldRoadBonds, OfferingRows, RoadBondRows } from './RailBonds';
@@ -77,10 +77,10 @@ const COLS = {
   held: { label: 'Lots', tip: 'Lots you hold, or a minus when short', show: (c) => (shortIn(c) ? `−${shortIn(c)!.lots.toLocaleString('en-US')}` : c.lots ? c.lots.toLocaleString('en-US') : none), cls: (c) => (shortIn(c) ? 'down' : ''), sort: (c) => (shortIn(c) ? -shortIn(c)!.lots : c.lots || undefined) },
   value: { label: 'You hold', tip: 'What your lots are worth at the price, or when short, what buying them back would cost', show: (c) => (has(c) ? `${worth(c) < 0 ? '−' : ''}${formatDollars(Math.abs(worth(c)))}` : none), cls: (c) => (worth(c) < 0 ? 'down' : ''), sort: (c) => (has(c) ? worth(c) : undefined) },
   cost: { label: 'Cost', tip: 'What you paid for what you hold, or when short, what the sale brought', show: (c) => (shortIn(c) ? formatDollars(shortIn(c)!.proceeds) : c.lots ? formatDollars(c.x.cost[c.i.id] ?? 0) : none), sort: (c) => (shortIn(c) ? shortIn(c)!.proceeds : c.lots ? c.x.cost[c.i.id] ?? 0 : undefined) },
-  gain: { label: 'Gain', tip: 'What your position has gained or lost, in dollars', show: (c) => (has(c) ? `${Math.abs(gain(c)) < 0.5 ? '' : gain(c) < 0 ? '−' : '+'}${formatDollars(Math.abs(gain(c)))}` : none), cls: (c) => (has(c) ? moved(gainPct(c)) : ''), sort: (c) => (has(c) ? gain(c) : undefined) },
+  gain: { label: 'Gain', tip: 'What your position has gained or lost', show: (c) => (has(c) ? `${Math.abs(gain(c)) < 0.5 ? '' : gain(c) < 0 ? '−' : '+'}${formatDollars(Math.abs(gain(c)))}` : none), cls: (c) => (has(c) ? moved(gainPct(c)) : ''), sort: (c) => (has(c) ? gain(c) : undefined) },
   gainPct: { label: 'Gain %', tip: 'What your position has gained or lost, against what you paid', show: (c) => (has(c) ? signed(gainPct(c)) : none), cls: (c) => (has(c) ? moved(gainPct(c)) : ''), sort: (c) => (has(c) ? gainPct(c) : undefined) },
   revenue: { label: 'Revenue', tip: 'What the company takes in a year (stocks only)', show: ({ f }) => (f.revenue ? formatDollarsCompact(f.revenue) : dash), cls: ({ f }) => (f.revenue ? '' : 'quiet'), sort: ({ f }) => f.revenue || undefined },
-  eps: { label: 'EPS', tip: 'Earnings a share over the last year (stocks only)', show: ({ f }) => (f.eps !== undefined ? `${cur()}${f.eps.toFixed(2)}` : dash), cls: ({ f }) => (f.eps !== undefined ? '' : 'quiet'), sort: ({ f }) => f.eps },
+  eps: { label: 'EPS', tip: 'Earnings a share over the last year (stocks only)', show: ({ f }) => (f.eps !== undefined ? `${coin(f.eps, 2)}` : dash), cls: ({ f }) => (f.eps !== undefined ? '' : 'quiet'), sort: ({ f }) => f.eps },
   pe: { label: 'P/E', tip: 'The price over a year\'s earnings. The higher, the more costly the stock for what it earns', show: ({ f }) => (f.pe ? f.pe.toFixed(1) : dash), cls: ({ f }) => (f.pe ? '' : 'quiet'), sort: ({ f }) => f.pe || undefined },
   debt: { label: 'Debt', tip: 'The company\'s bonded debt (stocks only)', show: ({ f }) => (f.debt !== undefined ? (f.debt ? formatDollarsCompact(f.debt) : 'None') : dash), cls: ({ f }) => (f.debt !== undefined ? '' : 'quiet'), sort: ({ f }) => f.debt },
   cap: { label: 'Mkt value', tip: 'All the company\'s shares at the price (stocks only)', show: ({ f }) => (f.cap ? formatDollarsCompact(f.cap) : dash), cls: ({ f }) => (f.cap ? '' : 'quiet'), sort: ({ f }) => f.cap || undefined },
@@ -396,7 +396,7 @@ function Desk({ game, act, i, ordering, scheming, lot }: { game: RailGameState; 
       )}
       <dl className="desk-facts small">
         {f.revenue !== undefined && <div><dt>Revenue</dt><dd>{formatDollarsCompact(f.revenue)} a year</dd></div>}
-        {f.eps !== undefined && <div><dt>Earnings</dt><dd>{cur()}{f.eps.toFixed(2)} a share</dd></div>}
+        {f.eps !== undefined && <div><dt>Earnings</dt><dd>{coin(f.eps, 2)} a share</dd></div>}
         {f.eps !== undefined && <div><dt>P/E</dt><dd>{f.pe ? f.pe.toFixed(1) : 'no earnings to speak of'}</dd></div>}
         {f.debt !== undefined && <div><dt>Bonded debt</dt><dd>{f.debt ? formatDollarsCompact(f.debt) : 'None'}</dd></div>}
         {f.cap !== undefined && <div><dt>Market value</dt><dd>{formatDollarsCompact(f.cap)}</dd></div>}

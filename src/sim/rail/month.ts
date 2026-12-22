@@ -86,6 +86,7 @@ import { marginMonth } from './margin';
 import { judgesMonth } from './charters';
 import { regaugeMonth } from './gauge';
 import { mineralRoadsMonth } from './mineralRoads';
+import { germanyMonth } from './germany';
 import { newSouthMonth } from './newSouth';
 import { morganMonth } from './morgan';
 import { cottonMonth } from './cotton';
@@ -107,7 +108,7 @@ import { shippingMonth } from './shipping';
 import { lineOfficersMonth } from './lineOfficers';
 import { roadUse } from './worksFinance';
 import { yearlyPriceChange } from './prices';
-import { isMania } from './era';
+import { nationOf } from './era';
 import { YEARLY_RATE_DRIFT, YEARLY_COST_DRIFT, RATE_SQUEEZE, worldOf, getRailScenario, type RailNews, type NewsFrom, sentBy, stampDays, type RailGameState, bondsMonth, railNetWorth, fillPrice, roadDelays, operate, closeHalf, movePrices, moveConditions, rivalDoubling, plantNews, buildLines, accrueConstructionDay, checkSolvency, advance, endYearOf, roadNames, seasonNews } from './railGame';
 
 /** What a stage of the month works on. */
@@ -215,6 +216,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   // The barons' consolidations come before anything that takes the roads as given this month.
   { name: 'baronMergers', run: ({ next, news }) => baronMergersMonth(next, news) },
   { name: 'rivals', run: ({ next, rng, news }) => rivalsMonth(next, rng, news, baronBuys(next)) },
+  { name: 'germany', run: ({ next, news }) => germanyMonth(next, news), book: 'Mergers and foreclosures' },
   { name: 'mineralRoads', run: ({ next, news }) => mineralRoadsMonth(next, news) },
   { name: 'holdings', run: ({ next, news }) => holdingsMonth(next, news), book: 'Holding company shares' },
   { name: 'morgan', run: ({ next, news }) => morganMonth(next, news), book: 'Morgan\'s assessments' },
@@ -374,7 +376,7 @@ export function endTurn(state: RailGameState): RailGameState {
     if (next.month === 1) {
       if (next.priceDrift !== undefined) {
         // The year's prices pass on to wages, iron and coal, and to the tariffs, which competition wears down besides.
-        const k = yearlyPriceChange(next, isMania(next.scenarioId) ? 'gb' : 'us');
+        const k = yearlyPriceChange(next, nationOf(next.scenarioId));
         next.priceDrift = Math.round(next.priceDrift * k * 100000) / 100000;
         next.costLevel *= k;
         for (const c of Object.values(next.companies)) c.rateIndex *= k * RATE_SQUEEZE;

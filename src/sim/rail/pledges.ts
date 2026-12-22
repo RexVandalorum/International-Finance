@@ -1,7 +1,7 @@
 import { PLAYER } from './control';
 import { hash } from './executives';
 import { populationNow } from './growth';
-import { cur } from './money';
+import { coin } from './money';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import type { City } from './types';
 
@@ -46,7 +46,7 @@ export const PART_SHARE = 0.4;
 /** Monthly chance that a town still paying stops altogether in hard times. */
 export const HARD_TIMES_STOP = 0.05;
 
-const money = (x: number) => `${cur()}${Math.round(x).toLocaleString('en-US')}`;
+const money = (x: number) => `${coin(x)}`;
 
 function luck(state: RailGameState, what: string): number {
   return hash(`${state.seed}|pledge|${state.year}|${state.month}|${what}`);

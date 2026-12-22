@@ -1,6 +1,6 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import { blockCost, blockLabel, blockMax, blockProblem, bondBlocks, listedRoadBonds, roadBondHistory, roadBondName, roadCoupon, type BondBlock } from '../../sim/rail/bondBlocks';
-import { cur } from '../../sim/rail/money';
+import { coin } from '../../sim/rail/money';
 import { Sparkline } from '../Sparkline';
 import { worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { BOND_COMMISSION_STREET, BOND_LOT, BOND_STEPS, bondBuyCost, bondQuote, bondSellProceeds, bondTradeProblem } from '../../sim/rail/wrecking';
@@ -86,7 +86,7 @@ export function RoadBondRows({ game, act, cols, lot, onRoad, sort, ids }: { game
         const gain = worth - (held?.cost ?? 0);
         const gainPct = held?.cost ? gain / held.cost : 0;
         const cells: Record<string, [ReactNode, string?]> = {
-          price: [`${cur()}${(q * 100).toFixed(2)}`, 'strong'],
+          price: [`${coin(q * 100, 2)}`, 'strong'],
           month: [signed(back(1)), moved(back(1))],
           year: [signed(back(12)), moved(back(12))],
           chart: [<Sparkline values={history} width={72} height={18} label={`${roadBondName(game, id)} price by month`} />],
@@ -130,7 +130,7 @@ export function RoadBondRows({ game, act, cols, lot, onRoad, sort, ids }: { game
                 <strong>{onRoad ? <button className="link" onClick={() => onRoad(id)}>{roadShort(game, id)}</button> : roadShort(game, id)} bonds</strong>
                 <div className="quiet small">The road's bonded debt of {formatDollars(c.bonds)}{listedRoadBonds(game).includes(id) ? ', quoted on the Exchange since a banking house let the last of its block go to the brokers' : ''}.</div>
                 <div className="small">
-                  Priced for each {cur()}100 of face, at the month's end. A lot is {formatDollars(BOND_LOT)} of face, {formatDollars(BOND_LOT * q)} at today's price, and the broker takes {(BOND_COMMISSION_STREET * 100).toFixed(1)}% each way.
+                  Priced for each {coin(100)} of face, at the month's end. A lot is {formatDollars(BOND_LOT)} of face, {formatDollars(BOND_LOT * q)} at today's price, and the broker takes {(BOND_COMMISSION_STREET * 100).toFixed(1)}% each way.
                   {dead ? ' The road is with a receiver and pays no coupons.' : ` They pay ${pct(coupon)} a year on the face, monthly.`}
                   {face ? ` You hold ${formatDollars(face)} of face, bought for ${formatDollars(held!.cost)}.` : ''}
                 </div>

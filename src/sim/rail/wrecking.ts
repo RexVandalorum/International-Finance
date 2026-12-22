@@ -6,7 +6,7 @@ import { legalChance } from './difficulty';
 import { darkNotorietyTrait } from './traits';
 import { directorLoansOwed, isDirectorLoan, MAX_DISAFFECTION } from './directorLoans';
 import { offence, stakesWeight, statesOf } from './legal';
-import { cur } from './money';
+import { coin } from './money';
 import { dissolve } from './indiana';
 import { baronActive } from './rivals';
 import { backing, couponShare, disowned } from './endorsements';
@@ -84,7 +84,7 @@ export const PURCHASER_STOCK = 0.6;
 /** Notoriety for buying back a road you wrecked. */
 export const BUYBACK_NOTORIETY = 6;
 
-const money = (x: number) => `${cur()}${Math.round(Math.abs(x)).toLocaleString('en-US')}`;
+const money = (x: number) => `${coin(Math.abs(x))}`;
 const short = (state: RailGameState, id: string) => worldOf(state).network.railroads.get(id)?.short ?? id;
 const round8 = (x: number) => Math.round(x * 8) / 8;
 const lot = (x: number) => Math.floor(x / BOND_LOT) * BOND_LOT;

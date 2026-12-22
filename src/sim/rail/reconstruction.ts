@@ -1,6 +1,6 @@
 import { PLAYER } from './control';
 import { isSouth } from './era';
-import { cur } from './money';
+import { coin } from './money';
 import { routeMiles } from './network';
 import { startingTech, type Tech } from './technology';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
@@ -158,7 +158,7 @@ export function buyArmyLot(state: RailGameState, id: string, news?: RailNews[]):
   state.armyLots = (state.armyLots ?? ARMY_LOTS) - 1;
   if (news && c.controller === PLAYER) {
     const rr = worldOf(state).network.railroads.get(id);
-    news.push({ kind: 'report', railroad: id, text: `The ${rr?.short ?? id} takes a lot of the army's engines and cars at ${cur()}${price.toLocaleString('en-US')}, on two years' credit at seven-thirty.` });
+    news.push({ kind: 'report', railroad: id, text: `The ${rr?.short ?? id} takes a lot of the army's engines and cars at ${coin(price)}, on two years' credit at seven-thirty.` });
   }
   return true;
 }

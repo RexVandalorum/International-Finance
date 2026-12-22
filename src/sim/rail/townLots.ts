@@ -1,5 +1,5 @@
 import { railroadsAt } from './network';
-import { cur } from './money';
+import { coin } from './money';
 import { PLAYER } from './control';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 
@@ -89,7 +89,7 @@ export function buyLotsProblem(state: RailGameState, cityId: string, amount: num
   if (amount > state.cash) return 'You have not the cash.';
   const room = lotRoom(state, cityId);
   if (room < 100) return 'You hold as much of the town as anyone could buy without the whole county knowing.';
-  if (amount > room) return `Only about ${cur()}${room.toLocaleString('en-US')} more of its lots are to be had.`;
+  if (amount > room) return `Only about ${coin(room)} more of its lots are to be had.`;
   return null;
 }
 
@@ -138,9 +138,9 @@ export function lotsMonth(state: RailGameState, news: RailNews[]): void {
       const yours = roads.find((r) => state.companies[r.id]?.controller === PLAYER);
       if (yours && value >= NOTICED) {
         state.notoriety = Math.min(100, state.notoriety + 1);
-        news.push({ pop: 'exposed', kind: 'scandal', text: `The ${yours.short} opens its line to ${town}, and the papers find that its master bought up the town lots there beforehand. Your lots are worth ${cur()}${value.toLocaleString('en-US')} now.` });
+        news.push({ pop: 'exposed', kind: 'scandal', text: `The ${yours.short} opens its line to ${town}, and the papers find that its master bought up the town lots there beforehand. Your lots are worth ${coin(value)} now.` });
       } else {
-        news.push({ kind: 'personal', text: `The railroad reaches ${town}, and your lots there are worth ${cur()}${value.toLocaleString('en-US')} now.` });
+        news.push({ kind: 'personal', text: `The railroad reaches ${town}, and your lots there are worth ${coin(value)} now.` });
       }
     } else if (h.served && !roads.length) {
       delete h.served;

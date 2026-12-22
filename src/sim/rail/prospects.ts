@@ -1,4 +1,4 @@
-import { cur } from './money';
+import { coin } from './money';
 import { bookValue, cookFactor, earningsPerShare, parOf, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 
 // A road that has not yet run a train has no earnings to be priced on. Its
@@ -185,7 +185,7 @@ export function extrasShock(c: CompanyState, extra: number, name: string, news: 
   const hit = Math.min(MAX_EXTRAS_HIT, (EXTRAS_SHOCK * extra) / Math.max(1, c.shares * parOf(c)));
   if (hit < 0.01) return;
   shake(c, hit);
-  news.push({ kind: 'market', railroad: id, text: `${name} stock is offered down on the news of extras, ${cur()}${Math.round(extra).toLocaleString('en-US')} the survey never counted, and holders ask what else it missed.` });
+  news.push({ kind: 'market', railroad: id, text: `${name} stock is offered down on the news of extras, ${coin(extra)} the survey never counted, and holders ask what else it missed.` });
 }
 
 /** Work stopped on an unopened road for want of money. Mutates the company. */

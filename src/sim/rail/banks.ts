@@ -33,6 +33,7 @@ const ym = (year: number, month: number) => year * 12 + month;
 const MANIA = 'railway-mania-1844';
 const INDIANA = 'indiana-1840';
 const NYC = 'ny-central-1853';
+const DE = 'germany-1844';
 
 export const BANKS: Bank[] = [
   {
@@ -174,6 +175,56 @@ export const BANKS: Bank[] = [
     blurb: 'The man who sells the war loans to every farmer in the North by advertisement. Costly to deal with, but it loves a line under construction.',
     rate: 0.005, cover: 1, commission: 0.05, term: 30, sinking: 0, construction: -0.01,
     from: ym(1861, 1),
+  },
+  // The Rhine, Frankfurt and Berlin. A good Prussian road borrows at four and a half on what it calls priority bonds.
+  {
+    scenario: DE, id: 'de-oppenheim', name: 'Sal. Oppenheim jr. & Co.', city: 'Cologne',
+    blurb: 'Abraham Oppenheim has stood behind the Rhenish Railway since the first shovel. The house likes the Rhine, likes iron rails, and knows what a tunnel costs.',
+    rate: -0.02, cover: 1.15, commission: 0.02, term: 20, sinking: 0.005, construction: 0.005,
+  },
+  {
+    scenario: DE, id: 'de-schaaffhausen', name: 'A. Schaaffhausen', city: 'Cologne',
+    blurb: 'The biggest lender on the Rhine, with half its money in building lots and foundries. Easy terms while they last. In March 1848 it cannot pay, and the state turns it into a joint-stock bank.',
+    rate: -0.01, cover: 0.85, commission: 0.025, term: 12, sinking: 0.01, construction: 0,
+    until: ym(1848, 3),
+  },
+  {
+    scenario: DE, id: 'de-schaaffhausen-bank', name: 'A. Schaaffhausen\'scher Bankverein', city: 'Cologne',
+    blurb: 'The first joint-stock bank in Prussia, made in 1848 out of a failed one. Mr. Mevissen runs it, and he believes in railroads and coal in equal measure.',
+    rate: -0.0125, cover: 0.9, commission: 0.025, term: 15, sinking: 0.01, construction: 0,
+    from: ym(1848, 9),
+  },
+  {
+    scenario: DE, id: 'de-rothschild', name: 'M. A. Rothschild & Sons', city: 'Frankfurt',
+    blurb: 'Old Amschel lends to kings, and to railroads when a king asks him to. The cheapest money in Germany, and he wants to see twice the interest earned before he parts with it.',
+    rate: -0.03, cover: 1.5, commission: 0.03, term: 30, sinking: 0.005, construction: false,
+  },
+  {
+    scenario: DE, id: 'de-bleichroder', name: 'S. Bleichröder', city: 'Berlin',
+    blurb: 'Correspondent of the Rothschilds in Berlin, and banker to the Cologne and Minden. Careful, quick, and closer to the ministries every year.',
+    rate: -0.0225, cover: 1.25, commission: 0.02, term: 25, sinking: 0.005, construction: false,
+  },
+  {
+    scenario: DE, id: 'de-seehandlung', name: 'The Seehandlung', city: 'Berlin',
+    blurb: 'The King\'s own trading house, which spins flax, grinds flour, paddles steamers and lends to railroads the ministry approves of. Slow to answer and slow to forget.',
+    rate: -0.0175, cover: 1.1, commission: 0.01, term: 20, sinking: 0.02, construction: false,
+  },
+  {
+    scenario: DE, id: 'de-disconto', name: 'Disconto-Gesellschaft', city: 'Berlin',
+    blurb: 'Mr. Hansemann\'s bank. It gathers a dozen others into a syndicate and sells the whole of an issue in a week, for a share of it.',
+    rate: -0.015, cover: 1, commission: 0.035, term: 25, sinking: 0.005, construction: 0.0025,
+    from: ym(1856, 1),
+  },
+  {
+    scenario: DE, id: 'de-darmstadt', name: 'Bank of Commerce and Industry', city: 'Darmstadt',
+    blurb: 'Built on the pattern of the Crédit Mobilier. It takes shares as readily as bonds, likes a line under construction better than a finished one, and charges for its nerve.',
+    rate: -0.005, cover: 0.75, commission: 0.045, term: 20, sinking: 0, construction: -0.0025,
+    from: ym(1853, 4),
+  },
+  {
+    scenario: DE, id: 'de-berenberg', name: 'Joh. Berenberg, Gossler & Co.', city: 'Hamburg',
+    blurb: 'Hanseatic merchants two hundred and fifty years in trade, who sell a few good bonds to captains, widows and one another. Their word is their contract, and it is a short one.',
+    rate: -0.0175, cover: 1.2, commission: 0.015, term: 10, sinking: 0, construction: false,
   },
 ];
 

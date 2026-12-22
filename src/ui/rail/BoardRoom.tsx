@@ -17,7 +17,7 @@ import { LeaseDesk } from './LeaseDesk';
 import { TrunkDesk } from './TrunkDesk';
 import { RailMap } from './RailMap';
 import { SpinOff } from './SpinOff';
-import { cur } from '../../sim/rail/money';
+import { coin } from '../../sim/rail/money';
 import { splitWords } from '../../sim/rail/scrip';
 
 /** The icon for each motion's tile. */
@@ -59,8 +59,8 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
     retireDebt: (() => { const o = retireOffer(c); return o ? `${formatDollars(o.amount)} of the ${(o.rate * 100).toFixed(1)}% bonds, saving ${formatDollars(o.amount * o.rate)} a year.` : ''; })(),
     repudiate: c.bonds >= 10_000 ? `${formatDollars(c.bonds / 2)} struck off, ${formatDollars(c.bondInterest / 2)} a year saved.` : '',
     dividend: specialDividend(c) >= 5_000 ? `${formatDollars(specialDividend(c))} in all, ${formatDollars(specialDividend(c) * mine)} of it to you.` : '',
-    split: c.price >= SPLIT_FLOOR * splitK ? `${Math.round(c.shares * splitK).toLocaleString('en-US')} shares at about ${cur()}${(c.price / splitK).toFixed(2)}${(game.holdings[railroad] ?? 0) > 0 ? `, ${Math.round((game.holdings[railroad] ?? 0) * splitK).toLocaleString('en-US')} of them yours` : ''}.` : `The shares sell at ${cur()}${c.price.toFixed(2)} now.`,
-    reverseSplit: `${Math.round(c.shares * reverseK).toLocaleString('en-US')} shares at about ${cur()}${(c.price / reverseK).toFixed(2)}${(game.holdings[railroad] ?? 0) > 0 ? `, ${Math.floor((game.holdings[railroad] ?? 0) * reverseK + 1e-9).toLocaleString('en-US')} of them yours` : ''}.`,
+    split: c.price >= SPLIT_FLOOR * splitK ? `${Math.round(c.shares * splitK).toLocaleString('en-US')} shares at about ${coin(c.price / splitK, 2)}${(game.holdings[railroad] ?? 0) > 0 ? `, ${Math.round((game.holdings[railroad] ?? 0) * splitK).toLocaleString('en-US')} of them yours` : ''}.` : `The shares sell at ${coin(c.price, 2)} now.`,
+    reverseSplit: `${Math.round(c.shares * reverseK).toLocaleString('en-US')} shares at about ${coin(c.price / reverseK, 2)}${(game.holdings[railroad] ?? 0) > 0 ? `, ${Math.floor((game.holdings[railroad] ?? 0) * reverseK + 1e-9).toLocaleString('en-US')} of them yours` : ''}.`,
     merge: '',
   };
   return (
@@ -153,7 +153,7 @@ export function BoardRoom({ network, game, railroad, act, onSelect, meeting = fa
                             {onSelect && <p className="small"><button className="link road-link" onClick={() => onSelect({ kind: 'railroad', id: target })}>Open the {network.railroads.get(target)?.short}'s window</button></p>}
                           </details>
                         )}
-                        {terms && <p className="small">The price is <strong>{formatDollars(terms.price)}</strong>, {cur()}{terms.perShare.toFixed(2)} for each of their {game.companies[target]!.shares.toLocaleString('en-US')} shares.</p>}
+                        {terms && <p className="small">The price is <strong>{formatDollars(terms.price)}</strong>, {coin(terms.perShare, 2)} for each of their {game.companies[target]!.shares.toLocaleString('en-US')} shares.</p>}
                         {terms && <MixPicker mix={mix} setMix={setMix} terms={terms} buyerShort={rr.short} treasury={c.treasury} />}
                         {c.controller === PLAYER && target && <NamePicker game={game} buyer={railroad} target={target} keep={rr.name} name={newName} setName={setNewName} />}
                         {terms && <p className="quiet small" data-tip={terms.toYou > 0 ? `${formatDollars(terms.toYou)} in money would come to you for your own shares` : undefined}>You would hold {formatPct(terms.yourStakeAfter, 0)} of the joined road. Their board is {chanceWord(mergerChance(game, railroad, target, mix)).toLowerCase()}.</p>}

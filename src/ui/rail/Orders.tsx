@@ -7,7 +7,8 @@ import { railShortEquity, railShortValue } from '../../sim/rail/railShort';
 import { formatDollars } from '../format';
 import { averageCost, worldOf, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { Help } from './Icons';
-import { cur } from '../../sim/rail/money';
+import { CoinInput } from './CoinInput';
+import { coin } from '../../sim/rail/money';
 
 // Orders left on the book, to be filled when the price comes to them: a
 // form under each expanded name on the Exchange and the railroad list, and
@@ -57,7 +58,7 @@ export function OrderForm({ game, act, market, asset, qty: start }: { game: Rail
   };
   const problem = orderProblem(game, order);
   const unit = market === 'rail' ? 'shares' : 'lots';
-  const fmt = (n: number) => (market === 'rail' ? `${cur()}${n.toFixed(2)}` : quote(instrument(asset)!, n));
+  const fmt = (n: number) => (market === 'rail' ? `${coin(n, 2)}` : quote(instrument(asset)!, n));
   const name = orderAssetName(game, { market, asset });
   const held = market === 'rail' ? game.holdings[asset] ?? 0 : exchangeOf(game).held[asset] ?? 0;
   const words = `${side === 'cover' ? 'Buy back' : SIDE_LABEL[side]} ${Math.floor(qty).toLocaleString('en-US')} ${Math.floor(qty) === 1 ? unit.slice(0, -1) : unit} of ${name}${side === 'cover' ? ' to close your short' : ''}`
@@ -78,8 +79,8 @@ export function OrderForm({ game, act, market, asset, qty: start }: { game: Rail
         </span>
         <label>Type <select value={type} onChange={(e) => setType(e.target.value as OrderType)}>{TYPES.map((t) => <option key={t} value={t}>{ORDER_LABEL[t]}</option>)}</select></label>
         <label>{market === 'rail' ? 'Shares' : 'Lots'} <input type="number" min={1} step={market === 'rail' ? 10 : 1} value={qty} onChange={(e) => setQty(Number(e.target.value))} /></label>
-        {(type === 'stop' || type === 'stopLimit') && <label>Stop <input type="number" min={0} step="any" value={stop} onChange={(e) => setStop(Number(e.target.value))} /></label>}
-        {(type === 'limit' || type === 'stopLimit') && <label>Limit <input type="number" min={0} step="any" value={limit} onChange={(e) => setLimit(Number(e.target.value))} /></label>}
+        {(type === 'stop' || type === 'stopLimit') && <label>Stop <CoinInput min={0} step="any" value={stop} onSum={setStop} /></label>}
+        {(type === 'limit' || type === 'stopLimit') && <label>Limit <CoinInput min={0} step="any" value={limit} onSum={setLimit} /></label>}
         {type === 'trailing' && (
           <label>Trail by <select value={trail} onChange={(e) => setTrail(Number(e.target.value))}>{TRAILS.map((t) => <option key={t} value={t}>{Math.round(t * 100)}%</option>)}</select></label>
         )}
@@ -204,7 +205,7 @@ function OrderTable({ game, act, orders }: { game: RailGameState; act: (a: RailA
 }
 
 function OrderRow({ game, o, act }: { game: RailGameState; o: StandingOrder; act: (a: RailAction) => void }) {
-  const fmt = (n: number) => (o.market === 'rail' ? `${cur()}${n.toFixed(2)}` : quote(instrument(o.asset)!, n));
+  const fmt = (n: number) => (o.market === 'rail' ? `${coin(n, 2)}` : quote(instrument(o.asset)!, n));
   const now = orderPrice(game, o);
   const terms = o.type === 'limit' ? `limit ${fmt(o.limit!)}`
     : o.type === 'stop' ? `stop ${fmt(o.stop!)}`

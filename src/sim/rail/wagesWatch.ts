@@ -2,11 +2,11 @@ import { priced } from './prices';
 import { agentName, agentSalary, agentSpec, payOrder, type AgentKind } from './agents';
 import { BOSS_ORDER, BOSSES } from './bossData';
 import { bossPrice } from './bosses';
-import { isMania } from './era';
+import { inNation } from './era';
 import { guardsMonthly } from './legal';
 import { LOAN_STEP, loanProblem } from './loans';
 import { budgetMonthly, hired } from './lobbyist';
-import { cur } from './money';
+import { coin } from './money';
 import type { RailGameState, RailNews } from './railGame';
 import { overdrawn } from './shortfall';
 
@@ -70,7 +70,7 @@ export function wageForecast(state: RailGameState): WageForecast {
 
 /** The banker's name, as he signs his letters. */
 export function bankerName(state: Pick<RailGameState, 'scenarioId'>): string {
-  return isMania(state.scenarioId) ? 'Coutts and Company' : 'Your banker';
+  return inNation(state.scenarioId, 'Your banker', 'Coutts and Company', 'Your banker');
 }
 
 /** A note at the banker's big enough to meet the wages, if he will lend it; else 0. */
@@ -92,7 +92,7 @@ export function watchWages(state: RailGameState, news: RailNews[]): void {
   state.wageWarning = { turn: state.worthHistory.length + 1 };
   const banker = bankerName(state);
   const who = f.bills.filter((b) => b.unpaid).map((b) => b.name.replace(/^(A|The) /, (m) => m.toLowerCase()));
-  news.push({ kind: 'personal', text: `${banker} writes that your account will not meet the wages of ${list(who)} at the month's end. ${cur()}${f.gap.toLocaleString('en-US')} more is wanted.` });
+  news.push({ kind: 'personal', text: `${banker} writes that your account will not meet the wages of ${list(who)} at the month's end. ${coin(f.gap)} more is wanted.` });
 }
 
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);

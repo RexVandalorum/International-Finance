@@ -1,6 +1,6 @@
 import { buildPrice } from './prices';
 import { CHARTER_COST, CHARTER_MONTHS, MAX_SURVEY_MILES, survey, surveyProblem } from './building';
-import { isMania } from './era';
+import { isMania, isGermany } from './era';
 import { newRoadGauge } from './gaugeDay';
 import { chartersNeeded } from './charters';
 import { BOARD, PLAYER } from './control';
@@ -9,7 +9,7 @@ import { BOND_INTEREST } from './operations';
 import { bondRoom, PAR, PAYOUT, shortName, trailing, worldOf, type RailGameState, type RailNews } from './railGame';
 import { baronActive } from './rivals';
 import type { Baron, City, RailScenario } from './types';
-import { cur } from './money';
+import { coin } from './money';
 import { onMapCities } from './edgeTowns';
 
 // New companies founded by others: the barons put their money into fresh roads, and the towns
@@ -66,7 +66,9 @@ function bestLine(state: RailGameState, from: City, roadId?: string): { to: stri
 function roadName(state: RailGameState, a: City, b: City): string {
   const taken = new Set([...worldOf(state).network.railroads.values()].map((r) => r.name));
   const word = isMania(state.scenarioId) ? 'Railway' : 'Railroad';
-  const forms = isMania(state.scenarioId)
+  const forms = isGermany(state.scenarioId)
+    ? [`${a.name}-${b.name} Railroad`, `${b.name}-${a.name} Railroad`, `${a.name}-${b.name} Joint Stock Railroad`]
+    : isMania(state.scenarioId)
     ? [`${a.name} and ${b.name} Railway`, `${a.name} and ${b.name} Junction Railway`, `${a.name}, ${b.name} and Direct Railway`, `${b.name} and ${a.name} Railway`]
     : [`${a.name} & ${b.name} Railroad`, `${a.name} and ${b.name} Rail Road`, `${a.name}, ${b.name} & Western Railroad`, `${b.name} & ${a.name} Railroad`];
   return forms.find((n) => !taken.has(n)) ?? `${a.name} & ${b.name} ${word} No. ${state.nextId}`;
@@ -132,8 +134,8 @@ export function foundRoad(state: RailGameState, news: RailNews[], offered: Baron
   };
   startLine(state, id, holder, from.id, to.id, line, line.cost * 1.15 - capital);
   news.push({ kind: 'building', railroad: id, text: (at ? `${at.lead} ` : '') + (baron
-    ? `${baron.name} charters the ${name} with ${`${cur()}${capital.toLocaleString('en-US')}`} of stock, half of it his own, to build from ${from.name} to ${to.name}, ${line.miles} miles.`
-    : `The merchants of ${from.name} charter the ${name}, ${cur()}${capital.toLocaleString('en-US')} of stock, to build ${line.miles} miles to ${to.name}.`) });
+    ? `${baron.name} charters the ${name} with ${`${coin(capital)}`} of stock, half of it his own, to build from ${from.name} to ${to.name}, ${line.miles} miles.`
+    : `The merchants of ${from.name} charter the ${name}, ${coin(capital)} of stock, to build ${line.miles} miles to ${to.name}.`) });
   return true;
 }
 

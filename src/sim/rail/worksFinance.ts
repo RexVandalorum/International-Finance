@@ -1,12 +1,12 @@
 import { corpBondDiscount } from './corpOfficers';
 import { COAL_YEAR, costBreakdown } from './costs';
-import { isMania } from './era';
+import { inNation, nationOf } from './era';
 import { disaffection, MAX_DISAFFECTION, SELF_DEALING_LOYALTY, SELF_DEALING_LOYALTY_A_POINT, SELF_DEALING_NOTORIETY, SELF_DEALING_NOTORIETY_A_POINT } from './directorLoans';
 import {
   capacityOf, CONTRACT_GOODS_OF, contractMarket, SURPLUS_RESALE, earningsBeforeInterest, liveContracts, monthIndex, planContext, roadLink, worksDebt, worksLabel, worksOf,
   type ContractGood, type Works, type WorksKind,
 } from './industry';
-import { cur } from './money';
+import { coin } from './money';
 import { canManage, worldOf, type RailGameState, type RailNews } from './railGame';
 
 // The money side of a works run like a railroad: mortgage bonds on its plant,
@@ -46,8 +46,8 @@ export interface WorksBondOffer {
   security: 'earnings' | 'plant';
 }
 
-const money = (n: number) => `${cur()}${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
-const perTon = (n: number) => `${cur()}${n.toFixed(2)}`;
+const money = (n: number) => `${coin(Math.abs(n))}`;
+const perTon = (n: number) => `${coin(n, 2)}`;
 const cents = (n: number) => Math.round(n * 100) / 100;
 const pct = (x: number) => `${(Math.round(x * 10000) / 100).toString()}%`;
 
@@ -61,7 +61,7 @@ export function worksBondOffer(state: RailGameState, w: Works, amount: number): 
   if (state.finished) return 'The game is over.';
   if (!(amount >= 1000)) return `Name a sum of at least ${money(1000)}.`;
   if (amount > worksBondRoom(w) + 0.5) return worksBondRoom(w) > 0 ? `The houses will take no more than ${money(worksBondRoom(w))} more on a works that cost ${money(w.invested)}.` : 'The works is mortgaged as deep as any house will go.';
-  const premium = (state.notoriety / 100) * 0.03 + (isMania(state.scenarioId) ? -0.015 : 0) + (state.economy < 0.95 ? 0.01 : 0) - corpBondDiscount(w);
+  const premium = (state.notoriety / 100) * 0.03 + inNation(state.scenarioId, 0, -0.015, -0.0125) + (state.economy < 0.95 ? 0.01 : 0) - corpBondDiscount(w);
   const tighten = state.creditCrunch > 0 ? 1.5 : 1;
   const existing = (w.bonds ?? []).reduce((s, b) => s + b.amount * b.rate, 0);
   const earnings = earningsBeforeInterest(w);
@@ -129,8 +129,8 @@ export function contractGood(state: Pick<RailGameState, 'year' | 'scenarioId'>, 
   const g = CONTRACT_GOODS[kind];
   if (!g) return null;
   // American roads burned wood until the war; a colliery has nothing to sell them for the engines before that.
-  if (g.good === 'fuel' && !isMania(state.scenarioId) && state.year < COAL_YEAR) return null;
-  if (g.good === 'ties' && isMania(state.scenarioId)) return { good: g.good, label: 'sleepers and bridge timber' };
+  if (g.good === 'fuel' && nationOf(state.scenarioId) === 'us' && state.year < COAL_YEAR) return null;
+  if (g.good === 'ties' && nationOf(state.scenarioId) !== 'us') return { good: g.good, label: 'sleepers and bridge timber' };
   return g;
 }
 
@@ -293,7 +293,7 @@ export function signContract(state: RailGameState, id: number, t: ContractTermsI
   const cid = (state.nextWorks ?? 1);
   state.nextWorks = cid + 1;
   (w.contracts ??= []).push({ id: cid, railroad: t.railroad, good: q.good, tons: q.tons, price: q.price, until: monthIndex(state.year, state.month) + t.years * 12, signed: [state.year, state.month] });
-  news.push({ kind: 'personal', tab: 'industry', railroad: t.railroad, text: `${w.name} contracts to supply the ${short} with ${q.tons.toLocaleString('en-US')} tons of ${q.label} a year for ${t.years} year${t.years === 1 ? '' : 's'}, at ${cur()}${q.price.toFixed(2)} a ton.` });
+  news.push({ kind: 'personal', tab: 'industry', railroad: t.railroad, text: `${w.name} contracts to supply the ${short} with ${q.tons.toLocaleString('en-US')} tons of ${q.label} a year for ${t.years} year${t.years === 1 ? '' : 's'}, at ${coin(q.price, 2)} a ton.` });
   if (q.notoriety > 0) {
     const c = state.companies[t.railroad]!;
     state.notoriety = Math.min(100, state.notoriety + q.notoriety);
@@ -339,7 +339,7 @@ export function amendContract(state: RailGameState, id: number, contract: number
     if (road) road.treasury += q.damages;
   }
   Object.assign(c, { tons: q.tons, price: q.price, until: monthIndex(state.year, state.month) + t.years * 12, signed: [state.year, state.month] as [number, number] });
-  news.push({ kind: 'personal', tab: 'industry', railroad: c.railroad, text: `${w.name} amends its contract with the ${short} for ${q.tons.toLocaleString('en-US')} tons of ${q.label} a year for ${t.years} year${t.years === 1 ? '' : 's'}, at ${cur()}${q.price.toFixed(2)} a ton${q.damages > 0 ? `, paying ${money(q.damages)} for the tons given up` : ''}.` });
+  news.push({ kind: 'personal', tab: 'industry', railroad: c.railroad, text: `${w.name} amends its contract with the ${short} for ${q.tons.toLocaleString('en-US')} tons of ${q.label} a year for ${t.years} year${t.years === 1 ? '' : 's'}, at ${coin(q.price, 2)} a ton${q.damages > 0 ? `, paying ${money(q.damages)} for the tons given up` : ''}.` });
   if (q.notoriety > 0) {
     const road = state.companies[c.railroad]!;
     state.notoriety = Math.min(100, state.notoriety + q.notoriety);

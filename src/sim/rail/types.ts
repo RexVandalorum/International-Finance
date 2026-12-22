@@ -88,6 +88,10 @@ export interface Railroad {
   localFactor?: number;
   /** Share of the stock held by the controlling baron, or by the board when there is none. */
   insiders?: number;
+  /** The state that owns it outright. No share of it is for sale and no one votes it out (crown.ts). */
+  crown?: string;
+  /** Another country's road, which only brings its trains to the border. */
+  foreign?: boolean;
   /** State of the track and equipment in 1865, from 0 (worn out) to 1 (first class). Defaults to 0.7. */
   condition?: number;
   /** Share of the line out of service when the game opens: bridges burned, track torn up and twisted round trees by the armies. See reconstruction.ts. */
@@ -236,6 +240,8 @@ export interface RailScenario {
   railroads: Railroad[];
   barons: Baron[];
   sourceNote: string;
+  /** The smallest flow between two towns worth following, where the usual one would follow too many: a country of close-set towns trades every one with every other. */
+  minFlow?: number;
   /** The money the scenario counts in: '$' when missing. */
   currency?: string;
   /** A sentence on the state of things in the first January, for the opening report. */

@@ -57,5 +57,19 @@ export const isPacific = (scenarioId: string) => scenarioId === PACIFIC;
 export const SOUTH = 'south-1865';
 export const isSouth = (scenarioId: string) => scenarioId === SOUTH;
 
+/** Germany before there was one: thirty-nine governments, state railroads and private ones, 1844 to 1865. */
+export const GERMANY = 'germany-1844';
+export const isGermany = (scenarioId: string) => scenarioId === GERMANY;
+
+/** The country a scenario is set in, for whatever goes by countries: prices, people, wages and names. */
+export type Nation = 'us' | 'gb' | 'de';
+export const nationOf = (scenarioId: string): Nation => (isMania(scenarioId) ? 'gb' : isGermany(scenarioId) ? 'de' : 'us');
+
 /** The scenario whose exchange, banks and brokers a game trades with: the race to the Pacific and the South share the trunk line market, the Gateway to Chicago Railroad Fever's, and every other scenario keeps its own. */
 export const marketOf = (scenarioId: string) => (isPacific(scenarioId) || isSouth(scenarioId) ? 'trunk-lines-1865' : isGateway(scenarioId) ? INDIANA : scenarioId);
+
+/** One of three wordings, or sums, by the country the scenario is set in. */
+export function inNation<T>(scenarioId: string, us: T, gb: T, de: T): T {
+  const n = nationOf(scenarioId);
+  return n === 'gb' ? gb : n === 'de' ? de : us;
+}

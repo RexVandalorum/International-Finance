@@ -6,7 +6,7 @@ import { offence } from './legal';
 import { CONGRESS, LEGISLATURES } from './politics';
 import { wantOf } from './stateBills';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
-import { cur } from './money';
+import { coin } from './money';
 import { BOSS_ORDER, BOSSES, isMine, type BossSpec, type BossTrait } from './bossData';
 
 export * from './bossData';
@@ -83,7 +83,7 @@ export function retainProblem(state: RailGameState, id: string): string | null {
 export function retainBoss(state: RailGameState, id: string, news: RailNews[]): void {
   bosses(state).mine[id] = { since: state.year };
   const b = BOSSES[id]!;
-  news.push({ kind: 'politics', text: `${b.name} of ${b.machine} takes your money, ${cur()}${bossPrice(state, id).toLocaleString('en-US')} a month. ${b.body === CONGRESS ? 'His members' : `The ${b.body} members he owns`} are yours to call on.` });
+  news.push({ kind: 'politics', text: `${b.name} of ${b.machine} takes your money, ${coin(bossPrice(state, id))} a month. ${b.body === CONGRESS ? 'His members' : `The ${b.body} members he owns`} are yours to call on.` });
 }
 
 export function dropBoss(state: RailGameState, id: string, news: RailNews[]): void {
@@ -245,12 +245,12 @@ export function bidForBoss(state: RailGameState, id: string, tier: BidTier, rng:
     state.cash -= cost;
     delete s.sold[id];
     s.mine[id] = { since: state.year };
-    news.push({ kind: 'politics', text: `${b.name} takes your ${cur()}${cost.toLocaleString('en-US')} and leaves ${rival} in the lurch. ${b.machine[0]!.toUpperCase()}${b.machine.slice(1)} is yours again.` });
+    news.push({ kind: 'politics', text: `${b.name} takes your ${coin(cost)} and leaves ${rival} in the lurch. ${b.machine[0]!.toUpperCase()}${b.machine.slice(1)} is yours again.` });
     return true;
   }
   const kept = Math.round(cost * BID_KEEP);
   state.cash -= kept;
   sold.tried = true;
-  news.push({ kind: 'politics', text: `${b.name} keeps ${cur()}${kept.toLocaleString('en-US')} for his trouble and stays with ${rival}.` });
+  news.push({ kind: 'politics', text: `${b.name} keeps ${coin(kept)} for his trouble and stays with ${rival}.` });
   return false;
 }

@@ -143,6 +143,15 @@ export const BARON_PORTRAITS: Record<string, Portrait> = {
   flagler: { face: 1, skin: 0, hair: 'short', hairColor: 'white', whiskers: 'mustache', hat: 'none', collar: 'cravat' },
   inman: { face: 0, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'mustache', hat: 'none', collar: 'bowtie' },
   morgan: { face: 2, skin: 1, hair: 'short', hairColor: 'grey', whiskers: 'mustache', hat: 'none', collar: 'cravat' },
+  // The German states.
+  hansemann: { face: 0, skin: 0, hair: 'parted', hairColor: 'grey', whiskers: 'none', hat: 'none', collar: 'cravat' },
+  mevissen: { face: 1, skin: 0, hair: 'parted', hairColor: 'brown', whiskers: 'chincurtain', hat: 'none', collar: 'cravat' },
+  harkort: { face: 2, skin: 1, hair: 'short', hairColor: 'white', whiskers: 'none', hat: 'none', collar: 'cravat' },
+  borsig: { face: 1, skin: 1, hair: 'short', hairColor: 'brown', whiskers: 'chincurtain', hat: 'none', collar: 'cravat' },
+  krupp: { face: 0, skin: 0, hair: 'short', hairColor: 'grey', whiskers: 'full', hat: 'none', collar: 'bowtie' },
+  bleichroder: { face: 2, skin: 0, hair: 'parted', hairColor: 'black', whiskers: 'muttonchops', hat: 'none', collar: 'cravat' },
+  strousberg: { face: 1, skin: 0, hair: 'short', hairColor: 'black', whiskers: 'full', hat: 'none', collar: 'bowtie' },
+  adolph: { face: 0, skin: 0, hair: 'short', hairColor: 'brown', whiskers: 'full', hat: 'none', collar: 'cravat' },
 };
 
 /** Wives and children of the barons you can play, where the record is clear. */
@@ -167,6 +176,10 @@ export const BARON_FAMILIES: Record<string, { spouse?: string; children: { name:
   sage: { spouse: 'Maria Winne Sage', children: [] },
   ramsdell: { spouse: 'Frances Powell Ramsdell', children: [] },
   schuyler: { children: [] },
+  hansemann: { spouse: 'Fanny Fremerey', children: [{ name: 'Adolph', born: 1826 }, { name: 'Gustav', born: 1829 }] },
+  mevissen: { children: [] },
+  harkort: { spouse: 'Auguste Mohl', children: [] },
+  borsig: { spouse: 'Louise Praschl', children: [{ name: 'Albert', born: 1829 }] },
 };
 
 /** Where each baron lived. */
@@ -177,6 +190,7 @@ export const BARON_HOMES: Record<string, string> = {
   lanier: 'madison', fletcher: 'indianapolis', fowler: 'lafayette', hartpence: 'lawrenceburg', ogden: 'chicago', litchfield: 'detroit',
   mahone: 'petersburg', guthrie: 'louisville', kimball: 'atlanta', swepson: 'raleigh', littlefield: 'raleigh', stanton: 'chattanooga', sloss: 'nashville',
   huntington: 'richmond-va', 'joe-brown': 'atlanta', plant: 'savannah', 'milton-smith': 'louisville', flagler: 'st-augustine', inman: 'baltimore', morgan: 'baltimore', scott: 'philadelphia',
+  hansemann: 'aachen', mevissen: 'cologne', harkort: 'hagen', borsig: 'berlin', krupp: 'essen', bleichroder: 'berlin', strousberg: 'berlin', adolph: 'berlin',
 };
 
 /** Where a baron lives on a map that leaves his own city off it. */

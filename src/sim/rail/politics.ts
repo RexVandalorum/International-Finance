@@ -2,7 +2,8 @@ import { priced } from './prices';
 import { federalRateCap } from './federal';
 import { AID_BOOST, AID_FLOOR, hasGain } from './lobbying';
 import { RAIL_SCENARIOS, standardRate, worldOf, type RailGameState, type RailNews } from './railGame';
-import { isGateway, isIndiana, isMania, isPacific, isSouth, onEra, refill } from './era';
+import { isGateway, isIndiana, isMania, isPacific, isSouth, onEra, refill, inNation, isGermany } from './era';
+import { CUSTOMS_UNION, GERMAN_LEGISLATURES } from './germanPolitics';
 import { SOUTH_LEGISLATURES } from './south';
 import { WEST_LEGISLATURES } from './west';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
@@ -28,7 +29,7 @@ export interface LegislatureInfo {
   granger?: number;
 }
 
-/** The national body: Congress, or in Britain Parliament itself. */
+/** The national body: Congress, in Britain Parliament itself, and in Germany the Customs Union. */
 export let CONGRESS = 'Congress';
 
 export const LEGISLATURES: Record<string, LegislatureInfo> = {
@@ -105,8 +106,8 @@ function onMap(houses: Record<string, LegislatureInfo>, scenarioId: string): Rec
 refill(LEGISLATURES, onMap(AMERICA, trunkLines1865.id));
 
 onEra((id) => {
-  CONGRESS = isMania(id) ? 'Parliament' : 'Congress';
-  refill(LEGISLATURES, onMap(isMania(id) ? BRITAIN : isPacific(id) ? WEST : isIndiana(id) ? FEVER_WEST : isGateway(id) ? GATEWAY_WEST : isSouth(id) ? SOUTH : AMERICA, id));
+  CONGRESS = inNation(id, 'Congress', 'Parliament', CUSTOMS_UNION);
+  refill(LEGISLATURES, onMap(isMania(id) ? BRITAIN : isGermany(id) ? GERMAN_LEGISLATURES : isPacific(id) ? WEST : isIndiana(id) ? FEVER_WEST : isGateway(id) ? GATEWAY_WEST : isSouth(id) ? SOUTH : AMERICA, id));
 });
 
 /** Months a railroad aid act stays in force. */

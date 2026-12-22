@@ -17,9 +17,10 @@ import { COAL_YEAR } from '../../sim/rail/costs';
 import { PLAYER } from '../../sim/rail/control';
 import { isSouth } from '../../sim/rail/era';
 import { formatDollars, formatDollarsCompact } from '../format';
-import { cur } from '../../sim/rail/money';
+import { coin, cur } from '../../sim/rail/money';
 import { FILLED, MARK_COLOR, MARK_GLYPH } from './cityMarks';
 import { Help, Icon, IconButton, type IconName } from './Icons';
+import { CoinInput } from './CoinInput';
 import { Tile } from './FinanceTab';
 
 /** A works' mark, as the map draws its kind of place. */
@@ -36,7 +37,7 @@ export function WorksGlyph({ kind, size = 18 }: { kind: WorksKind; size?: number
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 /** A charge a ton: in cents where it is under ten dollars, since short hauls cost pennies. */
-const perTon = (n: number) => (Math.abs(n) < 10 ? `${cur()}${n.toFixed(2)}` : formatDollars(n));
+const perTon = (n: number) => (Math.abs(n) < 10 ? `${coin(n, 2)}` : formatDollars(n));
 
 /** The kinds of works this game can have now, with the best places for each and what they would earn. */
 export function FoundWorks({ network, game, act, kind, setKind, city, setCity, onFounded }: {
@@ -510,7 +511,7 @@ function ContractsDesk({ network, game, act, works: w }: { network: Network; gam
             <span>Price a ton</span>
             <span className="contract-terms">
               <span className="small quiet">{cur()}</span>
-              <input type="number" className="contract-num" min={0.05} step={0.05} value={price} onChange={(e) => setPrice(Number(e.target.value))} aria-label="Price a ton" />
+              <CoinInput className="contract-num" min={0.05} step={0.05} value={price} onSum={setPrice} aria-label="Price a ton" />
               {room && room.market > 0 ? <span className="small quiet">{Math.round((price / room.market) * 100)}% of the going price</span> : null}
             </span>
           </div>
