@@ -1,5 +1,6 @@
 import type { Baron, City, Consolidation, Railroad, RailScenario } from '../types';
 import { NYC_MORE_TOWNS } from './nyCentralTowns';
+import { edgeLinesOf, edgeTownsOf } from './edgeTowns';
 
 // The New York Central: New York State, 1853 to 1869.
 //
@@ -393,7 +394,8 @@ export const nyCentral1853: RailScenario = {
   endYear: 1869,
   startingCash: 200_000,
   opening: 'Seven little railroads run from Albany to Buffalo, and the men who own them are talking of joining them into one.',
-  cities,
+  cities: [...cities, ...edgeTownsOf('ny-central-1853')],
+  edgeLines: edgeLinesOf('ny-central-1853'),
   railroads: lines1853,
   barons,
   consolidations,

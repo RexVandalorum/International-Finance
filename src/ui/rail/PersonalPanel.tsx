@@ -17,6 +17,7 @@ import { Likeness } from '../paint/Likeness';
 import { baronSitter } from '../paint/BaronPortrait';
 import { DEFAULT_PORTRAIT } from '../../sim/rail/player';
 import { backersDue, backgroundOf, buyOutProblem, MISSED_LIMIT } from '../../sim/rail/backgrounds';
+import { onMapCities } from '../../sim/rail/edgeTowns';
 
 export function standingWord(s: number): string {
   if (s >= 70) return 'At the top of society';
@@ -59,7 +60,7 @@ export function PersonalPanel({ network, game, act, requestedTab }: { network: N
   const me = game.player;
   const p = game.personal;
   if (!me || !p) return <section className="panel"><p className="quiet">This game was started before private lives were kept. Start a new game from the Game menu to have one.</p></section>;
-  const homes = [...network.cities.values()].filter((c) => c.population >= 40_000).sort((a, b) => b.population - a.population);
+  const homes = onMapCities(network.cities.values()).filter((c) => c.population >= 40_000).sort((a, b) => b.population - a.population);
   const homeCity = network.cities.get(p.home);
   const age = game.year - me.born;
   const matches = Object.keys(MATCHES) as Match[];

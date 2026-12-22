@@ -451,8 +451,8 @@ const GATEWAY_MAP: typeof AMERICA = {
   labels: {
     ...INDIANA_MAP.labels,
     davenport: { dx: -7, dy: -5, anchor: 'end' }, 'rock-island': { dx: 7, dy: 10, anchor: 'start' }, wheeling: { dx: 8, dy: -3, anchor: 'start' }, bellaire: { dx: -7, dy: 10, anchor: 'end' },
-    'east-st-louis': { dx: 7, dy: 4, anchor: 'start' }, 'st-louis': { dx: -8, dy: 4, anchor: 'end' }, 'east-erie': { dx: 7, dy: 4, anchor: 'start' }, 'east-central': { dx: 7, dy: 4, anchor: 'start' },
-    'east-pennsylvania': { dx: 7, dy: 4, anchor: 'start' }, 'east-baltimore': { dx: 7, dy: 4, anchor: 'start' }, buffalo: { dx: -8, dy: -8, anchor: 'end' },
+    'east-st-louis': { dx: 7, dy: 4, anchor: 'start' }, 'st-louis': { dx: -8, dy: 4, anchor: 'end' }, 'east-erie': { dx: 12, dy: 4, anchor: 'start' }, 'east-central': { dx: 12, dy: 4, anchor: 'start' },
+    'east-pennsylvania': { dx: 12, dy: 4, anchor: 'start' }, 'east-baltimore': { dx: 12, dy: 4, anchor: 'start' }, buffalo: { dx: -8, dy: -8, anchor: 'end' },
   },
 };
 const SOUTH: typeof AMERICA = {

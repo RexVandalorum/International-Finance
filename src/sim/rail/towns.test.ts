@@ -51,7 +51,8 @@ describe('cities and towns of the trunk line wars', () => {
     for (const name of ['Troy', 'Pottsville', 'Logansport', 'Rockford', 'Guelph']) expect(VILLAGES.some((v) => v.name === name), name).toBe(false);
     // Auburn, New York, is off the map: the Central runs by Syracuse and Rochester, not the old Auburn road.
     // Wilmington, Delaware and Trenton, New Jersey are stations on the roads from Philadelphia.
-    expect(trunkLines1865.cities.length).toBe(124);
+    // And five edge towns stand off the map: Kansas City, Omaha, St. Paul, Nashville and Quebec.
+    expect(trunkLines1865.cities.length).toBe(129);
   });
 
   it('has the county seats of northern Indiana for a line to take in when asked', () => {

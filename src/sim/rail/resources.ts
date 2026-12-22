@@ -7,6 +7,7 @@ import { tradeToCome } from './newSouth';
 import { RUSH_MONTHS } from './growth';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import type { City, Industry } from './types';
+import { onMapCities } from './edgeTowns';
 
 // What lies under the country. Here and there a town no one yet counts a
 // coal town stands over a seam, a brine spring or an oil pool, or in good
@@ -178,7 +179,7 @@ export function resourcesMonth(state: RailGameState, rng: Rng, news: RailNews[])
       startRush(state, f.city);
     }
   }
-  for (const c of network.scenario.cities) {
+  for (const c of onMapCities(network.scenario.cities)) {
     if (findAt(state, c.id) || tradeToCome(state, c.id)) continue;
     const d = depositAt(state.seed, state.scenarioId, c);
     if (!d || !workable(d, state.year)) continue;

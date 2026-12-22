@@ -6,6 +6,7 @@ import { landIndex, RAILROAD_LAND } from './townLots';
 import type { RailGameState } from './railGame';
 import type { City } from './types';
 import type { WorksKind } from './industry';
+import { onMapCities } from './edgeTowns';
 
 // What a works costs depends on where it goes up. Its price splits three ways:
 // the ground it stands on, the plant (iron, engines, brick and timber) and the
@@ -161,7 +162,7 @@ export function plantHaul(state: Pick<RailGameState, 'cityGrowth' | 'companies'>
     // By wagon to the nearest railhead, then by rail.
     let head: City | null = null;
     let headMiles = Infinity;
-    for (const c of network.scenario.cities) {
+    for (const c of onMapCities(network.scenario.cities)) {
       if (c.id === cityId || !railroadsAt(network, c.id).length) continue;
       const m = miles(here, c);
       if (m < headMiles) { headMiles = m; head = c; }

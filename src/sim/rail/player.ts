@@ -7,6 +7,7 @@ import { BARON_TRAITS, MAX_TRAITS, TRAIT_IDS, type TraitId } from './traits';
 import type { Baron } from './types';
 import type { SandboxOptions } from './sandbox';
 import { applyBackground, BACKGROUND_IDS, type BackgroundId } from './backgrounds';
+import { onMapCities } from './edgeTowns';
 
 // Who you are: one of the barons of history, taking over his roads, his
 // shares and his fortune, or a man of your own making with the traits you
@@ -221,7 +222,7 @@ export function playableBarons(barons: Baron[]): Baron[] {
 function biggestCity(state: RailGameState): string {
   let best = '';
   let pop = -1;
-  for (const c of worldOf(state).network.cities.values()) if (c.population > pop) { best = c.id; pop = c.population; }
+  for (const c of onMapCities(worldOf(state).network.cities.values())) if (c.population > pop) { best = c.id; pop = c.population; }
   return best;
 }
 

@@ -8,6 +8,7 @@ import { isMania, isSouth } from './era';
 import { cottonDraw, cottonMix } from './cotton';
 import { growthFactor } from './operations';
 import type { City, Freight } from './types';
+import { onMapCities } from './edgeTowns';
 
 // How the cities grow. Each year a city adds its own children, the
 // immigrants who land at its wharves or come on from the ports, the settlers
@@ -384,7 +385,7 @@ function censusNews(state: RailGameState): string {
   const place = LANDING_PLACE[state.scenarioId]?.[port];
   const thousands = Math.round(last.thousands) * 1000;
   const g = state.cityGrowth!;
-  const big = [...network.cities.values()].filter((c) => c.population * (g.index[c.id] ?? 1) >= 20_000);
+  const big = onMapCities(network.cities.values()).filter((c) => c.population * (g.index[c.id] ?? 1) >= 20_000);
   const fastest = big.sort((a, b) => (g.rate[b.id] ?? 0) - (g.rate[a.id] ?? 0)).slice(0, 2);
   const pct = (r: number) => `${Math.round(r * 1000) / 10}%`;
   const gb = country(state.scenarioId) === 'gb';

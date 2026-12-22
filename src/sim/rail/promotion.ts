@@ -4,6 +4,7 @@ import type { Network } from './network';
 import { populationNow } from './growth';
 import { riversToBridge } from './building';
 import type { City, Freight } from './types';
+import { onMapCities } from './edgeTowns';
 
 // Places change size. A village the railroad reaches fills up with shops,
 // elevators and warehouses, and once it has people enough it is a town of
@@ -193,7 +194,7 @@ export function promotePlaces(state: RailGameState, news: RailNews[]): void {
   }
   // Towns that have grown into cities.
   const risen = new Set(state.risen ?? []);
-  for (const c of worldOf(state).network.cities.values()) {
+  for (const c of onMapCities(worldOf(state).network.cities.values())) {
     if (c.population >= CITY_SIZE || risen.has(c.id)) continue;
     const now = populationNow(state, c);
     if (now < CITY_SIZE) continue;

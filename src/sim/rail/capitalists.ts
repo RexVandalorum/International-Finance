@@ -8,6 +8,7 @@ import {
   type PlanContext, type Works, type WorksKind,
 } from './industry';
 import { worldOf, type RailGameState, type RailNews, type World } from './railGame';
+import { onMapCities } from './edgeTowns';
 
 // Other men's works. The country does not wait for you to build its mills:
 // capitalists from the big cities found collieries, furnaces, sawmills and
@@ -139,8 +140,9 @@ export function buyOut(state: RailGameState, id: number, news: RailNews[]): bool
 /** The big city nearest a town, whose men put their money into works there. */
 function ownersFor(world: World, cityId: string, gb: boolean): string {
   const here = world.network.cities.get(cityId)!;
-  const big = world.scenario.cities.filter((c) => c.population >= 100_000);
-  const pool = big.length ? big : [...world.scenario.cities].sort((a, b) => b.population - a.population).slice(0, 3);
+  const cities = onMapCities(world.scenario.cities);
+  const big = cities.filter((c) => c.population >= 100_000);
+  const pool = big.length ? big : [...cities].sort((a, b) => b.population - a.population).slice(0, 3);
   let best = pool[0]!;
   let near = Infinity;
   for (const c of pool) {
@@ -192,7 +194,7 @@ export function capitalistsMonth(state: RailGameState, rng: Rng, news: RailNews[
   const odds = FOUND_ODDS * (state.economy > 1.03 ? 1.5 : state.economy < 0.92 ? 0.35 : 1);
   if (rivalWorksOf(state).length >= most || !rng.chance(odds)) return;
   // They go where the railroad meets something worth working: a town known for its coal, ore, oil, salt, timber or cattle.
-  const served = network.scenario.cities.filter((c) => railroadsAt(network, c.id).length > 0 && (!!c.industry || !!c.hilly || !!c.west));
+  const served = onMapCities(network.scenario.cities).filter((c) => railroadsAt(network, c.id).length > 0 && (!!c.industry || !!c.hilly || !!c.west));
   if (!served.length) return;
   const fresh = new Set((state.finds ?? []).filter((f) => f.secretUntil === undefined && (state.year - f.year) * 12 + state.month - f.month < 36).map((f) => f.city));
   // Towns with a fresh strike are looked at first.

@@ -10,6 +10,7 @@ import { corpAccidentFactor, corpBondDiscount, corpClaimFactor, corpCostFactor, 
 import type { Executive } from './executives';
 import type { RailGameState, RailNews, World } from './railGame';
 import type { City } from './types';
+import { onMapCities } from './edgeTowns';
 
 // Shipping lines of your own: steamboats on the rivers, propellers and
 // schooners on the lakes, steamers and packets on the ocean, and the ferries
@@ -416,7 +417,7 @@ export function callable(state: Pick<RailGameState, 'scenarioId' | 'year'>, netw
   if (!h) return [];
   const w = watersOf(h, kind);
   if (!w) return [];
-  const local = network.scenario.cities.filter((c) => c.id !== home && watersOf(c, kind) === w && milesBetween(h, c) >= 8).map((c) => c.id);
+  const local = onMapCities(network.scenario.cities).filter((c) => c.id !== home && watersOf(c, kind) === w && milesBetween(h, c) >= 8).map((c) => c.id);
   return [...local, ...foreignPorts(state, network, w).map((f) => f.id)];
 }
 
