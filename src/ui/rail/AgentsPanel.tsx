@@ -1,3 +1,6 @@
+import { agentRosterPortrait } from '../../sim/rail/npcPortraits';
+import type { PaintedPortrait } from '../../sim/rail/portraitDesign';
+import { NpcPortrait } from '../paint/NpcPortrait';
 import { priced } from '../../sim/rail/prices';
 import { useState, type ReactNode } from 'react';
 import { BankerLetters } from './BankerLetters';
@@ -50,7 +53,7 @@ function AgentChoice({ game, act, kind, ids, specs, title, effect }: {
               data-tip={`${a.blurb} ${locked ? problem : effect(id)}${hired ? ' Click again to let him go.' : problem && !locked ? ` ${problem}` : ''}`}
               onClick={() => act({ type: 'hireAgent', kind, id: hired ? null : id })}>
               {locked ? <Icon name="lock" size={14} /> : <span className={`agent-dot${hired ? ' on' : ''}`} aria-hidden="true" />}
-              <span className="agent-name">{agentName(game, a)}</span>
+              <span className="agent-name npc-agent-name"><NpcPortrait portrait={agentRosterPortrait(game,kind,id)} size={34} representative />{agentName(game, a)}</span>
               <span className="num">{formatDollars(agentSalary(game, a))}<span className="quiet small">/mo</span></span>
             </button>
           </li>
@@ -61,16 +64,16 @@ function AgentChoice({ game, act, kind, ids, specs, title, effect }: {
 }
 
 /** One post's tile in the row along the top. Clicking it shows the post underneath the row. */
-function Tile({ id, open, setOpen, icon, title, who, cost, busy, flag, word }: {
+function Tile({ id, open, setOpen, icon, title, who, cost, busy, flag, word, portrait }: {
   id: TileId; open: TileId | null; setOpen: (t: TileId | null) => void; icon: IconName; title: string;
-  who: string | null; cost: number; busy?: { label: string; months: number } | null; flag?: string | null; word?: NewsFrom | null;
+  who: string | null; cost: number; busy?: { label: string; months: number } | null; flag?: string | null; word?: NewsFrom | null; portrait?: PaintedPortrait;
 }) {
   const isOpen = open === id;
   return (
     <section className={`agent-tile agent-${id}${isOpen ? ' open' : ''}${who ? ' filled' : ''}`}>
       <button type="button" className="agent-tile-head" aria-expanded={isOpen} aria-controls="agent-detail" onClick={() => setOpen(isOpen ? null : id)}
         data-tip={isOpen ? undefined : who ? `${title}, ${who}${cost ? `, ${formatDollars(cost)} a month` : ''}` : `${title} post vacant. Click to hire.`}>
-        <Icon name={icon} size={16} />
+        {portrait ? <NpcPortrait portrait={portrait} size={30} representative /> : <Icon name={icon} size={16} />}
         <span className="agent-tile-title">{title}</span>
         <span className="agent-tile-who small">{who ?? <span className="quiet">Vacant</span>}</span>
         <span className="agent-tile-foot small">
@@ -198,7 +201,7 @@ export function AgentsPanel({ game, act, onPolitics, posts, title = 'Your Agents
   const man = (kind: AgentKind) => {
     const id = game.agents?.[kind];
     const a = id ? agentSpec(kind, id) : undefined;
-    return a ? { who: agentName(game, a), cost: agentSalary(game, a) } : { who: null, cost: 0 };
+    return a ? { who: agentName(game, a), cost: agentSalary(game, a), portrait: id ? agentRosterPortrait(game,kind,id) : undefined } : { who: null, cost: 0 };
   };
   const suits = (game.claims ?? []).filter((c) => c.suit).length;
   const lobbyOrders = game.lobbyOrders?.length ?? 0;
@@ -206,7 +209,7 @@ export function AgentsPanel({ game, act, onPolitics, posts, title = 'Your Agents
   const loan = personalLoan(game);
   const tiles: { tile: Omit<Parameters<typeof Tile>[0], 'open' | 'setOpen'>; heading?: string; body: () => ReactNode }[] = [
     {
-      tile: { id: 'lobby', icon: 'lobby', title: 'Lobbyist', who: lobby?.name ?? null, cost: lobby ? lobbyCost(game) : 0,
+      tile: { id: 'lobby', icon: 'lobby', title: 'Lobbyist', who: lobby?.name ?? null, cost: lobby ? lobbyCost(game) : 0, portrait: lobby ? agentRosterPortrait(game,'lobby',lobby.id) : undefined,
         busy: lobbyOrders ? { label: `${lobbyOrders} special project${lobbyOrders === 1 ? '' : 's'} under way`, months: 1 } : null },
       body: () => (
         <>
