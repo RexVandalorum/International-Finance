@@ -20,7 +20,7 @@ export function editFacePixels(source: Uint8ClampedArray, width:number, height:n
   const scaleX=width/300, scaleY=height/388;
   const ref: number[][] = [[],[],[]];
   // Sample forehead and upper cheeks, staying away from the eyes, lips and beard.
-  for (const [px,py] of [[cx,ey-23],[cx-span*.65,ey+24],[cx+span*.65,ey+24]]) {
+  for (const [px,py] of [[cx,ey-23],[cx-span*.65,ey+24],[cx+span*.65,ey+24]] as const) {
     for(let dy=-4;dy<=4;dy+=2) for(let dx=-4;dx<=4;dx+=2) {
       const i=(Math.round((py+dy)*scaleY)*width+Math.round((px+dx)*scaleX))*4;
       if(source[i+3]!>200 && source[i]!>source[i+2]!+9) for(let c=0;c<3;c++) ref[c]!.push(source[i+c]!);
