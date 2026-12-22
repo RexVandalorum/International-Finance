@@ -1,5 +1,6 @@
-import { eraOf, isGateway, isIndiana, isMania, isPacific, isSouth, onEra, refill } from '../../sim/rail/era';
+import { eraOf, isGateway, isGermany, isIndiana, isMania, isPacific, isSouth, onEra, refill } from '../../sim/rail/era';
 import { SOUTH_BOUNDS, SOUTH_LABELS, SOUTH_LAKES, SOUTH_MINOR_RIVERS, SOUTH_MOUNTAINS, SOUTH_PRAIRIE, SOUTH_QUIET_STATES, SOUTH_RIVER_LABELS, SOUTH_SEAS, SOUTH_STATE_LINES, SOUTH_STATE_NAMES, SOUTH_TERRAIN_LABELS, SOUTH_WOODS } from './geographySouth';
+import { GERMAN_BOUNDS, GERMAN_LABELS, GERMAN_LAKES, GERMAN_MINOR_RIVERS, GERMAN_MOUNTAINS, GERMAN_PRAIRIE, GERMAN_QUIET_STATES, GERMAN_RIVER_LABELS, GERMAN_SEAS, GERMAN_STATE_LINES, GERMAN_STATE_NAMES, GERMAN_STATE_PARTS, GERMAN_TERRAIN_LABELS, GERMAN_WOODS } from './geographyGermany';
 import { WEST_BOUNDS, WEST_LABELS, WEST_LAKES, WEST_MINOR_RIVERS, WEST_MOUNTAINS, WEST_PRAIRIE, WEST_RIVER_LABELS, WEST_SEAS, WEST_STATE_LINES, WEST_STATE_NAMES, WEST_TERRAIN_LABELS, WEST_WOODS } from './geographyWest';
 import { RAIL_SCENARIOS } from '../../sim/rail/railGame';
 import { PLACES, VILLAGES } from '../../sim/rail/towns';
@@ -234,6 +235,7 @@ export const STATE_PARTS: { name: string; at: Pt }[] = [
   // Maryland's western panhandle, cut off from the rest at the narrows of Hancock.
   { name: 'Maryland', at: [-79.2, 39.6] },
   { name: 'Maryland', at: [-78.6, 39.66] },
+  ...GERMAN_STATE_PARTS,
 ];
 
 /**
@@ -253,6 +255,9 @@ export const QUIET_STATES: { name: string; at: Pt }[] = [
  * river, and these beyond their boxes, runs through a state and parts nothing.
  */
 export const BORDER_RIVERS: { name: string; box?: [number, number, number, number] }[] = [
+  // Baden from France and the Palatinate, Nassau from the Rhineland and Mainz, and Hanover from Holstein and Mecklenburg.
+  { name: 'Rhine', box: [7.5, 47.5, 8.5, 49.6] },
+  { name: 'Lower Elbe' },
   // Below the Pennsylvania line, and below the St. Croix.
   { name: 'Ohio River', box: [-91, 36, -80.52, 41] },
   // Below 31 degrees Louisiana holds both banks.
@@ -459,6 +464,10 @@ const SOUTH: typeof AMERICA = {
   bounds: SOUTH_BOUNDS, lakes: SOUTH_LAKES, seas: SOUTH_SEAS, mountains: SOUTH_MOUNTAINS, prairie: SOUTH_PRAIRIE, woods: SOUTH_WOODS,
   minor: SOUTH_MINOR_RIVERS, lines: SOUTH_STATE_LINES, names: SOUTH_STATE_NAMES, labels: SOUTH_LABELS, riverLabels: SOUTH_RIVER_LABELS, terrain: SOUTH_TERRAIN_LABELS, quiet: SOUTH_QUIET_STATES,
 };
+const GERMAN_MAP: typeof AMERICA = {
+  bounds: GERMAN_BOUNDS, lakes: GERMAN_LAKES, seas: GERMAN_SEAS, mountains: GERMAN_MOUNTAINS, prairie: GERMAN_PRAIRIE, woods: GERMAN_WOODS,
+  minor: GERMAN_MINOR_RIVERS, lines: GERMAN_STATE_LINES, names: GERMAN_STATE_NAMES, labels: GERMAN_LABELS, riverLabels: GERMAN_RIVER_LABELS, terrain: GERMAN_TERRAIN_LABELS, quiet: GERMAN_QUIET_STATES,
+};
 const WEST: typeof AMERICA = {
   bounds: WEST_BOUNDS, lakes: WEST_LAKES, seas: WEST_SEAS, mountains: WEST_MOUNTAINS, prairie: WEST_PRAIRIE, woods: WEST_WOODS,
   minor: WEST_MINOR_RIVERS, lines: WEST_STATE_LINES, names: WEST_STATE_NAMES, labels: WEST_LABELS, riverLabels: WEST_RIVER_LABELS, terrain: WEST_TERRAIN_LABELS, quiet: [],
@@ -488,7 +497,7 @@ export function roomy(bounds: typeof BOUNDS, id: string): typeof BOUNDS {
 }
 
 onEra((id) => {
-  const g = isMania(id) ? BRITAIN : isPacific(id) ? WEST : isSouth(id) ? SOUTH : isIndiana(id) ? INDIANA_MAP : isGateway(id) ? GATEWAY_MAP : AMERICA;
+  const g = isMania(id) ? BRITAIN : isGermany(id) ? GERMAN_MAP : isPacific(id) ? WEST : isSouth(id) ? SOUTH : isIndiana(id) ? INDIANA_MAP : isGateway(id) ? GATEWAY_MAP : AMERICA;
   // A scenario on part of the American map draws only its own corner of it.
   refill(BOUNDS, roomy(RAIL_SCENARIOS.find((s) => s.id === id)?.bounds ?? g.bounds, id));
   refill(LAKES, g.lakes);

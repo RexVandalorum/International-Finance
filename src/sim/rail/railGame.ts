@@ -46,7 +46,7 @@ import { charterBondLimit } from './charterCredit';
 import { bondTrait, buildCostTrait, premiumTrait, revenueTrait, runningTrait } from './traits';
 import { Rng } from '../rng';
 import {
-  BOARD, conditionCost,
+  BOARD, conditionCost, CROWN,
   PLAYER, publicShares, type Maintenance, inTrust,
 } from './control';
 import {
@@ -67,6 +67,7 @@ import type { ConvictLease, Keep } from './convicts';
 import type { CottonSeason } from './cotton';
 import { awaitsMorgan, type MorganState } from './morgan';
 import type { GaugeDay } from './gaugeDay';
+import { seedGermany, type GermanyState } from './germany';
 import { holdingStockWorth, type HoldingCo } from './holding';
 import { aidFor, newLegislatures, TARIFF_FACTOR, type Legislature, type Tariff } from './politics';
 import {
@@ -85,6 +86,7 @@ import { indiana1840 } from './scenarios/indiana1840';
 import { gateway1847 } from './scenarios/gateway1847';
 import { ruinService, seedRuin } from './reconstruction';
 import { south1865 } from './scenarios/south1865';
+import { germany1844 } from './scenarios/germany1844';
 import { type AidTally, type Pledge } from './pledges';
 import { openingPriceLevel, type IndianaState } from './indiana';
 import { pacificRace1864 } from './scenarios/pacificRace1864';
@@ -188,7 +190,7 @@ export function rateDrift(state: Pick<RailGameState, 'priceDrift'>, years: numbe
   return state.priceDrift !== undefined ? state.priceDrift * Math.pow(RATE_SQUEEZE, y) : Math.pow(YEARLY_RATE_DRIFT, y);
 }
 
-const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844, [nyCentral1853.id]: nyCentral1853, [pacificRace1864.id]: pacificRace1864, [indiana1840.id]: indiana1840, [gateway1847.id]: gateway1847, [south1865.id]: south1865 };
+const SCENARIOS: Record<string, RailScenario> = { [trunkLines1865.id]: trunkLines1865, [railwayMania1844.id]: railwayMania1844, [nyCentral1853.id]: nyCentral1853, [pacificRace1864.id]: pacificRace1864, [indiana1840.id]: indiana1840, [gateway1847.id]: gateway1847, [south1865.id]: south1865, [germany1844.id]: germany1844 };
 
 export function getRailScenario(id: string): RailScenario {
   const s = SCENARIOS[id];
@@ -507,6 +509,8 @@ export interface HalfYearAccount {
 }
 
 export interface CompanyState {
+  /** The state that owns the road outright: no shares to buy, no meetings, and its earnings go to the treasury of that state (crown.ts). */
+  crown?: string;
   /** Notes to the War Department for the army's engines and cars, each with its months left and monthly payment. */
   armyNotes?: { left: number; monthly: number }[];
   /** Shares outstanding: those in the road's own treasury are not counted. */
@@ -848,7 +852,7 @@ export type PopId =
   | 'wedding' | 'birth' | 'mansion'
   | 'arrest' | 'warrant' | 'suit' | 'inquiry' | 'shot'
   | 'expelled' | 'exposed' | 'bribery' | 'fraud' | 'injunction' | 'verdict' | 'embezzled' | 'disaster' | 'strikebreakers' | 'sabotage' | 'diluted'
-  | 'charter' | 'charterLost' | 'election' | 'consolidated' | 'unconsolidated'
+  | 'crownBuy' | 'charter' | 'charterLost' | 'election' | 'consolidated' | 'unconsolidated'
   | 'won' | 'lost' | 'cornered' | 'opened' | 'receiver' | 'wreck' | 'strike'
   | 'defected'
   | 'gaugeDay' | 'morgan'
@@ -935,6 +939,8 @@ export interface RailGameState {
   upgrades?: TrackUpgrade[];
   /** Roads you have folded into others: target to buyer. */
   merged?: Record<string, string>;
+  /** Germany's subscriptions and the lines of its calendar already open (germany.ts). */
+  germany?: GermanyState;
   /** Roads the courts wound up after a receivership that could not save them: their track is gone from the map. */
   wound?: string[];
   /** Roads that have changed gauge. */
@@ -2924,7 +2930,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
   scenario.railroads.forEach((rr, i) => {
     const shares = Math.round(rr.stock / PAR);
     // A baron who has yet to arrive finds his road in its board's hands.
-    const holder = rr.baron && scenario.barons.some((b) => b.id === rr.baron) && !rules.arrivals?.[rr.baron] ? rr.baron : BOARD;
+    const holder = rr.crown ? CROWN : rr.baron && scenario.barons.some((b) => b.id === rr.baron) && !rules.arrivals?.[rr.baron] ? rr.baron : BOARD;
     state.companies[rr.id] = {
       controller: holder,
       stakes: { [holder]: Math.round(shares * (rr.insiders ?? 0.1)) },
@@ -2948,6 +2954,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
       constructionBonds: 0,
       invested: 0,
       receivership: 0,
+      ...(rr.crown ? { crown: rr.crown } : {}),
     };
   });
   // A moved calendar opens on a country as big as it was that year, at that year's prices: the roads' traffic, tariffs and debts with it.
@@ -2987,6 +2994,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
     c.priceHistory = [c.price];
   }
   capitaliseAtStart(state);
+  seedGermany(state);
   state.year = scenario.startYear;
   // A scenario may open in spring: the South's begins as the armies go home in May 1865.
   state.month = base.startMonth ?? 1;

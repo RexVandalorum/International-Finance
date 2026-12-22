@@ -1,4 +1,3 @@
-import { execSync } from 'node:child_process';
 import { afterEach, describe, expect, it } from 'vitest';
 import { formatDollars, formatDollarsCompact } from '../../ui/format';
 import { coin, fromCoin, inCoin, setCurrency } from './money';
@@ -25,7 +24,8 @@ describe('money', () => {
   });
 
   it('is the only thing that writes a sum of money', () => {
-    const found = execSync("grep -rlE 'cur\\(\\)\\}?[$+{]' src --include=*.ts --include=*.tsx || true", { encoding: 'utf8' }).split('\n').filter((f) => f && !/money(\.test)?\.ts$/.test(f));
+    const source = import.meta.glob(['/src/**/*.ts', '/src/**/*.tsx', '!/src/**/*.test.ts', '!/src/sim/rail/money.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    const found = Object.keys(source).filter((f) => /cur\(\)\}?[$+{]/.test(source[f]!));
     expect(found).toEqual([]);
   });
 });

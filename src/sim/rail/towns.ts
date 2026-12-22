@@ -1,14 +1,16 @@
 import type { Network } from './network';
-import { eraOf, isGateway, isIndiana, isMania, isPacific, isSouth, onEra, refill } from './era';
+import { eraOf, isGateway, isGermany, isIndiana, isMania, isPacific, isSouth, onEra, refill } from './era';
 import { indiana1840 } from './scenarios/indiana1840';
 import { gateway1847 } from './scenarios/gateway1847';
 import { south1865 } from './scenarios/south1865';
+import { germany1844 } from './scenarios/germany1844';
 import { railwayMania1844 } from './scenarios/railwayMania1844';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 import { NY_CENTRAL_1853, nyCentral1853 } from './scenarios/nyCentral1853';
 import { BRITISH_PLACES, BRITISH_VILLAGES } from './townsBritain';
 import { WEST_PLACES, WEST_VILLAGES } from './townsWest';
 import { SOUTH_VILLAGES } from './townsSouth';
+import { GERMAN_VILLAGES } from './townsGermany';
 import { pacificRace1864 } from './scenarios/pacificRace1864';
 import type { City } from './types';
 
@@ -730,8 +732,15 @@ function southTowns(): typeof AMERICA {
   const villages = [...old, ...SOUTH_VILLAGES].filter((v, i, all) => !taken(v) && all.findIndex((o) => sameSpot(o, v, 0.1)) === i);
   return { places: AMERICA.places, villages, towns: townsOf(villages, south1865.cities) };
 }
+let germany: typeof AMERICA | undefined;
+function germanTowns(): typeof AMERICA {
+  const taken = stationAt(germany1844.cities);
+  const villages = GERMAN_VILLAGES.filter((v) => !taken(v));
+  return { places: [], villages, towns: townsOf(villages, germany1844.cities) };
+}
 onEra((id) => {
   const g = isMania(id) ? (britain ??= britishTowns())
+    : isGermany(id) ? (germany ??= germanTowns())
     : isPacific(id) ? (west ??= { places: WEST_PLACES, villages: WEST_VILLAGES, towns: townsOf(WEST_VILLAGES, pacificRace1864.cities) })
     : isIndiana(id) ? (indiana ??= indianaTowns())
     : isGateway(id) ? (gateway ??= gatewayTowns())

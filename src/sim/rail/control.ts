@@ -19,6 +19,8 @@ import { paidInCapital } from './legal';
 export const PLAYER = 'player';
 /** The sitting directors of a line with no baron behind it. */
 export const BOARD = 'board';
+/** The government that owns a state railroad: not a board that can be bought, nor a baron who can be beaten (crown.ts). */
+export const CROWN = 'crown';
 
 /** Share of the public's shares voted at a meeting. */
 export const PUBLIC_TURNOUT = 0.6;
@@ -170,9 +172,9 @@ export interface VoteCount {
   grace?: boolean;
 }
 
-/** Morgan's trustees hold every vote of the road until their term is up (morgan.ts). */
+/** No one's shares carry a vote: Morgan's trustees hold every one of them until their term is up (morgan.ts), or a state owns the road (crown.ts). */
 export function inTrust(state: Pick<RailGameState, 'year' | 'month'>, c: CompanyState): boolean {
-  return c.trust !== undefined && state.year * 12 + state.month - 1 < c.trust;
+  return !!c.crown || (c.trust !== undefined && state.year * 12 + state.month - 1 < c.trust);
 }
 
 /** How a meeting held today would go. */
@@ -245,6 +247,7 @@ export function canTakeControl(state: RailGameState, id: string): boolean {
 export function controllerName(scenario: RailScenario, controller: string | null): string {
   if (controller === PLAYER) return 'you';
   if (!controller || controller === BOARD) return 'its board';
+  if (controller === CROWN) return 'the state';
   // A company's name takes a small article inside a sentence.
   return scenario.barons.find((b) => b.id === controller)?.name.replace(/^The /, 'the ') ?? 'its board';
 }
@@ -259,7 +262,7 @@ export function defendLines(state: RailGameState, scenario: RailScenario, news: 
   for (const rr of scenario.railroads) {
     const c = state.companies[rr.id]!;
     const baron = c.controller;
-    if (!baron || baron === PLAYER || baron === BOARD || c.receivership > 0 || (review && !review.active.has(baron))) continue;
+    if (!baron || baron === PLAYER || baron === BOARD || baron === CROWN || c.receivership > 0 || (review && !review.active.has(baron))) continue;
     // The biggest outside holder: you, or another baron.
     const rival = Object.entries(c.stakes).filter(([k]) => k !== baron && k !== BOARD).sort((a, b) => b[1] - a[1])[0];
     const mine = state.holdings[rr.id] ?? 0;

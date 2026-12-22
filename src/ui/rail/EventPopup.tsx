@@ -56,6 +56,7 @@ export const POPS: Record<PopId, Pop> = {
   strikebreakers: { group: 'law', scene: 'pinkertons', title: 'Strikebreakers', headline: 'Blood at the gates', mine: true },
   sabotage: { group: 'law', scene: 'wreck', title: 'A Bridge Down', headline: 'Dirty work on the line', mine: true },
   charter: { group: 'politics', scene: 'charter', title: 'In the Legislature', headline: 'Your charter is granted', mine: true },
+  crownBuy: { group: 'politics', scene: 'charter', title: 'The State', headline: 'The state buys your railroad stock', mine: true },
   charterLost: { group: 'politics', scene: 'charter', title: 'In the Legislature', headline: 'Your charter is refused', mine: true },
   consolidated: { group: 'politics', scene: 'charter', title: 'In the Legislature', headline: 'Your consolidation is approved', mine: true },
   unconsolidated: { group: 'politics', scene: 'charter', title: 'In the Legislature', headline: 'Your consolidation is refused', mine: true },

@@ -1,3 +1,4 @@
+import { willOpen } from './germany';
 import { reviewChance, strategicBuy, type StrategicReview } from './strategicTrades';
 import { buildPrice } from './prices';
 import { notYetArrived } from './arrival';
@@ -509,6 +510,8 @@ export function startPlan(state: RailGameState, b: Baron, news: RailNews[]): boo
     const rr = network.railroads.get(rid);
     if (!c || !rr || c.controller !== b.id || c.receivership > 0) continue;
     if (surveyProblem(network, rr, state.projects, from, to, state.year)) continue;
+    // A line its subscribers are already building is not begun twice.
+    if (willOpen(state, rid, from, to)) continue;
     const spec = rivalTerminal(state, network, rid, from, to);
     const s = survey(network, from, to, spec, state.year, buildPrice(state))!;
     // No baron tries a river no one has bridged, where the map says none will.

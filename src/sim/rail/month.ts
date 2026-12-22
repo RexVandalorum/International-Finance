@@ -84,6 +84,7 @@ import { marginMonth } from './margin';
 import { judgesMonth } from './charters';
 import { regaugeMonth } from './gauge';
 import { mineralRoadsMonth } from './mineralRoads';
+import { germanyMonth } from './germany';
 import { newSouthMonth } from './newSouth';
 import { morganMonth } from './morgan';
 import { cottonMonth } from './cotton';
@@ -212,6 +213,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   // The barons' consolidations come before anything that takes the roads as given this month.
   { name: 'baronMergers', run: ({ next, news }) => baronMergersMonth(next, news) },
   { name: 'rivals', run: ({ next, rng, news }) => rivalsMonth(next, rng, news, baronBuys(next)) },
+  { name: 'germany', run: ({ next, news }) => germanyMonth(next, news), book: 'Mergers and foreclosures' },
   { name: 'mineralRoads', run: ({ next, news }) => mineralRoadsMonth(next, news) },
   { name: 'holdings', run: ({ next, news }) => holdingsMonth(next, news), book: 'Holding company shares' },
   { name: 'morgan', run: ({ next, news }) => morganMonth(next, news), book: 'Morgan\'s assessments' },
