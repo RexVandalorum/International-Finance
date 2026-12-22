@@ -8,6 +8,7 @@ import { takeMarginOn } from './shell';
 import { citiesServed } from './network';
 import { TRACK_WEAR, type RevenueSource } from './operations';
 import type { Rng } from '../rng';
+import { billDue, billingOf, opensNow, type Billing } from './constructionAccrual';
 import { cashDue, payContract, receivershipLimit, takeUpWork, worldOf, type RailGameState, type RailNews } from './railGame';
 import type { Network } from './network';
 import type { City, Industry, Railroad } from './types';
@@ -96,6 +97,9 @@ export interface WorkOrder extends Facility {
   id: string;
   cost: number;
   spent: number;
+  /** What a day's bill leaves over for the next, in dollars and in new stock. */
+  workCarry?: number;
+  stockCarry?: number;
   stalled?: boolean;
   /** Your own construction company holds the contract, at this markup. */
   markup?: string;
@@ -251,8 +255,8 @@ export function orderWork(state: RailGameState, railroad: string, city: string, 
   news.push({ kind: 'building', text: `The ${network.railroads.get(railroad)!.short} lets contracts for ${WORKS[kind].label.toLowerCase()} at ${network.cities.get(city)!.name}, for ${cur()}${cost.toLocaleString('en-US')} over ${workMonths(kind, t?.contractor)} months.` });
 }
 
-/** A month of work on the works. Mutates the state. */
-export function worksMonth(state: RailGameState, news: RailNews[]): void {
+/** Work on the works, billed by the month or by the day. Mutates the state. */
+export function worksMonth(state: RailGameState, news: RailNews[], billing: Billing = billingOf(state)): void {
   if (!state.works?.length) return;
   const { network } = worldOf(state);
   const keep: WorkOrder[] = [];
@@ -274,7 +278,7 @@ export function worksMonth(state: RailGameState, news: RailNews[]): void {
     }
     const terms = workTerms(w);
     const paper = !w.owner && (w.mix || (w.contractor && w.contractor !== 'local'));
-    const spend = Math.min(w.cost - w.spent, Math.ceil(w.cost / workMonths(w.kind, w.contractor)));
+    const { spend, carry } = billDue(w, Math.ceil(w.cost / workMonths(w.kind, w.contractor)), billing);
     const cash = paper ? cashDue(terms, spend, state, w.railroad) : spend;
     if (cash > 0 && cash - c.treasury > receivershipLimit(c) * CONTRACTOR_CREDIT) {
       if (!w.stalled) news.push({ kind: 'building', text: `Work stops on the ${rr.short}'s ${label} at ${where}. The builders want paying.` });
@@ -282,15 +286,18 @@ export function worksMonth(state: RailGameState, news: RailNews[]): void {
       keep.push(w);
       continue;
     }
-    w.stalled = false;
-    w.spent += spend;
-    if (paper) payContract(state, w.railroad, terms, spend);
-    else {
-      c.treasury -= spend;
-      if (w.markup) takeMarginOn(state, w.railroad, w.markup, spend);
+    if (billing !== 'close') {
+      w.stalled = false;
+      w.spent += spend;
+      w.workCarry = carry;
+      if (paper) payContract(state, w.railroad, terms, spend, true, billing === 'month' ? undefined : w);
+      else {
+        c.treasury -= spend;
+        if (w.markup) takeMarginOn(state, w.railroad, w.markup, spend);
+      }
+      c.invested += spend;
     }
-    c.invested += spend;
-    if (w.spent >= w.cost) {
+    if (w.spent >= w.cost && opensNow(billing)) {
       (state.facilities ??= []).push({ railroad: w.railroad, city: w.city, kind: w.kind });
       news.push({ kind: 'building', text: `The ${rr.short} opens its ${label} at ${where}.` });
     } else keep.push(w);

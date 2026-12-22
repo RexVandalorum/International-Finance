@@ -1,4 +1,4 @@
-import { postedConstruction } from './constructionAccrual';
+import { postedConstruction, postedPaper } from './constructionAccrual';
 import { postedLocal } from './localAccrual';
 import { BOND_COMMISSION, MAX_STOCK_ISSUE, RECEIVERSHIP_LIMIT, STOCK_ISSUE_DISCOUNT } from './building';
 import { PLAYER } from './control';
@@ -33,7 +33,7 @@ export interface TillSnap {
 }
 
 export function snapTills(state: RailGameState): Record<string, TillSnap> {
-  return Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, { treasury: c.treasury - postedLocal(state, id) - postedConstruction(state, id), bonds: c.bonds }]));
+  return Object.fromEntries(Object.entries(state.companies).map(([id, c]) => [id, { treasury: c.treasury - postedLocal(state, id) - postedConstruction(state, id), bonds: c.bonds - postedPaper(state, id).bonds }]));
 }
 
 /** The dividend a road would pay at the end of this month, in dollars: nothing outside June and December. */

@@ -4,7 +4,9 @@ import { aggrieved, GROUP_LABEL, GROUP_LABEL_GB, groupPay, laborWreckFactor, sch
 import { isMania } from './era';
 import { strikeFactor } from './works';
 import { Rng } from '../rng';
-import { datedPilot } from './chronology';
+import { datedPlay } from './chronology';
+import { datedShocks, shocksToday } from './exchange';
+import { historyDay } from './historyDays';
 import { PLAYER } from './control';
 import { hash, wageLevel, wagePressure, wreckFactor } from './executives';
 import { plantOf, worldOf, type RailGameState, type RailNews } from './railGame';
@@ -373,26 +375,28 @@ const TIMELINE: TimelineEvent[] = [
 const seenIn = (e: TimelineEvent, here: string) => (e.scenario ?? 'trunk-lines-1865') === here || !!e.also?.includes(here) || (here === 'ny-central-1853' && !e.scenario && SHARED_WITH_NEW_YORK.includes(e.id));
 
 /** The events a game's history holds: its map's own, and in a sandbox the country's besides, where the map tells no version of them. */
-const historyCache = new Map<string, { id: string; year: number; month: number; run: (s: RailGameState, n: RailNews[]) => void }[]>();
-function historyOf(state: RailGameState): { id: string; year: number; month: number; run: (s: RailGameState, n: RailNews[]) => void }[] {
+type Dated = Pick<TimelineEvent, 'id' | 'year' | 'month' | 'run'> & { day?: number };
+const historyCache = new Map<string, Dated[]>();
+function historyOf(state: RailGameState): Dated[] {
   const here = worldOf(state).scenario.id;
   const key = `${here}|${state.sandbox ? 'sb' : ''}`;
   let list = historyCache.get(key);
   if (!list) {
     const own = TIMELINE.filter((e) => seenIn(e, here));
     const ids = new Set(own.map((e) => e.id));
-    list = state.sandbox && !isMania(here) ? [...own, ...NATIONAL_TIMELINE.filter((e) => !e.covers?.some((id) => ids.has(id)))] : own;
+    const all: Dated[] = state.sandbox && !isMania(here) ? [...own, ...NATIONAL_TIMELINE.filter((e) => !e.covers?.some((id) => ids.has(id)))] : own;
+    list = all.map((e) => ({ ...e, day: historyDay(here, e.id) }));
     historyCache.set(key, list);
   }
   return list;
 }
 
-/** Fire this month's historical events. */
-export function timeline(state: RailGameState, news: RailNews[], only?: string): void {
+/** Fire this month's historical events not yet fired, or only those that fall on a day of it. */
+export function timeline(state: RailGameState, news: RailNews[], day?: number): void {
   // A sandbox may be played with the dice's history in place of the calendar's.
   if (state.sandbox && !state.sandbox.history) return;
   for (const e of historyOf(state)) {
-    if ((!only || e.id === only) && e.year === state.year && e.month === state.month && !state.events.includes(e.id)) {
+    if ((day === undefined || e.day === day) && e.year === state.year && e.month === state.month && !state.events.includes(e.id)) {
       state.events.push(e.id);
       e.run(state, news);
     }
@@ -430,15 +434,21 @@ export function strikeChance(state: RailGameState): number {
   return 0.015 + (state.economy < 0.95 ? 0.02 : 0);
 }
 
-/** Pilot: Black Friday's date is already explicit in the exchange's own
- * historical copy. Other month-only entries keep their original settlement. */
-export function blackFridayDue(state: RailGameState): boolean {
-  return datedPilot(state) && state.year === 1869 && state.month === 9 && state.clock.day === 24
-    && !state.events.includes('black-friday');
+/** Whether history has something for today: an event, or a shock on the Exchange. */
+export function historyDue(state: RailGameState): boolean {
+  if (!datedPlay(state) || (state.sandbox && !state.sandbox.history)) return false;
+  const { year, month, clock } = state;
+  return historyOf(state).some((e) => e.year === year && e.month === month && e.day === clock.day && !state.events.includes(e.id)) || shocksToday(state).length > 0;
+}
+
+/** Today's history: the events, then what they do to the Exchange. Each is booked, so the month's end does not repeat it. */
+export function historyToday(state: RailGameState, news: RailNews[]): void {
+  timeline(state, news, state.clock.day);
+  datedShocks(state, news);
 }
 
 export function strikeReviewDue(state: RailGameState): boolean {
-  return datedPilot(state) && state.clock.day === 15 && !state.clock.strikeReviewed;
+  return datedPlay(state) && state.clock.day === 15 && !state.clock.strikeReviewed;
 }
 
 /** The original monthly probability and duration, shared by both paths. */
@@ -474,7 +484,7 @@ export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): voi
     if (c.strike && c.strike > 0) {
       c.strike -= 1;
       if (c.strike === 0 && c.controller === PLAYER) news.push({ kind: 'event', text: `The strike on your ${rr.short} peters out and the men drift back to work.` });
-    } else if (!(datedPilot(state) && state.clock.strikeReviewed)) {
+    } else if (!state.clock.strikeReviewed) {
       assessWageStrike(state, id, rng, news);
     }
     // Too many trains on one track make for missed meets and head-on collisions.

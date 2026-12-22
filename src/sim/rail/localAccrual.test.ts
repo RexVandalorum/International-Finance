@@ -8,7 +8,7 @@ import { absorb } from './merger';
 import { receiverForecast, snapTills } from './receiverWatch';
 import { firstYearEstimate, localMonthlyRates, newRailGame, operate, railStep, type RailGameState } from './railGame';
 import { command, nextDay } from './scheduler';
-import { makeSave, parseSave, readSave, SAVE_FORMAT, stringifySave } from './saveGame';
+import { makeSave, parseSave, readSave, stringifySave } from './saveGame';
 
 const ROAD = 'ny-central', TARGET = 'hudson-river';
 const fresh = (seed = 271) => newRailGame('trunk-lines-1865', seed);
@@ -178,21 +178,10 @@ describe('local operating accrual — Step 3E', () => {
     expect(receiverForecast(g, w)?.debt).toBe(before.debt);
   });
 
-  it('loads and restores the posted ledger at the exact date, but never backfills a v3 month', () => {
+  it('loads and restores the posted ledger at the exact date', () => {
     const live = until(fresh(), 21);
     expect(clean(parseSave(stringifySave(live)))).toEqual(clean(live));
     expect(clean(close(parseSave(stringifySave(live))))).toEqual(clean(close(live)));
-    const old = fresh();
-    old.clock.operations = 'legacy';
-    const v3 = until(old, 12);
-    delete v3.clock.operations;
-    const migrated = readSave({ format: SAVE_FORMAT, version: 3, state: clean(v3) });
-    expect(migrated.clock.operations).toBe('legacy');
-    expect(migrated.clock.events).toBe('dated');
-    expect(nextDay(migrated).operatingAccrual).toBeUndefined();
-    const open = close(migrated);
-    expect(open.clock.operations).toBeUndefined();
-    expect(nextDay(open).operatingAccrual?.days).toBe(1);
     const save = makeSave(live);
     const bad = structuredClone(save);
     bad.state.operatingAccrual!.days--;
@@ -212,9 +201,7 @@ describe('local operating accrual — Step 3E', () => {
     expect(clean(g)).toEqual(before);
   });
 
-  it('keeps nonpilot games and the original monthly API on their old schedule', () => {
-    const other = newRailGame('ny-central-1853', 271);
-    expect(nextDay(other).operatingAccrual).toBeUndefined();
+  it('keeps the low-level monthly step without a daily ledger', () => {
     expect(railStep(fresh(), { type: 'endTurn' }).operatingAccrual).toBeUndefined();
   });
 });

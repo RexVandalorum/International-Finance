@@ -1,4 +1,3 @@
-import { constructionEnabled, dailyConstructionProject } from '../../sim/rail/constructionAccrual';
 import { useMemo, useState } from 'react';
 import { termsFactor, type ContractTerms, type Upgrade } from '../../sim/rail/building';
 import { BRIDGE_TYPES } from '../../sim/rail/bridges';
@@ -56,7 +55,7 @@ export function RoadUnderWay({ network, game, railroad, act }: { network: Networ
               <td className={`progress-col${p.stalled ? ' down' : ''}`}>
                 {p.stage === 'charter' ? <span className="small quiet">vote in {p.monthsLeft} mo{p.held ? ', then held' : ''}</span>
                   : p.held ? <button className="secondary small" onClick={() => act({ type: 'startProject', project: p.id })}>Begin construction</button>
-                  : p.stalled ? <span className="small">stopped for want of money</span> : <><Bar spent={p.spent} cost={p.cost} />{constructionEnabled(game) && dailyConstructionProject(p) ? <span className="quiet small">Paid daily</span> : <span className="quiet small">Paid monthly</span>}</>}
+                  : p.stalled ? <span className="small">stopped for want of money</span> : <Bar spent={p.spent} cost={p.cost} />}
               </td>
             </tr>
           ))}

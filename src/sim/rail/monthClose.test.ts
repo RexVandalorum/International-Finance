@@ -4,7 +4,7 @@ import { lastDate } from './chronology';
 import { newRailGame, railNetWorth, type RailGameState } from './railGame';
 import { buildReport, reportNewsPeriods } from './report';
 import { command, nextDay } from './scheduler';
-import { makeSave, parseSave, readSave, SAVE_FORMAT, stringifySave } from './saveGame';
+import { makeSave, parseSave, readSave, stringifySave } from './saveGame';
 import { worthSnap } from './worthBook';
 
 const fresh = () => newRailGame('trunk-lines-1865', 271);
@@ -51,15 +51,16 @@ describe('Step 3H monthly close and report consumers', () => {
     let g = command(fresh(), { type: 'found', name: 'Lake Erie & Western Railroad', capital: 800_000, publicShares: 8_000 });
     const id = g.founded[0]!.id;
     g.projects.push({ id: 'month-close-build', railroad: id, owner: 'player', from: 'toledo', to: 'detroit', miles: 55, cost: 1, spent: 0, stage: 'building', monthsLeft: 0, months: 1 });
-    g.clock.construction = 'legacy';
+    g.projects.push({ id: 'month-close-track', railroad: 'ny-central', owner: 'player', from: 'albany', to: 'utica', miles: 95, cost: 1000, spent: 0, stage: 'building', monthsLeft: 0, months: 1, upgrade: 'double' });
+    g.companies['ny-central']!.controller = 'player';
     const next = close(g);
-    const notice = next.news.find(n => n.text.includes('opens its line from Toledo to Detroit'))!;
+    const notice = next.news.find(n => n.text.includes('second track opens'))!;
     expect(notice.occurred).toEqual(lastDate(g));
     expect(notice.arrival).toEqual({ year: next.year, month: next.month, day: 1 });
     const prior = reportNewsPeriods(next, 1)[0]!;
     expect(prior.items.filter(n => n.id === notice.id)).toHaveLength(1);
     expect(next.archive[0]!.items.some(n => n.id === notice.id)).toBe(false);
-    expect(buildReport(next, 1).roads.find(r => r.id === id)?.actions.some(a => a.items.some(n => n.text === notice.text && n.day === lastDate(g).day))).toBe(true);
+    expect(buildReport(next, 1).roads.find(r => r.id === 'ny-central')?.actions.some(a => a.items.some(n => n.text === notice.text && n.day === lastDate(g).day))).toBe(true);
     const later = close(next);
     expect(reportNewsPeriods(later, 2).flatMap(m => m.items).filter(n => n.id === notice.id)).toHaveLength(1);
     expect(reportNewsPeriods(later, 1).flatMap(m => m.items).some(n => n.id === notice.id)).toBe(false);
@@ -80,13 +81,6 @@ describe('Step 3H monthly close and report consumers', () => {
     expect(continued.archive[0]!.items.filter(n => newsIds.includes(n.id)).length).toBe(newsIds.length);
     expect(buildReport(continued, 1)).toEqual(buildReport(next, 1));
     expect(() => makeSave(continued)).not.toThrow();
-  });
-  it('keeps legacy midmonth balances, does not invent a previous report, and begins at next close', () => {
-    const old = until(fresh(), 16);
-    const migrated = readSave({ format: SAVE_FORMAT, version: 6, state: json(old) });
-    expect(migrated.monthClose).toBeUndefined();
-    expect(json(migrated)).toEqual(json(old));
-    expect(json(close(migrated))).toEqual(json(close(old)));
   });
   it('rejects damaged closing records and leaves the last report immutable', () => {
     const next = close(fresh());

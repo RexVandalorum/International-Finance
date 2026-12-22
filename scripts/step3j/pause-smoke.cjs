@@ -44,11 +44,12 @@ async function stays(page,d,ms=850) {
   await legacy.goto(html);
   await legacy.getByRole('button',{name:'Load a Saved Game',exact:true}).click();
   await file(legacy,'damaged.json');
-  await legacy.getByText('That saved game is not valid JSON.',{exact:false}).waitFor();
+  await legacy.getByText('That file is not a readable saved game.',{exact:false}).waitFor();
   await file(legacy,'legacy.json');
+  await legacy.getByText('saved by an older version',{exact:false}).waitFor();
+  await file(legacy,'fresh.json');
   await legacy.locator('.title-card').waitFor({state:'detached'});
   await legacy.waitForFunction(key=>!!localStorage.getItem(key),AUTO);
-  assert.equal((await getState(legacy)).clock.legacyMonth,true);
   assert.equal(await readDay(legacy),1);
   await stays(legacy,await date(legacy));
   for (const s of ['½×','1×','2×','4×']) assert.ok(await speed(legacy,s).isEnabled());

@@ -255,8 +255,10 @@ export interface Project {
   miles: number;
   cost: number;
   spent: number;
-  /** Fraction of a dollar earned but not paid yet by the daily cash pilot. */
+  /** Fraction of a dollar earned but not yet billed, when paid by the day. */
   workCarry?: number;
+  /** Dollars of new stock due to the contractors, short of a whole share. */
+  stockCarry?: number;
   /** Last month the daily cost-overrun review was made (year × 12 + month). */
   workReview?: number;
   stage: 'charter' | 'building';

@@ -5,7 +5,7 @@ import { judgeOut } from './darkArts';
 import { newRailGame, railStep, type RailGameState } from './railGame';
 import { POPS } from '../../ui/rail/EventPopup';
 
-const ART = Object.keys(import.meta.glob('../../assets/events/*.png')).map((p) => p.slice(p.lastIndexOf('/') + 1, -4));
+const ART = Object.keys(import.meta.glob('../../assets/events/*.webp')).map((p) => p.slice(p.lastIndexOf('/') + 1, -5));
 
 const ROAD = 'columbus-indianapolis';
 

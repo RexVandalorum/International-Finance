@@ -1,6 +1,7 @@
 import { contractorById, CONTRACTOR_CREDIT, SHELL_MARKUPS, termsFactor, type ContractTerms, type PayMix } from './building';
 import { isMania, isSouth, onEra } from './era';
 import { routeMiles } from './network';
+import { billDue, billingOf, opensNow, type Billing } from './constructionAccrual';
 import { canManage, cashDue, payContract, receivershipLimit, worldOf, type RailGameState, type RailNews } from './railGame';
 import { shellActive } from './shell';
 import type { Gauge } from './types';
@@ -25,6 +26,9 @@ export interface Regauge {
   contractor?: string;
   /** How it is paid; cash when missing. */
   mix?: PayMix;
+  /** What a day's bill leaves over for the next, in dollars and in new stock. */
+  workCarry?: number;
+  stockCarry?: number;
   stalled?: boolean;
 }
 
@@ -78,8 +82,8 @@ export function orderRegauge(state: RailGameState, railroad: string, gauge: Gaug
   news.push({ kind: 'building', text: `The ${rr.short} lets contracts to change over to ${GAUGE_NAME[gauge]} for ${cur()}${cost.toLocaleString('en-US')}, with ${regaugeMonths(t.contractor)} months of preparation before the day the rails are moved.` });
 }
 
-/** A month of preparation; on the last, the road changes over. Mutates the state. */
-export function regaugeMonth(state: RailGameState, news: RailNews[]): void {
+/** Preparation for the change, billed by the month or by the day. When it is paid for, the road changes over at the month's end. Mutates the state. */
+export function regaugeMonth(state: RailGameState, news: RailNews[], billing: Billing = billingOf(state)): void {
   if (!state.regauges?.length) return;
   const { network } = worldOf(state);
   const keep: Regauge[] = [];
@@ -97,7 +101,7 @@ export function regaugeMonth(state: RailGameState, news: RailNews[]): void {
       continue;
     }
     const terms = regaugeTerms(r);
-    const spend = Math.min(r.cost - r.spent, Math.ceil(r.cost / regaugeMonths(terms.contractor)));
+    const { spend, carry } = billDue(r, Math.ceil(r.cost / regaugeMonths(terms.contractor)), billing);
     const cash = cashDue(terms, spend, state, r.railroad);
     if (cash > 0 && cash - c.treasury > receivershipLimit(c) * CONTRACTOR_CREDIT) {
       if (!r.stalled) news.push({ kind: 'building', text: `Work stops on the ${rr.short}'s change of gauge. The contractors want paying.` });
@@ -105,11 +109,14 @@ export function regaugeMonth(state: RailGameState, news: RailNews[]): void {
       keep.push(r);
       continue;
     }
-    r.stalled = false;
-    r.spent += spend;
-    payContract(state, r.railroad, terms, spend);
-    c.invested += spend;
-    if (r.spent >= r.cost) {
+    if (billing !== 'close') {
+      r.stalled = false;
+      r.spent += spend;
+      r.workCarry = carry;
+      payContract(state, r.railroad, terms, spend, true, billing === 'month' ? undefined : r);
+      c.invested += spend;
+    }
+    if (r.spent >= r.cost && opensNow(billing)) {
       state.gauges = { ...state.gauges, [r.railroad]: r.gauge };
       news.push({ kind: 'building', text: `Gangs all along the ${rr.short} move one rail in a single day. The road now runs on ${GAUGE_NAME[r.gauge]}, and its cars go through to every line of that gauge.` });
     } else keep.push(r);

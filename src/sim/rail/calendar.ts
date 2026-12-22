@@ -4,18 +4,16 @@ export interface SimulationClock {
   day: number;
   phase: 'open' | 'monthClosed';
   sequence: number;
-  /** Old saves cannot tell us their exact day. Cleared at the next month. */
-  legacyMonth?: true;
-  /** Imported pre-3D months settle once under their original event rules. */
-  events?: 'dated' | 'legacy';
+  /** The day scheduler is running this game, so news and events carry exact dates. */
+  events?: 'dated';
   /** The single monthly wage-strike assessment has already run. */
   strikeReviewed?: true;
-  /** Daily local accrual starts at a clean opening, not midway through an old month. */
-  operations?: 'daily' | 'legacy';
-  /** Imported pre-3F months do not invent earlier construction progress. */
-  construction?: 'daily' | 'legacy';
-  /** Older saves complete the current month's rival decisions on the old schedule. */
-  strategy?: 'weekly' | 'legacy';
+  /** This month's local traffic is on the daily ledger, begun on its first day. */
+  operations?: 'daily';
+  /** This month's building is paid by the day, begun on its first day. */
+  construction?: 'daily';
+  /** This month's rival stock reviews have begun. */
+  strategy?: 'weekly';
 }
 
 export const newClock = (): SimulationClock => ({ day: 1, phase: 'open', sequence: 0 });
