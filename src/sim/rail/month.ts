@@ -1,3 +1,4 @@
+import { reporterPortrait } from './npcPortraits';
 import { captureOperatingClose, publishClose, type RoadClose } from './monthClose';
 import { daysIn } from './calendar';
 import { accrueOperatingDay } from './localAccrual';
@@ -132,7 +133,7 @@ export interface MonthStage {
 
 const shorts = (s: RailGameState) => Object.fromEntries(worldOf(s).scenario.railroads.map((r) => [r.id, r.short]));
 /** Run a system's work and tag the news it sends with the agent who sent it. */
-const from = (who: NewsFrom, run: (m: MonthWork) => void) => (m: MonthWork) => { const at = m.news.length; run(m); sentBy(m.news, at, who); };
+const from = (who: NewsFrom, run: (m: MonthWork) => void) => (m: MonthWork) => { const at = m.news.length; const portrait=reporterPortrait(m.next,who); run(m); sentBy(m.news, at, who,portrait); };
 /** A rival baron's buying moves the price as yours would. */
 const baronBuys = (next: RailGameState) => (id: string, shares: number) => {
   const c = next.companies[id]!;
@@ -364,7 +365,7 @@ export function endTurn(state: RailGameState): RailGameState {
     if (closing) news.splice(0, closingCount, ...datedNews(news.slice(0, closingCount), closing, dateAt(next), 'settlement'));
     growCities(next, news);
     if (next.month === 1) promotePlaces(next, news);
-    { const at = news.length; newsEdgeMonth(next, news); sentBy(news, at, 'wire'); }
+    { const at = news.length; const portrait=reporterPortrait(next,'wire'); newsEdgeMonth(next, news); sentBy(news, at, 'wire',portrait); }
     news.unshift(...seasonNews(next.month, next));
     openMeetings(next, news);
     callBoards(next, news);

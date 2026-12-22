@@ -1,7 +1,7 @@
 name: Portrait studio checks
 on:
   push:
-    branches: [iron-barons/portrait-studio, iron-barons/portrait-p2, iron-barons/portrait-catalog]
+    branches: [iron-barons/portrait-studio, iron-barons/portrait-p2, iron-barons/portrait-catalog, iron-barons/portrait-finalization]
 permissions:
   contents: read
 jobs:
@@ -19,6 +19,7 @@ jobs:
       - run: npm test -- src/ui/paint/portrait.test.ts src/ui/paint/paintedPortrait.test.ts src/sim/rail/portraitCatalog.test.ts src/ui/paint/npcPortraits.test.ts src/sim/rail/executives.test.ts src/sim/rail/boardHire.test.ts
       - run: npm run build
       - run: mkdir -p playtest && python scripts/graphics/inline.py dist 'playtest/The Iron Barons - Portrait Catalog.html'
+      - run: npx vite-node scripts/portrait-studio/coverage.ts
       - run: npx vite-node scripts/portrait-studio/npc-preview.ts
       - run: npm install --no-save playwright
       - run: |

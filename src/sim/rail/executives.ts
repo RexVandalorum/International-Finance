@@ -1,4 +1,4 @@
-import { newOfficerPortrait } from './npcPortraits';
+import { distinctOfficerOffers, newOfficerPortrait } from './npcPortraits';
 import type { PaintedPortrait } from './portraitDesign';
 import { priced } from './prices';
 import { nextCondition, PLAYER, UPKEEP_FOR, type Maintenance } from './control';
@@ -314,7 +314,7 @@ export function makeOfficer(state: Pick<RailGameState, 'year' | 'scenarioId' | '
 
 /** Three men who would take the post this year. */
 export function candidates(state: RailGameState, railroad: string, post: Post): Executive[] {
-  return [0, 1, 2].map((i) => makeOfficer(state, `${state.seed}|${railroad}|${post}|${state.year}|${i}`, officerName(state.scenarioId, `${state.seed}|${railroad}|${post}|${state.year}`, i), post, i));
+  return distinctOfficerOffers(state, [0, 1, 2].map((i) => makeOfficer(state, `${state.seed}|${railroad}|${post}|${state.year}|${i}`, officerName(state.scenarioId, `${state.seed}|${railroad}|${post}|${state.year}`, i), post, i)));
 }
 
 /** A man hired before officers had ages: give him one, and traits if he had none, from his name. Mutates him. */

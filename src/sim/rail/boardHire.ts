@@ -1,3 +1,5 @@
+import { distinctOfficerFace, occupiedOfficerFaces } from './npcPortraits';
+import type { PaintedSitter } from './portraitDesign';
 import type { RailGameState, RailNews } from './railGame';
 import { makeOfficer, POST_LABEL, POST_LEVERS, POSTS, SEVERANCE, type Executive, type Post } from './executives';
 import { officerName } from './officerNames';
@@ -74,7 +76,7 @@ export interface BoardMove<P extends string = string> {
   self?: boolean;
 }
 
-function decide<P extends string>(posts: P[], sitting: Partial<Record<P, Executive>> | undefined, pool: (p: P) => Executive[], brief: Brief, kind: OfficeKind): BoardMove<P>[] {
+function decide<P extends string>(posts: P[], sitting: Partial<Record<P, Executive>> | undefined, pool: (p: P) => Executive[], brief: Brief, kind: OfficeKind, used: Set<PaintedSitter>): BoardMove<P>[] {
   return posts.map((post) => {
     const now = sitting?.[post];
     if (now?.self) return { post, self: true };
@@ -82,9 +84,9 @@ function decide<P extends string>(posts: P[], sitting: Partial<Record<P, Executi
     const pay = men.reduce((s, e) => s + e.salary, 0) / Math.max(1, men.length);
     const fit = (e: Executive) => boardFit(e, brief, kind, pay);
     const best = men.reduce((b, e) => (fit(e) > fit(b) ? e : b), men[0]!);
-    if (!now) return { post, hire: best };
+    if (!now) return { post, hire: distinctOfficerFace(best,used) };
     if (best.name === now.name || fit(best) - fit(now) < BOARD_MARGIN) return { post, keep: now };
-    return { post, out: now, hire: best };
+    return { post, out: now, hire: distinctOfficerFace(best,used) };
   });
 }
 
@@ -95,12 +97,12 @@ function railPool(state: RailGameState, railroad: string, post: Post): Executive
 }
 
 export function railBoardPlan(state: RailGameState, railroad: string, brief: Brief): BoardMove<Post>[] {
-  return decide(POSTS, state.companies[railroad]?.execs, (p) => railPool(state, railroad, p), brief, 'road');
+  return decide(POSTS, state.companies[railroad]?.execs, (p) => railPool(state, railroad, p), brief, 'road', occupiedOfficerFaces(state));
 }
 
 export function corpBoardPlan(state: RailGameState, kind: CorpKind, id: number, brief: Brief): BoardMove<CorpPost>[] {
   const h = corpOf(state, kind, id);
-  return decide(CORP_POSTS, h?.officers, (p) => corpCandidates(state, kind, id, p, BOARD_POOL, 'board'), brief, kind);
+  return decide(CORP_POSTS, h?.officers, (p) => corpCandidates(state, kind, id, p, BOARD_POOL, 'board'), brief, kind, occupiedOfficerFaces(state));
 }
 
 /** Severance the plan pays, and the change in salaries a year. */

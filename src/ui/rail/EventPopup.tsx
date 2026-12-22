@@ -1,3 +1,5 @@
+import { NpcPortrait } from '../paint/NpcPortrait';
+import { readPaintedPortrait } from '../../sim/rail/portraitDesign';
 import { useEffect, useState } from 'react';
 import { BID_KEEP, BID_TIERS, bidCost, bidOdds, bidProblem, BOSSES } from '../../sim/rail/bosses';
 import { worldOf, type PopId, type RailAction, type RailGameState, type RailNews } from '../../sim/rail/railGame';
@@ -183,7 +185,7 @@ export function EventPopup({ queue, onNext, resumeSpeed, morePending = false, on
         <div className="popup90-picture"><PixelScene scene={pop.scene} label={pop.title} /></div>
         <div className="popup90-paper">
           <h3>{pop.headline}</h3>
-          <p>{n.text}</p>
+          <div className="portrait-correspondence"><NpcPortrait portrait={readPaintedPortrait(n.subjectPortrait)} size={64} /><p>{n.text}</p></div>
           {n.reasons?.length ? (
             <ul className="popup90-reasons" aria-label="Why you are called">
               {n.reasons.map((r) => <li key={r}>{r}</li>)}

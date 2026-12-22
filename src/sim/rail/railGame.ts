@@ -1,3 +1,4 @@
+import type { PaintedPortrait } from './portraitDesign';
 import type { MonthClose } from './monthClose';
 import { freezeReports } from './report';
 import { logRoads } from './roadLog';
@@ -837,14 +838,20 @@ export interface RailNews {
   boss?: string;
   /** The man in your pay who sends this word, so you can have his reports stop the clock. */
   from?: NewsFrom;
+  /** Cosmetic snapshots, independent of current staffing. */
+  reporterPortrait?: PaintedPortrait;
+  subjectPortrait?: PaintedPortrait;
 }
 
 /** The men in your pay whose reports can stop the clock: the Agents drawer's posts and your broker. */
 export type NewsFrom = 'lobby' | 'press' | 'detective' | 'attorney' | 'wire' | 'guards' | 'broker';
 
 /** Mark what a month's business added to the news since `start` as word from one of your men. */
-export function sentBy(news: RailNews[], start: number, from: NewsFrom): void {
-  for (let i = start; i < news.length; i++) news[i] = { ...news[i]!, from: news[i]!.from ?? from };
+export function sentBy(news: RailNews[], start: number, from: NewsFrom, portrait?: PaintedPortrait): void {
+  for (let i = start; i < news.length; i++) {
+    const n=news[i]!;
+    news[i] = { ...n, from: n.from ?? from, ...((!n.from || n.from===from) && portrait && !n.reporterPortrait ? {reporterPortrait:portrait} : {}) };
+  }
 }
 
 /** The events big enough for a picture of their own. */
