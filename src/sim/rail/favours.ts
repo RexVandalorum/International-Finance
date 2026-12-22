@@ -164,7 +164,7 @@ export function favoursMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
     if (f.asks.length >= MAX_ASKS || f.asks.some((a) => a.body === body) || !rng.chance(ASK_CHANCE)) continue;
     const kinds = FAVOUR_ORDER.filter((k) => !(nationOf(state.scenarioId) !== 'us' && k === 'depot' && body === CONGRESS));
     const kind = kinds[Math.floor(rng.next() * kinds.length)]!;
-    const member = officerName(state.scenarioId, `member|${body}|${state.year}|${state.month}`, 0);
+    const member = officerName(state.scenarioId, `member|${body}|${state.year}|${state.month}`, 0, state.year);
     f.asks.push({ id: f.next++, body, member, kind, months: ANSWER_MONTHS });
     news.push({ kind: 'politics', text: `${member}, ${body === CONGRESS ? inNation(state.scenarioId, 'of the House', 'M.P.', 'a delegate to the customs conference') : inNation(state.scenarioId, `of the ${body} legislature`, `of the ${body} legislature`, `of the chamber in ${body}`)}, writes to ask a favor (${FAVOURS[kind].label.toLowerCase()}).${FAVOURS[kind].cost ? ` It would cost ${coin(favourCost(state, body, kind))}.` : ''}` });
   }

@@ -2,6 +2,7 @@ import { placeKind } from '../../sim/rail/towns';
 import { spurJunction, type BuildSpec } from '../../sim/rail/building';
 import { memo, useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent, type KeyboardEvent } from 'react';
 import type { Network } from '../../sim/rail/network';
+import { edgeSide } from '../../sim/rail/edgeTowns';
 import type { City, Route, Segment } from '../../sim/rail/types';
 import { eraOf, onEra } from '../../sim/rail/era';
 import { enterScenario, RAIL_SCENARIOS } from '../../sim/rail/railGame';
@@ -351,6 +352,8 @@ interface DrawnSegment {
   double: boolean;
   /** A smooth path through the cities and towns on the way. */
   d: string;
+  /** Track beyond the map, to an edge town: drawn dashed. */
+  beyond?: boolean;
 }
 
 /** A period railroad map of the network: water, track coloured by who controls it, and cities. */
@@ -647,13 +650,13 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
               {onRoute && <path d={s.d} fill="none" strokeLinejoin="round" stroke="var(--accent)" strokeWidth="9" strokeLinecap="round" opacity="0.35" />}
               {mode === 'traffic' ? (
                 <path d={s.d} fill="none" strokeLinejoin="round" strokeLinecap="round" stroke={color} strokeWidth={trafficWidth(density[s.key] ?? 0) + (selected ? 2 : 0)} opacity="0.85" />
-              ) : s.gauge !== 'standard' ? (
+              ) : s.gauge !== 'standard' && !s.beyond ? (
                 <>
                   <path d={s.d} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={selected ? 7.5 : 6} />
                   <path d={s.d} fill="none" strokeLinejoin="round" stroke="var(--land)" strokeWidth={selected ? 2.5 : 2} />
                 </>
               ) : (
-                <path d={s.d} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={selected ? 5 : s.double ? 4 : 3} />
+                <path d={s.d} fill="none" strokeLinejoin="round" stroke={color} strokeWidth={selected ? 5 : s.double ? 4 : 3} strokeDasharray={s.beyond ? '7 5' : undefined} />
               )}
               {mode !== 'traffic' && works.get(s.key)?.map((w) => <TrackWorks key={w.kind} d={s.d} kind={w.kind} done={w.done} color={color} selected={selected} broad={s.gauge !== 'standard'} />)}
               <path d={s.d} fill="none" strokeLinejoin="round" stroke="transparent" strokeWidth="14" className="hit" />
@@ -691,8 +694,19 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
           </g>
         ))}
       </g>
+      <g className="beyond-lines" pointerEvents="none">
+        {(network.beyond ?? []).map((rr) => {
+          const seg = rr.segments[0]!;
+          const a = network.cities.get(seg.from), b = network.cities.get(seg.to);
+          if (!a || !b) return null;
+          const [ax, ay] = project(a.lon, a.lat);
+          const [bx, by] = project(b.lon, b.lat);
+          return <line key={rr.id} x1={ax} y1={ay} x2={bx} y2={by} stroke="var(--ink)" strokeWidth={1.4 * ink} strokeDasharray={`${5 * ink} ${4 * ink}`} opacity="0.55" />;
+        })}
+      </g>
       <g className="cities">
         {network.scenario.cities.map((c) => {
+          if (c.edge) return <EdgeTown key={c.id} network={network} town={c} selected={selection?.kind === 'city' && selection.id === c.id} names={names} ink={ink} onSelect={onSelect} />;
           const [x, y] = project(c.lon, c.lat);
           const people = c.population * (grown?.[c.id] ?? 1);
           const town = placeKind({ population: people }) === 'town';
@@ -746,6 +760,39 @@ export function RailMap({ network, selection, route, onSelect, mode = 'control',
       </div>
     )}
     </div>
+  );
+}
+
+/** Which way an edge town's arrow points, off the map. */
+const SIDE_VECTOR: Record<ReturnType<typeof edgeSide>, [number, number]> = {
+  north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0],
+  northeast: [0.71, -0.71], northwest: [-0.71, -0.71], southeast: [0.71, 0.71], southwest: [-0.71, 0.71],
+};
+
+/** A town off the map's edge: an arrow pointing toward it, its name, and the miles and carriers in its tip. */
+function EdgeTown({ network, town, selected, names, ink, onSelect }: { network: Network; town: City; selected: boolean; names: boolean; ink: number; onSelect: (s: Selection) => void }) {
+  const [x, y] = project(town.lon, town.lat);
+  const [vx, vy] = SIDE_VECTOR[edgeSide(network.scenario.cities, town)];
+  const k = 7 * Math.min(1, ink * 1.4);
+  // An arrowhead pointing off the map, its tip just past the town's spot.
+  const tip: [number, number] = [x + vx * k, y + vy * k];
+  const back = (side: number): [number, number] => [x - vx * k * 0.6 - vy * k * side, y - vy * k * 0.6 + vx * k * side];
+  const [l, r] = [back(0.75), back(-0.75)];
+  const label = LABELS[town.id] ?? (vx > 0.5 ? { dx: -10, dy: 4, anchor: 'end' as const } : vx < -0.5 ? { dx: 10, dy: 4, anchor: 'start' as const } : vy < 0 ? { dx: 0, dy: 16, anchor: 'middle' as const } : { dx: 0, dy: -10, anchor: 'middle' as const });
+  const lines = [...(network.edges.get(town.id) ?? [])].map((e) => {
+    const gate = network.cities.get(e.to)?.name ?? e.to;
+    return `${e.miles} miles from ${gate} by ${network.railroads.has(e.railroad.id) ? `the ${e.railroad.short}` : e.railroad.name.replace(/^The /, 'the ')}`;
+  });
+  const choose = () => onSelect({ kind: 'city', id: town.id });
+  return (
+    <g className={`city edge-town${selected ? ' selected' : ''}`} role="button" tabIndex={0} aria-label={`${town.name}, off the map`}
+      onClick={(e) => { e.stopPropagation(); choose(); }}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(); } }}>
+      <title>{`${town.name}, off the map. ${lines.length ? `${lines.join('. ')}.` : 'No line reaches it yet.'}`}</title>
+      <circle cx={x} cy={y} r={12} fill="transparent" />
+      <path d={`M${tip[0]} ${tip[1]}L${l[0]} ${l[1]}L${r[0]} ${r[1]}Z`} fill={selected ? 'var(--accent)' : 'var(--ink)'} stroke="var(--land)" strokeWidth="1" strokeLinejoin="round" />
+      {names && <text x={x + label.dx * Math.min(1, ink * 1.4)} y={y + label.dy * Math.min(1, ink * 1.4)} textAnchor={label.anchor} className="city-label edge">{town.name}</text>}
+    </g>
   );
 }
 
@@ -948,9 +995,11 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
       const end = network.cities.get(s.to)!;
       const [sx, sy] = project(start.lon, start.lat);
       const [ex, ey] = project(end.lon, end.lat);
+      // Track beyond the map runs straight to its edge town, through no town on the way.
+      const beyond = !!(start.edge || end.edge);
       const pts: [number, number][] = [
         [sx, sy],
-        ...(s.via?.length ? s.via.map(([lon, lat]) => project(lon, lat)) : townsOnTheWay(sx, sy, ex, ey, places)),
+        ...(s.via?.length ? s.via.map(([lon, lat]) => project(lon, lat)) : beyond ? [] : townsOnTheWay(sx, sy, ex, ey, places)),
         [ex, ey],
       ].map((p) => [p[0]! + nx * off, p[1]! + ny * off] as [number, number]);
       drawn.set(`${s.railroad}|${k}`, pts);
@@ -958,6 +1007,7 @@ function layoutSegments(network: Network, places: SmallPlace[]): DrawnSegment[] 
         key: `${s.railroad}|${k}`, railroad: s.railroad, baron: s.baron, gauge: s.gauge, double: s.double,
         // A route laid down by way of its real towns keeps to them, round a valley's bends as well.
         d: smoothPath(pts, shores, s.via?.length ? VIA_TURN : MAX_TURN),
+        ...(beyond ? { beyond } : {}),
       });
     });
   }

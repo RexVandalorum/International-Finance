@@ -1,6 +1,7 @@
 import { PLAYER } from './control';
 import { hash } from './executives';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
+import { onMapCities } from './edgeTowns';
 
 // History of the dice's making, for a sandbox played without the calendar's:
 // wars come and end, tariffs go up and down with the elections, booms and
@@ -99,7 +100,7 @@ export function chanceHistoryMonth(state: RailGameState, news: RailNews[]): void
 
   // Fire in a great city.
   if ((h.fire ?? 0) < state.year - 5 && roll(state, 'fire') < FIRE_CHANCE) {
-    const big = [...worldOf(state).network.cities.values()].sort((a, b) => b.population - a.population).slice(0, 6);
+    const big = onMapCities(worldOf(state).network.cities.values()).sort((a, b) => b.population - a.population).slice(0, 6);
     const city = big[Math.floor(roll(state, 'fire-where') * big.length)];
     if (city) {
       h.fire = state.year;

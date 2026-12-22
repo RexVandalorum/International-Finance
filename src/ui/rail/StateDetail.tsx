@@ -25,6 +25,7 @@ import { Swatch } from './RailDetail';
 import { PartyStrip } from './PartyStrip';
 import { houseOf, PARTIES } from '../../sim/rail/parties';
 import { baronColor, type Controllers, type Selection } from './selection';
+import { onMapCities } from '../../sim/rail/edgeTowns';
 
 const HOLD = { narrow: 'by a few seats', fair: 'by a fair majority', safe: 'by a wide majority' } as const;
 
@@ -47,7 +48,7 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
   const up = debates(game).filter((d) => d.body === name);
   const officials = federal ? [] : officialsOf(name, game);
   const roads = federal ? [] : roadsIn(game, name);
-  const cities = federal ? [] : [...network.cities.values()].filter((c) => c.state === name).sort((a, b) => b.population - a.population);
+  const cities = federal ? [] : onMapCities(network.cities.values()).filter((c) => c.state === name).sort((a, b) => b.population - a.population);
   const gains = GAIN_ORDER.filter((k) => gainLeft(game, name, k) > 0);
   const warrant = game.legal?.warrants.find((w) => w.state === name);
   const suits = (game.legal?.suits ?? []).filter((s) => (s.state ?? inNation(game.scenarioId, 'New York', 'England', 'Prussia')) === name);

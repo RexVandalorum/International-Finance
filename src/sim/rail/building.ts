@@ -3,6 +3,7 @@ import { eraOf, isIndiana, onEra, inNation } from './era';
 import type { Network } from './network';
 import { bridgeBarred, bridgeFactor, bridgeOpens, isMajorRiver, RIVERS, riversCrossed, type River } from './rivers';
 import type { City, Railroad } from './types';
+import { offMapReason } from './edgeTowns';
 import { BRIDGE_TYPES, bridgeTypeOpen, chosenType, crossingCost, crossingMonths, type BridgeType, type CrossingSurvey } from './bridgeTypes';
 
 // Building new track and paying for it. A president surveys a route, buys a
@@ -544,7 +545,7 @@ export function spurProblem(network: Network, railroad: Railroad, projects: Proj
   if (railroad.segments.some((seg) => seg.from === target || seg.to === target)) return 'The road already reaches it.';
   if (projects.some((p) => p.railroad === railroad.id && (p.to === target || p.from === target))) return 'A line to it is already under way.';
   const far = network.cities.get(target);
-  if (far?.edge) return offMap(far);
+  if (far?.edge) return offMap(network, far);
   const j = spurJunction(network, railroad, target);
   if (!j) return 'Unknown city.';
   const name = (id: string) => network.cities.get(id)?.name ?? id;
@@ -555,7 +556,7 @@ export function spurProblem(network: Network, railroad: Railroad, projects: Proj
 }
 
 /** Why no line may be built to a far end off the map's edge. */
-const offMap = (c: City) => `${c.name} lies off the map, far to the east. Its trunk line comes west on its own date, and no one builds to it from here.`;
+const offMap = (network: Network, c: City) => offMapReason(network.scenario, c);
 
 const samePair = (a1: string, b1: string, a2: string, b2: string) => (a1 === a2 && b1 === b2) || (a1 === b2 && b1 === a2);
 
@@ -564,7 +565,7 @@ export function surveyProblem(network: Network, railroad: Railroad, projects: Pr
   if (!from || !to) return 'Choose both ends.';
   if (from === to) return 'Choose two different cities.';
   const far = [from, to].map((id) => network.cities.get(id)).find((c) => c?.edge);
-  if (far) return offMap(far);
+  if (far) return offMap(network, far);
   const s = survey(network, from, to, DEFAULT_SPEC, year);
   if (!s) return 'Unknown city.';
   if (s.miles > MAX_SURVEY_MILES) return `That is ${s.miles} miles, and charters run to ${MAX_SURVEY_MILES} at most.`;

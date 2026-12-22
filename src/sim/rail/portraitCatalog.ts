@@ -4,7 +4,7 @@ export const ANCESTRIES = ['European','African','Middle Eastern','South Asian','
 export const HAIR_COLORS = ['Black','Dark brown','Brown','Auburn','Blond','Grey','White'] as const;
 export const HAIR_STYLES = ['Bald / shaved','Side-parted','Swept back','Short curls','Receding','Pinned bun','Pinned curls','Braided crown','Waved updo'] as const;
 export const FACIAL_HAIR = ['Clean-shaven','Trimmed mustache','Handlebar mustache','Sideburns','Muttonchops','Goatee','Boxed beard','Full beard','Long beard'] as const;
-type Ancestry = typeof ANCESTRIES[number];
+export type Ancestry = typeof ANCESTRIES[number];
 type HairColor = typeof HAIR_COLORS[number];
 type HairStyle = typeof HAIR_STYLES[number];
 type FacialHair = typeof FACIAL_HAIR[number];
@@ -82,4 +82,28 @@ export function catalogCoverage() {
   return (['male','female'] as const).flatMap(gender => (['young','mature','senior'] as const).flatMap(age=>ANCESTRIES.map(ancestry=>({
     gender,age,ancestry,count:filterPortraitCatalog({gender,age,ancestry}).length
   }))));
+}
+
+/**
+ * A face for a generated man or woman: one of the catalog sitters of that
+ * gender and age band whose ancestry is one of those given, always the same
+ * for the same key. If no sitter of that age fits, any age of the right
+ * ancestry will do. The whole catalog is used, so portraits added later join
+ * the pool for people made after they arrive; callers save the result so a
+ * person keeps his face. `slot` spreads a list of candidates drawn from one key
+ * over different faces. `upTo` limits the pool to the first sitters, for
+ * fallbacks that must not change when art is added.
+ */
+export function pickCatalogFace(seed: number|string, characterId: string, role: PortraitRole,
+  want: { gender: CatalogGender; age?: CatalogAge; ancestries: readonly Ancestry[] }, slot = 0, upTo?: number): PaintedPortrait | undefined {
+  const all = upTo ? PORTRAIT_CATALOG.slice(0, upTo) : PORTRAIT_CATALOG;
+  const fits = all.filter(s => s.gender===want.gender && !!s.ancestry && want.ancestries.includes(s.ancestry));
+  const aged = want.age ? fits.filter(s => s.age===want.age) : fits;
+  const pool = aged.length ? aged : fits;
+  if (!pool.length) return undefined;
+  let hash=2166136261;
+  for (const c of JSON.stringify(['face-v1',seed,characterId])) hash=Math.imul(hash^c.charCodeAt(0),16777619);
+  // FNV's low bits barely mix, and the pools are small, so finish the hash before taking a remainder.
+  hash^=hash>>>16; hash=Math.imul(hash,0x85ebca6b); hash^=hash>>>13; hash=Math.imul(hash,0xc2b2ae35); hash^=hash>>>16;
+  return {...randomPaintedPortrait(seed,`${characterId}|${slot}`,role,{version:2}),sitter:pool[((hash>>>0)+slot)%pool.length]!.id};
 }

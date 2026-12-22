@@ -1,4 +1,5 @@
 import type { Baron, City, Railroad, RailScenario } from '../types';
+import { edgeLinesOf, edgeTownsOf } from './edgeTowns';
 
 // The Railway Mania: Great Britain, 1844 to 1848.
 //
@@ -541,7 +542,8 @@ export const railwayMania1844: RailScenario = {
   startingCash: 250_000,
   currency: '£',
   opening: 'Money is cheap, the good lines pay ten percent, and Parliament has never been asked for so many railways.',
-  cities,
+  cities: [...cities, ...edgeTownsOf('railway-mania-1844')],
+  edgeLines: edgeLinesOf('railway-mania-1844'),
   railroads: lines1844,
   barons,
   sourceNote: 'Routes and mileages follow the lines as they stood in 1844. Capital, in pounds, is approximate, chosen to show each company\'s size against the others.',

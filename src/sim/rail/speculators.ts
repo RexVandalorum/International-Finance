@@ -7,6 +7,7 @@ import { figureOf, inventedBio, NEW_YORK, talkLine, TEMPER_LIST, TEMPERS, type T
 import { closelyHeld, fairPrice, recordDeal, worldOf, type RailGameState, type RailNews } from './railGame';
 import { heldOf, setPrice, targetOf, type SchemeMarket } from './schemes';
 import { roll } from './street';
+import { onMapCities } from './edgeTowns';
 
 // The plungers. Men who live on the Exchange and want nothing from a railroad
 // but its price: they never buy enough of one to sit on its board. Some trade
@@ -600,7 +601,7 @@ const FLOAT_DE = ['Direct Railway', 'Silver Mining Union', 'Commission and Credi
 
 function float(state: RailGameState, s: Speculator, news: RailNews[]): void {
   const salt = `spec-${s.id}-float`;
-  const cities = [...worldOf(state).network.cities.values()];
+  const cities = onMapCities(worldOf(state).network.cities.values());
   if (!cities.length) return;
   const city = cities[Math.floor(roll(state, `${salt}-city`) * cities.length)]!;
   const kinds = inNation(state.scenarioId, FLOAT_US, FLOAT_UK, FLOAT_DE);

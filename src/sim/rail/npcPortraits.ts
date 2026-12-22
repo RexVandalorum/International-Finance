@@ -1,25 +1,44 @@
-import { generateCatalogPortrait, portraitAgeAt, catalogRevisionOne, type CatalogAge } from './portraitCatalog';
+import { PORTRAIT_CATALOG, pickCatalogFace, portraitAgeAt, type CatalogAge } from './portraitCatalog';
 import { readPaintedPortrait, type PaintedPortrait, type PaintedSitter } from './portraitDesign';
+import { drawOrigin, ORIGINS, originOfName, scenarioStart, unitHash, type Origin } from './peopleOrigins';
+import type { Identity } from './officerNames';
 import type { Executive } from './executives';
 import type { RailGameState, NewsFrom } from './railGame';
 import type { AgentKind } from './agents';
-// Current staff are described as men. Organization options depict fictional representatives.
+
+// Faces for the men you hire. Each face is picked from the portraits whose
+// ancestry fits the man's origin, the same origin his name came from, so the
+// name and the face agree. Current staff are described as men. Organization
+// options depict a fictional representative.
 type AgentPost = AgentKind | 'lobby';
+const faces = (origin: Origin) => ORIGINS[origin].faces;
+/** The first sitters, frozen for fallbacks that must not change when portraits are added. */
+const FIRST_EDITION = 60;
+
+/** The face of a man on an agent roster, fixed for the whole game. */
 export function agentRosterPortrait(game: Pick<RailGameState,'seed'|'scenarioId'>, post: AgentPost, id: string): PaintedPortrait | undefined {
   if (post==='lobby' && ['ward','weed'].includes(id)) return undefined;
   const age: CatalogAge | undefined = post==='attorney' && id==='nassau' ? 'young' : post==='detective' && id==='captain' ? 'mature' : undefined;
-  return generateCatalogPortrait(game.seed,JSON.stringify(['agent-roster-v1',game.scenarioId,post,id]),'agent',{gender:'male',age});
+  const key = JSON.stringify(['agent-roster-v2',game.scenarioId,post,id]);
+  // Named lobbyists keep the origin of their names; the unnamed agents are drawn from the scenario as it opens.
+  const origin = post==='lobby' ? originOfName(id, game.scenarioId) : drawOrigin(game.scenarioId, scenarioStart(game.scenarioId), unitHash(`${game.seed}|${key}`));
+  return pickCatalogFace(game.seed, key, 'agent', { gender:'male', age, ancestries: faces(origin) }, 0, FIRST_EDITION);
 }
-// The existing candidate key includes campaign seed, employer, post, year and index.
-// Persist the complete design; no simulation RNG calls.
-export function newOfficerPortrait(scenarioId: string, key: string, age: number): PaintedPortrait | undefined {
-  return generateCatalogPortrait(scenarioId,JSON.stringify(['officer-v1',key]),'officer',{gender:'male',age:portraitAgeAt(age,0)});
+
+/** A new officer's face, saved on his record. Persist the complete design; no simulation RNG calls. */
+export function newOfficerPortrait(scenarioId: string, who: Identity, age: number): PaintedPortrait | undefined {
+  return pickCatalogFace(scenarioId, JSON.stringify(['officer-v2',who.faceKey]), 'officer', { gender:'male', age: portraitAgeAt(age,0), ancestries: faces(who.origin) }, who.slot);
 }
-// Legacy saves have no candidate key. Stable fallback from saved identity fields,
-// not current age or current date. Self-held offices are not NPCs.
-export function officerPortrait(e: Executive): PaintedPortrait | undefined {
+
+/**
+ * An officer's face. Officers made before faces were saved get a stable one
+ * from their name and record, never from their current age or the date.
+ * Self-held offices are not NPCs.
+ */
+export function officerPortrait(e: Executive, scenarioId = ''): PaintedPortrait | undefined {
   if(e.self) return undefined;
-  return readPaintedPortrait(e.portrait) ?? generateCatalogPortrait('legacy-officer-v1',JSON.stringify([e.name,e.hired,e.post]),'officer',{gender:'male'});
+  return readPaintedPortrait(e.portrait) ?? pickCatalogFace('legacy-officer-v2', JSON.stringify([e.name,e.hired,e.post]), 'officer',
+    { gender:'male', ancestries: faces(originOfName(e.name, scenarioId)) }, 0, FIRST_EDITION);
 }
 
 /** Snapshot the active contact when a report is generated, never when it is displayed. */
@@ -40,14 +59,15 @@ export function occupiedOfficerFaces(state: RailGameState): Set<PaintedSitter> {
   return used;
 }
 
-/** Best effort within the age cohort. Preserve all finishes and every non-visual field.
- * Exhaustion repeats the preferred face rather than changing age or blocking recruitment. */
+/** Best effort within the age cohort and the faces his origin may wear. Preserve all finishes and every non-visual field.
+ * Exhaustion repeats the preferred face rather than changing age or origin, or blocking recruitment. */
 export function distinctOfficerFace(e: Executive, used: Set<PaintedSitter>): Executive {
   const p=readPaintedPortrait(e.portrait);
   if (!p || e.self) return e;
   let sitter=p.sitter;
   if (used.has(sitter)) {
-    const pool=catalogRevisionOne({gender:'male',age:portraitAgeAt(e.age ?? 45,0)});
+    const age=portraitAgeAt(e.age ?? 45,0), fits=faces(originOfName(e.name));
+    const pool=PORTRAIT_CATALOG.filter(s=>s.gender==='male' && s.age===age && !!s.ancestry && fits.includes(s.ancestry));
     const start=pool.findIndex(s=>s.id===sitter);
     for (let i=1;i<=pool.length;i++) {
       const id=pool[(Math.max(0,start)+i)%pool.length]!.id;

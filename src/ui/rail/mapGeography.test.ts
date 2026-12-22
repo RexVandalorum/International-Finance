@@ -36,7 +36,8 @@ describe.each(RAIL_SCENARIOS.map((s) => s.id))('the map of %s', (id) => {
   it('keeps every town out of the water', () => {
     const { m, cities } = shapesFor(id);
     const water = m.water.map((w) => w.shape);
-    const wet = cities.filter((c) => inWater(m.project(c.lon, c.lat), water)).map((c) => c.id);
+    // Edge towns are drawn at the border toward the real place, which may be over the sea.
+    const wet = cities.filter((c) => !c.edge && inWater(m.project(c.lon, c.lat), water)).map((c) => c.id);
     const wetPlaces = [...PLACES, ...VILLAGES].filter((p) => inWater(m.project(...p.at), water)).map((p) => p.name);
     expect([...wet, ...wetPlaces]).toEqual([]);
   });
@@ -44,7 +45,7 @@ describe.each(RAIL_SCENARIOS.map((s) => s.id))('the map of %s', (id) => {
   it('puts no town in the middle of a river', () => {
     const { m, cities } = shapesFor(id);
     const wet: string[] = [];
-    for (const c of cities) {
+    for (const c of cities.filter((t) => !t.edge)) {
       const p = m.project(c.lon, c.lat);
       // Twin towns facing each other over the river leave it less room.
       const twin = Math.min(...cities.filter((o) => o !== c).map((o) => Math.hypot(...m.project(o.lon, o.lat).map((v, i) => v - p[i]!) as P)));

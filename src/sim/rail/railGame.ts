@@ -39,6 +39,7 @@ import { inDisgrace, type Motion } from './board';
 import { difficultyOf, type Difficulty } from './difficulty';
 import { extrasShock, foundedPrice, PROSPECT_NOISE, runRateEarnings, stallShock, thin, THIN_FLOAT } from './prospects';
 import { possessionsValue, type ItemId, type Match, type Personal } from './personal';
+import { lineOpen, withOwnedLines } from './edgeTowns';
 import { fortuneScale, roundFortune } from './fortune';
 import { type MergerOffer } from './baronMergers';
 import { directorLoansOwed, isDirectorLoan } from './directorLoans';
@@ -278,7 +279,7 @@ const remember = <T,>(m: Map<string, T>, k: string, v: T) => {
  * again when these all match the last call's: the long key is built only when
  * something changed (or the state was copied, which gives new references).
  */
-type WorldInputs = { scenarioId: string; finds?: Find[]; promoted?: PromotedTown[]; cut?: Record<string, string[]>; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }>; sandbox?: Sandbox; wound?: string[]; trunks?: { pairs?: Record<string, number> }; gaugeDay?: { done?: boolean } };
+type WorldInputs = { scenarioId: string; finds?: Find[]; promoted?: PromotedTown[]; cut?: Record<string, string[]>; founded?: Railroad[]; built?: BuiltSegment[]; upgrades?: TrackUpgrade[]; merged?: Record<string, string>; gauges?: Record<string, Gauge>; renamed?: Record<string, { name: string; short: string }>; sandbox?: Sandbox; wound?: string[]; trunks?: { pairs?: Record<string, number> }; gaugeDay?: { done?: boolean }; beyond?: string[] };
 let lastWorld: { sig: unknown[]; world: World } | undefined;
 // A route shape includes weights and spur endpoints, not just company and
 // station ids. Sandbox roads reuse ids between seeds; spun-off roads may
@@ -318,6 +319,8 @@ function worldSignature(state: WorldInputs): unknown[] {
   for (const w of state.wound ?? []) sig.push(w);
   sig.push('|');
   sig.push(state.gaugeDay?.done);
+  sig.push('|');
+  for (const k of state.beyond ?? []) sig.push(k);
   const pairs = state.trunks?.pairs;
   for (const k in pairs ?? {}) sig.push(k, pairs![k]);
   const sb = state.sandbox;
@@ -365,7 +368,7 @@ function worldFor(state: WorldInputs): World {
   const pairKey = pairs && Object.keys(pairs).length ? `|ix:${Object.entries(pairs).map(([k, v]) => `${k}=${v}`).join(',')}` : '';
   const foundedTrack = founded.filter(r => r.segments.length);
   const foundedShape = foundedTrack.length ? `|ft:${JSON.stringify(foundedTrack.map(roadShape))}` : '';
-  const shapeKey = `${Object.entries(merged).map(([k, v]) => `${k}>${v}`).join(',')}|${Object.entries(gauges).map(([k, v]) => `${k}=${v}`).join(',')}${sandKey}${cutKey}${pairKey}${foundedShape}${state.gaugeDay?.done ? '|shut' : ''}`;
+  const shapeKey = `${Object.entries(merged).map(([k, v]) => `${k}>${v}`).join(',')}|${Object.entries(gauges).map(([k, v]) => `${k}=${v}`).join(',')}${sandKey}${cutKey}${pairKey}${foundedShape}${state.gaugeDay?.done ? '|shut' : ''}${state.beyond?.length ? `|bx:${state.beyond.join(',')}` : ''}`;
   const nameKey = Object.keys(renamed).length ? `|${Object.entries(renamed).map(([k, v]) => `${k}:${v.name}:${v.short}`).join(',')}` : '';
   const promoted = state.promoted ?? [];
   const trackKey = `${state.scenarioId}|${shapeKey}${promoted.length ? `|v:${JSON.stringify(promoted.map(townShape))}` : ''}|${JSON.stringify(built.map(builtShape))}`;
@@ -376,7 +379,8 @@ function worldFor(state: WorldInputs): World {
   let world = worlds.get(key);
   if (!world) {
     const base = getRailScenario(state.scenarioId);
-    const all = [...base.railroads, ...madeRoads, ...founded];
+    // Lines beyond the map that a road owns are its track, from the day they open.
+    const all = [...withOwnedLines(base.railroads, base.edgeLines, state.beyond), ...madeRoads, ...founded];
     const railroads = all.filter((rr) => !merged[rr.id] && !closed.includes(rr.id)).map((rr0) => {
       const rr = renamed[rr0.id] ? { ...rr0, ...renamed[rr0.id]! } : rr0;
       const extra = built.filter((b) => b.railroad === rr.id);
@@ -413,7 +417,8 @@ function worldFor(state: WorldInputs): World {
     const struckAt = new Map(struck.map((f) => [f.city, f.industry]));
     const cities0 = promoted.length ? [...base.cities, ...promotedCities(promoted)] : base.cities;
     const cities = struckAt.size ? cities0.map((c) => (struckAt.has(c.id) && !c.industry ? { ...c, industry: struckAt.get(c.id)! } : c)) : cities0;
-    const scenario = founded.length || built.length || upgrades.length || promoted.length || struck.length || shapeKey !== '|' || nameKey ? { ...base, railroads, barons, ...(cities !== base.cities ? { cities } : {}), ...(shift ? { startYear: base.startYear + shift, endYear: base.endYear + shift } : {}) } : base;
+    const lines = base.edgeLines?.length ? { edgeLines: base.edgeLines.filter((l) => lineOpen(l, state.beyond)).map(({ opens: _o, ...l }) => l) } : {};
+    const scenario = founded.length || built.length || upgrades.length || promoted.length || struck.length || shapeKey !== '|' || nameKey || base.edgeLines?.length ? { ...base, railroads, barons, ...(cities !== base.cities ? { cities } : {}), ...(shift ? { startYear: base.startYear + shift, endYear: base.endYear + shift } : {}), ...lines } : base;
     const network = buildNetwork(scenario, pairs, state.gaugeDay?.done);
     let plan = flowCache.get(trackKey);
     if (!plan) {
@@ -942,6 +947,8 @@ export interface RailGameState {
   projects: Project[];
   /** Track opened since the game began. */
   built: BuiltSegment[];
+  /** Lines beyond the map that have opened on their dates, by edgeTowns.lineKey. */
+  beyond?: string[];
   /** Second tracks and steel laid on existing lines. */
   upgrades?: TrackUpgrade[];
   /** Roads you have folded into others: target to buyer. */

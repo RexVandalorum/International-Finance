@@ -11,6 +11,7 @@ import { opinionIn } from './opinion';
 import { favours, IOU_MONTHS } from './favours';
 import { coin } from './money';
 import { flipWords, governorParty, nowOf, partyTilt, racePartiesOf, seatFromRecord, shiftSeats, type SeatResult } from './parties';
+import { onMapCities } from './edgeTowns';
 
 // Elections every November. State legislatures and Congress every two years,
 // governors and the President every four. A new legislature starts from the
@@ -185,7 +186,7 @@ function drawRaces(state: RailGameState, rng: Rng): void {
   const { network } = worldOf(state);
   state.races = [];
   for (const body of [...playerStates(state)].filter((s) => LEGISLATURES[s] && s !== CONGRESS).sort()) {
-    const towns = [...network.cities.values()].filter((c) => c.state === body).sort((a, b) => b.population - a.population);
+    const towns = onMapCities(network.cities.values()).filter((c) => c.state === body).sort((a, b) => b.population - a.population);
     for (let k = 0; k < RACES_PER_STATE; k++) {
       const town = towns.length ? towns[Math.floor(rng.next() * Math.min(towns.length, 8))]! : undefined;
       const seat = town ? `the ${town.name} district` : `the ${ORDINAL[Math.floor(rng.next() * ORDINAL.length)]} district`;

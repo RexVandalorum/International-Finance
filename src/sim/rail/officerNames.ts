@@ -1,9 +1,8 @@
-import { isMania, inNation, isGermany } from './era';
+import { drawOrigin, ORIGINS, scenarioStart, type Origin } from './peopleOrigins';
 
-// Names for the men who take posts with your roads and companies. American
-// names are the Yankee, Knickerbocker, Pennsylvania-Dutch, Scots-Irish and
-// Southern names of the railroad offices of the 1840s to the 1880s; British
-// ones those of the railway boardrooms and engine sheds of the 1840s.
+// Names for the men who take posts with your roads and companies. The name
+// pools by origin live in peopleOrigins.ts; these older flat lists are kept
+// for the sandbox's made-up barons.
 
 const AMERICAN_FIRST = [
   'Horace', 'Silas', 'Ezra', 'Josiah', 'Amos', 'Elihu', 'Thaddeus', 'Cyrus', 'Hiram', 'Gideon', 'Ambrose', 'Lucius', 'Erastus', 'Zenas', 'Orrin', 'Rufus',
@@ -27,18 +26,6 @@ const BRITISH_LAST = [
   'Mounsey', 'Dodds', 'Liddell', 'Ridley', 'Heathcote', 'Fawcett',
   'Armitage', 'Bramley', 'Crossley', 'Holroyd', 'Oddie', 'Raistrick', 'Scarth', 'Thwaite', 'Wardle', 'Yeadon', 'Dalrymple', 'Macgregor', 'Blenkinsop', 'Atherton', 'Cholmondeley', 'Pemberton', 'Haworth', 'Greenhalgh', 'Entwistle', 'Shuttleworth', 'Ainsley', 'Featherstone', 'Grimshaw', 'Trelawny', 'Penrose',
 ];
-const GERMAN_FIRST = [
-  'Friedrich', 'Wilhelm', 'Heinrich', 'Karl', 'Johann', 'August', 'Ludwig', 'Ernst', 'Georg', 'Hermann', 'Gustav', 'Eduard', 'Julius', 'Otto', 'Theodor', 'Rudolf',
-  'Ferdinand', 'Franz', 'Joseph', 'Anton', 'Peter', 'Gottfried', 'Christian', 'Adolf', 'Albert', 'Moritz', 'Emil', 'Hugo', 'Konrad', 'Leopold', 'Matthias', 'Robert',
-  'Gottlieb', 'Philipp', 'Jakob', 'Samuel', 'Bernhard', 'Alexander', 'Viktor', 'Max', 'Leonhard', 'Benedikt',
-];
-const GERMAN_LAST = [
-  'Achenbach', 'Bachmann', 'Baumgarten', 'Behrends', 'Biedermann', 'Brandis', 'Brockhoff', 'Brüggemann', 'Clausen', 'Crusius', 'Dahlmann', 'Ebeling', 'Eichhorn', 'Falkenberg', 'Fassbender', 'Gebhardt',
-  'Gerlach', 'Grothe', 'Hagedorn', 'Hartmann', 'Heidenreich', 'Heyden', 'Holtzendorff', 'Immermann', 'Jansen', 'Kaltenbach', 'Kestner', 'Kirchhoff', 'Klingemann', 'Koppen', 'Kramer', 'Kretschmer',
-  'Lindau', 'Lorenz', 'Lüdecke', 'Merkel', 'Mittweide', 'Neuhaus', 'Oppermann', 'Osterwald', 'Petersen', 'Pfeiffer', 'Quandt', 'Rabe', 'Reichenbach', 'Reinhold', 'Riedel', 'Rosenkranz',
-  'Sandkuhl', 'Schlegel', 'Schmitz', 'Schönfeld', 'Schrader', 'Seydlitz', 'Siebel', 'Steinhäuser', 'Strack', 'Tillmanns', 'Uhlig', 'Vogelsang', 'Wallenstein', 'Wegener', 'Weidenmüller', 'Winterfeld',
-  'Wolters', 'Ziegler', 'Zimmermann', 'von Arnstedt', 'von der Recke', 'von Lettow', 'von Quast', 'Hirsch', 'Friedländer', 'Lazarus',
-];
 const LETTERS = 'ABCDEFGHJKLMNPRSTW';
 
 /** A small deterministic hash of a string, 0 to 1. */
@@ -48,19 +35,34 @@ function h(s: string): number {
   return (x >>> 0) / 4294967296;
 }
 
-/**
- * A name for the i-th of a list of candidates drawn from one key. The three of
- * a list never share a surname; some go by a middle initial, as men did on
- * letterheads and in the papers.
- */
-export function officerName(scenarioId: string, key: string, i: number): string {
-  const british = isMania(scenarioId);
-  const first = inNation(scenarioId, AMERICAN_FIRST, BRITISH_FIRST, GERMAN_FIRST);
-  const last = inNation(scenarioId, AMERICAN_LAST, BRITISH_LAST, GERMAN_LAST);
-  const f = first[(Math.floor(h(`${key}|${i}|f`) * first.length) + i * 11) % first.length]!;
-  const l = last[(Math.floor(h(`${key}|l`) * last.length) + i * 17) % last.length]!;
-  const m = h(`${key}|${i}|m`);
-  return m < (british ? 0.15 : isGermany(scenarioId) ? 0 : 0.45) ? `${f} ${LETTERS[Math.floor((m * 97) % 1 * LETTERS.length)]}. ${l}` : `${f} ${l}`;
+/** Who a generated man is: his name, the origin it came from, and what picks his face. */
+export interface Identity {
+  name: string;
+  origin: Origin;
+  /** The list's key; with the slot it picks his face so a list's men differ. */
+  faceKey: string;
+  slot: number;
 }
 
-export const NAME_POOLS = { AMERICAN_FIRST, AMERICAN_LAST, BRITISH_FIRST, BRITISH_LAST, GERMAN_FIRST, GERMAN_LAST };
+/**
+ * The i-th of a list of candidates drawn from one key. Each man's origin is
+ * drawn from the scenario's region and the year, and his name and later his
+ * face both come from it. The three of a list never share a surname; some go
+ * by a middle initial, as men did on letterheads and in the papers.
+ */
+export function officerIdentity(scenarioId: string, key: string, i: number, year = scenarioStart(scenarioId)): Identity {
+  const origin = drawOrigin(scenarioId, year, h(`${key}|${i}|origin`));
+  const { first, last, initial } = ORIGINS[origin];
+  const f = first[(Math.floor(h(`${key}|${i}|f`) * first.length) + i * 11) % first.length]!;
+  const l = last[(Math.floor(h(`${key}|${origin}|l`) * last.length) + i) % last.length]!;
+  const m = h(`${key}|${i}|m`);
+  const name = m < initial ? `${f} ${LETTERS[Math.floor((m * 97) % 1 * LETTERS.length)]}. ${l}` : `${f} ${l}`;
+  return { name, origin, faceKey: key, slot: i };
+}
+
+/** Just the name of the i-th man of a list. */
+export function officerName(scenarioId: string, key: string, i: number, year?: number): string {
+  return officerIdentity(scenarioId, key, i, year).name;
+}
+
+export const NAME_POOLS = { AMERICAN_FIRST, AMERICAN_LAST, BRITISH_FIRST, BRITISH_LAST };

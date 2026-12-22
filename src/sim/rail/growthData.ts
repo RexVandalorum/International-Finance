@@ -3,6 +3,7 @@ import { NYC_MORE_CENSUS } from './scenarios/nyCentralTowns';
 import { GATEWAY_CENSUS } from './scenarios/gatewayTowns';
 import { SOUTH_CENSUS } from './scenarios/southTowns';
 import { GERMAN_CENSUS, GERMAN_CENSUS_YEARS } from './scenarios/germanTowns';
+import { EDGE_CENSUS } from './scenarios/edgeTowns';
 
 // The census figures that city growth follows in a historic game, and the
 // tides of people that drive it: immigrants landing at the seaports, and
@@ -680,3 +681,5 @@ export const LANDING_PLACE: Record<string, Record<string, string>> = {
   'south-1865': { baltimore: 'Locust Point', 'new-orleans': 'the New Orleans levee', galveston: 'the Galveston wharves', charleston: 'the Charleston wharves', savannah: 'the Savannah bluff' },
   'pacific-race-1864': { chicago: 'the emigrant trains at Chicago', 'st-louis': 'the St. Louis levee', milwaukee: 'the Milwaukee docks', 'san-francisco': 'the Pacific Mail wharf' },
 };
+// The edge towns off each map grow by their own censuses.
+for (const [id, rows] of Object.entries(EDGE_CENSUS)) CENSUS[id] = { ...(CENSUS[id] ?? {}), ...rows };

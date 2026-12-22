@@ -1,7 +1,8 @@
 import { nextRandom, type Rng } from '../rng';
 import { eraOf, isMania, isPacific, isSouth, inNation, nationOf, type Nation, isGermany } from './era';
 import { cottonTown } from './cotton';
-import { cityNumber, milesFrom, railroadsAt, type Network } from './network';
+import { cityNumber, milesFrom, railroadsAt, roadIn, type Network } from './network';
+import { isBeyond, onMapCities } from './edgeTowns';
 import { haulTaper, type Shipment } from './operations';
 import { pointMiles } from './towns';
 import { coin } from './money';
@@ -773,7 +774,7 @@ function railhead(network: Network, cityId: string, drive?: number): { city: str
   if (!drive) return null;
   const here = network.cities.get(cityId)!;
   let best: { city: string; miles: number } | null = null;
-  for (const c of network.scenario.cities) {
+  for (const c of onMapCities(network.scenario.cities)) {
     if (!network.edges.get(c.id)?.length) continue;
     const m = pointMiles([here.lon, here.lat], [c.lon, c.lat]) * 1.15;
     if (m <= drive && (!best || m < best.miles)) best = { city: c.id, miles: m };
@@ -821,7 +822,7 @@ export function chargePerTon(network: Network, route: Route, freight: Freight, r
   const taper = haulTaper(route.miles);
   let c = 0;
   for (const leg of route.legs) {
-    const rr = network.railroads.get(leg.railroad)!;
+    const rr = roadIn(network, leg.railroad)!;
     c += (leg.miles * BASE_RATE[freight] * (rates[rr.id] ?? rr.rateIndex ?? 1) * taper) / 100;
   }
   return c + route.interchanges.length * INTERCHANGE_COST + route.gaugeBreaks.length * GAUGE_BREAK_COST;
@@ -1077,7 +1078,9 @@ function integrate(ctx: PlanContext, list: Works[]): void {
 function payCarriers(plan: WorksPlan, ctx: PlanContext, options: RouteOption[], tons: number, freight: Freight): void {
   for (const o of options) {
     for (const leg of o.route.legs) {
-      const rr = ctx.network.railroads.get(leg.railroad)!;
+      const rr = roadIn(ctx.network, leg.railroad)!;
+      // The connecting lines beyond the map are paid off it.
+      if (isBeyond(rr.id)) continue;
       plan.carriers[rr.id] = (plan.carriers[rr.id] ?? 0) + (o.share * tons * leg.miles * BASE_RATE[freight] * (ctx.rates[rr.id] ?? rr.rateIndex ?? 1) * haulTaper(o.route.miles)) / 100;
     }
   }

@@ -1,4 +1,5 @@
 import type { Baron, City, Railroad, RailScenario } from '../types';
+import { edgeLinesOf, edgeTownsOf } from './edgeTowns';
 
 // The race for the Pacific: the West, 1864 to 1880.
 //
@@ -399,7 +400,8 @@ export const pacificRace1864: RailScenario = {
   endYear: 1880,
   startingCash: 500_000,
   opening: 'The war goes on, the Union Pacific has not laid a mile, and no railroad from the East has reached the Missouri. The first line to meet the Pacific road will carry the trade of a continent.',
-  cities,
+  cities: [...cities, ...edgeTownsOf('pacific-race-1864')],
+  edgeLines: edgeLinesOf('pacific-race-1864'),
   railroads,
   barons,
   sourceNote: 'Routes and mileages follow the lines as they stood in January 1864, and the plans of each company as they were carried out. Capital figures are approximate, chosen to show each company\'s size against the others.',

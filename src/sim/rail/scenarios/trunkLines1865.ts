@@ -1,4 +1,5 @@
 import type { Baron, City, Railroad, RailScenario, Segment } from '../types';
+import { edgeLinesOf, edgeTownsOf } from './edgeTowns';
 
 // The trunk line wars: New York to Chicago, 1865 to 1880.
 // Mileages are close to the period figures. Populations are rounded from the
@@ -596,7 +597,8 @@ export const trunkLines1865: RailScenario = {
   startYear: 1865,
   endYear: 1880,
   startingCash: 1_000_000,
-  cities,
+  cities: [...cities, ...edgeTownsOf('trunk-lines-1865')],
+  edgeLines: edgeLinesOf('trunk-lines-1865'),
   railroads,
   barons,
   sourceNote: 'Routes and mileages follow the lines as they stood in 1865. Capital figures are approximate, chosen to show each company\'s size against the others.',

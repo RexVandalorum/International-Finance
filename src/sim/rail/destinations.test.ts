@@ -6,12 +6,13 @@ import { railwayMania1844 } from './scenarios/railwayMania1844';
 
 describe('places to build to', () => {
   it('gives the Mania, the Central and Indiana their towns to build to', () => {
-    expect(railwayMania1844.cities.length).toBe(146);
-    expect(nyCentral1853.cities.length).toBe(124);
+    // Each with its edge towns off the map: three for the Mania and the Central, four for Indiana.
+    expect(railwayMania1844.cities.length).toBe(149);
+    expect(nyCentral1853.cities.length).toBe(127);
     // Most of the Central's added towns lie beyond New York.
     expect(nyCentral1853.cities.filter((c) => c.state !== 'New York').length).toBeGreaterThan(70);
     // Indiana's neighbours have about seven tenths of its towns to the square mile.
-    expect(indiana1840.cities.length).toBe(386);
+    expect(indiana1840.cities.length).toBe(390);
     const indiana = indiana1840.cities.filter((c) => c.state === 'Indiana').length;
     expect(indiana1840.cities.length - indiana).toBeGreaterThan(200);
   });
@@ -22,7 +23,8 @@ describe('places to build to', () => {
       expect(new Set(ids).size, s.id).toBe(ids.length);
       for (const c of s.cities) {
         expect(CENSUS[s.id]![c.id], `${s.id} ${c.id}`).toHaveLength(4);
-        if (s.bounds) {
+        // Edge towns stand at the border, toward the real place off the map.
+        if (s.bounds && !c.edge) {
           expect(c.lon, c.id).toBeGreaterThan(s.bounds.west);
           expect(c.lon, c.id).toBeLessThan(s.bounds.east);
           expect(c.lat, c.id).toBeGreaterThan(s.bounds.south);
