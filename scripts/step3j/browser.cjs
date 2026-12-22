@@ -229,7 +229,8 @@ function init({prefix,mode}) {
    await perf.evaluate(()=>{const m=window.__releaseMetrics;m.active=true;m.start=performance.now();m.dates.push({at:m.start,text:document.querySelector('.dateline').textContent});});
    await speed(perf,'4×').click();
    await waitClose(perf,n+1);await report(perf).waitFor();
-   await report(perf).getByRole('button',{name:'Carry on, paused',exact:true}).click();
+   await report(perf).getByRole('button',{name:'Pause after report',exact:true}).click();
+   await report(perf).getByRole('button',{name:'Carry On',exact:true}).click();
    await report(perf).waitFor({state:'detached'});
    await speed(perf,'4×').click();
    await waitClose(perf,n+2);await report(perf).waitFor();
@@ -255,7 +256,8 @@ function init({prefix,mode}) {
      firstDate:first.text,lastDate:last.text
    };
    console.log('PERFORMANCE',JSON.stringify(result.performance));
-   await report(perf).getByRole('button',{name:'Carry on, paused',exact:true}).click();
+   await report(perf).getByRole('button',{name:'Pause after report',exact:true}).click();
+   await report(perf).getByRole('button',{name:'Carry On',exact:true}).click();
    await perf.getByRole('button',{name:'Traffic',exact:true}).click();
    await perf.waitForFunction(()=>document.querySelector('.map-stage .track .segment title')?.textContent.includes('tons and passengers'));
    await perf.getByRole('button',{name:'Town names',exact:true}).click();

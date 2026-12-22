@@ -14,7 +14,7 @@ import { Holdings } from './Holdings';
 import { PeriodGazette, type GazettePrefs } from './Gazette';
 import { PersonalAccounts, Road } from './Report';
 import { FROM_LABEL } from './AgentWord';
-import { SPEED_WORD } from './EventPopup';
+import { SPEEDS, type Speed } from './Clock';
 import type { Selection } from './selection';
 import './baronsDesk.css';
 
@@ -25,7 +25,7 @@ type Props={
   game:RailGameState;network:Network;worth:number;closed:boolean;modal:boolean;gazettePrefs:GazettePrefs;
   onTarget:(target:DeskTarget)=>void;onSelect:(s:Selection)=>void;
   every:ReportEvery;setEvery:(e:ReportEvery)=>void;popUp:boolean;setPopUp:(v:boolean)=>void;
-  resumeSpeed:number;morePending:boolean;onResume:()=>void;onClose?:()=>void;
+  resumeSpeed:Speed;onContinue:(speed:Speed)=>void;onClose?:()=>void;
 };
 const delta=(v:number)=><span className={v<0?'down':v>0?'up':''}>{v>0?'+':''}{money(v)}</span>;
 const line=(label:string,value:ReactNode)=><div className="tib-desk-row" key={label}><span>{label}</span><strong>{value}</strong></div>;
@@ -38,6 +38,8 @@ function Orders({items}:{items:History['actions']}){
 }
 export function BaronsDesk(p:Props){
   const {game,network,worth,onTarget,onSelect,closed,modal}=p;
+  const [chosenSpeed,setChosenSpeed]=useState<Speed | null>(null);
+  const selectedSpeed=chosenSpeed ?? p.resumeSpeed;
   const [tab,setTab]=useState<Tab>('Overview');
   const [period,setPeriod]=useState<keyof typeof periods>(closed?p.every:'quarterly');
   const [query,setQuery]=useState('');
@@ -105,17 +107,22 @@ export function BaronsDesk(p:Props){
           }}>{options.map(i=><option value={i} key={i}>{monthName(i)}</option>)}</select></label>)}
       </div>}
       <div className="tib-desk-row desk-delivery">
-        <label><input type="checkbox" checked={p.popUp} onChange={e=>p.setPopUp(e.target.checked)}/>Pop up automatically</label>
-        <select value={p.every} aria-label="Report frequency" onChange={e=>p.setEvery(e.target.value as ReportEvery)}>
-          {(Object.keys(REPORT_LABEL) as ReportEvery[]).map(k=><option key={k} value={k}>{REPORT_LABEL[k]}</option>)}
-        </select>
+        <div className="desk-delivery-options">
+          <label><input type="checkbox" checked={p.popUp} onChange={e=>p.setPopUp(e.target.checked)}/>Pop up automatically</label>
+          <select value={p.every} aria-label="Report frequency" onChange={e=>p.setEvery(e.target.value as ReportEvery)}>
+            {(Object.keys(REPORT_LABEL) as ReportEvery[]).map(k=><option key={k} value={k}>{REPORT_LABEL[k]}</option>)}
+          </select>
+        </div>
+        {p.onClose&&<div className="desk-continue">
+          <button type="button" className="primary" onClick={()=>p.onContinue(selectedSpeed)}>Carry On</button>
+          <div className="desk-speed" role="group" aria-label="Speed after report">
+            <button type="button" aria-label="Pause after report" title="Stay paused" aria-pressed={selectedSpeed===0} onClick={()=>setChosenSpeed(0)}>❚❚</button>
+            {SPEEDS.map((s,i)=><button key={s} type="button" aria-label={`${s===0.5?'½':s}× speed after report`} title={`${s===0.5?'½':s}× speed`} aria-pressed={selectedSpeed===s} onClick={()=>setChosenSpeed(s)}>{'▶'.repeat(i+1)}</button>)}
+          </div>
+        </div>}
       </div>
       {!p.popUp&&<small>Reports will pause the game in this drawer.</small>}
       {closed&&!p.onClose&&<button className="link" onClick={()=>onTarget({drawer:'desk'})}>← Return to live Desk</button>}
-      {p.onClose&&<div className="tib-desk-row desk-continue">
-        <button onClick={p.onClose}>Carry on, paused</button>
-        {p.resumeSpeed>0&&<button className="primary" onClick={p.onResume}>{p.morePending?'Review next notice':'Carry on at '+(SPEED_WORD[p.resumeSpeed]??'speed')}</button>}
-      </div>}
     </header>
     <nav className="desk-tabs" role="tablist" aria-label="Baron’s Desk views">
       {tabs.map((t,i)=><button key={t} role="tab" tabIndex={tab===t?0:-1} aria-selected={tab===t}

@@ -45,12 +45,28 @@ async function testScheduled(p,file,frequency,pop){
  await panel.locator('.desk-books summary').click();
  assert.ok((await panel.locator('.desk-books').innerText()).includes('Your Own Account'));
  await panel.locator('.desk-books summary').click();
+ const controls=panel.getByRole('group',{name:'Speed after report'});
+ const selected=pop&&frequency==='Yearly'?'1× speed after report':'Pause after report';
+ await controls.getByRole('button',{name:selected,exact:true}).click();
+ assert.equal(await controls.getByRole('button',{name:selected,exact:true}).getAttribute('aria-pressed'),'true');
  if(pop){
-   await panel.getByRole('button',{name:'Carry on, paused',exact:true}).click();await popup(p).waitFor({state:'detached'});
+   const [check,select,carry]=await Promise.all([
+     panel.getByRole('checkbox',{name:'Pop up automatically'}).boundingBox(),
+     panel.getByRole('combobox',{name:'Report frequency'}).boundingBox(),
+     panel.getByRole('button',{name:'Carry On',exact:true}).boundingBox()]);
+   assert.ok(Math.abs(check.y-select.y)<10&&Math.abs(carry.y-select.y)<10,'delivery and carry controls share a line');
+ }
+ await panel.getByRole('button',{name:'Carry On',exact:true}).click();
+ if(pop){
+   await popup(p).waitFor({state:'detached'});
    await p.getByRole('tablist',{name:'Markets',exact:true}).waitFor();
  }else{
-   assert.equal(await tabs(p).getByRole('tab',{name:'Overview'}).getAttribute('aria-selected'),'true');
-   await map(p).waitFor();await panel.getByRole('button',{name:'Carry on, paused'}).click();
+   await map(p).waitFor();
+ }
+ if(selected==='1× speed after report'){
+   await p.getByRole('button',{name:'1× speed',exact:true}).waitFor();
+   await p.waitForFunction(()=>document.querySelector('[aria-label="1× speed"]')?.getAttribute('aria-pressed')==='true');
+   await p.getByRole('button',{name:'Pause',exact:true}).click();
  }
  await p.waitForTimeout(600);assert.equal(await p.locator('.dateline').innerText(),date,'dismissal stays paused');
  console.log('PASS scheduled '+frequency+' report '+(pop?'pop-up':'drawer')+' pauses and dismisses correctly');
@@ -115,6 +131,14 @@ async function testScheduled(p,file,frequency,pop){
    await companies.getByRole('button',{name:'Open finances'}).first().click();
    const finance=p.getByRole('tab',{name:'Finances',exact:true});await finance.waitFor();
    assert.equal(await finance.getAttribute('aria-selected'),'true');await companies.waitFor();
+   await p.getByRole('tablist',{name:'Railroad report'}).getByRole('tab',{name:'Management',exact:true}).click();
+   const yours=p.locator('.boardroom .seat.yours');
+   await yours.first().waitFor();
+   assert.equal(await yours.first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(224, 66, 11)');
+   const color=p.getByLabel('Color for your roads');
+   await color.evaluate(e=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,'#2784d6');e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));});
+   await p.waitForFunction(()=>getComputedStyle(document.querySelector('.boardroom .seat.yours')).backgroundColor==='rgb(39, 132, 214)');
+   await color.evaluate(e=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,'#e0420b');e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));});
    await p.keyboard.press('Escape');
    await tab(p,'Overview');await overview(p).getByRole('button',{name:'Open markets',exact:true}).click();
    await p.getByRole('tablist',{name:'Markets',exact:true}).waitFor();

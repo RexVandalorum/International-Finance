@@ -20,7 +20,17 @@
 .desk-period,.desk-range,.desk-tabs,.desk-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 .desk-range,.desk-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
 .desk-range label{display:grid;gap:2px}
-.desk-delivery{font-size:.86rem}
+.desk-delivery{font-size:.86rem;gap:6px 12px}
+.desk-delivery-options,.desk-continue,.desk-speed{display:flex;align-items:center;gap:6px}
+.desk-delivery-options,.desk-continue{flex-wrap:wrap}
+.desk-delivery-options{justify-content:flex-start}
+.desk-continue{margin-left:auto}
+.desk-speed{gap:0;white-space:nowrap}
+.barons-desk .desk-speed button{min-width:31px;min-height:29px;padding:3px 5px;border:1px solid var(--rule);background:var(--paper-row);color:var(--ink);font-size:.72rem}
+.barons-desk .desk-speed button+button{border-left:0}
+.barons-desk .desk-speed button:first-child{border-radius:3px 0 0 3px}
+.barons-desk .desk-speed button:last-child{border-radius:0 3px 3px 0}
+.barons-desk .desk-continue .primary{white-space:nowrap;padding:4px 10px}
 .barons-desk .desk-delivery label{white-space:nowrap;cursor:pointer}
 .barons-desk .desk-delivery select{width:auto}
 .barons-desk .desk-edit button,.barons-desk .tile-editor button:not(.link),.barons-desk .desk-continue button:not(.primary){border:1px solid var(--rule);border-radius:3px;background:var(--paper-row);color:var(--ink);padding:4px 9px}

@@ -15,7 +15,7 @@ import { navigationOpen, newRailGame, RAIL_SCENARIOS, worldOf, railNetWorth, typ
 import { callRate } from '../../sim/rail/margin';
 import { grainWord, moneyWord } from '../../sim/rail/cycle';
 import { formatDate, formatDollars } from '../format';
-import { ClockControls, useClock } from './Clock';
+import { ClockControls, useClock, type Speed } from './Clock';
 import { orderedReasons, type PauseReason } from './pauseGate';
 import { arrivalDay, collectNewsPauses } from './pauseNews';
 import { EventPopup, PopupSettings, popsUp, usePopPrefs } from './EventPopup';
@@ -326,7 +326,11 @@ export function RailApp() {
   }, [report, reportWindow, drawer]);
   const closeReport = () => { setReport(false); setReportWindow(false); };
   const dismissReport = () => { clock.pause(); closeReport(); };
-  const resumeReport = () => { closeReport(); clock.resumeAfter(clock.resumeSpeed); };
+  const continueReport = (speed: Speed) => {
+    if (!speed) { dismissReport(); return; }
+    closeReport();
+    clock.resumeAfter(speed);
+  };
   // A single arrival cursor for all three optional news channels. A notice
   // cannot be lost simply because a report or another popup already stopped us.
   const [popPrefs, setPopPrefs] = usePopPrefs();
@@ -690,7 +694,7 @@ export function RailApp() {
       every={reportEvery} setEvery={setReportEvery} popUp={reportPopUp} setPopUp={setReportPopUp}
       onSelect={s=>{if(modal) dismissReport();select(s);}}
       onTarget={t=>{if(modal) dismissReport();deskTarget(t);}}
-      resumeSpeed={due?clock.resumeSpeed:0} morePending={reasons.length>1} onResume={resumeReport}
+      resumeSpeed={due?clock.resumeSpeed:0} onContinue={continueReport}
       onClose={due?()=>{dismissReport();if(!modal)setDrawer('desk');}:undefined}/>;
   };
   const content: Record<Drawer, () => ReactNode> = {
