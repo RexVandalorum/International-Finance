@@ -71,6 +71,8 @@ import { leasesMonth } from './leases';
 import { trunksMonth } from './trunks';
 import { terminalsMonth } from './terminals';
 import { armyMonth, rebuildMonth } from './reconstruction';
+import { endorsementsMonth, redemptionMonth } from './endorsements';
+import { convictsMonth } from './convicts';
 import { stateBillsMonth } from './stateBills';
 import { lobbyistMonth } from './lobbyist';
 import { legalMonth } from './legal';
@@ -143,6 +145,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'workforce', run: ({ next, news }) => workforceMonth(next, shorts(next), news) },
   { name: 'labor', run: ({ next }) => laborMonth(next) },
   { name: 'advice', run: ({ next, news }) => adviceMonth(next, news), book: 'Salaries and fees' },
+  { name: 'redemption', run: ({ next, news }) => redemptionMonth(next, news) },
   { name: 'parties', run: ({ next, news }) => partiesMonth(next, news) },
   { name: 'politics', run: ({ next, news }) => politicsMonth(next, news) },
   { name: 'federal', run: ({ next, rng, news }) => federalMonth(next, rng, news) },
@@ -169,6 +172,15 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'rivalDoubling', run: ({ next, rng, news }) => rivalDoubling(next, rng, news) },
   { name: 'regauge', run: ({ next, news }) => regaugeMonth(next, news) },
   { name: 'routeBills', run: ({ next, news }) => routeBillsMonth(next, news) },
+  {
+    name: 'endorsements',
+    run: ({ next, news }) => {
+      // State aid draws from a stream of its own, so the rest of the month runs as it would without it.
+      endorsementsMonth(next, new Rng((next.rngState ^ 0x6c8e9cf5) >>> 0), news);
+    },
+    book: 'Your cut of endorsed bonds',
+  },
+  { name: 'convicts', run: ({ next, news }) => convictsMonth(next, new Rng((next.rngState ^ 0x1b56c4e9) >>> 0), news), book: 'Leased convicts' },
   { name: 'bridges', run: ({ next, news }) => bridgesMonth(next, news), book: 'Building and charters' },
   { name: 'lenders', run: ({ next, news }) => lendersMonth(next, news) },
   { name: 'directorLoans', run: ({ next, news }) => directorLoansMonth(next, news), book: 'Interest and repayments on directors\' loans' },

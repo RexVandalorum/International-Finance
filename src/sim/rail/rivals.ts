@@ -7,6 +7,7 @@ import { foundRoad } from './promoters';
 import { hash } from './executives';
 import { isMania } from './era';
 import { rateCap } from './politics';
+import { promised } from './endorsements';
 import { BOARD_SEATS } from './board';
 import { CHARTER_COST, CHARTER_MONTHS, survey, surveyProblem } from './building';
 import { rivalTerminal } from './terminals';
@@ -501,7 +502,8 @@ export function startPlan(state: RailGameState, b: Baron, news: RailNews[]): boo
     // Only when the bankers would carry most of it.
     const t = trailing(c.results);
     const offer = bondOffer({ operatingIncome: t.gross - t.expenses, bondInterest: c.bondInterest, amount: s.cost * CONSTRUCTION_BOND_SHARE, market: state.market, buildingLeft: s.cost, constructionBonds: 0, crunch: state.creditCrunch > 0 });
-    if (!offer && c.treasury < s.cost * 0.5) continue;
+    // The bankers, the road's own till, or a state that has endorsed its bonds by the mile.
+    if (!offer && c.treasury < s.cost * 0.5 && promised(state, rid, from, to, s.miles) < s.cost * 0.1) continue;
     c.treasury -= CHARTER_COST;
     const states = chartersNeeded(state, rid, from, to);
     state.projects.push({ id: `p${state.nextId++}`, railroad: rid, owner: b.id, from, to, miles: s.miles, cost: s.cost, spent: 0, stage: states.length ? 'charter' : 'building', monthsLeft: states.length ? CHARTER_MONTHS : 0, ...(states.length ? { states } : {}), ...(spec.terminal ? { spec } : {}) });

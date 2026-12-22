@@ -317,7 +317,8 @@ export function applyBillMove(state: RailGameState, body: string, b: BillTrack, 
   b.support = Math.max(-1, Math.min(1, b.support + push * side));
   if (m.once && move !== 'testify') (b.used ??= []).push(move);
   const where = body === CONGRESS ? CONGRESS : `the ${body} legislature`;
-  const what = title.toLowerCase();
+  // A title that names a road keeps its capitals.
+  const what = /^(The|Honoring) /.test(title) ? title.charAt(0).toLowerCase() + title.slice(1) : title.toLowerCase();
   switch (move) {
     case 'testify':
       b.testified = true;

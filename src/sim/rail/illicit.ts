@@ -4,7 +4,7 @@ import type { RailGameState } from './railGame';
 // report can set it on a line of its own. The money is already in your cash;
 // this is only the tally.
 
-export type IllicitId = 'ring' | 'rebates' | 'milking' | 'pools' | 'corners';
+export type IllicitId = 'ring' | 'rebates' | 'milking' | 'pools' | 'corners' | 'endorsed' | 'convicts';
 
 export const ILLICIT_LABEL: Record<IllicitId, string> = {
   ring: 'Construction ring',
@@ -12,6 +12,8 @@ export const ILLICIT_LABEL: Record<IllicitId, string> = {
   milking: 'Milking your roads',
   pools: 'Pool profits',
   corners: 'Corners squeezed',
+  endorsed: 'Your cut of endorsed bonds',
+  convicts: 'Leased convicts',
 };
 
 export interface IllicitMonth {
