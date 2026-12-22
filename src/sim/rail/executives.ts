@@ -1,3 +1,5 @@
+import { newOfficerPortrait } from './npcPortraits';
+import type { PaintedPortrait } from './portraitDesign';
 import { priced } from './prices';
 import { nextCondition, PLAYER, UPKEEP_FOR, type Maintenance } from './control';
 import { rateCap } from './politics';
@@ -151,6 +153,8 @@ const TEMPERS = {
 } as const;
 
 export interface Executive {
+  /** Cosmetic only, absent on legacy or self-held posts. */
+  portrait?: PaintedPortrait;
   name: string;
   post: Post;
   temper: string;
@@ -300,6 +304,7 @@ export function makeOfficer(state: Pick<RailGameState, 'year' | 'scenarioId' | '
     hired: state.year,
     age: b.age,
     years: b.years,
+    portrait: newOfficerPortrait(state.scenarioId,key,b.age),
     ...(traits.length ? { traits } : {}),
     ...(post === 'president' ? (() => { const t = PRESIDENT_TRAITS[Math.floor(hash(key + 'trait') * PRESIDENT_TRAITS.length)]!; return t.trait ? { trait: t.trait } : {}; })() : {}),
   };

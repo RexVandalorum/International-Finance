@@ -16,7 +16,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test -- src/ui/paint/portrait.test.ts src/ui/paint/paintedPortrait.test.ts src/sim/rail/portraitCatalog.test.ts
+      - run: npm test -- src/ui/paint/portrait.test.ts src/ui/paint/paintedPortrait.test.ts src/sim/rail/portraitCatalog.test.ts src/ui/paint/npcPortraits.test.ts src/sim/rail/executives.test.ts src/sim/rail/boardHire.test.ts
       - run: npm run build
       - run: mkdir -p playtest && python scripts/graphics/inline.py dist 'playtest/The Iron Barons - Portrait Catalog.html'
       - run: npx vite-node scripts/portrait-studio/npc-preview.ts

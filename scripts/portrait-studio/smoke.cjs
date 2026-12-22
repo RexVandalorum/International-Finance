@@ -73,6 +73,14 @@ const url=pathToFileURL(path.resolve('playtest/The Iron Barons - Portrait Catalo
   assert.equal(await page.locator('.painted-portrait-backdrop').first().getAttribute('src'),back);
   assert.equal(await page.locator('.painted-portrait-ornament').first().getAttribute('src'),ornament);
   assert.match(await page.locator('.painted-portrait-fabric').first().getAttribute('class'),/fabric-charcoal/);
+  await page.getByRole('button',{name:'Agents',exact:true}).click();
+  const press=page.locator('.agent-press .agent-tile-head');
+  await press.click();
+  const row=page.getByRole('radiogroup',{name:'Newspaper Man'}).getByRole('radio').first();
+  const candidate=await row.locator('[data-npc-sitter]').getAttribute('data-npc-sitter');
+  await row.click();
+  assert.equal(await press.locator('[data-npc-sitter]').getAttribute('data-npc-sitter'),candidate);
+  await page.screenshot({path:'playtest/npc-agents-'+viewport.width+'.png',fullPage:true});
   assert.deepEqual(errors,[]);
   console.log('PASS',viewport.width,'identity, birth-year age, strict filters, no-match state, cosmetics and game persistence offline');
   await ctx.close();
