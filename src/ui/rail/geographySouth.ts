@@ -189,10 +189,19 @@ export const SOUTH_STATE_LINES: Pt[][] = [
   [[-80.52, 40.2], [-80.52, 39.72], [-75.79, 39.72], [-75.6, 39.84]],
   [[-75.79, 39.72], [-75.7, 38.46], [-75.07, 38.45]],
   [[-75.29, 38.027], [-75.42, 38.02], [-75.63, 37.96], [-75.9, 37.95]],
-  // Maryland's western line, and West Virginia from Virginia, Kentucky from Virginia.
-  [[-79.48, 39.72], [-79.48, 39.2], [-79.2, 39.4]],
-  [[-77.73, 39.32], [-78.1, 39.1], [-78.6, 38.9], [-79.3, 38.4], [-79.9, 38.0], [-80.3, 37.8], [-81.0, 37.5], [-81.7, 37.2], [-81.95, 37.53]],
-  [[-81.95, 37.53], [-82.3, 37.3], [-83.0, 36.85], [-83.68, 36.6]],
+  // Maryland's western line down to the Fairfax Stone, where the North Branch of the Potomac takes over.
+  [[-79.48, 39.72], [-79.48, 39.2], [-79.3, 39.3]],
+  // West Virginia from Virginia: the Blue Ridge, round Winchester, down the Shenandoah and Allegheny ridges to the Tug Fork.
+  [
+    [-77.73, 39.32], [-77.83, 39.13], [-78.03, 39.24], [-78.23, 39.37], [-78.34, 39.28], [-78.42, 39.15], [-78.56, 39.03],
+    [-78.75, 38.9], [-78.87, 38.76], [-79.05, 38.6], [-79.23, 38.48], [-79.48, 38.46], [-79.65, 38.57], [-79.8, 38.35],
+    [-79.95, 38.1], [-80.05, 37.95], [-80.2, 37.85], [-80.3, 37.68], [-80.28, 37.55], [-80.55, 37.48], [-80.85, 37.35],
+    [-81.1, 37.28], [-81.4, 37.2], [-81.68, 37.2], [-81.85, 37.32], [-81.95, 37.53],
+  ],
+  // The District, east of the Potomac since Alexandria went back to Virginia in 1846.
+  [[-77.11, 38.93], [-77.04, 39.0], [-76.91, 38.89], [-77.04, 38.79]],
+  // Kentucky from Virginia along Pine Mountain to the Cumberland Gap.
+  [[-81.95, 37.53], [-82.3, 37.3], [-82.6, 37.15], [-83.0, 36.85], [-83.68, 36.6]],
   // The line of Virginia, North Carolina and Kentucky west to the Tennessee and the Mississippi.
   [[-75.87, 36.55], [-81.68, 36.59], [-83.68, 36.6], [-86.5, 36.65], [-87.85, 36.64], [-88.07, 36.68], [-88.05, 36.5], [-89.5, 36.5]],
   // Tennessee from North Carolina along the Smokies, and the line of the thirty-fifth parallel.
