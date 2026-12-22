@@ -62,6 +62,8 @@ import { beyondSaving, bondsWorth, foreclosureSale, frozenWorks, resumeWorks, wi
 import { COOK_FACTOR, notorietyPremium, type DarkArt } from './darkArts';
 import { strikeEffect } from './events';
 import type { RouteAsk, RouteClaim } from './routeBills';
+import type { DebtCommission, EndorseAsk, Endorsement, Side } from './endorsements';
+import type { ConvictLease, Keep } from './convicts';
 import { aidFor, newLegislatures, TARIFF_FACTOR, type Legislature, type Tariff } from './politics';
 import {
   constructionFactor, overrule, runningCostFactor, safetyUpkeep, serviceFactor, stepCondition, upkeepFactor, wageCostFactor, treasurerDiscount,
@@ -1197,6 +1199,22 @@ export interface RailGameState {
   routeAsks?: Record<string, RouteAsk>;
   /** When a road the house refused may ask for a bill again, as railroad|bill to months since year 0. */
   routeRefused?: Record<string, number>;
+  /** Roads whose bonds a Southern state endorses by the mile, as railroad|state. */
+  endorsements?: Record<string, Endorsement>;
+  /** Requests for an endorsement before a house, as railroad|state. */
+  endorseAsks?: Record<string, EndorseAsk>;
+  /** When a road a house refused may ask it again, as railroad|state to months since year 0. */
+  endorseRefused?: Record<string, number>;
+  /** The Southern states whose houses have changed hands for good, and when, in months since year 0. */
+  redeemed?: Record<string, number>;
+  /** The side you put your money behind before a state changed hands. */
+  redemptionSides?: Record<string, Side>;
+  /** Commissions named to go through a state's endorsed bonds. */
+  debtCommissions?: Record<string, DebtCommission>;
+  /** Your leases of convicts, by state. */
+  convicts?: Record<string, ConvictLease>;
+  /** Men who died under leases you have given up. */
+  convictDead?: number;
   /** States that have defaulted on their debts. */
   defaulted?: string[];
   /** Roads you run that you are keeping out of a consolidation to come, by its id. */
@@ -1207,6 +1225,14 @@ export type RailAction =
   | { type: 'claimRouteBill'; bill: string; railroad: string }
   | { type: 'routeBillMove'; bill: string; move: FederalMove; side: 1 | -1 }
   | { type: 'pressRouteBill'; bill: string }
+  | { type: 'askEndorsement'; railroad: string; state: string }
+  | { type: 'endorseMove'; railroad: string; state: string; move: FederalMove; side: 1 | -1 }
+  | { type: 'certifyAhead'; railroad: string; state: string }
+  | { type: 'endorseCut'; railroad: string; state: string; cut: number }
+  | { type: 'backSide'; state: string; side: Side }
+  | { type: 'commissionMove'; railroad: string; state: string; move: FederalMove; side: 1 | -1 }
+  | { type: 'leaseConvicts'; state: string; men: number; keep: Keep }
+  | { type: 'endConvicts'; state: string }
   | { type: 'buy'; railroad: string; shares: number; margin?: boolean }
   | { type: 'repayMargin'; amount: number }
   | { type: 'buyItem'; item: ItemId; variant?: string }
