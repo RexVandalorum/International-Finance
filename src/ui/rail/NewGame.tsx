@@ -16,6 +16,7 @@ import { formatDollars } from '../format';
 import { MIN_CHARTER_CASH, MIN_FOUNDING_CAPITAL, MIN_OWNERSHIP } from '../../sim/rail/building';
 import { PortraitStudio } from '../paint/PortraitStudio';
 import { DEFAULT_P2_PAINTED_PORTRAIT } from '../../sim/rail/portraitDesign';
+import { DEFAULT_CATALOG_FILTERS, filterPortraitCatalog, portraitAgeAt, selectCatalogPortrait, type CatalogFilters } from '../../sim/rail/portraitCatalog';
 import { BaronPortrait } from '../paint/BaronPortrait';
 import { BIOGRAPHIES } from './biographies';
 import type { Baron } from '../../sim/rail/types';
@@ -97,16 +98,20 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
   const scale = fortuneScale(scenario.startYear, opens);
   const BACKGROUNDS = backgroundsFor(Math.max(opens, rules?.startYear ?? 0));
   const late = !!rules && mode === 'own' && (rules.startYear ?? 0) > (rules.calendar ?? scenario.startYear);
+  const [filters, setFilters] = useState<CatalogFilters>(DEFAULT_CATALOG_FILTERS);
+  const [face, setFace] = useState<P>(() => ({ ...DEFAULT_PORTRAIT, painted: { ...DEFAULT_P2_PAINTED_PORTRAIT } }));
+  const age = portraitAgeAt(arrival, born);
+  const matches = filterPortraitCatalog({ ...filters, age });
+  const selectedDesign = selectCatalogPortrait(face.painted ?? DEFAULT_P2_PAINTED_PORTRAIT, matches);
+  const selectedFace = selectedDesign ? { ...face, painted: selectedDesign, photo: undefined, sitter: undefined } : undefined;
   const begin = () => {
-    const o: NewGameOptions = mode === 'baron' ? { baron: pick, difficulty, sandbox: rules } : { name, born, home, traits, portrait: face, background, difficulty, sandbox: rules };
+    if (mode === 'own' && !selectedFace) return;
+    const o: NewGameOptions = mode === 'baron' ? { baron: pick, difficulty, sandbox: rules } : { name, born, home, traits, portrait: selectedFace, background, difficulty, sandbox: rules };
     if (!late) return onStart(o);
     // Playing out the years before you arrive takes a few seconds, so say so first.
     setBusy(true);
     setTimeout(() => onStart(o), 30);
   };
-  // Painted fictional defaults; competing historical men remain excluded from the photo gallery.
-  const playing = scenario.barons.map((b) => b.id);
-  const [face, setFace] = useState<P>(() => ({ ...DEFAULT_PORTRAIT, painted: { ...DEFAULT_P2_PAINTED_PORTRAIT }, print: { tone: 0.5, oval: true } }));
   const toggle = (t: TraitId) => setTraits(traits.includes(t) ? traits.filter((x) => x !== t) : traits.length < MAX_TRAITS ? [...traits, t] : traits);
   const chosen = barons.find((b) => b.id === pick);
   return (
@@ -140,22 +145,21 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
           </>
         ) : (
           <div className="make-own">
-            <div className="own-head">
-              <div className="own-portrait"><PortraitStudio value={face} onChange={setFace} name={name} exclude={playing} /></div>
-              <div className="own-details">
+            <div className="catalog-identity">
                 <label className="desk-row"><span>Name</span><input value={name} maxLength={40} placeholder={scenario.currency === '£' ? 'Josiah Harkness' : 'Josiah Q. Harkness'} onChange={(e) => setName(e.target.value)} /></label>
-                <label className="desk-row"><span>Born</span>
-                  <select value={born} onChange={(e) => setBorn(Number(e.target.value))}>
-                    {Array.from({ length: 31 }, (_, i) => arrival - 50 + i).map((y) => <option key={y} value={y}>{y}</option>)}
+                <label className="desk-row"><span>Year of birth</span>
+                  <select aria-label="Year of birth" value={born} onChange={(e) => setBorn(Number(e.target.value))}>
+                    {Array.from({ length: 61 }, (_, i) => arrival - 80 + i).map((y) => <option key={y} value={y}>{y}</option>)}
                   </select>
                 </label>
-                <label className="desk-row" data-tip="You start with no railroad and no wife. Living in a state makes its legislature a little kinder."><span>Home</span>
-                  <select value={home} onChange={(e) => setHome(e.target.value)}>
+                <label className="desk-row" data-tip="You start with no railroad and no wife. Living in a state makes its legislature a little kinder."><span>Hometown</span>
+                  <select aria-label="Hometown" value={home} onChange={(e) => setHome(e.target.value)}>
                     {homes.map((c) => <option key={c.id} value={c.id}>{c.name}, {c.state}</option>)}
                   </select>
                 </label>
-              </div>
             </div>
+            <PortraitStudio value={selectedFace} onChange={setFace} name={name} age={age} years={arrival-born}
+              filters={filters} onFiltersChange={setFilters} matches={matches} />
             <p className="small">Where did your money come from?</p>
             <ul className="plain background-cards" role="radiogroup" aria-label="Background">
               {BACKGROUND_IDS.map((id) => (
@@ -209,7 +213,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
         )}
         <div className="modal-actions">
           {onCancel && <button className="secondary" onClick={onCancel}>Back</button>}
-          <button className="primary" autoFocus disabled={busy} onClick={begin}>
+          <button className="primary" autoFocus disabled={busy || (mode === 'own' && !selectedFace)} onClick={begin}>
             {busy ? 'The barons are at work…' : mode === 'baron' ? `Play as ${chosen?.name ?? 'him'}` : 'Begin'}
           </button>
         </div>
@@ -217,3 +221,4 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
     </div>
   );
 }
+

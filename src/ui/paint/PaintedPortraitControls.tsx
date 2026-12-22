@@ -1,59 +1,67 @@
 import { useState } from 'react';
-import { DEFAULT_P2_PAINTED_PORTRAIT, PAINTED_SITTERS, PAINTED_BACKDROPS, PAINTED_FABRICS, PAINTED_ORNAMENTS, filteredPaintedSitters, randomPaintedPortrait, readPaintedPortrait, type PaintedPortrait, type PortraitGender, type PortraitAge } from '../../sim/rail/portraitDesign';
 import type { Portrait } from '../../sim/rail/player';
+import { PAINTED_BACKDROPS, PAINTED_FABRICS, PAINTED_ORNAMENTS, DEFAULT_P2_PAINTED_PORTRAIT, type PaintedPortrait } from '../../sim/rail/portraitDesign';
+import { AGE_LABELS, ANCESTRIES, HAIR_COLORS, HAIR_STYLES, FACIAL_HAIR, CATALOG_PAGE_SIZE, type CatalogAge, type CatalogFilters, type CatalogEntry } from '../../sim/rail/portraitCatalog';
 import { Likeness } from './Likeness';
+type Props = {
+  value?: Portrait; onChange:(p: Portrait)=>void; name?:string; age:CatalogAge; years:number;
+  filters:CatalogFilters; onFiltersChange:(f:CatalogFilters)=>void; matches:readonly CatalogEntry[];
+};
 
-const PAGE_SIZE = 12;
-export function PaintedPortraitControls({ value, onChange }: { value: Portrait; onChange: (value: Portrait) => void }) {
-  const active = !value.photo && !value.sitter && readPaintedPortrait(value.painted);
-  const design = active || DEFAULT_P2_PAINTED_PORTRAIT;
-  const [gender, setGender] = useState<PortraitGender>('any');
-  const [age, setAge] = useState<PortraitAge>('any');
-  const [page, setPage] = useState(() => Math.max(0, Math.floor(PAINTED_SITTERS.findIndex(s => s.id === design.sitter) / PAGE_SIZE)));
-  const sitters = filteredPaintedSitters(gender, age);
-  const pages = Math.max(1, Math.ceil(sitters.length / PAGE_SIZE));
-  const current = Math.min(page, pages - 1);
-  const slice = sitters.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
-  const appearance: PaintedPortrait = { ...DEFAULT_P2_PAINTED_PORTRAIT, ...design, version: 2, fabric: design.fabric ?? 'original', ornament: design.ornament ?? 'none' };
-  const set = (patch: Partial<PaintedPortrait>) => onChange({ ...value, painted: { ...appearance, ...patch }, photo: undefined, sitter: undefined });
-  const randomize = () => {
-    const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
-    const p = randomPaintedPortrait(seed, 'studio', 'baron', {version: 2, gender, age});
-    const next = JSON.stringify(p) === JSON.stringify(appearance) ? { ...p, mirror: !p.mirror } : p;
-    setPage(Math.max(0, Math.floor(sitters.findIndex(s => s.id === next.sitter) / PAGE_SIZE)));
-    set(next);
-  };
-  return <div className="painted-portrait-controls">
-    <div className="painted-filters">
-      <label><span>Face group</span><select aria-label="Face group" value={gender} onChange={e => {setGender(e.target.value as PortraitGender);setPage(0);}}><option value="any">All</option><option value="male">Men</option><option value="female">Women</option></select></label>
-      <label><span>Apparent age</span><select aria-label="Apparent age" value={age} onChange={e => {setAge(e.target.value as PortraitAge);setPage(0);}}><option value="any">All</option><option value="young">Young adult</option><option value="mature">Middle-aged</option><option value="senior">Older adult</option></select></label>
-    </div>
-    <div className="painted-sitter-grid" role="radiogroup" aria-label="Painted likeness">
-      {slice.map(s => <button key={s.id} type="button" role="radio" aria-checked={!!active && design.sitter === s.id} aria-label={s.label + ' (' + s.id + ')'} title={s.label}
-        className={active && design.sitter === s.id ? 'selected' : ''} onClick={() => set({ sitter: s.id })}>
-        <Likeness p={{ ...value, photo: undefined, sitter: undefined, painted: { ...appearance, sitter: s.id, framing: 'bust', mirror: false } }} size={52} label={s.label} mount={false} />
-      </button>)}
-    </div>
-    <div className="painted-pagination">
-      <button type="button" className="secondary small" disabled={current === 0} onClick={() => setPage(current - 1)}>Previous faces</button>
-      <span className="small quiet" role="status">{sitters.length ? current * PAGE_SIZE + 1 : 0}–{Math.min(sitters.length,(current + 1) * PAGE_SIZE)} of {sitters.length}</span>
-      <button type="button" className="secondary small" disabled={current >= pages - 1} onClick={() => setPage(current + 1)}>Next faces</button>
-    </div>
-    <div className="painted-portrait-options">
-      <label className="desk-row"><span>Setting</span><select aria-label="Setting" value={design.backdrop} onChange={e => set({ backdrop: e.target.value as PaintedPortrait['backdrop'] })}>
-        {PAINTED_BACKDROPS.map(b => <option value={b.id} key={b.id}>{b.label}</option>)}
+export function PaintedPortraitControls({value,onChange,name,age,years,filters,onFiltersChange,matches}:Props) {
+  const signature=JSON.stringify([age,filters]);
+  const [pageState,setPage]=useState({signature:'',page:0});
+  const page=pageState.signature===signature?Math.min(pageState.page,Math.max(0,Math.ceil(matches.length/CATALOG_PAGE_SIZE)-1)):Math.max(0,Math.floor(matches.findIndex(s=>s.id===value?.painted?.sitter)/CATALOG_PAGE_SIZE));
+  const offset=page*CATALOG_PAGE_SIZE;
+  const design=value?.painted;
+  const setDesign=(change:Partial<PaintedPortrait>)=>{ if(value && design) onChange({...value,painted:{...design,...change}}); };
+  const setPageNumber=(n:number)=>setPage({signature,page:n});
+  const filter=<K extends 'ancestry'|'hairColor'|'hairStyle'|'facialHair'>(key:K,label:string,options:readonly NonNullable<CatalogFilters[K]>[])=>(
+    <label><span>{label}</span><select aria-label={label} value={filters[key]??''} onChange={e=>onFiltersChange({...filters,[key]:e.target.value||undefined})}>
+      <option value="">Any</option>{options.map(x=><option key={x} value={x}>{x}</option>)}
+    </select></label>
+  );
+  return <section className="portrait-catalog" aria-label="Portrait catalog">
+    <div className="catalog-filters">
+      <div className="catalog-age"><span>Portrait age</span><output aria-label="Portrait age">{AGE_LABELS[age]} ({years} years)</output></div>
+      <label><span>Gender</span><select aria-label="Gender" value={filters.gender??'male'} onChange={e=>onFiltersChange({...filters,gender:e.target.value as 'male'|'female',facialHair:undefined,hairStyle:undefined})}>
+        <option value="male">Male</option><option value="female">Female</option>
       </select></label>
-      <label className="desk-row"><span>Framing</span><select aria-label="Framing" value={design.framing} onChange={e => set({ framing: e.target.value as PaintedPortrait['framing'] })}>
-        <option value="bust">Bust</option><option value="close">Close portrait</option>
-      </select></label>
-      <label className="desk-row"><span>Fabric tone</span><select aria-label="Fabric tone" value={appearance.fabric} onChange={e => set({ fabric: e.target.value as PaintedPortrait['fabric'] })}>
-        {PAINTED_FABRICS.map(f => <option value={f.id} key={f.id}>{f.label}</option>)}
-      </select></label>
-      <label className="desk-row"><span>Ornament</span><select aria-label="Ornament" value={appearance.ornament} onChange={e => set({ ornament: e.target.value as PaintedPortrait['ornament'] })}>
-        {PAINTED_ORNAMENTS.map(o => <option value={o.id} key={o.id}>{o.label}</option>)}
-      </select></label>
-      <label className="desk-row"><span>Face the other way</span><input type="checkbox" checked={design.mirror} onChange={e => set({ mirror: e.target.checked })} /></label>
-      <button type="button" className="secondary small" disabled={!sitters.length} onClick={randomize}>Randomize portrait</button>
+      {filter('ancestry','Ancestry',ANCESTRIES)}
+      {filter('hairColor','Hair color',HAIR_COLORS)}
+      {filter('hairStyle','Hair style',HAIR_STYLES)}
+      {filter('facialHair','Facial hair',FACIAL_HAIR)}
     </div>
-  </div>;
+    <div className="catalog-toolbar" role="group" aria-label="Portrait controls">
+      <button type="button" className="secondary small" aria-label="Clear appearance filters" title="Clear appearance filters" onClick={()=>{onFiltersChange({gender:filters.gender});setPage({signature:'',page:0});}}>Clear</button>
+      <button type="button" className="secondary small catalog-arrow" aria-label="Previous portraits" title="Previous portraits" disabled={page===0} onClick={()=>setPageNumber(page-1)}>←</button>
+      <span role="status" className="catalog-count" aria-label={matches.length+' matching portraits'}>{matches.length ? (offset+1)+'–'+Math.min(offset+CATALOG_PAGE_SIZE,matches.length)+' of '+matches.length : '0 matches'}</span>
+      <button type="button" className="secondary small catalog-arrow" aria-label="Next portraits" title="Next portraits" disabled={offset+CATALOG_PAGE_SIZE>=matches.length} onClick={()=>setPageNumber(page+1)}>→</button>
+      <button type="button" className="secondary small" aria-label="Reset portrait finish" title="Reset backdrop, cloth, accessory, framing and orientation" disabled={!design} onClick={()=>setDesign({backdrop:DEFAULT_P2_PAINTED_PORTRAIT.backdrop,fabric:DEFAULT_P2_PAINTED_PORTRAIT.fabric,ornament:DEFAULT_P2_PAINTED_PORTRAIT.ornament,framing:DEFAULT_P2_PAINTED_PORTRAIT.framing,mirror:DEFAULT_P2_PAINTED_PORTRAIT.mirror})}>Reset</button>
+      <button type="button" className="secondary small" aria-label="Random portrait" title="Choose a random matching portrait" disabled={!matches.length} onClick={()=>{const i=Math.floor(Math.random()*matches.length);setDesign({sitter:matches[i]!.id});setPageNumber(Math.floor(i/CATALOG_PAGE_SIZE));}}>Random</button>
+    </div>
+    <div className="catalog-choice-layout">
+      <div className="studio-easel">{value && design?<Likeness p={value} size={180} label={name?('Portrait of '+name):'Your portrait'}/>:<div className="catalog-no-preview">No portrait selected</div>}</div>
+      <div className="catalog-gallery">
+        {!matches.length ? <p className="catalog-empty">No matching portraits. Change or clear the appearance filters to continue. More portraits will be added in the artwork phase.</p> : <>
+          <div className="catalog-grid" role="radiogroup" aria-label="Painted likeness">
+            {matches.slice(offset,offset+CATALOG_PAGE_SIZE).map(s=><button key={s.id} type="button" role="radio" aria-checked={design?.sitter===s.id} aria-label={s.label+' ('+s.id+')'} title={s.label} data-sitter={s.id}
+              className={'catalog-choice'+(design?.sitter===s.id?' active':'')} onClick={()=>setDesign({sitter:s.id})}>
+              {value && design && <Likeness p={{...value,painted:{...design,sitter:s.id,fabric:'original',ornament:'none',framing:'bust',mirror:false}}} size={62} mount={false} label={s.label}/>}
+            </button>)}
+          </div>
+        </>}
+      </div>
+    </div>
+    <fieldset className="catalog-finish" disabled={!design}>
+      <legend>Portrait finish</legend>
+      <div className="catalog-filters">
+        <label><span>Backdrop</span><select aria-label="Backdrop" value={design?.backdrop??'walnut'} onChange={e=>setDesign({backdrop:e.target.value as PaintedPortrait['backdrop']})}>{PAINTED_BACKDROPS.map(b=><option key={b.id} value={b.id}>{b.label}</option>)}</select></label>
+        <label><span>Cloth tone</span><select aria-label="Cloth tone" value={design?.fabric??'original'} onChange={e=>setDesign({fabric:e.target.value as PaintedPortrait['fabric']})}>{PAINTED_FABRICS.map(b=><option key={b.id} value={b.id}>{b.label}</option>)}</select></label>
+        <label><span>Accessory</span><select aria-label="Accessory" value={design?.ornament??'none'} onChange={e=>setDesign({ornament:e.target.value as PaintedPortrait['ornament']})}>{PAINTED_ORNAMENTS.map(b=><option key={b.id} value={b.id}>{b.label}</option>)}</select></label>
+        <label><span>Framing</span><select aria-label="Framing" value={design?.framing??'bust'} onChange={e=>setDesign({framing:e.target.value as PaintedPortrait['framing']})}><option value="bust">Bust</option><option value="close">Close</option></select></label>
+        <label className="catalog-mirror"><input type="checkbox" checked={design?.mirror??false} onChange={e=>setDesign({mirror:e.target.checked})}/> Face the other way</label>
+      </div>
+    </fieldset>
+  </section>;
 }
