@@ -10,21 +10,21 @@ A campaign run reloads its current-format save each month and every quarter on d
 
 Step 4C's stock-dividend and fractional board-split paths multiply the recorded basis share count by a fractional ratio while actual holdings are rounded to whole certificates. This makes the v7 save validator reject live state. The fix rounds cost-basis counts in the same direction as holdings. Forward splits preserve the known total cost; reverse splits remove the fraction of known cost attributable to cashed-out fractional shares. Do not invent price history for unknown legacy holdings. Do not weaken save validation or change the save version, actual share allocation, cash payouts, quoted prices, or order and short rescaling. Tests cover repeated scrip, forward split, reverse split, partial historical basis and malformed input.
 
-## Reference methodology
+## Method
 
-Pin the actual reviewed Step 4C merge, 46b9992a5e9a845484362d5f225b25d7b8913420. First run it unmodified. Its last *validated* checkpoint prefix must match the candidate exactly; any failure other than the documented share-basis validator failure is an error. Gateway and Trunk Line Wars must reproduce that defect. Never waive an invalid save in the candidate.
+Each campaign is played twice on the branch being checked, once saving and reloading along the way and once straight through. Every monthly state, order and save size must match exactly, and every day passes the financial, date and ledger checks in `soak.ts`.
 
-For full-horizon comparison and performance measurement, apply the separately reviewable reference-share-basis.patch to a **throwaway reference checkout**, not main. This contains only the production fix. We label this the corrected reference, not unmodified 4C. Compare it with candidate using the same reload policy, alternating run order by workload. Compare candidate reload to candidate uninterrupted. Keep raw evidence of the original failure. The patch is intentionally pinned; future gameplay changes require review of any expected state differences or an explicit new reference, not casually weakening the comparator.
+Until December 22, 2026 the runs also had to equal a frozen Step 4C commit exactly. That comparison was removed when every scenario moved to daily time, because any intended change to the simulation fails it. `reference-share-basis.patch` belonged to it and is no longer used.
 
 ## Performance budgets
 
-Initial generous guardrails on matched GitHub Node 22 runs. For each metric, the maximum is the larger of the corrected-reference value times the factor and the corrected-reference value plus the allowance. This avoids declaring a regression when tiny values or occasional GC stalls vary. Timings are p95 per campaign, not frame times. Each workload has one pair; these are regression tripwires, not a claim of statistically significant speed improvement.
+Generous fixed limits on GitHub's Node 22 runners, at least twice what a five-year campaign measured when they were set. Timings are p95 per campaign, not frame times.
 
-- Ordinary day p95: 2× or +10 ms.
-- Month close p95: 2× or +150 ms.
-- Save encode + decode p95: 2× or +30 ms.
-- Peak retained JavaScript heap sampled after explicit GC every six months: 1.5× or +64 MiB, also below 512 MiB.
-- Peak sampled retained ArrayBuffers: 1.5× or +32 MiB. RSS is recorded, not gated.
+- Ordinary day p95 at most 150 ms.
+- Month close p95 at most 1,200 ms.
+- Save encode + decode p95 at most 250 ms.
+- Peak retained JavaScript heap, sampled after explicit GC every six months, at most 512 MiB.
+- Peak retained ArrayBuffers at most 64 MiB. RSS is recorded, not gated.
 - Current flow-plan cache never exceeds 8; direct route-tree cache per live network never exceeds 32.
 - Save lengths warn above 2 million characters and fail above 4 million (conservative autosave-size tripwire, **not** a universal localStorage quota guarantee). Save byte length must match within replays.
 - Real Chromium two-month 4× fixture: ordinary rendered-day interval p95 ≤ 375 ms (2× nominal interval), synchronous clock callback p95 ≤ 35 ms, either monthly worker round trip ≤ 5 s, autosave write p95 ≤ 20 ms, autosave size ≤ 4 MB. These generous bounds recognize shared CI scheduling.

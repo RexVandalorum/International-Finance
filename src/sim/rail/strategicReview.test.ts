@@ -5,7 +5,7 @@ import { MONTH_STAGES, type MonthWork } from './month';
 import { Rng } from '../rng';
 import { buyCost, markPrice, printTrade, newRailGame, railStep, type RailGameState } from './railGame';
 import { command, nextDay } from './scheduler';
-import { makeSave, parseSave, readSave, SAVE_FORMAT, stringifySave } from './saveGame';
+import { makeSave, parseSave, readSave, stringifySave } from './saveGame';
 import { newStrategicLedger, reviewChance, strategicBuy, strategicCount, STRATEGIC_DAYS, type StrategicReview } from './strategicTrades';
 
 const fresh = (seed = 271) => newRailGame('trunk-lines-1865', seed);
@@ -229,8 +229,6 @@ describe('Step 3G paced strategic stock reviews', () => {
     expect(() => readSave(broken)).toThrow();
     delete broken.state.strategicLedger;
     expect(() => readSave(broken)).toThrow();
-    delete broken.state.clock.strategy;
-    expect(() => readSave(broken)).toThrow();
     const money = structuredClone(makeSave(g));
     money.state.strategicLedger!.accounts[actor]!.spent = money.state.strategicLedger!.accounts[actor]!.budget + 1;
     expect(() => readSave(money)).toThrow();
@@ -242,33 +240,11 @@ describe('Step 3G paced strategic stock reviews', () => {
     expect(() => readSave(size)).toThrow();
   });
 
-  it('imports v5 midmonth without replaying decisions or altering existing operating and construction ledgers', () => {
-    const g = fixture(); g.clock.strategy = 'legacy';
-    const old = until(g, 16);
-    delete old.clock.strategy;
-    const migrated = readSave({ format: SAVE_FORMAT, version: 5, state: clean(old) });
-    expect(migrated.clock.strategy).toBe('legacy');
-    expect(migrated.clock.day).toBe(16);
-    expect(clean(migrated.operatingAccrual)).toEqual(clean(old.operatingAccrual));
-    expect(clean(migrated.constructionAccrual)).toEqual(clean(old.constructionAccrual));
-    expect(migrated.baronCash).toEqual(old.baronCash);
-    const late = until(migrated, 31);
-    expect(late.strategicLedger).toBeUndefined();
-    expect(late.raids[actor]!.months).toBe(2);
-    const open = nextDay(late);
-    expect(open.clock.strategy).toBeUndefined();
-    expect(until(open, 8).strategicLedger!.reviews).toBe(1);
-  });
-
-  it('preserves other scenarios, sandbox, and the low-level monthly path', () => {
+  it('keeps the low-level monthly path', () => {
     const legacy = fresh();
     legacy.raids[actor] = { target, months: 2, reported: 0 };
     const direct = railStep(legacy, { type: 'endTurn' });
     expect(direct.strategicLedger).toBeUndefined();
     expect(direct.raids[actor]?.months).toBe(3);
-    const another = until(newRailGame('ny-central-1853', 271), 8);
-    expect(another.strategicLedger).toBeUndefined();
-    const sandbox = fresh(); sandbox.sandbox = { startYear: 1865, endYear: null, history: true };
-    expect(until(sandbox, 8).strategicLedger).toBeUndefined();
   });
 });

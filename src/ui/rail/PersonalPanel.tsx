@@ -8,7 +8,7 @@ import {
   artMarket, giftsOf, isGift, ownedVariant, paintingPrice, paintingProblem, paintingsOf, paintingValue, swapCost, tripProblem, variantsOf, type Painting, type VariantKind,
 } from '../../sim/rail/personal';
 import { inYear } from '../../sim/rail/spendingCatalog';
-import { isPaintedSpendingArt, paintingArt, tileArt } from './spendingArt';
+import { paintingArt, tileArt } from './spendingArt';
 import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { TRAITS } from '../../sim/rail/traits';
@@ -142,9 +142,9 @@ export function PersonalPanel({ network, game, act }: { network: Network; game: 
   );
 }
 
-/** A tile's picture, drawn in pixels and scaled up crisp. */
+/** A tile's painted picture. */
 function TileArt({ src, alt }: { src?: string; alt: string }) {
-  return src ? <img className={isPaintedSpendingArt(src) ? 'item-art painted-item-art' : 'item-art'} src={src} alt={alt} width={88} height={52} /> : null;
+  return src ? <img className="item-art painted-item-art" src={src} alt={alt} width={88} height={52} /> : null;
 }
 
 const optionText = (name: string, extra = '') => `${name}${extra}`;
@@ -297,7 +297,7 @@ function GalleryDesk({ game, act }: { game: RailGameState; act: (a: RailAction) 
   const total = hung.reduce((s, x) => s + paintingValue(game, x), 0);
   const frame = (pt: Painting, button: ReactNode) => (
     <figure key={pt.id} className="gallery-piece" data-tip={`${pt.artist}, ${pt.painted}. Standing +${pt.standing}.`}>
-      <img src={paintingArt(pt.id)} className={isPaintedSpendingArt(paintingArt(pt.id)) ? "painted-gallery-art" : undefined} alt={`${pt.title}, by ${pt.artist}`} />
+      <img src={paintingArt(pt.id)} className="painted-gallery-art" alt={`${pt.title}, by ${pt.artist}`} />
       <figcaption><strong>{pt.title}</strong><span>{pt.artist}</span>{button}</figcaption>
     </figure>
   );

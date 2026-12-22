@@ -1,5 +1,5 @@
 import { arrivalDay, arrivedNews } from './pauseNews';
-import { strategicEnabled, STRATEGIC_DAYS } from '../../sim/rail/strategicTrades';
+import { STRATEGIC_DAYS } from '../../sim/rail/strategicTrades';
 import { useEffect, useRef, useState } from 'react';
 import { gatewayGoals } from '../../sim/rail/trunks';
 import { Help, Icon, type IconName } from './Icons';
@@ -225,8 +225,8 @@ function BaronsPage({ game, network, onSelect }: { game: RailGameState; network:
   return (
     <section className="panel barons-page">
       <div className="panel-head"><h2>The Barons<Help topic="barons" /></h2></div>
-      {strategicEnabled(game) && <p className="quiet small" data-tip="Rival share purchases and defensive buying are reviewed on the 8th, 15th, 22nd and 28th. Rates, dividends, meetings and other monthly business retain their usual schedules.">
-        Rival stock reviews: {game.strategicLedger?.reviews ?? 0} of 4 this month{nextReview ? ` · next: ${MONTH_NAMES[game.month - 1]} ${nextReview}` : ' · complete'}.
+      {!game.finished && <p className="quiet small" data-tip="Rival share purchases and defensive buying are reviewed on the 8th, 15th, 22nd and 28th. Rates, dividends, meetings and other monthly business retain their usual schedules.">
+        {nextReview ? `Rivals next go to market on ${MONTH_NAMES[game.month - 1]} ${nextReview}.` : 'Rivals have done their buying for this month.'}
       </p>}
       <table className="standings">
         <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col" className="num">Worth</th><th scope="col" className="num">Roads</th><th scope="col" className="num">Miles</th></tr></thead>
@@ -351,7 +351,7 @@ function NewsLog({ game, network, day, prefs, setPrefs, onSelect }: { game: Rail
                 <div className="news-body">
                   <span className="news-kind">
                     <KindMark kind={n.kind} />
-                    {n.day ? <time title={n.occurred && n.arrival ? `Occurred ${n.occurred.day} ${MONTH_NAMES[n.occurred.month - 1]} ${n.occurred.year}; reported ${n.arrival.day} ${MONTH_NAMES[n.arrival.month - 1]} ${n.arrival.year}` : undefined}>{n.day} {MONTH_NAMES[m.month - 1]!.slice(0, 3)}</time> : null}
+                    {n.day ? <time title={n.occurred && n.arrival ? `Occurred ${n.occurred.day} ${MONTH_NAMES[n.occurred.month - 1]} ${n.occurred.year}, reported ${n.arrival.day} ${MONTH_NAMES[n.arrival.month - 1]} ${n.arrival.year}` : undefined}>{n.day} {MONTH_NAMES[m.month - 1]!.slice(0, 3)}</time> : null}
                   </span>
                   <span className="news-text"><RoadText text={n.text} network={network} onSelect={onSelect} /></span>
                 </div>
@@ -416,7 +416,7 @@ export function PeriodGazette({ game, network, months, prefs, onSelect }: {
                   <li key={n.id ?? i} className={`news-item ${n.kind} ${sideOf(n, game, network)}`}>
                     <span className="news-kind">
                       <KindMark kind={n.kind} />
-                      {n.day ? <time title={n.occurred && n.arrival ? `Occurred ${n.occurred.day} ${MONTH_NAMES[n.occurred.month - 1]} ${n.occurred.year}; reported ${n.arrival.day} ${MONTH_NAMES[n.arrival.month - 1]} ${n.arrival.year}` : undefined}>{n.occurred?.day ?? n.day} {MONTH_NAMES[m.month - 1]!.slice(0, 3)}</time> : null}
+                      {n.day ? <time title={n.occurred && n.arrival ? `Occurred ${n.occurred.day} ${MONTH_NAMES[n.occurred.month - 1]} ${n.occurred.year}, reported ${n.arrival.day} ${MONTH_NAMES[n.arrival.month - 1]} ${n.arrival.year}` : undefined}>{n.occurred?.day ?? n.day} {MONTH_NAMES[m.month - 1]!.slice(0, 3)}</time> : null}
                     </span>
                     <span className="news-text"><RoadText text={n.text} network={network} onSelect={onSelect} /></span>
                   </li>

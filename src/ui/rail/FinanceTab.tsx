@@ -98,25 +98,25 @@ export function FinanceTab({ network, game, railroad, mine, act }: {
 
       {local && (
         <>
-          <h3>This Month — Local Traffic</h3>
+          <h3>Local Traffic This Month</h3>
           <p className="quiet small">Through {game.operatingAccrual!.days} completed {game.operatingAccrual!.days === 1 ? 'day' : 'days'}. Through traffic, fixed upkeep, interest and leases still settle monthly.</p>
           <dl className="fin-tiles">
             <Tile label="Local receipts" value={formatDollars(Math.round(local.revenue))} />
             <Tile label="Local working costs" value={formatDollars(Math.round(local.runningCost + local.wear))} sub="Including track wear" />
             <Tile label="Local contribution" value={formatDollars(Math.round(localNet(local)))} tone={localNet(local) < 0 ? 'down' : 'up'} />
-            <Tile label="Posted to treasury" value={formatDollars(local.posted)} sub={c.lease ? 'Leased earnings settle monthly' : 'Already included in cash in hand'} />
+            <Tile label="Paid into the treasury" value={formatDollars(local.posted)} sub={c.lease ? 'Leased earnings settle monthly' : 'Already included in cash in hand'} />
           </dl>
         </>
       )}
       {close && game.monthClose && (
         <>
-          <h3>Last Closed Month — {MONTHS[game.monthClose.month - 1]} {game.monthClose.year}</h3>
+          <h3>Accounts for {MONTHS[game.monthClose.month - 1]} {game.monthClose.year}</h3>
           <dl className="fin-tiles">
             <Tile label="Operating net" value={formatDollars(close.operatingNet)} />
-            <Tile label="Posted during month" value={formatDollars(close.localPosted)} sub="Local operating cash" />
-            <Tile label="Posted at settlement" value={formatDollars(close.settlement)} sub="Remaining operating cash" />
+            <Tile label="Paid in by the day" value={formatDollars(close.localPosted)} sub="Local operating cash" />
+            <Tile label="Paid in at month's end" value={formatDollars(close.settlement)} sub="Remaining operating cash" />
             <Tile label="Final reported net" value={formatDollars(close.result.net)} sub="After monthly adjustments" />
-            <Tile label="Daily construction cash" value={formatDollars(close.constructionCash)} sub="Net of aid received; separate from earnings" />
+            <Tile label="Daily construction cash" value={formatDollars(close.constructionCash)} sub="Less aid received, and not counted in earnings" />
           </dl>
         </>
       )}

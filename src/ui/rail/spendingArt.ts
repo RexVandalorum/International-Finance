@@ -1,19 +1,10 @@
-// Painted spending illustrations take precedence over legacy pixel pictures.
-// Both are inlined so the single-file build carries them and remains offline.
+// Painted spending illustrations and gallery reproductions, inlined so the
+// single-file build carries them and works offline.
 
-const files = import.meta.glob<string>('../../assets/spending/*.png', { eager: true, query: '?inline', import: 'default' });
-
-const paintedFiles = import.meta.glob<string>('../../assets/spending/*.webp', { eager: true, query: '?inline', import: 'default' });
-
-const ART: Record<string, string> = {
-  ...Object.fromEntries(Object.entries(files).map(([path, src]) => [path.slice(path.lastIndexOf('/') + 1, -4), src])),
-  ...Object.fromEntries(Object.entries(paintedFiles).map(([path, src]) => [path.slice(path.lastIndexOf('/') + 1, -5), src])),
-};
-const PAINTED = new Set(Object.values(paintedFiles));
-
-export function isPaintedSpendingArt(src?: string): boolean {
-  return src !== undefined && PAINTED.has(src);
-}
+const files = import.meta.glob<string>('../../assets/spending/*.webp', { eager: true, query: '?inline', import: 'default' });
+const ART: Record<string, string> = Object.fromEntries(
+  Object.entries(files).map(([path, src]) => [path.slice(path.lastIndexOf('/') + 1, -5), src]),
+);
 
 /** Which picture of a kind each choice shows, by its place in the series. */
 const SERIES: Record<string, string[]> = {

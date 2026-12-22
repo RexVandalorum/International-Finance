@@ -19,7 +19,6 @@ import { EventPopup, PopupSettings, popsUp, usePopPrefs } from './EventPopup';
 import { bridgeAskDay, claimDay, hasArrived, meetingDay, offerDay, wagesDay, warningDay, workAskDay } from './arrivals';
 import { AgentWordPopup, loadAgentWord } from './AgentWord';
 import { closesMonth, nextDay, SimulationSession, type SettlementActivity } from '../../sim/rail/scheduler';
-import { legacyDateNotice } from '../../sim/rail/saveGame';
 import { settleMonth } from './settleMonth';
 import { SettlementFeedback } from './SettlementFeedback';
 import { arrived, Gazette, GazetteOptions, pauseFor, useGazettePrefs } from './Gazette';
@@ -60,7 +59,7 @@ import { RoadText } from './RoadText';
 import { Dock } from './Dock';
 import { Biographies, GameMenu } from './GameMenu';
 import { TitleScreen } from './TitleScreen';
-import { loadAutoSave, writeAutoSave } from './saveStorage';
+import { clearOldSaves, loadAutoSave, writeAutoSave } from './saveStorage';
 import { ExchangePanel } from './ExchangePanel';
 import { AgentsPanel } from './AgentsPanel';
 import { standingWord } from './PersonalPanel';
@@ -256,16 +255,17 @@ export function RailApp() {
   if (!sessionRef.current) {
     sessionRef.current = new SimulationSession(game, setGame,
       (before, after, action) => {
+        setSimulationNotice(undefined);
         // A newly chartered company asks for its officers at once.
         if (action.type === 'found' && after !== before) {
           const id = `own-${before.nextId}`;
           setToStaff(q => q.some(s => s.id === id) ? q : [...q, { id, settled: false }]);
         }
       },
-      action => setSimulationNotice(`A queued ${action.type} order was no longer valid when processed. Review it and try again.`),
+      (_action, why) => setSimulationNotice(why ?? 'An order you gave while the month closed no longer held good when the books opened. Look it over and give it again.'),
       error => {
         console.error('Day settlement failed', error);
-        setSettlementError('The day could not be settled. The last committed date is safe. Resume the clock to retry.');
+        setSettlementError('The day could not be settled, and your game is safe as it stands. Start the clock to try again. If it stops here twice, restore the previous autosave from Load on the title screen.');
         pauseClock.current();
       },
       setSettlementActivity,
@@ -438,6 +438,7 @@ export function RailApp() {
   /** Choosing who to play: at the first visit, or from the Game menu. */
   const [setup, setSetup] = useState<'first' | 'menu' | 'main' | null>('first');
   const lastSaved = useRef<{ game: RailGameState; at: number } | null>(null);
+  useEffect(() => clearOldSaves(), []);
   useEffect(() => {
     if (setup === 'first') return;
     const previous = lastSaved.current;
@@ -534,7 +535,7 @@ export function RailApp() {
     lastSaved.current = null;
     const discarded = session.replace(g);
     setSettlementError(undefined);
-    setSimulationNotice(discarded ? `${discarded} queued command(s) belonged to the game you replaced and were discarded.` : undefined);
+    setSimulationNotice(discarded ? `${discarded === 1 ? 'An order' : `${discarded} orders`} still waiting in the game you left ${discarded === 1 ? 'was' : 'were'} dropped.` : undefined);
     known.current = new Set(controlledBy(g, PLAYER).filter(id => g.companies[id]!.receivership === 0));
     staffTurn.current = g.worthHistory.length;
     newsSeen.current = null;
@@ -668,15 +669,15 @@ export function RailApp() {
     <div className="desk map-first">
       <TooltipLayer />
       <header className="topbar">
-        <GameMenu game={game} snapshot={() => session.busy ? null : session.state} saveNotice={settlementError ?? simulationNotice ?? legacyDateNotice(game) ?? saveNotice} onNew={() => { clock.pause(); setSetup('menu'); }} onLoad={replaceGame} onBiographies={() => setBios(true)} onPictures={() => setPopSettings(true)} onMain={() => { clock.pause(); setSetup('main'); }} />
+        <GameMenu game={game} snapshot={() => session.busy ? null : session.state} saveNotice={settlementError ?? simulationNotice ?? saveNotice} onNew={() => { clock.pause(); setSetup('menu'); }} onLoad={replaceGame} onBiographies={() => setBios(true)} onPictures={() => setPopSettings(true)} onMain={() => { clock.pause(); setSetup('main'); }} />
         <div className="brand">
           <h1>The Iron Barons</h1>
           <p className="kicker">{scenario.region} · {game.sandbox ? 'Sandbox' : scenario.name}</p>
         </div>
-        <div className="dateline-wrap" title={settlementError ?? simulationNotice ?? legacyDateNotice(game)}>
-          <p className="dateline">{game.finished ? 'The game is over' : `${clock.day} ${formatDate(game.year, game.month)}`}{game.clock.legacyMonth && <small role="status" title={legacyDateNotice(game)}> (estimated day)</small>}</p>
+        <div className="dateline-wrap" title={settlementError ?? simulationNotice }>
+          <p className="dateline">{game.finished ? 'The game is over' : `${clock.day} ${formatDate(game.year, game.month)}`}</p>
           {!game.finished && <div className="month-progress" aria-hidden="true"><span style={{ width: `${(100 * (clock.day - 1)) / clock.days}%` }} /></div>}
-          <SettlementFeedback activity={settlementActivity} error={settlementError} />
+          <SettlementFeedback activity={settlementActivity} error={settlementError} notice={simulationNotice} onDismiss={() => setSimulationNotice(undefined)} />
         </div>
         <dl className="stats">
           <div data-tip={`Cash in hand ${formatDollars(game.cash)}`}><dt><Icon name="pay" /><span className="sr-only">Cash</span></dt><dd>{formatDollars(game.cash)}</dd></div>
@@ -745,7 +746,7 @@ export function RailApp() {
           onClose={() => setEndShown(game.worthHistory.length)} />
       )}
       {setup && (
-        <TitleScreen scenarios={RAIL_SCENARIOS} start={setup === 'menu' ? 'new' : 'home'} canContinue={hadSave || setup !== 'first'} current={game} saveNotice={settlementError ?? simulationNotice ?? legacyDateNotice(game) ?? saveNotice}
+        <TitleScreen scenarios={RAIL_SCENARIOS} start={setup === 'menu' ? 'new' : 'home'} canContinue={hadSave || setup !== 'first'} current={game} saveNotice={settlementError ?? simulationNotice ?? saveNotice}
           onContinue={() => setSetup(null)} onCancel={setup === 'first' ? undefined : () => setSetup(null)}
           onLoad={(g) => { replaceGame(g); setSetup(null); }}
           onStart={(id, o) => {

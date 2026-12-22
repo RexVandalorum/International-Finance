@@ -1,0 +1,30 @@
+// The day of the month on which history's best recorded events fell. An event
+// with a day here happens on it. The rest are known only to the month, or
+// fell on its first day, and settle with the month's end. Where the news text
+// tells of more than one day, the day is the last it speaks of.
+const DAYS: Record<string, number> = {
+  // The Pacific, the trunk lines and the South.
+  'pacific-railway-act': 2, appomattox: 9, 'eads-bridge': 4, 'thurman-act': 7,
+  overend: 10, 'erie-war': 11, 'golden-spike': 10, 'black-friday': 24, 'chicago-fire': 10,
+  'tariff-cut': 6, 'credit-mobilier': 4, 'panic-1873': 20, 'tariff-restored': 3, 'great-strike': 23, resumption: 2,
+  // The Railway Mania.
+  'bank-charter-act': 19, 'railway-act': 9, 'gauge-commission': 9, 'deposit-day': 30,
+  'corn-laws': 30, 'gauge-act': 18, 'panic-1847': 25, chartists: 10,
+  // New York.
+  'erie-gauge-war': 7, 'schuyler-frauds': 5, 'suspension-bridge': 18, 'ohio-life': 24, 'suspension-1857': 14,
+  secession: 20, sumter: 15, 'specie-1861': 30, greenbacks: 25, 'pacific-act': 2, 'draft-riots': 16,
+  'panic-1864': 18, 'albany-bridge': 22, 'ny-central-1853/appomattox': 15,
+  // Indiana.
+  'in-black-tariff': 30, 'in-texas-war': 13, 'in-walker-tariff': 30, 'in-union-depot': 28, 'in-panic-1857': 24,
+  'in-lincoln': 7, 'in-war': 15, 'in-morgan': 13, 'in-peace': 15, 'in-spike': 10, 'in-black-friday': 24,
+  // The country at large, in a sandbox.
+  'us-specie-circular': 11, 'us-panic-1837': 10, 'us-suspension-1839': 9, 'us-tariff-1842': 30, 'us-mexican-war': 13,
+  'us-walker-tariff': 30, 'us-panic-1857': 24, 'us-secession': 20, 'us-civil-war': 15, 'us-greenbacks': 25,
+  'us-pacific-act': 2, 'us-peace': 9, 'us-golden-spike': 10, 'us-black-friday': 24, 'us-panic-1873': 20,
+  'us-great-strike': 23, 'us-resumption': 2, 'us-panic-1884': 14, 'us-interstate-commerce': 4, 'us-sherman-act': 2,
+  'us-baring': 15, 'us-panic-1893': 5, 'us-pullman-strike': 26, 'us-sound-money': 4, 'us-spanish-war': 25,
+  'us-northern-pacific-corner': 9, 'us-hepburn-act': 29, 'us-panic-1907': 22, 'us-federal-reserve': 23,
+  'us-great-war': 4, 'us-enters-war': 6, 'us-railroad-administration': 26, 'us-crash-1929': 29,
+};
+
+export const historyDay = (scenario: string, id: string): number | undefined => DAYS[`${scenario}/${id}`] ?? DAYS[id];

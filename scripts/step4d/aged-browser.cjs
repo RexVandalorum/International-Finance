@@ -1,6 +1,6 @@
 /** Import a five-year save, reload autosave, and settle the next real month. */
 const {chromium}=require('playwright');
-const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),serve=require('../step3j/serve.cjs');
 const [html,dir,out]=process.argv.slice(2);
 const prefix='international-finance:rail:',auto=prefix+'save:v7';
 const initial=JSON.parse(fs.readFileSync(path.join(dir,'aged-start.json'))).state;
@@ -27,6 +27,7 @@ const referenceMatch=(actual,expected)=>{
  compare(actual,expected,'state');return summary;
 };
 (async()=>{
+ const server=await serve(path.resolve(html));
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox']});
  const context=await browser.newContext({viewport:{width:1440,height:900},acceptDownloads:true});
  await context.addInitScript(prefix=>{
@@ -36,7 +37,7 @@ const referenceMatch=(actual,expected)=>{
  const p=await context.newPage();p.setDefaultTimeout(45000);const errors=[];p.on('pageerror',e=>errors.push(e.message));
  try{
   const start=Date.now();
-  await p.goto(pathToFileURL(path.resolve(html)).href);
+  await p.goto(server.url);
   await p.getByRole('button',{name:'Load a Saved Game',exact:true}).click();
   await p.locator('input[type=file]').setInputFiles(path.resolve(dir,'aged-start.json'));
   await p.locator('.title-card').waitFor({state:'detached'});
@@ -60,5 +61,5 @@ const referenceMatch=(actual,expected)=>{
   referenceMatch(actual,expected);assert.deepEqual(errors,[]);
   const result={loadMs,closeAndReportMs:Date.now()-t-1000,ageMonths:initial.worthHistory.length-1,start:[initial.year,initial.month,initial.clock.day],end:[actual.year,actual.month,actual.clock.day],archiveMonths:actual.archive.length,saveChars:await p.evaluate(k=>localStorage.getItem(k).length,auto),roundoff,result:'aged import, autosave reload and actual monthly settlement passed'};
   fs.writeFileSync(out,JSON.stringify(result,null,2)+'\n');console.log('PASS aged save',JSON.stringify(result));
- }finally{await browser.close();}
+ }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

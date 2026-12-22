@@ -143,7 +143,7 @@ function init({prefix,mode}) {
      await report(p).waitFor();
      const actual=await current(p),roundoff=referenceMatch(actual,readState(pilot.expected));
      assert.deepEqual(actual,pilotBrowserState);
-     if(mode!=='worker')assert.ok((await p.evaluate(()=>window.__releaseMetrics.settlementLabels)).some(x=>x.includes('Closing books locally')),'visible local fallback');
+     if(mode!=='worker')assert.ok((await p.evaluate(()=>window.__releaseMetrics.settlementLabels)).some(x=>x.includes('Closing the books on this page')),'visible local fallback');
      matrix.push({scenario:pilot.label,roads:pilot.roads,speed:s,mode,result:'exact Chromium state match',roundoff});
      console.log('PASS',s,mode,'exact pilot close');
      await p.context().close();
@@ -164,7 +164,7 @@ function init({prefix,mode}) {
    });
    await speed(failed,'4×').click();
    await failed.locator('.settlement-error').waitFor({state:'visible'});
-   assert.match(await failed.locator('.settlement-error').innerText(),/Resume to retry/);
+   assert.match(await failed.locator('.settlement-error').innerText(),/Start the clock to try again/);
    assert.equal(await failed.getByRole('button',{name:'Pause',exact:true}).getAttribute('aria-pressed'),'true');
    assert.deepEqual(await current(failed),readState(pilot.start));
    await speed(failed,'4×').click();
@@ -185,7 +185,7 @@ function init({prefix,mode}) {
    await speed(q,'4×').click();
    await q.waitForFunction(()=>window.__releaseMetrics.held,{},{timeout:120000});
    const lastDate=await date(q);
-   assert.match(await q.locator('.settlement-feedback').innerText(), /Closing monthly books/);
+   assert.match(await q.locator('.settlement-feedback').innerText(), /Closing the books/);
    for(let i=0;i<3;i++)await buy.click();
    await q.waitForFunction(()=>document.querySelector('.settlement-feedback')?.textContent.includes('3 queued'));
    await pause(q);

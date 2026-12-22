@@ -339,40 +339,49 @@ export function assetIncome(state: RailGameState): number {
 }
 
 /** Dated shocks, when history is on its own calendar. */
-const SHOCKS: { scenario?: string; year: number; month: number; id?: string; kind?: AssetKind; by: number; text: string }[] = [
-  { year: 1869, month: 9, id: 'gold', by: 0.2, text: 'Gold is run up to 162 in the Gold Room on Friday the 24th. The Treasury sells four millions at noon and the price breaks thirty points in a quarter of an hour.' },
+const SHOCKS: { scenario?: string; year: number; month: number; day?: number; id?: string; kind?: AssetKind; by: number; text: string }[] = [
+  { year: 1869, month: 9, day: 24, id: 'gold', by: 0.2, text: 'Gold is run up to 162 in the Gold Room on Friday the 24th. The Treasury sells four millions at noon and the price breaks thirty points in a quarter of an hour.' },
   { year: 1869, month: 10, id: 'gold', by: -0.17, text: 'The gold corner is over. Half of Broad Street cannot say what it owes.' },
-  { year: 1873, month: 9, kind: 'stock', by: -0.2, text: 'With Jay Cooke and Company closed, everything on the list is offered and nothing is bid.' },
-  { year: 1873, month: 9, id: 'us-520', by: -0.04, text: 'Even governments are sold to raise money.' },
-  { year: 1879, month: 1, id: 'gold', by: 0, text: 'The Treasury pays its notes in coin. Gold stands at par and the Gold Room has nothing left to deal in.' },
+  { year: 1873, month: 9, day: 20, kind: 'stock', by: -0.2, text: 'With Jay Cooke and Company closed, everything on the list is offered and nothing is bid.' },
+  { year: 1873, month: 9, day: 20, id: 'us-520', by: -0.04, text: 'Even governments are sold to raise money.' },
+  { year: 1879, month: 1, day: 2, id: 'gold', by: 0, text: 'The Treasury pays its notes in coin. Gold stands at par and the Gold Room has nothing left to deal in.' },
   { scenario: 'railway-mania-1844', year: 1845, month: 2, id: 'pennsylvania-5', by: 0.1, text: 'Pennsylvania pays its coupons again. The Reverend Sydney Smith is said to be selling.' },
-  { scenario: 'railway-mania-1844', year: 1847, month: 10, kind: 'stock', by: -0.12, text: 'The Bank will not discount on Consols. Everything on the list is offered in Capel Court and the jobbers will not make a price.' },
-  { scenario: 'railway-mania-1844', year: 1847, month: 10, id: 'gb-consols', by: -0.03, text: 'Consols touch seventy-nine. Men are selling the funds to meet their calls.' },
+  { scenario: 'railway-mania-1844', year: 1847, month: 10, day: 25, kind: 'stock', by: -0.12, text: 'The Bank will not discount on Consols. Everything on the list is offered in Capel Court and the jobbers will not make a price.' },
+  { scenario: 'railway-mania-1844', year: 1847, month: 10, day: 25, id: 'gb-consols', by: -0.03, text: 'Consols touch seventy-nine. Men are selling the funds to meet their calls.' },
   { scenario: 'railway-mania-1844', year: 1848, month: 3, id: 'french-rentes', by: -0.15, text: 'The King of the French has fled to England as plain Mr. Smith. The Bourse is shut for a week, and the Rentes open at fifty when it is not.' },
 ];
 
-const BLACK_FRIDAY_SHOCK = 'exchange-shock:gold:1869-9';
-const processedShock = (state: RailGameState, s: typeof SHOCKS[number]) =>
-  s === SHOCKS[0] && state.events.includes(BLACK_FRIDAY_SHOCK);
+const shockKey = (s: typeof SHOCKS[number]) => `exchange-shock:${s.id ?? s.kind}:${s.year}-${s.month}`;
+const processedShock = (state: RailGameState, s: typeof SHOCKS[number]) => s.day !== undefined && state.events.includes(shockKey(s));
+/** Whether the Exchange follows history: always, but in a sandbox played by the dice or on a moved calendar. */
+const onHistory = (state: RailGameState) => (!state.sandbox || state.sandbox.history) && !(state.sandbox?.shift ?? 0);
 
-/** Commit the gold quotation and its bulletin together on Black Friday.
- * A ledger entry prevents the monthly residual from applying the shock again. */
-export function blackFridayGold(state: RailGameState, news: RailNews[]): void {
-  const s = SHOCKS[0]!;
-  if (processedShock(state, s)) return;
-  const i = instrumentsOf(state).find(i => i.id === s.id);
-  if (!i) return;
+/** The shocks that fall today and have not yet struck. */
+export function shocksToday(state: RailGameState): typeof SHOCKS {
+  if (!onHistory(state)) return [];
+  return SHOCKS.filter((s) => s.year === state.year && s.month === state.month && s.day === state.clock.day &&
+    (s.scenario ?? TRUNK) === marketOf(state.scenarioId) && !processedShock(state, s) && instrumentsOf(state).some((i) => (s.id ? s.id === i.id : s.kind === i.kind)));
+}
+
+/** Strike today's shocks: the quotations and their bulletins together, booked so the month's end does not strike again. Mutates the state. */
+export function datedShocks(state: RailGameState, news: RailNews[]): void {
+  const today = shocksToday(state);
+  if (!today.length) return;
   const x = (state.exchange = structuredClone(exchangeOf(state)));
   delete x.tapes;
-  const p = x.prices[i.id] ?? trueValue(state, i);
-  x.prices[i.id] = Math.max(i.base * 0.02, tick(i, p * (1 + s.by)));
-  state.events.push(BLACK_FRIDAY_SHOCK);
-  news.push({ kind: 'market', text: s.text });
+  for (const s of today) {
+    for (const i of instrumentsOf(state)) {
+      if (s.id ? s.id !== i.id : s.kind !== i.kind) continue;
+      x.prices[i.id] = Math.max(i.base * 0.02, tick(i, (x.prices[i.id] ?? trueValue(state, i)) * (1 + s.by)));
+    }
+    state.events.push(shockKey(s));
+    news.push({ kind: 'market', text: s.text });
+  }
 }
 
 /** The Exchange's scheduled shocks not yet committed this month. */
 export function shocksDue(state: RailGameState): string[] {
-  if (!((!state.sandbox || state.sandbox.history) && !(state.sandbox?.shift ?? 0))) return [];
+  if (!onHistory(state)) return [];
   return SHOCKS.filter((s) => (s.scenario ?? TRUNK) === marketOf(state.scenarioId) && s.year === state.year && s.month === state.month && s.by !== 0 && !processedShock(state, s)).map((s) => s.text);
 }
 
@@ -410,7 +419,7 @@ export function exchangeMonth(state: RailGameState, news: RailNews[]): void {
   const x = (state.exchange = structuredClone(exchangeOf(state)));
   delete x.tapes;
   const wild = state.sandbox?.volatility ?? 1;
-  const history = (!state.sandbox || state.sandbox.history) && !(state.sandbox?.shift ?? 0);
+  const history = onHistory(state);
   for (const i of instrumentsOf(state)) if (weekly(i)) for (let w = x.week ?? 0; w < WEEKS - 1; w++) x.prices[i.id] = weekStep(state, x, i, w);
   x.week = 0;
   const here = instrumentsOf(state);

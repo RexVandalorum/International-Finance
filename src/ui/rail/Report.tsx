@@ -245,7 +245,7 @@ export function ReportPanel({ game, every, setEvery, onSelect, resumeSpeed = 0, 
           <div>
             <p className="label">{REPORT_LABEL[every]} report</p>
             <h2>{span}</h2>
-            <p className="quiet small">{game.monthClose?.reports ? 'Completed accounts — balances fixed at close' : game.archive.length ? 'Older accounts — historic results, live balances until the next close' : 'No completed month yet — live account'}</p>
+            <p className="quiet small">{game.monthClose?.reports ? 'Completed accounts, with balances as they stood at the close' : game.archive.length ? 'Older accounts, with balances as they stand today' : 'No month is complete yet, so this is the account as it stands'}</p>
           </div>
           <div className="report-head-tools">
             {setPopUp && (
@@ -275,7 +275,7 @@ export function ReportPanel({ game, every, setEvery, onSelect, resumeSpeed = 0, 
                 <div><dt>Opening cash</dt><dd>{game.monthClose.cash.opening === null ? 'Not recorded' : formatDollars(game.monthClose.cash.opening)}</dd></div>
                 <div><dt>Booked cash movements</dt><dd>{signed(Object.values(game.monthClose.cash.lines).reduce((sum, amount) => sum + amount, 0))}</dd></div>
                 {game.monthClose.cash.unitemized !== null && Math.abs(game.monthClose.cash.unitemized) >= 0.005 &&
-                  <div><dt>Unitemized difference</dt><dd>{signed(game.monthClose.cash.unitemized)}</dd></div>}
+                  <div><dt>Not itemized</dt><dd>{signed(game.monthClose.cash.unitemized)}</dd></div>}
                 <div><dt>Closing cash</dt><dd>{formatDollars(game.monthClose.cash.closing)}</dd></div>
               </dl>
             )}
@@ -309,7 +309,7 @@ export function ReportPanel({ game, every, setEvery, onSelect, resumeSpeed = 0, 
         </section>
         <section className="report-you">
           <div className="report-wide">
-              <p className="quiet small">Holdings at quoted prices; the net worth account excludes your own immediate price impact.</p>
+              <p className="quiet small">Holdings are at quoted prices. Net worth leaves out how far your own selling would move them.</p>
               <Holdings positions={r.positions} onRoad={(id) => onSelect({ kind: 'railroad', id })} />
           </div>
         </section>

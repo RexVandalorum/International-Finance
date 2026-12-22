@@ -4,6 +4,7 @@ import { PLAYER } from './control';
 import { cashMonths, executive, hash, postFor } from './executives';
 import { cur } from './money';
 import { routeMiles, type Network } from './network';
+import { billDue, billingOf, opensNow, type Billing } from './constructionAccrual';
 import { canManage, cashDue, payContract, receivershipLimit, takeUpWork, worldOf, type RailGameState, type RailNews } from './railGame';
 import { BRIDGE_RULES, bridgeOpens, isMajorRiver, nearRiver } from './rivers';
 import type { City, Railroad, Segment } from './types';
@@ -69,6 +70,9 @@ export interface BridgeWork {
   mix?: PayMix;
   /** Who ordered it, when not you. */
   owner?: string;
+  /** What a day's bill leaves over for the next, in dollars and in new stock. */
+  workCarry?: number;
+  stockCarry?: number;
   stalled?: boolean;
 }
 
@@ -299,7 +303,8 @@ export function bridgesMonth(state: RailGameState, news: RailNews[]): void {
   engineersAsk(state, news);
 }
 
-function workOnCrossings(state: RailGameState, news: RailNews[]): void {
+/** Work on the crossings, billed by the month or by the day. Mutates the state. */
+export function workOnCrossings(state: RailGameState, news: RailNews[], billing: Billing = billingOf(state)): void {
   if (!state.bridgeWorks?.length) return;
   const { network } = worldOf(state);
   const keep: BridgeWork[] = [];
@@ -321,7 +326,7 @@ function workOnCrossings(state: RailGameState, news: RailNews[]): void {
       if (mineBefore || !w.owner) news.push({ kind: 'building', railroad: w.railroad, text: c.controller === PLAYER ? `You take up the ${rr.short}'s ${w.river} crossing between ${where} where the old management left it.` : `The new management of the ${rr.short} carries on with its ${w.river} crossing between ${where}.` });
     }
     const terms = bridgeTerms(w);
-    const spend = Math.min(w.cost - w.spent, Math.ceil(w.cost / w.months));
+    const { spend, carry } = billDue(w, Math.ceil(w.cost / w.months), billing);
     const cash = w.owner ? spend : cashDue(terms, spend, state, w.railroad);
     if (cash > 0 && cash - c.treasury > receivershipLimit(c) * CONTRACTOR_CREDIT) {
       if (!w.stalled && !w.owner) news.push({ kind: 'building', railroad: w.railroad, text: `Work stops on the ${rr.short}'s ${w.river} crossing between ${where}. The contractors want paying.` });
@@ -329,12 +334,15 @@ function workOnCrossings(state: RailGameState, news: RailNews[]): void {
       keep.push(w);
       continue;
     }
-    w.stalled = false;
-    w.spent += spend;
-    if (w.owner) c.treasury -= spend;
-    else payContract(state, w.railroad, terms, spend);
-    c.invested += spend;
-    if (w.spent < w.cost) {
+    if (billing !== 'close') {
+      w.stalled = false;
+      w.spent += spend;
+      w.workCarry = carry;
+      if (w.owner) c.treasury -= spend;
+      else payContract(state, w.railroad, terms, spend, true, billing === 'month' ? undefined : w);
+      c.invested += spend;
+    }
+    if (w.spent < w.cost || !opensNow(billing)) {
       keep.push(w);
       continue;
     }

@@ -35,7 +35,7 @@ A deterministic simulation grounded in real history: real barons, real railroads
 
 - Each scenario's masthead is a period newspaper name: "The Railroad Gazette" (US) and "The Railway Times" (Britain).
 - Voice: plain, period-flavoured English prose; no modern jargon in player-facing text. Player text is catalogued in the project files (`text-catalogue/player-text-catalogue.md`).
-- Original illustrations of real historical figures and locomotives drawn in code (`Portrait.tsx`, `TitleArt.tsx`, `PixelScenes.tsx`).
+- Original illustrations of real historical figures and locomotives drawn in code (`Portrait.tsx`, `TitleArt.tsx`), and painted scenes for events and spending (`src/assets`).
 
 ## Evidence on Hand
 

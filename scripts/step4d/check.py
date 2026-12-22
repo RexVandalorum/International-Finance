@@ -1,4 +1,4 @@
-"""Gate matched long-run results and browser measurements; no timing in state."""
+"""Gate long-run campaign results and browser measurements; no timing in state."""
 import json
 import math
 import sys
@@ -28,51 +28,34 @@ def metrics(r):
 
 def soak(directory):
     directory = Path(directory)
-    ref, cand, continuous = [read(directory / (x+'.json')) for x in ('reference','candidate','continuous')]
-    require(ref['mode']==cand['mode']=='reload' and continuous['mode']=='continuous','wrong replay modes')
-    for r in (ref,cand,continuous):
-        require((ref['workload'],ref['seed'],ref['scenario'],ref['months'],ref['node'],ref['platform'],ref['arch']) ==
+    cand, continuous = [read(directory / (x+'.json')) for x in ('candidate','continuous')]
+    require(cand['mode']=='reload' and continuous['mode']=='continuous','wrong replay modes')
+    for r in (cand,continuous):
+        require((cand['workload'],cand['seed'],cand['scenario'],cand['months'],cand['node'],cand['platform'],cand['arch']) ==
                 (r['workload'],r['seed'],r['scenario'],r['months'],r['node'],r['platform'],r['arch']), 'unmatched workload or runner')
         require(len(r['checkpoints'])==r['months'] and r['days']==r['tick']['count']+r['close']['count'] and r['close']['count']==r['months'], 'incomplete campaign')
         require(all(c['month']==i+1 for i,c in enumerate(r['checkpoints'])), 'missing checkpoint')
         require(r['days']==r['checkpoints'][-1]['days'], 'missing observed days')
         require(r['reloads']==(r['save']['count'] if r['mode']=='reload' else 0),'reload count')
         require(r['save']['count']>=r['months'],'missing save validations')
-    require(ref['checkpoints']==cand['checkpoints']==continuous['checkpoints'],'full saved state diverged across matched months')
-    require(ref['orders']==cand['orders']==continuous['orders'],'accepted/refused trade sequence diverged')
-    require(ref['queuedOrders']==cand['queuedOrders']==continuous['queuedOrders'],'queued-order count changed')
-    require(ref['maxSaveBytes']==cand['maxSaveBytes']==continuous['maxSaveBytes'],'save size diverged')
-    # The pristine Step 4C reference is intentionally never made to pass a
-    # failed save. Its last *validated* prefix must match exactly. The only
-    # tolerated pristine failure is the reproduced share-basis validator bug.
-    raw_path=directory/'pristine.json'
-    raw_failure=directory/'pristine.json.failure.json'
-    require(raw_path.exists()!=raw_failure.exists(),'expected one pristine result')
-    raw=read(raw_path if raw_path.exists() else raw_failure)
-    prefix=raw['checkpoints']
-    require(len(prefix)>0 and prefix==cand['checkpoints'][:len(prefix)],'pristine validated prefix diverged')
-    if raw_failure.exists():
-        require('SaveError: Damaged saved game: invalid or missing state.shareBasis.' in raw['error'] and raw['error'].endswith('.shares.'),
-                'unexpected pristine baseline failure: '+raw['error'])
-    if cand['workload'] in ('trunk-five-years','gateway'):
-        require(raw_failure.exists(),'expected original defect did not reproduce')
-    if raw_path.exists():
-        require(len(prefix)==cand['months'],'incomplete pristine reference')
-    a,b=metrics(ref),metrics(cand)
+    # Saving and loading along the way must never change how a campaign goes.
+    require(cand['checkpoints']==continuous['checkpoints'],'saved and uninterrupted campaigns diverged')
+    require(cand['orders']==continuous['orders'],'accepted/refused trade sequence diverged')
+    require(cand['queuedOrders']==continuous['queuedOrders'],'queued-order count changed')
+    require(cand['maxSaveBytes']==continuous['maxSaveBytes'],'save size diverged')
+    b=metrics(cand)
     checks=[]
     def check(name,value,limit):
         require(numeric(value) and numeric(limit),'invalid metric '+name)
         checks.append(dict(metric=name,value=round(value,4),limit=round(limit,4),pass_=value<=limit))
-    for name,config in budget['relative'].items():
-        check(name,b[name],max(a[name]*config['factor'],a[name]+config['allowance']))
+    for name in ('tickP95Ms','closeP95Ms','saveP95Ms','peakRetainedHeapMiB','peakArrayBuffersMiB'):
+        check(name,b[name],budget['absolute'][name])
     check('saveChars',cand['maxSaveChars'],budget['absolute']['saveChars'])
-    check('retainedHeapAbsoluteMiB',b['peakRetainedHeapMiB'],budget['absolute']['peakRetainedHeapMiB'])
     check('flowPlans',max(m['flowPlans'] for m in cand['memory']),budget['absolute']['flowPlans'])
     check('routeTrees',max(m['routeTrees'] for m in cand['memory']),budget['absolute']['routeTrees'])
     report=dict(workload=cand['workload'],scenario=cand['scenario'],seed=cand['seed'],months=cand['months'],days=cand['days'],reloads=cand['reloads'],queuedOrders=cand['queuedOrders'],
-                exactMonthMatches=len(cand['checkpoints']),pristinePrefixMatches=len(prefix),
-                pristineFailure=raw.get('error'),pristineFailureDate=raw.get('date') if raw_failure.exists() else None,
-                reference=a,candidate=b,checks=checks,maxSaveBytes=cand['maxSaveBytes'],maxSaveChars=cand['maxSaveChars'],
+                exactMonthMatches=len(cand['checkpoints']),
+                candidate=b,checks=checks,maxSaveBytes=cand['maxSaveBytes'],maxSaveChars=cand['maxSaveChars'],
                 saveWarning=cand['maxSaveChars']>budget['absolute']['saveCharsWarning'],
                 lastCheckpoint=cand['checkpoints'][-1],passed=all(c['pass_'] for c in checks))
     write(directory/'comparison.json',report)

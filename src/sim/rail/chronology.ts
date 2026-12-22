@@ -25,5 +25,5 @@ export function newsIdentity(news: RailNews[], n: RailNews, turn: number): strin
   return n.id ?? `legacy:${turn}:${news.indexOf(n)}`;
 }
 
-export const datedPilot = (g: RailGameState) =>
-  g.scenarioId === 'trunk-lines-1865' && !g.sandbox && g.clock.events === 'dated';
+/** Whether events fall on their own days: always, once the day scheduler has the game. */
+export const datedPlay = (g: RailGameState) => g.clock.events === 'dated';

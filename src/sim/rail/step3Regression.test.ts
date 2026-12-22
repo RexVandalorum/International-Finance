@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { financialStateValid } from './actionValidation';
+import { financialProblem } from './actionValidation';
 import { daysIn } from './calendar';
 import { compareDates, dateAt } from './chronology';
+import { strategicCount } from './strategicTrades';
 import { weekOf } from './exchange';
 import { exportFlows, cachedFlowKeys, newRailGame, RAIL_SCENARIOS, worldOf, type RailAction, type RailGameState } from './railGame';
 import { closesMonth, command, nextDay, SimulationSession } from './scheduler';
@@ -43,10 +44,12 @@ function assertDay(before: RailGameState, after: RailGameState) {
     expect(after.worthHistory.length).toBe(before.worthHistory.length);
     expect(after.exchange?.week ?? 0).toBe(weekOf(after.clock.day));
     expect(after.monthClose).toEqual(before.monthClose);
-    if (after.operatingAccrual) expect(after.operatingAccrual.days).toBe(after.clock.day - 1);
-    if (after.constructionAccrual) expect(after.constructionAccrual.days).toBe(after.clock.day - 1);
+    // Every scenario and every sandbox runs on daily time.
+    expect(after.operatingAccrual?.days).toBe(after.clock.day - 1);
+    expect(after.constructionAccrual?.days).toBe(after.clock.day - 1);
+    if (after.clock.day >= 8) expect(after.strategicLedger?.reviews).toBe(strategicCount(after.clock.day));
   }
-  expect(financialStateValid(after)).toBe(true);
+  expect(financialProblem(after)).toBeNull();
   for (const p of after.projects) expect(p.spent).toBeLessThanOrEqual(p.cost + 0.005);
   for (const b of after.built) if (b.openedOn) expect(compareDates(b.openedOn, dateAt(after))).toBeLessThanOrEqual(0);
 }
