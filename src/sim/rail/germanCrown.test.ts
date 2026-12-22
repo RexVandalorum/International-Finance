@@ -73,6 +73,26 @@ describe('the Crown as a shareholder', () => {
     expect(c.managed).toBeUndefined();
   });
 
+  it('carries a road its own men run, and wants the money back with the road', () => {
+    const g = game();
+    month(g, 1847, 12);
+    const c = g.companies['berlin-anhalt']!;
+    manage(g, 'berlin-anhalt', []);
+    c.treasury = -400_000;
+    month(g, 1848, 5);
+    expect(c.treasury).toBe(0);
+    c.treasury = -100_000;
+    month(g, 1848, 6);
+    g.holdings['berlin-anhalt'] = 1_000;
+    g.legislatures.Prussia!.mood = 0.6;
+    g.cash = 499_999;
+    expect(crownAskProblem(g, 'berlin-anhalt', 'management')).not.toBeNull();
+    g.cash = 500_000;
+    askCrown(g, 'berlin-anhalt', 'management', []);
+    expect(g.cash).toBe(0);
+    expect(c.controller).toBe(PLAYER);
+  });
+
   it('gives a new guarantee for new stock at par, and sells out when the King needs money', () => {
     let g = game();
     const c0 = g.companies['berlin-anhalt']!;

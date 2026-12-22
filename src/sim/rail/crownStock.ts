@@ -157,10 +157,11 @@ function yearly(state: RailGameState, news: RailNews[]): void {
       x.calls = 0;
       const over = lastYear(state, id) - capitalOf(state, id) * SHARE_BACK_ABOVE;
       if (over > 0) {
-        const back = Math.round(over * SHARE_BACK);
+        // A road without the guarantee owes only what the Crown laid out while it ran the trains.
+        const back = Math.min(Math.round(over * SHARE_BACK), c.guaranteed ? Infinity : x.advanced);
         c.treasury -= back;
         x.advanced = Math.max(0, x.advanced - back);
-        if (mine) news.push({ kind: 'politics', railroad: id, text: `The ${shortOf(state, id)} earned more than five per cent on its shares, and pays the Crown a third of the rest, ${coin(back)}.` });
+        if (mine && back > 0) news.push({ kind: 'politics', railroad: id, text: `The ${shortOf(state, id)} earned more than five per cent on its shares, and pays the Crown a third of the rest, ${coin(back)}.` });
       }
     }
     x.year = 0;
@@ -228,6 +229,18 @@ export function manage(state: RailGameState, id: string, news: RailNews[], text?
     kind: 'control', railroad: id, ...(mine ? { pop: 'crownRuns' as const } : {}),
     text: text ?? `The Crown has made good the ${shortOf(state, id)}'s interest three years running, and takes over the management from ${mine ? 'you' : controllerName(worldOf(state).scenario, was)}. A royal directorate runs the trains. The shareholders keep their shares and their dividend.`,
   });
+}
+
+/** The state stands behind a road while its own men run it, and writes down what it lays out. Mutates the state. */
+function carryManaged(state: RailGameState): void {
+  const g = germanyOf(state);
+  for (const [id, c] of Object.entries(state.companies)) {
+    if (!c.managed || c.receivership > 0 || c.treasury >= 0) continue;
+    const x = (g.guarantees[id] ??= { advanced: 0, calls: 0, year: 0, since: state.year });
+    x.advanced += -c.treasury;
+    c.treasury = 0;
+    c.distress = false;
+  }
 }
 
 // What you can ask of the Crown.
@@ -331,5 +344,6 @@ export function crownStockMonth(state: RailGameState, news: RailNews[]): void {
       if (c && !c.crown && c.controller !== PLAYER && c.receivership === 0) manage(state, m.railroad, news, m.text);
     }
   }
+  carryManaged(state);
   if (state.month === 1) yearly(state, news);
 }
