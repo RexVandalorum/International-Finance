@@ -1,3 +1,4 @@
+import { toggleCompare, useCompare } from './compare';
 import { placeKindNow } from '../../sim/rail/promotion';
 import { Help, Icon } from './Icons';
 import { ThroughTraffic } from './TrunkDesk';
@@ -584,6 +585,7 @@ export function RoadTools({ network, game, railroad, goTo }: {
   network: Network; game: RailGameState; railroad: string; goTo: (drawer: Drawer, road: string, tab?: BuildTab) => void;
 }) {
   const keys = useHotkeys();
+  const comparing = useCompare().ids.includes(railroad);
   const rr = network.railroads.get(railroad);
   if (!rr) return null;
   const c = game.companies[railroad];
@@ -594,6 +596,7 @@ export function RoadTools({ network, game, railroad, goTo }: {
     <>
       <button type="button" aria-label={`${rr.short} shares`} data-tip={`Buy or sell ${rr.short} shares`} onClick={() => goTo('railroads', railroad)}><Icon name="stock" size={14} /></button>
       <button type="button" aria-label={`Build for the ${rr.short}`} aria-disabled={!isMine || undefined} data-tip={isMine ? `Build track, stations and works for the ${rr.short}` : 'Only a road you run can build'} onClick={() => isMine && goTo('construction', railroad, 'track')}><Icon name="shovel" size={14} /></button>
+      <button type="button" className={comparing ? 'pinned' : ''} aria-pressed={comparing} aria-label={comparing ? `Take the ${rr.short} out of the comparison` : `Compare the ${rr.short}`} data-tip={comparing ? 'In the comparison. Click to take it out' : 'Set it beside other roads to compare'} onClick={() => toggleCompare(railroad)}><Icon name="ledger" size={14} /></button>
       <button type="button" aria-label={`Politics for the ${rr.short}`} data-tip={`Charters and lobbying in the states the ${rr.short} runs through`} onClick={() => goTo('politics', railroad)}><Icon name="lobby" size={14} /></button>
       <button type="button" className={`pin-main${pinned ? ' pinned' : ''}`} aria-label={pinned ? `Unpin from key ${pinned}` : 'Pin to a number key'} aria-disabled={(!pinned && !free) || undefined}
         data-tip={pinned ? `Pinned to key ${pinned}. Click to unpin` : free ? `Pin to key ${free}, on the dock` : 'Every number key is taken, so choose one from the arrow'}

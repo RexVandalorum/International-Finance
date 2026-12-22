@@ -2586,3 +2586,20 @@ table.cols-fixed > thead > tr > th, table.cols-fixed > tbody > tr > td:not([cols
   .drawer-rail .rail-group { flex-direction: row; flex: 1 1 auto; }
   .drawer-rail .rail-group + .rail-group { margin: 6px 0 6px 0; padding: 0 0 0 0; border-top: none; border-left: 1px solid var(--rule); }
 }
+
+/* Finding a road by name, and the Compare window's table. */
+.table-bar .table-find { width: 9rem; padding: 3px 6px; font: inherit; font-size: 0.85rem; }
+.table-bar .icon-button.on { background: var(--paper-deep); }
+.compare-scroll { max-height: min(70vh, 640px); overflow: auto; }
+.compare-table { min-width: 0; }
+.compare-table th[scope="row"] { text-align: left; font-weight: normal; white-space: nowrap; padding-right: 14px; }
+.compare-table thead th { position: sticky; top: 0; z-index: 1; background: var(--paper); vertical-align: bottom; }
+.compare-table .compare-road { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.compare-table .compare-x { color: var(--ink-soft); text-decoration: none; }
+.compare-table td { min-width: 6.5rem; }
+.compare-table td.compare-best { font-weight: bold; background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.compare-table td, .compare-table th { padding: 3px 8px; }
+.compare-table .compare-road .swatch, .compare-table .compare-road > span:first-child { width: 10px; height: 10px; margin: 0; }
+.float-window.float-compare { width: min(760px, calc(100% - 16px)); height: auto; max-height: calc(100% - 24px); }
+.compare-add { max-width: 11rem; font: inherit; font-size: 0.85rem; }
+.compare-empty { padding: 8px 4px; }

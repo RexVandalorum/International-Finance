@@ -1,6 +1,8 @@
 import { attachJournal, journalFor, recordOrder } from '../../sim/rail/deskJournal';
 import { BaronsDesk } from './BaronsDesk';
 import { buildDeskModel, type DeskTarget } from './deskModel';
+import { CompareRoads } from './CompareRoads';
+import { showCompare, useCompare } from './compare';
 import { dateAt } from '../../sim/rail/chronology';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { isMania } from '../../sim/rail/era';
@@ -741,6 +743,7 @@ export function RailApp() {
   };
 
   const showDetail = !!selection && selection.kind !== 'railroad';
+  const compare = useCompare();
   const mania = isMania(game.scenarioId);
   const jumps = drawer ? jumpsFor(drawer, mania) : undefined;
   return (
@@ -952,6 +955,11 @@ export function RailApp() {
         {marketTopic && (
           <FloatWindow title={TOPIC_LABEL[marketTopic]} onClose={() => setMarketTopic(null)} wake={marketWake} storeKey="market" start={{ x: 40, y: 40 }}>
             <MarketDetail game={game} topic={marketTopic} />
+          </FloatWindow>
+        )}
+        {compare.open && (
+          <FloatWindow title={mania ? 'Compare Railways' : 'Compare Railroads'} onClose={() => showCompare(false)} storeKey="compare" start={{ x: 60, y: 50 }}>
+            <CompareRoads network={network} game={game} act={act} onSelect={select} />
           </FloatWindow>
         )}
         {legisFloat && (
