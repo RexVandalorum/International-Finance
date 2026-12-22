@@ -32,7 +32,7 @@ import { effectiveMood, moodWord } from '../../sim/rail/politics';
 import { shellActive } from '../../sim/rail/shell';
 import {
   bankOffers, bondRoom, buildingLeft, railStep, receivershipLimit, type RailAction, type RailGameState,
-  routeProblem,
+  routeProblem, trailing,
 } from '../../sim/rail/railGame';
 import { charteredStates, chartersNeeded, charterSupport, MOVE_LABEL, moveCost, OFFICE_TITLE, officialProblem, officialsOf, supportWord, type OfficialMove } from '../../sim/rail/charters';
 import { formatDollars, formatPct } from '../format';
@@ -62,6 +62,13 @@ export function BondSale({ game, railroad, act }: { game: RailGameState; railroa
   const bondSize = sizes.includes(bondPick) ? bondPick : sizes.filter((n) => n <= bondPick).at(-1) ?? sizes[0] ?? 0;
   const offers = bankOffers(game, railroad, bondSize);
   const anyOffer = offers.some((o) => o.offer);
+  // Last year's earnings before interest, to say how well they would cover the new interest too.
+  const t = company ? trailing(company.results) : undefined;
+  const coverWith = (extra: number) => {
+    if (!t) return '–';
+    const due = t.interest + extra;
+    return due > 0 ? `${((t.net + t.interest) / due).toFixed(1)}×` : '–';
+  };
   return (
     <div className="finance">
       <h3 data-tip={bullets('Lower rates cost less each year, but watch the commission and the term', 'Click a house for its full terms', 'A sinking fund retires part of the debt every month', 'At maturity the house refunds the bonds if it still likes the road, else the treasury pays')}>Sell Bonds<Help topic="bonds" /></h3>
@@ -89,6 +96,8 @@ export function BondSale({ game, railroad, act }: { game: RailGameState; railroa
                 ['You receive', <strong key="r">{formatDollars(bondSize * (1 - offer.commission))}</strong>],
                 ['Commission', `${formatPct(offer.commission, 1)}, ${formatDollars(bondSize * offer.commission)}`],
                 ['Interest a year', formatDollars(bondSize * offer.rate)],
+                ['Treasury after', `${formatDollars(company!.treasury)} → ${formatDollars(company!.treasury + bondSize * (1 - offer.commission))}`],
+                ['Interest cover', <span key="c" data-tip="Last 12 months’ earnings before interest, against the interest now and with these bonds. Under 1.5× is thin">{coverWith(0)} → {coverWith(bondSize * offer.rate)}</span>],
                 ['Term', `${offer.term} years, due ${dueWord(due)}`],
                 ['Sinking fund', offer.sinking > 0 ? `${formatPct(offer.sinking, 1)} retired each year` : 'None'],
                 ['Security', offer.security === 'construction' ? 'Construction bonds, on the line building' : 'The road\'s earnings'],
@@ -357,7 +366,8 @@ export function BuildDesk({ network, game, railroad, act, from, to, via = [], cl
       {s && (
         <CharterSheet legs={legs as Survey[]} stops={stops} cityName={name} charters={needed} charterFee={CHARTER_COST * needed.length}
           game={withLine} base={served.size > 0 ? game : undefined} railroad={railroad} bondInterest={0} direct={stopLevel(spec) === 'direct'}
-          known={routes?.[stopLevel(spec)]} />
+          known={routes?.[stopLevel(spec)]}
+          funding={served.size > 0 ? { treasury: c.treasury, cash: payMix(spec).cash, earned: trailing(c.results).net / 12 } : undefined} />
       )}
       <button className="secondary" disabled={!s} data-tip={s ? charterNote : spur ? 'Pick the town the spur is to reach first' : 'Pick the two ends of the line first'} onClick={() => { if (action) act(action); clear(); }}>
         {needed.length ? `Apply for a charter in ${needed.join(' and ')} (${formatDollars(CHARTER_COST * needed.length)})` : 'Start building'}
