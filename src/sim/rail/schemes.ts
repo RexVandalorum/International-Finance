@@ -3,7 +3,7 @@ import { detectiveLegal } from './agents';
 import { noteIllicit } from './illicit';
 import { publicShares } from './control';
 import { defaulted, exchangeOf, instrument, listed, type Instrument } from './exchange';
-import { cur } from './money';
+import { coin } from './money';
 import { canManage, closelyHeld, FLOAT_SHARE, MARKET_IMPACT, recordDeal, worldOf, type RailGameState, type RailNews } from './railGame';
 import { specShorts, squeezedByYou } from './speculators';
 import { barredReason, committeeHears, roll } from './street';
@@ -88,7 +88,7 @@ export const CORNER_NOTORIETY = { made: 12, broken: 6 };
 /** Months before you may try to corner the same thing again. */
 export const CORNER_WAIT = 12;
 
-const money = (x: number) => `${cur()}${Math.round(Math.abs(x)).toLocaleString('en-US')}`;
+const money = (x: number) => `${coin(Math.abs(x))}`;
 const tick = (i: Instrument, p: number) => (i.base < 10 ? Math.round(p * 1000) / 1000 : Math.round(p * 8) / 8);
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 
@@ -409,7 +409,7 @@ export function callCorner(state: RailGameState, market: SchemeMarket, asset: st
   squeezedByYou(state, market, asset, at, news);
   setPrice(state, market, asset, t.price * (1 + squeeze / 2));
   state.notoriety = Math.min(100, state.notoriety + CORNER_NOTORIETY.made);
-  news.push({ kind: 'market', text: `You have ${t.name} cornered. The shorts must buy ${units.toLocaleString('en-US')} ${t.unit} from you at ${cur()}${at.toFixed(2)}, ${Math.round(squeeze * 100)}% over the market, for ${money(amount)}. The Street will not forget it.` });
+  news.push({ kind: 'market', text: `You have ${t.name} cornered. The shorts must buy ${units.toLocaleString('en-US')} ${t.unit} from you at ${coin(at, 2)}, ${Math.round(squeeze * 100)}% over the market, for ${money(amount)}. The Street will not forget it.` });
 }
 
 

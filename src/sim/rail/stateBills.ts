@@ -5,7 +5,7 @@ import { applyBillMove, billMoveProblem, SUNSET_MONTHS, type BillTrack, type Fed
 import { GAINS, hasGain, influence, playerStates } from './lobbying';
 import { AID_ACT_MONTHS, aidActPays, aidActPerMile, CONGRESS, effectiveMood, LEGISLATURES } from './politics';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
-import { cur } from './money';
+import { coin } from './money';
 import { PLAYER } from './control';
 import { absorb, MERGER_PREMIUM, mergerProblem, mergerTerms, type MergerMix } from './merger';
 import { officialsOf, type Official } from './charters';
@@ -334,7 +334,7 @@ export function releaseEscrow(state: RailGameState, m: NonNullable<StateBill['me
   return held;
 }
 
-const dollars = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
+const dollars = (n: number) => `${coin(n)}`;
 
 /** The legislature will not have it: the escrow goes back, and the word comes as a picture. Mutates the state. */
 function refuseConsolidation(state: RailGameState, b: StateBill, how: string, news: RailNews[], released = 0): void {
@@ -388,7 +388,7 @@ function pass(state: RailGameState, b: StateBill, news: RailNews[]): void {
     case 'aidAct':
       (state.aidActs ??= {})[st] = AID_ACT_MONTHS;
       news.push({ kind: 'politics', text: aidActPays(state, st)
-        ? `The ${st} legislature passes a railroad aid act. For five years every new line in ${st} gets ${cur()}${aidActPerMile(state).toLocaleString('en-US')} a mile from the state.`
+        ? `The ${st} legislature passes a railroad aid act. For five years every new line in ${st} gets ${coin(aidActPerMile(state))} a mile from the state.`
         : `The ${st} legislature passes a township aid law, so its towns may vote more in bonds for anyone's road.` });
       return;
     case 'rightOfWay':

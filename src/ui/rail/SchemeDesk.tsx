@@ -4,12 +4,11 @@ import { baronPress, CORNER_NEED, cornerChance, cornerProblem, floatShare, isGol
 import { barredReason } from '../../sim/rail/street';
 import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
-import { formatDollars } from '../format';
+import { formatDollars, formatDollarsCompact } from '../format';
 import { Help, Icon } from './Icons';
 
 const STAKES = [10_000, 50_000, 100_000, 250_000, 500_000, 1_000_000];
 const pct = (x: number) => `${Math.round(x * 100)}%`;
-const stakeLabel = (n: number) => (n >= 1e6 ? `$${n / 1e6}M` : `$${n / 1e3}k`);
 
 /** Your schemes on one name: a pool, painted tape, a raid, or calling a corner. */
 export function SchemeDesk({ game, act, market, asset }: { game: RailGameState; act: (a: RailAction) => void; market: SchemeMarket; asset: string }) {
@@ -37,7 +36,7 @@ export function SchemeDesk({ game, act, market, asset }: { game: RailGameState; 
           <li className="scheme-row">
             <span className="label">Pool stake</span>
             <span className="chips" role="group" aria-label="Your stake in a pool">
-              {STAKES.map((n) => <button key={n} type="button" className={`chip${stake === n ? ' active' : ''}`} aria-pressed={stake === n} disabled={n > game.cash} onClick={() => setStake(n)}>{stakeLabel(n)}</button>)}
+              {STAKES.map((n) => <button key={n} type="button" className={`chip${stake === n ? ' active' : ''}`} aria-pressed={stake === n} disabled={n > game.cash} onClick={() => setStake(n)}>{formatDollarsCompact(n)}</button>)}
             </span>
           </li>
           {row('pool', `${formatDollars(stake)} of yours and as much from the boys, for ${SCHEMES.pool.months} months, about ${pct(poolPush(Math.max(stake, MIN_STAKE), t))} a month up.`)}
@@ -100,12 +99,12 @@ export function StreetMoves({ game, act }: { game: RailGameState; act: (a: RailA
   const gold = manWhy !== 'There is no gold dealt in here.';
   const tiles: ActionTile[] = [{
     id: 'lockup', icon: 'lock', title: SCHEMES.lockup.label, done: !!locked, off: !locked && !!lockWhy,
-    sub: locked ? formatDollars(locked.stake ?? 0) : `from ${stakeLabel(MIN_LOCKUP)}`,
+    sub: locked ? formatDollars(locked.stake ?? 0) : `from ${formatDollarsCompact(MIN_LOCKUP)}`,
     tip: bullets('Sell short first', 'Draw greenbacks out of the banks and sit on them', `Every stock falls each month, for ${SCHEMES.lockup.months} months`, 'You pay 1% a month interest, and the money comes back', 'The Treasury may ease money and name you', lockWhy !== `It wants at least ${formatDollars(MIN_LOCKUP)}.` && !locked && lockWhy),
     body: locked ? <SchemeLine game={game} act={act} s={locked} /> : (
       <div className="scheme-row">
         <span className="chips" role="group" aria-label="How much to lock up">
-          {LOCKUPS.map((n) => <button key={n} type="button" className={`chip${stake === n ? ' active' : ''}`} aria-pressed={stake === n} disabled={n > game.cash} onClick={() => setStake(n)}>{stakeLabel(n)}</button>)}
+          {LOCKUPS.map((n) => <button key={n} type="button" className={`chip${stake === n ? ' active' : ''}`} aria-pressed={stake === n} disabled={n > game.cash} onClick={() => setStake(n)}>{formatDollarsCompact(n)}</button>)}
         </span>
         <button type="button" className="secondary danger small" disabled={!!lockWhy} data-tip={lockWhy ?? `About ${pct(lockupPush(game, stake))} off every stock a month`} onClick={() => act({ type: 'lockUp', stake })}>Lock it up</button>
       </div>

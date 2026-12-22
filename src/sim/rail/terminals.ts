@@ -1,5 +1,5 @@
 import { DEFAULT_SPEC, terminalCost, type BuildSpec, type Project } from './building';
-import { cur } from './money';
+import { coin } from './money';
 import { citiesServed, type Network } from './network';
 import { buildPrice } from './prices';
 import { canManage, trailing, worldOf, type RailGameState, type RailNews } from './railGame';
@@ -78,7 +78,7 @@ export function openTenancy(state: RailGameState, network: Network, p: Project, 
   }
   const rent = Math.round((TERMINAL_RENT * terminalCost(c, state.year - network.scenario.startYear) * buildPrice(state)) / 100) * 100;
   (state.terminals ??= []).push({ road: p.railroad, city, host, rent, since: state.year + (state.month - 1) / 12 });
-  news.push({ kind: 'building', railroad: p.railroad, text: `The ${network.railroads.get(p.railroad)?.name} runs into ${c.name} over the ${network.railroads.get(host)?.short}'s tracks, at a rental of ${cur()}${rent.toLocaleString('en-US')} a year.` });
+  news.push({ kind: 'building', railroad: p.railroad, text: `The ${network.railroads.get(p.railroad)?.name} runs into ${c.name} over the ${network.railroads.get(host)?.short}'s tracks, at a rental of ${coin(rent)} a year.` });
 }
 
 /** The rentals paid, and tenancies ended or moved when their roads change hands. Mutates the state. */
@@ -133,7 +133,7 @@ export function buyOwnTerminal(state: RailGameState, road: string, city: string,
   state.terminals = tenancies(state).filter((t) => !(t.road === road && t.city === city));
   if (!state.terminals.length) delete state.terminals;
   const { network } = worldOf(state);
-  news.push({ kind: 'building', railroad: road, text: `The ${network.railroads.get(road)?.name} buys lots along the river and builds its own depot at ${network.cities.get(city)?.name}, for ${cur()}${cost.toLocaleString('en-US')}. It pays no more rental.` });
+  news.push({ kind: 'building', railroad: road, text: `The ${network.railroads.get(road)?.name} buys lots along the river and builds its own depot at ${network.cities.get(city)?.name}, for ${coin(cost)}. It pays no more rental.` });
 }
 
 /** The terms a rival road builds into a great city on: it rents a place where one is free, and needs none where it is there already. */

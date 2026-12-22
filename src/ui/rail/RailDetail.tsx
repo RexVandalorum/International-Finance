@@ -8,7 +8,7 @@ import { HoldingPage } from './HoldingPanel';
 import { facilitiesOf } from '../../sim/rail/works';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { delayAt, roadDelay, segmentDensity, segmentLoad, SINGLE_CAPACITY } from '../../sim/rail/operations';
-import { cur } from '../../sim/rail/money';
+import { coin } from '../../sim/rail/money';
 import { growthMode, growthParts, populationNow, tradeMix, trafficGrowth, worksShare } from '../../sim/rail/growth';
 import { TownGround, TownLots, TownWorks } from './TownEconomy';
 
@@ -265,9 +265,9 @@ function ExecutiveSummary({ game, network, railroad }: { game: RailGameState; ne
       <Tile label="Revenue" value={formatDollarsCompact(t.gross)} tip="Last 12 months" />
       <Tile label="Expenses" value={formatDollarsCompact(t.expenses)} tip="Running and upkeep, last 12 months" />
       <Tile label="Net" value={formatDollarsCompact(t.net)} tone={t.net < 0 ? 'down' : undefined} tip="After interest, last 12 months" />
-      <Tile label="Share price" value={`${cur()}${c.price.toFixed(2)}`} tip={`Par ${cur()}${PAR}`} />
-      <Tile label="Earnings a share" value={`${cur()}${earningsPerShare(c).toFixed(2)}`} tone={earningsPerShare(c) < 0 ? 'down' : undefined} tip="Last 12 months" />
-      <Tile label="Dividend" value={c.dividend > 0 ? `${cur()}${c.dividend.toFixed(2)}` : 'None'} sub={c.dividend > 0 && c.price > 0 ? `${formatPct(c.dividend / c.price)} yield` : 'Nothing paid'} />
+      <Tile label="Share price" value={`${coin(c.price, 2)}`} tip={`Par ${coin(PAR)}`} />
+      <Tile label="Earnings a share" value={`${coin(earningsPerShare(c), 2)}`} tone={earningsPerShare(c) < 0 ? 'down' : undefined} tip="Last 12 months" />
+      <Tile label="Dividend" value={c.dividend > 0 ? `${coin(c.dividend, 2)}` : 'None'} sub={c.dividend > 0 && c.price > 0 ? `${formatPct(c.dividend / c.price)} yield` : 'Nothing paid'} />
       <Tile label="Market value" value={formatDollarsCompact(c.shares * c.price)} sub={`${c.shares.toLocaleString('en-US')} shares`} />
       <Tile label="Operating ratio" value={t.gross > 0 ? formatPct(ratio, 0) : '—'} tone={ratio > 1 ? 'down' : undefined} tip="Expenses to gross" />
       <Tile label="Rates" value={`${Math.round(relativeRate(game, railroad) * 100)}%`} tip="Of the standard tariff" />

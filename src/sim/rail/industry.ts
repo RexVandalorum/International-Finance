@@ -4,7 +4,7 @@ import { cottonTown } from './cotton';
 import { cityNumber, milesFrom, railroadsAt, type Network } from './network';
 import { haulTaper, type Shipment } from './operations';
 import { pointMiles } from './towns';
-import { cur } from './money';
+import { coin } from './money';
 import { BASE_RATE, candidateRoutes, draw, GAUGE_BREAK_COST, INTERCHANGE_COST, shareRoutes, WATER_SHARE, waterOpen, type Rates, type RouteOption } from './traffic';
 import { openShare } from './winter';
 import type { City, Freight, Route } from './types';
@@ -703,7 +703,7 @@ export function sellProblem(state: RailGameState, id: number): string | null {
   const w = worksOf(state).find((x) => x.id === id);
   if (!w) return 'No such works.';
   const got = salePrice(w);
-  if (got < 0 && state.cash < -got) return `Its bonds are more than a buyer would pay, so you would have to put up ${cur()}${(-got).toLocaleString('en-US')} to be rid of it.`;
+  if (got < 0 && state.cash < -got) return `Its bonds are more than a buyer would pay, so you would have to put up ${coin(-got)} to be rid of it.`;
   return null;
 }
 
@@ -1407,7 +1407,7 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
   if (!list.length) return;
   const ctx = planContext(state, world);
   const now = monthIndex(state.year, state.month);
-  const money = (n: number) => `${cur()}${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
+  const money = (n: number) => `${coin(Math.abs(n))}`;
   const roadName = (id: string) => world.network.railroads.get(id)?.short ?? id;
   const delivered: Delivered[] = [];
   for (const w of list) {

@@ -2,7 +2,7 @@ import { CONTRACTOR_CREDIT, riversToBridge, termsFactor, type ContractTerms, typ
 import { BRIDGE_TYPES, bridgeTypeOpen, crossingCost, crossingMonths, defaultBridgeType, riverNamed, type BridgeType } from './bridgeTypes';
 import { PLAYER } from './control';
 import { cashMonths, executive, hash, postFor } from './executives';
-import { cur } from './money';
+import { coin } from './money';
 import { routeMiles, type Network } from './network';
 import { billDue, billingOf, opensNow, type Billing } from './constructionAccrual';
 import { canManage, cashDue, payContract, receivershipLimit, takeUpWork, worldOf, type RailGameState, type RailNews } from './railGame';
@@ -224,7 +224,7 @@ export function bridgeTerms(w: BridgeWork): ContractTerms {
   return { contractor: w.contractor ?? (w.markup ? 'shell' : 'local'), ...(w.markup ? { markup: w.markup } : {}), ...(w.mix ? { mix: w.mix } : {}) };
 }
 
-const money = (n: number) => `${cur()}${(Math.round(n / 1000) * 1000).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(Math.round(n / 1000) * 1000)}`;
 const lower = (t: BridgeType) => BRIDGE_TYPES[t].label.toLowerCase();
 
 /** Let the contract for a crossing. Mutates the state; the caller checks crossingProblem first. */

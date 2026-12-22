@@ -7,13 +7,12 @@ import { plungerFaces } from '../paint/plungerFaces';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { targetOf } from '../../sim/rail/schemes';
 import { StreetMoves } from './SchemeDesk';
-import { cur } from '../../sim/rail/money';
-import { formatDollars } from '../format';
+import { coin } from '../../sim/rail/money';
+import { formatDollars, formatDollarsCompact } from '../format';
 import { Help, Icon } from './Icons';
 import { useTradeSize } from './TradeSize';
 
 const STAKES = [5_000, 10_000, 25_000, 50_000, 100_000, 250_000];
-const stakeLabel = (n: number) => (n >= 1e6 ? `${cur()}${n / 1e6}M` : `${cur()}${n / 1e3}k`);
 const about = (n: number) => formatDollars(Math.round(n / 10_000) * 10_000);
 
 /** The plungers on the Street, the pools that ask you in, and the companies floated on nothing. */
@@ -72,7 +71,7 @@ function Plunger({ game, act, s, face }: { game: RailGameState; act: (a: RailAct
       {op?.kind === 'pool' && op.invite && !op.yourStake && (
         <div className="scheme-row">
           <span className="chips" role="group" aria-label="Your stake in his pool">
-            {STAKES.map((n) => <button key={n} type="button" className={`chip${stake === n ? ' active' : ''}`} aria-pressed={stake === n} disabled={n > game.cash} onClick={() => setStake(n)}>{stakeLabel(n)}</button>)}
+            {STAKES.map((n) => <button key={n} type="button" className={`chip${stake === n ? ' active' : ''}`} aria-pressed={stake === n} disabled={n > game.cash} onClick={() => setStake(n)}>{formatDollarsCompact(n)}</button>)}
           </span>
           <button type="button" className="secondary small" disabled={!!why} data-tip={why ?? `Put ${formatDollars(stake)} into his pool in ${opName}. He may sell out ahead of you.`} onClick={() => act({ type: 'joinSpecPool', spec: s.id, stake })}>Come in</button>
         </div>
@@ -93,11 +92,11 @@ function Flotation({ game, act, id }: { game: RailGameState; act: (a: RailAction
     <li className="plunger">
       <div className="plunger-head">
         <strong>The {b.name}</strong>
-        <span className="quiet small">{cur()}{b.price.toFixed(2)} a share, {rise >= 0 ? 'up' : 'down'} {Math.round(Math.abs(rise) * 100)}% since {b.promoter} brought it out</span>
+        <span className="quiet small">{coin(b.price, 2)} a share, {rise >= 0 ? 'up' : 'down'} {Math.round(Math.abs(rise) * 100)}% since {b.promoter} brought it out</span>
       </div>
       {b.held > 0 && <p className="small">You hold {b.held.toLocaleString('en-US')} shares, which cost {formatDollars(b.cost)} and would fetch about {formatDollars(b.held * b.price * 0.95)}.</p>}
       <div className="scheme-row">
-        <button type="button" className="secondary small" disabled={!!buyWhy} data-tip={buyWhy ?? `Subscribe for ${n.toLocaleString('en-US')} shares at ${cur()}${b.price.toFixed(2)}`} onClick={() => act({ type: 'tradeBogus', id, shares: n, side: 'buy' })}>Subscribe {n > 0 ? n.toLocaleString('en-US') : ''}</button>
+        <button type="button" className="secondary small" disabled={!!buyWhy} data-tip={buyWhy ?? `Subscribe for ${n.toLocaleString('en-US')} shares at ${coin(b.price, 2)}`} onClick={() => act({ type: 'tradeBogus', id, shares: n, side: 'buy' })}>Subscribe {n > 0 ? n.toLocaleString('en-US') : ''}</button>
         <button type="button" className="secondary small" disabled={!!sellWhy} data-tip={sellWhy ?? 'Sell to the promoter\'s friends, a little under the quote'} onClick={() => act({ type: 'tradeBogus', id, shares: Math.min(n || b.held, b.held), side: 'sell' })}>Sell {Math.min(n || b.held, b.held).toLocaleString('en-US')}</button>
         <button type="button" className="link small" disabled={b.held <= 0} onClick={() => act({ type: 'tradeBogus', id, shares: b.held, side: 'sell' })}>Sell all</button>
       </div>

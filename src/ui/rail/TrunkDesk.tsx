@@ -3,11 +3,11 @@ import { leaseRental } from '../../sim/rail/leases';
 import type { Network } from '../../sim/rail/network';
 import { parOf, throughOf, trailing, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { bidProblem, breakProblem, contractProblem, EMBARGO_MONTHS, GATEWAY_TRUNKS, nextBid, takeBidProblem, topBid } from '../../sim/rail/trunks';
-import { cur } from '../../sim/rail/money';
+import { coin } from '../../sim/rail/money';
 import { formatDollars } from '../format';
 
 /** A rental a share, to the cent. */
-const rate = (n: number) => `${cur()}${n.toFixed(2)}`;
+const rate = (n: number) => `${coin(n, 2)}`;
 
 const yearOf = (ym: number) => Math.floor((ym - 1) / 12);
 

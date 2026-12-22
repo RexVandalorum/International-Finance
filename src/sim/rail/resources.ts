@@ -2,7 +2,7 @@ import type { Rng } from '../rng';
 import { hash } from './executives';
 import { isMania } from './era';
 import { railroadsAt } from './network';
-import { cur } from './money';
+import { coin } from './money';
 import { tradeToCome } from './newSouth';
 import { RUSH_MONTHS } from './growth';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
@@ -192,5 +192,5 @@ export function resourcesMonth(state: RailGameState, rng: Rng, news: RailNews[])
 
 /** The cost of a party, in words, for the button. */
 export function surveyWords(state: RailGameState): string {
-  return `${cur()}${surveyCost(state).toLocaleString('en-US')}`;
+  return `${coin(surveyCost(state))}`;
 }

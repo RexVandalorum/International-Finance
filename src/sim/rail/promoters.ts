@@ -9,7 +9,7 @@ import { BOND_INTEREST } from './operations';
 import { bondRoom, PAR, PAYOUT, shortName, trailing, worldOf, type RailGameState, type RailNews } from './railGame';
 import { baronActive } from './rivals';
 import type { Baron, City, RailScenario } from './types';
-import { cur } from './money';
+import { coin } from './money';
 
 // New companies founded by others: the barons put their money into fresh roads, and the towns
 // left off the map get up local companies of their own. Most of all when the map is empty.
@@ -131,8 +131,8 @@ export function foundRoad(state: RailGameState, news: RailNews[], offered: Baron
   };
   startLine(state, id, holder, from.id, to.id, line, line.cost * 1.15 - capital);
   news.push({ kind: 'building', railroad: id, text: (at ? `${at.lead} ` : '') + (baron
-    ? `${baron.name} charters the ${name} with ${`${cur()}${capital.toLocaleString('en-US')}`} of stock, half of it his own, to build from ${from.name} to ${to.name}, ${line.miles} miles.`
-    : `The merchants of ${from.name} charter the ${name}, ${cur()}${capital.toLocaleString('en-US')} of stock, to build ${line.miles} miles to ${to.name}.`) });
+    ? `${baron.name} charters the ${name} with ${`${coin(capital)}`} of stock, half of it his own, to build from ${from.name} to ${to.name}, ${line.miles} miles.`
+    : `The merchants of ${from.name} charter the ${name}, ${coin(capital)} of stock, to build ${line.miles} miles to ${to.name}.`) });
   return true;
 }
 

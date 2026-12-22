@@ -7,7 +7,7 @@ import { instrument } from '../../sim/rail/exchange';
 import type { Network } from '../../sim/rail/network';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { formatDollars } from '../format';
-import { cur } from '../../sim/rail/money';
+import { coin } from '../../sim/rail/money';
 import { hasWrecking, wreckingTiles } from './Wrecking';
 import { ActionTiles, bullets, type ActionTile } from './ActionTiles';
 import { associationOf, associationRules, caughtOdds } from '../../sim/rail/association';
@@ -160,7 +160,7 @@ export function BackRoom({ network, game, railroad, act }: Props) {
     const water = Math.round(c.shares * WATER_SHARE);
     const print = Math.round(c.shares * PRINT_SHARE);
     tiles.push(art(game, act, { id: 'water', a: { type: 'waterStock', railroad }, icon: 'stock', title: 'Water the stock', notoriety: DARK_ARTS.waterStock.notoriety,
-      button: `Take ${water.toLocaleString('en-US')} shares at ${cur()}${WATER_PRICE}`, lines: [`You take ${water.toLocaleString('en-US')} new shares at ${cur()}${WATER_PRICE}`, 'More votes for you and a quick profit', 'Every other holder pays for it'] }));
+      button: `Take ${water.toLocaleString('en-US')} shares at ${coin(WATER_PRICE)}`, lines: [`You take ${water.toLocaleString('en-US')} new shares at ${coin(WATER_PRICE)}`, 'More votes for you and a quick profit', 'Every other holder pays for it'] }));
     tiles.push(art(game, act, { id: 'print', a: { type: 'printShares', railroad }, icon: 'newspaper', title: 'Print shares', notoriety: DARK_ARTS.printShares.notoriety,
       button: `Print ${print.toLocaleString('en-US')} shares and sell them`, lines: [`${print.toLocaleString('en-US')} new shares sold for the treasury`, 'A raider needs a quarter more stock to win'] }));
     tiles.push(art(game, act, { id: 'cook', a: { type: 'cookBooks', railroad }, icon: 'ledger', title: 'Cook the books', notoriety: DARK_ARTS.cookBooks.notoriety, cost: darkArtCash(game, 'cookBooks'),

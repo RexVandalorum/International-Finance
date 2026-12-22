@@ -1,7 +1,7 @@
 import { PLAYER } from './control';
 import { isSouth } from './era';
 import { hash } from './executives';
-import { cur } from './money';
+import { coin } from './money';
 import { routeMiles } from './network';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import type { Gauge } from './types';
@@ -174,6 +174,6 @@ export function gaugeDayWord(state: RailGameState, railroad: string): string | n
   if (!isSouth(state.scenarioId) || worldOf(state).network.railroads.get(railroad)?.gauge !== 'broad') return null;
   const year = GAUGE_DAY[0] + (state.sandbox?.shift ?? 0);
   if (state.gaugeDay?.done) return 'The South has changed its gauge. No neighbor on the standard gauge takes this road\'s cars.';
-  if (gaugeDayAhead(state)) return `If it is paid for by the end of May ${year}, the rail moves with every other road\'s. The work is shared, so it costs about ${cur()}${TOGETHER_PER_MILE} a mile and not ${cur()}${ALONE_PER_MILE.toLocaleString('en-US')}.`;
+  if (gaugeDayAhead(state)) return `If it is paid for by the end of May ${year}, the rail moves with every other road\'s. The work is shared, so it costs about ${coin(TOGETHER_PER_MILE)} a mile and not ${coin(ALONE_PER_MILE)}.`;
   return null;
 }

@@ -13,6 +13,7 @@ import { formatDollars, formatDollarsCompact, formatPct } from '../format';
 import { Tile } from './FinanceTab';
 import { Segmented } from './IndustryDesk';
 import { Help, Icon, type IconName } from './Icons';
+import { CoinInput } from './CoinInput';
 
 const skillWord = (s: number) => (s >= 0.8 ? 'first rate' : s >= 0.6 ? 'able' : s >= 0.45 ? 'middling' : 'green');
 
@@ -217,7 +218,7 @@ function Books({ game, s, act }: { game: RailGameState; s: Shell; act: (a: RailA
       </dl>
       <Segmented label="Pay out" value={s.payout ?? 'all'} options={rules} set={(rule) => act({ type: 'shellPayout', rule })} tip="How much of what it earns it pays out at once. What it keeps pays the officers, and is seized first if the story breaks." />
       <div className="found-row" data-tip="Pay more capital in from your pocket, or draw a dividend out of the treasury, your share to you and the rest to the others who hold its shares.">
-        <input type="number" min={0} step={1000} value={amount} aria-label="Sum" onChange={(e) => setAmount(Math.max(0, Number(e.target.value)))} />
+        <CoinInput min={0} step={1000} value={amount} aria-label="Sum" onSum={(n) => setAmount(Math.max(0, n))} />
         <button className="secondary" disabled={!!payIn} data-tip={payIn ?? undefined} onClick={() => act({ type: 'shellCapital', amount })}>Pay in</button>
         <button className="secondary" disabled={!!draw} data-tip={draw ?? undefined} onClick={() => act({ type: 'shellCapital', amount: -amount })}>Draw dividend</button>
       </div>

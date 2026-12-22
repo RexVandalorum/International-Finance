@@ -8,7 +8,7 @@ import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { playerStates } from './lobbying';
 import { opinionIn } from './opinion';
 import { favours, IOU_MONTHS } from './favours';
-import { cur } from './money';
+import { coin } from './money';
 import { flipWords, governorParty, nowOf, partyTilt, racePartiesOf, seatFromRecord, shiftSeats, type SeatResult } from './parties';
 
 // Elections every November. State legislatures and Congress every two years,
@@ -79,7 +79,7 @@ export function campaign(state: RailGameState, name: string, share: number, news
   state.cash -= cost;
   (state.campaigns ??= {})[name] = (state.campaigns[name] ?? 0) + cost;
   if (share >= CAMPAIGN_NOTICED) state.notoriety = Math.min(100, state.notoriety + 3);
-  news.push({ kind: 'politics', text: `You put ${cur()}${cost.toLocaleString('en-US')} behind friendly candidates in ${name === CONGRESS ? 'the races for Congress' : name}.` });
+  news.push({ kind: 'politics', text: `You put ${coin(cost)} behind friendly candidates in ${name === CONGRESS ? 'the races for Congress' : name}.` });
 }
 
 /** How far your campaign money will lift the next legislature's mood. */
@@ -147,7 +147,7 @@ export function backRace(state: RailGameState, i: number, news: RailNews[]): voi
   const r = state.races![i]!;
   state.cash -= raceCost(state, r.body);
   r.backed = true;
-  news.push({ kind: 'politics', text: `You put ${cur()}${raceCost(state, r.body).toLocaleString('en-US')} behind ${r.friend} in ${r.seat}.` });
+  news.push({ kind: 'politics', text: `You put ${coin(raceCost(state, r.body))} behind ${r.friend} in ${r.seat}.` });
 }
 
 const ORDINAL = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth', 'Eleventh', 'Twelfth'];

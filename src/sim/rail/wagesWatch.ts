@@ -6,7 +6,7 @@ import { isMania } from './era';
 import { guardsMonthly } from './legal';
 import { LOAN_STEP, loanProblem } from './loans';
 import { budgetMonthly, hired } from './lobbyist';
-import { cur } from './money';
+import { coin } from './money';
 import type { RailGameState, RailNews } from './railGame';
 import { overdrawn } from './shortfall';
 
@@ -92,7 +92,7 @@ export function watchWages(state: RailGameState, news: RailNews[]): void {
   state.wageWarning = { turn: state.worthHistory.length + 1 };
   const banker = bankerName(state);
   const who = f.bills.filter((b) => b.unpaid).map((b) => b.name.replace(/^(A|The) /, (m) => m.toLowerCase()));
-  news.push({ kind: 'personal', text: `${banker} writes that your account will not meet the wages of ${list(who)} at the month's end. ${cur()}${f.gap.toLocaleString('en-US')} more is wanted.` });
+  news.push({ kind: 'personal', text: `${banker} writes that your account will not meet the wages of ${list(who)} at the month's end. ${coin(f.gap)} more is wanted.` });
 }
 
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);

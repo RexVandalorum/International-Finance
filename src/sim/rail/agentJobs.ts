@@ -2,7 +2,7 @@ import { priced } from './prices';
 import { ATTORNEYS, DETECTIVES, SWEEP_LEGAL, type AgentKind } from './agents';
 import { notorietyFloor } from './backgrounds';
 import { isMania } from './era';
-import { cur } from './money';
+import { coin } from './money';
 import { baronActive } from './rivals';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { roll } from './street';
@@ -131,7 +131,7 @@ export function jobProblem(state: RailGameState, job: JobId, target?: string): s
   if (job === 'clean' && state.notoriety <= notorietyFloor(state)) return 'Your name is as clean as it will get.';
   if (job === 'hunt' && (state.agentAfter?.calm ?? 0) > 0) return 'The men are warned off already.';
   const cost = jobCost(state, job);
-  if (state.cash < cost) return `It takes ${cur()}${cost.toLocaleString('en-US')}.`;
+  if (state.cash < cost) return `It takes ${coin(cost)}.`;
   return null;
 }
 

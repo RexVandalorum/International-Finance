@@ -12,7 +12,7 @@ import { isGateway, isMania, isPacific, isSouth, onEra, refill } from './era';
 import { SOUTH_LAND_GRANT_STATES } from './south';
 import { WEST_LAND_GRANT_STATES } from './west';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
-import { cur } from './money';
+import { coin } from './money';
 
 // Washington. Bills that matter to the railroads come before Congress one
 // after another; each has its friends and its enemies, who push it every
@@ -463,7 +463,7 @@ function grantLand(state: RailGameState, news: RailNews[]): void {
     c.treasury += miles * LAND_GRANT_PER_MILE;
     total += miles * LAND_GRANT_PER_MILE;
   }
-  if (total) news.push({ kind: 'politics', text: `Your roads sell their new federal lands to settlers for ${cur()}${total.toLocaleString('en-US')}.` });
+  if (total) news.push({ kind: 'politics', text: `Your roads sell their new federal lands to settlers for ${coin(total)}.` });
 }
 
 /** Running costs under federal law. */

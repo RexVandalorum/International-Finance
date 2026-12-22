@@ -7,7 +7,7 @@ import { businessCost, counselWorth, executive, hash, legalCost, legalRisk, pres
 import { fx } from './officerTraits';
 import { routeMiles } from './network';
 import { bankOffers, floatingDebt, railStep, trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
-import { cur } from './money';
+import { coin } from './money';
 
 // What the officers do off their own bat each month, beyond setting their
 // levers: the president works the towns along a new line for aid, the
@@ -40,7 +40,7 @@ const BRITISH_CLAIMS = [
   'a farmer whose ricks caught fire from an engine\'s sparks',
 ];
 
-const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(n)}`;
 
 /** A number from 0 to 1 that depends only on the game, the road, the month and what is asked. */
 function luck(state: RailGameState, id: string, what: string): number {

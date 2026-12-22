@@ -12,7 +12,7 @@ import { billDue, billingOf, opensNow, type Billing } from './constructionAccrua
 import { cashDue, payContract, receivershipLimit, takeUpWork, worldOf, type RailGameState, type RailNews } from './railGame';
 import type { Network } from './network';
 import type { City, Industry, Railroad } from './types';
-import { cur } from './money';
+import { coin } from './money';
 
 // Works along a line: stations, yards, elevators, docks and housing.
 // Each is built in one city the railroad reaches, paid from the treasury over
@@ -256,7 +256,7 @@ export function orderWork(state: RailGameState, railroad: string, city: string, 
     ...(t?.mix ? { mix: t.mix } : {}),
   });
   const { network } = worldOf(state);
-  news.push({ kind: 'building', text: `The ${network.railroads.get(railroad)!.short} lets contracts for ${WORKS[kind].label.toLowerCase()} at ${network.cities.get(city)!.name}, for ${cur()}${cost.toLocaleString('en-US')} over ${workMonths(kind, t?.contractor)} months.` });
+  news.push({ kind: 'building', text: `The ${network.railroads.get(railroad)!.short} lets contracts for ${WORKS[kind].label.toLowerCase()} at ${network.cities.get(city)!.name}, for ${coin(cost)} over ${workMonths(kind, t?.contractor)} months.` });
 }
 
 /** Work on the works, billed by the month or by the day. Mutates the state. */

@@ -7,7 +7,7 @@ import { playerStates } from './lobbying';
 import { officerName } from './officerNames';
 import { CONGRESS, LEGISLATURES } from './politics';
 import { PLAYER } from './control';
-import { cur } from './money';
+import { coin } from './money';
 import type { RailGameState, RailNews } from './railGame';
 
 // Favours. Members ask: a depot at their town, a clerkship for a nephew,
@@ -166,6 +166,6 @@ export function favoursMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
     const kind = kinds[Math.floor(rng.next() * kinds.length)]!;
     const member = officerName(state.scenarioId, `member|${body}|${state.year}|${state.month}`, 0);
     f.asks.push({ id: f.next++, body, member, kind, months: ANSWER_MONTHS });
-    news.push({ kind: 'politics', text: `${member}, ${body === CONGRESS ? (isMania(state.scenarioId) ? 'M.P.' : 'of the House') : `of the ${body} legislature`}, writes to ask a favor (${FAVOURS[kind].label.toLowerCase()}).${FAVOURS[kind].cost ? ` It would cost ${cur()}${favourCost(state, body, kind).toLocaleString('en-US')}.` : ''}` });
+    news.push({ kind: 'politics', text: `${member}, ${body === CONGRESS ? (isMania(state.scenarioId) ? 'M.P.' : 'of the House') : `of the ${body} legislature`}, writes to ask a favor (${FAVOURS[kind].label.toLowerCase()}).${FAVOURS[kind].cost ? ` It would cost ${coin(favourCost(state, body, kind))}.` : ''}` });
   }
 }

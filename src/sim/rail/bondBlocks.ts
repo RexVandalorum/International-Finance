@@ -2,7 +2,7 @@ import type { Rng } from '../rng';
 import { BANKS, bankById, bankOpen, type Bank } from './banks';
 import { isDirectorLoan } from './directorLoans';
 import { marketOf } from './era';
-import { cur } from './money';
+import { coin } from './money';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { baronActive } from './rivals';
 import { BOND_LOT, bondQuote, bondsAvailable, interestCover } from './wrecking';
@@ -64,7 +64,7 @@ export const RIVAL_TAKE = 0.25;
 /** A baron puts no more than this share of his ready money into one parcel. */
 export const RIVAL_PURSE = 0.2;
 
-const money = (x: number) => `${cur()}${Math.round(Math.abs(x)).toLocaleString('en-US')}`;
+const money = (x: number) => `${coin(Math.abs(x))}`;
 const lot = (x: number) => Math.floor(x / BOND_LOT) * BOND_LOT;
 const half = (x: number) => Math.round(x * 200) / 200;
 const ym = (year: number, month: number) => year * 12 + month;

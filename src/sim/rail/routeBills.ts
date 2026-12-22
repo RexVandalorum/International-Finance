@@ -12,7 +12,7 @@ import { baronActive } from './rivals';
 import { applyBillMove, billMoveProblem, type BillTrack, type FederalMove } from './federal';
 import type { Rng } from '../rng';
 import { hired, reachIn } from './lobbyist';
-import { cur } from './money';
+import { coin } from './money';
 import { buildPrice } from './prices';
 import { canManage, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 
@@ -113,7 +113,7 @@ export interface RouteClaim {
   pressed?: number;
 }
 
-const money = (n: number) => `${cur()}${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(Math.abs(n))}`;
 const monthsOf = (state: Pick<RailGameState, 'year' | 'month'>) => state.year * 12 + state.month - 1;
 
 export const routeBillById = (id: string) => ROUTE_BILLS.find((b) => b.id === id);

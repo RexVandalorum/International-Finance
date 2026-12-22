@@ -8,7 +8,7 @@ import { loanRate } from './loans';
 import { assetIncome, defaulted, exchangeOf, exchangeWorth, instrument, KIND_LABEL } from './exchange';
 import { SHORT_FEE } from './street';
 import { railShortFee } from './railShort';
-import { cur } from './money';
+import { coin } from './money';
 import { routeMiles } from './network';
 import { householdLines, possessionsValue, upkeep } from './personal';
 import { agentName, agentSalary, DETECTIVES, PRESS_MEN } from './agents';
@@ -191,7 +191,7 @@ export function currentPositions(state:RailGameState, n:number):Report['position
       const price = bondQuote(state, id) * 100;
       const income = c && c.receivership === 0 && c.bonds > 0 ? h.face * (c.bondInterest / c.bonds) : 0;
       return {
-        name: `${network.railroads.get(id)?.short ?? id} bonds`, qty: `${cur()}${Math.round(h.face).toLocaleString('en-US')} face`, value: (h.face * price) / 100, income, cost: h.cost, railroad: id,
+        name: `${network.railroads.get(id)?.short ?? id} bonds`, qty: `${coin(h.face)} face`, value: (h.face * price) / 100, income, cost: h.cost, railroad: id,
         kind: 'Railroad bonds', units: h.face, price, priceBefore: price,
       };
     }),
@@ -298,7 +298,7 @@ function computeReport(state: RailGameState, months: number, frozen = false): Re
     { label: 'Coupons and dividends on the Exchange', amount: assetIncome(state) },
     ...(bondsIncome(state) > 0 ? [{ label: 'Coupons on railroad bonds', amount: bondsIncome(state) }] : []),
     ...(loansOutIncome(state) > 0 ? [{ label: 'Interest on money you have lent', amount: loansOutIncome(state) }] : []),
-    ...(upkeep(state) > 0 ? [{ label: `The household, ${cur()}${Math.round(upkeep(state)).toLocaleString('en-US')} a month`, amount: -upkeep(state) * 12 }] : []),
+    ...(upkeep(state) > 0 ? [{ label: `The household, ${coin(upkeep(state))} a month`, amount: -upkeep(state) * 12 }] : []),
     ...(shortFees > 0 ? [{ label: 'The loan of what you have sold short', amount: -shortFees }] : []),
     ...(shortOwed > 0 ? [{ label: 'Dividends and coupons owed on your shorts', amount: -shortOwed }] : []),
     ...((state.marginLoan ?? 0) > 0 ? [{ label: 'Interest to your broker', amount: -(state.marginLoan ?? 0) * callRate(state) }] : []),

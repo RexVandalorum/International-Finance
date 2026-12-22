@@ -9,7 +9,7 @@ import {
   directorLoanProblem, directorLoansOwed, directorRate, disaffection, FAIR_COMMISSION, FAIR_RATE_MARGIN, selfDealing, selfDealingCost, termWord,
 } from '../../sim/rail/directorLoans';
 import { privateLoanProblem, privateOffers } from '../../sim/rail/lenders';
-import { cur } from '../../sim/rail/money';
+import { coin } from '../../sim/rail/money';
 import { isMania } from '../../sim/rail/era';
 import type { StopLevel } from '../../sim/rail/towns';
 import { bestRoute, ROUTE_CHOICES, RouteTiles, useAutoRoute, useRouteEstimates, type RouteEstimates, type RouteTrial } from './RouteTiles';
@@ -154,7 +154,7 @@ export function StockIssue({ game, railroad, act }: { game: RailGameState; railr
       <dl className="share-sum small">
         <div><dt>{from === 'new' ? 'New shares' : 'Sold'}</dt><dd><strong>{n.toLocaleString('en-US')}</strong> <span className="quiet">{formatPct(part, 0)} of {from === 'new' ? 'the stock' : 'the treasury\'s'}</span></dd></div>
         <div><dt>{from === 'new' ? 'Outstanding after' : 'Left in the treasury'}</dt><dd>{(from === 'new' ? c.shares + n : held - n).toLocaleString('en-US')}</dd></div>
-        <div><dt>Raises</dt><dd><strong>{formatDollars(cash)}</strong> <span className="quiet">at about {cur()}{(cash / Math.max(1, n)).toFixed(2)} a share</span></dd></div>
+        <div><dt>Raises</dt><dd><strong>{formatDollars(cash)}</strong> <span className="quiet">at about {coin(cash / Math.max(1, n), 2)} a share</span></dd></div>
       </dl>
       <button className="secondary" disabled={!!problem} data-tip={problem ?? `${from === 'new'
           ? `New shares go at a ${formatPct(1 - STOCK_ISSUE_DISCOUNT, 0)} discount to the market and dilute every holder, you included.`
@@ -583,7 +583,7 @@ function DirectorLoan({ game, railroad, act }: { game: RailGameState; railroad: 
           <span className="loan-amount">
             <button type="button" aria-label={`Take away ${by}`} data-tip={`Take away ${by}`} disabled={amount <= DIRECTOR_MIN} onClick={() => set(Math.max(DIRECTOR_MIN, amount - step))}>−</button>
             <input type="text" inputMode="numeric" aria-label="Sum to lend" data-tip={`Type any sum, or the up and down keys to step by ${by}`}
-              value={`${cur()}${amount.toLocaleString('en-US')}`}
+              value={`${coin(amount)}`}
               onChange={(e) => set(Number(e.target.value.replace(/[^0-9]/g, '')) || 0)}
               onKeyDown={(e) => {
                 if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;

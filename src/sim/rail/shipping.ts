@@ -1,7 +1,7 @@
 import type { Rng } from '../rng';
 import { openShare, variableWinters } from './winter';
 import { isMania, isPacific } from './era';
-import { cur } from './money';
+import { coin } from './money';
 import { findRoute, type Network } from './network';
 import { RIVERS } from './rivers';
 import { cityNow, monthIndex, type WorksBond } from './industry';
@@ -803,7 +803,7 @@ export function defaultLineName(kind: LineKind, homeName: string): string {
   return kind === 'river' ? `${homeName} Packet Company` : kind === 'lake' ? `${homeName} Lake Transportation Company` : kind === 'ocean' ? `${homeName} Steamship Company` : `${homeName} Ferry Company`;
 }
 
-const money = (n: number) => `${cur()}${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(Math.abs(n))}`;
 
 function logLine(l: ShippingLine, state: Pick<RailGameState, 'year' | 'month'>, text: string): void {
   (l.log ??= []).push({ year: state.year, month: state.month, text });

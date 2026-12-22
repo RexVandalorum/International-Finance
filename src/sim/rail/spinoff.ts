@@ -4,7 +4,7 @@ import { nameProblem } from './merger';
 import { routeMiles } from './network';
 import { getRailScenario, moveBasis, PAR, shortName, worldOf, type RailGameState, type RailNews } from './railGame';
 import type { Railroad, Segment } from './types';
-import { cur } from './money';
+import { coin } from './money';
 
 // At its annual meeting a road you run may spin off part of its line as a
 // company of its own. The new company issues as many shares as you choose,
@@ -132,7 +132,7 @@ export function spinOff(state: RailGameState, id: string, pairs: string[], share
   if (state.charters?.[id]) state.charters = { ...state.charters, [childId]: [...state.charters[id]!] };
   news.push({
     kind: 'control', railroad: id,
-    text: `The ${rr.short} board spins off ${Math.round(terms.miles)} miles of its line as the ${n}, with ${shares.toLocaleString('en-US')} shares at about ${cur()}${terms.price.toFixed(2)}. Every holder of the ${rr.short} gets the same share of the new company, and yours come to ${terms.yours.toLocaleString('en-US')}. ${cash > 0 ? `It takes ${cur()}${cash.toLocaleString('en-US')} of the treasury with it, and the debts stay with the ${rr.short}.` : `The debts stay with the ${rr.short}.`}`,
+    text: `The ${rr.short} board spins off ${Math.round(terms.miles)} miles of its line as the ${n}, with ${shares.toLocaleString('en-US')} shares at about ${coin(terms.price, 2)}. Every holder of the ${rr.short} gets the same share of the new company, and yours come to ${terms.yours.toLocaleString('en-US')}. ${cash > 0 ? `It takes ${coin(cash)} of the treasury with it, and the debts stay with the ${rr.short}.` : `The debts stay with the ${rr.short}.`}`,
   });
   return childId;
 }

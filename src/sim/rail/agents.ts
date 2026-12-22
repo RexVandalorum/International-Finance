@@ -1,6 +1,6 @@
 import { priced } from './prices';
 import { isMania } from './era';
-import { cur } from './money';
+import { coin } from './money';
 import type { RailGameState, RailNews } from './railGame';
 import { hasTrait, TRAITS, type TraitId } from './traits';
 
@@ -154,7 +154,7 @@ export function agentProblem(state: RailGameState, kind: AgentKind, id: string):
   if (!a) return 'No such man.';
   if (state.agents?.[kind] === id) return 'He is already in your pay.';
   if (a.needs && !a.needs.some((t) => hasTrait(state, t))) return `Only a baron with the ${a.needs.map((t) => TRAITS[t].label).join(' or ')} trait knows where to find him.`;
-  if (state.cash < agentSalary(state, a)) return `He wants ${cur()}${agentSalary(state, a).toLocaleString('en-US')} a month, paid in advance.`;
+  if (state.cash < agentSalary(state, a)) return `He wants ${coin(agentSalary(state, a))} a month, paid in advance.`;
   return null;
 }
 
@@ -173,7 +173,7 @@ export function hireAgent(state: RailGameState, kind: AgentKind, id: string | nu
   else if (kind === 'wire') agents.wire = id as WireId;
   else if (kind === 'attorney') agents.attorney = id as AttorneyId;
   else agents.detective = id as DetectiveId;
-  news.push({ kind: 'personal', text: `You take ${agentName(state, a).replace(/^A /, 'a ').replace(/^The /, 'the ')} into your pay, at ${cur()}${agentSalary(state, a).toLocaleString('en-US')} a month.` });
+  news.push({ kind: 'personal', text: `You take ${agentName(state, a).replace(/^A /, 'a ').replace(/^The /, 'the ')} into your pay, at ${coin(agentSalary(state, a))} a month.` });
 }
 
 /** What your agents cost you each month. */

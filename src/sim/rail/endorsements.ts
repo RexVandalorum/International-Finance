@@ -6,7 +6,7 @@ import { applyBillMove, billMoveProblem, type BillTrack, type FederalMove } from
 import { noteIllicit } from './illicit';
 import { offence } from './legal';
 import { influence } from './lobbying';
-import { cur } from './money';
+import { coin } from './money';
 import { control, houseOf, leanOn, nowOf, seatFromRecord, seatHouse } from './parties';
 import { effectiveMood, LEGISLATURES, roadStates } from './politics';
 import { priced } from './prices';
@@ -142,7 +142,7 @@ export interface DebtCommission {
   roads: Record<string, BillTrack>;
 }
 
-const money = (n: number) => `${cur()}${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(Math.abs(n))}`;
 const monthNo = (year: number, month: number) => year * 12 + month - 1;
 const monthsOf = (s: Pick<RailGameState, 'year' | 'month'>) => monthNo(s.year, s.month);
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));

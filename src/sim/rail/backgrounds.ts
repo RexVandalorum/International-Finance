@@ -1,7 +1,7 @@
 import { hash } from './executives';
 import { sellAssets } from './legal';
 import type { RailGameState, RailNews } from './railGame';
-import { cur } from './money';
+import { coin } from './money';
 import { eraOf, isMania, isSouth, onEra, refill } from './era';
 import { landIndex, lotRoom } from './townLots';
 import { worldOf } from './railGame';
@@ -322,7 +322,7 @@ export const uncalledDebt = (s: RailGameState) => (is(s, 'clerk') ? clerkDebt(s)
 
 /** Why no banker will lend to you, if your background is the reason. */
 export function creditProblem(state: RailGameState, worth: number): string | null {
-  if (is(state, 'clerk') && worth < clerkCredit(state)) return `No banker knows your name. Be worth ${cur()}${clerkCredit(state).toLocaleString('en-US')} and one will.`;
+  if (is(state, 'clerk') && worth < clerkCredit(state)) return `No banker knows your name. Be worth ${coin(clerkCredit(state))} and one will.`;
   return null;
 }
 
@@ -369,7 +369,7 @@ function grantPlanterLand(state: RailGameState, worth: number): void {
   if (!lots.length) delete state.lots;
 }
 
-const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(n)}`;
 
 export function buyOutProblem(state: RailGameState): string | null {
   if (state.finished) return 'The game is over.';

@@ -3,7 +3,7 @@ import { consolidate } from './consolidation';
 import { BOARD, PLAYER } from './control';
 import { isSouth } from './era';
 import { yourLines } from './trunks';
-import { cur } from './money';
+import { coin } from './money';
 import { routeMiles, type Network } from './network';
 import { baronActive } from './rivals';
 import { beyondSaving, resumeWorks, writeDownBonds, yourBondShare } from './wrecking';
@@ -65,7 +65,7 @@ export interface MorganState {
 const no = (at: readonly [number, number]) => at[0] * 12 + at[1] - 1;
 const clock = (s: Pick<RailGameState, 'year' | 'month' | 'sandbox'>) => (s.year - (s.sandbox?.shift ?? 0)) * 12 + s.month - 1;
 const nowOf = (s: Pick<RailGameState, 'year' | 'month'>) => s.year * 12 + s.month - 1;
-const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(n)}`;
 const round8 = (n: number) => Math.round(n * 8) / 8;
 const short = (state: RailGameState, id: string) => worldOf(state).network.railroads.get(id)?.short ?? id;
 
@@ -121,7 +121,7 @@ export function payAssessment(state: RailGameState, id: string, news: RailNews[]
   const basis = state.shareBasis?.[id];
   if (basis) basis.cost += o.cost;
   // The money waits with the trustees, and goes to the road when the plan closes.
-  news.push({ kind: 'finance', railroad: id, text: `You send Mr. Morgan ${money(o.cost)} for ${o.shares.toLocaleString('en-US')} ${short(state, id)} shares, ${cur()}${p.assess} on each, and take his receipts for them.` });
+  news.push({ kind: 'finance', railroad: id, text: `You send Mr. Morgan ${money(o.cost)} for ${o.shares.toLocaleString('en-US')} ${short(state, id)} shares, ${coin(p.assess)} on each, and take his receipts for them.` });
 }
 
 function offer(state: RailGameState, id: string, news: RailNews[]): void {
@@ -132,7 +132,7 @@ function offer(state: RailGameState, id: string, news: RailNews[]): void {
   const mine = state.holdings[id] ?? 0;
   news.push({
     ...(mine > 0 ? { pop: 'morgan' as const } : {}), kind: 'finance', railroad: id,
-    text: `Drexel, Morgan and Company publish their plan for the ${short(state, id)}. Every stockholder pays ${cur()}${assess} a share by ${monthName(m.plans[id]!.until)}, or his stock is canceled. What is left goes into a voting trust for five years.${mine > 0 ? ` Your ${mine.toLocaleString('en-US')} shares would cost you ${money(mine * assess)}.` : ''}`,
+    text: `Drexel, Morgan and Company publish their plan for the ${short(state, id)}. Every stockholder pays ${coin(assess)} a share by ${monthName(m.plans[id]!.until)}, or his stock is canceled. What is left goes into a voting trust for five years.${mine > 0 ? ` Your ${mine.toLocaleString('en-US')} shares would cost you ${money(mine * assess)}.` : ''}`,
   });
 }
 

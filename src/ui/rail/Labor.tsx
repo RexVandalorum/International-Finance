@@ -5,7 +5,7 @@ import {
   type CraftGroup, type Discipline, type Hours, type LaborPolicy, type UnionPolicy,
 } from '../../sim/rail/labor';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
-import { cur } from '../../sim/rail/money';
+import { coin, cur } from '../../sim/rail/money';
 import { formatDollars } from '../format';
 import { Help } from './Icons';
 import { MenAndScale, moraleWord } from './Officers';
@@ -19,7 +19,7 @@ import { MenAndScale, moraleWord } from './Officers';
 type Act = (a: RailAction) => void;
 
 const signed = (x: number) => (Math.abs(x) < 0.001 ? 'the scale' : `${x > 0 ? '+' : '−'}${Math.round(Math.abs(x) * 100)}%`);
-const dayPay = (x: number) => (cur() === '£' ? `${Math.round(x * 20)}s` : `${cur()}${x.toFixed(2)}`);
+const dayPay = (x: number) => (cur() === '£' ? `${Math.round(x * 20)}s` : `${coin(x, 2)}`);
 
 export function LaborRelations({ game, railroad, act }: { game: RailGameState; railroad: string; act: Act }) {
   const c = game.companies[railroad]!;

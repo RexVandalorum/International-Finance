@@ -1,5 +1,5 @@
 import { isDirectorLoan } from './directorLoans';
-import { cur } from './money';
+import { coin } from './money';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { BOND_COMMISSION_STREET, BOND_LOT, BOND_STEPS, bondFill, leanOnBonds } from './wrecking';
 
@@ -17,7 +17,7 @@ export const RESOLD_NAME = 'Holders of your old note';
 export const NOTE_RATE_FLOOR = 0.5;
 export const NOTE_RATE_CEILING = 1.25;
 
-const money = (n: number) => `${cur()}${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(Math.abs(n))}`;
 
 /** A road's director's note by its index in the ledger, or undefined. */
 function note(state: RailGameState, railroad: string, index: number) {

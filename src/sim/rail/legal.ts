@@ -12,7 +12,7 @@ import { baronActive } from './rivals';
 import { printTrade, parOf, sellProceeds, worldOf, type RailGameState, type RailNews } from './railGame';
 import { repayFromSale } from './margin';
 import { saleLots, sellLot } from './personal';
-import { cur } from './money';
+import { coin, cur } from './money';
 
 // When a scheme is revealed, the law follows. Shareholders sue for what they
 // lost; a prosecutor swears out a warrant in any state where you broke the
@@ -219,14 +219,14 @@ export function offence(
       kind: 'scandal',
       railroad: o.suit.railroad,
       text: trifle
-        ? `${short} shareholders grumble about ${o.cause} at the meeting, but ${cur()}${Math.round(o.suit.damages).toLocaleString('en-US')} is not worth a lawyer's fee and a year in court. Nobody sues.`
+        ? `${short} shareholders grumble about ${o.cause} at the meeting, but ${coin(o.suit.damages)} is not worth a lawyer's fee and a year in court. Nobody sues.`
         : `${short} shareholders talk of suing over ${o.cause}, but their lawyers find the evidence too thin to take to court.`,
     });
   } else if (o.suit && o.suit.damages > 0) {
     const venue = suitVenue(state, [...o.states, ...statesOf(state, o.suit.railroad)]);
     l.suits.push({ railroad: o.suit.railroad, damages: Math.round(o.suit.damages / 1000) * 1000, months: SUIT_MONTHS, cause: o.cause, state: venue });
     const short = worldOf(state).network.railroads.get(o.suit.railroad)?.short ?? o.suit.railroad;
-    news.push({ pop: 'suit', kind: 'scandal', text: `${short} shareholders sue you in the ${venue} courts for ${cur()}${(Math.round(o.suit.damages / 1000) * 1000).toLocaleString('en-US')} over ${o.cause}. The case comes up in ${SUIT_MONTHS} months.` });
+    news.push({ pop: 'suit', kind: 'scandal', text: `${short} shareholders sue you in the ${venue} courts for ${coin(Math.round(o.suit.damages / 1000) * 1000)} over ${o.cause}. The case comes up in ${SUIT_MONTHS} months.` });
   }
   for (const st of new Set(o.states)) {
     if (warrantIn(state, st) || !rng.chance(warrantChance(state, st, o.severity))) continue;
@@ -308,7 +308,7 @@ export function payProblem(state: RailGameState, index: number, sell: boolean): 
   return null;
 }
 
-const formatMoney = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
+const formatMoney = (n: number) => `${coin(n)}`;
 
 /** Pay a judgment, selling what it takes if `sell`, and purge any contempt. Mutates the state. */
 export function payJudgment(state: RailGameState, index: number, sell: boolean, news: RailNews[]): void {

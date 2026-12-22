@@ -3,7 +3,7 @@ import { attorneyOf, detectiveSuits } from './agents';
 import { isMania } from './era';
 import { counselFactor } from './executives';
 import { instrument } from './exchange';
-import { cur } from './money';
+import { coin } from './money';
 import { CONGRESS } from './politics';
 import { PLAYER } from './control';
 import { recordDeal, worldOf, type RailGameState, type RailNews } from './railGame';
@@ -37,7 +37,7 @@ export type ClaimChoice = 'sue' | 'arbitrate' | 'forgive';
 /** The least a claim is worth troubling over. */
 export const MIN_CLAIM = 1_000;
 
-const money = (x: number) => `${cur()}${Math.round(Math.abs(x)).toLocaleString('en-US')}`;
+const money = (x: number) => `${coin(Math.abs(x))}`;
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 
 /** Put a claim on your desk, to be decided. Mutates the state. */

@@ -3,7 +3,7 @@ import type { BondIssue } from './banks';
 import { BOARD, PLAYER } from './control';
 import { notorietyPremium } from './darkArts';
 import { isMania } from './era';
-import { cur } from './money';
+import { coin } from './money';
 import { BARON_TRAITS } from './traits';
 import { bankOffers, bondTerms, trailing, worldOf, type RailGameState, type RailNews } from './railGame';
 import type { Baron } from './types';
@@ -33,7 +33,7 @@ export interface PrivateOffer {
   max: number;
 }
 
-const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(n)}`;
 const round = (r: number) => Math.round(r * 10000) / 10000;
 
 /** Barons who lend money: those with a banker's or a speculator's turn. */

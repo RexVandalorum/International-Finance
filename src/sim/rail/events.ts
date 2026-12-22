@@ -10,7 +10,7 @@ import { historyDay } from './historyDays';
 import { PLAYER } from './control';
 import { hash, wageLevel, wagePressure, wreckFactor } from './executives';
 import { plantOf, worldOf, type RailGameState, type RailNews } from './railGame';
-import { cur } from './money';
+import { coin } from './money';
 import { INDIANA_TIMELINE } from './eventsIndiana';
 import { NATIONAL_TIMELINE } from './eventsNational';
 import { NEW_YORK_TIMELINE, SHARED_WITH_NEW_YORK } from './eventsNewYork1853';
@@ -117,7 +117,7 @@ const PACIFIC_TIMELINE: TimelineEvent[] = [
         c.treasury -= due;
         paid += due;
       }
-      news.push({ kind: 'politics', text: `Congress passes the Thurman Act. The Pacific roads must pay a quarter of their net earnings into a sinking fund against the government bonds. They pay ${cur()}${Math.round(paid).toLocaleString('en-US')} into it this year.` });
+      news.push({ kind: 'politics', text: `Congress passes the Thurman Act. The Pacific roads must pay a quarter of their net earnings into a sinking fund against the government bonds. They pay ${coin(paid)} into it this year.` });
     },
   },
 ];
@@ -266,7 +266,7 @@ const TIMELINE: TimelineEvent[] = [
       s.baronCash[raider[0]] = (s.baronCash[raider[0]] ?? 0) - cost;
       erie.price = Math.max(2, Math.round(erie.price * 0.8 * 8) / 8);
       delete s.raids[raider[0]];
-      news.push({ kind: 'event', text: `The Erie War. The Erie's directors print ${n.toLocaleString('en-US')} new shares through convertible bonds and sell them into the buying. They flee to Jersey City with ${cur()}${Math.round(cost / 1e6)} million and a bought judge on each side of the Hudson.` });
+      news.push({ kind: 'event', text: `The Erie War. The Erie's directors print ${n.toLocaleString('en-US')} new shares through convertible bonds and sell them into the buying. They flee to Jersey City with ${coin(cost / 1e6)} million and a bought judge on each side of the Hudson.` });
     },
   },
   {
@@ -494,7 +494,7 @@ export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): voi
       const load = (s: Parameters<typeof segmentDensity>[2]) => segmentDensity(state.density, id, s);
       const crowded = rr.segments.filter((s) => !s.double).sort((a, b) => load(b) - load(a))[0] ?? rr.segments[0]!;
       const yours = c.controller === PLAYER ? 'your ' : 'the ';
-      news.push({ ...(c.controller === PLAYER ? { pop: 'wreck' as const } : {}), kind: 'event', railroad: id, text: `A head-on collision on ${yours}${rr.short} between ${network.cities.get(crowded.from)!.name} and ${network.cities.get(crowded.to)!.name}. Two trains met on the single track where a meet order went astray. Damages cost ${cur()}${cost.toLocaleString('en-US')}.` });
+      news.push({ ...(c.controller === PLAYER ? { pop: 'wreck' as const } : {}), kind: 'event', railroad: id, text: `A head-on collision on ${yours}${rr.short} between ${network.cities.get(crowded.from)!.name} and ${network.cities.get(crowded.to)!.name}. Two trains met on the single track where a meet order went astray. Damages cost ${coin(cost)}.` });
       if (c.controller === PLAYER) state.notoriety = Math.min(100, state.notoriety + 3);
     } else if (rr.segments.length && rng.chance(wreckChance(c.condition) * wreckFactor(c) * laborWreckFactor(c))) {
       const cost = Math.round((50_000 + rng.next() * 100_000) / 1000) * 1000;
@@ -502,7 +502,7 @@ export function accidents(state: RailGameState, rng: Rng, news: RailNews[]): voi
       const seg = rr.segments[Math.floor(rng.next() * rr.segments.length)]!;
       const where = network.cities.get(rng.chance(0.5) ? seg.from : seg.to)!.name;
       const yours = c.controller === PLAYER ? 'your ' : 'the ';
-      news.push({ ...(c.controller === PLAYER ? { pop: 'wreck' as const } : {}), kind: 'event', text: `A wreck on ${yours}${rr.short} near ${where}. Rotten ties spread the rails under an express. Damages and repairs cost ${cur()}${cost.toLocaleString('en-US')}.` });
+      news.push({ ...(c.controller === PLAYER ? { pop: 'wreck' as const } : {}), kind: 'event', text: `A wreck on ${yours}${rr.short} near ${where}. Rotten ties spread the rails under an express. Damages and repairs cost ${coin(cost)}.` });
       if (c.controller === PLAYER) state.notoriety = Math.min(100, state.notoriety + 3);
       // Men killed on a road that skimps on safety do not go quietly back to work.
       if (c.controller === PLAYER && wreckFactor(c) >= 1.25 && !(c.strike ?? 0) && hash(`${state.seed}|${id}|${state.year}|${state.month}|walkout`) < INJURY_STRIKE) {

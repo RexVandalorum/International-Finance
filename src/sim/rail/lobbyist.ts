@@ -12,7 +12,7 @@ import { southLobbyists } from './south';
 import { westLobbyists } from './west';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { lobbyTrait } from './traits';
-import { cur } from './money';
+import { coin } from './money';
 import { ANTI_PASS_FACTOR, billBefore, billTitle, leanStateBills, wantOf } from './stateBills';
 
 // The lobbyist. You hire a man, pay his salary, and give him a monthly
@@ -459,7 +459,7 @@ export function projectProblem(state: RailGameState, o: ProjectOrder): string | 
       if (o.side !== 1 && o.side !== -1) return 'Choose a side.';
       break;
   }
-  if (state.cash < projectCost(state, o)) return `It takes ${cur()}${projectCost(state, o).toLocaleString('en-US')}.`;
+  if (state.cash < projectCost(state, o)) return `It takes ${coin(projectCost(state, o))}.`;
   return null;
 }
 
@@ -544,7 +544,7 @@ function runProjects(state: RailGameState, rng: Rng, news: RailNews[]): void {
           if (leg) leg.mood = Math.max(-1, leg.mood - 0.05);
           const pays = aidActPays(state, o.state);
           news.push({ kind: 'politics', text: pays
-            ? `The ${o.state} legislature passes a railroad aid act ${who} had a hand in drafting. For five years every new line in ${o.state} gets ${cur()}${aidActPerMile(state).toLocaleString('en-US')} a mile from the state, and the towns may vote half as much again in bonds. Your rivals are as pleased as you are.`
+            ? `The ${o.state} legislature passes a railroad aid act ${who} had a hand in drafting. For five years every new line in ${o.state} gets ${coin(aidActPerMile(state))} a mile from the state, and the towns may vote half as much again in bonds. Your rivals are as pleased as you are.`
             : `The ${o.state} legislature passes the township aid law ${who} drafted. The constitution forbids the state to give a railroad anything, but for five years its towns and townships may vote half as much again in bonds, for anyone's road.` });
         } else news.push({ kind: 'politics', text: ok
           ? `The ${o.state} aid bill comes to a vote and fails by four. The members from the counties with no railroad coming would not vote to tax their farmers for the ones that have.`

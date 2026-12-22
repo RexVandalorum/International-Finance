@@ -3,7 +3,7 @@ import { cashMonths, executive, hash, MORALE_START, postFor, UNREST, type Execut
 import { citiesServed } from './network';
 import { trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 import { orderWork, WORK_KINDS, WORKS, workCost, worksGain, workProblem, type WorkKind } from './works';
-import { cur } from './money';
+import { coin } from './money';
 import type { ContractTerms } from './building';
 
 // Works along the line, left to the chief engineer. You give him a budget for
@@ -172,7 +172,7 @@ export function worksOfficerMonth(state: RailGameState, news: RailNews[]): void 
   }
 }
 
-const money = (n: number) => `${cur()}${(Math.round(n / 1000) * 1000).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(Math.round(n / 1000) * 1000)}`;
 
 /** Fund a work an officer asked for, on the terms you choose: local men for cash when none are given. Mutates the state; the caller checks it was asked for and can still go in. */
 export function fundAsk(state: RailGameState, railroad: string, city: string, kind: WorkKind, news: RailNews[], terms?: ContractTerms): void {

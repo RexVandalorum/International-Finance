@@ -3,7 +3,7 @@ import { LONDON_INSTRUMENTS } from './exchangeLondon';
 import { INDIANA_INSTRUMENTS } from './exchangeIndiana';
 import { NEW_YORK_1853_INSTRUMENTS } from './exchangeNewYork1853';
 import { closelyHeld, fairPrice, recordDeal, type RailGameState, type RailNews } from './railGame';
-import { cur } from './money';
+import { coin } from './money';
 import { marketOf } from './era';
 
 // The wider market: what a man on Wall Street could buy besides railroad
@@ -320,12 +320,12 @@ export function tradeAsset(state: RailGameState, id: string, lots: number, news:
   // Your order leaves its mark on the quotation.
   printAsset(state, id, lots);
   const n = Math.abs(lots);
-  news.push({ kind: 'market', text: `You ${lots > 0 ? 'buy' : 'sell'} ${n.toLocaleString('en-US')} ${n === 1 ? 'lot' : 'lots'} of ${i.short} at ${quote(i, fill)}, ${cur()}${Math.round(Math.abs(sum)).toLocaleString('en-US')} in all.` });
+  news.push({ kind: 'market', text: `You ${lots > 0 ? 'buy' : 'sell'} ${n.toLocaleString('en-US')} ${n === 1 ? 'lot' : 'lots'} of ${i.short} at ${quote(i, fill)}, ${coin(Math.abs(sum))} in all.` });
 }
 
 /** A price as the tape prints it. */
 export function quote(i: Instrument, price: number): string {
-  return i.base < 10 ? `${cur()}${price.toFixed(i.base < 1 ? 3 : 2)}` : `${cur()}${price.toFixed(2)}`;
+  return i.base < 10 ? `${coin(price, i.base < 1 ? 3 : 2)}` : `${coin(price, 2)}`;
 }
 
 /** What your holding pays in a year. */
@@ -440,7 +440,7 @@ export function exchangeMonth(state: RailGameState, news: RailNews[]): void {
     const paid = assetIncome(state) / 2;
     if (paid > 0) {
       state.cash += paid;
-      news.push({ kind: 'dividend', text: `Coupons and dividends on what you hold outside the railroads come to ${cur()}${Math.round(paid).toLocaleString('en-US')} this half year.` });
+      news.push({ kind: 'dividend', text: `Coupons and dividends on what you hold outside the railroads come to ${coin(paid)} this half year.` });
     }
   }
 }
@@ -486,6 +486,6 @@ export function fundamentals(state: RailGameState, i: Instrument): Fundamentals 
 export function lotWords(i: Instrument): string {
   const n = i.lot.toLocaleString('en-US');
   if (i.kind === 'government' || i.kind === 'corporate') return `${n} bonds`;
-  if (i.id === 'gold') return `${cur()}${(i.lot * 100).toLocaleString('en-US')} in coin`;
+  if (i.id === 'gold') return `${coin(i.lot * 100)} in coin`;
   return `${n} ${i.unit}s`;
 }

@@ -1,7 +1,7 @@
 import { chargesFrom, RATE, WAGON_RATE, WATER_RATE, WINDING, waterLinked } from './access';
 import { cityNumber, railroadsAt, type Network } from './network';
 import { pointMiles } from './towns';
-import { cur } from './money';
+import { coin } from './money';
 import { landIndex, RAILROAD_LAND } from './townLots';
 import type { RailGameState } from './railGame';
 import type { City } from './types';
@@ -214,11 +214,11 @@ export function siteCost(state: RailGameState, network: Network, kind: WorksKind
   const plant = Math.min(PLANT_MOST, Math.max(0.8, plantRaw));
   const plantWhy: string[] = [];
   if (haul.how === 'here') plantWhy.push(`The foundries and machine shops are in the town (${pctWord(1 - shops)}).`);
-  else if (haul.how === 'rail') plantWhy.push(`Iron, engines and brick come by rail from ${name(haul.from)}, at ${haul.perTon < 10 ? `${cur()}${haul.perTon.toFixed(2)}` : `${cur()}${Math.round(haul.perTon)}`} a ton.`);
-  else if (haul.how === 'water') plantWhy.push(`Iron, engines and brick come by boat from ${name(haul.from)}, at ${cur()}${haul.perTon.toFixed(2)} a ton.`);
-  else if (haul.how === 'wagon') plantWhy.push(`No railroad near, so iron, engines and brick are hauled ${haul.wagonMiles} miles by wagon from ${name(haul.from)}, at ${cur()}${Math.round(haul.perTon)} a ton.`);
-  else plantWhy.push(`No railroad here, so the plant leaves the cars at ${name(haul.railhead)} and is hauled ${haul.wagonMiles} miles by wagon, ${cur()}${Math.round(haul.perTon)} a ton from ${name(haul.from)} in all.`);
-  if (freight > 0) plantWhy.push(`Freight over ${cur()}${FREE_HAUL} a ton adds ${Math.round(freight * 100)}% to the plant.`);
+  else if (haul.how === 'rail') plantWhy.push(`Iron, engines and brick come by rail from ${name(haul.from)}, at ${haul.perTon < 10 ? `${coin(haul.perTon, 2)}` : `${coin(haul.perTon)}`} a ton.`);
+  else if (haul.how === 'water') plantWhy.push(`Iron, engines and brick come by boat from ${name(haul.from)}, at ${coin(haul.perTon, 2)} a ton.`);
+  else if (haul.how === 'wagon') plantWhy.push(`No railroad near, so iron, engines and brick are hauled ${haul.wagonMiles} miles by wagon from ${name(haul.from)}, at ${coin(haul.perTon)} a ton.`);
+  else plantWhy.push(`No railroad here, so the plant leaves the cars at ${name(haul.railhead)} and is hauled ${haul.wagonMiles} miles by wagon, ${coin(haul.perTon)} a ton from ${name(haul.from)} in all.`);
+  if (freight > 0) plantWhy.push(`Freight over ${coin(FREE_HAUL)} a ton adds ${Math.round(freight * 100)}% to the plant.`);
   else if (haul.how !== 'here') plantWhy.push('A short haul, no more than any builder pays.');
   if (plantRaw > PLANT_MOST) plantWhy.push(`No builder would pay more than ×${PLANT_MOST}. Past that they burn the brick, cut the timber and forge what they can on the spot.`);
   if (stuff) plantWhy.push(`${here.industry === 'lumber' ? 'Timber' : here.industry === 'iron' ? 'Ore and iron' : 'Coal'} at hand (${pctWord(1 - stuff)}).`);

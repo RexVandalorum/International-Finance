@@ -12,7 +12,7 @@ import { inquiryChance, offence, stakesWeight, statesOf } from './legal';
 import { CONTRACTOR_BOND_RATE } from './building';
 import { CONGRESS, LEGISLATURES } from './politics';
 import { hired, lobbyTargets } from './lobbyist';
-import { cur } from './money';
+import { coin } from './money';
 import { BOSSES } from './bossData';
 import { control, houseOf } from './parties';
 import { foundingHolders, foundingOffers, foundingSums, friendLabel, GIFT_CAP, GIFT_SHARES, type FoundingPlan, type ShellFriend } from './shellFounding';
@@ -260,7 +260,7 @@ export function moveCapital(state: RailGameState, amount: number, news: RailNews
   s.treasury = (s.treasury ?? 0) + n;
   s.capital = Math.max(0, (s.capital ?? 0) + n);
   const yours = distribute(state, s, -n);
-  news.push({ kind: 'finance', text: `${s.name} pays a dividend of ${cur()}${(-n).toLocaleString('en-US')} from its treasury, ${cur()}${yours.toLocaleString('en-US')} to you${yours < -n ? ', the rest to the others who hold its shares' : ''}.` });
+  news.push({ kind: 'finance', text: `${s.name} pays a dividend of ${coin(-n)} from its treasury, ${coin(yours)} to you${yours < -n ? ', the rest to the others who hold its shares' : ''}.` });
 }
 
 /** What the company is worth to you: your share of its treasury and the paper it holds. */
@@ -324,7 +324,7 @@ export function shellSell(state: RailGameState, railroad: string, shares: number
   const yours = payOut(state, s, got, 'sales');
   const short = worldOf(state).network.railroads.get(railroad)?.short ?? railroad;
   const kept = got - Math.round(got * PAYOUT_RATE[s.payout ?? 'all']);
-  news.push({ kind: 'finance', text: `${s.name} sells ${shares.toLocaleString('en-US')} ${short} shares for ${cur()}${got.toLocaleString('en-US')}, ${cur()}${yours.toLocaleString('en-US')} to you${yours + kept < got ? ', some to the others who hold its shares' : ''}${kept > 0 ? `, ${cur()}${kept.toLocaleString('en-US')} kept in its treasury` : ''}.` });
+  news.push({ kind: 'finance', text: `${s.name} sells ${shares.toLocaleString('en-US')} ${short} shares for ${coin(got)}, ${coin(yours)} to you${yours + kept < got ? ', some to the others who hold its shares' : ''}${kept > 0 ? `, ${coin(kept)} kept in its treasury` : ''}.` });
   return got;
 }
 
@@ -535,7 +535,7 @@ export function organizeShell(state: RailGameState, name: string, plan: Founding
   state.shell = s;
   if (sums.capital > 0) bookYear(state, s).paidIn += sums.capital;
   const names = [...friends.map(friendLabel), ...Object.keys(placed).map((b) => `members of ${b}`)];
-  news.push({ kind: 'personal', text: `${s.name} is organized under a ${sums.charter} charter${sums.squaring > 0 ? `, after ${cur()}${sums.squaring.toLocaleString('en-US')} changes hands in the right rooms` : ''}.${names.length ? ` Shares go to ${names.join(', ')}. You keep ${Math.round(ownShare(s) * 1000) / 10}%.` : ''}${sums.capital > 0 ? ` You pay in ${cur()}${sums.capital.toLocaleString('en-US')} of capital.` : ''}` });
+  news.push({ kind: 'personal', text: `${s.name} is organized under a ${sums.charter} charter${sums.squaring > 0 ? `, after ${coin(sums.squaring)} changes hands in the right rooms` : ''}.${names.length ? ` Shares go to ${names.join(', ')}. You keep ${Math.round(ownShare(s) * 1000) / 10}%.` : ''}${sums.capital > 0 ? ` You pay in ${coin(sums.capital)} of capital.` : ''}` });
 }
 
 export function congressProblem(state: RailGameState): string | null {
@@ -597,7 +597,7 @@ export function shellWeight(state: RailGameState, s: Shell): number {
 export function shellReasons(s: Shell, lines: string): string[] {
   const { congress, states } = placedIn(s);
   return [
-    `${cur()}${Math.round(s.profits).toLocaleString('en-US')} skimmed through ${s.name}${lines ? ` (${lines})` : ''}`,
+    `${coin(s.profits)} skimmed through ${s.name}${lines ? ` (${lines})` : ''}`,
     ...(congress > 0 ? ['Congressmen held its shares'] : []),
     ...(states - friendsShare(s) > 1e-9 ? ['State legislators held its shares'] : []),
     ...(s.friends ?? []).map((f) => `${friendLabel(f)} held ${Math.round(f.share * 1000) / 10}% of it`),
@@ -642,7 +642,7 @@ function expose(state: RailGameState, news: RailNews[], hearing: boolean): void 
   news.push({
     ...(hearing ? { pop: 'inquiry' as const, reasons: shellReasons(s, lines) } : { pop: 'exposed' as const }),
     kind: 'scandal',
-    text: `The Sun prints the books of ${s.name} and names you as its owner${s.strikes ? `, behind a straw man. It is the ${s.strikes === 1 ? 'second' : s.strikes === 2 ? 'third' : 'latest'} such company of yours, and the editors are merciless` : ''}. You have taken ${cur()}${Math.round(s.profits).toLocaleString('en-US')} out of the ${lines || 'railroads you run'} through padded construction contracts. ${congress > 0 ? 'Worse, it names the congressmen who took shares, and the House orders an inquiry. ' : hearing ? 'Congress orders an inquiry. ' : 'It is a sharp practice the papers enjoy for a week, but too small a sum for ${CONGRESS} to sit over. '}${(s.friends ?? []).length ? `${friendLabel(s.friends![0]!)}${s.friends!.length > 1 ? ' and others' : ''} are named among its owners. ` : states > 0 ? 'State legislators are on the list too. ' : ''}${hearing ? 'The shares fall and the shareholders want their money back.' : 'The shares dip.'}`,
+    text: `The Sun prints the books of ${s.name} and names you as its owner${s.strikes ? `, behind a straw man. It is the ${s.strikes === 1 ? 'second' : s.strikes === 2 ? 'third' : 'latest'} such company of yours, and the editors are merciless` : ''}. You have taken ${coin(s.profits)} out of the ${lines || 'railroads you run'} through padded construction contracts. ${congress > 0 ? 'Worse, it names the congressmen who took shares, and the House orders an inquiry. ' : hearing ? 'Congress orders an inquiry. ' : 'It is a sharp practice the papers enjoy for a week, but too small a sum for ${CONGRESS} to sit over. '}${(s.friends ?? []).length ? `${friendLabel(s.friends![0]!)}${s.friends!.length > 1 ? ' and others' : ''} are named among its owners. ` : states > 0 ? 'State legislators are on the list too. ' : ''}${hearing ? 'The shares fall and the shareholders want their money back.' : 'The shares dip.'}`,
   });
 }
 
@@ -697,7 +697,7 @@ function inquiryMonth(state: RailGameState, s: Shell, news: RailNews[]): void {
         if (c && total > 0) c.treasury += (paid * amount) / total;
       }
       const lines = Object.keys(s.skimmed).map((id) => worldOf(state).network.railroads.get(id)?.short).filter(Boolean).join(', ');
-      news.push({ pop: 'inquiry', reasons: shellReasons(s, lines), kind: 'scandal', text: `The committee reports on ${s.name}. ${placedIn(s).congress > 0 ? 'Two congressmen are censured and ' : ''}You are ordered to repay ${cur()}${owed.toLocaleString('en-US')} to the railroads${paid < owed ? `, and hand over the ${cur()}${paid.toLocaleString('en-US')} you have` : ''}. ${s.strikes ? 'The fines are heavier for a man who has done it before. ' : ''}${s.officers?.counsel ? `${s.officers.counsel.name} argues the sum down and keeps you out of the dock. ` : ''}No one goes to prison.` });
+      news.push({ pop: 'inquiry', reasons: shellReasons(s, lines), kind: 'scandal', text: `The committee reports on ${s.name}. ${placedIn(s).congress > 0 ? 'Two congressmen are censured and ' : ''}You are ordered to repay ${coin(owed)} to the railroads${paid < owed ? `, and hand over the ${coin(paid)} you have` : ''}. ${s.strikes ? 'The fines are heavier for a man who has done it before. ' : ''}${s.officers?.counsel ? `${s.officers.counsel.name} argues the sum down and keeps you out of the dock. ` : ''}No one goes to prison.` });
     }
   }
 }

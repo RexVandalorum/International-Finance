@@ -7,7 +7,7 @@ import { isGateway, isMania, isPacific, isSouth, onEra, refill } from './era';
 import { southNeighbors } from './south';
 import { WEST_NEIGHBORS } from './west';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
-import { cur } from './money';
+import { coin } from './money';
 
 // The lobbyist works on his own. You tell him where to concentrate; he
 // spreads your money across those states, and the more he spends in a state
@@ -69,7 +69,7 @@ export const GAINS: Record<GainKind, GainSpec> = {
   mood: { label: 'Warming the legislature', effect: 'The members think better of your roads every month he spends there.', needs: 0, months: 0 },
   charters: { label: 'Votes for your charters', effect: 'He counts heads for every charter you have before the legislature.', needs: 0, months: 0 },
   press: { label: 'Friendly editors', effect: 'The state papers go easy on you. Notoriety fades faster.', needs: 0.3, months: 12 },
-  aidBonds: { label: 'A favorable bond issue', effect: 'The towns vote half as much again in aid bonds for your new lines, and $2,000 a mile where they voted none.', needs: 0.4, months: 18 },
+  aidBonds: { label: 'A favorable bond issue', get effect() { return `The towns vote half as much again in aid bonds for your new lines, and ${coin(2_000)} a mile where they voted none.`; }, needs: 0.4, months: 18 },
   taxRelief: { label: 'Tax relief', effect: 'The legislature abates the tax on your roads there, with a rebate every month for each mile of track.', needs: 0.5, months: 12 },
   rivalDelay: { label: 'Rival charters stuck in committee', effect: 'Rival charters before the legislature lose ground every month.', needs: 0.5, months: 12 },
   rightOfWay: { label: 'A right-of-way act', effect: 'Condemnation made easy, so new lines into or out of the state cost 8% less.', needs: 0.7, months: 24 },
@@ -175,7 +175,7 @@ export function gainNow(state: RailGameState, stateName: string, kind: GainKind)
   if (kind === 'charters') return gainApplies(state, stateName, 'charters') && influence(state, stateName) > 0.02 ? 'Working the votes for your charter.' : null;
   if (kind === 'judges') return (state.judges?.[stateName] ?? 0) > 0 ? `${state.judges![stateName]} more months` : null;
   if (kind === 'granger') return (state.legislatures?.[stateName]?.stalled ?? 0) > 0 ? `${state.legislatures![stateName]!.stalled} more months` : null;
-  if (kind === 'taxRelief' && hasGain(state, stateName, kind)) return `${cur()}${(milesIn(state, stateName) * TAX_REBATE).toLocaleString('en-US')} a month, ${gainLeft(state, stateName, kind)} more months`;
+  if (kind === 'taxRelief' && hasGain(state, stateName, kind)) return `${coin(milesIn(state, stateName) * TAX_REBATE)} a month, ${gainLeft(state, stateName, kind)} more months`;
   if (kind === 'landGrant') return (state.landGrants?.[stateName] ?? 0) > 0 ? `Granted, with no more for ${state.landGrants![stateName]} months` : null;
   const left = gainLeft(state, stateName, kind);
   return left > 0 ? `${left} more months` : null;
@@ -222,7 +222,7 @@ export function bringOff(state: RailGameState, st: string, kind: GainKind, news:
       const amount = priced(state, Math.round(((LEGISLATURES[st]?.price ?? 50_000) * LAND_GRANT_SHARE) / 1000) * 1000);
       state.companies[id]!.treasury += amount;
       (state.landGrants ??= {})[st] = LAND_GRANT_WAIT;
-      news.push({ kind: 'politics', text: `${st} grants the ${network.railroads.get(id)?.short ?? id} public land along its line. The company sells it to settlers for ${cur()}${amount.toLocaleString('en-US')}.` });
+      news.push({ kind: 'politics', text: `${st} grants the ${network.railroads.get(id)?.short ?? id} public land along its line. The company sells it to settlers for ${coin(amount)}.` });
       return;
     }
     default:

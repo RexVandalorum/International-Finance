@@ -2,7 +2,7 @@ import type { Rng } from '../rng';
 import type { RailGameState, RailNews } from './railGame';
 import { retainerCost, showmanCost } from './traits';
 import { householdBackground } from './backgrounds';
-import { cur } from './money';
+import { coin } from './money';
 import { priced } from './prices';
 import { isMania, onEra, refill } from './era';
 import { CHARITIES, TRIPS, inYear, LEGACY_VARIANT, PAINTINGS, PRICE_SCALE, VARIANTS, type Painting, type Variant, type VariantKind } from './spendingCatalog';
@@ -268,7 +268,6 @@ export function itemProblem(state: RailGameState, id: ItemId, variant?: string):
   return null;
 }
 
-const cash = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
 
 /** Buy or give. Mutates the state; the caller checks itemProblem first. */
 export function buyItem(state: RailGameState, id: ItemId, cityName: string, variant?: string): void {
@@ -302,7 +301,7 @@ export function buyItem(state: RailGameState, id: ItemId, cityName: string, vari
       trotters: `You buy ${name}.`,
       church: '', university: '',
     };
-    state.news.push({ kind: 'personal', text: `${text[id]}${had ? ` The old one fetches ${cash(priced(state, had.cost) * had.resale)}.` : ''}`, ...(id === 'newport' ? { pop: 'mansion' as const } : {}) });
+    state.news.push({ kind: 'personal', text: `${text[id]}${had ? ` The old one fetches ${coin(priced(state, had.cost) * had.resale)}.` : ''}`, ...(id === 'newport' ? { pop: 'mansion' as const } : {}) });
     return;
   }
   const item = ITEMS[id];
@@ -665,5 +664,5 @@ export function flee(state: RailGameState, news: RailNews[]): void {
   state.finished = true;
   const law = state.legal;
   const why = law?.warrants.length ? 'with the sheriff at your door' : law?.judgments?.length ? 'with the judgments unpaid' : 'before the law can catch up with you';
-  news.push({ kind: 'personal', text: `You take the night steamer for Havana, and from there a ship for Spain, ${why}. ${left > 0 ? `Your houses and possessions, worth about ${cur()}${Math.round(left).toLocaleString('en-US')}, are left to your creditors. ` : ''}Passage and a hurried sale cost you ${cur()}${cost.toLocaleString('en-US')}. Your shares go with you, in a banker's strongbox. The papers call it a flight, and the courts can reach you no more.` });
+  news.push({ kind: 'personal', text: `You take the night steamer for Havana, and from there a ship for Spain, ${why}. ${left > 0 ? `Your houses and possessions, worth about ${coin(left)}, are left to your creditors. ` : ''}Passage and a hurried sale cost you ${coin(cost)}. Your shares go with you, in a banker's strongbox. The papers call it a flight, and the courts can reach you no more.` });
 }

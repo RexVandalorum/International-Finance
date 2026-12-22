@@ -1,5 +1,5 @@
 import { BOARD, PLAYER } from './control';
-import { cur } from './money';
+import { coin } from './money';
 import { canManage, parOf, trailing, worldOf, type RailGameState, type RailNews } from './railGame';
 
 // Leases. A road may rent another's whole line for a fixed yearly rental, paid
@@ -70,7 +70,7 @@ export function leaseProblem(state: RailGameState, lessee: string, lessor: strin
   if (!connected(state, lessee, lessor)) return 'The lines do not meet.';
   if (state.trunks?.contests.some((c) => c.road === lessor)) return 'The trunk lines are bidding for its lease, so bid against them.';
   const year = leaseRental(state, lessor, leaseAsk(state, lessor));
-  if (e.treasury < year / 4) return `The ${worldOf(state).network.railroads.get(lessee)?.short ?? 'road'} should have a quarter's rental, ${cur()}${Math.round(year / 4).toLocaleString('en-US')}, in its treasury.`;
+  if (e.treasury < year / 4) return `The ${worldOf(state).network.railroads.get(lessee)?.short ?? 'road'} should have a quarter's rental, ${coin(year / 4)}, in its treasury.`;
   return null;
 }
 
@@ -84,7 +84,7 @@ export function signLease(state: RailGameState, lessee: string, lessor: string, 
   l.challenge = false;
   const a = network.railroads.get(lessee)!;
   const z = network.railroads.get(lessor)!;
-  news.push({ kind: 'control', railroad: lessor, text: `The ${a.name} leases the ${z.name} for 999 years, at a rental of ${cur()}${perShare.toFixed(2)} a share a year, or ${Math.round((perShare / parOf(l)) * 100)}% on its stock, guaranteed. The ${a.short} runs the line from today.` });
+  news.push({ kind: 'control', railroad: lessor, text: `The ${a.name} leases the ${z.name} for 999 years, at a rental of ${coin(perShare, 2)} a share a year, or ${Math.round((perShare / parOf(l)) * 100)}% on its stock, guaranteed. The ${a.short} runs the line from today.` });
 }
 
 export function surrenderCost(state: Pick<RailGameState, 'companies'>, lessor: string): number {
@@ -96,7 +96,7 @@ export function surrenderProblem(state: RailGameState, lessor: string): string |
   const lease = leaseOf(state, lessor);
   if (!lease) return 'That road is not leased.';
   if (!canManage(state, lease.to)) return 'You do not run the road that holds the lease.';
-  if (state.companies[lease.to]!.treasury < surrenderCost(state, lessor)) return `It costs a year's rental, ${cur()}${surrenderCost(state, lessor).toLocaleString('en-US')}, to buy the lessor out.`;
+  if (state.companies[lease.to]!.treasury < surrenderCost(state, lessor)) return `It costs a year's rental, ${coin(surrenderCost(state, lessor))}, to buy the lessor out.`;
   return null;
 }
 
@@ -110,7 +110,7 @@ export function surrenderLease(state: RailGameState, lessor: string, news: RailN
   delete l.lease;
   l.controller = (state.holdings[lessor] ?? 0) > l.shares / 2 ? PLAYER : BOARD;
   const { network } = worldOf(state);
-  news.push({ kind: 'control', railroad: lessor, text: `The ${network.railroads.get(lease.to)?.short} gives up its lease of the ${network.railroads.get(lessor)?.name}, paying ${cur()}${cost.toLocaleString('en-US')} to be let off. The line goes back to its own board.` });
+  news.push({ kind: 'control', railroad: lessor, text: `The ${network.railroads.get(lease.to)?.short} gives up its lease of the ${network.railroads.get(lessor)?.name}, paying ${coin(cost)} to be let off. The line goes back to its own board.` });
 }
 
 /**

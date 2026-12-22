@@ -1,6 +1,6 @@
 import { defaulted, exchangeOf, INSTRUMENTS, listed, trueValue, type AssetKind, type Instrument } from './exchange';
 import type { RailGameState, RailNews } from './railGame';
-import { cur } from './money';
+import { coin } from './money';
 import { marketOf } from './era';
 
 // A broker you hire to manage money for you. You give him a sum to begin
@@ -249,7 +249,7 @@ export function hireBrokerProblem(state: RailGameState, id: BrokerId, amount: nu
   if (state.finished) return 'The game is over.';
   if (state.broker) return 'You already have a broker. Close that account first.';
   if (!houseOpen(state, h)) return h.from !== undefined && clock(state) < h.from ? `Not in business until ${h.from}.` : 'The house has failed.';
-  if (!(amount >= h.minimum)) return `${h.name} will not open an account for less than ${cur()}${h.minimum.toLocaleString('en-US')}.`;
+  if (!(amount >= h.minimum)) return `${h.name} will not open an account for less than ${coin(h.minimum)}.`;
   if (state.cash < amount) return 'You do not have the cash.';
   return null;
 }
@@ -258,7 +258,7 @@ export function hireBrokerProblem(state: RailGameState, id: BrokerId, amount: nu
 export function hireBroker(state: RailGameState, id: BrokerId, amount: number, risk: number, monthly: number, news: RailNews[]): void {
   state.cash -= amount;
   state.broker = { house: id, cash: amount, held: {}, risk: Math.max(1, Math.min(5, Math.round(risk))), monthly: Math.max(0, Math.round(monthly)), paidIn: amount, takenOut: 0, fees: 0 };
-  news.push({ kind: 'market', text: `You open an account with ${BROKERS[id].name} for ${cur()}${Math.round(amount).toLocaleString('en-US')}, to be run ${RISK_LEVELS[state.broker.risk - 1]!.label.toLowerCase()}.` });
+  news.push({ kind: 'market', text: `You open an account with ${BROKERS[id].name} for ${coin(amount)}, to be run ${RISK_LEVELS[state.broker.risk - 1]!.label.toLowerCase()}.` });
   rebalance(state, state.broker, true);
 }
 
@@ -317,7 +317,7 @@ export function closeBroker(state: RailGameState, news: RailNews[]): number {
   const out = Math.round(a.cash);
   state.cash += out;
   const gain = out + a.takenOut - a.paidIn;
-  news.push({ kind: 'market', text: `You close your account with ${h.name} and take ${cur()}${out.toLocaleString('en-US')}. All told it has ${gain >= 0 ? 'made' : 'lost'} you ${cur()}${Math.abs(Math.round(gain)).toLocaleString('en-US')}.` });
+  news.push({ kind: 'market', text: `You close your account with ${h.name} and take ${coin(out)}. All told it has ${gain >= 0 ? 'made' : 'lost'} you ${coin(Math.abs(Math.round(gain)))}.` });
   state.broker = undefined;
   return out;
 }
@@ -449,7 +449,7 @@ export function brokerMonth(state: RailGameState, news: RailNews[], chance: () =
     if (a.frozen.months <= 0) {
       state.cash += a.frozen.pays;
       a.takenOut += a.frozen.pays;
-      news.push({ kind: 'market', text: `The receiver of ${h.name} pays you ${cur()}${Math.round(a.frozen.pays).toLocaleString('en-US')} on your account. It is closed.` });
+      news.push({ kind: 'market', text: `The receiver of ${h.name} pays you ${coin(a.frozen.pays)} on your account. It is closed.` });
       state.broker = undefined;
     }
     return;
@@ -471,7 +471,7 @@ export function brokerMonth(state: RailGameState, news: RailNews[], chance: () =
       state.cash -= a.monthly;
       a.cash += a.monthly;
       a.paidIn += a.monthly;
-    } else news.push({ kind: 'market', text: `You have not the ${cur()}${a.monthly.toLocaleString('en-US')} to send ${h.name} this month.` });
+    } else news.push({ kind: 'market', text: `You have not the ${coin(a.monthly)} to send ${h.name} this month.` });
   }
   a.cash += brokerIncome(state) / 12;
   const fee = (brokerWorth(state) * feeRate(h)) / 12;
@@ -483,7 +483,7 @@ export function brokerMonth(state: RailGameState, news: RailNews[], chance: () =
       // He sells what he must to cover it.
       if (a.cash < lost) withdraw(state, 0);
       a.cash -= lost;
-      news.push({ kind: 'market', text: `Your statement from ${h.name} is ${cur()}${lost.toLocaleString('en-US')} short. He calls it an error of the clerks and promises it will not happen again.` });
+      news.push({ kind: 'market', text: `Your statement from ${h.name} is ${coin(lost)} short. He calls it an error of the clerks and promises it will not happen again.` });
     }
   }
   if (h.bad !== 'slow' || state.month % 3 === 0 || a.monthly > 0) rebalance(state, a, h.bad === 'slow' ? false : a.cash > brokerWorth(state) * 0.08);

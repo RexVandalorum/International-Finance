@@ -24,7 +24,7 @@ import { orderWork, workProblem } from '../works';
 import { askFor, deferAsk, fundAsk } from '../worksOfficer';
 import { orderRegauge, regaugeProblem } from '../gauge';
 import { bridgeAskFor, crossingProblem, deferCrossing, orderCrossing } from '../bridges';
-import { cur } from '../money';
+import { coin } from '../money';
 import { survey as surveyTown } from '../resources';
 import { worldOf, canManage, RATE_RANGE, noteOverrule, stopProblem, stopOptions, divisionOf, contractTermsOf, upgradeProblem, upgradeQuote, YEARLY_RATE_DRIFT, type RailGameState, type RailAction } from '../railGame';
 
@@ -89,7 +89,7 @@ export function roadsStep(state: RailGameState, action: RailAction): RailGameSta
       const nc = next.companies[action.railroad]!;
       nc.execs = { ...nc.execs, [action.post]: e };
       nc.overrides = (nc.overrides ?? []).filter((l) => !POST_LEVERS[action.post].includes(l));
-      next.news.push({ kind: 'control', text: `${e.name} takes office as ${POST_LABEL[action.post].toLowerCase()} of the ${worldOf(state).network.railroads.get(action.railroad)!.short}, at ${cur()}${e.salary.toLocaleString('en-US')} a year.` });
+      next.news.push({ kind: 'control', text: `${e.name} takes office as ${POST_LABEL[action.post].toLowerCase()} of the ${worldOf(state).network.railroads.get(action.railroad)!.short}, at ${coin(e.salary)} a year.` });
       return next;
     }
     case 'fire': {

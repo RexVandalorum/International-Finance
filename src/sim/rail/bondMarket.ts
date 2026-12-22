@@ -1,6 +1,6 @@
 import { roadBondName } from './bondBlocks';
 import { isMania } from './era';
-import { cur } from './money';
+import { coin } from './money';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { knownFor, type Speculator } from './speculators';
 import { roll } from './street';
@@ -47,7 +47,7 @@ export const SPEC_BOND_CAP = 0.12;
 /** A plunger lets go of a bond position after this many months whatever it has done. */
 export const SPEC_BOND_MONTHS = 8;
 
-const money = (x: number) => `${cur()}${Math.round(Math.abs(x)).toLocaleString('en-US')}`;
+const money = (x: number) => `${coin(Math.abs(x))}`;
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 const lot = (x: number) => Math.floor(Math.abs(x) / BOND_LOT) * BOND_LOT * Math.sign(x);
 const monthIndex = (s: { year: number; month: number }) => s.year * 12 + s.month;

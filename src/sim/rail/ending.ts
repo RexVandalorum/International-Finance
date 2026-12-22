@@ -8,7 +8,7 @@ import { routeMiles } from './network';
 import { giftOf, giftsOf, isGift, ownedItem, paintingsOf, type ItemId } from './personal';
 import { railNetWorth, worldOf, type RailGameState, type RailNews } from './railGame';
 import { baronActive } from './rivals';
-import { cur } from './money';
+import { coin } from './money';
 import { baronBondsWorth } from './wrecking';
 import { raceSummary } from './race';
 
@@ -88,7 +88,7 @@ export function playerRank(state: RailGameState): number {
 /** The lines of your career, for the summing up. */
 export function exploits(state: RailGameState): { label: string; value: string }[] {
   const { network, scenario } = worldOf(state);
-  const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
+  const money = (n: number) => `${coin(n)}`;
   const start = state.worthHistory[0] ?? scenario.startingCash;
   const now = railNetWorth(state);
   const peak = Math.max(now, ...state.worthHistory);

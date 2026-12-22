@@ -6,7 +6,7 @@ import { billDue, billingOf, opensNow, type Billing } from './constructionAccrua
 import { canManage, cashDue, payContract, receivershipLimit, worldOf, type RailGameState, type RailNews } from './railGame';
 import { shellActive } from './shell';
 import type { Gauge } from './types';
-import { cur } from './money';
+import { coin } from './money';
 
 // Changing gauge: new ties where the rail moves, every car and engine
 // trucked or rebuilt, and on the day itself the whole road shifts one rail.
@@ -84,7 +84,7 @@ export function orderRegauge(state: RailGameState, railroad: string, gauge: Gaug
     ...(gaugeDayAhead(state) && gauge === 'standard' ? { shared: true } : {}),
   });
   const rr = worldOf(state).network.railroads.get(railroad)!;
-  news.push({ kind: 'building', text: `The ${rr.short} lets contracts to change over to ${GAUGE_NAME[gauge]} for ${cur()}${cost.toLocaleString('en-US')}, with ${regaugeMonths(t.contractor)} months of preparation before the day the rails are moved.` });
+  news.push({ kind: 'building', text: `The ${rr.short} lets contracts to change over to ${GAUGE_NAME[gauge]} for ${coin(cost)}, with ${regaugeMonths(t.contractor)} months of preparation before the day the rails are moved.` });
 }
 
 /** Preparation for the change, billed by the month or by the day. When it is paid for, the road changes over at the month's end. Mutates the state. */

@@ -7,7 +7,7 @@ import { influence } from './lobbying';
 import { opinionIn } from './opinion';
 import { CONGRESS, effectiveMood, LEGISLATURES } from './politics';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
-import { cur } from './money';
+import { coin } from './money';
 import { BILLS } from './federal';
 
 // Office. A railroad man could sit in the Senate (Stanford, Brice, Depew) or
@@ -92,7 +92,7 @@ export function runProblem(state: RailGameState, kind: OfficeKind, body: string)
   }
   if (isMania(state.scenarioId) && body !== 'England' && body !== 'Scotland' && body !== 'Wales') return 'Choose a country.';
   if (state.legal?.warrants.some((w) => w.state === body)) return `There is a warrant for your arrest in ${body}.`;
-  if (state.cash < runCost(state, kind, body)) return `It takes ${cur()}${runCost(state, kind, body).toLocaleString('en-US')} to run.`;
+  if (state.cash < runCost(state, kind, body)) return `It takes ${coin(runCost(state, kind, body))} to run.`;
   return null;
 }
 

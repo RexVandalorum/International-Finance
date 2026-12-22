@@ -1,7 +1,7 @@
 import { DEFAULT_SPEC } from './building';
 import { controllerName, PLAYER } from './control';
 import { citiesServed, findRoute } from './network';
-import { cur } from './money';
+import { coin } from './money';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import { baronActive, startPlan } from './rivals';
 import type { RaceRules } from './types';
@@ -112,7 +112,7 @@ function payAid(state: RailGameState, rules: RaceRules, r: RaceState, news: Rail
     if (!done || !rr || w.bonds + w.land <= 0) continue;
     const a = network.cities.get(w.from)?.name ?? w.from;
     const z = network.cities.get(w.to)?.name ?? w.to;
-    const money = (n: number) => `${cur()}${Math.round(n).toLocaleString('en-US')}`;
+    const money = (n: number) => `${coin(n)}`;
     const parts = [w.bonds > 0 ? `${money(w.bonds)} in thirty-year government bonds` : '', w.land > 0 ? `${money(w.land)} from its land grant` : ''].filter(Boolean).join(' and ');
     const cap = rules.aid?.roads[w.railroad];
     const last = typeof cap === 'number' && w.bonds > 0 && (r.aided?.[w.railroad] ?? 0) >= cap ? ' That is the last mile the Act pays bonds for.' : '';

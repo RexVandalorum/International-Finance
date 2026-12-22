@@ -4,7 +4,7 @@ import { hash } from './executives';
 import { noteIllicit } from './illicit';
 import { handsOf } from './industry';
 import { offence } from './legal';
-import { cur } from './money';
+import { coin } from './money';
 import { LEGISLATURES, stateOf } from './politics';
 import { priced } from './prices';
 import type { Rng } from '../rng';
@@ -61,7 +61,7 @@ export interface ConvictLease {
   made: number;
 }
 
-const money = (n: number) => `${cur()}${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
+const money = (n: number) => `${coin(Math.abs(n))}`;
 const monthsOf = (s: Pick<RailGameState, 'year' | 'month'>) => s.year * 12 + s.month - 1;
 
 export function leasesConvicts(state: Pick<RailGameState, 'scenarioId' | 'year'>, st: string): boolean {

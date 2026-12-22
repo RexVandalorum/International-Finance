@@ -1,5 +1,5 @@
 import { priced } from '../../sim/rail/prices';
-import { cur } from '../../sim/rail/money';
+import { coin } from '../../sim/rail/money';
 import { useEffect, useState, type ReactNode } from 'react';
 import { isMania } from '../../sim/rail/era';
 import { Icon, type IconName } from './Icons';
@@ -125,7 +125,7 @@ export function LobbySpending({ game, act }: { game: RailGameState; act: (a: Rai
   const commit = () => { if (amount !== saved) act({ type: 'lobbySpend', amount }); };
   return (
     <div className="lobby-spending" data-tip={tip}>
-      <h3>Monthly Spending <span className={`lobby-spend-amt${talk > 0 ? ' down' : ''}`}>{amount ? `${formatDollars(amount)}/mo` : `${cur()}0`} · {BUDGETS[tierAt(amount, game.priceDrift ?? 1)].label}</span></h3>
+      <h3>Monthly Spending <span className={`lobby-spend-amt${talk > 0 ? ' down' : ''}`}>{amount ? `${formatDollars(amount)}/mo` : coin(0)} · {BUDGETS[tierAt(amount, game.priceDrift ?? 1)].label}</span></h3>
       <input type="range" min={0} max={priced(game, LOBBY_SPEND_MAX)} step={250} value={amount} aria-label="Lobbyist's monthly spending"
         aria-valuetext={`${formatDollars(amount)} a month, ${BUDGETS[tierAt(amount, game.priceDrift ?? 1)].label}`}
         onChange={(e) => setAmount(Number(e.target.value))} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />

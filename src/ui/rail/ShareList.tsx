@@ -25,7 +25,7 @@ import { baronColor, INDEPENDENT_COLOR, playerColor, type Selection } from './se
 import { assignKey, hotkeysNow, keyOf, useHotkeys } from './hotkeys';
 import { KeyPicker } from './KeyPicker';
 import { col, COL_GROUPS, COLS, MAX_VIEWS, STANDARD, useShareViews, type ColId, type View } from './shareColumns';
-import { cur } from '../../sim/rail/money';
+import { coin } from '../../sim/rail/money';
 import { useColumnWidths } from './colWidths';
 import { showCompare, useCompare } from './compare';
 
@@ -549,7 +549,7 @@ function RowSummary({ network, game, railroad, onOpen }: { network: Network; gam
         ['Bonds', formatDollarsCompact(c.bonds)],
         ['Bond interest a year', formatDollarsCompact(c.bondInterest)],
         [debt > 0 ? 'Floating debt' : 'Cash', formatDollarsCompact(debt > 0 ? debt : c.treasury), debt > 0],
-        ['Dividend', c.dividend > 0 ? `${cur()}${c.dividend.toFixed(2)}` : 'None'],
+        ['Dividend', c.dividend > 0 ? `${coin(c.dividend, 2)}` : 'None'],
       ]} />
       <div className="ledger-block">
         <h4>Share Price, Last 3 Years</h4>
