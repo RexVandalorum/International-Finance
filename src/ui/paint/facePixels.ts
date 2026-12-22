@@ -13,7 +13,7 @@ const falloff = (x:number,y:number,cx:number,cy:number,rx:number,ry:number) => {
 };
 const median = (xs:number[]) => xs.sort((a,b)=>a-b)[Math.floor(xs.length/2)] ?? 128;
 
-export function editFacePixels(source: Uint8ClampedArray, width:number, height:number, lm:FaceLandmarks, f:PaintedFace): Uint8ClampedArray {
+export function editFacePixels(source: Uint8ClampedArray, width:number, height:number, lm:FaceLandmarks, f:PaintedFace, fullBeard=false): Uint8ClampedArray {
   if (isNeutralFace(f)) return source;
   const [cx,ey,span,ny,my,chin,top,fw] = lm;
   const output = new Uint8ClampedArray(source);
@@ -27,9 +27,13 @@ export function editFacePixels(source: Uint8ClampedArray, width:number, height:n
     }
   }
   const rgb=ref.map(median); const target=f.skin==='original'?undefined:TONES[f.skin];
-  const shift=target?.map((v,c)=>clamp(v-rgb[c]!, -95,95)*.86);
   const refLum=rgb[0]!*.3+rgb[1]!*.6+rgb[2]!*.1;
-  for(let iy=Math.max(0,Math.floor((top-24)*scaleY));iy<Math.min(height,Math.ceil((chin+24)*scaleY));iy++){
+  const targetLum=target ? target[0]*.3+target[1]*.6+target[2]*.1 : refLum;
+  // Bounded relative luminance adjustment: multiply rather than subtract RGB,
+  // avoiding red clipping and preserving the painted shadow/highlight structure.
+  const gain=clamp(targetLum/Math.max(1,refLum),.66,1.38);
+  const undertone=target?.map((v,c)=>clamp((v-targetLum)*refLum*gain/Math.max(1,targetLum)-(rgb[c]!-refLum)*gain,-20,20)*.47);
+  for(let iy=Math.max(0,Math.floor((top-24)*scaleY));iy<Math.min(height,Math.ceil((chin+42)*scaleY));iy++){
     for(let ix=Math.max(0,Math.floor((cx-fw-30)*scaleX));ix<Math.min(width,Math.ceil((cx+fw+30)*scaleX));ix++){
       const x=ix/scaleX,y=iy/scaleY;
       let dx=0,dy=0;
@@ -45,21 +49,29 @@ export function editFacePixels(source: Uint8ClampedArray, width:number, height:n
       dx+=(x-cx)*f.noseWidth*.14*nw;
       dy+=f.noseLength*4*falloff(x,y,cx,ny,27,32);
       dx+=(x-cx)*f.mouthWidth*.14*falloff(x,y,cx,my,48,24);
+      dx*=.58;dy*=.58;
       const sx=clamp(ix-dx*scaleX,0,width-1), sy=clamp(iy-dy*scaleY,0,height-1);
       const x0=Math.floor(sx),y0=Math.floor(sy),x1=Math.min(width-1,x0+1),y1=Math.min(height-1,y0+1);
       const a=sx-x0,b=sy-y0,i=(iy*width+ix)*4;
       if(dx||dy) for(let c=0;c<4;c++){
         output[i+c]=(source[(y0*width+x0)*4+c]!*(1-a)+source[(y0*width+x1)*4+c]!*a)*(1-b)+(source[(y1*width+x0)*4+c]!*(1-a)+source[(y1*width+x1)*4+c]!*a)*b;
       }
-      if(shift && output[i+3]!>0){
+      if(undertone && output[i+3]!>0){
         const r=output[i]!,g=output[i+1]!,b0=output[i+2]!;
         const lum=r*.3+g*.6+b0*.1;
-        const cy=(top+chin)/2, ry=(chin-top)/2+9;
-        const region=clamp((1-((sx/scaleX-cx)/(fw+5))**2-((sy/scaleY-cy)/ry)**2)*3);
-        const chroma=clamp((r-b0-7)/16)*clamp((r-g+3)/9);
-        const brightness=clamp((lum-refLum*.49)/(Math.max(15,refLum*.24)));
-        const strength=region*chroma*brightness;
-        for(let c=0;c<3;c++) output[i+c]=output[i+c]!+shift[c]!*strength;
+        const px=sx/scaleX,py=sy/scaleY;
+        const cy=(top+chin)/2, ry=(chin-top)/2+13;
+        const region=clamp((1-((px-cx)/(fw+14))**2-((py-cy)/ry)**2)*4);
+        const neck=clamp((1-((px-(cx-17))/51)**2-((py-(chin+9))/42)**2)*3)
+          *clamp((chin+38-py)/12);
+        const chroma=clamp(((r-b0)/Math.max(35,lum)-.09)/.13)*clamp((r-g+3)/10);
+        const brightness=clamp((lum-refLum*.43)/(Math.max(15,refLum*.24)));
+        const beardGuard=fullBeard ? clamp((my+6-py)/18) : 1;
+        const strength=Math.max(region,neck)*chroma*brightness*beardGuard;
+        for(let c=0;c<3;c++) {
+          const old=output[i+c]!;
+          output[i+c]=old+((old*gain+undertone[c]!) - old)*strength;
+        }
       }
     }
   }

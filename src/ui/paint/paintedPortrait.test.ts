@@ -157,9 +157,9 @@ describe('P2B face customization', () => {
     const skin=editFacePixels(data,width,height,lm,{...DEFAULT_PAINTED_FACE,skin:'deep'});
     const center=(147*width+175)*4;
     expect(skin[center]).toBeLessThan(data[center]!);
-    expect(skin.slice(300*250*4)).toEqual(data.slice(300*250*4));
+    expect(skin.slice(300*270*4)).toEqual(data.slice(300*270*4));
     const warp=editFacePixels(data,width,height,lm,{...DEFAULT_PAINTED_FACE,eyeSize:2,noseWidth:2,jawWidth:2});
     expect(warp).not.toEqual(data);
-    expect(warp.slice(300*250*4)).toEqual(data.slice(300*250*4));
+    expect(warp.slice(300*270*4)).toEqual(data.slice(300*270*4));
   });
 });

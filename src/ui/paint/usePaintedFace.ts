@@ -3,6 +3,7 @@ import { isNeutralFace, type PaintedPortrait } from '../../sim/rail/portraitDesi
 import { FACE_CALIBRATION } from './faceCalibration';
 import { editFacePixels } from './facePixels';
 
+const FULL_BEARDS = new Set(['03','08','10','14','16','20','21','29','33']);
 const cache = new Map<string,string>();
 export function usePaintedFace(src?:string, design?:PaintedPortrait):string|undefined {
   const face=design?.version===3?design.face:undefined;
@@ -25,7 +26,7 @@ export function usePaintedFace(src?:string, design?:PaintedPortrait):string|unde
         if(!context)return;
         context.drawImage(image,0,0);
         const data=context.getImageData(0,0,canvas.width,canvas.height);
-        data.data.set(editFacePixels(data.data,canvas.width,canvas.height,lm,face));
+        data.data.set(editFacePixels(data.data,canvas.width,canvas.height,lm,face,FULL_BEARDS.has(design?.sitter ?? '')));
         context.putImageData(data,0,0);
         const edited=canvas.toDataURL('image/png');
         cache.set(key,edited);
