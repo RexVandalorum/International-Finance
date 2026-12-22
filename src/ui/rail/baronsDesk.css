@@ -28,6 +28,7 @@
 .desk-speed{gap:0;white-space:nowrap}
 .barons-desk .desk-speed button{min-width:31px;min-height:29px;padding:3px 5px;border:1px solid var(--rule);background:var(--paper-row);color:var(--ink);font-size:.72rem}
 .barons-desk .desk-speed button+button{border-left:0}
+.barons-desk .desk-speed button[aria-pressed=true]{background:var(--bar-bg);color:var(--bar-fg);border-color:var(--bar-bg)}
 .barons-desk .desk-speed button:first-child{border-radius:3px 0 0 3px}
 .barons-desk .desk-speed button:last-child{border-radius:0 3px 3px 0}
 .barons-desk .desk-continue .primary{white-space:nowrap;padding:4px 10px}

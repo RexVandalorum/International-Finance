@@ -49,6 +49,9 @@ async function testScheduled(p,file,frequency,pop){
  const selected=pop&&frequency==='Yearly'?'1× speed after report':'Pause after report';
  await controls.getByRole('button',{name:selected,exact:true}).click();
  assert.equal(await controls.getByRole('button',{name:selected,exact:true}).getAttribute('aria-pressed'),'true');
+ const selectedColor=await controls.getByRole('button',{name:selected,exact:true}).evaluate(e=>getComputedStyle(e).backgroundColor);
+ const otherColor=await controls.getByRole('button',{name:selected==='Pause after report'?'1× speed after report':'Pause after report',exact:true}).evaluate(e=>getComputedStyle(e).backgroundColor);
+ assert.notEqual(selectedColor,otherColor,'selected report speed must be visually distinct');
  if(pop){
    const [check,select,carry]=await Promise.all([
      panel.getByRole('checkbox',{name:'Pop up automatically'}).boundingBox(),
