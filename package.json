@@ -3,7 +3,10 @@
   "private": true,
   "version": "0.1.0",
   "description": "A game of railroads and high finance in nineteenth-century America",
-  "author": "Nick",
+  "author": {
+    "name": "The Iron Barons",
+    "email": "iron-barons@users.noreply.github.com"
+  },
   "type": "module",
   "main": "desktop/main.cjs",
   "scripts": {
@@ -69,12 +72,25 @@
     },
     "linux": {
       "target": [
+        "deb",
         "AppImage"
       ],
       "category": "Game",
-      "artifactName": "Iron-Barons-${version}.${ext}"
+      "executableName": "iron-barons",
+      "synopsis": "Railroads and high finance in nineteenth-century America",
+      "artifactName": "Iron-Barons-${version}-${arch}.${ext}",
+      "desktop": {
+        "entry": {
+          "Name": "The Iron Barons",
+          "StartupWMClass": "The Iron Barons"
+        }
+      }
     },
     "afterPack": "desktop/afterPack.mjs",
-    "publish": null
-  }
+    "publish": null,
+    "deb": {
+      "packageName": "iron-barons"
+    }
+  },
+  "homepage": "https://github.com/RexVandalorum/International-Finance"
 }

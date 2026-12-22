@@ -39,7 +39,7 @@ The desktop app wraps the same `dist/` build, so there is still one game to chan
 npm run desktop        # build and open the game in an app window
 npm run desktop:win    # Windows: release/Iron-Barons-<version>.exe (one file) and a .zip
 npm run desktop:mac    # Mac: release/Iron-Barons-Mac-<arch>-<version>.zip (Apple silicon and Intel)
-npm run desktop:linux  # Linux: release/Iron-Barons-<version>.AppImage
+npm run desktop:linux  # Linux: release/Iron-Barons-<version>-amd64.deb (installer, works on Mint and Ubuntu) and an .AppImage
 ```
 
 All of these can be built from Linux. The Mac copies are not signed with an Apple developer ID, so a freshly downloaded copy needs `xattr -cr "/Applications/The Iron Barons.app"` once before it opens. A signed and notarized Mac build needs a Mac and an Apple developer account.
