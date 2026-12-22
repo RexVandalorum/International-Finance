@@ -134,7 +134,7 @@ const PRIVATE: Railroad[] = [
   },
   {
     id: 'dusseldorf-elberfeld', name: 'Düsseldorf and Elberfeld Railway', short: 'Düsseldorf & Elberfeld', gauge: 'standard', chartered: 1835, control: 'A Düsseldorf board',
-    stock: 1.1 * M, bonds: 1 * M, insiders: 0.12, condition: 0.65, costFactor: 1.15,
+    stock: 1.1 * M, bonds: 0.8 * M, insiders: 0.12, condition: 0.65, costFactor: 1,
     segments: [{ from: 'dusseldorf', to: 'elberfeld', miles: 17 }],
     blurb: 'The first steam railroad in western Germany. Trains are hauled up the hill at Hochdahl by a rope over a wheel, with another train coming down.',
   },
@@ -202,7 +202,7 @@ const PRIVATE: Railroad[] = [
   // Berlin and the North.
   {
     id: 'berlin-potsdam', name: 'Berlin, Potsdam and Magdeburg Railway', short: 'Berlin-Potsdam', gauge: 'standard', chartered: 1837, control: 'August Crelle and a Berlin board',
-    stock: 3.5 * M, bonds: 0.4 * M, insiders: 0.15, condition: 0.7,
+    stock: 1 * M, bonds: 0.4 * M, insiders: 0.15, condition: 0.7,
     segments: [{ from: 'berlin', to: 'potsdam', miles: 16, double: true }],
     blurb: 'The first railroad in Prussia, sixteen miles to the palaces. It carries courtiers and Sunday crowds, and needs Magdeburg to be worth anything.',
   },
@@ -220,7 +220,7 @@ const PRIVATE: Railroad[] = [
   },
   {
     id: 'lower-silesian', name: 'Lower Silesian-Märkisch Railway', short: 'Lower Silesian', gauge: 'standard', chartered: 1843, control: 'Berlin and Breslau bankers', baron: 'borsig',
-    stock: 8 * M, bonds: 2 * M, insiders: 0.2, condition: 0.8,
+    stock: 2.2 * M, bonds: 0.6 * M, insiders: 0.2, condition: 0.8,
     segments: [{ from: 'berlin', to: 'frankfurt-oder', miles: 50 }],
     blurb: 'Berlin to Frankfurt on the Oder is open, and the line on to Breslau is conceded. The Prussian state has taken stock in it, which gives the ministers a seat on the board.',
   },
@@ -237,13 +237,13 @@ const PRIVATE: Railroad[] = [
   // Silesia and the East.
   {
     id: 'upper-silesian', name: 'Upper Silesian Railway', short: 'Upper Silesian', gauge: 'standard', chartered: 1841, control: 'Count Renard and the Silesian mine owners',
-    stock: 3.6 * M, bonds: 0.8 * M, insiders: 0.25, condition: 0.85, localFactor: 1.05,
+    stock: 2.4 * M, bonds: 0.8 * M, insiders: 0.25, condition: 0.85, localFactor: 1.05,
     segments: [{ from: 'breslau', to: 'brieg', miles: 26 }, { from: 'brieg', to: 'oppeln', miles: 25 }],
     blurb: 'Breslau toward the coal, zinc and iron of the magnates. Open to Oppeln, with fifty miles to go.',
   },
   {
     id: 'breslau-freiburg', name: 'Breslau, Schweidnitz and Freiburg Railway', short: 'Breslau-Freiburg', gauge: 'standard', chartered: 1841, control: 'A Breslau board',
-    stock: 2 * M, bonds: 0.6 * M, insiders: 0.15, condition: 0.85,
+    stock: 1.5 * M, bonds: 0.6 * M, insiders: 0.15, condition: 0.85,
     segments: [{ from: 'breslau', to: 'schweidnitz', miles: 36 }],
     blurb: 'Breslau to the foot of the hills. The Waldenburg pits, which are the reason for it, are ten steep miles further.',
   },

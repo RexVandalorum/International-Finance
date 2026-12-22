@@ -1,3 +1,4 @@
+import { unpaidShares } from '../../sim/rail/germany';
 import { inNation } from '../../sim/rail/era';
 import { toggleCompare, useCompare } from './compare';
 import { placeKindNow } from '../../sim/rail/promotion';
@@ -212,8 +213,8 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild, r
         <>
           <JoiningNote game={game} railroad={rr.id} mine={isMine} act={act} />
           <ExecutiveSummary game={game} network={network} railroad={rr.id} />
-          <p className="small route-line"><span className="label">Controlled by</span> {controller === 'player' ? 'You' : baron ? link({ kind: 'baron', id: baron.id }, baron.name) : 'An independent board'}<span className="quiet"> · {miles.toLocaleString('en-US')} miles of road, {doubleTrackMiles(rr).toLocaleString('en-US')} double track</span></p>
-          <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="ownership" onSelect={onSelect} />
+          <p className="small route-line"><span className="label">Controlled by</span> {controller === 'player' ? 'You' : baron ? link({ kind: 'baron', id: baron.id }, baron.name) : company.crown ? `The government of ${company.crown.replace('Netherlands', 'the Netherlands')}` : 'An independent board'}<span className="quiet"> · {miles.toLocaleString('en-US')} miles of road, {doubleTrackMiles(rr).toLocaleString('en-US')} double track</span></p>
+          {!company.crown && <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="ownership" onSelect={onSelect} />}
         </>
       )}
       {active === 'management' && <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="management" onSelect={onSelect} />}
@@ -256,6 +257,7 @@ function ExecutiveSummary({ game, network, railroad }: { game: RailGameState; ne
   const t = trailing(c.results);
   const ratio = operatingRatio(c.results);
   const floating = floatingDebt(c);
+  const unpaid = unpaidShares(game, railroad);
   const debt = c.bonds + floating;
   const morale = c.morale ?? MORALE_START;
   const striking = (c.strike ?? 0) > 0;
@@ -266,10 +268,11 @@ function ExecutiveSummary({ game, network, railroad }: { game: RailGameState; ne
       <Tile label="Revenue" value={formatDollarsCompact(t.gross)} tip="Last 12 months" />
       <Tile label="Expenses" value={formatDollarsCompact(t.expenses)} tip="Running and upkeep, last 12 months" />
       <Tile label="Net" value={formatDollarsCompact(t.net)} tone={t.net < 0 ? 'down' : undefined} tip="After interest, last 12 months" />
-      <Tile label="Share price" value={`${coin(c.price, 2)}`} tip={`Par ${coin(PAR)}`} />
-      <Tile label="Earnings a share" value={`${coin(earningsPerShare(c), 2)}`} tone={earningsPerShare(c) < 0 ? 'down' : undefined} tip="Last 12 months" />
-      <Tile label="Dividend" value={c.dividend > 0 ? `${coin(c.dividend, 2)}` : 'None'} sub={c.dividend > 0 && c.price > 0 ? `${formatPct(c.dividend / c.price)} yield` : 'Nothing paid'} />
-      <Tile label="Market value" value={formatDollarsCompact(c.shares * c.price)} sub={`${c.shares.toLocaleString('en-US')} shares`} />
+      {!c.crown && <Tile label="Share price" value={`${coin(c.price, 2)}`} tip={`Par ${coin(PAR)}`} />}
+      {!c.crown && <Tile label="Earnings a share" value={`${coin(earningsPerShare(c), 2)}`} tone={earningsPerShare(c) < 0 ? 'down' : undefined} tip="Last 12 months" />}
+      {!c.crown && <Tile label="Dividend" value={c.dividend > 0 ? `${coin(c.dividend, 2)}` : 'None'} sub={c.dividend > 0 && c.price > 0 ? `${formatPct(c.dividend / c.price)} yield` : 'Nothing paid'} />}
+      {unpaid > 0 && <Tile label="Still to be called" value={formatDollarsCompact(unpaid)} tip="What the shareholders have signed for and not yet paid. It is called in as the line is built" />}
+      {!c.crown && <Tile label="Market value" value={formatDollarsCompact(c.shares * c.price)} sub={`${c.shares.toLocaleString('en-US')} shares`} />}
       <Tile label="Operating ratio" value={t.gross > 0 ? formatPct(ratio, 0) : '—'} tone={ratio > 1 ? 'down' : undefined} tip="Expenses to gross" />
       <Tile label="Rates" value={`${Math.round(relativeRate(game, railroad) * 100)}%`} tip="Of the standard tariff" />
       <Tile label={floating > 0 ? 'Floating debt' : 'Cash in hand'} value={formatDollarsCompact(floating > 0 ? floating : c.treasury)} tone={floating > 0 ? 'down' : undefined} sub={floating > 0 ? 'At 10% a year' : undefined} />

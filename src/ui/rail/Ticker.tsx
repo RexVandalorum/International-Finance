@@ -1,3 +1,4 @@
+import { inCoin } from '../../sim/rail/money';
 import { inNation, eraOf } from '../../sim/rail/era';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { controllerName, PLAYER } from '../../sim/rail/control';
@@ -108,7 +109,8 @@ export function topicOf(n: RailNews, game: RailGameState, network: Network): Tic
 }
 
 /** A price as the tape prints it, in eighths. */
-export function eighths(price: number): string {
+export function eighths(sum: number): string {
+  const price = inCoin(sum);
   const whole = Math.floor(price + 1e-9);
   const e = Math.round((price - whole) * 8);
   if (e === 8) return String(whole + 1);

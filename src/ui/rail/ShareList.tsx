@@ -196,7 +196,8 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, on
   // Your own lines first, then the roads you hold shares in, then everyone else's under their owners.
   const tier = (id: string) => (ctl(id) === 'player' ? 0 : held(id) > 0 ? 1 : 2);
   const mine = (id: string) => ctl(id) === 'player' || held(id) > 0 || !!game.railShorts?.[id];
-  const rows = [...network.scenario.railroads].filter((r) => !mineOnly || mine(r.id)).filter((r) => !find.trim() || `${r.short} ${r.name}`.toLowerCase().includes(find.trim().toLowerCase())).sort((a, b) => {
+  // A state's own railroad has no shares to list.
+  const rows = [...network.scenario.railroads].filter((r) => !game.companies[r.id]!.crown).filter((r) => !mineOnly || mine(r.id)).filter((r) => !find.trim() || `${r.short} ${r.name}`.toLowerCase().includes(find.trim().toLowerCase())).sort((a, b) => {
     const t = flat ? 0 : tier(a.id) - tier(b.id);
     if (t) return t;
     // Every other road stays under its owner; the chosen column sorts within.

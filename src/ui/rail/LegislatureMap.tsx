@@ -27,11 +27,11 @@ import { control, controlWords, houseOf, PARTIES, seatWords } from '../../sim/ra
 type RGB = [number, number, number];
 export type Overlay = 'mood' | 'party' | 'public' | 'laws' | 'influence' | 'lobbyist' | 'warrants';
 export const OVERLAYS: { id: Overlay; label: string; tip: string }[] = [
-  { id: 'mood', label: 'Mood', tip: 'How friendly each legislature is to the railroads' },
-  { id: 'party', label: 'Party', tip: 'Which party holds each house, paler where its hold is narrow. Whigs and Republicans lean toward aid and the roads, and Grangers, Greenbackers and Populists toward rate laws.' },
-  { id: 'public', label: 'Public', tip: 'How the people feel about you where your roads run, by your rates, wrecks, strikes and name. The legislatures lean their way.' },
+  { id: 'mood', label: 'Mood', tip: 'How friendly each house is to the railroads' },
+  { id: 'party', label: 'Party', tip: 'Which party holds each house, paler where its hold is narrow.' },
+  { id: 'public', label: 'Public', tip: 'How the people feel about you where your roads run, by your rates, wrecks, strikes and name. The houses lean their way.' },
   { id: 'laws', label: 'Laws', tip: 'Railroad laws in force, such as aid acts, rate laws, taxes, and what your lobbyist has got through' },
-  { id: 'influence', label: 'Influence', tip: 'How many friends you have in each legislature' },
+  { id: 'influence', label: 'Influence', tip: 'How many friends you have in each house' },
   { id: 'lobbyist', label: 'Lobbyist', tip: 'Where your lobbyist works, darker where he has done more. Click a state to send him there or call him off. The drop-down sets broad selections.' },
   { id: 'warrants', label: 'Warrants', tip: 'Where there are warrants out for you, suits against you, or judges in your pocket' },
 ];
@@ -249,7 +249,7 @@ const KEYS: Record<Overlay, [RGB, string][]> = {
   mood: [[HOSTILE, 'Hostile'], [NEUTRAL, 'Wary'], [FRIENDLY, 'Friendly'], [OWNED, 'Bought']],
   public: [[HOSTILE, 'Angry'], [NEUTRAL, 'Grumbling'], [FRIENDLY, 'Content']],
   laws: [[GOOD_LAW, 'In your favor'], [RATE_LAW, 'Against you'], [MIXED, 'Both']],
-  influence: [[mix(PAPER, INFLUENCE, 0.35), 'A few friends'], [INFLUENCE, 'The state house']],
+  influence: [[mix(PAPER, INFLUENCE, 0.35), 'A few friends'], [INFLUENCE, 'The house is yours']],
   lobbyist: [[PAPER, 'Not worked'], [LOBBY_LIGHT, 'He works here'], [LOBBY_DARK, 'Much done']],
   warrants: [[WARRANT, 'Warrant'], [CONTEMPT, 'Contempt'], [SUIT, 'Suit or judgment'], [SHIELD, 'Friendly judges']],
 };
@@ -574,7 +574,7 @@ export function LegislatureMap({ network, game, act, onSelect, head }: {
         onContextMenu={(e) => { e.preventDefault(); onSelect({ kind: 'state', id: name }); }}
         onPointerMove={(e) => { if (!(e.target as Element).closest('.legis-glyph')) setHover({ kind: 'state', name, x: e.clientX, y: e.clientY }); }} onPointerLeave={() => setHover(null)}>
         <span className="legis-swatch" style={{ background: css(colorOf(f, overlay)) }} aria-hidden="true" />
-        <span className="state-name">{name}</span>
+        <span className="state-name">{name.replace(/^the /, 'The ')}</span>
         {inline(name, f, true)}
       </button>
     );
@@ -624,7 +624,7 @@ export function LegislatureMap({ network, game, act, onSelect, head }: {
             onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); setMenu(null); onSelect({ kind: 'state', id: CONGRESS }); }}
             onPointerMove={(e) => { if (!(e.target as Element).closest('.legis-glyph')) setHover({ kind: 'state', name: CONGRESS, x: e.clientX, y: e.clientY }); }}
             onPointerLeave={() => setHover(null)}>
-            <span className={luminance(colorOf(congress, overlay)) < 0.45 ? 'on-dark' : ''}>{CONGRESS}</span>
+            <span className={luminance(colorOf(congress, overlay)) < 0.45 ? 'on-dark' : ''}>{CONGRESS.replace(/^the /, 'The ')}</span>
             {inline(CONGRESS, congress, true)}
           </button>
         )}
@@ -715,7 +715,7 @@ function StateMenu({ network, game, act, body, x, y, facts, onClose, onPage }: {
   return createPortal(
     <div ref={ref} className="legis-menu" role="dialog" aria-label={`${body} special projects`} style={pos}>
       <div className="legis-menu-head">
-        <strong>{body}</strong>
+        <strong>{body.replace(/^the /, 'The ')}</strong>
         <span className="quiet small">{facts.bought > 0 ? `bought, ${facts.bought} mo.` : moodWord(facts.mood).toLowerCase()}</span>
         <button className="link small" onClick={onPage} data-tip="Its people, officials, roads and laws (or right-click the state)">Open page</button>
         <button className="close" aria-label="Close" onClick={onClose}>×</button>

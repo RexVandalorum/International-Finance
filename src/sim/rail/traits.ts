@@ -1,6 +1,6 @@
 import { difficultyOf } from './difficulty';
 import { coin } from './money';
-import { eraOf, isMania } from './era';
+import { eraOf, isGermany, isMania } from './era';
 import type { RailGameState } from './railGame';
 import { standingBond, standingCharter, standingFade, standingLobby, standingLoyalty } from './personal';
 import { bondBackground, buildBackground, lobbyBackground, loyaltyBackground, marginDownBackground, runningBackground } from './backgrounds';
@@ -25,7 +25,7 @@ export const TRAITS: Record<TraitId, Trait> = {
   pennyPincher: { id: 'pennyPincher', label: 'Penny-Pincher', good: 'Running costs on your roads 5% lower.', bad: 'The men hate you. Strikes on your roads twice as likely.' },
   speculator: { id: 'speculator', label: 'Speculator', good: 'Your broker lends on a tenth down instead of a fifth.', bad: 'Shareholders trust a stock-jobber less at the annual meetings.' },
   ruthless: { id: 'ruthless', label: 'Ruthless', good: 'The back room costs you a third less in cash.', bad: 'You make enemies. Half again as likely to be shot.' },
-  politician: { id: 'politician', label: 'Friend of the Legislature', good: 'Your lobbyist moves half again as many votes, and your charters start with friends.', bad: 'The reform papers watch you. Notoriety fades half as fast.' },
+  politician: { id: 'politician', get label() { return isGermany(eraOf()) ? 'Friend at the Ministry' : 'Friend of the Legislature'; }, good: 'Your lobbyist moves half again as many votes, and your charters start with friends.', bad: 'The reform papers watch you. Notoriety fades half as fast.' },
   upright: { id: 'upright', label: 'Upright', good: 'Notoriety fades twice as fast, and shareholders trust you at meetings.', bad: 'Dirty work sits badly. The back room raises half again as much notoriety.' },
   banker: { id: 'banker', label: 'Friend of the Bankers', good: 'Your roads sell bonds half a point cheaper.', bad: 'Your bankers know your affairs. A bad name costs you twice as much in the bond market.' },
   showman: { id: 'showman', label: 'Showman', good: 'The public loves a show. Its votes lean your way at annual meetings.', get bad() { return `Champagne, the opera and the theater cost you ${coin(isMania(eraOf()) ? 500 : 2_000)} a month.`; } },

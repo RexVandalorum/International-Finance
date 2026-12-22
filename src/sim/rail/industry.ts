@@ -359,7 +359,7 @@ export const SAFETY_RULES: Record<SafetyRule, { label: string; upkeep: number; d
 };
 
 export const UNION_STANCES: Record<UnionStance, { label: string; tip: string }> = {
-  fight: { label: 'Break it', tip: 'Discharge the leaders, blacklist the members and bring in Pinkertons and strikebreakers when they walk. Strikes are short, but the hands are bitter and the papers notice.' },
+  fight: { label: 'Break it', tip: 'Discharge the leaders, blacklist the members and bring in hired guards and strikebreakers when they walk. Strikes are short, but the hands are bitter and the papers notice.' },
   tolerate: { label: 'Ignore it', tip: 'Neither treat with the lodge nor fight it. It calls strikes when it can win them.' },
   recognize: { label: 'Recognize it', tip: 'Treat with the lodge over pay and grievances. A twentieth more on the wage bill, but the hands are content and seldom strike.' },
 };
@@ -1512,7 +1512,7 @@ export function industryMonth(state: RailGameState, world: Pick<World, 'network'
           w.strike = 1;
           w.morale = Math.max(0.05, moraleOf(w) - 0.08);
           state.notoriety = Math.min(100, state.notoriety + 1);
-          news.push({ pop: 'strikebreakers', kind: 'personal', tab: 'industry', text: `The lodge at ${w.name} calls the hands out. Your Pinkertons bring in strikebreakers and the works is going again within the month, but there is blood at the gates and the papers say so.` });
+          news.push({ pop: 'strikebreakers', kind: 'personal', tab: 'industry', text: `The lodge at ${w.name} calls the hands out. Your ${inNation(state.scenarioId, 'Pinkertons', 'hired constables', 'hired watchmen')} bring in strikebreakers and the works is going again within the month, but there is blood at the gates and the papers say so.` });
         } else {
           w.strike = 1 + Math.floor(rng.next() * (w.lodge ? 4 : 3));
           news.push({ kind: 'personal', tab: 'industry', text: `The hands at ${w.name} strike for better pay and walk out. ${w.wages === 'low' ? 'Paying the going rate would bring fewer such troubles.' : moraleOf(w) < 0.45 ? 'They are bitter about their hours and their treatment as much as their pay.' : ''}`.trim() });

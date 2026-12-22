@@ -345,7 +345,7 @@ function contempt(state: RailGameState, j: Judgment, news: RailNews[], lead: str
     l.warrants = l.warrants.filter((w) => w.state !== j.state);
     l.warrants.push({ state: j.state, cause: 'contempt of court', months: 0, contempt: true });
   }
-  news.push({ pop: 'warrant', kind: 'scandal', text: `${lead} The judge holds you in contempt and issues a bench warrant. The ${j.state} sheriff may arrest you any day until you pay ${formatMoney(judgmentDue(j))}, the damages and a fine.` });
+  news.push({ pop: 'warrant', kind: 'scandal', text: `${lead} The judge holds you in contempt and issues a bench warrant. The ${j.state} ${inNation(state.scenarioId, 'sheriff', 'sheriff', 'gendarmes')} may arrest you any day until you pay ${formatMoney(judgmentDue(j))}, the damages and a fine.` });
 }
 
 /** Monthly chance the sheriff arrests you for contempt. */
@@ -412,7 +412,7 @@ export function legalMonth(state: RailGameState, rng: Rng, news: RailNews[]): vo
   if (!state.finished && rng.chance(shotChance(state))) {
     state.finished = true;
     state.shot = true;
-    news.push({ pop: 'shot', kind: 'scandal', text: 'You are shot on the stairs of the Grand Central Hotel by a man you ruined. You die the next morning. The papers that hounded you print your fortune to the dollar, and your heirs settle the estate.' });
+    news.push({ pop: 'shot', kind: 'scandal', text: `You are shot on the stairs of ${inNation(state.scenarioId, 'the Grand Central Hotel', 'your club', 'the Exchange')} by a man you ruined. You die the next morning. The papers that hounded you print your fortune to ${inNation(state.scenarioId, 'the dollar', 'the pound', 'the thaler')}, and your heirs settle the estate.` });
   }
 }
 
@@ -441,7 +441,7 @@ function arrest(state: RailGameState, news: RailNews[]): void {
   news.push({
     pop: 'arrest',
     kind: 'scandal',
-    text: `The ${states} sheriff arrests you for contempt of court in front of your office. You spend a week in jail while the court's receiver ${sold.length ? `sells ${sold.join(', ')} and ` : ''}collects ${formatMoney(paid)}${paid < due ? ', all there is,' : ''} for the judgment and the fine. Every paper in the country has the story.`,
+    text: `The ${states} ${inNation(state.scenarioId, 'sheriff arrests', 'sheriff arrests', 'gendarmes arrest')} you for contempt of court in front of your office. You spend a week in jail while the court's receiver ${sold.length ? `sells ${sold.join(', ')} and ` : ''}collects ${formatMoney(paid)}${paid < due ? ', all there is,' : ''} for the judgment and the fine. Every paper in the country has the story.`,
   });
 }
 

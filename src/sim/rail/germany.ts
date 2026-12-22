@@ -144,6 +144,27 @@ function openLines(state: RailGameState, g: GermanyState, news: RailNews[]): voi
   }
 }
 
+/** What a German board could borrow for its track, against its share capital. */
+const TRACK_DEBT_MOST = 1.6;
+const TRACK_RATE = 0.05;
+
+/**
+ * Whether a full road that is short of cash can still lay its second track. A
+ * state pays for its own, and a company sells priority bonds for the work, as
+ * the German boards did. Mutates the state.
+ */
+export function fundsTrack(state: RailGameState, id: string, cost: number): boolean {
+  if (!isGermany(state.scenarioId)) return false;
+  const c = state.companies[id]!;
+  if (c.crown) return true;
+  if (c.bonds + cost > c.shares * PAR * TRACK_DEBT_MOST) return false;
+  const face = Math.ceil(cost / 1000) * 1000;
+  c.bonds += face;
+  c.bondInterest += face * TRACK_RATE;
+  c.treasury += face;
+  return true;
+}
+
 /** The subscribers of a road you run pay their calls as the work needs them. */
 function calls(state: RailGameState, g: GermanyState, news: RailNews[]): void {
   for (const [id, left] of Object.entries(g.subscribed)) {

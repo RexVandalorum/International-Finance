@@ -92,7 +92,7 @@ export function roadStates(state: RailGameState): string[] {
 /** Where a company would be chartered unless you say otherwise: where your roads are, or Pennsylvania, like the Crédit Mobilier. */
 export function defaultCharter(state: RailGameState): string {
   const bodies = charterBodies(state);
-  return roadStates(state).find((s) => bodies.includes(s)) ?? (bodies.includes('Pennsylvania') ? 'Pennsylvania' : bodies[0]!);
+  return roadStates(state).find((s) => bodies.includes(s)) ?? ['Pennsylvania', 'Prussia'].find((s) => bodies.includes(s)) ?? bodies[0]!;
 }
 
 /** A general incorporation law means no special act, and no one to square. */

@@ -19,10 +19,12 @@ const TILL_LEAST = 0.01;
 
 /** The state's treasury settles with its railroads each month. Mutates the state. */
 export function crownMonth(state: RailGameState): void {
-  for (const c of Object.values(state.companies)) {
+  for (const [id, c] of Object.entries(state.companies)) {
     if (!c.crown) continue;
     const cost = c.shares * PAR;
-    c.treasury = Math.min(cost * TILL_MOST, Math.max(cost * TILL_LEAST, c.treasury));
+    // Work in hand is paid for by the state as it goes.
+    const works = state.projects.reduce((n, p) => (p.railroad === id ? n + Math.max(0, p.cost - p.spent) : n), 0);
+    c.treasury = Math.min(cost * TILL_MOST, Math.max(cost * TILL_LEAST, c.treasury - works)) + works;
   }
 }
 

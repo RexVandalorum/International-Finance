@@ -130,7 +130,7 @@ export const BACKGROUNDS: Record<BackgroundId, Background> = {
   junker: {
     id: 'junker', label: 'Junker', cash: 70_000,
     money: 'ℳ210,000 in cash, and land worth about ℳ600,000 in and around your home town.',
-    edge: 'You were at school with half the ministry and you sit with your own kind in the upper house. Your lobbyist moves a quarter more votes, your name opens doors, and your land rises when the railroad comes.',
+    edge: 'You were at school with half the ministry and you sit with your own kind in the provincial estates, and will in the upper house when there is one. Your lobbyist moves a quarter more votes, your name opens doors, and your land rises when the railroad comes.',
     catch: 'Rye is not money, and the estate is pledged to the land bank already. Half as much on your note, and a point more costly.',
     cast: 'Your mother, who thinks railroads bring strangers, a bailiff who wants a new roof, and six cousins in the Guards.',
   },

@@ -75,6 +75,8 @@ function BaronSheet({ scenario, baron, scale = 1 }: { scenario: RailScenario; ba
 }
 
 /** Choose who to play: a baron of history, or one of your own making. */
+const GERMAN_HOMES: Partial<Record<BackgroundId, string>> = { rhinelander: 'cologne', berlinBanker: 'berlin', junker: 'konigsberg' };
+
 export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: RailScenario; rules?: SandboxOptions; onStart: (o: NewGameOptions) => void; onCancel?: () => void }) {
   enterScenario(scenario.id);
   const [mode, setMode] = useState<'baron' | 'own'>('baron');
@@ -89,9 +91,12 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
   const bySize = scenario.cities.filter((c) => !isGermany(scenario.id) || !c.edge).sort((a, b) => b.population - a.population);
   const big = bySize.filter((c) => c.population >= 40_000);
   const homes = big.length >= 4 && !isSouth(scenario.id) ? big : bySize.slice(0, isSouth(scenario.id) ? 20 : 12);
-  const [home, setHome] = useState(homes[0]?.id ?? '');
+  // Three of the German starts come from somewhere.
+  const homeFor = (id: BackgroundId) => homes.find((c) => c.id === GERMAN_HOMES[id])?.id ?? homes[0]?.id ?? '';
+  const [home, setHome] = useState(() => homeFor(BACKGROUND_IDS[0]!));
   const [traits, setTraits] = useState<TraitId[]>([]);
-  const [background, setBackground] = useState<BackgroundId>('heir');
+  const [background, setBackground] = useState<BackgroundId>(BACKGROUND_IDS[0]!);
+  const [homePicked, setHomePicked] = useState(false);
   const [busy, setBusy] = useState(false);
   // On a calendar of your own the barons' fortunes are of its year; a man of your own making has the money of the year he arrives.
   const opens = rules?.calendar ?? scenario.startYear;
@@ -153,7 +158,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
                   </select>
                 </label>
                 <label className="desk-row" data-tip="You start with no railroad and no wife. Living in a state makes its legislature a little kinder."><span>Hometown</span>
-                  <select aria-label="Hometown" value={home} onChange={(e) => setHome(e.target.value)}>
+                  <select aria-label="Hometown" value={home} onChange={(e) => { setHome(e.target.value); setHomePicked(true); }}>
                     {homes.map((c) => <option key={c.id} value={c.id}>{c.name}, {c.state}</option>)}
                   </select>
                 </label>
@@ -164,7 +169,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
             <ul className="plain background-cards" role="radiogroup" aria-label="Background">
               {BACKGROUND_IDS.map((id) => (
                 <li key={id}>
-                  <button type="button" role="radio" aria-checked={background === id} className={`background-card${background === id ? ' active' : ''}`} onClick={() => setBackground(id)}>
+                  <button type="button" role="radio" aria-checked={background === id} className={`background-card${background === id ? ' active' : ''}`} onClick={() => { setBackground(id); if (!homePicked) setHome(homeFor(id)); }}>
                     <strong>{BACKGROUNDS[id].label}</strong>
                     <span className="small quiet">{formatDollars(BACKGROUNDS[id].cash)}{BACKGROUNDS[id].backed ? ', mostly not yours' : ''}</span>
                     <ShortOfCharter cash={BACKGROUNDS[id].cash} />

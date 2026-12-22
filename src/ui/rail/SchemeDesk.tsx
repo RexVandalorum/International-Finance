@@ -1,3 +1,4 @@
+import { inNation } from '../../sim/rail/era';
 import { priced } from '../../sim/rail/prices';
 import { useState } from 'react';
 import { baronPress, CORNER_NEED, cornerChance, cornerProblem, floatShare, isGold, lockupProblem, lockupPush, MIN_LOCKUP, MIN_STAKE, poolPush, SCHEMES, schemeMonthly, schemeProblem, shortInterest, targetOf, TREASURY_MAN, treasuryManProblem, type Scheme, type SchemeKind, type SchemeMarket } from '../../sim/rail/schemes';
@@ -60,7 +61,7 @@ function SchemeLine({ game, act, s }: { game: RailGameState; act: (a: RailAction
   const moved = t ? t.price / s.started - 1 : 0;
   if (s.kind === 'lockup') return (
     <p className="small scheme-going">
-      <strong>{SCHEMES.lockup.label}</strong>: {formatDollars(s.stake ?? 0)}, {s.left} {s.left === 1 ? 'month' : 'months'} to go, {formatDollars(s.monthly)} a month.{' '}
+      <strong>{lockupName(game)}</strong>: {formatDollars(s.stake ?? 0)}, {s.left} {s.left === 1 ? 'month' : 'months'} to go, {formatDollars(s.monthly)} a month.{' '}
       <button type="button" className="link small" onClick={() => act({ type: 'endScheme', id: s.id })}>Let it go</button>
     </p>
   );
@@ -89,6 +90,8 @@ export function SchemesList({ game, act }: { game: RailGameState; act: (a: RailA
 
 const LOCKUPS = [250_000, 500_000, 1_000_000, 2_500_000, 5_000_000];
 
+const lockupName = (game: RailGameState) => inNation(game.scenarioId, SCHEMES.lockup.label, 'Lock up notes', 'Lock up notes');
+
 /** Your own moves on the whole Street: locking up greenbacks, and a man at the Treasury. */
 export function StreetMoves({ game, act }: { game: RailGameState; act: (a: RailAction) => void }) {
   const [stake, setStake] = useState(MIN_LOCKUP);
@@ -98,9 +101,9 @@ export function StreetMoves({ game, act }: { game: RailGameState; act: (a: RailA
   const manWhy = treasuryManProblem(game);
   const gold = manWhy !== 'There is no gold dealt in here.';
   const tiles: ActionTile[] = [{
-    id: 'lockup', icon: 'lock', title: SCHEMES.lockup.label, done: !!locked, off: !locked && !!lockWhy,
+    id: 'lockup', icon: 'lock', title: lockupName(game), done: !!locked, off: !locked && !!lockWhy,
     sub: locked ? formatDollars(locked.stake ?? 0) : `from ${formatDollarsCompact(MIN_LOCKUP)}`,
-    tip: bullets('Sell short first', 'Draw greenbacks out of the banks and sit on them', `Every stock falls each month, for ${SCHEMES.lockup.months} months`, 'You pay 1% a month interest, and the money comes back', 'The Treasury may ease money and name you', lockWhy !== `It wants at least ${formatDollars(MIN_LOCKUP)}.` && !locked && lockWhy),
+    tip: bullets('Sell short first', `Draw ${inNation(game.scenarioId, 'greenbacks', 'notes', 'notes')} out of the banks and sit on them`, `Every stock falls each month, for ${SCHEMES.lockup.months} months`, 'You pay 1% a month interest, and the money comes back', `${inNation(game.scenarioId, 'The Treasury', 'The Bank of England', 'The Bank of Prussia')} may ease money and name you`, lockWhy !== `It wants at least ${formatDollars(MIN_LOCKUP)}.` && !locked && lockWhy),
     body: locked ? <SchemeLine game={game} act={act} s={locked} /> : (
       <div className="scheme-row">
         <span className="chips" role="group" aria-label="How much to lock up">

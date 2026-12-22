@@ -104,7 +104,7 @@ export function FoundCompany({ game, act, onFounded }: { game: RailGameState; ac
           )}
           <label className="desk-row">
             <span>Name</span>
-            <input aria-label="Name of the company" value={name} maxLength={48} placeholder="Crédit Mobilier of America" onChange={(e) => setName(e.target.value)} />
+            <input aria-label="Name of the company" value={name} maxLength={48} placeholder={inNation(game.scenarioId, 'Crédit Mobilier of America', 'Contract and Works Company', 'Rhenish Building Company')} onChange={(e) => setName(e.target.value)} />
           </label>
           <label className="desk-row" data-tip="The house that grants its charter. Where a general incorporation law stands, the papers are filed and no one need be squared.">
             <span>Charter</span>

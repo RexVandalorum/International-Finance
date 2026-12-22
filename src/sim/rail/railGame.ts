@@ -68,7 +68,7 @@ import type { ConvictLease, Keep } from './convicts';
 import type { CottonSeason } from './cotton';
 import { awaitsMorgan, type MorganState } from './morgan';
 import type { GaugeDay } from './gaugeDay';
-import { seedGermany, type GermanyState } from './germany';
+import { fundsTrack, seedGermany, type GermanyState } from './germany';
 import { holdingStockWorth, type HoldingCo } from './holding';
 import { aidFor, newLegislatures, TARIFF_FACTOR, type Legislature, type Tariff } from './politics';
 import {
@@ -2271,7 +2271,7 @@ export function rivalDoubling(state: RailGameState, rng: Rng, news: RailNews[]):
     const seg = full.sort((a, b) => segmentLoad(state.density, id, b, plant) - segmentLoad(state.density, id, a, plant))[0];
     if (!seg || !rng.chance(RIVAL_DOUBLE_CHANCE)) continue;
     const cost = upgradeQuote(state, id, seg.from, seg.to, 'double');
-    if (c.treasury < cost * 0.6) continue;
+    if (c.treasury < cost * 0.6 && !fundsTrack(state, id, cost)) continue;
     state.projects.push({ id: `p${state.nextId++}`, railroad: id, owner: c.controller, from: seg.from, to: seg.to, miles: seg.miles, cost, spent: 0, stage: 'building', monthsLeft: 0, spec: { ...DEFAULT_SPEC, double: true }, upgrade: 'double' });
     const name = (x: string) => network.cities.get(x)!.name;
     news.push({ kind: 'building', railroad: id, text: `The ${rr.short} lets contracts for a second track from ${name(seg.from)} to ${name(seg.to)}, ${seg.miles} miles, for ${coin(cost)}. Its single track is full.` });
@@ -3050,7 +3050,7 @@ export function newRailGame(scenarioId: string, seed: number, opts?: NewGameOpti
   const bg = backgroundOf(state);
   if (late && !bg) state.news = [{ kind: 'report', text: `${opening} ${companiesAtWork(Object.keys(state.companies).length, base.region)} You have ${coin(state.cash)} and no railroad.` }];
   else if (sb?.cash && !bg && !state.playingAs) state.news = [{ kind: 'report', text: `${opening} ${companiesAtWork(Object.keys(state.companies).length, base.region)} You have ${coin(state.cash)} and no railroad.` }];
-  if (bg) state.news = [{ kind: 'report', text: `${opening} ${companiesAtWork(Object.keys(state.companies).length, base.region)} You are ${state.player!.name === 'You' ? '' : `${state.player!.name}, `}${/^[aeiou]/i.test(bg.label) ? 'an' : 'a'} ${bg.label.toLowerCase()}, with ${coin(state.cash)} in hand${bg.backed ? `, of which ${coin(bg.backed)} belongs to ${bg.backers}` : ''}, and no railroad.` }];
+  if (bg) state.news = [{ kind: 'report', text: `${opening} ${companiesAtWork(Object.keys(state.companies).length, base.region)} You are ${state.player!.name === 'You' ? '' : `${state.player!.name}, `}${/^[aeiou]/i.test(bg.label) ? 'an' : 'a'} ${isGermany(scenarioId) ? bg.label.replace(/[A-Z]/g, (c, i) => (/^(Rhineland|Berlin|Junker)/.test(bg.label) && i === 0 ? c : c.toLowerCase())) : bg.label.toLowerCase()}, with ${coin(state.cash)} in hand${bg.backed ? `, of which ${coin(bg.backed)} belongs to ${bg.backers}` : ''}, and no railroad.` }];
   if (state.playingAs) {
     const mine = Object.entries(state.companies).filter(([, c]) => c.controller === PLAYER).map(([id]) => scenario.railroads.find((r) => r.id === id)?.short ?? id);
     state.news = [{ kind: 'report', text: `${opens} ${scenario.startYear}. ${scene} You are ${state.player!.name}, with ${coin(state.cash)} in ready money${mine.length ? ` and the ${mine.join(' and the ')} in your hands` : ''}. History need not go the way it did.` }];
