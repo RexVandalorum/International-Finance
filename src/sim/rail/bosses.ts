@@ -145,7 +145,7 @@ export function bossesMonth(state: RailGameState, rng: Rng, news: RailNews[]): v
     }
     state.cash -= price;
     // A fickle man listens to a better offer.
-    const rival = scenario.barons.filter((x) => (state.baronCash[x.id] ?? 0) > price * 24).sort((a, c) => (state.baronCash[c.id] ?? 0) - (state.baronCash[a.id] ?? 0))[0];
+    const rival = scenario.barons.filter((x) => !x.firm && (state.baronCash[x.id] ?? 0) > price * 24).sort((a, c) => (state.baronCash[c.id] ?? 0) - (state.baronCash[a.id] ?? 0))[0];
     if (rival && rng.chance(DEFECT_CHANCE * (has(b, 'loyal') ? 0.3 : has(b, 'fickle') ? 2 : 1))) {
       delete s.mine[id];
       s.sold[id] = { baron: rival.id, months: SOLD_MONTHS, defected: true };
@@ -171,8 +171,8 @@ export function bossesMonth(state: RailGameState, rng: Rng, news: RailNews[]): v
 /** The rival barons who run track in a state, or any rival for Congress. */
 function rivalsIn(state: RailGameState, body: string): string[] {
   const { scenario, network } = worldOf(state);
-  if (body === CONGRESS) return scenario.barons.map((b) => b.id);
-  return scenario.barons.filter((bn) => Object.entries(state.companies).some(([id, c]) => c.controller === bn.id
+  if (body === CONGRESS) return scenario.barons.filter((b) => !b.firm).map((b) => b.id);
+  return scenario.barons.filter((bn) => !bn.firm && Object.entries(state.companies).some(([id, c]) => c.controller === bn.id
     && (network.railroads.get(id)?.segments ?? []).some((sg) => network.cities.get(sg.from)?.state === body || network.cities.get(sg.to)?.state === body))).map((b) => b.id);
 }
 

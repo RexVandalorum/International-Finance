@@ -67,7 +67,7 @@ export function storyProblem(state: RailGameState, story: Story, target?: string
   if (state.cash < cost) return `He wants ${cur()}${cost.toLocaleString('en-US')} for it.`;
   const { scenario } = worldOf(state);
   if (s.target === 'baron') {
-    if (!target || target === state.playingAs || !scenario.barons.some((b) => b.id === target)) return 'Name the rival.';
+    if (!target || target === state.playingAs || !scenario.barons.some((b) => b.id === target && !b.firm)) return 'Name the rival.';
     if ((state.press?.smears?.[target] ?? 0) > 0) return 'The campaign against him is still running.';
   }
   if (s.target === 'road') {

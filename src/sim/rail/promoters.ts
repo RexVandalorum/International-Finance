@@ -80,7 +80,7 @@ export function promotersMonth(state: RailGameState, scenario: RailScenario, new
   const roads = Object.keys(state.companies).length;
   if (luck(state, 'found') >= foundingChance(roads)) return;
   // A baron with the money puts it up; otherwise the towns raise it among themselves.
-  const backers = scenario.barons.filter((b) => baronActive(state, b));
+  const backers = scenario.barons.filter((b) => !b.firm && baronActive(state, b));
   foundRoad(state, news, luck(state, 'baron') < 0.65 ? backers : []);
 }
 

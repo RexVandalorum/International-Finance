@@ -210,8 +210,13 @@ export const HELP = {
   },
   pools: {
     title: 'Pools',
-    game: 'Agreements among rival roads to share traffic or hold rates. A pool ends rate wars and raises earnings, but members cheat and pools break. Members charge the standard tariff, and a member who cuts its rates breaks the pool.',
+    game: 'Agreements among rival roads to share traffic or hold rates. A pool ends rate wars and raises earnings, but members cheat and pools break. Members charge the standard tariff, and a member who cuts its rates breaks the pool. In the South a pool of the whole region forms in 1875. It divides the traffic its members compete for by allotment, and a road that carries more than its part pays half the excess to those that carried less. Every January the allotments move toward what each road carried in the year, so a member who draws freight with secret rebates does well by it, until the inspectors read his waybills. Then he loses his deposit and is out for two years, with the others cutting rates against him.',
     history: 'The trunk lines formed pools on Chicago and New York traffic through the 1870s. The Interstate Commerce Act of 1887 made pooling illegal.',
+  },
+  holding: {
+    title: 'Holding companies',
+    game: 'A company that runs no trains and buys the control of roads that do. It bids for the block of shares a road\'s directors hold, at a premium, and takes the chair with it. While its bid is out you may bid higher, and either it raises you or the block is yours. It buys your shares too, and gives the most for the chair of a road you run. With a tenth of its own stock you are a partner. It then leaves your roads alone and goes after the road you name. If you are not, it may buy into a road of yours in the market, unless you hold the majority. When its money runs out it sells its roads one at a time, well under the market, to whoever comes first.',
+    history: 'The Pennsylvania Railroad\'s officers had a charter for the Southern Railway Security Company in 1871 and bought into the roads from Richmond to Atlanta through it before the panic of 1873. The Richmond Terminal company gathered thousands of miles more on borrowed money and failed in 1892. J. P. Morgan made the Southern Railway out of what was left.',
   },
   lobbyist: {
     title: 'Your lobbyist',

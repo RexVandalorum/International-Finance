@@ -129,7 +129,7 @@ export function buyBlock(state: RailGameState, blockId: number, face: number, ne
  */
 export function rivalsTakeBlocks(state: RailGameState, rng: Rng, news: RailNews[]): void {
   const { scenario } = worldOf(state);
-  const barons = scenario.barons.filter((b) => baronActive(state, b));
+  const barons = scenario.barons.filter((b) => !b.firm && baronActive(state, b));
   if (!barons.length) return;
   for (const block of [...bondBlocks(state)]) {
     const c = state.companies[block.railroad];

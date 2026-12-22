@@ -223,8 +223,11 @@ const WESTERN_BILLS: Record<BillId, BillSpec> = {
   },
 };
 
+/** In the South the rate pool of 1875 has its twelve years: Congress takes the bill up in earnest in the eighties. */
+const SOUTHERN_BILLS: Record<BillId, BillSpec> = { ...AMERICAN_BILLS, interstate: { ...AMERICAN_BILLS.interstate, from: 1886 } };
+
 onEra((id) => {
-  refill(BILLS, isMania(id) ? BRITISH_BILLS : isPacific(id) ? WESTERN_BILLS : AMERICAN_BILLS);
+  refill(BILLS, isMania(id) ? BRITISH_BILLS : isPacific(id) ? WESTERN_BILLS : isSouth(id) ? SOUTHERN_BILLS : AMERICAN_BILLS);
   refill(WESTERN_STATES, isPacific(id) ? WEST_LAND_GRANT_STATES : isGateway(id) ? [...AMERICAN_WESTERN_STATES, 'Iowa'] : isSouth(id) ? SOUTH_LAND_GRANT_STATES : AMERICAN_WESTERN_STATES);
   refill(MOVES, isMania(id) ? BRITISH_MOVES : AMERICAN_MOVES);
 });
