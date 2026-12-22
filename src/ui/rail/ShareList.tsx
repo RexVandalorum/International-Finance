@@ -27,6 +27,7 @@ import { KeyPicker } from './KeyPicker';
 import { col, COL_GROUPS, COLS, MAX_VIEWS, STANDARD, useShareViews, type ColId, type View } from './shareColumns';
 import { cur } from '../../sim/rail/money';
 import { useColumnWidths } from './colWidths';
+import { showCompare, useCompare } from './compare';
 
 const PREFS_KEY = 'international-finance:rail:share-list';
 const FOLDED_KEY = 'international-finance:rail:share-list-folded';
@@ -142,6 +143,9 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, on
   const [scheming, setScheming] = useState<Set<string>>(new Set());
   const flip = (set: (f: (o: Set<string>) => Set<string>) => void, id: string, on: boolean) => set((o) => { const n = new Set(o); if (on) n.add(id); else n.delete(id); return n; });
   const [chartering, setChartering] = useState(false);
+  /** Words typed to narrow the list to the roads whose names hold them. */
+  const [find, setFind] = useState('');
+  const comparing = useCompare();
   const loan = marginLoan(game);
   const [prefs, setPrefsState] = useState<Prefs>(() => loadPrefs(flat));
   const [shut, setShutState] = useState(() => flat && loadFlatShut());
@@ -192,7 +196,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, on
   // Your own lines first, then the roads you hold shares in, then everyone else's under their owners.
   const tier = (id: string) => (ctl(id) === 'player' ? 0 : held(id) > 0 ? 1 : 2);
   const mine = (id: string) => ctl(id) === 'player' || held(id) > 0 || !!game.railShorts?.[id];
-  const rows = [...network.scenario.railroads].filter((r) => !mineOnly || mine(r.id)).sort((a, b) => {
+  const rows = [...network.scenario.railroads].filter((r) => !mineOnly || mine(r.id)).filter((r) => !find.trim() || `${r.short} ${r.name}`.toLowerCase().includes(find.trim().toLowerCase())).sort((a, b) => {
     const t = flat ? 0 : tier(a.id) - tier(b.id);
     if (t) return t;
     // Every other road stays under its owner; the chosen column sorts within.
@@ -291,7 +295,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, on
         </h2>
       )}
       {!(flat && shut && !keepOpen) && <>
-      {mineOnly && rows.length === 0 && <p className="quiet small">You hold no railroad shares and are short of none.</p>}
+      {mineOnly && rows.length === 0 && !find.trim() && <p className="quiet small">You hold no railroad shares and are short of none.</p>}
       <div className="panel-head">
         {!flat && <h2 id="roads-title">The Share List<Help topic="shares" /></h2>}
         {!flat && !game.finished && <IconButton icon="charter" text={british ? 'Promote a new railway' : 'Charter a new railroad'} label={british ? 'Promote a new railway' : 'Charter a new railroad'} tip="Found a company of your own, with shares, bonds and its first line" onClick={() => setChartering(true)} />}
@@ -314,6 +318,10 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, on
         <ViewMenu views={[STANDARD, ...shareViews.views].map((v) => ({ id: v.id, name: v.name, key: keyOf(hotkeys, { kind: 'view', id: v.id }) || undefined }))} current={view.id} pick={pickView}
           onNew={shareViews.views.length < MAX_VIEWS ? () => { shareViews.add(); setExpanded(false); setEditing(true); } : undefined}
           onEdit={view.id !== STANDARD.id ? () => setEditing(!editing) : undefined} editing={editing} />
+        <input type="search" className="table-find" placeholder="Find" aria-label={`Find a ${british ? 'railway' : 'railroad'} by name`} value={find} onChange={(e) => setFind(e.target.value)} />
+        <IconButton icon="ledger" className={comparing.open ? 'on' : ''} text="Compare" label={`Compare ${british ? 'railways' : 'railroads'}`}
+          tip={comparing.ids.length ? `Open the comparison of ${comparing.ids.length} ${comparing.ids.length === 1 ? 'road' : 'roads'}` : 'Set up to four roads side by side. Each road’s window can add itself too'}
+          onClick={() => showCompare(!comparing.open)} />
         {view.expandable && (
           <button type="button" className={`icon-button expand-view${expanded ? ' on' : ''}`} aria-pressed={expanded} aria-label={expanded ? 'Collapse' : 'Expand'} data-tip={expanded ? 'Back to the columns always shown' : view.cover ? `Show every column, over the whole screen${view.pause ? ', with the clock stopped' : ''}` : 'Show every column, and scroll sideways to see them'} onClick={() => setExpanded(!expanded)}>
             <Icon name="expand" />
@@ -347,7 +355,7 @@ export function ShareList({ network, game, act, selection, onSelect, onCover, on
               const canBuy = !game.finished && lot > 0 && lot <= publicShares(game, r.id) && buyCost(c, lot) <= game.cash;
               const marginWhy = game.finished ? 'The game is over' : lot <= 0 ? NO_SIZE : lot > publicShares(game, r.id) ? 'Not that many shares in public hands' : (() => { const m = marginBuy(game, r.id, buyCost(c, lot)); return typeof m === 'string' ? m : null; })();
               const g = groupOf(r.id);
-              const isFolded = !!g && folded.has(g.title);
+              const isFolded = !!g && folded.has(g.title) && !find.trim();
               const st = g ? groupStats.get(g.title) : undefined;
               const groupRow = g && g.title !== lastGroup ? (
                 <tr key={`g-${g.title}`} className="group-row">
