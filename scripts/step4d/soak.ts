@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { performance } from 'node:perf_hooks';
-import { financialStateValid } from '../../src/sim/rail/actionValidation';
+import { financialProblem } from '../../src/sim/rail/actionValidation';
 import { daysIn } from '../../src/sim/rail/calendar';
 import { compareDates, dateAt } from '../../src/sim/rail/chronology';
 import { weekOf } from '../../src/sim/rail/exchange';
@@ -88,7 +88,7 @@ const chooseTrade=(side:'buy'|'sell'):RailAction|undefined=>{
 function checkDay(before:RailGameState, after:RailGameState, closing:boolean) {
   const label=when(before)+' → '+when(after);
   assert.ok(after.clock.sequence>before.clock.sequence,'sequence stalled '+label);
-  assert.ok(financialStateValid(after),'financial invariant '+label);
+  assert.equal(financialProblem(after),null,'financial invariant '+label);
   if(closing){
     const c=after.monthClose;
     assert.ok(c,'missing close '+label);
@@ -107,8 +107,8 @@ function checkDay(before:RailGameState, after:RailGameState, closing:boolean) {
     assert.equal(after.clock.day,before.clock.day+1,'day skipped '+label);
     assert.equal(after.worthHistory.length,before.worthHistory.length,'duplicate worth '+label);
     assert.equal(after.exchange?.week??0,weekOf(after.clock.day),'exchange week '+label);
-    if(after.operatingAccrual)assert.equal(after.operatingAccrual.days,after.clock.day-1,'daily operating ledger '+label);
-    if(after.constructionAccrual)assert.equal(after.constructionAccrual.days,after.clock.day-1,'daily construction ledger '+label);
+    assert.equal(after.operatingAccrual?.days,after.clock.day-1,'daily operating ledger '+label);
+    assert.equal(after.constructionAccrual?.days,after.clock.day-1,'daily construction ledger '+label);
   }
   for(const p of after.projects)assert.ok(p.spent<=p.cost+.005,'overspent project '+p.id+' '+label);
   for(const b of after.built)if(b.openedOn)assert.ok(compareDates(b.openedOn,dateAt(after))<=0,'future built date '+label);

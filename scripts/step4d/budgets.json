@@ -1,13 +1,10 @@
 {
-  "description": "Initial generous regression tripwires for GitHub's matched Node 22 / Chromium workloads; not universal device targets",
-  "relative": {
-    "tickP95Ms": {"factor": 2.0, "allowance": 10},
-    "closeP95Ms": {"factor": 2.0, "allowance": 150},
-    "saveP95Ms": {"factor": 2.0, "allowance": 30},
-    "peakRetainedHeapMiB": {"factor": 1.5, "allowance": 64},
-    "peakArrayBuffersMiB": {"factor": 1.5, "allowance": 32}
-  },
+  "description": "Initial generous regression tripwires for GitHub's Node 22 / Chromium workloads; not universal device targets",
   "absolute": {
+    "tickP95Ms": 150,
+    "closeP95Ms": 1200,
+    "saveP95Ms": 250,
+    "peakArrayBuffersMiB": 64,
     "saveChars": 4000000,
     "saveCharsWarning": 2000000,
     "peakRetainedHeapMiB": 512,

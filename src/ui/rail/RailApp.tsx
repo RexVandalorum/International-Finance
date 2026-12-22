@@ -444,7 +444,7 @@ export function RailApp() {
     const previous = lastSaved.current;
     const onlyClock = previous && previous.game.year === game.year && previous.game.month === game.month &&
       previous.game.clock.sequence + (game.clock.day - previous.game.clock.day) === game.clock.sequence &&
-      previous.game.news === game.news;
+      previous.game.companies === game.companies && previous.game.news === game.news;
     const now = Date.now();
     if (clock.speed && onlyClock && previous && now - previous.at < 1500) return;
     if (previous?.game === game) return;

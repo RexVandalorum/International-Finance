@@ -1,7 +1,7 @@
 const {chromium}=require('playwright');
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{pathToFileURL}=require('url');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),serve=require('./serve.cjs');
 const dir=path.resolve('playtest');
-const html=pathToFileURL(path.join(dir,'The Iron Barons - Step 3J.html')).href;
+let html;
 const AUTO='international-finance:rail:save:v7';
 const prefix='international-finance:rail:';
 const getState=page=>page.evaluate(key=>JSON.parse(localStorage.getItem(key))?.state,AUTO);
@@ -27,6 +27,7 @@ async function stays(page,d,ms=850) {
  assert.equal(await page.getByRole('button',{name:'Pause',exact:true}).getAttribute('aria-pressed'),'true');
 }
 (async()=>{
+ const server=await serve(path.join(dir,'The Iron Barons - Step 3J.html'));html=server.url;
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN || '/usr/bin/google-chrome',args:['--no-sandbox']});
  const errors=[];
  const noAgents=['lobby','press','detective','attorney','wire','guards','broker'];
@@ -149,5 +150,5 @@ async function stays(page,d,ms=850) {
   console.log('PASS: actual monthly close report pauses on opening day before next tick and stays paused after dismissal');
   assert.deepEqual(errors,[]);
   console.log('PASS: no uncaught browser exceptions');
- } finally{await browser.close();}
+ } finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
