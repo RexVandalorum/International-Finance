@@ -1,5 +1,6 @@
 import { contractorById, CONTRACTOR_CREDIT, SHELL_MARKUPS, termsFactor, type ContractTerms, type PayMix } from './building';
 import { isMania, isSouth, onEra } from './era';
+import { gaugeDayAhead, southernPerMile } from './gaugeDay';
 import { routeMiles } from './network';
 import { billDue, billingOf, opensNow, type Billing } from './constructionAccrual';
 import { canManage, cashDue, payContract, receivershipLimit, worldOf, type RailGameState, type RailNews } from './railGame';
@@ -30,6 +31,9 @@ export interface Regauge {
   workCarry?: number;
   stockCarry?: number;
   stalled?: boolean;
+  /** Let for the day the whole South changes, at its price, and whether it is paid for and waiting. */
+  shared?: boolean;
+  ready?: boolean;
 }
 
 /** The terms a change of gauge runs on, reading older saves. */
@@ -55,7 +59,7 @@ export function gaugeOf(state: RailGameState, railroad: string): Gauge | undefin
 export function regaugeQuote(state: RailGameState, railroad: string): number {
   const rr = worldOf(state).network.railroads.get(railroad);
   if (!rr) return 0;
-  return Math.round((routeMiles(rr) * REGAUGE_PER_MILE * state.costLevel) / 1000) * 1000;
+  return Math.round((routeMiles(rr) * (rr.gauge === 'broad' ? southernPerMile(state, railroad) ?? REGAUGE_PER_MILE : REGAUGE_PER_MILE) * state.costLevel) / 1000) * 1000;
 }
 
 export function regaugeProblem(state: RailGameState, railroad: string, gauge: Gauge, markup?: string): string | null {
@@ -77,6 +81,7 @@ export function orderRegauge(state: RailGameState, railroad: string, gauge: Gaug
     id: `g${state.nextId++}`, railroad, gauge, cost, spent: 0,
     ...(t.contractor === 'shell' ? { markup: t.markup } : t.contractor !== 'local' ? { contractor: t.contractor } : {}),
     ...(t.mix ? { mix: t.mix } : {}),
+    ...(gaugeDayAhead(state) && gauge === 'standard' ? { shared: true } : {}),
   });
   const rr = worldOf(state).network.railroads.get(railroad)!;
   news.push({ kind: 'building', text: `The ${rr.short} lets contracts to change over to ${GAUGE_NAME[gauge]} for ${cur()}${cost.toLocaleString('en-US')}, with ${regaugeMonths(t.contractor)} months of preparation before the day the rails are moved.` });
@@ -117,6 +122,13 @@ export function regaugeMonth(state: RailGameState, news: RailNews[], billing: Bi
       c.invested += spend;
     }
     if (r.spent >= r.cost && opensNow(billing)) {
+      // A contract let for the common day waits for it, paid and ready (gaugeDay.ts).
+      if (r.shared && gaugeDayAhead(state)) {
+        if (!r.ready) news.push({ kind: 'building', railroad: r.railroad, text: `Every spike on the ${rr.short} is ready to draw, and its cars and engines are fitted. It waits for the day the South changes together.` });
+        r.ready = true;
+        keep.push(r);
+        continue;
+      }
       state.gauges = { ...state.gauges, [r.railroad]: r.gauge };
       news.push({ kind: 'building', text: `Gangs all along the ${rr.short} move one rail in a single day. The road now runs on ${GAUGE_NAME[r.gauge]}, and its cars go through to every line of that gauge.` });
     } else keep.push(r);

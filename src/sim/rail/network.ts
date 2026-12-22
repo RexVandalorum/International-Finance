@@ -26,12 +26,14 @@ export interface Network {
    * bound by contract to send its cars to the other, more where it may not.
    */
   interchange?: Record<string, number>;
+  /** Roads of different gauges take none of each other's cars. */
+  gaugeShut?: boolean;
 }
 
 /** The key of a pair of roads in a network's interchange costs, the same whichever way the freight goes. */
 export const roadPair = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
-export function buildNetwork(scenario: RailScenario, interchange?: Record<string, number>): Network {
+export function buildNetwork(scenario: RailScenario, interchange?: Record<string, number>, gaugeShut = false): Network {
   const cities = new Map(scenario.cities.map((c) => [c.id, c]));
   const railroads = new Map(scenario.railroads.map((r) => [r.id, r]));
   const edges = new Map<string, Edge[]>(scenario.cities.map((c) => [c.id, []]));
@@ -52,7 +54,7 @@ export function buildNetwork(scenario: RailScenario, interchange?: Record<string
       });
     }
   }
-  return { scenario, cities, railroads, edges, ...(interchange && Object.keys(interchange).length ? { interchange } : {}) };
+  return { scenario, cities, railroads, edges, ...(interchange && Object.keys(interchange).length ? { interchange } : {}), ...(gaugeShut ? { gaugeShut } : {}) };
 }
 
 export function routeMiles(railroad: Railroad): number {
@@ -317,6 +319,7 @@ function routeTree(network: Network, from: string, exclude?: ReadonlySet<string>
     const m = tree.miles[n]!;
     for (const e of ix.out[here]!) {
       if (barred[e.road]) continue;
+      if (network.gaugeShut && arrivedOn && on !== e.road && arrivedOn.gauge !== e.edge.railroad.gauge) continue;
       let next = c + e.miles;
       if (arrivedOn && on !== e.road) {
         next += INTERCHANGE_PENALTY;

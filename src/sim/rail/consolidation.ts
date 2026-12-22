@@ -173,6 +173,6 @@ export function consolidate(state: RailGameState, c: Consolidation, news: RailNe
   news.push({
     kind: 'control',
     railroad: coreId,
-    text: `${c.text} The ${name(coreId)} carries on under the new name, with the ${others.join(', the ')}.${c.paper ? ` ${c.paper}` : ''} ${c.premiumIn === 'bonds' ? `Premiums of ${money(premiumTotal)} are paid in its ${pct(c.bondRate ?? 0.06)} bonds` : `Scrip of ${money(premiumTotal)} is handed out`}.${toYou > 0 ? ` Your share of the premium bonds sells for ${money(toYou)}.` : ''}${out.length ? ` Your ${out.map((m) => name(m.railroad)).join(' and ')} stays out.` : ''}`,
+    text: `${c.text} The ${name(coreId)} carries on under the new name, with the ${others.join(', the ')}.${c.paper ? ` ${c.paper}` : ''} ${c.premiumIn === 'bonds' ? `Premiums of ${money(premiumTotal)} are paid in its ${pct(c.bondRate ?? 0.06)} bonds` : premiumTotal > 0 ? `Scrip of ${money(premiumTotal)} is handed out` : 'Old shares are changed for new'}.${toYou > 0 ? ` Your share of the premium bonds sells for ${money(toYou)}.` : ''}${out.length ? ` Your ${out.map((m) => name(m.railroad)).join(' and ')} stays out.` : ''}`,
   });
 }

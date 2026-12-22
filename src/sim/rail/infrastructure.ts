@@ -35,7 +35,7 @@ export interface InfraGroup {
   pieces: InfraPiece[];
 }
 
-const INDUSTRY_WORKS: Record<string, string> = { oil: 'oil wells', coal: 'coal mines', iron: 'iron works', lumber: 'sawmills', salt: 'salt works', stockyards: 'stockyards' };
+const INDUSTRY_WORKS: Record<string, string> = { oil: 'oil wells', coal: 'coal mines', iron: 'iron works', lumber: 'sawmills', salt: 'salt works', stockyards: 'stockyards', phosphate: 'phosphate works', tobacco: 'tobacco factories', mills: 'cotton mills', resort: 'hotels' };
 
 const sum = (xs: (number | null)[]): number | null => (xs.some((x) => x !== null) ? xs.reduce<number>((s, x) => s + (x ?? 0), 0) : null);
 

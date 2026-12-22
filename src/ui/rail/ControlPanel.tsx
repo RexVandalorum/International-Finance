@@ -1,10 +1,12 @@
 import { priced } from '../../sim/rail/prices';
 import { Help } from './Icons';
+import { MorganTerms } from './MorganPanel';
+import { awaitsMorgan } from '../../sim/rail/morgan';
 import { BoardRoom } from './BoardRoom';
 import { BOARD_SEATS, seatTable } from '../../sim/rail/board';
 import { Officers } from './Officers';
 import {
-  BOARD, canCanvass, canStand, canTakeControl, canvassCost, countVotes, founderGraceUntil, loyaltyReasons, MIN_STAKE_TO_STAND, PLAYER, publicShares, STAND_COST,
+  BOARD, canCanvass, canStand, canTakeControl, canvassCost, countVotes, founderGraceUntil, inTrust, loyaltyReasons, MIN_STAKE_TO_STAND, PLAYER, publicShares, STAND_COST,
 } from '../../sim/rail/control';
 import type { Network } from '../../sim/rail/network';
 import { MONTH_NAMES, type RailAction, type RailGameState } from '../../sim/rail/railGame';
@@ -98,7 +100,15 @@ export function ControlPanel({ network, game, railroad, act, part = 'ownership',
 
       <BoardRoom network={network} game={game} railroad={railroad} act={act} onSelect={onSelect} />
 
-      {c.receivership > 0 ? (
+      {inTrust(game, c) && <p className="small" data-tip="His trustees hold every vote. No slate can stand and no one can take the chair.">In a voting trust until {MONTH_NAMES[c.trust! % 12]} {Math.floor(c.trust! / 12)}.</p>}
+      {game.morgan?.plans[railroad] ? (
+        <>
+          <h3>Mr. Morgan's Terms<Help topic="morgan" /></h3>
+          <MorganTerms network={network} game={game} act={act} railroad={railroad} />
+        </>
+      ) : awaitsMorgan(game, railroad) ? (
+        <p className="small down receiver">In the hands of a receiver. Its creditors are waiting for a plan from Drexel, Morgan and Company. No dividends, no meetings and no deals until then.</p>
+      ) : c.receivership > 0 ? (
         <p className="small down receiver">In the hands of a receiver for {c.receivership} more month{c.receivership === 1 ? '' : 's'}. No dividends, no meetings and no deals, and any work under way stands where it stopped. Then the court reorganizes the company under an independent board, which takes up the work again, or winds it up if it cannot pay its way.</p>
       ) : isMine ? null : (
         <div className="control-actions">

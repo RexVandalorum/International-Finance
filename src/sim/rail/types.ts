@@ -9,7 +9,7 @@ export type Gauge = 'standard' | 'broad' | 'provincial';
 /** What moves on the railroads. Passengers are counted in trips, freight in tons. */
 export type Freight = 'grain' | 'livestock' | 'coal' | 'merchandise' | 'passengers';
 
-export type Industry = 'oil' | 'coal' | 'iron' | 'lumber' | 'salt' | 'stockyards';
+export type Industry = 'oil' | 'coal' | 'iron' | 'lumber' | 'salt' | 'stockyards' | 'phosphate' | 'tobacco' | 'mills' | 'resort';
 
 export interface City {
   id: string;
@@ -154,7 +154,7 @@ export interface HoldingRules {
   /** When it begins to sell, after it has stopped. */
   sells?: { at: [number, number]; text: string };
   /** When it fails, if it is deep enough in debt. It fails sooner if it cannot meet its interest. */
-  fails?: { at: [number, number]; text: string };
+  fails?: { at: [number, number]; text: string; /** Its roads go down with it, into receivers' hands. */ receivers?: boolean };
   /** How far under the market it sells. */
   discount: number;
   /** The baron who takes what nobody else does. */

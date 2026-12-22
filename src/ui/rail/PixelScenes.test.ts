@@ -14,8 +14,8 @@ describe('G4 painted event pictures', () => {
     expect(Object.keys(import.meta.glob('../../assets/{events,spending}/*.png'))).toEqual([]);
   });
   it('renders every registered event with correct art treatment and proportions', () => {
-    expect(Object.keys(POPS)).toHaveLength(36);
-    expect(Object.values(POPS).filter(pop => pilots.includes(pop.scene))).toHaveLength(36);
+    expect(Object.keys(POPS)).toHaveLength(38);
+    expect(Object.values(POPS).filter(pop => pilots.includes(pop.scene))).toHaveLength(38);
     for (const [id, pop] of Object.entries(POPS)) {
       const markup = renderToStaticMarkup(createElement(PixelScene, { scene: pop.scene, label: pop.title }));
       expect(markup, id).toContain('class="pixel-scene painted-scene"');

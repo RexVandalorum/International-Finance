@@ -45,7 +45,7 @@ const HURDLE = 0.12;
 const TOWNS_PER_WORKS = 10;
 const MOST = 16;
 /** What other capitalists put their money into: the works that live on what lies under a town or grows round it, and the heavy trades that follow them. */
-const THEIR_KINDS: WorksKind[] = ['colliery', 'furnace', 'sawmill', 'oilwells', 'saltworks', 'quarry', 'mine', 'ranch', 'refinery', 'rollingmill', 'packing'];
+const THEIR_KINDS: WorksKind[] = ['colliery', 'furnace', 'sawmill', 'oilwells', 'saltworks', 'quarry', 'mine', 'ranch', 'refinery', 'rollingmill', 'packing', 'phosphate', 'tobacco', 'textile', 'resort'];
 /** Largest size others build to. */
 const LARGEST = 2;
 /** Monthly odds of enlarging a works that pays this well a year on its cost. */
@@ -212,7 +212,7 @@ export function capitalistsMonth(state: RailGameState, rng: Rng, news: RailNews[
     for (const kind of THEIR_KINDS) {
       if (!kindOpen(kind, state.scenarioId, state.year)) continue;
       // The mills and refineries follow the iron and the oil, not the big cities: those have their own.
-      if ((kind === 'rollingmill' && here.industry !== 'iron') || (kind === 'refinery' && here.industry !== 'oil') || (kind === 'packing' && here.industry !== 'stockyards')) continue;
+      if ((kind === 'rollingmill' && here.industry !== 'iron') || (kind === 'refinery' && here.industry !== 'oil') || (kind === 'packing' && here.industry !== 'stockyards') || (kind === 'textile' && here.industry !== 'mills')) continue;
       if (siteProblemFor(state, network, kind, city, false)) continue;
       if (worksOf(state).some((w) => w.kind === kind && w.city === city) || rivalWorksOf(state).some((w) => w.kind === kind && w.city === city)) continue;
       const cost = foundingCostAt(state, network, kind, city);
@@ -230,5 +230,5 @@ export function capitalistsMonth(state: RailGameState, rng: Rng, news: RailNews[
     id, kind: best.kind, city: best.city, name: `${town(best.city)} ${label}`.slice(0, 48), owner, size: 0, building: WORKS_SPECS[best.kind].months,
     yield: yieldK, invested: best.cost, founded: [state.year, state.month], earn: 0,
   });
-  news.push({ kind: 'report', text: `A company of ${owner} puts up a ${label.toLowerCase()} at ${town(best.city)}.` });
+  news.push({ kind: 'report', text: `A company of ${owner} puts up ${/^[aeiou]/i.test(label) ? 'an' : 'a'} ${label.toLowerCase()} at ${town(best.city)}.` });
 }

@@ -39,6 +39,7 @@ import { LegislaturesBody } from './LegislaturesPanel';
 import { useLegisFloat } from './LegislatureMap';
 import { StateDetail } from './StateDetail';
 import { PoolsPanel } from './PoolsPanel';
+import { MorganPanel } from './MorganPanel';
 import { HoldingsPanel } from './HoldingPanel';
 import { charterOddsPenalty, loyaltyPenalty, notorietyPremium, notorietyWord } from '../../sim/rail/darkArts';
 import { baronActive } from '../../sim/rail/rivals';
@@ -1025,6 +1026,7 @@ function PoliticsDrawer({ network, game, act, onSelect }: {
       <PoliticsTiles network={network} game={game} act={act} />
       <LobbyPanel network={network} game={game} act={act} onSelect={onSelect} />
       <PoolsPanel network={network} game={game} act={act} onSelect={onSelect} />
+      <MorganPanel network={network} game={game} act={act} onSelect={onSelect} />
       <HoldingsPanel network={network} game={game} act={act} onSelect={onSelect} />
     </>
   );

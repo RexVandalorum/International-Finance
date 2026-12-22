@@ -218,6 +218,27 @@ export const HELP = {
     game: 'A company that runs no trains and buys the control of roads that do. It bids for the block of shares a road\'s directors hold, at a premium, and takes the chair with it. While its bid is out you may bid higher, and either it raises you or the block is yours. It buys your shares too, and gives the most for the chair of a road you run. With a tenth of its own stock you are a partner. It then leaves your roads alone and goes after the road you name. If you are not, it may buy into a road of yours in the market, unless you hold the majority. When its money runs out it sells its roads one at a time, well under the market, to whoever comes first.',
     history: 'The Pennsylvania Railroad\'s officers had a charter for the Southern Railway Security Company in 1871 and bought into the roads from Richmond to Atlanta through it before the panic of 1873. The Richmond Terminal company gathered thousands of miles more on borrowed money and failed in 1892. J. P. Morgan made the Southern Railway out of what was left.',
   },
+  morgan: {
+    title: 'Mr. Morgan\'s terms',
+    game: 'From the spring of 1892 a Southern road that falls into receivership stays there until J. P. Morgan makes a plan for it. His plans begin in June 1893. Each one asks so many dollars on every share, and a share nobody has paid on when his books close is canceled. The road\'s debt is cut to what it can carry, its bondholders take stock for the rest, and his trustees vote all the shares for five years, so you keep your stake and lose the chair, and they pay no dividends. In the meantime the shares sell at a discount, and anyone who buys them and pays the assessment has a part of what comes after. In June 1894 he joins his roads into the Southern Railway.',
+    points: ['A bankrupt road put up for a foreclosure sale goes to the highest bidder and never reaches him', 'A road that stays out of receivership owes him nothing'],
+    history: 'The Richmond Terminal\'s committees begged Morgan to take it on, and he refused until every one of them put its securities in his hands. His plan of May 1893 made one company of more than thirty. The Southern Railway opened its books in 1894 with about 4,400 miles, and he, Charles Lanier and George F. Baker voted its stock for years.',
+  },
+  gaugeDay: {
+    title: 'The South\'s gauge',
+    game: 'Roads in Virginia and North Carolina run on the standard gauge, and nearly all the rest of the South on five feet. Freight that crosses from one to the other is unloaded and loaded again, which costs money and sends shippers another way. In the summer of 1885 the roads agree to change together. A change of gauge ordered between then and the last day of May 1886 costs less than a third of what it does alone, takes up to six months to prepare, so it should be let by December, and then waits for the day. On that day every road that has paid goes over at once. A road that has not is cut off, and no neighbor takes its cars until it changes.',
+    history: 'On May 31 and June 1, 1886 the Southern roads moved one rail three inches on more than 13,000 miles of line. The spikes had been half drawn and the new ones set beforehand. It cost under a hundred dollars a mile, besides what had been spent on engines and cars.',
+  },
+  cotton: {
+    title: 'The cotton season',
+    game: 'Cotton is most of what the Southern roads carry. The bales reach the depots in September, the cars are full from October to February, and the summer is slack, so a road needs money put by to reach the fall. The papers tell the size of each crop in September. Farmers plant more after a winter of high prices and less after a poor one. When the crop brings good money the cotton towns buy more and grow faster, and when it does not they stop.',
+    history: 'Middling cotton brought 43 cents a pound in New York in 1866, 12 cents in 1880 and 7 in 1894. The South grew more every year and was paid less for it.',
+  },
+  newSouth: {
+    title: 'New South industry',
+    game: 'As the years go by new trades come to Southern towns, and each is marked on the map when it does. From then works of that kind may be founded there, by you or by others. They are phosphate at Charleston and later Ocala, coal at Knoxville, iron at Birmingham, where the coal is at hand too, tobacco at Durham and Winston, cotton mills in the Piedmont, pine at Waycross and Brookhaven, and resort hotels in the mountains and in Florida. Lots in a town bought before its trade arrives are the cheapest.',
+    history: 'Birmingham was a cornfield in 1870 and had 26,000 people in 1890. Flagler\'s Ponce de Leon opened at St. Augustine in January 1888 and Plant\'s Tampa Bay Hotel in 1891.',
+  },
   lobbyist: {
     title: 'Your lobbyist',
     game: 'A man in the capitals who makes friends for your roads. Spend on him each month and point him at a legislature, and his friends vote your way on charters, rates and laws.',

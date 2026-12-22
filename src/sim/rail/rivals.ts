@@ -12,7 +12,7 @@ import { promised } from './endorsements';
 import { BOARD_SEATS } from './board';
 import { CHARTER_COST, CHARTER_MONTHS, survey, surveyProblem } from './building';
 import { rivalTerminal } from './terminals';
-import { BOARD, blockHeld, controllerName, PLAYER, poorResults, PUBLIC_TURNOUT, MANAGEMENT_LOYALTY, POOR_RESULTS_PENALTY, publicShares } from './control';
+import { BOARD, blockHeld, controllerName, inTrust, PLAYER, poorResults, PUBLIC_TURNOUT, MANAGEMENT_LOYALTY, POOR_RESULTS_PENALTY, publicShares } from './control';
 import type { Network } from './network';
 import { BOND_COMMISSION, bondOffer, CONSTRUCTION_BOND_SHARE } from './building';
 import { chartersNeeded } from './charters';
@@ -445,7 +445,9 @@ export function raid(state: RailGameState, scenario: RailScenario, rng: Rng, new
       news.push({ kind: 'rivals', text: `${b.name} now holds ${pct(share)} of the ${name(r.target)}${c.controller === PLAYER ? ' and is gathering votes against you' : ''}.` });
     }
     r.reported = Math.max(r.reported, tenth);
-    if (held + n > c.shares / 2 && c.controller !== PLAYER) {
+    if (inTrust(state, c)) {
+      // Shares in a voting trust carry no chair, however many he has.
+    } else if (held + n > c.shares / 2 && c.controller !== PLAYER) {
       news.push({ kind: 'rivals', text: `${b.name} has a majority of the ${name(r.target)} and takes the chair from ${controllerName(scenario, c.controller)}.` });
       c.controller = b.id;
       c.challenge = false;
@@ -560,7 +562,7 @@ function finance(state: RailGameState, news: RailNews[]): void {
  */
 export function rivalMeetings(state: RailGameState, scenario: RailScenario, news: RailNews[]): void {
   for (const [id, c] of Object.entries(state.companies)) {
-    if (c.meetingMonth !== state.month || c.controller === PLAYER || c.challenge || c.receivership > 0 || c.lease) continue;
+    if (c.meetingMonth !== state.month || c.controller === PLAYER || c.challenge || c.receivership > 0 || c.lease || inTrust(state, c)) continue;
     const enjoined = c.injunction && c.injunction.months > 0 ? c.injunction.against : null;
     const [raider, stake] = Object.entries(c.stakes).filter(([k]) => k !== c.controller && k !== BOARD && k !== enjoined).sort((a, b) => b[1] - a[1])[0] ?? [];
     if (!raider || !stake || stake < c.shares * 0.1) continue;

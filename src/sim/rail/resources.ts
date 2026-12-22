@@ -3,6 +3,7 @@ import { hash } from './executives';
 import { isMania } from './era';
 import { railroadsAt } from './network';
 import { cur } from './money';
+import { tradeToCome } from './newSouth';
 import { RUSH_MONTHS } from './growth';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
 import type { City, Industry } from './types';
@@ -22,7 +23,8 @@ export type Deposit = Extract<Industry, 'coal' | 'oil' | 'iron' | 'salt' | 'lumb
 /** A strike: a deposit found at a town. */
 export interface Find {
   city: string;
-  industry: Deposit;
+  /** A deposit, or in the South a trade that came to the town on its date (newSouth.ts). */
+  industry: Deposit | 'phosphate' | 'tobacco' | 'mills' | 'resort';
   year: number;
   month: number;
   /** Found by a party of yours, and kept quiet until this month (counted as year * 12 + month - 1). */
@@ -111,12 +113,17 @@ export function surveyCost(state: Pick<RailGameState, 'costLevel'>): number {
   return Math.round((SURVEY_COST * state.costLevel) / 100) * 100;
 }
 
+/** What a town lives by, in the middle of a sentence. */
+export const INDUSTRY_WORD: Record<Industry, string> = {
+  oil: 'oil', coal: 'coal', iron: 'iron', lumber: 'lumber', salt: 'salt', stockyards: 'stockyards', phosphate: 'phosphate', tobacco: 'tobacco', mills: 'cotton mills', resort: 'hotels',
+};
+
 /** Why you cannot send a party to look over this town, or null if you can. */
 export function surveyProblem(state: RailGameState, cityId: string): string | null {
   if (state.finished) return 'The game is over.';
   const city = worldOf(state).network.cities.get(cityId);
   if (!city) return 'No such place.';
-  if (city.industry) return `${city.name} already lives by its ${city.industry === 'stockyards' ? 'stockyards' : city.industry}.`;
+  if (city.industry) return `${city.name} already lives by its ${INDUSTRY_WORD[city.industry]}.`;
   if (findAt(state, cityId)) return 'It has been found already.';
   if (state.surveyed?.includes(cityId)) return 'Your party has looked it over already.';
   if (city.population > SEARCHED_ABOVE) return 'A city this size was looked over long ago.';
@@ -130,7 +137,7 @@ export function survey(state: RailGameState, cityId: string, news: RailNews[]): 
   const city = worldOf(state).network.cities.get(cityId)!;
   state.cash -= surveyCost(state);
   (state.surveyed ??= []).push(cityId);
-  const d = depositAt(state.seed, state.scenarioId, city);
+  const d = tradeToCome(state, cityId) ? null : depositAt(state.seed, state.scenarioId, city);
   if (!d || !workable(d, state.year)) {
     news.push({ kind: 'personal', tab: 'industry', text: `Your prospectors go over the country round ${city.name} with picks, drills and a geologist from the college, and find nothing worth the working.` });
     return null;
@@ -152,7 +159,7 @@ function strikeNews(d: Deposit, town: string): string {
 }
 
 /** Fortune seekers pour into a town once a strike is known. */
-function startRush(state: RailGameState, city: string): void {
+export function startRush(state: RailGameState, city: string): void {
   if (state.cityGrowth) (state.cityGrowth.rush ??= {})[city] = RUSH_MONTHS;
 }
 
@@ -167,12 +174,12 @@ export function resourcesMonth(state: RailGameState, rng: Rng, news: RailNews[])
     if (worked || f.secretUntil <= now || rng.chance(LEAK_ODDS)) {
       delete f.secretUntil;
       const town = network.cities.get(f.city)?.name ?? f.city;
-      news.push({ kind: 'event', tab: 'industry', text: `${worked ? 'Your works there give it away. ' : 'Word gets out. '}${strikeNews(f.industry, town)}` });
+      news.push({ kind: 'event', tab: 'industry', text: `${worked ? 'Your works there give it away. ' : 'Word gets out. '}${strikeNews(f.industry as Deposit, town)}` });
       startRush(state, f.city);
     }
   }
   for (const c of network.scenario.cities) {
-    if (findAt(state, c.id)) continue;
+    if (findAt(state, c.id) || tradeToCome(state, c.id)) continue;
     const d = depositAt(state.seed, state.scenarioId, c);
     if (!d || !workable(d, state.year)) continue;
     const odds = FIND_ODDS * (railroadsAt(network, c.id).length ? RAILROAD_FINDS : 1);

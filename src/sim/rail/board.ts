@@ -1,7 +1,7 @@
 import { directorRepaid } from './directorLoans';
 import { askConsent, consentPending } from './stateBills';
 import { retireBonds, bondLedger, RETIRE_PREMIUM } from './banks';
-import { blockHeld, canvassCost, CANVASS_SWING, COMMITTEE_LOOT, controllerName, countVotes, LOOT_FADE, lootShare, poorResults, PLAYER, BOARD } from './control';
+import { blockHeld, canvassCost, CANVASS_SWING, COMMITTEE_LOOT, controllerName, countVotes, inTrust, LOOT_FADE, lootShare, poorResults, PLAYER, BOARD } from './control';
 import { barred } from './darkArts';
 import { hash } from './executives';
 import { offence, SUIT_MONTHS, suitVenue, statesOf } from './legal';
@@ -241,7 +241,7 @@ export function electBoard(state: RailGameState, id: string, news: RailNews[]): 
 /** Each meeting closes at the month's end: a vote nobody called is held then. Mutates the state. */
 export function closeMeetings(state: RailGameState, news: RailNews[]): void {
   for (const [id, c] of Object.entries(state.companies)) {
-    if (c.meetingMonth !== state.month || c.receivership > 0) continue;
+    if (c.meetingMonth !== state.month || c.receivership > 0 || inTrust(state, c)) continue;
     if (!voted(state, id) && (c.controller === PLAYER || c.challenge || onBoard(state, id))) electBoard(state, id, news);
     c.canvassed = false;
     c.challenge = false;

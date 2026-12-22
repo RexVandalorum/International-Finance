@@ -65,6 +65,8 @@ export const POPS: Record<PopId, Pop> = {
   lost: { group: 'business', scene: 'lost', title: 'The Annual Meeting', headline: 'You lose the chair', mine: true },
   cornered: { group: 'business', scene: 'margin', title: 'A Corner', headline: 'Someone is cornering your stock', mine: true },
   opened: { group: 'business', scene: 'opened', title: 'The Line Is Open', headline: 'The first train runs', mine: true },
+  gaugeDay: { group: 'business', scene: 'opened', title: 'The Change of Gauge', headline: 'The South moves one rail', mine: true },
+  morgan: { group: 'business', scene: 'hearing', title: 'Mr. Morgan\'s Terms', headline: 'Pay, or be wiped out', mine: true },
   receiver: { group: 'business', scene: 'court', title: 'Receivership', headline: 'A receiver takes your road', mine: true },
   wreck: { group: 'business', scene: 'wreck', title: 'A Wreck', headline: 'Disaster on your line', mine: true },
   strike: { group: 'business', scene: 'strike', title: 'The Men Are Out', headline: 'Strike on your road', mine: true },

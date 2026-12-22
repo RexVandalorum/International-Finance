@@ -407,7 +407,7 @@ export function trunksMonth(state: RailGameState, news: RailNews[]): void {
 export const RAILHEADS = ['buffalo', 'dunkirk', 'pittsburgh', 'wheeling', 'meadville'];
 
 /** Your roads and the roads they lease. */
-function yourLines(state: RailGameState, network: Network): Set<string> {
+export function yourLines(state: RailGameState, network: Network): Set<string> {
   const out = new Set<string>();
   for (const [id, c] of Object.entries(state.companies)) if (c.controller === PLAYER && network.railroads.has(id)) out.add(id);
   for (const id of [...out]) for (const l of leasedBy(state, id)) if (network.railroads.has(l)) out.add(l);

@@ -1,6 +1,7 @@
 import { buildPrice } from './prices';
 import { CHARTER_COST, CHARTER_MONTHS, MAX_SURVEY_MILES, survey, surveyProblem } from './building';
 import { isMania } from './era';
+import { newRoadGauge } from './gaugeDay';
 import { chartersNeeded } from './charters';
 import { BOARD, PLAYER } from './control';
 import { hash } from './executives';
@@ -119,7 +120,7 @@ export function foundRoad(state: RailGameState, news: RailNews[], offered: Baron
   const stake = Math.round(shares * (baron ? 0.5 : 0.15));
   if (baron) state.baronCash[baron.id] = (state.baronCash[baron.id] ?? 0) - stake * PAR;
   state.founded.push({
-    id, name, short: shortName(name), gauge: 'standard', chartered: state.year, control: baron ? `Founded by ${baron.name}` : 'Founded by local men',
+    id, name, short: shortName(name), gauge: newRoadGauge(state), chartered: state.year, control: baron ? `Founded by ${baron.name}` : 'Founded by local men',
     ...(baron ? { baron: baron.id } : {}), stock: capital, bonds: 0, insiders: stake / shares, condition: 1, segments: [],
     blurb: baron ? `A road ${baron.name} chartered in ${state.year} to join ${from.name} and ${to.name}.` : `A road the merchants of ${from.name} got up in ${state.year} to reach ${to.name}.`,
   });

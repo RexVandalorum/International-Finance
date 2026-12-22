@@ -38,7 +38,7 @@ export const CROPS: Crop[] = [
   { id: 'oats', instrument: 'oats', label: 'Oats', unit: 'bushels', grown: true, season: GRAIN_SEASON,
     production: [[1865, 225e6], [1870, 248e6], [1875, 354e6], [1880, 417e6]], exports: [[1865, 1e6], [1880, 1e6]], imports: [[1865, 0.5e6], [1880, 0.5e6]] },
   { id: 'cotton', instrument: 'cotton', label: 'Cotton', unit: 'bales', grown: true, season: [0.12, 0.11, 0.1, 0.08, 0.06, 0.04, 0.03, 0.03, 0.06, 0.11, 0.13, 0.13],
-    production: [[1865, 2.1e6], [1870, 4.4e6], [1875, 4.6e6], [1880, 6.6e6]], exports: [[1865, 1.5e6], [1870, 2.9e6], [1875, 3.0e6], [1880, 4.4e6]], imports: [[1865, 0], [1880, 0]] },
+    production: [[1865, 2.1e6], [1870, 4.4e6], [1875, 4.6e6], [1880, 6.6e6], [1885, 6.6e6], [1890, 8.65e6], [1894, 9.9e6]], exports: [[1865, 1.5e6], [1870, 2.9e6], [1875, 3.0e6], [1880, 4.4e6], [1885, 4.3e6], [1890, 5.8e6], [1894, 7.0e6]], imports: [[1865, 0], [1880, 0]] },
   { id: 'pork', instrument: 'pork', label: 'Hog products', unit: 'pounds', grown: true, season: [0.13, 0.12, 0.1, 0.08, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.1, 0.15],
     production: [[1865, 1500e6], [1870, 1800e6], [1875, 2500e6], [1880, 3500e6]], exports: [[1865, 100e6], [1870, 70e6], [1875, 400e6], [1880, 1000e6]], imports: [[1865, 0], [1880, 0]] },
   { id: 'coffee', instrument: 'coffee', label: 'Coffee', unit: 'pounds', grown: false, season: EVEN,

@@ -85,6 +85,10 @@ const NO_RESOURCE: Record<Industry, string> = {
   oil: 'No oil hereabouts.',
   salt: 'No brine wells here.',
   stockyards: 'No cattle market here.',
+  phosphate: 'No phosphate here.',
+  tobacco: 'No tobacco trade here.',
+  mills: 'No mills here.',
+  resort: 'No one comes here for their health.',
 };
 
 export interface Facility {

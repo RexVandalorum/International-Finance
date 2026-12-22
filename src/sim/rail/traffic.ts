@@ -76,6 +76,10 @@ export const SEASON: Record<Freight, number[]> = {
   merchandise: [0.9, 0.9, 1, 1.05, 1.05, 1, 0.95, 0.95, 1.05, 1.1, 1.05, 1],
   passengers: [0.8, 0.8, 0.9, 1, 1.05, 1.15, 1.2, 1.2, 1.05, 1, 0.9, 0.95],
 };
+/** In the South the harvest is cotton: at the depots in September, over by spring, and nothing in the summer. It averages 1 as well. */
+const COTTON_SEASON = [1.5, 1.25, 0.95, 0.7, 0.5, 0.4, 0.35, 0.4, 0.9, 1.6, 1.8, 1.65];
+const GRAIN_SEASON = SEASON.grain;
+onEra((id) => { SEASON.grain = isSouth(id) ? COTTON_SEASON : GRAIN_SEASON; });
 
 export interface RouteOption {
   route: Route;

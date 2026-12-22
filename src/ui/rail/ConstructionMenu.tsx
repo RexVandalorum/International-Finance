@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Help, Icon, IconButton, type IconName } from './Icons';
 import { citiesServed, routeMiles, type Network } from '../../sim/rail/network';
 import { controlledBy, PLAYER } from '../../sim/rail/control';
+import { isSouth } from '../../sim/rail/era';
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { facilitiesOf, siteProblem, WORK_KINDS, WORKS, workCost, worksGain, workProblem } from '../../sim/rail/works';
 import { formatDollars, formatDollarsCompact } from '../format';
@@ -144,11 +145,12 @@ export function ConstructionDrawer({ network, game, act, onSelect, pick: pick0, 
               <RoadUnderWay network={network} game={game} railroad={road} act={act} />
               <nav className="detail-tabs" role="tablist" aria-label="Build options">
                 {TABS.map((t) => (
-                  <span key={t.id} role="presentation" className={`tab-wrap${t.id === 'track' && pick.tab === t.id ? ' has-help' : ''}`}>
+                  <span key={t.id} role="presentation" className={`tab-wrap${pick.tab === t.id && (t.id === 'track' || (t.id === 'gauge' && isSouth(game.scenarioId))) ? ' has-help' : ''}`}>
                     <button role="tab" aria-selected={pick.tab === t.id} aria-label={t.label} data-tip={t.tip} className={pick.tab === t.id ? 'active' : ''} onClick={() => setPick({ ...pick, road, tab: t.id })}>
                       <Icon name={t.icon} />{pick.tab === t.id && <span>{t.label}</span>}
                     </button>
                     {t.id === 'track' && pick.tab === 'track' && <Help topic="newTrack" />}
+                    {t.id === 'gauge' && pick.tab === 'gauge' && isSouth(game.scenarioId) && <Help topic="gaugeDay" />}
                   </span>
                 ))}
               </nav>

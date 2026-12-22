@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { isMania, isSouth, onEra } from '../../sim/rail/era';
 import type { Network } from '../../sim/rail/network';
 
 export type Selection = { kind: 'city' | 'railroad' | 'baron' | 'state'; id: string } | null;
@@ -56,3 +57,5 @@ export const GAUGE_LABEL: Record<string, string> = {
   broad: 'Broad, 6 ft',
   provincial: 'Canadian, 5 ft 6 in',
 };
+// The South's broad gauge was five feet, and Brunel's seven.
+onEra((id) => { GAUGE_LABEL.broad = isSouth(id) ? 'Southern, 5 ft' : isMania(id) ? 'Broad, 7 ft' : 'Broad, 6 ft'; });
