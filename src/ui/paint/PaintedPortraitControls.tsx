@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Portrait } from '../../sim/rail/player';
-import { PAINTED_BACKDROPS, PAINTED_FABRICS, PAINTED_ORNAMENTS, type PaintedPortrait } from '../../sim/rail/portraitDesign';
+import { PAINTED_BACKDROPS, PAINTED_FABRICS, PAINTED_ORNAMENTS, DEFAULT_P2_PAINTED_PORTRAIT, type PaintedPortrait } from '../../sim/rail/portraitDesign';
 import { AGE_LABELS, ANCESTRIES, HAIR_COLORS, HAIR_STYLES, FACIAL_HAIR, CATALOG_PAGE_SIZE, type CatalogAge, type CatalogFilters, type CatalogEntry } from '../../sim/rail/portraitCatalog';
 import { Likeness } from './Likeness';
 type Props = {
@@ -32,8 +32,13 @@ export function PaintedPortraitControls({value,onChange,name,age,years,filters,o
       {filter('hairStyle','Hair style',HAIR_STYLES)}
       {filter('facialHair','Facial hair',FACIAL_HAIR)}
     </div>
-    <div className="catalog-status"><span role="status">{matches.length} matching {matches.length===1?'portrait':'portraits'}</span>
-      <button type="button" className="secondary small" onClick={()=>onFiltersChange({gender:filters.gender})}>Clear appearance filters</button>
+    <div className="catalog-toolbar" role="group" aria-label="Portrait controls">
+      <button type="button" className="secondary small" aria-label="Clear appearance filters" title="Clear appearance filters" onClick={()=>{onFiltersChange({gender:filters.gender});setPage({signature:'',page:0});}}>Clear</button>
+      <button type="button" className="secondary small catalog-arrow" aria-label="Previous portraits" title="Previous portraits" disabled={page===0} onClick={()=>setPageNumber(page-1)}>←</button>
+      <span role="status" className="catalog-count" aria-label={matches.length+' matching portraits'}>{matches.length ? (offset+1)+'–'+Math.min(offset+CATALOG_PAGE_SIZE,matches.length)+' of '+matches.length : '0 matches'}</span>
+      <button type="button" className="secondary small catalog-arrow" aria-label="Next portraits" title="Next portraits" disabled={offset+CATALOG_PAGE_SIZE>=matches.length} onClick={()=>setPageNumber(page+1)}>→</button>
+      <button type="button" className="secondary small" aria-label="Reset portrait finish" title="Reset backdrop, cloth, accessory, framing and orientation" disabled={!design} onClick={()=>setDesign({backdrop:DEFAULT_P2_PAINTED_PORTRAIT.backdrop,fabric:DEFAULT_P2_PAINTED_PORTRAIT.fabric,ornament:DEFAULT_P2_PAINTED_PORTRAIT.ornament,framing:DEFAULT_P2_PAINTED_PORTRAIT.framing,mirror:DEFAULT_P2_PAINTED_PORTRAIT.mirror})}>Reset</button>
+      <button type="button" className="secondary small" aria-label="Random portrait" title="Choose a random matching portrait" disabled={!matches.length} onClick={()=>{const i=Math.floor(Math.random()*matches.length);setDesign({sitter:matches[i]!.id});setPageNumber(Math.floor(i/CATALOG_PAGE_SIZE));}}>Random</button>
     </div>
     <div className="catalog-choice-layout">
       <div className="studio-easel">{value && design?<Likeness p={value} size={180} label={name?('Portrait of '+name):'Your portrait'}/>:<div className="catalog-no-preview">No portrait selected</div>}</div>
@@ -45,12 +50,6 @@ export function PaintedPortraitControls({value,onChange,name,age,years,filters,o
               {value && design && <Likeness p={{...value,painted:{...design,sitter:s.id,fabric:'original',ornament:'none',framing:'bust',mirror:false}}} size={62} mount={false} label={s.label}/>}
             </button>)}
           </div>
-          {matches.length>CATALOG_PAGE_SIZE && <div className="catalog-pages">
-            <button type="button" className="secondary small" disabled={page===0} onClick={()=>setPageNumber(page-1)}>Previous</button>
-            <span className="small">{offset+1}–{Math.min(offset+CATALOG_PAGE_SIZE,matches.length)} of {matches.length}</span>
-            <button type="button" className="secondary small" disabled={offset+CATALOG_PAGE_SIZE>=matches.length} onClick={()=>setPageNumber(page+1)}>Next</button>
-          </div>}
-          <button type="button" className="secondary small" onClick={()=>{const i=Math.floor(Math.random()*matches.length);setDesign({sitter:matches[i]!.id});setPageNumber(Math.floor(i/CATALOG_PAGE_SIZE));}}>Random portrait</button>
         </>}
       </div>
     </div>
