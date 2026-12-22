@@ -1,5 +1,5 @@
 import { ageNow, hash, presidentTrait, temperText, yearsNow, type Executive, type Post } from './executives';
-import { isMania, eraOf } from './era';
+import { eraOf, inNation } from './era';
 import type { OfficerTraitId } from './officerTraits';
 
 // Two to four short lines on a man: where he comes from, and what he is likely
@@ -16,8 +16,8 @@ const ORIGIN: Partial<Record<OfficerTraitId, () => string>> = {
   riseFromRodman: () => 'Started as a rodman on the survey gangs',
   upFromTheRanks: () => 'Came up from the footplate',
   grainTrade: () => 'Was a grain merchant',
-  statehouse: () => (isMania(eraOf()) ? 'Sat in the Commons' : 'Sat in the legislature'),
-  wallStreet: () => (isMania(eraOf()) ? 'Was a broker in the City' : 'Was a broker on Wall Street'),
+  statehouse: () => inNation(eraOf(), 'Sat in the legislature', 'Sat in the Commons', 'Was a government councilor'),
+  wallStreet: () => inNation(eraOf(), 'Was a broker on Wall Street', 'Was a broker in the City', 'Was a broker on the Berlin Exchange'),
   bookkeeper: () => 'Has kept books all his life',
   militaryRailroads: () => 'Ran the military railroads in the war',
   greenhorn: () => 'Fresh from college',

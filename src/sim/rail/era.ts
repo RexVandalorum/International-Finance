@@ -67,3 +67,9 @@ export const nationOf = (scenarioId: string): Nation => (isMania(scenarioId) ? '
 
 /** The scenario whose exchange, banks and brokers a game trades with: the race to the Pacific and the South share the trunk line market, the Gateway to Chicago Railroad Fever's, and every other scenario keeps its own. */
 export const marketOf = (scenarioId: string) => (isPacific(scenarioId) || isSouth(scenarioId) ? 'trunk-lines-1865' : isGateway(scenarioId) ? INDIANA : scenarioId);
+
+/** One of three wordings, or sums, by the country the scenario is set in. */
+export function inNation<T>(scenarioId: string, us: T, gb: T, de: T): T {
+  const n = nationOf(scenarioId);
+  return n === 'gb' ? gb : n === 'de' ? de : us;
+}

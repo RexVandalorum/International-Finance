@@ -4,15 +4,17 @@
 // more by the Great War. A game opening in another year than its map's starts
 // at that year's prices, and every January the year's change is passed on.
 
+import { type Nation } from './era';
 import { hash } from './executives';
 import type { RailGameState } from './railGame';
 
 /**
  * Wholesale prices, 1910–14 = 100: the Warren–Pearson index for the United
- * States, and the Rousseaux and Sauerbeck figures for Britain. Rounded; the
+ * States, the Rousseaux and Sauerbeck figures for Britain, and Jacobs and
+ * Richter's (1913 = 100) for Germany. Rounded; the
  * game takes only the movement from year to year.
  */
-const INDEX: Record<'us' | 'gb', [number, number][]> = {
+const INDEX: Record<Nation, [number, number][]> = {
   us: [
     [1830, 91], [1834, 90], [1836, 114], [1837, 115], [1839, 112], [1840, 95], [1842, 82], [1843, 75], [1845, 83], [1847, 90],
     [1849, 82], [1850, 84], [1852, 88], [1854, 108], [1855, 110], [1857, 111], [1858, 93], [1859, 95], [1860, 93], [1861, 89],
@@ -30,6 +32,12 @@ const INDEX: Record<'us' | 'gb', [number, number][]> = {
     [1880, 88], [1885, 72], [1890, 72], [1895, 62], [1896, 61], [1900, 75], [1905, 72], [1910, 78], [1913, 85], [1915, 108],
     [1917, 175], [1920, 251], [1921, 155], [1922, 131], [1925, 136], [1929, 115], [1930, 97],
   ],
+  // After Jacobs and Richter, rounded. The hunger years of 1846 and 1847 stand out.
+  de: [
+    [1830, 72], [1835, 68], [1840, 74], [1844, 72], [1845, 76], [1847, 90], [1848, 74], [1850, 69], [1852, 77], [1854, 93],
+    [1856, 98], [1857, 99], [1858, 88], [1860, 90], [1865, 89], [1868, 92], [1870, 92], [1873, 120], [1875, 107], [1879, 88],
+    [1882, 89], [1886, 73], [1890, 84], [1895, 72], [1900, 90], [1905, 86], [1910, 93], [1913, 100], [1914, 106],
+  ],
 };
 
 /**
@@ -44,7 +52,7 @@ const RANDOM_SWING = 0.045;
 /** How strongly random prices drift back toward where the game opened. */
 const RANDOM_PULL = 0.15;
 
-export function priceIndex(country: 'us' | 'gb', year: number): number {
+export function priceIndex(country: Nation, year: number): number {
   const t = INDEX[country];
   if (year <= t[0]![0]) return t[0]![1];
   for (let i = 1; i < t.length; i++) {
@@ -58,7 +66,7 @@ export function priceIndex(country: 'us' | 'gb', year: number): number {
 }
 
 /** A railroad's costs in one year against another, as far as prices pass through to them. */
-export function priceRatio(country: 'us' | 'gb', from: number, to: number): number {
+export function priceRatio(country: Nation, from: number, to: number): number {
   if (from === to) return 1;
   return Math.pow(priceIndex(country, to) / priceIndex(country, from), PRICE_PASS);
 }
@@ -74,7 +82,7 @@ function normal(key: string): number {
  * This January's change in the price level: the year's history, or, when the
  * dice make history, a wander that drifts back toward where the game opened.
  */
-export function yearlyPriceChange(state: Pick<RailGameState, 'year' | 'seed' | 'sandbox' | 'priceDrift' | 'priceOpen'>, country: 'us' | 'gb'): number {
+export function yearlyPriceChange(state: Pick<RailGameState, 'year' | 'seed' | 'sandbox' | 'priceDrift' | 'priceOpen'>, country: Nation): number {
   if (state.sandbox?.chance) {
     const from = (state.priceDrift ?? 1) / (state.priceOpen ?? 1);
     const k = Math.exp(RANDOM_SWING * normal(`${state.seed}|prices|${state.year}`) - RANDOM_PULL * Math.log(from));

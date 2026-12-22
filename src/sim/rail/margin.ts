@@ -1,5 +1,5 @@
 import { strainPremium } from './cycle';
-import { isMania } from './era';
+import { inNation } from './era';
 import { marginDownTrait } from './traits';
 import { sellProceeds, printTrade, worldOf, type RailGameState, type RailNews } from './railGame';
 import { coin } from './money';
@@ -37,7 +37,7 @@ export function marginEquity(state: RailGameState): number {
 
 export function callRate(state: RailGameState): number {
   // Money was cheaper in London in the forties than in New York after the war.
-  return state.creditCrunch > 0 ? CRUNCH_RATE : (isMania(state.scenarioId) ? 0.035 : CALL_RATE) + strainPremium(state);
+  return state.creditCrunch > 0 ? CRUNCH_RATE : inNation(state.scenarioId, CALL_RATE, 0.035, 0.045) + strainPremium(state);
 }
 
 /** Cash and loan for a margin purchase of this many shares at this cost, or a reason it can't be done. */

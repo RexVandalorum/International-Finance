@@ -1,6 +1,6 @@
 import { priced } from './prices';
 import { PLAYER } from './control';
-import { isMania } from './era';
+import { isMania, inNation, isGermany } from './era';
 import { defaulted, fundamentals, instrument, instrumentsOf, listed } from './exchange';
 import { coin } from './money';
 import { claimName, fileClaim } from './claims';
@@ -83,8 +83,8 @@ function owedBy(state: RailGameState, kind: BorrowerKind, id: string): number {
 }
 
 function governmentName(state: RailGameState, id: string): string {
-  if (id === CONGRESS) return isMania(state.scenarioId) ? 'The Exchequer' : 'The United States';
-  return `The state of ${id}`;
+  if (id === CONGRESS) return inNation(state.scenarioId, 'The United States', 'The Exchequer', 'The Prussian Treasury');
+  return isGermany(state.scenarioId) ? `The government of ${id}` : `The state of ${id}`;
 }
 
 /** Who would borrow from you, and on what terms. */
@@ -128,7 +128,7 @@ export function borrowerName(state: RailGameState, kind: BorrowerKind, id: strin
 /** A short name for a narrow table. */
 export function borrowerShort(state: RailGameState, kind: BorrowerKind, id: string): string {
   if (kind === 'road') return worldOf(state).network.railroads.get(id)?.short ?? id;
-  if (kind === 'government') return id === CONGRESS ? (isMania(state.scenarioId) ? 'The Exchequer' : 'United States') : id;
+  if (kind === 'government') return id === CONGRESS ? inNation(state.scenarioId, 'United States', 'The Exchequer', 'Prussian Treasury') : id;
   return instrument(id)?.short ?? id;
 }
 

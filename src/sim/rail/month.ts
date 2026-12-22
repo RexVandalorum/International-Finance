@@ -106,7 +106,7 @@ import { shippingMonth } from './shipping';
 import { lineOfficersMonth } from './lineOfficers';
 import { roadUse } from './worksFinance';
 import { yearlyPriceChange } from './prices';
-import { isMania } from './era';
+import { nationOf } from './era';
 import { YEARLY_RATE_DRIFT, YEARLY_COST_DRIFT, RATE_SQUEEZE, worldOf, type RailNews, type NewsFrom, sentBy, stampDays, type RailGameState, bondsMonth, railNetWorth, fillPrice, roadDelays, operate, closeHalf, movePrices, moveConditions, rivalDoubling, plantNews, buildLines, accrueConstructionDay, checkSolvency, advance, endYearOf, roadNames, seasonNews } from './railGame';
 
 /** What a stage of the month works on. */
@@ -373,7 +373,7 @@ export function endTurn(state: RailGameState): RailGameState {
     if (next.month === 1) {
       if (next.priceDrift !== undefined) {
         // The year's prices pass on to wages, iron and coal, and to the tariffs, which competition wears down besides.
-        const k = yearlyPriceChange(next, isMania(next.scenarioId) ? 'gb' : 'us');
+        const k = yearlyPriceChange(next, nationOf(next.scenarioId));
         next.priceDrift = Math.round(next.priceDrift * k * 100000) / 100000;
         next.costLevel *= k;
         for (const c of Object.values(next.companies)) c.rateIndex *= k * RATE_SQUEEZE;

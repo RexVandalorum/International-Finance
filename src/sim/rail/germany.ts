@@ -2,6 +2,7 @@ import { buildPrice } from './prices';
 import { BOARD, PLAYER } from './control';
 import { crownMonth, takeForCrown } from './crown';
 import { isGermany } from './era';
+import './germanParties';
 import { coin } from './money';
 import { PAR, PAYOUT, worldOf, type RailGameState, type RailNews } from './railGame';
 import { GERMAN_FOUNDINGS, GERMAN_OPENINGS, GERMAN_STATE_BUYS, type Opening } from './scenarios/germanCalendar';

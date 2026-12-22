@@ -1,5 +1,5 @@
 import { PLAYER } from './control';
-import { isMania } from './era';
+import { isMania, inNation, nationOf, isGermany } from './era';
 import type { CompanyState, RailGameState } from './railGame';
 import { TRACK_WEAR } from './operations';
 
@@ -35,6 +35,8 @@ export interface Craft {
   share: number;
   /** A day's pay in dollars at the prices of 1865. */
   pay: number;
+  /** What the trade was called on a German line, when the American word will not do. */
+  german?: string;
   /** A day's pay in pounds on an English line in 1844. */
   payGB: number;
   /** The first year the trade exists on a railroad. */
@@ -43,20 +45,20 @@ export interface Craft {
 
 /** After the ICC's statistics of railways for 1890, rounded; the day rates are that year's averages. */
 export const CRAFTS: Craft[] = [
-  { id: 'engineers', label: 'Engineers', british: 'Engine drivers', department: 'motive', group: 'enginemen', share: 0.045, pay: 3.4, payGB: 0.3 },
+  { id: 'engineers', label: 'Engineers', british: 'Engine drivers', german: 'Engine drivers', department: 'motive', group: 'enginemen', share: 0.045, pay: 3.4, payGB: 0.3 },
   { id: 'firemen', label: 'Firemen', british: 'Firemen', department: 'motive', group: 'enginemen', share: 0.047, pay: 1.95, payGB: 0.17 },
   { id: 'conductors', label: 'Conductors', british: 'Guards', department: 'transportation', group: 'trainmen', share: 0.032, pay: 2.85, payGB: 0.17 },
-  { id: 'brakemen', label: 'Brakemen and baggagemen', british: 'Brakesmen', department: 'transportation', group: 'trainmen', share: 0.085, pay: 1.75, payGB: 0.13 },
-  { id: 'switchmen', label: 'Switchmen, flagmen and watchmen', british: 'Pointsmen and railway police', department: 'transportation', group: 'trainmen', share: 0.065, pay: 1.6, payGB: 0.13 },
-  { id: 'agents', label: 'Station agents', british: 'Station masters', department: 'transportation', group: 'stations', share: 0.04, pay: 1.75, payGB: 0.2 },
+  { id: 'brakemen', label: 'Brakemen and baggagemen', british: 'Brakesmen', german: 'Brakemen', department: 'transportation', group: 'trainmen', share: 0.085, pay: 1.75, payGB: 0.13 },
+  { id: 'switchmen', label: 'Switchmen, flagmen and watchmen', british: 'Pointsmen and railway police', german: 'Line watchmen and pointsmen', department: 'transportation', group: 'trainmen', share: 0.065, pay: 1.6, payGB: 0.13 },
+  { id: 'agents', label: 'Station agents', british: 'Station masters', german: 'Station inspectors', department: 'transportation', group: 'stations', share: 0.04, pay: 1.75, payGB: 0.2 },
   { id: 'telegraphers', label: 'Telegraph operators', british: 'Telegraph clerks', department: 'transportation', group: 'stations', share: 0.03, pay: 1.85, payGB: 0.15, from: 1851 },
-  { id: 'stationmen', label: 'Station hands and freight handlers', british: 'Porters', department: 'transportation', group: 'stations', share: 0.11, pay: 1.5, payGB: 0.1 },
-  { id: 'machinists', label: 'Machinists and boilermakers', british: 'Fitters and boilersmiths', department: 'motive', group: 'shops', share: 0.04, pay: 2.2, payGB: 0.25 },
+  { id: 'stationmen', label: 'Station hands and freight handlers', british: 'Porters', german: 'Porters and freight hands', department: 'transportation', group: 'stations', share: 0.11, pay: 1.5, payGB: 0.1 },
+  { id: 'machinists', label: 'Machinists and boilermakers', british: 'Fitters and boilersmiths', german: 'Locksmiths and boilersmiths', department: 'motive', group: 'shops', share: 0.04, pay: 2.2, payGB: 0.25 },
   { id: 'roundhouse', label: 'Roundhouse men and shop helpers', british: 'Engine cleaners and shop laborers', department: 'motive', group: 'shops', share: 0.05, pay: 1.6, payGB: 0.12 },
   { id: 'carpenters', label: 'Car builders and carpenters', british: 'Carriage builders', department: 'cars', group: 'shops', share: 0.045, pay: 2.0, payGB: 0.22 },
   { id: 'carmen', label: 'Car repairers and inspectors', british: 'Wagon examiners', department: 'cars', group: 'shops', share: 0.06, pay: 1.6, payGB: 0.12 },
   { id: 'bridgemen', label: 'Bridge and building carpenters', british: 'Works carpenters', department: 'way', group: 'track', share: 0.02, pay: 1.9, payGB: 0.2 },
-  { id: 'foremen', label: 'Section foremen', british: 'Gangers', department: 'way', group: 'track', share: 0.035, pay: 1.65, payGB: 0.18 },
+  { id: 'foremen', label: 'Section foremen', british: 'Gangers', german: 'Line masters', department: 'way', group: 'track', share: 0.035, pay: 1.65, payGB: 0.18 },
   { id: 'trackmen', label: 'Track gangs', british: 'Platelayers', department: 'way', group: 'track', share: 0.25, pay: 1.15, payGB: 0.12 },
   { id: 'clerks', label: 'General office clerks', british: 'Clerks', department: 'general', group: 'office', share: 0.035, pay: 2.1, payGB: 0.2 },
 ];
@@ -171,22 +173,40 @@ export const BENEFITS: Benefit[] = [
 const BENEFIT_LABEL_GB: Partial<Record<BenefitId, string>> = {
   passes: 'Free passes for the servants and their families', hospital: 'A company surgeon and sick club', relief: 'A friendly society', ymca: 'Mechanics\' institutes and reading rooms', pension: 'Superannuation for old servants',
 };
+/** German companies ran sick and pension funds from their first years, and the law of 1838 made them liable for their injured. */
+const BENEFIT_LABEL_DE: Partial<Record<BenefitId, string>> = {
+  hospital: 'A company doctor and a sick fund', relief: 'A relief fund for widows and orphans', ymca: 'Workers\' reading rooms and canteens', pension: 'A pension fund for the officials',
+};
+const BENEFIT_TEXT_DE: Partial<Record<BenefitId, string>> = {
+  hospital: 'Doctors on retainer along the line, paid for by a stoppage from the pay and the company. Fewer men die of their injuries, and fewer sue.',
+  relief: 'Sick pay, accident pay and a death benefit, the men paying in and the company guaranteeing the fund. A man who takes its benefit is slower to sue.',
+  ymca: 'Beds, coffee and books at the junctions instead of the tavern. Sober men wreck fewer trains.',
+  pension: 'A pension at sixty-five for men with long service, as the state\'s own officials have. Men stay for it.',
+};
+const BENEFIT_FROM_DE: Partial<Record<BenefitId, number>> = { hospital: 1838, relief: 1842, ymca: 1855, pension: 1845 };
 /** English lines got there first with some of them. */
 const BENEFIT_FROM_GB: Partial<Record<BenefitId, number>> = { hospital: 1838, relief: 1840, ymca: 1840, pension: 1850 };
 
 export function benefitLabel(b: Benefit, scenarioId: string): string {
-  return (isMania(scenarioId) ? BENEFIT_LABEL_GB[b.id] : undefined) ?? b.label;
+  return inNation(scenarioId, {}, BENEFIT_LABEL_GB, BENEFIT_LABEL_DE)[b.id] ?? b.label;
+}
+
+/** What a benefit is and does, in the words of the country. */
+export function benefitText(b: Benefit, scenarioId: string): string {
+  return (isGermany(scenarioId) ? BENEFIT_TEXT_DE[b.id] : undefined) ?? b.text;
 }
 
 /** The first year this road may offer a benefit. */
 export function benefitFrom(b: Benefit, scenarioId: string): number {
-  return (isMania(scenarioId) ? BENEFIT_FROM_GB[b.id] : undefined) ?? b.from;
+  return inNation(scenarioId, {}, BENEFIT_FROM_GB, BENEFIT_FROM_DE)[b.id] ?? b.from;
 }
 
 export function benefitAvailable(state: Pick<RailGameState, 'year' | 'scenarioId'>, id: BenefitId): boolean {
   const b = BENEFITS.find((x) => x.id === id);
   return !!b && state.year >= benefitFrom(b, state.scenarioId);
 }
+
+const GERMAN_UNIONS_FROM = 1897;
 
 const benefitsOf = (c: CompanyState) => BENEFITS.filter((b) => c.benefits?.includes(b.id));
 
@@ -216,6 +236,7 @@ const ASRS_FROM = 1871;
 
 /** How much of a group is organised, 0 to 1, by the year. */
 export function organized(state: Pick<RailGameState, 'year' | 'scenarioId'>, g: CraftGroup): number {
+  if (isGermany(state.scenarioId)) return state.year >= GERMAN_UNIONS_FROM && g !== 'office' ? 0.1 : 0;
   if (isMania(state.scenarioId)) return state.year >= ASRS_FROM && g !== 'office' ? 0.4 : 0;
   // A brotherhood takes some years to sign up its men.
   return Math.min(1, BROTHERHOODS.filter((b) => b.group === g).reduce((s, b) => s + b.share * Math.min(1, Math.max(0, (state.year - b.from) / 8)), 0));
@@ -223,6 +244,7 @@ export function organized(state: Pick<RailGameState, 'year' | 'scenarioId'>, g: 
 
 /** The brotherhoods that exist by this year, by name. */
 export function brotherhoods(state: Pick<RailGameState, 'year' | 'scenarioId'>): string[] {
+  if (isGermany(state.scenarioId)) return state.year >= GERMAN_UNIONS_FROM ? ['the Union of German Railroad Men'] : [];
   if (isMania(state.scenarioId)) return state.year >= ASRS_FROM ? ['the Amalgamated Society of Railway Servants'] : [];
   return [...new Set(BROTHERHOODS.filter((b) => state.year >= b.from).map((b) => b.name))];
 }
@@ -365,9 +387,12 @@ export interface CraftLine {
  */
 export const MANIA_PAY_SCALE = 4;
 
+/** A German day's pay, in thalers, against an American one of 1865 in dollars. */
+export const GERMAN_PAY = 0.6;
+
 /** A trade's day rate, at the road's scale and the year's prices. */
 export function dayRate(state: Pick<RailGameState, 'costLevel' | 'scenarioId'>, c: CompanyState, k: Craft): number {
-  const base = isMania(state.scenarioId) ? k.payGB * MANIA_PAY_SCALE : k.pay;
+  const base = isMania(state.scenarioId) ? k.payGB * MANIA_PAY_SCALE : k.pay * (isGermany(state.scenarioId) ? GERMAN_PAY : 1);
   return base * (state.costLevel ?? 1) * (1 + groupPay(c, k.group));
 }
 
@@ -395,7 +420,7 @@ export function workforce(state: RailGameState, railroad: string): CraftLine[] {
   if (!c) return [];
   const pay = payrollOf(c);
   const crafts = craftsAt(state);
-  const label = (k: Craft) => (isMania(state.scenarioId) ? k.british ?? k.label : k.label);
+  const label = (k: Craft) => inNation(state.scenarioId, undefined, k.british, k.german) ?? k.label;
   const weight = (track: boolean) => crafts.filter((k) => (k.department === 'way') === track).reduce((s, k) => s + k.share * dayRate(state, c, k), 0);
   const wOp = weight(false);
   const wTrack = weight(true);
@@ -459,7 +484,7 @@ export function laborPolicyProblem(state: RailGameState, railroad: string, p: La
       return p.value === 0 || p.value === 1 || p.value === 2 ? null : 'Not a working day.';
     case 'discipline':
       if (!(p.value in DISCIPLINE)) return 'Not a discipline.';
-      return p.value === 'brown' && state.year < BROWN_FROM && !isMania(state.scenarioId) ? `No road keeps its men's records that way before ${BROWN_FROM}.` : null;
+      return p.value === 'brown' && state.year < BROWN_FROM && nationOf(state.scenarioId) === 'us' ? `No road keeps its men's records that way before ${BROWN_FROM}.` : null;
     case 'benefit':
       if (!BENEFITS.some((b) => b.id === p.benefit)) return 'Not a benefit.';
       return p.on && !benefitAvailable(state, p.benefit) ? 'No road offers that yet.' : null;

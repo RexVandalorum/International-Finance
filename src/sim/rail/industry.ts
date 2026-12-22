@@ -1,11 +1,11 @@
 import { nextRandom, type Rng } from '../rng';
-import { eraOf, isMania, isPacific, isSouth } from './era';
+import { eraOf, isMania, isPacific, isSouth, inNation, nationOf, type Nation, isGermany } from './era';
 import { cottonTown } from './cotton';
 import { cityNumber, milesFrom, railroadsAt, type Network } from './network';
 import { haulTaper, type Shipment } from './operations';
 import { pointMiles } from './towns';
 import { coin } from './money';
-import { BASE_RATE, candidateRoutes, draw, GAUGE_BREAK_COST, INTERCHANGE_COST, shareRoutes, WATER_SHARE, waterOpen, type Rates, type RouteOption } from './traffic';
+import { BASE_RATE, candidateRoutes, draw, GAUGE_BREAK_COST, INTERCHANGE_COST, shareRoutes, WATER_SHARE, riversOpen, waterOpen, type Rates, type RouteOption } from './traffic';
 import { openShare } from './winter';
 import type { City, Freight, Route } from './types';
 import { PLAYER } from './control';
@@ -87,7 +87,7 @@ export interface SupplyContract {
 }
 
 /** Where in the world a game is set, for the industries it can have. */
-type Country = 'us' | 'gb';
+type Country = Nation;
 
 interface InputSpec {
   /** What it is, in a few words. */
@@ -214,7 +214,7 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
     label: 'Stock farm', product: 'hogs and cattle', freight: 'livestock', mark: 'livestock',
     blurb: 'Feeding hogs and steers on the corn around a country town, for the packing houses.',
     output: 1_600, price: 52, swing: 0.6, supplies: 24, labor: 26_000, cost: 50_000, months: 6,
-    site: (c, country) => c.population < 25_000 && !c.hilly && (country === 'gb' || FARMING.has(c.state)), siteWhy: 'Stock farms want open farming country around a small town.',
+    site: (c, country) => c.population < 25_000 && !c.hilly && (country !== 'us' || FARMING.has(c.state)), siteWhy: 'Stock farms want open farming country around a small town.',
   },
   farm: {
     label: 'Grain farm', product: 'wheat and corn', freight: 'grain', mark: 'grain',
@@ -266,7 +266,7 @@ export const WORKS_SPECS: Record<WorksKind, WorksSpec> = {
     blurb: 'Spindles and power looms. Raw cotton comes in from the ports and cloth goes out to every town.',
     output: 1_500, price: 240, swing: 0.8, supplies: 2, labor: 90_000, cost: 190_000, months: 9,
     inputs: [{ label: 'Raw cotton', freight: 'merchandise', per: 1.1, price: 130, from: cottonMarket }],
-    site: (c, country) => c.industry === 'mills' || (c.population >= 8_000 && (country === 'gb' || (!c.west && (!!c.water || !!c.port)))), siteWhy: 'A mill wants a manufacturing town with water power, in the East or in Britain.',
+    site: (c, country) => c.industry === 'mills' || (c.population >= 8_000 && (country !== 'us' || (!c.west && (!!c.water || !!c.port)))), siteWhy: 'A mill wants a manufacturing town with water power, in the East or in Britain.',
   },
   distillery: {
     label: 'Distillery', product: 'whiskey', freight: 'merchandise', mark: 'manufactures',
@@ -521,12 +521,13 @@ export function handsOf(w: Pick<Works, 'kind' | 'size' | 'output' | 'building'>)
 }
 
 export function countryOf(scenarioId: string): Country {
-  return isMania(scenarioId) ? 'gb' : 'us';
+  return nationOf(scenarioId);
 }
 
 /** The year steel replaces iron in the rolling mills. */
 export function steelYear(scenarioId: string): number {
-  return isMania(scenarioId) ? 1860 : 1867;
+  // Krupp blew the first Bessemer steel in Germany in 1862, and sold rails of it from 1864.
+  return inNation(scenarioId, 1867, 1860, 1864);
 }
 
 /** What a works is called in this year and country. */
@@ -535,6 +536,7 @@ export function worksLabel(kind: WorksKind, year: number, scenarioId: string): s
   if (kind === 'textile' && countryOf(scenarioId) === 'us') return 'Woolen and cotton mill';
   if (kind === 'stockfarm' && countryOf(scenarioId) === 'gb') return 'Grazing farm';
   if (kind === 'distillery' && countryOf(scenarioId) === 'gb') return 'Distillery and maltings';
+  if (kind === 'distillery' && countryOf(scenarioId) === 'de') return 'Schnapps distillery';
   return WORKS_SPECS[kind].label;
 }
 
@@ -1141,7 +1143,7 @@ export function planWorks(ctx: PlanContext, w: PlanWorks): WorksPlan {
   }
   const capacity = capacityOf(w);
   plan.capacity = capacity;
-  const open = ctx.water ?? (isMania(ctx.scenarioId) || waterOpen(ctx.month) ? 1 : 0);
+  const open = ctx.water ?? (isMania(ctx.scenarioId) || (isGermany(ctx.scenarioId) ? riversOpen(ctx.month) : waterOpen(ctx.month)) ? 1 : 0);
 
   if (s.trade) {
     // Wharves handle what the town's railroads bring to the water, and the boats while they run.

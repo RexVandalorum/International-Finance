@@ -2,7 +2,7 @@ import { notYetArrived } from './arrival';
 import type { BondIssue } from './banks';
 import { BOARD, PLAYER } from './control';
 import { notorietyPremium } from './darkArts';
-import { isMania } from './era';
+import { isMania, isGermany } from './era';
 import { coin } from './money';
 import { BARON_TRAITS } from './traits';
 import { bankOffers, bondTerms, trailing, worldOf, type RailGameState, type RailNews } from './railGame';
@@ -83,7 +83,7 @@ export function streetOffer(state: RailGameState, railroad: string, amount: numb
   const rate = round(0.12 + 0.05 * (1 - k) + (c.controller === PLAYER ? notorietyPremium(state) : 0));
   return {
     lender: STREET,
-    name: mania ? 'The bill brokers of Lombard Street' : 'Money-lenders on the Street',
+    name: isGermany(state.scenarioId) ? 'Note brokers on the Exchange' : mania ? 'The bill brokers of Lombard Street' : 'Money-lenders on the Street',
     blurb: mania
       ? 'They discount anything, at a price. Two years, the whole sum due at the end, and an eighth of it kept back for their trouble.'
       : 'Shavers and note brokers who lend when no bank will. Two years, the whole sum due at the end, and an eighth of it kept back for their trouble.',

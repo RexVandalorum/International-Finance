@@ -1,6 +1,6 @@
 import { priced } from './prices';
 import type { Rng } from '../rng';
-import { isMania } from './era';
+import { isMania, nationOf, isGermany } from './era';
 import { applyBillMove, billMoveProblem, SUNSET_MONTHS, type BillTrack, type FederalMove } from './federal';
 import { GAINS, hasGain, influence, playerStates } from './lobbying';
 import { AID_ACT_MONTHS, aidActPays, aidActPerMile, CONGRESS, effectiveMood, LEGISLATURES } from './politics';
@@ -247,7 +247,7 @@ function start(state: RailGameState, body: string, id: StateBillId, extra = 0): 
 
 /** The bills you could have a friendly member bring in: good ones that would do something, and repeals of laws in force. */
 export function introducible(state: RailGameState, body: string): { id: StateBillId; repeal?: StateLawId; railroad?: string; title: string }[] {
-  if (isMania(state.scenarioId) || body === CONGRESS || !LEGISLATURES[body]) return [];
+  if (nationOf(state.scenarioId) !== 'us' || body === CONGRESS || !LEGISLATURES[body]) return [];
   const good = STATE_BILL_ORDER.filter((id) => STATE_BILLS[id].good && billApplies(state, body, id)).map((id) => ({ id, title: STATE_BILLS[id].title }));
   const repeals = (Object.keys(LAW_TITLES) as StateLawId[]).filter((law) => hasLaw(state, body, law)).map((law) => ({
     // A repeal carries the law's own bill id where there is one; the Granger law never came through here.
@@ -264,6 +264,7 @@ export function introduceCost(state: Pick<RailGameState, 'priceDrift'>, body: st
 export function introduceProblem(state: RailGameState, body: string, id: StateBillId, repeal?: StateLawId, railroad?: string): string | null {
   if (state.finished) return 'The game is over.';
   if (isMania(state.scenarioId)) return 'Private bills go before Parliament by petition.';
+  if (isGermany(state.scenarioId)) return 'Governments here act by decree, and take no bills from you.';
   if (!LEGISLATURES[body] || body === CONGRESS) return 'Choose a state.';
   if (!introducible(state, body).some((x) => x.id === id && x.repeal === repeal && x.railroad === railroad)) return repeal ? 'There is no such law there.' : 'That would do nothing there just now.';
   if (state.stateBills?.open.some((b) => b.body === body)) return 'The legislature has a railroad bill before it already.';
@@ -439,7 +440,7 @@ export function stateBillsMonth(state: RailGameState, rng: Rng, news: RailNews[]
     }
   }
   if (state.roadLaws) state.roadLaws = state.roadLaws.filter((l) => l.left !== 0 && state.companies[l.railroad]);
-  if (isMania(state.scenarioId)) return;
+  if (nationOf(state.scenarioId) !== 'us') return;
   const sb = stateBills(state);
   for (const [k, m] of Object.entries(sb.waiting)) {
     if (m <= 1) delete sb.waiting[k];
@@ -584,7 +585,7 @@ export function consentPending(state: Pick<RailGameState, 'stateBills'>, target:
  * caller joins them at once.
  */
 export function askConsent(state: RailGameState, buyer: string, target: string, mix: MergerMix, name: string | undefined, news: RailNews[]): boolean {
-  if (isMania(state.scenarioId)) return false;
+  if (nationOf(state.scenarioId) !== 'us') return false;
   const st = consentState(state, target);
   if (!st) return false;
   const { network, scenario } = worldOf(state);
@@ -633,7 +634,7 @@ export const OVERRIDE = 0.34;
 
 /** The governor of a state, as he is now. */
 export function governorOf(state: RailGameState, st: string): Official | undefined {
-  if (isMania(state.scenarioId)) return undefined;
+  if (nationOf(state.scenarioId) !== 'us') return undefined;
   return officialsOf(st, state).find((o) => o.office === 'governor');
 }
 

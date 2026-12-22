@@ -4,7 +4,7 @@ import { marketAccess } from './access';
 import { townPeopleFromWorks } from './capitalists';
 import { hash } from './executives';
 import { ARRIVALS, CENSUS, CENSUS_YEARS, LANDING_PLACE, LANDINGS, SETTLERS } from './growthData';
-import { isMania, isSouth } from './era';
+import { isSouth, nationOf, isGermany } from './era';
 import { cottonDraw, cottonMix } from './cotton';
 import { growthFactor } from './operations';
 import type { City, Freight } from './types';
@@ -62,11 +62,11 @@ export interface CityGrowthState {
 }
 
 /** Births over deaths a year. */
-const NATURAL = { us: 0.011, gb: 0.01 };
+const NATURAL = { us: 0.011, gb: 0.01, de: 0.009 };
 /** Traffic per head grows as the country gets richer and trades more. Set so the network's traffic grows about as it did before cities grew one by one. */
-export const PER_CAPITA = { us: 0.007, gb: 0.015 };
+export const PER_CAPITA = { us: 0.007, gb: 0.015, de: 0.012 };
 /** Average immigrants and settlers, for random growth and for years past the tables. */
-const MEAN_ARRIVALS = { us: 330, gb: 80 };
+const MEAN_ARRIVALS = { us: 330, gb: 80, de: 85 };
 /** A place no railroad reaches draws only this share of the newcomers it would. */
 const UNSERVED = 0.5;
 /** A place the railroad has just reached for the first time booms. */
@@ -86,7 +86,7 @@ export const RUSH_MONTHS = 18;
 const RUSH_RATE: Partial<Record<NonNullable<City['industry']>, number>> = { oil: 0.025, coal: 0.009, iron: 0.008, salt: 0.006, lumber: 0.007 };
 const RUSH_ELSE = 0.008;
 
-const country = (scenarioId: string) => (isMania(scenarioId) ? 'gb' : 'us');
+const country = nationOf;
 
 export function growthMode(state: Pick<RailGameState, 'sandbox'>): GrowthMode {
   return state.sandbox?.growth === 'random' ? 'random' : 'historic';
@@ -182,7 +182,7 @@ function settlerWave(state: Pick<RailGameState, 'scenarioId' | 'year' | 'sandbox
 /** Newcomers a year a place of its kind draws, before its own fortunes: the West fills fast, the mill and mine towns next. */
 function usualNewcomers(scenarioId: string, city: City, people: number): number {
   let r: number;
-  if (country(scenarioId) === 'gb') {
+  if (country(scenarioId) !== 'us') {
     r = 0.008;
     if (city.industry) r += 0.012;
     if (city.port === 'sea') r += 0.004;
@@ -209,6 +209,8 @@ function fortune(seed: number, city: string, decade: number): number {
 function immigrantShare(scenarioId: string, city: City): number {
   if (LANDINGS[scenarioId]?.[city.id]) return 0.85;
   if (country(scenarioId) === 'gb') return city.industry ? 0.3 : 0.15;
+  // Germany sends its emigrants out and takes few in. Newcomers to its towns are country people.
+  if (country(scenarioId) === 'de') return 0.03;
   if (city.west) return 0.4;
   return city.industry ? 0.55 : 0.45;
 }
@@ -279,7 +281,7 @@ export function growthParts(state: RailGameState, cityId: string, lines?: number
   const share = immigrantShare(state.scenarioId, city);
   const tide = (w: number) => 1 + WAVE * (w - 1);
   const immigrants = newcomers * share * tide(arrivals(state, year).wave);
-  const settlers = newcomers * (1 - share) * (c === 'gb' || city.west ? tide(settlerWave(state, year)) : 1);
+  const settlers = newcomers * (1 - share) * (c !== 'us' || city.west ? tide(settlerWave(state, year)) : 1);
   const n = lines ?? railroadsAt(network, cityId).length;
   const lines0 = g?.lines0[cityId] ?? n;
   const access0 = g?.access0?.[cityId];
@@ -389,7 +391,9 @@ function censusNews(state: RailGameState): string {
   const pct = (r: number) => `${Math.round(r * 1000) / 10}%`;
   const gb = country(state.scenarioId) === 'gb';
   const atPort = Math.round((thousands * share) / 1000) * 1000;
-  const landed = gb
+  const landed = isGermany(state.scenarioId)
+    ? `Some ${thousands.toLocaleString('en-US')} Germans took ship for America last year, most of them by ${place ?? 'Bremen'}.`
+    : gb
     ? `Some ${thousands.toLocaleString('en-GB')} Irish crossed last year, most of them by ${place ?? 'Liverpool'}.`
     : `${thousands.toLocaleString('en-US')} immigrants landed last year, ${atPort.toLocaleString('en-US')} of them at ${place ?? 'New York'}.`;
   const tide = last.wave > 1.15 ? ' A heavy year.' : last.wave < 0.85 ? ' A thin year.' : '';

@@ -1,4 +1,4 @@
-import { isMania } from './era';
+import { isMania, inNation, isGermany } from './era';
 
 // Names for the men who take posts with your roads and companies. American
 // names are the Yankee, Knickerbocker, Pennsylvania-Dutch, Scots-Irish and
@@ -27,6 +27,18 @@ const BRITISH_LAST = [
   'Mounsey', 'Dodds', 'Liddell', 'Ridley', 'Heathcote', 'Fawcett',
   'Armitage', 'Bramley', 'Crossley', 'Holroyd', 'Oddie', 'Raistrick', 'Scarth', 'Thwaite', 'Wardle', 'Yeadon', 'Dalrymple', 'Macgregor', 'Blenkinsop', 'Atherton', 'Cholmondeley', 'Pemberton', 'Haworth', 'Greenhalgh', 'Entwistle', 'Shuttleworth', 'Ainsley', 'Featherstone', 'Grimshaw', 'Trelawny', 'Penrose',
 ];
+const GERMAN_FIRST = [
+  'Friedrich', 'Wilhelm', 'Heinrich', 'Karl', 'Johann', 'August', 'Ludwig', 'Ernst', 'Georg', 'Hermann', 'Gustav', 'Eduard', 'Julius', 'Otto', 'Theodor', 'Rudolf',
+  'Ferdinand', 'Franz', 'Joseph', 'Anton', 'Peter', 'Gottfried', 'Christian', 'Adolf', 'Albert', 'Moritz', 'Emil', 'Hugo', 'Konrad', 'Leopold', 'Matthias', 'Robert',
+  'Gottlieb', 'Philipp', 'Jakob', 'Samuel', 'Bernhard', 'Alexander', 'Viktor', 'Max', 'Leonhard', 'Benedikt',
+];
+const GERMAN_LAST = [
+  'Achenbach', 'Bachmann', 'Baumgarten', 'Behrends', 'Biedermann', 'Brandis', 'Brockhoff', 'Brüggemann', 'Clausen', 'Crusius', 'Dahlmann', 'Ebeling', 'Eichhorn', 'Falkenberg', 'Fassbender', 'Gebhardt',
+  'Gerlach', 'Grothe', 'Hagedorn', 'Hartmann', 'Heidenreich', 'Heyden', 'Holtzendorff', 'Immermann', 'Jansen', 'Kaltenbach', 'Kestner', 'Kirchhoff', 'Klingemann', 'Koppen', 'Kramer', 'Kretschmer',
+  'Lindau', 'Lorenz', 'Lüdecke', 'Merkel', 'Mittweide', 'Neuhaus', 'Oppermann', 'Osterwald', 'Petersen', 'Pfeiffer', 'Quandt', 'Rabe', 'Reichenbach', 'Reinhold', 'Riedel', 'Rosenkranz',
+  'Sandkuhl', 'Schlegel', 'Schmitz', 'Schönfeld', 'Schrader', 'Seydlitz', 'Siebel', 'Steinhäuser', 'Strack', 'Tillmanns', 'Uhlig', 'Vogelsang', 'Wallenstein', 'Wegener', 'Weidenmüller', 'Winterfeld',
+  'Wolters', 'Ziegler', 'Zimmermann', 'von Arnstedt', 'von der Recke', 'von Lettow', 'von Quast', 'Hirsch', 'Friedländer', 'Lazarus',
+];
 const LETTERS = 'ABCDEFGHJKLMNPRSTW';
 
 /** A small deterministic hash of a string, 0 to 1. */
@@ -43,12 +55,12 @@ function h(s: string): number {
  */
 export function officerName(scenarioId: string, key: string, i: number): string {
   const british = isMania(scenarioId);
-  const first = british ? BRITISH_FIRST : AMERICAN_FIRST;
-  const last = british ? BRITISH_LAST : AMERICAN_LAST;
+  const first = inNation(scenarioId, AMERICAN_FIRST, BRITISH_FIRST, GERMAN_FIRST);
+  const last = inNation(scenarioId, AMERICAN_LAST, BRITISH_LAST, GERMAN_LAST);
   const f = first[(Math.floor(h(`${key}|${i}|f`) * first.length) + i * 11) % first.length]!;
   const l = last[(Math.floor(h(`${key}|l`) * last.length) + i * 17) % last.length]!;
   const m = h(`${key}|${i}|m`);
-  return m < (british ? 0.15 : 0.45) ? `${f} ${LETTERS[Math.floor((m * 97) % 1 * LETTERS.length)]}. ${l}` : `${f} ${l}`;
+  return m < (british ? 0.15 : isGermany(scenarioId) ? 0 : 0.45) ? `${f} ${LETTERS[Math.floor((m * 97) % 1 * LETTERS.length)]}. ${l}` : `${f} ${l}`;
 }
 
-export const NAME_POOLS = { AMERICAN_FIRST, AMERICAN_LAST, BRITISH_FIRST, BRITISH_LAST };
+export const NAME_POOLS = { AMERICAN_FIRST, AMERICAN_LAST, BRITISH_FIRST, BRITISH_LAST, GERMAN_FIRST, GERMAN_LAST };

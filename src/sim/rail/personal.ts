@@ -2,9 +2,10 @@ import type { Rng } from '../rng';
 import type { RailGameState, RailNews } from './railGame';
 import { retainerCost, showmanCost } from './traits';
 import { householdBackground } from './backgrounds';
+import { GERMAN_ITEMS, GERMAN_MATCHES, GERMAN_NAMES } from './germanLife';
 import { coin } from './money';
 import { priced } from './prices';
-import { isMania, onEra, refill } from './era';
+import { isMania, onEra, refill, inNation } from './era';
 import { CHARITIES, TRIPS, inYear, LEGACY_VARIANT, PAINTINGS, PRICE_SCALE, VARIANTS, type Painting, type Variant, type VariantKind } from './spendingCatalog';
 export { CHARITIES, TRIPS, PAINTINGS, type Charity, type Trip, type Painting, type Variant, type VariantKind } from './spendingCatalog';
 
@@ -127,10 +128,9 @@ const BRITISH_NAMES = {
 };
 
 onEra((id) => {
-  const uk = isMania(id);
-  refill(ITEMS, uk ? BRITISH_ITEMS : AMERICAN_ITEMS);
-  refill(MATCHES, uk ? BRITISH_MATCHES : AMERICAN_MATCHES);
-  const names = uk ? BRITISH_NAMES : AMERICAN_NAMES;
+  refill(ITEMS, inNation(id, AMERICAN_ITEMS, BRITISH_ITEMS, GERMAN_ITEMS));
+  refill(MATCHES, inNation(id, AMERICAN_MATCHES, BRITISH_MATCHES, GERMAN_MATCHES));
+  const names = inNation(id, AMERICAN_NAMES, BRITISH_NAMES, GERMAN_NAMES);
   refill(BRIDES, names.brides);
   refill(SONS, names.sons);
   refill(DAUGHTERS, names.daughters);

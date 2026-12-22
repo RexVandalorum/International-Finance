@@ -1,5 +1,5 @@
 import { defaultStops, normalizeStops, pointMiles, STOP_RULES, stopsSurveyBetween, type StopLevel, type StopsSurvey } from './towns';
-import { eraOf, isIndiana, isMania, onEra } from './era';
+import { eraOf, isIndiana, onEra, inNation } from './era';
 import type { Network } from './network';
 import { bridgeBarred, bridgeFactor, bridgeOpens, isMajorRiver, RIVERS, riversCrossed, type River } from './rivers';
 import type { City, Railroad } from './types';
@@ -117,7 +117,7 @@ export type BuildQuality = 'cheap' | 'standard' | 'first-class';
 
 export const QUALITY: Record<BuildQuality, { label: string; cost: number; condition: number; text: string }> = {
   cheap: { label: 'Cheap and quick', cost: 0.75, condition: 0.45, text: 'Light rail on unballasted dirt, with wooden trestles. It wears out fast and wrecks trains.' },
-  standard: { label: 'Standard', cost: 1, condition: 0.7, get text() { return isMania(eraOf()) ? 'A sound English line, well ballasted, with stone bridges and work left for later.' : 'The usual American road, sound enough, with work left for later.'; } },
+  standard: { label: 'Standard', cost: 1, condition: 0.7, get text() { return inNation(eraOf(), 'The usual American road, sound enough, with work left for later.', 'A sound English line, well ballasted, with stone bridges and work left for later.', 'A sound German line, one track on a bed graded for two, with work left for later.'); } },
   'first-class': { label: 'First class', cost: 1.3, condition: 0.92, text: 'Stone ballast, heavy rail and iron bridges, built to the English standard.' },
 };
 
@@ -150,8 +150,15 @@ const BRITISH_CONTRACTOR_WORDS: Record<string, { name: string; blurb: string }> 
   crocker: { name: 'McIntosh and Son', blurb: 'Old canal men who will tunnel through anything the engineer puts in front of them. They are not cheap, and they keep their own books.' },
   bascom: { name: 'Tapley, Rudge and Company', blurb: 'The lowest tender in every county. Their bills have a way of growing, and their ballast of shrinking.' },
 };
+// German companies mostly built for themselves, letting the work in short lots under their own engineers. All but Strousberg are invented.
+const GERMAN_CONTRACTOR_WORDS: Record<string, { name: string; blurb: string }> = {
+  local: { name: 'Local contractors', blurb: 'Master masons and carpenters along the route, each with a mile or two to build under your own engineer. Fair prices and steady work.' },
+  casement: { name: 'Wiebe and Sons', blurb: 'They march their gangs from line to line with their own barracks, kitchens and paymaster, and grade faster than anyone in Prussia. The northern plain suits them best.' },
+  crocker: { name: 'Pfeiffer and Company', blurb: 'Black Forest and Harz men who learned their trade in the mines and will tunnel through anything. They are not cheap, and they keep their own books.' },
+  bascom: { name: 'Lammfromm and Partners', blurb: 'The lowest tender in every district. Their bills have a way of growing, and their ballast of shrinking.' },
+};
 onEra((id) => {
-  CONTRACTORS.forEach((c, i) => Object.assign(c, AMERICAN_CONTRACTORS[i], isMania(id) ? BRITISH_CONTRACTOR_WORDS[c.id] ?? {} : {}));
+  CONTRACTORS.forEach((c, i) => Object.assign(c, AMERICAN_CONTRACTORS[i], inNation<Record<string, { name: string; blurb: string }>>(id, {}, BRITISH_CONTRACTOR_WORDS, GERMAN_CONTRACTOR_WORDS)[c.id] ?? {}));
 });
 
 /** Your own construction company: it sublets the work at cost and keeps the markup for you. */

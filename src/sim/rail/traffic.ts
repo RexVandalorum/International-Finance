@@ -68,6 +68,11 @@ export function waterOpen(month: number): boolean {
   return month >= 4 && month <= 11;
 }
 
+/** Months when the Rhine, the Elbe and the Oder carry boats: the ice stops them for the turn of the year. */
+export function riversOpen(month: number): boolean {
+  return month >= 3;
+}
+
 /** Grain moves after the harvest; passengers travel more in summer. Each averages 1 over the year. */
 export const SEASON: Record<Freight, number[]> = {
   grain: [0.75, 0.65, 0.65, 0.7, 0.8, 0.8, 0.9, 1.1, 1.3, 1.5, 1.6, 1.25],

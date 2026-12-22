@@ -1,6 +1,6 @@
 import { priced } from './prices';
 import type { Rng } from '../rng';
-import { isMania } from './era';
+import { inNation, nationOf } from './era';
 import { offence } from './legal';
 import { legalChance } from './difficulty';
 import { playerStates } from './lobbying';
@@ -162,10 +162,10 @@ export function favoursMonth(state: RailGameState, rng: Rng, news: RailNews[]): 
   if (state.lobbyHire) bodies.push(CONGRESS);
   for (const body of bodies) {
     if (f.asks.length >= MAX_ASKS || f.asks.some((a) => a.body === body) || !rng.chance(ASK_CHANCE)) continue;
-    const kinds = FAVOUR_ORDER.filter((k) => !(isMania(state.scenarioId) && k === 'depot' && body === CONGRESS));
+    const kinds = FAVOUR_ORDER.filter((k) => !(nationOf(state.scenarioId) !== 'us' && k === 'depot' && body === CONGRESS));
     const kind = kinds[Math.floor(rng.next() * kinds.length)]!;
     const member = officerName(state.scenarioId, `member|${body}|${state.year}|${state.month}`, 0);
     f.asks.push({ id: f.next++, body, member, kind, months: ANSWER_MONTHS });
-    news.push({ kind: 'politics', text: `${member}, ${body === CONGRESS ? (isMania(state.scenarioId) ? 'M.P.' : 'of the House') : `of the ${body} legislature`}, writes to ask a favor (${FAVOURS[kind].label.toLowerCase()}).${FAVOURS[kind].cost ? ` It would cost ${coin(favourCost(state, body, kind))}.` : ''}` });
+    news.push({ kind: 'politics', text: `${member}, ${body === CONGRESS ? inNation(state.scenarioId, 'of the House', 'M.P.', 'a delegate to the customs conference') : inNation(state.scenarioId, `of the ${body} legislature`, `of the ${body} legislature`, `of the chamber in ${body}`)}, writes to ask a favor (${FAVOURS[kind].label.toLowerCase()}).${FAVOURS[kind].cost ? ` It would cost ${coin(favourCost(state, body, kind))}.` : ''}` });
   }
 }

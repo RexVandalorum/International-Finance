@@ -1,4 +1,5 @@
-import { isMania, onEra, refill } from './era';
+import { onEra, refill, inNation } from './era';
+import { GERMAN_CHARITIES, GERMAN_TRIPS, GERMAN_VARIANTS } from './germanLife';
 
 // The choices behind each thing a rich man can spend on: which resort his
 // summer cottage stands in, how large a yacht, which theatre, how grand a
@@ -173,18 +174,17 @@ export const PAINTINGS: Painting[] = [
   { id: 'cavalier', title: 'The Laughing Cavalier', artist: 'Frans Hals', painted: '1624', cost: 90_000, standing: 3 },
 ];
 
-/** Prices on this side of the water: pounds in the Mania. */
+/** Prices on this side of the water: pounds in the Mania, thalers in Germany. */
 export let PRICE_SCALE = 1;
 
 refill(VARIANTS, AMERICAN_VARIANTS);
 refill(CHARITIES, AMERICAN_CHARITIES);
 refill(TRIPS, AMERICAN_TRIPS);
 onEra((id) => {
-  const uk = isMania(id);
-  refill(VARIANTS, uk ? BRITISH_VARIANTS : AMERICAN_VARIANTS);
-  refill(CHARITIES, uk ? BRITISH_CHARITIES : AMERICAN_CHARITIES);
-  refill(TRIPS, uk ? BRITISH_TRIPS : AMERICAN_TRIPS);
-  PRICE_SCALE = uk ? 0.25 : 1;
+  refill(VARIANTS, inNation(id, AMERICAN_VARIANTS, BRITISH_VARIANTS, GERMAN_VARIANTS));
+  refill(CHARITIES, inNation(id, AMERICAN_CHARITIES, BRITISH_CHARITIES, GERMAN_CHARITIES));
+  refill(TRIPS, inNation(id, AMERICAN_TRIPS, BRITISH_TRIPS, GERMAN_TRIPS));
+  PRICE_SCALE = inNation(id, 1, 0.25, 0.5);
 });
 
 /** Whether a choice can be had in this year. */

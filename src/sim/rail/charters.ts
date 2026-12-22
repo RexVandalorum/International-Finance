@@ -1,3 +1,4 @@
+import { GERMAN_OFFICIALS, GERMAN_TITLES } from './germanPolitics';
 import { priced } from './prices';
 import { charterTrait } from './traits';
 import type { Rng } from '../rng';
@@ -5,7 +6,7 @@ import type { Project } from './building';
 import { PLAYER } from './control';
 import { charterOddsPenalty } from './darkArts';
 import { effectiveMood, LEGISLATURES } from './politics';
-import { isGateway, isMania, isPacific, isSouth, onEra, refill } from './era';
+import { isGateway, isMania, isPacific, isSouth, onEra, refill, inNation, isGermany } from './era';
 import { SOUTH_OFFICIALS } from './south';
 import { WEST_OFFICIALS } from './west';
 import { worldOf, type RailGameState, type RailNews } from './railGame';
@@ -88,6 +89,7 @@ const WESTERN_OFFICIALS = officialsFrom([...people.filter(([st]) => ['Illinois',
 // The Gateway to Chicago adds the new state of Iowa to the old Northwest's.
 const GATEWAY_OFFICIALS = [...AMERICAN_OFFICIALS, ...officialsFrom(WEST_OFFICIALS.filter(([st]) => st === 'Iowa'))];
 const SOUTH_OFFICERS = [...AMERICAN_OFFICIALS, ...officialsFrom(SOUTH_OFFICIALS)];
+const COURTLY_OFFICIALS = officialsFrom(GERMAN_OFFICIALS);
 const AMERICAN_TITLES = { ...OFFICE_TITLE };
 const BRITISH_TITLES: Record<Office, string> = {
   governor: 'Board of Trade',
@@ -96,8 +98,8 @@ const BRITISH_TITLES: Record<Office, string> = {
 };
 
 onEra((id) => {
-  refill(OFFICIALS, isMania(id) ? BRITISH_OFFICIALS : isPacific(id) ? WESTERN_OFFICIALS : isGateway(id) ? GATEWAY_OFFICIALS : isSouth(id) ? SOUTH_OFFICERS : AMERICAN_OFFICIALS);
-  refill(OFFICE_TITLE, isMania(id) ? BRITISH_TITLES : AMERICAN_TITLES);
+  refill(OFFICIALS, isMania(id) ? BRITISH_OFFICIALS : isGermany(id) ? COURTLY_OFFICIALS : isPacific(id) ? WESTERN_OFFICIALS : isGateway(id) ? GATEWAY_OFFICIALS : isSouth(id) ? SOUTH_OFFICERS : AMERICAN_OFFICIALS);
+  refill(OFFICE_TITLE, inNation(id, AMERICAN_TITLES, BRITISH_TITLES, GERMAN_TITLES));
 });
 
 /** The officials now in office in a state, after any elections. */
@@ -143,6 +145,16 @@ export function chartersNeeded(state: RailGameState, railroad: string, from: str
   return want.filter((s) => !have.has(s));
 }
 
+/** What a German government with a railroad of its own takes off a private road's chance of a concession. */
+const JEALOUSY = 0.45;
+
+/** Whether a government keeps its railroads to itself: it runs one, and has not yet changed its mind. Bavaria let private capital in from 1856, with the Eastern Railroad. */
+export function jealous(state: RailGameState, st: string): boolean {
+  if (!isGermany(state.scenarioId) || st === 'Prussia' || st === 'Saxony') return false;
+  if (st === 'Bavaria' && state.year - (state.sandbox?.shift ?? 0) >= 1856) return false;
+  return Object.values(state.companies).some((c) => c.crown === st);
+}
+
 /** How the charter stands before the legislature: above 0 it passes. */
 export function charterSupport(state: RailGameState, p: Project): number {
   const mine = (p.owner ?? PLAYER) === PLAYER;
@@ -153,6 +165,7 @@ export function charterSupport(state: RailGameState, p: Project): number {
   if (p.bribed === 'pass') s += 0.8;
   if (p.bribed === 'block') s -= 0.9;
   if (p.contested) s -= 0.35;
+  s -= states.filter((st) => jealous(state, st)).length * (JEALOUSY / Math.max(1, states.length));
   s += (p.support ?? 0) - (p.opposition ?? 0);
   if (mine) s -= charterOddsPenalty(state) - charterTrait(state);
   if (mine && states.some((st) => warrantIn(state, st))) s -= 0.3;

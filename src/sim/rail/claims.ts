@@ -1,6 +1,6 @@
 import { priced } from './prices';
 import { attorneyOf, detectiveSuits } from './agents';
-import { isMania } from './era';
+import { isMania, inNation, isGermany } from './era';
 import { counselFactor } from './executives';
 import { instrument } from './exchange';
 import { coin } from './money';
@@ -217,7 +217,7 @@ export function claimsMonth(state: RailGameState, news: RailNews[]): void {
 /** The name a claim's debtor goes by. */
 export function claimName(state: RailGameState, kind: ClaimKind, id: string): string {
   if (kind === 'road') return `the ${worldOf(state).network.railroads.get(id)?.short ?? id}`;
-  if (kind === 'government') return id === CONGRESS ? (isMania(state.scenarioId) ? 'the Exchequer' : 'the United States') : `the state of ${id}`;
+  if (kind === 'government') return id === CONGRESS ? inNation(state.scenarioId, 'the United States', 'the Exchequer', 'the Prussian Treasury') : isGermany(state.scenarioId) ? `the government of ${id}` : `the state of ${id}`;
   if (kind === 'company') return instrument(id)?.name ?? id;
   return state.speculators?.find((x) => String(x.id) === id)?.name ?? 'the promoter';
 }
