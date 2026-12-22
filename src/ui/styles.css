@@ -2625,3 +2625,13 @@ table.cols-fixed > thead > tr > th, table.cols-fixed > tbody > tr > td:not([cols
   .catalog-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
 @media(max-width:340px) { .catalog-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+
+/* Stable, intact cosmetic NPC likenesses in agent and management rosters. */
+.npc-portrait { display:inline-flex; flex:0 0 auto; vertical-align:middle; line-height:0; border:1px solid var(--rule); border-radius:2px; overflow:hidden; }
+.npc-portrait .likeness { display:inline-block; flex:none; vertical-align:middle; }
+.agent-tile-head > .npc-portrait { grid-area:icon; }
+.npc-agent-name { display:flex; align-items:center; gap:5px; min-width:0; overflow-wrap:anywhere; }
+.npc-man-card { display:flex; align-items:flex-start; gap:8px; }
+.npc-man-card > .man-card-text { flex:1; min-width:0; }
+.lobby-pick .npc-portrait { margin-right:5px; }
+.lobby-hired .npc-portrait { margin-right:4px; }
