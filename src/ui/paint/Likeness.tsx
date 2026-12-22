@@ -26,7 +26,11 @@ export function Likeness({ p, size = 120, label, mount = true }: { p: Portrait; 
             ? <img src={sitter} alt={label ?? 'Portrait'} style={{ ...style, transform: flip || undefined }} />
             : painted ? <>
               <img className="painted-portrait-backdrop" src={painted.backdrop} alt="" aria-hidden="true" />
-              <img className="painted-portrait-sitter" src={painted.sitter} alt={label ?? 'Painted portrait'} style={{ transform: `scale(${painted.design.framing === 'close' ? 1.18 : 1}) scaleX(${painted.design.mirror ? -1 : 1})` }} />
+              <span className="painted-portrait-figure" style={{ transform: `scale(${painted.design.framing === 'close' ? 1.18 : 1}) scaleX(${painted.design.mirror ? -1 : 1})` }}>
+                <img className="painted-portrait-sitter" src={painted.sitter} alt={label ?? 'Painted portrait'} />
+                {painted.design.version === 2 && painted.design.fabric !== 'original' && <img className={`painted-portrait-fabric fabric-${painted.design.fabric}`} src={painted.sitter} alt="" aria-hidden="true" />}
+                {painted.ornament && <img className="painted-portrait-ornament" src={painted.ornament} alt="" aria-hidden="true" />}
+              </span>
             </> : <img src={sitterUrl(p, 240)} alt={label ?? 'Portrait'} />}
       </span>
     </span>

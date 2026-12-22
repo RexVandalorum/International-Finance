@@ -9,5 +9,6 @@ export function paintedLayers(value: unknown) {
   if (!design) return undefined;
   const sitter = assets['sitter-' + design.sitter];
   const backdrop = assets['background-' + design.backdrop];
-  return sitter && backdrop ? { design, sitter, backdrop } : undefined;
+  const ornament = design.version === 2 && design.ornament !== 'none' ? assets['ornament-' + design.ornament] : undefined;
+  return sitter && backdrop ? { design, sitter, backdrop, ornament } : undefined;
 }
