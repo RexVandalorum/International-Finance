@@ -12,7 +12,7 @@ export function Likeness({ p, size = 120, label, mount = true }: { p: Portrait; 
   const ph = p.photo;
   const sitter = !ph && p.sitter ? HISTORICAL_PHOTOS[p.sitter] : undefined;
   const painted = !ph && !sitter ? paintedLayers(p.painted) : undefined;
-  const editedSitter = usePaintedFace(painted?.sitter, painted?.design);
+  const editedSitter = usePaintedFace(painted?.sitter, painted?.design, painted?.hair, painted?.beard);
   const zoom = Math.max(1, Math.min(3, ph?.zoom || 1));
   const tone = Math.max(0, Math.min(1, p.print?.tone ?? 0.5));
   const oval = (ph || sitter) && p.print?.oval;
@@ -38,4 +38,5 @@ export function Likeness({ p, size = 120, label, mount = true }: { p: Portrait; 
     </span>
   );
 }
+
 

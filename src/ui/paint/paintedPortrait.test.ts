@@ -1,10 +1,11 @@
+import { groomingRect, recolorHair } from "./groomingPixels";
 import { FACE_CALIBRATION } from "./faceCalibration";
 import { editFacePixels } from "./facePixels";
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_PORTRAIT } from '../../sim/rail/player';
-import { DEFAULT_PAINTED_FACE, DEFAULT_P2B_PAINTED_PORTRAIT, FACE_FEATURES, DEFAULT_PAINTED_PORTRAIT, DEFAULT_P2_PAINTED_PORTRAIT, PAINTED_BACKDROPS, PAINTED_SITTERS, PAINTED_ORNAMENTS, PAINTED_FABRICS, filteredPaintedSitters, randomPaintedPortrait, readPaintedPortrait } from '../../sim/rail/portraitDesign';
+import { DEFAULT_P2C_PAINTED_PORTRAIT, SELECTABLE_SKIN_TONES, defaultGrooming, availableHairStyles, availableBeardStyles, isGroomingReady, PAINTED_HAIR_COLORS, DEFAULT_PAINTED_FACE, DEFAULT_P2B_PAINTED_PORTRAIT, FACE_FEATURES, DEFAULT_PAINTED_PORTRAIT, DEFAULT_P2_PAINTED_PORTRAIT, PAINTED_BACKDROPS, PAINTED_SITTERS, PAINTED_ORNAMENTS, PAINTED_FABRICS, filteredPaintedSitters, randomPaintedPortrait, readPaintedPortrait } from '../../sim/rail/portraitDesign';
 import { newRailGame } from '../../sim/rail/railGame';
 import { parseSave, stringifySave } from '../../sim/rail/saveGame';
 import { paintedLayers } from './paintedAssets';
@@ -16,12 +17,12 @@ describe('versioned painted portrait system', () => {
   it('resolves every face and setting to actual embedded WebP artwork', () => {
     const images = new Set<string>();
     for (const sitter of PAINTED_SITTERS) for (const backdrop of PAINTED_BACKDROPS) {
-      const layers = paintedLayers({ ...DEFAULT_P2_PAINTED_PORTRAIT, sitter: sitter.id, backdrop: backdrop.id })!;
+      const layers = paintedLayers({ ...DEFAULT_P2C_PAINTED_PORTRAIT, sitter: sitter.id, backdrop: backdrop.id, grooming:defaultGrooming(sitter.id) })!;
       expect(layers.sitter).toMatch(/^data:image\/webp;base64,/);
       expect(layers.backdrop).toMatch(/^data:image\/webp;base64,/);
       images.add(layers.sitter); images.add(layers.backdrop);
     }
-    expect(images.size).toBe(66);
+    expect(images.size).toBe(75);
     for (const o of PAINTED_ORNAMENTS) {
       const asset=paintedLayers({...DEFAULT_P2_PAINTED_PORTRAIT, ornament:o.id})?.ornament;
       if(o.id==='none') expect(asset).toBeUndefined(); else expect(asset).toMatch(/^data:image\/webp;base64,/);
@@ -75,11 +76,11 @@ describe('versioned painted portrait system', () => {
 });
 
 describe('P2 expanded and versioned character library', () => {
-  it('includes 60 distinct faces and all age/gender filter combinations', () => {
-    expect(PAINTED_SITTERS).toHaveLength(60);
-    expect(filteredPaintedSitters('male')).toHaveLength(36);
-    expect(filteredPaintedSitters('female')).toHaveLength(24);
-    expect(filteredPaintedSitters('any','any')).toHaveLength(60);
+  it('includes 69 distinct faces and all age/gender filter combinations', () => {
+    expect(PAINTED_SITTERS).toHaveLength(69);
+    expect(filteredPaintedSitters('male')).toHaveLength(42);
+    expect(filteredPaintedSitters('female')).toHaveLength(27);
+    expect(filteredPaintedSitters('any','any')).toHaveLength(69);
     for (const gender of ['male','female'] as const) for (const age of ['young','mature','senior'] as const) {
       const pool=filteredPaintedSitters(gender,age);
       expect(pool.length).toBeGreaterThan(0);
@@ -161,5 +162,67 @@ describe('P2B face customization', () => {
     const warp=editFacePixels(data,width,height,lm,{...DEFAULT_PAINTED_FACE,eyeSize:2,noseWidth:2,jawWidth:2});
     expect(warp).not.toEqual(data);
     expect(warp.slice(300*270*4)).toEqual(data.slice(300*270*4));
+  });
+});
+
+
+describe('P2C grooming kit and reduced complexion choices',()=>{
+  it('offers exactly five complexion choices and preserves explicitly saved legacy complexions',()=>{
+    expect(SELECTABLE_SKIN_TONES).toEqual(['original','light','medium','olive','tan']);
+    const old={...DEFAULT_P2B_PAINTED_PORTRAIT,face:{...DEFAULT_PAINTED_FACE,skin:'deep' as const}};
+    expect(readPaintedPortrait(old)).toEqual(old);
+    expect(readPaintedPortrait({...DEFAULT_P2B_PAINTED_PORTRAIT,sitter:'61'})).toBeUndefined();
+  });
+  it('validates compatible independent layers and resolves all new artwork',()=>{
+    expect(PAINTED_SITTERS.filter(s=>isGroomingReady(s.id))).toHaveLength(9);
+    for(const s of PAINTED_SITTERS){
+      const grooming=defaultGrooming(s.id);
+      for(const hair of availableHairStyles(s.id))for(const beard of availableBeardStyles(s.id)){
+        const p={...DEFAULT_P2C_PAINTED_PORTRAIT,sitter:s.id,grooming:{...grooming,hair,beard}};
+        expect(readPaintedPortrait(p)).toEqual(p);
+        const layers=paintedLayers(p)!;
+        if(hair!=='original'&&hair!=='bald'){
+          expect(layers.hair).toMatch(/^data:image\/webp;base64,/);
+          expect(groomingRect(hair,FACE_CALIBRATION[Number(s.id)-1]!)).toBeDefined();
+        }else expect(layers.hair).toBeUndefined();
+        if(beard!=='original'&&beard!=='none'){
+          expect(layers.beard).toMatch(/^data:image\/webp;base64,/);
+          expect(groomingRect(beard,FACE_CALIBRATION[Number(s.id)-1]!)).toBeDefined();
+        }else expect(layers.beard).toBeUndefined();
+      }
+    }
+    expect(readPaintedPortrait({...DEFAULT_P2C_PAINTED_PORTRAIT,grooming:{...defaultGrooming('01'),hair:'parted'}})).toBeUndefined();
+    expect(readPaintedPortrait({...DEFAULT_P2C_PAINTED_PORTRAIT,sitter:'67',grooming:{...defaultGrooming('67'),beard:'full'}})).toBeUndefined();
+  });
+  it('persists grooming, facial features and independent colors through codes and saves',()=>{
+    const painted={...DEFAULT_P2C_PAINTED_PORTRAIT,sitter:'61' as const,face:{...DEFAULT_PAINTED_FACE,skin:'olive' as const},grooming:{...defaultGrooming('61'),hair:'curly' as const,hairColor:'auburn' as const,beard:'full' as const,beardColor:'grey' as const}};
+    const p={...DEFAULT_PORTRAIT,painted};
+    expect(readCode(portraitCode(p),DEFAULT_PORTRAIT)?.painted).toEqual(painted);
+    const game=newRailGame('trunk-lines-1865',271,{name:'Grooming review',portrait:p});
+    expect(parseSave(stringifySave(game)).player?.portrait.painted).toEqual(painted);
+  });
+  it('is deterministic and role-independent for version 4, and never randomizes original complexion',()=>{
+    const faces=new Set<string>(), hair=new Set<string>(), beard=new Set<string>();
+    for(let i=0;i<1000;i++){
+      const key='groom:'+i;
+      const p=randomPaintedPortrait(1865,key,'agent',{version:4});
+      expect(readPaintedPortrait(p)).toEqual(p);
+      const officer=randomPaintedPortrait(1865,key,'officer',{version:4});
+      expect(officer.sitter).toBe(p.sitter);expect(officer.grooming).toEqual(p.grooming);
+      expect(p.face?.skin).toBe('original');
+      faces.add(p.sitter);hair.add(p.grooming!.hair);beard.add(p.grooming!.beard);
+    }
+    expect(faces.size).toBe(69);expect(hair.size).toBeGreaterThan(5);expect(beard.size).toBeGreaterThan(5);
+    const p=randomPaintedPortrait(123,'new','agent',{version:4,groomingReady:true,gender:'female'});
+    expect(isGroomingReady(p.sitter)).toBe(true);expect(Number(p.sitter)).toBeGreaterThanOrEqual(67);
+  });
+  it('tints hair while preserving the alpha channel and original brown pixels',()=>{
+    const pixels=new Uint8ClampedArray([96,77,65,255,80,60,45,120,0,0,0,0]);
+    expect(recolorHair(pixels,'brown')).toBe(pixels);
+    for(const color of PAINTED_HAIR_COLORS.filter(c=>c!=='brown')){
+      const result=recolorHair(pixels,color);
+      expect(result).not.toEqual(pixels);
+      expect([result[3],result[7],result[11]]).toEqual([255,120,0]);
+    }
   });
 });

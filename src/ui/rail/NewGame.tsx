@@ -15,7 +15,7 @@ import type { RailScenario } from '../../sim/rail/types';
 import { formatDollars } from '../format';
 import { MIN_CHARTER_CASH, MIN_FOUNDING_CAPITAL, MIN_OWNERSHIP } from '../../sim/rail/building';
 import { PortraitStudio } from '../paint/PortraitStudio';
-import { DEFAULT_P2B_PAINTED_PORTRAIT } from '../../sim/rail/portraitDesign';
+import { DEFAULT_P2C_PAINTED_PORTRAIT } from '../../sim/rail/portraitDesign';
 import { BaronPortrait } from '../paint/BaronPortrait';
 import { BIOGRAPHIES } from './biographies';
 import type { Baron } from '../../sim/rail/types';
@@ -106,7 +106,7 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
   };
   // Painted fictional defaults; competing historical men remain excluded from the photo gallery.
   const playing = scenario.barons.map((b) => b.id);
-  const [face, setFace] = useState<P>(() => ({ ...DEFAULT_PORTRAIT, painted: { ...DEFAULT_P2B_PAINTED_PORTRAIT }, print: { tone: 0.5, oval: true } }));
+  const [face, setFace] = useState<P>(() => ({ ...DEFAULT_PORTRAIT, painted: { ...DEFAULT_P2C_PAINTED_PORTRAIT }, print: { tone: 0.5, oval: true } }));
   const toggle = (t: TraitId) => setTraits(traits.includes(t) ? traits.filter((x) => x !== t) : traits.length < MAX_TRAITS ? [...traits, t] : traits);
   const chosen = barons.find((b) => b.id === pick);
   return (
@@ -217,4 +217,5 @@ export function NewGame({ scenario, rules, onStart, onCancel }: { scenario: Rail
     </div>
   );
 }
+
 

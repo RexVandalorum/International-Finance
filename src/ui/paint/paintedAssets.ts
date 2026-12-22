@@ -10,6 +10,9 @@ export function paintedLayers(value: unknown) {
   const sitter = assets['sitter-' + design.sitter];
   const backdrop = assets['background-' + design.backdrop];
   const ornament = design.version >= 2 && design.ornament !== 'none' ? assets['ornament-' + design.ornament] : undefined;
-  return sitter && backdrop ? { design, sitter, backdrop, ornament } : undefined;
+  const hair=design.version===4 && design.grooming ? assets['hair-'+design.grooming.hair] : undefined;
+  const beard=design.version===4 && design.grooming ? assets['beard-'+design.grooming.beard] : undefined;
+  return sitter && backdrop ? { design, sitter, backdrop, ornament, hair, beard } : undefined;
 }
+
 

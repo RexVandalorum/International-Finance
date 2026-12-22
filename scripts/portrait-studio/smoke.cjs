@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 const { pathToFileURL } = require('url');
 const path = require('path');
 const assert = require('node:assert/strict');
-const url = pathToFileURL(path.resolve('playtest/The Iron Barons - P2B Face Editor.html')).href;
+const url = pathToFileURL(path.resolve('playtest/The Iron Barons - P2C Portrait Grooming.html')).href;
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: ['--no-sandbox'] });
   try {
@@ -47,7 +47,8 @@ const url = pathToFileURL(path.resolve('playtest/The Iron Barons - P2B Face Edit
       assert.match(await fabric.getAttribute('class'),/fabric-slate/);
       assert.equal(await ornament.getAttribute('src'),'data:image/webp;base64,'+require('fs').readFileSync('src/assets/portraits/painted/ornament-silver.webp').toString('base64'));
       await page.getByText('Fine-tune face',{exact:true}).click();
-      await page.getByLabel('Skin tone',{exact:true}).selectOption('brown');
+      assert.deepEqual(await page.getByLabel('Skin tone',{exact:true}).locator('option').evaluateAll(els=>els.map(e=>e.value)),['original','light','medium','olive','tan']);
+      await page.getByLabel('Skin tone',{exact:true}).selectOption('tan');
       await page.waitForFunction(()=>document.querySelector('.studio-easel .painted-portrait-sitter')?.getAttribute('src')?.startsWith('data:image/png'));
       const tinted=await preview.getAttribute('src');
       await page.getByLabel('Nose width',{exact:true}).fill('2');
@@ -68,10 +69,41 @@ const url = pathToFileURL(path.resolve('playtest/The Iron Barons - P2B Face Edit
       await page.getByLabel('Setting',{exact:true}).selectOption('library');
       await page.getByLabel('Fabric tone',{exact:true}).selectOption('charcoal');
       await page.getByLabel('Ornament',{exact:true}).selectOption('rosette');
-      if(!await page.locator('.painted-face-editor').evaluate(el=>el.open)) await page.locator('.painted-face-editor summary').click();
+      if(!await page.locator('.painted-face-editor:not(.painted-grooming-editor)').evaluate(el=>el.open)) await page.locator('.painted-face-editor:not(.painted-grooming-editor) summary').click();
       await page.getByLabel('Skin tone',{exact:true}).selectOption('olive');
       await page.getByLabel('Jaw width',{exact:true}).fill('2');
       await page.waitForFunction(()=>document.querySelector('.studio-easel .painted-portrait-sitter')?.getAttribute('src')?.startsWith('data:image/png'));
+      await preview.evaluate(el=>el.decode());
+      await page.getByLabel('Grooming-ready faces only').check();
+      assert.equal(await faces.count(),3);
+      await faces.first().click();
+      await page.getByText('Hair and facial hair',{exact:true}).click();
+      const waitChanged=async(previous)=>page.waitForFunction(p=>{const s=document.querySelector('.studio-easel .painted-portrait-sitter')?.getAttribute('src');return s?.startsWith('data:image/png') && s!==p;},previous);
+      await waitChanged('');
+      const initialHair=await preview.getAttribute('src');
+      await page.getByLabel('Hairstyle',{exact:true}).selectOption('braided');
+      await waitChanged(initialHair);
+      const braided=await preview.getAttribute('src');
+      await page.getByLabel('Hair color',{exact:true}).selectOption('auburn');
+      await waitChanged(braided);
+      await preview.evaluate(el=>el.decode());
+      await page.screenshot({path:'playtest/grooming-woman-'+viewport.width+'.png',fullPage:true});
+      await page.getByLabel('Face group',{exact:true}).selectOption('male');
+      assert.equal(await faces.count(),6);
+      await faces.first().click();
+      await waitChanged('');
+      const maleHair=await preview.getAttribute('src');
+      await page.getByLabel('Hairstyle',{exact:true}).selectOption('swept');
+      await waitChanged(maleHair);
+      const swept=await preview.getAttribute('src');
+      await page.getByLabel('Facial hair',{exact:true}).selectOption('handlebar');
+      await waitChanged(swept);
+      const mustache=await preview.getAttribute('src');
+      await page.getByLabel('Facial hair color',{exact:true}).selectOption('grey');
+      await waitChanged(mustache);
+      const coloured=await preview.getAttribute('src');
+      await page.getByLabel('Hair color',{exact:true}).selectOption('auburn');
+      await waitChanged(coloured);
       await preview.evaluate(el=>el.decode());
       await page.screenshot({path:'playtest/studio-'+viewport.width+'.png',fullPage:true});
       const chosen=await preview.getAttribute('src');
@@ -89,9 +121,10 @@ const url = pathToFileURL(path.resolve('playtest/The Iron Barons - P2B Face Edit
       assert.match(await page.locator('.painted-portrait-fabric').first().getAttribute('class'),/fabric-charcoal/);
       assert.equal(await live.evaluate(el=>getComputedStyle(el).imageRendering),'auto');
       assert.deepEqual(errors,[]);
-      console.log('PASS',viewport.width,'face editor, reset and edited-pixel persistence, expanded library, gender/age filters, independent fabric and ornament, randomize, historical fallback and in-game persistence, offline');
+      console.log('PASS',viewport.width,'five skin tones, male/female grooming, independent hair and beard colors, face editor, reset and edited-pixel persistence, expanded library, gender/age filters, independent fabric and ornament, randomize, historical fallback and in-game persistence, offline');
       await ctx.close();
     }
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1});
+
 
