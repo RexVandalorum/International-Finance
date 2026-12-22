@@ -1,86 +1,83 @@
-/* A period command desk. All colors, currency, fonts and controls inherit the live game theme. */
-.barons-desk{min-width:0;min-height:0;background:var(--ground);color:var(--ink);font-family:var(--font-body,Georgia,serif)}
-.baron-desk-sheet{min-width:0;margin:0;padding:0 0 10px}
-.baron-desk-title{display:flex;justify-content:space-between;align-items:flex-start;flex-direction:column;gap:5px;margin-bottom:13px;padding-bottom:10px;border-bottom:3px double var(--ornament)}
-.baron-desk-title h2{font-family:var(--font-display,Georgia,serif);font-size:1.65rem;line-height:1.08;margin:0;color:var(--ink)}
-.baron-desk-title p{margin:3px 0 0;color:var(--ink-soft);font-size:.85rem}.baron-desk-title a{color:var(--ink);font-size:.86rem;text-decoration:underline;text-underline-offset:3px}
-.baron-summary{background:var(--bar-bg);color:var(--bar-fg);border:3px double color-mix(in srgb,var(--bar-fg) 45%,var(--bar-bg));padding:10px 12px;margin-bottom:10px}
-.baron-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
-.baron-metric{min-width:0;padding-right:10px;border-right:1px solid color-mix(in srgb,var(--bar-fg) 30%,var(--bar-bg))}
-.baron-metric:last-child{border-right:0}.baron-metric dt{font-size:.78rem;color:inherit;font-weight:500;line-height:1.2}
-.baron-metric dd{font-size:1.2rem;font-variant-numeric:tabular-nums;font-weight:700;line-height:1.15;margin:5px 0;overflow-wrap:anywhere}
-.baron-metric-note{font-size:.72rem;line-height:1.25;color:inherit}
-.baron-summary .up{color:#b4d4a2}.baron-summary .down{color:#ffb5a5}.baron-summary-foot{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:14px;row-gap:6px;border-top:1px solid color-mix(in srgb,var(--bar-fg) 30%,var(--bar-bg));margin-top:12px;padding-top:9px;font-size:.78rem}
-.baron-summary-foot button.link{color:var(--bar-fg);text-decoration:underline;text-underline-offset:3px;min-height:30px}
-.baron-grid{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"notices" "companies" "market" "politics";gap:10px;align-items:start}
-.baron-panel{background:var(--paper);border:1px solid var(--rule);padding:10px 12px;min-width:0}
-.baron-companies{grid-area:companies}.baron-notices{grid-area:notices}.baron-market{grid-area:market}.baron-politics{grid-area:politics}
-.baron-section-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px;border-bottom:3px double var(--rule);margin-bottom:12px;padding-bottom:6px}
-.baron-section-head h3{margin:0;font:700 1.15rem/1.2 var(--font-display,Georgia,serif);color:var(--ink);letter-spacing:0}
-.barons-desk button.link{color:var(--accent);font:inherit;text-decoration:underline;text-underline-offset:3px;text-align:left;line-height:1.2;padding:4px 0;min-height:30px;max-width:100%;overflow-wrap:anywhere}
-.baron-summary .baron-summary-foot button.link{color:var(--bar-fg)}
-.baron-section-head button.link{font-size:.8rem}
-.baron-note{font-size:.76rem;color:var(--ink-soft);line-height:1.45;margin:6px 0}
-.baron-road-briefs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:9px;margin-bottom:8px}
-.baron-road-brief{border:1px solid var(--rule);padding:10px;background:var(--paper-row);min-width:0}
-.baron-road-brief h4,.baron-notice h4,.baron-panel h4{font-family:var(--font-display,Georgia,serif);font-size:1rem;line-height:1.25;margin:0 0 5px;color:var(--ink)}
-.baron-road-brief .baron-job{display:grid;gap:3px;font-size:.79rem;margin-top:8px}
-.baron-job>div{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-.baron-job progress{width:100%;height:8px;accent-color:var(--accent)}
-.baron-job small{color:var(--ink-soft)}
-.baron-notice-list{display:grid;gap:10px}.baron-notice{border:1px solid var(--rule);border-left:4px solid var(--ornament);padding:10px 12px;background:var(--paper-row)}
-.baron-notice.priority-0{border-left-color:var(--alert)}.baron-notice.priority-0 .baron-notice-context strong{color:var(--down)}
-.baron-notice.priority-1{border-left-color:var(--accent)}
-.baron-notice-context{font-size:.7rem;color:var(--ink-soft);line-height:1.2;margin:0 0 5px}.baron-notice h4{font-size:1.15rem}
-.baron-notice p:not(.baron-notice-context){font-size:.82rem;line-height:1.4;margin:0 0 4px}
-.baron-brief{margin:0 0 15px}.baron-brief>div{display:flex;justify-content:space-between;gap:6px;border-bottom:1px solid var(--rule);padding:5px 0;font-size:.8rem}.baron-brief dt{color:var(--ink-soft)}.baron-brief dd{margin:0;text-align:right;font-weight:700}
-.baron-movers,.baron-events,.baron-news{list-style:none;margin:0 0 12px;padding:0}
-.baron-movers li,.baron-events li,.baron-news li{border-bottom:1px solid var(--rule);padding:6px 0;font-size:.81rem;line-height:1.35}
-.baron-movers li{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}.baron-events small{display:block;color:var(--ink-soft)}
-.baron-empty{padding:15px 0}.baron-empty button{margin-right:12px}
-/* Both desk views occupy the original left drawer; the map is never replaced. */
-.stage .drawer.baron-drawer{padding:12px 12px 24px;gap:10px;overflow-x:hidden;container-type:inline-size}
+/* Keep the game map mounted beside the Desk. All breakpoints below respond
+   to the drawer itself, including when the player drags its width. */
+.stage .drawer.baron-drawer{padding:12px;gap:0;overflow-x:hidden;container-type:inline-size}
 .stage .drawer.baron-drawer>.close{display:block;z-index:6;margin:0;position:sticky;top:0;grid-row:1;grid-column:1;align-self:start;justify-self:end}
-.baron-desk-tabs{position:sticky;top:0;z-index:4;background:var(--paper);padding-right:42px;margin:0;min-height:34px;display:flex;flex-wrap:wrap;grid-row:1;grid-column:1;align-self:start}
-.baron-desk-tabs button{min-height:34px}
-.baron-metric:nth-child(2n){border-right:0}
-.baron-summary-foot{display:flex;flex-wrap:wrap;gap:2px 10px}
-.baron-summary-foot>span{flex-basis:100%}
-.baron-summary-foot button.link{min-height:26px}
-.baron-metric:last-child{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;align-items:baseline;border-top:1px solid color-mix(in srgb,var(--bar-fg) 30%,var(--bar-bg));padding:7px 0 0}
-.baron-metric:last-child dd{margin:0;text-align:right}
-.baron-metric:last-child .baron-metric-note{grid-column:1/-1}
-.baron-panel .company-accounts{margin-bottom:8px}
-.company-accounts{min-width:0;container-type:inline-size}
-.company-view-tools{padding:3px 0 7px}
-.company-table-scroll{max-width:100%;overflow-x:auto}
-.company-table{width:100%;font-variant-numeric:tabular-nums}
-.company-table th[scope=row]{text-align:left}
-.company-table td small{display:block;color:var(--ink-soft);font-size:.72rem;font-weight:400}
-.company-table td.num{white-space:normal;overflow-wrap:anywhere}
-.company-table th,.company-table td{vertical-align:top}
-.company-accounts .view-bar{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
-.company-accounts .view-editor{min-width:0;max-width:100%}
-.company-accounts .col-group,.company-accounts .col-order{flex-wrap:wrap}
-.company-accounts .view-editor-head{flex-wrap:wrap}
-.company-accounts input[type=text]{max-width:100%}
-/* On narrow panels the same selected columns read as labelled company cards.
- * A widened drawer or pop-up uses a normal, horizontally scrollable table. */
-@container (max-width:620px){
-  .company-table{display:block}
-  .company-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .company-table tbody{display:grid;gap:8px}
-  .company-table tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px;border:1px solid var(--rule);background:var(--paper-row);padding:8px}
-  .company-table th[scope=row]{grid-column:1/-1;border-bottom:1px solid var(--rule);padding:2px 0 6px;white-space:normal;overflow-wrap:anywhere}
-  .company-table td.num{display:block;text-align:left;padding:5px 0;border:0;font-weight:600}
-  .company-table td::before{content:attr(data-label);display:block;color:var(--ink-soft);font-size:.72rem;font-weight:400}
+.barons-desk{grid-row:1;grid-column:1;min-width:0;max-width:100%;color:var(--ink);font-size:.91rem;line-height:1.35;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;padding-bottom:1rem}
+.modal.report:has(.desk-modal){display:block;overflow-y:auto;max-height:88vh;width:min(820px,94vw);container-type:inline-size;padding:18px}
+.barons-desk :is(h2,h3,h4,p,ul,ol,dl){margin:0}
+.barons-desk h2{font:600 1.65rem/1.18 var(--font-display,Georgia,serif);padding-right:36px}
+.barons-desk small,.desk-facts dt{font-size:.8rem;color:var(--ink-soft);display:block}
+.barons-desk label{display:flex;align-items:center;gap:6px}
+.barons-desk :is(select,input[type=search]){background:var(--paper);border:1px solid var(--rule);color:var(--ink);font:inherit;padding:5px;min-width:0;max-width:100%;border-radius:3px}
+.barons-desk input[type=checkbox]{margin:0;width:16px;height:16px;accent-color:var(--bar-bg)}
+.barons-desk input[type=search]{width:100%}
+.barons-desk button{min-height:29px;white-space:normal}
+.barons-desk button.link{font-size:inherit;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.barons-desk summary{cursor:pointer;padding:6px 0;font-weight:600}
+.barons-desk :is(button,select,summary,input):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.desk-row{display:flex;align-items:center;justify-content:space-between;gap:3px 8px;flex-wrap:wrap}
+.desk-head{display:grid;gap:7px;padding:1px 0 9px}
+.desk-period,.desk-range,.desk-tabs,.desk-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.desk-range,.desk-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+.desk-range label{display:grid;gap:2px}
+.desk-delivery{font-size:.86rem}
+.desk-tabs{position:sticky;top:0;background:var(--ground);z-index:3;grid-template-columns:repeat(6,minmax(0,1fr));border-block:3px double var(--ornament);padding:6px 0}
+.baron-drawer .desk-tabs{padding-right:32px}
+.desk-tabs button,.desk-period button{font-size:.87rem;min-height:33px;padding:4px 2px;letter-spacing:0;text-transform:none;line-height:1.1}
+.desk-tabs button{grid-column:span 2;background:var(--paper-row);color:var(--ink);box-shadow:none;border:1px solid var(--rule)}
+.desk-tabs button:nth-child(-n+2){grid-column:span 3}
+.barons-desk button:is([aria-selected=true],[aria-pressed=true]){background:var(--bar-bg);color:var(--bar-fg);border-color:var(--bar-bg)}
+.desk-tabs button:hover,.desk-period button:hover{box-shadow:inset 0 -3px var(--ornament)}
+.desk-edit{margin:10px 0 8px;font-size:1rem}
+.desk-edit button{font-size:.86rem}
+.tile-editor,.desk-tile,.desk-books,.desk-company{border:1px solid var(--rule);background:var(--paper);padding:10px;min-width:0}
+.tile-editor{margin:0 0 10px}
+.tile-editor .desk-row{padding:5px 0;border-bottom:1px solid var(--rule)}
+.tile-editor button{min-width:32px}
+.tile-editor span{display:flex;gap:4px}
+.desk-tiles,.desk-facts,.desk-balances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.desk-tile{display:flex;flex-direction:column;align-items:stretch;gap:4px;background:var(--paper-row);border-top:2px solid var(--ornament);box-shadow:0 2px 3px #2519000c}
+.desk-tile h3{display:flex;align-items:center;gap:6px;font-size:1rem;line-height:1.1;letter-spacing:0;text-transform:none;margin-bottom:3px}
+.desk-tile h3 svg{flex-shrink:0}
+.desk-tile>button.link{margin-top:auto;align-self:flex-start}
+.tile-figure,.desk-balances strong{font-size:clamp(1rem,5cqw,1.35rem);line-height:1.25}
+.desk-tile .desk-row{font-size:.85rem}
+.tile-wealth,.tile-priority,.tile-press{grid-column:1/-1}
+.tile-wealth{background:var(--bar-bg);color:var(--bar-fg);border:3px double var(--ornament);padding:10px 12px}
+.tile-wealth :is(h3,small,strong,button.link){color:inherit}
+.tile-wealth small{opacity:.9}
+.desk-balances{padding:5px 0 8px;border-block:1px solid color-mix(in srgb,currentColor 30%,transparent)}
+.desk-balances>div+div{border-left:1px solid color-mix(in srgb,currentColor 30%,transparent);padding-left:10px}
+.desk-notice+.desk-notice{border-top:1px solid var(--rule);padding-top:8px}
+.desk-page,.desk-company[open],.desk-books[open]{display:grid;gap:10px;min-width:0}
+.desk-page,.desk-books,.desk-company{margin-top:10px}
+.desk-page h3{font-size:1.2rem}
+.desk-company summary small{margin-left:17px;font-weight:400}
+.desk-facts div{padding:4px;background:var(--paper-row)}
+.desk-facts dd{margin:0;font-weight:600}
+.desk-list{padding:0;list-style:none}
+.desk-list li{border-top:1px solid var(--rule);padding:8px 0}
+.barons-desk :is(.holdings,.view-editor,.company-accounts,.period-gazette,.report-you,.report-road,.report-cols,.report-you>div,.report-cols>div){max-width:100%;min-width:0;overflow-x:auto}
+.barons-desk :is(.view-bar,.col-group,.col-order,.view-editor-head,.table-bar,.paper-stand){display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.barons-desk .report-table{width:100%}
+.barons-desk .holdings .scroll{overflow-x:auto}
+@container (min-width:540px){
+  .desk-tabs{grid-template-columns:1fr 1.35fr 1.15fr 1.25fr .85fr}
+  .desk-tabs button:nth-child(n){grid-column:auto}
+  .desk-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .tile-wealth,.tile-priority{grid-column:span 2}
+  .desk-facts{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container (max-width:365px){
+  .desk-tabs button,.desk-period button{font-size:.77rem}
+  .desk-tile{padding:7px}
+  .desk-tile h3{font-size:.91rem}
+  .desk-tile h3 svg{display:none}
+  .desk-delivery{font-size:.8rem}
+  .desk-filters{grid-template-columns:1fr}
 }
 @media (max-width:760px){
   .stage.desk-drawer-active .drawer.baron-drawer{left:0;right:auto;width:min(76vw,420px);padding:8px}
   .stage.desk-drawer-active .map-stage{margin-left:0}
   .drawer-rail button[aria-label="Baron’s Desk"] .rail-word{font-size:.55rem;line-height:1;max-width:44px}
-  .baron-desk-title h2{font-size:1.45rem}
-  .baron-summary,.baron-panel{padding:8px}
-  .baron-metric dd{font-size:1.04rem}
-  .baron-desk-tabs{padding-right:35px}
 }

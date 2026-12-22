@@ -1,3 +1,4 @@
+import { journalFor, restoreJournal, type DeskEntry } from './deskJournal';
 import { strategicActorActive } from './rivals';
 import { strategicCount, strategicEnabled, strategicPilot, STRATEGIC_MONTH_PACE } from './strategicTrades';
 // A save is untrusted JSON, not a RailGameState until checked. Version 0 is
@@ -293,7 +294,7 @@ export function validateGame(value: unknown): asserts value is RailGameState {
   }
 }
 
-export interface SaveEnvelope { format: typeof SAVE_FORMAT; version: typeof SAVE_VERSION; state: RailGameState }
+export interface SaveEnvelope { format: typeof SAVE_FORMAT; version: typeof SAVE_VERSION; state: RailGameState; deskJournal?: DeskEntry[] }
 
 // A live v6 state past its first review must not lose both the ledger and
 // the mode marker. Low-level legacy ticks without the two daily ledgers are
@@ -307,7 +308,8 @@ function validateLiveStrategy(state: RailGameState): void {
 export function makeSave(state: RailGameState): SaveEnvelope {
   validateGame(state);
   validateLiveStrategy(state);
-  return { format: SAVE_FORMAT, version: SAVE_VERSION, state };
+  const deskJournal = journalFor(state);
+  return { format: SAVE_FORMAT, version: SAVE_VERSION, state, ...(deskJournal.length ? {deskJournal} : {}) };
 }
 
 // The exact day was never recorded in v0/v1. The exchange week is the
@@ -379,6 +381,7 @@ export function readSave(value: unknown): RailGameState {
     const state = entry.state;
     validateGame(state);
     validateLiveStrategy(state);
+    restoreJournal(state, entry.deskJournal);
     return state;
   }
   // Raw v0 saves also need the historical founder-basis repair. A raw

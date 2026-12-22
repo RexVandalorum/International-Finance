@@ -1,17 +1,10 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import type { WorthLine } from '../../sim/rail/worthBook';
 import { MONTH_NAMES, type RailGameState } from '../../sim/rail/railGame';
-import { buildReport, reportNewsPeriods, REPORT_LABEL, REPORT_MONTHS, type ReportEvery, type RoadReport, type Sums } from '../../sim/rail/report';
+import { buildReport, REPORT_MONTHS, type ReportEvery, type RoadReport, type Sums } from '../../sim/rail/report';
 import { formatDollars } from '../format';
 import { eighths } from './Ticker';
-import type { Selection } from './selection';
-import { RoadText } from './RoadText';
-import { worldOf } from '../../sim/rail/railGame';
-import { SPEED_WORD } from './EventPopup';
-import { PeriodGazette, type GazettePrefs } from './Gazette';
 import { cur } from '../../sim/rail/money';
-import { Holdings } from './Holdings';
-import { CompanyAccounts } from './CompanyAccounts';
 
 const KEY = 'international-finance:rail:report';
 const EVERY: ReportEvery[] = ['monthly', 'quarterly', 'yearly'];
@@ -127,7 +120,7 @@ function Books({ r, period }: { r: RoadReport; period: string }) {
   );
 }
 
-function Road({ r, period, onOpen, link }: { r: RoadReport; period: string; onOpen: () => void; link: (text: string) => ReactNode }) {
+export function Road({ r, period, onOpen, link }: { r: RoadReport; period: string; onOpen: () => void; link: (text: string) => ReactNode }) {
   const move = r.price - r.priceBefore;
   const multiYear = new Set(r.actions.flatMap((g) => g.items.map((x) => x.year))).size > 1;
   return (
@@ -183,27 +176,12 @@ function Road({ r, period, onOpen, link }: { r: RoadReport; period: string; onOp
   );
 }
 
-/** The report, in its drawer under the Gazette. One just come in stops the clock, and offers to start it again. */
-export function ReportPanel({ game, every, setEvery, onSelect, resumeSpeed = 0, morePending = false, onResume, gazettePrefs, setGazettePrefs, popUp, setPopUp, onClose }: { game: RailGameState; every: ReportEvery; setEvery: (e: ReportEvery) => void; onSelect: (s: Selection) => void; resumeSpeed?: number; morePending?: boolean; onResume?: () => void; gazettePrefs: GazettePrefs; setGazettePrefs: (p: GazettePrefs) => void; popUp?: boolean; setPopUp?: (v: boolean) => void; /** Given when the report is a pop-up window: put it away, the clock still stopped. */ onClose?: () => void }) {
+export function PersonalAccounts({game,every}:{game:RailGameState;every:ReportEvery}) {
   const r = buildReport(game, REPORT_MONTHS[every]);
   const period = every === 'monthly' ? 'Month' : every === 'quarterly' ? 'Quarter' : 'Year';
-  const span = r.from.year === r.to.year && r.from.month === r.to.month
-    ? `${MONTH_NAMES[r.to.month - 1]} ${r.to.year}`
-    : `${MONTH_NAMES[r.from.month - 1]}${r.from.year === r.to.year ? '' : ` ${r.from.year}`} to ${MONTH_NAMES[r.to.month - 1]} ${r.to.year}`;
   const gain = r.worth - r.worthBefore;
-  const { network } = worldOf(game);
-  const link = (text: string) => <RoadText text={text} network={network} onSelect={onSelect} />;
-  const tabs = [
-    { id: 'you', label: 'You' },
-    { id: 'dealings', label: 'Your dealings' },
-    { id: 'news', label: 'The news' },
-    { id: 'roads', label: 'Your roads' },
-    ...r.roads.map((road) => ({ id: `road:${road.id}`, label: road.short ?? road.name })),
-  ];
-  const [tab0, setTab] = useState('you');
   const [householdOpen, setHouseholdOpen] = useState(false);
   const [illicitOpen, setIllicitOpen] = useState(false);
-  const tab = tabs.some((t) => t.id === tab0) ? tab0 : 'you';
   const [openLines, setOpenLines] = useState<Record<string, boolean>>({});
   const household = (
     <>
@@ -242,34 +220,7 @@ export function ReportPanel({ game, every, setEvery, onSelect, resumeSpeed = 0, 
     </>
   );
   return (
-    <section className={onClose ? 'report-window' : 'report report-drawer'} aria-label={`${REPORT_LABEL[every]} report`}>
-        <header className="report-head">
-          <div>
-            <p className="label">{REPORT_LABEL[every]} report</p>
-            <h2>{span}</h2>
-            <p className="quiet small">{game.monthClose?.reports ? 'Completed accounts — balances fixed at close' : game.archive.length ? 'Older accounts — historic results, live balances until the next close' : 'No completed month yet — live account'}</p>
-          </div>
-          <div className="report-head-tools">
-            {setPopUp && (
-              <label className="check small report-popup-box" data-tip="Automatically pause and open a report window at the selected reporting interval. Untick to open the Reports tab of the Baron’s Desk instead.">
-                <input type="checkbox" checked={!!popUp} onChange={(e) => setPopUp(e.target.checked)} />
-                Pop up automatically
-              </label>
-            )}
-            <div className="segmented" role="group" aria-label="How often the report comes">
-              {EVERY.map((e) => <button key={e} className={every === e ? 'active' : ''} aria-pressed={every === e} onClick={() => setEvery(e)}>{REPORT_LABEL[e]}</button>)}
-            </div>
-          </div>
-        </header>
-
-        <nav className="detail-tabs report-tabs" role="tablist" aria-label="Parts of the report">
-          {tabs.map((t) => (
-            <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>{t.label}</button>
-          ))}
-        </nav>
-
-        {tab === 'you' && <>
-        <section className="report-you">
+<section className="report-you">
           <div>
             <h3>Your Own Account</h3>
             {every === 'monthly' && game.monthClose && (
@@ -309,74 +260,5 @@ export function ReportPanel({ game, every, setEvery, onSelect, resumeSpeed = 0, 
               <p className="quiet small">Income your money earns and what your life costs, before anything you make or lose on prices.</p>
           </div>
         </section>
-        <section className="report-you">
-          <div className="report-wide">
-              <p className="quiet small">Holdings at quoted prices; the net worth account excludes your own immediate price impact.</p>
-              <Holdings positions={r.positions} onRoad={(id) => onSelect({ kind: 'railroad', id })} />
-          </div>
-        </section>
-        </>}
-
-        {tab === 'dealings' && <section className="report-you">
-          <div>
-            <h3>Your Dealings</h3>
-            {r.dealings.length === 0 ? <p className="quiet small">You neither bought nor sold on the market this {period.toLowerCase()}.</p> : (
-              <>
-                <p className="small">
-                  Bought {formatDollars(r.dealings.filter((d) => d.side === 'buy').reduce((s, d) => s + d.amount, 0))}, sold {formatDollars(r.dealings.filter((d) => d.side === 'sell').reduce((s, d) => s + d.amount, 0))}, in {r.dealings.length} {r.dealings.length === 1 ? 'trade' : 'trades'}.
-                </p>
-                <table className="report-table dealings">
-                  <tbody>
-                    {r.dealings.map((d, i) => (
-                      <tr key={i}>
-                        <td className="quiet">{MONTH_NAMES[d.month - 1]!.slice(0, 3)}</td>
-                        <td className={d.side === 'buy' ? 'up' : 'down'}>{d.pool ? (d.side === 'buy' ? 'Put in' : 'Paid out') : d.short ? (d.side === 'buy' ? 'Covered' : 'Shorted') : d.side === 'buy' ? 'Bought' : 'Sold'}</td>
-                        <th scope="row">{d.railroad ? <button className="link" onClick={() => onSelect({ kind: 'railroad', id: d.railroad! })}>{d.name}</button> : d.name}</th>
-                        <td className="num">{d.qty}{d.margin ? ', margin' : ''}</td>
-                        <td className="num">{formatDollars(d.amount)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </>
-            )}
-          </div>
-          <div>
-            <h3>Private Life</h3>
-            {r.diary.length === 0 ? <p className="quiet small">Nothing worth writing down. You were at the office.</p> : (
-              <ul className="report-diary">
-                {r.diary.map((d, i) => <li key={i}><time>{d.day ? `${d.day} ` : ''}{MONTH_NAMES[d.month - 1]!.slice(0, 3)}</time>{link(d.text)}</li>)}
-              </ul>
-            )}
-          </div>
-        </section>}
-
-        {tab === 'news' && <PeriodGazette game={game} network={network} months={reportNewsPeriods(game, r.months)} prefs={gazettePrefs} setPrefs={setGazettePrefs} onSelect={onSelect} />}
-
-        {tab === 'roads' && <section aria-label="Company comparison" className="report-company-comparison">
-          <h3>Your roads · {period.toLowerCase()} accounts</h3>
-          <p className="quiet small">{game.monthClose?.reports ? 'Completed period results and balances fixed at close.' : 'Historic results; balances may be live until the next close.'} Select a company for its full report.</p>
-          <CompanyAccounts mode="period" rows={r.roads.map(road=>{
-            const works=road.building.filter(b=>!b.waiting),budget=works.reduce((sum,b)=>sum+Math.max(0,b.cost),0),spent=works.reduce((sum,b)=>sum+Math.max(0,b.spent),0);
-            return ({
-            id:road.id,name:road.name,ownership:road.shares>0?road.yours/road.shares:undefined,
-            treasury:road.treasury,net:road.now.net,gross:road.now.gross,expenses:road.now.expenses,interest:road.now.interest,
-            ratio:road.now.gross>0?road.now.expenses/road.now.gross:undefined,bonds:road.bonds,price:road.price,
-            dividend:road.dividend,condition:road.condition,miles:road.miles,status:road.strike?'Strike':'No strike recorded',
-            priorNet:road.before?.net,priceChange:road.priceBefore>0?road.price/road.priceBefore-1:undefined,
-            constructionCount:works.length,constructionRemaining:budget>0?Math.max(0,budget-spent):undefined,constructionProgress:budget>0?Math.min(1,spent/budget):undefined,
-          });})} onRoad={id=>setTab(`road:${id}`)}/>
-        </section>}
-        {r.roads.filter((road) => tab === `road:${road.id}`).map((road) => (
-          <Road key={road.id} r={road} period={period} link={link} onOpen={() => onSelect({ kind: 'railroad', id: road.id })} />
-        ))}
-
-        {(onClose || (resumeSpeed > 0 && onResume)) && (
-          <div className="report-actions">
-            {onClose && <button className={resumeSpeed > 0 && onResume ? 'secondary' : 'primary'} autoFocus={!(resumeSpeed > 0 && onResume)} onClick={onClose}>Carry on, paused</button>}
-            {resumeSpeed > 0 && onResume && <button className="primary" autoFocus onClick={onResume} data-tip={`The clock stopped for the report. The next comes ${every === 'monthly' ? 'next month' : every === 'quarterly' ? 'next quarter' : 'in January'}.`}>{morePending ? 'Review next notice' : `Carry on at ${SPEED_WORD[resumeSpeed] ?? 'speed'}`}</button>}
-          </div>
-        )}
-    </section>
-  );
+          );
 }

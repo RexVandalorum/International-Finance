@@ -1,10 +1,11 @@
+import { attachJournal, journalFor, recordOrder } from '../../sim/rail/deskJournal';
 import { BaronsDesk } from './BaronsDesk';
 import type { DeskTarget } from './deskModel';
 import { dateAt } from '../../sim/rail/chronology';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { isMania } from '../../sim/rail/era';
 import { Ticker, useTickerPrefs } from './Ticker';
-import { ReportPanel, useReportEvery, useReportPopUp } from './Report';
+import { useReportEvery, useReportPopUp } from './Report';
 import { reportDue } from '../../sim/rail/report';
 import type { Network } from '../../sim/rail/network';
 import { FloatWindow } from './FloatWindow';
@@ -263,10 +264,12 @@ export function RailApp() {
   const [settlementActivity, setSettlementActivity] = useState<SettlementActivity | null>(null);
   const [settlementError, setSettlementError] = useState<string>();
   const pauseClock = useRef<() => void>(() => {});
+  const journal = useRef(journalFor(game));
   const sessionRef = useRef<SimulationSession | null>(null);
   if (!sessionRef.current) {
-    sessionRef.current = new SimulationSession(game, setGame,
+    sessionRef.current = new SimulationSession(game, next => { attachJournal(next, journal.current); setGame(next); },
       (before, after, action) => {
+        journal.current = recordOrder(journal.current, before, after, action);
         // A newly chartered company asks for its officers at once.
         if (action.type === 'found' && after !== before) {
           const id = `own-${before.nextId}`;
@@ -560,6 +563,7 @@ export function RailApp() {
   const replaceGame = (g: RailGameState) => {
     clock.reset();
     lastSaved.current = null;
+    journal.current = journalFor(g);
     const discarded = session.replace(g);
     setSettlementError(undefined);
     setSimulationNotice(discarded ? `${discarded} queued command(s) belonged to the game you replaced and were discarded.` : undefined);
@@ -676,11 +680,21 @@ export function RailApp() {
     return () => window.removeEventListener('keydown', down);
   }, []);
 
-  // 'report' is the accounts tab of the same drawer, not a second navigation item.
+  // Q opens the same Desk anchored to the most recent completed period.
   // Keeping the internal ID preserves the existing report-delivery pause gate.
   const deskSurface = drawer === 'desk' || drawer === 'report';
+  const showDesk = (closed:boolean, modal=false) => {
+    const due = primaryPause === (modal ? 'report-window' : 'report');
+    return <BaronsDesk key={due?'due-'+turn:closed?'closed':'live'} game={game} network={network} worth={worth}
+      closed={closed} modal={modal} gazettePrefs={gazettePrefs}
+      every={reportEvery} setEvery={setReportEvery} popUp={reportPopUp} setPopUp={setReportPopUp}
+      onSelect={s=>{if(modal) dismissReport();select(s);}}
+      onTarget={t=>{if(modal) dismissReport();deskTarget(t);}}
+      resumeSpeed={due?clock.resumeSpeed:0} morePending={reasons.length>1} onResume={resumeReport}
+      onClose={due?()=>{dismissReport();if(!modal)setDrawer('desk');}:undefined}/>;
+  };
   const content: Record<Drawer, () => ReactNode> = {
-    desk: () => <BaronsDesk game={game} network={network} worth={worth} onTarget={deskTarget} onSelect={select} reportEvery={reportEvery} reportPopUp={reportPopUp} />,
+    desk: () => showDesk(false),
     railroads: () => <ShareList network={network} game={game} act={act} selection={selection} onSelect={select} onCover={onCover} expand={shareOpen} />,
     industry: () => <IndustryDrawer network={network} game={game} act={act} pick={industryPick} setPick={setIndustryPick} />,
     construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} pick={pick} setPick={setPick} />,
@@ -693,9 +707,7 @@ export function RailApp() {
     ),
     agents: () => <AgentsPanel game={game} act={act} onPolitics={() => setDrawer('politics')} />,
     personal: () => <PersonalPanel network={network} game={game} act={act} requestedTab={personalRequest} />,
-    report: () => <ReportPanel game={game} every={reportEvery} setEvery={setReportEvery} onSelect={select}
-      resumeSpeed={primaryPause === 'report' ? clock.resumeSpeed : 0} morePending={reasons.length > 1} onResume={resumeReport}
-      gazettePrefs={gazettePrefs} setGazettePrefs={setGazettePrefs} popUp={reportPopUp} setPopUp={setReportPopUp} />,
+    report: () => showDesk(true),
     gazette: () => <Gazette game={game} network={network} day={clock.day} prefs={gazettePrefs} setPrefs={setGazettePrefs} onSelect={select} />,
   };
 
@@ -803,9 +815,7 @@ export function RailApp() {
       {primaryPause === 'report-window' && (
         <div className="modal-back" role="dialog" aria-modal="true" aria-label="Report">
           <div className="modal report">
-            <ReportPanel game={game} every={reportEvery} setEvery={setReportEvery} onSelect={(s) => { select(s); dismissReport(); }}
-              resumeSpeed={clock.resumeSpeed} morePending={reasons.length > 1} onResume={resumeReport} onClose={dismissReport}
-              gazettePrefs={gazettePrefs} setGazettePrefs={setGazettePrefs} popUp={reportPopUp} setPopUp={setReportPopUp} />
+            {showDesk(true,true)}
           </div>
         </div>
       )}
@@ -856,10 +866,6 @@ export function RailApp() {
         {drawer && (
           <aside className={deskSurface ? 'drawer baron-drawer' : 'drawer'} aria-label={deskSurface ? 'Baron’s Desk' : DRAWERS.find((d) => d.id === drawer)!.label}>
             <button className="close" aria-label="Close drawer" onClick={() => setDrawer(null)}>×</button>
-            {deskSurface && <nav className="detail-tabs baron-desk-tabs" role="tablist" aria-label="Baron’s Desk views">
-              <button type="button" role="tab" aria-selected={drawer === 'desk'} className={drawer === 'desk' ? 'active' : ''} onClick={() => setDrawer('desk')}>Overview</button>
-              <button type="button" role="tab" aria-selected={drawer === 'report'} className={drawer === 'report' ? 'active' : ''} onClick={() => setDrawer('report')}>Reports</button>
-            </nav>}
             {drawer === 'gazette' ? (
               <GazetteOptions prefs={gazettePrefs} setPrefs={setGazettePrefs}
                 bubble={triggerOn(alertPrefs, TRIGGERS.find((t) => t.id === 'news')!)} setBubble={(on) => setAlert('news', on)} />

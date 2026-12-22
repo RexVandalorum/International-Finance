@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'src/ui/rail/**'
+      - 'src/sim/rail/**'
       - 'scripts/step5a/**'
       - '.github/workflows/step-5a-desk.yml'
   workflow_dispatch:

@@ -13,7 +13,7 @@ export type CompanyRow = {
   condition?: number; miles?: number; constructionRemaining?: number;
   constructionProgress?: number; constructionCount?: number; nextDebt?: number; nextDebtDate?: string;
   priorNet?: number; priceChange?: number; resultDate?: string; coverageDate?: string;
-  status?: string;
+  status?: string; category?:string; capital?:number; paid?:number;
 };
 type Mode = 'live' | 'period';
 type Col = { label: string; tip: string; show: (r: CompanyRow) => ReactNode; tone?: (r: CompanyRow) => string; };
@@ -40,15 +40,17 @@ const COLS: Record<string, Col> = {
   constructionProgress: { label: 'Works budget spent', tip: 'Share of active construction budget paid; not physical progress', show: r => pct(r.constructionProgress) },
   constructionCount: { label: 'Active works', tip: 'Count of recorded active construction contracts', show:r=>r.constructionCount===undefined?'—':r.constructionCount.toLocaleString('en-US') },
   nextDebt: { label: 'Next principal due', tip: 'Next recorded corporate principal maturity and date', show:r=><>{money(r.nextDebt)}{r.nextDebtDate&&<small>{r.nextDebtDate}</small>}</> },
+  capital:{label:'Capital invested',tip:'Total paid in to this private company',show:r=>money(r.capital)},
+  paid:{label:'Paid to you',tip:'Total distributions to date',show:r=>money(r.paid)},
   status: { label: 'Status', tip: 'Recorded status of the railroad', show: r => r.status ?? '—' },
 };
 const CHOICES: Record<Mode,string[]> = {
-  live: ['ownership','treasury','net','gross','expenses','interest','ratio','dividendCoverage','bonds','price','constructionCount','constructionRemaining','constructionProgress','nextDebt','status'],
-  period: ['ownership','treasury','net','gross','expenses','interest','ratio','bonds','price','dividend','condition','miles','priorNet','priceChange','constructionCount','constructionRemaining','constructionProgress','status'],
+  live: ['capital','paid','priceChange','ownership','treasury','net','gross','expenses','interest','ratio','dividendCoverage','bonds','price','constructionCount','constructionRemaining','constructionProgress','nextDebt','status'],
+  period: ['capital','paid','ownership','treasury','net','gross','expenses','interest','ratio','bonds','price','dividend','condition','miles','priorNet','priceChange','constructionCount','constructionRemaining','constructionProgress','status'],
 };
 type View = { id:string; name:string; cols:string[] };
 type Store = { views:View[]; active:string };
-const STANDARD: View = {id:'standard',name:'Standard',cols:['ownership','treasury','net','ratio','dividendCoverage']};
+const STANDARD: View = {id:'standard',name:'Standard',cols:['ownership','treasury','net','gross','price','priceChange','dividendCoverage','capital','paid']};
 const MAX = 8;
 const keys = (mode:Mode) => 'international-finance:rail:desk-company-views:'+mode;
 function load(mode:Mode):Store {
@@ -74,7 +76,7 @@ const subscribe=(l:()=>void)=>{listeners.add(l);return ()=>{listeners.delete(l);
 
 /** Uses the same named-view picker and reorderable column editor as Holdings.
  * A narrow drawer presents columns as ordered labelled cells rather than hiding them. */
-export function CompanyAccounts({rows,mode,onRoad}: {rows:CompanyRow[];mode:Mode;onRoad:(id:string)=>void}) {
+export function CompanyAccounts({rows,mode,renderDetail}: {rows:CompanyRow[];mode:Mode;renderDetail:(row:CompanyRow)=>ReactNode}) {
   const s=useSyncExternalStore(subscribe,()=>stores[mode]);
   const view=s.views.find(v=>v.id===s.active)??STANDARD;
   const [editing,setEditing]=useState(false);
@@ -94,14 +96,13 @@ export function CompanyAccounts({rows,mode,onRoad}: {rows:CompanyRow[];mode:Mode
         onNew={s.views.length<MAX?add:undefined} onEdit={view.id!==STANDARD.id?()=>setEditing(!editing):undefined} editing={editing}/>
     </div>
     {editing&&view.id!==STANDARD.id&&<ColumnViewEditor view={view} all={choices} change={setView} remove={()=>{save(mode,{views:stores[mode].views.filter(v=>v.id!==view.id),active:STANDARD.id});setEditing(false);}}/>}
-    <div className="company-table-scroll" tabIndex={0} role="region" aria-label="Company accounts table">
-      <table className="report-table company-table">
-        <thead><tr><th scope="col">Company</th>{cols.map(id=><th key={id} scope="col" className="num" data-tip={COLS[id]!.tip}>{COLS[id]!.label}</th>)}</tr></thead>
-        <tbody>{rows.map(r=><tr key={r.id}>
-          <th scope="row"><button type="button" className="link" onClick={()=>onRoad(r.id)}>{r.name}</button></th>
-          {cols.map(id=><td key={id} data-label={COLS[id]!.label} className={'num '+(COLS[id]!.tone?.(r)??'')}>{COLS[id]!.show(r)}</td>)}
-        </tr>)}</tbody>
-      </table>
-    </div>
+    {rows.map(r=><details className="desk-company" key={r.id}>
+      <summary><strong>{r.name}</strong><small>{r.category} · {r.status}</small></summary>
+      <dl className="desk-facts">{cols.filter(id=>id==='status'||r[id as keyof CompanyRow]!==undefined).map(id=>{
+        const col=COLS[id]!;
+        return <div key={id}><dt data-tip={col.tip}>{col.label}</dt><dd className={col.tone?.(r)}>{col.show(r)}</dd></div>;
+      })}</dl>
+      {renderDetail(r)}
+    </details>)}
   </div>;
 }

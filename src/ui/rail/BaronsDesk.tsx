@@ -1,102 +1,204 @@
-import { useMemo, type ReactNode } from 'react';
-import type { RailGameState } from '../../sim/rail/railGame';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { Network } from '../../sim/rail/network';
-import { isMania } from '../../sim/rail/era';
-import { formatDate, formatDollars, formatPct } from '../format';
+import type { RailGameState } from '../../sim/rail/railGame';
+import { periodIndex as index } from '../../sim/rail/monthClose';
+import { JOBS } from '../../sim/rail/agentJobs';
+import { buildReport, currentPositions, REPORT_LABEL, REPORT_MONTHS, type ReportEvery } from '../../sim/rail/report';
+import { formatDollars as money, formatPct } from '../format';
 import { buildDeskModel, when, type DeskTarget } from './deskModel';
-import { businessWord, moodWord } from './MarketDetail';
+import { deskHistory, deskCompanies, monthName, inRange, type Range } from './deskHistory';
+import { DeskTiles } from './DeskTiles';
 import { RoadText } from './RoadText';
 import { CompanyAccounts } from './CompanyAccounts';
-import type { ReportEvery } from '../../sim/rail/report';
+import { Holdings } from './Holdings';
+import { PeriodGazette, type GazettePrefs } from './Gazette';
+import { PersonalAccounts, Road } from './Report';
+import { FROM_LABEL } from './AgentWord';
+import { SPEED_WORD } from './EventPopup';
 import type { Selection } from './selection';
 import './baronsDesk.css';
 
-const money = (v: number | undefined) => v === undefined ? '—' : formatDollars(v);
-const pct = (v: number | undefined) => v === undefined ? '—' : formatPct(v);
-const signed = (v: number) => (v > 0 ? '+' : '') + formatDollars(v);
-const tone = (v: number | undefined) => v === undefined || v===0 ? '' : v>0 ? 'up' : 'down';
-function Change({value}: {value?: number}) {
-  return <small className={tone(value)}>{value===undefined ? 'No recorded comparison' : `${signed(value)} since recorded balance`}</small>;
-}
-function Metric({label,value,children}: {label:string;value:string;children?:ReactNode}) {
-  return <div className="baron-metric"><dt>{label}</dt><dd>{value}</dd>{children && <div className="baron-metric-note">{children}</div>}</div>;
-}
-function SectionHead({title,action,onClick}: {title:string;action:string;onClick:()=>void}) {
-  return <div className="baron-section-head"><h3>{title}</h3><button type="button" className="link" onClick={onClick}>{action}</button></div>;
-}
-export function BaronsDesk({game,network,worth,onTarget,onSelect,reportEvery,reportPopUp}: {
-  game:RailGameState;network:Network;worth:number;
+const periods={monthly:'Month',quarterly:'Quarter',yearly:'Year',custom:'Custom'};
+const tabs=['Overview','Your Dealings','Companies','Investments','Agents'] as const;
+type Tab=typeof tabs[number];
+type Props={
+  game:RailGameState;network:Network;worth:number;closed:boolean;modal:boolean;gazettePrefs:GazettePrefs;
   onTarget:(target:DeskTarget)=>void;onSelect:(s:Selection)=>void;
-  reportEvery:ReportEvery; reportPopUp:boolean;
-}) {
+  every:ReportEvery;setEvery:(e:ReportEvery)=>void;popUp:boolean;setPopUp:(v:boolean)=>void;
+  resumeSpeed:number;morePending:boolean;onResume:()=>void;onClose?:()=>void;
+};
+const delta=(v:number)=><span className={v<0?'down':v>0?'up':''}>{v>0?'+':''}{money(v)}</span>;
+const line=(label:string,value:ReactNode)=><div className="desk-row" key={label}><span>{label}</span><strong>{value}</strong></div>;
+type History=ReturnType<typeof deskHistory>;
+function Orders({items}:{items:History['actions']}){
+  return <ol className="desk-list">{items.map((a,i)=><li key={i}>
+    <small>{a.day?a.day+' ':''}{monthName(a.month)}</small>
+    <div className="desk-row"><strong>{a.title}</strong>{a.cash!==0&&delta(a.cash)}</div>{a.detail}
+  </li>)}</ol>;
+}
+export function BaronsDesk(p:Props){
+  const {game,network,worth,onTarget,onSelect,closed,modal}=p;
+  const [tab,setTab]=useState<Tab>('Overview');
+  const [period,setPeriod]=useState<keyof typeof periods>(closed?p.every:'quarterly');
+  const [query,setQuery]=useState('');
+  const [kind,setKind]=useState('');
+  const [sender,setSender]=useState('');
+  const today=index(game),last=game.archive[0]?index(game.archive[0]):today;
+  const earliest=game.archive.length?index(game.archive.at(-1)!):today;
+  const end=closed?last:today;
+  const [custom,setCustom]=useState<Range>({start:Math.max(earliest,end-2),end});
+  const range=period==='custom'?{start:Math.max(earliest,custom.start),end:Math.max(earliest,custom.end)}:
+    {start:Math.max(earliest,end-REPORT_MONTHS[period]+1),end};
+  const span=monthName(range.start)+(range.start===range.end?'':' – '+monthName(range.end));
+  const options=Array.from({length:today-earliest+1},(_,i)=>today-i);
   const model=useMemo(()=>buildDeskModel(game,network,worth),[game,network,worth]);
-  const roads=isMania(game.scenarioId)?'railways':'railroads';
-  return <section className="barons-desk" aria-label="Live overview">
-    <div className="baron-desk-sheet">
-      <header className="baron-desk-title">
-        <div><h2>The Baron’s Desk</h2><p>{game.player?.name ? `${game.player.name} · ` : ''}{network.scenario.name}</p></div>
-        <a href="#baron-notices" className={model.notices.some(n=>n.priority===0)?'down':''}>{model.notices.length ? `${model.notices.length} matter${model.notices.length===1?'':'s'} requiring attention` : 'No priority notices'}</a>
-      </header>
-      <section className="baron-summary" aria-label="Personal financial position">
-        <dl className="baron-metrics">
-          <Metric label="Personal net worth" value={money(model.worth)}><Change value={model.worthChange}/></Metric>
-          <Metric label="Cash in hand" value={money(model.cash)}><Change value={model.cashChange}/></Metric>
-          <Metric label="Available bank credit" value={money(model.credit)}><small>{model.creditProblem ?? `Bank debt ${money(model.loan)}`}</small></Metric>
-          <Metric label="Margin loan" value={money(model.margin)}><small>Share equity {formatPct(model.equity)}</small></Metric>
-          <Metric label="Booked dividends & coupons" value={money(model.income)}><small>{model.income===undefined?'No closed cash ledger':model.incomeDate}</small></Metric>
-        </dl>
-        <div className="baron-summary-foot"><span>Estimated monthly staff wages &amp; household upkeep: <strong>{money(model.commitments)}</strong></span><span>Staff {money(model.wages)} · Household {money(model.household)}</span>
-          <button type="button" className="link" onClick={()=>onTarget({drawer:'personal',section:'banker'})}>Your banker</button>
-          <button type="button" className="link" onClick={()=>onTarget({drawer:'report'})}>Periodic reports · {reportEvery} {reportPopUp?'pop-up':'in drawer'}</button>
-        </div>
-      </section>
-      <div className="baron-grid">
-        <section className="baron-panel baron-companies" aria-label={`Controlled ${roads}`}>
-          <SectionHead title={`Controlled ${roads}`} action="Company list" onClick={()=>onTarget({drawer:'railroads'})}/>
-          {model.roads.length===0 ? <div className="baron-empty"><p>You do not control a {isMania(game.scenarioId)?'railway':'railroad'} at present.</p><button type="button" className="link" onClick={()=>onTarget({drawer:'railroads'})}>Review shareholdings</button><button type="button" className="link" onClick={()=>onTarget({drawer:'construction'})}>Review construction &amp; charters</button></div> : <>
-            <CompanyAccounts mode="live" rows={model.roads.map(r=>({...r,
-              constructionRemaining:r.construction?.remaining,constructionProgress:r.construction?.completion,constructionCount:r.construction?.count??0,
-              nextDebt:r.nextIssue?.amount,nextDebtDate:r.nextIssue?formatDate(r.nextIssue.year,r.nextIssue.month):undefined,
-              status:r.receivership>0?'Receivership':r.strike>0?'Strike':r.construction?.stalled?'Works stalled':'Operating',
-            }))} onRoad={id=>onTarget({road:id,tab:'finances'})}/>
-            <div className="baron-road-briefs">{model.roads.filter(r=>r.construction||r.nextIssue).map(r=><article key={r.id} className="baron-road-brief">
-              <h4>{r.name}</h4>
-              {r.construction&&<div className="baron-job">
-                <div><span>{r.construction.count} active contract{r.construction.count===1?'':'s'} · spending</span><strong>{pct(r.construction.completion)}</strong></div>
-                {r.construction.completion!==undefined&&<progress max={1} value={r.construction.completion} aria-label={`${r.name} construction spending against budget`}/>}
-                <small>{money(r.construction.remaining)} budget remaining{r.construction.stalled?' · Stalled':r.construction.held?' · Held':''}</small>
-                <button type="button" className="link" onClick={()=>onTarget({drawer:'construction',road:r.id})}>Review works</button>
-              </div>}
-              {r.nextIssue&&<div className="baron-job"><span>Next recorded principal maturity</span><strong>{money(r.nextIssue.amount)} · {formatDate(r.nextIssue.year,r.nextIssue.month)}</strong><button type="button" className="link" onClick={()=>onTarget({road:r.id,tab:'finances'})}>Review debt</button></div>}
-            </article>)}</div>
-          </>}
-          <p className="baron-note">Live treasury and ownership. Earnings and operating ratio use the last posted result; dividend cover uses the last half-year account. A dash means unavailable.</p>
-        </section>
-        <section className="baron-panel baron-notices" id="baron-notices" aria-label="Matters of importance" tabIndex={-1}>
-          <SectionHead title="Matters of importance" action="Read Gazette" onClick={()=>onTarget({drawer:'gazette'})}/>
-          {model.notices.length===0?<p className="baron-note">{game.finished?'The campaign is finished.':'No current priority notices. Monitor the accounts and monthly reports.'}</p>:<div className="baron-notice-list">{model.notices.map(n=><article className={`baron-notice priority-${n.priority}`} key={n.id}>
-            <p className="baron-notice-context"><strong>{n.priority===0?'Urgent':n.priority===1?'Attention':'Upcoming'}</strong> · {n.context}</p>
-            <h4>{n.title}</h4><p>{n.detail}</p>
-            <button type="button" className="link" onClick={()=>onTarget(n.target)}>{n.action} →</button>
-          </article>)}</div>}
-        </section>
-        <section className="baron-panel baron-market" aria-label="Market brief">
-          <SectionHead title="Market brief" action="Open markets" onClick={()=>onTarget({drawer:'markets'})}/>
-          <dl className="baron-brief">
-            <div><dt>Business</dt><dd>{businessWord(game)}</dd></div><div><dt>Stock market</dt><dd>{moodWord(game)}</dd></div>
-            <div><dt>Grain trade</dt><dd>{model.grain}</dd></div><div><dt>Call money (annual)</dt><dd>{formatPct(model.callRate)} · {model.money}</dd></div>
-            <div><dt>Bond market</dt><dd className={model.crunch?'down':''}>{model.crunch?'Credit tight':'Open'}</dd></div>
-          </dl>
-          <h4>Largest share-price moves</h4><p className="baron-note">Since the last recorded market quote.</p>
-          {model.movers.length===0?<p className="baron-note">No recorded movement since that quote.</p>:<ul className="baron-movers">{model.movers.map(m=><li key={m.id}><button type="button" className="link" onClick={()=>onTarget({road:m.id})}>{m.name}</button><span>{money(m.price)} <strong className={tone(m.change)}>{m.change>0?'+':''}{formatPct(m.change)}</strong></span></li>)}</ul>}
-        </section>
-        <section className="baron-panel baron-politics" aria-label="Politics and rivals">
-          <SectionHead title="Politics &amp; rivals" action="Political office" onClick={()=>onTarget({drawer:'politics'})}/>
-          {model.bills.length===0?<p className="baron-note">No recorded bills or your charter votes currently pending.</p>:<ul className="baron-events">{model.bills.slice(0,4).map(b=><li key={b.id}><button type="button" className="link" onClick={()=>onTarget({drawer:'politics'})}>{b.title}</button><small>{b.body} · {when(b.months)}</small></li>)}</ul>}
-          <h4>Latest reports</h4>
-          {model.news.length===0?<p className="baron-note">No political or rival news has arrived this month.</p>:<ul className="baron-news">{model.news.map((n,i)=><li key={n.id??i}><RoadText text={n.text} network={network} onSelect={onSelect}/></li>)}</ul>}
-        </section>
+  const history=useMemo(()=>deskHistory(game,network,range),[game,network,range.start,range.end]);
+  const {actions,news,totals,cash}=history;
+  const snapshot=closed&&period!=='custom'&&game.archive.length>0&&game.monthClose?.reports?buildReport(game,REPORT_MONTHS[period]):undefined;
+  const companies=deskCompanies(game,model,range,snapshot);
+  const positions=useMemo(()=>snapshot?.positions??currentPositions(game,today-range.start),[snapshot,game,today,range.start]);
+  const portfolio=positions.reduce((s,h)=>s+h.value,0);
+  const stamps=snapshot?'At close':'Today';
+  const staff=news.filter(x=>x.n.from);
+  const jobs=game.agentJobs??[];
+  const switchTab=(t:Tab)=>{setTab(t);setKind('');setQuery('');setSender('');};
+  const link=(text:string)=><RoadText text={text} network={network} onSelect={onSelect}/>;
+  const stories=(items:History['news'])=><ul className="desk-list">{items.map(({month,n},i)=>
+    <li key={n.id??i}><small>{n.from?FROM_LABEL[n.from]+' · ':''}{n.occurred?.day??n.day??''} {monthName(month)}</small>{link(n.text)}</li>)}</ul>;
+  const to=(t:Tab,label:string)=><button className="link" onClick={()=>switchTab(t)}>{label} →</button>;
+  const nav=(label:string,target:DeskTarget)=><button className="link" onClick={()=>onTarget(target)}>{label}</button>;
+  const search=<input type="search" placeholder={'Search '+tab.toLowerCase()} aria-label={'Search '+tab.toLowerCase()} value={query} onChange={e=>setQuery(e.target.value)}/>;
+  const matches=(s:string)=>s.toLowerCase().includes(query.trim().toLowerCase());
+  const filtered=actions.filter(a=>matches(a.title+' '+a.detail));
+  const investments=positions.filter(h=>(!kind||h.kind===kind)&&matches(h.name));
+  const dispatches=staff.filter(({n})=>(!sender||n.from===sender)&&matches(n.text));
+  const notices=model.notices;
+  const bills=model.bills;
+  const politics=news.filter(({n})=>n.kind==='politics');
+  const booked=cash.length>0;
+  const income=['Dividends on railroad shares','Coupons on railroad bonds','Coupons and dividends on the Exchange'].reduce((s,k)=>s+(totals.get(k)??0),0);
+  const showNotice=(n:typeof notices[number])=><div key={n.id} className="desk-notice">
+    <strong className={n.priority===0?'down':''}>{n.title}</strong><small>{n.context}</small><p>{n.detail}</p>{nav(n.action,n.target)}
+  </div>;
+  const reportName=closed?REPORT_LABEL[p.every]+' report':'Baron’s Desk';
+  const caption=range.end===today?'through today':'posted months';
+  return <section className={'barons-desk'+(modal?' desk-modal':'')} aria-label={reportName}>
+    <header className="desk-head">
+      <h2>{closed?reportName:'The Baron’s Desk'}</h2>
+      <div className="desk-row"><strong>{span}</strong><small>{caption}</small></div>
+      <div role="group" className="desk-period" aria-label="Time period">
+        {(Object.keys(periods) as (keyof typeof periods)[]).map(k=><button key={k} aria-pressed={period===k} onClick={()=>{
+          if(k==='custom'&&period!=='custom')setCustom(range);
+          setPeriod(k);
+        }}>{periods[k]}</button>)}
       </div>
-    </div>
+      {period==='custom'&&<div className="desk-range">
+        {(['start','end'] as const).map(key=><label key={key}>{key==='start'?'From':'Through'}
+          <select value={range[key]} onChange={e=>{
+            const v=Number(e.target.value);
+            setCustom(key==='start'?{start:v,end:Math.max(v,range.end)}:{start:Math.min(range.start,v),end:v});
+          }}>{options.map(i=><option value={i} key={i}>{monthName(i)}</option>)}</select></label>)}
+      </div>}
+      <div className="desk-row desk-delivery">
+        <label><input type="checkbox" checked={p.popUp} onChange={e=>p.setPopUp(e.target.checked)}/>Pop up automatically</label>
+        <select value={p.every} aria-label="Report frequency" onChange={e=>p.setEvery(e.target.value as ReportEvery)}>
+          {(Object.keys(REPORT_LABEL) as ReportEvery[]).map(k=><option key={k} value={k}>{REPORT_LABEL[k]}</option>)}
+        </select>
+      </div>
+      {!p.popUp&&<small>Reports will pause the game in this drawer.</small>}
+      {p.onClose&&<div className="desk-row desk-continue">
+        <button onClick={p.onClose}>Carry on, paused</button>
+        {p.resumeSpeed>0&&<button className="primary" onClick={p.onResume}>{p.morePending?'Review next notice':'Carry on at '+(SPEED_WORD[p.resumeSpeed]??'speed')}</button>}
+      </div>}
+    </header>
+    <nav className="desk-tabs" role="tablist" aria-label="Baron’s Desk views">
+      {tabs.map(t=><button key={t} role="tab" aria-selected={tab===t} onClick={e=>{switchTab(t);e.currentTarget.closest('.barons-desk')?.scrollIntoView({block:'start'});}}>{t}</button>)}
+    </nav>
+    {tab==='Overview'&&<section aria-label="Live overview">
+      {snapshot&&period!=='custom'&&<details className="desk-books"><summary>Closing accounts · {money(snapshot.worth)} {delta(snapshot.worth-snapshot.worthBefore)}</summary>
+        <PersonalAccounts game={game} every={period}/></details>}
+      <DeskTiles urgent={notices.filter(n=>!n.priority).length} content={{
+        wealth:<>
+          <div className="desk-balances"><div><small>Net worth · {stamps}</small><strong>{money(snapshot?.worth??worth)}</strong></div>
+            <div><small>Cash in hand · {stamps}</small><strong>{money(snapshot?.cash??game.cash)}</strong></div></div>
+          {line('Dividends & coupons',booked?money(income):'No close yet')}
+          {booked&&<details><summary>Cash movements · {cash.length} mo.</summary>{[...totals].map(([k,v])=>line(k,money(v)))}</details>}
+          <div className="desk-row">{nav('Your banker',{drawer:'personal',section:'banker'})}
+            {!closed&&nav('Last report',{drawer:'report'})}</div>
+        </>,
+        priority:!notices.length?<p>No decisions pending today.</p>:<>
+          {notices.slice(0,2).map(showNotice)}{notices.length>2&&<details><summary>{notices.length-2} more matters</summary>{notices.slice(2).map(showNotice)}</details>}</>,
+        spending:<><strong className="tile-figure">{money(model.commitments)}</strong><small>Estimated per month now</small>
+          {line('Staff',money(model.wages))}{line('Home',money(model.household))}
+          {booked&&line('Booked home',money(totals.get('The household')??0))}
+          {nav('Review spending',{drawer:'personal',section:'spending'})}</>,
+        politics:<><strong className="tile-figure">{bills.length} pending</strong><small>Votes & charters today</small>
+          {bills[0]&&<p>{bills[0].title} · {when(bills[0].months)}</p>}
+          {politics.length>0&&<details><summary>{politics.length} updates</summary>{stories(politics)}</details>}
+          {nav('Political office',{drawer:'politics'})}</>,
+        companies:<><strong className="tile-figure">{companies.length}</strong><small>Businesses</small>{to('Companies','Company books')}</>,
+        portfolio:<><strong className="tile-figure">{money(portfolio)}</strong><small>Net holdings · {stamps}</small>{to('Investments','View holdings')}</>,
+        staff:<><strong className="tile-figure">{staff.length}</strong><small>Reports · {jobs.length} active jobs now</small>{to('Agents','Read reports')}</>,
+        orders:<><strong className="tile-figure">{actions.length}</strong><small>Trades & orders</small>{to('Your Dealings','See activity')}</>,
+        credit:<>{line('Available today',money(model.credit))}{line('Bank loan',money(model.loan))}{line('Margin',money(model.margin))}{line('Equity',formatPct(model.equity))}{nav('Banking',{drawer:'personal',section:'banker'})}</>,
+        market:<>{line('Call rate today',formatPct(model.callRate))}{model.movers.map(m=>line(m.name,formatPct(m.change)))}{nav('Open markets',{drawer:'markets'})}</>,
+        press:<details><summary>Read the period’s news</summary><PeriodGazette game={game} network={network} months={history.periods} prefs={p.gazettePrefs} onSelect={onSelect}/></details>,
+      }}/>
+    </section>}
+    {tab==='Your Dealings'&&<section className="desk-page">
+      <h3>Your Dealings</h3>{search}
+      <p className="quiet small">Newest month first. Trades show transaction value. Other orders show cash changes. Older saves may only include trades.</p>
+      {filtered.length?<Orders items={filtered}/>:<p>{query?'No matching orders.':'No recorded orders for this period.'}</p>}
+      <details><summary>Personal diary</summary>{news.some(x=>x.n.kind==='personal')?stories(news.filter(x=>x.n.kind==='personal')):<p>No diary entries.</p>}</details>
+    </section>}
+    {tab==='Companies'&&<section className="desk-page">
+      <h3>Companies</h3>
+      <p className="quiet small">Earnings cover posted months in this range. {snapshot?'Railroad balances are fixed at close. Private company balances are live.':'Ownership and balances are live.'} Expand a company to see its books and activity.</p>
+      {companies.length>0&&search}
+      {companies.length&&!companies.some(c=>matches(c.name+' '+c.category))?<p>No matching companies.</p>:
+      <CompanyAccounts mode={snapshot?'period':'live'} rows={companies.filter(c=>matches(c.name+' '+c.category))} renderDetail={r=>{
+        const road=snapshot?.roads.find(x=>x.id===r.id);
+        const companyOrders=actions.filter(a=>a.company===r.id);
+        const events=news.filter(({n})=>n.railroad===r.id||n.text.includes(r.name));
+        const log=(game.shippingLines?.find(f=>'line-'+f.id===r.id)?.log??[]).filter(inRange(range));
+        const isRoad=r.category==='Railroad';
+        const manage=()=>onTarget({road:r.id,tab:'finances'});
+        return <>
+          {!isRoad&&<p className="quiet small">Private company · no quoted shares. Capital and payouts are lifetime figures.</p>}
+          {r.net===undefined&&<p>No operating results posted for this range.</p>}
+          {isRoad?<button onClick={manage}>Open finances</button>:nav(r.id==='shell'?'Construction':'Manage business',{drawer:r.id==='shell'?'construction':'industry'})}
+          <h4>Activity</h4>
+          {!!companyOrders.length&&<Orders items={companyOrders}/>}
+          {!road&&stories(events)}
+          {log.map((x,i)=><p key={i}><small>{monthName(index(x))}</small>{x.text}</p>)}
+          {!companyOrders.length&&!log.length&&!(road?road.actions.length:events.length)&&<p>No activity recorded.</p>}
+          {road&&period!=='custom'&&<Road r={road} period={periods[period]} link={link} onOpen={manage}/>}
+        </>;
+      }}/>}
+      <div className="desk-row">{nav('All railroads',{drawer:'railroads'})}{nav('Industry & shipping',{drawer:'industry'})}</div>
+    </section>}
+    {tab==='Investments'&&<section className="desk-page">
+      <div className="desk-row"><h3>Investments</h3>{nav('Open markets',{drawer:'markets'})}</div>
+      <p>{stamps} · {money(portfolio)} net at quoted prices</p>
+      {positions.length>0&&<div className="desk-filters">{search}
+        <select aria-label="Investment type" value={kind} onChange={e=>setKind(e.target.value)}><option value="">All types</option>
+          {[...new Set(positions.map(h=>h.kind))].map(k=><option key={k}>{k}</option>)}</select></div>}
+      {!!positions.length&&!investments.length?<p>No matching holdings.</p>:<Holdings positions={investments} showChange={!!snapshot||range.end===today} onRoad={road=>onTarget({road,tab:'finances'})}/>}
+      {range.end<today&&!snapshot&&<p className="quiet small">Older portfolios weren’t saved. Holdings are live.</p>}
+      <details><summary>Investment activity · {span}</summary>
+        {actions.some(a=>!a.day||a.title==='Traded bonds')?<Orders items={actions.filter(a=>!a.day||a.title==='Traded bonds')}/>:<p>No trades in this period.</p>}
+      </details>
+    </section>}
+    {tab==='Agents'&&<section className="desk-page">
+      <div className="desk-row"><h3>Agents</h3>{nav('Manage agents',{drawer:'agents'})}</div>
+      <h4>Active today</h4>
+      {jobs.length?jobs.map((j,i)=><p key={i}>{JOBS[j.job].label} · {j.months} mo. left<small>{FROM_LABEL[JOBS[j.job].post]} {j.target}</small></p>):<p>No assignments in progress.</p>}
+      {actions.some(x=>x.agent)&&<details><summary>Orders you gave</summary><Orders items={actions.filter(x=>x.agent)}/></details>}
+      <h4>Reports · {span}</h4>
+      {!!staff.length&&<div className="desk-filters">{search}
+        <select aria-label="Reported by" value={sender} onChange={e=>setSender(e.target.value)}><option value="">All agents</option>
+          {[...new Set(staff.map(x=>x.n.from!))].map(k=><option key={k} value={k}>{FROM_LABEL[k]}</option>)}</select></div>}
+      {dispatches.length?stories(dispatches):<p>{staff.length?'No matching reports.':'No agent reports for this period.'}</p>}
+    </section>}
   </section>;
 }

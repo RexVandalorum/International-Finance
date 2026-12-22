@@ -1,11 +1,17 @@
-# Step 5A — The Baron’s Desk (revised Concept C)
+# Step 5A · The Baron’s Desk
 
-## Approved player workflow
-- The left-hand Desk is the first drawer when starting or loading a game. The same map component stays mounted while opening, closing, or switching drawers. The usual resize handle, close button, and D shortcut make the live overview accessible; Q opens Reports inside that same drawer. On phones the Desk uses a partial-width overlay instead of consuming the entire map.
-- Overview shows live personal balances, borrowing room, margin equity, booked income, estimated monthly commitments, the controlled railroad comparison, existing arrived/urgent correspondence, market and political conditions, and direct management links.
-- Reports retains the entire existing monthly, quarterly, and annual report, including holdings, detailed accounting explanations, private dealings, period news, and individual railroad reports. Current information is never substituted for frozen close snapshots; legacy fallback remains labelled.
-- The existing report frequency and automatic Pop up preference are retained at their existing browser keys. With Pop up enabled, due reports interrupt play over the map, even when another drawer is active; otherwise the Reports tab opens and the existing clock pause/continue gate applies. No new pause priority or simulation calculations.
-- Company summaries on Overview and Reports > Your roads use the same ViewMenu and ColumnViewEditor controls as Holdings: Standard plus up to eight named views each, editable columns, ordering, deletion, persistent local preferences. Live and historical view preferences are separate because not all fields have the same availability. Selecting a live company opens its financial window; selecting a period company opens its detailed period report. The fixed detail report/account breakdowns remain available and the existing Holdings customizations are untouched.
-- All game actions still go through the existing command screens; no simulation or save schema changes. Game state is not altered by opening/closing the drawer, reports, or creating company views.
-- Missing records are unavailable, not reconstructed; estimated upkeep is explicitly limited in scope and works budget spent is not physical completion.
-- Regression includes actual map DOM persistence and controls, layout bounds, company view editing and persistence, direct commands, real quarter/year close pop-ups, in-drawer report delivery, and read-only state checks.
+D opens the live Desk. Q opens the last report. Both use a resizable left drawer with the map still active. The checkbox below the date buttons puts scheduled reports in a window. Uncheck it for drawer delivery. Both pause the clock. The frequency menu is independent of the period under review.
+
+Month, Quarter and Year cover up to 1, 3 or 12 months ending this month in the live Desk or at the last close in a report. Custom includes both named months, up to the retained archive. The live month is incomplete. The displayed span shortens for new games. Posted earnings and cash movements use the books available for those months.
+
+* Overview has eleven optional tiles. Customize tiles changes visibility and reading order. Restore defaults resets only the tile layout. The Gazette is available as a tile. Urgent matters remain discoverable.
+* Your Dealings combines the trade ledger with committed orders. Trades have monthly precision and transaction values. New orders carry the day and their immediate cash effect. Personal news stays in the diary.
+* Companies groups controlled roads, shipping lines, industrial works and active construction companies. Expand a name for its books and activity. New view saves a choice of fields and their order. Private firms have no quoted shares.
+* Investments lists long and short positions, including outside roads, corporate and exchange bonds and commodities. Filter by name and type or customize a Holdings view.
+* Agents separates active assignments, orders and delivered dispatches. News uses the month of occurrence once delivered.
+
+Closing accounts, road reports and investments use the frozen snapshot when available on Q or scheduled delivery. Older custom periods do not reconstruct positions, businesses sold or bank balances. Live values are identified separately. Books and activity can be incomplete for older periods. Private company books retain up to 24 months.
+
+The optional deskJournal save envelope field retains up to 1,200 additional player orders outside simulation state. Existing v7 saves and the 300-entry trade ledger continue to work. Earlier orders cannot be recovered. Layout and named views are browser preferences.
+
+Run the Step 5A workflow to build the standalone file and test real monthly settlements, layout, navigation, report delivery and persistence.
