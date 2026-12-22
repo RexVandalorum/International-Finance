@@ -11,6 +11,7 @@ const FACE_LABELS: Record<FaceFeature,string> = {
 export function PaintedPortraitControls({ value, onChange }: { value: Portrait; onChange: (value: Portrait) => void }) {
   const active = !value.photo && !value.sitter && readPaintedPortrait(value.painted);
   const design = active || DEFAULT_P2_PAINTED_PORTRAIT;
+  const [faceOpen, setFaceOpen] = useState(false);
   const [gender, setGender] = useState<PortraitGender>('any');
   const [age, setAge] = useState<PortraitAge>('any');
   const [page, setPage] = useState(() => Math.max(0, Math.floor(PAINTED_SITTERS.findIndex(s => s.id === design.sitter) / PAGE_SIZE)));
@@ -51,9 +52,10 @@ export function PaintedPortraitControls({ value, onChange }: { value: Portrait; 
       <span className="small quiet" role="status">{sitters.length ? current * PAGE_SIZE + 1 : 0}–{Math.min(sitters.length,(current + 1) * PAGE_SIZE)} of {sitters.length}</span>
       <button type="button" className="secondary small" disabled={current >= pages - 1} onClick={() => setPage(current + 1)}>Next faces</button>
     </div>
-    <details className="painted-face-editor">
+    <details className="painted-face-editor" onToggle={e=>setFaceOpen(e.currentTarget.open)}>
       <summary>Fine-tune face</summary>
       <div className="painted-face-fields">
+        {faceOpen && <div className="painted-face-mini"><Likeness p={{ ...value, photo: undefined, sitter: undefined, painted: appearance }} size={126} label="Live face preview" /></div>}
         <label className="desk-row"><span>Skin tone</span><select aria-label="Skin tone" value={face.skin} onChange={e => setFace({skin:e.target.value as SkinTone})}>
           {SKIN_TONES.map(t => <option key={t} value={t}>{t[0]!.toUpperCase()+t.slice(1)}</option>)}
         </select></label>

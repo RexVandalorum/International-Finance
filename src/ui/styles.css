@@ -2584,3 +2584,5 @@ table.cols-fixed > thead > tr > th, table.cols-fixed > tbody > tr > td:not([cols
 .painted-face-slider input { width:100%; min-width:0; }
 .painted-face-slider output { text-align:right; font-variant-numeric:tabular-nums; }
 .painted-face-buttons { display:flex; flex-wrap:wrap; gap:.35rem; }
+
+.painted-face-mini { display:none; }\n@media (max-width: 560px) { .painted-face-mini { display:flex; justify-content:center; margin-bottom:.25rem; } }\n
