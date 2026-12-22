@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 const { pathToFileURL } = require('url');
 const path = require('path');
 const assert = require('node:assert/strict');
-const url = pathToFileURL(path.resolve('playtest/The Iron Barons - Portrait Pilot.html')).href;
+const url = pathToFileURL(path.resolve('playtest/The Iron Barons - P2 Portrait Creator.html')).href;
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: ['--no-sandbox'] });
   try {
@@ -30,7 +30,23 @@ const url = pathToFileURL(path.resolve('playtest/The Iron Barons - Portrait Pilo
       await back.evaluate(el=>el.decode());
       await page.getByLabel('Framing',{exact:true}).selectOption('close');
       await page.getByLabel('Face the other way',{exact:true}).check();
-      assert.match(await preview.getAttribute('style'),/scale\(1.18\).*scaleX\(-1\)/);
+      assert.match(await page.locator('.studio-easel .painted-portrait-figure').getAttribute('style'),/scale\(1.18\).*scaleX\(-1\)/);
+      await page.getByLabel('Face group',{exact:true}).selectOption('female');
+      assert.equal(await faces.count(),12);
+      await page.getByRole('button',{name:'Next faces'}).click();
+      await faces.nth(4).click();
+      const female=await preview.getAttribute('src');
+      const expectedFemale='data:image/webp;base64,'+require('fs').readFileSync('src/assets/portraits/painted/sitter-53.webp').toString('base64');
+      assert.equal(female,expectedFemale);
+      await page.getByLabel('Fabric tone',{exact:true}).selectOption('slate');
+      await page.getByLabel('Ornament',{exact:true}).selectOption('silver');
+      const fabric=page.locator('.studio-easel .painted-portrait-fabric'); const ornament=page.locator('.studio-easel .painted-portrait-ornament');
+      await ornament.evaluate(el=>el.decode());
+      assert.equal(await preview.getAttribute('src'),female);
+      assert.equal(await fabric.getAttribute('src'),female);
+      assert.match(await fabric.getAttribute('class'),/fabric-slate/);
+      assert.equal(await ornament.getAttribute('src'),'data:image/webp;base64,'+require('fs').readFileSync('src/assets/portraits/painted/ornament-silver.webp').toString('base64'));
+      await page.getByLabel('Apparent age',{exact:true}).selectOption('senior');
       await page.getByRole('button',{name:'Randomize portrait'}).click();
       assert.equal(await page.locator('.painted-sitter-grid [aria-checked=true]').count(),1);
       await page.getByRole('tab',{name:'Sitter',exact:true}).click();
@@ -39,10 +55,15 @@ const url = pathToFileURL(path.resolve('playtest/The Iron Barons - Portrait Pilo
       await historical.first().click();
       assert.equal(await preview.count(),0);
       await page.getByRole('tab',{name:'Painted',exact:true}).click();
-      await faces.nth(8).click(); await page.getByLabel('Setting',{exact:true}).selectOption('library');
+      await page.getByLabel('Face group',{exact:true}).selectOption('female');
+      await faces.nth(2).click();
+      await page.getByLabel('Setting',{exact:true}).selectOption('library');
+      await page.getByLabel('Fabric tone',{exact:true}).selectOption('charcoal');
+      await page.getByLabel('Ornament',{exact:true}).selectOption('rosette');
       await page.screenshot({path:'playtest/studio-'+viewport.width+'.png',fullPage:true});
       const chosen=await preview.getAttribute('src');
       const chosenBg=await back.getAttribute('src');
+      const chosenOrnament=await page.locator('.studio-easel .painted-portrait-ornament').getAttribute('src');
       await page.getByLabel('Name',{exact:true}).fill('Portrait Pilot');
       await page.getByRole('button',{name:'Begin',exact:true}).click();
       await page.locator('.title-card').waitFor({state:'detached'});
@@ -51,9 +72,11 @@ const url = pathToFileURL(path.resolve('playtest/The Iron Barons - Portrait Pilo
       await live.waitFor();
       assert.equal(await live.getAttribute('src'),chosen);
       assert.equal(await page.locator('.painted-portrait-backdrop').first().getAttribute('src'),chosenBg);
+      assert.equal(await page.locator('.painted-portrait-ornament').first().getAttribute('src'),chosenOrnament);
+      assert.match(await page.locator('.painted-portrait-fabric').first().getAttribute('class'),/fabric-charcoal/);
       assert.equal(await live.evaluate(el=>getComputedStyle(el).imageRendering),'auto');
       assert.deepEqual(errors,[]);
-      console.log('PASS',viewport.width,'portrait creation, randomize, historical fallback, face/setting controls and in-game persistence, offline');
+      console.log('PASS',viewport.width,'expanded library, gender/age filters, independent fabric and ornament, randomize, historical fallback and in-game persistence, offline');
       await ctx.close();
     }
   } finally { await browser.close(); }

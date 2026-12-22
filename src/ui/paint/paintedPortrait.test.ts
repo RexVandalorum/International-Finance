@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_PORTRAIT } from '../../sim/rail/player';
-import { DEFAULT_PAINTED_PORTRAIT, PAINTED_BACKDROPS, PAINTED_SITTERS, randomPaintedPortrait, readPaintedPortrait } from '../../sim/rail/portraitDesign';
+import { DEFAULT_PAINTED_PORTRAIT, DEFAULT_P2_PAINTED_PORTRAIT, PAINTED_BACKDROPS, PAINTED_SITTERS, PAINTED_ORNAMENTS, PAINTED_FABRICS, filteredPaintedSitters, randomPaintedPortrait, readPaintedPortrait } from '../../sim/rail/portraitDesign';
 import { newRailGame } from '../../sim/rail/railGame';
 import { parseSave, stringifySave } from '../../sim/rail/saveGame';
 import { paintedLayers } from './paintedAssets';
@@ -14,12 +14,16 @@ describe('versioned painted portrait system', () => {
   it('resolves every face and setting to actual embedded WebP artwork', () => {
     const images = new Set<string>();
     for (const sitter of PAINTED_SITTERS) for (const backdrop of PAINTED_BACKDROPS) {
-      const layers = paintedLayers({ ...DEFAULT_PAINTED_PORTRAIT, sitter: sitter.id, backdrop: backdrop.id })!;
+      const layers = paintedLayers({ ...DEFAULT_P2_PAINTED_PORTRAIT, sitter: sitter.id, backdrop: backdrop.id })!;
       expect(layers.sitter).toMatch(/^data:image\/webp;base64,/);
       expect(layers.backdrop).toMatch(/^data:image\/webp;base64,/);
       images.add(layers.sitter); images.add(layers.backdrop);
     }
-    expect(images.size).toBe(18);
+    expect(images.size).toBe(66);
+    for (const o of PAINTED_ORNAMENTS) {
+      const asset=paintedLayers({...DEFAULT_P2_PAINTED_PORTRAIT, ornament:o.id})?.ornament;
+      if(o.id==='none') expect(asset).toBeUndefined(); else expect(asset).toMatch(/^data:image\/webp;base64,/);
+    }
   });
 
   it('generates stable, varied NPC appearances without external RNG or role-linked faces', () => {
@@ -65,5 +69,52 @@ describe('versioned painted portrait system', () => {
     expect(saved.seed).toBe(seed);
     randomPaintedPortrait(seed, 'agent:x', 'agent');
     expect(game.seed).toBe(seed);
+  });
+});
+
+describe('P2 expanded and versioned character library', () => {
+  it('includes 60 distinct faces and all age/gender filter combinations', () => {
+    expect(PAINTED_SITTERS).toHaveLength(60);
+    expect(filteredPaintedSitters('male')).toHaveLength(36);
+    expect(filteredPaintedSitters('female')).toHaveLength(24);
+    expect(filteredPaintedSitters('any','any')).toHaveLength(60);
+    for (const gender of ['male','female'] as const) for (const age of ['young','mature','senior'] as const) {
+      const pool=filteredPaintedSitters(gender,age);
+      expect(pool.length).toBeGreaterThan(0);
+      expect(pool.every(s=>s.gender===gender && s.age===age)).toBe(true);
+    }
+  });
+  it('does not migrate P1 identities, accepts version 2, rejects unknown values', () => {
+    expect(readPaintedPortrait(DEFAULT_PAINTED_PORTRAIT)).toEqual(DEFAULT_PAINTED_PORTRAIT);
+    expect(readPaintedPortrait({...DEFAULT_PAINTED_PORTRAIT,sitter:'60'})).toBeUndefined();
+    expect(readPaintedPortrait({...DEFAULT_P2_PAINTED_PORTRAIT, sitter:'60', fabric:'slate', ornament:'silver'})).toMatchObject({version:2,sitter:'60',fabric:'slate',ornament:'silver'});
+    expect(readPaintedPortrait({...DEFAULT_P2_PAINTED_PORTRAIT, ornament:'../../bad'})).toBeUndefined();
+    expect(readPaintedPortrait({...DEFAULT_P2_PAINTED_PORTRAIT, fabric:'missing'})).toBeUndefined();
+  });
+  it('generates stable expanded identities and respects appearance filters, independent of role', () => {
+    const faces = new Set<string>(), fabrics = new Set<string>(), ornaments = new Set<string>();
+    for(let i=0;i<1800;i++){
+      const key='review:'+i, options={version:2 as const};
+      const p=randomPaintedPortrait(1865,key,'npc',options);
+      expect(p).toEqual(randomPaintedPortrait(1865,key,'npc',options));
+      expect(randomPaintedPortrait(1865,key,'agent',options).sitter).toBe(p.sitter);
+      expect(readPaintedPortrait(p)).toEqual(p);
+      faces.add(p.sitter);fabrics.add(p.fabric!);ornaments.add(p.ornament!);
+      const female=randomPaintedPortrait(1865,key,'officer',{version:2,gender:'female',age:'senior'});
+      expect(filteredPaintedSitters('female','senior').some(s=>s.id===female.sitter)).toBe(true);
+    }
+    expect(faces.size).toBe(60);expect(fabrics.size).toBe(PAINTED_FABRICS.length);expect(ornaments.size).toBe(PAINTED_ORNAMENTS.length);
+    expect(randomPaintedPortrait(1865,'review:1').version).toBe(1);
+  });
+  it('independently renders and persists fabric and ornament layers and preserves portrait codes', () => {
+    const painted={...DEFAULT_P2_PAINTED_PORTRAIT,sitter:'52' as const,fabric:'charcoal' as const,ornament:'rosette' as const, mirror:true};
+    const p={...DEFAULT_PORTRAIT,painted};
+    const output=renderToStaticMarkup(createElement(Likeness,{p}));
+    expect(output).toContain('painted-portrait-ornament');
+    expect(output).toContain('fabric-charcoal');
+    expect(output.match(/data:image\/webp;base64,/g)).toHaveLength(4);
+    expect(readCode(portraitCode(p),DEFAULT_PORTRAIT)?.painted).toEqual(painted);
+    const game=newRailGame('trunk-lines-1865',271,{name:'P2 review',portrait:p});
+    expect(parseSave(stringifySave(game)).player?.portrait.painted).toEqual(painted);
   });
 });
