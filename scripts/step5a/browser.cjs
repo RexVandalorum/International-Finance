@@ -131,7 +131,7 @@ async function testScheduled(p,file,frequency,pop){
    await companies.getByRole('button',{name:'Open finances'}).first().click();
    const finance=p.getByRole('tab',{name:'Finances',exact:true});await finance.waitFor();
    assert.equal(await finance.getAttribute('aria-selected'),'true');await companies.waitFor();
-   await p.getByRole('tablist',{name:'Railroad report'}).getByRole('tab',{name:'Management',exact:true}).click();
+   await p.getByRole('tablist',{name:'Railroad report'}).getByRole('tab',{name:'Overview',exact:true}).click();
    const yours=p.locator('.boardroom .seat.yours');
    await yours.first().waitFor();
    assert.equal(await yours.first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(224, 66, 11)');
