@@ -6,12 +6,14 @@ import {
 import { Likeness } from './Likeness';
 import { HISTORICAL_PHOTOS, shrinkPhoto } from './photos';
 import { gallery } from './sitters';
+import { DEFAULT_PAINTED_PORTRAIT, readPaintedPortrait } from '../../sim/rail/portraitDesign';
+import { PaintedPortraitControls } from './PaintedPortraitControls';
 
 // The photographer's studio, where a baron of your own making chooses his
 // likeness: a period photograph from the gallery, leaving out the men who
 // play in this scenario, printed as he likes; or a photograph of his own.
 
-const TABS = ['Sitter', 'Print', 'Photograph', 'Saved'] as const;
+const TABS = ['Painted', 'Sitter', 'Print', 'Photograph', 'Saved'] as const;
 type Tab = (typeof TABS)[number];
 const SAVED = 'if-portraits';
 
@@ -52,7 +54,9 @@ export function readCode(code: string, fallback: Portrait): Portrait | null {
     const v = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
     if (!v || typeof v !== 'object') return null;
     const pick = <T,>(x: unknown, ok: readonly T[], d: T) => (ok.includes(x as T) ? (x as T) : d);
+    const painted = readPaintedPortrait(v.painted);
     return {
+      painted,
       face: pick(v.face, [0, 1, 2] as const, fallback.face),
       skin: pick(v.skin, [0, 1, 2] as const, fallback.skin),
       hair: pick(v.hair, HAIRS, fallback.hair),
@@ -61,9 +65,9 @@ export function readCode(code: string, fallback: Portrait): Portrait | null {
       hat: pick(v.hat, HATS, fallback.hat),
       collar: pick(v.collar, COLLARS, fallback.collar),
       tune: v.tune && typeof v.tune === 'object' ? v.tune : undefined,
-      sitter: typeof v.sitter === 'string' && HISTORICAL_PHOTOS[v.sitter] ? v.sitter : undefined,
+      sitter: !painted && typeof v.sitter === 'string' && HISTORICAL_PHOTOS[v.sitter] ? v.sitter : undefined,
       print: readPrint(v.print),
-      photo: fallback.photo,
+      photo: painted ? undefined : fallback.photo,
     };
   } catch {
     return null;
@@ -73,7 +77,7 @@ export function readCode(code: string, fallback: Portrait): Portrait | null {
 const NEW_PHOTO = (src: string): PortraitPhoto => ({ src, zoom: 1, x: 0, y: 0 });
 
 export function PortraitStudio({ value: p, onChange, name, exclude = [] }: { value: Portrait; onChange: (p: Portrait) => void; name?: string; exclude?: string[] }) {
-  const [tab, setTab] = useState<Tab>('Sitter');
+  const [tab, setTab] = useState<Tab>(p.painted ? 'Painted' : 'Sitter');
   const [saved, setSaved] = useState(readSaved);
   const [note, setNote] = useState('');
   const [code, setCode] = useState('');
@@ -106,33 +110,34 @@ export function PortraitStudio({ value: p, onChange, name, exclude = [] }: { val
           {TABS.map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>{t}</button>)}
         </div>
         <div className="studio-pane" role="tabpanel" aria-label={tab}>
+          {tab === 'Painted' && <PaintedPortraitControls value={p} onChange={onChange} />}
           {tab === 'Sitter' && <>
             <p className="small quiet">Sit as one of the men of the railroad age. Those who play in this game are left out.</p>
             <div className="sitter-grid" role="radiogroup" aria-label="Sitter">
               {sitters.map((s) => (
-                <button key={s.id} type="button" role="radio" aria-checked={!p.photo && p.sitter === s.id} className={`sitter-choice${!p.photo && p.sitter === s.id ? ' active' : ''}`} onClick={() => onChange({ ...p, sitter: s.id, photo: undefined })}>
+                <button key={s.id} type="button" role="radio" aria-checked={!p.photo && p.sitter === s.id} className={`sitter-choice${!p.photo && p.sitter === s.id ? ' active' : ''}`} onClick={() => onChange({ ...p, sitter: s.id, photo: undefined, painted: undefined })}>
                   <img src={s.src} alt="" />
                   <span>{s.name}</span>
                 </button>
               ))}
             </div>
           </>}
-          {tab === 'Print' && <>
+          {tab === 'Print' && (p.painted && !p.photo && !p.sitter ? <p className="small quiet">Use the Painted tab for framing and orientation. Print controls apply to photographs.</p> : <>
             {slider('Tone', print.tone ?? 0.5, 0, 1, 0.05, (v) => setPrint({ tone: v }), ['Silver', 'Albumen'])}
             <label className="desk-row"><span>Oval mount</span><input type="checkbox" checked={!!print.oval} onChange={(e) => setPrint({ oval: e.target.checked })} /></label>
             <label className="desk-row"><span>Facing the other way</span><input type="checkbox" checked={!!print.mirror} onChange={(e) => setPrint({ mirror: e.target.checked })} /></label>
-          </>}
+          </>)}
           {tab === 'Photograph' && <>
             <p className="small quiet">Use a photograph of your own instead, of yourself or an old public-domain likeness. It stays in this game and is never sent anywhere.</p>
             <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => {
               const f = e.target.files?.[0];
               e.target.value = '';
               if (!f) return;
-              try { onChange({ ...p, photo: NEW_PHOTO(await shrinkPhoto(f)) }); setNote(''); } catch { setNote('That file is not a picture the game can read.'); }
+              try { onChange({ ...p, photo: NEW_PHOTO(await shrinkPhoto(f)), painted: undefined, sitter: undefined }); setNote(''); } catch { setNote('That file is not a picture the game can read.'); }
             }} />
             <div className="studio-presets">
               <button type="button" className="secondary small" onClick={() => file.current?.click()}>{p.photo ? 'Another photograph' : 'Choose a photograph'}</button>
-              {p.photo && <button type="button" className="link small" onClick={() => onChange({ ...p, photo: undefined })}>Use the gallery instead</button>}
+              {p.photo && <button type="button" className="link small" onClick={() => onChange({ ...p, photo: undefined, sitter: sitters[0]?.id, painted: sitters[0] ? undefined : DEFAULT_PAINTED_PORTRAIT })}>Use the gallery instead</button>}
             </div>
             {p.photo && <>
               {slider('Zoom', p.photo.zoom, 1, 3, 0.05, (v) => setPhoto({ zoom: v }), ['Whole', 'Close'])}

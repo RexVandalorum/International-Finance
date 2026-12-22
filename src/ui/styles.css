@@ -2552,3 +2552,20 @@ table.cols-fixed > thead > tr > th, table.cols-fixed > tbody > tr > td:not([cols
 .bond-terms th { width: 38%; font-weight: normal; color: var(--ink-soft); text-align: left; vertical-align: top; padding: 2px 8px 2px 0; font-size: 0.82rem; }
 .bond-terms td { padding: 2px 0; font-size: 0.82rem; }
 .bond-tile-foot button { width: auto; padding: 2px 8px; font-size: 0.78rem; }
+
+/* Painted character portrait studio (cosmetic only). */
+.likeness-window img.painted-portrait-backdrop, .likeness-window img.painted-portrait-sitter { position: absolute; inset: 0; object-fit: cover; object-position: center top; image-rendering: auto; }
+.likeness-window img.painted-portrait-sitter { transform-origin: 50% 16%; }
+.make-own .own-head { grid-template-columns: minmax(0, 1fr); }
+.make-own .own-portrait { min-width: 0; }
+.make-own .own-details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.make-own .own-details .desk-row { display: flex; flex-direction: column; align-items: stretch; gap: 3px; }
+.make-own .own-details input, .make-own .own-details select { min-width: 0; width: 100%; }
+.painted-sitter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); gap: 4px; margin: 0 0 8px; }
+.painted-sitter-grid button { background: none; border: 1px solid var(--rule); border-radius: 3px; padding: 3px; min-width: 0; cursor: pointer; line-height: 0; }
+.painted-sitter-grid button.selected { border: 2px solid var(--accent); padding: 2px; box-shadow: inset 0 0 0 1px var(--accent); }
+.painted-portrait-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; align-items: center; }
+.painted-portrait-options .desk-row { display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-width: 0; }
+.painted-portrait-options select { min-width: 0; width: 100%; }
+.painted-portrait-options .desk-row:has(input[type=checkbox]) { flex-direction: row; align-items: center; justify-content: space-between; }
+@media (max-width: 560px) { .make-own .own-details { grid-template-columns: 1fr; } .painted-sitter-grid { grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); } }
