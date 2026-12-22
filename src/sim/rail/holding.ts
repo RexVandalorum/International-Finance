@@ -5,7 +5,7 @@ import { cur } from './money';
 import type { Network } from './network';
 import { baronActive } from './rivals';
 import type { Baron, HoldingRules } from './types';
-import { recordDeal, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
+import { putInReceiver, recordDeal, trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
 
 // Holding companies. A company that builds nothing and runs no trains: it
 // raises money in New York, buys the control of weak roads at a premium over
@@ -20,6 +20,9 @@ import { recordDeal, worldOf, type CompanyState, type RailGameState, type RailNe
 // outbid. It takes your shares at its price. You may buy its own stock, and a
 // partner names the roads it goes after and sells it his own. When money goes
 // it stops, and in the end it sells what it has for what it can get.
+
+/** A failed company leaves its roads this share of a year's expenses in cash. */
+const TILL_LEFT = 0.1;
 
 export type HoldingStatus = 'buying' | 'holding' | 'selling' | 'failed';
 
@@ -446,6 +449,13 @@ export function holdingsMonth(state: RailGameState, news: RailNews[]): void {
       delete co.bid;
       for (const id of holdingRoads(state, f.id)) state.companies[id]!.price = Math.max(1, Math.round(state.companies[id]!.price * 0.85 * 8) / 8);
       news.push({ kind: 'rivals', text: rules.fails.text });
+      if (rules.fails.receivers) for (const id of holdingRoads(state, f.id)) {
+        const c = state.companies[id]!;
+        if (c.receivership > 0 || c.lease) continue;
+        // It had borrowed what was in their tills, and that is gone with it.
+        c.treasury = Math.min(c.treasury, Math.round((trailing(c.results).expenses * TILL_LEFT) / 1000) * 1000);
+        putInReceiver(state, id, news);
+      }
     } else if (co.status === 'buying' && (after(state, rules.until) || (state.creditCrunch > 0 && rules.stopsInPanic))) {
       co.status = 'holding';
       if (co.bid) delete co.bid;

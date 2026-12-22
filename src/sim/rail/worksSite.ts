@@ -32,6 +32,7 @@ const SHARES: Partial<Record<WorksKind, CostShares>> = {
   packing: { land: 0.12, plant: 0.55, hands: 0.33 },
   wharves: { land: 0.2, plant: 0.45, hands: 0.35 },
   oilwells: { land: 0.1, plant: 0.5, hands: 0.4 },
+  resort: { land: 0.2, plant: 0.45, hands: 0.35 },
   mine: { land: 0.05, plant: 0.5, hands: 0.45 },
 };
 
@@ -57,6 +58,8 @@ const USUAL_TOWN = 15_000;
 const LAND_GEARING = 0.35;
 const LAND_LEAST = 0.35;
 const LAND_MOST = 3;
+/** Town lots add no more than this many times over: past it a works goes up outside the boom. */
+const LOTS_MOST = 4;
 /** The hands' extra cost: in a hamlet (fading out by this many people), on the frontier, with no railroad to bring them. */
 const HAMLET = 0.25;
 const HAMLET_UNTIL = 10_000;
@@ -195,7 +198,7 @@ export function siteCost(state: RailGameState, network: Network, kind: WorksKind
 
   // The ground.
   const size = Math.min(LAND_MOST, Math.max(LAND_LEAST, Math.pow(people / USUAL_TOWN, LAND_GEARING)));
-  const lots = landIndex(state, cityId) / RAILROAD_LAND;
+  const lots = Math.min(LOTS_MOST, landIndex(state, cityId) / RAILROAD_LAND);
   const land = size * lots;
   const landWhy = [
     `${Math.round(people / 100) * 100 >= 1000 ? `${(Math.round(people / 1000) * 1000).toLocaleString('en-US')} people` : `A few hundred people`}, with ground ${size >= 1.05 ? `more costly than in a town of ${USUAL_TOWN.toLocaleString('en-US')}` : size <= 0.95 ? `cheaper than in a town of ${USUAL_TOWN.toLocaleString('en-US')}` : 'at the usual price'} (×${size.toFixed(2)}).`,

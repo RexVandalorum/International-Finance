@@ -170,9 +170,15 @@ export interface VoteCount {
   grace?: boolean;
 }
 
+/** Morgan's trustees hold every vote of the road until their term is up (morgan.ts). */
+export function inTrust(state: Pick<RailGameState, 'year' | 'month'>, c: CompanyState): boolean {
+  return c.trust !== undefined && state.year * 12 + state.month - 1 < c.trust;
+}
+
 /** How a meeting held today would go. */
 export function countVotes(state: RailGameState, id: string): VoteCount {
   const c = state.companies[id]!;
+  if (inTrust(state, c)) return { management: c.shares, challenger: 0, winner: 'management', loyalty: 1, publicVotes: 0, playerChallenging: false };
   const ban = barred(c);
   // A court order keeps the enjoined holder's shares out of the vote.
   const mine = ban === PLAYER ? 0 : state.holdings[id] ?? 0;
@@ -209,7 +215,7 @@ export function countVotes(state: RailGameState, id: string): VoteCount {
 
 export function canStand(state: RailGameState, id: string): boolean {
   const c = state.companies[id];
-  if (!c || c.controller === PLAYER || c.challenge || c.receivership > 0 || state.finished) return false;
+  if (!c || c.controller === PLAYER || c.challenge || c.receivership > 0 || state.finished || inTrust(state, c)) return false;
   return (state.holdings[id] ?? 0) >= c.shares * MIN_STAKE_TO_STAND && state.cash >= priced(state, STAND_COST);
 }
 
@@ -232,7 +238,7 @@ export function canCanvass(state: RailGameState, id: string): boolean {
 
 export function canTakeControl(state: RailGameState, id: string): boolean {
   const c = state.companies[id];
-  return !!c && c.controller !== PLAYER && c.receivership === 0 && !state.finished && (state.holdings[id] ?? 0) > c.shares / 2;
+  return !!c && c.controller !== PLAYER && c.receivership === 0 && !inTrust(state, c) && !state.finished && (state.holdings[id] ?? 0) > c.shares / 2;
 }
 
 /** Name of whoever controls a line, for the news. */

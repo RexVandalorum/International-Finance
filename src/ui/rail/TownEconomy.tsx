@@ -3,7 +3,7 @@ import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import type { Network } from '../../sim/rail/network';
 import { handsOf, PEOPLE_PER_HAND, SIZES, worksLabel, worksOf } from '../../sim/rail/industry';
 import { buyOutPrice, buyOutProblem, rivalWorksOf } from '../../sim/rail/capitalists';
-import { DEPOSIT_LABEL, findAt, surveyCost, surveyProblem } from '../../sim/rail/resources';
+import { DEPOSIT_LABEL, findAt, surveyCost, surveyProblem, type Deposit } from '../../sim/rail/resources';
 import { buyLotsProblem, landIndex, lotRoom, lotsOf, lotValue, LOT_FEE } from '../../sim/rail/townLots';
 import { formatDollars, formatDollarsCompact } from '../format';
 import { Help } from './Icons';
@@ -62,6 +62,8 @@ export function TownGround({ network, game, city, act }: Props) {
   if (!c) return null;
   const find = findAt(game, city);
   const problem = surveyProblem(game, city);
+  if (find && !(find.industry in DEPOSIT_LABEL)) return null;
+  const found = find ? DEPOSIT_LABEL[find.industry as Deposit] : '';
   const looked = game.surveyed?.includes(city);
   if (c.industry && !find) return null;
   return (
@@ -70,8 +72,8 @@ export function TownGround({ network, game, city, act }: Props) {
       {find ? (
         <p className="small">
           {find.secretUntil !== undefined
-            ? <>Your prospectors found {DEPOSIT_LABEL[find.industry]} here. Nobody else knows yet, so found works or buy lots before word gets out.</>
-            : <>{DEPOSIT_LABEL[find.industry][0]!.toUpperCase() + DEPOSIT_LABEL[find.industry].slice(1)}, struck in {find.year}.</>}
+            ? <>Your prospectors found {found} here. Nobody else knows yet, so found works or buy lots before word gets out.</>
+            : <>{found[0]!.toUpperCase() + found.slice(1)}, struck in {find.year}.</>}
         </p>
       ) : looked ? (
         <p className="quiet small">Your prospectors went over the country here and found nothing worth the working.</p>

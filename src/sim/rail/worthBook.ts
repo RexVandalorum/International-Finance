@@ -219,6 +219,7 @@ export function actionCashLabel(a: RailAction, names: (railroad: string) => stri
     case 'holdingStock': return 'Holding company shares';
     case 'holdingTender': return `Sold shares in the ${names(a.railroad)}`;
     case 'holdingOutbid': case 'holdingBlock': return 'Bought control of a road';
+    case 'payAssessment': return 'Morgan\'s assessments';
     case 'leaseConvicts': return 'Leased convicts';
     case 'coverShortfall': return 'Covering a shortfall';
     default: return 'Other business';

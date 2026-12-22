@@ -566,7 +566,7 @@ const barons: Baron[] = [
       borrows: 0.6, milks: { at: [1887, 6], share: 0.05 },
       until: [1891, 12],
       stopText: 'The Richmond Terminal stops buying. The bankers have asked to see its books.',
-      fails: { at: [1892, 3], text: 'The Richmond Terminal fails. A committee finds that it has paid its dividends by borrowing, and that its presidents sold it their own roads at their own prices. Its bonds go unpaid, and the shares of its roads fall with it.' },
+      fails: { at: [1892, 3], text: 'The Richmond Terminal fails. A committee finds that it has paid its dividends by borrowing, and that its presidents sold it their own roads at their own prices. Its bonds go unpaid, and its roads go to the receivers with it.', receivers: true },
       discount: 0.4, heir: 'morgan',
     },
   },

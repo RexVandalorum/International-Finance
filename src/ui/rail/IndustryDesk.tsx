@@ -15,6 +15,7 @@ import {
 import { FREIGHT_LABEL } from '../../sim/rail/traffic';
 import { COAL_YEAR } from '../../sim/rail/costs';
 import { PLAYER } from '../../sim/rail/control';
+import { isSouth } from '../../sim/rail/era';
 import { formatDollars, formatDollarsCompact } from '../format';
 import { cur } from '../../sim/rail/money';
 import { FILLED, MARK_COLOR, MARK_GLYPH } from './cityMarks';
@@ -62,7 +63,7 @@ export function FoundWorks({ network, game, act, kind, setKind, city, setCity, o
   const roads = (id: string) => railroadsAt(network, id).length;
   return (
     <div className="company-desk found-works">
-      <h3>An Industrial Works<Help topic="industry" /></h3>
+      <h3>An Industrial Works<Help topic="industry" />{isSouth(game.scenarioId) && <Help topic="newSouth" />}</h3>
       <div className="works-kinds" role="radiogroup" aria-label="Kind of works">
         {kinds.map((k) => (
           <button key={k} type="button" role="radio" aria-checked={kind === k} className={`option-tile works-kind${kind === k ? ' active' : ''}`} data-tip={WORKS_SPECS[k].blurb}
@@ -78,7 +79,7 @@ export function FoundWorks({ network, game, act, kind, setKind, city, setCity, o
           <p className="small works-blurb">{spec.blurb}</p>
           <table className="kv report-sheet">
             <tbody>
-              <tr><th scope="row">Makes</th><td>{Math.round(spec.output / 100) * 100 > 0 ? `${(Math.round(spec.output / 100) * 100).toLocaleString('en-US')} tons of ${spec.product} a year` : spec.product}{spec.trade ? '' : `, by rail as ${FREIGHT_LABEL[spec.freight].toLowerCase()}`}</td></tr>
+              <tr><th scope="row">Makes</th><td>{Math.round(spec.output / 100) * 100 > 0 ? `${(Math.round(spec.output / 100) * 100).toLocaleString('en-US')}${spec.unit ? '' : ' tons of'} ${spec.product} a year` : spec.product}{spec.trade ? '' : `, by rail as ${FREIGHT_LABEL[spec.freight].toLowerCase()}`}</td></tr>
               {spec.inputs?.map((i) => <tr key={i.label}><th scope="row">Buys</th><td>{i.label.toLowerCase()}, {i.per} ton{i.per === 1 ? '' : 's'} for each ton made</td></tr>)}
               <tr><th scope="row">Takes</th><td>{spec.months} months to open</td></tr>
               {spec.luck && <tr><th scope="row">Luck</th><td>{spec.decline ? 'How rich it proves is a gamble, and it runs out in time.' : 'How rich the seam proves is a gamble.'}</td></tr>}
@@ -108,7 +109,7 @@ export function FoundWorks({ network, game, act, kind, setKind, city, setCity, o
               {pickedProblem && !picked ? <p className="small down">{pickedProblem}</p> : (
                 <>
                   {picked && <p className="small">A small one would cost <strong>{formatDollars(picked.cost)}</strong> here{Math.abs(picked.site.factor - 1) >= 0.03 ? ` (${picked.site.factor > 1 ? `${pct(picked.site.factor - 1)} more` : `${pct(1 - picked.site.factor)} less`} than at a well-placed town)` : ''} and clear about <strong className={picked.net < 0 ? 'down' : ''}>{formatDollars(Math.round(picked.net / 1000) * 1000)}</strong> a year, {pct(picked.railShare)} of it shipped by rail.</p>}
-                  {picked && <SiteReckoning e={picked} network={network} />}
+                  {picked && <SiteReckoning e={picked} network={network} unit={spec?.unit} />}
                   <div className="found-row">
                     <input aria-label="Name of the works" value={name} maxLength={48} placeholder={`${cityName(city)} ${worksLabel(kind, game.year, game.scenarioId)}`} onChange={(e) => setName(e.target.value)} />
                     <button className="secondary" disabled={!!pickedProblem} data-tip={pickedProblem ?? undefined} onClick={() => { act({ type: 'foundWorks', kind, city, ...(name.trim() ? { name } : {}) }); setName(''); onFounded(); }}>
@@ -127,7 +128,7 @@ export function FoundWorks({ network, game, act, kind, setKind, city, setCity, o
 }
 
 /** The working behind a site's estimate: what the works costs to raise here and why, and what a year would bring. */
-function SiteReckoning({ e, network }: { e: WorksEstimate; network: Network }) {
+function SiteReckoning({ e, network, unit }: { e: WorksEstimate; network: Network; unit?: string }) {
   const town = (id: string) => network.cities.get(id)?.name ?? id;
   const ret = e.cost > 0 ? e.net / e.cost : 0;
   return (
@@ -151,7 +152,7 @@ function SiteReckoning({ e, network }: { e: WorksEstimate; network: Network }) {
       <h4 className="label">A year's work, at full time and the going wage</h4>
       <table className="report-table site-year">
         <tbody>
-          <tr><th scope="row">Sales<div className="quiet small">{e.tons.toLocaleString('en-US')} tons at about {perTon(e.price)} a ton in the markets{e.local > 0 ? `, ${pct(e.tons ? e.local / e.tons : 0)} of it sold in the town and by wagon for less` : ''}</div></th><td className="num">{formatDollars(e.revenue)}</td></tr>
+          <tr><th scope="row">Sales<div className="quiet small">{e.tons.toLocaleString('en-US')} {unit ?? 'ton'}s at about {perTon(e.price)} a {unit ?? 'ton'}{unit ? '' : ' in the markets'}{e.local > 0 ? `, ${pct(e.tons ? e.local / e.tons : 0)} of it sold in the town and by wagon for less` : ''}</div></th><td className="num">{formatDollars(e.revenue)}</td></tr>
           <tr><th scope="row">Freight<div className="quiet small">{e.byRail > 0 ? `${pct(e.railShare)} goes by rail` : 'Nothing goes by rail'}{e.byWater > 0 ? `, ${pct(e.tons ? e.byWater / e.tons : 0)} by boat` : ''}{e.drive ? `, and the herds are driven ${e.drive.miles} miles to ${town(e.drive.to)}` : ''}{e.suppliers.length ? `. Its stuff comes in from ${e.suppliers.map((x) => `${town(x.city)} (${perTon(x.charge)} a ton)`).join(', ')}` : ''}</div></th><td className="num down">−{formatDollars(e.freight)}</td></tr>
           <tr><th scope="row">Stuff and supplies<div className="quiet small">{e.suppliers.length ? `${e.suppliers.map((x) => x.label).join(', ')} at the market price, and feed` : 'Feed'}, powder, barrels and the like bought locally</div></th><td className="num down">−{formatDollars(e.inputs)}</td></tr>
           <tr><th scope="row">Wages</th><td className="num down">−{formatDollars(e.wages)}</td></tr>
@@ -261,7 +262,7 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
             <Tile label="Costs" value={formatDollarsCompact(sum('revenue') - net)} tip={`Freight, stuff, wages, upkeep and interest. ${span}`} />
             <Tile label="Net" value={formatDollarsCompact(net)} tone={net < 0 ? 'down' : undefined} tip={`Cleared, to you. ${span}`} />
             <Tile label="This month" value={formatDollarsCompact(plan.net)} tone={plan.net < 0 ? 'down' : undefined} tip="What it clears this month, as things stand" />
-            <Tile label={spec.trade ? 'Handled' : 'Output'} value={`${kilo(plan.tons)} t`} sub={`${perTon(plan.price)} a ton`} tip={`Tons a month of ${spec.product}, and its price`} />
+            <Tile label={spec.trade ? 'Handled' : 'Output'} value={spec.unit ? kilo(plan.tons) : `${kilo(plan.tons)} t`} sub={`${perTon(plan.price)} a ${spec.unit ?? 'ton'}`} tip={spec.unit ? `${spec.product[0]!.toUpperCase()}${spec.product.slice(1)} a month, and what each pays` : `Tons a month of ${spec.product}, and its price`} />
             <Tile label="Return" value={w.invested > 0 && year.length ? pct(annual / w.invested) : '—'} tone={annual < 0 ? 'down' : undefined} sub={`On ${formatDollarsCompact(w.invested)} put in`} tip="A year's earnings at the recent pace, against what you have put into it" />
             <Tile label="Value" value={formatDollarsCompact(value)} sub={sale >= 0 ? `Sells for ${formatDollarsCompact(sale)}` : 'Costs to be rid of'} />
             <Tile label="Debt" value={formatDollarsCompact(debt)} sub={bonds.length ? `${bonds.length} bond issue${bonds.length === 1 ? '' : 's'}` : 'None'} />
@@ -341,7 +342,7 @@ export function IndustryWorksDesk({ network, game, act, works }: { network: Netw
               <h4 className="label">{span}</h4>
               <table className="kv report-sheet works-books">
                 <tbody>
-                  <tr><th scope="row">{spec.trade ? 'Tons handled' : 'Tons sold'}</th><td className="num">{sum('tons').toLocaleString('en-US')}</td></tr>
+                  <tr><th scope="row">{spec.unit ? 'Guests' : spec.trade ? 'Tons handled' : 'Tons sold'}</th><td className="num">{sum('tons').toLocaleString('en-US')}</td></tr>
                   <tr><th scope="row">Sales</th><td className="num">{formatDollars(sum('revenue'))}</td></tr>
                   {sum('contracted') > 0 && <tr className="sub"><th scope="row">of which under contract</th><td className="num quiet">{formatDollars(sum('contracted'))}</td></tr>}
                   {sum('captive') > 0 && <tr className="sub"><th scope="row">of which to your works</th><td className="num quiet">{formatDollars(sum('captive'))}</td></tr>}

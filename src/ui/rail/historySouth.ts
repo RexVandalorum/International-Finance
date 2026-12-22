@@ -318,4 +318,31 @@ export const SOUTH_EPISODES: Episode[] = [
     ],
     milestones: [['1875', 'The association is formed at Atlanta'], ['1877', 'Fink leaves for the trunk lines\' pool in New York'], ['1887', 'The Interstate Commerce Act forbids pooling']],
   },
+  {
+    id: 'gauge-day', scenario: S, title: 'The change of gauge', years: '1861 to 1886',
+    paragraphs: [
+      'The first Southern roads were laid five feet wide, and the rest followed them. North of the Potomac and the Ohio the rails were four feet eight and a half inches apart. Before the war it hardly mattered, because the lines did not meet. After it every bale and every passenger bound north had to change cars, or be hoisted in the car onto other wheels.',
+      'The Illinois Central moved a rail on its line from the Ohio to New Orleans in one day in 1881, and the Mobile and Ohio did the same in July 1885. The others were losing the through trade and could wait no longer. In February 1886 their managers met at Atlanta and chose the 31st of May and the 1st of June.',
+      'For weeks gangs drew every other spike and set new ones three inches in. At half past three on the first morning they began to move the west rail. By the next afternoon more than thirteen thousand miles had been changed, and thousands of cars and engines with them. The chosen gauge was four feet nine, to match the Pennsylvania, half an inch from standard.',
+    ],
+    milestones: [['1881', 'The Illinois Central changes its line to New Orleans'], ['1885', 'The Mobile and Ohio changes in July'], ['1886', 'The managers meet at Atlanta in February, and the South changes on May 31 and June 1']],
+  },
+  {
+    id: 'new-south', scenario: S, title: 'The New South', years: '1867 to 1894',
+    paragraphs: [
+      'Henry Grady of the Atlanta Constitution told a New York dinner in 1886 that the Old South of slavery and secession was dead, and that there was a New South of union and freedom. He meant furnaces and mills, and he wanted Northern money for them.',
+      'Some of it came. Birmingham was laid out in 1871 where two railroads crossed between the ore of Red Mountain and the coal of the Warrior field, and by 1890 it made more pig iron than most Northern towns. Charleston sold its river phosphate to the cotton planters. The Dukes at Durham put in cigarette machines in 1884 and made a trust. Mills went up along the streams of the Carolina Piedmont, with whole families at the frames and children among them.',
+      'The boosters did not speak of what most people had. Cotton fell to seven cents, and a sharecropper owed the store for his seed before he planted it. Black Southerners were kept out of most of the mills, and lost the vote and much else in these same years.',
+    ],
+    milestones: [['1867', 'Phosphate is mined at Charleston'], ['1871', 'Birmingham is founded'], ['1881', 'The International Cotton Exposition opens at Atlanta'], ['1886', 'Grady speaks in New York'], ['1888', 'The Ponce de Leon opens at St. Augustine'], ['1894', 'Cotton falls to seven cents']],
+  },
+  {
+    id: 'morganization', scenario: S, title: 'Morgan and the Southern Railway', years: '1892 to 1894',
+    paragraphs: [
+      'When the Richmond Terminal failed its creditors formed committees, and the committees fought. In the spring of 1893 they went to Drexel, Morgan and Company, and Morgan would act only if all of them deposited their securities with him first. Then the panic broke, and there was no one else to ask.',
+      'His plan became the pattern for railroads all over the country. The fixed charges were cut to what the road could earn in its worst years. The bondholders took new bonds at a lower rate, and preferred stock for the rest. The stockholders were assessed in cash for the privilege of staying stockholders. Then the whole of the stock went into a voting trust, so that the management he chose could not be voted out.',
+      'The Southern Railway was chartered by Virginia in 1894 and took over more than thirty companies and about 4,400 miles. Samuel Spencer, who had been a clerk on the Richmond and Danville, was its president. The papers called the method Morganization, and by 1900 a sixth of the country\'s mileage had been through it.',
+    ],
+    milestones: [['1892', 'The Richmond Terminal\'s roads go to receivers'], ['1893', 'Drexel, Morgan and Company publish their plan in May'], ['1894', 'The Southern Railway is organized']],
+  },
 ];

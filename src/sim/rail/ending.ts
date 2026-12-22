@@ -1,4 +1,5 @@
 import { notYetArrived } from './arrival';
+import { southGoals } from './morgan';
 import { gatewayGoals } from './trunks';
 import { controlledBy, PLAYER } from './control';
 import { isMania } from './era';
@@ -117,7 +118,7 @@ export function exploits(state: RailGameState): { label: string; value: string }
   if (laws.length) out.push({ label: 'Acts of Congress', value: laws.map((id) => BILLS[id].title.toLowerCase()).join(', ') });
   const race = raceSummary(state);
   if (race) out.push(race);
-  out.push(...gatewayGoals(state).map(({ label, value }) => ({ label, value })));
+  out.push(...[...gatewayGoals(state), ...southGoals(state)].map(({ label, value }) => ({ label, value })));
   return out;
 }
 

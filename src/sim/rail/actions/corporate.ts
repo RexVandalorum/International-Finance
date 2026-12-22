@@ -2,6 +2,7 @@ import { endRebate, makeRebate, rebateProblem } from '../rebates';
 import { buyOwnTerminal, ownTerminalProblem } from '../terminals';
 import { armyLotProblem, buyArmyLot, rushProblem, setRush } from '../reconstruction';
 import { outbid, outbidFor, saleOf, steerProblem, stockDeal, takeBlock, tenderFor, tenderShares, tradeStock } from '../holding';
+import { assessmentProblem, payAssessment } from '../morgan';
 import { spinOff, spinOffProblem } from '../spinoff';
 import { buyIn, buyInProblem, resaleProblem, resell } from '../treasuryStock';
 import { directorRepaid } from '../directorLoans';
@@ -46,6 +47,12 @@ export function corporateStep(state: RailGameState, action: RailAction): RailGam
       if (!s || s.why) return state;
       const next = structuredClone(state);
       takeBlock(next, action.firm, next.news);
+      return next;
+    }
+    case 'payAssessment': {
+      if (assessmentProblem(state, action.railroad)) return state;
+      const next = structuredClone(state);
+      payAssessment(next, action.railroad, next.news);
       return next;
     }
     case 'holdingSteer': {

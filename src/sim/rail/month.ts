@@ -83,6 +83,11 @@ import { worksOfficerMonth } from './worksOfficer';
 import { marginMonth } from './margin';
 import { judgesMonth } from './charters';
 import { regaugeMonth } from './gauge';
+import { mineralRoadsMonth } from './mineralRoads';
+import { newSouthMonth } from './newSouth';
+import { morganMonth } from './morgan';
+import { cottonMonth } from './cotton';
+import { gaugeDayMonth } from './gaugeDay';
 import { bridgesMonth } from './bridges';
 import { brokerMonth } from './broker';
 import { promotersMonth } from './promoters';
@@ -173,6 +178,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'rivalWorks', run: ({ next, rng, news }) => rivalWorks(next, rng, news) },
   { name: 'rivalDoubling', run: ({ next, rng, news }) => rivalDoubling(next, rng, news) },
   { name: 'regauge', run: ({ next, news }) => regaugeMonth(next, news) },
+  { name: 'gaugeDay', run: ({ next, news }) => gaugeDayMonth(next, news) },
   { name: 'routeBills', run: ({ next, news }) => routeBillsMonth(next, news) },
   {
     name: 'endorsements',
@@ -206,7 +212,9 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   // The barons' consolidations come before anything that takes the roads as given this month.
   { name: 'baronMergers', run: ({ next, news }) => baronMergersMonth(next, news) },
   { name: 'rivals', run: ({ next, rng, news }) => rivalsMonth(next, rng, news, baronBuys(next)) },
+  { name: 'mineralRoads', run: ({ next, news }) => mineralRoadsMonth(next, news) },
   { name: 'holdings', run: ({ next, news }) => holdingsMonth(next, news), book: 'Holding company shares' },
+  { name: 'morgan', run: ({ next, news }) => morganMonth(next, news), book: 'Morgan\'s assessments' },
   { name: 'promoters', run: ({ next, news }) => promotersMonth(next, worldOf(next).scenario, news) },
   { name: 'race', run: ({ next, news }) => raceMonth(next, news) },
   { name: 'rivalTricks', run: ({ next, rng, news }) => rivalTricks(next, rng, news) },
@@ -215,6 +223,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'prices', run: ({ next, rng }) => movePrices(next, rng) },
   { name: 'splits', run: ({ next, news }) => autoSplits(next, news), book: 'Other business' },
   { name: 'exchange', run: ({ next, news }) => exchangeMonth(next, news), book: 'Coupons and dividends on the Exchange' },
+  { name: 'cotton', run: ({ next, news }) => cottonMonth(next, news) },
   { name: 'street', run: ({ next, news }) => streetMonth(next, news), book: 'Short sales' },
   { name: 'schemes', run: ({ next, news }) => schemesMonth(next, news, new Rng((next.rngState ^ 0x2545f491) >>> 0)), book: 'Schemes on the Street' },
   { name: 'speculators', run: ({ next, news }) => speculatorsMonth(next, news) },
@@ -285,6 +294,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
     run: ({ next, news }) => {
       // Prospectors and other men's works draw from a stream of their own, so the rest of the month runs as it would without them.
       const side = new Rng((next.rngState ^ 0x27d4eb2f) >>> 0);
+      newSouthMonth(next, news);
       resourcesMonth(next, side, news);
       capitalistsMonth(next, side, news);
     },

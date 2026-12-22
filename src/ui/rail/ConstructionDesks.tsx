@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { termsFactor, type ContractTerms, type Upgrade } from '../../sim/rail/building';
 import { BRIDGE_TYPES } from '../../sim/rail/bridges';
+import { gaugeDayWord } from '../../sim/rail/gaugeDay';
 import { GAUGE_NAME, regaugeProblem, regaugeQuote, regaugeTerms } from '../../sim/rail/gauge';
 import { citiesServed, routeMiles, type Network } from '../../sim/rail/network';
 import { delayAt, segmentLoad, STEEL_UPKEEP, UPKEEP_DOUBLE, UPKEEP_PER_MILE } from '../../sim/rail/operations';
@@ -80,7 +81,7 @@ export function RoadUnderWay({ network, game, railroad, act }: { network: Networ
             <tr key={r.id}>
               <td>Changing to {GAUGE_NAME[r.gauge]}</td>
               <td className="num">{formatDollarsCompact(r.cost)}</td>
-              <td className={`progress-col${r.stalled ? ' down' : ''}`}>{r.stalled ? <span className="small">stopped for want of money</span> : <Bar spent={r.spent} cost={r.cost} />}</td>
+              <td className={`progress-col${r.stalled ? ' down' : ''}`}>{r.stalled ? <span className="small">stopped for want of money</span> : r.ready ? <span className="small">ready for the day</span> : <Bar spent={r.spent} cost={r.cost} />}</td>
             </tr>
           ))}
         </tbody>
@@ -331,13 +332,14 @@ export function GaugeTiles({ network, game, railroad, terms, gauge, setGauge }: 
   const cost = round(regaugeQuote(game, railroad) * termsFactor(terms));
   const neighbours = (g: Gauge) => [...network.railroads.values()].filter((o) => o.id !== railroad && o.gauge === g && o.segments.some((s) => rr.segments.some((t) => t.from === s.from || t.from === s.to || t.to === s.from || t.to === s.to))).map((o) => o.short);
   const gauges = Object.keys(GAUGE_LABEL) as Gauge[];
+  const word = gaugeDayWord(game, railroad);
   return (
     <OptionTiles label="Gauge" value={gauge || rr.gauge} set={(g) => g !== rr.gauge && setGauge(g)} options={gauges.map((g) => {
       const joins = neighbours(g);
       return {
         id: g, icon: 'gauge', label: GAUGE_LABEL[g]!.split(',')[0]!, current: g === rr.gauge,
         cost: g === rr.gauge ? 'now' : formatDollarsCompact(cost),
-        tip: `${GAUGE_LABEL[g]}. ${g === rr.gauge ? 'The road runs on it now.' : `${formatDollars(cost)} to change ${routeMiles(rr).toLocaleString('en-US')} miles.`} ${joins.length ? `Cars run straight through to the ${joins.join(', ')}.` : 'No road it meets runs on it.'}`,
+        tip: `${GAUGE_LABEL[g]}. ${g === rr.gauge ? 'The road runs on it now.' : `${formatDollars(cost)} to change ${routeMiles(rr).toLocaleString('en-US')} miles.`} ${joins.length ? `Cars run straight through to the ${joins.join(', ')}.` : 'No road it meets runs on it.'}${g === 'standard' && word ? ` ${word}` : ''}`,
       };
     })} />
   );

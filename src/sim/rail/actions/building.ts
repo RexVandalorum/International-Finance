@@ -28,6 +28,7 @@ import { askConsent, consentPending } from '../stateBills';
 import { chartersNeeded } from '../charters';
 import { absorb, mergerProblem, mixOf } from '../merger';
 import { cur } from '../money';
+import { newRoadGauge } from '../gaugeDay';
 import {
   newTech
   ,
@@ -127,7 +128,7 @@ export function buildingStep(state: RailGameState, action: RailAction): RailGame
       const name = action.name.trim().slice(0, 48);
       const base = getRailScenario(state.scenarioId);
       next.founded.push({
-        id, name, short: shortName(name), gauge: 'standard', chartered: state.year, control: 'Founded by you', stock: capital, bonds: 0,
+        id, name, short: shortName(name), gauge: newRoadGauge(state), chartered: state.year, control: 'Founded by you', stock: capital, bonds: 0,
         insiders: 0, condition: 1, segments: [], blurb: `A company you chartered in ${MONTH_NAMES[state.month - 1]} ${state.year}, with ${cur()}${capital.toLocaleString('en-US')} of your own money.`,
       });
       const mine = capital / PAR;

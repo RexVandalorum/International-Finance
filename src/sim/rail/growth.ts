@@ -4,7 +4,8 @@ import { marketAccess } from './access';
 import { townPeopleFromWorks } from './capitalists';
 import { hash } from './executives';
 import { ARRIVALS, CENSUS, CENSUS_YEARS, LANDING_PLACE, LANDINGS, SETTLERS } from './growthData';
-import { isMania } from './era';
+import { isMania, isSouth } from './era';
+import { cottonDraw, cottonMix } from './cotton';
 import { growthFactor } from './operations';
 import type { City, Freight } from './types';
 
@@ -105,6 +106,27 @@ function censusRate(scenarioId: string, city: string, year: number): number | nu
   if (k < 0) return null;
   if (year < years[0]!) k = 0;
   return Math.pow(p[k + 1]! / p[k]!, 1 / (years[k + 1]! - years[k]!)) - 1;
+}
+
+/** A town growing this fast by the census is a boom town. */
+const BOOM = 0.15;
+/** It may run this far ahead of its census before the boom begins to slacken. */
+const BOOM_AHEAD = 1.3;
+
+/**
+ * How much of its tide a boom town still draws. The census of a place like
+ * Birmingham already counts the railroads and furnaces that made it, so one
+ * that has run ahead of its history draws less, or it would pass Atlanta in
+ * ten years.
+ */
+function boomRoom(state: RailGameState, city: City, people: number, year: number): number {
+  if (!isSouth(state.scenarioId)) return 1;
+  const years = CENSUS_YEARS[state.scenarioId];
+  const row = CENSUS[state.scenarioId]?.[city.id];
+  if (!years || !row || (censusRate(state.scenarioId, city.id, year) ?? 0) < BOOM) return 1;
+  const start = worldOf(state).scenario.startYear;
+  const level = (city.population * along(years, row, year)) / along(years, row, start);
+  return Math.min(1, (level * BOOM_AHEAD) / Math.max(1, people));
 }
 
 /** The census decade a year falls in, as its first and last years. */
@@ -252,6 +274,8 @@ export function growthParts(state: RailGameState, cityId: string, lines?: number
   }
   // Hard times keep people at home; good times bring them.
   newcomers *= Math.min(1.3, Math.max(0.6, 1 + (state.economy - 1)));
+  newcomers *= cottonDraw(state, city);
+  if (census !== null) newcomers *= boomRoom(state, city, people, year);
   const share = immigrantShare(state.scenarioId, city);
   const tide = (w: number) => 1 + WAVE * (w - 1);
   const immigrants = newcomers * share * tide(arrivals(state, year).wave);
@@ -402,8 +426,10 @@ export function tradeMix(state: RailGameState): Record<string, Partial<Record<Fr
     if (!city) continue;
     const hands = g.hands?.[id] ?? 0;
     const share = hands > 0 ? Math.min(0.5, hands / Math.max(1, city.population * i)) : 0;
-    const merchandise = Math.pow(Math.max(i, 1), CITY_TRADE) * (1 + WORKS_TRADE * share);
+    const cotton = cottonMix(state, city);
+    const merchandise = Math.pow(Math.max(i, 1), CITY_TRADE) * (1 + WORKS_TRADE * share) * (cotton?.merchandise ?? 1);
     if (Math.abs(merchandise - 1) > 0.002) out[id] = { merchandise: round(merchandise, 4) };
+    if (cotton && Math.abs(cotton.grain - 1) > 0.002) (out[id] ??= {}).grain = round(cotton.grain, 4);
   }
   return out;
 }
