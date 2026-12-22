@@ -26,7 +26,7 @@ export function CrownStake({ game, railroad, act }: Props) {
   const tax = game.germany?.taxed[railroad];
   const ask = (what: CrownAsk, label: string, tip: string) => {
     const why = crownAskProblem(game, railroad, what);
-    return <button key={what} disabled={!!why} data-tip={why ?? tip} onClick={() => act({ type: 'askCrown', railroad, ask: what })}>{label}</button>;
+    return <button key={what} className="secondary" disabled={!!why} data-tip={why ?? tip} onClick={() => act({ type: 'askCrown', railroad, ask: what })}>{label}</button>;
   };
   const newShares = guaranteeShares(game, railroad);
   const buttons = [
@@ -46,7 +46,7 @@ export function CrownStake({ game, railroad, act }: Props) {
         {tax ? <Tile label="Railroad tax" value={formatDollars(tax)} tip="On last year's profit, paid in January" /> : null}
       </dl>
       {c.managed && <p className="small" data-tip="The shares trade and pay as before. They carry no vote.">Run by a royal directorate.</p>}
-      {buttons.length > 0 && <div className="button-row">{buttons}</div>}
+      {buttons.length > 0 && <div className="control-actions">{buttons}</div>}
     </>
   );
 }
@@ -78,7 +78,7 @@ export function ArmyLines({ game, railroad, act }: Props) {
         {w.paid[railroad] ? <Tile label="Paid by the state" value={formatDollars(w.paid[railroad]!)} /> : null}
       </dl>
       {mine && (
-        <p className="small choice-row">
+        <p className="small control-actions">
           {pick('army', 'Troop trains first', 'The corps arrive sooner. Your own traffic all but stops, and the track wears faster.')}{' '}
           {pick('trade', 'Keep trade moving', 'More of your own trains run, and the line is more likely to jam.')}
         </p>

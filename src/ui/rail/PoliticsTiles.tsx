@@ -1,7 +1,7 @@
 import { inNation } from '../../sim/rail/era';
 import { BILLS, federalProblem, MOVE_ORDER, type FederalMove } from '../../sim/rail/federal';
 import { FAVOURS, iousIn } from '../../sim/rail/favours';
-import { stateMoveProblem } from '../../sim/rail/stateBills';
+import { houseWords, stateMoveProblem } from '../../sim/rail/stateBills';
 import { arrestChance, CONTEMPT_FINE, judgmentDue, payProblem, quashCost, quashProblem, saleableAssets, suitWinChance } from '../../sim/rail/legal';
 import { debates, projectCost, projectOdds, projectProblem, projectsFor, type Debate, type ProjectKind } from '../../sim/rail/lobbyist';
 import type { Network } from '../../sim/rail/network';
@@ -69,7 +69,7 @@ function billTile(network: Network, game: RailGameState, act: (a: RailAction) =>
   return {
     id, kind: 'bill', icon: DEBATE_ICON[d.kind], title: d.title,
     sub: <><span className="tile-state">{where}</span>{d.waiting ? ' · waiting' : d.odds !== undefined ? <> <OddsMarks odds={d.odds} /></> : ''}</>,
-    tip: bullets(`Before ${federal ? CONGRESS : `the ${d.body} house`}`, d.detail,
+    tip: bullets(`Before ${houseWords(d.body)}`, d.detail,
       d.kind === 'charter' ? (d.mine ? 'Your charter' : 'A rival charter') : d.kind === 'granger' ? 'A rate law' : null,
       d.waiting && 'Waits for the bill before it',
       moves.length > 0 && moves.map((m) => tipIcon(MOVE_ICON[m])).join(' '),

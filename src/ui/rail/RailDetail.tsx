@@ -217,7 +217,7 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild, r
         <>
           <JoiningNote game={game} railroad={rr.id} mine={isMine} act={act} />
           <ExecutiveSummary game={game} network={network} railroad={rr.id} />
-          <p className="small route-line"><span className="label">Controlled by</span> {controller === 'player' ? 'You' : baron ? link({ kind: 'baron', id: baron.id }, baron.name) : company.crown ? `The government of ${company.crown.replace('Netherlands', 'the Netherlands')}` : 'An independent board'}<span className="quiet"> · {miles.toLocaleString('en-US')} miles of road, {doubleTrackMiles(rr).toLocaleString('en-US')} double track</span></p>
+          <p className="small route-line"><span className="label">Controlled by</span> {controller === 'player' ? 'You' : baron ? link({ kind: 'baron', id: baron.id }, baron.name) : company.crown ? `The government of ${company.crown.replace('Netherlands', 'the Netherlands')}` : company.managed ? `The Crown of ${company.managed}` : 'An independent board'}<span className="quiet"> · {miles.toLocaleString('en-US')} miles of road, {doubleTrackMiles(rr).toLocaleString('en-US')} double track</span></p>
           {!company.crown && <ControlPanel network={network} game={game} railroad={rr.id} act={act} part="ownership" onSelect={onSelect} />}
         </>
       )}

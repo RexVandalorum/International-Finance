@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { opinionTarget, opinionWord } from '../../sim/rail/opinion';
-import { hasLaw, LAW_TITLES, roadLawsIn, roadLawTitle, type StateLawId } from '../../sim/rail/stateBills';
+import { hasLaw, houseWords, LAW_TITLES, roadLawsIn, roadLawTitle, type StateLawId } from '../../sim/rail/stateBills';
 import { createPortal } from 'react-dom';
 import { GAINS, influence, type GainKind } from '../../sim/rail/lobbying';
 import { debates, hired, isTarget, lobbyistName, lobbySpend, PRESET_ORDER, PRESETS, presetBodies, projectsFor } from '../../sim/rail/lobbyist';
@@ -556,7 +556,7 @@ export function LegislatureMap({ network, game, act, onSelect, head }: {
     }
     return (
       <>
-        <strong>Before {h.name === CONGRESS ? CONGRESS : `the ${h.name} house`}</strong>
+        <strong>Before {houseWords(h.name)}</strong>
         {f.coming.map((d, i) => (
           <div key={i} className="legis-tip-bill">
             {d.title}{d.mine ? ' (yours)' : ''}: {d.waiting ? 'waits for the bill before it' : d.odds !== undefined ? `about ${Math.round(d.odds * 100)} in 100 to pass` : d.detail}

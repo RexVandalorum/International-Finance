@@ -127,6 +127,11 @@ export function theHouse(body: string): string {
   return isGermany(eraOf()) ? `the ${body === BILL_CHAMBER ? 'Prussian' : body} chamber` : `the ${body} legislature`;
 }
 
+/** The same body in fewer words, for a tile or a tooltip. */
+export function houseWords(body: string): string {
+  return body === CONGRESS ? CONGRESS : isGermany(eraOf()) ? theHouse(body) : `the ${body} house`;
+}
+
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Whether this body takes up railroad bills of its own: every American legislature, and the Prussian chamber once there is one. */
