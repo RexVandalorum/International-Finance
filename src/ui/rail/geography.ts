@@ -283,6 +283,8 @@ export const BORDER_RIVERS: { name: string; box?: [number, number, number, numbe
   { name: 'Chattahoochee River', box: [-85.3, 30.95, -84.8, 32.9] },
   { name: 'Red River', box: [-100.1, 33.5, -94.04, 35] },
   { name: 'Sabine River', box: [-94.1, 29.6, -93.5, 32.0] },
+  // Kentucky from West Virginia, up the Big Sandy and the Tug Fork.
+  { name: 'Big Sandy' },
 ];
 
 /** Where each city's name sits relative to its dot. */
