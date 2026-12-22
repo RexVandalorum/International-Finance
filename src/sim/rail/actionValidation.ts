@@ -103,7 +103,9 @@ export function validAction(action: RailAction): boolean {
     case 'setLabor': return record(action.policy) && (action.policy.kind !== 'payScale' || n(action.policy.value));
     case 'milkRoad': return optional(action.rate, fraction);
     case 'rebate': return fraction(action.cut) && optional(action.works, count);
-    case 'federal': case 'stateBill': case 'routeBillMove': return action.side === 1 || action.side === -1;
+    case 'federal': case 'stateBill': case 'routeBillMove': case 'endorseMove': case 'commissionMove': return action.side === 1 || action.side === -1;
+    case 'endorseCut': return fraction(action.cut);
+    case 'leaseConvicts': return shares(action.men);
     case 'lobbyOrder': return action.side === undefined || action.side === 1 || action.side === -1;
     case 'hire': return count(action.candidate);
     case 'hireCorpOfficer': return count(action.id) && count(action.candidate);

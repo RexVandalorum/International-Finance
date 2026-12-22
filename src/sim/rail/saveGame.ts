@@ -1,3 +1,4 @@
+import { journalFor, restoreJournal, type DeskEntry } from './deskJournal';
 import { strategicActorActive } from './rivals';
 import { strategicCount, STRATEGIC_MONTH_PACE } from './strategicTrades';
 // A save is untrusted JSON, not a RailGameState until checked. Only the
@@ -152,9 +153,16 @@ const stateShape = shape({
   nextId: shareCount, pools: array(shape({ id: str, members: strings, invited: strings, formed: shape(date) })),
   raids: record(shape({ target: str, months: num, reported: num })), notoriety: num, trend: nullable(shape({ economy: num, market: num, months: num })), creditCrunch: num, events: strings,
   ...opts('eraScale priceDrift priceOpen nextLine nextWorks nextRivalWorks lobbySpend bondMood bondBlockSeq nextClaim lendingEarned nextLoanOut nextScheme treasuryMan nextSpeculator nextLoanRequest nextMergerOffer backgroundYear backgroundScale patentEnds armyLots', num),
+  endorsements: optional(record(shape({ railroad: str, state: str, at: count, status: oneOf('open', 'closed', 'honored', 'scaled', 'repudiated'), sold: nonneg,
+    jobs: record(shape({ from: str, to: str, miles: nonneg, certified: nonneg })), ahead: nonneg, cut: nonneg, taken: nonneg }))),
+  endorseAsks: optional(record(shape({ railroad: str, state: str, support: num, monthsLeft: num, by: optional(str) }))),
+  redemptionSides: optional(record(oneOf('republicans', 'redeemers'))),
+  debtCommissions: optional(record(shape({ opens: count, reports: count, roads: record(shape({ support: num, monthsLeft: num })) }))),
+  convicts: optional(record(shape({ men: shareCount, keep: oneOf('bare', 'decent'), since: count, dead: count, part: nonneg, seen: numbers, working: count, made: num }))),
+  convictDead: optional(count),
   ...opts('continued shot fled ruined routeBillsBroke', bool),
   ...opts('playingAs lobbyHire lobbyBudget', str),
-  ...opts('worksDeferred advised lobbyInfluence landGrants judges bondTone bondPrev opinion campaigns partyDrift shareIncome corners specAway mergerAsked ruin aidActs routeRefused experience', numbers),
+  ...opts('worksDeferred advised lobbyInfluence landGrants judges bondTone bondPrev opinion campaigns partyDrift shareIncome corners specAway mergerAsked ruin aidActs routeRefused endorseRefused redeemed experience', numbers),
   ...opts('worthBook cashBook illicitBook upgrades regauges works worksAsks crossings bridgeWorks bridgeAsks facilities rivalWorks finds lots lobbyOrders bondBlocks roadLaws races agentJobs claims loanRequests schemes speculators bogus promoted ledger mergerOffers receiverWarnings terminals pledges', array(obj)),
   ...opts('milestones uncalled wound surveyed lobbyPresets listedBonds specGone risen rushing pledged pledgeVotes routeBillsWithdrawn defaulted', strings),
   ...opts('race legal federal stateBills favours office candidacy bosses officeholders press rebates agents agentAfter exchangeBan railCorner shortfall cycle chanceHistory backers wageWarning indiana trunks aidTally', obj),
@@ -288,11 +296,12 @@ export function validateGame(value: unknown): asserts value is RailGameState {
   }
 }
 
-export interface SaveEnvelope { format: typeof SAVE_FORMAT; version: typeof SAVE_VERSION; state: RailGameState }
+export interface SaveEnvelope { format: typeof SAVE_FORMAT; version: typeof SAVE_VERSION; state: RailGameState; deskJournal?: DeskEntry[] }
 
 export function makeSave(state: RailGameState): SaveEnvelope {
   validateGame(state);
-  return { format: SAVE_FORMAT, version: SAVE_VERSION, state };
+  const deskJournal = journalFor(state);
+  return { format: SAVE_FORMAT, version: SAVE_VERSION, state, ...(deskJournal.length ? {deskJournal} : {}) };
 }
 
 /** Decode stored values as well as imported files, without mutating the input. */
@@ -307,6 +316,7 @@ export function readSave(value: unknown): RailGameState {
   }
   const state = withoutOldMarks(entry.state);
   validateGame(state);
+  restoreJournal(state, entry.deskJournal);
   return state;
 }
 

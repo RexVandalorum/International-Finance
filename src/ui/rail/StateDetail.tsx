@@ -16,6 +16,9 @@ import { BUY_NOTORIETY, CONGRESS, effectiveMood, GRANGER_CAP, LEGISLATURES, mood
 import type { RailAction, RailGameState } from '../../sim/rail/railGame';
 import { milesInAll, partyControl, peopleIn, roadsIn, STATE_FACTS } from '../../sim/rail/states';
 import { formatDollars } from '../format';
+import { ENDORSERS, hasEndorsements } from '../../sim/rail/endorsements';
+import { leasesConvicts } from '../../sim/rail/convicts';
+import { ConvictLeaseDesk, StateAid } from './StateAid';
 import { FederalBills, influenceWord, StateBills } from './LegislaturesPanel';
 import { ProjectOrder } from './LobbyPanel';
 import { Swatch } from './RailDetail';
@@ -98,6 +101,19 @@ export function StateDetail({ network, game, name, act, onSelect, controllers }:
         </ul>
       )}
       {federal ? <FederalBills game={game} act={act} /> : <StateBills game={game} act={act} body={name} />}
+
+      {ENDORSERS[name] && hasEndorsements(game) && (
+        <>
+          <h3>Endorsed Bonds</h3>
+          <StateAid network={network} game={game} act={act} st={name} />
+        </>
+      )}
+      {leasesConvicts(game, name) && (
+        <>
+          <h3>Convict Lease</h3>
+          <ConvictLeaseDesk game={game} act={act} st={name} />
+        </>
+      )}
 
       {officials.length > 0 && (
         <>

@@ -1,8 +1,11 @@
+import { attachJournal, journalFor, recordOrder } from '../../sim/rail/deskJournal';
+import { BaronsDesk } from './BaronsDesk';
+import type { DeskTarget } from './deskModel';
 import { dateAt } from '../../sim/rail/chronology';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { isMania } from '../../sim/rail/era';
 import { Ticker, useTickerPrefs } from './Ticker';
-import { ReportPanel, useReportEvery, useReportPopUp } from './Report';
+import { useReportEvery, useReportPopUp } from './Report';
 import { reportDue } from '../../sim/rail/report';
 import type { Network } from '../../sim/rail/network';
 import { FloatWindow } from './FloatWindow';
@@ -12,7 +15,7 @@ import { navigationOpen, newRailGame, RAIL_SCENARIOS, worldOf, railNetWorth, typ
 import { callRate } from '../../sim/rail/margin';
 import { grainWord, moneyWord } from '../../sim/rail/cycle';
 import { formatDate, formatDollars } from '../format';
-import { ClockControls, useClock } from './Clock';
+import { ClockControls, useClock, type Speed } from './Clock';
 import { orderedReasons, type PauseReason } from './pauseGate';
 import { arrivalDay, collectNewsPauses } from './pauseNews';
 import { EventPopup, PopupSettings, popsUp, usePopPrefs } from './EventPopup';
@@ -96,8 +99,8 @@ interface RoadWin {
 }
 
 const DRAWERS: { id: Drawer; label: string; key: string; icon: IconName }[] = [
+  { id: 'desk', label: 'Baron’s Desk', key: 'd', icon: 'stock' },
   { id: 'gazette', label: 'Gazette', key: 'g', icon: 'newspaper' },
-  { id: 'report', label: 'Report', key: 'q', icon: 'ledger' },
   { id: 'markets', label: 'Markets', key: 'm', icon: 'chart' },
   { id: 'railroads', label: 'Railroads', key: 'r', icon: 'engine' },
   { id: 'industry', label: 'Industry', key: 'i', icon: 'industry' },
@@ -123,6 +126,7 @@ function jumpsFor(drawer: Drawer, mania: boolean): Jump[] | undefined {
 const SHORTCUTS: [string, string][] = [
   ['Space', 'Stop or start the clock'],
   ['↑  ↓', 'Faster or slower, and slower than slow stops the clock'],
+  ['D', 'The Baron’s Desk'],
   ['G', 'Gazette'],
   ['R', 'Railroads'],
   ['I', 'Industry'],
@@ -130,7 +134,7 @@ const SHORTCUTS: [string, string][] = [
   ['P', 'Politics'],
   ['M', 'Markets'],
   ['L', 'Private life'],
-  ['Q', 'The report'],
+  ['Q', 'Periodic reports (Baron’s Desk)'],
   ['W', 'Roll the open window up or down'],
   ['T', 'Terrain on or off'],
   ['N', 'Town names on or off'],
@@ -180,8 +184,15 @@ export function RailApp() {
   const [selection, setSelection] = useState<Selection>(null);
   /** A road the share list should open out, when its window's Shares button sends you there. */
   const [shareOpen, setShareOpen] = useState<{ id: string; at: number } | null>(null);
-  // A drawer is always open beside the map; only on a phone can it be put away.
-  const [drawer, setDrawer] = useState<Drawer | null>('gazette');
+  // The desk is the first left drawer; the map remains mounted and interactive.
+  const [drawer, setDrawerState] = useState<Drawer | null>('desk');
+  const [personalRequest, setPersonalRequest] = useState<'banker' | 'spending' | undefined>();
+  const setDrawer = (d: Drawer | null) => {
+    setPersonalRequest(undefined);
+    if (d === 'desk') { setCover(false); setCoverPause(false); }
+    setDrawerState(d);
+  };
+  const [roadRequest, setRoadRequest] = useState<{ id: string; tab: 'finances' | 'labor'; at: number } | null>(null);
   // The panels' widths, dragged by their inner edges and kept in this browser.
   const [drawerW, setDrawerW] = usePanelWidth('international-finance:rail:drawer-w', 420);
   const [wideW, setWideW] = usePanelWidth('international-finance:rail:wide-w', 1180);
@@ -234,6 +245,7 @@ export function RailApp() {
       // Only a convenience.
     }
   }, [drawer]);
+  useLayoutEffect(() => { if (drawer === 'desk' || drawer === 'report') document.querySelector('.baron-drawer')?.scrollTo(0, 0); }, [drawer]);
   const turn = game.worthHistory.length;
   const arrivedToday = useMemo(() => arrived(game.news, game.clock.day, game), [game.news, game.clock.day, game.year, game.month]);
   // What raised a tab's bubble, kept at the top of the tab when you open it.
@@ -251,10 +263,12 @@ export function RailApp() {
   const [settlementActivity, setSettlementActivity] = useState<SettlementActivity | null>(null);
   const [settlementError, setSettlementError] = useState<string>();
   const pauseClock = useRef<() => void>(() => {});
+  const journal = useRef(journalFor(game));
   const sessionRef = useRef<SimulationSession | null>(null);
   if (!sessionRef.current) {
-    sessionRef.current = new SimulationSession(game, setGame,
+    sessionRef.current = new SimulationSession(game, next => { attachJournal(next, journal.current); setGame(next); },
       (before, after, action) => {
+        journal.current = recordOrder(journal.current, before, after, action);
         setSimulationNotice(undefined);
         // A newly chartered company asks for its officers at once.
         if (action.type === 'found' && after !== before) {
@@ -312,7 +326,11 @@ export function RailApp() {
   }, [report, reportWindow, drawer]);
   const closeReport = () => { setReport(false); setReportWindow(false); };
   const dismissReport = () => { clock.pause(); closeReport(); };
-  const resumeReport = () => { closeReport(); clock.resumeAfter(clock.resumeSpeed); };
+  const continueReport = (speed: Speed) => {
+    if (!speed) { dismissReport(); return; }
+    closeReport();
+    clock.resumeAfter(speed);
+  };
   // A single arrival cursor for all three optional news channels. A notice
   // cannot be lost simply because a report or another popup already stopped us.
   const [popPrefs, setPopPrefs] = usePopPrefs();
@@ -515,6 +533,23 @@ export function RailApp() {
     if (coverPause) reasons.push('share-cover');
   }
   const primaryPause = orderedReasons(reasons)[0];
+  // A Gazette stop must show the original paper, not hide it behind the desk.
+  useLayoutEffect(() => {
+    if (drawer === 'desk' && primaryPause === 'gazette') setDrawer('gazette');
+  }, [drawer, primaryPause]);
+  const deskTarget = (target: DeskTarget) => {
+    if ('drawer' in target) {
+      if (target.road) goTo(target.drawer, target.road);
+      else if (target.drawer === 'personal' && target.section) {
+        setDrawer(game.personal && game.player ? 'personal' : 'agents');
+        setPersonalRequest(target.section);
+      } else setDrawer(target.drawer);
+      return;
+    }
+    if (!network.railroads.has(target.road)) return;
+    if (target.tab) setRoadRequest({id:target.road, tab:target.tab, at:++wakes.current});
+    select({kind:'railroad',id:target.road});
+  };
   useLayoutEffect(() => {
     clock.sync(reasons, reason => {
       if (reason === 'report') closeReport();
@@ -533,6 +568,7 @@ export function RailApp() {
   const replaceGame = (g: RailGameState) => {
     clock.reset();
     lastSaved.current = null;
+    journal.current = journalFor(g);
     const discarded = session.replace(g);
     setSettlementError(undefined);
     setSimulationNotice(discarded ? `${discarded === 1 ? 'An order' : `${discarded} orders`} still waiting in the game you left ${discarded === 1 ? 'was' : 'were'} dropped.` : undefined);
@@ -554,6 +590,9 @@ export function RailApp() {
     metTurn.current = g.worthHistory.length;
     setSelection(null);
     setRoads([]);
+    setRoadRequest(null);
+    setPersonalRequest(undefined);
+    setDrawerState('desk');
     setWordQueue([]);
     setEndShown(null);
     setWarnsDone({ turn: -1, ids: [] });
@@ -600,6 +639,7 @@ export function RailApp() {
       else if (primaryPause && primaryPause !== 'report' && primaryPause !== 'gazette' && primaryPause !== 'share-cover') return;
       else if (topRoad()) closeRoad(topRoad()!);
       else if (selection && selection.kind !== 'railroad') setSelection(null);
+      else if (drawer === 'desk' || drawer === 'report') setDrawer(null);
       else return;
       e.preventDefault();
       return;
@@ -627,8 +667,9 @@ export function RailApp() {
       setTerrainColor((v) => !v);
     } else if (k === 'n') {
       setNames((v) => !v);
-    } else if (k === 'q' && game.finished) {
-      return;
+    } else if (k === 'q') {
+      if (game.finished) return;
+      setDrawer('report');
     } else if (k === 'w' && selection) {
       document.querySelector<HTMLButtonElement>(`#${selection.kind === 'railroad' ? `road-win-${selection.id}` : 'detail-win'} .float-min`)?.click();
     } else {
@@ -644,7 +685,21 @@ export function RailApp() {
     return () => window.removeEventListener('keydown', down);
   }, []);
 
+  // Q opens the same Desk anchored to the most recent completed period.
+  // Keeping the internal ID preserves the existing report-delivery pause gate.
+  const deskSurface = drawer === 'desk' || drawer === 'report';
+  const showDesk = (closed:boolean, modal=false) => {
+    const due = primaryPause === (modal ? 'report-window' : 'report');
+    return <BaronsDesk key={due?'due-'+turn:closed?'closed':'live'} game={game} network={network} worth={worth}
+      closed={closed} modal={modal} gazettePrefs={gazettePrefs}
+      every={reportEvery} setEvery={setReportEvery} popUp={reportPopUp} setPopUp={setReportPopUp}
+      onSelect={s=>{if(modal) dismissReport();select(s);}}
+      onTarget={t=>{if(modal) dismissReport();deskTarget(t);}}
+      resumeSpeed={due?clock.resumeSpeed:0} onContinue={continueReport}
+      onClose={due?()=>{dismissReport();if(!modal)setDrawer('desk');}:undefined}/>;
+  };
   const content: Record<Drawer, () => ReactNode> = {
+    desk: () => showDesk(false),
     railroads: () => <ShareList network={network} game={game} act={act} selection={selection} onSelect={select} onCover={onCover} expand={shareOpen} />,
     industry: () => <IndustryDrawer network={network} game={game} act={act} pick={industryPick} setPick={setIndustryPick} />,
     construction: () => <ConstructionDrawer network={network} game={game} act={act} onSelect={select} pick={pick} setPick={setPick} />,
@@ -656,10 +711,8 @@ export function RailApp() {
       </>} />
     ),
     agents: () => <AgentsPanel game={game} act={act} onPolitics={() => setDrawer('politics')} />,
-    personal: () => <PersonalPanel network={network} game={game} act={act} />,
-    report: () => <ReportPanel game={game} every={reportEvery} setEvery={setReportEvery} onSelect={select}
-      resumeSpeed={primaryPause === 'report' ? clock.resumeSpeed : 0} morePending={reasons.length > 1} onResume={resumeReport}
-      gazettePrefs={gazettePrefs} setGazettePrefs={setGazettePrefs} popUp={reportPopUp} setPopUp={setReportPopUp} />,
+    personal: () => <PersonalPanel network={network} game={game} act={act} requestedTab={personalRequest} />,
+    report: () => showDesk(true),
     gazette: () => <Gazette game={game} network={network} day={clock.day} prefs={gazettePrefs} setPrefs={setGazettePrefs} onSelect={select} />,
   };
 
@@ -767,9 +820,7 @@ export function RailApp() {
       {primaryPause === 'report-window' && (
         <div className="modal-back" role="dialog" aria-modal="true" aria-label="Report">
           <div className="modal report">
-            <ReportPanel game={game} every={reportEvery} setEvery={setReportEvery} onSelect={(s) => { select(s); dismissReport(); }}
-              resumeSpeed={clock.resumeSpeed} morePending={reasons.length > 1} onResume={resumeReport} onClose={dismissReport}
-              gazettePrefs={gazettePrefs} setGazettePrefs={setGazettePrefs} popUp={reportPopUp} setPopUp={setReportPopUp} />
+            {showDesk(true,true)}
           </div>
         </div>
       )}
@@ -798,16 +849,17 @@ export function RailApp() {
       )}
 
       <div
-        className={`stage${drawer ? ' with-drawer' : ''}${drawer === 'railroads' || (drawer === 'markets' && (wideMarkets || cover)) ? ' wide-drawer' : ''}${drawer === 'markets' && (wideMarkets || cover) ? ' markets-wide' : ''}${cover && (drawer === 'railroads' || drawer === 'markets') ? ' cover-drawer' : ''}`}
-        style={{ '--drawer-w': `${drawerW}px`, '--wide-w': `${drawer === 'railroads' ? drawerW : wideW}px` } as CSSProperties}
+        className={`stage${drawer ? ' with-drawer' : ''}${deskSurface ? ' desk-drawer-active' : ''}${drawer === 'railroads' || (drawer === 'markets' && (wideMarkets || cover)) ? ' wide-drawer' : ''}${drawer === 'markets' && (wideMarkets || cover) ? ' markets-wide' : ''}${cover && (drawer === 'railroads' || drawer === 'markets') ? ' cover-drawer' : ''}`}
+        style={{ '--drawer-w': deskSurface ? `min(${drawerW}px, max(280px, calc(100vw - 348px)))` : `${drawerW}px`, '--wide-w': `${drawer === 'railroads' ? drawerW : wideW}px` } as CSSProperties}
       >
         <nav className="drawer-rail" aria-label="Drawers">
           {DRAWERS.map((d) => {
             const n = bubble(d.id);
+            const active = d.id === 'desk' ? deskSurface : drawer === d.id;
             const label = d.id === 'railroads' && isMania(game.scenarioId) ? 'Railways' : d.label;
             return (
-              <button key={d.id} type="button" className={drawer === d.id ? 'active' : ''} aria-pressed={drawer === d.id} aria-keyshortcuts={d.key} aria-label={label}
-                data-tip={`${label} (${d.key.toUpperCase()})`} onClick={() => setDrawer(drawer === d.id ? null : d.id)}>
+              <button key={d.id} type="button" className={active ? 'active' : ''} aria-pressed={active} aria-keyshortcuts={d.key} aria-label={label}
+                data-tip={`${label} (${d.key.toUpperCase()})`} onClick={() => setDrawer(active ? null : d.id)}>
                 <Icon name={d.icon} size={20} />
                 <span className="rail-word" aria-hidden="true">{label}</span>
                 {n > 0 && <span className="badge-count" aria-label={`${n} new`}>{n}</span>}
@@ -817,7 +869,7 @@ export function RailApp() {
         </nav>
 
         {drawer && (
-          <aside className="drawer" aria-label={DRAWERS.find((d) => d.id === drawer)!.label}>
+          <aside className={deskSurface ? 'drawer baron-drawer' : 'drawer'} aria-label={deskSurface ? 'Baron’s Desk' : DRAWERS.find((d) => d.id === drawer)!.label}>
             <button className="close" aria-label="Close drawer" onClick={() => setDrawer(null)}>×</button>
             {drawer === 'gazette' ? (
               <GazetteOptions prefs={gazettePrefs} setPrefs={setGazettePrefs}
@@ -828,7 +880,7 @@ export function RailApp() {
                   {drawer !== 'personal' && <AlertMenu drawer={drawer} prefs={alertPrefs} setAlert={setAlert} />}
                   <JumpBar jumps={jumps} />
                 </div>
-              ) : drawer === 'personal' || drawer === 'report' ? null : <AlertMenu drawer={drawer} prefs={alertPrefs} setAlert={setAlert} />
+              ) : drawer === 'personal' || drawer === 'report' || drawer === 'desk' ? null : <AlertMenu drawer={drawer} prefs={alertPrefs} setAlert={setAlert} />
             )}
             {fresh?.drawer === drawer && fresh.turn === turn && (
               <section className="alert-fresh" aria-label="New this month">
@@ -879,7 +931,7 @@ export function RailApp() {
             storeKey={w.slot ? `road${w.slot + 1}` : undefined} start={w.slot ? { x: -1, y: 12 + 44 * w.slot } : undefined}
             z={7 + roads.filter((x) => x.top < w.top).length} domId={`road-win-${w.id}`} onFront={() => frontRoad(w.id)}
             tools={<RoadTools network={network} game={game} railroad={w.id} goTo={goTo} />}>
-            <RailDetail network={network} game={game} selection={{ kind: 'railroad', id: w.id }} onSelect={select} act={act} onBuild={(r, t) => goTo('construction', r, t)} />
+            <RailDetail network={network} game={game} selection={{ kind: 'railroad', id: w.id }} requestedTab={roadRequest?.id===w.id ? roadRequest : undefined} onSelect={select} act={act} onBuild={(r, t) => goTo('construction', r, t)} />
           </FloatWindow>
         ))}
       </div>

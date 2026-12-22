@@ -144,7 +144,8 @@ async function stays(page,d,ms=850) {
   const closed=await getState(closing);
   assert.equal(closed.clock.day,1);
   assert.equal(closed.monthClose.cash.closing,closed.cash);
-  await report.getByRole('button',{name:'Carry on, paused',exact:true}).click();
+  await report.getByRole('button',{name:'Pause after report',exact:true}).click();
+  await report.getByRole('button',{name:'Carry On',exact:true}).click();
   await report.waitFor({state:'detached'});
   await stays(closing,closeDate);
   console.log('PASS: actual monthly close report pauses on opening day before next tick and stays paused after dismissal');
@@ -152,3 +153,4 @@ async function stays(page,d,ms=850) {
   console.log('PASS: no uncaught browser exceptions');
  } finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
+
