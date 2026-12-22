@@ -27,14 +27,9 @@ export interface StrategicReview {
   active: ReadonlySet<string>;
 }
 
-export function strategicPilot(g: Pick<RailGameState, 'scenarioId' | 'sandbox'>): boolean {
-  return g.scenarioId === 'trunk-lines-1865' && !g.sandbox;
-}
 export const strategicCount = (day: number): number => STRATEGIC_DAYS.filter(d => d <= day).length;
 export function strategicEnabled(g: RailGameState): boolean {
-  return strategicPilot(g) && !g.finished && g.clock.phase === 'open' &&
-    !g.clock.legacyMonth && g.clock.events !== 'legacy' && g.clock.operations !== 'legacy' &&
-    g.clock.construction !== 'legacy' && g.clock.strategy !== 'legacy';
+  return !g.finished && g.clock.phase === 'open';
 }
 export function strategicReviewDue(g: RailGameState): boolean {
   if (!strategicEnabled(g)) return false;

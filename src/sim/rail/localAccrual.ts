@@ -16,8 +16,6 @@ export interface OperatingAccrual {
   roads: Record<string, LocalAccrual>;
 }
 
-export const isOperatingPilot = (state: Pick<RailGameState, 'scenarioId' | 'sandbox'>) =>
-  state.scenarioId === 'trunk-lines-1865' && !state.sandbox;
 const zero = (): LocalAccrual => ({ revenue: 0, runningCost: 0, wear: 0, payable: 0, posted: 0 });
 export const localNet = (row: LocalOperatingRate) => row.revenue - row.runningCost - row.wear;
 export const postedLocal = (state: Pick<RailGameState, 'operatingAccrual'>, id: string) =>
@@ -49,12 +47,11 @@ export function accumulateLocalDay(state: RailGameState, rates: Record<string, L
   return { year: state.year, month: state.month, days: day, roads };
 }
 
-/** Close precisely one elapsed day on an immutable snapshot. On legacy
- * midmonth imports, no earlier days can be reconstructed: settle that month
- * normally and begin at day one of the next. No extra RNG or routing pass. */
+/** Close precisely one elapsed day on an immutable snapshot. A month already
+ * begun without a ledger settles as a month, and the ledger opens on the first
+ * of the next. No extra RNG or routing pass. */
 export function accrueOperatingDay(state: RailGameState): RailGameState {
-  if (!isOperatingPilot(state) || state.finished || state.clock.phase !== 'open' ||
-      state.clock.legacyMonth || state.clock.events === 'legacy' || state.clock.operations === 'legacy') return state;
+  if (state.finished || state.clock.phase !== 'open') return state;
   if (state.clock.operations === 'daily' && !state.operatingAccrual) throw new Error('Missing daily operating ledger.');
   if (!state.operatingAccrual && state.clock.day !== 1) return state;
   const ledger = accumulateLocalDay(state, localMonthlyRates(state));

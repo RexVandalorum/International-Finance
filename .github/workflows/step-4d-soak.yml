@@ -22,58 +22,21 @@ jobs:
         workload: [indiana, mania, gateway, new-york, pacific, south, trunk-five-years, founding, random-roads]
     steps:
       - uses: actions/checkout@v4
-        with:
-          path: candidate
-      - uses: actions/checkout@v4
-        with:
-          ref: 46b9992a5e9a845484362d5f225b25d7b8913420
-          path: baseline
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: candidate/package-lock.json
       - run: npm ci
-        working-directory: baseline
-      - run: npm ci
-        working-directory: candidate
-      - name: Reproduce pristine reference behavior
+      - name: Play the campaign with reloads, then again without
         env:
           WORKLOAD: ${{ matrix.workload }}
         shell: bash
         run: |
-          mkdir -p results baseline/scripts/step4d
-          cp candidate/scripts/step4d/soak.ts baseline/scripts/step4d/soak.ts
+          mkdir -p results
           set -o pipefail
-          if (cd baseline && node --expose-gc node_modules/vite-node/vite-node.mjs scripts/step4d/soak.ts "$WORKLOAD" ../results/pristine.json) 2>&1 | tee results/pristine.log; then
-            echo "Pristine baseline completed"
-          else
-            test -s results/pristine.json.failure.json
-            echo "Pristine baseline failed; comparator must confirm a known defect and exact validated prefix"
-          fi
-      - name: Apply only reviewed share-basis correction to reference
-        working-directory: baseline
-        run: |
-          git apply --check ../candidate/scripts/step4d/reference-share-basis.patch
-          git apply ../candidate/scripts/step4d/reference-share-basis.patch
-      - name: Matched corrected-reference/candidate runs plus uninterrupted replay
-        env:
-          WORKLOAD: ${{ matrix.workload }}
-        shell: bash
-        run: |
-          set -o pipefail
-          # Alternate timing order by scenario. Each process has its own
-          # caches and heap. Both timed runs use the same save/reload policy.
-          case "$WORKLOAD" in
-            indiana|gateway|pacific|trunk-five-years|random-roads) order="baseline candidate";;
-            *) order="candidate baseline";;
-          esac
-          for variant in $order; do
-            if [ "$variant" = baseline ]; then name=reference; else name=candidate; fi
-            (cd "$variant" && node --expose-gc node_modules/vite-node/vite-node.mjs scripts/step4d/soak.ts "$WORKLOAD" "../results/$name.json") 2>&1 | tee "results/$name.log"
-          done
-          (cd candidate && node --expose-gc node_modules/vite-node/vite-node.mjs scripts/step4d/soak.ts "$WORKLOAD" ../results/continuous.json "" continuous) 2>&1 | tee results/continuous.log
-          python candidate/scripts/step4d/check.py soak results
+          node --expose-gc node_modules/vite-node/vite-node.mjs scripts/step4d/soak.ts "$WORKLOAD" results/candidate.json 2>&1 | tee results/candidate.log
+          node --expose-gc node_modules/vite-node/vite-node.mjs scripts/step4d/soak.ts "$WORKLOAD" results/continuous.json "" continuous 2>&1 | tee results/continuous.log
+          python scripts/step4d/check.py soak results
       - uses: actions/upload-artifact@v4
         if: always()
         with:

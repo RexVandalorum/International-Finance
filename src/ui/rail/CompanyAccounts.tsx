@@ -37,7 +37,7 @@ const COLS: Record<string, Col> = {
   condition: { label: 'Condition', tip: 'Track and engines, out of 100', show: r => r.condition===undefined?'—':Math.round(r.condition*100).toString() },
   miles: { label: 'Miles', tip: 'Route miles', show: r => r.miles===undefined?'—':r.miles.toLocaleString('en-US') },
   constructionRemaining: { label: 'Works budget left', tip: 'Recorded budget less expenditure for active works', show: r => money(r.constructionRemaining) },
-  constructionProgress: { label: 'Works budget spent', tip: 'Share of active construction budget paid; not physical progress', show: r => pct(r.constructionProgress) },
+  constructionProgress: { label: 'Works budget spent', tip: 'Share of active construction budget paid, which is not how far the work has got', show: r => pct(r.constructionProgress) },
   constructionCount: { label: 'Active works', tip: 'Count of recorded active construction contracts', show:r=>r.constructionCount===undefined?'—':r.constructionCount.toLocaleString('en-US') },
   nextDebt: { label: 'Next principal due', tip: 'Next recorded corporate principal maturity and date', show:r=><>{money(r.nextDebt)}{r.nextDebtDate&&<small>{r.nextDebtDate}</small>}</> },
   capital:{label:'Capital invested',tip:'Total paid in to this private company',show:r=>money(r.capital)},

@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
-const dir=path.resolve('playtest'),url=pathToFileURL(path.join(dir,'The Iron Barons - Step 5A.html')).href;
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),serve=require('../step3j/serve.cjs');
+const dir=path.resolve('playtest');let url;
 const prefix='international-finance:rail:',auto=prefix+'save:v7';
 const readState=f=>JSON.parse(fs.readFileSync(path.join(dir,f))).state;
 const current=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k))?.state,auto);
@@ -75,6 +75,7 @@ async function testScheduled(p,file,frequency,pop){
  console.log('PASS scheduled '+frequency+' report '+(pop?'pop-up':'drawer')+' pauses and dismisses correctly');
 }
 (async()=>{
+ const server=await serve(path.join(dir,'The Iron Barons - Step 5A.html'));url=server.url;
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox']});
  const ctx=await browser.newContext({viewport:{width:1440,height:900}});
  await ctx.addInitScript(prefix=>{
@@ -193,5 +194,5 @@ async function testScheduled(p,file,frequency,pop){
  }catch(e){
    await p.screenshot({path:path.join(dir,'desk-error.png')});
    console.error(errors,await desk(p).innerText({timeout:1000}).catch(()=>'Drawer closed'));throw e;
- }finally{await browser.close();}
+ }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

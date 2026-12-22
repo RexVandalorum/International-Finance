@@ -228,7 +228,7 @@ export function PersonalAccounts({game,every}:{game:RailGameState;every:ReportEv
                 <div><dt>Opening cash</dt><dd>{game.monthClose.cash.opening === null ? 'Not recorded' : formatDollars(game.monthClose.cash.opening)}</dd></div>
                 <div><dt>Booked cash movements</dt><dd>{signed(Object.values(game.monthClose.cash.lines).reduce((sum, amount) => sum + amount, 0))}</dd></div>
                 {game.monthClose.cash.unitemized !== null && Math.abs(game.monthClose.cash.unitemized) >= 0.005 &&
-                  <div><dt>Unitemized difference</dt><dd>{signed(game.monthClose.cash.unitemized)}</dd></div>}
+                  <div><dt>Not itemized</dt><dd>{signed(game.monthClose.cash.unitemized)}</dd></div>}
                 <div><dt>Closing cash</dt><dd>{formatDollars(game.monthClose.cash.closing)}</dd></div>
               </dl>
             )}

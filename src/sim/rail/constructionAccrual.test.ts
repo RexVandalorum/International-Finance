@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../rng';
 import { CONTRACTOR_CREDIT, DEFAULT_SPEC, type Project } from './building';
 import { daysIn } from './calendar';
-import { postedConstruction } from './constructionAccrual';
+import { postedConstruction, postedPaper } from './constructionAccrual';
 import { postedLocal } from './localAccrual';
 import { absorb } from './merger';
 import { snapTills } from './receiverWatch';
 import { accrueConstructionDay, buildLines, localMonthlyRates, newRailGame, railStep, receivershipLimit, worldOf, type RailGameState } from './railGame';
 import { command, nextDay } from './scheduler';
-import { makeSave, parseSave, readSave, SAVE_FORMAT, stringifySave } from './saveGame';
+import { makeSave, parseSave, readSave, stringifySave } from './saveGame';
 
 const fresh = (seed = 271) => newRailGame('trunk-lines-1865', seed);
 const clean = (g: unknown) => JSON.parse(JSON.stringify(g));
@@ -130,26 +130,64 @@ describe('Step 3F daily cash construction', () => {
     expect(resume.news.filter(n => n.text.includes('contractors are back at work'))).toHaveLength(1);
   });
 
-  it('keeps receiver, paper, upgrade, shared terminal and unrelated scenario work on the old schedule', () => {
+  it('pays every kind of building by the day, in paper as in cash, to the same month total', () => {
+    const cases: [string, Partial<Project>][] = [
+      ['bonds', { spec: { ...DEFAULT_SPEC, payment: 'bonds' } }],
+      ['stock', { spec: { ...DEFAULT_SPEC, payment: 'stock' } }],
+      ['second track', { upgrade: 'double' }],
+      ['shared terminal', { spec: { ...DEFAULT_SPEC, terminal: 'share' } }],
+      ['own company', { spec: { ...DEFAULT_SPEC, contractor: 'shell', markup: '10' } }],
+    ];
+    for (const [what, extra] of cases) {
+      const g = fresh(), id = 'ny-central';
+      g.companies[id]!.treasury = 20_000_000;
+      g.projects = [job(g, id, { ...extra, cost: 3_100_000, months: 10, workReview: g.year * 12 + g.month })];
+      const month = structuredClone(g);
+      buildLines(month, new Rng(month.rngState), []);
+      let live = g;
+      for (let d = 1; d <= 31; d++) live = accrueConstructionDay({ ...live, clock: { ...live.clock, day: d } }).state;
+      const a = live.companies[id]!, b = month.companies[id]!, was = g.companies[id]!;
+      expect(live.projects[0]!.spent, what).toBe(310_000);
+      expect(Math.abs(a.treasury - b.treasury), what).toBeLessThanOrEqual(31);
+      expect(Math.abs(a.bonds - b.bonds), what).toBeLessThanOrEqual(31);
+      expect(Math.abs(a.shares - b.shares), what).toBeLessThanOrEqual(1);
+      expect(postedConstruction(live, id), what).toBe(a.treasury - was.treasury);
+      expect(postedPaper(live, id).bonds, what).toBe(a.bonds - was.bonds);
+      expect(snapTills(live)[id], what).toEqual({ treasury: was.treasury, bonds: was.bonds });
+      buildLines(live, new Rng(live.rngState), []);
+      expect(live.projects[0]!.spent, what).toBe(310_000);
+      expect(() => makeSave(until(g, 9)), what).not.toThrow();
+    }
+  });
+
+  it('pays works, crossings and changes of gauge by the day, and puts them in service at the close', () => {
+    const g = fresh(), id = 'ny-central';
+    const c = g.companies[id]!;
+    c.controller = 'player';
+    c.treasury = 20_000_000;
+    const seg = worldOf(g).network.railroads.get(id)!.segments[0]!;
+    g.works = [{ id: 'w-day', railroad: id, city: seg.from, kind: 'station', cost: 31_000, spent: 0 }];
+    g.regauges = [{ id: 'g-day', railroad: id, gauge: 'broad', cost: 31_000, spent: 30_000 }];
+    g.bridgeWorks = [{ id: 'b-day', railroad: id, from: seg.from, to: seg.to, river: 'Hudson', type: 'iron', cost: 31_000, spent: 30_000, months: 1 }];
+    const mid = until(g, 16);
+    expect(mid.works![0]!.spent).toBeGreaterThan(0);
+    expect(mid.bridgeWorks![0]!.spent).toBe(31_000);
+    expect(mid.regauges![0]!.spent).toBe(31_000);
+    expect(mid.gauges?.[id]).toBeUndefined();
+    expect(clean(parseSave(stringifySave(mid)))).toEqual(clean(mid));
+    const next = close(mid);
+    expect(next.gauges![id]).toBe('broad');
+    expect(next.regauges).toHaveLength(0);
+    expect(next.bridgeWorks!.some((w) => w.id === 'b-day')).toBe(false);
+  });
+
+  it('leaves work under a receiver standing, and the low-level monthly step without a daily ledger', () => {
     const { g, id } = founded();
-    const other = 'ny-central';
     g.companies[id]!.receivership = 3;
-    for (const [i, extra] of [
-      { spec: { ...DEFAULT_SPEC, payment: 'bonds' as const } },
-      { spec: { ...DEFAULT_SPEC, payment: 'stock' as const } },
-      { upgrade: 'double' as const },
-      { spec: { ...DEFAULT_SPEC, terminal: 'share' as const } },
-      { spec: { ...DEFAULT_SPEC, contractor: 'shell', markup: '10' } },
-      { stage: 'charter' as const, monthsLeft: 2 },
-    ].entries()) g.projects.push(job(g, other, { ...extra, id: 'excluded-' + i }));
-    const old = clean(g.projects);
     const n = until(g, 7);
-    expect(clean(n.projects)).toEqual(old);
+    expect(n.projects.find((p) => p.railroad === id)!.spent).toBe(0);
     expect(postedConstruction(n, id)).toBe(0);
-    const another = newRailGame('ny-central-1853', 271);
-    expect(nextDay(another).constructionAccrual).toBeUndefined();
-    const direct = railStep(fresh(), { type: 'endTurn' });
-    expect(direct.constructionAccrual).toBeUndefined();
+    expect(railStep(fresh(), { type: 'endTurn' }).constructionAccrual).toBeUndefined();
   });
 
   it('reviews the cost-overrun chance once in each month, never on every paid day', () => {
@@ -162,21 +200,6 @@ describe('Step 3F daily cash construction', () => {
     expect(later.projects[0]!.workReview).toBe(first.projects[0]!.workReview);
     expect(later.projects[0]!.spent).toBeGreaterThan(first.projects[0]!.spent);
     expect(postedConstruction(later, id)).toBe(-(later.projects[0]!.spent - g.projects[0]!.spent));
-  });
-
-  it('preserves a v4 local ledger and exact date, without inventing previous construction days', () => {
-    const { g, id } = founded();
-    g.clock.construction = 'legacy';
-    const old = until(g, 12);
-    delete old.clock.construction;
-    const migrated = readSave({ format: SAVE_FORMAT, version: 4, state: clean(old) });
-    expect(migrated.clock.construction).toBe('legacy');
-    expect(clean(migrated.operatingAccrual)).toEqual(clean(old.operatingAccrual));
-    expect(migrated.clock.day).toBe(12);
-    expect(nextDay(migrated).constructionAccrual).toBeUndefined();
-    const open = close(migrated);
-    expect(open.projects.find(p => p.railroad === id)!.spent).toBe(310_000);
-    expect(nextDay(open).constructionAccrual?.days).toBe(1);
   });
 
   it('saves the exact paid progress and remainder, and rejects missing or wrong ledgers', () => {

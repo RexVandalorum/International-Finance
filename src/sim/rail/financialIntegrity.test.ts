@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newRailGame, railStep, RAIL_SCENARIOS, type RailAction } from './railGame';
-import { makeSave, parseSave, SAVE_FORMAT, stringifySave } from './saveGame';
+import { makeSave, parseSave, SAVE_FORMAT, SAVE_VERSION, stringifySave } from './saveGame';
 import { buildNetwork } from './network';
 import { operateMonth } from './operations';
 import { gateway1847 } from './scenarios/gateway1847';
@@ -12,11 +12,11 @@ const game = () => newRailGame('trunk-lines-1865', 3);
 
 describe('versioned game saves', () => {
   for (const scenario of RAIL_SCENARIOS) {
-    it('round trips legacy and versioned state in ' + scenario.id, () => {
+    it('round trips state in ' + scenario.id, () => {
       const original = newRailGame(scenario.id, 3);
-      const legacy = parseSave(JSON.stringify(original));
-      expect(legacy).toEqual(original);
-      const settled = railStep(legacy, { type: 'endTurn' });
+      const loaded = parseSave(stringifySave(original));
+      expect(loaded).toEqual(original);
+      const settled = railStep(loaded, { type: 'endTurn' });
       const reloaded = parseSave(stringifySave(settled));
       expect(reloaded).toEqual(JSON.parse(JSON.stringify(settled)));
       expect(railStep(reloaded, { type: 'endTurn' })).toEqual(railStep(settled, { type: 'endTurn' }));
@@ -30,35 +30,22 @@ describe('versioned game saves', () => {
 
   it('rejects malformed JSON, newer versions, unknown scenarios and missing/invalid fields', () => {
     const g = game();
-    expect(() => parseSave('{broken')).toThrow('valid JSON');
-    expect(() => parseSave(JSON.stringify({ format: SAVE_FORMAT, version: 99, state: g }))).toThrow('unsupported version');
-    expect(() => parseSave(JSON.stringify({ ...g, scenarioId: 'missing' }))).toThrow('unknown scenario');
-    expect(() => parseSave(JSON.stringify({ ...g, month: 13 }))).toThrow('state.month');
-    expect(() => parseSave(JSON.stringify({ ...g, cash: null }))).toThrow('state.cash');
-    expect(() => parseSave(JSON.stringify({ ...g, rngState: -1 }))).toThrow('state.rngState');
-    expect(() => parseSave(JSON.stringify({ ...g, projects: null }))).toThrow('state.projects');
-    expect(() => parseSave(JSON.stringify({ ...g, companies: {} }))).toThrow('state.companies');
-    expect(() => parseSave(JSON.stringify({ ...g, holdings: { [ROAD]: g.companies[ROAD]!.shares + 1 } }))).toThrow('state.holdings');
+    const raw = (state: unknown) => JSON.stringify({ format: SAVE_FORMAT, version: SAVE_VERSION, state });
+    expect(() => parseSave('{broken')).toThrow('not a readable saved game');
+    expect(() => parseSave(JSON.stringify({ format: SAVE_FORMAT, version: 99, state: g }))).toThrow('newer version');
+    expect(() => parseSave(raw({ ...g, scenarioId: 'missing' }))).toThrow('a scenario this version does not have');
+    expect(() => parseSave(raw({ ...g, month: 13 }))).toThrow('state.month');
+    expect(() => parseSave(raw({ ...g, cash: null }))).toThrow('state.cash');
+    expect(() => parseSave(raw({ ...g, rngState: -1 }))).toThrow('state.rngState');
+    expect(() => parseSave(raw({ ...g, projects: null }))).toThrow('state.projects');
+    expect(() => parseSave(raw({ ...g, companies: {} }))).toThrow('state.companies');
+    expect(() => parseSave(raw({ ...g, holdings: { [ROAD]: g.companies[ROAD]!.shares + 1 } }))).toThrow('state.holdings');
     expect(() => stringifySave({ ...g, cash: Infinity })).toThrow('state.cash');
     expect(() => stringifySave({ ...g, companies: { ...g.companies, [ROAD]: { ...g.companies[ROAD]!, price: NaN } } })).toThrow('price');
-    expect(() => parseSave(JSON.stringify({ ...g, companies: { ...g.companies, [ROAD]: { ...g.companies[ROAD]!, results: [{}] } } }))).toThrow('results');
-    expect(() => parseSave(JSON.stringify({ ...g, exchange: { prices: {} } }))).toThrow('state.exchange');
-    expect(() => parseSave(JSON.stringify({ ...g, marginLoan: null }))).toThrow('state.marginLoan');
+    expect(() => parseSave(raw({ ...g, companies: { ...g.companies, [ROAD]: { ...g.companies[ROAD]!, results: [{}] } } }))).toThrow('results');
+    expect(() => parseSave(raw({ ...g, exchange: { prices: {} } }))).toThrow('state.exchange');
+    expect(() => parseSave(raw({ ...g, marginLoan: null }))).toThrow('state.marginLoan');
     expect(() => parseSave(JSON.stringify(makeSave(g)).replace('"holdings":{}', '"holdings":{"__proto__":{}}'))).toThrow('__proto__');
-  });
-
-  it('keeps versioned founder basis exact but repairs a missing legacy founder basis', () => {
-    const g = game();
-    g.cash = 10_000_000;
-    const founded = railStep(g, { type: 'found', name: 'Test Railway', capital: 1_000_000 });
-    expect(founded).not.toBe(g);
-    const id = founded.founded.at(-1)!.id;
-    delete founded.shareBasis![id];
-    const decoded = parseSave(stringifySave(founded));
-    expect(decoded.shareBasis?.[id]).toBeUndefined();
-    const legacy = parseSave(JSON.stringify(founded));
-    expect(legacy.shareBasis?.[id]?.shares).toBe(founded.holdings[id]);
-    expect(founded.shareBasis?.[id]).toBeUndefined();
   });
 });
 

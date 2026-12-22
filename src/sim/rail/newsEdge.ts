@@ -64,5 +64,5 @@ export function newsEdgeMonth(state: RailGameState, news: RailNews[]): void {
   const voice = id === 'courier' ? 'Word from your couriers, ahead of the papers.'
     : id === 'clerk' ? 'Word from your clerk on the wires.'
     : isMania(state.scenarioId) ? 'Word from your friend at the Bank.' : 'Word from your friend in the Treasury.';
-  for (const t of tipsFor(state)) news.push({ kind: 'market', tip: true, text: `${voice} ${state.clock.events ? 'Forecast, not yet confirmed: ' : ''}${t}` });
+  for (const t of tipsFor(state)) news.push({ kind: 'market', tip: true, text: `${voice} ${t}${state.clock.events ? ' It is a forecast and may not come true.' : ''}` });
 }

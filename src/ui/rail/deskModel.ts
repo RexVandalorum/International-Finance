@@ -69,24 +69,24 @@ export function buildDeskModel(game: RailGameState, network: Network, worth = ra
   ].sort((a,b)=>a.months-b.months || a.title.localeCompare(b.title));
   if (!game.finished) {
     if (game.cash < -0.5) notices.push({id:'overdrawn',priority:0,context:'Personal account',title:'Your account is overdrawn',detail:`The banker requires ${money(-game.cash)} to bring the account square.`,action:'Review personal accounts',target:{drawer:'personal',section:'banker'}});
-    if (game.shortfall) notices.push({id:'household',priority:0,context:'Personal account',title:'Unpaid household bills',detail:`${money(game.shortfall.due)} remains due. The existing household decision governs payment.`,action:'Review household spending',target:{drawer:'personal',section:'spending'}});
-    if (marginLoan(game)>0 && marginEquity(game)<MARGIN_MAINT) notices.push({id:'margin',priority:0,context:'Personal account',title:'Margin equity below maintenance',detail:`Equity is ${formatPct(marginEquity(game))}; the broker's maintenance threshold is ${formatPct(MARGIN_MAINT)}.`,action:'Review markets',target:{drawer:'markets'}});
-    if (wages.gap>0) notices.push({id:'wages',priority:0,context:'Personal account · Month end',title:'Staff wage shortfall',detail:`The existing banker forecast estimates ${money(wages.gap)} more is needed for wages.`,action:'Review your agents',target:{drawer:'agents'}});
+    if (game.shortfall) notices.push({id:'household',priority:0,context:'Personal account',title:'Unpaid household bills',detail:`${money(game.shortfall.due)} remains due. Settle it in the bills notice.`,action:'Review household spending',target:{drawer:'personal',section:'spending'}});
+    if (marginLoan(game)>0 && marginEquity(game)<MARGIN_MAINT) notices.push({id:'margin',priority:0,context:'Personal account',title:'Margin equity below maintenance',detail:`Equity is ${formatPct(marginEquity(game))}, and the broker's least is ${formatPct(MARGIN_MAINT)}.`,action:'Review markets',target:{drawer:'markets'}});
+    if (wages.gap>0) notices.push({id:'wages',priority:0,context:'Personal account · Month end',title:'Staff wage shortfall',detail:`Your banker reckons ${money(wages.gap)} more is needed for wages.`,action:'Review your agents',target:{drawer:'agents'}});
     else if (commitments>0 && game.cash<commitments) notices.push({id:'cash',priority:1,context:'Personal account · Month end',title:'Limited cash cushion',detail:`Current cash falls short of estimated staff wages and household upkeep by ${money(commitments-game.cash)}. Other income and expenses are not projected.`,action:'Review personal accounts',target:{drawer:'personal',section:'banker'}});
     for (const r of roadModels) {
-      if (r.receivership>0) notices.push({id:`receiver:${r.id}`,priority:0,context:r.name,title:'In receivership',detail:`Receiver in charge for ${r.receivership} more month(s).`,action:'Review railroad finances',target:{road:r.id,tab:'finances'}});
+      if (r.receivership>0) notices.push({id:`receiver:${r.id}`,priority:0,context:r.name,title:'In receivership',detail:`Receiver in charge for ${r.receivership} more ${r.receivership===1?'month':'months'}.`,action:'Review railroad finances',target:{road:r.id,tab:'finances'}});
       if (r.dueNow>0) notices.push({id:`bond:${r.id}`,priority:r.treasury<r.dueNow?0:1,context:r.name,title:'Recorded principal due',detail:`${money(r.dueNow)} of recorded bond or loan principal is due this month or overdue. This is corporate, not personal, debt.`,action:'Review railroad finances',target:{road:r.id,tab:'finances'}});
-      if (r.strike>0) notices.push({id:`strike:${r.id}`,priority:1,context:r.name,title:'Strike disrupts service',detail:`Strike currently has ${r.strike} month(s) remaining.`,action:'Review railroad labor',target:{road:r.id,tab:'labor'}});
+      if (r.strike>0) notices.push({id:`strike:${r.id}`,priority:1,context:r.name,title:'Strike disrupts service',detail:`The strike has ${r.strike} ${r.strike===1?'month':'months'} to run.`,action:'Review railroad labor',target:{road:r.id,tab:'labor'}});
       if (r.construction?.stalled) notices.push({id:`works:${r.id}`,priority:1,context:r.name,title:'Construction stalled',detail:'Contractors have stopped for want of money.',action:'Review construction',target:{drawer:'construction',road:r.id}});
     }
     for (const w of liveWarnings(game)) {
       if (!network.railroads.has(w.railroad) || !hasArrived(game, warningDay(game,w), game.clock.day)) continue;
       const forecast = receiverForecast(game,w);
-      if (forecast && forecast.debt>forecast.limit) notices.push({id:`forecast:${w.railroad}`,priority:0,context:name(w.railroad),title:'Treasurer warns of receivership',detail:`Existing forecast: ${money(forecast.debt)} floating debt against limit ${money(forecast.limit)} at month end.`,action:'Review railroad finances',target:{road:w.railroad,tab:'finances'}});
+      if (forecast && forecast.debt>forecast.limit) notices.push({id:`forecast:${w.railroad}`,priority:0,context:name(w.railroad),title:'Treasurer warns of receivership',detail:`At month's end the floating debt would be ${money(forecast.debt)}, over the limit of ${money(forecast.limit)}.`,action:'Review railroad finances',target:{road:w.railroad,tab:'finances'}});
     }
     for (const o of game.mergerOffers ?? []) {
       if (!network.railroads.has(o.target) || !hasArrived(game, offerDay(game,o),game.clock.day)) continue;
-      notices.push({id:`offer:${o.id}`,priority:1,context:name(o.target),title:'Merger offer awaiting reply',detail:`Offer made ${formatDate(o.year,o.month)}; review before the offer lapses.`,action:'Review railroad',target:{road:o.target}});
+      notices.push({id:`offer:${o.id}`,priority:1,context:name(o.target),title:'Merger offer awaiting reply',detail:`Offer made ${formatDate(o.year,o.month)}. Answer it before it lapses.`,action:'Review railroad',target:{road:o.target}});
     }
     for (const b of bills.filter(b=>b.months<=1)) notices.push({id:`vote:${b.id}`,priority:2,context:b.body,title:b.title,detail:`Vote ${when(b.months).toLowerCase()}. The outcome remains uncertain.`,action:'Review politics',target:{drawer:'politics'}});
   }

@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { isPaintedSpendingArt, paintingArt, tileArt } from './spendingArt';
+import { paintingArt, tileArt } from './spendingArt';
 
 describe('spending art G5A–D', () => {
-  it('prefers painted images for the six residence and society tiles', () => {
+  it('has painted images for the six residence and society tiles', () => {
     const ids = ['rooms', 'townhouse', 'mansion', 'newport', 'opera', 'art'];
     const images = ids.map(id => tileArt(id));
     expect(new Set(images).size).toBe(ids.length);
     for (const image of images) {
       expect(image).toMatch(/^data:image\/webp;base64,/);
-      expect(isPaintedSpendingArt(image)).toBe(true);
     }
     expect(tileArt('newport', 'brighton')).toBe(tileArt('newport', 'lenox'));
     expect(tileArt('opera', 'met')).toBe(tileArt('opera', 'drury'));
@@ -29,7 +28,6 @@ describe('spending art G5A–D', () => {
       expect(new Set(sources).size).toBe(choices.length);
       for (const src of sources) {
         expect(src).toMatch(/^data:image\/webp;base64,/);
-        expect(isPaintedSpendingArt(src)).toBe(true);
       }
     }
     const allPainted = ['rooms','townhouse','mansion','newport','opera','art'].map(id => tileArt(id));
@@ -45,10 +43,8 @@ describe('spending art G5A–D', () => {
     expect(new Set([...allPainted, ...gallery]).size).toBe(48);
     for (const source of gallery) {
       expect(source).toMatch(/^data:image\/webp;base64,/);
-      expect(isPaintedSpendingArt(source)).toBe(true);
     }
     expect(paintingArt('unknown')).toBeUndefined();
     expect(tileArt('unknown')).toBeUndefined();
-    expect(isPaintedSpendingArt(undefined)).toBe(false);
   });
 });

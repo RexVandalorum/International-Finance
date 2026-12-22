@@ -136,7 +136,7 @@ export function ClockControls({ clock }: { clock: ClockState }) {
           </button>
         ))}
       </div>
-      {clock.reason && <small className="quiet" role="status" aria-label="Clock pause reason" style={{ display: 'block', textAlign: 'center', fontSize: 11, lineHeight: 1.2 }}>Paused: {PAUSE_LABEL[clock.reason]}</small>}
+      {clock.reason && <small className="quiet" role="status" aria-label="Clock pause reason" style={{ display: 'block', textAlign: 'center', fontSize: 11, lineHeight: 1.2 }}>Paused ({PAUSE_LABEL[clock.reason]})</small>}
     </div>
   );
 }

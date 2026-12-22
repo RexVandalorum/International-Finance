@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER } from './control';
 import { WATER_PRICE } from './darkArts';
-import { averageCost, healFoundersBasis, newRailGame, PAR, railStep, type RailGameState } from './railGame';
+import { averageCost, newRailGame, PAR, railStep, type RailGameState } from './railGame';
 import { trunkLines1865 } from './scenarios/trunkLines1865';
 
 describe('the cost of shares in a road you found', () => {
@@ -22,13 +22,5 @@ describe('the cost of shares in a road you found', () => {
     const w = railStep(g, { type: 'waterStock', railroad: 'ccc' });
     const n = w.holdings['ccc']! - g.holdings['ccc'];
     expect(w.shareBasis!['ccc']).toEqual({ shares: g.holdings['ccc'] + n, cost: g.holdings['ccc'] * 50 + n * WATER_PRICE });
-  });
-  it('mends an old save whose founder shares have no price', () => {
-    const g = structuredClone(newRailGame(trunkLines1865.id, 1, { name: 'Josiah Harkness', background: 'foreign' })) as RailGameState;
-    const id = `own-${g.nextId}`;
-    const next = railStep(g, { type: 'found', name: 'London Capital Railroad', capital: 500_000, home: 'Ohio' , publicShares: 5_000});
-    delete next.shareBasis![id];
-    expect(averageCost(next, id)).toBeUndefined();
-    expect(averageCost(healFoundersBasis(next), id)).toBe(PAR);
   });
 });
