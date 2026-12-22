@@ -1,4 +1,4 @@
-import { cityNumber, findRoute, routeFinderForOrigin, GAUGE_BREAK_PENALTY, INTERCHANGE_PENALTY, milesFrom, type Network } from './network';
+import { cityNumber, findRoute, roadIn, routeFinderForOrigin, GAUGE_BREAK_PENALTY, INTERCHANGE_PENALTY, milesFrom, type Network } from './network';
 import type { City, Freight, Route } from './types';
 import { isSouth, onEra } from './era';
 
@@ -130,7 +130,7 @@ function waterLinked(a: City, b: City): boolean {
 export function routeCost(network: Network, route: Route, freight: Freight, rates: Rates): number {
   let cost = 0;
   for (const leg of route.legs) {
-    const rr = network.railroads.get(leg.railroad)!;
+    const rr = roadIn(network, leg.railroad)!;
     cost += (leg.miles * BASE_RATE[freight] * (rates[rr.id] ?? rr.rateIndex ?? 1)) / 100;
   }
   return cost + route.interchanges.length * INTERCHANGE_COST + route.gaugeBreaks.length * GAUGE_BREAK_COST;

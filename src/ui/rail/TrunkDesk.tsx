@@ -1,6 +1,6 @@
 import { PLAYER } from '../../sim/rail/control';
 import { leaseRental } from '../../sim/rail/leases';
-import type { Network } from '../../sim/rail/network';
+import { roadIn, type Network } from '../../sim/rail/network';
 import { parOf, throughOf, trailing, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { bidProblem, breakProblem, contractProblem, EMBARGO_MONTHS, GATEWAY_TRUNKS, nextBid, takeBidProblem, topBid } from '../../sim/rail/trunks';
 import { cur } from '../../sim/rail/money';
@@ -131,7 +131,7 @@ export function ThroughTraffic({ network, game, railroad }: { network: Network; 
           <tbody>
             {rows.map((r) => (
               <tr key={r.road}>
-                <td>{network.railroads.get(r.road)?.short ?? r.road}{contract?.trunk === r.road && <span className="quiet small"> (contract)</span>}</td>
+                <td>{roadIn(network, r.road)?.short ?? r.road}{contract?.trunk === r.road && <span className="quiet small"> (contract)</span>}</td>
                 <td className="num">{formatDollars(r.month)}</td>
                 <td className="num">{formatDollars(r.year)}</td>
                 <td className="num">{gross > 0 ? `${Math.round((r.year / gross) * 100)}%` : '–'}</td>

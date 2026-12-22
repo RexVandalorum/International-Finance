@@ -20,6 +20,7 @@ import { shareRoutes, type Flow } from './traffic';
 import type { Baron, BaronAims, RailScenario } from './types';
 import { takeOvers } from './types';
 import { bondRoom, buildingLeft, RATE_RANGE, standardRate, trailing, worldOf, type CompanyState, type RailGameState, type RailNews } from './railGame';
+import { isBeyond } from './edgeTowns';
 
 // The rival barons. Each month every baron still in the game looks after
 // their lines: answering rate cuts, starting rate wars, buying into other
@@ -86,7 +87,8 @@ export function competition(network: Network, flows: Flow[]): Map<string, Map<st
   const total = new Map<string, number>();
   for (const f of flows) {
     const options = shareRoutes(network, f.routes, f.freight, {});
-    const sets = options.map((o) => new Set(o.route.legs.map((l) => l.railroad)));
+    // The connecting lines beyond the map compete with no one on it.
+    const sets = options.map((o) => new Set(o.route.legs.map((l) => l.railroad).filter((id) => !isBeyond(id))));
     options.forEach((o, i) => {
       const w = f.volume * o.route.miles * o.share;
       for (const a of sets[i]!) total.set(a, (total.get(a) ?? 0) + w);

@@ -19,10 +19,12 @@ export function loadWord(load: number): string {
   if (load >= 0.85) return `${pct}, nearly full`;
   return pct;
 }
-import { doubleTrackMiles, neighbours, railroadsAt, routeMiles, type Network } from '../../sim/rail/network';
+import { doubleTrackMiles, neighbours, railroadsAt, roadIn, routeMiles, type Network } from '../../sim/rail/network';
+import { edgeSide, isBeyond, lineOpen } from '../../sim/rail/edgeTowns';
+import type { City } from '../../sim/rail/types';
 import { cottonTown } from '../../sim/rail/cotton';
 import type { RevenueSource } from '../../sim/rail/operations';
-import { earningsPerShare, floatingDebt, MONTH_NAMES, operatingRatio, PAR, plantOf, trailing, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
+import { earningsPerShare, floatingDebt, getRailScenario, MONTH_NAMES, operatingRatio, PAR, plantOf, trailing, type CompanyState, type RailAction, type RailGameState } from '../../sim/rail/railGame';
 import { roadLog } from '../../sim/rail/roadLog';
 import { historyOf } from '../../sim/rail/history';
 import { ControlPanel } from './ControlPanel';
@@ -93,6 +95,7 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild, r
   if (selection.kind === 'city') {
     const city = network.cities.get(selection.id)!;
     const lines = railroadsAt(network, city.id);
+    if (city.edge) return <EdgeTownPage network={network} game={game} city={city} link={link} />;
     return (
       <section className="panel rail-detail" aria-label={`${city.name} details`}>
         <p className="label">{placeKindNow(game, city) === 'city' ? 'City' : 'Town'}, {city.state}</p>
@@ -136,7 +139,7 @@ export function RailDetail({ network, game, selection, onSelect, act, onBuild, r
           {neighbours(network, city.id).map((n) => (
             <li key={n.city}>
               {link({ kind: 'city', id: n.city }, network.cities.get(n.city)!.name)}
-              <span className="quiet"> · {n.miles} miles by {n.railroads.map((id, i) => <span key={id}>{i > 0 && ' or '}{link({ kind: 'railroad', id }, network.railroads.get(id)!.short)}</span>)}</span>
+              <span className="quiet"> · {n.miles} miles by {n.railroads.map((id, i) => <span key={id}>{i > 0 && ' or '}{isBeyond(id) ? roadIn(network, id)?.name.replace(/^The /, 'the ') : link({ kind: 'railroad', id }, network.railroads.get(id)!.short)}</span>)}</span>
             </li>
           ))}
         </ul>
@@ -509,6 +512,37 @@ function RatesLine({ game, railroad, network, onSelect }: { game: RailGameState;
       Rates at <strong>{Math.round(rel * 100)}%</strong> of the standard tariff
       {pool?.assoc ? `, in the ${associationRules(game)?.short ?? 'pool'}` : pool ? <>, pooled with the {others.map((m, i) => <span key={m}>{i > 0 && ', '}<button className="link road-link" onClick={() => onSelect({ kind: 'railroad', id: m })}>{network.railroads.get(m)!.short}</button></span>)}</> : rel < 0.9 ? ', in a rate war' : ''}.
     </p>
+  );
+}
+
+/** A town off the map's edge: what it is, and the lines beyond the map that reach it, open or to come. */
+function EdgeTownPage({ network, game, city, link }: { network: Network; game: RailGameState; city: City; link: (s: Selection, text: string) => ReactNode }) {
+  const base = getRailScenario(game.scenarioId);
+  const lines = (base.edgeLines ?? []).filter((l) => l.edge === city.id);
+  const carrier = (l: (typeof lines)[number]) => (l.road ? `the ${network.railroads.get(l.road)?.short ?? base.railroads.find((r) => r.id === l.road)?.short ?? l.road}` : l.by ?? 'lines beyond the map');
+  // Gateway's trunk-line ends come in as their roads' own track.
+  const track = (network.edges.get(city.id) ?? []).filter((e) => !isBeyond(e.railroad.id) && !lines.some((l) => l.road === e.railroad.id && l.gate === e.to));
+  return (
+    <section className="panel rail-detail" aria-label={`${city.name} details`}>
+      <p className="label" data-tip="No one builds to a town off the map. Freight for it goes on over the lines beyond the map from the towns where they come in.">Off the map to the {edgeSide(network.scenario.cities, city)}</p>
+      <h2>{city.name}</h2>
+      {city.note && <p>{city.note}</p>}
+      <Facts rows={[
+        ['Population now, about', populationNow(game, city).toLocaleString('en-US')],
+      ]} />
+      <h3>Lines Beyond the Map</h3>
+      <ul className="plain">
+        {track.map((e) => (
+          <li key={`${e.railroad.id}|${e.to}`}>{link({ kind: 'city', id: e.to }, network.cities.get(e.to)?.name ?? e.to)}<span className="quiet"> · {e.miles} miles by {link({ kind: 'railroad', id: e.railroad.id }, `the ${e.railroad.short}`)}</span></li>
+        ))}
+        {lines.map((l) => (
+          <li key={`${l.edge}<${l.gate}`}>
+            {link({ kind: 'city', id: l.gate }, network.cities.get(l.gate)?.name ?? l.gate)}
+            <span className="quiet"> · {l.miles} miles by {carrier(l)}{!lineOpen(l, game.beyond) && l.opens ? `, from ${MONTH_NAMES[l.opens[1] - 1]} ${l.opens[0]}` : ''}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

@@ -32,7 +32,7 @@ describe('the New York Central scenario', () => {
     }
     for (const c of s.consolidations ?? []) for (const m of c.members) expect(roads.has(m.railroad), m.railroad).toBe(true);
     const served = new Set(s.railroads.flatMap((r) => r.segments.flatMap((x) => [x.from, x.to])));
-    for (const c of s.cities) expect(served.has(c.id) || c.town, c.id).toBe(true);
+    for (const c of s.cities) expect(served.has(c.id) || c.town || c.edge, c.id).toBe(true);
     for (const c of s.cities) expect(CENSUS[ID]![c.id], c.id).toHaveLength(4);
   });
 

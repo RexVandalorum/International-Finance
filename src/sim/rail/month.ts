@@ -4,6 +4,7 @@ import { daysIn } from './calendar';
 import { accrueOperatingDay } from './localAccrual';
 import { datedNews, dateAt, lastDate } from './chronology';
 import { routeBillsMonth } from './routeBills';
+import { edgeMonth } from './edgeTowns';
 import { chanceHistoryMonth } from './randomHistory';
 import { snapTills, watchTills } from './receiverWatch';
 import { watchWages } from './wagesWatch';
@@ -107,7 +108,7 @@ import { lineOfficersMonth } from './lineOfficers';
 import { roadUse } from './worksFinance';
 import { yearlyPriceChange } from './prices';
 import { isMania } from './era';
-import { YEARLY_RATE_DRIFT, YEARLY_COST_DRIFT, RATE_SQUEEZE, worldOf, type RailNews, type NewsFrom, sentBy, stampDays, type RailGameState, bondsMonth, railNetWorth, fillPrice, roadDelays, operate, closeHalf, movePrices, moveConditions, rivalDoubling, plantNews, buildLines, accrueConstructionDay, checkSolvency, advance, endYearOf, roadNames, seasonNews } from './railGame';
+import { YEARLY_RATE_DRIFT, YEARLY_COST_DRIFT, RATE_SQUEEZE, worldOf, getRailScenario, type RailNews, type NewsFrom, sentBy, stampDays, type RailGameState, bondsMonth, railNetWorth, fillPrice, roadDelays, operate, closeHalf, movePrices, moveConditions, rivalDoubling, plantNews, buildLines, accrueConstructionDay, checkSolvency, advance, endYearOf, roadNames, seasonNews } from './railGame';
 
 /** What a stage of the month works on. */
 export interface MonthWork {
@@ -207,6 +208,7 @@ export const MONTH_STAGES: readonly MonthStage[] = [
   { name: 'solvency', run: ({ next, rng, news }) => checkSolvency(next, rng, news) },
   { name: 'indiana', run: ({ next, news }) => indianaMonth(next, news) },
   { name: 'trunks', run: ({ next, news }) => trunksMonth(next, news) },
+  { name: 'edgeLines', run: ({ next, news }) => edgeMonth(next, getRailScenario(next.scenarioId), news) },
   { name: 'terminals', run: ({ next, news }) => terminalsMonth(next, news) },
   { name: 'rebuild', run: ({ next, news }) => rebuildMonth(next, news) },
   { name: 'army', run: ({ next, news }) => armyMonth(next, news) },

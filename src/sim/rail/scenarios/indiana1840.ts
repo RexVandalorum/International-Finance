@@ -1,5 +1,6 @@
 import type { Baron, City, Railroad, RailScenario } from '../types';
 import { NEIGHBOUR_TOWNS } from './indianaNeighbours';
+import { edgeLinesOf, edgeTownsOf } from './edgeTowns';
 
 // Railroad Fever: Indiana, 1840 to 1869.
 //
@@ -450,7 +451,8 @@ export const indiana1840: RailScenario = {
   startingCash: 100_000,
   buildCost: 0.5,
   opening: 'The state is bankrupt, the canals are half dug, and the only railroad in Indiana runs twenty-three miles out of Madison.',
-  cities,
+  cities: [...cities, ...edgeTownsOf('indiana-1840')],
+  edgeLines: edgeLinesOf('indiana-1840'),
   railroads: lines1840,
   barons,
   sourceNote: 'Routes follow the roads as they were chartered and built between 1840 and 1869. Capital, in dollars, is approximate, chosen to show each company\'s size against the others.',

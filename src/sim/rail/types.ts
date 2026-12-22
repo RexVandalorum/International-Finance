@@ -256,6 +256,30 @@ export interface RailScenario {
   association?: AssociationRules;
   /** A race to a goal on the map, with its rules. */
   race?: RaceRules;
+  /** Lines beyond the map that join its edge towns to the towns where they come in. See edgeTowns.ts. */
+  edgeLines?: EdgeLine[];
+}
+
+/**
+ * A line beyond the map, from an edge town (a City with `edge`) to the town
+ * on the map where it comes in. The miles are the real distance between them.
+ */
+export interface EdgeLine {
+  /** The edge town. */
+  edge: string;
+  /** The town on the map where the line comes in. */
+  gate: string;
+  miles: number;
+  /** The road on the map that owns the line, and earns on its miles. When missing, connecting lines nobody on the map owns carry it, and the money they earn leaves the map. */
+  road?: string;
+  /** Who carries it, in words, for a line no road on the map owns: "the Louisville and Nashville", "the Dublin packets". */
+  by?: string;
+  /** When it opens, as [year, month]. Open from the first when missing. */
+  opens?: [number, number];
+  /** The news when it opens. */
+  news?: string;
+  /** Its gauge, for a line no road on the map owns: standard when missing. */
+  gauge?: Gauge;
 }
 
 /** A pool of every road in a region, with a commissioner over it. */

@@ -1,5 +1,6 @@
 import type { Baron, City, Consolidation, Gauge, Railroad, RailScenario, Segment } from '../types';
 import { SOUTH_TOWNS } from './southTowns';
+import { edgeLinesOf, edgeTownsOf } from './edgeTowns';
 
 // Reconstruction: the South, 1865 to 1894.
 //
@@ -601,7 +602,8 @@ export const south1865: RailScenario = {
   endYear: 1894,
   startingCash: 300_000,
   opening: 'The war is over. The armies are handing back railroads with their bridges burned, their rails twisted round trees and their engines worn out, and the army has engines and cars of its own to sell.',
-  cities,
+  cities: [...cities, ...edgeTownsOf('south-1865')],
+  edgeLines: edgeLinesOf('south-1865'),
   railroads,
   barons,
   consolidations,

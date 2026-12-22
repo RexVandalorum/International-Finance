@@ -10,6 +10,7 @@ import { bondRoom, PAR, PAYOUT, shortName, trailing, worldOf, type RailGameState
 import { baronActive } from './rivals';
 import type { Baron, City, RailScenario } from './types';
 import { cur } from './money';
+import { onMapCities } from './edgeTowns';
 
 // New companies founded by others: the barons put their money into fresh roads, and the towns
 // left off the map get up local companies of their own. Most of all when the map is empty.
@@ -50,7 +51,7 @@ function bestLine(state: RailGameState, from: City, roadId?: string): { to: stri
   }
   const rr = roadId ? network.railroads.get(roadId) : undefined;
   let best: { to: string; miles: number; cost: number; score: number } | null = null;
-  const near = [...network.cities.values()].filter((c) => c.id !== from.id && !linked.has(c.id)).map((c) => ({ c, d: crow(from, c) })).filter((x) => x.d >= 15 && x.d <= MAX_SURVEY_MILES * 0.8).sort((a, b) => a.d - b.d).slice(0, 10);
+  const near = onMapCities(network.cities.values()).filter((c) => c.id !== from.id && !linked.has(c.id)).map((c) => ({ c, d: crow(from, c) })).filter((x) => x.d >= 15 && x.d <= MAX_SURVEY_MILES * 0.8).sort((a, b) => a.d - b.d).slice(0, 10);
   for (const { c } of near) {
     if (rr && surveyProblem(network, rr, state.projects, from.id, c.id, state.year)) continue;
     const s = survey(network, from.id, c.id, undefined, state.year, buildPrice(state));
