@@ -166,7 +166,7 @@ export function shellCandidates(state: RailGameState, role: ShellRole): ShellOff
     const r = (salt: number) => (((Math.imul(h ^ salt, 2246822519) >>> 0) ^ (h >>> 13)) >>> 0) / 2 ** 32;
     const skill = Math.round((0.3 + 0.6 * r(1)) * 100) / 100;
     const salary = Math.round((400 + skill * 1_600) / 50) * 50 * (role === 'counsel' ? 1.25 : 1);
-    out.push({ name: officerName(state.scenarioId, `${state.seed}|shell|${role}|${state.year}`, k), skill, salary: priced(state, Math.round(salary)), blurb: BLURBS[role][Math.floor(r(4) * 3)]! });
+    out.push({ name: officerName(state.scenarioId, `${state.seed}|shell|${role}|${state.year}`, k, state.year), skill, salary: priced(state, Math.round(salary)), blurb: BLURBS[role][Math.floor(r(4) * 3)]! });
   }
   return out;
 }
