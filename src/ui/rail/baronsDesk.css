@@ -6,7 +6,7 @@
 .modal.report:has(.desk-modal){display:block;overflow-y:auto;max-height:88vh;width:min(820px,94vw);container-type:inline-size;padding:18px}
 .barons-desk :is(h2,h3,h4,p,ul,ol,dl){margin:0}
 .barons-desk h2{font:600 1.65rem/1.18 var(--font-display,Georgia,serif);padding-right:36px}
-.barons-desk small,.desk-facts dt{font-size:.8rem;color:var(--ink-soft);display:block}
+.barons-desk small,.tib-desk-facts dt{font-size:.8rem;color:var(--ink-soft);display:block}
 .barons-desk label{display:flex;align-items:center;gap:6px}
 .barons-desk :is(select,input[type=search]){background:var(--paper);border:1px solid var(--rule);color:var(--ink);font:inherit;padding:5px;min-width:0;max-width:100%;border-radius:3px}
 .barons-desk input[type=checkbox]{margin:0;width:16px;height:16px;accent-color:var(--bar-bg)}
@@ -15,7 +15,7 @@
 .barons-desk button.link{font-size:inherit;text-align:left;text-decoration:underline;text-underline-offset:3px}
 .barons-desk summary{cursor:pointer;padding:6px 0;font-weight:600}
 .barons-desk :is(button,select,summary,input):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.barons-desk .baron-row{display:flex;align-items:center;justify-content:space-between;gap:3px 8px;flex-wrap:wrap}
+.barons-desk .tib-desk-row{display:flex;align-items:center;justify-content:space-between;gap:3px 8px;flex-wrap:wrap}
 .desk-head{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding:1px 0 9px}
 .desk-period,.desk-range,.desk-tabs,.desk-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 .desk-range,.desk-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -36,16 +36,16 @@
 .desk-edit button{font-size:.86rem}
 .tile-editor,.desk-tile,.desk-books,.desk-company{border:1px solid var(--rule);background:var(--paper);padding:10px;min-width:0}
 .tile-editor{margin:0 0 10px}
-.tile-editor .baron-row{padding:5px 0;border-bottom:1px solid var(--rule)}
+.tile-editor .tib-desk-row{padding:5px 0;border-bottom:1px solid var(--rule)}
 .tile-editor button{min-width:32px}
 .tile-editor span{display:flex;gap:4px}
-.desk-tiles,.desk-facts,.desk-balances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.desk-tiles,.tib-desk-facts,.desk-balances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .desk-tile{display:flex;flex-direction:column;align-items:stretch;gap:4px;background:var(--paper-row);border-top:2px solid var(--ornament);box-shadow:0 2px 3px #2519000c}
 .desk-tile h3{display:flex;align-items:center;gap:6px;font-size:1rem;line-height:1.1;letter-spacing:0;text-transform:none;margin-bottom:3px}
 .desk-tile h3 svg{flex-shrink:0}
 .desk-tile>button.link{margin-top:auto;align-self:flex-start}
 .tile-figure,.desk-balances strong{font-size:clamp(1rem,5cqw,1.35rem);line-height:1.25}
-.desk-tile .baron-row{font-size:.85rem}
+.desk-tile .tib-desk-row{font-size:.85rem}
 .tile-wealth,.tile-priority,.tile-press{grid-column:1/-1}
 .tile-wealth{background:var(--bar-bg);color:var(--bar-fg);border:3px double var(--ornament);padding:10px 12px}
 .tile-wealth :is(h3,small,strong,button.link){color:inherit}
@@ -57,8 +57,8 @@
 .desk-page,.desk-books,.desk-company{margin-top:10px}
 .desk-page h3{font-size:1.2rem}
 .desk-company summary small{margin-left:17px;font-weight:400}
-.desk-facts div{padding:4px;background:var(--paper-row)}
-.desk-facts dd{margin:0;font-weight:600}
+.tib-desk-facts div{padding:4px;background:var(--paper-row)}
+.tib-desk-facts dd{margin:0;font-weight:600}
 .desk-list{padding:0;list-style:none}
 .desk-list li{border-top:1px solid var(--rule);padding:8px 0}
 .barons-desk :is(.holdings,.view-editor,.company-accounts,.period-gazette,.report-you,.report-road,.report-cols,.report-you>div,.report-cols>div){max-width:100%;min-width:0;overflow-x:auto}
@@ -70,7 +70,7 @@
   .desk-tabs button:nth-child(n){grid-column:auto}
   .desk-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
   .tile-wealth,.tile-priority{grid-column:span 2}
-  .desk-facts{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tib-desk-facts{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @container (max-width:365px){
   .desk-tabs button,.desk-period button{font-size:.77rem}
@@ -86,3 +86,11 @@
   .stage.desk-drawer-active .map-stage{margin-left:0}
   .drawer-rail button[aria-label="Baron’s Desk"] .rail-word{font-size:.55rem;line-height:1;max-width:44px}
 }
+@container (max-width:540px){
+  .barons-desk :is(.report-cols,.report-you){grid-template-columns:minmax(0,1fr)}
+  .barons-desk .report-table :is(td,th){padding:5px 4px}
+}
+.barons-desk .desk-page h4{margin-top:8px;padding-top:6px;border-top:1px solid var(--rule)}
+.barons-desk .desk-company[open] summary{border-bottom:1px solid var(--rule)}
+.barons-desk .desk-company summary:hover,.barons-desk .desk-books summary:hover{color:var(--accent)}
+.barons-desk .desk-tabs{background:var(--paper)}

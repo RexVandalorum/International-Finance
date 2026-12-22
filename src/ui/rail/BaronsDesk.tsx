@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Network } from '../../sim/rail/network';
 import type { RailGameState } from '../../sim/rail/railGame';
 import { periodIndex as index } from '../../sim/rail/monthClose';
@@ -28,12 +28,12 @@ type Props={
   resumeSpeed:number;morePending:boolean;onResume:()=>void;onClose?:()=>void;
 };
 const delta=(v:number)=><span className={v<0?'down':v>0?'up':''}>{v>0?'+':''}{money(v)}</span>;
-const line=(label:string,value:ReactNode)=><div className="baron-row" key={label}><span>{label}</span><strong>{value}</strong></div>;
+const line=(label:string,value:ReactNode)=><div className="tib-desk-row" key={label}><span>{label}</span><strong>{value}</strong></div>;
 type History=ReturnType<typeof deskHistory>;
 function Orders({items}:{items:History['actions']}){
   return <ol className="desk-list">{items.map((a,i)=><li key={i}>
     <small>{a.day?a.day+' ':''}{monthName(a.month)}</small>
-    <div className="baron-row"><strong>{a.title}</strong>{a.cash!==0&&delta(a.cash)}</div>{a.detail}
+    <div className="tib-desk-row"><strong>{a.title}</strong>{a.cash!==0&&delta(a.cash)}</div>{a.detail}
   </li>)}</ol>;
 }
 export function BaronsDesk(p:Props){
@@ -61,7 +61,12 @@ export function BaronsDesk(p:Props){
   const stamps=snapshot?'At close':'Today';
   const staff=news.filter(x=>x.n.from);
   const jobs=game.agentJobs??[];
-  const switchTab=(t:Tab)=>{setTab(t);setKind('');setQuery('');setSender('');};
+  const root=useRef<HTMLElement>(null);
+  const switchTab=(t:Tab)=>{
+    setTab(t);setKind('');setQuery('');setSender('');
+    root.current?.parentElement?.scrollTo(0,0);
+    root.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[tabs.indexOf(t)]?.focus({preventScroll:true});
+  };
   const link=(text:string)=><RoadText text={text} network={network} onSelect={onSelect}/>;
   const stories=(items:History['news'])=><ul className="desk-list">{items.map(({month,n},i)=>
     <li key={n.id??i}><small>{n.from?FROM_LABEL[n.from]+' · ':''}{n.occurred?.day??n.day??''} {monthName(month)}</small>{link(n.text)}</li>)}</ul>;
@@ -81,11 +86,11 @@ export function BaronsDesk(p:Props){
     <strong className={n.priority===0?'down':''}>{n.title}</strong><small>{n.context}</small><p>{n.detail}</p>{nav(n.action,n.target)}
   </div>;
   const reportName=closed?(period==='custom'?'Custom report':REPORT_LABEL[period]+' report'):'Baron’s Desk';
-  const caption=range.end===today?'Through today':'Closed months';
-  return <section className={'barons-desk'+(modal?' desk-modal':'')} aria-label={reportName}>
+  const caption=range.end===today&&!game.finished?'Through today':'Closed months';
+  return <section ref={root} className={'barons-desk'+(modal?' desk-modal':'')} aria-label={reportName}>
     <header className="desk-head">
       <h2>{closed?reportName:'The Baron’s Desk'}</h2>
-      <div className="baron-row"><strong>{span}</strong><small>{caption}</small></div>
+      <div className="tib-desk-row"><strong>{span}</strong><small>{caption}</small></div>
       <div role="group" className="desk-period" aria-label="Time period">
         {(Object.keys(periods) as (keyof typeof periods)[]).map(k=><button key={k} aria-pressed={period===k} onClick={()=>{
           if(k==='custom'&&period!=='custom')setCustom(range);
@@ -99,7 +104,7 @@ export function BaronsDesk(p:Props){
             setCustom(key==='start'?{start:v,end:Math.max(v,range.end)}:{start:Math.min(range.start,v),end:v});
           }}>{options.map(i=><option value={i} key={i}>{monthName(i)}</option>)}</select></label>)}
       </div>}
-      <div className="baron-row desk-delivery">
+      <div className="tib-desk-row desk-delivery">
         <label><input type="checkbox" checked={p.popUp} onChange={e=>p.setPopUp(e.target.checked)}/>Pop up automatically</label>
         <select value={p.every} aria-label="Report frequency" onChange={e=>p.setEvery(e.target.value as ReportEvery)}>
           {(Object.keys(REPORT_LABEL) as ReportEvery[]).map(k=><option key={k} value={k}>{REPORT_LABEL[k]}</option>)}
@@ -107,13 +112,18 @@ export function BaronsDesk(p:Props){
       </div>
       {!p.popUp&&<small>Reports will pause the game in this drawer.</small>}
       {closed&&!p.onClose&&<button className="link" onClick={()=>onTarget({drawer:'desk'})}>← Return to live Desk</button>}
-      {p.onClose&&<div className="baron-row desk-continue">
+      {p.onClose&&<div className="tib-desk-row desk-continue">
         <button onClick={p.onClose}>Carry on, paused</button>
         {p.resumeSpeed>0&&<button className="primary" onClick={p.onResume}>{p.morePending?'Review next notice':'Carry on at '+(SPEED_WORD[p.resumeSpeed]??'speed')}</button>}
       </div>}
     </header>
     <nav className="desk-tabs" role="tablist" aria-label="Baron’s Desk views">
-      {tabs.map(t=><button key={t} role="tab" aria-selected={tab===t} onClick={e=>{switchTab(t);e.currentTarget.closest('.barons-desk')?.scrollIntoView({block:'start'});}}>{t}</button>)}
+      {tabs.map((t,i)=><button key={t} role="tab" tabIndex={tab===t?0:-1} aria-selected={tab===t}
+        onKeyDown={e=>{
+          const next=e.key==='ArrowRight'?i+1:e.key==='ArrowLeft'?i-1:e.key==='Home'?0:e.key==='End'?tabs.length-1:null;
+          if(next!==null){e.preventDefault();switchTab(tabs[(next+tabs.length)%tabs.length]!);}
+        }}
+        onClick={()=>switchTab(t)}>{t}</button>)}
     </nav>
     {tab==='Overview'&&<section aria-label="Live overview">
       {snapshot&&period!=='custom'&&<details className="desk-books"><summary>Closing accounts · {money(snapshot.worth)} {delta(snapshot.worth-snapshot.worthBefore)}</summary>
@@ -124,8 +134,8 @@ export function BaronsDesk(p:Props){
             <div><small>Cash in hand · {stamps}</small><strong>{money(snapshot?.cash??game.cash)}</strong></div></div>
           {line('Dividends & coupons',booked?money(income):'No entries')}
           {booked&&<details><summary>Cash movements · {cash.length} mo.</summary>{[...totals].map(([k,v])=>line(k,money(v)))}</details>}
-          <div className="baron-row">{nav('Your banker',{drawer:'personal',section:'banker'})}
-            {(!closed&&game.archive.length>0)&&nav('Last report',{drawer:'report'})}</div>
+          <div className="tib-desk-row">{nav('Your banker',{drawer:'personal',section:'banker'})}
+            {!closed&&(game.archive.length?nav('Last report',{drawer:'report'}):<small>First report pending</small>)}</div>
         </>,
         priority:!notices.length?<p>No decisions pending today.</p>:<>
           {notices.slice(0,2).map(showNotice)}{notices.length>2&&<details><summary>{notices.length-2} more matters</summary>{notices.slice(2).map(showNotice)}</details>}</>,
@@ -176,10 +186,10 @@ export function BaronsDesk(p:Props){
           {road&&period!=='custom'&&<Road r={road} period={periods[period]} link={link} onOpen={manage}/>}
         </>;
       }}/>}
-      <div className="baron-row">{nav('All railroads',{drawer:'railroads'})}{nav('Industry & shipping',{drawer:'industry'})}</div>
+      <div className="tib-desk-row">{nav('All railroads',{drawer:'railroads'})}{nav('Industry & shipping',{drawer:'industry'})}</div>
     </section>}
     {tab==='Investments'&&<section className="desk-page">
-      <div className="baron-row"><h3>Investments</h3>{nav('Open markets',{drawer:'markets'})}</div>
+      <div className="tib-desk-row"><h3>Investments</h3>{nav('Open markets',{drawer:'markets'})}</div>
       <p>{stamps} · {money(portfolio)} net at quoted prices</p>
       {positions.length>0&&<div className="desk-filters">{search}
         <select aria-label="Investment type" value={kind} onChange={e=>setKind(e.target.value)}><option value="">All types</option>
@@ -191,7 +201,7 @@ export function BaronsDesk(p:Props){
       </details>
     </section>}
     {tab==='Agents'&&<section className="desk-page">
-      <div className="baron-row"><h3>Agents</h3>{nav('Manage agents',{drawer:'agents'})}</div>
+      <div className="tib-desk-row"><h3>Agents</h3>{nav('Manage agents',{drawer:'agents'})}</div>
       <h4>Active today</h4>
       {jobs.length?jobs.map((j,i)=><p key={i}>{JOBS[j.job].label} · {j.months} mo. left<small>{FROM_LABEL[JOBS[j.job].post]} {network.scenario.barons.find(b=>b.id===j.target)?.name??j.target}</small></p>):<p>No assignments in progress.</p>}
       {actions.some(x=>x.agent)&&<details><summary>Orders you gave</summary><Orders items={actions.filter(x=>x.agent)}/></details>}

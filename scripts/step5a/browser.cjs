@@ -41,6 +41,7 @@ async function testScheduled(p,file,frequency,pop){
  assert.ok(closed.monthClose?.reports,'actual completed accounts must be recorded');
  const date=await p.locator('.dateline').innerText();
  await p.waitForTimeout(1000);assert.equal(await p.locator('.dateline').innerText(),date,'report holds the clock');
+ if(pop&&frequency==='Quarterly')await p.screenshot({path:path.join(dir,'desk-popup.png')});
  await panel.locator('.desk-books summary').click();
  assert.ok((await panel.locator('.desk-books').innerText()).includes('Your Own Account'));
  await panel.locator('.desk-books summary').click();
@@ -85,7 +86,9 @@ async function testScheduled(p,file,frequency,pop){
    await overview(p).getByRole('button',{name:'Done',exact:true}).click();
    assert.equal(await overview(p).locator('.tile-spending').count(),0);
    await desk(p).getByRole('button',{name:'Custom',exact:true}).click();
-   await tab(p,'Your Dealings');await desk(p).getByRole('combobox',{name:'From',exact:true}).waitFor();
+   await tabs(p).getByRole('tab',{name:'Overview'}).press('ArrowRight');
+   assert.equal(await tabs(p).getByRole('tab',{name:'Your Dealings',exact:true}).getAttribute('aria-selected'),'true');
+   await desk(p).getByRole('combobox',{name:'From',exact:true}).waitFor();
    await tab(p,'Agents');await desk(p).getByText('Active today',{exact:true}).waitFor();
    await tab(p,'Investments');await desk(p).locator('.holdings').waitFor();
    await desk(p).getByRole('button',{name:'Year',exact:true}).click();
@@ -146,6 +149,14 @@ async function testScheduled(p,file,frequency,pop){
      await tab(custom,name);await desk(custom).getByText('Oct 1865 – Nov 1865',{exact:true}).waitFor();
    }
    await custom.close();
+   const history=await ctx.newPage();history.on('pageerror',e=>errors.push(e.message));
+   await load(history,'desk-history.json');
+   await tab(history,'Your Dealings');await desk(history).getByText('Changed maintenance',{exact:true}).waitFor();
+   await tab(history,'Agents');await desk(history).getByText(/returned from the wharf/).waitFor();
+   assert.ok(!(await desk(history).innerText()).includes('Not yet delivered'));
+   await history.reload();await history.getByRole('button',{name:/Continue/}).first().click();
+   await tab(history,'Your Dealings');await desk(history).getByText('Changed maintenance',{exact:true}).waitFor();
+   await history.close();
    for(const [file,frequency,pop] of [['desk-quarter-end.json','Quarterly',true],['desk-year-end.json','Yearly',true],['desk-quarter-end.json','Quarterly',false]]){
      const scheduled=await ctx.newPage();scheduled.on('pageerror',e=>errors.push(e.message));
      await testScheduled(scheduled,file,frequency,pop);await scheduled.close();

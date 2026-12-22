@@ -98,7 +98,7 @@ export function CompanyAccounts({rows,mode,renderDetail}: {rows:CompanyRow[];mod
     {editing&&view.id!==STANDARD.id&&<ColumnViewEditor view={view} all={choices} change={setView} remove={()=>{save(mode,{views:stores[mode].views.filter(v=>v.id!==view.id),active:STANDARD.id});setEditing(false);}}/>}
     {rows.map(r=><details className="desk-company" key={r.id}>
       <summary><strong>{r.name}</strong><small>{r.category} · {r.status}</small></summary>
-      <dl className="desk-facts">{cols.filter(id=>id==='status'||r[id as keyof CompanyRow]!==undefined).map(id=>{
+      <dl className="tib-desk-facts">{cols.filter(id=>id==='status'||r[id as keyof CompanyRow]!==undefined).map(id=>{
         const col=COLS[id]!;
         return <div key={id}><dt data-tip={col.tip}>{col.label}</dt><dd className={col.tone?.(r)}>{col.show(r)}</dd></div>;
       })}</dl>

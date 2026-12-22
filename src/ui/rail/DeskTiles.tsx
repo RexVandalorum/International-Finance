@@ -37,19 +37,19 @@ export function DeskTiles({content,urgent}:{content:Record<Tile,ReactNode>;urgen
     save(next);
   }
   return <>
-    <div className="baron-row desk-edit"><strong>{edit?'Choose your tiles':'My desk'}</strong>
+    <div className="tib-desk-row desk-edit"><strong>{edit?'Choose your tiles':'My desk'}</strong>
       <button aria-expanded={edit} onClick={()=>setEdit(!edit)}>{edit?'Done':'Customize tiles'}</button></div>
     {edit&&<section className="tile-editor" aria-label="Tile settings">
       <p>Check a tile to show it. Use the arrows to change the order.</p>
       {[...tiles,...all.filter(id=>!tiles.includes(id))].map((id,i)=>{
         const shown=tiles.includes(id);
-        return <div key={id} className="baron-row">
+        return <div key={id} className="tib-desk-row">
           <label><input type="checkbox" checked={shown} onChange={()=>save(shown?tiles.filter(t=>t!==id):[...tiles,id])}/>{labels[id]}</label>
           {shown&&<span><button disabled={!i} aria-label={'Move '+labels[id]+' up'} onClick={()=>move(i,-1)}>↑</button>
             <button disabled={i===tiles.length-1} aria-label={'Move '+labels[id]+' down'} onClick={()=>move(i,1)}>↓</button></span>}
         </div>;
       })}
-      <div className="baron-row"><button className="link" onClick={()=>save(defaults)}>Restore defaults</button><button onClick={()=>setEdit(false)}>Finish editing</button></div>
+      <div className="tib-desk-row"><button className="link" onClick={()=>save(defaults)}>Restore defaults</button><button onClick={()=>setEdit(false)}>Finish editing</button></div>
     </section>}
     {!tiles.length&&<button onClick={()=>setEdit(true)}>Add your first tile</button>}
     {!tiles.includes('priority')&&urgent>0&&<button className="down" onClick={()=>save(['priority',...tiles])}>Show {urgent} urgent {urgent===1?'matter':'matters'}</button>}

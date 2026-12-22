@@ -44,6 +44,7 @@ jobs:
             playtest/The Iron Barons - Step 5A.html
             playtest/desk-*.json
             playtest/desk-browser.log
+            playtest/desk-popup.png
             playtest/desk-error.png
             playtest/desk-desktop.png
             playtest/desk-narrow.png
