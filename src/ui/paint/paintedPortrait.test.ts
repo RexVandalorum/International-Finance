@@ -1,8 +1,10 @@
+import { FACE_CALIBRATION } from "./faceCalibration";
+import { editFacePixels } from "./facePixels";
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_PORTRAIT } from '../../sim/rail/player';
-import { DEFAULT_PAINTED_PORTRAIT, DEFAULT_P2_PAINTED_PORTRAIT, PAINTED_BACKDROPS, PAINTED_SITTERS, PAINTED_ORNAMENTS, PAINTED_FABRICS, filteredPaintedSitters, randomPaintedPortrait, readPaintedPortrait } from '../../sim/rail/portraitDesign';
+import { DEFAULT_PAINTED_FACE, DEFAULT_P2B_PAINTED_PORTRAIT, FACE_FEATURES, DEFAULT_PAINTED_PORTRAIT, DEFAULT_P2_PAINTED_PORTRAIT, PAINTED_BACKDROPS, PAINTED_SITTERS, PAINTED_ORNAMENTS, PAINTED_FABRICS, filteredPaintedSitters, randomPaintedPortrait, readPaintedPortrait } from '../../sim/rail/portraitDesign';
 import { newRailGame } from '../../sim/rail/railGame';
 import { parseSave, stringifySave } from '../../sim/rail/saveGame';
 import { paintedLayers } from './paintedAssets';
@@ -116,5 +118,48 @@ describe('P2 expanded and versioned character library', () => {
     expect(readCode(portraitCode(p),DEFAULT_PORTRAIT)?.painted).toEqual(painted);
     const game=newRailGame('trunk-lines-1865',271,{name:'P2 review',portrait:p});
     expect(parseSave(stringifySave(game)).player?.portrait.painted).toEqual(painted);
+  });
+});
+
+
+describe('P2B face customization', () => {
+  it('validates every feature, preserves code and save, and rejects invalid face recipes', () => {
+    const painted={...DEFAULT_P2B_PAINTED_PORTRAIT,face:{...DEFAULT_PAINTED_FACE,skin:'brown' as const,jawWidth:2,eyeSize:-1}};
+    const p={...DEFAULT_PORTRAIT,painted};
+    expect(readPaintedPortrait(painted)).toEqual(painted);
+    expect(readCode(portraitCode(p),DEFAULT_PORTRAIT)?.painted).toEqual(painted);
+    expect(parseSave(stringifySave(newRailGame('trunk-lines-1865',271,{name:'Face review',portrait:p}))).player?.portrait.painted).toEqual(painted);
+    for(const bad of [{skin:'invalid'},{eyeSize:3},{noseWidth:0.5},{faceWidth:NaN},{jawWidth:'1'}]){
+      expect(readPaintedPortrait({...painted,face:{...painted.face,...bad}})).toBeUndefined();
+    }
+    expect(readPaintedPortrait({...painted,face:undefined})).toBeUndefined();
+  });
+  it('generates deterministic v3 faces without changing v1/v2 identity mappings',()=>{
+    expect(FACE_CALIBRATION).toHaveLength(PAINTED_SITTERS.length);
+    for(let i=0;i<100;i++){
+      const key='face:'+i, old=randomPaintedPortrait(17,key,'agent',{version:2});
+      const next=randomPaintedPortrait(17,key,'agent',{version:3});
+      expect(next).toEqual(randomPaintedPortrait(17,key,'agent',{version:3}));
+      expect(next.sitter).toBe(old.sitter);
+      expect(readPaintedPortrait(next)).toEqual(next);
+      expect(next.face?.skin).toBe('original');
+      expect(FACE_FEATURES.every(k=>Math.abs(next.face![k])<=1)).toBe(true);
+    }
+  });
+  it('keeps neutral pixels exact and confines local edits to the face',()=>{
+    const width=300,height=388, data=new Uint8ClampedArray(width*height*4);
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+      const i=(y*width+x)*4;
+      data.set(y<250?[170+x%20,130+y%20,100,255]:[55,62,70,255],i);
+    }
+    const lm=FACE_CALIBRATION[0]!;
+    expect(editFacePixels(data,width,height,lm,DEFAULT_PAINTED_FACE)).toBe(data);
+    const skin=editFacePixels(data,width,height,lm,{...DEFAULT_PAINTED_FACE,skin:'deep'});
+    const center=(147*width+175)*4;
+    expect(skin[center]).toBeLessThan(data[center]!);
+    expect(skin.slice(300*270*4)).toEqual(data.slice(300*270*4));
+    const warp=editFacePixels(data,width,height,lm,{...DEFAULT_PAINTED_FACE,eyeSize:2,noseWidth:2,jawWidth:2});
+    expect(warp).not.toEqual(data);
+    expect(warp.slice(300*270*4)).toEqual(data.slice(300*270*4));
   });
 });

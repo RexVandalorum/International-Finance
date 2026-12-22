@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 const { pathToFileURL } = require('url');
 const path = require('path');
 const assert = require('node:assert/strict');
-const url = pathToFileURL(path.resolve('playtest/The Iron Barons - P2 Portrait Creator.html')).href;
+const url = pathToFileURL(path.resolve('playtest/The Iron Barons - P2B Face Editor.html')).href;
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: ['--no-sandbox'] });
   try {
@@ -46,6 +46,14 @@ const url = pathToFileURL(path.resolve('playtest/The Iron Barons - P2 Portrait C
       assert.equal(await fabric.getAttribute('src'),female);
       assert.match(await fabric.getAttribute('class'),/fabric-slate/);
       assert.equal(await ornament.getAttribute('src'),'data:image/webp;base64,'+require('fs').readFileSync('src/assets/portraits/painted/ornament-silver.webp').toString('base64'));
+      await page.getByText('Fine-tune face',{exact:true}).click();
+      await page.getByLabel('Skin tone',{exact:true}).selectOption('brown');
+      await page.waitForFunction(()=>document.querySelector('.studio-easel .painted-portrait-sitter')?.getAttribute('src')?.startsWith('data:image/png'));
+      const tinted=await preview.getAttribute('src');
+      await page.getByLabel('Nose width',{exact:true}).fill('2');
+      await page.waitForFunction(previous=>{const s=document.querySelector('.studio-easel .painted-portrait-sitter')?.getAttribute('src');return s?.startsWith('data:image/png') && s!==previous;},tinted);
+      await page.getByRole('button',{name:'Reset face'}).click();
+      assert.equal(await preview.getAttribute('src'),female);
       await page.getByLabel('Apparent age',{exact:true}).selectOption('senior');
       await page.getByRole('button',{name:'Randomize portrait'}).click();
       assert.equal(await page.locator('.painted-sitter-grid [aria-checked=true]').count(),1);
@@ -60,6 +68,11 @@ const url = pathToFileURL(path.resolve('playtest/The Iron Barons - P2 Portrait C
       await page.getByLabel('Setting',{exact:true}).selectOption('library');
       await page.getByLabel('Fabric tone',{exact:true}).selectOption('charcoal');
       await page.getByLabel('Ornament',{exact:true}).selectOption('rosette');
+      if(!await page.locator('.painted-face-editor').evaluate(el=>el.open)) await page.locator('.painted-face-editor summary').click();
+      await page.getByLabel('Skin tone',{exact:true}).selectOption('olive');
+      await page.getByLabel('Jaw width',{exact:true}).fill('2');
+      await page.waitForFunction(()=>document.querySelector('.studio-easel .painted-portrait-sitter')?.getAttribute('src')?.startsWith('data:image/png'));
+      await preview.evaluate(el=>el.decode());
       await page.screenshot({path:'playtest/studio-'+viewport.width+'.png',fullPage:true});
       const chosen=await preview.getAttribute('src');
       const chosenBg=await back.getAttribute('src');
@@ -70,14 +83,15 @@ const url = pathToFileURL(path.resolve('playtest/The Iron Barons - P2 Portrait C
       await page.getByRole('button',{name:'Private life',exact:true}).click();
       const live=page.locator('.painted-portrait-sitter').first();
       await live.waitFor();
-      assert.equal(await live.getAttribute('src'),chosen);
+      await page.waitForFunction(expected=>document.querySelector('.painted-portrait-sitter')?.getAttribute('src')===expected,chosen);
       assert.equal(await page.locator('.painted-portrait-backdrop').first().getAttribute('src'),chosenBg);
       assert.equal(await page.locator('.painted-portrait-ornament').first().getAttribute('src'),chosenOrnament);
       assert.match(await page.locator('.painted-portrait-fabric').first().getAttribute('class'),/fabric-charcoal/);
       assert.equal(await live.evaluate(el=>getComputedStyle(el).imageRendering),'auto');
       assert.deepEqual(errors,[]);
-      console.log('PASS',viewport.width,'expanded library, gender/age filters, independent fabric and ornament, randomize, historical fallback and in-game persistence, offline');
+      console.log('PASS',viewport.width,'face editor, reset and edited-pixel persistence, expanded library, gender/age filters, independent fabric and ornament, randomize, historical fallback and in-game persistence, offline');
       await ctx.close();
     }
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1});
+

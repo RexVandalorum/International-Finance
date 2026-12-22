@@ -2575,3 +2575,15 @@ table.cols-fixed > thead > tr > th, table.cols-fixed > tbody > tr > td:not([cols
 .painted-pagination .secondary { padding: 3px 5px; white-space: normal; }
 .own-portrait .studio-pane { max-height: none; overflow-y: visible; }
 @media (max-width: 560px) { .painted-pagination .secondary { font-size: .72rem; padding: 3px; } }
+
+/* P2B face controls use the existing portrait studio palette. */
+.painted-face-editor { border:1px solid var(--line, #ad9973); border-radius:3px; padding: .45rem .55rem; margin:.45rem 0; }
+.painted-face-editor summary { cursor:pointer; font-weight:bold; }
+.painted-face-fields { display:grid; gap:.35rem; padding-top:.5rem; }
+.painted-face-slider { display:grid; grid-template-columns: minmax(6.5em,1fr) minmax(5em,1.2fr) 1.7em; align-items:center; gap:.4rem; font-size:.85rem; }
+.painted-face-slider input { width:100%; min-width:0; }
+.painted-face-slider output { text-align:right; font-variant-numeric:tabular-nums; }
+.painted-face-buttons { display:flex; flex-wrap:wrap; gap:.35rem; }
+
+.painted-face-mini { display:none; }
+@media (max-width: 560px) { .painted-face-mini { display:flex; justify-content:center; margin-bottom:.25rem; } }

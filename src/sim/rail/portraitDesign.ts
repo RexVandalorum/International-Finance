@@ -89,15 +89,39 @@ export type PortraitAge = 'any' | 'young' | 'mature' | 'senior';
 export type PaintedSitter = typeof PAINTED_SITTERS[number]['id'];
 export type PaintedBackdrop = typeof PAINTED_BACKDROPS[number]['id'];
 export type PortraitRole = 'baron' | 'agent' | 'officer' | 'npc';
+export const SKIN_TONES = ['original','porcelain','fair','light','medium','olive','tan','brown','deep'] as const;
+export type SkinTone = typeof SKIN_TONES[number];
+export const FACE_FEATURES = ['faceWidth','jawWidth','eyeSize','eyeSpacing','noseWidth','noseLength','mouthWidth'] as const;
+export type FaceFeature = typeof FACE_FEATURES[number];
+export type PaintedFace = { skin: SkinTone } & Record<FaceFeature, number>;
+export const DEFAULT_PAINTED_FACE: PaintedFace = {
+  skin: 'original', faceWidth: 0, jawWidth: 0, eyeSize: 0, eyeSpacing: 0, noseWidth: 0, noseLength: 0, mouthWidth: 0,
+};
+export function readPaintedFace(value: unknown): PaintedFace | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const v = value as Record<string, unknown>;
+  if (!SKIN_TONES.some(t => t === v.skin)) return undefined;
+  const result = { ...DEFAULT_PAINTED_FACE, skin: v.skin as SkinTone };
+  for (const k of FACE_FEATURES) {
+    const n = v[k];
+    if (typeof n !== 'number' || !Number.isInteger(n) || n < -2 || n > 2) return undefined;
+    result[k] = n;
+  }
+  return result;
+}
+export function isNeutralFace(face: PaintedFace): boolean {
+  return face.skin === 'original' && FACE_FEATURES.every(k => face[k] === 0);
+}
 export interface PaintedPortrait {
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   sitter: PaintedSitter;
   backdrop: PaintedBackdrop;
   framing: 'bust' | 'close';
   mirror: boolean;
-  /** Version 2 only. Cosmetic fabric tone and removable painted ornament. */
+  /** Version 2 and later. Cosmetic fabric tone and removable painted ornament. */
   fabric?: PaintedFabric;
   ornament?: PaintedOrnament;
+  face?: PaintedFace;
 }
 export const DEFAULT_PAINTED_PORTRAIT: PaintedPortrait = {
   version: 1, sitter: '01', backdrop: 'walnut', framing: 'bust', mirror: false,
@@ -107,6 +131,9 @@ export const DEFAULT_P2_PAINTED_PORTRAIT: PaintedPortrait = {
   ...DEFAULT_PAINTED_PORTRAIT, version: 2, fabric: 'original', ornament: 'none',
 };
 
+export const DEFAULT_P2B_PAINTED_PORTRAIT: PaintedPortrait = {
+  ...DEFAULT_P2_PAINTED_PORTRAIT, version: 3, face: { ...DEFAULT_PAINTED_FACE },
+};
 export function filteredPaintedSitters(gender: PortraitGender = 'any', age: PortraitAge = 'any') {
   return PAINTED_SITTERS.filter(s => (gender === 'any' || s.gender === gender) && (age === 'any' || s.age === age));
 }
@@ -114,7 +141,7 @@ export function filteredPaintedSitters(gender: PortraitGender = 'any', age: Port
 export function readPaintedPortrait(value: unknown): PaintedPortrait | undefined {
   if (!value || typeof value !== 'object') return undefined;
   const v = value as Record<string, unknown>;
-  if ((v.version !== 1 && v.version !== 2) || !PAINTED_SITTERS.some(s => s.id === v.sitter)
+  if ((v.version !== 1 && v.version !== 2 && v.version !== 3) || !PAINTED_SITTERS.some(s => s.id === v.sitter)
     || !PAINTED_BACKDROPS.some(b => b.id === v.backdrop)
     || (v.framing !== 'bust' && v.framing !== 'close') || typeof v.mirror !== 'boolean') return undefined;
   const common = { sitter: v.sitter as PaintedSitter, backdrop: v.backdrop as PaintedBackdrop, framing: v.framing, mirror: v.mirror } as const;
@@ -123,7 +150,10 @@ export function readPaintedPortrait(value: unknown): PaintedPortrait | undefined
     return { version: 1, ...common };
   }
   if (!PAINTED_FABRICS.some(f => f.id === v.fabric) || !PAINTED_ORNAMENTS.some(o => o.id === v.ornament)) return undefined;
-  return { version: 2, ...common, fabric: v.fabric as PaintedFabric, ornament: v.ornament as PaintedOrnament };
+  const layers = { ...common, fabric: v.fabric as PaintedFabric, ornament: v.ornament as PaintedOrnament };
+  if (v.version === 2) return { version: 2, ...layers };
+  const face = readPaintedFace(v.face);
+  return face ? { version: 3, ...layers, face } : undefined;
 }
 
 // Freeze this v1 mapping even when future painted assets are appended. Keep the
@@ -147,13 +177,22 @@ const V2_SITTERS = PAINTED_SITTERS.slice(0,60);
 const V2_FABRICS = ['original','warm','slate','charcoal'] as const;
 const V2_ORNAMENTS = ['none','enamel','silver','rosette'] as const;
 export interface PortraitGenerationOptions {
-  version: 2;
+  version: 2 | 3;
   gender?: PortraitGender;
   age?: PortraitAge;
 }
 /** A pure cosmetic generator. Omit options for exact P1 identity compatibility.
  * Pass version:2 for new NPC identities using the expanded library. */
 export function randomPaintedPortrait(seed: number | string, characterKey: string, role: PortraitRole = 'npc', options?: PortraitGenerationOptions): PaintedPortrait {
+  if (options?.version === 3) {
+    const base = randomPaintedPortrait(seed, characterKey, role, { ...options, version: 2 });
+    const key = JSON.stringify(['portrait-v3', seed, characterKey]);
+    const face = { ...DEFAULT_PAINTED_FACE };
+    // Preserve each sitter's native complexion for generated characters. Random
+    // shape variations are modest; manual editing offers the full range.
+    for (const field of FACE_FEATURES) face[field] = hash(key + ':' + field) % 3 - 1;
+    return { ...base, version: 3, face };
+  }
   if (options?.version === 2) {
     const gender = options.gender ?? 'any', age = options.age ?? 'any';
     const eligible = V2_SITTERS.filter(s => (gender === 'any' || s.gender === gender) && (age === 'any' || s.age === age));
@@ -181,3 +220,4 @@ export function randomPaintedPortrait(seed: number | string, characterKey: strin
     mirror: !!choose('mirror', 2),
   };
 }
+

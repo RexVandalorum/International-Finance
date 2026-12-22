@@ -1,7 +1,7 @@
 name: Portrait studio checks
 on:
   push:
-    branches: [iron-barons/portrait-studio, iron-barons/portrait-p2]
+    branches: [iron-barons/portrait-studio, iron-barons/portrait-p2, iron-barons/portrait-p2b]
 permissions:
   contents: read
 jobs:
@@ -18,7 +18,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test -- src/ui/paint/portrait.test.ts src/ui/paint/paintedPortrait.test.ts
       - run: npm run build
-      - run: mkdir -p playtest && python scripts/graphics/inline.py dist 'playtest/The Iron Barons - P2 Portrait Creator.html'
+      - run: mkdir -p playtest && python scripts/graphics/inline.py dist 'playtest/The Iron Barons - P2B Face Editor.html'
       - run: npx vite-node scripts/portrait-studio/npc-preview.ts
       - run: npm install --no-save playwright
       - run: |
@@ -34,6 +34,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iron-barons-portrait-p2
+          name: iron-barons-portrait-p2b
           path: playtest/
           retention-days: 14
+
